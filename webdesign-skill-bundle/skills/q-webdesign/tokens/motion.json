@@ -1,0 +1,27 @@
+{
+  "status": "PROPOSED",
+  "measuredSourceTimings": false,
+  "duration": {
+    "feedback": "120ms",
+    "control": "180ms",
+    "disclosure": "280ms",
+    "chart": "420ms"
+  },
+  "easing": {
+    "standard": "cubic-bezier(0.2,0.8,0.2,1)",
+    "enter": "cubic-bezier(0.16,1,0.3,1)",
+    "exit": "cubic-bezier(0.4,0,1,1)"
+  },
+  "stagger": {
+    "step": "40ms",
+    "cap": "200ms",
+    "maxChildren": 6
+  },
+  "reducedMotion": {
+    "duration": "0ms",
+    "delay": "0ms",
+    "transforms": "none",
+    "looping": "none",
+    "finalContent": "visible"
+  }
+}

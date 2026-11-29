@@ -1,0 +1,150 @@
+{
+ "name": "Q-WebDesign 1.2.0 landing hero - dark",
+ "scope": "Hero text directly on the .q-wall background (examples/landing.html): h1 = text, lead / note = text-muted, eyebrow = primary. Backdrops: the 3 wall stops, one hero orb peak (tokens/landing.css --q-hero-orb-*, alpha 0.12), and the worst stack: aurora orb or orb 2 over an orb 1 peak.",
+ "modes": {
+  "dark": {
+   "canvas": "#0b1020",
+   "surface": "#141d30",
+   "text": "#e9eef8",
+   "text-muted": "#a6b2c8",
+   "primary": "#8eb7ff",
+   "on-primary": "#10213f",
+   "wall-a": "#0b1020",
+   "wall-b": "#111a2e",
+   "wall-c": "#0d1a1a",
+   "hero-orb1-color": "#8eb7ff",
+   "hero-orb2-color": "#7dd9b0",
+   "hero-orb1-peak-a": "#1b243b",
+   "hero-orb1-peak-c": "#1c2d35",
+   "hero-orb1-peak-b": "#202d47"
+  }
+ },
+ "checks": [
+  {
+   "id": "hero-cta",
+   "foreground": "on-primary",
+   "background": "primary",
+   "minimum": 4.5
+  },
+  {
+   "id": "hero-wall",
+   "foreground": "text",
+   "background": "wall-a",
+   "minimum": 4.5
+  },
+  {
+   "id": "hero-wall",
+   "foreground": "text-muted",
+   "background": "wall-a",
+   "minimum": 4.5
+  },
+  {
+   "id": "hero-wall",
+   "foreground": "primary",
+   "background": "wall-a",
+   "minimum": 4.5
+  },
+  {
+   "id": "hero-wall",
+   "foreground": "text",
+   "background": "wall-b",
+   "minimum": 4.5
+  },
+  {
+   "id": "hero-wall",
+   "foreground": "text-muted",
+   "background": "wall-b",
+   "minimum": 4.5
+  },
+  {
+   "id": "hero-wall",
+   "foreground": "primary",
+   "background": "wall-b",
+   "minimum": 4.5
+  },
+  {
+   "id": "hero-wall",
+   "foreground": "text",
+   "background": "wall-c",
+   "minimum": 4.5
+  },
+  {
+   "id": "hero-wall",
+   "foreground": "text-muted",
+   "background": "wall-c",
+   "minimum": 4.5
+  },
+  {
+   "id": "hero-wall",
+   "foreground": "primary",
+   "background": "wall-c",
+   "minimum": 4.5
+  }
+ ],
+ "composites": [
+  {
+   "id": "hero-orb1-on-wall",
+   "surface": "hero-orb1-color",
+   "alpha": 0.12,
+   "backdrops": [
+    "wall-a",
+    "wall-b",
+    "wall-c"
+   ],
+   "foregrounds": [
+    "text",
+    "text-muted",
+    "primary"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "hero-orb2-on-wall",
+   "surface": "hero-orb2-color",
+   "alpha": 0.12,
+   "backdrops": [
+    "wall-a",
+    "wall-b",
+    "wall-c"
+   ],
+   "foregrounds": [
+    "text",
+    "text-muted",
+    "primary"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "hero-aurora-over-orb1",
+   "surface": "hero-orb1-color",
+   "alpha": 0.12,
+   "backdrops": [
+    "hero-orb1-peak-a",
+    "hero-orb1-peak-b",
+    "hero-orb1-peak-c"
+   ],
+   "foregrounds": [
+    "text",
+    "text-muted",
+    "primary"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "hero-orb2-over-orb1",
+   "surface": "hero-orb2-color",
+   "alpha": 0.12,
+   "backdrops": [
+    "hero-orb1-peak-a",
+    "hero-orb1-peak-b",
+    "hero-orb1-peak-c"
+   ],
+   "foregrounds": [
+    "text",
+    "text-muted",
+    "primary"
+   ],
+   "minimum": 4.5
+  }
+ ]
+}

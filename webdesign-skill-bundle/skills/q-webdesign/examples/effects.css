@@ -1,0 +1,259 @@
+/* Q-WebDesign 1.2.0 - optional effects layer (examples/effects.css). Needs tokens/design-tokens.css + tokens/effects.css.
+   One opt-in class per effect ID of references/effects-catalog.md. PROPOSED values unless the catalog says measured.
+   Rules kept: only transform / opacity animate by default; hover inside (hover: hover); every effect has a
+   prefers-reduced-motion answer; glass has all 5 fallbacks (references/glass.md); no transition: all. */
+
+/* ---------- glass tiers (glass.md) ---------- */
+/* default = solid: correct without backdrop-filter, reduced transparency, more contrast, forced colours */
+.q-glass--solid, .q-glass--frosted, .q-glass--clear {
+  background: var(--q-glass-solid-bg);
+  border: 1px solid var(--q-border);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .q-glass--frosted {
+    background: var(--q-glass-frosted-bg);
+    -webkit-backdrop-filter: blur(var(--q-glass-frosted-blur)) saturate(var(--q-glass-frosted-saturate));
+    backdrop-filter: blur(var(--q-glass-frosted-blur)) saturate(var(--q-glass-frosted-saturate));
+    border-color: transparent;
+    border-bottom-color: var(--q-border);
+  }
+  .q-glass--clear {
+    background: var(--q-glass-clear-bg);
+    -webkit-backdrop-filter: var(--q-glass-clear-filter);
+    backdrop-filter: var(--q-glass-clear-filter);
+    border-color: transparent;
+    box-shadow: var(--q-glass-edge), var(--q-glass-shadow);   /* E-CARD-3: bright top edge */
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .q-glass--frosted, .q-glass--clear {
+    background: var(--q-glass-solid-bg);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    border-color: var(--q-border); box-shadow: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .q-glass--solid, .q-glass--frosted, .q-glass--clear {
+    background: var(--q-glass-solid-bg);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    border: 2px solid var(--q-control-border); box-shadow: none;
+  }
+}
+@media (forced-colors: active) {
+  .q-glass--solid, .q-glass--frosted, .q-glass--clear {
+    background: Canvas; color: CanvasText;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    border: 1px solid CanvasText; box-shadow: none;
+  }
+}
+/* controlled background behind clear glass (M-05 pattern, own colours); decorative only */
+.q-wall { position: relative; isolation: isolate; background: var(--q-wall); overflow: hidden; overflow: clip; }   /* the orbs never widen the page */
+.q-wall::before, .q-wall::after {
+  content: ""; position: absolute; z-index: -1; pointer-events: none; border-radius: 50%;
+  width: 46vmax; height: 46vmax;
+}
+.q-wall::before { background: var(--q-orb-1); inset: -12vmax auto auto -10vmax; }
+.q-wall::after { background: var(--q-orb-2); inset: auto -12vmax -16vmax auto; }
+
+/* ---------- buttons ---------- */
+.q-fx-btn-hover { transition: background-color var(--q-duration-feedback) var(--q-ease-standard), border-color var(--q-duration-feedback), color var(--q-duration-feedback); }
+.q-fx-btn-press:active { transform: translateY(1px); }                                       /* E-BTN-2 */
+.q-fx-btn-busy[aria-busy="true"] { position: relative; color: transparent; pointer-events: none; } /* E-BTN-3: width kept */
+.q-fx-btn-busy[aria-busy="true"]::after {
+  content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid var(--q-on-primary); border-right-color: transparent;
+  animation: q-spin 1s linear infinite;
+}
+.q-fx-btn-sheen { position: relative; overflow: hidden; isolation: isolate; }                 /* E-BTN-4 */
+.q-fx-btn-sheen::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, var(--q-sheen) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+@media (hover: hover) {
+  .q-fx-btn-sheen:hover::before { transform: translateX(120%); transition: transform 800ms var(--q-ease-out-quint); }
+}
+
+/* ---------- inputs ---------- */
+.q-fx-input-focus { transition: outline-offset var(--q-duration-feedback) var(--q-ease-standard); outline-offset: 0; }
+.q-fx-input-focus:focus-visible { outline: 2px solid var(--q-focus); outline-offset: 3px; }   /* E-INP-1 */
+/* ui-lint-ignore QL18: an empty error region is hidden on purpose; .is-open shows it with the message */
+.q-fx-field-error { display: grid; grid-template-rows: 0fr; opacity: 0;                        /* E-INP-2: opens, never shakes */
+  transition: grid-template-rows var(--q-duration-control) var(--q-ease-out-quint), opacity var(--q-duration-control); }
+.q-fx-field-error > * { overflow: hidden; }
+.q-fx-field-error.is-open { grid-template-rows: 1fr; opacity: 1; }
+
+/* ---------- switch (the only overshoot easing) ---------- */
+.q-fx-switch { position: relative; display: inline-block; width: 44px; height: 26px; border-radius: var(--q-radius-pill);
+  background: var(--q-control-border); transition: background-color 250ms var(--q-ease-standard); }   /* E-SW-1 */
+.q-fx-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--q-surface); transition: transform 350ms var(--q-ease-overshoot); }
+.q-fx-switch[aria-checked="true"] { background: var(--q-primary); }
+.q-fx-switch[aria-checked="true"]::after { transform: translateX(18px); }
+
+/* ---------- cards ---------- */
+.q-fx-card-lift { position: relative; transition: transform var(--q-duration-control) var(--q-ease-out-quint), border-color var(--q-duration-control); box-shadow: var(--q-shadow-2l); }
+.q-fx-card-lift::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: var(--q-shadow-2l-hover); opacity: 0; transition: opacity var(--q-duration-control); }   /* shadow pre-drawn, only opacity animates */
+@media (hover: hover) {
+  .q-fx-card-lift:hover { transform: translateY(-2px); }
+  .q-fx-card-lift:hover::after { opacity: 1; }
+}
+.q-fx-card-lift:focus-within { border-color: var(--q-focus); }
+.q-fx-spotlight { position: relative; isolation: isolate; }                                  /* E-CARD-2: needs effects-demo.js style listener */
+.q-fx-spotlight::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), var(--q-spotlight), transparent 70%);
+  opacity: 0; transition: opacity 250ms; }
+@media (hover: hover) and (pointer: fine) {
+  .q-fx-spotlight:hover::before { opacity: 1; }
+}
+
+.q-fx-card-edge { box-shadow: var(--q-glass-edge); }                                          /* E-CARD-3 on a non-glass card */
+
+/* ---------- sidebar / drawer ---------- */
+.q-fx-sidebar-rail { transition: grid-template-columns var(--q-duration-disclosure) var(--q-ease-out-quint); }   /* E-SB-1: on the grid parent, one element only */
+.q-fx-sidebar-rail .nav-label { transition: opacity var(--q-duration-control); }
+.q-fx-drawer { transform: translateX(-100%); transition: transform var(--q-duration-drawer) var(--q-ease-out-quint); }   /* E-SB-2 */
+.q-fx-drawer.is-open, dialog[open].q-fx-drawer { transform: none; }
+.q-fx-drawer::backdrop { background: var(--q-overlay); }
+
+/* ---------- table rows ---------- */
+.q-fx-row-hover tbody tr { transition: background-color 140ms var(--q-ease-standard); }        /* E-ROW-1 */
+@media (hover: hover) { .q-fx-row-hover tbody tr:hover { background: var(--q-surface-raised); } }
+/* ui-lint-ignore QL18: row actions stay reachable - shown on :focus-within, and always on touch (hover: none) */
+.q-fx-row-actions .row-actions { opacity: 0; transition: opacity var(--q-duration-feedback); }   /* E-ROW-2 */
+@media (hover: hover) { .q-fx-row-actions tr:hover .row-actions { opacity: 1; } }
+.q-fx-row-actions tr:focus-within .row-actions { opacity: 1; }
+@media (hover: none) { .q-fx-row-actions .row-actions { opacity: 1; } }                          /* always shown on touch */
+.q-fx-row-new { animation: q-row-new 1.8s ease-out 1; }                                          /* E-ROW-3, keep a "Mới" label */
+
+/* ---------- navigation ---------- */
+.q-fx-nav-pill { position: absolute; left: 0; right: 0; height: 44px; border-radius: 10px; background: var(--q-interactive);
+  transform: translateY(var(--pill-y, 0)); transition: transform var(--q-duration-disclosure) var(--q-ease-out-quint); z-index: -1; }   /* E-SB-3 */
+.q-fx-tab-indicator { height: 2px; background: var(--q-primary); transform-origin: left;
+  transform: translateX(var(--tab-x, 0)) scaleX(var(--tab-w, 1)); transition: transform var(--q-duration-control) var(--q-ease-out-quint); } /* E-TAB-1 */
+.q-fx-header-scrolled { transition: box-shadow var(--q-duration-control); }                    /* E-HDR-1: class toggled by an observer */
+.q-fx-header-scrolled.is-scrolled { box-shadow: 0 1px 0 var(--q-border); }
+
+/* ---------- modal / popover / tooltip / toast ---------- */
+dialog.q-fx-modal[open] { animation: q-modal-in var(--q-duration-modal) var(--q-ease-out-quint); }     /* E-MOD-1 */
+@supports (transition-behavior: allow-discrete) {                                                       /* E-MOD-2: close without JS */
+  dialog.q-fx-modal { transition: opacity 180ms ease-in, transform 180ms ease-in, overlay 180ms allow-discrete, display 180ms allow-discrete;
+    opacity: 0; transform: translateY(8px) scale(.98); }
+  dialog.q-fx-modal[open] { opacity: 1; transform: none; animation: none; }
+  @starting-style { dialog.q-fx-modal[open] { opacity: 0; transform: translateY(14px) scale(.98); } }
+  dialog.q-fx-modal[open] { transition: opacity var(--q-duration-modal) var(--q-ease-out-quint), transform var(--q-duration-modal) var(--q-ease-out-quint), overlay var(--q-duration-modal) allow-discrete, display var(--q-duration-modal) allow-discrete; }
+}
+dialog.q-fx-modal::backdrop { background: var(--q-overlay); transition: background-color 300ms; }       /* E-MOD-3 (blur off by default) */
+.q-fx-popover { transform-origin: var(--origin, top left); animation: q-pop-in 160ms var(--q-ease-out-quint); }   /* E-POP-1 */
+/* ui-lint-ignore QL18: a tooltip is hidden by design until JS adds .is-shown on hover / focus */
+.q-fx-tooltip { opacity: 0; transition: opacity 150ms; transition-delay: 400ms; }                        /* E-TIP-1 */
+.q-fx-tooltip.is-shown { opacity: 1; }
+.q-fx-tooltip.is-warm { transition-delay: 0ms; }                                                        /* next tooltip: no delay */
+.q-fx-toast { animation: q-toast-in var(--q-duration-disclosure) var(--q-ease-out-quint); }             /* E-TST-1; pause timer on hover / focus in JS */
+
+/* ---------- page and theme transitions (E-PG-1..3; E-TH-2 = examples/theme-reveal.*) ---------- */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 220ms; }          /* E-PG-1: JS calls document.startViewTransition() */
+.q-fx-page-fade { view-transition-name: q-page; }
+@view-transition { navigation: auto; }                                                            /* E-PG-2: MPA, where supported */
+.q-fx-shared { view-transition-name: var(--q-vt-name, none); }                                    /* E-PG-3: set --q-vt-name on 1-2 elements only */
+::view-transition-group(*) { animation-duration: 300ms; animation-timing-function: var(--q-ease-out-quint); }
+
+/* ---------- charts ---------- */
+.q-fx-chart-line { animation: q-line-reveal var(--q-duration-chart) var(--q-ease-out-quint) both; } /* E-CH-1 */
+.q-fx-bar { transform-origin: bottom; animation: q-bar-grow var(--q-duration-chart) var(--q-ease-out-quint) both; }   /* E-CH-2 */
+.q-fx-bar:nth-child(2) { animation-delay: 35ms; } .q-fx-bar:nth-child(3) { animation-delay: 70ms; }
+.q-fx-bar:nth-child(4) { animation-delay: 105ms; } .q-fx-bar:nth-child(5) { animation-delay: 140ms; }
+.q-fx-bar:nth-child(6) { animation-delay: 175ms; }                                                       /* cap 6 bars / 200 ms */
+.q-fx-live-bar { transform-origin: bottom; transition: transform var(--q-duration-live) var(--q-ease-out-quint); }   /* E-CH-3 */
+.q-fx-gauge { transition: stroke 400ms, stroke-dashoffset 400ms var(--q-ease-standard); }               /* E-CH-4 */
+
+/* ---------- live / skeleton / stamp ---------- */
+.q-fx-live-ping { position: relative; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--q-positive); }  /* E-LIVE-1 */
+.q-fx-live-ping::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit;
+  animation: q-ping var(--q-duration-ping) var(--q-ease-out-quint) infinite; }
+.q-fx-live-ping.is-paused::after { animation-play-state: paused; }   /* set by JS when the tab is hidden or off screen */
+.q-fx-skeleton { position: relative; overflow: hidden; background: var(--q-interactive); border-radius: 8px; }   /* E-SK-1 */
+.q-fx-skeleton::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, var(--q-sheen), transparent); transform: translateX(-100%);
+  animation: q-shimmer 1.4s linear infinite; }
+.q-fx-stamp { display: inline-block; animation: q-stamp 500ms var(--q-ease-stamp) both; }               /* E-STAMP-1, rare events only */
+
+/* ---------- landing / marketing (L-FX-1 ... L-FX-14, page type = landing only) ---------- */
+/* The 3 scroll conditions (references/landing.md): (1) without JS, in print and with reduced motion everything is
+   visible - the hidden start state exists only under html.q-js-reveal, set by JS; (2) the first screen and the LCP
+   element never take part; (3) each element reveals once (IntersectionObserver, unobserved after the first hit -
+   a scroll-driven view() timeline would play backwards when scrolling up, so it is not used for reveals). */
+html.q-js-reveal .q-fx-reveal:not(.is-in) { opacity: 0; transform: translateY(20px); }               /* L-FX-1 */
+html.q-js-reveal .q-fx-reveal { transition: opacity 500ms var(--q-ease-out-quint), transform 500ms var(--q-ease-out-quint); }
+html.q-js-reveal .q-fx-reveal-group > .q-fx-reveal:nth-child(2) { transition-delay: 70ms; }
+html.q-js-reveal .q-fx-reveal-group > .q-fx-reveal:nth-child(3) { transition-delay: 140ms; }
+html.q-js-reveal .q-fx-reveal-group > .q-fx-reveal:nth-child(4) { transition-delay: 210ms; }           /* max 4 per group */
+@media (max-width: 767px) { html.q-js-reveal .q-fx-reveal:not(.is-in) { transform: translateY(12px); } }
+.q-fx-read-progress { display: none; }                                                                 /* L-FX-2 */
+@supports (animation-timeline: scroll()) {
+  .q-fx-read-progress { display: block; position: fixed; inset: 0 0 auto 0; height: 3px; z-index: var(--q-layer-toast);
+    background: var(--q-primary); transform-origin: left; transform: scaleX(0);
+    animation: q-grow-x linear both; animation-timeline: scroll(root); }
+  @media (hover: hover) and (min-width: 1024px) {                                                       /* L-FX-3: desktop only, max 2 layers */
+    .q-fx-parallax { animation: q-parallax linear both; animation-timeline: scroll(root); animation-range: 0 100vh; }
+  }
+}
+.q-fx-aurora { animation: q-aurora 32s ease-in-out infinite alternate; will-change: auto; }             /* L-FX-5: transform only */
+.q-fx-aurora.is-paused { animation-play-state: paused; }                                               /* set by JS when off screen */
+.q-fx-cta { min-height: var(--q-cta-height, 52px); font-size: 1rem;                                    /* L-FX-6 */
+  transition: background-color 220ms var(--q-ease-out-quint), border-color 220ms; }
+.q-fx-cta-arrow { display: inline-block; transition: transform 220ms var(--q-ease-out-quint); }
+@media (hover: hover) { .q-fx-cta:hover .q-fx-cta-arrow { transform: translateX(3px); } }
+.q-fx-cta:focus-visible .q-fx-cta-arrow { transform: translateX(3px); }
+@media (hover: hover) and (pointer: fine) {                                                             /* L-FX-7: one button per page */
+  .q-fx-magnetic { transform: translate(var(--mag-x, 0), var(--mag-y, 0)); transition: transform 300ms var(--q-ease-out-quint); }
+}
+.q-fx-marquee { overflow: hidden; }                                                                     /* L-FX-8 */
+.q-fx-marquee-track { display: flex; width: max-content; gap: var(--q-space-12); animation: q-marquee 36s linear infinite; }
+.q-fx-marquee:hover .q-fx-marquee-track, .q-fx-marquee:focus-within .q-fx-marquee-track,
+.q-fx-marquee.is-paused .q-fx-marquee-track { animation-play-state: paused; }
+.q-fx-pin { position: sticky; top: calc(var(--q-nav-height, 64px) + var(--q-space-4)); }                /* L-FX-9: max 1 section */
+@media (max-width: 1023px), (hover: none) { .q-fx-pin { position: static; } }
+.q-fx-count { font-variant-numeric: tabular-nums; }                                                     /* L-FX-10: final value in the DOM */
+.q-fx-quotes { display: grid; grid-auto-flow: column; grid-auto-columns: min(100%, 520px); gap: var(--q-space-6);   /* L-FX-12 */
+  overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.q-fx-quotes > * { scroll-snap-align: start; }
+.q-fx-hero-zoom { animation: q-hero-zoom 700ms var(--q-ease-out-quint) both; }                          /* L-FX-14: transform only, never from opacity 0 */
+@media print { html.q-js-reveal .q-fx-reveal { opacity: 1 !important; transform: none !important; } .q-fx-read-progress { display: none !important; } }
+
+/* ---------- keyframes ---------- */
+@keyframes q-grow-x { to { transform: scaleX(1); } }
+@keyframes q-parallax { to { transform: translateY(-60px); } }
+@keyframes q-aurora { from { transform: translate3d(-4%, -2%, 0) scale(1); } to { transform: translate3d(4%, 3%, 0) scale(1.08); } }
+@keyframes q-marquee { to { transform: translateX(-50%); } }
+@keyframes q-hero-zoom { from { transform: scale(1.04); } }
+@keyframes q-spin { to { transform: rotate(360deg); } }
+@keyframes q-row-new { from { background-color: var(--q-row-new); } to { background-color: transparent; } }
+@keyframes q-modal-in { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+@keyframes q-pop-in { from { opacity: 0; transform: scale(.96); } }
+@keyframes q-toast-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes q-bar-grow { from { transform: scaleY(0); } }
+@keyframes q-line-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes q-ping { from { transform: scale(1); opacity: .6; } to { transform: scale(3.2); opacity: 0; } }
+@keyframes q-shimmer { to { transform: translateX(100%); } }
+@keyframes q-stamp { from { opacity: 0; transform: rotate(-12deg) scale(2.2); } to { opacity: .82; transform: rotate(-12deg) scale(1); } }
+
+/* ---------- reduced motion: content stays, movement goes ---------- */
+@media (prefers-reduced-motion: reduce) {
+  [class*="q-fx-"], [class*="q-fx-"]::before, [class*="q-fx-"]::after { animation: none !important; transition: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .q-fx-card-lift:hover { transform: none; }
+  .q-fx-btn-sheen::before, .q-fx-skeleton::after, .q-fx-live-ping::after { display: none; }
+  .q-fx-stamp { opacity: .82; transform: rotate(-12deg); }
+  .q-fx-field-error.is-open, .q-fx-tooltip.is-shown { opacity: 1; }
+  html.q-js-reveal .q-fx-reveal { opacity: 1 !important; transform: none !important; }
+  .q-fx-read-progress, .q-fx-aurora { display: none; }
+  .q-fx-marquee-track { flex-wrap: wrap; width: auto; }
+  .q-fx-marquee-track > [aria-hidden="true"] { display: none; }   /* duplicated logos only exist for the loop */
+  .q-fx-magnetic { transform: none !important; }
+}
+/* safe areas for fixed / sticky shells using these effects */
+.q-safe-top { padding-top: max(var(--q-space-4), env(safe-area-inset-top)); }
+.q-safe-bottom { padding-bottom: max(var(--q-space-4), env(safe-area-inset-bottom)); }
+.q-safe-inline { padding-inline: max(var(--q-space-4), env(safe-area-inset-left)) max(var(--q-space-4), env(safe-area-inset-right)); }

@@ -1,0 +1,92 @@
+{
+  "status": "PROPOSED",
+  "colorRoles": [
+    "canvas",
+    "surface",
+    "surface-raised",
+    "glass",
+    "text",
+    "text-muted",
+    "border",
+    "control-border",
+    "primary",
+    "primary-hover",
+    "on-primary",
+    "focus",
+    "interactive",
+    "positive",
+    "positive-soft",
+    "warning",
+    "warning-soft",
+    "danger",
+    "danger-soft",
+    "disabled",
+    "overlay",
+    "chart-1",
+    "chart-2",
+    "chart-3",
+    "chart-4"
+  ],
+  "typography": {
+    "family": "system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "sizes": {
+      "caption": "0.75rem",
+      "compact": "0.875rem",
+      "body": "1rem",
+      "title": "1.25rem",
+      "heading": "1.75rem",
+      "display": "2.25rem"
+    },
+    "bodyLineHeight": 1.5,
+    "headingLineHeight": 1.15,
+    "weights": [
+      400,
+      600,
+      700
+    ]
+  },
+  "spacing": {
+    "1": "4px",
+    "2": "8px",
+    "3": "12px",
+    "4": "16px",
+    "5": "20px",
+    "6": "24px",
+    "8": "32px",
+    "12": "48px"
+  },
+  "radius": {
+    "control": "10px",
+    "card": "20px",
+    "dialog": "24px",
+    "pill": "999px"
+  },
+  "layers": {
+    "base": 0,
+    "sticky": 10,
+    "navigation": 20,
+    "dropdown": 30,
+    "overlay": 40,
+    "toast": 50
+  },
+  "breakpoints": {
+    "intermediate": "768px",
+    "wide": "1200px",
+    "maxContent": "1440px"
+  },
+  "states": {
+    "hover": "interactive",
+    "pressed": "interactive + translateY(1px)",
+    "focus-visible": "2px focus + 3px offset",
+    "selected": "interactive + text label or checked state",
+    "disabled": "disabled + native disabled semantics",
+    "invalid": "danger + inline message",
+    "pending": "stable-size label + aria-busy"
+  },
+  "elevation": {
+    "flat": "none",
+    "low": "shadow-1",
+    "raised": "shadow-2",
+    "floating": "shadow-3"
+  }
+}

@@ -1,0 +1,136 @@
+/* Q-WebDesign 1.2.0 - landing sample layout (examples/landing.html). Needs design-tokens.css, effects.css (tokens),
+   landing.css (tokens) and examples/effects.css. Page type = landing (references/landing.md). PROPOSED values. */
+*{box-sizing:border-box}
+html{scroll-padding-top:calc(var(--q-nav-height) + 8px);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--q-canvas);color:var(--q-text);font:400 var(--q-size-body-landing)/1.6 var(--q-font)}
+img,svg{display:block;max-width:100%}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--q-focus);outline-offset:3px}
+.skip{position:fixed;top:8px;left:12px;z-index:100;transform:translateY(-200%);background:var(--q-surface);padding:12px}.skip:focus{transform:none}
+.wrap{width:min(100% - 2 * var(--q-gutter),var(--q-max-landing));margin-inline:auto}
+.section{padding-block:var(--q-section-pad)}
+.section-alt{background:var(--q-surface)}
+.eyebrow{font-size:.875rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--q-primary);margin:0 0 12px}
+h1,h2,h3{margin:0;letter-spacing:-.02em}
+h2{font-size:var(--q-size-section);line-height:1.15;margin-bottom:16px;text-wrap:balance}
+.lead{font-size:var(--q-size-lead);line-height:1.5;color:var(--q-text-muted);max-width:var(--q-measure-lead);margin:0}
+.sec-head{max-width:720px;margin-bottom:48px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--q-cta-height);padding:0 24px;border-radius:var(--q-radius-control);border:1px solid var(--q-control-border);background:var(--q-surface);font-weight:600;text-decoration:none}
+.btn-primary{background:var(--q-primary);color:var(--q-on-primary);border-color:var(--q-primary)}
+@media (hover:hover){.btn:hover{background:var(--q-interactive)}.btn-primary:hover{background:var(--q-primary-hover)}}
+.btn-quiet{border-color:transparent;background:transparent;text-decoration:underline;text-underline-offset:4px}
+
+/* nav (L-NAV-1/2): transparent on the hero, frosted after scrolling (class from an observer) */
+.nav{position:fixed;inset:0 0 auto 0;z-index:var(--q-layer-sticky);height:var(--q-nav-height);padding-top:env(safe-area-inset-top);border-bottom:1px solid transparent;transition:border-color var(--q-duration-control)}
+.nav.is-scrolled{border-bottom-color:var(--q-border)}
+.nav:not(.is-scrolled).q-glass--frosted{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border-color:transparent}
+.nav .wrap{height:100%;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.brand{font-weight:800;font-size:1.125rem;text-decoration:none;display:flex;align-items:center;gap:10px}
+.brand-mark{width:28px;height:28px;border-radius:8px;background:var(--q-primary)}
+.nav-links{display:flex;gap:28px;list-style:none;margin:0;padding:0;font-size:.9375rem}
+.nav-links a{text-decoration:none;color:var(--q-text-muted)}
+@media (hover:hover){.nav-links a:hover{color:var(--q-text)}}
+.nav-actions{display:flex;gap:8px;align-items:center}
+.nav .btn{min-height:44px;padding:0 16px}
+.menu-btn{display:none}
+.menu-dialog{border:0;margin:0;width:100%;max-width:none;height:100%;max-height:none;padding:calc(env(safe-area-inset-top) + 16px) 24px 24px;background:var(--q-surface);color:var(--q-text)}
+.menu-dialog ul{list-style:none;padding:0;display:grid;gap:8px;font-size:1.25rem}
+.menu-dialog a{display:block;padding:12px 0;text-decoration:none}
+
+/* hero (L-HERO-1..5, L-LCP): h1 is the LCP element and never animates */
+.hero{position:relative;padding-top:calc(var(--q-nav-height) + clamp(2rem,1rem + 4vw,5rem));padding-bottom:clamp(3rem,2rem + 3vw,5rem);max-height:none;min-height:min(var(--q-hero-max-h),100svh);display:flex;align-items:center;overflow:hidden}
+/* text column 1.35 : 1 so an 80 px title stays within 3 lines on desktop (checked 1024-2560) */
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(2rem,4vw,4rem);align-items:center}
+.hero h1{font-size:var(--q-size-hero);line-height:var(--q-leading-hero);letter-spacing:var(--q-tracking-hero);max-width:20ch;text-wrap:balance;overflow-wrap:anywhere;margin:0 0 20px}
+.hero .lead{margin-bottom:32px}
+.hero-ctas{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.hero-note{margin-top:16px;font-size:.875rem;color:var(--q-text-muted)}
+.hero-aurora{position:absolute;inset:-20% -10% auto auto;width:70vmax;height:70vmax;border-radius:50%;background:var(--q-hero-orb-1);pointer-events:none;z-index:-1}
+.hero.q-wall{isolation:isolate}
+.hero.q-wall::before{background:var(--q-hero-orb-1)}.hero.q-wall::after{background:var(--q-hero-orb-2)}   /* weaker orbs: text sits on the wall */
+.product{border-radius:24px;padding:20px;min-width:0}
+.product-top{display:flex;justify-content:space-between;align-items:center;font-size:.875rem;color:var(--q-text-muted);margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.kpi{background:var(--q-surface);border:1px solid var(--q-border);border-radius:14px;padding:14px}
+.kpi span{display:block;font-size:.8125rem;color:var(--q-text-muted)}
+.kpi strong{font-size:1.5rem;font-variant-numeric:tabular-nums}
+.bars{display:flex;align-items:flex-end;gap:8px;height:96px;margin-top:14px;padding:12px;border-radius:14px;background:var(--q-surface);border:1px solid var(--q-border)}
+.bars span{flex:1;border-radius:5px 5px 0 0;background:var(--q-chart-1)}
+
+/* logos (L-PROOF-1/3) */
+.logos{padding-block:clamp(2rem,1rem + 3vw,3.5rem);border-block:1px solid var(--q-border)}
+.logos-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px;font-size:.875rem;color:var(--q-text-muted)}
+.logos-head button{min-height:44px;padding:0 14px;border:1px solid var(--q-control-border);border-radius:var(--q-radius-control);background:var(--q-surface)}
+.logo{flex:none;display:flex;align-items:center;height:40px;padding:0 8px;font-weight:800;font-size:1.25rem;letter-spacing:-.02em;color:var(--q-text-muted)}
+
+/* features bento (L-FEAT-1/2): sizes differ on purpose */
+.bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+.feat{grid-column:span 2;border:1px solid var(--q-border);border-radius:var(--q-radius-card);background:var(--q-surface);padding:28px;min-width:0}
+.feat-wide{grid-column:span 4}
+.feat h3{font-size:1.25rem;margin-bottom:8px}
+.feat p{margin:0;color:var(--q-text-muted);max-width:50ch}
+.feat-visual{margin-top:20px;height:120px;border-radius:14px;background:linear-gradient(135deg,var(--q-interactive),var(--q-surface-raised));border:1px solid var(--q-border)}
+
+/* quotes (L-FX-12) */
+.quote{margin:0;border:1px solid var(--q-border);border-radius:var(--q-radius-card);background:var(--q-surface);padding:28px}
+.quote blockquote{margin:0 0 20px;font-size:1.125rem;line-height:1.55}
+.quote figcaption{font-size:.9375rem;color:var(--q-text-muted)}
+.quote-nav{display:flex;gap:8px;margin-top:16px}
+.quote-nav button{min-width:48px;min-height:48px;border:1px solid var(--q-control-border);border-radius:var(--q-radius-control);background:var(--q-surface)}
+
+/* pricing (L-PRICE-1..3) */
+.billing{display:inline-flex;padding:4px;border:1px solid var(--q-border);border-radius:var(--q-radius-pill);background:var(--q-surface);margin-bottom:32px}
+.billing label{display:flex;align-items:center;min-height:44px;padding:0 18px;border-radius:var(--q-radius-pill);cursor:pointer;font-weight:600;font-size:.9375rem}
+/* ui-lint-ignore QL18: visually hidden radio - its <label> is the visible, focusable control */
+.billing input{position:absolute;opacity:0;pointer-events:none}
+.billing input:checked+label{background:var(--q-primary);color:var(--q-on-primary)}
+.billing input:focus-visible+label{outline:2px solid var(--q-focus);outline-offset:2px}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+.plan{display:flex;flex-direction:column;gap:16px;border:1px solid var(--q-border);border-radius:var(--q-radius-card);background:var(--q-surface);padding:28px}
+.plan-featured{border:2px solid var(--q-primary)}
+.plan h3{font-size:1.25rem}
+.plan-why{font-size:.875rem;color:var(--q-primary);font-weight:600;margin:0}
+.price{font-size:2.25rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.price small{font-size:.9375rem;font-weight:500;color:var(--q-text-muted)}
+.plan ul{margin:0;padding-left:20px;color:var(--q-text-muted);display:grid;gap:6px}
+.plan .btn{margin-top:auto}
+
+/* FAQ (L-FAQ-1) */
+.faq{max-width:760px}
+.faq details{border-bottom:1px solid var(--q-border)}
+.faq summary{min-height:56px;display:flex;align-items:center;font-weight:600;cursor:pointer;padding:12px 0}
+.faq details p{margin:0 0 20px;color:var(--q-text-muted)}
+
+/* CTA band + footer (L-CTA-1, L-FOOT-1) */
+.cta-band{border-radius:28px;padding:clamp(2rem,1rem + 4vw,4.5rem);text-align:center}
+.cta-band h2{max-width:20ch;margin-inline:auto}
+.cta-band .lead{margin:0 auto 28px}
+.footer{padding-block:48px calc(48px + env(safe-area-inset-bottom));border-top:1px solid var(--q-border);font-size:.9375rem}
+.footer-grid{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:32px}
+.footer h4{margin:0 0 12px;font-size:.875rem}
+.footer ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;color:var(--q-text-muted)}
+.footer a{text-decoration:none}
+.legal{margin-top:32px;color:var(--q-text-muted);font-size:.875rem}
+
+/* mobile sticky CTA (L-CTA-3): shown only after the hero CTA leaves the viewport */
+.sticky-cta{position:fixed;inset:auto 0 0 0;z-index:var(--q-layer-sticky);padding:12px var(--q-gutter) calc(12px + env(safe-area-inset-bottom));display:none}
+.sticky-cta .btn{width:100%}
+
+@media (max-width:1023px){
+  .hero-grid{grid-template-columns:1fr}
+  .bento{grid-template-columns:1fr 1fr}.feat,.feat-wide{grid-column:span 2}
+  .plans{grid-template-columns:1fr}
+  .footer-grid{grid-template-columns:1fr 1fr}
+}
+@media (max-width:767px){
+  .nav-links,.nav-actions .btn-primary{display:none}.menu-btn{display:inline-flex}   /* hero CTA + sticky CTA cover it */
+  .hero .btn-primary{width:100%}
+  .hero-ctas{flex-direction:column;align-items:stretch}
+  .sticky-cta.is-shown{display:block}
+  .footer{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+}
+/* phone landscape: no forced full height, no sticky CTA bar */
+@media (max-height:480px) and (orientation:landscape){
+  .hero{min-height:0}.sticky-cta{display:none!important}
+}

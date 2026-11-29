@@ -1,0 +1,71 @@
+{
+ "name": "Q-WebDesign 1.2.0 glass tiers - dark",
+ "scope": "Modeled glass composites over the demo backgrounds and worst-case page content scrolling under sticky bars",
+ "modes": {
+  "dark": {
+   "canvas": "#0b1020",
+   "surface": "#141d30",
+   "text": "#e9eef8",
+   "text-muted": "#a6b2c8",
+   "primary": "#8eb7ff",
+   "on-primary": "#10213f",
+   "wall-a": "#0b1020",
+   "wall-b": "#111a2e",
+   "wall-c": "#0d1a1a",
+   "orb1-peak": "#25314d",
+   "orb2-peak": "#1d352f",
+   "glass-frosted": "#141d30",
+   "glass-clear": "#121621"
+  }
+ },
+ "checks": [
+  {
+   "id": "solid-text",
+   "foreground": "text",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "solid-muted",
+   "foreground": "text-muted",
+   "background": "surface",
+   "minimum": 4.5
+  }
+ ],
+ "composites": [
+  {
+   "id": "frosted-dark",
+   "surface": "glass-frosted",
+   "alpha": 0.86,
+   "backdrops": [
+    "canvas",
+    "surface",
+    "primary",
+    "text",
+    "text-muted"
+   ],
+   "foregrounds": [
+    "text",
+    "text-muted"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "clear-dark",
+   "surface": "glass-clear",
+   "alpha": 0.56,
+   "backdrops": [
+    "wall-a",
+    "wall-b",
+    "wall-c",
+    "orb1-peak",
+    "orb2-peak"
+   ],
+   "foregrounds": [
+    "text",
+    "text-muted"
+   ],
+   "minimum": 4.5
+  }
+ ]
+}

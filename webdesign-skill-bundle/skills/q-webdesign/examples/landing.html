@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Sample product landing · Q-WebDesign</title>
+<link rel="stylesheet" href="../tokens/design-tokens.css">
+<link rel="stylesheet" href="../tokens/effects.css">
+<link rel="stylesheet" href="../tokens/landing.css">
+<link rel="stylesheet" href="effects.css">
+<link rel="stylesheet" href="landing.css">
+<!-- Page type: landing (references/landing.md). Every name, logo, quote and price below is a placeholder in
+     [brackets]: a real page uses real data only (LC8, L-PROOF-2). No background video (LQ3 A). -->
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="q-fx-read-progress" aria-hidden="true"></div>
+
+<header class="nav q-glass--frosted" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span>[Product]</a>
+    <nav aria-label="Main">
+      <ul class="nav-links">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#customers">Customers</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ul>
+    </nav>
+    <div class="nav-actions">
+      <button type="button" class="btn btn-quiet" id="theme" aria-pressed="false">Dark</button>
+      <a class="btn btn-primary" href="#pricing">Start free trial</a>
+      <button type="button" class="btn menu-btn" id="menu-open" aria-haspopup="dialog">Menu</button>
+    </div>
+  </div>
+</header>
+<dialog class="menu-dialog" id="menu" aria-label="Menu">
+  <form method="dialog"><button class="btn" aria-label="Close menu">Close</button></form>
+  <ul>
+    <li><a href="#features">Features</a></li><li><a href="#customers">Customers</a></li>
+    <li><a href="#pricing">Pricing</a></li><li><a href="#faq">FAQ</a></li>
+  </ul>
+</dialog>
+
+<main id="main">
+  <section class="hero q-wall" id="top" aria-labelledby="hero-title">
+    <div class="hero-aurora q-fx-aurora" aria-hidden="true"></div>
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">[Category]</p>
+        <h1 id="hero-title">Plan, ship and review your team's work in one place</h1>
+        <p class="lead">[One or two lines that say who the product is for and the result it gives.]</p>
+        <div class="hero-ctas">
+          <a class="btn btn-primary q-fx-cta" href="#pricing" id="hero-cta">Start free trial <span class="q-fx-cta-arrow" aria-hidden="true">→</span></a>
+          <a class="btn btn-quiet" href="#features">See how it works</a>
+        </div>
+        <p class="hero-note">[Trial terms, e.g. no card needed.]</p>
+      </div>
+      <!-- product panel: the one clear-glass surface of the hero (L-FX-4); scales in with transform only (L-FX-14) -->
+      <div class="product q-glass--clear q-fx-hero-zoom" aria-label="Product preview (sample)">
+        <div class="product-top"><span>[Workspace overview]</span><span>[This week]</span></div>
+        <div class="kpis">
+          <div class="kpi"><span>[Metric A]</span><strong>[value]</strong></div>
+          <div class="kpi"><span>[Metric B]</span><strong>[value]</strong></div>
+        </div>
+        <div class="bars" aria-hidden="true">
+          <span style="height:40%"></span><span style="height:62%"></span><span style="height:48%"></span><span style="height:78%"></span><span style="height:58%"></span><span style="height:70%"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="logos" aria-label="Customers (placeholders)">
+    <div class="wrap">
+      <div class="logos-head"><span>[Used by teams at]</span><button type="button" id="marquee-toggle" aria-pressed="false">Pause logos</button></div>
+      <div class="q-fx-marquee" id="marquee">
+        <div class="q-fx-marquee-track">
+          <span class="logo">[Logo 1]</span><span class="logo">[Logo 2]</span><span class="logo">[Logo 3]</span><span class="logo">[Logo 4]</span><span class="logo">[Logo 5]</span><span class="logo">[Logo 6]</span>
+          <span class="logo" aria-hidden="true">[Logo 1]</span><span class="logo" aria-hidden="true">[Logo 2]</span><span class="logo" aria-hidden="true">[Logo 3]</span><span class="logo" aria-hidden="true">[Logo 4]</span><span class="logo" aria-hidden="true">[Logo 5]</span><span class="logo" aria-hidden="true">[Logo 6]</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="features" aria-labelledby="features-title">
+    <div class="wrap">
+      <div class="sec-head q-fx-reveal">
+        <p class="eyebrow">Features</p>
+        <h2 id="features-title">Everything the team needs, nothing it has to set up twice</h2>
+        <p class="lead">[One sentence on the main value. Each card below names one benefit.]</p>
+      </div>
+      <div class="bento q-fx-reveal-group" id="bento">
+        <article class="feat feat-wide q-fx-reveal q-fx-card-lift q-fx-spotlight"><h3>[Benefit 1: the main one]</h3><p>[One or two lines on what changes for the user.]</p><div class="feat-visual" aria-hidden="true"></div></article>
+        <article class="feat q-fx-reveal q-fx-card-lift q-fx-spotlight"><h3>[Benefit 2]</h3><p>[One or two lines.]</p></article>
+        <article class="feat q-fx-reveal q-fx-card-lift q-fx-spotlight"><h3>[Benefit 3]</h3><p>[One or two lines.]</p></article>
+        <article class="feat feat-wide q-fx-reveal q-fx-card-lift q-fx-spotlight"><h3>[Benefit 4]</h3><p>[One or two lines.]</p><div class="feat-visual" aria-hidden="true"></div></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="customers" aria-labelledby="quotes-title">
+    <div class="wrap">
+      <div class="sec-head q-fx-reveal"><p class="eyebrow">Customers</p><h2 id="quotes-title">[What customers say]</h2></div>
+      <div class="q-fx-quotes" id="quotes" tabindex="0" aria-label="Customer quotes, scroll sideways">
+        <figure class="quote"><blockquote>[Real customer quote with a concrete result.]</blockquote><figcaption>[Name], [role], [company]</figcaption></figure>
+        <figure class="quote"><blockquote>[Real customer quote.]</blockquote><figcaption>[Name], [role], [company]</figcaption></figure>
+        <figure class="quote"><blockquote>[Real customer quote.]</blockquote><figcaption>[Name], [role], [company]</figcaption></figure>
+      </div>
+      <div class="quote-nav"><button type="button" id="q-prev" aria-label="Previous quote">←</button><button type="button" id="q-next" aria-label="Next quote">→</button></div>
+    </div>
+  </section>
+
+  <section class="section" id="pricing" aria-labelledby="pricing-title">
+    <div class="wrap">
+      <div class="sec-head q-fx-reveal"><p class="eyebrow">Pricing</p><h2 id="pricing-title">[Simple plans that grow with the team]</h2></div>
+      <fieldset class="billing" style="border:0;margin:0 0 32px;padding:4px">
+        <legend style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Billing period</legend>
+        <input type="radio" name="billing" id="b-month" value="month" checked><label for="b-month">Monthly</label>
+        <input type="radio" name="billing" id="b-year" value="year"><label for="b-year">Yearly · [save n %]</label>
+      </fieldset>
+      <div class="plans q-fx-reveal-group">
+        <article class="plan q-fx-reveal"><h3>[Starter]</h3><div class="price" data-month="[price]" data-year="[price]">[price] <small>/ user / <span class="per">month</span></small></div><ul><li>[Feature]</li><li>[Feature]</li><li>[Limit]</li></ul><a class="btn" href="#top">Start free trial</a></article>
+        <article class="plan plan-featured q-fx-reveal"><h3>[Team]</h3><p class="plan-why">[Why this plan, e.g. fits teams of 5-20]</p><div class="price" data-month="[price]" data-year="[price]">[price] <small>/ user / <span class="per">month</span></small></div><ul><li>[Feature]</li><li>[Feature]</li><li>[Feature]</li></ul><a class="btn btn-primary" href="#top">Start free trial</a></article>
+        <article class="plan q-fx-reveal"><h3>[Company]</h3><div class="price">[Contact]</div><ul><li>[Feature]</li><li>[Feature]</li><li>[Support terms]</li></ul><a class="btn" href="#top">Talk to sales</a></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="faq" aria-labelledby="faq-title">
+    <div class="wrap faq">
+      <div class="sec-head"><p class="eyebrow">FAQ</p><h2 id="faq-title">Questions</h2></div>
+      <details><summary>[Question 1]</summary><p>[Answer, shown at once.]</p></details>
+      <details><summary>[Question 2]</summary><p>[Answer.]</p></details>
+      <details><summary>[Question 3]</summary><p>[Answer.]</p></details>
+      <details><summary>[Question 4]</summary><p>[Answer.]</p></details>
+      <details><summary>[Question 5]</summary><p>[Answer.]</p></details>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="cta-title">
+    <div class="wrap">
+      <div class="cta-band q-wall q-fx-reveal">
+        <h2 id="cta-title">Start planning with your team today</h2>
+        <p class="lead">[One line on the trial or the first step.]</p>
+        <a class="btn btn-primary q-fx-cta" href="#pricing">Start free trial <span class="q-fx-cta-arrow" aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span>[Product]</a></div>
+      <div><h4>Product</h4><ul><li><a href="#features">Features</a></li><li><a href="#pricing">Pricing</a></li></ul></div>
+      <div><h4>Company</h4><ul><li><a href="#top">[About]</a></li><li><a href="#top">[Contact]</a></li></ul></div>
+      <div><h4>Legal</h4><ul><li><a href="#top">[Terms]</a></li><li><a href="#top">[Privacy]</a></li></ul></div>
+    </div>
+    <p class="legal">[© year, company]</p>
+  </div>
+</footer>
+
+<div class="sticky-cta q-glass--frosted" id="sticky-cta"><a class="btn btn-primary" href="#pricing">Start free trial</a></div>
+
+<script>
+(function(){
+  var html=document.documentElement,rm=matchMedia('(prefers-reduced-motion: reduce)');
+  function $(id){return document.getElementById(id)}
+  /* L-FX-1: hidden start state only after JS confirms it can reveal; each element once */
+  if('IntersectionObserver' in window&&!rm.matches){
+    html.classList.add('q-js-reveal');
+    var ro=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('is-in');ro.unobserve(e.target)}})},{rootMargin:'0px 0px -10% 0px'});
+    document.querySelectorAll('.q-fx-reveal').forEach(function(el){ro.observe(el)});
+  }
+  /* nav: frosted after scroll (E-HDR-1); sticky CTA after the hero CTA leaves (L-CTA-3); aurora paused off screen */
+  if('IntersectionObserver' in window){
+    var nav=$('nav'),hero=$('top');
+    new IntersectionObserver(function(es){nav.classList.toggle('is-scrolled',es[0].intersectionRatio<0.9)},{threshold:[0.9]}).observe(hero);
+    new IntersectionObserver(function(es){$('sticky-cta').classList.toggle('is-shown',!es[0].isIntersecting)}).observe($('hero-cta'));
+    var aur=document.querySelector('.q-fx-aurora');new IntersectionObserver(function(es){aur.classList.toggle('is-paused',!es[0].isIntersecting)}).observe(aur);
+  }
+  $('theme').addEventListener('click',function(){var d=html.dataset.theme!=='dark';html.dataset.theme=d?'dark':'light';this.setAttribute('aria-pressed',String(d));this.textContent=d?'Light':'Dark'});
+  $('menu-open').addEventListener('click',function(){$('menu').showModal()});
+  $('menu').querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){$('menu').close()})});
+  /* L-FX-8 pause control (WCAG 2.2.2) */
+  $('marquee-toggle').addEventListener('click',function(){var p=$('marquee').classList.toggle('is-paused');this.setAttribute('aria-pressed',String(p));this.textContent=p?'Play logos':'Pause logos'});
+  /* L-FX-12 quote buttons */
+  function step(dir){var q=$('quotes');q.scrollBy({left:dir*q.clientWidth*0.9,behavior:rm.matches?'auto':'smooth'})}
+  $('q-prev').addEventListener('click',function(){step(-1)});$('q-next').addEventListener('click',function(){step(1)});
+  /* L-PRICE-2 billing switch */
+  document.querySelectorAll('input[name=billing]').forEach(function(r){r.addEventListener('change',function(){var y=r.value==='year';document.querySelectorAll('.price[data-month]').forEach(function(p){p.firstChild.nodeValue=(y?p.dataset.year:p.dataset.month)+' '});document.querySelectorAll('.per').forEach(function(s){s.textContent=y?'year':'month'})})});
+  /* L-FX-11 spotlight: one listener on the grid, fine pointers only */
+  if(matchMedia('(hover: hover) and (pointer: fine)').matches){$('bento').addEventListener('pointermove',function(ev){var c=ev.target.closest('.q-fx-spotlight');if(!c)return;var r=c.getBoundingClientRect();c.style.setProperty('--mx',(ev.clientX-r.left)+'px');c.style.setProperty('--my',(ev.clientY-r.top)+'px')})}
+})();
+</script>
+</body>
+</html>
