@@ -207,5 +207,22 @@ class Utf16Bom(unittest.TestCase):
         self.assertIn("note.txt:1: term#1", out)
 
 
+class FolderSkipsGitData(unittest.TestCase):
+    def test_git_folder_is_not_scanned_in_folder_mode(self):
+        root = temp_dir(self)
+        terms = os.path.join(root, "terms.txt")
+        write(terms, WORD + "\n")
+        target = os.path.join(root, "repo")
+        write(os.path.join(target, "README.md"), "clean\n")
+        write(os.path.join(target, ".git", "config"), "[user]\n\tname = " + WORD + "\n")
+        code, out = run_scan(target, "--terms", terms)
+        self.assertEqual(code, 0, out)
+        write(os.path.join(target, "notes", "a.txt"), "the " + WORD + "\n")
+        code, out = run_scan(target, "--terms", terms)
+        self.assertEqual(code, 1, out)
+        self.assertNotIn(WORD, out.lower())
+
+
 if __name__ == "__main__":
     unittest.main()
+

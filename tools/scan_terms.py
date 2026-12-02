@@ -305,7 +305,9 @@ class Scanner:
             root = os.path.abspath(target)
             base = os.path.dirname(root)
             for current, dirs, files in os.walk(root):
-                dirs.sort()
+                # .git holds git's own data (config, logs, compressed objects), not content; the git modes
+                # (--git, --git-staged) scan history. Without this, check.py fails in every clone.
+                dirs[:] = sorted(d for d in dirs if d != ".git")
                 for directory in dirs:
                     rel = os.path.relpath(os.path.join(current, directory), base).replace(os.sep, "/")
                     self.check_name(self.mask(rel), directory, rel.split("/", 1)[1])
