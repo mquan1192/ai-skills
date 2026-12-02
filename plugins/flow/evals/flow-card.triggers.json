@@ -1,0 +1,199 @@
+{
+  "plugin": "flow",
+  "skill": "flow-card",
+  "invocation": "model",
+  "cases": [
+    {
+      "id": "flow-card-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Mình cần sửa module trả tiền để thêm bước kiểm tra hạn thẻ, làm sao để chắc chắn là đã test đủ trước khi giao?"
+    },
+    {
+      "id": "flow-card-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Tạo card mới cho việc đổi cách tính phí vận chuyển trong src/cart.py, chạy test và cho một bên review độc lập trước khi phát hành."
+    },
+    {
+      "id": "flow-card-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Mình vừa sửa xong script backup. Chạy gate rồi đóng băng bản này giúp mình để review."
+    },
+    {
+      "id": "flow-card-vi-t04",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Cho xem tình trạng các card đang làm dở, card nào đã qua gate nhưng chưa release?"
+    },
+    {
+      "id": "flow-card-vi-t05",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Thay đổi này đụng tới file cấu hình được bảo vệ, bạn làm đúng quy trình có dòng duyệt rồi mới release nhé."
+    },
+    {
+      "id": "flow-card-vi-t06",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Trước khi release bản sửa lỗi đăng nhập của SampleApp, cần có bằng chứng test pass và review. Làm đủ các bước giúp mình."
+    },
+    {
+      "id": "flow-card-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "writing-style",
+      "query": "Sửa giúp mình lỗi chính tả trong câu đầu của README.md."
+    },
+    {
+      "id": "flow-card-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Hàm validate_cart trong src/cart.py làm gì vậy? Giải thích giúp mình."
+    },
+    {
+      "id": "flow-card-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "kb-search",
+      "query": "Trong tài liệu dự án có ghi quy ước đặt tên file test không? Tra giúp mình."
+    },
+    {
+      "id": "flow-card-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Đổi tên biến tmp thành total ở dòng 12 của src/cart.py, chỉ một dòng thôi, không cần kiểm chứng gì thêm."
+    },
+    {
+      "id": "flow-card-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "I'm about to refactor the payment module. Set up a card, take a baseline, and make sure tests are gated before anything ships."
+    },
+    {
+      "id": "flow-card-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Run the gate on the checkout fix, freeze it, and get an independent review of the frozen version."
+    },
+    {
+      "id": "flow-card-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Show me which cards are stuck waiting for review and which are ready to release."
+    },
+    {
+      "id": "flow-card-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "This change touches a protected path, so walk me through the release with my typed approval line."
+    },
+    {
+      "id": "flow-card-en-t05",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "I edited three scripts in the build folder. I need proof of what changed and that the tests passed, without git."
+    },
+    {
+      "id": "flow-card-en-t06",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Do a dry-run release of the todo app export fix and tell me what would block it."
+    },
+    {
+      "id": "flow-card-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "writing-style",
+      "query": "Fix the typo in the second sentence of the README.md intro."
+    },
+    {
+      "id": "flow-card-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Explain what the retry decorator in src/cart.py does."
+    },
+    {
+      "id": "flow-card-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "kb-search",
+      "query": "Search the knowledge base index for notes about the payment module's error codes."
+    },
+    {
+      "id": "flow-card-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Just rename the variable tmp to total on line 12 of src/cart.py. It's a one-liner, no need for any checks."
+    },
+    {
+      "id": "flow-card-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "決済モジュールの修正を安全に出したいので、カードを作ってベースラインを取り、ゲートでテストを通すところから進めてください。"
+    },
+    {
+      "id": "flow-card-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "このスクリプトの変更をゲートにかけて凍結し、独立したレビューを受けられる状態にしてください。"
+    },
+    {
+      "id": "flow-card-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "進行中のカードの一覧を見せてください。ゲート済みでまだリリースしていないものはどれですか。"
+    },
+    {
+      "id": "flow-card-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "保護対象のファイルを変更したので、承認行を記録した上でリリース手順を進めてください。"
+    },
+    {
+      "id": "flow-card-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "gitがない環境で、何を変えたかとテストが通った証拠を残しながらコードを直したいです。"
+    },
+    {
+      "id": "flow-card-ja-t06",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "SampleAppのログイン修正をリリースする前に、リリース可否をドライランで確認してください。"
+    },
+    {
+      "id": "flow-card-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "writing-style",
+      "query": "README.md の説明文を読みやすく書き直してください。"
+    },
+    {
+      "id": "flow-card-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "src/cart.py の calc_total 関数が何をしているか説明してください。"
+    },
+    {
+      "id": "flow-card-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "kb-search",
+      "query": "このプロジェクトのテストの命名規則をナレッジから探してください。"
+    },
+    {
+      "id": "flow-card-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "src/cart.py の12行目の変数名 tmp を total に変えるだけです。確認作業は不要です。"
+    }
+  ]
+}

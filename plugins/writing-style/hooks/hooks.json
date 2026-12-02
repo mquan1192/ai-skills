@@ -1,0 +1,16 @@
+{
+  "description": "writing-style: one reminder line per session when the prompt asks for writing, editing or translating text. The PostToolUse file reminder is optional: see README, section Hook.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" style_remind.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

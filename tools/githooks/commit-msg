@@ -1,0 +1,8 @@
+#!/bin/sh
+# commit-msg: scan the commit message for private words and patterns. Fails closed.
+hook_name=commit-msg
+. "$(dirname "$0")/lib.sh"
+[ -n "${1:-}" ] && [ -f "$1" ] || ai_skills_fail "no commit message file; refused"
+ai_skills_scan --message "$1" \
+    || ai_skills_fail "private word or pattern in the commit message (term#<n> lines above); rewrite it; commit refused"
+exit 0

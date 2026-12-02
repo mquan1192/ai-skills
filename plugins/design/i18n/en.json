@@ -1,0 +1,7 @@
+{
+  "setup.manifest_missing": "design: MANIFEST.json is missing, the plugin files were not verified.",
+  "setup.manifest_mismatch": "design: {count} file(s) differ from MANIFEST.json (first: {first}); nothing was written.",
+  "setup.target_missing": "design: the target folder does not exist: {target}",
+  "setup.name_line_missing": "design: SKILL.md has no name line at the top of its frontmatter: {path}; nothing was written.",
+  "setup.old_state_dir": "design: found the old state folder {old}/; the installer does not read it and uses {new}/. The migrate step (setup/migrate.py) moves it; until then files installed by the old build count as foreign and are not overwritten."
+}

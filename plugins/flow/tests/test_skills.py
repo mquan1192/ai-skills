@@ -1,0 +1,192 @@
+"""test_skills.py - frontmatter of the flow skills (names, manual-only team skills, read-only allowed-tools of
+flow-card) and the size and content rules of templates/CLAUDE-fragment.md and templates/AGENTS.md.
+
+Run: python -I -B tests/test_skills.py   (or tests/run_tests.py)
+"""
+import os
+import re
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from flowtest import PLUGIN  # noqa: E402
+
+SKILLS = ("flow-card", "flow-team", "flow-lead")
+TEAM = ("flow-team", "flow-lead")
+CARD_TOOLS = ["Bash(python .workflow/scripts/flow.py board:*)",
+              "Bash(python .workflow/scripts/flow.py stale:*)"]
+FRAGMENT_MAX = 400
+AGENTS_MAX = 8192
+VI = re.compile("[ăâđêôơưẠ-ỹ]", re.IGNORECASE)
+
+
+def frontmatter(path):
+    """{key: value} of the YAML header; list values ("- item" lines or [a, b]) become Python lists."""
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read().replace("\r\n", "\n")
+    m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+    if not m:
+        return None
+    data, key = {}, None
+    for line in m.group(1).splitlines():
+        item = re.match(r"^\s+-\s+(.*)$", line)
+        if item and key:
+            data.setdefault(key, [])
+            if isinstance(data[key], list):
+                data[key].append(unquote(item.group(1)))
+            continue
+        name, sep, value = line.partition(":")
+        if not sep or line.startswith(" "):
+            continue
+        key, value = name.strip(), value.strip()
+        if value.startswith("[") and value.endswith("]"):
+            data[key] = [unquote(v) for v in split_list(value[1:-1])]
+        elif value:
+            data[key] = unquote(value)
+    return data
+
+
+def split_list(text):
+    out, cur, depth, quote = [], "", 0, None
+    for ch in text:
+        if quote:
+            cur += ch
+            if ch == quote:
+                quote = None
+        elif ch in "\"'":
+            quote = ch
+            cur += ch
+        elif ch == "(":
+            depth += 1
+            cur += ch
+        elif ch == ")":
+            depth -= 1
+            cur += ch
+        elif ch == "," and depth == 0:
+            out.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    if cur.strip():
+        out.append(cur.strip())
+    return out
+
+
+def unquote(value):
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        return value[1:-1]
+    return value
+
+
+def tools_of(data):
+    tools = data.get("allowed-tools")
+    if isinstance(tools, str):
+        tools = split_list(tools) if "," in tools else [tools]
+    return tools or []
+
+
+class Skills(unittest.TestCase):
+    def setUp(self):
+        self.folder = os.path.join(PLUGIN, "skills")
+        if not os.path.isdir(self.folder):
+            self.skipTest("skills/ not written yet in this plugin folder: frontmatter rules not checked")
+
+    def skill(self, name):
+        path = os.path.join(self.folder, name, "SKILL.md")
+        self.assertTrue(os.path.isfile(path), name)
+        data = frontmatter(path)
+        self.assertIsNotNone(data, "%s: no frontmatter" % name)
+        return data
+
+    def test_folders_and_names(self):
+        found = sorted(d for d in os.listdir(self.folder) if os.path.isdir(os.path.join(self.folder, d)))
+        self.assertEqual(found, sorted(SKILLS))
+        for name in SKILLS:
+            self.assertEqual(self.skill(name).get("name"), name)
+
+    def test_team_skills_are_manual_only(self):
+        for name in TEAM:
+            self.assertEqual(str(self.skill(name).get("disable-model-invocation")).lower(), "true", name)
+        self.assertNotEqual(str(self.skill("flow-card").get("disable-model-invocation")).lower(), "true",
+                            "flow-card is for the model and the user")
+
+    def test_card_allowed_tools_read_only(self):
+        tools = tools_of(self.skill("flow-card"))
+        self.assertTrue(tools, "flow-card declares the read-only script commands")
+        for line in tools:
+            self.assertIn(line, CARD_TOOLS)
+        for name in TEAM:
+            for line in tools_of(self.skill(name)):
+                self.assertIn(line, CARD_TOOLS, name)
+
+    def test_descriptions_three_languages(self):
+        for name in SKILLS:
+            desc = self.skill(name).get("description", "")
+            self.assertEqual(len(desc.split(" | ")), 3, name)
+            self.assertLessEqual(len(desc), 600, name)
+
+    def test_lead_report_is_one_table_and_done_is_short(self):
+        """The report to the approver is ONE table `Task | Work | Progress | To do`; the old NEXT block is gone."""
+        with open(os.path.join(PLUGIN, "skills", "flow-lead", "SKILL.md"), encoding="utf-8") as handle:
+            text = handle.read()
+        self.assertIn("| Task | Work | Progress | To do |", text)
+        self.assertRegex(text, r"at most 3 lines")
+        self.assertNotRegex(text, r"(?m)^NEXT$")
+        self.assertNotIn("Production rights: NO |", text)
+        self.assertIn("at most 8 lines", text)                    # brief size
+        self.assertIn("200000", text)                             # compact threshold
+        self.assertRegex(text, r"After the table at most 1-2\s+lines")
+        # errors: one table with five columns, also named in Vietnamese
+        self.assertIn("| # | Where | Now | Wrong because | To do |", text)
+        self.assertIn("`# | Chỗ | Hiện tại | Sai vì | Cần làm`", text)
+        self.assertNotIn("says four things", text)
+        # red proof of the check itself: the old formats must not satisfy it
+        old = "```text\nNEXT\n- At: <dd/mm HH:MM> . Waiting: <session>\n```\n"
+        self.assertNotIn("| Task | Work | Progress | To do |", old)
+        self.assertRegex(old, r"(?m)^NEXT$")
+        old_error = "- **An error in a report says four things**, in one line: where, the value now, why, what to do."
+        self.assertNotIn("| # | Where | Now | Wrong because | To do |", old_error)
+
+    def test_skills_propose_and_name_new_sessions(self):
+        """flow-team says when to propose a session and how to title it; flow-card (solo) suggests one; the user creates it."""
+        def body(name):
+            with open(os.path.join(PLUGIN, "skills", name, "SKILL.md"), encoding="utf-8") as handle:
+                return re.sub(r"\s+", " ", handle.read())
+        team, card, lead = body("flow-team"), body("flow-card"), body("flow-lead")
+        self.assertIn("## 6. Proposing and naming a new session", team)
+        for needle in ("context.warn_tokens", "team.roles.<ROLE>.session_title", "[<project_name>] <short task>",
+                       "The approver creates the session; the skill never does", "team.session_map_file"):
+            self.assertIn(needle, team)
+        self.assertIn("suggest one to the user with a title `[<project_name>] <short task>`", card)
+        self.assertIn("The user creates it", card)
+        self.assertIn("Titles: `/flow-team` section 6.", lead)
+        # section numbers of flow-team stay in order after the insert
+        heads = re.findall(r"## (\d+)\. ", team)
+        self.assertEqual(heads, [str(i) for i in range(1, len(heads) + 1)])
+
+
+class Templates(unittest.TestCase):
+    def read(self, rel):
+        with open(os.path.join(PLUGIN, *rel.split("/")), encoding="utf-8") as handle:
+            return handle.read()
+
+    def test_claude_fragment_is_a_short_pointer(self):
+        text = self.read("templates/CLAUDE-fragment.md").strip("\r\n")
+        self.assertLessEqual(len(text), FRAGMENT_MAX)
+        self.assertIn("flow-card", text)
+        self.assertIn(".workflow/workflow.config.json", text)
+        self.assertNotIn("AGENTS.md", text)
+        self.assertNotIn("<!--", text, "the installer adds the markers")
+
+    def test_agents_md(self):
+        text = self.read("templates/AGENTS.md")
+        self.assertLessEqual(len(text.encode("utf-8")), AGENTS_MAX)
+        self.assertFalse(VI.search(text), "AGENTS.md is English")
+        self.assertIn("solo", text)
+        self.assertIn(".workflow/workflow.config.json", text)
+        self.assertNotRegex(text, r"q-wf-|QUEUE_|INBOX|SECRETARY")
+
+
+if __name__ == "__main__":
+    unittest.main()

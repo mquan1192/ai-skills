@@ -1,0 +1,4 @@
+{
+  "hook.ready": "Gói probe đã nạp (mẫu thử).",
+  "setup.usage": "Cách dùng: python setup/install.py --target <thư mục dự án> [--apply] [--uninstall] [--adopt] [--rollback <mốc>]"
+}

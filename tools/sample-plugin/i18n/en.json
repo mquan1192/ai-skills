@@ -1,0 +1,4 @@
+{
+  "hook.ready": "Probe plugin loaded (test sample).",
+  "setup.usage": "Usage: python setup/install.py --target <project folder> [--apply] [--uninstall] [--adopt] [--rollback <stamp>]"
+}

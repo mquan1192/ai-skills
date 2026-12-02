@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One-page report: the decision or problem in one line</title>
+<style>
+/* One-page report (A4 landscape, fixed order of six boxes). Values = tokens/report-tokens.json.
+   Everything must fit on one page: shorten the text before shrinking the font below 9pt. */
+:root {
+  --color-paper: #ffffff; --color-text: #162033; --color-text-muted: #526077;
+  --color-rule: #d8deea; --color-rule-strong: #77849b; --color-accent: #1758c7; --color-table-head: #e8effc;
+  --size-body: 10.5pt; --size-small: 9pt; --size-h1: 18pt; --size-h3: 12pt;
+  --font-latin: "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-ja: "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+}
+@page { size: A4 landscape; margin: 12mm 14mm 14mm; @bottom-right { content: counter(page) " / " counter(pages); font-size: 8pt; color: #526077; } }
+html { background: var(--color-paper); }
+body { margin: 0; color: var(--color-text); font-family: var(--font-latin); font-size: var(--size-small); line-height: 1.4; }
+:lang(ja) body, body:lang(ja) { font-family: var(--font-ja); }
+h1 { font-size: var(--size-h1); line-height: 1.2; margin: 0 0 1mm; }
+.meta { color: var(--color-text-muted); margin: 0 0 3mm; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(3, auto); gap: 3mm 6mm; }
+.box { border-top: 1.5pt solid var(--color-accent); padding-top: 1.5mm; break-inside: avoid; page-break-inside: avoid; }
+.box h2 { font-size: var(--size-h3); margin: 0 0 1mm; }
+.box p, .box ul { margin: 0 0 1mm; }
+ul { padding-left: 4.5mm; }
+table { width: 100%; border-collapse: collapse; }
+caption { caption-side: top; text-align: left; font-weight: 600; padding-bottom: 1mm; }
+th, td { padding: 0.8mm 1.5mm; border-bottom: 0.5pt solid var(--color-rule); text-align: left; }
+th { background: var(--color-table-head); font-weight: 600; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+@media screen { body { max-width: 269mm; margin: 10mm auto; } }
+</style>
+</head>
+<body>
+<h1>One-page report: the decision or problem in one line</h1>
+<p class="meta">Owner · 2026-01-15 · Status: draft</p>
+<main class="grid">
+  <section class="box" aria-labelledby="b1"><h2 id="b1">1. Background</h2><p>Why this matters now, in two or three lines.</p></section>
+  <section class="box" aria-labelledby="b2"><h2 id="b2">2. Current state</h2>
+    <table>
+      <caption>Measure now and target</caption>
+      <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Now</th><th scope="col" class="num">Target</th></tr></thead>
+      <tbody>
+        <tr><td>Lead time (days)</td><td class="num">12</td><td class="num">8</td></tr>
+        <tr><td>Rework (%)</td><td class="num">18</td><td class="num">10</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section class="box" aria-labelledby="b3"><h2 id="b3">3. Goal</h2><p>One measurable goal with a date.</p></section>
+  <section class="box" aria-labelledby="b4"><h2 id="b4">4. Analysis</h2><ul><li>Main cause, with the evidence.</li><li>Second cause.</li></ul></section>
+  <section class="box" aria-labelledby="b5"><h2 id="b5">5. Actions</h2><ul><li>Action · owner · date.</li><li>Action · owner · date.</li></ul></section>
+  <section class="box" aria-labelledby="b6"><h2 id="b6">6. Follow-up</h2><p>When and how the result will be checked.</p></section>
+</main>
+</body>
+</html>

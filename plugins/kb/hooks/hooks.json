@@ -1,0 +1,28 @@
+{
+  "description": "kb hooks: a short KB status line at session start (only when there is something to do) and a once-per-session KB-first hint for project questions. Both stay silent otherwise.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" kb_session.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" kb_route.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

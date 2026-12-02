@@ -1,0 +1,23 @@
+{
+  "flow.context.warn": "[context] khoảng {tokens} nghìn token (ngưỡng {limit} nghìn): ghi việc dở vào log của card, rồi /compact (còn việc dở) hoặc /clear (hết việc).",
+  "flow.context.strong": "[context] rất lớn: khoảng {tokens} nghìn token (ngưỡng {limit} nghìn): ghi việc dở vào log của card ngay, rồi /compact hoặc /clear sau bước này.",
+  "flow.context.warn_team": "[context] khoảng {tokens} nghìn token (ngưỡng {limit} nghìn): ghi QUEUE_<ROLE>.md (tối đa 10 dòng), rồi xin /compact (còn việc dở) hoặc /clear.",
+  "flow.context.strong_team": "[context] rất lớn: khoảng {tokens} nghìn token (ngưỡng {limit} nghìn): ghi QUEUE_<ROLE>.md ngay, rồi xin /compact hoặc /clear sau bước này.",
+  "flow.install.title": "Gói flow {version} → {target}",
+  "flow.install.mode": "Chế độ: {mode} · ngôn ngữ: {language}",
+  "flow.install.kind_folder": "Kiểu cài: thư mục (chép skill và hook context vào dự án)",
+  "flow.install.kind_plugin": "Kiểu cài: dữ liệu cho plugin (skill và hook nằm trong plugin)",
+  "flow.install.manifest_bad": "Dừng: {count} file của gói khác MANIFEST.json (ví dụ {path}). Tải lại gói rồi chạy lại.",
+  "flow.install.legacy_key": "Đã chuyển khóa cũ: {old} → {new} = {value}",
+  "flow.install.kept_config": "Giữ lại (cấu hình của bạn): {path}",
+  "flow.install.kept_data": "Giữ lại (dữ liệu của bạn): {path}",
+  "flow.install.kept_backup": "Giữ lại (bản sao lưu, để hoàn tác lần chạy này bằng --rollback): {path}",
+  "flow.install.backup": "Bản sao lưu các file đã đổi: {path}",
+  "flow.install.fragment_long": "Dừng: templates/CLAUDE-fragment.md dài {count} ký tự, giới hạn là {limit}.",
+  "flow.install.v1_record": "Dừng: {path} là bản ghi cài của gói quy trình cũ. Gỡ bản cũ trước (install.py cũ với --uninstall --apply) hoặc đổi tên file đó, rồi chạy lại với --adopt.",
+  "flow.install.v1_block": "Lưu ý: {path} vẫn còn khối của gói quy trình cũ; tự xóa khối đó (khối mới được thêm riêng).",
+  "flow.install.init_kept": "Giữ nguyên, đã có (không bao giờ ghi đè): {count} file, ví dụ {path}",
+  "flow.install.bad_path": "Dừng: thiết lập {setting} = {path} không phải đường dẫn tương đối nằm trong dự án.",
+  "flow.install.next": "Bước tiếp: sửa .workflow/workflow.config.json nếu cần, rồi gọi skill flow-card để mở card.",
+  "flow.install.next_folder": "Bước tiếp: mở lại phiên Claude Code để nạp skill và hook, rồi gọi skill flow-card."
+}

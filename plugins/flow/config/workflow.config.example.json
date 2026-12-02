@@ -1,0 +1,30 @@
+{
+  "_note": "Config of the flow plugin. The installer copies this file to .workflow/workflow.config.json in your project. Change the values for your project; keep the key names. Paths are relative to the project root and use '/'. This file holds the solo keys only; team mode adds the keys of workflow.config.team.json.",
+  "schema": 2,
+  "mode": "solo",
+  "language": "auto",
+  "approver": "owner",
+  "project_name": "",
+
+  "paths": {
+    "cards": "docs/cards",
+    "process_docs": "docs/process",
+    "roles_docs": "docs/process/roles",
+    "lead": "lead",
+    "tasks": "",
+    "scripts": ".workflow/scripts",
+    "process_log": ".workflow/log",
+    "trash": ".workflow/trash"
+  },
+
+  "zones": { "mode": "in-place", "ignore": [".git", "node_modules", "__pycache__", ".pytest_cache"] },
+  "solo": { "review": "subagent" },
+  "gate": { "hosts": ["python"], "tests": [] },
+  "release": { "apply": true },
+
+  "protected_paths": ["AGENTS.md", "CLAUDE.md", ".claude/", ".workflow/scripts/", ".workflow/workflow.config.json", ".github/workflows/", "hooks/", "migrations/"],
+
+  "context": { "enabled": true, "warn_tokens": 200000, "strong_tokens": 500000 },
+  "turnlog": { "enabled": false },
+  "integrations": { "writing_style_skill": "auto", "kb": "auto" }
+}

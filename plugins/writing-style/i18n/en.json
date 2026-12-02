@@ -1,0 +1,4 @@
+{
+  "remind.prompt": "[writing style] Writing, editing or translating text: use the {skill} skill and run its self-check gate before you answer or write the file.",
+  "remind.file": "[writing style] A document file was written ({ext}): run the {skill} self-check gate (facts, completeness, consistency) before you report done."
+}

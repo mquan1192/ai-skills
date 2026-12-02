@@ -1,121 +1,101 @@
-English · [Tiếng Việt](README_VN.md)
+Tiếng Việt · [English](README.en.md)
 
-# Claude Code Skill Bundles
+# ai-skills: bốn gói skill cho Claude Code, dùng riêng hoặc cùng nhau
 
-Four add-on packs for Claude Code. One lets several sessions work as a team, one gives answers about your project with the source named, one makes all writing and translation follow one style, and one helps design and polish web UI. Install only the packs you need.
+Phiên bản 2 · Giấy phép Apache 2.0 · Kho mã trên GitHub: `<owner>/ai-skills`
 
-License: Apache License 2.0 · Repository: https://github.com/mquan1192/ai-skills
+## Phần 1. Đọc nhanh (cho mọi người)
 
----
+### Các gói này giúp gì
 
-## Part 1. In short
-
-### What problem this solves
-
-**Claude Code** is an AI assistant that works inside your project folder: it reads documents, writes code and drafts reports. Without guidance it behaves like a capable new hire who does not know the house rules. Each bundle here gives it one set of rules.
-
-| Bundle | Think of it as | What changes for you |
-|---|---|---|
-| 👥 **Workflow** | Team rules for several AI sessions | Sessions do not overwrite each other's files. Deletions, settings changes and anything sent outside the project wait for your approval |
-| 📚 **KB** (knowledge base) | A project library with one librarian | You ask about the project and get an answer with the page it came from |
-| ✍️ **Writing style** | A style guide plus a proofreader | Reports, emails and translations (Japanese, Vietnamese, English) come out short, accurate and in one voice |
-| 🎨 **Web design** | A design reviewer who knows the house style | Dashboards, landing pages and light / dark themes changed only where asked, with contrast, small screens and keyboard checked before it says done |
-
-The bundles are **independent**. Each has its own installer and works without the others.
-
-```mermaid
-flowchart LR
-    U["You<br/>(project owner)"] -->|"tasks"| C["Claude Code<br/>in your project"]
-    WF["Workflow bundle"] -.->|"team rules"| C
-    KB["KB bundle"] -.->|"sourced answers"| C
-    ST["Writing style bundle"] -.->|"how to write"| C
-    C -->|"delivers"| R["Code, documents,<br/>reports"]
-```
-
-You keep giving Claude Code tasks as before. The bundles you installed decide how it does them.
-
-### Get started in 3 steps
-
-1. Open the [Releases](https://github.com/mquan1192/ai-skills/releases) page and download the zip of the bundle you need.
-2. Unzip it into a folder **outside** your project.
-3. Open Claude Code in your project and say: *"Read the guide in the bundle folder and install this bundle."*
-
-Claude first shows a list of every file it would add or change. **Nothing is written** until you agree.
-
-You need Claude Code and Python 3. The workflow bundle also needs PowerShell 7. Each installer finds the Python command of your machine (`python`, `python3` or `py -3`); on macOS and Linux start it with `python3`. Any Python version still supported on python.org works; if you use the optional KB model, use Python 3.14, the newest version `onnxruntime` supports as of 2026-11-28 (details in the KB bundle README).
-
----
-
-## Part 2. Details
-
-### The four bundles
-
-| Bundle | Version | What it does | Guide | Zip on Releases |
-|---|---|---|---|---|
-| Workflow | 1.1.2 | Roles, a write area per role, approval levels, checked releases for code changes, a one-week sprint | [workflow-skill-bundle](workflow-skill-bundle/README.md) | `Workflow-Skill-Bundle_v1.1.2_20261128.zip` |
-| KB | 2.1.0 | Project knowledge as Markdown pages with one writer, and search that names its source | [kb-skill-bundle](kb-skill-bundle/README.md) | `KB-Skill-Bundle_v2.1.0_20261128.zip` |
-| Writing style | 1.2.1 | Skill `q-writing-style`: one style for everything Claude writes or translates, facts kept exact, AI phrasing removed, a self-check before saving | [writing-style-bundle](writing-style-bundle/README.md) | `Writing-Style-Bundle_v1.2.1_20261128.zip` |
-| Web design | 1.2.1 | Skill `q-webdesign`: design, audit and polish UI (dashboards, landing pages, light / dark themes, responsive, glass, motion) while keeping the project's design system and business logic | [webdesign-skill-bundle](webdesign-skill-bundle/README.md) | `WebDesign-Skill-Bundle_v1.2.1_20261129.zip` |
-
-The KB bundle can also search by meaning with a small offline AI model. The model is a separate zip on the Releases page (`KB-Model_multilingual-e5-small_20261118.zip`). Without it, the KB bundle searches by keyword.
-
-**KB bundle 2.1.0: three ways to install.**
-
-| Profile | For whom | How the KB is written |
-|---|---|---|
-| `author` (default) | A team, or several Claude sessions | One KB manager session (`KB_Manager`, folder `00_KB_Manager/`) writes; other sessions send `/q-kb-request` |
-| `solo` | One person | No manager session; one command, `/q-kb-update`, at the project root |
-| `reader` | A machine that only reads | The KB arrives as a data pack |
-
-Choose with `--profile` when installing. Names changed in 2.1.0 and the old ones still work: folder `00_UpdateDocs` is kept where it already exists, `/q-kb-sync` is now `/q-kb-ingest`, and `--profile full` is now `author`.
-
-### How the three work together
-
-The diagram shows a project with the workflow, KB and writing style bundles installed. The web design bundle works on its own: a session doing UI work calls `/q-webdesign`. Each bundle also works alone.
-
-```mermaid
-flowchart TD
-    O["Project owner"] -->|"tasks, approvals"| LD
-    subgraph G1["Workflow bundle"]
-        LD["Lead session"] --> BD["Build session"]
-        BD --> RV["Review session"]
-    end
-    subgraph G2["KB bundle"]
-        KM["KB manager"] --> KS["KB pages<br/>and index"]
-    end
-    subgraph G3["Writing style bundle"]
-        SK["Skill<br/>q-writing-style"]
-    end
-    BD -->|"searches"| KS
-    BD -->|"sends request"| KM
-    LD -->|"writes reports"| SK
-    RV --> RS["Checked result"]
-```
-
-| Arrow | Meaning |
+| Gói | Giúp gì |
 |---|---|
-| Project owner → Lead session | You talk only to the lead: give tasks, answer approval questions |
-| Build session → KB pages | When a session needs project facts, it searches the KB with `/q-kb-search` instead of rereading every document |
-| Build session → KB manager | A new fact goes in as a request with `/q-kb-request`. Only the KB manager changes the KB |
-| Lead session → q-writing-style | The workflow bundle names the style skill in its configuration (`writing_style_skill`) and uses it for reports when it is installed |
+| `kb` | Trả lời câu hỏi về dự án từ kho tri thức (KB), luôn ghi nguồn; giữ KB khớp với tài liệu gốc. |
+| `flow` | Chia việc thành card có phạm vi, kiểm tự động, review và phát hành có kiểm soát. |
+| `writing-style` | Viết và dịch tiếng Việt, Anh, Nhật theo một văn phong rõ, gọn; tóm tắt, so sánh tài liệu, lập biên bản họp (`/writing-style:digest`). |
+| `design` | Nhóm skill thiết kế: `web` thiết kế, soát và hoàn thiện giao diện web (`/design:web`); `report` thiết kế, xuất PDF và soát báo cáo in (`/design:report`). |
 
-### How to get a bundle
+Mỗi gói chạy một mình (chế độ `solo`, mặc định). Cài nhiều gói thì chúng tự dùng được nhau, không bắt buộc.
 
-- **Recommended**: download the bundle's zip from the Releases page, together with its `.sha256` file. The `.sha256` file lets you check that the download is complete and unchanged.
-- Or copy the bundle's folder from this repository.
-- The "Download ZIP" button on the repository page gets all four bundles at once.
+### Cài trong 2 bước
 
-### What the bundles have in common
+1. Giải nén `ai-skills-v2.1.0.zip` vào một thư mục cố định, rồi trong Claude Code gõ: `/plugin marketplace add <thư mục đó>` (từ GitHub: `/plugin marketplace add <owner>/ai-skills`)
+2. Cài gói cần dùng, ví dụ: `/plugin install writing-style@ai-skills`
 
-- **Install**: the installer first runs a dry run, which only prints the plan, and writes nothing until you agree. Before writing, it checks the SHA-256 fingerprint of every bundle file against `MANIFEST.json` and stops if any file was changed.
-- **Uninstall**: removes only files that are still exactly as installed. Files you changed and your data stay.
-- **Network**: the installers, scripts, search engine and hooks do not connect to the internet. The one exception is the optional model download script of the KB bundle, which your IT team runs.
-- **Where it writes**: only inside the target project folder. The web design bundle also has `--personal`, which installs the skill for you in `~/.claude/skills/`.
-- **Requirements**: Claude Code and Python 3. The workflow scripts and the bundle tests need PowerShell 7.
-- **Language**: each bundle has an English `README.md` and a Vietnamese `README_VN.md`. The other documents in the bundles are in Vietnamese. Claude reads them and answers in the language you write in.
+Trang Releases trên GitHub có hai gói cả bộ:
 
-## License
+| Gói | Dùng khi |
+|---|---|
+| `ai-skills-v2.1.0.zip` | Máy đã có Python (bảng "Cần gì để chạy"). Cả repo: 4 gói, danh sách marketplace, công cụ kiểm. Đây cũng là gói để chia sẻ qua git |
+| `ai-skills-v2.1.0-portable.zip` | Máy Windows x64 không có Python: một Python nhúng + 4 zip gói + `install-all.cmd` (dưới đây) |
 
-Apache License 2.0. The full text is in the `LICENSE` file at the root of the repository and of each bundle.
+Máy không dùng được plugin: tải zip của gói ở trang Releases rồi chạy `python setup/install.py --target <thư mục dự án>` (chạy thử), thêm `--apply` để ghi. Riêng `writing-style` chưa có bộ cài: chép thư mục skill (README của gói, mục Cài).
 
-Copyright 2026 Nguyễn Minh Quân (https://github.com/mquan1192)
+### Cần gì để chạy
+
+| Thành phần | Cần |
+|---|---|
+| Python | 3.8 trở lên cho hook, bộ cài, `flow`, `writing-style`, `design`; `kb` cần 3.10 trở lên có SQLite FTS5. Máy Windows x64 không có Python: dùng gói `ai-skills-v2.1.0-portable.zip` (dưới đây) |
+| bash (cho hook) | macOS, Linux: có sẵn. Windows: cần Git for Windows (Git Bash) |
+| PowerShell | Không cần (từ 2.1) |
+| Quyền admin, mạng | Không cần |
+
+**Gói portable (Windows x64):** `ai-skills-v<phiên bản>-portable.zip` chứa một thư mục `python/` (Python nhúng chính thức 3.12 của python.org, SQLite FTS5, giấy phép PSF trong `THIRD-PARTY-NOTICES.txt` và `python/LICENSE.txt`), 4 zip gói (trùng từng byte với zip lẻ của bản phát hành), `install-all.cmd` và `PORTABLE.txt`. Không cần cài Python, không cần quyền admin.
+
+1. Giải nén vào một thư mục cố định (dự án sẽ gọi Python ở đó).
+2. Chạy thử: `install-all.cmd --target <thư mục dự án>` (cả 4 gói) hoặc `install-all.cmd --target <thư mục dự án> kb flow` (chỉ một số gói). Lệnh này tự dùng Python đi kèm (đặt `AI_SKILLS_PYTHON` cho lần chạy nếu chưa có), kiểm SHA-256 từng zip gói rồi gọi bộ cài của từng gói; `writing-style` được chép thư mục skill vào `.claude/skills/`.
+3. Xem kế hoạch, chạy lại với `--apply` để ghi. Gỡ: `--uninstall --apply`. Chỉ một gói thì tham số khác được chuyển nguyên cho bộ cài của gói đó, ví dụ `install-all.cmd --target <thư mục dự án> flow --mode team --init-data`.
+4. Để hook và cửa sổ lệnh mới dùng Python này: `setx AI_SKILLS_PYTHON "<thư mục>\python\python.exe"`.
+
+Gói portable thay cho các zip `<gói>-v2.1.0-portable.zip` và `install.cmd` của bản dựng 2.1.0 đầu tiên. Đã thử trên máy chỉ có thư mục hệ thống `System32` của Windows trong PATH (không có `python`, `python3`, `py`): cài một gói và cả 4 gói, chạy thử rồi `--apply` rồi gỡ; `kb` chạy `init`, `build`, `status` với FTS5.
+
+**Hook trên Windows** (lệnh hook của gói: `bash ".../hooks/run-hook.sh" <script>`; đã thử 02/12/2026, Windows 10):
+
+| Máy | Kết quả |
+|---|---|
+| Có Git Bash, có Python | Hook chạy, khoảng 0,5 giây mỗi lần |
+| Có Git Bash, không có Python | Hook không in gì, không báo lỗi |
+| Có Git Bash, Python của gói portable qua `AI_SKILLS_PYTHON` | Hook chạy |
+| Không có Git Bash (`bash` là trình mở WSL, hoặc không có `bash`) | Lệnh hook lỗi (mã 1 hoặc 127). Skill và lệnh vẫn dùng được; chỉ mất câu nhắc tự động |
+
+### Kiểm đã chạy
+
+Mở phiên mới, gõ `/` và tìm tên skill của gói (ví dụ `writing-style`). Mục "Kiểm đã chạy" trong README của từng gói ghi kết quả bạn sẽ thấy.
+
+### Đang dùng bản 1 (tên `q-…`)
+
+Bản 2 đổi tên gói và tên skill. Bảng tên cũ → mới nằm ở `shared/rename-map.json`. Bước chuyển (có chạy thử, sao lưu, hoàn tác) được ghi trong README của từng gói, mục "Nâng cấp và chuyển từ tên cũ".
+
+## Phần 2. Chi tiết (cho người làm kỹ thuật)
+
+### Cấu trúc repo
+
+| Thư mục | Nội dung |
+|---|---|
+| `.claude-plugin/marketplace.json` | Danh sách 4 gói của marketplace `ai-skills` |
+| `plugins/<gói>/` | Mỗi gói tự đủ: skill, hook, bảng câu `i18n/`, `setup/`, README, CHANGELOG, `MANIFEST.json` |
+| `shared/` | Nguồn duy nhất của phần dùng chung (cấu hình, bảng câu, lõi cài đặt, trình bao hook); `tools/sync_shared.py` chép vào từng gói |
+| `tools/` | Công cụ kiểm cho người bảo trì; không nằm trong gói phát hành |
+| `docs/maintainers/` | Hướng dẫn cho người bảo trì: quy trình commit, lớp chặn thông tin riêng, phát hành, chuẩn viết (bắt đầu từ `CLAUDE.md` ở gốc) |
+
+### Cấu hình dùng chung
+
+File tùy chọn `.ai-skills.json` ở gốc dự án áp cho mọi gói. Thứ tự đọc: cấu hình của gói → `.ai-skills.json` → mặc định.
+
+| Khóa | Mặc định | Ý nghĩa |
+|---|---|---|
+| `mode` | `solo` | `solo`: một phiên tự làm hết. `team`: bật thêm phần cho nhiều phiên |
+| `language` | `auto` | Ngôn ngữ trả lời và câu nhắc; `auto` theo ngôn ngữ bạn viết, không rõ thì tiếng Việt |
+| `approver` | `user` | Người duyệt các bước có rủi ro |
+
+Câu cố định thiếu ở ngôn ngữ đã chọn thì lùi theo thứ tự tiếng Việt → tiếng Anh → tiếng Nhật.
+
+### Kiểm trước khi commit
+
+`python tools/check.py` chạy mọi bước kiểm (frontmatter, ngân sách token, cấu trúc, phiên bản, manifest, bản chép từ `shared/`, bảng tên, test của `tools/` và của mọi gói). Mã thoát khác 0 thì không commit.
+
+### Giấy phép
+
+Apache License 2.0, toàn văn ở file `LICENSE`.
+
+Copyright 2026 Nguyễn Minh Quân

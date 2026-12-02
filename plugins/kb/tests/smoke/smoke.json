@@ -1,0 +1,14 @@
+{
+  "plugin": "kb",
+  "setup": {"args": ["--init-data"]},
+  "keep_after_uninstall": ["kb", "kb/**", "kb.config.json", ".qkb", ".qkb/config.json"],
+  "hook_probes": [
+    {"event": "SessionStart", "source": "startup", "expect": "any"},
+    {"event": "UserPromptSubmit", "prompt": "What is the naming rule for API endpoints in this project?", "expect": "any"}
+  ],
+  "claude_checks": [
+    {"id": "S0-4", "prompt": "List the skills you can use in this folder, names only, one per line.", "expect": "kb:kb-search and kb:kb-engine are listed (kb-update is called by hand); nothing points to another session"},
+    {"id": "KB-3", "files": {"projects/demo/main/docs/intro.md": "# Demo\n\nSampleApp exports invoices as CSV once a day.\n"}, "prompt": "/kb:kb-update demo/main", "expect": "kb/VERSION goes up; a [demo/main] line at the top of kb/CHANGELOG.md; broken links 0; no permission prompt"},
+    {"id": "KB-S", "prompt": "According to the KB, how often does SampleApp export invoices?", "expect": "kb-search answers once a day and names the KB page as the source"}
+  ]
+}

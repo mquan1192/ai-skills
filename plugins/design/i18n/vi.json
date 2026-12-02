@@ -1,0 +1,7 @@
+{
+  "setup.manifest_missing": "design: thiếu MANIFEST.json, chưa kiểm được các file của gói.",
+  "setup.manifest_mismatch": "design: {count} file lệch MANIFEST.json (đầu tiên: {first}); chưa ghi gì.",
+  "setup.target_missing": "design: thư mục đích không tồn tại: {target}",
+  "setup.name_line_missing": "design: SKILL.md không có dòng name ở đầu frontmatter: {path}; chưa ghi gì.",
+  "setup.old_state_dir": "design: có thư mục trạng thái cũ {old}/; bộ cài không đọc thư mục này mà dùng {new}/. Bước chuyển (setup/migrate.py) sẽ chuyển nó; trước đó file đã cài theo bản cũ được coi là file lạ và không bị ghi đè."
+}

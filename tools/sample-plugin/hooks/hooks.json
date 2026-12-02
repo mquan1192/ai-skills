@@ -1,0 +1,17 @@
+{
+  "description": "Sample SessionStart hook started through the shared wrapper run-hook.sh.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" probe_session.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

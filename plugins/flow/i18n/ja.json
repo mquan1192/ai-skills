@@ -1,0 +1,23 @@
+{
+  "flow.context.warn": "[context] 約{tokens}k トークン（上限 {limit}k）：未完了の作業をカードのログに書き、/compact（作業中）または /clear（作業なし）。",
+  "flow.context.strong": "[context] 非常に大きい：約{tokens}k トークン（上限 {limit}k）：今すぐ未完了の作業をカードのログに書き、この手順の後に /compact または /clear。",
+  "flow.context.warn_team": "[context] 約{tokens}k トークン（上限 {limit}k）：QUEUE_<ROLE>.md（10 行以内）を書き、/compact（作業中）または /clear を依頼。",
+  "flow.context.strong_team": "[context] 非常に大きい：約{tokens}k トークン（上限 {limit}k）：今すぐ QUEUE_<ROLE>.md を書き、この手順の後に /compact または /clear を依頼。",
+  "flow.install.title": "パッケージ flow {version} → {target}",
+  "flow.install.mode": "モード：{mode} · 言語：{language}",
+  "flow.install.kind_folder": "インストール種別：フォルダー（スキルと context フックをプロジェクトにコピー）",
+  "flow.install.kind_plugin": "インストール種別：プラグイン用データ（スキルとフックはプラグイン側）",
+  "flow.install.manifest_bad": "停止：{count} 個のファイルが MANIFEST.json と一致しません（例：{path}）。プラグインを再取得してやり直してください。",
+  "flow.install.legacy_key": "旧設定を変換：{old} → {new} = {value}",
+  "flow.install.kept_config": "保持（ユーザー設定）：{path}",
+  "flow.install.kept_data": "保持（ユーザーのデータ）：{path}",
+  "flow.install.kept_backup": "保持（バックアップ。--rollback でこの実行を元に戻すため）：{path}",
+  "flow.install.backup": "変更したファイルのバックアップ：{path}",
+  "flow.install.fragment_long": "停止：templates/CLAUDE-fragment.md は {count} 文字で、上限は {limit} です。",
+  "flow.install.v1_record": "停止：{path} は旧ワークフローバンドルのインストール記録です。旧版を先にアンインストール（旧 install.py --uninstall --apply）するか、このファイル名を変えてから --adopt 付きで再実行してください。",
+  "flow.install.v1_block": "注意：{path} に旧ワークフローバンドルのブロックが残っています。手で削除してください（新しいブロックは別に追加されます）。",
+  "flow.install.init_kept": "既存のため保持（上書きしません）：{count} 個、例：{path}",
+  "flow.install.bad_path": "停止：設定 {setting} = {path} はプロジェクト内の相対パスではありません。",
+  "flow.install.next": "次へ：必要なら .workflow/workflow.config.json を編集し、flow-card スキルでカードを始めてください。",
+  "flow.install.next_folder": "次へ：Claude Code のセッションを開き直してスキルとフックを読み込み、flow-card スキルを使ってください。"
+}

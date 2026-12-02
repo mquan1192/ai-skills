@@ -1,0 +1,28 @@
+{
+  "note": "Activation eval set for the report skill. expect = the skill that should load first: report, web (/design:web), writing-style, or none. Run by hand in a fresh session with the plugins installed; record the skill that loaded. The test only checks the shape of this file.",
+  "cases": [
+    {"lang": "vi", "expect": "report", "prompt": "Làm giúp báo cáo kết quả kiểm thử tháng này thành file PDF để gửi khách"},
+    {"lang": "vi", "expect": "report", "prompt": "Dựng báo cáo tuần một trang, có bảng tiến độ và số trang, xuất PDF"},
+    {"lang": "vi", "expect": "report", "prompt": "Vẽ biểu đồ cột tĩnh từ file giờ-công.csv để chèn vào báo cáo in"},
+    {"lang": "vi", "expect": "report", "prompt": "Kiểm giúp file baocao.pdf đã nhúng phông và có ngôn ngữ tài liệu chưa"},
+    {"lang": "vi", "expect": "report", "prompt": "Bảng trong báo cáo bị cắt khi in A4, sửa CSS in giúp"},
+    {"lang": "vi", "expect": "web", "prompt": "Làm dashboard theo dõi đơn hàng có chế độ tối và responsive"},
+    {"lang": "vi", "expect": "writing-style", "prompt": "Viết lại phần kết luận của báo cáo cho gọn, giữ đúng số liệu"},
+    {"lang": "vi", "expect": "none", "prompt": "Gộp hai file PDF này thành một"},
+    {"lang": "en", "expect": "report", "prompt": "Turn these findings into a printable technical report and export it to PDF"},
+    {"lang": "en", "expect": "report", "prompt": "Make a one-page A3-style problem report as a PDF"},
+    {"lang": "en", "expect": "report", "prompt": "Create a static SVG line chart from sales.csv for the quarterly report"},
+    {"lang": "en", "expect": "report", "prompt": "Check report.html for print issues before I send it"},
+    {"lang": "en", "expect": "report", "prompt": "The table header does not repeat on the second page of my PDF report"},
+    {"lang": "en", "expect": "web", "prompt": "Polish the landing page hero and add a subtle hover effect"},
+    {"lang": "en", "expect": "writing-style", "prompt": "Shorten this status update email and make it sound less robotic"},
+    {"lang": "en", "expect": "none", "prompt": "Fill in the fields of this PDF form"},
+    {"lang": "ja", "expect": "report", "prompt": "テスト結果の報告書を作成してPDFで出力してください"},
+    {"lang": "ja", "expect": "report", "prompt": "月次レポートを印刷用のレイアウトにして、ページ番号を入れてください"},
+    {"lang": "ja", "expect": "report", "prompt": "このCSVから報告書用の棒グラフをSVGで作ってください"},
+    {"lang": "ja", "expect": "report", "prompt": "report.pdf のフォント埋め込みと文書の言語を確認してください"},
+    {"lang": "ja", "expect": "web", "prompt": "管理画面のダークモードとレスポンシブ対応をお願いします"},
+    {"lang": "ja", "expect": "writing-style", "prompt": "報告書のまとめの文章を自然な日本語に直してください"},
+    {"lang": "ja", "expect": "none", "prompt": "このPDFを2つに分割してください"}
+  ]
+}

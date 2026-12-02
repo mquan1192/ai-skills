@@ -1,0 +1,199 @@
+{
+  "plugin": "writing-style",
+  "skill": "digest",
+  "invocation": "model",
+  "cases": [
+    {
+      "id": "digest-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Tóm tắt 3 file đặc tả trong thư mục specs/ thành một bản tổng quan, ghi rõ quyết định và câu hỏi còn mở."
+    },
+    {
+      "id": "digest-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "So sánh spec_v1.docx với spec_v2.docx xem bản mới thêm, bỏ, đổi những yêu cầu nào."
+    },
+    {
+      "id": "digest-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Từ transcript cuộc họp sáng nay, lập biên bản họp có quyết định và action item, ai làm, hạn khi nào."
+    },
+    {
+      "id": "digest-vi-t04",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Làm giúp bản tóm tắt bàn giao từ mấy tài liệu thiết kế này cho người mới vào dự án."
+    },
+    {
+      "id": "digest-vi-t05",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Hai bản hợp đồng này khác nhau chỗ nào? Liệt kê từng điều khoản bị sửa, giữ nguyên số liệu."
+    },
+    {
+      "id": "digest-vi-t06",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Đây là ghi chú rời rạc của buổi họp sprint review, viết lại thành biên bản họp đầy đủ giúp mình."
+    },
+    {
+      "id": "digest-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Rút gọn đoạn văn này giúp mình cho dễ đọc hơn: \"Chúng tôi xin thông báo hệ thống sẽ bảo trì vào tối nay.\"",
+      "near": "writing-style"
+    },
+    {
+      "id": "digest-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Sửa lại câu chữ email này cho lịch sự hơn trước khi gửi đối tác.",
+      "near": "writing-style"
+    },
+    {
+      "id": "digest-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Thiết kế lại giao diện trang đăng nhập cho hiện đại hơn.",
+      "near": "web"
+    },
+    {
+      "id": "digest-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Thời tiết Hà Nội cuối tuần này thế nào?",
+      "near": "none"
+    },
+    {
+      "id": "digest-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Summarize the three spec files in docs/ into one overview with the decisions and open questions."
+    },
+    {
+      "id": "digest-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Compare release-plan-v3.md with release-plan-v4.md and list what was added, removed or changed."
+    },
+    {
+      "id": "digest-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Write meeting minutes from this call transcript: decisions, action items, owners and deadlines."
+    },
+    {
+      "id": "digest-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Give me a handover summary of these design documents for a new team member."
+    },
+    {
+      "id": "digest-en-t05",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "What changed between the old and the new version of this policy document? Quote the changed clauses."
+    },
+    {
+      "id": "digest-en-t06",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Turn my rough notes from the planning meeting into proper minutes."
+    },
+    {
+      "id": "digest-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Shorten this paragraph so it reads better: \"We would like to inform you that maintenance is planned tonight.\"",
+      "near": "writing-style"
+    },
+    {
+      "id": "digest-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Polish the wording of this email before I send it to the client.",
+      "near": "writing-style"
+    },
+    {
+      "id": "digest-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Redesign the login page so it looks more modern.",
+      "near": "web"
+    },
+    {
+      "id": "digest-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "What is the weather like in Hanoi this weekend?",
+      "near": "none"
+    },
+    {
+      "id": "digest-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "specs フォルダの仕様書3件を要約して、決定事項と未決事項をまとめてください。"
+    },
+    {
+      "id": "digest-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "仕様書 v1 と v2 を比較して、追加・削除・変更された要件を一覧にしてください。"
+    },
+    {
+      "id": "digest-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "この会議の文字起こしから議事録を作成してください。決定事項とアクションアイテム、担当と期限も。"
+    },
+    {
+      "id": "digest-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "新メンバー向けに、これらの設計資料の引き継ぎ用要約を作ってください。"
+    },
+    {
+      "id": "digest-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "旧版と新版の規程の差分を教えてください。変更された条文はそのまま引用してください。"
+    },
+    {
+      "id": "digest-ja-t06",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "定例会議のメモを正式な議事録にまとめてください。"
+    },
+    {
+      "id": "digest-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "この段落をもっと短く読みやすくしてください:「本日夜にメンテナンスを予定しております。」",
+      "near": "writing-style"
+    },
+    {
+      "id": "digest-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "お客様に送る前に、このメールの文面を丁寧に直してください。",
+      "near": "writing-style"
+    },
+    {
+      "id": "digest-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "ログイン画面のデザインをモダンに作り直してください。",
+      "near": "web"
+    },
+    {
+      "id": "digest-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "今週末のハノイの天気はどうですか?",
+      "near": "none"
+    }
+  ]
+}

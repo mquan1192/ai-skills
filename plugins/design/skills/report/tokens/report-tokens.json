@@ -1,0 +1,61 @@
+{
+  "status": "PROPOSED",
+  "note": "Print layer of the design tokens. Colours reuse the light palette of the web skill of this plugin (role names in 'fromWeb'); the plugin tests keep the two files equal. Sizes in pt, page and spacing in mm.",
+  "fromWeb": {
+    "text": "text",
+    "text-muted": "text-muted",
+    "rule": "border",
+    "rule-strong": "control-border",
+    "accent": "primary",
+    "table-head": "interactive",
+    "positive": "positive",
+    "warning": "warning",
+    "danger": "danger",
+    "chart-1": "chart-1",
+    "chart-2": "chart-2",
+    "chart-3": "chart-3",
+    "chart-4": "chart-4"
+  },
+  "color": {
+    "paper": "#ffffff",
+    "text": "#162033",
+    "text-muted": "#526077",
+    "rule": "#d8deea",
+    "rule-strong": "#77849b",
+    "accent": "#1758c7",
+    "table-head": "#e8effc",
+    "positive": "#146443",
+    "warning": "#785008",
+    "danger": "#b02c3e",
+    "chart-1": "#1758c7",
+    "chart-2": "#146443",
+    "chart-3": "#8454b2",
+    "chart-4": "#a15a10",
+    "chart-other": "#77849b"
+  },
+  "font": {
+    "latin": "\"Segoe UI\", \"Noto Sans\", \"Helvetica Neue\", Arial, sans-serif",
+    "ja": "\"Yu Gothic UI\", \"Yu Gothic\", \"Hiragino Sans\", \"Noto Sans CJK JP\", sans-serif",
+    "mono": "Consolas, \"Cascadia Mono\", Menlo, monospace"
+  },
+  "size": {
+    "body": "10.5pt",
+    "small": "9pt",
+    "caption": "9pt",
+    "h1": "18pt",
+    "h2": "14pt",
+    "h3": "12pt",
+    "chart-text": "9pt"
+  },
+  "lineHeight": {"body": 1.45, "heading": 1.2},
+  "page": {
+    "size": "A4",
+    "margin-top": "20mm",
+    "margin-right": "18mm",
+    "margin-bottom": "22mm",
+    "margin-left": "18mm",
+    "measure": "160mm"
+  },
+  "space": {"1": "1mm", "2": "2mm", "3": "3mm", "4": "4mm", "6": "6mm", "8": "8mm"},
+  "chart": {"width-mm": 160, "height-mm": 90, "series-max": 6}
+}

@@ -1,0 +1,20 @@
+{
+  "_note": "writing-style 2.0 settings. Copy to <project>/.writing-style/style.config.json and change the values; keep the key names. Every key is optional. Paths are relative to the project root and use /. mode, language and approver can also live in <project>/.ai-skills.json, shared by all ai-skills plugins; a value here wins.",
+  "schema": 2,
+  "language": "auto",
+  "approver": "user",
+  "enabled": true,
+  "skill_name": "writing-style",
+  "project_rules": "",
+  "glossary": "",
+  "voice_profile": "",
+  "prompt_reminder": {
+    "enabled": true,
+    "keywords": ["báo cáo", "tài liệu", "biên bản", "bài viết", "văn bản", "viết lại", "giọng văn", "văn phong", "bản dịch", "dịch sang", "văn AI", "report", "document", "minutes", "email", "mail", "chat", "ticket", "slide", "blog", "release note", "proofread", "rewrite", "translate", "translation", "humanize", "報告書", "資料", "メール", "議事録", "翻訳", "文章", "記事"]
+  },
+  "file_reminder": {
+    "enabled": true,
+    "extensions": [".md", ".docx", ".xlsx", ".html", ".pptx"],
+    "output_dirs": ["docs/", "reports/"]
+  }
+}

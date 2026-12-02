@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Report title: the main message in one line</title>
+<style>
+/* Report template (print first). Values = tokens/report-tokens.json; keep both in step.
+   Set <html lang> (vi, en, ja) and the running header text below. No external files, no network. */
+:root {
+  --color-paper: #ffffff; --color-text: #162033; --color-text-muted: #526077;
+  --color-rule: #d8deea; --color-rule-strong: #77849b; --color-accent: #1758c7; --color-table-head: #e8effc;
+  --color-positive: #146443; --color-warning: #785008; --color-danger: #b02c3e;
+  --size-body: 10.5pt; --size-small: 9pt; --size-caption: 9pt; --size-h1: 18pt; --size-h2: 14pt; --size-h3: 12pt;
+  --font-latin: "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-ja: "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+  --font-mono: Consolas, "Cascadia Mono", Menlo, monospace;
+  --page-measure: 160mm;
+}
+@page {
+  size: A4;
+  margin: 20mm 18mm 22mm 18mm;
+  @top-left { content: "Report title"; font-size: 8pt; color: #526077; }
+  @bottom-right { content: counter(page) " / " counter(pages); font-size: 8pt; color: #526077; }
+}
+@page :first { @top-left { content: none; } }
+html { background: var(--color-paper); }
+body { margin: 0 auto; max-width: var(--page-measure); color: var(--color-text);
+  font-family: var(--font-latin); font-size: var(--size-body); line-height: 1.45; }
+:lang(ja) body, body:lang(ja) { font-family: var(--font-ja); }
+h1, h2, h3 { line-height: 1.2; break-after: avoid; page-break-after: avoid; }
+h1 { font-size: var(--size-h1); margin: 0 0 3mm; }
+h2 { font-size: var(--size-h2); margin: 8mm 0 2mm; padding-bottom: 1mm; border-bottom: 0.5pt solid var(--color-rule-strong); }
+h3 { font-size: var(--size-h3); margin: 6mm 0 2mm; }
+p, li { orphans: 3; widows: 3; }
+.meta { color: var(--color-text-muted); font-size: var(--size-small); margin: 0 0 6mm; }
+.summary { border-left: 2pt solid var(--color-accent); padding: 2mm 4mm; margin: 0 0 6mm; break-inside: avoid; }
+.summary h2 { border: 0; margin-top: 0; font-size: var(--size-h3); }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 6mm; font-size: var(--size-small); }
+caption { caption-side: top; text-align: left; font-weight: 600; padding-bottom: 1.5mm; }
+thead { display: table-header-group; }
+tr, figure, .keep { break-inside: avoid; page-break-inside: avoid; }
+th, td { padding: 1.2mm 2mm; border-bottom: 0.5pt solid var(--color-rule); text-align: left; vertical-align: top; }
+th { background: var(--color-table-head); border-bottom: 0.75pt solid var(--color-rule-strong); font-weight: 600; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tfoot td { font-weight: 600; border-top: 0.75pt solid var(--color-rule-strong); }
+figure { margin: 2mm 0 6mm; }
+figure svg { display: block; max-width: 100%; height: auto; }
+figcaption, .source { font-size: var(--size-caption); color: var(--color-text-muted); }
+figcaption { margin-top: 1.5mm; }
+.status { font-weight: 600; }
+.status-ok { color: var(--color-positive); } .status-risk { color: var(--color-warning); } .status-late { color: var(--color-danger); }
+.appendix { break-before: page; page-break-before: always; }
+code { font-family: var(--font-mono); font-size: 0.92em; }
+@media screen { body { padding: 12mm 0; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Report title: the main message in one line</h1>
+  <p class="meta">Version 1 · 2026-01-15 · Author or team · Scope of the report</p>
+</header>
+
+<section class="summary" aria-labelledby="s-summary">
+  <h2 id="s-summary">Summary</h2>
+  <p>Conclusion first, in two to four sentences a reader can use without the rest of the report:
+  what was found, what it means, what is asked of the reader.</p>
+</section>
+
+<section aria-labelledby="s-purpose">
+  <h2 id="s-purpose">1. Purpose and scope</h2>
+  <p>Why the report exists, what it covers and what it leaves out.</p>
+</section>
+
+<section aria-labelledby="s-method">
+  <h2 id="s-method">2. Method and data</h2>
+  <p>Where the numbers come from, the period, and how they were checked.</p>
+</section>
+
+<section aria-labelledby="s-results">
+  <h2 id="s-results">3. Results</h2>
+  <p>One lead-in sentence that says what the table shows.</p>
+  <table>
+    <caption>Table 1. Hours by work type, first quarter (hours)</caption>
+    <thead>
+      <tr><th scope="col">Work type</th><th scope="col" class="num">January</th><th scope="col" class="num">February</th><th scope="col" class="num">March</th><th scope="col">Status</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Design</td><td class="num">42.0</td><td class="num">38.5</td><td class="num">40.0</td><td><span class="status status-ok">On plan</span></td></tr>
+      <tr><td>Build</td><td class="num">120.5</td><td class="num">131.0</td><td class="num">128.5</td><td><span class="status status-risk">At risk</span></td></tr>
+      <tr><td>Test</td><td class="num">35.0</td><td class="num">52.5</td><td class="num">61.0</td><td><span class="status status-late">Late</span></td></tr>
+    </tbody>
+    <tfoot>
+      <tr><td>Total</td><td class="num">197.5</td><td class="num">222.0</td><td class="num">229.5</td><td></td></tr>
+    </tfoot>
+  </table>
+  <p class="source">Source: name of the data file or system, date taken.</p>
+
+  <h3 id="s-chart">3.1 Trend</h3>
+  <figure>
+    <svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="f1t" width="160mm" height="60mm" viewBox="0 0 160 60" font-size="3.2">
+      <title id="f1t">Test hours rose each month of the quarter</title>
+      <rect width="160" height="60" fill="#ffffff"/>
+      <line x1="14" x2="156" y1="50" y2="50" stroke="#77849b" stroke-width="0.3"/>
+      <rect x="28" y="25.9" width="22" height="24.1" fill="#1758c7"/><text x="39" y="24.4" text-anchor="middle" fill="#162033">35.0</text>
+      <rect x="74" y="13.9" width="22" height="36.1" fill="#1758c7"/><text x="85" y="12.4" text-anchor="middle" fill="#162033">52.5</text>
+      <rect x="120" y="8" width="22" height="42" fill="#1758c7"/><text x="131" y="6.5" text-anchor="middle" fill="#162033">61.0</text>
+      <text x="39" y="55" text-anchor="middle" fill="#162033">January</text><text x="85" y="55" text-anchor="middle" fill="#162033">February</text><text x="131" y="55" text-anchor="middle" fill="#162033">March</text>
+    </svg>
+    <figcaption>Figure 1. Test hours by month (hours). Source: Table 1.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="s-conclusion">
+  <h2 id="s-conclusion">4. Conclusion and next steps</h2>
+  <ul>
+    <li>Conclusion that follows from the results above.</li>
+    <li>Next step, owner, date.</li>
+  </ul>
+</section>
+
+<section class="appendix" aria-labelledby="s-appendix">
+  <h2 id="s-appendix">Appendix A. Data definitions</h2>
+  <p>Terms, units and the full data table when it is long.</p>
+</section>
+</body>
+</html>

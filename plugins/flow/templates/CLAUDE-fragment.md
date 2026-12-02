@@ -1,0 +1,1 @@
+Card workflow (flow plugin): for code or script changes, protected paths or anything sent outside the project, use the skill `flow-card` (scope, checks, review, release). Settings: `.workflow/workflow.config.json`.

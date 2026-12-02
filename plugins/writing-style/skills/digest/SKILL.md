@@ -1,0 +1,39 @@
+---
+name: digest
+description: "Tóm tắt tài liệu, so sánh hai phiên bản, lập biên bản họp; chỉ theo nguồn. | Summarize documents, compare two versions, write meeting minutes from a transcript; sources only. | 要約, 差分, 議事録"
+argument-hint: "[summary | compare | minutes] [file…]"
+---
+
+# digest: summary · compare · minutes
+
+Turn source material into a digest a reader can act on: a summary of documents, a comparison of two versions, or meeting minutes. Every statement comes from the sources.
+
+## Choose the mode
+
+| The user asks for | Mode | Read |
+|---|---|---|
+| a summary, an overview, a handover note of one or more documents | `summary` | `references/summary.md` |
+| what changed between versions, a diff of two documents | `compare` | `references/compare.md` |
+| minutes, decisions and action items of a meeting | `minutes` | `references/minutes.md` |
+| not clear | ask one question; do not guess | — |
+
+Read only the reference file of the chosen mode.
+
+Shortening or polishing one paragraph the user pasted is not a digest: that is the `summarize` or `polish` mode of the writing-style skill.
+
+## Rules for every mode
+
+1. **Read every source in full** before writing anything.
+2. **Sources only.** Never add a fact, owner, deadline, cause or number the sources lack. Missing information is written as "not stated".
+3. **Mark inferences.** A conclusion the sources imply but do not state starts with `Inference:` (Vietnamese output `Suy luận:`, Japanese output `推測:`).
+4. **Conflicts are reported**, with which source says what; never pick one silently.
+5. **Keep exactly**: names, dates, numbers, units, IDs, versions and terms. A project glossary or project rules, when the user has them, come first.
+6. **Name the source** of each important point when there is more than one source, e.g. `(spec_v2.pdf)`.
+7. **Do not change the sources.** Write the result where the user asks, or answer in the chat; a new file goes next to the sources only when the user wants a file and names no place.
+8. **Write it plainly.** Output language: the one the user asks for, else the main language of the sources. Then check the wording with the core rules of the writing-style skill (correct > complete > clear > short > natural).
+
+## Self-check before answering
+
+- Every number, date, name and ID in the result is in a source, unchanged.
+- Nothing important of the sources is missing (decisions, open points, risks, conditions, exceptions).
+- Inferences are marked; conflicts are listed; empty template sections are left out.

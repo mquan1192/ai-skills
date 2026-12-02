@@ -1,0 +1,23 @@
+{
+  "flow.context.warn": "[context] about {tokens}k tokens (limit {limit}k): note open work in the card log, then /compact (work open) or /clear (nothing open).",
+  "flow.context.strong": "[context] very large: about {tokens}k tokens (limit {limit}k): note open work in the card log now, then /compact or /clear after this step.",
+  "flow.context.warn_team": "[context] about {tokens}k tokens (limit {limit}k): write QUEUE_<ROLE>.md (10 lines max), then ask for /compact (work open) or /clear.",
+  "flow.context.strong_team": "[context] very large: about {tokens}k tokens (limit {limit}k): write QUEUE_<ROLE>.md now, then ask for /compact or /clear after this step.",
+  "flow.install.title": "Package flow {version} → {target}",
+  "flow.install.mode": "Mode: {mode} · language: {language}",
+  "flow.install.kind_folder": "Install type: folder (skills and the context hook copied into the project)",
+  "flow.install.kind_plugin": "Install type: data for the plugin (skills and hooks stay in the plugin)",
+  "flow.install.manifest_bad": "Stopped: {count} plugin file(s) differ from MANIFEST.json (for example {path}). Download the plugin again and retry.",
+  "flow.install.legacy_key": "Old setting mapped: {old} → {new} = {value}",
+  "flow.install.kept_config": "Kept (your settings): {path}",
+  "flow.install.kept_data": "Kept (your data): {path}",
+  "flow.install.kept_backup": "Kept (backups, to undo this run with --rollback): {path}",
+  "flow.install.backup": "Backup of the changed files: {path}",
+  "flow.install.fragment_long": "Stopped: templates/CLAUDE-fragment.md has {count} characters, the limit is {limit}.",
+  "flow.install.v1_record": "Stopped: {path} is an install record of the old workflow bundle. Uninstall the old version first (its install.py --uninstall --apply), or rename that file, then run this again with --adopt.",
+  "flow.install.v1_block": "Note: {path} still has the block of the old workflow bundle; remove it by hand (the new block is added separately).",
+  "flow.install.init_kept": "Kept, already there (never overwritten): {count} file(s), for example {path}",
+  "flow.install.bad_path": "Stopped: the setting {setting} = {path} is not a plain relative path inside the project.",
+  "flow.install.next": "Next: edit .workflow/workflow.config.json if needed, then ask for the flow-card skill to start a card.",
+  "flow.install.next_folder": "Next: reopen the Claude Code session so the skills and the hook load, then ask for the flow-card skill."
+}

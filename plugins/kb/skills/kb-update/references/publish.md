@@ -1,0 +1,39 @@
+# Publish: staged files → live KB, new version, link gate
+
+Read when: mode `publish`, and at the end of every ingest / add run.
+
+## Steps
+
+1. **List** staged files (`<staging_folder>/**`, except `_rollback/`) with their lock and request IDs. Publish only
+   files whose review is done.
+2. **Check** each staged file: refs present, paths per `conventions.md` § 1, no credentials / personal data / policy
+   findings, no undecided `⚠️ Conflict:`. A failed check → stop and ask. Otherwise publish without asking, except the
+   `ask_first` cases.
+3. **Links before**: `qkb verify --links --format json` → note `broken` of the live KB.
+4. **Save the live state** to `<staging_folder>/_rollback/<YYYYMMDD-HHMM>/`: a copy of every live file the batch will
+   overwrite (same relative path) and `new-files.txt` listing the batch files that have no live file yet.
+   `version_file` and `changelog_file` are not touched before step 7.
+5. **Copy** each staged file to its live path (same relative path from the project root).
+6. **Index**: `qkb update --format json`, then `qkb status --format json` (state `CURRENT`).
+7. **Link gate**: `qkb verify --links --format json`.
+   - `broken` higher than in step 3 → **roll back**: copy every saved file back from `_rollback/`, move each file of
+     `new-files.txt` back into staging, run `qkb update --format json` again and confirm `broken` equals step 3.
+     No version, no changelog entry. List the new broken links (file, line, written path), keep locks and requests
+     open, fix in staging, then start again at step 2.
+   - Same or lower → go on.
+8. **Version** `YYYY.MM.DD-NN` (NN = next publish number that day) → `version_file`. At the top of `changelog_file`,
+   one line per project touched, each starting with its tag:
+   `[<project>/<part>] <version> · <date time> · <files> · <request IDs> · <one-line summary>`.
+9. **Index files**: update the `Last update:` line (version + date) of every `INDEX.md` whose folder changed, then
+   `qkb update --format json` once more.
+10. **Release**: append `released <YYYY-MM-DD HH:MM> <version>` to each published document's lock file (never delete a
+    lock; a lock whose last line starts with `released` is free). Set each request `Status: done`,
+    `Result: <version> + files`.
+11. **Report** (in the reply language): version, files published, requests closed, broken links before → after,
+    what is still staged or locked.
+
+## Clean-up
+
+Once a week, with one confirmation from the user: remove released lock files, staged copies already published (live
+file identical, or older than the latest publish of that path) and `_rollback/` folders older than the last successful
+publish. Never remove a lock without a `released` line or a staged file that differs from its live file.

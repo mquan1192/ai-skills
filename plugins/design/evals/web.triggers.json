@@ -1,0 +1,199 @@
+{
+  "plugin": "design",
+  "skill": "web",
+  "invocation": "model",
+  "cases": [
+    {
+      "id": "web-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Làm lại màn hình dashboard doanh số trong dashboard.html cho đẹp hơn, hiện tại nhìn rối quá"
+    },
+    {
+      "id": "web-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Thêm dark mode cho app SampleApp, nhớ kiểm tra độ tương phản chữ nhé"
+    },
+    {
+      "id": "web-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Trang landing của mình có phần hero nhàm chán. Bạn giúp thiết kế lại hero với nút kêu gọi hành động nổi bật hơn, và trang phải xem được trên điện thoại."
+    },
+    {
+      "id": "web-vi-t04",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "src/pages/home.tsx bị vỡ layout khi màn hình hẹp, sửa responsive giúp mình"
+    },
+    {
+      "id": "web-vi-t05",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Thêm hiệu ứng chuyển động mượt khi mở và đóng sidebar, tắt animation nếu người dùng bật giảm chuyển động"
+    },
+    {
+      "id": "web-vi-t06",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Rà soát giao diện trang đăng nhập của app todo: khoảng cách, trạng thái lỗi, trạng thái rỗng, điều hướng bằng bàn phím. Chưa cần sửa, chỉ liệt kê vấn đề."
+    },
+    {
+      "id": "web-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "report",
+      "query": "Mình cần báo cáo tình hình tháng này để in ra giấy A4, có bìa, mục lục, đánh số trang và vài bảng số liệu. Xuất ra PDF luôn."
+    },
+    {
+      "id": "web-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "writing-style",
+      "query": "Viết lại đoạn giới thiệu sản phẩm trên trang chủ cho ngắn gọn, bớt giọng quảng cáo, giữ nguyên các con số."
+    },
+    {
+      "id": "web-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "flow-card",
+      "query": "Sửa lỗi API tạo việc cần làm trả về 500, thêm test rồi chuyển sang bước review theo quy trình."
+    },
+    {
+      "id": "web-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Giải thích giúp mình khác biệt giữa index thường và unique index trong cơ sở dữ liệu quan hệ."
+    },
+    {
+      "id": "web-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Can you redesign the settings screen in src/pages/settings.tsx? It feels cramped and the form spacing is inconsistent."
+    },
+    {
+      "id": "web-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Our sales dashboard looks flat. Give it a glassy card style but keep the numbers readable."
+    },
+    {
+      "id": "web-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Add a light/dark theme toggle to the todo app, and make sure both themes pass contrast checks."
+    },
+    {
+      "id": "web-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "I need a landing page for a note-taking app: hero, three feature sections and a pricing table. Make it responsive."
+    },
+    {
+      "id": "web-en-t05",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "The table on my orders page overflows on phones. Fix the mobile layout without touching the data fetching."
+    },
+    {
+      "id": "web-en-t06",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Add a subtle fade and slide animation when cards enter the page, and respect prefers-reduced-motion."
+    },
+    {
+      "id": "web-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "report",
+      "query": "Build me a two-page monthly status report that I can print or send as a PDF, with a summary table and one bar chart from sales.csv."
+    },
+    {
+      "id": "web-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "writing-style",
+      "query": "Rewrite this release note so it sounds natural and less like AI, and keep the version numbers exactly as they are."
+    },
+    {
+      "id": "web-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "kb-search",
+      "query": "What did we decide about the naming of the project folders? Check the knowledge base and tell me which page says it."
+    },
+    {
+      "id": "web-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "report",
+      "query": "Check report.html for print problems: page breaks cutting tables in half, missing page numbers, margins too small."
+    },
+    {
+      "id": "web-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "SampleAppの管理画面をもう少し見やすくしたいです。余白と文字サイズを整えてもらえますか。"
+    },
+    {
+      "id": "web-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "dashboard.htmlにダークモードを追加してください。ライトとダークの両方でコントラストも確認したいです。"
+    },
+    {
+      "id": "web-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "商品紹介のランディングページを作りたいです。ファーストビューと料金表を入れて、スマホでも崩れないようにお願いします。"
+    },
+    {
+      "id": "web-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "サイドバーの開閉にスムーズなアニメーションを付けたいです。動きを減らす設定のときは無効にしてください。"
+    },
+    {
+      "id": "web-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "src/pages/home.tsxがタブレット幅でレイアウト崩れしています。レスポンシブ対応をお願いします。"
+    },
+    {
+      "id": "web-ja-t06",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "ログイン画面のUIを監査して、エラー表示やキーボード操作の問題点を一覧にしてください。修正はまだ不要です。"
+    },
+    {
+      "id": "web-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "report",
+      "query": "今月の進捗報告書をA4で印刷できる形にまとめたいです。表とグラフを入れて、PDFでも出力してください。"
+    },
+    {
+      "id": "web-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "writing-style",
+      "query": "この案内メールの文面を、丁寧だけど堅すぎない自然な日本語に直してください。"
+    },
+    {
+      "id": "web-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "flow-card",
+      "query": "ログイン処理のバグを直して、テストを追加してレビューに回すところまでお願いします。"
+    },
+    {
+      "id": "web-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "PythonでCSVファイルを読み込んで列ごとの平均を出すスクリプトを書いてください。"
+    }
+  ]
+}

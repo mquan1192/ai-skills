@@ -1,0 +1,57 @@
+# Effects catalog
+
+Optional effects layer, new in 1.2.0. Every effect is opt-in: load `tokens/effects.css` after `tokens/design-tokens.css`, then use only the `.q-fx-*` classes of `examples/effects.css` that the target needs. The approved target design wins over every value here ([design contract](project-design-contract.md)). Glass tiers: [glass](glass.md). Budget: [performance](performance.md). Motion rules: [motion system](motion-system.md).
+
+Labels: **OBSERVED** = value measured on the five reference demos (the study material is not published, see [source findings](source-findings.md)); **PROPOSED** = our recommendation; **UNKNOWN** = not measured. Hover, focus and pressed values of the reference demos were not captured, so every hover / focus / pressed value below is PROPOSED (see `LIMITATIONS.md`).
+
+Short names: **E-out** = `--q-ease-out-quint` (`cubic-bezier(.22,1,.36,1)`, OBSERVED on Cirrel, Fernly, Prism); **E-inout** = `--q-ease-in-out` (`cubic-bezier(.65,0,.35,1)`, OBSERVED on Cirrel); **E-over** = `--q-ease-overshoot` (`cubic-bezier(.34,1.56,.64,1)`, OBSERVED on Ledge, allowed only for E-SW-1). Durations default to the starter scale 120 / 180 / 280 / 420 ms (PROPOSED). **RM** = behaviour under `prefers-reduced-motion: reduce`. **Cost**: Low = compositor only; Mid = small repaint; High = layout or large blur.
+
+This file holds the measured values (§ 1), page and theme transitions (§ 3) and how to use an effect (§ 4). Component effects (§ 2) are in [effects components](effects-components.md); landing effects (§ 5) are in [effects landing](effects-landing.md).
+
+
+## 1. Measured effects of the reference demos
+
+| ID | Source | Effect | Value (OBSERVED) |
+|---|---|---|---|
+| M-01 | Cirrel | Strong glass, dark (sidebar, tiles, buttons) | `blur(30px) saturate(1.5) brightness(.5)`; bg alpha .50–.56 |
+| M-02 | Cirrel | Strong glass, light | `blur(30px) saturate(2)`; button bg alpha .44 |
+| M-03 / M-04 | Cirrel | Glass edge light + wide negative-spread shadow | inset 1px ring + inset top highlight + 1–2px contact shadow + wide shadow with negative spread |
+| M-05 | Cirrel | Controlled backdrop behind glass | 140° linear wall gradient + radial "orbs" + grain image (not reused) |
+| M-06 | Cirrel | Circular theme reveal | WAAPI `clip-path` 450 ms E-inout + view-transition group 250 ms |
+| M-07 | Cirrel | Live bars + breathing dot | `scaleY` 900 ms E-out; opacity .1→.45, 2 s loop |
+| M-08 | Cirrel | Stamp drops in | 500 ms `cubic-bezier(.3,1.6,.5,1)`, `rotate(-12deg) scale(2.2)` → `scale(1)`, opacity 0 → .82 (declaration only; trigger not exercised) |
+| M-09 | Cirrel | Sidebar collapse | 256 → 84 px; duration UNKNOWN |
+| M-10 | Fernly | Dialog entrance | 350 ms E-out from `opacity 0, translateY(14px) scale(.98)` |
+| M-11 | Fernly | Drawer, scrim, arrow | panel transform 450 ms E-out; scrim opacity 300 ms; arrow transform 300 ms |
+| M-12 | Fernly | Two-layer focus ring | gap ring 3 px in surface colour + 5 px accent ring |
+| M-13 | Prism | Light header glass | `blur(10px)`; bg alpha .70 |
+| M-14 | Prism | Ping dot | scale 1 → 3.2, opacity .85 → 0, 1.6–1.8 s `cubic-bezier(.2,.6,.3,1)` loop |
+| M-15 | Prism | Theme switch | WAAPI 380 ms `cubic-bezier(.4,0,.2,1)` + view-transition group 250 ms |
+| M-16 | Prism | Card / legend fade; gauge stroke | opacity 250 ms; `stroke` 400 ms |
+| M-17 | Prism | Card glow element | 360×360 round element; behaviour not recorded (INFERRED pointer spotlight) |
+| M-18 | Ledge | Topbar glass | `blur(16px) saturate(1.3)`; bg alpha .82 |
+| M-19 | Ledge | Switch with slight overshoot | knob transform 350 ms E-over; track 250 ms |
+| M-20 | Ledge | New-row flash; beacon | `newrow` 2.4 s ease-out (colour not recorded); beacon scale 1 → 3.2, opacity .6 → 0, 1.8 s loop |
+| M-21 | Coffer | Topbar + tabbar glass | `blur(14px) saturate(1.3)`; bg alpha .86 |
+| M-22 | Coffer, Ledge | Row hover; tooltip | row `background-color` 150 ms; tooltip opacity 150 ms |
+| M-23 | Fernly, Ledge, Coffer | Control colour / background / border | mostly 200 ms |
+
+What the numbers say: three demos share E-out; four of five keep glass on the top bar / tab bar only (alpha .70–.86, blur 10–16 px); only Cirrel uses strong glass, and only over a backdrop designed for it. Shadows follow one shape: a 1–2 px contact layer plus a wide layer with negative spread; in dark themes two demos drop card shadows for a 1 px border.
+
+## 3. Page and theme transitions
+
+| ID | Class | Effect | Timing | How | Support (as reported, not re-verified) | RM |
+|---|---|---|---|---|---|---|
+| E-PG-1 | `.q-fx-page-fade` + `::view-transition-*` rules | SPA view cross-fade | 200–250 ms | `document.startViewTransition()`; without it, switch at once | same-document view transitions: Chrome 111, Safari 18, Firefox 144 | none |
+| E-PG-2 | — (`@view-transition` rule) | Multi-page cross-fade | 200–250 ms | `@view-transition { navigation: auto }` | Chrome 126, Safari 18.2; Firefox not yet → enhancement only | none |
+| E-PG-3 | `.q-fx-shared` with `--q-vt-name` | One shared element moves between views | 280–350 ms E-out | `view-transition-name` on 1–2 elements, never in bulk | as E-PG-1 | none |
+| E-TH-1 | — | Instant theme switch (default) | 0 ms | starter behaviour | all | — |
+| E-TH-2 | `examples/theme-reveal.js` | Circular theme reveal | 450 ms E-inout (M-06) or 380 ms `cubic-bezier(.4,0,.2,1)` (M-15) | existing optional script | as E-PG-1 | falls back to E-TH-1 |
+
+## 4. Using an effect
+
+1. Pick the effect by purpose (feedback, orientation, state change), not by looks. One expressive effect per view at most (sheen, spotlight, stamp, ping).
+2. Check the budget in [performance](performance.md) § 3 and the glass tier in [glass](glass.md).
+3. Glass tiers use `.q-glass--solid|frosted|clear`; the controlled backdrop behind `clear` glass is `.q-wall`.
+4. Keep the RM column: final content visible, no loop, no delay.
+5. Pass the effects gate in [quality gates](quality-gates.md).

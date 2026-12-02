@@ -1,0 +1,149 @@
+[
+ {
+  "ref": "app/Ui/widget.cpp:9",
+  "status": "found",
+  "symbol": "ui::Widget::Widget",
+  "via": "contains"
+ },
+ {
+  "ref": "raw/fixture/app/Ui/widget.cpp:9",
+  "status": "found",
+  "symbol": "ui::Widget::Widget",
+  "via": "contains"
+ },
+ {
+  "ref": "`app/Ui/widget.cpp:10-11`",
+  "status": "found",
+  "symbol": "ui::Widget::Widget"
+ },
+ {
+  "ref": "U/widget.h:17",
+  "status": "found",
+  "symbol": "ui::Widget::setTitle"
+ },
+ {
+  "ref": "w.cpp:30",
+  "status": "found",
+  "symbol": "ui::Widget::setTitle"
+ },
+ {
+  "ref": "widget.cpp:23",
+  "status": "found",
+  "symbol": "ui"
+ },
+ {
+  "ref": "widget.cpp:50",
+  "status": "found",
+  "symbol": "helper",
+  "via": "doc-comment"
+ },
+ {
+  "ref": "widget.cpp:39",
+  "status": "found",
+  "symbol": "ui::Widget::create"
+ },
+ {
+  "ref": "src/fixture-src-1/app/Ui/widget.h:27",
+  "status": "found",
+  "symbol": "ui::Widget::onClicked"
+ },
+ {
+  "ref": "util.h:14-16",
+  "status": "found",
+  "symbol": "Color",
+  "via": "range-start"
+ },
+ {
+  "ref": "util.h:1",
+  "status": "no-symbol"
+ },
+ {
+  "ref": "Engine.cs:27",
+  "status": "found",
+  "symbol": "Sample.Fixture.Engine.Dispose"
+ },
+ {
+  "ref": "Engine.cs:8",
+  "status": "found",
+  "symbol": "Sample.Fixture.Engine.Count"
+ },
+ {
+  "ref": "session.py:20",
+  "status": "found",
+  "symbol": "Session.fetch.inner"
+ },
+ {
+  "ref": "session.py:14",
+  "status": "found",
+  "symbol": "Session.label"
+ },
+ {
+  "ref": "app.tsx:12",
+  "status": "found",
+  "symbol": "App"
+ },
+ {
+  "ref": "app.tsx:33",
+  "status": "found",
+  "symbol": "Store.add"
+ },
+ {
+  "ref": "app.tsx:7",
+  "status": "found",
+  "symbol": "Props"
+ },
+ {
+  "ref": "deploy.ps1:6",
+  "status": "found",
+  "symbol": "Get-Thing"
+ },
+ {
+  "ref": "module.pyc:1",
+  "status": "unsupported"
+ },
+ {
+  "ref": "lang_en.ts:2",
+  "status": "not-code"
+ },
+ {
+  "ref": "nofile.cpp:1",
+  "status": "no-file"
+ },
+ {
+  "ref": "widget.cpp:999",
+  "status": "line-out-of-range"
+ },
+ {
+  "ref": "src/other-tree/app/Ui/widget.cpp:5",
+  "status": "other-tree"
+ },
+ {
+  "ref": "x/widget.cpp:5",
+  "status": "no-file"
+ },
+ {
+  "ref": "widget.h:15",
+  "status": "found",
+  "symbol": "ui::Widget::~Widget"
+ },
+ {
+  "ref": "main.cpp:3",
+  "status": "no-file"
+ },
+ {
+  "ref": "Ui/widget.h:17",
+  "base": [
+   "app/"
+  ],
+  "status": "found",
+  "symbol": "ui::Widget::setTitle"
+ },
+ {
+  "ref": "widget.h:17",
+  "base": [
+   "svc/"
+  ],
+  "status": "found",
+  "symbol": "ui::Widget::setTitle"
+ }
+]

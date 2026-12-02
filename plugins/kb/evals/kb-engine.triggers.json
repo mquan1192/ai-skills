@@ -1,0 +1,199 @@
+{
+  "plugin": "kb",
+  "skill": "kb-engine",
+  "invocation": "model",
+  "cases": [
+    {
+      "id": "kb-engine-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Chỉ mục KB báo STALE, dựng lại giúp mình với."
+    },
+    {
+      "id": "kb-engine-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Chạy kiểm tra liên kết trong KB xem còn link nào hỏng không."
+    },
+    {
+      "id": "kb-engine-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Trước khi sửa trang billing, phân tích ảnh hưởng xem trang nào phụ thuộc vào nó."
+    },
+    {
+      "id": "kb-engine-vi-t04",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Kiểm tra tình trạng công cụ chỉ mục xem có lỗi gì không, chạy doctor đi."
+    },
+    {
+      "id": "kb-engine-vi-t05",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Trang auth và trang export liên quan với nhau theo đường nào trong đồ thị KB?"
+    },
+    {
+      "id": "kb-engine-vi-t06",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "vừa sửa vài file markdown trong kb/, update index giúp mình nhé"
+    },
+    {
+      "id": "kb-engine-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "kb-search",
+      "query": "Theo KB, giới hạn rate limit của API export là bao nhiêu?"
+    },
+    {
+      "id": "kb-engine-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "kb-search",
+      "query": "Tra giúp mình định nghĩa thuật ngữ 'proration' trong tài liệu dự án."
+    },
+    {
+      "id": "kb-engine-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "kb-search",
+      "query": "Quyết định về cách xử lý lỗi ở module auth được ghi ở đâu và nói gì?"
+    },
+    {
+      "id": "kb-engine-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Viết giúp mình câu lệnh SQL tạo index cho bảng invoices."
+    },
+    {
+      "id": "kb-engine-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "The KB index looks out of date. Can you rebuild it?"
+    },
+    {
+      "id": "kb-engine-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Run a link check on the KB and report the broken ones with file and line."
+    },
+    {
+      "id": "kb-engine-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Before I rewrite the billing page, what is the impact on the pages that depend on it?"
+    },
+    {
+      "id": "kb-engine-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Run the doctor on the KB index tool and tell me if anything is wrong with it."
+    },
+    {
+      "id": "kb-engine-en-t05",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Show me which KB nodes are related to the auth section, two levels deep."
+    },
+    {
+      "id": "kb-engine-en-t06",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "I edited a few markdown files under kb/, please refresh the index"
+    },
+    {
+      "id": "kb-engine-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "kb-search",
+      "query": "What does the project say about the retry policy for failed invoice payments?"
+    },
+    {
+      "id": "kb-engine-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "kb-search",
+      "query": "Find the recorded definition of 'ledger entry' in our terms."
+    },
+    {
+      "id": "kb-engine-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "kb-search",
+      "query": "Which design note covers the export file size limit? Quote it for me."
+    },
+    {
+      "id": "kb-engine-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Explain the difference between a mutex and a semaphore."
+    },
+    {
+      "id": "kb-engine-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "KBのインデックスの状態を確認して、古ければ更新してください。"
+    },
+    {
+      "id": "kb-engine-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "ナレッジ内のリンク切れを検査して、ファイルと行番号を一覧にしてください。"
+    },
+    {
+      "id": "kb-engine-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "billingのページを書き換える前に、依存しているページと影響範囲を洗い出してもらえますか。"
+    },
+    {
+      "id": "kb-engine-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "qkbのdoctorを実行して、索引ツールに問題がないか見てください。"
+    },
+    {
+      "id": "kb-engine-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "authとexportの二つのノードは、グラフ上でどうつながっていますか。"
+    },
+    {
+      "id": "kb-engine-ja-t06",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "kb/のMarkdownを何本か直したので、索引を作り直してもらえますか。"
+    },
+    {
+      "id": "kb-engine-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "kb-search",
+      "query": "課金モジュールの仕様について、ナレッジに書かれている内容を教えてください。"
+    },
+    {
+      "id": "kb-engine-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "kb-search",
+      "query": "「請求保留」という用語がどう定義されているか、調べてもらえますか。"
+    },
+    {
+      "id": "kb-engine-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "kb-search",
+      "query": "エクスポートのリトライ方針は、過去にどう決まったのか記録を探してください。"
+    },
+    {
+      "id": "kb-engine-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "SQLiteのトランザクション分離レベルについて、一般的な説明をお願いします。"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "note": "The 7 plugin sets of the smoke test: each plugin alone, all four, flow + writing-style, flow + kb. trigger_eval.py loads one set in every run (default: all).",
+  "configs": [
+    {"name": "design", "plugins": ["design"]},
+    {"name": "writing-style", "plugins": ["writing-style"]},
+    {"name": "kb", "plugins": ["kb"]},
+    {"name": "flow", "plugins": ["flow"]},
+    {"name": "all", "plugins": ["design", "writing-style", "kb", "flow"]},
+    {"name": "flow+writing-style", "plugins": ["flow", "writing-style"]},
+    {"name": "flow+kb", "plugins": ["flow", "kb"]}
+  ]
+}

@@ -1,0 +1,199 @@
+{
+  "plugin": "design",
+  "skill": "report",
+  "invocation": "model",
+  "cases": [
+    {
+      "id": "report-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Làm giúp mình báo cáo tình hình tháng 11 dạng một trang, in A4 được, có bảng số liệu chính"
+    },
+    {
+      "id": "report-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Từ file sales.csv vẽ biểu đồ cột doanh thu theo tháng để chèn vào báo cáo, xuất SVG tĩnh"
+    },
+    {
+      "id": "report-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Mình có report.html rồi, xuất ra PDF bằng Edge giúp mình và kiểm tra xem có tràn trang không"
+    },
+    {
+      "id": "report-vi-t04",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Cho mình mẫu HTML báo cáo kỹ thuật có CSS in: bìa, tóm tắt, các mục đánh số, phụ lục, số trang ở chân trang."
+    },
+    {
+      "id": "report-vi-t05",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Bảng trong báo cáo bị cắt đôi giữa hai trang khi in, chỉnh ngắt trang lại giúp mình"
+    },
+    {
+      "id": "report-vi-t06",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Kiểm tra file report.html và bản PDF trước khi gửi: lề, số trang, độ rõ khi in đen trắng"
+    },
+    {
+      "id": "report-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Làm màn hình dashboard doanh số có biểu đồ tương tác, hover hiện tooltip và có chế độ tối."
+    },
+    {
+      "id": "report-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "writing-style",
+      "query": "Viết lại phần kết luận của báo cáo tháng này cho rõ ràng hơn, giữ nguyên số liệu."
+    },
+    {
+      "id": "report-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Thiết kế trang landing giới thiệu sản phẩm, có hiệu ứng cuộn và hiển thị tốt trên điện thoại."
+    },
+    {
+      "id": "report-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "kb-search",
+      "query": "Tra giúp mình trong KB xem quy ước đặt tên file báo cáo của dự án là gì."
+    },
+    {
+      "id": "report-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Turn these notes into a one-page status report I can hand over on paper."
+    },
+    {
+      "id": "report-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Make a data report from metrics.csv with a summary table and a line chart, formatted for A4 printing."
+    },
+    {
+      "id": "report-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Export report.html to PDF using the browser already installed, and tell me if it fails."
+    },
+    {
+      "id": "report-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Create a print-ready technical report template: cover page, table of contents, numbered sections, appendix."
+    },
+    {
+      "id": "report-en-t05",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "The PDF of my report has a heading stranded at the bottom of a page and tables split across pages. Please fix the page breaks."
+    },
+    {
+      "id": "report-en-t06",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Before I send this out, check report.html and the PDF for missing page numbers, wrong margins and anything unreadable in black and white."
+    },
+    {
+      "id": "report-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Build an interactive sales dashboard with live filters, a dark theme and animated charts."
+    },
+    {
+      "id": "report-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "writing-style",
+      "query": "Proofread the executive summary of my report and make the tone more neutral."
+    },
+    {
+      "id": "report-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Make the app screen in src/pages/home.tsx responsive and add a hover animation to the cards."
+    },
+    {
+      "id": "report-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "flow-card",
+      "query": "Add a function to compute monthly totals, with unit tests, and take it through review."
+    },
+    {
+      "id": "report-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "月次の状況報告書を、印刷してそのまま提出できる1枚のレイアウトにまとめてください。"
+    },
+    {
+      "id": "report-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "sales.csvから売上の棒グラフを作って、報告書に貼れる静的なSVGで出力してください。"
+    },
+    {
+      "id": "report-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "report.htmlをPDFに出力して、ページがはみ出していないか確認してもらえますか。"
+    },
+    {
+      "id": "report-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "技術報告書用の印刷向けHTMLテンプレートがほしいです。表紙、目次、章番号、付録、ページ番号付きで。"
+    },
+    {
+      "id": "report-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "印刷すると表がページの途中で切れてしまいます。改ページの位置を直してください。"
+    },
+    {
+      "id": "report-ja-t06",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "送付前にreport.htmlとPDFをチェックしてください。余白、ページ番号、白黒印刷での見やすさが気になります。"
+    },
+    {
+      "id": "report-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "web",
+      "query": "売上ダッシュボードの画面を作ってください。フィルターやホバーで動くグラフ、ダークモード対応も。"
+    },
+    {
+      "id": "report-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "writing-style",
+      "query": "報告書の結論部分の文章を、もっと簡潔で読みやすい日本語に直してください。"
+    },
+    {
+      "id": "report-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "web",
+      "query": "アプリのホーム画面にカードのアニメーションを付けて、スマホ幅でも綺麗に見えるようにしたいです。"
+    },
+    {
+      "id": "report-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "kb-search",
+      "query": "プロジェクトの文書命名ルールがナレッジベースのどこに書いてあるか調べてください。"
+    }
+  ]
+}

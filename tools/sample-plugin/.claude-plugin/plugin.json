@@ -1,0 +1,7 @@
+{
+  "name": "probe",
+  "version": "0.1.0",
+  "description": "Gói mẫu để thử cơ chế plugin (không phát hành). | Sample plugin to test the plugin mechanics (not released).",
+  "author": {"name": "mquan1192", "url": "https://github.com/mquan1192"},
+  "license": "Apache-2.0"
+}

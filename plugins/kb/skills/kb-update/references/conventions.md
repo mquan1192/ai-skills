@@ -1,0 +1,49 @@
+# KB conventions
+
+Read before the first write of a session. Shared by ingest, add and publish.
+
+## 1. Paths
+
+The index resolves a written path in this order: (1) relative to the writing file, (2) from the project root, (3) from
+each parent folder up to the KB root, (4) from each configured source root, (5) a unique file name inside the same
+project. Anything else is reported as a broken link by `qkb verify --links`. Write every path so that (1) or (2) finds it.
+
+**Project boundary**: a page links only inside its own project or to a shared part the project declares (for example
+`<kb_root>/common/`). A link to another project is reference only and says so (`(reference, project <other>)`).
+
+- **KB → KB**: relative to the page (`../topics/x.md`) or root-relative (`kb/<project>/<part>/topics/x.md`).
+- **KB → raw document**: root-relative, `projects/<project>/<part>/docs/<file>` (or wherever the source really is).
+- **KB → code**: `path:line` or `path:start-end` in backticks, root-relative, or a short path declared once on the page:
+  `` `SRC/` = `projects/<project>/<part>/src/<tree>/` `` (folder alias, both end with `/`) or a file alias
+  (`` `w.cpp` = `<full path>/worker.cpp` ``). Project-wide aliases go to `code_aliases` in `.qkb/config.json`.
+- Several spans of one file: `` `a.cpp:10-12, 40-45` ``.
+- No absolute paths, no drive letters, no `..` above the project root.
+
+## 2. Current and historical
+
+- Each row in `_sources.md` and `INDEX.md` has a `State`: `current` or `historical (YYYY-MM-DD, replaced by <path>)`.
+- A superseded source keeps its page; the page gets a first line `> Historical since YYYY-MM-DD — replaced by <path>.`
+  and moves to `<KB>/history/` when the project's `history_paths` covers that folder (still searchable, ranked last).
+- Never delete a page because its source was removed: mark it `(source removed YYYY-MM-DD)`.
+
+## 3. Issue lines
+
+IDs follow `issue_id_patterns` (also set in `.qkb/config.json`, so the index builds issue nodes). One definition per
+issue, as a list item or heading that starts with the ID, in the page that owns it (usually `notes.md` § Open points or
+the topic page):
+
+```text
+- **OPEN-012** · Status: open · Affects: `projects/<p>/<part>/src/<tree>/a.cpp:10-20`, `kb/<p>/<part>/topics/x.md` · Source: REQ-20990105-0930
+```
+
+- Field labels in English or Vietnamese (`Status` / `Trạng thái`, `Affects` / `Ảnh hưởng`, `Source` / `Nguồn`); the index
+  reads both.
+- Status values: `open`, `in progress`, `closed`, `dropped` (or the project's own list in its policy file).
+- Other pages mention the ID only; never repeat the definition.
+- New issues use `OPEN-NNN` and continue the number sequence; existing IDs of a project are kept (no mass rename).
+
+## 4. Markers
+
+`✅` verified · `⚠️` conflict / to confirm · `Inference (high|medium):` only under "Open points".
+Request source labels become refs: `[USER]` → `User (chat, YYYY-MM-DD)`, `[CODE]` → `path:line`,
+`[DOC]` → `(<ShortID> - §)`, task results → `Task <folder>, <file>`.

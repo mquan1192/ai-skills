@@ -1,0 +1,107 @@
+# Example CI for this repository. NOT active: a maintainer copies it to .github/workflows/check.yml in a clone
+# when the repository owner agrees (adding a workflow is the owner's decision). See docs/maintainers/PRIVACY-GATE.md.
+# Every action below must be pinned by full commit SHA before this file is copied to .github/workflows/.
+#
+# Jobs:
+#   check    Linux, macOS and Windows: tools/check.py with the private word list, the hook wrapper smoke test and
+#            the git hooks being executable. AI_SKILLS_REQUIRE_BASH=1: a test skipped for a missing bash fails CI.
+#   history  Linux: scan_terms.py --git over the whole history (every branch, tag and pull-request head).
+#
+# Secrets (repository Settings > Secrets and variables > Actions):
+#   AI_SKILLS_TERMS  the private word list, one term per line (required on push; scan_terms.py prints only
+#                    "term#<n>", never the word, so the log stays clean)
+#   AI_SKILLS_ALLOW  optional allow list: <label><TAB><location glob><TAB><reason>
+# Pull requests from forks get no secrets: only the built-in patterns run there, and the history job is skipped.
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  AI_SKILLS_REQUIRE_BASH: "1"
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@<full commit SHA of v4>  # pin the full commit SHA before enabling this workflow
+      - uses: actions/setup-python@<full commit SHA of v5>  # pin the full commit SHA before enabling this workflow
+        with:
+          python-version: "3.12"
+      - name: Word list from the secrets
+        env:
+          TERMS: ${{ secrets.AI_SKILLS_TERMS }}
+          ALLOW: ${{ secrets.AI_SKILLS_ALLOW }}
+          FROM_FORK: ${{ github.event.pull_request.head.repo.fork }}
+        run: |
+          if [ -n "$TERMS" ]; then
+            printf '%s\n' "$TERMS" > "$RUNNER_TEMP/terms.txt"
+          elif [ "$FROM_FORK" = "true" ]; then
+            echo "Pull request from a fork: no word list, built-in patterns only."
+            : > "$RUNNER_TEMP/terms.txt"
+          else
+            echo "::error::the secret AI_SKILLS_TERMS is missing"
+            exit 1
+          fi
+          : > "$RUNNER_TEMP/allow.txt"
+          if [ -n "$ALLOW" ]; then
+            printf '%s\n' "$ALLOW" > "$RUNNER_TEMP/allow.txt"
+            echo "AI_SKILLS_ALLOW=$RUNNER_TEMP/allow.txt" >> "$GITHUB_ENV"
+          fi
+      - name: All checks
+        run: |
+          set -o pipefail
+          python -I -B tools/check.py --require-terms --terms "$RUNNER_TEMP/terms.txt" | tee "$RUNNER_TEMP/check.out"
+          if [ "$AI_SKILLS_REQUIRE_BASH" = "1" ] && grep '^\[SKIP\] tests' "$RUNNER_TEMP/check.out" | grep -qiE 'bash|git not found'; then
+            echo "::error::a test was skipped for a missing bash or git ([SKIP] lines above); CI must run them"
+            exit 1
+          fi
+      - name: Git hooks are executable
+        if: runner.os != 'Windows'
+        run: |
+          for hook in pre-commit commit-msg pre-push; do
+            test -x "tools/githooks/$hook" || { echo "::error::tools/githooks/$hook is not executable (git update-index --chmod=+x)"; exit 1; }
+          done
+      - name: Hook wrapper smoke test
+        run: |
+          project="$RUNNER_TEMP/probe-project"
+          mkdir -p "$project/.probe"
+          echo '{"session_id":"ci-1","source":"startup"}' | CLAUDE_PROJECT_DIR="$project" \
+            bash tools/sample-plugin/hooks/run-hook.sh probe_session.py | tee "$RUNNER_TEMP/hook.out"
+          grep -q PROBE-HOOK-OK "$RUNNER_TEMP/hook.out"
+          grep -q "source=startup" "$project/.probe/hook-runs.log"
+
+  history:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork != true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@<full commit SHA of v4>  # pin the full commit SHA before enabling this workflow
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@<full commit SHA of v5>  # pin the full commit SHA before enabling this workflow
+        with:
+          python-version: "3.12"
+      - name: Fetch every branch, tag and pull-request head
+        run: |
+          git fetch --prune --tags --force origin \
+            "+refs/heads/*:refs/remotes/origin/*" "+refs/pull/*/head:refs/remotes/origin/pr/*"
+      - name: Scan the whole history
+        env:
+          TERMS: ${{ secrets.AI_SKILLS_TERMS }}
+          ALLOW: ${{ secrets.AI_SKILLS_ALLOW }}
+        run: |
+          if [ -z "$TERMS" ]; then echo "::error::the secret AI_SKILLS_TERMS is missing"; exit 1; fi
+          printf '%s\n' "$TERMS" > "$RUNNER_TEMP/terms.txt"
+          : > "$RUNNER_TEMP/allow.txt"
+          if [ -n "$ALLOW" ]; then printf '%s\n' "$ALLOW" > "$RUNNER_TEMP/allow.txt"; fi
+          python -I -B tools/scan_terms.py --git . --terms "$RUNNER_TEMP/terms.txt" \
+            --allow "$RUNNER_TEMP/allow.txt" --receipt "$RUNNER_TEMP/history-scan.json"

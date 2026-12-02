@@ -1,0 +1,199 @@
+{
+  "plugin": "writing-style",
+  "skill": "writing-style",
+  "invocation": "model",
+  "cases": [
+    {
+      "id": "writing-style-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Viết lại đoạn mô tả này cho gọn hơn, đọc dài dòng quá: \"Chúng tôi xin phép được thông báo rằng hiện tại hệ thống đang trong quá trình được bảo trì và dự kiến sẽ hoạt động trở lại vào khoảng 22h tối nay\"."
+    },
+    {
+      "id": "writing-style-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Soát giúp mình email gửi nhóm QA trước khi bấm gửi, xem giọng văn có ổn không và có câu nào thừa không."
+    },
+    {
+      "id": "writing-style-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Viết lại đoạn báo cáo tiến độ sprint này cho gọn, giữ nguyên số liệu và tên người phụ trách."
+    },
+    {
+      "id": "writing-style-vi-t04",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Dịch đoạn release note này sang English cho tự nhiên, đừng dịch từng chữ: \"Sửa lỗi giỏ hàng không cập nhật tổng tiền khi xóa sản phẩm\"."
+    },
+    {
+      "id": "writing-style-vi-t05",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Bài blog này đọc như AI viết quá, bạn gỡ bớt giọng đó giúp mình nhưng đừng đổi ý nhé."
+    },
+    {
+      "id": "writing-style-vi-t06",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Viết mô tả cho ticket Jira về lỗi trả tiền bị treo ở bước xác nhận, ngắn và rõ: gồm hiện tượng, cách tái hiện, mức ảnh hưởng."
+    },
+    {
+      "id": "writing-style-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "report",
+      "query": "Dàn trang báo cáo quý này thành file PDF để in, có đánh số trang, mục lục và lề đúng chuẩn A4."
+    },
+    {
+      "id": "writing-style-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Trang dashboard của SampleApp nhìn còn rối, chỉnh lại bố cục và màu sắc cho đẹp hơn giúp mình."
+    },
+    {
+      "id": "writing-style-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "kb-search",
+      "query": "Quy ước đặt tên nhánh của dự án mình là gì? Tra trong tài liệu dự án giúp mình."
+    },
+    {
+      "id": "writing-style-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Viết hàm Python tính tổng tiền giỏ hàng có áp mã giảm giá trong src/cart.py."
+    },
+    {
+      "id": "writing-style-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Can you tighten this paragraph? It feels wordy: \"In order to be able to proceed with the deployment, it is necessary that all of the tests are passing first.\""
+    },
+    {
+      "id": "writing-style-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Rewrite this Slack message to my team so it sounds friendlier but still makes it clear the deadline moved to Thursday."
+    },
+    {
+      "id": "writing-style-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Please proofread this status email before I send it to the stakeholders and flag anything unclear."
+    },
+    {
+      "id": "writing-style-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Summarize these meeting notes into a short list of decisions and open questions. Keep every number as is."
+    },
+    {
+      "id": "writing-style-en-t05",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Translate this README intro into Japanese, natural tone, keep the technical terms in English."
+    },
+    {
+      "id": "writing-style-en-t06",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "This doc sounds robotic. Humanize it without changing the facts, please."
+    },
+    {
+      "id": "writing-style-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "report",
+      "query": "Format our monthly metrics report as a print-ready PDF with a cover page, page numbers and a table of contents."
+    },
+    {
+      "id": "writing-style-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "web",
+      "query": "The settings screen in the todo app looks cramped on mobile. Can you fix the spacing and add a dark theme?"
+    },
+    {
+      "id": "writing-style-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "kb-engine",
+      "query": "Rebuild the knowledge-base index and show me which sections changed since the last build."
+    },
+    {
+      "id": "writing-style-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Why does this loop in src/cart.py run forever? Walk me through what the code does."
+    },
+    {
+      "id": "writing-style-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "この報告書の文章を、もっと簡潔で読みやすく直してもらえますか。数字は変えないでください。"
+    },
+    {
+      "id": "writing-style-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "取引先に送るメールの下書きを確認して、不自然な敬語があれば直してください。"
+    },
+    {
+      "id": "writing-style-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "議事録を5行程度に要約してください。決定事項と未決事項は必ず残してください。"
+    },
+    {
+      "id": "writing-style-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "このリリースノートを英語に翻訳してください。「決済モジュールのタイムアウトを修正しました」という一文です。"
+    },
+    {
+      "id": "writing-style-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "AIが書いたような硬い文章なので、人が書いたように自然に直してほしいです。内容は変えずにお願いします。"
+    },
+    {
+      "id": "writing-style-ja-t06",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "チケットの説明文を分かりやすく書き直してください。再現手順と影響範囲が一目で分かるようにしたいです。"
+    },
+    {
+      "id": "writing-style-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "report",
+      "query": "月次レポートをA4で印刷できるPDFにレイアウトしてください。表紙とページ番号も付けてください。"
+    },
+    {
+      "id": "writing-style-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "web",
+      "query": "SampleAppのログイン画面のデザインを今風に整えて、レスポンシブにも対応してください。"
+    },
+    {
+      "id": "writing-style-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "kb-search",
+      "query": "このプロジェクトのブランチ命名ルールをナレッジから調べてください。"
+    },
+    {
+      "id": "writing-style-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "src/cart.py の合計金額を計算する関数にバグがないか、テストコードを書いて確認してください。"
+    }
+  ]
+}

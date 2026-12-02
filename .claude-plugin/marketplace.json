@@ -1,0 +1,33 @@
+{
+  "name": "ai-skills",
+  "owner": {"name": "mquan1192", "url": "https://github.com/mquan1192"},
+  "metadata": {
+    "description": "Bốn gói skill cho Claude Code, chạy riêng hoặc cùng nhau. | Four Claude Code plugins that run alone or together: project knowledge, card workflow, writing style, design."
+  },
+  "plugins": [
+    {
+      "name": "kb",
+      "source": "./plugins/kb",
+      "description": "Tri thức dự án: tra cứu kèm nguồn, cập nhật KB. | Project knowledge: look up with sources, keep the KB up to date.",
+      "category": "productivity"
+    },
+    {
+      "name": "flow",
+      "source": "./plugins/flow",
+      "description": "Quy trình card: phạm vi, kiểm, duyệt, phát hành. | Card workflow: scope, checks, review, release.",
+      "category": "productivity"
+    },
+    {
+      "name": "writing-style",
+      "source": "./plugins/writing-style",
+      "description": "Văn phong và dịch Việt, Anh, Nhật. | Writing style and translation for Vietnamese, English and Japanese.",
+      "category": "productivity"
+    },
+    {
+      "name": "design",
+      "source": "./plugins/design",
+      "description": "Nhóm skill thiết kế; web: thiết kế, soát và hoàn thiện giao diện web; report: thiết kế, xuất PDF và soát báo cáo in. | Design skills; web: design, audit and polish web user interfaces; report: design, export to PDF and check printed reports.",
+      "category": "development"
+    }
+  ]
+}

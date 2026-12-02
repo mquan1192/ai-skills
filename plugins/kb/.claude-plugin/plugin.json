@@ -1,0 +1,10 @@
+{
+  "name": "kb",
+  "version": "2.1.0",
+  "description": "Tri thức dự án: tra cứu kèm nguồn, cập nhật KB. | Project knowledge: look up with sources, keep the KB up to date.",
+  "author": {"name": "mquan1192", "url": "https://github.com/mquan1192"},
+  "homepage": "https://github.com/mquan1192/ai-skills",
+  "repository": "https://github.com/mquan1192/ai-skills",
+  "license": "Apache-2.0",
+  "keywords": ["knowledge-base", "search", "documentation"]
+}

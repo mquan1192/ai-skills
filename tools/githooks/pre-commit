@@ -1,0 +1,7 @@
+#!/bin/sh
+# pre-commit: scan the staged files (content and names) for private words and patterns. Fails closed.
+hook_name=pre-commit
+. "$(dirname "$0")/lib.sh"
+ai_skills_scan --git-staged "$ai_skills_root" \
+    || ai_skills_fail "private word or pattern in the staged files (term#<n> lines above); change the text, never print the word; commit refused"
+exit 0

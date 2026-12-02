@@ -1,0 +1,50 @@
+{
+  "note": "Files copied from shared/ by tools/sync_shared.py: 'files' into each plugin (dest relative to plugins/<name>/), 'extra' to a path relative to the repository root. Edit the source here, never the copies.",
+  "plugins": [
+    "kb",
+    "flow",
+    "writing-style",
+    "design"
+  ],
+  "files": [
+    {
+      "src": "aiskills",
+      "dest": "lib/aiskills"
+    },
+    {
+      "src": "pylauncher.py",
+      "dest": "setup/pylauncher.py"
+    },
+    {
+      "src": "migrate/migrate.py",
+      "dest": "setup/migrate.py"
+    },
+    {
+      "src": "migrate/i18n",
+      "dest": "setup/i18n-migrate"
+    },
+    {
+      "src": "rename-map.json",
+      "dest": "setup/rename-map.json"
+    },
+    {
+      "src": "run-hook.sh",
+      "dest": "hooks/run-hook.sh",
+      "plugins": [
+        "kb",
+        "flow",
+        "writing-style"
+      ]
+    }
+  ],
+  "extra": [
+    {
+      "src": "aiskills",
+      "dest": "tools/sample-plugin/lib/aiskills"
+    },
+    {
+      "src": "run-hook.sh",
+      "dest": "tools/sample-plugin/hooks/run-hook.sh"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "description": "flow hook: one short line when the session context grows large (at the warn and strong limits of .workflow/workflow.config.json, each once per session). Silent otherwise.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" flow_context.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

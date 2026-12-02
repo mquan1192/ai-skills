@@ -1,0 +1,36 @@
+#!/bin/sh
+# pre-push: scan every commit being pushed that the remote does not have yet (file contents, paths, messages,
+# authors, tag messages) and the names of the pushed refs, then run tools/check.py. Fails closed.
+# Git passes the remote name ($1), its URL ($2) and one line per ref on stdin:
+#   <source ref> <source id> <destination ref> <destination id>
+# "The remote has it" is decided only from what the remote reports (the destination ids on stdin and
+# git ls-remote), never from local remote-tracking refs, which can be stale or edited. If the remote cannot
+# be reached, nothing is skipped: the whole pushed history is scanned.
+hook_name=pre-push
+. "$(dirname "$0")/lib.sh"
+remote=${1:-origin}
+url=${2:-$remote}
+known=
+set --
+while read -r src_ref src_id dst_ref dst_id; do
+    case "$dst_id" in
+        *[!0]*) known="$known $dst_id" ;;   # the remote already has this commit
+    esac
+    case "$src_id" in
+        *[!0]*) ;;          # a commit to push
+        *) continue ;;      # all zeros: the ref is deleted, nothing to scan
+    esac
+    set -- "$@" "--rev=$src_id" "--ref=$dst_ref"
+done
+[ "$#" -gt 0 ] || exit 0
+remote_ids=$(git ls-remote "$url" 2>/dev/null | cut -f1)
+# keep only ids that are commits in this clone (others cannot be excluded and are ignored)
+skip=$(printf '%s\n' $known $remote_ids | sort -u | git cat-file --batch-check='%(objectname) %(objecttype)' 2>/dev/null \
+    | awk '$2 == "commit" { print "--rev=^" $1 }')
+# shellcheck disable=SC2086
+ai_skills_scan --git "$ai_skills_root" "$@" $skip \
+    || ai_skills_fail "private word or pattern in the commits being pushed (term#<n> lines above); do not push, do not rewrite history on your own; tell the repository owner; push refused"
+# shellcheck disable=SC2086
+$ai_skills_py -I -B "$ai_skills_root/tools/check.py" --require-terms \
+    || ai_skills_fail "tools/check.py failed (lines above); push refused"
+exit 0

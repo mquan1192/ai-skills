@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "since": "2.0.0",
+  "note": "Old name -> new name for the move from the v1 bundles to the v2 plugins. Add rows only; never edit or delete a row. Read by setup/migrate.py (redirect skills, settings, CLAUDE.md markers) and by tools/rename_map_check.py. new = null: removed without a replacement. A skill row may name the new skill as <plugin>:<skill> when the skill name has no plugin prefix (the folder install then uses <plugin>-<skill>). mode: the old skill became a mode of the new skill. redirect: migrate creates a short redirect skill under the old name, kept until remove_in. Source: shared/rename-map.json; tools/sync_shared.py copies it into each plugin as setup/rename-map.json.",
+  "entries": [
+    {"kind": "plugin", "package": "kb", "old": "kb-skill-bundle", "new": "kb", "redirect": false, "remove_in": "3.0.0"},
+    {"kind": "plugin", "package": "flow", "old": "workflow-skill-bundle", "new": "flow", "redirect": false, "remove_in": "3.0.0"},
+    {"kind": "plugin", "package": "writing-style", "old": "writing-style-bundle", "new": "writing-style", "redirect": false, "remove_in": "3.0.0"},
+    {"kind": "plugin", "package": "design", "old": "webdesign-skill-bundle", "new": "design", "redirect": false, "remove_in": "3.0.0"},
+
+    {"kind": "skill", "package": "kb", "old": "q-knowledgebase", "new": "kb-engine", "redirect": true, "remove_in": "3.0.0"},
+    {"kind": "skill", "package": "kb", "old": "q-kb-search", "new": "kb-search", "redirect": true, "remove_in": "3.0.0"},
+    {"kind": "skill", "package": "kb", "old": "q-kb-update", "new": "kb-update", "redirect": true, "remove_in": "3.0.0"},
+    {"kind": "skill", "package": "kb", "old": "q-kb-ingest", "new": "kb-update", "mode": "ingest", "redirect": true, "remove_in": "3.0.0"},
+    {"kind": "skill", "package": "kb", "old": "q-kb-add", "new": "kb-update", "mode": "add", "redirect": true, "remove_in": "3.0.0"},
+    {"kind": "skill", "package": "kb", "old": "q-kb-publish", "new": "kb-update", "mode": "publish", "redirect": true, "remove_in": "3.0.0"},
+    {"kind": "skill", "package": "kb", "old": "q-kb-request", "new": "kb-request", "redirect": true, "remove_in": "3.0.0", "only_mode": "team"},
+    {"kind": "skill", "package": "kb", "old": "q-kb-sync", "new": "kb-update", "mode": "ingest", "redirect": true, "remove_in": "3.0.0", "note": "alias of q-kb-ingest since 2.1.0"},
+    {"kind": "skill", "package": "flow", "old": "q-wf-card", "new": "flow-card", "redirect": true, "remove_in": "3.0.0"},
+    {"kind": "skill", "package": "flow", "old": "q-wf-team", "new": "flow-team", "redirect": true, "remove_in": "3.0.0", "only_mode": "team"},
+    {"kind": "skill", "package": "flow", "old": "q-wf-lead", "new": "flow-lead", "redirect": true, "remove_in": "3.0.0", "only_mode": "team"},
+    {"kind": "skill", "package": "writing-style", "old": "q-writing-style", "new": "writing-style", "redirect": true, "remove_in": "3.0.0"},
+    {"kind": "skill", "package": "writing-style", "old": "q-doc-edit", "new": "writing-style", "redirect": false, "remove_in": "3.0.0", "note": "name before 1.2.0; only left as a config value (writing_style_skill) and in a hook text"},
+    {"kind": "skill", "package": "design", "old": "q-webdesign", "new": "design:web", "redirect": true, "remove_in": "3.0.0", "note": "skill web of the plugin design; folder install: design-web"},
+
+    {"kind": "config", "package": "design", "old": ".webdesign/", "new": ".design/", "redirect": false, "remove_in": "3.0.0", "note": "state folder of the folder installer (install record, backups, pending); setup/migrate.py moves it"},
+
+    {"kind": "hook", "package": "kb", "old": "kbwatch.py", "new": "kb_session.py", "redirect": false, "remove_in": "3.0.0", "note": "SessionStart"},
+    {"kind": "hook", "package": "kb", "old": "kbroute.py", "new": "kb_route.py", "redirect": false, "remove_in": "3.0.0"},
+    {"kind": "hook", "package": "kb", "old": "kbguard.py", "new": "kb_guard.py", "redirect": false, "remove_in": "3.0.0"},
+    {"kind": "hook", "package": "kb", "old": "kbcommon.py", "new": "kb_common.py", "redirect": false, "remove_in": "3.0.0", "note": "module shared by the KB hooks"},
+    {"kind": "command", "package": "kb", "old": "hooks/kbscope.py", "new": "scripts/kb_scope.py", "redirect": false, "remove_in": "3.0.0", "note": "typed command, not a hook"},
+    {"kind": "hook", "package": "kb", "old": "hook_reminder.py", "new": null, "redirect": false, "remove_in": "3.0.0", "note": "removed: printed a line on every turn"},
+    {"kind": "hook", "package": "kb", "old": "optional-hook.json", "new": null, "redirect": false, "remove_in": "3.0.0", "note": "removed with hook_reminder.py"},
+    {"kind": "hook", "package": "flow", "old": "turnlog.py", "new": "flow_turnlog.py", "redirect": false, "remove_in": "3.0.0"},
+    {"kind": "hook", "package": "flow", "old": "ctxwatch.py", "new": "flow_context.py", "redirect": false, "remove_in": "3.0.0"},
+    {"kind": "hook", "package": "writing-style", "old": "stylewatch.py", "new": "style_remind.py", "redirect": false, "remove_in": "3.0.0"},
+
+    {"kind": "tool", "package": "*", "old": "tools/make_manifest.py", "new": "tools/build_manifest.py", "redirect": false, "remove_in": "3.0.0", "note": "one copy at the repository root; not shipped in the plugins"},
+    {"kind": "tool", "package": "kb", "old": "tools/build_manifest.py", "new": "tools/build_manifest.py", "redirect": false, "remove_in": "3.0.0", "note": "moved from the KB bundle to the repository root"},
+    {"kind": "tool", "package": "*", "old": "tools/scan_terms.py", "new": "tools/scan_terms.py", "redirect": false, "remove_in": "3.0.0", "note": "one copy at the repository root; prints term numbers, not the words"},
+    {"kind": "tool", "package": "*", "old": "tools/pylauncher.py", "new": "setup/pylauncher.py", "redirect": false, "remove_in": "3.0.0", "note": "source shared/pylauncher.py, copied into each plugin"},
+
+    {"kind": "marker", "package": "flow", "old": "<!-- BEGIN workflow-skill-bundle -->", "new": "<!-- BEGIN ai-skills:flow -->", "redirect": false, "remove_in": "3.0.0"},
+    {"kind": "marker", "package": "flow", "old": "<!-- END workflow-skill-bundle -->", "new": "<!-- END ai-skills:flow -->", "redirect": false, "remove_in": "3.0.0"},
+    {"kind": "marker", "package": "writing-style", "old": "<!-- BEGIN writing-style-bundle -->", "new": "<!-- BEGIN ai-skills:writing-style -->", "redirect": false, "remove_in": "3.0.0"},
+    {"kind": "marker", "package": "writing-style", "old": "<!-- END writing-style-bundle -->", "new": "<!-- END ai-skills:writing-style -->", "redirect": false, "remove_in": "3.0.0"},
+
+    {"kind": "doc", "package": "*", "old": "README_VN.md", "new": "README.md", "redirect": false, "remove_in": "3.0.0", "note": "Vietnamese README becomes the default"},
+    {"kind": "doc", "package": "*", "old": "README.md", "new": "README.en.md", "redirect": false, "remove_in": "3.0.0", "note": "English README"},
+    {"kind": "doc", "package": "*", "old": "DOC-TRUOC.md", "new": "README.md", "redirect": false, "remove_in": "3.0.0", "note": "merged into part 1 of README.md"},
+    {"kind": "doc", "package": "*", "old": "docs/quy-trinh.md", "new": "docs/process.vi.md", "redirect": false, "remove_in": "3.0.0"},
+    {"kind": "doc", "package": "*", "old": "docs/vi-du-demo.md", "new": "docs/demo.vi.md", "redirect": false, "remove_in": "3.0.0"},
+    {"kind": "doc", "package": "kb", "old": "docs/HUONG-DAN-TAI-MODEL_VN.md", "new": "docs/model-download.vi.md", "redirect": false, "remove_in": "3.0.0"},
+    {"kind": "doc", "package": "*", "old": "references/quy-tac-bo-sung.md", "new": "references/extra-rules.md", "redirect": false, "remove_in": "3.0.0"},
+    {"kind": "doc", "package": "*", "old": "references/xac-nhan-va-qa.md", "new": "references/confirm-and-qa.md", "redirect": false, "remove_in": "3.0.0"}
+  ]
+}
