@@ -24,6 +24,18 @@ Khi có tài liệu mới, một lệnh nạp vào KB, kiểm liên kết và đ
 
 `kb-search` tự chạy khi bạn hỏi về dự án. `kb-update` chỉ chạy khi bạn gõ lệnh, vì nó ghi và phát hành KB.
 
+**Sơ đồ: nạp, lập chỉ mục, trả lời**
+
+```mermaid
+flowchart LR
+    SRC["Tài liệu, code<br/>projects/"] -->|"kb-update ingest"| KB["Trang KB<br/>kb/"]
+    FACT["Thông tin bạn nêu"] -->|"kb-update add"| KB
+    KB -->|"qkb update"| IDX[("Chỉ mục<br/>.qkb/cache")]
+    Q["Câu hỏi về dự án"] --> S["kb-search"]
+    S -->|"tra trước"| IDX
+    S --> A["Trả lời kèm<br/>trang nguồn"]
+```
+
 ### Cài trong 3 bước
 
 1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `<owner>/ai-skills`)
@@ -93,6 +105,18 @@ Hook không chặn, không sửa lệnh, lỗi thì thoát 0 và không in gì.
 - Solo (mặc định): một người, một lệnh `/kb-update`. Không có rào giữa các phiên: hai phiên cùng ghi có thể đè nhau.
 - Team: `setup/install.py --mode team` ghi `mode: team`. Người khác gửi yêu cầu bằng `/kb-request` (chỉ gọi tay; cài kiểu thư mục thì chỉ chép skill này ở chế độ team). Người quản lý KB chạy thêm `--manager` trên máy mình; `/kb-update` chỉ ghi ở máy có dấu này.
 - Gói chạy một mình, không cần gói khác. Dùng cùng `writing-style`: trỏ khóa `glossary` của gói đó vào một bảng thuật ngữ trong `kb/` để hai gói dùng chung thuật ngữ.
+
+**Sơ đồ: chế độ team**
+
+```mermaid
+flowchart LR
+    U["Thành viên"] -->|"kb-request"| R["File yêu cầu<br/>.qkb/work/requests"]
+    R --> M["Người quản lý KB<br/>kb-update"]
+    M -->|"publish"| KB["kb/<br/>phiên bản mới"]
+    ALL["Mọi người"] -->|"kb-search"| KB
+```
+
+Chế độ `team`: chỉ máy người quản lý KB ghi vào `kb/`; người khác gửi yêu cầu.
 
 ### Chi phí ngữ cảnh
 

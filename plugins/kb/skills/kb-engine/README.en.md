@@ -34,14 +34,12 @@ Claude also calls the skill by itself when a request matches its description (th
 
 Every command runs from the project root with the command in `qkb_command` of `kb.config.json` (default `python -E -s -B .qkb/engine/scripts/qkb.py`, called `qkb` below).
 
-```
-KB pages (kb/**/*.md) + source code (projects/)
-        │  qkb update  (SHA-256 of every file, only changed files are processed)
-        ▼
-.qkb/cache/index.sqlite3
-  ├─ sections + FTS5 (unicode61) + FTS5 trigram   → search / query / read
-  ├─ nodes, edges (link graph, IDs, includes)     → related / path / impact
-  └─ files (hash, size, mtime), history, meta     → status / verify
+```mermaid
+flowchart TD
+    A["KB pages kb/<br/>+ source projects/"] -->|"qkb update: changed<br/>files only, SHA-256"| I[(".qkb/cache/<br/>index.sqlite3")]
+    I --> S["sections + FTS5<br/>unicode61, trigram"] --> S1["search, query, read"]
+    I --> N["nodes, edges<br/>links, IDs, includes"] --> N1["related, path, impact"]
+    I --> F["files, history, meta"] --> F1["status, verify"]
 ```
 
 Usual flow (from `skills/kb-engine/SKILL.md`):

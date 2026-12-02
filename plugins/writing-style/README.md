@@ -26,6 +26,17 @@ Trước khi trả lời hoặc ghi file, Claude tự soát theo 12 câu hỏi (
 
 Không gõ lệnh cũng được: khi bạn nhờ viết, sửa hay dịch văn bản, Claude tự dùng skill.
 
+**Sơ đồ: việc nào dùng skill nào**
+
+```mermaid
+flowchart LR
+    A["Viết, sửa,<br/>rút gọn, dịch"] --> WS["writing-style<br/>9 chế độ"]
+    B["Tóm tắt, so sánh,<br/>biên bản họp"] --> DG["digest<br/>summary, compare,<br/>minutes"]
+    C["Soát bản dịch pptx"] --> P["pptx_check.py"]
+    WS --> G["Cổng tự soát<br/>12 câu hỏi"]
+    DG --> H["Chỉ theo nguồn,<br/>ghi rõ suy luận"]
+```
+
 ### Cài trong 3 bước
 
 1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `<owner>/ai-skills`)

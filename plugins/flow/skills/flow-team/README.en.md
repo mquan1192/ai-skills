@@ -32,11 +32,15 @@ Argument hint: `[roles | approval | handoff | qa]`.
 
 ## 2. How it works
 
-```text
-Approver ──(request)──> LEAD ──(5-line brief / ticket)──> BUILD ──(part)──> BUILD_M / BUILD_S
-    ^                     │                                 │
-    │                     │                                 └──(frozen ticket)──> REVIEW ──(PASS/FAIL)──> LEAD
-    └── SECRETARY (INBOX, batched reports, relays answers verbatim) <──┘
+```mermaid
+flowchart LR
+    AP["Approver"] -->|"request"| L["LEAD"]
+    L -->|"5-line brief / ticket"| B["BUILD"]
+    B -->|"part"| BM["BUILD_M / BUILD_S"]
+    B -->|"frozen ticket"| R["REVIEW"]
+    R -->|"PASS / FAIL"| L
+    B --> S["SECRETARY<br/>INBOX, batched reports"]
+    S -->|"relays answers<br/>verbatim"| AP
 ```
 
 **Roles** (key `team.roles`; full table in `templates/ROLES.md`):

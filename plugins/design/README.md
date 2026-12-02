@@ -26,6 +26,21 @@ Skill `report` biến nội dung báo cáo thành một file HTML tự chứa c�
 | `/design:report chart hours.csv` | Vẽ biểu đồ SVG tĩnh; số chỉ lấy từ file |
 | `/design:report check report.pdf` | In các dòng FAIL / CHECK kèm mã quy tắc |
 
+**Sơ đồ: hai skill của gói**
+
+```mermaid
+flowchart TD
+    D["design"] --> W["web<br/>design:web"]
+    D --> R["report<br/>design:report"]
+    W --> W1["Đọc dự án,<br/>chọn chế độ"]
+    W1 --> W2["Sửa nhỏ, nhất quán"]
+    W2 --> W3["Kiểm: 2 theme, màn nhỏ,<br/>bàn phím, giảm động"]
+    R --> R1["HTML từ mẫu<br/>+ biểu đồ SVG từ CSV"]
+    R1 --> R2["report_check.py"]
+    R2 --> R3["PDF bằng<br/>Edge hoặc Chrome"]
+    R3 --> R4["Kiểm lại PDF"]
+```
+
 ### Cài trong 3 bước
 
 1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `<owner>/ai-skills`)

@@ -26,14 +26,15 @@ Ví dụ lệnh (README của gói): `/design:web audit bảng đơn hàng` (li�
 
 ## 2. Cách hoạt động
 
-```
-Yêu cầu + $ARGUMENTS (chỉ là phạm vi việc)
-   │ 1. đọc dự án: hướng dẫn, cấu trúc frontend, token, component, route, test
-   │ 2. chọn chế độ → đọc đúng file tham khảo của chế độ đó
-   │ 3. hợp đồng thiết kế: loại trang (app | landing), các điểm phải kiểm
-   │ 4. một thay đổi nhỏ, nhất quán → kiểm phần nhìn thấy → mở rộng khi cần
-   │    (ui_lint.py, contrast_gate.py nếu có Python)
-   ▼ 5. báo: file đã sửa, đã kiểm gì, giới hạn
+```mermaid
+flowchart TD
+    A["Yêu cầu + $ARGUMENTS<br/>chỉ là phạm vi việc"] --> B["1. Đọc dự án: token,<br/>component, route, test"]
+    B --> C["2. Chọn chế độ, đọc<br/>đúng file tham khảo"]
+    C --> D["3. Hợp đồng thiết kế<br/>app hoặc landing"]
+    D --> E["4. Một thay đổi nhỏ,<br/>nhất quán"]
+    E --> F["Kiểm phần nhìn thấy<br/>ui_lint, contrast_gate"]
+    F -->|"cần thêm"| E
+    F --> G["5. Báo: file đã sửa,<br/>đã kiểm gì, giới hạn"]
 ```
 
 Quy trình (theo `SKILL.md`):

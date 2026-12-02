@@ -37,19 +37,16 @@ Folder install: type `/kb-update …` (skill in `.claude/skills/kb-update/`). Th
 
 ### Write flow
 
-```
-sources / facts / requests
-   │ lock the document (.qkb/work/locks/)
-   │ policy check (credentials, personal data)
-   ▼
-draft in staging (.qkb/work/staging/)  ── review: refs, paths, conflicts
-   │ publish
-   ├─ count broken links (before)
-   ├─ save the live files to staging/_rollback/<stamp>/
-   ├─ copy into kb/  →  qkb update  →  count broken links (after)
-   │        more broken → restore, no new version
-   ▼
-kb/VERSION = YYYY.MM.DD-NN · new line at the top of kb/CHANGELOG.md · lock gets "released" · request Status: done
+```mermaid
+flowchart TD
+    A["Sources, facts,<br/>requests"] --> B["Lock the document<br/>.qkb/work/locks"]
+    B --> C["Policy check<br/>credentials, personal data"]
+    C --> D["Draft in staging<br/>review refs, conflicts"]
+    D -->|publish| E["Count broken links,<br/>save live files _rollback"]
+    E --> F["Copy into kb/<br/>then qkb update"]
+    F --> G{"More broken<br/>links?"}
+    G -->|Yes| H["Restore,<br/>no new version"]
+    G -->|No| I["New kb/VERSION,<br/>CHANGELOG, lock released,<br/>request Status: done"]
 ```
 
 | Mode | Read first | Main work |

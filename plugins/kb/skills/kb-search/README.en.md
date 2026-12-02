@@ -27,15 +27,16 @@ Claude calls the skill by itself when you ask about the project. The hook `kb_ro
 
 ## 2. How it works
 
-```
-Question
-  │ 0. read kb.config.json, kb/VERSION
-  │ 1. pick the scope (--project → saved scope → default_scope → all)
-  │ 2. qkb status  (stale index → warning, read files directly)
-  │ 3. up to 3 query variants → qkb query (same scope), merged by section ID
-  │ 4. qkb read <SECTION_ID> for the best 2–4 hits
-  ▼
-Answer: conclusion (✅ / ❓) · details · terms · references · KB v<version> · 🔎 scope line
+```mermaid
+flowchart TD
+    Q["Question"] --> A["0. Read kb.config.json,<br/>kb/VERSION"]
+    A --> B["1. Scope: --project,<br/>saved, default_scope, all"]
+    B --> C{"2. qkb status"}
+    C -->|"stale index"| W["Warning,<br/>read files directly"]
+    C -->|"CURRENT"| D["3. Up to 3 variants<br/>qkb query, merge by ID"]
+    D --> E["4. qkb read<br/>best 2-4 hits"]
+    W --> R
+    E --> R["Answer: conclusion,<br/>details, terms,<br/>references, KB version,<br/>scope"]
 ```
 
 Steps (from `SKILL.md`):

@@ -12,12 +12,12 @@
       "bytes": 7670
     },
     "README.en.md": {
-      "sha256": "f20f0e4fbb672d2be59b07eb0363f3bec7b5dee8c9c408ba6a1567b21f23bb09",
-      "bytes": 11691
+      "sha256": "2791210e1cd9b8e4830da9aa40252be00bf8dd4308528ca6e60897a684caea54",
+      "bytes": 12511
     },
     "README.md": {
-      "sha256": "0f469770b4134d0d63ce5b209bd860a137561fb44a586b5d3554fe52c35ce4a1",
-      "bytes": 12768
+      "sha256": "ada8a4576d6bae159ec162002c0ada88150593168fbc7cab05b71df6bd16a1d6",
+      "bytes": 13631
     },
     "config/workflow.config.example.json": {
       "sha256": "473cc32f7ed5f2230323c813728ef3078d8688b617572f50dcf192458ada1982",
@@ -216,12 +216,12 @@
       "bytes": 8489
     },
     "skills/flow-team/README.en.md": {
-      "sha256": "7109239b6e48967b55a4d97deca02db95e15a57eed82687ac3a1f325df6f1546",
-      "bytes": 14559
+      "sha256": "5baa7543bf14d8d269a62acaf872f2bd61a7d96a87bad818f6c265e79736993e",
+      "bytes": 14467
     },
     "skills/flow-team/README.md": {
-      "sha256": "d52f17f6bbbacaf976485227d5271306ff217a7b4d0ce8fd634ffb485f438c07",
-      "bytes": 16306
+      "sha256": "4dda51879e0cf510669b951c171c31eaa26169b1166775de5add829da681dbba",
+      "bytes": 16213
     },
     "skills/flow-team/SKILL.md": {
       "sha256": "6e33238111d60f7b6ad6fc76bf202e4718ce51a5789facffe31b8f56e817a231",

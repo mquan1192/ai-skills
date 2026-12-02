@@ -31,12 +31,15 @@ Argument hint: `[polish | restructure | summarize | rewrite | translate | humani
 
 ## 2. How it works
 
-```text
-Request ──> Step 0: text type, reader, target language, register, form of address
-        ──> pick the mode (the one the user names; otherwise the mode that changes least)
-        ──> read only the reference files this job needs
-        ──> list what must survive ──> structure ──> wording ──> check for AI tells
-        ──> compare with the source (nothing lost, nothing added) ──> 12-point self-check ──> result
+```mermaid
+flowchart TD
+    A["Request"] --> B["Step 0: text type,<br/>reader, language"]
+    B --> C["Pick the mode<br/>none given: least change"]
+    C --> D["Read only the<br/>references needed"]
+    D --> E["Must-keep list, structure,<br/>wording, AI signs"]
+    E --> F["Compare with original<br/>nothing lost or added"]
+    F --> G["12-question self-check"]
+    G --> H["Return the result"]
 ```
 
 **Nine modes** (`SKILL.md`, Modes):

@@ -31,12 +31,15 @@ Không gõ lệnh cũng được: khi bạn nhờ viết, sửa hay dịch, Clau
 
 ## 2. Cách hoạt động
 
-```text
-Yêu cầu ──> Bước 0: loại văn bản, người đọc, ngôn ngữ đích, mức trang trọng, cách xưng hô
-        ──> chọn chế độ (chế độ người dùng nêu; không nêu thì chế độ đổi ít nhất)
-        ──> chỉ đọc các file tham chiếu cần cho việc này
-        ──> liệt kê điều phải giữ ──> cấu trúc ──> câu chữ ──> soát dấu hiệu AI
-        ──> so với bản gốc (không mất, không thêm) ──> cổng tự soát 12 câu ──> trả kết quả
+```mermaid
+flowchart TD
+    A["Yêu cầu"] --> B["Bước 0: loại văn bản,<br/>người đọc, ngôn ngữ"]
+    B --> C["Chọn chế độ<br/>không nêu: đổi ít nhất"]
+    C --> D["Chỉ đọc file<br/>tham chiếu cần dùng"]
+    D --> E["Điều phải giữ, cấu trúc,<br/>câu chữ, dấu hiệu AI"]
+    E --> F["So với bản gốc<br/>không mất, không thêm"]
+    F --> G["Cổng tự soát 12 câu"]
+    G --> H["Trả kết quả"]
 ```
 
 **Chín chế độ** (`SKILL.md`, mục Modes):

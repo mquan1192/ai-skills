@@ -26,6 +26,17 @@ Before it answers or writes a file, Claude checks the text against 12 questions 
 
 You can also just ask: when you ask Claude to write, edit or translate text, it uses the skill on its own.
 
+**Diagram: which skill for which job**
+
+```mermaid
+flowchart LR
+    A["Write, edit,<br/>shorten, translate"] --> WS["writing-style<br/>9 modes"]
+    B["Summary, compare,<br/>meeting minutes"] --> DG["digest<br/>summary, compare,<br/>minutes"]
+    C["Check a translated<br/>pptx"] --> P["pptx_check.py"]
+    WS --> G["Self-check gate<br/>12 questions"]
+    DG --> H["Sources only,<br/>inferences marked"]
+```
+
 ### Install in 3 steps
 
 1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `<owner>/ai-skills`)

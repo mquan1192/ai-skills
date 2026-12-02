@@ -27,15 +27,16 @@ Claude tự gọi skill khi bạn hỏi về dự án. Hook `kb_route.py` (mục
 
 ## 2. Cách hoạt động
 
-```
-Câu hỏi
-  │ 0. đọc kb.config.json, kb/VERSION
-  │ 1. chọn phạm vi (--project → phạm vi đã lưu → default_scope → all)
-  │ 2. qkb status  (chỉ mục cũ → cảnh báo, đọc file trực tiếp)
-  │ 3. tối đa 3 biến thể câu hỏi → qkb query (cùng phạm vi), gộp theo ID mục
-  │ 4. qkb read <SECTION_ID> cho 2–4 kết quả tốt nhất
-  ▼
-Trả lời: kết luận (✅ / ❓) · chi tiết · thuật ngữ · nguồn · KB v<version> · dòng 🔎 phạm vi
+```mermaid
+flowchart TD
+    Q["Câu hỏi"] --> A["0. Đọc kb.config.json,<br/>kb/VERSION"]
+    A --> B["1. Phạm vi: --project,<br/>đã lưu, default_scope, all"]
+    B --> C{"2. qkb status"}
+    C -->|"chỉ mục cũ"| W["Cảnh báo,<br/>đọc file trực tiếp"]
+    C -->|"CURRENT"| D["3. Tối đa 3 biến thể<br/>qkb query, gộp theo ID"]
+    D --> E["4. qkb read<br/>2-4 mục tốt nhất"]
+    W --> R
+    E --> R["Trả lời: kết luận,<br/>chi tiết, thuật ngữ,<br/>nguồn, KB version,<br/>phạm vi"]
 ```
 
 Các bước (theo `SKILL.md`):

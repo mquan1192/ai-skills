@@ -17,6 +17,22 @@ Version 2 · Apache License 2.0 · GitHub repository: `<owner>/ai-skills`
 
 Each plugin runs on its own (`solo` mode, the default). Install several and they use each other where it helps; nothing requires it.
 
+**Diagram: the four plugins and how they work together**
+
+```mermaid
+flowchart LR
+    M["Marketplace<br/>ai-skills"] --> K["kb<br/>project knowledge"]
+    M --> F["flow<br/>checked cards"]
+    M --> W["writing-style<br/>style, translation"]
+    M --> D["design<br/>web, report"]
+    K -. "look up KB first" .-> F
+    W -. "writes reports" .-> F
+    K -. "shared glossary" .-> W
+    W -. "report wording" .-> D
+```
+
+Solid line: the plugin is in the marketplace. Dashed line: one plugin uses the other when both are installed; never required.
+
 ### Install in 2 steps
 
 1. Unzip `ai-skills-v2.1.0.zip` into a fixed folder, then in Claude Code type: `/plugin marketplace add <that folder>` (from GitHub: `/plugin marketplace add <owner>/ai-skills`)
@@ -30,6 +46,19 @@ The GitHub Releases page has two whole-set packages:
 | `ai-skills-v2.1.0-portable.zip` | A Windows x64 machine without Python: one embedded Python + the 4 plugin zips + `install-all.cmd` (below) |
 
 No plugin support on your machine: download the plugin zip from the Releases page and run `python setup/install.py --target <project folder>` (dry run), then add `--apply` to write. `writing-style` has no installer yet: copy its skill folders (plugin README, Install).
+
+**Diagram: choose how to install**
+
+```mermaid
+flowchart TD
+    A{"Plugins work in<br/>your Claude Code?"} -->|Yes| B["plugin marketplace add<br/>then plugin install"]
+    A -->|No| C{"Python on<br/>the machine?"}
+    C -->|Yes| E["Plugin zip<br/>setup/install.py"]
+    C -->|"No, Windows x64"| G["Portable package<br/>install-all.cmd"]
+    E --> H["Dry run,<br/>read the plan"]
+    G --> H
+    H --> I["Add --apply<br/>to write"]
+```
 
 ### Requirements
 
@@ -77,6 +106,17 @@ Version 2 renames the plugins and the skills. The old → new names are in `shar
 | `shared/` | Single source of the shared parts (configuration, string tables, installer core, hook wrapper); `tools/sync_shared.py` copies them into each plugin |
 | `tools/` | Maintainer checks; not part of any released plugin |
 | `docs/maintainers/` | Maintainer guide: commit workflow, privacy gate, releasing, writing standards (start at the root `CLAUDE.md`) |
+
+**Diagram: shared parts, plugins, checks and release zips**
+
+```mermaid
+flowchart LR
+    S["shared/<br/>single source"] -->|"sync_shared.py"| P["plugins/kb, flow,<br/>writing-style, design"]
+    MK[".claude-plugin/<br/>marketplace.json"] -->|"lists 4 plugins"| P
+    T["tools/check.py"] -. "checks" .-> S
+    T -. "checks" .-> P
+    P -->|"tools/package.py"| Z["Release zips<br/>+ SHA256SUMS.txt"]
+```
 
 ### Shared configuration
 

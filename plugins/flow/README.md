@@ -23,6 +23,20 @@ Khi dự án lớn hơn, bạn bật chế độ nhóm: một trưởng nhóm gi
 | `/flow-card status` | Hiện bảng tiến độ các card và vé chờ quá lâu |
 | `/flow-team`, `/flow-lead` | Chỉ ở chế độ nhóm: quy tắc chung cho mọi phiên, việc của trưởng nhóm |
 
+**Sơ đồ: một card từ lúc tạo đến khi phát hành**
+
+```mermaid
+flowchart LR
+    A["flow-card new"] --> B["Baseline"]
+    B --> C["Sửa trong vùng"]
+    C --> D["gate: test<br/>+ quét bí mật"]
+    D -->|FAIL| C
+    D -->|PASS| E["Đóng băng"]
+    E --> F["Review: sub-agent<br/>chỉ đọc"]
+    F -->|FAIL| C
+    F -->|PASS| G["release"]
+```
+
 ### Cài trong 3 bước
 
 1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `<owner>/ai-skills`)
@@ -102,6 +116,25 @@ Nhật ký lượt (`<paths.process_log>/turns/`) có mã phiên. Bộ cài thê
 - `solo` (mặc định): chỉ `/flow-card`; vai trò `SOLO`; review bằng sub-agent chỉ đọc; vùng làm tại chỗ.
 - `team`: thêm `/flow-team` và `/flow-lead`, vai trò LEAD, DOCS, BUILD, REVIEW, OPS, vé giữa các phiên. Đổi bằng `mode: team` và `--init-data --mode team`.
 - Dùng cùng gói khác (tùy chọn): có skill `writing-style` thì dùng cho báo cáo; có thư mục `.qkb/` thì tra thông tin bằng `kb-search` trước. Không cài thì flow vẫn chạy đủ.
+
+**Sơ đồ: solo và team**
+
+```mermaid
+flowchart TB
+    subgraph SOLO["solo, mặc định"]
+        direction LR
+        S1["Một phiên<br/>flow-card"] --> S2["Review<br/>sub-agent"]
+    end
+    subgraph TEAM["team"]
+        direction LR
+        AP["Người duyệt"] --> L["LEAD"]
+        L -->|"vé"| B["BUILD"]
+        B -->|"vé đóng băng"| R["REVIEW"]
+        R -->|"PASS / FAIL"| L
+    end
+```
+
+Chi tiết vai trò (DOCS, OPS, SECRETARY) và luồng vé: README của `flow-team`.
 
 ### Chi phí ngữ cảnh
 

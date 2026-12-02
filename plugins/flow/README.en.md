@@ -24,6 +24,20 @@ several sessions and another session checks it.
 | `/flow-card status` | Shows the progress table of cards and tickets waiting too long |
 | `/flow-team`, `/flow-lead` | Team mode only: rules shared by all sessions, the lead's work |
 
+**Diagram: one card from start to release**
+
+```mermaid
+flowchart LR
+    A["flow-card new"] --> B["Baseline"]
+    B --> C["Edit inside<br/>the zone"]
+    C --> D["gate: tests<br/>+ secret scan"]
+    D -->|FAIL| C
+    D -->|PASS| E["Freeze"]
+    E --> F["Review: read-only<br/>sub-agent"]
+    F -->|FAIL| C
+    F -->|PASS| G["release"]
+```
+
 ### Install in 3 steps
 
 1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `<owner>/ai-skills`)
@@ -104,6 +118,25 @@ The turn log (`<paths.process_log>/turns/`) holds session ids. The installer add
 - `solo` (default): `/flow-card` only; role `SOLO`; review by a read-only sub-agent; work in place.
 - `team`: adds `/flow-team` and `/flow-lead`, roles LEAD, DOCS, BUILD, REVIEW, OPS and tickets between sessions. Switch with `mode: team` and `--init-data --mode team`.
 - With other packages (optional): a `writing-style` skill is used for reports; a `.qkb/` folder makes the skills look facts up with `kb-search` first. Without them flow still works in full.
+
+**Diagram: solo and team**
+
+```mermaid
+flowchart TB
+    subgraph SOLO["solo, the default"]
+        direction LR
+        S1["One session<br/>flow-card"] --> S2["Review<br/>sub-agent"]
+    end
+    subgraph TEAM["team"]
+        direction LR
+        AP["Approver"] --> L["LEAD"]
+        L -->|"ticket"| B["BUILD"]
+        B -->|"frozen ticket"| R["REVIEW"]
+        R -->|"PASS / FAIL"| L
+    end
+```
+
+Roles in full (DOCS, OPS, SECRETARY) and the ticket flow: the `flow-team` README.
 
 ### Context cost
 

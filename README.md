@@ -17,6 +17,22 @@ Phiên bản 2 · Giấy phép Apache 2.0 · Kho mã trên GitHub: `<owner>/ai-s
 
 Mỗi gói chạy một mình (chế độ `solo`, mặc định). Cài nhiều gói thì chúng tự dùng được nhau, không bắt buộc.
 
+**Sơ đồ: bốn gói và cách chúng dùng nhau**
+
+```mermaid
+flowchart LR
+    M["Marketplace<br/>ai-skills"] --> K["kb<br/>tri thức dự án"]
+    M --> F["flow<br/>card có kiểm"]
+    M --> W["writing-style<br/>văn phong, dịch"]
+    M --> D["design<br/>web, report"]
+    K -. "tra KB trước" .-> F
+    W -. "viết báo cáo" .-> F
+    K -. "chung thuật ngữ" .-> W
+    W -. "lời văn báo cáo" .-> D
+```
+
+Nét liền: gói có trong marketplace. Nét đứt: gói dùng thêm gói kia khi cả hai đã cài, không bắt buộc.
+
 ### Cài trong 2 bước
 
 1. Giải nén `ai-skills-v2.1.0.zip` vào một thư mục cố định, rồi trong Claude Code gõ: `/plugin marketplace add <thư mục đó>` (từ GitHub: `/plugin marketplace add <owner>/ai-skills`)
@@ -30,6 +46,19 @@ Trang Releases trên GitHub có hai gói cả bộ:
 | `ai-skills-v2.1.0-portable.zip` | Máy Windows x64 không có Python: một Python nhúng + 4 zip gói + `install-all.cmd` (dưới đây) |
 
 Máy không dùng được plugin: tải zip của gói ở trang Releases rồi chạy `python setup/install.py --target <thư mục dự án>` (chạy thử), thêm `--apply` để ghi. Riêng `writing-style` chưa có bộ cài: chép thư mục skill (README của gói, mục Cài).
+
+**Sơ đồ: chọn cách cài**
+
+```mermaid
+flowchart TD
+    A{"Claude Code dùng<br/>được plugin?"} -->|Có| B["plugin marketplace add<br/>rồi plugin install"]
+    A -->|Không| C{"Máy có Python?"}
+    C -->|Có| E["Zip của gói<br/>setup/install.py"]
+    C -->|"Không, Windows x64"| G["Gói portable<br/>install-all.cmd"]
+    E --> H["Chạy thử,<br/>xem kế hoạch"]
+    G --> H
+    H --> I["Thêm --apply<br/>để ghi"]
+```
 
 ### Cần gì để chạy
 
@@ -77,6 +106,17 @@ Bản 2 đổi tên gói và tên skill. Bảng tên cũ → mới nằm ở `sh
 | `shared/` | Nguồn duy nhất của phần dùng chung (cấu hình, bảng câu, lõi cài đặt, trình bao hook); `tools/sync_shared.py` chép vào từng gói |
 | `tools/` | Công cụ kiểm cho người bảo trì; không nằm trong gói phát hành |
 | `docs/maintainers/` | Hướng dẫn cho người bảo trì: quy trình commit, lớp chặn thông tin riêng, phát hành, chuẩn viết (bắt đầu từ `CLAUDE.md` ở gốc) |
+
+**Sơ đồ: phần dùng chung, gói, công cụ kiểm và gói phát hành**
+
+```mermaid
+flowchart LR
+    S["shared/<br/>nguồn dùng chung"] -->|"sync_shared.py"| P["plugins/kb, flow,<br/>writing-style, design"]
+    MK[".claude-plugin/<br/>marketplace.json"] -->|"liệt kê 4 gói"| P
+    T["tools/check.py"] -. "kiểm" .-> S
+    T -. "kiểm" .-> P
+    P -->|"tools/package.py"| Z["Zip phát hành<br/>+ SHA256SUMS.txt"]
+```
 
 ### Cấu hình dùng chung
 

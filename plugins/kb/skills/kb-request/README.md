@@ -24,14 +24,15 @@ Ví dụ:
 
 ## 2. Cách hoạt động
 
-```
-/kb-request <dự án>/<phần> <nội dung>
-   │ 0. đọc kb.config.json
-   │    mode = solo           → nói dùng /kb-update, dừng
-   │    máy người quản lý KB → nói /kb-update xử lý ngay được (chỉ viết yêu cầu nếu bạn vẫn muốn)
-   │ 1. kiểm chính sách (quy tắc mặc định + policy_file)
-   │ 2. viết MỘT file: .qkb/work/requests/REQ-YYYYMMDD-HHMM-<chủ-đề>.md
-   ▼ 3. báo mã yêu cầu và nội dung chính; tiếp tục việc đang làm với KB hiện tại
+```mermaid
+flowchart TD
+    A["kb-request<br/>dự-án/phần + nội dung"] --> B{"0. Đọc<br/>kb.config.json"}
+    B -->|"mode = solo"| X["Nói dùng kb-update,<br/>dừng"]
+    B -->|"máy người quản lý"| Y["Nói kb-update<br/>làm ngay được"]
+    Y -. "bạn vẫn muốn" .-> C
+    B -->|"team, máy khác"| C["1. Kiểm chính sách<br/>mặc định + policy_file"]
+    C --> D["2. Viết MỘT file<br/>REQ-YYYYMMDD-HHMM"]
+    D --> E["3. Báo mã yêu cầu,<br/>làm tiếp với KB hiện tại"]
 ```
 
 Các bước (theo `skills/kb-request/SKILL.md`):

@@ -26,6 +26,21 @@ The `report` skill turns report content into one self-contained HTML file with p
 | `/design:report chart hours.csv` | Draws a static SVG chart; numbers only from the file |
 | `/design:report check report.pdf` | Prints FAIL / CHECK lines with rule codes |
 
+**Diagram: the two skills**
+
+```mermaid
+flowchart TD
+    D["design"] --> W["web<br/>design:web"]
+    D --> R["report<br/>design:report"]
+    W --> W1["Read the project,<br/>pick the mode"]
+    W1 --> W2["Small, coherent change"]
+    W2 --> W3["Check: both themes,<br/>small screen, keyboard,<br/>reduced motion"]
+    R --> R1["HTML from a template<br/>+ SVG charts from CSV"]
+    R1 --> R2["report_check.py"]
+    R2 --> R3["PDF with<br/>Edge or Chrome"]
+    R3 --> R4["Check the PDF"]
+```
+
 ### Install in 3 steps
 
 1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `<owner>/ai-skills`)

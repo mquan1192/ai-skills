@@ -24,6 +24,18 @@ When new documents arrive, one command ingests them, checks links and numbers th
 
 `kb-search` runs by itself when you ask about the project. `kb-update` runs only when you type it, because it writes and publishes the KB.
 
+**Diagram: add, index, answer**
+
+```mermaid
+flowchart LR
+    SRC["Docs, code<br/>projects/"] -->|"kb-update ingest"| KB["KB pages<br/>kb/"]
+    FACT["A fact you give"] -->|"kb-update add"| KB
+    KB -->|"qkb update"| IDX[("Index<br/>.qkb/cache")]
+    Q["Question about<br/>the project"] --> S["kb-search"]
+    S -->|"looks up first"| IDX
+    S --> A["Answer with<br/>source pages"]
+```
+
 ### Install in 3 steps
 
 1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `<owner>/ai-skills`)
@@ -93,6 +105,18 @@ Hooks never block and never change a call; on any error they exit 0 and print no
 - Solo (default): one person, one command `/kb-update`. There is no barrier between sessions: two sessions writing at once can overwrite each other.
 - Team: `setup/install.py --mode team` writes `mode: team`. Everyone else sends requests with `/kb-request` (manual-only; a folder install copies this skill only in team mode). The KB manager also runs `--manager` on their own machine; `/kb-update` writes only where that mark exists.
 - The plugin runs alone and needs no other plugin. With `writing-style`: point its `glossary` key at a term table in `kb/` so both plugins use the same terms.
+
+**Diagram: team mode**
+
+```mermaid
+flowchart LR
+    U["Team member"] -->|"kb-request"| R["Request file<br/>.qkb/work/requests"]
+    R --> M["KB manager<br/>kb-update"]
+    M -->|"publish"| KB["kb/<br/>new version"]
+    ALL["Everyone"] -->|"kb-search"| KB
+```
+
+`team` mode: only the KB manager's machine writes to `kb/`; others send requests.
 
 ### Context cost
 
