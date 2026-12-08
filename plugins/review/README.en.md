@@ -28,7 +28,7 @@ The report of `code` holds: an axis S table (one row per requirement: `Met`, `Pa
 
 ### Install from GitHub (updates itself)
 
-1. `/plugin marketplace add <owner>/ai-skills` (`<owner>`: see `repository` in `.claude-plugin/plugin.json`)
+1. `/plugin marketplace add mquan1192/ai-skills`
 2. `/plugin install review@ai-skills`
 3. Open a new session. This version has no folder installer: use it as a plugin.
 

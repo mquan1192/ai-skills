@@ -94,7 +94,7 @@ Other parts:
 Needs: Claude Code; Python 3.8+ for the scripts; Edge, Chrome or Chromium installed for PDF export.
 
 **The `design` plugin alone** (`report` and `web` come together):
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `<owner>/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.2.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install design@ai-skills`
 3. Open a new session; type `/` and look for `design:report`.
 

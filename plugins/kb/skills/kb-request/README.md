@@ -93,7 +93,7 @@ Nhãn nguồn của mỗi dòng nội dung (khi `source_labels` là `true`, mặ
 Cần: Claude Code. Skill này không cần Python; engine và hook của gói `kb` cần Python 3.10+ có SQLite FTS5 và `bash`.
 
 **Cài riêng gói `kb` ở chế độ nhóm**:
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `<owner>/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.2.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install kb@ai-skills`
 3. Ghi chế độ nhóm vào dự án: từ bản tải về của gói, `python setup/install.py --target <dự án> --init-data --mode team` (chạy thử), thêm `--apply`.
 4. Người quản lý KB chạy trên máy mình: `python setup/install.py --target <dự án> --init-data --mode team --manager --apply`. Dấu `.qkb/local/kb-manager.json` chỉ ở máy đó, không chia sẻ. `--manager` thiếu `--mode team` thì bộ cài dừng (mã 2).

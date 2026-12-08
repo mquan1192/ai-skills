@@ -32,7 +32,7 @@ Không gõ lệnh cũng được: khi bạn nhờ viết, sửa hay dịch văn 
 
 ### Cài từ GitHub (tự cập nhật)
 
-1. `/plugin marketplace add <owner>/ai-skills` (`<owner>`: xem `repository` trong `.claude-plugin/plugin.json`)
+1. `/plugin marketplace add mquan1192/ai-skills`
 2. `/plugin install writing-style@ai-skills`
 3. Mở phiên mới.
 

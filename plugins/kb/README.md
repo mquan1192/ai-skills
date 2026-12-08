@@ -26,7 +26,7 @@ Khi có tài liệu mới, một lệnh nạp vào KB, kiểm liên kết và đ
 
 ### Cài từ GitHub (tự cập nhật)
 
-1. `/plugin marketplace add <owner>/ai-skills` (`<owner>`: xem `repository` trong `.claude-plugin/plugin.json`)
+1. `/plugin marketplace add mquan1192/ai-skills`
 2. `/plugin install kb@ai-skills`
 3. Mở phiên mới trong thư mục dự án, gõ `/kb-update <dự án>/<phần>`. Claude cho bạn xem kế hoạch cài; bạn đồng ý thì mới ghi.
 

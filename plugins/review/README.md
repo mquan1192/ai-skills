@@ -28,7 +28,7 @@ Báo cáo của `code` gồm: bảng trục S (mỗi yêu cầu một dòng: `Me
 
 ### Cài từ GitHub (tự cập nhật)
 
-1. `/plugin marketplace add <owner>/ai-skills` (`<owner>`: xem `repository` trong `.claude-plugin/plugin.json`)
+1. `/plugin marketplace add mquan1192/ai-skills`
 2. `/plugin install review@ai-skills`
 3. Mở phiên mới. Bản này chưa có bộ cài kiểu thư mục: dùng bằng plugin.
 

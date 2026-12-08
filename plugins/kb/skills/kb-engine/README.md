@@ -90,7 +90,7 @@ Mã thoát của `qkb.py` (`skills/kb-engine/references/commands.md`): 0 = xong 
 Cần: Claude Code; Python 3.10+ có SQLite FTS5 (bản python.org có sẵn); `bash` cho hook (Windows: Git Bash).
 
 **Cài riêng gói `kb`** (skill này không cài riêng lẻ được; nó đi cùng gói):
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `<owner>/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.2.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install kb@ai-skills`
 3. Mở phiên mới trong thư mục dự án, gõ `/kb:kb-update <dự án>/<phần>`. Lần đầu, skill chạy thử bộ cài `setup/install.py --target . --init-data` và chỉ ghi khi bạn đồng ý. Bộ cài đặt `qkb.py` vào `.qkb/engine/`.
 

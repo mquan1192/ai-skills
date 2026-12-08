@@ -26,7 +26,7 @@ When new documents arrive, one command ingests them, checks links and numbers th
 
 ### Install from GitHub (updates itself)
 
-1. `/plugin marketplace add <owner>/ai-skills` (`<owner>`: see `repository` in `.claude-plugin/plugin.json`)
+1. `/plugin marketplace add mquan1192/ai-skills`
 2. `/plugin install kb@ai-skills`
 3. Open a new session in your project folder and type `/kb-update <project>/<part>`. Claude shows the install plan; it writes only after you agree.
 

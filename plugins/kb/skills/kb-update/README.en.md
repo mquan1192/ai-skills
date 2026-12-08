@@ -95,7 +95,7 @@ Final report (in the `language` setting): new KB version · sources ingested / f
 Needs: Claude Code; Python 3.10+ with SQLite FTS5; `bash` for the hooks (Windows: Git Bash).
 
 **The `kb` plugin alone**:
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `<owner>/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.2.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install kb@ai-skills`
 3. Open a new session in the project folder and type `/kb:kb-update <project>/<part>`. The skill shows the install plan (`--init-data`: engine and config only); it writes only after you agree.
 

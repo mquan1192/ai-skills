@@ -128,7 +128,7 @@ name it: `/flow-team` section 6 (role titles from `team.roles.<ROLE>.session_tit
 
 **The `flow` plugin alone, team mode.**
 
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `<owner>/ai-skills`), then `/plugin install flow@ai-skills`.
+1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.2.0.zip`; from GitHub: `mquan1192/ai-skills`), then `/plugin install flow@ai-skills`.
 2. `python <plugin>/setup/install.py --target <project> --mode team --init-data` (dry run), read the plan, add `--apply`.
    This creates the `lead/` folder with the templates above; existing files are never overwritten.
 3. Open the LEAD session (and SECRETARY if used), type `/flow-team`, then `/flow-lead`.

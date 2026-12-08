@@ -123,7 +123,7 @@ rethink the design.
 
 **The `flow` plugin alone (solo).**
 
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `<owner>/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.2.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install flow@ai-skills`
 3. Open a new session and type `/flow-card`. The first time, Claude runs `python <plugin>/setup/install.py --target .`
    (dry run, writes nothing), shows the plan and runs it again with `--apply` only after the user agrees. Add

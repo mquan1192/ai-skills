@@ -12,12 +12,12 @@
       "bytes": 8014
     },
     "README.en.md": {
-      "sha256": "2bc5cbdbca9540642bd4491345aaf1ef1ac1947577755bfdc68ca49c7397afc4",
-      "bytes": 13021
+      "sha256": "e993983401d3e29408302875f29b41ad49c244fb814c175cfdd08c679fc0c83b",
+      "bytes": 12961
     },
     "README.md": {
-      "sha256": "601c4290343ca67fa6f0a06e22d722c31cb8f141f32109980b4d3bbeeb886f8d",
-      "bytes": 14155
+      "sha256": "de410705ea3629b2925d2478f8aac1af941a87e74e8db5f1408002869b540b01",
+      "bytes": 14092
     },
     "THIRD-PARTY-NOTICES.md": {
       "sha256": "5f20743a2633cf8b99e08692c18b9cefedb75d487d9ed67858925fa58d7c0dc8",
@@ -120,12 +120,12 @@
       "bytes": 7843
     },
     "skills/digest/README.en.md": {
-      "sha256": "8cab1e2a76371b7b82997adbe677d171a3481cddbcc65025274e9d11f1a8267d",
-      "bytes": 9744
+      "sha256": "6a72f9761f6bc5340a132ccbc5fff9d56e9b199d94216f6022a1e8e869ffd44c",
+      "bytes": 9746
     },
     "skills/digest/README.md": {
-      "sha256": "b9a6a15e3a7a23cba4ae4a46d8e61aa36d2c8e759d2b81540e05880cb88f96d4",
-      "bytes": 10929
+      "sha256": "bec4a605a00e1e1aa5f7169a0292b111cb45596e98255b107652977ef15c1788",
+      "bytes": 10931
     },
     "skills/digest/SKILL.md": {
       "sha256": "ee82b408524d86f01f455e60f9c40a61bd036ba3f39cd07e7d8dc8dd02722f0d",
@@ -148,12 +148,12 @@
       "bytes": 4960
     },
     "skills/writing-style/README.en.md": {
-      "sha256": "1fee6a0b6556db7e7d6f386ce2e4a74d8f3014c5367fc8b399bd227106d8ed3b",
-      "bytes": 18127
+      "sha256": "03699c18f7cf003bebd42fc1c817c45b0b9c9a1c37e555a8cd22ac8fd3e2344f",
+      "bytes": 18129
     },
     "skills/writing-style/README.md": {
-      "sha256": "f0ce6110c1657163edcd1db6e38318bad104314e671a682dd34cb4fb6e04c0f7",
-      "bytes": 20208
+      "sha256": "631d6cde471a9822a2cf3ca86410ad504a8ba2d6646854b34e5d2f7e24972eaf",
+      "bytes": 20210
     },
     "skills/writing-style/SKILL.md": {
       "sha256": "5f12a275828f22dd1b3837df498878a1a71d72ce95465bd3b0ada978f1090ae9",

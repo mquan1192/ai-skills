@@ -12,12 +12,12 @@
       "bytes": 12663
     },
     "README.en.md": {
-      "sha256": "51b52eff90fc6f89bb4357cf16433208887a04ede349edf9167a3887fe466015",
-      "bytes": 21406
+      "sha256": "671011706277939941477c71db60c5ef3599ebfd8151d5d969ea2b069c2dacbe",
+      "bytes": 21346
     },
     "README.md": {
-      "sha256": "d8684a7ae3bb0ebc2e5555a9548eff25c8741ed572865fa58592326117205e0e",
-      "bytes": 23582
+      "sha256": "6b71e53eeb6b869df349266acc4c076110eb94c9beff6be71e3c07c4f56d3e14",
+      "bytes": 23519
     },
     "config/workflow.config.example.json": {
       "sha256": "ed826c8948a1c7386645c5fe2f58e2d61d44ac0a8555c6a6d87c8420fdde465f",
@@ -208,12 +208,12 @@
       "bytes": 7843
     },
     "skills/flow-card/README.en.md": {
-      "sha256": "f235ffe6a711bd9884d05be79e460545a729ca478f169b11255561e8681cad27",
-      "bytes": 14731
+      "sha256": "16b2906d8975b6b22882f3025276e3182537bcc1d059b55395b2b0a8dad0962a",
+      "bytes": 14733
     },
     "skills/flow-card/README.md": {
-      "sha256": "10f82e878097ddff4ab254f4fd70303b7e84d26440a3c45cd486685bb78c5be6",
-      "bytes": 16248
+      "sha256": "42d432f14d4a5b9d0419ad91b5e8d4aec2e46bf8878ed5dcd5238abb016f2e67",
+      "bytes": 16250
     },
     "skills/flow-card/SKILL.md": {
       "sha256": "ed6e3dc6dd01d1baa9f3b8aaecb28519e558d5e9aa940eb218da4e02ec8526d8",
@@ -232,24 +232,24 @@
       "bytes": 1540
     },
     "skills/flow-lead/README.en.md": {
-      "sha256": "fe15db97fcad0363027c3a0abcbdcce1dda7664c1dc006a5680a5fc05391054d",
-      "bytes": 11421
+      "sha256": "5f47911ffad0de9f25f258426930bdb94aae0af463c58aa2e94882dd1c2e9407",
+      "bytes": 11423
     },
     "skills/flow-lead/README.md": {
-      "sha256": "0b3c47177bc4b402a262be61946e886d5a7cfe87e70807b3f0612df83471d002",
-      "bytes": 12703
+      "sha256": "160400b02c81737ec93d37a5b419d1d110a932d44667c2c0bc284a5b0b8e3b97",
+      "bytes": 12705
     },
     "skills/flow-lead/SKILL.md": {
       "sha256": "bd30a04f67214161df64ca8855500e56494699c66fcefe605425cd56fedf758b",
       "bytes": 11673
     },
     "skills/flow-team/README.en.md": {
-      "sha256": "7109239b6e48967b55a4d97deca02db95e15a57eed82687ac3a1f325df6f1546",
-      "bytes": 14559
+      "sha256": "ef2d676d21f5f9bef7363e2f92642f35d1838e3fa0fee0eb3c831c34b298e2c5",
+      "bytes": 14561
     },
     "skills/flow-team/README.md": {
-      "sha256": "d52f17f6bbbacaf976485227d5271306ff217a7b4d0ce8fd634ffb485f438c07",
-      "bytes": 16306
+      "sha256": "440b8d6b914ceeacaf42013da8d7a26dd83fa63396741147fa37ed181c6ce3a5",
+      "bytes": 16308
     },
     "skills/flow-team/SKILL.md": {
       "sha256": "cd00585ac6360edb4df0b7b6ece75c029d57bfecd02fb5ab5babaf9edb4e681f",

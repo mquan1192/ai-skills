@@ -87,7 +87,7 @@ Trước khi nghiệm thu: `references/quality-gates.md` và `accessibility.md`.
 Cần: Claude Code. Python 3.8+ chỉ cần cho hai script.
 
 **Cài riêng gói `design`** (cả `web` và `report` đi cùng gói):
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `<owner>/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.2.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install design@ai-skills`
 3. Mở phiên mới. Kiểm: gõ `/`, tìm `design:web`; gõ `/design:web audit <file css hoặc thư mục>` → Claude chạy `ui_lint.py` và liệt kê lỗi dạng `file:dòng QLnn`.
 

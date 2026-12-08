@@ -71,7 +71,7 @@ python -I -B tools/scan_terms.py <plugin>.zip --terms "$AI_SKILLS_TERMS"
 In an empty repository, install from the marketplace and run the plugin README section "Check it works":
 
 ```text
-/plugin marketplace add <owner>/ai-skills
+/plugin marketplace add mquan1192/ai-skills
 /plugin install <plugin>@ai-skills
 ```
 

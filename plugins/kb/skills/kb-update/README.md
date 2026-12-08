@@ -95,7 +95,7 @@ Báo cáo cuối (ngôn ngữ của `language`): phiên bản mới · nguồn �
 Cần: Claude Code; Python 3.10+ có SQLite FTS5; `bash` cho hook (Windows: Git Bash).
 
 **Cài riêng gói `kb`**:
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `<owner>/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.2.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install kb@ai-skills`
 3. Mở phiên mới trong thư mục dự án, gõ `/kb:kb-update <dự án>/<phần>`. Skill cho xem kế hoạch cài (`--init-data`: chỉ đặt engine và cấu hình); bạn đồng ý thì mới ghi.
 

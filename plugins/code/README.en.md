@@ -28,7 +28,7 @@ The commands in the table are examples; replace the task text with your own.
 
 ### Install from GitHub (updates itself)
 
-1. `/plugin marketplace add <owner>/ai-skills` (`<owner>`: see `repository` in `.claude-plugin/plugin.json`)
+1. `/plugin marketplace add mquan1192/ai-skills`
 2. `/plugin install code@ai-skills`
 3. Open a new session. The plugin has no folder installer: use it as a plugin.
 

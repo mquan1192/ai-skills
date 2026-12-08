@@ -128,7 +128,7 @@ của `/flow-card`.
 
 **Chỉ gói `flow`, chế độ team.**
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `<owner>/ai-skills`), rồi `/plugin install flow@ai-skills`.
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.2.0.zip`; từ GitHub: `mquan1192/ai-skills`), rồi `/plugin install flow@ai-skills`.
 2. Chạy bộ cài với chế độ team: `python <plugin>/setup/install.py --target <dự án> --mode team --init-data` (chạy thử),
    xem kế hoạch, thêm `--apply` để ghi. Bộ cài gộp khóa của `config/workflow.config.team.json` vào
    `.workflow/workflow.config.json`; giá trị đã có không bị ghi đè.

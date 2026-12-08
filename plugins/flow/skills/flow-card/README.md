@@ -122,7 +122,7 @@ review thành `OUTDATED`. Một `FAIL` được một vòng sửa; sau hai vòng
 
 **Chỉ gói `flow` (solo).**
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `<owner>/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.2.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install flow@ai-skills`
 3. Mở phiên mới, gõ `/flow-card`. Lần đầu Claude chạy `python <plugin>/setup/install.py --target .` (chạy thử, không ghi),
    cho xem kế hoạch, và chỉ chạy lại với `--apply` khi người dùng đồng ý. Thêm `--init-data` để tạo khuôn card.

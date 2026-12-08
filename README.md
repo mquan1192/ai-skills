@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # ai-skills: sáu gói skill cho Claude Code, dùng riêng hoặc cùng nhau
 
-Phiên bản 2.2.0 · Giấy phép Apache 2.0 · Kho mã trên GitHub: `<owner>/ai-skills`
+Phiên bản 2.2.0 · Giấy phép Apache 2.0 · Kho mã trên GitHub: `mquan1192/ai-skills`
 
 ## Phần 1. Đọc nhanh (cho mọi người)
 
@@ -21,7 +21,7 @@ Mỗi gói chạy một mình (chế độ `solo`, mặc định). Cài nhiều 
 
 ### Cài trong 2 bước
 
-1. Giải nén `ai-skills-v2.2.0.zip` vào một thư mục cố định, rồi trong Claude Code gõ: `/plugin marketplace add <thư mục đó>` (từ GitHub: `/plugin marketplace add <owner>/ai-skills`)
+1. Giải nén `ai-skills-v2.2.0.zip` vào một thư mục cố định, rồi trong Claude Code gõ: `/plugin marketplace add <thư mục đó>` (từ GitHub: `/plugin marketplace add mquan1192/ai-skills`)
 2. Cài gói cần dùng, ví dụ: `/plugin install writing-style@ai-skills`
 
 Trang Releases trên GitHub có hai gói cả bộ:

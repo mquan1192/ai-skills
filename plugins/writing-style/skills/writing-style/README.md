@@ -150,7 +150,7 @@ văn, từ rỗng theo từng ngôn ngữ, ví dụ khó.
 
 **Chỉ gói `writing-style`.**
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.2.0.zip`; từ GitHub: `<owner>/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.2.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install writing-style@ai-skills`
 3. Mở phiên mới. Gõ `/writing-style check` rồi dán một câu: Claude trả danh sách lỗi văn phong (hoặc "không có lỗi").
 

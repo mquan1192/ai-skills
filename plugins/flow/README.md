@@ -26,7 +26,7 @@ Bản 2.2.0 thêm bốn lệnh cho việc quanh card (dọn dẹp, báo cáo ng�
 
 ### Cài từ GitHub (tự cập nhật)
 
-1. `/plugin marketplace add <owner>/ai-skills` (`<owner>`: xem `repository` trong `.claude-plugin/plugin.json`)
+1. `/plugin marketplace add mquan1192/ai-skills`
 2. `/plugin install flow@ai-skills`
 3. Mở phiên mới, gõ `/flow-card`. Lần đầu Claude cho bạn xem kế hoạch cài (chạy thử, chưa ghi gì) và chỉ ghi khi bạn đồng ý.
 

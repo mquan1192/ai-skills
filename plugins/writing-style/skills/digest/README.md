@@ -98,7 +98,7 @@ trọng (quyết định, điểm mở, rủi ro, điều kiện, ngoại lệ);
 
 **Chỉ gói `writing-style`** (skill `digest` đi cùng skill `writing-style`, không cài riêng được):
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.2.0.zip`; từ GitHub: `<owner>/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.2.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install writing-style@ai-skills`
 3. Mở phiên mới. Danh sách skill hiện `writing-style:writing-style` và `writing-style:digest`.
 

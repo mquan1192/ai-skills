@@ -132,7 +132,7 @@ tickets of `/flow-card`.
 
 **The `flow` plugin alone, team mode.**
 
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `<owner>/ai-skills`), then `/plugin install flow@ai-skills`.
+1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.2.0.zip`; from GitHub: `mquan1192/ai-skills`), then `/plugin install flow@ai-skills`.
 2. Run the installer in team mode: `python <plugin>/setup/install.py --target <project> --mode team --init-data` (dry
    run), read the plan, add `--apply` to write. The installer merges the keys of `config/workflow.config.team.json`
    into `.workflow/workflow.config.json`; existing values are never overwritten.

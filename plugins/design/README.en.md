@@ -27,7 +27,7 @@ The `diagram` skill draws a flow, block, sequence or state diagram from a small 
 
 ### Install from GitHub (updates itself)
 
-1. `/plugin marketplace add <owner>/ai-skills` (`<owner>`: see `repository` in `.claude-plugin/plugin.json`)
+1. `/plugin marketplace add mquan1192/ai-skills`
 2. `/plugin install design@ai-skills`
 3. Open a new session. With `setup/install.py`, call `/design-web` instead of `/design:web` (prefix `design-`).
 

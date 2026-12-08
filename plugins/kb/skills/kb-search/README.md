@@ -80,7 +80,7 @@ Dạng câu trả lời: tóm tắt trước, mỗi ý một gạch đầu dòng
 Cần: Claude Code; Python 3.10+ có SQLite FTS5; `bash` cho hook (Windows: Git Bash).
 
 **Cài riêng gói `kb`**:
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `<owner>/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.2.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install kb@ai-skills`
 3. Mở phiên mới trong thư mục dự án, gõ `/kb:kb-update <dự án>/<phần>` để đặt engine và tạo KB rỗng (lần đầu skill chạy thử bộ cài và hỏi trước khi ghi).
 4. Kiểm: gõ `/kb-search KB có những phần nào?`; câu trả lời kết thúc bằng dòng `🔎` (README của gói, mục "Kiểm đã chạy").

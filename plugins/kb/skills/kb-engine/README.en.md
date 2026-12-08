@@ -89,7 +89,7 @@ Exit codes of `qkb.py` (`skills/kb-engine/references/commands.md`): 0 = done (a 
 Needs: Claude Code; Python 3.10+ with SQLite FTS5 (the python.org build has it); `bash` for the hooks (Windows: Git Bash).
 
 **The `kb` plugin alone** (this skill is not installed on its own; it comes with the plugin):
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `<owner>/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.2.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install kb@ai-skills`
 3. Open a new session in the project folder and type `/kb:kb-update <project>/<part>`. The first time, the skill dry-runs the installer `setup/install.py --target . --init-data` and writes only after you agree. The installer puts `qkb.py` into `.qkb/engine/`.
 

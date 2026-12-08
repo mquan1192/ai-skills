@@ -2,7 +2,7 @@
 
 # ai-skills: six Claude Code plugins that work alone or together
 
-Version 2.2.0 · Apache License 2.0 · GitHub repository: `<owner>/ai-skills`
+Version 2.2.0 · Apache License 2.0 · GitHub repository: `mquan1192/ai-skills`
 
 ## Part 1. In short (for everyone)
 
@@ -21,7 +21,7 @@ Each plugin runs on its own (`solo` mode, the default). Install several and they
 
 ### Install in 2 steps
 
-1. Unzip `ai-skills-v2.2.0.zip` into a fixed folder, then in Claude Code type: `/plugin marketplace add <that folder>` (from GitHub: `/plugin marketplace add <owner>/ai-skills`)
+1. Unzip `ai-skills-v2.2.0.zip` into a fixed folder, then in Claude Code type: `/plugin marketplace add <that folder>` (from GitHub: `/plugin marketplace add mquan1192/ai-skills`)
 2. Install the plugin you need, for example: `/plugin install writing-style@ai-skills`
 
 The GitHub Releases page has two whole-set packages:

@@ -123,7 +123,7 @@ người duyệt tự tạo phiên).
 
 **Chỉ gói `flow`, chế độ team.**
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `<owner>/ai-skills`), rồi `/plugin install flow@ai-skills`.
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.2.0.zip`; từ GitHub: `mquan1192/ai-skills`), rồi `/plugin install flow@ai-skills`.
 2. `python <plugin>/setup/install.py --target <dự án> --mode team --init-data` (chạy thử), xem kế hoạch, thêm `--apply`.
    Lệnh này tạo thư mục `lead/` với các khuôn trên; file có sẵn không bị ghi đè.
 3. Mở phiên LEAD (và SECRETARY nếu dùng), gõ `/flow-team` rồi `/flow-lead`.

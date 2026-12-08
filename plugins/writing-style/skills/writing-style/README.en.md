@@ -151,7 +151,7 @@ voice profile, empty words per language, hard examples.
 
 **The `writing-style` plugin alone.**
 
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.2.0.zip`; from GitHub: `<owner>/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.2.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install writing-style@ai-skills`
 3. Open a new session. Type `/writing-style check` and paste a sentence: Claude returns a list of style findings (or "no findings").
 

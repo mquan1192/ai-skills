@@ -100,7 +100,7 @@ listed; empty sections are left out.
 
 **The `writing-style` plugin alone** (`digest` ships with the `writing-style` skill and cannot be installed separately):
 
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.2.0.zip`; from GitHub: `<owner>/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.2.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install writing-style@ai-skills`
 3. Open a new session. The skill list shows `writing-style:writing-style` and `writing-style:digest`.
 

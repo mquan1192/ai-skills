@@ -32,7 +32,7 @@ You can also just ask: when you ask Claude to write, edit or translate text, it 
 
 ### Install from GitHub (updates itself)
 
-1. `/plugin marketplace add <owner>/ai-skills` (`<owner>`: see `repository` in `.claude-plugin/plugin.json`)
+1. `/plugin marketplace add mquan1192/ai-skills`
 2. `/plugin install writing-style@ai-skills`
 3. Open a new session.
 

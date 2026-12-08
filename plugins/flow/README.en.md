@@ -27,7 +27,7 @@ Version 2.2.0 adds four commands for the work around a card (clean-up, day repor
 
 ### Install from GitHub (updates itself)
 
-1. `/plugin marketplace add <owner>/ai-skills` (`<owner>`: see `repository` in `.claude-plugin/plugin.json`)
+1. `/plugin marketplace add mquan1192/ai-skills`
 2. `/plugin install flow@ai-skills`
 3. Open a new session and type `/flow-card`. The first time Claude shows you the install plan (a dry run that writes nothing) and writes only after you agree.
 

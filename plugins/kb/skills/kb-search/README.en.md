@@ -80,7 +80,7 @@ Answer shape: summary first, one fact per bullet. Parts (empty ones dropped): co
 Needs: Claude Code; Python 3.10+ with SQLite FTS5; `bash` for the hooks (Windows: Git Bash).
 
 **The `kb` plugin alone**:
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `<owner>/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.2.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install kb@ai-skills`
 3. Open a new session in the project folder and type `/kb:kb-update <project>/<part>` to set up the engine and an empty KB (the first time, the skill dry-runs the installer and asks before writing).
 4. Check: type `/kb-search Which parts does the KB have?`; the answer ends with a `🔎` line (plugin README, "Check that it works").

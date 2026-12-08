@@ -93,7 +93,7 @@ Source label of each content line (when `source_labels` is `true`, the default):
 Needs: Claude Code. This skill needs no Python; the engine and hooks of the `kb` plugin need Python 3.10+ with SQLite FTS5 and `bash`.
 
 **The `kb` plugin alone, in team mode**:
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `<owner>/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.2.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install kb@ai-skills`
 3. Write team mode into the project: from the downloaded plugin, `python setup/install.py --target <project> --init-data --mode team` (dry run), add `--apply`.
 4. The KB manager runs on their machine: `python setup/install.py --target <project> --init-data --mode team --manager --apply`. The marker `.qkb/local/kb-manager.json` stays on that machine and is not shared. `--manager` without `--mode team` stops the installer (exit 2).
