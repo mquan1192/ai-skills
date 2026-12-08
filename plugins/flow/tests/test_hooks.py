@@ -140,6 +140,96 @@ class Context(SampleProject):
                         "flow.context.strong_team"):
                 self.assertLessEqual(len(strings.t(key, tokens=999999, limit=999999)), 160, (code, key))
 
+    def test_limits_from_window_percent(self):
+        self.config_with(context={"window_tokens": 400000, "warn_percent": 50, "strong_percent": 80})
+        self.assertEqual(self.context_hook(199000, sid="p1")[1], "", "below 50 % of 400k")
+        line = context(self.context_hook(201000, sid="p2")[2])
+        self.assertIn("limit 200k", line)
+        line = context(self.context_hook(330000, sid="p3")[2])
+        self.assertIn("very large", line)
+        self.assertIn("limit 320k", line)
+        self.config_with(context={"window_tokens": 0, "warn_percent": 50, "warn_tokens": 1000, "strong_tokens": 2000})
+        self.assertIn("limit 1k", context(self.context_hook(1500, sid="p4")[2]), "no window -> *_tokens")
+        self.config_with(context={"window_tokens": 400000, "warn_percent": 150, "warn_tokens": 1000})
+        self.assertIn("limit 1k", context(self.context_hook(1500, sid="p5")[2]), "percent above 100 is ignored")
+
+    def test_line_says_what_to_do(self):
+        """Nothing open -> clear; work open -> compact (solo: card log; team: queue file)."""
+        solo = context(self.context_hook(300000, sid="w1", prompt="the SAMPLE question")[2])
+        self.assertRegex(solo, r"nothing open .*?/clear.*?work open .*?/compact")
+        self.config_with(mode="team")
+        team = context(self.context_hook(300000, sid="w2", prompt="the SAMPLE question")[2])
+        self.assertRegex(team, r"nothing doing / waiting .*?QUEUE_<ROLE>\.md.*?/clear.*?/compact")
+
+
+class ClearGuard(SampleProject):
+    """flow_clearguard.py: off by default; when on, the clear tool may clear only "self"; fail closed when on."""
+    TOOL = "mcp__desktop_session__clear_session"
+
+    def guard(self, payload=None, raw=None):
+        if raw is None:
+            return self.hook("flow_clearguard.py", payload)
+        proc = subprocess.run([sys.executable] + HOOK_FLAGS + [os.path.join(HOOKS, "flow_clearguard.py"),
+                                                                "--root", self.root],
+                              input=raw, capture_output=True, timeout=60)
+        out = proc.stdout.decode("utf-8")
+        return proc.returncode, out, json.loads(out) if out.strip() else None
+
+    def call(self, session_id, tool=None):
+        tool_input = {} if session_id is None else {"session_id": session_id}
+        return self.guard({"hook_event_name": "PreToolUse", "tool_name": tool or self.TOOL, "tool_input": tool_input})
+
+    def denied(self, result):
+        code, _out, data = result
+        self.assertEqual(code, 0)
+        out = (data or {}).get("hookSpecificOutput") or {}
+        return out.get("permissionDecision") == "deny"
+
+    def test_off_by_default(self):
+        for sid in ("self", "other-SAMPLE", "", None):
+            self.assertEqual(self.call(sid)[1], "", "no clearguard key -> silent pass")
+        self.config_with(clearguard={"enabled": "yes"})
+        self.assertEqual(self.call("other-SAMPLE")[1], "", "only the boolean true turns it on")
+
+    def test_on_self_passes_others_denied(self):
+        self.config_with(clearguard={"enabled": True})
+        self.assertEqual(self.call("self")[1], "")
+        for sid in ("other-SAMPLE", "", " self", "SELF", None, 7):
+            self.assertTrue(self.denied(self.call(sid)), repr(sid))
+
+    def test_on_other_tools_pass(self):
+        self.config_with(clearguard={"enabled": True})
+        self.assertEqual(self.call("other-SAMPLE", tool="Bash")[1], "")
+        self.assertEqual(self.call("other-SAMPLE", tool="mcp__x__list_sessions")[1], "")
+
+    def test_on_bad_input_is_denied(self):
+        self.config_with(clearguard={"enabled": True})
+        for raw in (b"not json", b"[1, 2]", b"{}", json.dumps({"tool_name": self.TOOL}).encode("utf-8"),
+                    json.dumps({"tool_name": self.TOOL, "tool_input": "self"}).encode("utf-8")):
+            self.assertTrue(self.denied(self.guard(raw=raw)), raw)
+
+    def test_reason_never_shows_the_id_and_follows_language(self):
+        self.config_with(clearguard={"enabled": True}, language="vi")
+        code, out, data = self.call("other-SAMPLE-ID-123")
+        self.assertNotIn("SAMPLE-ID-123", out)
+        reason = data["hookSpecificOutput"]["permissionDecisionReason"]
+        self.assertTrue(VI.search(reason), reason)
+        self.assertIn('"self"', reason)
+        self.config_with(clearguard={"enabled": True}, language="en")
+        self.assertIn("clearguard", self.call("x")[2]["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def test_missing_lib_still_denies_with_fallback(self):
+        copy = tempfile.mkdtemp(prefix="flowtest-sample-guard-")
+        self.addCleanup(shutil.rmtree, copy, True)
+        os.makedirs(os.path.join(copy, "hooks"))
+        shutil.copy(os.path.join(HOOKS, "flow_clearguard.py"), os.path.join(copy, "hooks"))
+        self.config_with(clearguard={"enabled": True})
+        code, out, data = self.hook("flow_clearguard.py", {"tool_name": self.TOOL, "tool_input": {"session_id": "x"}},
+                                    hooks=os.path.join(copy, "hooks"))
+        self.assertEqual(code, 0)
+        self.assertEqual(data["hookSpecificOutput"]["permissionDecision"], "deny")
+        self.assertIn("clearguard", data["hookSpecificOutput"]["permissionDecisionReason"])
+
 
 class Links(SampleProject):
     """.workflow/local or the log folder is a link to a folder outside the project: nothing is written there."""
@@ -291,7 +381,7 @@ class Tables(unittest.TestCase):
     def test_keys_used_in_code_exist(self):
         keys = set(self.tables()["en"])
         used = set()
-        for rel in ("setup/install.py", "hooks/flow_context.py"):
+        for rel in ("setup/install.py", "hooks/flow_context.py", "hooks/flow_clearguard.py"):
             with open(os.path.join(PLUGIN, *rel.split("/")), encoding="utf-8") as handle:
                 used.update(re.findall(r'"(flow\.[a-z_]+\.[a-z_]+)"', handle.read()))
         used.update("flow.context.%s%s" % (lvl, team) for lvl in ("warn", "strong") for team in ("", "_team"))
@@ -301,10 +391,15 @@ class Tables(unittest.TestCase):
     def test_hooks_json(self):
         with open(os.path.join(HOOKS, "hooks.json"), encoding="utf-8") as handle:
             data = json.load(handle)
-        self.assertEqual(set(data["hooks"]), {"UserPromptSubmit"})
+        self.assertEqual(set(data["hooks"]), {"UserPromptSubmit", "PreToolUse"})
         entries = [e for g in data["hooks"]["UserPromptSubmit"] for e in g["hooks"]]
         self.assertEqual(entries, [{"type": "command", "timeout": 10,
                                     "command": 'bash "${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh" flow_context.py'}])
+        groups = data["hooks"]["PreToolUse"]
+        self.assertEqual([g.get("matcher") for g in groups], ["mcp__.*clear_session"])
+        self.assertEqual([e for g in groups for e in g["hooks"]],
+                         [{"type": "command", "timeout": 10,
+                           "command": 'bash "${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh" flow_clearguard.py'}])
         self.assertNotIn("\n", data["description"])
         self.assertFalse(VI.search(data["description"]))
 

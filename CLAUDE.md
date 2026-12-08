@@ -1,6 +1,6 @@
 # ai-skills (maintainer rules)
 
-Public repository with 4 independent Claude Code plugins: `kb`, `flow`, `writing-style`, `design`. Everything you need is in this repository.
+Public repository with 6 independent Claude Code plugins: `kb`, `flow`, `writing-style`, `design`, `review`, `code`. Everything you need is in this repository.
 
 ## Never
 

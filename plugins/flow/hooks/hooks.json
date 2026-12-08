@@ -1,5 +1,5 @@
 {
-  "description": "flow hook: one short line when the session context grows large (at the warn and strong limits of .workflow/workflow.config.json, each once per session). Silent otherwise.",
+  "description": "flow hooks: one short line when the session context grows large (at the warn and strong limits of .workflow/workflow.config.json, each once per session; silent otherwise); clearguard (off by default, config clearguard.enabled) lets the desktop app's clear tool clear only the calling session.",
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -7,6 +7,18 @@
           {
             "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" flow_context.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "mcp__.*clear_session",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" flow_clearguard.py",
             "timeout": 10
           }
         ]

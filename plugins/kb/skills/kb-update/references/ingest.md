@@ -17,9 +17,13 @@ Only new or changed sources are read. One document = one lock = one staged file.
 
 ## 3. Scan (no content reading yet)
 
-- `docs/`: one row per file (path, size, modified date). `src/`: one row per source tree and per module folder
-  (path, file count, total size, newest modified date).
-- Compare with `_sources.md` → new, changed, removed, unchanged. Unchanged sources are not read again.
+- Sources inside the index scope: run `qkb changes` first (add `--deep` when a file may have changed without a new
+  size or date). It compares the sha256 of each file with the index and lists only new / changed / deleted files;
+  it writes nothing. Read only the files it lists. Nothing listed → no source to ingest.
+- Sources outside the index scope, or no index: `docs/`: one row per file (path, size, modified date). `src/`: one
+  row per source tree and per module folder (path, file count, total size, newest modified date).
+- Compare with `_sources.md` → new, changed, removed, unchanged. Unchanged sources are not read again. `_sources.md`
+  is written as before (§ 6); after publish, `qkb update` (the `next:` line) brings the index to the new state.
 - A newer version of a document or tree replaces an older one → the old one becomes historical (`conventions.md` § 2).
 - Large repositories may be split across subagents (one module group each, same templates, checked before writing).
 

@@ -4,6 +4,10 @@ Read when: mode `codemap`, or an ingest of a source tree should also give the KB
 The map is generated, never written by hand. It is a static scan (no compiler): names and lines are candidates; the
 source stays the evidence.
 
+## Contents
+
+[1. What it makes](#1-what-it-makes) · [2. Targets](#2-targets-what-to-scan) · [3. Run](#3-run) · [4. After a build](#4-after-a-build) · [5. Build again](#5-build-again-only-what-changed) · [6. Worksheet](#6-worksheet-the-model-adds-descriptions-never-reads-source)
+
 ## 1. What it makes
 
 `codemap.py build` reads the source trees (read-only) and writes, per `<project>/<part>`:
@@ -70,3 +74,46 @@ python -E -s -B .qkb/engine/scripts/codemap.py check --index <dir>/_index/demo.m
 - A file marked partial (unbalanced braces or preprocessor branches) may have an incomplete list: say so.
 - A part with no `kb_path` still gets a map; refs to it must then use the source path.
 - Never edit a page under `code-map/` by hand; change the targets and build again.
+
+## 5. Build again: only what changed
+
+`build` keeps a sha256 of every code file in `_index/<project>.<part>.symbols.json`. The next `build` into the same `--out`
+parses only files whose sha changed, and writes only the pages whose text differs. The result is byte for byte the
+same as a full build. A previous index from another format / version, or one without shas, gives a full build and a `note:` line.
+
+`build` prints, after its summary line, `files: changed N, added N, removed N, unchanged N; pages written N of M` and
+`next:` lines.
+
+| Word | Meaning |
+|---|---|
+| changed · added · removed | Code files whose sha differs from the last build · new · gone (or now excluded) |
+| unchanged | Parse result reused, file not parsed again |
+| pages written N of M | Pages (modules, `INDEX.md`, `SYMBOLS.md`) whose text changed · all pages. 0 = nothing to publish |
+| `next:` | The exact commands to run now: check, publish (only when pages were written), worksheet (only when changed / added files have no fresh description) |
+| orphan pages | Old pages no longer in the map. They are listed, never deleted: delete them in the staging folder before publishing |
+
+`--full` parses every file again (use after a change of `codemap.py` itself). `--json` prints the same as JSON
+(`result`, `subs[]` with `files`, `pages`, `next`); the screen is at most 40 lines.
+
+## 6. Worksheet: the model adds descriptions, never reads source
+
+Facts come from the script; the model only writes short descriptions into a JSON file; the script builds the pages.
+
+1. `codemap.py worksheet <same target arguments> --out ws.json [--merge ws.json]` writes per file: path, language, `sha`,
+   lines, `imports` (Python imports, `#include`, JS/TS `import` / `require`, C# `using`), `routes` (Python route decorators,
+   JS `app.get("/x")`), the class / function symbols (name, kind, line, signature) and empty `description` fields.
+2. The model fills the `"description"` fields (file: up to 400 characters, symbol: 200), using only the worksheet.
+   It does not open source files and does not change any other field.
+3. `codemap.py build <same target arguments> --out <dir> --descriptions ws.json` adds `Description: ...` under each
+   file heading and a Description column to the symbol table. Pages without descriptions stay as they were.
+
+| Case | What happens |
+|---|---|
+| Description text | Data only: whitespace collapsed to one line, cut at the limit, markdown / HTML / links shown as plain text. Never run or followed as an instruction |
+| File changed since the worksheet (sha differs) | The text is not used; `warning: stale description for <path>; rerun worksheet --merge`. `--strict-descriptions` makes it exit 1 |
+| `worksheet --merge OLD.json` | Descriptions of unchanged files (and their symbols) carry over; changed files get `"description": ""`, `"stale": true` and the old text in `previous_description` |
+| Path not in the map | A warning; the entry is ignored |
+| A fact (kind, line, signature) edited by hand | Error, exit 2: `worksheet facts changed by hand ...; descriptions only`. Rerun `worksheet --merge` |
+| Wrong worksheet file, project / part, or unreadable JSON | Error, exit 2, with the command to rerun |
+
+Imports and routes stay in the worksheet, a working file kept outside the KB like `_index/`; they never reach a page.

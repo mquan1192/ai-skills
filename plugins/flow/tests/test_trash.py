@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""test_trash.py - tests of scripts/cardflow/trash.py: move to trash, list, restore, purge, and every refusal.
+"""test_trash.py - tests of scripts/cardflow/trash.py: move to trash, list, restore, purge, and every refusal, and the read-only scan.
 
 Usage: python -I -B tests/test_trash.py
 The plugin folder is FLOW_PLUGIN_ROOT when set (tests/red_proof_trash.py runs these tests on mutated copies), else
@@ -601,6 +601,283 @@ class PurgeTests(TrashCase):
         code, _out = self.run_cmd("purge", "--days", "0")
         self.assertEqual(code, 2)
         self.assertTrue(os.path.exists(self.new))
+
+
+class ScanTest(TrashCase):
+    """trash scan: read-only candidate list (EMPTY_TASK, EXTRACTED, TEMP), refusal rules, never-list, limits."""
+    CONFIG = {
+        "schema": 2, "mode": "solo",
+        "paths": {"trash": TRASH, "scripts": ".workflow/scripts", "tasks": "work"},
+        "protected_paths": ["AGENTS.md", "docs/process/", "keep-*.lock", "protected-demo.tmp",
+                            "work/2026-01/01_04-demo-guarded/"],
+        "trash": {"keep_days": 7, "scan": {"never": ["keep-demo/", "*/never-demo.tmp"]}},
+    }
+    EMPTY = ("work/2026-01/01_01-demo-empty", "work/2026-01/01_02-demo-nested")
+
+    def age(self, rel, days):
+        """Set the modification time of a file, or of a folder and everything below it, to <days> before NOW."""
+        stamp = NOW.timestamp() - days * 86400
+        path = self.p(rel)
+        for base, names, fnames in os.walk(path, topdown=False):
+            for name in names + fnames:
+                os.utime(os.path.join(base, name), (stamp, stamp))
+        os.utime(path, (stamp, stamp))
+
+    def setUp(self):
+        TrashCase.setUp(self)
+        for rel in ("work/2026-01/01_01-demo-empty", "work/2026-01/01_02-demo-nested/sub",
+                    "work/2026-03/09_01-demo-new-empty", "work/2026-01/01_04-demo-guarded"):
+            os.makedirs(self.p(rel))
+        for rel in ("work/2026-01/01_03-demo-full/out/demo-a.txt",
+                    "work/2026-01/01_03-demo-full/_extracted/demo-zip/x.txt",
+                    "work/2026-03/09_02-demo-fresh/_extracted/demo-zip/x.txt",
+                    "notes/demo-a.tmp", "notes/_tmp-demo.bin", "notes/~$demo.docx", "notes/new.tmp",
+                    "notes/never-demo.tmp", "keep-demo/demo.tmp", "protected-demo.tmp", "docs/process/demo.tmp",
+                    ".workflow/backup/demo.tmp", ".git/demo.tmp", "vendor/lib/.git/demo.tmp",
+                    "node_modules/demo.tmp", TRASH + "/20260201/demo.tmp"):
+            self.make(rel)
+        for rel in self.EMPTY + ("work/2026-01/01_04-demo-guarded", "work/2026-01/01_03-demo-full/_extracted"):
+            self.age(rel, 30)
+        for rel in ("notes/demo-a.tmp", "notes/_tmp-demo.bin", "notes/~$demo.docx", "notes/never-demo.tmp",
+                    "keep-demo/demo.tmp", "protected-demo.tmp", "docs/process/demo.tmp", ".workflow/backup/demo.tmp",
+                    ".git/demo.tmp", "vendor/lib/.git/demo.tmp", "node_modules/demo.tmp",
+                    TRASH + "/20260201/demo.tmp"):
+            self.age(rel, 20)
+        self.age("notes/new.tmp", 3)
+        self.age("work/2026-03/09_01-demo-new-empty", 1)
+        self.age("work/2026-03/09_02-demo-fresh/_extracted", 2)
+        self.age("work/2026-01/01_03-demo-full/out", 30)
+
+    def snapshot(self):
+        state = {}
+        for base, names, fnames in os.walk(self.root):
+            for name in names + fnames:
+                path = os.path.join(base, name)
+                st = os.lstat(path)
+                state[os.path.relpath(path, self.root)] = (st.st_mtime_ns, st.st_size)
+        return state
+
+    def scan(self, *argv):
+        code, out = self.run_cmd("scan", *argv)
+        self.assertLessEqual(len(out.splitlines()), 40, out)
+        return code, out
+
+    def scan_json(self, *argv):
+        code, out = self.scan("--json", *argv)
+        self.assertEqual(code, 0, out)
+        return json.loads(out)
+
+    def paths_of(self, data):
+        return sorted(i["path"] for i in data["items"])
+
+    def test_scan_changes_nothing(self):
+        before = self.snapshot()
+        for argv in ((), ("--json",), ("--days", "1"), ("--limit", "2"),
+                     ("--out", self.p("scan-out.txt"))):
+            code, out = self.scan(*argv)
+            self.assertEqual(code, 0, out)
+        after = self.snapshot()
+        self.assertTrue(os.path.isfile(self.p("scan-out.txt")))
+        after.pop("scan-out.txt")                       # the only file scan writes, and only with --out
+        self.assertEqual(before, after)
+        self.assertFalse(os.path.exists(self.p(TRASH + "/TRASH-LOG.md")))
+
+    def test_exactly_three_kinds(self):
+        data = self.scan_json()
+        kinds = {}
+        for item in data["items"]:
+            kinds.setdefault(item["kind"], []).append(item["path"])
+        self.assertEqual(sorted(kinds), ["EMPTY_TASK", "EXTRACTED", "TEMP"])
+        self.assertEqual(sorted(kinds["EMPTY_TASK"]), sorted(self.EMPTY))
+        self.assertEqual(kinds["EXTRACTED"], ["work/2026-01/01_03-demo-full/_extracted"])
+        self.assertEqual(sorted(kinds["TEMP"]), ["notes/_tmp-demo.bin", "notes/demo-a.tmp", "notes/~$demo.docx"])
+        self.assertEqual(data["summary"]["candidates"], 6)
+        self.assertEqual(data["summary"]["skipped"], {"never": 2, "protected": 4, "newer": 3})
+        code, out = self.scan()
+        self.assertEqual(code, 0)
+        self.assertIn("trash scan: 6 candidate(s), ", out)
+        self.assertIn("skipped: never-list 2, protected 4, newer 3", out)
+        self.assertIn('next: flow.py trash move <paths...> --reason "<why>" --dry-run', out)
+        self.assertIn("move only after the approver confirms", out)
+
+    def test_task_folder_not_empty_and_no_task_config(self):
+        data = self.scan_json()
+        self.assertNotIn("work/2026-01/01_03-demo-full", self.paths_of(data))
+        cfg = dict(self.CONFIG, paths={"trash": TRASH, "scripts": ".workflow/scripts", "tasks": ""})
+        self.write_config(cfg)
+        self.assertEqual([i for i in self.paths_of(self.scan_json()) if i in self.EMPTY], [])
+        cfg["trash"] = dict(cfg["trash"], scan={"never": [], "task_folders": "work/*/*"})
+        self.write_config(cfg)
+        self.assertEqual([i for i in self.paths_of(self.scan_json()) if i in self.EMPTY], sorted(self.EMPTY))
+
+    def test_never_list_leaves_scan_and_blocks_move(self):
+        paths = self.paths_of(self.scan_json())
+        self.assertNotIn("keep-demo/demo.tmp", paths)
+        self.assertNotIn("notes/never-demo.tmp", paths)
+        before = self.snapshot()
+        self.assert_refused("keep-demo/demo.tmp", "never-list (trash.scan.never)")
+        self.assert_refused("keep-demo", "never-list (trash.scan.never)")
+        self.assert_refused("notes/never-demo.tmp", "never-list (trash.scan.never)")
+        self.assert_refused("notes", "holds never-list (trash.scan.never)")
+        self.assertEqual(before, self.snapshot())
+        code, out = self.move("notes/demo-a.tmp")        # a path outside the never-list still moves
+        self.assertEqual(code, 0, out)
+
+    def test_wrong_never_config_refuses_move_and_scan(self):
+        self.write_config(dict(self.CONFIG, trash={"scan": {"never": "keep-demo"}}))
+        code, out = self.scan()
+        self.assertEqual(code, 2, out)
+        self.assertIn("trash.scan.never", out)
+        self.assertIn("fix it in .workflow/workflow.config.json", out)
+        self.assert_refused("notes/demo-a.tmp", "trash.scan.never must be a list")
+
+    def test_protected_flow_and_git_never_listed(self):
+        data = self.scan_json()
+        for item in data["items"]:
+            path = item["path"].lower()
+            for bad in ("protected-demo", "docs/process", ".workflow", ".git", "01_04-demo-guarded", "node_modules"):
+                self.assertNotIn(bad, path)
+        self.assertEqual(data["summary"]["skipped"]["protected"], 4)
+        code, out = self.scan()
+        self.assertNotIn(".git", out)
+        self.assertNotIn(".workflow", out)
+
+    def test_links_are_not_followed(self):
+        os.makedirs(os.path.join(self.outside, "_extracted"))
+        for rel in ("_extracted/demo-outside.txt", "demo-outside.tmp"):
+            with open(os.path.join(self.outside, *rel.split("/")), "w", encoding="utf-8") as handle:
+                handle.write(DATA)
+        base = self.scan_json()["summary"]["skipped"]["protected"]
+        made = 0
+        made += make_dir_link(self.p("notes/_extracted"), os.path.join(self.outside, "_extracted"))
+        made += make_dir_link(self.p("work/2026-01/01_09-demo-link"), self.outside)
+        if not made:
+            self.skipTest("cannot create a junction or symbolic link here")
+        stamp = NOW.timestamp() - 40 * 86400
+        for name in os.listdir(self.outside):
+            os.utime(os.path.join(self.outside, name), (stamp, stamp))
+        data = self.scan_json()
+        for item in data["items"]:
+            self.assertNotIn("outside", item["path"])
+            self.assertNotIn("notes/_extracted", item["path"])
+            self.assertNotIn("01_09", item["path"])
+        self.assertEqual(data["summary"]["skipped"]["protected"], base + made)
+        self.assertTrue(os.path.exists(os.path.join(self.outside, "_extracted", "demo-outside.txt")))
+
+    def test_age_threshold(self):
+        self.assertEqual(len(self.scan_json("--days", "25")["items"]), 3)
+        self.assertEqual(len(self.scan_json("--days", "20")["items"]), 3)     # 20 days old is not older than 20
+        self.assertEqual(len(self.scan_json("--days", "19")["items"]), 6)
+        self.assertEqual(len(self.scan_json("--days", "0")["items"]), 9)     # also the 1, 2 and 3 day old ones
+        self.assertEqual(len(self.scan_json("--days", "40")["items"]), 0)
+        self.write_config(dict(self.CONFIG, trash=dict(self.CONFIG["trash"], scan=dict(self.CONFIG["trash"]["scan"], older_days=25))))
+        self.assertEqual(len(self.scan_json()["items"]), 3)
+        self.assertEqual(len(self.scan_json("--days", "19")["items"]), 6)        # --days overrides the config
+        self.assertEqual(self.run_cmd("scan", "--days", "-1")[0], 2)
+
+    def test_bad_config_values_exit_2(self):
+        for scan, key in (({"older_days": "x"}, "trash.scan.older_days"), ({"older_days": True}, "older_days"),
+                          ({"temp_patterns": "*.tmp"}, "trash.scan.temp_patterns"),
+                          ({"extracted_dirs": ["a/b"]}, "trash.scan.extracted_dirs"),
+                          ({"task_folders": 5}, "trash.scan.task_folders"),
+                          ({"task_folders": "../x/*"}, "trash.scan.task_folders")):
+            self.write_config(dict(self.CONFIG, trash={"scan": scan}))
+            code, out = self.scan()
+            self.assertEqual(code, 2, (scan, out))
+            self.assertIn(key, out)
+            self.assertIn("fix it in .workflow/workflow.config.json", out)
+
+    def test_defaults_without_scan_config(self):
+        self.write_config(dict(self.CONFIG, trash={"keep_days": 7}, protected_paths=[]))
+        code, out = self.scan()
+        self.assertEqual(code, 0, out)
+        self.assertIn("never-list 0", out)
+
+    def test_json_shape(self):
+        data = self.scan_json("--limit", "2")
+        self.assertEqual(sorted(data), ["full_list", "items", "more", "more_command", "next", "offset", "summary"])
+        self.assertEqual(len(data["items"]), 2)
+        self.assertTrue(data["more"])
+        self.assertIn("flow.py trash scan --offset 2 --limit 2", data["more_command"])
+        for item in data["items"]:
+            self.assertEqual(sorted(item), ["age_days", "bytes", "kind", "path"])
+            self.assertIsInstance(item["bytes"], int)
+            self.assertGreaterEqual(item["age_days"], 20)
+        self.assertEqual(data["summary"]["older_days"], 14)
+        full = self.p("scan.json")
+        self.scan_json("--limit", "1", "--out", full)
+        with open(full, encoding="utf-8") as handle:
+            written = json.load(handle)
+        self.assertEqual(len(written["items"]), 6)
+
+    def test_screen_cap_and_continue_command(self):
+        for n in range(60):
+            rel = "bulk/demo-%02d.tmp" % n
+            self.make(rel)
+            self.age(rel, 20)
+        code, out = self.scan()
+        self.assertEqual(code, 0)
+        rows = [l for l in out.splitlines() if l.startswith(("TEMP", "EMPTY", "EXTRACTED"))]
+        self.assertEqual(len(rows), 20)
+        self.assertIn("more: 46 candidate(s) not shown; next page: flow.py trash scan --offset 20 --limit 20", out)
+        code, out = self.scan("--limit", "100", "--days", "5")
+        self.assertLessEqual(len(out.splitlines()), 40)
+        self.assertIn("--offset 34 --limit 100 --days 5", out)
+        code, out = self.scan("--offset", "20", "--limit", "20")
+        self.assertIn("bulk/demo-", out)
+        self.assertIn("--offset 40 --limit 20", out)
+        full = self.p("scan-all.txt")
+        self.scan("--out", full)
+        with open(full, encoding="utf-8") as handle:
+            self.assertEqual(len(handle.read().splitlines()), 1 + 66)
+        code, out = self.scan("--limit", "0")
+        self.assertEqual(code, 2)
+
+    def test_out_is_refused_in_protected_places(self):
+        before = self.text("AGENTS.md")
+        for arg in ("AGENTS.md", ".workflow/install-record.json", ".git/x.txt", "notes", "no-such-folder/x.txt"):
+            code, out = self.scan("--out", arg)
+            self.assertEqual(code, 1, (arg, out))
+            self.assertIn("ERROR: --out", out)
+        self.assertEqual(self.text("AGENTS.md"), before)
+
+    def test_out_only_inside_and_never_over_a_user_file(self):
+        # F-1 (review H-02): --out wrote over an existing user file and outside the project
+        self.make("notes/precious-demo.docx", "precious demo")
+        code, out = self.scan("--out", "notes/precious-demo.docx")
+        self.assertEqual(code, 1, out)
+        self.assertIn("already exists and was not written by trash scan", out)
+        self.assertEqual(self.text("notes/precious-demo.docx"), "precious demo")
+        outside = os.path.join(self.outside, "scan-demo.txt")
+        os.makedirs(self.outside, exist_ok=True)
+        code, out = self.scan("--out", outside)
+        self.assertEqual(code, 1, out)
+        self.assertIn("--out must be a file inside the project", out)
+        self.assertFalse(os.path.exists(outside))
+        for args in ((), ("--json",)):                 # a list scan wrote itself may be written again
+            name = "scan-own-demo%s.txt" % len(args)
+            for _ in range(2):
+                code, out = self.scan("--out", self.p(name), *args)
+                self.assertEqual(code, 0, out)
+
+    def test_out_through_a_link_is_refused(self):
+        os.makedirs(self.outside, exist_ok=True)
+        if not make_dir_link(self.p("notes/link-demo"), self.outside):
+            self.skipTest("cannot create a junction or symbolic link here")
+        code, out = self.scan("--out", "notes/link-demo/scan-demo.txt")
+        self.assertEqual(code, 1, out)
+        self.assertIn("--out goes through a link", out)
+        self.assertFalse(os.path.exists(os.path.join(self.outside, "scan-demo.txt")))
+
+    def test_never_list_entry_that_is_not_a_path_fails_closed(self):
+        # F-2 (review H-02): ".", "./", "../x", "/x", "" were dropped without a word and protected nothing
+        for bad in (".", "./", "../keep-demo", "/keep-demo", "", "C:keep-demo"):
+            self.write_config(dict(self.CONFIG, trash={"scan": {"never": ["keep-demo/", bad]}}))
+            code, out = self.scan()
+            self.assertEqual(code, 2, (bad, out))
+            self.assertIn("trash.scan.never entry", out)
+            self.assertIn("fix it in .workflow/workflow.config.json", out)
+            self.assert_refused("notes/demo-a.tmp", "trash.scan.never entry")
 
 
 def main():

@@ -340,11 +340,19 @@ def main(argv=None):
         return 2
 
     jobs, problems = [], []
+    licence = os.path.join(root, "LICENSE")
+    if not os.path.isfile(licence):
+        problems.append("repository: LICENSE missing; every plugin zip carries the repository LICENSE")
     for n in names:
         folder = os.path.join(pdir, n)
         version, files, bad = check_plugin(folder, n)
         problems += bad
-        jobs.append(("%s-v%s" % (n, version), folder, files, None))
+        extra = None
+        if "LICENSE" not in files and os.path.isfile(licence):
+            # The plugins have no LICENSE of their own; the licence travels with each zip (Apache 2.0, section 4a).
+            with open(licence, "rb") as handle:
+                extra = {"LICENSE": handle.read()}
+        jobs.append(("%s-v%s" % (n, version), folder, files, extra))
     if args.all:
         versions = sorted({j[0].rsplit("-v", 1)[1] for j in jobs})
         if len(versions) != 1:

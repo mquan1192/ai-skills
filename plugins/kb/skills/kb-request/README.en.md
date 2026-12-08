@@ -24,15 +24,14 @@ Examples:
 
 ## 2. How it works
 
-```mermaid
-flowchart TD
-    A["kb-request<br/>project/part + content"] --> B{"0. Read<br/>kb.config.json"}
-    B -->|"mode = solo"| X["Say to use<br/>kb-update, stop"]
-    B -->|"KB manager's machine"| Y["Say kb-update<br/>can do it now"]
-    Y -. "you still want one" .-> C
-    B -->|"team, other machine"| C["1. Policy check<br/>defaults + policy_file"]
-    C --> D["2. Write ONE file<br/>REQ-YYYYMMDD-HHMM"]
-    D --> E["3. Report the request ID,<br/>go on with current KB"]
+```
+/kb-request <project>/<part> <content>
+   │ 0. read kb.config.json
+   │    mode = solo              → say to use /kb-update, stop
+   │    the KB manager's machine → say /kb-update can do it now (write a request only if you still want one)
+   │ 1. policy check (default rules + policy_file)
+   │ 2. write ONE file: .qkb/work/requests/REQ-YYYYMMDD-HHMM-<topic>.md
+   ▼ 3. report the request ID and main content; go on with the current KB
 ```
 
 Steps (from `skills/kb-request/SKILL.md`):

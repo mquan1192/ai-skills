@@ -15,7 +15,7 @@ sys.path.insert(0, HERE)
 def main(argv):
     loader = unittest.TestLoader()
     suite = unittest.TestSuite()
-    for name in ("test_skills", "test_hooks", "test_install"):
+    for name in ("test_skills", "test_hooks", "test_install", "test_codemap"):
         suite.addTests(loader.loadTestsFromName(name))
     if "--quick" not in argv:
         engine = os.path.join(HERE, "engine")

@@ -3,7 +3,7 @@ import argparse
 import importlib
 import sys
 
-from . import board, core, gate, release, steplog, ticket
+from . import board, core, gate, preload, release, steplog, ticket
 
 DESCRIPTION = """The card flow of the flow plugin (versioning without git). Run from the project root:
   python .workflow/scripts/flow.py <command> [args]      (<command> --help for its options)
@@ -51,10 +51,25 @@ Limit: --as is logged, not proven - without worktrees a script cannot prove whic
 Errors are warnings only: exit code is always 0. ticket / checkpoint / release refresh the board the same way.""",
     "stale": """stale   lists open tickets that wait too long: SENT > stale.sent_minutes (30); ACCEPTED / TAKEN-OVER with
 no file change in the card zones for > stale.accepted_hours (3). Skips RELEASED / CANCELLED cards. Local clock.""",
+    "preload": """preload   read-only: bytes Claude Code loads every turn (CLAUDE.md, its @imports, .claude/rules/*.md without
+paths:) against preload.claude_md_warn_kb / claude_md_max_kb / total_max_kb. Exit 1 when a max is passed.""",
     "steplog": steplog.__doc__.split("\n", 1)[1],
     "trash": """trash move <path>... --reason "<why>" | list | restore <id> | purge [--days 7] [--dry-run]
-Moves files into <paths.trash>/<yyyyMMdd>/ with TRASH-LOG.md (cardflow/trash.py; see trash --help).""",
+Moves files into <paths.trash>/<yyyyMMdd>/ with TRASH-LOG.md (cardflow/trash.py; see trash --help).
+trash scan [--days N]  read-only: candidates to clean (config trash.scan); move only what the approver confirmed.""",
+    "daily": """daily [--date yyyy-MM-dd] [--json] [--out FILE] [--apply]
+Day report from steplog, cards and tickets only (never transcripts); writes <daily.folder>/<date>.md only with --apply
+(cardflow/daily.py; see daily --help).""",
+    "scope-check": """scope-check <card> [--json] [--out FILE]
+Read-only: files changed since the card baseline that lie outside the card zones; exit 1 when one is found
+(cardflow/scope.py; see scope-check --help).""",
+    "outscan": """outscan <path>... [--json] [--out FILE]
+Scans output files before [DONE] / sending: secrets (the gate rules) and the private word list (outscan.words_file);
+prints file, line and code only, never the value; exit 1 on a hit (cardflow/outscan.py; see outscan --help).""",
 }
+
+# commands that live in their own module: main(argv, root) -> exit code
+MODULES = {"trash": "trash", "daily": "daily", "scope-check": "scope", "outscan": "outscan"}
 
 
 class Parser(argparse.ArgumentParser):
@@ -115,6 +130,8 @@ def build_parser():
     x = _sub(sub, "stale")
     x.add_argument("--now", default="", help=argparse.SUPPRESS)      # tests only: yyyy-MM-ddTHH:mm
     _root(x)
+    x = _sub(sub, "preload")
+    _root(x)
     x = _sub(sub, "steplog")
     x.add_argument("action", nargs="?", default="")
     x.add_argument("task", nargs="?", default="")
@@ -124,12 +141,13 @@ def build_parser():
     x.add_argument("--days", type=int, default=None)
     x.add_argument("--dry-run", dest="dry_run", action="store_true")
     _root(x)
-    sub.add_parser("trash", help=HELP["trash"].split("\n")[0][:70], add_help=False)
+    for name in MODULES:
+        sub.add_parser(name, help=HELP[name].split("\n")[0][:70], add_help=False)
     return p
 
 
-def run_trash(argv, script_dir):
-    """flow.py trash ... -> cardflow.trash.main(argv, root); --root is taken out here."""
+def run_module(command, argv, script_dir):
+    """flow.py trash|daily|scope-check|outscan ... -> cardflow.<module>.main(argv, root); --root is taken out here."""
     rest, root, i = [], "", 0
     while i < len(argv):
         if argv[i] == "--root" and i + 1 < len(argv):
@@ -142,9 +160,9 @@ def run_trash(argv, script_dir):
             rest.append(argv[i])
         i += 1
     try:
-        module = importlib.import_module(__package__ + ".trash")
+        module = importlib.import_module(__package__ + "." + MODULES[command])
     except ImportError as exc:
-        core.out("ERROR: the trash command is not available (cardflow/trash.py: %s)." % exc)
+        core.out("ERROR: the %s command is not available (cardflow/%s.py: %s)." % (command, MODULES[command], exc))
         return 1
     if any(a in ("-h", "--help") for a in rest):
         return int(module.main(rest, root or "") or 0)
@@ -166,8 +184,8 @@ def main(argv=None, script_dir=None):
                 stream.reconfigure(encoding="utf-8", errors="replace")
             except (ValueError, OSError):
                 pass
-    if argv and argv[0] == "trash":
-        return run_trash(argv[1:], script_dir)
+    if argv and argv[0] in MODULES:
+        return run_module(argv[0], argv[1:], script_dir)
     parser = build_parser()
     try:
         args = parser.parse_args(argv)
@@ -219,6 +237,8 @@ def dispatch(p, a):
                 core.refuse("--now '%s' is not yyyy-MM-ddTHH:mm." % a.now)
         board.stale(p, when)
         return 0
+    if c == "preload":
+        return preload.preload(p)
     if c == "steplog":
         a.task = a.task or a.task_opt
         return steplog.steplog(p, a)

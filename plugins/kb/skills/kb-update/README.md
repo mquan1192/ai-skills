@@ -37,16 +37,19 @@ Cài kiểu thư mục: gõ `/kb-update …` (skill ở `.claude/skills/kb-updat
 
 ### Quy trình ghi
 
-```mermaid
-flowchart TD
-    A["Nguồn, sự thật,<br/>yêu cầu"] --> B["Khóa tài liệu<br/>.qkb/work/locks"]
-    B --> C["Kiểm chính sách<br/>đăng nhập, dữ liệu cá nhân"]
-    C --> D["Bản nháp trong staging<br/>soát nguồn, xung đột"]
-    D -->|publish| E["Đếm link hỏng trước,<br/>lưu bản cũ _rollback"]
-    E --> F["Chép vào kb/<br/>rồi qkb update"]
-    F --> G{"Link hỏng<br/>tăng?"}
-    G -->|Có| H["Trả bản cũ,<br/>không có phiên bản mới"]
-    G -->|Không| I["kb/VERSION mới,<br/>CHANGELOG, khóa released,<br/>yêu cầu Status: done"]
+```
+nguồn / sự thật / yêu cầu
+   │ khóa tài liệu (.qkb/work/locks/)
+   │ kiểm chính sách (thông tin đăng nhập, dữ liệu cá nhân)
+   ▼
+bản nháp trong staging (.qkb/work/staging/)  ── soát: nguồn, đường dẫn, xung đột
+   │ publish
+   ├─ đếm liên kết hỏng (trước)
+   ├─ lưu bản đang chạy vào staging/_rollback/<mốc>/
+   ├─ chép vào kb/  →  qkb update  →  đếm liên kết hỏng (sau)
+   │        hỏng tăng → trả lại bản cũ, không có phiên bản mới
+   ▼
+kb/VERSION = YYYY.MM.DD-NN · dòng mới ở đầu kb/CHANGELOG.md · khóa ghi "released" · yêu cầu Status: done
 ```
 
 | Chế độ | Đọc trước | Việc chính |

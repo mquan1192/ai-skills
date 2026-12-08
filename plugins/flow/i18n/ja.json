@@ -1,8 +1,8 @@
 {
-  "flow.context.warn": "[context] 約{tokens}k トークン（上限 {limit}k）：未完了の作業をカードのログに書き、/compact（作業中）または /clear（作業なし）。",
-  "flow.context.strong": "[context] 非常に大きい：約{tokens}k トークン（上限 {limit}k）：今すぐ未完了の作業をカードのログに書き、この手順の後に /compact または /clear。",
-  "flow.context.warn_team": "[context] 約{tokens}k トークン（上限 {limit}k）：QUEUE_<ROLE>.md（10 行以内）を書き、/compact（作業中）または /clear を依頼。",
-  "flow.context.strong_team": "[context] 非常に大きい：約{tokens}k トークン（上限 {limit}k）：今すぐ QUEUE_<ROLE>.md を書き、この手順の後に /compact または /clear を依頼。",
+  "flow.context.warn": "[context] 約{tokens}k トークン（上限 {limit}k）：作業なし→カードのログに書いて /clear、作業中→未完了を書いて /compact。",
+  "flow.context.strong": "[context] 非常に大きい：約{tokens}k トークン（上限 {limit}k）：この手順の後にカードのログを書き、/clear（作業なし）または /compact。",
+  "flow.context.warn_team": "[context] 約{tokens}k トークン（上限 {limit}k）：doing / waiting なし→QUEUE_<ROLE>.md を書いて /clear を依頼、作業中→/compact を依頼。",
+  "flow.context.strong_team": "[context] 非常に大きい：約{tokens}k トークン（上限 {limit}k）：この手順の後に QUEUE_<ROLE>.md を書き、/clear（作業なし）または /compact を依頼。",
   "flow.install.title": "パッケージ flow {version} → {target}",
   "flow.install.mode": "モード：{mode} · 言語：{language}",
   "flow.install.kind_folder": "インストール種別：フォルダー（スキルと context フックをプロジェクトにコピー）",
@@ -19,5 +19,6 @@
   "flow.install.init_kept": "既存のため保持（上書きしません）：{count} 個、例：{path}",
   "flow.install.bad_path": "停止：設定 {setting} = {path} はプロジェクト内の相対パスではありません。",
   "flow.install.next": "次へ：必要なら .workflow/workflow.config.json を編集し、flow-card スキルでカードを始めてください。",
-  "flow.install.next_folder": "次へ：Claude Code のセッションを開き直してスキルとフックを読み込み、flow-card スキルを使ってください。"
+  "flow.install.next_folder": "次へ：Claude Code のセッションを開き直してスキルとフックを読み込み、flow-card スキルを使ってください。",
+  "flow.clearguard.deny": "clear はこのセッション自身（session_id \"self\"）だけに使えます。他のセッションの clear はブロックされます（clearguard）。"
 }

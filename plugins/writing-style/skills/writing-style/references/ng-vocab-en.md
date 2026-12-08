@@ -22,7 +22,8 @@ Read for any English text you write, edit or translate into (with `style-guide-j
 | 5 | Unneeded business jargon | "synergy", "leverage" (as a verb), "circle back", "touch base", "deep dive", "move the needle", "low-hanging fruit", "operationalize", "ideate" | The plain word ("combined effect", "use", "return to", "contact", "close look", "ship") — **unless the project glossary fixes the term**; established technical words (API, pipeline, benchmark) stay |
 | 6 | Avoiding a conclusion | "it depends", "there are pros and cons", "no one-size-fits-all", "time will tell", "many factors are at play", "results may vary" | Which condition gives which result; if it is truly uncertain, say where the uncertainty is and why |
 | 7 | Intensity adverbs | "very", "extremely", "highly", "really", "significantly", "drastically", "vastly" (overused) | A number or a condition: "from 2.1 s to 0.4 s", "after three reruns" |
-| 8 | Connecting or summarising sentences that add nothing | "In conclusion," straight after one paragraph, "As mentioned above", "In other words," plus a repeat, "Let's dive in", "Here is an overview of what follows", "Overall, this shows that" | Delete; keep the sentence that holds the new fact |
+| 8a | Empty connecting or summarising phrases | "In conclusion," straight after one paragraph, "As mentioned above", "In other words," plus a repeat, "Let's dive in", "Here is an overview of what follows" | Delete; keep the sentence that holds the new fact |
+| 8b | Long phrases that carry a relation | "Overall, this shows that", "From this it can be concluded that" | Shorten to a short connector ("so", "that is"); delete only when the next sentence repeats the previous one (`flow-connectives.md` § 3) |
 
 ## Plain swaps
 
@@ -70,7 +71,7 @@ Read the whole text once, list the problems, then fix. Register for English: `st
 4. **Paragraphs** — a topic sentence opens each paragraph; one topic per paragraph; the argument moves forward; the conclusion appears once; common misreadings are ruled out before the explanation.
 5. **No dramatisation** — no questions asked for effect, no suspense, no punchline ending; bold only for the conclusion or a likely misreading.
 6. **Words** — no word from the groups above that carries no information; no filler used only for tone ("crucial", "key", "deep", "optimal" without a measure).
-7. **No redundancy** — each point said once, no recap after a description, related facts combined, no sentence that only links or comments.
+7. **No redundancy** — each point said once, no recap after a description, related facts combined, no sentence that only links or comments when it states no relation the reader needs (drop test: keep it if the reader would otherwise have to guess the relation; `flow-*.md`).
 8. **Format** — register fits the document type (specification and slides: short noun-style lines; reports: full sentences); code, logs and commands in code blocks.
 
 Not taken as rules: a fixed sentence length, no proper names (project documents need module, file and ID names), or a numeric score.

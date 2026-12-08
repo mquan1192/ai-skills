@@ -1,6 +1,6 @@
 # Third-party notices — design plugin
 
-The plugin is licensed under the Apache License 2.0 (`LICENSE`). No text, code, font, image or stylesheet of a third-party work is copied into the plugin. The works below supplied **ideas only**, rewritten in this plugin's own words, so no third-party licence text has to be reproduced. Before copying any passage verbatim, read that project's LICENSE / NOTICE and add the required notice here.
+The plugin is licensed under the Apache License 2.0 (`LICENSE` at the repository root, also placed in each plugin zip). No text, code, font, image or stylesheet of a third-party work is copied into the plugin. The works below supplied **ideas only**, rewritten in this plugin's own words, so no third-party licence text has to be reproduced. Before copying any passage verbatim, read that project's LICENSE / NOTICE and add the required notice here.
 
 | Source | Licence (as reported) | Idea used | Plugin files |
 |---|---|---|---|
@@ -12,4 +12,6 @@ The plugin is licensed under the Apache License 2.0 (`LICENSE`). No text, code, 
 | W3C CSS Fragmentation and Paged Media drafts | W3C document licence (not re-verified) | `break-*`, `orphans` / `widows`, page-margin boxes with page counters | `skills/report/references/print-layout.md`, `skills/report/templates/` |
 | Practical Typography (Butterick), pyramid principle (Minto), A3 problem report, dashboard design (Few), IBCS | Copyrighted books and standards; ideas only | Text size and line length for print; conclusion first; fixed one-page order; consistent notation and honest scales | `skills/report/references/report-structure.md`, `skills/report/references/charts.md` |
 | Okabe-Ito colour-blind-safe palette | Published colour values | Idea of a palette that also reads without colour vision; the plugin uses its own palette plus dash patterns | `skills/report/references/charts.md` |
+| archify (https://github.com/tt-a1i/archify) | Apache 2.0 (v3.3.5; MIT for code received before the licence change) — read from LICENSE / NOTICE of the studied copy, 2026-12-07 | The model writes a JSON spec and one command validates, lays out and checks it; error codes that name the fix | `skills/diagram/scripts/diagram.py`, `skills/diagram/SKILL.md` |
+| diagram-design (https://github.com/cathrynlavery/diagram-design) | MIT (v2.6.194) — read from LICENSE of the studied copy, 2026-12-07 | Complexity budget of 9 nodes and 12 arrows per diagram; a geometry check after drawing; a "when not to draw" section | `skills/diagram/SKILL.md`, `skills/diagram/scripts/diagram.py`, `skills/diagram/references/spec.md` |
 | Fonts named in `skills/web/references/style-directions.md` (Urbanist, Plus Jakarta Sans, Geist, Manrope and others) | SIL OFL 1.1 as known, not re-verified | Font-pair suggestions only; no font file is packaged | `skills/web/references/style-directions.md` |

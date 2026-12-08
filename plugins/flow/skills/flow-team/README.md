@@ -31,15 +31,11 @@ Tham số gợi ý: `[roles | approval | handoff | qa]`.
 
 ## 2. Cách hoạt động
 
-```mermaid
-flowchart LR
-    AP["Người duyệt"] -->|"yêu cầu"| L["LEAD"]
-    L -->|"brief 5 dòng / vé"| B["BUILD"]
-    B -->|"phần việc"| BM["BUILD_M / BUILD_S"]
-    B -->|"vé đóng băng"| R["REVIEW"]
-    R -->|"PASS / FAIL"| L
-    B --> S["SECRETARY<br/>INBOX, báo cáo gom"]
-    S -->|"chuyển nguyên văn<br/>câu trả lời"| AP
+```text
+Người duyệt ──(yêu cầu)──> LEAD ──(brief 5 dòng / vé)──> BUILD ──(phần việc)──> BUILD_M / BUILD_S
+     ^                       │                              │
+     │                       │                              └──(vé đóng băng)──> REVIEW ──(PASS/FAIL)──> LEAD
+     └── SECRETARY (INBOX, báo cáo gom, chuyển nguyên văn câu trả lời) <──┘
 ```
 
 **Vai trò** (khóa `team.roles`; bảng đầy đủ trong `templates/ROLES.md`):

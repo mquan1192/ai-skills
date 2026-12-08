@@ -1,6 +1,6 @@
 ---
 name: flow-lead
-description: "Việc của phiên trưởng nhóm và thư ký: board, INBOX, backlog, báo cáo gom, giao việc, chọn mức QA, sprint một tuần (kế hoạch, báo cáo tuần, retro), dọn phiên. Dùng khi config mode là team và bạn là LEAD. | Work of the lead and secretary sessions: board, INBOX, backlog, batched reports, assignment, QA level, weekly sprint and retro. Use in team mode as LEAD. | 調整役, スプリント"
+description: "Việc của phiên trưởng nhóm và thư ký: board, INBOX, báo cáo gom, giao việc, mức QA, sprint và retro. Dùng ở chế độ team khi là LEAD. | Lead and secretary work: board, INBOX, batched reports, assignment, QA level, weekly sprint and retro. Use in team mode as LEAD. | 調整役, スプリント"
 argument-hint: "[board | inbox | sprint | retro | clear-session]"
 disable-model-invocation: true
 ---
@@ -26,12 +26,20 @@ do other sessions' specialist work and does not edit shared files (those go to D
 - One request of the approver = one TASK; sub-steps are milestones inside it.
 - Before each handoff measure the receiving session's context: above `context.warn_tokens` and the new task unrelated:
   the session writes its queue note, asks for a clear, and gets the task afterwards. Compact at about 200,000 tokens:
-  set `context.warn_tokens` to 200000 in `.workflow/workflow.config.json`; the approver types `/compact`.
+  set `context.warn_tokens` to 200000 in `.workflow/workflow.config.json` (or `context.window_tokens` with
+  `warn_percent`, as the window differs by model); the approver types `/compact`. `setup/install.py --with-compact`
+  adds the Compact instructions (what a summary keeps) to `CLAUDE.md`.
+- Usage limits: before handing work to several sub-agents or starting a `FULL` review, look at the 5-hour and weekly
+  usage (desktop app: its usage tool; elsewhere the usage screen of your version, or ask the approver). At or above
+  `usage.warn_percent` (default 80) move the work later or give it a smaller model, and say so on the board.
 - A brief is at most 8 lines: the 5-line head (TASK, PART, write zone, inputs with version, done condition) plus the
   decisions. It points to files and never copies their content.
 - Choose work level (`QUICK` / `DOC` / `CARD`) and QA level (`NO-QA` / `LIGHT` / `FULL`) per task; note both on the board.
 - Label each brief: `CLEAR` goes to BUILD or a cheaper model; `DESIGN` / `RESEARCH` to a research session with the
-  documents named; `HARD` to the strongest model. Mechanical work (counting, scanning, running check scripts) goes to a small sub-agent.
+  documents named; `HARD` to the strongest model; `MECHANICAL` (counting, scanning, running check scripts) to a small
+  sub-agent. The brief names the model of each part, taken from config `models` (`CLEAR`, `DESIGN`, `HARD`,
+  `MECHANICAL`; never from memory), and gives the reason whenever the strongest model is used.
+- Choices the lead or a session makes alone are recorded, not asked: `/flow-team` `references/ruling.md`.
 - Before QA, compare the builder's `[DONE]` with the brief (mandatory checks, counts, files); send back if something is missing.
 - Before anything reaches the approver, check that file names, versions and cards in `[DONE]` match the real files.
   Check input and output with a script that prints a short result (counts, sizes, SHA-256, one line per problem);
@@ -64,8 +72,10 @@ do other sessions' specialist work and does not edit shared files (those go to D
   - **To do**: only what the approver must do or answer, with the item code (`#1`, `CONFIRM-...`); `-` when nothing.
     A task waiting for release says here which sentence to type and that it must name the manifest digest; production
     rights stay NO until the approver has typed it.
-- `[DONE]` from the lead to the approver is at most 3 lines: what was done, where the file is, what the approver does.
-  Details go in a file, linked from the row.
+- `[DONE]` from the lead to the approver is at most 2 lines: what was done and where the file is, what the approver
+  does. Details go in a file, linked from the row. Lengths for every session: `/flow-team` `references/confirm-and-qa.md` section 4.
+- A turn started by another session's message, with nothing for the approver to do or decide: the lead writes only
+  `NEXT - Waiting: <session> - <work>`, no table.
 - Several tasks in one report: one table, not one table per task.
 - Do not repeat a step or a path the approver already received. A row shows only what changed since the last report.
   The lead does not report once per `[DONE]` of another session: it waits for the next batch (RED excepted).
@@ -104,9 +114,37 @@ over a day in two sprints in a row, or a repeated kind of work has no fitting ro
 | Urgent or RED | Skip the clear, write "clear skipped (urgent)" on the board |
 
 Before a clear the session writes at most 10 lines into its `QUEUE_<ROLE>.md`; the lead clears only after it confirms.
+The desktop app's clear tool may clear only the calling session (`session_id` "self"; hook `flow_clearguard.py`,
+config `clearguard.enabled`, off by default). In the CLI the approver types `/clear` in that session.
 
 ## 6. Every day
 
-First time in a day: empty the trash with `python .workflow/scripts/flow.py trash purge` (older than 7 days) and clear the previous "Done today" in INBOX.
+First time in a day: empty the trash with `python .workflow/scripts/flow.py trash purge` (older than `trash.keep_days`,
+default 7) and clear the previous "Done today" in INBOX.
 A task not updated for a working day: ask its owner. `python .workflow/scripts/flow.py stale` lists tickets
 waiting too long (`stale.sent_minutes`, `stale.accepted_hours`).
+
+## 7. Where rules live
+
+Everything below is read by Claude Code at the start of every turn, so it costs tokens in every turn:
+`CLAUDE.md`, every `@import` in it, and each `.claude/rules/*.md` without a `paths:` key. Keep there only what most
+turns need (safety, approval, language, who writes what). A rule for some files only goes into `.claude/rules/` with a
+`paths:` list (loaded after a matching file was read; check your Claude Code version with `/context`). Detail for one
+role or procedure goes into a skill or its references (loaded when used). Measure with
+`python .workflow/scripts/flow.py preload` (limits `preload.claude_md_warn_kb` 26, `claude_md_max_kb` 30,
+`total_max_kb` 40) before and after a rule change.
+
+## 8. Clean-up, daily report, closing a task
+
+Each command prints a short summary and writes the full list to a file; read the summary, open the file only when needed.
+
+- **Clean-up** (when a task ends, or once a week): `python .workflow/scripts/flow.py trash scan` lists candidates
+  (old task folders, temp files, extracted archives; settings: config `trash.scan`) and moves nothing. The approver
+  confirms each item (`#1 OK . #3 NO`). Then `python .workflow/scripts/flow.py trash move <path>... --reason "<why>"` for the
+  confirmed items only. Never move an item nobody confirmed. Items stay restorable for `trash.keep_days` (7):
+  `trash restore <id>`. Stop on any refusal and report it.
+- **Daily report**: `python .workflow/scripts/flow.py daily` is a dry run that shows what it would write; run it again
+  with `--apply` to write the report into `daily.folder`. It reads the project's own logs, never a chat transcript.
+- **Before `[DONE]`**: `python .workflow/scripts/flow.py scope-check <card>` (files outside the write set) and
+  `python .workflow/scripts/flow.py outscan <files>` (words that must not leave the project; list in `outscan.words_file`)
+  on every file that goes outside. Any finding: fix or ask first; no `[DONE]` while one is open.

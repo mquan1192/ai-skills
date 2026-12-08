@@ -1,6 +1,6 @@
 # Workflow: one change, end to end
 
-You are a Claude session with no other context. This repository holds 4 independent plugins (`kb`, `flow`, `writing-style`, `design`). Read `CLAUDE.md` first (the 6 never-do rules).
+You are a Claude session with no other context. This repository holds 6 independent plugins (`kb`, `flow`, `writing-style`, `design`, `review`, `code`). Read `CLAUDE.md` first (the 6 never-do rules).
 
 ## One-time machine setup
 

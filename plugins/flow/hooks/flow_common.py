@@ -38,7 +38,9 @@ KEEP_SESSIONS = 50
 SESSION_RE = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 DEFAULTS = {
     "paths": {"process_log": ".workflow/log"},
-    "context": {"enabled": True, "warn_tokens": 200000, "strong_tokens": 500000},
+    "context": {"enabled": True, "warn_tokens": 200000, "strong_tokens": 500000, "window_tokens": 0,
+                "warn_percent": 0, "strong_percent": 0},
+    "clearguard": {"enabled": False},
     "turnlog": {"enabled": False},
 }
 

@@ -42,6 +42,21 @@ MUTANTS = [
      'return os.path.join(root, STATE_DIR, "local", *name.split("/"))', "test_hooks.py"),
     ("run-config-python", "setup/install.py",
      "if existing and existing not in pylauncher.CANDIDATES and not args.python:", "if False:", "test_install.py"),
+    ("codemap-reuse-all", "scripts/codemap.py", 'elif old["sha"] != sha:', "elif False:", "test_codemap.py"),
+    ("codemap-rewrite", "scripts/codemap.py", "if fh.read() == data:", "if False:", "test_codemap.py"),
+    ("codemap-no-escape", "scripts/codemap.py", 's = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")',
+     "s = s", "test_codemap.py"),
+    ("codemap-stale-used", "scripts/codemap.py", 'if e.get("sha") != f.get("sha"):', "if False:", "test_codemap.py"),
+    ("codemap-facts-free", "scripts/codemap.py", "if ident not in have:", "if False:", "test_codemap.py"),
+    # engine tests find the engine from their own path, so they run inside the mutant copy
+    ("qkb-cap-removed", "engine/scripts/qkb.py", "args.max_chars > MAX_LOOKUP_CHARS", "args.max_chars > 10**9",
+     "engine/test_b2_summary.py"),
+    ("qkb-next-content", "engine/scripts/qkb.py", 'nxt.append("qkb read " + best)',
+     'nxt.append("qkb read " + best + " " + str(results[0].get("heading", "")))', "engine/test_b2_summary.py"),
+    ("qkb-changes-new", "engine/scripts/engine.py", 'new = sorted(p for p in st["changed"] if p not in known)',
+     'new = sorted(p for p in st["changed"])', "engine/test_b2_summary.py"),
+    ("qkb-stale-marker", "engine/scripts/qkb.py", '"⚠ Source is STALE: %d of', '"⚠ Source changed: %d of',
+     "engine/test_b2_summary.py"),
 ]
 
 
@@ -71,17 +86,28 @@ def rehash(folder):
         json.dump(data, handle, indent=2)
 
 
-def skip(folder, names):
-    """Copy filter: no caches; the engine's own tests are not needed by the mutants."""
+def skip(folder, names, keep_engine_tests=False):
+    """Copy filter: no caches; the engine's own tests are copied only for a mutant they must catch."""
     out = [n for n in names if n == "__pycache__" or n.endswith(".pyc")]
-    if os.path.normcase(os.path.abspath(folder)) == os.path.normcase(HERE):
+    if not keep_engine_tests and os.path.normcase(os.path.abspath(folder)) == os.path.normcase(HERE):
         out.append("engine")
     return out
 
 
+def skip_engine_kept(folder, names):
+    return skip(folder, names, keep_engine_tests=True)
+
+
 def run_tests(test_file, plugin):
     env = dict(os.environ, KB_PLUGIN_ROOT=plugin)
-    proc = subprocess.run([sys.executable, "-I", "-B", os.path.join(HERE, test_file)], capture_output=True, env=env,
+    # tests/engine/* locate the engine from their own path: run the copy's file; the others use KB_PLUGIN_ROOT
+    # (unittest discover puts tests/engine on sys.path for `import support`; -I alone would not)
+    if test_file.startswith("engine/"):
+        cmd = [sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", os.path.join(plugin, "tests", "engine"),
+               "-p", test_file.split("/", 1)[1]]
+    else:
+        cmd = [sys.executable, "-I", "-B", os.path.join(HERE, test_file)]
+    proc = subprocess.run(cmd, capture_output=True, env=env,
                           timeout=900)
     text = proc.stderr.decode("utf-8", "replace")
     m = re.search(r"FAILED \((?:failures=(\d+))?(?:, )?(?:errors=(\d+))?", text)
@@ -97,7 +123,7 @@ def main():
     try:
         for name, rel, old, new, test_file in MUTANTS:
             copy = os.path.join(tmp, name)
-            shutil.copytree(PLUGIN, copy, ignore=skip)
+            shutil.copytree(PLUGIN, copy, ignore=skip_engine_kept if test_file.startswith("engine/") else skip)
             path = os.path.join(copy, *rel.split("/"))
             with open(path, encoding="utf-8") as handle:
                 text = handle.read()

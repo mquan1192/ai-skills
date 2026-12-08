@@ -4,12 +4,18 @@
 Usage: python tools/budget_check.py [--root <repo>] [--budget <file>] [--plugin <plugin folder> ...] [-q]
 
 Measured layers (characters = Unicode code points, bytes = UTF-8 bytes):
-  description     each skill: target / max characters; sum per plugin; sum of all plugins
+  description     each skill: target / max characters; sum per plugin; sum of all plugins. The sums count only
+                  the skills the model may call: a skill with "disable-model-invocation: true" is called by the
+                  user alone, and Claude Code does not load its description (owner's /context, 2026-12-07: a
+                  session with --plugin-dir plugins/kb listed kb-engine and kb-search, not kb-request or
+                  kb-update). Its own target / max still apply; it is listed as "manual" in the result line
   rules           text that is always loaded (CLAUDE.md fragment, rules/*.md) per plugin; sum of all;
                   a line that pulls in a file with "@path" is an error
   skill_body      each SKILL.md: target / max lines and bytes
   references      each file under skills/*/references/: max bytes; a table of contents when longer than
                   toc_after_lines; no sub-folders deeper than max_depth
+  size            number of plugins and of skills (all, manual ones included): max_plugins / max_skills; at the
+                  cap a new skill or plugin replaces or merges one (docs/maintainers/STANDARDS.md)
   paths           named reading paths from budget.json ("paths": {"<plugin>": [{"name", "files"}]}): sum of bytes
 Hook output is not static and is tested by each plugin's hook tests.
 Exit code: 0 = within every max (warnings allowed), 1 = at least one max exceeded.
@@ -42,7 +48,7 @@ def rule_files(folder, patterns):
 
 def check_plugin(rep, budget, plugin, folder, totals):
     d, r, s, ref = budget["description"], budget["rules"], budget["skill_body"], budget["references"]
-    desc_sum = 0
+    desc_sum = manual_sum = 0
     for name, skill in repo_lib.skill_dirs(folder):
         path = os.path.join(skill, "SKILL.md")
         raw = open(path, "rb").read()
@@ -51,7 +57,10 @@ def check_plugin(rep, budget, plugin, folder, totals):
         where = "%s/skills/%s/SKILL.md" % (plugin, name)
         if not error and isinstance(data.get("description"), str):
             n = len(data["description"])
-            desc_sum += n
+            if data.get("disable-model-invocation") is True:
+                manual_sum += n          # never loaded: not part of the always-on sums
+            else:
+                desc_sum += n
             if n > d["max_chars"]:
                 rep.error("%s: description %d characters > max %d" % (where, n, d["max_chars"]))
             elif n > d["target_chars"]:
@@ -95,7 +104,7 @@ def check_plugin(rep, budget, plugin, folder, totals):
             size += os.path.getsize(p)
         if size > budget["path"]["max_bytes"]:
             rep.error("%s: path %r %d bytes > max %d" % (plugin, item.get("name"), size, budget["path"]["max_bytes"]))
-    totals.append((plugin, desc_sum, rule_sum))
+    totals.append((plugin, desc_sum, rule_sum, manual_sum))
 
 
 def run(root, budget_file=None, plugin_folders=None, quiet=False):
@@ -115,8 +124,17 @@ def run(root, budget_file=None, plugin_folders=None, quiet=False):
         rep.error("all plugins: descriptions %d characters > max %d" % (all_desc, a["max_description_chars"]))
     if all_rule > a["max_rule_chars"]:
         rep.error("all plugins: always-loaded rules %d characters > max %d" % (all_rule, a["max_rule_chars"]))
-    detail = ", ".join("%s %d+%d" % t for t in totals)
-    return rep.finish(quiet, "always on: %d description + %d rule characters (%s)" % (all_desc, all_rule, detail or "no plugin"))
+    all_manual = sum(t[3] for t in totals)
+    size = budget.get("size") or {}
+    skills = sum(len(repo_lib.skill_dirs(folder)) for _plugin, folder in plugins)
+    if size.get("max_plugins") is not None and len(plugins) > size["max_plugins"]:
+        rep.error("all plugins: %d plugins > max %d; merge or drop one before adding one" % (len(plugins), size["max_plugins"]))
+    if size.get("max_skills") is not None and skills > size["max_skills"]:
+        rep.error("all plugins: %d skills > max %d; a new skill must replace or merge one" % (skills, size["max_skills"]))
+    detail = ", ".join("%s %d+%d" % t[:3] for t in totals)
+    return rep.finish(quiet, "always on: %d description + %d rule characters (%s); manual skills, not counted: %d "
+                             "characters; %d plugin(s), %d skill(s)" % (all_desc, all_rule, detail or "no plugin",
+                                                                       all_manual, len(plugins), skills))
 
 
 def main(argv=None):

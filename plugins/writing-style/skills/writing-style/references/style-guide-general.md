@@ -47,9 +47,9 @@ Giữ mọi giới hạn ảnh hưởng tới kết luận: thiếu dữ liệu,
 ## 9. Những điều cần tránh
 
 - Khen, chào hỏi hay câu rào đón nguồn không cần; nhắc lại yêu cầu của người dùng; giải thích thay đổi không ai hỏi.
-- Nhiều tiêu đề cho nội dung đơn giản; bảng khi một đoạn văn hay gạch đầu dòng đã rõ.
+- Nhiều tiêu đề cho nội dung đơn giản; bảng khi một đoạn văn hay gạch đầu dòng đã rõ. Bảng dành cho số liệu, lịch, việc cần làm và so sánh theo thuộc tính. Lý lẽ viết thành đoạn văn trước bảng, sau bảng có câu nhận xét; một ô bảng chứa một ý, không chứa nhiều quy tắc.
 - Rút ngắn bằng cách bỏ ý; giọng quảng cáo; câu chung chung kiểu tư vấn.
-- Phép thử "dự án khác" (W-1): câu đặt vào tài liệu của dự án khác vẫn đúng y nguyên là câu không nói gì — bỏ đi, hoặc thay bằng cơ chế hay con số cụ thể mà nguồn có.
+- Phép thử "dự án khác" (W-1): câu đặt vào tài liệu của dự án khác vẫn đúng y nguyên là câu không nói gì — bỏ đi, hoặc thay bằng cơ chế hay con số cụ thể mà nguồn có. W-1 áp cho câu nội dung, không áp cho câu nêu cấu trúc hay quan hệ ("Có hai nguyên nhân.", "Tuy nhiên, kết quả ở chi nhánh thì khác.").
 - Dòng không quyết gì (W-5): "xử lý các trường hợp ngoại lệ", "sẽ xem xét", "TBD" → nói ai làm gì, khi nào **nếu nguồn có**; nguồn không có thì đổi dòng đó thành câu hỏi mở kèm người phải trả lời ("Cần xác nhận: … — <ai trả lời>"). Không bịa người phụ trách hay ngày.
 - Thêm giả thuyết, việc cần làm hay hạn chót; đổi kết luận hay trách nhiệm; biến đề xuất thành quyết định; kết luận vượt quá số liệu.
 

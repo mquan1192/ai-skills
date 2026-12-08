@@ -2,7 +2,7 @@
 
 # writing-style: write, edit and translate Vietnamese, English and Japanese text
 
-Plugin `writing-style` · version 2.1.0 · skill invoked by the model or typed by the user · works the same in `solo` and `team`
+Plugin `writing-style` · version 2.2.0 · skill invoked by the model or typed by the user · works the same in `solo` and `team`
 
 ## 1. What the skill does, when to use it
 
@@ -24,22 +24,19 @@ Summaries of several files, comparisons of two versions and meeting minutes go t
 | Install | Command |
 |---|---|
 | Plugin (`/plugin install writing-style@ai-skills`) | `/writing-style <mode>` as the plugin README writes it; the skill list shows the full name `writing-style:writing-style` |
-| Folder install | Not available in 2.1.0: the plugin has no `setup/install.py` (plugin README, known limits) |
+| Folder install | Not available in 2.2.0: the plugin has no `setup/install.py` (plugin README, known limits) |
 
 Typing a command is optional: when you ask for writing, editing or translating, Claude uses the skill on its own.
 Argument hint: `[polish | restructure | summarize | rewrite | translate | humanize | plain | voice | check] [text or file]`.
 
 ## 2. How it works
 
-```mermaid
-flowchart TD
-    A["Request"] --> B["Step 0: text type,<br/>reader, language"]
-    B --> C["Pick the mode<br/>none given: least change"]
-    C --> D["Read only the<br/>references needed"]
-    D --> E["Must-keep list, structure,<br/>wording, AI signs"]
-    E --> F["Compare with original<br/>nothing lost or added"]
-    F --> G["12-question self-check"]
-    G --> H["Return the result"]
+```text
+Request ──> Step 0: text type, reader, target language, register, form of address
+        ──> pick the mode (the one the user names; otherwise the mode that changes least)
+        ──> read only the reference files this job needs
+        ──> list what must survive ──> structure ──> wording ──> check for AI tells
+        ──> compare with the source (nothing lost, nothing added) ──> 12-point self-check ──> result
 ```
 
 **Nine modes** (`SKILL.md`, Modes):
@@ -50,7 +47,7 @@ flowchart TD
 | Restructure | Group, reorder, make the logic visible |
 | Summarize | Much shorter; keep every topic, decision, open point and number; no inference |
 | Rewrite | Write anew in a structure fit for the purpose; no unsourced information |
-| Translate | Sentence, mail or whole file; then self-check in the target language |
+| Translate | Sentence, mail (`translation-*.md`) or a whole file or document set (`translate-file.md`); then self-check in the target language |
 | Humanize | Remove AI tells; touch only sentences that show one; keep the outline |
 | Plain | Plain language; strict STE only when the user names STE / ASD-STE100 |
 | Voice | Write like one person: read the samples or the voice profile first |
@@ -64,20 +61,23 @@ numbers or the status of a statement.
 "To confirm" notes go at the end, addressed to the approver (key `approver`). Editing a file: read the whole file first,
 change prose only, keep code, commands, paths, YAML, data and URLs.
 
-**Reference files** (24 files in `skills/writing-style/references/`, each at most 8 KB, read only when needed): general
+**Reference files** (31 files in `skills/writing-style/references/`, each at most 8 KB, read only when needed): general
 principles, guides for Vietnamese (§ 1.1 Vietnamese report / document frame), Japanese and English, layouts by document
 type, AI tells (groups A to F and exceptions), plain language, Vietnamese address and terms, translation tone and
-check, voice profile, empty words per language, hard examples.
+check, whole-file translation, flow (opening, connectives, paragraph turns), two voices (internal, for a reader),
+voice profile, empty words per language, hard examples.
 
 ## 3. Technologies used
 
-- **Skill**: Markdown (`skills/writing-style/SKILL.md`, body in English) and 24 reference files.
+- **Skill**: Markdown (`skills/writing-style/SKILL.md`, body in English) and 31 reference files.
 - **Reminder hook** `hooks/style_remind.py`, event `UserPromptSubmit` (`hooks/hooks.json`), started by `hooks/run-hook.sh`
   (bash; Git Bash on Windows). Python 3.8+, standard library: `hashlib`, `json`, `os`, `re`, `stat`, `sys`, `tempfile`,
   `time`, `unicodedata`. Config read by `lib/aiskills/config.py`; string tables `i18n/vi.json`, `en.json`, `ja.json`.
 - **`scripts/lint_text.py`** (Python 3.8+; `argparse`, `json`, `re`, `sys`, `unicodedata`): machine check, hints only.
 - **`scripts/pptx_check.py`** (standard library: `argparse`, `json`, `posixpath`, `re`, `sys`, `unicodedata`, `zipfile`,
   `xml.etree.ElementTree`): reads the XML inside the `.pptx` directly; no PowerPoint and no third-party library.
+- **`scripts/fact_check.py`** (standard library: `argparse`, `json`, `os`, `re`, `sys`, `unicodedata`): compares the
+  numbers, dates, times and IDs of a source file with its edited, translated or summarized version. Text files only.
 - `run-hook.sh` picks Python in the order `$AI_SKILLS_PYTHON`, `python3`, `python`, `py -3`, skips the Microsoft Store
   placeholder, and runs `python -I -S -B -X utf8`.
 
@@ -102,11 +102,23 @@ check, voice profile, empty words per language, hard examples.
   shapes or paragraphs (`STRUCTURE`), metadata (`METADATA`), comments (`COMMENTS`). It always prints
   `OVERFLOW: not checked`: text overflow cannot be checked from the XML. Exit code: 0 no ERROR, 1 findings, 2 usage
   error or unreadable file.
-- **Running the two scripts.** The scripts are in the skill's `scripts/` folder: plugin `${CLAUDE_PLUGIN_ROOT}/skills/writing-style/scripts/`,
+- **`fact_check.py`** compares a source file with its edited / translated / summarized version. It reads numbers (by the
+  separators of each language: vi `1.234,5`, en / ja `1,234.5`; scale words such as triệu / million / 万), dates, times
+  and IDs. MISSING (in the source, not in the output): an error with `--mode keep`, only a hint with `--mode summary`.
+  ADDED (in the output, not in the source): always an error. Whole numbers 0 to 10 are hints only; `--strict` makes hints
+  fail too. It does not read numbers written as words, Roman numerals, or sums such as `1億2000万`. Exit code: 0 pass,
+  1 findings, 2 usage error. Text files only; `.docx`, `.pptx` and `.pdf` are refused with a hint on what to do.
+- **Output of `lint_text.py`, `pptx_check.py`, `fact_check.py`.** The summary line comes first, then at most `--limit`
+  lines (default 40; `fact_check.py` 30; 0 means all), then one line with the exact command to get the rest (`--full FILE`
+  writes the complete JSON report to a new file; an existing file is refused). Output never exceeds 30,000 characters,
+  `--json` included (`pptx_check.py` adds the keys `truncated` and `next`; `lint_text.py` keeps its `{file: [...]}` shape
+  and prints a note on stderr).
+- **Running the three scripts.** The scripts are in the skill's `scripts/` folder: plugin `${CLAUDE_PLUGIN_ROOT}/skills/writing-style/scripts/`,
   folder copy `.claude/skills/writing-style/scripts/`. Windows: `py -3` instead of `python`.
 
   ```
   python -I -B lint_text.py <file> [<file> ...] --lang vi|ja|en [--plain] [--max-words 25] [--max-words-proc 20] [--json] [--strict] [--fix-nfc]
+  python -I -B fact_check.py <source> <output> [--from auto|vi|ja|en] [--to auto|vi|ja|en] [--mode keep|summary] [--strict] [--ignore REGEX] [--limit 30] [--json] [--full FILE] [--ui en|vi]
   python -I -B pptx_check.py <source.pptx> <translation.pptx> --from vi|ja|en --to vi|ja|en [--ea-font <typeface>] [--lang-tag <tag>] [--jp-space consistent|none|space] [--strict] [--json]
   ```
 
@@ -117,11 +129,17 @@ check, voice profile, empty words per language, hard examples.
   | `--max-words`, `--max-words-proc` | `lint_text.py` | Most words per descriptive sentence / per numbered step with `--plain` (default 25 / 20) |
   | `--fix-nfc` | `lint_text.py` | Rewrites the file in NFC (fixes `NFC001` only) |
   | `--from`, `--to` (required) | `pptx_check.py` | Language of the source / the translation |
+  | `--from`, `--to` (default `auto`) | `fact_check.py` | Language of the source / the output; `auto` detects it and decides how number separators are read |
+  | `--mode` | `fact_check.py` | `keep` (default): every number must stay; `summary`: numbers may be dropped, none added |
+  | `--ignore` | `fact_check.py` | Skip findings whose text matches the regular expression; can be repeated |
+  | `--ui` | `fact_check.py` | Message language: `en` (default) or `vi` |
+  | `--limit` | all three | Most item lines printed (`lint_text.py`, `pptx_check.py` default 40; `fact_check.py` 30; 0 means all, still capped at 30,000 characters) |
+  | `--full` | all three | Writes the complete JSON report to a new file (an existing file is refused) |
   | `--ea-font` | `pptx_check.py` | Required East Asian typeface for Japanese runs; any other typeface gives `FONT` |
   | `--lang-tag` | `pptx_check.py` | Required run language tag prefix (default `ja-JP` / `vi-VN` / `en-`) |
   | `--jp-space` | `pptx_check.py` | Spaces between Japanese and Latin letters / digits: `consistent` (default, reports the less used style), `none`, `space` |
-  | `--strict` | both | Warnings (`lint_text.py`) or CHECK findings (`pptx_check.py`) also give exit code 1 |
-  | `--json` | both | Output as JSON |
+  | `--strict` | all three | Warnings (`lint_text.py`), CHECK findings (`pptx_check.py`) or hints (`fact_check.py`) also give exit code 1 |
+  | `--json` | all three | Output as JSON |
 - **Keyword reminder.** Whole-word match (`chat` does not match `chatbot`); Japanese keywords match as text. Each kind
   of reminder at most once per session, at most 160 characters. The hook never prints or stores the prompt or file
   content; any error exits 0 with no output.
@@ -133,7 +151,7 @@ check, voice profile, empty words per language, hard examples.
 
 **The `writing-style` plugin alone.**
 
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `<owner>/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.2.0.zip`; from GitHub: `<owner>/ai-skills`)
 2. `/plugin install writing-style@ai-skills`
 3. Open a new session. Type `/writing-style check` and paste a sentence: Claude returns a list of style findings (or "no findings").
 
@@ -152,7 +170,7 @@ keys `mode`, `language`, `approver` can live in `.ai-skills.json` at the project
 and you install the plugin in Claude Code. Old skill names keep working through redirect skills until 3.0.0. v1 settings
 files are read unchanged; an old `skill_name` value (`q-writing-style`, `q-doc-edit`) is replaced by `writing-style`.
 
-**Portable package (Windows x64).** `ai-skills-v2.1.0-portable.zip` holds the plugin zip and the embeddable Python
+**Portable package (Windows x64).** `ai-skills-v2.2.0-portable.zip` holds the plugin zip and the embeddable Python
 3.12.10 from python.org. `install-all.cmd --target <project> writing-style` (dry run), add `--apply`: it copies
 `skills/writing-style/` and `skills/digest/` into `.claude/skills/` (the copy has no reminder hook). The bundled Python
 serves the hook and the two scripts:
@@ -174,12 +192,14 @@ serves the hook and the two scripts:
 
 The environment variable `AI_SKILLS_STATE_DIR` moves the state folder; its parent must exist, otherwise the hook stays silent.
 
-**Context cost** (plugin README): the skill description always loaded is 465 characters; `SKILL.md` is 8,694 bytes when
-used. Common paths (`SKILL.md` + needed references): Vietnamese report 22,407 bytes; Japanese to Vietnamese translation
-33,426; Humanize / Check in Vietnamese 38,869. Three paths exceed the common 24 KB ceiling. Real token counts are not measured.
+**Context cost** (plugin README): the skill description always loaded is 174 characters; `SKILL.md` is 10,504 bytes when
+used. Common paths (`SKILL.md` + needed references): Vietnamese report 31,571 bytes; Japanese to Vietnamese whole file
+31,909; Humanize / Check in Vietnamese 41,779. Every path in the plugin README table exceeds the common 24 KB ceiling.
+Real token counts are not measured.
 
 **Limits.** No folder install yet; the reminder after a file write does not run in the plugin; `pptx_check.py` reads only
-the font and `lang` written on each run (not what layouts / masters pass down) and cannot check text overflow; the
+the font and `lang` written on each run (not what layouts / masters pass down) and cannot check text overflow; `fact_check.py` does not read numbers written as words, Roman numerals or sums such as
+`1億2000万`; the
 trigger tests in `evals/` run only with Claude Code.
 
 **Troubleshooting**
@@ -190,6 +210,7 @@ trigger tests in `evals/` run only with Claude Code.
 | Hook command fails with exit 1 or 127 on Windows | No Git Bash | Install Git for Windows; the skill still works |
 | `lint_text.py` reports `NFC001` | Decomposed (NFD) text | Run again with `--fix-nfc` |
 | `pptx_check.py` reports `FONT` though the slide looks right | Font comes from the layout / master, not set on the run | Look at the slide; if right, ignore that item |
+| `fact_check.py` reports `1234` as missing or added, but the Vietnamese text writes `1.234` | A dot followed by exactly 3 digits is read as a thousands separator, so 1234; here it is a decimal | Run again with `--from en`, or add `--ignore` for that number |
 
 **Tests** (from `plugins/writing-style/`):
 
@@ -197,9 +218,13 @@ trigger tests in `evals/` run only with Claude Code.
 python -I -B tests/test_style_remind.py      # hook, string tables, templates
 python -I -B tests/test_lint_text.py
 python -I -B tests/test_pptx_check.py        # sample pptx files built inside the test
+python -I -B tests/test_fact_check.py        # includes false-alarm cases
 python -I -B tests/red_proof_style_remind.py # 8 deliberately broken hooks must FAIL
 python -I -B tests/red_proof_pptx_check.py
+python -I -B tests/red_proof_fact_check.py   # 8 deliberately wrong versions must be caught
+python -I -B tests/test_writing_style_files.py
+python -I -B tests/red_proof_files.py
 ```
 
 Run on 02/12/2026 (Windows 10, Python 3.12.6): `test_style_remind.py` 41 tests OK (2 skipped: POSIX permission checks);
-`test_lint_text.py` 17 tests OK; `test_pptx_check.py` 14 tests OK.
+`test_lint_text.py` 17 tests OK; `test_pptx_check.py` 14 tests OK; `test_fact_check.py` 23 tests OK.

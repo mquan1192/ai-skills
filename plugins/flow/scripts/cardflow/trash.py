@@ -7,6 +7,7 @@ Usage (through flow.py, or alone for tests):
   flow.py trash list [--days N]
   flow.py trash restore <id|path>... [--dry-run]
   flow.py trash purge [--days N] [--dry-run]
+  flow.py trash scan [--days N] [--limit N] [--offset N] [--json] [--out FILE]
   python trash.py --root <project> <command> ...
 
 Layout: an item goes to <paths.trash>/<yyyyMMdd>/<its path relative to the project> (default paths.trash is
@@ -23,6 +24,21 @@ Safety rules
 - restore never overwrites, refuses items older than the keep window (trash.keep_days, default 7) and checks every
   log entry with the move rules again (the log is a text file anyone can edit).
 - purge is the only command that deletes, and only day folders (yyyyMMdd) older than --days.
+- move also refuses every path of the never-list (config trash.scan.never: globs or path prefixes; an entry covers
+  itself and everything below it, and a folder holding it) - the never-list holds whatever must not be cleaned up.
+  An entry that is not a plain path below the project ("", ".", "../x", "/x", "C:x") is a config error: every move,
+  restore and scan is refused until it is fixed (fail closed).
+- scan is read-only: it lists clean-up CANDIDATES and never moves, deletes or writes anything in the project (it
+  writes --out only when the caller names that file: a file inside the project, reached through no link, not in a
+  protected place, and either new or a list scan wrote before). Candidate kinds: EMPTY_TASK (a task folder without any file),
+  EXTRACTED (a folder named in trash.scan.extracted_dirs) and TEMP (a file matching trash.scan.temp_patterns), only
+  when the newest change inside is older than trash.scan.older_days (--days overrides). Every candidate must pass the
+  same refusal rules as move and must not be in the never-list; a refused candidate is not printed, only counted
+  ("skipped"). Links are never followed; .git, the trash folder and zones.ignore folders are not entered.
+  Config keys (all optional): trash.scan.older_days 14, trash.scan.task_folders "" (globs relative to the project
+  root, e.g. "work/*/*"; empty and paths.tasks set -> "<paths.tasks>/*/*"; both empty -> no task folders),
+  trash.scan.temp_patterns ["*.tmp", "_tmp*", "~$*"], trash.scan.extracted_dirs ["_extracted"], trash.scan.never [].
+  Exit 0 also when candidates exist (scan only reads); exit 2 for a wrong option or config value.
 - Output names paths, sizes and ids; file contents are never read for output.
 Moves use os.replace (same volume); across volumes: copy, verify size + SHA-256 of every file, then remove the source.
 A log line is written only after its move succeeded. Standard library only, Python 3.8+.
@@ -32,6 +48,7 @@ import datetime
 import errno
 import fnmatch
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -54,6 +71,14 @@ DEFAULT_TRASH = ".workflow/trash"
 OLD_DEFAULT_TRASH = "_trash"                # schema 1 config files
 OLD_DEFAULT_SCRIPTS = "scripts/process"
 DEFAULT_KEEP_DAYS = 7
+DEFAULT_OLDER_DAYS = 14
+DEFAULT_TEMP = ["*.tmp", "_tmp*", "~$*"]
+DEFAULT_EXTRACTED = ["_extracted"]
+DEFAULT_IGNORE = [".git", "node_modules", "__pycache__", ".pytest_cache"]   # zones.ignore default
+SCAN_DEFAULT_LIMIT = 20
+SCREEN_LINES = 40
+SCAN_FIXED_LINES = 6                       # summary, header, "more", two "next" lines, "full list"
+JSON_MAX_CHARS = 29000
 LOG_NAME = "TRASH-LOG.md"
 LOG_HEADER = ("# TRASH-LOG\n\nWritten by flow trash, one line per action. Size is in bytes.\n\n"
               "| Time | Action | Id | Original path | Trash path | Size | Reason | By |\n"
@@ -157,6 +182,14 @@ def protected_hit(rel, entry):
     return overlaps(rel, entry)
 
 
+def never_reason(project, rel):
+    """The trash.scan.never entry that covers rel ('/' separators), else None."""
+    for entry in project.never:
+        if protected_hit(rel, entry):
+            return entry
+    return None
+
+
 def protection(project, rel):
     """Reason why rel ('/' separators) may never be moved, else None."""
     if any(p.lower() == ".git" for p in rel.split("/")):
@@ -226,6 +259,31 @@ class Project(object):
         keep = data.get("trash", {}).get("keep_days") if isinstance(data.get("trash"), dict) else None
         valid = isinstance(keep, int) and not isinstance(keep, bool) and keep >= 1
         self.keep_days = keep if valid else DEFAULT_KEEP_DAYS
+        trash_cfg = data.get("trash") if isinstance(data.get("trash"), dict) else {}
+        self.scan_raw = trash_cfg.get("scan")
+        self.tasks_value = paths.get("tasks")
+        zones = data.get("zones") if isinstance(data.get("zones"), dict) else {}
+        ignore = zones.get("ignore")
+        self.ignore_names = [i.lower() for i in ignore if isinstance(i, str)] \
+            if isinstance(ignore, list) else list(DEFAULT_IGNORE)
+        self.never, self.never_error = [], None
+        if self.scan_raw is not None and not isinstance(self.scan_raw, dict):
+            self.never_error = "trash.scan is not an object; fix it in %s" % CONFIG_REL
+        elif isinstance(self.scan_raw, dict) and self.scan_raw.get("never") is not None:
+            never = self.scan_raw.get("never")
+            if not isinstance(never, list) or any(not isinstance(n, str) for n in never):
+                self.never_error = "trash.scan.never must be a list of paths or globs (text); fix it in %s" \
+                    % CONFIG_REL
+            else:
+                # fail closed: an entry that is not a plain path below the project ("", ".", "../x", "/x", "C:x")
+                # would protect nothing, so the whole list is a config error and every move / scan is refused
+                for entry in never:
+                    try:
+                        self.never.append("/".join(clean_parts(entry, "trash.scan.never entry '%s'" % entry)))
+                    except Refused as exc:
+                        self.never, self.never_error = [], "%s; write a path below the project root such as " \
+                            "\"keep\" or \"**/in\" and fix it in %s" % (exc, CONFIG_REL)
+                        break
 
     def trash_path(self, trash_rel):
         return os.path.join(self.trash_dir, *trash_rel.split("/"))
@@ -247,9 +305,10 @@ def arg_parts(project, arg, cwd):
     return [p for p in rel.split(os.sep) if p]
 
 
-def check_parts(project, parts, must_exist=True):
+def check_parts(project, parts, must_exist=True, check_never=True):
     """(rel, full path) when the item may be moved there / from there; Refused otherwise. Links are checked on every
-    part that exists; the full path must be the item's real path."""
+    part that exists; the full path must be the item's real path. check_never=False is for scan, which tests the
+    never-list itself (to count it)."""
     if not parts:
         raise Refused("the project root itself")
     if any(BAD_NAME_RE.search(p) for p in parts):
@@ -258,6 +317,12 @@ def check_parts(project, parts, must_exist=True):
     reason = protection(project, rel)
     if reason:
         raise Refused(reason)
+    if check_never:
+        if project.never_error:
+            raise Refused(project.never_error)
+        hit = never_reason(project, rel)
+        if hit:
+            raise Refused("never-list (trash.scan.never): %s" % hit)
     full = os.path.join(project.base, *parts)
     cur = project.base
     for i, part in enumerate(parts):
@@ -293,6 +358,9 @@ def scan_tree(project, full, rel, check_names=True):
                         reason = protection(project, erel)
                         if reason:
                             raise Refused("holds %s" % reason)
+                        hit = never_reason(project, erel)
+                        if hit:
+                            raise Refused("holds never-list (trash.scan.never): %s" % hit)
                     if entry.is_dir(follow_symlinks=False):
                         stack.append((entry.path, erel))
                     else:
@@ -852,8 +920,272 @@ def cmd_purge(project, args, now):
     return code
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Scan (read-only)
+# ---------------------------------------------------------------------------------------------------------------
+
+class ScanConfig(object):
+    """trash.scan settings with their defaults; Usage names the key and how to fix it."""
+
+    def __init__(self, project, days):
+        raw = project.scan_raw
+        if raw is None:
+            raw = {}
+        if not isinstance(raw, dict):
+            raise Usage("trash.scan is not an object; fix it in %s" % CONFIG_REL)
+        if project.never_error:
+            raise Usage(project.never_error)
+        older = raw.get("older_days", DEFAULT_OLDER_DAYS)
+        if not isinstance(older, int) or isinstance(older, bool) or older < 0:
+            raise Usage("trash.scan.older_days must be a whole number, 0 or more; fix it in %s" % CONFIG_REL)
+        self.older_days = days if days is not None else older
+        self.temp = self.text_list(raw, "temp_patterns", DEFAULT_TEMP, False)
+        self.extracted = self.text_list(raw, "extracted_dirs", DEFAULT_EXTRACTED, True)
+        pattern = raw.get("task_folders", "")
+        if not isinstance(pattern, str):
+            raise Usage("trash.scan.task_folders must be text (a glob such as \"work/*/*\"); fix it in %s" % CONFIG_REL)
+        if not pattern.strip():
+            tasks = project.tasks_value
+            if isinstance(tasks, str) and tasks.strip():
+                try:
+                    pattern = "/".join(clean_parts(tasks, "paths.tasks")) + "/*/*"
+                except Refused as exc:
+                    raise Usage("%s; fix paths.tasks in %s" % (exc, CONFIG_REL))
+            else:
+                pattern = ""
+        self.task_segments = []
+        if pattern.strip():
+            try:
+                self.task_segments = [s.lower() for s in clean_parts(pattern, "trash.scan.task_folders")]
+            except Refused as exc:
+                raise Usage("%s; fix it in %s" % (exc, CONFIG_REL))
+
+    @staticmethod
+    def text_list(raw, key, default, names_only):
+        value = raw.get(key, default)
+        bad = not isinstance(value, list) or any(not isinstance(v, str) or not v.strip() for v in value)
+        if not bad and names_only:
+            bad = any("/" in v or "\\" in v for v in value)
+        if bad:
+            raise Usage("trash.scan.%s must be a list of %s (text); fix it in %s"
+                        % (key, "folder names" if names_only else "name patterns", CONFIG_REL))
+        return [v.strip().lower() for v in value]
+
+    def is_temp(self, name):
+        low = name.lower()
+        return any(fnmatch.fnmatchcase(low, p) for p in self.temp)
+
+    def is_extracted(self, name):
+        low = name.lower()
+        return any(fnmatch.fnmatchcase(low, p) for p in self.extracted)
+
+    def is_task(self, rel):
+        parts = rel.lower().split("/")
+        return bool(self.task_segments) and len(parts) == len(self.task_segments) and \
+            all(fnmatch.fnmatchcase(a, b) for a, b in zip(parts, self.task_segments))
+
+
+def newest_mtime(path):
+    """Newest modification time of a file, or of a folder, its sub-folders and files (links are not followed)."""
+    newest = os.lstat(path).st_mtime
+    if os.path.isdir(path) and not is_link(path):
+        for base, names, fnames in os.walk(path, followlinks=False):
+            for name in names + fnames:
+                try:
+                    newest = max(newest, os.lstat(os.path.join(base, name)).st_mtime)
+                except OSError:
+                    pass
+    return newest
+
+
+def holds_file(path):
+    """True when a folder holds a file or a link anywhere below it (only folders -> False)."""
+    for base, names, fnames in os.walk(path, followlinks=False):
+        if fnames or any(is_link(os.path.join(base, n)) for n in names):
+            return True
+    return False
+
+
+def scan_candidates(project, cfg, now_ts):
+    """([candidate dicts], counters): candidates older than cfg.older_days that pass the move rules."""
+    older_secs = cfg.older_days * 86400
+    counters = {"never": 0, "protected": 0, "newer": 0}
+    found = []
+
+    def consider(kind, rel, full):
+        if never_reason(project, rel):
+            counters["never"] += 1
+            return
+        try:
+            check_parts(project, rel.split("/"), check_never=False)
+            size, _files = scan_tree(project, full, rel)
+            newest = newest_mtime(full)
+        except Refused as exc:
+            counters["never" if str(exc).startswith("holds never-list") else "protected"] += 1
+            return
+        except OSError:
+            counters["protected"] += 1
+            return
+        if now_ts - newest <= older_secs:
+            counters["newer"] += 1
+            return
+        found.append({"kind": kind, "path": rel, "bytes": size, "age_days": int((now_ts - newest) // 86400)})
+
+    stack = [(project.base, "")]
+    while stack:
+        folder, frel = stack.pop()
+        try:
+            with os.scandir(folder) as handle:
+                entries = sorted(handle, key=lambda e: e.name)
+        except OSError:
+            continue
+        for entry in entries:
+            name = entry.name
+            rel = frel + "/" + name if frel else name
+            if name.lower() == ".git" or name.lower() in project.ignore_names \
+                    or rel.lower() == project.trash_rel.lower():
+                continue
+            if is_link(entry.path):          # never followed; a link that looks like a candidate counts as refused
+                if cfg.is_temp(name) or cfg.is_extracted(name) or cfg.is_task(rel):
+                    counters["protected"] += 1
+                continue
+            try:
+                is_dir = entry.is_dir(follow_symlinks=False)
+            except OSError:
+                continue
+            if not is_dir:
+                if cfg.is_temp(name):
+                    consider("TEMP", rel, entry.path)
+            elif cfg.is_extracted(name):
+                consider("EXTRACTED", rel, entry.path)
+            elif cfg.is_task(rel) and not holds_file(entry.path):
+                consider("EMPTY_TASK", rel, entry.path)
+            else:
+                stack.append((entry.path, rel))
+    found.sort(key=lambda c: c["path"].lower())
+    return found, counters
+
+
+def scan_summary(found, counters):
+    return "trash scan: %d candidate(s), %d bytes; skipped: never-list %d, protected %d, newer %d" % (
+        len(found), sum(c["bytes"] for c in found), counters["never"], counters["protected"], counters["newer"])
+
+
+def scan_row(c):
+    return "%-10s %s  %s  %dd" % (c["kind"], c["path"], human(c["bytes"]), c["age_days"])
+
+
+OUT_MARKS = ("trash scan:", '{"tool": "trash scan"')     # first bytes of a list that scan itself wrote
+
+
+def written_by_scan(path):
+    """True when the file at path starts like a list that trash scan wrote (text or --json)."""
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as handle:
+            head = handle.read(64)
+    except OSError:
+        return False
+    return head.startswith(OUT_MARKS)
+
+
+def check_out_path(project, arg, cwd):
+    """Full path for --out: a file inside the project, reached through no link, not in a place the project
+    protects; an existing file only when scan wrote it before. Refused otherwise (nothing is written)."""
+    if not str(arg).strip():
+        raise Refused("--out is empty")
+    full = os.path.abspath(os.path.join(cwd, str(arg)))
+    rel = under(full, project.root)
+    base = project.root
+    if rel is None:
+        rel, base = under(full, project.base), project.base
+    if rel is None:
+        raise Refused("--out must be a file inside the project; give a path such as .workflow/scan.txt")
+    rel = rel.replace(os.sep, "/")
+    parts = [p for p in rel.split("/") if p]
+    if not parts:
+        raise Refused("--out: the project root itself")
+    reason = protection(project, "/".join(parts))
+    if reason:
+        raise Refused("--out: %s" % reason)
+    cur = base
+    for part in parts:
+        cur = os.path.join(cur, part)
+        if is_link(cur):
+            raise Refused("--out goes through a link (symlink / junction): %s" % shown(arg))
+    if os.path.isdir(full):
+        raise Refused("--out is a folder; give a file name")
+    if not os.path.isdir(os.path.dirname(full)):
+        raise Refused("--out: the folder does not exist")
+    if os.path.lexists(full) and not written_by_scan(full):
+        raise Refused("--out: %s already exists and was not written by trash scan; give a new file name"
+                      % shown(arg))
+    return full
+
+
+def cmd_scan(project, args, now, cwd):
+    cfg = ScanConfig(project, args.days)
+    if cfg.older_days < 0:
+        raise Usage("--days must be 0 or more")
+    limit = SCAN_DEFAULT_LIMIT if args.limit is None else args.limit
+    if limit < 1:
+        raise Usage("--limit must be 1 or more")
+    if args.offset < 0:
+        raise Usage("--offset must be 0 or more")
+    out_path = check_out_path(project, args.out, cwd) if args.out is not None else None
+    found, counters = scan_candidates(project, cfg, now.timestamp())
+    summary = scan_summary(found, counters)
+    days_opt = " --days %d" % args.days if args.days is not None else ""
+    next_cmd = 'flow.py trash move <paths...> --reason "<why>" --dry-run'
+
+    def more_cmd(shown_count):
+        return "flow.py trash scan --offset %d --limit %d%s" % (args.offset + shown_count, limit, days_opt)
+
+    page = found[args.offset:args.offset + min(limit, SCREEN_LINES - SCAN_FIXED_LINES)]
+    if args.json:
+        def render(items):
+            left = len(found) - (args.offset + len(items))
+            payload = {"summary": {"candidates": len(found), "bytes": sum(c["bytes"] for c in found),
+                                   "skipped": counters, "older_days": cfg.older_days},
+                       "items": items, "offset": args.offset, "more": left > 0,
+                       "more_command": more_cmd(len(items)) if left > 0 else None,
+                       "next": next_cmd if found else None,
+                       "full_list": shown(args.out) if out_path else None}
+            return json.dumps(payload, ensure_ascii=True)
+        while len(render(page)) > JSON_MAX_CHARS and page:
+            page.pop()
+        text = render(page)
+        full_text = json.dumps({"tool": "trash scan", "summary": {"candidates": len(found), "bytes": sum(c["bytes"] for c in found),
+                                            "skipped": counters, "older_days": cfg.older_days},
+                                "items": found}, ensure_ascii=True)
+    else:
+        left = len(found) - (args.offset + len(page))
+        lines = [summary]
+        if page:
+            lines.append("kind       path  size  age")
+            lines.extend(scan_row(c) for c in page)
+        if left > 0:
+            lines.append("more: %d candidate(s) not shown; next page: %s" % (left, more_cmd(len(page))))
+        if found:
+            lines.append("next: %s" % next_cmd)
+            lines.append("note: move only after the approver confirms.")
+        text = "\n".join(lines)
+        full_text = "\n".join([summary] + [scan_row(c) for c in found])
+    if out_path:
+        try:
+            with open(out_path, "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(full_text + "\n")
+        except OSError as exc:
+            out("ERROR: --out cannot be written (%s)" % exc.__class__.__name__)
+            return 1
+    for line in text.split("\n"):
+        out(line)
+    if out_path and not args.json:
+        out("full list: %s" % shown(args.out))
+    return 0
+
+
 def build_parser():
-    parser = argparse.ArgumentParser(prog="flow.py trash", description="Move to trash, list, restore, purge.")
+    parser = argparse.ArgumentParser(prog="flow.py trash", description="Move to trash, list, restore, purge, scan.")
     sub = parser.add_subparsers(dest="command")
     sub.required = True
     move = sub.add_parser("move", help="move files or folders to the trash")
@@ -869,6 +1201,12 @@ def build_parser():
     purge = sub.add_parser("purge", help="delete trash day folders older than --days")
     purge.add_argument("--days", type=int)
     purge.add_argument("--dry-run", action="store_true")
+    scan = sub.add_parser("scan", help="list clean-up candidates (read-only)")
+    scan.add_argument("--days", type=int)
+    scan.add_argument("--limit", type=int)
+    scan.add_argument("--offset", type=int, default=0)
+    scan.add_argument("--json", action="store_true")
+    scan.add_argument("--out")
     return parser
 
 
@@ -890,6 +1228,8 @@ def main(argv, root, now=None, cwd=None):
             return cmd_list(project, args, now)
         if args.command == "restore":
             return cmd_restore(project, args, now, cwd)
+        if args.command == "scan":
+            return cmd_scan(project, args, now, cwd)
         return cmd_purge(project, args, now)
     except Usage as exc:
         out("USAGE: %s" % exc)

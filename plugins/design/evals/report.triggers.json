@@ -13,7 +13,7 @@
       "id": "report-vi-t02",
       "lang": "vi",
       "should_trigger": true,
-      "query": "Từ file sales.csv vẽ biểu đồ cột doanh thu theo tháng để chèn vào báo cáo, xuất SVG tĩnh"
+      "query": "Làm báo cáo dữ liệu từ metrics.csv gồm bảng tóm tắt và một biểu đồ đường, trình bày khổ A4 để in."
     },
     {
       "id": "report-vi-t03",
@@ -141,7 +141,7 @@
       "id": "report-ja-t02",
       "lang": "ja",
       "should_trigger": true,
-      "query": "sales.csvから売上の棒グラフを作って、報告書に貼れる静的なSVGで出力してください。"
+      "query": "metrics.csvからデータレポートを作って、サマリー表と折れ線グラフを入れ、A4で印刷できる体裁にしてください。"
     },
     {
       "id": "report-ja-t03",

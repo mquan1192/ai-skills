@@ -19,7 +19,8 @@ Always with a word, never an icon instead of a sentence. Old records keep their 
 
 - **Measure:** LEAD measures the context of the receiving session before each handoff; every session measures again at
   `[DONE]`.
-- **Threshold** `context.warn_tokens` (default 200,000 tokens):
+- **Threshold** `context.warn_tokens` (default 200,000 tokens), or a percent of the window: `context.window_tokens`
+  (the window size, which differs by model, e.g. 200000 or 400000) with `warn_percent` / `strong_percent`:
   - above it and no task `doing` or `waiting`: write a queue note and ask for a clear; SECRETARY (or LEAD) adds the line
     `Needs clear: <session>` to the batched report; the approver types the command;
   - above it with work in progress: write a queue note and ask for a compact.
@@ -28,15 +29,22 @@ Always with a word, never an icon instead of a sentence. Old records keep their 
   context is above the threshold, or it is end of day.
 - **Before clearing:** at most 10 lines in `QUEUE_<ROLE>.md` (status of each task, result files with versions, open questions
   and who is awaited, open requests, "cleared at ..."); lessons in `NOTES_<ROLE>.md`; close the open step in the step log.
-- **Reminder hook** `flow_context.py` (config `context.enabled`): once per level and session it prints one short line.
-  It never blocks and reads only the size of the session's own transcript.
+- **Reminder hook** `flow_context.py` (config `context.enabled`): once per level and session it prints one short line
+  that says what to do (nothing open: note it, then clear; work open: note it, then compact). It never blocks and
+  reads only the size of the session's own transcript.
+- **Clear tool of the desktop app:** a session may clear only itself (`session_id` "self"). Hook `flow_clearguard.py`
+  enforces it when `clearguard.enabled` is true (off by default); without Python the hook cannot run and does not
+  block. In the CLI there is no such tool: the user types `/clear`.
+- **Compact instructions:** `setup/install.py --with-compact` adds what a summary must keep to `CLAUDE.md`
+  (`templates/compact-instructions.md`, solo or team part).
 
 ## 3. File sizes
 
 - Files read at the start of a task (common notices, `QUEUE_<ROLE>.md`, `STATUS.md`, briefs): at most `team.limits.start_file_kb`
   (default 10 KB) each; skill files do not count.
 - The main rules file (`CLAUDE.md` or equivalent): at most `team.limits.rules_file_kb` (default 25 KB). Near the limit move
-  details into a skill or reference file.
+  details into a skill or reference file. `flow.py preload` measures everything loaded every turn (the `preload`
+  limits; `/flow-lead` section 7).
 - `NOTES_<ROLE>.md` is pruned to 10 KB at the retro.
 
 ## 4. Rule publishing and history

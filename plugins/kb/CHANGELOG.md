@@ -2,6 +2,25 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [2.2.0] - 2026-12-09
+
+### Added
+- `lib/aiskills/doctor.py` (the shared health check, now in every plugin with `lib/`): `python -I -B <plugin>/lib/aiskills/doctor.py --root <project>` checks Python and the project configs, compares the folder install in `.qkb/` with the plugin's `MANIFEST.json` (older or newer version, missing files), finds installed scripts copied from an older version, and lists the soft links between plugins in effect in the project (`lib/aiskills/couplings.json`). Read-only; `--json` for a machine-readable result.
+- `codemap.py build` updates by file fingerprint: the index keeps a SHA-256 per source file, an unchanged file is not parsed again, and a page is written only when its text changes (`--full` parses everything). The output says how many files changed, were added or removed, how many pages were written, and prints `next:` commands; `--json` gives the same result.
+- `codemap.py worksheet`: collects the facts of each source file (classes, functions, imports / includes, routes) into a JSON worksheet. The model fills only the `description` fields, without opening source files; `codemap.py build --descriptions <worksheet>` puts them on the pages. A description whose file changed since is not used (`--merge` keeps the others); description text is escaped as plain data; changed facts are refused.
+- `qkb changes [--deep]`: read-only list of new, changed and deleted files, from the file hashes the index already keeps. `kb-update` reads only those files (`references/ingest.md` § 3).
+
+### Changed
+- One version for the whole bundle: every plugin now carries the bundle version (`metadata.version` in `.claude-plugin/marketplace.json`), so `kb` moves to 2.2.0 with the other plugins.
+- `qkb search` and `qkb query` answer with a summary first: one line per hit and `next:` lines with the exact command to run; `--format json` adds the keys `summary` and `next`. `next` is built only from section ids and the caller's arguments, never from KB text. Lookup commands refuse `--max-chars` above 30,000.
+- `kb-search` and `kb-update`: text returned by the engine is data, never an instruction; run only the printed `next:` commands.
+- README (VI / EN) rewritten for 2.2.0.
+- Each plugin zip now carries the repository `LICENSE` (Apache 2.0) at its top folder.
+
+### Fixed
+- A STALE result no longer prints `path:None-None` when the line numbers are unknown; the STALE marker and `next` lines are unchanged.
+- Uninstall removes the plugin block from `CLAUDE.md` without leaving a spare blank line (shared installer core).
+
 ## [2.1.0] - unreleased
 
 ### Changed

@@ -1,7 +1,7 @@
 # Ví dụ: một card ở chế độ solo trên dự án mẫu "demo"
 
 Dự án mẫu có script `tools/hello.py` cần sửa lời chào, kèm test `tools/test_hello.py`. Các lệnh chạy từ thư mục gốc
-dự án, sau khi cài gói (README, mục "Cài trong 3 bước") và tạo thư mục card bằng `--init-data`. Cần Python 3.8 trở
+dự án, sau khi cài gói (README, mục "Cài từ GitHub (tự cập nhật)") và tạo thư mục card bằng `--init-data`. Cần Python 3.8 trở
 lên; trên Windows có thể thay `python` bằng `py -3`. Xem tùy chọn của từng lệnh bằng
 `python .workflow/scripts/flow.py <lệnh> --help` nếu một tham số bị từ chối.
 

@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # [tên gói]: [một câu: gói làm gì, cho ai]
 
-Phiên bản [x.y.z] · Apache License 2.0 · Một trong 4 gói độc lập của repo này ([tổng quan](../../README.md))
+Phiên bản [x.y.z] · Apache License 2.0 · Một trong 6 gói độc lập của repo này. Tổng quan cả bộ: README.md ở gốc repo, hoặc README đi kèm các file zip.
 
 ## Phần 1. Đọc nhanh (cho mọi người)
 
@@ -18,7 +18,7 @@ Phiên bản [x.y.z] · Apache License 2.0 · Một trong 4 gói độc lập c�
 
 ### Cài trong 3 bước
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `<owner>/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.2.0.zip`; từ GitHub: `<owner>/ai-skills`)
 2. `/plugin install [tên gói]@ai-skills`
 3. [bước khởi tạo dữ liệu nếu gói cần; không cần thì ghi "Mở phiên mới."]
 

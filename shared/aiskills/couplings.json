@@ -1,0 +1,20 @@
+{
+  "note": "Soft links between the plugins, read by doctor.py. Each plugin runs alone; a link only hands one step to another plugin when it is there. 'without' says what the skill does when it is not. Edit here (shared/aiskills/), never the copies. Keep it in line with the SKILL.md lines named in 'where'.",
+  "state_dirs": [".qkb", ".workflow", ".design"],
+  "plugins": {
+    "kb": {"state": ".qkb", "skills": ["kb-search", "kb-update", "kb-engine"]},
+    "flow": {"state": ".workflow", "skills": ["flow-card", "flow-team", "flow-lead"]},
+    "writing-style": {"skills": ["writing-style", "digest"]},
+    "design": {"state": ".design", "skills": ["design-web", "design-report", "design-chart", "design-diagram"]}
+  },
+  "links": [
+    {"from": "flow:flow-card", "to": "writing-style", "step": "reports to the user",
+     "without": "flow-card writes the report itself, short and plain", "where": "plugins/flow/skills/flow-card/SKILL.md"},
+    {"from": "flow:flow-card", "to": "kb:kb-search", "step": "facts looked up in the KB first",
+     "without": "flow-card reads the project files directly", "where": "plugins/flow/skills/flow-card/SKILL.md"},
+    {"from": "flow:flow-team", "to": "writing-style", "step": "reports and documents",
+     "without": "flow-team writes them itself", "where": "plugins/flow/skills/flow-team/SKILL.md"},
+    {"from": "design:report", "to": "writing-style", "step": "wording, argument, numbers in sentences",
+     "without": "design:report keeps to plain, short sentences", "where": "plugins/design/skills/report/SKILL.md"}
+  ]
+}

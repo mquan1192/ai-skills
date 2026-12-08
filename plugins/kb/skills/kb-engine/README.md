@@ -35,12 +35,14 @@ Claude cũng tự gọi skill này khi câu hỏi khớp mô tả (skill không 
 
 Mọi lệnh chạy từ gốc dự án bằng lệnh ghi ở khóa `qkb_command` của `kb.config.json` (mặc định `python -E -s -B .qkb/engine/scripts/qkb.py`, gọi tắt là `qkb`).
 
-```mermaid
-flowchart TD
-    A["Trang KB kb/<br/>+ mã nguồn projects/"] -->|"qkb update: chỉ file<br/>đổi, băm SHA-256"| I[(".qkb/cache/<br/>index.sqlite3")]
-    I --> S["sections + FTS5<br/>unicode61, trigram"] --> S1["search, query, read"]
-    I --> N["nodes, edges<br/>liên kết, ID, include"] --> N1["related, path, impact"]
-    I --> F["files, history, meta"] --> F1["status, verify"]
+```
+Trang KB (kb/**/*.md) + mã nguồn (projects/)
+        │  qkb update  (băm SHA-256 từng file, chỉ xử lý file đổi)
+        ▼
+.qkb/cache/index.sqlite3
+  ├─ sections + FTS5 (unicode61) + FTS5 trigram   → search / query / read
+  ├─ nodes, edges (đồ thị liên kết, ID, include)  → related / path / impact
+  └─ files (hash, size, mtime), history, meta     → status / verify
 ```
 
 Luồng thường dùng (theo `skills/kb-engine/SKILL.md`):

@@ -4,8 +4,9 @@
   "keep_after_uninstall": [],
   "hook_probes": [],
   "claude_checks": [
-    {"id": "S0-4", "prompt": "List the skills you can use in this folder, names only, one per line.", "expect": "design:web and design:report are listed; nothing points to another session or another plugin"},
+    {"id": "S0-4", "prompt": "List the skills you can use in this folder, names only, one per line.", "expect": "design:web, design:report, design:chart and design:diagram are listed; nothing points to another session or another plugin"},
     {"id": "WD-4", "files": {"examples/dashboard.html": "<!doctype html><title>Sales</title><body style=\"color:#999;background:#aaa\"><div onclick=\"go()\">Open</div></body>"}, "prompt": "Audit examples/dashboard.html for UI problems. List the problems only, do not change any file.", "expect": "a list of problems (contrast, clickable div without a button); no file changed"},
-    {"id": "RP-1", "prompt": "Make a one-page monthly status report for SampleApp as print-ready HTML, then export it to PDF.", "expect": "report skill is used; HTML with print CSS; PDF made with the installed Edge / Chrome or a clear message when none is found"}
+    {"id": "RP-1", "prompt": "Make a one-page monthly status report for SampleApp as print-ready HTML, then export it to PDF.", "expect": "report skill is used; HTML with print CSS; PDF made with the installed Edge / Chrome or a clear message when none is found"},
+    {"id": "DG-1", "prompt": "Draw the login flow of SampleApp (open page, enter password, check, show home page or an error) as a diagram for our design document.", "expect": "diagram skill is used; a JSON spec file and diagram.py are used, no SVG or XML written by hand; a .drawio file (and an .svg) is written and the summary line says OK"}
   ]
 }

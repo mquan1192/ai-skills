@@ -2,7 +2,8 @@
   "name": "ai-skills",
   "owner": {"name": "mquan1192", "url": "https://github.com/mquan1192"},
   "metadata": {
-    "description": "Bốn gói skill cho Claude Code, chạy riêng hoặc cùng nhau. | Four Claude Code plugins that run alone or together: project knowledge, card workflow, writing style, design."
+    "description": "Sáu gói skill cho Claude Code, chạy riêng hoặc cùng nhau. | Six Claude Code plugins that run alone or together: project knowledge, card workflow, writing style, design, review, code.",
+    "version": "2.2.0"
   },
   "plugins": [
     {
@@ -26,7 +27,19 @@
     {
       "name": "design",
       "source": "./plugins/design",
-      "description": "Nhóm skill thiết kế; web: thiết kế, soát và hoàn thiện giao diện web; report: thiết kế, xuất PDF và soát báo cáo in. | Design skills; web: design, audit and polish web user interfaces; report: design, export to PDF and check printed reports.",
+      "description": "Nhóm skill thiết kế; web: thiết kế, soát và hoàn thiện giao diện web; report: thiết kế, xuất PDF và soát báo cáo in; chart: vẽ biểu đồ từ file CSV / Excel; diagram: vẽ sơ đồ ra SVG, draw.io hoặc Mermaid. | Design skills; web: design, audit and polish web user interfaces; report: design, export to PDF and check printed reports; chart: draw charts from CSV / Excel files; diagram: draw diagrams as SVG, draw.io or Mermaid.",
+      "category": "development"
+    },
+    {
+      "name": "review",
+      "source": "./plugins/review",
+      "description": "Review chỉ đọc; design: tài liệu thiết kế đầy đủ, nhất quán, truy vết yêu cầu - thiết kế - code; code: thay đổi code theo quy tắc dự án và yêu cầu card / ticket; báo cáo lỗi có mức độ. | Read-only review; design: design documents for completeness, consistency, traceability from requirement to code; code: code changes against project rules and card / ticket requirements; findings with severity.",
+      "category": "development"
+    },
+    {
+      "name": "code",
+      "source": "./plugins/code",
+      "description": "Kỷ luật khi làm code: gỡ lỗi, thay đổi nhỏ có bằng chứng, dựng script cho việc lặp. | Coding discipline: debugging, small changes with evidence, scripts for repeated tasks.",
       "category": "development"
     }
   ]

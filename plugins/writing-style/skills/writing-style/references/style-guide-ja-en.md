@@ -29,6 +29,14 @@ Chi tiết cho các nguyên tắc chính của `SKILL.md`. Glossary và quy tắ
 - Chủ thể: thay động từ kiểu dịch che chủ thể bằng câu nêu ai / cái gì làm gì (「この結果は X を示唆している」→「測定値が X であることから、Y と判断できる」). Không あなた — dùng 利用者, 担当者, 開発者. Không 「AI」「ツール」「システム」 mơ hồ khi đã có tên sản phẩm, mô-đun hay lớp.
 - Thuật ngữ: glossary dự án (khóa `glossary`) trước, sau đó là từ dịch quen dùng trong ngành; katakana đã cố định trong glossary giữ nguyên.
 - Không câu chỉ để nối như 「以上をまとめると」「ここまで見てきたように」 khi sau đó không có gì mới.
+- **Mạch văn tiếng Nhật** (cách áp các file `flow-*.md` cho tiếng Nhật, kể cả bản dịch sang tiếng Nhật):
+  - Câu chủ đề đứng đầu đoạn (木下是雄『理科系の作文技術』 4.3 トピック・センテンス).
+  - Tránh 逆茂木型 ở hai cấp. Cấp câu (木下 5.2 文の構造－逆茂木型の文): không chồng nhiều mệnh đề bổ nghĩa dài trước một danh từ. Cấp bài văn (木下 5.3 文章の流れ－逆茂木型の文章): không đi từ các chuyện cành lá rồi mới tới thân; kết luận trước, rồi lý do và ví dụ.
+  - Nói ý chính trước, chi tiết ở các câu sau; không gắn mệnh đề bổ nghĩa vào một từ đang nằm trong mệnh đề bổ nghĩa khác; mở câu sau bằng phần đã biết.
+  - Thứ tự bổ ngữ và テン theo 本多勝一『日本語の作文技術』, chương 修飾の順序 và 句読点のうちかた (tiết 「テンの二大原則」を検証する): 「法則１ 節を先にし、句をあとにする」「法則２ 長い修飾語は前に、短い修飾語は後に。」「法則３ 大状況から小状況に、重大なものから重大でないものに」「法則４ 親和度（なじみ）の強弱による配置転換」; 「原則１ 長い修飾語が２つ以上あるとき、その境界にテンを打つ」「原則２ 語順が逆順の場合にテンを打つ」. Ở 原則２, テン đặt sau bổ ngữ ngắn được đưa lên.
+  - Cách skill áp 法則４: khi hai từ dễ dính nghĩa với nhau mà không bổ nghĩa cho nhau, đổi chỗ để chúng không đứng cạnh nhau.
+  - は cho phần đã biết; が hoặc vị trí ngay trước vị ngữ cho phần mới.
+  - 接続詞 chọn theo quan hệ (bảng ở `flow-connectives.md` § 3); không xâu câu bằng 「そして」「また」 khi quan hệ thật là nhân quả hay tương phản. Cảnh giác với trợ từ nối 「が」: khi quan hệ không phải tương phản thì tách câu hoặc dùng từ đúng nghĩa. Lời đệm lịch sự trong mail (「恐れ入りますが」) giữ nguyên.
 - **Khoảng trắng — chỉ ở file tài liệu mới** (thiết kế, đặc tả, slide, báo cáo): khoảng trắng nửa cỡ giữa chữ Nhật và chữ / số La-tinh (「Python で書く」「約 3 倍」), không đặt cạnh 約物 (「（API）」「API、」). Văn bản chat, mail, ticket theo glossary và ví dụ giao tiếp của dự án; dạng cố định trong glossary dự án giữ nguyên; dịch hoặc sửa file có sẵn giữ quy ước của file đó (`style-guide-principles.md` § 0 mục 8).
 - Từ và cụm cần bỏ hoặc thay, bảng tự soát tiếng Nhật: `ng-vocab-ja.md`.
 

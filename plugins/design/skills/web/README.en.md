@@ -25,15 +25,14 @@ Command examples (plugin README): `/design:web audit the orders table` (lists pr
 
 ## 2. How it works
 
-```mermaid
-flowchart TD
-    A["Request + $ARGUMENTS<br/>task scope only"] --> B["1. Read the project:<br/>tokens, components,<br/>routes, tests"]
-    B --> C["2. Pick the mode, read<br/>only its references"]
-    C --> D["3. Design contract<br/>app or landing"]
-    D --> E["4. One small,<br/>coherent change"]
-    E --> F["Verify what is visible<br/>ui_lint, contrast_gate"]
-    F -->|"widen if needed"| E
-    F --> G["5. Report: files changed,<br/>checks run, limits"]
+```
+Request + $ARGUMENTS (task scope only)
+   │ 1. read the project: instructions, frontend structure, tokens, components, routes, tests
+   │ 2. pick the mode → read only that mode's reference files
+   │ 3. design contract: page type (app | landing), checks to pass
+   │ 4. one small coherent change → verify what is visible → widen only if needed
+   │    (ui_lint.py, contrast_gate.py when Python is there)
+   ▼ 5. report: files changed, checks run, limits
 ```
 
 Workflow (from `SKILL.md`):

@@ -1,6 +1,6 @@
 # Releasing
 
-Each plugin has its own version and its own release. Only the owner approves a release.
+The bundle has one version, and every plugin carries it. Only the owner approves a release.
 
 ## Before pushing v2
 
@@ -12,7 +12,7 @@ The repository is already public. Do this before the first push of v2, and again
 4. Check that GitHub secret scanning and push protection are on.
 5. Give the owner the clean receipt (counts, result, date). The owner's go-ahead depends on it.
 
-## Versions (SemVer, per plugin)
+## Versions (SemVer, one for the bundle)
 
 | Level | When |
 |---|---|
@@ -20,9 +20,20 @@ The repository is already public. Do this before the first push of v2, and again
 | MINOR | New skill, new mode, new config key with a default |
 | PATCH | Fixes and wording |
 
-- The version lives in three places that must be equal: `plugin.json`, `CHANGELOG.md`, `MANIFEST.json`. `tools/version_check.py` (part of `check.py`) compares them.
-- Do not put a version in the plugin entries of `marketplace.json`. One source only: the plugin's own manifest.
+- One version for the whole bundle: `metadata.version` of `.claude-plugin/marketplace.json`. Every plugin carries the same number in its three places: `plugin.json`, the first heading of `CHANGELOG.md`, `MANIFEST.json`. A plugin that did not change still takes the new number; its CHANGELOG says "no change". `tools/version_check.py` (part of `check.py`) compares all of them.
+- The level is the highest level of any plugin in the release (one plugin with a MAJOR change makes a MAJOR release).
+- Do not put a version in the plugin entries of `marketplace.json`.
 - Bump only at release, not in ordinary changes.
+
+## Tags
+
+| Tag | What | Made by |
+|---|---|---|
+| `vX.Y.Z` | The bundle release (the GitHub Release, the zips) | `git tag -a vX.Y.Z` |
+| `<plugin>--vX.Y.Z` | One plugin, for example `kb--v2.2.0` | `claude plugin tag plugins/<plugin>` (checks `plugin.json` against the marketplace entry) |
+
+- Tags before 2.2.0 used `<plugin>-vX.Y.Z` (one dash, for example `kb-v2.1.0`); they stay as they are. From 2.2.0 the two-dash form of `claude plugin tag` is used, so the command and the repository agree.
+- `tools/tag_check.py` checks the tags on `HEAD` (or `--tag`): `vX.Y.Z` must equal the bundle version, `<plugin>--vX.Y.Z` the plugin version; the old form for 2.2.0 or later is an error. `check.py` runs it on every call; `check.py --release` also requires a tag and makes the README check strict.
 
 ## CHANGELOG
 
@@ -32,7 +43,7 @@ A MAJOR release also has a Migration section: old name → new name, and the mig
 
 ## Release steps
 
-1. Branch, bump the three version places for the one plugin, update its `CHANGELOG.md`, then:
+1. Branch, set the new version in `marketplace.json` (`metadata.version`) and in the `plugin.json` and `CHANGELOG.md` of every plugin, then:
 
 ```bash
 python -I -B tools/build_manifest.py --write
@@ -41,7 +52,11 @@ python -I -B tools/check.py --require-terms
 
 2. PR, owner approves, merge.
 3. Run the full-history scan again ("Before pushing v2").
-4. Tag: `<plugin>-vX.Y.Z`, for example `kb-v2.1.0`.
+4. Tag the release commit: `vX.Y.Z`, and each plugin with `claude plugin tag plugins/<plugin>` (`<plugin>--vX.Y.Z`). Then run the release check; it must pass before the tags are pushed:
+
+```bash
+python -I -B tools/check.py --require-terms --release
+```
 5. Build one zip per plugin and a `.sha256` file next to it. Scan each zip:
 
 ```bash

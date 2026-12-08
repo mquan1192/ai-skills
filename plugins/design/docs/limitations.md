@@ -1,6 +1,6 @@
 # Known limits of design 2.0
 
-Table of contents: 1. What the values are · 2. What was and was not run · 3. Scripts · 4. Reference demos and the worked example · 5. The report skill
+Table of contents: 1. What the values are · 2. What was and was not run · 3. Scripts · 4. Reference demos and the worked example · 5. The report skill · 6. The diagram skill
 
 ## 1. What the values are
 
@@ -39,3 +39,13 @@ Table of contents: 1. What the values are · 2. What was and was not run · 3. S
 - **`svg_chart.py`** draws bar, grouped bar, line and stacked-bar charts only; label width is estimated, so very long category labels may overlap.
 - **Print tokens** are PROPOSED, like the web tokens; their colours are copied from the web light palette and a test keeps them equal. Contrast of the print colours on white was checked with `contrast_gate.py`.
 - **Activation**: `tests/report_triggers.json` lists prompts for a manual activation check against `web` and `writing-style`; the live run through Claude Code has not been done in this version.
+
+## 6. The diagram skill
+
+- **Text width is estimated** from character classes (Latin, narrow, wide, CJK) with a safety margin, not measured with the font. A label drawn with another font, or at another size, may be wider than its box. Open the SVG once before handing it over.
+- **Layout**: a layered layout for flow, block and state (layers by longest path, or one layer per group in a block diagram; order by barycentre; long edges kept on one line), a fixed column layout for sequence. It is a heuristic for small diagrams (9 nodes, 12 edges), not a general graph layout. When it cannot avoid an overlap it stops and names the node to move; it does not try every order.
+- **What the check covers**: node boxes, edge segments and label boxes of the SVG / draw.io layout. It does not check edge crossings (counted, warning W01 above 2), the colour contrast of a changed style, or how a viewer draws Mermaid.
+- **draw.io**: the file is plain XML (not compressed) with the same positions and edge waypoints. draw.io places edge labels itself, so a label may sit elsewhere than in the SVG. Checked by parsing the XML; not opened in the draw.io app in this version.
+- **Mermaid**: the `.md` / `.mmd` text follows the Mermaid syntax of `flowchart`, `stateDiagram-v2` and `sequenceDiagram`; the viewer lays it out. Not checked in a Mermaid viewer in this version. Dashed edges of a state diagram become solid (W03); the `external` and `store` shapes of a sequence diagram are drawn as plain participants.
+- **Not supported**: editing an existing `.drawio` drawn by hand, nested groups, more than one diagram per spec, PNG output.
+- Checked on Windows 10 with Python 3.12 and Microsoft Edge 155 (screenshots of the SVG). Not run: macOS, Linux, other browsers.

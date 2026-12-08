@@ -2,7 +2,7 @@
 
 # [plugin name]: [one sentence: what the plugin does, for whom]
 
-Version [x.y.z] · Apache License 2.0 · One of the 4 independent plugins of this repository ([overview](../../README.en.md))
+Version [x.y.z] · Apache License 2.0 · One of the 6 independent plugins of this repository. Overview of the whole set: README.en.md at the repository root, or the README that comes with the zip files.
 
 ## Part 1. In short (for everyone)
 
@@ -18,7 +18,7 @@ Version [x.y.z] · Apache License 2.0 · One of the 4 independent plugins of thi
 
 ### Install in 3 steps
 
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `<owner>/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.2.0.zip`; from GitHub: `<owner>/ai-skills`)
 2. `/plugin install [plugin name]@ai-skills`
 3. [data setup step if the plugin needs one; otherwise "Open a new session."]
 

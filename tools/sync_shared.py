@@ -4,6 +4,8 @@
 Usage:
   python tools/sync_shared.py --check [--root <repo>]   (default; writes nothing)
   python tools/sync_shared.py --write [--root <repo>]
+  ... [--only <src>]   only the map entries whose src is <src> (repeatable), e.g. --only aiskills: a card that may
+                       write the lib/aiskills copies but not hooks/run-hook.sh (a protected path) syncs just those
 
 The map is shared/sync-map.json: {"plugins": [...], "files": [{"src", "dest", "plugins"?}], "extra": [{"src", "dest"}]};
 src is a file or a folder under shared/; in "files" dest is relative to plugins/<name>/, in "extra" to the
@@ -26,18 +28,23 @@ def sha(path):
         return hashlib.sha256(handle.read()).hexdigest()
 
 
-def pairs(root):
+def pairs(root, only=None):
     """[(plugin, source abs, destination abs, relative label)] for every file the map covers,
-    plus (plugin, None, destination abs, label) for extra files in a destination folder."""
+    plus (plugin, None, destination abs, label) for extra files in a destination folder.
+    only: a set of src values; other map entries are left out."""
     shared = os.path.join(root, "shared")
     smap = repo_lib.read_json(os.path.join(shared, "sync-map.json"))
     jobs = []  # (owner folder that must exist, source, destination base, label prefix)
     for item in smap.get("files", []):
+        if only and item["src"] not in only:
+            continue
         for plugin in item.get("plugins") or smap["plugins"]:
             jobs.append((os.path.join(root, "plugins", plugin), item["src"],
                          os.path.join(root, "plugins", plugin, *item["dest"].split("/")),
                          "plugins/%s/%s" % (plugin, item["dest"])))
     for item in smap.get("extra", []):
+        if only and item["src"] not in only:
+            continue
         dest = os.path.join(root, *item["dest"].split("/"))
         jobs.append((os.path.dirname(os.path.dirname(dest)), item["src"], dest, item["dest"]))
     out = []
@@ -57,9 +64,11 @@ def pairs(root):
     return out
 
 
-def run(root, write=False, quiet=False):
+def run(root, write=False, quiet=False, only=None):
     rep = repo_lib.Report("sync-shared")
-    items = pairs(root)
+    items = pairs(root, set(only or []))
+    if only and not items:
+        rep.error("--only %s: no entry of shared/sync-map.json has that src" % ", ".join(only))
     changed = 0
     for owner, src, dest, label in items:
         if not os.path.isdir(owner):
@@ -90,8 +99,9 @@ def main(argv=None):
     mode.add_argument("--write", action="store_true")
     parser.add_argument("--root", default=None)
     parser.add_argument("-q", "--quiet", action="store_true")
+    parser.add_argument("--only", action="append", default=[], metavar="SRC")
     args = parser.parse_args(argv)
-    return run(repo_lib.repo_root(args.root), args.write, args.quiet)
+    return run(repo_lib.repo_root(args.root), args.write, args.quiet, args.only)
 
 
 if __name__ == "__main__":

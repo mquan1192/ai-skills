@@ -22,12 +22,15 @@ Ví dụ:
   python lint_text.py report.md --lang vi
   python lint_text.py README.md --lang en --plain --json
   python lint_text.py notes.md --lang vi --fix-nfc
+Đầu ra: dòng tóm tắt trước, rồi tối đa --limit dòng (mặc định 40); phần còn lại: dòng lệnh lấy tiếp (--full FILE).
+Không lần nào in quá 30.000 ký tự (JSON cũng cắt bớt, giữ nguyên dạng).
 Mã thoát: 0 = không có lỗi (cảnh báo vẫn có thể có); 1 = có lỗi (hoặc có cảnh báo khi --strict); 2 = lỗi dùng lệnh.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import unicodedata
@@ -63,6 +66,8 @@ _LETTER = r"0-9A-Za-zÀ-ỹ"
 TONE_OLD = re.compile(r"(?<![%s])[^\W\d_]*?(?:[òóỏõọ][ae]|[ùúủũụ]y)(?![%s])" % (_LETTER, _LETTER), re.IGNORECASE)
 TONE_NEW = re.compile(r"(?<![%s])[^\W\d_]*?(?:o[%s%s]|(?<!q)u[%s])(?![%s])" % (_LETTER, _TONED_A, _TONED_E, _TONED_Y, _LETTER),
                       re.IGNORECASE)
+
+OUTPUT_CAP = 30000  # Claude Code cắt đầu ra lệnh ở khoảng mức này
 
 DASH = re.compile(r"\s[—―–]\s|\S[—―]\S|\s--\s")
 TABLE_RULE = re.compile(r"^\s*\|?[\s:|-]+\|?\s*$")
@@ -200,7 +205,12 @@ def main(argv=None):
     ap.add_argument("--json", action="store_true", help="Xuất JSON")
     ap.add_argument("--strict", action="store_true", help="Cảnh báo cũng làm mã thoát 1")
     ap.add_argument("--fix-nfc", action="store_true", help="Ghi lại file ở dạng NFC (chỉ sửa NFC001)")
+    ap.add_argument("--limit", type=int, default=40, help="Số dòng gợi ý in ra (mặc định 40; 0 = tất cả, vẫn có trần)")
+    ap.add_argument("--full", metavar="FILE", help="Ghi thêm báo cáo đầy đủ dạng JSON vào FILE mới")
     args = ap.parse_args(argv)
+    if args.full and os.path.exists(args.full):
+        sys.stderr.write("--full %s đã có; chưa ghi gì. Sửa: đặt tên file mới\n" % args.full)
+        return 2
     report, worst = {}, 0
     for path in args.files:
         try:
@@ -221,15 +231,34 @@ def main(argv=None):
         for f in found:
             if f["level"] == "error" or (args.strict and f["level"] == "warn"):
                 worst = 1
+    if args.full:
+        with open(args.full, "w", encoding="utf-8") as f:
+            json.dump(report, f, ensure_ascii=False, indent=2)
+    rest = "python -I -B lint_text.py %s --lang %s --full lint.json" % (" ".join(args.files), args.lang)
     if args.json:
-        sys.stdout.write(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+        text = json.dumps(report, ensure_ascii=False, indent=2)
+        keep = max((len(v) for v in report.values()), default=0)
+        while len(text) > OUTPUT_CAP and keep > 0:  # giữ dạng {file: [...]}, cắt bớt mỗi danh sách
+            keep //= 2
+            text = json.dumps({p: v[:keep] for p, v in report.items()}, ensure_ascii=False, indent=2)
+        sys.stdout.write(text + "\n")
+        if keep < max((len(v) for v in report.values()), default=0):
+            sys.stderr.write("JSON đã cắt còn %d mục mỗi file. Xem hết: %s\n" % (keep, args.full or rest))
     else:
-        total = 0
-        for path, found in report.items():
-            for f in found:
-                total += 1
-                sys.stdout.write("%s:%d: %s %s %s\n" % (path, f["line"], f["code"], f["level"], f["message"]))
-        sys.stdout.write("%d gợi ý.\n" % total)
+        rows = [(path, f) for path, found in report.items() for f in found]
+        levels = [f["level"] for _, f in rows]
+        out = ["lint_text: %d gợi ý (%d lỗi, %d cảnh báo, %d thông tin) trong %d file" % (
+            len(rows), levels.count("error"), levels.count("warn"), levels.count("info"), len(report))]
+        size, shown = len(out[0]), 0
+        for path, f in rows if args.limit <= 0 else rows[:args.limit]:
+            line = "%s:%d: %s %s %s" % (path, f["line"], f["code"], f["level"], f["message"])
+            if size + len(line) + 200 > OUTPUT_CAP:
+                break
+            out.append(line)
+            size, shown = size + len(line) + 1, shown + 1
+        if shown < len(rows):
+            out.append("... còn %d dòng. Xem hết: %s" % (len(rows) - shown, args.full or rest))
+        sys.stdout.write("\n".join(out) + "\n")
     return worst
 
 

@@ -7,10 +7,10 @@ Thứ tự tham chiếu cho từng loại tài liệu. Chỉ dùng các phần m
 ## Bố cục (mọi báo cáo và loại tài liệu)
 Áp dụng khi tái cấu trúc, viết lại hoặc dựng tài liệu; ở chế độ `Polish` chỉ áp dụng khi người dùng yêu cầu đổi bố cục. Bố cục đổi hình thức, không đổi độ dài: ở chế độ `Summarize`, kết quả vẫn ngắn hơn rõ rệt (tiêu đề ngắn, danh sách thay cho câu dài).
 1. Tiêu đề và đề mục của báo cáo, tài liệu là câu khẳng định, không phải câu hỏi ("Kết quả kiểm thử", không phải "Kiểm thử thế nào?"). Bài viết: xem K (`document-patterns-j-r.md`).
-2. Khi nội dung có thể thành danh sách (mục song song, bước, điều kiện, phát hiện), viết thành danh sách, mỗi mục một dòng, kể cả trong ô bảng tính, thay vì một câu dài liền mạch.
+2. Danh sách cho các mục ngang hàng cùng loại, các bước, điều kiện và phát hiện (kể cả trong ô bảng tính), mỗi mục một dòng, có một câu dẫn nói các mục là gì. Lập luận có quan hệ "vì", "nhưng", "nên" giữ ở văn xuôi (`flow-open-lists.md` § 2).
 3. Tiêu đề nói rõ phần đó chứa gì. Với định dạng có cỡ chữ (bảng tính, văn bản, slide), tiêu đề và đầu cột bảng lớn hơn và đậm hơn nội dung; trong Markdown hoặc chat, dùng cấp đề mục.
 4. Biểu đồ và hình: không chồng chữ (nhãn, chú giải, tên trục, nhãn dữ liệu). Kiểm tra bản đã dựng, không chỉ mã nguồn; sửa bằng cách đổi cỡ, dời chú giải, rút gọn nhãn hoặc đổi loại biểu đồ.
-5. Báo cáo tiếng Việt theo trình tự: tiêu đề → mục đích / phạm vi → phương pháp → kết quả → điều kiện → kết luận chung. Mỗi bảng có một câu dẫn; sau bảng số liệu có "Nhận xét:" / "Kết luận:" nêu số chính; kết luận chung kèm "Định hướng:". Số theo định dạng Việt (1.234,5), ngày dd/mm/yyyy. Chi tiết: `style-guide-vi.md` § 1.1.
+5. Báo cáo tiếng Việt (báo cáo ngắn một màn hình: khung rút gọn của `style-guide-vi.md` § 1.1) theo trình tự: tiêu đề → mục đích / phạm vi → phương pháp → kết quả → điều kiện → kết luận chung. Mỗi bảng có một câu dẫn; sau bảng số liệu có "Nhận xét:" / "Kết luận:" nêu số chính; kết luận chung kèm "Định hướng:". Số theo định dạng Việt (1.234,5), ngày dd/mm/yyyy (không thêm năm khi nguồn không có). Chi tiết: `style-guide-vi.md` § 1.1.
 
 ## A. Chat / Slack
 - Ngắn, tự nhiên, lịch sự; mục đích nằm ở dòng đầu.
@@ -18,7 +18,7 @@ Thứ tự tham chiếu cho từng loại tài liệu. Chỉ dùng các phần m
 - Ít hoặc không mở đầu / kết thúc xã giao. Tin nhắn vẫn là tin nhắn, không thành thư chính thức.
 
 ## B. Email công việc
-1. Mục đích liên hệ
+1. Mục đích liên hệ: 1–2 câu có hệ quả (việc nào, mốc nào, cần gì), không phải một nhãn
 2. Thông tin chính
 3. Việc người nhận cần xác nhận hoặc thực hiện
 4. Hạn chót, chỉ khi nguồn có
@@ -57,7 +57,7 @@ Không trộn yêu cầu đã xác nhận với phương án triển khai đề 
 Tiêu đề: ngắn, nêu rõ mục tiêu, theo dạng "động từ + đối tượng + kết quả mong đợi"; giữ mã công việc và tên chức năng.
 
 Mô tả (chỉ các phần có nội dung):
-1. Bối cảnh / mục đích
+1. Bối cảnh / mục đích: 1–2 câu nêu hiện trạng, vấn đề và hệ quả, không phải một nhãn
 2. Phạm vi
 3. Yêu cầu cụ thể
 4. Kết quả mong đợi / tiêu chí nghiệm thu, chỉ khi nguồn có

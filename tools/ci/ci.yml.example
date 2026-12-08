@@ -2,9 +2,14 @@
 # when the repository owner agrees (adding a workflow is the owner's decision). See docs/maintainers/PRIVACY-GATE.md.
 # Every action below must be pinned by full commit SHA before this file is copied to .github/workflows/.
 #
+# Optional: the default check is local (git hooks in tools/githooks, see tools/README.md). This file is for a machine
+# that can use GitHub online; it re-checks after a push and never replaces the hooks.
+#
 # Jobs:
 #   check    Linux, macOS and Windows: tools/check.py with the private word list, the hook wrapper smoke test and
 #            the git hooks being executable. AI_SKILLS_REQUIRE_BASH=1: a test skipped for a missing bash fails CI.
+#            On a pushed release tag (vX.Y.Z or <plugin>--vX.Y.Z) it runs check.py --release: the tag must name the
+#            version (tools/tag_check.py) and the README check is strict.
 #   history  Linux: scan_terms.py --git over the whole history (every branch, tag and pull-request head).
 #
 # Secrets (repository Settings > Secrets and variables > Actions):
@@ -17,6 +22,7 @@ on:
   pull_request:
   push:
     branches: [main]
+    tags: ["v*", "*--v*"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -60,7 +66,10 @@ jobs:
       - name: All checks
         run: |
           set -o pipefail
-          python -I -B tools/check.py --require-terms --terms "$RUNNER_TEMP/terms.txt" | tee "$RUNNER_TEMP/check.out"
+          release=""
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then release="--release"; fi
+          # shellcheck disable=SC2086
+          python -I -B tools/check.py --require-terms $release --terms "$RUNNER_TEMP/terms.txt" | tee "$RUNNER_TEMP/check.out"
           if [ "$AI_SKILLS_REQUIRE_BASH" = "1" ] && grep '^\[SKIP\] tests' "$RUNNER_TEMP/check.out" | grep -qiE 'bash|git not found'; then
             echo "::error::a test was skipped for a missing bash or git ([SKIP] lines above); CI must run them"
             exit 1

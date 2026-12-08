@@ -44,10 +44,27 @@ class Package(unittest.TestCase):
             prefix = "%s-v%s/" % (n, m["version"])
             with zipfile.ZipFile(os.path.join(self.out, prefix[:-1] + ".zip")) as archive:
                 inside = sorted(archive.namelist())
-                self.assertEqual(inside, sorted(prefix + rel for rel in list(m["files"]) + ["MANIFEST.json"]), n)
+                self.assertEqual(inside, sorted(prefix + rel for rel in list(m["files"]) + ["MANIFEST.json", "LICENSE"]), n)
                 self.assertIn(prefix + ".claude-plugin/plugin.json", inside)
                 for rel, meta in m["files"].items():
                     self.assertEqual(hashlib.sha256(archive.read(prefix + rel)).hexdigest(), meta["sha256"], rel)
+
+    def test_every_plugin_zip_carries_the_repository_licence(self):
+        code, out = self.run_package()
+        self.assertEqual(code, 0, out)
+        with open(os.path.join(self.root, "LICENSE"), "rb") as handle:
+            licence = handle.read()
+        for n in plugins(self.root):
+            prefix = "%s-v%s" % (n, manifest(self.root, n)["version"])
+            with zipfile.ZipFile(os.path.join(self.out, prefix + ".zip")) as archive:
+                self.assertEqual(archive.read(prefix + "/LICENSE"), licence, n)
+
+    def test_repository_without_licence_is_refused(self):
+        os.remove(os.path.join(self.root, "LICENSE"))
+        code, out = self.run_package()
+        self.assertEqual(code, 1, out)
+        self.assertIn("LICENSE missing", out)
+        self.assertFalse(os.path.isdir(self.out) and os.listdir(self.out))
 
     def test_sha256sums_lists_every_zip(self):
         code, out = self.run_package()

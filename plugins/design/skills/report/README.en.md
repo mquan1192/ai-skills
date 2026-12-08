@@ -30,16 +30,16 @@ Examples (plugin README): `/design:report technical <topic>` · `/design:report 
 
 ## 2. How it works
 
-```mermaid
-flowchart TD
-    A["Content + CSV files"] --> B["1. Frame: reader,<br/>purpose, type, output"]
-    B --> C["2. Numbers, dates,<br/>names kept exactly"]
-    C --> D["3. Copy template<br/>report.html"]
-    D --> E["4. svg_chart.py<br/>SVG in a figure"]
-    E --> F["5. report_check.py<br/>fix every FAIL"]
-    F --> G["6. html_to_pdf.py<br/>stops on H08 / H12"]
-    G --> H["7. report_check.py<br/>report.pdf"]
-    H --> I["8. Hand-over: files,<br/>checked, not checked,<br/>open points"]
+```
+content + CSV files
+   │ 1. frame: reader, purpose, report type, language, output
+   │ 2. content: numbers, dates, names and terms kept exactly
+   │ 3. copy templates/report.html or one-page.html into your output folder
+   │ 4. charts: svg_chart.py → SVG placed inline in a <figure>
+   │ 5. report_check.py report.html      (fix every FAIL, look at every CHECK)
+   │ 6. html_to_pdf.py report.html       (stops on H08 / H12; browser network blocked)
+   │ 7. report_check.py report.pdf + the reader checks
+   ▼ 8. hand-over: files written, report type, what was checked, what was not, open points
 ```
 
 Workflow (from `SKILL.md`):

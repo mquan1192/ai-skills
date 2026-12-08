@@ -46,6 +46,13 @@
       "query": "Gom các báo cáo của các phiên thành một bản tổng hợp theo giờ, chỉ giữ những gì người duyệt cần biết."
     },
     {
+      "id": "flow-lead-vi-o07",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Hạn mức dùng của nhóm đã gần 80%, có nên chạy review đầy đủ với nhiều sub-agent bây giờ không, hay chờ hạn mức đặt lại?"
+    },
+    {
       "id": "flow-lead-vi-n01",
       "lang": "vi",
       "should_trigger": false,
@@ -114,6 +121,13 @@
       "should_trigger": false,
       "on_topic": true,
       "query": "Batch the session reports into one hourly summary that only keeps what the approver must see."
+    },
+    {
+      "id": "flow-lead-en-o07",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Our plan usage is at 80 percent. Should the coordinator start a full review with many sub-agents now, or wait for the limit to reset?"
     },
     {
       "id": "flow-lead-en-n01",

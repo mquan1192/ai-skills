@@ -4,6 +4,7 @@ import datetime
 import json
 import os
 import re
+import shutil
 import unittest
 
 import helpers
@@ -246,6 +247,24 @@ class BackupRollback(Base):
         self.assertFalse(os.path.exists(self.path(".pk/engine.py")))
         core.rollback(self.target, self.package(), stamp)
         self.assertEqual(self.snapshot(), installed)
+
+    def test_uninstall_gives_claude_md_back_without_a_spare_blank_line(self):
+        """the install puts one blank line before the block; the uninstall takes it out."""
+        for name, before, middle in (("one newline", "# notes\n\nline kept\n", None),
+                                     ("blank line at the end", "# notes\n\nline kept\n\n", None),
+                                     ("no final newline", "# notes\nline kept", None),
+                                     ("text after the block", "# notes\n", "\ntail kept\n")):
+            with self.subTest(name):
+                helpers.write(self.path("CLAUDE.md"), before)
+                self.install()
+                if middle:
+                    helpers.write(self.path("CLAUDE.md"), self.text("CLAUDE.md") + middle)
+                self.clock += datetime.timedelta(seconds=1)
+                core.apply(core.plan_uninstall(self.target, self.package()), now=self.clock)
+                expect = before if before.endswith("\n") else before + "\n"
+                self.assertEqual(self.text("CLAUDE.md"), expect + (middle or ""))
+                shutil.rmtree(self.target)
+                os.makedirs(self.target)
 
     def test_bad_stamp_refused(self):
         self.assertRaises(core.InstallError, core.rollback, self.target, self.package(), "../../x")

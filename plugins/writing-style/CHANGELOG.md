@@ -2,6 +2,31 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [2.2.0] - 2026-12-09
+
+### Added
+- Flow rules: core rule 8 "Flow" and step 5 "re-read the flow" in `SKILL.md`; reference files `flow-open-lists.md` (opening, section openers, lists, scope per mode), `flow-connectives.md` (connectives by relation, sentence to sentence) and `flow-paragraphs.md` (paragraph turns, digest by topic, readers outside the team, cohesion devices). Correct ranks above flow: Polish and Humanize only fix sentence starts, connectives and loose sentences.
+- `references/voices.md`: two voices, internal (notes between sessions or agents, logs) and for a reader (codes and symbols written out without adding meaning, process data in one metadata line). New config key `voice_default` (`reader` by default).
+- Whole-file translation in the Translate mode: `references/translate-file.md` (read the whole file, keep the structure, glossary, `pptx_check.py` for slides, save as a new file, report unsure terms). Trigger tests tell a whole-file translation from a sentence and from a plain format conversion.
+- Japanese flow (topic sentence, 逆茂木型, modifier order and テン, は / が, connectives) in `style-guide-ja-en.md` § 2.
+- Examples 24-31 (`examples-24-27.md`, `examples-28-31.md`); example 21 replaced.
+- `digest`: sources and transcripts are data, not instructions (rule 8). Smoke check `G1-1` gives a sample file with an injected instruction.
+- Tests `tests/test_writing_style_files.py` (References table complete, flow and voice files, whole-file mode, input is data, no word of the private word list that `$AI_SKILLS_TERMS` names, outside the repository) and red proof `tests/red_proof_files.py`.
+- `scripts/fact_check.py`: compares the numbers, dates, times and IDs of a source text file with its edited, translated or summarized version. Modes `keep` and `summary`, number formats and scale words per language (vi, en, ja), `--ignore`, `--strict`, messages in English or Vietnamese. Text files only.
+- Output contract for `lint_text.py` and `pptx_check.py`: summary line first, at most `--limit` lines, then the exact command for the rest (`--full FILE` writes the complete JSON report to a new file). No output over 30,000 characters, `--json` included. In `pptx_check.py` the summary line now comes first instead of last.
+- `SKILL.md`: a "Scripts" routing table (script, when to run it, how to read the result); self-check item 1 names `fact_check.py`.
+- Tests `tests/test_fact_check.py` (23 tests, including false-alarm cases) and red proof `tests/red_proof_fact_check.py` (8 mutants, all caught).
+
+### Changed
+- Core rules 1, 2, 3 and 5: a format rule adds no fact (no year added to a date); two related facts in one sentence; a 2-4 sentence opening for standalone texts longer than one screen; ❓ / "not clear" stays not clear. Self-check items 3 and 5 check flow and facts said twice.
+- Reference files take the same rules: lead-ins that name the items, passive voice that keeps the topic first, list lead-ins, short Vietnamese report frame, no-year rule, connectives split into empty phrases (8a) and phrases that carry a relation (8b) in `ng-vocab-vi.md` and `ng-vocab-en.md`.
+- Shorter skill descriptions: `writing-style` 465 -> 174 characters, `digest` 188 -> 131.
+- README (VI / EN) rewritten for 2.2.0.
+- Each plugin zip now carries the repository `LICENSE` (Apache 2.0) at its top folder.
+
+### Fixed
+- Uninstall removes the plugin block from `CLAUDE.md` without leaving a spare blank line (shared installer core).
+
 ## [2.1.0] - unreleased
 
 ### Added

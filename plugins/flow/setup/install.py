@@ -54,9 +54,10 @@ HOOKS_DEST = STATE + "/hooks"
 HOOK_CMD = 'bash "$CLAUDE_PROJECT_DIR/.workflow/hooks/run-hook.sh" %s'
 CARD_SKILLS = ("flow-card",)
 TEAM_SKILLS = ("flow-team", "flow-lead")
-HOOK_SCRIPTS = ("flow_context.py", "flow_turnlog.py")
+HOOK_SCRIPTS = ("flow_context.py", "flow_clearguard.py", "flow_turnlog.py")
 FRAGMENT = "templates/CLAUDE-fragment.md"
 FRAGMENT_MAX = 400
+COMPACT = "templates/compact-instructions.md"
 CONFIG_EXAMPLE = "config/workflow.config.example.json"
 CONFIG_TEAM = "config/workflow.config.team.json"
 OLD_BLOCK = "<!-- BEGIN workflow-skill-bundle -->"
@@ -74,7 +75,11 @@ DEFAULT_CONFIG = {
     "release": {"apply": True},
     "protected_paths": ["AGENTS.md", "CLAUDE.md", ".claude/", ".workflow/scripts/", ".workflow/workflow.config.json",
                         ".github/workflows/", "hooks/", "migrations/"],
-    "context": {"enabled": True, "warn_tokens": 200000, "strong_tokens": 500000},
+    "context": {"enabled": True, "warn_tokens": 200000, "strong_tokens": 500000, "window_tokens": 0,
+                "warn_percent": 0, "strong_percent": 0, "compact_instructions": False},
+    "clearguard": {"enabled": False},
+    "preload": {"claude_md_warn_kb": 26, "claude_md_max_kb": 30, "total_max_kb": 40},
+    "usage": {"warn_percent": 80},
     "turnlog": {"enabled": False},
     "integrations": {"writing_style_skill": "auto", "kb": "auto"},
 }
@@ -141,6 +146,7 @@ def hook_files(context_hook, turnlog):
         files.append((src("hooks/flow_turnlog.py"), HOOKS_DEST + "/flow_turnlog.py"))
     if context_hook:
         files.append((src("hooks/flow_context.py"), HOOKS_DEST + "/flow_context.py"))
+        files.append((src("hooks/flow_clearguard.py"), HOOKS_DEST + "/flow_clearguard.py"))
         files += tree("i18n", HOOKS_DEST + "/i18n")
     files += tree("lib/aiskills", HOOKS_DEST + "/lib/aiskills")
     return files
@@ -342,6 +348,9 @@ def hooks(context_hook, turnlog):
     if context_hook:
         out["UserPromptSubmit"] = [{"hooks": [{"type": "command", "command": HOOK_CMD % "flow_context.py",
                                                "timeout": 10}]}]
+        # silent unless clearguard.enabled is true in the project config (off by default)
+        out["PreToolUse"] = [{"matcher": "mcp__.*clear_session",
+                              "hooks": [{"type": "command", "command": HOOK_CMD % "flow_clearguard.py", "timeout": 10}]}]
     if turnlog:
         for event in ("UserPromptSubmit", "Stop", "SubagentStop"):
             out.setdefault(event, []).append({"hooks": [{"type": "command", "command": HOOK_CMD % "flow_turnlog.py",
@@ -375,6 +384,24 @@ def read_fragment():
         return handle.read().strip("\r\n")
 
 
+def read_compact(mode):
+    """The Compact instructions text for the mode ("solo" or "team") from templates/compact-instructions.md,
+    the part between <!-- <mode> --> and <!-- /<mode> -->."""
+    with open(src(COMPACT), encoding="utf-8") as handle:
+        text = handle.read()
+    want = "team" if mode == "team" else "solo"
+    start, end = "<!-- %s -->" % want, "<!-- /%s -->" % want
+    if start not in text or end not in text:
+        raise ValueError("%s: no %s part" % (COMPACT, want))
+    return text.split(start, 1)[1].split(end, 1)[0].strip("\r\n")
+
+
+def block_text(fragment, mode, compact):
+    """The CLAUDE.md block: the short pointer, plus the Compact instructions when --with-compact was chosen.
+    The pointer alone is held to FRAGMENT_MAX; the Compact instructions are an opt-in on top of it."""
+    return fragment + ("\n\n" + read_compact(mode) if compact else "")
+
+
 def recorded(target):
     """Destinations of the current install record (empty when there is none)."""
     try:
@@ -393,6 +420,14 @@ def v1_record(target):
     return None
 
 
+def compact_choice(args, raw):
+    """--with-compact / --no-compact of this run, else the earlier choice (config context.compact_instructions)."""
+    if args.with_compact or args.no_compact:
+        return bool(args.with_compact)
+    ctx = raw.get("context") if isinstance(raw, dict) else None
+    return isinstance(ctx, dict) and ctx.get("compact_instructions") is True
+
+
 def choices(args, raw, target):
     """(folder, turnlog, agents_md): the options of this run, else the earlier choice."""
     have = recorded(target)
@@ -403,7 +438,7 @@ def choices(args, raw, target):
     return folder, turnlog, agents
 
 
-def build_package(args, target, tmp, mode, language, folder, turnlog, agents, fragment, raw):
+def build_package(args, target, tmp, mode, language, folder, turnlog, agents, fragment, raw, compact=False):
     """(core.Package, new config, mapped old keys, init-data destinations, init-data paths already there);
     generated files are written to tmp first."""
     info = meta()
@@ -418,6 +453,8 @@ def build_package(args, target, tmp, mode, language, folder, turnlog, agents, fr
 
     project_name = os.path.basename(os.path.normpath(target)) or "project"
     cfg, moved = flow_config(raw, mode, language, turnlog, project_name)
+    if isinstance(cfg.get("context"), dict):
+        cfg["context"]["compact_instructions"] = bool(compact)
     generated(CONFIG, json.dumps(cfg, ensure_ascii=False, indent=2) + "\n")
     generated(STATE + "/.gitignore", GITIGNORE)
     if folder:
@@ -429,7 +466,7 @@ def build_package(args, target, tmp, mode, language, folder, turnlog, agents, fr
         init, kept = init_files(target, cfg, mode)
         files += init
     pkg = core.Package(name=info["name"], version=info["version"], state_dir=STATE, files=files,
-                       hooks=hooks(folder, turnlog), owned_scripts=owned_scripts(), blocks=[("CLAUDE.md", fragment)])
+                       hooks=hooks(folder, turnlog), owned_scripts=owned_scripts(), blocks=[("CLAUDE.md", block_text(fragment, mode, compact))])
     return pkg, cfg, moved, set(d for _s, d in init), kept
 
 
@@ -592,6 +629,10 @@ def parse(argv):
         g = p.add_mutually_exclusive_group()
         g.add_argument("--" + name, action="store_true")
         g.add_argument("--no-" + name, action="store_true")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--with-compact", dest="with_compact", action="store_true",
+                   help="add the Compact instructions (templates/compact-instructions.md) to the CLAUDE.md block")
+    g.add_argument("--no-compact", dest="no_compact", action="store_true")
     p.add_argument("--adopt", action="store_true")
     p.add_argument("--uninstall", action="store_true")
     p.add_argument("--rollback", metavar="STAMP")
@@ -653,7 +694,7 @@ def main(argv=None):
         tmp = tempfile.mkdtemp(prefix="flow-install-")
         try:
             pkg, new_cfg, moved, init_dests, init_kept = build_package(
-                args, target, tmp, mode, language, folder, turnlog, agents, fragment, raw)
+                args, target, tmp, mode, language, folder, turnlog, agents, fragment, raw, compact_choice(args, raw))
             print(strings.t("flow.install.title", version=pkg.version, target=target))
             wrong = bad_paths(new_cfg)
             if wrong:

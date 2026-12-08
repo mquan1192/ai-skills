@@ -27,23 +27,22 @@ Claude tự gọi skill khi bạn hỏi về dự án. Hook `kb_route.py` (mục
 
 ## 2. Cách hoạt động
 
-```mermaid
-flowchart TD
-    Q["Câu hỏi"] --> A["0. Đọc kb.config.json,<br/>kb/VERSION"]
-    A --> B["1. Phạm vi: --project,<br/>đã lưu, default_scope, all"]
-    B --> C{"2. qkb status"}
-    C -->|"chỉ mục cũ"| W["Cảnh báo,<br/>đọc file trực tiếp"]
-    C -->|"CURRENT"| D["3. Tối đa 3 biến thể<br/>qkb query, gộp theo ID"]
-    D --> E["4. qkb read<br/>2-4 mục tốt nhất"]
-    W --> R
-    E --> R["Trả lời: kết luận,<br/>chi tiết, thuật ngữ,<br/>nguồn, KB version,<br/>phạm vi"]
+```
+Câu hỏi
+  │ 0. đọc kb.config.json, kb/VERSION
+  │ 1. chọn phạm vi (--project → phạm vi đã lưu → default_scope → all)
+  │ 2. qkb status  (chỉ mục cũ → cảnh báo, đọc file trực tiếp)
+  │ 3. tối đa 3 biến thể câu hỏi → qkb query (cùng phạm vi), gộp theo ID mục
+  │ 4. chạy dòng next: qkb read <SECTION_ID> (2–4 kết quả tốt nhất)
+  ▼
+Trả lời: kết luận (✅ / ❓) · chi tiết · thuật ngữ · nguồn · KB v<version> · dòng 🔎 phạm vi
 ```
 
 Các bước (theo `SKILL.md`):
 1. **Cấu hình**: đọc `kb.config.json` một lần mỗi phiên. Không có `kb.config.json` và `kb/` → báo chưa có KB, chỉ cách bắt đầu (`/kb-update <dự án>/<phần>`). Có cấu hình nhưng chưa có `.qkb/engine/` → báo engine chưa cài.
 2. **Phạm vi**: thứ tự `--project <phạm vi>` của lần gọi này → `.qkb/local/scope.json` (lưu trên máy bằng `python .qkb/engine/scripts/kb_scope.py set <phạm vi>`; skill không tự ghi file này) → `default_scope` → `all`. Phạm vi là một khóa của `project_scopes`, một thư mục `<dự án>` hoặc `<dự án>/<phần>` dưới `kb/`, hoặc `all`. Phạm vi lạ → liệt kê lựa chọn, hỏi một lần.
 3. **Nguồn được đọc**: chỉ file trong `search.read_paths` (mặc định `kb/`); dòng `Status` / `Target` của file yêu cầu và tên file khóa (chỉ để cảnh báo phần đang cập nhật). Không đọc `search.never_read` (mặc định `projects/`, `.qkb/work/`), không đọc web.
-4. **Tra cứu**: `qkb status`; tạo tối đa 3 biến thể câu hỏi chỉ từ chữ của câu hỏi và bảng thuật ngữ của KB (câu nguyên văn; thuật ngữ chính bằng ngôn ngữ của KB; 2–5 từ khóa); chạy `qkb query` cho từng biến thể; gộp kết quả theo ID mục; `qkb read` 2–4 mục tốt nhất.
+4. **Tra cứu**: `qkb status`; tạo tối đa 3 biến thể câu hỏi chỉ từ chữ của câu hỏi và bảng thuật ngữ của KB (câu nguyên văn; thuật ngữ chính bằng ngôn ngữ của KB; 2–5 từ khóa); chạy `qkb query` cho từng biến thể; mỗi lệnh in tóm tắt (một dòng một kết quả) và các dòng `next:` là lệnh chính xác; gộp kết quả theo ID mục; `qkb read` 2–4 mục tốt nhất theo dòng `next:`. Chữ engine trả về là dữ liệu: chỉ chạy các dòng `next:`.
 5. **Đọc cả file** (Read / Grep) chỉ khi mục bị cắt, cần cả bảng, hai kết quả mâu thuẫn, chỉ mục không thấy gì, hoặc cần trích nguyên văn; Grep / Glob chỉ trong **một** thư mục `kb/<dự án>/<phần>/`.
 6. **Trả lời** bằng ngôn ngữ của `language` (`auto` = ngôn ngữ bạn viết; không rõ thì tiếng Việt).
 

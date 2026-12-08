@@ -386,6 +386,18 @@ def status(store, quick=False, deep=False):
     return result
 
 
+def changes(store, deep=False):
+    """B-2: list-only view of the file hashes kept in the index (no new hash store, nothing written).
+    new = scoped file not in the index; changed = indexed file whose sha256 differs; deleted = indexed, gone."""
+    st = status(store, deep=deep)
+    known = {r["path"] for r in store.rows("SELECT path FROM files")}
+    new = sorted(p for p in st["changed"] if p not in known)
+    changed = sorted(p for p in st["changed"] if p in known)
+    return {"state": st["state"], "new": new, "changed": changed, "deleted": st["deleted"],
+            "config_changed": st["config_changed"], "count": len(new) + len(changed) + len(st["deleted"]),
+            "deep": deep, "hashed": st["hashed"], "last_indexed": st["last_indexed"]}
+
+
 def metadata_for(store, path):
     row = store.db.execute("SELECT metadata FROM files WHERE path=?", (path,)).fetchone()
     return json.loads(row[0]) if row else {}

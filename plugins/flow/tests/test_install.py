@@ -124,7 +124,7 @@ class Installer(unittest.TestCase):
             self.assertIn(rel, have)
         self.assertNotIn(".workflow/hooks/flow_turnlog.py", have)
         hooks = self.read_json(".claude/settings.json")["hooks"]
-        self.assertEqual(set(hooks), {"UserPromptSubmit"})
+        self.assertEqual(set(hooks), {"UserPromptSubmit", "PreToolUse"})
         self.assertIn(".workflow/hooks/run-hook.sh\" flow_context.py", hooks["UserPromptSubmit"][0]["hooks"][0]["command"])
         code, out = self.run_install("--apply")
         self.assertIn("Nothing to do", out, "the folder install is kept on a later run")
@@ -355,6 +355,77 @@ class Installer(unittest.TestCase):
         self.assertEqual(code, 2, out)
         self.assertIn("400", out)
         self.assertEqual(files_under(self.target), set())
+
+    def test_with_compact_adds_and_no_compact_removes_keeping_the_rest(self):
+        self.write("CLAUDE.md", "# SAMPLE project rules\n\nSAMPLE line kept\n")
+        code, out = self.run_install("--apply", "--with-compact")
+        self.assertEqual(code, 0, out)
+        text = self.read("CLAUDE.md")
+        self.assertIn("## Compact instructions", text)
+        self.assertIn("the card or task being worked on", text, "solo part")
+        self.assertNotIn("PART-NN", text, "no team part in a solo project")
+        self.assertNotIn("<!-- solo -->", text)
+        self.assertTrue(text.startswith("# SAMPLE project rules\n\nSAMPLE line kept\n"))
+        self.assertIs(self.read_json(".workflow/workflow.config.json")["context"]["compact_instructions"], True)
+        code, out = self.run_install("--apply")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Nothing to do", out, "the earlier choice is kept without the flag")
+        code, out = self.run_install("--apply", "--no-compact")
+        self.assertEqual(code, 0, out)
+        text = self.read("CLAUDE.md")
+        self.assertNotIn("Compact instructions", text)
+        self.assertIn("flow-card", text)
+        self.assertTrue(text.startswith("# SAMPLE project rules\n\nSAMPLE line kept\n"))
+        code, out = self.run_install("--uninstall", "--apply")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.read("CLAUDE.md").strip(), "# SAMPLE project rules\n\nSAMPLE line kept")
+
+    def test_uninstall_gives_back_claude_md_byte_for_byte(self):
+        """T-1: install then uninstall leaves CLAUDE.md exactly as it was, with no blank line
+        left at the end; text after the block is untouched too."""
+        for name, before in (("one newline", "# SAMPLE project rules\n\nSAMPLE line kept\n"),
+                             ("blank line at the end", "# SAMPLE project rules\n\nSAMPLE line kept\n\n"),
+                             ("no final newline", "# SAMPLE project rules\n\nSAMPLE line kept")):
+            with self.subTest(name):
+                shutil.rmtree(self.target, ignore_errors=True)
+                os.makedirs(self.target)
+                self.write("CLAUDE.md", before)
+                code, out = self.run_install("--apply")
+                self.assertEqual(code, 0, out)
+                self.assertIn(BEGIN, self.read("CLAUDE.md"))
+                code, out = self.run_install("--uninstall", "--apply")
+                self.assertEqual(code, 0, out)
+                with open(self.path("CLAUDE.md"), "rb") as handle:
+                    after = handle.read()
+                if not before.endswith("\n"):
+                    before += "\n"          # the installer adds the missing final newline when it writes the block
+                self.assertEqual(after, before.encode("utf-8"))
+        # text that follows the block stays as it is
+        shutil.rmtree(self.target, ignore_errors=True)
+        os.makedirs(self.target)
+        self.write("CLAUDE.md", "# SAMPLE head\n")
+        self.assertEqual(self.run_install("--apply")[0], 0)
+        self.write("CLAUDE.md", self.read("CLAUDE.md") + "\nSAMPLE tail after the block\n")
+        self.assertEqual(self.run_install("--uninstall", "--apply")[0], 0)
+        self.assertEqual(self.read("CLAUDE.md"), "# SAMPLE head\n\nSAMPLE tail after the block\n")
+
+    def test_with_compact_team_part(self):
+        code, out = self.run_install("--apply", "--with-compact", "--mode", "team")
+        self.assertEqual(code, 0, out)
+        text = self.read("CLAUDE.md")
+        self.assertIn("PART-NN", text)
+        self.assertIn("QUEUE_<ROLE>.md", text)
+        self.assertNotIn("the card or task being worked on", text)
+
+    def test_folder_install_registers_clearguard_silent_by_default(self):
+        code, out = self.run_install("--apply", "--folder")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(os.path.isfile(self.path(".workflow/hooks/flow_clearguard.py")))
+        settings = self.read_json(".claude/settings.json")
+        groups = settings["hooks"]["PreToolUse"]
+        self.assertTrue(any(g.get("matcher") == "mcp__.*clear_session" and "flow_clearguard.py" in json.dumps(g)
+                            for g in groups), groups)
+        self.assertIs(self.read_json(".workflow/workflow.config.json")["clearguard"]["enabled"], False)
 
     def test_edited_claude_block_is_kept(self):
         self.write("CLAUDE.md", "# SAMPLE project rules\n")

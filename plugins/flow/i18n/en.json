@@ -1,8 +1,8 @@
 {
-  "flow.context.warn": "[context] about {tokens}k tokens (limit {limit}k): note open work in the card log, then /compact (work open) or /clear (nothing open).",
-  "flow.context.strong": "[context] very large: about {tokens}k tokens (limit {limit}k): note open work in the card log now, then /compact or /clear after this step.",
-  "flow.context.warn_team": "[context] about {tokens}k tokens (limit {limit}k): write QUEUE_<ROLE>.md (10 lines max), then ask for /compact (work open) or /clear.",
-  "flow.context.strong_team": "[context] very large: about {tokens}k tokens (limit {limit}k): write QUEUE_<ROLE>.md now, then ask for /compact or /clear after this step.",
+  "flow.context.warn": "[context] about {tokens}k tokens (limit {limit}k): nothing open → note it in the card log, then /clear; work open → note it, then /compact.",
+  "flow.context.strong": "[context] very large: about {tokens}k tokens (limit {limit}k): after this step note open work in the card log, then /clear (none open) or /compact.",
+  "flow.context.warn_team": "[context] about {tokens}k tokens (limit {limit}k): nothing doing / waiting → write QUEUE_<ROLE>.md, ask for /clear; work open → ask for /compact.",
+  "flow.context.strong_team": "[context] very large: about {tokens}k tokens (limit {limit}k): after this step write QUEUE_<ROLE>.md, then ask for /clear (none open) or /compact.",
   "flow.install.title": "Package flow {version} → {target}",
   "flow.install.mode": "Mode: {mode} · language: {language}",
   "flow.install.kind_folder": "Install type: folder (skills and the context hook copied into the project)",
@@ -19,5 +19,6 @@
   "flow.install.init_kept": "Kept, already there (never overwritten): {count} file(s), for example {path}",
   "flow.install.bad_path": "Stopped: the setting {setting} = {path} is not a plain relative path inside the project.",
   "flow.install.next": "Next: edit .workflow/workflow.config.json if needed, then ask for the flow-card skill to start a card.",
-  "flow.install.next_folder": "Next: reopen the Claude Code session so the skills and the hook load, then ask for the flow-card skill."
+  "flow.install.next_folder": "Next: reopen the Claude Code session so the skills and the hook load, then ask for the flow-card skill.",
+  "flow.clearguard.deny": "Clear only works on this session (session_id \"self\"); clearing another session is blocked (clearguard)."
 }

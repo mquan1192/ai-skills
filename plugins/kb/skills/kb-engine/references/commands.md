@@ -13,6 +13,7 @@ Exit code 0 = done (a stale index is reported in the output, not by the exit cod
 | `build` | Index the configured files; keeps history and approvals | `--full` (reparse all) |
 | `update` | Incremental update by file hash | |
 | `status` | File hashes against the index: `CURRENT` / `STALE`, changed and deleted files. Re-hashes only files whose size or modification time changed | `--quick` (no folder walk), `--deep` (hash every file; also finds a change that kept size and time) |
+| `changes` | Read only: new, changed and deleted files against the index, from the same file hashes as `status`; prints a summary and `next: qkb update` when something changed. `kb-update` reads only the files it lists | `--deep` (hash every file) |
 | `verify` | Check SQLite, freshness and graph integrity | `--links` (references grouped by resolution, broken ones with file and line), `--top` |
 | `backup` | Consistent SQLite copy in `.qkb/backups/` | |
 | `migrate` | Upgrade an older index schema: backup, keep proposals / reviews / history, rebuild, verify | `--dry-run` |
@@ -33,6 +34,8 @@ Exit code 0 = done (a stale index is reported in the output, not by the exit cod
 
 `--project <name>` keeps only paths whose first segment below a project root (`project_roots`) is that name.
 Document references give context, not proof of a runtime dependency.
+
+`search` and `query` answer with a short summary first: one line per hit and `next:` lines with the exact command to run (`qkb read <section id>`, or the same search with a larger `--top`). The full result is `--format json`, which adds the keys `summary` and `next`. `next` is built only from section ids and the caller's own arguments, never from KB text. For `search`, `query`, `explore`, `read` and `changes`, `--max-chars` above 30,000 is refused (exit 2); use `--top` or `read <ID>` instead.
 
 ## Configuration (`.qkb/config.json`)
 

@@ -26,10 +26,13 @@ Checks (each finding is ERROR or CHECK; CHECK = a person must look):
   OVERFLOW   always printed: text overflow cannot be checked from the XML; look at rendered slides.
 Only what is written on each run is read: a font or language inherited from the layout or master is not
 resolved and counts as "not set". Fields (slide number, date) are skipped.
+Output: the summary line first, then at most --limit finding lines (default 40); the rest: an exact command
+(--full FILE). Never more than 30,000 characters (JSON is cut too, with "truncated" and "next").
 Exit code: 0 = no ERROR (no CHECK either with --strict), 1 = findings, 2 = usage error or unreadable file.
 """
 import argparse
 import json
+import os
 import posixpath
 import re
 import sys
@@ -59,6 +62,7 @@ JA_SPACE_LATIN = re.compile("[%s] +[%s]|[%s] +[%s]" % (JA_CLASS, LATIN_DIGIT, LA
 JA_NOSPACE_LATIN = re.compile("[%s][%s]|[%s][%s]" % (JA_CLASS, LATIN_DIGIT, LATIN_DIGIT, JA_CLASS))
 NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 WORD = re.compile(r"[A-Za-z]{2,}")
+OUTPUT_CAP = 30000  # Claude Code cuts command output near this size
 LANG_TAGS = {"vi": "vi-VN", "ja": "ja-JP", "en": "en-"}
 OVERFLOW_LINE = "OVERFLOW: not checked - text overflow is not visible in the XML; look at rendered slides (PowerPoint, or an exported PNG of each slide)"
 
@@ -301,21 +305,44 @@ def main(argv=None):
     ap.add_argument("--jp-space", choices=("consistent", "none", "space"), default="consistent")
     ap.add_argument("--strict", action="store_true", help="CHECK findings fail too")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--limit", type=int, default=40, help="finding lines printed (default 40; 0 = all, still capped)")
+    ap.add_argument("--full", metavar="FILE", help="also write the complete report as JSON to a new FILE")
     args = ap.parse_args(argv)
+    if args.full and os.path.exists(args.full):
+        print("pptx_check: --full %s already exists; nothing was written. Fix: give a new file name" % args.full)
+        return 2
     try:
         rep = check(args.source, args.translation, args)
     except Unreadable as exc:
         print("pptx_check: cannot read - %s" % exc)
         return 2
     errors, checks = rep.count("ERROR"), rep.count("CHECK")
+    full = {"findings": rep.items, "errors": errors, "checks": checks, "overflow": "not checked"}
+    if args.full:
+        with open(args.full, "w", encoding="utf-8") as handle:
+            json.dump(full, handle, ensure_ascii=False, indent=1)
+    rest = args.full or "python -I -B pptx_check.py %s %s --from %s --to %s --full pptx.json" % (
+        args.source, args.translation, args.src, args.to)
     if args.json:
-        print(json.dumps({"findings": rep.items, "errors": errors, "checks": checks, "overflow": "not checked"},
-                         ensure_ascii=False, indent=1))
+        data = dict(full, truncated=False, next=None)
+        text = json.dumps(data, ensure_ascii=False, indent=1)
+        while len(text) > OUTPUT_CAP and data["findings"]:
+            data["findings"] = data["findings"][: len(data["findings"]) // 2]
+            data["truncated"], data["next"] = True, rest
+            text = json.dumps(data, ensure_ascii=False, indent=1)
+        print(text)
     else:
-        for i in rep.items:
-            print("%-5s %-9s %s: %s" % (i["level"], i["code"], i["where"], i["message"]))
-        print(OVERFLOW_LINE)
         print("pptx_check: %d error(s), %d check(s)" % (errors, checks))
+        print(OVERFLOW_LINE)
+        size, shown = 200, 0
+        for i in rep.items if args.limit <= 0 else rep.items[:args.limit]:
+            line = "%-5s %-9s %s: %s" % (i["level"], i["code"], i["where"], i["message"])
+            if size + len(line) + 200 > OUTPUT_CAP:
+                break
+            print(line)
+            size, shown = size + len(line) + 1, shown + 1
+        if shown < len(rep.items):
+            print("... %d more line(s). All of them: %s" % (len(rep.items) - shown, rest))
     return 1 if errors or (args.strict and checks) else 0
 
 

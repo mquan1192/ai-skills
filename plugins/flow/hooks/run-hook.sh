@@ -16,7 +16,8 @@
 # costs one bash and one Python start. Every extra process costs 50-300 ms on Windows.
 # It always exits 0 and prints nothing of its own: no Python, a bad name or a crash of the script
 # never blocks Claude Code and never adds text to the context (a hook must stay silent unless it has
-# something to add, and must never fail the session).
+# something to add, and must never fail the session). With no Python 3.8+ it writes the file
+# <project>/.workflow/local/no-python (when that folder exists) so that lib/aiskills/doctor.py can say why.
 # Source: shared/run-hook.sh in the repository; tools/sync_shared.py copies it into each plugin.
 
 script="$1"
@@ -95,4 +96,11 @@ for candidate in ${AI_SKILLS_PYTHON:+"$AI_SKILLS_PYTHON"} python3 python py; do
   run_with "$candidate"
   [ "$?" = 86 ] || exit 0
 done
+# No Python 3.8+: leave a marker for the doctor check (lib/aiskills/doctor.py), only in an existing, real
+# <project>/.workflow/local folder (no link on the way; built-ins only), and still print nothing.
+mark="${CLAUDE_PROJECT_DIR:-}"
+if [ -n "$mark" ] && [ -d "$mark/.workflow/local" ] && [ ! -L "$mark/.workflow" ] && [ ! -L "$mark/.workflow/local" ] \
+   && [ ! -L "$mark/.workflow/local/no-python" ]; then
+  printf '%s\n' "$script" > "$mark/.workflow/local/no-python" 2>/dev/null
+fi
 exit 0

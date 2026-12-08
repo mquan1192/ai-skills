@@ -15,7 +15,7 @@ Read for any Japanese text you write, edit or translate into (with `style-guide-
 
 | # | Group | Examples | Replace with |
 |---|---|---|---|
-| 1 | Empty lead-in / attitude only | 「重要なのは〜である」「ここで押さえておきたいのは」「結論から言うと」「正直に言うと」「実は」「正面から扱う／向き合う」「本質的に」「多角的に分析すると」 | Delete the lead-in; write the statement itself |
+| 1 | Empty lead-in / attitude only | 「重要なのは〜である」「ここで押さえておきたいのは」「結論から言うと」「正直に言うと」「実は」「正面から扱う／向き合う」「本質的に」「多角的に分析すると」 | Delete the lead-in; write the statement itself. Exception: 「結論から申し上げますと」 stays in mails and spoken-style reports with keigo; in documents, delete it when the next sentence already is the conclusion |
 | 2 | Translation-style verbs that hide the actor | 「〜を示唆している」「〜を物語っている」「〜が浮かび上がる」「〜に収斂する」「〜と対比をなしている」 | Name who / what did what, active voice: 「この結果から X だとわかる」「測定値が X であることから、Y と判断できる」 |
 | 3 | Inflated kanji words | 「真理」「宿命」「境地」「極致」「美学」「重厚」「結晶」「凝縮」 | State the fact plainly |
 | 4 | IT words used as metaphors | 「思考の OS をアップデートする」「習慣をインストールする」「知識をハックする」 | The literal action (「考え方を変える」「習慣をつける」); IT words only for the IT thing |
@@ -34,7 +34,7 @@ Read the whole text once, list the problems, then fix. Japanese register and 敬
 4. **Paragraphs** — one topic per paragraph; first sentence says the topic; the line of argument runs one way; the conclusion is said once; a point readers often misread is denied explicitly before it is explained.
 5. **No dramatisation** — no rhetorical question, build-up or dramatic closing line; bold only against misreading or for the conclusion; no ambiguous metaphor or twisted idiom.
 6. **Words** — no word from the groups above that carries no information; no empty words such as「不可欠」「核心的」「掘り下げる」「〜において」used only for tone.
-7. **No redundancy** — no restated point, no summary straight after a description, parallel facts in one sentence, no sentence that only connects or judges, no imagined Q&A, no 「〜という発想である」 framing.
+7. **No redundancy** — no restated point, no summary straight after a description, parallel facts in one sentence, no sentence that only connects or judges when it states no relation the reader needs (drop test, `flow-*.md`), no imagined Q&A, no 「〜という発想である」 framing.
 8. **Format** — register fits the document type (`style-guide-ja-en.md` § 2); spacing rule for new documents only; code, logs and commands in code blocks.
 
 Not taken from the source skill: one sentence per line, bold first use of a term then 「」, avoiding proper names (project documents need module, file and ID names), the 6-axis × 10-point score (only when the requester asks for a score).

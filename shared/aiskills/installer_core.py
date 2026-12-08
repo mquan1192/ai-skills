@@ -422,13 +422,18 @@ def put_block(text, name, inner):
 
 
 def drop_block(text, name):
+    """text without the package block. put_block adds one blank line before the block; it goes away with the block,
+    so the file is the same as before the install. Text that follows the block keeps one blank line after the text
+    before it."""
     found = find_block(text, name)
     if not found:
         return text
     head, tail = text[:found[0]], text[found[1]:]
-    if head.endswith("\n\n") and tail.startswith("\n"):
-        head = head[:-1]
-    return head + tail.lstrip("\n") if not head else head + tail
+    if not tail.strip("\r\n"):                       # the block was the last thing in the file
+        return head[:-1] if head.endswith("\n\n") else head
+    if head.endswith("\n\n") or not head:
+        return head + tail.lstrip("\r\n")
+    return head + tail
 
 
 # ---------------------------------------------------------------- plan

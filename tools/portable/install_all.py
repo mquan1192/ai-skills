@@ -40,6 +40,8 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ORDER = ("kb", "flow", "design", "writing-style")
 COPY_SKILLS = {"writing-style": ("writing-style", "digest")}
+# Plugins with no folder installer: used as Claude Code plugins only; "all plugins" leaves them out.
+PLUGIN_ONLY = ("code", "review")
 FOLDER_FLAG = {"flow": ["--folder"]}
 OWN = {"--apply", "--uninstall", "--list"}
 
@@ -69,6 +71,14 @@ def ordered(names):
     return sorted(names, key=lambda n: (ORDER.index(n) if n in ORDER else len(ORDER), n))
 
 
+def usage_block():
+    """The paragraph of the module docstring that starts with "Usage" (found by its heading, not by position)."""
+    for block in (__doc__ or "").split("\n\n"):
+        if block.startswith("Usage"):
+            return block
+    return "Usage: install-all.cmd --target <project folder> [<plugin> ...] [--apply | --uninstall]"
+
+
 def parse(argv):
     """(target, plugins, apply, uninstall, list, passthrough) or a usage message (str)."""
     zips = bundle_zips()
@@ -87,17 +97,26 @@ def parse(argv):
         elif arg in OWN:
             flags.add(arg)
         elif arg == "all":
-            chosen.extend(zips)
+            chosen.extend(n for n in zips if n not in PLUGIN_ONLY)
         elif arg in zips:
             chosen.append(arg)
         else:
+            # A bare word is a plugin name unless it is the value of an option for the installer (--mode team).
+            before = argv[i - 1] if i else ""
+            value_of_option = before.startswith("-") and before not in OWN and not before.startswith("--target=")
+            if not arg.startswith("-") and not value_of_option:
+                return "no plugin named %s; the plugins are: %s" % (arg, ", ".join(ordered(zips)))
             rest.append(arg)
         i += 1
     if "--list" in flags:
         return None, ordered(zips), False, False, True, []
     if not target:
         return "--target <project folder> is required"
-    chosen = ordered(set(chosen or zips))
+    named = [n for n in chosen if n in PLUGIN_ONLY]
+    if named:
+        return ("%s: no folder installer; use it as a Claude Code plugin (/plugin install %s@ai-skills)"
+                % (", ".join(ordered(set(named))), named[0]))
+    chosen = ordered(set(chosen or [n for n in zips if n not in PLUGIN_ONLY]))
     if rest and len(chosen) != 1:
         return "options for an installer (%s) need exactly one plugin name" % " ".join(rest)
     if rest and chosen[0] in COPY_SKILLS:
@@ -164,6 +183,7 @@ def copy_skills(name, plugin_folder, target, apply, uninstall):
         src = os.path.join(plugin_folder, "skills", skill)
         if folder_files(src) != want:
             print("  STOP %s: the unpacked skills/%s/ differs from MANIFEST.json" % (name, skill))
+            print("  Delete the folder plugins/%s/ of this bundle, then run again." % os.path.basename(plugin_folder))
             return 2
         dest = os.path.join(target, ".claude", "skills", skill)
         rel = ".claude/skills/%s/" % skill
@@ -210,7 +230,7 @@ def main(argv=None):
         return 2
     if isinstance(parsed, str):
         print("install-all: " + parsed)
-        print(__doc__.split("\n\n")[1])
+        print(usage_block())
         return 2
     target, chosen, apply, uninstall, listing, rest = parsed
     zips = bundle_zips()
@@ -234,6 +254,9 @@ def main(argv=None):
     steps = list(reversed(chosen)) if uninstall else chosen
     what = ("remove" if uninstall else "install") + ("" if apply else " (dry run, nothing written)")
     print("install-all: %s %s -> %s" % (what, ", ".join(steps), target))
+    left = ordered(n for n in zips if n in PLUGIN_ONLY and n not in chosen)
+    if left:
+        print("  Not here: %s (no folder installer; use them as Claude Code plugins)" % ", ".join(left))
     done = []
     for name in steps:
         print("== %s" % name)
@@ -245,6 +268,8 @@ def main(argv=None):
         if code != 0:
             print("install-all: %s ended with exit code %d; stopped here. Done before it: %s"
                   % (name, code, ", ".join(done) or "none"))
+            print("  If it reported a file that differs from MANIFEST.json: delete the folder plugins/%s/ of this "
+                  "bundle, then run again." % os.path.basename(folder))
             return 1 if code == 1 else 2
         done.append(name)
     if not apply:

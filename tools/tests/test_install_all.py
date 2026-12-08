@@ -24,7 +24,7 @@ class InstallAll(unittest.TestCase):
         holder = unittest.TestCase()
         cls._cleanups_holder = holder
         cls.root = helpers.copy_repo(holder)
-        for name in ("design", "writing-style"):
+        for name in ("design", "writing-style", "code"):
             code, out = helpers.run_tool("build_manifest.py", "--write", "--root", cls.root, "--plugin", name, "-q")
             assert code == 0, out
         cls.tmp = helpers.temp_dir(holder)
@@ -41,7 +41,7 @@ class InstallAll(unittest.TestCase):
         out = os.path.join(cls.tmp, "dist")
         with contextlib.redirect_stdout(io.StringIO()):
             code = tool.main(["--root", cls.root, "--out", out, "--plugin", "design", "--plugin", "writing-style",
-                              "--portable", embed, "--portable-sha256", sha])
+                              "--plugin", "code", "--portable", embed, "--portable-sha256", sha])
         assert code == 0
         cls.bundle_zip = [os.path.join(out, n) for n in os.listdir(out) if n.endswith("-portable.zip")][0]
         cls.n = 0
@@ -166,6 +166,41 @@ class InstallAll(unittest.TestCase):
         code, out = self.run_all("design")
         self.assertEqual(code, 2, out)
         self.assertIn("--target", out)
+        self.assertIn("Usage", out)
+        self.assertNotIn("copies this file into the bundle", out)
+
+    def test_plugin_without_folder_installer_is_left_out_of_all(self):
+        # code has no setup/install.py: "all plugins" skips it with a note instead of stopping at it
+        code, out = self.run_all("--target", self.project)
+        self.assertEqual(code, 0, out)
+        self.assertIn("Not here: code", out)
+        self.assertNotIn("== code", out)
+        code, out = self.run_all("--target", self.project, "all")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("== code", out)
+
+    def test_plugin_without_folder_installer_named_is_refused(self):
+        code, out = self.run_all("--target", self.project, "code")
+        self.assertEqual(code, 2, out)
+        self.assertIn("code: no folder installer", out)
+        self.assertEqual(self.files(), {"app.txt"})
+
+    def test_unknown_plugin_name_is_named(self):
+        for args in (("--target", self.project, "flwo"), ("--target", self.project, "design", "flwo")):
+            code, out = self.run_all(*args)
+            self.assertEqual(code, 2, out)
+            self.assertIn("no plugin named flwo", out)
+            self.assertIn("design", out)
+        self.assertEqual(self.files(), {"app.txt"})
+
+    def test_changed_unpacked_folder_says_how_to_fix(self):
+        code, out = self.run_all("--target", self.project, "writing-style", "--apply")
+        self.assertEqual(code, 0, out)
+        folder = [n for n in os.listdir(os.path.join(self.base, "plugins")) if n.startswith("writing-style-")][0]
+        helpers.write(os.path.join(self.base, "plugins", folder, "skills", "digest", "SKILL.md"), "changed\n")
+        code, out = self.run_all("--target", self.project, "writing-style", "--uninstall")
+        self.assertEqual(code, 2, out)
+        self.assertIn("Delete the folder plugins/" + folder, out)
 
 
 if __name__ == "__main__":

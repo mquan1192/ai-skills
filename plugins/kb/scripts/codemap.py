@@ -29,10 +29,12 @@ from __future__ import annotations
 import argparse
 import ast
 import fnmatch
+import hashlib
 import json
 import os
 import re
 import sys
+import warnings
 
 VERSION = "1.1"
 FORMAT = "codemap/1"
@@ -1122,18 +1124,25 @@ def parse_file(text, lang):
 
 
 # --------------------------------------------------------------------------------------------- file walking
-def read_text(path):
+def read_text_sha(path):
+    """-> (text or None, encoding or "binary", sha256 of the raw bytes)."""
     with open(path, "rb") as fh:
         data = fh.read()
+    sha = hashlib.sha256(data).hexdigest()
     if b"\x00" in data[:8192]:
-        return None, "binary"
+        return None, "binary", sha
     for enc in ("utf-8-sig", "cp932", "latin-1"):
         try:
             t = data.decode(enc)
-            return t.replace("\r\n", "\n"), enc
+            return t.replace("\r\n", "\n"), enc, sha
         except UnicodeDecodeError:
             continue
-    return None, "binary"
+    return None, "binary", sha
+
+
+def read_text(path):
+    text, enc, _sha = read_text_sha(path)
+    return text, enc
 
 
 def classify(rel, full):
@@ -1238,14 +1247,19 @@ def assign_anchors(files, index_title):
 
 
 # --------------------------------------------------------------------------------------------- build
-def build_sub(cfg, workspace):
-    """Scan the trees of one project/sub -> index dict."""
+def build_sub(cfg, workspace, prev=None, force=False, facts=False, track=None):
+    """Scan the trees of one project/sub -> index dict.
+    prev: files of the previous index ({key: file dict}); a file whose sha256 is unchanged keeps its stored parse
+    result (no re-parse) unless force (--full). facts: also keep imports / routes in file["facts"] (worksheet only).
+    track: dict that gets the lists changed / added / removed and the number unchanged."""
     files = {}
+    track = track if track is not None else {}
+    track.update({"changed": [], "added": [], "removed": [], "unchanged": 0})
     stats = {"trees": [], "lang": {}, "unsupported": {}, "other": {}, "excluded": 0, "partial": [], "binary_or_large": []}
     for t in cfg["trees"]:
         root = os.path.normpath(os.path.join(workspace, t["src"]))
         if not os.path.isdir(root):
-            raise SystemExit("codemap: source tree not found: " + t["src"])
+            raise CodemapError("source tree not found: %s; check the src path and --root (the folder it is relative to)" % t["src"])
         alias = t.get("alias", "")
         depth = int(t.get("module_depth", 1))
         ex = t.get("exclude", [])
@@ -1287,27 +1301,44 @@ def build_sub(cfg, workspace):
                 stats["binary_or_large"].append(key)
                 files[key] = {"tree": alias, "rel": rel, "lang": lang, "lines": 0, "module": mod, "status": "large", "symbols": []}
                 continue
-            text, enc = read_text(full)
+            text, enc, sha = read_text_sha(full)
+            old = (prev or {}).get(key)
+            if not old or not old.get("sha"):
+                track["added"].append(key)
+                old = None
+            elif old["sha"] != sha:
+                track["changed"].append(key)
+                old = None
+            else:
+                track["unchanged"] += 1
             if text is None:
                 stats["binary_or_large"].append(key)
-                files[key] = {"tree": alias, "rel": rel, "lang": lang, "lines": 0, "module": mod, "status": "binary", "symbols": []}
+                files[key] = {"tree": alias, "rel": rel, "lang": lang, "lines": 0, "module": mod, "status": "binary",
+                              "symbols": [], "sha": sha}
                 continue
-            try:
-                syms, partial = parse_file(text, lang)
-            except RecursionError:
-                syms, partial = [], True
-            attach_docs(syms, text.split("\n"), lang)
-            nlines = text.count("\n") + (0 if text.endswith("\n") or not text else 1)
+            if (old is not None and not force and old.get("status") in ("ok", "partial") and old.get("lang") == lang
+                    and isinstance(old.get("symbols"), list) and "lines" in old):
+                syms, partial, nlines = old["symbols"], old["status"] == "partial", old["lines"]
+            else:
+                try:
+                    syms, partial = parse_file(text, lang)
+                except RecursionError:
+                    syms, partial = [], True
+                attach_docs(syms, text.split("\n"), lang)
+                nlines = text.count("\n") + (0 if text.endswith("\n") or not text else 1)
             if partial:
                 stats["partial"].append(key)
             files[key] = {"tree": alias, "rel": rel, "lang": lang, "lines": nlines, "module": mod,
-                          "status": "partial" if partial else "ok", "symbols": syms, "encoding": enc}
+                          "status": "partial" if partial else "ok", "symbols": syms, "encoding": enc, "sha": sha}
+            if facts:
+                files[key]["facts"] = extract_facts(text, lang)
             ls = stats["lang"].setdefault(lang, {"files": 0, "symbols": 0})
             ls["files"] += 1
             ls["symbols"] += len(syms)
             tstat["code_files"] += 1
             tstat["symbols"] += len(syms)
         stats["trees"].append(tstat)
+    track["removed"] = sorted(k for k, f in (prev or {}).items() if f.get("sha") and not files.get(k, {}).get("sha"))
     # pages + anchors (heading anchors as qkb computes them; see assign_anchors)
     for key in files:
         files[key]["page"] = page_name(files[key]["tree"], files[key]["module"])
@@ -1324,15 +1355,44 @@ def esc(s):
     return s.replace("|", "\\|").replace("`", "'")
 
 
+FILE_DESC_MAX = 400
+SYMBOL_DESC_MAX = 200
+
+
+def clean_desc(text, cap):
+    """A description is data: one line, at most cap characters (cut with an ellipsis)."""
+    t = " ".join(text.split())
+    return t if len(t) <= cap else t[:cap - 1].rstrip() + "…"
+
+
+def esc_text(s):
+    """Free text for a page: esc() plus every character that could start markdown or HTML (link, image, emphasis,
+    tag, entity, autolink). The text stays readable; it can no longer act."""
+    s = esc(s.replace("\\", "\\\\"))
+    s = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    s = re.sub(r"([\[\]()*_~#!{}])", r"\\\1", s)
+    return s.replace("://", ":&#47;&#47;")
+
+
 def disp(f, line=None):
     p = f["tree"] + f["rel"]
     return p + (":" + str(line) if line is not None else "")
 
 
 def write_text(path, text):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(text)
+    """Write the file unless it already holds exactly this text (a file that did not change keeps its time stamp).
+    Returns True when it was written."""
+    data = text.encode("utf-8")
+    try:
+        with open(path, "rb") as fh:
+            if fh.read() == data:
+                return False
+    except OSError:
+        pass
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "wb") as fh:
+        fh.write(data)
+    return True
 
 
 def tree_line(t):
@@ -1341,8 +1401,14 @@ def tree_line(t):
     return "`%s` = `%s` (%s)" % (t["alias"], t["kb_path"] or t["src"], t["label"])
 
 
-def render(index, outdir):
+def render(index, outdir, descs=None, stat=None):
+    """Write code-map/ of one project/sub; a page whose text is already on disk is left alone.
+    descs: {file key: {"file": text, "symbols": {(name, kind, line): text}}} (from a worksheet; data, never read as code).
+    stat: dict that gets "written" (page names written), "total" (pages) and "orphans" (old pages no longer in the map)."""
     cm = os.path.join(outdir, index["project"], index["sub"], "code-map")
+    stat = stat if stat is not None else {}
+    stat["written"] = []
+    descs = descs or {}
     files = index["files"]
     pages = {}
     for key, f in files.items():
@@ -1371,11 +1437,21 @@ def render(index, outdir):
             note = {"partial": " · ⚠ partial parse (unbalanced braces / preprocessor branches): list may be incomplete",
                     "large": " · not parsed (file > %d MB)" % (MAX_BYTES // 1048576), "binary": " · not parsed (binary)"}.get(f["status"], "")
             out.append("%s · %d lines · %d symbols%s" % (LANG_NAME.get(f["lang"], f["lang"]), f["lines"], len(f["symbols"]), note))
+            d = descs.get(k) or {}
+            if d.get("file"):
+                out += ["", "Description: " + esc_text(d["file"])]
             if f["symbols"]:
-                out += ["", "| Symbol | Kind | Signature | Where |", "|---|---|---|---|"]
+                sd = d.get("symbols") or {}
+                with_desc = any((s["name"], s["kind"], s["line"]) in sd for s in f["symbols"])
+                out += ["", "| Symbol | Kind | Signature | Where |" + (" Description |" if with_desc else ""),
+                        "|---|---|---|---|" + ("---|" if with_desc else "")]
                 for s in f["symbols"]:
-                    out.append("| `%s` | %s | `%s` | `%s` |" % (esc(s["name"]), s["kind"], esc(s["sig"]) or "-", esc(disp(f, s["line"]))))
-        write_text(os.path.join(cm, page), "\n".join(out) + "\n")
+                    row = "| `%s` | %s | `%s` | `%s` |" % (esc(s["name"]), s["kind"], esc(s["sig"]) or "-", esc(disp(f, s["line"])))
+                    if with_desc:
+                        row += " %s |" % esc_text(sd.get((s["name"], s["kind"], s["line"]), ""))
+                    out.append(row)
+        if write_text(os.path.join(cm, page), "\n".join(out) + "\n"):
+            stat["written"].append(page)
         written.append(page)
     # SYMBOLS.md
     groups = {}
@@ -1402,7 +1478,8 @@ def render(index, outdir):
         parts = ["%s `%s`" % (s["kind"], esc(disp(f, s["line"]))) for s, f in locs[:4]]
         more = " · +%d more" % (len(locs) - 4) if len(locs) > 4 else ""
         out.append("- `%s` — %s%s · [%s](%s#%s)" % (esc(q), " · ".join(parts), more, f0["page"][:-3], f0["page"], f0["anchor"]))
-    write_text(os.path.join(cm, "SYMBOLS.md"), "\n".join(out) + "\n")
+    if write_text(os.path.join(cm, "SYMBOLS.md"), "\n".join(out) + "\n"):
+        stat["written"].append("SYMBOLS.md")
     # INDEX.md
     st = index["stats"]
     out = ["# Code map — %s" % index["title"], "", head_note, "",
@@ -1443,7 +1520,11 @@ def render(index, outdir):
     out += ["", "## Other files (not code; counted only)", "", other or "None."]
     if st["excluded"]:
         out += ["", "Excluded by configuration (third-party / generated): %d files." % st["excluded"]]
-    write_text(os.path.join(cm, "INDEX.md"), "\n".join(out) + "\n")
+    if write_text(os.path.join(cm, "INDEX.md"), "\n".join(out) + "\n"):
+        stat["written"].append("INDEX.md")
+    stat["total"] = len(written) + 2
+    keep = set(written) | {"INDEX.md", "SYMBOLS.md"}
+    stat["orphans"] = sorted(n for n in os.listdir(cm) if n.endswith(".md") and n not in keep)
     return cm, written
 
 
@@ -1473,9 +1554,7 @@ def write_flat(index, path):
     body = json.dumps(head, ensure_ascii=False, sort_keys=True)[:-1]
     lines = [json.dumps(r, ensure_ascii=False, sort_keys=True) for r in rows]
     text = body + ',"symbols":[\n' + ",\n".join(lines) + "\n]}\n"
-    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(text)
+    write_text(path, text)
     return len(rows)
 
 
@@ -1499,8 +1578,13 @@ def targets_from_args(a):
     path = a.targets or "kb.config.json"
     if not os.path.isfile(path):
         raise SystemExit("codemap: no targets: give --targets FILE, or --project P --sub S --src DIR (not found: %s)" % path)
-    with open(path, encoding="utf-8-sig") as fh:
-        data = json.load(fh)
+    try:
+        with open(path, encoding="utf-8-sig") as fh:
+            data = json.load(fh)
+    except ValueError as exc:
+        raise CodemapError("%s is not valid JSON (%s); fix the targets file" % (path, exc))
+    if not isinstance(data, dict):
+        raise CodemapError("%s must hold a JSON object with a \"subs\" list; fix the targets file" % path)
     if "subs" not in data and isinstance(data.get("codemap"), dict):
         data = data["codemap"]
     if not isinstance(data.get("subs"), list) or not data["subs"]:
@@ -1508,20 +1592,236 @@ def targets_from_args(a):
     return data
 
 
+class CodemapError(Exception):
+    """Wrong input: the message says what to fix. main() prints "ERROR: ..." and returns 2."""
+
+
+MAX_SCREEN_LINES = 40
+MAX_SCREEN_CHARS = 30000
+CHANGED_PATHS_MAX = 50
+WORKSHEET_FORMAT = "codemap-worksheet/1"
+WORKSHEET_KINDS = ("class", "struct", "interface", "func", "method")
+ENGINE_CMD = "python -E -s -B .qkb/engine/scripts/codemap.py"
+
+
+# --------------------------------------------------------------------------------------------- facts (worksheet only)
+INC_CPP = re.compile(r'(?m)^[ \t]*#[ \t]*(?:include|import)[ \t]*[<"]([^>"\n]+)[>"]')
+JS_IMPORT = re.compile(r"""(?m)^\s*(?:import|export)\b[^'";]*?\bfrom\s*['"]([^'"\n]+)['"]|^\s*import\s*['"]([^'"\n]+)['"]""")
+JS_REQUIRE = re.compile(r"""\brequire\(\s*['"]([^'"\n]+)['"]\s*\)""")
+JS_ROUTE = re.compile(r"""\b(?:app|router|server|api|routes?)\.(get|post|put|delete|patch|all)\(\s*['"`]([^'"`\n]+)['"`]""")
+CS_USING = re.compile(r"(?m)^[ \t]*(?:global[ \t]+)?using[ \t]+(?:static[ \t]+)?(?:\w+[ \t]*=[ \t]*)?([\w.]+)[ \t]*;")
+PS_IMPORT = re.compile(r"""(?im)^[ \t]*(?:Import-Module|using[ \t]+module)[ \t]+['"]?([\w.\\/:-]+)""")
+PY_ROUTE_NAME = re.compile(r"(?:\w*_)?(route|get|post|put|delete|patch)")
+
+
+def python_facts(text):
+    imports, routes = set(), set()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        try:
+            tree = ast.parse(text)
+        except (SyntaxError, ValueError):
+            return [], []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imports.update(al.name for al in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            imports.add("." * (node.level or 0) + (node.module or ""))
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for dec in node.decorator_list:
+                if not (isinstance(dec, ast.Call) and dec.args):
+                    continue
+                fn = dec.func
+                name = fn.attr if isinstance(fn, ast.Attribute) else fn.id if isinstance(fn, ast.Name) else ""
+                first = dec.args[0]
+                if (PY_ROUTE_NAME.fullmatch(name.lower()) and isinstance(first, ast.Constant)
+                        and isinstance(first.value, str)):
+                    routes.add("%s %s" % (name.split("_")[-1].upper(), first.value))
+    return sorted(imports), sorted(routes)
+
+
+def extract_facts(text, lang):
+    """-> {"imports": [...], "routes": [...]}, sorted, no duplicates. Static candidates, like the symbols."""
+    imports, routes = set(), set()
+    if lang == "py":
+        i, r = python_facts(text)
+        imports.update(i)
+        routes.update(r)
+    elif lang == "cpp":
+        imports.update(INC_CPP.findall(re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)))
+    elif lang == "js":
+        imports.update(a or b for a, b in JS_IMPORT.findall(text))
+        imports.update(JS_REQUIRE.findall(text))
+        routes.update("%s %s" % (m.upper(), p) for m, p in JS_ROUTE.findall(text))
+    elif lang == "cs":
+        imports.update(CS_USING.findall(text))
+    elif lang == "ps1":
+        imports.update(PS_IMPORT.findall(text))
+    return {"imports": sorted(imports), "routes": sorted(routes)}
+
+
+# --------------------------------------------------------------------------------------------- worksheet
+def worksheet_symbols(f):
+    """The symbols of a file that a worksheet asks a description for (facts only)."""
+    return [{"name": s["name"], "kind": s["kind"], "line": s["line"], "sig": s["sig"], "description": ""}
+            for s in f["symbols"] if s["kind"] in WORKSHEET_KINDS]
+
+
+def load_worksheet(path):
+    if not path or not os.path.isfile(path):
+        raise CodemapError("worksheet not found: %s; give the file that `codemap.py worksheet --out FILE` wrote" % path)
+    try:
+        with open(path, encoding="utf-8-sig") as fh:
+            ws = json.load(fh)
+    except (OSError, ValueError) as exc:
+        raise CodemapError("worksheet %s is not readable JSON (%s); rerun codemap.py worksheet --out FILE" % (path, exc))
+    if not isinstance(ws, dict) or ws.get("format") != WORKSHEET_FORMAT or not isinstance(ws.get("files"), list):
+        raise CodemapError("%s is not a worksheet (format %s expected); rerun codemap.py worksheet --out FILE"
+                           % (path, WORKSHEET_FORMAT))
+    return ws
+
+
+def ws_text(value, where):
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise CodemapError("worksheet: %s must be text; descriptions only; fix the file or rerun worksheet" % where)
+    return value
+
+
+def apply_worksheet(ws, index):
+    """Descriptions of a worksheet for one index -> (descs for render, warning lines). A file whose sha is not the
+    current one is not used (warning); a changed fact is an error (CodemapError)."""
+    descs, warns = {}, []
+    for e in ws["files"]:
+        if not isinstance(e, dict) or not isinstance(e.get("path"), str):
+            raise CodemapError("worksheet: a file entry has no path; rerun worksheet")
+        path = e["path"]
+        f = index["files"].get(path)
+        if f is None or f["status"] not in ("ok", "partial"):
+            warns.append("warning: worksheet names %s, which is not a parsed file of this map; rerun worksheet --merge" % path)
+            continue
+        if e.get("sha") != f.get("sha"):
+            warns.append("warning: stale description for %s; rerun worksheet --merge" % path)
+            continue
+        have = {(s["name"], s["kind"], s["line"], s["sig"]) for s in worksheet_symbols(f)}
+        entry = {"file": clean_desc(ws_text(e.get("description"), path + " description"), FILE_DESC_MAX), "symbols": {}}
+        for s in e.get("symbols") or []:
+            ident = (s.get("name"), s.get("kind"), s.get("line"), s.get("sig")) if isinstance(s, dict) else None
+            if ident not in have:
+                raise CodemapError("worksheet facts changed by hand for %s; descriptions only — rerun worksheet "
+                                   "(then --merge OLD.json to keep the descriptions)" % path)
+            text = clean_desc(ws_text(s.get("description"), path + " symbol description"), SYMBOL_DESC_MAX)
+            if text:
+                entry["symbols"][(s["name"], s["kind"], s["line"])] = text
+        if entry["file"] or entry["symbols"]:
+            descs[path] = entry
+    return descs, warns
+
+
+def shq(s):
+    return s if re.fullmatch(r"[\w@%+=:,./\\-]+", s) else '"' + s.replace('"', '\\"') + '"'
+
+
+def target_args(a, only=None):
+    """The target arguments of this run as one command-line text (no --out)."""
+    parts = []
+    if a.src:
+        parts += ["--project", a.project, "--sub", a.sub, "--src", a.src]
+        if a.label:
+            parts += ["--label", a.label]
+        if a.kb_path:
+            parts += ["--kb-path", a.kb_path]
+        if a.alias:
+            parts += ["--alias", a.alias]
+        if a.module_depth != 1:
+            parts += ["--module-depth", str(a.module_depth)]
+        for g in a.exclude or []:
+            parts += ["--exclude", g]
+        if a.title:
+            parts += ["--title", a.title]
+    else:
+        parts += ["--targets", a.targets or "kb.config.json"]
+    if a.root:
+        parts += ["--root", a.root]
+    for o in ([only] if only else (a.only or [])):
+        parts += ["--only", o]
+    return " ".join(shq(p) for p in parts)
+
+
+def selected_subs(a, targets):
+    subs = [c for c in targets["subs"] if not a.only or c["project"] + "/" + c["sub"] in a.only]
+    if not subs:
+        raise CodemapError("no project/sub matches --only %s; use one of: %s"
+                           % (", ".join(a.only or []), ", ".join(c["project"] + "/" + c["sub"] for c in targets["subs"])))
+    return subs
+
+
+def emit(lines, data, as_json):
+    """Print the result: the screen text (at most 40 lines / 30,000 characters, with the way to get the rest) or JSON."""
+    if as_json:
+        text = json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True)
+        if len(text) > MAX_SCREEN_CHARS:
+            for sub in data.get("subs", []):
+                sub["files"]["changed_paths"] = []
+                sub["warnings"] = sub["warnings"][:5]
+            data["truncated"] = True
+            text = json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True)[:MAX_SCREEN_CHARS]
+        print(text)
+        return
+    if len(lines) > MAX_SCREEN_LINES:
+        more = len(lines) - (MAX_SCREEN_LINES - 1)
+        lines = lines[:MAX_SCREEN_LINES - 1] + ["... %d more line(s); the full result: add --json (or --summary FILE)" % more]
+    text = "\n".join(lines)
+    if len(text) > MAX_SCREEN_CHARS:
+        text = text[:MAX_SCREEN_CHARS - 80].rsplit("\n", 1)[0] + "\n... cut at %d characters; add --json" % MAX_SCREEN_CHARS
+    print(text)
+
+
+def load_prev(out, cfg, full):
+    """-> (files of the previous index or None, note or None)."""
+    ix = os.path.join(out, "_index", "%s.%s.symbols.json" % (cfg["project"], cfg["sub"]))
+    if not os.path.isfile(ix):
+        return None, None
+    try:
+        with open(ix, encoding="utf-8") as fh:
+            old = json.load(fh)
+        files = old["files"]
+        ok = isinstance(files, dict)
+    except (OSError, ValueError, KeyError, TypeError):
+        return None, "note: the previous index could not be read; full build"
+    if not ok or old.get("format") != FORMAT or old.get("generator") != "codemap.py " + VERSION:
+        return None, "note: the previous index is from another codemap format or version; full build"
+    if not any(isinstance(f, dict) and f.get("sha") for f in files.values()):
+        return None, "note: the previous index has no file fingerprints; full build"
+    return {k: f for k, f in files.items() if isinstance(f, dict)}, None
+
+
+def default_worksheet(out, cfg):
+    return os.path.join(out, "_index", "%s.%s.worksheet.json" % (cfg["project"], cfg["sub"]))
+
+
 def cmd_build(a):
+    ws = load_worksheet(a.descriptions) if a.descriptions else None
     targets = targets_from_args(a)
     workspace = a.root or os.getcwd()
-    summary = []
-    for cfg in targets["subs"]:
+    subs = selected_subs(a, targets)
+    if ws is not None and not any(c["project"] == ws.get("project") and c["sub"] == ws.get("sub") for c in subs):
+        raise CodemapError("worksheet %s is for %s/%s, which is not among the subs being built (%s); give the worksheet "
+                           "written for this project/sub" % (a.descriptions, ws.get("project"), ws.get("sub"),
+                                                              ", ".join(c["project"] + "/" + c["sub"] for c in subs)))
+    summary, lines, subdata, strict_hit = [], [], [], False
+    for cfg in subs:
         tag = cfg["project"] + "/" + cfg["sub"]
-        if a.only and tag not in a.only:
-            continue
-        index = build_sub(cfg, workspace)
-        cm, pages = render(index, a.out)
+        prev, note = load_prev(a.out, cfg, a.full)
+        track = {}
+        index = build_sub(cfg, workspace, prev, a.full, track=track)
+        mine = ws if ws is not None and (ws.get("project"), ws.get("sub")) == (cfg["project"], cfg["sub"]) else None
+        descs, warns = apply_worksheet(mine, index) if mine is not None else ({}, [])
+        stat = {}
+        cm, pages = render(index, a.out, descs, stat)
         ix = os.path.join(a.out, "_index", "%s.%s.symbols.json" % (cfg["project"], cfg["sub"]))
-        os.makedirs(os.path.dirname(ix), exist_ok=True)
-        with open(ix, "w", encoding="utf-8", newline="\n") as fh:
-            json.dump(index, fh, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        write_text(ix, json.dumps(index, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
         write_flat(index, os.path.join(a.out, cfg["project"], cfg["sub"], "symbols.json"))
         chk = check_index(index, workspace, targets_cfg=cfg)
         st = index["stats"]
@@ -1531,11 +1831,117 @@ def cmd_build(a):
                "partial": len(st["partial"]), "excluded": st["excluded"], "name_on_line": chk,
                "lang": {k: v for k, v in st["lang"].items()}, "out": cm.replace("\\", "/"), "index": ix.replace("\\", "/")}
         summary.append(row)
-        print("%s: %d code files, %d symbols, %d pages, unsupported %s, partial %d, name-on-line %d/%d"
-              % (tag, row["code_files"], row["symbols"], row["pages"], row["unsupported"] or "-", row["partial"], chk["ok"], chk["total"]))
+        # the worksheet of this sub, to say whether changed / added files still need a description
+        wpath = a.descriptions if mine is not None else default_worksheet(a.out, cfg)
+        wdata = mine
+        if wdata is None and os.path.isfile(wpath):
+            try:
+                wdata = load_worksheet(wpath)
+            except CodemapError:
+                wdata = None
+        fresh = {e.get("path") for e in (wdata or {}).get("files", []) if isinstance(e, dict) and e.get("description")
+                 and e.get("sha") == index["files"].get(e.get("path"), {}).get("sha")}
+        todo = [k for k in track["changed"] + track["added"]
+                if index["files"][k]["status"] in ("ok", "partial") and k not in fresh]
+        nxt = ["%s check --index %s" % (ENGINE_CMD, row["index"])]
+        if stat["written"]:
+            nxt.append("review the staged pages in %s, then publish code-map/ and symbols.json with the normal publish "
+                       "steps (references/publish.md); keep _index/ outside the KB" % row["out"])
+        if wdata is not None and todo:
+            nxt.append("%s worksheet %s --merge %s --out %s" % (ENGINE_CMD, target_args(a, tag if len(subs) > 1 else None),
+                                                               wpath, wpath))
+        sub_lines = ["%s: %d code files, %d symbols, %d pages, unsupported %s, partial %d, name-on-line %d/%d"
+                     % (tag, row["code_files"], row["symbols"], row["pages"], row["unsupported"] or "-", row["partial"],
+                        chk["ok"], chk["total"]),
+                     "files: changed %d, added %d, removed %d, unchanged %d; pages written %d of %d"
+                     % (len(track["changed"]), len(track["added"]), len(track["removed"]), track["unchanged"],
+                        len(stat["written"]), stat["total"])]
+        if note:
+            sub_lines.append(note)
+        if stat["orphans"]:
+            sub_lines.append("orphan pages (no longer in the map; delete them before publishing): " + ", ".join(stat["orphans"][:8])
+                             + (" ..." if len(stat["orphans"]) > 8 else ""))
+        sub_lines += warns[:5] + (["... %d more warning(s); add --json" % (len(warns) - 5)] if len(warns) > 5 else [])
+        sub_lines += ["next: " + n for n in nxt]
+        lines += sub_lines
+        changed_paths = (track["changed"] + track["added"])[:CHANGED_PATHS_MAX]
+        subdata.append({"tag": tag, "files": {"changed": len(track["changed"]), "added": len(track["added"]),
+                                              "removed": len(track["removed"]), "unchanged": track["unchanged"],
+                                              "changed_paths": changed_paths},
+                        "pages": {"written": len(stat["written"]), "total": stat["total"]},
+                        "orphans": stat["orphans"], "warnings": warns, "note": note or "", "next": nxt})
+        strict_hit = strict_hit or bool(warns)
     if a.summary:
-        with open(a.summary, "w", encoding="utf-8", newline="\n") as fh:
-            json.dump(summary, fh, ensure_ascii=False, indent=1, sort_keys=True)
+        write_text(a.summary, json.dumps(summary, ensure_ascii=False, indent=1, sort_keys=True))
+    code = 1 if (strict_hit and a.strict_descriptions) else 0
+    emit(lines, {"result": "ok" if code == 0 else "finding", "subs": subdata}, a.json)
+    return code
+
+
+def merge_worksheet(entries, old):
+    """Carry descriptions of files with an unchanged sha over from the old worksheet; mark changed files stale."""
+    old_files = {e.get("path"): e for e in old["files"] if isinstance(e, dict)}
+    for e in entries:
+        o = old_files.get(e["path"])
+        if o is None:
+            continue
+        if o.get("sha") == e["sha"]:
+            e["description"] = o.get("description") if isinstance(o.get("description"), str) else ""
+            if not e["description"] and o.get("stale") is True:      # still waiting for a new text: stays stale
+                e["stale"] = True
+                if isinstance(o.get("previous_description"), str) and o["previous_description"]:
+                    e["previous_description"] = o["previous_description"]
+            pool = {}
+            for s in o.get("symbols") or []:
+                if isinstance(s, dict) and isinstance(s.get("description"), str):
+                    pool.setdefault((s.get("name"), s.get("kind")), []).append(s["description"])
+            for s in e["symbols"]:
+                q = pool.get((s["name"], s["kind"]))
+                if q:
+                    s["description"] = q.pop(0)
+        else:
+            prev = o.get("description") if isinstance(o.get("description"), str) and o.get("description") \
+                else o.get("previous_description")
+            e["stale"] = True
+            if isinstance(prev, str) and prev:
+                e["previous_description"] = prev
+    return entries
+
+
+def cmd_worksheet(a):
+    targets = targets_from_args(a)
+    subs = selected_subs(a, targets)
+    if len(subs) != 1:
+        raise CodemapError("worksheet handles one project/sub, found %d; add --only project/sub (one of: %s)"
+                           % (len(subs), ", ".join(c["project"] + "/" + c["sub"] for c in subs)))
+    cfg = subs[0]
+    tag = cfg["project"] + "/" + cfg["sub"]
+    old = load_worksheet(a.merge) if a.merge else None
+    if old is not None and (old.get("project"), old.get("sub")) != (cfg["project"], cfg["sub"]):
+        raise CodemapError("--merge worksheet %s is for %s/%s, not %s; give the worksheet of this project/sub"
+                           % (a.merge, old.get("project"), old.get("sub"), tag))
+    index = build_sub(cfg, a.root or os.getcwd(), facts=True)
+    entries = []
+    for key in sorted(index["files"], key=lambda k: (k.casefold(), k)):
+        f = index["files"][key]
+        if f["status"] not in ("ok", "partial"):
+            continue
+        entries.append({"path": key, "lang": f["lang"], "sha": f["sha"], "lines": f["lines"],
+                        "imports": f["facts"]["imports"], "routes": f["facts"]["routes"],
+                        "symbols": worksheet_symbols(f), "description": ""})
+    if old is not None:
+        merge_worksheet(entries, old)
+    data = {"format": WORKSHEET_FORMAT, "project": cfg["project"], "sub": cfg["sub"], "files": entries}
+    write_text(a.out, json.dumps(data, ensure_ascii=False, indent=1) + "\n")
+    nsym = sum(len(e["symbols"]) for e in entries)
+    fill = sum(1 for e in entries if not e["description"]) + sum(1 for e in entries for s in e["symbols"] if not s["description"])
+    stale = sum(1 for e in entries if e.get("stale"))
+    nxt = ('fill the "description" fields in %s using only this file (do not open source files), then: %s build %s '
+           '--out <the same output folder as before> --descriptions %s' % (a.out, ENGINE_CMD, target_args(a), a.out))
+    lines = ["%s: worksheet %s: %d files, %d symbols, descriptions to fill %d, stale %d"
+             % (tag, a.out.replace("\\", "/"), len(entries), nsym, fill, stale), "next: " + nxt]
+    emit(lines, {"result": "ok", "sub": tag, "worksheet": a.out.replace("\\", "/"), "files": len(entries), "symbols": nsym,
+                 "to_fill": fill, "stale": stale, "next": nxt}, a.json)
     return 0
 
 
@@ -1793,21 +2199,32 @@ def cmd_resolve(a):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="codemap.py", description="Offline code map for a knowledge base")
     sp = ap.add_subparsers(dest="cmd", required=True)
+    def target_options(p):
+        p.add_argument("--targets")
+        p.add_argument("--project")
+        p.add_argument("--sub")
+        p.add_argument("--src", help="source tree, relative to --root")
+        p.add_argument("--label")
+        p.add_argument("--kb-path", help="where the KB keeps a copy of this tree, e.g. src/<name>/")
+        p.add_argument("--alias", help="prefix that tells this tree apart from the others in refs")
+        p.add_argument("--module-depth", type=int, default=1)
+        p.add_argument("--exclude", action="append", help="glob of files to leave out (third-party, generated); repeatable")
+        p.add_argument("--title")
+        p.add_argument("--root", help="folder the --src paths are relative to (default: the current folder)")
+        p.add_argument("--only", action="append")
+        p.add_argument("--json", action="store_true", help="the result as JSON instead of the short summary")
+
     b = sp.add_parser("build")
-    b.add_argument("--targets")
-    b.add_argument("--project")
-    b.add_argument("--sub")
-    b.add_argument("--src", help="source tree, relative to --root")
-    b.add_argument("--label")
-    b.add_argument("--kb-path", help="where the KB keeps a copy of this tree, e.g. src/<name>/")
-    b.add_argument("--alias", help="prefix that tells this tree apart from the others in refs")
-    b.add_argument("--module-depth", type=int, default=1)
-    b.add_argument("--exclude", action="append", help="glob of files to leave out (third-party, generated); repeatable")
-    b.add_argument("--title")
-    b.add_argument("--root", help="folder the --src paths are relative to (default: the current folder)")
+    target_options(b)
     b.add_argument("--out", required=True)
-    b.add_argument("--only", action="append")
     b.add_argument("--summary")
+    b.add_argument("--full", action="store_true", help="parse every file again (ignore the stored fingerprints)")
+    b.add_argument("--descriptions", metavar="WORKSHEET", help="worksheet with descriptions to show on the pages")
+    b.add_argument("--strict-descriptions", action="store_true", help="exit 1 when a description is stale or unknown")
+    wk = sp.add_parser("worksheet", help="facts per file as JSON, for a model to add descriptions")
+    target_options(wk)
+    wk.add_argument("--out", required=True, metavar="FILE", help="the worksheet to write")
+    wk.add_argument("--merge", metavar="OLD.json", help="carry descriptions of unchanged files over from this worksheet")
     lk = sp.add_parser("lookup")
     lk.add_argument("--index", required=True)
     lk.add_argument("--ref", required=True)
@@ -1825,9 +2242,24 @@ def main(argv=None):
     ck.add_argument("--index", required=True)
     ck.add_argument("--root")
     a = ap.parse_args(argv)
-    return {"build": cmd_build, "lookup": cmd_lookup, "resolve": cmd_resolve, "check": cmd_check,
-            "export": cmd_export}[a.cmd](a)
+    try:
+        return {"build": cmd_build, "worksheet": cmd_worksheet, "lookup": cmd_lookup, "resolve": cmd_resolve,
+                "check": cmd_check, "export": cmd_export}[a.cmd](a)
+    except CodemapError as exc:
+        print("ERROR: %s" % exc, file=sys.stderr)
+        return 2
+
+
+def cli():
+    """Command line: any other "codemap: ..." message (SystemExit with text) also becomes ERROR + exit 2."""
+    try:
+        return main()
+    except SystemExit as exc:
+        if isinstance(exc.code, str):
+            print("ERROR: " + re.sub(r"^codemap:\s*", "", exc.code), file=sys.stderr)
+            return 2
+        raise
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(cli())

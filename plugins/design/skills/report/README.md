@@ -31,16 +31,16 @@ Ví dụ (README của gói): `/design:report technical <chủ đề>` · `/desi
 
 ## 2. Cách hoạt động
 
-```mermaid
-flowchart TD
-    A["Nội dung + file CSV"] --> B["1. Khung: người đọc,<br/>mục đích, loại, đầu ra"]
-    B --> C["2. Giữ nguyên số,<br/>ngày, tên, thuật ngữ"]
-    C --> D["3. Chép mẫu<br/>report.html"]
-    D --> E["4. svg_chart.py<br/>SVG trong figure"]
-    E --> F["5. report_check.py<br/>sửa mọi FAIL"]
-    F --> G["6. html_to_pdf.py<br/>dừng nếu H08 / H12"]
-    G --> H["7. report_check.py<br/>report.pdf"]
-    H --> I["8. Báo: file, đã kiểm,<br/>chưa kiểm, điểm mở"]
+```
+nội dung + file CSV
+   │ 1. khung: người đọc, mục đích, loại báo cáo, ngôn ngữ, đầu ra
+   │ 2. nội dung: giữ nguyên số, ngày, tên, thuật ngữ
+   │ 3. chép templates/report.html hoặc one-page.html vào thư mục đầu ra của bạn
+   │ 4. biểu đồ: svg_chart.py → SVG đặt thẳng trong <figure>
+   │ 5. report_check.py report.html      (sửa mọi FAIL, xem mọi CHECK)
+   │ 6. html_to_pdf.py report.html       (dừng nếu có H08 / H12; trình duyệt bị chặn mạng)
+   │ 7. report_check.py report.pdf + danh sách kiểm của người đọc
+   ▼ 8. báo: file đã ghi, loại báo cáo, đã kiểm gì, chưa kiểm gì, điểm mở
 ```
 
 Quy trình (theo `SKILL.md`):

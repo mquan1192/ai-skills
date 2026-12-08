@@ -5,12 +5,15 @@ tail and takes the last main-chain assistant entry with message.usage:
   context ~= input_tokens + cache_read_input_tokens + cache_creation_input_tokens
 A compact_boundary line after that entry means the session was compacted since -> nothing to say.
 
-Settings in .workflow/workflow.config.json, key "context": {"enabled", "warn_tokens", "strong_tokens"}.
+Settings in .workflow/workflow.config.json, key "context": {"enabled", "warn_tokens", "strong_tokens",
+"window_tokens", "warn_percent", "strong_percent"}. With window_tokens (the size of the context window, e.g. 200000
+or 400000) and a percent set, that limit is window_tokens * percent / 100; otherwise the *_tokens value is used.
   below warn_tokens     no output
   >= warn_tokens        one line (at most 160 characters), once per session
   >= strong_tokens      a stronger line, once per session
-Text from the string tables (i18n/), language from the config ("auto" follows the prompt). Solo mode: the line names
-no roles and no queue files; team mode: it names the role queue file.
+Text from the string tables (i18n/), language from the config ("auto" follows the prompt). The line says what to do:
+nothing open -> note it, then clear; work open -> note it, then compact. Solo mode: the line names no roles and no
+queue files; team mode: it names the role queue file.
 Never blocks, always exit 0, writes only .workflow/local/hook-state.json (never through a link or junction).
 Usage: run-hook.sh flow_context.py [--root <dir>]   (stdin: hook JSON)
 """
@@ -61,6 +64,20 @@ def context_tokens(path, tail_bytes=TAIL_BYTES):
     return None
 
 
+def limits(ctx):
+    """(warn, strong) in tokens: window_tokens * percent / 100 when both are set, else the *_tokens values."""
+    base = fc.DEFAULTS["context"]
+    window = fc.number(ctx.get("window_tokens"), 0)
+    out = []
+    for level in ("warn", "strong"):
+        value = fc.number(ctx.get(level + "_tokens"), base[level + "_tokens"])
+        percent = fc.number(ctx.get(level + "_percent"), 0)
+        if window and 0 < percent <= 100:
+            value = window * percent // 100
+        out.append(value)
+    return out[0], max(out[0], out[1])
+
+
 def level_of(total, warn, strong):
     """None, "warn" or "strong"."""
     if total is None or total < warn:
@@ -79,8 +96,7 @@ def main(argv):
     ctx = cfg["context"]
     if ctx.get("enabled") is False:
         return
-    warn = fc.number(ctx.get("warn_tokens"), fc.DEFAULTS["context"]["warn_tokens"])
-    strong = max(warn, fc.number(ctx.get("strong_tokens"), fc.DEFAULTS["context"]["strong_tokens"]))
+    warn, strong = limits(ctx)
     path = data.get("transcript_path")
     if not isinstance(path, str) or not path.lower().endswith(".jsonl") or not os.path.isfile(path):
         return

@@ -1,0 +1,39 @@
+{
+  "plugin": "design",
+  "skill": "chart",
+  "invocation": "model",
+  "cases": [
+    {"id": "chart-vi-t01", "lang": "vi", "should_trigger": true, "query": "Từ file hours.csv vẽ giúp mình biểu đồ cột giờ làm theo tháng, xuất ra SVG để chèn vào tài liệu."},
+    {"id": "chart-vi-t02", "lang": "vi", "should_trigger": true, "query": "Vẽ biểu đồ đường số lỗi theo tuần từ defects.csv, có thêm đường mục tiêu nét đứt lấy từ cột target."},
+    {"id": "chart-vi-t03", "lang": "vi", "should_trigger": true, "query": "Làm biểu đồ cột chồng thể hiện giờ hỗ trợ, giờ build và giờ review mỗi tháng từ file CSV này, số phải đúng như trong file."},
+    {"id": "chart-vi-t04", "lang": "vi", "should_trigger": true, "query": "So sánh trước và sau cải tiến của ba nhóm trong compare.csv bằng biểu đồ cột ghép."},
+    {"id": "chart-vi-t05", "lang": "vi", "should_trigger": true, "query": "Tạo biểu đồ tròn tỷ lệ các loại công việc từ tasks.xlsx, dạng chart Excel gốc để dán vào bảng tính."},
+    {"id": "chart-vi-t06", "lang": "vi", "should_trigger": true, "query": "Vẽ biểu đồ Gantt tiến độ từ schedule.csv, các cột là task, start và end."},
+    {"id": "chart-vi-n01", "lang": "vi", "should_trigger": false, "near": "report", "query": "Dàn trang báo cáo tháng thành file PDF A4 để in, có trang bìa, mục lục, đánh số trang và một bảng tóm tắt."},
+    {"id": "chart-vi-n02", "lang": "vi", "should_trigger": false, "near": "report", "query": "Soát file HTML báo cáo tuần này trước khi in: lề, ngắt trang, bảng bị tràn và chú thích hình."},
+    {"id": "chart-vi-n03", "lang": "vi", "should_trigger": false, "near": "web", "query": "Làm trang dashboard của SampleApp với biểu đồ tương tác, bộ lọc trực tiếp, hover hiện tooltip và chế độ tối."},
+    {"id": "chart-vi-n04", "lang": "vi", "should_trigger": false, "near": "none", "query": "Vẽ sơ đồ luồng xử lý đăng nhập (flowchart) cho tài liệu thiết kế, có các nhánh lỗi."},
+
+    {"id": "chart-en-t01", "lang": "en", "should_trigger": true, "query": "From hours.csv, draw a bar chart of hours per month as an SVG I can drop into a document."},
+    {"id": "chart-en-t02", "lang": "en", "should_trigger": true, "query": "Plot weekly defects from defects.csv as a line chart with a dashed target line taken from the target column."},
+    {"id": "chart-en-t03", "lang": "en", "should_trigger": true, "query": "Make a stacked bar chart of support, build and review hours per month from this CSV. Every number must match the file."},
+    {"id": "chart-en-t04", "lang": "en", "should_trigger": true, "query": "Compare the before and after numbers of the three teams in compare.csv with a clustered bar chart."},
+    {"id": "chart-en-t05", "lang": "en", "should_trigger": true, "query": "Create a pie chart of the task-type shares in tasks.xlsx as a native Excel chart I can paste into a workbook."},
+    {"id": "chart-en-t06", "lang": "en", "should_trigger": true, "query": "Draw a Gantt chart of the plan in schedule.csv; the columns are task, start and end."},
+    {"id": "chart-en-n01", "lang": "en", "should_trigger": false, "near": "report", "query": "Lay out our monthly status report as a print-ready A4 PDF with a cover page, table of contents and page numbers."},
+    {"id": "chart-en-n02", "lang": "en", "should_trigger": false, "near": "report", "query": "Check this report HTML before I print it: margins, page breaks, overflowing tables and figure captions."},
+    {"id": "chart-en-n03", "lang": "en", "should_trigger": false, "near": "web", "query": "Build an interactive analytics dashboard for the todo app with live filters, hover tooltips and a dark theme."},
+    {"id": "chart-en-n04", "lang": "en", "should_trigger": false, "near": "none", "query": "Draw a flowchart of the login process for the design document, including the error branches."},
+
+    {"id": "chart-ja-t01", "lang": "ja", "should_trigger": true, "query": "hours.csvから月ごとの作業時間の棒グラフを作って、文書に貼れるSVGで出力してください。"},
+    {"id": "chart-ja-t02", "lang": "ja", "should_trigger": true, "query": "defects.csvの週別不具合数を折れ線グラフにして、targetの列から目標値を点線で重ねてください。"},
+    {"id": "chart-ja-t03", "lang": "ja", "should_trigger": true, "query": "このCSVの月別サポート・開発・レビュー時間を積み上げ棒グラフにしてください。数値はファイルのとおりにお願いします。"},
+    {"id": "chart-ja-t04", "lang": "ja", "should_trigger": true, "query": "compare.csvの3チームの改善前と改善後を、並べた棒グラフで比較してください。"},
+    {"id": "chart-ja-t05", "lang": "ja", "should_trigger": true, "query": "tasks.xlsxの作業種別の割合を円グラフにしたいです。Excelのネイティブなグラフで、ブックに貼れる形でお願いします。"},
+    {"id": "chart-ja-t06", "lang": "ja", "should_trigger": true, "query": "schedule.csvのタスク・開始・終了の列から、ガントチャートを作ってください。"},
+    {"id": "chart-ja-n01", "lang": "ja", "should_trigger": false, "near": "report", "query": "月次の進捗報告書をA4で印刷できるPDFに仕上げてください。表紙、目次、ページ番号も付けてほしいです。"},
+    {"id": "chart-ja-n02", "lang": "ja", "should_trigger": false, "near": "report", "query": "印刷前に報告書のHTMLを確認してください。余白、改ページ、はみ出した表、図の説明文を見たいです。"},
+    {"id": "chart-ja-n03", "lang": "ja", "should_trigger": false, "near": "web", "query": "SampleAppの分析ダッシュボードを作ってください。フィルターで動くグラフ、ホバーのツールチップ、ダークモードも必要です。"},
+    {"id": "chart-ja-n04", "lang": "ja", "should_trigger": false, "near": "none", "query": "設計書に載せるログイン処理のフローチャートを描いてください。エラー時の分岐も入れてください。"}
+  ]
+}

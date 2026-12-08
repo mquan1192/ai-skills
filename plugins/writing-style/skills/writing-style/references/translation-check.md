@@ -39,8 +39,9 @@ Phần của translation.md (tách thành 2 file: translation-tone.md, translati
 2. **Số và tên** — mọi số, đơn vị, ngày, tên, mã khớp nguồn; 万 / 億 đã tính lại.
 3. **Lịch sự** — văn thể và xưng hô đúng quan hệ; một văn thể suốt bản dịch.
 4. **Thuật ngữ** — theo glossary, một từ một khái niệm; không từ dịch máy (`vietnamese-register-terms.md` § 3).
-5. **Tự nhiên** — đọc như văn viết thẳng bằng ngôn ngữ đích: soát theo `ng-vocab-<lang>.md` và `ai-tells-a-b.md`, `ai-tells-c-f.md` của ngôn ngữ đích; chỉ sửa câu chữ, không đổi nghĩa.
+5. **Tự nhiên** — đọc như văn viết thẳng bằng ngôn ngữ đích: soát theo `ng-vocab-<lang>.md` và `ai-tells-a-b.md`, `ai-tells-c-f.md` của ngôn ngữ đích; đích tiếng Nhật thêm phần "Mạch văn tiếng Nhật" của `style-guide-ja-en.md` § 2; chỉ sửa câu chữ, không đổi nghĩa.
 6. **Định dạng** — cấu trúc, code, liên kết, bảng giữ nguyên; tiếng Việt ở dạng NFC.
+7. **Máy** — với file có file nguồn, chạy `scripts/fact_check.py` (mã thoát 0).
 
 ## 8. Soát file PowerPoint đã dịch
 

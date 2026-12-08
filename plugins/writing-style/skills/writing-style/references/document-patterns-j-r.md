@@ -5,7 +5,7 @@ Phần của document-patterns.md (tách thành 2 file: document-patterns-a-i.md
 Thứ tự tham chiếu cho từng loại tài liệu. Chỉ dùng các phần mà nguồn có; không tạo mục rỗng, không ép đủ mọi mục. Ở chế độ `Polish`, giữ nguyên cấu trúc của người dùng.
 
 ## J. Đề xuất hướng đi / phương án
-1. Bối cảnh và vấn đề
+1. Bối cảnh và vấn đề: 1–2 câu có hệ quả (vấn đề gì, nếu để nguyên thì sao), không phải một nhãn
 2. Hiện trạng / dữ liệu sẵn có
 3. Các phương án
 4. Lợi ích, hạn chế, rủi ro

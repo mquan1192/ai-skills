@@ -37,8 +37,12 @@ NG CONFIRM-YYYYMMDD-NN <reason>
 | `LIGHT` | One small sub-agent runs the existing check script on the final version |
 | `FULL` | Anything sent outside, cleanup scripts, protected paths, RED items: independent REVIEW |
 
+- LEAD chooses the QA level per task and notes it on the board. Internal work gets at most one `LIGHT` round.
+- `LIGHT` is one small model or one sub-agent running the existing check; it is never split over several sub-agents.
 - All findings of one review go into ONE fix round; LEAD decides each point.
 - After two fix rounds on the same problem without success: stop patching, narrow the task, mark the problem `HARD`.
+- An important check (secret scan, release conditions, refusal list, guard) needs a red proof: show once that it FAILS
+  on a deliberately wrong input, then that it passes.
 - Test or sample data made by the team must be recognisable (prefix `TEST-` or the word "Sample").
 
 ## 3. Approval levels
@@ -68,8 +72,15 @@ the brief and every file it names; if something is missing ask one question, nev
 checked, not done, files, facts with sources, marked assumptions, open points, the receiver's write set) and calls the
 receiver in one line. **Card work:** use tickets (`/flow-card`, `references/team-card.md`).
 
-**Reports** (short, 6 to 8 lines; details in a file):
-- `[DONE <TASK>] <result> . <path> . Self-check: <what> . Cleanup: <what was moved to trash>`
+**Reports** (details in a file; the fixed first line does not count as a line):
+- `[DONE <TASK>] <result> . <path> . Self-check: <what> . Cleanup: <what was moved to trash>`: at most 2 lines; check
+  states and `CHOICE-n` go into the result file or receipt.
+- A question with options: at most 4 lines: the question, option A with pros / cons, option B with pros / cons; the
+  recommended option first and marked "(recommended)".
+- A session answering the approver: one short table, one row per item `#n`, at most 1-2 lines after it, nothing
+  already reported repeated. A one-sentence answer needs no table.
+- LEAD, on a turn started by another session's message when the approver has nothing to do or decide: only the line
+  `NEXT - Waiting: <session> - <work>`; the report table comes only when the approver must act.
 - `[BLOCKED <TASK>] <reason / CONFIRM-...>`
 - BUILD on code or scripts lists the choices it made alone: `CHOICE-1`, `CHOICE-2` ...
 - No message only to say "started", report progress or confirm receipt; do not answer a message only to say thanks.

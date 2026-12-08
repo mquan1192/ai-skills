@@ -2,12 +2,19 @@
 """check.py - the one check to run before every commit (and in CI).
 
 Usage: python tools/check.py [--root <repo>] [--no-tests] [--terms <list.txt>] [--require-terms] [--with-claude]
+                             [--release] [--tag <tag> ...]
 
 Steps, one verdict line each:
   frontmatter   tools/frontmatter_check.py   SKILL.md name / description rules
   budget        tools/budget_check.py        token budget (tools/budget.json)
   layout        tools/layout_check.py        marketplace, plugin.json, README pairs
-  versions      tools/version_check.py       plugin.json = MANIFEST.json = CHANGELOG.md
+  versions      tools/version_check.py       one bundle version (marketplace.json metadata.version) =
+                                             plugin.json = MANIFEST.json = CHANGELOG.md of every plugin
+  refs          tools/refs_check.py          files and sub-commands that SKILL.md names exist
+  readme        tools/readme_check.py        root README: plugin count, names, version as in marketplace.json
+                                             (warnings; errors with --release)
+  tag           tools/tag_check.py           release tags on HEAD (or --tag) name the version; no tag = OK
+                                             (with --release a tag is required)
   manifest      tools/build_manifest.py --check
   sync-shared   tools/sync_shared.py --check
   rename-map    tools/rename_map_check.py
@@ -19,6 +26,7 @@ Steps, one verdict line each:
   hooks         only with --require-terms, in a git clone: core.hooksPath must be tools/githooks and (macOS /
                 Linux) the 3 hooks executable; not a git clone or no git = SKIP with the reason
   claude        claude plugin validate on the marketplace and each plugin, only with --with-claude
+--release: the check before a release (RELEASING.md): readme --strict, tag --require.
 Exit code 0 only when no step failed. Do not commit on a non-zero exit code.
 """
 import argparse
@@ -37,7 +45,11 @@ STEPS = [
     ("manifest", ["build_manifest.py", "--check"]),
     ("sync-shared", ["sync_shared.py", "--check"]),
     ("rename-map", ["rename_map_check.py"]),
+    ("refs", ["refs_check.py"]),
+    ("readme", ["readme_check.py"]),
+    ("tag", ["tag_check.py"]),
 ]
+RELEASE_ARGS = {"readme": ["--strict"], "tag": ["--require"]}
 
 
 def run(cmd, cwd):
@@ -148,6 +160,8 @@ def main(argv=None):
     parser.add_argument("--terms", default=os.environ.get("AI_SKILLS_TERMS", ""))
     parser.add_argument("--require-terms", action="store_true")
     parser.add_argument("--with-claude", action="store_true")
+    parser.add_argument("--release", action="store_true", help="before a release: readme --strict, tag --require")
+    parser.add_argument("--tag", action="append", default=[], help="release tag to check (default: tags on HEAD)")
     parser.add_argument("-v", "--verbose", action="store_true", help="print the full output of every step")
     args = parser.parse_args(argv)
     root = os.path.abspath(args.root)
@@ -155,7 +169,10 @@ def main(argv=None):
     results = []
 
     for name, cmd in STEPS:
-        code, out = run(py + [os.path.join(TOOLS, cmd[0])] + cmd[1:] + ["--root", root], root)
+        extra = RELEASE_ARGS.get(name, []) if args.release else []
+        if name == "tag":
+            extra = extra + [x for tag in args.tag for x in ("--tag", tag)]
+        code, out = run(py + [os.path.join(TOOLS, cmd[0])] + cmd[1:] + extra + ["--root", root], root)
         results.append((name, code, out))
 
     if not args.no_tests:

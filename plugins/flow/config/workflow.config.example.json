@@ -24,7 +24,14 @@
 
   "protected_paths": ["AGENTS.md", "CLAUDE.md", ".claude/", ".workflow/scripts/", ".workflow/workflow.config.json", ".github/workflows/", "hooks/", "migrations/"],
 
-  "context": { "enabled": true, "warn_tokens": 200000, "strong_tokens": 500000 },
+  "context": { "enabled": true, "warn_tokens": 200000, "strong_tokens": 500000, "window_tokens": 0, "warn_percent": 0, "strong_percent": 0, "compact_instructions": false },
+  "clearguard": { "enabled": false },
+  "preload": { "claude_md_warn_kb": 26, "claude_md_max_kb": 30, "total_max_kb": 40 },
+  "usage": { "warn_percent": 80 },
+  "models": { "_note": "Model name per brief label. Model names change over time: change them here, never in a skill.", "CLEAR": "sonnet", "DESIGN": "opus", "HARD": "opus", "MECHANICAL": "haiku" },
+  "trash": { "keep_days": 7, "scan": { "older_days": 14, "task_folders": "", "temp_patterns": ["*.tmp", "_tmp*", "~$*"], "extracted_dirs": ["_extracted"], "never": [] } },
+  "daily": { "folder": ".workflow/reports/daily", "exclude_sessions": [], "task_prefixes": [] },
+  "outscan": { "words_file": ".workflow/local/outscan-words.txt", "max_kb": 5120 },
   "turnlog": { "enabled": false },
   "integrations": { "writing_style_skill": "auto", "kb": "auto" }
 }

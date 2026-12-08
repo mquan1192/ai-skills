@@ -2,6 +2,21 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [2.2.0] - 2026-12-09
+
+### Added
+- Skill `chart` (`/design:chart`; folder install `/design-chart`): one chart from a CSV or Excel file, with the numbers taken only from the file. Types: bar, line, stacked, compare (before / after) and kpi (against a target) as static SVG; pie and Gantt as a native Excel chart. SVG is the default and needs nothing beyond the standard library (it is drawn by `svg_chart.py` of the `report` skill). A native Excel chart (`--out x.xlsx`) is made only when `openpyxl` is already installed; without it the script says so on its first line and writes the SVG instead (pie and Gantt stop with exit 3). Nothing is installed or downloaded. An empty or non-numeric cell stops the script with its row number; every chart carries a source note. Tests: `tests/test_chart.py` on fake data in `evals/data/`; trigger cases in `evals/chart.triggers.json`, Vietnamese, English and Japanese, with cases close to `report` and `web`.
+- Skill `diagram` (`/design:diagram`; folder install `/design-diagram`): one diagram from a small JSON spec that Claude writes; `scripts/diagram.py` lays it out, checks it and writes the files, using the standard library only. Types: flow, block (with groups), sequence and state; at most 9 nodes and 12 edges per diagram. Outputs, chosen by the `--out` extension and sharing one layout: `.svg` (fonts Segoe UI / Yu Gothic UI), `.drawio` (same positions, for design documents), `.md` (one Mermaid block for Markdown files) and `.mmd`. A label is at most 40 characters and 2 lines; longer content goes into `items`, drawn as a list in the node. Before writing, the layout is checked for overlapping nodes, edges over nodes, overlapping labels and edges sharing a line; any problem stops the script with a rule code and a fix, and nothing is written. Summary first (at most 40 lines), `--json`, `--dry-run`, `--example <type>`; exit 0 / 1 (spec or layout problem) / 2 (usage). Tests: `tests/test_diagram.py` (rules red then green, broken copies of the script caught); trigger cases in `evals/diagram.triggers.json`.
+
+### Changed
+- `diagram` description adds the words flowchart and README.
+- `THIRD-PARTY-NOTICES.md`: the licences of archify and diagram-design are now read from the LICENSE / NOTICE files of the studied copies.
+- README (VI / EN) rewritten for 2.2.0.
+- Each plugin zip now carries the repository `LICENSE` (Apache 2.0) at its top folder.
+
+### Fixed
+- Uninstall removes the plugin block from `CLAUDE.md` without leaving a spare blank line (shared installer core).
+
 ## [2.1.0] - unreleased
 
 ### Changed

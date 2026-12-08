@@ -1,6 +1,6 @@
 # Ví dụ trước / sau (ví dụ 1–9)
 
-Phần của before-after-examples.md (tách thành 4 file: examples-1-9.md, examples-10-14.md, examples-15-17.md, examples-18-23.md).
+Phần của before-after-examples.md (tách thành 6 file: examples-1-9.md, examples-10-14.md, examples-15-17.md, examples-18-23.md, examples-24-27.md, examples-28-31.md).
 
 Các cặp sửa tốt và sửa sai, mỗi cặp có lý do trong một dòng. Mọi ví dụ đều là nội dung bịa, trung tính (Công ty A, máy quét M1, phần mềm Lịch kho, chị Lan …); tên trong ví dụ chỉ là dữ liệu minh họa, không phải quy tắc. Mỗi ví dụ nêu điều nó dạy và chế độ áp dụng. Quy tắc gốc: W-1 … W-5 ở `style-guide-general.md` và `style-guide-vi.md`; W-6, W-7 ở cổng tự soát của `SKILL.md`.
 

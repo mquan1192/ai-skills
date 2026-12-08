@@ -57,6 +57,25 @@ MUTANTS = [
     ("purge-ignores-days", [("        if (now.date() - moved).days <= days:\n", "        if False:\n")]),
     ("purge-dry-run-deletes", [
         ("        if args.dry_run:\n            out(\"Would purge", "        if False:\n            out(\"Would purge")]),
+    ("move-never-list-ignored", [("    if check_never:\n", "    if False:\n")]),
+    ("scan-never-list-ignored", [
+        ("        if never_reason(project, rel):\n            counters[\"never\"] += 1\n            return\n", "")]),
+    ("scan-protection-ignored", [
+        ("            check_parts(project, rel.split(\"/\"), check_never=False)\n", "            pass\n")]),
+    ("scan-follows-links", [
+        ("            if is_link(entry.path):          # never followed", "            if False:          # never followed")]),
+    # scan --out (inside the project, never over a user file) and never-list entries that are not a path
+    ("out-overwrites-user-file", [
+        ("    if os.path.lexists(full) and not written_by_scan(full):", "    if False:")]),
+    ("out-outside-project", [
+        ('        raise Refused("--out must be a file inside the project; give a path such as .workflow/scan.txt")',
+         "        return full")]),
+    ("out-through-link", [
+        ('            raise Refused("--out goes through a link (symlink / junction): %s" % shown(arg))',
+         "            pass")]),
+    ("never-bad-entry-dropped", [
+        ("""self.never.append("/".join(clean_parts(entry, "trash.scan.never entry '%s'" % entry)))""",
+         "self.never.append(entry.strip())")]),
 ]
 
 

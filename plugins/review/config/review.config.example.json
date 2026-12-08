@@ -1,0 +1,9 @@
+{
+  "_note": "review settings. Copy to <project>/.review/review.config.json and change the values; keep the key names. Every key is optional. Paths are relative to the project root and use /. project_rules, ref_check and review_log_template are read by design; project_rules, code_rules and check_cmd by code.",
+  "schema": 1,
+  "project_rules": "",
+  "ref_check": "",
+  "review_log_template": "",
+  "code_rules": [],
+  "check_cmd": ""
+}

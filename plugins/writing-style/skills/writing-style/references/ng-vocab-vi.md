@@ -22,7 +22,8 @@ Read for any Vietnamese text you write, edit or translate into (with `style-guid
 | 5 | Unneeded loanwords and business jargon | "deep dive", "leverage nguồn lực", "align kỳ vọng", "scale hóa", "onboard nhân sự", "pivot hướng đi", "đồng bộ hóa góc nhìn", "touchpoint" | The plain Vietnamese word ("xem kỹ", "dùng", "thống nhất yêu cầu", "mở rộng quy mô", "đưa người mới vào việc") — **unless the project glossary fixes the term**; established technical words (API, pipeline, benchmark) stay |
 | 6 | Avoiding a conclusion | "tùy từng trường hợp", "có cái lợi cũng có cái hại", "khó nói trước", "không thể khẳng định chắc chắn", "cần cân nhắc nhiều yếu tố", "còn tùy hoàn cảnh" | Which condition gives which result; if it is truly uncertain, say where the uncertainty is and why |
 | 7 | Intensity adverbs | "rất", "cực kỳ", "vô cùng", "hết sức", "quá", "đáng kể", "nhanh chóng", "mạnh mẽ" (overused) | A number or a condition: "giảm từ 2,1 giây xuống 0,4 giây", "sau 3 lần chạy lại" |
-| 8 | Connecting or summarising sentences that add nothing | "Tóm lại, như đã nói ở trên", "Nói cách khác", "Điều này có nghĩa là như vậy", "Từ đó có thể rút ra kết luận rằng", "Chúng ta hãy cùng tìm hiểu", "Sau đây là phần trình bày" | Delete; keep the sentence that holds the new fact |
+| 8a | Empty connecting or summarising phrases | "Tóm lại, như đã nói ở trên", "Điều này có nghĩa là như vậy", "Chúng ta hãy cùng tìm hiểu", "Sau đây là phần trình bày" | Delete; keep the sentence that holds the new fact |
+| 8b | Long phrases that carry a relation | "Từ đó có thể rút ra kết luận rằng", "Nói cách khác" | Shorten to a short connector ("vì vậy", "tức là"); delete only when the next sentence repeats the previous one (`flow-connectives.md` § 3) |
 
 ## Vietnamese self-check (before handing over)
 
@@ -34,7 +35,7 @@ Read the whole text once, list the problems, then fix. Register and sentence sha
 4. **Paragraphs** — each paragraph opens with its topic sentence and keeps to that topic; the argument does not double back; the conclusion appears once; a likely misreading is ruled out before the explanation.
 5. **No dramatisation** — no question asked only for effect, no slow build-up, no punchline at the end; bold only for the conclusion or a likely misreading.
 6. **Words** — no word from the groups above that carries no information; no filler used only for tone ("quan trọng", "then chốt", "sâu sắc", "tối ưu" without a measure).
-7. **No redundancy** — the same point not said twice, no recap right after a description, linked facts in one sentence, no sentence that only links or comments.
-8. **Format** — register fits the document type (specification and slides: short noun-style lines; reports: full sentences); numbers and dates in Vietnamese form (1.234,5; dd/mm/yyyy); code, logs and commands in code blocks.
+7. **No redundancy** — the same point not said twice, no recap right after a description, linked facts in one sentence, no sentence that only links or comments when it states no relation the reader needs (drop test: if the reader would have to guess the relation without it, keep it; `flow-*.md`).
+8. **Format** — register fits the document type (specification and slides: short noun-style lines; reports: full sentences); numbers and dates in Vietnamese form (1.234,5; dd/mm/yyyy; no year added when the source has none); code, logs and commands in code blocks.
 
 Not taken as rules: one sentence per paragraph, a fixed word count, or avoiding proper names (project documents need module, file and ID names).

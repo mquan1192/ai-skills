@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # writing-style: viết, sửa và dịch văn bản Việt, Anh, Nhật
 
-Gói `writing-style` · phiên bản 2.1.0 · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `team`
+Gói `writing-style` · phiên bản 2.2.0 · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `team`
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -24,22 +24,19 @@ nhiều file, so sánh hai phiên bản, lập biên bản họp: dùng skill `d
 | Cách cài | Lệnh gọi |
 |---|---|
 | Plugin (`/plugin install writing-style@ai-skills`) | `/writing-style <chế độ>` như README của gói ghi; danh sách skill hiện tên đầy đủ `writing-style:writing-style` |
-| Cài bằng thư mục | Chưa có ở bản 2.1.0: gói không có `setup/install.py` (README của gói, mục Giới hạn) |
+| Cài bằng thư mục | Chưa có ở bản 2.2.0: gói không có `setup/install.py` (README của gói, mục Giới hạn) |
 
 Không gõ lệnh cũng được: khi bạn nhờ viết, sửa hay dịch, Claude tự dùng skill. Tham số gợi ý:
 `[polish | restructure | summarize | rewrite | translate | humanize | plain | voice | check] [văn bản hoặc file]`.
 
 ## 2. Cách hoạt động
 
-```mermaid
-flowchart TD
-    A["Yêu cầu"] --> B["Bước 0: loại văn bản,<br/>người đọc, ngôn ngữ"]
-    B --> C["Chọn chế độ<br/>không nêu: đổi ít nhất"]
-    C --> D["Chỉ đọc file<br/>tham chiếu cần dùng"]
-    D --> E["Điều phải giữ, cấu trúc,<br/>câu chữ, dấu hiệu AI"]
-    E --> F["So với bản gốc<br/>không mất, không thêm"]
-    F --> G["Cổng tự soát 12 câu"]
-    G --> H["Trả kết quả"]
+```text
+Yêu cầu ──> Bước 0: loại văn bản, người đọc, ngôn ngữ đích, mức trang trọng, cách xưng hô
+        ──> chọn chế độ (chế độ người dùng nêu; không nêu thì chế độ đổi ít nhất)
+        ──> chỉ đọc các file tham chiếu cần cho việc này
+        ──> liệt kê điều phải giữ ──> cấu trúc ──> câu chữ ──> soát dấu hiệu AI
+        ──> so với bản gốc (không mất, không thêm) ──> cổng tự soát 12 câu ──> trả kết quả
 ```
 
 **Chín chế độ** (`SKILL.md`, mục Modes):
@@ -50,7 +47,7 @@ flowchart TD
 | Restructure | Gom nhóm, sắp lại, làm rõ mạch |
 | Summarize | Ngắn hơn nhiều; giữ mọi chủ đề, quyết định, điểm mở, con số; không suy luận |
 | Rewrite | Viết mới theo cấu trúc hợp mục đích; không thêm thông tin không có nguồn |
-| Translate | Câu, mail hoặc cả file; sau đó tự soát bằng ngôn ngữ đích |
+| Translate | Câu, mail (`translation-*.md`) hoặc cả file, bộ tài liệu (`translate-file.md`); sau đó tự soát bằng ngôn ngữ đích |
 | Humanize | Bỏ dấu hiệu văn AI; chỉ chạm câu có dấu hiệu; giữ dàn ý |
 | Plain | Ngôn ngữ đơn giản; chuẩn STE chặt chỉ khi người dùng nêu STE / ASD-STE100 |
 | Voice | Viết theo giọng một người: đọc mẫu hoặc hồ sơ giọng văn trước |
@@ -64,20 +61,23 @@ không quyết sự thật, con số hay trạng thái của một câu.
 luôn là danh sách). Ghi chú "cần xác nhận" để ở cuối, gửi người duyệt (khóa `approver`). Sửa file: đọc cả file trước,
 chỉ sửa phần văn xuôi, giữ code, lệnh, đường dẫn, YAML, dữ liệu, URL.
 
-**File tham chiếu** (24 file trong `skills/writing-style/references/`, mỗi file tối đa 8 KB, chỉ đọc file cần): nguyên
+**File tham chiếu** (31 file trong `skills/writing-style/references/`, mỗi file tối đa 8 KB, chỉ đọc file cần): nguyên
 tắc chung, hướng dẫn riêng cho tiếng Việt (§ 1.1 khung báo cáo / tài liệu tiếng Việt), tiếng Nhật và tiếng Anh, mẫu theo
 loại tài liệu, dấu hiệu văn AI (nhóm A đến F và ngoại lệ), ngôn ngữ đơn giản, xưng hô và thuật ngữ tiếng Việt, giọng và
-soát bản dịch, hồ sơ giọng văn, từ rỗng theo từng ngôn ngữ, ví dụ khó.
+soát bản dịch, dịch cả file, mạch văn (mở bài, từ nối, chuyển đoạn), hai giọng (nội bộ, gửi người đọc), hồ sơ giọng
+văn, từ rỗng theo từng ngôn ngữ, ví dụ khó.
 
 ## 3. Công nghệ dùng
 
-- **Skill**: Markdown (`skills/writing-style/SKILL.md`, phần thân bằng tiếng Anh) và 24 file tham chiếu.
+- **Skill**: Markdown (`skills/writing-style/SKILL.md`, phần thân bằng tiếng Anh) và 31 file tham chiếu.
 - **Hook nhắc** `hooks/style_remind.py`, sự kiện `UserPromptSubmit` (`hooks/hooks.json`), chạy qua `hooks/run-hook.sh`
   (bash; Windows cần Git Bash). Python 3.8 trở lên, thư viện chuẩn: `hashlib`, `json`, `os`, `re`, `stat`, `sys`,
   `tempfile`, `time`, `unicodedata`. Đọc cấu hình bằng `lib/aiskills/config.py`, bảng câu `i18n/vi.json`, `en.json`, `ja.json`.
 - **`scripts/lint_text.py`** (Python 3.8 trở lên; `argparse`, `json`, `re`, `sys`, `unicodedata`): kiểm máy, chỉ là gợi ý.
 - **`scripts/pptx_check.py`** (thư viện chuẩn: `argparse`, `json`, `posixpath`, `re`, `sys`, `unicodedata`, `zipfile`,
   `xml.etree.ElementTree`): đọc trực tiếp XML trong file `.pptx`, không cần PowerPoint hay thư viện ngoài.
+- **`scripts/fact_check.py`** (thư viện chuẩn: `argparse`, `json`, `os`, `re`, `sys`, `unicodedata`): so số, ngày, giờ và
+  mã của file nguồn với bản đã sửa, dịch hoặc tóm tắt. Chỉ đọc file văn bản.
 - `run-hook.sh` chọn Python theo thứ tự `$AI_SKILLS_PYTHON`, `python3`, `python`, `py -3`, bỏ qua bản giữ chỗ của
   Microsoft Store, chạy `python -I -S -B -X utf8`.
 
@@ -101,11 +101,23 @@ soát bản dịch, hồ sơ giọng văn, từ rỗng theo từng ngôn ngữ, 
   của từng đoạn khác nguồn (`NUMBERS`), đoạn không ghép cặp được (`STRUCTURE`), metadata (`METADATA`), comment
   (`COMMENTS`). Luôn in `OVERFLOW: not checked`: chữ tràn khung không kiểm được qua XML. Mã thoát: 0 không có ERROR,
   1 có phát hiện, 2 lỗi dùng lệnh hoặc không đọc được file.
-- **Cách chạy hai script.** Script nằm trong `scripts/` của skill: bản plugin `${CLAUDE_PLUGIN_ROOT}/skills/writing-style/scripts/`,
+- **`fact_check.py`** so file nguồn với bản sửa / dịch / tóm tắt. Đọc số (theo dấu phân cách của từng ngôn ngữ:
+  vi `1.234,5`, en / ja `1,234.5`; từ chỉ cỡ như triệu / million / 万), ngày, giờ và mã. Mức MISSING (có ở nguồn, thiếu ở
+  bản ra): lỗi ở `--mode keep`, chỉ là gợi ý ở `--mode summary`. Mức ADDED (có ở bản ra, không có ở nguồn): luôn là lỗi.
+  Số nguyên 0 đến 10 chỉ là gợi ý; `--strict` làm gợi ý cũng thất bại. Không đọc số viết bằng chữ, số La Mã, tổng kiểu
+  `1億2000万`. Mã thoát: 0 đạt, 1 có phát hiện, 2 lỗi dùng lệnh. Chỉ nhận file văn bản; `.docx`, `.pptx`, `.pdf` bị từ
+  chối kèm gợi ý cách xử lý.
+- **Đầu ra của `lint_text.py`, `pptx_check.py`, `fact_check.py`.** Dòng tóm tắt in trước, rồi tối đa `--limit` dòng
+  (mặc định 40; `fact_check.py` 30; 0 là tất cả), rồi một dòng ghi đúng lệnh để lấy phần còn lại (`--full FILE`: ghi báo
+  cáo JSON đầy đủ vào file mới; file đã có thì bị từ chối). Không bao giờ in quá 30.000 ký tự, `--json` cũng bị cắt
+  (`pptx_check.py` thêm khóa `truncated` và `next`; `lint_text.py` giữ dạng `{file: [...]}` và ghi một dòng chú thích
+  ra stderr).
+- **Cách chạy ba script.** Script nằm trong `scripts/` của skill: bản plugin `${CLAUDE_PLUGIN_ROOT}/skills/writing-style/scripts/`,
   cài bằng chép thư mục `.claude/skills/writing-style/scripts/`. Windows: `py -3` thay cho `python`.
 
   ```
   python -I -B lint_text.py <file> [<file> ...] --lang vi|ja|en [--plain] [--max-words 25] [--max-words-proc 20] [--json] [--strict] [--fix-nfc]
+  python -I -B fact_check.py <nguồn> <bản ra> [--from auto|vi|ja|en] [--to auto|vi|ja|en] [--mode keep|summary] [--strict] [--ignore REGEX] [--limit 30] [--json] [--full FILE] [--ui en|vi]
   python -I -B pptx_check.py <bản gốc.pptx> <bản dịch.pptx> --from vi|ja|en --to vi|ja|en [--ea-font <font>] [--lang-tag <thẻ>] [--jp-space consistent|none|space] [--strict] [--json]
   ```
 
@@ -116,11 +128,17 @@ soát bản dịch, hồ sơ giọng văn, từ rỗng theo từng ngôn ngữ, 
   | `--max-words`, `--max-words-proc` | `lint_text.py` | Số từ tối đa mỗi câu mô tả / mỗi bước đánh số khi có `--plain` (mặc định 25 / 20) |
   | `--fix-nfc` | `lint_text.py` | Ghi lại file ở dạng NFC (chỉ sửa `NFC001`) |
   | `--from`, `--to` (bắt buộc) | `pptx_check.py` | Ngôn ngữ của bản gốc / bản dịch |
+  | `--from`, `--to` (mặc định `auto`) | `fact_check.py` | Ngôn ngữ của nguồn / bản ra; `auto` tự nhận, quyết định cách đọc dấu phân cách số |
+  | `--mode` | `fact_check.py` | `keep` (mặc định): mọi số phải còn nguyên; `summary`: được bỏ bớt, không được thêm |
+  | `--ignore` | `fact_check.py` | Bỏ qua mục có chữ khớp biểu thức chính quy; dùng được nhiều lần |
+  | `--ui` | `fact_check.py` | Ngôn ngữ thông báo: `en` (mặc định) hoặc `vi` |
+  | `--limit` | cả ba | Số dòng mục tối đa được in (`lint_text.py`, `pptx_check.py` mặc định 40; `fact_check.py` 30; 0 là tất cả, vẫn bị chặn ở 30.000 ký tự) |
+  | `--full` | cả ba | Ghi báo cáo JSON đầy đủ vào file mới (file đã có thì bị từ chối) |
   | `--ea-font` | `pptx_check.py` | Font Đông Á bắt buộc cho run tiếng Nhật; khác font này thì báo `FONT` |
   | `--lang-tag` | `pptx_check.py` | Tiền tố thẻ ngôn ngữ bắt buộc của run (mặc định `ja-JP` / `vi-VN` / `en-`) |
   | `--jp-space` | `pptx_check.py` | Dấu cách giữa chữ Nhật và chữ Latin / số: `consistent` (mặc định, báo kiểu ít dùng hơn), `none`, `space` |
-  | `--strict` | cả hai | Cảnh báo (`lint_text.py`) hoặc mục CHECK (`pptx_check.py`) cũng làm mã thoát 1 |
-  | `--json` | cả hai | Xuất kết quả dạng JSON |
+  | `--strict` | cả ba | Cảnh báo (`lint_text.py`), mục CHECK (`pptx_check.py`) hoặc gợi ý (`fact_check.py`) cũng làm mã thoát 1 |
+  | `--json` | cả ba | Xuất kết quả dạng JSON |
 - **Hook nhắc theo từ khóa.** Khớp theo từ (`chat` không khớp `chatbot`); từ khóa tiếng Nhật khớp theo chuỗi. Mỗi loại
   nhắc tối đa một lần mỗi phiên, dòng nhắc tối đa 160 ký tự. Hook không in và không lưu nội dung lời nhắc hay file; mọi
   lỗi đều thoát 0, không in gì.
@@ -132,7 +150,7 @@ soát bản dịch, hồ sơ giọng văn, từ rỗng theo từng ngôn ngữ, 
 
 **Chỉ gói `writing-style`.**
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `<owner>/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.2.0.zip`; từ GitHub: `<owner>/ai-skills`)
 2. `/plugin install writing-style@ai-skills`
 3. Mở phiên mới. Gõ `/writing-style check` rồi dán một câu: Claude trả danh sách lỗi văn phong (hoặc "không có lỗi").
 
@@ -151,7 +169,7 @@ rồi `--apply`: vì gói không có `setup/install.py`, bước này gỡ file 
 còn gọi được qua skill chuyển hướng tới 3.0.0. File cấu hình bản 1 được đọc nguyên; giá trị `skill_name` cũ
 (`q-writing-style`, `q-doc-edit`) được thay bằng `writing-style`.
 
-**Gói portable (Windows x64).** `ai-skills-v2.1.0-portable.zip` có zip của gói và Python 3.12.10 nhúng của
+**Gói portable (Windows x64).** `ai-skills-v2.2.0-portable.zip` có zip của gói và Python 3.12.10 nhúng của
 python.org. `install-all.cmd --target <dự án> writing-style` (chạy thử), thêm `--apply`: chép `skills/writing-style/`
 và `skills/digest/` vào `.claude/skills/` (cách chép không có hook nhắc). Python đi kèm dùng cho hook và hai script: `setx AI_SKILLS_PYTHON "<thư mục>\python\python.exe"`. Hook vẫn cần bash (Git for Windows).
 
@@ -171,12 +189,12 @@ và `skills/digest/` vào `.claude/skills/` (cách chép không có hook nhắc)
 
 Biến môi trường `AI_SKILLS_STATE_DIR` đổi thư mục trạng thái; thư mục cha phải có sẵn, nếu không hook im lặng.
 
-**Chi phí ngữ cảnh** (README của gói): mô tả skill luôn nạp 465 ký tự; `SKILL.md` 8.694 byte khi dùng. Đường đi thường
-gặp (`SKILL.md` + file tham chiếu): báo cáo tiếng Việt 22.407 byte; dịch Nhật sang Việt 33.426; Humanize / Check tiếng
-Việt 38.869. Ba đường đi vượt trần chung 24 KB. Số token thật chưa đo.
+**Chi phí ngữ cảnh** (README của gói): mô tả skill luôn nạp 174 ký tự; `SKILL.md` 10.504 byte khi dùng. Đường đi thường
+gặp (`SKILL.md` + file tham chiếu): báo cáo tiếng Việt 31.571 byte; dịch cả file Nhật sang Việt 31.909; Humanize / Check
+tiếng Việt 41.779. Mọi đường đi trong bảng của README gói vượt trần chung 24 KB. Số token thật chưa đo.
 
 **Giới hạn.** Chưa có cài bằng thư mục; nhắc sau khi ghi file chưa chạy ở bản plugin; `pptx_check.py` chỉ đọc font và
-`lang` ghi trên từng run (không tính phần kế thừa từ layout / master) và không kiểm được chữ tràn khung; bộ thử kích hoạt
+`lang` ghi trên từng run (không tính phần kế thừa từ layout / master) và không kiểm được chữ tràn khung; `fact_check.py` không đọc số viết bằng chữ, số La Mã và tổng kiểu `1億2000万`; bộ thử kích hoạt
 trong `evals/` chỉ chạy khi có Claude Code.
 
 **Xử lý sự cố**
@@ -187,6 +205,7 @@ trong `evals/` chỉ chạy khi có Claude Code.
 | Lệnh hook lỗi mã 1 hoặc 127 trên Windows | Không có Git Bash | Cài Git for Windows; skill vẫn chạy |
 | `lint_text.py` báo `NFC001` | Văn bản dạng tổ hợp (NFD) | Chạy lại với `--fix-nfc` |
 | `pptx_check.py` báo `FONT` dù slide hiện đúng | Font kế thừa từ layout / master, không ghi trên run | Xem slide; nếu đúng thì bỏ qua mục đó |
+| `fact_check.py` báo số `1234` thiếu hoặc thừa, trong khi văn bản tiếng Việt ghi `1.234` | Dấu chấm kèm đúng 3 chữ số được đọc là phân cách nghìn, tức 1234; số này vốn là số thập phân | Chạy lại với `--from en`, hoặc thêm `--ignore` cho số đó |
 
 **Kiểm thử** (từ `plugins/writing-style/`):
 
@@ -194,9 +213,13 @@ trong `evals/` chỉ chạy khi có Claude Code.
 python -I -B tests/test_style_remind.py      # hook, bảng câu, mẫu
 python -I -B tests/test_lint_text.py
 python -I -B tests/test_pptx_check.py        # file pptx mẫu dựng trong test
+python -I -B tests/test_fact_check.py        # gồm các ca báo nhầm
 python -I -B tests/red_proof_style_remind.py # 8 bản cố ý sai của hook phải FAIL
 python -I -B tests/red_proof_pptx_check.py
+python -I -B tests/red_proof_fact_check.py   # 8 bản cố ý sai phải bị bắt
+python -I -B tests/test_writing_style_files.py
+python -I -B tests/red_proof_files.py
 ```
 
 Lần chạy ngày 02/12/2026 (Windows 10, Python 3.12.6): `test_style_remind.py` 41 test OK (2 bỏ qua: kiểm quyền POSIX);
-`test_lint_text.py` 17 test OK; `test_pptx_check.py` 14 test OK.
+`test_lint_text.py` 17 test OK; `test_pptx_check.py` 14 test OK; `test_fact_check.py` 23 test OK.

@@ -1,6 +1,6 @@
 # Ví dụ trước / sau (ví dụ 18–23)
 
-Phần của before-after-examples.md (tách thành 4 file: examples-1-9.md, examples-10-14.md, examples-15-17.md, examples-18-23.md).
+Phần của before-after-examples.md (tách thành 6 file: examples-1-9.md, examples-10-14.md, examples-15-17.md, examples-18-23.md, examples-24-27.md, examples-28-31.md).
 
 Các cặp sửa tốt và sửa sai, mỗi cặp có lý do trong một dòng. Mọi ví dụ đều là nội dung bịa, trung tính (Công ty A, máy quét M1, phần mềm Lịch kho, chị Lan …); tên trong ví dụ chỉ là dữ liệu minh họa, không phải quy tắc. Mỗi ví dụ nêu điều nó dạy và chế độ áp dụng. Quy tắc gốc: W-1 … W-5 ở `style-guide-general.md` và `style-guide-vi.md`; W-6, W-7 ở cổng tự soát của `SKILL.md`.
 
@@ -34,19 +34,19 @@ Sai: "Connection failed." (mất việc người dùng phải làm)
 
 Vì sao: điều gì xảy ra → nguyên nhân → việc cần làm (`plain-language-templates.md` § 5). Chỉ dùng nguyên nhân khi nguồn (log) cho biết; không biết thì bỏ câu nguyên nhân, không đoán.
 
-## 21. Dịch thư báo trễ hạn sang tiếng Nhật (VI → JA · Translate)
+## 21. Dịch thư đề xuất kèm câu hỏi sang tiếng Nhật (VI → JA · Translate)
 
-Trước: "Chào anh Tanaka, em báo anh là bản thiết kế màn hình đăng nhập dự kiến trễ 2 ngày, từ 03/12 sang 05/12, vì bên em đang chờ khách xác nhận yêu cầu mật khẩu. Nhờ anh xem giúp lịch review có dời được không ạ."
+Trước: "Chào chị Suzuki, về chức năng xuất CSV, bên em đề xuất thêm cột "Đơn vị" vào cuối file. Đây mới là đề xuất, bên em chưa sửa code. Nhờ chị cho biết bên chị có đọc file này bằng công cụ tự động không ạ, vì thêm cột có thể làm công cụ đó đọc sai."
 
-Sau: "田中さん
+Sau: "鈴木さん
 
-ログイン画面の設計書についてご報告します。お客様によるパスワード要件の確認待ちのため、提出が2日遅れ、12/3から12/5になる見込みです。
-恐れ入りますが、レビュー日程を変更していただけるかご確認いただけますでしょうか。
+CSV出力機能について、ファイルの末尾に「単位」列を追加することをご提案いたします。現時点では提案の段階で、コードはまだ変更しておりません。
+列を追加すると自動ツールが正しく読み込めなくなる可能性があるため、貴社でこのファイルを自動ツールで読み込んでいらっしゃるかどうか、お教えいただけますでしょうか。
 よろしくお願いいたします。"
 
-Sai: "…12/5に提出します。" (bỏ mất "見込み", biến dự kiến thành cam kết); "レビュー日程を変更してください。" (lời nhờ thành mệnh lệnh)
+Sai: "「単位」列を追加します。" (đề xuất thành quyết định); "自動ツールが読み込めなくなります。" (bỏ mất "có thể")
 
-Vì sao: giữ mức chắc chắn (ngày mới còn phụ thuộc việc khách xác nhận → 見込み), giữ lý do và hai mốc ngày; cấp dưới gửi người Nhật dùng です・ます, 謙譲語 và câu đệm (`translation-tone.md` § 2–3). Thư không theo quy tắc khoảng trắng của tài liệu mới (`style-guide-ja-en.md` § 2).
+Vì sao: giữ trạng thái đề xuất (ご提案, 提案の段階), mức "có thể" (可能性) và lý do mà nguồn nói ra; câu hỏi gửi người Nhật dùng です・ます, 謙譲語 và câu đệm (`translation-tone.md` § 2–3). Thư không theo quy tắc khoảng trắng của tài liệu mới (`style-guide-ja-en.md` § 2).
 
 ## 22. Câu trả lời trong luồng: quyết định lên đầu (VI · Rewrite)
 
@@ -66,18 +66,4 @@ Sai: giữ "hợp nhất nhánh", "môi trường sản xuất" trong tin chat c
 
 Vì sao: chat kỹ thuật dùng thuật ngữ tiếng Anh với ngữ pháp tiếng Việt (`vietnamese-register-terms.md` § 3); tài liệu đặc tả chính thức thì có thể dùng từ tiếng Việt, theo glossary.
 
-## Thêm ví dụ mới
-
-Chỉ thêm ví dụ trung tính hoặc đã được duyệt dùng; không dữ liệu dự án, không tên thật. Khung mẫu:
-
-```
-## <n>. <điều ví dụ dạy> (<ngôn ngữ> · <chế độ>)
-
-Trước: "<văn bản nguồn>"
-
-Sau: "<văn bản đã sửa>"
-
-Sai: "<cách sửa dễ gặp nhưng sai>"   (tùy chọn)
-
-Vì sao: <một dòng - quy tắc mà ví dụ cho thấy>
-```
+Thêm ví dụ mới: theo mẫu cuối `examples-28-31.md`.

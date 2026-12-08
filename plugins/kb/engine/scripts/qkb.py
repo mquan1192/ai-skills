@@ -6,6 +6,7 @@ import argparse
 import copy
 import json
 import os
+import re
 import sqlite3
 import sys
 import time
@@ -57,6 +58,7 @@ def parser():
         "embed": "Optional model search: add / refresh vectors of changed sections (needs embedding.backend; dry run unless --apply)",
         "maintain": "Maintenance: prune-history (after backup; dry run unless --apply)",
         "query": "Route one question to search / explore / related / impact / path (deterministic; route and reason shown)",
+        "changes": "List-only: files new / changed / deleted since the last update (index hashes; writes nothing)",
     }.items():
         child = sub.add_parser(name, help=help_)
         child.add_argument("--format", choices=("json", "text"), default="text")
@@ -88,6 +90,7 @@ def parser():
     parsers["migrate"].add_argument("--dry-run", action="store_true")
     parsers["status"].add_argument("--quick", action="store_true", help="No folder walk; hash only indexed files whose size or modification time changed")
     parsers["status"].add_argument("--deep", action="store_true", help="Hash every scoped file (also finds a change that kept size and modification time)")
+    parsers["changes"].add_argument("--deep", action="store_true", help="Hash every scoped file, not only those whose size or modification time changed")
     parsers["maintain"].add_argument("action", choices=("prune-history",))
     parsers["maintain"].add_argument("--days", type=positive, default=90, help="Prune history rows older than this many days")
     parsers["maintain"].add_argument("--apply", action="store_true", help="Delete; without it the command only reports")
@@ -114,8 +117,93 @@ def render(data, format_):
     return json.dumps(data, ensure_ascii=False, indent=2)
 
 
+# B-2: lookup output reaches the model. Summary first, exact next commands, one hard size cap.
+LOOKUP = ("search", "query", "explore", "read", "changes")
+MAX_LOOKUP_CHARS = 30000
+TEXT_LINES = 30                      # summary lines in text output; the whole text stays under 40 lines
+_SAFE_ID = re.compile(r"^[0-9a-f]{8,64}$")
+
+
+def clean(value, width):
+    """Retrieved text is data: one line, no control characters, bounded length."""
+    text = " ".join(re.sub(r"[\x00-\x1f\x7f\x85\u2028\u2029]", " ", str(value)).split())
+    return text if len(text) <= width else text[:width-1] + "…"
+
+
+def summarize(data, args, cfg):
+    """Adds `summary` (one line per item) and `next` (exact commands) to search / query / changes results.
+    `next` is built only from engine identifiers and the caller's own arguments, never from page text."""
+    command = getattr(args, "command", None)
+    if not isinstance(data, dict) or "error" in data:
+        return data
+    if command == "changes":
+        lines = (["new " + clean(p, 160) for p in data.get("new", [])] + ["changed " + clean(p, 160) for p in data.get("changed", [])]
+                 + ["deleted " + clean(p, 160) for p in data.get("deleted", [])])
+        data["summary"] = lines
+        data["next"] = ["qkb update"] if lines or data.get("config_changed") else []
+        return data
+    if command not in ("search", "query") or not isinstance(data.get("results"), list):
+        return data
+    results = data["results"]
+    lines = []
+    for i, r in enumerate(results, 1):
+        ident_ = r.get("section_id") or r.get("id") or "-"
+        first, last = r.get("start"), r.get("end")
+        span = clean(r.get("path", ""), 120)
+        if first is not None or last is not None:      # unknown line numbers (STALE result): path only, never "None-None"
+            span += ":%s-%s" % ("?" if first is None else first, "?" if last is None else last)
+        score = r.get("score")
+        score = ("%.1f" % score) if isinstance(score, (int, float)) else "-"
+        flag = "" if r.get("source_status") in (None, "CURRENT") else " [" + clean(r.get("source_status"), 12) + "]"
+        lines.append(clean("%d. %s %s %s%s — %s" % (i, score, clean(ident_, 64), span, flag, clean(r.get("heading") or r.get("title") or "", 80)), 200))
+    data["summary"] = lines
+    nxt = []
+    best = next((r.get("section_id") or r.get("id") for r in results if _SAFE_ID.match(str(r.get("section_id") or r.get("id") or ""))), None)
+    if best:
+        nxt.append("qkb read " + best)
+    top = getattr(args, "top", None) or cfg["query_top_k"]
+    if len(results) >= top and top < 1000:
+        words = getattr(args, "query", None) if command == "search" else getattr(args, "question", None)
+        nxt.append("qkb %s %s --top %d" % (command, json.dumps(clean(words or "", 200), ensure_ascii=False), min(top * 2, 1000)))
+    data["next"] = nxt
+    return data
+
+
+def render_summary(data, args, limit):
+    """Text output of search / query / changes: at most 40 short lines; the full result is --format json."""
+    command = args.command
+    if command == "changes":
+        head = "changes: %d file(s) · state: %s%s" % (data.get("count", 0), data.get("state"), " · config changed" if data.get("config_changed") else "")
+    else:
+        head = "%s: %d result(s)%s%s" % (command, len(data["results"]),
+                                         " of %s candidates" % data["candidates"] if isinstance(data.get("candidates"), int) else "",
+                                         " · route: " + clean(data["route"], 20) if data.get("route") else "")
+    body = list(data.get("summary", []))
+    tail = []
+    stale = [r for r in data.get("results", []) if r.get("source_status") in ("STALE", "BROKEN")]
+    if stale:
+        tail.append("⚠ Source is STALE: %d of %d result(s) changed after indexing; the KB may be out of date" % (len(stale), len(data["results"])))
+    elif command == "changes" and data.get("state") == "STALE":
+        tail.append("⚠ Source is STALE: the index is older than these files")
+    tail += ["next: " + line for line in data.get("next", [])]
+    tail.append("full output: --format json")
+    shown = min(len(body), TEXT_LINES)
+    while True:
+        lines = [head] + body[:shown] + (["… %d more (use --format json)" % (len(body)-shown)] if shown < len(body) else []) + tail
+        text = "\n".join(lines)
+        if len(text) + 1 <= limit or shown == 0:
+            return text
+        shown -= 1
+
+
 def emit(data, args, cfg):
     limit = args.max_chars or cfg["query_max_chars"]
+    data = summarize(data, args, cfg)
+    command = getattr(args, "command", None)
+    if (getattr(args, "format", None) == "text" and command in ("search", "query", "changes") and isinstance(data, dict)
+            and "error" not in data and ("results" in data or command == "changes")):
+        print(render_summary(data, args, limit))
+        return
     # One UTF-8 byte per estimated token is intentionally conservative; actual
     # tokenizer behavior differs. Apply the cap to the entire rendered payload.
     tokens = args.max_tokens
@@ -208,7 +296,7 @@ def dispatch(args, root, cfg):
     name = args.command
     if name == "doctor": return doctor(root, cfg)
     if name == "init": return initialize(root, cfg, args.dry_run)
-    if name == "status" and not safe_path(root, ".qkb/cache/index.sqlite3").exists():
+    if name in ("status", "changes") and not safe_path(root, ".qkb/cache/index.sqlite3").exists():
         return {"state": "UNVERIFIED", "note": "Index missing; use init --dry-run before build"}
     depth = getattr(args, "depth", None) or cfg["graph_default_depth"]
     top = getattr(args, "top", None) or (cfg["query_top_k"] if name in ("search", "explore", "query") else 30)
@@ -243,6 +331,7 @@ def _dispatch_store(args, root, cfg, name, top, depth, readonly):
         if name == "maintain":
             return ops.prune_history(store, args.days, args.apply)
         if name in ("build", "update"): return engine.update(store, getattr(args, "full", False))
+        if name == "changes": return engine.changes(store, deep=args.deep)
         if name == "status": return ops.quick_status(store) if args.quick else engine.status(store, deep=args.deep)
         project = getattr(args, "project", None)
         if name == "search": return engine.search(store, args.query, top, project, args.semantic)
@@ -300,6 +389,8 @@ def main(argv=None):
         cfg = load_config(root)
         if args.max_chars is not None and args.max_chars < 200 or args.max_tokens is not None and args.max_tokens < 200:
             raise QError("Minimum response budget is 200")
+        if args.command in LOOKUP and args.max_chars is not None and args.max_chars > MAX_LOOKUP_CHARS:
+            raise QError("--max-chars is at most %d for %s; narrow with --top or read one section with: qkb read <id>" % (MAX_LOOKUP_CHARS, args.command))
         started = time.perf_counter()
         try:
             result = dispatch(args, root, cfg)

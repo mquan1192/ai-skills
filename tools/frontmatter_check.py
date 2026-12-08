@@ -28,7 +28,7 @@ import repo_lib  # noqa: E402
 KNOWN = ("name", "description", "argument-hint", "disable-model-invocation", "user-invocable",
          "allowed-tools", "license", "metadata", "compatibility", "model")
 BOOLEAN = ("disable-model-invocation", "user-invocable")
-SHORT_NAMES = ("design", "writing-style")
+SHORT_NAMES = ("design", "writing-style", "review", "code")
 MAIN_SKILL = ("writing-style",)   # short-name plugins whose main skill keeps the plugin name
 NAME =re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 VI_LETTER = re.compile("[ăâđêôơưẠ-ỹ]", re.IGNORECASE)
