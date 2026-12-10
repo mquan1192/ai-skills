@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="584" height="1026" viewBox="0 0 584 1026" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="vi">
+<title id="dt">Một lượt soát của gói review</title>
+<desc id="dd">flow diagram: 9 nodes, 9 edges</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">Một lượt soát của gói review</text>
+<polyline points="265.5,139.2 265.5,219.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="265.5,295.2 265.5,343.2 128.5,343.2 128.5,391.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="340.5,257.2 402.5,257.2 402.5,391.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="128.5,461.2 128.5,485.2 132.5,485.2 132.5,550.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="132.5,620.2 132.5,653.2 135.3,653.2 135.3,709.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="135.3,797.2 135.3,821.2 253.5,821.2 253.5,877.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="402.5,461.2 402.5,517.2 398.5,517.2 398.5,541.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="398.5,629.2 398.5,685.2 395.7,685.2 395.7,718.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="395.7,788.2 395.7,853.2 277.5,853.2 277.5,877.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polygon points="147.0,69.2 398.0,69.2 384.0,139.2 133.0,139.2" fill="#EEF4FF" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="265.5" y="96.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Đầu vào</text>
+<line x1="143.0" y1="104.9" x2="388.0" y2="104.9" stroke="#2A5DB0" stroke-width="0.8"/>
+<text x="151.0" y="122.6" font-size="13" text-anchor="start" fill="#1F2933">• tài liệu, code, card hoặc ticket</text>
+<polygon points="265.5,219.2 340.5,257.2 265.5,295.2 190.5,257.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="265.5" y="262.1" font-size="14" text-anchor="middle" fill="#1F2933">Soát gì?</text>
+<rect x="40.5" y="391.2" width="176.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="128.5" y="418.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Kiểm kê, đọc hết file</text>
+<line x1="50.5" y1="426.9" x2="206.5" y2="426.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="58.5" y="444.6" font-size="13" text-anchor="start" fill="#1F2933">• bản đồ ID</text>
+<rect x="32.0" y="550.2" width="201.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="132.5" y="577.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Truy vết, 12 góc nhìn</text>
+<line x1="42.0" y1="585.9" x2="223.0" y2="585.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="50.0" y="603.6" font-size="13" text-anchor="start" fill="#1F2933">• yêu cầu → thiết kế → code</text>
+<rect x="32.8" y="709.2" width="205.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="135.2" y="735.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Báo cáo, check_report.py</text>
+<line x1="42.8" y1="744.8" x2="227.8" y2="744.8" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="50.8" y="762.5" font-size="13" text-anchor="start" fill="#1F2933">• FACT, ASSUMPTION…</text>
+<text x="50.8" y="780.7" font-size="13" text-anchor="start" fill="#1F2933">• thoát 0 mới giao</text>
+<rect x="272.5" y="391.2" width="260.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="402.5" y="418.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">change_set.py</text>
+<line x1="282.5" y1="426.9" x2="522.5" y2="426.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="290.5" y="444.6" font-size="13" text-anchor="start" fill="#1F2933">• git, hai thư mục hoặc hai manifest</text>
+<rect x="289.0" y="541.2" width="219.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="398.5" y="567.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Hai trục R và S</text>
+<line x1="299.0" y1="576.8" x2="498.0" y2="576.8" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="307.0" y="594.5" font-size="13" text-anchor="start" fill="#1F2933">• mỗi trục một sub-agent mới</text>
+<text x="307.0" y="612.7" font-size="13" text-anchor="start" fill="#1F2933">• R: quy tắc; S: yêu cầu</text>
+<rect x="293.8" y="718.2" width="204.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="395.8" y="745.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Xác nhận rồi gộp</text>
+<line x1="303.8" y1="753.9" x2="487.8" y2="753.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="311.8" y="771.6" font-size="13" text-anchor="start" fill="#1F2933">• mở từng phát hiện tại chỗ</text>
+<rect x="152.0" y="877.2" width="227.0" height="88.0" rx="44.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="265.5" y="903.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Báo cáo theo mức độ</text>
+<line x1="162.0" y1="912.8" x2="369.0" y2="912.8" stroke="#2F855A" stroke-width="0.8"/>
+<text x="170.0" y="930.5" font-size="13" text-anchor="start" fill="#1F2933">• Critical, Major, Minor</text>
+<text x="170.0" y="948.7" font-size="13" text-anchor="start" fill="#1F2933">• kèm đề xuất sửa</text>
+<rect x="271.5" y="308.8" width="53.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="298.3" y="322.8" font-size="12" text-anchor="middle" fill="#1F2933">thiết kế</text>
+<rect x="353.0" y="232.4" width="37.0" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="371.5" y="246.4" font-size="12" text-anchor="middle" fill="#1F2933">code</text>
+<text x="32.0" y="994.0" font-size="12" text-anchor="start" fill="#718096">Nguồn: skills/design/SKILL.md, skills/code/SKILL.md. Chỉ đọc: không sửa file đang soát.</text>
+</svg>

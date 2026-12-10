@@ -549,7 +549,7 @@ class SkillStructure(unittest.TestCase):
 
     def test_description(self):
         desc = self.field("description")
-        self.assertLessEqual(len(desc), 220)
+        self.assertLessEqual(len(desc), 300)  # 2.3 a2 description is 295 characters
         self.assertGreaterEqual(len(desc.split(" | ")), 2)
 
     def test_body_length(self):

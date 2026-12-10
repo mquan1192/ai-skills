@@ -3,37 +3,197 @@
   "skill": "diagram",
   "invocation": "model",
   "cases": [
-    {"id": "diagram-vi-t01", "lang": "vi", "should_trigger": true, "query": "Vẽ giúp mình sơ đồ luồng cho chức năng đăng ký tài khoản của SampleApp, có nhánh email đã tồn tại. Xuất ra SVG để chèn vào báo cáo."},
-    {"id": "diagram-vi-t02", "lang": "vi", "should_trigger": true, "query": "Cần sơ đồ khối cho tài liệu thiết kế: giao diện, API, cơ sở dữ liệu và dịch vụ gửi mail. Xuất file draw.io để cả nhóm còn sửa được."},
-    {"id": "diagram-vi-t03", "lang": "vi", "should_trigger": true, "query": "Vẽ sơ đồ tuần tự cho việc người dùng đặt lại mật khẩu: người dùng, ứng dụng, máy chủ và dịch vụ mail. Dán vào README được thì tốt, dùng Mermaid nhé."},
-    {"id": "diagram-vi-t04", "lang": "vi", "should_trigger": true, "query": "Làm sơ đồ trạng thái của một công việc trong todo app: mới tạo, đang làm, chờ duyệt, hoàn thành, và các sự kiện chuyển giữa chúng."},
-    {"id": "diagram-vi-t05", "lang": "vi", "should_trigger": true, "query": "Mình có đoạn mô tả quy trình duyệt đơn nghỉ phép, chuyển giúp thành flowchart rồi xuất SVG và cả file draw.io."},
-    {"id": "diagram-vi-t06", "lang": "vi", "should_trigger": true, "query": "Thêm vào README của SampleApp một sơ đồ khối kiến trúc, viết ở dạng Mermaid để GitHub tự vẽ."},
-    {"id": "diagram-vi-n01", "lang": "vi", "should_trigger": false, "near": "chart", "query": "Từ file sales.csv vẽ biểu đồ cột doanh thu theo tháng, kèm đường trung bình."},
-    {"id": "diagram-vi-n02", "lang": "vi", "should_trigger": false, "near": "report", "query": "Dàn trang báo cáo quý thành file PDF A4 để in, có bìa, mục lục và số trang."},
-    {"id": "diagram-vi-n03", "lang": "vi", "should_trigger": false, "near": "web", "query": "Thiết kế giao diện dashboard quản trị cho SampleApp, có menu bên trái, thẻ số liệu và chế độ tối."},
-    {"id": "diagram-vi-n04", "lang": "vi", "should_trigger": false, "near": "none", "query": "Viết giúp mình email xin lùi hạn nộp tài liệu sang thứ Sáu tuần sau, giọng lịch sự."},
-
-    {"id": "diagram-en-t01", "lang": "en", "should_trigger": true, "query": "Draw a flowchart of the sign-up process in SampleApp, including the branch where the email already exists. I need an SVG for a report."},
-    {"id": "diagram-en-t02", "lang": "en", "should_trigger": true, "query": "I need a block diagram for the design document showing the UI, the API, the database and the mail service, as a draw.io file the team can edit."},
-    {"id": "diagram-en-t03", "lang": "en", "should_trigger": true, "query": "Make a sequence diagram of the password reset: user, app, server and mail service. Mermaid please, it goes into the README."},
-    {"id": "diagram-en-t04", "lang": "en", "should_trigger": true, "query": "Create a state diagram for a task in the todo app: created, in progress, in review, done, and the events between them."},
-    {"id": "diagram-en-t05", "lang": "en", "should_trigger": true, "query": "Here is the written leave-approval procedure. Turn it into a flowchart and give me both an SVG and a draw.io file."},
-    {"id": "diagram-en-t06", "lang": "en", "should_trigger": true, "query": "Add an architecture block diagram to the SampleApp README, written in Mermaid so GitHub renders it."},
-    {"id": "diagram-en-n01", "lang": "en", "should_trigger": false, "near": "chart", "query": "From sales.csv, plot monthly revenue as a bar chart with an average line."},
-    {"id": "diagram-en-n02", "lang": "en", "should_trigger": false, "near": "report", "query": "Lay out the quarterly report as a print-ready A4 PDF with a cover, table of contents and page numbers."},
-    {"id": "diagram-en-n03", "lang": "en", "should_trigger": false, "near": "web", "query": "Design an admin dashboard UI for SampleApp with a left menu, KPI cards and a dark theme."},
-    {"id": "diagram-en-n04", "lang": "en", "should_trigger": false, "near": "none", "query": "Write an email asking to move the document deadline to next Friday, polite tone."},
-
-    {"id": "diagram-ja-t01", "lang": "ja", "should_trigger": true, "query": "SampleAppの会員登録の流れをフローチャートにしてください。メールアドレスが登録済みの場合の分岐も入れて、報告書に貼れるSVGでお願いします。"},
-    {"id": "diagram-ja-t02", "lang": "ja", "should_trigger": true, "query": "設計書に載せるブロック図を作りたいです。画面、API、データベース、メール送信サービスの関係を、チームで編集できるdraw.ioファイルで出してください。"},
-    {"id": "diagram-ja-t03", "lang": "ja", "should_trigger": true, "query": "パスワード再設定のシーケンス図を描いてください。ユーザー、アプリ、サーバー、メールサービスの4者で、READMEに貼れるようMermaidでお願いします。"},
-    {"id": "diagram-ja-t04", "lang": "ja", "should_trigger": true, "query": "todoアプリのタスクの状態遷移図を作ってください。新規、作業中、レビュー待ち、完了と、その間のイベントを入れたいです。"},
-    {"id": "diagram-ja-t05", "lang": "ja", "should_trigger": true, "query": "休暇申請の承認手順を文章にまとめたので、これをフローチャートにして、SVGとdraw.ioの両方で出力してもらえますか。"},
-    {"id": "diagram-ja-t06", "lang": "ja", "should_trigger": true, "query": "SampleAppのREADMEにアーキテクチャのブロック図を入れたいです。GitHubでそのまま表示されるように、Mermaidで書いてください。"},
-    {"id": "diagram-ja-n01", "lang": "ja", "should_trigger": false, "near": "chart", "query": "sales.csvの月別売上を棒グラフにして、平均線も重ねてください。"},
-    {"id": "diagram-ja-n02", "lang": "ja", "should_trigger": false, "near": "report", "query": "四半期報告書をA4で印刷できるPDFに仕上げてください。表紙、目次、ページ番号もお願いします。"},
-    {"id": "diagram-ja-n03", "lang": "ja", "should_trigger": false, "near": "web", "query": "SampleAppの管理画面ダッシュボードのUIをデザインしてください。左メニュー、KPIカード、ダークモードが必要です。"},
-    {"id": "diagram-ja-n04", "lang": "ja", "should_trigger": false, "near": "none", "query": "資料の提出期限を来週金曜に延ばしてほしい旨のメールを、丁寧な文面で書いてください。"}
+    {
+      "id": "diagram-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Vẽ giúp mình sơ đồ luồng cho chức năng đăng ký tài khoản của SampleApp, có nhánh email đã tồn tại. Xuất ra SVG để chèn vào báo cáo."
+    },
+    {
+      "id": "diagram-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Cần sơ đồ khối cho tài liệu thiết kế: giao diện, API, cơ sở dữ liệu và dịch vụ gửi mail. Xuất file draw.io để cả nhóm còn sửa được."
+    },
+    {
+      "id": "diagram-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Vẽ sơ đồ tuần tự cho việc người dùng đặt lại mật khẩu: người dùng, ứng dụng, máy chủ và dịch vụ mail. Dán vào README được thì tốt, dùng Mermaid nhé."
+    },
+    {
+      "id": "diagram-vi-t04",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Làm sơ đồ trạng thái của một công việc trong todo app: mới tạo, đang làm, chờ duyệt, hoàn thành, và các sự kiện chuyển giữa chúng."
+    },
+    {
+      "id": "diagram-vi-t05",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Mình có đoạn mô tả quy trình duyệt đơn nghỉ phép, chuyển giúp thành flowchart rồi xuất SVG và cả file draw.io."
+    },
+    {
+      "id": "diagram-vi-t06",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Thêm vào README của SampleApp một sơ đồ khối kiến trúc, viết ở dạng Mermaid để GitHub tự vẽ."
+    },
+    {
+      "id": "diagram-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "chart",
+      "query": "Từ file sales.csv vẽ biểu đồ cột doanh thu theo tháng, kèm đường trung bình."
+    },
+    {
+      "id": "diagram-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "report",
+      "query": "Dàn trang báo cáo quý thành file PDF A4 để in, có bìa, mục lục và số trang."
+    },
+    {
+      "id": "diagram-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Thiết kế giao diện dashboard quản trị cho SampleApp, có menu bên trái, thẻ số liệu và chế độ tối."
+    },
+    {
+      "id": "diagram-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Viết giúp mình email xin lùi hạn nộp tài liệu sang thứ Sáu tuần sau, giọng lịch sự."
+    },
+    {
+      "id": "diagram-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Draw a flowchart of the sign-up process in SampleApp, including the branch where the email already exists. I need an SVG for a report."
+    },
+    {
+      "id": "diagram-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "I need a block diagram for the design document showing the UI, the API, the database and the mail service, as a draw.io file the team can edit."
+    },
+    {
+      "id": "diagram-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Make a sequence diagram of the password reset: user, app, server and mail service. Mermaid please, it goes into the README."
+    },
+    {
+      "id": "diagram-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Create a state diagram for a task in the todo app: created, in progress, in review, done, and the events between them."
+    },
+    {
+      "id": "diagram-en-t05",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Here is the written leave-approval procedure. Turn it into a flowchart and give me both an SVG and a draw.io file."
+    },
+    {
+      "id": "diagram-en-t06",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Add an architecture block diagram to the SampleApp README, written in Mermaid so GitHub renders it."
+    },
+    {
+      "id": "diagram-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "chart",
+      "query": "From sales.csv, plot monthly revenue as a bar chart with an average line."
+    },
+    {
+      "id": "diagram-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "report",
+      "query": "Lay out the quarterly report as a print-ready A4 PDF with a cover, table of contents and page numbers."
+    },
+    {
+      "id": "diagram-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Design an admin dashboard UI for SampleApp with a left menu, KPI cards and a dark theme."
+    },
+    {
+      "id": "diagram-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Write an email asking to move the document deadline to next Friday, polite tone."
+    },
+    {
+      "id": "diagram-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "SampleAppの会員登録の流れをフローチャートにしてください。メールアドレスが登録済みの場合の分岐も入れて、報告書に貼れるSVGでお願いします。"
+    },
+    {
+      "id": "diagram-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "設計書に載せるブロック図を作りたいです。画面、API、データベース、メール送信サービスの関係を、チームで編集できるdraw.ioファイルで出してください。"
+    },
+    {
+      "id": "diagram-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "パスワード再設定のシーケンス図を描いてください。ユーザー、アプリ、サーバー、メールサービスの4者で、READMEに貼れるようMermaidでお願いします。"
+    },
+    {
+      "id": "diagram-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "todoアプリのタスクの状態遷移図を作ってください。新規、作業中、レビュー待ち、完了と、その間のイベントを入れたいです。"
+    },
+    {
+      "id": "diagram-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "休暇申請の承認手順を文章にまとめたので、これをフローチャートにして、SVGとdraw.ioの両方で出力してもらえますか。"
+    },
+    {
+      "id": "diagram-ja-t06",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "SampleAppのREADMEにアーキテクチャのブロック図を入れたいです。GitHubでそのまま表示されるように、Mermaidで書いてください。"
+    },
+    {
+      "id": "diagram-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "chart",
+      "query": "sales.csvの月別売上を棒グラフにして、平均線も重ねてください。"
+    },
+    {
+      "id": "diagram-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "report",
+      "query": "四半期報告書をA4で印刷できるPDFに仕上げてください。表紙、目次、ページ番号もお願いします。"
+    },
+    {
+      "id": "diagram-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "web",
+      "query": "SampleAppの管理画面ダッシュボードのUIをデザインしてください。左メニュー、KPIカード、ダークモードが必要です。"
+    },
+    {
+      "id": "diagram-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "資料の提出期限を来週金曜に延ばしてほしい旨のメールを、丁寧な文面で書いてください。"
+    }
   ]
 }

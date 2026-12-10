@@ -1,0 +1,75 @@
+{
+ "type": "flow",
+ "title": "Chuỗi thiết kế 10 bước",
+ "direction": "TB",
+ "lang": "vi",
+ "nodes": [
+  {
+   "id": "start",
+   "label": "Prompt nói tới thiết kế",
+   "shape": "start"
+  },
+  {
+   "id": "s12",
+   "label": "Bước 1–2: chuẩn bị",
+   "items": [
+    "1 /kb:search · có kb.config.json",
+    "2 /writing-style:check · trước khi ghi"
+   ]
+  },
+  {
+   "id": "s36",
+   "label": "Bước 3–6: hình, giao diện",
+   "items": [
+    "3 /design:diagram",
+    "4 /design:chart · có CSV / Excel",
+    "5 /design:web · có giao diện",
+    "6 /design:report · có in / PDF"
+   ]
+  },
+  {
+   "id": "s79",
+   "label": "Bước 7–9: sau khi ghi, sửa",
+   "items": [
+    "7 /review:design light · vừa ghi tài liệu",
+    "8 /writing-style:check · vừa ghi file",
+    "9 cập nhật DD · sửa code, có bảng module ↔ DD"
+   ]
+  },
+  {
+   "id": "s10",
+   "label": "Bước 10: soát đầy đủ",
+   "items": [
+    "/review:design · sắp gửi ra ngoài"
+   ]
+  },
+  {
+   "id": "done",
+   "label": "Chuỗi đóng",
+   "shape": "end"
+  }
+ ],
+ "edges": [
+  {
+   "from": "start",
+   "to": "s12"
+  },
+  {
+   "from": "s12",
+   "to": "s36"
+  },
+  {
+   "from": "s36",
+   "to": "s79"
+  },
+  {
+   "from": "s79",
+   "to": "s10"
+  },
+  {
+   "from": "s10",
+   "to": "done"
+  }
+ ],
+ "note": "Bước thiếu điều kiện thì bỏ qua; chuỗi đóng khi hết phiên, sau /clear, sau 10 lượt không thiết kế"
+}

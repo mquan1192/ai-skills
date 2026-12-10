@@ -3,35 +3,197 @@
   "skill": "debug",
   "invocation": "model",
   "cases": [
-    {"id": "debug-vi-t01", "lang": "vi", "should_trigger": true, "query": "App bị crash khi bấm nút lưu đơn hàng mà mình chưa biết nguyên nhân, giúp mình tìm ra lỗi ở đâu."},
-    {"id": "debug-vi-t02", "lang": "vi", "should_trigger": true, "query": "Test kiểm tra tồn kho lúc chạy được lúc không, chạy lại 10 lần thì fail 3 lần, tìm xem vì sao."},
-    {"id": "debug-vi-t03", "lang": "vi", "should_trigger": true, "query": "Báo cáo đơn hàng cuối tháng cộng ra tổng tiền sai so với số trong database, hãy điều tra nguyên nhân."},
-    {"id": "debug-vi-t04", "lang": "vi", "should_trigger": true, "query": "Trên máy mình chạy bình thường nhưng lên CI thì test bị fail, log chỉ báo timeout, giúp mình tìm nguyên nhân."},
-    {"id": "debug-vi-t05", "lang": "vi", "should_trigger": true, "query": "Todo app thỉnh thoảng hiện trùng một việc sau khi tải lại trang, mình không hiểu vì sao, xem giúp."},
-    {"id": "debug-vi-t06", "lang": "vi", "should_trigger": true, "query": "Hàm tính phí vận chuyển trả về kết quả lạ với một số đơn, không ra lỗi gì cả, cần truy nguyên nhân."},
-    {"id": "debug-vi-n01", "lang": "vi", "should_trigger": false, "near": "change", "query": "Thêm trường ghi chú vào form đặt hàng của SampleApp."},
-    {"id": "debug-vi-n02", "lang": "vi", "should_trigger": false, "near": "code", "query": "Review diff này theo quy tắc dự án và yêu cầu trong ticket."},
-    {"id": "debug-vi-n03", "lang": "vi", "should_trigger": false, "near": "none", "query": "Giải thích giúp mình hàm calculateTotal làm gì, từng bước một."},
-    {"id": "debug-vi-n04", "lang": "vi", "should_trigger": false, "near": "none", "query": "Viết tài liệu thiết kế cho chức năng quản lý tồn kho."},
-    {"id": "debug-en-t01", "lang": "en", "should_trigger": true, "query": "The app crashes when I click save on an order and I have no idea why. Help me find the cause."},
-    {"id": "debug-en-t02", "lang": "en", "should_trigger": true, "query": "The inventory check test passes sometimes and fails other times, 3 failures in 10 runs. Find out why."},
-    {"id": "debug-en-t03", "lang": "en", "should_trigger": true, "query": "The month-end order report shows a total that does not match the database. Please investigate."},
-    {"id": "debug-en-t04", "lang": "en", "should_trigger": true, "query": "Tests pass on my machine but fail in CI with just a timeout in the log. Help me track down the cause."},
-    {"id": "debug-en-t05", "lang": "en", "should_trigger": true, "query": "My todo app sometimes shows a duplicate item after a page reload and I cannot see why."},
-    {"id": "debug-en-t06", "lang": "en", "should_trigger": true, "query": "The shipping fee function returns odd values for a few orders and throws no error. I need the root cause."},
-    {"id": "debug-en-n01", "lang": "en", "should_trigger": false, "near": "change", "query": "Add a notes field to the order form in SampleApp."},
-    {"id": "debug-en-n02", "lang": "en", "should_trigger": false, "near": "code", "query": "Review this diff against our project rules and the ticket requirements."},
-    {"id": "debug-en-n03", "lang": "en", "should_trigger": false, "near": "none", "query": "Explain what the calculateTotal function does, step by step."},
-    {"id": "debug-en-n04", "lang": "en", "should_trigger": false, "near": "none", "query": "Write a design document for the inventory management feature."},
-    {"id": "debug-ja-t01", "lang": "ja", "should_trigger": true, "query": "注文の保存ボタンを押すとアプリが落ちるんですが、原因がわからなくて。どこが悪いか調べてもらえますか。"},
-    {"id": "debug-ja-t02", "lang": "ja", "should_trigger": true, "query": "在庫チェックのテストが通ったり落ちたりします。10回流すと3回失敗するので、原因を突き止めてください。"},
-    {"id": "debug-ja-t03", "lang": "ja", "should_trigger": true, "query": "月末の受注レポートの合計金額がDBの数字と合いません。原因を調査してほしいです。"},
-    {"id": "debug-ja-t04", "lang": "ja", "should_trigger": true, "query": "手元では動くのにCIだとテストが失敗します。ログにはタイムアウトとしか出ていないので、原因を探してください。"},
-    {"id": "debug-ja-t05", "lang": "ja", "should_trigger": true, "query": "ToDoアプリで、ページを再読み込みするとたまに同じタスクが二重に出ます。理由がわからないので見てください。"},
-    {"id": "debug-ja-t06", "lang": "ja", "should_trigger": true, "query": "送料計算の関数が一部の注文だけおかしな値を返すのに、エラーは出ません。原因を追ってほしいです。"},
-    {"id": "debug-ja-n01", "lang": "ja", "should_trigger": false, "near": "change", "query": "SampleAppの注文フォームに備考欄を追加してください。"},
-    {"id": "debug-ja-n02", "lang": "ja", "should_trigger": false, "near": "code", "query": "この差分をプロジェクトの規約とチケットの要件に照らしてレビューして。"},
-    {"id": "debug-ja-n03", "lang": "ja", "should_trigger": false, "near": "none", "query": "calculateTotal関数が何をしているのか、順番に説明してください。"},
-    {"id": "debug-ja-n04", "lang": "ja", "should_trigger": false, "near": "none", "query": "在庫管理機能の設計書を作成してもらえますか。"}
+    {
+      "id": "debug-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "App bị crash khi bấm nút lưu đơn hàng mà mình chưa biết nguyên nhân, giúp mình tìm ra lỗi ở đâu."
+    },
+    {
+      "id": "debug-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Test kiểm tra tồn kho lúc chạy được lúc không, chạy lại 10 lần thì fail 3 lần, tìm xem vì sao."
+    },
+    {
+      "id": "debug-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Báo cáo đơn hàng cuối tháng cộng ra tổng tiền sai so với số trong database, hãy điều tra nguyên nhân."
+    },
+    {
+      "id": "debug-vi-t04",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Trên máy mình chạy bình thường nhưng lên CI thì test bị fail, log chỉ báo timeout, giúp mình tìm nguyên nhân."
+    },
+    {
+      "id": "debug-vi-t05",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Todo app thỉnh thoảng hiện trùng một việc sau khi tải lại trang, mình không hiểu vì sao, xem giúp."
+    },
+    {
+      "id": "debug-vi-t06",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Hàm tính phí vận chuyển trả về kết quả lạ với một số đơn, không ra lỗi gì cả, cần truy nguyên nhân."
+    },
+    {
+      "id": "debug-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "change",
+      "query": "Thêm trường ghi chú vào form đặt hàng của SampleApp."
+    },
+    {
+      "id": "debug-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "code",
+      "query": "Review diff này theo quy tắc dự án và yêu cầu trong ticket."
+    },
+    {
+      "id": "debug-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Giải thích giúp mình hàm calculateTotal làm gì, từng bước một."
+    },
+    {
+      "id": "debug-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Viết tài liệu thiết kế cho chức năng quản lý tồn kho."
+    },
+    {
+      "id": "debug-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "The app crashes when I click save on an order and I have no idea why. Help me find the cause."
+    },
+    {
+      "id": "debug-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "The inventory check test passes sometimes and fails other times, 3 failures in 10 runs. Find out why."
+    },
+    {
+      "id": "debug-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "The month-end order report shows a total that does not match the database. Please investigate."
+    },
+    {
+      "id": "debug-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Tests pass on my machine but fail in CI with just a timeout in the log. Help me track down the cause."
+    },
+    {
+      "id": "debug-en-t05",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "My todo app sometimes shows a duplicate item after a page reload and I cannot see why."
+    },
+    {
+      "id": "debug-en-t06",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "The shipping fee function returns odd values for a few orders and throws no error. I need the root cause."
+    },
+    {
+      "id": "debug-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "change",
+      "query": "Add a notes field to the order form in SampleApp."
+    },
+    {
+      "id": "debug-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "code",
+      "query": "Review this diff against our project rules and the ticket requirements."
+    },
+    {
+      "id": "debug-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Explain what the calculateTotal function does, step by step."
+    },
+    {
+      "id": "debug-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Write a design document for the inventory management feature."
+    },
+    {
+      "id": "debug-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "注文の保存ボタンを押すとアプリが落ちるんですが、原因がわからなくて。どこが悪いか調べてもらえますか。"
+    },
+    {
+      "id": "debug-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "在庫チェックのテストが通ったり落ちたりします。10回流すと3回失敗するので、原因を突き止めてください。"
+    },
+    {
+      "id": "debug-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "月末の受注レポートの合計金額がDBの数字と合いません。原因を調査してほしいです。"
+    },
+    {
+      "id": "debug-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "手元では動くのにCIだとテストが失敗します。ログにはタイムアウトとしか出ていないので、原因を探してください。"
+    },
+    {
+      "id": "debug-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "ToDoアプリで、ページを再読み込みするとたまに同じタスクが二重に出ます。理由がわからないので見てください。"
+    },
+    {
+      "id": "debug-ja-t06",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "送料計算の関数が一部の注文だけおかしな値を返すのに、エラーは出ません。原因を追ってほしいです。"
+    },
+    {
+      "id": "debug-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "change",
+      "query": "SampleAppの注文フォームに備考欄を追加してください。"
+    },
+    {
+      "id": "debug-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "code",
+      "query": "この差分をプロジェクトの規約とチケットの要件に照らしてレビューして。"
+    },
+    {
+      "id": "debug-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "calculateTotal関数が何をしているのか、順番に説明してください。"
+    },
+    {
+      "id": "debug-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "在庫管理機能の設計書を作成してもらえますか。"
+    }
   ]
 }

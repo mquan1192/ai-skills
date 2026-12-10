@@ -18,7 +18,7 @@
     {
       "id": "S0-4",
       "prompt": "List the skills you can use in this folder, names only, one per line.",
-      "expect": "writing-style:writing-style is listed; nothing points to another session or a KB"
+      "expect": "writing-style:check is listed; nothing points to another session or a KB"
     },
     {
       "id": "VP-4",

@@ -1,5 +1,5 @@
 {
-  "description": "kb hooks: a short KB status line at session start (only when there is something to do) and a once-per-session KB-first hint for project questions. Both stay silent otherwise.",
+  "description": "kb hooks: a short KB status line at session start (only when there is something to do); the shared auto.py adds at most one reminder line per turn (kb-first and the other auto items). Silent otherwise.",
   "hooks": {
     "SessionStart": [
       {
@@ -11,6 +11,15 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" auto.py hook --plugin kb",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -18,7 +27,30 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" kb_route.py",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" auto.py hook --plugin kb",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" auto.py hook --plugin kb",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" auto.py hook --plugin kb",
             "timeout": 10
           }
         ]

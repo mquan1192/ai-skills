@@ -221,7 +221,10 @@ class Facts(object):
         self.zone = list(prof.get("zone") or [])
         self.rows = rows
         mine = [r for r in rows if r.get("package") == name]
-        self.skills = [r for r in mine if r.get("kind") == "skill"]
+        # skill names of version 1 (redirects, old folders); the 2.3 rows (since 2.3.0) only extend the chain of
+        # names, so a redirect of version 1 leads to the 2.3 name
+        self.chain = [r for r in mine if r.get("kind") == "skill"]
+        self.skills = [r for r in self.chain if r.get("since") != "2.3.0"]
         hooks = [r for r in mine if r.get("kind") == "hook" and str(r.get("old", "")).endswith(".py")]
         self.old_scripts = [r["old"] for r in hooks]
         new = [r["new"] for r in hooks if isinstance(r.get("new"), str) and r["new"].endswith(".py")]
@@ -386,9 +389,25 @@ class Convert(object):
         self.mode = None
 
 
-def new_command(row, route):
-    """How the new skill of a rename row is called: /kb-search (folder), /kb:kb-search (plugin)."""
+def final_name(row, rows=None):
+    """New name of a skill row, followed through later skill rows of the same package whose old name it is
+    (q-kb-search -> kb-search -> kb:search); stops on a loop."""
     new = row.get("new") or ""
+    pkg = row.get("package")
+    nxt = dict((r.get("old"), r.get("new")) for r in rows or [] if isinstance(r, dict) and r.get("kind") == "skill"
+               and r.get("package") == pkg and isinstance(r.get("new"), str))
+    seen = set()
+    while True:
+        skill = new.partition(":")[2] if new.startswith("%s:" % pkg) else new
+        if skill in seen or skill not in nxt or nxt[skill] == new:
+            return new
+        seen.add(skill)
+        new = nxt[skill]
+
+
+def new_command(row, route, rows=None):
+    """How the new skill of a rename row is called: /kb-search (folder), /kb:search (plugin)."""
+    new = final_name(row, rows)
     plugin, _sep, skill = new.partition(":") if ":" in new else (row.get("package"), "", new)
     if route == "plugin":
         command = "/%s:%s" % (plugin, skill)
@@ -627,7 +646,7 @@ def plan_convert(target, facts, v1, route, args, now=None):
         elif row.get("only_mode") and plan.mode and row["only_mode"] != plan.mode:
             plan.no_redirect.append((row["old"], "migrate.redirect.mode"))
         else:
-            plan.redirects.append((row["old"], new_command(row, route)))
+            plan.redirects.append((row["old"], new_command(row, route, facts.chain)))
 
     plan.install_args = list((facts.folder_args if route == "folder" else facts.plugin_args) or []) + \
         plan.install_args
@@ -869,7 +888,7 @@ def plan_redirects(target, facts, mrec, strings):
             continue
         if row.get("only_mode") and mrec.get("mode") and row["only_mode"] != mrec["mode"]:
             continue
-        data = redirect_text(strings, old, new_command(row, mrec["route"]), remove_in.get(old))
+        data = redirect_text(strings, old, new_command(row, mrec["route"], facts.chain), remove_in.get(old))
         for rel in paths:
             path = core.safe_join(target, rel)
             if os.path.isfile(path):
@@ -945,6 +964,8 @@ def report_text(strings, facts, mrec, install_lines, problems, target_arg):
     manual += [t("migrate.todo.hook_kept", hook=h, path=core.SETTINGS) for h in mrec.get("hooks_kept") or []]
     manual += [t(k, **f) for k, f in mrec.get("todo") or []]
     manual += [t(k, **f) for k, f in problems]
+    if mrec.get("route") == "plugin":
+        manual.append(t("migrate.todo.plugin", package=facts.name))   # no folder install: the skill comes back as a plugin
     out += ["- " + m for m in manual] or ["- " + t("migrate.report.none")]
     out.append("")
     out.append("## " + t("migrate.report.undo"))

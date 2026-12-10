@@ -1,12 +1,46 @@
 {
-  "description": "writing-style: one reminder line per session when the prompt asks for writing, editing or translating text. The PostToolUse file reminder is optional: see README, section Hook.",
+  "description": "writing-style hooks: the shared auto.py adds at most one reminder line per turn (writing-prompt, writing-file and the other auto items). Silent otherwise; see README, section Hook.",
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" auto.py hook --plugin writing-style",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "UserPromptSubmit": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" style_remind.py",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" auto.py hook --plugin writing-style",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" auto.py hook --plugin writing-style",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" auto.py hook --plugin writing-style",
             "timeout": 10
           }
         ]

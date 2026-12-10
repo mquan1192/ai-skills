@@ -45,9 +45,9 @@ FIXTURES = {
     "scripts/flow.py": "# SAMPLE entry\n",
     "scripts/cardflow/__init__.py": "# SAMPLE package\n",
     "scripts/cardflow/board.py": "# SAMPLE board\n",
-    "skills/flow-card/SKILL.md": "---\nname: flow-card\ndescription: \"SAMPLE\"\n---\n# flow-card\n",
-    "skills/flow-team/SKILL.md": "---\nname: flow-team\ndescription: \"SAMPLE\"\ndisable-model-invocation: true\n---\n",
-    "skills/flow-lead/SKILL.md": "---\nname: flow-lead\ndescription: \"SAMPLE\"\ndisable-model-invocation: true\n---\n",
+    "skills/card/SKILL.md": "---\nname: card\ndescription: \"SAMPLE\"\n---\n# flow-card\n",
+    "skills/team/SKILL.md": "---\nname: team\ndescription: \"SAMPLE\"\ndisable-model-invocation: true\n---\n",
+    "skills/lead/SKILL.md": "---\nname: lead\ndescription: \"SAMPLE\"\ndisable-model-invocation: true\n---\n",
     "templates/cards/README.md": "# SAMPLE cards\n",
     "templates/cards/_TEMPLATE/CARD.md": "# SAMPLE card\n",
     "templates/lead/board.md": "# SAMPLE board\n",
@@ -56,7 +56,7 @@ FIXTURES = {
     "templates/NAMES.md": "# SAMPLE names\n",
     "templates/POLICY.default.md": "# SAMPLE policy\n",
 }
-FIXTURE_DIRS = ("config", "scripts", "skills/flow-card", "skills/flow-team", "skills/flow-lead", "templates/cards",
+FIXTURE_DIRS = ("config", "scripts", "skills/card", "skills/team", "skills/lead", "templates/cards",
                 "templates/lead", "templates/roles")
 
 

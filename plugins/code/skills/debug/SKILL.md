@@ -30,7 +30,7 @@ Stop and ask the user when: the reproducer needs data or access you do not have;
 
 ## Scanner
 
-`<skill dir>` is this skill's folder (the "Base directory" shown when the skill loaded). Use the first of `python`, `python3`, `py -3` that runs.
+Run Python with the first of `python`, `python3`, `py -3` that works; `<skill dir>` is this skill's folder.
 
 ```
 python "<skill dir>/scripts/log_tags.py" src tests          # all [DBG-…] lines left

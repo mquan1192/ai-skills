@@ -7,6 +7,8 @@ The bundle version is "metadata.version" of .claude-plugin/marketplace.json (Sem
 version in its three places: .claude-plugin/plugin.json "version", MANIFEST.json "version" and the first version
 heading of CHANGELOG.md ("## [x.y.z]" or "## x.y.z"). A plugin that did not change still takes the new number at
 release. The plugin entries of marketplace.json carry no "version": plugin.json is the place for it.
+The root CHANGELOG.md (one row per release, links to the six plugin CHANGELOG files) starts with a heading of the
+bundle version too.
 Every error line says which file to change. Exit code: 0 = all match, 1 = a difference or a missing place.
 """
 import argparse
@@ -59,6 +61,13 @@ def run(root, quiet=False):
             rep.error("%s: CHANGELOG.md version %r != plugin.json %r; the first '## [x.y.z]' heading must be the "
                       "plugin version" % (name, cl, pj))
         seen.append(name)
+    root_cl = os.path.join(root, "CHANGELOG.md")
+    if not os.path.isfile(root_cl):
+        rep.error("CHANGELOG.md missing at the repository root: add it with a '## [%s]' heading and one line per "
+                  "plugin CHANGELOG" % (bundle or "x.y.z"))
+    elif bundle and repo_lib.changelog_version(root_cl) != bundle:
+        rep.error("CHANGELOG.md (root): first version heading %r != bundle %s; add a '## [%s]' section at the top"
+                  % (repo_lib.changelog_version(root_cl), bundle, bundle))
     mpath = os.path.join(root, MARKETPLACE)
     if os.path.isfile(mpath):
         try:

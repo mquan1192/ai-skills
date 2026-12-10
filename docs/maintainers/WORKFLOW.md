@@ -53,6 +53,8 @@ One verdict line per step; any failure gives a non-zero exit.
 | frontmatter | `SKILL.md` name and description rules |
 | budget | token budget (`tools/budget.json`) |
 | layout | marketplace, `plugin.json`, README pairs |
+| eol | no CR in any text file (LF only) |
+| rules | the standard sentence of each common rule in SKILL.md (`COMMON-RULES.md`; warning, error with --release) |
 | versions | `plugin.json` = `MANIFEST.json` = `CHANGELOG.md` |
 | manifest | `MANIFEST.json` is up to date |
 | sync-shared | copies of `shared/` are up to date |

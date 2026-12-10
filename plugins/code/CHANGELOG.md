@@ -2,6 +2,47 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [2.3.1] - 2026-12-10
+
+### Changed
+- Version 2.3.1, the bundle version (`.claude-plugin/marketplace.json`).
+- README (VI / EN) rewritten to the plugin template `tools/templates/readme/`: plugin card, examples, how it works inside, parts, install / check / uninstall. Text that did not fit in 12 KB moved, unchanged in meaning, to `docs/details.md` / `docs/details.en.md`; figures in `docs/img/` (spec `.json` next to each SVG). Links to the automatic reminders point to `docs/guide/auto.md` of the repository.
+- No change in the skills, scripts or hooks.
+
+## [2.3.0] - 2026-12-09
+
+### Added
+- Hook `auto.py` (SessionStart, UserPromptSubmit, PostToolUse, PostToolUseFailure on Bash): at most one short reminder line per turn that names the right `/<plugin>:<skill>`. Nine items, one switch each; the smallest number wins. Silent for sub-agents, when the plugin or file an item needs is missing, on any error, and after 2 seconds. Never blocks, never uses the network, never stores a prompt. Switch files `ai-skills.auto.json` (user and project; "off" wins); state under `AI_SKILLS_STATE_DIR` or `~/.claude/ai-skills/state`. A chat request such as "auto status" shows or changes the switches; `lib/aiskills/auto.py status|on|off` does the same.
+- Design chain (`auto_chain.py`, `auto.chain.json`): a design request opens a 10-step chain; the reminder line names the next step whose plugin is installed and skips the rest. Compact keeps the chain, `/clear` ends it.
+- `doctor.py`: checks D5 and D6 and group `auto` (the switch files, the hook entries of `hooks.json`); group `rename` prints old → new skill names.
+- `docs/maintainers/COMMON-RULES.md` and `tools/rules_check.py` (run by `check.py`; `--strict` with `--release`): one standard sentence for each common rule of the skills.
+
+### Changed
+- Version 2.3.0, the bundle version.
+- Skill `tool` renamed to `script` (`/code:script`, see Migration). Descriptions rewritten inside the 4,000-character budget.
+- `change` uses the standard sentences of `COMMON-RULES.md`; `debug` and `script` keep their own `$ARGUMENTS` sentence.
+
+### Migration
+- Nine skills have new names; the old names stop working at once (no redirect skill). Plugin install: `claude plugin marketplace update ai-skills`, then `claude plugin update <plugin>@ai-skills`, then open a new session. Folder install: run `python setup/install.py --target <project> --apply` again. `UPGRADING.md` § 4 and § 3 give the steps; `doctor.py` prints the old → new table (group `rename`) while a project still uses an old name.
+
+| Old name | New name |
+|---|---|
+| `kb:kb-search` | `kb:search` |
+| `kb:kb-update` | `kb:update` |
+| `kb:kb-request` | `kb:request` |
+| `kb:kb-engine` | `kb:index` |
+| `flow:flow-card` | `flow:card` |
+| `flow:flow-lead` | `flow:lead` |
+| `flow:flow-team` | `flow:team` |
+| `writing-style:writing-style` | `writing-style:check` |
+| `code:tool` | `code:script` |
+
+## [2.2.1] - 2026-12-09
+
+### Changed
+- Version 2.2.1, the bundle version (`.claude-plugin/marketplace.json`).
+- No change in the skills or scripts.
+
 ## [2.2.0] - 2026-12-09
 
 ### Added

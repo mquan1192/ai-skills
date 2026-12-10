@@ -1,0 +1,28 @@
+{
+ "type": "state",
+ "title": "Vòng đời một card",
+ "direction": "TB",
+ "lang": "vi",
+ "nodes": [
+  {"id": "init", "shape": "initial"},
+  {"id": "base", "label": "Baseline", "items": ["manifest --baseline (ghi một lần)"], "tone": "green"},
+  {"id": "edit", "label": "Sửa trong vùng", "items": ["checkpoint ở điểm dừng"], "tone": "green"},
+  {"id": "gate", "label": "Gate", "items": ["quét bí mật + test", "biên nhận gate.json"], "tone": "green"},
+  {"id": "frozen", "label": "Đóng băng", "items": ["manifest + digest"], "tone": "green"},
+  {"id": "review", "label": "Review", "items": ["sub-agent chỉ đọc", "PASS / FAIL theo digest"], "tone": "green"},
+  {"id": "released", "label": "RELEASED", "items": ["release --if-safe"], "tone": "green"},
+  {"id": "fin", "shape": "final"}
+ ],
+ "edges": [
+  {"from": "init", "to": "base", "label": "tạo card"},
+  {"from": "base", "to": "edit"},
+  {"from": "edit", "to": "gate"},
+  {"from": "gate", "to": "edit", "label": "FAIL"},
+  {"from": "gate", "to": "frozen", "label": "PASS"},
+  {"from": "frozen", "to": "review"},
+  {"from": "review", "to": "edit", "label": "FAIL: một vòng sửa"},
+  {"from": "review", "to": "released", "label": "PASS, đủ điều kiện"},
+  {"from": "released", "to": "fin"}
+ ],
+ "note": "File đổi sau đóng băng: review OUTDATED. Đổi đường dẫn bảo vệ: cần dòng duyệt người duyệt tự gõ."
+}

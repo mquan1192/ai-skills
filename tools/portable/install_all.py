@@ -22,8 +22,9 @@ What it does, plugin by plugin (kb, flow, design, writing-style; reverse order f
    --uninstall needs them again). The installers check every file against MANIFEST.json themselves.
 3. A plugin with setup/install.py: runs it with this Python, --target, --apply / --uninstall as given; flow also
    gets --folder (this bundle is for machines that install without the plugin system).
-   writing-style has no installer: its skill folders (skills/writing-style, skills/digest) are copied into
-   <project>/.claude/skills/. A folder that is already there is only reported (never overwritten); --uninstall
+   writing-style has no installer: its skill folders skills/check and skills/digest are copied into
+   <project>/.claude/skills/writing-style-check/ and .claude/skills/digest/ (SKILL.md of the first with the front
+   matter name set to the folder name). A folder that is already there is only reported (never overwritten); --uninstall
    removes a folder only when its files are exactly the plugin files (MANIFEST.json), otherwise keeps it.
 4. A non-zero exit of one installer stops the run; the plugins done before it stay as they are.
 Exit code: 0 done or dry run, 1 error, 2 stopped (usage, checksum, an existing folder that differs).
@@ -32,6 +33,7 @@ Standard library only; no network.
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -39,7 +41,10 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ORDER = ("kb", "flow", "design", "writing-style")
-COPY_SKILLS = {"writing-style": ("writing-style", "digest")}
+# plugin -> ((skill folder in the plugin, folder in .claude/skills/), ...); a different folder name gets the
+# same name in the SKILL.md front matter
+COPY_SKILLS = {"writing-style": (("check", "writing-style-check"), ("digest", "digest"))}
+NAME_LINE = re.compile(r"\A(---\r?\nname:[ \t]*)([a-z0-9-]+)([ \t]*\r?\n)")
 # Plugins with no folder installer: used as Claude Code plugins only; "all plugins" leaves them out.
 PLUGIN_ONLY = ("code", "review")
 FOLDER_FLAG = {"flow": ["--folder"]}
@@ -175,18 +180,35 @@ def folder_files(folder):
     return found
 
 
+def renamed_skill_md(path, folder):
+    """Bytes of SKILL.md with the front matter name set to folder."""
+    with open(path, "rb") as handle:
+        text = handle.read().decode("utf-8")
+    return NAME_LINE.sub(lambda m: m.group(1) + folder + m.group(3), text, count=1).encode("utf-8")
+
+
+def copy_tree(src, dest, folder):
+    shutil.copytree(src, dest)
+    md = os.path.join(dest, "SKILL.md")
+    with open(md, "wb") as handle:
+        handle.write(renamed_skill_md(os.path.join(src, "SKILL.md"), folder))
+
+
 def copy_skills(name, plugin_folder, target, apply, uninstall):
     """writing-style: copy / remove skill folders. Returns an exit code."""
     code = 0
-    for skill in COPY_SKILLS[name]:
+    for skill, folder in COPY_SKILLS[name]:
         want = skill_files(plugin_folder, skill)
         src = os.path.join(plugin_folder, "skills", skill)
         if folder_files(src) != want:
             print("  STOP %s: the unpacked skills/%s/ differs from MANIFEST.json" % (name, skill))
             print("  Delete the folder plugins/%s/ of this bundle, then run again." % os.path.basename(plugin_folder))
             return 2
-        dest = os.path.join(target, ".claude", "skills", skill)
-        rel = ".claude/skills/%s/" % skill
+        if folder != skill:   # the installed SKILL.md carries the folder name
+            want = dict(want, **{"SKILL.md": hashlib.sha256(
+                renamed_skill_md(os.path.join(src, "SKILL.md"), folder)).hexdigest()})
+        dest = os.path.join(target, ".claude", "skills", folder)
+        rel = ".claude/skills/%s/" % folder
         exists = os.path.lexists(dest)
         same = exists and os.path.isdir(dest) and not os.path.islink(dest) and folder_files(dest) == want
         if uninstall:
@@ -206,7 +228,7 @@ def copy_skills(name, plugin_folder, target, apply, uninstall):
             code = 2
         elif apply:
             os.makedirs(os.path.dirname(dest), exist_ok=True)
-            shutil.copytree(src, dest)
+            copy_tree(src, dest, folder)
             print("  copied %s (%d files)" % (rel, len(want)))
         else:
             print("  would copy %s (%d files)" % (rel, len(want)))

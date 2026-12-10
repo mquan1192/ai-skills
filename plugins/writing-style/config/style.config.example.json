@@ -1,5 +1,5 @@
 {
-  "_note": "writing-style 2.0 settings. Copy to <project>/.writing-style/style.config.json and change the values; keep the key names. Every key is optional. voice_default: reader (text for people outside the working thread) or internal (notes between sessions or agents). Paths are relative to the project root and use /. mode, language and approver can also live in <project>/.ai-skills.json, shared by all ai-skills plugins; a value here wins.",
+  "_note": "writing-style 2.0 settings. Copy to <project>/.writing-style/style.config.json and change the values; keep the key names. Every key is optional. voice_default: reader (text for people outside the working thread) or internal (notes between sessions or agents). repeat: prompt_reminder session (once per session) or always; file_reminder file (once per file and session), session or always; after a compact the hook reminds again. Paths are relative to the project root and use /. mode, language and approver can also live in <project>/.ai-skills.json, shared by all ai-skills plugins; a value here wins.",
   "schema": 2,
   "language": "auto",
   "approver": "user",
@@ -11,11 +11,13 @@
   "voice_default": "reader",
   "prompt_reminder": {
     "enabled": true,
+    "repeat": "session",
     "keywords": ["báo cáo", "tài liệu", "biên bản", "bài viết", "văn bản", "viết lại", "giọng văn", "văn phong", "bản dịch", "dịch sang", "văn AI", "report", "document", "minutes", "email", "mail", "chat", "ticket", "slide", "blog", "release note", "proofread", "rewrite", "translate", "translation", "humanize", "報告書", "資料", "メール", "議事録", "翻訳", "文章", "記事"]
   },
   "file_reminder": {
     "enabled": true,
+    "repeat": "file",
     "extensions": [".md", ".docx", ".xlsx", ".html", ".pptx"],
-    "output_dirs": ["docs/", "reports/"]
+    "output_dirs": ["docs/", "reports/", "out/"]
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "code",
-  "version": "2.2.0",
+  "version": "2.3.1",
   "description": "Kỷ luật khi làm code: gỡ lỗi, thay đổi nhỏ có bằng chứng, dựng script cho việc lặp. | Coding discipline: debugging, small changes with evidence, scripts for repeated tasks.",
   "author": {"name": "mquan1192", "url": "https://github.com/mquan1192"},
   "homepage": "https://github.com/mquan1192/ai-skills",

@@ -1,12 +1,46 @@
 {
-  "description": "flow hooks: one short line when the session context grows large (at the warn and strong limits of .workflow/workflow.config.json, each once per session; silent otherwise); clearguard (off by default, config clearguard.enabled) lets the desktop app's clear tool clear only the calling session.",
+  "description": "flow hooks: clearguard (off by default, config clearguard.enabled) lets the desktop app's clear tool clear only the calling session; the shared auto.py adds at most one reminder line per turn (context size and the other auto items). Silent otherwise.",
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" auto.py hook --plugin flow",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "UserPromptSubmit": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" flow_context.py",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" auto.py hook --plugin flow",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" auto.py hook --plugin flow",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" auto.py hook --plugin flow",
             "timeout": 10
           }
         ]

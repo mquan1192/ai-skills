@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="688" height="1071" viewBox="0 0 688 1071" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="en">
+<title id="dt">Installer with rollback</title>
+<desc id="dd">flow diagram: 9 nodes, 8 edges</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">Installer with rollback</text>
+<polyline points="270.0,117.2 270.0,197.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="270.0,267.2 270.0,347.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="270.0,423.2 270.0,471.2 133.0,471.2 133.0,530.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="363.5,385.2 407.0,385.2 407.0,519.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="407.0,589.2 407.0,669.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="407.0,739.2 407.0,819.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="407.0,895.2 407.0,943.2 270.2,943.2 270.2,991.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="519.0,857.2 543.8,857.2 543.8,991.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<rect x="148.0" y="69.2" width="244.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="270.0" y="98.1" font-size="14" text-anchor="middle" fill="#1F2933">install.py --target &lt;project&gt;</text>
+<rect x="179.5" y="197.2" width="181.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="270.0" y="224.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Dry run: print the plan</text>
+<line x1="189.5" y1="232.9" x2="350.5" y2="232.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="197.5" y="250.5" font-size="13" text-anchor="start" fill="#1F2933">• writes nothing</text>
+<polygon points="270.0,347.2 363.5,385.2 270.0,423.2 176.5,385.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="270.0" y="390.1" font-size="14" text-anchor="middle" fill="#1F2933">--apply given?</text>
+<rect x="32.0" y="530.2" width="202.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="133.0" y="559.1" font-size="14" text-anchor="middle" fill="#1F2933">Stop, nothing written</text>
+<rect x="290.0" y="519.2" width="234.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="407.0" y="546.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Back up</text>
+<line x1="300.0" y1="554.9" x2="514.0" y2="554.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="308.0" y="572.6" font-size="13" text-anchor="start" fill="#1F2933">• &lt;state folder&gt;/backup/&lt;time&gt;/</text>
+<rect x="241.5" y="669.2" width="331.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="407.0" y="696.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Write the files</text>
+<line x1="251.5" y1="704.9" x2="562.5" y2="704.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="259.5" y="722.6" font-size="13" text-anchor="start" fill="#1F2933">• keeps files you changed (three-way SHA-256)</text>
+<polygon points="407.0,819.2 519.0,857.2 407.0,895.2 295.0,857.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="407.0" y="862.1" font-size="14" text-anchor="middle" fill="#1F2933">Failure part way?</text>
+<rect x="164.8" y="991.2" width="211.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="270.2" y="1020.1" font-size="14" text-anchor="middle" fill="#1F2933">Roll back byte for byte</text>
+<rect x="431.8" y="991.2" width="224.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="543.8" y="1020.1" font-size="14" text-anchor="middle" fill="#1F2933">Write install-record.json</text>
+<rect x="276.0" y="436.8" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="287.7" y="450.8" font-size="12" text-anchor="middle" fill="#1F2933">no</text>
+<rect x="370.1" y="360.4" width="30.2" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="385.2" y="374.4" font-size="12" text-anchor="middle" fill="#1F2933">yes</text>
+<rect x="413.0" y="908.8" width="30.2" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="428.1" y="922.8" font-size="12" text-anchor="middle" fill="#1F2933">yes</text>
+<rect x="524.6" y="832.4" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="536.4" y="846.4" font-size="12" text-anchor="middle" fill="#1F2933">no</text>
+</svg>

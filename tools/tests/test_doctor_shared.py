@@ -1,5 +1,6 @@
 """test_doctor_shared.py - shared/aiskills/doctor.py: folder install against MANIFEST.json, scripts copied from an
-older version, soft links between plugins in effect, --json; always read-only.
+older version, soft links between plugins in effect, --json, duplicates D1-D6 (dup), the auto reminders (switch files,
+presence marks); always read-only.
 
 A fake marketplace folder (two plugins with MANIFEST.json) and a fake project with install records are built in a
 temporary folder; the user's own Claude settings are never read (CLAUDE_CONFIG_DIR points to an empty folder).
@@ -146,13 +147,13 @@ class Doctor(unittest.TestCase):
               json.dumps({"enabledPlugins": {"flow@ai-skills": True, "kb@ai-skills": False}}))
         write(os.path.join(self.home, "settings.json"), json.dumps({"enabledPlugins": {"writing-style@ai-skills": True}}))
         code, out = self.doctor()
-        self.assertIn("INFO couple    flow:flow-card -> writing-style: in effect (plugin enabled", out)
-        self.assertIn("INFO couple    flow:flow-card -> kb:kb-search: not in effect, flow-card reads the project "
+        self.assertIn("INFO couple    flow:card -> writing-style: in effect (plugin enabled", out)
+        self.assertIn("INFO couple    flow:card -> kb:search: not in effect, flow-card reads the project "
                       "files directly", out)
         self.assertNotIn("design:report", out, "a coupling of a plugin not in the project is not listed")
         write(os.path.join(self.project, ".claude", "skills", "kb-search", "SKILL.md"), "---\nname: kb-search\n---\n")
         code, out = self.doctor()
-        self.assertIn("flow:flow-card -> kb:kb-search: in effect (folder install .claude/skills/kb-search/", out)
+        self.assertIn("flow:card -> kb:search: in effect (folder install .claude/skills/kb-search/", out)
 
     def test_json_output(self):
         self.install(".workflow", "flow", "2.1.0", {".workflow/scripts/flow.py": SCRIPT_V1})
@@ -161,6 +162,220 @@ class Doctor(unittest.TestCase):
         self.assertEqual(data["result"], "WARN (2)")
         self.assertIn({"state": "WARN", "check": "copies"}, [{"state": r["state"], "check": r["check"]}
                                                              for r in data["rows"]])
+
+    def skill(self, folder, redirect=False):
+        front = "---\nname: %s\n%s---\n" % (folder, "disable-model-invocation: true\n" if redirect else "")
+        write(os.path.join(self.project, ".claude", "skills", folder, "SKILL.md"), front + "body\n")
+
+    def settings(self, data, home=False):
+        write(os.path.join(self.home if home else os.path.join(self.project, ".claude"), "settings.json"),
+              json.dumps(data))
+
+    def dup_lines(self):
+        code, out = self.doctor()
+        return code, [l for l in out.splitlines() if l.split()[1:2] == ["dup"]]
+
+    def test_dup_clean_project_is_ok(self):
+        self.skill("kb-search")
+        self.settings({"enabledPlugins": {"flow@ai-skills": True},
+                       "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "python .x/flow_turnlog.py"}]}]}})
+        code, lines = self.dup_lines()
+        self.assertEqual(lines, ["OK   dup       no skill or hook installed twice"])
+        self.assertEqual(code, 0)
+
+    def test_red_d1_old_skill_and_redirect_info(self):
+        self.skill("q-wf-card")
+        self.skill("q-kb-search", redirect=True)
+        code, lines = self.dup_lines()
+        self.assertEqual(code, 0, "dup only warns")
+        self.assertTrue(any(l.startswith("WARN dup       D1 .claude/skills/q-wf-card/") and "migrate.py" in l
+                            for l in lines), lines)
+        self.assertTrue(any(l.startswith("INFO dup       1 redirect skill(s)") and "q-kb-search" in l
+                            and "--drop-redirects" in l for l in lines), lines)
+        self.assertFalse(any("D1" in l and "q-kb-search" in l for l in lines))
+
+    def rename_lines(self):
+        code, out = self.doctor()
+        return code, [l for l in out.splitlines() if l.split()[1:2] == ["rename"]]
+
+    def test_rename_clean_project_is_ok(self):
+        """U6: 2.3 names in use, folder kb-search kept -> one OK line, no table."""
+        self.skill("kb-search")
+        self.skill("kb-index")
+        write(os.path.join(self.project, "CLAUDE.md"), "Look it up with /kb:search first, then /flow:card.\n")
+        code, lines = self.rename_lines()
+        self.assertEqual(lines, ["OK   rename    no skill name that 2.3 changed is still in use"])
+        self.assertEqual(code, 0)
+
+    def test_red_rename_old_names_print_the_table(self):
+        """U6: an old folder (kb-engine) and old names in CLAUDE.md -> WARN with the places, then old -> new."""
+        self.skill("kb-engine")
+        self.skill("q-kb-search", redirect=True)        # a version 1 redirect is not a 2.3 old name
+        write(os.path.join(self.project, "CLAUDE.md"), "Use /kb:kb-search, then /flow:flow-card.\n")
+        code, lines = self.rename_lines()
+        self.assertEqual(code, 0, "rename only warns")
+        warn = [l for l in lines if l.startswith("WARN")]
+        self.assertEqual(len(warn), 1, lines)
+        self.assertIn(".claude/skills/kb-engine/", warn[0])
+        self.assertIn("CLAUDE.md", warn[0])
+        self.assertNotIn("q-kb-search", warn[0])
+        table = [l for l in lines if l.startswith("INFO")]
+        self.assertEqual(len(table), 9, lines)
+        for pair in ("kb:kb-engine -> kb:index", "kb:kb-search -> kb:search", "flow:flow-card -> flow:card",
+                     "writing-style:writing-style -> writing-style:check", "code:tool -> code:script"):
+            self.assertIn("INFO rename    " + pair, lines)
+        dup = [l for l in self.dup_lines()[1] if " D1 " in l]
+        self.assertEqual(dup, [], "a 2.3 old name is reported by rename, not as D1")
+
+    def test_red_d2_plugin_and_folder_install(self):
+        self.skill("writing-style-check")
+        self.skill("digest")
+        self.settings({"enabledPlugins": {"writing-style@ai-skills-writing-style": True}}, home=True)
+        code, lines = self.dup_lines()
+        d2 = [l for l in lines if " D2 " in l]
+        self.assertEqual(len(d2), 1, lines)
+        self.assertIn("writing-style is enabled as a plugin", d2[0])
+        self.assertIn("digest, writing-style-check", d2[0])
+        self.settings({"enabledPlugins": {"writing-style@ai-skills-writing-style": False}}, home=True)
+        self.assertFalse(any(" D2 " in l for l in self.dup_lines()[1]), "a plugin switched off is no duplicate")
+
+    def test_red_d3_old_hook_file_and_line(self):
+        write(os.path.join(self.project, ".claude", "hooks", "stylewatch.py"), "print()\n")
+        self.settings({"hooks": {"PostToolUse": [{"matcher": "Write", "hooks": [
+            {"type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/stylewatch.py\""}]}],
+            "SessionStart": [{"hooks": [{"type": "command", "command": "python .claude/hooks/turnlog.py"}]}]}})
+        code, lines = self.dup_lines()
+        d3 = [l for l in lines if " D3 " in l]
+        self.assertEqual(len(d3), 2, lines)
+        style = [l for l in d3 if "stylewatch.py" in l][0]
+        self.assertIn(".claude/hooks/stylewatch.py", style)
+        self.assertIn(".claude/settings.json (PostToolUse)", style)
+        self.assertNotIn("runs twice", style)
+        self.settings({"enabledPlugins": {"writing-style@ai-skills": True}}, home=True)
+        self.assertIn("the same step runs twice", [l for l in self.dup_lines()[1] if "stylewatch" in l][0])
+
+    def test_red_d4_plugin_hook_also_in_settings(self):
+        self.settings({"enabledPlugins": {"writing-style@ai-skills": True}, "hooks": {"UserPromptSubmit": [
+            {"hooks": [{"type": "command", "command": "bash run-hook.sh style_remind.py"}]}]}})
+        code, lines = self.dup_lines()
+        d4 = [l for l in lines if " D4 " in l]
+        self.assertEqual(len(d4), 1, lines)
+        self.assertIn("style_remind.py runs twice: plugin writing-style", d4[0])
+        self.settings({"hooks": {"UserPromptSubmit": [
+            {"hooks": [{"type": "command", "command": "bash run-hook.sh style_remind.py"}]}]}})
+        self.assertFalse(any(" D4 " in l for l in self.dup_lines()[1]), "plugin off: the settings line is the only one")
+
+    def test_dup_is_read_only_and_survives_bad_settings(self):
+        write(os.path.join(self.project, ".claude", "settings.json"), "{broken")
+        write(os.path.join(self.project, ".claude", "settings.local.json"),
+              json.dumps({"hooks": {"Stop": "x", "SessionStart": [1, {"hooks": [None, {"command": 7}]}]}}))
+        self.skill("q-writing-style")
+        before = self.snapshot()
+        code, lines = self.dup_lines()
+        self.assertTrue(any(" D1 " in l for l in lines), lines)
+        self.assertEqual(self.snapshot(), before)
+
+    # ------------------------------------------------------------ D5, D6 and the auto group
+    def plugin_hooks(self, folder, hooks):
+        write(os.path.join(self.market, folder, "hooks", "hooks.json"), json.dumps({"hooks": hooks}))
+
+    @staticmethod
+    def hook(command, matcher=None):
+        group = {"hooks": [{"type": "command", "command": command}]}
+        if matcher:
+            group["matcher"] = matcher
+        return group
+
+    def lines_of(self, check):
+        code, out = self.doctor()
+        return code, [l for l in out.splitlines() if l.split()[1:2] == [check]]
+
+    def test_red_d5_same_hook_twice(self):
+        auto_kb = 'bash "${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh" auto.py hook --plugin kb'
+        self.plugin_hooks("kb", {"UserPromptSubmit": [self.hook(auto_kb)]})
+        self.plugin_hooks("flow", {"UserPromptSubmit": [self.hook(
+            'bash "${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh" auto.py hook --plugin flow')]})
+        self.settings({"enabledPlugins": {"kb@ai-skills": True, "flow@ai-skills": True}})
+        self.assertFalse(any(" D5 " in l for l in self.dup_lines()[1]), "one auto.py line per plugin is no duplicate")
+        self.settings({"enabledPlugins": {"kb@ai-skills": True, "flow@ai-skills": True}, "hooks": {
+            "UserPromptSubmit": [self.hook("python C:\\x\\kb\\hooks\\auto.py hook --plugin kb")]}})
+        code, lines = self.dup_lines()
+        d5 = [l for l in lines if " D5 " in l]
+        self.assertEqual(code, 0, "dup only warns")
+        self.assertEqual(len(d5), 1, lines)
+        self.assertIn("auto.py hook --plugin kb runs twice on UserPromptSubmit", d5[0])
+        self.assertIn(".claude/settings.json", d5[0])
+        self.assertIn("plugin kb hooks.json", d5[0])
+        self.settings({"enabledPlugins": {"flow@ai-skills": True}, "hooks": {
+            "UserPromptSubmit": [self.hook("python C:\\x\\kb\\hooks\\auto.py hook --plugin kb")]}})
+        self.assertFalse(any(" D5 " in l for l in self.dup_lines()[1]), "plugin kb off: its hooks.json does not run")
+
+    def test_red_d5_same_settings_line_twice(self):
+        line = self.hook("python .claude/hooks/check.py")
+        self.settings({"hooks": {"Stop": [line, line]}})
+        d5 = [l for l in self.dup_lines()[1] if " D5 " in l]
+        self.assertEqual(len(d5), 1)
+        self.assertIn("check.py runs twice on Stop: registered in .claude/settings.json (2 times)", d5[0])
+
+    def test_red_d6_old_reminder_next_to_auto(self):
+        self.plugin_hooks("flow", {"UserPromptSubmit": [self.hook("bash run-hook.sh auto.py hook --plugin flow")]})
+        self.settings({"hooks": {"UserPromptSubmit": [self.hook("bash run-hook.sh kb_route.py")]}})
+        self.assertFalse(any(" D6 " in l for l in self.dup_lines()[1]), "flow not enabled: no auto.py at work")
+        self.settings({"enabledPlugins": {"flow@ai-skills": True}, "hooks": {"UserPromptSubmit": [
+            self.hook("bash run-hook.sh kb_route.py"), self.hook("bash run-hook.sh flow_context.py")]}})
+        lines = self.dup_lines()[1]
+        d6 = [l for l in lines if " D6 " in l]
+        self.assertEqual(len(d6), 1, lines)
+        self.assertTrue(d6[0].startswith("WARN dup       D6 2.2.0 hook kb_route.py still registered next to "
+                                         "auto.py (.claude/settings.json)"), d6)
+        flow = [l for l in lines if "flow_context.py" in l]
+        self.assertEqual(len(flow), 1, "flow is enabled: flow_context.py has its D4 line, no D6 and no D5")
+        self.assertIn(" D4 flow_context.py runs twice", flow[0])
+
+    def auto_switch(self, text, home=False):
+        write(os.path.join(self.home if home else os.path.join(self.project, ".claude"), "ai-skills.auto.json"), text)
+
+    def test_auto_clean_is_ok(self):
+        code, lines = self.lines_of("auto")
+        self.assertEqual(lines, ["OK   auto      switch files absent (all items on), presence marks point to "
+                                 "existing folders"])
+        self.auto_switch(json.dumps({"schema": 1, "enabled": True, "session_line": False,
+                                     "items": {"kb-first": False, "context": True}, "chains": {"design": True}}))
+        self.assertEqual(self.lines_of("auto")[1], ["OK   auto      switch files readable (project), presence "
+                                                    "marks point to existing folders"])
+
+    def test_red_auto_broken_switch_file(self):
+        self.auto_switch("{not json", home=True)
+        code, lines = self.lines_of("auto")
+        self.assertEqual(code, 0, "auto only warns")
+        self.assertEqual(len(lines), 1, lines)
+        self.assertTrue(lines[0].startswith("WARN auto"), lines)
+        self.assertIn("(user) is not a valid JSON object: every item counts as on", lines[0])
+
+    def test_red_auto_unknown_keys(self):
+        self.auto_switch(json.dumps({"schema": 1, "enable": False, "items": {"kb-first": False, "kbfirst": False}}))
+        lines = self.lines_of("auto")[1]
+        self.assertEqual(len(lines), 1, lines)
+        self.assertIn(".claude/ai-skills.auto.json (project) has keys auto.py does not know: enable, items.kbfirst",
+                      lines[0])
+
+    def test_red_auto_presence_mark_folder_gone(self):
+        sys.path.insert(0, os.path.join(ROOT, "shared"))
+        try:
+            os.environ["CLAUDE_CONFIG_DIR"] = self.home
+            from aiskills import auto
+            store = auto.Store(self.project)
+        finally:
+            os.environ.pop("CLAUDE_CONFIG_DIR", None)
+            sys.path.pop(0)
+        gone = os.path.join(self.market, "old-kb")
+        write(store.path, json.dumps({"sessions": {"s1": {"plugins": {"kb": gone, "flow": self.flow}}}}))
+        lines = self.lines_of("auto")[1]
+        self.assertEqual(len(lines), 1, lines)
+        self.assertIn("presence marks name plugin folders that are gone: kb (%s)" % gone, lines[0])
+        self.assertNotIn("flow (", lines[0])
+        os.makedirs(gone)
+        self.assertTrue(self.lines_of("auto")[1][0].startswith("OK   auto"))
 
     def test_copies_match_shared(self):
         """Every plugin copy of doctor.py and couplings.json is the shared one (tools/sync_shared.py --only aiskills)."""

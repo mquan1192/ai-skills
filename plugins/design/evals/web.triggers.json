@@ -50,14 +50,14 @@
       "id": "web-vi-n02",
       "lang": "vi",
       "should_trigger": false,
-      "near": "writing-style",
+      "near": "check",
       "query": "Viết lại đoạn giới thiệu sản phẩm trên trang chủ cho ngắn gọn, bớt giọng quảng cáo, giữ nguyên các con số."
     },
     {
       "id": "web-vi-n03",
       "lang": "vi",
       "should_trigger": false,
-      "near": "flow-card",
+      "near": "card",
       "query": "Sửa lỗi API tạo việc cần làm trả về 500, thêm test rồi chuyển sang bước review theo quy trình."
     },
     {
@@ -114,14 +114,14 @@
       "id": "web-en-n02",
       "lang": "en",
       "should_trigger": false,
-      "near": "writing-style",
+      "near": "check",
       "query": "Rewrite this release note so it sounds natural and less like AI, and keep the version numbers exactly as they are."
     },
     {
       "id": "web-en-n03",
       "lang": "en",
       "should_trigger": false,
-      "near": "kb-search",
+      "near": "search",
       "query": "What did we decide about the naming of the project folders? Check the knowledge base and tell me which page says it."
     },
     {
@@ -178,14 +178,14 @@
       "id": "web-ja-n02",
       "lang": "ja",
       "should_trigger": false,
-      "near": "writing-style",
+      "near": "check",
       "query": "この案内メールの文面を、丁寧だけど堅すぎない自然な日本語に直してください。"
     },
     {
       "id": "web-ja-n03",
       "lang": "ja",
       "should_trigger": false,
-      "near": "flow-card",
+      "near": "card",
       "query": "ログイン処理のバグを直して、テストを追加してレビューに回すところまでお願いします。"
     },
     {

@@ -1,0 +1,99 @@
+{
+ "type": "block",
+ "title": "Sáu gói trong một phiên Claude Code",
+ "direction": "TB",
+ "lang": "vi",
+ "groups": [
+  {
+   "id": "work",
+   "label": "Làm việc: quy trình, thiết kế, code"
+  },
+  {
+   "id": "help",
+   "label": "Hỗ trợ: tri thức, văn phong, soát"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "code",
+   "label": "code",
+   "items": [
+    "debug, change",
+    "script"
+   ],
+   "tone": "teal",
+   "group": "work"
+  },
+  {
+   "id": "flow",
+   "label": "flow",
+   "items": [
+    "card, kiểm, review",
+    "phát hành"
+   ],
+   "tone": "green",
+   "group": "work"
+  },
+  {
+   "id": "design",
+   "label": "design",
+   "items": [
+    "web, report",
+    "chart, diagram"
+   ],
+   "tone": "amber",
+   "group": "work"
+  },
+  {
+   "id": "review",
+   "label": "review",
+   "items": [
+    "soát thiết kế",
+    "soát code"
+   ],
+   "tone": "rose",
+   "group": "help"
+  },
+  {
+   "id": "kb",
+   "label": "kb",
+   "items": [
+    "tra cứu kèm nguồn",
+    "giữ KB khớp tài liệu"
+   ],
+   "tone": "blue",
+   "group": "help"
+  },
+  {
+   "id": "ws",
+   "label": "writing-style",
+   "items": [
+    "văn phong, dịch",
+    "tóm tắt, biên bản"
+   ],
+   "tone": "purple",
+   "group": "help"
+  }
+ ],
+ "edges": [
+  {
+   "from": "flow",
+   "to": "ws",
+   "label": "báo cáo",
+   "style": "dashed"
+  },
+  {
+   "from": "flow",
+   "to": "kb",
+   "label": "tra sự kiện",
+   "style": "dashed"
+  },
+  {
+   "from": "design",
+   "to": "ws",
+   "label": "lời văn",
+   "style": "dashed"
+  }
+ ],
+ "note": "Nét đứt: gói ở trên giao một bước cho gói ở dưới khi gói đó có mặt"
+}

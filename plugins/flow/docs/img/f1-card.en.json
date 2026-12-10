@@ -1,0 +1,28 @@
+{
+ "type": "state",
+ "title": "Life of a card",
+ "direction": "TB",
+ "lang": "en",
+ "nodes": [
+  {"id": "init", "shape": "initial"},
+  {"id": "base", "label": "Baseline", "items": ["manifest --baseline (written once)"], "tone": "green"},
+  {"id": "edit", "label": "Edit inside the zones", "items": ["checkpoint at stop points"], "tone": "green"},
+  {"id": "gate", "label": "Gate", "items": ["secret scan + tests", "receipt gate.json"], "tone": "green"},
+  {"id": "frozen", "label": "Frozen", "items": ["manifest + digest"], "tone": "green"},
+  {"id": "review", "label": "Review", "items": ["read-only sub-agent", "PASS / FAIL at the digest"], "tone": "green"},
+  {"id": "released", "label": "RELEASED", "items": ["release --if-safe"], "tone": "green"},
+  {"id": "fin", "shape": "final"}
+ ],
+ "edges": [
+  {"from": "init", "to": "base", "label": "create card"},
+  {"from": "base", "to": "edit"},
+  {"from": "edit", "to": "gate"},
+  {"from": "gate", "to": "edit", "label": "FAIL"},
+  {"from": "gate", "to": "frozen", "label": "PASS"},
+  {"from": "frozen", "to": "review"},
+  {"from": "review", "to": "edit", "label": "FAIL: one fix round"},
+  {"from": "review", "to": "released", "label": "PASS, all checks met"},
+  {"from": "released", "to": "fin"}
+ ],
+ "note": "A file changed after the freeze: review OUTDATED. A protected path changed: the approver types a line."
+}

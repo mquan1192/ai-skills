@@ -1,0 +1,100 @@
+{
+ "type": "flow",
+ "title": "Bộ cài có hoàn tác",
+ "direction": "TB",
+ "lang": "vi",
+ "nodes": [
+  {
+   "id": "start",
+   "label": "install.py --target <dự án>",
+   "shape": "start"
+  },
+  {
+   "id": "plan",
+   "label": "Chạy thử: in kế hoạch",
+   "shape": "process",
+   "items": [
+    "không ghi gì"
+   ]
+  },
+  {
+   "id": "apply",
+   "label": "Có --apply?",
+   "shape": "decision"
+  },
+  {
+   "id": "nowrite",
+   "label": "Dừng, không ghi",
+   "shape": "end"
+  },
+  {
+   "id": "backup",
+   "label": "Sao lưu",
+   "shape": "process",
+   "items": [
+    "<thư mục trạng thái>/backup/<thời điểm>/"
+   ]
+  },
+  {
+   "id": "write",
+   "label": "Ghi file",
+   "shape": "process",
+   "items": [
+    "giữ file bạn đã sửa (so ba chiều SHA-256)"
+   ]
+  },
+  {
+   "id": "fail",
+   "label": "Lỗi giữa chừng?",
+   "shape": "decision"
+  },
+  {
+   "id": "undo",
+   "label": "Hoàn tác từng byte",
+   "shape": "end"
+  },
+  {
+   "id": "ok",
+   "label": "Ghi install-record.json",
+   "shape": "end"
+  }
+ ],
+ "edges": [
+  {
+   "from": "start",
+   "to": "plan"
+  },
+  {
+   "from": "plan",
+   "to": "apply"
+  },
+  {
+   "from": "apply",
+   "to": "nowrite",
+   "label": "không"
+  },
+  {
+   "from": "apply",
+   "to": "backup",
+   "label": "có"
+  },
+  {
+   "from": "backup",
+   "to": "write"
+  },
+  {
+   "from": "write",
+   "to": "fail"
+  },
+  {
+   "from": "fail",
+   "to": "undo",
+   "label": "có"
+  },
+  {
+   "from": "fail",
+   "to": "ok",
+   "label": "không"
+  }
+ ]
+}

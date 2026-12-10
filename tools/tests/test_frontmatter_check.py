@@ -63,7 +63,7 @@ class ReviewPluginNameTests(unittest.TestCase):
 
 
 class CodePluginNameTests(unittest.TestCase):
-    """The plugin `code` calls its skills /code:debug, /code:change, /code:tool."""
+    """The plugin `code` calls its skills /code:debug, /code:change, /code:script."""
 
     def test_code_debug_is_accepted(self):
         rc, out = run_tool(os.path.join(helpers.TOOLS, "frontmatter_check.py"), make_repo(self, "code", "debug"))

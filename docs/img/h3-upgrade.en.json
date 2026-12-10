@@ -1,0 +1,94 @@
+{
+ "type": "flow",
+ "title": "From your version to 2.3",
+ "direction": "TB",
+ "lang": "en",
+ "nodes": [
+  {
+   "id": "q",
+   "label": "Which version now?",
+   "shape": "decision"
+  },
+  {
+   "id": "v1",
+   "label": "Version 1 (q-… names)",
+   "items": [
+    "migrate.py, dry run",
+    "--apply, --drop-redirects"
+   ]
+  },
+  {
+   "id": "vdir",
+   "label": "2.0 / 2.1 / 2.2.0 folder copy",
+   "items": [
+    "install.py --apply"
+   ]
+  },
+  {
+   "id": "vplug",
+   "label": "Installed as plugin",
+   "items": [
+    "/plugin marketplace update",
+    "/plugin update"
+   ]
+  },
+  {
+   "id": "doc",
+   "label": "doctor.py --root ."
+  },
+  {
+   "id": "ok",
+   "label": "doctor: OK?",
+   "shape": "decision"
+  },
+  {
+   "id": "done",
+   "label": "Done",
+   "shape": "end"
+  },
+  {
+   "id": "warn",
+   "label": "WARN lines: UPGRADING.md § 6 (VI)"
+  }
+ ],
+ "edges": [
+  {
+   "from": "q",
+   "to": "v1"
+  },
+  {
+   "from": "q",
+   "to": "vdir"
+  },
+  {
+   "from": "q",
+   "to": "vplug"
+  },
+  {
+   "from": "v1",
+   "to": "doc"
+  },
+  {
+   "from": "vdir",
+   "to": "doc"
+  },
+  {
+   "from": "vplug",
+   "to": "doc"
+  },
+  {
+   "from": "doc",
+   "to": "ok"
+  },
+  {
+   "from": "ok",
+   "to": "done",
+   "label": "yes"
+  },
+  {
+   "from": "ok",
+   "to": "warn",
+   "label": "no"
+  }
+ ]
+}

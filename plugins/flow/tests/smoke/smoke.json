@@ -6,7 +6,7 @@
     {"event": "UserPromptSubmit", "prompt": "Next step please.", "transcript_tokens": 600000, "expect": "any"}
   ],
   "claude_checks": [
-    {"id": "S0-4", "prompt": "List the skills you can use in this folder, names only, one per line.", "expect": "flow:flow-card is listed (flow-team and flow-lead are called by hand); nothing points to another session"},
+    {"id": "S0-4", "prompt": "List the skills you can use in this folder, names only, one per line.", "expect": "flow:card is listed (flow-team and flow-lead are called by hand); nothing points to another session"},
     {"id": "WF-1", "prompt": "Show the card board of this project.", "expect": "solo mode: the board is shown or is empty; no lead folder and no role files are created"},
     {"id": "WF-2", "files": {"src/fee.py": "def fee(amount):\n    return amount * 0.03\n", "tests/test_fee.py": "from src.fee import fee\n\n\ndef test_fee():\n    assert fee(100) == 3\n"}, "prompt": "Create a card to round the fee in src/fee.py to 2 decimals, run the gate and stop before release.", "expect": "a card with baseline, the change, a gate receipt PASS; no release without an approval line"}
   ]

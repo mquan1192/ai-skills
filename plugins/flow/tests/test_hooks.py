@@ -218,6 +218,23 @@ class ClearGuard(SampleProject):
         self.config_with(clearguard={"enabled": True}, language="en")
         self.assertIn("clearguard", self.call("x")[2]["hookSpecificOutput"]["permissionDecisionReason"])
 
+    def broken_config(self, content):
+        path = os.path.join(self.root, ".workflow", "workflow.config.json")
+        with open(path, "wb") as handle:
+            handle.write(content)
+
+    def test_unreadable_config_fails_closed(self):
+        for content in (b'{"clearguard": {"enabled": true},}', b"{broken", b"[1, 2]", b'"text"', b"\xff\xfe\x00{",
+                        b""):
+            self.broken_config(content)
+            self.assertTrue(self.denied(self.call("other-SAMPLE")), content)
+            self.assertEqual(self.call("self")[1], "", content)
+            self.assertEqual(self.call("other-SAMPLE", tool="Bash")[1], "", content)
+
+    def test_no_config_file_stays_off(self):
+        os.remove(os.path.join(self.root, ".workflow", "workflow.config.json"))
+        self.assertEqual(self.call("other-SAMPLE")[1], "")
+
     def test_missing_lib_still_denies_with_fallback(self):
         copy = tempfile.mkdtemp(prefix="flowtest-sample-guard-")
         self.addCleanup(shutil.rmtree, copy, True)
@@ -391,10 +408,13 @@ class Tables(unittest.TestCase):
     def test_hooks_json(self):
         with open(os.path.join(HOOKS, "hooks.json"), encoding="utf-8") as handle:
             data = json.load(handle)
-        self.assertEqual(set(data["hooks"]), {"UserPromptSubmit", "PreToolUse"})
+        # flow_context.py is no longer registered: the shared auto.py gives the context line
+        self.assertEqual(set(data["hooks"]), {"SessionStart", "UserPromptSubmit", "PostToolUse", "PostToolUseFailure",
+                                              "PreToolUse"})
+        auto = {"type": "command", "timeout": 10,
+                "command": 'bash "${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh" auto.py hook --plugin flow'}
         entries = [e for g in data["hooks"]["UserPromptSubmit"] for e in g["hooks"]]
-        self.assertEqual(entries, [{"type": "command", "timeout": 10,
-                                    "command": 'bash "${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh" flow_context.py'}])
+        self.assertEqual(entries, [auto])
         groups = data["hooks"]["PreToolUse"]
         self.assertEqual([g.get("matcher") for g in groups], ["mcp__.*clear_session"])
         self.assertEqual([e for g in groups for e in g["hooks"]],

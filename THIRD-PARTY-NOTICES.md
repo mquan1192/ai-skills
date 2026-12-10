@@ -19,6 +19,12 @@ SHA-256 of the embeddable zip. The files outside `plugins/` (`shared/`,
 checks were studied from public Claude Code plugin repositories and the Claude Code documentation, and no code
 or text was copied from them.
 
+The comparison table in `README.md` and `README.en.md` states facts about three public skill sets
+(obra/superpowers, Fission-AI/OpenSpec, anthropics/skills) and gives their licences as read from their licence
+files. It quotes a few words (for example a skill description) as a source reference and copies no code, file or
+longer text from them. The SVG figures in `docs/img/` name the fonts Segoe UI and Yu Gothic UI; no font file is
+included.
+
 When a change copies a file, or a substantial part of one, from another project: add it to the notices file of
 that plugin (or to this file for `shared/` and `tools/`) with its source, licence and the files that contain it,
 and ask the repository owner first.

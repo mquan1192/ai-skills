@@ -44,7 +44,7 @@ With no argument, infer the mode from the request; for mixed requests read only 
 
 ## Scripts
 
-From the project root with the Bash tool. `<skill dir>` is this skill's folder: the "Base directory" shown when the skill loaded. Use the first of `python`, `python3`, `py -3` that runs. Standard library only, Python 3.8 or newer; nothing is downloaded or installed.
+From the project root with the Bash tool. Run Python with the first of `python`, `python3`, `py -3` that works; `<skill dir>` is this skill's folder. Standard library only, Python 3.8 or newer; nothing is downloaded or installed.
 
 - `python "<skill dir>/scripts/report_check.py" FILE.html FILE.pdf [--pages N]` prints `FAIL|CHECK <rule> <file>: <message>`; exit 1 = at least one FAIL. Rules H01–H12 (HTML), P01–P07 (PDF).
 - `python "<skill dir>/scripts/html_to_pdf.py" FILE.html [--out FILE.pdf] [--force]` prints with Edge, Chrome or Chromium headless, network blocked; exit 3 = no browser, exit 4 = H08 / H12 finding (nothing written).

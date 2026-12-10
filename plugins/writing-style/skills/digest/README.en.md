@@ -100,9 +100,9 @@ listed; empty sections are left out.
 
 **The `writing-style` plugin alone** (`digest` ships with the `writing-style` skill and cannot be installed separately):
 
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.2.0.zip`; from GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.2.1.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install writing-style@ai-skills`
-3. Open a new session. The skill list shows `writing-style:writing-style` and `writing-style:digest`.
+3. Open a new session. The skill list shows `writing-style:check` and `writing-style:digest`.
 
 The plugin writes nothing into the project; the skill needs no configuration of its own.
 
@@ -112,8 +112,8 @@ for, else the main language of the sources), not the `language` key.
 **From version 1.** `setup/rename-map.json` has no row for `digest`: the skill is new in 2.1.0 and has no old name to
 move. To move the plugin itself from version 1, see the README of the `writing-style` skill.
 
-**Portable package (Windows x64).** `ai-skills-v2.2.0-portable.zip`: `install-all.cmd --target <project> writing-style`
-(dry run), add `--apply`: it copies `skills/writing-style/` and `skills/digest/` into `.claude/skills/`. The `digest`
+**Portable package (Windows x64).** `ai-skills-v2.2.1-portable.zip`: `install-all.cmd --target <project> writing-style`
+(dry run), add `--apply`: it copies `skills/check/` and `skills/digest/` into `.claude/skills/`. The `digest`
 skill runs no Python, so it does not need the bundled Python.
 
 ## 6. Configuration, limits, troubleshooting, tests

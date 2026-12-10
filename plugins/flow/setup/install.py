@@ -52,8 +52,9 @@ CONFIG = STATE + "/workflow.config.json"
 SCRIPTS_DEST = STATE + "/scripts"
 HOOKS_DEST = STATE + "/hooks"
 HOOK_CMD = 'bash "$CLAUDE_PROJECT_DIR/.workflow/hooks/run-hook.sh" %s'
-CARD_SKILLS = ("flow-card",)
-TEAM_SKILLS = ("flow-team", "flow-lead")
+CARD_SKILLS = ("card",)
+TEAM_SKILLS = ("team", "lead")
+NAME_LINE = re.compile(r"\A(---\r?\nname:[ \t]*)([a-z0-9-]+)([ \t]*\r?\n)")
 HOOK_SCRIPTS = ("flow_context.py", "flow_clearguard.py", "flow_turnlog.py")
 FRAGMENT = "templates/CLAUDE-fragment.md"
 FRAGMENT_MAX = 400
@@ -152,10 +153,26 @@ def hook_files(context_hook, turnlog):
     return files
 
 
-def skill_files(mode):
+def install_name(skill):
+    """Folder of a skill in a folder install: flow-<skill> (flow-card); the plugin calls it flow:<skill>."""
+    return "flow-" + skill
+
+
+def skill_files(mode, tmp=None):
+    """Skill files of a folder install. With tmp, each SKILL.md comes from a copy in tmp whose front matter name is
+    the folder name (flow-card), so the folder install keeps the /flow-card command."""
     files = []
     for name in CARD_SKILLS + (TEAM_SKILLS if mode == "team" else ()):
-        files += tree("skills/" + name, ".claude/skills/" + name)
+        dest = ".claude/skills/" + install_name(name)
+        for source, rel in tree("skills/" + name, dest):
+            if tmp and rel == dest + "/SKILL.md":
+                text = core.read_bytes(source).decode("utf-8")
+                text = NAME_LINE.sub(lambda m: m.group(1) + install_name(name) + m.group(3), text, count=1)
+                source = os.path.join(tmp, "skills", install_name(name), "SKILL.md")
+                os.makedirs(os.path.dirname(source), exist_ok=True)
+                with open(source, "wb") as handle:
+                    handle.write(text.encode("utf-8"))
+            files.append((source, rel))
     return files
 
 
@@ -458,7 +475,7 @@ def build_package(args, target, tmp, mode, language, folder, turnlog, agents, fr
     generated(CONFIG, json.dumps(cfg, ensure_ascii=False, indent=2) + "\n")
     generated(STATE + "/.gitignore", GITIGNORE)
     if folder:
-        files += skill_files(mode)
+        files += skill_files(mode, tmp)
     if agents:
         files.append((src("templates/AGENTS.md"), "AGENTS.md"))
     init, kept = ([], [])

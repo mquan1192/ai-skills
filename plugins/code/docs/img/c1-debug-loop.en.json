@@ -1,0 +1,114 @@
+{
+ "type": "flow",
+ "title": "The debug loop of code:debug",
+ "direction": "TB",
+ "lang": "en",
+ "nodes": [
+  {
+   "id": "repro",
+   "label": "Reproducer command",
+   "shape": "start",
+   "items": [
+    "command, expected and actual result"
+   ]
+  },
+  {
+   "id": "hyp",
+   "label": "List 3–5 hypotheses",
+   "items": [
+    "what you would see if true",
+    "quickest check to reject it"
+   ]
+  },
+  {
+   "id": "probe",
+   "label": "Check one at a time",
+   "items": [
+    "temporary log tagged [DBG-H2]"
+   ]
+  },
+  {
+   "id": "held",
+   "label": "A hypothesis holds?",
+   "shape": "decision"
+  },
+  {
+   "id": "red",
+   "label": "Write the failing test"
+  },
+  {
+   "id": "fix",
+   "label": "Smallest fix",
+   "items": [
+    "the failing test now passes",
+    "the project's checks still pass"
+   ]
+  },
+  {
+   "id": "clean",
+   "label": "Remove temporary logs",
+   "items": [
+    "log_tags.py scans for [DBG-…]"
+   ]
+  },
+  {
+   "id": "zero",
+   "label": "log_tags.py exits 0?",
+   "shape": "decision"
+  },
+  {
+   "id": "report",
+   "label": "Report",
+   "shape": "end"
+  }
+ ],
+ "edges": [
+  {
+   "from": "repro",
+   "to": "hyp"
+  },
+  {
+   "from": "hyp",
+   "to": "probe"
+  },
+  {
+   "from": "probe",
+   "to": "held"
+  },
+  {
+   "from": "held",
+   "to": "red",
+   "label": "yes"
+  },
+  {
+   "from": "held",
+   "to": "hyp",
+   "label": "no",
+   "style": "dashed"
+  },
+  {
+   "from": "red",
+   "to": "fix"
+  },
+  {
+   "from": "fix",
+   "to": "clean"
+  },
+  {
+   "from": "clean",
+   "to": "zero"
+  },
+  {
+   "from": "zero",
+   "to": "report",
+   "label": "yes"
+  },
+  {
+   "from": "zero",
+   "to": "clean",
+   "label": "no",
+   "style": "dashed"
+  }
+ ],
+ "note": "Source: skills/debug/SKILL.md. Every hypothesis rejected twice: stop and ask."
+}

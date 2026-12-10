@@ -9,8 +9,8 @@ Rules:
                unless it is the only skill of the plugin and equals the plugin name.
                Plugins in SHORT_NAMES (a group of skills called /<plugin>:<skill>) use short names instead:
                the name must not start with "<plugin>-", because the folder installer adds that prefix
-               (design: skill web, folder install design-web). A plugin in MAIN_SKILL also keeps one main skill
-               named as the plugin (writing-style: skills writing-style and digest).
+               (design: skill web, folder install design-web; kb: skill search, folder install kb-search; since
+               2.3 every plugin). A plugin in MAIN_SKILL may also keep one skill named as the plugin.
   description  required, <= 1,024 characters, no "<" or ">", at least two parts split by " | ":
                Vietnamese first, English second (Japanese keywords may follow); no "only use in the ... session"
   booleans     disable-model-invocation, user-invocable are true / false
@@ -28,7 +28,7 @@ import repo_lib  # noqa: E402
 KNOWN = ("name", "description", "argument-hint", "disable-model-invocation", "user-invocable",
          "allowed-tools", "license", "metadata", "compatibility", "model")
 BOOLEAN = ("disable-model-invocation", "user-invocable")
-SHORT_NAMES = ("design", "writing-style", "review", "code")
+SHORT_NAMES = ("design", "writing-style", "review", "code", "kb", "flow")
 MAIN_SKILL = ("writing-style",)   # short-name plugins whose main skill keeps the plugin name
 NAME =re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 VI_LETTER = re.compile("[ăâđêôơưẠ-ỹ]", re.IGNORECASE)

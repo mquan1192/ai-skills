@@ -7,6 +7,7 @@ The script is started the way the skill starts it: as a separate process, with i
 Red proof: ``RedProof`` breaks copies of diagram.py (layout check blind, node limit raised, label limit raised)
 and shows that the checks used by the other tests would FAIL on the broken copy.
 """
+import hashlib
 import importlib.util
 import json
 import os
@@ -305,6 +306,118 @@ class EscapeTests(Base):
         self.assertIn("#amp;", text)
 
 
+GOLDEN = {   # sha256 of .svg, .drawio, .mmd written by diagram.py before "tone" existed (examples + BIG_FLOW)
+    "flow": ["dfa97c133f7728a39d42cf83a7904f92d8aac02d9ff96d21bd36a984ef360b2e",
+             "a4226d79c82428b734e6e46555019294ec204bca5041746b703bb1fa1a92de2b",
+             "2d6e798bac7123eade0526c6bcf765e269229c0e66c427abe9939ad99afcc9c0"],
+    "block": ["61e6a5c6b9bdfd04fef0da4d8c539ce9b1995bb68a11b9b64ffb6ba88932ea55",
+              "58b50cfb22c1fcec864842d5d0daee931b02399a294eb02ba2ad8b7e6720d679",
+              "07b3baa70c36636ec92c72933471c088d31e7017605d039322a364ddb653878e"],
+    "sequence": ["12ac03f662a496c5cb34430560fcb943b95b0273f7926670f7d82f3bde0e98a1",
+                 "1ff3971dcbb4475c835f5eb160e8bdb60bf51ad595eae4bae9884f902da464eb",
+                 "b1ed1d24637b86494ebfb5fbe7f57238de76dedf1d684d51f8696d236fefd313"],
+    "state": ["c17f6fd4858df260e5b1921553835c285ec6e730cca526a697cd9b3fc8a66974",
+              "6feb288223e8ea449b70a9c6438282b72735337beab7e877c569c3b9c9d7429e",
+              "f05668ff8dfd923061f6ab83d5100c154f1785bf99bb91c269eca25bd6baa150"],
+    "big": ["01a69c1e1bc55f6f4b5c2814dabde86a430df1a5e02b93e64c6f8ef070780a1e",
+            "5c17d83dfa65eef2543eca5f350261484c869ca71b36a01724295d9e202bfa28",
+            "3439cf27bd1dad890080573fdf91a3b998e2d73347af2d1fbe35e37be4d6f0a3"],
+}
+TONE_NAMES = ("blue", "green", "purple", "amber", "rose", "teal")
+
+
+class ToneTests(Base):
+    def build(self, data, script=SCRIPT, name="t"):
+        outs = [os.path.join(self.dir, name + e) for e in (".svg", ".drawio", ".mmd")]
+        args = [self.spec(data, name + ".json")]
+        for o in outs:
+            args += ["--out", o]
+        rc, so, se = run(*args, script=script)
+        texts = []
+        for o in outs:
+            if os.path.isfile(o):
+                with open(o, encoding="utf-8") as handle:
+                    texts.append(handle.read())
+            else:
+                texts.append("")
+        return rc, so, texts
+
+    def toned(self, kind="flow"):
+        data = example(kind)
+        for n, tone in zip(data["nodes"], TONE_NAMES):
+            if n.get("shape") not in ("initial", "final"):
+                n["tone"] = tone
+        return data
+
+    def test_six_tones_with_enough_contrast(self):
+        mod = load_module()
+        self.assertEqual(tuple(mod.TONES), TONE_NAMES)
+        self.assertEqual(mod.tone_problems(), [])
+        for tone, (fill, stroke, text) in mod.TONES.items():
+            with self.subTest(tone=tone):
+                self.assertGreaterEqual(mod.contrast(text, fill), 4.5)
+        self.assertAlmostEqual(mod.contrast("#000000", "#FFFFFF"), 21.0, places=1)
+
+    def test_valid_tone_colours_in_all_outputs(self):
+        mod = load_module()
+        for kind in ("flow", "block", "state"):
+            with self.subTest(kind=kind):
+                data = self.toned(kind)
+                rc, so, (svg, drawio, mmd) = self.build(data, name=kind)
+                self.assertEqual(rc, 0, so)
+                ET.fromstring(svg)
+                used = [n["tone"] for n in data["nodes"] if "tone" in n]
+                for tone in used:
+                    fill, stroke, text = mod.TONES[tone]
+                    self.assertIn('fill="%s" stroke="%s"' % (fill, stroke), svg)
+                    self.assertIn('fill="%s"' % text, svg)
+                    self.assertIn("fillColor=%s;strokeColor=%s;" % (fill, stroke), drawio)
+                    self.assertIn("fontColor=%s;" % text, drawio)
+                    self.assertIn("classDef tone_%s fill:%s,stroke:%s,color:%s" % (tone, fill, stroke, text), mmd)
+                    self.assertIn("tone_" + tone + "\n", mmd)
+
+    def test_sequence_tone_in_svg_and_drawio_only(self):
+        mod = load_module()
+        data = example("sequence")
+        data["nodes"][0]["tone"] = "teal"
+        rc, so, (svg, drawio, mmd) = self.build(data, name="seq")
+        self.assertEqual(rc, 0, so)
+        self.assertIn(mod.TONES["teal"][0], svg)
+        self.assertIn(mod.TONES["teal"][0], drawio)
+        self.assertNotIn("classDef", mmd)
+
+    def test_unknown_tone_is_s03(self):
+        data = example("flow")
+        data["nodes"][0]["tone"] = "pink"
+        so = self.fails(data, "S03")
+        self.assertIn("tone", so)
+        self.assertIn("blue", so)
+
+    def test_tone_must_be_text(self):
+        data = example("flow")
+        data["nodes"][0]["tone"] = 3
+        self.fails(data, "S03")
+
+    def test_tone_on_dot_shape_is_s07(self):
+        data = example("state")
+        dot = [n for n in data["nodes"] if n.get("shape") == "initial"][0]
+        dot["tone"] = "blue"
+        self.fails(data, "S07")
+
+    def test_no_tone_output_unchanged(self):
+        specs = dict((k, example(k)) for k in ("flow", "block", "sequence", "state"))
+        specs["big"] = BIG_FLOW
+        for key, data in specs.items():
+            with self.subTest(spec=key):
+                rc, so, _ = self.build(data, name=key)
+                self.assertEqual(rc, 0, so)
+                got = []
+                for e in (".svg", ".drawio", ".mmd"):
+                    with open(os.path.join(self.dir, key + e), "rb") as handle:
+                        got.append(hashlib.sha256(handle.read()).hexdigest())
+                self.assertEqual(got, GOLDEN[key])
+
+
 class RedProof(Base):
     """Broken copies of diagram.py: the checks of the tests above must be fooled, proving they would catch it."""
 
@@ -339,6 +452,26 @@ class RedProof(Base):
         self.assertEqual(run(spec)[0], 1)
         rc, so, _ = run(spec, script=broken)
         self.assertEqual(rc, 0, so)
+
+    def test_tone_low_contrast(self):
+        broken = self.broken("'blue': ('#E3EEFC', '#2A5DB0', '#17376B')", "'blue': ('#E3EEFC', '#2A5DB0', '#C8D8F0')",
+                             "d_tone.py")
+        with open(broken, encoding="utf-8") as handle:
+            src = handle.read()
+        spec = importlib.util.spec_from_file_location("diagram_broken_tone", broken)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        self.assertEqual(mod.tone_problems(), ["blue"])
+        self.assertLess(mod.contrast(*reversed(mod.TONES["blue"][0::2])), 4.5)
+        self.assertIn("#C8D8F0", src)
+
+    def test_unknown_tone_check_off(self):
+        broken = self.broken("if 'tone' in n and tone not in TONES:", "if False:", "d_tone2.py")
+        spec = self.spec({"type": "flow", "nodes": [{"id": "a", "label": "Step", "tone": "pink"}]})
+        self.assertEqual(run(spec)[0], 1)
+        rc, so, se = run(spec, script=broken)
+        self.assertNotEqual(rc, 1, so)   # accepted (or crashes) instead of the S03 line
+        self.assertFalse(any(l.startswith("S03 ") for l in so.splitlines()))
 
 
 if __name__ == "__main__":

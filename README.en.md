@@ -1,107 +1,194 @@
 [Tiếng Việt](README.md) · English
 
-# ai-skills: six Claude Code plugins that work alone or together
+# ai-skills: six skill plugins for Claude Code, alone or together
 
-Version 2.2.0 · Apache License 2.0 · GitHub repository: `mquan1192/ai-skills`
+Version 2.3.1 · Apache 2.0 licence · 6 plugins · 18 skills · Repository on GitHub: `mquan1192/ai-skills`
 
-## Part 1. In short (for everyone)
+## ⏱️ Summary in 2–3 minutes
 
-### What the plugins do
+**ai-skills** is 6 skill plugins for Claude Code. Each plugin teaches Claude one kind of work through a process with checks: project knowledge lookup, code changes by card, writing and translation, design, review, disciplined coding. Each plugin runs on its own (`solo` mode, the default); install several and they use each other where it helps, nothing requires it. A dashed arrow in the figure is such a link: the plugin above hands one step to the plugin below when that plugin is there, and does the step itself when it is not.
 
-| Plugin | What it does |
+![Six plugins in one Claude Code session, one colour per plugin; dashed arrows are links between plugins](docs/img/h1-plugins.en.svg)
+
+### 🧭 What you need, which plugin
+
+| You want to | Plugin | Try |
+|---|---|---|
+| Ask about the project and get an answer with sources | 📚 `kb` | `/kb:search what is the default port?` |
+| Change code with tests and a review, no git needed | 🔄 `flow` | `/flow:card new fix-greeting` |
+| Write and translate Vietnamese – English – Japanese without wrong numbers | ✍️ `writing-style` | `/writing-style:check translate` + "translate this mail into Japanese for a partner company" |
+| Draw diagrams and charts, build a UI, export a PDF report | 🎨 `design` | `/design:diagram flow the account sign-up process, export svg` |
+| Review a design document or a code change | 🔍 `review` | `/review:design basic.md detail.md` |
+| Find the cause of a bug | 🛠️ `code` | `/code:debug test_total gives a wrong total when the cart is empty` |
+
+No commands to remember: when what you are doing matches a skill, Claude gets one reminder line that names the right command (9 items, all on by default). At most one line per turn; silence when nothing matches. To see or switch them off, say "auto status" in the chat.
+
+### Why try it
+
+| Point | In detail |
 |---|---|
-| `kb` | Answers project questions from a knowledge base (KB), always with sources; keeps the KB in line with the source documents. |
-| `flow` | Splits work into cards with a scope, automatic checks, review and a controlled release. |
-| `writing-style` | Writes and translates Vietnamese, English and Japanese in one clear, short style; summarizes and compares documents and writes meeting minutes (`/writing-style:digest`). |
-| `design` | Design skills: `web` designs, audits and polishes web user interfaces (`/design:web`); `report` designs, exports to PDF and checks printed reports (`/design:report`); `chart` draws charts from CSV / Excel files (`/design:chart`); `diagram` draws diagrams as SVG, draw.io or Mermaid (`/design:diagram`). |
-| `review` | Read-only review with severity and a fix for each finding: `design` reviews design documents (`/review:design`); `code` reviews one code change against the project rules and the card / ticket requirements (`/review:code`). |
-| `code` | Discipline when working on code: `debug` finds a cause with evidence (`/code:debug`), `change` makes a small checked change (`/code:change`), `tool` builds a script for a repeated task (`/code:tool`). |
+| Small context cost | All 6 plugins always load only 3,949 description characters (cap 4,000); the rest loads when used |
+| No downloads, no network | Python standard library only; each plugin lists the SHA-256 of every file |
+| Three languages | Skill descriptions in Vietnamese and English with Japanese keywords; reminders in Vietnamese, English, Japanese |
+| Safe install and removal | The installer dry-runs first and backs up before it writes; `doctor` checks an install by reading only |
 
-Each plugin runs on its own (`solo` mode, the default). Install several and they use each other where it helps; nothing requires it.
+Not yet: Claude Code only; no skill that creates docx / pdf / pptx / xlsx files. Comparison with three public skill sets: [`docs/guide/compare.en.md`](docs/guide/compare.en.md).
 
-### Install in 2 steps
+## 🧭 One turn of work
 
-1. Unzip `ai-skills-v2.2.0.zip` into a fixed folder, then in Claude Code type: `/plugin marketplace add <that folder>` (from GitHub: `/plugin marketplace add mquan1192/ai-skills`)
+<!-- diagram made by diagram.py from h6-turn.en.json: change the spec and build again, not this block -->
+```mermaid
+---
+title: "One turn of work"
+---
+sequenceDiagram
+    participant you as You
+    participant cc as Claude Code
+    participant hook as Hook auto.py
+    participant skill as Skill (SKILL.md)
+    participant script as Python script
+    you->>cc: type a prompt
+    cc->>hook: UserPromptSubmit
+    Note over hook: no item matches: silence
+    hook-->>cc: at most 1 line /plugin:skill
+    cc->>skill: load the SKILL.md body
+    cc->>script: run the skill's script
+    script-->>cc: result, exit code
+    cc-->>you: answer with the check results
+```
+
+1. You send a prompt. The `auto.py` hook looks at the 9 items of the plugins that are present and gives Claude at most one line that names `/<plugin>:<skill>`; it calls no model and does not store the prompt.
+2. Claude calls the skill: it picks one from the descriptions, or you type the command. Only now does the `SKILL.md` body load; `references/` load only when a step needs them.
+3. The skill runs scripts for what a machine can check, for example `fact_check.py` compares numbers, dates and IDs of a source and its translation.
+4. Claude answers with the check results. After a tool has run, the hook may point to the next step: the self-check gate after a document file is written, the `/code:change` checklist after code is edited, `/code:debug` after a failed test command.
+
+## 📦 Install and check
+
+1. Unzip `ai-skills-v2.3.1.zip` into a fixed folder, then in Claude Code type: `/plugin marketplace add <that folder>` (from GitHub: `/plugin marketplace add mquan1192/ai-skills`)
 2. Install the plugin you need, for example: `/plugin install writing-style@ai-skills`
 
-The GitHub Releases page has two whole-set packages:
+No plugin support on your machine: install by folder copy, as the figure shows; a Windows x64 machine without Python uses `ai-skills-v2.3.1-portable.zip`. Step by step: [`docs/guide/install.en.md`](docs/guide/install.en.md). Upgrading from an older version (skill names change in 2.3): [`UPGRADING.en.md`](UPGRADING.en.md).
 
-| Package | Use when |
-|---|---|
-| `ai-skills-v2.2.0.zip` | The machine has Python (table "Requirements"). The whole repository: 6 plugins, the marketplace list, the check tools. This is also the package to share through git |
-| `ai-skills-v2.2.0-portable.zip` | A Windows x64 machine without Python: one embedded Python + the 6 plugin zips + `install-all.cmd` (below) |
+<!-- diagram made by diagram.py from h2-install.en.json: change the spec and build again, not this block -->
+```mermaid
+---
+title: "Pick an install route"
+---
+flowchart TD
+    q1{"Plugins available?"}
+    mk["/plugin marketplace add"]
+    inst["/plugin install #lt;plugin#gt;@ai-skills"]
+    q2{"Python on the machine?"}
+    setup["setup/install.py<br/>• dry run<br/>• then --apply"]
+    port["install-all.cmd (portable)<br/>• dry run<br/>• then --apply"]
+    check(["New session: type / find skill"])
+    q1 -->|"yes"| mk
+    mk --> inst
+    q1 -->|"no"| q2
+    q2 -->|"yes"| setup
+    q2 -->|"no"| port
+    inst --> check
+    setup --> check
+    port --> check
+```
 
-No plugin support on your machine: download the plugin zip from the Releases page and run `python setup/install.py --target <project folder>` (dry run), then add `--apply` to write. `writing-style` has no installer yet: copy its skill folders (plugin README, Install). `code` and `review` have no folder installer: use them as plugins.
-
-### Requirements
+Requirements:
 
 | Part | Needs |
 |---|---|
-| Python | 3.8 or later for the hooks, the installers and the scripts of `flow`, `writing-style`, `design`, `review` and `code`; `kb` needs 3.10 or later with SQLite FTS5. A Windows x64 machine without Python: use `ai-skills-v2.2.0-portable.zip` (below) |
+| Python | 3.8 or later for the hooks, the installers and the scripts of `flow`, `writing-style`, `design`, `review` and `code`; `kb` needs 3.10 or later with SQLite FTS5. A Windows x64 machine without Python: use the portable package |
 | bash (for the hooks) | macOS, Linux: built in. Windows: Git for Windows (Git Bash) |
 | PowerShell | Not needed (from 2.1) |
 | Admin rights, network | Not needed |
 
-**The portable package (Windows x64):** `ai-skills-v<version>-portable.zip` holds one `python/` folder (the official embeddable Python 3.12 from python.org, SQLite FTS5; PSF licence in `THIRD-PARTY-NOTICES.txt` and `python/LICENSE.txt`), the 6 plugin zips (`code`, `design`, `flow`, `kb`, `review`, `writing-style`; byte for byte the single zips of the release), `install-all.cmd` and `PORTABLE.txt`. Nothing to install, no admin rights.
+### ✅ Check that it works
 
-1. Unzip it into a folder that stays (the project then starts Python from there).
-2. Dry run: `install-all.cmd --target <project folder> kb flow design writing-style` (the plugins that have an installer) or `install-all.cmd --target <project folder> kb flow` (only some). `code` and `review` have no folder installer: use them as plugins and leave them out of this command. It uses the bundled Python (sets `AI_SKILLS_PYTHON` for the run when it is not set), checks the SHA-256 of each plugin zip, then runs each plugin's installer; `writing-style` gets its skill folders copied into `.claude/skills/`.
-3. Read the plans, run again with `--apply` to write. Remove: `--uninstall --apply`. With one plugin name, other options go to that plugin's installer unchanged, for example `install-all.cmd --target <project folder> flow --mode team --init-data`.
-4. For the hooks and new terminals to use this Python: `setx AI_SKILLS_PYTHON "<folder>\python\python.exe"`.
+- [ ] Open a new session, type `/` and find the plugin's skill name (for example `writing-style:check`).
+- [ ] Follow "Check that it works" in the plugin README: it says what you will see.
+- [ ] A hook stays silent and you do not know why: run `python -I -B <plugin>/lib/aiskills/doctor.py --root .`; the last line is `doctor: OK`, `doctor: WARN (n)` or `doctor: FAIL (n)`.
 
-The portable package replaces the zips `<plugin>-v2.1.0-portable.zip` and `install.cmd` of the first 2.1.0 build. The 2.1.0 build was tested on a machine with only the Windows `System32` folder in PATH (no `python`, `python3`, `py`): one plugin and all plugins of that build, dry run, `--apply`, then uninstall; `kb` runs `init`, `build` and `status` with FTS5.
+## 🧩 The six plugins
 
-If the folder `plugins\<plugin>-v<version>\` that the installer unpacked has been changed (a file edited or added), the installer stops and names the file that differs from `MANIFEST.json`. Delete that folder `plugins\<plugin>-v<version>\`, then run again.
+Legend: ⚡ the skill runs on its own when the task matches · ⌨️ only when you type the command · "Reminds when": items of the `auto.py` hook.
 
-**Hooks on Windows** (the plugin hook command is `bash ".../hooks/run-hook.sh" <script>`; tested 2026-12-02, Windows 10):
+**📚 `kb`: project knowledge** · [plugin README](plugins/kb/README.en.md)
+- Does: answers project questions from a knowledge base (KB), always with sources; keeps the KB in line with the source documents
+- Skills: ⚡ `search`, `index` · ⌨️ `update`, `request`
+- Reminds when: the prompt asks about the project; an archive was just unpacked into a source folder (needs `kb.config.json`)
+- Writes to: the project's `.qkb/`
+- Install: plugin or `setup/install.py`; Python 3.10 with SQLite FTS5
 
-| Machine | Result |
-|---|---|
-| Git Bash and Python | The hook runs, about 0.5 s each time |
-| Git Bash, no Python | The hook prints nothing and reports no error |
-| Git Bash, the portable package's Python through `AI_SKILLS_PYTHON` | The hook runs |
-| No Git Bash (`bash` is the WSL launcher, or no `bash` at all) | The hook command fails (exit 1 or 127). Skills and commands still work; only the automatic reminders are lost |
+**🔄 `flow`: card workflow** · [plugin README](plugins/flow/README.en.md)
+- Does: splits work into cards with a scope, automatic checks, review and a controlled release
+- Skills: ⚡ `card` · ⌨️ `team`, `lead`
+- Reminds when: the context passes a level (defaults 200,000 and 500,000 tokens)
+- Writes to: the project's `.workflow/`
+- Install: plugin or `setup/install.py`
 
-### Check that it works
+**✍️ `writing-style`: style and translation** · [plugin README](plugins/writing-style/README.en.md)
+- Does: writes and translates Vietnamese, English and Japanese in one clear, short style; summaries, document comparison, meeting minutes
+- Skills: ⚡ `check`, `digest`
+- Reminds when: the prompt asks for a translation, a report, a summary; a document file (`.md`, `.docx`…) was just written
+- Writes to: nothing in the project except the files you ask for
+- Install: plugin, or copy the skill folders
 
-Open a new session, type `/` and look for the plugin's skill name (for example `writing-style`). The "Check that it works" section of each plugin README says what you will see.
+**🎨 `design`: design** · [plugin README](plugins/design/README.en.md)
+- Does: web UI, printed reports and PDF, charts from CSV / Excel, diagrams as SVG, draw.io, Mermaid
+- Skills: ⚡ `web`, `report`, `chart`, `diagram`
+- Reminds when: the prompt asks for a chart or a diagram; the 10-step design chain
+- Writes to: the project's `.design/`
+- Install: plugin or `setup/install.py`
 
-### Using version 1 (names `q-…`)
+**🔍 `review`: read-only review** · [plugin README](plugins/review/README.en.md)
+- Does: reviews design documents, and one code change against the project rules and the card / ticket requirements; findings with severity and a fix
+- Skills: ⚡ `design`, `code`
+- Reminds when: a BD / DD file was just written; the prompt says the work goes outside
+- Writes to: one report file; never edits the documents or code under review
+- Install: plugin only
 
-Version 2 renames the plugins and the skills. The old → new names are in `shared/rename-map.json`. The move (dry run, backup, rollback) is described in each plugin README, section "Upgrade and move from the old names". From 2.0 or 2.1 to 2.2.0: `UPGRADING.md`.
+**🛠️ `code`: discipline when working on code** · [plugin README](plugins/code/README.en.md)
+- Does: finds a bug's cause with evidence, makes small checked changes, builds scripts for repeated tasks
+- Skills: ⚡ `debug`, `change` · ⌨️ `script`
+- Reminds when: a test / build command just failed; a code file was just edited
+- Writes to: only the code and scripts you ask for (`script` writes only with `--apply`)
+- Install: plugin only
 
-On a machine with the portable package and no `python` in PATH: run `migrate.py` with the bundled Python, from the unzipped portable folder: `python\python.exe -I -B plugins\<plugin>-v2.2.0\setup\migrate.py --target <project folder>` (dry run; add `--apply` to write). It works for a plugin that has `setup/migrate.py` (`kb`, `flow`, `design`, `writing-style`); the folder `plugins\<plugin>-v2.2.0\` exists after `install-all.cmd` has run for that plugin (a dry run creates it too).
+## 🔬 Inside
 
-## Part 2. Details (for technical users)
+A session always loads only the short description of each skill; the rest loads when needed, so all 6 plugins together cost little context.
 
-### Repository layout
+![Progressive disclosure in three layers: skill descriptions always loaded (3,949 / 4,000 characters), the SKILL.md body when the skill is called, references/ when a step needs them](docs/img/h7-layers.en.svg)
 
-| Folder | Content |
-|---|---|
-| `.claude-plugin/marketplace.json` | The 6 plugins of the `ai-skills` marketplace |
-| `plugins/<plugin>/` | Each plugin is self-contained: skills, hooks, `i18n/` string tables, `setup/`, README, CHANGELOG, `MANIFEST.json` |
-| `shared/` | Single source of the shared parts (configuration, string tables, installer core, hook wrapper); `tools/sync_shared.py` copies them into each plugin |
-| `tools/` | Maintainer checks; not part of any released plugin |
-| `docs/maintainers/` | Maintainer guide: commit workflow, privacy gate, releasing, writing standards (start at the root `CLAUDE.md`) |
-
-### Shared configuration
-
-The optional file `.ai-skills.json` at the project root applies to every plugin. Reading order: the plugin's own config → `.ai-skills.json` → defaults.
-
-| Key | Default | Meaning |
+| Part | What it does | Details |
 |---|---|---|
-| `mode` | `solo` | `solo`: one session does everything. `team`: adds the parts for several sessions |
-| `language` | `auto` | Language of answers and reminders; `auto` follows the language you write in, Vietnamese when unclear |
-| `approver` | `user` | Who approves risky steps |
+| 🪝 Hooks | One reminder line per turn, or block one dangerous action; always exit 0, never stop the session | [`auto.en.md`](docs/guide/auto.en.md) |
+| 📜 Scripts | Python standard library only, no network; check what a machine can check | [`internals.en.md`](docs/guide/internals.en.md) |
+| 📦 Installer | Dry run first; back up, then write; a failure part way rolls back | [`install.en.md`](docs/guide/install.en.md) |
+| 🩺 doctor | Read-only check: Python, hooks, installs, double installs, old skill names | [`install.en.md`](docs/guide/install.en.md) |
+| ✅ Checks | `tools/check.py` runs every check of the repository before a commit | [`CONTRIBUTING.en.md`](CONTRIBUTING.en.md) |
 
-A fixed line missing in the chosen language falls back to Vietnamese → English → Japanese.
+## ⚠️ Known limits
 
-### Check before a commit
+- The hooks need `bash` (Git Bash on Windows) and Python; without them skills and commands still work, only the automatic reminders are lost.
+- Only a plugin install has the Auto part; the folder installers still register the 2.2 reminder hooks.
+- `code` and `review` install only as plugins; `writing-style` has no folder installer yet.
+- The `debug` reminder needs Claude Code's PostToolUseFailure event; tried on 2.1.337.
+- The reminders have not been measured again with a model after the last change.
 
-`python tools/check.py` runs every check (frontmatter, token budget, layout, versions, manifest, copies of `shared/`, rename map, the tests of `tools/` and of every plugin). Do not commit on a non-zero exit code.
+## Read next
+
+| You need | Page |
+|---|---|
+| The 9 auto items, rules of silence, on / off; when the hooks run | [`docs/guide/auto.en.md`](docs/guide/auto.en.md) |
+| Installers, doctor, portable package, hooks on Windows | [`docs/guide/install.en.md`](docs/guide/install.en.md) |
+| Upgrade from an older version, skill names changed in 2.3 | [`UPGRADING.en.md`](UPGRADING.en.md) |
+| Technology inside, context cost, shared configuration | [`docs/guide/internals.en.md`](docs/guide/internals.en.md) |
+| Comparison with three public skill sets | [`docs/guide/compare.en.md`](docs/guide/compare.en.md) |
+| Repository layout, checks before a commit, contributing | [`CONTRIBUTING.en.md`](CONTRIBUTING.en.md) |
+| Changes by version; rules for maintainers | [`CHANGELOG.md`](CHANGELOG.md), [`CLAUDE.md`](CLAUDE.md) |
 
 ### License
 
 Apache License 2.0, full text in `LICENSE`.
 
-Copyright 2026 Nguyễn Minh Quân
+Copyright 2026 ai-skills contributors

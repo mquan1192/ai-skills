@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "since": "2.0.0",
-  "note": "Old name -> new name for the move from the v1 bundles to the v2 plugins. Add rows only; never edit or delete a row. Read by setup/migrate.py (redirect skills, settings, CLAUDE.md markers) and by tools/rename_map_check.py. new = null: removed without a replacement. A skill row may name the new skill as <plugin>:<skill> when the skill name has no plugin prefix (the folder install then uses <plugin>-<skill>). mode: the old skill became a mode of the new skill. redirect: migrate creates a short redirect skill under the old name, kept until remove_in. Source: shared/rename-map.json; tools/sync_shared.py copies it into each plugin as setup/rename-map.json.",
+  "note": "Old name -> new name for the move from the v1 bundles to the v2 plugins. Add rows only; never edit or delete a row. Read by setup/migrate.py (redirect skills, settings, CLAUDE.md markers) and by tools/rename_map_check.py. new = null: removed without a replacement. A skill row may name the new skill as <plugin>:<skill> when the skill name has no plugin prefix (the folder install then uses <plugin>-<skill>). mode: the old skill became a mode of the new skill. redirect: migrate creates a short redirect skill under the old name, kept until remove_in. A skill row whose new name is the old name of a later row (since: the version of that rename) leads on to it: q-kb-search -> kb-search -> kb:search. Source: shared/rename-map.json; tools/sync_shared.py copies it into each plugin as setup/rename-map.json.",
   "entries": [
     {"kind": "plugin", "package": "kb", "old": "kb-skill-bundle", "new": "kb", "redirect": false, "remove_in": "3.0.0"},
     {"kind": "plugin", "package": "flow", "old": "workflow-skill-bundle", "new": "flow", "redirect": false, "remove_in": "3.0.0"},
@@ -53,6 +53,16 @@
     {"kind": "doc", "package": "*", "old": "docs/vi-du-demo.md", "new": "docs/demo.vi.md", "redirect": false, "remove_in": "3.0.0"},
     {"kind": "doc", "package": "kb", "old": "docs/HUONG-DAN-TAI-MODEL_VN.md", "new": "docs/model-download.vi.md", "redirect": false, "remove_in": "3.0.0"},
     {"kind": "doc", "package": "*", "old": "references/quy-tac-bo-sung.md", "new": "references/extra-rules.md", "redirect": false, "remove_in": "3.0.0"},
-    {"kind": "doc", "package": "*", "old": "references/xac-nhan-va-qa.md", "new": "references/confirm-and-qa.md", "redirect": false, "remove_in": "3.0.0"}
+    {"kind": "doc", "package": "*", "old": "references/xac-nhan-va-qa.md", "new": "references/confirm-and-qa.md", "redirect": false, "remove_in": "3.0.0"},
+
+    {"kind": "skill", "package": "kb", "old": "kb-search", "new": "kb:search", "redirect": false, "remove_in": "3.0.0", "since": "2.3.0", "note": "2.3 name; no redirect skill (the old name stops working)"},
+    {"kind": "skill", "package": "kb", "old": "kb-update", "new": "kb:update", "redirect": false, "remove_in": "3.0.0", "since": "2.3.0", "note": "2.3 name; no redirect skill (the old name stops working)"},
+    {"kind": "skill", "package": "kb", "old": "kb-request", "new": "kb:request", "redirect": false, "remove_in": "3.0.0", "since": "2.3.0", "note": "2.3 name; no redirect skill (the old name stops working)"},
+    {"kind": "skill", "package": "kb", "old": "kb-engine", "new": "kb:index", "redirect": false, "remove_in": "3.0.0", "since": "2.3.0", "note": "2.3 name; no redirect skill (the old name stops working)"},
+    {"kind": "skill", "package": "flow", "old": "flow-card", "new": "flow:card", "redirect": false, "remove_in": "3.0.0", "since": "2.3.0", "note": "2.3 name; no redirect skill (the old name stops working)"},
+    {"kind": "skill", "package": "flow", "old": "flow-lead", "new": "flow:lead", "redirect": false, "remove_in": "3.0.0", "since": "2.3.0", "note": "2.3 name; no redirect skill (the old name stops working)"},
+    {"kind": "skill", "package": "flow", "old": "flow-team", "new": "flow:team", "redirect": false, "remove_in": "3.0.0", "since": "2.3.0", "note": "2.3 name; no redirect skill (the old name stops working)"},
+    {"kind": "skill", "package": "writing-style", "old": "writing-style", "new": "writing-style:check", "redirect": false, "remove_in": "3.0.0", "since": "2.3.0", "note": "2.3 name; no redirect skill (the old name stops working)"},
+    {"kind": "skill", "package": "code", "old": "tool", "new": "code:script", "redirect": false, "remove_in": "3.0.0", "since": "2.3.0", "note": "2.3 name; no redirect skill (the old name stops working)"}
   ]
 }

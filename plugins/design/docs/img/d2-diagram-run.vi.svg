@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="578" height="1324" viewBox="0 0 578 1324" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="vi">
+<title id="dt">diagram.py vẽ một hình</title>
+<desc id="dd">flow diagram: 9 nodes, 9 edges</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">diagram.py vẽ một hình</text>
+<polyline points="359.8,139.2 359.8,219.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="359.8,289.2 359.8,369.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="284.8,407.2 270.1,407.2 270.1,541.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="359.8,445.2 359.8,493.2 378.1,493.2 378.1,667.2 394.9,667.2 394.9,835.2 395.9,835.2 395.9,964.0 443.1,964.0 443.1,1048.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="270.1,611.2 270.1,635.2 271.9,635.2 271.9,691.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="271.9,779.2 271.9,803.2 287.4,803.2 287.4,859.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="287.4,935.2 287.4,1002.4 146.1,1002.4 146.1,1031.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="367.9,897.2 419.1,897.2 419.1,1048.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="146.1,1135.2 146.1,1215.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polygon points="254.2,69.2 479.2,69.2 465.2,139.2 240.2,139.2" fill="#EEF4FF" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="359.8" y="96.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Spec JSON do Claude viết</text>
+<line x1="250.2" y1="104.9" x2="469.2" y2="104.9" stroke="#2A5DB0" stroke-width="0.8"/>
+<text x="258.2" y="122.6" font-size="13" text-anchor="start" fill="#1F2933">• tối đa 9 nút, 12 cạnh</text>
+<rect x="219.2" y="219.2" width="281.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="359.8" y="246.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Kiểm spec S01–S07</text>
+<line x1="229.2" y1="254.9" x2="490.2" y2="254.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="237.2" y="272.5" font-size="13" text-anchor="start" fill="#1F2933">• JSON, khóa, giới hạn, nhãn ≤ 40 ký tự</text>
+<polygon points="359.8,369.2 434.8,407.2 359.8,445.2 284.8,407.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="359.8" y="412.1" font-size="14" text-anchor="middle" fill="#1F2933">Spec đạt?</text>
+<rect x="190.1" y="541.2" width="160.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="270.1" y="568.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Xếp bố cục</text>
+<line x1="200.1" y1="576.9" x2="340.1" y2="576.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="208.1" y="594.6" font-size="13" text-anchor="start" fill="#1F2933">• hướng TB hoặc LR</text>
+<rect x="176.8" y="691.2" width="190.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="271.8" y="717.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Kiểm bố cục L01–L05</text>
+<line x1="186.8" y1="726.8" x2="356.8" y2="726.8" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="194.8" y="744.5" font-size="13" text-anchor="start" fill="#1F2933">• nút chồng, cạnh đè nút</text>
+<text x="194.8" y="762.7" font-size="13" text-anchor="start" fill="#1F2933">• nhãn chồng, cạnh trùng</text>
+<polygon points="287.4,859.2 367.9,897.2 287.4,935.2 206.9,897.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="287.4" y="902.1" font-size="14" text-anchor="middle" fill="#1F2933">Bố cục đạt?</text>
+<rect x="316.0" y="1048.2" width="230.0" height="70.0" rx="35.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="431.0" y="1075.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Thoát 1, không ghi gì</text>
+<line x1="326.0" y1="1083.9" x2="536.0" y2="1083.9" stroke="#2F855A" stroke-width="0.8"/>
+<text x="334.0" y="1101.5" font-size="13" text-anchor="start" fill="#1F2933">• sửa spec theo dòng Fix:</text>
+<path d="M32.0,1039.2 a114.0,8 0 0,0 228.0,0 v88.0 a114.0,8 0 0,1 -228.0,0 z" fill="#EEF4FF" stroke="#2A5DB0" stroke-width="1.4"/>
+<path d="M32.0,1039.2 a114.0,8 0 0,0 228.0,0" fill="none" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="146.0" y="1073.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Ghi file của --out</text>
+<line x1="42.0" y1="1082.8" x2="250.0" y2="1082.8" stroke="#2A5DB0" stroke-width="0.8"/>
+<text x="50.0" y="1100.5" font-size="13" text-anchor="start" fill="#1F2933">• .svg, .drawio, .md, .mmd</text>
+<text x="50.0" y="1118.7" font-size="13" text-anchor="start" fill="#1F2933">• không ghi đè khi thiếu --force</text>
+<rect x="70.0" y="1215.2" width="152.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="146.0" y="1244.1" font-size="14" text-anchor="middle" fill="#1F2933">Thoát 0</text>
+<rect x="276.1" y="463.8" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="287.9" y="477.8" font-size="12" text-anchor="middle" fill="#1F2933">có</text>
+<rect x="365.8" y="458.8" width="43.7" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="387.6" y="472.8" font-size="12" text-anchor="middle" fill="#1F2933">không</text>
+<rect x="293.4" y="958.4" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="305.2" y="972.4" font-size="12" text-anchor="middle" fill="#1F2933">có</text>
+<rect x="425.1" y="932.1" width="43.7" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="446.9" y="946.1" font-size="12" text-anchor="middle" fill="#1F2933">không</text>
+<text x="32.0" y="1292.0" font-size="12" text-anchor="start" fill="#718096">Nguồn: skills/diagram/scripts/diagram.py, references/spec.md. Không có --out: chỉ kiểm.</text>
+</svg>

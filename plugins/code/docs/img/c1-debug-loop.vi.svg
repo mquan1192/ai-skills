@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="491" height="1436" viewBox="0 0 491 1436" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="vi">
+<title id="dt">Vòng gỡ lỗi của code:debug</title>
+<desc id="dd">flow diagram: 9 nodes, 10 edges</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">Vòng gỡ lỗi của code:debug</text>
+<polyline points="184.0,139.2 184.0,219.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="184.0,307.2 184.0,387.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="184.0,457.2 184.0,537.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="184.0,613.2 184.0,709.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="306.0,575.2 342.0,575.2 342.0,263.2 300.5,263.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<polyline points="184.0,757.2 184.0,837.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="184.0,925.2 184.0,1005.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="184.0,1075.2 184.0,1155.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="184.0,1231.2 184.0,1327.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="309.5,1193.2 367.5,1193.2 367.5,1040.2 285.0,1040.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="32.0" y="69.2" width="304.0" height="70.0" rx="35.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="184.0" y="96.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Lệnh tái hiện lỗi</text>
+<line x1="42.0" y1="104.9" x2="326.0" y2="104.9" stroke="#2F855A" stroke-width="0.8"/>
+<text x="50.0" y="122.6" font-size="13" text-anchor="start" fill="#1F2933">• lệnh, kết quả mong đợi, kết quả thật</text>
+<rect x="67.5" y="219.2" width="233.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="184.0" y="245.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Lập 3–5 giả thuyết</text>
+<line x1="77.5" y1="254.8" x2="290.5" y2="254.8" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="85.5" y="272.4" font-size="13" text-anchor="start" fill="#1F2933">• điều sẽ thấy nếu đúng</text>
+<text x="85.5" y="290.6" font-size="13" text-anchor="start" fill="#1F2933">• phép thử nhanh nhất để bác bỏ</text>
+<rect x="77.0" y="387.2" width="214.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="184.0" y="414.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Thử từng giả thuyết</text>
+<line x1="87.0" y1="422.9" x2="281.0" y2="422.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="95.0" y="440.6" font-size="13" text-anchor="start" fill="#1F2933">• log tạm gắn nhãn [DBG-H2]</text>
+<polygon points="184.0,537.2 306.0,575.2 184.0,613.2 62.0,575.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="184.0" y="580.1" font-size="14" text-anchor="middle" fill="#1F2933">Có giả thuyết đứng?</text>
+<rect x="119.5" y="709.2" width="129.0" height="48.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="184.0" y="738.1" font-size="14" text-anchor="middle" fill="#1F2933">Viết test hỏng</text>
+<rect x="87.5" y="837.2" width="193.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="184.0" y="863.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Sửa nhỏ nhất</text>
+<line x1="97.5" y1="872.8" x2="270.5" y2="872.8" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="105.5" y="890.5" font-size="13" text-anchor="start" fill="#1F2933">• test hỏng nay qua</text>
+<text x="105.5" y="908.7" font-size="13" text-anchor="start" fill="#1F2933">• kiểm của dự án vẫn qua</text>
+<rect x="83.0" y="1005.2" width="202.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="184.0" y="1032.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Xóa log tạm</text>
+<line x1="93.0" y1="1040.9" x2="275.0" y2="1040.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="101.0" y="1058.6" font-size="13" text-anchor="start" fill="#1F2933">• log_tags.py quét [DBG-…]</text>
+<polygon points="184.0,1155.2 309.5,1193.2 184.0,1231.2 58.5,1193.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="184.0" y="1198.1" font-size="14" text-anchor="middle" fill="#1F2933">log_tags.py thoát 0?</text>
+<rect x="108.0" y="1327.2" width="152.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="184.0" y="1356.1" font-size="14" text-anchor="middle" fill="#1F2933">Báo cáo</text>
+<rect x="190.0" y="650.8" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="201.7" y="664.8" font-size="12" text-anchor="middle" fill="#1F2933">có</text>
+<rect x="348.0" y="408.8" width="43.7" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="369.9" y="422.8" font-size="12" text-anchor="middle" fill="#1F2933">không</text>
+<rect x="190.0" y="1268.8" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="201.7" y="1282.8" font-size="12" text-anchor="middle" fill="#1F2933">có</text>
+<rect x="373.5" y="1106.3" width="43.7" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="395.4" y="1120.3" font-size="12" text-anchor="middle" fill="#1F2933">không</text>
+<text x="32.0" y="1404.0" font-size="12" text-anchor="start" fill="#718096">Nguồn: skills/debug/SKILL.md. Mọi giả thuyết bị bác hai lần: dừng và hỏi.</text>
+</svg>

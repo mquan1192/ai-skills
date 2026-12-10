@@ -1,0 +1,114 @@
+{
+ "type": "flow",
+ "title": "Vòng gỡ lỗi của code:debug",
+ "direction": "TB",
+ "lang": "vi",
+ "nodes": [
+  {
+   "id": "repro",
+   "label": "Lệnh tái hiện lỗi",
+   "shape": "start",
+   "items": [
+    "lệnh, kết quả mong đợi, kết quả thật"
+   ]
+  },
+  {
+   "id": "hyp",
+   "label": "Lập 3–5 giả thuyết",
+   "items": [
+    "điều sẽ thấy nếu đúng",
+    "phép thử nhanh nhất để bác bỏ"
+   ]
+  },
+  {
+   "id": "probe",
+   "label": "Thử từng giả thuyết",
+   "items": [
+    "log tạm gắn nhãn [DBG-H2]"
+   ]
+  },
+  {
+   "id": "held",
+   "label": "Có giả thuyết đứng?",
+   "shape": "decision"
+  },
+  {
+   "id": "red",
+   "label": "Viết test hỏng"
+  },
+  {
+   "id": "fix",
+   "label": "Sửa nhỏ nhất",
+   "items": [
+    "test hỏng nay qua",
+    "kiểm của dự án vẫn qua"
+   ]
+  },
+  {
+   "id": "clean",
+   "label": "Xóa log tạm",
+   "items": [
+    "log_tags.py quét [DBG-…]"
+   ]
+  },
+  {
+   "id": "zero",
+   "label": "log_tags.py thoát 0?",
+   "shape": "decision"
+  },
+  {
+   "id": "report",
+   "label": "Báo cáo",
+   "shape": "end"
+  }
+ ],
+ "edges": [
+  {
+   "from": "repro",
+   "to": "hyp"
+  },
+  {
+   "from": "hyp",
+   "to": "probe"
+  },
+  {
+   "from": "probe",
+   "to": "held"
+  },
+  {
+   "from": "held",
+   "to": "red",
+   "label": "có"
+  },
+  {
+   "from": "held",
+   "to": "hyp",
+   "label": "không",
+   "style": "dashed"
+  },
+  {
+   "from": "red",
+   "to": "fix"
+  },
+  {
+   "from": "fix",
+   "to": "clean"
+  },
+  {
+   "from": "clean",
+   "to": "zero"
+  },
+  {
+   "from": "zero",
+   "to": "report",
+   "label": "có"
+  },
+  {
+   "from": "zero",
+   "to": "clean",
+   "label": "không",
+   "style": "dashed"
+  }
+ ],
+ "note": "Nguồn: skills/debug/SKILL.md. Mọi giả thuyết bị bác hai lần: dừng và hỏi."
+}

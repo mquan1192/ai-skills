@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "note": "Rules of the 10-step design chain in auto_chain.py. Step texts name the 2.3 skills. Edit here, never in the plugin copies.",
+  "idle_turns": 10,
+  "marker": "[thiết kế {k}/10]",
+  "tail": {"vi": "Luật dự án đứng trên.", "en": "Project rules come first.", "ja": "プロジェクトの規則が優先。"},
+  "keywords": {
+    "ui": ["giao diện", "màn hình", "ui", "ux", "dashboard", "landing page", "screen", "画面", "ダッシュボード"],
+    "doc": ["bd", "dd", "spec", "tài liệu", "document", "基本設計", "詳細設計", "設計書", "仕様"],
+    "csv": ["csv", "excel", "xlsx", "bảng số liệu", "số liệu", "dữ liệu", "データ"],
+    "print": ["in ấn", "in ra", "pdf", "print", "印刷"]
+  },
+  "extensions": {
+    "ui": [".html", ".css", ".scss", ".tsx", ".jsx", ".vue", ".svelte"],
+    "csv": [".csv", ".xlsx", ".xls"],
+    "diagram": [".drawio", ".mmd"]
+  },
+  "patterns": {
+    "template": ["(^|[\\\\/_\\-. ])(template|templates|mau|mẫu)([\\\\/_\\-. ]|$)", "テンプレート"],
+    "dd-map": ["module.*dd", "dd.*module"]
+  },
+  "dd_map_folders": ["", "docs", "doc", "kb", "design", "docs/design"],
+  "dd_map_ext": [".md", ".json", ".csv", ".xlsx", ".txt"],
+  "steps": [
+    {"n": 1, "plugin": "kb", "kb_config": true, "skills": ["kb:search"],
+     "text": {"vi": "Kế tiếp: tra KB bằng /kb:search.", "en": "Next: look up the KB with /kb:search.", "ja": "次: /kb:search でKBを検索。"}},
+    {"n": 2, "plugin": "writing-style", "skills": ["writing-style:check"], "reads": "template", "before_write": true,
+     "when": ["doc_side"],
+     "text": {"vi": "Kế tiếp: kiểm mẫu tài liệu (mẫu của dự án) bằng /writing-style:check.", "en": "Next: check the document template with /writing-style:check.", "ja": "次: /writing-style:check で文書テンプレートを確認。"}},
+    {"n": 3, "plugin": "design", "skills": ["design:diagram"], "files_ext": "diagram",
+     "text": {"vi": "Kế tiếp: vẽ hình cho mục luồng / tuần tự / trạng thái / khối bằng /design:diagram.", "en": "Next: draw the flow / sequence / state / block figures with /design:diagram.", "ja": "次: /design:diagram でフロー・シーケンス・状態・ブロック図を作成。"}},
+    {"n": 4, "plugin": "design", "skills": ["design:chart"], "when": ["csv"],
+     "text": {"vi": "Kế tiếp: biểu đồ cho số liệu CSV / Excel bằng /design:chart.", "en": "Next: chart the CSV / Excel numbers with /design:chart.", "ja": "次: /design:chart でCSV・Excelの数値をグラフ化。"}},
+    {"n": 5, "plugin": "design", "skills": ["design:web"], "when": ["ui"],
+     "text": {"vi": "Kế tiếp: thiết kế và rà giao diện (responsive, sáng / tối, a11y) bằng /design:web.", "en": "Next: design and check the UI (responsive, light / dark, a11y) with /design:web.", "ja": "次: /design:web でUIを設計・確認（レスポンシブ、ライト/ダーク、a11y）。"}},
+    {"n": 6, "plugin": "design", "skills": ["design:report"], "when": ["ui", "print"],
+     "text": {"vi": "Kế tiếp: bản in / PDF bằng /design:report.", "en": "Next: the print / PDF version with /design:report.", "ja": "次: /design:report で印刷・PDF版を作成。"}},
+    {"n": 7, "plugin": "review", "skills": ["review:design"], "args_not": "full|đầy đủ|完全", "after_write": true,
+     "when": ["doc_side"],
+     "text": {"vi": "Kế tiếp: soát nhẹ BD / DD vừa ghi bằng /review:design (mức light).", "en": "Next: light check of the BD / DD just written with /review:design (light).", "ja": "次: 書いたBD/DDを /review:design（light）で確認。"}},
+    {"n": 8, "plugin": "writing-style", "skills": ["writing-style:check"], "after_write": true,
+     "text": {"vi": "Kế tiếp: tự soát văn phong bản vừa ghi bằng /writing-style:check.", "en": "Next: self-check the wording of the file just written with /writing-style:check.", "ja": "次: 書いたファイルの文章を /writing-style:check で確認。"}},
+    {"n": 9, "plugin": null, "files_dd": true, "when": ["code", "dd_map"],
+     "text": {"vi": "Kế tiếp: code đã sửa thuộc module có DD, cập nhật DD tương ứng.", "en": "Next: the changed code belongs to a module with a DD, update that DD.", "ja": "次: 変更したコードのモジュールにDDがあるため、DDを更新。"}},
+    {"n": 10, "plugin": "review", "skills": ["review:design"], "args_not": "light|nhẹ|軽", "when": ["outbound"],
+     "text": {"vi": "Kế tiếp: soát đầy đủ bằng /review:design trước khi gửi ra ngoài.", "en": "Next: full check with /review:design before sending it out.", "ja": "次: 社外へ送る前に /review:design で全体を確認。"}}
+  ]
+}

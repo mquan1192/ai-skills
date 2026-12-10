@@ -24,6 +24,7 @@ One JSON object per diagram, UTF-8. `python "<skill dir>/scripts/diagram.py" --e
 - `label`: 2–5 words, max 40 characters and 2 lines. The script refuses a longer label (S06) instead of shrinking the text.
 - `items`: up to 6 lines, max 60 characters each, drawn as a bullet list under the label. Use it for the detail that does not fit the label.
 - `group`: the group id (`block` only).
+- `tone`: optional colour of the node, one of `blue`, `green`, `purple`, `amber`, `rose`, `teal` (not on `initial` / `final`). Without it the colour follows the shape, as before. Use it to tell parts apart, never as the only carrier of meaning: the label says it too.
 
 Shapes per type (first = default):
 
@@ -33,6 +34,21 @@ Shapes per type (first = default):
 | `block` | `box`, `store`, `external` (outside the system: dashed frame) |
 | `state` | `state`, `initial` (black dot), `final` (ringed dot), `choice` (small diamond); `initial`, `final` and `choice` have no text |
 | `sequence` | `participant`, `store`, `external`; nodes are the participants, left to right in list order |
+
+### Tones
+
+Each tone is a light fill, a dark border and a dark text colour; the text / fill contrast of every tone is at least 4.5:1 (WCAG AA, checked by the script's tests). The names are neutral so any tool can map its own groups onto them. The ai-skills plugin colours:
+
+| Tone | Plugin |
+|---|---|
+| `blue` | `kb` |
+| `green` | `flow` |
+| `purple` | `writing-style` |
+| `amber` | `design` |
+| `rose` | `review` |
+| `teal` | `code` |
+
+SVG and `.drawio` use the tone colours. In Mermaid (`flow`, `block`, `state`) a node with a tone gets a `classDef tone_<name>` and a `class` line; a `sequence` diagram has no per-participant colour in Mermaid, so the tone appears only in SVG and `.drawio`. The viewer draws the Mermaid colours; they are not checked here.
 
 ## Edges
 
@@ -50,11 +66,11 @@ Spec rules (S) are checked first; the layout rules (L) only when the spec passes
 |---|---|---|
 | S01 | Not UTF-8, not valid JSON (line and column given), not an object | Fix the JSON at that place |
 | S02 | Unknown key (a close match is suggested) | Use the suggested key |
-| S03 | Wrong value type, unknown `type` / `direction` / `lang` / `order`, a key used with the wrong type | Use a listed value |
+| S03 | Wrong value type, unknown `type` / `direction` / `lang` / `order` / `tone`, a key used with the wrong type | Use a listed value |
 | S04 | More than 9 nodes or 12 edges | Overview + detail diagrams, or merge steps into one node with `items` |
 | S05 | Bad or repeated id, edge to an unknown node, node without a valid group | Use the ids listed in the message |
 | S06 | Label, item, edge label, title or note too long; empty label | Short label + `items`; 1–4 words on edges |
-| S07 | Shape not of this type, text on a dot shape, decision with items or more than 3 exits, loop in a flow, edge into `initial` or out of `final` | As the message says |
+| S07 | Shape not of this type, text on a dot shape, decision with items or more than 3 exits, loop in a flow, edge into `initial` or out of `final`, `tone` on a dot shape | As the message says |
 | L01 | Two nodes overlap, or a node lies inside another group's frame | List each group's nodes together; change the order of `nodes` |
 | L02 | An edge runs over a node | Move that node before or after its neighbours in `nodes` (with `"order": "input"`), switch `direction`, or split |
 | L03 | An edge label overlaps a node or another label | Shorter edge label, or move the detail into `items` |

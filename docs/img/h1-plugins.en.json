@@ -1,0 +1,99 @@
+{
+ "type": "block",
+ "title": "Six plugins in one Claude Code session",
+ "direction": "TB",
+ "lang": "en",
+ "groups": [
+  {
+   "id": "work",
+   "label": "Work: process, design, code"
+  },
+  {
+   "id": "help",
+   "label": "Support: knowledge, wording, review"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "code",
+   "label": "code",
+   "items": [
+    "debug, change",
+    "script"
+   ],
+   "tone": "teal",
+   "group": "work"
+  },
+  {
+   "id": "flow",
+   "label": "flow",
+   "items": [
+    "cards, checks, review",
+    "release"
+   ],
+   "tone": "green",
+   "group": "work"
+  },
+  {
+   "id": "design",
+   "label": "design",
+   "items": [
+    "web, report",
+    "chart, diagram"
+   ],
+   "tone": "amber",
+   "group": "work"
+  },
+  {
+   "id": "review",
+   "label": "review",
+   "items": [
+    "design review",
+    "code review"
+   ],
+   "tone": "rose",
+   "group": "help"
+  },
+  {
+   "id": "kb",
+   "label": "kb",
+   "items": [
+    "look up with sources",
+    "keep the KB in step"
+   ],
+   "tone": "blue",
+   "group": "help"
+  },
+  {
+   "id": "ws",
+   "label": "writing-style",
+   "items": [
+    "style, translation",
+    "summaries, minutes"
+   ],
+   "tone": "purple",
+   "group": "help"
+  }
+ ],
+ "edges": [
+  {
+   "from": "flow",
+   "to": "ws",
+   "label": "reports",
+   "style": "dashed"
+  },
+  {
+   "from": "flow",
+   "to": "kb",
+   "label": "facts",
+   "style": "dashed"
+  },
+  {
+   "from": "design",
+   "to": "ws",
+   "label": "wording",
+   "style": "dashed"
+  }
+ ],
+ "note": "Dashed: the upper plugin hands one step to the lower one when it is there"
+}

@@ -98,9 +98,9 @@ trọng (quyết định, điểm mở, rủi ro, điều kiện, ngoại lệ);
 
 **Chỉ gói `writing-style`** (skill `digest` đi cùng skill `writing-style`, không cài riêng được):
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.2.0.zip`; từ GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.2.1.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install writing-style@ai-skills`
-3. Mở phiên mới. Danh sách skill hiện `writing-style:writing-style` và `writing-style:digest`.
+3. Mở phiên mới. Danh sách skill hiện `writing-style:check` và `writing-style:digest`.
 
 Gói không ghi gì vào dự án; skill không cần cấu hình riêng.
 
@@ -110,8 +110,8 @@ cầu, nếu không thì ngôn ngữ chính của nguồn), không theo khóa `l
 **Chuyển từ bản 1.** `setup/rename-map.json` không có dòng nào cho `digest`: skill mới có ở 2.1.0, không có tên cũ cần
 chuyển. Chuyển gói từ bản 1: xem README của skill `writing-style`.
 
-**Gói portable (Windows x64).** `ai-skills-v2.2.0-portable.zip`: `install-all.cmd --target <dự án> writing-style`
-(chạy thử), thêm `--apply`: chép `skills/writing-style/` và `skills/digest/` vào `.claude/skills/`. Skill `digest`
+**Gói portable (Windows x64).** `ai-skills-v2.2.1-portable.zip`: `install-all.cmd --target <dự án> writing-style`
+(chạy thử), thêm `--apply`: chép `skills/check/` và `skills/digest/` vào `.claude/skills/`. Skill `digest`
 không chạy Python nên không cần Python đi kèm.
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử

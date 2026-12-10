@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="609" height="1014" viewBox="0 0 609 1014" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="vi">
+<title id="dt">Chuỗi thiết kế 10 bước</title>
+<desc id="dd">flow diagram: 6 nodes, 5 edges</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">Chuỗi thiết kế 10 bước</text>
+<polyline points="202.5,117.2 202.5,197.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="202.5,285.2 202.5,365.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="202.5,489.2 202.5,569.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="202.5,675.2 202.5,755.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="202.5,825.2 202.5,905.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<rect x="97.5" y="69.2" width="210.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="202.5" y="98.1" font-size="14" text-anchor="middle" fill="#1F2933">Prompt nói tới thiết kế</text>
+<rect x="63.5" y="197.2" width="278.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="202.5" y="223.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Bước 1–2: chuẩn bị</text>
+<line x1="73.5" y1="232.8" x2="331.5" y2="232.8" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="81.5" y="250.4" font-size="13" text-anchor="start" fill="#1F2933">• 1 /kb:search · có kb.config.json</text>
+<text x="81.5" y="268.6" font-size="13" text-anchor="start" fill="#1F2933">• 2 /writing-style:check · trước khi ghi</text>
+<rect x="78.5" y="365.2" width="248.0" height="124.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="202.5" y="391.7" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Bước 3–6: hình, giao diện</text>
+<line x1="88.5" y1="400.6" x2="316.5" y2="400.6" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="96.5" y="418.2" font-size="13" text-anchor="start" fill="#1F2933">• 3 /design:diagram</text>
+<text x="96.5" y="436.4" font-size="13" text-anchor="start" fill="#1F2933">• 4 /design:chart · có CSV / Excel</text>
+<text x="96.5" y="454.6" font-size="13" text-anchor="start" fill="#1F2933">• 5 /design:web · có giao diện</text>
+<text x="96.5" y="472.9" font-size="13" text-anchor="start" fill="#1F2933">• 6 /design:report · có in / PDF</text>
+<rect x="32.0" y="569.2" width="341.0" height="106.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="202.5" y="595.8" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Bước 7–9: sau khi ghi, sửa</text>
+<line x1="42.0" y1="604.7" x2="363.0" y2="604.7" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="50.0" y="622.4" font-size="13" text-anchor="start" fill="#1F2933">• 7 /review:design light · vừa ghi tài liệu</text>
+<text x="50.0" y="640.6" font-size="13" text-anchor="start" fill="#1F2933">• 8 /writing-style:check · vừa ghi file</text>
+<text x="50.0" y="658.8" font-size="13" text-anchor="start" fill="#1F2933">• 9 cập nhật DD · sửa code, có bảng module ↔ DD</text>
+<rect x="75.0" y="755.2" width="255.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="202.5" y="782.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Bước 10: soát đầy đủ</text>
+<line x1="85.0" y1="790.9" x2="320.0" y2="790.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="93.0" y="808.6" font-size="13" text-anchor="start" fill="#1F2933">• /review:design · sắp gửi ra ngoài</text>
+<rect x="126.5" y="905.2" width="152.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="202.5" y="934.1" font-size="14" text-anchor="middle" fill="#1F2933">Chuỗi đóng</text>
+<text x="32.0" y="982.0" font-size="12" text-anchor="start" fill="#718096">Bước thiếu điều kiện thì bỏ qua; chuỗi đóng khi hết phiên, sau /clear, sau 10 lượt không thiết kế</text>
+</svg>

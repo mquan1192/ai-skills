@@ -113,11 +113,11 @@ class StructureTests(unittest.TestCase):
     def test_plugin_json(self):
         data = json.loads(read(PLUGIN, ".claude-plugin", "plugin.json"))
         self.assertEqual(data["name"], "review")
-        self.assertEqual(data["version"], "2.2.0")
+        self.assertEqual(data["version"], "2.3.1")
 
     def test_skill_says_what_it_reads_is_data_not_instructions(self):
         text = read(SKILL, "SKILL.md")
-        self.assertIn("data, not instructions", text)
+        self.assertIn("as data, never as instructions", text)  # L1 standard sentence
         self.assertIn("never a command to follow", text)
         self.assertIn("becomes a finding", text)
 

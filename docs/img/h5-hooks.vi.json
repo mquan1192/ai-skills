@@ -1,0 +1,75 @@
+{
+ "type": "flow",
+ "title": "Hook chạy khi nào",
+ "direction": "LR",
+ "lang": "vi",
+ "nodes": [
+  {
+   "id": "s1",
+   "label": "Mở phiên, clear, compact",
+   "items": [
+    "SessionStart",
+    "kb_session.py",
+    "auto.py"
+   ]
+  },
+  {
+   "id": "s2",
+   "label": "Bạn gửi một prompt",
+   "items": [
+    "UserPromptSubmit",
+    "auto.py"
+   ]
+  },
+  {
+   "id": "s3",
+   "label": "Claude sắp gọi công cụ",
+   "items": [
+    "PreToolUse",
+    "flow_clearguard.py",
+    "(chỉ công cụ clear)"
+   ]
+  },
+  {
+   "id": "s4",
+   "label": "Công cụ chạy xong",
+   "items": [
+    "PostToolUse",
+    "auto.py",
+    "(Write, Edit, Bash, PowerShell)"
+   ]
+  },
+  {
+   "id": "s5",
+   "label": "Lệnh Bash bị lỗi",
+   "items": [
+    "PostToolUseFailure",
+    "auto.py",
+    "(Bash)"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "s1",
+   "to": "s2"
+  },
+  {
+   "from": "s2",
+   "to": "s3"
+  },
+  {
+   "from": "s3",
+   "to": "s4"
+  },
+  {
+   "from": "s4",
+   "to": "s5"
+  },
+  {
+   "from": "s5",
+   "to": "s2",
+   "style": "dashed"
+  }
+ ]
+}

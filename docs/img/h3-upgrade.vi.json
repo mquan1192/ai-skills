@@ -1,0 +1,94 @@
+{
+ "type": "flow",
+ "title": "Từ bản đang dùng lên 2.3",
+ "direction": "TB",
+ "lang": "vi",
+ "nodes": [
+  {
+   "id": "q",
+   "label": "Đang dùng bản nào?",
+   "shape": "decision"
+  },
+  {
+   "id": "v1",
+   "label": "Bản 1 (tên q-…)",
+   "items": [
+    "migrate.py, chạy thử",
+    "--apply, --drop-redirects"
+   ]
+  },
+  {
+   "id": "vdir",
+   "label": "2.0 / 2.1 / 2.2.0 chép thư mục",
+   "items": [
+    "install.py --apply"
+   ]
+  },
+  {
+   "id": "vplug",
+   "label": "Cài bằng plugin",
+   "items": [
+    "/plugin marketplace update",
+    "/plugin update"
+   ]
+  },
+  {
+   "id": "doc",
+   "label": "doctor.py --root ."
+  },
+  {
+   "id": "ok",
+   "label": "doctor: OK?",
+   "shape": "decision"
+  },
+  {
+   "id": "done",
+   "label": "Xong",
+   "shape": "end"
+  },
+  {
+   "id": "warn",
+   "label": "Đọc dòng WARN, xem mục 6"
+  }
+ ],
+ "edges": [
+  {
+   "from": "q",
+   "to": "v1"
+  },
+  {
+   "from": "q",
+   "to": "vdir"
+  },
+  {
+   "from": "q",
+   "to": "vplug"
+  },
+  {
+   "from": "v1",
+   "to": "doc"
+  },
+  {
+   "from": "vdir",
+   "to": "doc"
+  },
+  {
+   "from": "vplug",
+   "to": "doc"
+  },
+  {
+   "from": "doc",
+   "to": "ok"
+  },
+  {
+   "from": "ok",
+   "to": "done",
+   "label": "có"
+  },
+  {
+   "from": "ok",
+   "to": "warn",
+   "label": "không"
+  }
+ ]
+}

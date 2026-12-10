@@ -17,8 +17,8 @@ import sys
 import tempfile
 
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKILL = os.path.join("skills", "writing-style", "SKILL.md")
-REFS = os.path.join("skills", "writing-style", "references")
+SKILL = os.path.join("skills", "check", "SKILL.md")
+REFS = os.path.join("skills", "check", "references")
 MUTANTS = {
     "unlisted-ref": [("new", os.path.join(REFS, "extra-rules.md"), "# Extra\n")],
     "missing-ref": [("edit", SKILL, "| `references/voices.md` |", "| `references/voices-x.md` |")],

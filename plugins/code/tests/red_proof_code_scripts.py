@@ -40,7 +40,7 @@ from concurrent.futures import ThreadPoolExecutor
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOG = os.path.join("skills", "debug", "scripts", "log_tags.py")
 SHORT = os.path.join("skills", "change", "scripts", "shortcuts.py")
-SKEL = os.path.join("skills", "tool", "scripts", "script_skeleton.py")
+SKEL = os.path.join("skills", "script", "scripts", "script_skeleton.py")
 JSON_CAP = ("    if len(text) <= OUTPUT_CAP:\n        return text\n", "    if True:\n        return text\n")
 OPEN_X = ('with open(path, "x", encoding="utf-8", newline="\\n") as handle:',
           'with open(path, "w", encoding="utf-8", newline="\\n") as handle:')

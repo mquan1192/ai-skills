@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="641" height="780" viewBox="0 0 641 780" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="en">
+<title id="dt">Four design skills, four kinds of output</title>
+<desc id="dd">block diagram: 8 nodes, 5 edges</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">Four design skills, four kinds of output</text>
+<rect x="32.0" y="77.2" width="191.0" height="625.0" rx="10" fill="#F7F8FA" stroke="#A0AEC0" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="44.0" y="95.2" font-size="13" text-anchor="start" fill="#718096" font-weight="600">Skills and scripts</text>
+<rect x="319.0" y="69.2" width="290.0" height="650.0" rx="10" fill="#F7F8FA" stroke="#A0AEC0" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="331.0" y="87.2" font-size="13" text-anchor="start" fill="#718096" font-weight="600">Output</text>
+<polyline points="203.0,167.1 370.0,167.1" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="200.5,327.1 339.0,327.1" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="191.5,487.1 383.0,487.1" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="191.5,647.1 372.5,647.1" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="127.5,452.1 127.5,380.1" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="52.0" y="123.2" width="151.0" height="88.0" rx="8" fill="#FDF0D5" stroke="#B7791F" stroke-width="1.4"/>
+<text x="127.5" y="149.9" font-size="14" text-anchor="middle" fill="#5C3D0A" font-weight="600">web</text>
+<line x1="62.0" y1="158.8" x2="193.0" y2="158.8" stroke="#B7791F" stroke-width="0.8"/>
+<text x="70.0" y="176.4" font-size="13" text-anchor="start" fill="#5C3D0A">• ui_lint.py</text>
+<text x="70.0" y="194.6" font-size="13" text-anchor="start" fill="#5C3D0A">• contrast_gate.py</text>
+<rect x="54.5" y="274.2" width="146.0" height="106.0" rx="8" fill="#FDF0D5" stroke="#B7791F" stroke-width="1.4"/>
+<text x="127.5" y="300.8" font-size="14" text-anchor="middle" fill="#5C3D0A" font-weight="600">report</text>
+<line x1="64.5" y1="309.7" x2="190.5" y2="309.7" stroke="#B7791F" stroke-width="0.8"/>
+<text x="72.5" y="327.4" font-size="13" text-anchor="start" fill="#5C3D0A">• report_check.py</text>
+<text x="72.5" y="345.6" font-size="13" text-anchor="start" fill="#5C3D0A">• html_to_pdf.py</text>
+<text x="72.5" y="363.8" font-size="13" text-anchor="start" fill="#5C3D0A">• svg_chart.py</text>
+<rect x="63.5" y="452.2" width="128.0" height="70.0" rx="8" fill="#FDF0D5" stroke="#B7791F" stroke-width="1.4"/>
+<text x="127.5" y="479.0" font-size="14" text-anchor="middle" fill="#5C3D0A" font-weight="600">chart</text>
+<line x1="73.5" y1="487.9" x2="181.5" y2="487.9" stroke="#B7791F" stroke-width="0.8"/>
+<text x="81.5" y="505.6" font-size="13" text-anchor="start" fill="#5C3D0A">• chart.py</text>
+<rect x="63.5" y="612.2" width="128.0" height="70.0" rx="8" fill="#FDF0D5" stroke="#B7791F" stroke-width="1.4"/>
+<text x="127.5" y="639.0" font-size="14" text-anchor="middle" fill="#5C3D0A" font-weight="600">diagram</text>
+<line x1="73.5" y1="647.9" x2="181.5" y2="647.9" stroke="#B7791F" stroke-width="0.8"/>
+<text x="81.5" y="665.6" font-size="13" text-anchor="start" fill="#5C3D0A">• diagram.py</text>
+<path d="M370.0,123.2 a94.0,8 0 0,0 188.0,0 v88.0 a94.0,8 0 0,1 -188.0,0 z" fill="#FDF0D5" stroke="#B7791F" stroke-width="1.4"/>
+<path d="M370.0,123.2 a94.0,8 0 0,0 188.0,0" fill="none" stroke="#B7791F" stroke-width="1.4"/>
+<text x="464.0" y="157.9" font-size="14" text-anchor="middle" fill="#5C3D0A" font-weight="600">Web interface</text>
+<line x1="380.0" y1="166.8" x2="548.0" y2="166.8" stroke="#B7791F" stroke-width="0.8"/>
+<text x="388.0" y="184.4" font-size="13" text-anchor="start" fill="#5C3D0A">• the project's UI code</text>
+<text x="388.0" y="202.6" font-size="13" text-anchor="start" fill="#5C3D0A">• findings file:line QLnn</text>
+<path d="M339.0,283.2 a125.0,8 0 0,0 250.0,0 v88.0 a125.0,8 0 0,1 -250.0,0 z" fill="#FDF0D5" stroke="#B7791F" stroke-width="1.4"/>
+<path d="M339.0,283.2 a125.0,8 0 0,0 250.0,0" fill="none" stroke="#B7791F" stroke-width="1.4"/>
+<text x="464.0" y="317.9" font-size="14" text-anchor="middle" fill="#5C3D0A" font-weight="600">Printed report</text>
+<line x1="349.0" y1="326.8" x2="579.0" y2="326.8" stroke="#B7791F" stroke-width="0.8"/>
+<text x="357.0" y="344.4" font-size="13" text-anchor="start" fill="#5C3D0A">• self-contained HTML</text>
+<text x="357.0" y="362.6" font-size="13" text-anchor="start" fill="#5C3D0A">• PDF via installed Edge / Chrome</text>
+<path d="M383.0,443.2 a81.0,8 0 0,0 162.0,0 v88.0 a81.0,8 0 0,1 -162.0,0 z" fill="#FDF0D5" stroke="#B7791F" stroke-width="1.4"/>
+<path d="M383.0,443.2 a81.0,8 0 0,0 162.0,0" fill="none" stroke="#B7791F" stroke-width="1.4"/>
+<text x="464.0" y="477.9" font-size="14" text-anchor="middle" fill="#5C3D0A" font-weight="600">Chart</text>
+<line x1="393.0" y1="486.8" x2="535.0" y2="486.8" stroke="#B7791F" stroke-width="0.8"/>
+<text x="401.0" y="504.4" font-size="13" text-anchor="start" fill="#5C3D0A">• SVG</text>
+<text x="401.0" y="522.6" font-size="13" text-anchor="start" fill="#5C3D0A">• Excel chart (.xlsx)</text>
+<path d="M372.5,603.2 a91.5,8 0 0,0 183.0,0 v88.0 a91.5,8 0 0,1 -183.0,0 z" fill="#FDF0D5" stroke="#B7791F" stroke-width="1.4"/>
+<path d="M372.5,603.2 a91.5,8 0 0,0 183.0,0" fill="none" stroke="#B7791F" stroke-width="1.4"/>
+<text x="464.0" y="637.9" font-size="14" text-anchor="middle" fill="#5C3D0A" font-weight="600">Diagram</text>
+<line x1="382.5" y1="646.8" x2="545.5" y2="646.8" stroke="#B7791F" stroke-width="0.8"/>
+<text x="390.5" y="664.5" font-size="13" text-anchor="start" fill="#5C3D0A">• SVG, draw.io</text>
+<text x="390.5" y="682.7" font-size="13" text-anchor="start" fill="#5C3D0A">• Mermaid (.md, .mmd)</text>
+<rect x="133.5" y="405.8" width="114.2" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="190.6" y="419.8" font-size="12" text-anchor="middle" fill="#1F2933">uses svg_chart.py</text>
+<text x="32.0" y="748.0" font-size="12" text-anchor="start" fill="#718096">Source: the SKILL.md of the four skills. Each skill is called alone and loads only its own files.</text>
+</svg>

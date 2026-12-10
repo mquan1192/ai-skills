@@ -7,7 +7,7 @@ Measured layers (characters = Unicode code points, bytes = UTF-8 bytes):
   description     each skill: target / max characters; sum per plugin; sum of all plugins. The sums count only
                   the skills the model may call: a skill with "disable-model-invocation: true" is called by the
                   user alone, and Claude Code does not load its description (owner's /context, 2026-12-07: a
-                  session with --plugin-dir plugins/kb listed kb-engine and kb-search, not kb-request or
+                  session with --plugin-dir plugins/kb listed kb-engine and kb-search (2.2 names), not kb-request or
                   kb-update). Its own target / max still apply; it is listed as "manual" in the result line
   rules           text that is always loaded (CLAUDE.md fragment, rules/*.md) per plugin; sum of all;
                   a line that pulls in a file with "@path" is an error

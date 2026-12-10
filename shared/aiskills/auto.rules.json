@@ -1,0 +1,140 @@
+{
+  "schema": 1,
+  "note": "Rules of shared/aiskills/auto.py (matching). Keywords match whole words (CJK: as text), case and accent as written, NFC + casefold. Edit here, never in the plugin copies.",
+  "keywords": {
+    "kb-first": ["kb", "knowledge base", "glossary", "thuật ngữ", "ナレッジ", "用語集"],
+    "writing-prompt": {
+      "translate": ["dịch", "bản dịch", "dịch sang", "translate", "translation", "翻訳", "和訳"],
+      "write": [
+        "viết báo cáo", "soạn báo cáo", "biên bản", "bài viết", "viết lại", "giọng văn", "văn phong", "văn AI", "release note",
+        "write a report", "draft a report", "minutes", "slide", "blog", "proofread", "rewrite", "humanize",
+        "報告書", "議事録", "文章", "記事", "リライト"
+      ],
+      "digest": [
+        "tóm tắt", "biên bản họp", "so sánh phiên bản", "summarize", "summarise", "summary", "meeting minutes",
+        "要約", "議事録"
+      ]
+    },
+    "figure": {
+      "chart": ["biểu đồ", "chart", "graph", "グラフ", "チャート"],
+      "diagram": ["sơ đồ", "flowchart", "diagram", "sequence diagram", "フローチャート", "シーケンス図", "図"]
+    },
+    "review": {
+      "outbound": [
+        "gửi khách", "gửi cho khách", "gửi ra ngoài", "gửi bên ngoài", "nộp", "bàn giao khách",
+        "send to the customer", "send to customer", "send to the client", "send out", "submit", "deliver to",
+        "送付", "提出", "納品", "社外"
+      ],
+      "code": ["code", "mã nguồn", "script", "pull request", "コード"]
+    },
+    "design-chain": ["thiết kế", "設計", "BD", "DD", "spec", "màn hình", "kiến trúc"],
+    "chat-command": {
+      "subject": ["tự động", "auto", "自動"],
+      "view": ["trạng thái", "xem", "status", "show", "状態", "確認"],
+      "switch": ["bật", "tắt", "enable", "disable", "turn on", "turn off", "オン", "オフ", "有効", "無効"]
+    }
+  },
+  "extensions": {
+    "writing-file": [".md", ".docx", ".pptx", ".xlsx", ".html"],
+    "review-file": [".md", ".docx", ".pptx", ".xlsx", ".html", ".pdf"],
+    "code-check": [
+      ".py", ".js", ".jsx", ".ts", ".tsx", ".c", ".h", ".cc", ".cpp", ".hpp", ".cs", ".java", ".kt", ".go",
+      ".rs", ".rb", ".php", ".swift", ".sh", ".ps1", ".sql"
+    ]
+  },
+  "patterns": {
+    "review-file": [
+      "(^|[\\\\/_\\-. ])(bd|dd)([\\\\/_\\-. ]|\\d|$)",
+      "basic[-_ ]?design",
+      "detail(ed)?[-_ ]?design",
+      "基本設計",
+      "詳細設計"
+    ],
+    "test-command": [
+      "(?<![\\w-])(pytest|unittest|jest|vitest|mocha|ctest|tox|nox|msbuild|tsc|gradle|mvn|mypy|ruff|flake8)(?![\\w-])",
+      "(?<![\\w-])(npm|yarn|pnpm)\\s+(run\\s+)?(test|build|lint)(?![\\w-])",
+      "(?<![\\w-])(cargo|go|dotnet)\\s+(test|build|check|vet)(?![\\w-])",
+      "(?<![\\w-])make(\\s|$)",
+      "cmake\\s+--build",
+      "check\\.py"
+    ],
+    "extract-command": [
+      "(?<![\\w-])unzip(?![\\w-])",
+      "(?<![\\w-])7z[a]?\\s+x",
+      "(?<![\\w-])tar\\s+-?[a-z]*x",
+      "Expand-Archive"
+    ]
+  },
+  "lines": {
+    "kb-first": {
+      "vi": "[ai-skills] Câu hỏi về dự án: tra /kb:search trước và nêu nguồn; luật dự án đứng trên.",
+      "en": "[ai-skills] Project question: look it up with /kb:search first and cite the source; project rules take precedence.",
+      "ja": "[ai-skills] プロジェクトの質問: まず /kb:search で調べ出典を示す。プロジェクトの規則が優先。"
+    },
+    "debug": {
+      "vi": "[ai-skills] Lệnh test / build vừa lỗi: dùng /code:debug tìm nguyên nhân trước khi sửa; luật dự án đứng trên.",
+      "en": "[ai-skills] A test / build command just failed: use /code:debug to find the cause before editing; project rules take precedence.",
+      "ja": "[ai-skills] テスト / ビルドが失敗: 修正前に /code:debug で原因を調べる。プロジェクトの規則が優先。"
+    },
+    "writing-prompt": {
+      "vi": "[ai-skills] Việc viết / dịch: dùng {skill} trước khi trả bản; luật dự án đứng trên.",
+      "en": "[ai-skills] Writing / translation task: use {skill} before you hand over the text; project rules take precedence.",
+      "ja": "[ai-skills] 執筆 / 翻訳: 提出前に {skill} を使う。プロジェクトの規則が優先。"
+    },
+    "figure": {
+      "vi": "[ai-skills] Cần biểu đồ / sơ đồ: dùng {skill}; luật dự án đứng trên.",
+      "en": "[ai-skills] A chart / diagram is wanted: use {skill}; project rules take precedence.",
+      "ja": "[ai-skills] グラフ / 図が必要: {skill} を使う。プロジェクトの規則が優先。"
+    },
+    "review": {
+      "vi": "[ai-skills] Sản phẩm sắp gửi hoặc vừa xong: chấm chỉ đọc bằng {skill}; luật dự án đứng trên.",
+      "en": "[ai-skills] A deliverable is going out or just finished: read-only check with {skill}; project rules take precedence.",
+      "ja": "[ai-skills] 成果物の送付前 / 完了後: {skill} で読み取り専用の確認。プロジェクトの規則が優先。"
+    },
+    "writing-file": {
+      "vi": "[ai-skills] Vừa ghi file văn bản {ext}: qua cổng tự soát của /writing-style:check trước khi gửi; luật dự án đứng trên.",
+      "en": "[ai-skills] A {ext} document was just written: run the self-check gate of /writing-style:check before sending; project rules take precedence.",
+      "ja": "[ai-skills] {ext} 文書を書いた: 送る前に /writing-style:check のセルフチェックを通す。プロジェクトの規則が優先。"
+    },
+    "code-check": {
+      "vi": "[ai-skills] Vừa sửa code mà chưa chạy test: chạy test và đối chiếu checklist /code:change; luật dự án đứng trên.",
+      "en": "[ai-skills] Code was edited and no test ran yet: run the tests and check against /code:change; project rules take precedence.",
+      "ja": "[ai-skills] コード修正後テスト未実行: テストを実行し /code:change のチェックリストと照合。プロジェクトの規則が優先。"
+    },
+    "kb-fresh": {
+      "vi": "[ai-skills] KB có thay đổi chưa vào chỉ mục: dùng {skill}; luật dự án đứng trên.",
+      "en": "[ai-skills] KB changes are not in the index yet: use {skill}; project rules take precedence.",
+      "ja": "[ai-skills] KB の変更が索引に未反映: {skill} を使う。プロジェクトの規則が優先。"
+    },
+    "context-warn": {
+      "vi": "[ai-skills] Ngữ cảnh khoảng {k}k token: ghi chú việc đang làm rồi /compact, hoặc /clear khi xong việc; luật dự án đứng trên.",
+      "en": "[ai-skills] Context is about {k}k tokens: note the open work, then /compact, or /clear when done; project rules take precedence.",
+      "ja": "[ai-skills] コンテキストが約 {k}k トークン: 作業メモの後 /compact、完了なら /clear。プロジェクトの規則が優先。"
+    },
+    "context-strong": {
+      "vi": "[ai-skills] Ngữ cảnh đã khoảng {k}k token (rất lớn): /compact hoặc /clear ngay sau khi ghi chú; luật dự án đứng trên.",
+      "en": "[ai-skills] Context is already about {k}k tokens (very large): /compact or /clear right after noting the work; project rules take precedence.",
+      "ja": "[ai-skills] コンテキストが約 {k}k トークン(非常に大きい): メモ後すぐ /compact か /clear。プロジェクトの規則が優先。"
+    },
+    "session": {
+      "vi": "[ai-skills] tự động: {on} / {total} mục bật{off} · xem / đổi: nói \"trạng thái tự động\"",
+      "en": "[ai-skills] auto: {on} / {total} items on{off} · view / change: say \"auto status\"",
+      "ja": "[ai-skills] 自動: {on} / {total} 項目オン{off} · 確認 / 変更: 「自動の状態」と言う"
+    },
+    "session-off": {
+      "vi": " (tắt: {names})",
+      "en": " (off: {names})",
+      "ja": " (オフ: {names})"
+    },
+    "session-kb": {
+      "vi": " · KB cần cập nhật chỉ mục: /kb:index",
+      "en": " · KB index needs an update: /kb:index",
+      "ja": " · KB 索引の更新が必要: /kb:index"
+    },
+    "chat-command": {
+      "vi": "[ai-skills] Chạy {cmd} rồi trả lời 1-2 câu từ JSON; hỏi lại người dùng trước khi ghi phạm vi dự án; luật dự án đứng trên.",
+      "en": "[ai-skills] Run {cmd}, then answer in 1-2 sentences from the JSON; ask before writing the project scope; project rules take precedence.",
+      "ja": "[ai-skills] {cmd} を実行し JSON から 1-2 文で答える。プロジェクト範囲への書込前に確認。プロジェクトの規則が優先。"
+    }
+  }
+}

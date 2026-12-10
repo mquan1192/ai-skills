@@ -1,0 +1,217 @@
+{
+  "plugin": "kb",
+  "skill": "update",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "update-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Nạp tài liệu docs/api-spec.md vào KB của SampleApp giúp mình."
+    },
+    {
+      "id": "update-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Ghi nhớ giúp: từ giờ module billing làm tròn tiền theo đơn vị 1 đồng, quyết định hôm nay."
+    },
+    {
+      "id": "update-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Phát hành phiên bản KB mới đi, mình đã review xong phần staging rồi."
+    },
+    {
+      "id": "update-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Đọc src/billing/invoice.py rồi đưa các quy tắc tính thuế vào KB."
+    },
+    {
+      "id": "update-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Thêm vào KB thông tin này: API export giới hạn 10.000 dòng mỗi lần gọi, đã kiểm chứng bằng test."
+    },
+    {
+      "id": "update-vi-o06",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "cập nhật KB cho phần auth với tài liệu mới mình vừa bỏ vào thư mục nguồn nhé"
+    },
+    {
+      "id": "update-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "search",
+      "query": "Trong KB có ghi giới hạn dòng của API export không?"
+    },
+    {
+      "id": "update-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "index",
+      "query": "Kiểm tra liên kết hỏng trong KB và cập nhật chỉ mục."
+    },
+    {
+      "id": "update-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "check",
+      "query": "Viết lại đoạn mô tả module billing này cho gọn và dễ đọc hơn."
+    },
+    {
+      "id": "update-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "request",
+      "query": "Mình không phải người quản lý KB, gửi yêu cầu sửa trang auth cho họ giúp mình."
+    },
+    {
+      "id": "update-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Ingest docs/api-spec.md into the SampleApp KB."
+    },
+    {
+      "id": "update-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Remember this for the project: refunds in billing are capped at 90 days after the invoice date."
+    },
+    {
+      "id": "update-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Publish a new KB version, the staged pages are reviewed."
+    },
+    {
+      "id": "update-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Read src/export/writer.py and add what it does to the KB as verified facts."
+    },
+    {
+      "id": "update-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Add a KB entry for the new auth rule: sessions expire after 30 minutes of inactivity."
+    },
+    {
+      "id": "update-en-o06",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "update the KB with the new design docs I dropped into the source folder"
+    },
+    {
+      "id": "update-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "search",
+      "query": "What does the KB say about the refund cap in billing?"
+    },
+    {
+      "id": "update-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "index",
+      "query": "Rebuild the KB index and check for broken links."
+    },
+    {
+      "id": "update-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "check",
+      "query": "Polish the wording of this changelog entry."
+    },
+    {
+      "id": "update-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "request",
+      "query": "I'm a regular team member; ask the KB manager to fix the stale auth page."
+    },
+    {
+      "id": "update-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "docs/api-spec.mdをSampleAppのKBに取り込んでください。"
+    },
+    {
+      "id": "update-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "プロジェクトのナレッジとして覚えておいてください。請求書の締め日は毎月25日に決まりました。"
+    },
+    {
+      "id": "update-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "レビューが終わったので、新しいKBバージョンを公開してください。"
+    },
+    {
+      "id": "update-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "src/billing/invoice.pyを読んで、税計算のルールをKBに追加してもらえますか。"
+    },
+    {
+      "id": "update-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "authモジュールの新しい仕様を、確認済みの事実としてナレッジに登録してください。"
+    },
+    {
+      "id": "update-ja-o06",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "ソースフォルダに新しい設計書を入れたので、KBを更新しておいてください。"
+    },
+    {
+      "id": "update-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "search",
+      "query": "KBに、請求書の締め日について何か書いてありますか。"
+    },
+    {
+      "id": "update-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "index",
+      "query": "索引を更新して、リンク切れがないかも確認してください。"
+    },
+    {
+      "id": "update-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "check",
+      "query": "この設計メモの文章を、もう少し読みやすく直してください。"
+    },
+    {
+      "id": "update-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "request",
+      "query": "自分はKB管理者ではないので、古くなっているauthのページの修正をKB管理者に依頼してください。"
+    }
+  ]
+}

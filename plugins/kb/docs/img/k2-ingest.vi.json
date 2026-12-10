@@ -1,0 +1,28 @@
+{
+ "type": "flow",
+ "title": "Nạp tài liệu mới vào KB",
+ "direction": "TB",
+ "lang": "vi",
+ "nodes": [
+  {"id": "src", "label": "Tài liệu mới", "shape": "start", "tone": "blue"},
+  {"id": "chg", "label": "qkb changes", "items": ["chỉ liệt kê file mới, đổi, xóa", "không ghi gì"], "tone": "blue"},
+  {"id": "wr", "label": "Viết trang vào staging", "items": ["khóa tài liệu, kiểm chính sách", "INDEX.md, _sources.md"], "tone": "blue"},
+  {"id": "pre", "label": "Đếm liên kết hỏng", "items": ["qkb verify --links (trước)"], "tone": "blue"},
+  {"id": "cp", "label": "Lưu bản cũ, chép lên KB", "items": ["_rollback/<giờ>/", "qkb update"], "tone": "blue"},
+  {"id": "post", "label": "Kiểm liên kết lại", "items": ["qkb verify --links (sau)"], "tone": "blue"},
+  {"id": "dec", "label": "Hỏng tăng?", "shape": "decision", "tone": "blue"},
+  {"id": "rb", "label": "Trả bản cũ", "shape": "end", "tone": "blue"},
+  {"id": "ver", "label": "Phiên bản KB mới", "shape": "end", "tone": "blue"}
+ ],
+ "edges": [
+  {"from": "src", "to": "chg"},
+  {"from": "chg", "to": "wr"},
+  {"from": "wr", "to": "pre"},
+  {"from": "pre", "to": "cp"},
+  {"from": "cp", "to": "post"},
+  {"from": "post", "to": "dec"},
+  {"from": "dec", "to": "rb", "label": "có"},
+  {"from": "dec", "to": "ver", "label": "không"}
+ ],
+ "note": "Trả bản cũ: không đánh số phiên bản, giữ khóa và yêu cầu. Bản mới: YYYY.MM.DD-NN + changelog."
+}

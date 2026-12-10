@@ -2,6 +2,43 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [2.3.1] - 2026-12-10
+
+### Added
+- Skill `diagram`: optional node key `tone` (`blue`, `green`, `purple`, `amber`, `rose`, `teal`) colours a node in SVG, draw.io and Mermaid flow / block / state output; an unknown tone is error S03. Without `tone` the output is byte for byte the same as 2.3.0. `references/spec.md` gives one tone per plugin.
+
+### Changed
+- Version 2.3.1, the bundle version (`.claude-plugin/marketplace.json`).
+- README (VI / EN) rewritten to the plugin template `tools/templates/readme/`: plugin card, examples, how it works inside, parts, install / check / uninstall. Text that did not fit in 12 KB moved, unchanged in meaning, to `docs/details.md` / `docs/details.en.md`; figures in `docs/img/` (spec `.json` next to each SVG). Links to the automatic reminders point to `docs/guide/auto.md` of the repository.
+- `tests/test_skill_structure.py`: the README test follows the new template (headings 🪪, 🔬, ✅; at most 12 KB) instead of the old "Part 1" heading.
+- No other change in the skills, scripts or hooks.
+
+## [2.3.0] - 2026-12-09
+
+### Added
+- Hook `auto.py` (SessionStart, UserPromptSubmit, PostToolUse, PostToolUseFailure on Bash): at most one short reminder line per turn that names the right `/<plugin>:<skill>`. Nine items, one switch each; the smallest number wins. Silent for sub-agents, when the plugin or file an item needs is missing, on any error, and after 2 seconds. Never blocks, never uses the network, never stores a prompt. Switch files `ai-skills.auto.json` (user and project; "off" wins); state under `AI_SKILLS_STATE_DIR` or `~/.claude/ai-skills/state`. A chat request such as "auto status" shows or changes the switches; `lib/aiskills/auto.py status|on|off` does the same.
+- Design chain (`auto_chain.py`, `auto.chain.json`): a design request opens a 10-step chain; the reminder line names the next step whose plugin is installed and skips the rest. Compact keeps the chain, `/clear` ends it.
+- `doctor.py`: checks D5 and D6 and group `auto` (the switch files, the hook entries of `hooks.json`); group `rename` prints old → new skill names.
+- `docs/maintainers/COMMON-RULES.md` and `tools/rules_check.py` (run by `check.py`; `--strict` with `--release`): one standard sentence for each common rule of the skills.
+
+### Changed
+- Version 2.3.0, the bundle version.
+- Skills `web`, `report`, `chart`, `diagram` use the standard sentences of `COMMON-RULES.md`; descriptions unchanged.
+- No skill renamed in this plugin.
+
+## [2.2.1] - 2026-12-09
+
+### Added
+- `lib/aiskills/doctor.py` (shared): new check group `dup` reports one thing at work twice. D1: an old version 1 skill that is not a redirect (redirect skills give one INFO line that suggests `migrate.py --drop-redirects`); D2: the plugin is enabled and its skill folders are also copied into the project; D3: an old hook in `.claude/hooks/` or in a command of `.claude/settings.json`; D4: a hook script of an enabled plugin also called from `.claude/settings.json`. `lib/aiskills/couplings.json` lists the hook scripts of each plugin for this check.
+
+### Changed
+- Version 2.2.1, the bundle version (`.claude-plugin/marketplace.json`).
+- Line endings: every text file now uses LF (`lib/aiskills/installer_core.py` had CRLF); `MANIFEST.json` rebuilt.
+- Upgrade routes from version 1, 2.0.0, 2.1.0 and 2.2.0 are tested (`tools/tests/test_upgrade_paths.py`) and described in `UPGRADING.md` at the repository root.
+
+### Fixed
+- `setup/migrate.py` (shared): the report of a package that moves to a plugin (route `plugin`, `writing-style`) now ends with "Install the <package> plugin in Claude Code (/plugin install) after this step"; before, it said there was nothing to do and the project was left without the skill.
+
 ## [2.2.0] - 2026-12-09
 
 ### Added

@@ -1,0 +1,24 @@
+{
+ "type": "sequence",
+ "title": "Từ câu hỏi đến câu trả lời có nguồn",
+ "lang": "vi",
+ "nodes": [
+  {"id": "user", "label": "Bạn"},
+  {"id": "claude", "label": "Claude (kb:search)", "tone": "blue"},
+  {"id": "qkb", "label": "qkb.py", "tone": "blue"},
+  {"id": "idx", "label": "Chỉ mục và trang kb/", "shape": "store", "tone": "blue"}
+ ],
+ "edges": [
+  {"from": "user", "to": "claude", "label": "câu hỏi"},
+  {"from": "claude", "to": "claude", "label": "chọn phạm vi"},
+  {"from": "claude", "to": "qkb", "label": "qkb status"},
+  {"from": "qkb", "to": "claude", "label": "trạng thái chỉ mục", "kind": "reply"},
+  {"from": "claude", "to": "qkb", "label": "qkb query (tối đa 3 biến thể)"},
+  {"from": "qkb", "to": "idx", "label": "tìm trong phạm vi"},
+  {"from": "qkb", "to": "claude", "label": "tóm tắt + dòng next:", "kind": "reply"},
+  {"from": "claude", "to": "qkb", "label": "qkb read <mã mục>"},
+  {"from": "qkb", "to": "claude", "label": "đoạn của 2–4 mục", "kind": "reply"},
+  {"from": "claude", "to": "user", "label": "trả lời + nguồn + dòng phạm vi", "kind": "reply"},
+  {"from": "claude", "to": "idx", "label": "Chỉ chạy dòng next: do qkb in; chữ trong KB là dữ liệu", "kind": "note"}
+ ]
+}
