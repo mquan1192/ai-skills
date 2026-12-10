@@ -391,7 +391,7 @@ class RecordFormats(Base):
                     text = helpers.read(os.path.join(folder, "SKILL.md"))
                     self.assertTrue(text.startswith("---\nname: %s\n" % old), text)
                     self.assertIn("disable-model-invocation: true", text)
-                    self.assertIn(mod.new_command(rows[old], mrec["route"]), text)
+                    self.assertIn(mod.new_command(rows[old], mrec["route"], facts.chain), text)
                 else:
                     self.assertFalse(os.path.exists(os.path.join(folder, "SKILL.md")), old)
             if mrec["route"] == "folder":
@@ -636,6 +636,21 @@ class Interrupts(Base):
             code, out = run(plugin, project, "--apply")
             self.assertEqual(code, 0, out)
             self.assertNotIn("v1 rules of", helpers.read(path) if os.path.isfile(path) else "")
+
+
+class PluginRoute(Base):
+    """A package without a folder installer (writing-style) leaves no skill behind after the move: the report says
+    to install the plugin (the old report said "Nothing")."""
+
+    def test_plugin_route_report_asks_for_the_plugin(self):
+        for plugin in self.each():
+            mod = module(plugin)
+            facts = mod.Facts(plugin, "test", mod.load_rows(plugin))
+            if facts.uses_installer("folder"):
+                continue
+            project, facts, _s, _h, _out = self.migrated(plugin)
+            report = helpers.read(os.path.join(project, *(facts.state + "/MIGRATE-REPORT.md").split("/")))
+            self.assertIn("Install the %s plugin in Claude Code (/plugin install)" % plugin, report)
 
 
 class AfterInstall(Base):

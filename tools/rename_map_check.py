@@ -7,8 +7,9 @@ Usage: python tools/rename_map_check.py [--root <repo>] [--map <file>] [-q]
   rows       kind in KINDS; package is a plugin name or "*"; old non-empty; new string or null (null needs a note);
              redirect true / false (true only for kind "skill"); remove_in SemVer and later than "since"
   unique     one row per (kind, package, old)
-  skills     a skill row whose plugin already has skills: the new name (or <plugin>:<skill>) exists as a skill
-             folder of that plugin;
+  skills     a skill row whose plugin already has skills: the new name (or <plugin>:<skill>), followed through
+             later rows of the same plugin whose old name it is (q-kb-search -> kb-search -> kb:search), exists as a
+             skill folder of that plugin; a chain never loops;
              no old skill name is still a skill folder
   due        a row whose remove_in is not later than the plugin's current version is reported: the redirect
              or old-name support must be removed in that release (and only then)
@@ -22,6 +23,24 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import repo_lib  # noqa: E402
 
 KINDS = ("plugin", "skill", "hook", "command", "script", "tool", "config", "marker", "doc")
+PACKAGES = ("kb", "flow", "writing-style", "design", "review", "code")
+
+
+def final_skill(rows, pkg, new):
+    """The skill name a skill row leads to at last: follows rows of pkg whose old name is the current name.
+    None when the chain loops."""
+    nxt = dict((r.get("old"), r.get("new")) for r in rows if isinstance(r, dict) and r.get("kind") == "skill"
+               and r.get("package") == pkg and isinstance(r.get("new"), str))
+    seen = set()
+    name = new
+    while True:
+        skill = name[len(pkg) + 1:] if name.startswith(pkg + ":") else name
+        if skill in seen:
+            return None
+        seen.add(skill)
+        if skill not in nxt or nxt[skill] == name:
+            return skill
+        name = nxt[skill]
 
 
 def run(root, map_file=None, quiet=False):
@@ -51,7 +70,7 @@ def run(root, map_file=None, quiet=False):
         kind, pkg, old, new = row.get("kind"), row.get("package"), row.get("old"), row.get("new", "")
         if kind not in KINDS:
             rep.error("%s: unknown kind %r" % (where, kind))
-        if pkg != "*" and pkg not in ("kb", "flow", "writing-style", "design"):
+        if pkg != "*" and pkg not in PACKAGES:
             rep.error("%s: unknown package %r" % (where, pkg))
         if not isinstance(old, str) or not old:
             rep.error("%s: old missing" % where)
@@ -77,10 +96,10 @@ def run(root, map_file=None, quiet=False):
         if kind == "skill" and folder:
             skills = [s for s, _ in repo_lib.skill_dirs(folder)]
             if skills:
-                skill = new
-                if skill and pkg != "*" and skill.startswith(pkg + ":"):
-                    skill = skill[len(pkg) + 1:]
-                if skill and skill not in skills:
+                skill = final_skill(entries, pkg, new) if new else new
+                if new and skill is None:
+                    rep.error("%s: the chain of skill names from %s loops" % (where, old))
+                elif skill and skill not in skills:
                     rep.error("%s: new skill %s not found in plugins/%s/skills/" % (where, new, pkg))
                 if old in skills:
                     rep.error("%s: old skill %s still exists in plugins/%s/skills/" % (where, old, pkg))

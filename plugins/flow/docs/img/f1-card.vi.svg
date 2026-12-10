@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="638" height="1242" viewBox="0 0 638 1242" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="vi">
+<title id="dt">Vòng đời một card</title>
+<desc id="dd">state diagram: 8 nodes, 9 edges</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">Vòng đời một card</text>
+<polyline points="158.0,91.2 158.0,187.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="158.0,257.2 158.0,337.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="158.0,407.2 158.0,487.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="242.5,531.2 291.0,531.2 291.0,372.2 255.0,372.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="158.0,575.2 158.0,671.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="158.0,741.2 158.0,821.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="257.5,865.2 315.5,865.2 315.5,372.2 255.0,372.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="158.0,909.2 158.0,1005.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="158.0,1075.2 158.0,1155.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<circle cx="158.0" cy="80.2" r="11.0" fill="#1F2933" stroke="#1F2933" stroke-width="1.4"/>
+<rect x="32.0" y="187.2" width="252.0" height="70.0" rx="8" fill="#E4F4EA" stroke="#2F855A" stroke-width="1.4"/>
+<text x="158.0" y="214.0" font-size="14" text-anchor="middle" fill="#1B4D33" font-weight="600">Baseline</text>
+<line x1="42.0" y1="222.9" x2="274.0" y2="222.9" stroke="#2F855A" stroke-width="0.8"/>
+<text x="50.0" y="240.5" font-size="13" text-anchor="start" fill="#1B4D33">• manifest --baseline (ghi một lần)</text>
+<rect x="61.0" y="337.2" width="194.0" height="70.0" rx="8" fill="#E4F4EA" stroke="#2F855A" stroke-width="1.4"/>
+<text x="158.0" y="364.0" font-size="14" text-anchor="middle" fill="#1B4D33" font-weight="600">Sửa trong vùng</text>
+<line x1="71.0" y1="372.9" x2="245.0" y2="372.9" stroke="#2F855A" stroke-width="0.8"/>
+<text x="79.0" y="390.6" font-size="13" text-anchor="start" fill="#1B4D33">• checkpoint ở điểm dừng</text>
+<rect x="73.5" y="487.2" width="169.0" height="88.0" rx="8" fill="#E4F4EA" stroke="#2F855A" stroke-width="1.4"/>
+<text x="158.0" y="513.9" font-size="14" text-anchor="middle" fill="#1B4D33" font-weight="600">Gate</text>
+<line x1="83.5" y1="522.8" x2="232.5" y2="522.8" stroke="#2F855A" stroke-width="0.8"/>
+<text x="91.5" y="540.5" font-size="13" text-anchor="start" fill="#1B4D33">• quét bí mật + test</text>
+<text x="91.5" y="558.7" font-size="13" text-anchor="start" fill="#1B4D33">• biên nhận gate.json</text>
+<rect x="80.0" y="671.2" width="156.0" height="70.0" rx="8" fill="#E4F4EA" stroke="#2F855A" stroke-width="1.4"/>
+<text x="158.0" y="698.0" font-size="14" text-anchor="middle" fill="#1B4D33" font-weight="600">Đóng băng</text>
+<line x1="90.0" y1="706.9" x2="226.0" y2="706.9" stroke="#2F855A" stroke-width="0.8"/>
+<text x="98.0" y="724.6" font-size="13" text-anchor="start" fill="#1B4D33">• manifest + digest</text>
+<rect x="58.5" y="821.2" width="199.0" height="88.0" rx="8" fill="#E4F4EA" stroke="#2F855A" stroke-width="1.4"/>
+<text x="158.0" y="847.9" font-size="14" text-anchor="middle" fill="#1B4D33" font-weight="600">Review</text>
+<line x1="68.5" y1="856.8" x2="247.5" y2="856.8" stroke="#2F855A" stroke-width="0.8"/>
+<text x="76.5" y="874.5" font-size="13" text-anchor="start" fill="#1B4D33">• sub-agent chỉ đọc</text>
+<text x="76.5" y="892.7" font-size="13" text-anchor="start" fill="#1B4D33">• PASS / FAIL theo digest</text>
+<rect x="84.5" y="1005.2" width="147.0" height="70.0" rx="8" fill="#E4F4EA" stroke="#2F855A" stroke-width="1.4"/>
+<text x="158.0" y="1032.0" font-size="14" text-anchor="middle" fill="#1B4D33" font-weight="600">RELEASED</text>
+<line x1="94.5" y1="1040.9" x2="221.5" y2="1040.9" stroke="#2F855A" stroke-width="0.8"/>
+<text x="102.5" y="1058.6" font-size="13" text-anchor="start" fill="#1B4D33">• release --if-safe</text>
+<circle cx="158.0" cy="1168.2" r="13.0" fill="#FFFFFF" stroke="#1F2933" stroke-width="1.4"/>
+<circle cx="158.0" cy="1168.2" r="8.0" fill="#1F2933"/>
+<rect x="164.0" y="128.8" width="55.9" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="192.0" y="142.8" font-size="12" text-anchor="middle" fill="#1F2933">tạo card</text>
+<rect x="246.3" y="441.3" width="38.7" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="265.6" y="455.3" font-size="12" text-anchor="middle" fill="#1F2933">FAIL</text>
+<rect x="164.0" y="612.8" width="42.6" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="185.3" y="626.8" font-size="12" text-anchor="middle" fill="#1F2933">PASS</text>
+<rect x="321.5" y="608.3" width="123.0" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="383.0" y="622.3" font-size="12" text-anchor="middle" fill="#1F2933">FAIL: một vòng sửa</text>
+<rect x="164.0" y="946.8" width="120.2" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="224.1" y="960.8" font-size="12" text-anchor="middle" fill="#1F2933">PASS, đủ điều kiện</text>
+<text x="32.0" y="1210.0" font-size="12" text-anchor="start" fill="#718096">File đổi sau đóng băng: review OUTDATED. Đổi đường dẫn bảo vệ: cần dòng duyệt người duyệt tự gõ.</text>
+</svg>

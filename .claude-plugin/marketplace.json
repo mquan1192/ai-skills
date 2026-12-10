@@ -3,7 +3,7 @@
   "owner": {"name": "mquan1192", "url": "https://github.com/mquan1192"},
   "metadata": {
     "description": "Sáu gói skill cho Claude Code, chạy riêng hoặc cùng nhau. | Six Claude Code plugins that run alone or together: project knowledge, card workflow, writing style, design, review, code.",
-    "version": "2.2.0"
+    "version": "2.3.1"
   },
   "plugins": [
     {

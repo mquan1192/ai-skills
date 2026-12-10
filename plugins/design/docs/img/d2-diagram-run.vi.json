@@ -1,0 +1,113 @@
+{
+ "type": "flow",
+ "title": "diagram.py vẽ một hình",
+ "direction": "TB",
+ "lang": "vi",
+ "nodes": [
+  {
+   "id": "spec",
+   "label": "Spec JSON do Claude viết",
+   "shape": "io",
+   "items": [
+    "tối đa 9 nút, 12 cạnh"
+   ]
+  },
+  {
+   "id": "s",
+   "label": "Kiểm spec S01–S07",
+   "items": [
+    "JSON, khóa, giới hạn, nhãn ≤ 40 ký tự"
+   ]
+  },
+  {
+   "id": "sok",
+   "label": "Spec đạt?",
+   "shape": "decision"
+  },
+  {
+   "id": "lay",
+   "label": "Xếp bố cục",
+   "items": [
+    "hướng TB hoặc LR"
+   ]
+  },
+  {
+   "id": "l",
+   "label": "Kiểm bố cục L01–L05",
+   "items": [
+    "nút chồng, cạnh đè nút",
+    "nhãn chồng, cạnh trùng"
+   ]
+  },
+  {
+   "id": "lok",
+   "label": "Bố cục đạt?",
+   "shape": "decision"
+  },
+  {
+   "id": "fail",
+   "label": "Thoát 1, không ghi gì",
+   "shape": "end",
+   "items": [
+    "sửa spec theo dòng Fix:"
+   ]
+  },
+  {
+   "id": "write",
+   "label": "Ghi file của --out",
+   "shape": "store",
+   "items": [
+    ".svg, .drawio, .md, .mmd",
+    "không ghi đè khi thiếu --force"
+   ]
+  },
+  {
+   "id": "ok",
+   "label": "Thoát 0",
+   "shape": "end"
+  }
+ ],
+ "edges": [
+  {
+   "from": "spec",
+   "to": "s"
+  },
+  {
+   "from": "s",
+   "to": "sok"
+  },
+  {
+   "from": "sok",
+   "to": "lay",
+   "label": "có"
+  },
+  {
+   "from": "sok",
+   "to": "fail",
+   "label": "không"
+  },
+  {
+   "from": "lay",
+   "to": "l"
+  },
+  {
+   "from": "l",
+   "to": "lok"
+  },
+  {
+   "from": "lok",
+   "to": "write",
+   "label": "có"
+  },
+  {
+   "from": "lok",
+   "to": "fail",
+   "label": "không"
+  },
+  {
+   "from": "write",
+   "to": "ok"
+  }
+ ],
+ "note": "Nguồn: skills/diagram/scripts/diagram.py, references/spec.md. Không có --out: chỉ kiểm."
+}

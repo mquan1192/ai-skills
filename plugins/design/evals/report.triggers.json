@@ -50,7 +50,7 @@
       "id": "report-vi-n02",
       "lang": "vi",
       "should_trigger": false,
-      "near": "writing-style",
+      "near": "check",
       "query": "Viết lại phần kết luận của báo cáo tháng này cho rõ ràng hơn, giữ nguyên số liệu."
     },
     {
@@ -64,7 +64,7 @@
       "id": "report-vi-n04",
       "lang": "vi",
       "should_trigger": false,
-      "near": "kb-search",
+      "near": "search",
       "query": "Tra giúp mình trong KB xem quy ước đặt tên file báo cáo của dự án là gì."
     },
     {
@@ -114,7 +114,7 @@
       "id": "report-en-n02",
       "lang": "en",
       "should_trigger": false,
-      "near": "writing-style",
+      "near": "check",
       "query": "Proofread the executive summary of my report and make the tone more neutral."
     },
     {
@@ -128,7 +128,7 @@
       "id": "report-en-n04",
       "lang": "en",
       "should_trigger": false,
-      "near": "flow-card",
+      "near": "card",
       "query": "Add a function to compute monthly totals, with unit tests, and take it through review."
     },
     {
@@ -178,7 +178,7 @@
       "id": "report-ja-n02",
       "lang": "ja",
       "should_trigger": false,
-      "near": "writing-style",
+      "near": "check",
       "query": "報告書の結論部分の文章を、もっと簡潔で読みやすい日本語に直してください。"
     },
     {
@@ -192,7 +192,7 @@
       "id": "report-ja-n04",
       "lang": "ja",
       "should_trigger": false,
-      "near": "kb-search",
+      "near": "search",
       "query": "プロジェクトの文書命名ルールがナレッジベースのどこに書いてあるか調べてください。"
     }
   ]

@@ -1,0 +1,113 @@
+{
+ "type": "flow",
+ "title": "diagram.py draws one figure",
+ "direction": "TB",
+ "lang": "en",
+ "nodes": [
+  {
+   "id": "spec",
+   "label": "JSON spec written by Claude",
+   "shape": "io",
+   "items": [
+    "at most 9 nodes, 12 edges"
+   ]
+  },
+  {
+   "id": "s",
+   "label": "Spec rules S01–S07",
+   "items": [
+    "JSON, keys, limits, labels ≤ 40 chars"
+   ]
+  },
+  {
+   "id": "sok",
+   "label": "Spec passes?",
+   "shape": "decision"
+  },
+  {
+   "id": "lay",
+   "label": "Lay out",
+   "items": [
+    "direction TB or LR"
+   ]
+  },
+  {
+   "id": "l",
+   "label": "Layout rules L01–L05",
+   "items": [
+    "overlapping nodes, edge over node",
+    "overlapping labels, shared lines"
+   ]
+  },
+  {
+   "id": "lok",
+   "label": "Layout passes?",
+   "shape": "decision"
+  },
+  {
+   "id": "fail",
+   "label": "Exit 1, nothing written",
+   "shape": "end",
+   "items": [
+    "change the spec as Fix: says"
+   ]
+  },
+  {
+   "id": "write",
+   "label": "Write the --out files",
+   "shape": "store",
+   "items": [
+    ".svg, .drawio, .md, .mmd",
+    "no overwrite without --force"
+   ]
+  },
+  {
+   "id": "ok",
+   "label": "Exit 0",
+   "shape": "end"
+  }
+ ],
+ "edges": [
+  {
+   "from": "spec",
+   "to": "s"
+  },
+  {
+   "from": "s",
+   "to": "sok"
+  },
+  {
+   "from": "sok",
+   "to": "lay",
+   "label": "yes"
+  },
+  {
+   "from": "sok",
+   "to": "fail",
+   "label": "no"
+  },
+  {
+   "from": "lay",
+   "to": "l"
+  },
+  {
+   "from": "l",
+   "to": "lok"
+  },
+  {
+   "from": "lok",
+   "to": "write",
+   "label": "yes"
+  },
+  {
+   "from": "lok",
+   "to": "fail",
+   "label": "no"
+  },
+  {
+   "from": "write",
+   "to": "ok"
+  }
+ ],
+ "note": "Source: skills/diagram/scripts/diagram.py, references/spec.md. Without --out it only checks."
+}

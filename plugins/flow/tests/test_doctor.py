@@ -1,4 +1,4 @@
-"""test_doctor.py - G-4: lib/aiskills/doctor.py (read-only checks, exit codes) and the no-python marker that
+"""test_doctor.py - lib/aiskills/doctor.py (read-only checks, exit codes) and the no-python marker that
 hooks/run-hook.sh leaves when it finds no Python 3.8+ (only in an existing .workflow/local, never through a link).
 
 Run: python -I -B tests/test_doctor.py   (or tests/run_tests.py)

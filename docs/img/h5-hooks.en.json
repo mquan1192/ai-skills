@@ -1,0 +1,75 @@
+{
+ "type": "flow",
+ "title": "When the hooks run",
+ "direction": "LR",
+ "lang": "en",
+ "nodes": [
+  {
+   "id": "s1",
+   "label": "Session start, clear, compact",
+   "items": [
+    "SessionStart",
+    "kb_session.py",
+    "auto.py"
+   ]
+  },
+  {
+   "id": "s2",
+   "label": "You send a prompt",
+   "items": [
+    "UserPromptSubmit",
+    "auto.py"
+   ]
+  },
+  {
+   "id": "s3",
+   "label": "Claude is about to call a tool",
+   "items": [
+    "PreToolUse",
+    "flow_clearguard.py",
+    "(clear tool only)"
+   ]
+  },
+  {
+   "id": "s4",
+   "label": "A tool has finished",
+   "items": [
+    "PostToolUse",
+    "auto.py",
+    "(Write, Edit, Bash, PowerShell)"
+   ]
+  },
+  {
+   "id": "s5",
+   "label": "A Bash command failed",
+   "items": [
+    "PostToolUseFailure",
+    "auto.py",
+    "(Bash)"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "s1",
+   "to": "s2"
+  },
+  {
+   "from": "s2",
+   "to": "s3"
+  },
+  {
+   "from": "s3",
+   "to": "s4"
+  },
+  {
+   "from": "s4",
+   "to": "s5"
+  },
+  {
+   "from": "s5",
+   "to": "s2",
+   "style": "dashed"
+  }
+ ]
+}

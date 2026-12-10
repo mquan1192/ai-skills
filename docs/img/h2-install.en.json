@@ -1,0 +1,85 @@
+{
+ "type": "flow",
+ "title": "Pick an install route",
+ "direction": "TB",
+ "lang": "en",
+ "nodes": [
+  {
+   "id": "q1",
+   "label": "Plugins available?",
+   "shape": "decision"
+  },
+  {
+   "id": "mk",
+   "label": "/plugin marketplace add"
+  },
+  {
+   "id": "inst",
+   "label": "/plugin install <plugin>@ai-skills"
+  },
+  {
+   "id": "q2",
+   "label": "Python on the machine?",
+   "shape": "decision"
+  },
+  {
+   "id": "setup",
+   "label": "setup/install.py",
+   "items": [
+    "dry run",
+    "then --apply"
+   ]
+  },
+  {
+   "id": "port",
+   "label": "install-all.cmd (portable)",
+   "items": [
+    "dry run",
+    "then --apply"
+   ]
+  },
+  {
+   "id": "check",
+   "label": "New session: type / find skill",
+   "shape": "end"
+  }
+ ],
+ "edges": [
+  {
+   "from": "q1",
+   "to": "mk",
+   "label": "yes"
+  },
+  {
+   "from": "mk",
+   "to": "inst"
+  },
+  {
+   "from": "q1",
+   "to": "q2",
+   "label": "no"
+  },
+  {
+   "from": "q2",
+   "to": "setup",
+   "label": "yes"
+  },
+  {
+   "from": "q2",
+   "to": "port",
+   "label": "no"
+  },
+  {
+   "from": "inst",
+   "to": "check"
+  },
+  {
+   "from": "setup",
+   "to": "check"
+  },
+  {
+   "from": "port",
+   "to": "check"
+  }
+ ]
+}

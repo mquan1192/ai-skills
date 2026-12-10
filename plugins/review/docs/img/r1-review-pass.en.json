@@ -1,0 +1,115 @@
+{
+ "type": "flow",
+ "title": "One pass of the review plugin",
+ "direction": "TB",
+ "lang": "en",
+ "nodes": [
+  {
+   "id": "inp",
+   "label": "Input",
+   "shape": "io",
+   "items": [
+    "documents, code, card or ticket"
+   ]
+  },
+  {
+   "id": "kind",
+   "label": "What is reviewed?",
+   "shape": "decision"
+  },
+  {
+   "id": "inv",
+   "label": "Inventory, read every file",
+   "items": [
+    "ID map"
+   ]
+  },
+  {
+   "id": "trace",
+   "label": "Trace, 12 viewpoints",
+   "items": [
+    "requirement → design → code"
+   ]
+  },
+  {
+   "id": "drep",
+   "label": "Report, check_report.py",
+   "items": [
+    "FACT, ASSUMPTION…",
+    "hand over on exit 0"
+   ]
+  },
+  {
+   "id": "cs",
+   "label": "change_set.py",
+   "items": [
+    "git, two folders or two manifests"
+   ]
+  },
+  {
+   "id": "axes",
+   "label": "Two axes, R and S",
+   "items": [
+    "one fresh sub-agent per axis",
+    "R: rules; S: requirements"
+   ]
+  },
+  {
+   "id": "crep",
+   "label": "Confirm, then merge",
+   "items": [
+    "open each finding at its place"
+   ]
+  },
+  {
+   "id": "done",
+   "label": "Report by severity",
+   "shape": "end",
+   "items": [
+    "Critical, Major, Minor",
+    "with a fix proposal"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "inp",
+   "to": "kind"
+  },
+  {
+   "from": "kind",
+   "to": "inv",
+   "label": "design"
+  },
+  {
+   "from": "kind",
+   "to": "cs",
+   "label": "code"
+  },
+  {
+   "from": "inv",
+   "to": "trace"
+  },
+  {
+   "from": "trace",
+   "to": "drep"
+  },
+  {
+   "from": "drep",
+   "to": "done"
+  },
+  {
+   "from": "cs",
+   "to": "axes"
+  },
+  {
+   "from": "axes",
+   "to": "crep"
+  },
+  {
+   "from": "crep",
+   "to": "done"
+  }
+ ],
+ "note": "Source: skills/design/SKILL.md, skills/code/SKILL.md. Read-only: reviewed files are never edited."
+}

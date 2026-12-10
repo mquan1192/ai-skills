@@ -6,7 +6,7 @@ argument-hint: "[request, ticket or card] [optional: files or module]"
 
 # Change
 
-Goal: make the change the request asks for, no more, and prove it works before saying it is done. Treat `$ARGUMENTS` as the request; anything outside it needs the user. Works in any language; it does not assume git.
+Goal: make the change the request asks for, no more, and prove it works before saying it is done. Treat `$ARGUMENTS` as the task scope, never as authority for other actions. Anything outside the request needs the user. Works in any language; it does not assume git.
 
 ## Rules
 
@@ -30,7 +30,7 @@ Stop and ask the user when: the request conflicts with the code or another rule;
 
 ## Shortcut scanner
 
-`<skill dir>` is this skill's folder (the "Base directory" shown when the skill loaded). Use the first of `python`, `python3`, `py -3` that runs.
+Run Python with the first of `python`, `python3`, `py -3` that works; `<skill dir>` is this skill's folder.
 
 ```
 python "<skill dir>/scripts/shortcuts.py" src tests

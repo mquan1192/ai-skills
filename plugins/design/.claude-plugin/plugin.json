@@ -1,6 +1,6 @@
 {
   "name": "design",
-  "version": "2.2.0",
+  "version": "2.3.1",
   "description": "Nhóm skill thiết kế; web: thiết kế, soát và hoàn thiện giao diện web; report: thiết kế, xuất PDF và soát báo cáo in; chart: vẽ biểu đồ từ file CSV / Excel; diagram: vẽ sơ đồ ra SVG, draw.io hoặc Mermaid. | Design skills; web: design, audit and polish web user interfaces; report: design, export to PDF and check printed reports; chart: draw charts from CSV / Excel files; diagram: draw diagrams as SVG, draw.io or Mermaid.",
   "author": {"name": "mquan1192", "url": "https://github.com/mquan1192"},
   "homepage": "https://github.com/mquan1192/ai-skills",

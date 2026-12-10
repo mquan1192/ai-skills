@@ -37,7 +37,7 @@ class Digest(unittest.TestCase):
         parts = self.meta.get("description", "").split(" | ")
         self.assertGreaterEqual(len(parts), 2)
         self.assertRegex(parts[0], "[ăâđêôơư]")  # Vietnamese first
-        self.assertIn("Summarize", parts[1])
+        self.assertIn("Summaries", parts[1])
         self.assertLessEqual(len(self.meta["description"]), 600)
         self.assertNotIn("disable-model-invocation", self.meta)
 
@@ -76,7 +76,7 @@ class Digest(unittest.TestCase):
             self.assertGreaterEqual(sum(c["should_trigger"] for c in cases), 5, lang)
             self.assertGreaterEqual(sum(not c["should_trigger"] for c in cases), 3, lang)
         nears = {c.get("near") for c in data["cases"] if not c["should_trigger"]}
-        self.assertIn("writing-style", nears)  # shortening one paragraph belongs to writing-style
+        self.assertIn("check", nears)  # shortening one paragraph belongs to writing-style:check
 
 
 if __name__ == "__main__":

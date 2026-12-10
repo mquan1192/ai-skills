@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t d" width="160mm" height="90mm" viewBox="0 0 160 90" font-family='"Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif' font-size="3.175">
+<title id="t">Characters always loaded into a session, per plugin (2.2.1)</title>
+<desc id="d">skill descriptions: design 1407, writing-style 558, kb 671, review 574, flow 322, code 417; CLAUDE.md rules: design 0, writing-style 231, kb 0, review 0, flow 215, code 0</desc>
+<rect width="160" height="90" fill="#ffffff"/>
+<text x="0" y="4.13" font-size="3.969" font-weight="600" fill="#162033">Characters always loaded into a session, per plugin (2.2.1)</text>
+<text x="0" y="16.83" fill="#526077">Unit: characters</text>
+<line x1="10.92" x2="155.24" y1="76.66" y2="76.66" stroke="#77849b" stroke-width="0.3"/>
+<text x="9.33" y="77.78" text-anchor="end" fill="#526077">0</text>
+<line x1="10.92" x2="155.24" y1="58.09" y2="58.09" stroke="#d8deea" stroke-width="0.2"/>
+<text x="9.33" y="59.21" text-anchor="end" fill="#526077">500</text>
+<line x1="10.92" x2="155.24" y1="39.52" y2="39.52" stroke="#d8deea" stroke-width="0.2"/>
+<text x="9.33" y="40.64" text-anchor="end" fill="#526077">1000</text>
+<line x1="10.92" x2="155.24" y1="20.95" y2="20.95" stroke="#d8deea" stroke-width="0.2"/>
+<text x="9.33" y="22.07" text-anchor="end" fill="#526077">1500</text>
+<text x="22.95" y="81.11" text-anchor="middle" fill="#162033">design</text>
+<text x="47.00" y="81.11" text-anchor="middle" fill="#162033">writing-style</text>
+<text x="71.05" y="81.11" text-anchor="middle" fill="#162033">kb</text>
+<text x="95.11" y="81.11" text-anchor="middle" fill="#162033">review</text>
+<text x="119.16" y="81.11" text-anchor="middle" fill="#162033">flow</text>
+<text x="143.21" y="81.11" text-anchor="middle" fill="#162033">code</text>
+<rect x="15.73" y="24.41" width="14.43" height="52.26" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>skill descriptions design: 1407</title></rect>
+<rect x="39.79" y="55.94" width="14.43" height="20.72" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>skill descriptions writing-style: 558</title></rect>
+<rect x="63.84" y="51.74" width="14.43" height="24.92" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>skill descriptions kb: 671</title></rect>
+<rect x="87.89" y="55.35" width="14.43" height="21.32" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>skill descriptions review: 574</title></rect>
+<rect x="111.94" y="64.71" width="14.43" height="11.96" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>skill descriptions flow: 322</title></rect>
+<rect x="136.00" y="61.18" width="14.43" height="15.49" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>skill descriptions code: 417</title></rect>
+<rect x="39.79" y="47.36" width="14.43" height="8.58" fill="#146443" stroke="#ffffff" stroke-width="0.3"><title>CLAUDE.md rules writing-style: 231</title></rect>
+<rect x="111.94" y="56.72" width="14.43" height="7.99" fill="#146443" stroke="#ffffff" stroke-width="0.3"><title>CLAUDE.md rules flow: 215</title></rect>
+<rect x="0.00" y="6.99" width="3.17" height="3.17" fill="#1758c7"/>
+<text x="4.44" y="9.68" fill="#162033">skill descriptions</text>
+<rect x="41.53" y="6.99" width="3.17" height="3.17" fill="#146443"/>
+<text x="45.97" y="9.68" fill="#162033">CLAUDE.md rules</text>
+<text x="0" y="88.41" fill="#526077">tools/budget_check.py, 2026-12-09 · made 2026-12-09</text>
+</svg>

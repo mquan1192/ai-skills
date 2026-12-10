@@ -1,0 +1,46 @@
+{
+ "type": "block",
+ "title": "Progressive disclosure in three layers",
+ "direction": "LR",
+ "lang": "en",
+ "nodes": [
+  {
+   "id": "desc",
+   "label": "Skill description",
+   "items": [
+    "always loaded, every session",
+    "6 plugins: 3,949 / 4,000 characters",
+    "each description ≤ 600 characters"
+   ]
+  },
+  {
+   "id": "body",
+   "label": "SKILL.md body",
+   "items": [
+    "loaded when the skill is called",
+    "target 150 lines / 6 KB"
+   ]
+  },
+  {
+   "id": "refs",
+   "label": "references/",
+   "items": [
+    "loaded when a step needs it",
+    "each file ≤ 8 KB"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "desc",
+   "to": "body",
+   "label": "skill called"
+  },
+  {
+   "from": "body",
+   "to": "refs",
+   "label": "step needs it"
+  }
+ ],
+ "note": "Numbers from tools/budget_check.py and tools/budget.json"
+}

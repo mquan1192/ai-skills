@@ -216,13 +216,13 @@ STREAM_HIT = "\n".join([
     'not json',
 ])
 STREAM_OTHER = '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"a"}},' \
-               '{"type":"tool_use","name":"Skill","input":{"command":"/kb:kb-search"}}]}}'
+               '{"type":"tool_use","name":"Skill","input":{"command":"/kb:search"}}]}}'
 
 
 class TriggerRun(Base):
     def test_skill_call_is_found_in_stream_json(self):
         self.assertEqual(trigger_eval.skills_called(STREAM_HIT), ["design:web"])
-        self.assertEqual(trigger_eval.skills_called(STREAM_OTHER), ["kb:kb-search"])
+        self.assertEqual(trigger_eval.skills_called(STREAM_OTHER), ["kb:search"])
         self.assertEqual(trigger_eval.skills_called('{"type":"result"}'), [])
         self.assertTrue(trigger_eval.is_skill("design:web", "design", "web"))
         self.assertFalse(trigger_eval.is_skill("design:report", "design", "web"))

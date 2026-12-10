@@ -90,11 +90,19 @@ MUTANTS = [
      "test_cards_ticket.py"),
     ("second-path-list-routine", "scripts/cardflow/cards.py", "def join_rel(base, rel):",
      "def changed_files(d):\n    return list(os.walk(d))\n\n\ndef join_rel(base, rel):", "test_cards_pathlist.py"),
-    # v2.2 (F-1, F-2, F-3)
+    # v2.2: clear guard
     ("clearguard-lets-other-sessions", "hooks/flow_clearguard.py", '    return tool_input.get("session_id") == "self"',
      "    return True", "test_hooks.py"),
     ("clearguard-on-by-default", "hooks/flow_clearguard.py",
-     '        return isinstance(section, dict) and section.get("enabled") is True', "        return True",
+     '    return isinstance(section, dict) and section.get("enabled") is True', "    return True",
+     "test_hooks.py"),
+    # v2.2.1
+    ("clearguard-broken-config-passes", "hooks/flow_clearguard.py",
+     "    except Exception:  # noqa: BLE001 - config there but unreadable (syntax, encoding, access) -> fail closed\n"
+     "        return True",
+     "    except Exception:  # noqa: BLE001\n        return False", "test_hooks.py"),
+    ("clearguard-config-not-object-passes", "hooks/flow_clearguard.py",
+     "    if not isinstance(cfg, dict):\n        return True", "    if not isinstance(cfg, dict):\n        return False",
      "test_hooks.py"),
     ("clearguard-fails-open", "hooks/flow_clearguard.py", "    if not isinstance(data, dict):\n        return False",
      "    if not isinstance(data, dict):\n        return True", "test_hooks.py"),
@@ -109,17 +117,17 @@ MUTANTS = [
      "test_cards_preload.py"),
     ("compact-ignores-mode", "setup/install.py", '    want = "team" if mode == "team" else "solo"',
      '    want = "solo"', "test_install.py"),
-    ("report-length-back-to-6-8", "skills/flow-team/references/confirm-and-qa.md",
+    ("report-length-back-to-6-8", "skills/team/references/confirm-and-qa.md",
      "Cleanup: <what was moved to trash>`: at most 2 lines", "Cleanup: <what was moved to trash>`: 6 to 8 lines",
      "test_skills.py"),
     ("doctor-ignores-marker", "lib/aiskills/doctor.py", "    if os.path.isfile(marker) and not os.path.islink(marker):",
      "    if False:", "test_doctor.py"),
-    ("usage-rule-removed", "skills/flow-lead/SKILL.md", "`usage.warn_percent` (default 80)", "the usage limit",
+    ("usage-rule-removed", "skills/lead/SKILL.md", "`usage.warn_percent` (default 80)", "the usage limit",
      "test_skills.py"),
     ("doctor-result-hides-warn","lib/aiskills/doctor.py", '"WARN (%d)" % warn if warn else "OK"', '"OK"',
      "test_doctor.py"),
     ("marker-through-link","hooks/run-hook.sh", ' && [ ! -L "$mark/.workflow/local" ]', "", "test_doctor.py"),
-    # daily report (never transcripts), scope-check, outscan, T-1 (trash scan: red_proof_trash.py)
+    # daily report (never transcripts), scope-check, outscan; the trash scan has red_proof_trash.py
     ("daily-exclude-ignored", "scripts/cardflow/daily.py", "if exclude and session.lower() in exclude:", "if False:",
      "test_daily.py"),
     ("daily-prefix-ignored", "scripts/cardflow/daily.py",

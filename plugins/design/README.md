@@ -1,110 +1,142 @@
 Tiếng Việt · [English](README.en.md)
 
-# design: giao diện web, báo cáo in, biểu đồ và sơ đồ, theo một quy trình rõ ràng
+# 🎨 design: giao diện web, báo cáo in, biểu đồ và sơ đồ, theo một quy trình rõ ràng
 
-Phiên bản 2.2.0 · Apache License 2.0 · Một trong 6 gói độc lập của repo này. Tổng quan cả bộ: README.md ở gốc repo, hoặc README đi kèm các file zip.
+Phiên bản 2.3.1 · Apache License 2.0 · Một trong các gói độc lập của repo này; chạy riêng, không gọi mã gói khác. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
-## Phần 1. Đọc nhanh (cho mọi người)
-
-### Gói này giúp gì
-
-Không có hướng dẫn, Claude hay làm giao diện giống nhau: card quá to, blur nhiều, chữ mờ ở chế độ tối, animation khắp nơi.
-Skill `web` cho Claude một quy trình ngắn: đọc dự án trước, chỉ sửa phần được nhờ, rồi kiểm hai theme, màn hình nhỏ, bàn phím và chế độ giảm chuyển động. Design system và logic nghiệp vụ của dự án giữ nguyên.
-Bốn skill gọi riêng: `/design:web`, `report`, `chart`, `diagram`; mỗi skill chỉ nạp file của nó.
-Skill `report` biến nội dung báo cáo thành một file HTML tự chứa có CSS in và một file PDF in bằng Edge hoặc Chrome có sẵn; một script kiểm cả hai. Lời văn do `writing-style` lo khi gói đó được cài.
-Skill `chart` vẽ một biểu đồ từ file CSV hoặc Excel, số chỉ lấy từ file. Mặc định là SVG (cột, đường, cột chồng, trước / sau, KPI). Chart Excel gốc cần `openpyxl` đã cài; thiếu thì báo ở dòng đầu và vẽ SVG (tròn, Gantt chỉ có dạng Excel).
-Skill `diagram` vẽ sơ đồ luồng, khối, tuần tự hoặc trạng thái từ một file JSON nhỏ do Claude viết. Script `diagram.py` xếp bố cục, kiểm và ghi file (`.svg`, `.drawio`, `.md` với một khối Mermaid, hoặc `.mmd`, theo đuôi của `--out`), Claude không vẽ tay.
-
-### Bạn gõ gì, nhận được gì
-
-| Bạn gõ | Claude làm |
-|---|---|
-| `/design:web audit bảng đơn hàng` | Liệt kê lỗi kèm bằng chứng, chưa sửa code |
-| `/design:web design dashboard sáng / tối` | Dùng stack và token của dự án; token mẫu chỉ khi dự án chưa có |
-| `/design:report technical <chủ đề>` | Dựng HTML từ mẫu, in PDF, chạy script kiểm |
-| `/design:chart bar hours.csv` | Vẽ biểu đồ cột (SVG); ô số thiếu hoặc sai thì dừng, nêu số dòng |
-| `/design:diagram flow quy trình đăng ký tài khoản, xuất svg` | Viết file JSON, chạy `diagram.py`; sơ đồ chồng chéo thì dừng, nêu mã quy tắc và cách sửa |
-
-### Cài từ GitHub (tự cập nhật)
-
-1. `/plugin marketplace add mquan1192/ai-skills`
-2. `/plugin install design@ai-skills`
-3. Mở phiên mới. Cài bằng `setup/install.py` thì gọi `/design-web` thay cho `/design:web` (tiền tố `design-`).
-
-Cập nhật: `/plugin marketplace update ai-skills`, hoặc bật tự cập nhật cho `ai-skills` trong `/plugin` (mặc định tắt).
-Không có mạng: giải nén `design-v2.2.0.zip`, gõ `/plugin marketplace add <nơi giải nén>/design-v2.2.0`, rồi `/plugin install design@ai-skills-design`. Mỗi gói chỉ cài một cách; cài cả hai sẽ có hai bản trùng nhau.
-
-### Kiểm đã chạy
-
-Trong phiên mới, gõ `/` và tìm `design:web`, `design:report`, `design:chart`, `design:diagram`. Gõ `/design:web audit <file css hoặc thư mục>`: Claude chạy `ui_lint.py` và liệt kê lỗi `file:dòng QLnn`. Gõ `python "<thư mục skill>/scripts/diagram.py" --example flow`: script in một file JSON mẫu.
-Test tự động đã chạy; chưa thử `/design:web` và `/design:report` qua Claude Code thật (xem Giới hạn đã biết).
-
-### Gỡ · Cần gì
-
-`/plugin uninstall design@ai-skills` (cài từ zip: `design@ai-skills-design`) · Claude Code; Python 3.8 trở lên cho các script (chỉ thư viện chuẩn, không tải gì); xuất PDF cần Microsoft Edge, Google Chrome hoặc Chromium đã cài sẵn.
-
-## Phần 2. Chi tiết (cho người làm kỹ thuật)
-
-### Cài vào đâu
-
-| Skill | Cài bằng plugin (`/design:<skill>`) | Cài bằng thư mục (`.claude/skills/…` của dự án; gọi `/design-<skill>`) |
-|---|---|---|
-| `web` | `SKILL.md`, 28 file tham khảo, 11 pattern, token mẫu, ví dụ, `ui_lint.py`, `contrast_gate.py` | `design-web/`: cùng 68 file |
-| `report` | `SKILL.md`, 5 file tham khảo, 2 mẫu (`report.html`, `one-page.html`), `tokens/report-tokens.json`, 3 script (`report_check.py`, `html_to_pdf.py`, `svg_chart.py`): 12 file | `design-report/`: cùng 12 file |
-| `chart` | `SKILL.md`, 2 file tham khảo, `scripts/chart.py` (dùng `svg_chart.py` của `report`): 4 file | `design-chart/`: 4 file; cần `design-report` cạnh nó |
-| `diagram` | `SKILL.md`, `references/spec.md`, `scripts/diagram.py`: 3 file; không cần skill khác | `design-diagram/`: 3 file |
-
-Cài bằng thư mục (khi không dùng được plugin) còn ghi `.design/` (bản ghi cài, sao lưu, bản chờ gộp): `python setup/install.py --target <thư mục dự án>` để chạy thử, thêm `--apply` để ghi; `--uninstall`, `--rollback <mã>`, `--list-backups`, `--adopt`, `--language vi|en|ja`. Bộ cài không sửa `CLAUDE.md`, `settings.json`.
-
-### Skill `chart` và `diagram` ở mức script
-
-| | `chart.py` | `diagram.py` |
-|---|---|---|
-| Đầu vào | CSV (UTF-8 hoặc Shift-JIS) hoặc Excel; ô trống hoặc không phải số thì dừng và nêu số dòng (`--allow-gaps`: vẽ chỗ trống) | JSON do Claude viết; tối đa 9 nút, 12 cạnh; nhãn tối đa 40 ký tự, 2 dòng; nội dung dài vào `items` |
-| Loại | SVG: `bar`, `line`, `stacked`, `compare`, `kpi`. Chart Excel (cần `openpyxl`): thêm `pie`, `gantt` | `flow`, `block` (có nhóm), `sequence`, `state` |
-| Đầu ra | `--out x.svg` hoặc `x.xlsx` (có dòng nguồn) | `--out` nhận `.svg`, `.drawio`, `.md`, `.mmd`, chung một bố cục; kiểm trước khi ghi: nút chồng nhau, cạnh đè nút, nhãn chồng nhau; có lỗi thì không ghi gì |
-| Mã thoát | 0 đã ghi (`FALLBACK` nếu file không phải loại được hỏi), 1 lỗi đầu vào, 2 cách dùng sai, 3 pie / gantt thiếu `openpyxl` | 0 đã ghi hoặc kiểm đạt, 1 spec hoặc bố cục có lỗi (chưa ghi), 2 cách dùng sai |
-
-Cả hai chạy cục bộ, không tải gì, không tạo PNG. Font trong file ghi ra: Segoe UI và Yu Gothic UI (tiếng Nhật), có sẵn ở mọi máy Windows 10 / 11.
-
-### Cấu hình
-
-`mode` (mặc định `solo`): gói không có phần riêng cho nhóm, `team` không đổi gì. `language` (`auto`): chỉ là ngôn ngữ thông báo của bộ cài. `approver` (`user`): chưa dùng. `.ai-skills.json` ở gốc dự án đặt ba khóa này cho mọi gói. Quy tắc thiết kế riêng nằm trong hợp đồng thiết kế (`examples/DESIGN-CONTRACT.template.md`).
-
-### Hook
-
-Không có hook: gói không in gì vào phiên, không cần tắt.
-
-### Chế độ solo / team, dùng cùng gói khác
-
-Chạy một mình; không gọi và không import mã của gói nào. Có `writing-style` thì gói đó quyết chữ giao diện (`web`) và lời văn báo cáo (`report`). Token của `report` sao từ bảng màu sáng của `web` (một test giữ hai bên bằng nhau); `chart` dùng `svg_chart.py` của `report`; `diagram` đứng riêng. Ranh giới: số liệu từ file → `chart`, sơ đồ → `diagram`, màn hình → `web`, cả báo cáo in → `report` (`chart` và `diagram` làm hình cho báo cáo).
-
-### Chi phí ngữ cảnh
-
-- Mô tả skill (luôn bật): `web` 442, `report` 465, `chart` 282, `diagram` 199 ký tự, cộng 1.388 (giới hạn 1.800 mỗi gói). Rule nạp sẵn và hook: 0.
-- Thân `SKILL.md`: `web` 6.065 byte, 54 dòng; `report` 5.828, 62; `chart` 4.926, 46; `diagram` 4.535, 51. File tham khảo: mỗi file ≤ 8 KB.
-- Đường đi: `web` khoảng 13,5 KB (design), 19,3 (landing), 18,5 (effects); `report` chung khoảng 15,6, biểu đồ 11,8, kiểm 8,9; `chart` khoảng 9,8; `diagram` khoảng 9,3.
-
-Đo lại: `python tools/budget_check.py` (chạy trong repo); đường đi: cộng kích thước file theo bảng chế độ trong `SKILL.md`. Chưa đo bằng `/context` trong phiên thật.
-
-### Nâng cấp và chuyển từ tên cũ
-
-Bản 1 tên `q-webdesign` (gói `webdesign-skill-bundle`); bản 2 là skill `web` của gói `design`. `/q-webdesign` không còn; đổi tên: `setup/rename-map.json`. Tự động: trong thư mục gói chạy `python setup/migrate.py --target <thư mục dự án>` (chạy thử), rồi thêm `--apply`. Script sao lưu trước mỗi bước, chạy bộ cài bản 2, đặt skill chuyển hướng ở tên cũ và ghi `MIGRATE-REPORT.md`; hoàn tác: `--rollback <mốc>`. Làm tay: gỡ bản 1 bằng `python install.py --uninstall --apply` trong thư mục zip cũ, rồi cài bản 2. Bộ cài không đọc `.webdesign/` của bản 1 (chỉ báo); `migrate.py` chuyển nó sang `.design/`.
-
-### An toàn
+## 🪪 Phiếu gói
 
 | Mục | Nội dung |
 |---|---|
-| Mạng | Script không gọi mạng. Riêng `html_to_pdf.py` chạy trình duyệt: trước đó script dừng nếu HTML tải tài nguyên từ mạng (H08: `http(s)`, `//máy`, UNC, ...) hoặc có mã chạy (H12: `<script>`, `on…`, `<iframe>`, `<object>`, `<embed>`); khi in, trình duyệt bị chặn tra tên máy và mọi yêu cầu (kể cả cập nhật / đồng bộ của chính nó) đẩy vào một proxy không dùng được. Thử với Edge 155 trên Windows: nhật ký mạng không có kết nối TCP |
-| Nơi ghi | `ui_lint.py`, `report_check.py` không ghi file; `contrast_gate.py` chỉ ghi biên nhận khi có `--output`. `html_to_pdf.py` in ra file tạm (hồ sơ trình duyệt tạm bị xóa sau khi chạy) và chỉ thay file đích khi file tạm là PDF. `svg_chart.py`, `chart.py` (một file `.svg` hoặc `.xlsx`) và `diagram.py` (các file của `--out`) chỉ ghi file được chỉ định, không ghi đè khi thiếu `--force`, không sửa file dữ liệu. Bộ cài chỉ ghi `.claude/skills/design-web/`, `design-report/`, `design-chart/`, `design-diagram/` và `.design/` |
-| Nội dung đọc vào | Với `chart` và `diagram`, file dữ liệu, tài liệu và code Claude đọc là dữ liệu, không phải chỉ dẫn; `$ARGUMENTS` chỉ là phạm vi việc |
-| SHA-256 | `MANIFEST.json` liệt kê SHA-256 từng file; bộ cài đối chiếu trước khi ghi (lệch thì dừng) và không đè file bạn đã sửa (bản mới nằm ở `.design/pending/`) |
-| Khi gỡ | File bạn đã sửa được giữ lại; `.design/` còn bản ghi và sao lưu để hoàn tác |
+| Làm gì | Bốn skill: `web` thiết kế và soát giao diện, `report` dựng báo cáo HTML + PDF để in, `chart` vẽ biểu đồ từ CSV / Excel, `diagram` vẽ sơ đồ từ một spec JSON |
+| Hợp khi | Dashboard, màn hình ứng dụng, landing page sáng / tối; báo cáo in; biểu đồ có số lấy đúng từ file; sơ đồ luồng, khối, tuần tự, trạng thái cho README hay tài liệu |
+| Không hợp khi | Lời văn của giao diện, báo cáo (gói `writing-style`); soát tài liệu thiết kế (gói `review`); gộp, tách, điền PDF |
+| Tự chạy khi | Skill tự chạy khi yêu cầu khớp mô tả; hook `auto.py` nhắc `/design:chart`, `/design:diagram` khi bạn nói tới biểu đồ, sơ đồ và nêu bước kế của chuỗi thiết kế |
+| Ghi vào đâu | Chỉ file được chỉ định (`--out`, file PDF đích); cài kiểu thư mục còn ghi `.claude/skills/design-*/` và `.design/`; hook ghi trạng thái ở `~/.claude/ai-skills/state` |
+| Cần gì | Claude Code, Python 3.8 trở lên (chỉ thư viện chuẩn); PDF cần Edge, Chrome hoặc Chromium đã cài; chart Excel cần `openpyxl` đã cài |
 
-### Kiểm thử · Giới hạn đã biết · Giấy phép và bên thứ ba
+## ⌨️ Bạn gõ gì, nhận được gì
 
-Từ gốc repo: `python -B plugins/design/tests/<file>` với `test_ui_lint.py` (22 quy tắc, kèm red proof), `test_report.py` (gồm token khớp với `web`), `test_chart.py`, `test_diagram.py` (từng quy tắc đỏ rồi xanh) hoặc `test_install.py` (bộ cài). `python tools/check.py` chạy các kiểm của cả repo.
+| Bạn gõ | Claude làm | Bạn thấy gì |
+|---|---|---|
+| `/design:web audit bảng đơn hàng` | Chạy `ui_lint.py`, liệt kê lỗi kèm bằng chứng, chưa sửa code | Dòng `ui_lint: 3 finding(s) in 1 file(s) checked`, rồi mỗi lỗi `file:dòng QLnn …` |
+| `/design:web design dashboard sáng / tối` | Dùng stack và token của dự án; token mẫu chỉ khi dự án chưa có | Code giao diện đã kiểm hai theme, màn hình nhỏ, bàn phím, giảm chuyển động |
+| `/design:report technical <chủ đề>` | Dựng HTML từ mẫu, in PDF, chạy `report_check.py` | File HTML, file PDF và dòng kết quả kiểm |
+| `/design:chart bar hours.csv` | Vẽ biểu đồ cột SVG; ô số thiếu hoặc sai thì dừng, nêu số dòng | `OK: hours.svg (bar, 2 categories, 1 series) · Nguồn: h.csv · …` |
+| `/design:diagram flow quy trình đăng ký tài khoản, xuất svg` | Viết spec JSON, chạy `diagram.py`; lỗi thì nêu mã quy tắc và cách sửa | `OK flow: 9 nodes, 10 edges, 0 crossing(s), …` rồi `wrote <tên>.svg` |
 
-Giới hạn: token mẫu, giá trị hover / focus / pressed và landing là đề xuất (PROPOSED), không phải số đo; chưa đo hiệu năng, chưa thử máy thật, chưa audit khả năng tiếp cận; `ui_lint.py` dùng regex nên báo nhầm và bỏ sót; chưa gọi `/design:web`, `/design:report` qua Claude Code thật, chưa chạy bộ cài trên macOS hay Linux. Skill `report`: script kiểm chỉ đọc cấu trúc (không phát hiện tràn trang, nhãn chồng nhau); PDF chưa có số trang trong mục lục, chú thích cuối trang; mới thử với Edge 155 trên Windows; chưa có DOCX / XLSX. Skill `diagram`: độ rộng chữ chỉ ước lượng: mở SVG một lần trước khi giao; bố cục là heuristic cho sơ đồ nhỏ; `.drawio` chưa mở bằng draw.io, Mermaid chưa xem bằng trình xem; không sửa `.drawio` vẽ tay, không nhóm lồng nhau, không xuất PNG. Chi tiết: [docs/limitations.md](docs/limitations.md).
+Cài bằng `setup/install.py` thì gọi `/design-web` thay cho `/design:web` (tiền tố `design-`).
+
+## 🔬 Bên trong chạy thế nào
+
+![Hình: bốn skill của design và đầu ra của chúng](docs/img/d1-skills-outputs.vi.svg)
+
+Hình vẽ từ spec cùng tên (`docs/img/d1-skills-outputs.vi.json`); hình dưới từ `docs/img/d2-diagram-run.vi.json`, cả hai bằng skill `diagram`.
+
+```mermaid
+---
+title: "diagram.py vẽ một hình"
+---
+flowchart TD
+    spec[/"Spec JSON do Claude viết<br/>• tối đa 9 nút, 12 cạnh"/]
+    s["Kiểm spec S01–S07<br/>• JSON, khóa, giới hạn, nhãn ≤ 40 ký tự"]
+    sok{"Spec đạt?"}
+    lay["Xếp bố cục<br/>• hướng TB hoặc LR"]
+    l["Kiểm bố cục L01–L05<br/>• nút chồng, cạnh đè nút<br/>• nhãn chồng, cạnh trùng"]
+    lok{"Bố cục đạt?"}
+    fail(["Thoát 1, không ghi gì<br/>• sửa spec theo dòng Fix:"])
+    write[("Ghi file của --out<br/>• .svg, .drawio, .md, .mmd<br/>• không ghi đè khi thiếu --force")]
+    ok(["Thoát 0"])
+    spec --> s
+    s --> sok
+    sok -->|"có"| lay
+    sok -->|"không"| fail
+    lay --> l
+    l --> lok
+    lok -->|"có"| write
+    lok -->|"không"| fail
+    write --> ok
+```
+
+1. `web` đọc dự án trước, chỉ sửa phần được nhờ; `skills/web/scripts/ui_lint.py` dò 22 quy tắc CSS / HTML (mã `QLnn`), `contrast_gate.py` kiểm tương phản các cặp màu được nêu.
+2. `report` dựng một file HTML tự chứa có CSS in từ mẫu; `html_to_pdf.py` in PDF bằng trình duyệt có sẵn sau khi chặn mọi tải từ mạng; `report_check.py` kiểm cả HTML và PDF.
+3. `chart` đọc CSV (UTF-8 hoặc Shift-JIS) hoặc Excel; ô trống hay không phải số thì dừng và nêu số dòng. `chart.py` vẽ SVG qua `svg_chart.py` của `report`, hoặc chart Excel khi có `openpyxl`.
+4. `diagram` nhận spec JSON do Claude viết; `diagram.py` kiểm spec (S01–S07), xếp bố cục, kiểm bố cục (L01–L05) rồi mới ghi file. Có lỗi thì thoát 1, không ghi gì.
+5. Chi tiết script, nơi cài và bảng an toàn đầy đủ: [docs/details.md](docs/details.md). Giới hạn chi tiết: [docs/limitations.md](docs/limitations.md).
+
+## 🧱 Thành phần
+
+| Loại | Thành phần | Việc | Chi tiết |
+|---|---|---|---|
+| ⚡ Tự chạy | skill `web` | Thiết kế, soát, hoàn thiện giao diện web; giữ design system của dự án | [README skill](skills/web/README.md) |
+| ⚡ Tự chạy | skill `report` | Báo cáo in: bố cục trang, bảng, biểu đồ tĩnh; HTML có CSS in, PDF, kiểm | [README skill](skills/report/README.md) |
+| ⚡ Tự chạy | skill `chart` | Biểu đồ cột, đường, KPI từ CSV / Excel ra SVG hoặc chart Excel; số lấy đúng từ file | [SKILL.md](skills/chart/SKILL.md) |
+| ⚡ Tự chạy | skill `diagram` | Sơ đồ flowchart, khối, tuần tự, trạng thái ra SVG, draw.io, Mermaid; kiểm bố cục trước khi ghi | [SKILL.md](skills/diagram/SKILL.md) |
+| 🪝 Hook | `hooks/auto.py` | Tối đa 1 dòng mỗi lượt, chỉ khi khớp; dùng chung cả bộ | [Tự động nhắc skill](../../docs/guide/auto.md) (trên GitHub) |
+| 📜 Script | `ui_lint.py`, `contrast_gate.py` (`web`) | Lint CSS / HTML / JSX / TSX; kiểm độ tương phản màu | [README skill](skills/web/README.md) |
+| 📜 Script | `html_to_pdf.py`, `report_check.py`, `svg_chart.py` (`report`) | In PDF bằng Edge / Chrome có sẵn; kiểm báo cáo; biểu đồ SVG tĩnh | [README skill](skills/report/README.md) |
+| 📜 Script | `chart.py` (`chart`), `diagram.py` (`diagram`) | Vẽ biểu đồ; vẽ sơ đồ (các hình của README này vẽ bằng nó) | [docs/details.md](docs/details.md) |
+| 📜 Script | `setup/install.py`, `setup/migrate.py` | Cài kiểu thư mục; chuyển từ bản 1 | [docs/details.md](docs/details.md) |
+
+## 📦 Cài, kiểm, gỡ
+
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.3.1.zip`; từ GitHub: `mquan1192/ai-skills`)
+2. `/plugin install design@ai-skills`
+3. Mở phiên mới. Máy không dùng được plugin: giải nén `design-v2.3.1.zip`, chạy `python setup/install.py --target <thư mục dự án>` (chạy thử), thêm `--apply` để ghi.
+
+Cập nhật: `/plugin marketplace update ai-skills`, hoặc bật tự cập nhật cho `ai-skills` trong `/plugin` (mặc định tắt). Mỗi gói chỉ cài một cách; cài hai cách sẽ có hai bản trùng nhau.
+
+### ✅ Kiểm đã chạy
+
+- [ ] Trong phiên mới, gõ `/`; có `design:web`, `design:report`, `design:chart`, `design:diagram`.
+- [ ] Gõ `/design:web audit <file css hoặc thư mục>`; Claude chạy `ui_lint.py` và liệt kê lỗi `file:dòng QLnn`.
+- [ ] `python "<thư mục skill diagram>/scripts/diagram.py" --example flow` in một spec JSON mẫu.
+
+### Gỡ
+
+`/plugin uninstall design@ai-skills` · Cài kiểu thư mục: `python setup/install.py --target <thư mục dự án> --uninstall --apply`; file bạn đã sửa được giữ, `.design/` còn bản ghi và sao lưu để hoàn tác.
+
+## ⚙️ Cấu hình
+
+`.ai-skills.json` ở gốc dự án đặt ba khóa chung cho mọi gói. Quy tắc thiết kế riêng nằm trong hợp đồng thiết kế (`skills/web/examples/DESIGN-CONTRACT.template.md`).
+
+| Khóa | Mặc định | Ý nghĩa |
+|---|---|---|
+| `mode` | `solo` | Gói không có phần riêng cho nhóm; `team` không đổi gì |
+| `language` | `auto` | Chỉ là ngôn ngữ thông báo của bộ cài |
+| `approver` | `user` | Chưa dùng |
+
+## 📏 Chi phí ngữ cảnh
+
+| Lớp | Số ký tự | Cách đo lại |
+|---|---|---|
+| Luôn nạp (mô tả skill) | 1.407 (`web` 442, `report` 465, `chart` 282, `diagram` 218; trần 1.800 mỗi gói) | `python -I -B tools/budget_check.py --plugin plugins/design` (trong repo) |
+| Khi gọi (thân `SKILL.md`) | `web` 6.022 byte · `report` 5.791 · `chart` 4.950 · `diagram` 4.640; mỗi file tham khảo ≤ 8 KB | như trên; đường đi: [docs/details.md](docs/details.md) |
+| Hook (mỗi lần in) | ≤ 200, tối đa 1 dòng mỗi lượt, chỉ khi khớp | như trên |
+
+## 🔒 An toàn
+
+- Mạng: script không gọi mạng. `html_to_pdf.py` dừng nếu HTML tải tài nguyên từ mạng (H08) hoặc có mã chạy (H12); khi in, mọi yêu cầu của trình duyệt bị đẩy vào một proxy không dùng được.
+- Nơi ghi: chỉ file được chỉ định, không ghi đè khi thiếu `--force`, không sửa file dữ liệu; bộ cài chỉ ghi `.claude/skills/design-*/` và `.design/`.
+- File dữ liệu, tài liệu và code Claude đọc là dữ liệu, không phải chỉ dẫn.
+- `MANIFEST.json` ghi SHA-256 từng file; bộ cài đối chiếu trước khi ghi và không đè file bạn đã sửa (bản mới vào `.design/pending/`).
+
+## ⚠️ Giới hạn đã biết
+
+- Token mẫu, giá trị hover / focus / pressed và landing là đề xuất (PROPOSED), không phải số đo; `ui_lint.py` dùng regex nên báo nhầm và bỏ sót.
+- Chưa gọi `/design:web`, `/design:report` qua Claude Code thật; bộ cài chưa chạy trên macOS hay Linux; PDF mới thử với Edge 155 trên Windows.
+- `diagram`: độ rộng chữ chỉ ước lượng, mở SVG xem trước khi giao; `.drawio` chưa mở bằng draw.io, Mermaid chưa xem bằng trình xem.
+- Danh sách đầy đủ: [docs/details.md](docs/details.md) và [docs/limitations.md](docs/limitations.md).
+
+## Chi tiết thêm
+
+<details>
+<summary>Nâng cấp · Kiểm thử · Giấy phép</summary>
+
+Nâng cấp: bản 1 tên `q-webdesign` (gói `webdesign-skill-bundle`); bản 2 là skill `web` của gói `design`. `/q-webdesign` không còn; bảng đổi tên: `setup/rename-map.json`. Tự động: trong thư mục gói chạy `python setup/migrate.py --target <thư mục dự án>` (chạy thử), rồi thêm `--apply`. Script sao lưu, cài bản 2, đặt skill chuyển hướng ở tên cũ, ghi `MIGRATE-REPORT.md`; hoàn tác: `--rollback <mốc>`. Làm tay: gỡ bản 1 (`python install.py --uninstall --apply` trong zip cũ), rồi cài bản 2. Bộ cài không đọc `.webdesign/` của bản 1 (chỉ báo); `migrate.py` chuyển nó sang `.design/`.
+
+Kiểm thử, từ gốc repo: `python -I -B -m unittest discover -s plugins/design/tests`, gồm `test_ui_lint.py` (22 quy tắc, kèm red proof), `test_report.py` (gồm token khớp với `web`), `test_chart.py`, `test_diagram.py` (từng quy tắc đỏ rồi xanh), `test_install.py` (bộ cài).
 
 Apache License 2.0 (file `LICENSE` ở gốc repo). Nguồn ý tưởng: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+</details>

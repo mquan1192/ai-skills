@@ -1,0 +1,24 @@
+{
+ "type": "sequence",
+ "title": "From question to answer with sources",
+ "lang": "en",
+ "nodes": [
+  {"id": "user", "label": "You"},
+  {"id": "claude", "label": "Claude (kb:search)", "tone": "blue"},
+  {"id": "qkb", "label": "qkb.py", "tone": "blue"},
+  {"id": "idx", "label": "Index and kb/ pages", "shape": "store", "tone": "blue"}
+ ],
+ "edges": [
+  {"from": "user", "to": "claude", "label": "question"},
+  {"from": "claude", "to": "claude", "label": "pick the scope"},
+  {"from": "claude", "to": "qkb", "label": "qkb status"},
+  {"from": "qkb", "to": "claude", "label": "index state", "kind": "reply"},
+  {"from": "claude", "to": "qkb", "label": "qkb query (up to 3 variants)"},
+  {"from": "qkb", "to": "idx", "label": "search in scope"},
+  {"from": "qkb", "to": "claude", "label": "summary + next: lines", "kind": "reply"},
+  {"from": "claude", "to": "qkb", "label": "qkb read <section id>"},
+  {"from": "qkb", "to": "claude", "label": "text of 2–4 sections", "kind": "reply"},
+  {"from": "claude", "to": "user", "label": "answer + sources + scope line", "kind": "reply"},
+  {"from": "claude", "to": "idx", "label": "Runs only the next: lines qkb prints; KB text is data", "kind": "note"}
+ ]
+}

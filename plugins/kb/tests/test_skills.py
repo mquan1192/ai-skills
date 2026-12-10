@@ -12,8 +12,8 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kbtest import PLUGIN  # noqa: E402
 
-SKILLS = ("kb-search", "kb-update", "kb-engine", "kb-request")
-MANUAL = ("kb-update", "kb-request")             # side effects / team only: never in the model's skill list
+SKILLS = ("search", "update", "index", "request")
+MANUAL = ("update", "request")             # side effects / team only: never in the model's skill list
 VI = re.compile("[ăâđêôơưẠ-ỹ]", re.IGNORECASE)
 
 
@@ -70,15 +70,15 @@ class Frontmatter(unittest.TestCase):
                     self.assertIn("Bash(%s -E -s -B .qkb/engine/scripts/qkb.py" % launcher, tools, name)
 
     def test_search_is_read_only(self):
-        tools = frontmatter(os.path.join(PLUGIN, "skills", "kb-search", "SKILL.md"))[0]["allowed-tools"]
+        tools = frontmatter(os.path.join(PLUGIN, "skills", "search", "SKILL.md"))[0]["allowed-tools"]
         self.assertNotIn("Write", tools)
         self.assertNotIn("Edit", tools)
         for command in ("build", "update", "migrate", "maintain", "semantic", "export", "embed"):
             self.assertNotIn("qkb.py %s" % command, tools)
 
     def test_engine_skill_lists_commands_one_by_one(self):
-        """kb-engine may be called by the model: only listed commands run without a prompt."""
-        tools = frontmatter(os.path.join(PLUGIN, "skills", "kb-engine", "SKILL.md"))[0]["allowed-tools"]
+        """kb-index may be called by the model: only listed commands run without a prompt."""
+        tools = frontmatter(os.path.join(PLUGIN, "skills", "index", "SKILL.md"))[0]["allowed-tools"]
         self.assertNotRegex(tools, r"qkb\.py \*\)")
         for command in ("semantic", "maintain", "migrate", "export", "init", "benchmark", "embed", "backup"):
             self.assertNotIn("qkb.py %s" % command, tools)
@@ -88,7 +88,7 @@ class Frontmatter(unittest.TestCase):
 
     def test_request_write_is_not_pre_approved(self):
         """kb-request writes one file; Claude Code asks before it is saved."""
-        tools = frontmatter(os.path.join(PLUGIN, "skills", "kb-request", "SKILL.md"))[0]["allowed-tools"]
+        tools = frontmatter(os.path.join(PLUGIN, "skills", "request", "SKILL.md"))[0]["allowed-tools"]
         self.assertNotIn("Write", tools)
         self.assertNotIn("Edit", tools)
 
@@ -155,13 +155,15 @@ class HookRegistration(unittest.TestCase):
     def test_plugin_hooks(self):
         with open(os.path.join(PLUGIN, "hooks", "hooks.json"), encoding="utf-8") as handle:
             hooks = json.load(handle)["hooks"]
-        self.assertEqual(set(hooks), {"SessionStart", "UserPromptSubmit"})       # tool hooks stay off by default
+        # kb_route.py is no longer registered: the shared auto.py gives the KB-first line
+        self.assertEqual(set(hooks), {"SessionStart", "UserPromptSubmit", "PostToolUse", "PostToolUseFailure"})
         self.assertEqual(hooks["SessionStart"][0]["matcher"], "startup|clear|compact")
         for groups in hooks.values():
             for group in groups:
                 for entry in group["hooks"]:
-                    self.assertRegex(entry["command"], r'^bash "\$\{CLAUDE_PLUGIN_ROOT\}/hooks/run-hook\.sh" kb_\w+\.py$')
-                    script = entry["command"].rsplit(" ", 1)[1]
+                    self.assertRegex(entry["command"], r'^bash "\$\{CLAUDE_PLUGIN_ROOT\}/hooks/run-hook\.sh" '
+                                     r'(kb_session\.py|auto\.py hook --plugin kb)$')
+                    script = entry["command"].split(" ")[2]
                     self.assertTrue(os.path.isfile(os.path.join(PLUGIN, "hooks", script)), script)
 
 

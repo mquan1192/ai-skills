@@ -40,7 +40,7 @@ PROPOSED starting material in `tokens/` (semantic CSS, light / dark palettes, mo
 
 ## Scripts
 
-From the project root with the Bash tool. `<skill dir>` below is this skill's folder: the "Base directory" shown when the skill loaded. Use the first of `python`, `python3`, `py -3` that runs.
+From the project root with the Bash tool. Run Python with the first of `python`, `python3`, `py -3` that works; `<skill dir>` is this skill's folder.
 
 - `python "<skill dir>/scripts/ui_lint.py" PATH [PATH ...]` prints `file:line QLnn rule: message` (22 hint rules; `--list-rules`, `--warn-only`, `--ignore`); exit 1 = findings.
 - `python "<skill dir>/scripts/contrast_gate.py" input.json --output receipt.json` checks the colour pairs in the JSON ([format](references/contrast-gate.md)); writes only the receipt.

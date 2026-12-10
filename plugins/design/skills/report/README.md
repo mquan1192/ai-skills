@@ -95,7 +95,7 @@ Khác:
 Cần: Claude Code; Python 3.8+ cho script; Edge, Chrome hoặc Chromium đã cài để xuất PDF.
 
 **Cài riêng gói `design`** (cả `report` và `web` đi cùng gói):
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.2.0.zip`; từ GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install design@ai-skills`
 3. Mở phiên mới; gõ `/`, tìm `design:report`.
 

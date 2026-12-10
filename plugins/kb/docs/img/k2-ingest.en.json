@@ -1,0 +1,28 @@
+{
+ "type": "flow",
+ "title": "Ingest a new document into the KB",
+ "direction": "TB",
+ "lang": "en",
+ "nodes": [
+  {"id": "src", "label": "New document", "shape": "start", "tone": "blue"},
+  {"id": "chg", "label": "qkb changes", "items": ["lists new, changed, deleted files only", "writes nothing"], "tone": "blue"},
+  {"id": "wr", "label": "Write pages to staging", "items": ["lock the document, policy check", "INDEX.md, _sources.md"], "tone": "blue"},
+  {"id": "pre", "label": "Count broken links", "items": ["qkb verify --links (before)"], "tone": "blue"},
+  {"id": "cp", "label": "Save live copy, publish", "items": ["_rollback/<time>/", "qkb update"], "tone": "blue"},
+  {"id": "post", "label": "Check links again", "items": ["qkb verify --links (after)"], "tone": "blue"},
+  {"id": "dec", "label": "More broken?", "shape": "decision", "tone": "blue"},
+  {"id": "rb", "label": "Roll back", "shape": "end", "tone": "blue"},
+  {"id": "ver", "label": "New KB version", "shape": "end", "tone": "blue"}
+ ],
+ "edges": [
+  {"from": "src", "to": "chg"},
+  {"from": "chg", "to": "wr"},
+  {"from": "wr", "to": "pre"},
+  {"from": "pre", "to": "cp"},
+  {"from": "cp", "to": "post"},
+  {"from": "post", "to": "dec"},
+  {"from": "dec", "to": "rb", "label": "yes"},
+  {"from": "dec", "to": "ver", "label": "no"}
+ ],
+ "note": "Roll back: no version number, locks and requests kept. New version: YYYY.MM.DD-NN + changelog."
+}

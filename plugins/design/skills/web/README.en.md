@@ -86,7 +86,7 @@ Input: the project's frontend code, its tokens and design notes. Output: changes
 Needs: Claude Code. Python 3.8+ only for the two scripts.
 
 **The `design` plugin alone** (`web` and `report` come together):
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.2.0.zip`; from GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install design@ai-skills`
 3. Open a new session. Check: type `/` and look for `design:web`; type `/design:web audit <css file or folder>` → Claude runs `ui_lint.py` and lists findings as `file:line QLnn`.
 

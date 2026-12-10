@@ -1,0 +1,101 @@
+{
+ "type": "flow",
+ "title": "Thay đổi nhỏ có kiểm của code:change",
+ "direction": "TB",
+ "lang": "vi",
+ "nodes": [
+  {
+   "id": "req",
+   "label": "Yêu cầu, ticket",
+   "shape": "start"
+  },
+  {
+   "id": "done",
+   "label": "Danh sách điều kiện xong",
+   "items": [
+    "mỗi mục kiểm được",
+    "chưa rõ thì hỏi một lần"
+   ]
+  },
+  {
+   "id": "keep",
+   "label": "Giữ cách so sánh",
+   "items": [
+    "git, hoặc bản sao thư mục"
+   ]
+  },
+  {
+   "id": "edit",
+   "label": "Sửa nhỏ nhất",
+   "items": [
+    "theo phong cách của dự án",
+    "phần làm tắt ghi shortcut:"
+   ]
+  },
+  {
+   "id": "checks",
+   "label": "Chạy kiểm của dự án",
+   "items": [
+    "test, build, lint"
+   ]
+  },
+  {
+   "id": "scan",
+   "label": "Quét shortcut:",
+   "items": [
+    "shortcuts.py"
+   ]
+  },
+  {
+   "id": "ok",
+   "label": "Kiểm và quét đạt?",
+   "shape": "decision"
+  },
+  {
+   "id": "report",
+   "label": "Báo cáo",
+   "shape": "end",
+   "items": [
+    "điều kiện xong kèm bằng chứng"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "req",
+   "to": "done"
+  },
+  {
+   "from": "done",
+   "to": "keep"
+  },
+  {
+   "from": "keep",
+   "to": "edit"
+  },
+  {
+   "from": "edit",
+   "to": "checks"
+  },
+  {
+   "from": "checks",
+   "to": "scan"
+  },
+  {
+   "from": "scan",
+   "to": "ok"
+  },
+  {
+   "from": "ok",
+   "to": "report",
+   "label": "có"
+  },
+  {
+   "from": "ok",
+   "to": "edit",
+   "label": "không",
+   "style": "dashed"
+  }
+ ],
+ "note": "Nguồn: skills/change/SKILL.md. shortcuts.py thoát 1 khi một shortcut: thiếu lý do."
+}

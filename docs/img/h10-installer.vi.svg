@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="672" height="1071" viewBox="0 0 672 1071" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="vi">
+<title id="dt">Bộ cài có hoàn tác</title>
+<desc id="dd">flow diagram: 9 nodes, 8 edges</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">Bộ cài có hoàn tác</text>
+<polyline points="261.8,117.2 261.8,197.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="261.8,267.2 261.8,347.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="261.8,423.2 261.8,471.2 115.6,471.2 115.6,530.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="340.8,385.2 407.9,385.2 407.9,519.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="407.9,589.2 407.9,669.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="407.9,739.2 407.9,819.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="407.9,895.2 407.9,943.2 281.2,943.2 281.2,991.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="510.6,857.2 534.8,857.2 534.8,991.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<rect x="145.2" y="69.2" width="233.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="261.8" y="98.1" font-size="14" text-anchor="middle" fill="#1F2933">install.py --target &lt;dự án&gt;</text>
+<rect x="171.8" y="197.2" width="180.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="261.8" y="224.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Chạy thử: in kế hoạch</text>
+<line x1="181.8" y1="232.9" x2="341.8" y2="232.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="189.8" y="250.5" font-size="13" text-anchor="start" fill="#1F2933">• không ghi gì</text>
+<polygon points="261.8,347.2 340.8,385.2 261.8,423.2 182.8,385.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="261.8" y="390.1" font-size="14" text-anchor="middle" fill="#1F2933">Có --apply?</text>
+<rect x="32.0" y="530.2" width="167.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="115.5" y="559.1" font-size="14" text-anchor="middle" fill="#1F2933">Dừng, không ghi</text>
+<rect x="255.0" y="519.2" width="306.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="408.0" y="546.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Sao lưu</text>
+<line x1="265.0" y1="554.9" x2="551.0" y2="554.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="273.0" y="572.6" font-size="13" text-anchor="start" fill="#1F2933">• &lt;thư mục trạng thái&gt;/backup/&lt;thời điểm&gt;/</text>
+<rect x="256.0" y="669.2" width="304.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="408.0" y="696.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Ghi file</text>
+<line x1="266.0" y1="704.9" x2="550.0" y2="704.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="274.0" y="722.6" font-size="13" text-anchor="start" fill="#1F2933">• giữ file bạn đã sửa (so ba chiều SHA-256)</text>
+<polygon points="408.0,819.2 510.5,857.2 408.0,895.2 305.5,857.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="408.0" y="862.1" font-size="14" text-anchor="middle" fill="#1F2933">Lỗi giữa chừng?</text>
+<rect x="189.2" y="991.2" width="184.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="281.2" y="1020.1" font-size="14" text-anchor="middle" fill="#1F2933">Hoàn tác từng byte</text>
+<rect x="429.2" y="991.2" width="211.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="534.8" y="1020.1" font-size="14" text-anchor="middle" fill="#1F2933">Ghi install-record.json</text>
+<rect x="267.8" y="436.8" width="43.7" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="289.6" y="450.8" font-size="12" text-anchor="middle" fill="#1F2933">không</text>
+<rect x="362.6" y="360.4" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="374.3" y="374.4" font-size="12" text-anchor="middle" fill="#1F2933">có</text>
+<rect x="413.9" y="908.8" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="425.7" y="922.8" font-size="12" text-anchor="middle" fill="#1F2933">có</text>
+<rect x="540.8" y="913.8" width="43.7" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="562.6" y="927.8" font-size="12" text-anchor="middle" fill="#1F2933">không</text>
+</svg>

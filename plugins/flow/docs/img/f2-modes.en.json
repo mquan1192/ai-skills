@@ -1,0 +1,127 @@
+{
+ "type": "block",
+ "title": "Solo and team",
+ "direction": "LR",
+ "lang": "en",
+ "order": "input",
+ "groups": [
+  {
+   "id": "team",
+   "label": "mode: team"
+  },
+  {
+   "id": "data",
+   "label": "Card data"
+  },
+  {
+   "id": "solo",
+   "label": "mode: solo (default)"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "docs",
+   "label": "DOCS",
+   "group": "team",
+   "items": [
+    "installs into shared",
+    "and protected paths"
+   ],
+   "tone": "green"
+  },
+  {
+   "id": "lead",
+   "label": "LEAD",
+   "group": "team",
+   "items": [
+    "writes cards, sends tickets",
+    "the only release gate"
+   ],
+   "tone": "green"
+  },
+  {
+   "id": "build",
+   "label": "BUILD",
+   "group": "team",
+   "items": [
+    "baseline, edit, gate",
+    "freeze"
+   ],
+   "tone": "green"
+  },
+  {
+   "id": "rev",
+   "label": "REVIEW",
+   "group": "team",
+   "items": [
+    "reads the frozen version",
+    "returns PASS / FAIL to LEAD"
+   ],
+   "tone": "green"
+  },
+  {
+   "id": "cards",
+   "label": "Card folder",
+   "shape": "store",
+   "group": "data",
+   "items": [
+    "CARD.md, baseline.manifest",
+    "tickets H-NN, receipts/"
+   ],
+   "tone": "green"
+  },
+  {
+   "id": "sub",
+   "label": "Review sub-agent",
+   "group": "solo",
+   "items": [
+    "Read, Grep, Glob only",
+    "--agent subagent:<model>"
+   ],
+   "tone": "green"
+  },
+  {
+   "id": "one",
+   "label": "One SOLO session",
+   "group": "solo",
+   "items": [
+    "/flow:card does every step",
+    "edits in place, in the zones"
+   ],
+   "tone": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "one",
+   "to": "sub",
+   "label": "digest"
+  },
+  {
+   "from": "lead",
+   "to": "build",
+   "label": "ticket"
+  },
+  {
+   "from": "build",
+   "to": "rev",
+   "label": "frozen ticket"
+  },
+  {
+   "from": "lead",
+   "to": "docs",
+   "label": "install request"
+  },
+  {
+   "from": "one",
+   "to": "cards",
+   "style": "dashed"
+  },
+  {
+   "from": "lead",
+   "to": "cards",
+   "style": "dashed"
+  }
+ ],
+ "note": "Switch mode: key mode in .workflow/workflow.config.json; team also needs --init-data --mode team."
+}

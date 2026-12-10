@@ -1,0 +1,127 @@
+{
+ "type": "block",
+ "title": "Bốn skill của design, bốn loại đầu ra",
+ "direction": "LR",
+ "lang": "vi",
+ "order": "input",
+ "groups": [
+  {
+   "id": "skills",
+   "label": "Skill và script"
+  },
+  {
+   "id": "outs",
+   "label": "Đầu ra"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "web",
+   "label": "web",
+   "items": [
+    "ui_lint.py",
+    "contrast_gate.py"
+   ],
+   "group": "skills",
+   "tone": "amber"
+  },
+  {
+   "id": "report",
+   "label": "report",
+   "items": [
+    "report_check.py",
+    "html_to_pdf.py",
+    "svg_chart.py"
+   ],
+   "group": "skills",
+   "tone": "amber"
+  },
+  {
+   "id": "chart",
+   "label": "chart",
+   "items": [
+    "chart.py"
+   ],
+   "group": "skills",
+   "tone": "amber"
+  },
+  {
+   "id": "diagram",
+   "label": "diagram",
+   "items": [
+    "diagram.py"
+   ],
+   "group": "skills",
+   "tone": "amber"
+  },
+  {
+   "id": "oweb",
+   "label": "Giao diện web",
+   "shape": "store",
+   "items": [
+    "code giao diện của dự án",
+    "danh sách lỗi file:dòng QLnn"
+   ],
+   "group": "outs",
+   "tone": "amber"
+  },
+  {
+   "id": "orep",
+   "label": "Báo cáo in",
+   "shape": "store",
+   "items": [
+    "HTML tự chứa",
+    "PDF qua Edge / Chrome có sẵn"
+   ],
+   "group": "outs",
+   "tone": "amber"
+  },
+  {
+   "id": "ochart",
+   "label": "Biểu đồ",
+   "shape": "store",
+   "items": [
+    "SVG",
+    "chart Excel (.xlsx)"
+   ],
+   "group": "outs",
+   "tone": "amber"
+  },
+  {
+   "id": "odia",
+   "label": "Sơ đồ",
+   "shape": "store",
+   "items": [
+    "SVG, draw.io",
+    "Mermaid (.md, .mmd)"
+   ],
+   "group": "outs",
+   "tone": "amber"
+  }
+ ],
+ "edges": [
+  {
+   "from": "web",
+   "to": "oweb"
+  },
+  {
+   "from": "report",
+   "to": "orep"
+  },
+  {
+   "from": "chart",
+   "to": "ochart"
+  },
+  {
+   "from": "diagram",
+   "to": "odia"
+  },
+  {
+   "from": "chart",
+   "to": "report",
+   "label": "dùng svg_chart.py",
+   "style": "dashed"
+  }
+ ],
+ "note": "Nguồn: SKILL.md của bốn skill. Mỗi skill gọi riêng và chỉ nạp file của nó."
+}

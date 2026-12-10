@@ -1,0 +1,101 @@
+{
+ "type": "flow",
+ "title": "A small checked change with code:change",
+ "direction": "TB",
+ "lang": "en",
+ "nodes": [
+  {
+   "id": "req",
+   "label": "Request, ticket",
+   "shape": "start"
+  },
+  {
+   "id": "done",
+   "label": "Done list",
+   "items": [
+    "each item can be checked",
+    "unclear: ask once"
+   ]
+  },
+  {
+   "id": "keep",
+   "label": "Keep a way to compare",
+   "items": [
+    "git, or a copy of the folders"
+   ]
+  },
+  {
+   "id": "edit",
+   "label": "Smallest change",
+   "items": [
+    "in the project's style",
+    "shortcuts marked shortcut:"
+   ]
+  },
+  {
+   "id": "checks",
+   "label": "Run the project's checks",
+   "items": [
+    "tests, build, lint"
+   ]
+  },
+  {
+   "id": "scan",
+   "label": "Scan shortcut: lines",
+   "items": [
+    "shortcuts.py"
+   ]
+  },
+  {
+   "id": "ok",
+   "label": "Checks and scan pass?",
+   "shape": "decision"
+  },
+  {
+   "id": "report",
+   "label": "Report",
+   "shape": "end",
+   "items": [
+    "done items with evidence"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "req",
+   "to": "done"
+  },
+  {
+   "from": "done",
+   "to": "keep"
+  },
+  {
+   "from": "keep",
+   "to": "edit"
+  },
+  {
+   "from": "edit",
+   "to": "checks"
+  },
+  {
+   "from": "checks",
+   "to": "scan"
+  },
+  {
+   "from": "scan",
+   "to": "ok"
+  },
+  {
+   "from": "ok",
+   "to": "report",
+   "label": "yes"
+  },
+  {
+   "from": "ok",
+   "to": "edit",
+   "label": "no",
+   "style": "dashed"
+  }
+ ],
+ "note": "Source: skills/change/SKILL.md. shortcuts.py exits 1 when a shortcut: has no reason."
+}

@@ -3,7 +3,10 @@
 Run from the plugin folder: python -I -B tests/red_proof_style_remind.py
 Each mutant is a copy of the plugin in a temporary folder with one change in the hook:
   substring   keywords match as plain text again (v1 behaviour: "chat" finds "chatbot")
-  every-turn  the once-per-session check is removed
+  every-turn  the once-per-session check (prompt) and the once-per-file check (file) are removed
+  no-compact  a compact no longer starts the reminders again
+  no-shell    Bash / PowerShell commands are ignored again (2.2.0 behaviour)
+  no-fresh    a shell command that only names an old file also reminds
   no-limit    lines are no longer cut at 160 characters and the tables are not checked for length
   fixed-vi    the language setting is ignored (always vi)
   shared-dir  the state folder is the same for every user again (<temp>/ai-skills/writing-style)
@@ -21,8 +24,12 @@ import tempfile
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MUTANTS = {
     "substring": [("    if _CJK.search(k):\n", "    if True:\n")],
-    "every-turn": [("        if seen.get(\"prompt\"):\n            return \"\"\n", ""),
-                   ("    if seen.get(\"file\"):\n        return \"\"\n", "")],
+    "every-turn": [("        if repeat_mode(settings, PROMPT_REPEAT) == \"session\" and seen.get(\"prompt\"):\n"
+                    "            return \"\"\n", ""),
+                   ("        docs = [d for d in docs if file_key(d[0]) not in done]\n", "        docs = list(docs)\n")],
+    "no-compact": [("                state.forget(sid)\n", "                pass\n")],
+    "no-shell": [('SHELL_TOOLS = ("Bash", "PowerShell")', "SHELL_TOOLS = ()")],
+    "no-fresh": [("and now - info.st_mtime <= FRESH_SECONDS", "and now > 0")],
     "no-limit": [("    return line if len(line) <= MAX_LINE else", "    return line if True else"),
                  ("MAX_LINE = 160", "MAX_LINE = 100000")],
     "fixed-vi": [("        language = config.resolve_language(cfg[\"language\"], prompt)\n",

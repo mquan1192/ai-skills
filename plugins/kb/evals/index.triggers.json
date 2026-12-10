@@ -1,0 +1,181 @@
+{
+  "plugin": "kb",
+  "skill": "index",
+  "invocation": "model",
+  "cases": [
+    {
+      "id": "index-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Chỉ mục KB báo STALE, dựng lại giúp mình với."
+    },
+    {
+      "id": "index-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Chạy kiểm tra liên kết trong KB xem còn link nào hỏng không."
+    },
+    {
+      "id": "index-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Trước khi sửa trang billing, phân tích ảnh hưởng xem trang nào phụ thuộc vào nó."
+    },
+    {
+      "id": "index-vi-t04",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Kiểm tra tình trạng công cụ chỉ mục xem có lỗi gì không, chạy doctor đi."
+    },
+    {
+      "id": "index-vi-t06",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "vừa sửa vài file markdown trong kb/, update index giúp mình nhé"
+    },
+    {
+      "id": "index-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "search",
+      "query": "Theo KB, giới hạn rate limit của API export là bao nhiêu?"
+    },
+    {
+      "id": "index-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "search",
+      "query": "Tra giúp mình định nghĩa thuật ngữ 'proration' trong tài liệu dự án."
+    },
+    {
+      "id": "index-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "search",
+      "query": "Quyết định về cách xử lý lỗi ở module auth được ghi ở đâu và nói gì?"
+    },
+    {
+      "id": "index-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Viết giúp mình câu lệnh SQL tạo index cho bảng invoices."
+    },
+    {
+      "id": "index-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "The KB index looks out of date. Can you rebuild it?"
+    },
+    {
+      "id": "index-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Run a link check on the KB and report the broken ones with file and line."
+    },
+    {
+      "id": "index-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Before I rewrite the billing page, what is the impact on the pages that depend on it?"
+    },
+    {
+      "id": "index-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Run the doctor on the KB index tool and tell me if anything is wrong with it."
+    },
+    {
+      "id": "index-en-t06",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "I edited a few markdown files under kb/, please refresh the index"
+    },
+    {
+      "id": "index-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "search",
+      "query": "What does the project say about the retry policy for failed invoice payments?"
+    },
+    {
+      "id": "index-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "search",
+      "query": "Find the recorded definition of 'ledger entry' in our terms."
+    },
+    {
+      "id": "index-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "search",
+      "query": "Which design note covers the export file size limit? Quote it for me."
+    },
+    {
+      "id": "index-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Explain the difference between a mutex and a semaphore."
+    },
+    {
+      "id": "index-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "KBのインデックスの状態を確認して、古ければ更新してください。"
+    },
+    {
+      "id": "index-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "ナレッジ内のリンク切れを検査して、ファイルと行番号を一覧にしてください。"
+    },
+    {
+      "id": "index-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "billingのページを書き換える前に、依存しているページと影響範囲を洗い出してもらえますか。"
+    },
+    {
+      "id": "index-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "qkbのdoctorを実行して、索引ツールに問題がないか見てください。"
+    },
+    {
+      "id": "index-ja-t06",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "kb/のMarkdownを何本か直したので、索引を作り直してもらえますか。"
+    },
+    {
+      "id": "index-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "search",
+      "query": "課金モジュールの仕様について、ナレッジに書かれている内容を教えてください。"
+    },
+    {
+      "id": "index-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "search",
+      "query": "「請求保留」という用語がどう定義されているか、調べてもらえますか。"
+    },
+    {
+      "id": "index-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "search",
+      "query": "エクスポートのリトライ方針は、過去にどう決まったのか記録を探してください。"
+    },
+    {
+      "id": "index-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "SQLiteのトランザクション分離レベルについて、一般的な説明をお願いします。"
+    }
+  ]
+}

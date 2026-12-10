@@ -44,14 +44,14 @@
       "lang": "vi",
       "should_trigger": false,
       "query": "Rút gọn đoạn văn này giúp mình cho dễ đọc hơn: \"Chúng tôi xin thông báo hệ thống sẽ bảo trì vào tối nay.\"",
-      "near": "writing-style"
+      "near": "check"
     },
     {
       "id": "digest-vi-n02",
       "lang": "vi",
       "should_trigger": false,
       "query": "Sửa lại câu chữ email này cho lịch sự hơn trước khi gửi đối tác.",
-      "near": "writing-style"
+      "near": "check"
     },
     {
       "id": "digest-vi-n03",
@@ -108,14 +108,14 @@
       "lang": "en",
       "should_trigger": false,
       "query": "Shorten this paragraph so it reads better: \"We would like to inform you that maintenance is planned tonight.\"",
-      "near": "writing-style"
+      "near": "check"
     },
     {
       "id": "digest-en-n02",
       "lang": "en",
       "should_trigger": false,
       "query": "Polish the wording of this email before I send it to the client.",
-      "near": "writing-style"
+      "near": "check"
     },
     {
       "id": "digest-en-n03",
@@ -172,14 +172,14 @@
       "lang": "ja",
       "should_trigger": false,
       "query": "この段落をもっと短く読みやすくしてください:「本日夜にメンテナンスを予定しております。」",
-      "near": "writing-style"
+      "near": "check"
     },
     {
       "id": "digest-ja-n02",
       "lang": "ja",
       "should_trigger": false,
       "query": "お客様に送る前に、このメールの文面を丁寧に直してください。",
-      "near": "writing-style"
+      "near": "check"
     },
     {
       "id": "digest-ja-n03",

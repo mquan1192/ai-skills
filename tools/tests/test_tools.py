@@ -8,8 +8,19 @@ import unittest
 
 import helpers
 
+# finding codes and internal work-batch labels do not belong in a public repository
+REVIEW_CODES = re.compile(r"\bF-\d{2}\b|\(W\d\b|\bW\d part\b|\btest_f\d{2}_|\bcard \d{3}\b", re.IGNORECASE)
+# labels of internal plans and reviews; case-sensitive and never a quoted "c4", so the rule ids C1..C9 of the
+# code plugin and its result key "c4" stay allowed
+PLAN_CODES = re.compile(r"TARGET-PLAN|\b[FG]-\d\b|(?<![\"'])\bc4\b(?![\"'])|\(A\d")
+
+
+def has_review_code(line):
+    return bool(REVIEW_CODES.search(line) or PLAN_CODES.search(line))
+
+
 GOOD_SKILL = """---
-name: kb-search
+name: search
 description: "Tra cứu KB kèm nguồn. Dùng khi hỏi về dự án. | Look up the KB with sources. Use for project questions."
 ---
 
@@ -43,17 +54,17 @@ class Tools(unittest.TestCase):
     # ------------------------------------------------------------ red proofs
     def test_frontmatter_red(self):
         root = helpers.copy_repo(self)
-        skill = os.path.join(root, "plugins", "kb", "skills", "kb-search", "SKILL.md")
+        skill = os.path.join(root, "plugins", "kb", "skills", "search", "SKILL.md")
         helpers.write(skill, GOOD_SKILL)
         self.assert_ok("frontmatter_check.py", root=root)
-        helpers.replace_in(skill, "name: kb-search", "name: search")
+        helpers.replace_in(skill, "name: search", "name: kb-search")
         self.assert_fail("frontmatter_check.py", root, expect="differs from the folder name")
         helpers.write(skill, GOOD_SKILL.replace("Tra cứu KB kèm nguồn. Dùng khi hỏi về dự án. | ", ""))
         self.assert_fail("frontmatter_check.py", root, expect="ERROR")
 
     def test_budget_red(self):
         root = helpers.copy_repo(self)
-        skill = os.path.join(root, "plugins", "kb", "skills", "kb-search", "SKILL.md")
+        skill = os.path.join(root, "plugins", "kb", "skills", "search", "SKILL.md")
         helpers.write(skill, GOOD_SKILL)
         self.assert_ok("budget_check.py", root=root)
         long_desc = "Tra cứu KB. | " + "x" * 600
@@ -188,9 +199,59 @@ class Tools(unittest.TestCase):
         _code, out = helpers.run_tool("check.py", "--root", root, "--no-tests", "--require-terms", "--terms", terms)
         self.assertIn("hooks: OK", out)
 
+    def test_review_code_patterns_catch_plan_labels_but_not_rule_ids(self):
+        # red proof of the patterns: each planted label is caught, each ordinary text stays allowed
+        for line in ("# fix F-12 here", "(card 136)", "(W2 part)", "part A (TARGET-PLAN A6)", "# G-1: two parts",
+                     "# F-1 (review)", "# c4 eval: report", "# switches (A2)"):
+            self.assertTrue(has_review_code(line), line)
+        for line in ('rules.append(("C4", "PASS", "c4"))', '"c4_fail": "FAIL C4 Fix: hint"', 'assertIn("FAIL C4")',
+                     "F-key", "SHA-256", "UTF-8", "G-code", "/kb:update", "A4 paper"):
+            self.assertFalse(has_review_code(line), line)
+
+    def test_plugin_install_texts_use_no_name_dropped_in_2_3(self):
+        # since 2.3.0 the old skill names (rename-map rows "since": "2.3.0") no longer work in a plugin install:
+        # strings only a plugin install prints (i18n keys *_plugin) and the flow skills must not name them
+        with open(os.path.join(helpers.SHARED, "rename-map.json"), encoding="utf-8") as handle:
+            rows = json.load(handle)["entries"]
+        old = sorted(r["old"] for r in rows if r.get("kind") == "skill" and r.get("since") == "2.3.0")
+        self.assertEqual(len(old), 9, old)
+        dropped = re.compile(r"(?<![\w./-])/(%s)(?![\w:/-])" % "|".join(re.escape(o) for o in old))
+        self.assertTrue(dropped.search("type /kb-update <project>/<part>"))
+        self.assertFalse(dropped.search("type /kb:update or /writing-style:check"))
+        texts = []
+        plugins = os.path.join(helpers.ROOT, "plugins")
+        for plugin in sorted(os.listdir(plugins)):
+            folder = os.path.join(plugins, plugin, "i18n")
+            for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else ():
+                with open(os.path.join(folder, name), encoding="utf-8") as handle:
+                    table = json.load(handle)
+                texts += [("%s/%s %s" % (plugin, name, k), v) for k, v in table.items() if k.endswith("_plugin")]
+        for skill in ("card", "lead", "team"):
+            path = os.path.join(plugins, "flow", "skills", skill, "SKILL.md")
+            texts.append(("flow/skills/%s/SKILL.md" % skill, helpers.read(path)))
+        self.assertTrue(any(k.startswith("kb/") for k, _v in texts), texts)
+        self.assertEqual([k for k, v in texts if dropped.search(v)], [])
+        # strings both install types print name the plugin command first, then the folder command
+        both = {"kb.action.update": "update", "kb.action.request": "request", "kb.guard.search": "search",
+                "kb.guard.broad": "search"}
+        wrong = []
+        for name in ("vi.json", "en.json", "ja.json"):
+            with open(os.path.join(plugins, "kb", "i18n", name), encoding="utf-8") as handle:
+                table = json.load(handle)
+            for key, skill in sorted(both.items()):
+                text = table[key]
+                plugin, folder = "/kb:" + skill, "/kb-" + skill
+                if not (plugin in text and folder in text and text.index(plugin) < text.index(folder)):
+                    wrong.append("%s %s" % (name, key))
+        # the kb skills (copied by both install types) name an old command only as the folder-install form
+        for skill in ("index", "request", "search", "update"):
+            text = helpers.read(os.path.join(plugins, "kb", "skills", skill, "SKILL.md"))
+            for hit in dropped.finditer(text):
+                if not text[:hit.start()].rstrip("`").endswith("folder install: "):
+                    wrong.append("kb/skills/%s/SKILL.md %s" % (skill, hit.group(0)))
+        self.assertEqual(wrong, [])
+
     def test_no_review_codes_in_the_repository(self):
-        # finding codes and internal work-batch labels do not belong in a public repository
-        bad = re.compile(r"\bF-\d{2}\b|\(W\d\b|\bW\d part\b|\btest_f\d{2}_|\bcard \d{3}\b", re.IGNORECASE)
         found = []
         for folder, dirs, names in os.walk(helpers.ROOT):
             dirs[:] = [d for d in dirs if d not in ("__pycache__", ".git")]
@@ -199,7 +260,7 @@ class Tools(unittest.TestCase):
                     continue
                 path = os.path.join(folder, name)
                 for no, line in enumerate(helpers.read(path).splitlines(), 1):
-                    if bad.search(line) and name != "test_tools.py":
+                    if has_review_code(line) and name != "test_tools.py":
                         found.append("%s:%d" % (os.path.relpath(path, helpers.ROOT), no))
         self.assertEqual(found, [])
 

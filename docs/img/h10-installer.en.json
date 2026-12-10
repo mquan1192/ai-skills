@@ -1,0 +1,100 @@
+{
+ "type": "flow",
+ "title": "Installer with rollback",
+ "direction": "TB",
+ "lang": "en",
+ "nodes": [
+  {
+   "id": "start",
+   "label": "install.py --target <project>",
+   "shape": "start"
+  },
+  {
+   "id": "plan",
+   "label": "Dry run: print the plan",
+   "shape": "process",
+   "items": [
+    "writes nothing"
+   ]
+  },
+  {
+   "id": "apply",
+   "label": "--apply given?",
+   "shape": "decision"
+  },
+  {
+   "id": "nowrite",
+   "label": "Stop, nothing written",
+   "shape": "end"
+  },
+  {
+   "id": "backup",
+   "label": "Back up",
+   "shape": "process",
+   "items": [
+    "<state folder>/backup/<time>/"
+   ]
+  },
+  {
+   "id": "write",
+   "label": "Write the files",
+   "shape": "process",
+   "items": [
+    "keeps files you changed (three-way SHA-256)"
+   ]
+  },
+  {
+   "id": "fail",
+   "label": "Failure part way?",
+   "shape": "decision"
+  },
+  {
+   "id": "undo",
+   "label": "Roll back byte for byte",
+   "shape": "end"
+  },
+  {
+   "id": "ok",
+   "label": "Write install-record.json",
+   "shape": "end"
+  }
+ ],
+ "edges": [
+  {
+   "from": "start",
+   "to": "plan"
+  },
+  {
+   "from": "plan",
+   "to": "apply"
+  },
+  {
+   "from": "apply",
+   "to": "nowrite",
+   "label": "no"
+  },
+  {
+   "from": "apply",
+   "to": "backup",
+   "label": "yes"
+  },
+  {
+   "from": "backup",
+   "to": "write"
+  },
+  {
+   "from": "write",
+   "to": "fail"
+  },
+  {
+   "from": "fail",
+   "to": "undo",
+   "label": "yes"
+  },
+  {
+   "from": "fail",
+   "to": "ok",
+   "label": "no"
+  }
+ ]
+}

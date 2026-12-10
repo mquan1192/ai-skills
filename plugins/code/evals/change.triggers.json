@@ -3,35 +3,197 @@
   "skill": "change",
   "invocation": "model",
   "cases": [
-    {"id": "change-vi-t01", "lang": "vi", "should_trigger": true, "query": "Thêm trường ghi chú vào form đặt hàng và lưu xuống database, kiểm tra xong rồi báo mình."},
-    {"id": "change-vi-t02", "lang": "vi", "should_trigger": true, "query": "Thêm kiểm tra số lượng phải lớn hơn 0 khi nhập đơn hàng, báo lỗi rõ ràng cho người dùng."},
-    {"id": "change-vi-t03", "lang": "vi", "should_trigger": true, "query": "Đổi tên tùy chọn --dry-run thành --preview trong SampleApp và cập nhật chỗ gọi nó."},
-    {"id": "change-vi-t04", "lang": "vi", "should_trigger": true, "query": "Làm theo ticket TODO-57: cho phép đánh dấu việc đã xong bằng phím tắt trong todo app."},
-    {"id": "change-vi-t05", "lang": "vi", "should_trigger": true, "query": "Sửa hàm tính phí vận chuyển theo đặc tả mới: miễn phí khi đơn từ 500.000 đồng trở lên."},
-    {"id": "change-vi-t06", "lang": "vi", "should_trigger": true, "query": "Thêm nút xuất danh sách tồn kho ra CSV, sửa ít nhất có thể và chạy test trước khi báo xong."},
-    {"id": "change-vi-n01", "lang": "vi", "should_trigger": false, "near": "debug", "query": "App bị crash khi lưu đơn hàng, chưa rõ nguyên nhân, tìm giúp mình."},
-    {"id": "change-vi-n02", "lang": "vi", "should_trigger": false, "near": "code", "query": "Review thay đổi của đồng nghiệp theo yêu cầu trong ticket và quy tắc code."},
-    {"id": "change-vi-n03", "lang": "vi", "should_trigger": false, "near": "none", "query": "Tái cấu trúc cả module đơn hàng cho dễ đọc hơn, gọn lại các hàm dài."},
-    {"id": "change-vi-n04", "lang": "vi", "should_trigger": false, "near": "tool", "query": "Viết một script dùng lại được để kiểm tra tồn kho mỗi sáng và in kết quả JSON."},
-    {"id": "change-en-t01", "lang": "en", "should_trigger": true, "query": "Add a notes field to the order form and save it to the database, then run the checks before you tell me it is done."},
-    {"id": "change-en-t02", "lang": "en", "should_trigger": true, "query": "Add validation so the quantity must be greater than 0 when entering an order, with a clear error message."},
-    {"id": "change-en-t03", "lang": "en", "should_trigger": true, "query": "Rename the --dry-run option to --preview in SampleApp and update every place that calls it."},
-    {"id": "change-en-t04", "lang": "en", "should_trigger": true, "query": "Implement ticket TODO-57: let users mark a task as done with a keyboard shortcut in the todo app."},
-    {"id": "change-en-t05", "lang": "en", "should_trigger": true, "query": "Update the shipping fee function to the new spec: free shipping for orders of 50 dollars or more."},
-    {"id": "change-en-t06", "lang": "en", "should_trigger": true, "query": "Add a button that exports the inventory list to CSV. Keep the edit as small as possible and run the tests."},
-    {"id": "change-en-n01", "lang": "en", "should_trigger": false, "near": "debug", "query": "The app crashes when saving an order and I do not know why. Find the cause."},
-    {"id": "change-en-n02", "lang": "en", "should_trigger": false, "near": "code", "query": "Review my colleague's change against the ticket requirements and the coding rules."},
-    {"id": "change-en-n03", "lang": "en", "should_trigger": false, "near": "none", "query": "Refactor the whole order module for readability and tidy up the long functions."},
-    {"id": "change-en-n04", "lang": "en", "should_trigger": false, "near": "tool", "query": "Write a reusable script that checks inventory every morning and prints JSON."},
-    {"id": "change-ja-t01", "lang": "ja", "should_trigger": true, "query": "注文フォームに備考欄を追加して、DBにも保存できるようにして。テストを通してから完了報告してください。"},
-    {"id": "change-ja-t02", "lang": "ja", "should_trigger": true, "query": "注文入力で数量が0より大きいことのチェックを追加して、ユーザーにわかりやすいエラーを出してほしい。"},
-    {"id": "change-ja-t03", "lang": "ja", "should_trigger": true, "query": "SampleAppのオプション--dry-runを--previewに名前変更して、呼び出し箇所も直してください。"},
-    {"id": "change-ja-t04", "lang": "ja", "should_trigger": true, "query": "チケットTODO-57の対応をお願いします。ToDoアプリでショートカットキーからタスクを完了にできるようにする件です。"},
-    {"id": "change-ja-t05", "lang": "ja", "should_trigger": true, "query": "新しい仕様に合わせて送料計算の関数を修正して。5,000円以上の注文は送料無料にする。"},
-    {"id": "change-ja-t06", "lang": "ja", "should_trigger": true, "query": "在庫一覧をCSVに出力するボタンを追加して。修正は最小限で、テストを流してから報告してください。"},
-    {"id": "change-ja-n01", "lang": "ja", "should_trigger": false, "near": "debug", "query": "注文を保存するとアプリが落ちます。原因がわからないので調べてください。"},
-    {"id": "change-ja-n02", "lang": "ja", "should_trigger": false, "near": "code", "query": "同僚の変更をチケットの要件とコーディング規約に照らしてレビューしてほしい。"},
-    {"id": "change-ja-n03", "lang": "ja", "should_trigger": false, "near": "none", "query": "注文モジュール全体を読みやすくリファクタリングして。長い関数も整理してください。"},
-    {"id": "change-ja-n04", "lang": "ja", "should_trigger": false, "near": "tool", "query": "毎朝在庫を確認してJSONで結果を出す、使い回せるスクリプトを作ってもらえますか。"}
+    {
+      "id": "change-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Thêm trường ghi chú vào form đặt hàng và lưu xuống database, kiểm tra xong rồi báo mình."
+    },
+    {
+      "id": "change-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Thêm kiểm tra số lượng phải lớn hơn 0 khi nhập đơn hàng, báo lỗi rõ ràng cho người dùng."
+    },
+    {
+      "id": "change-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Đổi tên tùy chọn --dry-run thành --preview trong SampleApp và cập nhật chỗ gọi nó."
+    },
+    {
+      "id": "change-vi-t04",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Làm theo ticket TODO-57: cho phép đánh dấu việc đã xong bằng phím tắt trong todo app."
+    },
+    {
+      "id": "change-vi-t05",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Sửa hàm tính phí vận chuyển theo đặc tả mới: miễn phí khi đơn từ 500.000 đồng trở lên."
+    },
+    {
+      "id": "change-vi-t06",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Thêm nút xuất danh sách tồn kho ra CSV, sửa ít nhất có thể và chạy test trước khi báo xong."
+    },
+    {
+      "id": "change-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "App bị crash khi lưu đơn hàng, chưa rõ nguyên nhân, tìm giúp mình."
+    },
+    {
+      "id": "change-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "code",
+      "query": "Review thay đổi của đồng nghiệp theo yêu cầu trong ticket và quy tắc code."
+    },
+    {
+      "id": "change-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Tái cấu trúc cả module đơn hàng cho dễ đọc hơn, gọn lại các hàm dài."
+    },
+    {
+      "id": "change-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "script",
+      "query": "Viết một script dùng lại được để kiểm tra tồn kho mỗi sáng và in kết quả JSON."
+    },
+    {
+      "id": "change-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Add a notes field to the order form and save it to the database, then run the checks before you tell me it is done."
+    },
+    {
+      "id": "change-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Add validation so the quantity must be greater than 0 when entering an order, with a clear error message."
+    },
+    {
+      "id": "change-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Rename the --dry-run option to --preview in SampleApp and update every place that calls it."
+    },
+    {
+      "id": "change-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Implement ticket TODO-57: let users mark a task as done with a keyboard shortcut in the todo app."
+    },
+    {
+      "id": "change-en-t05",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Update the shipping fee function to the new spec: free shipping for orders of 50 dollars or more."
+    },
+    {
+      "id": "change-en-t06",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Add a button that exports the inventory list to CSV. Keep the edit as small as possible and run the tests."
+    },
+    {
+      "id": "change-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "The app crashes when saving an order and I do not know why. Find the cause."
+    },
+    {
+      "id": "change-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "code",
+      "query": "Review my colleague's change against the ticket requirements and the coding rules."
+    },
+    {
+      "id": "change-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Refactor the whole order module for readability and tidy up the long functions."
+    },
+    {
+      "id": "change-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "script",
+      "query": "Write a reusable script that checks inventory every morning and prints JSON."
+    },
+    {
+      "id": "change-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "注文フォームに備考欄を追加して、DBにも保存できるようにして。テストを通してから完了報告してください。"
+    },
+    {
+      "id": "change-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "注文入力で数量が0より大きいことのチェックを追加して、ユーザーにわかりやすいエラーを出してほしい。"
+    },
+    {
+      "id": "change-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "SampleAppのオプション--dry-runを--previewに名前変更して、呼び出し箇所も直してください。"
+    },
+    {
+      "id": "change-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "チケットTODO-57の対応をお願いします。ToDoアプリでショートカットキーからタスクを完了にできるようにする件です。"
+    },
+    {
+      "id": "change-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "新しい仕様に合わせて送料計算の関数を修正して。5,000円以上の注文は送料無料にする。"
+    },
+    {
+      "id": "change-ja-t06",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "在庫一覧をCSVに出力するボタンを追加して。修正は最小限で、テストを流してから報告してください。"
+    },
+    {
+      "id": "change-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "注文を保存するとアプリが落ちます。原因がわからないので調べてください。"
+    },
+    {
+      "id": "change-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "code",
+      "query": "同僚の変更をチケットの要件とコーディング規約に照らしてレビューしてほしい。"
+    },
+    {
+      "id": "change-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "注文モジュール全体を読みやすくリファクタリングして。長い関数も整理してください。"
+    },
+    {
+      "id": "change-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "script",
+      "query": "毎朝在庫を確認してJSONで結果を出す、使い回せるスクリプトを作ってもらえますか。"
+    }
   ]
 }

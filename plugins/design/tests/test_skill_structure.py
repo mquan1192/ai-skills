@@ -99,13 +99,13 @@ class StructureTests(unittest.TestCase):
         refs = os.path.join(SKILL, "references")
         self.assertEqual([n for n in os.listdir(refs) if os.path.isdir(os.path.join(refs, n))], [])
 
-    def test_readme_pair_has_two_parts_each(self):
-        for name, marks in (("README.md", ("## Phần 1.", "## Phần 2.")), ("README.en.md", ("## Part 1.", "## Part 2."))):
+    def test_readme_pair_follows_the_plugin_template(self):
+        # tools/templates/readme/: plugin card, how it works inside, check that it works; at most 12 KB each
+        for name in ("README.md", "README.en.md"):
             text = read(os.path.join(PLUGIN, name))
-            for mark in marks:
-                self.assertIn(mark, text, name)
-            part1 = text.split(marks[0])[1].split(marks[1])[0]
-            self.assertLessEqual(len(part1.strip().splitlines()), 60, name)
+            headings = [line for line in text.splitlines() if line.startswith("#")]
+            for icon in ("\U0001faaa", "\U0001f52c", "✅"):
+                self.assertTrue(any(icon in h for h in headings), "%s: no heading with %s" % (name, icon))
             self.assertLessEqual(len(text.encode("utf-8")), 12 * 1024, name)
 
 

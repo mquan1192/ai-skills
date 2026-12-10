@@ -1,0 +1,75 @@
+{
+ "type": "flow",
+ "title": "The 10-step design chain",
+ "direction": "TB",
+ "lang": "en",
+ "nodes": [
+  {
+   "id": "start",
+   "label": "Prompt is about design",
+   "shape": "start"
+  },
+  {
+   "id": "s12",
+   "label": "Steps 1–2: prepare",
+   "items": [
+    "1 /kb:search · kb.config.json exists",
+    "2 /writing-style:check · before a document"
+   ]
+  },
+  {
+   "id": "s36",
+   "label": "Steps 3–6: figures, UI",
+   "items": [
+    "3 /design:diagram",
+    "4 /design:chart · a CSV / Excel file",
+    "5 /design:web · there is a UI",
+    "6 /design:report · print / PDF"
+   ]
+  },
+  {
+   "id": "s79",
+   "label": "Steps 7–9: after writing, editing",
+   "items": [
+    "7 /review:design light · document just written",
+    "8 /writing-style:check · file just written",
+    "9 update the DD · code edited, module ↔ DD table"
+   ]
+  },
+  {
+   "id": "s10",
+   "label": "Step 10: full check",
+   "items": [
+    "/review:design · about to go outside"
+   ]
+  },
+  {
+   "id": "done",
+   "label": "Chain closes",
+   "shape": "end"
+  }
+ ],
+ "edges": [
+  {
+   "from": "start",
+   "to": "s12"
+  },
+  {
+   "from": "s12",
+   "to": "s36"
+  },
+  {
+   "from": "s36",
+   "to": "s79"
+  },
+  {
+   "from": "s79",
+   "to": "s10"
+  },
+  {
+   "from": "s10",
+   "to": "done"
+  }
+ ],
+ "note": "A step whose condition is missing is skipped; closes at session end, /clear, 10 turns without design"
+}

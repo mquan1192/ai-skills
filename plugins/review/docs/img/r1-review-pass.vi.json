@@ -1,0 +1,115 @@
+{
+ "type": "flow",
+ "title": "Một lượt soát của gói review",
+ "direction": "TB",
+ "lang": "vi",
+ "nodes": [
+  {
+   "id": "inp",
+   "label": "Đầu vào",
+   "shape": "io",
+   "items": [
+    "tài liệu, code, card hoặc ticket"
+   ]
+  },
+  {
+   "id": "kind",
+   "label": "Soát gì?",
+   "shape": "decision"
+  },
+  {
+   "id": "inv",
+   "label": "Kiểm kê, đọc hết file",
+   "items": [
+    "bản đồ ID"
+   ]
+  },
+  {
+   "id": "trace",
+   "label": "Truy vết, 12 góc nhìn",
+   "items": [
+    "yêu cầu → thiết kế → code"
+   ]
+  },
+  {
+   "id": "drep",
+   "label": "Báo cáo, check_report.py",
+   "items": [
+    "FACT, ASSUMPTION…",
+    "thoát 0 mới giao"
+   ]
+  },
+  {
+   "id": "cs",
+   "label": "change_set.py",
+   "items": [
+    "git, hai thư mục hoặc hai manifest"
+   ]
+  },
+  {
+   "id": "axes",
+   "label": "Hai trục R và S",
+   "items": [
+    "mỗi trục một sub-agent mới",
+    "R: quy tắc; S: yêu cầu"
+   ]
+  },
+  {
+   "id": "crep",
+   "label": "Xác nhận rồi gộp",
+   "items": [
+    "mở từng phát hiện tại chỗ"
+   ]
+  },
+  {
+   "id": "done",
+   "label": "Báo cáo theo mức độ",
+   "shape": "end",
+   "items": [
+    "Critical, Major, Minor",
+    "kèm đề xuất sửa"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "inp",
+   "to": "kind"
+  },
+  {
+   "from": "kind",
+   "to": "inv",
+   "label": "thiết kế"
+  },
+  {
+   "from": "kind",
+   "to": "cs",
+   "label": "code"
+  },
+  {
+   "from": "inv",
+   "to": "trace"
+  },
+  {
+   "from": "trace",
+   "to": "drep"
+  },
+  {
+   "from": "drep",
+   "to": "done"
+  },
+  {
+   "from": "cs",
+   "to": "axes"
+  },
+  {
+   "from": "axes",
+   "to": "crep"
+  },
+  {
+   "from": "crep",
+   "to": "done"
+  }
+ ],
+ "note": "Nguồn: skills/design/SKILL.md, skills/code/SKILL.md. Chỉ đọc: không sửa file đang soát."
+}

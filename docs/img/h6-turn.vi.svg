@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="952" height="632" viewBox="0 0 952 632" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="vi">
+<title id="dt">Một lượt làm việc</title>
+<desc id="dd">sequence diagram: 5 nodes, 8 edges</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">Một lượt làm việc</text>
+<line x1="96.0" y1="133.2" x2="96.0" y2="599.6" stroke="#718096" stroke-width="1" stroke-dasharray="4 4"/>
+<line x1="280.1" y1="133.2" x2="280.1" y2="599.6" stroke="#718096" stroke-width="1" stroke-dasharray="4 4"/>
+<line x1="480.8" y1="133.2" x2="480.8" y2="599.6" stroke="#718096" stroke-width="1" stroke-dasharray="4 4"/>
+<line x1="668.3" y1="133.2" x2="668.3" y2="599.6" stroke="#718096" stroke-width="1" stroke-dasharray="4 4"/>
+<line x1="855.8" y1="133.2" x2="855.8" y2="599.6" stroke="#718096" stroke-width="1" stroke-dasharray="4 4"/>
+<polyline points="96.0,192.0 280.1,192.0" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="280.1,244.8 480.8,244.8" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<rect x="387.1" y="274.8" width="187.3" height="28.8" fill="#FFFBEA" stroke="#B7791F" stroke-width="1"/>
+<text x="480.8" y="292.8" font-size="12" text-anchor="middle" fill="#1F2933">không khớp mục nào: im lặng</text>
+<polyline points="480.8,350.4 280.1,350.4" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ao)"/>
+<polyline points="280.1,403.2 668.3,403.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="280.1,456.0 855.8,456.0" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="855.8,508.8 280.1,508.8" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ao)"/>
+<polyline points="280.1,561.6 96.0,561.6" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ao)"/>
+<rect x="32.0" y="69.2" width="128.0" height="64.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="96.0" y="106.1" font-size="14" text-anchor="middle" fill="#1F2933">Bạn</text>
+<rect x="216.1" y="69.2" width="128.0" height="64.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="280.1" y="106.1" font-size="14" text-anchor="middle" fill="#1F2933">Claude Code</text>
+<rect x="416.8" y="69.2" width="128.0" height="64.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="480.8" y="106.1" font-size="14" text-anchor="middle" fill="#1F2933">Hook auto.py</text>
+<path d="M592.8,77.2 a75.5,8 0 0,0 151.0,0 v48.0 a75.5,8 0 0,1 -151.0,0 z" fill="#EEF4FF" stroke="#2A5DB0" stroke-width="1.4"/>
+<path d="M592.8,77.2 a75.5,8 0 0,0 151.0,0" fill="none" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="668.3" y="114.1" font-size="14" text-anchor="middle" fill="#1F2933">Skill (SKILL.md)</text>
+<rect x="791.8" y="69.2" width="128.0" height="64.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="855.8" y="106.1" font-size="14" text-anchor="middle" fill="#1F2933">Script Python</text>
+<rect x="155.6" y="171.2" width="64.9" height="16.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="188.1" y="185.2" font-size="12" text-anchor="middle" fill="#1F2933">gõ prompt</text>
+<rect x="322.3" y="224.0" width="116.4" height="16.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="380.4" y="238.0" font-size="12" text-anchor="middle" fill="#1F2933">UserPromptSubmit</text>
+<rect x="296.1" y="329.6" width="168.7" height="16.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="380.4" y="343.6" font-size="12" text-anchor="middle" fill="#1F2933">tối đa 1 dòng nhắc /gói:skill</text>
+<rect x="414.8" y="382.4" width="118.8" height="16.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="474.2" y="396.4" font-size="12" text-anchor="middle" fill="#1F2933">nạp thân SKILL.md</text>
+<rect x="505.2" y="435.2" width="125.5" height="16.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="567.9" y="449.2" font-size="12" text-anchor="middle" fill="#1F2933">chạy script của skill</text>
+<rect x="514.1" y="488.0" width="107.6" height="16.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="567.9" y="502.0" font-size="12" text-anchor="middle" fill="#1F2933">kết quả, mã thoát</text>
+<rect x="112.0" y="540.8" width="152.1" height="16.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="188.1" y="554.8" font-size="12" text-anchor="middle" fill="#1F2933">trả lời, kèm kết quả kiểm</text>
+</svg>

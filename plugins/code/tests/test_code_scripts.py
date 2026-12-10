@@ -1,7 +1,7 @@
 """Tests for the scripts of the code plugin (unittest, temporary folders only):
   skills/debug/scripts/log_tags.py        leftover [DBG-<label>] debug log lines
   skills/change/scripts/shortcuts.py      "shortcut:" comments and their reasons
-  skills/tool/scripts/script_skeleton.py  script skeleton (new) and contract check (check)
+  skills/script/scripts/script_skeleton.py  script skeleton (new) and contract check (check)
 plus structure tests of the three SKILL.md files (skipped while a SKILL.md does not exist yet).
 
 Run from the repository root: python -I -B plugins/code/tests/test_code_scripts.py
@@ -21,7 +21,7 @@ from pathlib import Path
 PLUGIN = Path(os.environ.get("CODE_PLUGIN_DIR") or Path(__file__).resolve().parent.parent).resolve()
 LOG_TAGS = PLUGIN / "skills/debug/scripts/log_tags.py"
 SHORTCUTS = PLUGIN / "skills/change/scripts/shortcuts.py"
-SKELETON = PLUGIN / "skills/tool/scripts/script_skeleton.py"
+SKELETON = PLUGIN / "skills/script/scripts/script_skeleton.py"
 CRLF = chr(13) + chr(10)
 STDLIB_OK = {"argparse", "ast", "fnmatch", "json", "os", "re", "sys"}
 
@@ -883,7 +883,7 @@ class ContractTests(TmpCase):
 
 
 # ---------------------------------------------------------------------------------------------------
-SKILLS = {"debug": "log_tags.py", "change": "shortcuts.py", "tool": "script_skeleton.py"}
+SKILLS = {"debug": "log_tags.py", "change": "shortcuts.py", "script": "script_skeleton.py"}
 
 
 def read_skill(skill):

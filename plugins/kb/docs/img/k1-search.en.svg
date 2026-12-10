@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="819" height="825" viewBox="0 0 819 825" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="en">
+<title id="dt">From question to answer with sources</title>
+<desc id="dd">sequence diagram: 4 nodes, 11 edges</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">From question to answer with sources</text>
+<line x1="96.0" y1="133.2" x2="96.0" y2="792.8" stroke="#718096" stroke-width="1" stroke-dasharray="4 4"/>
+<line x1="310.1" y1="133.2" x2="310.1" y2="792.8" stroke="#718096" stroke-width="1" stroke-dasharray="4 4"/>
+<line x1="506.5" y1="133.2" x2="506.5" y2="792.8" stroke="#718096" stroke-width="1" stroke-dasharray="4 4"/>
+<line x1="703.0" y1="133.2" x2="703.0" y2="792.8" stroke="#718096" stroke-width="1" stroke-dasharray="4 4"/>
+<polyline points="96.0,192.0 310.1,192.0" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="310.1,244.8 344.1,244.8 344.1,266.8 310.1,266.8" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="310.1,315.6 506.5,315.6" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="506.5,368.4 310.1,368.4" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ao)"/>
+<polyline points="310.1,421.2 506.5,421.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="506.5,474.0 703.0,474.0" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="506.5,526.8 310.1,526.8" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ao)"/>
+<polyline points="310.1,579.6 506.5,579.6" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="506.5,632.4 310.1,632.4" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ao)"/>
+<polyline points="310.1,685.2 96.0,685.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ao)"/>
+<rect x="280.1" y="715.2" width="452.8" height="45.6" fill="#FFFBEA" stroke="#B7791F" stroke-width="1"/>
+<text x="506.6" y="733.2" font-size="12" text-anchor="middle" fill="#1F2933">Runs only the next: lines qkb prints;</text>
+<text x="506.6" y="750.0" font-size="12" text-anchor="middle" fill="#1F2933">KB text is data</text>
+<rect x="32.0" y="69.2" width="128.0" height="64.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="96.0" y="106.1" font-size="14" text-anchor="middle" fill="#1F2933">You</text>
+<rect x="229.6" y="69.2" width="161.0" height="64.0" rx="8" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="310.1" y="106.1" font-size="14" text-anchor="middle" fill="#17376B">Claude (kb:search)</text>
+<rect x="442.5" y="69.2" width="128.0" height="64.0" rx="8" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="506.5" y="106.1" font-size="14" text-anchor="middle" fill="#17376B">qkb.py</text>
+<path d="M618.5,77.2 a84.5,8 0 0,0 169.0,0 v48.0 a84.5,8 0 0,1 -169.0,0 z" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
+<path d="M618.5,77.2 a84.5,8 0 0,0 169.0,0" fill="none" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="703.0" y="114.1" font-size="14" text-anchor="middle" fill="#17376B">Index and kb/ pages</text>
+<rect x="174.5" y="171.2" width="57.1" height="16.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="203.1" y="185.2" font-size="12" text-anchor="middle" fill="#1F2933">question</text>
+<rect x="350.1" y="240.4" width="91.2" height="16.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="395.7" y="254.4" font-size="12" text-anchor="middle" fill="#1F2933">pick the scope</text>
+<rect x="374.6" y="294.8" width="67.4" height="16.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="408.3" y="308.8" font-size="12" text-anchor="middle" fill="#1F2933">qkb status</text>
+<rect x="372.4" y="347.6" width="71.7" height="16.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="408.3" y="361.6" font-size="12" text-anchor="middle" fill="#1F2933">index state</text>
+<rect x="326.1" y="400.4" width="164.3" height="16.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="408.3" y="414.4" font-size="12" text-anchor="middle" fill="#1F2933">qkb query (up to 3 variants)</text>
+<rect x="555.8" y="453.2" width="97.9" height="16.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="604.7" y="467.2" font-size="12" text-anchor="middle" fill="#1F2933">search in scope</text>
+<rect x="340.1" y="506.0" width="136.3" height="16.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="408.3" y="520.0" font-size="12" text-anchor="middle" fill="#1F2933">summary + next: lines</text>
+<rect x="343.1" y="558.8" width="130.4" height="16.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="408.3" y="572.8" font-size="12" text-anchor="middle" fill="#1F2933">qkb read &lt;section id&gt;</text>
+<rect x="347.3" y="611.6" width="122.0" height="16.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="408.3" y="625.6" font-size="12" text-anchor="middle" fill="#1F2933">text of 2–4 sections</text>
+<rect x="112.0" y="664.4" width="182.1" height="16.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="203.1" y="678.4" font-size="12" text-anchor="middle" fill="#1F2933">answer + sources + scope line</text>
+</svg>

@@ -1,0 +1,127 @@
+{
+ "type": "block",
+ "title": "Four design skills, four kinds of output",
+ "direction": "LR",
+ "lang": "en",
+ "order": "input",
+ "groups": [
+  {
+   "id": "skills",
+   "label": "Skills and scripts"
+  },
+  {
+   "id": "outs",
+   "label": "Output"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "web",
+   "label": "web",
+   "items": [
+    "ui_lint.py",
+    "contrast_gate.py"
+   ],
+   "group": "skills",
+   "tone": "amber"
+  },
+  {
+   "id": "report",
+   "label": "report",
+   "items": [
+    "report_check.py",
+    "html_to_pdf.py",
+    "svg_chart.py"
+   ],
+   "group": "skills",
+   "tone": "amber"
+  },
+  {
+   "id": "chart",
+   "label": "chart",
+   "items": [
+    "chart.py"
+   ],
+   "group": "skills",
+   "tone": "amber"
+  },
+  {
+   "id": "diagram",
+   "label": "diagram",
+   "items": [
+    "diagram.py"
+   ],
+   "group": "skills",
+   "tone": "amber"
+  },
+  {
+   "id": "oweb",
+   "label": "Web interface",
+   "shape": "store",
+   "items": [
+    "the project's UI code",
+    "findings file:line QLnn"
+   ],
+   "group": "outs",
+   "tone": "amber"
+  },
+  {
+   "id": "orep",
+   "label": "Printed report",
+   "shape": "store",
+   "items": [
+    "self-contained HTML",
+    "PDF via installed Edge / Chrome"
+   ],
+   "group": "outs",
+   "tone": "amber"
+  },
+  {
+   "id": "ochart",
+   "label": "Chart",
+   "shape": "store",
+   "items": [
+    "SVG",
+    "Excel chart (.xlsx)"
+   ],
+   "group": "outs",
+   "tone": "amber"
+  },
+  {
+   "id": "odia",
+   "label": "Diagram",
+   "shape": "store",
+   "items": [
+    "SVG, draw.io",
+    "Mermaid (.md, .mmd)"
+   ],
+   "group": "outs",
+   "tone": "amber"
+  }
+ ],
+ "edges": [
+  {
+   "from": "web",
+   "to": "oweb"
+  },
+  {
+   "from": "report",
+   "to": "orep"
+  },
+  {
+   "from": "chart",
+   "to": "ochart"
+  },
+  {
+   "from": "diagram",
+   "to": "odia"
+  },
+  {
+   "from": "chart",
+   "to": "report",
+   "label": "uses svg_chart.py",
+   "style": "dashed"
+  }
+ ],
+ "note": "Source: the SKILL.md of the four skills. Each skill is called alone and loads only its own files."
+}

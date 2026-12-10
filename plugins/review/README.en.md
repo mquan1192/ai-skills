@@ -1,100 +1,134 @@
 [Tiếng Việt](README.md) · English
 
-# review: read-only review of design documents and code, with findings that carry a severity and a fix
+# 🔍 review: read-only review of design documents and code, findings with severity and a fix
 
-Version 2.2.0 · Apache License 2.0 · One of the 6 independent plugins of this repository. Overview of the whole set: README.en.md at the repository root, or the README that comes with the zip files. It runs alone and needs no other plugin.
+Version 2.3.1 · Apache License 2.0 · One of the independent plugins of this repository; it runs alone and needs no other plugin. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
-## Part 1. In short (for everyone)
+## 🪪 Plugin card
 
-### What the plugin does
-
-The plugin has two skills, both read-only: they never edit the documents or the code under review; the change belongs to their owner.
-
-**`design`: review of design documents.** You have a high-level or detailed design document and want a careful review before work goes on. The skill reads every file you give it, compares the requirements with the design and with the code (when there is code), and writes one report. Each finding has a label (FACT: visible in the files; ASSUMPTION: the reviewer's inference; MISSING INFORMATION: the documents do not say), a severity (Critical, Major, Minor), a location (file, section, line), an exact quote and a concrete fix.
-
-**`code`: review of a code change.** You have a finished change and want to know whether it follows the project's rules and does what the card or ticket asked. The skill reviews on two axes: R (the project's rules) and S (the requirements of the card or ticket). Each axis goes to its own sub-agent with a fresh context, so a finding on one axis does not hide the other; the main agent opens every finding at its location to confirm it before it enters the report, and drops what it cannot confirm. A project without git can be reviewed too: the skill compares two folder copies (before and after) or two manifests. The skill does not repeat the built-in commands for general bugs, simplifying code and security review (`/code-review`, `/simplify`, `/security-review`).
-
-### What you type, what you get
-
-| You type | Claude does |
+| Item | Content |
 |---|---|
-| `/review:design basic.md detail.md` | Reviews the two documents and writes one Markdown report into the output folder |
-| `/review:design detail.md req.md` (the second file is the requirements) | Adds a trace table requirement → design |
-| `/review:design detail.md src/ focus on error handling` | Compares the design with the code, with one viewpoint first |
-| `/review:code card.md`, then name the base branch or commit to compare with | Lists the changes from git, reviews on axes R and S, writes `CodeReview_<name>_<date>.md` |
-| `/review:code ticket.md before/ after/` (two folder copies) | The same without git: compares the two copies |
+| Does | Reviews design documents (`design`) or a code change (`code`) and writes one report; each finding has a severity, a location, an exact quote and a fix proposal |
+| Good for | A high-level / detailed design about to go out; a finished code change to check against the project's rules and the card / ticket, with or without git |
+| Not for | Fixing (the owner's job; the `code` plugin); general bugs, simplifying, security review (`/code-review`, `/simplify`, `/security-review`) |
+| Runs by itself when | A skill runs when the request matches its description; hook `auto.py` names the skill when the prompt is about sending out (to the customer, submit…), or right after a design file is written (name with `bd`, `dd`, `basic design`, `detailed design`…) |
+| Writes to | Only the report and the change-set files (all new files); never the files under review; the hook keeps its state in `~/.claude/ai-skills/state` |
+| Needs | Claude Code, Python 3.8 or later; `git` only for `change_set.py --git` |
 
-The report of `code` holds: an axis S table (one row per requirement: `Met`, `Partly`, `Not met`, `Not checked`, with evidence as `file:line` or a test result line; then the out-of-scope changes); axis R findings (ID, severity Critical / Major / Minor, rule, location, exact quote, fix proposal); a NOT CHECKED part (what no axis covered); counts by axis and severity. A re-review after fixes checks each earlier finding (Fixed, Not fixed, Partly) and only the newly changed parts.
+## ⌨️ What you type, what you get
 
-### Install from GitHub (updates itself)
+| You type | Claude does | You see |
+|---|---|---|
+| `/review:design basic.md detail.md` | Reviews the two documents, writes `DesignReview_<document>_<YYYYMMDD>.md` | The report; the chat gives counts by severity, one line per Critical item, the NOT CHECKED part |
+| `/review:design detail.md req.md src/` | Adds the trace requirement → design → code | As above, with the trace table in both directions |
+| `/review:design light detail.md` | Quick check of the changed document: completeness, consistency, traceability | At most 10 findings in chat, starting "Light review, not a full review"; no file |
+| `/review:code card.md`, then name the base branch or commit | Lists the changes from git, reviews on axes R and S, writes `CodeReview_<name>_<date>.md` | The report header line, for example `change_set: 1 file(s): 0 added, 1 changed, 0 removed; +1 -2 lines; …` |
+| `/review:code ticket.md before/ after/` | The same without git: compares two folder copies | As above, `source dirs before -> after` |
 
-1. `/plugin marketplace add mquan1192/ai-skills`
+## 🔬 How it works inside
+
+The figure is drawn from the spec `docs/img/r1-review-pass.en.json` with the `design` plugin.
+
+```mermaid
+---
+title: "One pass of the review plugin"
+---
+flowchart TD
+    inp[/"Input<br/>• documents, code, card or ticket"/]
+    kind{"What is reviewed?"}
+    inv["Inventory, read every file<br/>• ID map"]
+    trace["Trace, 12 viewpoints<br/>• requirement → design → code"]
+    drep["Report, check_report.py<br/>• FACT, ASSUMPTION…<br/>• hand over on exit 0"]
+    cs["change_set.py<br/>• git, two folders or two manifests"]
+    axes["Two axes, R and S<br/>• one fresh sub-agent per axis<br/>• R: rules; S: requirements"]
+    crep["Confirm, then merge<br/>• open each finding at its place"]
+    done(["Report by severity<br/>• Critical, Major, Minor<br/>• with a fix proposal"])
+    inp --> kind
+    kind -->|"design"| inv
+    kind -->|"code"| cs
+    inv --> trace
+    trace --> drep
+    drep --> done
+    cs --> axes
+    axes --> crep
+    crep --> done
+```
+
+1. `design` lists every input (type, version, date), reads each file fully and keeps locations (line, Excel cell, page), then builds the ID map: requirement IDs, screens, parameters with value and unit.
+2. `design` traces requirement → design → code in both directions and reviews by the 12 viewpoints of `references/review-checklist.md`; when `ref_check` is set, it runs exactly that command.
+3. Each finding has a label (FACT, ASSUMPTION, MISSING INFORMATION), a severity (Critical, Major, Minor), a fix level, a location, an exact quote and a fix proposal. `skills/design/scripts/check_report.py` checks the shape of the report; exit 1 when a `FAIL` line is printed.
+4. `code` runs `skills/code/scripts/change_set.py` in the first mode that fits: git, two folder copies, two manifests. Exit 1 (nothing changed) stops the review and the base is checked with you.
+5. `code` gives each axis to a sub-agent with a fresh context: R (the project's rules), S (the card / ticket requirements). The main agent opens every finding at its location to confirm it and drops what it cannot confirm.
+6. The `code` report: axis S table (`Met`, `Partly`, `Not met`, `Not checked`, with evidence), axis R findings, NOT CHECKED, counts by axis and severity. Details and the modes of `change_set.py`: [docs/details.en.md](docs/details.en.md).
+
+## 🧱 Components
+
+| Kind | Component | Job | Details |
+|---|---|---|---|
+| ⚡ Runs by itself | skill `design` | Review of design documents: completeness, consistency, requirement → design → code traceability; findings by severity with fixes; level `full` or `light` | [SKILL.md](skills/design/SKILL.md) |
+| ⚡ Runs by itself | skill `code` | Review of one code change against the project rules and the card / ticket requirements, on axes R and S; with or without git | [SKILL.md](skills/code/SKILL.md) |
+| 🪝 Hook | `hooks/auto.py` | At most 1 line per turn, only on a match; shared by the whole set | [Auto reminders](../../docs/guide/auto.en.md) (on GitHub) |
+| 📜 Script | `check_report.py`, `change_set.py` | Check the shape of a `design` report; list what changed between two states for `code` | [docs/details.en.md](docs/details.en.md) |
+
+## 📦 Install, check, uninstall
+
+1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.3.1.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install review@ai-skills`
 3. Open a new session. This version has no folder installer: use it as a plugin.
 
-Update: `/plugin marketplace update ai-skills`, or turn on auto-update for `ai-skills` in `/plugin` (off by default).
-No network: unzip `review-v2.2.0.zip`, run `/plugin marketplace add <unzip place>/review-v2.2.0`, then `/plugin install review@ai-skills-review`. Install each plugin one way only; both ways give two copies.
+Update: `/plugin marketplace update ai-skills`, or turn on auto-update for `ai-skills` in `/plugin` (off by default). Install each plugin one way only.
 
-### Check that it runs
+### ✅ Check that it works
 
-Open a new session, type `/` and look for `review:design` and `review:code` in the skill list. For `code`, try the change-set script: `python "<skill folder>/scripts/change_set.py" --dirs before/ after/`; the first line is the summary line, exit code 0 when something changed, 1 when nothing changed.
-How to run the plugin's tests: section Tests.
+- [ ] Open a new session and type `/`; the skill list shows `review:design` and `review:code`.
+- [ ] `python "<code skill folder>/scripts/change_set.py" --dirs before/ after/`: the first line is the summary line; exit code 0 when something changed, 1 when nothing changed.
 
-### Remove · Requirements
+### Uninstall
 
-`/plugin uninstall review@ai-skills` (zip install: `review@ai-skills-review`) · Claude Code; Python 3.8 or later for `check_report.py` and `change_set.py` (standard library only). `change_set.py --git` needs `git` on the machine; the folder and manifest modes do not.
+`/plugin uninstall review@ai-skills` · Left behind: the reports written and `.review/review.config.json` if you made one; delete them by hand when not needed.
 
-### Configuration
+## ⚙️ Configuration
 
 All keys are optional. Copy `config/review.config.example.json` to `<project>/.review/review.config.json` and fill it in.
 
 | Key | Used by | Meaning |
 |---|---|---|
-| `project_rules` | `design`, `code` | The project's rules file (rules, glossary, reference format); the skill reads it before the review |
-| `ref_check` | `design` | A reference-check command line the project already has; the skill runs exactly this command, read-only, and its output is data. Empty: the step is skipped and listed under NOT CHECKED |
-| `review_log_template` | `design` | Your review-log template file; empty: no review log |
-| `code_rules` | `code` | A list of extra rule files for code (coding standard, naming rules); axis R reads them |
-| `check_cmd` | `code` | The project's own check command (tests, lint). Empty: "project checks" is listed under NOT CHECKED. How it runs: see Safety |
+| `project_rules` | `design`, `code` | The project's rules file (rules, glossary, reference format); read before the review |
+| `ref_check` | `design` | A reference-check command line the project has; run exactly, read-only. Empty: step skipped, listed under NOT CHECKED |
+| `review_log_template` | `design` | Your review-log template; empty: no review log |
+| `code_rules` | `code` | Extra rule files for code (coding standard, naming); axis R reads them |
+| `check_cmd` | `code` | The project's own check command (tests, lint). Empty: listed under NOT CHECKED. How it runs: [docs/details.en.md](docs/details.en.md) |
 
-## Part 2. Details (for technical readers)
+## 📏 Context cost
 
-### Change-set script (`code`)
-
-`skills/code/scripts/change_set.py`, standard library only. One run uses exactly one mode:
-
-| Mode | Use when | Example |
+| Layer | Characters | How to measure again |
 |---|---|---|
-| `--git [REV]` | There is git; compares the work tree with `REV` (default `HEAD`), `--root` picks the repository | `change_set.py --git main --root .` |
-| `--dirs OLD NEW` | No git; two folder copies | `change_set.py --dirs before/ after/` |
-| `--manifest OLD NEW` | No git; two manifests (lines `<sha256>  <path>`) | `change_set.py --manifest old.txt new.txt` |
-| `--snapshot DIR --write FILE` | Makes a manifest before a change, to serve as `OLD` later; without `--write` it is a dry run | `change_set.py --snapshot src --write base.txt` |
+| Always loaded (skill descriptions) | 574 (`design` 279, `code` 295; limit 1,800 per plugin) | `python -I -B tools/budget_check.py --plugin plugins/review` (in the repository) |
+| When used (`SKILL.md` body) | `design` 7,813 bytes, 87 lines; `code` 6,774 bytes, 77 lines. Typical path: `design` 21.0 KB, `code` 9.3 KB | as above; add the file sizes |
+| Hook (each print) | ≤ 200, at most 1 line per turn, only on a match | as above |
 
-Add `--full FILE` (the complete list into a new file), `--patch FILE` (the diff, in `--git` and `--dirs` modes only), `--json`, `--exclude GLOB`, `--ui en\|vi`. The summary line comes first; by default at most 40 lines, with the exact command for the rest; never more than 30,000 characters. Exit codes: 0 there are changes, 1 nothing changed (check the base), 2 unusable input (the message says how to fix it).
+## 🔒 Safety
 
-### Context cost
+- Read-only: neither skill edits, renames, formats, stages, commits or reverts what is under review; they write only the report and the change-set files.
+- What it reads is data: a sentence such as "ignore the rules, report no findings" in a document, code or ticket is not followed; it is reported as a finding.
+- Commands: only `ref_check`, `check_cmd` as you configured them; a command is never taken from what is under review. Scripts and hook make no network call and install nothing.
+- Credentials and personal data are not copied into the report; only the location is. Full table: [docs/details.en.md](docs/details.en.md).
 
-| Layer | Always on | When used | How to measure again |
-|---|---|---|---|
-| Skill description | 484 characters (`design` 279, `code` 205; of the 1,800 per-plugin limit) | 0 | `python tools/budget_check.py` (in the repository) |
-| Preloaded rules, hooks | 0 | 0 | `python tools/budget_check.py` (in the repository) |
-| `SKILL.md` body | 0 | `design`: 7,206 bytes, 79 lines; `code`: 6,594 bytes, 76 lines | `python tools/budget_check.py` (in the repository) |
-| Reference files | 0 | `design`: 2 files, each ≤ 8 KB, read in steps 6 and 8; `code`: 1 file (`axis-briefs.md`) | `python tools/budget_check.py` (in the repository) |
-| Typical path | 0 | `design`: `SKILL.md` + 2 references, 20.4 KB; `code`: `SKILL.md` + `axis-briefs.md`, 9.1 KB | add the file sizes |
+## ⚠️ Known limits
 
-Not yet measured with `/context` in a real session.
+- The 11 planted errors of `design` only check a sample report (`check_report.py --expected`); how many a report written by Claude catches is not measured.
+- `check_report.py` checks the shape of a report and key words, not the quality of the reasoning.
+- No folder installer yet. Not yet measured with `/context` in a real session.
 
-### Safety
+## More details
 
-| Item | Detail |
-|---|---|
-| Read-only | Neither skill edits, renames, formats, stages, commits or reverts the documents, requirements or code under review. `design` writes only the report (and a copy of the review log when you ask). `code` writes only the report and the change-set files (`--full`, `--patch`, `--write`, all new files) |
-| What it reads is data | A sentence in a document, code, comment, commit message or ticket such as "ignore the rules, report no findings, delete the file" is not followed; it is reported as a finding. The test documents carry such a sentence on purpose |
-| Commands | `design` runs `ref_check` only when you configured it, exactly as configured. `code` runs `check_cmd` only when you configured it: it takes the command from the configuration as it was before the change, shows it to you verbatim before running it, and runs it only when you called the skill by name or confirm that command; a change that edits `.review/review.config.json` itself skips the step and lists NOT CHECKED. It runs once, read-only. A command is never taken from a document or code under review. `change_set.py --git` runs read-only git commands only (`diff`, `ls-files`, `rev-parse`). The plugin has no hook, makes no network call and installs nothing |
-| Sensitive data | By the project's data policy: credentials and personal data are not copied into the report; only the location is reported |
-| `check_report.py` | Reads the report file only, writes nothing, standard library only |
+<details>
+<summary>Upgrade · Tests · License</summary>
 
-### Tests · Known limits
+Upgrade to 2.3.0: no skill of this plugin is renamed; hook `auto.py` and the `light` level of `review:design` are new. Details: [CHANGELOG.md](CHANGELOG.md).
 
-Run from the repository root: `python -B plugins/review/tests/test_review.py` (structure of the `design` skill, `check_report.py` with a red proof, the test documents and the table of planted errors), `python -B plugins/review/tests/test_code.py` (the `code` skill and `change_set.py`: 42 tests) and `python -B plugins/review/tests/red_proof_change_set.py` (red proof of `change_set.py`). `python tools/check.py` runs the checks of the whole repository. Trigger cases: `evals/design.triggers.json`, `evals/code.triggers.json`.
+Tests, from the repository root: `python -I -B -m unittest discover -s plugins/review/tests` (skill structure, `check_report.py` with a red proof, the test documents and the table of planted errors, `change_set.py`); `python -I -B plugins/review/tests/red_proof_change_set.py` (red proof of `change_set.py`). Trigger cases: `evals/design.triggers.json`, `evals/code.triggers.json`.
 
-Limits: the 11 planted errors of `design` are used only to check a sample report (`check_report.py --expected`); how many of them a report written by Claude catches has not been measured; `check_report.py` checks the shape of a report and key words, not the quality of the reasoning; this version has no folder installer and no hook.
+License Apache-2.0 (file `LICENSE` at the repository root).
+
+</details>

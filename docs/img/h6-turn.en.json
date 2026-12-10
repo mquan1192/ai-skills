@@ -1,0 +1,74 @@
+{
+ "type": "sequence",
+ "title": "One turn of work",
+ "lang": "en",
+ "nodes": [
+  {
+   "id": "you",
+   "label": "You"
+  },
+  {
+   "id": "cc",
+   "label": "Claude Code"
+  },
+  {
+   "id": "hook",
+   "label": "Hook auto.py"
+  },
+  {
+   "id": "skill",
+   "label": "Skill (SKILL.md)",
+   "shape": "store"
+  },
+  {
+   "id": "script",
+   "label": "Python script"
+  }
+ ],
+ "edges": [
+  {
+   "from": "you",
+   "to": "cc",
+   "label": "type a prompt"
+  },
+  {
+   "from": "cc",
+   "to": "hook",
+   "label": "UserPromptSubmit"
+  },
+  {
+   "from": "hook",
+   "to": "hook",
+   "label": "no item matches: silence",
+   "kind": "note"
+  },
+  {
+   "from": "hook",
+   "to": "cc",
+   "label": "at most 1 line /plugin:skill",
+   "kind": "reply"
+  },
+  {
+   "from": "cc",
+   "to": "skill",
+   "label": "load the SKILL.md body"
+  },
+  {
+   "from": "cc",
+   "to": "script",
+   "label": "run the skill's script"
+  },
+  {
+   "from": "script",
+   "to": "cc",
+   "label": "result, exit code",
+   "kind": "reply"
+  },
+  {
+   "from": "cc",
+   "to": "you",
+   "label": "answer with the check results",
+   "kind": "reply"
+  }
+ ]
+}

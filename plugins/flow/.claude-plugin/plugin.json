@@ -1,6 +1,6 @@
 {
   "name": "flow",
-  "version": "2.2.0",
+  "version": "2.3.1",
   "description": "Quy trình card: phạm vi, kiểm, duyệt, phát hành. | Card workflow: scope, checks, review, release.",
   "author": {"name": "mquan1192", "url": "https://github.com/mquan1192"},
   "homepage": "https://github.com/mquan1192/ai-skills",

@@ -7,7 +7,8 @@
 
 Types: flow (flowchart), block (blocks and groups), sequence (messages in time order), state (state machine).
 Limits per diagram: 9 nodes, 12 edges (a sequence message or note counts as an edge). A node label is short
-(<= 40 characters, <= 2 lines); longer content goes into "items", drawn as a list inside the node.
+(<= 40 characters, <= 2 lines); longer content goes into "items", drawn as a list inside the node. A node may carry "tone" (blue, green, purple,
+amber, rose, teal): a fixed colour set whose text / fill contrast is at least 4.5:1; without it the colour follows the shape.
 
 What is written, chosen by the --out extension (several --out may be given; one layout is used for all):
   .svg     static SVG drawn by this script, fonts present on every Windows 10 / 11 (Segoe UI, Yu Gothic UI)
@@ -62,7 +63,14 @@ TYPES = {
     'sequence': {'shapes': ('participant', 'store', 'external'), 'default': 'participant', 'dir': 'LR'},
 }
 TOP_KEYS = ('type', 'title', 'direction', 'lang', 'order', 'nodes', 'edges', 'groups', 'note')
-NODE_KEYS = ('id', 'label', 'shape', 'items', 'group')
+NODE_KEYS = ('id', 'label', 'shape', 'items', 'group', 'tone')
+TONES = {   # tone -> fill, stroke, text; neutral colour names, so any tool can map its own groups onto them
+    'blue': ('#E3EEFC', '#2A5DB0', '#17376B'), 'green': ('#E4F4EA', '#2F855A', '#1B4D33'),
+    'purple': ('#EEE8F9', '#6B46C1', '#3E2680'), 'amber': ('#FDF0D5', '#B7791F', '#5C3D0A'),
+    'rose': ('#FBE6EA', '#C53050', '#7A1530'), 'teal': ('#DDF3F2', '#2C7A7B', '#134042'),
+}
+TONE_MIN_CONTRAST = 4.5       # WCAG AA for normal text
+NO_TONE_SHAPES = ('initial', 'final')   # dots without text
 EDGE_KEYS = ('from', 'to', 'label', 'style', 'kind')
 GROUP_KEYS = ('id', 'label')
 ID_RE = re.compile(r'^[A-Za-z][A-Za-z0-9_]{0,31}$')
@@ -168,6 +176,26 @@ def wrap(text, size, width):
     if cur.strip():
         lines.append(cur.rstrip())
     return lines or ['']
+
+
+def luminance(hex_color):
+    """WCAG relative luminance of '#RRGGBB'."""
+    chan = []
+    for i in (1, 3, 5):
+        c = int(hex_color[i:i + 2], 16) / 255.0
+        chan.append(c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * chan[0] + 0.7152 * chan[1] + 0.0722 * chan[2]
+
+
+def contrast(a, b):
+    """WCAG contrast ratio of two '#RRGGBB' colours (1 to 21)."""
+    la, lb = sorted((luminance(a), luminance(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def tone_problems():
+    """Tones whose text / fill contrast is below the minimum (empty list when all pass)."""
+    return [t for t, (fill, _stroke, text) in TONES.items() if contrast(text, fill) < TONE_MIN_CONTRAST]
 
 
 def chars(text):
@@ -296,6 +324,14 @@ def validate(spec):
             p.append(Problem('S07', where, 'shape "%s" is not a %s shape.' % (shape, kind),
                              '%suse one of: %s.' % (suggest(str(shape), t['shapes']), ', '.join(t['shapes']))))
             shape = t['default']
+        tone = n.get('tone')
+        if 'tone' in n and tone not in TONES:
+            p.append(Problem('S03', where, 'tone is %r.' % (tone,),
+                             '%suse one of: %s.' % (suggest(str(tone), tuple(TONES)), ', '.join(TONES))))
+            tone = None
+        elif tone is not None and shape in NO_TONE_SHAPES:
+            p.append(Problem('S07', where, 'a "%s" node has no text, so no tone.' % shape, 'remove "tone".'))
+            tone = None
         label = n.get('label', '')
         items = n.get('items', [])
         if not is_text(label):
@@ -334,7 +370,7 @@ def validate(spec):
         elif group is not None and kind != 'block':
             p.append(Problem('S03', where, '"group" is only for type "block".', 'remove it.'))
         model_nodes.append({'id': nid, 'label': label, 'lines': lines, 'items': items, 'shape': shape,
-                            'group': group if gids else None})
+                            'group': group if gids else None, 'tone': tone})
     model_edges = []
     outs = {}
     for k, e in enumerate(edges):
@@ -1154,6 +1190,9 @@ def node_svg(n, geo):
     cx, cy, w, h = geo
     x, y = cx - w / 2.0, cy - h / 2.0
     fill, stroke = STYLE[n['shape']]
+    ink = INK
+    if n.get('tone'):
+        fill, stroke, ink = TONES[n['tone']]
     s = n['shape']
     out = []
     a = 'fill="%s" stroke="%s" stroke-width="1.4"' % (fill, stroke)
@@ -1186,12 +1225,12 @@ def node_svg(n, geo):
     lines, items = n['lines'], ['• ' + i for i in n['items']]
     total = len(lines) * FONT * LH + ((8 + len(items) * FONT_ITEM * LH) if items else 0)
     top = cy - total / 2.0 + (8 if s == 'store' else 0)
-    out += svg_text(cx, top + FONT * 1.05, lines, FONT, weight='600' if items else None)
+    out += svg_text(cx, top + FONT * 1.05, lines, FONT, weight='600' if items else None, fill=ink)
     if items:
         iy = top + len(lines) * FONT * LH + 8
         out.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-width="0.8"/>'
                    % (x + 10, iy - 4, x + w - 10, iy - 4, stroke))
-        out += svg_text(x + PAD_X, iy + FONT_ITEM * 1.05, items, FONT_ITEM, anchor='start')
+        out += svg_text(x + PAD_X, iy + FONT_ITEM * 1.05, items, FONT_ITEM, anchor='start', fill=ink)
     return out
 
 
@@ -1281,8 +1320,11 @@ def render_drawio(m):
     for n in m['nodes']:
         cx, cy, w, h = m['geo'][n['id']]
         fill, stroke = STYLE[n['shape']]
+        ink = INK
+        if n.get('tone'):
+            fill, stroke, ink = TONES[n['tone']]
         style = '%swhiteSpace=wrap;html=1;fillColor=%s;strokeColor=%s;fontFamily=%s;fontSize=%d;fontColor=%s;' % (
-            DRAWIO_SHAPE[n['shape']], fill, stroke, font, FONT, INK)
+            DRAWIO_SHAPE[n['shape']], fill, stroke, font, FONT, ink)
         cells.append('<mxCell id="n_%s" value="%s" style="%s" vertex="1" parent="1">%s</mxCell>'
                      % (n['id'], drawio_label(n), style, geom(cx - w / 2.0, cy - h / 2.0, w, h)))
     if m['type'] == 'sequence':
@@ -1356,6 +1398,18 @@ MM_SHAPE = {'process': ('[', ']'), 'box': ('[', ']'), 'start': ('([', '])'), 'en
             'decision': ('{', '}'), 'io': ('[/', '/]'), 'store': ('[(', ')]'), 'external': ('[', ']')}
 
 
+def mm_tones(m):
+    """classDef / class lines for the nodes that carry a tone (flow, block, state; a sequence diagram cannot colour a
+    participant, so it has none)."""
+    out = []
+    for tone, (fill, stroke, text) in TONES.items():
+        ids = [n['id'] for n in m['nodes'] if n.get('tone') == tone]
+        if ids:
+            out.append('    classDef tone_%s fill:%s,stroke:%s,color:%s' % (tone, fill, stroke, text))
+            out.append('    class %s tone_%s' % (','.join(ids), tone))
+    return out
+
+
 def render_mermaid(m):
     out = []
     if m['title']:
@@ -1380,6 +1434,7 @@ def render_mermaid(m):
         if ext:
             out.append('    classDef external stroke-dasharray: 5 4')
             out.append('    class %s external' % ','.join(ext))
+        out += mm_tones(m)
     elif kind == 'state':
         out.append('stateDiagram-v2')
         if m['direction'] == 'LR':
@@ -1391,6 +1446,7 @@ def render_mermaid(m):
                 out += ['    %s : %s' % (n['id'], '• ' + mm_text(i)) for i in n['items']]
             elif n['shape'] == 'choice':
                 out.append('    state %s <<choice>>' % n['id'])
+        out += mm_tones(m)
         for e in m['edges']:
             a = '[*]' if shapes[e['from']] == 'initial' else e['from']
             b = '[*]' if shapes[e['to']] == 'final' else e['to']

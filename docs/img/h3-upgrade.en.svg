@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="807" height="788" viewBox="0 0 807 788" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="en">
+<title id="dt">From your version to 2.3</title>
+<desc id="dd">flow diagram: 8 nodes, 9 edges</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">From your version to 2.3</text>
+<polyline points="268.0,107.2 129.5,107.2 129.5,225.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="393.0,145.2 393.0,234.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="518.0,107.2 667.0,107.2 667.0,225.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="129.5,313.2 129.5,337.2 372.5,337.2 372.5,393.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="393.0,304.2 393.0,353.2 396.5,353.2 396.5,393.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="667.0,313.2 667.0,369.2 420.5,369.2 420.5,393.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="396.5,441.2 396.5,521.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="396.5,597.2 396.5,645.2 281.5,645.2 281.5,700.7" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="476.5,559.2 511.5,559.2 511.5,693.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polygon points="393.0,69.2 518.0,107.2 393.0,145.2 268.0,107.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="393.0" y="112.1" font-size="14" text-anchor="middle" fill="#1F2933">Which version now?</text>
+<rect x="32.0" y="225.2" width="195.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="129.5" y="251.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Version 1 (q-… names)</text>
+<line x1="42.0" y1="260.8" x2="217.0" y2="260.8" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="50.0" y="278.4" font-size="13" text-anchor="start" fill="#1F2933">• migrate.py, dry run</text>
+<text x="50.0" y="296.6" font-size="13" text-anchor="start" fill="#1F2933">• --apply, --drop-redirects</text>
+<rect x="283.0" y="234.2" width="220.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="393.0" y="261.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">2.0 / 2.1 / 2.2.0 folder copy</text>
+<line x1="293.0" y1="269.9" x2="493.0" y2="269.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="301.0" y="287.5" font-size="13" text-anchor="start" fill="#1F2933">• install.py --apply</text>
+<rect x="559.0" y="225.2" width="216.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="667.0" y="251.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Installed as plugin</text>
+<line x1="569.0" y1="260.8" x2="765.0" y2="260.8" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="577.0" y="278.4" font-size="13" text-anchor="start" fill="#1F2933">• /plugin marketplace update</text>
+<text x="577.0" y="296.6" font-size="13" text-anchor="start" fill="#1F2933">• /plugin update</text>
+<rect x="322.5" y="393.2" width="148.0" height="48.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="396.5" y="422.1" font-size="14" text-anchor="middle" fill="#1F2933">doctor.py --root .</text>
+<polygon points="396.5,521.2 476.5,559.2 396.5,597.2 316.5,559.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="396.5" y="564.1" font-size="14" text-anchor="middle" fill="#1F2933">doctor: OK?</text>
+<rect x="205.5" y="700.7" width="152.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="281.5" y="729.6" font-size="14" text-anchor="middle" fill="#1F2933">Done</text>
+<rect x="413.5" y="693.2" width="196.0" height="63.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="511.5" y="719.8" font-size="14" text-anchor="middle" fill="#1F2933">WARN lines:</text>
+<text x="511.5" y="739.4" font-size="14" text-anchor="middle" fill="#1F2933">UPGRADING.md § 6 (VI)</text>
+<rect x="402.5" y="610.8" width="30.2" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="417.6" y="624.8" font-size="12" text-anchor="middle" fill="#1F2933">yes</text>
+<rect x="482.3" y="534.4" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="494.0" y="548.4" font-size="12" text-anchor="middle" fill="#1F2933">no</text>
+</svg>

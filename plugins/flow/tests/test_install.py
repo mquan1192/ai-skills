@@ -381,7 +381,7 @@ class Installer(unittest.TestCase):
         self.assertEqual(self.read("CLAUDE.md").strip(), "# SAMPLE project rules\n\nSAMPLE line kept")
 
     def test_uninstall_gives_back_claude_md_byte_for_byte(self):
-        """T-1: install then uninstall leaves CLAUDE.md exactly as it was, with no blank line
+        """Install then uninstall leaves CLAUDE.md exactly as it was, with no blank line
         left at the end; text after the block is untouched too."""
         for name, before in (("one newline", "# SAMPLE project rules\n\nSAMPLE line kept\n"),
                              ("blank line at the end", "# SAMPLE project rules\n\nSAMPLE line kept\n\n"),

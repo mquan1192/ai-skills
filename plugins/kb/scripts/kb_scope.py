@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """kb_scope.py - remember the KB search scope on this machine (.qkb/local/scope.json; not shared, not part of the KB).
-/kb-search and the kb_route hook read the saved scope.
+/kb:search (folder install: /kb-search) and the kb_route hook read the saved scope.
 
 Usage (project root; installed as .qkb/engine/scripts/kb_scope.py):
   python .qkb/engine/scripts/kb_scope.py set <scope | all>

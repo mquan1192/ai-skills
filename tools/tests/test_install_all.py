@@ -89,7 +89,7 @@ class InstallAll(unittest.TestCase):
         code, out = self.run_all("--target", self.project, "--apply")
         self.assertEqual(code, 0, out)
         have = self.files()
-        for rel in (".claude/skills/design-web/SKILL.md", ".claude/skills/writing-style/SKILL.md",
+        for rel in (".claude/skills/design-web/SKILL.md", ".claude/skills/writing-style-check/SKILL.md",
                     ".claude/skills/digest/SKILL.md"):
             self.assertIn(rel, have)
         code, out = self.run_all("--target", self.project, "--apply")
@@ -116,7 +116,7 @@ class InstallAll(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("KEPT .claude/skills/digest/", out)
         self.assertIn(".claude/skills/digest/mine.md", self.files())
-        self.assertNotIn(".claude/skills/writing-style/SKILL.md", self.files())
+        self.assertNotIn(".claude/skills/writing-style-check/SKILL.md", self.files())
 
     def test_red_existing_other_folder_stops(self):
         helpers.write(os.path.join(self.project, ".claude", "skills", "digest", "SKILL.md"), "someone else's\n")

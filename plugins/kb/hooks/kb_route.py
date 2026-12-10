@@ -1,7 +1,7 @@
 """kb_route.py - UserPromptSubmit hook: "is this a project question?" check, without a model call.
 
 Match -> one line for the model only, at most once per session:
-  [KB] This looks like a project question (scope <scope>): look it up with /kb-search first and cite the source.
+  [KB] This looks like a project question (scope <scope>): look it up with /kb:search (folder install: /kb-search) first and cite the source.
 Signals come from kb.config.json only (nothing project-specific is built in): project scope names and their
 path segments, issue_id_patterns, hooks.route_keywords, hooks.route_id_patterns. Words match as whole words.
 Prompts starting with "/" (commands) and short prompts stay silent. The prompt is read in memory only;

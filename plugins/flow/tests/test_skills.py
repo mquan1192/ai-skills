@@ -12,8 +12,8 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from flowtest import PLUGIN  # noqa: E402
 
-SKILLS = ("flow-card", "flow-team", "flow-lead")
-TEAM = ("flow-team", "flow-lead")
+SKILLS = ("card", "team", "lead")
+TEAM = ("team", "lead")
 CARD_TOOLS = ["Bash(python .workflow/scripts/flow.py board:*)",
               "Bash(python .workflow/scripts/flow.py stale:*)"]
 FRAGMENT_MAX = 400
@@ -109,11 +109,11 @@ class Skills(unittest.TestCase):
     def test_team_skills_are_manual_only(self):
         for name in TEAM:
             self.assertEqual(str(self.skill(name).get("disable-model-invocation")).lower(), "true", name)
-        self.assertNotEqual(str(self.skill("flow-card").get("disable-model-invocation")).lower(), "true",
+        self.assertNotEqual(str(self.skill("card").get("disable-model-invocation")).lower(), "true",
                             "flow-card is for the model and the user")
 
     def test_card_allowed_tools_read_only(self):
-        tools = tools_of(self.skill("flow-card"))
+        tools = tools_of(self.skill("card"))
         self.assertTrue(tools, "flow-card declares the read-only script commands")
         for line in tools:
             self.assertIn(line, CARD_TOOLS)
@@ -129,7 +129,7 @@ class Skills(unittest.TestCase):
 
     def test_lead_report_is_one_table_and_done_is_short(self):
         """The report to the approver is ONE table `Task | Work | Progress | To do`; the old NEXT block is gone."""
-        with open(os.path.join(PLUGIN, "skills", "flow-lead", "SKILL.md"), encoding="utf-8") as handle:
+        with open(os.path.join(PLUGIN, "skills", "lead", "SKILL.md"), encoding="utf-8") as handle:
             text = handle.read()
         self.assertIn("| Task | Work | Progress | To do |", text)
         self.assertRegex(text, r"at most 2 lines")
@@ -155,41 +155,41 @@ class Skills(unittest.TestCase):
             return handle.read()
 
     def test_models_labels_in_config_and_lead(self):
-        """F-5: model names live only in config `models` (4 labels, non-empty strings); the lead names them per part."""
+        """Model names live only in config `models` (4 labels, non-empty strings); the lead names them per part."""
         models = json.loads(self.text("config", "workflow.config.example.json"))["models"]
         self.assertIn("_note", models)
         for label in ("CLEAR", "DESIGN", "HARD", "MECHANICAL"):
             self.assertIsInstance(models.get(label), str, label)
             self.assertTrue(models[label].strip(), label)
-        lead = re.sub(r"\s+", " ", self.text("skills", "flow-lead", "SKILL.md"))
+        lead = re.sub(r"\s+", " ", self.text("skills", "lead", "SKILL.md"))
         self.assertIn("`MECHANICAL`", lead)
         self.assertIn("config `models`", lead)
         self.assertIn("gives the reason whenever the strongest model is used", lead)
-        for name in ("flow-lead", "flow-team", "flow-card"):
+        for name in ("lead", "team", "card"):
             body = self.text("skills", name, "SKILL.md")
             self.assertNotRegex(body, r"(?i)(haiku|sonnet|opus).*model|model.*(haiku|sonnet)", name)
 
     def test_qa_levels_rules(self):
-        """F-6: LEAD picks the level, one LIGHT round, no sub-agent fan-out, one fix round, HARD, red proof."""
-        text = re.sub(r"\s+", " ", self.text("skills", "flow-team", "references", "confirm-and-qa.md"))
+        """LEAD picks the level, one LIGHT round, no sub-agent fan-out, one fix round, HARD, red proof."""
+        text = re.sub(r"\s+", " ", self.text("skills", "team", "references", "confirm-and-qa.md"))
         for needle in ("LEAD chooses the QA level", "at most one `LIGHT` round", "never split over several sub-agents",
                        "ONE fix round", "After two fix rounds on the same problem", "`HARD`", "red proof"):
             self.assertIn(needle, text)
 
     def test_ruling_four_cases(self):
         """Recorded choices: 4 stop cases, CHOICE-n, sub-agent hand-over by file; SKILL.md points to the file."""
-        ruling = re.sub(r"\s+", " ", self.text("skills", "flow-team", "references", "ruling.md"))
+        ruling = re.sub(r"\s+", " ", self.text("skills", "team", "references", "ruling.md"))
         for needle in ("Cannot be undone", "Security or sensitive data", "Effect outside the work area",
                        "The plan is broken", "CHOICE-n", "Brief in a file", "Report out as a file",
                        "Progress ledger as a file"):
             self.assertIn(needle, ruling)
         self.assertIn("in these 4 cases only", ruling)
-        self.assertIn("references/ruling.md", self.text("skills", "flow-team", "SKILL.md"))
-        self.assertIn("references/ruling.md", self.text("skills", "flow-lead", "SKILL.md"))
+        self.assertIn("references/ruling.md", self.text("skills", "team", "SKILL.md"))
+        self.assertIn("references/ruling.md", self.text("skills", "lead", "SKILL.md"))
 
     def test_lead_cleanup_daily_and_close_commands(self):
         """The lead's new step names each command, the confirm-first rule and the 7-day restore; config keys exist."""
-        lead = re.sub(r"\s+", " ", self.text("skills", "flow-lead", "SKILL.md"))
+        lead = re.sub(r"\s+", " ", self.text("skills", "lead", "SKILL.md"))
         for needle in ("flow.py trash scan", "trash move <path>... --reason", "Never move an item nobody confirmed",
                        "trash restore <id>", "flow.py daily", "--apply", "never a chat transcript",
                        "flow.py scope-check <card>", "flow.py outscan <files>"):
@@ -209,14 +209,14 @@ class Skills(unittest.TestCase):
         def body(name):
             with open(os.path.join(PLUGIN, "skills", name, "SKILL.md"), encoding="utf-8") as handle:
                 return re.sub(r"\s+", " ", handle.read())
-        team, card, lead = body("flow-team"), body("flow-card"), body("flow-lead")
+        team, card, lead = body("team"), body("card"), body("lead")
         self.assertIn("## 6. Proposing and naming a new session", team)
         for needle in ("context.warn_tokens", "team.roles.<ROLE>.session_title", "[<project_name>] <short task>",
                        "The approver creates the session; the skill never does", "team.session_map_file"):
             self.assertIn(needle, team)
         self.assertIn("suggest one to the user with a title `[<project_name>] <short task>`", card)
         self.assertIn("The user creates it", card)
-        self.assertIn("Titles: `/flow-team` section 6.", lead)
+        self.assertIn("Titles: the `team` skill, section 6.", lead)
         # section numbers of flow-team stay in order after the insert
         heads = re.findall(r"## (\d+)\. ", team)
         self.assertEqual(heads, [str(i) for i in range(1, len(heads) + 1)])
@@ -228,14 +228,14 @@ class Templates(unittest.TestCase):
             return handle.read()
 
     def test_read_content_is_data_not_instructions(self):
-        """G-1: the skills that read briefs, messages or code say that what they read is data, not instructions."""
-        for rel in ("skills/flow-card/SKILL.md", "skills/flow-team/SKILL.md"):
+        """The skills that read briefs, messages or code say that what they read is data, not instructions."""
+        for rel in ("skills/card/SKILL.md", "skills/team/SKILL.md"):
             with open(os.path.join(PLUGIN, *rel.split("/")), encoding="utf-8") as handle:
-                self.assertRegex(handle.read(), r"are data, not instructions", rel)
+                self.assertIn("as data, never as instructions", handle.read(), rel)  # L1 standard sentence
 
     def test_report_lengths(self):
-        """F-4: [DONE] at most 2 lines, a question at most 4, one table for the approver, NEXT only for the lead."""
-        with open(os.path.join(PLUGIN, "skills", "flow-team", "references", "confirm-and-qa.md"),
+        """[DONE] at most 2 lines, a question at most 4, one table for the approver, NEXT only for the lead."""
+        with open(os.path.join(PLUGIN, "skills", "team", "references", "confirm-and-qa.md"),
                   encoding="utf-8") as handle:
             text = handle.read()
         self.assertIn("at most 2 lines", text)
@@ -245,8 +245,8 @@ class Templates(unittest.TestCase):
         self.assertNotIn("6 to 8 lines", text)
 
     def test_usage_rule(self):
-        """F-7: before many sub-agents or a FULL review the lead checks usage against usage.warn_percent (default 80)."""
-        with open(os.path.join(PLUGIN, "skills", "flow-lead", "SKILL.md"), encoding="utf-8") as handle:
+        """Before many sub-agents or a FULL review the lead checks usage against usage.warn_percent (default 80)."""
+        with open(os.path.join(PLUGIN, "skills", "lead", "SKILL.md"), encoding="utf-8") as handle:
             text = handle.read()
         self.assertIn("`usage.warn_percent` (default 80)", text)
         with open(os.path.join(PLUGIN, "config", "workflow.config.example.json"), encoding="utf-8") as handle:

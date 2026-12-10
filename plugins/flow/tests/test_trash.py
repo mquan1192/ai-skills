@@ -842,7 +842,7 @@ class ScanTest(TrashCase):
         self.assertEqual(self.text("AGENTS.md"), before)
 
     def test_out_only_inside_and_never_over_a_user_file(self):
-        # F-1 (review H-02): --out wrote over an existing user file and outside the project
+        # --out once wrote over an existing user file and outside the project
         self.make("notes/precious-demo.docx", "precious demo")
         code, out = self.scan("--out", "notes/precious-demo.docx")
         self.assertEqual(code, 1, out)
@@ -870,7 +870,7 @@ class ScanTest(TrashCase):
         self.assertFalse(os.path.exists(os.path.join(self.outside, "scan-demo.txt")))
 
     def test_never_list_entry_that_is_not_a_path_fails_closed(self):
-        # F-2 (review H-02): ".", "./", "../x", "/x", "" were dropped without a word and protected nothing
+        # ".", "./", "../x", "/x", "" were dropped without a word and protected nothing
         for bad in (".", "./", "../keep-demo", "/keep-demo", "", "C:keep-demo"):
             self.write_config(dict(self.CONFIG, trash={"scan": {"never": ["keep-demo/", bad]}}))
             code, out = self.scan()

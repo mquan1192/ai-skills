@@ -2,7 +2,7 @@
 tool call costs one process each time. Turn on with `setup/install.py --target <project> --guard --apply`.
 Never blocks, never changes a call, never checks rights.
 
-  pre   (PreToolUse Grep|Glob): a search into kb_root or projects_root -> "use /kb-search first";
+  pre   (PreToolUse Grep|Glob): a search into kb_root or projects_root -> "use /kb:search (folder install: /kb-search) first";
         a search over the whole kb_root or one whole project -> "too broad, one <kb>/<project>/<part>/ only"
   post  (PostToolUse Bash): a qkb.py command whose output shows stale sources, or more broken links than the last
         value seen on this machine -> a note for the model

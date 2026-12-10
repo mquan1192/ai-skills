@@ -9,7 +9,15 @@
   "files": [
     {
       "src": "aiskills",
-      "dest": "lib/aiskills"
+      "dest": "lib/aiskills",
+      "plugins": [
+        "kb",
+        "flow",
+        "writing-style",
+        "design",
+        "code",
+        "review"
+      ]
     },
     {
       "src": "pylauncher.py",
@@ -33,7 +41,22 @@
       "plugins": [
         "kb",
         "flow",
-        "writing-style"
+        "writing-style",
+        "design",
+        "code",
+        "review"
+      ]
+    },
+    {
+      "src": "hook_auto.py",
+      "dest": "hooks/auto.py",
+      "plugins": [
+        "kb",
+        "flow",
+        "writing-style",
+        "design",
+        "code",
+        "review"
       ]
     }
   ],

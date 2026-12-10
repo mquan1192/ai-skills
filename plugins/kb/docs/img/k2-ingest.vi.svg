@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="632" height="1282" viewBox="0 0 632 1282" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="vi">
+<title id="dt">Nạp tài liệu mới vào KB</title>
+<desc id="dd">flow diagram: 9 nodes, 8 edges</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">Nạp tài liệu mới vào KB</text>
+<polyline points="218.8,117.2 218.8,197.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="218.8,285.2 218.8,365.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="218.8,453.2 218.8,533.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="218.8,603.2 218.8,683.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="218.8,771.2 218.8,851.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="218.8,921.2 218.8,1001.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="218.8,1077.2 218.8,1125.2 108.0,1125.2 108.0,1173.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="295.8,1039.2 329.6,1039.2 329.6,1173.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<rect x="142.8" y="69.2" width="152.0" height="48.0" rx="24.0" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="218.8" y="98.1" font-size="14" text-anchor="middle" fill="#17376B">Tài liệu mới</text>
+<rect x="108.2" y="197.2" width="221.0" height="88.0" rx="8" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="218.8" y="223.9" font-size="14" text-anchor="middle" fill="#17376B" font-weight="600">qkb changes</text>
+<line x1="118.2" y1="232.8" x2="319.2" y2="232.8" stroke="#2A5DB0" stroke-width="0.8"/>
+<text x="126.2" y="250.4" font-size="13" text-anchor="start" fill="#17376B">• chỉ liệt kê file mới, đổi, xóa</text>
+<text x="126.2" y="268.6" font-size="13" text-anchor="start" fill="#17376B">• không ghi gì</text>
+<rect x="101.2" y="365.2" width="235.0" height="88.0" rx="8" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="218.8" y="391.9" font-size="14" text-anchor="middle" fill="#17376B" font-weight="600">Viết trang vào staging</text>
+<line x1="111.2" y1="400.8" x2="326.2" y2="400.8" stroke="#2A5DB0" stroke-width="0.8"/>
+<text x="119.2" y="418.4" font-size="13" text-anchor="start" fill="#17376B">• khóa tài liệu, kiểm chính sách</text>
+<text x="119.2" y="436.6" font-size="13" text-anchor="start" fill="#17376B">• INDEX.md, _sources.md</text>
+<rect x="119.8" y="533.2" width="198.0" height="70.0" rx="8" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="218.8" y="560.0" font-size="14" text-anchor="middle" fill="#17376B" font-weight="600">Đếm liên kết hỏng</text>
+<line x1="129.8" y1="568.9" x2="307.8" y2="568.9" stroke="#2A5DB0" stroke-width="0.8"/>
+<text x="137.8" y="586.6" font-size="13" text-anchor="start" fill="#17376B">• qkb verify --links (trước)</text>
+<rect x="119.8" y="683.2" width="198.0" height="88.0" rx="8" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="218.8" y="709.9" font-size="14" text-anchor="middle" fill="#17376B" font-weight="600">Lưu bản cũ, chép lên KB</text>
+<line x1="129.8" y1="718.8" x2="307.8" y2="718.8" stroke="#2A5DB0" stroke-width="0.8"/>
+<text x="137.8" y="736.5" font-size="13" text-anchor="start" fill="#17376B">• _rollback/&lt;giờ&gt;/</text>
+<text x="137.8" y="754.7" font-size="13" text-anchor="start" fill="#17376B">• qkb update</text>
+<rect x="124.2" y="851.2" width="189.0" height="70.0" rx="8" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="218.8" y="878.0" font-size="14" text-anchor="middle" fill="#17376B" font-weight="600">Kiểm liên kết lại</text>
+<line x1="134.2" y1="886.9" x2="303.2" y2="886.9" stroke="#2A5DB0" stroke-width="0.8"/>
+<text x="142.2" y="904.6" font-size="13" text-anchor="start" fill="#17376B">• qkb verify --links (sau)</text>
+<polygon points="218.8,1001.2 295.8,1039.2 218.8,1077.2 141.8,1039.2" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="218.8" y="1044.1" font-size="14" text-anchor="middle" fill="#17376B">Hỏng tăng?</text>
+<rect x="32.0" y="1173.2" width="152.0" height="48.0" rx="24.0" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="108.0" y="1202.1" font-size="14" text-anchor="middle" fill="#17376B">Trả bản cũ</text>
+<rect x="240.0" y="1173.2" width="179.0" height="48.0" rx="24.0" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="329.5" y="1202.1" font-size="14" text-anchor="middle" fill="#17376B">Phiên bản KB mới</text>
+<rect x="224.8" y="1090.8" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="236.5" y="1104.8" font-size="12" text-anchor="middle" fill="#1F2933">có</text>
+<rect x="335.6" y="1095.8" width="43.7" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="357.4" y="1109.8" font-size="12" text-anchor="middle" fill="#1F2933">không</text>
+<text x="32.0" y="1250.0" font-size="12" text-anchor="start" fill="#718096">Trả bản cũ: không đánh số phiên bản, giữ khóa và yêu cầu. Bản mới: YYYY.MM.DD-NN + changelog.</text>
+</svg>

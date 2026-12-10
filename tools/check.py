@@ -8,11 +8,16 @@ Steps, one verdict line each:
   frontmatter   tools/frontmatter_check.py   SKILL.md name / description rules
   budget        tools/budget_check.py        token budget (tools/budget.json)
   layout        tools/layout_check.py        marketplace, plugin.json, README pairs
+  eol           tools/eol_check.py           no CR in any text file (LF only, as .gitattributes says)
+  rules         tools/rules_check.py         standard sentence of each common rule in SKILL.md
+                                             (warnings; errors with --release)
   versions      tools/version_check.py       one bundle version (marketplace.json metadata.version) =
                                              plugin.json = MANIFEST.json = CHANGELOG.md of every plugin
   refs          tools/refs_check.py          files and sub-commands that SKILL.md names exist
-  readme        tools/readme_check.py        root README: plugin count, names, version as in marketplace.json
-                                             (warnings; errors with --release)
+  readme        tools/readme_check.py        root README: plugin count, names, version as in marketplace.json;
+                                             README limits of budget.json "readme" (size, VI / EN pair, images
+                                             with spec, plugin sections, icons, version line); level per check
+                                             from readme.level (errors with --release, skill README size excepted)
   tag           tools/tag_check.py           release tags on HEAD (or --tag) name the version; no tag = OK
                                              (with --release a tag is required)
   manifest      tools/build_manifest.py --check
@@ -41,6 +46,8 @@ STEPS = [
     ("frontmatter", ["frontmatter_check.py"]),
     ("budget", ["budget_check.py"]),
     ("layout", ["layout_check.py"]),
+    ("eol", ["eol_check.py"]),
+    ("rules", ["rules_check.py"]),
     ("versions", ["version_check.py"]),
     ("manifest", ["build_manifest.py", "--check"]),
     ("sync-shared", ["sync_shared.py", "--check"]),
@@ -49,7 +56,7 @@ STEPS = [
     ("readme", ["readme_check.py"]),
     ("tag", ["tag_check.py"]),
 ]
-RELEASE_ARGS = {"readme": ["--strict"], "tag": ["--require"]}
+RELEASE_ARGS = {"readme": ["--strict"], "rules": ["--strict"], "tag": ["--require"]}
 
 
 def run(cmd, cwd):

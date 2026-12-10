@@ -1,6 +1,6 @@
 {
   "name": "review",
-  "version": "2.2.0",
+  "version": "2.3.1",
   "description": "Review chỉ đọc; design: tài liệu thiết kế đầy đủ, nhất quán, truy vết yêu cầu - thiết kế - code; code: thay đổi code theo quy tắc dự án và yêu cầu card / ticket; báo cáo lỗi có mức độ. | Read-only review; design: design documents for completeness, consistency, traceability from requirement to code; code: code changes against project rules and card / ticket requirements; findings with severity.",
   "author": {
     "name": "mquan1192",

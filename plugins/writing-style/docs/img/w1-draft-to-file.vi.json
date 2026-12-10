@@ -1,0 +1,109 @@
+{
+ "type": "flow",
+ "title": "Từ bản nháp đến bản ghi file của writing-style:check",
+ "direction": "TB",
+ "lang": "vi",
+ "nodes": [
+  {
+   "id": "step0",
+   "label": "Bước 0: văn bản gì, cho ai",
+   "shape": "start",
+   "items": [
+    "loại văn bản, người đọc, giọng",
+    "ngôn ngữ đích, cách xưng hô"
+   ]
+  },
+  {
+   "id": "mode",
+   "label": "Chọn chế độ",
+   "items": [
+    "Polish, Translate, Summarize, Audit…"
+   ]
+  },
+  {
+   "id": "refs",
+   "label": "Đọc file tham chiếu cần",
+   "shape": "io",
+   "items": [
+    "chỉ file trong bảng References"
+   ]
+  },
+  {
+   "id": "write",
+   "label": "Viết, sửa hoặc dịch",
+   "items": [
+    "giữ số, tên, ngày, thuật ngữ",
+    "bỏ dấu hiệu văn AI"
+   ]
+  },
+  {
+   "id": "gate",
+   "label": "Cổng tự soát 12 câu",
+   "items": [
+    "đúng, đủ, mạch văn, gọn…"
+   ]
+  },
+  {
+   "id": "file",
+   "label": "Ghi ra file?",
+   "shape": "decision"
+  },
+  {
+   "id": "scripts",
+   "label": "Chạy script kiểm",
+   "items": [
+    "fact_check.py: nguồn ↔ bản ra",
+    "lint_text.py: trước khi giao",
+    "pptx_check.py: file .pptx đã dịch"
+   ]
+  },
+  {
+   "id": "out",
+   "label": "Trả văn bản hoặc file",
+   "shape": "end"
+  }
+ ],
+ "edges": [
+  {
+   "from": "step0",
+   "to": "mode"
+  },
+  {
+   "from": "mode",
+   "to": "refs"
+  },
+  {
+   "from": "refs",
+   "to": "write"
+  },
+  {
+   "from": "write",
+   "to": "gate"
+  },
+  {
+   "from": "gate",
+   "to": "file"
+  },
+  {
+   "from": "file",
+   "to": "scripts",
+   "label": "có"
+  },
+  {
+   "from": "file",
+   "to": "out",
+   "label": "không"
+  },
+  {
+   "from": "scripts",
+   "to": "out"
+  },
+  {
+   "from": "scripts",
+   "to": "write",
+   "label": "còn lỗi",
+   "style": "dashed"
+  }
+ ],
+ "note": "Nguồn: skills/check/SKILL.md (Step 0, Modes, Scripts, Self-check gate)."
+}

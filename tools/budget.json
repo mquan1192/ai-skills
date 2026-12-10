@@ -16,5 +16,18 @@
       {"name": "report chart", "files": ["skills/report/SKILL.md", "skills/report/references/charts.md", "skills/report/references/tables-numbers.md"]},
       {"name": "report check", "files": ["skills/report/SKILL.md", "skills/report/references/quality-gates.md"]}
     ]
+  },
+  "readme": {
+    "note": "README limits, checked by tools/readme_check.py. 'level' sets each check to \"warn\" or \"error\"; change a key to \"error\" once the root README and the plugin READMEs have been rewritten to the template. --strict (check.py --release) makes every check an error except skill_size. The summary and SVG limits are always warnings.",
+    "max_bytes": 12288,
+    "max_bytes_files": ["README.md", "README.en.md", "plugins/*/README.md", "plugins/*/README.en.md"],
+    "skill_max_bytes": 16384,
+    "skill_max_bytes_files": ["plugins/*/skills/*/README*.md", "docs/guide/*.md"],
+    "summary_max_words": 600,
+    "summary_icon": "⏱️",
+    "svg_max_bytes": 12288,
+    "icons": ["📚", "🔄", "✍️", "🎨", "🔍", "🛠️", "⚡", "⌨️", "🪝", "📜", "⚙️", "🩺", "⏱️", "🧭", "🪪", "🧩", "🧱", "🔬", "📦", "✅", "📏", "🔒", "⚠️"],
+    "plugin_sections": {"🪪": "plugin card", "✅": "check that it works", "🔬": "how it works inside"},
+    "level": {"size": "error", "skill_size": "warn", "pair": "error", "images": "error", "sections": "error", "icons": "error", "version": "error"}
   }
 }

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="642" height="1026" viewBox="0 0 642 1026" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="en">
+<title id="dt">One pass of the review plugin</title>
+<desc id="dd">flow diagram: 9 nodes, 9 edges</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">One pass of the review plugin</text>
+<polyline points="282.0,139.2 282.0,219.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="282.0,295.2 282.0,343.2 139.8,343.2 139.8,391.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="398.5,257.2 424.2,257.2 424.2,391.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="139.8,461.2 139.8,485.2 143.0,485.2 143.0,550.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="143.0,620.2 143.0,653.2 147.5,653.2 147.5,709.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="147.5,797.2 147.5,821.2 270.0,821.2 270.0,877.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="424.2,461.2 424.2,517.2 421.0,517.2 421.0,541.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="421.0,629.2 421.0,685.2 416.5,685.2 416.5,718.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="416.5,788.2 416.5,853.2 294.0,853.2 294.0,877.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polygon points="160.5,69.2 417.5,69.2 403.5,139.2 146.5,139.2" fill="#EEF4FF" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="282.0" y="96.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Input</text>
+<line x1="156.5" y1="104.9" x2="407.5" y2="104.9" stroke="#2A5DB0" stroke-width="0.8"/>
+<text x="164.5" y="122.6" font-size="13" text-anchor="start" fill="#1F2933">• documents, code, card or ticket</text>
+<polygon points="282.0,219.2 398.5,257.2 282.0,295.2 165.5,257.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="282.0" y="262.1" font-size="14" text-anchor="middle" fill="#1F2933">What is reviewed?</text>
+<rect x="37.8" y="391.2" width="204.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="139.8" y="418.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Inventory, read every file</text>
+<line x1="47.8" y1="426.9" x2="231.8" y2="426.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="55.8" y="444.6" font-size="13" text-anchor="start" fill="#1F2933">• ID map</text>
+<rect x="32.0" y="550.2" width="222.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="143.0" y="577.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Trace, 12 viewpoints</text>
+<line x1="42.0" y1="585.9" x2="244.0" y2="585.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="50.0" y="603.6" font-size="13" text-anchor="start" fill="#1F2933">• requirement → design → code</text>
+<rect x="50.0" y="709.2" width="195.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="147.5" y="735.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Report, check_report.py</text>
+<line x1="60.0" y1="744.8" x2="235.0" y2="744.8" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="68.0" y="762.5" font-size="13" text-anchor="start" fill="#1F2933">• FACT, ASSUMPTION…</text>
+<text x="68.0" y="780.7" font-size="13" text-anchor="start" fill="#1F2933">• hand over on exit 0</text>
+<rect x="297.8" y="391.2" width="253.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="424.2" y="418.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">change_set.py</text>
+<line x1="307.8" y1="426.9" x2="540.8" y2="426.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="315.8" y="444.6" font-size="13" text-anchor="start" fill="#1F2933">• git, two folders or two manifests</text>
+<rect x="310.0" y="541.2" width="222.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="421.0" y="567.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Two axes, R and S</text>
+<line x1="320.0" y1="576.8" x2="522.0" y2="576.8" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="328.0" y="594.5" font-size="13" text-anchor="start" fill="#1F2933">• one fresh sub-agent per axis</text>
+<text x="328.0" y="612.7" font-size="13" text-anchor="start" fill="#1F2933">• R: rules; S: requirements</text>
+<rect x="301.0" y="718.2" width="231.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="416.5" y="745.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Confirm, then merge</text>
+<line x1="311.0" y1="753.9" x2="522.0" y2="753.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="319.0" y="771.6" font-size="13" text-anchor="start" fill="#1F2933">• open each finding at its place</text>
+<rect x="168.5" y="877.2" width="227.0" height="88.0" rx="44.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="282.0" y="903.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Report by severity</text>
+<line x1="178.5" y1="912.8" x2="385.5" y2="912.8" stroke="#2F855A" stroke-width="0.8"/>
+<text x="186.5" y="930.5" font-size="13" text-anchor="start" fill="#1F2933">• Critical, Major, Minor</text>
+<text x="186.5" y="948.7" font-size="13" text-anchor="start" fill="#1F2933">• with a fix proposal</text>
+<rect x="288.0" y="308.8" width="48.0" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="312.0" y="322.8" font-size="12" text-anchor="middle" fill="#1F2933">design</text>
+<rect x="430.2" y="313.8" width="37.0" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="448.7" y="327.8" font-size="12" text-anchor="middle" fill="#1F2933">code</text>
+<text x="32.0" y="994.0" font-size="12" text-anchor="start" fill="#718096">Source: skills/design/SKILL.md, skills/code/SKILL.md. Read-only: reviewed files are never edited.</text>
+</svg>

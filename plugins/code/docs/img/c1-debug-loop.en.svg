@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="524" height="1436" viewBox="0 0 524 1436" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="en">
+<title id="dt">The debug loop of code:debug</title>
+<desc id="dd">flow diagram: 9 nodes, 10 edges</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">The debug loop of code:debug</text>
+<polyline points="189.5,139.2 189.5,219.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="189.5,307.2 189.5,387.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="189.5,457.2 189.5,537.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="189.5,613.2 189.5,709.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="314.5,575.2 350.5,575.2 350.5,263.2 296.0,263.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<polyline points="189.5,757.2 189.5,837.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="189.5,925.2 189.5,1005.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="189.5,1075.2 189.5,1155.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="189.5,1231.2 189.5,1327.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="315.0,1193.2 373.0,1193.2 373.0,1040.2 305.5,1040.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="32.0" y="69.2" width="315.0" height="70.0" rx="35.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="189.5" y="96.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Reproducer command</text>
+<line x1="42.0" y1="104.9" x2="337.0" y2="104.9" stroke="#2F855A" stroke-width="0.8"/>
+<text x="50.0" y="122.6" font-size="13" text-anchor="start" fill="#1F2933">• command, expected and actual result</text>
+<rect x="83.0" y="219.2" width="213.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="189.5" y="245.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">List 3–5 hypotheses</text>
+<line x1="93.0" y1="254.8" x2="286.0" y2="254.8" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="101.0" y="272.4" font-size="13" text-anchor="start" fill="#1F2933">• what you would see if true</text>
+<text x="101.0" y="290.6" font-size="13" text-anchor="start" fill="#1F2933">• quickest check to reject it</text>
+<rect x="70.0" y="387.2" width="239.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="189.5" y="414.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Check one at a time</text>
+<line x1="80.0" y1="422.9" x2="299.0" y2="422.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="88.0" y="440.6" font-size="13" text-anchor="start" fill="#1F2933">• temporary log tagged [DBG-H2]</text>
+<polygon points="189.5,537.2 314.5,575.2 189.5,613.2 64.5,575.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="189.5" y="580.1" font-size="14" text-anchor="middle" fill="#1F2933">A hypothesis holds?</text>
+<rect x="102.0" y="709.2" width="175.0" height="48.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="189.5" y="738.1" font-size="14" text-anchor="middle" fill="#1F2933">Write the failing test</text>
+<rect x="71.5" y="837.2" width="236.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="189.5" y="863.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Smallest fix</text>
+<line x1="81.5" y1="872.8" x2="297.5" y2="872.8" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="89.5" y="890.5" font-size="13" text-anchor="start" fill="#1F2933">• the failing test now passes</text>
+<text x="89.5" y="908.7" font-size="13" text-anchor="start" fill="#1F2933">• the project's checks still pass</text>
+<rect x="73.5" y="1005.2" width="232.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="189.5" y="1032.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Remove temporary logs</text>
+<line x1="83.5" y1="1040.9" x2="295.5" y2="1040.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="91.5" y="1058.6" font-size="13" text-anchor="start" fill="#1F2933">• log_tags.py scans for [DBG-…]</text>
+<polygon points="189.5,1155.2 315.0,1193.2 189.5,1231.2 64.0,1193.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="189.5" y="1198.1" font-size="14" text-anchor="middle" fill="#1F2933">log_tags.py exits 0?</text>
+<rect x="113.5" y="1327.2" width="152.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="189.5" y="1356.1" font-size="14" text-anchor="middle" fill="#1F2933">Report</text>
+<rect x="195.5" y="650.8" width="30.2" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="210.6" y="664.8" font-size="12" text-anchor="middle" fill="#1F2933">yes</text>
+<rect x="356.5" y="408.8" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="368.2" y="422.8" font-size="12" text-anchor="middle" fill="#1F2933">no</text>
+<rect x="195.5" y="1268.8" width="30.2" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="210.6" y="1282.8" font-size="12" text-anchor="middle" fill="#1F2933">yes</text>
+<rect x="379.0" y="1106.3" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="390.7" y="1120.3" font-size="12" text-anchor="middle" fill="#1F2933">no</text>
+<text x="32.0" y="1404.0" font-size="12" text-anchor="start" fill="#718096">Source: skills/debug/SKILL.md. Every hypothesis rejected twice: stop and ask.</text>
+</svg>

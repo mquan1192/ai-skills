@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="703" height="676" viewBox="0 0 703 676" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="en">
+<title id="dt">Pick an install route</title>
+<desc id="dd">flow diagram: 7 nodes, 8 edges</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">Pick an install route</text>
+<polyline points="292.1,145.2 292.1,193.2 130.6,193.2 130.6,255.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="130.6,303.2 130.6,425.7" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="409.1,107.2 453.8,107.2 453.8,241.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="453.8,317.2 453.8,365.2 338.9,365.2 338.9,413.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="597.8,279.2 617.8,279.2 617.8,365.2 568.5,365.2 568.5,413.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="130.6,488.7 130.6,525.2 321.9,525.2 321.9,581.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="338.9,501.2 338.9,541.2 345.9,541.2 345.9,581.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="568.5,501.2 568.5,557.2 369.9,557.2 369.9,581.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polygon points="292.1,69.2 409.1,107.2 292.1,145.2 175.1,107.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="292.1" y="112.1" font-size="14" text-anchor="middle" fill="#1F2933">Plugins available?</text>
+<rect x="32.0" y="255.2" width="197.0" height="48.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="130.5" y="284.1" font-size="14" text-anchor="middle" fill="#1F2933">/plugin marketplace add</text>
+<rect x="49.0" y="425.7" width="163.0" height="63.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="130.5" y="452.3" font-size="14" text-anchor="middle" fill="#1F2933">/plugin install</text>
+<text x="130.5" y="471.9" font-size="14" text-anchor="middle" fill="#1F2933">&lt;plugin&gt;@ai-skills</text>
+<polygon points="453.8,241.2 597.8,279.2 453.8,317.2 309.8,279.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="453.8" y="284.1" font-size="14" text-anchor="middle" fill="#1F2933">Python on the machine?</text>
+<rect x="268.0" y="413.2" width="142.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="339.0" y="439.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">setup/install.py</text>
+<line x1="278.0" y1="448.8" x2="400.0" y2="448.8" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="286.0" y="466.4" font-size="13" text-anchor="start" fill="#1F2933">• dry run</text>
+<text x="286.0" y="484.6" font-size="13" text-anchor="start" fill="#1F2933">• then --apply</text>
+<rect x="466.0" y="413.2" width="205.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="568.5" y="439.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">install-all.cmd (portable)</text>
+<line x1="476.0" y1="448.8" x2="661.0" y2="448.8" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="484.0" y="466.4" font-size="13" text-anchor="start" fill="#1F2933">• dry run</text>
+<text x="484.0" y="484.6" font-size="13" text-anchor="start" fill="#1F2933">• then --apply</text>
+<rect x="230.5" y="581.2" width="231.0" height="63.0" rx="31.5" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="346.0" y="607.8" font-size="14" text-anchor="middle" fill="#1F2933">New session: type / find</text>
+<text x="346.0" y="627.4" font-size="14" text-anchor="middle" fill="#1F2933">skill</text>
+<rect x="298.1" y="158.8" width="30.2" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="313.3" y="172.8" font-size="12" text-anchor="middle" fill="#1F2933">yes</text>
+<rect x="419.7" y="82.4" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="431.4" y="96.4" font-size="12" text-anchor="middle" fill="#1F2933">no</text>
+<rect x="459.8" y="330.8" width="30.2" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="474.9" y="344.8" font-size="12" text-anchor="middle" fill="#1F2933">yes</text>
+<rect x="623.8" y="311.8" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="635.5" y="325.8" font-size="12" text-anchor="middle" fill="#1F2933">no</text>
+</svg>

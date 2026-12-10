@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="605" height="1343" viewBox="0 0 605 1343" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="en">
+<title id="dt">diagram.py draws one figure</title>
+<desc id="dd">flow diagram: 9 nodes, 9 edges</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">diagram.py draws one figure</text>
+<polyline points="366.9,158.2 366.9,238.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="366.9,308.2 366.9,388.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="275.4,426.2 255.4,426.2 255.4,512.2 273.0,512.2 273.0,560.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="366.9,464.2 366.9,512.2 381.5,512.2 381.5,654.2 413.8,654.2 413.8,854.2 417.8,854.2 417.8,983.0 453.5,983.0 453.5,1067.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="273.0,630.2 273.0,686.2 255.3,686.2 255.3,710.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="255.3,798.2 255.3,822.2 288.3,822.2 288.3,878.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="288.3,954.2 288.3,1021.4 143.0,1021.4 143.0,1050.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="389.8,916.2 429.5,916.2 429.5,1067.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="143.0,1154.2 143.0,1234.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polygon points="261.9,69.2 485.9,69.2 471.9,158.2 247.9,158.2" fill="#EEF4FF" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="366.9" y="95.7" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">JSON spec written by</text>
+<text x="366.9" y="115.3" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Claude</text>
+<line x1="257.9" y1="124.2" x2="475.9" y2="124.2" stroke="#2A5DB0" stroke-width="0.8"/>
+<text x="265.9" y="141.8" font-size="13" text-anchor="start" fill="#1F2933">• at most 9 nodes, 12 edges</text>
+<rect x="225.9" y="238.2" width="282.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="366.9" y="265.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Spec rules S01–S07</text>
+<line x1="235.9" y1="273.9" x2="497.9" y2="273.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="243.9" y="291.5" font-size="13" text-anchor="start" fill="#1F2933">• JSON, keys, limits, labels ≤ 40 chars</text>
+<polygon points="366.9,388.2 458.4,426.2 366.9,464.2 275.4,426.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="366.9" y="431.1" font-size="14" text-anchor="middle" fill="#1F2933">Spec passes?</text>
+<rect x="192.5" y="560.2" width="161.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="273.0" y="587.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Lay out</text>
+<line x1="202.5" y1="595.9" x2="343.5" y2="595.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="210.5" y="613.6" font-size="13" text-anchor="start" fill="#1F2933">• direction TB or LR</text>
+<rect x="124.8" y="710.2" width="261.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="255.3" y="736.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Layout rules L01–L05</text>
+<line x1="134.8" y1="745.8" x2="375.8" y2="745.8" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="142.8" y="763.5" font-size="13" text-anchor="start" fill="#1F2933">• overlapping nodes, edge over node</text>
+<text x="142.8" y="781.7" font-size="13" text-anchor="start" fill="#1F2933">• overlapping labels, shared lines</text>
+<polygon points="288.3,878.2 389.8,916.2 288.3,954.2 186.8,916.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="288.3" y="921.1" font-size="14" text-anchor="middle" fill="#1F2933">Layout passes?</text>
+<rect x="310.0" y="1067.2" width="263.0" height="70.0" rx="35.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="441.5" y="1094.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Exit 1, nothing written</text>
+<line x1="320.0" y1="1102.9" x2="563.0" y2="1102.9" stroke="#2F855A" stroke-width="0.8"/>
+<text x="328.0" y="1120.5" font-size="13" text-anchor="start" fill="#1F2933">• change the spec as Fix: says</text>
+<path d="M32.0,1058.2 a111.0,8 0 0,0 222.0,0 v88.0 a111.0,8 0 0,1 -222.0,0 z" fill="#EEF4FF" stroke="#2A5DB0" stroke-width="1.4"/>
+<path d="M32.0,1058.2 a111.0,8 0 0,0 222.0,0" fill="none" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="143.0" y="1092.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Write the --out files</text>
+<line x1="42.0" y1="1101.8" x2="244.0" y2="1101.8" stroke="#2A5DB0" stroke-width="0.8"/>
+<text x="50.0" y="1119.5" font-size="13" text-anchor="start" fill="#1F2933">• .svg, .drawio, .md, .mmd</text>
+<text x="50.0" y="1137.7" font-size="13" text-anchor="start" fill="#1F2933">• no overwrite without --force</text>
+<rect x="67.0" y="1234.2" width="152.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="143.0" y="1263.1" font-size="14" text-anchor="middle" fill="#1F2933">Exit 0</text>
+<rect x="219.2" y="458.8" width="30.2" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="234.3" y="472.8" font-size="12" text-anchor="middle" fill="#1F2933">yes</text>
+<rect x="372.9" y="477.8" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="384.6" y="491.8" font-size="12" text-anchor="middle" fill="#1F2933">no</text>
+<rect x="294.3" y="977.4" width="30.2" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="309.4" y="991.4" font-size="12" text-anchor="middle" fill="#1F2933">yes</text>
+<rect x="435.5" y="951.1" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="447.2" y="965.1" font-size="12" text-anchor="middle" fill="#1F2933">no</text>
+<text x="32.0" y="1311.0" font-size="12" text-anchor="start" fill="#718096">Source: skills/diagram/scripts/diagram.py, references/spec.md. Without --out it only checks.</text>
+</svg>

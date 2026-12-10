@@ -1,0 +1,85 @@
+{
+ "type": "flow",
+ "title": "Chọn cách cài",
+ "direction": "TB",
+ "lang": "vi",
+ "nodes": [
+  {
+   "id": "q1",
+   "label": "Dùng được plugin?",
+   "shape": "decision"
+  },
+  {
+   "id": "mk",
+   "label": "/plugin marketplace add"
+  },
+  {
+   "id": "inst",
+   "label": "/plugin install <gói>@ai-skills"
+  },
+  {
+   "id": "q2",
+   "label": "Máy có Python?",
+   "shape": "decision"
+  },
+  {
+   "id": "setup",
+   "label": "setup/install.py",
+   "items": [
+    "chạy thử",
+    "rồi --apply"
+   ]
+  },
+  {
+   "id": "port",
+   "label": "install-all.cmd (gói portable)",
+   "items": [
+    "chạy thử",
+    "rồi --apply"
+   ]
+  },
+  {
+   "id": "check",
+   "label": "Mở phiên mới: gõ / tìm skill",
+   "shape": "end"
+  }
+ ],
+ "edges": [
+  {
+   "from": "q1",
+   "to": "mk",
+   "label": "có"
+  },
+  {
+   "from": "mk",
+   "to": "inst"
+  },
+  {
+   "from": "q1",
+   "to": "q2",
+   "label": "không"
+  },
+  {
+   "from": "q2",
+   "to": "setup",
+   "label": "có"
+  },
+  {
+   "from": "q2",
+   "to": "port",
+   "label": "không"
+  },
+  {
+   "from": "inst",
+   "to": "check"
+  },
+  {
+   "from": "setup",
+   "to": "check"
+  },
+  {
+   "from": "port",
+   "to": "check"
+  }
+ ]
+}

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="556" height="1322" viewBox="0 0 556 1322" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="en">
+<title id="dt">From draft to saved file with writing-style:check</title>
+<desc id="dd">flow diagram: 8 nodes, 9 edges</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">From draft to saved file with writing-style:check</text>
+<polyline points="275.2,157.2 275.2,237.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="275.2,307.2 275.2,387.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="275.2,457.2 275.2,537.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="275.2,625.2 275.2,705.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="275.2,775.2 275.2,855.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="183.2,893.2 159.1,893.2 159.1,1027.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="275.2,931.2 275.2,979.2 314.1,979.2 314.1,1189.2 287.2,1189.2 287.2,1213.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="159.1,1133.2 159.1,1157.2 263.2,1157.2 263.2,1213.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="286.1,1080.2 446.2,1080.2 446.2,581.2 410.2,581.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="129.2" y="69.2" width="292.0" height="88.0" rx="44.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="275.2" y="95.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Step 0: what, for whom</text>
+<line x1="139.2" y1="104.8" x2="411.2" y2="104.8" stroke="#2F855A" stroke-width="0.8"/>
+<text x="147.2" y="122.5" font-size="13" text-anchor="start" fill="#1F2933">• text type, reader, voice</text>
+<text x="147.2" y="140.7" font-size="13" text-anchor="start" fill="#1F2933">• target language, form of address</text>
+<rect x="133.8" y="237.2" width="283.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="275.2" y="264.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Pick the mode</text>
+<line x1="143.8" y1="272.9" x2="406.8" y2="272.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="151.8" y="290.5" font-size="13" text-anchor="start" fill="#1F2933">• Polish, Translate, Summarize, Audit…</text>
+<polygon points="148.2,387.2 416.2,387.2 402.2,457.2 134.2,457.2" fill="#EEF4FF" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="275.2" y="414.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Read the needed references</text>
+<line x1="144.2" y1="422.9" x2="406.2" y2="422.9" stroke="#2A5DB0" stroke-width="0.8"/>
+<text x="152.2" y="440.6" font-size="13" text-anchor="start" fill="#1F2933">• only files of the References table</text>
+<rect x="140.2" y="537.2" width="270.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="275.2" y="563.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Write, edit or translate</text>
+<line x1="150.2" y1="572.8" x2="400.2" y2="572.8" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="158.2" y="590.5" font-size="13" text-anchor="start" fill="#1F2933">• keep numbers, names, dates, terms</text>
+<text x="158.2" y="608.7" font-size="13" text-anchor="start" fill="#1F2933">• remove AI tells</text>
+<rect x="154.8" y="705.2" width="241.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="275.2" y="732.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">12-question self-check</text>
+<line x1="164.8" y1="740.9" x2="385.8" y2="740.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="172.8" y="758.6" font-size="13" text-anchor="start" fill="#1F2933">• correct, complete, flow, short…</text>
+<polygon points="275.2,855.2 367.2,893.2 275.2,931.2 183.2,893.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="275.2" y="898.1" font-size="14" text-anchor="middle" fill="#1F2933">Saving a file?</text>
+<rect x="32.0" y="1027.2" width="254.0" height="106.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="159.0" y="1053.8" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Run the check scripts</text>
+<line x1="42.0" y1="1062.7" x2="276.0" y2="1062.7" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="50.0" y="1080.4" font-size="13" text-anchor="start" fill="#1F2933">• fact_check.py: source ↔ output</text>
+<text x="50.0" y="1098.6" font-size="13" text-anchor="start" fill="#1F2933">• lint_text.py: before handing over</text>
+<text x="50.0" y="1116.8" font-size="13" text-anchor="start" fill="#1F2933">• pptx_check.py: a translated .pptx</text>
+<rect x="174.2" y="1213.2" width="202.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="275.2" y="1242.1" font-size="14" text-anchor="middle" fill="#1F2933">Return the text or file</text>
+<rect x="165.1" y="949.8" width="30.2" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="180.2" y="963.8" font-size="12" text-anchor="middle" fill="#1F2933">yes</text>
+<rect x="281.2" y="944.8" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="293.0" y="958.8" font-size="12" text-anchor="middle" fill="#1F2933">no</text>
+<rect x="452.2" y="820.3" width="71.3" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="487.9" y="834.3" font-size="12" text-anchor="middle" fill="#1F2933">issues left</text>
+<text x="32.0" y="1290.0" font-size="12" text-anchor="start" fill="#718096">Source: skills/check/SKILL.md (Step 0, Modes, Scripts, Self-check gate).</text>
+</svg>

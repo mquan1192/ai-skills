@@ -1,10 +1,10 @@
-"""Vietnamese text and number normalisation (A1 and A5). Standard library only, deterministic.
+"""Vietnamese text and number normalisation. Standard library only, deterministic.
 
-A1  tone(text): NFC, and one tone-mark position per syllable, so "hoà" / "hòa", "thuỷ" / "thủy", "quý" / "qúy"
+tone(text): NFC, and one tone-mark position per syllable, so "hoà" / "hòa", "thuỷ" / "thủy", "quý" / "qúy"
     compare equal. The placement rule only has to be the same at index and query time; it follows the common
     "new style" (mark on the vowel with a quality mark ă â ê ô ơ ư; else on the second vowel of oa / oe / uy and
     of a cluster followed by a final consonant; else on the first vowel).
-A5  numbers(text): canonical tokens for numbers, dates, versions, percentages and units, e.g.
+numbers(text): canonical tokens for numbers, dates, versions, percentages and units, e.g.
     "1.234,5" / "1,234.5" -> "1234.5"; "17/11/2026" / "2026-11-17" -> "2026-11-17"; "2,5 triệu" -> "2500000";
     "v2.1" / "phiên bản 2.1" / "version 2.1" -> "v2.1"; "5 %" -> "5%"; "5 mm" -> "5mm".
     Ambiguous forms produce every reading ("1.234" -> "1234" and "1.234"), never a guess between them.
@@ -66,17 +66,17 @@ def _syllable(word):
 
 
 def tone(text):
-    """NFC text with one canonical tone-mark position per word (A1). Non-Latin text is only NFC-normalised."""
+    """NFC text with one canonical tone-mark position per word. Non-Latin text is only NFC-normalised."""
     text = unicodedata.normalize("NFC", text)
     return WORD.sub(lambda m: _syllable(m.group(0)) if not m.group(0).isascii() else m.group(0), text)
 
 
 def light(text):
-    """Case-folded, accent-keeping form used for accented matching (A1 applied)."""
+    """Case-folded, accent-keeping form used for accented matching (tone() applied)."""
     return tone(text.casefold())
 
 
-# ---------------------------------------------------------------- A5 numbers
+# ---------------------------------------------------------------- numbers
 
 SCALE = {"nghìn": 1_000, "ngàn": 1_000, "nghin": 1_000, "ngan": 1_000, "k": 1_000, "triệu": 1_000_000,
          "trieu": 1_000_000, "tr": 1_000_000, "million": 1_000_000, "tỷ": 1_000_000_000, "tỉ": 1_000_000_000,

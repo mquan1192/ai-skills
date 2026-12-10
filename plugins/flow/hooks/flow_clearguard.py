@@ -5,7 +5,9 @@ rule for an MCP tool names the tool, not its arguments, so allowing it lets a se
 This hook closes that gap. It is OFF by default: key "clearguard": {"enabled": true} in
 .workflow/workflow.config.json turns it on (the owner agreed to this one blocking hook, off by default).
 
-  config missing, unreadable or clearguard not enabled   -> silent pass (no output)
+  config file missing, or readable and clearguard not on -> silent pass (no output)
+  config file there but not a readable JSON object       -> treated as on (fail closed: a typo or a broken file
+                                                            must not switch the guard off without a sign)
   a tool whose name does not end in "clear_session"      -> silent pass (this hook judges no other tool)
   enabled, tool_input.session_id is exactly "self"       -> silent pass
   enabled, any other id, empty, missing or not a string  -> deny (one line from the string tables)
@@ -26,14 +28,20 @@ FALLBACK = 'Clear only works on this session (session_id "self"); clearing anoth
 
 
 def enabled(root):
-    """True only when the project config says clearguard.enabled is true (plain JSON read, no shared core needed)."""
-    try:
-        with open(os.path.join(root, ".workflow", "workflow.config.json"), encoding="utf-8-sig") as handle:
-            cfg = json.load(handle)
-        section = cfg.get("clearguard") if isinstance(cfg, dict) else None
-        return isinstance(section, dict) and section.get("enabled") is True
-    except Exception:  # noqa: BLE001 - no readable config -> the hook is off
+    """True when the project config says clearguard.enabled is true, or when the config file is there but cannot
+    be read as a JSON object (fail closed). No config file -> False. Plain JSON read, no shared core needed."""
+    path = os.path.join(root, ".workflow", "workflow.config.json")
+    if not os.path.lexists(path):
         return False
+    try:
+        with open(path, encoding="utf-8-sig") as handle:
+            cfg = json.load(handle)
+    except Exception:  # noqa: BLE001 - config there but unreadable (syntax, encoding, access) -> fail closed
+        return True
+    if not isinstance(cfg, dict):
+        return True
+    section = cfg.get("clearguard")
+    return isinstance(section, dict) and section.get("enabled") is True
 
 
 def decide(data):

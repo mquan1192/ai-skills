@@ -3,37 +3,197 @@
   "skill": "design",
   "invocation": "model",
   "cases": [
-    {"id": "design-vi-t01", "lang": "vi", "should_trigger": true, "query": "Soát giúp mình tài liệu thiết kế chi tiết của chức năng đăng ký thành viên trong docs/dd_registration.md, xem có thiếu sót hay mâu thuẫn gì không."},
-    {"id": "design-vi-t02", "lang": "vi", "should_trigger": true, "query": "Review thiết kế cơ bản và thiết kế chi tiết này, đối chiếu với file yêu cầu, và báo cáo lỗi theo mức độ Critical, Major, Minor."},
-    {"id": "design-vi-t03", "lang": "vi", "should_trigger": true, "query": "Kiểm tra xem mọi yêu cầu trong req.md đã có mục thiết kế tương ứng chưa, chỉ đọc thôi, đừng sửa file."},
-    {"id": "design-vi-t04", "lang": "vi", "should_trigger": true, "query": "Đọc bản thiết kế API này và tìm chỗ thiếu xử lý lỗi, thiếu kiểm tra đầu vào hoặc số liệu không khớp giữa các mục."},
-    {"id": "design-vi-t05", "lang": "vi", "should_trigger": true, "query": "Thiết kế chi tiết đã sửa xong theo lần review trước, soát lại giúp mình từng lỗi cũ đã được sửa chưa."},
-    {"id": "design-vi-t06", "lang": "vi", "should_trigger": true, "query": "Đối chiếu tài liệu thiết kế module thanh toán với code trong src/payment, báo chỗ code làm khác thiết kế."},
-    {"id": "design-vi-n01", "lang": "vi", "should_trigger": false, "near": "none", "query": "Viết giúp mình tài liệu thiết kế chi tiết cho chức năng đăng ký thành viên từ bản yêu cầu này."},
-    {"id": "design-vi-n02", "lang": "vi", "should_trigger": false, "near": "writing-style", "query": "Sửa văn phong đoạn mô tả trong tài liệu thiết kế này cho gọn và dễ đọc hơn, giữ nguyên số liệu."},
-    {"id": "design-vi-n03", "lang": "vi", "should_trigger": false, "near": "none", "query": "Review code Python trong src/cart.py: có bug, rò rỉ tài nguyên hay chỗ nào chạy chậm không?"},
-    {"id": "design-vi-n04", "lang": "vi", "should_trigger": false, "near": "digest", "query": "So hai phiên bản của tài liệu thiết kế này và liệt kê những gì đã thay đổi."},
-
-    {"id": "design-en-t01", "lang": "en", "should_trigger": true, "query": "Review the detailed design for member registration in docs/dd_registration.md and tell me what is missing or contradicts the high-level design."},
-    {"id": "design-en-t02", "lang": "en", "should_trigger": true, "query": "Do a design review of this high-level design and detailed design against the requirements file. Rank the findings Critical, Major or Minor."},
-    {"id": "design-en-t03", "lang": "en", "should_trigger": true, "query": "Check that every requirement in req.md has a matching design section. Read-only please, don't edit any file."},
-    {"id": "design-en-t04", "lang": "en", "should_trigger": true, "query": "Read this API design doc and find missing error handling, missing input validation or numbers that don't match between sections."},
-    {"id": "design-en-t05", "lang": "en", "should_trigger": true, "query": "I fixed the detailed design after the last review. Re-review it and tell me which of the earlier findings are now fixed."},
-    {"id": "design-en-t06", "lang": "en", "should_trigger": true, "query": "Compare the payment module design document with the code in src/payment and point out where the code does something different from the design."},
-    {"id": "design-en-n01", "lang": "en", "should_trigger": false, "near": "none", "query": "Write the detailed design document for member registration from this requirements file."},
-    {"id": "design-en-n02", "lang": "en", "should_trigger": false, "near": "writing-style", "query": "Polish the wording of the description paragraph in this design doc so it is shorter and easier to read. Keep the numbers."},
-    {"id": "design-en-n03", "lang": "en", "should_trigger": false, "near": "none", "query": "Review the Python code in src/cart.py: any bugs, resource leaks or slow spots?"},
-    {"id": "design-en-n04", "lang": "en", "should_trigger": false, "near": "digest", "query": "Compare these two versions of the design document and list what changed."},
-
-    {"id": "design-ja-t01", "lang": "ja", "should_trigger": true, "query": "docs/dd_registration.md の会員登録の詳細設計書をレビューして、抜けや基本設計との矛盾がないか教えてください。"},
-    {"id": "design-ja-t02", "lang": "ja", "should_trigger": true, "query": "この基本設計書と詳細設計書を、要件定義と突き合わせて設計レビューしてください。指摘は重要度（Critical・Major・Minor）で分けてください。"},
-    {"id": "design-ja-t03", "lang": "ja", "should_trigger": true, "query": "req.md の要件がすべて設計書のどこかに反映されているか確認してください。ファイルは変更せず、読むだけでお願いします。"},
-    {"id": "design-ja-t04", "lang": "ja", "should_trigger": true, "query": "このAPI設計書を読んで、異常系の記述漏れ、入力チェックの漏れ、項目間の数値の不一致を洗い出してください。"},
-    {"id": "design-ja-t05", "lang": "ja", "should_trigger": true, "query": "前回のレビュー指摘を受けて詳細設計書を直しました。以前の指摘が直っているか、再レビューをお願いします。"},
-    {"id": "design-ja-t06", "lang": "ja", "should_trigger": true, "query": "決済モジュールの設計書と src/payment のコードを突き合わせて、設計と実装が違う箇所を教えてください。"},
-    {"id": "design-ja-n01", "lang": "ja", "should_trigger": false, "near": "none", "query": "この要件定義書をもとに、会員登録の詳細設計書を書いてください。"},
-    {"id": "design-ja-n02", "lang": "ja", "should_trigger": false, "near": "writing-style", "query": "設計書の説明文の言い回しを、数値はそのままで、もっと簡潔で読みやすく直してください。"},
-    {"id": "design-ja-n03", "lang": "ja", "should_trigger": false, "near": "none", "query": "src/cart.py のPythonコードをレビューして、バグやリソースリーク、遅い箇所がないか見てください。"},
-    {"id": "design-ja-n04", "lang": "ja", "should_trigger": false, "near": "digest", "query": "この設計書の2つの版を比べて、変更点を一覧にしてください。"}
+    {
+      "id": "design-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Soát giúp mình tài liệu thiết kế chi tiết của chức năng đăng ký thành viên trong docs/dd_registration.md, xem có thiếu sót hay mâu thuẫn gì không."
+    },
+    {
+      "id": "design-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Review thiết kế cơ bản và thiết kế chi tiết này, đối chiếu với file yêu cầu, và báo cáo lỗi theo mức độ Critical, Major, Minor."
+    },
+    {
+      "id": "design-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Kiểm tra xem mọi yêu cầu trong req.md đã có mục thiết kế tương ứng chưa, chỉ đọc thôi, đừng sửa file."
+    },
+    {
+      "id": "design-vi-t04",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Đọc bản thiết kế API này và tìm chỗ thiếu xử lý lỗi, thiếu kiểm tra đầu vào hoặc số liệu không khớp giữa các mục."
+    },
+    {
+      "id": "design-vi-t05",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Thiết kế chi tiết đã sửa xong theo lần review trước, soát lại giúp mình từng lỗi cũ đã được sửa chưa."
+    },
+    {
+      "id": "design-vi-t06",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Đối chiếu tài liệu thiết kế module thanh toán với code trong src/payment, báo chỗ code làm khác thiết kế."
+    },
+    {
+      "id": "design-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Viết giúp mình tài liệu thiết kế chi tiết cho chức năng đăng ký thành viên từ bản yêu cầu này."
+    },
+    {
+      "id": "design-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "check",
+      "query": "Sửa văn phong đoạn mô tả trong tài liệu thiết kế này cho gọn và dễ đọc hơn, giữ nguyên số liệu."
+    },
+    {
+      "id": "design-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Review code Python trong src/cart.py: có bug, rò rỉ tài nguyên hay chỗ nào chạy chậm không?"
+    },
+    {
+      "id": "design-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "digest",
+      "query": "So hai phiên bản của tài liệu thiết kế này và liệt kê những gì đã thay đổi."
+    },
+    {
+      "id": "design-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Review the detailed design for member registration in docs/dd_registration.md and tell me what is missing or contradicts the high-level design."
+    },
+    {
+      "id": "design-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Do a design review of this high-level design and detailed design against the requirements file. Rank the findings Critical, Major or Minor."
+    },
+    {
+      "id": "design-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Check that every requirement in req.md has a matching design section. Read-only please, don't edit any file."
+    },
+    {
+      "id": "design-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Read this API design doc and find missing error handling, missing input validation or numbers that don't match between sections."
+    },
+    {
+      "id": "design-en-t05",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "I fixed the detailed design after the last review. Re-review it and tell me which of the earlier findings are now fixed."
+    },
+    {
+      "id": "design-en-t06",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Compare the payment module design document with the code in src/payment and point out where the code does something different from the design."
+    },
+    {
+      "id": "design-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Write the detailed design document for member registration from this requirements file."
+    },
+    {
+      "id": "design-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "check",
+      "query": "Polish the wording of the description paragraph in this design doc so it is shorter and easier to read. Keep the numbers."
+    },
+    {
+      "id": "design-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Review the Python code in src/cart.py: any bugs, resource leaks or slow spots?"
+    },
+    {
+      "id": "design-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "digest",
+      "query": "Compare these two versions of the design document and list what changed."
+    },
+    {
+      "id": "design-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "docs/dd_registration.md の会員登録の詳細設計書をレビューして、抜けや基本設計との矛盾がないか教えてください。"
+    },
+    {
+      "id": "design-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "この基本設計書と詳細設計書を、要件定義と突き合わせて設計レビューしてください。指摘は重要度（Critical・Major・Minor）で分けてください。"
+    },
+    {
+      "id": "design-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "req.md の要件がすべて設計書のどこかに反映されているか確認してください。ファイルは変更せず、読むだけでお願いします。"
+    },
+    {
+      "id": "design-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "このAPI設計書を読んで、異常系の記述漏れ、入力チェックの漏れ、項目間の数値の不一致を洗い出してください。"
+    },
+    {
+      "id": "design-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "前回のレビュー指摘を受けて詳細設計書を直しました。以前の指摘が直っているか、再レビューをお願いします。"
+    },
+    {
+      "id": "design-ja-t06",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "決済モジュールの設計書と src/payment のコードを突き合わせて、設計と実装が違う箇所を教えてください。"
+    },
+    {
+      "id": "design-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "この要件定義書をもとに、会員登録の詳細設計書を書いてください。"
+    },
+    {
+      "id": "design-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "check",
+      "query": "設計書の説明文の言い回しを、数値はそのままで、もっと簡潔で読みやすく直してください。"
+    },
+    {
+      "id": "design-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "src/cart.py のPythonコードをレビューして、バグやリソースリーク、遅い箇所がないか見てください。"
+    },
+    {
+      "id": "design-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "digest",
+      "query": "この設計書の2つの版を比べて、変更点を一覧にしてください。"
+    }
   ]
 }

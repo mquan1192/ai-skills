@@ -1,4 +1,4 @@
-"""Test skills/writing-style/scripts/pptx_check.py on small pptx files built here (temp folder only, no real file).
+"""Test skills/check/scripts/pptx_check.py on small pptx files built here (temp folder only, no real file).
 
 Run: python -I -B tests/test_pptx_check.py
 """
@@ -14,7 +14,7 @@ import zipfile
 from xml.sax.saxutils import escape
 
 SCRIPT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                      "skills", "writing-style", "scripts", "pptx_check.py")
+                      "skills", "check", "scripts", "pptx_check.py")
 _spec = importlib.util.spec_from_file_location("pptx_check", SCRIPT)
 pptx_check = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(pptx_check)

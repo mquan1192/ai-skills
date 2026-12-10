@@ -1,0 +1,127 @@
+{
+ "type": "block",
+ "title": "Solo và team",
+ "direction": "LR",
+ "lang": "vi",
+ "order": "input",
+ "groups": [
+  {
+   "id": "team",
+   "label": "mode: team"
+  },
+  {
+   "id": "data",
+   "label": "Dữ liệu của card"
+  },
+  {
+   "id": "solo",
+   "label": "mode: solo (mặc định)"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "docs",
+   "label": "DOCS",
+   "group": "team",
+   "items": [
+    "cài vào đường dẫn",
+    "dùng chung, được bảo vệ"
+   ],
+   "tone": "green"
+  },
+  {
+   "id": "lead",
+   "label": "LEAD",
+   "group": "team",
+   "items": [
+    "viết card, gửi vé",
+    "cổng phát hành duy nhất"
+   ],
+   "tone": "green"
+  },
+  {
+   "id": "build",
+   "label": "BUILD",
+   "group": "team",
+   "items": [
+    "baseline, sửa, gate",
+    "đóng băng"
+   ],
+   "tone": "green"
+  },
+  {
+   "id": "rev",
+   "label": "REVIEW",
+   "group": "team",
+   "items": [
+    "đọc bản đóng băng",
+    "trả PASS / FAIL cho LEAD"
+   ],
+   "tone": "green"
+  },
+  {
+   "id": "cards",
+   "label": "Thư mục card",
+   "shape": "store",
+   "group": "data",
+   "items": [
+    "CARD.md, baseline.manifest",
+    "vé H-NN, receipts/"
+   ],
+   "tone": "green"
+  },
+  {
+   "id": "sub",
+   "label": "Sub-agent review",
+   "group": "solo",
+   "items": [
+    "chỉ Read, Grep, Glob",
+    "--agent subagent:<model>"
+   ],
+   "tone": "green"
+  },
+  {
+   "id": "one",
+   "label": "Một phiên SOLO",
+   "group": "solo",
+   "items": [
+    "/flow:card làm mọi bước",
+    "sửa tại chỗ trong vùng"
+   ],
+   "tone": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "one",
+   "to": "sub",
+   "label": "digest"
+  },
+  {
+   "from": "lead",
+   "to": "build",
+   "label": "vé"
+  },
+  {
+   "from": "build",
+   "to": "rev",
+   "label": "vé đóng băng"
+  },
+  {
+   "from": "lead",
+   "to": "docs",
+   "label": "yêu cầu cài"
+  },
+  {
+   "from": "one",
+   "to": "cards",
+   "style": "dashed"
+  },
+  {
+   "from": "lead",
+   "to": "cards",
+   "style": "dashed"
+  }
+ ],
+ "note": "Đổi chế độ: khóa mode trong .workflow/workflow.config.json; team cần --init-data --mode team."
+}

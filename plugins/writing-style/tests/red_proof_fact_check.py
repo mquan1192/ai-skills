@@ -19,7 +19,7 @@ import sys
 import tempfile
 
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCRIPT = os.path.join("skills", "writing-style", "scripts", "fact_check.py")
+SCRIPT = os.path.join("skills", "check", "scripts", "fact_check.py")
 MUTANTS = {
     "no-dates": [("        for rx, kind in DATE_PATTERNS:\n", "        for rx, kind in []:\n")],
     "no-locale": [('    thousands, decimal = (".", ",") if lang == "vi" else (",", ".")\n',

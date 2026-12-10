@@ -1,0 +1,220 @@
+{
+  "plugin": "kb",
+  "skill": "search",
+  "invocation": "model",
+  "cases": [
+    {
+      "id": "search-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Quy tắc đặt tên endpoint API của SampleApp là gì nhỉ? Tra giúp mình trong KB."
+    },
+    {
+      "id": "search-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Thuật ngữ 'settlement' trong module billing được định nghĩa thế nào?"
+    },
+    {
+      "id": "search-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Hồi trước team quyết định dùng JWT hay session cho auth? Tìm lại quyết định đó kèm nguồn giúp mình."
+    },
+    {
+      "id": "search-vi-t04",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Ghi chú thiết kế của module export nói gì về giới hạn dung lượng file xuất?"
+    },
+    {
+      "id": "search-vi-t05",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Trong tài liệu dự án có mô tả quy trình retry khi thanh toán hóa đơn thất bại không?"
+    },
+    {
+      "id": "search-vi-t06",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "cho hỏi rule về định dạng ngày tháng trong tài liệu của SampleApp"
+    },
+    {
+      "id": "search-vi-t07",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Trang auth và trang export liên quan với nhau theo đường nào trong đồ thị KB?",
+      "note": "2.3: was kb-engine-vi-t05; a question about KB content (G2b: Claude called kb:search)"
+    },
+    {
+      "id": "search-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "index",
+      "query": "Chỉ mục KB đang báo cũ, chạy cập nhật chỉ mục giúp mình."
+    },
+    {
+      "id": "search-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "index",
+      "query": "Kiểm tra giúp liên kết hỏng trong các trang KB của module auth."
+    },
+    {
+      "id": "search-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "index",
+      "query": "Nếu mình đổi trang docs/api-spec.md thì những trang KB nào bị ảnh hưởng? Phân tích impact giúp."
+    },
+    {
+      "id": "search-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Python decorator là gì? Cho ví dụ đơn giản."
+    },
+    {
+      "id": "search-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "What's our naming convention for database tables in SampleApp? Check the KB."
+    },
+    {
+      "id": "search-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "How did we define 'grace period' for the billing module? It should be in our recorded terms."
+    },
+    {
+      "id": "search-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Why did the team decide to drop the legacy export format? I remember a decision note about it."
+    },
+    {
+      "id": "search-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Look up what the design notes say about token expiry in auth, and cite the source."
+    },
+    {
+      "id": "search-en-t05",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Is there a documented rule on how error messages must be worded in the project?"
+    },
+    {
+      "id": "search-en-t06",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "which module owns invoice numbering according to our project docs?"
+    },
+    {
+      "id": "search-en-t07",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Show me which KB nodes are related to the auth section, two levels deep.",
+      "note": "2.3: was kb-engine-en-t05; a question about KB content (G2b: Claude called kb:search)"
+    },
+    {
+      "id": "search-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "index",
+      "query": "Run the KB index update, it says the index is stale."
+    },
+    {
+      "id": "search-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "index",
+      "query": "Can you verify links across the KB and tell me how many are broken?"
+    },
+    {
+      "id": "search-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "index",
+      "query": "Show me the dependency path between the auth page and the export page in the KB graph."
+    },
+    {
+      "id": "search-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "How do I reverse a linked list in Java?"
+    },
+    {
+      "id": "search-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "SampleAppの課金モジュールにおける「請求サイクル」の定義を、ナレッジから調べてもらえますか。"
+    },
+    {
+      "id": "search-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "認証まわりで過去に決めたパスワード再設定の方針は、どこかに記録されていますか。"
+    },
+    {
+      "id": "search-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "エクスポート機能の設計メモに、出力ファイルの文字コードについて何と書かれているか教えてください。"
+    },
+    {
+      "id": "search-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "プロジェクトのコーディング規約で、ログ出力のレベル分けはどう決まっていますか。"
+    },
+    {
+      "id": "search-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "用語集にある「締め処理」の意味を出典付きで教えてください。"
+    },
+    {
+      "id": "search-ja-t06",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "APIのエラーコード命名ルールについて、ドキュメントに記載がありましたか。"
+    },
+    {
+      "id": "search-ja-t07",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "authとexportの二つのノードは、グラフ上でどうつながっていますか。",
+      "note": "2.3: was kb-engine-ja-t05; a question about KB content (G2b: Claude called kb:search)"
+    },
+    {
+      "id": "search-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "index",
+      "query": "インデックスが古いと表示されたので、更新を実行してもらえますか。"
+    },
+    {
+      "id": "search-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "index",
+      "query": "KB内のリンク切れがないか、チェックをお願いします。"
+    },
+    {
+      "id": "search-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "index",
+      "query": "docs/api-spec.mdを変更した場合の影響範囲を、インデックスで分析してください。"
+    },
+    {
+      "id": "search-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Pythonのデコレータとは何ですか。簡単な例も見せてください。"
+    }
+  ]
+}

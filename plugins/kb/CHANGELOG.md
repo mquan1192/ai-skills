@@ -2,6 +2,56 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [2.3.1] - 2026-12-10
+
+### Changed
+- Version 2.3.1, the bundle version (`.claude-plugin/marketplace.json`).
+- README (VI / EN) rewritten to the plugin template `tools/templates/readme/`: plugin card, examples, how it works inside, parts, install / check / uninstall. Text that did not fit in 12 KB moved, unchanged in meaning, to `docs/details.md` / `docs/details.en.md`; figures in `docs/img/` (spec `.json` next to each SVG). Links to the automatic reminders point to `docs/guide/auto.md` of the repository.
+- No change in the skills, scripts or hooks.
+
+## [2.3.0] - 2026-12-09
+
+### Added
+- Hook `auto.py` (SessionStart, UserPromptSubmit, PostToolUse, PostToolUseFailure on Bash): at most one short reminder line per turn that names the right `/<plugin>:<skill>`. Nine items, one switch each; the smallest number wins. Silent for sub-agents, when the plugin or file an item needs is missing, on any error, and after 2 seconds. Never blocks, never uses the network, never stores a prompt. Switch files `ai-skills.auto.json` (user and project; "off" wins); state under `AI_SKILLS_STATE_DIR` or `~/.claude/ai-skills/state`. A chat request such as "auto status" shows or changes the switches; `lib/aiskills/auto.py status|on|off` does the same.
+- Design chain (`auto_chain.py`, `auto.chain.json`): a design request opens a 10-step chain; the reminder line names the next step whose plugin is installed and skips the rest. Compact keeps the chain, `/clear` ends it.
+- `doctor.py`: checks D5 and D6 and group `auto` (the switch files, the hook entries of `hooks.json`); group `rename` prints old → new skill names.
+- `docs/maintainers/COMMON-RULES.md` and `tools/rules_check.py` (run by `check.py`; `--strict` with `--release`): one standard sentence for each common rule of the skills.
+
+### Changed
+- Version 2.3.0, the bundle version.
+- Skills renamed: `kb-search` → `search`, `kb-update` → `update`, `kb-request` → `request`, `kb-engine` → `index` (see Migration). Descriptions rewritten inside the 4,000-character budget.
+- Every skill uses the standard sentences of `COMMON-RULES.md`.
+- `hooks/hooks.json` registers `auto.py`; `kb_route.py` is no longer registered (the file stays). `kb_session.py` and `kb_guard.py` are unchanged.
+- The folder installer (`setup/install.py`) copies the skills as `<plugin>-<skill>` and does not yet install `auto.py`; it still registers `kb_route.py` as in 2.2.
+
+### Migration
+- Nine skills have new names; the old names stop working at once (no redirect skill). Plugin install: `claude plugin marketplace update ai-skills`, then `claude plugin update <plugin>@ai-skills`, then open a new session. Folder install: run `python setup/install.py --target <project> --apply` again. `UPGRADING.md` § 4 and § 3 give the steps; `doctor.py` prints the old → new table (group `rename`) while a project still uses an old name.
+
+| Old name | New name |
+|---|---|
+| `kb:kb-search` | `kb:search` |
+| `kb:kb-update` | `kb:update` |
+| `kb:kb-request` | `kb:request` |
+| `kb:kb-engine` | `kb:index` |
+| `flow:flow-card` | `flow:card` |
+| `flow:flow-lead` | `flow:lead` |
+| `flow:flow-team` | `flow:team` |
+| `writing-style:writing-style` | `writing-style:check` |
+| `code:tool` | `code:script` |
+
+## [2.2.1] - 2026-12-09
+
+### Added
+- `lib/aiskills/doctor.py` (shared): new check group `dup` reports one thing at work twice. D1: an old version 1 skill that is not a redirect (redirect skills give one INFO line that suggests `migrate.py --drop-redirects`); D2: the plugin is enabled and its skill folders are also copied into the project; D3: an old hook in `.claude/hooks/` or in a command of `.claude/settings.json`; D4: a hook script of an enabled plugin also called from `.claude/settings.json`. `lib/aiskills/couplings.json` lists the hook scripts of each plugin for this check.
+
+### Changed
+- Version 2.2.1, the bundle version (`.claude-plugin/marketplace.json`).
+- Line endings: every text file now uses LF (9 files: `lib/aiskills/installer_core.py`, `engine/scripts/chunking.py`, `idlinks.py`, `qkb.py`, `reports.py`, `vntext.py`, `tests/engine/test_b0_project.py`, `test_b2_summary.py`, `test_d_vn.py` had CRLF); `MANIFEST.json` rebuilt.
+- Upgrade routes from version 1, 2.0.0, 2.1.0 and 2.2.0 are tested (`tools/tests/test_upgrade_paths.py`) and described in `UPGRADING.md` at the repository root.
+
+### Fixed
+- `setup/migrate.py` (shared): the report of a package that moves to a plugin (route `plugin`, `writing-style`) now ends with "Install the <package> plugin in Claude Code (/plugin install) after this step"; before, it said there was nothing to do and the project was left without the skill.
+
 ## [2.2.0] - 2026-12-09
 
 ### Added

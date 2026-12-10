@@ -1,0 +1,109 @@
+{
+ "type": "flow",
+ "title": "From draft to saved file with writing-style:check",
+ "direction": "TB",
+ "lang": "en",
+ "nodes": [
+  {
+   "id": "step0",
+   "label": "Step 0: what, for whom",
+   "shape": "start",
+   "items": [
+    "text type, reader, voice",
+    "target language, form of address"
+   ]
+  },
+  {
+   "id": "mode",
+   "label": "Pick the mode",
+   "items": [
+    "Polish, Translate, Summarize, Audit…"
+   ]
+  },
+  {
+   "id": "refs",
+   "label": "Read the needed references",
+   "shape": "io",
+   "items": [
+    "only files of the References table"
+   ]
+  },
+  {
+   "id": "write",
+   "label": "Write, edit or translate",
+   "items": [
+    "keep numbers, names, dates, terms",
+    "remove AI tells"
+   ]
+  },
+  {
+   "id": "gate",
+   "label": "12-question self-check",
+   "items": [
+    "correct, complete, flow, short…"
+   ]
+  },
+  {
+   "id": "file",
+   "label": "Saving a file?",
+   "shape": "decision"
+  },
+  {
+   "id": "scripts",
+   "label": "Run the check scripts",
+   "items": [
+    "fact_check.py: source ↔ output",
+    "lint_text.py: before handing over",
+    "pptx_check.py: a translated .pptx"
+   ]
+  },
+  {
+   "id": "out",
+   "label": "Return the text or file",
+   "shape": "end"
+  }
+ ],
+ "edges": [
+  {
+   "from": "step0",
+   "to": "mode"
+  },
+  {
+   "from": "mode",
+   "to": "refs"
+  },
+  {
+   "from": "refs",
+   "to": "write"
+  },
+  {
+   "from": "write",
+   "to": "gate"
+  },
+  {
+   "from": "gate",
+   "to": "file"
+  },
+  {
+   "from": "file",
+   "to": "scripts",
+   "label": "yes"
+  },
+  {
+   "from": "file",
+   "to": "out",
+   "label": "no"
+  },
+  {
+   "from": "scripts",
+   "to": "out"
+  },
+  {
+   "from": "scripts",
+   "to": "write",
+   "label": "issues left",
+   "style": "dashed"
+  }
+ ],
+ "note": "Source: skills/check/SKILL.md (Step 0, Modes, Scripts, Self-check gate)."
+}

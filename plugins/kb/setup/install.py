@@ -9,7 +9,7 @@ Usage (dry run first; nothing is written without --apply):
   python setup/install.py --target <project> --rollback <stamp>
   python setup/install.py --target <project> --list-backups
 Options:
-  --mode solo|team   solo (default): one person writes the KB with /kb-update. team: one KB manager writes,
+  --mode solo|team   solo (default): one person writes the KB with /kb:update (folder install: /kb-update). team: one KB manager writes,
                      everyone else sends /kb-request (folder install: the kb-request skill is copied only in team mode).
   --manager          team mode: mark this checkout as the KB manager's (.qkb/local/, not shared)
   --guard            also add the optional tool-use reminders (kb_guard.py) to .claude/settings.json; the choice is
@@ -32,6 +32,7 @@ Exit code: 0 done or dry run, 1 error, 2 stopped (see the dry run).
 import argparse
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -51,7 +52,8 @@ SCRIPTS = ("kb_session.py", "kb_route.py", "kb_guard.py")
 USER_CONFIGS = ("kb.config.json", STATE + "/config.json")   # the user's settings: never removed by this installer
 READ_COMMANDS = ("status", "query", "search", "read", "explore", "related", "path", "impact", "verify")
 HOOK_CMD = 'bash "$CLAUDE_PROJECT_DIR/.qkb/engine/hooks/run-hook.sh" %s'
-SKILLS = ("kb-search", "kb-update", "kb-engine")
+SKILLS = ("search", "update", "index")
+NAME_LINE = re.compile(r"\A(---\r?\nname:[ \t]*)([a-z0-9-]+)([ \t]*\r?\n)")
 MIN_PYTHON = (3, 10)
 GITIGNORE = "cache/\nexports/\nproposals/\nbackups/\nbackup/\npending/\nlocal/\nmodels/\n"
 ASK_FIRST = ["policy finding", "conflict or reversed user decision", "deletion or loosened rule",
@@ -78,6 +80,29 @@ def walk(folder):
 def tree(src_rel, dest_rel):
     src = os.path.join(ROOT, *src_rel.split("/"))
     return [(os.path.join(src, *r.split("/")), dest_rel + "/" + r) for r in walk(src)]
+
+
+def install_name(skill):
+    """Folder of a skill in a folder install: kb-<skill> (kb-search, kb-index); the plugin calls it kb:<skill>."""
+    return "kb-" + skill
+
+
+def skill_tree(skill, tmp=None):
+    """[(source, destination)] of one skill in a folder install. With tmp, SKILL.md comes from a copy in tmp whose
+    front matter name is the folder name (kb-search), so the folder install keeps the /kb-search command."""
+    dest = ".claude/skills/" + install_name(skill)
+    out = []
+    for src, rel in tree("skills/" + skill, dest):
+        if tmp and rel == dest + "/SKILL.md":
+            text = core.read_bytes(src).decode("utf-8")
+            text = NAME_LINE.sub(lambda m: m.group(1) + install_name(skill) + m.group(3), text, count=1)
+            copy = os.path.join(tmp, "skills", install_name(skill), "SKILL.md")
+            os.makedirs(os.path.dirname(copy), exist_ok=True)
+            with open(copy, "wb") as handle:
+                handle.write(text.encode("utf-8"))
+            src = copy
+        out.append((src, rel))
+    return out
 
 
 def engine_files():
@@ -213,8 +238,8 @@ def build_package(args, target, tmp, launcher, mode, language, guard):
     generated(STATE + "/.gitignore", GITIGNORE)
     folder_install = not args.init_data
     if folder_install:
-        for name in SKILLS + (("kb-request",) if mode == "team" else ()):
-            files += tree("skills/" + name, ".claude/skills/" + name)
+        for name in SKILLS + (("request",) if mode == "team" else ()):
+            files += skill_tree(name, tmp)
     if mode == "team":
         if args.manager:
             generated(STATE + "/local/kb-manager.json", dump({"manager": True}))
@@ -226,8 +251,8 @@ def build_package(args, target, tmp, launcher, mode, language, guard):
 def plugin_files():
     """Every plugin file a run may install (all skills), for the MANIFEST check before anything else runs."""
     files = engine_files()
-    for name in SKILLS + ("kb-request",):
-        files += tree("skills/" + name, ".claude/skills/" + name)
+    for name in SKILLS + ("request",):
+        files += skill_tree(name)
     return files
 
 

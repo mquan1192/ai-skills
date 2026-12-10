@@ -13,7 +13,58 @@
 | `README.md` | Vietnamese |
 | `README.en.md` | English |
 
-Same sections in both. The first line of each links to the other. Every plugin README has a "Check it works" section. Change both files together.
+Same sections in both, with the same number of headings, figures and tables. The first line of each links to the other. Change both files together.
+
+Every plugin README follows `tools/templates/readme/` and has at least the sections 🪪 plugin card, ✅ check that it works and 🔬 how it works inside. A figure is drawn from a spec with the `design` plugin; the spec (`.json` or `.csv`) sits next to the image under the same name. A plugin README links only to files inside its own plugin (`docs/`, skill READMEs), since a plugin zip has no `docs/` of the repository root.
+
+### README size
+
+`tools/readme_check.py` (part of `check.py`) checks the limits; the numbers are in `tools/budget.json`, key `readme`.
+
+| File | Limit | Level |
+|---|---|---|
+| `README.md`, `README.en.md` at the root | 12,288 bytes (12 KB) each | `readme.level.size` |
+| `plugins/<name>/README.md`, `README.en.md` | 12,288 bytes each | `readme.level.size` |
+| Skill README, `docs/guide/` page | 16,384 bytes (16 KB) each | `readme.level.skill_size` (stays a warning with `--release`) |
+| Summary section (⏱️) of the root README | 600 words | warning |
+| Each SVG figure | 12 KB | warning |
+
+`readme.level` sets each check to `warn` or `error`; a check becomes `error` once the READMEs it covers follow the template. `check.py --release` makes every README check an error except the skill README size. Over the limit: move detail to a linked page; do not delete content.
+
+### Icon set
+
+1. One meaning per icon in the whole repository; an icon always comes with words.
+2. Icons stand only in section headings, the first column of a table and the plugin card; never inside a sentence.
+3. At most one icon per heading.
+4. An icon in a heading changes its anchor on GitHub: check every internal link to that heading after adding one.
+
+| Group | Icon | Meaning |
+|---|---|---|
+| Plugin | 📚 | `kb` |
+| Plugin | 🔄 | `flow` |
+| Plugin | ✍️ | `writing-style` |
+| Plugin | 🎨 | `design` |
+| Plugin | 🔍 | `review` |
+| Plugin | 🛠️ | `code` |
+| How it is called | ⚡ | Skill runs by itself when the task matches |
+| How it is called | ⌨️ | Runs only when typed |
+| Component | 🪝 | Hook |
+| Component | 📜 | Script |
+| Component | ⚙️ | Configuration |
+| Component | 🩺 | doctor |
+| Section | ⏱️ | Quick read, summary |
+| Section | 🧭 | Choosing a plugin, the way through |
+| Section | 🪪 | Plugin card |
+| Section | 🧩 | List of plugins |
+| Section | 🧱 | Components of a plugin |
+| Section | 🔬 | How it works inside |
+| Section | 📦 | Install |
+| Section | ✅ | Check that it works, passed |
+| Section | 📏 | Context cost |
+| Section | 🔒 | Safety |
+| Section | ⚠️ | Known limits |
+
+The same list is `readme.icons` in `tools/budget.json`; a test keeps the two equal. A heading icon outside the set is reported by `readme_check.py`. A new icon needs the owner and goes into both places.
 
 ## Skill frontmatter
 
@@ -32,7 +83,7 @@ Same sections in both. The first line of each links to the other. Every plugin R
 
 `tools/budget.json` sets the budget; `tools/budget_check.py` checks it (part of `check.py`). Over budget: shorten the text. Raising the budget needs the owner.
 
-- Always-on descriptions: at most 4,000 characters for the whole bundle, 1,800 per plugin. Only skills the model may call count; a skill with `disable-model-invocation: true` is left out, because Claude Code does not load its description (checked with `/context` on 2026-12-07: a session with `--plugin-dir plugins/kb` listed `kb-engine` and `kb-search` only).
+- Always-on descriptions: at most 4,000 characters for the whole bundle, 1,800 per plugin. Only skills the model may call count; a skill with `disable-model-invocation: true` is left out, because Claude Code does not load its description (checked with `/context` on 2026-12-07: a session with `--plugin-dir plugins/kb` listed `kb-engine` and `kb-search` only (2.2 names)).
 - Size of the bundle: at most 6 plugins and 20 skills (`size` in `budget.json`, manual skills included). At the cap, a new skill replaces or merges an existing one.
 
 ## Accepting a new skill

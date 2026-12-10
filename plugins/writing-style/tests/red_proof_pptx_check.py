@@ -16,7 +16,7 @@ import sys
 import tempfile
 
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCRIPT = os.path.join("skills", "writing-style", "scripts", "pptx_check.py")
+SCRIPT = os.path.join("skills", "check", "scripts", "pptx_check.py")
 MUTANTS = {
     "no-leftover": [("        if args.src != args.to and has_source_script(text, args.src):\n",
                      "        if False:\n")],

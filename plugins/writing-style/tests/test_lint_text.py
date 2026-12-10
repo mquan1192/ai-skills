@@ -1,4 +1,4 @@
-"""Test skills/writing-style/scripts/lint_text.py (unittest, chỉ thư mục tạm). Chạy: python -B tests/test_lint_text.py"""
+"""Test skills/check/scripts/lint_text.py (unittest, chỉ thư mục tạm). Chạy: python -B tests/test_lint_text.py"""
 import contextlib
 import importlib.util
 import io
@@ -8,7 +8,7 @@ import unicodedata
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parent.parent / "skills/writing-style/scripts/lint_text.py"
+SCRIPT = Path(__file__).resolve().parent.parent / "skills/check/scripts/lint_text.py"
 _spec = importlib.util.spec_from_file_location("lint_text", SCRIPT)
 lint = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(lint)

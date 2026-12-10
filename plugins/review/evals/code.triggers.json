@@ -3,35 +3,197 @@
   "skill": "code",
   "invocation": "model",
   "cases": [
-    {"id": "code-vi-t01", "lang": "vi", "should_trigger": true, "query": "Review thay đổi này theo tiêu chí nghiệm thu trong ticket ORD-142, xem đã đủ yêu cầu chưa và có sửa gì ngoài phạm vi không."},
-    {"id": "code-vi-t02", "lang": "vi", "should_trigger": true, "query": "Kiểm tra nhánh của mình có tuân theo quy tắc code trong CONTRIBUTING.md và đặc tả của task không, chỉ đọc, đừng sửa."},
-    {"id": "code-vi-t03", "lang": "vi", "should_trigger": true, "query": "Ở đây không có git: so sánh thư mục before/ và after/ rồi review theo card, báo yêu cầu nào chưa đạt."},
-    {"id": "code-vi-t04", "lang": "vi", "should_trigger": true, "query": "Đối chiếu diff của chức năng kiểm tồn kho với yêu cầu trong ticket và cấu hình lint của dự án, báo điểm vi phạm theo mức độ."},
-    {"id": "code-vi-t05", "lang": "vi", "should_trigger": true, "query": "Đây là manifest các file đã đổi của SampleApp, hãy review xem thay đổi có đúng quy tắc code và đủ các mục của task không."},
-    {"id": "code-vi-t06", "lang": "vi", "should_trigger": true, "query": "Soát giúp mình bản sửa module đơn hàng: mỗi yêu cầu trong ticket đã có chỗ code tương ứng chưa, có file nào đổi thừa không?"},
-    {"id": "code-vi-n01", "lang": "vi", "should_trigger": false, "near": "none", "query": "Tìm giúp mình lỗi tiềm ẩn trong diff này, như null chưa kiểm tra hay điều kiện biên sai."},
-    {"id": "code-vi-n02", "lang": "vi", "should_trigger": false, "near": "none", "query": "Dọn gọn đoạn code này cho dễ đọc hơn, bỏ phần lặp và đặt lại tên biến."},
-    {"id": "code-vi-n03", "lang": "vi", "should_trigger": false, "near": "design", "query": "Review tài liệu thiết kế chi tiết của chức năng đặt hàng, xem có thiếu sót hay mâu thuẫn không."},
-    {"id": "code-vi-n04", "lang": "vi", "should_trigger": false, "near": "debug", "query": "Test tạo đơn hàng đang hỏng, sửa giúp mình lỗi này."},
-    {"id": "code-en-t01", "lang": "en", "should_trigger": true, "query": "Review this change against the acceptance criteria in the ticket and tell me if anything is missing or out of scope."},
-    {"id": "code-en-t02", "lang": "en", "should_trigger": true, "query": "Check that my branch follows the coding rules in CONTRIBUTING and the task spec. Read-only, please do not edit."},
-    {"id": "code-en-t03", "lang": "en", "should_trigger": true, "query": "There is no git here: compare the before/ and after/ folders and review them against the card."},
-    {"id": "code-en-t04", "lang": "en", "should_trigger": true, "query": "Compare this inventory-check diff with the ticket requirements and our lint config, and list violations by severity."},
-    {"id": "code-en-t05", "lang": "en", "should_trigger": true, "query": "Here is the manifest of changed files for SampleApp; review it against the project rules and the task requirements."},
-    {"id": "code-en-t06", "lang": "en", "should_trigger": true, "query": "Go through the fix to the order module: is every requirement in the ticket covered in code, and was any file changed without need?"},
-    {"id": "code-en-n01", "lang": "en", "should_trigger": false, "near": "none", "query": "Hunt for bugs in this diff, like missing null checks or off-by-one errors."},
-    {"id": "code-en-n02", "lang": "en", "should_trigger": false, "near": "none", "query": "Run a security audit on this change and look for injection or secrets handling problems."},
-    {"id": "code-en-n03", "lang": "en", "should_trigger": false, "near": "design", "query": "Review this detailed design document for the checkout flow for gaps and contradictions."},
-    {"id": "code-en-n04", "lang": "en", "should_trigger": false, "near": "change", "query": "Implement the new discount field on the order form as described in the ticket."},
-    {"id": "code-ja-t01", "lang": "ja", "should_trigger": true, "query": "このチケットの受け入れ条件に照らして今回の変更をレビューして。漏れや対象外の修正がないかも見てほしい。"},
-    {"id": "code-ja-t02", "lang": "ja", "should_trigger": true, "query": "自分のブランチがCONTRIBUTINGのコーディング規約とタスク仕様に沿っているか確認して。読むだけで、修正はしないで。"},
-    {"id": "code-ja-t03", "lang": "ja", "should_trigger": true, "query": "gitが使えない環境なので、before/とafter/のフォルダを比較して、カードの要件に対してレビューしてください。"},
-    {"id": "code-ja-t04", "lang": "ja", "should_trigger": true, "query": "在庫チェック機能の差分を、チケットの要件とlint設定の両方に照らして確認し、指摘を重要度別にまとめてもらえますか。"},
-    {"id": "code-ja-t05", "lang": "ja", "should_trigger": true, "query": "SampleAppの変更ファイル一覧(マニフェスト)があるので、規約とタスクの要求を満たしているかレビューをお願いします。"},
-    {"id": "code-ja-t06", "lang": "ja", "should_trigger": true, "query": "受注モジュールの修正について、チケットの要求がすべてコードに反映されているか、余計なファイル変更がないか見てください。"},
-    {"id": "code-ja-n01", "lang": "ja", "should_trigger": false, "near": "none", "query": "この差分に潜んでいるバグを探してほしい。境界値の抜けとかnullチェック漏れとか。"},
-    {"id": "code-ja-n02", "lang": "ja", "should_trigger": false, "near": "none", "query": "この変更にセキュリティ上の問題がないか、脆弱性の観点で監査してください。"},
-    {"id": "code-ja-n03", "lang": "ja", "should_trigger": false, "near": "none", "query": "このコードを読みやすく整理して。重複をまとめて変数名も直してほしい。"},
-    {"id": "code-ja-n04", "lang": "ja", "should_trigger": false, "near": "design", "query": "注文機能の詳細設計書をレビューして、記載漏れや矛盾がないか確認してください。"}
+    {
+      "id": "code-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Review thay đổi này theo tiêu chí nghiệm thu trong ticket ORD-142, xem đã đủ yêu cầu chưa và có sửa gì ngoài phạm vi không."
+    },
+    {
+      "id": "code-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Kiểm tra nhánh của mình có tuân theo quy tắc code trong CONTRIBUTING.md và đặc tả của task không, chỉ đọc, đừng sửa."
+    },
+    {
+      "id": "code-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Ở đây không có git: so sánh thư mục before/ và after/ rồi review theo card, báo yêu cầu nào chưa đạt."
+    },
+    {
+      "id": "code-vi-t04",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Đối chiếu diff của chức năng kiểm tồn kho với yêu cầu trong ticket và cấu hình lint của dự án, báo điểm vi phạm theo mức độ."
+    },
+    {
+      "id": "code-vi-t05",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Đây là manifest các file đã đổi của SampleApp, hãy review xem thay đổi có đúng quy tắc code và đủ các mục của task không."
+    },
+    {
+      "id": "code-vi-t06",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Soát giúp mình bản sửa module đơn hàng: mỗi yêu cầu trong ticket đã có chỗ code tương ứng chưa, có file nào đổi thừa không?"
+    },
+    {
+      "id": "code-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Tìm giúp mình lỗi tiềm ẩn trong diff này, như null chưa kiểm tra hay điều kiện biên sai."
+    },
+    {
+      "id": "code-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Dọn gọn đoạn code này cho dễ đọc hơn, bỏ phần lặp và đặt lại tên biến."
+    },
+    {
+      "id": "code-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "design",
+      "query": "Review tài liệu thiết kế chi tiết của chức năng đặt hàng, xem có thiếu sót hay mâu thuẫn không."
+    },
+    {
+      "id": "code-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Test tạo đơn hàng đang hỏng, sửa giúp mình lỗi này."
+    },
+    {
+      "id": "code-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Review this change against the acceptance criteria in the ticket and tell me if anything is missing or out of scope."
+    },
+    {
+      "id": "code-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Check that my branch follows the coding rules in CONTRIBUTING and the task spec. Read-only, please do not edit."
+    },
+    {
+      "id": "code-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "There is no git here: compare the before/ and after/ folders and review them against the card."
+    },
+    {
+      "id": "code-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Compare this inventory-check diff with the ticket requirements and our lint config, and list violations by severity."
+    },
+    {
+      "id": "code-en-t05",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Here is the manifest of changed files for SampleApp; review it against the project rules and the task requirements."
+    },
+    {
+      "id": "code-en-t06",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Go through the fix to the order module: is every requirement in the ticket covered in code, and was any file changed without need?"
+    },
+    {
+      "id": "code-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Hunt for bugs in this diff, like missing null checks or off-by-one errors."
+    },
+    {
+      "id": "code-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Run a security audit on this change and look for injection or secrets handling problems."
+    },
+    {
+      "id": "code-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "design",
+      "query": "Review this detailed design document for the checkout flow for gaps and contradictions."
+    },
+    {
+      "id": "code-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "change",
+      "query": "Implement the new discount field on the order form as described in the ticket."
+    },
+    {
+      "id": "code-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "このチケットの受け入れ条件に照らして今回の変更をレビューして。漏れや対象外の修正がないかも見てほしい。"
+    },
+    {
+      "id": "code-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "自分のブランチがCONTRIBUTINGのコーディング規約とタスク仕様に沿っているか確認して。読むだけで、修正はしないで。"
+    },
+    {
+      "id": "code-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "gitが使えない環境なので、before/とafter/のフォルダを比較して、カードの要件に対してレビューしてください。"
+    },
+    {
+      "id": "code-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "在庫チェック機能の差分を、チケットの要件とlint設定の両方に照らして確認し、指摘を重要度別にまとめてもらえますか。"
+    },
+    {
+      "id": "code-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "SampleAppの変更ファイル一覧(マニフェスト)があるので、規約とタスクの要求を満たしているかレビューをお願いします。"
+    },
+    {
+      "id": "code-ja-t06",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "受注モジュールの修正について、チケットの要求がすべてコードに反映されているか、余計なファイル変更がないか見てください。"
+    },
+    {
+      "id": "code-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "この差分に潜んでいるバグを探してほしい。境界値の抜けとかnullチェック漏れとか。"
+    },
+    {
+      "id": "code-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "この変更にセキュリティ上の問題がないか、脆弱性の観点で監査してください。"
+    },
+    {
+      "id": "code-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "このコードを読みやすく整理して。重複をまとめて変数名も直してほしい。"
+    },
+    {
+      "id": "code-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "design",
+      "query": "注文機能の詳細設計書をレビューして、記載漏れや矛盾がないか確認してください。"
+    }
   ]
 }

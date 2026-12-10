@@ -2,7 +2,7 @@
 something to do.
 
   📚 KB v<version>: <index out of date | no index yet> · <N new sources not ingested (p/sub, ...)> · <N open requests>
-     → <type /kb-update | tell the KB manager (/kb-request)>
+     → <type /kb:update (folder install: /kb-update) | tell the KB manager (/kb:request (folder install: /kb-request))>
 
 Nothing to report (index current, no new source, no open request) -> no output at all.
 New sources: files under <projects_root>/<p>/<sub>/docs/ and trees under src/ that the part's _sources.md does not list.

@@ -1,4 +1,4 @@
-"""Tests for skills/writing-style/scripts/fact_check.py (unittest, temporary folders only).
+"""Tests for skills/check/scripts/fact_check.py (unittest, temporary folders only).
 Run: python -I -B tests/test_fact_check.py
 Cases marked "false alarm" are texts that must NOT be reported (number formats that change with the language)."""
 import contextlib
@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = ROOT / "skills/writing-style/scripts/fact_check.py"
+SCRIPT = ROOT / "skills/check/scripts/fact_check.py"
 _spec = importlib.util.spec_from_file_location("fact_check", SCRIPT)
 fc = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(fc)
@@ -196,7 +196,7 @@ class OutputContractOtherScripts(unittest.TestCase):
     """lint_text.py and pptx_check.py: summary line first, --limit, next command (PROPOSAL 4.1, A-2)."""
 
     def load(self, name):
-        spec = importlib.util.spec_from_file_location(name, ROOT / "skills/writing-style/scripts" / (name + ".py"))
+        spec = importlib.util.spec_from_file_location(name, ROOT / "skills/check/scripts" / (name + ".py"))
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         return mod

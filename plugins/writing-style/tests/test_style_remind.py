@@ -1,7 +1,8 @@
 """Tests of hooks/style_remind.py (unittest, temporary folders only). Run: python -I -B tests/test_style_remind.py
 
 Cases: nothing to say -> 0 bytes; a match -> one line <= 160 characters; the same
-kind again in the same session -> 0 bytes; worst case -> still <= 160 characters; whole-word matching;
+kind again in the same session -> 0 bytes (files: the same file again); "repeat" session / file / always;
+a compact starts the reminders again; Bash / PowerShell commands that name a fresh document file; worst case -> still <= 160 characters; whole-word matching;
 language choice and the fallback vi -> en -> ja; old v1 config files; the shipped tables and templates.
 Needs lib/aiskills next to hooks/ (the shared copy that tools/sync_shared.py puts into the plugin).
 """
@@ -12,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -44,6 +46,27 @@ class Base(unittest.TestCase):
     def write(self, path, sid="s1", tool="Write"):
         return hook.decide({"hook_event_name": "PostToolUse", "tool_name": tool, "session_id": sid,
                             "tool_input": {"file_path": path}}, self.project, self.state)
+
+    def shell(self, command, sid="s1", tool="Bash", cwd=None):
+        data = {"hook_event_name": "PostToolUse", "tool_name": tool, "session_id": sid,
+                "tool_input": {"command": command}}
+        if cwd:
+            data["cwd"] = cwd
+        return hook.decide(data, self.project, self.state)
+
+    def start(self, source, sid="s1"):
+        return hook.decide({"hook_event_name": "SessionStart", "source": source, "session_id": sid},
+                           self.project, self.state)
+
+    def make(self, rel, age=0):
+        path = os.path.join(self.project, *rel.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as handle:
+            handle.write(b"x")
+        if age:
+            old = time.time() - age
+            os.utime(path, (old, old))
+        return path
 
     def run_hook(self, stdin_bytes):
         env = dict(os.environ, CLAUDE_PROJECT_DIR=self.project, AI_SKILLS_STATE_DIR=self.state)
@@ -79,9 +102,10 @@ class OncePerSession(Base):
         self.assertTrue(self.prompt("write the weekly report", "s1"))
         self.assertTrue(self.prompt("write the weekly report", "s2"))
 
-    def test_file_reminder_once_per_session(self):
+    def test_file_reminder_once_per_file(self):
         self.assertTrue(self.write("docs/a.md", "s1"))
-        self.assertEqual(self.write("docs/b.md", "s1"), "")
+        self.assertEqual(self.write("docs/a.md", "s1", tool="Edit"), "")
+        self.assertTrue(self.write("docs/b.md", "s1"))
         self.assertTrue(self.write("docs/b.md", "s2"))
 
     def test_prompt_and_file_are_separate_kinds(self):
@@ -121,6 +145,109 @@ class OncePerSession(Base):
         with open(os.path.join(path, "style.config.json"), "w", encoding="utf-8") as handle:
             handle.write("{broken")
         self.assertTrue(self.prompt("write a report"))
+
+
+class Repeat(Base):
+    def test_file_repeat_session(self):
+        self.config({"file_reminder": {"repeat": "session"}})
+        self.assertTrue(self.write("docs/a.md"))
+        self.assertEqual(self.write("docs/b.md"), "")
+
+    def test_file_repeat_always(self):
+        self.config({"file_reminder": {"repeat": "always"}})
+        self.assertTrue(self.write("docs/a.md"))
+        self.assertTrue(self.write("docs/a.md"))
+
+    def test_prompt_repeat_always(self):
+        self.config({"prompt_reminder": {"repeat": "always"}})
+        self.assertTrue(self.prompt("write a report"))
+        self.assertTrue(self.prompt("write a report"))
+
+    def test_unknown_repeat_uses_default(self):
+        self.config({"prompt_reminder": {"repeat": "turn"}, "file_reminder": {"repeat": 3}})
+        self.assertTrue(self.prompt("write a report"))
+        self.assertEqual(self.prompt("write a report"), "")
+        self.assertTrue(self.write("docs/a.md"))
+        self.assertEqual(self.write("docs/a.md"), "")
+        self.assertTrue(self.write("docs/b.md"))
+
+    def test_compact_reminds_again(self):
+        self.assertTrue(self.prompt("write a report"))
+        self.assertTrue(self.write("docs/a.md"))
+        self.assertEqual(self.start("compact"), "")
+        self.assertTrue(self.prompt("write a report"))
+        self.assertTrue(self.write("docs/a.md"))
+
+    def test_other_session_start_keeps_the_marks(self):
+        self.assertTrue(self.prompt("write a report", "s1"))
+        self.assertTrue(self.prompt("write a report", "s2"))
+        for source in ("startup", "resume", "clear"):
+            self.assertEqual(self.start(source, "s1"), "")
+        self.assertEqual(self.start("compact", "s2"), "")
+        self.assertEqual(self.prompt("write a report", "s1"), "")
+        self.assertTrue(self.prompt("write a report", "s2"))
+
+    def test_session_start_prints_nothing(self):
+        self.assertTrue(self.prompt("write a report", "s1"))
+        code, out, err = self.run_hook(json.dumps({"hook_event_name": "SessionStart", "source": "compact",
+                                                   "session_id": "s1"}).encode("utf-8"))
+        self.assertEqual((code, out, err), (0, b"", b""))
+        self.assertTrue(self.prompt("write a report", "s1"))
+
+    def test_out_is_a_default_output_folder(self):
+        self.assertTrue(self.write("out/a.md"))
+
+    def test_file_list_is_capped(self):
+        for n in range(hook.KEEP_FILES + 20):
+            self.assertTrue(self.write("docs/f%03d.md" % n))
+        with open(os.path.join(self.state, os.listdir(self.state)[0]), encoding="utf-8") as handle:
+            self.assertEqual(len(json.load(handle)["s1"]["files"]), hook.KEEP_FILES)
+
+
+class Shell(Base):
+    def test_bash_command_naming_a_fresh_document(self):
+        self.make("out/r.docx")
+        self.assertIn(".docx", self.shell("python make_report.py --out out/r.docx"))
+        self.assertEqual(self.shell("python make_report.py --out out/r.docx"), "")
+
+    def test_powershell_quoted_backslash_path(self):
+        self.make("reports/w49.xlsx")
+        self.assertIn(".xlsx", self.shell('& ./build.ps1 -Path "reports\\w49.xlsx"', tool="PowerShell"))
+
+    def test_absolute_path_and_cwd(self):
+        path = self.make("docs/sub/a.pptx")
+        self.assertTrue(self.shell("python x.py '%s'" % path, sid="a"))
+        self.make("out/b.md")
+        self.assertTrue(self.shell("cp x ../out/b.md", sid="b", cwd=os.path.join(self.project, "docs")))
+
+    def test_old_file_is_read_not_written(self):
+        self.make("out/old.md", age=3600)
+        self.assertEqual(self.shell("cat out/old.md"), "")
+
+    def test_silent_cases(self):
+        self.make("src/a.md")
+        self.make("out/a.py")
+        self.make("out/a.md")
+        self.assertEqual(self.shell("python gen.py src/a.md out/a.py out/missing.docx"), "")
+        self.assertEqual(self.shell(""), "")
+        self.assertEqual(self.shell("echo " + "out/a.md " * 5000), "")
+        self.assertEqual(hook.decide({"hook_event_name": "PostToolUse", "tool_name": "Bash", "session_id": "x",
+                                      "tool_input": "out/a.md"}, self.project, self.state), "")
+        self.assertEqual(self.shell("python gen.py out/a.md", tool="Grep"), "")
+
+    def test_outside_project_is_silent(self):
+        other = os.path.join(self.tmp, "elsewhere", "out")
+        os.makedirs(other)
+        path = os.path.join(other, "a.md")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write("x")
+        self.assertEqual(self.shell("python gen.py '%s'" % path), "")
+        self.assertEqual(self.shell("python gen.py ../elsewhere/out/a.md"), "")
+
+    def test_file_reminder_switched_off(self):
+        self.config({"file_reminder": {"enabled": False}})
+        self.make("out/r.docx")
+        self.assertEqual(self.shell("python make.py out/r.docx"), "")
 
 
 class WholeWords(Base):
@@ -357,10 +484,11 @@ class Package(unittest.TestCase):
         with open(os.path.join(PLUGIN, "hooks", "hooks.json"), encoding="utf-8") as handle:
             data = json.load(handle)
         commands = [h["command"] for groups in data["hooks"].values() for g in groups for h in g["hooks"]]
-        self.assertEqual(list(data["hooks"]), ["UserPromptSubmit"])
+        # style_remind.py is no longer registered: the shared auto.py gives the reminder
+        self.assertEqual(list(data["hooks"]), ["SessionStart", "UserPromptSubmit", "PostToolUse", "PostToolUseFailure"])
         for command in commands:
             self.assertTrue(command.startswith('bash "${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh" '), command)
-            self.assertTrue(command.endswith(" style_remind.py"), command)
+            self.assertTrue(command.endswith(" auto.py hook --plugin writing-style"), command)
 
 
 if __name__ == "__main__":

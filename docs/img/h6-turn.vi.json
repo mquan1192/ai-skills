@@ -1,0 +1,74 @@
+{
+ "type": "sequence",
+ "title": "Một lượt làm việc",
+ "lang": "vi",
+ "nodes": [
+  {
+   "id": "you",
+   "label": "Bạn"
+  },
+  {
+   "id": "cc",
+   "label": "Claude Code"
+  },
+  {
+   "id": "hook",
+   "label": "Hook auto.py"
+  },
+  {
+   "id": "skill",
+   "label": "Skill (SKILL.md)",
+   "shape": "store"
+  },
+  {
+   "id": "script",
+   "label": "Script Python"
+  }
+ ],
+ "edges": [
+  {
+   "from": "you",
+   "to": "cc",
+   "label": "gõ prompt"
+  },
+  {
+   "from": "cc",
+   "to": "hook",
+   "label": "UserPromptSubmit"
+  },
+  {
+   "from": "hook",
+   "to": "hook",
+   "label": "không khớp mục nào: im lặng",
+   "kind": "note"
+  },
+  {
+   "from": "hook",
+   "to": "cc",
+   "label": "tối đa 1 dòng nhắc /gói:skill",
+   "kind": "reply"
+  },
+  {
+   "from": "cc",
+   "to": "skill",
+   "label": "nạp thân SKILL.md"
+  },
+  {
+   "from": "cc",
+   "to": "script",
+   "label": "chạy script của skill"
+  },
+  {
+   "from": "script",
+   "to": "cc",
+   "label": "kết quả, mã thoát",
+   "kind": "reply"
+  },
+  {
+   "from": "cc",
+   "to": "you",
+   "label": "trả lời, kèm kết quả kiểm",
+   "kind": "reply"
+  }
+ ]
+}
