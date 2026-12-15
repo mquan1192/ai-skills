@@ -1,0 +1,175 @@
+{
+ "plugin": "q-design",
+ "skill": "extract",
+ "invocation": "manual",
+ "cases": [
+  {
+   "id": "extract-vi-o01",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Mình muốn lấy bảng màu, cỡ chữ và khoảng cách của trang https://example.com/pricing để làm bộ design token cho dự án mới"
+  },
+  {
+   "id": "extract-vi-o02",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Trích thiết kế từ trang landing này giúp mình: font đang dùng, các màu chính, bo góc, đổ bóng và các nút bấm"
+  },
+  {
+   "id": "extract-vi-o03",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Từ file pricing-saved.html mình đã lưu, hãy tóm tắt hệ màu và thang chữ của trang, kèm ghi chú độ tương phản"
+  },
+  {
+   "id": "extract-vi-o04",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Đọc trang https://example.com/docs rồi cho mình bản tóm tắt token cả chế độ sáng lẫn tối, xuất ra file CSS variables"
+  },
+  {
+   "id": "extract-vi-o05",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Chấm điểm thiết kế của trang https://example.com/ theo màu, chữ, khoảng cách, rồi thử đổi màu chủ đạo sang xanh lá #1b8a5a"
+  },
+  {
+   "id": "extract-vi-n01",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Gộp ba file PDF thành một và đánh số trang giúp mình"
+  },
+  {
+   "id": "extract-vi-n02",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "web",
+   "query": "Thiết kế lại trang dashboard của mình với giao diện tối, giữ nguyên logic hiện có"
+  },
+  {
+   "id": "extract-vi-n03",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "chart",
+   "query": "Vẽ biểu đồ cột doanh thu theo tháng từ file kpi.csv"
+  },
+  {
+   "id": "extract-en-o01",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Pull the color palette, font families and spacing scale from https://example.com/pricing so I can turn them into design tokens"
+  },
+  {
+   "id": "extract-en-o02",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Extract the design language of this landing page: main colors, type scale, border radii, shadows and the button styles"
+  },
+  {
+   "id": "extract-en-o03",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "I saved the page as pricing-saved.html. Summarize its colors and typography and note any text that fails contrast"
+  },
+  {
+   "id": "extract-en-o04",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Read https://example.com/docs and give me a token summary for both light and dark mode, plus a CSS variables file"
+  },
+  {
+   "id": "extract-en-o05",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Grade the visual design of https://example.com/ on color, type and spacing, then show a variant recolored around a green primary #1b8a5a"
+  },
+  {
+   "id": "extract-en-n01",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Combine the scanned invoices into a single PDF and number the pages"
+  },
+  {
+   "id": "extract-en-n02",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "web",
+   "query": "Redesign my dashboard screen with a dark theme and keep the existing logic"
+  },
+  {
+   "id": "extract-en-n03",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "diagram",
+   "query": "Sketch a flowchart of the password reset steps as an SVG file"
+  },
+  {
+   "id": "extract-ja-o01",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "https://example.com/pricing のページから配色、フォント、余白の尺度を抜き出して、デザイントークンにまとめてください"
+  },
+  {
+   "id": "extract-ja-o02",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "このランディングページのデザインを解析して、主な色、文字サイズの段階、角丸、影、ボタンのスタイルを教えてください"
+  },
+  {
+   "id": "extract-ja-o03",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "保存した pricing-saved.html の配色とタイポグラフィを要約して、コントラスト比が足りない文字があれば指摘してください"
+  },
+  {
+   "id": "extract-ja-o04",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "https://example.com/docs を読み取って、ライトモードとダークモード両方のトークン要約とCSS変数ファイルを作ってください"
+  },
+  {
+   "id": "extract-ja-o05",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "https://example.com/ のデザインを色、文字、余白の観点で採点して、メインカラーを緑 #1b8a5a に替えた案も出してください"
+  },
+  {
+   "id": "extract-ja-n01",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "この3つのPDFを1つにまとめてページ番号を付けてください"
+  },
+  {
+   "id": "extract-ja-n02",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "web",
+   "query": "ダッシュボード画面をダークテーマで作り直してください。既存のロジックはそのままで"
+  },
+  {
+   "id": "extract-ja-n03",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "report",
+   "query": "週次報告書をA4サイズで整えて、印刷用のPDFに書き出してください"
+  }
+ ]
+}

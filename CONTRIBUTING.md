@@ -41,7 +41,7 @@ Hãy dùng địa chỉ e-mail noreply của GitHub cho commit.
 | `tools/` | Công cụ kiểm và đóng gói cho người bảo trì; không nằm trong zip của từng gói |
 | `docs/maintainers/` | Hướng dẫn cho người bảo trì: quy trình commit, lớp chặn thông tin riêng, phát hành, chuẩn viết (bắt đầu từ `CLAUDE.md` ở gốc) |
 | `docs/guide/` | Trang chi tiết của README gốc: tự động, cài, bên trong, so sánh |
-| `docs/img/` | Hình của README gốc và `docs/guide/`: file spec JSON / CSV và bản SVG vẽ từ chúng bằng `design:diagram` và `design:chart` |
+| `docs/img/` | Hình của README gốc và `docs/guide/`: file spec JSON / CSV và bản SVG vẽ từ chúng bằng `q-design:diagram` và `q-design:chart` |
 | `UPGRADING.md`, `CHANGELOG.md`, `CONTRIBUTING.md` | Cách nâng cấp từ từng bản cũ; thay đổi của cả bộ theo phiên bản; trang này |
 
 ## Kiểm trước khi commit

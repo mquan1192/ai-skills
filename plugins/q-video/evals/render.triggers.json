@@ -1,0 +1,175 @@
+{
+  "plugin": "q-video",
+  "skill": "render",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "render-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Dựng video 5 giây từ trang HTML này: chụp từng khung hình rồi mã hóa MP4 bằng ffmpeg."
+    },
+    {
+      "id": "render-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Tôi có cảnh HTML tiêu đề chạy chữ, hãy lập kế hoạch kết xuất ra video 1280x720 ở 30 khung hình mỗi giây."
+    },
+    {
+      "id": "render-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Làm sao để biến hoạt ảnh CSS thành file MP4 mà không cần quay màn hình?"
+    },
+    {
+      "id": "render-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Kiểm cảnh HTML này có gọi tài nguyên mạng không trước khi xuất video."
+    },
+    {
+      "id": "render-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Ước tính xem xuất video 10 giây từ hai cảnh HTML sẽ cần bao nhiêu khung hình và mất bao lâu."
+    },
+    {
+      "id": "render-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Cắt bỏ phần đầu của file mp4 có sẵn.",
+      "near": "cut"
+    },
+    {
+      "id": "render-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Vẽ biểu đồ cột từ file Excel này thành ảnh SVG.",
+      "near": "chart"
+    },
+    {
+      "id": "render-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Thiết kế giao diện trang chủ cho ứng dụng bán hàng.",
+      "near": "web"
+    },
+    {
+      "id": "render-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Render these HTML scenes to frames with headless Chrome and encode an MP4 with ffmpeg."
+    },
+    {
+      "id": "render-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "I have an animated title page in HTML; plan a 1280x720 render at 30 frames per second."
+    },
+    {
+      "id": "render-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "How can I turn a CSS animation into an MP4 file without screen recording?"
+    },
+    {
+      "id": "render-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Check whether this HTML scene loads anything from the network before I export the video."
+    },
+    {
+      "id": "render-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Estimate how many frames and how long it takes to export a 10-second video from two HTML scenes."
+    },
+    {
+      "id": "render-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Cut the first part off an existing mp4 file.",
+      "near": "cut"
+    },
+    {
+      "id": "render-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Draw a bar chart from this Excel file as an SVG.",
+      "near": "chart"
+    },
+    {
+      "id": "render-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Design the landing page of a shopping app.",
+      "near": "web"
+    },
+    {
+      "id": "render-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "このHTMLシーンを、ヘッドレスブラウザでフレームごとに撮影して、ffmpegでMP4にしてください。"
+    },
+    {
+      "id": "render-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "タイトルが動くHTMLページがあります。1280x720、毎秒30フレームでレンダリングする計画を立ててください。"
+    },
+    {
+      "id": "render-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "CSSアニメーションを画面録画なしでMP4にするにはどうすればよいですか。"
+    },
+    {
+      "id": "render-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "動画を書き出す前に、このHTMLシーンがネットワークのリソースを読み込んでいないか確認してください。"
+    },
+    {
+      "id": "render-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "2つのHTMLシーンから10秒の動画を書き出すと、フレーム数と所要時間はどのくらいになりますか。"
+    },
+    {
+      "id": "render-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "既存のmp4ファイルの先頭部分を削除してください。",
+      "near": "cut"
+    },
+    {
+      "id": "render-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このExcelファイルから棒グラフをSVGで描いてください。",
+      "near": "chart"
+    },
+    {
+      "id": "render-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "買い物アプリのトップページをデザインしてください。",
+      "near": "web"
+    }
+  ]
+}

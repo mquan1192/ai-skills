@@ -3,7 +3,7 @@
 
 Usage: python tools/layout_check.py [--root <repo>] [-q]
 
-  marketplace  .claude-plugin/marketplace.json: name "ai-skills", owner, one entry per plugins/<name>/ with
+  marketplace  .claude-plugin/marketplace.json: name "qkit", owner, one entry per plugins/<name>/ with
                source "./plugins/<name>" and a description; no entry without a folder
   plugin       .claude-plugin/plugin.json: name equals the folder, description, SemVer version, license;
                CHANGELOG.md present
@@ -20,7 +20,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import repo_lib  # noqa: E402
 
-MARKETPLACE = "ai-skills"
+MARKETPLACE = "qkit"
 
 
 def headings(text):

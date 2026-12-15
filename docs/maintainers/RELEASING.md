@@ -72,7 +72,7 @@ In an empty repository, install from the marketplace and run the plugin README s
 
 ```text
 /plugin marketplace add mquan1192/ai-skills
-/plugin install <plugin>@ai-skills
+/plugin install <plugin>@qkit
 ```
 
 Open a new session, type `/`, and confirm the skill appears and behaves as the README says. If not, report to the owner; do not delete the tag or release yourself.

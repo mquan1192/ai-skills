@@ -5,8 +5,10 @@ material keeps its own notices file next to its code, so the notice travels with
 
 | Plugin | Notices file | What it covers |
 |---|---|---|
-| `design` | `plugins/design/THIRD-PARTY-NOTICES.md` | Works that supplied ideas only (rewritten in the plugin's own words); no third-party text, code, font or image is copied |
-| `writing-style` | `plugins/writing-style/THIRD-PARTY-NOTICES.md` | Material adapted from works under the MIT License; the copyright and permission notices are reproduced in that file |
+| `design` | `plugins/q-design/THIRD-PARTY-NOTICES.md` | Works that supplied ideas only (rewritten in the plugin's own words); skill `extract` (3.0.0) adapts wording from design-extract (MIT) and playwright-cli (Apache-2.0), licence texts in `skills/extract/references/`; no third-party code, font or image is copied; the CC BY 4.0 attribution for unslop (2.4.0) |
+| `writing-style` | `plugins/q-write/THIRD-PARTY-NOTICES.md` | Material adapted from works under the MIT License (notices reproduced in that file), the Apache License 2.0 (pyramid-principle) and CC BY 4.0 (unslop, credit and changes stated; 3.0.0); since 2.4.0 also works that supplied ideas only |
+| `review` | `plugins/q-review/THIRD-PARTY-NOTICES.md` | Works that supplied ideas only (2.4.0); since 3.0.0 the stop-slop scoring scale under the MIT License, notice reproduced in that file |
+| `code` | `plugins/q-code/THIRD-PARTY-NOTICES.md` | Works that supplied ideas only (2.4.0) |
 
 A plugin without a notices file contains no third-party material.
 

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t d" width="160mm" height="90mm" viewBox="0 0 160 90" font-family='"Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif' font-size="3.175">
+<title id="t">Always-loaded description of the 12 older model-invoked skills (characters)</title>
+<desc id="d">before (2.x): q-design 1407, q-kb 671, q-review 574, q-code 417, q-flow 322, q-write 216; after (3.0.0): q-design 921, q-kb 415, q-review 467, q-code 455, q-flow 224, q-write 217</desc>
+<rect width="160" height="90" fill="#ffffff"/>
+<text x="0" y="4.13" font-size="3.969" font-weight="600" fill="#162033">Always-loaded description of the 12 older model-invoked skills (characters)</text>
+<line x1="10.92" x2="155.24" y1="76.66" y2="76.66" stroke="#77849b" stroke-width="0.3"/>
+<text x="9.33" y="77.78" text-anchor="end" fill="#526077">0</text>
+<line x1="10.92" x2="155.24" y1="56.61" y2="56.61" stroke="#d8deea" stroke-width="0.2"/>
+<text x="9.33" y="57.72" text-anchor="end" fill="#526077">500</text>
+<line x1="10.92" x2="155.24" y1="36.56" y2="36.56" stroke="#d8deea" stroke-width="0.2"/>
+<text x="9.33" y="37.67" text-anchor="end" fill="#526077">1000</text>
+<line x1="10.92" x2="155.24" y1="16.51" y2="16.51" stroke="#d8deea" stroke-width="0.2"/>
+<text x="9.33" y="17.62" text-anchor="end" fill="#526077">1500</text>
+<text x="22.95" y="81.11" text-anchor="middle" fill="#162033">q-design</text>
+<text x="47.00" y="81.11" text-anchor="middle" fill="#162033">q-kb</text>
+<text x="71.05" y="81.11" text-anchor="middle" fill="#162033">q-review</text>
+<text x="95.11" y="81.11" text-anchor="middle" fill="#162033">q-code</text>
+<text x="119.16" y="81.11" text-anchor="middle" fill="#162033">q-flow</text>
+<text x="143.21" y="81.11" text-anchor="middle" fill="#162033">q-write</text>
+<rect x="14.53" y="20.24" width="7.74" height="56.43" fill="#1758c7"><title>before (2.x) q-design: 1407</title></rect>
+<rect x="38.58" y="49.76" width="7.74" height="26.91" fill="#1758c7"><title>before (2.x) q-kb: 671</title></rect>
+<rect x="62.64" y="53.65" width="7.74" height="23.02" fill="#1758c7"><title>before (2.x) q-review: 574</title></rect>
+<rect x="86.69" y="59.94" width="7.74" height="16.72" fill="#1758c7"><title>before (2.x) q-code: 417</title></rect>
+<rect x="110.74" y="63.75" width="7.74" height="12.91" fill="#1758c7"><title>before (2.x) q-flow: 322</title></rect>
+<rect x="134.79" y="68.00" width="7.74" height="8.66" fill="#1758c7"><title>before (2.x) q-write: 216</title></rect>
+<rect x="22.95" y="39.73" width="7.74" height="36.94" fill="#146443"><title>after (3.0.0) q-design: 921</title></rect>
+<rect x="47.00" y="60.02" width="7.74" height="16.64" fill="#146443"><title>after (3.0.0) q-kb: 415</title></rect>
+<rect x="71.05" y="57.94" width="7.74" height="18.73" fill="#146443"><title>after (3.0.0) q-review: 467</title></rect>
+<rect x="95.11" y="58.42" width="7.74" height="18.25" fill="#146443"><title>after (3.0.0) q-code: 455</title></rect>
+<rect x="119.16" y="67.68" width="7.74" height="8.98" fill="#146443"><title>after (3.0.0) q-flow: 224</title></rect>
+<rect x="143.21" y="67.96" width="7.74" height="8.70" fill="#146443"><title>after (3.0.0) q-write: 217</title></rect>
+<rect x="0.00" y="6.99" width="3.17" height="3.17" fill="#1758c7"/>
+<text x="4.44" y="9.68" fill="#162033">before (2.x)</text>
+<rect x="30.86" y="6.99" width="3.17" height="3.17" fill="#146443"/>
+<text x="35.31" y="9.68" fill="#162033">after (3.0.0)</text>
+<text x="0" y="88.41" fill="#526077">Old: SKILL.md of 2.x; new: 3.0.0; counted as tools/budget_check.py does · made 2026-12-14</text>
+</svg>

@@ -1,0 +1,16 @@
+{
+  "description": "review hooks: at session start the plugin records itself as present (auto.py --register, silent); the q-core router gives the reminder lines (review and the other auto items).",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" auto.py hook --plugin q-review --register",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

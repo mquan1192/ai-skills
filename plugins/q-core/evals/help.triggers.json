@@ -1,0 +1,175 @@
+{
+ "plugin": "q-core",
+ "skill": "help",
+ "invocation": "manual",
+ "cases": [
+  {
+   "id": "help-vi-o01",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Q Kit có những gói và lệnh nào, liệt kê giúp mình"
+  },
+  {
+   "id": "help-vi-o02",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Mình mới cài bộ skill này, có những lệnh gõ tay nào dùng được"
+  },
+  {
+   "id": "help-vi-o03",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Cho mình danh sách skill của từng gói kèm cách gọi"
+  },
+  {
+   "id": "help-vi-o04",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Gói nào đang có trong thư mục plugin, mỗi gói làm gì"
+  },
+  {
+   "id": "help-vi-o05",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Hướng dẫn nhanh các lệnh của bộ Q Kit bằng tiếng Việt"
+  },
+  {
+   "id": "help-vi-n01",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "status",
+   "query": "Gói nào đang bật trong dự án này và dòng nhắc nào đang tắt"
+  },
+  {
+   "id": "help-vi-n02",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "doctor",
+   "query": "Kiểm xem cài đặt Python và hook của bộ skill có lỗi không"
+  },
+  {
+   "id": "help-vi-n03",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Viết giúp mình hàm sắp xếp danh sách theo ngày"
+  },
+  {
+   "id": "help-en-o01",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Which plugins and commands does Q Kit have, list them"
+  },
+  {
+   "id": "help-en-o02",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "I just installed these skills; what typed commands can I use"
+  },
+  {
+   "id": "help-en-o03",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Give me each plugin's skills and how to call them"
+  },
+  {
+   "id": "help-en-o04",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "What plugins are in the plugin folder and what does each do"
+  },
+  {
+   "id": "help-en-o05",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "A quick guide to the Q Kit commands in English"
+  },
+  {
+   "id": "help-en-n01",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "setup",
+   "query": "Plan the steps to enable the router in this project"
+  },
+  {
+   "id": "help-en-n02",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "status",
+   "query": "Which plugins are enabled here and which reminders are off"
+  },
+  {
+   "id": "help-en-n03",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Summarise this meeting transcript in five bullets"
+  },
+  {
+   "id": "help-ja-o01",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Q Kitにはどのプラグインとコマンドがありますか、一覧にしてください"
+  },
+  {
+   "id": "help-ja-o02",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "このスキルを入れたばかりです。手入力で使えるコマンドは何ですか"
+  },
+  {
+   "id": "help-ja-o03",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "プラグインごとのスキルと呼び出し方を教えてください"
+  },
+  {
+   "id": "help-ja-o04",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "プラグインフォルダにある各プラグインの役割を教えてください"
+  },
+  {
+   "id": "help-ja-o05",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Q Kitのコマンドを日本語で簡単に案内してください"
+  },
+  {
+   "id": "help-ja-n01",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "doctor",
+   "query": "スキルのインストールとフックに問題がないか点検してください"
+  },
+  {
+   "id": "help-ja-n02",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "setup",
+   "query": "このプロジェクトでルーターを有効にする手順を計画してください"
+  },
+  {
+   "id": "help-ja-n03",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "この文章を丁寧な敬語に直してください"
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-"""frontmatter_check.py: the plugin `review` calls its skill `design` (/review:design). Standard library only.
+"""frontmatter_check.py: the plugin `review` calls its skill `design` (/q-review:design). Standard library only.
 
 Red proof: the same plugin checked with the old SHORT_NAMES (without "review") must fail on the skill name.
 """
@@ -34,7 +34,7 @@ def run_tool(script, root):
 
 class ReviewPluginNameTests(unittest.TestCase):
     def test_review_design_is_accepted(self):
-        rc, out = run_tool(os.path.join(helpers.TOOLS, "frontmatter_check.py"), make_repo(self, "review", "design"))
+        rc, out = run_tool(os.path.join(helpers.TOOLS, "frontmatter_check.py"), make_repo(self, "q-review", "design"))
         self.assertEqual(rc, 0, out)
 
     def test_red_old_short_names_reject_the_skill_design_in_review(self):
@@ -43,16 +43,16 @@ class ReviewPluginNameTests(unittest.TestCase):
             shutil.copy(os.path.join(helpers.TOOLS, name), os.path.join(tools, name))
         path = os.path.join(tools, "frontmatter_check.py")
         text = open(path, encoding="utf-8").read()
-        old = re.sub(r'SHORT_NAMES = \(.*\)', 'SHORT_NAMES = ("design", "writing-style")', text, count=1)
+        old = re.sub(r'SHORT_NAMES = \([^)]*\)', 'SHORT_NAMES = ("q-design", "q-write")', text, count=1)
         self.assertNotEqual(old, text)
         with open(path, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(old)
-        rc, out = run_tool(path, make_repo(self, "review", "design"))
+        rc, out = run_tool(path, make_repo(self, "q-review", "design"))
         self.assertEqual(rc, 1, out)
-        self.assertIn("name must start with review-", out)
+        self.assertIn("name must start with q-review-", out)
 
     def test_other_names_in_a_short_name_plugin_still_fail(self):
-        rc, out = run_tool(os.path.join(helpers.TOOLS, "frontmatter_check.py"), make_repo(self, "review", "review-design"))
+        rc, out = run_tool(os.path.join(helpers.TOOLS, "frontmatter_check.py"), make_repo(self, "q-review", "q-review-design"))
         self.assertEqual(rc, 1, out)
         self.assertIn("must not repeat the plugin name", out)
 
@@ -63,10 +63,10 @@ class ReviewPluginNameTests(unittest.TestCase):
 
 
 class CodePluginNameTests(unittest.TestCase):
-    """The plugin `code` calls its skills /code:debug, /code:change, /code:script."""
+    """The plugin `code` calls its skills /q-code:debug, /q-code:change, /q-code:script."""
 
     def test_code_debug_is_accepted(self):
-        rc, out = run_tool(os.path.join(helpers.TOOLS, "frontmatter_check.py"), make_repo(self, "code", "debug"))
+        rc, out = run_tool(os.path.join(helpers.TOOLS, "frontmatter_check.py"), make_repo(self, "q-code", "debug"))
         self.assertEqual(rc, 0, out)
 
     def test_red_short_names_without_code_reject_debug(self):
@@ -75,13 +75,13 @@ class CodePluginNameTests(unittest.TestCase):
             shutil.copy(os.path.join(helpers.TOOLS, name), os.path.join(tools, name))
         path = os.path.join(tools, "frontmatter_check.py")
         text = open(path, encoding="utf-8").read()
-        old = re.sub(r'SHORT_NAMES = \(.*\)', 'SHORT_NAMES = ("design", "writing-style", "review")', text, count=1)
+        old = re.sub(r'SHORT_NAMES = \([^)]*\)', 'SHORT_NAMES = ("q-design", "q-write", "q-review")', text, count=1)
         self.assertNotEqual(old, text)
         with open(path, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(old)
-        rc, out = run_tool(path, make_repo(self, "code", "debug"))
+        rc, out = run_tool(path, make_repo(self, "q-code", "debug"))
         self.assertEqual(rc, 1, out)
-        self.assertIn("name must start with code-", out)
+        self.assertIn("name must start with q-code-", out)
 
 
 if __name__ == "__main__":

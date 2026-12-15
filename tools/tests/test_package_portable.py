@@ -29,7 +29,7 @@ def load_tool():
 class Portable(unittest.TestCase):
     def setUp(self):
         self.root = helpers.copy_repo(self)
-        for name in ("kb", "writing-style"):
+        for name in ("q-kb", "q-write"):
             code, out = helpers.run_tool("build_manifest.py", "--write", "--root", self.root, "--plugin", name, "-q")
             self.assertEqual(code, 0, out)
         self.tmp = helpers.temp_dir(self)
@@ -48,8 +48,8 @@ class Portable(unittest.TestCase):
     def run_main(self, *args):
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
-            code = self.tool.main(["--root", self.root, "--out", self.out, "--plugin", "kb",
-                                   "--plugin", "writing-style"] + list(args))
+            code = self.tool.main(["--root", self.root, "--out", self.out, "--plugin", "q-kb",
+                                   "--plugin", "q-write"] + list(args))
         return code, buf.getvalue()
 
     def version(self, name):
@@ -57,14 +57,14 @@ class Portable(unittest.TestCase):
             return json.load(handle)["version"]
 
     def bundle_name(self):
-        return "ai-skills-v%s-portable" % self.version("kb")
+        return "ai-skills-v%s-portable" % self.version("q-kb")
 
     def test_bundle_has_python_plugin_zips_and_launcher(self):
         path, sha = self.embed()
         code, out = self.run_main("--portable", path, "--portable-sha256", sha)
         self.assertEqual(code, 0, out)
         prefix = self.bundle_name() + "/"
-        singles = ["%s-v%s.zip" % (n, self.version(n)) for n in ("kb", "writing-style")]
+        singles = ["%s-v%s.zip" % (n, self.version(n)) for n in ("q-kb", "q-write")]
         with zipfile.ZipFile(os.path.join(self.out, prefix[:-1] + ".zip")) as archive:
             inside = set(archive.namelist())
             for n, data in GOOD.items():
@@ -96,7 +96,7 @@ class Portable(unittest.TestCase):
     def test_plain_zips_do_not_change_with_portable(self):
         path, sha = self.embed()
         self.assertEqual(self.run_main()[0], 0)
-        name = "kb-v%s.zip" % self.version("kb")
+        name = "q-kb-v%s.zip" % self.version("q-kb")
         with open(os.path.join(self.out, name), "rb") as handle:
             plain = handle.read()
         self.assertEqual(self.run_main("--portable", path, "--portable-sha256", sha)[0], 0)

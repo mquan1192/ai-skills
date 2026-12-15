@@ -1,0 +1,160 @@
+{
+  "plugin": "q-write",
+  "skill": "report",
+  "invocation": "model",
+  "cases": [
+    {
+      "id": "report-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Viết báo cáo kết quả kiểm thử hiệu năng từ số liệu đính kèm: kết luận trước, có Nhận xét và Định hướng."
+    },
+    {
+      "id": "report-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Soạn báo cáo tuần cho sếp: tiến độ so với kế hoạch, rủi ro, việc cần quyết định."
+    },
+    {
+      "id": "report-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Viết tờ trình xin duyệt mua thêm 2 máy chủ, có so sánh phương án và chi phí."
+    },
+    {
+      "id": "report-vi-t04",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Từ ghi chú của mình, viết biên bản họp có quyết định và việc cần làm."
+    },
+    {
+      "id": "report-vi-t05",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Soát báo cáo điều tra lỗi này xem đã đúng khung, kết luận đặt trước chưa, đừng sửa nội dung."
+    },
+    {
+      "id": "report-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Dàn trang báo cáo này thành HTML in A4 rồi xuất PDF.",
+      "near": "report"
+    },
+    {
+      "id": "report-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Tóm tắt 3 tài liệu thiết kế thành bản bàn giao.",
+      "near": "digest"
+    },
+    {
+      "id": "report-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Sửa chính tả đoạn văn này.",
+      "near": "edit"
+    },
+    {
+      "id": "report-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Write a test report from these results: summary first, then method, results, limits and next steps."
+    },
+    {
+      "id": "report-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Draft my monthly status report: progress against plan, risks, decisions needed."
+    },
+    {
+      "id": "report-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Write an approval request for buying two more servers, comparing the options and costs."
+    },
+    {
+      "id": "report-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Turn my meeting notes into minutes with decisions and action items."
+    },
+    {
+      "id": "report-en-t05",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Review this investigation report: is the conclusion first and is every number sourced? Do not rewrite."
+    },
+    {
+      "id": "report-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Lay out this report for A4 print and export a PDF.",
+      "near": "report"
+    },
+    {
+      "id": "report-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Summarize these three specs into an overview.",
+      "near": "digest"
+    },
+    {
+      "id": "report-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Build a 10-minute presentation storyline from this report.",
+      "near": "present"
+    },
+    {
+      "id": "report-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "負荷試験の結果から報告書を作成してください。要旨を最初に、方法・結果・制約・今後の対応の順で。"
+    },
+    {
+      "id": "report-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "今月の進捗報告書を作ってください。計画比の進捗、リスク、判断が必要な事項を含めて。"
+    },
+    {
+      "id": "report-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "サーバー2台の追加購入の稟議書を作成してください。案の比較と費用も入れてください。"
+    },
+    {
+      "id": "report-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "私のメモから議事録を書いてください。決定事項と宿題事項（担当・期限）を先に。"
+    },
+    {
+      "id": "report-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "この調査報告書をレビューしてください。結論が先か、数字に出典があるかだけ確認し、書き直さないでください。"
+    },
+    {
+      "id": "report-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "この報告書をA4印刷用にレイアウトしてPDFにしてください。",
+      "near": "report"
+    },
+    {
+      "id": "report-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "3つの仕様書を要約してください。",
+      "near": "digest"
+    },
+    {
+      "id": "report-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "この段落の誤字脱字を直してください。",
+      "near": "edit"
+    }
+  ]
+}

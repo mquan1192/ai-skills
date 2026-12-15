@@ -1,99 +1,131 @@
 {
  "type": "block",
- "title": "Six plugins in one Claude Code session",
+ "title": "Q Kit: 11 plugins in one Claude Code session",
  "direction": "TB",
  "lang": "en",
  "groups": [
   {
-   "id": "work",
-   "label": "Work: process, design, code"
+   "id": "core",
+   "label": "Core: always on, typed only"
   },
   {
-   "id": "help",
-   "label": "Support: knowledge, wording, review"
+   "id": "work",
+   "label": "Everyday work"
+  },
+  {
+   "id": "extra",
+   "label": "Off by default: need outside tools"
   }
  ],
  "nodes": [
   {
-   "id": "code",
-   "label": "code",
+   "id": "core",
+   "label": "q-core",
    "items": [
-    "debug, change",
-    "script"
+    "hook router: 1 process",
+    "help, setup, doctor, status"
    ],
-   "tone": "teal",
+   "tone": "amber",
+   "group": "core"
+  },
+  {
+   "id": "lab",
+   "label": "q-lab",
+   "items": [
+    "new, lint, eval",
+    "import, pack"
+   ],
+   "tone": "rose",
+   "group": "core"
+  },
+  {
+   "id": "kb",
+   "label": "q-kb",
+   "items": [
+    "search, update",
+    "index, request"
+   ],
+   "tone": "blue",
    "group": "work"
   },
   {
    "id": "flow",
-   "label": "flow",
+   "label": "q-flow",
    "items": [
-    "cards, checks, review",
-    "release"
+    "card: gate, review",
+    "lead, team"
    ],
    "tone": "green",
    "group": "work"
   },
   {
-   "id": "design",
-   "label": "design",
+   "id": "write",
+   "label": "q-write",
    "items": [
-    "web, report",
-    "chart, diagram"
+    "edit, translate, mail",
+    "report, present, digest…"
    ],
-   "tone": "amber",
+   "tone": "purple",
+   "group": "work"
+  },
+  {
+   "id": "design",
+   "label": "q-design",
+   "items": [
+    "web, deck, print",
+    "chart, diagram, extract"
+   ],
+   "tone": "teal",
    "group": "work"
   },
   {
    "id": "review",
-   "label": "review",
+   "label": "q-review",
    "items": [
-    "design review",
-    "code review"
-   ],
-   "tone": "rose",
-   "group": "help"
-  },
-  {
-   "id": "kb",
-   "label": "kb",
-   "items": [
-    "look up with sources",
-    "keep the KB in step"
+    "code, design, doc",
+    "read-only"
    ],
    "tone": "blue",
-   "group": "help"
+   "group": "work"
   },
   {
-   "id": "ws",
-   "label": "writing-style",
+   "id": "code",
+   "label": "q-code",
    "items": [
-    "style, translation",
-    "summaries, minutes"
+    "change, debug, perf",
+    "script, rust, go, port"
    ],
-   "tone": "purple",
-   "group": "help"
+   "tone": "green",
+   "group": "work"
+  },
+  {
+   "id": "extra",
+   "label": "q-research · q-motion · q-video",
+   "items": [
+    "research: docs, web, compare, brief",
+    "motion: gsap",
+    "video: script, cut, subtitle, render"
+   ],
+   "tone": "rose",
+   "group": "extra"
   }
  ],
  "edges": [
   {
    "from": "flow",
-   "to": "ws",
-   "label": "reports",
+   "to": "write",
    "style": "dashed"
   },
   {
    "from": "flow",
    "to": "kb",
-   "label": "facts",
    "style": "dashed"
   },
   {
    "from": "design",
-   "to": "ws",
-   "label": "wording",
+   "to": "write",
    "style": "dashed"
   }
  ],
- "note": "Dashed: the upper plugin hands one step to the lower one when it is there"
+ "note": "Dashed: q-flow hands report wording to q-write and fact lookup to q-kb; q-design hands wording to q-write, if installed"
 }

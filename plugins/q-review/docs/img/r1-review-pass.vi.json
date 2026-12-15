@@ -1,0 +1,121 @@
+{
+ "type": "flow",
+ "title": "Một lượt soát của gói q-review",
+ "direction": "TB",
+ "lang": "vi",
+ "nodes": [
+  {
+   "id": "inp",
+   "label": "Đầu vào",
+   "shape": "io",
+   "items": [
+    "thiết kế, tài liệu, code, card hoặc ticket"
+   ]
+  },
+  {
+   "id": "kind",
+   "label": "Soát gì?",
+   "shape": "decision"
+  },
+  {
+   "id": "inv",
+   "label": "design: kiểm kê, đọc hết",
+   "items": [
+    "bản đồ ID"
+   ]
+  },
+  {
+   "id": "trace",
+   "label": "Truy vết, 12 góc nhìn",
+   "items": [
+    "yêu cầu → thiết kế → code"
+   ]
+  },
+  {
+   "id": "scan",
+   "label": "doc: doc_scan.py",
+   "items": [
+    "gợi ý DS01–DS09",
+    "Word, PowerPoint, Markdown"
+   ]
+  },
+  {
+   "id": "views",
+   "label": "8 góc nhìn cho người đọc",
+   "items": [
+    "mục đích, số liệu, đủ ý",
+    "văn phong, slide, bảo mật"
+   ]
+  },
+  {
+   "id": "cs",
+   "label": "code: change_set.py",
+   "items": [
+    "git, hai thư mục hoặc hai manifest"
+   ]
+  },
+  {
+   "id": "axes",
+   "label": "Hai trục R và S",
+   "items": [
+    "mỗi trục một sub-agent mới",
+    "R: quy tắc; S: yêu cầu"
+   ]
+  },
+  {
+   "id": "done",
+   "label": "Báo cáo theo mức độ",
+   "shape": "end",
+   "items": [
+    "Critical, Major, Minor, kèm đề xuất sửa",
+    "check_report.py: thoát 0 mới giao"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "inp",
+   "to": "kind"
+  },
+  {
+   "from": "kind",
+   "to": "inv",
+   "label": "thiết kế"
+  },
+  {
+   "from": "kind",
+   "to": "scan",
+   "label": "tài liệu"
+  },
+  {
+   "from": "kind",
+   "to": "cs",
+   "label": "code"
+  },
+  {
+   "from": "inv",
+   "to": "trace"
+  },
+  {
+   "from": "scan",
+   "to": "views"
+  },
+  {
+   "from": "cs",
+   "to": "axes"
+  },
+  {
+   "from": "trace",
+   "to": "done"
+  },
+  {
+   "from": "views",
+   "to": "done"
+  },
+  {
+   "from": "axes",
+   "to": "done"
+  }
+ ],
+ "note": "Nguồn: skills/design, skills/code, skills/doc (SKILL.md). Chỉ đọc: không sửa file đang soát."
+}

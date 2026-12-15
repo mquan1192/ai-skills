@@ -10,8 +10,8 @@ The GitHub Releases page has two whole-set packages:
 
 | Package | Use when |
 |---|---|
-| `ai-skills-v2.3.1.zip` | The machine has Python. The whole repository: 6 plugins, the marketplace list, the check tools. This is also the package to share through git |
-| `ai-skills-v2.3.1-portable.zip` | A Windows x64 machine without Python: one embedded Python + the 6 plugin zips + `install-all.cmd` ("Portable package and hooks on Windows" below) |
+| `ai-skills-v3.0.1.zip` | The machine has Python. The whole repository: 6 plugins, the marketplace list, the check tools. This is also the package to share through git |
+| `ai-skills-v3.0.1-portable.zip` | A Windows x64 machine without Python: one embedded Python + the 6 plugin zips + `install-all.cmd` ("Portable package and hooks on Windows" below) |
 
 Folder install: download the plugin zip from the Releases page and run `python setup/install.py --target <project folder>` (dry run), then add `--apply` to write. `writing-style` has no installer yet: copy its skill folders (plugin README, Install). `code` and `review` have no folder installer: use them as plugins.
 
@@ -71,14 +71,14 @@ The upgrade routes from version 1, 2.0.0, 2.1.0 and 2.2.0 have an automated test
 
 ## Portable package and hooks on Windows
 
-`ai-skills-v2.3.1-portable.zip` holds one `python/` folder (the official embeddable Python 3.12 from python.org, SQLite FTS5; PSF licence in `THIRD-PARTY-NOTICES.txt` and `python/LICENSE.txt`), the 6 plugin zips (`code`, `design`, `flow`, `kb`, `review`, `writing-style`; byte for byte the single zips of the release), `install-all.cmd` and `PORTABLE.txt`. Nothing to install, no admin rights.
+`ai-skills-v3.0.1-portable.zip` holds one `python/` folder (the official embeddable Python 3.12 from python.org, SQLite FTS5; PSF licence in `THIRD-PARTY-NOTICES.txt` and `python/LICENSE.txt`), the 6 plugin zips (`code`, `design`, `flow`, `kb`, `review`, `writing-style`; byte for byte the single zips of the release), `install-all.cmd` and `PORTABLE.txt`. Nothing to install, no admin rights.
 
 1. Unzip it into a folder that stays (the project then starts Python from there).
 2. Dry run: `install-all.cmd --target <project folder> kb flow design writing-style` (the plugins that have an installer) or `install-all.cmd --target <project folder> kb flow` (only some). `code` and `review` are used as plugins: leave them out of this command. It uses the bundled Python (sets `AI_SKILLS_PYTHON` for the run when it is not set), checks the SHA-256 of each plugin zip, then runs each plugin's installer; `writing-style` gets its skill folders copied into `.claude/skills/`.
 3. Read the plans, run again with `--apply` to write. Remove: `--uninstall --apply`. With one plugin name, other options go to that plugin's installer unchanged, for example `install-all.cmd --target <project folder> flow --mode team --init-data`.
 4. For the hooks and new terminals to use this Python: `setx AI_SKILLS_PYTHON "<folder>\python\python.exe"`.
 
-Run `migrate.py` with the bundled Python, from the unzipped folder: `python\python.exe -I -B plugins\<plugin>-v2.3.1\setup\migrate.py --target <project folder>` (dry run; add `--apply` to write). The folder `plugins\<plugin>-v2.3.1\` exists after `install-all.cmd` has run for that plugin (a dry run creates it too). If that folder has been changed (a file edited or added), the installer stops and names the file that differs from `MANIFEST.json`: delete the folder, then run again.
+Run `migrate.py` with the bundled Python, from the unzipped folder: `python\python.exe -I -B plugins\<plugin>-v3.0.1\setup\migrate.py --target <project folder>` (dry run; add `--apply` to write). The folder `plugins\<plugin>-v3.0.1\` exists after `install-all.cmd` has run for that plugin (a dry run creates it too). If that folder has been changed (a file edited or added), the installer stops and names the file that differs from `MANIFEST.json`: delete the folder, then run again.
 
 **Hooks on Windows** (the plugin hook command is `bash ".../hooks/run-hook.sh" <script>`; tested 2026-12-02, Windows 10):
 

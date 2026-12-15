@@ -1,0 +1,175 @@
+{
+ "plugin": "q-lab",
+ "skill": "lint",
+ "invocation": "manual",
+ "cases": [
+  {
+   "id": "lint-vi-o01",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Soát giúp mình thư mục skills/invoice-check xem frontmatter và mô tả có đúng chuẩn không, trước khi commit"
+  },
+  {
+   "id": "lint-vi-o02",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Chạy lint cho cả plugin demo, báo mình lỗi nào cần sửa trước khi đóng gói, kèm file và cách sửa"
+  },
+  {
+   "id": "lint-vi-o03",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Kiểm tra xem trong các skill của mình có file nào bị nhắc tên mà không tồn tại, hoặc lẫn khóa bí mật không"
+  },
+  {
+   "id": "lint-vi-o04",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Mình nghi mô tả skill quá dài và thân SKILL.md vượt cỡ cho phép; soát chỉ đọc giúp mình, đừng sửa gì"
+  },
+  {
+   "id": "lint-vi-o05",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Soát nghiêm thư mục .claude/skills của mình, cảnh báo cũng tính là lỗi, rồi cho mình xem kết quả"
+  },
+  {
+   "id": "lint-vi-n01",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Đọc kỹ skill invoice-check và cho mình ý kiến xem lời văn có dễ hiểu với người mới không"
+  },
+  {
+   "id": "lint-vi-n02",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "import",
+   "query": "Kiểm code trong file zip tải về từ GitHub xem có lệnh nguy hiểm không trước khi mình dùng"
+  },
+  {
+   "id": "lint-vi-n03",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "pack",
+   "query": "Đóng plugin demo thành file zip kèm SHA256 để gửi cho đồng nghiệp"
+  },
+  {
+   "id": "lint-en-o01",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Please lint the skills/invoice-check folder and tell me if the frontmatter and description follow the rules, before I commit."
+  },
+  {
+   "id": "lint-en-o02",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Run a check over the whole demo plugin and list what to fix before packaging, with file and fix for each."
+  },
+  {
+   "id": "lint-en-o03",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Can you scan my skills for named files that do not exist, or any leaked keys or tokens?"
+  },
+  {
+   "id": "lint-en-o04",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "I think my skill description is too long and SKILL.md is over the size limit; do a read-only check and change nothing."
+  },
+  {
+   "id": "lint-en-o05",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Do a strict pass over my .claude/skills folder where warnings count as errors, and show me the result."
+  },
+  {
+   "id": "lint-en-n01",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Read my invoice-check skill and tell me whether the wording is clear to a new user."
+  },
+  {
+   "id": "lint-en-n02",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "import",
+   "query": "Check the code in this zip I downloaded from GitHub for dangerous commands before I use it."
+  },
+  {
+   "id": "lint-en-n03",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "pack",
+   "query": "Zip the demo plugin with a SHA256SUMS file so I can send it to a colleague."
+  },
+  {
+   "id": "lint-ja-o01",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "コミット前に skills/invoice-check フォルダのフロントマターと description が規則に合っているか確認してください。"
+  },
+  {
+   "id": "lint-ja-o02",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "demo プラグイン全体を検査して、パッケージ前に直すべき点をファイルと直し方つきで一覧にしてください。"
+  },
+  {
+   "id": "lint-ja-o03",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "スキル内で名前が書かれているのに存在しないファイルや、鍵・トークンの混入がないか調べてほしい。"
+  },
+  {
+   "id": "lint-ja-o04",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "description が長すぎて SKILL.md もサイズ超過な気がします。読み取り専用で検査だけして、何も変更しないでください。"
+  },
+  {
+   "id": "lint-ja-o05",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": ".claude/skills を厳格モード(警告もエラー扱い)で検査して、結果を見せてください。"
+  },
+  {
+   "id": "lint-ja-n01",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "invoice-check スキルの文章が初めての人に分かりやすいか、読んで意見をください。"
+  },
+  {
+   "id": "lint-ja-n02",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "import",
+   "query": "GitHubからダウンロードしたzipに危険なコマンドがないか、使う前にコードを調べてください。"
+  },
+  {
+   "id": "lint-ja-n03",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "pack",
+   "query": "demo プラグインを SHA256SUMS つきのzipにまとめて、同僚に送れる形にしてください。"
+  }
+ ]
+}

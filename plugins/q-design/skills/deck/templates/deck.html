@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="deck-date" content="2026-01-15">
+<meta name="deck-version" content="1">
+<title>Deck title: the one message of the talk</title>
+<style>
+/* 16:9 slide deck, one <section class="slide"> per slide, printed one slide per page (1280 x 720 px).
+   Copy this file into the output folder; never edit the copy in the skill folder.
+   Palette: one dominant colour (60-70 % of the weight), one support tone, one sharp accent. Pick colours for the
+   topic (references/slide-design.md); the values below are a neutral start, not a house style.
+   Sizes: titles 48 px or more, body 22-26 px, captions 15 px at least. Overflow: cut words or split the slide;
+   never shrink below these sizes. */
+:root {
+  --c-dominant: #1f3a4d; --c-support: #e6eef2; --c-accent: #d9822b;
+  --c-paper: #ffffff; --c-text: #17232c; --c-muted: #50606b; --c-on-dark: #ffffff; --c-on-dark-muted: #c9d6de;
+  --size-title: 48px; --size-hero: 64px; --size-body: 24px; --size-small: 18px; --size-caption: 15px; --size-stat: 88px;
+  --gap: 32px; --pad-x: 80px; --pad-y: 64px;
+  --font-latin: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-ja: "Yu Gothic UI", "Meiryo", "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+}
+@page { size: 1280px 720px; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: var(--font-latin); color: var(--c-text); font-size: var(--size-body); line-height: 1.35; counter-reset: slide; }
+:lang(ja) body, body:lang(ja) { font-family: var(--font-ja); line-height: 1.5; }
+.slide { position: relative; width: 1280px; height: 720px; overflow: hidden; padding: var(--pad-y) var(--pad-x);
+  background: var(--c-paper); display: flex; flex-direction: column; gap: var(--gap);
+  break-after: page; page-break-after: always; break-inside: avoid; counter-increment: slide; }
+.slide:last-of-type { break-after: auto; page-break-after: auto; }
+.slide h1, .slide h2 { margin: 0; font-size: var(--size-title); line-height: 1.15; font-weight: 700; }
+.slide p, .slide ul, .slide ol { margin: 0; }
+.slide ul, .slide ol { padding-left: 1.2em; display: flex; flex-direction: column; gap: 12px; }
+.lead { font-size: 28px; color: var(--c-muted); max-width: 30em; }
+.caption, figcaption, .source { font-size: var(--size-caption); color: var(--c-muted); }
+.body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
+/* page number; title and closing slides carry none */
+.slide::after { content: counter(slide); position: absolute; right: 40px; bottom: 28px; font-size: var(--size-caption); color: var(--c-muted); }
+.slide[data-kind="title"]::after, .slide[data-kind="closing"]::after { content: none; }
+/* dark slides: title, section divider, closing (the "sandwich") */
+.slide.dark { background: var(--c-dominant); color: var(--c-on-dark); }
+.slide.dark .lead, .slide.dark .caption, .slide.dark::after { color: var(--c-on-dark-muted); }
+.slide[data-kind="title"], .slide[data-kind="section"], .slide[data-kind="closing"] { justify-content: center; }
+.slide[data-kind="title"] h1 { font-size: var(--size-hero); max-width: 16em; }
+/* motif: a number in a filled circle, repeated on steps and points */
+.mark { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--c-dominant); color: var(--c-on-dark);
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 24px; }
+.dark .mark { background: var(--c-accent); }
+/* layouts */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; flex: 1; min-height: 0; align-items: start; }
+.cols.wide-left { grid-template-columns: 3fr 2fr; }
+.points { display: flex; flex-direction: column; gap: 24px; }
+.point { display: flex; gap: 20px; align-items: flex-start; }
+.point h3 { margin: 0 0 4px; font-size: 26px; }
+.point p { color: var(--c-muted); font-size: 22px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); flex: 1; align-content: center; }
+.stat { background: var(--c-support); border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 8px; }
+.stat .value { font-size: var(--size-stat); font-weight: 700; line-height: 1; color: var(--c-dominant); font-variant-numeric: tabular-nums; }
+.stat .value small { font-size: 36px; }
+.stat .label { font-size: var(--size-small); color: var(--c-muted); }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); align-items: start; }
+.compare > div { background: var(--c-support); border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 16px; }
+.compare .pick { background: var(--c-dominant); color: var(--c-on-dark); }
+.compare h3 { margin: 0; font-size: 28px; }
+.steps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--gap); flex: 1; align-content: center; }
+.step { display: flex; flex-direction: column; gap: 16px; }
+.step h3 { margin: 0; font-size: 26px; }
+.step p { color: var(--c-muted); font-size: 20px; }
+figure { margin: 0; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+figure svg, figure img { max-width: 100%; max-height: 420px; }
+table { border-collapse: collapse; width: 100%; font-size: 20px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid #d5dde2; }
+th { font-weight: 600; background: var(--c-support); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.accent { color: var(--c-accent); }
+/* speaker notes: shown under each slide on screen, never printed */
+.notes { display: none; }
+@media screen {
+  body { background: #eef1f3; padding: 24px 0; }
+  .slide { margin: 0 auto 8px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12); }
+  .notes { display: block; width: 1280px; margin: 0 auto 32px; padding: 12px 16px; font-size: 16px; color: #3a4750; background: #fff; border: 1px dashed #9aa7b0; }
+  .slide .notes { display: none; }
+}
+@media print { .notes { display: none !important; } }
+</style>
+</head>
+<body>
+
+<section class="slide dark" data-kind="title">
+  <h1>Deck title: the one message of the talk</h1>
+  <p class="lead">Subtitle: who it is for and what they decide today</p>
+  <p class="caption">Presenter · 2026-01-15</p>
+</section>
+<aside class="notes">Speaker notes for slide 1: what to say in the first 30 seconds.</aside>
+
+<section class="slide" data-kind="content" data-layout="points">
+  <h2>Three findings point to one decision</h2>
+  <div class="body points">
+    <div class="point"><span class="mark">1</span><div><h3>First finding</h3><p>One line of evidence with its source.</p></div></div>
+    <div class="point"><span class="mark">2</span><div><h3>Second finding</h3><p>One line of evidence with its source.</p></div></div>
+    <div class="point"><span class="mark">3</span><div><h3>Third finding</h3><p>One line of evidence with its source.</p></div></div>
+  </div>
+</section>
+<aside class="notes">Notes for slide 2.</aside>
+
+<section class="slide" data-kind="content" data-layout="stats">
+  <h2>The numbers that carry the message</h2>
+  <div class="body stats">
+    <div class="stat"><span class="value">42<small>%</small></span><span class="label">What the number counts, period</span></div>
+    <div class="stat"><span class="value">3.1<small>h</small></span><span class="label">What the number counts, period</span></div>
+    <div class="stat"><span class="value">7</span><span class="label">What the number counts, period</span></div>
+  </div>
+  <p class="source">Source: file name, date</p>
+</section>
+<aside class="notes">Notes for slide 3.</aside>
+
+<section class="slide" data-kind="content" data-layout="compare">
+  <h2>Option B costs less and keeps the date</h2>
+  <div class="body compare">
+    <div><h3>Option A</h3><ul><li>Point one</li><li>Point two</li></ul></div>
+    <div class="pick"><h3>Option B (proposed)</h3><ul><li>Point one</li><li>Point two</li></ul></div>
+  </div>
+</section>
+<aside class="notes">Notes for slide 4.</aside>
+
+<section class="slide" data-kind="content" data-layout="steps">
+  <h2>Four steps to the release</h2>
+  <div class="body steps">
+    <div class="step"><span class="mark">1</span><h3>Step one</h3><p>Owner, date</p></div>
+    <div class="step"><span class="mark">2</span><h3>Step two</h3><p>Owner, date</p></div>
+    <div class="step"><span class="mark">3</span><h3>Step three</h3><p>Owner, date</p></div>
+    <div class="step"><span class="mark">4</span><h3>Step four</h3><p>Owner, date</p></div>
+  </div>
+</section>
+<aside class="notes">Notes for slide 5.</aside>
+
+<section class="slide dark" data-kind="closing">
+  <h2>Decision asked today: approve option B</h2>
+  <p class="lead">Next step, owner and date</p>
+</section>
+<aside class="notes">Notes for slide 6: the question to ask the room.</aside>
+
+</body>
+</html>

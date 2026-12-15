@@ -7,13 +7,17 @@ Measured layers (characters = Unicode code points, bytes = UTF-8 bytes):
   description     each skill: target / max characters; sum per plugin; sum of all plugins. The sums count only
                   the skills the model may call: a skill with "disable-model-invocation: true" is called by the
                   user alone, and Claude Code does not load its description (owner's /context, 2026-12-07: a
-                  session with --plugin-dir plugins/kb listed kb-engine and kb-search (2.2 names), not kb-request or
+                  session with --plugin-dir plugins/q-kb listed kb-engine and kb-search (2.2 names), not kb-request or
                   kb-update). Its own target / max still apply; it is listed as "manual" in the result line
+                  A "when_to_use" key counts in the sums too (Claude Code adds it after the description in the
+                  skill listing); the per-skill target / max apply to the description alone (3.0.0)
   rules           text that is always loaded (CLAUDE.md fragment, rules/*.md) per plugin; sum of all;
                   a line that pulls in a file with "@path" is an error
   skill_body      each SKILL.md: target / max lines and bytes
   references      each file under skills/*/references/: max bytes; a table of contents when longer than
-                  toc_after_lines; no sub-folders deeper than max_depth
+                  toc_after_lines; no sub-folders deeper than max_depth. A folder in references.exempt
+                  ("folder" = <plugin>/skills/<skill>/references/<sub>/, "max_depth", "reason") skips the size and
+                  table-of-contents limits and allows its own depth; every entry needs a reason
   size            number of plugins and of skills (all, manual ones included): max_plugins / max_skills; at the
                   cap a new skill or plugin replaces or merges one (docs/maintainers/STANDARDS.md)
   paths           named reading paths from budget.json ("paths": {"<plugin>": [{"name", "files"}]}): sum of bytes
@@ -57,10 +61,12 @@ def check_plugin(rep, budget, plugin, folder, totals):
         where = "%s/skills/%s/SKILL.md" % (plugin, name)
         if not error and isinstance(data.get("description"), str):
             n = len(data["description"])
+            wtu = data.get("when_to_use")
+            loaded = n + (len(wtu) if isinstance(wtu, str) else 0)   # Claude Code appends when_to_use to the listing
             if data.get("disable-model-invocation") is True:
-                manual_sum += n          # never loaded: not part of the always-on sums
+                manual_sum += loaded     # never loaded: not part of the always-on sums
             else:
-                desc_sum += n
+                desc_sum += loaded
             if n > d["max_chars"]:
                 rep.error("%s: description %d characters > max %d" % (where, n, d["max_chars"]))
             elif n > d["target_chars"]:
@@ -75,6 +81,11 @@ def check_plugin(rep, budget, plugin, folder, totals):
         refs = os.path.join(skill, "references")
         for rel in (repo_lib.walk_files(refs) if os.path.isdir(refs) else []):
             rwhere = "%s/skills/%s/references/%s" % (plugin, name, rel)
+            exempt = next((e for e in ref.get("exempt", ()) if rwhere.startswith(e["folder"])), None)
+            if exempt:
+                if rel.count("/") >= exempt["max_depth"]:
+                    rep.error("%s: references deeper than %d level" % (rwhere, exempt["max_depth"]))
+                continue
             if rel.count("/") >= ref["max_depth"]:
                 rep.error("%s: references deeper than %d level" % (rwhere, ref["max_depth"]))
             rraw = open(os.path.join(refs, *rel.split("/")), "rb").read()
@@ -114,6 +125,12 @@ def run(root, budget_file=None, plugin_folders=None, quiet=False):
         plugins = [(os.path.basename(os.path.normpath(p)), os.path.abspath(p)) for p in plugin_folders]
     else:
         plugins = repo_lib.plugin_dirs(root)
+    for e in budget["references"].get("exempt", ()):
+        folder = str(e.get("folder", ""))
+        if "/references/" not in folder or not folder.endswith("/") or not str(e.get("reason", "")).strip() \
+                or not isinstance(e.get("max_depth"), int):
+            rep.error("budget.json: references.exempt entry %r needs folder (…/references/<sub>/), max_depth and a reason"
+                      % e.get("folder"))
     totals = []
     for plugin, folder in plugins:
         check_plugin(rep, budget, plugin, folder, totals)

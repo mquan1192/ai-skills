@@ -1,0 +1,253 @@
+{
+  "plugin": "q-write",
+  "skill": "edit",
+  "invocation": "model",
+  "cases": [
+    {
+      "id": "edit-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Viết lại đoạn mô tả này cho gọn hơn, đọc dài dòng quá: \"Chúng tôi xin phép được thông báo rằng hiện tại hệ thống đang trong quá trình được bảo trì và dự kiến sẽ hoạt động trở lại vào khoảng 22h tối nay\"."
+    },
+    {
+      "id": "edit-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Soát giúp mình email gửi nhóm QA trước khi bấm gửi, xem giọng văn có ổn không và có câu nào thừa không."
+    },
+    {
+      "id": "edit-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Viết lại đoạn báo cáo tiến độ sprint này cho gọn, giữ nguyên số liệu và tên người phụ trách."
+    },
+    {
+      "id": "edit-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Dịch đoạn release note này sang English cho tự nhiên, đừng dịch từng chữ: \"Sửa lỗi giỏ hàng không cập nhật tổng tiền khi xóa sản phẩm\".",
+      "note": "translation goes to q-write:translate since 3.0.0 (one passage)",
+      "near": "translate"
+    },
+    {
+      "id": "edit-vi-t05",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Bài blog này đọc như AI viết quá, bạn gỡ bớt giọng đó giúp mình nhưng đừng đổi ý nhé."
+    },
+    {
+      "id": "edit-vi-t06",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Viết mô tả cho ticket Jira về lỗi trả tiền bị treo ở bước xác nhận, ngắn và rõ: gồm hiện tượng, cách tái hiện, mức ảnh hưởng."
+    },
+    {
+      "id": "edit-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "report",
+      "query": "Dàn trang báo cáo quý này thành file PDF để in, có đánh số trang, mục lục và lề đúng chuẩn A4."
+    },
+    {
+      "id": "edit-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Trang dashboard của SampleApp nhìn còn rối, chỉnh lại bố cục và màu sắc cho đẹp hơn giúp mình."
+    },
+    {
+      "id": "edit-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "search",
+      "query": "Quy ước đặt tên nhánh của dự án mình là gì? Tra trong tài liệu dự án giúp mình."
+    },
+    {
+      "id": "edit-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Viết hàm Python tính tổng tiền giỏ hàng có áp mã giảm giá trong src/cart.py."
+    },
+    {
+      "id": "edit-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Dịch cả file docs/huong-dan-cai-dat.docx sang tiếng Nhật, giữ nguyên các bảng và câu lệnh, lưu thành một file mới bên cạnh file gốc.",
+      "note": "translation goes to q-write:translate since 3.0.0 (whole file)",
+      "near": "translate"
+    },
+    {
+      "id": "edit-vi-n05",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "report",
+      "query": "Chuyển file bao-cao-thang.docx sang PDF giúp mình, giữ nguyên nội dung, không sửa chữ nào.",
+      "note": "format conversion only, no translation or editing"
+    },
+    {
+      "id": "edit-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Can you tighten this paragraph? It feels wordy: \"In order to be able to proceed with the deployment, it is necessary that all of the tests are passing first.\""
+    },
+    {
+      "id": "edit-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Rewrite this Slack message to my team so it sounds friendlier but still makes it clear the deadline moved to Thursday."
+    },
+    {
+      "id": "edit-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Please proofread this status email before I send it to the stakeholders and flag anything unclear."
+    },
+    {
+      "id": "edit-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Summarize these meeting notes into a short list of decisions and open questions. Keep every number as is."
+    },
+    {
+      "id": "edit-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Translate this README intro into Japanese, natural tone, keep the technical terms in English.",
+      "note": "translation goes to q-write:translate since 3.0.0 (one passage)",
+      "near": "translate"
+    },
+    {
+      "id": "edit-en-t06",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "This doc sounds robotic. Humanize it without changing the facts, please."
+    },
+    {
+      "id": "edit-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "report",
+      "query": "Format our monthly metrics report as a print-ready PDF with a cover page, page numbers and a table of contents."
+    },
+    {
+      "id": "edit-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "web",
+      "query": "The settings screen in the todo app looks cramped on mobile. Can you fix the spacing and add a dark theme?"
+    },
+    {
+      "id": "edit-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "index",
+      "query": "Rebuild the knowledge-base index and show me which sections changed since the last build."
+    },
+    {
+      "id": "edit-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Why does this loop in src/cart.py run forever? Walk me through what the code does."
+    },
+    {
+      "id": "edit-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Translate the whole deck slides/q3-review.pptx into Vietnamese, keep the layout as it is, and save it as a new file.",
+      "note": "translation goes to q-write:translate since 3.0.0 (whole file)",
+      "near": "translate"
+    },
+    {
+      "id": "edit-en-n05",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "report",
+      "query": "Convert minutes.docx to a PDF as it is; do not change any wording.",
+      "note": "format conversion only, no translation or editing"
+    },
+    {
+      "id": "edit-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "この報告書の文章を、もっと簡潔で読みやすく直してもらえますか。数字は変えないでください。"
+    },
+    {
+      "id": "edit-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "取引先に送るメールの下書きを確認して、不自然な敬語があれば直してください。"
+    },
+    {
+      "id": "edit-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "議事録を5行程度に要約してください。決定事項と未決事項は必ず残してください。"
+    },
+    {
+      "id": "edit-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このリリースノートを英語に翻訳してください。「決済モジュールのタイムアウトを修正しました」という一文です。",
+      "note": "translation goes to q-write:translate since 3.0.0 (one passage)",
+      "near": "translate"
+    },
+    {
+      "id": "edit-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "AIが書いたような硬い文章なので、人が書いたように自然に直してほしいです。内容は変えずにお願いします。"
+    },
+    {
+      "id": "edit-ja-t06",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "チケットの説明文を分かりやすく書き直してください。再現手順と影響範囲が一目で分かるようにしたいです。"
+    },
+    {
+      "id": "edit-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "report",
+      "query": "月次レポートをA4で印刷できるPDFにレイアウトしてください。表紙とページ番号も付けてください。"
+    },
+    {
+      "id": "edit-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "web",
+      "query": "SampleAppのログイン画面のデザインを今風に整えて、レスポンシブにも対応してください。"
+    },
+    {
+      "id": "edit-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "search",
+      "query": "このプロジェクトのブランチ命名ルールをナレッジから調べてください。"
+    },
+    {
+      "id": "edit-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "src/cart.py の合計金額を計算する関数にバグがないか、テストコードを書いて確認してください。"
+    },
+    {
+      "id": "edit-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "仕様書 spec_v2.md をファイルごと英語に翻訳してください。表とコードはそのまま残し、別ファイルとして保存してください。",
+      "note": "translation goes to q-write:translate since 3.0.0 (whole file)",
+      "near": "translate"
+    },
+    {
+      "id": "edit-ja-n05",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "report",
+      "query": "この議事録の docx を、内容はそのままで PDF に変換してください。",
+      "note": "format conversion only, no translation or editing"
+    }
+  ]
+}

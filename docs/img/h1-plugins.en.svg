@@ -1,53 +1,66 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="750" height="518" viewBox="0 0 750 518" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="en">
-<title id="dt">Six plugins in one Claude Code session</title>
-<desc id="dd">block diagram: 6 nodes, 3 edges</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1392" height="790" viewBox="0 0 1392 790" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="en">
+<title id="dt">Q Kit: 11 plugins in one Claude Code session</title>
+<desc id="dd">block diagram: 9 nodes, 3 edges</desc>
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
 <marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
 <rect width="100%" height="100%" fill="#FFFFFF"/>
-<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">Six plugins in one Claude Code session</text>
-<rect x="75.0" y="69.2" width="643.4" height="154.0" rx="10" fill="#F7F8FA" stroke="#A0AEC0" stroke-width="1.2" stroke-dasharray="5 4"/>
-<text x="87.0" y="87.2" font-size="13" text-anchor="start" fill="#718096" font-weight="600">Work: process, design, code</text>
-<rect x="32.0" y="303.2" width="655.5" height="154.0" rx="10" fill="#F7F8FA" stroke="#A0AEC0" stroke-width="1.2" stroke-dasharray="5 4"/>
-<text x="44.0" y="321.2" font-size="13" text-anchor="start" fill="#718096" font-weight="600">Support: knowledge, wording, review</text>
-<polyline points="424.9,203.2 424.9,237.2 567.5,237.2 567.5,349.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah)"/>
-<polyline points="400.9,203.2 400.9,289.2 347.0,289.2 347.0,349.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah)"/>
-<polyline points="629.9,203.2 629.9,263.2 591.5,263.2 591.5,349.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah)"/>
-<rect x="95.0" y="115.2" width="136.0" height="88.0" rx="8" fill="#DDF3F2" stroke="#2C7A7B" stroke-width="1.4"/>
-<text x="163.0" y="141.9" font-size="14" text-anchor="middle" fill="#134042" font-weight="600">code</text>
-<line x1="105.0" y1="150.8" x2="221.0" y2="150.8" stroke="#2C7A7B" stroke-width="0.8"/>
-<text x="113.0" y="168.4" font-size="13" text-anchor="start" fill="#134042">• debug, change</text>
-<text x="113.0" y="186.6" font-size="13" text-anchor="start" fill="#134042">• script</text>
-<rect x="320.4" y="115.2" width="185.0" height="88.0" rx="8" fill="#E4F4EA" stroke="#2F855A" stroke-width="1.4"/>
-<text x="412.9" y="141.9" font-size="14" text-anchor="middle" fill="#1B4D33" font-weight="600">flow</text>
-<line x1="330.4" y1="150.8" x2="495.4" y2="150.8" stroke="#2F855A" stroke-width="0.8"/>
-<text x="338.4" y="168.4" font-size="13" text-anchor="start" fill="#1B4D33">• cards, checks, review</text>
-<text x="338.4" y="186.6" font-size="13" text-anchor="start" fill="#1B4D33">• release</text>
-<rect x="561.4" y="115.2" width="137.0" height="88.0" rx="8" fill="#FDF0D5" stroke="#B7791F" stroke-width="1.4"/>
-<text x="629.9" y="141.9" font-size="14" text-anchor="middle" fill="#5C3D0A" font-weight="600">design</text>
-<line x1="571.4" y1="150.8" x2="688.4" y2="150.8" stroke="#B7791F" stroke-width="0.8"/>
-<text x="579.4" y="168.4" font-size="13" text-anchor="start" fill="#5C3D0A">• web, report</text>
-<text x="579.4" y="186.6" font-size="13" text-anchor="start" fill="#5C3D0A">• chart, diagram</text>
-<rect x="52.0" y="349.2" width="135.0" height="88.0" rx="8" fill="#FBE6EA" stroke="#C53050" stroke-width="1.4"/>
-<text x="119.5" y="375.9" font-size="14" text-anchor="middle" fill="#7A1530" font-weight="600">review</text>
-<line x1="62.0" y1="384.8" x2="177.0" y2="384.8" stroke="#C53050" stroke-width="0.8"/>
-<text x="70.0" y="402.4" font-size="13" text-anchor="start" fill="#7A1530">• design review</text>
-<text x="70.0" y="420.6" font-size="13" text-anchor="start" fill="#7A1530">• code review</text>
-<rect x="258.5" y="349.2" width="177.0" height="88.0" rx="8" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
-<text x="347.0" y="375.9" font-size="14" text-anchor="middle" fill="#17376B" font-weight="600">kb</text>
-<line x1="268.5" y1="384.8" x2="425.5" y2="384.8" stroke="#2A5DB0" stroke-width="0.8"/>
-<text x="276.5" y="402.4" font-size="13" text-anchor="start" fill="#17376B">• look up with sources</text>
-<text x="276.5" y="420.6" font-size="13" text-anchor="start" fill="#17376B">• keep the KB in step</text>
-<rect x="491.5" y="349.2" width="176.0" height="88.0" rx="8" fill="#EEE8F9" stroke="#6B46C1" stroke-width="1.4"/>
-<text x="579.5" y="375.9" font-size="14" text-anchor="middle" fill="#3E2680" font-weight="600">writing-style</text>
-<line x1="501.5" y1="384.8" x2="657.5" y2="384.8" stroke="#6B46C1" stroke-width="0.8"/>
-<text x="509.5" y="402.4" font-size="13" text-anchor="start" fill="#3E2680">• style, translation</text>
-<text x="509.5" y="420.6" font-size="13" text-anchor="start" fill="#3E2680">• summaries, minutes</text>
-<rect x="430.9" y="209.8" width="49.9" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
-<text x="455.9" y="223.8" font-size="12" text-anchor="middle" fill="#1F2933">reports</text>
-<rect x="356.0" y="235.8" width="38.9" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
-<text x="375.5" y="249.8" font-size="12" text-anchor="middle" fill="#1F2933">facts</text>
-<rect x="635.9" y="222.8" width="56.6" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
-<text x="664.2" y="236.8" font-size="12" text-anchor="middle" fill="#1F2933">wording</text>
-<text x="32.0" y="486.0" font-size="12" text-anchor="start" fill="#718096">Dashed: the upper plugin hands one step to the lower one when it is there</text>
+<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">Q Kit: 11 plugins in one Claude Code session</text>
+<rect x="473.5" y="69.2" width="445.0" height="154.0" rx="10" fill="#F7F8FA" stroke="#A0AEC0" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="485.5" y="87.2" font-size="13" text-anchor="start" fill="#718096" font-weight="600">Core: always on, typed only</text>
+<rect x="32.0" y="303.2" width="1328.0" height="154.0" rx="10" fill="#F7F8FA" stroke="#A0AEC0" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="44.0" y="321.2" font-size="13" text-anchor="start" fill="#718096" font-weight="600">Everyday work</text>
+<rect x="540.0" y="537.2" width="312.0" height="192.0" rx="10" fill="#F7F8FA" stroke="#A0AEC0" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="552.0" y="555.2" font-size="13" text-anchor="start" fill="#718096" font-weight="600">Off by default: need outside tools</text>
+<polyline points="407.0,393.2 463.0,393.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<polyline points="246.0,393.2 190.0,393.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<polyline points="711.0,393.2 655.0,393.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="493.5" y="115.2" width="210.0" height="88.0" rx="8" fill="#FDF0D5" stroke="#B7791F" stroke-width="1.4"/>
+<text x="598.5" y="141.9" font-size="14" text-anchor="middle" fill="#5C3D0A" font-weight="600">q-core</text>
+<line x1="503.5" y1="150.8" x2="693.5" y2="150.8" stroke="#B7791F" stroke-width="0.8"/>
+<text x="511.5" y="168.4" font-size="13" text-anchor="start" fill="#5C3D0A">• hook router: 1 process</text>
+<text x="511.5" y="186.6" font-size="13" text-anchor="start" fill="#5C3D0A">• help, setup, doctor, status</text>
+<rect x="759.5" y="115.2" width="139.0" height="88.0" rx="8" fill="#FBE6EA" stroke="#C53050" stroke-width="1.4"/>
+<text x="829.0" y="141.9" font-size="14" text-anchor="middle" fill="#7A1530" font-weight="600">q-lab</text>
+<line x1="769.5" y1="150.8" x2="888.5" y2="150.8" stroke="#C53050" stroke-width="0.8"/>
+<text x="777.5" y="168.4" font-size="13" text-anchor="start" fill="#7A1530">• new, lint, eval</text>
+<text x="777.5" y="186.6" font-size="13" text-anchor="start" fill="#7A1530">• import, pack</text>
+<rect x="52.0" y="349.2" width="138.0" height="88.0" rx="8" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="121.0" y="375.9" font-size="14" text-anchor="middle" fill="#17376B" font-weight="600">q-kb</text>
+<line x1="62.0" y1="384.8" x2="180.0" y2="384.8" stroke="#2A5DB0" stroke-width="0.8"/>
+<text x="70.0" y="402.4" font-size="13" text-anchor="start" fill="#17376B">• search, update</text>
+<text x="70.0" y="420.6" font-size="13" text-anchor="start" fill="#17376B">• index, request</text>
+<rect x="246.0" y="349.2" width="161.0" height="88.0" rx="8" fill="#E4F4EA" stroke="#2F855A" stroke-width="1.4"/>
+<text x="326.5" y="375.9" font-size="14" text-anchor="middle" fill="#1B4D33" font-weight="600">q-flow</text>
+<line x1="256.0" y1="384.8" x2="397.0" y2="384.8" stroke="#2F855A" stroke-width="0.8"/>
+<text x="264.0" y="402.4" font-size="13" text-anchor="start" fill="#1B4D33">• card: gate, review</text>
+<text x="264.0" y="420.6" font-size="13" text-anchor="start" fill="#1B4D33">• lead, team</text>
+<rect x="463.0" y="349.2" width="192.0" height="88.0" rx="8" fill="#EEE8F9" stroke="#6B46C1" stroke-width="1.4"/>
+<text x="559.0" y="375.9" font-size="14" text-anchor="middle" fill="#3E2680" font-weight="600">q-write</text>
+<line x1="473.0" y1="384.8" x2="645.0" y2="384.8" stroke="#6B46C1" stroke-width="0.8"/>
+<text x="481.0" y="402.4" font-size="13" text-anchor="start" fill="#3E2680">• edit, translate, mail</text>
+<text x="481.0" y="420.6" font-size="13" text-anchor="start" fill="#3E2680">• report, present, digest…</text>
+<rect x="711.0" y="349.2" width="189.0" height="88.0" rx="8" fill="#DDF3F2" stroke="#2C7A7B" stroke-width="1.4"/>
+<text x="805.5" y="375.9" font-size="14" text-anchor="middle" fill="#134042" font-weight="600">q-design</text>
+<line x1="721.0" y1="384.8" x2="890.0" y2="384.8" stroke="#2C7A7B" stroke-width="0.8"/>
+<text x="729.0" y="402.4" font-size="13" text-anchor="start" fill="#134042">• web, deck, print</text>
+<text x="729.0" y="420.6" font-size="13" text-anchor="start" fill="#134042">• chart, diagram, extract</text>
+<rect x="956.0" y="349.2" width="157.0" height="88.0" rx="8" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="1034.5" y="375.9" font-size="14" text-anchor="middle" fill="#17376B" font-weight="600">q-review</text>
+<line x1="966.0" y1="384.8" x2="1103.0" y2="384.8" stroke="#2A5DB0" stroke-width="0.8"/>
+<text x="974.0" y="402.4" font-size="13" text-anchor="start" fill="#17376B">• code, design, doc</text>
+<text x="974.0" y="420.6" font-size="13" text-anchor="start" fill="#17376B">• read-only</text>
+<rect x="1169.0" y="349.2" width="171.0" height="88.0" rx="8" fill="#E4F4EA" stroke="#2F855A" stroke-width="1.4"/>
+<text x="1254.5" y="375.9" font-size="14" text-anchor="middle" fill="#1B4D33" font-weight="600">q-code</text>
+<line x1="1179.0" y1="384.8" x2="1330.0" y2="384.8" stroke="#2F855A" stroke-width="0.8"/>
+<text x="1187.0" y="402.4" font-size="13" text-anchor="start" fill="#1B4D33">• change, debug, perf</text>
+<text x="1187.0" y="420.6" font-size="13" text-anchor="start" fill="#1B4D33">• script, rust, go, port</text>
+<rect x="560.0" y="583.2" width="272.0" height="126.0" rx="8" fill="#FBE6EA" stroke="#C53050" stroke-width="1.4"/>
+<text x="696.0" y="610.0" font-size="14" text-anchor="middle" fill="#7A1530" font-weight="600">q-research · q-motion ·</text>
+<text x="696.0" y="629.6" font-size="14" text-anchor="middle" fill="#7A1530" font-weight="600">q-video</text>
+<line x1="570.0" y1="638.5" x2="822.0" y2="638.5" stroke="#C53050" stroke-width="0.8"/>
+<text x="578.0" y="656.2" font-size="13" text-anchor="start" fill="#7A1530">• research: docs, web, compare, brief</text>
+<text x="578.0" y="674.4" font-size="13" text-anchor="start" fill="#7A1530">• motion: gsap</text>
+<text x="578.0" y="692.6" font-size="13" text-anchor="start" fill="#7A1530">• video: script, cut, subtitle, render</text>
+<text x="32.0" y="758.0" font-size="12" text-anchor="start" fill="#718096">Dashed: q-flow hands report wording to q-write and fact lookup to q-kb; q-design hands wording to q-write, if installed</text>
 </svg>

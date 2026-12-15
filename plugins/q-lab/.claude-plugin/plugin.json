@@ -1,0 +1,19 @@
+{
+  "name": "q-lab",
+  "version": "3.0.1",
+  "description": "Xưởng làm skill: new (tạo từ mẫu), lint (soát chỉ đọc), eval (thử kích hoạt), import (kiểm code và giấy phép nguồn ngoài rồi chép), pack (đóng zip tái lập). Chỉ gõ tay. | Skill workshop: new (from a template), lint (read-only check), eval (trigger tests), import (check the code and licence of an outside source, then copy), pack (reproducible zip). Typed commands only.",
+  "author": {
+    "name": "mquan1192",
+    "url": "https://github.com/mquan1192"
+  },
+  "homepage": "https://github.com/mquan1192/ai-skills",
+  "repository": "https://github.com/mquan1192/ai-skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "skills",
+    "lint",
+    "eval",
+    "import",
+    "package"
+  ]
+}

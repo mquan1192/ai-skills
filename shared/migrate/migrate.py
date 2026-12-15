@@ -80,6 +80,8 @@ PROFILES = {
     "design": {"state": ".design", "v1_record": ".webdesign/install-record.json", "folder": [], "plugin": None,
                "zone": []},
 }
+# 3.0 plugin name -> the name PROFILES, KNOWN_BLOCKS and the rename-map rows before 3.0 use (Q Kit rename)
+OLD_NAME = {"q-kb": "kb", "q-flow": "flow", "q-write": "writing-style", "q-design": "design"}
 FLOW_V1_SCRIPTS = "scripts/process"    # version 1 default of paths.scripts in .workflow/workflow.config.json
 
 # SHA-256 (line endings LF) of the text between the version 1 CLAUDE.md markers, for every released fragment.
@@ -119,7 +121,8 @@ def load_rows(package):
     """rename-map.json rows of this package (and of every package: "*")."""
     with open(os.path.join(HERE, "rename-map.json"), encoding="utf-8") as handle:
         data = json.load(handle)
-    return [r for r in data.get("entries") or [] if isinstance(r, dict) and r.get("package") in (package, "*")]
+    names = (package, OLD_NAME.get(package, package), "*")
+    return [r for r in data.get("entries") or [] if isinstance(r, dict) and r.get("package") in names]
 
 
 def read_json_file(path):
@@ -209,10 +212,12 @@ class Facts(object):
     """What this package is called now and was called in version 1 (from rename-map.json and PROFILES)."""
 
     def __init__(self, name, version, rows):
-        if name not in PROFILES:
+        key = OLD_NAME.get(name, name)
+        if key not in PROFILES:
             raise Stop("migrate.stop.unknown_package", package=name)
-        prof = PROFILES[name]
+        prof = PROFILES[key]
         self.name = name
+        self.key = key          # the pre-3.0 name: PROFILES, KNOWN_BLOCKS and the per-package branches
         self.version = version
         self.state = prof["state"]
         self.v1_record = prof["v1_record"]
@@ -220,17 +225,20 @@ class Facts(object):
         self.plugin_args = prof["plugin"]
         self.zone = list(prof.get("zone") or [])
         self.rows = rows
-        mine = [r for r in rows if r.get("package") == name]
-        # skill names of version 1 (redirects, old folders); the 2.3 rows (since 2.3.0) only extend the chain of
-        # names, so a redirect of version 1 leads to the 2.3 name
+        mine = [r for r in rows if r.get("package") in (name, key)]
+        # skill names of version 1 (redirects, old folders); the 2.3 and 3.0 rows only extend the chain of names, so a
+        # redirect of version 1 leads to the 3.0 name (new_command: plugin q-kb:search, folder kb-search)
         self.chain = [r for r in mine if r.get("kind") == "skill"]
-        self.skills = [r for r in self.chain if r.get("since") != "2.3.0"]
+        self.skills = [r for r in self.chain if r.get("since") not in ("2.3.0", "3.0.0")]
         hooks = [r for r in mine if r.get("kind") == "hook" and str(r.get("old", "")).endswith(".py")]
         self.old_scripts = [r["old"] for r in hooks]
         new = [r["new"] for r in hooks if isinstance(r.get("new"), str) and r["new"].endswith(".py")]
         self.owned_scripts = new + [o for o in self.old_scripts if o not in new]
         markers = dict((r["old"], r["new"]) for r in mine if r.get("kind") == "marker"
                        and isinstance(r.get("old"), str) and isinstance(r.get("new"), str))
+        if key != name:         # 3.0: the install step writes the block under the new plugin name
+            markers = dict((o, n.replace("ai-skills:%s -->" % key, "ai-skills:%s -->" % name))
+                           for o, n in markers.items())
         self.markers = None
         begin = [o for o in markers if o.startswith("<!-- BEGIN ")]
         end = [o for o in markers if o.startswith("<!-- END ")]
@@ -346,11 +354,11 @@ def v1_zone(target, facts, v1):
     zone += [".claude/hooks/" + name for name in facts.old_scripts]
     zone.append(facts.v1_record.split("/")[0] + "/")
     zone += facts.zone
-    if facts.name == "kb":
+    if facts.key == "kb":
         manager = plain_folder(v1.options.get("manager_folder"))
         if manager:
             zone.append(manager + "/")
-    elif facts.name == "flow":
+    elif facts.key == "flow":
         scripts = None
         try:
             path = core.safe_join(target, facts.state + "/workflow.config.json")
@@ -389,28 +397,40 @@ class Convert(object):
         self.mode = None
 
 
-def final_name(row, rows=None):
-    """New name of a skill row, followed through later skill rows of the same package whose old name it is
-    (q-kb-search -> kb-search -> kb:search); stops on a loop."""
+def final_row(row, rows=None):
+    """(new name, last row) of a skill row, followed through the later skill rows whose old name it is: rows of the
+    same package (q-kb-search -> kb-search -> kb:search) and the 3.0 rows of the renamed plugin, whose old name is
+    <package>:<skill> (kb:search -> q-kb:search); stops on a loop."""
     new = row.get("new") or ""
     pkg = row.get("package")
-    nxt = dict((r.get("old"), r.get("new")) for r in rows or [] if isinstance(r, dict) and r.get("kind") == "skill"
-               and r.get("package") == pkg and isinstance(r.get("new"), str))
+    later = dict((r.get("old"), r) for r in rows or [] if isinstance(r, dict) and r.get("kind") == "skill"
+                 and isinstance(r.get("new"), str)
+                 and (r.get("package") == pkg or str(r.get("old", "")).startswith("%s:" % pkg)))
     seen = set()
+    last = row
     while True:
-        skill = new.partition(":")[2] if new.startswith("%s:" % pkg) else new
-        if skill in seen or skill not in nxt or nxt[skill] == new:
-            return new
-        seen.add(skill)
-        new = nxt[skill]
+        key = new if new in later else (new.partition(":")[2] if new.startswith("%s:" % pkg) else new)
+        if key in seen or key not in later or later[key]["new"] == new:
+            return new, last
+        seen.add(key)
+        last = later[key]
+        new = last["new"]
+
+
+def final_name(row, rows=None):
+    """New name of a skill row after every later rename (3.0: q-kb:search)."""
+    return final_row(row, rows)[0]
 
 
 def new_command(row, route, rows=None):
-    """How the new skill of a rename row is called: /kb-search (folder), /kb:search (plugin)."""
-    new = final_name(row, rows)
+    """How the new skill of a rename row is called in 3.0: /kb-search (folder: the "folder" of the 3.0 row, the
+    folder the folder install really writes), /q-kb:search (plugin)."""
+    new, last = final_row(row, rows)
     plugin, _sep, skill = new.partition(":") if ":" in new else (row.get("package"), "", new)
     if route == "plugin":
         command = "/%s:%s" % (plugin, skill)
+    elif last.get("folder"):
+        command = "/" + last["folder"]
     else:
         command = "/%s-%s" % (plugin, skill) if ":" in new else "/" + new
     if row.get("mode"):
@@ -497,7 +517,7 @@ def plan_convert(target, facts, v1, route, args, now=None):
         except core.InstallError:
             plan.blocked.append(("migrate.stop.bad_path", {"path": dest}))
             continue
-        if facts.name == "kb" and kb_data_file(v1, dest):
+        if facts.key == "kb" and kb_data_file(v1, dest):
             continue
         if not in_zone(dest, zone):
             plan.todo.append(("migrate.todo.outside_zone", {"path": dest}))
@@ -529,10 +549,10 @@ def plan_convert(target, facts, v1, route, args, now=None):
             plan.edited.append("AGENTS.md")
 
     settings = load_settings(target)
-    if facts.name == "kb":
+    if facts.key == "kb":
         plan.install_args = kb_options(target, facts, v1, plan)
         kb_config(target, v1, plan, files)
-    elif facts.name == "flow":
+    elif facts.key == "flow":
         plan.mode = "team"                      # version 1 of the workflow package was for teams only
         if "AGENTS.md" in files:
             plan.install_args.append("--agents-md")
@@ -684,7 +704,7 @@ def plan_markers(target, facts, v1, plan):
     if new_begin in text:
         plan.todo.append(("migrate.todo.block_twice", {"path": rel}))
         return []
-    if not (seeded or inner_sha in KNOWN_BLOCKS.get(facts.name, ())):
+    if not (seeded or inner_sha in KNOWN_BLOCKS.get(facts.key, ())):
         plan.todo.append(("migrate.todo.block_changed", {"path": rel, "marker": old_begin}))
         return []
     new_text = text[:i] + new_begin + text[i + len(old_begin):j] + new_end + text[j + len(old_end):]
@@ -706,7 +726,7 @@ def converted_block(facts, v1, plan, rel, text, bom):
     old_text = text[:k] + old_begin + text[k + len(new_begin):m] + old_end + text[m + len(new_end):]
     old_raw = (b"\xef\xbb\xbf" if bom else b"") + old_text.encode("utf-8")
     seeded = rel in v1.seeded and core.sha256_bytes(old_raw) == v1.seeded[rel]
-    if not (seeded or inner_sha in KNOWN_BLOCKS.get(facts.name, ())):
+    if not (seeded or inner_sha in KNOWN_BLOCKS.get(facts.key, ())):
         return []
     plan.changes.append(("migrate.change.markers_done", {"path": rel, "new": new_begin}))
     return [{"file": rel, "sha256": inner_sha}]

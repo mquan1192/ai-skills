@@ -1,0 +1,12 @@
+# Third-party notices — q-lab plugin
+
+The plugin is licensed under the Apache License 2.0 (`LICENSE` at the repository root, also placed in each plugin zip). No text or code of a third-party work is copied into the plugin. The works below supplied **ideas only**, rewritten in this plugin's own words and code, so no third-party licence text has to be reproduced.
+
+| Source | Licence (as read) | Idea used | Plugin files |
+|---|---|---|---|
+| skill-creator in anthropics/skills (Anthropic) | Apache-2.0 — `LICENSE.txt` of the skill, read from the studied copy 2026-12-14 | Name and description rules of the skill specification; a trigger-test loop that splits the cases 60 / 40 into train and held-out and changes only the description | `skills/lint/scripts/skill_lint.py`, `skills/eval/scripts/trigger_eval.py`, `skills/eval/references/description-tuning.md`, `skills/new/references/skill-anatomy.md` |
+| plugin-dev in anthropics/claude-plugins-official (Anthropic) | Apache-2.0 — `LICENSE` of the plugin, read 2026-12-14 | Layout of a plugin (manifest in `.claude-plugin/`, components at the root); a skill is a folder with `SKILL.md` and optional `references/`, `scripts/`, `assets/` | `skills/new/references/skill-anatomy.md`, `skills/lint/scripts/skill_lint.py` rule QL31 |
+| agnix (agent-sh) | Apache-2.0 or MIT — `LICENSE-APACHE`, `LICENSE-MIT` of the studied copy, read 2026-12-14 | Ideas for lint rules, taken from the titles of its public rule list only (name equals folder, description has a when-to-use cue, bundled file not mentioned, long reference without a table of contents, side-effect skill without `disable-model-invocation`, unrestricted `Bash`, hard-coded user path, secret in a skill file). No rule text and no code was copied; the tool itself (a compiled program) was not run | `skills/lint/scripts/skill_lint.py` |
+| skills collection of Wondel.ai (studied copy `skills-main`, 2026-12-15; book-summary skills) | MIT, Copyright (c) 2025 Wondel.ai sp. z o.o. — read from LICENSE of the studied copy, 2026-12-15; the summarised methods belong to the books' authors, so ideas only, no wording, examples or titles | A pointer to a reference sits at the step that needs it, saying when to read it and what it adds (3.0.1) | `skills/new/references/skill-anatomy.md` |
+
+The trigger-test script is derived from the same repository's own `tools/evals/trigger_eval.py` (same owner, same licence); it is made independent of the repository layout.

@@ -161,6 +161,18 @@ class Validate(Base):
         self.assertTrue(any("same query" in e for e in errs))
         self.assertTrue(any("id must be" in e for e in errs))
 
+    def test_case_ids_are_unique_per_plugin(self):
+        root = self.make_root()
+        other = os.path.join(root, "plugins", "other")
+        write(os.path.join(other, ".claude-plugin", "plugin.json"), '{"name": "other", "version": "1.0.0"}\n')
+        write(os.path.join(other, "skills", "show", "SKILL.md"), '---\nname: show\ndescription: "Show."\n---\n\n# show\n')
+        self.save(root, eval_file("other", "show"))        # same ids as demo:show, other plugin: allowed
+        self.assertFalse([e for e in self.errors(root) if "id also in" in e])
+        data = eval_file("demo", "show")
+        data["cases"].append(dict(data["cases"][0], query="Một câu hỏi khác hẳn để chỉ id bị trùng"))
+        self.save(root, data)                               # same id twice in one plugin: refused
+        self.assertTrue(any("id also in" in e for e in self.errors(root)))
+
     def test_slash_command_in_query(self):
         root = self.make_root()
         data = eval_file("demo", "show")
@@ -188,8 +200,8 @@ class Validate(Base):
 class SmokeConfigs(unittest.TestCase):
     def test_seven_sets(self):
         configs = trigger_eval.load_configs(ROOT)
-        four = ["design", "writing-style", "kb", "flow"]
-        expected = [[p] for p in four] + [four, ["flow", "writing-style"], ["flow", "kb"]]
+        four = ["q-design", "q-write", "q-kb", "q-flow"]
+        expected = [[p] for p in four] + [four, ["q-flow", "q-write"], ["q-flow", "q-kb"]]
         self.assertEqual(sorted(sorted(v) for v in configs.values()), sorted(sorted(v) for v in expected))
         self.assertIn("all", configs)
 
@@ -212,20 +224,20 @@ class SmokeConfigs(unittest.TestCase):
 STREAM_HIT = "\n".join([
     '{"type":"system","subtype":"init"}',
     '{"type":"assistant","message":{"content":[{"type":"text","text":"ok"},'
-    '{"type":"tool_use","name":"Skill","input":{"skill":"design:web"}}]}}',
+    '{"type":"tool_use","name":"Skill","input":{"skill":"q-design:web"}}]}}',
     'not json',
 ])
 STREAM_OTHER = '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"a"}},' \
-               '{"type":"tool_use","name":"Skill","input":{"command":"/kb:search"}}]}}'
+               '{"type":"tool_use","name":"Skill","input":{"command":"/q-kb:search"}}]}}'
 
 
 class TriggerRun(Base):
     def test_skill_call_is_found_in_stream_json(self):
-        self.assertEqual(trigger_eval.skills_called(STREAM_HIT), ["design:web"])
-        self.assertEqual(trigger_eval.skills_called(STREAM_OTHER), ["kb:search"])
+        self.assertEqual(trigger_eval.skills_called(STREAM_HIT), ["q-design:web"])
+        self.assertEqual(trigger_eval.skills_called(STREAM_OTHER), ["q-kb:search"])
         self.assertEqual(trigger_eval.skills_called('{"type":"result"}'), [])
-        self.assertTrue(trigger_eval.is_skill("design:web", "design", "web"))
-        self.assertFalse(trigger_eval.is_skill("design:report", "design", "web"))
+        self.assertTrue(trigger_eval.is_skill("q-design:web", "q-design", "web"))
+        self.assertFalse(trigger_eval.is_skill("q-design:print", "q-design", "web"))
 
     def test_score(self):
         report = {"cases": [
@@ -519,8 +531,8 @@ class TriggerRunFix(Base):
         self.assertEqual(code, 1)
 
     def test_bare_skill_name_is_not_the_plugin_skill(self):
-        self.assertFalse(trigger_eval.is_skill("web", "design", "web"))
-        self.assertTrue(trigger_eval.is_skill("design:web", "design", "web"))
+        self.assertFalse(trigger_eval.is_skill("web", "q-design", "web"))
+        self.assertTrue(trigger_eval.is_skill("q-design:web", "q-design", "web"))
 
 
 BAD_INSTALLER = "\n".join([

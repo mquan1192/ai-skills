@@ -1,0 +1,22 @@
+Notice for text adapted from playwright-cli (https://github.com/microsoft/playwright-cli), studied copy of 10/12/2026
+(package version 0.1.26).
+
+Copyright (c) Microsoft Corporation.
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with
+the License. You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0 . The full licence text
+is the LICENSE file at the root of this repository (also placed in each plugin zip).
+
+Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific
+language governing permissions and limitations under the License.
+
+Source files used: skills/playwright-cli/SKILL.md and skills/playwright-cli/references/element-attributes.md.
+
+Statement of changes (Apache-2.0 section 4(b)). The command list in references/playwright-notes.md is a condensed,
+rewritten subset. Removed: the allowed-tools line, the sections on attaching to the user's real browser, persistent
+profiles, cookies and stored state, the sections on running page-supplied tools, request mocking, tracing, video,
+test generation, running Playwright tests and pull-request attachments, and the global install command. Added: the
+rule set of this plugin (which commands may be used and which may not), the Windows quoting notes for the extraction
+snippets, and the order of the commands for design extraction. The text is modified and is not endorsed by the
+copyright holder.

@@ -134,7 +134,7 @@ def make_v1(project, plugin):
     settings = {"hooks": {"UserPromptSubmit": [{"hooks": entries + [USER_HOOK]}]}} if entries else \
         {"hooks": {"UserPromptSubmit": [{"hooks": [USER_HOOK]}]}}
     perm = "Bash(python -E -s -B .claude/skills/q-knowledgebase/scripts/qkb.py status *)"
-    if plugin == "kb":
+    if plugin == "q-kb":
         settings["permissions"] = {"allow": [perm, "Bash(git status)"]}
     settings_sha = put(project, ".claude/settings.json", json.dumps(settings, indent=2) + "\n")
     seeded = {}
@@ -143,7 +143,7 @@ def make_v1(project, plugin):
         seeded["CLAUDE.md"] = put(project, "CLAUDE.md", "%s\nv1 rules of %s\n%s\n" % (old_begin, plugin, old_end))
     for old, new in facts.state_moves:
         put(project, old + "/backup/20260101-000000/x.md", "v1 backup copy\n")
-    if plugin == "kb":
+    if plugin == "q-kb":
         put(project, "00_KB_Manager/kb.config.json",
             json.dumps({"manager": {"folder": "00_KB_Manager", "solo": True}, "hooks": {"mode": "observe"}}) + "\n")
         record = {"bundle_version": "2.1.0", "engine_version": "2.1.0-e3", "at": "2026-01-01T00:00:00",
@@ -170,14 +170,14 @@ def run(plugin, project, *args, **hooks):
 
 def can_run(plugin):
     """None when the plugin's install step can run here, else the reason to skip."""
-    if plugin != "kb":
+    if plugin != "q-kb":
         return None
-    sys.path.insert(0, os.path.join(PLUGINS_DIR, "kb", "setup"))
+    sys.path.insert(0, os.path.join(PLUGINS_DIR, "q-kb", "setup"))
     try:
         import pylauncher
         pylauncher.choose((3, 10), need_fts5=True)
     except Exception as exc:  # noqa: BLE001 - any failure means: no Python 3.10+ with FTS5 here
-        return "kb: no Python 3.10+ with SQLite FTS5 on this machine (%s)" % exc.__class__.__name__
+        return "q-kb: no Python 3.10+ with SQLite FTS5 on this machine (%s)" % exc.__class__.__name__
     finally:
         sys.path.pop(0)
     return None
@@ -265,7 +265,7 @@ class UserEdits(Base):
             settings = json.loads(helpers.read(os.path.join(project, ".claude", "settings.json")))
             commands = [e["command"] for g in settings.get("hooks", {}).get("UserPromptSubmit", []) for e in g["hooks"]]
             self.assertIn(USER_HOOK["command"], commands)
-            if plugin == "kb":
+            if plugin == "q-kb":
                 self.assertEqual(settings["permissions"]["allow"], ["Bash(git status)"])
 
 
@@ -716,6 +716,32 @@ class LaterRuns(Base):
             for name in hooks:
                 self.assertEqual(len([c for c in commands if mod.owned(c, [name])]), 1, name)
             self.assertIn("differs from the install, so it stays", out)
+
+
+
+class RedirectNames(unittest.TestCase):
+    """3.0.1: a version 1 redirect sends to the 3.0 name: the plugin name q-<package>:<skill>, or the folder the
+    folder install really writes ("folder" of the 3.0 row); never the 2.3 plugin name (kb:search) that 3.0 dropped."""
+
+    WANT = {
+        "q-kb": {"q-kb-search": ("/q-kb:search", "/kb-search"), "q-knowledgebase": ("/q-kb:index", "/kb-index"),
+                 "q-kb-ingest": ("/q-kb:update ingest", "/kb-update ingest")},
+        "q-flow": {"q-wf-card": ("/q-flow:card", "/flow-card")},
+        "q-write": {"q-writing-style": ("/q-write:edit", "/writing-style-check")},
+        "q-design": {"q-webdesign": ("/q-design:web", "/design-web")},
+    }
+
+    def test_version_1_redirects_name_the_3_0_skill(self):
+        for plugin, cases in self.WANT.items():
+            if plugin not in plugins():
+                continue
+            mod = module(plugin)
+            facts = mod.Facts(plugin, "3.0.1", mod.load_rows(plugin))
+            rows = dict((r["old"], r) for r in facts.skills)
+            for old, (plugin_cmd, folder_cmd) in cases.items():
+                with self.subTest(plugin=plugin, old=old):
+                    self.assertEqual(mod.new_command(rows[old], "plugin", facts.chain), plugin_cmd)
+                    self.assertEqual(mod.new_command(rows[old], "folder", facts.chain), folder_cmd)
 
 
 if __name__ == "__main__":

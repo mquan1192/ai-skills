@@ -144,16 +144,16 @@ class Doctor(unittest.TestCase):
 
     def test_couplings_in_effect_from_settings_and_folder_install(self):
         write(os.path.join(self.project, ".claude", "settings.json"),
-              json.dumps({"enabledPlugins": {"flow@ai-skills": True, "kb@ai-skills": False}}))
-        write(os.path.join(self.home, "settings.json"), json.dumps({"enabledPlugins": {"writing-style@ai-skills": True}}))
+              json.dumps({"enabledPlugins": {"q-flow@qkit": True, "q-kb@qkit": False}}))
+        write(os.path.join(self.home, "settings.json"), json.dumps({"enabledPlugins": {"q-write@qkit": True}}))
         code, out = self.doctor()
-        self.assertIn("INFO couple    flow:card -> writing-style: in effect (plugin enabled", out)
-        self.assertIn("INFO couple    flow:card -> kb:search: not in effect, flow-card reads the project "
+        self.assertIn("INFO couple    q-flow:card -> q-write: in effect (plugin enabled", out)
+        self.assertIn("INFO couple    q-flow:card -> q-kb:search: not in effect, flow-card reads the project "
                       "files directly", out)
         self.assertNotIn("design:report", out, "a coupling of a plugin not in the project is not listed")
         write(os.path.join(self.project, ".claude", "skills", "kb-search", "SKILL.md"), "---\nname: kb-search\n---\n")
         code, out = self.doctor()
-        self.assertIn("flow:card -> kb:search: in effect (folder install .claude/skills/kb-search/", out)
+        self.assertIn("q-flow:card -> q-kb:search: in effect (folder install .claude/skills/kb-search/", out)
 
     def test_json_output(self):
         self.install(".workflow", "flow", "2.1.0", {".workflow/scripts/flow.py": SCRIPT_V1})
@@ -230,13 +230,13 @@ class Doctor(unittest.TestCase):
     def test_red_d2_plugin_and_folder_install(self):
         self.skill("writing-style-check")
         self.skill("digest")
-        self.settings({"enabledPlugins": {"writing-style@ai-skills-writing-style": True}}, home=True)
+        self.settings({"enabledPlugins": {"q-write@qkit": True}}, home=True)
         code, lines = self.dup_lines()
         d2 = [l for l in lines if " D2 " in l]
         self.assertEqual(len(d2), 1, lines)
-        self.assertIn("writing-style is enabled as a plugin", d2[0])
+        self.assertIn("q-write is enabled as a plugin", d2[0])
         self.assertIn("digest, writing-style-check", d2[0])
-        self.settings({"enabledPlugins": {"writing-style@ai-skills-writing-style": False}}, home=True)
+        self.settings({"enabledPlugins": {"q-write@qkit": False}}, home=True)
         self.assertFalse(any(" D2 " in l for l in self.dup_lines()[1]), "a plugin switched off is no duplicate")
 
     def test_red_d3_old_hook_file_and_line(self):
@@ -255,12 +255,12 @@ class Doctor(unittest.TestCase):
         self.assertIn("the same step runs twice", [l for l in self.dup_lines()[1] if "stylewatch" in l][0])
 
     def test_red_d4_plugin_hook_also_in_settings(self):
-        self.settings({"enabledPlugins": {"writing-style@ai-skills": True}, "hooks": {"UserPromptSubmit": [
+        self.settings({"enabledPlugins": {"q-write@qkit": True}, "hooks": {"UserPromptSubmit": [
             {"hooks": [{"type": "command", "command": "bash run-hook.sh style_remind.py"}]}]}})
         code, lines = self.dup_lines()
         d4 = [l for l in lines if " D4 " in l]
         self.assertEqual(len(d4), 1, lines)
-        self.assertIn("style_remind.py runs twice: plugin writing-style", d4[0])
+        self.assertIn("style_remind.py runs twice: plugin q-write", d4[0])
         self.settings({"hooks": {"UserPromptSubmit": [
             {"hooks": [{"type": "command", "command": "bash run-hook.sh style_remind.py"}]}]}})
         self.assertFalse(any(" D4 " in l for l in self.dup_lines()[1]), "plugin off: the settings line is the only one")
@@ -298,7 +298,7 @@ class Doctor(unittest.TestCase):
         self.settings({"enabledPlugins": {"kb@ai-skills": True, "flow@ai-skills": True}})
         self.assertFalse(any(" D5 " in l for l in self.dup_lines()[1]), "one auto.py line per plugin is no duplicate")
         self.settings({"enabledPlugins": {"kb@ai-skills": True, "flow@ai-skills": True}, "hooks": {
-            "UserPromptSubmit": [self.hook("python C:\\x\\kb\\hooks\\auto.py hook --plugin kb")]}})
+            "UserPromptSubmit": [self.hook("python C:" "\\x\\kb\\hooks\\auto.py hook --plugin kb")]}})
         code, lines = self.dup_lines()
         d5 = [l for l in lines if " D5 " in l]
         self.assertEqual(code, 0, "dup only warns")
@@ -307,7 +307,7 @@ class Doctor(unittest.TestCase):
         self.assertIn(".claude/settings.json", d5[0])
         self.assertIn("plugin kb hooks.json", d5[0])
         self.settings({"enabledPlugins": {"flow@ai-skills": True}, "hooks": {
-            "UserPromptSubmit": [self.hook("python C:\\x\\kb\\hooks\\auto.py hook --plugin kb")]}})
+            "UserPromptSubmit": [self.hook("python C:" "\\x\\kb\\hooks\\auto.py hook --plugin kb")]}})
         self.assertFalse(any(" D5 " in l for l in self.dup_lines()[1]), "plugin kb off: its hooks.json does not run")
 
     def test_red_d5_same_settings_line_twice(self):
@@ -318,10 +318,10 @@ class Doctor(unittest.TestCase):
         self.assertIn("check.py runs twice on Stop: registered in .claude/settings.json (2 times)", d5[0])
 
     def test_red_d6_old_reminder_next_to_auto(self):
-        self.plugin_hooks("flow", {"UserPromptSubmit": [self.hook("bash run-hook.sh auto.py hook --plugin flow")]})
+        self.plugin_hooks("q-flow", {"UserPromptSubmit": [self.hook("bash run-hook.sh auto.py hook --plugin q-flow")]})
         self.settings({"hooks": {"UserPromptSubmit": [self.hook("bash run-hook.sh kb_route.py")]}})
         self.assertFalse(any(" D6 " in l for l in self.dup_lines()[1]), "flow not enabled: no auto.py at work")
-        self.settings({"enabledPlugins": {"flow@ai-skills": True}, "hooks": {"UserPromptSubmit": [
+        self.settings({"enabledPlugins": {"q-flow@qkit": True}, "hooks": {"UserPromptSubmit": [
             self.hook("bash run-hook.sh kb_route.py"), self.hook("bash run-hook.sh flow_context.py")]}})
         lines = self.dup_lines()[1]
         d6 = [l for l in lines if " D6 " in l]
@@ -382,7 +382,7 @@ class Doctor(unittest.TestCase):
         for name in ("doctor.py", "couplings.json"):
             with open(os.path.join(ROOT, "shared", "aiskills", name), "rb") as handle:
                 want = handle.read()
-            for plugin in ("kb", "flow", "writing-style", "design"):
+            for plugin in ("q-code", "q-core", "q-design", "q-flow", "q-kb", "q-review", "q-write"):
                 path = os.path.join(ROOT, "plugins", plugin, "lib", "aiskills", name)
                 with open(path, "rb") as handle:
                     self.assertEqual(handle.read(), want, path)

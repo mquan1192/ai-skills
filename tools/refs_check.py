@@ -26,18 +26,18 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import repo_lib  # noqa: E402
 
 # install folder in a project -> (plugin it comes from, folders of that plugin it is copied from); keep in line with
-# the engine_files() / script_files() / hook_files() lists of plugins/kb/setup/install.py and plugins/flow/setup/install.py
+# the engine_files() / script_files() / hook_files() lists of plugins/q-kb/setup/install.py and plugins/q-flow/setup/install.py
 INSTALLED = (
-    (".workflow/scripts/", "flow", ("scripts/",)),
-    (".workflow/hooks/lib/", "flow", ("lib/",)),
-    (".workflow/hooks/i18n/", "flow", ("i18n/",)),
-    (".workflow/hooks/", "flow", ("hooks/",)),
-    (".qkb/engine/scripts/", "kb", ("engine/scripts/", "scripts/")),
-    (".qkb/engine/hooks/", "kb", ("hooks/",)),
-    (".qkb/engine/templates/", "kb", ("templates/",)),
-    (".qkb/engine/lib/", "kb", ("lib/",)),
-    (".qkb/engine/i18n/", "kb", ("i18n/",)),
-    (".qkb/engine/", "kb", ("engine/",)),
+    (".workflow/scripts/", "q-flow", ("scripts/",)),
+    (".workflow/hooks/lib/", "q-flow", ("lib/",)),
+    (".workflow/hooks/i18n/", "q-flow", ("i18n/",)),
+    (".workflow/hooks/", "q-flow", ("hooks/",)),
+    (".qkb/engine/scripts/", "q-kb", ("engine/scripts/", "scripts/")),
+    (".qkb/engine/hooks/", "q-kb", ("hooks/",)),
+    (".qkb/engine/templates/", "q-kb", ("templates/",)),
+    (".qkb/engine/lib/", "q-kb", ("lib/",)),
+    (".qkb/engine/i18n/", "q-kb", ("i18n/",)),
+    (".qkb/engine/", "q-kb", ("engine/",)),
 )
 PLACEHOLDERS = (
     ('"<skill dir>"', "@SKILL"), ("<skill dir>", "@SKILL"), ("<this skill's base directory>", "@SKILL"),

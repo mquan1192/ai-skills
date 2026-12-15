@@ -1,0 +1,175 @@
+{
+ "plugin": "q-lab",
+ "skill": "new",
+ "invocation": "manual",
+ "cases": [
+  {
+   "id": "new-vi-o01",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Mình muốn tạo một skill mới tên invoice-check để kiểm hóa đơn, bạn dựng sẵn thư mục từ mẫu giúp mình nhé"
+  },
+  {
+   "id": "new-vi-o02",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Tạo khung skill cho việc tóm tắt biên bản họp, có sẵn file script và file ca thử kích hoạt"
+  },
+  {
+   "id": "new-vi-o03",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Làm giúp mình thư mục skill mới trong .claude/skills tên lookup-tool, chỉ cho gõ tay thôi"
+  },
+  {
+   "id": "new-vi-o04",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Mình cần dựng khung một skill mới cho plugin demo, tên price-list, có SKILL.md mẫu"
+  },
+  {
+   "id": "new-vi-o05",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Bắt đầu skill mới: kiểm tra ngày tháng trong báo cáo. Tạo thư mục và file mẫu, chưa ghi vội, cho mình xem danh sách file"
+  },
+  {
+   "id": "new-vi-n01",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "lint",
+   "query": "Sửa mô tả của skill invoice-check hiện có cho ngắn hơn, đang vượt giới hạn ký tự"
+  },
+  {
+   "id": "new-vi-n02",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "eval",
+   "query": "Chạy thử xem skill invoice-check có được gọi khi mình gõ yêu cầu về hóa đơn không"
+  },
+  {
+   "id": "new-vi-n03",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Tạo giúp mình một file Excel mẫu cho báo cáo doanh số hàng tuần của nhóm"
+  },
+  {
+   "id": "new-en-o01",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "I want to start a new skill called invoice-check; can you scaffold the folder from the template?"
+  },
+  {
+   "id": "new-en-o02",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Create the skeleton for a skill that summarises meeting minutes, with a script and a trigger test file."
+  },
+  {
+   "id": "new-en-o03",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Set up a new skill folder under .claude/skills named lookup-tool, typed-only, and show me the file list first."
+  },
+  {
+   "id": "new-en-o04",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Scaffold a new skill price-list inside the demo plugin with a starter SKILL.md."
+  },
+  {
+   "id": "new-en-o05",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "New skill idea: check the dates in a report. Generate the folder and starter files, dry run only, I want to see the list."
+  },
+  {
+   "id": "new-en-n01",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "lint",
+   "query": "Shorten the description of my existing invoice-check skill, it is over the character limit."
+  },
+  {
+   "id": "new-en-n02",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "eval",
+   "query": "Does my invoice-check skill get called when someone asks about invoices? Run the trigger cases."
+  },
+  {
+   "id": "new-en-n03",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Create a starter spreadsheet for our weekly sales report."
+  },
+  {
+   "id": "new-ja-o01",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "invoice-check という新しいスキルを作りたいです。テンプレートからフォルダを作ってください。"
+  },
+  {
+   "id": "new-ja-o02",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "議事録を要約するスキルの雛形を、スクリプトと起動テストのファイル付きで作成してください。"
+  },
+  {
+   "id": "new-ja-o03",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": ".claude/skills に lookup-tool というスキルのフォルダを新規作成して。まずファイル一覧だけ見せてください。"
+  },
+  {
+   "id": "new-ja-o04",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "demo プラグインの中に price-list という新規スキルをひな形から作成してほしい。"
+  },
+  {
+   "id": "new-ja-o05",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "報告書の日付をチェックする新しいスキルを始めたいので、フォルダと最初のファイルを用意してください(まだ書き込まない)。"
+  },
+  {
+   "id": "new-ja-n01",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "lint",
+   "query": "既存の invoice-check スキルの description が文字数の上限を超えているので短くしてください。"
+  },
+  {
+   "id": "new-ja-n02",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "eval",
+   "query": "invoice-check スキルが請求書の依頼で呼ばれるか、起動テストのケースを回してください。"
+  },
+  {
+   "id": "new-ja-n03",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "週次の売上報告用のExcelテンプレートを作ってください。"
+  }
+ ]
+}

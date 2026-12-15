@@ -1,0 +1,196 @@
+{
+ "plugin": "q-research",
+ "skill": "brief",
+ "invocation": "manual",
+ "cases": [
+  {
+   "id": "brief-vi-o01",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Mình có ghi chú nghiên cứu về ba nhà cung cấp ở file ghi-chu.md. Viết thành bản tóm tắt một trang cho trưởng phòng quyết định: kết luận trước, rồi bằng chứng, rủi ro và bước tiếp theo."
+  },
+  {
+   "id": "brief-vi-o02",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Chuyển kết quả so sánh hai phương án lưu trữ ở trên thành bản tóm tắt ngắn cho ban giám đốc. Chỉ dùng số liệu đã có, đừng thêm gì mới, và nói rõ điều chưa kiểm."
+  },
+  {
+   "id": "brief-vi-o03",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Viết bản tóm tắt để quyết định có nâng cấp hệ thống báo cáo hay không, từ những phát hiện mình dán dưới đây. Kết luận phải nằm đầu, kèm mức tin cậy và nguồn của từng ý."
+  },
+  {
+   "id": "brief-vi-o04",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Mình cần một trang cho cuộc họp 15 phút: tóm tắt kết quả khảo sát tài liệu, đưa kết luận lên đầu, nêu rủi ro làm kết luận sai và một việc nên làm tiếp. Viết bằng tiếng Việt."
+  },
+  {
+   "id": "brief-vi-o05",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Soạn bản tóm tắt cho người sắp ra quyết định từ file findings.md, và nếu lưu ra file thì kiểm xem đủ các mục bắt buộc và mọi chỗ trích nguồn đều có trong bảng nguồn chưa."
+  },
+  {
+   "id": "brief-vi-n01",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "web",
+   "query": "Nghiên cứu giúp mình trên web về các chuẩn mã hóa video mới, rồi mới tóm tắt."
+  },
+  {
+   "id": "brief-vi-n02",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Dịch bản báo cáo dài 30 trang này sang tiếng Nhật, giữ nguyên bảng và số liệu."
+  },
+  {
+   "id": "brief-vi-n03",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Tóm tắt biên bản cuộc họp sáng nay thành các gạch đầu dòng, không cần kết luận hay khuyến nghị."
+  },
+  {
+   "id": "brief-vi-n04",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "compare",
+   "query": "Lập bảng so sánh ba phương án theo giá và thời gian triển khai."
+  },
+  {
+   "id": "brief-en-o01",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "I have research notes on three suppliers in notes.md. Turn them into a one-page brief for my department head to decide: conclusion first, then evidence, risks and the next step."
+  },
+  {
+   "id": "brief-en-o02",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Turn the comparison of the two storage options above into a short brief for the board. Use only the figures we already have, add nothing new, and state what was not verified."
+  },
+  {
+   "id": "brief-en-o03",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Write a brief to decide whether to upgrade the reporting system, from the findings I paste below. The conclusion goes first with a confidence level and a source for each point."
+  },
+  {
+   "id": "brief-en-o04",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "I need one page for a 15-minute meeting: summarise the document survey results, conclusion on top, the risk that would make it wrong, and one thing to do next."
+  },
+  {
+   "id": "brief-en-o05",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Draft a brief for the person about to decide, from findings.md, and if you save it as a file check that every required section is there and every citation appears in the sources table."
+  },
+  {
+   "id": "brief-en-n01",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "web",
+   "query": "Research the new video coding standards on the web for me, then summarise."
+  },
+  {
+   "id": "brief-en-n02",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Translate this 30-page report into Japanese, keeping the tables and figures."
+  },
+  {
+   "id": "brief-en-n03",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Summarise this morning's meeting minutes as bullet points, no conclusion or recommendation needed."
+  },
+  {
+   "id": "brief-en-n04",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "compare",
+   "query": "Build a comparison table of three options by cost and rollout time."
+  },
+  {
+   "id": "brief-ja-o01",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "notes.md に三つの仕入先についての調査メモがあります。部長が判断できるように、結論、根拠、リスク、次の一手の順で一枚の意思決定メモにまとめてください。"
+  },
+  {
+   "id": "brief-ja-o02",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "上の二つの保管方式の比較結果を、役員向けの短いメモにしてください。すでにある数字だけを使い、新しい情報は足さず、未確認の点も書いてください。"
+  },
+  {
+   "id": "brief-ja-o03",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "以下に貼る調査結果から、報告システムを更新するかどうかを決めるためのメモを書いてください。結論を先頭にして、確からしさと各項目の出典もつけてください。"
+  },
+  {
+   "id": "brief-ja-o04",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "15分の会議用に一枚だけ必要です。資料調査の結果を要約し、結論を先頭に、結論が誤りになりうるリスクと次にやることを一つ書いてください。"
+  },
+  {
+   "id": "brief-ja-o05",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "findings.md から、これから判断する人のためのメモを作ってください。ファイルに保存する場合は、必須の節がそろっているか、引用がすべて出典表にあるかも確認してください。"
+  },
+  {
+   "id": "brief-ja-n01",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "web",
+   "query": "新しい動画符号化規格についてウェブで調べてから、要約してください。"
+  },
+  {
+   "id": "brief-ja-n02",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "この30ページの報告書を日本語に翻訳してください。表と数字はそのままにしてください。"
+  },
+  {
+   "id": "brief-ja-n03",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "今朝の会議の議事録を箇条書きで要約してください。結論や提案はいりません。"
+  },
+  {
+   "id": "brief-ja-n04",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "compare",
+   "query": "三つの案を費用と導入期間で比較する表を作ってください。"
+  }
+ ]
+}

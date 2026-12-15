@@ -1,0 +1,34 @@
+# ScrollTrigger
+
+## Contents
+1. Setup 2. Common patterns 3. Pin and scrub 4. Refresh and layout 5. Cleanup 6. Mobile and accessibility
+
+## 1. Setup
+- Import the plugin from the installed package and register it once, before any use: `gsap.registerPlugin(ScrollTrigger)`. The checker fails a file that uses ScrollTrigger without this.
+- Prefer the `scrollTrigger` key of a tween or timeline for one scene; use `ScrollTrigger.create` only for a trigger with no tween (a class toggle, a callback).
+
+## 2. Common patterns
+- **Reveal once**: `scrollTrigger: { trigger: el, start: "top 85%", once: true }`; the tween runs a single time.
+- **Toggle actions**: `toggleActions: "play none none reverse"` for a reveal that plays back when scrolling up.
+- **Batch**: `ScrollTrigger.batch(items, { onEnter })` for many similar items; do not create hundreds of separate triggers.
+- Start and end are written as `"<trigger position> <viewport position>"`, for example `"top 80%"`.
+
+## 3. Pin and scrub
+- `pin: true` holds the trigger while the scroll runs through `end`; give the pinned element a stable size and do not pin inside another transformed or pinned parent.
+- `scrub: true` ties progress to the scroll; `scrub: 0.5` adds a short catch-up. Scrub tweens use `ease: "none"` so progress is linear to the scroll.
+- Under reduced motion do not scrub or pin: show the end state and a normal scroll.
+
+## 4. Refresh and layout
+- Positions are measured on load and on resize. After content that changes height (images, fonts, accordion, data) call `ScrollTrigger.refresh()` once, not in a loop.
+- Do not animate layout inside a scene that other triggers measure; it moves their start and end.
+- Set `invalidateOnRefresh: true` when a value depends on measured size.
+
+## 5. Cleanup
+- Keep each trigger or tween's handle, or create them inside `gsap.context` / `useGSAP`; on unmount call `revert()` (restores inline styles) or `kill()`.
+- A route change in a single-page app must kill the triggers of the old page before the new page measures.
+- Remove `markers: true` before hand-over (checker rule G08).
+
+## 6. Mobile and accessibility
+- Test on a real touch device: address-bar resize changes viewport height; `ScrollTrigger.config({ ignoreMobileResize: true })` is one option, measure before using it.
+- Never hide content until it scrolls in without a no-script and a reduced-motion path.
+- Keyboard users must reach pinned or revealed content by Tab; keep focus order equal to reading order.

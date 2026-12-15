@@ -1,0 +1,175 @@
+{
+ "plugin": "q-lab",
+ "skill": "pack",
+ "invocation": "manual",
+ "cases": [
+  {
+   "id": "pack-vi-o01",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Đóng plugin demo thành file zip kèm SHA256SUMS để mình gửi cho đồng nghiệp"
+  },
+  {
+   "id": "pack-vi-o02",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Trước khi phát hành, kiểm xem plugin demo có file bí mật, symlink hay MANIFEST lệch không rồi mới đóng zip, chạy thử trước"
+  },
+  {
+   "id": "pack-vi-o03",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Kiểm lại file demo-v1.0.0.zip này: tên thành viên, phiên bản trong plugin.json và hash có khớp SHA256SUMS không"
+  },
+  {
+   "id": "pack-vi-o04",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Build lại zip lần hai và cho mình biết hai file có giống nhau từng byte không"
+  },
+  {
+   "id": "pack-vi-o05",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Mình đã sửa README, đóng lại zip cho plugin demo, ghi đè bản cũ sau khi mình đồng ý"
+  },
+  {
+   "id": "pack-vi-n01",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "lint",
+   "query": "Soát chỉ đọc plugin demo xem frontmatter của các skill có đúng không"
+  },
+  {
+   "id": "pack-vi-n02",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Đưa file zip này lên trang release của GitHub giúp mình"
+  },
+  {
+   "id": "pack-vi-n03",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Giải nén file zip này và cài plugin vào Claude Code giúp mình"
+  },
+  {
+   "id": "pack-en-o01",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Pack the demo plugin into a zip with SHA256SUMS so I can send it to a colleague."
+  },
+  {
+   "id": "pack-en-o02",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Before the release, check whether the demo plugin has secret files, symlinks or a stale MANIFEST, then build the zip; dry run first."
+  },
+  {
+   "id": "pack-en-o03",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Verify this demo-v1.0.0.zip: member names, the version in plugin.json and the hash against SHA256SUMS."
+  },
+  {
+   "id": "pack-en-o04",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Build the zip a second time and tell me whether the two files are identical byte for byte."
+  },
+  {
+   "id": "pack-en-o05",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "I fixed the README; rebuild the zip for the demo plugin and overwrite the old one once I agree."
+  },
+  {
+   "id": "pack-en-n01",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "lint",
+   "query": "Do a read-only check of the demo plugin to see whether every skill's frontmatter is right."
+  },
+  {
+   "id": "pack-en-n02",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Upload this zip to a GitHub release for me."
+  },
+  {
+   "id": "pack-en-n03",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Unpack this zip and install the plugin into Claude Code."
+  },
+  {
+   "id": "pack-ja-o01",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "demo プラグインを SHA256SUMS つきのzipにまとめて、同僚に送れるようにしてください。"
+  },
+  {
+   "id": "pack-ja-o02",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "リリース前に、demo プラグインに秘密ファイルやシンボリックリンク、古い MANIFEST がないか確認してから zip を作ってください。まずドライランで。"
+  },
+  {
+   "id": "pack-ja-o03",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "この demo-v1.0.0.zip を検証してください。メンバー名、plugin.json のバージョン、SHA256SUMS のハッシュが合っているか。"
+  },
+  {
+   "id": "pack-ja-o04",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "zipをもう一度ビルドして、2つのファイルがバイト単位で同じか教えてください。"
+  },
+  {
+   "id": "pack-ja-o05",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "README を直したので demo プラグインの zip を作り直してください。古いものは私が了承したら上書きで。"
+  },
+  {
+   "id": "pack-ja-n01",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "lint",
+   "query": "demo プラグインを読み取り専用で検査して、各スキルのフロントマターが正しいか見てください。"
+  },
+  {
+   "id": "pack-ja-n02",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "このzipをGitHubのリリースにアップロードしてください。"
+  },
+  {
+   "id": "pack-ja-n03",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "このzipを展開して、プラグインをClaude Codeにインストールしてください。"
+  }
+ ]
+}

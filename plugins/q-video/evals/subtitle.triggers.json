@@ -1,0 +1,175 @@
+{
+  "plugin": "q-video",
+  "skill": "subtitle",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "subtitle-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Soát file phụ đề SRT này: có dòng nào quá dài hoặc đọc quá nhanh không?"
+    },
+    {
+      "id": "subtitle-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Tạo phụ đề tiếng Việt từ bản ghi lời và mốc thời gian này, mỗi cue tối đa hai dòng."
+    },
+    {
+      "id": "subtitle-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Kiểm tra file VTT xem có cue nào chồng thời gian hoặc kết thúc trước khi bắt đầu không."
+    },
+    {
+      "id": "subtitle-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Dịch phụ đề tiếng Anh sang tiếng Việt, giữ nguyên mốc thời gian và vẫn vừa độ dài dòng."
+    },
+    {
+      "id": "subtitle-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "File phụ đề của mình bị lỗi dấu tiếng Việt, kiểm xem có phải sai chuẩn Unicode không."
+    },
+    {
+      "id": "subtitle-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Dịch cả tài liệu hướng dẫn này sang tiếng Nhật.",
+      "near": "translate"
+    },
+    {
+      "id": "subtitle-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Ghép hai clip thành một file mp4.",
+      "near": "cut"
+    },
+    {
+      "id": "subtitle-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Viết kịch bản video giới thiệu công ty.",
+      "near": "script"
+    },
+    {
+      "id": "subtitle-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Check this SRT file for overlapping cues and lines that are too long."
+    },
+    {
+      "id": "subtitle-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Make English subtitles from this transcript with timestamps, two lines at most per cue."
+    },
+    {
+      "id": "subtitle-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Validate the WebVTT file: any cue that ends before it starts or runs longer than seven seconds?"
+    },
+    {
+      "id": "subtitle-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Translate these English subtitles into Japanese, keeping the cue times and the line length limit."
+    },
+    {
+      "id": "subtitle-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Which cues in this subtitle file are read too fast for viewers?"
+    },
+    {
+      "id": "subtitle-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Translate this whole user guide into Vietnamese.",
+      "near": "translate"
+    },
+    {
+      "id": "subtitle-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Join two clips into one mp4 file.",
+      "near": "cut"
+    },
+    {
+      "id": "subtitle-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Write a script for the company intro video.",
+      "near": "script"
+    },
+    {
+      "id": "subtitle-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "このSRT字幕ファイルを確認してください。長すぎる行や読む速さが速すぎるところはありますか。"
+    },
+    {
+      "id": "subtitle-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "この文字起こしとタイムスタンプから、1つの字幕を2行以内で日本語字幕を作ってください。"
+    },
+    {
+      "id": "subtitle-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "VTTファイルを検査して、重なっている字幕や終了が開始より前のものがないか見てください。"
+    },
+    {
+      "id": "subtitle-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "英語の字幕を日本語に訳してください。表示時間と1行の長さの制限は守ってください。"
+    },
+    {
+      "id": "subtitle-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "字幕の1行を16文字以内に収めたいです。長い行を直してください。"
+    },
+    {
+      "id": "subtitle-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このユーザーガイド全体をベトナム語に翻訳してください。",
+      "near": "translate"
+    },
+    {
+      "id": "subtitle-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "2本のクリップを1つのmp4にまとめてください。",
+      "near": "cut"
+    },
+    {
+      "id": "subtitle-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "会社紹介動画の台本を書いてください。",
+      "near": "script"
+    }
+  ]
+}

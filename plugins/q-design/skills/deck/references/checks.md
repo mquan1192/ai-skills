@@ -1,0 +1,38 @@
+# Deck checks
+
+Rules of `deck_check.py` (HTML and PDF, no browser) and `deck_pdf.py` (browser measure, print, PDF). FAIL must be fixed; CHECK needs a person to look. Rule IDs are never reused.
+
+| Rule | Level | What it finds | Fix |
+|---|---|---|---|
+| D01 | FAIL | `<html>` without `lang` | `lang="vi"`, `"en"` or `"ja"`; fonts and line breaks depend on it |
+| D02 | FAIL | no `<title>` | the deck title; it becomes the PDF title |
+| D03 | FAIL | no `<section class="slide">` | start from `templates/deck.html` |
+| D04 | FAIL | network address, script or embedded document (print skill rules H08 / H12) | one file, inline CSS and SVG; `deck_pdf.py` stops with exit 4 |
+| D05 | FAIL | `@page size` missing or not 16:9 | `@page { size: 1280px 720px; margin: 0; }` |
+| D06 | FAIL / CHECK | slide without `<h1>` / `<h2>` (FAIL); title ending with a period (CHECK) | a title that states the message, no final period |
+| D07 | CHECK | content slide without a chart, table, figure, image or layout block | a layout of the template, or a figure |
+| D08 | CHECK | more than 90 words (180 CJK characters) or 6 bullets on a slide | detail to the speaker notes, or split |
+| D09 | FAIL | placeholder or template text (lorem, TODO, sample lines of the template) | write the real content |
+| D10 | CHECK | font size below 15 px / 11 pt (screen-only CSS is skipped) | cut words or split instead of shrinking |
+| D11 | FAIL / CHECK | image without `alt` (FAIL); inline SVG without `<title>` or `aria-label` (CHECK) | add the text alternative |
+| D12 | CHECK | the same `data-layout` on 3 slides in a row | vary the layout |
+| D13 | CHECK | slide without `<aside class="notes">` (only with `--require-notes`) | add notes right after the slide |
+| D14 | CHECK | slide count outside 1–2.5 minutes per slide (only with `--minutes`) | cut or merge slides |
+| D15 | CHECK | a border or underline under `h1` / `h2` | space or size instead of a rule |
+| D20 | FAIL | `deck_pdf.py`: content taller or wider than its slide, an element outside the slide, a slide box not 1280 × 720 px, or no render result | cut words, split, roomier layout |
+| D21 | FAIL | PDF page count differs from the slide count | fix D20 lines; keep `break-after: page` on `.slide` |
+| D22 | FAIL | a PDF page that is not 16:9 | keep the `@page` size; print with `deck_pdf.py` |
+| P01–P07 | as in the print skill | not a PDF, fonts not embedded (P05 FAIL), missing glyphs (P07 FAIL), no title or language (CHECK) | installed fonts with the needed characters |
+
+## Exit codes
+
+| Script | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| `deck_check.py` | no FAIL | a FAIL | wrong arguments, unreadable file, print skill missing | — | — |
+| `deck_pdf.py` | PDF written (or dry run) with no FAIL | a FAIL (PDF kept to look at) or printing failed | wrong arguments, PDF exists without `--force` | no browser, or the browser renders / prints nothing headless here | network load or code: nothing written |
+
+On exit 3, hand over the HTML, say that no PDF was made and why; the user can print it from the browser (Ctrl+P, margins none, background graphics on).
+
+## What the scripts cannot see
+
+Overlap of two elements inside a slide, contrast of text on images, reading order, a chart that misleads. Look at the pages, or ask a fresh reviewer to look; the eye tests (greyscale, blur) are at the end of [slide design](slide-design.md) § 5.

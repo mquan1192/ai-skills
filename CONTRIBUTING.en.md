@@ -41,7 +41,7 @@ Use the GitHub noreply e-mail address for commits.
 | `tools/` | Check and packaging tools for maintainers; not part of the plugin zips |
 | `docs/maintainers/` | Guides for maintainers: commit workflow, privacy layers, releasing, writing standards (start at `CLAUDE.md` in the root) |
 | `docs/guide/` | Detail pages of the root README: auto, install, inside, comparison |
-| `docs/img/` | The figures of the root README and `docs/guide/`: JSON / CSV spec files and the SVG drawn from them with `design:diagram` and `design:chart` |
+| `docs/img/` | The figures of the root README and `docs/guide/`: JSON / CSV spec files and the SVG drawn from them with `q-design:diagram` and `q-design:chart` |
 | `UPGRADING.md`, `CHANGELOG.md`, `CONTRIBUTING.md` | How to upgrade from each older version; changes of the whole set by version; this page |
 
 ## Checks before a commit

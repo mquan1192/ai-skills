@@ -24,7 +24,7 @@ class InstallAll(unittest.TestCase):
         holder = unittest.TestCase()
         cls._cleanups_holder = holder
         cls.root = helpers.copy_repo(holder)
-        for name in ("design", "writing-style", "code"):
+        for name in ("q-design", "q-write", "q-code"):
             code, out = helpers.run_tool("build_manifest.py", "--write", "--root", cls.root, "--plugin", name, "-q")
             assert code == 0, out
         cls.tmp = helpers.temp_dir(holder)
@@ -40,8 +40,8 @@ class InstallAll(unittest.TestCase):
         tool.probe_embed = lambda entries: {"python": "3.12.10", "sqlite": "3.49.1"}
         out = os.path.join(cls.tmp, "dist")
         with contextlib.redirect_stdout(io.StringIO()):
-            code = tool.main(["--root", cls.root, "--out", out, "--plugin", "design", "--plugin", "writing-style",
-                              "--plugin", "code", "--portable", embed, "--portable-sha256", sha])
+            code = tool.main(["--root", cls.root, "--out", out, "--plugin", "q-design", "--plugin", "q-write",
+                              "--plugin", "q-code", "--portable", embed, "--portable-sha256", sha])
         assert code == 0
         cls.bundle_zip = [os.path.join(out, n) for n in os.listdir(out) if n.endswith("-portable.zip")][0]
         cls.n = 0
@@ -78,8 +78,8 @@ class InstallAll(unittest.TestCase):
     def test_list(self):
         code, out = self.run_all("--list")
         self.assertEqual(code, 0, out)
-        self.assertIn("design", out)
-        self.assertIn("writing-style", out)
+        self.assertIn("q-design", out)
+        self.assertIn("q-write", out)
 
     def test_dry_run_writes_nothing_then_apply_then_uninstall(self):
         code, out = self.run_all("--target", self.project)
@@ -104,15 +104,15 @@ class InstallAll(unittest.TestCase):
         self.assertIn("app.txt", self.files())
 
     def test_one_plugin_only(self):
-        code, out = self.run_all("--target", self.project, "writing-style", "--apply")
+        code, out = self.run_all("--target", self.project, "q-write", "--apply")
         self.assertEqual(code, 0, out)
         self.assertFalse(any(p.startswith(".claude/skills/design") for p in self.files()))
-        self.assertNotIn("== design", out)
+        self.assertNotIn("== q-design", out)
 
     def test_user_changed_skill_is_kept_on_uninstall(self):
-        self.assertEqual(self.run_all("--target", self.project, "writing-style", "--apply")[0], 0)
+        self.assertEqual(self.run_all("--target", self.project, "q-write", "--apply")[0], 0)
         helpers.write(os.path.join(self.project, ".claude", "skills", "digest", "mine.md"), "mine\n")
-        code, out = self.run_all("--target", self.project, "writing-style", "--uninstall", "--apply")
+        code, out = self.run_all("--target", self.project, "q-write", "--uninstall", "--apply")
         self.assertEqual(code, 0, out)
         self.assertIn("KEPT .claude/skills/digest/", out)
         self.assertIn(".claude/skills/digest/mine.md", self.files())
@@ -120,13 +120,13 @@ class InstallAll(unittest.TestCase):
 
     def test_red_existing_other_folder_stops(self):
         helpers.write(os.path.join(self.project, ".claude", "skills", "digest", "SKILL.md"), "someone else's\n")
-        code, out = self.run_all("--target", self.project, "writing-style", "--apply")
+        code, out = self.run_all("--target", self.project, "q-write", "--apply")
         self.assertEqual(code, 2, out)
         self.assertEqual(helpers.read(os.path.join(self.project, ".claude", "skills", "digest", "SKILL.md")),
                          "someone else's\n", "never overwritten")
 
     def test_red_changed_zip_stops_before_anything(self):
-        name = [n for n in os.listdir(self.base) if n.startswith("writing-style-") and n.endswith(".zip")][0]
+        name = [n for n in os.listdir(self.base) if n.startswith("q-write-") and n.endswith(".zip")][0]
         with open(os.path.join(self.base, name), "ab") as handle:
             handle.write(b"x")
         code, out = self.run_all("--target", self.project, "--apply")
@@ -136,7 +136,7 @@ class InstallAll(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.base, "plugins")), "nothing unpacked")
 
     def test_red_unsafe_name_in_zip_stops(self):
-        name = [n for n in os.listdir(self.base) if n.startswith("design-") and n.endswith(".zip")][0]
+        name = [n for n in os.listdir(self.base) if n.startswith("q-design-") and n.endswith(".zip")][0]
         path = os.path.join(self.base, name)
         with zipfile.ZipFile(path, "a") as archive:
             archive.writestr("../evil.txt", "x")
@@ -155,15 +155,15 @@ class InstallAll(unittest.TestCase):
         code, out = self.run_all("--target", self.project, "--language", "en")
         self.assertEqual(code, 2, out)
         self.assertIn("exactly one plugin", out)
-        code, out = self.run_all("--target", self.project, "design", "--language", "en")
+        code, out = self.run_all("--target", self.project, "q-design", "--language", "en")
         self.assertEqual(code, 0, out)
 
     def test_writing_style_takes_no_options(self):
-        code, out = self.run_all("--target", self.project, "writing-style", "--language", "en")
+        code, out = self.run_all("--target", self.project, "q-write", "--language", "en")
         self.assertEqual(code, 2, out)
 
     def test_missing_target_is_a_usage_error(self):
-        code, out = self.run_all("design")
+        code, out = self.run_all("q-design")
         self.assertEqual(code, 2, out)
         self.assertIn("--target", out)
         self.assertIn("Usage", out)
@@ -173,32 +173,32 @@ class InstallAll(unittest.TestCase):
         # code has no setup/install.py: "all plugins" skips it with a note instead of stopping at it
         code, out = self.run_all("--target", self.project)
         self.assertEqual(code, 0, out)
-        self.assertIn("Not here: code", out)
-        self.assertNotIn("== code", out)
+        self.assertIn("Not here: q-code", out)
+        self.assertNotIn("== q-code", out)
         code, out = self.run_all("--target", self.project, "all")
         self.assertEqual(code, 0, out)
-        self.assertNotIn("== code", out)
+        self.assertNotIn("== q-code", out)
 
     def test_plugin_without_folder_installer_named_is_refused(self):
-        code, out = self.run_all("--target", self.project, "code")
+        code, out = self.run_all("--target", self.project, "q-code")
         self.assertEqual(code, 2, out)
-        self.assertIn("code: no folder installer", out)
+        self.assertIn("q-code: no folder installer", out)
         self.assertEqual(self.files(), {"app.txt"})
 
     def test_unknown_plugin_name_is_named(self):
-        for args in (("--target", self.project, "flwo"), ("--target", self.project, "design", "flwo")):
+        for args in (("--target", self.project, "flwo"), ("--target", self.project, "q-design", "flwo")):
             code, out = self.run_all(*args)
             self.assertEqual(code, 2, out)
             self.assertIn("no plugin named flwo", out)
-            self.assertIn("design", out)
+            self.assertIn("q-design", out)
         self.assertEqual(self.files(), {"app.txt"})
 
     def test_changed_unpacked_folder_says_how_to_fix(self):
-        code, out = self.run_all("--target", self.project, "writing-style", "--apply")
+        code, out = self.run_all("--target", self.project, "q-write", "--apply")
         self.assertEqual(code, 0, out)
-        folder = [n for n in os.listdir(os.path.join(self.base, "plugins")) if n.startswith("writing-style-")][0]
+        folder = [n for n in os.listdir(os.path.join(self.base, "plugins")) if n.startswith("q-write-")][0]
         helpers.write(os.path.join(self.base, "plugins", folder, "skills", "digest", "SKILL.md"), "changed\n")
-        code, out = self.run_all("--target", self.project, "writing-style", "--uninstall")
+        code, out = self.run_all("--target", self.project, "q-write", "--uninstall")
         self.assertEqual(code, 2, out)
         self.assertIn("Delete the folder plugins/" + folder, out)
 

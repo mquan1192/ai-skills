@@ -1,0 +1,175 @@
+{
+ "plugin": "q-lab",
+ "skill": "eval",
+ "invocation": "manual",
+ "cases": [
+  {
+   "id": "eval-vi-o01",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Chạy bộ ca thử kích hoạt cho skill invoice-check, trước hết cho mình xem ước tính số token sẽ tốn"
+  },
+  {
+   "id": "eval-vi-o02",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Mô tả skill của mình hay không được gọi khi người dùng hỏi về hóa đơn bằng tiếng Việt; chạy thử và chấm điểm giúp mình"
+  },
+  {
+   "id": "eval-vi-o03",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Kiểm tra file invoice-check.triggers.json có đủ 5 ca nên gọi và 3 ca không nên gọi cho mỗi ngôn ngữ chưa"
+  },
+  {
+   "id": "eval-vi-o04",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Chỉnh mô tả skill theo vòng: chạy tập train, đọc ca hỏng rồi chỉnh, xác nhận lại trên tập test"
+  },
+  {
+   "id": "eval-vi-o05",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Tiếp tục lần chạy bị ngắt giữa chừng, giữ nguyên các ca đã xong, rồi chấm điểm kết quả"
+  },
+  {
+   "id": "eval-vi-n01",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Đọc file hóa đơn này và báo mình tổng tiền của từng dòng"
+  },
+  {
+   "id": "eval-vi-n02",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "new",
+   "query": "Tạo giúp mình một skill mới tên price-list từ mẫu"
+  },
+  {
+   "id": "eval-vi-n03",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "lint",
+   "query": "Soát frontmatter của skill invoice-check trước khi mình commit"
+  },
+  {
+   "id": "eval-en-o01",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Run the trigger tests for the invoice-check skill, but first show me how many tokens it will cost."
+  },
+  {
+   "id": "eval-en-o02",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "My skill is not being called when users ask about invoices in Vietnamese; run the cases and score them."
+  },
+  {
+   "id": "eval-en-o03",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Check that invoice-check.triggers.json has at least five should-trigger and three should-not cases per language."
+  },
+  {
+   "id": "eval-en-o04",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Tune my skill description in rounds: run the train cases, read the failures, change the text, then confirm on the test cases."
+  },
+  {
+   "id": "eval-en-o05",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Resume the run that was interrupted, keep the finished cases, and score the results."
+  },
+  {
+   "id": "eval-en-n01",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Read this invoice file and give me the total of each line."
+  },
+  {
+   "id": "eval-en-n02",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "new",
+   "query": "Create a new skill called price-list from the template."
+  },
+  {
+   "id": "eval-en-n03",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "lint",
+   "query": "Check the frontmatter of invoice-check before I commit."
+  },
+  {
+   "id": "eval-ja-o01",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "invoice-check スキルの起動テストを実行したいです。まず必要なトークンの見積もりを見せてください。"
+  },
+  {
+   "id": "eval-ja-o02",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "請求書の質問をベトナム語でされたときにスキルが呼ばれません。ケースを回して採点してください。"
+  },
+  {
+   "id": "eval-ja-o03",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "invoice-check.triggers.json に、言語ごとに呼ぶべきケース5件と呼ばないケース3件以上があるか確認してください。"
+  },
+  {
+   "id": "eval-ja-o04",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "description をラウンドごとに調整したい。train で回して失敗を読み、直して、test で確認してください。"
+  },
+  {
+   "id": "eval-ja-o05",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "途中で止まった実行を再開して、完了済みのケースは残したまま採点してください。"
+  },
+  {
+   "id": "eval-ja-n01",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "この請求書ファイルを読んで、行ごとの合計金額を教えてください。"
+  },
+  {
+   "id": "eval-ja-n02",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "new",
+   "query": "price-list という新しいスキルをテンプレートから作ってください。"
+  },
+  {
+   "id": "eval-ja-n03",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "lint",
+   "query": "コミット前に invoice-check のフロントマターを検査してください。"
+  }
+ ]
+}

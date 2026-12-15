@@ -1,0 +1,175 @@
+{
+  "plugin": "q-video",
+  "skill": "script",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "script-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Viết kịch bản video giới thiệu sản phẩm dài 60 giây, chia cảnh, có lời dẫn và chữ trên màn hình."
+    },
+    {
+      "id": "script-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Từ ghi chú họp này, lập storyboard cho video hướng dẫn sử dụng, mỗi cảnh ghi thời lượng."
+    },
+    {
+      "id": "script-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Soạn kịch bản teaser 30 giây cho kênh mạng xã hội, câu mở đầu phải thu hút trong 5 giây đầu."
+    },
+    {
+      "id": "script-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Soát storyboard video này xem tổng thời lượng có khớp 90 giây và lời dẫn có kịp đọc không."
+    },
+    {
+      "id": "script-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Giúp mình chia nội dung bài thuyết trình thành các cảnh quay, kèm lời thoại và gợi ý hình ảnh."
+    },
+    {
+      "id": "script-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Cắt đoạn từ phút 2 đến phút 5 của file mp4 này rồi ghép với phần mở đầu.",
+      "near": "cut"
+    },
+    {
+      "id": "script-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Viết bài blog giới thiệu sản phẩm mới, khoảng 500 chữ, giọng thân thiện.",
+      "near": "edit"
+    },
+    {
+      "id": "script-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Làm bộ slide giới thiệu công ty gồm 10 trang.",
+      "near": "deck"
+    },
+    {
+      "id": "script-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Write a 60-second product intro video script with scenes, narration and on-screen text."
+    },
+    {
+      "id": "script-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Turn these meeting notes into a storyboard for a how-to video, with a duration for each scene."
+    },
+    {
+      "id": "script-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Draft a 30-second teaser script for social media with a strong hook in the first five seconds."
+    },
+    {
+      "id": "script-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Check this video storyboard: does the total run to 90 seconds and can the narration be spoken in time?"
+    },
+    {
+      "id": "script-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Split my talk into shots with voice-over lines and a picture idea for each one."
+    },
+    {
+      "id": "script-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Trim minutes 2 to 5 out of this mp4 and join it to the intro clip.",
+      "near": "cut"
+    },
+    {
+      "id": "script-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Write a blog post announcing the new release, about 500 words.",
+      "near": "edit"
+    },
+    {
+      "id": "script-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Build a ten-page slide deck introducing our company.",
+      "near": "deck"
+    },
+    {
+      "id": "script-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "60秒の商品紹介動画の台本を、シーン分け・ナレーション・画面テキスト付きで書いてください。"
+    },
+    {
+      "id": "script-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "この会議メモから、操作説明動画の絵コンテを作ってください。各シーンの尺も入れて。"
+    },
+    {
+      "id": "script-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "SNS向けの30秒ティザー動画の台本を作成してください。最初の5秒で引きつけたいです。"
+    },
+    {
+      "id": "script-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "この動画の絵コンテを確認してください。合計が90秒に収まり、ナレーションが間に合うかを見たいです。"
+    },
+    {
+      "id": "script-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "発表の内容をカットに分けて、セリフと映像のアイデアを付けてください。"
+    },
+    {
+      "id": "script-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このmp4の2分から5分までを切り出して、オープニングとつないでください。",
+      "near": "cut"
+    },
+    {
+      "id": "script-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "新機能のお知らせのブログ記事を500字程度で書いてください。",
+      "near": "edit"
+    },
+    {
+      "id": "script-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "会社紹介のスライドを10枚で作ってください。",
+      "near": "deck"
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+{
+  "plugin": "q-video",
+  "skill": "cut",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "cut-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Cắt clip phỏng vấn từ 00:05 đến 00:42 rồi ghép với đoạn mở đầu, dùng ffmpeg."
+    },
+    {
+      "id": "cut-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Lập danh sách cắt cho ba đoạn của video họp, kiểm mốc vào ra có chồng nhau không."
+    },
+    {
+      "id": "cut-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Tôi cần bỏ phần đầu 10 giây và phần cuối 20 giây của file quay màn hình này."
+    },
+    {
+      "id": "cut-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "In giúp lệnh ffmpeg để ghép năm clip theo thứ tự, chưa chạy, để mình xem trước."
+    },
+    {
+      "id": "cut-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Cắt nhanh không giảm chất lượng đoạn từ giây 30 đến giây 90 của video này."
+    },
+    {
+      "id": "cut-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Viết kịch bản cho video hướng dẫn dài hai phút.",
+      "near": "script"
+    },
+    {
+      "id": "cut-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Soát file phụ đề SRT này xem dòng nào quá dài.",
+      "near": "subtitle"
+    },
+    {
+      "id": "cut-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Chỉnh màu và làm đẹp ảnh chân dung này.",
+      "near": "none"
+    },
+    {
+      "id": "cut-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Cut the interview clip from 00:05 to 00:42 and join it to the intro with ffmpeg."
+    },
+    {
+      "id": "cut-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Make a cut list for three parts of the meeting recording and check that no in and out points overlap."
+    },
+    {
+      "id": "cut-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Drop the first ten seconds and the last twenty seconds of this screen recording."
+    },
+    {
+      "id": "cut-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Print the ffmpeg commands to join five clips in order, without running them, so I can read them first."
+    },
+    {
+      "id": "cut-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Do a fast lossless cut of seconds 30 to 90 of this video."
+    },
+    {
+      "id": "cut-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Write a script for a two-minute how-to video.",
+      "near": "script"
+    },
+    {
+      "id": "cut-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Check this SRT file for lines that are too long.",
+      "near": "subtitle"
+    },
+    {
+      "id": "cut-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Retouch the colours of this portrait photo.",
+      "near": "none"
+    },
+    {
+      "id": "cut-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "インタビュー動画の00:05から00:42までを切り出して、オープニングとffmpegでつないでください。"
+    },
+    {
+      "id": "cut-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "会議録画の3区間のカットリストを作り、開始と終了の時刻が重なっていないか確認してください。"
+    },
+    {
+      "id": "cut-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "この画面録画の最初の10秒と最後の20秒を削除したいです。"
+    },
+    {
+      "id": "cut-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "5本のクリップを順番につなぐffmpegのコマンドを、実行せずに表示してください。"
+    },
+    {
+      "id": "cut-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "この動画の30秒から90秒までを、画質を落とさずに素早く切り出してください。"
+    },
+    {
+      "id": "cut-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "2分間の操作説明動画の台本を書いてください。",
+      "near": "script"
+    },
+    {
+      "id": "cut-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このSRT字幕ファイルで長すぎる行がないか確認してください。",
+      "near": "subtitle"
+    },
+    {
+      "id": "cut-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このポートレート写真の色を補正してください。",
+      "near": "none"
+    }
+  ]
+}

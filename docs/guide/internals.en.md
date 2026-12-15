@@ -2,13 +2,13 @@
 
 # Inside: technology, context cost, configuration
 
-A page of the ai-skills [README](../../README.en.md).
+A page of the Q Kit [README](../../README.en.md).
 
 ## Technology inside
 
 | Part | What it does | Where |
 |---|---|---|
-| Python, standard library only | Hooks, installers, doctor and scripts use only the modules that ship with Python. Nothing is downloaded, no network call. Only `design:chart` needs `openpyxl` for a native Excel chart; without it the chart is SVG | every plugin |
+| Python, standard library only | Hooks, installers, doctor and scripts use only the modules that ship with Python. Nothing is downloaded, no network call. Only `q-design:chart` needs `openpyxl` for a native Excel chart; without it the chart is SVG | every plugin |
 | Claude Code hooks | Claude Code starts a script at set moments (session start, prompt sent, before / after a tool). A hook only prints a reminder line or blocks one dangerous action; it always exits 0 and never stops the session | `plugins/<plugin>/hooks/hooks.json` |
 | `run-hook.sh` | Wrapper of every hook: finds Python 3.8 or later (`$AI_SKILLS_PYTHON`, then `python3`, `python`, `py`) and runs `python -I -S -B -X utf8 <script>`. No Python: stays silent and leaves a marker for doctor | `shared/run-hook.sh` |
 | Progressive disclosure | A session always loads only the short description of each skill. The `SKILL.md` body loads when the skill is called; `references/` load only when a step needs them. The budget is checked: description ≤ 600 characters, body target 150 lines / 6 KB, each `references/` file ≤ 8 KB | `tools/budget.json` |
@@ -35,6 +35,22 @@ The descriptions of automatic skills and the rules in `CLAUDE.md` are loaded int
 | `code` | 417 | 0 | 417 |
 
 Numbers from `tools/budget_check.py` on 2026-12-09; the chart data is in `docs/img/h4-budget.en.csv`.
+
+## Measurements of 3.0.0
+
+The two big cost changes of 3.0.0: a one-process router and shorter skill descriptions.
+
+![Grouped bar chart: time of one hook event, UserPromptSubmit 1,407.8 ms with 6 processes, 332.8 ms with 1 process, 215.1 ms when Python is called directly](../img/h14-hook.en.svg)
+
+- Version 2.4 ran 6 Python processes per event (one per plugin, racing for one lock); 3.0.0 runs 1 process through `q-core`.
+- `run-hook.sh` (bash) adds about 110 ms over calling Python directly. The Go router `q.exe` skips the Python start-up.
+- Measured on one machine, 20 runs, median, 2026-12-14; for comparison only. The 2.4 figures may be lower than real.
+
+![Grouped bar chart: always-loaded description characters of the 12 older model-invoked skills, before and after 3.0.0, per plugin](../img/h13-desc.en.svg)
+
+- 12 older model-invoked skills: 3,607 → 2,699 characters. New descriptions have 150–250 characters and say what the skill does; when to use it and which neighbour skill to use instead go into `when_to_use`.
+- `q-code` grows a little because the `debug` description now names the real steps of the skill.
+- Chart data: `docs/img/h13-desc.en.csv`, `docs/img/h14-hook.en.csv`.
 
 ## Shared configuration
 

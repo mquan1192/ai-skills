@@ -1,0 +1,18 @@
+{
+  "name": "q-video",
+  "version": "3.0.1",
+  "description": "Làm video từ văn bản: script (kịch bản, storyboard), cut (cắt, nối clip bằng ffmpeg), subtitle (làm và kiểm phụ đề SRT/VTT), render (cảnh HTML → khung hình → MP4). Tắt mặc định, bật khi cần. | Video from text: script (script and storyboard), cut (trim and join clips with ffmpeg), subtitle (make and check SRT/VTT), render (HTML scenes to frames to MP4). Off by default; turn it on when needed.",
+  "author": {
+    "name": "mquan1192",
+    "url": "https://github.com/mquan1192"
+  },
+  "homepage": "https://github.com/mquan1192/ai-skills",
+  "repository": "https://github.com/mquan1192/ai-skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "video",
+    "ffmpeg",
+    "subtitles",
+    "storyboard"
+  ]
+}

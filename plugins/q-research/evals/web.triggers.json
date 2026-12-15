@@ -1,0 +1,196 @@
+{
+ "plugin": "q-research",
+ "skill": "web",
+ "invocation": "manual",
+ "cases": [
+  {
+   "id": "web-vi-o01",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Tìm giúp mình trên mạng: hiện nay các trình duyệt lớn hỗ trợ định dạng ảnh AVIF đến mức nào, nguồn chính thức nào xác nhận, và có ghi ngày không? Cái nào chưa kiểm được thì nói rõ."
+  },
+  {
+   "id": "web-vi-o02",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Mình cần biết quy định mới nhất về lưu trữ dữ liệu cá nhân ở một nước châu Âu. Tìm trên web, ưu tiên văn bản của cơ quan nhà nước, gắn URL và ngày cho từng ý."
+  },
+  {
+   "id": "web-vi-o03",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Tra web xem thư viện mã nguồn mở nào dùng để vẽ biểu đồ trong ứng dụng web được bảo trì tốt nhất năm nay, cho nguồn và ngày cập nhật cuối của mỗi thư viện."
+  },
+  {
+   "id": "web-vi-o04",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Có tin gì mới về lỗ hổng bảo mật trong thư viện nén dữ liệu phổ biến không? Tìm ở nguồn chính thức và nguồn độc lập, nói rõ chỗ hai nguồn khác nhau."
+  },
+  {
+   "id": "web-vi-o05",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Tìm hiểu trên mạng về chuẩn truyền video độ trễ thấp, cho mình các nguồn đáng tin kèm ngày đăng, tách điều đã xác nhận với điều chỉ là nhận định."
+  },
+  {
+   "id": "web-vi-n11",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Đọc thư mục docs/ trong dự án của mình rồi cho biết giới hạn tốc độ gọi API ghi ở file nào."
+  },
+  {
+   "id": "web-vi-n12",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "compare",
+   "query": "So sánh gói cước A và gói cước B trong bảng này theo giá, dung lượng, thời hạn hợp đồng giúp mình."
+  },
+  {
+   "id": "web-vi-n13",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Giải thích cho mình khái niệm bất biến (immutability) trong lập trình, không cần tra cứu thêm."
+  },
+  {
+   "id": "web-vi-n14",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Viết email báo cho khách hàng rằng lịch giao hàng bị lùi hai ngày, giọng lịch sự."
+  },
+  {
+   "id": "web-en-o01",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Look this up online: how far do the major browsers support the AVIF image format today, which official source confirms it, and is it dated? Say plainly what you could not verify."
+  },
+  {
+   "id": "web-en-o02",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "I need the latest rules on storing personal data in one European country. Search the web, prefer government texts, and attach a URL and a date to each point."
+  },
+  {
+   "id": "web-en-o03",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Search the web for which open-source charting library for web apps is best maintained this year, with a source and the last update date for each library."
+  },
+  {
+   "id": "web-en-o04",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Is there any new news about a security hole in a popular compression library? Check official and independent sources and point out where the two disagree."
+  },
+  {
+   "id": "web-en-o05",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Research low-latency video streaming standards on the web: give me reliable sources with publication dates, and separate what is confirmed from what is only opinion."
+  },
+  {
+   "id": "web-en-n11",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Read the docs/ folder in my project and tell me which file states the API rate limit."
+  },
+  {
+   "id": "web-en-n12",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "compare",
+   "query": "Compare plan A and plan B in this table by price, storage and contract length."
+  },
+  {
+   "id": "web-en-n13",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Explain the idea of immutability in programming; no need to look anything up."
+  },
+  {
+   "id": "web-en-n14",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Draft an email telling a customer the delivery is two days late, polite tone."
+  },
+  {
+   "id": "web-ja-o01",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "ウェブで調べてください。主要ブラウザは現在 AVIF 画像形式をどこまで対応していますか。公式の根拠と日付も示し、確認できなかった点ははっきり書いてください。"
+  },
+  {
+   "id": "web-ja-o02",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "欧州のある国で個人データの保管に関する最新の規則を知りたいです。ウェブで探して、行政機関の文書を優先し、各項目に URL と日付をつけてください。"
+  },
+  {
+   "id": "web-ja-o03",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "今年もっともよく保守されているウェブアプリ向けのオープンソースのグラフ描画ライブラリはどれか、ウェブで調べて、各ライブラリの出典と最終更新日を教えてください。"
+  },
+  {
+   "id": "web-ja-o04",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "よく使われるデータ圧縮ライブラリの脆弱性について新しい情報はありますか。公式情報と独立した情報の両方を確認し、食い違う点を指摘してください。"
+  },
+  {
+   "id": "web-ja-o05",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "低遅延の動画配信の規格についてネットで調べ、公開日つきの信頼できる出典を挙げてください。確認済みのことと単なる意見は分けてください。"
+  },
+  {
+   "id": "web-ja-n11",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "プロジェクトの docs/ フォルダを読んで、API の呼び出し回数の上限がどのファイルに書かれているか教えてください。"
+  },
+  {
+   "id": "web-ja-n12",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "compare",
+   "query": "この表のプランAとプランBを、料金、容量、契約期間で比較してください。"
+  },
+  {
+   "id": "web-ja-n13",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "プログラミングにおける不変性の考え方を、調べずに説明してください。"
+  },
+  {
+   "id": "web-ja-n14",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "お客様に配送が二日遅れることを伝える丁寧なメールを書いてください。"
+  }
+ ]
+}

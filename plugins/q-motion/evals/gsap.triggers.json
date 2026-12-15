@@ -1,0 +1,175 @@
+{
+  "plugin": "q-motion",
+  "skill": "gsap",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "gsap-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Viết hoạt hình xuất hiện lần lượt cho danh sách thẻ bằng GSAP timeline, có xử lý giảm chuyển động."
+    },
+    {
+      "id": "gsap-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Làm cảnh cuộn trang: ghim tiêu đề và scrub ảnh theo thanh cuộn bằng ScrollTrigger."
+    },
+    {
+      "id": "gsap-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Chuyển hiệu ứng vào trang chủ sang GSAP, dùng easing power2.out và stagger 0,05 giây."
+    },
+    {
+      "id": "gsap-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Component React này animate bằng GSAP nhưng khi chuyển trang bị chạy đúp, sửa giúp tôi."
+    },
+    {
+      "id": "gsap-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Soát file hero.js xem animate GSAP có dọn dẹp và có tôn trọng prefers-reduced-motion chưa."
+    },
+    {
+      "id": "gsap-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Làm nút bấm đổi màu mượt khi rê chuột bằng CSS transition.",
+      "near": "web"
+    },
+    {
+      "id": "gsap-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Chọn bảng màu và kiểu chữ cho trang landing mới.",
+      "near": "web"
+    },
+    {
+      "id": "gsap-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Viết báo cáo kiểm thử hiệu năng của trang web này.",
+      "near": "report"
+    },
+    {
+      "id": "gsap-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Write a GSAP timeline that staggers a list of cards in on page load, with reduced-motion handling."
+    },
+    {
+      "id": "gsap-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Add a ScrollTrigger scene that pins the heading and scrubs the image with the scroll."
+    },
+    {
+      "id": "gsap-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Convert the homepage intro animation to GSAP with power2.out easing and a 0.05 s stagger."
+    },
+    {
+      "id": "gsap-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "This React component animates with GSAP but plays twice after a route change; fix the cleanup."
+    },
+    {
+      "id": "gsap-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Review hero.js: does its GSAP animation clean up and respect prefers-reduced-motion?"
+    },
+    {
+      "id": "gsap-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Make the button colour change smoothly on hover with a CSS transition.",
+      "near": "web"
+    },
+    {
+      "id": "gsap-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Pick a colour palette and type scale for the new landing page.",
+      "near": "web"
+    },
+    {
+      "id": "gsap-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Write a performance test report for this website.",
+      "near": "report"
+    },
+    {
+      "id": "gsap-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "GSAPのタイムラインでカードを順番にフェードインさせ、動きを減らす設定にも対応してください。"
+    },
+    {
+      "id": "gsap-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "ScrollTriggerで見出しを固定し、スクロールに合わせて画像をスクラブするシーンを作ってください。"
+    },
+    {
+      "id": "gsap-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "トップページのイントロ演出をGSAPに置き換え、power2.outと0.05秒のスタガーを使ってください。"
+    },
+    {
+      "id": "gsap-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "このReactコンポーネントのGSAPアニメーションが画面遷移後に二重再生されます。クリーンアップを直してください。"
+    },
+    {
+      "id": "gsap-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "hero.jsのGSAPアニメーションが片付けと動きの軽減設定に対応しているか確認してください。"
+    },
+    {
+      "id": "gsap-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "ホバー時にボタンの色をCSSトランジションで滑らかに変えてください。",
+      "near": "web"
+    },
+    {
+      "id": "gsap-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "新しいランディングページの配色と文字サイズを決めてください。",
+      "near": "web"
+    },
+    {
+      "id": "gsap-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このウェブサイトの性能試験の報告書を書いてください。",
+      "near": "report"
+    }
+  ]
+}

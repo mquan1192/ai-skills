@@ -1,0 +1,184 @@
+{
+  "plugin": "q-write",
+  "skill": "translate",
+  "invocation": "model",
+  "cases": [
+    {
+      "id": "translate-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Dịch đoạn release note này sang English cho tự nhiên, đừng dịch từng chữ: \"Sửa lỗi giỏ hàng không cập nhật tổng tiền khi xóa sản phẩm.\"",
+      "note": "one passage (translation-tone.md, translation-check.md)"
+    },
+    {
+      "id": "translate-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Dịch cả file docs/huong-dan-cai-dat.docx sang tiếng Nhật, giữ nguyên các bảng và câu lệnh.",
+      "note": "whole file (translate-file.md)"
+    },
+    {
+      "id": "translate-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Dịch giúp mình tin nhắn tiếng Nhật khách vừa gửi sang tiếng Việt, giữ đúng mức lịch sự.",
+      "note": "one passage (translation-tone.md, translation-check.md)"
+    },
+    {
+      "id": "translate-vi-t04",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Soát bản dịch tiếng Nhật này so với bản gốc tiếng Việt, xem có câu nào sai nghĩa hay thiếu không.",
+      "note": "review mode"
+    },
+    {
+      "id": "translate-vi-t05",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Dịch các nhãn nút trên màn hình cài đặt sang tiếng Nhật: Lưu, Hủy, Áp dụng.",
+      "note": "interface text (ui-text.md)"
+    },
+    {
+      "id": "translate-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Viết lại đoạn mô tả này cho gọn hơn, giữ nguyên tiếng Việt.",
+      "note": "editing, not translating: check",
+      "near": "edit"
+    },
+    {
+      "id": "translate-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Lập bảng thuật ngữ Nhật – Việt cho dự án từ bộ tài liệu này.",
+      "note": "term list: glossary",
+      "near": "glossary"
+    },
+    {
+      "id": "translate-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Đổi file bien-ban.docx sang PDF, không sửa chữ nào.",
+      "note": "format conversion only",
+      "near": "none"
+    },
+    {
+      "id": "translate-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Translate the getting-started section of our docs into Japanese; keep product names and commands in English.",
+      "note": "one passage (translation-tone.md, translation-check.md)"
+    },
+    {
+      "id": "translate-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Translate the whole deck slides/q3-review.pptx into Vietnamese, keep the layout as it is.",
+      "note": "whole file (translate-file.md)"
+    },
+    {
+      "id": "translate-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "A client sent a short Japanese reply that says they will consider it. Translate it into English and tell me if it may be a polite no.",
+      "note": "one passage (translation-tone.md, translation-check.md)"
+    },
+    {
+      "id": "translate-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Review this English translation of our Japanese spec and list any mistranslated sentences.",
+      "note": "review mode"
+    },
+    {
+      "id": "translate-en-t05",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Translate the error messages in this list into Vietnamese; keep the error codes unchanged.",
+      "note": "interface text (ui-text.md)"
+    },
+    {
+      "id": "translate-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Tighten this paragraph; it is in English and should stay in English.",
+      "note": "editing, not translating: check",
+      "near": "edit"
+    },
+    {
+      "id": "translate-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Write a mail to the client asking for two more days on the delivery.",
+      "note": "new mail: mail",
+      "near": "mail"
+    },
+    {
+      "id": "translate-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Export report.docx to PDF exactly as it is.",
+      "note": "format conversion only",
+      "near": "none"
+    },
+    {
+      "id": "translate-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "このリリースノートを英語に翻訳してください。",
+      "note": "one passage (translation-tone.md, translation-check.md)"
+    },
+    {
+      "id": "translate-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "マニュアル manual_v3.md 全体をベトナム語に翻訳し、別ファイルに保存してください。見出しと表の構成は変えないでください。",
+      "note": "whole file (translate-file.md)"
+    },
+    {
+      "id": "translate-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "このベトナム語のチャットを日本語に訳してください。",
+      "note": "one passage (translation-tone.md, translation-check.md)"
+    },
+    {
+      "id": "translate-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "このベトナム語訳が原文の日本語と合っているか確認してください。訳し直しは不要です。",
+      "note": "review mode"
+    },
+    {
+      "id": "translate-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "画面のボタン名をベトナム語に訳してください：保存、キャンセル、適用。",
+      "note": "interface text (ui-text.md)"
+    },
+    {
+      "id": "translate-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "この報告書の文章を簡潔に直してください。日本語のままで結構です。",
+      "note": "editing, not translating: check",
+      "near": "edit"
+    },
+    {
+      "id": "translate-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "この仕様書から用語集を作ってください。",
+      "note": "term list: glossary",
+      "near": "glossary"
+    },
+    {
+      "id": "translate-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "この報告書を、文章はそのままで PDF に出力してください。",
+      "note": "format conversion only",
+      "near": "none"
+    }
+  ]
+}

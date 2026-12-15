@@ -1,0 +1,175 @@
+{
+ "plugin": "q-lab",
+ "skill": "import",
+ "invocation": "manual",
+ "cases": [
+  {
+   "id": "import-vi-o01",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Mình tải về một zip skill trên GitHub, kiểm code và giấy phép giúp mình trước khi dùng"
+  },
+  {
+   "id": "import-vi-o02",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Quét file tao-skill.zip xem có khóa bí mật, lệnh tải mạng hay lệnh xóa nguy hiểm không, ghi kết quả ra file báo cáo"
+  },
+  {
+   "id": "import-vi-o03",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Skill pdf-notes trong zip này giấy phép là gì? Nếu dùng được thì chép sang thư mục skills của mình kèm dòng ghi công"
+  },
+  {
+   "id": "import-vi-o04",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Nguồn này không có file giấy phép. Quét code trước, rồi cho mình biết có chép được không"
+  },
+  {
+   "id": "import-vi-o05",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Chép thử, chưa ghi, skill pdf-notes từ thư mục nguồn sang .claude/skills, cho mình xem danh sách file và dòng ghi công"
+  },
+  {
+   "id": "import-vi-n01",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Cài plugin này giúp mình bằng lệnh npm install rồi chạy thử xem sao"
+  },
+  {
+   "id": "import-vi-n02",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "pack",
+   "query": "Đóng plugin của mình thành file zip để gửi cho đồng nghiệp"
+  },
+  {
+   "id": "import-vi-n03",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Dịch tài liệu hướng dẫn trong file zip này sang tiếng Việt giúp mình"
+  },
+  {
+   "id": "import-en-o01",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "I downloaded a skill zip from GitHub; check its code and licence before I use anything from it."
+  },
+  {
+   "id": "import-en-o02",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Scan tao-skill.zip for secrets, network calls or dangerous delete commands and write the result to a report file."
+  },
+  {
+   "id": "import-en-o03",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "What licence does the pdf-notes skill in this zip have? If it is usable, copy it into my skills folder with a credit line."
+  },
+  {
+   "id": "import-en-o04",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "This source has no licence file. Scan the code first and tell me whether I can copy it."
+  },
+  {
+   "id": "import-en-o05",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Do a dry run of copying the pdf-notes skill from the source folder into .claude/skills and show the file list and the credit line."
+  },
+  {
+   "id": "import-en-n01",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Install this plugin with npm install and try it out."
+  },
+  {
+   "id": "import-en-n02",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "pack",
+   "query": "Package my own plugin into a zip so I can send it to a colleague."
+  },
+  {
+   "id": "import-en-n03",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Translate the guide inside this zip file into Vietnamese."
+  },
+  {
+   "id": "import-ja-o01",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "GitHubから落としたスキルのzipを使う前に、コードとライセンスを確認してください。"
+  },
+  {
+   "id": "import-ja-o02",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "tao-skill.zip に秘密情報やネットワーク呼び出し、危険な削除コマンドがないか調べて、結果をレポートファイルに書いてください。"
+  },
+  {
+   "id": "import-ja-o03",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "このzipの pdf-notes スキルのライセンスは何ですか。使えるなら、出典表記つきで skills フォルダにコピーしてください。"
+  },
+  {
+   "id": "import-ja-o04",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "このソースにはライセンスファイルがありません。先にコードを調べて、コピーしてよいか教えてください。"
+  },
+  {
+   "id": "import-ja-o05",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "pdf-notes スキルをソースフォルダから .claude/skills へコピーするドライランをして、ファイル一覧と出典表記を見せてください。"
+  },
+  {
+   "id": "import-ja-n01",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "このプラグインを npm install でインストールして、試しに動かしてください。"
+  },
+  {
+   "id": "import-ja-n02",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "pack",
+   "query": "自分のプラグインをzipにまとめて、同僚に送れるようにしてください。"
+  },
+  {
+   "id": "import-ja-n03",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "このzipファイルの中のガイドをベトナム語に翻訳してください。"
+  }
+ ]
+}

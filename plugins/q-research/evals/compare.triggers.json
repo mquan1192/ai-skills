@@ -1,0 +1,196 @@
+{
+ "plugin": "q-research",
+ "skill": "compare",
+ "invocation": "manual",
+ "cases": [
+  {
+   "id": "compare-vi-o01",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Mình đang chọn giữa ba công cụ quản lý công việc. Đặt tiêu chí trước (giá cho 20 người, xuất dữ liệu mở, thời gian cài đặt), rồi lập bảng, chỗ nào chưa có số liệu thì ghi chưa biết, đừng đoán."
+  },
+  {
+   "id": "compare-vi-o02",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "So sánh phương án lưu trữ đám mây và máy chủ tại chỗ cho hệ thống nội bộ. Nêu tiêu chí và mức ưu tiên trước, kết luận phải kèm bằng chứng, và cho biết mục nào chưa so sánh được vì sao."
+  },
+  {
+   "id": "compare-vi-o03",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Có hai báo cáo khảo sát của hai đơn vị khác nhau về cùng một thị trường. Hãy so sánh phương pháp, cỡ mẫu và năm khảo sát của hai nguồn trong một bảng rồi cho biết nguồn nào đáng tin hơn ở điểm nào."
+  },
+  {
+   "id": "compare-vi-o04",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Giúp mình chọn giữa thư viện A, B và C để xử lý ảnh: bảng tiêu chí trước, rồi từng ô có nguồn. Nếu có tiêu chí bắt buộc mà thư viện nào không đạt thì để lên đầu phần kết luận."
+  },
+  {
+   "id": "compare-vi-o05",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Mình có kết quả tìm hiểu về hai nhà cung cấp trong file ghi-chu.md. Hãy lập bảng so sánh theo tiêu chí do mình nêu: giá, hỗ trợ tiếng Việt, thời hạn bảo hành, và nói điều gì sẽ làm kết luận đổi."
+  },
+  {
+   "id": "compare-vi-n01",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "web",
+   "query": "Tìm trên mạng giá hiện tại của ba gói dịch vụ lưu trữ đám mây, kèm đường dẫn và ngày."
+  },
+  {
+   "id": "compare-vi-n02",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "docs",
+   "query": "Đọc thư mục hop-dong/ và cho biết điều khoản phạt chậm trễ nằm ở file nào."
+  },
+  {
+   "id": "compare-vi-n03",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Hai phiên bản của bản hướng dẫn này khác nhau từng dòng ở đâu? Liệt kê phần thêm và phần bỏ."
+  },
+  {
+   "id": "compare-vi-n04",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Dịch đoạn so sánh này sang tiếng Nhật giúp mình, giữ nguyên các con số."
+  },
+  {
+   "id": "compare-en-o01",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "I'm choosing between three task-management tools. Set the criteria first (price for 20 users, open data export, setup time), then build the table, and where there is no data write unknown instead of guessing."
+  },
+  {
+   "id": "compare-en-o02",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Compare cloud storage with an on-premises server for an internal system. State the criteria and their priority first, back the verdict with evidence, and tell me what could not be compared and why."
+  },
+  {
+   "id": "compare-en-o03",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Two survey reports from different organisations cover the same market. Compare their method, sample size and survey year in one table and tell me which source is more reliable on which point."
+  },
+  {
+   "id": "compare-en-o04",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Help me pick between libraries A, B and C for image processing: criteria table first, then a source for every cell. If a must-have criterion fails for one, put that at the top of the verdict."
+  },
+  {
+   "id": "compare-en-o05",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "My findings on two suppliers are in notes.md. Build a comparison table on the criteria I give (price, language support, warranty length) and tell me what would change the verdict."
+  },
+  {
+   "id": "compare-en-n01",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "web",
+   "query": "Search the web for the current prices of three cloud storage plans, with links and dates."
+  },
+  {
+   "id": "compare-en-n02",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "docs",
+   "query": "Read the contracts/ folder and tell me which file holds the late-delivery penalty clause."
+  },
+  {
+   "id": "compare-en-n03",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Where do the two versions of this user guide differ, line by line? List the additions and removals."
+  },
+  {
+   "id": "compare-en-n04",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Translate this comparison paragraph into Japanese and keep the numbers as they are."
+  },
+  {
+   "id": "compare-ja-o01",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "三つのタスク管理ツールから選びたいです。先に基準(20人分の料金、オープン形式での書き出し、導入にかかる日数)を決めてから表を作り、データがない欄は推測せず「不明」と書いてください。"
+  },
+  {
+   "id": "compare-ja-o02",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "社内システム向けに、クラウド保管とオンプレミスのサーバーを比較してください。基準と優先度を先に示し、結論には根拠をつけ、比べられなかった項目とその理由も教えてください。"
+  },
+  {
+   "id": "compare-ja-o03",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "同じ市場について別々の団体が出した調査報告が二つあります。調査方法、標本数、調査年を一つの表で比べ、どの点でどちらの出典が信頼できるか教えてください。"
+  },
+  {
+   "id": "compare-ja-o04",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "画像処理用のライブラリ A、B、C から選ぶのを手伝ってください。先に基準の表を作り、各欄に出典をつけてください。必須基準を満たさないものがあれば結論の先頭に書いてください。"
+  },
+  {
+   "id": "compare-ja-o05",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "二つの仕入先について調べた結果が notes.md にあります。私が挙げる基準(価格、日本語対応、保証期間)で比較表を作り、結論が変わる条件も教えてください。"
+  },
+  {
+   "id": "compare-ja-n01",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "web",
+   "query": "三つのクラウド保管プランの現在の料金を、ウェブで調べてリンクと日付つきで教えてください。"
+  },
+  {
+   "id": "compare-ja-n02",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "docs",
+   "query": "contracts/ フォルダを読んで、納期遅れの違約条項がどのファイルにあるか教えてください。"
+  },
+  {
+   "id": "compare-ja-n03",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "この利用ガイドの二つの版は、行ごとにどこが違いますか。追加と削除を挙げてください。"
+  },
+  {
+   "id": "compare-ja-n04",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "この比較の段落を英語に訳してください。数字はそのままにしてください。"
+  }
+ ]
+}

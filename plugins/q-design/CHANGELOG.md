@@ -1,0 +1,127 @@
+# Changelog — design
+
+Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
+
+## [3.0.1] - 2026-12-15
+
+### Changed
+- Bundle version 3.0.1 (first Q Kit release; 3.0.0 was not released).
+- Eye tests (greyscale, blur) and a named review pass in web / deck / print; heading spacing and two-of-three hierarchy rule; overlay for text on images; red / green never the only difference in charts.
+- Shared copies: `hooks/run-hook.sh` (Go-first block, active only next to q-core's `go/bin/q.exe`) and `lib/aiskills/` (`gorouter.py`, `auto.py go-verify`, Go line of doctor's `router` step).
+- `setup/rename-map.json`: 3.0 skill rows carry `folder` (the real folder-install folder); `setup/migrate.py`: version 1 redirects name the 3.0 skill (plugin route `/q-<plugin>:<skill>`, folder route the real folder).
+
+## [3.0.0] - not released (ships as 3.0.1)
+
+### Added
+- Skill `deck`: 16:9 slide decks as one self-contained HTML file (`templates/deck.html`: title, section, points, stats, compare, steps, closing; speaker notes that never print) printed one slide per page to PDF with the installed Edge / Chrome. `scripts/deck_check.py` checks the HTML and the PDF (rules D01–D15, D21, D22; P01–P07 of the print skill); `scripts/deck_pdf.py` measures every slide in the browser (D20 overflow), prints offline and checks the PDF; exit 3 when no browser prints here, exit 4 on a network load or code. Both scripts load `report_check.py` and `html_to_pdf.py` of the print skill by path (folder `print`, else `report`). Tests `tests/test_deck.py`, red proof `tests/red_proof_deck.py`, trigger cases `evals/deck.triggers.json`.
+
+## [2.4.0] - 2026-12-11
+
+### Added
+- Quality gates in three tiers (must / waivable with a written reason / advice) for `report` and `web`: the report rules table has a tier column; web gates get IDs W1–W8, E1–E6, L1–L6; old names "Effects gate n" / "Landing gate n" stay as aliases until 2.5.0. `tests/test_gate_tiers.py` keeps the tables and `report_check.py` in step.
+- Skill `report`: fixed part order per report type and a meta block (`report-structure.md`); status symbols always with a word; closed class set for the HTML templates. `report_check.py` rules H13–H17 and waivers (`<meta name="report-check-waive">`, reason of at least 10 characters).
+- Skill `web`: `scripts/render_check.py` renders a local HTML file at 375 / 768 / 1280 px and reports horizontal overflow (R01) and script or resource errors (R02); standard library, offline, local files only.
+- Skill `web`: `ui_lint.py` gains QL23 (hard-coded colour when tokens exist), QL24 (`100vw` overflow), QL25 (`:hover` without `:focus-visible`); 25 rules.
+- Skill `web`: anti-patterns AP-19–AP-39 and a product-swap test; UI audit gains a redesign contract and a fresh-context reviewer (FULL QA only).
+- Skill `web`: motion limits by element type; CJK and Vietnamese UI text; edge-case matrix per component; colour as background + text pairs; `oklch()`, `light-dark()`, `:has()`, `content-visibility` with fallbacks; a supported-browser policy line.
+- Skill `chart`: choose the form first, one accent per chart, a stat tile holds only the number.
+
+### Changed
+- Version 2.4.0, the bundle version (`.claude-plugin/marketplace.json`).
+- Report templates `report.html` and `one-page.html`: meta block, `data-part` marks, symbols with words, no inline style.
+
+### Known limits
+- `render_check.py` and `html_to_pdf.py` need a headless Edge / Chrome that renders; where the browser prints nothing, the browser tests are skipped and `render_check.py` exits 3 with one line (it probes the browser once; no false `FAIL R03`).
+
+## [2.3.1] - 2026-12-10
+
+### Added
+- Skill `diagram`: optional node key `tone` (`blue`, `green`, `purple`, `amber`, `rose`, `teal`) colours a node in SVG, draw.io and Mermaid flow / block / state output; an unknown tone is error S03. Without `tone` the output is byte for byte the same as 2.3.0. `references/spec.md` gives one tone per plugin.
+
+### Changed
+- Version 2.3.1, the bundle version (`.claude-plugin/marketplace.json`).
+- README (VI / EN) rewritten to the plugin template `tools/templates/readme/`: plugin card, examples, how it works inside, parts, install / check / uninstall. Text that did not fit in 12 KB moved, unchanged in meaning, to `docs/details.md` / `docs/details.en.md`; figures in `docs/img/` (spec `.json` next to each SVG). Links to the automatic reminders point to `docs/guide/auto.md` of the repository.
+- `tests/test_skill_structure.py`: the README test follows the new template (headings 🪪, 🔬, ✅; at most 12 KB) instead of the old "Part 1" heading.
+- No other change in the skills, scripts or hooks.
+
+## [2.3.0] - 2026-12-09
+
+### Added
+- Hook `auto.py` (SessionStart, UserPromptSubmit, PostToolUse, PostToolUseFailure on Bash): at most one short reminder line per turn that names the right `/<plugin>:<skill>`. Nine items, one switch each; the smallest number wins. Silent for sub-agents, when the plugin or file an item needs is missing, on any error, and after 2 seconds. Never blocks, never uses the network, never stores a prompt. Switch files `ai-skills.auto.json` (user and project; "off" wins); state under `AI_SKILLS_STATE_DIR` or `~/.claude/ai-skills/state`. A chat request such as "auto status" shows or changes the switches; `lib/aiskills/auto.py status|on|off` does the same.
+- Design chain (`auto_chain.py`, `auto.chain.json`): a design request opens a 10-step chain; the reminder line names the next step whose plugin is installed and skips the rest. Compact keeps the chain, `/clear` ends it.
+- `doctor.py`: checks D5 and D6 and group `auto` (the switch files, the hook entries of `hooks.json`); group `rename` prints old → new skill names.
+- `docs/maintainers/COMMON-RULES.md` and `tools/rules_check.py` (run by `check.py`; `--strict` with `--release`): one standard sentence for each common rule of the skills.
+
+### Changed
+- Version 2.3.0, the bundle version.
+- Skills `web`, `report`, `chart`, `diagram` use the standard sentences of `COMMON-RULES.md`; descriptions unchanged.
+- No skill renamed in this plugin.
+
+## [2.2.1] - 2026-12-09
+
+### Added
+- `lib/aiskills/doctor.py` (shared): new check group `dup` reports one thing at work twice. D1: an old version 1 skill that is not a redirect (redirect skills give one INFO line that suggests `migrate.py --drop-redirects`); D2: the plugin is enabled and its skill folders are also copied into the project; D3: an old hook in `.claude/hooks/` or in a command of `.claude/settings.json`; D4: a hook script of an enabled plugin also called from `.claude/settings.json`. `lib/aiskills/couplings.json` lists the hook scripts of each plugin for this check.
+
+### Changed
+- Version 2.2.1, the bundle version (`.claude-plugin/marketplace.json`).
+- Line endings: every text file now uses LF (`lib/aiskills/installer_core.py` had CRLF); `MANIFEST.json` rebuilt.
+- Upgrade routes from version 1, 2.0.0, 2.1.0 and 2.2.0 are tested (`tools/tests/test_upgrade_paths.py`) and described in `UPGRADING.md` at the repository root.
+
+### Fixed
+- `setup/migrate.py` (shared): the report of a package that moves to a plugin (route `plugin`, `writing-style`) now ends with "Install the <package> plugin in Claude Code (/plugin install) after this step"; before, it said there was nothing to do and the project was left without the skill.
+
+## [2.2.0] - 2026-12-09
+
+### Added
+- Skill `chart` (`/design:chart`; folder install `/design-chart`): one chart from a CSV or Excel file, with the numbers taken only from the file. Types: bar, line, stacked, compare (before / after) and kpi (against a target) as static SVG; pie and Gantt as a native Excel chart. SVG is the default and needs nothing beyond the standard library (it is drawn by `svg_chart.py` of the `report` skill). A native Excel chart (`--out x.xlsx`) is made only when `openpyxl` is already installed; without it the script says so on its first line and writes the SVG instead (pie and Gantt stop with exit 3). Nothing is installed or downloaded. An empty or non-numeric cell stops the script with its row number; every chart carries a source note. Tests: `tests/test_chart.py` on fake data in `evals/data/`; trigger cases in `evals/chart.triggers.json`, Vietnamese, English and Japanese, with cases close to `report` and `web`.
+- Skill `diagram` (`/design:diagram`; folder install `/design-diagram`): one diagram from a small JSON spec that Claude writes; `scripts/diagram.py` lays it out, checks it and writes the files, using the standard library only. Types: flow, block (with groups), sequence and state; at most 9 nodes and 12 edges per diagram. Outputs, chosen by the `--out` extension and sharing one layout: `.svg` (fonts Segoe UI / Yu Gothic UI), `.drawio` (same positions, for design documents), `.md` (one Mermaid block for Markdown files) and `.mmd`. A label is at most 40 characters and 2 lines; longer content goes into `items`, drawn as a list in the node. Before writing, the layout is checked for overlapping nodes, edges over nodes, overlapping labels and edges sharing a line; any problem stops the script with a rule code and a fix, and nothing is written. Summary first (at most 40 lines), `--json`, `--dry-run`, `--example <type>`; exit 0 / 1 (spec or layout problem) / 2 (usage). Tests: `tests/test_diagram.py` (rules red then green, broken copies of the script caught); trigger cases in `evals/diagram.triggers.json`.
+
+### Changed
+- `diagram` description adds the words flowchart and README.
+- `THIRD-PARTY-NOTICES.md`: the licences of archify and diagram-design are now read from the LICENSE / NOTICE files of the studied copies.
+- README (VI / EN) rewritten for 2.2.0.
+- Each plugin zip now carries the repository `LICENSE` (Apache 2.0) at its top folder.
+
+### Fixed
+- Uninstall removes the plugin block from `CLAUDE.md` without leaving a spare blank line (shared installer core).
+
+## [2.1.0] - unreleased
+
+### Changed
+- The installer also tries `$AI_SKILLS_PYTHON` (an absolute path to an existing file) after the command the project already uses, before `python`, `python3` and `py -3`.
+
+### Added
+- Portable package `ai-skills-v2.1.0-portable.zip` (Windows x64): the official embeddable Python 3.12 from python.org (SQLite FTS5), the 4 plugin zips and `install-all.cmd` (all plugins or some, dry run first); nothing to install, no admin rights. It replaces the per-plugin `<plugin>-v2.1.0-portable.zip` of the first 2.1.0 build. See the root README.
+
+### Fixed
+- Installer: an update that changes no installed file (a new version with the same files) now writes the install record with the new version and reports it (`<state folder>/install-record.json: version <old> -> <new>`); before, the record kept naming the old version.
+
+## [2.0.0] - unreleased
+
+### Changed
+- Breaking: the v1 bundle `webdesign-skill-bundle` becomes the plugin `design` of the `ai-skills` marketplace. The skill `q-webdesign` is now the skill `web` of that plugin: `/design:web` after a plugin install, `/design-web` after a folder install (`setup/install.py` writes the folder name into the `name` line of the installed `SKILL.md`). Skill, hook and document names follow the v2 naming rules.
+- The plugin is a group of design skills, each called on its own (`/design:<skill>`) and loading only its own files; this release has `web` and `report`.
+- The CSS class prefix `q-fx-*` and the custom properties `--q-*` in `tokens/`, `examples/` and `references/` stay unchanged: they are names in your own code, not the skill name.
+- `SKILL.md`: English body of 6.1 KB (was 7.8 KB); frontmatter description in Vietnamese, English and Japanese keywords (442 characters); the mode table lists what to read first and what to read next.
+- Script commands now work from the project root: `python "<skill dir>/scripts/ui_lint.py" PATH` (and `contrast_gate.py`), where `<skill dir>` is the "Base directory" Claude Code shows when the skill loads, instead of paths relative to the skill folder; no install-time rewriting of the Python command.
+- Reference files over 8 KB were split: `effects-catalog.md` into `effects-catalog.md`, `effects-components.md`, `effects-landing.md`; `screens-devices.md` into `screens-devices.md`, `screens-landing.md`. `references/worked-examples/sample-app.md` is now `references/worked-sample-app.md` (references stay one level deep).
+- `references/source-findings.md` is a short provenance note; references to the unpublished study material (file paths, packages, route ids) were removed from the references and patterns.
+- Landing example and reference: section ids and labels use neutral wording (`reviews`, `user quotes`, `partner logos`); no behaviour change.
+- README in two languages (`README.md` Vietnamese, `README.en.md` English), each with a quick part and a details part. Limits moved to `docs/limitations.md`; idea sources to `THIRD-PARTY-NOTICES.md` in the plugin folder.
+
+### Added
+- Skill `report` (`/design:report`; folder install `/design-report`): design and check of printed reports. Report types (one-page, status, technical, data), page set-up and print CSS, tables and numbers, static charts, quality gates; two self-contained HTML templates (`report.html`, `one-page.html`); print tokens `tokens/report-tokens.json` that reuse the light palette of `web`. Output formats: HTML and PDF.
+- `skills/report/scripts/html_to_pdf.py`: prints a local HTML file to PDF with the Edge, Chrome or Chromium already installed (headless, throw-away profile, no download); exit 3 when no browser is found.
+- `skills/report/scripts/report_check.py`: structure check of HTML (rules H01–H12) and PDF (P01–P07: pages, language, title, embedded fonts, tagging, missing glyphs); FAIL / CHECK lines, exit 1 on FAIL.
+- `skills/report/scripts/svg_chart.py`: bar, grouped bar, line and stacked-bar charts as static SVG from CSV; numbers only from the file, line number on a bad cell, source note on every chart.
+- `tests/test_report.py` (structure, token sync with `web`, every checker rule, chart script, PDF export when a browser is present) and `tests/report_triggers.json` (activation prompts in Vietnamese, English and Japanese for a manual run).
+- `tests/test_ui_lint.py`: every rule QL01–QL22 with a minimal failing input, options and exit codes, the shipped examples and tokens as a clean case, `contrast_gate.py` smoke, and a red proof (broken copies of `ui_lint.py` must be caught).
+- `setup/install.py` and `tests/test_install.py`: folder install on the shared installer core (dry run, apply, uninstall, rollback, adopt). Installer messages come from the string tables `i18n/vi.json`, `en.json`, `ja.json` and the core tables.
+
+### Removed
+- `LIMITATIONS.md`, `TODO.md`, `SECURITY.md` of the v1 bundle (limits are in `docs/limitations.md`; security notes are in the README, section "Safety"), `install.py` of v1 (replaced by `setup/install.py`), the per-bundle `tools/` copies (the repository `tools/` replace them), the `--personal` option (use the plugin install).
+- The shared word-list scanner is no longer part of the plugin; the repository `tools/scan_terms.py` does that job.
+
+### Migration
+- Old names and their new names: `setup/rename-map.json` (rows with package `design` or `*`).
+- Old skill names keep working through redirect skills created by the migrate step, until 3.0.0.

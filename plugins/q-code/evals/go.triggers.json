@@ -1,0 +1,175 @@
+{
+  "plugin": "q-code",
+  "skill": "go",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "go-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Thêm một hàm đọc file cấu hình vào module Go, bọc lỗi bằng %w và chạy gofmt, go vet, go test.",
+      "on_topic": true
+    },
+    {
+      "id": "go-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Hàm Go này gọi HTTP mà không có context, hãy sửa để nhận context và hủy được, đừng thêm module mới.",
+      "on_topic": true
+    },
+    {
+      "id": "go-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Dự án Go báo gofmt -l ra vài file, hãy định dạng lại và chạy go vet cùng go test ngoại tuyến.",
+      "on_topic": true
+    },
+    {
+      "id": "go-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Viết test dạng bảng cho hàm phân tích chuỗi trong Go, so sánh lỗi bằng errors.Is.",
+      "on_topic": true
+    },
+    {
+      "id": "go-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Rà lại các goroutine trong gói này xem có chỗ nào không dừng được, rồi chạy go test.",
+      "on_topic": true
+    },
+    {
+      "id": "go-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "Đo và tối ưu hàm Go này vì nó quá chậm với dữ liệu lớn."
+    },
+    {
+      "id": "go-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Chuyển công cụ dòng lệnh từ Python sang Go và so kết quả trên cùng đầu vào."
+    },
+    {
+      "id": "go-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Cửa sổ đăng nhập báo lỗi lạ mà mình chưa rõ nguyên nhân."
+    },
+    {
+      "id": "go-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Add a function that reads a config file to this Go module, wrap errors with %w and run gofmt, go vet and go test.",
+      "on_topic": true
+    },
+    {
+      "id": "go-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "This Go function makes an HTTP call without a context; make it take a context and be cancellable, no new module.",
+      "on_topic": true
+    },
+    {
+      "id": "go-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "gofmt -l lists a few files in this Go project; format them and run go vet and go test offline.",
+      "on_topic": true
+    },
+    {
+      "id": "go-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Write table-driven tests for the string-parsing function in Go and compare errors with errors.Is.",
+      "on_topic": true
+    },
+    {
+      "id": "go-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Review the goroutines in this package for any that cannot stop, then run go test.",
+      "on_topic": true
+    },
+    {
+      "id": "go-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "Measure and optimize this Go function; it is too slow on big data."
+    },
+    {
+      "id": "go-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Move the command-line tool from Python to Go and compare results on the same inputs."
+    },
+    {
+      "id": "go-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "The login window shows a strange error and I do not know why."
+    },
+    {
+      "id": "go-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このGoモジュールに設定ファイルを読む関数を追加し、エラーを%wで包んで、gofmt、go vet、go testを実行してください。",
+      "on_topic": true
+    },
+    {
+      "id": "go-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このGo関数はcontextなしでHTTPを呼んでいます。contextを受け取りキャンセルできるように直してください。新しいモジュールは追加しないでください。",
+      "on_topic": true
+    },
+    {
+      "id": "go-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "Goプロジェクトでgofmt -lが数ファイルを出力します。整形して、オフラインでgo vetとgo testを実行してください。",
+      "on_topic": true
+    },
+    {
+      "id": "go-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "Goの文字列解析関数にテーブル駆動テストを書き、エラーはerrors.Isで比較してください。",
+      "on_topic": true
+    },
+    {
+      "id": "go-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このパッケージのgoroutineに止められないものがないか確認し、go testを実行してください。",
+      "on_topic": true
+    },
+    {
+      "id": "go-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "このGo関数が大きなデータで遅いので、計測して最適化してください。"
+    },
+    {
+      "id": "go-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "コマンドラインツールをPythonからGoへ移し、同じ入力で結果を比較してください。"
+    },
+    {
+      "id": "go-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "ログイン画面で原因不明のエラーが出ます。"
+    }
+  ]
+}

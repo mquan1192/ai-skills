@@ -1,99 +1,131 @@
 {
  "type": "block",
- "title": "Sáu gói trong một phiên Claude Code",
+ "title": "Q Kit: 11 gói trong một phiên Claude Code",
  "direction": "TB",
  "lang": "vi",
  "groups": [
   {
-   "id": "work",
-   "label": "Làm việc: quy trình, thiết kế, code"
+   "id": "core",
+   "label": "Lõi: luôn bật, chỉ gõ tay"
   },
   {
-   "id": "help",
-   "label": "Hỗ trợ: tri thức, văn phong, soát"
+   "id": "work",
+   "label": "Làm việc hằng ngày"
+  },
+  {
+   "id": "extra",
+   "label": "Tắt mặc định: cần công cụ ngoài"
   }
  ],
  "nodes": [
   {
-   "id": "code",
-   "label": "code",
+   "id": "core",
+   "label": "q-core",
    "items": [
-    "debug, change",
-    "script"
+    "router hook: 1 tiến trình",
+    "help, setup, doctor, status"
    ],
-   "tone": "teal",
+   "tone": "amber",
+   "group": "core"
+  },
+  {
+   "id": "lab",
+   "label": "q-lab",
+   "items": [
+    "new, lint, eval",
+    "import, pack"
+   ],
+   "tone": "rose",
+   "group": "core"
+  },
+  {
+   "id": "kb",
+   "label": "q-kb",
+   "items": [
+    "search, update",
+    "index, request"
+   ],
+   "tone": "blue",
    "group": "work"
   },
   {
    "id": "flow",
-   "label": "flow",
+   "label": "q-flow",
    "items": [
-    "card, kiểm, review",
-    "phát hành"
+    "card: gate, review",
+    "lead, team"
    ],
    "tone": "green",
    "group": "work"
   },
   {
-   "id": "design",
-   "label": "design",
+   "id": "write",
+   "label": "q-write",
    "items": [
-    "web, report",
-    "chart, diagram"
+    "edit, translate, mail",
+    "report, present, digest…"
    ],
-   "tone": "amber",
+   "tone": "purple",
+   "group": "work"
+  },
+  {
+   "id": "design",
+   "label": "q-design",
+   "items": [
+    "web, deck, print",
+    "chart, diagram, extract"
+   ],
+   "tone": "teal",
    "group": "work"
   },
   {
    "id": "review",
-   "label": "review",
+   "label": "q-review",
    "items": [
-    "soát thiết kế",
-    "soát code"
-   ],
-   "tone": "rose",
-   "group": "help"
-  },
-  {
-   "id": "kb",
-   "label": "kb",
-   "items": [
-    "tra cứu kèm nguồn",
-    "giữ KB khớp tài liệu"
+    "code, design, doc",
+    "chỉ đọc"
    ],
    "tone": "blue",
-   "group": "help"
+   "group": "work"
   },
   {
-   "id": "ws",
-   "label": "writing-style",
+   "id": "code",
+   "label": "q-code",
    "items": [
-    "văn phong, dịch",
-    "tóm tắt, biên bản"
+    "change, debug, perf",
+    "script, rust, go, port"
    ],
-   "tone": "purple",
-   "group": "help"
+   "tone": "green",
+   "group": "work"
+  },
+  {
+   "id": "extra",
+   "label": "q-research · q-motion · q-video",
+   "items": [
+    "research: docs, web, compare, brief",
+    "motion: gsap",
+    "video: script, cut, subtitle, render"
+   ],
+   "tone": "rose",
+   "group": "extra"
   }
  ],
  "edges": [
   {
    "from": "flow",
-   "to": "ws",
-   "label": "báo cáo",
+   "to": "write",
    "style": "dashed"
   },
   {
    "from": "flow",
    "to": "kb",
-   "label": "tra sự kiện",
    "style": "dashed"
   },
   {
    "from": "design",
-   "to": "ws",
-   "label": "lời văn",
+   "to": "write",
    "style": "dashed"
   }
  ],
- "note": "Nét đứt: gói ở trên giao một bước cho gói ở dưới khi gói đó có mặt"
+ "note": "Nét đứt: q-flow giao lời báo cáo cho q-write và tra sự kiện ở q-kb; q-design giao lời văn cho q-write, khi gói đó có mặt"
 }

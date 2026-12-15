@@ -57,7 +57,7 @@ python -I -B tools/evals/trigger_eval.py validate
    is an estimate (default 25,000 input tokens per run); measure one run and pass `--tokens-per-run`.
 3. One plugin or one language first:
    ```
-   python -I -B tools/evals/trigger_eval.py run --yes --plugin kb --lang ja --runs 1 --out <outside the repo>/kb-ja.jsonl
+   python -I -B tools/evals/trigger_eval.py run --yes --plugin q-kb --lang ja --runs 1 --out <outside the repo>/kb-ja.jsonl
    ```
 4. Full run, then the summary again from the file:
    ```

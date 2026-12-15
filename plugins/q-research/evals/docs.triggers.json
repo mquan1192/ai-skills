@@ -1,0 +1,196 @@
+{
+ "plugin": "q-research",
+ "skill": "docs",
+ "invocation": "manual",
+ "cases": [
+  {
+   "id": "docs-vi-o01",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Trong thư mục policy/ và handbook/ có nói thời hạn lưu hồ sơ nhân sự là bao lâu không? Cho mình xem file nào, mục nào, và nếu hai nơi ghi khác nhau thì báo luôn."
+  },
+  {
+   "id": "docs-vi-o02",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Mình có 6 file biên bản họp quý 3 trong thư mục minutes/. Tìm giúp mọi chỗ nhắc tới việc dời ngày phát hành, ghi rõ file và dòng, đừng sửa file nào."
+  },
+  {
+   "id": "docs-vi-o03",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Đọc spec/api-v2.md và spec/api-v3.md rồi cho biết các mã lỗi nào chỉ có ở v3. Cái nào suy ra thì ghi là suy luận, cái nào tài liệu nói thẳng thì dẫn mục."
+  },
+  {
+   "id": "docs-vi-o04",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Từ bộ tài liệu trong docs/design/ hãy trả lời: module xuất báo cáo gọi những dịch vụ nào? Chỗ nào tài liệu không nói thì ghi là không tìm thấy, đừng đoán."
+  },
+  {
+   "id": "docs-vi-o05",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Tra giúp trong thư mục contracts/ xem điều khoản gia hạn tự động có ở hợp đồng nào, kèm số trang. Chỉ đọc thôi, không đổi tên hay di chuyển file."
+  },
+  {
+   "id": "docs-vi-n01",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "web",
+   "query": "Tìm trên mạng xem bản phát hành mới nhất của thư viện phân tích CSV đã sửa lỗi gì, kèm đường dẫn nguồn."
+  },
+  {
+   "id": "docs-vi-n02",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Viết giúp mình hàm Python đọc file CSV rồi gom nhóm theo cột khu vực và cộng tổng doanh thu."
+  },
+  {
+   "id": "docs-vi-n03",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Sửa lỗi chính tả và giọng văn trong file README.md của mình cho gọn hơn, được ghi đè trực tiếp."
+  },
+  {
+   "id": "docs-vi-n04",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "brief",
+   "query": "Gộp ba ghi chú nghiên cứu này thành bản tóm tắt một trang cho sếp, kết luận để lên đầu."
+  },
+  {
+   "id": "docs-en-o01",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Do the files under policy/ and handbook/ say how long personnel records are kept? Show me which file and which section, and flag it if the two places disagree."
+  },
+  {
+   "id": "docs-en-o02",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "I have six Q3 meeting-minutes files in minutes/. Find every mention of moving the release date, with file and line, and don't modify anything."
+  },
+  {
+   "id": "docs-en-o03",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Read spec/api-v2.md and spec/api-v3.md and tell me which error codes exist only in v3. Mark what you infer as an inference and cite the section where the spec says it outright."
+  },
+  {
+   "id": "docs-en-o04",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "From the documents in docs/design/, answer this: which services does the report-export module call? Where the documents are silent, say not found; don't guess."
+  },
+  {
+   "id": "docs-en-o05",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Check the contracts/ folder for the clause on automatic renewal, which contracts have it, with page numbers. Read-only: no renaming or moving files."
+  },
+  {
+   "id": "docs-en-n01",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "web",
+   "query": "Search the web for what the newest release of the CSV parsing library fixed, with links to the sources."
+  },
+  {
+   "id": "docs-en-n02",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Write me a Python function that reads a CSV, groups by the region column and sums revenue."
+  },
+  {
+   "id": "docs-en-n03",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Proofread my README.md and tighten the tone; go ahead and overwrite the file."
+  },
+  {
+   "id": "docs-en-n04",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "brief",
+   "query": "Turn these three research notes into a one-page brief for my manager with the conclusion on top."
+  },
+  {
+   "id": "docs-ja-o01",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "policy/ と handbook/ のフォルダに、人事記録の保存期間が書いてありますか。ファイル名と節を示してください。二か所で記述が違う場合はそれも教えてください。"
+  },
+  {
+   "id": "docs-ja-o02",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "minutes/ に第3四半期の議事録が6本あります。リリース日の延期に触れている箇所をすべて、ファイルと行番号つきで探してください。ファイルは変更しないでください。"
+  },
+  {
+   "id": "docs-ja-o03",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "spec/api-v2.md と spec/api-v3.md を読んで、v3 にだけあるエラーコードを挙げてください。推測した部分は推測と書き、仕様に明記されている部分は節を示してください。"
+  },
+  {
+   "id": "docs-ja-o04",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "docs/design/ の資料から、レポート出力モジュールが呼び出すサービスを答えてください。資料に書かれていない点は「見つからない」と書き、推測しないでください。"
+  },
+  {
+   "id": "docs-ja-o05",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "contracts/ フォルダの中で、自動更新条項がある契約書とそのページ番号を調べてください。読み取りだけで、ファイル名の変更や移動はしないでください。"
+  },
+  {
+   "id": "docs-ja-n01",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "web",
+   "query": "CSV解析ライブラリの最新リリースで何が修正されたか、ウェブで調べて出典のリンクもつけてください。"
+  },
+  {
+   "id": "docs-ja-n02",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "CSVファイルを読み込んで地域列ごとに売上を合計する Python の関数を書いてください。"
+  },
+  {
+   "id": "docs-ja-n03",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "README.md の誤字を直して文章を短くしてください。そのまま上書きして構いません。"
+  },
+  {
+   "id": "docs-ja-n04",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "brief",
+   "query": "この三つの調査メモを、結論を先頭にした部長向けの一枚の要約にまとめてください。"
+  }
+ ]
+}

@@ -10,8 +10,8 @@ Trang Releases trên GitHub có hai gói cả bộ:
 
 | Gói | Dùng khi |
 |---|---|
-| `ai-skills-v2.3.1.zip` | Máy đã có Python. Cả repo: 6 gói, danh sách marketplace, công cụ kiểm. Đây cũng là gói để chia sẻ qua git |
-| `ai-skills-v2.3.1-portable.zip` | Máy Windows x64 không có Python: một Python nhúng + 6 zip gói + `install-all.cmd` (mục "Gói portable và hook trên Windows" ở dưới) |
+| `ai-skills-v3.0.1.zip` | Máy đã có Python. Cả repo: 6 gói, danh sách marketplace, công cụ kiểm. Đây cũng là gói để chia sẻ qua git |
+| `ai-skills-v3.0.1-portable.zip` | Máy Windows x64 không có Python: một Python nhúng + 6 zip gói + `install-all.cmd` (mục "Gói portable và hook trên Windows" ở dưới) |
 
 Cài kiểu chép thư mục: tải zip của gói ở trang Releases rồi chạy `python setup/install.py --target <thư mục dự án>` (chạy thử), thêm `--apply` để ghi. Riêng `writing-style` chưa có bộ cài: chép thư mục skill (README của gói, mục Cài). `code` và `review` chưa có bộ cài kiểu thư mục: dùng bằng plugin.
 
@@ -71,14 +71,14 @@ Nhóm `auto` báo file bật / tắt `ai-skills.auto.json` hỏng hoặc có kh�
 
 ## Gói portable và hook trên Windows
 
-`ai-skills-v2.3.1-portable.zip` chứa một thư mục `python/` (Python nhúng chính thức 3.12 của python.org, SQLite FTS5, giấy phép PSF trong `THIRD-PARTY-NOTICES.txt` và `python/LICENSE.txt`), 6 zip gói (`code`, `design`, `flow`, `kb`, `review`, `writing-style`; trùng từng byte với zip lẻ của bản phát hành), `install-all.cmd` và `PORTABLE.txt`. Không cần cài Python, không cần quyền admin.
+`ai-skills-v3.0.1-portable.zip` chứa một thư mục `python/` (Python nhúng chính thức 3.12 của python.org, SQLite FTS5, giấy phép PSF trong `THIRD-PARTY-NOTICES.txt` và `python/LICENSE.txt`), 6 zip gói (`code`, `design`, `flow`, `kb`, `review`, `writing-style`; trùng từng byte với zip lẻ của bản phát hành), `install-all.cmd` và `PORTABLE.txt`. Không cần cài Python, không cần quyền admin.
 
 1. Giải nén vào một thư mục cố định (dự án sẽ gọi Python ở đó).
 2. Chạy thử: `install-all.cmd --target <thư mục dự án> kb flow design writing-style` (các gói có bộ cài) hoặc `install-all.cmd --target <thư mục dự án> kb flow` (chỉ một số gói). `code` và `review` dùng bằng plugin, nên đừng đưa vào lệnh này. Lệnh tự dùng Python đi kèm (đặt `AI_SKILLS_PYTHON` cho lần chạy nếu chưa có), kiểm SHA-256 từng zip gói rồi gọi bộ cài của từng gói; `writing-style` được chép thư mục skill vào `.claude/skills/`.
 3. Xem kế hoạch, chạy lại với `--apply` để ghi. Gỡ: `--uninstall --apply`. Chỉ một gói thì tham số khác được chuyển nguyên cho bộ cài của gói đó, ví dụ `install-all.cmd --target <thư mục dự án> flow --mode team --init-data`.
 4. Để hook và cửa sổ lệnh mới dùng Python này: `setx AI_SKILLS_PYTHON "<thư mục>\python\python.exe"`.
 
-Chạy `migrate.py` bằng Python đi kèm, từ thư mục đã giải nén: `python\python.exe -I -B plugins\<gói>-v2.3.1\setup\migrate.py --target <thư mục dự án>` (chạy thử; thêm `--apply` để ghi). Thư mục `plugins\<gói>-v2.3.1\` có sau khi `install-all.cmd` chạy cho gói đó (chạy thử cũng tạo). Nếu thư mục này bị sửa (file đổi hoặc thêm), bộ cài dừng và báo file lệch `MANIFEST.json`: xóa thư mục đó rồi chạy lại.
+Chạy `migrate.py` bằng Python đi kèm, từ thư mục đã giải nén: `python\python.exe -I -B plugins\<gói>-v3.0.1\setup\migrate.py --target <thư mục dự án>` (chạy thử; thêm `--apply` để ghi). Thư mục `plugins\<gói>-v3.0.1\` có sau khi `install-all.cmd` chạy cho gói đó (chạy thử cũng tạo). Nếu thư mục này bị sửa (file đổi hoặc thêm), bộ cài dừng và báo file lệch `MANIFEST.json`: xóa thư mục đó rồi chạy lại.
 
 **Hook trên Windows** (lệnh hook của gói: `bash ".../hooks/run-hook.sh" <script>`; đã thử 02/12/2026, Windows 10):
 

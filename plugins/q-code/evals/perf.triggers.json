@@ -1,0 +1,217 @@
+{
+  "plugin": "q-code",
+  "skill": "perf",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "perf-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Hàm xử lý báo cáo của mình mất 12 giây cho 50.000 dòng, mình muốn nó dưới 2 giây, hãy đo rồi tối ưu."
+    },
+    {
+      "id": "perf-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "API trả danh sách đơn hàng rất chậm, giúp mình tìm chỗ tốn thời gian và làm nó nhanh hơn có số liệu trước và sau."
+    },
+    {
+      "id": "perf-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Chương trình ngốn bộ nhớ khi đọc file CSV lớn, hãy đo mức dùng bộ nhớ và giảm xuống."
+    },
+    {
+      "id": "perf-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Vòng lặp xử lý ảnh chạy quá chậm, hãy đo thời gian chạy rồi cho biết đoạn nào là điểm nghẽn."
+    },
+    {
+      "id": "perf-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Mình nghi truy vấn này chậm, hãy lập mốc đo trước rồi tối ưu từng thay đổi một và so sánh."
+    },
+    {
+      "id": "perf-vi-o06",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Script build mất gần 10 phút, cần rút ngắn mà vẫn phải có số đo chứng minh."
+    },
+    {
+      "id": "perf-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Ứng dụng bị treo khi bấm lưu, mình chưa biết nguyên nhân, tìm lỗi giúp mình."
+    },
+    {
+      "id": "perf-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "change",
+      "query": "Thêm trường email vào form đăng ký theo ticket đã mô tả."
+    },
+    {
+      "id": "perf-vi-n09",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "script",
+      "query": "Hãy viết một script đếm số dòng trùng trong file đơn hàng mỗi ngày."
+    },
+    {
+      "id": "perf-vi-n10",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Giải thích khác nhau giữa mảng và danh sách liên kết cho người mới học."
+    },
+    {
+      "id": "perf-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "My report function takes 12 seconds for 50,000 rows and I want it under 2 seconds; measure it and speed it up."
+    },
+    {
+      "id": "perf-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "The order-list endpoint is very slow; find where the time goes and make it faster with before and after numbers."
+    },
+    {
+      "id": "perf-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "This program uses far too much memory when reading a big CSV file; measure the usage and bring it down."
+    },
+    {
+      "id": "perf-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "The image-processing loop is too slow; time it and tell me which part is the bottleneck."
+    },
+    {
+      "id": "perf-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "I suspect this query is slow; take a baseline first, then optimize one change at a time and compare."
+    },
+    {
+      "id": "perf-en-o06",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Our build script takes almost 10 minutes; shorten it and prove the gain with measurements."
+    },
+    {
+      "id": "perf-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "The app freezes when I click save and I do not know why; find the cause."
+    },
+    {
+      "id": "perf-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "change",
+      "query": "Add an email field to the sign-up form as described in the ticket."
+    },
+    {
+      "id": "perf-en-n09",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "script",
+      "query": "Write a script that counts duplicate rows in the orders file every morning."
+    },
+    {
+      "id": "perf-en-n10",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Explain the difference between an array and a linked list for a beginner."
+    },
+    {
+      "id": "perf-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "レポート生成の関数が5万行で12秒かかります。2秒以内にしたいので、計測してから高速化してください。"
+    },
+    {
+      "id": "perf-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "注文一覧のAPIがとても遅いので、時間がかかっている箇所を見つけて、前後の数値付きで速くしてください。"
+    },
+    {
+      "id": "perf-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "大きなCSVを読むとメモリを使いすぎます。使用量を計測して減らしてください。"
+    },
+    {
+      "id": "perf-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "画像処理のループが遅すぎるので、実行時間を測ってボトルネックを教えてください。"
+    },
+    {
+      "id": "perf-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "このクエリが遅い気がします。まず基準値を測り、変更を一つずつ入れて比較してください。"
+    },
+    {
+      "id": "perf-ja-o06",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "ビルドスクリプトが10分近くかかります。計測で効果を示しながら短縮してください。"
+    },
+    {
+      "id": "perf-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "保存ボタンを押すとアプリが固まりますが原因が分かりません。原因を調べてください。"
+    },
+    {
+      "id": "perf-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "change",
+      "query": "チケットの説明どおり、登録フォームにメール欄を追加してください。"
+    },
+    {
+      "id": "perf-ja-n09",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "script",
+      "query": "毎朝、注文ファイルの重複行を数えるスクリプトを作ってください。"
+    },
+    {
+      "id": "perf-ja-n10",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "配列と連結リストの違いを初心者向けに説明してください。"
+    }
+  ]
+}

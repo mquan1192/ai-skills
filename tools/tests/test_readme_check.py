@@ -18,15 +18,15 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from helpers import ROOT, TOOLS, read, replace_in, run_tool, temp_dir, write  # noqa: E402
 
 VERSION = "2.3.0"
-ROOT_VI = ("Tiếng Việt · [English](README.en.md)\n\n# ai-skills: 2 gói skill\n\nPhiên bản %s · Gói: `kb`, `flow`.\n\n"
+ROOT_VI = ("Tiếng Việt · [English](README.en.md)\n\n# ai-skills: 2 gói skill\n\nPhiên bản %s · Gói: `q-kb`, `q-flow`.\n\n"
            "## ⏱️ Tóm tắt 2–3 phút\n\nBộ này gồm hai gói.\n\n## 🧩 Các gói\n\n| Gói | Việc |\n|---|---|\n"
-           "| `kb` | tra cứu |\n" % VERSION)
-ROOT_EN = ("[Tiếng Việt](README.md) · English\n\n# ai-skills: 2 plugins\n\nVersion %s · Plugins: `kb`, `flow`.\n\n"
+           "| `q-kb` | tra cứu |\n" % VERSION)
+ROOT_EN = ("[Tiếng Việt](README.md) · English\n\n# ai-skills: 2 plugins\n\nVersion %s · Plugins: `q-kb`, `q-flow`.\n\n"
            "## ⏱️ Summary in 2–3 minutes\n\nThis set has two plugins.\n\n## 🧩 The plugins\n\n| Plugin | Job |\n"
-           "|---|---|\n| `kb` | look up |\n" % VERSION)
-PLUGIN = ("{first}\n\n# 📚 kb: {one}\n\n{ver} {v} · Apache License 2.0\n\n## 🪪 {card}\n\n| A | B |\n|---|---|\n"
+           "|---|---|\n| `q-kb` | look up |\n" % VERSION)
+PLUGIN = ("{first}\n\n# 📚 q-kb: {one}\n\n{ver} {v} · Apache License 2.0\n\n## 🪪 {card}\n\n| A | B |\n|---|---|\n"
           "| x | y |\n\n## 🔬 {inside}\n\n![{alt}](docs/img/k1.{lang}.svg)\n\n1. `qkb status`\n\n## 📦 {inst}\n\n"
-          "Unzip `kb-v{v}.zip`.\n\n### ✅ {check}\n\n- [ ] ok\n\n## {more}\n\n{ver} 2.2.0 added a line.\n")
+          "Unzip `q-kb-v{v}.zip`.\n\n### ✅ {check}\n\n- [ ] ok\n\n## {more}\n\n{ver} 2.2.0 added a line.\n")
 SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>\n'
 
 
@@ -48,17 +48,17 @@ def set_level(root, **levels):
 
 
 def good_repo(test):
-    """Root README pair, plugin kb with a README pair and a figure with spec, plugin flow without README."""
+    """Root README pair, plugin q-kb with a README pair and a figure with spec, plugin q-flow without README."""
     root = os.path.join(temp_dir(test), "repo")
     write(os.path.join(root, ".claude-plugin", "marketplace.json"), json.dumps({
         "name": "ai-skills", "metadata": {"description": "x", "version": VERSION},
-        "plugins": [{"name": n, "source": "./plugins/" + n, "description": n} for n in ("kb", "flow")]}))
-    for name in ("kb", "flow"):
+        "plugins": [{"name": n, "source": "./plugins/" + n, "description": n} for n in ("q-kb", "q-flow")]}))
+    for name in ("q-kb", "q-flow"):
         write(os.path.join(root, "plugins", name, ".claude-plugin", "plugin.json"),
               json.dumps({"name": name, "version": VERSION}))
     write(os.path.join(root, "README.md"), ROOT_VI)
     write(os.path.join(root, "README.en.md"), ROOT_EN)
-    kb = os.path.join(root, "plugins", "kb")
+    kb = os.path.join(root, "plugins", "q-kb")
     write(os.path.join(kb, "README.md"), plugin_readme("vi"))
     write(os.path.join(kb, "README.en.md"), plugin_readme("en"))
     for lang in ("vi", "en"):
@@ -85,14 +85,14 @@ class Green(unittest.TestCase):
 
     def test_spec_without_language_part_is_accepted(self):
         root = good_repo(self)
-        img = os.path.join(root, "plugins", "kb", "docs", "img")
+        img = os.path.join(root, "plugins", "q-kb", "docs", "img")
         os.rename(os.path.join(img, "k1.vi.json"), os.path.join(img, "k1.csv"))
         code, out = check(root, "--strict")
         self.assertEqual(code, 0, out)
 
     def test_template_passes_sections_icons_and_pair(self):
         root = good_repo(self)
-        kb = os.path.join(root, "plugins", "kb")
+        kb = os.path.join(root, "plugins", "q-kb")
         for name in ("README.md", "README.en.md"):
             shutil.copy(os.path.join(TOOLS, "templates", "readme", name), os.path.join(kb, name))
         set_level(root, size="error", pair="error", sections="error", icons="error", version="error")
@@ -118,12 +118,12 @@ class Size(unittest.TestCase):
 
     def test_skill_readme_size_stays_a_warning_with_strict(self):
         root = good_repo(self)
-        skill = os.path.join(root, "plugins", "kb", "skills", "search")
+        skill = os.path.join(root, "plugins", "q-kb", "skills", "search")
         for name in ("README.md", "README.en.md"):
             write(os.path.join(skill, name), "# s\n\n" + "x" * 17000 + "\n")
         code, out = check(root, "--strict")
         self.assertEqual(code, 0, out)
-        self.assertIn("WARN  plugins/kb/skills/search/README.md: 17006 bytes > 16384", out)
+        self.assertIn("WARN  plugins/q-kb/skills/search/README.md: 17006 bytes > 16384", out)
         set_level(root, skill_size="error")
         code, out = check(root)
         self.assertEqual(code, 1, out)
@@ -141,10 +141,10 @@ class Pair(unittest.TestCase):
 
     def test_red_pair_with_another_number_of_tables_and_figures(self):
         root = good_repo(self)
-        replace_in(os.path.join(root, "plugins", "kb", "README.md"), "1. `qkb status`",
+        replace_in(os.path.join(root, "plugins", "q-kb", "README.md"), "1. `qkb status`",
                    "```mermaid\nflowchart LR\n  a --> b\n```\n\n| X |\n|---|\n| y |")
         code, out = check(root)
-        self.assertIn("plugins/kb/README.md / README.en.md: headings, figures, tables 6 / 2 / 2 vs 6 / 1 / 1", out)
+        self.assertIn("plugins/q-kb/README.md / README.en.md: headings, figures, tables 6 / 2 / 2 vs 6 / 1 / 1", out)
 
     def test_red_page_without_english_pair(self):
         root = good_repo(self)
@@ -156,10 +156,10 @@ class Pair(unittest.TestCase):
 class Images(unittest.TestCase):
     def test_red_image_without_spec(self):
         root = good_repo(self)
-        os.remove(os.path.join(root, "plugins", "kb", "docs", "img", "k1.en.json"))
+        os.remove(os.path.join(root, "plugins", "q-kb", "docs", "img", "k1.en.json"))
         code, out = check(root)
         self.assertEqual(code, 0, out)
-        self.assertIn("WARN  plugins/kb/README.en.md:15: image docs/img/k1.en.svg has no spec next to it "
+        self.assertIn("WARN  plugins/q-kb/README.en.md:15: image docs/img/k1.en.svg has no spec next to it "
                       "(k1.en.json or k1.en.csv)", out)
         set_level(root, images="error")
         code, out = check(root)
@@ -183,26 +183,26 @@ class Images(unittest.TestCase):
 
     def test_large_svg_is_a_warning(self):
         root = good_repo(self)
-        write(os.path.join(root, "plugins", "kb", "docs", "img", "k1.vi.svg"),
+        write(os.path.join(root, "plugins", "q-kb", "docs", "img", "k1.vi.svg"),
               SVG.replace("</svg>", "<!-- %s --></svg>" % ("x" * 13000)))
         code, out = check(root, "--strict")
         self.assertEqual(code, 0, out)
-        self.assertIn("WARN  plugins/kb/docs/img/k1.vi.svg: SVG 13", out)
+        self.assertIn("WARN  plugins/q-kb/docs/img/k1.vi.svg: SVG 13", out)
 
 
 class Sections(unittest.TestCase):
     def test_red_plugin_readme_without_plugin_card(self):
         root = good_repo(self)
         for name, title in (("README.md", "Phiếu gói"), ("README.en.md", "Plugin card")):
-            replace_in(os.path.join(root, "plugins", "kb", name), "## 🪪 " + title, "## " + title)
+            replace_in(os.path.join(root, "plugins", "q-kb", name), "## 🪪 " + title, "## " + title)
         code, out = check(root)
         self.assertEqual(code, 0, out)
-        self.assertIn("WARN  plugins/kb/README.md: no heading with 🪪 (plugin card)", out)
-        self.assertIn("WARN  plugins/kb/README.en.md: no heading with 🪪 (plugin card)", out)
+        self.assertIn("WARN  plugins/q-kb/README.md: no heading with 🪪 (plugin card)", out)
+        self.assertIn("WARN  plugins/q-kb/README.en.md: no heading with 🪪 (plugin card)", out)
         set_level(root, sections="error")
         code, out = check(root)
         self.assertEqual(code, 1, out)
-        self.assertIn("ERROR plugins/kb/README.md: no heading with 🪪", out)
+        self.assertIn("ERROR plugins/q-kb/README.md: no heading with 🪪", out)
 
 
 class Icons(unittest.TestCase):
@@ -243,20 +243,20 @@ class Version(unittest.TestCase):
 
     def test_red_old_version_in_plugin_readme_and_zip_name(self):
         root = good_repo(self)
-        replace_in(os.path.join(root, "plugins", "kb", "README.en.md"), "Version 2.3.0", "Version 2.2.1")
-        replace_in(os.path.join(root, "plugins", "kb", "README.md"), "kb-v2.3.0.zip", "kb-v2.2.1.zip")
+        replace_in(os.path.join(root, "plugins", "q-kb", "README.en.md"), "Version 2.3.0", "Version 2.2.1")
+        replace_in(os.path.join(root, "plugins", "q-kb", "README.md"), "q-kb-v2.3.0.zip", "q-kb-v2.2.1.zip")
         code, out = check(root)
-        self.assertIn("plugins/kb/README.en.md:5: 'Version 2.2.1' but the version of "
-                      "plugins/kb/.claude-plugin/plugin.json is 2.3.0", out)
-        self.assertIn("plugins/kb/README.md:21: kb-v2.2.1 names version 2.2.1; the plugin version is 2.3.0", out)
+        self.assertIn("plugins/q-kb/README.en.md:5: 'Version 2.2.1' but the version of "
+                      "plugins/q-kb/.claude-plugin/plugin.json is 2.3.0", out)
+        self.assertIn("plugins/q-kb/README.md:21: q-kb-v2.2.1 names version 2.2.1; the plugin version is 2.3.0", out)
         self.assertNotIn("2.2.0", out)   # "Version 2.2.0 added" below the first ## heading is history
 
     def test_plugin_version_comes_from_plugin_json(self):
         root = good_repo(self)
-        write(os.path.join(root, "plugins", "kb", ".claude-plugin", "plugin.json"),
-              json.dumps({"name": "kb", "version": "2.4.0"}))
+        write(os.path.join(root, "plugins", "q-kb", ".claude-plugin", "plugin.json"),
+              json.dumps({"name": "q-kb", "version": "2.4.0"}))
         code, out = check(root)
-        self.assertIn("'Phiên bản 2.3.0' but the version of plugins/kb/.claude-plugin/plugin.json is 2.4.0", out)
+        self.assertIn("'Phiên bản 2.3.0' but the version of plugins/q-kb/.claude-plugin/plugin.json is 2.4.0", out)
 
 
 class Levels(unittest.TestCase):

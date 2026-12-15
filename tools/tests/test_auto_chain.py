@@ -33,7 +33,7 @@ class ChainBase(Base):
         self.assertIn("Luật dự án đứng trên", line)
         self.assertLessEqual(len(line), 200)
 
-    caller = "kb"
+    caller = "q-kb"
 
     def design(self, text=DOC_PROMPT):
         return self.prompt(text, plugin=self.caller)
@@ -45,7 +45,7 @@ class Chain(ChainBase):
         self.start()
         line = self.design()
         self.at(1, line)
-        self.assertIn("/kb:search", line)
+        self.assertIn("/q-kb:search", line)
 
     def test_no_kb_config_skips_step_1(self):
         self.start()
@@ -60,51 +60,51 @@ class Chain(ChainBase):
         self.kb_project()
         self.start()
         self.design()
-        self.walk("kb:search")
+        self.walk("q-kb:search")
         self.at(2, self.design())
 
     def test_slash_prompt_marks_step_done(self):
         self.kb_project()
         self.start()
         self.design()
-        self.assertEqual(self.prompt("/kb:search tên module"), "")
+        self.assertEqual(self.prompt("/q-kb:search tên module"), "")
         self.at(2, self.design())
 
     def test_plugin_prefix_of_skill_name_is_accepted(self):
         self.kb_project()
         self.start()
         self.design()
-        self.walk("ai-skills:kb:search")
+        self.walk("ai-skills:q-kb:search")
         self.at(2, self.design())
 
     def test_chain_line_replaces_item_3_to_6(self):
         self.kb_project()
         self.start()
-        self.at(1, self.design("Viết thiết kế BD và vẽ sơ đồ luồng"))      # figure (4) would say /design:diagram
+        self.at(1, self.design("Viết thiết kế BD và vẽ sơ đồ luồng"))      # figure (4) would say /q-design:diagram
 
     def test_kb_first_and_debug_keep_their_own_line(self):
         self.kb_project()
         self.start()
         line = self.design("Theo KB, thiết kế BD cho module tưới")
-        self.assertIn("/kb:search", line)
+        self.assertIn("/q-kb:search", line)
         self.assertFalse(line.startswith("[thiết kế"))
 
     def test_without_csv_ui_map_outbound_chain_ends_after_step_3(self):
         self.start()
         self.design()
-        self.walk("writing-style:check", "design:diagram")
+        self.walk("q-write:edit", "q-design:diagram")
         self.assertEqual(self.design(), "")
 
     def test_csv_word_brings_step_4(self):
         self.start()
         self.design()
-        self.walk("writing-style:check", "design:diagram")
+        self.walk("q-write:edit", "q-design:diagram")
         self.at(4, self.design("Thiết kế BD, có bảng CSV số liệu"))
 
     def test_csv_file_read_brings_step_4(self):
         self.start()
         self.design()
-        self.walk("writing-style:check", "design:diagram")
+        self.walk("q-write:edit", "q-design:diagram")
         write(os.path.join(self.project, "data", "a.csv"), "a,b\n")
         self.tool("Read", file_path=os.path.join(self.project, "data", "a.csv"))
         self.at(4, self.design())
@@ -112,45 +112,45 @@ class Chain(ChainBase):
     def test_ui_prompt_brings_step_5_and_skips_document_steps(self):
         self.start()
         self.at(3, self.design(UI_PROMPT))            # step 2 (document template) is skipped in the UI branch
-        self.walk("design:diagram")
+        self.walk("q-design:diagram")
         self.at(5, self.design(UI_PROMPT))
 
     def test_ui_file_written_brings_step_5(self):
         self.start()
         self.design()
-        self.walk("writing-style:check", "design:diagram")
+        self.walk("q-write:edit", "q-design:diagram")
         self.tool("Write", file_path=self.doc("web/index.html"))
         self.at(5, self.design())
 
     def test_step_6_needs_ui_and_print(self):
         self.start()
         self.design()
-        self.walk("writing-style:check", "design:diagram", "design:web")
+        self.walk("q-write:edit", "q-design:diagram", "q-design:web")
         self.assertEqual(self.design(UI_PROMPT), "")
         self.at(6, self.design("Thiết kế màn hình, xuất PDF để in"))
 
     def test_step_6_without_ui_is_skipped(self):
         self.start()
         self.design()
-        self.walk("writing-style:check", "design:diagram")
+        self.walk("q-write:edit", "q-design:diagram")
         self.assertEqual(self.design("Thiết kế BD, xuất PDF"), "")
 
     def test_diagram_file_marks_step_3(self):
         self.start()
         self.design()
-        self.walk("writing-style:check")
+        self.walk("q-write:edit")
         self.tool("Write", file_path=self.doc("out/flow.drawio"))
         self.at(4, self.design("Thiết kế BD, bảng CSV"))
 
     def test_step_7_and_8_follow_a_written_design_doc(self):
         self.start()
         self.design()
-        self.walk("writing-style:check", "design:diagram")
+        self.walk("q-write:edit", "q-design:diagram")
         self.tool("Write", file_path=self.doc("out/BD-tuoi.md"))
         self.at(7, self.design())
-        self.walk("review:design")
+        self.walk("q-review:design")
         self.at(8, self.design())
-        self.walk("writing-style:check")
+        self.walk("q-write:edit")
         self.assertEqual(self.design(), "")
 
     def test_step_2_is_dropped_once_a_doc_is_written(self):
@@ -167,17 +167,17 @@ class Chain(ChainBase):
     def test_full_review_does_not_count_as_light_review(self):
         self.start()
         self.design()
-        self.walk("writing-style:check", "design:diagram")
+        self.walk("q-write:edit", "q-design:diagram")
         self.tool("Write", file_path=self.doc("out/BD-tuoi.md"))
-        self.walk("review:design", args="full")
+        self.walk("q-review:design", args="full")
         self.at(7, self.design())
 
     def test_step_9_needs_code_edit_and_module_dd_table(self):
         self.start()
         self.design()
-        self.walk("writing-style:check", "design:diagram")
+        self.walk("q-write:edit", "q-design:diagram")
         self.tool("Write", file_path=self.doc("src/tuoi.py"))
-        self.walk("code:change")
+        self.walk("q-code:change")
         self.assertEqual(self.design(), "")
         write(os.path.join(self.project, "docs", "module-dd-map.md"), "x\n")
         self.at(9, self.design())
@@ -185,10 +185,10 @@ class Chain(ChainBase):
     def test_step_9_done_by_writing_the_dd(self):
         self.start()
         self.design()
-        self.walk("writing-style:check", "design:diagram")
+        self.walk("q-write:edit", "q-design:diagram")
         write(os.path.join(self.project, "docs", "module-dd-map.md"), "x\n")
         self.tool("Write", file_path=self.doc("src/tuoi.py"))
-        self.walk("code:change")
+        self.walk("q-code:change")
         self.tool("Write", file_path=self.doc("out/DD-tuoi.md"))
         self.at(7, self.design())
 
@@ -196,15 +196,15 @@ class Chain(ChainBase):
         self.start()
         self.design()
         self.tool("Write", file_path=self.doc("out/BD-tuoi.md"))
-        self.walk("writing-style:check", "design:diagram", "review:design")
+        self.walk("q-write:edit", "q-design:diagram", "q-review:design")
         self.assertEqual(self.design("Thiết kế BD cho module tưới"), "")
         self.at(10, self.design("Thiết kế BD, rồi gửi khách"))
 
     def test_missing_plugin_drops_its_steps(self):
-        self.caller = "flow"
-        self.start(plugins=("writing-style", "flow"))
+        self.caller = "q-flow"
+        self.start(plugins=("q-write", "q-flow"))
         self.design()
-        self.walk("writing-style:check")
+        self.walk("q-write:edit")
         self.assertEqual(self.design("Thiết kế BD, bảng CSV, gửi khách"), "")     # design, review: not present
 
     def test_chain_switch_off_in_one_scope_wins(self):
@@ -218,9 +218,9 @@ class Chain(ChainBase):
         self.kb_project()
         self.start()
         self.design()
-        self.walk("kb:search")
+        self.walk("q-kb:search")
         self.design()
-        lines = self.start(plugins=("kb",), source="compact")
+        lines = self.start(plugins=("q-kb",), source="compact")[-1:]     # the router's line (3.0)
         self.assertIn("thiết kế 2/10", lines[0])
         self.assertLessEqual(len(lines[0]), 200)
 
@@ -239,7 +239,7 @@ class Chain(ChainBase):
         self.kb_project()
         self.start()
         self.design()
-        self.walk("kb:search")
+        self.walk("q-kb:search")
         self.sid = self.sid + "-b"
         self.start()
         self.at(1, self.design())
@@ -248,7 +248,7 @@ class Chain(ChainBase):
         self.kb_project()
         self.start()
         self.design()
-        self.walk("kb:search")
+        self.walk("q-kb:search")
         self.start(source="clear")
         self.at(1, self.design())
 
@@ -256,7 +256,7 @@ class Chain(ChainBase):
         self.kb_project()
         self.start()
         self.design()
-        self.walk("kb:search")
+        self.walk("q-kb:search")
         for _ in range(10):
             self.assertEqual(self.prompt("hôm nay trời đẹp"), "")
         self.at(1, self.design())
@@ -265,7 +265,7 @@ class Chain(ChainBase):
         self.kb_project()
         self.start()
         self.design()
-        self.walk("kb:search")
+        self.walk("q-kb:search")
         for _ in range(9):
             self.prompt("hôm nay trời đẹp")
         self.at(2, self.design())
@@ -282,7 +282,7 @@ class Chain(ChainBase):
     def test_sub_agent_stays_silent(self):
         self.kb_project()
         self.start()
-        self.assertEqual(self.run_hook("kb", "UserPromptSubmit", prompt=DOC_PROMPT, agent_type="Explore"), "")
+        self.assertEqual(self.run_hook("q-kb", "UserPromptSubmit", prompt=DOC_PROMPT, agent_type="Explore"), "")
 
 
 class RedProof(ChainBase):
@@ -323,30 +323,30 @@ class RedProof(ChainBase):
         self.chain_step(4, when=None)
         self.start()
         self.design()
-        self.walk("writing-style:check", "design:diagram")
+        self.walk("q-write:edit", "q-design:diagram")
         self.at(4, self.design())
 
     def test_red_no_ui_step_5(self):
         self.chain_step(5, when=None)
         self.start()
         self.design()
-        self.walk("writing-style:check", "design:diagram")
+        self.walk("q-write:edit", "q-design:diagram")
         self.at(5, self.design())
 
     def test_red_no_print_step_6(self):
         self.chain_step(6, when=["print"])
         self.start()
         self.design()
-        self.walk("writing-style:check", "design:diagram")
+        self.walk("q-write:edit", "q-design:diagram")
         self.at(6, self.design("Thiết kế BD, xuất PDF"))
 
     def test_red_no_module_table_step_9(self):
         self.chain_step(9, when=["code"])
         self.start()
         self.design()
-        self.walk("writing-style:check", "design:diagram")
+        self.walk("q-write:edit", "q-design:diagram")
         self.tool("Write", file_path=self.doc("src/tuoi.py"))
-        self.walk("code:change")
+        self.walk("q-code:change")
         self.at(9, self.design())
 
     def test_red_no_outbound_step_10(self):
@@ -354,7 +354,7 @@ class RedProof(ChainBase):
         self.start()
         self.design()
         self.tool("Write", file_path=self.doc("out/BD-tuoi.md"))
-        self.walk("writing-style:check", "design:diagram", "review:design")
+        self.walk("q-write:edit", "q-design:diagram", "q-review:design")
         self.at(10, self.design())
 
     def test_red_review_before_any_write(self):
@@ -362,16 +362,16 @@ class RedProof(ChainBase):
                     "return all(")
         self.start()
         self.design()
-        self.walk("writing-style:check", "design:diagram")
+        self.walk("q-write:edit", "q-design:diagram")
         self.at(7, self.design())
 
     def test_red_missing_plugin_not_dropped(self):
         self.broken("auto_chain.py", 'if step.get("plugin") and step["plugin"] not in present:\n        return False',
                     "pass")
-        self.caller = "flow"
-        self.start(plugins=("writing-style", "flow"))
+        self.caller = "q-flow"
+        self.start(plugins=("q-write", "q-flow"))
         self.design()
-        self.walk("writing-style:check")
+        self.walk("q-write:edit")
         self.at(3, self.design())
 
     def test_red_ui_only_still_asks_document_steps(self):
@@ -383,7 +383,7 @@ class RedProof(ChainBase):
         self.chain_step(3, files_ext=None)
         self.start()
         self.design()
-        self.walk("writing-style:check")
+        self.walk("q-write:edit")
         self.tool("Write", file_path=self.doc("out/flow.drawio"))
         self.at(3, self.design("Thiết kế BD, bảng CSV"))
 
@@ -391,9 +391,9 @@ class RedProof(ChainBase):
         self.chain_step(7, args_not=None)
         self.start()
         self.design()
-        self.walk("writing-style:check", "design:diagram")
+        self.walk("q-write:edit", "q-design:diagram")
         self.tool("Write", file_path=self.doc("out/BD-tuoi.md"))
-        self.walk("review:design", args="full")
+        self.walk("q-review:design", args="full")
         self.at(8, self.design())
 
     def test_red_replace_keeps_item_line_of_1_2(self):
@@ -421,7 +421,7 @@ class RedProof(ChainBase):
         self.kb_project()
         self.start()
         self.design()
-        self.walk("kb:search")
+        self.walk("q-kb:search")
         for _ in range(10):
             self.prompt("hôm nay trời đẹp")
         self.at(2, self.design())
@@ -432,7 +432,7 @@ class RedProof(ChainBase):
         self.kb_project()
         self.start()
         self.design()
-        self.walk("kb:search")
+        self.walk("q-kb:search")
         self.start(source="clear")
         self.at(2, self.design())
 
@@ -441,8 +441,8 @@ class RedProof(ChainBase):
         self.kb_project()
         self.start()
         self.design()
-        self.walk("kb:search")
-        lines = self.start(plugins=("kb",), source="compact")
+        self.walk("q-kb:search")
+        lines = self.start(plugins=("q-kb",), source="compact")[-1:]     # the router's line (3.0)
         self.assertNotIn("thiết kế", lines[0])
 
 

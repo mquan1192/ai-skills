@@ -78,7 +78,7 @@ MUTANTS = [
     ("version-ignores-root-changelog", "tools/version_check.py",
      "    elif bundle and repo_lib.changelog_version(root_cl) != bundle:\n", "    elif False:\n",
      "test_maint_checks.py"),
-    ("migrate-report-forgets-plugin", "plugins/writing-style/setup/migrate.py",
+    ("migrate-report-forgets-plugin", "plugins/q-write/setup/migrate.py",
      '    if mrec.get("route") == "plugin":\n', "    if False:\n", "test_migrate.py"),
     ("doctor-dup-d2-missed", "shared/aiskills/doctor.py", "        if folders:\n", "        if False:\n",
      "test_doctor_shared.py"),

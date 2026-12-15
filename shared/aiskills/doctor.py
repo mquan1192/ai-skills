@@ -31,6 +31,11 @@ Checks:
               .claude/) that is not valid JSON or holds a key auto.py does not know (WARN: a broken file counts as
               all on); a presence mark in the state file (<claude home>/ai-skills/state/) that names a plugin folder
               which is gone (WARN: auto.py then names skills of a plugin that is not there)
+  router      3.0: q-core runs auto.py for every event, the other plugins only record themselves at SessionStart
+              (--register). WARN: a reminder plugin is enabled but q-core is not (no reminder lines); hooks.json
+              of q-core does not run auto.py --plugin q-core on one of the four events; an enabled plugin still runs
+              auto.py on UserPromptSubmit / PostToolUse / PostToolUseFailure (2.x layout: one more process per
+              event). FAIL: auto.py selftest (a hook run in a temporary state folder) does not pass.
   rename      a skill name that 2.3 changed (rename-map.json rows with "since": "2.3.0", no redirect skill) still in
               use: an old skill folder in .claude/skills/, or the old name in CLAUDE.md, AGENTS.md, .claude/rules/*.md
               or a settings file -> WARN with the places, then the table old -> new (INFO, one line per name)
@@ -383,7 +388,7 @@ def dup_rows(root, couplings, plugin=None):
     skills = os.path.join(root, ".claude", "skills")
     redirects = []
     for e in entries:
-        if e.get("kind") != "skill" or e.get("since") == RENAME_SINCE:   # 2.3 renames: check "rename"
+        if e.get("kind") != "skill" or e.get("since"):   # 2.3 renames: check "rename"; 3.0 rows: the installer
             continue
         md = os.path.join(skills, e["old"], "SKILL.md")
         if not os.path.isfile(md):
@@ -488,6 +493,86 @@ def auto_rows(root):
     return rows
 
 
+# ---------------------------------------------------------------- router (3.0)
+
+ROUTER_EVENTS = ("SessionStart", "UserPromptSubmit", "PostToolUse", "PostToolUseFailure")
+
+
+def router_folder(plugin):
+    """The q-core plugin folder: the plugin folder itself, or the folder q-core next to it; None when absent."""
+    if not plugin:
+        return None
+    for folder in (plugin, os.path.join(os.path.dirname(plugin), "q-core")):
+        meta = read_json(os.path.join(folder, "MANIFEST.json"))
+        name = meta.get("plugin") if isinstance(meta, dict) else None
+        if (name or os.path.basename(os.path.normpath(folder))) == "q-core" and os.path.isdir(folder):
+            return folder
+    return None
+
+
+def router_rows(root, plugin=None):
+    """WARN when the reminders have no router or a 2.x plugin still runs auto.py per event; FAIL on a bad selftest."""
+    try:
+        sys.path.insert(0, os.path.dirname(HERE))
+        from aiskills import auto  # noqa: E402 - sibling module
+    except Exception:  # noqa: BLE001 - an older plugin without auto.py
+        return []
+    finally:
+        sys.path.pop(0)
+    rows = []
+    router = getattr(auto, "ROUTER", "q-core")
+    enabled = enabled_plugins(root)
+    reminders = sorted(set(i[2] for i in auto.ITEMS if i[2]) & set(enabled))
+    if reminders and router not in enabled:
+        rows.append(("WARN", "router", "%s is not enabled: %s give no reminder lines (3.0 runs them through %s); "
+                                       "/plugin install %s, or ignore this when you do not want the reminders"
+                     % (router, names(reminders), router, router)))
+    folder = router_folder(plugin)
+    if folder:
+        data = read_json(os.path.join(folder, "hooks", "hooks.json"))
+        hooks = data.get("hooks") if isinstance(data, dict) else None
+        missing = []
+        for event in ROUTER_EVENTS:
+            found = 0
+            for group in (hooks.get(event) if isinstance(hooks, dict) else None) or []:
+                for hook in (group.get("hooks") if isinstance(group, dict) else None) or []:
+                    call = script_call(hook.get("command") or "") if isinstance(hook, dict) else None
+                    if call and call[0] == AUTO_SCRIPT and "--plugin %s" % router in call[1] \
+                            and "--register" not in call[1]:
+                        found += 1
+            if found != 1:
+                missing.append("%s (%d)" % (event, found))
+        if missing:
+            rows.append(("WARN", "router", "hooks/hooks.json of %s should run auto.py hook --plugin %s once per event; "
+                                           "not so for %s: reinstall the plugin" % (router, router, names(missing))))
+    old = set()
+    for where, event, command in plugin_hooks(plugin, enabled):
+        call = script_call(command)
+        if call and call[0] == AUTO_SCRIPT and event in ROUTER_EVENTS[1:] and "--plugin %s" % router not in call[1]:
+            old.add(where.replace(" hooks.json", ""))
+    if old:
+        rows.append(("WARN", "router", "%s still run auto.py on every event (2.x layout): each event starts one more "
+                                       "Python process; update them to 3.0" % names(sorted(old))))
+    ok, ms, detail = auto.selftest()
+    rows.append(("OK" if ok else "FAIL", "router", "auto.py selftest %s in %.0f ms (%s)"
+                 % ("passed" if ok else "FAILED", ms, detail)))
+    if folder:  # 3.0.1: which router answers (Go first, experimental; Python fallback), read-only
+        try:
+            sys.path.insert(0, os.path.dirname(HERE))
+            from aiskills import gorouter  # noqa: E402 - sibling module (shared/aiskills, copied into every plugin)
+            level, text = gorouter.status(folder)
+            rows.append((level, "router", text))
+        except Exception:  # noqa: BLE001 - an older copy without gorouter.py
+            pass
+        finally:
+            sys.path.pop(0)
+    if ok and not [r for r in rows if r[0] == "WARN"]:
+        rows.insert(0, ("OK", "router", "%s decides the reminder lines; the other plugins only record themselves"
+                                        % router if router in enabled or folder else
+                        "no reminder plugin enabled here; nothing to route"))
+    return rows
+
+
 # ---------------------------------------------------------------- renamed skills (2.3)
 
 def folder_name(package, name):
@@ -575,6 +660,7 @@ def check(root, plugin=None):
     rows.extend(dup_rows(root, couplings, plugin))
     rows.extend(rename_rows(root))
     rows.extend(auto_rows(root))
+    rows.extend(router_rows(root, plugin))
     return rows
 
 

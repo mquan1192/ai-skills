@@ -40,14 +40,14 @@ import sys
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ORDER = ("kb", "flow", "design", "writing-style")
+ORDER = ("q-kb", "q-flow", "q-design", "q-write")
 # plugin -> ((skill folder in the plugin, folder in .claude/skills/), ...); a different folder name gets the
 # same name in the SKILL.md front matter
-COPY_SKILLS = {"writing-style": (("check", "writing-style-check"), ("digest", "digest"))}
+COPY_SKILLS = {"q-write": (("edit", "writing-style-check"), ("digest", "digest"))}
 NAME_LINE = re.compile(r"\A(---\r?\nname:[ \t]*)([a-z0-9-]+)([ \t]*\r?\n)")
 # Plugins with no folder installer: used as Claude Code plugins only; "all plugins" leaves them out.
-PLUGIN_ONLY = ("code", "review")
-FOLDER_FLAG = {"flow": ["--folder"]}
+PLUGIN_ONLY = ("q-code", "q-review")
+FOLDER_FLAG = {"q-flow": ["--folder"]}
 OWN = {"--apply", "--uninstall", "--list"}
 
 
@@ -119,7 +119,7 @@ def parse(argv):
         return "--target <project folder> is required"
     named = [n for n in chosen if n in PLUGIN_ONLY]
     if named:
-        return ("%s: no folder installer; use it as a Claude Code plugin (/plugin install %s@ai-skills)"
+        return ("%s: no folder installer; use it as a Claude Code plugin (/plugin install %s@qkit)"
                 % (", ".join(ordered(set(named))), named[0]))
     chosen = ordered(set(chosen or [n for n in zips if n not in PLUGIN_ONLY]))
     if rest and len(chosen) != 1:

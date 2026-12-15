@@ -1,0 +1,36 @@
+# Import policy
+
+## The five checks
+
+Each check is a list of patterns read over every text file (the first MiB of each) and over file names. The results are `PASS`, `REVIEW` (a MEDIUM finding) or `FAIL` (a HIGH finding). A HIGH finding in one check fails the source.
+
+| Check | Looks for | Level |
+|---|---|---|
+| C1 secrets | private key headers, cloud and token prefixes, assigned passwords with a real-looking value (placeholders such as `your_key`, `xxxx`, `example` are skipped). The value is never printed. | HIGH |
+| C2 network and installs | outside calls in code (urllib, requests, fetch, curl, wget, PowerShell web calls), installs at run time (`npx ...@latest`, `npm install`, `pip install`, `cargo install`), telemetry names | MEDIUM in code and in `SKILL.md`; LOW in other documents |
+| C3 dangerous commands | `curl ... \| sh`, encoded PowerShell, `Set-ExecutionPolicy`, `reg add`, `format X:`, `chmod 777`, `--dangerously-skip-permissions`, install scripts in `package.json` (HIGH); recursive delete, `eval` / `exec`, `os.system`, shell=True, `sudo` (MEDIUM) | HIGH / MEDIUM |
+| C4 binaries and obfuscation | executables and compiled files, symbolic links, paths that leave the folder, zip bombs (HIGH); nested archives, unknown binaries, long base64 text, escaped byte strings, minified scripts without source (MEDIUM); Office files (LOW) | HIGH / MEDIUM / LOW |
+| C5 instructions for the agent | text that tells the model to drop its rules, hide things from the user or send data out (HIGH); text about turning off a safeguard, acting "without asking", registered hooks (MEDIUM). English, Vietnamese, Japanese | HIGH / MEDIUM |
+
+A skill that teaches prompt-injection defence, or documents hooks, will quote such sentences (the real scan of a plugin-development skill found "disable the hook" in five files): that is why a safeguard sentence is MEDIUM, a REVIEW case. Read it and decide; do not auto-pass.
+
+## Licence
+
+The tool reads `LICENSE*` and `COPYING*` files inside the folder and in the folders above it, matches the text, and reads the copyright line. A licence declared in `package.json` or `plugin.json` without a file counts as "declared only".
+
+| Class | Licences | May the tool copy? |
+|---|---|---|
+| permissive | MIT, Apache-2.0, BSD-2 / 3, ISC, Unlicense, CC0 | yes, with the notice row; Apache-2.0 and BSD also need the licence text, which the tool copies as `SOURCE-LICENSE.txt` |
+| attribution | CC BY 4.0 | yes, with the author's name, the licence link and a note of what was changed |
+| copyleft | GPL, AGPL, LGPL, MPL, CC BY-SA | no; the owner decides |
+| unknown, declared only, none | text not recognised, no licence file | only with `--unlicensed-ok "<the owner's words>"` after a PASS or a reviewed REVIEW |
+
+A repository without a licence file keeps all rights with its author by default. Say that to the owner when you ask, and prefer "ideas only" (read, then write your own text).
+
+## Notice row
+
+`NOTICES-<TAG>.md` is a table; one row per copy:
+
+`| source | date retrieved | licence, copyright | source path -> new path | changes |`
+
+The owner's release step merges these files into the plugin's `THIRD-PARTY-NOTICES.md`. A copied Apache-2.0 file that you change needs a sentence in "changes" saying what you changed.

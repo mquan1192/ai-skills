@@ -1,0 +1,89 @@
+{
+ "type": "flow",
+ "title": "The q-core router: one process per event",
+ "direction": "TB",
+ "lang": "en",
+ "nodes": [
+  {
+   "id": "ev",
+   "label": "Claude Code event",
+   "items": [
+    "session start, prompt",
+    "after a tool, tool failure"
+   ],
+   "shape": "start"
+  },
+  {
+   "id": "router",
+   "label": "q-core router",
+   "items": [
+    "q.exe (Go) or auto.py (Python)",
+    "no network, never blocks"
+   ],
+   "tone": "amber"
+  },
+  {
+   "id": "read",
+   "label": "Read state and rules",
+   "items": [
+    "plugins registered at session start",
+    "auto.rules.json"
+   ],
+   "shape": "store"
+  },
+  {
+   "id": "match",
+   "label": "One item matches, not yet shown?",
+   "shape": "decision"
+  },
+  {
+   "id": "line",
+   "label": "Print 1 line /q-plugin:skill",
+   "tone": "green"
+  },
+  {
+   "id": "done",
+   "label": "Claude loads the right skill",
+   "shape": "end"
+  },
+  {
+   "id": "quiet",
+   "label": "Silent, exit 0",
+   "shape": "end"
+  }
+ ],
+ "edges": [
+  {
+   "from": "ev",
+   "to": "router"
+  },
+  {
+   "from": "router",
+   "to": "read"
+  },
+  {
+   "from": "read",
+   "to": "match"
+  },
+  {
+   "from": "match",
+   "to": "line",
+   "label": "yes"
+  },
+  {
+   "from": "match",
+   "to": "quiet",
+   "label": "no"
+  },
+  {
+   "from": "line",
+   "to": "done"
+  },
+  {
+   "from": "router",
+   "to": "quiet",
+   "label": "error / over 2 s",
+   "style": "dashed"
+  }
+ ]
+}

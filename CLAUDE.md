@@ -1,6 +1,6 @@
 # ai-skills (maintainer rules)
 
-Public repository with 6 independent Claude Code plugins: `kb`, `flow`, `writing-style`, `design`, `review`, `code`. Everything you need is in this repository.
+Public repository with 11 independent Claude Code plugins (Q Kit, marketplace `qkit`): `q-core`, `q-kb`, `q-flow`, `q-write`, `q-design`, `q-review`, `q-code`, and the optional `q-lab`, `q-motion`, `q-research`, `q-video`. Everything you need is in this repository.
 
 ## Never
 

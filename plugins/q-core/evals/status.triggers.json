@@ -1,0 +1,175 @@
+{
+ "plugin": "q-core",
+ "skill": "status",
+ "invocation": "manual",
+ "cases": [
+  {
+   "id": "status-vi-o01",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Trong dự án này gói nào đang bật, gói nào chưa"
+  },
+  {
+   "id": "status-vi-o02",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Xem giúp mình router q-core đã bật chưa và có bao nhiêu dòng nhắc đang chạy"
+  },
+  {
+   "id": "status-vi-o03",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Dòng nhắc tự động nào đang tắt ở máy này"
+  },
+  {
+   "id": "status-vi-o04",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Cho mình trạng thái các gói skill dưới dạng JSON"
+  },
+  {
+   "id": "status-vi-o05",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Kiểm nhanh xem gói writing-style có đang được bật ở cài đặt dự án không"
+  },
+  {
+   "id": "status-vi-n01",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "help",
+   "query": "Liệt kê các lệnh gõ tay của bộ skill"
+  },
+  {
+   "id": "status-vi-n02",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "doctor",
+   "query": "Hook của gói kb có chạy hai lần không, kiểm giúp"
+  },
+  {
+   "id": "status-vi-n03",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Dịch đoạn này sang tiếng Nhật giúp mình"
+  },
+  {
+   "id": "status-en-o01",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Which plugins are enabled in this project and which are not"
+  },
+  {
+   "id": "status-en-o02",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Is the q-core router on, and how many reminder lines are active"
+  },
+  {
+   "id": "status-en-o03",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Which automatic reminders are switched off on this machine"
+  },
+  {
+   "id": "status-en-o04",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Show the plugin status as JSON"
+  },
+  {
+   "id": "status-en-o05",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Quick check: is writing-style enabled in the project settings"
+  },
+  {
+   "id": "status-en-n01",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "help",
+   "query": "List the typed commands of the skill set"
+  },
+  {
+   "id": "status-en-n02",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "doctor",
+   "query": "Check whether the kb hook runs twice"
+  },
+  {
+   "id": "status-en-n03",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Draw a bar chart from this CSV file"
+  },
+  {
+   "id": "status-ja-o01",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "このプロジェクトで有効なプラグインと無効なプラグインを教えてください"
+  },
+  {
+   "id": "status-ja-o02",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "q-coreルーターは有効ですか。動いている通知行はいくつですか"
+  },
+  {
+   "id": "status-ja-o03",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "このPCで止めている自動通知はどれですか"
+  },
+  {
+   "id": "status-ja-o04",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "プラグインの状態をJSONで見せてください"
+  },
+  {
+   "id": "status-ja-o05",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "writing-styleがプロジェクト設定で有効か確認してください"
+  },
+  {
+   "id": "status-ja-n01",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "help",
+   "query": "スキルの手入力コマンドを一覧にしてください"
+  },
+  {
+   "id": "status-ja-n02",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "setup",
+   "query": "足りないプラグインを入れる手順だけ示してください"
+  },
+  {
+   "id": "status-ja-n03",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "会議の議事録を作ってください"
+  }
+ ]
+}

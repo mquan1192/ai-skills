@@ -1,0 +1,121 @@
+{
+ "type": "flow",
+ "title": "One review pass of the q-review plugin",
+ "direction": "TB",
+ "lang": "en",
+ "nodes": [
+  {
+   "id": "inp",
+   "label": "Input",
+   "shape": "io",
+   "items": [
+    "design, document, code, card or ticket"
+   ]
+  },
+  {
+   "id": "kind",
+   "label": "Review what?",
+   "shape": "decision"
+  },
+  {
+   "id": "inv",
+   "label": "design: inventory, read all",
+   "items": [
+    "ID map"
+   ]
+  },
+  {
+   "id": "trace",
+   "label": "Trace, 12 viewpoints",
+   "items": [
+    "requirement → design → code"
+   ]
+  },
+  {
+   "id": "scan",
+   "label": "doc: doc_scan.py",
+   "items": [
+    "hints DS01–DS09",
+    "Word, PowerPoint, Markdown"
+   ]
+  },
+  {
+   "id": "views",
+   "label": "8 viewpoints for the reader",
+   "items": [
+    "purpose, numbers, completeness",
+    "wording, slides, confidentiality"
+   ]
+  },
+  {
+   "id": "cs",
+   "label": "code: change_set.py",
+   "items": [
+    "git, two folders or two manifests"
+   ]
+  },
+  {
+   "id": "axes",
+   "label": "Two axes, R and S",
+   "items": [
+    "one fresh sub-agent per axis",
+    "R: rules; S: requirements"
+   ]
+  },
+  {
+   "id": "done",
+   "label": "Report by severity",
+   "shape": "end",
+   "items": [
+    "Critical, Major, Minor, with fix proposals",
+    "check_report.py: hand over on exit 0"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "inp",
+   "to": "kind"
+  },
+  {
+   "from": "kind",
+   "to": "inv",
+   "label": "design"
+  },
+  {
+   "from": "kind",
+   "to": "scan",
+   "label": "document"
+  },
+  {
+   "from": "kind",
+   "to": "cs",
+   "label": "code"
+  },
+  {
+   "from": "inv",
+   "to": "trace"
+  },
+  {
+   "from": "scan",
+   "to": "views"
+  },
+  {
+   "from": "cs",
+   "to": "axes"
+  },
+  {
+   "from": "trace",
+   "to": "done"
+  },
+  {
+   "from": "views",
+   "to": "done"
+  },
+  {
+   "from": "axes",
+   "to": "done"
+  }
+ ],
+ "note": "Sources: skills/design, skills/code, skills/doc (SKILL.md). Read-only: reviewed files are never changed."
+}

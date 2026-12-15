@@ -91,11 +91,48 @@ run_with() {
   fi
 }
 
+run_py() {
+  # runs the script with the first Python 3.8+ (stdin passed through); 0 = it ran, 86 = no Python 3.8+
+  local candidate
+  for candidate in ${AI_SKILLS_PYTHON:+"$AI_SKILLS_PYTHON"} python3 python py; do
+    run_with "$candidate"
+    [ "$?" = 86 ] || return 0
+  done
+  return 86
+}
+
+# q-core on Windows (3.0.1): the Go router go/bin/q.exe answers "auto.py hook" first; experimental; red proof 24/24.
+# Python stays the fallback and gives the same lines. q.exe runs only when go/bin/q.exe.ok is newer than q.exe:
+# "auto.py go-verify" writes it after the SHA-256 is a known build and "q.exe --selftest" passes (lib/aiskills/gorouter.py),
+# else it writes q.exe.bad, which keeps Python until q.exe changes. Python also answers with QKIT_ROUTER=python, with a
+# file go/bin/q.exe.off, and when q.exe exits non-zero (then go-verify --failed writes q.exe.bad). Built-ins only here.
+if [ "$script" = auto.py ] && [ "${1:-}" = hook ] && [ "${QKIT_ROUTER:-}" != python ]; then
+  case "${OSTYPE:-}" in
+    msys*|cygwin*|win*) gobin="${dir%/hooks}/go/bin" ;;
+    *) gobin="" ;;
+  esac
+  exe="$gobin/q.exe"
+  if [ -n "$gobin" ] && [ "$dir" != "${dir%/hooks}" ] && [ -f "$exe" ] && [ ! -e "$gobin/q.exe.off" ] \
+     && [ ! "$gobin/q.exe.bad" -nt "$exe" ]; then
+    if [ ! "$gobin/q.exe.ok" -nt "$exe" ]; then
+      args=(go-verify)
+      run_py </dev/null
+    fi
+    if [ "$gobin/q.exe.ok" -nt "$exe" ]; then
+      input=""
+      IFS= read -r -d '' input
+      "$exe" "$@" <<<"$input" && exit 0
+      args=(go-verify --failed "$?")
+      run_py </dev/null
+      args=("$@")
+      run_py <<<"$input"
+      exit 0
+    fi
+  fi
+fi
+
 args=("$@")
-for candidate in ${AI_SKILLS_PYTHON:+"$AI_SKILLS_PYTHON"} python3 python py; do
-  run_with "$candidate"
-  [ "$?" = 86 ] || exit 0
-done
+run_py && exit 0
 # No Python 3.8+: leave a marker for the doctor check (lib/aiskills/doctor.py), only in an existing, real
 # <project>/.workflow/local folder (no link on the way; built-ins only), and still print nothing.
 mark="${CLAUDE_PROJECT_DIR:-}"

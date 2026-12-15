@@ -110,6 +110,52 @@ class Package(unittest.TestCase):
         self.assertFalse(os.path.exists(self.out))
 
 
+class QExe(unittest.TestCase):
+    """--qexe (3.0.1): the Go router build goes into the q-core zip only when its SHA-256 is listed in gorouter.py."""
+
+    def setUp(self):
+        self.root = helpers.copy_repo(self)
+        self.out = os.path.join(helpers.temp_dir(self), "dist")
+        self.exe = os.path.join(helpers.temp_dir(self), "q.exe")
+        with open(self.exe, "wb") as handle:
+            handle.write(b"stand-in build for the test")
+        self.sha = digest(self.exe)
+
+    def list_sha(self):
+        """Add the stand-in SHA-256 to QEXE_SHA256 of the copy (and rebuild its MANIFEST.json)."""
+        path = os.path.join(self.root, "plugins", "q-core", "lib", "aiskills", "gorouter.py")
+        with open(path, encoding="utf-8") as handle:
+            text = handle.read()
+        text = text.replace("QEXE_SHA256 = {\n", 'QEXE_SHA256 = {\n    "%s": "test",\n' % self.sha, 1)
+        with open(path, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+        code, out = helpers.run_tool("build_manifest.py", "--root", self.root, "--write")
+        self.assertEqual(code, 0, out)
+
+    def test_unknown_build_is_refused(self):
+        code, out = helpers.run_tool("package.py", "--root", self.root, "--out", self.out, "--qexe", self.exe)
+        self.assertEqual(code, 1, out)
+        self.assertIn("not in QEXE_SHA256", out)
+        self.assertFalse(os.path.exists(self.out))
+
+    def test_listed_build_goes_into_the_q_core_zip_and_the_sums(self):
+        self.list_sha()
+        code, out = helpers.run_tool("package.py", "--root", self.root, "--out", self.out, "--all", "--qexe", self.exe)
+        self.assertEqual(code, 0, out)
+        version = manifest(self.root, "q-core")["version"]
+        prefix = "q-core-v%s" % version
+        with zipfile.ZipFile(os.path.join(self.out, prefix + ".zip")) as archive:
+            self.assertEqual(hashlib.sha256(archive.read(prefix + "/go/bin/q.exe")).hexdigest(), self.sha)
+        with zipfile.ZipFile(os.path.join(self.out, "ai-skills-v%s.zip" % version)) as archive:
+            self.assertIn("ai-skills-v%s/plugins/q-core/go/bin/q.exe" % version, archive.namelist())
+        other = [n for n in plugins(self.root) if n != "q-core"][0]
+        with zipfile.ZipFile(os.path.join(self.out, "%s-v%s.zip" % (other, manifest(self.root, other)["version"]))) as archive:
+            self.assertFalse([n for n in archive.namelist() if n.endswith("q.exe")])
+        with open(os.path.join(self.out, "SHA256SUMS.txt"), encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+        self.assertEqual(lines[-1], "%s  %s/go/bin/q.exe" % (self.sha, prefix))
+
+
 class Refusals(unittest.TestCase):
     """Each problem stops the run before anything is written; the file content is never printed."""
 

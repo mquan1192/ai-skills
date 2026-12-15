@@ -1,0 +1,184 @@
+{
+  "plugin": "q-write",
+  "skill": "glossary",
+  "invocation": "model",
+  "cases": [
+    {
+      "id": "glossary-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Lập bảng thuật ngữ Nhật – Việt – Anh từ bộ tài liệu đặc tả này.",
+      "note": "build"
+    },
+    {
+      "id": "glossary-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Thêm thuật ngữ mới vào bảng thuật ngữ: 'đơn hàng', kèm từ tiếng Nhật và tiếng Anh tương ứng.",
+      "note": "update"
+    },
+    {
+      "id": "glossary-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Soát file glossary.md xem có từ nào bị trùng hay một từ hai nghĩa không.",
+      "note": "lint"
+    },
+    {
+      "id": "glossary-vi-t04",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Kiểm bản dịch này xem có dùng đúng thuật ngữ trong bảng thuật ngữ không.",
+      "note": "apply"
+    },
+    {
+      "id": "glossary-vi-t05",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Tìm các thuật ngữ lặp lại trong tài liệu này để đưa vào bảng thuật ngữ.",
+      "note": "extract"
+    },
+    {
+      "id": "glossary-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Dịch đoạn này sang tiếng Nhật.",
+      "note": "translation: translate",
+      "near": "translate"
+    },
+    {
+      "id": "glossary-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Quy ước đặt tên nhánh của dự án mình là gì? Tra trong tài liệu dự án.",
+      "note": "KB lookup",
+      "near": "search"
+    },
+    {
+      "id": "glossary-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Thuật ngữ 'deploy' nghĩa là gì?",
+      "note": "a definition, not a glossary file",
+      "near": "glossary"
+    },
+    {
+      "id": "glossary-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Build a Japanese-English glossary from these spec documents.",
+      "note": "build"
+    },
+    {
+      "id": "glossary-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Check that this translation uses the terms in our glossary.md.",
+      "note": "apply"
+    },
+    {
+      "id": "glossary-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Our glossary has two Vietnamese words for 'order'; clean it up so each concept has one term.",
+      "note": "lint"
+    },
+    {
+      "id": "glossary-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Pull candidate terms out of this manual for our term list.",
+      "note": "extract"
+    },
+    {
+      "id": "glossary-en-t05",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Change the glossary entry for 'job' to 'task' and tell me which files use the old word.",
+      "note": "update"
+    },
+    {
+      "id": "glossary-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Translate this paragraph into Japanese.",
+      "note": "translation: translate",
+      "near": "translate"
+    },
+    {
+      "id": "glossary-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Rebuild the knowledge-base index.",
+      "note": "KB",
+      "near": "search"
+    },
+    {
+      "id": "glossary-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "What does the term 'idempotent' mean?",
+      "note": "a definition, not a glossary file",
+      "near": "glossary"
+    },
+    {
+      "id": "glossary-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "この仕様書から用語集の候補を抜き出してください。",
+      "note": "extract"
+    },
+    {
+      "id": "glossary-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "日越英の用語集を作成してください。",
+      "note": "build"
+    },
+    {
+      "id": "glossary-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "用語集に重複や表記ゆれがないか確認してください。",
+      "note": "lint"
+    },
+    {
+      "id": "glossary-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "この翻訳が用語集どおりの訳語を使っているかチェックしてください。",
+      "note": "apply"
+    },
+    {
+      "id": "glossary-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "用語集の「ジョブ」を「タスク」に変更したいです。",
+      "note": "update"
+    },
+    {
+      "id": "glossary-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "この段落を英語に翻訳してください。",
+      "note": "translation: translate",
+      "near": "translate"
+    },
+    {
+      "id": "glossary-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "ナレッジベースのインデックスを再構築してください。",
+      "note": "KB",
+      "near": "search"
+    },
+    {
+      "id": "glossary-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "「冪等性」とはどういう意味ですか。",
+      "note": "a definition, not a glossary file",
+      "near": "glossary"
+    }
+  ]
+}

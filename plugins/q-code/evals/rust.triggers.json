@@ -1,0 +1,175 @@
+{
+  "plugin": "q-code",
+  "skill": "rust",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "rust-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Sửa hàm phân tích cấu hình trong dự án Rust để trả về Result thay vì panic, rồi chạy cargo fmt, clippy và test.",
+      "on_topic": true
+    },
+    {
+      "id": "rust-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Thêm một lệnh con mới vào CLI viết bằng Rust, nhớ giữ nguyên quy tắc mượn giá trị và không thêm crate mới.",
+      "on_topic": true
+    },
+    {
+      "id": "rust-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Cargo clippy báo nhiều cảnh báo về clone thừa trong crate này, hãy sửa theo đúng thứ tự kiểm tra của Rust.",
+      "on_topic": true
+    },
+    {
+      "id": "rust-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Mình cần viết một struct và các test cho nó bằng Rust, tránh unsafe và tránh dùng unwrap trong thư viện.",
+      "on_topic": true
+    },
+    {
+      "id": "rust-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Rà lại đoạn Rust này về quyền sở hữu và xử lý lỗi, rồi chạy cargo check và cargo test ngoại tuyến.",
+      "on_topic": true
+    },
+    {
+      "id": "rust-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "Chương trình Python này chạy chậm, hãy đo và tối ưu."
+    },
+    {
+      "id": "rust-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Chuyển module xử lý file từ Python sang Rust theo từng bước có test đối chiếu."
+    },
+    {
+      "id": "rust-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Tìm nguyên nhân test Java lúc chạy lúc không."
+    },
+    {
+      "id": "rust-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Change the config parser in this Rust project to return a Result instead of panicking, then run cargo fmt, clippy and test.",
+      "on_topic": true
+    },
+    {
+      "id": "rust-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Add a new subcommand to the CLI written in Rust, keep the borrowing rules and do not add a new crate.",
+      "on_topic": true
+    },
+    {
+      "id": "rust-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Cargo clippy reports many needless clones in this crate; fix them following the usual Rust check order.",
+      "on_topic": true
+    },
+    {
+      "id": "rust-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "I need a struct and its tests in Rust, avoiding unsafe and avoiding unwrap in library code.",
+      "on_topic": true
+    },
+    {
+      "id": "rust-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Review this Rust snippet for ownership and error handling, then run cargo check and cargo test offline.",
+      "on_topic": true
+    },
+    {
+      "id": "rust-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "This Python program is slow; measure it and optimize it."
+    },
+    {
+      "id": "rust-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Move the file-processing module from Python to Rust step by step with comparison tests."
+    },
+    {
+      "id": "rust-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Find out why the Java test passes sometimes and fails sometimes."
+    },
+    {
+      "id": "rust-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このRustプロジェクトの設定パーサーをpanicではなくResultを返すように直し、cargo fmt、clippy、testを実行してください。",
+      "on_topic": true
+    },
+    {
+      "id": "rust-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "Rust製CLIに新しいサブコマンドを追加してください。借用の規則を守り、新しいクレートは追加しないでください。",
+      "on_topic": true
+    },
+    {
+      "id": "rust-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このクレートでclippyが不要なcloneを多数指摘しています。Rustの確認順序に従って直してください。",
+      "on_topic": true
+    },
+    {
+      "id": "rust-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "Rustで構造体とそのテストを書いてください。unsafeは避け、ライブラリではunwrapを使わないでください。",
+      "on_topic": true
+    },
+    {
+      "id": "rust-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このRustコードの所有権とエラー処理を見直し、オフラインでcargo checkとcargo testを実行してください。",
+      "on_topic": true
+    },
+    {
+      "id": "rust-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "このPythonプログラムが遅いので、計測して最適化してください。"
+    },
+    {
+      "id": "rust-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "ファイル処理モジュールをPythonからRustへ、比較テスト付きで段階的に移してください。"
+    },
+    {
+      "id": "rust-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Javaのテストが成功したり失敗したりする原因を調べてください。"
+    }
+  ]
+}

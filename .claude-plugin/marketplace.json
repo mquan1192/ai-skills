@@ -1,46 +1,91 @@
 {
-  "name": "ai-skills",
-  "owner": {"name": "mquan1192", "url": "https://github.com/mquan1192"},
+  "name": "qkit",
+  "owner": {
+    "name": "mquan1192",
+    "url": "https://github.com/mquan1192"
+  },
   "metadata": {
-    "description": "Sáu gói skill cho Claude Code, chạy riêng hoặc cùng nhau. | Six Claude Code plugins that run alone or together: project knowledge, card workflow, writing style, design, review, code.",
-    "version": "2.3.1"
+    "description": "Q Kit: các gói skill cho Claude Code, chạy riêng hoặc cùng nhau; q-core là router nhắc việc chung. Gói tùy chọn (q-lab, q-motion, q-research, q-video) tắt mặc định. | Q Kit: Claude Code plugins that run alone or together; q-core is the shared reminder router. Optional plugins (q-lab, q-motion, q-research, q-video) are off by default.",
+    "version": "3.0.1"
   },
   "plugins": [
     {
-      "name": "kb",
-      "source": "./plugins/kb",
+      "name": "q-kb",
+      "source": "./plugins/q-kb",
       "description": "Tri thức dự án: tra cứu kèm nguồn, cập nhật KB. | Project knowledge: look up with sources, keep the KB up to date.",
       "category": "productivity"
     },
     {
-      "name": "flow",
-      "source": "./plugins/flow",
+      "name": "q-flow",
+      "source": "./plugins/q-flow",
       "description": "Quy trình card: phạm vi, kiểm, duyệt, phát hành. | Card workflow: scope, checks, review, release.",
       "category": "productivity"
     },
     {
-      "name": "writing-style",
-      "source": "./plugins/writing-style",
-      "description": "Văn phong và dịch Việt, Anh, Nhật. | Writing style and translation for Vietnamese, English and Japanese.",
+      "name": "q-write",
+      "source": "./plugins/q-write",
+      "description": "Văn phong, dịch, mail, báo cáo, thuật ngữ Việt, Anh, Nhật. | Writing style, translation, mail, reports and glossaries for Vietnamese, English and Japanese.",
       "category": "productivity"
     },
     {
-      "name": "design",
-      "source": "./plugins/design",
+      "name": "q-design",
+      "source": "./plugins/q-design",
       "description": "Nhóm skill thiết kế; web: thiết kế, soát và hoàn thiện giao diện web; report: thiết kế, xuất PDF và soát báo cáo in; chart: vẽ biểu đồ từ file CSV / Excel; diagram: vẽ sơ đồ ra SVG, draw.io hoặc Mermaid. | Design skills; web: design, audit and polish web user interfaces; report: design, export to PDF and check printed reports; chart: draw charts from CSV / Excel files; diagram: draw diagrams as SVG, draw.io or Mermaid.",
       "category": "development"
     },
     {
-      "name": "review",
-      "source": "./plugins/review",
+      "name": "q-review",
+      "source": "./plugins/q-review",
       "description": "Review chỉ đọc; design: tài liệu thiết kế đầy đủ, nhất quán, truy vết yêu cầu - thiết kế - code; code: thay đổi code theo quy tắc dự án và yêu cầu card / ticket; báo cáo lỗi có mức độ. | Read-only review; design: design documents for completeness, consistency, traceability from requirement to code; code: code changes against project rules and card / ticket requirements; findings with severity.",
       "category": "development"
     },
     {
-      "name": "code",
-      "source": "./plugins/code",
+      "name": "q-code",
+      "source": "./plugins/q-code",
       "description": "Kỷ luật khi làm code: gỡ lỗi, thay đổi nhỏ có bằng chứng, dựng script cho việc lặp. | Coding discipline: debugging, small changes with evidence, scripts for repeated tasks.",
       "category": "development"
+    },
+    {
+      "name": "q-core",
+      "source": "./plugins/q-core",
+      "description": "Gói nền của Q Kit: một router chạy dòng nhắc cho mọi gói (một tiến trình mỗi sự kiện); help, setup, doctor, status. Chỉ gõ tay. | Q Kit base plugin: one router gives the reminder lines of every plugin (one process per event); help, setup, doctor, status. Typed commands only.",
+      "category": "productivity"
+    },
+    {
+      "name": "q-lab",
+      "source": "./plugins/q-lab",
+      "description": "Xưởng làm skill: new (tạo từ mẫu), lint (soát chỉ đọc), eval (thử kích hoạt), import (kiểm code và giấy phép nguồn ngoài rồi chép), pack (đóng zip tái lập). Chỉ gõ tay. Tắt mặc định, bật khi cần. | Skill workshop: new (from a template), lint (read-only check), eval (trigger tests), import (check the code and licence of an outside source, then copy), pack (reproducible zip). Typed commands only. Off by default; turn it on when needed.",
+      "category": "development",
+      "tags": [
+        "optional"
+      ]
+    },
+    {
+      "name": "q-motion",
+      "source": "./plugins/q-motion",
+      "description": "Hoạt hình web với GSAP: timeline, ScrollTrigger, easing, giảm chuyển động, dọn dẹp, hiệu năng; kèm script kiểm file. Tắt mặc định, bật khi cần. | Web animation with GSAP: timelines, ScrollTrigger, easing, reduced motion, cleanup, performance; with a file checker. Off by default; turn it on when needed.",
+      "category": "development",
+      "tags": [
+        "optional"
+      ]
+    },
+    {
+      "name": "q-research",
+      "source": "./plugins/q-research",
+      "description": "Nghiên cứu có dẫn chứng: docs (từ tài liệu cục bộ), web (từ web mở), compare (so sánh theo tiêu chí), brief (bản tóm tắt để quyết định). Chỉ gõ tay; web cần mạng. Tắt mặc định, bật khi cần. | Research with evidence: docs (local documents), web (open web), compare (by stated criteria), brief (a decision brief). Typed commands only; web needs the network. Off by default; turn it on when needed.",
+      "category": "productivity",
+      "tags": [
+        "optional"
+      ]
+    },
+    {
+      "name": "q-video",
+      "source": "./plugins/q-video",
+      "description": "Làm video từ văn bản: script (kịch bản, storyboard), cut (cắt, nối clip bằng ffmpeg), subtitle (làm và kiểm phụ đề SRT/VTT), render (cảnh HTML → khung hình → MP4). Tắt mặc định, bật khi cần. | Video from text: script (script and storyboard), cut (trim and join clips with ffmpeg), subtitle (make and check SRT/VTT), render (HTML scenes to frames to MP4). Off by default; turn it on when needed.",
+      "category": "productivity",
+      "tags": [
+        "optional"
+      ]
     }
   ]
 }

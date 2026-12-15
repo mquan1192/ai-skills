@@ -1,22 +1,23 @@
 {
   "note": "Files copied from shared/ by tools/sync_shared.py: 'files' into each plugin (dest relative to plugins/<name>/), 'extra' to a path relative to the repository root. Edit the source here, never the copies.",
   "plugins": [
-    "kb",
-    "flow",
-    "writing-style",
-    "design"
+    "q-kb",
+    "q-flow",
+    "q-write",
+    "q-design"
   ],
   "files": [
     {
       "src": "aiskills",
       "dest": "lib/aiskills",
       "plugins": [
-        "kb",
-        "flow",
-        "writing-style",
-        "design",
-        "code",
-        "review"
+        "q-kb",
+        "q-flow",
+        "q-write",
+        "q-design",
+        "q-code",
+        "q-review",
+        "q-core"
       ]
     },
     {
@@ -39,24 +40,26 @@
       "src": "run-hook.sh",
       "dest": "hooks/run-hook.sh",
       "plugins": [
-        "kb",
-        "flow",
-        "writing-style",
-        "design",
-        "code",
-        "review"
+        "q-kb",
+        "q-flow",
+        "q-write",
+        "q-design",
+        "q-code",
+        "q-review",
+        "q-core"
       ]
     },
     {
       "src": "hook_auto.py",
       "dest": "hooks/auto.py",
       "plugins": [
-        "kb",
-        "flow",
-        "writing-style",
-        "design",
-        "code",
-        "review"
+        "q-kb",
+        "q-flow",
+        "q-write",
+        "q-design",
+        "q-code",
+        "q-review",
+        "q-core"
       ]
     }
   ],

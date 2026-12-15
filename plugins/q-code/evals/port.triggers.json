@@ -1,0 +1,175 @@
+{
+  "plugin": "q-code",
+  "skill": "port",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "port-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Chuyển thư viện xử lý CSV từ Python sang Go từng module một, có test hành vi ở bản Python trước.",
+      "on_topic": true
+    },
+    {
+      "id": "port-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Mình muốn port công cụ dòng lệnh C++ này sang Rust, hãy kiểm kê module và so kết quả hai bên trên cùng bộ đầu vào.",
+      "on_topic": true
+    },
+    {
+      "id": "port-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Dịch phần tính phí viết bằng JavaScript sang Python, giữ nguyên hành vi và báo cáo khác biệt nếu có.",
+      "on_topic": true
+    },
+    {
+      "id": "port-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Lập danh sách module cần chuyển ngôn ngữ, thứ tự từ lá lên, rồi viết file đầu ra chuẩn để đối chiếu.",
+      "on_topic": true
+    },
+    {
+      "id": "port-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Sau khi chuyển xong sang ngôn ngữ mới, chạy cùng thư mục đầu vào cho cả hai bản và lập báo cáo khác biệt.",
+      "on_topic": true
+    },
+    {
+      "id": "port-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "Tối ưu tốc độ hàm này, hiện mất 5 giây."
+    },
+    {
+      "id": "port-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Dịch tài liệu thiết kế này từ tiếng Nhật sang tiếng Việt."
+    },
+    {
+      "id": "port-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Sửa lỗi hiển thị sai ngày trong báo cáo, chưa rõ nguyên nhân."
+    },
+    {
+      "id": "port-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Port the CSV-processing library from Python to Go one module at a time, with behaviour tests on the Python side first.",
+      "on_topic": true
+    },
+    {
+      "id": "port-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "I want to port this C++ command-line tool to Rust; inventory the modules and compare both sides on the same inputs.",
+      "on_topic": true
+    },
+    {
+      "id": "port-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Translate the fee calculation written in JavaScript into Python, keeping behaviour and reporting any differences.",
+      "on_topic": true
+    },
+    {
+      "id": "port-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "List the modules to be moved to another language, leaves first, then write golden output files to compare against.",
+      "on_topic": true
+    },
+    {
+      "id": "port-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "After the move to the new language, run the same input folder on both versions and write a diff report.",
+      "on_topic": true
+    },
+    {
+      "id": "port-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "Speed up this function; it takes 5 seconds now."
+    },
+    {
+      "id": "port-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Translate this design document from Japanese into Vietnamese."
+    },
+    {
+      "id": "port-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Fix the wrong date shown in the report; the cause is not clear."
+    },
+    {
+      "id": "port-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "CSV処理ライブラリをPythonからGoへモジュール単位で移植してください。まずPython側で動作テストを作ってください。",
+      "on_topic": true
+    },
+    {
+      "id": "port-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このC++のコマンドラインツールをRustへ移植したいです。モジュールを棚卸しして、同じ入力で両者を比較してください。",
+      "on_topic": true
+    },
+    {
+      "id": "port-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "JavaScriptで書かれた料金計算をPythonへ移し、動作を保ち、差異があれば報告してください。",
+      "on_topic": true
+    },
+    {
+      "id": "port-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "別の言語へ移すモジュールを末端から順に一覧にして、比較用の期待出力ファイルを作ってください。",
+      "on_topic": true
+    },
+    {
+      "id": "port-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "新しい言語への移行後、同じ入力フォルダで両方を実行し、差分レポートを作ってください。",
+      "on_topic": true
+    },
+    {
+      "id": "port-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "この関数が5秒かかるので速くしてください。"
+    },
+    {
+      "id": "port-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "この設計書を日本語からベトナム語へ翻訳してください。"
+    },
+    {
+      "id": "port-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "レポートの日付が間違って表示されます。原因は不明です。"
+    }
+  ]
+}

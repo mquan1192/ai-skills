@@ -2,13 +2,13 @@ Tiếng Việt · [English](internals.en.md)
 
 # Bên trong: công nghệ, chi phí ngữ cảnh, cấu hình
 
-Một trang của [README](../../README.md) ai-skills.
+Một trang của [README](../../README.md) Q Kit.
 
 ## Công nghệ bên trong
 
 | Thành phần | Làm gì | Ở đâu |
 |---|---|---|
-| Python, chỉ thư viện chuẩn | Hook, bộ cài, doctor và script đều chỉ dùng thư viện có sẵn của Python. Không tải gì, không gọi mạng. Riêng `design:chart` cần `openpyxl` khi muốn ra chart Excel; không có thì ra SVG | mọi gói |
+| Python, chỉ thư viện chuẩn | Hook, bộ cài, doctor và script đều chỉ dùng thư viện có sẵn của Python. Không tải gì, không gọi mạng. Riêng `q-design:chart` cần `openpyxl` khi muốn ra chart Excel; không có thì ra SVG | mọi gói |
 | Hook của Claude Code | Claude Code gọi script ở một số thời điểm (mở phiên, gửi prompt, trước / sau khi dùng công cụ). Hook chỉ in một dòng nhắc hoặc chặn một việc nguy hiểm; luôn thoát 0, không làm phiên dừng | `plugins/<gói>/hooks/hooks.json` |
 | `run-hook.sh` | Trình bao mọi hook: tìm Python 3.8 trở lên (`$AI_SKILLS_PYTHON`, rồi `python3`, `python`, `py`), chạy `python -I -S -B -X utf8 <script>`. Không có Python thì im lặng và để lại dấu cho doctor | `shared/run-hook.sh` |
 | Nạp dần (progressive disclosure) | Phiên chỉ luôn nạp phần mô tả ngắn của skill. Thân `SKILL.md` nạp khi skill được gọi; `references/` chỉ nạp khi bước đó cần. Ngân sách được kiểm: mô tả ≤ 600 ký tự, thân mục tiêu 150 dòng / 6 KB, mỗi file `references/` ≤ 8 KB | `tools/budget.json` |
@@ -35,6 +35,22 @@ Mô tả của skill tự động và luật trong `CLAUDE.md` được nạp v�
 | `code` | 417 | 0 | 417 |
 
 Số lấy từ `tools/budget_check.py` ngày 09/12/2026; số liệu của biểu đồ ở `docs/img/h4-budget.vi.csv`.
+
+## Số đo của 3.0.0
+
+Hai thay đổi lớn của 3.0.0 về chi phí: router một tiến trình và mô tả skill ngắn hơn.
+
+![Biểu đồ cột nhóm: thời gian một sự kiện hook, UserPromptSubmit 1.407,8 ms với 6 tiến trình, 332,8 ms với 1 tiến trình, 215,1 ms khi gọi thẳng Python](../img/h14-hook.vi.svg)
+
+- Bản 2.4 chạy 6 tiến trình Python cho mỗi sự kiện (mỗi gói một tiến trình, tranh một khóa); 3.0.0 chạy 1 tiến trình qua `q-core`.
+- `run-hook.sh` (bash) tốn thêm khoảng 110 ms so với gọi thẳng Python. Router Go `q.exe` bỏ được bước khởi động Python.
+- Số đo trên một máy, 20 lần, lấy trung vị, ngày 14/12/2026; chỉ dùng để so sánh. Số của bản 2.4 có thể thấp hơn thực.
+
+![Biểu đồ cột nhóm: số ký tự mô tả luôn nạp của 12 skill cũ tự gọi, trước và sau 3.0.0, theo gói](../img/h13-desc.vi.svg)
+
+- 12 skill cũ tự gọi: 3.607 → 2.699 ký tự. Mô tả mới 150–250 ký tự, nói skill làm gì; lúc dùng và skill gần nghĩa nên dùng thay nằm ở `when_to_use`.
+- `q-code` tăng nhẹ vì mô tả `debug` thêm các bước thật của skill.
+- Số liệu của hai biểu đồ: `docs/img/h13-desc.vi.csv`, `docs/img/h14-hook.vi.csv`.
 
 ## Cấu hình dùng chung
 

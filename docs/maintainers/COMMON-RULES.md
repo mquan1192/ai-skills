@@ -17,9 +17,9 @@ page and that table the same.
 
 | Rule | Applies to | Exempt, and why |
 |---|---|---|
-| L1 | every skill that reads content from outside the repository | `code:change`, `code:debug`, `code:script`: they work on the user's own code, not on outside text; `design:report`, `design:web`: they build output from the user's request; `flow:lead`: it reads only the team's own cards; `kb:request`: it writes a request, it reads no outside content. A skill leaves the exempt list when it starts reading outside content. |
+| L1 | every skill that reads content from outside the repository | `q-code:change`, `q-code:debug`, `q-code:script`: they work on the user's own code, not on outside text; `q-design:print`, `q-design:web`: they build output from the user's request; `q-flow:lead`: it reads only the team's own cards; `q-kb:request`: it writes a request, it reads no outside content. A skill leaves the exempt list when it starts reading outside content. |
 | L2 | skills that run a bundled Python script: `code` (3), `design` (4), `review` (2) | the others run no script by the skill's own steps |
-| L3 | `writing-style:check`, `writing-style:digest`, `flow:team`, `review:code`, `review:design`, `design:chart`, `design:diagram` | `kb` and `code` skills: they follow the project's KB or code rules by their own steps; add the sentence if one starts to state its own order |
-| L5 | skills that take `$ARGUMENTS`: `design` (4), `review` (2), `code:change` | the others take no `$ARGUMENTS` |
+| L3 | `q-write:edit`, `q-write:digest`, `q-flow:team`, `q-review:code`, `q-review:design`, `q-design:chart`, `q-design:diagram` | `kb` and `code` skills: they follow the project's KB or code rules by their own steps; add the sentence if one starts to state its own order |
+| L5 | skills that take `$ARGUMENTS`: `design` (4), `review` (2), `q-code:change` | the others take no `$ARGUMENTS` |
 
 `flow` packs repeat their own references (L7 to L11); there `SKILL.md` points to the reference and carries no copy.

@@ -3,18 +3,19 @@
   "description": {"target_chars": 500, "max_chars": 600, "max_chars_per_plugin": 1800},
   "rules": {"max_chars_per_plugin": 400, "files": ["templates/CLAUDE-fragment.md", "rules/*.md"]},
   "skill_body": {"target_lines": 150, "target_bytes": 6144, "max_lines": 500, "max_bytes": 20000},
-  "references": {"max_bytes": 8192, "toc_after_lines": 100, "max_depth": 1},
+  "references": {"max_bytes": 8192, "toc_after_lines": 100, "max_depth": 1,
+    "exempt": [{"folder": "q-motion/skills/gsap/references/gsap-skills/", "max_depth": 2, "reason": "MIT documentation of the GSAP skills, kept as published (one folder per topic) and read only when needed; per-file size and table-of-contents limits do not apply (3.0.0)"}]},
   "path": {"max_bytes": 24576},
-  "always_on_all": {"max_description_chars": 4000, "max_rule_chars": 1600, "counts": "model-invoked skills only"},
-  "size": {"max_plugins": 6, "max_skills": 20},
+  "always_on_all": {"max_description_chars": 5000, "max_rule_chars": 1600, "counts": "model-invoked skills only", "reason": "3.0.0: eleven plugins; owner approval 2026-12-14 raised the all-plugin limit from 4000 to 5000; the per-plugin limit 1800 is unchanged"},
+  "size": {"max_plugins": 12, "max_skills": 50, "reason": "3.0.0 merges Q Kit into one set of plugins (owner approval 2026-12-14); the always-on description limit is set in always_on_all"},
   "paths": {
-    "design": [
+    "q-design": [
       {"name": "web design", "files": ["skills/web/SKILL.md", "skills/web/references/project-design-contract.md", "skills/web/references/design-philosophy.md", "skills/web/references/implementation-workflow.md"]},
       {"name": "web landing", "files": ["skills/web/SKILL.md", "skills/web/references/project-design-contract.md", "skills/web/references/landing.md", "skills/web/patterns/hero.md"]},
       {"name": "web effects", "files": ["skills/web/SKILL.md", "skills/web/references/project-design-contract.md", "skills/web/references/effects-catalog.md", "skills/web/references/glass.md"]},
-      {"name": "report common", "files": ["skills/report/SKILL.md", "skills/report/references/report-structure.md", "skills/report/references/print-layout.md", "skills/report/references/tables-numbers.md"]},
-      {"name": "report chart", "files": ["skills/report/SKILL.md", "skills/report/references/charts.md", "skills/report/references/tables-numbers.md"]},
-      {"name": "report check", "files": ["skills/report/SKILL.md", "skills/report/references/quality-gates.md"]}
+      {"name": "print common", "files": ["skills/print/SKILL.md", "skills/print/references/report-structure.md", "skills/print/references/print-layout.md", "skills/print/references/tables-numbers.md"]},
+      {"name": "print chart", "files": ["skills/print/SKILL.md", "skills/print/references/charts.md", "skills/print/references/tables-numbers.md"]},
+      {"name": "print check", "files": ["skills/print/SKILL.md", "skills/print/references/quality-gates.md"]}
     ]
   },
   "readme": {

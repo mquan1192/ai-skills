@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t d" width="160mm" height="90mm" viewBox="0 0 160 90" font-family='"Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif' font-size="3.175">
+<title id="t">Skills per plugin, Q Kit 3.0.0</title>
+<desc id="d">model-invoked: q-write 7, q-code 3, q-design 5, q-lab 0, q-kb 2, q-core 0, q-research 0, q-video 4, q-flow 1, q-review 3, q-motion 1; typed only: q-write 0, q-code 4, q-design 1, q-lab 5, q-kb 2, q-core 4, q-research 4, q-video 0, q-flow 2, q-review 0, q-motion 0</desc>
+<rect width="160" height="90" fill="#ffffff"/>
+<text x="0" y="4.13" font-size="3.969" font-weight="600" fill="#162033">Skills per plugin, Q Kit 3.0.0</text>
+<line x1="5.59" x2="155.24" y1="76.66" y2="76.66" stroke="#77849b" stroke-width="0.3"/>
+<text x="4.00" y="77.78" text-anchor="end" fill="#526077">0</text>
+<line x1="5.59" x2="155.24" y1="61.63" y2="61.63" stroke="#d8deea" stroke-width="0.2"/>
+<text x="4.00" y="62.74" text-anchor="end" fill="#526077">2</text>
+<line x1="5.59" x2="155.24" y1="46.59" y2="46.59" stroke="#d8deea" stroke-width="0.2"/>
+<text x="4.00" y="47.70" text-anchor="end" fill="#526077">4</text>
+<line x1="5.59" x2="155.24" y1="31.55" y2="31.55" stroke="#d8deea" stroke-width="0.2"/>
+<text x="4.00" y="32.66" text-anchor="end" fill="#526077">6</text>
+<line x1="5.59" x2="155.24" y1="16.51" y2="16.51" stroke="#d8deea" stroke-width="0.2"/>
+<text x="4.00" y="17.62" text-anchor="end" fill="#526077">8</text>
+<text x="12.39" y="81.11" text-anchor="middle" fill="#162033">q-write</text>
+<text x="25.99" y="81.11" text-anchor="middle" fill="#162033">q-code</text>
+<text x="39.60" y="81.11" text-anchor="middle" fill="#162033">q-design</text>
+<text x="53.20" y="81.11" text-anchor="middle" fill="#162033">q-lab</text>
+<text x="66.81" y="81.11" text-anchor="middle" fill="#162033">q-kb</text>
+<text x="80.41" y="81.11" text-anchor="middle" fill="#162033">q-core</text>
+<text x="94.02" y="81.11" text-anchor="middle" fill="#162033">q-research</text>
+<text x="107.62" y="81.11" text-anchor="middle" fill="#162033">q-video</text>
+<text x="121.23" y="81.11" text-anchor="middle" fill="#162033">q-flow</text>
+<text x="134.83" y="81.11" text-anchor="middle" fill="#162033">q-review</text>
+<text x="148.44" y="81.11" text-anchor="middle" fill="#162033">q-motion</text>
+<rect x="8.31" y="24.03" width="8.16" height="52.64" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>model-invoked q-write: 7</title></rect>
+<rect x="21.91" y="54.11" width="8.16" height="22.56" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>model-invoked q-code: 3</title></rect>
+<rect x="35.52" y="39.07" width="8.16" height="37.60" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>model-invoked q-design: 5</title></rect>
+<rect x="62.73" y="61.63" width="8.16" height="15.04" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>model-invoked q-kb: 2</title></rect>
+<rect x="103.54" y="46.59" width="8.16" height="30.08" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>model-invoked q-video: 4</title></rect>
+<rect x="117.14" y="69.15" width="8.16" height="7.52" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>model-invoked q-flow: 1</title></rect>
+<rect x="130.75" y="54.11" width="8.16" height="22.56" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>model-invoked q-review: 3</title></rect>
+<rect x="144.35" y="69.15" width="8.16" height="7.52" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>model-invoked q-motion: 1</title></rect>
+<rect x="21.91" y="24.03" width="8.16" height="30.08" fill="#146443" stroke="#ffffff" stroke-width="0.3"><title>typed only q-code: 4</title></rect>
+<rect x="35.52" y="31.55" width="8.16" height="7.52" fill="#146443" stroke="#ffffff" stroke-width="0.3"><title>typed only q-design: 1</title></rect>
+<rect x="49.12" y="39.07" width="8.16" height="37.60" fill="#146443" stroke="#ffffff" stroke-width="0.3"><title>typed only q-lab: 5</title></rect>
+<rect x="62.73" y="46.59" width="8.16" height="15.04" fill="#146443" stroke="#ffffff" stroke-width="0.3"><title>typed only q-kb: 2</title></rect>
+<rect x="76.33" y="46.59" width="8.16" height="30.08" fill="#146443" stroke="#ffffff" stroke-width="0.3"><title>typed only q-core: 4</title></rect>
+<rect x="89.94" y="46.59" width="8.16" height="30.08" fill="#146443" stroke="#ffffff" stroke-width="0.3"><title>typed only q-research: 4</title></rect>
+<rect x="117.14" y="54.11" width="8.16" height="15.04" fill="#146443" stroke="#ffffff" stroke-width="0.3"><title>typed only q-flow: 2</title></rect>
+<rect x="0.00" y="6.99" width="3.17" height="3.17" fill="#1758c7"/>
+<text x="4.44" y="9.68" fill="#162033">model-invoked</text>
+<rect x="32.64" y="6.99" width="3.17" height="3.17" fill="#146443"/>
+<text x="37.08" y="9.68" fill="#162033">typed only</text>
+<text x="0" y="88.41" fill="#526077">Count of plugins/*/skills/ folders on 2026-12-14 · made 2026-12-14</text>
+</svg>

@@ -1,0 +1,94 @@
+[Tiếng Việt](README.md) · English
+
+# q-lab: the skill workshop, to create, check, test, import and pack a skill or a plugin
+
+Version 3.0.1 · Apache License 2.0 · One of the independent plugins of the Q Kit bundle. Overview of the whole bundle: [root README](../../README.md) (in a zip: the README that comes with the zip files).
+
+## 🪪 Plugin card
+
+| Item | Content |
+|---|---|
+| 🎯 What it does | Takes a skill author through the whole loop: build a skill folder from a template, check it, test whether Claude calls the right skill, check the code and licence of an outside source before using it, then pack a plugin into one zip that can be verified |
+| 👍 Good for | You write or change your team's skills and plugins; you want to use a skill downloaded from GitHub and need to know whether it is safe and whether you may copy it |
+| 🚫 Not for | You only use skills and do not make them: you do not need this plugin. Judging the quality of a skill's content needs a person; the plugin checks only what a machine can check |
+| ⌨️ Runs by itself when | Never. All 5 skills run only when you type the command, so they cost no context when you do not use them |
+| 💾 Writes where | `new` writes the skill folder with `--apply`; `import copy` writes the target folder and a `NOTICES-<tag>.md` file with `--apply`; `pack` writes the zip and `SHA256SUMS.txt` with `--apply`; `lint`, `eval validate`, `eval plan` and `import scan` write nothing (except the report file you name with `--out`) |
+| 🔧 Needs | Claude Code, Python 3.8 or later; `eval run` needs the `claude` command, signed in |
+
+## ⌨️ What you type, what you get
+
+| You type | Claude does | You see |
+|---|---|---|
+| `/q-lab:new invoice-check` | A dry run of building the skill folder from the template; nothing written | `new_skill: DRY RUN (nothing written), 1 file(s)` then the file list |
+| `/q-lab:lint plugins/q-lab` | A read-only check of the skills and the plugin | `skill_lint: OK (0 error(s), 0 warning(s) in 5 skill(s); descriptions the model may call: 0 characters)` |
+| `/q-lab:eval plan plugins/q-lab --lang en --skill lint` | Lists the `claude -p` commands and the cost estimate; runs nothing | `plan: 8 case(s) x 3 run(s) = 24 claude run(s); about 600,000 input tokens at 25000 per run (estimate; measure one run first)` |
+| `/q-lab:import scan source.zip` | Scans an outside source for 5 kinds of risk and for its licence; extracts nothing, runs nothing | `import_source: REVIEW (source: 18 file(s); HIGH 0, MEDIUM 1, LOW 0; licence: Apache-2.0 = permissive)` |
+| `/q-lab:pack build plugins/q-lab` | Checks 5 conditions, then says which zip it would write; writes nothing | `pack_plugin: DRY RUN (nothing written) dist/q-lab-v3.0.1.zip (… file(s), … bytes, SHA-256 …, new)` |
+
+## 🔬 How it works inside
+
+Technology: Python 3.8+ with the standard library only; no extra packages, no network calls. The skill loop is `new` → `lint` → `eval` → `import` → `pack`; one script per skill.
+
+1. 🧱 **new** (`skills/new/scripts/new_skill.py`): checks the name (lower case, digits, hyphens), builds the file list, refuses if the folder or a file exists, writes only with `--apply`. 💡 The skeleton holds placeholder queries on purpose, so `eval validate` does not pass until you write real ones.
+2. 🩺 **lint** (`skills/lint/scripts/skill_lint.py`): reads SKILL.md (frontmatter, description, size), each file below it (do named files exist, secrets, line endings, script syntax) and plugin.json. 💡 Hard part: **33 rules with codes `QL01`–`QL33`**; serious findings first, each with its code and the fix (rule table: `skills/lint/references/lint-rules.md`).
+3. 🧪 **eval** (`skills/eval/scripts/trigger_eval.py`): checks the test files (per language 5 should-trigger and 3 should-not cases), then scores. 💡 Hard parts:
+   - **A stable 60 / 40 train / test split**: the group of a case comes from the SHA-256 hash of its id, with no random numbers, so splitting again gives the same result.
+   - **Cost estimate before running**: `plan` prints the number of `claude -p` runs and the estimated tokens (25,000 per run); `run` is refused without `--yes`.
+   - Each run starts in a **new empty folder**; each case is written as soon as it is done, so `--resume` can continue.
+4. 📥 **import** (`skills/import/scripts/import_source.py`): reads a zip or folder in place; extracts nothing, runs nothing. 💡 Hard parts:
+   - **5 code checks** (secrets, network and installs, dangerous commands, binaries and obfuscation, instructions aimed at the agent) plus **licence detection**; the result is **PASS** / **REVIEW** (a person reads, then decides) / **FAIL** (not used; exit 0 / 3 / 1).
+   - A zip path with `..` or a drive letter counts as unsafe; only the first 1 MiB of each file is read.
+   - `copy` refuses on FAIL, on REVIEW without `--reviewed`, or on a copyleft licence; it keeps every byte and adds a notice row.
+5. 📦 **pack** (`skills/pack/scripts/pack_plugin.py`): checks the plugin (P1–P5), then builds the zip. 💡 Hard parts:
+   - **Reproducible zip**: files in a fixed order, a fixed time stamp (1980-01-01), fixed file modes; the same content gives the same zip, byte for byte.
+   - Writes `SHA256SUMS.txt`; `verify` reads the zip again and checks member names, version, MANIFEST and hashes.
+6. 🔒 **Dry run first, write after**: `new`, `import copy` and `pack` write only with `--apply`; they never overwrite.
+
+## 🧱 Components
+
+| Type | Component | Job | Details |
+|---|---|---|---|
+| ⌨️ Typed | skill `new` | Create a skill folder from a template | [SKILL.md](skills/new/SKILL.md) · [skill-anatomy.md](skills/new/references/skill-anatomy.md) |
+| ⌨️ Typed | skill `lint` | Read-only check of skills and plugins | [SKILL.md](skills/lint/SKILL.md) · [lint-rules.md](skills/lint/references/lint-rules.md) |
+| ⌨️ Typed | skill `eval` | Trigger tests, scoring, description tuning | [SKILL.md](skills/eval/SKILL.md) · [trigger-format.md](skills/eval/references/trigger-format.md) |
+| ⌨️ Typed | skill `import` | Check the code and licence of an outside source, copy one skill | [SKILL.md](skills/import/SKILL.md) · [import-policy.md](skills/import/references/import-policy.md) |
+| ⌨️ Typed | skill `pack` | Pack and verify the zip of a plugin | [SKILL.md](skills/pack/SKILL.md) · [pack-checks.md](skills/pack/references/pack-checks.md) |
+| 📜 Script | `skills/*/scripts/*.py` | One script per skill, Python standard library only | [tests/test_lab.py](tests/test_lab.py) |
+
+## 📦 Install, check, remove
+
+1. `/plugin marketplace add <bundle folder>` (the folder where you unpacked the zip of the Q Kit bundle; from GitHub: `mquan1192/ai-skills`)
+2. `/plugin install q-lab@qkit`
+3. Open a new session.
+
+### ✅ Checks that were run
+
+- [x] `python -I -B plugins/q-lab/tests/test_lab.py` runs all tests of the plugin.
+- [x] `python -I -B plugins/q-lab/tests/red_proof_lab.py`: each time one check in a script is broken on purpose, a test must go red.
+- [x] `python -I -B plugins/q-lab/skills/lint/scripts/skill_lint.py plugins/q-lab --strict` exits 0: the plugin passes its own check.
+- [ ] `eval run` was not tried with a real Claude (it costs tokens and needs your agreement).
+
+### Remove
+
+`/plugin uninstall q-lab@qkit`. The plugin creates no data in the project; files you wrote with `--apply` or `--out` are yours and stay.
+
+## 📏 Context cost
+
+| Layer | Characters | How to measure again |
+|---|---|---|
+| Always loaded (skill descriptions) | 0 (all 5 skills set `disable-model-invocation: true`) | `python -I -B plugins/q-lab/skills/lint/scripts/skill_lint.py plugins/q-lab` prints the characters of the descriptions the model may call |
+| When you type a command (`SKILL.md` body) | about 2,300 to 3,300 characters per skill | `wc -c plugins/q-lab/skills/*/SKILL.md` |
+| Hook | No hook | |
+
+## 🔒 Safety
+
+- Network: no script calls the network. Only `eval run` starts your `claude` command (it sends the queries to the model); it needs `--yes` and runs only after you saw the cost estimate of `eval plan`.
+- Where it writes: only with `--apply` (or `--out`); it never overwrites an existing folder or file.
+- An outside source is data: `import` does not extract, does not run, does not follow the install steps in the source; secret values are never printed.
+- A pattern check cannot prove that a source is safe; PASS only means no sign was found.
+
+## ⚠️ Known limits
+
+- `lint` is a floor: it does not judge wording or whether the steps are right.
+- `import` scans only the first 1 MiB of each file, does not open nested zip files or Office files; documents about hooks or defences can raise REVIEW and need a person to read them.
+- The licence is recognised from characteristic text (MIT, Apache-2.0, BSD, ISC, CC0, CC BY, GPL, MPL...); unfamiliar text is reported as "unknown" for a person to read.

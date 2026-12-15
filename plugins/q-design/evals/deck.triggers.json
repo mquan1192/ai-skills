@@ -1,0 +1,33 @@
+{
+  "plugin": "q-design",
+  "skill": "deck",
+  "invocation": "model",
+  "cases": [
+    {"id": "deck-vi-t01", "lang": "vi", "should_trigger": true, "query": "Dựng giúp mình bộ slide 16:9 khoảng 8 trang từ nội dung trong outline.md, xuất PDF để gửi trước buổi họp"},
+    {"id": "deck-vi-t02", "lang": "vi", "should_trigger": true, "query": "Từ file storyline này làm slide thuyết trình 10 phút cho ban giám đốc, in ra PDF"},
+    {"id": "deck-vi-t03", "lang": "vi", "should_trigger": true, "query": "Mình có deck.html rồi, kiểm tra giúp slide nào bị tràn chữ và xuất PDF bằng Edge"},
+    {"id": "deck-vi-t04", "lang": "vi", "should_trigger": true, "query": "Làm slide trình bày kết quả sprint: 3 con số chính, so sánh 2 phương án, các bước tiếp theo"},
+    {"id": "deck-vi-t05", "lang": "vi", "should_trigger": true, "query": "Chuyển bản ghi chú thuyết trình này thành các trang slide ngang 16:9 có ghi chú người nói"},
+    {"id": "deck-en-t01", "lang": "en", "should_trigger": true, "query": "Turn this outline into a 16:9 slide deck and give me a PDF I can present from"},
+    {"id": "deck-en-t02", "lang": "en", "should_trigger": true, "query": "Check my deck.html: which slides overflow, and does the PDF have one page per slide?"},
+    {"id": "deck-en-t03", "lang": "en", "should_trigger": true, "query": "Build presentation slides for a 15-minute talk on the migration plan, with a chart and a timeline slide"},
+    {"id": "deck-en-t04", "lang": "en", "should_trigger": true, "query": "Make a short slide deck for the quarterly review: one title slide, three key numbers, next steps, printed to PDF"},
+    {"id": "deck-en-t05", "lang": "en", "should_trigger": true, "query": "Here is my storyline file; lay it out as widescreen presentation slides with the speaker notes kept"},
+    {"id": "deck-ja-t01", "lang": "ja", "should_trigger": true, "query": "この構成メモから16:9の発表スライドを作ってPDFにしてください"},
+    {"id": "deck-ja-t02", "lang": "ja", "should_trigger": true, "query": "プレゼン資料のHTMLを確認して、はみ出しているスライドを教えて"},
+    {"id": "deck-ja-t03", "lang": "ja", "should_trigger": true, "query": "来週の報告会用に10分程度のスライドを作って、PDFで出力してください"},
+    {"id": "deck-ja-t04", "lang": "ja", "should_trigger": true, "query": "発表資料のPDFがスライド枚数とページ数が合っているか確認して"},
+    {"id": "deck-ja-t05", "lang": "ja", "should_trigger": true, "query": "このストーリーラインからスピーカーノート付きのプレゼンスライドを作成して"},
+    {"id": "deck-vi-n01", "lang": "vi", "should_trigger": false, "near": "present", "query": "Viết nội dung thuyết trình theo kim tự tháp Minto cho buổi họp tuần sau, chưa cần làm slide"},
+    {"id": "deck-vi-n02", "lang": "vi", "should_trigger": false, "near": "report", "query": "Làm báo cáo tình hình tháng 11 khổ A4 một trang, có bảng số liệu và xuất PDF"},
+    {"id": "deck-vi-n03", "lang": "vi", "should_trigger": false, "near": "none", "query": "Sửa file presentation.pptx có sẵn: đổi màu chủ đạo và thêm một trang"},
+    {"id": "deck-vi-n04", "lang": "vi", "should_trigger": false, "near": "chart", "query": "Vẽ biểu đồ cột số giờ làm theo tháng từ monthly_hours.csv"},
+    {"id": "deck-vi-n05", "lang": "vi", "should_trigger": false, "near": "web", "query": "Thiết kế lại trang landing cho sản phẩm, có hero và bảng giá"},
+    {"id": "deck-en-n01", "lang": "en", "should_trigger": false, "near": "none", "query": "Merge these three PDF files into one and add page numbers"},
+    {"id": "deck-en-n02", "lang": "en", "should_trigger": false, "near": "diagram", "query": "Draw a sequence diagram of the login flow as SVG"},
+    {"id": "deck-en-n03", "lang": "en", "should_trigger": false, "near": "design", "query": "Review this design document for missing requirements"},
+    {"id": "deck-ja-n01", "lang": "ja", "should_trigger": false, "near": "report", "query": "月次報告書をA4で作成して印刷用のPDFにしてください"},
+    {"id": "deck-ja-n02", "lang": "ja", "should_trigger": false, "near": "none", "query": "このPowerPointファイルのスライド3を削除して"},
+    {"id": "deck-ja-n03", "lang": "ja", "should_trigger": false, "near": "chart", "query": "売上データのCSVから月別の棒グラフを作ってください"}
+  ]
+}

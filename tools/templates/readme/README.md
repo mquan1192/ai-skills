@@ -44,7 +44,7 @@ Hình vẽ từ spec cùng tên (`docs/img/[tên-hình].vi.json`) bằng gói `d
 ## 📦 Cài, kiểm, gỡ
 
 1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v[x.y.z].zip`; từ GitHub: `mquan1192/ai-skills`)
-2. `/plugin install [tên gói]@ai-skills`
+2. `/plugin install [tên gói]@qkit`
 3. [bước khởi tạo dữ liệu nếu gói cần; không cần thì ghi "Mở phiên mới."]
 
 ### ✅ Kiểm đã chạy
@@ -54,7 +54,7 @@ Hình vẽ từ spec cùng tên (`docs/img/[tên-hình].vi.json`) bằng gói `d
 
 ### Gỡ
 
-`/plugin uninstall [tên gói]@ai-skills` · [dữ liệu còn lại sau khi gỡ và cách xóa].
+`/plugin uninstall [tên gói]@qkit` · [dữ liệu còn lại sau khi gỡ và cách xóa].
 
 ## ⚙️ Cấu hình
 

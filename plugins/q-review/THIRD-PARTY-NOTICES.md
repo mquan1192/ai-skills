@@ -1,0 +1,46 @@
+# Third-party notices — review plugin
+
+The plugin is licensed under the Apache License 2.0 (`LICENSE` at the repository root, also placed in each plugin zip). Since 3.0.0 one part follows a third-party work closely: the five scoring dimensions and the 35 / 50 threshold in `skills/doc/references/report-format.md` come from stop-slop (MIT); its copyright and permission notice are reproduced below. Since 3.0.1 the rules of `skills/doc/references/tech-docs.md` are adapted from the Google developer documentation style guide (CC BY 4.0); see "Attribution" below. The other works below supplied **ideas only**, rewritten in this plugin's own words and code, so no licence text has to be reproduced for them.
+
+| Source | Licence (as reported) | Idea used | Plugin files |
+|---|---|---|---|
+| supabase-postgres-best-practices (Supabase) | MIT — read from LICENSE of the studied copy, 2026-12-11 | One rule per entry with an impact level and a wrong / right pair; an index ranked by impact | `skills/code/references/axis-briefs.md` |
+| agent-skills (Vercel) | README and package.json say MIT; the studied copy has no LICENSE file, so ideas only | A finding without a citation is dropped; a "not investigated" section | `skills/design/scripts/check_report.py`, `skills/code/scripts/check_report.py`, `skills/design/references/report-format.md` |
+| hallmark (Hallmark contributors) | MIT — read from LICENSE of the studied copy, 2026-12-11 | A fresh-context reviewer that sees only screenshots and gives at most five findings | `skills/design/SKILL.md` |
+| stop-slop (Hardik Pandya), https://github.com/hardikpandya/stop-slop | MIT, Copyright (c) 2025 Hardik Pandya — read from LICENSE of the studied copy, 2026-12-13 | Five scoring dimensions (directness, rhythm, trust, authenticity, density) and the 35 / 50 threshold, kept close to the source; the questions, the finding rule and the Vietnamese / Japanese phrase tables are this plugin's own (3.0.0) | `skills/doc/references/report-format.md`, `skills/doc/references/writing-signals.md` |
+| humanizer v4.0.0 (Siqi Chen), https://github.com/blader/humanizer | MIT, Copyright (c) 2025 Siqi Chen — read from LICENSE of the studied copy, 2026-12-13; full notice also in the writing-style plugin | Groups of AI-writing signs, ideas only (3.0.0) | `skills/doc/references/writing-signals.md` |
+| skills collection of Wondel.ai (studied copy `skills-main`, 2026-12-15; book-summary skills) | MIT, Copyright (c) 2025 Wondel.ai sp. z o.o. — read from LICENSE of the studied copy, 2026-12-15; the summarised methods belong to the books' authors, so ideas only, no wording, examples or titles | First pass before the viewpoints (promise in one sentence, read as a stranger, cut list first, rarely read parts); outsider test with a list of undefined terms; vague amounts replaced by numbers (3.0.1) | `skills/doc/references/doc-checklist.md` |
+| Google developer documentation style guide (Google), https://developers.google.com/style, as adapted in the `technical-documentation` skill of the same Wondel.ai collection | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) — as stated in the collection's README, 2026-12-15 | Document types with the reader's question and what each must not contain; step-by-step procedure rules; release notes and migration guide order. Rewritten and shortened, not copied (3.0.1) | `skills/doc/references/tech-docs.md` |
+
+
+## Attribution (CC BY 4.0)
+
+`skills/doc/references/tech-docs.md` is adapted from the Google developer documentation style guide by Google, https://developers.google.com/style, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), via the `technical-documentation` skill of the Wondel.ai skills collection (MIT). Changes: the rules were selected, rewritten as review checks, shortened and mapped to this plugin's viewpoints. The table of document types is the collection's own summary, not part of the original guide. No endorsement by Google is implied.
+
+---
+
+## stop-slop
+
+https://github.com/hardikpandya/stop-slop
+
+MIT License
+
+Copyright (c) 2025 Hardik Pandya
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

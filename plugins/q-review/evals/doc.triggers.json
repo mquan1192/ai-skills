@@ -1,0 +1,199 @@
+{
+  "plugin": "q-review",
+  "skill": "doc",
+  "invocation": "model",
+  "cases": [
+    {
+      "id": "doc-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Soát giúp mình báo cáo tiến độ tháng 11 trong reports/bao_cao_11.md: số liệu có khớp nhau không, bố cục có dễ đọc không, báo lỗi theo mức độ."
+    },
+    {
+      "id": "doc-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Review biên bản họp này xem còn thiếu người phụ trách, hạn hoàn thành, quyết định nào chưa rõ. Chỉ đọc thôi, đừng sửa file."
+    },
+    {
+      "id": "doc-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Đọc file Word đề xuất mua thiết bị rồi chỉ ra chỗ nào làm người duyệt khó quyết định, số nào không có nguồn."
+    },
+    {
+      "id": "doc-vi-t04",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Kiểm tra bộ slide này trước khi gửi khách: còn chữ mẫu, ghi chú thừa, slide nào quá dày chữ."
+    },
+    {
+      "id": "doc-vi-t05",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Soát tài liệu hướng dẫn cài đặt xem các bước có đủ và đánh số đúng không, có chỗ nào còn TBD không."
+    },
+    {
+      "id": "doc-vi-t06",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Đánh giá bản báo cáo này như một người biên tập: kết luận có nằm ở trang đầu không, tiêu đề mục có nói lên thông điệp không."
+    },
+    {
+      "id": "doc-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "design",
+      "query": "Soát tài liệu thiết kế chi tiết của chức năng đăng ký, đối chiếu với yêu cầu và truy vết tới code."
+    },
+    {
+      "id": "doc-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "code",
+      "query": "Review thay đổi code trong thư mục src/cart theo quy tắc dự án và yêu cầu của card."
+    },
+    {
+      "id": "doc-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "edit",
+      "query": "Sửa lại đoạn văn này cho gọn hơn và tự nhiên hơn, giữ nguyên số liệu."
+    },
+    {
+      "id": "doc-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "digest",
+      "query": "Tóm tắt biên bản họp dài này thành 5 gạch đầu dòng, chỉ theo nguồn."
+    },
+    {
+      "id": "doc-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Review reports/q3_summary.md before I send it: do the numbers agree with each other, is the structure easy to follow? Rate findings by severity."
+    },
+    {
+      "id": "doc-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Read these meeting minutes and tell me what is missing: owners, due dates, unclear decisions. Read-only, do not edit the file."
+    },
+    {
+      "id": "doc-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Look over this Word proposal and point out where a decision-maker would get stuck or where a figure has no source."
+    },
+    {
+      "id": "doc-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Check this slide deck before it goes to the customer: leftover sample text, stray comments, slides with too much text."
+    },
+    {
+      "id": "doc-en-t05",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Audit the installation guide: are the steps complete and numbered correctly, is anything still marked TBD?"
+    },
+    {
+      "id": "doc-en-t06",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Review this report like an editor: is the conclusion on the first page, do the headings state the message?"
+    },
+    {
+      "id": "doc-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "design",
+      "query": "Review the high-level and detailed design of the sign-up function against the requirements file and trace each requirement to code."
+    },
+    {
+      "id": "doc-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "code",
+      "query": "Review the code changes in src/cart against the project rules and the card's requirements."
+    },
+    {
+      "id": "doc-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "edit",
+      "query": "Rewrite this paragraph so it is shorter and sounds more natural; keep all numbers exactly."
+    },
+    {
+      "id": "doc-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "digest",
+      "query": "Summarize these long meeting minutes into five bullet points, from the source only."
+    },
+    {
+      "id": "doc-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "reports/月次報告.md を送る前にレビューしてください。数値の食い違い、構成の分かりやすさ、指摘は重大度別にお願いします。"
+    },
+    {
+      "id": "doc-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "この議事録を読んで、担当者・期限・決定事項の抜けを指摘してください。読み取り専用で、ファイルは直さないでください。"
+    },
+    {
+      "id": "doc-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "この提案書(Word)を見て、決裁者が判断しにくい箇所や根拠のない数字を挙げてください。"
+    },
+    {
+      "id": "doc-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "お客様に送る前にこのスライドを確認してください。サンプル文字の残り、不要なコメント、文字が多すぎるスライドがないか。"
+    },
+    {
+      "id": "doc-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "手順書を確認して、手順の抜けや番号の誤り、TBD のまま残っている箇所がないか見てください。"
+    },
+    {
+      "id": "doc-ja-t06",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "編集者の目でこの報告書をレビューして。結論は1ページ目にあるか、見出しはメッセージになっているか。"
+    },
+    {
+      "id": "doc-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "design",
+      "query": "登録機能の基本設計書と詳細設計書を要件と照らして、コードまで追跡できるかレビューしてください。"
+    },
+    {
+      "id": "doc-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "code",
+      "query": "src/cart のコード変更をプロジェクト規約とカードの要件に照らしてレビューしてください。"
+    },
+    {
+      "id": "doc-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "edit",
+      "query": "この文章をもっと簡潔で自然な表現に直してください。数値はそのままで。"
+    },
+    {
+      "id": "doc-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "digest",
+      "query": "この長い議事録を5項目に要約してください。元の内容だけで。"
+    }
+  ]
+}

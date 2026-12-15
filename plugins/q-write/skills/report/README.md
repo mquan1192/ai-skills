@@ -1,0 +1,44 @@
+Tiếng Việt · [English](README.en.md)
+
+# report: lời và khung mục của báo cáo, biên bản, tờ trình
+
+Gói `writing-style` · có từ phiên bản 3.0.1 · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `team`
+
+## 1. Skill làm gì, khi nào dùng
+
+`report` viết phần lời của báo cáo bằng tiếng Việt, Nhật, Anh: khung mục theo loại, kết luận đặt trước, số liệu đúng
+nguồn, văn phong đúng loại văn bản. Dàn trang, in HTML / PDF là việc của `q-design:print`. Tóm tắt hay lập biên bản chỉ từ
+file nguồn là việc của `q-write:digest`.
+
+**Dùng khi** viết báo cáo kỹ thuật / kiểm thử, báo cáo tiến độ, biên bản từ ghi chú của mình, tờ trình hoặc 稟議書,
+hoặc soát một báo cáo có sẵn. Ví dụ (từ `evals/report.triggers.json`):
+
+- "Viết báo cáo kết quả kiểm thử hiệu năng từ số liệu đính kèm: kết luận trước, có Nhận xét và Định hướng."
+- "Write an approval request for buying two more servers, comparing the options and costs."
+- "サーバー2台の追加購入の稟議書を作成してください。案の比較と費用も入れてください。"
+
+| Cách cài | Lệnh gọi |
+|---|---|
+| Plugin (`/plugin install q-write@qkit`) | `/q-write:report report \| status \| minutes \| approval \| audit [file]` |
+
+## 2. Cách hoạt động
+
+1. Hỏi phần còn thiếu: người đọc, mục đích, loại, ngôn ngữ, nguồn, mẫu của tổ chức (mẫu có sẵn được ưu tiên).
+2. Liệt kê những gì phải giữ: số liệu, ngày, tên, điều kiện, quyết định, điểm còn mở.
+3. Viết phần tóm tắt sau cùng, đặt lên đầu; điền khung theo loại (`frames.md`).
+4. Chỉnh lời theo file ngôn ngữ (`vi.md`, `ja.md`, `en.md`), chạy `report_lint.py`, rồi bàn giao.
+
+Quy ước tiếng Việt lấy Nghị định 30/2020/NĐ-CP làm mẫu (phạm vi pháp lý là cơ quan nhà nước); quy ước tiếng Nhật theo
+「公用文作成の考え方」 (2022).
+
+## 3. Kiểm bằng máy
+
+`scripts/report_lint.py` (thư viện chuẩn Python, không mạng, không ghi file) kiểm 10 luật R01–R10: còn chỗ trống, kết
+luận không đặt trước, số mục nhảy cóc, lẫn kiểu ngày, số viết kiểu Anh trong văn bản tiếng Việt, lẫn です・ます với
+である, câu quá dài, bảng thiếu chú thích đánh số, chữ viết tắt chưa có dạng đầy đủ, số thay đổi không có mốc so sánh (ý từ unslop, CC BY 4.0). Bỏ qua khối code. Mã thoát 1 khi
+có FAIL.
+
+## 4. Kiểm thử
+
+- `python -I -B tests/test_report.py`: frontmatter, file tham chiếu, quy tắc, từng luật của script.
+- `python -I -B tests/red_proof_report_lint.py`: 10 bản đột biến của script, mỗi bản phải làm test FAIL.

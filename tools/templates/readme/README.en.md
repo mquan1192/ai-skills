@@ -44,7 +44,7 @@ Drawn from the spec of the same name (`docs/img/[figure-name].en.json`) with the
 ## 📦 Install, check, uninstall
 
 1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v[x.y.z].zip`; from GitHub: `mquan1192/ai-skills`)
-2. `/plugin install [plugin name]@ai-skills`
+2. `/plugin install [plugin name]@qkit`
 3. [data setup step if the plugin needs one; otherwise "Open a new session."]
 
 ### ✅ Check that it works
@@ -54,7 +54,7 @@ Drawn from the spec of the same name (`docs/img/[figure-name].en.json`) with the
 
 ### Uninstall
 
-`/plugin uninstall [plugin name]@ai-skills` · [data left after uninstall and how to remove it].
+`/plugin uninstall [plugin name]@qkit` · [data left after uninstall and how to remove it].
 
 ## ⚙️ Configuration
 

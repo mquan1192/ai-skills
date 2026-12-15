@@ -1,0 +1,89 @@
+{
+ "type": "flow",
+ "title": "Router q-core: mỗi sự kiện một tiến trình",
+ "direction": "TB",
+ "lang": "vi",
+ "nodes": [
+  {
+   "id": "ev",
+   "label": "Sự kiện của Claude Code",
+   "items": [
+    "mở phiên, gửi prompt",
+    "sau công cụ, công cụ lỗi"
+   ],
+   "shape": "start"
+  },
+  {
+   "id": "router",
+   "label": "Router q-core",
+   "items": [
+    "q.exe (Go) hoặc auto.py (Python)",
+    "không mạng, không chặn"
+   ],
+   "tone": "amber"
+  },
+  {
+   "id": "read",
+   "label": "Đọc trạng thái và luật",
+   "items": [
+    "gói đã ghi tên lúc mở phiên",
+    "auto.rules.json"
+   ],
+   "shape": "store"
+  },
+  {
+   "id": "match",
+   "label": "Khớp một mục chưa nhắc?",
+   "shape": "decision"
+  },
+  {
+   "id": "line",
+   "label": "In 1 dòng nhắc /q-gói:skill",
+   "tone": "green"
+  },
+  {
+   "id": "done",
+   "label": "Claude nạp đúng skill",
+   "shape": "end"
+  },
+  {
+   "id": "quiet",
+   "label": "Im lặng, thoát 0",
+   "shape": "end"
+  }
+ ],
+ "edges": [
+  {
+   "from": "ev",
+   "to": "router"
+  },
+  {
+   "from": "router",
+   "to": "read"
+  },
+  {
+   "from": "read",
+   "to": "match"
+  },
+  {
+   "from": "match",
+   "to": "line",
+   "label": "có"
+  },
+  {
+   "from": "match",
+   "to": "quiet",
+   "label": "không"
+  },
+  {
+   "from": "line",
+   "to": "done"
+  },
+  {
+   "from": "router",
+   "to": "quiet",
+   "label": "lỗi / quá 2 giây",
+   "style": "dashed"
+  }
+ ]
+}

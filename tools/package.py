@@ -4,11 +4,17 @@
 Usage:
   python tools/package.py [--root <repo>] [--out <folder>] [--plugin <name> ...] [--all]
                           [--portable <python-embed zip> --portable-sha256 <sha256 of that zip>]
+                          [--qexe <q.exe build>]
 
 Each plugin in plugins/ becomes <out>/<plugin>-v<version>.zip (default out: <repo>/dist); the zip holds one folder
 <plugin>-v<version>/ with the plugin files, so `python setup/install.py --target <project>` runs from that folder.
 --all also writes <out>/ai-skills-v<version>.zip with the whole repository (without .git, dist, __pycache__, .probe).
 <out>/SHA256SUMS.txt lists "<sha256>  <zip name>" for every zip in <out>, sorted by name.
+
+--qexe (3.0.1) puts the Go router build into the q-core zip as go/bin/q.exe (and into the --all zip as
+plugins/q-core/go/bin/q.exe); it is never committed (go/bin is ignored). Its SHA-256 must be one of QEXE_SHA256 in
+plugins/q-core/lib/aiskills/gorouter.py, else nothing is written. SHA256SUMS.txt then also lists
+"<sha256>  q-core-v<version>/go/bin/q.exe", the path after unpacking the q-core zip next to it.
 
 --portable also writes ONE bundle <out>/ai-skills-v<version>-portable.zip (Windows x64), folder
 ai-skills-v<version>-portable/ with:
@@ -302,12 +308,40 @@ def write_zip(dest, base, files, prefix, extra=None):
     os.replace(tmp, dest)
 
 
-def write_sums(out):
+def write_sums(out, extra_line=None):
     names = sorted(n for n in os.listdir(out) if n.endswith(".zip"))
-    lines = ["%s  %s\n" % (sha256(os.path.join(out, n)), n) for n in names]
+    lines = ["%s  %s\n" % (sha256(os.path.join(out, n)), n) for n in names] + ([extra_line] if extra_line else [])
     with open(os.path.join(out, "SHA256SUMS.txt"), "w", encoding="utf-8", newline="\n") as handle:
         handle.write("".join(lines))
     return len(names)
+
+
+QCORE = "q-core"
+QEXE_REL = "go/bin/q.exe"
+
+
+def read_qexe(root, path, names):
+    """((sha256, bytes), problems) of the --qexe build, checked against QEXE_SHA256 of q-core's gorouter.py."""
+    if QCORE not in names:
+        return None, ["--qexe: the q-core plugin is not part of this run"]
+    known = {}
+    src = os.path.join(root, "plugins", QCORE, "lib", "aiskills", "gorouter.py")
+    try:
+        with open(src, encoding="utf-8") as handle:
+            text = handle.read()
+        block = re.search(r"QEXE_SHA256 = \{(.*?)\n\}", text, re.S)
+        known = set(re.findall(r'"([0-9a-f]{64})"', block.group(1))) if block else set()
+    except OSError as exc:
+        return None, ["--qexe: cannot read %s (%s)" % (src, type(exc).__name__)]
+    try:
+        with open(path, "rb") as handle:
+            data = handle.read()
+    except OSError as exc:
+        return None, ["--qexe: cannot read %s (%s)" % (path, type(exc).__name__)]
+    digest = hashlib.sha256(data).hexdigest()
+    if digest not in known:
+        return None, ["--qexe: SHA-256 %s is not in QEXE_SHA256 of q-core lib/aiskills/gorouter.py" % digest]
+    return (digest, data), []
 
 
 def main(argv=None):
@@ -318,6 +352,7 @@ def main(argv=None):
     parser.add_argument("--all", action="store_true", help="also zip the whole repository")
     parser.add_argument("--portable", help="Windows embeddable Python zip: also write ai-skills-v<version>-portable.zip")
     parser.add_argument("--portable-sha256", help="expected SHA-256 of the --portable zip (required with it)")
+    parser.add_argument("--qexe", help="q.exe build of plugins/q-core/go: goes into the q-core zip as go/bin/q.exe")
     try:
         args = parser.parse_args(argv)
     except SystemExit as exc:
@@ -340,6 +375,10 @@ def main(argv=None):
         return 2
 
     jobs, problems = [], []
+    qexe = None
+    if args.qexe:
+        qexe, bad = read_qexe(root, os.path.abspath(args.qexe), names)
+        problems += bad
     licence = os.path.join(root, "LICENSE")
     if not os.path.isfile(licence):
         problems.append("repository: LICENSE missing; every plugin zip carries the repository LICENSE")
@@ -352,6 +391,8 @@ def main(argv=None):
             # The plugins have no LICENSE of their own; the licence travels with each zip (Apache 2.0, section 4a).
             with open(licence, "rb") as handle:
                 extra = {"LICENSE": handle.read()}
+        if n == QCORE and qexe:
+            extra = dict(extra or {}, **{QEXE_REL: qexe[1]})
         jobs.append(("%s-v%s" % (n, version), folder, files, extra))
     if args.all:
         versions = sorted({j[0].rsplit("-v", 1)[1] for j in jobs})
@@ -366,7 +407,8 @@ def main(argv=None):
             why = forbidden(rel)
             if why:
                 problems.append("repository: %s: forbidden file (%s)" % (rel, why))
-        jobs.append(("ai-skills-v%s" % (versions[0] if versions else "0"), root, files, None))
+        jobs.append(("ai-skills-v%s" % (versions[0] if versions else "0"), root, files,
+                     {"plugins/%s/%s" % (QCORE, QEXE_REL): qexe[1]} if qexe else None))
     bundle = None
     if args.portable:
         embed, info, bad = read_embed(os.path.abspath(args.portable), args.portable_sha256)
@@ -404,7 +446,10 @@ def main(argv=None):
         jobs.append((prefix, out, [], extra))
         print("package: %s.zip  %d file(s)  %d bytes  sha256 %s" % (prefix, len(extra), os.path.getsize(dest),
                                                                       sha256(dest)))
-    count = write_sums(out)
+    qline = None
+    if qexe:
+        qline = "%s  %s/%s\n" % (qexe[0], [j[0] for j in jobs if j[0].startswith(QCORE + "-v")][0], QEXE_REL)
+    count = write_sums(out, qline)
     print("package: OK - %d zip(s), SHA256SUMS.txt lists %d" % (len(jobs), count))
     return 0
 

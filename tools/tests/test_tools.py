@@ -54,7 +54,7 @@ class Tools(unittest.TestCase):
     # ------------------------------------------------------------ red proofs
     def test_frontmatter_red(self):
         root = helpers.copy_repo(self)
-        skill = os.path.join(root, "plugins", "kb", "skills", "search", "SKILL.md")
+        skill = os.path.join(root, "plugins", "q-kb", "skills", "search", "SKILL.md")
         helpers.write(skill, GOOD_SKILL)
         self.assert_ok("frontmatter_check.py", root=root)
         helpers.replace_in(skill, "name: search", "name: kb-search")
@@ -64,7 +64,7 @@ class Tools(unittest.TestCase):
 
     def test_budget_red(self):
         root = helpers.copy_repo(self)
-        skill = os.path.join(root, "plugins", "kb", "skills", "search", "SKILL.md")
+        skill = os.path.join(root, "plugins", "q-kb", "skills", "search", "SKILL.md")
         helpers.write(skill, GOOD_SKILL)
         self.assert_ok("budget_check.py", root=root)
         long_desc = "Tra cứu KB. | " + "x" * 600
@@ -73,9 +73,42 @@ class Tools(unittest.TestCase):
             long_desc))
         self.assert_fail("budget_check.py", root, expect="ERROR")
 
+    def test_budget_exempt_folder_red(self):
+        root = helpers.copy_repo(self)
+        kb = os.path.join(root, "plugins", "q-kb")
+        helpers.write(os.path.join(kb, "skills", "search", "references", "vendor", "big.md"), "x\n" * 5000)
+        with open(os.path.join(helpers.TOOLS, "budget.json"), encoding="utf-8") as handle:
+            budget = json.load(handle)
+        path = os.path.join(root, "budget.json")
+        budget["references"]["exempt"] = []
+        helpers.write(path, json.dumps(budget))
+        out = self.assert_fail("budget_check.py", root, "--budget", path, "--plugin", kb, expect="deeper than 1 level")
+        self.assertIn("bytes > max", out)
+        entry = {"folder": "q-kb/skills/search/references/vendor/", "max_depth": 2, "reason": "test copy"}
+        budget["references"]["exempt"] = [entry]
+        helpers.write(path, json.dumps(budget))
+        self.assert_ok("budget_check.py", "--budget", path, "--plugin", kb, root=root)
+        budget["references"]["exempt"] = [dict(entry, reason=" ")]
+        helpers.write(path, json.dumps(budget))
+        self.assert_fail("budget_check.py", root, "--budget", path, "--plugin", kb, expect="needs folder")
+
+    def test_budget_counts_when_to_use_red(self):
+        # 3.0.0: Claude Code lists when_to_use after the description, so the always-on sums count it
+        root = helpers.copy_repo(self)
+        kb = os.path.join(root, "plugins", "q-kb")
+        self.assert_ok("budget_check.py", "--plugin", kb, root=root)
+        skill = os.path.join(kb, "skills", "search", "SKILL.md")
+        text = helpers.read(skill)
+        start = text.index("\ndescription:")
+        end = text.index("\n", start + 1)
+        helpers.write(skill, text[:end + 1] + 'when_to_use: "%s"\n' % ("x" * 1500) + text[end + 1:])
+        self.assert_fail("budget_check.py", root, "--plugin", kb, expect="per plugin")
+
     def test_layout_red(self):
         root = helpers.copy_repo(self)
-        helpers.replace_in(os.path.join(root, "README.en.md"), "### License\n", "")
+        readme = os.path.join(root, "README.en.md")   # drop one heading of the English README (any wording)
+        heading = next(line for line in helpers.read(readme).splitlines(True) if line.startswith("### "))
+        helpers.replace_in(readme, heading, "")
         self.assert_fail("layout_check.py", root, expect="ERROR")
         root = helpers.copy_repo(self)
         path = os.path.join(root, ".claude-plugin", "marketplace.json")
@@ -86,21 +119,21 @@ class Tools(unittest.TestCase):
 
     def test_versions_red(self):
         root = helpers.copy_repo(self)
-        with open(os.path.join(root, "plugins", "flow", ".claude-plugin", "plugin.json"), encoding="utf-8") as handle:
+        with open(os.path.join(root, "plugins", "q-flow", ".claude-plugin", "plugin.json"), encoding="utf-8") as handle:
             version = json.load(handle)["version"]   # the first CHANGELOG heading must match it
-        helpers.replace_in(os.path.join(root, "plugins", "flow", "CHANGELOG.md"), "## [%s]" % version, "## [0.0.1]")
+        helpers.replace_in(os.path.join(root, "plugins", "q-flow", "CHANGELOG.md"), "## [%s]" % version, "## [0.0.1]")
         self.assert_fail("version_check.py", root, expect="flow")
 
     def test_manifest_red(self):
         root = helpers.copy_repo(self)
-        helpers.replace_in(os.path.join(root, "plugins", "kb", "CHANGELOG.md"), "## [2.0.0]", "## [2.0.0]\n")
+        helpers.replace_in(os.path.join(root, "plugins", "q-kb", "CHANGELOG.md"), "## [2.0.0]", "## [2.0.0]\n")
         self.assert_fail("build_manifest.py", root, "--check", expect="kb")
 
     def test_sync_shared_red(self):
         root = helpers.copy_repo(self)
-        copy = os.path.join(root, "plugins", "writing-style", "lib", "aiskills", "config.py")
+        copy = os.path.join(root, "plugins", "q-write", "lib", "aiskills", "config.py")
         helpers.write(copy, helpers.read(copy) + "\n# edited in the copy\n")
-        self.assert_fail("sync_shared.py", root, "--check", expect="writing-style")
+        self.assert_fail("sync_shared.py", root, "--check", expect="q-write")
         helpers.write(os.path.join(root, "tools", "sample-plugin", "lib", "aiskills", "extra.py"), "x = 1\n")
         self.assert_fail("sync_shared.py", root, "--check", expect="extra file")
 
@@ -114,7 +147,7 @@ class Tools(unittest.TestCase):
 
     def test_check_py_reports_failure(self):
         root = helpers.copy_repo(self)
-        helpers.replace_in(os.path.join(root, "plugins", "flow", "CHANGELOG.md"), "## [2.0.0]", "## [2.0.1]")
+        helpers.replace_in(os.path.join(root, "plugins", "q-flow", "CHANGELOG.md"), "## [2.0.0]", "## [2.0.1]")
         code, out = helpers.run_tool("check.py", "--root", root, "--no-tests")
         self.assertEqual(code, 1, out)
         self.assertIn("check: FAIL", out)
@@ -123,28 +156,66 @@ class Tools(unittest.TestCase):
         # design is a group of skills called /design:<skill>; the folder installer adds the "design-" prefix
         root = helpers.copy_repo(self)
         self.assert_ok("frontmatter_check.py", root=root)
-        skills = os.path.join(root, "plugins", "design", "skills")
-        os.rename(os.path.join(skills, "web"), os.path.join(skills, "design-web"))
-        helpers.replace_in(os.path.join(skills, "design-web", "SKILL.md"), "name: web\n", "name: design-web\n")
+        skills = os.path.join(root, "plugins", "q-design", "skills")
+        os.rename(os.path.join(skills, "web"), os.path.join(skills, "q-design-web"))
+        helpers.replace_in(os.path.join(skills, "q-design-web", "SKILL.md"), "name: web\n", "name: q-design-web\n")
         self.assert_fail("frontmatter_check.py", root, expect="uses short skill names")
 
     def test_frontmatter_main_skill_red(self):
         # writing-style keeps its main skill "writing-style"; other skills use short names (digest)
         root = helpers.copy_repo(self)
-        skills = os.path.join(root, "plugins", "writing-style", "skills")
+        skills = os.path.join(root, "plugins", "q-write", "skills")
         if not os.path.isdir(os.path.join(skills, "digest")):
             self.skipTest("writing-style has no digest skill")
         self.assert_ok("frontmatter_check.py", root=root)
-        os.rename(os.path.join(skills, "digest"), os.path.join(skills, "writing-style-digest"))
-        helpers.replace_in(os.path.join(skills, "writing-style-digest", "SKILL.md"), "name: digest\n",
-                           "name: writing-style-digest\n")
+        os.rename(os.path.join(skills, "digest"), os.path.join(skills, "q-write-digest"))
+        helpers.replace_in(os.path.join(skills, "q-write-digest", "SKILL.md"), "name: digest\n",
+                           "name: q-write-digest\n")
         self.assert_fail("frontmatter_check.py", root, expect="uses short skill names")
 
     def test_rename_map_plugin_skill_form_red(self):
         root = helpers.copy_repo(self)
         self.assert_ok("rename_map_check.py", root=root)
-        helpers.replace_in(os.path.join(root, "shared", "rename-map.json"), '"new": "design:web"', '"new": "design:nope"')
+        helpers.replace_in(os.path.join(root, "shared", "rename-map.json"), '"new": "q-design:web"', '"new": "q-design:nope"')
+        self.assert_fail("rename_map_check.py", root, expect="q-design:nope")
+
+    def test_rename_map_3_0_rows_red(self):
+        # the 3.0 rows (Q Kit): after the folder rename the new skill exists under the new plugin and the rows due
+        # at 3.0.0 are still reported (against the folder under its new name); a copy still in the 2.x layout
+        # (plugins/design/, skills/report/) waits for the rename and checks the old skill names
+        root = helpers.copy_repo(self)
+        out = self.assert_ok("rename_map_check.py", root=root)
+        self.assertNotIn("wait for the plugin folder rename", out)
+        self.assertIn("is due for removal in 3.0.0", out)
+        skills = os.path.join(root, "plugins", "q-design", "skills")
+        os.rename(os.path.join(skills, "print"), os.path.join(skills, "nope"))
+        self.assert_fail("rename_map_check.py", root, expect="new skill q-design:print not found")
+        os.rename(os.path.join(skills, "nope"), os.path.join(skills, "report"))
+        os.rename(os.path.join(root, "plugins", "q-design"), os.path.join(root, "plugins", "design"))
+        out = self.assert_ok("rename_map_check.py", root=root)
+        self.assertIn("wait for the plugin folder rename", out)
+        path = os.path.join(root, "shared", "rename-map.json")
+        helpers.replace_in(path, '"old": "design:report"', '"old": "design:nope"')
         self.assert_fail("rename_map_check.py", root, expect="design:nope")
+        helpers.replace_in(path, '"old": "design:nope"', '"old": "design:report"')
+        shutil.move(os.path.join(root, "plugins", "design"), os.path.join(root, "design-away"))
+        self.assert_fail("rename_map_check.py", root, expect="neither plugins/design/ nor plugins/q-design/")
+
+    def test_rename_map_3_0_rows_complete(self):
+        # every skill of 2.x has one 3.0 row; the rows never touch the version 1 migrate step (other package)
+        with open(os.path.join(helpers.SHARED, "rename-map.json"), encoding="utf-8") as handle:
+            rows = json.load(handle)["entries"]
+        new = [r for r in rows if r.get("since") == "3.0.0"]
+        skills = sorted(r["old"] for r in new if r["kind"] == "skill")
+        self.assertEqual(len(skills), 18, skills)
+        self.assertEqual(len(set(skills)), 18)
+        self.assertEqual(sorted(r["new"] for r in new if r["kind"] == "skill" and r["new"].split(":")[1] !=
+                                r["old"].split(":")[1]), ["q-design:print", "q-write:edit"])
+        self.assertTrue(all(r["package"].startswith("q-") or r["package"] == "*" for r in new))
+        self.assertTrue(all(r["remove_in"] == "3.1.0" for r in new))
+        self.assertEqual(sorted(r["new"] for r in new if r["kind"] == "config" and r["old"].endswith("@ai-skills")),
+                         ["q-code@qkit", "q-design@qkit", "q-flow@qkit", "q-kb@qkit", "q-review@qkit",
+                          "q-write@qkit"])
 
     def test_check_py_names_skipped_tests_and_runs_plugin_tests(self):
         # a skipped test must print "[SKIP] <step> <test>: <reason>", never only "OK (skipped=n)"
@@ -158,11 +229,11 @@ class Tools(unittest.TestCase):
             folder = os.path.join(root, "plugins", name, "tests")
             if os.path.isdir(folder):
                 shutil.rmtree(folder)
-        helpers.write(os.path.join(root, "plugins", "kb", "tests", "test_probe.py"), PROBE_TESTS % "plugin")
+        helpers.write(os.path.join(root, "plugins", "q-kb", "tests", "test_probe.py"), PROBE_TESTS % "plugin")
         _code, out = helpers.run_tool("check.py", "--root", root)
         self.assertRegex(out, r"\[SKIP\] tests +test_probe\.Probe\.test_skipped: probe reason tool")
-        self.assertRegex(out, r"\[ok  \] tests:kb +OK \(skipped=1\)")
-        self.assertRegex(out, r"\[SKIP\] tests:kb +test_probe\.Probe\.test_skipped: probe reason plugin")
+        self.assertRegex(out, r"\[ok  \] tests:q-kb +OK \(skipped=1\)")
+        self.assertRegex(out, r"\[SKIP\] tests:q-kb +test_probe\.Probe\.test_skipped: probe reason plugin")
 
     def test_check_py_names_a_skipped_test_that_has_a_docstring(self):
         # unittest -v prints such a test on two lines: its name, then "<docstring> ... skipped '<reason>'"
@@ -201,7 +272,7 @@ class Tools(unittest.TestCase):
 
     def test_review_code_patterns_catch_plan_labels_but_not_rule_ids(self):
         # red proof of the patterns: each planted label is caught, each ordinary text stays allowed
-        for line in ("# fix F-12 here", "(card 136)", "(W2 part)", "part A (TARGET-PLAN A6)", "# G-1: two parts",
+        for line in ("# fix F-12 here", "(card 999)", "(W2 part)", "part A (TARGET-PLAN A6)", "# G-1: two parts",
                      "# F-1 (review)", "# c4 eval: report", "# switches (A2)"):
             self.assertTrue(has_review_code(line), line)
         for line in ('rules.append(("C4", "PASS", "c4"))', '"c4_fail": "FAIL C4 Fix: hint"', 'assertIn("FAIL C4")',
@@ -227,28 +298,28 @@ class Tools(unittest.TestCase):
                     table = json.load(handle)
                 texts += [("%s/%s %s" % (plugin, name, k), v) for k, v in table.items() if k.endswith("_plugin")]
         for skill in ("card", "lead", "team"):
-            path = os.path.join(plugins, "flow", "skills", skill, "SKILL.md")
-            texts.append(("flow/skills/%s/SKILL.md" % skill, helpers.read(path)))
-        self.assertTrue(any(k.startswith("kb/") for k, _v in texts), texts)
+            path = os.path.join(plugins, "q-flow", "skills", skill, "SKILL.md")
+            texts.append(("q-flow/skills/%s/SKILL.md" % skill, helpers.read(path)))
+        self.assertTrue(any(k.startswith("q-kb/") for k, _v in texts), texts)
         self.assertEqual([k for k, v in texts if dropped.search(v)], [])
         # strings both install types print name the plugin command first, then the folder command
         both = {"kb.action.update": "update", "kb.action.request": "request", "kb.guard.search": "search",
                 "kb.guard.broad": "search"}
         wrong = []
         for name in ("vi.json", "en.json", "ja.json"):
-            with open(os.path.join(plugins, "kb", "i18n", name), encoding="utf-8") as handle:
+            with open(os.path.join(plugins, "q-kb", "i18n", name), encoding="utf-8") as handle:
                 table = json.load(handle)
             for key, skill in sorted(both.items()):
                 text = table[key]
-                plugin, folder = "/kb:" + skill, "/kb-" + skill
+                plugin, folder = "/q-kb:" + skill, "/kb-" + skill
                 if not (plugin in text and folder in text and text.index(plugin) < text.index(folder)):
                     wrong.append("%s %s" % (name, key))
         # the kb skills (copied by both install types) name an old command only as the folder-install form
         for skill in ("index", "request", "search", "update"):
-            text = helpers.read(os.path.join(plugins, "kb", "skills", skill, "SKILL.md"))
+            text = helpers.read(os.path.join(plugins, "q-kb", "skills", skill, "SKILL.md"))
             for hit in dropped.finditer(text):
                 if not text[:hit.start()].rstrip("`").endswith("folder install: "):
-                    wrong.append("kb/skills/%s/SKILL.md %s" % (skill, hit.group(0)))
+                    wrong.append("q-kb/skills/%s/SKILL.md %s" % (skill, hit.group(0)))
         self.assertEqual(wrong, [])
 
     def test_no_review_codes_in_the_repository(self):

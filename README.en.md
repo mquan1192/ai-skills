@@ -1,194 +1,151 @@
 [Tiếng Việt](README.md) · English
 
-# ai-skills: six skill plugins for Claude Code, alone or together
+# Q Kit: 11 Claude Code plugins that work alone or together
 
-Version 2.3.1 · Apache 2.0 licence · 6 plugins · 18 skills · Repository on GitHub: `mquan1192/ai-skills`
+Version 3.0.1 · Apache 2.0 licence · 11 plugins · 48 skills · marketplace `qkit` (old name: `ai-skills`)
 
 ## ⏱️ Summary in 2–3 minutes
 
-**ai-skills** is 6 skill plugins for Claude Code. Each plugin teaches Claude one kind of work through a process with checks: project knowledge lookup, code changes by card, writing and translation, design, review, disciplined coding. Each plugin runs on its own (`solo` mode, the default); install several and they use each other where it helps, nothing requires it. A dashed arrow in the figure is such a link: the plugin above hands one step to the plugin below when that plugin is there, and does the step itself when it is not.
+**Q Kit** teaches Claude Code to do one kind of work at a time, following a process with machine checks: look up project knowledge, change code through a card, write and translate Vietnamese, English and Japanese, design, review, and code with discipline. Each plugin works alone; install several and they use each other. The `q-core` plugin sits in the middle: one router takes every hook event and suggests the right command.
 
-![Six plugins in one Claude Code session, one colour per plugin; dashed arrows are links between plugins](docs/img/h1-plugins.en.svg)
+![Q Kit: 11 plugins in three groups: core, everyday work, off by default; dashed lines are links between plugins](docs/img/h1-plugins.en.svg)
 
 ### 🧭 What you need, which plugin
 
 | You want to | Plugin | Try |
 |---|---|---|
-| Ask about the project and get an answer with sources | 📚 `kb` | `/kb:search what is the default port?` |
-| Change code with tests and a review, no git needed | 🔄 `flow` | `/flow:card new fix-greeting` |
-| Write and translate Vietnamese – English – Japanese without wrong numbers | ✍️ `writing-style` | `/writing-style:check translate` + "translate this mail into Japanese for a partner company" |
-| Draw diagrams and charts, build a UI, export a PDF report | 🎨 `design` | `/design:diagram flow the account sign-up process, export svg` |
-| Review a design document or a code change | 🔍 `review` | `/review:design basic.md detail.md` |
-| Find the cause of a bug | 🛠️ `code` | `/code:debug test_total gives a wrong total when the cart is empty` |
+| 📚 Ask about the project and get a sourced answer | `q-kb` | `/q-kb:search what is the default port?` |
+| 🔄 Change code with tests and a second look, no git needed | `q-flow` | `/q-flow:card new fix-greeting` |
+| ✍️ Write, translate, check mails without breaking facts | `q-write` | `/q-write:translate` + "translate this mail into Japanese" |
+| 🎨 Draw diagrams and charts, build slides, print to PDF | `q-design` | `/q-design:diagram flow sign-up process, as svg` |
+| 🔍 Review a design, a report or a code change | `q-review` | `/q-review:doc monthly-report.md` |
+| 🛠️ Debug an unknown cause, make code faster | `q-code` | `/q-code:debug test_total is wrong for an empty cart` |
+| 🧩 Create, check, test and pack a skill | `q-lab` | `/q-lab:lint plugins/demo` |
 
-No commands to remember: when what you are doing matches a skill, Claude gets one reminder line that names the right command (9 items, all on by default). At most one line per turn; silence when nothing matches. To see or switch them off, say "auto status" in the chat.
+No commands to remember: when your work matches a skill, Claude gets one reminder line with the right command; at most one line per turn, silence when nothing matches. See which items are on: `/q-core:status`.
 
 ### Why try it
 
 | Point | In detail |
 |---|---|
-| Small context cost | All 6 plugins always load only 3,949 description characters (cap 4,000); the rest loads when used |
-| No downloads, no network | Python standard library only; each plugin lists the SHA-256 of every file |
-| Three languages | Skill descriptions in Vietnamese and English with Japanese keywords; reminders in Vietnamese, English, Japanese |
-| Safe install and removal | The installer dry-runs first and backs up before it writes; `doctor` checks an install by reading only |
-
-Not yet: Claude Code only; no skill that creates docx / pdf / pptx / xlsx files. Comparison with three public skill sets: [`docs/guide/compare.en.md`](docs/guide/compare.en.md).
+| ⚡ Faster hooks | One process per event instead of six: 1,407.8 → 332.8 ms (median of 20 runs, one machine) |
+| 📏 Less context | Always-loaded descriptions of the 12 older skills: 3,607 → 2,699 characters; whole set 4,758 / cap 5,000; the 28 typed-only skills cost nothing |
+| 🔒 No network calls | Scripts use the standard library only; PDF printing and video frames use the installed browser with the network blocked |
+| ✅ Checks with proof | Every checker is broken on purpose once (red proof) before it is trusted |
 
 ## 🧭 One turn of work
 
-<!-- diagram made by diagram.py from h6-turn.en.json: change the spec and build again, not this block -->
-```mermaid
----
-title: "One turn of work"
----
-sequenceDiagram
-    participant you as You
-    participant cc as Claude Code
-    participant hook as Hook auto.py
-    participant skill as Skill (SKILL.md)
-    participant script as Python script
-    you->>cc: type a prompt
-    cc->>hook: UserPromptSubmit
-    Note over hook: no item matches: silence
-    hook-->>cc: at most 1 line /plugin:skill
-    cc->>skill: load the SKILL.md body
-    cc->>script: run the skill's script
-    script-->>cc: result, exit code
-    cc-->>you: answer with the check results
-```
+![The q-core router: a Claude Code event, one router process reads state and rules, prints one reminder line on a match, stays silent on no match or an error](docs/img/h11-router.en.svg)
 
-1. You send a prompt. The `auto.py` hook looks at the 9 items of the plugins that are present and gives Claude at most one line that names `/<plugin>:<skill>`; it calls no model and does not store the prompt.
-2. Claude calls the skill: it picks one from the descriptions, or you type the command. Only now does the `SKILL.md` body load; `references/` load only when a step needs them.
-3. The skill runs scripts for what a machine can check, for example `fact_check.py` compares numbers, dates and IDs of a source and its translation.
-4. Claude answers with the check results. After a tool has run, the hook may point to the next step: the self-check gate after a document file is written, the `/code:change` checklist after code is edited, `/code:debug` after a failed test command.
+1. At session start each plugin only writes its name into the state file and stays silent.
+2. On every prompt and every tool use the `q-core` router reads the enabled plugins and `auto.rules.json`, then gives Claude at most one `/q-plugin:skill` line. The router calls no model, stores no prompt and blocks nothing.
+3. Claude loads the body of that skill's `SKILL.md`; `references/` load only when a step needs them.
+4. The skill runs scripts for what a machine can check (for example `fact_check.py` compares numbers, dates and IDs between source and translation) and answers with the check results.
 
-## 📦 Install and check
+## 📦 Install, upgrade, roll back
 
-1. Unzip `ai-skills-v2.3.1.zip` into a fixed folder, then in Claude Code type: `/plugin marketplace add <that folder>` (from GitHub: `/plugin marketplace add mquan1192/ai-skills`)
-2. Install the plugin you need, for example: `/plugin install writing-style@ai-skills`
+**New install**
 
-No plugin support on your machine: install by folder copy, as the figure shows; a Windows x64 machine without Python uses `ai-skills-v2.3.1-portable.zip`. Step by step: [`docs/guide/install.en.md`](docs/guide/install.en.md). Upgrading from an older version (skill names change in 2.3): [`UPGRADING.en.md`](UPGRADING.en.md).
+1. Unzip the 3.0.0 zip into a fixed folder and type `/plugin marketplace add <that folder>` in Claude Code.
+2. Install the core plugin, then the plugins you need: `/plugin install q-core@qkit`, `/plugin install q-write@qkit`…
+3. Open a new session and type `/q-core:doctor`.
 
-<!-- diagram made by diagram.py from h2-install.en.json: change the spec and build again, not this block -->
-```mermaid
----
-title: "Pick an install route"
----
-flowchart TD
-    q1{"Plugins available?"}
-    mk["/plugin marketplace add"]
-    inst["/plugin install #lt;plugin#gt;@ai-skills"]
-    q2{"Python on the machine?"}
-    setup["setup/install.py<br/>• dry run<br/>• then --apply"]
-    port["install-all.cmd (portable)<br/>• dry run<br/>• then --apply"]
-    check(["New session: type / find skill"])
-    q1 -->|"yes"| mk
-    mk --> inst
-    q1 -->|"no"| q2
-    q2 -->|"yes"| setup
-    q2 -->|"no"| port
-    inst --> check
-    setup --> check
-    port --> check
-```
+No plugin support on the machine: copy the folders with `setup/install.py` (dry run first, writes with `--apply`). Step by step: [`docs/guide/install.en.md`](docs/guide/install.en.md).
 
-Requirements:
+**Upgrade from ai-skills 2.x**: mostly renames. Old names stay as aliases until 3.1.0.
+
+| Old name | 3.0.0 name |
+|---|---|
+| `kb`, `flow`, `review`, `code` | `q-kb`, `q-flow`, `q-review`, `q-code` |
+| `writing-style` · `/q-write:edit` | `q-write` · `/q-write:edit` |
+| `design` · `/q-design:print` | `q-design` · `/q-design:print` |
+| `/q-write:edit translate` | `/q-write:translate` |
+
+Settings keys change from `<plugin>@ai-skills` to `q-<plugin>@qkit`. Full guide: [`UPGRADING.en.md`](UPGRADING.en.md).
+
+**Roll back**: the folder installer backs up before it writes and prints the undo command; `setup/install.py --target <project> --list-backups` lists backups, `--rollback <stamp>` restores one. Plugin install: remove the `qkit` marketplace and add the old zip folder again.
 
 | Part | Needs |
 |---|---|
-| Python | 3.8 or later for the hooks, the installers and the scripts of `flow`, `writing-style`, `design`, `review` and `code`; `kb` needs 3.10 or later with SQLite FTS5. A Windows x64 machine without Python: use the portable package |
-| bash (for the hooks) | macOS, Linux: built in. Windows: Git for Windows (Git Bash) |
-| PowerShell | Not needed (from 2.1) |
+| Python | 3.8 or newer; `q-kb` needs 3.10 with SQLite FTS5 |
+| bash for hooks | Built in on macOS and Linux; Git Bash on Windows |
+| Edge or Chrome | Only for `deck`, `print`, `q-video` |
+| ffmpeg, Node.js, Go, Rust | Only for the off-by-default plugins and skills that use them |
 | Admin rights, network | Not needed |
 
-### ✅ Check that it works
+### ✅ Checks you can run
 
-- [ ] Open a new session, type `/` and find the plugin's skill name (for example `writing-style:check`).
-- [ ] Follow "Check that it works" in the plugin README: it says what you will see.
-- [ ] A hook stays silent and you do not know why: run `python -I -B <plugin>/lib/aiskills/doctor.py --root .`; the last line is `doctor: OK`, `doctor: WARN (n)` or `doctor: FAIL (n)`.
+- [ ] `/q-core:doctor` shows no `FAIL` line.
+- [ ] `/q-core:help` lists the plugins you installed.
+- [ ] Run the "Checks" section in the README of each plugin.
 
-## 🧩 The six plugins
+## 🧩 The 11 plugins
 
-Legend: ⚡ the skill runs on its own when the task matches · ⌨️ only when you type the command · "Reminds when": items of the `auto.py` hook.
+Legend: ⚡ Claude calls it when the work matches · ⌨️ runs only when you type it.
 
-**📚 `kb`: project knowledge** · [plugin README](plugins/kb/README.en.md)
-- Does: answers project questions from a knowledge base (KB), always with sources; keeps the KB in line with the source documents
-- Skills: ⚡ `search`, `index` · ⌨️ `update`, `request`
-- Reminds when: the prompt asks about the project; an archive was just unpacked into a source folder (needs `kb.config.json`)
-- Writes to: the project's `.qkb/`
-- Install: plugin or `setup/install.py`; Python 3.10 with SQLite FTS5
-
-**🔄 `flow`: card workflow** · [plugin README](plugins/flow/README.en.md)
-- Does: splits work into cards with a scope, automatic checks, review and a controlled release
-- Skills: ⚡ `card` · ⌨️ `team`, `lead`
-- Reminds when: the context passes a level (defaults 200,000 and 500,000 tokens)
-- Writes to: the project's `.workflow/`
-- Install: plugin or `setup/install.py`
-
-**✍️ `writing-style`: style and translation** · [plugin README](plugins/writing-style/README.en.md)
-- Does: writes and translates Vietnamese, English and Japanese in one clear, short style; summaries, document comparison, meeting minutes
-- Skills: ⚡ `check`, `digest`
-- Reminds when: the prompt asks for a translation, a report, a summary; a document file (`.md`, `.docx`…) was just written
-- Writes to: nothing in the project except the files you ask for
-- Install: plugin, or copy the skill folders
-
-**🎨 `design`: design** · [plugin README](plugins/design/README.en.md)
-- Does: web UI, printed reports and PDF, charts from CSV / Excel, diagrams as SVG, draw.io, Mermaid
-- Skills: ⚡ `web`, `report`, `chart`, `diagram`
-- Reminds when: the prompt asks for a chart or a diagram; the 10-step design chain
-- Writes to: the project's `.design/`
-- Install: plugin or `setup/install.py`
-
-**🔍 `review`: read-only review** · [plugin README](plugins/review/README.en.md)
-- Does: reviews design documents, and one code change against the project rules and the card / ticket requirements; findings with severity and a fix
-- Skills: ⚡ `design`, `code`
-- Reminds when: a BD / DD file was just written; the prompt says the work goes outside
-- Writes to: one report file; never edits the documents or code under review
-- Install: plugin only
-
-**🛠️ `code`: discipline when working on code** · [plugin README](plugins/code/README.en.md)
-- Does: finds a bug's cause with evidence, makes small checked changes, builds scripts for repeated tasks
-- Skills: ⚡ `debug`, `change` · ⌨️ `script`
-- Reminds when: a test / build command just failed; a code file was just edited
-- Writes to: only the code and scripts you ask for (`script` writes only with `--apply`)
-- Install: plugin only
-
-## 🔬 Inside
-
-A session always loads only the short description of each skill; the rest loads when needed, so all 6 plugins together cost little context.
-
-![Progressive disclosure in three layers: skill descriptions always loaded (3,949 / 4,000 characters), the SKILL.md body when the skill is called, references/ when a step needs them](docs/img/h7-layers.en.svg)
-
-| Part | What it does | Details |
+| Plugin | What it does | Skills |
 |---|---|---|
-| 🪝 Hooks | One reminder line per turn, or block one dangerous action; always exit 0, never stop the session | [`auto.en.md`](docs/guide/auto.en.md) |
-| 📜 Scripts | Python standard library only, no network; check what a machine can check | [`internals.en.md`](docs/guide/internals.en.md) |
-| 📦 Installer | Dry run first; back up, then write; a failure part way rolls back | [`install.en.md`](docs/guide/install.en.md) |
-| 🩺 doctor | Read-only check: Python, hooks, installs, double installs, old skill names | [`install.en.md`](docs/guide/install.en.md) |
-| ✅ Checks | `tools/check.py` runs every check of the repository before a commit | [`CONTRIBUTING.en.md`](CONTRIBUTING.en.md) |
+| ⚙️ [`q-core`](plugins/q-core/README.en.md) | Shared hook router, setup, install health check | ⌨️ `help`, `setup`, `doctor`, `status` |
+| 📚 [`q-kb`](plugins/q-kb/README.en.md) | Project knowledge, answers with sources | ⚡ `search`, `index` · ⌨️ `update`, `request` |
+| 🔄 [`q-flow`](plugins/q-flow/README.en.md) | Cards: gate, freeze, review, release | ⚡ `card` · ⌨️ `lead`, `team` |
+| ✍️ [`q-write`](plugins/q-write/README.en.md) | Writing, translation, mail, terms, reports, talks | ⚡ `edit`, `translate`, `mail`, `glossary`, `report`, `present`, `digest` |
+| 🎨 [`q-design`](plugins/q-design/README.en.md) | Web UI, slides, print pages, charts, diagrams | ⚡ `web`, `deck`, `print`, `chart`, `diagram` · ⌨️ `extract` |
+| 🔍 [`q-review`](plugins/q-review/README.en.md) | Read-only review: design, code, documents | ⚡ `design`, `code`, `doc` |
+| 🛠️ [`q-code`](plugins/q-code/README.en.md) | Debugging, small checked changes, performance | ⚡ `change`, `debug`, `perf` · ⌨️ `script`, `rust`, `go`, `port` |
+| 🧱 [`q-lab`](plugins/q-lab/README.en.md) | Skill workshop | ⌨️ `new`, `lint`, `eval`, `import`, `pack` |
+| 🔬 [`q-research`](plugins/q-research/README.en.md) · off | Research documents and the web, compare, brief | ⌨️ `docs`, `web`, `compare`, `brief` |
+| ⚡ [`q-motion`](plugins/q-motion/README.en.md) · off | GSAP motion with a linter | ⚡ `gsap` |
+| 📦 [`q-video`](plugins/q-video/README.en.md) · off | Video from HTML scenes: script, cut, subtitles, render | ⚡ `script`, `cut`, `subtitle`, `render` |
+
+![Stacked bar chart: skills per plugin, split into model-invoked and typed-only skills](docs/img/h12-skills.en.svg)
+
+## ⚙️ How it works inside
+
+| Technology | Where |
+|---|---|
+| 🐍 Python standard library | Hooks, installers, every checking script; nothing to install |
+| 🐹 Go standard library | `q.exe`: an optional router with the same decision as `auto.py`, without starting Python; 3.0.0 uses the Python router by default; `q.exe` is not in the repository, build it with `plugins/q-core/go/build.ps1`, check it with `--selftest` |
+| 🌐 Installed Edge / Chrome, headless | PDF printing (`deck`, `print`), frame capture for video (`q-video`) |
+| 🎬 ffmpeg | Joins frames into a video (`q-video`) |
+| 🟩 Node.js | Only `extract` and the real-browser test of `gsap`; the `gsap` linter is Python |
+| 🗄️ SQLite FTS5 | Search index of `q-kb` |
+
+The hard parts (source files in brackets):
+
+| Technique | How |
+|---|---|
+| 🪝 One-process router | Plugins only register at session start; `q-core` takes every event and stays silent, exit 0, on any error or after 2 seconds (`shared/aiskills/auto.py`, `plugins/q-core/go/main.go`) |
+| 🧪 Red proof by mutation | Tests break the input or the checker on purpose; a checker is trusted only after it reports FAIL (`tests/red_proof_*.py`) |
+| 🔒 Private-word scan | Scans folders, zips, Office files and git history; prints `term#n`, never the word itself (`tools/scan_terms.py`) |
+| 🌐 Rendering without network | The browser runs with DNS mapped to "not found" and an unusable proxy; HTML that loads from the network stops the run, nothing written (`html_to_pdf.py`, `deck_pdf.py`) |
+| 📏 Description budget | Character caps: 600 per skill, 1,800 per plugin, 5,000 for the whole set; plugin cap 12, skill cap 50; typed-only skills do not count (`tools/budget_check.py`, `tools/budget.json`) |
+| 📦 Install with undo | Dry run by default, backup before writing, `--rollback <stamp>` (`shared/aiskills/installer_core.py`) |
+| 🧭 Aliases for old names | `shared/rename-map.json` only gains rows, each with `since` and `remove_in`; the installer creates redirect skills (`tools/rename_map_check.py`) |
+
+Measurements, charts and shared settings: [`docs/guide/internals.en.md`](docs/guide/internals.en.md).
 
 ## ⚠️ Known limits
 
-- The hooks need `bash` (Git Bash on Windows) and Python; without them skills and commands still work, only the automatic reminders are lost.
-- Only a plugin install has the Auto part; the folder installers still register the 2.2 reminder hooks.
-- `code` and `review` install only as plugins; `writing-style` has no folder installer yet.
-- The `debug` reminder needs Claude Code's PostToolUseFailure event; tried on 2.1.337.
-- The reminders have not been measured again with a model after the last change.
+- Hooks need `bash` (Git Bash on Windows) and Python; without them skills still run, only the reminder lines are missing.
+- Without `q-core` there are no reminder lines; `doctor` answers `WARN`.
+- Hook timings compare runs on one machine; the 2.4 figures may be lower than real.
+- No browser: `deck`, `print` and `q-video` stop with exit code 3 and one line of help.
+- Claude Code only.
 
 ## Read next
 
 | You need | Page |
 |---|---|
-| The 9 auto items, rules of silence, on / off; when the hooks run | [`docs/guide/auto.en.md`](docs/guide/auto.en.md) |
-| Installers, doctor, portable package, hooks on Windows | [`docs/guide/install.en.md`](docs/guide/install.en.md) |
-| Upgrade from an older version, skill names changed in 2.3 | [`UPGRADING.en.md`](UPGRADING.en.md) |
-| Technology inside, context cost, shared configuration | [`docs/guide/internals.en.md`](docs/guide/internals.en.md) |
-| Comparison with three public skill sets | [`docs/guide/compare.en.md`](docs/guide/compare.en.md) |
+| Reminder lines, silence rules, on / off | [`docs/guide/auto.en.md`](docs/guide/auto.en.md) |
+| Installer, doctor, portable bundle, hooks on Windows | [`docs/guide/install.en.md`](docs/guide/install.en.md) |
+| Upgrade, old and new names | [`UPGRADING.en.md`](UPGRADING.en.md) |
+| Technology inside, measurements, context cost | [`docs/guide/internals.en.md`](docs/guide/internals.en.md) |
+| Comparison with public skill sets | [`docs/guide/compare.en.md`](docs/guide/compare.en.md) |
 | Repository layout, checks before a commit, contributing | [`CONTRIBUTING.en.md`](CONTRIBUTING.en.md) |
-| Changes by version; rules for maintainers | [`CHANGELOG.md`](CHANGELOG.md), [`CLAUDE.md`](CLAUDE.md) |
+| Changes by version | [`CHANGELOG.md`](CHANGELOG.md) |
 
-### License
+### Licence
 
-Apache License 2.0, full text in `LICENSE`.
+Apache License 2.0, full text in the `LICENSE` file.
 
 Copyright 2026 ai-skills contributors

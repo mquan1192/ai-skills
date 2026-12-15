@@ -177,9 +177,9 @@ def validate(root):
                 errors.append("%s: a manual-only skill is never called by the model (should_trigger must be false)" % where)
             if not should and kind == "n" and case.get("near") not in all_skill_names:
                 errors.append("%s: near must name a skill of the repository or 'none'" % where)
-            if cid in seen_ids:
-                errors.append("%s: id also in %s" % (where, seen_ids[cid]))
-            seen_ids[cid] = rel
+            if (plugin, cid) in seen_ids:        # ids are unique per plugin (/<plugin>:<skill> keeps them apart)
+                errors.append("%s: id also in %s" % (where, seen_ids[(plugin, cid)]))
+            seen_ids[(plugin, cid)] = rel
             key = norm(query)
             if key in seen_queries:
                 errors.append("%s: same query as %s" % (where, seen_queries[key]))

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t d" width="160mm" height="90mm" viewBox="0 0 160 90" font-family='"Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif' font-size="3.175">
+<title id="t">Thời gian một sự kiện hook (ms, trung vị 20 lần)</title>
+<desc id="d">2.4: 6 tiến trình: UserPromptSubmit 1407.8, PostToolUse 1012.7; 3.0: 1 tiến trình: UserPromptSubmit 332.8, PostToolUse 325.5; gọi thẳng Python: UserPromptSubmit 215.1, PostToolUse 218.4</desc>
+<rect width="160" height="90" fill="#ffffff"/>
+<text x="0" y="4.13" font-size="3.969" font-weight="600" fill="#162033">Thời gian một sự kiện hook (ms, trung vị 20 lần)</text>
+<text x="0" y="16.83" fill="#526077">Đơn vị: ms</text>
+<line x1="10.92" x2="155.24" y1="76.66" y2="76.66" stroke="#77849b" stroke-width="0.3"/>
+<text x="9.33" y="77.78" text-anchor="end" fill="#526077">0</text>
+<line x1="10.92" x2="155.24" y1="58.09" y2="58.09" stroke="#d8deea" stroke-width="0.2"/>
+<text x="9.33" y="59.21" text-anchor="end" fill="#526077">500</text>
+<line x1="10.92" x2="155.24" y1="39.52" y2="39.52" stroke="#d8deea" stroke-width="0.2"/>
+<text x="9.33" y="40.64" text-anchor="end" fill="#526077">1000</text>
+<line x1="10.92" x2="155.24" y1="20.95" y2="20.95" stroke="#d8deea" stroke-width="0.2"/>
+<text x="9.33" y="22.07" text-anchor="end" fill="#526077">1500</text>
+<text x="47.00" y="81.11" text-anchor="middle" fill="#162033">UserPromptSubmit</text>
+<text x="119.16" y="81.11" text-anchor="middle" fill="#162033">PostToolUse</text>
+<rect x="21.75" y="24.38" width="15.49" height="52.29" fill="#1758c7"><title>2.4: 6 tiến trình UserPromptSubmit: 1407.8</title></rect>
+<rect x="93.90" y="39.05" width="15.49" height="37.61" fill="#1758c7"><title>2.4: 6 tiến trình PostToolUse: 1012.7</title></rect>
+<rect x="38.58" y="64.30" width="15.49" height="12.36" fill="#146443"><title>3.0: 1 tiến trình UserPromptSubmit: 332.8</title></rect>
+<rect x="110.74" y="64.58" width="15.49" height="12.09" fill="#146443"><title>3.0: 1 tiến trình PostToolUse: 325.5</title></rect>
+<rect x="55.42" y="68.68" width="15.49" height="7.99" fill="#8454b2"><title>gọi thẳng Python UserPromptSubmit: 215.1</title></rect>
+<rect x="127.58" y="68.55" width="15.49" height="8.11" fill="#8454b2"><title>gọi thẳng Python PostToolUse: 218.4</title></rect>
+<rect x="0.00" y="6.99" width="3.17" height="3.17" fill="#1758c7"/>
+<text x="4.44" y="9.68" fill="#162033">2.4: 6 tiến trình</text>
+<rect x="39.75" y="6.99" width="3.17" height="3.17" fill="#146443"/>
+<text x="44.20" y="9.68" fill="#162033">3.0: 1 tiến trình</text>
+<rect x="79.50" y="6.99" width="3.17" height="3.17" fill="#8454b2"/>
+<text x="83.95" y="9.68" fill="#162033">gọi thẳng Python</text>
+<text x="0" y="88.41" fill="#526077">Đo bằng measure_hooks.py trên một máy, 14/12/2026; số bản 2.4 có thể thấp hơn thực · tạo 2026-12-14</text>
+</svg>

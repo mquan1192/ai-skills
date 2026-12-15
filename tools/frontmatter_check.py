@@ -26,10 +26,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import repo_lib  # noqa: E402
 
 KNOWN = ("name", "description", "argument-hint", "disable-model-invocation", "user-invocable",
-         "allowed-tools", "license", "metadata", "compatibility", "model")
+         "allowed-tools", "license", "metadata", "compatibility", "model", "when_to_use", "paths")
 BOOLEAN = ("disable-model-invocation", "user-invocable")
-SHORT_NAMES = ("design", "writing-style", "review", "code", "kb", "flow")
-MAIN_SKILL = ("writing-style",)   # short-name plugins whose main skill keeps the plugin name
+SHORT_NAMES = ("q-design", "q-write", "q-review", "q-code", "q-kb", "q-flow",
+               "q-core", "q-lab", "q-motion", "q-research", "q-video")
+MAIN_SKILL = ("q-write",)   # short-name plugins whose main skill keeps the plugin name
 NAME =re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 VI_LETTER = re.compile("[ăâđêôơưẠ-ỹ]", re.IGNORECASE)
 SESSION_ONLY = re.compile(r"chỉ dùng trong phiên|only (use|for) (it )?in (the|a) .*session", re.IGNORECASE)

@@ -1,0 +1,160 @@
+{
+  "plugin": "q-write",
+  "skill": "present",
+  "invocation": "model",
+  "cases": [
+    {
+      "id": "present-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Từ file kết quả kiểm thử này, dựng giúp mạch bài thuyết trình 15 phút cho buổi họp với khách, mỗi slide một kết luận."
+    },
+    {
+      "id": "present-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Viết speaker notes cho từng slide của bài trình bày tiến độ dự án, khoảng 10 phút."
+    },
+    {
+      "id": "present-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Mình cần dàn ý slide để xin sếp duyệt phương án nâng cấp server, từ tài liệu đánh giá đính kèm."
+    },
+    {
+      "id": "present-vi-t04",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Soát giúp outline thuyết trình này xem tiêu đề slide đã nêu được ý chính chưa, đừng viết lại."
+    },
+    {
+      "id": "present-vi-t05",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Chuyển báo cáo tuần này thành nội dung 6 slide kèm lời nói cho buổi họp sáng thứ Hai."
+    },
+    {
+      "id": "present-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Dựng file HTML 16:9 rồi xuất PDF từ storyline slide đã có sẵn.",
+      "near": "none"
+    },
+    {
+      "id": "present-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Sửa câu chữ đoạn email này cho tự nhiên hơn.",
+      "near": "edit"
+    },
+    {
+      "id": "present-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Tóm tắt 3 file đặc tả thành bản tổng quan.",
+      "near": "digest"
+    },
+    {
+      "id": "present-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Build a storyline for a 20-minute talk to management from these test results, with a conclusion headline per slide."
+    },
+    {
+      "id": "present-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Write speaker notes for each slide of my project status presentation."
+    },
+    {
+      "id": "present-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Turn this investigation report into a ghost deck of 8 slides for a decision meeting."
+    },
+    {
+      "id": "present-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Audit this presentation outline: do the slide titles carry the argument? Do not rewrite it."
+    },
+    {
+      "id": "present-en-t05",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "I need slide-by-slide content and a talk track for a 10-minute training on our new review process."
+    },
+    {
+      "id": "present-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Render these slides as an HTML deck and print to PDF.",
+      "near": "none"
+    },
+    {
+      "id": "present-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Proofread this paragraph for grammar.",
+      "near": "edit"
+    },
+    {
+      "id": "present-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Write a technical report on the load test results.",
+      "near": "report"
+    },
+    {
+      "id": "present-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "この試験結果から、顧客向け15分のプレゼン構成を作ってください。各スライドの見出しは結論で。"
+    },
+    {
+      "id": "present-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "進捗報告プレゼンの各スライドにスピーカーノート（発表原稿）を付けてください。"
+    },
+    {
+      "id": "present-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "調査報告書を意思決定会議用の8枚のスライド構成に落としてください。"
+    },
+    {
+      "id": "present-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "このプレゼンのアウトラインをレビューしてください。見出しが主張になっているか確認するだけで、書き直さないでください。"
+    },
+    {
+      "id": "present-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "新しいレビュー手順の社内研修用に、スライドごとの内容と話す内容を10分で作ってください。"
+    },
+    {
+      "id": "present-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このスライド構成をHTMLのデッキにしてPDFに出力してください。",
+      "near": "none"
+    },
+    {
+      "id": "present-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このメールの敬語を直してください。",
+      "near": "edit"
+    },
+    {
+      "id": "present-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "会議の文字起こしから議事録を作成してください。",
+      "near": "digest"
+    }
+  ]
+}

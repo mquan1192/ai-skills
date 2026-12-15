@@ -1,0 +1,175 @@
+{
+ "plugin": "q-core",
+ "skill": "doctor",
+ "invocation": "manual",
+ "cases": [
+  {
+   "id": "doctor-vi-o01",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Kiểm cài đặt bộ skill: Python, hook, router có ổn không"
+  },
+  {
+   "id": "doctor-vi-o02",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Dòng nhắc không hiện nữa, kiểm giúp hook và router"
+  },
+  {
+   "id": "doctor-vi-o03",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Hook của các gói còn chạy theo kiểu cũ 2.x không, kiểm giúp"
+  },
+  {
+   "id": "doctor-vi-o04",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Chạy tự thử router và cho mình biết mất bao nhiêu ms"
+  },
+  {
+   "id": "doctor-vi-o05",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Sau khi nâng cấp lên 3.0, kiểm xem cài đặt có chỗ nào lệch"
+  },
+  {
+   "id": "doctor-vi-n01",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "status",
+   "query": "Cho mình danh sách gói đang bật"
+  },
+  {
+   "id": "doctor-vi-n02",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "setup",
+   "query": "Cho các bước để bật router ở dự án mới"
+  },
+  {
+   "id": "doctor-vi-n03",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Gỡ lỗi test đang hỏng trong module thanh toán"
+  },
+  {
+   "id": "doctor-en-o01",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Check the skill install: are Python, the hooks and the router fine"
+  },
+  {
+   "id": "doctor-en-o02",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "The reminder lines stopped showing; check the hooks and the router"
+  },
+  {
+   "id": "doctor-en-o03",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Do the plugin hooks still run in the old 2.x layout, check it"
+  },
+  {
+   "id": "doctor-en-o04",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Run the router self-test and tell me how many ms it took"
+  },
+  {
+   "id": "doctor-en-o05",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "After the upgrade to 3.0, check whether anything in the install is off"
+  },
+  {
+   "id": "doctor-en-n01",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "status",
+   "query": "Give me the list of enabled plugins"
+  },
+  {
+   "id": "doctor-en-n02",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "setup",
+   "query": "Give the steps to turn the router on in a new project"
+  },
+  {
+   "id": "doctor-en-n03",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Write unit tests for the date parser"
+  },
+  {
+   "id": "doctor-ja-o01",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "スキルのインストールを点検してください。Python、フック、ルーターは大丈夫ですか"
+  },
+  {
+   "id": "doctor-ja-o02",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "通知行が出なくなりました。フックとルーターを調べてください"
+  },
+  {
+   "id": "doctor-ja-o03",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "各プラグインのフックが古い2.xの形のままか確認してください"
+  },
+  {
+   "id": "doctor-ja-o04",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "ルーターの自己テストを実行して、何ミリ秒かかったか教えてください"
+  },
+  {
+   "id": "doctor-ja-o05",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "3.0に上げた後、インストールにずれがないか点検してください"
+  },
+  {
+   "id": "doctor-ja-n01",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "status",
+   "query": "有効なプラグインの一覧をください"
+  },
+  {
+   "id": "doctor-ja-n02",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "help",
+   "query": "使えるコマンドを教えてください"
+  },
+  {
+   "id": "doctor-ja-n03",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "この画面のデザインを整えてください"
+  }
+ ]
+}

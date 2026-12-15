@@ -1,0 +1,178 @@
+{
+  "plugin": "q-write",
+  "skill": "mail",
+  "invocation": "model",
+  "cases": [
+    {
+      "id": "mail-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Viết mail nhờ anh Nam duyệt báo cáo kiểm thử trước thứ Sáu, giọng lịch sự nhưng ngắn."
+    },
+    {
+      "id": "mail-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Soạn giúp mình mail xin lỗi khách hàng vì giao hàng trễ 2 ngày, nói rõ đã làm gì để khắc phục."
+    },
+    {
+      "id": "mail-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Trả lời mail này giúp mình: từ chối thêm tính năng trong bản này, hẹn bản sau.",
+      "note": "reply"
+    },
+    {
+      "id": "mail-vi-t04",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Viết tin nhắn Slack báo nhóm là buổi họp chiều nay dời sang 16:00.",
+      "note": "chat"
+    },
+    {
+      "id": "mail-vi-t05",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Viết mail nhắc lại việc anh Minh chưa gửi số liệu tháng 11, lịch sự nhưng rõ hạn.",
+      "note": "follow-up"
+    },
+    {
+      "id": "mail-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Viết báo cáo kết quả kiểm thử hiệu năng có Nhận xét và Định hướng.",
+      "note": "report",
+      "near": "report"
+    },
+    {
+      "id": "mail-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Dịch mail tiếng Nhật này sang tiếng Việt, không cần viết lại.",
+      "note": "translation only: translate",
+      "near": "translate"
+    },
+    {
+      "id": "mail-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Viết hàm Python gửi mail tự động qua SMTP.",
+      "note": "code",
+      "near": "change"
+    },
+    {
+      "id": "mail-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Draft a reply to this customer email declining the extra feature for this release, and offer the next one.",
+      "note": "reply"
+    },
+    {
+      "id": "mail-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Write an email asking the QA lead to approve the test report by Friday."
+    },
+    {
+      "id": "mail-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Write a short Teams message telling my team the deploy is moved to tomorrow morning.",
+      "note": "chat"
+    },
+    {
+      "id": "mail-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Write a polite follow-up email: the vendor has not answered our question from last week.",
+      "note": "follow-up"
+    },
+    {
+      "id": "mail-en-t05",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Write an apology email to a client for the two-hour outage yesterday, with what we fixed."
+    },
+    {
+      "id": "mail-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Write a test report with findings and next steps from these results.",
+      "note": "report",
+      "near": "report"
+    },
+    {
+      "id": "mail-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Translate this Japanese email into English; do not rewrite it.",
+      "note": "translation only: translate",
+      "near": "translate"
+    },
+    {
+      "id": "mail-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Set up the mail server config in docker-compose.yml.",
+      "note": "code",
+      "near": "change"
+    },
+    {
+      "id": "mail-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "取引先へ納期延長をお願いするメールを書いてください。"
+    },
+    {
+      "id": "mail-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "上司に休暇の承認をお願いするメールを作成してください。"
+    },
+    {
+      "id": "mail-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "このお問い合わせメールに返信を書いてください。今回は対応できない旨を丁寧に伝えたいです。",
+      "note": "reply"
+    },
+    {
+      "id": "mail-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "チームのチャットに、明日の打ち合わせが中止になったと伝えるメッセージを書いてください。",
+      "note": "chat"
+    },
+    {
+      "id": "mail-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "先週お願いした資料がまだ届いていないので、催促のメールを書いてください。",
+      "note": "follow-up"
+    },
+    {
+      "id": "mail-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "試験結果の報告書を作成してください。",
+      "note": "report",
+      "near": "report"
+    },
+    {
+      "id": "mail-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "この日本語のメールをベトナム語に翻訳だけしてください。",
+      "note": "translation only: translate",
+      "near": "translate"
+    },
+    {
+      "id": "mail-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "メール送信機能のバグを調べてください。",
+      "note": "code",
+      "near": "change"
+    }
+  ]
+}

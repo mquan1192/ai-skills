@@ -4,7 +4,7 @@
 
 A page of the ai-skills [README](../../README.en.md).
 
-From 2.3, when what you are doing matches a skill, Claude gets one reminder line that names the right `/<plugin>:<skill>`: a project question gets `/kb:search`, a failing test gets `/code:debug`, a text file just written gets `/writing-style:check`, and a few more (9 items). At most one line per turn; silence when nothing matches. All 9 items are on by default; to see or switch them off, say "auto status" in the chat.
+From 2.3, when what you are doing matches a skill, Claude gets one reminder line that names the right `/<plugin>:<skill>`: a project question gets `/q-kb:search`, a failing test gets `/q-code:debug`, a text file just written gets `/q-write:edit`, and a few more (9 items). At most one line per turn; silence when nothing matches. All 9 items are on by default; to see or switch them off, say "auto status" in the chat.
 
 ## When the hooks run
 
@@ -34,7 +34,7 @@ flowchart LR
 | `auto.py` (through `run-hook.sh`) | all 6 plugins | SessionStart | Prints only when an auto item is switched off; records "this plugin is present" | Every item is on |
 | `auto.py` | all 6 plugins | UserPromptSubmit | Picks one reminder line that names the right `/<plugin>:<skill>` for the prompt (items 1, 3, 4, 5, 9 of the "Auto" section); no model call, the prompt is not stored | The prompt is empty or starts with `/`; no item matches; the item already spoke in this turn |
 | `auto.py` | all 6 plugins | PostToolUse | Reminds after a document file is written (item 6), code is edited (item 7), an archive is unpacked into a source folder (item 8), a BD / DD file is written (item 5) | As above |
-| `auto.py` | all 6 plugins | PostToolUseFailure (Bash) | A test / build command just failed: reminds `/code:debug` (item 2) | The command is not a test / build command |
+| `auto.py` | all 6 plugins | PostToolUseFailure (Bash) | A test / build command just failed: reminds `/q-code:debug` (item 2) | The command is not a test / build command |
 | `flow_clearguard.py` | `flow` | PreToolUse (the desktop app's clear tool) | The set's only blocking hook: blocks a session that tries to clear another session; a session may clear only itself. A config file that exists but cannot be read counts as on | Not turned on in `.workflow/workflow.config.json` (off by default) |
 
 The three hooks of 2.2 were `kb_route.py`, `flow_context.py` and `style_remind.py`. In 2.3 `auto.py` does their work and `hooks.json` no longer registers them; the files stay in the plugins. If a project's `.claude/settings.json` still calls one of the three, doctor reports it on the `dup` line D6.
@@ -47,14 +47,14 @@ All 6 plugins register the same command for each event. The processes race for a
 
 | # | Key | Matches when | Points to | Event | Needs |
 |---|---|---|---|---|---|
-| 1 | `kb-first` | The prompt asks about the project (keywords, issue IDs in `kb.config.json`) | `/kb:search` | UserPromptSubmit | `kb.config.json` |
-| 2 | `debug` | A test / build command just exited with a non-zero code | `/code:debug` | PostToolUseFailure (Bash) | plugin `code` |
-| 3 | `writing-prompt` | The prompt has "dịch", "翻訳", "translate", "write a report"…; summaries and minutes point to `digest` | `/writing-style:check`, `/writing-style:digest` | UserPromptSubmit | plugin `writing-style` |
-| 4 | `figure` | The prompt has "chart", "diagram", "flowchart" (or the Vietnamese words) | `/design:chart`, `/design:diagram` | UserPromptSubmit | plugin `design` |
-| 5 | `review` | A BD / DD file was just written; or the prompt says it goes outside (send to the customer, submit…) | `/review:design`, `/review:code` | PostToolUse, UserPromptSubmit | plugin `review` |
-| 6 | `writing-file` | A `.md`, `.docx`, `.pptx`, `.xlsx` or `.html` file was just written (also by a shell command that names such a path) | the self-check gate of `/writing-style:check`; once more in the next turn | PostToolUse | plugin `writing-style` |
-| 7 | `code-check` | A code file was just edited | the `/code:change` checklist; once more in the next turn | PostToolUse | plugin `code` |
-| 8 | `kb-fresh` | An archive was just unpacked into a source folder | `/kb:update` | PostToolUse (Bash) | `kb.config.json` |
+| 1 | `kb-first` | The prompt asks about the project (keywords, issue IDs in `kb.config.json`) | `/q-kb:search` | UserPromptSubmit | `kb.config.json` |
+| 2 | `debug` | A test / build command just exited with a non-zero code | `/q-code:debug` | PostToolUseFailure (Bash) | plugin `code` |
+| 3 | `writing-prompt` | The prompt has "dịch", "翻訳", "translate", "write a report"…; summaries and minutes point to `digest` | `/q-write:edit`, `/q-write:digest` | UserPromptSubmit | plugin `writing-style` |
+| 4 | `figure` | The prompt has "chart", "diagram", "flowchart" (or the Vietnamese words) | `/q-design:chart`, `/q-design:diagram` | UserPromptSubmit | plugin `design` |
+| 5 | `review` | A BD / DD file was just written; or the prompt says it goes outside (send to the customer, submit…) | `/q-review:design`, `/q-review:code` | PostToolUse, UserPromptSubmit | plugin `review` |
+| 6 | `writing-file` | A `.md`, `.docx`, `.pptx`, `.xlsx` or `.html` file was just written (also by a shell command that names such a path) | the self-check gate of `/q-write:edit`; once more in the next turn | PostToolUse | plugin `writing-style` |
+| 7 | `code-check` | A code file was just edited | the `/q-code:change` checklist; once more in the next turn | PostToolUse | plugin `code` |
+| 8 | `kb-fresh` | An archive was just unpacked into a source folder | `/q-kb:update` | PostToolUse (Bash) | `kb.config.json` |
 | 9 | `context` | The context passes the warn or strong level of `flow` (defaults 200,000 and 500,000 tokens) | `/compact`, `/clear` | UserPromptSubmit | plugin `flow` |
 
 **All 9 items are on by default.** With no switch file, a missing key or a broken file, the item counts as on; doctor (group `auto`) reports a broken file.
@@ -101,10 +101,10 @@ title: "The 10-step design chain"
 ---
 flowchart TD
     start(["Prompt is about design"])
-    s12["Steps 1–2: prepare<br/>• 1 /kb:search · kb.config.json exists<br/>• 2 /writing-style:check · before a document"]
-    s36["Steps 3–6: figures, UI<br/>• 3 /design:diagram<br/>• 4 /design:chart · a CSV / Excel file<br/>• 5 /design:web · there is a UI<br/>• 6 /design:report · print / PDF"]
-    s79["Steps 7–9: after writing, editing<br/>• 7 /review:design light · document just written<br/>• 8 /writing-style:check · file just written<br/>• 9 update the DD · code edited, module ↔ DD table"]
-    s10["Step 10: full check<br/>• /review:design · about to go outside"]
+    s12["Steps 1–2: prepare<br/>• 1 /q-kb:search · kb.config.json exists<br/>• 2 /q-write:edit · before a document"]
+    s36["Steps 3–6: figures, UI<br/>• 3 /q-design:diagram<br/>• 4 /q-design:chart · a CSV / Excel file<br/>• 5 /q-design:web · there is a UI<br/>• 6 /q-design:print · print / PDF"]
+    s79["Steps 7–9: after writing, editing<br/>• 7 /q-review:design light · document just written<br/>• 8 /q-write:edit · file just written<br/>• 9 update the DD · code edited, module ↔ DD table"]
+    s10["Step 10: full check<br/>• /q-review:design · about to go outside"]
     done(["Chain closes"])
     start --> s12
     s12 --> s36
@@ -115,21 +115,21 @@ flowchart TD
 
 | Step | Task | Condition |
 |---|---|---|
-| 1 | Look up the KB: `/kb:search` | `kb.config.json` exists |
-| 2 | Check the project's document template: `/writing-style:check` | before a document is written |
-| 3 | Draw flow, sequence, state and block figures: `/design:diagram` | |
-| 4 | Chart the numbers: `/design:chart` | a CSV / Excel file exists |
-| 5 | Design and check the UI: `/design:web` | there is a UI |
-| 6 | Print / PDF version: `/design:report` | a UI and print / PDF |
-| 7 | Light check of the BD / DD just written: `/review:design` (`light` level) | a document was just written |
-| 8 | Self-check the wording: `/writing-style:check` | a file was just written |
+| 1 | Look up the KB: `/q-kb:search` | `kb.config.json` exists |
+| 2 | Check the project's document template: `/q-write:edit` | before a document is written |
+| 3 | Draw flow, sequence, state and block figures: `/q-design:diagram` | |
+| 4 | Chart the numbers: `/q-design:chart` | a CSV / Excel file exists |
+| 5 | Design and check the UI: `/q-design:web` | there is a UI |
+| 6 | Print / PDF version: `/q-design:print` | a UI and print / PDF |
+| 7 | Light check of the BD / DD just written: `/q-review:design` (`light` level) | a document was just written |
+| 8 | Self-check the wording: `/q-write:edit` | a file was just written |
 | 9 | Update the DD of the module whose code was just edited | code edited, a module ↔ DD table exists |
-| 10 | Full check: `/review:design` | about to go outside |
+| 10 | Full check: `/q-review:design` | about to go outside |
 
 **Known limits.**
 
 - Sending the same prompt again within 10 seconds does not remind again, and the turn counter does not go up. A repeated SessionStart (same session, same source) within 10 seconds does not remind again either. A lock older than 10 seconds can be taken over; two processes taking over one expired lock have a very small race.
 - Item 2 uses Claude Code's PostToolUseFailure event; on a Claude Code version without it, item 2 does not run. Which version first had this event is unknown; it was tried on 2.1.337.
-- Only a plugin install uses `auto.py`. The folder installers (`plugins/kb/setup/install.py`, `plugins/flow/setup/install.py`) do not install `auto.py` yet and still register `kb_route.py` and `flow_context.py` as in 2.2; a folder install has no Auto part yet.
+- Only a plugin install uses `auto.py`. The folder installers (`plugins/q-kb/setup/install.py`, `plugins/q-flow/setup/install.py`) do not install `auto.py` yet and still register `kb_route.py` and `flow_context.py` as in 2.2; a folder install has no Auto part yet.
 - The hooks run only when `bash` (Git Bash on Windows) and Python are present; see [`install.en.md`](install.en.md), "Portable package and hooks on Windows".
 - The reminders have not been measured again with a model after the last change. The test cases are in `plugins/<plugin>/evals/` and run by hand with `tools/evals/trigger_eval.py`.

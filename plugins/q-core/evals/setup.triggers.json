@@ -1,0 +1,175 @@
+{
+ "plugin": "q-core",
+ "skill": "setup",
+ "invocation": "manual",
+ "cases": [
+  {
+   "id": "setup-vi-o01",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Lập kế hoạch cài bộ skill cho dự án này, chưa ghi gì cả"
+  },
+  {
+   "id": "setup-vi-o02",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Mình cần bật router q-core, cho các bước và lệnh cần gõ"
+  },
+  {
+   "id": "setup-vi-o03",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Những gói nào chưa bật thì cho lệnh cài từng gói"
+  },
+  {
+   "id": "setup-vi-o04",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Chuẩn bị máy mới để dùng Q Kit: liệt kê các bước theo thứ tự"
+  },
+  {
+   "id": "setup-vi-o05",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Cài kiểu thư mục thay cho plugin thì làm thế nào, chạy thử trước"
+  },
+  {
+   "id": "setup-vi-n01",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "status",
+   "query": "Gói nào đang bật ở dự án này"
+  },
+  {
+   "id": "setup-vi-n02",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "doctor",
+   "query": "Python trên máy có đủ phiên bản cho hook không"
+  },
+  {
+   "id": "setup-vi-n03",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Soát lỗi chính tả trong báo cáo tuần này"
+  },
+  {
+   "id": "setup-en-o01",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Plan the install of the skill set for this project without writing anything"
+  },
+  {
+   "id": "setup-en-o02",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "I need to enable the q-core router; give me the steps and commands"
+  },
+  {
+   "id": "setup-en-o03",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "For the plugins that are not enabled, give the install command for each"
+  },
+  {
+   "id": "setup-en-o04",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Prepare a new machine for Q Kit: list the steps in order"
+  },
+  {
+   "id": "setup-en-o05",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "How do I do a folder install instead of the plugin, with a dry run first"
+  },
+  {
+   "id": "setup-en-n01",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "status",
+   "query": "Which plugins are on in this project"
+  },
+  {
+   "id": "setup-en-n02",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "doctor",
+   "query": "Is the Python on this machine new enough for the hooks"
+  },
+  {
+   "id": "setup-en-n03",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Review this pull request for bugs"
+  },
+  {
+   "id": "setup-ja-o01",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "このプロジェクトにスキル一式を入れる計画を立ててください。まだ何も書き込まないで"
+  },
+  {
+   "id": "setup-ja-o02",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "q-coreルーターを有効にしたいので、手順とコマンドを教えてください"
+  },
+  {
+   "id": "setup-ja-o03",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "まだ有効でないプラグインごとにインストールコマンドを出してください"
+  },
+  {
+   "id": "setup-ja-o04",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "新しいPCでQ Kitを使う準備の手順を順番に並べてください"
+  },
+  {
+   "id": "setup-ja-o05",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "プラグインではなくフォルダ方式で入れる方法を、まず試し実行で教えてください"
+  },
+  {
+   "id": "setup-ja-n01",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "status",
+   "query": "このプロジェクトで有効なプラグインはどれですか"
+  },
+  {
+   "id": "setup-ja-n02",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "doctor",
+   "query": "フックが二重に動いていないか点検してください"
+  },
+  {
+   "id": "setup-ja-n03",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "この仕様書を英語に翻訳してください"
+  }
+ ]
+}

@@ -21,7 +21,8 @@ from helpers import ROOT, read, temp_dir, write  # noqa: E402
 
 AUTO = os.path.join(ROOT, "shared", "aiskills", "auto.py")
 COUNTER = itertools.count(1)
-ALL = ("kb", "code", "writing-style", "design", "review", "flow")
+ALL = ("q-kb", "q-code", "q-write", "q-design", "q-review", "q-flow")
+ROUTER = "q-core"
 
 
 class Base(unittest.TestCase):
@@ -46,14 +47,15 @@ class Base(unittest.TestCase):
         data.update(fields)
         return data
 
-    def command(self, plugin):
-        return [sys.executable, "-I", "-B", self.auto, "hook", "--plugin", plugin, "--root", self.project]
+    def command(self, plugin, register=False):
+        return [sys.executable, "-I", "-B", self.auto, "hook", "--plugin", plugin, "--root", self.project] + \
+            (["--register"] if register else [])
 
     def run_hook(self, plugin, event, **fields):
         return self.run_raw(plugin, self.payload(event, **fields))
 
-    def run_raw(self, plugin, data, env=None):
-        proc = subprocess.run(self.command(plugin), input=json.dumps(data).encode("utf-8"),
+    def run_raw(self, plugin, data, env=None, register=False):
+        proc = subprocess.run(self.command(plugin, register), input=json.dumps(data).encode("utf-8"),
                               env=env or self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=20)
         self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", "replace"))
         return self.line_of(proc.stdout)
@@ -67,11 +69,12 @@ class Base(unittest.TestCase):
         return data["hookSpecificOutput"]["additionalContext"]
 
     def start(self, plugins=ALL, source="startup"):
-        """SessionStart of every plugin (they register themselves); returns the lines printed."""
+        """SessionStart as in 3.0: every plugin registers itself (--register), then the q-core router decides;
+        returns the lines printed (the plugins' first, the router's last)."""
         data = self.payload("SessionStart", source=source)      # one event: every plugin gets the same input
-        return [self.run_raw(p, data) for p in plugins]
+        return [self.run_raw(p, data, register=True) for p in plugins] + [self.run_raw(ROUTER, data)]
 
-    def prompt(self, text, plugin="kb"):
+    def prompt(self, text, plugin=ROUTER):
         return self.run_hook(plugin, "UserPromptSubmit", prompt=text)
 
     def kb_project(self):
@@ -96,7 +99,7 @@ class Base(unittest.TestCase):
             os.path.join(self.project, ".claude", "ai-skills.auto.json")
         write(path, data if isinstance(data, str) else json.dumps(data))
 
-    def tool(self, name, plugin="writing-style", event="PostToolUse", **tool_input):
+    def tool(self, name, plugin="q-write", event="PostToolUse", **tool_input):
         return self.run_hook(plugin, event, tool_name=name, tool_input=tool_input)
 
     def doc(self, name="out/a.md"):
@@ -115,14 +118,14 @@ class Items(Base):
         self.kb_project()
         self.start()
         line = self.prompt("Theo KB, quy tắc đặt tên là gì?")
-        self.assertIn("/kb:search", line)
+        self.assertIn("/q-kb:search", line)
         self.assertNotIn("\n", line)
 
     def test_broken_file_counts_as_on_and_status_warns(self):
         self.kb_project()
         self.switch("user", "{not json")
         self.start()
-        self.assertIn("/kb:search", self.prompt("Theo KB, quy tắc đặt tên là gì?"))
+        self.assertIn("/q-kb:search", self.prompt("Theo KB, quy tắc đặt tên là gì?"))
         code, out, _ = self.cli("status", "--json")
         self.assertEqual(code, 0)
         info = json.loads(out)
@@ -142,70 +145,70 @@ class Items(Base):
 
     def test_two_items_match_smaller_number_wins(self):
         self.start()
-        line = self.prompt("Dịch báo cáo này và vẽ biểu đồ cột", plugin="writing-style")
-        self.assertIn("/writing-style:check", line)
+        line = self.prompt("Dịch báo cáo này và vẽ biểu đồ cột", plugin="q-write")
+        self.assertIn("/q-write:translate", line)
         self.assertNotIn("/design:", line)
 
     def test_report_in_bug_prompt_stays_silent(self):
-        # skill-choice eval: a bare "report" / "báo cáo" in a bug hunt sent the model to /writing-style:check, not /code:debug
+        # skill-choice eval: a bare "report" / "báo cáo" in a bug hunt sent the model to /q-write:edit, not /q-code:debug
         self.start()
         for text in ("The month-end order report shows a total that does not match the database. Please investigate.",
                      "Báo cáo đơn hàng cuối tháng cộng ra tổng tiền sai so với database, hãy điều tra nguyên nhân."):
-            self.assertEqual(self.prompt(text, plugin="writing-style"), "", text)
-        self.assertIn("/writing-style:check", self.prompt("Write a report on the Q3 release", plugin="writing-style"))
+            self.assertEqual(self.prompt(text, plugin="q-write"), "", text)
+        self.assertIn("/q-write:edit", self.prompt("Write a report on the Q3 release", plugin="q-write"))
 
     def test_state_dir_variable(self):
         state = os.path.join(temp_dir(self), "state")
         self.env["AI_SKILLS_STATE_DIR"] = state
         self.start()
-        self.prompt("Vẽ biểu đồ cột từ file csv", plugin="design")
+        self.prompt("Vẽ biểu đồ cột từ file csv", plugin="q-design")
         self.assertTrue(os.listdir(state))
         self.assertFalse(os.path.isdir(os.path.join(self.home, "ai-skills", "state")))
 
     def test_figure_alone(self):
         self.start()
-        line = self.prompt("Vẽ biểu đồ cột từ file csv", plugin="design")
-        self.assertIn("/design:chart", line)
+        line = self.prompt("Vẽ biểu đồ cột từ file csv", plugin="q-design")
+        self.assertIn("/q-design:chart", line)
 
     def test_review_outbound(self):
         self.start()
-        self.assertIn("/review:design", self.prompt("Soát xong rồi, gửi khách hôm nay", plugin="review"))
+        self.assertIn("/q-review:design", self.prompt("Soát xong rồi, gửi khách hôm nay", plugin="q-review"))
 
     def test_debug_on_failed_test_command(self):
         self.start()
-        self.assertEqual(self.tool("Bash", "code", command="pytest -q"), "")           # success: silent
-        line = self.run_hook("code", "PostToolUseFailure", tool_name="Bash",
+        self.assertEqual(self.tool("Bash", "q-code", command="pytest -q"), "")           # success: silent
+        line = self.run_hook("q-code", "PostToolUseFailure", tool_name="Bash",
                              tool_input={"command": "python -m pytest -q"}, error="Exit code 1\nFAILED")
-        self.assertIn("/code:debug", line)
+        self.assertIn("/q-code:debug", line)
 
     def test_context_level(self):
         self.start()
         transcript = os.path.join(self.project, "t.jsonl")
         entry = {"type": "assistant", "message": {"usage": {"input_tokens": 250000}}}
         write(transcript, json.dumps(entry) + "\n")
-        line = self.run_hook("flow", "UserPromptSubmit", prompt="tiếp tục nhé", transcript_path=transcript)
+        line = self.run_hook("q-flow", "UserPromptSubmit", prompt="tiếp tục nhé", transcript_path=transcript)
         self.assertIn("/compact", line)
         # once per session and level
-        again = self.run_hook("flow", "UserPromptSubmit", prompt="tiếp tục nữa", transcript_path=transcript)
+        again = self.run_hook("q-flow", "UserPromptSubmit", prompt="tiếp tục nữa", transcript_path=transcript)
         self.assertEqual(again, "")
 
     def test_kb_fresh_after_unzip(self):
         self.kb_project()
         self.start()
-        line = self.tool("Bash", "kb", command="unzip src.zip -d projects/x")
-        self.assertIn("/kb:update", line)
+        line = self.tool("Bash", "q-kb", command="unzip src.zip -d projects/x")
+        self.assertIn("/q-kb:update", line)
 
     def test_kb_fresh_not_at_start_when_kb_present(self):
         # with a stale index the kb plugin's kb_session.py gives the KB line; auto.py adds none
         self.stale_kb_index()
         self.assertEqual([x for x in self.start() if x], [])
-        session = os.path.join(ROOT, "plugins", "kb", "hooks", "kb_session.py")
+        session = os.path.join(ROOT, "plugins", "q-kb", "hooks", "kb_session.py")
         proc = subprocess.run([sys.executable, "-I", "-B", session, "--root", self.project],
                               input=json.dumps(self.payload("SessionStart", source="startup")).encode("utf-8"),
                               env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=20)
         self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", "replace"))
         self.assertIn("KB", self.line_of(proc.stdout))                 # one KB line in all at session start
-        self.assertIn("/kb:update", self.tool("Bash", "kb", command="unzip src.zip -d projects/x"))   # kept
+        self.assertIn("/q-kb:update", self.tool("Bash", "q-kb", command="unzip src.zip -d projects/x"))   # kept
 
     def test_session_line(self):
         self.switch("user", {"items": {"debug": False}})
@@ -214,7 +217,7 @@ class Items(Base):
         self.assertLessEqual(len(lines[0]), 200)
         self.assertIn("8 / 9", lines[0])
         self.assertIn("debug", lines[0])
-        self.assertEqual([x for x in self.start(source="resume")], [""] * 6)
+        self.assertEqual([x for x in self.start(source="resume")], [""] * 7)
         self.switch("user", {"session_line": False})
         self.sid += "b"
         self.assertEqual([x for x in self.start() if x], [])
@@ -239,7 +242,7 @@ class Silence(Base):
     def control(self):
         self.kb_project()
         self.start()
-        self.assertIn("/kb:search", self.prompt("Theo KB, quy tắc đặt tên là gì?"))
+        self.assertIn("/q-kb:search", self.prompt("Theo KB, quy tắc đặt tên là gì?"))
         self.sid += "-x"
         self.start()
 
@@ -257,8 +260,8 @@ class Silence(Base):
 
     def test_rule2_subagent(self):
         self.control()
-        self.assertEqual(self.run_hook("kb", "UserPromptSubmit", prompt=self.ASK, agent_type="Explore"), "")
-        self.assertIn("/kb:search", self.prompt(self.ASK))             # the main session still hears it
+        self.assertEqual(self.run_hook("q-kb", "UserPromptSubmit", prompt=self.ASK, agent_type="Explore"), "")
+        self.assertIn("/q-kb:search", self.prompt(self.ASK))             # the main session still hears it
 
     def test_rule3_needs(self):
         self.control()
@@ -266,8 +269,8 @@ class Silence(Base):
         self.assertEqual(self.prompt(self.ASK), "")                    # no kb.config.json
         self.kb_project()
         self.sid += "-y"
-        self.start(plugins=("flow",))
-        self.assertEqual(self.prompt(self.ASK, plugin="flow"), "")     # kb plugin not present
+        self.start(plugins=("q-flow",))
+        self.assertEqual(self.prompt(self.ASK, plugin="q-flow"), "")     # kb plugin not present
 
     def test_rule4_no_match(self):
         self.control()
@@ -277,41 +280,41 @@ class Silence(Base):
         self.start()
         self.prompt("làm tiếp nhé")                                    # turn 1
         first = self.tool("Write", file_path=self.doc("out/a.md"))
-        self.assertIn("/writing-style:check", first)
+        self.assertIn("/q-write:edit", first)
         self.assertEqual(self.tool("Write", file_path=self.doc("out/b.md")), "")        # same turn: silent
-        again = self.prompt("làm tiếp nhé, lượt hai", plugin="writing-style")           # one repeat
-        self.assertIn("/writing-style:check", again)
-        self.assertEqual(self.prompt("làm tiếp nhé, lượt ba", plugin="writing-style"), "")
+        again = self.prompt("làm tiếp nhé, lượt hai", plugin="q-write")           # one repeat
+        self.assertIn("/q-write:edit", again)
+        self.assertEqual(self.prompt("làm tiếp nhé, lượt ba", plugin="q-write"), "")
 
     def test_rule5_skill_call_clears_repeat(self):
         self.start()
         self.prompt("làm tiếp nhé")
-        self.assertIn("/writing-style:check", self.tool("Write", file_path=self.doc("out/a.md")))
-        self.tool("Skill", skill="writing-style:check")
-        self.assertEqual(self.prompt("làm tiếp nhé, lượt hai", plugin="writing-style"), "")
+        self.assertIn("/q-write:edit", self.tool("Write", file_path=self.doc("out/a.md")))
+        self.tool("Skill", skill="q-write:edit")
+        self.assertEqual(self.prompt("làm tiếp nhé, lượt hai", plugin="q-write"), "")
 
     def test_code_check_repeat_until_tests_pass(self):
         self.start()
         self.prompt("làm tiếp nhé")
-        self.assertIn("/code:change", self.tool("Edit", "code", file_path=self.doc("src/a.py"),
+        self.assertIn("/q-code:change", self.tool("Edit", "q-code", file_path=self.doc("src/a.py"),
                                                 old_string="x", new_string="y"))
-        self.assertIn("/code:change", self.prompt("tiếp, lượt hai", plugin="code"))
-        self.assertEqual(self.prompt("tiếp, lượt ba", plugin="code"), "")
-        self.assertIn("/code:change", self.tool("Edit", "code", file_path=self.doc("src/b.py")))
-        self.tool("Bash", "code", command="python -m unittest")                         # tests ran and passed
-        self.assertEqual(self.prompt("tiếp, lượt bốn", plugin="code"), "")
+        self.assertIn("/q-code:change", self.prompt("tiếp, lượt hai", plugin="q-code"))
+        self.assertEqual(self.prompt("tiếp, lượt ba", plugin="q-code"), "")
+        self.assertIn("/q-code:change", self.tool("Edit", "q-code", file_path=self.doc("src/b.py")))
+        self.tool("Bash", "q-code", command="python -m unittest")                         # tests ran and passed
+        self.assertEqual(self.prompt("tiếp, lượt bốn", plugin="q-code"), "")
 
     def test_rule6_error_stays_silent(self):
         self.control()
         bad = os.path.join(os.path.dirname(self.home), "home2")
         write(os.path.join(bad, "ai-skills"), "a file where the state folder should be")
         env = dict(self.env, CLAUDE_CONFIG_DIR=bad)
-        self.assertEqual(self.run_raw("kb", self.payload("UserPromptSubmit", prompt=self.ASK), env), "")
+        self.assertEqual(self.run_raw("q-kb", self.payload("UserPromptSubmit", prompt=self.ASK), env), "")
 
     def test_rule6_too_slow(self):
         self.control()
         env = dict(self.env, AI_SKILLS_AUTO_TIMEOUT="0.4")
-        proc = subprocess.Popen(self.command("kb"), env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        proc = subprocess.Popen(self.command("q-kb"), env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE)
         try:
             started = time.time()
@@ -331,7 +334,7 @@ class Race(Base):
         self.start()
         data = json.dumps(self.payload("UserPromptSubmit", prompt="Theo KB, quy tắc đặt tên là gì?")).encode()
         procs = [subprocess.Popen(self.command(p), env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-                 for p in ("kb", "flow", "code")]
+                 for p in ("q-kb", "q-flow", "q-code")]
         outs = []
         for proc in procs:
             out, _ = proc.communicate(data, timeout=20)
@@ -387,7 +390,8 @@ class Commands(Base):
 
 
 class Registration(Base):
-    """The 6 plugins register the same auto.py command for 4 events."""
+    """3.0 layout: q-core registers auto.py once per event (the router); the 6 plugins register only
+    auto.py --register at SessionStart."""
 
     EVENTS = ("SessionStart", "UserPromptSubmit", "PostToolUse", "PostToolUseFailure")
     PREFIX = 'bash "${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh" auto.py hook --plugin '
@@ -396,37 +400,127 @@ class Registration(Base):
         return json.loads(read(os.path.join(ROOT, "plugins", plugin, "hooks", "hooks.json")))["hooks"]
 
     def commands(self, plugin, event):
-        return [h["command"] for g in self.hooks(plugin)[event] for h in g["hooks"]
+        return [h["command"] for g in self.hooks(plugin).get(event, []) for h in g["hooks"]
                 if h["command"].startswith(self.PREFIX)]
 
-    def test_every_plugin_registers_four_events_with_one_command(self):
+    def files_present(self, plugin):
+        for rel in (("hooks", "run-hook.sh"), ("hooks", "auto.py"), ("lib", "aiskills", "auto.py")):
+            self.assertTrue(os.path.isfile(os.path.join(ROOT, "plugins", plugin, *rel)), (plugin, rel))
+
+    def test_router_registers_four_events_with_one_command(self):
+        for event in self.EVENTS:
+            self.assertEqual(self.commands(ROUTER, event), [self.PREFIX + ROUTER], event)
+        self.assertEqual([g.get("matcher") for g in self.hooks(ROUTER)["PostToolUseFailure"]], ["Bash"])
+        self.files_present(ROUTER)
+
+    def test_plugins_only_register_at_session_start(self):
         for plugin in ALL:
-            for event in self.EVENTS:
-                self.assertEqual(self.commands(plugin, event), [self.PREFIX + plugin], (plugin, event))
-            groups = self.hooks(plugin)["PostToolUseFailure"]
-            self.assertEqual([g.get("matcher") for g in groups], ["Bash"], plugin)
-            self.assertTrue(os.path.isfile(os.path.join(ROOT, "plugins", plugin, "hooks", "run-hook.sh")), plugin)
-            self.assertTrue(os.path.isfile(os.path.join(ROOT, "plugins", plugin, "lib", "aiskills", "auto.py")), plugin)
-            self.assertTrue(os.path.isfile(os.path.join(ROOT, "plugins", plugin, "hooks", "auto.py")), plugin)
+            self.assertEqual(self.commands(plugin, "SessionStart"), [self.PREFIX + plugin + " --register"], plugin)
+            for event in self.EVENTS[1:]:
+                self.assertEqual(self.commands(plugin, event), [], (plugin, event))
+                text = json.dumps(self.hooks(plugin).get(event, []))
+                self.assertNotIn("auto.py", text, (plugin, event))
+            self.files_present(plugin)
 
     def test_old_reminder_hooks_are_not_registered(self):
-        for plugin in ALL:
+        for plugin in ALL + (ROUTER,):
             text = read(os.path.join(ROOT, "plugins", plugin, "hooks", "hooks.json"))
             for old in ("flow_context.py", "kb_route.py", "style_remind.py"):
                 self.assertNotIn(old, text, plugin)
 
-    def test_three_plugins_one_line_through_registered_commands(self):
+    def test_one_line_through_registered_commands(self):
+        """The registered commands as Claude Code runs them (hooks/auto.py of each plugin): the 6 plugins record
+        themselves silently, the router alone speaks; a plugin command given a prompt says nothing."""
+        self.kb_project()
+
+        def run(plugin, event, data):
+            args = self.commands(plugin, event)[0].split(" auto.py ", 1)[1].split()
+            lib = os.path.join(ROOT, "plugins", plugin, "hooks", "auto.py")
+            proc = subprocess.run([sys.executable, "-I", "-B", lib] + args + ["--root", self.project], env=self.env,
+                                  input=json.dumps(data).encode(), stdout=subprocess.PIPE, timeout=20)
+            return self.line_of(proc.stdout)
+        start = self.payload("SessionStart", source="startup")
+        self.assertEqual([run(p, "SessionStart", start) for p in ALL], [""] * len(ALL))
+        self.assertEqual(run(ROUTER, "SessionStart", start), "")
+        state = os.path.join(self.home, "ai-skills", "state")
+        files = [f for f in os.listdir(state) if f.endswith(".json")]
+        self.assertEqual(len(files), 1, files)
+        marks = json.loads(read(os.path.join(state, files[0])))["sessions"][self.sid]["plugins"]
+        self.assertEqual(set(marks), set(ALL) | {ROUTER})
+        ask = self.payload("UserPromptSubmit", prompt="Theo KB, quy tắc đặt tên là gì?")
+        self.assertIn("/q-kb:search", run(ROUTER, "UserPromptSubmit", ask))
+        data = json.dumps(ask).encode()
+        lib = os.path.join(ROOT, "plugins", "q-kb", "hooks", "auto.py")
+        proc = subprocess.run([sys.executable, "-I", "-B", lib, "hook", "--plugin", "q-kb", "--register", "--root",
+                               self.project], env=self.env, input=data, stdout=subprocess.PIPE, timeout=20)
+        self.assertEqual(proc.stdout, b"")
+
+
+class Router(Base):
+    """auto.py --register, the router decision, the writing groups of 3.0 and selftest."""
+
+    def test_register_is_silent_and_records(self):
+        self.switch("user", {"items": {"debug": False}})        # the router would print a session line
+        data = self.payload("SessionStart", source="startup")
+        self.assertEqual(self.run_raw("q-kb", data, register=True), "")
+        self.assertIn("8 / 9", self.run_raw(ROUTER, data))
+        info = json.loads(self.cli("status", "--json")[1])
+        self.assertTrue(info["enabled"])
+
+    def test_register_ignores_other_events(self):
         self.kb_project()
         self.start()
-        data = json.dumps(self.payload("UserPromptSubmit", prompt="Theo KB, quy tắc đặt tên là gì?")).encode()
-        procs = []
-        for plugin in ("kb", "flow", "writing-style"):
-            args = self.commands(plugin, "UserPromptSubmit")[0].split(" auto.py ", 1)[1].split()
-            lib = os.path.join(ROOT, "plugins", plugin, "hooks", "auto.py")
-            procs.append(subprocess.Popen([sys.executable, "-I", "-B", lib] + args + ["--root", self.project],
-                                          env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE))
+        self.assertEqual(self.run_raw("q-kb", self.payload("UserPromptSubmit", prompt=Silence.ASK), register=True), "")
+        self.assertIn("/q-kb:search", self.prompt(Silence.ASK))        # the turn was not used up by --register
+
+    def test_router_needs_the_registered_plugin(self):
+        self.kb_project()
+        self.start(plugins=("q-flow", "q-code"))
+        self.assertEqual(self.prompt(Silence.ASK), "")                 # kb did not register: no kb line
+        self.sid += "-k"
+        self.start(plugins=("q-kb",))
+        self.assertIn("/q-kb:search", self.prompt(Silence.ASK))
+
+    def test_router_twice_one_line(self):
+        # q-core enabled in two scopes (user and project): two router processes, one line
+        self.kb_project()
+        self.start()
+        data = json.dumps(self.payload("UserPromptSubmit", prompt=Silence.ASK)).encode()
+        procs = [subprocess.Popen(self.command(ROUTER), env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+                 for _ in range(2)]
         lines = [self.line_of(p.communicate(data, timeout=20)[0]) for p in procs]
         self.assertEqual(len([x for x in lines if x]), 1, lines)
+
+    def test_writing_groups(self):
+        self.start()
+        cases = [("Dịch mail này sang tiếng Nhật giúp tôi", "/q-write:translate"),
+                 ("Viết email trả lời khách về lịch giao hàng", "/q-write:mail"),
+                 ("取引先へのメール返信を作成してください", "/q-write:mail"),
+                 ("Cập nhật glossary cho dự án từ tài liệu mới", "/q-write:glossary"),
+                 ("用語集を更新してください", "/q-write:glossary"),
+                 ("Tóm tắt biên bản họp hôm qua", "/q-write:digest"),
+                 ("Write a report on the Q3 release", "/q-write:edit")]
+        for text, skill in cases:
+            self.sid += "-w"
+            self.start()
+            line = self.prompt(text)
+            self.assertIn(skill, line, text)
+
+    def test_glossary_is_not_kb_first_any_more(self):
+        self.kb_project()
+        self.start()
+        line = self.prompt("Cập nhật glossary cho dự án từ tài liệu mới")
+        self.assertIn("/q-write:glossary", line)
+        self.assertNotIn("/q-kb:search", line)
+
+    def test_selftest(self):
+        proc = subprocess.run([sys.executable, "-I", "-B", self.auto, "selftest", "--json"], env=self.env,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=20)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        info = json.loads(proc.stdout.decode())
+        self.assertTrue(info["ok"], info)
+        self.assertEqual(info["detail"], "register ok, line ok, once ok, turn ok")
+        self.assertFalse(os.path.isdir(os.path.join(self.home, "ai-skills")))     # temporary state only
 
 
 class RedProof(Base):
@@ -451,8 +545,8 @@ class RedProof(Base):
         write(rules, read(rules).replace('"write a report", ', '"report", ', 1))
         self.start()
         line = self.prompt("The month-end order report shows a total that does not match the database. Please "
-                           "investigate.", plugin="writing-style")
-        self.assertIn("/writing-style:check", line)
+                           "investigate.", plugin="q-write")
+        self.assertIn("/q-write:edit", line)
 
     def test_red_session_line_all_on(self):
         self.broken('("startup", "clear", "compact") and offs:', '("startup", "clear", "compact"):')
@@ -462,7 +556,7 @@ class RedProof(Base):
         self.broken("or agent_session(data)", "")
         self.kb_project()
         self.start()
-        self.assertIn("/kb:search", self.run_hook("kb", "UserPromptSubmit", prompt="Theo KB, quy tắc?",
+        self.assertIn("/q-kb:search", self.run_hook("q-kb", "UserPromptSubmit", prompt="Theo KB, quy tắc?",
                                                   agent_type="Explore"))
 
     def test_red_enabled_false(self):
@@ -471,14 +565,14 @@ class RedProof(Base):
                     '        if not store.update')
         self.kb_project()
         self.start()
-        self.assertIn("/kb:search", self.prompt("Theo KB, quy tắc đặt tên là gì?"))
+        self.assertIn("/q-kb:search", self.prompt("Theo KB, quy tắc đặt tên là gì?"))
 
     def test_red_once_per_turn(self):
         self.broken("fired.get(key) != turn", "True")
         self.start()
         self.prompt("làm tiếp nhé")
         self.tool("Write", file_path=self.doc("out/a.md"))
-        self.assertIn("/writing-style:check", self.tool("Write", file_path=self.doc("out/b.md")))
+        self.assertIn("/q-write:edit", self.tool("Write", file_path=self.doc("out/b.md")))
 
     def test_red_lock(self):
         self.broken("                if time.time() - os.path.getmtime(path) <= ttl:\n                    return False",
@@ -487,16 +581,16 @@ class RedProof(Base):
         self.start()
         data = json.dumps(self.payload("UserPromptSubmit", prompt="Theo KB, quy tắc đặt tên là gì?")).encode()
         outs = [self.line_of(subprocess.run(self.command(p), input=data, env=self.env,
-                                            stdout=subprocess.PIPE, timeout=20).stdout) for p in ("kb", "flow")]
+                                            stdout=subprocess.PIPE, timeout=20).stdout) for p in ("q-kb", "q-flow")]
         self.assertEqual(len([o for o in outs if o]), 2)
 
     def test_red_kb_fresh_at_start(self):
         # without the "kb present" condition auto.py repeats the KB line of kb_session.py at session start
-        self.broken('    if "kb" in present:', '    if False:')
+        self.broken('    if "q-kb" in present:', '    if False:')
         self.stale_kb_index()
         lines = [x for x in self.start() if x]
         self.assertEqual(len(lines), 1, lines)
-        self.assertIn("/kb:index", lines[0])
+        self.assertIn("/q-kb:index", lines[0])
 
     def test_red_item_off(self):
         # silence rule 1, item off (Silence.test_rule1_item_off)
@@ -504,14 +598,14 @@ class RedProof(Base):
         self.broken("    if not on:\n        return False", "    if False:\n        return False")
         self.kb_project()
         self.start()
-        self.assertIn("/kb:search", self.prompt(Silence.ASK))
+        self.assertIn("/q-kb:search", self.prompt(Silence.ASK))
 
     def test_red_no_match(self):
         # silence rule 4 (Silence.test_rule4_no_match)
         self.broken('    if has_word(text, rules()["keywords"]["kb-first"] + kb_words(project, cfg)):', "    if True:")
         self.kb_project()
         self.start()
-        self.assertIn("/kb:search", self.prompt("hôm nay trời đẹp quá phải không nhỉ"))
+        self.assertIn("/q-kb:search", self.prompt("hôm nay trời đẹp quá phải không nhỉ"))
 
     GUARD = ("        try:                                       # a hook never breaks the turn\n"
              "            main()\n"
@@ -525,7 +619,7 @@ class RedProof(Base):
             self.broken(self.GUARD, "        main()\n" if broken_guard else self.GUARD)
             write(os.path.join(os.path.dirname(self.auto), "auto.rules.json"), "{broken")
             data = json.dumps(self.payload("UserPromptSubmit", prompt=Silence.ASK)).encode("utf-8")
-            return subprocess.run(self.command("kb"), input=data, env=self.env, stdout=subprocess.PIPE,
+            return subprocess.run(self.command("q-kb"), input=data, env=self.env, stdout=subprocess.PIPE,
                                   stderr=subprocess.PIPE, timeout=20)
         self.kb_project()
         self.start()
@@ -541,7 +635,7 @@ class RedProof(Base):
         env = dict(self.env, AI_SKILLS_AUTO_TIMEOUT="0.5")
 
         def late():
-            proc = subprocess.Popen(self.command("kb"), env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            proc = subprocess.Popen(self.command("q-kb"), env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE)
             time.sleep(1.5)
             data = json.dumps(self.payload("UserPromptSubmit", prompt=Silence.ASK)).encode("utf-8")
@@ -553,13 +647,45 @@ class RedProof(Base):
         self.broken("threading.Timer(timeout, lambda: os._exit(0))", "threading.Timer(timeout, lambda: None)")
         code, line = late()
         self.assertEqual(code, 0)
-        self.assertIn("/kb:search", line)
+        self.assertIn("/q-kb:search", line)
+
+    def test_red_register_decides(self):
+        # without the early return, --register also decides: every plugin prints the session line
+        self.broken('        if register_only:\n            return event, ""\n', "")
+        self.switch("user", {"items": {"debug": False}})
+        data = self.payload("SessionStart", source="startup")
+        self.assertIn("8 / 9", self.run_raw("q-kb", data, register=True))
+
+    def test_red_router_claim(self):
+        # without the lock two router processes (q-core in two scopes) both speak
+        self.broken("    if not claim(store.folder, sid, event_key(data)):\n        return event, \"\"",
+                    "    if False:\n        return event, \"\"")
+        self.kb_project()
+        self.start()
+        data = json.dumps(self.payload("UserPromptSubmit", prompt=Silence.ASK)).encode()
+        lines = [self.line_of(subprocess.run(self.command(ROUTER), input=data, env=self.env, stdout=subprocess.PIPE,
+                                             timeout=20).stdout) for _ in range(2)]
+        self.assertEqual(len([x for x in lines if x]), 2, lines)
+
+    def test_red_selftest_sees_a_broken_lock(self):
+        self.broken("    if not claim(store.folder, sid, event_key(data)):\n        return event, \"\"",
+                    "    if False:\n        return event, \"\"")
+        proc = subprocess.run([sys.executable, "-I", "-B", self.auto, "selftest"], env=self.env,
+                              stdout=subprocess.PIPE, timeout=20)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn(b"once FAIL", proc.stdout)
+
+    def test_red_translate_group(self):
+        # without the translate group first, a mail to translate is sent to /q-write:mail
+        self.broken('    ("translate", "/q-write:translate"),\n', "")
+        self.start()
+        self.assertIn("/q-write:mail", self.prompt("Dịch mail này sang tiếng Nhật, viết email trả lời luôn"))
 
     def test_red_need(self):
         self.broken("if need[2] and need[2] not in present:\n        return False", "pass")
         self.kb_project()
-        self.start(plugins=("flow",))
-        self.assertIn("/kb:search", self.prompt("Theo KB, quy tắc đặt tên là gì?", plugin="flow"))
+        self.start(plugins=("q-flow",))
+        self.assertIn("/q-kb:search", self.prompt("Theo KB, quy tắc đặt tên là gì?", plugin="q-flow"))
 
 
 if __name__ == "__main__":

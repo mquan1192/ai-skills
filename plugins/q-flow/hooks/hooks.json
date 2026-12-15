@@ -1,0 +1,28 @@
+{
+  "description": "flow hooks: clearguard (off by default, config clearguard.enabled) lets the desktop app's clear tool clear only the calling session; at session start the plugin records itself as present (auto.py --register, silent); the q-core router gives the reminder lines (context size and the other auto items).",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" auto.py hook --plugin q-flow --register",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "mcp__.*clear_session",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" flow_clearguard.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

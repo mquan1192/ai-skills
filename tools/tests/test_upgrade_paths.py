@@ -211,26 +211,27 @@ class Paths(unittest.TestCase):
     def test_u6_new_names_rename_map_and_doctor_table(self):
         with open(RENAME_MAP, encoding="utf-8") as handle:
             entries = json.load(handle)["entries"]
-        old_rows = [r for r in entries if r.get("since") != "2.3.0"]
+        old_rows = [r for r in entries if not r.get("since")]
         self.assertEqual(entries[:len(old_rows)], old_rows, "2.3 rows come after the older rows")
         digest = hashlib.sha256(json.dumps(old_rows, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
         self.assertEqual((len(old_rows), digest), ROWS_BEFORE_23, "rows before 2.3 unchanged")
         renamed = [r for r in entries if r.get("since") == "2.3.0"]
         self.assertEqual(len(renamed), 9, "8 skill names of kb, flow, writing-style plus code:script")
+        now = dict((r["old"], r["new"]) for r in entries if r.get("since") == "3.0.0" and r.get("kind") == "skill")
         for row in renamed:
-            plugin, _sep, skill = row["new"].partition(":")
+            plugin, _sep, skill = now.get(row["new"], row["new"]).partition(":")   # 3.0: q-kb:search, ...
             md = os.path.join(PLUGINS_DIR, plugin, "skills", skill, "SKILL.md")
             self.assertTrue(os.path.isfile(md), row["new"])
             with open(md, encoding="utf-8") as handle:
                 self.assertIn("\nname: %s\n" % skill, handle.read(), row["new"])
             self.assertFalse(os.path.isdir(os.path.join(PLUGINS_DIR, plugin, "skills", row["old"])), row["old"])
-        if can_run("kb"):
-            self.skipTest("kb installer cannot run here: %s" % can_run("kb"))
+        if can_run("q-kb"):
+            self.skipTest("kb installer cannot run here: %s" % can_run("q-kb"))
         # a 2.2 folder install of kb: the index skill sat in .claude/skills/kb-engine/
         helpers.write(self.path(".ai-skills.json"), '{"language": "en", "mode": "solo"}\n')
-        code, out = self.install("kb", "--apply")
+        code, out = self.install("q-kb", "--apply")
         self.assertEqual(code, 0, out)
-        path = self.record_path("kb")
+        path = self.record_path("q-kb")
         with open(path, encoding="utf-8") as handle:
             record = json.load(handle)
         for entry in record["files"]:
@@ -247,23 +248,23 @@ class Paths(unittest.TestCase):
         record["version"] = "2.2.0"
         helpers.write(path, json.dumps(record, indent=1) + "\n")
         # red: doctor names the old folder and prints the table
-        rows = self.rows("kb", "rename")
+        rows = self.rows("q-kb", "rename")
         self.assertEqual([r["state"] for r in rows][:1], ["WARN"], rows)
         self.assertIn(".claude/skills/kb-engine/", rows[0]["text"])
         self.assertIn("kb:kb-engine -> kb:index", [r["text"] for r in rows if r["state"] == "INFO"])
         # green: the installer puts kb-index in place of kb-engine
-        code, out = self.install("kb", "--apply")
+        code, out = self.install("q-kb", "--apply")
         self.assertEqual(code, 0, out)
         self.assertFalse(os.path.exists(self.path(".claude/skills/kb-engine")), "old folder removed")
         with open(self.path(".claude/skills/kb-index/SKILL.md"), encoding="utf-8") as handle:
             self.assertIn("\nname: kb-index\n", handle.read())
         self.assertTrue(os.path.isfile(self.path(".claude/skills/kb-search/SKILL.md")), "kb-search keeps its folder")
-        self.assertEqual([r["state"] for r in self.rows("kb", "rename")], ["OK"])
-        self.assertEqual([r["state"] for r in self.rows("kb", "dup")], ["OK"])
+        self.assertEqual([r["state"] for r in self.rows("q-kb", "rename")], ["OK"])
+        self.assertEqual([r["state"] for r in self.rows("q-kb", "dup")], ["OK"])
         with open(self.path(".ai-skills.json"), encoding="utf-8") as handle:
             self.assertEqual(handle.read(), '{"language": "en", "mode": "solo"}\n', "old config left as it was")
         self.assertIn({"state": "OK", "check": "config", "text": ".ai-skills.json: readable"},
-                      [dict(r) for r in json.loads(self.doctor("kb", "--json")[1])["rows"]])
+                      [dict(r) for r in json.loads(self.doctor("q-kb", "--json")[1])["rows"]])
 
 
 if __name__ == "__main__":
