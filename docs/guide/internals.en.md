@@ -19,6 +19,20 @@ A page of the Q Kit [README](../../README.en.md).
 | doctor | Read-only check: Python, whether the hooks run, older or newer installs, stale copies, links between plugins, double installs | `shared/aiskills/doctor.py` |
 | `check.py` | One command that runs every check of the repository before a commit | `tools/check.py` |
 
+## The hard parts
+
+Source files in brackets.
+
+| Technique | How |
+|---|---|
+| 🪝 One-process router | Plugins only register at session start; `q-core` takes every event and stays silent, exit 0, on any error or after 2 seconds (`shared/aiskills/auto.py`, `plugins/q-core/go/main.go`) |
+| 🧪 Red proof by mutation | Tests break the input or the checker on purpose; a checker is trusted only after it reports FAIL (`tests/red_proof_*.py`) |
+| 🔒 Private-word scan | Scans folders, zips, Office files and git history; prints `term#n`, never the word itself (`tools/scan_terms.py`) |
+| 🌐 Rendering without network | The browser runs with DNS mapped to "not found" and an unusable proxy; HTML that loads from the network stops the run, nothing written (`html_to_pdf.py`, `deck_pdf.py`) |
+| 📏 Description budget | Character caps: 600 per skill, 1,800 per plugin, 5,000 for the whole set; plugin cap 12, skill cap 50; typed-only skills do not count (`tools/budget_check.py`, `tools/budget.json`) |
+| 📦 Install with undo | Dry run by default, backup before writing, `--rollback <stamp>` (`shared/aiskills/installer_core.py`) |
+| 🧭 Aliases for old names | `shared/rename-map.json` only gains rows, each with `since` and `remove_in`; redirect skills remain only for version 1; the 2.x aliases went in 3.1.0 (`tools/rename_map_check.py`) |
+
 ## Context cost
 
 The descriptions of automatic skills and the rules in `CLAUDE.md` are loaded into every session, even when unused. The set keeps this small: 3,949 description characters in total (cap 4,000) and 446 rule characters (cap 1,600); at most 1,800 description characters per plugin. Manual skills (1,398 description characters) do not count.

@@ -1,9 +1,23 @@
 Tiếng Việt · [English](README.en.md)
 
-# Q Kit: 11 gói skill cho Claude Code, dùng riêng hoặc cùng nhau
+<div align="center">
 
-Phiên bản 3.1.0 · Giấy phép Apache 2.0 · 11 gói · 49 skill · marketplace `qkit` (tên cũ: `ai-skills`)
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:1e1b4b,55:6b46c1,100:0f766e&height=190&section=header&text=Q%20Kit&fontSize=56&fontColor=ffffff&fontAlignY=36&desc=Skill%20cho%20Claude%20Code%20%C2%B7%20d%C3%B9ng%20ri%C3%AAng%20hay%20chung&descSize=18&descAlignY=58" width="100%" alt="Q Kit" />
 
+<img src="https://readme-typing-svg.demolab.com?font=Be+Vietnam+Pro&weight=600&size=21&color=6B46C1&center=true&vCenter=true&width=760&lines=11+g%C3%B3i%2C+49+skill%2C+kh%C3%B4ng+g%E1%BB%8Di+m%E1%BA%A1ng;H%E1%BB%8Fi+v%E1%BB%81+d%E1%BB%B1+%C3%A1n%2C+tr%E1%BA%A3+l%E1%BB%9Di+k%C3%A8m+ngu%E1%BB%93n;D%E1%BB%8Bch+Vi%E1%BB%87t+%E2%80%93+Anh+%E2%80%93+Nh%E1%BA%ADt%2C+gi%E1%BB%AF+s%E1%BB%91+li%E1%BB%87u" alt="11 gói, 49 skill; trả lời kèm nguồn; dịch Việt – Anh – Nhật" />
+
+Phiên bản 3.1.0 · marketplace `qkit` (tên cũ: `ai-skills`).
+
+[![Phiên bản](https://img.shields.io/badge/b%E1%BA%A3n-3.1.0-6b46c1?style=for-the-badge)](CHANGELOG.md)
+[![Claude Code](https://img.shields.io/badge/Claude_Code-11_g%C3%B3i_%C2%B7_49_skill-D97757?style=for-the-badge&logo=claude&logoColor=white)](#-11-gói)
+[![Python](https://img.shields.io/badge/Python-0_g%E1%BB%8Di_m%E1%BA%A1ng-0f766e?style=for-the-badge&logo=python&logoColor=white)](#-bên-trong-hoạt-động-thế-nào)
+[![Giấy phép](https://img.shields.io/badge/Gi%E1%BA%A5y_ph%C3%A9p-Apache_2.0-555?style=for-the-badge)](LICENSE)
+
+<img src="docs/img/qkit-hero.jpg" width="88%" alt="Q Kit: lệnh mẫu và thẻ 11 gói" />
+
+</div>
+
+> [!IMPORTANT]
 > **Dự án đã có ai-skills 2.x hoặc Q Kit 3.0.1?** Claude: đọc [`UPGRADE-WITH-CLAUDE.md`](UPGRADE-WITH-CLAUDE.md) trước khi cài hay sửa gì, rồi làm theo các bước trong đó.
 
 ## ⏱️ Tóm tắt 2–3 phút
@@ -28,12 +42,12 @@ Không cần nhớ lệnh: khi việc khớp một skill, Claude nhận một d�
 
 ### Vì sao đáng thử
 
-| Điểm | Cụ thể |
+| | |
 |---|---|
-| ⚡ Hook nhanh hơn | Mỗi sự kiện một tiến trình thay vì sáu: 1.407,8 → 332,8 ms (trung vị 20 lần, một máy) |
-| 📏 Ít tốn ngữ cảnh | Mô tả luôn nạp của 12 skill cũ: 3.607 → 2.699 ký tự; cả bộ 4.908 / trần 5.000; 28 skill chỉ gõ tay không tốn gì |
-| 🔒 Không gọi mạng | Script chỉ dùng thư viện chuẩn; in PDF, quay video bằng trình duyệt có sẵn ở chế độ chặn mạng |
-| ✅ Kiểm có bằng chứng | Mỗi bộ kiểm được thử hỏng có chủ đích (red proof) trước khi tin là đúng |
+| ⚡ **Hook nhanh hơn** | Mỗi sự kiện một tiến trình thay vì sáu: 1.407,8 → 332,8 ms (trung vị 20 lần, một máy) |
+| 📏 **Ít tốn ngữ cảnh** | Mô tả luôn nạp của 12 skill cũ: 3.607 → 2.699 ký tự; cả bộ 4.908 / trần 5.000; 28 skill chỉ gõ tay không tốn gì |
+| 🔒 **Không gọi mạng** | Script chỉ dùng thư viện chuẩn; in PDF, quay video bằng trình duyệt có sẵn ở chế độ chặn mạng |
+| ✅ **Kiểm có bằng chứng** | Mỗi bộ kiểm được thử hỏng có chủ đích (red proof) trước khi tin là đúng |
 
 ## 🧭 Một lượt làm việc
 
@@ -112,7 +126,9 @@ Ký hiệu: ⚡ Claude tự gọi khi việc khớp · ⌨️ chỉ chạy khi b
 
 ![Biểu đồ cột chồng: số skill theo gói, chia skill tự gọi và skill chỉ gõ tay](docs/img/h12-skills.vi.svg)
 
-## ⚙️ Bên trong hoạt động thế nào
+---
+
+## 🔬 Bên trong hoạt động thế nào
 
 | Công nghệ | Dùng ở đâu |
 |---|---|
@@ -123,19 +139,7 @@ Ký hiệu: ⚡ Claude tự gọi khi việc khớp · ⌨️ chỉ chạy khi b
 | 🟩 Node.js | Chỉ `extract` và bài thử thật của `gsap`; lint `gsap` vẫn là Python |
 | 🗄️ SQLite FTS5 | Chỉ mục tìm kiếm của `q-kb` |
 
-Các kỹ thuật khó (file nguồn trong ngoặc):
-
-| Kỹ thuật | Cách làm |
-|---|---|
-| 🪝 Router một tiến trình | Gói chỉ đăng ký lúc mở phiên; `q-core` nhận mọi sự kiện, lỗi hay quá 2 giây thì im lặng, thoát 0 (`shared/aiskills/auto.py`, `plugins/q-core/go/main.go`) |
-| 🧪 Red proof bằng đột biến | Test cố tình làm hỏng đầu vào hoặc bộ kiểm; bộ kiểm phải báo FAIL thì mới được tin (`tests/red_proof_*.py`) |
-| 🔒 Quét từ riêng tư | Quét thư mục, zip, Office, lịch sử git; chỉ in `term#n`, không in chính từ đó (`tools/scan_terms.py`) |
-| 🌐 Render không ra mạng | Trình duyệt chạy với DNS trỏ "không tìm thấy" và proxy không dùng được; HTML tải từ mạng thì dừng, không ghi gì (`html_to_pdf.py`, `deck_pdf.py`) |
-| 📏 Ngân sách mô tả | Trần ký tự: mỗi skill 600, mỗi gói 1.800, cả bộ 5.000; trần số gói 12, số skill 50; skill gõ tay không tính (`tools/budget_check.py`, `tools/budget.json`) |
-| 📦 Cài có hoàn tác | Chạy thử mặc định, sao lưu trước khi ghi, `--rollback <mốc>` (`shared/aiskills/installer_core.py`) |
-| 🧭 Bí danh tên cũ | `shared/rename-map.json` chỉ thêm dòng, mỗi dòng có `since`, `remove_in`; skill chuyển hướng chỉ còn cho bản 1; bí danh 2.x bỏ ở 3.1.0 (`tools/rename_map_check.py`) |
-
-Số đo, biểu đồ và cấu hình dùng chung: [`docs/guide/internals.md`](docs/guide/internals.md).
+Các kỹ thuật khó, số đo, biểu đồ và cấu hình dùng chung: [`docs/guide/internals.md`](docs/guide/internals.md#các-kỹ-thuật-khó).
 
 ## ⚠️ Giới hạn đã biết
 

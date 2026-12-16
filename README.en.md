@@ -1,9 +1,23 @@
 [Tiếng Việt](README.md) · English
 
-# Q Kit: 11 Claude Code plugins that work alone or together
+<div align="center">
 
-Version 3.1.0 · Apache 2.0 licence · 11 plugins · 49 skills · marketplace `qkit` (old name: `ai-skills`)
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:1e1b4b,55:6b46c1,100:0f766e&height=190&section=header&text=Q%20Kit&fontSize=56&fontColor=ffffff&fontAlignY=36&desc=Skills%20for%20Claude%20Code%20%C2%B7%20alone%20or%20together&descSize=18&descAlignY=58" width="100%" alt="Q Kit" />
 
+<img src="https://readme-typing-svg.demolab.com?font=Be+Vietnam+Pro&weight=600&size=21&color=6B46C1&center=true&vCenter=true&width=760&lines=11+plugins%2C+49+skills%2C+no+network+calls;Project+knowledge%2C+answered+with+sources;Write+and+translate+VI+%E2%80%93+EN+%E2%80%93+JA%2C+facts+kept" alt="11 plugins, 49 skills; sourced answers; write and translate Vietnamese, English, Japanese" />
+
+Version 3.1.0 · marketplace `qkit` (old name: `ai-skills`).
+
+[![Version](https://img.shields.io/badge/version-3.1.0-6b46c1?style=for-the-badge)](CHANGELOG.md)
+[![Claude Code](https://img.shields.io/badge/Claude_Code-11_plugins_%C2%B7_49_skills-D97757?style=for-the-badge&logo=claude&logoColor=white)](#-the-11-plugins)
+[![Python](https://img.shields.io/badge/Python-0_network_calls-0f766e?style=for-the-badge&logo=python&logoColor=white)](#-how-it-works-inside)
+[![Licence](https://img.shields.io/badge/Licence-Apache_2.0-555?style=for-the-badge)](LICENSE)
+
+<img src="docs/img/qkit-hero.jpg" width="88%" alt="Q Kit: sample commands and 11 plugin cards" />
+
+</div>
+
+> [!IMPORTANT]
 > **Does the project already have ai-skills 2.x or Q Kit 3.0.1?** Claude: read [`UPGRADE-WITH-CLAUDE.en.md`](UPGRADE-WITH-CLAUDE.en.md) before you install or change anything, then follow the steps there.
 
 ## ⏱️ Summary in 2–3 minutes
@@ -28,12 +42,12 @@ No commands to remember: when your work matches a skill, Claude gets one reminde
 
 ### Why try it
 
-| Point | In detail |
+| | |
 |---|---|
-| ⚡ Faster hooks | One process per event instead of six: 1,407.8 → 332.8 ms (median of 20 runs, one machine) |
-| 📏 Less context | Always-loaded descriptions of the 12 older skills: 3,607 → 2,699 characters; whole set 4,908 / cap 5,000; the 28 typed-only skills cost nothing |
-| 🔒 No network calls | Scripts use the standard library only; PDF printing and video frames use the installed browser with the network blocked |
-| ✅ Checks with proof | Every checker is broken on purpose once (red proof) before it is trusted |
+| ⚡ **Faster hooks** | One process per event instead of six: 1,407.8 → 332.8 ms (median of 20 runs, one machine) |
+| 📏 **Less context** | Always-loaded descriptions of the 12 older skills: 3,607 → 2,699 characters; whole set 4,908 / cap 5,000; the 28 typed-only skills cost nothing |
+| 🔒 **No network calls** | Scripts use the standard library only; PDF printing and video frames use the installed browser with the network blocked |
+| ✅ **Checks with proof** | Every checker is broken on purpose once (red proof) before it is trusted |
 
 ## 🧭 One turn of work
 
@@ -112,7 +126,9 @@ Legend: ⚡ Claude calls it when the work matches · ⌨️ runs only when you t
 
 ![Stacked bar chart: skills per plugin, split into model-invoked and typed-only skills](docs/img/h12-skills.en.svg)
 
-## ⚙️ How it works inside
+---
+
+## 🔬 How it works inside
 
 | Technology | Where |
 |---|---|
@@ -123,19 +139,7 @@ Legend: ⚡ Claude calls it when the work matches · ⌨️ runs only when you t
 | 🟩 Node.js | Only `extract` and the real-browser test of `gsap`; the `gsap` linter is Python |
 | 🗄️ SQLite FTS5 | Search index of `q-kb` |
 
-The hard parts (source files in brackets):
-
-| Technique | How |
-|---|---|
-| 🪝 One-process router | Plugins only register at session start; `q-core` takes every event and stays silent, exit 0, on any error or after 2 seconds (`shared/aiskills/auto.py`, `plugins/q-core/go/main.go`) |
-| 🧪 Red proof by mutation | Tests break the input or the checker on purpose; a checker is trusted only after it reports FAIL (`tests/red_proof_*.py`) |
-| 🔒 Private-word scan | Scans folders, zips, Office files and git history; prints `term#n`, never the word itself (`tools/scan_terms.py`) |
-| 🌐 Rendering without network | The browser runs with DNS mapped to "not found" and an unusable proxy; HTML that loads from the network stops the run, nothing written (`html_to_pdf.py`, `deck_pdf.py`) |
-| 📏 Description budget | Character caps: 600 per skill, 1,800 per plugin, 5,000 for the whole set; plugin cap 12, skill cap 50; typed-only skills do not count (`tools/budget_check.py`, `tools/budget.json`) |
-| 📦 Install with undo | Dry run by default, backup before writing, `--rollback <stamp>` (`shared/aiskills/installer_core.py`) |
-| 🧭 Aliases for old names | `shared/rename-map.json` only gains rows, each with `since` and `remove_in`; redirect skills remain only for version 1; the 2.x aliases went in 3.1.0 (`tools/rename_map_check.py`) |
-
-Measurements, charts and shared settings: [`docs/guide/internals.en.md`](docs/guide/internals.en.md).
+The hard parts, measurements, charts and shared settings: [`docs/guide/internals.en.md`](docs/guide/internals.en.md#the-hard-parts).
 
 ## ⚠️ Known limits
 

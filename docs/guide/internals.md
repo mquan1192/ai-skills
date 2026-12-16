@@ -19,6 +19,20 @@ Một trang của [README](../../README.md) Q Kit.
 | doctor | Kiểm chỉ đọc: Python, hook có chạy không, bản cài cũ hay mới, file chép cũ, liên kết giữa các gói, cài trùng | `shared/aiskills/doctor.py` |
 | `check.py` | Một lệnh chạy mọi bước kiểm của repo trước khi commit | `tools/check.py` |
 
+## Các kỹ thuật khó
+
+File nguồn trong ngoặc.
+
+| Kỹ thuật | Cách làm |
+|---|---|
+| 🪝 Router một tiến trình | Gói chỉ đăng ký lúc mở phiên; `q-core` nhận mọi sự kiện, lỗi hay quá 2 giây thì im lặng, thoát 0 (`shared/aiskills/auto.py`, `plugins/q-core/go/main.go`) |
+| 🧪 Red proof bằng đột biến | Test cố tình làm hỏng đầu vào hoặc bộ kiểm; bộ kiểm phải báo FAIL thì mới được tin (`tests/red_proof_*.py`) |
+| 🔒 Quét từ riêng tư | Quét thư mục, zip, Office, lịch sử git; chỉ in `term#n`, không in chính từ đó (`tools/scan_terms.py`) |
+| 🌐 Render không ra mạng | Trình duyệt chạy với DNS trỏ "không tìm thấy" và proxy không dùng được; HTML tải từ mạng thì dừng, không ghi gì (`html_to_pdf.py`, `deck_pdf.py`) |
+| 📏 Ngân sách mô tả | Trần ký tự: mỗi skill 600, mỗi gói 1.800, cả bộ 5.000; trần số gói 12, số skill 50; skill gõ tay không tính (`tools/budget_check.py`, `tools/budget.json`) |
+| 📦 Cài có hoàn tác | Chạy thử mặc định, sao lưu trước khi ghi, `--rollback <mốc>` (`shared/aiskills/installer_core.py`) |
+| 🧭 Bí danh tên cũ | `shared/rename-map.json` chỉ thêm dòng, mỗi dòng có `since`, `remove_in`; skill chuyển hướng chỉ còn cho bản 1; bí danh 2.x bỏ ở 3.1.0 (`tools/rename_map_check.py`) |
+
 ## Chi phí ngữ cảnh
 
 Mô tả của skill tự động và luật trong `CLAUDE.md` được nạp vào mọi phiên, kể cả khi không dùng tới. Bộ gói giữ phần này nhỏ: tổng 3.949 ký tự mô tả (trần 4.000) và 446 ký tự luật (trần 1.600); mỗi gói tối đa 1.800 ký tự mô tả. Skill tay (1.398 ký tự mô tả) không tính.
