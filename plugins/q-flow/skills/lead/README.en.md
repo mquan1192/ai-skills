@@ -2,7 +2,7 @@
 
 # flow-lead: the work of the lead and secretary sessions
 
-Plugin `flow` · version 2.1.0 · typed by the user only (`disable-model-invocation: true`) · `team` mode only
+Plugin `q-flow` · version 2.1.0 · typed by the user only (`disable-model-invocation: true`) · `team` mode only
 
 ## 1. What the skill does, when to use it
 
@@ -128,7 +128,7 @@ name it: `/q-flow:team` section 6 (role titles from `team.roles.<ROLE>.session_t
 
 **The `flow` plugin alone, team mode.**
 
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `mquan1192/ai-skills`), then `/plugin install q-flow@qkit`.
+1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v3.1.0.zip`; from GitHub: `mquan1192/ai-skills`), then `/plugin install q-flow@qkit`.
 2. `python <plugin>/setup/install.py --target <project> --mode team --init-data` (dry run), read the plan, add `--apply`.
    This creates the `lead/` folder with the templates above; existing files are never overwritten.
 3. Open the LEAD session (and SECRETARY if used), type `/q-flow:team`, then `/q-flow:lead` (folder install: `/flow-lead`).
@@ -142,7 +142,7 @@ up with `kb-search` first. Without them flow still works in full.
 `python setup/migrate.py --target <project>` (dry run), then `--apply`; old names keep working through redirect skills
 until 3.0.0.
 
-**Portable package.** `ai-skills-v2.1.0-portable.zip`: `install-all.cmd --target <project> flow --mode team --init-data`
+**Portable package.** `qkit-v3.1.0-portable.zip`: `install-all.cmd --target <project> q-flow --mode team --init-data`
 (dry run), add `--apply` to write; `setx AI_SKILLS_PYTHON "<folder>\python\python.exe"` for the hooks to use the bundled Python.
 
 ## 6. Configuration, limits, troubleshooting, tests

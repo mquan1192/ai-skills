@@ -2,6 +2,15 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [3.1.0] - 2026-12-16
+
+### Added
+- `lint_text.py --steps`: four warning-level rules for step-by-step guides, from the developer-documentation checks of `q-review:doc` (`tech-docs.md` § 2): `STEP001` a numbered step with two actions, `STEP002` (vi, en) the condition after the action, `STEP003` link text that does not say where it goes ("click here", "bấm vào đây", "こちら", "see above"), `STEP004` a direction that only works on screen ("on the right", "bên phải", "右側の"). Off without `--steps`, so existing documents get no new finding; warnings change the exit code only with `--strict`. Tests: 5 new in `tests/test_lint_text.py` (22 in all); red proof `tests/red_proof_lint_text.py` (6 mutants).
+- `q-write:report`: two new types, `release` (release notes: breaking changes first with `[BREAKING]`, then added, changed, fixed, removed with replacement and version) and `migration` (migration guide: who and from which version, pick your path, backup, steps, check, go back, known problems), in `references/frames.md` § 7–8. `report_lint.py` has no type of its own for them: run it with `--type report`.
+
+### Changed
+- Bundle version 3.1.0.
+
 ## [3.0.1] - 2026-12-15
 
 ### Changed

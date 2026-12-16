@@ -2,15 +2,16 @@ Tiếng Việt · [English](README.en.md)
 
 # 🎨 q-design: giao diện web, báo cáo in, slide, biểu đồ và sơ đồ, theo một quy trình rõ ràng
 
-Phiên bản 3.0.1 · Apache License 2.0 · Một trong các gói độc lập của Q Kit; chạy riêng, không gọi mã gói khác. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 3.1.0 · Apache License 2.0 · Một trong các gói độc lập của Q Kit; chạy riêng, không gọi mã gói khác. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
-Gói làm phần nhìn thấy được của một tài liệu: giao diện, trang in, slide, hình. Claude viết nội dung; gói dựng, đo và kiểm bằng script, nên lỗi hiện ra trước khi bạn mở file.
+Gói làm phần nhìn thấy được của một tài liệu: giao diện, trang in, slide, hình. Claude viết nội dung; gói dựng, đo và kiểm bằng script, nên lỗi hiện ra sớm.
 
 | Skill | Gõ thử | Nhận được |
 |---|---|---|
 | 🖥️ `web` | `/q-design:web audit <css>` | Danh sách lỗi `file:dòng QLnn`, chưa sửa code |
+| 💧 `liquid-glass` (mới 3.1.0) | `/q-design:liquid-glass css <file>` | Thanh, nút nổi kiểu kính lỏng, có nền đặc dự phòng |
 | 🖨️ `print` (cũ `report`) | `/q-design:print technical <chủ đề>` | Báo cáo HTML có CSS in + PDF + dòng kết quả kiểm |
 | 🎞️ `deck` (mới 3.0.0) | `/q-design:deck build outline.md` | Slide 16:9 HTML + PDF, mỗi slide một trang |
 | 📊 `chart` | `/q-design:chart bar hours.csv` | Biểu đồ SVG hoặc chart Excel, số lấy đúng từ file |
@@ -20,7 +21,7 @@ Gói làm phần nhìn thấy được của một tài liệu: giao diện, tra
 | Mục | Nội dung |
 |---|---|
 | Không hợp khi | Lời văn báo cáo (gói `q-write`, skill `print`); mạch nói của bài thuyết trình (`q-write:present`); soát tài liệu thiết kế (gói `q-review`); gộp, tách, điền PDF |
-| Ranh giới | `print` lo dàn trang, `q-write:report` lo lời văn · `deck` lo file slide, `q-write:present` lo mạch nói · `chart` lo số liệu, `diagram` lo hộp và mũi tên |
+| Ranh giới | `web` lo mọi giao diện, `liquid-glass` chỉ chạy khi bạn gọi đúng tên hiệu ứng · `print` lo dàn trang, `q-write:report` lo lời văn · `deck` lo file slide, `q-write:present` lo mạch nói · `chart` lo số liệu, `diagram` lo sơ đồ |
 | Tự chạy khi | Skill tự chạy khi yêu cầu khớp mô tả (trừ `extract`, chỉ gõ tay). Nhắc `/q-design:chart`, `/q-design:diagram` khi bạn nói tới biểu đồ, sơ đồ: do router của `q-core`; hook `auto.py` của gói chỉ ghi "gói đang bật", không in gì |
 | Ghi vào đâu | Chỉ file được chỉ định (`--out`, file PDF đích); cài kiểu thư mục còn ghi `.claude/skills/q-design-*/` và `.design/` |
 | Cần gì | Claude Code, Python 3.8 trở lên (chỉ thư viện chuẩn); PDF và slide cần Edge, Chrome hoặc Chromium đã cài; chart Excel cần `openpyxl`; `extract` cần Node và `playwright-cli` do bạn tự cài |
@@ -40,7 +41,7 @@ Gói làm phần nhìn thấy được của một tài liệu: giao diện, tra
 
 ![Hình: các skill của gói và đầu ra của chúng](docs/img/d1-skills-outputs.vi.svg)
 
-Hình vẽ từ spec `docs/img/d1-skills-outputs.vi.json` bằng skill `diagram` (chưa có `deck`, `extract`). Luồng của `diagram.py`:
+Hình vẽ từ spec `docs/img/d1-skills-outputs.vi.json` bằng skill `diagram` (chưa có `deck`, `extract`, `liquid-glass`). Luồng của `diagram.py`:
 
 ```mermaid
 ---
@@ -69,10 +70,11 @@ flowchart TD
 
 1. 🖥️ **`web`**: đọc dự án trước, chỉ sửa phần được nhờ. `ui_lint.py` dò 25 luật CSS / HTML (mã `QLnn`) bằng regex; `contrast_gate.py` tính tương phản các cặp màu được nêu; `render_check.py` dựng trang cục bộ ở 375 / 768 / 1280 px, báo tràn ngang (R01) và lỗi script (R02). Cổng chất lượng có ba bậc: bắt buộc / miễn có lý do / lời khuyên (`skills/web/references/quality-gates.md`).
 2. 🖨️ **`print`**: một file HTML tự chứa có CSS in. `html_to_pdf.py` tìm Edge / Chrome ở đường dẫn chuẩn, không tải trình duyệt; HTML tải tài nguyên mạng (H08) hoặc có mã chạy (H12) thì dừng, và khi in mọi yêu cầu của trình duyệt bị đẩy vào một proxy không dùng được (`--proxy-server=http://0.0.0.0:0`). `report_check.py` kiểm cả HTML lẫn PDF (`skills/print/scripts/`).
-3. 🎞️ **`deck`**: slide là `<section class="slide">` 1280 × 720 px trong một file HTML. `deck_check.py` kiểm luật D01–D15 và D21–D22 (tiêu đề, chữ mẫu, cỡ chữ ≥ 15 px, số từ mỗi slide). `deck_pdf.py` **đo từng slide trong trình duyệt**: `scrollHeight` / `scrollWidth` lớn hơn khung, hoặc phần tử nằm ngoài slide thì FAIL D20. Sau đó in PDF không ra mạng, đếm trang (D21: số trang bằng số slide) và đo tỉ lệ 16:9 (D22). Không có trình duyệt, hoặc trình duyệt không in được ở chế độ headless: mã thoát 3, bàn giao HTML và nói rõ (`skills/deck/scripts/`). Hai script nạp `report_check.py` và `html_to_pdf.py` của `print` theo đường dẫn, nên chỉ có một nguồn luật offline.
+3. 🎞️ **`deck`**: slide là `<section class="slide">` 1280 × 720 px trong một file HTML. `deck_check.py` kiểm luật D01–D15 và D21–D22 (tiêu đề, chữ mẫu, cỡ chữ ≥ 15 px, số từ mỗi slide). `deck_pdf.py` **đo từng slide trong trình duyệt**: `scrollHeight` / `scrollWidth` lớn hơn khung, hoặc phần tử nằm ngoài slide thì FAIL D20. Sau đó in PDF không ra mạng, đếm trang (D21: số trang bằng số slide) và đo tỉ lệ 16:9 (D22). Không có trình duyệt in được: mã thoát 3, bàn giao HTML và nói rõ (`skills/deck/scripts/`). Hai script nạp `report_check.py` và `html_to_pdf.py` của `print` theo đường dẫn, nên chỉ có một nguồn luật offline.
 4. 📊 **`chart`**: chỉ lấy số từ file, không tự điền. Đọc CSV UTF-8 hoặc Shift-JIS (thử `utf-8-sig` rồi `cp932`); ô trống hay không phải số thì dừng, nêu số dòng. Ghi SVG, hoặc chart Excel khi có `openpyxl` (`skills/chart/scripts/chart.py`).
-5. 🔀 **`diagram`**: Claude chỉ viết spec JSON; `diagram.py` tự dàn bố cục. Giới hạn 9 nút, 12 cạnh, nhãn ≤ 40 ký tự; dài hơn thì vào `items`. Bảng màu `tone` cố định, chữ / nền tương phản ≥ 4,5:1; chữ dùng font có sẵn trên Windows 10 / 11 (Segoe UI, Yu Gothic UI). Kiểm spec (S01–S07) và bố cục (L01–L05) xong mới ghi; có lỗi thì thoát 1, không ghi gì (`skills/diagram/scripts/diagram.py`).
-6. 🎯 **`extract`**: chỉ có hướng dẫn, không có script. Đọc một trang do bạn nêu bằng `playwright-cli`, chỉ đọc (không bấm, không đăng nhập, không địa chỉ nội bộ), ghi `design-tokens.md`, `design-tokens.json`, `variables.css` (`skills/extract/SKILL.md`).
+5. 🔀 **`diagram`**: Claude chỉ viết spec JSON; `diagram.py` tự dàn bố cục. Giới hạn 9 nút, 12 cạnh, nhãn ≤ 40 ký tự; dài hơn thì vào `items`. Bảng màu `tone` cố định, chữ / nền tương phản ≥ 4,5:1; chữ dùng font có sẵn trên Windows 10 / 11 (Segoe UI, Yu Gothic UI). Kiểm spec (S01–S07) và bố cục (L01–L05) xong mới ghi; có lỗi thì không ghi gì (`skills/diagram/scripts/diagram.py`).
+6. 🎯 **`extract`**: chỉ có hướng dẫn, không có script. Đọc một trang do bạn nêu bằng `playwright-cli`, chỉ đọc (không bấm, không đăng nhập, địa chỉ nội bộ), ghi `design-tokens.md`, `design-tokens.json`, `variables.css` (`skills/extract/SKILL.md`).
+7. 💧 **`liquid-glass`**: mặc định là CSS / SVG thuần cho mọi stack (có `demo.html`). 4 component React 19 + Tailwind 4 (MIT): thử nghiệm, chưa biên dịch / chạy thử. Thiếu hỗ trợ: về dạng đọc được. Không tự cài gói; `web` chỉ gợi ý một câu (`skills/liquid-glass/SKILL.md`).
 
 Chi tiết: [README skill web](skills/web/README.md), [README skill print](skills/print/README.md), [docs/details.md](docs/details.md), [docs/limitations.md](docs/limitations.md).
 
@@ -84,22 +86,22 @@ Chi tiết: [README skill web](skills/web/README.md), [README skill print](skill
 
 ### ✅ Kiểm đã chạy
 
-- [ ] Trong phiên mới, gõ `/`; có `q-design:web`, `q-design:print`, `q-design:deck`, `q-design:chart`, `q-design:diagram`, `q-design:extract`.
+- [ ] Trong phiên mới, gõ `/`; có `q-design:web`, `q-design:liquid-glass`, `q-design:print`, `q-design:deck`, `q-design:chart`, `q-design:diagram`, `q-design:extract`.
 - [ ] `python "<thư mục skill diagram>/scripts/diagram.py" --example flow` in một spec JSON mẫu.
-- [ ] Từ gốc repo: `python -I -B -m unittest discover -s plugins/q-design/tests -p "test_*.py"`. Kết quả ngày 14/12/2026: 265 test, OK (1.457 giây).
+- [ ] Từ gốc repo: `python -I -B -m unittest discover -s plugins/q-design/tests -p "test_*.py"`. Kết quả ngày 16/12/2026: 285 test, OK (204 giây).
 
 ### Gỡ
 
 `/plugin uninstall q-design@qkit` · Cài kiểu thư mục: `python setup/install.py --target <thư mục dự án> --uninstall --apply`; file bạn đã sửa được giữ, `.design/` còn bản ghi và sao lưu để hoàn tác.
 
-Đổi tên ở 3.0.0: gói `design` → `q-design`; skill `design:report` → `q-design:print`; `design:web`, `design:chart`, `design:diagram` → `q-design:…`. Tên cũ còn là bí danh tới 3.1.0 khi cài bằng script `tools/install`. Cài kiểu thư mục giữ tên thư mục 2.x (`design-web`, `design-chart`, `design-diagram`); `design-report` thành `design-print`, không có skill chuyển hướng.
+Đổi tên ở 3.0.0: gói `design` → `q-design`; skill `design:report` → `q-design:print`; `design:web`, `design:chart`, `design:diagram` → `q-design:…`. Tên cũ không còn dùng được từ 3.1.0. Cài kiểu thư mục giữ tên thư mục 2.x (`design-web`, `design-chart`, `design-diagram`); `design-report` thành `design-print`, không có skill chuyển hướng.
 
 ## 📏 Chi phí ngữ cảnh
 
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
-| Luôn nạp (mô tả skill) | 1.270 (`web` 241, `print` 250, `deck` 349, `chart` 234, `diagram` 196); `extract` gõ tay, không tính | `python -I -B tools/budget_check.py --plugin plugins/q-design` (trong repo; đo 14/12/2026) |
-| Khi gọi (thân `SKILL.md`) | `web` 6.253 byte · `print` 6.090 · `chart` 4.950 · `deck` 4.892 · `extract` 4.872 · `diagram` 4.640 | như trên |
+| Luôn nạp (mô tả skill) | 1.420 (`web` 241, `liquid-glass` 229, `print` 250, `deck` 270, `chart` 234, `diagram` 196); `extract` gõ tay, không tính | `python -I -B tools/budget_check.py --plugin plugins/q-design` (trong repo; đo 16/12/2026) |
+| Khi gọi (thân `SKILL.md`) | `web` 6.143 byte · `print` 5.832 · `chart` 4.856 · `deck` 4.805 · `extract` 4.874 · `diagram` 4.633 · `liquid-glass` 4.560 | như trên |
 | Hook | Không in gì | như trên |
 
 ## 🔒 An toàn
@@ -121,7 +123,7 @@ Chi tiết: [README skill web](skills/web/README.md), [README skill print](skill
 <details>
 <summary>Nâng cấp · Kiểm thử · Giấy phép</summary>
 
-Nâng cấp từ bản 1 (`q-webdesign`) hoặc bản 2: xem `setup/rename-map.json` và `python setup/migrate.py --target <thư mục dự án>` (chạy thử, rồi thêm `--apply`; hoàn tác: `--rollback <mốc>`). Hướng dẫn đầy đủ: [docs/details.md](docs/details.md).
+Nâng cấp từ bản 1 (`q-webdesign`) hoặc bản 2: xem `setup/rename-map.json` và `python setup/migrate.py --target <thư mục dự án>` (chạy thử, rồi thêm `--apply`; hoàn tác: `--rollback <mốc>`). Chi tiết: [docs/details.md](docs/details.md).
 
 Các file kiểm thử: `test_ui_lint.py` (25 luật, kèm red proof), `test_report.py`, `test_deck.py` và `red_proof_deck.py`, `test_chart.py`, `test_diagram.py` (từng luật đỏ rồi xanh), `test_extract.py`, `test_render_check.py`, `test_gate_tiers.py`, `test_install.py`.
 

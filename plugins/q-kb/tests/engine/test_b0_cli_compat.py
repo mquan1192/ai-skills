@@ -83,7 +83,7 @@ class CliCompatTests(unittest.TestCase):
 
     def test_errors_and_budgets_unchanged(self):
         self.assertEqual(self.cli("search", "x", "--max-chars", "199")[0], 2)
-        self.assertEqual(self.cli("read", "no-such-id")[0], 2)
+        self.assertEqual(self.cli("read", "no-such-id")[0], 4)       # 3.1.0 [BREAKING]: unknown name = 4 (was 2)
         code, data = self.cli("search", "Authentication", "--max-chars", "400")
         self.assertEqual(code, 0)
         self.assertLessEqual(len(json.dumps(data, ensure_ascii=False, separators=(",", ":"))), 400)

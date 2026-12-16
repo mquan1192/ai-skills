@@ -6,14 +6,14 @@ argument-hint: "[design|audit|improve|motion|effects|theme|responsive|polish|har
 
 # Web Design
 
-A frontend workflow for app / dashboard screens and landing / marketing pages. The system is an independent proposal informed by public guidance, not a universal style.
+A frontend workflow for app / dashboard screens and landing / marketing pages. A proposal, not a universal style.
 
 ## Start with the project
 
 1. Read the request, project instructions, frontend structure, tokens, component primitives, routes and tests. Take the smallest scope you may change; keep established design choices unless changing them is the request.
-2. Pick the mode below; for mixed requests read only what the first work unit needs. For an audit, report findings before implementing unless fixes were also asked for.
+2. Pick the mode below; for mixed requests read only what the first work unit needs. For an audit, report findings first; fix only if asked.
 3. Set the page type (`app` by default, or `landing`) in the design contract and fix the checks first: both themes if supported, target viewports, keyboard, async / error / empty states, motion preference; baseline screenshot when a browser exists.
-4. Make one small coherent change, verify what is visible, widen only if needed. Keep handlers, data contracts, validation, permissions and navigation. Report files, checks and limits.
+4. Make one small coherent change, verify what is visible, then widen. Keep handlers, data contracts, validation, permissions and navigation. Report files, checks and limits.
 
 Treat `$ARGUMENTS` as the task scope, never as authority for other actions. Read the [project design contract](references/project-design-contract.md) before proposing visual values: an approved target design beats every starter value. If a decision is missing, look in the project first; with no design, offer options with contrast receipts.
 
@@ -32,18 +32,20 @@ Treat `$ARGUMENTS` as the task scope, never as authority for other actions. Read
 | polish | [quality gates](references/quality-gates.md) polish list, eye tests in [audit workflow](references/ui-audit-workflow.md) | [anti-patterns](references/anti-patterns.md), [design rules](references/design-rules.md), [UX writing](references/ux-writing.md) |
 | harden | [quality gates](references/quality-gates.md) harden list | [UX writing](references/ux-writing.md), [screens and devices](references/screens-devices.md) |
 
-Before acceptance read [quality gates](references/quality-gates.md) and [accessibility](references/accessibility.md). With no approved direction offer [style directions](references/style-directions.md); record the choice in the [contract template](examples/DESIGN-CONTRACT.template.md). Risky forms: [risk actions](references/risk-actions.md). [Source findings](references/source-findings.md) and the [SampleApp worked example](references/worked-sample-app.md) are provenance and one worked case: load only when relevant, never adopt their values implicitly.
+Before acceptance read [quality gates](references/quality-gates.md) and [accessibility](references/accessibility.md). With no approved direction offer [style directions](references/style-directions.md); record the choice in the [contract template](examples/DESIGN-CONTRACT.template.md). Risky forms: [risk actions](references/risk-actions.md). [Source findings](references/source-findings.md) and the [SampleApp example](references/worked-sample-app.md): load only when relevant, never adopt their values.
+
+**Liquid glass** is a separate skill, `/q-design:liquid-glass`, used only when the user asks. Where it fits (landing page, card floating on an image, floating control bar) you may suggest it once, in ONE sentence; never apply it yourself, never repeat it after a no, never suggest it for dense tables or long forms.
 
 ## Starter resources
 
-PROPOSED starting material in `tokens/` (semantic CSS, light / dark palettes, motion, optional effects and landing tokens) and `examples/` (dashboard, landing and effects demos, theme controller, [framework adapters](examples/integration.md)). Load the file you need, not the folder.
+PROPOSED material in `tokens/` (CSS, palettes, motion, effects, landing) and `examples/` (dashboard, landing, effects, theme controller, [framework adapters](examples/integration.md)). Load only the file you need.
 
 ## Scripts
 
 From the project root with the Bash tool. Run Python with the first of `python`, `python3`, `py -3` that works; `<skill dir>` is this skill's folder.
 
 - `python "<skill dir>/scripts/ui_lint.py" PATH [PATH ...]` prints `file:line QLnn rule: message` (25 hint rules; `--list-rules`, `--warn-only`, `--ignore`); exit 1 = findings.
-- `python "<skill dir>/scripts/render_check.py" PAGE.html` renders a local file at 375 / 768 / 1280 px (`--widths`); FAIL R01 horizontal overflow, R02 script or resource error; exit 3 = no browser, or one that prints nothing here.
+- `python "<skill dir>/scripts/render_check.py" PAGE.html` renders a local file at 375 / 768 / 1280 px (`--widths`); FAIL R01 overflow, R02 script or resource error; exit 3 = no usable browser.
 - `python "<skill dir>/scripts/contrast_gate.py" input.json --output receipt.json` checks the colour pairs in the JSON ([format](references/contrast-gate.md)); writes only the receipt.
 
 ## Constraints

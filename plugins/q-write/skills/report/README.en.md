@@ -2,7 +2,7 @@
 
 # report: wording and section frame of reports, minutes, approval requests
 
-Plugin `writing-style` · since version 3.0.1 · called by the model or typed by the user · works the same in `solo` and `team`
+Plugin `q-write` · since version 3.0.1 · called by the model or typed by the user · works the same in `solo` and `team`
 
 ## 1. What the skill does, when to use it
 
@@ -11,7 +11,7 @@ first, numbers true to the sources, the register of the document type. Layout an
 `q-design:print`. A summary or minutes made only from source files belong to `q-write:digest`.
 
 **Use it** for a technical or test report, a status report, minutes from your own notes, an approval request (tờ trình,
-稟議書), or a review of an existing report. Examples (from `evals/report.triggers.json`):
+稟議書), release notes, a migration guide, or a review of an existing report. Examples (from `evals/report.triggers.json`):
 
 - "Write a test report from these results: summary first, then method, results, limits and next steps."
 - "Soạn báo cáo tuần cho sếp: tiến độ so với kế hoạch, rủi ro, việc cần quyết định."
@@ -19,7 +19,7 @@ first, numbers true to the sources, the register of the document type. Layout an
 
 | Install | Call |
 |---|---|
-| Plugin (`/plugin install q-write@qkit`) | `/q-write:report report \| status \| minutes \| approval \| audit [file]` |
+| Plugin (`/plugin install q-write@qkit`) | `/q-write:report report \| status \| minutes \| approval \| release \| migration \| audit [file]` |
 
 ## 2. How it works
 

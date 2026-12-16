@@ -80,7 +80,7 @@ Answer shape: summary first, one fact per bullet. Parts (empty ones dropped): co
 Needs: Claude Code; Python 3.10+ with SQLite FTS5; `bash` for the hooks (Windows: Git Bash).
 
 **The `kb` plugin alone**:
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v3.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-kb@qkit`
 3. Open a new session in the project folder and type `/q-kb:update <project>/<part>` to set up the engine and an empty KB (the first time, the skill dry-runs the installer and asks before writing).
 4. Check: type `/q-kb:search Which parts does the KB have?` (folder install: `/kb-search`); the answer ends with a `🔎` line (plugin README, "Check that it works").
@@ -89,7 +89,7 @@ Needs: Claude Code; Python 3.10+ with SQLite FTS5; `bash` for the hooks (Windows
 
 **With the other plugins**: no other plugin is needed. With `writing-style`: point that plugin's `glossary` key at a term table in `kb/` so both plugins share the terms (plugin README of `kb`).
 
-**Portable package (Windows x64)**: `ai-skills-v2.1.0-portable.zip` holds an embedded Python 3.12 (SQLite FTS5) and the plugin zip; `install-all.cmd --target <project> kb` (dry run), add `--apply`; `setx AI_SKILLS_PYTHON "<folder>\python\python.exe"` so the hooks use this Python.
+**Portable package (Windows x64)**: `qkit-v3.1.0-portable.zip` holds an embedded Python 3.12 (SQLite FTS5) and the plugin zip; `install-all.cmd --target <project> q-kb` (dry run), add `--apply`; `setx AI_SKILLS_PYTHON "<folder>\python\python.exe"` so the hooks use this Python.
 
 **From version 1**: the old skill name → `kb-search` (table in `setup/rename-map.json`). `python setup/migrate.py --target <project>` (dry run), then `--apply`; the script places a redirect skill under the old name (only the user can call it), kept until 3.0.0. The old scope command `hooks/kbscope.py` → `scripts/kb_scope.py`; hook `kbroute.py` → `kb_route.py`.
 

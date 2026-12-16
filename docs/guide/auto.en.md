@@ -2,13 +2,13 @@
 
 # Auto reminders and hooks
 
-A page of the ai-skills [README](../../README.en.md).
+A page of the Q Kit [README](../../README.en.md).
 
 From 2.3, when what you are doing matches a skill, Claude gets one reminder line that names the right `/<plugin>:<skill>`: a project question gets `/q-kb:search`, a failing test gets `/q-code:debug`, a text file just written gets `/q-write:edit`, and a few more (9 items). At most one line per turn; silence when nothing matches. All 9 items are on by default; to see or switch them off, say "auto status" in the chat.
 
 ## When the hooks run
 
-All 6 plugins register hooks. The figure shows which hook runs at which moment of a session.
+Seven plugins register hooks: `q-core`, `q-kb`, `q-flow`, `q-write`, `q-design`, `q-review`, `q-code`; the four optional plugins have no hook. From 3.0.0 `q-core` handles the reminder events (UserPromptSubmit, PostToolUse, PostToolUseFailure); the other six only record that they are present at session start. The figure shows which hook runs at which moment of a session.
 
 <!-- diagram made by diagram.py from h5-hooks.en.json: change the spec and build again, not this block -->
 ```mermaid
@@ -30,12 +30,12 @@ flowchart LR
 
 | Hook | Plugin | Event | What it does | Silent when |
 |---|---|---|---|---|
-| `kb_session.py` | `kb` | SessionStart (startup, clear, compact) | One KB status line: index out of date or missing, new sources not ingested, open requests | Nothing to do; the project has no `.qkb/` |
-| `auto.py` (through `run-hook.sh`) | all 6 plugins | SessionStart | Prints only when an auto item is switched off; records "this plugin is present" | Every item is on |
-| `auto.py` | all 6 plugins | UserPromptSubmit | Picks one reminder line that names the right `/<plugin>:<skill>` for the prompt (items 1, 3, 4, 5, 9 of the "Auto" section); no model call, the prompt is not stored | The prompt is empty or starts with `/`; no item matches; the item already spoke in this turn |
-| `auto.py` | all 6 plugins | PostToolUse | Reminds after a document file is written (item 6), code is edited (item 7), an archive is unpacked into a source folder (item 8), a BD / DD file is written (item 5) | As above |
-| `auto.py` | all 6 plugins | PostToolUseFailure (Bash) | A test / build command just failed: reminds `/q-code:debug` (item 2) | The command is not a test / build command |
-| `flow_clearguard.py` | `flow` | PreToolUse (the desktop app's clear tool) | The set's only blocking hook: blocks a session that tries to clear another session; a session may clear only itself. A config file that exists but cannot be read counts as on | Not turned on in `.workflow/workflow.config.json` (off by default) |
+| `kb_session.py` | `q-kb` | SessionStart (startup, clear, compact) | One KB status line: index out of date or missing, new sources not ingested, open requests | Nothing to do; the project has no `.qkb/` |
+| `auto.py` (through `run-hook.sh`) | the 7 plugins with hooks | SessionStart | `q-core`: prints only when an auto item is switched off. The other six (`--register`): record "this plugin is present", print nothing | Every item is on |
+| `auto.py` | `q-core` | UserPromptSubmit | Picks one reminder line that names the right `/<plugin>:<skill>` for the prompt (items 1, 3, 4, 5, 9 of the "Auto" section); no model call, the prompt is not stored | The prompt is empty or starts with `/`; no item matches; the item already spoke in this turn |
+| `auto.py` | `q-core` | PostToolUse | Reminds after a document file is written (item 6), code is edited (item 7), an archive is unpacked into a source folder (item 8), a BD / DD file is written (item 5) | As above |
+| `auto.py` | `q-core` | PostToolUseFailure (Bash) | A test / build command just failed: reminds `/q-code:debug` (item 2) | The command is not a test / build command |
+| `flow_clearguard.py` | `q-flow` | PreToolUse (the desktop app's clear tool) | The set's only blocking hook: blocks a session that tries to clear another session; a session may clear only itself. A config file that exists but cannot be read counts as on | Not turned on in `.workflow/workflow.config.json` (off by default) |
 
 The three hooks of 2.2 were `kb_route.py`, `flow_context.py` and `style_remind.py`. In 2.3 `auto.py` does their work and `hooks.json` no longer registers them; the files stay in the plugins. If a project's `.claude/settings.json` still calls one of the three, doctor reports it on the `dup` line D6.
 
@@ -43,7 +43,7 @@ The three hooks of 2.2 were `kb_route.py`, `flow_context.py` and `style_remind.p
 
 From 2.3, one shared script reminds Claude of the right skill: `lib/aiskills/auto.py` in each plugin. When what you are doing matches an item, Claude gets **one line** that names the right `/<plugin>:<skill>` and ends with "project rules take precedence". The hook never blocks a tool, never calls the network or a model, and never prints or stores the prompt.
 
-All 6 plugins register the same command for each event. The processes race for a lock file; the winner looks at every item of the plugins that are present and prints at most one line, the others exit silently. When two items match in one turn, the one with the smaller number is printed.
+From 3.0.0 only `q-core` registers a command for the reminder events: each event has one process, which looks at every item of the plugins that are present and prints at most one line. The other six only record that they are present at session start. When two items match in one turn, the one with the smaller number is printed.
 
 | # | Key | Matches when | Points to | Event | Needs |
 |---|---|---|---|---|---|
@@ -78,7 +78,7 @@ python -I -B <plugin>/lib/aiskills/auto.py on  <key | all> [--scope user|project
 python -I -B <plugin>/lib/aiskills/auto.py off <key | all> [--scope user|project] [--json]
 ```
 
-**Switch file** `ai-skills.auto.json`, two scopes: user (`~/.claude/ai-skills.auto.json`, or the `CLAUDE_CONFIG_DIR` folder) and project (`<project>/.claude/ai-skills.auto.json`). An item runs when no scope says `false` (off wins).
+**Switch file** `qkit.auto.json` (the old name `ai-skills.auto.json` is still read while the new file does not exist), two scopes: user (`~/.claude/qkit.auto.json`, or the `CLAUDE_CONFIG_DIR` folder) and project (`<project>/.claude/qkit.auto.json`). An item runs when no scope says `false` (off wins).
 
 ```json
 { "schema": 1, "enabled": true, "session_line": true,
@@ -88,9 +88,9 @@ python -I -B <plugin>/lib/aiskills/auto.py off <key | all> [--scope user|project
   "chains": { "design": true } }
 ```
 
-**Session-start line.** At SessionStart (startup, clear, compact), the line `[ai-skills] auto: n / 9 items on (off: …) · view / change: say "auto status"` (Vietnamese and Japanese in those sessions) appears only when an item is switched off; at most 200 characters. The KB status at session start is printed by `kb_session.py` of the `kb` plugin, not by the `kb-fresh` switch.
+**Session-start line.** At SessionStart (startup, clear, compact), the line `[qkit] auto: n / 9 items on (off: …) · view / change: say "auto status"` (Vietnamese and Japanese in those sessions) appears only when an item is switched off; at most 200 characters. The KB status at session start is printed by `kb_session.py` of the `kb` plugin, not by the `kb-fresh` switch.
 
-**Run state** lives outside the project: `<Claude folder>/ai-skills/state/<hash of the project path>.json`, the last 50 sessions. The file holds item keys, times, session ids, the names of present plugins and the turn counters; never a prompt. Set the variable `AI_SKILLS_STATE_DIR` to change this folder (use it for test runs, so nothing is written to the real Claude folder).
+**Run state** lives outside the project: `<Claude folder>/qkit/state/<hash of the project path>.json`, the last 50 sessions. The file holds item keys, times, session ids, the names of present plugins and the turn counters; never a prompt. Set the variable `AI_SKILLS_STATE_DIR` to change this folder (use it for test runs, so nothing is written to the real Claude folder).
 
 **The 10-step design chain.** When the prompt has one of "thiết kế", "設計", "BD", "DD", "spec", "màn hình", "kiến trúc" and `chains.design` is on, the hook opens a chain for that session. The reminder carries the prefix `[thiết kế k/10]`, names only the next step not yet done, and replaces the line of items 3 to 6. A step is done when the hook sees the matching skill called or the matching file written; a step whose condition is missing is skipped. The chain closes at the end of the session, after `/clear`, or after 10 turns with no design work; a compact keeps it.
 

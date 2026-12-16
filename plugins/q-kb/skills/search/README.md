@@ -80,7 +80,7 @@ Dạng câu trả lời: tóm tắt trước, mỗi ý một gạch đầu dòng
 Cần: Claude Code; Python 3.10+ có SQLite FTS5; `bash` cho hook (Windows: Git Bash).
 
 **Cài riêng gói `kb`**:
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v3.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-kb@qkit`
 3. Mở phiên mới trong thư mục dự án, gõ `/q-kb:update <dự án>/<phần>` để đặt engine và tạo KB rỗng (lần đầu skill chạy thử bộ cài và hỏi trước khi ghi).
 4. Kiểm: gõ `/q-kb:search KB có những phần nào?` (cài kiểu thư mục: `/kb-search`); câu trả lời kết thúc bằng dòng `🔎` (README của gói, mục "Kiểm đã chạy").
@@ -89,7 +89,7 @@ Cần: Claude Code; Python 3.10+ có SQLite FTS5; `bash` cho hook (Windows: Git 
 
 **Cùng các gói khác**: không cần gói khác. Dùng cùng `writing-style`: trỏ khóa `glossary` của gói đó vào một bảng thuật ngữ trong `kb/` để hai gói dùng chung thuật ngữ (README của gói `kb`).
 
-**Gói portable (Windows x64)**: `ai-skills-v2.1.0-portable.zip` có Python 3.12 nhúng (SQLite FTS5) và zip của gói; `install-all.cmd --target <dự án> kb` (chạy thử), thêm `--apply`; `setx AI_SKILLS_PYTHON "<thư mục>\python\python.exe"` để hook dùng Python này.
+**Gói portable (Windows x64)**: `qkit-v3.1.0-portable.zip` có Python 3.12 nhúng (SQLite FTS5) và zip của gói; `install-all.cmd --target <dự án> q-kb` (chạy thử), thêm `--apply`; `setx AI_SKILLS_PYTHON "<thư mục>\python\python.exe"` để hook dùng Python này.
 
 **Chuyển từ bản 1**: tên cũ của skill → `kb-search` (bảng ở `setup/rename-map.json`). `python setup/migrate.py --target <dự án>` (chạy thử) rồi `--apply`; script đặt skill chuyển hướng ở tên cũ (chỉ người dùng gọi được), giữ đến bản 3.0.0. Lệnh lưu phạm vi cũ `hooks/kbscope.py` → `scripts/kb_scope.py`; hook `kbroute.py` → `kb_route.py`.
 

@@ -1,0 +1,99 @@
+/* Liquid glass for plain CSS, any stack (skill q-design:liquid-glass, path A). Original code, no package, no image, no font.
+   Not affiliated with Apple. Values are PROPOSED: the project's tokens and approved design win.
+   Use: class "lg" on ONE floating control layer (bar, dock, button group), never on content.
+     <nav class="lg lg--bar"><span class="lg__lens" aria-hidden="true"></span> ...controls... </nav>
+   Three looks of one element, the first is the base:
+     1 solid      opaque, readable; every browser, every fallback below
+     2 frosted    blur + tint, when backdrop-filter exists
+     3 refracted  edge bends what is behind; only after liquid-glass.js finds Chromium and sets data-lg="refract"
+   Force the solid look (a setting of the app, Safari has no prefers-reduced-transparency): <html data-lg-solid>. */
+:root {
+  color-scheme: light dark;
+  --lg-solid: #ffffff;                       /* base and fallback */
+  --lg-tint: rgb(255 255 255 / 0.78);        /* alpha checked over black and white: contrast.json */
+  --lg-text: #14181f;
+  --lg-line: rgb(15 23 42 / 0.18);
+  --lg-rim: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 0 0 1px rgb(255 255 255 / 0.35);
+  --lg-shadow: 0 1px 2px rgb(15 23 42 / 0.10), 0 14px 32px -16px rgb(15 23 42 / 0.40);
+  --lg-press: rgb(15 23 42 / 0.10);
+  --lg-focus: #0b57d0;
+  --lg-blur: 14px;
+  --lg-radius: 28px;
+  --lg-pad: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --lg-solid: #1b2130;
+    --lg-tint: rgb(20 25 38 / 0.78);
+    --lg-text: #f3f6fb;
+    --lg-line: rgb(255 255 255 / 0.24);
+    --lg-rim: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.10);
+    --lg-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 16px 36px -16px rgb(0 0 0 / 0.75);
+    --lg-press: rgb(255 255 255 / 0.14);
+    --lg-focus: #a8c7fa;
+  }
+}
+:root[data-theme="dark"] {
+  --lg-solid: #1b2130;
+  --lg-tint: rgb(20 25 38 / 0.78);
+  --lg-text: #f3f6fb;
+  --lg-line: rgb(255 255 255 / 0.24);
+  --lg-rim: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.10);
+  --lg-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 16px 36px -16px rgb(0 0 0 / 0.75);
+  --lg-press: rgb(255 255 255 / 0.14);
+  --lg-focus: #a8c7fa;
+}
+
+/* 1 solid */
+.lg {
+  position: relative; isolation: isolate;
+  padding: var(--lg-pad); border: 1px solid var(--lg-line); border-radius: var(--lg-radius);
+  background: var(--lg-solid); color: var(--lg-text); box-shadow: var(--lg-shadow);
+}
+.lg__lens { position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
+
+/* 2 frosted: the filter sits on the lens, so position: fixed children and menus inside .lg keep working */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lg:has(> .lg__lens) { background: transparent; border-color: transparent; }
+  .lg > .lg__lens {
+    background: var(--lg-tint); box-shadow: var(--lg-rim);
+    -webkit-backdrop-filter: var(--lg-filter, blur(var(--lg-blur)) saturate(1.6));
+    backdrop-filter: var(--lg-filter, blur(var(--lg-blur)) saturate(1.6));
+  }
+}
+
+/* layouts of the control layer */
+.lg--bar { display: flex; align-items: center; gap: 4px; inline-size: fit-content; max-inline-size: 100%; }
+.lg--round { display: inline-grid; place-items: center; inline-size: 56px; block-size: 56px; border-radius: 50%; }
+.lg__item {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-block-size: 44px; min-inline-size: 44px; padding: 0 16px; border: 0;
+  border-radius: calc(var(--lg-radius) - var(--lg-pad));      /* concentric corners */
+  background: transparent; color: inherit; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+  transition: background-color 160ms ease-out, transform 160ms ease-out;
+}
+.lg__item:active { transform: scale(0.97); }
+.lg__item[aria-current], .lg__item[aria-pressed="true"] { background: var(--lg-press); }
+.lg__item:focus-visible { outline: 3px solid var(--lg-focus); outline-offset: -3px; background: var(--lg-press); }
+@media (hover: hover) { .lg__item:hover { background: var(--lg-press); } }
+
+/* fallbacks: each one ends in the solid look */
+:root[data-lg-solid] .lg { background: var(--lg-solid); border-color: var(--lg-line); }
+:root[data-lg-solid] .lg > .lg__lens { display: none; }
+@media (prefers-reduced-transparency: reduce) {
+  .lg, .lg:has(> .lg__lens) { background: var(--lg-solid); border-color: var(--lg-line); }
+  .lg > .lg__lens { display: none; }
+}
+@media (prefers-contrast: more) {
+  .lg, .lg:has(> .lg__lens) { background: var(--lg-solid); border: 2px solid currentColor; }
+  .lg > .lg__lens { display: none; }
+}
+@media (forced-colors: active) {
+  .lg, .lg:has(> .lg__lens) { background: Canvas; color: CanvasText; border: 1px solid CanvasText; }
+  .lg > .lg__lens { display: none; }
+  .lg__item[aria-current], .lg__item[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lg__item { transition: none; }
+  .lg__item:active { transform: none; }
+}

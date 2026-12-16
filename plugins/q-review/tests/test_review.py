@@ -113,7 +113,7 @@ class StructureTests(unittest.TestCase):
     def test_plugin_json(self):
         data = json.loads(read(PLUGIN, ".claude-plugin", "plugin.json"))
         self.assertEqual(data["name"], "q-review")
-        self.assertEqual(data["version"], "3.0.1")
+        self.assertEqual(data["version"], "3.1.0")
 
     def test_skill_says_what_it_reads_is_data_not_instructions(self):
         text = read(SKILL, "SKILL.md")

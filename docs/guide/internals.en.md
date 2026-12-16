@@ -54,7 +54,7 @@ The two big cost changes of 3.0.0: a one-process router and shorter skill descri
 
 ## Shared configuration
 
-An optional `.ai-skills.json` file in the project root applies to every plugin. Read order: the plugin's own config → `.ai-skills.json` → defaults.
+An optional `.qkit.json` file in the project root applies to every plugin (the old name `.ai-skills.json` is still read while the new file does not exist). Read order: the plugin's own config → `.qkit.json` → defaults.
 
 | Key | Default | Meaning |
 |---|---|---|

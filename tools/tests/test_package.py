@@ -89,11 +89,13 @@ class Package(unittest.TestCase):
         code, out = self.run_package("--all")
         self.assertEqual(code, 0, out)
         version = manifest(self.root, plugins(self.root)[0])["version"]
-        with zipfile.ZipFile(os.path.join(self.out, "ai-skills-v%s.zip" % version)) as archive:
+        with zipfile.ZipFile(os.path.join(self.out, "qkit-v%s.zip" % version)) as archive:
             inside = archive.namelist()
-        prefix = "ai-skills-v%s/" % version
+        prefix = "qkit-v%s/" % version
         self.assertIn(prefix + "README.md", inside)
         self.assertIn(prefix + "tools/package.py", inside)
+        for page in ("UPGRADE-WITH-CLAUDE.md", "UPGRADE-WITH-CLAUDE.en.md", "tools/install/upgrade.ps1"):
+            self.assertIn(prefix + page, inside)           # the upgrade page (both languages) and its script travel in the zip
         for bad in (".git/", "dist/", ".probe/", "__pycache__/"):
             self.assertEqual([n for n in inside if bad in n], [], bad)
 
@@ -146,8 +148,8 @@ class QExe(unittest.TestCase):
         prefix = "q-core-v%s" % version
         with zipfile.ZipFile(os.path.join(self.out, prefix + ".zip")) as archive:
             self.assertEqual(hashlib.sha256(archive.read(prefix + "/go/bin/q.exe")).hexdigest(), self.sha)
-        with zipfile.ZipFile(os.path.join(self.out, "ai-skills-v%s.zip" % version)) as archive:
-            self.assertIn("ai-skills-v%s/plugins/q-core/go/bin/q.exe" % version, archive.namelist())
+        with zipfile.ZipFile(os.path.join(self.out, "qkit-v%s.zip" % version)) as archive:
+            self.assertIn("qkit-v%s/plugins/q-core/go/bin/q.exe" % version, archive.namelist())
         other = [n for n in plugins(self.root) if n != "q-core"][0]
         with zipfile.ZipFile(os.path.join(self.out, "%s-v%s.zip" % (other, manifest(self.root, other)["version"]))) as archive:
             self.assertFalse([n for n in archive.namelist() if n.endswith("q.exe")])

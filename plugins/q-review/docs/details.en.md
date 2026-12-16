@@ -2,9 +2,9 @@
 
 # 🔍 q-review: scripts, context cost, safety
 
-Detail page of the [plugin README](../README.en.md). Version 3.0.1.
+Detail page of the [plugin README](../README.en.md). Version 3.1.0.
 
-> Renamed in 3.0.0: plugin `review` → `q-review`; command `/review:<skill>` → `/q-review:<skill>`. The old names stay as aliases until 3.1.0.
+> Renamed in 3.0.0: plugin `review` → `q-review`; command `/review:<skill>` → `/q-review:<skill>`. The aliases for the old names were removed in 3.1.0.
 
 ![One review pass of the q-review plugin](img/r1-review-pass.en.svg)
 

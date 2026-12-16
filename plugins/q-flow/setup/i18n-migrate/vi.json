@@ -41,6 +41,7 @@
   "migrate.blocked": "Dừng:",
   "migrate.stop.target": "Dừng: không thấy thư mục dự án {target}.",
   "migrate.stop.unknown_package": "Dừng: migrate chưa biết gói {package}.",
+  "migrate.stop.retired": "Dừng: {path} là bản cài version 1 của {package}. Nâng lên Q Kit 3.0.1 trước (bằng setup/migrate.py của bản 3.0.1), rồi mới lên bản này. Chưa ghi gì.",
   "migrate.stop.v1_json": "Dừng: {path} không phải JSON hợp lệ; không đọc được bản ghi cài cũ.",
   "migrate.stop.record_json": "Dừng: {path} không đúng dạng (cần JSON có schema 1).",
   "migrate.stop.settings_json": "Dừng: {path} không phải JSON hợp lệ; sửa file này trước.",

@@ -2,6 +2,12 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [3.1.0] - 2026-12-16
+
+### Changed
+- Bundle version 3.1.0.
+- Shared copies (`lib/aiskills/`): new state names (`qkit.auto.json`, `.qkit.json`, state folder `qkit/state/`, line prefix `[qkit]`; an old name is read while the new file does not exist) and the doctor check for plugins enabled under both `@ai-skills` and `@qkit`.
+
 ## [3.0.1] - 2026-12-15
 
 ### Changed

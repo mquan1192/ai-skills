@@ -192,7 +192,7 @@ class Runner(object):
         return text.replace(PROJECT_TOKEN, json.dumps(self.ctx.project)[1:-1]).encode("utf-8")
 
     def state(self):
-        folder = os.path.join(self.ctx.home, "ai-skills", "state")
+        folder = os.path.join(self.ctx.home, "qkit", "state")
         out = {"files": [], "locks": 0, "data": {}}
         if not os.path.isdir(folder):
             return out
@@ -334,10 +334,10 @@ class Compare(unittest.TestCase):
                  ("vi", ["Draw a chart please"]), ("de", ["Draw a chart please"]), ("xx\n", ["Draw a chart please"]),
                  ("EN", ["Draw a chart please"]), ("", ["グラフを描いて"]), (5, ["Draw a chart please"])]
         for setting, texts in cases:
-            steps = start(setup=lambda ctx, s=setting: ctx.json(".ai-skills.json", {"language": s})) + [prompt(t) for t in texts]
+            steps = start(setup=lambda ctx, s=setting: ctx.json(".qkit.json", {"language": s})) + [prompt(t) for t in texts]
             self.same("language %r" % (setting,), steps)
-        self.same("language broken file", start(setup=lambda ctx: ctx.json(".ai-skills.json", "[1]")) + [prompt("Draw a chart please")])
-        self.same("language BOM file", start(setup=lambda ctx: ctx.write(".ai-skills.json", '﻿{"language": "ja"}')) + [prompt("Draw a chart please")])
+        self.same("language broken file", start(setup=lambda ctx: ctx.json(".qkit.json", "[1]")) + [prompt("Draw a chart please")])
+        self.same("language BOM file", start(setup=lambda ctx: ctx.write(".qkit.json", '﻿{"language": "ja"}')) + [prompt("Draw a chart please")])
 
     def test_unicode_forms(self):
         def nfd(text):
@@ -360,15 +360,40 @@ class Compare(unittest.TestCase):
                 ("broken", "home", "{not json"), ("not an object", "home", "[1, 2]"), ("chains off", "home", {"chains": {"design": False}})):
             def setup(ctx, where=where, data=data):
                 if where == "both":
-                    ctx.json("ai-skills.auto.json", {"items": {"figure": True}}, "home")
-                    ctx.json(".claude/ai-skills.auto.json", {"items": {"figure": False}})
+                    ctx.json("qkit.auto.json", {"items": {"figure": True}}, "home")
+                    ctx.json(".claude/qkit.auto.json", {"items": {"figure": False}})
                 else:
-                    ctx.json("ai-skills.auto.json" if where == "home" else ".claude/ai-skills.auto.json", data, where)
+                    ctx.json("qkit.auto.json" if where == "home" else ".claude/qkit.auto.json", data, where)
             self.same("switch " + name, start(setup=setup) + texts)
+
+    def test_names_before_3_1_0_are_read_until_the_new_file_exists(self):
+        texts = [prompt("Vẽ biểu đồ cột"), prompt("Draw a chart please")]
+        off, on = {"items": {"figure": False}}, {"items": {"figure": True}}
+
+        def old_home(ctx):
+            ctx.json("ai-skills.auto.json", off, "home")
+
+        def old_project(ctx):
+            ctx.json(".claude/ai-skills.auto.json", off)
+
+        def both(ctx):
+            ctx.json("ai-skills.auto.json", off, "home")
+            ctx.json("qkit.auto.json", on, "home")
+
+        def common(ctx):
+            ctx.json(".ai-skills.json", {"language": "ja"})
+
+        def common_both(ctx):
+            ctx.json(".ai-skills.json", {"language": "ja"})
+            ctx.json(".qkit.json", {"language": "en"})
+        for name, setup, want in (("old user switch", old_home, None), ("old project switch", old_project, None),
+                                  ("new user switch wins", both, ["/q-design:chart"]), ("old common file", common, ["グラフ"]),
+                                  ("new common file wins", common_both, ["A chart / diagram is wanted"])):
+            self.same(name, start(setup=setup) + texts, *([want] if want else []))
 
     def test_session_line_and_sources(self):
         def off(ctx):
-            ctx.json("ai-skills.auto.json", {"items": {"debug": False}}, "home")
+            ctx.json("qkit.auto.json", {"items": {"debug": False}}, "home")
         for source in ("startup", "clear", "compact", "resume", None):
             steps = start(source=source, setup=off)
             self.same("session line %s" % source, steps)
@@ -547,9 +572,9 @@ class Compare(unittest.TestCase):
         # kb plugin is present): both routers are silent here; the case keeps them equal if that is ever changed
         self.same("kb fresh no index", start(plugins=("q-flow", "q-code"), setup=kb))
         self.same("kb fresh kb present", start(setup=kb))
-        self.same("kb fresh item off", start(plugins=("q-flow",), setup=lambda ctx: (kb(ctx), ctx.json("ai-skills.auto.json", {"items": {"kb-fresh": False}}, "home"))))
+        self.same("kb fresh item off", start(plugins=("q-flow",), setup=lambda ctx: (kb(ctx), ctx.json("qkit.auto.json", {"items": {"kb-fresh": False}}, "home"))))
         self.same("kb fresh unreadable index", start(plugins=("q-flow",), setup=lambda ctx: (kb(ctx), ctx.write(".qkb/cache/index.sqlite3", "not a database"))))
-        self.same("kb fresh with off item", start(plugins=("q-flow",), setup=lambda ctx: (kb(ctx), ctx.json("ai-skills.auto.json", {"items": {"debug": False}}, "home"))), ["8 / 9"])
+        self.same("kb fresh with off item", start(plugins=("q-flow",), setup=lambda ctx: (kb(ctx), ctx.json("qkit.auto.json", {"items": {"debug": False}}, "home"))), ["8 / 9"])
 
     def test_clear_and_compact_reset(self):
         steps = start() + [tool("Write", file_path="out/a.md"), prompt("a"), prompt("b")] + start(source="clear") + [prompt("c"), prompt("d")]
@@ -561,7 +586,7 @@ class Compare(unittest.TestCase):
                            prompt("turn off auto"), prompt("tắt auto"), prompt("自動の状態を確認"), prompt("自動をオフ"), prompt("auto"),
                            prompt("xem trạng thái"), prompt("automatic"), prompt("auto-fix")]
         self.same("chat command", steps, ["status --json", "on|off"], mixed=True)
-        self.same("chat command while disabled", start(setup=lambda ctx: ctx.json("ai-skills.auto.json", {"enabled": False}, "home"))
+        self.same("chat command while disabled", start(setup=lambda ctx: ctx.json("qkit.auto.json", {"enabled": False}, "home"))
                   + [prompt("bật tự động lại đi"), prompt("Vẽ biểu đồ cột")], ["on|off"])
 
     # ------------------------------------------------------------ the design chain
@@ -599,9 +624,9 @@ class Compare(unittest.TestCase):
             self.same("chain plugins " + name, start(plugins=plugins) + [prompt("thiết kế BD màn hình csv"), tool("Write", file_path="docs/BD_a.md"), prompt("ok")])
         steps = start() + [prompt("thiết kế BD"), tool("Write", file_path="docs/BD_a.md")] + start(source="compact") + [prompt("tiếp")]
         self.same("chain after compact", steps, ["thiết kế"])
-        steps = start(setup=lambda ctx: ctx.json("ai-skills.auto.json", {"items": {"debug": False}}, "home")) + \
+        steps = start(setup=lambda ctx: ctx.json("qkit.auto.json", {"items": {"debug": False}}, "home")) + \
             [prompt("thiết kế BD"), tool("Write", file_path="docs/BD_a.md")] + \
-            start(source="compact", setup=lambda ctx: ctx.json("ai-skills.auto.json", {"items": {"debug": False}}, "home")) + [prompt("tiếp")]
+            start(source="compact", setup=lambda ctx: ctx.json("qkit.auto.json", {"items": {"debug": False}}, "home")) + [prompt("tiếp")]
         self.same("chain after compact with item off", steps, ["thiết kế"])
 
     def test_python_in_process_equals_the_real_command(self):
@@ -692,11 +717,11 @@ class Pieces(unittest.TestCase):
     def test_selftest_reads_no_switch_file(self):
         home = tempfile.mkdtemp(prefix="qcore-selftest-home-")
         try:
-            with open(os.path.join(home, "ai-skills.auto.json"), "w", encoding="utf-8") as handle:
+            with open(os.path.join(home, "qkit.auto.json"), "w", encoding="utf-8") as handle:
                 handle.write('{"enabled": false}')
             proc, _ = self.run_selftest(env=dict(os.environ, CLAUDE_CONFIG_DIR=home))
             self.assertEqual(proc.returncode, 0, proc.stdout)
-            self.assertEqual(os.listdir(home), ["ai-skills.auto.json"])
+            self.assertEqual(os.listdir(home), ["qkit.auto.json"])
         finally:
             shutil.rmtree(home, ignore_errors=True)
 

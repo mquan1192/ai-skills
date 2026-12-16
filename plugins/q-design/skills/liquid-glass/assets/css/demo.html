@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquid glass sample: floating controls</title>
+<link rel="stylesheet" href="liquid-glass.css">
+<style>
+  /* Page of the sample only. Content stays on solid surfaces; the two .lg layers float above it. */
+  :root { --page: #f4f6fa; --card: #ffffff; --card-line: #d5dbe6; --ink: #14181f; --title: #ffffff; --title-bg: #10151f;
+    --photo: repeating-linear-gradient(115deg, #0b3d91 0 46px, #0f766e 46px 92px, #9a3412 92px 138px, #6b21a8 138px 184px); }
+  @media (prefers-color-scheme: dark) { :root { --page: #0e1320; --card: #171d2b; --card-line: #2c3548; --ink: #f3f6fb; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.6 system-ui, sans-serif; background: var(--page); color: var(--ink); }
+  .scene { min-block-size: 360px; padding: 32px 20px 120px; background: var(--photo); }
+  .scene h1 { margin: 0; inline-size: fit-content; max-inline-size: 100%; padding: 8px 14px; border-radius: 12px; background: var(--title-bg); color: var(--title); font-size: 28px; line-height: 1.25; }
+  .dock { position: sticky; inset-block-end: 20px; z-index: 2; margin: -96px auto 32px; }
+  main { max-inline-size: 720px; margin: 0 auto; padding: 0 20px 40px; }
+  .card { margin-block-end: 16px; padding: 20px; border: 1px solid var(--card-line); border-radius: 16px; background: var(--card); }
+  .card h2 { margin: 0 0 4px; font-size: 18px; }
+  .card p { margin: 0; }
+  .top { position: fixed; inset-block-start: 16px; inset-inline-end: 16px; z-index: 3; }
+</style>
+</head>
+<body>
+<div class="top lg lg--bar"><span class="lg__lens" aria-hidden="true"></span>
+  <button class="lg__item" type="button" id="solid" aria-pressed="false">Solid</button>
+</div>
+<header class="scene"><h1>Trip photos</h1></header>
+<nav class="dock lg lg--bar" aria-label="Main"><span class="lg__lens" aria-hidden="true"></span>
+  <a class="lg__item" href="#photos" aria-current="page">Photos</a>
+  <a class="lg__item" href="#map">Map</a>
+  <a class="lg__item" href="#share">Share</a>
+</nav>
+<main>
+  <section class="card" id="photos"><h2>Photos</h2><p>Text and data stay on solid cards. The glass is only on the controls that float above them.</p></section>
+  <section class="card" id="map"><h2>Map</h2><p>Scroll: the bar passes over the colours and the text, and its own labels stay readable.</p></section>
+  <section class="card" id="share"><h2>Share</h2><p>Press Solid to see the fallback: the same controls on an opaque surface.</p></section>
+</main>
+<script src="liquid-glass.js"></script>
+<script>
+  LiquidGlass.start();
+  document.getElementById("solid").addEventListener("click", function () {
+    var on = document.documentElement.toggleAttribute("data-lg-solid");
+    this.setAttribute("aria-pressed", String(on));
+  });
+</script>
+</body>
+</html>

@@ -83,6 +83,8 @@ DEFAULTS = {
     # usage_log (2.1.0-e3): optional log of search-type calls (usage.py); empty path = off. query_text: also log the question.
     "usage_log": {"path": "", "query_text": False, "miss_score": 0},
     "cpp_include_paths": [], "code_aliases": {}, "issue_id_patterns": [], "id_patterns": {},
+    # page_frontmatter (3.1.0): {"<frontmatter type>": ["owner", "updated", ...]}; verify warns when a key is missing.
+    "page_frontmatter": {},
     "issue_fields": {"status": ["Status", "State", "Trạng thái", "状態", "ステータス"],
                      "affects": ["Affects", "Impact", "Ảnh hưởng", "影響", "影響範囲"],
                      "source": ["Source", "Nguồn", "出典", "根拠"]},
@@ -99,6 +101,25 @@ CODE_EXT = {".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".cs", ".go", ".rs", "
 
 class QError(Exception):
     pass
+
+
+class LookupFailed(QError):
+    """A name given to related / path / impact / read / export did not lead to exactly one node (3.1.0).
+    kind: AMBIGUOUS (exit code 3) or NOT_FOUND (exit code 4); candidates: nodes to choose from, at most 10."""
+    EXIT = {"AMBIGUOUS": 3, "NOT_FOUND": 4}
+
+    def __init__(self, kind, message, name="", candidates=(), total=None):
+        super().__init__(message)
+        self.kind, self.name, self.candidates = kind, name, list(candidates)
+        self.total = len(self.candidates) if total is None else total
+
+    @property
+    def exit_code(self):
+        return self.EXIT[self.kind]
+
+    def payload(self):
+        return {"ok": False, "code": self.kind, "error": str(self), "name": self.name,
+                "candidates": self.candidates, "candidate_count": self.total}
 
 
 def now():
@@ -252,6 +273,8 @@ def validate_config(root, cfg):
                 raise QError("ID patterns must be nonempty and must not match an empty string")
         except re.error as exc:
             raise QError("Invalid ID pattern: " + str(exc)) from exc
+    if not word_lists(cfg["page_frontmatter"], 1):
+        raise QError('page_frontmatter maps a page type to a list of frontmatter keys')
     if not word_lists(cfg["issue_fields"], 1):
         raise QError("issue_fields maps status / affects / source to a list of labels")
     languages = cfg["languages"]

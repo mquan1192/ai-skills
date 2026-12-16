@@ -2,9 +2,9 @@ Tiếng Việt · [English](README.en.md)
 
 # 🛠️ q-code: gỡ lỗi có bằng chứng, sửa nhỏ có kiểm, đo hiệu năng, Rust, Go, chuyển ngôn ngữ
 
-Phiên bản 3.0.1 · Apache License 2.0 · Một trong các gói độc lập của repo này; chạy riêng, không cần gói khác. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 3.1.0 · Apache License 2.0 · Một trong các gói độc lập của repo này; chạy riêng, không cần gói khác. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
-> Đổi tên ở 3.0.0: `code` → `q-code`, `/code:<skill>` → `/q-code:<skill>`; tên cũ là bí danh tới 3.1.0.
+> Đổi tên ở 3.0.0: `code` → `q-code`, `/code:<skill>` → `/q-code:<skill>`; bí danh tên cũ đã bỏ ở 3.1.0.
 
 ## 🪪 Phiếu gói
 
@@ -88,7 +88,7 @@ Từ gốc repo, ngày 14/12/2026:
 
 ## ⚙️ Cấu hình
 
-Gói không có cấu hình riêng. Bật, tắt dòng nhắc bằng `ai-skills.auto.json` hoặc nói "trạng thái tự động" ([README q-core](../q-core/README.md)).
+Gói không có cấu hình riêng. Bật, tắt dòng nhắc bằng `qkit.auto.json` hoặc nói "trạng thái tự động" ([README q-core](../q-core/README.md)).
 
 | Khóa | Mặc định | Ý nghĩa |
 |---|---|---|
@@ -122,7 +122,7 @@ Gói không có cấu hình riêng. Bật, tắt dòng nhắc bằng `ai-skills.
 <details>
 <summary>Nâng cấp · Kiểm thử · Giấy phép</summary>
 
-Nâng cấp: tên 2.x (`/code:*`) chạy tiếp qua bí danh tới 3.1.0. Từ 2.3.0 skill `tool` đổi tên thành `script`. Các bước: `UPGRADING.md` ở gốc repo và [CHANGELOG.md](CHANGELOG.md).
+Nâng cấp: tên 2.x (`/code:*`) không còn gọi được từ 3.1.0. Từ 2.3.0 skill `tool` đổi tên thành `script`. Các bước: `UPGRADING.md` ở gốc repo và [CHANGELOG.md](CHANGELOG.md).
 
 Kiểm thử, từ gốc repo: `python -I -B -m unittest discover -s plugins/q-code/tests`; red proof: `tests/red_proof_code_scripts.py`, `tests/red_proof_part13.py`. Ca nên gọi skill nằm trong `evals/`.
 

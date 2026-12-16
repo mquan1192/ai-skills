@@ -105,7 +105,7 @@ python -I -B tools/evals/smoke_run.py --config <set> --solo-terms <word list out
 
 This runs the offline steps up to PRE, stops before S0-7, creates the files the checks list (`files` in
 `smoke.json`) and prints the Claude commands, each starting with `cd "<project folder>" &&`. Run them one by
-one and compare with `expect`. A settings file of a check (a dot file such as `.ai-skills.json`) changes the
+one and compare with `expect`. A settings file of a check (a dot file such as `.qkit.json`) changes the
 other steps, so it is not created: the command shows its content; create it just before that step and remove
 it after. `--keep` keeps the project after S0-7 (uninstalled) and is not for the Claude steps.
 `--all --print-claude` lists the 36 commands of the 7 sets without running anything.

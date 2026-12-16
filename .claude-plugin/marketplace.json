@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Q Kit: các gói skill cho Claude Code, chạy riêng hoặc cùng nhau; q-core là router nhắc việc chung. Gói tùy chọn (q-lab, q-motion, q-research, q-video) tắt mặc định. | Q Kit: Claude Code plugins that run alone or together; q-core is the shared reminder router. Optional plugins (q-lab, q-motion, q-research, q-video) are off by default.",
-    "version": "3.0.1"
+    "version": "3.1.0"
   },
   "plugins": [
     {

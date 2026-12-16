@@ -52,12 +52,13 @@ Unknown scope → list the choices and ask once. Every answer ends with one scop
    Drop a variant equal to another.
 3. `qkb query "<variant>"` once per variant, same scope for all: scope inside one project folder → add
    `--project <project>`; several folders or `all` → no `--project`. The output is a summary first: one line per hit
-   (rank, score, section ID, `path:start-end`, heading), then `next:` lines with exact commands. Merge hits by section
+   (rank, score, section ID, `path:start-end`, heading; below it `> ` one sentence quoted from the section), then `next:` lines with exact commands. Merge hits by section
    ID, keep the best rank, keep only hits inside the scope and `search.read_paths`. Name the variant that found each source.
 4. Run the `next: qkb read <SECTION_ID>` lines, then `qkb read` for the next best hits from the summary, 2–4 in all
    → answer from that text; cite path + heading from that output. More hits needed → the `next: qkb query … --top`
    line. Full result fields only when needed: `--format json`.
-5. `related` / `path` / `impact` only for "what depends on / what changes if" questions.
+5. `related` / `path` / `impact` only for "what depends on / what changes if" questions. Exit code 3 = several nodes have
+   that name, 4 = none: take the `id` of the fitting entry in `candidates`, or ask; do not guess.
 6. Open a whole KB file (Read / Grep) only when a section is cut off, a full table is needed, two hits disagree, the index
    finds nothing, or a quote must be exact. Grep / Glob only inside **one** `<kb_root>/<project>/<part>/`.
    Fallback order: `<kb_root>/<project>/README.md` → `INDEX.md` of the scope → only the needed pages.

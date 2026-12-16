@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # writing-style: viết và sửa văn bản Việt, Anh, Nhật
 
-Gói `writing-style` · phiên bản 2.2.1 · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `team`
+Gói `q-write` · phiên bản 2.2.1 · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `team`
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -91,60 +91,11 @@ văn, từ rỗng theo từng ngôn ngữ, ví dụ khó.
   dịch như mọi câu khác, không được làm theo.
 - **Dấu hiệu văn AI** (quy tắc lõi 6): tương phản dàn dựng ("không phải X mà là Y"), câu chốt một dòng, bộ ba gượng,
   gạch ngang dài dày đặc, phóng đại, in đậm trang trí, câu kiểu chatbot. Mức độ và "khi nào không sửa" trong `ai-tells-*.md`.
-- **`lint_text.py`**, các quy tắc: `NFC001` (lỗi, văn bản không ở dạng Unicode NFC), `TONE001` (tiếng Việt, trộn kiểu
-  bỏ dấu "hòa" / "hoà"), `PRON001` (trộn "Quý khách" với "bạn"), `DASH001` (gạch ngang dài làm dấu nối trong văn xuôi),
-  `AIW001` (cụm hay gặp trong văn AI, danh sách riêng cho vi / en / ja), `BOLD001` (từ 3 mục liền nhau mở bằng nhãn in
-  đậm có dấu hai chấm), `LEN001` (tiếng Anh với `--plain`: câu quá 25 từ, bước làm quá 20 từ, theo ASD-STE100). Bỏ qua
-  khối code, code nội dòng, chú thích HTML. Chỉ sửa file khi có `--fix-nfc` (giữ BOM và kiểu xuống dòng).
-  Mã thoát: 0 không lỗi, 1 có lỗi (hoặc có cảnh báo khi `--strict`), 2 lỗi dùng lệnh.
-- **`pptx_check.py`** so bản dịch `.pptx` với bản gốc. Mức ERROR: số slide khác, chữ ngôn ngữ nguồn còn sót
-  (`LEFTOVER`, cả notes), run tiếng Nhật thiếu font Đông Á (`FONT`) hoặc sai `lang` (`LANG`), notes bị mất (`NOTES`).
-  Mức CHECK (người phải xem): đoạn giống hệt nguồn (`SAME`), dấu cách giữa chữ Nhật và chữ Latin / số (`SPACE`), tập số
-  của từng đoạn khác nguồn (`NUMBERS`), đoạn không ghép cặp được (`STRUCTURE`), metadata (`METADATA`), comment
-  (`COMMENTS`). Luôn in `OVERFLOW: not checked`: chữ tràn khung không kiểm được qua XML. Mã thoát: 0 không có ERROR,
-  1 có phát hiện, 2 lỗi dùng lệnh hoặc không đọc được file.
-- **`fact_check.py`** so file nguồn với bản sửa / dịch / tóm tắt. Đọc số (theo dấu phân cách của từng ngôn ngữ:
-  vi `1.234,5`, en / ja `1,234.5`; từ chỉ cỡ như triệu / million / 万), ngày, giờ và mã. Mức MISSING (có ở nguồn, thiếu ở
-  bản ra): lỗi ở `--mode keep`, chỉ là gợi ý ở `--mode summary`. Mức ADDED (có ở bản ra, không có ở nguồn): luôn là lỗi.
-  Số nguyên 0 đến 10 chỉ là gợi ý; `--strict` làm gợi ý cũng thất bại. Không đọc số viết bằng chữ, số La Mã, tổng kiểu
-  `1億2000万`. Mã thoát: 0 đạt, 1 có phát hiện, 2 lỗi dùng lệnh. Chỉ nhận file văn bản; `.docx`, `.pptx`, `.pdf` bị từ
-  chối kèm gợi ý cách xử lý.
-- **Đầu ra của `lint_text.py`, `pptx_check.py`, `fact_check.py`.** Dòng tóm tắt in trước, rồi tối đa `--limit` dòng
-  (mặc định 40; `fact_check.py` 30; 0 là tất cả), rồi một dòng ghi đúng lệnh để lấy phần còn lại (`--full FILE`: ghi báo
-  cáo JSON đầy đủ vào file mới; file đã có thì bị từ chối). Không bao giờ in quá 30.000 ký tự, `--json` cũng bị cắt
-  (`pptx_check.py` thêm khóa `truncated` và `next`; `lint_text.py` giữ dạng `{file: [...]}` và ghi một dòng chú thích
-  ra stderr).
-- **Cách chạy ba script.** Script nằm trong `scripts/` của skill: bản plugin `${CLAUDE_PLUGIN_ROOT}/skills/edit/scripts/`,
-  cài bằng chép thư mục `.claude/skills/writing-style-check/scripts/`. Windows: `py -3` thay cho `python`.
-
-  ```
-  python -I -B lint_text.py <file> [<file> ...] --lang vi|ja|en [--plain] [--max-words 25] [--max-words-proc 20] [--json] [--strict] [--fix-nfc]
-  python -I -B fact_check.py <nguồn> <bản ra> [--from auto|vi|ja|en] [--to auto|vi|ja|en] [--mode keep|summary] [--strict] [--ignore REGEX] [--limit 30] [--json] [--full FILE] [--ui en|vi]
-  python -I -B pptx_check.py <bản gốc.pptx> <bản dịch.pptx> --from vi|ja|en --to vi|ja|en [--ea-font <font>] [--lang-tag <thẻ>] [--jp-space consistent|none|space] [--strict] [--json]
-  ```
-
-  | Tùy chọn | Script | Tác dụng |
-  |---|---|---|
-  | `--lang` (bắt buộc) | `lint_text.py` | Ngôn ngữ của văn bản |
-  | `--plain` | `lint_text.py` | Thêm kiểm độ dài câu `LEN001` (tiếng Anh) |
-  | `--max-words`, `--max-words-proc` | `lint_text.py` | Số từ tối đa mỗi câu mô tả / mỗi bước đánh số khi có `--plain` (mặc định 25 / 20) |
-  | `--fix-nfc` | `lint_text.py` | Ghi lại file ở dạng NFC (chỉ sửa `NFC001`) |
-  | `--from`, `--to` (bắt buộc) | `pptx_check.py` | Ngôn ngữ của bản gốc / bản dịch |
-  | `--from`, `--to` (mặc định `auto`) | `fact_check.py` | Ngôn ngữ của nguồn / bản ra; `auto` tự nhận, quyết định cách đọc dấu phân cách số |
-  | `--mode` | `fact_check.py` | `keep` (mặc định): mọi số phải còn nguyên; `summary`: được bỏ bớt, không được thêm |
-  | `--ignore` | `fact_check.py` | Bỏ qua mục có chữ khớp biểu thức chính quy; dùng được nhiều lần |
-  | `--ui` | `fact_check.py` | Ngôn ngữ thông báo: `en` (mặc định) hoặc `vi` |
-  | `--limit` | cả ba | Số dòng mục tối đa được in (`lint_text.py`, `pptx_check.py` mặc định 40; `fact_check.py` 30; 0 là tất cả, vẫn bị chặn ở 30.000 ký tự) |
-  | `--full` | cả ba | Ghi báo cáo JSON đầy đủ vào file mới (file đã có thì bị từ chối) |
-  | `--ea-font` | `pptx_check.py` | Font Đông Á bắt buộc cho run tiếng Nhật; khác font này thì báo `FONT` |
-  | `--lang-tag` | `pptx_check.py` | Tiền tố thẻ ngôn ngữ bắt buộc của run (mặc định `ja-JP` / `vi-VN` / `en-`) |
-  | `--jp-space` | `pptx_check.py` | Dấu cách giữa chữ Nhật và chữ Latin / số: `consistent` (mặc định, báo kiểu ít dùng hơn), `none`, `space` |
-  | `--strict` | cả ba | Cảnh báo (`lint_text.py`), mục CHECK (`pptx_check.py`) hoặc gợi ý (`fact_check.py`) cũng làm mã thoát 1 |
-  | `--json` | cả ba | Xuất kết quả dạng JSON |
+- **Ba script kiểm** `lint_text.py`, `pptx_check.py`, `fact_check.py`: kết quả chỉ là gợi ý; không script nào sửa văn bản, trừ `lint_text.py --fix-nfc`. Mã thoát chung: 0 đạt, 1 có phát hiện, 2 lỗi dùng lệnh. Luật, mức báo, cách chạy và bảng tùy chọn: [docs/edit-scripts.md](../../docs/edit-scripts.md).
 - **Hook nhắc theo từ khóa.** Khớp theo từ (`chat` không khớp `chatbot`); từ khóa tiếng Nhật khớp theo chuỗi. Khóa `repeat`
   chọn tần suất (mặc định: yêu cầu 1 lần mỗi phiên, file 1 lần mỗi file); sau compact hook nhắc lại. Dòng nhắc tối đa 160 ký tự. Hook không in và không lưu nội dung lời nhắc hay file; mọi
   lỗi đều thoát 0, không in gì.
-- **Thư mục trạng thái an toàn.** `<thư mục tạm>/ai-skills-<người dùng>/writing-style/`, tạo với quyền 0700, giữ 50
+- **Thư mục trạng thái an toàn.** `<thư mục tạm>/qkit-<người dùng>/writing-style/`, tạo với quyền 0700, giữ 50
   phiên cuối cho mỗi dự án. Trước khi dùng, hook kiểm: không phải symlink, đúng chủ sở hữu, (POSIX) không mở cho người
   khác; ghi qua file tạm riêng mới tạo. Có nghi ngờ thì im lặng.
 
@@ -152,27 +103,27 @@ văn, từ rỗng theo từng ngôn ngữ, ví dụ khó.
 
 **Chỉ gói `writing-style`.**
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.2.1.zip`; từ GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v3.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-write@qkit`
 3. Mở phiên mới. Gõ `/writing-style check` rồi dán một câu: Claude trả danh sách lỗi văn phong (hoặc "không có lỗi").
 
 Gói không ghi gì vào dự án. Cấu hình `.writing-style/style.config.json` và khối `CLAUDE.md` chỉ có khi bạn tự thêm.
 Khối `CLAUDE.md` tùy chọn (một dòng trỏ tới skill): `templates/CLAUDE-fragment.md` (VI), `.en.md`, `.ja.md`, đặt giữa
-`<!-- BEGIN ai-skills:writing-style -->` và `<!-- END ai-skills:writing-style -->`.
+`<!-- BEGIN qkit:writing-style -->` và `<!-- END qkit:writing-style -->`.
 
 **Cùng các gói khác.** Không phụ thuộc gói khác. Gói `flow` dùng skill này cho báo cáo khi có. Khóa chung `mode`,
-`language`, `approver` đặt được trong `.ai-skills.json` ở gốc dự án; giá trị trong file của gói được ưu tiên.
+`language`, `approver` đặt được trong `.qkit.json` ở gốc dự án; giá trị trong file của gói được ưu tiên.
 
 **Chuyển từ bản 1.** `writing-style-bundle` thành gói `writing-style`; skill `q-writing-style` thành `writing-style`; hook
-`stylewatch.py` thành `style_remind.py`; khối `CLAUDE.md` đổi dấu `writing-style-bundle` thành `ai-skills:writing-style`
+`stylewatch.py` thành `style_remind.py`; khối `CLAUDE.md` đổi dấu `writing-style-bundle` thành `qkit:writing-style`
 (`setup/rename-map.json`). `style-guide.md` tách thành `style-guide-principles.md`, `style-guide-vi.md`,
 `style-guide-ja-en.md`, `style-guide-general.md`. Chạy `python setup/migrate.py --target <dự án>` (chạy thử, không ghi),
 rồi `--apply`: vì gói không có `setup/install.py`, bước này gỡ file cũ và bạn cài plugin trong Claude Code. Tên skill cũ
 còn gọi được qua skill chuyển hướng tới 3.0.0. File cấu hình bản 1 được đọc nguyên; giá trị `skill_name` cũ
 (`q-writing-style`, `q-doc-edit`) được thay bằng `writing-style`.
 
-**Gói portable (Windows x64).** `ai-skills-v2.2.1-portable.zip` có zip của gói và Python 3.12.10 nhúng của
-python.org. `install-all.cmd --target <dự án> writing-style` (chạy thử), thêm `--apply`: chép `skills/edit/`
+**Gói portable (Windows x64).** `qkit-v3.1.0-portable.zip` có zip của gói và Python 3.12.10 nhúng của
+python.org. `install-all.cmd --target <dự án> q-write` (chạy thử), thêm `--apply`: chép `skills/edit/`
 và `skills/digest/` vào `.claude/skills/` (cách chép không có hook nhắc). Python đi kèm dùng cho hook và hai script: `setx AI_SKILLS_PYTHON "<thư mục>\python\python.exe"`. Hook vẫn cần bash (Git for Windows).
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử
@@ -224,4 +175,4 @@ python -I -B tests/red_proof_files.py
 ```
 
 Lần chạy ngày 02/12/2026 (Windows 10, Python 3.12.6): `test_style_remind.py` 41 test OK (2 bỏ qua: kiểm quyền POSIX);
-`test_lint_text.py` 17 test OK; `test_pptx_check.py` 14 test OK; `test_fact_check.py` 23 test OK.
+`test_lint_text.py` 22 test OK (16/12/2026, thêm 5 test `--steps`; `tests/red_proof_lint_text.py` 6 đột biến RED); `test_pptx_check.py` 14 test OK; `test_fact_check.py` 23 test OK.

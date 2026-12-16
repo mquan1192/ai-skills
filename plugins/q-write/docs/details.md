@@ -2,9 +2,9 @@ Tiếng Việt · [English](details.en.md)
 
 # ✍️ q-write: ví dụ, cấu hình, hook, script, chi phí ngữ cảnh
 
-Trang chi tiết của [README gói](../README.md). Bản 3.0.0.
+Trang chi tiết của [README gói](../README.md). Bản 3.1.0.
 
-> Đổi tên ở 3.0.0: gói `writing-style` → `q-write`; `q-write:edit` → `q-write:edit`; các skill khác `writing-style:<skill>` → `q-write:<skill>`. Tên cũ là bí danh tới 3.1.0. Đường dẫn trong trang này là đường dẫn thư mục hiện có trong gói (`skills/edit/` là thư mục của `edit`).
+> Đổi tên ở 3.0.0: gói `writing-style` → `q-write`; `writing-style:check` → `q-write:edit`; các skill khác `writing-style:<skill>` → `q-write:<skill>`. Bí danh tên cũ đã bỏ ở 3.1.0. Đường dẫn trong trang này là đường dẫn thư mục hiện có trong gói (`skills/edit/` là thư mục của `edit`).
 
 ## 🧭 Gói giúp gì
 
@@ -12,10 +12,10 @@ Bạn nhờ Claude viết báo cáo, trả lời mail, dịch tài liệu Nhật
 
 | Skill | Việc | Script kiểm | Mã luật |
 |---|---|---|---|
-| ✏️ `edit` | Sửa, rút gọn, soát câu chữ; 9 chế độ (`polish`, `restructure`, `summarize`, `rewrite`, `humanize`, `plain`, `voice`, `audit`, `doc`) | `fact_check.py`, `lint_text.py`, `pptx_check.py` | 7 mã `lint_text` |
+| ✏️ `edit` | Sửa, rút gọn, soát câu chữ; 9 chế độ (`polish`, `restructure`, `summarize`, `rewrite`, `humanize`, `plain`, `voice`, `audit`, `doc`) | `fact_check.py`, `lint_text.py`, `pptx_check.py` | 11 mã `lint_text` |
 | 🌐 `translate` (mới) | Dịch câu, thư, chat hoặc cả file; giữ cấu trúc và code | `translate_check.py` | T01–T10 |
 | ✉️ `mail` (mới) | Viết, trả lời, soát mail và tin chat | `mail_lint.py` | M01–M12 |
-| 📊 `report` (mới) | Lời và khung mục của báo cáo, biên bản, tờ trình | `report_lint.py` | R01–R10 |
+| 📊 `report` (mới) | Lời và khung mục của báo cáo, biên bản, tờ trình, ghi chú phát hành, hướng dẫn chuyển đổi | `report_lint.py` | R01–R10 |
 | 🎤 `present` (mới) | Mạch bài, tiêu đề slide nêu kết luận, lời nói | `storyline_check.py` | S01–S14 |
 | 📝 `digest` | Tóm tắt, so hai bản, biên bản; chỉ theo nguồn | (dùng `fact_check.py --mode summary`) | — |
 | 📖 `glossary` (mới) | Lập, soát bảng thuật ngữ; kiểm bản dịch theo bảng | `glossary_check.py` | G01–G07, A01–A02 |
@@ -41,13 +41,13 @@ Không gõ lệnh cũng được: khi bạn nhờ viết, sửa hay dịch, Clau
 |---|---|
 | Thư mục plugin của Claude Code | 7 skill, hook `auto.py` (chỉ ghi tên gói lúc mở phiên), bảng câu `i18n/`, mẫu cấu hình. `style_remind.py` còn trong gói nhưng không được đăng ký |
 | Dự án của bạn | Không ghi gì. `.writing-style/style.config.json` và khối `CLAUDE.md` chỉ có khi bạn tự thêm |
-| `<thư mục Claude>/ai-skills/state/` | Trạng thái của router `q-core`: một file JSON cho mỗi dự án, giữ 50 phiên cuối (khóa mục, giờ, số lượt; không lưu câu hỏi). `AI_SKILLS_STATE_DIR` đổi sang thư mục khác |
+| `<thư mục Claude>/qkit/state/` | Trạng thái của router `q-core`: một file JSON cho mỗi dự án, giữ 50 phiên cuối (khóa mục, giờ, số lượt; không lưu câu hỏi). `AI_SKILLS_STATE_DIR` đổi sang thư mục khác |
 
 Cài không qua plugin (bản mang theo): `tools/portable/install_all.py` hiện chỉ chép `skills/edit/` thành `<dự án>/.claude/skills/writing-style-check/` và `skills/digest/` thành `.claude/skills/digest/`. Năm skill mới chưa có trong danh sách chép: chép tay thư mục skill vào `.claude/skills/<tên>/` và đặt `name:` trong `SKILL.md` bằng tên thư mục. Cách chép không có dòng nhắc.
 
 ## ⚙️ Cấu hình đầy đủ
 
-Chép `config/style.config.example.json` thành `.writing-style/style.config.json` ở gốc dự án. `mode`, `language`, `approver` cũng đặt được trong `.ai-skills.json` (chung cho các gói); giá trị trong file của gói được ưu tiên.
+Chép `config/style.config.example.json` thành `.writing-style/style.config.json` ở gốc dự án. `mode`, `language`, `approver` cũng đặt được trong `.qkit.json` (chung cho các gói); giá trị trong file của gói được ưu tiên.
 
 | Khóa | Mặc định | Ý nghĩa |
 |---|---|---|
@@ -70,7 +70,7 @@ Từ 3.0.0 hook của gói chỉ chạy lúc `SessionStart`: `auto.py hook --plu
 | `writing-prompt` | 3 | Yêu cầu có từ khóa viết hay dịch | Nhóm khớp đầu tiên thắng: tóm tắt → `digest`; dịch → `translate`; thuật ngữ → `glossary`; mail → `mail`; viết khác → `edit` |
 | `writing-file` | 6 | Vừa ghi file `.md`, `.docx`, `.pptx`, `.xlsx`, `.html`; nhắc lại một lần ở lượt kế nếu chưa soát | `edit` |
 
-Số nhỏ thắng khi nhiều mục cùng khớp. Tắt một mục: `auto.py off writing-prompt` (hoặc nói "trạng thái tự động" trong chat); công tắc ở `~/.claude/ai-skills.auto.json` (người dùng) và `<dự án>/.claude/ai-skills.auto.json`, một phạm vi ghi `false` là tắt. Hook không chặn, không gọi mạng, im lặng khi lỗi hoặc quá 2 giây. Chi tiết router: [README q-core](../../q-core/README.md).
+Số nhỏ thắng khi nhiều mục cùng khớp. Tắt một mục: `auto.py off writing-prompt` (hoặc nói "trạng thái tự động" trong chat); công tắc ở `~/.claude/qkit.auto.json` (người dùng) và `<dự án>/.claude/qkit.auto.json`, một phạm vi ghi `false` là tắt. Hook không chặn, không gọi mạng, im lặng khi lỗi hoặc quá 2 giây. Chi tiết router: [README q-core](../../q-core/README.md).
 
 ## 🧪 Script kiểm
 
@@ -91,7 +91,7 @@ Mọi script chỉ dùng thư viện chuẩn, chỉ đọc, không mạng. Cùng
 
 ## 🔌 Dùng cùng gói khác
 
-Không phụ thuộc gói khác. Ranh giới: dàn trang, PDF → `q-design:print`; file slide → `q-design:deck`; soát tài liệu theo mức lỗi → `q-review:doc`. Khối `CLAUDE.md` tùy chọn (một dòng con trỏ): `templates/CLAUDE-fragment.md` (VI), `.en.md`, `.ja.md`, đặt giữa `<!-- BEGIN ai-skills:writing-style -->` và `<!-- END ai-skills:writing-style -->`.
+Không phụ thuộc gói khác. Ranh giới: dàn trang, PDF → `q-design:print`; file slide → `q-design:deck`; soát tài liệu theo mức lỗi → `q-review:doc`. Khối `CLAUDE.md` tùy chọn (một dòng con trỏ): `templates/CLAUDE-fragment.md` (VI), `.en.md`, `.ja.md`, đặt giữa `<!-- BEGIN qkit:writing-style -->` và `<!-- END qkit:writing-style -->`.
 
 ## 📏 Chi phí ngữ cảnh
 
@@ -105,11 +105,11 @@ Không phụ thuộc gói khác. Ranh giới: dàn trang, PDF → `q-design:prin
 | File tham chiếu | 0 | mỗi file ≤ 8 KB, chỉ đọc file cần (bảng References của từng `SKILL.md`) |
 | Hook | 0 | Gói chỉ ghi tên; dòng nhắc ≤ 200 ký tự do router in |
 
-🔸 Tổng mô tả 1.671 ký tự, dưới trần 1.800 ký tự mỗi gói; mô tả luôn nạp của cả bộ 4.758, dưới trần 5.000. `edit` và `translate` vượt mục tiêu cỡ `SKILL.md` (6.144 byte, chỉ cảnh báo). Đường đi thường gặp của `edit` vượt trần 24 KB từ bản 2.2.0 (thêm nguyên tắc mạch văn). Số token thật bằng `/context` chưa đo.
+🔸 Tổng mô tả 1.671 ký tự, dưới trần 1.800 ký tự mỗi gói; mô tả luôn nạp của cả bộ 4.908, dưới trần 5.000. `edit` và `translate` vượt mục tiêu cỡ `SKILL.md` (6.144 byte, chỉ cảnh báo). Đường đi thường gặp của `edit` vượt trần 24 KB từ bản 2.2.0 (thêm nguyên tắc mạch văn). Số token thật bằng `/context` chưa đo.
 
 ## ⬆️ Nâng cấp và tên cũ
 
-- 2.x → 3.0.0: tên mới theo `shared/rename-map.json`; `/q-write:edit translate` → `/q-write:translate`. Tên cũ chạy tiếp qua bí danh tới 3.1.0.
+- 2.x → 3.0.0: tên mới theo `shared/rename-map.json`; `/writing-style:check translate` → `/q-write:translate`. Bí danh tên cũ đã bỏ ở 3.1.0.
 - Bản 1 (`writing-style-bundle`, skill `q-writing-style`, hook `stylewatch.py`) → bản 2: `setup/rename-map.json`, `setup/migrate.py`.
 - Hướng dẫn chung: [UPGRADING.md](../../../UPGRADING.md), lịch sử: [CHANGELOG.md](../CHANGELOG.md).
 
@@ -120,6 +120,6 @@ Không dùng mạng. Script chỉ đọc; skill chỉ ghi file bạn nhờ. Hook
 ## ✅ Kiểm thử, giới hạn đã biết
 
 - Bộ test, từ gốc repo: `python -I -B -m unittest discover -s plugins/q-write/tests -p "test_*.py"`. Ngày 14/12/2026: 261 test, `OK (skipped=3)` (3 test quyền POSIX, bỏ qua trên Windows).
-- Red proof (`tests/red_proof_*.py`), mỗi file in `red proof <tên>: OK`: `fact_check` 12 đột biến, `pptx_check` 15, `translate_check` 12, `mail_lint` 13, `report_lint` 12, `storyline_check` 11, `glossary_check` 13; `red_proof_files.py`, `red_proof_style_remind.py` cũng đạt.
+- Red proof (`tests/red_proof_*.py`), mỗi file in `red proof <tên>: OK`: `fact_check` 12 đột biến, `pptx_check` 15, `translate_check` 12, `mail_lint` 13, `report_lint` 12, `storyline_check` 11, `glossary_check` 13, `lint_text` 6 (luật `--steps`); `red_proof_files.py`, `red_proof_style_remind.py` cũng đạt.
 - Bộ thử kích hoạt 3 ngôn ngữ ở `evals/` chỉ chạy khi có Claude Code (`tools/evals/trigger_eval.py`).
 - Giới hạn: `fact_check.py` chỉ so số, ngày, giờ, mã (không so nghĩa; số viết bằng chữ không đọc). `translate_check.py` chỉ đọc Markdown và văn bản thường. `pptx_check.py` chỉ đọc font và `lang` ghi trên từng run, không đo được chữ tràn khung thật. Ngưỡng của `mail_lint.py` (độ dài tiêu đề, chat quá 15 dòng) là ước lượng. Từ khóa tiếng Nhật của router khớp theo chuỗi.

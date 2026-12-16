@@ -2,7 +2,7 @@
 
 # q-lab: the skill workshop, to create, check, test, import and pack a skill or a plugin
 
-Version 3.0.1 · Apache License 2.0 · One of the independent plugins of the Q Kit bundle. Overview of the whole bundle: [root README](../../README.md) (in a zip: the README that comes with the zip files).
+Version 3.1.0 · Apache License 2.0 · One of the independent plugins of the Q Kit bundle. Overview of the whole bundle: [root README](../../README.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
@@ -23,7 +23,7 @@ Version 3.0.1 · Apache License 2.0 · One of the independent plugins of the Q K
 | `/q-lab:lint plugins/q-lab` | A read-only check of the skills and the plugin | `skill_lint: OK (0 error(s), 0 warning(s) in 5 skill(s); descriptions the model may call: 0 characters)` |
 | `/q-lab:eval plan plugins/q-lab --lang en --skill lint` | Lists the `claude -p` commands and the cost estimate; runs nothing | `plan: 8 case(s) x 3 run(s) = 24 claude run(s); about 600,000 input tokens at 25000 per run (estimate; measure one run first)` |
 | `/q-lab:import scan source.zip` | Scans an outside source for 5 kinds of risk and for its licence; extracts nothing, runs nothing | `import_source: REVIEW (source: 18 file(s); HIGH 0, MEDIUM 1, LOW 0; licence: Apache-2.0 = permissive)` |
-| `/q-lab:pack build plugins/q-lab` | Checks 5 conditions, then says which zip it would write; writes nothing | `pack_plugin: DRY RUN (nothing written) dist/q-lab-v3.0.1.zip (… file(s), … bytes, SHA-256 …, new)` |
+| `/q-lab:pack build plugins/q-lab` | Checks 5 conditions, then says which zip it would write; writes nothing | `pack_plugin: DRY RUN (nothing written) dist/q-lab-v3.1.0.zip (… file(s), … bytes, SHA-256 …, new)` |
 
 ## 🔬 How it works inside
 

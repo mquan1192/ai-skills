@@ -6,9 +6,9 @@ This page holds the detail of the [plugin README](../README.en.md): where it wri
 
 ## Install, update, remove: more detail
 
-- Update: `/plugin marketplace update ai-skills`, or turn on auto-update for `ai-skills` in `/plugin` (off by default).
-- Folder install (no plugin): unzip `q-kb-v3.0.1.zip` and in that folder run `python setup/install.py --target <project>` (dry run), then add `--apply` to write. Install each plugin one way only; both ways give two copies.
-- Needs: Claude Code; Python 3.10 or later with SQLite FTS5 (python.org builds have it); `bash` (Git Bash on Windows) for the hooks. Without Python the hooks stay silent; without Git Bash the hook command fails and the skills still work. A Windows x64 machine without Python: the portable package `ai-skills-v3.0.1-portable.zip` (root README).
+- Update: `/plugin marketplace update qkit`, or turn on auto-update for `qkit` in `/plugin` (off by default).
+- Folder install (no plugin): unzip `q-kb-v3.1.0.zip` and in that folder run `python setup/install.py --target <project>` (dry run), then add `--apply` to write. Install each plugin one way only; both ways give two copies.
+- Needs: Claude Code; Python 3.10 or later with SQLite FTS5 (python.org builds have it); `bash` (Git Bash on Windows) for the hooks. Without Python the hooks stay silent; without Git Bash the hook command fails and the skills still work. A Windows x64 machine without Python: the portable package `qkit-v3.1.0-portable.zip` (root README).
 - Remove: `/plugin uninstall q-kb@qkit`, then remove what was put into the project: `python setup/install.py --target <project> --uninstall --apply` (run in the plugin folder). Your pages in `kb/`, `kb.config.json` and `.qkb/config.json` stay.
 
 ## Where it writes
@@ -42,7 +42,7 @@ The plugin is installed for your user account (the Claude Code default), so it i
 | `codemap` | empty | List of source trees for `/q-kb:update codemap` (same shape as a targets file; see `skills/update/references/codemap.md`). Optional: one tree can be given on the command line |
 | `hooks.mode` · `hooks.route` | `on` · `true` | `on` / `observe` (log only) / `off` · KB-first hint on or off |
 
-The common keys `mode`, `language`, `approver` can also come from `.ai-skills.json` at the project root.
+The common keys `mode`, `language`, `approver` can also come from `.qkit.json` at the project root.
 
 ## Index tool: lookup, `qkb changes`, output cap
 
@@ -63,7 +63,7 @@ Standalone, Python standard library only (3.8 or later), no network, reads the s
 | Event | When it prints | Max characters | How to turn off |
 |---|---|---|---|
 | SessionStart (`startup`, `clear`, `compact`) | Only when the index is out of date or missing, new sources wait, or requests are open | 200, one line | `hooks.mode: "off"` |
-| UserPromptSubmit (`auto.py`, item `kb-first`) | The prompt names a KB project / part, an issue ID or a configured keyword; at most 1 line per turn from the whole set | 200 | `hooks.route: false`, or switch the key `kb-first` off in `ai-skills.auto.json` |
+| UserPromptSubmit (`auto.py`, item `kb-first`) | The prompt names a KB project / part, an issue ID or a configured keyword; at most 1 line per turn from the whole set | 200 | `hooks.route: false`, or switch the key `kb-first` off in `qkit.auto.json` |
 | PostToolUse (Bash) (`auto.py`, item `kb-fresh`) | An archive was just unpacked into a source folder: points to `/q-kb:update` | 200 | switch the key `kb-fresh` off |
 | PreToolUse / PostToolUse (`kb_guard.py`) | Off by default. Turn on with `setup/install.py --guard`: a note on a Grep over the whole KB, or when broken links rise; each kind once per session | 160 | Reinstall with `--no-guard` |
 

@@ -34,9 +34,9 @@ def fake_repo(test, plugins=("q-kb", "q-flow"), version="2.2.0"):
         write(os.path.join(root, "plugins", name, ".claude-plugin", "plugin.json"),
               json.dumps({"name": name, "version": version}))
     names = ", ".join("`%s`" % n for n in plugins)
-    write(os.path.join(root, "README.md"), "# ai-skills: %d gói skill\n\nGói: %s. Tải `ai-skills-v%s.zip`; "
+    write(os.path.join(root, "README.md"), "# ai-skills: %d gói skill\n\nGói: %s. Tải `qkit-v%s.zip`; "
           "trang Releases có hai gói cả bộ; 4 zip gói.\n" % (len(plugins), names, version))
-    write(os.path.join(root, "README.en.md"), "# ai-skills: %d plugins\n\nPlugins: %s. Get `ai-skills-v%s.zip`, "
+    write(os.path.join(root, "README.en.md"), "# ai-skills: %d plugins\n\nPlugins: %s. Get `qkit-v%s.zip`, "
           "tag `v%s`; one plugin at a time.\n" % (len(plugins), names, version, version))
     return root
 
@@ -212,13 +212,13 @@ class Readme(unittest.TestCase):
         replace_in(os.path.join(root, "README.md"), "# ai-skills: 2 gói", "# ai-skills: bốn gói")
         replace_in(os.path.join(root, "README.en.md"), "`q-flow`", "q-flow")
         replace_in(os.path.join(root, "README.en.md"), "tag `v2.2.0`", "tag `v2.1.0`")
-        replace_in(os.path.join(root, "README.md"), "ai-skills-v2.2.0.zip", "ai-skills-v2.1.0.zip")
+        replace_in(os.path.join(root, "README.md"), "qkit-v2.2.0.zip", "qkit-v2.1.0.zip")
         code, out = run_tool("readme_check.py", "--root", root, "--strict")
         self.assertEqual(code, 1, out)
         self.assertIn("README.md:1: 'bốn gói' but marketplace.json has 2 plugins", out)
         self.assertIn("README.en.md: plugin `q-flow` of marketplace.json is not named", out)
         self.assertIn("README.en.md:3: tag v2.1.0", out)
-        self.assertIn("ai-skills-v2.1.0 names version 2.1.0", out)
+        self.assertIn("qkit-v2.1.0 names version 2.1.0", out)
         self.assertIn("readme: FAIL (4 error(s)", out)
 
     def test_without_strict_a_difference_is_a_warning(self):

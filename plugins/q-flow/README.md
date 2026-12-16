@@ -2,9 +2,9 @@ Tiếng Việt · [English](README.en.md)
 
 # 🔄 q-flow: quy trình card cho code và script, một phiên là đủ
 
-Phiên bản 3.0.1 · Apache License 2.0 · Một trong các gói độc lập của repo này. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Chi tiết kỹ thuật: [docs/details.md](docs/details.md).
+Phiên bản 3.1.0 · Apache License 2.0 · Một trong các gói độc lập của repo này. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Chi tiết kỹ thuật: [docs/details.md](docs/details.md).
 
-> Đổi tên ở 3.0.0: `flow` → `q-flow`, `/flow:<skill>` → `/q-flow:<skill>`; tên cũ là bí danh tới 3.1.0.
+> Đổi tên ở 3.0.0: `flow` → `q-flow`, `/flow:<skill>` → `/q-flow:<skill>`; bí danh tên cũ đã bỏ ở 3.1.0.
 
 ## 🪪 Phiếu gói
 
@@ -146,7 +146,7 @@ Bảng đầy đủ (`zones`, `release`, `clearguard`, `trash`, `daily`, `outsca
 <details>
 <summary>Nâng cấp · Kiểm thử · Giấy phép</summary>
 
-Nâng cấp: chạy lại bộ cài; file chưa ai sửa được thay (bản cũ vào `.workflow/backup/`), file đã sửa được giữ và báo xung đột. Tên 2.x (`flow:*`, `q-flow@qkit`) là bí danh tới 3.1.0 (`shared/rename-map.json`). Chi tiết: [docs/details.md](docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ).
+Nâng cấp: chạy lại bộ cài; file chưa ai sửa được thay (bản cũ vào `.workflow/backup/`), file đã sửa được giữ và báo xung đột. Tên 2.x (`flow:*`, `flow@ai-skills`) đã bỏ ở 3.1.0 (`shared/rename-map.json`). Chi tiết: [docs/details.md](docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ).
 
 Kiểm thử: `python -I -B tests/run_tests.py` (hook, bộ cài, lệnh card, `trash`, `daily`, `scope-check`, `outscan`, `doctor`), `python -I -B tests/red_proof.py`, `python -I -B tests/red_proof_trash.py`. Mỗi bước kiểm quan trọng có một bản red proof: bản cố ý sai phải FAIL.
 

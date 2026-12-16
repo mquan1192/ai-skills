@@ -2,7 +2,7 @@
 
 # ⚙️ q-core: the base plugin of Q Kit, one router that names the right command for every plugin
 
-Version 3.0.1 · Apache License 2.0 · The base plugin of the Q Kit set (new in 3.0.0). Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 3.1.0 · Apache License 2.0 · The base plugin of the Q Kit set (new in 3.0.0). Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
@@ -12,7 +12,7 @@ Version 3.0.1 · Apache License 2.0 · The base plugin of the Q Kit set (new in 
 | Good for | You use two or more Q Kit plugins; you want to know why a reminder line did not show |
 | Not for | You do not want automatic reminder lines: skip this plugin, the others still run their skills |
 | Runs by itself when | Every event: session start, prompt, after a tool, a failed Bash command. The 4 skills run only when typed |
-| Writes to | State files in `<claude home>/ai-skills/state/` (item keys, times, turn counters; never the prompt). Skills: nothing |
+| Writes to | State files in `<claude home>/qkit/state/` (item keys, times, turn counters; never the prompt). Skills: nothing |
 | Needs | Claude Code, Python 3.8 or later (standard library only), `bash` (Windows: Git Bash) |
 
 | Skill | Try | You get |
@@ -54,7 +54,7 @@ sequenceDiagram
     Note over rt: error, over 2 seconds, sub-agent: silent, exit 0
 ```
 
-**Technology:** Python 3.8 standard library; reminder rules are JSON data (`lib/aiskills/auto.rules.json`); hooks go through `hooks/run-hook.sh` (bash). Go router (`go/bin/q.exe`, 3.0.1): **Go runs first (experimental; red proof 24/24), Python is the fallback**. `q.exe` is not in the repository source; the `q-core` zip of the release ships it (Go 1.27.5, SHA-256 `642f40b649e1…` in `SHA256SUMS.txt` and `lib/aiskills/gorouter.py`). On Windows `hooks/run-hook.sh` checks the SHA-256 and `q.exe --selftest` at the first hook (writes `go/bin/q.exe.ok`), then lets `q.exe` answer; a missing `q.exe`, an unknown SHA-256, a failing selftest or a failing run lets Python answer and blocks nothing. With Go installed, rebuild it with `go/build.ps1`. On the test machine (under heavy load) Go was 1.3–2.1 s faster per event than Python called directly; use the figure only for comparison.
+**Technology:** Python 3.8 standard library; reminder rules are JSON data (`lib/aiskills/auto.rules.json`); hooks go through `hooks/run-hook.sh` (bash). Go router (`go/bin/q.exe`, 3.0.1): **Go runs first (experimental; red proof 24/24), Python is the fallback**. `q.exe` is not in the repository source; the `q-core` zip of the release ships it (Go 1.27.5, SHA-256 `4b9d22b81f2a…` in `SHA256SUMS.txt` and `lib/aiskills/gorouter.py`). On Windows `hooks/run-hook.sh` checks the SHA-256 and `q.exe --selftest` at the first hook (writes `go/bin/q.exe.ok`), then lets `q.exe` answer; a missing `q.exe`, an unknown SHA-256, a failing selftest or a failing run lets Python answer and blocks nothing. With Go installed, rebuild it with `go/build.ps1`. On the test machine (under heavy load) Go was 1.3–2.1 s faster per event than Python called directly; use the figure only for comparison.
 
 **Key techniques** (each with its source file):
 
@@ -62,7 +62,7 @@ sequenceDiagram
 2. 🔒 **Event lock.** The router creates a lock file per session and event with `O_CREAT | O_EXCL`: with q-core on in two scopes, or a 2.x plugin installed next to it, the second process exits silently and there is still one line (`auto.py`).
 3. 🎯 **Nine items, smallest number wins.** `kb-first` 1, `debug` 2, `writing-prompt` 3, `figure` 4, `review` 5, `writing-file` 6, `code-check` 7, `kb-fresh` 8, `context` 9. When several match, the smallest number wins; an item runs only when its plugin has registered; an item already said in this turn is not repeated (`auto.py` `ITEMS`).
 4. 🧭 **Ten-step design chain.** A prompt with a design word opens the chain: each turn names the next step not done yet (`[thiết kế k/10]`); a step is done when its skill is called or its file is written; the chain closes after `/clear` or when design work stops (`auto_chain.py`, `auto.chain.json`).
-5. 🎚️ **"Off wins" switches.** Two `ai-skills.auto.json` files (user, project); one scope saying `false` turns an item off; a missing or broken file counts as on. A chat request to see or change the switches always gets its line (`auto.py on|off`).
+5. 🎚️ **"Off wins" switches.** Two `qkit.auto.json` files (user, project); one scope saying `false` turns an item off; a missing or broken file counts as on. A chat request to see or change the switches always gets its line (`auto.py on|off`).
 6. 🛡️ **Never spoils a turn.** No tool is blocked, no network or model call, the prompt is never printed or stored. Error, over 2 seconds, sub-agent, plugin missing: exit 0, silent. State is keyed by a hash of the project path and keeps the last 50 sessions.
 7. 🧪 **In-process selftest.** `auto.py selftest` runs one router round in a temporary folder (register, one line, repeat stays silent, turn counter) and prints the ms; `status` and `doctor` call it. Run on 14/12/2026: `selftest: OK 32.3 ms`.
 
@@ -101,11 +101,11 @@ From the repository root, on 14/12/2026:
 
 | Where | What |
 |---|---|
-| `~/.claude/ai-skills.auto.json`, `<project>/.claude/ai-skills.auto.json` | Turn each item on or off; off in one scope means off. Commands: `auto.py off <item>`, `auto.py on all`, add `--scope project` for the project scope |
+| `~/.claude/qkit.auto.json`, `<project>/.claude/qkit.auto.json` | Turn each item on or off; off in one scope means off. Commands: `auto.py off <item>`, `auto.py on all`, add `--scope project` for the project scope |
 | `AI_SKILLS_STATE_DIR` | Moves the state folder |
 | `QKIT_ROUTER=python`, or a file `go/bin/q.exe.off` | Turns the Go router off; Python only |
 
-The names `ai-skills.auto.json` and `ai-skills/state/` stay in 3.0.0 so no state has to be migrated.
+From 3.1.0 the state names are `qkit.auto.json` and `qkit/state/` (and `.qkit.json`, the `[qkit]` line). The old names (`ai-skills.auto.json`, `ai-skills/state/`) are still read while the new file does not exist; the install script renames the files in the project, files in the user folder are not renamed.
 
 ## 📏 Context cost
 

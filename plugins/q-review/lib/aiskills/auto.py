@@ -16,9 +16,10 @@ Commands (print a table, or JSON with --json; --scope defaults to user):
 
 Nine items (key, number = priority; the smallest number wins when several match, one line per turn at most):
   1 kb-first  2 debug  3 writing-prompt  4 figure  5 review  6 writing-file  7 code-check  8 kb-fresh  9 context
-Switches: ~/.claude/ai-skills.auto.json (user) and <project>/.claude/ai-skills.auto.json (project); a missing file,
+Switches: ~/.claude/qkit.auto.json (user) and <project>/.claude/qkit.auto.json (project); before 3.1.0 the name was
+ai-skills.auto.json: it is read while the new file is missing, on / off write the new file. A missing file,
 a missing key or a broken file counts as on; an item runs only when no scope says false ("off wins").
-State: <claude home>/ai-skills/state/<hash of project path>.json, last 50 sessions; it holds item keys, times,
+State: <claude home>/qkit/state/<hash of project path>.json, last 50 sessions; it holds item keys, times,
 session ids, the plugin names present and the turn counters, never a prompt. The claude home is
 $CLAUDE_CONFIG_DIR or ~/.claude.
 The router (or, in the 2.x layout, each plugin) takes a lock file per event (O_CREAT | O_EXCL, named by session and
@@ -51,7 +52,8 @@ from aiskills import config as aconfig  # noqa: E402 - sibling module, shared/ a
 from aiskills import auto_chain  # noqa: E402 - the 10-step design chain
 
 RULES_FILE = os.path.join(HERE, "auto.rules.json")
-SWITCH_FILE = "ai-skills.auto.json"
+SWITCH_FILE = "qkit.auto.json"
+OLD_SWITCH_FILE = "ai-skills.auto.json"    # name before 3.1.0
 TIMEOUT = 2.0
 KEEP_SESSIONS = 50
 MAX_LINE = 200
@@ -112,13 +114,21 @@ def claude_home():
 
 def state_folder():
     # AI_SKILLS_STATE_DIR (same variable as the 2.2 hooks) keeps eval and test runs out of the real Claude home
-    return os.environ.get("AI_SKILLS_STATE_DIR") or os.path.join(claude_home(), "ai-skills", "state")
+    return os.environ.get("AI_SKILLS_STATE_DIR") or os.path.join(claude_home(), "qkit", "state")
 
 
 def switch_path(scope, project):
+    """The switch file of a scope: where on / off write."""
     if scope == "user":
         return os.path.join(claude_home(), SWITCH_FILE)
     return os.path.join(project, ".claude", SWITCH_FILE)
+
+
+def switch_source(scope, project):
+    """The switch file to read: the old name while the new file is missing."""
+    path = switch_path(scope, project)
+    old = os.path.join(os.path.dirname(path), OLD_SWITCH_FILE)
+    return old if not os.path.isfile(path) and os.path.isfile(old) else path
 
 
 def keyword_pattern(keyword):
@@ -163,7 +173,7 @@ def effective(project):
     The off-wins rule: an item runs only when no scope holds false for it."""
     found, warnings, paths = {}, [], {}
     for scope in SCOPES:
-        paths[scope] = switch_path(scope, project)
+        paths[scope] = switch_source(scope, project)
         data, warn = read_switch(paths[scope])
         found[scope] = data
         if warn:
@@ -808,7 +818,7 @@ def decide(data, caller, project, store, eff):
         mark = auto_chain.suffix(sys.modules[__name__], entry, present, project) \
             if eff["enabled"] and eff["chains"]["design"] and data.get("source") == "compact" else ""
         if mark:                         # " · " only between two parts, and the joined line still fits
-            line = fit(line + " · " + mark if line else "[ai-skills] " + mark)
+            line = fit(line + " · " + mark if line else "[qkit] " + mark)
         return line, None
     if event == "UserPromptSubmit":
         mode = chat_command(prompt or "")
@@ -987,7 +997,7 @@ def switch(project, action, target, scope, as_json):
         print("unknown key %r; use one of: %s, all" % (target, ", ".join(KEYS)), file=sys.stderr)
         return 2
     path = switch_path(scope, project)
-    data, warn = read_switch(path)
+    data, warn = read_switch(switch_source(scope, project))
     if warn:
         print("not written: %s" % warn, file=sys.stderr)
         return 2

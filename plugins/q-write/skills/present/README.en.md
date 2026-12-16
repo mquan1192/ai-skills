@@ -2,7 +2,7 @@
 
 # present: build a talk, slide content and speaker notes
 
-Plugin `writing-style` · since version 3.0.1 · called by the model or typed by the user · works the same in `solo` and `team`
+Plugin `q-write` · since version 3.0.1 · called by the model or typed by the user · works the same in `solo` and `team`
 
 ## 1. What the skill does, when to use it
 

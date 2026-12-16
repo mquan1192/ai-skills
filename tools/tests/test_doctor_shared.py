@@ -194,6 +194,45 @@ class Doctor(unittest.TestCase):
                             and "--drop-redirects" in l for l in lines), lines)
         self.assertFalse(any("D1" in l and "q-kb-search" in l for l in lines))
 
+    def test_red_d7_both_marketplaces_enabled(self):
+        # 3.1.0: a key of the old marketplace next to a Q Kit key warns once; either one alone is fine
+        self.settings({"enabledPlugins": {"q-kb@qkit": True, "q-core@qkit": True}})
+        self.assertFalse(any(" D7 " in l for l in self.dup_lines()[1]), "only qkit keys")
+        self.settings({"enabledPlugins": {"kb@ai-skills": True, "q-kb@qkit": True, "flow@ai-skills": False}})
+        code, lines = self.dup_lines()
+        d7 = [l for l in lines if " D7 " in l]
+        self.assertEqual(len(d7), 1, lines)
+        self.assertTrue(d7[0].startswith("WARN dup       D7 ") and "kb@ai-skills" in d7[0] and "flow@ai-skills" not in d7[0]
+                        and ".claude/settings.json" in d7[0], d7)
+        self.assertEqual(code, 0, "dup only warns")
+
+    def test_red_d7_advice_is_safe_and_clears_the_line(self):
+        # removing a marketplace deletes the options and data of its plugins: the line names upgrade.ps1 and a switch
+        self.settings({"enabledPlugins": {"kb@ai-skills": True, "q-kb@qkit": True}})
+        line = [l for l in self.dup_lines()[1] if " D7 " in l][0]
+        self.assertIn("tools/install/upgrade.ps1 -Target <project>", line)
+        self.assertIn("set the @ai-skills key(s) above to false", line)
+        self.assertIn("Do not remove a marketplace by hand", line)
+        self.assertNotIn("Remove the", line)
+        self.assertNotIn("3.0.1", line, "the advice holds for every old version")
+
+    def test_red_d7_names_each_key_with_its_file_and_switching_off_keeps_qkit(self):
+        new = {"q-flow@qkit": True, "q-kb@qkit": True}
+        self.settings({"enabledPlugins": dict(new, **{"kb@ai-skills": True, "design@ai-skills": False})})
+        self.settings({"enabledPlugins": {"writing-style@ai-skills": True}}, home=True)
+        line = [l for l in self.dup_lines()[1] if " D7 " in l][0]
+        home = os.path.join(self.home, "settings.json")
+        self.assertIn("are enabled: kb@ai-skills (.claude/settings.json), writing-style@ai-skills (%s) next to 2 @qkit "
+                      "key(s);" % home, line.replace(os.path.realpath(home), home))
+        self.assertNotIn("design@ai-skills", line, "a key that is already off is not named")
+        # the advice, followed to the letter: each named key to false in the named file, nothing else
+        self.settings({"enabledPlugins": dict(new, **{"kb@ai-skills": False, "design@ai-skills": False})})
+        self.assertTrue(any(" D7 " in l for l in self.dup_lines()[1]), "one named key still on: the line stays")
+        self.settings({"enabledPlugins": {"writing-style@ai-skills": False}}, home=True)
+        code, out = self.doctor()
+        self.assertNotIn(" D7 ", out)
+        self.assertIn("q-flow:card -> q-kb:search: in effect (plugin enabled", out, "the @qkit plugins stay on")
+
     def rename_lines(self):
         code, out = self.doctor()
         return code, [l for l in out.splitlines() if l.split()[1:2] == ["rename"]]
@@ -333,7 +372,7 @@ class Doctor(unittest.TestCase):
         self.assertIn(" D4 flow_context.py runs twice", flow[0])
 
     def auto_switch(self, text, home=False):
-        write(os.path.join(self.home if home else os.path.join(self.project, ".claude"), "ai-skills.auto.json"), text)
+        write(os.path.join(self.home if home else os.path.join(self.project, ".claude"), "qkit.auto.json"), text)
 
     def test_auto_clean_is_ok(self):
         code, lines = self.lines_of("auto")
@@ -356,7 +395,7 @@ class Doctor(unittest.TestCase):
         self.auto_switch(json.dumps({"schema": 1, "enable": False, "items": {"kb-first": False, "kbfirst": False}}))
         lines = self.lines_of("auto")[1]
         self.assertEqual(len(lines), 1, lines)
-        self.assertIn(".claude/ai-skills.auto.json (project) has keys auto.py does not know: enable, items.kbfirst",
+        self.assertIn(".claude/qkit.auto.json (project) has keys auto.py does not know: enable, items.kbfirst",
                       lines[0])
 
     def test_red_auto_presence_mark_folder_gone(self):

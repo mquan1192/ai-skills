@@ -2,7 +2,7 @@
 
 # flow-card: the card flow for code and script changes
 
-Plugin `flow` · version 2.1.0 · skill invoked by the model or typed by the user · runs on its own (`solo` mode, the default)
+Plugin `q-flow` · version 2.1.0 · skill invoked by the model or typed by the user · runs on its own (`solo` mode, the default)
 
 ## 1. What the skill does, when to use it
 
@@ -123,7 +123,7 @@ rethink the design.
 
 **The `flow` plugin alone (solo).**
 
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v3.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-flow@qkit`
 3. Open a new session and type `/q-flow:card` (folder install: `/flow-card`). The first time, Claude runs `python <plugin>/setup/install.py --target .`
    (dry run, writes nothing), shows the plan and runs it again with `--apply` only after the user agrees. Add
@@ -146,16 +146,16 @@ The installer checks every plugin file against `MANIFEST.json` before writing. E
 
 **With the other plugins.** Optional. With a `writing-style` skill installed, reports use it; with a `.qkb/` folder,
 facts are looked up with `kb-search` first (`integrations.*`, default `auto`). The common keys `mode`, `language`,
-`approver` can also come from `.ai-skills.json` at the project root.
+`approver` can also come from `.qkit.json` at the project root (the old name `.ai-skills.json` is still read while the new file does not exist).
 
 **From version 1 (`q-…` names).** Skill `q-wf-card` became `flow-card`; hooks `ctxwatch.py` → `flow_context.py`,
 `turnlog.py` → `flow_turnlog.py` (`setup/rename-map.json`). `python setup/migrate.py --target <project>` prints the plan
 without writing; `--apply` does it (backup at every step, undo with `--rollback <stamp>`). Old names keep working through
 redirect skills until 3.0.0. Old cards, tickets and logs need no change; v1 config keys are still read.
 
-**Portable package (Windows x64).** `ai-skills-v2.1.0-portable.zip` carries the official embeddable Python 3.12.10
+**Portable package (Windows x64).** `qkit-v3.1.0-portable.zip` carries the official embeddable Python 3.12.10
 from python.org (SQLite with FTS5) and the zips of the 4 plugins; nothing to install, no admin rights. Unpack it into a
-fixed folder, run `install-all.cmd --target <project folder> flow` (dry run), add `--apply` to write. With one plugin
+fixed folder, run `install-all.cmd --target <project folder> q-flow` (dry run), add `--apply` to write. With one plugin
 name, `install-all.cmd` runs that plugin's `setup\install.py` with the bundled Python, adds `--folder` and passes the
 other options on. For hooks and new terminals to use this Python:
 `setx AI_SKILLS_PYTHON "<folder>\python\python.exe"`. Hooks still need bash (Git for Windows). The root README reports

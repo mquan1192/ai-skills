@@ -154,12 +154,12 @@ class Status(Base):
         self.assertEqual(data["plugins_enabled"], ["kb", "q-core"])
         self.assertEqual((data["auto"]["on"], data["auto"]["total"], data["auto"]["off"]), (9, 9, []))
         self.assertTrue(all("--plugin q-core" in c for c in data["router"]["commands"]))
-        self.assertFalse(os.path.isdir(os.path.join(self.home, "ai-skills")))   # selftest left no state
+        self.assertFalse(os.path.isdir(os.path.join(self.home, "qkit")))   # selftest left no state
 
     def test_off_items_and_router_off(self):
         script = self.repo_layout()
         self.enable("kb")
-        write(os.path.join(self.home, "ai-skills.auto.json"), json.dumps({"items": {"figure": False}}))
+        write(os.path.join(self.home, "qkit.auto.json"), json.dumps({"items": {"figure": False}}))
         out = self.run_cli(script, "status")
         self.assertIn("NOT enabled", out)
         self.assertIn("8 / 9 items on (off: figure)", out)

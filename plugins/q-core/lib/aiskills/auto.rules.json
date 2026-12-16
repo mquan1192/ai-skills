@@ -69,59 +69,59 @@
   },
   "lines": {
     "kb-first": {
-      "vi": "[ai-skills] Câu hỏi về dự án: tra /q-kb:search trước và nêu nguồn; luật dự án đứng trên.",
-      "en": "[ai-skills] Project question: look it up with /q-kb:search first and cite the source; project rules take precedence.",
-      "ja": "[ai-skills] プロジェクトの質問: まず /q-kb:search で調べ出典を示す。プロジェクトの規則が優先。"
+      "vi": "[qkit] Câu hỏi về dự án: tra /q-kb:search trước và nêu nguồn; luật dự án đứng trên.",
+      "en": "[qkit] Project question: look it up with /q-kb:search first and cite the source; project rules take precedence.",
+      "ja": "[qkit] プロジェクトの質問: まず /q-kb:search で調べ出典を示す。プロジェクトの規則が優先。"
     },
     "debug": {
-      "vi": "[ai-skills] Lệnh test / build vừa lỗi: dùng /q-code:debug tìm nguyên nhân trước khi sửa; luật dự án đứng trên.",
-      "en": "[ai-skills] A test / build command just failed: use /q-code:debug to find the cause before editing; project rules take precedence.",
-      "ja": "[ai-skills] テスト / ビルドが失敗: 修正前に /q-code:debug で原因を調べる。プロジェクトの規則が優先。"
+      "vi": "[qkit] Lệnh test / build vừa lỗi: dùng /q-code:debug tìm nguyên nhân trước khi sửa; luật dự án đứng trên.",
+      "en": "[qkit] A test / build command just failed: use /q-code:debug to find the cause before editing; project rules take precedence.",
+      "ja": "[qkit] テスト / ビルドが失敗: 修正前に /q-code:debug で原因を調べる。プロジェクトの規則が優先。"
     },
     "writing-prompt": {
-      "vi": "[ai-skills] Việc viết / dịch: dùng {skill} trước khi trả bản; luật dự án đứng trên.",
-      "en": "[ai-skills] Writing / translation task: use {skill} before you hand over the text; project rules take precedence.",
-      "ja": "[ai-skills] 執筆 / 翻訳: 提出前に {skill} を使う。プロジェクトの規則が優先。"
+      "vi": "[qkit] Việc viết / dịch: dùng {skill} trước khi trả bản; luật dự án đứng trên.",
+      "en": "[qkit] Writing / translation task: use {skill} before you hand over the text; project rules take precedence.",
+      "ja": "[qkit] 執筆 / 翻訳: 提出前に {skill} を使う。プロジェクトの規則が優先。"
     },
     "figure": {
-      "vi": "[ai-skills] Cần biểu đồ / sơ đồ: dùng {skill}; luật dự án đứng trên.",
-      "en": "[ai-skills] A chart / diagram is wanted: use {skill}; project rules take precedence.",
-      "ja": "[ai-skills] グラフ / 図が必要: {skill} を使う。プロジェクトの規則が優先。"
+      "vi": "[qkit] Cần biểu đồ / sơ đồ: dùng {skill}; luật dự án đứng trên.",
+      "en": "[qkit] A chart / diagram is wanted: use {skill}; project rules take precedence.",
+      "ja": "[qkit] グラフ / 図が必要: {skill} を使う。プロジェクトの規則が優先。"
     },
     "review": {
-      "vi": "[ai-skills] Sản phẩm sắp gửi hoặc vừa xong: chấm chỉ đọc bằng {skill}; luật dự án đứng trên.",
-      "en": "[ai-skills] A deliverable is going out or just finished: read-only check with {skill}; project rules take precedence.",
-      "ja": "[ai-skills] 成果物の送付前 / 完了後: {skill} で読み取り専用の確認。プロジェクトの規則が優先。"
+      "vi": "[qkit] Sản phẩm sắp gửi hoặc vừa xong: chấm chỉ đọc bằng {skill}; luật dự án đứng trên.",
+      "en": "[qkit] A deliverable is going out or just finished: read-only check with {skill}; project rules take precedence.",
+      "ja": "[qkit] 成果物の送付前 / 完了後: {skill} で読み取り専用の確認。プロジェクトの規則が優先。"
     },
     "writing-file": {
-      "vi": "[ai-skills] Vừa ghi file văn bản {ext}: qua cổng tự soát của /q-write:edit trước khi gửi; luật dự án đứng trên.",
-      "en": "[ai-skills] A {ext} document was just written: run the self-check gate of /q-write:edit before sending; project rules take precedence.",
-      "ja": "[ai-skills] {ext} 文書を書いた: 送る前に /q-write:edit のセルフチェックを通す。プロジェクトの規則が優先。"
+      "vi": "[qkit] Vừa ghi file văn bản {ext}: qua cổng tự soát của /q-write:edit trước khi gửi; luật dự án đứng trên.",
+      "en": "[qkit] A {ext} document was just written: run the self-check gate of /q-write:edit before sending; project rules take precedence.",
+      "ja": "[qkit] {ext} 文書を書いた: 送る前に /q-write:edit のセルフチェックを通す。プロジェクトの規則が優先。"
     },
     "code-check": {
-      "vi": "[ai-skills] Vừa sửa code mà chưa chạy test: chạy test và đối chiếu checklist /q-code:change; luật dự án đứng trên.",
-      "en": "[ai-skills] Code was edited and no test ran yet: run the tests and check against /q-code:change; project rules take precedence.",
-      "ja": "[ai-skills] コード修正後テスト未実行: テストを実行し /q-code:change のチェックリストと照合。プロジェクトの規則が優先。"
+      "vi": "[qkit] Vừa sửa code mà chưa chạy test: chạy test và đối chiếu checklist /q-code:change; luật dự án đứng trên.",
+      "en": "[qkit] Code was edited and no test ran yet: run the tests and check against /q-code:change; project rules take precedence.",
+      "ja": "[qkit] コード修正後テスト未実行: テストを実行し /q-code:change のチェックリストと照合。プロジェクトの規則が優先。"
     },
     "kb-fresh": {
-      "vi": "[ai-skills] KB có thay đổi chưa vào chỉ mục: dùng {skill}; luật dự án đứng trên.",
-      "en": "[ai-skills] KB changes are not in the index yet: use {skill}; project rules take precedence.",
-      "ja": "[ai-skills] KB の変更が索引に未反映: {skill} を使う。プロジェクトの規則が優先。"
+      "vi": "[qkit] KB có thay đổi chưa vào chỉ mục: dùng {skill}; luật dự án đứng trên.",
+      "en": "[qkit] KB changes are not in the index yet: use {skill}; project rules take precedence.",
+      "ja": "[qkit] KB の変更が索引に未反映: {skill} を使う。プロジェクトの規則が優先。"
     },
     "context-warn": {
-      "vi": "[ai-skills] Ngữ cảnh khoảng {k}k token: ghi chú việc đang làm rồi /compact, hoặc /clear khi xong việc; luật dự án đứng trên.",
-      "en": "[ai-skills] Context is about {k}k tokens: note the open work, then /compact, or /clear when done; project rules take precedence.",
-      "ja": "[ai-skills] コンテキストが約 {k}k トークン: 作業メモの後 /compact、完了なら /clear。プロジェクトの規則が優先。"
+      "vi": "[qkit] Ngữ cảnh khoảng {k}k token: ghi chú việc đang làm rồi /compact, hoặc /clear khi xong việc; luật dự án đứng trên.",
+      "en": "[qkit] Context is about {k}k tokens: note the open work, then /compact, or /clear when done; project rules take precedence.",
+      "ja": "[qkit] コンテキストが約 {k}k トークン: 作業メモの後 /compact、完了なら /clear。プロジェクトの規則が優先。"
     },
     "context-strong": {
-      "vi": "[ai-skills] Ngữ cảnh đã khoảng {k}k token (rất lớn): /compact hoặc /clear ngay sau khi ghi chú; luật dự án đứng trên.",
-      "en": "[ai-skills] Context is already about {k}k tokens (very large): /compact or /clear right after noting the work; project rules take precedence.",
-      "ja": "[ai-skills] コンテキストが約 {k}k トークン(非常に大きい): メモ後すぐ /compact か /clear。プロジェクトの規則が優先。"
+      "vi": "[qkit] Ngữ cảnh đã khoảng {k}k token (rất lớn): /compact hoặc /clear ngay sau khi ghi chú; luật dự án đứng trên.",
+      "en": "[qkit] Context is already about {k}k tokens (very large): /compact or /clear right after noting the work; project rules take precedence.",
+      "ja": "[qkit] コンテキストが約 {k}k トークン(非常に大きい): メモ後すぐ /compact か /clear。プロジェクトの規則が優先。"
     },
     "session": {
-      "vi": "[ai-skills] tự động: {on} / {total} mục bật{off} · xem / đổi: nói \"trạng thái tự động\"",
-      "en": "[ai-skills] auto: {on} / {total} items on{off} · view / change: say \"auto status\"",
-      "ja": "[ai-skills] 自動: {on} / {total} 項目オン{off} · 確認 / 変更: 「自動の状態」と言う"
+      "vi": "[qkit] tự động: {on} / {total} mục bật{off} · xem / đổi: nói \"trạng thái tự động\"",
+      "en": "[qkit] auto: {on} / {total} items on{off} · view / change: say \"auto status\"",
+      "ja": "[qkit] 自動: {on} / {total} 項目オン{off} · 確認 / 変更: 「自動の状態」と言う"
     },
     "session-off": {
       "vi": " (tắt: {names})",
@@ -134,9 +134,9 @@
       "ja": " · KB 索引の更新が必要: /q-kb:index"
     },
     "chat-command": {
-      "vi": "[ai-skills] Chạy {cmd} rồi trả lời 1-2 câu từ JSON; hỏi lại người dùng trước khi ghi phạm vi dự án; luật dự án đứng trên.",
-      "en": "[ai-skills] Run {cmd}, then answer in 1-2 sentences from the JSON; ask before writing the project scope; project rules take precedence.",
-      "ja": "[ai-skills] {cmd} を実行し JSON から 1-2 文で答える。プロジェクト範囲への書込前に確認。プロジェクトの規則が優先。"
+      "vi": "[qkit] Chạy {cmd} rồi trả lời 1-2 câu từ JSON; hỏi lại người dùng trước khi ghi phạm vi dự án; luật dự án đứng trên.",
+      "en": "[qkit] Run {cmd}, then answer in 1-2 sentences from the JSON; ask before writing the project scope; project rules take precedence.",
+      "ja": "[qkit] {cmd} を実行し JSON から 1-2 文で答える。プロジェクト範囲への書込前に確認。プロジェクトの規則が優先。"
     }
   }
 }

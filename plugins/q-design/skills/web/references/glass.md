@@ -34,7 +34,7 @@ Default choice: `frosted` for navigation chrome, `clear` only for one floating s
 
 Browser support as reported in the 2026-11-11 study (not re-verified 2026-11-11): Safari needs the `-webkit-` prefix before version 18; `prefers-reduced-transparency` in Chrome / Edge 118–119, Firefox behind a flag, not in Safari (2023 data).
 
-Not proposed: SVG displacement "liquid" refraction (Chromium only, GPU heavy).
+Not part of this skill: "liquid" refraction that bends the page behind the edge (SVG displacement is Chromium only; WebGL is heavy). It lives in `/q-design:liquid-glass`, used only when the user asks for it.
 
 ## 4. Contrast check
 

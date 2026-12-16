@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""install_all.py - installs the plugins of the portable bundle (ai-skills-v<version>-portable) into a project.
+"""install_all.py - installs the plugins of the portable bundle (qkit-v<version>-portable) into a project.
 
 tools/package.py --portable copies this file into the bundle, next to python/, the plugin zips, SHA256SUMS.txt and
 install-all.cmd. install-all.cmd starts it with python\\python.exe of the bundle and sets AI_SKILLS_PYTHON to that
@@ -7,22 +7,22 @@ python.exe when it is not set yet.
 
 Usage (in the unzipped bundle folder):
   install-all.cmd --target <project folder>                       dry run, all plugins, writes nothing
-  install-all.cmd --target <project folder> kb flow               dry run, only these plugins
+  install-all.cmd --target <project folder> q-kb q-flow           dry run, only these plugins
   install-all.cmd --target <project folder> [<plugin> ...] --apply              install or update
   install-all.cmd --target <project folder> [<plugin> ...] --uninstall [--apply]  remove (dry run without --apply)
   install-all.cmd --list                                          the plugins of this bundle
 Plugin names: the zips <plugin>-v<version>.zip of this folder; "all" or no name = every plugin.
 With exactly one plugin, every other option is passed on to its setup/install.py unchanged, for example
-  install-all.cmd --target <project folder> flow --mode team --init-data
+  install-all.cmd --target <project folder> q-flow --mode team --init-data
 
-What it does, plugin by plugin (kb, flow, design, writing-style; reverse order for --uninstall):
+What it does, plugin by plugin (q-kb, q-flow, q-design, q-write; reverse order for --uninstall):
 1. Before anything: every chosen zip must match its line in SHA256SUMS.txt, and every name in it must stay inside
    the folder <plugin>-v<version>/. One mismatch stops the run before anything is unpacked or written.
 2. Unpacks the zip once into plugins/<plugin>-v<version>/ of this folder (kept: the installers run from there, and
    --uninstall needs them again). The installers check every file against MANIFEST.json themselves.
-3. A plugin with setup/install.py: runs it with this Python, --target, --apply / --uninstall as given; flow also
+3. A plugin with setup/install.py: runs it with this Python, --target, --apply / --uninstall as given; q-flow also
    gets --folder (this bundle is for machines that install without the plugin system).
-   writing-style has no installer: its skill folders skills/check and skills/digest are copied into
+   q-write has no installer: its skill folders skills/edit and skills/digest are copied into
    <project>/.claude/skills/writing-style-check/ and .claude/skills/digest/ (SKILL.md of the first with the front
    matter name set to the folder name). A folder that is already there is only reported (never overwritten); --uninstall
    removes a folder only when its files are exactly the plugin files (MANIFEST.json), otherwise keeps it.

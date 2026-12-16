@@ -93,7 +93,7 @@ Nhãn nguồn của mỗi dòng nội dung (khi `source_labels` là `true`, mặ
 Cần: Claude Code. Skill này không cần Python; engine và hook của gói `kb` cần Python 3.10+ có SQLite FTS5 và `bash`.
 
 **Cài riêng gói `kb` ở chế độ nhóm**:
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v3.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-kb@qkit`
 3. Ghi chế độ nhóm vào dự án: từ bản tải về của gói, `python setup/install.py --target <dự án> --init-data --mode team` (chạy thử), thêm `--apply`.
 4. Người quản lý KB chạy trên máy mình: `python setup/install.py --target <dự án> --init-data --mode team --manager --apply`. Dấu `.qkb/local/kb-manager.json` chỉ ở máy đó, không chia sẻ. `--manager` thiếu `--mode team` thì bộ cài dừng (mã 2).
@@ -104,7 +104,7 @@ Tổ hợp `--mode team --manager --init-data` có trong `tests/test_install.py`
 
 **Cùng các gói khác**: không cần gói khác.
 
-**Gói portable (Windows x64)**: `ai-skills-v2.1.0-portable.zip`; `install-all.cmd --target <dự án> kb --mode team` (chạy thử), thêm `--apply`.
+**Gói portable (Windows x64)**: `qkit-v3.1.0-portable.zip`; `install-all.cmd --target <dự án> q-kb --mode team` (chạy thử), thêm `--apply`.
 
 **Chuyển từ bản 1**: tên cũ của skill → `kb-request` (bảng ở `setup/rename-map.json`); skill chuyển hướng ở tên cũ chỉ được đặt khi dự án ở chế độ nhóm (`setup/rename-map.json`: `only_mode: team`). Chuyển tự động: `python setup/migrate.py --target <dự án>` (chạy thử), thêm `--apply`; hoàn tác `--rollback <mốc>`. Nhãn nguồn cũ `[U]`, `[C]`, `[D]`, `[I]` vẫn được người quản lý hiểu như nhãn mới.
 

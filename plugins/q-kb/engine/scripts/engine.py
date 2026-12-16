@@ -9,8 +9,9 @@ import sqlite3
 import time
 from pathlib import Path
 
-from core import (CODE_EXT, QError, Store, candidate_paths, digest, extract_code, extract_markdown, fold, ident,
+from core import (CODE_EXT, LookupFailed, QError, Store, candidate_paths, digest, extract_code, extract_markdown, fold, ident,
                   json_text, now, safe_path)
+import gist
 import context    # Phase B: loaded with the engine, not inside the first search
 import reports
 import retrieval
@@ -207,6 +208,15 @@ def resolve_refs(store):
                        ref["start"], ref["end"], ref["evidence"], ref["hash"], state, target_hash)
 
 
+# Settings that only steer a report: they never change what is indexed, so they stay out of the index's configuration
+# hash. Without this, a key added by a new version would mark every existing index STALE and re-read every file.
+REPORT_ONLY = ("page_frontmatter",)
+
+
+def config_digest(cfg):
+    return digest(json_text({k: v for k, v in cfg.items() if k not in REPORT_ONLY}))
+
+
 def update(store, force=False):
     started = time.perf_counter()
     scan = store.scope.scan()
@@ -215,7 +225,7 @@ def update(store, force=False):
     # Hash every scoped file; timestamps alone cannot establish freshness.
     for path in scan:
         current[path] = store.scope.read(path)
-    config_hash = digest(json_text(store.cfg))
+    config_hash = config_digest(store.cfg)
     scope_changed = config_hash != store.getmeta("config_hash")
     changed = [p for p in scan if force or scope_changed or p not in old or old[p]["hash"] != current[p][1]]
     deleted = sorted(set(old) - set(scan))
@@ -323,7 +333,7 @@ def quick_status(store):
                 now_mtime = None
             if now_mtime != mtime:
                 folders_changed.append(folder)
-    config_changed = digest(json_text(store.cfg)) != store.getmeta("config_hash")
+    config_changed = config_digest(store.cfg) != store.getmeta("config_hash")
     result = {"state": "STALE" if changed or deleted or folders_changed or config_changed else "CURRENT",
               "changed": sorted(changed), "deleted": sorted(deleted), "config_changed": config_changed,
               "folders_changed": sorted(folders_changed)[:30],
@@ -365,7 +375,7 @@ def status(store, quick=False, deep=False):
         if store.source_status(p, old[p]["hash"]) != "CURRENT":
             changed.append(p)
     deleted = sorted(set(old)-set(scan))
-    config_changed = digest(json_text(store.cfg)) != store.getmeta("config_hash")
+    config_changed = config_digest(store.cfg) != store.getmeta("config_hash")
     result = {"state": "STALE" if changed or deleted or config_changed else "CURRENT",
               "changed": changed, "deleted": deleted, "config_changed": config_changed,
               "fts5": store.fts, "last_indexed": store.getmeta("last_indexed"),
@@ -496,6 +506,11 @@ def search_classic(store, query, top=5, project=None):
     return out
 
 def search(store, query, top=5, project=None, semantic=None):
+    """Ranked search; every result carries `gist`, one sentence of its section chosen now (nothing stored)."""
+    return gist.annotate(store, query, _search(store, query, top, project, semantic))
+
+
+def _search(store, query, top=5, project=None, semantic=None):
     """Section + symbol search. Default ranking "rrf"; "classic" = 2.1.0-b0 scoring."""
     if store.cfg["ranking"] == "classic":
         out = search_classic(store, query, top, project)
@@ -559,7 +574,7 @@ def read_section(store, id_):
         return {"sections": sections}
     nodes = store.rows("SELECT * FROM nodes WHERE id=?", (id_,))
     if not nodes:
-        raise QError("Unknown section/chunk/node ID; search first")
+        raise not_found(store, id_, "Unknown section/chunk/node ID; search first")
     node = nodes[0]
     text, hash_, _ = store.scope.read(node["path"])
     if hash_ != node["hash"]:
@@ -577,7 +592,44 @@ def present_node(store, node):
             "project": store.scope.project(node["path"])}
 
 
-def resolve_node(store, value):
+CANDIDATES = 10
+
+
+def candidate_list(store, rows):
+    """Short entries of the nodes a caller can choose from."""
+    out = []
+    for row in rows[:CANDIDATES]:
+        node = present_node(store, row)
+        out.append({key: node[key] for key in ("id", "type", "label", "path", "start")})
+    return out
+
+
+def not_found(store, value, message):
+    """LookupFailed(NOT_FOUND) with near names: the name inside a label or path, else similar spelling."""
+    import difflib
+    name = value.replace("\\", "/").strip().strip("/")
+    tail = name.rsplit("/", 1)[-1]
+    rows = []
+    if len(tail) >= 3:
+        like = "%" + re.sub(r"([\\%_])", r"\\\1", tail) + "%"
+        rows = store.rows("SELECT * FROM nodes WHERE hash != '' AND (label LIKE ? ESCAPE '\\' OR path LIKE ? ESCAPE '\\') "
+                          "ORDER BY type='SECTION', length(label), path, id LIMIT ?", (like, like, CANDIDATES))
+    if not rows and len(tail) >= 3:
+        names = collections.defaultdict(list)
+        for row in store.rows("SELECT * FROM nodes WHERE hash != '' AND type != 'SECTION' ORDER BY path,id LIMIT 20000"):
+            names[row["label"].casefold()].append(row)
+            names[row["path"].rsplit("/", 1)[-1].casefold()].append(row)
+        seen = set()
+        for close in difflib.get_close_matches(tail.casefold(), names, n=CANDIDATES, cutoff=0.7):
+            for row in sorted(names[close], key=lambda r: r["type"] not in ("DOCUMENT", "CODE_FILE")):
+                if row["id"] not in seen:
+                    seen.add(row["id"])
+                    rows.append(row)
+    return LookupFailed("NOT_FOUND", message, value, candidate_list(store, rows))
+
+
+def resolve_node(store, value, suggest=True):
+    """The one node a name stands for; else LookupFailed. suggest=False skips the near-name search (router probes)."""
     rows = store.rows("SELECT * FROM nodes WHERE id=?", (value,))
     if not rows:
         rows = store.rows("SELECT * FROM nodes WHERE label=? COLLATE NOCASE OR path=?", (value, value))
@@ -591,12 +643,17 @@ def resolve_node(store, value):
             rows = [r for r in store.rows("SELECT * FROM nodes WHERE type IN ('DOCUMENT','CODE_FILE') AND hash != ''")
                     if r["path"].casefold() == tail or r["path"].casefold().endswith("/" + tail)]
             if len(rows) > 1:
-                raise QError("Ambiguous file name; candidates: " + ", ".join(sorted(r["path"] for r in rows)[:10]))
+                rows.sort(key=lambda r: r["path"])
+                raise LookupFailed("AMBIGUOUS", "Ambiguous file name; candidates: " + ", ".join(r["path"] for r in rows[:CANDIDATES]),
+                                   value, candidate_list(store, rows), len(rows))
     if len(rows) == 1:
         return rows[0]
     if not rows:
-        raise QError("Node not found. Search or map first, then use a node ID")
-    raise QError("Ambiguous node label; choose an ID from map/search or scope by exact file path")
+        message = "Node not found. Search or map first, then use a node ID"
+        raise not_found(store, value, message) if suggest else LookupFailed("NOT_FOUND", message, value)
+    rows.sort(key=lambda r: (r["path"], r["start"] or 0, r["id"]))
+    raise LookupFailed("AMBIGUOUS", "Ambiguous node label; choose an ID from map/search or scope by exact file path",
+                       value, candidate_list(store, rows), len(rows))
 
 
 def edge_state(store, edge):
@@ -764,4 +821,6 @@ def verify(store, links=False, top=30):
                    "ok": integrity == "ok" and result["state"] == "CURRENT" and not problems and not parse_errors})
     if links:
         result["links"] = link_report(store, top)
+    import kbchecks
+    result.update(kbchecks.structure_warnings(store, top))   # 3.1.0: warnings only; "ok" above is unchanged
     return result

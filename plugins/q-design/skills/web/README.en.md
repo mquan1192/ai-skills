@@ -2,7 +2,7 @@
 
 # web: design, audit and polish web user interfaces
 
-A skill of the `design` plugin, version 2.1.0. Paths in this README are relative to the skill folder (`plugins/q-design/skills/web/`) unless stated otherwise.
+A skill of the `q-design` plugin, version 3.1.0. Paths in this README are relative to the skill folder (`plugins/q-design/skills/web/`) unless stated otherwise.
 
 ## 1. What it does, when to use it
 
@@ -61,7 +61,7 @@ Input: the project's frontend code, its tokens and design notes. Output: changes
 
 | Part | Detail | Source |
 |---|---|---|
-| Skill documents | `SKILL.md` + 28 files in `references/`, 11 in `patterns/`; 68 files in the skill folder in all | `plugins/q-design/README.en.md` |
+| Skill documents | `SKILL.md` + 28 files in `references/`, 11 in `patterns/`; 71 files in the skill folder in all | `plugins/q-design/README.en.md` |
 | Starter tokens (PROPOSED) | `tokens/`: `design-tokens.css` (CSS custom properties `--q-*`), `light.json`, `dark.json`, `semantic.json`, `motion.json`, `effects.json` / `effects.css`, `landing.css` | `tokens/` |
 | Examples | `examples/`: dashboard, landing and effects demos (HTML / CSS / JS), the theme controller `theme.js` (light / dark / system, saved in `localStorage`), `Sidebar.tsx`, `integration.md` (framework adapters) | `examples/` |
 | `ui_lint.py` | Static linter for `.css .html .htm .jsx .tsx .js .mjs .ts`; Python standard library (`argparse`, `os`, `re`, `sys`, `collections`); regex plus a light CSS reader, not a browser | `scripts/ui_lint.py` |
@@ -86,25 +86,25 @@ Input: the project's frontend code, its tokens and design notes. Output: changes
 
 Needs: Claude Code. Python 3.8+ only for the two scripts.
 
-**The `design` plugin alone** (`web` and `report` come together):
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
+**The `q-design` plugin alone** (`web`, `print` and the other skills of the plugin come together):
+1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v3.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-design@qkit`
 3. Open a new session. Check: type `/` and look for `q-design:web`; type `/q-design:web audit <css file or folder>` → Claude runs `ui_lint.py` and lists findings as `file:line QLnn`.
 
 **Folder install** (machines without plugins), from the plugin folder: `python setup/install.py --target <project>` (dry run), add `--apply`. Other options: `--uninstall`, `--rollback <stamp>`, `--list-backups`, `--adopt`, `--language vi|en|ja`. The installer copies the skill into `.claude/skills/design-web/`, writes the folder name into the `name:` line of the installed `SKILL.md`, and keeps the install record, backups and pending merges in `.design/`. It checks every file's SHA-256 against `MANIFEST.json` before writing (a mismatch stops it), never edits `CLAUDE.md` or `settings.json`, and needs no network.
 
-**With the other plugins**: the plugin calls and imports no other plugin's code. With `writing-style` installed, UI wording is decided by that plugin. The print tokens of `report` are copied from the light palette of `web`; a test keeps them equal.
+**With the other plugins**: the plugin calls and imports no other plugin's code. With `q-write` installed, UI wording is decided by that plugin. The print tokens of `print` are copied from the light palette of `web`; a test keeps them equal.
 
-**Portable package (Windows x64)**: `ai-skills-v2.1.0-portable.zip` holds an embedded Python 3.12 and the plugin zip; `install-all.cmd --target <project> design` (dry run), add `--apply` (root README).
+**Portable package (Windows x64)**: `qkit-v3.1.0-portable.zip` holds an embedded Python 3.12 and the plugin zip; `install-all.cmd --target <project> q-design` (dry run), add `--apply` (root README).
 
-**From version 1** (`setup/rename-map.json`): the version 1 web design skill (its old skill, bundle and folder names are in that table) → skill `web` of plugin `design`. The old command is gone; use `/q-design:web` (folder install: `/design-web`). State folder `.webdesign/` → `.design/`. The CSS class prefix `q-fx-*` and the custom properties `--q-*` stay, since they are names in your own code.
-- By hand (plugin README): remove version 1 with `python install.py --uninstall --apply` in the old zip folder, then install version 2.
-- Automatic: `setup/migrate.py` is in the plugin and has a profile for `design` (moves `.webdesign/` to `.design/`, places a redirect skill under the old name until 3.0.0): `python setup/migrate.py --target <project>` (dry run), add `--apply`.
+**From version 1** (`setup/rename-map.json`): the version 1 web design skill (its old skill, bundle and folder names are in that table) → skill `web` of plugin `q-design`. The old command is gone; use `/q-design:web` (folder install: `/design-web`). State folder `.webdesign/` → `.design/`. The CSS class prefix `q-fx-*` and the custom properties `--q-*` stay, since they are names in your own code.
+- By hand: remove version 1 with `python install.py --uninstall --apply` in the old zip folder, then install 3.1.0 fresh.
+- Automatic: go to 3.0.1 first with the `setup/migrate.py` of 3.0.1 (it moves `.webdesign/` to `.design/`), then to 3.1.0 ([UPGRADING](../../../../UPGRADING.en.md)). 3.1.0 does not move version 1 directly: its `setup/migrate.py` stops and writes nothing.
 
 ## 6. Configuration, limits, troubleshooting, tests
 
 ### Configuration
-The plugin has no key of its own for this skill. `.ai-skills.json` at the project root: `mode` (`team` changes nothing), `language` (only the installer's message language), `approver` (not used yet). Project design rules live in the design contract file (`examples/DESIGN-CONTRACT.template.md`), not in configuration.
+The plugin has no key of its own for this skill. `.qkit.json` at the project root: `mode` (`team` changes nothing), `language` (only the installer's message language), `approver` (not used yet). Project design rules live in the design contract file (`examples/DESIGN-CONTRACT.template.md`), not in configuration.
 
 ### Limits (`plugins/q-design/docs/limitations.md`)
 - All starter tokens, hover / focus / pressed values and all landing values are PROPOSED. Glass, blur and loop limits in `references/performance.md` are INFERRED starting points.

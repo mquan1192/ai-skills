@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # render: dựng video từ cảnh HTML
 
-Gói `q-video` · có từ phiên bản 3.0.1 · skill do mô hình tự gọi hoặc người dùng gõ · gói tắt mặc định
+Gói `q-video` · có từ phiên bản 3.1.0 · skill do mô hình tự gọi hoặc người dùng gõ · gói tắt mặc định
 
 ## 1. Skill làm gì, khi nào dùng
 

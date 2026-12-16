@@ -15,7 +15,7 @@
   },
   {
    "id": "inst",
-   "label": "/plugin install <plugin>@ai-skills"
+   "label": "/plugin install <plugin>@qkit"
   },
   {
    "id": "q2",

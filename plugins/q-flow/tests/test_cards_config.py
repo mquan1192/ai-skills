@@ -160,13 +160,13 @@ class Config(CardCase):
         p = core.Project(w)
         self.assertEqual((p.mode(), p.zones_mode(), p.rel("scripts"), p.rel("process_log"), p.approver()),
                          ("solo", "in-place", ".workflow/scripts", ".workflow/log", "owner"))
-        wf(P(w, ".ai-skills.json"), '{ "mode": "team", "approver": "pat" }')
+        wf(P(w, ".qkit.json"), '{ "mode": "team", "approver": "pat" }')
         p = core.Project(w)
         self.assertEqual((p.mode(), p.approver()), ("team", "pat"))
         wf(P(w, ".workflow/workflow.config.json"), '{ "schema": 2, "mode": "solo", "approver": "kim" }')
         p = core.Project(w)
         self.assertEqual((p.mode(), p.approver()), ("solo", "kim"), "the project config wins over the common file")
-        wf(P(w, ".ai-skills.json"), '{ "mode": ')
+        wf(P(w, ".qkit.json"), '{ "mode": ')
         self.assertEqual(core.Project(w).mode(), "solo", "an unreadable common file is ignored")
 
     def test_example_as_shipped(self):

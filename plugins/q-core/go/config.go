@@ -10,7 +10,22 @@ import (
 	"unicode/utf8"
 )
 
-const switchFile = "ai-skills.auto.json"
+// The names before 3.1.0 are read while the new file is missing (same rule as config.py / auto.py).
+const (
+	switchFile    = "qkit.auto.json"
+	oldSwitchFile = "ai-skills.auto.json"
+	commonFile    = ".qkit.json"
+	oldCommonFile = ".ai-skills.json"
+)
+
+// newOrOld: folder/name, or folder/old when only that file exists.
+func newOrOld(folder, name, old string) string {
+	path := filepath.Join(folder, name)
+	if before := filepath.Join(folder, old); !isFile(path) && isFile(before) {
+		return before
+	}
+	return path
+}
 
 var scopes = []string{"user", "project"}
 
@@ -80,9 +95,9 @@ type Effective struct {
 func effective(project string) Effective {
 	found := map[string]M{}
 	for _, scope := range scopes {
-		path := filepath.Join(claudeHome(), switchFile)
+		path := newOrOld(claudeHome(), switchFile, oldSwitchFile)
 		if scope == "project" {
-			path = filepath.Join(project, ".claude", switchFile)
+			path = newOrOld(filepath.Join(project, ".claude"), switchFile, oldSwitchFile)
 		}
 		data, _ := readJSONObject(path)
 		found[scope] = data
@@ -117,7 +132,7 @@ func effective(project string) Effective {
 var langPattern = regexp.MustCompile(`^(auto|[a-z]{2})\n?$`)
 
 func configLanguage(project string) string {
-	data, _ := readJSONObject(filepath.Join(project, ".ai-skills.json"))
+	data, _ := readJSONObject(newOrOld(project, commonFile, oldCommonFile))
 	if v, ok := data["language"]; ok {
 		if s, ok := v.(string); ok && langPattern.MatchString(s) {
 			return s

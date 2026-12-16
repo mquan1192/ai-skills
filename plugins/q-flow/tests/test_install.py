@@ -17,7 +17,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from flowtest import SAMPLE_CONFIG, need_lib, plugin_copy, rehash, write_file  # noqa: E402
 
-BEGIN = "<!-- BEGIN ai-skills:q-flow -->"
+BEGIN = "<!-- BEGIN qkit:q-flow -->"
 
 
 def files_under(folder):

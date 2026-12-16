@@ -12,7 +12,7 @@ Root README against .claude-plugin/marketplace.json (as before):
   count    a count of plugins written as a number before "gói" / "plugins" ("5 gói", "five plugins", "bốn gói")
            equals the number of plugins. Counts of something else take another noun ("4 zip gói", "4 plugin
            zips", "hai gói cả bộ" are not counts of plugins); "one / một" is never read as a count
-  version  every bundle or plugin file name with a version (ai-skills-v<x.y.z>, <plugin>-v<x.y.z>) and every
+  version  every bundle or plugin file name with a version (qkit-v<x.y.z>, <plugin>-v<x.y.z>) and every
            release tag (v<x.y.z>, <plugin>--v<x.y.z>) names the bundle version (metadata.version)
   Without --strict a difference is a warning; with --strict an error.
 
@@ -30,7 +30,7 @@ README limits (level of each from budget.json "readme.level": "warn" or "error")
               per heading
   version     "Phiên bản x.y.z" / "Version x.y.z" above the first "##" heading names the version: the root README
               metadata.version of marketplace.json, a plugin README the version of its plugin.json; file names
-              <plugin>-v<x.y.z> / ai-skills-v<x.y.z> in a plugin README name that version too
+              <plugin>-v<x.y.z> / qkit-v<x.y.z> in a plugin README name that version too
   Always warnings: the summary section of the root README (heading with summary_icon) has more than
   summary_max_words words; an SVG (docs/img/, plugins/*/docs/img/ or embedded) is larger than svg_max_bytes.
 --strict (tools/check.py --release): every check above is an error, except skill_size, which keeps its level.
@@ -79,7 +79,7 @@ def check_file(rep, path, label, names, version, strict):
     for name in names:
         if "`%s`" % name not in text:
             say("%s: plugin `%s` of marketplace.json is not named; add it (with backticks)" % (label, name))
-    versioned = re.compile(r"(?<![\w.-])(ai-skills|%s)(--?)v(%s)" % ("|".join(map(re.escape, names)), SEMVER))
+    versioned = re.compile(r"(?<![\w.-])(qkit|%s)(--?)v(%s)" % ("|".join(map(re.escape, names)), SEMVER))
     bare_tag = re.compile(r"(?<![\w./-])v(%s)\b" % SEMVER)
     for no, line in enumerate(lines, 1):
         for m in COUNT.finditer(line):
@@ -262,7 +262,7 @@ def check_head_version(lim, doc, expected, what):
 
 
 def check_file_versions(lim, doc, plugin, expected):
-    versioned = re.compile(r"(?<![\w.-])(ai-skills|%s)(--?)v(%s)" % (re.escape(plugin), SEMVER))
+    versioned = re.compile(r"(?<![\w.-])(qkit|%s)(--?)v(%s)" % (re.escape(plugin), SEMVER))
     for no, line in doc.prose:
         for m in versioned.finditer(line):
             if expected and m.group(3) != expected:

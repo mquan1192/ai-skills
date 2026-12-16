@@ -164,7 +164,9 @@ def make_v1(project, plugin):
 def run(plugin, project, *args, **hooks):
     """(exit code, output) of migrate main() of the plugin's copy, in-process (test hooks: fault, stop_after)."""
     lines = []
-    code = module(plugin).main(["--target", project, "--language", "en"] + list(args), out=lines.append, **hooks)
+    mod = module(plugin)
+    mod.RETIRED = False        # 3.1.0 sends a version 1 install to 3.0.1; these tests keep the code honest until 3.2.0
+    code = mod.main(["--target", project, "--language", "en"] + list(args), out=lines.append, **hooks)
     return code, "\n".join(str(x) for x in lines)
 
 
@@ -719,29 +721,23 @@ class LaterRuns(Base):
 
 
 
-class RedirectNames(unittest.TestCase):
-    """3.0.1: a version 1 redirect sends to the 3.0 name: the plugin name q-<package>:<skill>, or the folder the
-    folder install really writes ("folder" of the 3.0 row); never the 2.3 plugin name (kb:search) that 3.0 dropped."""
+class Retired(unittest.TestCase):
+    """3.1.0: a version 1 install is sent to 3.0.1 first; nothing is written."""
 
-    WANT = {
-        "q-kb": {"q-kb-search": ("/q-kb:search", "/kb-search"), "q-knowledgebase": ("/q-kb:index", "/kb-index"),
-                 "q-kb-ingest": ("/q-kb:update ingest", "/kb-update ingest")},
-        "q-flow": {"q-wf-card": ("/q-flow:card", "/flow-card")},
-        "q-write": {"q-writing-style": ("/q-write:edit", "/writing-style-check")},
-        "q-design": {"q-webdesign": ("/q-design:web", "/design-web")},
-    }
-
-    def test_version_1_redirects_name_the_3_0_skill(self):
-        for plugin, cases in self.WANT.items():
-            if plugin not in plugins():
-                continue
-            mod = module(plugin)
-            facts = mod.Facts(plugin, "3.0.1", mod.load_rows(plugin))
-            rows = dict((r["old"], r) for r in facts.skills)
-            for old, (plugin_cmd, folder_cmd) in cases.items():
-                with self.subTest(plugin=plugin, old=old):
-                    self.assertEqual(mod.new_command(rows[old], "plugin", facts.chain), plugin_cmd)
-                    self.assertEqual(mod.new_command(rows[old], "folder", facts.chain), folder_cmd)
+    def test_version_1_is_refused_and_nothing_is_written(self):
+        for plugin in plugins():
+            with self.subTest(plugin=plugin):
+                project = os.path.join(helpers.temp_dir(self), "project")
+                os.makedirs(project)
+                make_v1(project, plugin)
+                before = snapshot(project)
+                lines = []
+                mod = module(plugin)
+                mod.RETIRED = True
+                code = mod.main(["--target", project, "--language", "en", "--apply"], out=lines.append)
+                self.assertEqual(code, 2, lines)
+                self.assertIn("Upgrade to Q Kit 3.0.1 first", "\n".join(lines))
+                self.assertEqual(snapshot(project), before)
 
 
 if __name__ == "__main__":

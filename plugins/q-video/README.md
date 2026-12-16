@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-video: làm video từ văn bản, gồm kịch bản, cắt ghép, phụ đề và dựng từ HTML
 
-Phiên bản 3.0.1 · Apache License 2.0 · Một trong 11 gói của bộ Q Kit. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Gói này **tắt mặc định**: chỉ bật khi bạn làm video.
+Phiên bản 3.1.0 · Apache License 2.0 · Một trong 11 gói của bộ Q Kit. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Gói này **tắt mặc định**: chỉ bật khi bạn làm video.
 
 ## 🪪 Phiếu gói
 

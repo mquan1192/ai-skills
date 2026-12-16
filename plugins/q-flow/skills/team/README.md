@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # flow-team: quy tắc làm việc cho nhiều phiên AI
 
-Gói `flow` · phiên bản 2.1.0 · chỉ người dùng gõ mới gọi (`disable-model-invocation: true`) · chỉ dùng ở chế độ `team`
+Gói `q-flow` · phiên bản 2.1.0 · chỉ người dùng gõ mới gọi (`disable-model-invocation: true`) · chỉ dùng ở chế độ `team`
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -128,7 +128,7 @@ của `/q-flow:card`.
 
 **Chỉ gói `flow`, chế độ team.**
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `mquan1192/ai-skills`), rồi `/plugin install q-flow@qkit`.
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v3.1.0.zip`; từ GitHub: `mquan1192/ai-skills`), rồi `/plugin install q-flow@qkit`.
 2. Chạy bộ cài với chế độ team: `python <plugin>/setup/install.py --target <dự án> --mode team --init-data` (chạy thử),
    xem kế hoạch, thêm `--apply` để ghi. Bộ cài gộp khóa của `config/workflow.config.team.json` vào
    `.workflow/workflow.config.json`; giá trị đã có không bị ghi đè.
@@ -147,9 +147,9 @@ nếu không, tự kiểm 5 điểm: số và mã đúng, tách sự thật và 
 `references/confirm-and-qa.md`. Chạy `python setup/migrate.py --target <dự án>` (chạy thử) rồi `--apply`. Tên cũ còn
 gọi được qua skill chuyển hướng tới 3.0.0.
 
-**Gói portable.** Như `flow-card`: `ai-skills-v2.1.0-portable.zip` (Python 3.12.10 nhúng). Với một tên gói,
+**Gói portable.** Như `flow-card`: `qkit-v3.1.0-portable.zip` (Python 3.12.10 nhúng). Với một tên gói,
 `install-all.cmd` chuyển các tham số khác cho `setup\install.py`, nên dùng được
-`install-all.cmd --target <dự án> flow --mode team --init-data` (chạy thử), thêm `--apply` để ghi. Đặt `AI_SKILLS_PYTHON`
+`install-all.cmd --target <dự án> q-flow --mode team --init-data` (chạy thử), thêm `--apply` để ghi. Đặt `AI_SKILLS_PYTHON`
 để hook dùng Python này (`PORTABLE.txt` trong gói).
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử

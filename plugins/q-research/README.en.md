@@ -2,7 +2,7 @@
 
 # q-research: research with evidence, from local documents or the web, then compare and brief for a decision
 
-Version 3.0.1 · Apache License 2.0 · One of the independent plugins of the Q Kit bundle. Overview of the whole bundle: [root README](../../README.md) (in a zip: the README that comes with the zip files).
+Version 3.1.0 · Apache License 2.0 · One of the independent plugins of the Q Kit bundle. Overview of the whole bundle: [root README](../../README.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 

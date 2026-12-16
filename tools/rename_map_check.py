@@ -11,9 +11,6 @@ Usage: python tools/rename_map_check.py [--root <repo>] [--map <file>] [-q]
              later rows of the same plugin whose old name it is (q-kb-search -> kb-search -> kb:search), exists as a
              skill folder of that plugin; a chain never loops;
              no old skill name is still a skill folder
-  3.0 rename a plugin row (kb -> q-kb) names a plugin folder under its old or its new name. Until the folders are
-             renamed (plugins/q-kb/ missing, plugins/kb/ present) a skill row "<old plugin>:<skill>" of that plugin
-             names a skill folder that exists under the old plugin; after the rename the "skills" rule applies.
   due        a row whose remove_in is not later than the plugin's current version is reported: the redirect
              or old-name support must be removed in that release (and only then)
 Exit code: 0 = no error, 1 = at least one error.
@@ -27,7 +24,7 @@ import repo_lib  # noqa: E402
 
 KINDS = ("plugin", "skill", "hook", "command", "script", "tool", "config", "marker", "doc")
 PACKAGES = ("kb", "flow", "writing-style", "design", "review", "code",
-            # the plugins of 3.0 (Q Kit); rows of a renamed plugin carry its new name
+            # the plugins since 3.0 (Q Kit)
             "q-core", "q-kb", "q-flow", "q-write", "q-design", "q-review", "q-code", "q-lab", "q-motion", "q-video",
             "q-research")
 
@@ -67,11 +64,6 @@ def run(root, map_file=None, quiet=False):
     if not isinstance(entries, list) or not entries:
         rep.error("entries must be a non-empty list")
         return rep.finish(quiet)
-    # plugin renames: new plugin name -> old plugin name (kb -> q-kb)
-    renamed = dict((r.get("new"), r.get("old")) for r in entries if isinstance(r, dict) and r.get("kind") == "plugin"
-                   and r.get("since") and isinstance(r.get("new"), str) and r.get("new") == r.get("package"))
-    forward = dict((before, after) for after, before in renamed.items())
-    waiting = 0
     seen = set()
     for n, row in enumerate(entries, 1):
         where = "row %d" % n
@@ -104,17 +96,6 @@ def run(root, map_file=None, quiet=False):
             rep.error("%s: duplicate row %s %s %s" % (where, kind, pkg, old))
         seen.add(key)
         folder = plugins.get(pkg)
-        if kind == "plugin" and row.get("since") and new in renamed and not (folder or plugins.get(old)):
-            rep.error("%s: plugin %s: neither plugins/%s/ nor plugins/%s/ exists" % (where, old, old, new))
-        before = renamed.get(pkg) if not folder else None
-        if kind == "skill" and before and plugins.get(before) and isinstance(old, str):
-            waiting += 1
-            plugin, sep, skill = old.partition(":")
-            names = [s for s, _ in repo_lib.skill_dirs(plugins[before])]
-            if not sep or plugin != before:
-                rep.error("%s: old name %s must be %s:<skill> (the plugin before the rename)" % (where, old, before))
-            elif skill not in names:
-                rep.error("%s: old skill %s not found in plugins/%s/skills/" % (where, old, before))
         if kind == "skill" and folder:
             skills = [s for s, _ in repo_lib.skill_dirs(folder)]
             if skills:
@@ -125,16 +106,13 @@ def run(root, map_file=None, quiet=False):
                     rep.error("%s: new skill %s not found in plugins/%s/skills/" % (where, new, pkg))
                 if old in skills:
                     rep.error("%s: old skill %s still exists in plugins/%s/skills/" % (where, old, pkg))
-        # a row of a plugin renamed at 3.0 (kb -> q-kb) is due against the folder under the new name
-        due_folder = folder or plugins.get(forward.get(pkg))
-        if due_folder and rin:
+        if folder and rin:
             version = repo_lib.semver_tuple(
-                repo_lib.read_json(os.path.join(due_folder, ".claude-plugin", "plugin.json")).get("version"))
+                repo_lib.read_json(os.path.join(folder, ".claude-plugin", "plugin.json")).get("version"))
             if version and version >= rin:
                 rep.warn("%s: %s %s is due for removal in %s (plugin %s is at %s)" % (
                     where, kind, old, row.get("remove_in"), pkg, ".".join(map(str, version))))
-    extra = "; %d skill row(s) wait for the plugin folder rename" % waiting if waiting else ""
-    return rep.finish(quiet, "%d row(s)%s" % (len(entries), extra))
+    return rep.finish(quiet, "%d row(s)" % len(entries))
 
 
 def main(argv=None):

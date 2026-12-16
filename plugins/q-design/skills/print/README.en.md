@@ -2,15 +2,15 @@
 
 # report: printable reports, HTML and PDF, with a checker
 
-A skill of the `design` plugin, version 2.1.0 (the skill exists since 2.0.0). Paths in this README are relative to the skill folder (`plugins/q-design/skills/print/`) unless stated otherwise.
+A skill of the `q-design` plugin, version 3.1.0 (the skill exists since 2.0.0; old name `report`). Paths in this README are relative to the skill folder (`plugins/q-design/skills/print/`) unless stated otherwise.
 
 ## 1. What it does, when to use it
 
-`report` turns report content into one self-contained HTML file with print CSS and a PDF printed by the Edge, Chrome or Chromium already on the machine. Charts are static SVG drawn from a CSV file. A script checks the structure of the HTML and the PDF before hand-over. The skill decides how the report looks on paper: layout, page set-up, tables, charts, print CSS, export and checks. It does not write or edit the wording.
+`print` turns report content into one self-contained HTML file with print CSS and a PDF printed by the Edge, Chrome or Chromium already on the machine. Charts are static SVG drawn from a CSV file. A script checks the structure of the HTML and the PDF before hand-over. The skill decides how the report looks on paper: layout, page set-up, tables, charts, print CSS, export and checks. It does not write or edit the wording.
 
 | Part | Decided by |
 |---|---|
-| Wording, argument, content frame, how numbers read in a sentence, decimal marks per language | The writing skill (for example `writing-style`) when installed; otherwise plain, short sentences |
+| Wording, argument, content frame, how numbers read in a sentence, decimal marks per language | The writing skill (for example `q-write:edit`) when installed; otherwise plain, short sentences |
 | Placement on the page, cover / summary / sections / appendix, tables, figures, captions, page numbers, margins, breaks | This skill |
 | Colours, fonts, spacing | `tokens/report-tokens.json` |
 | Interactive dashboards, app screens, landing pages | The `web` skill (`/q-design:web`) |
@@ -24,7 +24,7 @@ Trigger examples (`plugins/q-design/evals/print.triggers.json`):
 | Install type | Command |
 |---|---|
 | Plugin | `/q-design:print [one-page\|status\|technical\|data\|chart\|pdf\|check] [file or topic]` |
-| Folder install | `/design-report …` (skill in `.claude/skills/design-report/`) |
+| Folder install | `/design-print …` (skill in `.claude/skills/design-print/`) |
 
 Examples (plugin README): `/q-design:print technical <topic>` · `/q-design:print chart hours.csv` · `/q-design:print check report.pdf`. With no argument the skill infers the mode from the request.
 
@@ -93,23 +93,23 @@ Other parts:
 
 Needs: Claude Code; Python 3.8+ for the scripts; Edge, Chrome or Chromium installed for PDF export.
 
-**The `design` plugin alone** (`report` and `web` come together):
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
+**The `q-design` plugin alone** (`print`, `web` and the other skills of the plugin come together):
+1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v3.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-design@qkit`
 3. Open a new session; type `/` and look for `q-design:print`.
 
-**Folder install**, from the plugin folder: `python setup/install.py --target <project>` (dry run), add `--apply`. The skill is copied into `.claude/skills/design-report/` (12 files) and called with `/design-report`. Install state lives in `.design/`; the installer checks SHA-256 against `MANIFEST.json` and never edits `CLAUDE.md` or `settings.json`. Remove: `--uninstall --apply`; undo: `--rollback <stamp>`.
+**Folder install**, from the plugin folder: `python setup/install.py --target <project>` (dry run), add `--apply`. The skill is copied into `.claude/skills/design-print/` (14 files) and called with `/design-print`. Install state lives in `.design/`; the installer checks SHA-256 against `MANIFEST.json` and never edits `CLAUDE.md` or `settings.json`. Remove: `--uninstall --apply`; undo: `--rollback <stamp>`.
 
-**With the other plugins**: no other plugin is needed. With `writing-style` installed, the report wording is decided by that plugin; this skill does not call it. Print colours come from the light palette of the `web` skill of the same plugin; a test keeps them equal.
+**With the other plugins**: no other plugin is needed. With `q-write` installed, the report wording is decided by that plugin; this skill does not call it. Print colours come from the light palette of the `web` skill of the same plugin; a test keeps them equal.
 
-**Portable package (Windows x64)**: `ai-skills-v2.1.0-portable.zip` holds an embedded Python 3.12 and the plugin zip; `install-all.cmd --target <project> design` (dry run), add `--apply`. A browser must still be on the machine.
+**Portable package (Windows x64)**: `qkit-v3.1.0-portable.zip` holds an embedded Python 3.12 and the plugin zip; `install-all.cmd --target <project> q-design` (dry run), add `--apply`. A browser must still be on the machine.
 
-**From version 1**: the skill is new in 2.0.0 and has no old name (`setup/rename-map.json` has no row for `report`). Just install version 2 of the `design` plugin.
+**From version 1**: the skill is new in 2.0.0 and version 1 has no such skill. A project still on version 1 goes to 3.0.1 first, then to 3.1.0 ([UPGRADING](../../../../UPGRADING.en.md)). From 2.x: `/design:report` becomes `/q-design:print`, and folder `design-report` becomes `design-print`.
 
 ## 6. Configuration, limits, troubleshooting, tests
 
 ### Configuration
-No configuration key of its own. The environment variable `REPORT_BROWSER` (browser path) can be set for `html_to_pdf.py`. `.ai-skills.json` (`mode`, `language`, `approver`) does not change how the skill works.
+No configuration key of its own. The environment variable `REPORT_BROWSER` (browser path) can be set for `html_to_pdf.py`. `.qkit.json` (`mode`, `language`, `approver`) does not change how the skill works.
 
 ### Limits (`plugins/q-design/docs/limitations.md` § 5)
 - Writes HTML and PDF only; DOCX and XLSX are planned for a later version; PowerPoint is not planned.
@@ -136,4 +136,4 @@ From the repository root:
 - `python -B plugins/q-design/tests/test_report.py`: skill structure, token sync with `web`, every `report_check.py` rule, `svg_chart.py`, PDF export when a browser is present. Without a browser the export tests are skipped with the reason printed; set `REPORT_SKIP_BROWSER=1` to skip them on purpose.
 - `python -B plugins/q-design/tests/test_install.py`: the installer.
 - `python tools/check.py`: every repository check.
-- Prompts for a manual activation check (against `web` and `writing-style`): `plugins/q-design/tests/report_triggers.json`, `plugins/q-design/evals/print.triggers.json`.
+- Prompts for a manual activation check (against `web` and `q-write`): `plugins/q-design/tests/report_triggers.json`, `plugins/q-design/evals/print.triggers.json`.

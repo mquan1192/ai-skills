@@ -9,7 +9,7 @@ Each mutant is a copy of the plugin in a temporary folder with one change in the
   no-fresh    a shell command that only names an old file also reminds
   no-limit    lines are no longer cut at 160 characters and the tables are not checked for length
   fixed-vi    the language setting is ignored (always vi)
-  shared-dir  the state folder is the same for every user again (<temp>/ai-skills/writing-style)
+  shared-dir  the state folder is the same for every user again (<temp>/qkit/writing-style)
   any-owner   the owner check of the state folder is removed
   follow-link a symlink in place of the state folder is followed
   guess-tmp   the state is written through a guessable temp name (no O_EXCL)
@@ -34,7 +34,7 @@ MUTANTS = {
                  ("MAX_LINE = 160", "MAX_LINE = 100000")],
     "fixed-vi": [("        language = config.resolve_language(cfg[\"language\"], prompt)\n",
                   "        language = \"vi\"\n")],
-    "shared-dir": [('"ai-skills-" + user_tag()', '"ai-skills"')],
+    "shared-dir": [('"qkit-" + user_tag()', '"qkit"')],
     "any-owner": [("    if uid is not None and info.st_uid != uid:\n", "    if False:\n")],
     "follow-link": [("    if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):\n",
                      "    if not os.path.isdir(path):\n")],

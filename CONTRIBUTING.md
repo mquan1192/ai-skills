@@ -35,7 +35,7 @@ Hãy dùng địa chỉ e-mail noreply của GitHub cho commit.
 
 | Thư mục | Nội dung |
 |---|---|
-| `.claude-plugin/marketplace.json` | Danh sách 6 gói của marketplace `ai-skills` |
+| `.claude-plugin/marketplace.json` | Danh sách 11 gói của marketplace `qkit` |
 | `plugins/<gói>/` | Mỗi gói tự đủ: skill, hook, bảng câu `i18n/`, `setup/`, README, CHANGELOG, `MANIFEST.json` |
 | `shared/` | Nguồn duy nhất của phần dùng chung (cấu hình, bảng câu, lõi cài đặt, doctor, trình bao hook, `migrate.py`); `tools/sync_shared.py` chép vào từng gói |
 | `tools/` | Công cụ kiểm và đóng gói cho người bảo trì; không nằm trong zip của từng gói |

@@ -95,7 +95,7 @@ Báo cáo cuối (ngôn ngữ của `language`): phiên bản mới · nguồn �
 Cần: Claude Code; Python 3.10+ có SQLite FTS5; `bash` cho hook (Windows: Git Bash).
 
 **Cài riêng gói `kb`**:
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v3.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-kb@qkit`
 3. Mở phiên mới trong thư mục dự án, gõ `/q-kb:update <dự án>/<phần>`. Skill cho xem kế hoạch cài (`--init-data`: chỉ đặt engine và cấu hình); bạn đồng ý thì mới ghi.
 
@@ -107,7 +107,7 @@ Bộ cài ghi trong dự án: `.qkb/engine/` (engine, script, bản chép hook, 
 
 **Cùng các gói khác**: không cần gói khác. Cài thêm gói khác không đổi cách skill ghi.
 
-**Gói portable (Windows x64)**: `ai-skills-v2.1.0-portable.zip` có Python 3.12 nhúng (SQLite FTS5) và zip của gói; `install-all.cmd --target <dự án> kb` (chạy thử), thêm `--apply`; `setx AI_SKILLS_PYTHON "<thư mục>\python\python.exe"`.
+**Gói portable (Windows x64)**: `qkit-v3.1.0-portable.zip` có Python 3.12 nhúng (SQLite FTS5) và zip của gói; `install-all.cmd --target <dự án> q-kb` (chạy thử), thêm `--apply`; `setx AI_SKILLS_PYTHON "<thư mục>\python\python.exe"`.
 
 **Chuyển từ bản 1** (`setup/rename-map.json`): các skill cũ (cập nhật, nạp, thêm, phát hành) gộp thành `kb-update` với các chế độ `ingest`, `add`, `publish`. Hai hook cũ đổi tên thành `kb_session.py` và `kb_guard.py`; hook nhắc in mỗi lượt của bản 1 bị bỏ.
 - Tự động: `python setup/migrate.py --target <dự án>` (chạy thử, in thay đổi), thêm `--apply`. Script sao lưu trước mỗi bước, đổi bản ghi cài bản 1 sang bản 2, chạy bộ cài bản 2, đặt skill chuyển hướng ở tên cũ (giữ đến 3.0.0), ghi `MIGRATE-REPORT.md`; `kb/` không bị đụng. Hoàn tác: `--rollback <mốc>`.

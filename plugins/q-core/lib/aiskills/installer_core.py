@@ -10,7 +10,8 @@ Rules:
   ``<state>/backup/<yyyyMMdd-HHmmss>/`` with ``backup-manifest.json`` (path, SHA-256 before / after, action);
   the copies are checked before anything is written.
 * Rollback. ``rollback`` puts every file back byte for byte and checks SHA-256; a file the run created is
-  deleted only while it is still exactly as created. A failure inside ``apply`` rolls back by itself.
+  deleted only while it is still exactly as created. A file the user changed after the run is first copied to
+  ``changed-after/`` in the backup folder. A failure inside ``apply`` rolls back by itself.
 * Never overwrite a file the user changed. Three-way check: SHA-256 in the install record, the file on disk,
   the new file. A changed file is kept; the new version goes to ``<state>/pending/`` for a manual merge.
 * A file that is not in the install record (a foreign file with the same name) stops the install unless
@@ -18,8 +19,8 @@ Rules:
 * ``settings.json``: only hook entries that call one of the package's own scripts and that the record lists
   are replaced; ``permissions.allow`` lines are added, and removed on uninstall only when the record says the
   installer added them. Everything else in the file stays as it is.
-* Text blocks (for example in ``CLAUDE.md``) live between ``<!-- BEGIN ai-skills:<package> -->`` and
-  ``<!-- END ai-skills:<package> -->``; only that part is replaced, and only when it is unchanged.
+* Text blocks (for example in ``CLAUDE.md``) live between ``<!-- BEGIN qkit:<package> -->`` and
+  ``<!-- END qkit:<package> -->``; only that part is replaced, and only when it is unchanged.
 * Running the same install twice gives "nothing to do" the second time.
 * ``apply`` first checks that the disk is still as the dry run saw it (every file the plan looked at, and
   ``settings.json``); when anything changed it stops and writes nothing.
@@ -45,9 +46,15 @@ RECORD = "install-record.json"
 BACKUP = "backup"
 PENDING = "pending"
 BACKUP_MANIFEST = "backup-manifest.json"
+CHANGED_AFTER = "changed-after"                   # in a backup: files the user changed after that run
 SETTINGS = ".claude/settings.json"
-BEGIN = "<!-- BEGIN ai-skills:%s -->"
-END = "<!-- END ai-skills:%s -->"
+BEGIN = "<!-- BEGIN qkit:%s -->"
+END = "<!-- END qkit:%s -->"
+OLD_BEGIN = "<!-- BEGIN ai-skills:%s -->"      # markers before 3.1.0: found, replaced by the new ones on update
+OLD_END = "<!-- END ai-skills:%s -->"
+OLDEST_UPGRADE = (2, 1, 0)                         # an older install goes to VIA_VERSION first
+NOT_UPGRADED = ((3, 0, 0),)                        # never released: to VIA_VERSION first as well
+VIA_VERSION = "3.0.1"
 
 # file operations
 ADD, UPDATE, SAME, KEEP_USER, FOREIGN, ADOPT, REMOVE, KEEP_ORPHAN = (
@@ -203,7 +210,7 @@ def write_bytes(path, data):
     folder = os.path.dirname(path)
     if folder and not os.path.isdir(folder):
         os.makedirs(folder)
-    tmp = path + ".ai-skills-tmp"
+    tmp = path + ".qkit-tmp"
     with open(tmp, "wb") as handle:
         handle.write(data)
     os.replace(tmp, path)
@@ -220,6 +227,15 @@ def read_record(target, package):
     if not isinstance(data, dict) or data.get("schema") != SCHEMA:
         raise InstallError("error.record_format", path=package.state_dir + "/" + RECORD)
     return data
+
+
+def too_old(version):
+    """True when an install of this version must be taken to VIA_VERSION first."""
+    match = re.match(r"^(\d+)\.(\d+)\.(\d+)", str(version or ""))
+    if not match:
+        return False
+    found = tuple(int(n) for n in match.groups())
+    return found < OLDEST_UPGRADE or found in NOT_UPGRADED
 
 
 def _record_files(record):
@@ -400,9 +416,14 @@ def dump_json(obj):
 
 def find_block(text, name):
     """(start, end, inner) of the package block in text, or None. end is after the END marker."""
-    begin, end = BEGIN % name, END % name
-    i = text.find(begin)
-    if i < 0:
+    marks = [(BEGIN % name, END % name), (OLD_BEGIN % name, OLD_END % name)]
+    if name.startswith("q-"):           # 2.x: the plugin had no "q-" yet (flow -> q-flow)
+        marks.append((OLD_BEGIN % name[2:], OLD_END % name[2:]))
+    for begin, end in marks:
+        i = text.find(begin)
+        if i >= 0:
+            break
+    else:
         return None
     j = text.find(end, i)
     if j < 0:
@@ -508,6 +529,9 @@ def plan_install(target, package, adopt=False):
     known = _record_files(record)
     users = _record_user(record)
     plan = Plan(target, package, record)
+    if record and too_old(record.get("version")) and not record.get("from_version_1"):
+        plan.block("blocked.too_old", package=package.name, version=record.get("version"),
+                   oldest=VIA_VERSION)
     new_dests = set()
     for src, dest in package.files:
         safe_join(target, dest)
@@ -651,7 +675,9 @@ def _plan_block(plan, rel, inner, recorded, created=False):
     else:
         cur = content_sha(found[2].encode("utf-8"))
         if inner is not None and cur == item["sha"]:
-            item["op"] = SAME
+            if not text.startswith(BEGIN % name, found[0]):     # same text under the markers before 3.1.0
+                item["op"] = UPDATE
+                item["data"] = put_block(text, name, inner).encode("utf-8")
         elif recorded is not None and cur != recorded:
             item["op"] = KEEP_USER
             item["sha"] = recorded
@@ -802,16 +828,50 @@ def build_record(plan, stamp, now=None):
             "blocks": blocks, "history": history[-20:]}
 
 
+def _keep_changed(target, package, stamp, entries):
+    """Copy every file the rollback would overwrite although it holds neither the old nor the installed bytes to
+    <backup>/changed-after/. Runs before the first write: an InstallError here leaves the project as it was. A copy
+    kept by an earlier rollback is never replaced (changed-after-2, ...). Returns [("saved", "path -> copy")]."""
+    saved = []
+    for entry in entries:
+        rel = entry["path"]
+        path = safe_join(target, rel)
+        if entry["before"] is None or not os.path.isfile(path):
+            continue
+        try:
+            data = read_bytes(path)
+            if sha256_bytes(data) in (entry["before"], entry["after"]):
+                continue
+            number = 1
+            while True:
+                copy_rel = "/".join([package.state_dir, BACKUP, stamp,
+                                     CHANGED_AFTER + ("-%d" % number if number > 1 else ""), rel])
+                copy = safe_join(target, copy_rel)
+                new = not os.path.lexists(copy)
+                if new:
+                    write_bytes(copy, data)
+                if os.path.isfile(copy) and read_bytes(copy) == data:
+                    break
+                if new:
+                    raise OSError("copy differs: " + copy_rel)
+                number += 1
+        except OSError as exc:
+            raise InstallError("error.keep_failed", path=rel, stamp=stamp, error=exc)
+        saved.append(("saved", "%s -> %s" % (rel, copy_rel)))
+    return saved
+
+
 def rollback(target, package, stamp):
-    """Undo one apply. Returns [(op, path)] with op "removed", "kept" (changed after install, left in place) or
-    "restored" (see describe_rollback); raises InstallError when a file cannot be restored."""
+    """Undo one apply. Returns [(op, path)] with op "saved" (changed after the install: the changed version is kept in
+    the backup folder, then the file is restored), "removed", "kept" (the run created it and it was changed later: left
+    in place) or "restored" (see describe_rollback); raises InstallError when a file cannot be kept or restored."""
     state_abs = safe_join(target, package.state_dir)
     backup_abs = os.path.join(state_abs, BACKUP, stamp)
     manifest_path = os.path.join(backup_abs, BACKUP_MANIFEST)
     if not re.match(r"^\d{8}-\d{6}(-\d+)?$", stamp) or not os.path.isfile(manifest_path):
         raise InstallError("error.no_backup", stamp=stamp)
     manifest = json.loads(read_bytes(manifest_path).decode("utf-8"))
-    done = []
+    done = _keep_changed(target, package, stamp, manifest["entries"])
     for entry in reversed(manifest["entries"]):
         rel = entry["path"]
         path = safe_join(target, rel)

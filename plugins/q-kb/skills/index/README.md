@@ -50,6 +50,7 @@ Luồng thường dùng (theo `skills/index/SKILL.md`):
 2. `STALE` → `qkb update --format json`. Chỉ khi chưa có chỉ mục mới dùng `qkb build`.
 3. Kiểm liên kết: `qkb verify --links --format json` → số `broken`, kèm file và dòng.
 4. Phụ thuộc, ảnh hưởng: `qkb related <node>`, `qkb impact <node>`, `qkb path <từ> <đến>` (`--depth`, mặc định 2).
+   Trang trung tâm và trang mồ côi: `qkb hubs`.
 5. Đổi phạm vi chỉ mục: `qkb init --dry-run`, sửa `.qkb/config.json`, rồi `qkb update`.
 6. Chỉ mục kiểu cũ: `qkb migrate --dry-run`, rồi `qkb migrate` (sao lưu trước).
 
@@ -57,7 +58,7 @@ Luồng thường dùng (theo `skills/index/SKILL.md`):
 Đầu ra: chỉ mục `.qkb/cache/index.sqlite3`; kết quả lệnh in ra màn hình (JSON hoặc text). Lệnh `backup` ghi bản sao vào `.qkb/backups/`; `export` ghi `.qkb/exports/graph.<json|graphml|mmd|html>`; bản HTML là trình xem đồ thị chạy offline (`engine/scripts/exports.py`).
 Skill không sửa trang KB nào.
 
-Mã thoát của `qkb.py` (`skills/index/references/commands.md`): 0 = xong (chỉ mục cũ được báo trong kết quả, không qua mã thoát); 1 = `verify` thấy lỗi; 2 = lỗi.
+Mã thoát của `qkb.py` (`skills/index/references/commands.md`): 0 = xong (chỉ mục cũ được báo trong kết quả, không qua mã thoát); 1 = `verify` thấy lỗi; 2 = lỗi; 3 = tên trùng (nhiều nút cùng tên); 4 = không thấy nút nào có tên đó. Mã 3 và 4 kèm danh sách `candidates` để chọn.
 
 ## 3. Công nghệ dùng
 
@@ -90,15 +91,15 @@ Mã thoát của `qkb.py` (`skills/index/references/commands.md`): 0 = xong (ch�
 Cần: Claude Code; Python 3.10+ có SQLite FTS5 (bản python.org có sẵn); `bash` cho hook (Windows: Git Bash).
 
 **Cài riêng gói `kb`** (skill này không cài riêng lẻ được; nó đi cùng gói):
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v3.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-kb@qkit`
 3. Mở phiên mới trong thư mục dự án, gõ `/q-kb:update <dự án>/<phần>`. Lần đầu, skill chạy thử bộ cài `setup/install.py --target . --init-data` và chỉ ghi khi bạn đồng ý. Bộ cài đặt `qkb.py` vào `.qkb/engine/`.
 
 **Cài kiểu thư mục** (máy không dùng plugin): từ bản tải về của gói, `python setup/install.py --target <dự án>` (chạy thử), thêm `--apply` để ghi. Skill nằm ở `.claude/skills/kb-index/`.
 
-**Cùng các gói khác**: gói `kb` không cần gói nào khác. Cài thêm `flow`, `writing-style`, `design` không đổi gì ở skill này. Tệp `.ai-skills.json` ở gốc dự án đặt chung `mode`, `language`, `approver` cho mọi gói.
+**Cùng các gói khác**: gói `kb` không cần gói nào khác. Cài thêm `flow`, `writing-style`, `design` không đổi gì ở skill này. Tệp `.qkit.json` ở gốc dự án đặt chung `mode`, `language`, `approver` cho mọi gói.
 
-**Gói portable (Windows x64)**: `ai-skills-v2.1.0-portable.zip` có kèm Python nhúng chính thức 3.12 của python.org (có SQLite FTS5) và zip của gói. Giải nén vào thư mục cố định, chạy `install-all.cmd --target <dự án> kb` (chạy thử), thêm `--apply`. Để hook dùng Python này: `setx AI_SKILLS_PYTHON "<thư mục>\python\python.exe"` (README gốc repo; `tools/package.py`).
+**Gói portable (Windows x64)**: `qkit-v3.1.0-portable.zip` có kèm Python nhúng chính thức 3.12 của python.org (có SQLite FTS5) và zip của gói. Giải nén vào thư mục cố định, chạy `install-all.cmd --target <dự án> q-kb` (chạy thử), thêm `--apply`. Để hook dùng Python này: `setx AI_SKILLS_PYTHON "<thư mục>\python\python.exe"` (README gốc repo; `tools/package.py`).
 
 **Chuyển từ bản 1**: skill cũ `q-knowledgebase` → `kb-index`. Engine chuyển từ `.claude/skills/` sang `.qkb/engine/`, vẫn tên `qkb.py`; file rule nạp sẵn `.claude/rules/q-knowledgebase.md` của bản 1 không còn (`setup/rename-map.json`, `CHANGELOG.md` 2.0.0). Chuyển tự động: `python setup/migrate.py --target <dự án>` (chạy thử), thêm `--apply`; hoàn tác `--rollback <mốc>`. Dữ liệu `kb/` không bị đụng.
 
@@ -131,8 +132,8 @@ Cố định: `network_enabled` false, `auto_modify_docs` false, `semantic_mode`
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| "Python 3.10+ required" | Cài Python 3.10+, hoặc dùng gói portable `ai-skills-v2.1.0-portable.zip`; chạy lại bộ cài với `--python <lệnh>` |
-| `doctor` báo `fts5_available: false` | Python không có SQLite FTS5: dùng bản python.org hoặc gói portable `ai-skills-v2.1.0-portable.zip`. Engine chuyển sang tìm dự phòng, chậm hơn |
+| "Python 3.10+ required" | Cài Python 3.10+, hoặc dùng gói portable `qkit-v3.1.0-portable.zip`; chạy lại bộ cài với `--python <lệnh>` |
+| `doctor` báo `fts5_available: false` | Python không có SQLite FTS5: dùng bản python.org hoặc gói portable `qkit-v3.1.0-portable.zip`. Engine chuyển sang tìm dự phòng, chậm hơn |
 | `status` trả `UNVERIFIED`, "Index missing" | Chưa có chỉ mục: `qkb init --dry-run`, rồi `qkb build` |
 | Claude Code hỏi quyền mỗi lần tra | Máy chỉ có `py -3`: cài lại với `--allow` (thêm dòng cho phép cho các lệnh đọc) |
 | Lỗi chung, mã thoát 2 | Thông báo không chứa nội dung nguồn; kiểm cấu hình, quyền ghi, file có phải UTF-8 không |

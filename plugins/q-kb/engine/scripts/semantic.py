@@ -5,14 +5,40 @@ import json
 
 from core import QError, REL_TYPES, ident, json_text, now, read_text, safe_path
 
+# 3.1.0: the proposer's own confidence, five fixed steps (rubric: skills/index/references/trust.md). Optional: proposals
+# written before 3.1.0 have none. It only orders the review list; it never approves or rejects anything.
+CONFIDENCE = {0.95: "stated", 0.85: "explicit", 0.75: "combined", 0.65: "indirect", 0.55: "weak"}
+
+
+SCORE = "PROPOSED"        # action of the row in `reviews` that holds the confidence of a proposal
+
+
+def split_score(proposal):
+    """(proposal without confidence, confidence or None). The stored payload and its ID stay exactly as 3.0.1 writes
+    them, so engine 3.0.1 still reads the proposal and keeps its approval after going back; the same relation with
+    another score keeps its ID and its review decision."""
+    return {k: v for k, v in proposal.items() if k != "confidence"}, proposal.get("confidence")
+
+
+def score_of(store, id_):
+    """Confidence given when the proposal was imported; None for a proposal without one."""
+    row = store.db.execute("SELECT rationale FROM reviews WHERE proposal_id=? AND action=? ORDER BY id LIMIT 1", (id_, SCORE)).fetchone()
+    try:
+        value = float(row["rationale"].partition("=")[2]) if row else None
+    except ValueError:
+        return None
+    return value if value in CONFIDENCE else None
+
 
 def validate(store, data):
     errors = []
     if not isinstance(data, dict):
         return {"state": "INVALID", "errors": ["Proposal must be an object"]}
     required = {"source", "target", "relation", "rationale", "evidence"}
-    if set(data) != required:
-        return {"state": "INVALID", "errors": ["Fields must be exactly source,target,relation,rationale,evidence"]}
+    if set(data) - {"confidence"} != required:
+        return {"state": "INVALID", "errors": ["Fields must be exactly source,target,relation,rationale,evidence (confidence is optional)"]}
+    if "confidence" in data and (type(data["confidence"]) is not float or data["confidence"] not in CONFIDENCE):
+        return {"state": "INVALID", "errors": ["confidence must be one of " + ", ".join("%.2f" % c for c in CONFIDENCE)]}
     if any(not isinstance(data[k], str) or not data[k].strip() for k in ("source", "target", "relation", "rationale")):
         return {"state": "INVALID", "errors": ["Identifiers, relation and rationale must be nonempty strings"]}
     if data["relation"] not in REL_TYPES or data["relation"] == "CONTAINS":
@@ -91,14 +117,20 @@ def import_proposals(store, file):
         result = validate(store, proposal)
         if result["state"] != "VALID":
             raise QError("Proposal rejected: " + "; ".join(result["errors"]))
-        prepared.append((ident("proposal", proposal), proposal))
-    ids = []
+        plain, score = split_score(proposal)
+        prepared.append((ident("proposal", plain), plain, score))
+    ids, existing = [], []
     with store.db:
-        for id_, proposal in prepared:
+        for id_, proposal, score in prepared:
+            if store.db.execute("SELECT 1 FROM proposals WHERE id=?", (id_,)).fetchone():
+                existing.append(id_)
+            elif score is not None:
+                store.db.execute("INSERT INTO reviews(proposal_id,at,action,reviewer,rationale) VALUES (?,?,?,?,?)",
+                                 (id_, now(), SCORE, "proposer", "confidence=%.2f" % score))
             store.db.execute("INSERT OR IGNORE INTO proposals VALUES (?,?,?,?,?,?,?,?)",
                              (id_, json_text(proposal), "PENDING", "VALID", None, None, now(), now()))
             ids.append(id_)
-    return {"ids": ids, "decision": "PENDING (existing decisions preserved)", "note": "No edge is added to the approved graph"}
+    return {"ids": ids, "existing": existing, "decision": "PENDING (existing decisions preserved)", "note": "No edge is added to the approved graph"}
 
 
 def conflicts(store, data):
@@ -153,6 +185,10 @@ def show(store, id_=None):
         # Never expose outdated coordinates/quotes as current evidence.
         if validation["state"] != "VALID":
             data["evidence"] = [{"path": e["path"], "hash": e["hash"], "start": None, "end": None, "quote": None, "source_status": "STALE"} for e in data["evidence"]]
-        results.append({"id": row["id"], "decision": row["decision"], "stored_validation": row["validation"],
+        score = score_of(store, row["id"])
+        results.append({"id": row["id"], "decision": row["decision"], "confidence": score,
+                        "confidence_label": CONFIDENCE.get(score), "stored_validation": row["validation"],
                         "current_validation": validation, "proposal": data, "conflicts": conflicts(store, json.loads(row["payload"]))})
+    # Highest confidence first; proposals without a score keep their old order (newest first) after the scored ones.
+    results.sort(key=lambda r: -(r["confidence"] or 0))
     return {"proposals": results, "note": "CLI records an asserted human decision; it does not authenticate reviewer identity"}

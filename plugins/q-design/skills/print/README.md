@@ -2,15 +2,15 @@ Tiếng Việt · [English](README.en.md)
 
 # report: báo cáo in được, HTML và PDF, có script kiểm
 
-Skill của gói `design`, phiên bản 2.1.0 (skill có từ bản 2.0.0). Đường dẫn trong README này tính từ thư mục skill (`plugins/q-design/skills/print/`), trừ khi ghi rõ khác.
+Skill của gói `q-design`, phiên bản 3.1.0 (skill có từ bản 2.0.0, tên cũ `report`). Đường dẫn trong README này tính từ thư mục skill (`plugins/q-design/skills/print/`), trừ khi ghi rõ khác.
 
 ## 1. Skill làm gì, khi nào dùng
 
-`report` biến nội dung báo cáo thành một file HTML tự chứa có CSS in, và một file PDF in bằng Edge, Chrome hoặc Chromium đã có trên máy. Biểu đồ là SVG tĩnh vẽ từ file CSV. Một script kiểm cấu trúc file HTML và PDF trước khi giao. Skill quyết báo cáo trông thế nào trên trang giấy: bố cục, khổ trang, bảng, biểu đồ, CSS in, xuất file, kiểm. Skill không viết hay sửa lời văn.
+`print` biến nội dung báo cáo thành một file HTML tự chứa có CSS in, và một file PDF in bằng Edge, Chrome hoặc Chromium đã có trên máy. Biểu đồ là SVG tĩnh vẽ từ file CSV. Một script kiểm cấu trúc file HTML và PDF trước khi giao. Skill quyết báo cáo trông thế nào trên trang giấy: bố cục, khổ trang, bảng, biểu đồ, CSS in, xuất file, kiểm. Skill không viết hay sửa lời văn.
 
 | Phần | Ai quyết |
 |---|---|
-| Lời văn, lập luận, khung nội dung, cách viết số trong câu, dấu thập phân theo ngôn ngữ | Skill viết (ví dụ `writing-style`) khi đã cài; nếu không, câu ngắn, đơn giản |
+| Lời văn, lập luận, khung nội dung, cách viết số trong câu, dấu thập phân theo ngôn ngữ | Skill viết (ví dụ `q-write:edit`) khi đã cài; nếu không, câu ngắn, đơn giản |
 | Vị trí trên trang, bìa / tóm tắt / các mục / phụ lục, bảng, hình, chú thích, số trang, lề, ngắt trang | Skill này |
 | Màu, font, khoảng cách | `tokens/report-tokens.json` |
 | Dashboard tương tác, màn hình ứng dụng, landing page | Skill `web` (`/q-design:web`) |
@@ -25,7 +25,7 @@ Ví dụ câu kích hoạt (`plugins/q-design/evals/print.triggers.json`):
 | Cách cài | Lệnh gọi |
 |---|---|
 | Plugin | `/q-design:print [one-page\|status\|technical\|data\|chart\|pdf\|check] [file hoặc chủ đề]` |
-| Cài kiểu thư mục | `/design-report …` (skill ở `.claude/skills/design-report/`) |
+| Cài kiểu thư mục | `/design-print …` (skill ở `.claude/skills/design-print/`) |
 
 Ví dụ (README của gói): `/q-design:print technical <chủ đề>` · `/q-design:print chart hours.csv` · `/q-design:print check report.pdf`. Không có tham số thì skill tự chọn chế độ theo yêu cầu.
 
@@ -94,23 +94,23 @@ Khác:
 
 Cần: Claude Code; Python 3.8+ cho script; Edge, Chrome hoặc Chromium đã cài để xuất PDF.
 
-**Cài riêng gói `design`** (cả `report` và `web` đi cùng gói):
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
+**Cài riêng gói `q-design`** (`print`, `web` và các skill khác của gói đi cùng nhau):
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v3.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-design@qkit`
 3. Mở phiên mới; gõ `/`, tìm `q-design:print`.
 
-**Cài kiểu thư mục**, từ thư mục gói: `python setup/install.py --target <dự án>` (chạy thử), thêm `--apply`. Skill được chép vào `.claude/skills/design-report/` (12 file), gọi bằng `/design-report`. Trạng thái cài nằm ở `.design/`; bộ cài đối chiếu SHA-256 với `MANIFEST.json`, không sửa `CLAUDE.md` hay `settings.json`. Gỡ: `--uninstall --apply`; hoàn tác: `--rollback <mã>`.
+**Cài kiểu thư mục**, từ thư mục gói: `python setup/install.py --target <dự án>` (chạy thử), thêm `--apply`. Skill được chép vào `.claude/skills/design-print/` (14 file), gọi bằng `/design-print`. Trạng thái cài nằm ở `.design/`; bộ cài đối chiếu SHA-256 với `MANIFEST.json`, không sửa `CLAUDE.md` hay `settings.json`. Gỡ: `--uninstall --apply`; hoàn tác: `--rollback <mã>`.
 
-**Cùng các gói khác**: không cần gói khác. Có `writing-style` thì lời văn báo cáo do gói đó quyết; skill này không gọi gói đó. Màu in lấy từ bảng màu sáng của skill `web` cùng gói; test giữ hai bên bằng nhau.
+**Cùng các gói khác**: không cần gói khác. Có `q-write` thì lời văn báo cáo do gói đó quyết; skill này không gọi gói đó. Màu in lấy từ bảng màu sáng của skill `web` cùng gói; test giữ hai bên bằng nhau.
 
-**Gói portable (Windows x64)**: `ai-skills-v2.1.0-portable.zip` có Python 3.12 nhúng và zip của gói; `install-all.cmd --target <dự án> design` (chạy thử), thêm `--apply`. Trình duyệt vẫn phải có sẵn trên máy.
+**Gói portable (Windows x64)**: `qkit-v3.1.0-portable.zip` có Python 3.12 nhúng và zip của gói; `install-all.cmd --target <dự án> q-design` (chạy thử), thêm `--apply`. Trình duyệt vẫn phải có sẵn trên máy.
 
-**Chuyển từ bản 1**: skill mới ở bản 2.0.0, không có tên cũ (`setup/rename-map.json` không có dòng cho `report`). Chỉ cần cài gói `design` bản 2.
+**Chuyển từ bản 1**: skill mới ở bản 2.0.0, bản 1 không có skill này. Dự án còn ở bản 1 thì lên 3.0.1 trước, rồi mới lên 3.1.0 ([UPGRADING](../../../../UPGRADING.md)). Từ bản 2.x: `/design:report` thành `/q-design:print`, thư mục `design-report` thành `design-print`.
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử
 
 ### Cấu hình
-Không có khóa cấu hình riêng. Có thể đặt biến môi trường `REPORT_BROWSER` (đường dẫn trình duyệt) cho `html_to_pdf.py`. `.ai-skills.json` (`mode`, `language`, `approver`) không đổi cách skill chạy.
+Không có khóa cấu hình riêng. Có thể đặt biến môi trường `REPORT_BROWSER` (đường dẫn trình duyệt) cho `html_to_pdf.py`. `.qkit.json` (`mode`, `language`, `approver`) không đổi cách skill chạy.
 
 ### Giới hạn (`plugins/q-design/docs/limitations.md` § 5)
 - Chỉ ghi HTML và PDF; DOCX và XLSX dự kiến ở bản sau; không có kế hoạch cho PowerPoint.
@@ -137,4 +137,4 @@ Từ gốc repo:
 - `python -B plugins/q-design/tests/test_report.py`: cấu trúc skill, token khớp với `web`, mọi quy tắc của `report_check.py`, `svg_chart.py`, xuất PDF khi có trình duyệt. Không có trình duyệt thì ca xuất PDF bị bỏ qua và in lý do; đặt `REPORT_SKIP_BROWSER=1` để bỏ qua có chủ đích.
 - `python -B plugins/q-design/tests/test_install.py`: bộ cài.
 - `python tools/check.py`: mọi bước kiểm của repo.
-- Câu thử kích hoạt bằng tay (so với `web` và `writing-style`): `plugins/q-design/tests/report_triggers.json`, `plugins/q-design/evals/print.triggers.json`.
+- Câu thử kích hoạt bằng tay (so với `web` và `q-write`): `plugins/q-design/tests/report_triggers.json`, `plugins/q-design/evals/print.triggers.json`.

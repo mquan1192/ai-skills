@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # present: dựng mạch bài thuyết trình, nội dung slide và lời nói
 
-Gói `writing-style` · có từ phiên bản 3.0.1 · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `team`
+Gói `q-write` · có từ phiên bản 3.0.1 · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `team`
 
 ## 1. Skill làm gì, khi nào dùng
 

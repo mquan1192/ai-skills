@@ -2,6 +2,22 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [3.1.0] - 2026-12-16
+
+### Added
+- Skill `liquid-glass`, only on request: a liquid glass look for floating controls, with a solid fallback for missing `backdrop-filter`, reduced transparency, more contrast and forced colours, and no movement under reduced motion. Path A (default): plain CSS and an optional SVG refraction script with a sample page (`assets/css/`), no package. Path B (experimental, not compiled or run): four React 19 + Tailwind CSS 4 components of Liquid Glass UI (MIT, Bilal Abdullah Gürşen) with their engine, included unchanged (`assets/react/`); other components only after the user agrees to an install. Not affiliated with Apple.
+- Tests `tests/test_liquid_glass.py`, red proof `tests/red_proof_liquid_glass.py`, trigger cases `evals/liquid-glass.triggers.json`; `evals/web.triggers.json` gains a frosted-glass case and a liquid-glass case per language.
+
+### Changed
+- Bundle version 3.1.0.
+- Skill `web` may suggest `liquid-glass` once, in one sentence, on landing pages, cards over images and floating bars; it never applies it. `references/glass.md` points to the new skill.
+- Skill `deck`: shorter description, same meaning.
+- READMEs of `web` and `print` name the common project file `.qkit.json` (before: `.ai-skills.json`), the 3.1.0 zip names and `q-design` in the portable command.
+- `THIRD-PARTY-NOTICES.md`: Liquid Glass UI and apple-design-skill with licence texts, the works named inside the included files with their MIT texts, a trademark note.
+
+### Fixed
+- `setup/install.py --rollback`: a file you changed after the install is first copied to `backup/<stamp>/changed-after/`, then restored. Before, the change was lost without a message.
+
 ## [3.0.1] - 2026-12-15
 
 ### Changed

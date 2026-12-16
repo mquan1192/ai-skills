@@ -2,9 +2,9 @@
 
 # ✍️ q-write: examples, settings, hook, scripts, context cost
 
-Detail page of the [plugin README](../README.en.md). Version 3.0.1.
+Detail page of the [plugin README](../README.en.md). Version 3.1.0.
 
-> Renamed in 3.0.0: plugin `writing-style` → `q-write`; `q-write:edit` → `q-write:edit`; the other skills `writing-style:<skill>` → `q-write:<skill>`. The old names stay as aliases until 3.1.0. Paths on this page are the folder paths in the plugin today (`skills/edit/` is the folder of `edit`).
+> Renamed in 3.0.0: plugin `writing-style` → `q-write`; `writing-style:check` → `q-write:edit`; the other skills `writing-style:<skill>` → `q-write:<skill>`. The aliases for the old names were removed in 3.1.0. Paths on this page are the folder paths in the plugin today (`skills/edit/` is the folder of `edit`).
 
 ## 🧭 What the plugin does
 
@@ -12,10 +12,10 @@ You ask Claude to write a report, answer a mail, translate a Japanese document i
 
 | Skill | Job | Checker | Rule codes |
 |---|---|---|---|
-| ✏️ `edit` | Edit, shorten, check wording; 9 modes (`polish`, `restructure`, `summarize`, `rewrite`, `humanize`, `plain`, `voice`, `audit`, `doc`) | `fact_check.py`, `lint_text.py`, `pptx_check.py` | 7 `lint_text` codes |
+| ✏️ `edit` | Edit, shorten, check wording; 9 modes (`polish`, `restructure`, `summarize`, `rewrite`, `humanize`, `plain`, `voice`, `audit`, `doc`) | `fact_check.py`, `lint_text.py`, `pptx_check.py` | 11 `lint_text` codes |
 | 🌐 `translate` (new) | Translate passages, mails, chats or whole files; structure and code kept | `translate_check.py` | T01–T10 |
 | ✉️ `mail` (new) | Write, reply to, check mails and chat messages | `mail_lint.py` | M01–M12 |
-| 📊 `report` (new) | Wording and section frame of reports, minutes, approval requests | `report_lint.py` | R01–R10 |
+| 📊 `report` (new) | Wording and section frame of reports, minutes, approval requests, release notes, migration guides | `report_lint.py` | R01–R10 |
 | 🎤 `present` (new) | Talk storyline, conclusion headlines, speaker notes | `storyline_check.py` | S01–S14 |
 | 📝 `digest` | Summaries, version comparisons, minutes; sources only | (uses `fact_check.py --mode summary`) | — |
 | 📖 `glossary` (new) | Build and check a glossary; check a translation against it | `glossary_check.py` | G01–G07, A01–A02 |
@@ -41,13 +41,13 @@ No command needed: when you ask for writing, editing or translation, Claude pick
 |---|---|
 | Claude Code plugin folder | 7 skills, hook `auto.py` (only records the plugin at session start), `i18n/` phrase tables, settings example. `style_remind.py` is still in the plugin but not registered |
 | Your project | Nothing. `.writing-style/style.config.json` and the `CLAUDE.md` block exist only if you add them |
-| `<Claude folder>/ai-skills/state/` | State of the `q-core` router: one JSON file per project, last 50 sessions (item keys, times, turn counters; never the prompt). `AI_SKILLS_STATE_DIR` moves it |
+| `<Claude folder>/qkit/state/` | State of the `q-core` router: one JSON file per project, last 50 sessions (item keys, times, turn counters; never the prompt). `AI_SKILLS_STATE_DIR` moves it |
 
 Install without the plugin system (portable bundle): `tools/portable/install_all.py` today copies only `skills/edit/` to `<project>/.claude/skills/writing-style-check/` and `skills/digest/` to `.claude/skills/digest/`. The five new skills are not in its copy list yet: copy the skill folder to `.claude/skills/<name>/` by hand and set `name:` in `SKILL.md` to the folder name. A copied install has no reminder line.
 
 ## ⚙️ All settings
 
-Copy `config/style.config.example.json` to `.writing-style/style.config.json` at the project root. `mode`, `language`, `approver` can also go in `.ai-skills.json` (shared by all plugins); the plugin's own file wins.
+Copy `config/style.config.example.json` to `.writing-style/style.config.json` at the project root. `mode`, `language`, `approver` can also go in `.qkit.json` (shared by all plugins); the plugin's own file wins.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -70,7 +70,7 @@ From 3.0.0 the plugin's hook runs only at `SessionStart`: `auto.py hook --plugin
 | `writing-prompt` | 3 | The request has a writing or translation keyword | First matching group wins: summary → `digest`; translate → `translate`; terms → `glossary`; mail → `mail`; other writing → `edit` |
 | `writing-file` | 6 | A `.md`, `.docx`, `.pptx`, `.xlsx`, `.html` file was just written; repeated once next turn if not checked | `edit` |
 
-The smaller number wins when several items match. Turn an item off: `auto.py off writing-prompt` (or say "auto status" in chat); switches live in `~/.claude/ai-skills.auto.json` (user) and `<project>/.claude/ai-skills.auto.json`, one scope saying `false` turns it off. The hook never blocks, never calls the network, stays silent on error or after 2 seconds. Router details: [q-core README](../../q-core/README.en.md).
+The smaller number wins when several items match. Turn an item off: `auto.py off writing-prompt` (or say "auto status" in chat); switches live in `~/.claude/qkit.auto.json` (user) and `<project>/.claude/qkit.auto.json`, one scope saying `false` turns it off. The hook never blocks, never calls the network, stays silent on error or after 2 seconds. Router details: [q-core README](../../q-core/README.en.md).
 
 ## 🧪 Checkers
 
@@ -91,7 +91,7 @@ The idea "a change needs a comparison point" (M08, R10, S14) comes from unslop (
 
 ## 🔌 With other plugins
 
-No dependency on other plugins. Boundaries: layout, PDF → `q-design:print`; slide files → `q-design:deck`; document review by severity → `q-review:doc`. Optional `CLAUDE.md` block (one pointer line): `templates/CLAUDE-fragment.md` (VI), `.en.md`, `.ja.md`, placed between `<!-- BEGIN ai-skills:writing-style -->` and `<!-- END ai-skills:writing-style -->`.
+No dependency on other plugins. Boundaries: layout, PDF → `q-design:print`; slide files → `q-design:deck`; document review by severity → `q-review:doc`. Optional `CLAUDE.md` block (one pointer line): `templates/CLAUDE-fragment.md` (VI), `.en.md`, `.ja.md`, placed between `<!-- BEGIN qkit:writing-style -->` and `<!-- END qkit:writing-style -->`.
 
 ## 📏 Context cost
 
@@ -105,11 +105,11 @@ Measured on 14/12/2026: `python -I -B tools/budget_check.py --plugin plugins/q-w
 | Reference files | 0 | each ≤ 8 KB, only the files needed (References table of each `SKILL.md`) |
 | Hook | 0 | The plugin only registers; reminder lines ≤ 200 characters come from the router |
 
-🔸 The descriptions total 1,671 characters, under the 1,800-character cap per plugin; the always-on descriptions of the whole set total 4,758, under the 5,000 cap. `edit` and `translate` exceed the `SKILL.md` size target (6,144 bytes, warning only). The common path of `edit` has exceeded the 24 KB cap since 2.2.0 (flow principles added). Real token counts with `/context` are not measured.
+🔸 The descriptions total 1,671 characters, under the 1,800-character cap per plugin; the always-on descriptions of the whole set total 4,908, under the 5,000 cap. `edit` and `translate` exceed the `SKILL.md` size target (6,144 bytes, warning only). The common path of `edit` has exceeded the 24 KB cap since 2.2.0 (flow principles added). Real token counts with `/context` are not measured.
 
 ## ⬆️ Upgrade and old names
 
-- 2.x → 3.0.0: new names in `shared/rename-map.json`; `/q-write:edit translate` → `/q-write:translate`. Old names keep working as aliases until 3.1.0.
+- 2.x → 3.0.0: new names in `shared/rename-map.json`; `/writing-style:check translate` → `/q-write:translate`. The aliases for the old names were removed in 3.1.0.
 - Version 1 (`writing-style-bundle`, skill `q-writing-style`, hook `stylewatch.py`) → version 2: `setup/rename-map.json`, `setup/migrate.py`.
 - General guide: [UPGRADING.en.md](../../../UPGRADING.en.md), history: [CHANGELOG.md](../CHANGELOG.md).
 
@@ -120,6 +120,6 @@ No network. Scripts only read; skills write only the files you ask for. The hook
 ## ✅ Tests, known limits
 
 - Test suite, from the repository root: `python -I -B -m unittest discover -s plugins/q-write/tests -p "test_*.py"`. On 14/12/2026: 261 tests, `OK (skipped=3)` (3 POSIX permission tests, skipped on Windows).
-- Red proof (`tests/red_proof_*.py`), each prints `red proof <name>: OK`: `fact_check` 12 mutants, `pptx_check` 15, `translate_check` 12, `mail_lint` 13, `report_lint` 12, `storyline_check` 11, `glossary_check` 13; `red_proof_files.py` and `red_proof_style_remind.py` pass too.
+- Red proof (`tests/red_proof_*.py`), each prints `red proof <name>: OK`: `fact_check` 12 mutants, `pptx_check` 15, `translate_check` 12, `mail_lint` 13, `report_lint` 12, `storyline_check` 11, `glossary_check` 13, `lint_text` 6 (`--steps` rules); `red_proof_files.py` and `red_proof_style_remind.py` pass too.
 - The three-language trigger cases in `evals/` run only with Claude Code (`tools/evals/trigger_eval.py`).
 - Limits: `fact_check.py` compares numbers, dates, times and codes only (not meaning; numbers in words are not read). `translate_check.py` reads Markdown and plain text only. `pptx_check.py` reads font and `lang` set on each run only and cannot measure real overflow. `mail_lint.py` thresholds (subject length, chat over 15 lines) are estimates. Japanese router keywords match as substrings.

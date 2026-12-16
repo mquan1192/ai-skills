@@ -54,7 +54,8 @@ board part <task> <PART> --session <name> --state todo|doing|waiting|review|done
     "stale": """stale   lists open tickets that wait too long: SENT > stale.sent_minutes (30); ACCEPTED / TAKEN-OVER with
 no file change in the card zones for > stale.accepted_hours (3). Skips RELEASED / CANCELLED cards. Local clock.""",
     "preload": """preload   read-only: bytes Claude Code loads every turn (CLAUDE.md, its @imports, .claude/rules/*.md without
-paths:) against preload.claude_md_warn_kb / claude_md_max_kb / total_max_kb. Exit 1 when a max is passed.""",
+paths:) against preload.claude_md_warn_kb / claude_md_max_kb / total_max_kb, and (when set; 0 = off) the lines of each
+file against claude_md_max_lines / import_max_lines / rule_max_lines. Exit 1 when a max is passed.""",
     "steplog": steplog.__doc__.split("\n", 1)[1],
     "trash": """trash move <path>... --reason "<why>" | list | restore <id> | purge [--days 7] [--dry-run]
 Moves files into <paths.trash>/<yyyyMMdd>/ with TRASH-LOG.md (cardflow/trash.py; see trash --help).

@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # ⚙️ q-core: gói nền của Q Kit, một router nhắc đúng lệnh cho mọi gói
 
-Phiên bản 3.0.1 · Apache License 2.0 · Gói nền của bộ Q Kit (mới ở 3.0.0). Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 3.1.0 · Apache License 2.0 · Gói nền của bộ Q Kit (mới ở 3.0.0). Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
@@ -12,7 +12,7 @@ Phiên bản 3.0.1 · Apache License 2.0 · Gói nền của bộ Q Kit (mới �
 | Hợp khi | Bạn dùng từ hai gói Q Kit trở lên; bạn muốn biết vì sao một dòng nhắc không hiện |
 | Không hợp khi | Bạn không muốn dòng nhắc tự động: không cài gói này, các gói khác vẫn chạy skill bình thường |
 | Tự chạy khi | Mỗi sự kiện: mở phiên, gửi prompt, sau khi dùng công cụ, lệnh Bash lỗi. 4 skill chỉ chạy khi bạn gõ |
-| Ghi vào đâu | File trạng thái `<claude home>/ai-skills/state/` (khóa mục, giờ, số lượt; không lưu prompt). Skill: không ghi gì |
+| Ghi vào đâu | File trạng thái `<claude home>/qkit/state/` (khóa mục, giờ, số lượt; không lưu prompt). Skill: không ghi gì |
 | Cần gì | Claude Code, Python 3.8 trở lên (chỉ thư viện chuẩn), `bash` (Windows: Git Bash) |
 
 | Skill | Gõ thử | Nhận được |
@@ -54,7 +54,7 @@ sequenceDiagram
     Note over rt: lỗi, quá 2 giây, sub-agent: im lặng, thoát 0
 ```
 
-**Công nghệ:** Python 3.8 thư viện chuẩn; luật nhắc là dữ liệu JSON (`lib/aiskills/auto.rules.json`); hook gọi qua `hooks/run-hook.sh` (bash). Router Go (`go/bin/q.exe`, 3.0.1): **Go chạy trước (thử nghiệm; red proof 24/24), Python dự phòng**. `q.exe` không nằm trong mã nguồn repo; zip `q-core` của bản phát hành kèm sẵn (Go 1.27.5, SHA-256 `642f40b649e1…` trong `SHA256SUMS.txt` và `lib/aiskills/gorouter.py`). Trên Windows, `hooks/run-hook.sh` kiểm SHA-256 và `q.exe --selftest` ở hook đầu tiên (ghi `go/bin/q.exe.ok`) rồi cho `q.exe` trả lời; thiếu `q.exe`, SHA-256 lạ, selftest hỏng hay `q.exe` lỗi khi chạy thì Python trả lời, không chặn gì. Máy có Go dựng lại bằng `go/build.ps1`. Trên máy đo (đang tải nặng), Go nhanh hơn Python gọi thẳng 1,3–2,1 giây mỗi sự kiện; số này chỉ để so tương đối.
+**Công nghệ:** Python 3.8 thư viện chuẩn; luật nhắc là dữ liệu JSON (`lib/aiskills/auto.rules.json`); hook gọi qua `hooks/run-hook.sh` (bash). Router Go (`go/bin/q.exe`, 3.0.1): **Go chạy trước (thử nghiệm; red proof 24/24), Python dự phòng**. `q.exe` không nằm trong mã nguồn repo; zip `q-core` của bản phát hành kèm sẵn (Go 1.27.5, SHA-256 `4b9d22b81f2a…` trong `SHA256SUMS.txt` và `lib/aiskills/gorouter.py`). Trên Windows, `hooks/run-hook.sh` kiểm SHA-256 và `q.exe --selftest` ở hook đầu tiên (ghi `go/bin/q.exe.ok`) rồi cho `q.exe` trả lời; thiếu `q.exe`, SHA-256 lạ, selftest hỏng hay `q.exe` lỗi khi chạy thì Python trả lời, không chặn gì. Máy có Go dựng lại bằng `go/build.ps1`. Trên máy đo (đang tải nặng), Go nhanh hơn Python gọi thẳng 1,3–2,1 giây mỗi sự kiện; số này chỉ để so tương đối.
 
 **Kỹ thuật chính** (mỗi ý kèm file nguồn):
 
@@ -62,7 +62,7 @@ sequenceDiagram
 2. 🔒 **Khóa sự kiện.** Router tạo file khóa theo phiên và mã sự kiện bằng `O_CREAT | O_EXCL`: q-core bật ở hai phạm vi, hoặc còn gói 2.x cài lẫn, thì tiến trình thứ hai thoát im lặng, vẫn chỉ một dòng (`auto.py`).
 3. 🎯 **Chín mục, số nhỏ thắng.** `kb-first` 1, `debug` 2, `writing-prompt` 3, `figure` 4, `review` 5, `writing-file` 6, `code-check` 7, `kb-fresh` 8, `context` 9. Nhiều mục cùng khớp thì lấy mục số nhỏ nhất; mục chỉ chạy khi gói của nó đã ghi tên; đã nhắc trong lượt thì không nhắc lại (`auto.py` `ITEMS`).
 4. 🧭 **Chuỗi thiết kế 10 bước.** Prompt có từ thiết kế mở chuỗi: mỗi lượt nhắc bước kế chưa làm (`[thiết kế k/10]`); bước xong khi skill được gọi hoặc file được ghi; chuỗi đóng sau `/clear` hoặc khi hết việc thiết kế (`auto_chain.py`, `auto.chain.json`).
-5. 🎚️ **Công tắc "tắt thắng".** Hai file `ai-skills.auto.json` (người dùng, dự án); một phạm vi ghi `false` là tắt; file thiếu hoặc hỏng tính là bật. Câu hỏi xem / đổi công tắc trong chat luôn có dòng trả lời (`auto.py on|off`).
+5. 🎚️ **Công tắc "tắt thắng".** Hai file `qkit.auto.json` (người dùng, dự án); một phạm vi ghi `false` là tắt; file thiếu hoặc hỏng tính là bật. Câu hỏi xem / đổi công tắc trong chat luôn có dòng trả lời (`auto.py on|off`).
 6. 🛡️ **Không bao giờ làm hỏng lượt.** Không chặn công cụ, không gọi mạng hay model, không in hay lưu prompt. Lỗi, quá 2 giây, sub-agent, gói thiếu: thoát 0, im lặng. Trạng thái theo băm đường dẫn dự án, giữ 50 phiên cuối.
 7. 🧪 **selftest trong tiến trình.** `auto.py selftest` chạy một vòng router trong thư mục tạm (ghi tên, một dòng, lặp lại thì im, đếm lượt), in số ms; `status` và `doctor` gọi nó. Lần chạy 14/12/2026: `selftest: OK 32.3 ms`.
 
@@ -101,11 +101,11 @@ Từ gốc repo, ngày 14/12/2026:
 
 | Nơi | Việc |
 |---|---|
-| `~/.claude/ai-skills.auto.json`, `<dự án>/.claude/ai-skills.auto.json` | Bật / tắt từng mục; tắt ở một phạm vi là tắt. Lệnh: `auto.py off <mục>`, `auto.py on all`, thêm `--scope project` cho phạm vi dự án |
+| `~/.claude/qkit.auto.json`, `<dự án>/.claude/qkit.auto.json` | Bật / tắt từng mục; tắt ở một phạm vi là tắt. Lệnh: `auto.py off <mục>`, `auto.py on all`, thêm `--scope project` cho phạm vi dự án |
 | `AI_SKILLS_STATE_DIR` | Đổi thư mục trạng thái |
 | `QKIT_ROUTER=python`, hoặc file `go/bin/q.exe.off` | Tắt router Go, chỉ dùng Python |
 
-Tên `ai-skills.auto.json`, `ai-skills/state/` giữ nguyên ở 3.0.0 để không phải di trú trạng thái.
+Từ 3.1.0 tên trạng thái là `qkit.auto.json`, `qkit/state/` (và `.qkit.json`, dòng `[qkit]`). Tên cũ (`ai-skills.auto.json`, `ai-skills/state/`) vẫn được đọc khi chưa có file mới; script cài đổi tên file trong dự án, file ở thư mục người dùng không bị đổi tên.
 
 ## 📏 Chi phí ngữ cảnh
 

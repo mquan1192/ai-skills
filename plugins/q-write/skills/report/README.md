@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # report: lời và khung mục của báo cáo, biên bản, tờ trình
 
-Gói `writing-style` · có từ phiên bản 3.0.1 · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `team`
+Gói `q-write` · có từ phiên bản 3.0.1 · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `team`
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -11,7 +11,7 @@ nguồn, văn phong đúng loại văn bản. Dàn trang, in HTML / PDF là vi�
 file nguồn là việc của `q-write:digest`.
 
 **Dùng khi** viết báo cáo kỹ thuật / kiểm thử, báo cáo tiến độ, biên bản từ ghi chú của mình, tờ trình hoặc 稟議書,
-hoặc soát một báo cáo có sẵn. Ví dụ (từ `evals/report.triggers.json`):
+ghi chú phát hành, hướng dẫn chuyển đổi bản, hoặc soát một báo cáo có sẵn. Ví dụ (từ `evals/report.triggers.json`):
 
 - "Viết báo cáo kết quả kiểm thử hiệu năng từ số liệu đính kèm: kết luận trước, có Nhận xét và Định hướng."
 - "Write an approval request for buying two more servers, comparing the options and costs."
@@ -19,7 +19,7 @@ hoặc soát một báo cáo có sẵn. Ví dụ (từ `evals/report.triggers.js
 
 | Cách cài | Lệnh gọi |
 |---|---|
-| Plugin (`/plugin install q-write@qkit`) | `/q-write:report report \| status \| minutes \| approval \| audit [file]` |
+| Plugin (`/plugin install q-write@qkit`) | `/q-write:report report \| status \| minutes \| approval \| release \| migration \| audit [file]` |
 
 ## 2. Cách hoạt động
 

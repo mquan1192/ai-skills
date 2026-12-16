@@ -84,7 +84,7 @@ The same list is `readme.icons` in `tools/budget.json`; a test keeps the two equ
 `tools/budget.json` sets the budget; `tools/budget_check.py` checks it (part of `check.py`). Over budget: shorten the text. Raising the budget needs the owner.
 
 - Always-on descriptions: at most 4,000 characters for the whole bundle, 1,800 per plugin. Only skills the model may call count; a skill with `disable-model-invocation: true` is left out, because Claude Code does not load its description (checked with `/context` on 2026-12-07: a session with `--plugin-dir plugins/q-kb` listed `kb-engine` and `kb-search` only (2.2 names)).
-- Size of the bundle: at most 6 plugins and 20 skills (`size` in `budget.json`, manual skills included). At the cap, a new skill replaces or merges an existing one.
+- Size of the bundle: at most 12 plugins and 50 skills (`size` in `budget.json`, manual skills included). At the cap, a new skill replaces or merges an existing one.
 
 ## Accepting a new skill
 

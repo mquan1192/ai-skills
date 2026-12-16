@@ -56,7 +56,8 @@ SECRET_RULES = [
 ]
 
 CFG_REL = ".workflow/workflow.config.json"
-COMMON_REL = ".ai-skills.json"
+COMMON_REL = ".qkit.json"
+OLD_COMMON_REL = ".ai-skills.json"    # name before 3.1.0
 CFG_HINT = "run the flow installer, or copy config/workflow.config.example.json to .workflow/workflow.config.json"
 # defaults = the example config; used only for keys the project config leaves out. A schema 1 file keeps old defaults.
 DEFAULT_PATHS = {"cards": "docs/cards", "process_docs": "docs/process", "roles_docs": "docs/process/roles",
@@ -549,7 +550,10 @@ class Project(object):
         # optional common file at the project root: only 'mode' and 'approver' are read from it, and only when the
         # project config leaves them out. An unreadable common file is ignored.
         self.common = None
-        cf = join(root, COMMON_REL)
+        self.common_rel = COMMON_REL
+        if not os.path.isfile(join(root, COMMON_REL)) and os.path.isfile(join(root, OLD_COMMON_REL)):
+            self.common_rel = OLD_COMMON_REL
+        cf = join(root, self.common_rel)
         if os.path.isfile(cf):
             try:
                 self.common = json.loads(read_text(cf))
@@ -575,7 +579,7 @@ class Project(object):
         """mode: project config, else the common file, else the default (schema 2: solo; schema 1: team)."""
         m, src = s(prop(self.cfg, "mode")), CFG_REL
         if not m:
-            m, src = s(prop(self.common, "mode")), COMMON_REL
+            m, src = s(prop(self.common, "mode")), self.common_rel
         if not m:
             return "team" if self.schema == 1 else "solo"
         m = m.strip().lower()

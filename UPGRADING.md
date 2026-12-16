@@ -2,9 +2,254 @@ Tiếng Việt · [English](UPGRADING.en.md)
 
 # Nâng cấp Q Kit (trước là ai-skills)
 
-Trang này chỉ cách lên bản mới nhất từ bản đang dùng, sao cho mỗi skill và mỗi hook chỉ còn một bản trong dự án. Tìm dòng của bạn ở bảng 1, làm theo mục mà dòng đó chỉ, rồi làm mục 6 "Sau khi nâng".
+Trang này chỉ cách lên bản mới nhất từ bản đang dùng, sao cho mỗi skill và mỗi hook chỉ còn một bản trong dự án. Đang dùng 2.1.0 đến 2.4.0 hoặc 3.0.1: chỉ cần mục "Lên 3.1.0" ngay dưới đây. Bản cũ hơn: tìm dòng của bạn ở bảng 1, làm theo mục mà dòng đó chỉ, rồi làm mục 6 "Sau khi nâng".
 
 Từ 2.2.0, cả bộ có một số phiên bản chung: mọi gói mang cùng số với bộ (ví dụ `kb` 2.2.1, `flow` 2.2.1). Số này ghi ở `metadata.version` của `.claude-plugin/marketplace.json` và trên tên zip của bản phát hành.
+
+## Lên 3.1.0
+
+Nâng thẳng lên 3.1.0 được từ ai-skills 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0 và từ Q Kit 3.0.1; máy chưa cài gì thì cài mới. Không cần cài 3.0.1 ở giữa. Có hai cách: đưa Claude một link git, hoặc tự chạy `upgrade.ps1`. Cả hai đều chạy thử trước, sao lưu trước khi ghi và có lệnh quay lại.
+
+Sau khi nâng chỉ còn tên mới: tên 2.x không còn gọi được (mục "Tên cũ và tên mới"). 3.1.0 có bốn thay đổi phá vỡ, xem cuối mục.
+
+### Cách 1: đưa Claude một link git
+
+1. Mở một phiên Claude Code trong dự án.
+2. Dán câu sau (cùng câu với trang `UPGRADE-WITH-CLAUDE.md` ở gốc repo Q Kit):
+
+   ```text
+   Đọc https://github.com/mquan1192/ai-skills/blob/main/UPGRADE-WITH-CLAUDE.md và nâng Q Kit trong dự án này lên bản mới nhất.
+   ```
+3. Claude lấy bản mới về một thư mục riêng ngoài dự án, chạy thử và báo sẽ đổi gì. Chưa có gì bị ghi ở bước này.
+4. Bạn đồng ý thì Claude nâng. Với gói cài bằng `claude plugin`, Claude đưa lệnh `-Apply` cho bạn: đóng Claude Code, rồi tự chạy lệnh đó trong terminal.
+5. Dự án cài bằng script: chạy các lệnh `claude plugin` mà Claude đưa, để Claude Code nhận bản mới (mục "Cho Claude Code nhận bản mới").
+6. Mở phiên mới và làm mục "Kiểm sau khi nâng".
+
+### Cách 2: tự chạy `upgrade.ps1`
+
+Script tự nhận bản đang dùng và kiểu cài, rồi gọi đúng script cài. Trong thư mục Q Kit 3.1.0, thay `<dự án>` bằng đường dẫn thư mục dự án.
+
+1. Chạy thử (không ghi gì):
+
+   ```powershell
+   pwsh -NoProfile -File tools\install\upgrade.ps1 -Target '<dự án>'
+   ```
+
+   Dòng cuối phải bắt đầu bằng `KET QUA: DRYRUN OK`; các dòng trước đó cho biết sẽ đổi gì. Nếu thấy dòng `CANH BAO` về file đã sửa trong thư mục bản cũ: file đó không bị chép đè; ghi lại để tự gộp sau.
+2. Nâng:
+
+   ```powershell
+   pwsh -NoProfile -File tools\install\upgrade.ps1 -Target '<dự án>' -Apply
+   ```
+
+   Dòng cuối phải bắt đầu bằng `KET QUA: NANG OK 3.1.0`; dòng này kèm lệnh quay lại.
+3. Dự án cài bằng script: làm mục "Cho Claude Code nhận bản mới" ngay dưới các bước này.
+4. Mở một phiên Claude Code mới trong dự án, rồi làm mục "Kiểm sau khi nâng".
+
+**Cho Claude Code nhận bản mới (chỉ kiểu cài bằng script).** Script chép gói và sửa `settings.json`, nhưng không tự chạy lệnh `claude plugin`. Nếu `upgrade.ps1` in danh sách lệnh `claude plugin` ngay trước dòng `KET QUA: NANG OK`, chạy đúng các lệnh đó. Nếu không in, chạy các lệnh sau trong thư mục dự án:
+
+```powershell
+claude plugin marketplace add '<dự án>\.claude\qkit\v3.1.0' --scope project
+```
+
+Rồi với từng gói đang bật, chạy một trong hai lệnh:
+
+- Nâng từ 3.0.1: `claude plugin update <gói>@qkit --scope project`
+- Nâng từ 2.x hoặc cài mới: `claude plugin install <gói>@qkit --scope project`, kể cả với `q-core`
+
+Không dùng `claude plugin marketplace remove`: lệnh đó gỡ gói ở mọi dự án và xóa tùy chọn, dữ liệu của gói.
+
+| Mã thoát | Nghĩa | Việc cần làm |
+|---|---|---|
+| 0 | Xong, hoặc chạy thử đạt | Sang bước tiếp theo |
+| 1 | Điều kiện không đạt; chưa ghi gì | Đọc dòng `DUNG` |
+| 3 | Lỗi giữa chừng | Chạy lệnh rollback mà script in ra |
+
+Dự án có nhiều kiểu cài cùng lúc: script làm lần lượt từng kiểu. Lỗi ở kiểu nào thì script dừng ở đó và in lệnh rollback.
+
+Bốn điều cần biết trước khi thêm `-Apply`:
+
+- **Dự án chưa có Q Kit:** thêm `-Fresh` để cài mới. Không có `-Fresh`, script dừng ở mã thoát 1.
+- **Thư mục sao lưu:** mặc định là `qkit-upgrade-stash` cạnh thư mục Q Kit 3.1.0 (thư mục con `i3\`, `cli\`), nằm ngoài dự án. Kiểu chép thư mục lưu file ngay trong dự án (mục "Trước khi bắt đầu"). Mỗi lần `-Apply` cần một thư mục sao lưu chưa có; đã có thì script dừng ở mã thoát 1. Khi đó quay lại lần nâng trước bằng `-Rollback -Apply`, hoặc thêm `-Stash <thư mục mới ngoài dự án>`.
+- **Gói cài bằng `claude plugin`:** lần chạy thử chạy bình thường, còn `-Apply` sửa cấu hình Claude Code. Đóng Claude Code trước, rồi tự chạy lệnh `-Apply` trong terminal.
+- **Gói 2.x cài từ kho git, marketplace đã được làm mới:** khi kho git đã lên 3.1.0, lệnh `claude plugin marketplace update ai-skills` làm các gói 2.x báo `failed to load` trong `claude plugin list`, và skill 2.x không gọi được. Cấu hình và dữ liệu của gói còn nguyên. Chạy `upgrade.ps1` như trên: script nâng được từ trạng thái này, kể cả khi bạn đã cài thêm `q-core@ai-skills`. Chưa kiểm: Claude Code có tự làm mới marketplace khi khởi động hay không.
+
+### Bản đang dùng và script được gọi
+
+| Dự án đang có | Script cài |
+|---|---|
+| Chưa có ai-skills hay Q Kit | `install-i3.ps1 -From fresh`; với `upgrade.ps1` phải thêm `-Fresh` |
+| Q Kit 3.0.1 cài bằng script | `install-i3.ps1 -From 3.0.1` |
+| ai-skills 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1 hoặc 2.4.0 cài bằng script: marketplace `ai-skills` trong `.claude/settings.json` của dự án trỏ vào một thư mục (zip đã giải nén, hoặc `.claude/ai-skills/v2.3.1`) | `install-i3.ps1 -From <bản>` |
+| Gói `@qkit` 3.0.1 hoặc `@ai-skills` 2.x thêm bằng `claude plugin marketplace add` (marketplace là thư mục hoặc git) | `install-cli.ps1` |
+| ai-skills 2.1.0 đến 2.4.0 cài kiểu chép thư mục | `plugins/<gói>/setup/install.py` |
+| Bản 1, 2.0.x hoặc 3.0.0 | Không nâng thẳng được: script dừng ở mã thoát 1 và không ghi gì. Lên 3.0.1 trước theo mục "Lên 3.0.1", rồi làm lại mục này |
+
+`upgrade.ps1` tự chọn dòng; `install-i3.ps1 -From auto` (mặc định) cũng tự nhận. Mã migrate bản 1 vẫn nằm trong gói 3.1.0 và bỏ ở 3.2.0.
+
+### Trước khi bắt đầu
+
+- Máy Windows có PowerShell 7 (`pwsh`); cách 1 cần thêm Git; kiểu chép thư mục cần Python 3.10 trở lên. Với gói cài bằng `claude plugin`: cần PowerShell 7.2 trở lên (kiểm bằng `pwsh --version`), và lệnh `claude` chạy được trong PowerShell; thiếu thì script dừng và in cách làm tay. macOS và Linux: lệnh tay nằm trong `UPGRADE-WITH-CLAUDE.md`, chưa thử.
+- Đóng mọi phiên Claude Code đang mở trong dự án (cách 1: chỉ giữ phiên đang nâng). Gói cài bằng `claude plugin`: đóng hẳn Claude Code trước khi chạy `-Apply`.
+- Thư mục Q Kit 3.1.0 là thư mục **mới**: clone repo, hoặc giải nén `qkit-v3.1.0.zip`. Không đè lên thư mục bản cũ.
+- Không cần tự sao lưu file cài: script sao lưu mọi file trước khi ghi. Kiểu cài bằng script và bằng `claude plugin`: `upgrade.ps1` lưu vào `qkit-upgrade-stash` cạnh thư mục Q Kit 3.1.0. Kiểu chép thư mục: file nằm trong dự án, ở `.qkb\backup\<mốc>\`, `.workflow\backup\<mốc>\` hoặc `.design\backup\<mốc>\`; không xóa các thư mục này khi còn muốn quay lại. Khi chạy riêng từng script, `install-i3.ps1` lưu vào `qkit-i3-stash` cạnh thư mục Q Kit 3.1.0 và `install-cli.ps1` lưu vào `qkit-cli-stash` trong thư mục cấu hình Claude Code. Bản sao lưu có thể chứa khóa hoặc token nằm trong `settings.json` của bạn: không chia sẻ và không đưa vào git các thư mục đó.
+- Dự án có KB: chạy `qkb backup` trước (mục "Dữ liệu KB khi nâng cấp").
+
+### Chạy riêng từng script
+
+Dùng khi muốn tự chọn kiểu cài thay cho `upgrade.ps1`. Mỗi lệnh dưới đây là chạy thử; thêm `-Apply` (`install.py`: `--apply`) để ghi.
+
+**Cài bằng script (`install-i3.ps1`)**
+
+```powershell
+pwsh -NoProfile -File tools\install\install-i3.ps1 -Target '<dự án>'
+```
+
+Dòng cuối của lần chạy thử phải là `KET QUA: DRYRUN OK`. Khi cài, script đặt 3.1.0 vào `.claude\qkit\v3.1.0`, để nguyên thư mục bản cũ, giữ gói đang bật và router đã chọn (`go/bin/q.exe.off` giữ nguyên), đổi tên các file trạng thái `ai-skills.*` sang `qkit` (mục "Thay đổi phá vỡ"). Sau đó cho Claude Code nhận thư mục mới: làm mục 5 của `tools\install\README.md`.
+
+**Cài bằng `claude plugin` (`install-cli.ps1`)**
+
+```powershell
+pwsh -NoProfile -File tools\install\install-cli.ps1
+```
+
+Script chạy các lệnh `claude plugin` thay cho bạn, ở mọi dự án đang dùng gói `@qkit` hoặc `@ai-skills`. Khóa `<gói>@ai-skills` đổi thành `q-<gói>@qkit`; gói đang bật vẫn bật, gói đang tắt vẫn tắt. Lệnh gỡ marketplace của CLI xóa tùy chọn và dữ liệu của gói, nên script sao lưu hai phần này trước và trả lại sau khi cài.
+
+Marketplace là kho git: script giữ nguyên kho git đó và lấy bản mới từ chính kho, nên kho phải đã lên 3.1.0. Script chỉ biết kho chưa lên bản mới sau khi đã gỡ gói cũ: khi đó script dừng ở mã thoát 3 và in lệnh rollback. Rollback trả lại đủ gói, tùy chọn và dữ liệu, không cần lệnh `claude`.
+
+Muốn chuyển từ kho git sang thư mục Q Kit 3.1.0, thêm `-UseFolder`:
+
+```powershell
+pwsh -NoProfile -File tools\install\install-cli.ps1 -UseFolder
+```
+
+Sau đó giữ nguyên thư mục Q Kit 3.1.0, vì Claude Code đọc gói từ đó. Marketplace ghim ở một nhánh hoặc tag cũng cần `-UseFolder`; thiếu thì script dừng ở mã thoát 1. `upgrade.ps1` không có tham số này.
+
+**Cài kiểu chép thư mục (`install.py`)**
+
+```
+python plugins/<gói>/setup/install.py --target <dự án>
+```
+
+Chạy cho từng gói đang cài kiểu này (ví dụ `q-kb`).
+
+### Tên cũ và tên mới
+
+Tên 2.x không còn gọi được sau khi nâng, và không có skill chuyển hướng. Marketplace `ai-skills` thành `qkit`; mỗi gói thêm tiền tố `q-`; lệnh gọi skill đổi theo tên gói.
+
+| Gói cũ | Gói mới | Lệnh mới | Ghi chú |
+|---|---|---|---|
+| `kb` | `q-kb` | `/q-kb:search`, `:update`, `:index`, `:request` | Tên skill giữ nguyên |
+| `flow` | `q-flow` | `/q-flow:card`, `:lead`, `:team` | Tên skill giữ nguyên |
+| `writing-style` | `q-write` | `/q-write:edit`, `:digest` | `check` đổi thành **`edit`** |
+| `design` | `q-design` | `/q-design:web`, `:chart`, `:diagram`, `:print` | `report` đổi thành **`print`** |
+| `review` | `q-review` | `/q-review:design`, `:code` | Tên skill giữ nguyên |
+| `code` | `q-code` | `/q-code:change`, `:debug`, `:script` | Tên skill giữ nguyên |
+
+Dự án đang ở 2.1.0 đến 2.2.1 còn dùng tên dài hơn:
+
+| Tên 2.1–2.2 | Tên 2.3–2.4 | Tên 3.1.0 |
+|---|---|---|
+| `kb:kb-search`, `kb:kb-update`, `kb:kb-request` | `kb:search`, `kb:update`, `kb:request` | `/q-kb:search`, `/q-kb:update`, `/q-kb:request` |
+| `kb:kb-engine` | `kb:index` | `/q-kb:index` |
+| `flow:flow-card`, `flow:flow-lead`, `flow:flow-team` | `flow:card`, `flow:lead`, `flow:team` | `/q-flow:card`, `/q-flow:lead`, `/q-flow:team` |
+| `writing-style:writing-style` | `writing-style:check` | `/q-write:edit` |
+| `code:tool` | `code:script` | `/q-code:script` |
+
+Ba điểm dễ nhầm:
+
+1. `/q-write:report` là skill viết lời và khung báo cáo. Skill in báo cáo ra PDF trước đây tên `design:report`, nay là `/q-design:print`.
+2. Lệnh `/writing-style:check translate` không còn. Việc dịch dùng `/q-write:translate`.
+3. Khóa bật gói trong file settings đổi từ `<gói>@ai-skills` sang `q-<gói>@qkit` (ví dụ `kb@ai-skills` → `q-kb@qkit`). Script cài đổi giúp.
+
+Cài kiểu chép thư mục: thư mục skill giữ tên 2.x (`kb-search`, `flow-card`, `design-web`, `writing-style-check`); chỉ `design-report` thành `design-print`.
+
+### Dữ liệu KB khi nâng cấp
+
+Nâng lên 3.1.0 từ 2.1.0–2.4.0 hoặc từ 3.0.1 không sửa trang KB nào và không đổi lược đồ chỉ mục (lược đồ là 2 ở mọi bản từ 2.1.0). Không cần chạy `qkb migrate` hay `qkb build`.
+
+| Dữ liệu | Khi nâng hoặc lùi |
+|---|---|
+| Trang trong `kb/`, `.qkb/config.json` | Giữ nguyên |
+| `kb.config.json` | Nâng: giá trị của bạn giữ nguyên; kiểu chép thư mục có thể ghi lại file. Lùi: nếu lần nâng đã ghi lại file thì file trở về bản trước khi nâng, phần bạn sửa sau đó có bản sao (mục "Quay lại bản cũ") |
+| Đề xuất quan hệ, quyết định duyệt, lịch sử (trong `.qkb/cache/index.sqlite3`) | Giữ nguyên |
+| Phần còn lại của chỉ mục | Dùng tiếp được ngay; dựng lại được từ trang KB |
+| `.qkb/backups/`, `.qkb/proposals/` | Giữ nguyên |
+
+1. Trước khi nâng, sao lưu chỉ mục: `qkb backup`. Bản sao nằm trong `.qkb/backups/`. Đề xuất và quyết định duyệt chỉ có trong chỉ mục, nên đừng xóa file `index.sqlite3`.
+2. Nâng theo cách 1 hoặc cách 2 ở trên.
+3. Chạy `qkb status`: kết quả phải là `CURRENT` nếu trước khi nâng cũng là `CURRENT`.
+
+**Quay lại bản cũ:** trang KB và chỉ mục giữ nguyên, kể cả đề xuất có điểm tin cậy; bản cũ chỉ không hiện điểm đó. Nếu đã thêm khóa `page_frontmatter` vào `.qkb/config.json` thì xóa khóa này trước khi lùi, vì 3.0.1 không nhận khóa lạ và sẽ dừng với lỗi.
+
+**Chỉ mục rất cũ (engine 2.0.0):** lệnh `qkb` dừng và nhắc chạy `qkb migrate`. Lệnh này sao lưu trước, giữ đề xuất, quyết định duyệt và lịch sử, rồi dựng lại phần còn lại. Nếu hỏng giữa chừng, chỉ mục cũ được trả lại.
+
+**Gỡ cài:** `setup/install.py --uninstall` chỉ gỡ file của gói. Trang KB, hai file cấu hình, chỉ mục và bản sao lưu ở lại.
+
+### Kiểm sau khi nâng
+
+- Gõ `/q-core:doctor`: không có dòng `FAIL`. Dòng `router` cho biết Go hay Python đang trả lời.
+- `claude plugin list` chỉ có các gói `q-*@qkit` bản 3.1.0, không còn `@ai-skills`.
+- Gõ một câu bất kỳ: mỗi dòng nhắc chỉ in một lần, mở đầu bằng `[qkit]`.
+
+### Quay lại bản cũ
+
+Lệnh quay lại trả dự án về bản đang dùng trước khi nâng (2.x hoặc 3.0.1). Chạy thử trước, rồi thêm `-Apply`:
+
+```powershell
+pwsh -NoProfile -File tools\install\upgrade.ps1 -Target '<dự án>' -Rollback
+```
+
+Khi script đã in lệnh rollback (sau một lần cài, hoặc khi lỗi giữa chừng): dùng đúng lệnh đó, vì lệnh đã có sẵn thư mục sao lưu (`-Stash`).
+
+Giữ nguyên thư mục sao lưu của lần nâng: quay lại phải dùng đúng thư mục đó. Nếu đã đặt `-Stash` riêng khi nâng, thêm đúng `-Stash` đó vào lệnh quay lại; không đặt thì hai lệnh dùng cùng thư mục mặc định.
+
+Khi đã cài riêng bằng một script, dùng lệnh của script đó:
+
+| Đã cài bằng | Lệnh quay lại (thêm `-Apply` để ghi) |
+|---|---|
+| `install-i3.ps1` | `pwsh -NoProfile -File tools\install\rollback-i3.ps1 -Target '<dự án>'` |
+| `install-cli.ps1` | `pwsh -NoProfile -File tools\install\install-cli.ps1 -Rollback` |
+
+Rollback trả `settings.json` về đúng từng byte, đổi file trạng thái về tên `ai-skills.*` và chuyển thư mục 3.1.0 vào thư mục sao lưu (không xóa). Kiểu cài bằng script: sau đó cho Claude Code nhận lại bản cũ. `upgrade.ps1 -Rollback -Apply` in sẵn các lệnh `claude plugin` cần chạy; nếu không in, hoặc khi dùng `rollback-i3.ps1`, chạy lại `claude plugin marketplace add` và `claude plugin update` với thư mục bản cũ (mục 5 của `tools\install\README.md`).
+
+Với bản cài kiểu chép thư mục: file bạn đã sửa sau khi nâng cũng được trả về bản cũ, nhưng bản đã sửa được giữ trong `<thư mục trạng thái>/backup/<mốc>/changed-after/` và script in ra từng đường dẫn. Cần lại phần đã sửa thì tự chép từ đó. Lần chạy thử chỉ in lệnh sẽ chạy, chưa liệt kê các file này.
+
+Với gói cài bằng `claude plugin`, nâng từ 2.x hoặc từ kho git: nếu sau khi nâng bạn đã bật / tắt gói Q Kit hoặc đổi tùy chọn gói (`pluginConfigs`), các mục đó trở về giá trị trước khi nâng. Script có cảnh báo chung nhưng không giữ bản sao giá trị mới; cần thì ghi lại trước khi quay lại.
+
+### Lỗi hay gặp
+
+| Thấy | Nguyên nhân | Cách xử lý |
+|---|---|---|
+| `DUNG: ...`, mã thoát 1, nhắc lên 3.0.1 | Dự án đang ở bản 1, 2.0.x hoặc 3.0.0 | Lên 3.0.1 trước, rồi chạy lại |
+| `DUNG: khong thay Q Kit ...`, mã thoát 1 | Dự án chưa có Q Kit và lệnh không có `-Fresh` | Thêm `-Fresh` để cài mới |
+| `DUNG: stash da co ...`, mã thoát 1 | Thư mục sao lưu của một lần nâng trước còn đó | Quay lại lần trước bằng `-Rollback -Apply`, hoặc thêm `-Stash <thư mục mới ngoài dự án>` |
+| `DUNG: lan nang truoc o -Stash ... chua xong (loi giua chung) ...` hoặc `DUNG: lan nang truoc dung giua chung ...`, mã thoát 1 | Lần nâng trước dừng giữa chừng và chưa trả lại | Chạy lệnh rollback mà script in ra, rồi nâng lại |
+| `DUNG: khong sua duoc file nay vi JSON khong chuan ...`, mã thoát 1 | File cấu hình có chú thích `//` hoặc dấu phẩy cuối | Sửa cho đúng JSON rồi chạy lại |
+| `DUNG: ...`, mã thoát 1, khác | Bản lạ, hoặc marketplace trỏ chỗ khác | Đọc dòng `DUNG`; chưa có gì bị ghi |
+| Mã thoát 3 | Lỗi giữa chừng | Chạy lệnh rollback mà script in ra |
+| Mã thoát 3 sau khi gỡ gói cũ (gói cài bằng `claude plugin` từ kho git) | Kho git chưa lên 3.1.0 | Chạy lệnh rollback mà script in ra. Rồi chờ kho lên 3.1.0, hoặc chạy `install-cli.ps1 -UseFolder` |
+| `claude plugin list` báo gói 2.x `failed to load` | Marketplace `ai-skills` (kho git) được làm mới sau khi kho lên 3.1.0 | Chạy `upgrade.ps1`; cấu hình và dữ liệu của gói còn nguyên |
+| Doctor `WARN`: `@ai-skills` và `@qkit` cùng bật | Gói 2.x còn bật trong cấu hình Claude Code | Đặt từng khóa `@ai-skills` mà doctor liệt kê thành `false`, trong đúng file doctor nêu; giữ nguyên khóa `@qkit`. `upgrade.ps1` không tự xử lý ca này khi dự án đã ở 3.1.0 hoặc có hai bản lẫn nhau: script báo không có gì để làm, hoặc dừng. Không gỡ marketplace bằng tay: lệnh đó xóa tùy chọn và dữ liệu của gói ở mọi dự án |
+| Lệnh 2.x (ví dụ `/kb:search`) không còn | Tên 2.x đã bỏ ở 3.1.0 | Dùng tên mới (mục "Tên cũ và tên mới") |
+| Script riêng tìm `ai-skills-v….zip` không thấy | Zip đổi tên | Đổi sang `qkit-v3.1.0.zip` |
+
+### Thay đổi phá vỡ
+
+- `[BREAKING]` **Bỏ tên 2.x.** Marketplace bí danh `ai-skills`, các skill bí danh dưới tên 2.x và khóa `<gói>@ai-skills` không còn. Tên mới: mục "Tên cũ và tên mới". Cài kiểu thư mục giữ tên thư mục (`kb-search`, `flow-card` …).
+- `[BREAKING]` **Tên zip mới.** `qkit-v3.1.0.zip`, `qkit-v3.1.0-portable.zip`; gói con `q-<gói>-v3.1.0.zip`. Script hay tài liệu riêng dùng tên `ai-skills-v….zip` phải đổi.
+- `[BREAKING]` **Tên trạng thái mới.** Bảng ngay dưới danh sách này. Script cài đổi tên file trong dự án và rollback đổi lại. File trong thư mục người dùng không bị đổi tên: 3.1.0 đọc tên cũ khi chưa có file mới. Công cụ riêng đọc các tên cũ phải đổi.
+- `[BREAKING]` **Mã thoát mới của `q-kb`** cho `related`, `path`, `impact`, `read`, `export --node`: 3 = tên trùng nhiều mục (kèm tối đa 10 ứng viên), 4 = không thấy; trước đây cả hai là 2. Script nào so đúng số 2 ở các trường hợp này thì nhận thêm 3 và 4; script chỉ kiểm "khác 0" không phải đổi.
+
+| Tên cũ | Tên mới |
+|---|---|
+| `.claude/ai-skills.auto.json` (dự án và thư mục người dùng) | `.claude/qkit.auto.json` |
+| `.ai-skills.json` (dự án) | `.qkit.json` |
+| `~/.claude/ai-skills/state/` | `~/.claude/qkit/state/` |
+| Dấu khối `<!-- BEGIN ai-skills:<gói> -->` trong `CLAUDE.md` | `<!-- BEGIN qkit:<gói> -->` |
+| Tiền tố dòng nhắc `[ai-skills]` | `[qkit]` |
+
+Router Go `q.exe` được build lại để đọc tên trạng thái mới; SHA-256 ghi trong `SHA256SUMS.txt`.
 
 ## Lên 3.0.1
 
@@ -49,7 +294,7 @@ Tên cũ được ghi trong `rename-map.json` đến 3.1.0. Cài bằng plugin: 
 
 1. Đóng các phiên Claude Code đang mở trong dự án.
 2. Giải nén zip 3.0.0 vào một thư mục **mới**. Không giải nén đè lên thư mục của bản cũ: thư mục đó còn cần nếu phải quay lại.
-3. Gỡ các gói cũ, rồi gỡ marketplace cũ: `claude plugin uninstall <gói>@ai-skills` cho từng gói đang dùng, sau đó `claude plugin marketplace remove ai-skills`. Không để `ai-skills` và `qkit` cùng bật: mỗi lệnh sẽ có hai bản (ví dụ `/kb:search` và `/q-kb:search`), và các dòng nhắc in hai lần.
+3. Gỡ các gói cũ, rồi gỡ marketplace cũ: `claude plugin uninstall <gói>@ai-skills` cho từng gói đang dùng, sau đó `claude plugin marketplace remove ai-skills`. Chỉ chạy lệnh thứ hai khi đã gỡ hết gói `@ai-skills`: lệnh đó xóa cả tùy chọn và dữ liệu của gói còn lại. Không để `ai-skills` và `qkit` cùng bật: mỗi lệnh sẽ có hai bản (ví dụ `/kb:search` và `/q-kb:search`), và các dòng nhắc in hai lần.
 4. Thêm marketplace mới và cài gói: `claude plugin marketplace add <thư mục 3.0.0>`, rồi `claude plugin install q-core@qkit` và `claude plugin install q-<gói>@qkit` cho từng gói cần dùng.
 5. Dự án bật gói trong `.claude/settings.json` dùng chung: đổi mỗi khóa `<gói>@ai-skills` thành `q-<gói>@qkit` (ví dụ `kb@ai-skills` → `q-kb@qkit`).
 6. Mở phiên mới, gõ `/q-core:doctor` (chỉ đọc). Kết quả không có dòng `FAIL` là xong.
@@ -98,14 +343,14 @@ Bốn gói `q-lab`, `q-motion`, `q-video`, `q-research` mang thẻ `optional` tr
 
 ### Quay lại bản cũ
 
-1. Gỡ các gói mới, rồi gỡ marketplace: `claude plugin uninstall q-<gói>@qkit` cho từng gói (cả `q-core`), sau đó `claude plugin marketplace remove qkit`.
+1. Gỡ các gói mới: `claude plugin uninstall q-<gói>@qkit` cho từng gói (cả `q-core`). Marketplace `qkit` không còn gói thì để lại cũng không ảnh hưởng.
 2. Thêm lại thư mục đã giải nén của bản cũ (2.3.1 hoặc 2.4.0): `claude plugin marketplace add <thư mục cũ>`, rồi `claude plugin install <gói>@ai-skills` cho từng gói. Thư mục cũ đã bị xóa thì giải nén lại zip của bản cũ.
 3. Đã đổi khóa trong `.claude/settings.json` ở bước 5: đổi ngược lại thành `<gói>@ai-skills`.
 4. Mở phiên mới. File do skill tạo ra (báo cáo, slide, glossary) không bị đụng tới.
 
 ## Từ 2.3.x lên 2.4.0
 
-Không đổi tên skill nào. Cài bằng plugin: `claude plugin marketplace remove ai-skills`, `claude plugin marketplace add <thư mục đã giải nén ai-skills-v2.4.0.zip>`, rồi `claude plugin install <gói>@ai-skills` cho từng gói đang dùng, và mở phiên mới. Không dùng `claude plugin marketplace update` / `claude plugin update` khi thư mục marketplace đổi theo bản: CLI còn nhớ đường dẫn cũ, lệnh báo lỗi và gói vẫn ở bản cũ. Cài bằng chép thư mục (`kb`, `flow`, `design`): chạy lại `python setup/install.py --target <thư mục dự án>` (chạy thử), thêm `--apply` để ghi. Sau đó làm mục 6. Quay lại: cài lại zip 2.3.1 theo cùng cách.
+Không đổi tên skill nào. Cài bằng plugin: `claude plugin marketplace add <thư mục đã giải nén ai-skills-v2.4.0.zip>` (lệnh này đổi đường dẫn của tên `ai-skills`), rồi `claude plugin update <gói>@ai-skills` cho từng gói đang dùng, và mở phiên mới. Phải chạy `marketplace add` trước: nếu không, CLI còn nhớ đường dẫn cũ và gói vẫn ở bản cũ. Cài bằng chép thư mục (`kb`, `flow`, `design`): chạy lại `python setup/install.py --target <thư mục dự án>` (chạy thử), thêm `--apply` để ghi. Sau đó làm mục 6. Quay lại: cài lại zip 2.3.1 theo cùng cách.
 
 Kết quả kiểm có thể khác bản cũ:
 
@@ -189,7 +434,7 @@ Hoàn tác: `python setup/migrate.py --target <thư mục dự án> --rollback <
 3. `writing-style`: xóa hai thư mục cũ `.claude/skills/writing-style/` và `.claude/skills/digest/`, rồi chép `skills/check/` của gói mới thành `.claude/skills/writing-style-check/` (sửa dòng `name:` trong `SKILL.md` thành `writing-style-check`) và `skills/digest/` thành `.claude/skills/digest/`; `install-all.cmd` của gói portable làm đúng việc này. Chép đè mà không xóa trước thì file bản cũ có thể còn sót.
 4. `review`, `code`: cài bằng plugin như bước 4 của mục 2.
 
-Trước khi ghi, bộ cài sao lưu vào `<thư mục trạng thái>/backup/<mốc>/`. Hoàn tác bằng `--rollback <mốc>`; `--list-backups` liệt kê các mốc. Máy Windows không có Python: dùng `install-all.cmd --target <thư mục dự án>` của gói portable, chạy thử trước, thêm `--apply` để ghi.
+Trước khi ghi, bộ cài sao lưu vào `<thư mục trạng thái>/backup/<mốc>/`. Hoàn tác bằng `--rollback <mốc>`; `--list-backups` liệt kê các mốc. Máy Windows không có Python: dùng `install-all.cmd --target <thư mục dự án>` của gói portable, chạy thử trước, thêm `--apply` để ghi. Với bản cài kiểu chép thư mục: file bạn đã sửa sau khi nâng cũng được trả về bản cũ, nhưng bản đã sửa được giữ trong `<thư mục trạng thái>/backup/<mốc>/changed-after/` và script in ra từng đường dẫn. Cần lại phần đã sửa thì tự chép từ đó.
 
 ## 4. Từ 2.0, 2.1, 2.2.0 cài bằng plugin
 

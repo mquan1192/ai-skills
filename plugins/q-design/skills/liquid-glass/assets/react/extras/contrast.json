@@ -1,0 +1,12 @@
+{
+  "name": "GlassCard and GlassSlideToConfirm (bundled React glass)",
+  "scope": "Text over the modelled tint and the two worst backdrops; frost, saturation and bend are not modelled. Colours: Tailwind neutral-900 #171717, neutral-600 #525252, neutral-300 #d4d4d4; dark tint #282828",
+  "modes": {
+    "light": {"text": "#171717", "tint": "#ffffff", "black": "#000000", "white": "#ffffff", "label": "#525252", "panel": "#ffffff", "track": "#000000"},
+    "dark": {"text": "#ffffff", "tint": "#282828", "black": "#000000", "white": "#ffffff", "label": "#d4d4d4", "panel": "#171717", "track": "#ffffff"}
+  },
+  "composites": [
+    {"id": "card-tint-0.75", "surface": "tint", "alpha": 0.75, "backdrops": ["black", "white"], "foregrounds": ["text"], "minimum": 4.5},
+    {"id": "slide-label-plain", "surface": "track", "alpha": 0.1, "backdrops": ["panel"], "foregrounds": ["label"], "minimum": 4.5}
+  ]
+}

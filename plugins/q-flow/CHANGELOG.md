@@ -2,6 +2,21 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [3.1.0] - 2026-12-16
+
+### Changed
+- Bundle version 3.1.0.
+- Shared copies (`lib/aiskills/`): new state names (`qkit.auto.json`, `.qkit.json`, state folder `qkit/state/`, line prefix `[qkit]`; an old name is read while the new file does not exist).
+- A folder install of 2.1.0 to 2.4.0 or 3.0.1 is upgraded directly. **[BREAKING]** 2.0.x, 3.0.0 and version 1 are refused: upgrade to 3.0.1 first.
+- Folder upgrade from 2.x: the `CLAUDE.md` block written as `ai-skills:flow` is replaced by the `qkit:q-flow` block (3.0.1 added a second block next to it).
+- `flow.py preload`: the optional line limits below are checked per file; a missing key keeps the 3.0.1 behaviour (bytes only).
+
+### Added
+- `flow.py preload` line limits per always-loaded file: `preload.claude_md_max_lines` (`CLAUDE.md`), `preload.import_max_lines` (every `@import` file), `preload.rule_max_lines` (every rule without `paths:`). `0` or a missing key = not checked; a file above its limit is named with its line count and the result is FAIL (exit 1). A value that is not a whole number of 0 or more is REFUSED.
+
+### Fixed
+- `setup/install.py --rollback`: a file you changed after the install is first copied to `backup/<stamp>/changed-after/`, then restored. Before, the change was lost without a message.
+
 ## [3.0.1] - 2026-12-15
 
 ### Changed

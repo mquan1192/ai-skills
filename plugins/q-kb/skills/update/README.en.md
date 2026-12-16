@@ -95,7 +95,7 @@ Final report (in the `language` setting): new KB version · sources ingested / f
 Needs: Claude Code; Python 3.10+ with SQLite FTS5; `bash` for the hooks (Windows: Git Bash).
 
 **The `kb` plugin alone**:
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v3.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-kb@qkit`
 3. Open a new session in the project folder and type `/q-kb:update <project>/<part>`. The skill shows the install plan (`--init-data`: engine and config only); it writes only after you agree.
 
@@ -107,7 +107,7 @@ What the installer writes in the project: `.qkb/engine/` (engine, scripts, hook 
 
 **With the other plugins**: no other plugin is needed; installing others does not change how this skill writes.
 
-**Portable package (Windows x64)**: `ai-skills-v2.1.0-portable.zip` holds an embedded Python 3.12 (SQLite FTS5) and the plugin zip; `install-all.cmd --target <project> kb` (dry run), add `--apply`; `setx AI_SKILLS_PYTHON "<folder>\python\python.exe"`.
+**Portable package (Windows x64)**: `qkit-v3.1.0-portable.zip` holds an embedded Python 3.12 (SQLite FTS5) and the plugin zip; `install-all.cmd --target <project> q-kb` (dry run), add `--apply`; `setx AI_SKILLS_PYTHON "<folder>\python\python.exe"`.
 
 **From version 1** (`setup/rename-map.json`): the old skills (update, ingest, add, publish) become `kb-update` with the modes `ingest`, `add` and `publish`. The two old hooks are renamed `kb_session.py` and `kb_guard.py`; the version 1 hook that printed on every turn is removed.
 - Automatic: `python setup/migrate.py --target <project>` (dry run, prints the changes), add `--apply`. The script backs up before each step, converts the version 1 install record, runs the version 2 installer, places redirect skills under the old names (kept until 3.0.0) and writes `MIGRATE-REPORT.md`; `kb/` is not touched. Undo: `--rollback <stamp>`.

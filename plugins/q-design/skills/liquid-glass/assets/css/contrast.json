@@ -1,0 +1,16 @@
+{
+  "name": "liquid-glass.css",
+  "scope": "Control labels on the tint over the two worst backdrops (black, white) and on the solid fallback; blur, saturation and refraction are not modelled",
+  "modes": {
+    "light": {"text": "#14181f", "tint": "#ffffff", "solid": "#ffffff", "black": "#000000", "white": "#ffffff", "focus": "#0b57d0"},
+    "dark": {"text": "#f3f6fb", "tint": "#141926", "solid": "#1b2130", "black": "#000000", "white": "#ffffff", "focus": "#a8c7fa"}
+  },
+  "checks": [
+    {"id": "solid-text", "foreground": "text", "background": "solid", "minimum": 4.5},
+    {"id": "solid-focus", "foreground": "focus", "background": "solid", "minimum": 3}
+  ],
+  "composites": [
+    {"id": "tint-text", "surface": "tint", "alpha": 0.78, "backdrops": ["black", "white"], "foregrounds": ["text"], "minimum": 4.5},
+    {"id": "tint-focus", "surface": "tint", "alpha": 0.78, "backdrops": ["black", "white"], "foregrounds": ["focus"], "minimum": 3}
+  ]
+}

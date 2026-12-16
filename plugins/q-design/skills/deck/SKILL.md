@@ -1,6 +1,6 @@
 ---
 name: deck
-description: "Slide thuyết trình 16:9: dựng từ nội dung đã có, xuất PDF bằng Edge / Chrome có sẵn, soát tràn chữ và số trang. Không dùng cho file .pptx hay báo cáo in A4. | 16:9 presentation slides: build them from given content, print to PDF with the installed Edge / Chrome, check overflow and page count. Not for .pptx files or A4 reports. | スライド, プレゼン資料, 発表資料"
+description: "Slide thuyết trình 16:9 từ nội dung có sẵn, xuất PDF bằng Edge / Chrome có sẵn, soát tràn chữ. Không dùng cho .pptx hay báo cáo A4. | 16:9 slides from given content, PDF via installed Edge / Chrome, overflow check. Not for .pptx files or A4 reports. | スライド, プレゼン資料, 発表資料"
 argument-hint: "[build|pdf|check] [content file or deck.html]"
 ---
 

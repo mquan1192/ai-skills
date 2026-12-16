@@ -282,11 +282,11 @@ class Language(Base):
         self.assertIn("文体", self.prompt("報告書を書いて", "c"))
 
     def test_common_file_sets_language(self):
-        self.config({"language": "ja"}, ".ai-skills.json")
+        self.config({"language": "ja"}, ".qkit.json")
         self.assertIn("文体", self.prompt("write a report"))
 
     def test_plugin_file_wins_over_common_file(self):
-        self.config({"language": "ja"}, ".ai-skills.json")
+        self.config({"language": "ja"}, ".qkit.json")
         self.config({"language": "en"})
         self.assertIn("writing style", self.prompt("viết báo cáo"))
 
@@ -391,7 +391,7 @@ class StateSafety(Base):
     def test_default_folder_is_per_user(self):
         folder = hook.default_folder()
         self.assertTrue(hook.user_tag())
-        self.assertEqual(os.path.basename(os.path.dirname(folder)), "ai-skills-" + hook.user_tag())
+        self.assertEqual(os.path.basename(os.path.dirname(folder)), "qkit-" + hook.user_tag())
         self.assertEqual(os.path.basename(folder), "writing-style")
 
     def test_folder_of_another_user_stays_silent(self):
@@ -475,8 +475,8 @@ class Package(unittest.TestCase):
             with open(os.path.join(folder, name), encoding="utf-8") as handle:
                 text = handle.read()
             lines = text.strip().splitlines()
-            self.assertEqual(lines[0], "<!-- BEGIN ai-skills:writing-style -->", name)
-            self.assertEqual(lines[-1], "<!-- END ai-skills:writing-style -->", name)
+            self.assertEqual(lines[0], "<!-- BEGIN qkit:writing-style -->", name)
+            self.assertEqual(lines[-1], "<!-- END qkit:writing-style -->", name)
             self.assertLessEqual(len(text), 400, name)
             self.assertNotIn("@", text, name)
 

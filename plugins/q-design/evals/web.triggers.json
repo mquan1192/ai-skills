@@ -40,6 +40,12 @@
       "query": "Rà soát giao diện trang đăng nhập của app todo: khoảng cách, trạng thái lỗi, trạng thái rỗng, điều hướng bằng bàn phím. Chưa cần sửa, chỉ liệt kê vấn đề."
     },
     {
+      "id": "web-vi-t07",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Làm cho mấy thẻ thống kê trên trang tổng quan có nền kính mờ nhẹ, số vẫn phải dễ đọc"
+    },
+    {
       "id": "web-vi-n01",
       "lang": "vi",
       "should_trigger": false,
@@ -66,6 +72,13 @@
       "should_trigger": false,
       "near": "none",
       "query": "Giải thích giúp mình khác biệt giữa index thường và unique index trong cơ sở dữ liệu quan hệ."
+    },
+    {
+      "id": "web-vi-n05",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "liquid-glass",
+      "query": "Đổi thanh điều hướng nổi trên trang ảnh của SampleApp sang hiệu ứng liquid glass giúp mình"
     },
     {
       "id": "web-en-t01",
@@ -104,6 +117,12 @@
       "query": "Add a subtle fade and slide animation when cards enter the page, and respect prefers-reduced-motion."
     },
     {
+      "id": "web-en-t07",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Add a frosted, semi-transparent sticky header to the docs page, it should blur the content scrolling under it."
+    },
+    {
       "id": "web-en-n01",
       "lang": "en",
       "should_trigger": false,
@@ -130,6 +149,13 @@
       "should_trigger": false,
       "near": "report",
       "query": "Check report.html for print problems: page breaks cutting tables in half, missing page numbers, margins too small."
+    },
+    {
+      "id": "web-en-n05",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "liquid-glass",
+      "query": "Turn the floating toolbar in src/components/Toolbar.tsx into liquid glass like on the new iPhones."
     },
     {
       "id": "web-ja-t01",
@@ -168,6 +194,12 @@
       "query": "ログイン画面のUIを監査して、エラー表示やキーボード操作の問題点を一覧にしてください。修正はまだ不要です。"
     },
     {
+      "id": "web-ja-t07",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "ヘッダーを半透明のすりガラス風にして、スクロールしても文字が読めるようにしてください。"
+    },
+    {
       "id": "web-ja-n01",
       "lang": "ja",
       "should_trigger": false,
@@ -194,6 +226,13 @@
       "should_trigger": false,
       "near": "none",
       "query": "PythonでCSVファイルを読み込んで列ごとの平均を出すスクリプトを書いてください。"
+    },
+    {
+      "id": "web-ja-n05",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "liquid-glass",
+      "query": "写真ページの下にあるフローティングバーをリキッドグラスにしてほしいです。"
     }
   ]
 }

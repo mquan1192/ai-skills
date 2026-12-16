@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # ✍️ q-write: viết, dịch, soát văn bản Việt, Anh, Nhật, giữ đúng số liệu
 
-Phiên bản 3.0.1 · Apache License 2.0 · Một trong các gói của Q Kit; không phụ thuộc gói khác. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 3.1.0 · Apache License 2.0 · Một trong các gói của Q Kit; không phụ thuộc gói khác. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
@@ -12,7 +12,7 @@ Phiên bản 3.0.1 · Apache License 2.0 · Một trong các gói của Q Kit; k
 | Hợp khi | Cần văn bản gửi đi được ngay: báo cáo, mail, bản dịch cả file, biên bản, bài thuyết trình |
 | Không hợp khi | Dàn trang in, PDF: `q-design:print`; file slide: `q-design:deck`; soát nội dung kỹ thuật của thiết kế: `q-review` |
 | Tự chạy khi | Skill tự chạy khi bạn nhờ viết, sửa, dịch. Dòng nhắc do router của `q-core` in (tối đa 1 dòng mỗi lượt); `hooks/auto.py` của gói chỉ ghi tên gói lúc mở phiên |
-| Ghi vào đâu | Chỉ file bạn nhờ viết hay dịch; script kiểm chỉ đọc. Trạng thái nhắc: `~/.claude/ai-skills/state` |
+| Ghi vào đâu | Chỉ file bạn nhờ viết hay dịch; script kiểm chỉ đọc. Trạng thái nhắc: `~/.claude/qkit/state` |
 | Cần gì | Claude Code, Python 3.8 trở lên (chỉ thư viện chuẩn); `bash` cho hook. Thiếu chúng thì skill vẫn chạy |
 
 | Skill | Gõ thử | Nhận được |
@@ -69,7 +69,7 @@ flowchart TD
 **Kỹ thuật bên trong**
 
 - 🔢 **Giữ số liệu bằng máy.** `fact_check.py` chuẩn hóa NFKC (số toàn chữ rộng tính như số thường), đọc ngày, giờ, mã, số theo từng ngôn ngữ (vi `1.234,5`; en, ja `1,234.5`) và quy đổi từ chỉ cỡ: "1,35 triệu" = "1.35 million" = "135万". So hai phía theo tập: MISSING hoặc ADDED thì thoát mã 1. Chế độ `summary` còn kiểm tên file và câu trích có trong nguồn; số làm tròn hoặc đổi đơn vị chỉ là gợi ý (`skills/edit/scripts/fact_check.py`).
-- 🧪 **Lint theo mã luật.** Mỗi script in một dòng tóm tắt rồi từng dòng `FAIL|CHECK <mã> line n`, thoát 0 / 1 / 2: `translate_check.py` T01–T10 (heading, code, bảng, liên kết, chữ nguồn còn sót), `mail_lint.py` M01–M12, `report_lint.py` R01–R10, `storyline_check.py` S01–S14, `glossary_check.py` G01–G07 (bảng) và A01–A02 (bản dịch đối chiếu bảng), `lint_text.py` 7 mã (NFC001, DASH001, AIW001…). FAIL phải sửa; CHECK là người xem rồi sửa hoặc ghi lý do.
+- 🧪 **Lint theo mã luật.** Mỗi script in một dòng tóm tắt rồi từng dòng `FAIL|CHECK <mã> line n`, thoát 0 / 1 / 2: `translate_check.py` T01–T10 (heading, code, bảng, liên kết, chữ nguồn còn sót), `mail_lint.py` M01–M12, `report_lint.py` R01–R10, `storyline_check.py` S01–S14, `glossary_check.py` G01–G07 (bảng) và A01–A02 (bản dịch đối chiếu bảng), `lint_text.py` 11 mã (NFC001, DASH001, AIW001, STEP001…). FAIL phải sửa; CHECK là người xem rồi sửa hoặc ghi lý do.
 - 🇻🇳🇯🇵 **Luật theo ngôn ngữ.** Số kiểu Việt và kiểu Anh lẫn nhau (R05), です・ます lẫn である (M09, R06), kính ngữ lặp trong chat (M10), mật độ lời nói theo ngôn ngữ: 130 từ, 150 từ, 300 ký tự mỗi phút (S08 trong `storyline_check.py`).
 - 📊 **Soát `.pptx` bằng XML.** `pptx_check.py` ghép đoạn văn bản gốc và bản dịch theo slide, shape, số thứ tự đoạn; bắt chữ nguồn còn sót, thiếu font Đông Á, sai thẻ ngôn ngữ, ghi chú diễn giả mất. Chế độ `--text` ước lượng chữ tràn khung. Không đo được tràn thật: phải xem ảnh (`skills/edit/scripts/pptx_check.py`).
 - 🧬 **Red proof bằng đột biến.** Mỗi script kiểm có file `tests/red_proof_*.py`: cố ý làm hỏng script hoặc đầu vào (vd. bỏ bước làm tròn, bỏ luật), test phải đỏ; kết quả `RED ok` mới tính (số đột biến: mục Kiểm đã chạy). Cách này đã bắt hai luật G02 / G03 chồng nhau của `glossary_check.py`.
@@ -134,7 +134,7 @@ Bảng đầy đủ: [docs/details.md](docs/details.md).
 <details>
 <summary>Nâng cấp · Kiểm thử · Giấy phép</summary>
 
-Đổi tên ở 3.0.0: gói `writing-style` → `q-write`; `q-write:edit` → `q-write:edit`; các skill còn lại `writing-style:<skill>` → `q-write:<skill>`. Tên cũ là bí danh đến 3.1.0. Chế độ Translate của `check` nay là skill `translate`: `/q-write:edit translate` → `/q-write:translate`. `mail`, `glossary`, `present`, `report` là skill mới. Chi tiết: [CHANGELOG.md](CHANGELOG.md), [docs/details.md](docs/details.md).
+Đổi tên ở 3.0.0: gói `writing-style` → `q-write`; `writing-style:check` → `q-write:edit`; các skill còn lại `writing-style:<skill>` → `q-write:<skill>`. Bí danh tên cũ đã bỏ ở 3.1.0. Chế độ Translate của `check` nay là skill `translate`: `/writing-style:check translate` → `/q-write:translate`. `mail`, `glossary`, `present`, `report` là skill mới. Chi tiết: [CHANGELOG.md](CHANGELOG.md), [docs/details.md](docs/details.md).
 
 Giấy phép Apache 2.0. Một số file tham chiếu phỏng theo tác phẩm MIT hoặc CC BY 4.0: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), `NOTICES.md` trong `skills/edit/`, `translate/`, `mail/`, `present/`, `report/`.
 

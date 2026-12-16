@@ -35,7 +35,7 @@ Use the GitHub noreply e-mail address for commits.
 
 | Folder | Contents |
 |---|---|
-| `.claude-plugin/marketplace.json` | The list of the 6 plugins of the `ai-skills` marketplace |
+| `.claude-plugin/marketplace.json` | The list of the 11 plugins of the `qkit` marketplace |
 | `plugins/<plugin>/` | Each plugin is self-contained: skills, hooks, string tables `i18n/`, `setup/`, README, CHANGELOG, `MANIFEST.json` |
 | `shared/` | The single source of the shared parts (configuration, string tables, installer core, doctor, hook wrapper, `migrate.py`); `tools/sync_shared.py` copies them into each plugin |
 | `tools/` | Check and packaging tools for maintainers; not part of the plugin zips |

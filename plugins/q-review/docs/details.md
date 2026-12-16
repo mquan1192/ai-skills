@@ -2,9 +2,9 @@ Tiếng Việt · [English](details.en.md)
 
 # 🔍 q-review: script, chi phí ngữ cảnh, an toàn
 
-Trang chi tiết của [README gói](../README.md). Bản 3.0.0.
+Trang chi tiết của [README gói](../README.md). Bản 3.1.0.
 
-> Đổi tên ở 3.0.0: gói `review` → `q-review`; lệnh `/review:<skill>` → `/q-review:<skill>`. Tên cũ là bí danh tới 3.1.0.
+> Đổi tên ở 3.0.0: gói `review` → `q-review`; lệnh `/review:<skill>` → `/q-review:<skill>`. Bí danh tên cũ đã bỏ ở 3.1.0.
 
 ![Một lượt soát của gói q-review](img/r1-review-pass.vi.svg)
 

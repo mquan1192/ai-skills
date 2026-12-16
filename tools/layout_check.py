@@ -10,6 +10,7 @@ Usage: python tools/layout_check.py [--root <repo>] [-q]
   README       README.md (Vietnamese) and README.en.md (English) come in pairs, link to each other on the first
                line and have the same number of headings (code blocks not counted); checked at the root, in every
                plugin and in tools/templates/readme/
+  upgrade page UPGRADE-WITH-CLAUDE.md and UPGRADE-WITH-CLAUDE.en.md at the root: required, same pair rules
 Exit code: 0 = no error, 1 = at least one error.
 """
 import argparse
@@ -97,6 +98,8 @@ def run(root, quiet=False):
         check_readme_pair(rep, folder, "plugins/%s" % name)
     if not check_readme_pair(rep, root, "root"):
         rep.error("root: README.md and README.en.md missing")
+    if not check_readme_pair(rep, root, "root upgrade page", vi="UPGRADE-WITH-CLAUDE.md", en="UPGRADE-WITH-CLAUDE.en.md"):
+        rep.error("root: UPGRADE-WITH-CLAUDE.md and UPGRADE-WITH-CLAUDE.en.md missing")
     templates = os.path.join(root, "tools", "templates", "readme")
     if os.path.isdir(templates):
         check_readme_pair(rep, templates, "tools/templates/readme")

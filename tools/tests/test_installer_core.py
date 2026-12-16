@@ -30,7 +30,7 @@ class Base(unittest.TestCase):
         if files is None:
             files = [(os.path.join(self.src, "engine.py"), ".pk/engine.py"),
                      (os.path.join(self.src, "rules.md"), ".claude/rules/pk.md")]
-        return core.Package("pk", "1.0.0", ".pk", files=files,
+        return core.Package("pk", "4.0.0", ".pk", files=files,
                             hooks={"SessionStart": [HOOK_GROUP]} if hooks else None,
                             allow=list(allow), owned_scripts=["pk_hook.py", "old_hook.py"],
                             blocks=[("CLAUDE.md", block)] if block else [])
@@ -72,7 +72,7 @@ class FreshInstall(Base):
         _plan, stamp = self.install()
         self.assertIsNotNone(stamp)
         self.assertEqual(self.text(".pk/engine.py"), "engine v1\n")
-        self.assertIn("<!-- BEGIN ai-skills:pk -->", self.text("CLAUDE.md"))
+        self.assertIn("<!-- BEGIN qkit:pk -->", self.text("CLAUDE.md"))
         self.assertIn("Bash(python .pk/engine.py:*)", self.settings()["permissions"]["allow"])
         again = core.plan_install(self.target, self.package())
         self.assertEqual(again.changes(), 0)
@@ -81,16 +81,16 @@ class FreshInstall(Base):
     def test_new_version_with_same_files_updates_the_record(self):
         """A release that changes no installed file still writes the record: it names the installed version."""
         self.install()
-        pkg = core.Package("pk", "1.1.0", ".pk", files=self.package().files,
+        pkg = core.Package("pk", "4.1.0", ".pk", files=self.package().files,
                            hooks={"SessionStart": [HOOK_GROUP]}, allow=["Bash(python .pk/engine.py:*)"],
                            owned_scripts=["pk_hook.py", "old_hook.py"], blocks=[("CLAUDE.md", "pk block v1")])
         before = self.snapshot()
         plan = core.plan_install(self.target, pkg)
         self.assertEqual(plan.changes(), 1)
-        self.assertIn((core.UPDATE, "what.record_version", {"path": ".pk/" + core.RECORD, "old": "1.0.0",
-                                                            "new": "1.1.0"}), plan.lines())
+        self.assertIn((core.UPDATE, "what.record_version", {"path": ".pk/" + core.RECORD, "old": "4.0.0",
+                                                            "new": "4.1.0"}), plan.lines())
         core.apply(plan, now=self.clock + datetime.timedelta(seconds=5))
-        self.assertEqual(json.loads(self.text(".pk/" + core.RECORD))["version"], "1.1.0")
+        self.assertEqual(json.loads(self.text(".pk/" + core.RECORD))["version"], "4.1.0")
         self.assertEqual(self.snapshot(), before, "only the record changes")
         self.assertEqual(core.plan_install(self.target, pkg).changes(), 0, "second run: nothing to do")
         self.assertIsNone(core.plan_uninstall(self.target, pkg).version_change())
@@ -266,6 +266,99 @@ class BackupRollback(Base):
                 shutil.rmtree(self.target)
                 os.makedirs(self.target)
 
+    # ---- files the user changed after the install: restored byte for byte, the changed version is kept first
+
+    def kept(self, stamp, rel, number=""):
+        return self.path(".pk/backup/%s/changed-after%s/%s" % (stamp, number, rel))
+
+    def existing(self):
+        """CLAUDE.md and settings.json as the user had them, then an install. Returns (stamp, files before)."""
+        helpers.write(self.path("CLAUDE.md"), "# notes\n")
+        helpers.write(self.path(".claude/settings.json"), '{"model": "a"}\n')
+        before = self.snapshot()
+        return self.install()[1], before
+
+    def test_rollback_keeps_a_copy_of_files_changed_after_the_install(self):
+        for rel, edit in (("CLAUDE.md", "\nmy rule after the install\n"), (".claude/settings.json", "\n\n")):
+            with self.subTest(rel):
+                stamp, before = self.existing()
+                changed = self.text(rel) + edit
+                helpers.write(self.path(rel), changed)
+                done = core.rollback(self.target, self.package(), stamp)
+                self.assertEqual(self.snapshot(), before)
+                self.assertEqual(helpers.read(self.kept(stamp, rel)), changed)
+                where = ".pk/backup/%s/changed-after/%s" % (stamp, rel)
+                self.assertEqual([path for op, path in done if op == "saved"], ["%s -> %s" % (rel, where)])
+                for code, words in (("vi", "đã giữ bản bạn sửa sau khi cài"), ("en", "kept a copy of your later changes")):
+                    lines = core.describe_rollback(done, i18n.Strings(core.strings_folder(), code))
+                    self.assertIn("  %s: %s -> %s" % (words, rel, where), lines)
+                shutil.rmtree(self.target)
+                os.makedirs(self.target)
+
+    def test_rollback_without_later_changes_keeps_no_copy(self):
+        stamp, before = self.existing()
+        done = core.rollback(self.target, self.package(), stamp)
+        self.assertEqual(self.snapshot(), before)
+        self.assertFalse(os.path.exists(self.path(".pk/backup/%s/changed-after" % stamp)))
+        self.assertNotIn("saved", [op for op, _path in done])
+
+    def test_second_rollback_never_replaces_a_kept_copy(self):
+        stamp, before = self.existing()
+        helpers.write(self.path("CLAUDE.md"), "first edit\n")
+        core.rollback(self.target, self.package(), stamp)
+        self.assertNotIn("saved", [op for op, _path in core.rollback(self.target, self.package(), stamp)])
+        self.assertEqual(helpers.read(self.kept(stamp, "CLAUDE.md")), "first edit\n")
+        for edit, number in (("second edit\n", "-2"), ("first edit\n", ""), ("third edit\n", "-3")):
+            helpers.write(self.path("CLAUDE.md"), edit)
+            core.rollback(self.target, self.package(), stamp)
+            self.assertEqual(helpers.read(self.kept(stamp, "CLAUDE.md", number)), edit)
+        self.assertEqual(helpers.read(self.kept(stamp, "CLAUDE.md")), "first edit\n")
+        self.assertEqual(helpers.read(self.kept(stamp, "CLAUDE.md", "-2")), "second edit\n")
+        self.assertEqual(self.snapshot(), before)
+
+    def test_copy_that_fails_stops_the_rollback_before_any_write(self):
+        stamp, _before = self.existing()
+        helpers.write(self.path("CLAUDE.md"), "my edit\n")
+        helpers.write(self.path(".pk/backup/%s/changed-after" % stamp), "a file where the folder must be\n")
+        installed = self.snapshot()
+        record = self.text(".pk/install-record.json")
+        with self.assertRaises(core.InstallError) as caught:
+            core.rollback(self.target, self.package(), stamp)
+        self.assertEqual(self.snapshot(), installed)
+        self.assertEqual(self.text(".pk/install-record.json"), record)
+        self.assertIn("CLAUDE.md", caught.exception.message(i18n.Strings(core.strings_folder(), "vi")))
+
+    def test_copy_that_differs_stops_the_rollback_before_any_write(self):
+        stamp, _before = self.existing()
+        helpers.write(self.path("CLAUDE.md"), "my edit\n")
+        installed = self.snapshot()
+        real = core.write_bytes
+        self.addCleanup(setattr, core, "write_bytes", real)
+        core.write_bytes = lambda path, data: real(path, data[:-1] if "changed-after" in path else data)
+        self.assertRaises(core.InstallError, core.rollback, self.target, self.package(), stamp)
+        self.assertEqual(self.snapshot(), installed)
+
+    def test_rollback_when_the_user_deleted_or_made_the_file(self):
+        stamp, before = self.existing()
+        os.remove(self.path("CLAUDE.md"))                       # had one before: comes back, nothing to keep
+        os.remove(self.path(".pk/engine.py"))                   # the install made it: stays away
+        helpers.write(self.path(".claude/rules/pk.md"), "my rule\n")    # the install made it, the user changed it
+        done = core.rollback(self.target, self.package(), stamp)
+        self.assertNotIn("saved", [op for op, _path in done])
+        self.assertIn(("kept", ".claude/rules/pk.md"), done)
+        self.assertEqual(self.text(".claude/rules/pk.md"), "my rule\n")
+        self.assertFalse(os.path.exists(self.path(".pk/engine.py")))
+        self.assertEqual(self.text("CLAUDE.md"), "# notes\n")
+
+    def test_rollback_of_an_uninstall_keeps_a_file_made_again_by_the_user(self):
+        self.install()
+        installed = self.snapshot()
+        stamp = core.apply(core.plan_uninstall(self.target, self.package()), now=self.clock + datetime.timedelta(hours=1))
+        helpers.write(self.path(".claude/rules/pk.md"), "made again\n")
+        core.rollback(self.target, self.package(), stamp)
+        self.assertEqual(self.snapshot(), installed)
+        self.assertEqual(helpers.read(self.kept(stamp, ".claude/rules/pk.md")), "made again\n")
+
     def test_bad_stamp_refused(self):
         self.assertRaises(core.InstallError, core.rollback, self.target, self.package(), "../../x")
 
@@ -359,9 +452,51 @@ class Messages(Base):
     def vi(self):
         return i18n.Strings([core.strings_folder()], "vi")
 
+    def test_markers_before_3_1_0_are_replaced_and_rollback_restores_them(self):
+        self.install()
+        old = self.text("CLAUDE.md").replace("qkit:pk", "ai-skills:pk")
+        helpers.write(self.path("CLAUDE.md"), old)
+        plan = core.plan_install(self.target, self.package())
+        self.assertEqual([b["op"] for b in plan.blocks], [core.UPDATE])
+        stamp = core.apply(plan)
+        text = self.text("CLAUDE.md")
+        self.assertIn("<!-- BEGIN qkit:pk -->", text)
+        self.assertNotIn("ai-skills:pk", text)
+        core.rollback(self.target, self.package(), stamp)
+        self.assertEqual(self.text("CLAUDE.md"), old)
+
+    def test_2_x_block_under_the_old_plugin_name_is_replaced_not_doubled(self):
+        """flow 2.x wrote <!-- BEGIN ai-skills:flow -->; q-flow takes that block over (3.0.1 added a second one)."""
+        def pkg(name, version, text):
+            return core.Package(name, version, ".pk", files=self.package().files, blocks=[("CLAUDE.md", text)])
+        helpers.write(self.path("CLAUDE.md"), "# mine\n")
+        core.apply(core.plan_install(self.target, pkg("flow", "2.4.0", "block v1")))
+        old = self.text("CLAUDE.md").replace("qkit:flow", "ai-skills:flow")
+        helpers.write(self.path("CLAUDE.md"), old)
+        for inner in ("block v1", "block v2"):          # same text and new text
+            plan = core.plan_install(self.target, pkg("q-flow", "4.0.0", inner))
+            self.assertEqual([b["op"] for b in plan.blocks], [core.UPDATE], inner)
+            stamp = core.apply(plan)
+            text = self.text("CLAUDE.md")
+            self.assertEqual((text.count("<!-- BEGIN "), text.count("<!-- BEGIN qkit:q-flow -->")), (1, 1), text)
+            self.assertIn(inner, text)
+            core.rollback(self.target, pkg("q-flow", "4.0.0", inner), stamp)
+            self.assertEqual(self.text("CLAUDE.md"), old)
+
+    def test_an_install_older_than_2_1_0_or_3_0_0_is_refused(self):
+        core.apply(core.plan_install(self.target, self.package()))
+        path = self.path(".pk/" + core.RECORD)
+        for version, refused in (("2.0.3", True), ("3.0.0", True), ("2.1.0", False), ("2.2.1", False), ("2.4.0", False),
+                                 ("3.0.1", False)):
+            record = json.loads(self.text(".pk/" + core.RECORD))
+            record["version"] = version
+            helpers.write(path, json.dumps(record))
+            plan = core.plan_install(self.target, self.package())
+            self.assertEqual([k for k, _f in plan.blocked], ["blocked.too_old"] if refused else [], version)
+
     def test_describe_in_vietnamese_has_no_fixed_english(self):
         helpers.write(self.path(".pk/engine.py"), "a file written by someone else\n")
-        helpers.write(self.path("CLAUDE.md"), "<!-- BEGIN ai-skills:pk -->\nx\n<!-- END ai-skills:pk -->\n")
+        helpers.write(self.path("CLAUDE.md"), "<!-- BEGIN qkit:pk -->\nx\n<!-- END qkit:pk -->\n")
         plan = core.plan_install(self.target, self.package())
         self.assertEqual(len(plan.blocked), 2)
         text = "\n".join(core.describe(plan, self.vi()))
@@ -392,7 +527,7 @@ class Messages(Base):
     def test_every_key_in_the_code_is_in_the_tables(self):
         source = helpers.read(os.path.join(helpers.SHARED, "aiskills", "installer_core.py"))
         keys = set(re.findall(r'"((?:error|blocked|what|plan|apply|rollback)\.[a-z_]+)"', source))
-        keys |= set("undo." + op for op in ("removed", "kept", "restored"))
+        keys |= set("undo." + op for op in ("removed", "kept", "saved", "restored"))
         keys |= set("op." + op for op in (core.ADD, core.UPDATE, core.SAME, core.KEEP_USER, core.FOREIGN, core.ADOPT,
                                           core.REMOVE, core.KEEP_ORPHAN, "blocked"))
         self.assertGreater(len(keys), 30)

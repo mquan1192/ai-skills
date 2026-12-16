@@ -2,6 +2,14 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [3.1.0] - 2026-12-16
+
+### Changed
+- Bundle version 3.1.0.
+- **[BREAKING]** New state names: `qkit.auto.json`, `.qkit.json`, state folder `qkit/state/`, line prefix `[qkit]` (3.0.1: `ai-skills.auto.json`, `.ai-skills.json`, `ai-skills/state/`, `[ai-skills]`). An old name is read while the new file does not exist.
+- Go router (experimental; red proof 24/24) built again for the new names: Go 1.27.5, SHA-256 `4b9d22b81f2a…`.
+- `doctor`: warns when plugins are enabled under both `@ai-skills` and `@qkit`, names each old key with its settings file. `tools/install/upgrade.ps1` does not settle this case by itself when the project is already on 3.1.0 or holds two versions: set the named keys to `false`. The line warns against removing a marketplace by hand, which deletes plugin options and data.
+
 ## [3.0.1] - 2026-12-15
 
 ### Changed

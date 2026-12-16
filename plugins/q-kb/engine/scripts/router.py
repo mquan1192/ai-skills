@@ -61,7 +61,7 @@ def _node_for(store, phrase):
     if not phrase:
         return None
     try:
-        return engine.resolve_node(store, phrase)
+        return engine.resolve_node(store, phrase, suggest=False)
     except QError:
         pass
     tail = phrase.replace("\\", "/").casefold()

@@ -1,20 +1,20 @@
 <#
 rollback-i3.ps1 - tra thu muc du an ve dung byte nhu truoc install-i3.ps1:
-ai-skills 2.3.1, ai-skills 2.4.0 (marketplace tro lai thu muc giai nen, thu muc do khong bi dung toi) hoac may chua co gi (fresh).
+ai-skills 2.1.0 ... 2.4.0, Q Kit 3.0.1 hoac may chua co gi (fresh). Stash do bo cai 3.0.x ghi: dung rollback-i3.ps1 cua ban do.
 
   pwsh -NoProfile -File rollback-i3.ps1 -Target <goc workspace>            # chay thu (mac dinh)
   pwsh -NoProfile -File rollback-i3.ps1 -Target <goc workspace> -Apply     # tra lai
-  -Stash <thu muc sao luu> (mac dinh ..\i3-stash, cung gia tri da dung khi cai). -WhatIf = chay thu.
+  -Stash <thu muc sao luu> (mac dinh: qkit-i3-stash canh repo, cung gia tri da dung khi cai). -WhatIf = chay thu.
 
 Doc <Stash>\install-state.json, <Stash>\manifest-before.txt va <Stash>\before\ do install-i3 ghi.
 Viec lam khi -Apply:
   1. Kiem ban sao luu: <Stash>\before\ bam lai phai trung manifest-before.txt (sha256 tung file).
   2. settings.json: ma hien tai = ma truoc / sau khi cai, hoac cung noi dung JSON ban sau cai (CLI ghi lai, doi thu tu khoa)
      -> tra ve ban truoc. Co thay doi khac (vd them quyen) -> tu choi, exit 1, khong ghi gi.
-  3. Moi duong dan cai da doi (settings.json, v2.3.1, v3.0.0, v3.0.0-alias): ban hien tai chuyen (move) sang
+  3. Moi duong dan cai da doi (settings.json, v<ban>, v3.0.1, v3.0.1-alias, file trang thai): ban hien tai chuyen (move) sang
      <Stash>\rolled-back\ (khong xoa); ban truoc chep lai tu <Stash>\before\.
   4. Bam lai nhom duong dan do: phai trung manifest-before.txt.
-  5. Thu muc do install tao (.claude, .claude\ai-skills; ghi trong install-state created_dirs): con rong thi bo.
+  5. Thu muc do install tao (.claude, .claude\qkit; ghi trong install-state created_dirs): con rong thi bo.
 Exit: 0 xong / chay thu OK · 1 tu choi · 3 sau rollback ma khac.
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
@@ -42,8 +42,9 @@ $stateFile = Join-Path $Stash 'install-state.json'
 if (-not (Test-Path -LiteralPath $stateFile)) { Stop-I3 1 "khong thay $stateFile" }
 $state = Get-Content -LiteralPath $stateFile -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
 try { Set-I3Version ([string]$state.version) } catch { Stop-I3 1 "install-state.json: $($_.Exception.Message)" }
+if (-not (Test-I3Older $script:I3Prev $script:I3Version)) { Stop-I3 1 "stash nay do bo cai $($script:I3Version) ghi: dung tools\install\rollback-i3.ps1 cua ban $($script:I3Version)" }
 $Touched = Get-I3Touched
-$from = if ($state.Contains('from')) { [string]$state.from } else { $script:I3OldVersion }
+$from = [string]$state.from
 if ($state.root -ne $Target) { Stop-I3 1 "install-state ghi goc '$($state.root)', khac '$Target'" }
 if ($state.Contains('rolled_back_at')) { Stop-I3 1 "da rollback luc $($state.rolled_back_at)" }
 if ($state.step -eq 'start') { Stop-I3 1 'install dung truoc khi sao luu xong; khong co gi de tra (xem tay)' }
@@ -104,5 +105,5 @@ if ($got.Digest -ne $state.before_digest) {
 }
 Write-Host "  ma sau rollback = manifest-before ($($got.Digest.Substring(0,12)))"
 $back = if ($from -eq 'fresh') { 'may khong con Q Kit' } else { "da ve $from" }
-Write-Host "KET QUA: APPLY OK ($back). Buoc tiep: README-i3.md muc 5 (mo phien moi)."
+Write-Host "KET QUA: APPLY OK ($back). Buoc tiep: tools/install/README.md muc 5 (mo phien moi)."
 exit 0

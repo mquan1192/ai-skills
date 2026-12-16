@@ -1,4 +1,4 @@
-"""tools/package.py --portable: one bundle ai-skills-v<version>-portable.zip (embeddable Python + plugin zips +
+"""tools/package.py --portable: one bundle qkit-v<version>-portable.zip (embeddable Python + plugin zips +
 install-all.cmd); refusals first.
 
 The embeddable zip here is a small fake one (names only); the start of python.exe (Windows) is replaced by a stub,
@@ -57,7 +57,7 @@ class Portable(unittest.TestCase):
             return json.load(handle)["version"]
 
     def bundle_name(self):
-        return "ai-skills-v%s-portable" % self.version("q-kb")
+        return "qkit-v%s-portable" % self.version("q-kb")
 
     def test_bundle_has_python_plugin_zips_and_launcher(self):
         path, sha = self.embed()
@@ -155,6 +155,29 @@ class Portable(unittest.TestCase):
     def test_sha256_without_portable_is_a_usage_error(self):
         code, out = self.run_main("--portable-sha256", "0" * 64)
         self.assertEqual(code, 2, out)
+
+
+class BundleTexts(unittest.TestCase):
+    """The texts package.py writes into the bundle (install-all.cmd, PORTABLE.txt, THIRD-PARTY-NOTICES.txt) use the
+    plugin names of 3.x (q-kb, q-flow, q-write ...), never the 2.x names."""
+    OLD_NAME = r"(?<![\w.-])(kb|flow|design|review|code|writing-style)(?![\w-])"
+
+    def test_no_old_plugin_name_in_the_bundle_texts(self):
+        import re
+        tool = load_tool()
+        for label, text in (("BUNDLE_CMD", tool.BUNDLE_CMD), ("BUNDLE_TXT", tool.BUNDLE_TXT), ("NOTICES_TXT", tool.NOTICES_TXT)):
+            found = [m.group(0) for m in re.finditer(self.OLD_NAME, text)]
+            self.assertEqual(found, [], "%s still names an old plugin: %s" % (label, found))
+        self.assertIn("q-kb q-flow", tool.BUNDLE_TXT)
+        self.assertIn("q-flow --mode team", tool.BUNDLE_TXT)
+        self.assertIn("q-write has no installer", tool.BUNDLE_TXT)
+
+    def test_notices_name_third_party_files_and_the_go_library(self):
+        tool = load_tool()
+        self.assertIn("THIRD-PARTY-NOTICES.md of that zip", tool.NOTICES_TXT)
+        self.assertIn("go/bin/q.exe", tool.NOTICES_TXT)
+        self.assertIn("Go standard library", tool.NOTICES_TXT)
+        self.assertIn("BSD", tool.NOTICES_TXT)
 
 
 if __name__ == "__main__":

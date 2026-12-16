@@ -49,6 +49,7 @@ Usual flow (from `skills/index/SKILL.md`):
 2. `STALE` → `qkb update --format json`. Use `qkb build` only when there is no index yet.
 3. Link check: `qkb verify --links --format json` → `broken` count with file and line.
 4. Dependencies and impact: `qkb related <node>`, `qkb impact <node>`, `qkb path <from> <to>` (`--depth`, default 2).
+   Hub and orphan pages: `qkb hubs`.
 5. Change the index scope: `qkb init --dry-run`, edit `.qkb/config.json`, then `qkb update`.
 6. Index in an older schema: `qkb migrate --dry-run`, then `qkb migrate` (backs up first).
 
@@ -56,7 +57,7 @@ Input: files under `knowledge_paths` (installer default: `kb`) and `source_paths
 Output: the index `.qkb/cache/index.sqlite3`; command results on screen (JSON or text). `backup` writes a copy into `.qkb/backups/`; `export` writes `.qkb/exports/graph.<json|graphml|mmd|html>`, the HTML one being an offline graph viewer (`engine/scripts/exports.py`).
 The skill changes no KB page.
 
-Exit codes of `qkb.py` (`skills/index/references/commands.md`): 0 = done (a stale index is reported in the output, not by the exit code); 1 = `verify` found a problem; 2 = error.
+Exit codes of `qkb.py` (`skills/index/references/commands.md`): 0 = done (a stale index is reported in the output, not by the exit code); 1 = `verify` found a problem; 2 = error; 3 = several nodes have the given name; 4 = no node has it. Codes 3 and 4 come with a `candidates` list to choose from.
 
 ## 3. Technologies
 
@@ -89,15 +90,15 @@ Exit codes of `qkb.py` (`skills/index/references/commands.md`): 0 = done (a stal
 Needs: Claude Code; Python 3.10+ with SQLite FTS5 (the python.org build has it); `bash` for the hooks (Windows: Git Bash).
 
 **The `kb` plugin alone** (this skill is not installed on its own; it comes with the plugin):
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v3.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-kb@qkit`
 3. Open a new session in the project folder and type `/q-kb:update <project>/<part>`. The first time, the skill dry-runs the installer `setup/install.py --target . --init-data` and writes only after you agree. The installer puts `qkb.py` into `.qkb/engine/`.
 
 **Folder install** (machines without plugins): from the downloaded plugin, `python setup/install.py --target <project>` (dry run), add `--apply` to write. The skill goes to `.claude/skills/kb-index/`.
 
-**With the other plugins**: `kb` needs no other plugin. Installing `flow`, `writing-style` or `design` changes nothing in this skill. The file `.ai-skills.json` at the project root sets `mode`, `language` and `approver` for every plugin.
+**With the other plugins**: `kb` needs no other plugin. Installing `flow`, `writing-style` or `design` changes nothing in this skill. The file `.qkit.json` at the project root sets `mode`, `language` and `approver` for every plugin.
 
-**Portable package (Windows x64)**: `ai-skills-v2.1.0-portable.zip` holds the official embeddable Python 3.12 from python.org (with SQLite FTS5) and the plugin zip. Extract it to a fixed folder, run `install-all.cmd --target <project> kb` (dry run), add `--apply`. To make the hooks use this Python: `setx AI_SKILLS_PYTHON "<folder>\python\python.exe"` (root README; `tools/package.py`).
+**Portable package (Windows x64)**: `qkit-v3.1.0-portable.zip` holds the official embeddable Python 3.12 from python.org (with SQLite FTS5) and the plugin zip. Extract it to a fixed folder, run `install-all.cmd --target <project> q-kb` (dry run), add `--apply`. To make the hooks use this Python: `setx AI_SKILLS_PYTHON "<folder>\python\python.exe"` (root README; `tools/package.py`).
 
 **From version 1**: the old skill `q-knowledgebase` → `kb-index`. The engine moved from `.claude/skills/` to `.qkb/engine/` and is still `qkb.py`; the always-loaded rule file `.claude/rules/q-knowledgebase.md` of version 1 is gone (`setup/rename-map.json`, `CHANGELOG.md` 2.0.0). Automatic move: `python setup/migrate.py --target <project>` (dry run), add `--apply`; undo with `--rollback <stamp>`. The `kb/` data is not touched.
 
@@ -130,8 +131,8 @@ Fixed: `network_enabled` false, `auto_modify_docs` false, `semantic_mode` `appro
 
 | Symptom | What to do |
 |---|---|
-| "Python 3.10+ required" | Install Python 3.10+, or use the portable package `ai-skills-v2.1.0-portable.zip`; run the installer again with `--python <command>` |
-| `doctor` shows `fts5_available: false` | This Python has no SQLite FTS5: use the python.org build or the portable package `ai-skills-v2.1.0-portable.zip`. The engine falls back to a slower search |
+| "Python 3.10+ required" | Install Python 3.10+, or use the portable package `qkit-v3.1.0-portable.zip`; run the installer again with `--python <command>` |
+| `doctor` shows `fts5_available: false` | This Python has no SQLite FTS5: use the python.org build or the portable package `qkit-v3.1.0-portable.zip`. The engine falls back to a slower search |
 | `status` returns `UNVERIFIED`, "Index missing" | No index yet: `qkb init --dry-run`, then `qkb build` |
 | Claude Code asks for permission on every lookup | The machine has only `py -3`: reinstall with `--allow` (adds allow lines for the read commands) |
 | General error, exit code 2 | The message holds no source text; check the configuration, write permissions, and that files are UTF-8 |

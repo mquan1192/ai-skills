@@ -68,11 +68,11 @@ class Context(SampleProject):
         self.write_config(data)
         self.assertIn("QUEUE_<ROLE>.md", context(self.context_hook(300000, sid="s1")[2]),
                       "schema 1 without mode = team (cardflow core.Project.mode reads it the same way)")
-        self.write(".ai-skills.json", json.dumps({"mode": "solo"}))
+        self.write(".qkit.json", json.dumps({"mode": "solo"}))
         self.assertNotIn("QUEUE", context(self.context_hook(300000, sid="s2")[2]), "the common file still decides")
         data["schema"] = 2
         self.write_config(data)
-        os.remove(self.path(".ai-skills.json"))
+        os.remove(self.path(".qkit.json"))
         self.assertNotIn("QUEUE", context(self.context_hook(300000, sid="s3")[2]), "schema 2 without mode = solo")
 
     def test_language(self):

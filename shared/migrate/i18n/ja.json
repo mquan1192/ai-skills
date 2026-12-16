@@ -41,6 +41,7 @@
   "migrate.blocked": "中止:",
   "migrate.stop.target": "中止: プロジェクトフォルダー {target} がありません。",
   "migrate.stop.unknown_package": "中止: migrate はパッケージ {package} を扱えません。",
+  "migrate.stop.retired": "中止: {path} は {package} のバージョン 1 のインストールです。先に Q Kit 3.0.1 へ更新し (3.0.1 の setup/migrate.py)、その後この版へ更新してください。何も書き込んでいません。",
   "migrate.stop.v1_json": "中止: {path} が正しい JSON ではないため、旧インストール記録を読めません。",
   "migrate.stop.record_json": "中止: {path} の形式が違います（schema 1 の JSON が必要）。",
   "migrate.stop.settings_json": "中止: {path} が正しい JSON ではありません。先にこのファイルを直してください。",

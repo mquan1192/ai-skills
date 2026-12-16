@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # translate: dịch Việt, Nhật, Anh
 
-Gói `writing-style` · có từ phiên bản 3.0.1 (trước đó là chế độ Translate của `check`) · skill do mô hình tự gọi hoặc
+Gói `q-write` · có từ phiên bản 3.0.1 (trước đó là chế độ Translate của `check`) · skill do mô hình tự gọi hoặc
 người dùng gõ · chạy như nhau ở `solo` và `team`
 
 ## 1. Skill làm gì, khi nào dùng

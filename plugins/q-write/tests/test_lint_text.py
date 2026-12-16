@@ -114,6 +114,54 @@ class LintTextTests(unittest.TestCase):
             self.assertEqual(data.count(b"\r\n"), 2)
             self.assertEqual(data[3:].decode("utf-8"), unicodedata.normalize("NFC", "Dòng một\r\nDòng hai\r\n"))
 
+    def test_step_rules_only_with_steps(self):
+        text = "1. Mở file cấu hình rồi chạy lệnh cài.\nXem [tại đây](a.md).\n"
+        self.assertEqual([c for c in codes(text, "vi") if c.startswith("STEP")], [])
+        self.assertIn("STEP001", codes(text, "vi", steps=True))
+
+    def test_step_two_actions(self):
+        self.assertIn("STEP001", codes("1. Mở file cấu hình rồi chạy lệnh cài.", "vi", steps=True))
+        self.assertIn("STEP001", codes("2) Open the file and run the installer.", "en", steps=True))
+        self.assertIn("STEP001", codes("1. 設定ファイルを開き、インストーラーを実行します。", "ja", steps=True))
+        self.assertNotIn("STEP001", codes("1. Mở file cấu hình.\n2. Chạy lệnh cài.", "vi", steps=True))
+        # không phải bước đánh số: không báo
+        self.assertNotIn("STEP001", codes("Nhóm mở file rồi chạy lệnh.", "vi", steps=True))
+
+    def test_step_condition_first(self):
+        self.assertIn("STEP002", codes("1. Chạy lại lệnh nếu build lỗi.", "vi", steps=True))
+        self.assertIn("STEP002", codes("1. Run it again if the build fails.", "en", steps=True))
+        self.assertNotIn("STEP002", codes("1. Nếu build lỗi, chạy lại lệnh.", "vi", steps=True))
+        self.assertNotIn("STEP002", codes("1. **If the build fails**, run it again.", "en", steps=True))
+        self.assertNotIn("STEP002", codes("1. ビルドが失敗した場合は再実行します。", "ja", steps=True))
+
+    def test_step_before_and_after_are_order_not_condition(self):
+        # "trước khi" / "sau khi" nói thứ tự, như "before" / "after" tiếng Anh
+        self.assertNotIn("STEP002", codes("1. Sao lưu thư mục trước khi nâng cấp.", "vi", steps=True))
+        self.assertNotIn("STEP002", codes("1. Khởi động lại máy sau khi cài xong.", "vi", steps=True))
+        self.assertNotIn("STEP002", codes("1. Back up the folder before you upgrade.", "en", steps=True))
+        self.assertIn("STEP002", codes("1. Chạy lại lệnh khi build lỗi.", "vi", steps=True))
+        self.assertIn("STEP002", codes("1. Sao lưu trước khi nâng cấp nếu có dữ liệu.", "vi", steps=True))
+
+    def test_step_vague_links_and_screen_directions(self):
+        self.assertIn("STEP003", codes("Xem [tại đây](a.md).", "vi", steps=True))
+        self.assertIn("STEP003", codes("Details: [click here](x). See above.", "en", steps=True))
+        self.assertIn("STEP003", codes("[こちら](x)を参照してください。", "ja", steps=True))
+        self.assertNotIn("STEP003", codes("Xem [hướng dẫn cài đặt](a.md).", "vi", steps=True))
+        self.assertIn("STEP004", codes("Bấm nút bên phải.", "vi", steps=True))
+        self.assertIn("STEP004", codes("Click the button on the right.", "en", steps=True))
+        self.assertIn("STEP004", codes("右側のボタンを押します。", "ja", steps=True))
+        self.assertNotIn("STEP004", codes("Bấm nút **Lưu**.", "vi", steps=True))
+        self.assertNotIn("STEP004", codes("```\non the right\n```\n", "en", steps=True))
+
+    def test_step_rules_are_warnings_cli(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "guide.md"
+            p.write_text("1. Mở file rồi chạy lệnh.\n", encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(lint.main([str(p), "--lang", "vi", "--steps"]), 0)
+                self.assertEqual(lint.main([str(p), "--lang", "vi", "--steps", "--strict"]), 1)
+                self.assertEqual(lint.main([str(p), "--lang", "vi", "--strict"]), 0)
+
     def test_missing_file_is_usage_error(self):
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(lint.main(["/khong/co/file.md", "--lang", "vi"]), 2)

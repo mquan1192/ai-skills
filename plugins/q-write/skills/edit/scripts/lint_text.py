@@ -14,6 +14,11 @@ Quy tắc:
   BOLD001 warn   Từ 3 mục liền nhau mở bằng nhãn in đậm có dấu hai chấm
   LEN001  info   (en, --plain) Câu dài hơn giới hạn: 25 từ cho câu mô tả, 20 từ cho bước làm
                  (mục danh sách đánh số), theo ASD-STE100
+  Chỉ với --steps (tài liệu hướng dẫn, quy trình từng bước; mức cảnh báo):
+  STEP001 warn   Một bước đánh số có hai hành động ("mở file rồi chạy lệnh") — tách thành hai bước
+  STEP002 warn   (vi, en) Điều kiện đứng sau hành động trong bước ("Chạy lệnh nếu build lỗi") — đưa điều kiện lên trước
+  STEP003 warn   Chữ liên kết không nói nơi đến ("bấm vào đây", "click here", "こちら"), "xem ở trên" / "see above"
+  STEP004 warn   Chỉ đường chỉ đúng trên màn hình ("nút bên phải", "on the left", "右側の")
 
 Bỏ qua (trừ NFC001): khối code ``` / ~~~, khối code thụt lề 4 dấu cách sau dòng trống,
 code nội dòng `...`, chú thích HTML <!-- ... -->.
@@ -22,6 +27,7 @@ Ví dụ:
   python lint_text.py report.md --lang vi
   python lint_text.py README.md --lang en --plain --json
   python lint_text.py notes.md --lang vi --fix-nfc
+  python lint_text.py install-guide.md --lang vi --steps
 Đầu ra: dòng tóm tắt trước, rồi tối đa --limit dòng (mặc định 40); phần còn lại: dòng lệnh lấy tiếp (--full FILE).
 Không lần nào in quá 30.000 ký tự (JSON cũng cắt bớt, giữ nguyên dạng).
 Mã thoát: 0 = không có lỗi (cảnh báo vẫn có thể có); 1 = có lỗi (hoặc có cảnh báo khi --strict); 2 = lỗi dùng lệnh.
@@ -79,6 +85,31 @@ SENT_SPLIT = re.compile(r"(?<=[.!?])\s+")
 QUY_KHACH = re.compile(r"\bQuý khách\b")
 BAN = re.compile(r"\bbạn\b", re.IGNORECASE)
 
+# ---- --steps: tài liệu hướng dẫn từng bước (q-review tech-docs.md § 2) ----
+NUM_PREFIX = re.compile(r"^\s*\d+[.)]\s+(?:\*\*|__)?")
+STEP_TWO_ACTIONS = {
+    "en": r"\b(?:and(?: then)?|then)\s+(?:run|open|click|select|set|type|enter|press|copy|paste|save|close|restart|add|"
+          r"remove|delete|install|choose|go)\b",
+    "vi": r"(?:,|\s)\s*(?:rồi|sau đó|và|xong)\s+(?:chạy|mở|bấm|nhấn|chọn|đặt|gõ|nhập|chép|dán|lưu|đóng|khởi động|thêm|"
+          r"bỏ|xóa|xoá|cài|vào)\b",
+    "ja": r"(?:開き|開いて|選択し|選択して|入力し|入力して|実行し|実行して|クリックし|クリックして|押し|押して|保存し|保存して)、",
+}
+STEP_COND_FIRST = {"en": r"^(?:if|when|unless|in|on|at|after|before|once|from|under|for|to)\b",
+                   "vi": r"^(?:nếu|khi|trong|tại|ở|sau|trước|với|để|từ|trên)\b"}
+STEP_COND_LATE = {"en": r"\s(?:if|when|unless)\s",
+                  # "trước khi", "sau khi" nói thứ tự, không phải điều kiện
+                  "vi": r"\snếu\s|(?<!\btrước)(?<!\bsau)\skhi\s"}
+LINK_TEXT = re.compile(r"\[([^\]]{1,40})\]\([^)]*\)")
+VAGUE_LINK = {"here", "click here", "this link", "link", "read more", "this page", "more",
+              "đây", "tại đây", "ở đây", "bấm vào đây", "nhấn vào đây", "link này", "liên kết này", "xem thêm",
+              "こちら", "ここ", "このリンク", "こちらをクリック"}
+VAGUE_PHRASE = {"en": r"\bclick here\b|\bsee (?:above|below)\b",
+                "vi": r"bấm vào đây|nhấn vào đây|xem (?:ở|phía) (?:trên|dưới)\b",
+                "ja": r"こちらをクリック|ここをクリック"}
+SCREEN_ONLY = {"en": r"\b(?:on|to|at) the (?:top |bottom )?(?:right|left)\b|\b(?:right|left)-hand\b",
+               "vi": r"\b(?:bên|phía|góc) (?:phải|trái)\b|\bgóc (?:trên|dưới) (?:cùng )?(?:bên )?(?:phải|trái)\b",
+               "ja": r"(?:右側|左側|右上|左上|右下|左下)の"}
+
 
 def strip_code(lines):
     """Trả về (số dòng, dòng đã bỏ code nội dòng và chú thích HTML) cho các dòng văn xuôi.
@@ -127,7 +158,33 @@ def dash_count(line):
     return n
 
 
-def check(text, lang, plain=False, max_words=25, max_words_proc=20):
+def check_steps(prose, lang, add):
+    """Luật STEP001-STEP004 (chỉ khi --steps). Chỉ là gợi ý: người viết xem từng chỗ."""
+    two = re.compile(STEP_TWO_ACTIONS[lang], re.IGNORECASE)
+    first = re.compile(STEP_COND_FIRST[lang], re.IGNORECASE) if lang in STEP_COND_FIRST else None
+    late = re.compile(STEP_COND_LATE[lang], re.IGNORECASE) if lang in STEP_COND_LATE else None
+    phrase = re.compile(VAGUE_PHRASE[lang], re.IGNORECASE)
+    screen = re.compile(SCREEN_ONLY[lang], re.IGNORECASE)
+    for i, line in prose:
+        if NUMBERED.match(line):
+            body = NUM_PREFIX.sub("", line, count=1).strip()
+            m = two.search(body)
+            if m:
+                add(i, "STEP001", "warn", "bước có hai hành động (\"%s\") — mỗi bước một hành động" % m.group(0).strip(" ,"))
+            if first and late and not first.match(body) and late.search(body):
+                add(i, "STEP002", "warn", "điều kiện đứng sau hành động — đưa điều kiện / nơi làm lên đầu bước")
+        for m in LINK_TEXT.finditer(line):
+            if m.group(1).strip().lower().rstrip(".") in VAGUE_LINK:
+                add(i, "STEP003", "warn", "chữ liên kết \"%s\" không nói nơi đến — ghi tên trang / mục" % m.group(1).strip())
+        m = phrase.search(line)
+        if m:
+            add(i, "STEP003", "warn", "\"%s\" — ghi tên mục hoặc trang người đọc cần xem" % m.group(0))
+        m = screen.search(line)
+        if m:
+            add(i, "STEP004", "warn", "\"%s\" chỉ đúng trên màn hình — gọi phần tử bằng tên của nó" % m.group(0))
+
+
+def check(text, lang, plain=False, max_words=25, max_words_proc=20, steps=False):
     findings = []
 
     def add(line, code, level, msg):
@@ -190,6 +247,8 @@ def check(text, lang, plain=False, max_words=25, max_words_proc=20):
                 words = len(sent.split())
                 if words > limit:
                     add(i, "LEN001", "info", "câu %d từ (giới hạn %d) — tách câu" % (words, limit))
+    if steps:
+        check_steps(prose, lang, add)
     findings.sort(key=lambda f: (f["line"], f["code"]))
     return findings
 
@@ -202,6 +261,8 @@ def main(argv=None):
     ap.add_argument("--max-words", type=int, default=25, help="Giới hạn từ mỗi câu mô tả cho --plain (mặc định 25)")
     ap.add_argument("--max-words-proc", type=int, default=20,
                     help="Giới hạn từ mỗi câu trong bước làm (mục đánh số) cho --plain (mặc định 20)")
+    ap.add_argument("--steps", action="store_true",
+                    help="Thêm luật cho tài liệu hướng dẫn từng bước (STEP001-STEP004, mức cảnh báo)")
     ap.add_argument("--json", action="store_true", help="Xuất JSON")
     ap.add_argument("--strict", action="store_true", help="Cảnh báo cũng làm mã thoát 1")
     ap.add_argument("--fix-nfc", action="store_true", help="Ghi lại file ở dạng NFC (chỉ sửa NFC001)")
@@ -226,7 +287,7 @@ def main(argv=None):
             text = unicodedata.normalize("NFC", text)
             with open(path, "wb") as f:
                 f.write((b"\xef\xbb\xbf" if bom else b"") + text.encode("utf-8"))
-        found = check(text, args.lang, args.plain, args.max_words, args.max_words_proc)
+        found = check(text, args.lang, args.plain, args.max_words, args.max_words_proc, args.steps)
         report[path] = found
         for f in found:
             if f["level"] == "error" or (args.strict and f["level"] == "warn"):

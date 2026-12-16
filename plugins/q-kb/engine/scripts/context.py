@@ -1,8 +1,6 @@
 """Context helpers: merge duplicate sections in results; expand one hit to its neighbours."""
 from __future__ import annotations
 
-from core import QError
-
 
 def compact(results):
     """Merge results of the same file section (several chunks of one heading). The first, best-ranked
@@ -30,7 +28,7 @@ def expand(store, id_, around=1):
     import engine
     rows = store.rows("SELECT * FROM sections WHERE id=? OR section_id=? ORDER BY start", (id_, id_))
     if not rows:
-        raise QError("Unknown section or chunk ID; search first")
+        raise engine.not_found(store, id_, "Unknown section or chunk ID; search first")
     path = rows[0]["path"]
     ordered = store.rows("SELECT * FROM sections WHERE path=? ORDER BY start, ordering", (path,))
     ids = [r["id"] for r in ordered]

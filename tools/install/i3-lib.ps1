@@ -1,21 +1,25 @@
 # i3-lib.ps1 - ham va bang dung chung cho install-i3.ps1 / rollback-i3.ps1 / i3.Tests.ps1
-# (ai-skills 2.3.1 -> Q Kit 3.0.x; cai moi; nang tu 2.4.0; ban 3.0.x doc tu repo). Chi doc bang dot-source. Khong mang, khong xoa file (chi copy / move).
+# (2.1.0 ... 2.4.0 / 3.0.1 -> 3.1.0 tro len; cai moi). Chi doc bang dot-source. Khong mang, khong xoa file (chi copy / move).
 # Huong dan: tools/install/README.md.
 Set-StrictMode -Version 3.0
 
-$script:I3Version = '3.0.0'                  # ban se cai; install-i3 doi theo plugin.json cua q-core trong repo (Set-I3Version)
-$script:I3RenameSince = '3.0.0'              # dong rename-map can doc (doi ten xay ra o 3.0.0, giu cho 3.0.x)
-$script:I3OldVersion = '2.3.1'               # ban cu cai kieu thu muc .claude\ai-skills\v2.3.1 (i2)
-$script:I3Zip240 = '2.4.0'                   # ban cu cai tu zip: marketplace 'ai-skills' tro thu muc giai nen
-$script:I3OldMarket = 'ai-skills'            # ten cu: giu lam bi danh toi 3.1.0 (rename-map: ai-skills -> qkit)
+$script:I3Version = '3.1.0'                  # ban se cai; install-i3 doi theo plugin.json cua q-core trong repo (Set-I3Version)
 $script:I3Market = 'qkit'
-$script:I3MarketRel = '.claude\ai-skills'
+$script:I3MarketRel = '.claude\qkit'         # thu muc cai tu 3.1.0 (truoc do: .claude\ai-skills)
 $script:I3Core = 'q-core'
-$script:I3AliasRemoveIn = '3.1.0'
+$script:I3Prev = '3.0.1'                     # ban 3.x nang len duoc: .claude\ai-skills\v3.0.1 + qkit-install.json
+$script:I3Old2 = @('2.1.0', '2.2.0', '2.2.1', '2.3.0', '2.3.1', '2.4.0')   # ban 2.x nang thang duoc: marketplace 'ai-skills' tro thu muc
+$script:I3RenameSince = '3.0.0'              # dong rename-map can doc: ten goi 2.x -> ten 3.x
+$script:I3PrevRel = '.claude\ai-skills'
+$script:I3PrevSums = 'sha-3.0.1.txt'         # sha256 tung file goi cua ban 3.0.1 (canh script nay): tim file nguoi dung da sua
+$script:I3OldMarket = 'ai-skills'            # ten 2.x (khoa <goi>@ai-skills doi sang q-<goi>@qkit); o 3.0.1 la bi danh (v3.0.1-alias), bo khi nang
+# File trang thai doi ten o 3.1.0 (trong du an): cu -> moi. File o thu muc nguoi dung khong dung toi: du an khac co the con 3.0.1,
+# phan chay cua 3.1.0 tu doc ten cu khi chua co file moi.
+$script:I3Renames = [ordered]@{ '.claude\ai-skills.auto.json' = '.claude\qkit.auto.json'; '.ai-skills.json' = '.qkit.json' }
 # Goi tat mac dinh: doc tu "tags": ["optional"] trong .claude-plugin/marketplace.json cua repo, khong ghi o day.
 # Goi tat: chep + co trong marketplace.json, KHONG co khoa enabledPlugins. Skill L4 nam trong goi dang bat: KHONG chep
 # (khong co cach tat mot skill cua goi dang bat; disable-model-invocation van go tay duoc).
-$script:I3L4Skills = @('q-design:extract')
+$script:I3L4Skills = @('q-design:extract', 'q-design:liquid-glass')
 # Lenh hook router (q-core/hooks/hooks.json): luon la lenh Python qua run-hook.sh; run-hook.sh cho go/bin/q.exe tra loi truoc
 # (3.0.1, thu nghiem) va quay ve Python khi q.exe thieu / sha lech / selftest hong / loi. I3GoHook: lenh goi thang q.exe cua 3.0.0, chi de nhan ra.
 $script:I3PyHook = 'bash "${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh" auto.py hook --plugin q-core'
@@ -26,14 +30,35 @@ $script:I3StateName = 'qkit-install.json'    # trang thai nho: router da chon, g
 $script:I3Skip = '\\(__pycache__|\.pytest_cache)(\\|$)'
 
 # Duong dan (tuong doi goc workspace) ma -Apply duoc doi; rollback tra ve dung byte nhom nay.
-# .claude\ai-skills\state KHONG o day: hook ghi luc chay.
 function Get-I3Touched {
-    @('.claude\settings.json', "$($script:I3MarketRel)\v$($script:I3OldVersion)", "$($script:I3MarketRel)\v$($script:I3Version)",
-        "$($script:I3MarketRel)\v$($script:I3Version)-alias")
+    @('.claude\settings.json', "$($script:I3MarketRel)\v$($script:I3Version)", "$($script:I3PrevRel)\v$($script:I3Prev)",
+        "$($script:I3PrevRel)\v$($script:I3Prev)-alias") + @($script:I3Renames.Keys) + @($script:I3Renames.Values)
+}
+
+# So SemVer a < b (chi so, 3 phan).
+function Test-I3Older([string]$a, [string]$b) { [version]$a -lt [version]$b }
+
+# File trong thu muc goi cua ban 3.0.1 da cai khac ban phat hanh: so voi $script:I3PrevSums ("<sha256>  <goi>/<duong dan>").
+# Bo qua dau do run-hook.sh / install-i3 ghi canh q.exe (q.exe.ok / .bad / .off) va __pycache__. Tra ve "sua: ..." / "them: ...".
+function Get-I3PrevChanged([string]$PrevDir, [string[]]$Plugins, [string]$SumsFile) {
+    $want = @{}
+    foreach ($line in [IO.File]::ReadAllLines($SumsFile)) { if ($line -match '^([0-9a-f]{64})  (.+)$') { $want[$Matches[2]] = $Matches[1] } }
+    $out = New-Object System.Collections.Generic.List[string]
+    foreach ($p in $Plugins) {
+        $root = Join-Path $PrevDir "$p-v$($script:I3Prev)"
+        if (-not (Test-Path -LiteralPath $root -PathType Container)) { continue }
+        foreach ($f in Get-ChildItem -LiteralPath $root -Recurse -File -Force) {
+            if ($f.FullName -match $script:I3Skip -or $f.Name -match '^q\.exe\.(ok|bad|off)$') { continue }
+            $rel = "$p/" + $f.FullName.Substring($root.Length).TrimStart('\').Replace('\', '/')
+            if (-not $want.ContainsKey($rel)) { $out.Add("them: $rel") }
+            elseif ($want[$rel] -ne (Get-I3FileSha $f.FullName)) { $out.Add("sua: $rel") }
+        }
+    }
+    return @($out)
 }
 
 function Set-I3Version([string]$V) {
-    if ($V -notmatch '^3\.0\.\d+$') { throw "ban '$V' khong phai 3.0.x" }
+    if ($V -notmatch '^3\.\d+\.\d+$') { throw "ban '$V' khong phai 3.x" }
     $script:I3Version = $V
 }
 
@@ -73,21 +98,15 @@ function Get-I3Manifest([string]$Root, [string[]]$Rels) {
     return [pscustomobject]@{ Digest = Get-I3TextSha $text; Lines = $arr; Text = $text }
 }
 
-# Cac duong dan phai giu nguyen: moi muc con cua .claude (tru settings.json, ai-skills) va cua .claude\ai-skills
-# (tru state va 3 thu muc cai), cong CLAUDE.md / AGENTS.md o goc.
+# Cac duong dan phai giu nguyen: moi muc con cua .claude, cua .claude\ai-skills va cua .claude\qkit tru nhom Get-I3Touched
+# (va .claude\ai-skills\state: hook cu ghi luc chay), cong CLAUDE.md / AGENTS.md o goc.
 function Get-I3Untouched([string]$Root) {
     $out = New-Object System.Collections.Generic.List[string]
-    $cl = Join-Path $Root '.claude'
-    if (Test-Path -LiteralPath $cl) {
-        foreach ($i in Get-ChildItem -LiteralPath $cl -Force) {
-            if ($i.Name -in 'settings.json', 'ai-skills') { continue }
-            $out.Add(".claude\$($i.Name)")
-        }
-    }
-    $mk = Join-Path $Root $script:I3MarketRel
-    if (Test-Path -LiteralPath $mk) {
-        $skip = @('state', "v$($script:I3OldVersion)", "v$($script:I3Version)", "v$($script:I3Version)-alias")
-        foreach ($i in Get-ChildItem -LiteralPath $mk -Force) { if ($i.Name -notin $skip) { $out.Add("$($script:I3MarketRel)\$($i.Name)") } }
+    $skip = @(Get-I3Touched) + @($script:I3MarketRel, $script:I3PrevRel, "$($script:I3PrevRel)\state")
+    foreach ($top in '.claude', $script:I3PrevRel, $script:I3MarketRel) {
+        $d = Join-Path $Root $top
+        if (-not (Test-Path -LiteralPath $d)) { continue }
+        foreach ($i in Get-ChildItem -LiteralPath $d -Force) { if ("$top\$($i.Name)" -notin $skip) { $out.Add("$top\$($i.Name)") } }
     }
     foreach ($f in 'CLAUDE.md', 'AGENTS.md') { if (Test-Path -LiteralPath (Join-Path $Root $f)) { $out.Add($f) } }
     return @($out)
@@ -107,19 +126,33 @@ function Get-I3Sorted($o) {
 }
 function Get-I3Canon($Obj) { ConvertTo-Json -InputObject (Get-I3Sorted $Obj) -Depth 100 -Compress }
 
-# Dong rename-map cua dot doi ten (since = I3RenameSince = 3.0.0).
+# Ten goi cua ban 3.0.1 phat hanh (tu sha-3.0.1.txt): goi nao cua repo khong co trong day la goi moi.
+function Get-I3PrevNames([string]$SumsFile) {
+    @([IO.File]::ReadAllLines($SumsFile) | ForEach-Object { if ($_ -match '^[0-9a-f]{64}  ([^/]+)/') { $Matches[1] } } | Sort-Object -Unique)
+}
+
+# Dong rename-map cua dot doi ten 3.0 (since = I3RenameSince): kind 'plugin' (kb -> q-kb) va 'skill' (kb:search -> q-kb:search).
 function Get-I3RenameRows([string]$Source) {
     $p = Join-Path $Source 'shared\rename-map.json'
-    if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { throw "SOURCE: khong thay shared\rename-map.json trong $Source" }
+    if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { throw 'khong thay shared\rename-map.json' }
     $m = ConvertFrom-I3Json ([IO.File]::ReadAllText($p))
     return @($m.entries | Where-Object { $_.Contains('since') -and $_.since -eq $script:I3RenameSince })
 }
 
-# Ten skill trong goi: doc "name:" o frontmatter SKILL.md, khong co thi ten thu muc.
-function Get-I3SkillName([string]$SkillDir) {
-    $md = Join-Path $SkillDir 'SKILL.md'
-    foreach ($line in [IO.File]::ReadAllLines($md)) { if ($line -match '^name:\s*"?([^"]+?)"?\s*$') { return $Matches[1] } }
-    return (Split-Path -Leaf $SkillDir)
+# Dau vet ban cu hon 3.0.1 trong du an (ban ghi cai dat kieu thu muc): tra ve mo ta, '' khi khong co.
+function Get-I3OlderTrace([string]$Root) {
+    foreach ($rec in '.qkb\install\installed.json', '.workflow\install-record.json', '.writing-style\install-record.json', '.webdesign\install-record.json',
+        '.qkb\install-record.json', '.design\install-record.json') {
+        $p = Join-Path $Root $rec
+        if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { continue }
+        try { $j = ConvertFrom-I3Json ([IO.File]::ReadAllText($p)) } catch { return "ban ghi cai dat $rec khong doc duoc" }
+        if (-not ($j -is [Collections.IDictionary]) -or -not $j.Contains('schema')) { return "ban ghi cai dat version 1 ($rec)" }
+        $v = if ($j.Contains('version')) { [string]$j.version } else { '' }
+        if ($v -notmatch '^\d+\.\d+\.\d+$' -or (Test-I3Older $v $script:I3Prev)) { return "ban ghi cai dat '$v' ($rec)" }
+    }
+    $d = Join-Path $Root $script:I3PrevRel
+    if (Test-Path -LiteralPath $d) { foreach ($i in Get-ChildItem -LiteralPath $d -Directory -Force) { if ($i.Name -match '^v\d') { return "thu muc $($script:I3PrevRel)\$($i.Name)" } } }
+    return ''
 }
 
 # Chay "<exe> --selftest" co gioi han thoi gian. Tra ve Ok (exit 0 va dong 'selftest: OK'), Reason, Line, Ms, Exit.
@@ -153,26 +186,6 @@ function Get-I3HookRouter([string]$HooksJson) {
         foreach ($g in @($j.hooks[$ev] | Where-Object { $_ })) { foreach ($h in @($g.hooks)) { if ($h.command -eq $script:I3PyHook) { $py++ } elseif ($h.command -eq $script:I3GoHook) { $go++ } } }
     }
     return [pscustomobject]@{ Py = $py; Go = $go }
-}
-
-# SKILL.md cua skill bi danh: ten cu -> lenh moi; chi go tay; giu toi 3.1.0.
-function New-I3AliasSkill([string]$OldSkill, [string]$OldFull, [string]$NewFull) {
-    $t = @(
-        '---'
-        "name: $OldSkill"
-        "description: ""Ten cu cua /$NewFull (bi danh, giu toi Q Kit $($script:I3AliasRemoveIn)). | Old name of /$NewFull, alias kept until Q Kit $($script:I3AliasRemoveIn)."""
-        'argument-hint: "[same arguments as the new skill]"'
-        'disable-model-invocation: true'
-        '---'
-        ''
-        "# /$OldFull -> /$NewFull"
-        ''
-        "This skill was renamed in Q Kit $($script:I3Version). Run ``/$NewFull`` now with the same arguments: ``$('$ARGUMENTS')``."
-        "Tell the user once: ""/$OldFull is an alias of /$NewFull; it is kept until Q Kit $($script:I3AliasRemoveIn), then only /$NewFull works."""
-        'Do nothing else in this alias. Source: shared/rename-map.json (since 3.0.0).'
-        ''
-    )
-    return ($t -join "`n")
 }
 
 function Test-I3Reparse([string]$Path) {

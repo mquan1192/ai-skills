@@ -2,9 +2,9 @@
 
 # 🛠️ q-code: debugging with evidence, small checked changes, performance, Rust, Go, porting
 
-Version 3.0.1 · Apache License 2.0 · One of the independent plugins of this repository; it runs on its own, no other plugin needed. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 3.1.0 · Apache License 2.0 · One of the independent plugins of this repository; it runs on its own, no other plugin needed. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
-> Renamed in 3.0.0: `code` → `q-code`, `/code:<skill>` → `/q-code:<skill>`; the old names are aliases until 3.1.0.
+> Renamed in 3.0.0: `code` → `q-code`, `/code:<skill>` → `/q-code:<skill>`; the aliases for the old names were removed in 3.1.0.
 
 ## 🪪 Plugin card
 
@@ -88,7 +88,7 @@ From the repository root, on 14/12/2026:
 
 ## ⚙️ Configuration
 
-The plugin has no settings of its own. Turn reminder lines on or off with `ai-skills.auto.json` or say "auto status" ([q-core README](../q-core/README.en.md)).
+The plugin has no settings of its own. Turn reminder lines on or off with `qkit.auto.json` or say "auto status" ([q-core README](../q-core/README.en.md)).
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -122,7 +122,7 @@ Measured with `python -I -B tools/budget_check.py --plugin plugins/q-code` (in t
 <details>
 <summary>Upgrade · Tests · Licence</summary>
 
-Upgrade: the 2.x names (`/code:*`) keep working as aliases until 3.1.0. Since 2.3.0 the skill `tool` is named `script`. Steps: `UPGRADING.en.md` at the repository root and [CHANGELOG.md](CHANGELOG.md).
+Upgrade: the 2.x names (`/code:*`) no longer work from 3.1.0. Since 2.3.0 the skill `tool` is named `script`. Steps: `UPGRADING.en.md` at the repository root and [CHANGELOG.md](CHANGELOG.md).
 
 Tests, from the repository root: `python -I -B -m unittest discover -s plugins/q-code/tests`; red proof: `tests/red_proof_code_scripts.py`, `tests/red_proof_part13.py`. Trigger cases are in `evals/`.
 

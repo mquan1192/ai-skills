@@ -1,0 +1,220 @@
+{
+  "plugin": "q-design",
+  "skill": "liquid-glass",
+  "invocation": "model",
+  "cases": [
+    {
+      "id": "liquid-glass-vi-t01",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Làm thanh điều hướng nổi ở cuối trang theo kiểu liquid glass, chữ vẫn phải đọc được trên ảnh"
+    },
+    {
+      "id": "liquid-glass-vi-t02",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Cho nút phát nhạc trong player.html hiệu ứng kính lỏng giống iPhone đời mới"
+    },
+    {
+      "id": "liquid-glass-vi-t03",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Mình muốn cụm nút nổi trên bản đồ có hiệu ứng kính kiểu Apple, mép kính bẻ cong hình phía sau"
+    },
+    {
+      "id": "liquid-glass-vi-t04",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Dự án dùng React 19 với Tailwind 4, thêm nút trượt để xác nhận kiểu liquid glass vào màn hình thanh toán mẫu"
+    },
+    {
+      "id": "liquid-glass-vi-t05",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Cái thanh liquid glass hôm trước bị khó đọc khi cuộn qua nền trắng, kiểm tra tương phản và sửa giúp mình"
+    },
+    {
+      "id": "liquid-glass-vi-t06",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Dùng liquid glass cho thẻ nhỏ chứa nút điều khiển đặt trên ảnh bìa của landing page"
+    },
+    {
+      "id": "liquid-glass-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Thêm nền kính mờ cho thanh tiêu đề, cuộn xuống vẫn đọc được chữ"
+    },
+    {
+      "id": "liquid-glass-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Thiết kế landing page cho app ghi chú, phần đầu có ảnh lớn và vài thẻ nổi trên ảnh"
+    },
+    {
+      "id": "liquid-glass-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Bảng đơn hàng của mình nhìn cũ quá, làm lại cho hiện đại và dễ đọc hơn"
+    },
+    {
+      "id": "liquid-glass-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Liquid Glass ra mắt trong phiên bản hệ điều hành nào vậy?"
+    },
+    {
+      "id": "liquid-glass-vi-n05",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "chart",
+      "query": "Vẽ biểu đồ cột doanh số theo tháng từ sales.csv, màu trong suốt nhẹ"
+    },
+    {
+      "id": "liquid-glass-en-t01",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Make the floating tab bar in index.html liquid glass, and keep it readable over photos."
+    },
+    {
+      "id": "liquid-glass-en-t02",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Can you add a liquid glass effect to the play and pause buttons of the video page?"
+    },
+    {
+      "id": "liquid-glass-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "I want Apple-style glass on the map controls, the kind where the edge bends what is behind it."
+    },
+    {
+      "id": "liquid-glass-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "We are on React 19 and Tailwind 4. Add a liquid glass slide to confirm on the checkout screen of the todo app."
+    },
+    {
+      "id": "liquid-glass-en-t05",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Our liquid glass dock has no fallback for people who turn transparency off. Please fix that."
+    },
+    {
+      "id": "liquid-glass-en-t06",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Give the small control card on top of the hero image a liquid glass look."
+    },
+    {
+      "id": "liquid-glass-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Give the summary cards a glassy look, but keep the numbers easy to read."
+    },
+    {
+      "id": "liquid-glass-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Design a landing page with a big photo and a few cards floating over it."
+    },
+    {
+      "id": "liquid-glass-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Make the settings page look like a clean, modern Apple app."
+    },
+    {
+      "id": "liquid-glass-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "What is the difference between refraction and reflection?"
+    },
+    {
+      "id": "liquid-glass-en-n05",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "diagram",
+      "query": "Draw the layers of our rendering pipeline as a block diagram for the README."
+    },
+    {
+      "id": "liquid-glass-ja-t01",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "画面下のフローティングタブバーをリキッドグラスにしてください。写真の上でも文字が読めるようにお願いします。"
+    },
+    {
+      "id": "liquid-glass-ja-t02",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "player.htmlの再生ボタンにLiquid Glassの効果を付けてもらえますか。"
+    },
+    {
+      "id": "liquid-glass-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "地図の上の操作ボタンを、縁で背景がゆがむApple風のガラスにしたいです。"
+    },
+    {
+      "id": "liquid-glass-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "React 19とTailwind 4の環境です。確認画面にリキッドグラスのスライド確認ボタンを追加してください。"
+    },
+    {
+      "id": "liquid-glass-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "リキッドグラスのドックが白い背景で読みにくいので、コントラストを確認して直してください。"
+    },
+    {
+      "id": "liquid-glass-ja-t06",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "ヒーロー画像の上に置く小さな操作カードをリキッドグラスで作ってください。"
+    },
+    {
+      "id": "liquid-glass-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "web",
+      "query": "集計カードを半透明のすりガラス風にしたいです。数字は読みやすいままでお願いします。"
+    },
+    {
+      "id": "liquid-glass-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "web",
+      "query": "大きな写真の上にカードを浮かせたランディングページをデザインしてください。"
+    },
+    {
+      "id": "liquid-glass-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "web",
+      "query": "注文一覧の表が見づらいので、余白と文字サイズを整えてください。"
+    },
+    {
+      "id": "liquid-glass-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "光の屈折と反射の違いを簡単に説明してください。"
+    },
+    {
+      "id": "liquid-glass-ja-n05",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "print",
+      "query": "月次報告書をA4で印刷できる形に整えて、PDFで出力してください。"
+    }
+  ]
+}

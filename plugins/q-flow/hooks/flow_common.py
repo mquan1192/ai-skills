@@ -92,7 +92,7 @@ def read_stdin():
 
 def load(root):
     """Merged flow configuration (dict) or None when the project has no .workflow/workflow.config.json.
-    Common keys (mode, language, approver) come from the file, then .ai-skills.json, then the defaults."""
+    Common keys (mode, language, approver) come from the file, then .qkit.json, then the defaults."""
     if not has_config(root):
         return None
     cfg = aconfig.load(root, CONFIG_FILE)

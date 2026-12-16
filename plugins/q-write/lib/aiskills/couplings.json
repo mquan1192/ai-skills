@@ -7,7 +7,8 @@
     "q-flow": {"state": ".workflow", "skills": ["flow-card", "flow-team", "flow-lead"],
              "hooks": ["flow_context.py", "flow_clearguard.py"]},
     "q-write": {"skills": ["writing-style-check", "digest"], "hooks": ["style_remind.py"]},
-    "q-design": {"state": ".design", "skills": ["design-web", "design-report", "design-chart", "design-diagram"]}
+    "q-design": {"state": ".design", "skills": ["design-web", "design-print", "design-chart", "design-diagram", "design-deck",
+      "design-extract", "design-liquid-glass"]}
   },
   "links": [
     {"from": "q-flow:card", "to": "q-write", "step": "reports to the user",

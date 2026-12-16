@@ -97,6 +97,9 @@ SKILL_MD = re.compile(r"^(?:(.+)/)?\.claude/skills/([^/]+)/SKILL\.md$")
 KB_PROFILE_MODE = {"author": "team", "full": "team", "reader": "team", "solo": "solo"}
 
 
+RETIRED = True       # 3.1.0: a version 1 install is sent to 3.0.1 first; this file goes away in 3.2.0 (tests set it to False)
+
+
 class Stop(Exception):
     """A stop with a message key of the migrate string table."""
 
@@ -236,8 +239,8 @@ class Facts(object):
         self.owned_scripts = new + [o for o in self.old_scripts if o not in new]
         markers = dict((r["old"], r["new"]) for r in mine if r.get("kind") == "marker"
                        and isinstance(r.get("old"), str) and isinstance(r.get("new"), str))
-        if key != name:         # 3.0: the install step writes the block under the new plugin name
-            markers = dict((o, n.replace("ai-skills:%s -->" % key, "ai-skills:%s -->" % name))
+        if True:                # the install step writes the block under the current plugin name and marker
+            markers = dict((o, n.replace("ai-skills:%s -->" % key, "qkit:%s -->" % name))
                            for o, n in markers.items())
         self.markers = None
         begin = [o for o in markers if o.startswith("<!-- BEGIN ")]
@@ -629,7 +632,7 @@ def plan_convert(target, facts, v1, route, args, now=None):
 
     # the new install record: an existing version 2 record (installed before this migration) is kept and extended
     base = read_state_json(target, facts, core.RECORD) if v1.rel != record_rel else None
-    record = base or {"schema": SCHEMA, "package": facts.name, "version": v1.version, "installed_at": now_text(now),
+    record = base or {"schema": SCHEMA, "package": facts.name, "version": v1.version, "from_version_1": True, "installed_at": now_text(now),
                       "files": [], "settings": None, "blocks": [], "history": []}
     have = set(e.get("dest") for e in record.get("files") or [])
     record["files"] = sorted(list(record.get("files") or []) + [e for d, e in files.items() if d not in have],
@@ -1076,6 +1079,8 @@ def main(argv=None, out=None, now=None, fault=None, stop_after=None):
             return do_rollback(target, facts, args.rollback, strings, out)
         if args.drop_redirects:
             return drop_redirects(target, facts, args.apply, strings, out, now)
+        if RETIRED and read_v1(target, facts) is not None:
+            raise Stop("migrate.stop.retired", package=facts.name, path=facts.v1_record)
         return migrate(target, facts, args, strings, out, now, fault, stop_after)
     except Stop as exc:
         out(strings.t(exc.key, **exc.fields))

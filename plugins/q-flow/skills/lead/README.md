@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # flow-lead: việc của phiên trưởng nhóm và thư ký
 
-Gói `flow` · phiên bản 2.1.0 · chỉ người dùng gõ mới gọi (`disable-model-invocation: true`) · chỉ dùng ở chế độ `team`
+Gói `q-flow` · phiên bản 2.1.0 · chỉ người dùng gõ mới gọi (`disable-model-invocation: true`) · chỉ dùng ở chế độ `team`
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -123,7 +123,7 @@ người duyệt tự tạo phiên).
 
 **Chỉ gói `flow`, chế độ team.**
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `mquan1192/ai-skills`), rồi `/plugin install q-flow@qkit`.
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v3.1.0.zip`; từ GitHub: `mquan1192/ai-skills`), rồi `/plugin install q-flow@qkit`.
 2. `python <plugin>/setup/install.py --target <dự án> --mode team --init-data` (chạy thử), xem kế hoạch, thêm `--apply`.
    Lệnh này tạo thư mục `lead/` với các khuôn trên; file có sẵn không bị ghi đè.
 3. Mở phiên LEAD (và SECRETARY nếu dùng), gõ `/q-flow:team` rồi `/q-flow:lead` (cài kiểu thư mục: `/flow-lead`).
@@ -136,7 +136,7 @@ Cài bằng thư mục: thêm `--folder`; skill `flow-lead` chỉ được chép
 **Chuyển từ bản 1.** Skill `q-wf-lead` thành `flow-lead` (`setup/rename-map.json`, dòng có `only_mode: team`). Chạy
 `python setup/migrate.py --target <dự án>` (chạy thử) rồi `--apply`; tên cũ còn gọi được qua skill chuyển hướng tới 3.0.0.
 
-**Gói portable.** `ai-skills-v2.1.0-portable.zip`: `install-all.cmd --target <dự án> flow --mode team --init-data`
+**Gói portable.** `qkit-v3.1.0-portable.zip`: `install-all.cmd --target <dự án> q-flow --mode team --init-data`
 (chạy thử), thêm `--apply` để ghi; `setx AI_SKILLS_PYTHON "<thư mục>\python\python.exe"` để hook dùng Python đi kèm.
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử

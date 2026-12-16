@@ -274,7 +274,7 @@ class Chain(ChainBase):
         self.kb_project()
         self.start()
         self.design("Thiết kế BD cho module tưới-chuyên-biệt")
-        folder = os.path.join(self.home, "ai-skills", "state")
+        folder = os.path.join(self.home, "qkit", "state")
         text = "".join(read(os.path.join(folder, n)) for n in os.listdir(folder) if n.endswith(".json"))
         self.assertIn('"chain"', text)
         self.assertNotIn("chuyên-biệt", text)

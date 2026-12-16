@@ -2,7 +2,7 @@
 
 # digest: summarize documents, compare two versions, write meeting minutes
 
-Plugin `writing-style` · added in version 2.1.0 · skill invoked by the model or typed by the user · works the same in `solo` and `team`
+Plugin `q-write` · added in version 2.1.0 · skill invoked by the model or typed by the user · works the same in `solo` and `team`
 
 ## 1. What the skill does, when to use it
 
@@ -100,7 +100,7 @@ listed; empty sections are left out.
 
 **The `writing-style` plugin alone** (`digest` ships with the `writing-style` skill and cannot be installed separately):
 
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.2.1.zip`; from GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v3.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-write@qkit`
 3. Open a new session. The skill list shows `q-write:edit` and `q-write:digest`.
 
@@ -112,7 +112,7 @@ for, else the main language of the sources), not the `language` key.
 **From version 1.** `setup/rename-map.json` has no row for `digest`: the skill is new in 2.1.0 and has no old name to
 move. To move the plugin itself from version 1, see the README of the `writing-style` skill.
 
-**Portable package (Windows x64).** `ai-skills-v2.2.1-portable.zip`: `install-all.cmd --target <project> writing-style`
+**Portable package (Windows x64).** `qkit-v3.1.0-portable.zip`: `install-all.cmd --target <project> q-write`
 (dry run), add `--apply`: it copies `skills/edit/` and `skills/digest/` into `.claude/skills/`. The `digest`
 skill runs no Python, so it does not need the bundled Python.
 

@@ -10,7 +10,7 @@ Checks:
   launcher    $AI_SKILLS_PYTHON, when set, names an existing file
   no-python   the marker run-hook.sh leaves when it found no Python 3.8+ (<project>/.workflow/local/no-python):
               present -> the hooks did not run since that time (the reminders and the clear guard were off)
-  config      which project configs exist (.workflow/workflow.config.json, .ai-skills.json)
+  config      which project configs exist (.workflow/workflow.config.json, .qkit.json or its old name .ai-skills.json)
   install     each folder install of the project (<state folder>/install-record.json) against the plugin's
               MANIFEST.json: version older or newer than the plugin, installed files that are missing
   copies      installed scripts (.py, .sh) still exactly as the installer wrote them but different from every file
@@ -26,10 +26,13 @@ Checks:
               places (two settings files, two hooks.json of enabled plugins, or a settings file and a hooks.json);
               D6 a 2.2.0 reminder hook (flow_context.py, kb_route.py, style_remind.py) still registered next to
               auto.py, which took over its reminders in 2.3. A script that already has a D4 line gets no D5 / D6.
+              D7 (3.1.0) plugins of both marketplaces enabled: a <plugin>@ai-skills key next to a <plugin>@qkit key
+              (the 2.x names or the 3.0 alias next to Q Kit): skills and reminders may run twice. The line points to
+              tools/install/upgrade.ps1, then to switching the old keys off; never to removing a marketplace.
               Redirect skills under old names are INFO: they stay on purpose until "remove_in".
-  auto        the auto reminders of 2.3 (auto.py): a switch file ai-skills.auto.json (user: <claude home>, project:
+  auto        the auto reminders of 2.3 (auto.py): a switch file qkit.auto.json (user: <claude home>, project:
               .claude/) that is not valid JSON or holds a key auto.py does not know (WARN: a broken file counts as
-              all on); a presence mark in the state file (<claude home>/ai-skills/state/) that names a plugin folder
+              all on); a presence mark in the state file (<claude home>/qkit/state/) that names a plugin folder
               which is gone (WARN: auto.py then names skills of a plugin that is not there)
   router      3.0: q-core runs auto.py for every event, the other plugins only record themselves at SessionStart
               (--register). WARN: a reminder plugin is enabled but q-core is not (no reminder lines); hooks.json
@@ -51,7 +54,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MARKER = ".workflow/local/no-python"
-CONFIGS = (".workflow/workflow.config.json", ".ai-skills.json")
+CONFIGS = (".workflow/workflow.config.json", ".qkit.json", ".ai-skills.json")
 RECORD = "install-record.json"
 COUPLINGS = os.path.join(HERE, "couplings.json")
 # the rename table: <plugin>/setup/rename-map.json in a plugin, shared/rename-map.json in the repository
@@ -438,9 +441,34 @@ def dup_rows(root, couplings, plugin=None):
                                             "line (or keep the folder install and disable the plugin)"
                              % (script, name, names(where))))
     rows.extend(twice_rows(commands + plugin_hooks(plugin, enabled), d4))
+    rows.extend(market_rows(root))
     if not any(r[0] == "WARN" for r in rows):
         rows.insert(0, ("OK", "dup", "no skill or hook installed twice"))
     return rows
+
+
+OLD_MARKET, NEW_MARKET = "ai-skills", "qkit"
+
+
+def market_rows(root):
+    """D7: keys of both marketplaces switched on (any settings file): <plugin>@ai-skills next to <plugin>@qkit."""
+    old, new = [], []
+    for path in settings_files(root):
+        data = read_json(path)
+        enabled = data.get("enabledPlugins") if isinstance(data, dict) else None
+        for key, on in (enabled.items() if isinstance(enabled, dict) else ()):
+            if on is True and str(key).endswith("@" + OLD_MARKET):
+                old.append("%s (%s)" % (key, short(root, path)))
+            elif on is True and str(key).endswith("@" + NEW_MARKET):
+                new.append(key)
+    if not (old and new):
+        return []
+    return [("WARN", "dup", "D7 plugins of both marketplaces are enabled: %s next to %d %s key(s); skills and reminders "
+                            "may run twice. Run tools/install/upgrade.ps1 -Target <project> of the Q Kit folder (a dry run; "
+                            "-Apply writes, with a backup). If it stops or has nothing to do, set the @%s key(s) above to "
+                            "false in the files named. Do not remove a marketplace by hand: that deletes the options and "
+                            "data of its plugins in every project"
+             % (", ".join(sorted(old)), len(new), "@" + NEW_MARKET, OLD_MARKET))]
 
 
 # ---------------------------------------------------------------- auto reminders (2.3)
@@ -456,7 +484,7 @@ def auto_rows(root):
     rows = []
     found = []
     for scope in auto.SCOPES:
-        path = auto.switch_path(scope, root)
+        path = auto.switch_source(scope, root)
         if not os.path.isfile(path):
             continue
         found.append(scope)

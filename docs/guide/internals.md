@@ -54,7 +54,7 @@ Hai thay đổi lớn của 3.0.0 về chi phí: router một tiến trình và 
 
 ## Cấu hình dùng chung
 
-File tùy chọn `.ai-skills.json` ở gốc dự án áp cho mọi gói. Thứ tự đọc: cấu hình của gói → `.ai-skills.json` → mặc định.
+File tùy chọn `.qkit.json` ở gốc dự án áp cho mọi gói (tên cũ `.ai-skills.json` vẫn đọc khi chưa có file mới). Thứ tự đọc: cấu hình của gói → `.qkit.json` → mặc định.
 
 | Khóa | Mặc định | Ý nghĩa |
 |---|---|---|

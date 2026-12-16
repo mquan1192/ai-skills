@@ -2,9 +2,9 @@
 
 # 🔍 q-review: read-only review of designs, code and documents; every finding has a severity, a location and a fix
 
-Version 3.0.1 · Apache License 2.0 · One of the independent plugins of this repository; it runs alone and needs no other plugin. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 3.1.0 · Apache License 2.0 · One of the independent plugins of this repository; it runs alone and needs no other plugin. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
-> Renamed in 3.0.0: plugin `review` → `q-review`; command `/review:<skill>` → `/q-review:<skill>`. The old names stay as aliases until 3.1.0.
+> Renamed in 3.0.0: plugin `review` → `q-review`; command `/review:<skill>` → `/q-review:<skill>`. The aliases for the old names were removed in 3.1.0.
 
 ## 🪪 Plugin card
 

@@ -292,7 +292,7 @@ func decide(data M, caller, project string, store *Store, eff Effective) (string
 			if line != "" {
 				line = fit(line + " · " + mark)
 			} else {
-				line = fit("[ai-skills] " + mark)
+				line = fit("[qkit] " + mark)
 			}
 		}
 		return line, nil

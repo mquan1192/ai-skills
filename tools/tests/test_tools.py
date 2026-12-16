@@ -116,6 +116,10 @@ class Tools(unittest.TestCase):
         data["name"] = "other"
         helpers.write(path, json.dumps(data))
         self.assert_fail("layout_check.py", root, expect="ERROR")
+        for gone in ("UPGRADE-WITH-CLAUDE.md", "UPGRADE-WITH-CLAUDE.en.md"):   # the upgrade page needs both languages
+            root = helpers.copy_repo(self)
+            os.remove(os.path.join(root, gone))
+            self.assert_fail("layout_check.py", root, expect="UPGRADE-WITH-CLAUDE")
 
     def test_versions_red(self):
         root = helpers.copy_repo(self)
@@ -176,46 +180,27 @@ class Tools(unittest.TestCase):
     def test_rename_map_plugin_skill_form_red(self):
         root = helpers.copy_repo(self)
         self.assert_ok("rename_map_check.py", root=root)
-        helpers.replace_in(os.path.join(root, "shared", "rename-map.json"), '"new": "q-design:web"', '"new": "q-design:nope"')
+        row = ('{"kind": "skill", "package": "q-design", "old": "site", "new": "q-design:%s", "redirect": false, '
+               '"remove_in": "9.0.0"},\n    ')
+        path = os.path.join(root, "shared", "rename-map.json")
+        first = '{"kind": "plugin", "package": "kb"'
+        helpers.replace_in(path, first, row % "web" + first)
+        self.assert_ok("rename_map_check.py", root=root)
+        helpers.replace_in(path, '"new": "q-design:web"', '"new": "q-design:nope"')
         self.assert_fail("rename_map_check.py", root, expect="q-design:nope")
 
-    def test_rename_map_3_0_rows_red(self):
-        # the 3.0 rows (Q Kit): after the folder rename the new skill exists under the new plugin and the rows due
-        # at 3.0.0 are still reported (against the folder under its new name); a copy still in the 2.x layout
-        # (plugins/design/, skills/report/) waits for the rename and checks the old skill names
-        root = helpers.copy_repo(self)
-        out = self.assert_ok("rename_map_check.py", root=root)
-        self.assertNotIn("wait for the plugin folder rename", out)
-        self.assertIn("is due for removal in 3.0.0", out)
-        skills = os.path.join(root, "plugins", "q-design", "skills")
-        os.rename(os.path.join(skills, "print"), os.path.join(skills, "nope"))
-        self.assert_fail("rename_map_check.py", root, expect="new skill q-design:print not found")
-        os.rename(os.path.join(skills, "nope"), os.path.join(skills, "report"))
-        os.rename(os.path.join(root, "plugins", "q-design"), os.path.join(root, "plugins", "design"))
-        out = self.assert_ok("rename_map_check.py", root=root)
-        self.assertIn("wait for the plugin folder rename", out)
-        path = os.path.join(root, "shared", "rename-map.json")
-        helpers.replace_in(path, '"old": "design:report"', '"old": "design:nope"')
-        self.assert_fail("rename_map_check.py", root, expect="design:nope")
-        helpers.replace_in(path, '"old": "design:nope"', '"old": "design:report"')
-        shutil.move(os.path.join(root, "plugins", "design"), os.path.join(root, "design-away"))
-        self.assert_fail("rename_map_check.py", root, expect="neither plugins/design/ nor plugins/q-design/")
-
-    def test_rename_map_3_0_rows_complete(self):
-        # every skill of 2.x has one 3.0 row; the rows never touch the version 1 migrate step (other package)
-        with open(os.path.join(helpers.SHARED, "rename-map.json"), encoding="utf-8") as handle:
-            rows = json.load(handle)["entries"]
-        new = [r for r in rows if r.get("since") == "3.0.0"]
-        skills = sorted(r["old"] for r in new if r["kind"] == "skill")
-        self.assertEqual(len(skills), 18, skills)
-        self.assertEqual(len(set(skills)), 18)
-        self.assertEqual(sorted(r["new"] for r in new if r["kind"] == "skill" and r["new"].split(":")[1] !=
-                                r["old"].split(":")[1]), ["q-design:print", "q-write:edit"])
-        self.assertTrue(all(r["package"].startswith("q-") or r["package"] == "*" for r in new))
-        self.assertTrue(all(r["remove_in"] == "3.1.0" for r in new))
-        self.assertEqual(sorted(r["new"] for r in new if r["kind"] == "config" and r["old"].endswith("@ai-skills")),
-                         ["q-code@qkit", "q-design@qkit", "q-flow@qkit", "q-kb@qkit", "q-review@qkit",
-                          "q-write@qkit"])
+    def test_rename_map_3_0_rows_translate_only(self):
+        """3.1.0: the rows 2.x -> 3.0 only translate old settings (direct upgrade from 2.x); no alias, gone in 3.2.0."""
+        with open(os.path.join(helpers.ROOT, "shared", "rename-map.json"), encoding="utf-8") as handle:
+            rows = [r for r in json.load(handle)["entries"] if r.get("since") == "3.0.0"]
+        plugins = dict((r["old"], r["new"]) for r in rows if r["kind"] == "plugin")
+        self.assertEqual(plugins, {"kb": "q-kb", "flow": "q-flow", "writing-style": "q-write", "design": "q-design",
+                                   "review": "q-review", "code": "q-code"})
+        self.assertEqual([r for r in rows if r["redirect"] or r["remove_in"] != "3.2.0"], [])
+        for row in rows:
+            if row["kind"] == "skill":
+                old, new = row["old"].split(":")[0], row["new"].split(":")[0]
+                self.assertEqual(plugins[old], new, row["old"])
 
     def test_check_py_names_skipped_tests_and_runs_plugin_tests(self):
         # a skipped test must print "[SKIP] <step> <test>: <reason>", never only "OK (skipped=n)"

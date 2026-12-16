@@ -1,6 +1,6 @@
 # Third-party notices — design plugin
 
-The plugin is licensed under the Apache License 2.0 (`LICENSE` at the repository root, also placed in each plugin zip). Apart from the design-extract and playwright-cli rows (skill `extract`, wording adapted under their licences, licence texts next to the files), no text, code, font, image or stylesheet of a third-party work is copied into the plugin. The other works below supplied **ideas only**, rewritten in this plugin's own words, so no third-party licence text has to be reproduced. Before copying any passage verbatim, read that project's LICENSE / NOTICE and add the required notice here.
+The plugin is licensed under the Apache License 2.0 (`LICENSE` at the repository root, also placed in each plugin zip). Apart from the design-extract and playwright-cli rows (skill `extract`, wording adapted under their licences, licence texts next to the files) and the Liquid Glass UI row (skill `liquid-glass`, source files included unchanged, licence text below and next to the files), no text, code, font, image or stylesheet of a third-party work is copied into the plugin. The other works below supplied **ideas only**, rewritten in this plugin's own words, so no third-party licence text has to be reproduced. Before copying any passage verbatim, read that project's LICENSE / NOTICE and add the required notice here.
 
 | Source | Licence (as reported) | Idea used | Plugin files |
 |---|---|---|---|
@@ -26,6 +26,78 @@ The plugin is licensed under the Apache License 2.0 (`LICENSE` at the repository
 | anthropics/skills, skill `pptx` (https://github.com/anthropics/skills) | Apache 2.0 — read from `skills/pptx/LICENSE.txt` of the studied copy (zip of 2026-12-13), 2026-12-14 | One message per slide and the pyramid order; minutes per slide; palette with one dominant colour, dark / light "sandwich", one repeated motif; type sizes and spacing; the list of slide mistakes (lines under titles, edge stripes, text-only slides, overflow, leftover template text); look at every page after printing | `skills/deck/references/slide-design.md`, `skills/deck/references/checks.md`, `skills/deck/templates/deck.html`, `skills/deck/scripts/deck_check.py` |
 | design-extract (Manavarya09, https://github.com/Manavarya09/design-extract), Copyright (c) 2024 Manavarya Singh | MIT — read from LICENSE of the studied copy (package version 13.4.1, zip of 08/12/2026); licence text kept in `skills/extract/references/LICENSE-design-extract.txt` | Wording adapted and changed from `skills/extract-design/SKILL.md` and `commands/extract.md`, `site.md`, `grade.md`, `theme-swap.md`: the steps to extract a design language and present it, the output list, the idea of a letter grade over 8 dimensions, the recolour by hue rotation in OKLCH, the site-wide / section / page-local coverage idea. Changed: package runner and global install removed, no crawl, no external API, no history file, three output files instead of eight, own rubric and thresholds. No code of the project is included | `skills/extract/references/workflow.md`, `skills/extract/references/tokens-format.md`, `skills/extract/references/grade-and-theme.md` |
 | playwright-cli (Microsoft), Copyright (c) Microsoft Corporation | Apache 2.0 — read from LICENSE of the studied copy (package version 0.1.26, zip of 10/12/2026); notice and statement of changes in `skills/extract/references/NOTICE-playwright-cli.txt` | Command list of `skills/playwright-cli/SKILL.md` and the `eval` example of `references/element-attributes.md`, condensed and changed. Removed: allowed-tools line, attach to the real browser, persistent profile, cookies and stored state, run-code, request mocking, tracing, video, test generation, pull-request attachments, global install. Added: the allowed / never-used command tables and the Windows quoting notes. No code of the project is included | `skills/extract/references/workflow.md`, `skills/extract/references/playwright-notes.md` |
+| Liquid Glass UI (https://github.com/bilalgursen/liquid-glass), Copyright (c) 2026 Bilal Abdullah Gürşen | MIT — read from LICENSE of the archive received 2026-12-16 (no commit number in the archive); licence text below and in `skills/liquid-glass/assets/react/liquid-glass/LICENSE` | **Code included unchanged**: 11 source files (engine, page snapshot, layer, sweep, gather, wave model, wave renderer, `GlassActionButton`, `GlassBadge`, `GlassCard`, `GlassSlideToConfirm`). Component facts (props, install command, stack) restated in own words. Its site, demos, other components and sponsors' material are not included | `skills/liquid-glass/assets/react/liquid-glass/`, `skills/liquid-glass/references/react.md` |
+| apple-design-skill (https://github.com/dickwu/apple-design-skill), Copyright (c) 2026 Peilin Wu | MIT — read from LICENSE and NOTICE.md of the archive received 2026-12-16; licence text below. Its `references/hig/` pages and `hig-lookup.md` are Apple's text, which its notice says the MIT License does not cover: **not used and not included** | Ideas, rewritten: glass on the floating control layer only, few glass surfaces per view, opaque look when the user reduces transparency, contrast of every text pair in both themes | `skills/liquid-glass/SKILL.md`, `skills/liquid-glass/references/css-svg.md` |
+
+## Liquid glass: works inside the included files
+
+The comments of the Liquid Glass UI files name the works below. All in the table are MIT. The licence texts of Glisse, glimm, Glass HQ and Liquid Glass Studio were read from LICENSE of the archives received 2026-12-16 (glimm: from the `glimm-skill` archive of the same author) and are reproduced in `skills/liquid-glass/assets/react/liquid-glass/THIRD-PARTY-LICENSES.txt`; the text of Distortion Waves stands at the top of its two files.
+
+| Work | Licence | Used in |
+|---|---|---|
+| Distortion Waves 0.1.0 (https://github.com/Jakubantalik/Libraries.dev), Copyright (c) 2026 Jakub Antalik | MIT | `glass-wave-model.ts`, `glass-wave-renderer.ts` |
+| glimm (glimm.dev), Copyright (c) 2026 Noman Ijaz - iamnoman.com | MIT | `glass-sweep.ts`, `glass-gather.ts` (ported parts), `glass-action-button.tsx` (after its "Publish" demo) |
+| Glisse (https://github.com/0kzh/glisse), Copyright (c) 2026 Kelvin Zhang | MIT | `engine.ts`, `glass-layer.tsx`, `glass-card.tsx` (bend formula, rim light, tint values) |
+| Glass HQ liquid-glass 0.0.2 (https://github.com/Glass-HQ/liquid-glass), Copyright (c) 2026 Glass HQ | MIT | `engine.ts` (light and pull values, growing shape) |
+| Liquid Glass Studio (https://github.com/iyinchao/liquid-glass-studio), Copyright (c) 2024 Charles Yin | MIT | `engine.ts` (union of shapes) |
+
+Reference work, not in the table: the label shimmer of `glass-slide-to-confirm.tsx` follows Text Shimmer of motion-primitives (name and defaults as given in the comment of that file). According to the comment it is written again in another way: the original moves a gradient clipped to the text, this file moves a mask and the label. The licence of motion-primitives was not read from its source.
+
+The CSS, the SVG filter script, the sample page and the files in `assets/react/extras/` of skill `liquid-glass` are original code of this plugin. The script uses a common technique (a displacement map of a rounded box in an SVG filter) that Liquid Glass UI also uses, with another formula; no code was taken over.
+
+Apple is a trademark of Apple Inc. This plugin is not affiliated with, sponsored by or endorsed by Apple; "Liquid Glass" is used only to name the visual style a user asks for. No Apple font, icon, image, logo or guideline text is included.
+
+### Licence text: Liquid Glass UI
+
+```text
+MIT License
+
+Copyright (c) 2026 Bilal Abdullah Gürşen
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### Licence text: apple-design-skill
+
+```text
+MIT License
+
+Copyright (c) 2026 Peilin Wu
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## Attribution (CC BY 4.0)
 

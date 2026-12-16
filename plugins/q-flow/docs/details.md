@@ -6,10 +6,10 @@ Trang này giữ phần chi tiết của [README gói](../README.md): cài bằn
 
 ## Cài, cập nhật, gỡ: thêm chi tiết
 
-- Cập nhật: `/plugin marketplace update ai-skills`, hoặc bật tự cập nhật cho `ai-skills` trong `/plugin` (mặc định tắt).
-- Cài bằng thư mục (không qua marketplace): giải nén `q-flow-v3.0.1.zip`, trong thư mục đó chạy `python setup/install.py --target <thư mục dự án>` để xem kế hoạch, rồi thêm `--apply` để ghi. Thêm `--init-data` để tạo thư mục card mẫu.
+- Cập nhật: `/plugin marketplace update qkit`, hoặc bật tự cập nhật cho `qkit` trong `/plugin` (mặc định tắt).
+- Cài bằng thư mục (không qua marketplace): giải nén `q-flow-v3.1.0.zip`, trong thư mục đó chạy `python setup/install.py --target <thư mục dự án>` để xem kế hoạch, rồi thêm `--apply` để ghi. Thêm `--init-data` để tạo thư mục card mẫu.
 - Chọn một trong hai: plugin, hoặc `--folder` (chép skill vào `.claude/skills/`, thêm dòng hook vào `.claude/settings.json`). Bật plugin rồi cài thêm `--folder` thì hook ngữ cảnh được đăng ký hai lần và câu nhắc có thể in hai lần.
-- Cần: Claude Code, Python 3.8 trở lên; `bash` (Git Bash trên Windows) cho hook. Máy Windows x64 không có Python: gói portable `ai-skills-v3.0.1-portable.zip`, xem README gốc.
+- Cần: Claude Code, Python 3.8 trở lên; `bash` (Git Bash trên Windows) cho hook. Máy Windows x64 không có Python: gói portable `qkit-v3.1.0-portable.zip`, xem README gốc.
 - Gỡ cài bằng thư mục: `python setup/install.py --target <thư mục dự án> --uninstall --apply`, bỏ `--apply` để chạy thử. Thư mục card, nhật ký và cấu hình được giữ lại, mỗi mục giữ lại có một dòng "Giữ lại" khi gỡ (chi tiết: mục An toàn).
 - Thử nhanh: tạo card mẫu theo [ví dụ](demo.vi.md); `release` từ chối khi thiếu biên nhận gate là dấu hiệu các bước kiểm đang chạy. Sơ đồ quy trình solo và team: [process.vi.md](process.vi.md).
 
@@ -39,7 +39,7 @@ Bản 2.2.0 thêm bốn lệnh cho việc quanh card (dọn dẹp, báo cáo ng�
 
 ## Cấu hình
 
-`.workflow/workflow.config.json` (schema 2). Khóa chung `mode`, `language`, `approver` còn đọc được từ `.ai-skills.json`.
+`.workflow/workflow.config.json` (schema 2). Khóa chung `mode`, `language`, `approver` còn đọc được từ `.qkit.json` (tên cũ `.ai-skills.json` vẫn đọc khi chưa có file mới).
 
 | Khóa | Mặc định | Ý nghĩa |
 |---|---|---|
@@ -54,7 +54,7 @@ Bản 2.2.0 thêm bốn lệnh cho việc quanh card (dọn dẹp, báo cáo ng�
 | `protected_paths` | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.workflow/scripts/`, `.workflow/workflow.config.json`, `.github/workflows/`, `hooks/`, `migrations/` | Đổi các đường dẫn này cần dòng duyệt của người duyệt |
 | `context.*` | bật; 200.000 / 500.000 | Ngưỡng nhắc ngữ cảnh (`warn_tokens`, `strong_tokens`); hoặc theo phần trăm cửa sổ: `window_tokens` (cỡ cửa sổ, khác nhau theo model, vd 200000 hay 400000) cùng `warn_percent`, `strong_percent`; `compact_instructions` ghi lựa chọn `--with-compact` |
 | `clearguard.enabled` | `false` | Bật hook `flow_clearguard.py`: công cụ clear của ứng dụng desktop chỉ clear được chính phiên gọi |
-| `preload.*` | 26 / 30 / 40 (KB) | Ngưỡng của `flow.py preload`: `CLAUDE.md` nên ≤ 26 KB, tối đa 30 KB; tổng phần nạp mỗi lượt tối đa 40 KB |
+| `preload.*` | 26 / 30 / 40 (KB); số dòng 0 (tắt) | Ngưỡng của `flow.py preload`: `CLAUDE.md` nên ≤ 26 KB, tối đa 30 KB; tổng phần nạp mỗi lượt tối đa 40 KB. Từ 3.1.0: `claude_md_max_lines`, `import_max_lines` (mọi file `@import`), `rule_max_lines` (mọi rule không có `paths:`) giới hạn số dòng từng file luôn đọc; `0` hoặc thiếu khóa = không kiểm, nên file cấu hình cũ chạy như trước; file vượt giới hạn làm `preload` FAIL và được nêu tên cùng số dòng |
 | `usage.warn_percent` | 80 | Mức dùng 5 giờ / tuần mà từ đó `q-flow:lead` dời việc hoặc dùng model nhỏ hơn |
 | `models.*` | `CLEAR` sonnet · `DESIGN` opus · `HARD` opus · `MECHANICAL` haiku | Model cho từng nhãn việc trong brief; `q-flow:lead` lấy tên model từ đây, không từ trí nhớ. Tên model đổi theo thời gian, nên đổi ở đây chứ không đổi trong skill |
 | `trash.keep_days` | 7 | Số ngày giữ trong thùng rác trước khi `trash purge` xóa được |
@@ -70,7 +70,7 @@ Bản 2.2.0 thêm bốn lệnh cho việc quanh card (dọn dẹp, báo cáo ng�
 
 | Sự kiện | Khi nào in | Số ký tự tối đa | Cách tắt |
 |---|---|---|---|
-| `UserPromptSubmit` (`auto.py`, mục `context`, trong gói; cài thư mục: `flow_context.py` như 2.2) | Khi ngữ cảnh vượt ngưỡng nhắc, rồi ngưỡng mạnh; mỗi mức một lần mỗi phiên; câu nhắc nói việc cần làm (hết việc dở: ghi lại rồi clear; còn việc dở: ghi lại rồi compact); ngoài ra im lặng | 200 | `context.enabled: false`, hoặc tắt khóa `context` trong `ai-skills.auto.json` |
+| `UserPromptSubmit` (`auto.py`, mục `context`, trong gói; cài thư mục: `flow_context.py` như 2.2) | Khi ngữ cảnh vượt ngưỡng nhắc, rồi ngưỡng mạnh; mỗi mức một lần mỗi phiên; câu nhắc nói việc cần làm (hết việc dở: ghi lại rồi clear; còn việc dở: ghi lại rồi compact); ngoài ra im lặng | 200 | `context.enabled: false`, hoặc tắt khóa `context` trong `qkit.auto.json` |
 | `PreToolUse` (`flow_clearguard.py`, trong gói; cài thư mục: cùng hook ngữ cảnh) | Không in gì khi tắt (mặc định). Khi `clearguard.enabled: true`: chặn công cụ clear của ứng dụng desktop nếu `session_id` khác `"self"`, kèm một dòng lý do; không in mã phiên. File cấu hình có mà không đọc được (sai cú pháp JSON, sai mã hóa, không phải object) thì hook coi như bật | 160 | `clearguard.enabled: false` |
 | `UserPromptSubmit`, `Stop`, `SubagentStop` (`flow_turnlog.py`, chỉ khi cài `--turnlog`) | Không in gì; ghi một dòng JSON mỗi sự kiện, không có nội dung lời nhắc | 0 | `turnlog.enabled: false` hoặc gỡ dòng hook |
 | `Stop` (`flow_donewatch.py`, chỉ khi cài `--donewatch`, chế độ team) | Im lặng khi tắt. Khi bật: phiên kết thúc lượt bằng `[DONE]` / `[BLOCKED]` gửi LEAD mà chưa gửi bằng công cụ nhắn tin thì bị giữ lại một lần với một dòng nhắc; không chặn lần hai; lỗi hoặc quá 2 giây thì im | 300 | `donewatch.enabled: false` hoặc gỡ dòng hook |

@@ -6,9 +6,9 @@ Trang này giữ phần chi tiết của [README gói](../README.md): nơi ghi, 
 
 ## Cài, cập nhật, gỡ: thêm chi tiết
 
-- Cập nhật: `/plugin marketplace update ai-skills`, hoặc bật tự cập nhật cho `ai-skills` trong `/plugin` (mặc định tắt).
-- Cài kiểu thư mục (không plugin): giải nén `q-kb-v3.0.1.zip`, trong thư mục đó chạy `python setup/install.py --target <dự án>` (chạy thử), thêm `--apply` để ghi. Mỗi gói chỉ cài một cách; cài cả hai sẽ có hai bản trùng nhau.
-- Cần: Claude Code; Python 3.10 trở lên có SQLite FTS5 (bản python.org có sẵn); `bash` (Git Bash trên Windows) cho hook. Thiếu Python thì hook im lặng; thiếu Git Bash thì lệnh hook báo lỗi, skill vẫn dùng được. Máy Windows x64 không có Python: gói portable `ai-skills-v3.0.1-portable.zip` (README gốc).
+- Cập nhật: `/plugin marketplace update qkit`, hoặc bật tự cập nhật cho `qkit` trong `/plugin` (mặc định tắt).
+- Cài kiểu thư mục (không plugin): giải nén `q-kb-v3.1.0.zip`, trong thư mục đó chạy `python setup/install.py --target <dự án>` (chạy thử), thêm `--apply` để ghi. Mỗi gói chỉ cài một cách; cài cả hai sẽ có hai bản trùng nhau.
+- Cần: Claude Code; Python 3.10 trở lên có SQLite FTS5 (bản python.org có sẵn); `bash` (Git Bash trên Windows) cho hook. Thiếu Python thì hook im lặng; thiếu Git Bash thì lệnh hook báo lỗi, skill vẫn dùng được. Máy Windows x64 không có Python: gói portable `qkit-v3.1.0-portable.zip` (README gốc).
 - Gỡ: `/plugin uninstall q-kb@qkit`, rồi gỡ phần đã đặt vào dự án: `python setup/install.py --target <dự án> --uninstall --apply` (chạy trong thư mục gói). Trang KB trong `kb/`, `kb.config.json` và `.qkb/config.json` được giữ.
 
 ## Cài vào đâu
@@ -42,7 +42,7 @@ Plugin cài theo tài khoản người dùng (mặc định của Claude Code), 
 | `codemap` | trống | Danh sách cây mã nguồn cho `/q-kb:update codemap` (cùng cấu trúc file targets; xem `skills/update/references/codemap.md`). Không bắt buộc: có thể đưa một cây qua tham số dòng lệnh |
 | `hooks.mode` · `hooks.route` | `on` · `true` | `on` / `observe` (chỉ ghi log) / `off` · bật tắt nhắc tra KB |
 
-Khóa chung `mode`, `language`, `approver` cũng đọc được từ `.ai-skills.json` ở gốc dự án.
+Khóa chung `mode`, `language`, `approver` cũng đọc được từ `.qkit.json` ở gốc dự án.
 
 ## Công cụ chỉ mục: tra, `qkb changes`, giới hạn đầu ra
 
@@ -63,7 +63,7 @@ Chạy độc lập, chỉ thư viện chuẩn Python (3.8 trở lên), không d
 | Sự kiện | Khi nào in | Số ký tự tối đa | Cách tắt |
 |---|---|---|---|
 | SessionStart (`startup`, `clear`, `compact`) | Chỉ khi chỉ mục cũ hoặc chưa có, có nguồn mới chưa nạp, hoặc có yêu cầu đang mở | 200, một dòng | `hooks.mode: "off"` |
-| UserPromptSubmit (`auto.py`, mục `kb-first`) | Câu hỏi nhắc tên dự án / phần của KB, mã vấn đề hoặc từ khóa đã khai; mỗi lượt tối đa 1 dòng của cả bộ | 200 | `hooks.route: false`, hoặc tắt khóa `kb-first` trong `ai-skills.auto.json` |
+| UserPromptSubmit (`auto.py`, mục `kb-first`) | Câu hỏi nhắc tên dự án / phần của KB, mã vấn đề hoặc từ khóa đã khai; mỗi lượt tối đa 1 dòng của cả bộ | 200 | `hooks.route: false`, hoặc tắt khóa `kb-first` trong `qkit.auto.json` |
 | PostToolUse (Bash) (`auto.py`, mục `kb-fresh`) | Vừa giải nén zip vào thư mục nguồn: nhắc `/q-kb:update` | 200 | tắt khóa `kb-fresh` |
 | PreToolUse / PostToolUse (`kb_guard.py`) | Tắt mặc định. Bật bằng `setup/install.py --guard`: nhắc khi Grep cả KB, khi liên kết hỏng tăng; mỗi loại 1 lần mỗi phiên | 160 | Cài lại với `--no-guard` |
 

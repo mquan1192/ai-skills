@@ -23,7 +23,7 @@
     "max_bytes": 12288,
     "max_bytes_files": ["README.md", "README.en.md", "plugins/*/README.md", "plugins/*/README.en.md"],
     "skill_max_bytes": 16384,
-    "skill_max_bytes_files": ["plugins/*/skills/*/README*.md", "docs/guide/*.md"],
+    "skill_max_bytes_files": ["plugins/*/skills/*/README*.md", "docs/guide/*.md", "UPGRADE-WITH-CLAUDE*.md"],
     "summary_max_words": 600,
     "summary_icon": "⏱️",
     "svg_max_bytes": 12288,

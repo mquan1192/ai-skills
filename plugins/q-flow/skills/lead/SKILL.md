@@ -154,7 +154,7 @@ turns need (safety, approval, language, who writes what). A rule for some files 
 `paths:` list (loaded after a matching file was read; check your Claude Code version with `/context`). Detail for one
 role or procedure goes into a skill or its references (loaded when used). Measure with
 `python .workflow/scripts/flow.py preload` (limits `preload.claude_md_warn_kb` 26, `claude_md_max_kb` 30,
-`total_max_kb` 40) before and after a rule change.
+`total_max_kb` 40; optional line limits per file: `claude_md_max_lines`, `import_max_lines`, `rule_max_lines`, 0 = off) before and after a rule change.
 
 ## 8. Clean-up, daily report, closing a task
 

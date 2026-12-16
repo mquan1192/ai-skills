@@ -41,6 +41,7 @@
   "migrate.blocked": "Stopped:",
   "migrate.stop.target": "Stopped: the project folder {target} does not exist.",
   "migrate.stop.unknown_package": "Stopped: migrate does not know the package {package}.",
+  "migrate.stop.retired": "Stopped: {path} is a version 1 install of {package}. Upgrade to Q Kit 3.0.1 first (its setup/migrate.py does this), then to this version. Nothing was written.",
   "migrate.stop.v1_json": "Stopped: {path} is not valid JSON; the old install record cannot be read.",
   "migrate.stop.record_json": "Stopped: {path} has the wrong format (JSON with schema 1 expected).",
   "migrate.stop.settings_json": "Stopped: {path} is not valid JSON; fix that file first.",

@@ -109,7 +109,7 @@ class ContextTests(Fixture):
         self.assertIn("chunks", json.loads(proc.stdout))
         proc = subprocess.run([sys.executable, "-s", str(SKILL / "scripts/qkb.py"), "--root", str(self.root), "read", "nope",
                                "--expand", "2", "--format", "json"], text=True, encoding="utf-8", capture_output=True, timeout=60)
-        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(proc.returncode, 4)       # 3.1.0 [BREAKING]: unknown ID = 4 (was 2)
 
 
 class TextFormatTests(unittest.TestCase):

@@ -2,9 +2,9 @@ Tiếng Việt · [English](README.en.md)
 
 # 🔍 q-review: soát thiết kế, code và tài liệu chỉ đọc, mỗi lỗi có mức độ, chỗ lỗi và cách sửa
 
-Phiên bản 3.0.1 · Apache License 2.0 · Một trong các gói độc lập của repo này; chạy riêng, không cần gói khác. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 3.1.0 · Apache License 2.0 · Một trong các gói độc lập của repo này; chạy riêng, không cần gói khác. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
-> Đổi tên ở 3.0.0: gói `review` → `q-review`; lệnh `/review:<skill>` → `/q-review:<skill>`. Tên cũ còn là bí danh tới 3.1.0.
+> Đổi tên ở 3.0.0: gói `review` → `q-review`; lệnh `/review:<skill>` → `/q-review:<skill>`. Bí danh tên cũ đã bỏ ở 3.1.0.
 
 ## 🪪 Phiếu gói
 

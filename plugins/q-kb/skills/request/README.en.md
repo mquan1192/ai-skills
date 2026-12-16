@@ -93,7 +93,7 @@ Source label of each content line (when `source_labels` is `true`, the default):
 Needs: Claude Code. This skill needs no Python; the engine and hooks of the `kb` plugin need Python 3.10+ with SQLite FTS5 and `bash`.
 
 **The `kb` plugin alone, in team mode**:
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v3.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-kb@qkit`
 3. Write team mode into the project: from the downloaded plugin, `python setup/install.py --target <project> --init-data --mode team` (dry run), add `--apply`.
 4. The KB manager runs on their machine: `python setup/install.py --target <project> --init-data --mode team --manager --apply`. The marker `.qkb/local/kb-manager.json` stays on that machine and is not shared. `--manager` without `--mode team` stops the installer (exit 2).
@@ -104,7 +104,7 @@ The combination `--mode team --manager --init-data` is covered by `tests/test_in
 
 **With the other plugins**: no other plugin is needed.
 
-**Portable package (Windows x64)**: `ai-skills-v2.1.0-portable.zip`; `install-all.cmd --target <project> kb --mode team` (dry run), add `--apply`.
+**Portable package (Windows x64)**: `qkit-v3.1.0-portable.zip`; `install-all.cmd --target <project> q-kb --mode team` (dry run), add `--apply`.
 
 **From version 1**: the old skill name → `kb-request` (table in `setup/rename-map.json`); the redirect skill under the old name is placed only when the project is in team mode (`setup/rename-map.json`: `only_mode: team`). Automatic move: `python setup/migrate.py --target <project>` (dry run), add `--apply`; undo with `--rollback <stamp>`. The old labels `[U]`, `[C]`, `[D]`, `[I]` are still read by the manager as the new ones.
 

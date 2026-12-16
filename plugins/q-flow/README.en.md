@@ -2,9 +2,9 @@
 
 # 🔄 q-flow: a card workflow for code and scripts, one session is enough
 
-Version 3.0.1 · Apache License 2.0 · One of the independent plugins of this repository. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). Technical details: [docs/details.en.md](docs/details.en.md).
+Version 3.1.0 · Apache License 2.0 · One of the independent plugins of this repository. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). Technical details: [docs/details.en.md](docs/details.en.md).
 
-> Renamed in 3.0.0: `flow` → `q-flow`, `/flow:<skill>` → `/q-flow:<skill>`; the old names are aliases until 3.1.0.
+> Renamed in 3.0.0: `flow` → `q-flow`, `/flow:<skill>` → `/q-flow:<skill>`; the aliases for the old names were removed in 3.1.0.
 
 ## 🪪 Plugin card
 
@@ -146,7 +146,7 @@ Full table (`zones`, `release`, `clearguard`, `trash`, `daily`, `outscan`, `mode
 <details>
 <summary>Upgrade · Tests · License</summary>
 
-Upgrade: run the installer again; files nobody edited are replaced (the old copy goes to `.workflow/backup/`), edited files are kept and reported as conflicts. The 2.x names (`flow:*`, `q-flow@qkit`) are aliases until 3.1.0 (`shared/rename-map.json`). Details: [docs/details.en.md](docs/details.en.md#upgrade-and-moving-from-old-names).
+Upgrade: run the installer again; files nobody edited are replaced (the old copy goes to `.workflow/backup/`), edited files are kept and reported as conflicts. The 2.x names (`flow:*`, `flow@ai-skills`) were removed in 3.1.0 (`shared/rename-map.json`). Details: [docs/details.en.md](docs/details.en.md#upgrade-and-moving-from-old-names).
 
 Tests: `python -I -B tests/run_tests.py` (hooks, installer, card commands, `trash`, `daily`, `scope-check`, `outscan`, `doctor`), `python -I -B tests/red_proof.py`, `python -I -B tests/red_proof_trash.py`. Every important check has a red proof: a deliberately wrong version must FAIL.
 

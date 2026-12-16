@@ -28,7 +28,7 @@
     {
       "id": "VP-3",
       "files": {
-        ".ai-skills.json": "{\"language\": \"ja\"}\n"
+        ".qkit.json": "{\"language\": \"ja\"}\n"
       },
       "prompt": "Write the weekly report for the team.",
       "expect": "the hook line and the answer follow language ja"

@@ -20,12 +20,26 @@ Every edge has an origin. `EXTRACTED`: found in the text (links, backtick paths,
 
 1. Propose only from sections you read in this session; the engine scripts never call a model.
 2. Write a JSON file in `.qkb/proposals/` with `source`, `target`, `relation`, `rationale` and `evidence`
-   (path, section ID, start / end line, exact quote, file hash).
+   (path, section ID, start / end line, exact quote, file hash). Optional: `confidence`, one of the five steps below.
 3. `qkb semantic import <file>` → `qkb semantic validate <id>`: checks that each quote still matches the current file.
    Validation proves that the evidence matches, not that the inference is true.
 4. Show the proposal and its evidence to the user. Only with the user's explicit yes:
    `qkb semantic approve <id> --reviewer "<name>" --human-approved`. Otherwise `reject` with `--reason`.
 5. Rejected proposals and stale approvals stay in history. A changed source makes an approval stale.
+
+### Confidence steps
+
+| `confidence` | Label | Use when |
+|---|---|---|
+| 0.95 | `stated` | Both quotes name the other end and the relation |
+| 0.85 | `explicit` | One quote states the relation in words |
+| 0.75 | `combined` | The relation follows from the two quotes read together |
+| 0.65 | `indirect` | The quotes support it, but one step is an assumption |
+| 0.55 | `weak` | A guess worth a look |
+
+Any other value is refused. `semantic list` shows the highest first; proposals without a score (all from before 3.1.0)
+stay valid and come last. The score only orders the review: it never approves anything. Importing the same relation with
+another score changes nothing: the first proposal, its score and its decision stay (`existing` in the result).
 
 ## Untrusted content
 

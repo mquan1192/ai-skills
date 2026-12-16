@@ -3,7 +3,8 @@
 Reading order for the common keys (first one that holds a valid value wins):
 
 1. the plugin's own config file (for example ``kb.config.json``), path given by the plugin;
-2. the optional common file ``.ai-skills.json`` at the project root;
+2. the optional common file ``.qkit.json`` at the project root (its old name ``.ai-skills.json`` is read when the
+   new one is missing);
 3. the defaults below.
 
 Common keys:
@@ -24,7 +25,8 @@ import os
 import re
 import unicodedata
 
-COMMON_FILE = ".ai-skills.json"
+COMMON_FILE = ".qkit.json"
+OLD_COMMON_FILE = ".ai-skills.json"    # name before 3.1.0
 DEFAULTS = {"mode": "solo", "language": "auto", "approver": "user"}
 MODES = ("solo", "team")
 FALLBACK_LANGUAGE = "vi"
@@ -97,10 +99,19 @@ def _apply_legacy(data, legacy_keys, cfg):
     return data
 
 
+def common_path(project_dir, common_file=COMMON_FILE):
+    """Path of the common file; the old name when only that one exists."""
+    path = os.path.join(project_dir, common_file)
+    old = os.path.join(project_dir, OLD_COMMON_FILE)
+    if common_file == COMMON_FILE and not os.path.isfile(path) and os.path.isfile(old):
+        return old
+    return path
+
+
 def load(project_dir, plugin_file=None, defaults=None, legacy_keys=None, common_file=COMMON_FILE):
     """Load the configuration of one plugin.
 
-    project_dir  project root (the folder that holds .ai-skills.json)
+    project_dir  project root (the folder that holds .qkit.json)
     plugin_file  path of the plugin's own config file, absolute or relative to project_dir; may be None
     defaults     extra defaults of the plugin; they never replace the three common defaults
     legacy_keys  {old key: new key} accepted in the plugin file
@@ -117,7 +128,7 @@ def load(project_dir, plugin_file=None, defaults=None, legacy_keys=None, common_
         if error:
             cfg.warnings.append(error)
         plugin_data = _apply_legacy(data or {}, legacy_keys, cfg)
-    common_data, error = read_json(os.path.join(project_dir, common_file))
+    common_data, error = read_json(common_path(project_dir, common_file))
     if error:
         cfg.warnings.append(error)
     common_data = common_data or {}

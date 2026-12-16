@@ -22,7 +22,7 @@ class ConfigLoad(unittest.TestCase):
         self.assertEqual(cfg.sources["mode"], "default")
 
     def test_order_plugin_then_common_then_default(self):
-        self.put(".ai-skills.json", {"mode": "team", "language": "en"})
+        self.put(".qkit.json", {"mode": "team", "language": "en"})
         self.put(".pk/config.json", {"language": "ja"})
         cfg = config.load(self.project, plugin_file=".pk/config.json")
         self.assertEqual(cfg["language"], "ja")
@@ -31,15 +31,21 @@ class ConfigLoad(unittest.TestCase):
         self.assertEqual(cfg.sources["language"], "plugin")
         self.assertEqual(cfg.sources["mode"], "common")
 
+    def test_old_common_file_is_read_until_the_new_one_exists(self):
+        self.put(".ai-skills.json", {"mode": "team"})
+        self.assertEqual(config.load(self.project)["mode"], "team")
+        self.put(".qkit.json", {"language": "en"})
+        self.assertEqual(config.load(self.project)["mode"], "solo")
+
     def test_invalid_value_warns_and_falls_through(self):
-        self.put(".ai-skills.json", {"mode": "crowd", "language": "en"})
+        self.put(".qkit.json", {"mode": "crowd", "language": "en"})
         cfg = config.load(self.project)
         self.assertEqual(cfg["mode"], "solo")
         self.assertEqual(cfg["language"], "en")
         self.assertTrue(cfg.warnings)
 
     def test_broken_json_warns(self):
-        self.put(".ai-skills.json", "{oops")
+        self.put(".qkit.json", "{oops")
         cfg = config.load(self.project)
         self.assertEqual(cfg["mode"], "solo")
         self.assertTrue(cfg.warnings)

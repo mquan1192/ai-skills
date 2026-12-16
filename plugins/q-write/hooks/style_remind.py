@@ -16,9 +16,9 @@ of the prompt, fallback vi -> en -> ja); a line is at most 160 characters; never
 exit 0 and no output. Never prints or stores the prompt or file content.
 
 Configuration: <project>/.writing-style/style.config.json (optional; v1 files are read unchanged) and the
-common file <project>/.ai-skills.json (keys mode, language, approver). No file -> the defaults below.
+common file <project>/.qkit.json (old name .ai-skills.json) (keys mode, language, approver). No file -> the defaults below.
 State: one small JSON file per project, last 50 sessions, in a folder of the current user only:
-<OS temp>/ai-skills-<uid or user name>/writing-style/, created with mode 0o700. Before use the hook checks that
+<OS temp>/qkit-<uid or user name>/writing-style/, created with mode 0o700. Before use the hook checks that
 no folder on that path is a symlink, that the current user owns it and (POSIX) that no other user may write
 or read it; the state file is read without following symlinks and written through a new private temp file.
 Any doubt -> the hook stays silent.
@@ -210,7 +210,7 @@ def user_tag():
 
 
 def default_folder():
-    return os.path.join(tempfile.gettempdir(), "ai-skills-" + user_tag(), STATE_APP)
+    return os.path.join(tempfile.gettempdir(), "qkit-" + user_tag(), STATE_APP)
 
 
 def check_folder(path):
@@ -245,7 +245,7 @@ class State(object):
     def __init__(self, project, folder=None):
         digest = hashlib.sha256(os.path.abspath(project).encode("utf-8")).hexdigest()[:16]
         self.folder = folder or default_folder()
-        # default: <temp>/ai-skills-<user>/writing-style, both ours; a folder given by the user: only that folder
+        # default: <temp>/qkit-<user>/writing-style, both ours; a folder given by the user: only that folder
         self.chain = [self.folder] if folder else [os.path.dirname(self.folder), self.folder]
         self.path = os.path.join(self.folder, digest + ".json")
         self.data = {}

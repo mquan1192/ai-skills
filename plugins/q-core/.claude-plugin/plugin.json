@@ -1,6 +1,6 @@
 {
   "name": "q-core",
-  "version": "3.0.1",
+  "version": "3.1.0",
   "description": "Gói nền của Q Kit: một router chạy dòng nhắc cho mọi gói (một tiến trình mỗi sự kiện); help, setup, doctor, status. Chỉ gõ tay. | Q Kit base plugin: one router gives the reminder lines of every plugin (one process per event); help, setup, doctor, status. Typed commands only.",
   "author": {"name": "mquan1192", "url": "https://github.com/mquan1192"},
   "homepage": "https://github.com/mquan1192/ai-skills",

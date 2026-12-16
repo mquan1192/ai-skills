@@ -95,8 +95,8 @@ class Base(unittest.TestCase):
             con.close()
 
     def switch(self, scope, data):
-        path = os.path.join(self.home, "ai-skills.auto.json") if scope == "user" else \
-            os.path.join(self.project, ".claude", "ai-skills.auto.json")
+        path = os.path.join(self.home, "qkit.auto.json") if scope == "user" else \
+            os.path.join(self.project, ".claude", "qkit.auto.json")
         write(path, data if isinstance(data, str) else json.dumps(data))
 
     def tool(self, name, plugin="q-write", event="PostToolUse", **tool_input):
@@ -163,7 +163,7 @@ class Items(Base):
         self.start()
         self.prompt("Vẽ biểu đồ cột từ file csv", plugin="q-design")
         self.assertTrue(os.listdir(state))
-        self.assertFalse(os.path.isdir(os.path.join(self.home, "ai-skills", "state")))
+        self.assertFalse(os.path.isdir(os.path.join(self.home, "qkit", "state")))
 
     def test_figure_alone(self):
         self.start()
@@ -307,7 +307,7 @@ class Silence(Base):
     def test_rule6_error_stays_silent(self):
         self.control()
         bad = os.path.join(os.path.dirname(self.home), "home2")
-        write(os.path.join(bad, "ai-skills"), "a file where the state folder should be")
+        write(os.path.join(bad, "qkit"), "a file where the state folder should be")
         env = dict(self.env, CLAUDE_CONFIG_DIR=bad)
         self.assertEqual(self.run_raw("q-kb", self.payload("UserPromptSubmit", prompt=self.ASK), env), "")
 
@@ -370,7 +370,7 @@ class Commands(Base):
     def test_off_on_scopes(self):
         code, out, _ = self.cli("off", "figure")
         self.assertEqual(code, 0)
-        saved = json.loads(read(os.path.join(self.home, "ai-skills.auto.json")))
+        saved = json.loads(read(os.path.join(self.home, "qkit.auto.json")))
         self.assertFalse(saved["items"]["figure"])
         code, out, _ = self.cli("off", "debug", "--scope", "project", "--json")
         self.assertIn(json.loads(out)["items"][1]["decided_by"], ("project",))
@@ -386,7 +386,7 @@ class Commands(Base):
         self.assertEqual(self.cli("off", "nonsense")[0], 2)
         self.switch("user", "{broken")
         self.assertEqual(self.cli("off", "figure")[0], 2)
-        self.assertEqual(read(os.path.join(self.home, "ai-skills.auto.json")), "{broken")
+        self.assertEqual(read(os.path.join(self.home, "qkit.auto.json")), "{broken")
 
 
 class Registration(Base):
@@ -406,6 +406,25 @@ class Registration(Base):
     def files_present(self, plugin):
         for rel in (("hooks", "run-hook.sh"), ("hooks", "auto.py"), ("lib", "aiskills", "auto.py")):
             self.assertTrue(os.path.isfile(os.path.join(ROOT, "plugins", plugin, *rel)), (plugin, rel))
+
+    def effective(self):
+        rows = json.loads(self.cli("status", "--json")[1])["items"]
+        return dict((r["key"], (r["on"], r["decided_by"])) for r in rows)
+
+    def test_old_switch_file_is_read_until_the_new_one_exists(self):
+        # 3.1.0: ai-skills.auto.json -> qkit.auto.json; both scopes; on / off write only the new file
+        old = os.path.join(self.home, "ai-skills.auto.json")
+        text = json.dumps({"items": {"figure": False}})
+        write(old, text)
+        self.assertFalse(self.effective()["figure"][0])
+        write(os.path.join(self.project, ".claude", "ai-skills.auto.json"), json.dumps({"items": {"debug": False}}))
+        self.assertEqual(self.effective()["debug"], (False, "project"))
+        self.cli("off", "review")
+        saved = json.loads(read(os.path.join(self.home, "qkit.auto.json")))
+        self.assertEqual((saved["items"]["figure"], saved["items"]["review"]), (False, False))   # old choice kept
+        self.assertEqual(read(old), text)                                                       # old file untouched
+        write(os.path.join(self.home, "qkit.auto.json"), "{}")
+        self.assertTrue(self.effective()["figure"][0])                             # the new file wins
 
     def test_router_registers_four_events_with_one_command(self):
         for event in self.EVENTS:
@@ -442,7 +461,7 @@ class Registration(Base):
         start = self.payload("SessionStart", source="startup")
         self.assertEqual([run(p, "SessionStart", start) for p in ALL], [""] * len(ALL))
         self.assertEqual(run(ROUTER, "SessionStart", start), "")
-        state = os.path.join(self.home, "ai-skills", "state")
+        state = os.path.join(self.home, "qkit", "state")
         files = [f for f in os.listdir(state) if f.endswith(".json")]
         self.assertEqual(len(files), 1, files)
         marks = json.loads(read(os.path.join(state, files[0])))["sessions"][self.sid]["plugins"]
@@ -520,7 +539,7 @@ class Router(Base):
         info = json.loads(proc.stdout.decode())
         self.assertTrue(info["ok"], info)
         self.assertEqual(info["detail"], "register ok, line ok, once ok, turn ok")
-        self.assertFalse(os.path.isdir(os.path.join(self.home, "ai-skills")))     # temporary state only
+        self.assertFalse(os.path.isdir(os.path.join(self.home, "qkit")))     # temporary state only
 
 
 class RedProof(Base):

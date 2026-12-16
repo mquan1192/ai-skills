@@ -42,7 +42,7 @@ python "<skill dir>/scripts/diagram.py" SPEC.json --out NAME.svg [--out NAME.dra
 
 ## Boundaries
 
-Not for charts of numbers (the `chart` skill), screen mock-ups (`web`) or a whole printed report (`report`; this skill makes its figures). It does not edit an existing `.drawio` drawn by hand: it writes new files from the spec.
+Not for charts of numbers (the `chart` skill), screen mock-ups (`web`) or a whole printed report (`print`; this skill makes its figures). It does not edit an existing `.drawio` drawn by hand: it writes new files from the spec.
 
 ## References
 

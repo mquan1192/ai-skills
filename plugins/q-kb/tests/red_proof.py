@@ -57,6 +57,28 @@ MUTANTS = [
      'new = sorted(p for p in st["changed"])', "engine/test_b2_summary.py"),
     ("qkb-stale-marker", "engine/scripts/qkb.py", '"⚠ Source is STALE: %d of', '"⚠ Source changed: %d of',
      "engine/test_b2_summary.py"),
+    # 3.1.0 items 5-10
+    ("qkb-hub-listing", "engine/scripts/reports.py", "        if not listing(src):\n", "        if True:\n", "engine/test_f_hubs.py"),
+    ("qkb-orphan-project", "engine/scripts/reports.py", "if src == dst or src not in files or dst not in files:",
+     "if src == dst or src not in files or dst not in files or (project and not store.scope.in_project(src, project)):",
+     "engine/test_f_hubs.py"),
+    ("qkb-doc-drift", "skills/index/references/commands.md", "| `hubs` |", "| `hubz` |", "engine/test_f_commands_doc.py"),
+    ("qkb-exit-same", "engine/scripts/core.py", '"NOT_FOUND": 4}', '"NOT_FOUND": 2}', "engine/test_f_exit_codes.py"),
+    ("qkb-like-open", "engine/scripts/engine.py", 'like = "%" + re.sub(r"([\\\\%_])", r"\\\\\\1", tail) + "%"',
+     'like = "%" + tail + "%"', "engine/test_f_exit_codes.py"),
+    ("qkb-gist-history", "engine/scripts/gist.py", "(history if HISTORY.match(part) else normal)", "normal", "engine/test_f_gist.py"),
+    ("qkb-gist-prose-lost", "engine/scripts/gist.py", "(?:\\s+(?:on|at|by|", "[^.:：]{0,40}(?:\\s+(?:on|at|by|", "engine/test_f_gist.py"),
+    ("qkb-gist-first-history", "engine/scripts/gist.py", "normal or history\n", "normal or history[:1]\n", "engine/test_f_gist.py"),
+    ("qkb-gist-ruler-front", "engine/scripts/gist.py", "if raw.strip() == \"---\"), 0)", "if raw.strip() == \"---\"), len(lines))", "engine/test_f_gist.py"),
+    ("qkb-gist-stale", "engine/scripts/gist.py", 'if item.get("source_status") != "CURRENT":', "if False:", "engine/test_f_gist.py"),
+    ("qkb-score-required", "engine/scripts/semantic.py", 'if set(data) - {"confidence"} != required:',
+     'if set(data) != required | {"confidence"}:', "engine/test_f_confidence.py"),
+    ("qkb-score-in-payload", "engine/scripts/semantic.py", 'if k != "confidence"}', "}", "engine/test_f_data_kept.py"),
+    ("qkb-config-hash", "engine/scripts/engine.py", "if k not in REPORT_ONLY}", "}", "engine/test_f_data_kept.py"),
+    ("qkb-migrate-loses", "engine/scripts/migrate.py", "for row in kept[table]:", "for row in kept[table][1:]:",
+     "engine/test_f_data_kept.py"),
+    ("qkb-verify-one-file", "engine/scripts/kbchecks.py", "        if len(files) > 1:", "        if len(files) > 2:",
+     "engine/test_f_verify_warnings.py"),
 ]
 
 

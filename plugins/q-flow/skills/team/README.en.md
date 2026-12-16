@@ -2,7 +2,7 @@
 
 # flow-team: working rules for several AI sessions
 
-Plugin `flow` · version 2.1.0 · typed by the user only (`disable-model-invocation: true`) · `team` mode only
+Plugin `q-flow` · version 2.1.0 · typed by the user only (`disable-model-invocation: true`) · `team` mode only
 
 ## 1. What the skill does, when to use it
 
@@ -132,7 +132,7 @@ tickets of `/q-flow:card`.
 
 **The `flow` plugin alone, team mode.**
 
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v2.1.0.zip`; from GitHub: `mquan1192/ai-skills`), then `/plugin install q-flow@qkit`.
+1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v3.1.0.zip`; from GitHub: `mquan1192/ai-skills`), then `/plugin install q-flow@qkit`.
 2. Run the installer in team mode: `python <plugin>/setup/install.py --target <project> --mode team --init-data` (dry
    run), read the plan, add `--apply` to write. The installer merges the keys of `config/workflow.config.team.json`
    into `.workflow/workflow.config.json`; existing values are never overwritten.
@@ -153,9 +153,9 @@ assumptions, a source for each conclusion, short sentences, readable by an outsi
 `references/confirm-and-qa.md`. Run `python setup/migrate.py --target <project>` (dry run), then `--apply`. Old names
 keep working through redirect skills until 3.0.0.
 
-**Portable package.** As for `flow-card`: `ai-skills-v2.1.0-portable.zip` (embedded Python 3.12.10). With one plugin
+**Portable package.** As for `flow-card`: `qkit-v3.1.0-portable.zip` (embedded Python 3.12.10). With one plugin
 name, `install-all.cmd` passes the other options to `setup\install.py`, so
-`install-all.cmd --target <project> flow --mode team --init-data` works (dry run); add `--apply` to write. Set
+`install-all.cmd --target <project> q-flow --mode team --init-data` works (dry run); add `--apply` to write. Set
 `AI_SKILLS_PYTHON` for the hooks to use this Python (`PORTABLE.txt` in the package).
 
 ## 6. Configuration, limits, troubleshooting, tests

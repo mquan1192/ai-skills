@@ -2,7 +2,7 @@
 
 # translate: Vietnamese, Japanese, English translation
 
-Plugin `writing-style` · since version 3.0.1 (before: the Translate mode of `check`) · invoked by the model or typed by
+Plugin `q-write` · since version 3.0.1 (before: the Translate mode of `check`) · invoked by the model or typed by
 the user · works the same in `solo` and `team`
 
 ## 1. What the skill does, when to use it

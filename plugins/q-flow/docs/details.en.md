@@ -6,10 +6,10 @@ This page holds the detail of the [plugin README](../README.en.md): folder insta
 
 ## Install, update, remove: more detail
 
-- Update: `/plugin marketplace update ai-skills`, or turn on auto-update for `ai-skills` in `/plugin` (off by default).
-- Folder install (without the marketplace): unzip `q-flow-v3.0.1.zip` and in that folder run `python setup/install.py --target <project folder>` to see the plan, then add `--apply` to write. Add `--init-data` to create the sample cards folder.
+- Update: `/plugin marketplace update qkit`, or turn on auto-update for `qkit` in `/plugin` (off by default).
+- Folder install (without the marketplace): unzip `q-flow-v3.1.0.zip` and in that folder run `python setup/install.py --target <project folder>` to see the plan, then add `--apply` to write. Add `--init-data` to create the sample cards folder.
 - Choose one: the plugin, or `--folder` (copies the skills into `.claude/skills/` and adds hook lines to `.claude/settings.json`). With the plugin enabled and `--folder` installed as well, the context hook is registered twice and its reminder may print twice.
-- Needs: Claude Code, Python 3.8 or later; `bash` (Git Bash on Windows) for the hooks. A Windows x64 machine without Python: the portable package `ai-skills-v3.0.1-portable.zip`, see the root README.
+- Needs: Claude Code, Python 3.8 or later; `bash` (Git Bash on Windows) for the hooks. A Windows x64 machine without Python: the portable package `qkit-v3.1.0-portable.zip`, see the root README.
 - Folder uninstall: `python setup/install.py --target <project folder> --uninstall --apply`; without `--apply` it is a dry run. The cards folder, logs and configuration are kept, and the uninstall prints one "Kept" line for each (details: the Safety section).
 - A quick try: make a sample card from the [example](demo.vi.md) (Vietnamese); a `release` that refuses because the gate receipt is missing shows the checks are active. Process diagrams for solo and team: [process.vi.md](process.vi.md) (Vietnamese).
 
@@ -39,7 +39,7 @@ Version 2.2.0 added four commands for the work around a card (clean-up, day repo
 
 ## Configuration
 
-`.workflow/workflow.config.json` (schema 2). The common keys `mode`, `language`, `approver` can also come from `.ai-skills.json`.
+`.workflow/workflow.config.json` (schema 2). The common keys `mode`, `language`, `approver` can also come from `.qkit.json` (the old name `.ai-skills.json` is still read while the new file does not exist).
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -54,7 +54,7 @@ Version 2.2.0 added four commands for the work around a card (clean-up, day repo
 | `protected_paths` | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.workflow/scripts/`, `.workflow/workflow.config.json`, `.github/workflows/`, `hooks/`, `migrations/` | Changing these needs the approver's line |
 | `context.*` | on; 200,000 / 500,000 | Context reminder thresholds (`warn_tokens`, `strong_tokens`); or a percent of the window: `window_tokens` (the window size, which differs by model, e.g. 200000 or 400000) with `warn_percent`, `strong_percent`; `compact_instructions` records the `--with-compact` choice |
 | `clearguard.enabled` | `false` | Turns on hook `flow_clearguard.py`: the desktop app's clear tool may clear only the calling session |
-| `preload.*` | 26 / 30 / 40 (KB) | Limits of `flow.py preload`: `CLAUDE.md` should stay at or below 26 KB, at most 30 KB; everything loaded every turn at most 40 KB |
+| `preload.*` | 26 / 30 / 40 (KB); line limits 0 (off) | Limits of `flow.py preload`: `CLAUDE.md` should stay at or below 26 KB, at most 30 KB; everything loaded every turn at most 40 KB. From 3.1.0: `claude_md_max_lines`, `import_max_lines` (every `@import` file) and `rule_max_lines` (every rule without `paths:`) limit the lines of each always-loaded file; `0` or a missing key = not checked, so an older config file behaves as before; a file above its limit makes `preload` FAIL and is named with its line count |
 | `usage.warn_percent` | 80 | 5-hour / weekly usage from which `q-flow:lead` moves work later or uses a smaller model |
 | `models.*` | `CLEAR` sonnet · `DESIGN` opus · `HARD` opus · `MECHANICAL` haiku | Model for each brief label; `q-flow:lead` takes the model name from here, never from memory. Model names change over time, so change them here, not in a skill |
 | `trash.keep_days` | 7 | Days an item stays in the trash before `trash purge` may delete it |
@@ -70,7 +70,7 @@ Version 2.2.0 added four commands for the work around a card (clean-up, day repo
 
 | Event | When it prints | Max characters | How to turn off |
 |---|---|---|---|
-| `UserPromptSubmit` (`auto.py`, item `context`, in the plugin; folder install: `flow_context.py` as in 2.2) | When context passes the warn limit, then the strong limit; once per level per session; the line says what to do (nothing open: note it, then clear; work open: note it, then compact); silent otherwise | 200 | `context.enabled: false`, or switch the key `context` off in `ai-skills.auto.json` |
+| `UserPromptSubmit` (`auto.py`, item `context`, in the plugin; folder install: `flow_context.py` as in 2.2) | When context passes the warn limit, then the strong limit; once per level per session; the line says what to do (nothing open: note it, then clear; work open: note it, then compact); silent otherwise | 200 | `context.enabled: false`, or switch the key `context` off in `qkit.auto.json` |
 | `PreToolUse` (`flow_clearguard.py`, in the plugin; folder install: with the context hook) | Prints nothing while off (the default). With `clearguard.enabled: true`: denies the desktop app's clear tool when `session_id` is not `"self"`, with one line of reason; never prints the session id. A config file that is there but cannot be read (JSON syntax, encoding, not an object) counts as on | 160 | `clearguard.enabled: false` |
 | `UserPromptSubmit`, `Stop`, `SubagentStop` (`flow_turnlog.py`, only with `--turnlog`) | Prints nothing; writes one JSON line per event, no prompt text | 0 | `turnlog.enabled: false` or remove the hook lines |
 | `Stop` (`flow_donewatch.py`, only with `--donewatch`, team mode) | Silent while off. When on: a session that ends its turn with a `[DONE]` / `[BLOCKED]` for LEAD but sent nothing with a message tool is held once with one reminder line; never twice; silent on an error or after 2 seconds | 300 | `donewatch.enabled: false` or remove the hook line |

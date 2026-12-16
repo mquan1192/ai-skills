@@ -43,7 +43,7 @@ Drawn from the spec of the same name (`docs/img/[figure-name].en.json`) with the
 
 ## 📦 Install, check, uninstall
 
-1. `/plugin marketplace add <bundle folder>` (the unzipped `ai-skills-v[x.y.z].zip`; from GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v[x.y.z].zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install [plugin name]@qkit`
 3. [data setup step if the plugin needs one; otherwise "Open a new session."]
 

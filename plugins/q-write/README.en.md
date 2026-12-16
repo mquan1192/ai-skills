@@ -2,7 +2,7 @@
 
 # ✍️ q-write: write, translate and check Vietnamese, English and Japanese text, with the facts kept
 
-Version 3.0.1 · Apache License 2.0 · One of the plugins of Q Kit; it needs no other plugin. Overview of the whole set: [root README](../../README.md) (in the zip: the README next to the zip files).
+Version 3.1.0 · Apache License 2.0 · One of the plugins of Q Kit; it needs no other plugin. Overview of the whole set: [root README](../../README.md) (in the zip: the README next to the zip files).
 
 ## 🪪 Plugin card
 
@@ -12,7 +12,7 @@ Version 3.0.1 · Apache License 2.0 · One of the plugins of Q Kit; it needs no 
 | Good for | Text you can send at once: reports, mails, whole-file translations, minutes, talks |
 | Not for | Print layout, PDF: `q-design:print`; slide files: `q-design:deck`; technical review of a design: `q-review` |
 | Runs by itself when | Skills run by themselves when you ask to write, edit or translate. The reminder line comes from the `q-core` router (at most 1 line per turn); the plugin's `hooks/auto.py` only registers the plugin name at session start |
-| Writes to | Only the file you ask for; the check scripts are read-only. Reminder state: `~/.claude/ai-skills/state` |
+| Writes to | Only the file you ask for; the check scripts are read-only. Reminder state: `~/.claude/qkit/state` |
 | Needs | Claude Code, Python 3.8 or later (standard library only); `bash` for the hook. Without them the skills still work |
 
 | Skill | Try | You get |
@@ -69,7 +69,7 @@ flowchart TD
 **Techniques inside**
 
 - 🔢 **Facts kept by machine.** `fact_check.py` normalizes to NFKC (full-width digits count as plain digits), reads dates, times, IDs and numbers per language (vi `1.234,5`; en, ja `1,234.5`) and applies scale words: "1,35 triệu" = "1.35 million" = "135万". It compares both sides as sets: MISSING or ADDED exits with code 1. Mode `summary` also checks that file names and quotes occur in the source; a rounded or unit-changed number is only a hint (`skills/edit/scripts/fact_check.py`).
-- 🧪 **Lint by rule code.** Each script prints a summary line, then one `FAIL|CHECK <code> line n` per finding, exit 0 / 1 / 2: `translate_check.py` T01–T10 (headings, code, tables, links, left-over source text), `mail_lint.py` M01–M12, `report_lint.py` R01–R10, `storyline_check.py` S01–S14, `glossary_check.py` G01–G07 (the list) and A01–A02 (a translation against it), `lint_text.py` 7 codes (NFC001, DASH001, AIW001 …). FAIL must be fixed; for CHECK a person looks and fixes it or says why it stays.
+- 🧪 **Lint by rule code.** Each script prints a summary line, then one `FAIL|CHECK <code> line n` per finding, exit 0 / 1 / 2: `translate_check.py` T01–T10 (headings, code, tables, links, left-over source text), `mail_lint.py` M01–M12, `report_lint.py` R01–R10, `storyline_check.py` S01–S14, `glossary_check.py` G01–G07 (the list) and A01–A02 (a translation against it), `lint_text.py` 11 codes (NFC001, DASH001, AIW001, STEP001 …). FAIL must be fixed; for CHECK a person looks and fixes it or says why it stays.
 - 🇻🇳🇯🇵 **Language-aware rules.** English and Vietnamese number styles mixed (R05), です・ます mixed with である (M09, R06), repeated ceremonial phrases in chat (M10), speaking rate per language: 130 words, 150 words, 300 characters a minute (S08 in `storyline_check.py`).
 - 📊 **`.pptx` check on the XML.** `pptx_check.py` pairs source and translated paragraphs by slide, shape id and paragraph number; it catches left-over source text, missing East Asian fonts, wrong language tags and lost speaker notes. Mode `--text` estimates text overflow. It cannot measure real overflow: look at the slide image (`skills/edit/scripts/pptx_check.py`).
 - 🧬 **Red proof by mutation.** Each check script has a `tests/red_proof_*.py`: it breaks the script or the input on purpose (for example removes the rounding step or a rule), the test must go red; only `RED ok` counts (number of mutants: section Checks run). This caught two overlapping rules G02 / G03 in `glossary_check.py`.
@@ -134,7 +134,7 @@ Full table: [docs/details.en.md](docs/details.en.md).
 <details>
 <summary>Upgrade · Tests · License</summary>
 
-Renamed in 3.0.0: plugin `writing-style` → `q-write`; `q-write:edit` → `q-write:edit`; the other skills `writing-style:<skill>` → `q-write:<skill>`. The old names are aliases until 3.1.0. The Translate mode of `check` is now the skill `translate`: `/q-write:edit translate` → `/q-write:translate`. `mail`, `glossary`, `present` and `report` are new skills. Details: [CHANGELOG.md](CHANGELOG.md), [docs/details.en.md](docs/details.en.md).
+Renamed in 3.0.0: plugin `writing-style` → `q-write`; `writing-style:check` → `q-write:edit`; the other skills `writing-style:<skill>` → `q-write:<skill>`. The aliases for the old names were removed in 3.1.0. The Translate mode of `check` is now the skill `translate`: `/writing-style:check translate` → `/q-write:translate`. `mail`, `glossary`, `present` and `report` are new skills. Details: [CHANGELOG.md](CHANGELOG.md), [docs/details.en.md](docs/details.en.md).
 
 Apache 2.0 license. Some reference files are adapted from MIT or CC BY 4.0 works: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), `NOTICES.md` in `skills/edit/`, `translate/`, `mail/`, `present/`, `report/`.
 

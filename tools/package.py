@@ -8,7 +8,7 @@ Usage:
 
 Each plugin in plugins/ becomes <out>/<plugin>-v<version>.zip (default out: <repo>/dist); the zip holds one folder
 <plugin>-v<version>/ with the plugin files, so `python setup/install.py --target <project>` runs from that folder.
---all also writes <out>/ai-skills-v<version>.zip with the whole repository (without .git, dist, __pycache__, .probe).
+--all also writes <out>/qkit-v<version>.zip with the whole repository (without .git, dist, __pycache__, .probe).
 <out>/SHA256SUMS.txt lists "<sha256>  <zip name>" for every zip in <out>, sorted by name.
 
 --qexe (3.0.1) puts the Go router build into the q-core zip as go/bin/q.exe (and into the --all zip as
@@ -16,8 +16,8 @@ plugins/q-core/go/bin/q.exe); it is never committed (go/bin is ignored). Its SHA
 plugins/q-core/lib/aiskills/gorouter.py, else nothing is written. SHA256SUMS.txt then also lists
 "<sha256>  q-core-v<version>/go/bin/q.exe", the path after unpacking the q-core zip next to it.
 
---portable also writes ONE bundle <out>/ai-skills-v<version>-portable.zip (Windows x64), folder
-ai-skills-v<version>-portable/ with:
+--portable also writes ONE bundle <out>/qkit-v<version>-portable.zip (Windows x64), folder
+qkit-v<version>-portable/ with:
   python/                  the files of the official Windows embeddable Python zip, unchanged (3.10+, SQLite FTS5)
   <plugin>-v<version>.zip  the plugin zips of this run, byte for byte the same as the ones next to the bundle
   SHA256SUMS.txt           the SHA-256 of those plugin zips (install_all.py checks them before unpacking)
@@ -72,13 +72,13 @@ BUNDLE_CMD = (
     "rem Installs the plugins of this folder into a project with the Python in the python folder next to this file.\r\n"
     "rem Nothing is installed on the machine and no admin rights are needed. Examples:\r\n"
     "rem   install-all.cmd --target \"<project folder>\"            dry run, all plugins\r\n"
-    "rem   install-all.cmd --target \"<project folder>\" kb flow    dry run, two plugins\r\n"
+    "rem   install-all.cmd --target \"<project folder>\" q-kb q-flow    dry run, two plugins\r\n"
     "rem   add --apply to write; --uninstall --apply removes; --list shows the plugins\r\n"
     "setlocal\r\n"
     "if not defined AI_SKILLS_PYTHON set \"AI_SKILLS_PYTHON=%~dp0python\\python.exe\"\r\n"
     "\"%~dp0python\\python.exe\" -I -B \"%~dp0install_all.py\" %*\r\n"
     "exit /b %ERRORLEVEL%\r\n")
-BUNDLE_TXT = """ai-skills {version} - portable bundle (Windows x64)
+BUNDLE_TXT = """Q Kit {version} - portable bundle (Windows x64)
 
 This folder holds an official Python {python} (Windows embeddable package from python.org, SQLite {sqlite} with
 FTS5) and the plugin zips {zips}.
@@ -87,12 +87,12 @@ the machine and no admin rights are needed.
 
 Install into a project (a dry run first; nothing is written without --apply):
   install-all.cmd --target <project folder>                 all plugins
-  install-all.cmd --target <project folder> kb flow         only some plugins
+  install-all.cmd --target <project folder> q-kb q-flow     only some plugins
   install-all.cmd --target <project folder> --apply         write
   install-all.cmd --target <project folder> --uninstall --apply
 With one plugin name, other options go to that plugin's installer unchanged, for example
-  install-all.cmd --target <project folder> flow --mode team --init-data
-writing-style has no installer: its two skill folders are copied into <project>\\.claude\\skills\\.
+  install-all.cmd --target <project folder> q-flow --mode team --init-data
+q-write has no installer: its two skill folders (edit, digest) are copied into <project>\\.claude\\skills\\.
 
 Keep this folder where it is: the project then starts python\\python.exe from here. To use the same Python for
 the hooks and in a new terminal, set it for your user (no admin rights):
@@ -111,8 +111,11 @@ python/
   the licences of the components built into this Python (for example SQLite {sqlite}), is in python/LICENSE.txt.
   Copyright (c) 2001 Python Software Foundation; All Rights Reserved.
 
+Third-party software inside a plugin zip is listed in the THIRD-PARTY-NOTICES.md of that zip. In the q-core zip, go/bin/q.exe
+contains the Go standard library (BSD licence; the full text is in that file).
+
 Everything else in this bundle (the plugin zips, install-all.cmd, install_all.py, PORTABLE.txt) is part of
-ai-skills and under the licence in the LICENSE file of each plugin.
+Q Kit and under the licence in the LICENSE file of each plugin.
 """
 
 
@@ -350,7 +353,7 @@ def main(argv=None):
     parser.add_argument("--out", default="")
     parser.add_argument("--plugin", action="append", default=[])
     parser.add_argument("--all", action="store_true", help="also zip the whole repository")
-    parser.add_argument("--portable", help="Windows embeddable Python zip: also write ai-skills-v<version>-portable.zip")
+    parser.add_argument("--portable", help="Windows embeddable Python zip: also write qkit-v<version>-portable.zip")
     parser.add_argument("--portable-sha256", help="expected SHA-256 of the --portable zip (required with it)")
     parser.add_argument("--qexe", help="q.exe build of plugins/q-core/go: goes into the q-core zip as go/bin/q.exe")
     try:
@@ -407,7 +410,7 @@ def main(argv=None):
             why = forbidden(rel)
             if why:
                 problems.append("repository: %s: forbidden file (%s)" % (rel, why))
-        jobs.append(("ai-skills-v%s" % (versions[0] if versions else "0"), root, files,
+        jobs.append(("qkit-v%s" % (versions[0] if versions else "0"), root, files,
                      {"plugins/%s/%s" % (QCORE, QEXE_REL): qexe[1]} if qexe else None))
     bundle = None
     if args.portable:
@@ -421,7 +424,7 @@ def main(argv=None):
         if not os.path.isfile(install_all):
             problems.append("--portable: tools/portable/install_all.py missing")
         if not problems:
-            bundle = ("ai-skills-v%s-portable" % versions[0], embed, info, install_all)
+            bundle = ("qkit-v%s-portable" % versions[0], embed, info, install_all)
             if info.get("note"):
                 print("package: --portable: " + info["note"])
     if problems:

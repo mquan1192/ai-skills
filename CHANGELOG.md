@@ -2,6 +2,52 @@
 
 Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. One section per release of the whole set, newest first; dates in ISO form (YYYY-MM-DD). The details of each plugin are in its own CHANGELOG: [`q-kb`](plugins/q-kb/CHANGELOG.md) · [`q-flow`](plugins/q-flow/CHANGELOG.md) · [`q-write`](plugins/q-write/CHANGELOG.md) · [`q-design`](plugins/q-design/CHANGELOG.md) · [`q-review`](plugins/q-review/CHANGELOG.md) · [`q-code`](plugins/q-code/CHANGELOG.md) · [`q-core`](plugins/q-core/CHANGELOG.md) · [`q-lab`](plugins/q-lab/CHANGELOG.md) · [`q-motion`](plugins/q-motion/CHANGELOG.md) · [`q-video`](plugins/q-video/CHANGELOG.md) · [`q-research`](plugins/q-research/CHANGELOG.md). Every plugin carries the bundle version (`.claude-plugin/marketplace.json`); `tools/version_check.py` checks that this file starts with it too. Sections up to 2.4.0 keep the names of their time.
 
+## [3.1.0] - 2026-12-16
+
+Straight upgrade from ai-skills 2.1.0–2.4.0 and from 3.0.1, also with one git link given to Claude; the end of the 2.x names; new zip and state names. Breaking changes first.
+
+### Breaking
+
+| Where | What changed · who is affected · what to do |
+|---|---|
+| Packaging `[BREAKING]` | **New zip names**: `qkit-v3.1.0.zip`, `qkit-v3.1.0-portable.zip`, plugin zips `q-<plugin>-v3.1.0.zip` (3.0.1: `ai-skills-v3.0.1.zip`). Affects scripts and documents that use the old name; change them |
+| State `[BREAKING]` | **New state names**: `ai-skills.auto.json`, the state folder `ai-skills/state/`, the `ai-skills:` block markers in `CLAUDE.md` and the prefix `[ai-skills]` become `qkit`; full list in [UPGRADING.md](UPGRADING.md). The installer renames the files of the project and rollback renames them back; files in the user folder stay, and 3.1.0 reads an old name while the new file does not exist. Affects own tools that read the old names |
+| Whole set `[BREAKING]` | **The 2.x names are gone.** The marketplace alias `ai-skills`, the alias skills under the 2.x names (`/kb:search`, `/writing-style:check` …) and the `<plugin>@ai-skills` keys no longer work; the upgrade changes each key `<plugin>@ai-skills` to `q-<plugin>@qkit` and keeps it on or off as it was. Affects anyone who still types a 2.x name. Use the 3.0 names: [UPGRADING.md](UPGRADING.md), section "To 3.1.0" |
+| `q-kb` `[BREAKING]` | **New exit codes** for `related`, `path`, `impact`, `read` and `export --node`: 3 = the name fits several nodes, 4 = no node has it (both were 2); the answer lists up to 10 candidates. Invalid arguments and stale sources stay 2. Affects scripts that test for exactly 2 in these cases: accept 3 and 4 too. A test for "not 0" needs no change |
+
+### Added
+
+| Where | Main points |
+|---|---|
+| Install | **Straight upgrade to 3.1.0** from 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0 and 3.0.1, with no 3.0.1 install in between. Version 1, 2.0.x and 3.0.0 are still refused (exit 1, nothing written): move to 3.0.1 first. The version 1 migrate code stays in the packages and goes in 3.2.0 (the 3.0.1 notes said 3.1.0) |
+| Install | `tools/install/upgrade.ps1 -Target <project>`: finds the version and the kind of install, then calls the right install script. Dry run by default, `-Apply` writes, `-Rollback` goes back; exit 0 done, 1 a condition is not met and nothing was written, 3 failure half-way with the rollback command printed |
+| Install | `UPGRADE-WITH-CLAUDE.md` (and `.en.md`) at the root of the repository: give Claude the link and one sentence; it does the dry run, says what will change and installs after your yes |
+| Install | `tools/install/install-i3.ps1 -From 3.0.1` (also found by `-From auto`): installs 3.1.0 in `.claude/qkit/v3.1.0` and leaves the 3.0.1 folder in place, renames the state files, keeps the enabled plugins and the router choice (a `go/bin/q.exe.off` stays), warns about files you changed in the 3.0.1 folder and never writes into it. Dry run first, backup before writing, `rollback-i3.ps1 -Apply` gives back every byte. `tools/install/install-cli.ps1`: the same upgrade for `@qkit` 3.0.1 or `@ai-skills` 2.x plugins installed with `claude plugin marketplace add` (folder or git marketplace); it runs `claude plugin` commands after a backup of the Claude Code configuration, and without the `claude` command it stops with the steps by hand |
+| `q-core` | Doctor warns when `<plugin>@ai-skills` and `q-<plugin>@qkit` are enabled together (every command and reminder line would come twice), names each old key with its settings file. `tools/install/upgrade.ps1` does not settle this case by itself when the project is already on 3.1.0 or holds two versions: set the named keys to `false`. The line warns against removing a marketplace by hand, which deletes plugin options and data |
+| `q-kb` | `qkb hubs`: hub pages and orphan pages. `search`, `query`, `explore`: one sentence quoted from the section with each result (chosen at search time; the index schema is unchanged, no `qkb migrate`). `verify`: warnings for a page its folder README does not name, an ID defined in several files, an undeclared ID prefix and missing front matter keys; the exit code stays. `semantic` proposals: optional `confidence` (0.95 / 0.85 / 0.75 / 0.65 / 0.55) |
+| `q-design` | New skill `q-design:liquid-glass`, used only when the user asks for liquid glass by name (`q-design:web` may suggest it once, in one sentence). Default: plain CSS / SVG for any stack. Experimental, not compiled or run: four bundled React 19 + Tailwind CSS 4 components of Liquid Glass UI (11 source files, unchanged; MIT, Bilal Abdullah Gürşen), with the MIT notices of the works inside them (Distortion Waves, glimm, Glisse, Glass HQ liquid-glass, Liquid Glass Studio); solid look for reduced transparency, more contrast, forced colours and missing `backdrop-filter`; installs no package without the user's yes. Not affiliated with Apple. Skills in the set: 48 → 49; always-on descriptions 4,758 → 4,908 characters (limit 5,000) |
+| `q-flow` | `flow.py preload`: optional line limits for the always-loaded files, `preload.claude_md_max_lines`, `import_max_lines`, `rule_max_lines`; off by default (0 or no key), a file above its limit gives exit code 1. Folder upgrade from 2.x: the `CLAUDE.md` block of `flow` is replaced by the one of `q-flow` (3.0.1 added a second block) |
+| `q-write` | `lint_text.py --steps`: four warning-level rules, `STEP001` to `STEP004`, for step-by-step guides (two actions in one step, condition after the action, vague link text, screen-only directions); off without `--steps`. `q-write:report` types `release` (release notes) and `migration` (migration guide), `references/frames.md` § 7–8 |
+
+### Changed
+
+| Where | Main points |
+|---|---|
+| Whole set | Bundle version 3.1.0 |
+| `q-core` | The Go router `q.exe` (experimental; red proof 24/24) is built again for the new state names: Go 1.27.5, SHA-256 `4b9d22b81f2a59ed1e40dd981370eba671485d346b5c181807d13c1ae1ee50c3` |
+| `q-design` | Shorter description of skill `deck`, same meaning |
+| `q-kb` | `skills/index/references/commands.md` lists the commands and options that 3.0.1 left out: `embed`, `export`, `benchmark`, `semantic`, `--version`, `explore --semantic`, `related --top`, `impact --top` |
+
+### Removed
+
+| Where | Main points |
+|---|---|
+| Install | Alias marketplace `ai-skills` (`v<version>-alias` folder) and alias skills: the installer no longer makes them. An upgrade from 3.0.1 moves the old `v3.0.1-alias` folder into the backup folder |
+
+### Migration
+
+From 2.1.0–2.4.0, from 3.0.1 or a new install: [UPGRADING.md](UPGRADING.md), section "To 3.1.0". From version 1, 2.0.x or 3.0.0: section "To 3.0.1" first. Run the script dry first; it prints what it will change.
+
 ## [3.0.1] - 2026-12-15
 
 First release of Q Kit; 3.0.0 was not released, its changes below ship with 3.0.1.

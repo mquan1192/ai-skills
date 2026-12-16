@@ -2,6 +2,29 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [3.1.0] - 2026-12-16
+
+### Changed
+- Bundle version 3.1.0.
+- Shared copies (`lib/aiskills/`): new state names (`qkit.auto.json`, `.qkit.json`, state folder `qkit/state/`, line prefix `[qkit]`; an old name is read while the new file does not exist) and the doctor check for plugins enabled under both `@ai-skills` and `@qkit`.
+- A folder install of 2.1.0 to 2.4.0 or 3.0.1 is upgraded directly. **[BREAKING]** 2.0.x, 3.0.0 and version 1 are refused: upgrade to 3.0.1 first.
+- **[BREAKING]** `qkb related`, `path`, `impact`, `read` and `export --node`: exit code 3 = the name fits several nodes, 4 = no node has it (both were 2). The answer adds `code`, `name`, `candidates` (at most 10) and `candidate_count`. A script that tests for exit code 2 in these cases must also accept 3 and 4; a test for "not 0" needs no change. Invalid arguments and stale sources stay 2; a search without hits stays 0.
+- `qkb search` / `query` / `explore`: each result has `gist`, one sentence quoted from the section, chosen at search time (page-history lines skipped). Text output shows it under each hit for up to 15 hits. The index schema is unchanged; no `qkb migrate`.
+- `qkb verify`: structure warnings (page not named in its folder README / INDEX, ID defined in several files, undeclared ID prefix, missing frontmatter keys per page type with the new setting `page_frontmatter`). Warnings never change `ok` or the exit code.
+- `semantic` proposals: optional `confidence` (0.95 / 0.85 / 0.75 / 0.65 / 0.55); `semantic list` shows the highest first. Proposals without it stay valid. The value is kept as a row of the review log, so the stored proposal has the same form as in 3.0.1.
+
+### Added
+- `qkb hubs`: hub pages (linked from the most other pages) and orphan pages (no page links to them).
+- Tests that keep `commands.md` and the `allowed-tools` of the skills equal to the commands and options of `qkb.py`.
+
+### Fixed
+- `commands.md` lacked `embed`, `export`, `benchmark`, `semantic` and four options.
+- `setup/install.py --rollback`: a file you changed after the install is first copied to `backup/<stamp>/changed-after/`, then restored. Before, the change was lost without a message.
+
+### Going back to 3.0.1
+- No KB data is lost: pages, proposals, review decisions and history stay, and the index stays `CURRENT`. Proposals with a `confidence` stay valid; 3.0.1 does not show the value.
+- Remove `page_frontmatter` from `.qkb/config.json` first if you added it: 3.0.1 refuses unknown keys.
+
 ## [3.0.1] - 2026-12-15
 
 ### Changed

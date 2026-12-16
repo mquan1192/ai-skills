@@ -1,7 +1,7 @@
 ---
 name: report
 description: "Viết lời và khung mục báo cáo, biên bản, tờ trình Việt, Nhật, Anh: kết luận trước, số liệu đúng nguồn. Dàn trang: q-design:print. | Wording and frame of reports, minutes, approvals in VI, JA, EN: conclusion first, sourced numbers. | 報告書, 議事録, 稟議書"
-argument-hint: "[report | status | minutes | approval | audit] [file or topic] [--lang vi|ja|en]"
+argument-hint: "[report | status | minutes | approval | release | migration | audit] [file or topic] [--lang vi|ja|en]"
 ---
 
 # report: wording and frame of reports
@@ -16,6 +16,8 @@ Write the text of a report so the reader knows the finding and what is asked of 
 | a weekly / monthly progress report | `status` | `references/frames.md` § 3, the language file |
 | minutes the author writes from own notes | `minutes` | `references/frames.md` § 4, the language file |
 | a request for approval or a decision (tờ trình, 稟議書) | `approval` | `references/frames.md` § 5, the language file |
+| release notes or a changelog section for one version | `release` | `references/frames.md` § 7, the language file |
+| a migration or upgrade guide from older versions | `migration` | `references/frames.md` § 8, the language file |
 | a review of an existing report, without rewriting | `audit` | `references/frames.md` § 6 |
 | not clear | ask one question; do not guess | — |
 
@@ -47,7 +49,8 @@ Run Python with the first of `python`, `python3`, `py -3` that works; `<skill di
 
 - `python -I -B "<skill dir>/scripts/report_lint.py" FILE.md [--lang vi|ja|en] [--type report|status|minutes|approval] [--json]` prints a summary line, then `FAIL|CHECK R<nn> line <n>: <message>`. Exit 1 = at least one FAIL. Fix every FAIL; look at every CHECK and fix it or say why it stays.
 - Numbers against the sources: `python -I -B "<skill dir>/../edit/scripts/fact_check.py" <source> FILE.md`.
-- Style hints: `python -I -B "<skill dir>/../edit/scripts/lint_text.py" FILE.md --lang vi|ja|en`.
+- Style hints: `python -I -B "<skill dir>/../edit/scripts/lint_text.py" FILE.md --lang vi|ja|en`; add `--steps` for a `migration` guide or any text with numbered steps (one action per step, condition first, link text, screen-only directions).
+- `release` and `migration` have no type of their own in `report_lint.py`: run it with `--type report` and judge the frame by § 7 / § 8 by eye.
 - By eye: read the summary alone; does it give the finding, its meaning and the ask? Does every section open with its point?
 
 ## Hand-over

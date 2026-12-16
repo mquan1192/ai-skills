@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # flow-card: luồng card cho thay đổi code và script
 
-Gói `flow` · phiên bản 2.1.0 · skill do mô hình tự gọi hoặc người dùng gõ · chạy được một mình (chế độ `solo`, mặc định)
+Gói `q-flow` · phiên bản 2.1.0 · skill do mô hình tự gọi hoặc người dùng gõ · chạy được một mình (chế độ `solo`, mặc định)
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -122,7 +122,7 @@ review thành `OUTDATED`. Một `FAIL` được một vòng sửa; sau hai vòng
 
 **Chỉ gói `flow` (solo).**
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v3.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-flow@qkit`
 3. Mở phiên mới, gõ `/q-flow:card` (cài kiểu thư mục: `/flow-card`). Lần đầu Claude chạy `python <plugin>/setup/install.py --target .` (chạy thử, không ghi),
    cho xem kế hoạch, và chỉ chạy lại với `--apply` khi người dùng đồng ý. Thêm `--init-data` để tạo khuôn card.
@@ -144,16 +144,16 @@ Bộ cài kiểm mọi file của gói theo `MANIFEST.json` trước khi ghi. M�
 
 **Cùng các gói khác.** Không bắt buộc. Có skill `writing-style` thì báo cáo dùng skill đó; có thư mục `.qkb/` thì tra
 thông tin bằng `kb-search` trước (`integrations.*` trong cấu hình, mặc định `auto`). Khóa chung `mode`, `language`,
-`approver` đọc được từ `.ai-skills.json` ở gốc dự án.
+`approver` đọc được từ `.qkit.json` ở gốc dự án (tên cũ `.ai-skills.json` vẫn đọc khi chưa có file mới).
 
 **Chuyển từ bản 1 (tên `q-…`).** Skill `q-wf-card` thành `flow-card`; hook `ctxwatch.py` thành `flow_context.py`,
 `turnlog.py` thành `flow_turnlog.py` (`setup/rename-map.json`). `python setup/migrate.py --target <dự án>` chạy thử và
 in kế hoạch; `--apply` để làm thật (sao lưu từng bước, hoàn tác bằng `--rollback <stamp>`). Tên cũ còn gọi được qua skill
 chuyển hướng tới bản 3.0.0. Card, vé, nhật ký cũ không cần sửa; khóa cấu hình bản 1 vẫn được đọc.
 
-**Gói portable (Windows x64).** `ai-skills-v2.1.0-portable.zip` có kèm Python 3.12.10 nhúng của python.org (SQLite
+**Gói portable (Windows x64).** `qkit-v3.1.0-portable.zip` có kèm Python 3.12.10 nhúng của python.org (SQLite
 có FTS5) và zip của 4 gói; không cần cài, không cần quyền admin. Giải nén vào một thư mục cố định, chạy
-`install-all.cmd --target <thư mục dự án> flow` (chạy thử), thêm `--apply` để ghi. Với một tên gói, `install-all.cmd`
+`install-all.cmd --target <thư mục dự án> q-flow` (chạy thử), thêm `--apply` để ghi. Với một tên gói, `install-all.cmd`
 chạy `setup\install.py` của gói bằng Python đi kèm, thêm `--folder` và chuyển nguyên các tham số khác.
 Để hook và cửa sổ lệnh mới dùng Python này: `setx AI_SKILLS_PYTHON "<thư mục>\python\python.exe"`. Hook vẫn cần bash
 (Git for Windows). README gốc ghi đã thử cài một gói và cả 4 gói trên máy không có Python trong PATH.

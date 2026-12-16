@@ -2,7 +2,9 @@
 
 # Q Kit: 11 Claude Code plugins that work alone or together
 
-Version 3.0.1 · Apache 2.0 licence · 11 plugins · 48 skills · marketplace `qkit` (old name: `ai-skills`)
+Version 3.1.0 · Apache 2.0 licence · 11 plugins · 49 skills · marketplace `qkit` (old name: `ai-skills`)
+
+> **Does the project already have ai-skills 2.x or Q Kit 3.0.1?** Claude: read [`UPGRADE-WITH-CLAUDE.en.md`](UPGRADE-WITH-CLAUDE.en.md) before you install or change anything, then follow the steps there.
 
 ## ⏱️ Summary in 2–3 minutes
 
@@ -29,7 +31,7 @@ No commands to remember: when your work matches a skill, Claude gets one reminde
 | Point | In detail |
 |---|---|
 | ⚡ Faster hooks | One process per event instead of six: 1,407.8 → 332.8 ms (median of 20 runs, one machine) |
-| 📏 Less context | Always-loaded descriptions of the 12 older skills: 3,607 → 2,699 characters; whole set 4,758 / cap 5,000; the 28 typed-only skills cost nothing |
+| 📏 Less context | Always-loaded descriptions of the 12 older skills: 3,607 → 2,699 characters; whole set 4,908 / cap 5,000; the 28 typed-only skills cost nothing |
 | 🔒 No network calls | Scripts use the standard library only; PDF printing and video frames use the installed browser with the network blocked |
 | ✅ Checks with proof | Every checker is broken on purpose once (red proof) before it is trusted |
 
@@ -46,24 +48,35 @@ No commands to remember: when your work matches a skill, Claude gets one reminde
 
 **New install**
 
-1. Unzip the 3.0.0 zip into a fixed folder and type `/plugin marketplace add <that folder>` in Claude Code.
+1. Unzip the 3.1.0 zip into a fixed folder and type `/plugin marketplace add <that folder>` in Claude Code.
 2. Install the core plugin, then the plugins you need: `/plugin install q-core@qkit`, `/plugin install q-write@qkit`…
 3. Open a new session and type `/q-core:doctor`.
 
 No plugin support on the machine: copy the folders with `setup/install.py` (dry run first, writes with `--apply`). Step by step: [`docs/guide/install.en.md`](docs/guide/install.en.md).
 
-**Upgrade from ai-skills 2.x**: mostly renames. Old names stay as aliases until 3.1.0.
+**Upgrade to 3.1.0**: straight from 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0 and 3.0.1; not straight from version 1, 2.0.x or 3.0.0. Easiest: open Claude Code in the project and paste the sentence in [`UPGRADE-WITH-CLAUDE.en.md`](UPGRADE-WITH-CLAUDE.en.md) (Claude does a dry run, tells you what will change, waits for your yes, then upgrades). By hand: `tools/install/upgrade.ps1 -Target <project>` (dry run; add `-Apply` to write; `-Rollback` to go back). The 2.x aliases are gone in 3.1.0. 2.x and 3.0 names:
 
-| Old name | 3.0.0 name |
+| 2.x name | 3.0 name |
 |---|---|
 | `kb`, `flow`, `review`, `code` | `q-kb`, `q-flow`, `q-review`, `q-code` |
-| `writing-style` · `/q-write:edit` | `q-write` · `/q-write:edit` |
-| `design` · `/q-design:print` | `q-design` · `/q-design:print` |
-| `/q-write:edit translate` | `/q-write:translate` |
+| `writing-style` · `/writing-style:check` | `q-write` · `/q-write:edit` |
+| `design` · `/design:report` | `q-design` · `/q-design:print` |
+| `/writing-style:check translate` | `/q-write:translate` |
 
-Settings keys change from `<plugin>@ai-skills` to `q-<plugin>@qkit`. Full guide: [`UPGRADING.en.md`](UPGRADING.en.md).
+Settings keys change from `<plugin>@ai-skills` to `q-<plugin>@qkit`.
 
-**Roll back**: the folder installer backs up before it writes and prints the undo command; `setup/install.py --target <project> --list-backups` lists backups, `--rollback <stamp>` restores one. Plugin install: remove the `qkit` marketplace and add the old zip folder again.
+State names change in 3.1.0 (the install script renames the files in the project; an old name is still read while the new file does not exist):
+
+| Old name | New name |
+|---|---|
+| `ai-skills.auto.json` | `qkit.auto.json` |
+| `.ai-skills.json` | `.qkit.json` |
+| `ai-skills/state/` | `qkit/state/` |
+| reminder line `[ai-skills]` | `[qkit]` |
+
+Full guide: [`UPGRADING.en.md`](UPGRADING.en.md).
+
+**Roll back**: the folder installer backs up before it writes and prints the undo command; `setup/install.py --target <project> --list-backups` lists backups, `--rollback <stamp>` restores one. Script or `claude plugin` install: `tools\install\upgrade.ps1 -Target <project> -Rollback` (dry run), then add `-Apply`. Do not remove the marketplace by hand: that deletes the plugins' data.
 
 | Part | Needs |
 |---|---|
@@ -89,13 +102,13 @@ Legend: ⚡ Claude calls it when the work matches · ⌨️ runs only when you t
 | 📚 [`q-kb`](plugins/q-kb/README.en.md) | Project knowledge, answers with sources | ⚡ `search`, `index` · ⌨️ `update`, `request` |
 | 🔄 [`q-flow`](plugins/q-flow/README.en.md) | Cards: gate, freeze, review, release | ⚡ `card` · ⌨️ `lead`, `team` |
 | ✍️ [`q-write`](plugins/q-write/README.en.md) | Writing, translation, mail, terms, reports, talks | ⚡ `edit`, `translate`, `mail`, `glossary`, `report`, `present`, `digest` |
-| 🎨 [`q-design`](plugins/q-design/README.en.md) | Web UI, slides, print pages, charts, diagrams | ⚡ `web`, `deck`, `print`, `chart`, `diagram` · ⌨️ `extract` |
+| 🎨 [`q-design`](plugins/q-design/README.en.md) | Web UI, slides, print pages, charts, diagrams | ⚡ `web`, `deck`, `print`, `chart`, `diagram`, `liquid-glass` (when you name the effect) · ⌨️ `extract` |
 | 🔍 [`q-review`](plugins/q-review/README.en.md) | Read-only review: design, code, documents | ⚡ `design`, `code`, `doc` |
-| 🛠️ [`q-code`](plugins/q-code/README.en.md) | Debugging, small checked changes, performance | ⚡ `change`, `debug`, `perf` · ⌨️ `script`, `rust`, `go`, `port` |
+| 🛠️ [`q-code`](plugins/q-code/README.en.md) | Debugging, small checked changes, performance | ⚡ `change`, `debug` · ⌨️ `perf`, `script`, `rust`, `go`, `port` |
 | 🧱 [`q-lab`](plugins/q-lab/README.en.md) | Skill workshop | ⌨️ `new`, `lint`, `eval`, `import`, `pack` |
 | 🔬 [`q-research`](plugins/q-research/README.en.md) · off | Research documents and the web, compare, brief | ⌨️ `docs`, `web`, `compare`, `brief` |
-| ⚡ [`q-motion`](plugins/q-motion/README.en.md) · off | GSAP motion with a linter | ⚡ `gsap` |
-| 📦 [`q-video`](plugins/q-video/README.en.md) · off | Video from HTML scenes: script, cut, subtitles, render | ⚡ `script`, `cut`, `subtitle`, `render` |
+| ⚡ [`q-motion`](plugins/q-motion/README.en.md) · off | GSAP motion with a linter | ⌨️ `gsap` |
+| 📦 [`q-video`](plugins/q-video/README.en.md) · off | Video from HTML scenes: script, cut, subtitles, render | ⌨️ `script`, `cut`, `subtitle`, `render` |
 
 ![Stacked bar chart: skills per plugin, split into model-invoked and typed-only skills](docs/img/h12-skills.en.svg)
 
@@ -104,7 +117,7 @@ Legend: ⚡ Claude calls it when the work matches · ⌨️ runs only when you t
 | Technology | Where |
 |---|---|
 | 🐍 Python standard library | Hooks, installers, every checking script; nothing to install |
-| 🐹 Go standard library | `q.exe`: an optional router with the same decision as `auto.py`, without starting Python; 3.0.0 uses the Python router by default; `q.exe` is not in the repository, build it with `plugins/q-core/go/build.ps1`, check it with `--selftest` |
+| 🐹 Go standard library | `q.exe`: an optional router with the same decision as `auto.py`, without starting Python; from 3.0.1 Go runs first on Windows and Python is the fallback; `q.exe` is not in the repository, build it with `plugins/q-core/go/build.ps1`, check it with `--selftest` |
 | 🌐 Installed Edge / Chrome, headless | PDF printing (`deck`, `print`), frame capture for video (`q-video`) |
 | 🎬 ffmpeg | Joins frames into a video (`q-video`) |
 | 🟩 Node.js | Only `extract` and the real-browser test of `gsap`; the `gsap` linter is Python |
@@ -120,7 +133,7 @@ The hard parts (source files in brackets):
 | 🌐 Rendering without network | The browser runs with DNS mapped to "not found" and an unusable proxy; HTML that loads from the network stops the run, nothing written (`html_to_pdf.py`, `deck_pdf.py`) |
 | 📏 Description budget | Character caps: 600 per skill, 1,800 per plugin, 5,000 for the whole set; plugin cap 12, skill cap 50; typed-only skills do not count (`tools/budget_check.py`, `tools/budget.json`) |
 | 📦 Install with undo | Dry run by default, backup before writing, `--rollback <stamp>` (`shared/aiskills/installer_core.py`) |
-| 🧭 Aliases for old names | `shared/rename-map.json` only gains rows, each with `since` and `remove_in`; the installer creates redirect skills (`tools/rename_map_check.py`) |
+| 🧭 Aliases for old names | `shared/rename-map.json` only gains rows, each with `since` and `remove_in`; redirect skills remain only for version 1; the 2.x aliases went in 3.1.0 (`tools/rename_map_check.py`) |
 
 Measurements, charts and shared settings: [`docs/guide/internals.en.md`](docs/guide/internals.en.md).
 

@@ -18,7 +18,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 
-from core import DEFAULTS, VERSION, QError, Scope, Store, load_config, now, safe_path
+from core import DEFAULTS, VERSION, LookupFailed, QError, Scope, Store, load_config, now, safe_path
 import engine
 import semantic
 import usage
@@ -59,6 +59,7 @@ def parser():
         "maintain": "Maintenance: prune-history (after backup; dry run unless --apply)",
         "query": "Route one question to search / explore / related / impact / path (deterministic; route and reason shown)",
         "changes": "List-only: files new / changed / deleted since the last update (index hashes; writes nothing)",
+        "hubs": "Hub pages (linked from the most other pages) and orphan pages (no inbound link)",
     }.items():
         child = sub.add_parser(name, help=help_)
         child.add_argument("--format", choices=("json", "text"), default="text")
@@ -77,13 +78,13 @@ def parser():
     parsers["query"].add_argument("question")
     parsers["read"].add_argument("--expand", type=int, nargs="?", const=1, default=None, metavar="N",
                                  help="Also return N neighbouring chunks before and after (default 1)")
-    for name in ("map", "search", "explore", "related", "impact", "export", "query"):
+    for name in ("map", "search", "explore", "related", "impact", "export", "query", "hubs"):
         parsers[name].add_argument("--top", type=positive, default=None)
     for name in ("related", "path", "impact", "export", "explore", "query"):
         parsers[name].add_argument("--depth", type=positive, default=None)
     for name in ("related", "impact"):
         parsers[name].add_argument("node")
-    for name in ("search", "explore", "map", "related", "impact", "query"):
+    for name in ("search", "explore", "map", "related", "impact", "query", "hubs"):
         parsers[name].add_argument("--project", default=None, help="Only paths of this project (first segment below a project root)")
     parsers["verify"].add_argument("--links", action="store_true", help="Group extracted references by resolution; broken ones with file and line")
     parsers["verify"].add_argument("--top", type=positive, default=None)
@@ -179,6 +180,8 @@ def render_summary(data, args, limit):
                                          " of %s candidates" % data["candidates"] if isinstance(data.get("candidates"), int) else "",
                                          " · route: " + clean(data["route"], 20) if data.get("route") else "")
     body = list(data.get("summary", []))
+    # 3.1.0: the gist (one quoted sentence) under each hit, only while the whole text stays within 40 lines.
+    gists = [r.get("gist") for r in data.get("results", [])] if command != "changes" else []
     tail = []
     stale = [r for r in data.get("results", []) if r.get("source_status") in ("STALE", "BROKEN")]
     if stale:
@@ -188,11 +191,18 @@ def render_summary(data, args, limit):
     tail += ["next: " + line for line in data.get("next", [])]
     tail.append("full output: --format json")
     shown = min(len(body), TEXT_LINES)
+    with_gist = any(gists) and shown * 2 <= TEXT_LINES
     while True:
-        lines = [head] + body[:shown] + (["… %d more (use --format json)" % (len(body)-shown)] if shown < len(body) else []) + tail
+        hits = body[:shown]
+        if with_gist:
+            hits = [line for i, hit in enumerate(hits) for line in ([hit, "   > " + clean(gists[i], 160)] if gists[i] else [hit])]
+        lines = [head] + hits + (["… %d more (use --format json)" % (len(body)-shown)] if shown < len(body) else []) + tail
         text = "\n".join(lines)
         if len(text) + 1 <= limit or shown == 0:
             return text
+        if with_gist:                    # a small budget drops the gists before it drops hits
+            with_gist = False
+            continue
         shown -= 1
 
 
@@ -239,7 +249,7 @@ def emit(data, args, cfg):
             value.pop()
             result["_output"]["omitted_items"] = result["_output"].get("omitted_items", 0)+1
             continue
-        removable = [k for k in result if k not in ("_output", "error", "ok", "state")]
+        removable = [k for k in result if k not in ("_output", "error", "ok", "state", "code")]
         if removable:
             result.pop(max(removable, key=lambda k: len(render(result[k], args.format))))
             continue
@@ -264,7 +274,9 @@ def initialize(root, cfg, dry_run):
     file.parent.mkdir(parents=True, exist_ok=True)
     if not file.exists():
         # never write merged data-pack settings: the file holds this machine's own settings only
-        plain = {k: v for k, v in load_config(root, packs=False).items() if not k.startswith("_")}
+        # an unused 3.1.0 key is left out: engine 3.0.1 refuses unknown keys, and going back must stay possible
+        plain = {k: v for k, v in load_config(root, packs=False).items() if not k.startswith("_")
+                 and not (k in engine.REPORT_ONLY and not v)}
         with file.open("x", encoding="utf-8") as handle:
             json.dump(plain, handle, ensure_ascii=False, indent=2); handle.write("\n")
         result["config"] = "created"
@@ -350,6 +362,9 @@ def _dispatch_store(args, root, cfg, name, top, depth, readonly):
                 return context.expand(store, args.id, args.expand)
             return engine.read_section(store, args.id)
         if name == "map": return engine.knowledge_map(store, top, project)
+        if name == "hubs":
+            import reports
+            return reports.hub_report(store, top, project)
         if name == "related": return engine.traverse(store, args.node, depth, args.direction, top=top, project=project)
         if name == "impact": return engine.traverse(store, args.node, depth, "in", impact=True, top=top, project=project)
         if name == "path": return engine.find_path(store, args.source, args.target, depth, args.direction)
@@ -405,6 +420,9 @@ def main(argv=None):
         message = str(exc) if isinstance(exc, QError) else type(exc).__name__ + ": operation failed; check configuration, permissions and UTF-8 input"
         args.max_chars = max(args.max_chars or cfg["query_max_chars"], 200)
         args.max_tokens = max(args.max_tokens, 200) if args.max_tokens is not None else None
+        if isinstance(exc, LookupFailed):      # 3.1.0: 3 = several nodes have this name, 4 = no node has it
+            emit(exc.payload(), args, cfg)
+            return exc.exit_code
         emit({"ok": False, "error": message}, args, cfg)
         return 2
 

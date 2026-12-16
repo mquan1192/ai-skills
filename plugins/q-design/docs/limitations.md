@@ -1,6 +1,6 @@
 # Known limits of design 2.0
 
-Table of contents: 1. What the values are · 2. What was and was not run · 3. Scripts · 4. Reference demos and the worked example · 5. The report skill · 6. The diagram skill
+Table of contents: 1. What the values are · 2. What was and was not run · 3. Scripts · 4. Reference demos and the worked example · 5. The report skill · 6. The diagram skill · 7. The liquid-glass skill
 
 ## 1. What the values are
 
@@ -49,3 +49,11 @@ Table of contents: 1. What the values are · 2. What was and was not run · 3. S
 - **Mermaid**: the `.md` / `.mmd` text follows the Mermaid syntax of `flowchart`, `stateDiagram-v2` and `sequenceDiagram`; the viewer lays it out. Not checked in a Mermaid viewer in this version. Dashed edges of a state diagram become solid (W03); the `external` and `store` shapes of a sequence diagram are drawn as plain participants.
 - **Not supported**: editing an existing `.drawio` drawn by hand, nested groups, more than one diagram per spec, PNG output.
 - Checked on Windows 10 with Python 3.12 and Microsoft Edge 155 (screenshots of the SVG). Not run: macOS, Linux, other browsers.
+
+## 7. The liquid-glass skill
+
+- **Path A** (CSS / SVG) was viewed in headless Microsoft Edge 155 on Windows 10: light, dark, the solid look through `data-lg-solid`, and the bend at the edge. Not run: Safari, Firefox, phones, the operating-system settings for transparency, contrast and forced colours (their rules are checked as text), performance on weak devices. That other engines show the frosted look is from general knowledge.
+- **Path B** (React) is **experimental, not compiled or run**; path A is the default. The bundled files are byte-identical to the archive received on 2026-12-16 (hash test). Neither they nor the files in `assets/react/extras/` were compiled, type-checked or run here: no Node and no package download was available. The archive names no commit.
+- **Contrast** is calculated from the tint over black and white. Blur, saturation, bend and the picture behind the glass are not modelled; look at the real page.
+- **Licences inside the bundled files**: the MIT texts of Glisse, Glass HQ, Liquid Glass Studio and glimm were read from the archives received on 2026-12-16 (glimm: from the `glimm-skill` archive of the same author). Which lines come from which work is known only from the comments of the files.
+- **Triggering** was not measured with a live model: the cases in `evals/` are valid but were not run.

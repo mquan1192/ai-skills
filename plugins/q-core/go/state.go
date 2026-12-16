@@ -35,7 +35,7 @@ func stateFolder() string {
 	if v := os.Getenv("AI_SKILLS_STATE_DIR"); v != "" {
 		return v
 	}
-	return filepath.Join(claudeHome(), "ai-skills", "state")
+	return filepath.Join(claudeHome(), "qkit", "state")
 }
 
 var errUnsafe = errors.New("unsafe folder")

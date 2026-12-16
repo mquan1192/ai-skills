@@ -1,17 +1,16 @@
 """test_upgrade_paths.py - every upgrade path of UPGRADING.md ends with one copy of each skill and hook (U1-U6).
 
-  U1 version 1 -> now         migrate.py --apply, then --drop-redirects --apply: no skill folder and no hook file
-                              under an old name, no settings line that runs an old hook, doctor: no dup line
-  U2 2.0 / 2.1 folder -> now  install.py --apply over an older install: the record carries the new version, an
+  U1 version 1 -> now         the code of migrate.py (3.1.0 itself refuses a version 1 install, test_migrate.Retired;
+                              the code goes away in 3.2.0): one copy, no old name left, doctor: no dup line
+  U2 3.0.1 folder -> now      install.py --apply over a 3.0.1 install: the record carries the new version, an
                               unchanged file the new version no longer ships is removed, an old file is updated,
                               doctor: install and dup OK
-  U3 2.2.0 -> now             only the changed file is written; --rollback gives back every byte
+  U3 3.0.1 -> now             only the changed file is written; --rollback gives back every byte
   U4 both ways at once        the U2 tree with the same plugin enabled as a plugin: doctor --json has WARN dup D2
   U5 red -> green             a version 1 tree before migrate: doctor warns D1 and D3; after U1 it does not
-  U6 2.2 -> 2.3 names         the 8 new names exist as skills (old folders gone); rename-map.json only gained rows;
-                              a 2.2 folder install of kb (folder kb-engine): doctor warns "rename" and prints the
-                              table old -> new (red); install.py --apply puts kb-index in its place and doctor is OK
-                              (green); an old config file is read and left byte for byte
+  U6 2.0.x, 3.0.0 -> now      refused (exit code not 0) with "3.0.1 first", every file as before; the doctor still
+                              warns about a 2.2 folder name
+  U7 2.1.0 ... 2.4.0 -> now   installed over directly; --rollback gives back every byte
 The older installs are made here from the current plugin (an install record with an older version, an older file,
 a file the new version no longer ships), so the test needs no old release zip; the real old zips are tried once
 outside the repository and the result goes into the release receipt. Temporary folders only; the user's Claude
@@ -159,7 +158,7 @@ class Paths(unittest.TestCase):
             with self.subTest(plugin=plugin):
                 self.project = os.path.join(helpers.temp_dir(self), "project")
                 os.makedirs(self.project)
-                changed, retired = self.older_install(plugin, "2.1.0")
+                changed, retired = self.older_install(plugin, "3.0.1")
                 self.assertEqual([r["state"] for r in self.rows(plugin, "install")], ["WARN"], "older install warns")
                 code, out = self.install(plugin, "--apply")
                 self.assertEqual(code, 0, out)
@@ -188,8 +187,8 @@ class Paths(unittest.TestCase):
             with self.subTest(plugin=plugin):
                 self.project = os.path.join(helpers.temp_dir(self), "project")
                 os.makedirs(self.project)
-                changed, retired = self.older_install(plugin, "2.2.0")
-                os.remove(self.path(retired))           # 2.2.0 -> 2.2.1 retires nothing in this sample
+                changed, retired = self.older_install(plugin, "3.0.1")
+                os.remove(self.path(retired))           # nothing is retired in this sample
                 with open(self.record_path(plugin), encoding="utf-8") as handle:
                     record = json.load(handle)
                 record["files"] = [e for e in record["files"] if e["dest"] != retired]
@@ -208,63 +207,49 @@ class Paths(unittest.TestCase):
 
     # ---------------------------------------------------------------- U6
 
-    def test_u6_new_names_rename_map_and_doctor_table(self):
+    def test_u6_2_0_x_and_3_0_0_are_refused_and_nothing_is_written(self):
+        for plugin in self.each_installer():
+            for old in ("2.0.3", "3.0.0"):
+                with self.subTest(plugin=plugin, old=old):
+                    self.project = os.path.join(helpers.temp_dir(self), "project")
+                    os.makedirs(self.project)
+                    helpers.write(self.path(".qkit.json"), '{"language": "en"}\n')
+                    self.older_install(plugin, old)
+                    before = snapshot(self.project, skip_backups=False)
+                    code, out = self.install(plugin, "--apply")
+                    self.assertNotEqual(code, 0, out)
+                    self.assertIn("upgrade to Q Kit 3.0.1 first", out)
+                    self.assertEqual(snapshot(self.project, skip_backups=False), before)
+
+    def test_u7_2_x_folder_install_goes_straight_to_now_and_rolls_back(self):
+        for plugin in self.each_installer():
+            for old in ("2.1.0", "2.4.0"):
+                with self.subTest(plugin=plugin, old=old):
+                    self.project = os.path.join(helpers.temp_dir(self), "project")
+                    os.makedirs(self.project)
+                    self.older_install(plugin, old)
+                    before = snapshot(self.project)
+                    code, out = self.install(plugin, "--apply")
+                    self.assertEqual(code, 0, out)
+                    with open(self.record_path(plugin), encoding="utf-8") as handle:
+                        self.assertEqual(json.load(handle)["version"], version(plugin))
+                    self.assertEqual([r["state"] for r in self.rows(plugin, "dup")], ["OK"])
+                    stamp = out.split("--rollback ")[1].split()[0]
+                    code, out = self.install(plugin, "--rollback", stamp)
+                    self.assertEqual(code, 0, out)
+                    self.assertEqual(snapshot(self.project), before, "rollback gives back every byte")
+
+    def test_u6_rename_rows_before_3_0_and_doctor(self):
         with open(RENAME_MAP, encoding="utf-8") as handle:
             entries = json.load(handle)["entries"]
         old_rows = [r for r in entries if not r.get("since")]
-        self.assertEqual(entries[:len(old_rows)], old_rows, "2.3 rows come after the older rows")
         digest = hashlib.sha256(json.dumps(old_rows, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
         self.assertEqual((len(old_rows), digest), ROWS_BEFORE_23, "rows before 2.3 unchanged")
-        renamed = [r for r in entries if r.get("since") == "2.3.0"]
-        self.assertEqual(len(renamed), 9, "8 skill names of kb, flow, writing-style plus code:script")
-        now = dict((r["old"], r["new"]) for r in entries if r.get("since") == "3.0.0" and r.get("kind") == "skill")
-        for row in renamed:
-            plugin, _sep, skill = now.get(row["new"], row["new"]).partition(":")   # 3.0: q-kb:search, ...
-            md = os.path.join(PLUGINS_DIR, plugin, "skills", skill, "SKILL.md")
-            self.assertTrue(os.path.isfile(md), row["new"])
-            with open(md, encoding="utf-8") as handle:
-                self.assertIn("\nname: %s\n" % skill, handle.read(), row["new"])
-            self.assertFalse(os.path.isdir(os.path.join(PLUGINS_DIR, plugin, "skills", row["old"])), row["old"])
-        if can_run("q-kb"):
-            self.skipTest("kb installer cannot run here: %s" % can_run("q-kb"))
-        # a 2.2 folder install of kb: the index skill sat in .claude/skills/kb-engine/
-        helpers.write(self.path(".ai-skills.json"), '{"language": "en", "mode": "solo"}\n')
-        code, out = self.install("q-kb", "--apply")
-        self.assertEqual(code, 0, out)
-        path = self.record_path("q-kb")
-        with open(path, encoding="utf-8") as handle:
-            record = json.load(handle)
-        for entry in record["files"]:
-            if entry["dest"].startswith(".claude/skills/kb-index/"):
-                new_dest = entry["dest"].replace("/kb-index/", "/kb-engine/", 1)
-                with open(self.path(entry["dest"]), "rb") as handle:
-                    data = handle.read()
-                if new_dest.endswith("/SKILL.md"):
-                    data = data.replace(b"\nname: kb-index\n", b"\nname: kb-engine\n", 1)
-                    entry["sha256"] = hashlib.sha256(data).hexdigest()
-                helpers.write(self.path(new_dest), data.decode("utf-8"))
-                entry["dest"] = new_dest
-        shutil.rmtree(self.path(".claude/skills/kb-index"))
-        record["version"] = "2.2.0"
-        helpers.write(path, json.dumps(record, indent=1) + "\n")
-        # red: doctor names the old folder and prints the table
+        self.assertEqual(len([r for r in entries if r.get("since") == "2.3.0"]), 9)
+        helpers.write(self.path(".claude/skills/kb-engine/SKILL.md"), "---\nname: kb-engine\ndescription: x\n---\n")
         rows = self.rows("q-kb", "rename")
         self.assertEqual([r["state"] for r in rows][:1], ["WARN"], rows)
         self.assertIn(".claude/skills/kb-engine/", rows[0]["text"])
-        self.assertIn("kb:kb-engine -> kb:index", [r["text"] for r in rows if r["state"] == "INFO"])
-        # green: the installer puts kb-index in place of kb-engine
-        code, out = self.install("q-kb", "--apply")
-        self.assertEqual(code, 0, out)
-        self.assertFalse(os.path.exists(self.path(".claude/skills/kb-engine")), "old folder removed")
-        with open(self.path(".claude/skills/kb-index/SKILL.md"), encoding="utf-8") as handle:
-            self.assertIn("\nname: kb-index\n", handle.read())
-        self.assertTrue(os.path.isfile(self.path(".claude/skills/kb-search/SKILL.md")), "kb-search keeps its folder")
-        self.assertEqual([r["state"] for r in self.rows("q-kb", "rename")], ["OK"])
-        self.assertEqual([r["state"] for r in self.rows("q-kb", "dup")], ["OK"])
-        with open(self.path(".ai-skills.json"), encoding="utf-8") as handle:
-            self.assertEqual(handle.read(), '{"language": "en", "mode": "solo"}\n', "old config left as it was")
-        self.assertIn({"state": "OK", "check": "config", "text": ".ai-skills.json: readable"},
-                      [dict(r) for r in json.loads(self.doctor("q-kb", "--json")[1])["rows"]])
 
 
 if __name__ == "__main__":

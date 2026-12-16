@@ -2,13 +2,13 @@ Tiếng Việt · [English](auto.en.md)
 
 # Tự động nhắc skill và hook
 
-Một trang của [README](../../README.md) ai-skills.
+Một trang của [README](../../README.md) Q Kit.
 
 Từ 2.3, khi việc bạn làm khớp một skill, Claude nhận một dòng nhắc nêu đúng `/<gói>:<skill>`: hỏi về dự án thì `/q-kb:search`, test lỗi thì `/q-code:debug`, vừa ghi file văn bản thì `/q-write:edit`, và vài việc khác (9 mục). Mỗi lượt tối đa một dòng; không khớp thì im lặng. Mặc định bật cả 9 mục; muốn xem hoặc tắt, nói "trạng thái tự động" trong chat.
 
 ## Hook chạy khi nào
 
-Cả 6 gói đăng ký hook. Hình dưới cho thấy hook nào chạy ở thời điểm nào trong một phiên.
+Bảy gói đăng ký hook: `q-core`, `q-kb`, `q-flow`, `q-write`, `q-design`, `q-review`, `q-code`; bốn gói tùy chọn không có hook. Từ 3.0.0 `q-core` xử lý các sự kiện nhắc (UserPromptSubmit, PostToolUse, PostToolUseFailure); sáu gói còn lại chỉ ghi dấu có mặt lúc mở phiên. Hình dưới cho thấy hook nào chạy ở thời điểm nào trong một phiên.
 
 <!-- diagram made by diagram.py from h5-hooks.vi.json: change the spec and build again, not this block -->
 ```mermaid
@@ -30,12 +30,12 @@ flowchart LR
 
 | Hook | Gói | Sự kiện | Làm gì | Im lặng khi |
 |---|---|---|---|---|
-| `kb_session.py` | `kb` | SessionStart (startup, clear, compact) | Một dòng trạng thái KB: chỉ mục cũ hoặc chưa có, nguồn mới chưa nạp, yêu cầu đang mở | Không có gì cần làm; dự án không có `.qkb/` |
-| `auto.py` (qua `run-hook.sh`) | cả 6 gói | SessionStart | Chỉ in khi có mục tự động bị tắt; ghi dấu "gói này có mặt" | Mọi mục đang bật |
-| `auto.py` | cả 6 gói | UserPromptSubmit | Chọn một dòng nhắc nêu đúng `/<gói>:<skill>` cho việc trong prompt (mục 1, 3, 4, 5, 9 của mục "Tự động"); không gọi model, không lưu prompt | Prompt trống hoặc bắt đầu bằng `/`; không mục nào khớp; mục đó đã nhắc trong lượt này |
-| `auto.py` | cả 6 gói | PostToolUse | Nhắc sau khi ghi file văn bản (mục 6), sửa code (mục 7), giải nén vào thư mục nguồn (mục 8), ghi file BD / DD (mục 5) | Như trên |
-| `auto.py` | cả 6 gói | PostToolUseFailure (Bash) | Lệnh test / build vừa lỗi thì nhắc `/q-code:debug` (mục 2) | Lệnh không phải test / build |
-| `flow_clearguard.py` | `flow` | PreToolUse (công cụ clear của app desktop) | Hook chặn duy nhất của bộ: chặn khi một phiên định xóa phiên khác, chỉ cho phiên tự xóa chính nó. File cấu hình có mà đọc không được thì coi như bật | Chưa bật trong `.workflow/workflow.config.json` (mặc định tắt) |
+| `kb_session.py` | `q-kb` | SessionStart (startup, clear, compact) | Một dòng trạng thái KB: chỉ mục cũ hoặc chưa có, nguồn mới chưa nạp, yêu cầu đang mở | Không có gì cần làm; dự án không có `.qkb/` |
+| `auto.py` (qua `run-hook.sh`) | 7 gói có hook | SessionStart | `q-core`: chỉ in khi có mục tự động bị tắt. Sáu gói còn lại (`--register`): ghi dấu "gói này có mặt", không in gì | Mọi mục đang bật |
+| `auto.py` | `q-core` | UserPromptSubmit | Chọn một dòng nhắc nêu đúng `/<gói>:<skill>` cho việc trong prompt (mục 1, 3, 4, 5, 9 của mục "Tự động"); không gọi model, không lưu prompt | Prompt trống hoặc bắt đầu bằng `/`; không mục nào khớp; mục đó đã nhắc trong lượt này |
+| `auto.py` | `q-core` | PostToolUse | Nhắc sau khi ghi file văn bản (mục 6), sửa code (mục 7), giải nén vào thư mục nguồn (mục 8), ghi file BD / DD (mục 5) | Như trên |
+| `auto.py` | `q-core` | PostToolUseFailure (Bash) | Lệnh test / build vừa lỗi thì nhắc `/q-code:debug` (mục 2) | Lệnh không phải test / build |
+| `flow_clearguard.py` | `q-flow` | PreToolUse (công cụ clear của app desktop) | Hook chặn duy nhất của bộ: chặn khi một phiên định xóa phiên khác, chỉ cho phiên tự xóa chính nó. File cấu hình có mà đọc không được thì coi như bật | Chưa bật trong `.workflow/workflow.config.json` (mặc định tắt) |
 
 Ba hook của 2.2 là `kb_route.py`, `flow_context.py` và `style_remind.py`. Từ 2.3 `auto.py` làm việc của chúng và `hooks.json` không còn đăng ký chúng; file vẫn nằm trong gói. Nếu `.claude/settings.json` của dự án vẫn gọi một trong ba, doctor báo ở dòng `dup` D6.
 
@@ -43,7 +43,7 @@ Ba hook của 2.2 là `kb_route.py`, `flow_context.py` và `style_remind.py`. T�
 
 Từ 2.3, việc nhắc dùng đúng skill do một script chung làm: `lib/aiskills/auto.py` trong mỗi gói. Khi việc bạn đang làm khớp một mục, Claude nhận **một dòng** nêu đúng `/<gói>:<skill>` và kết bằng "luật dự án đứng trên". Hook không chặn công cụ, không gọi mạng, không gọi model, không in và không lưu nội dung prompt.
 
-Cả 6 gói đăng ký cùng một lệnh cho mỗi sự kiện. Các tiến trình tranh một file khóa; tiến trình thắng xét mọi mục của các gói đang có mặt và in tối đa một dòng, các tiến trình còn lại thoát im lặng. Hai mục cùng khớp một lượt thì in mục có số nhỏ hơn.
+Từ 3.0.0 chỉ `q-core` đăng ký lệnh cho các sự kiện nhắc: mỗi sự kiện có một tiến trình, tiến trình đó xét mọi mục của các gói đang có mặt và in tối đa một dòng. Sáu gói còn lại chỉ ghi dấu có mặt lúc mở phiên. Hai mục cùng khớp một lượt thì in mục có số nhỏ hơn.
 
 | # | Khóa | Khớp khi | Nhắc dùng | Sự kiện | Cần có |
 |---|---|---|---|---|---|
@@ -78,7 +78,7 @@ python -I -B <gói>/lib/aiskills/auto.py on  <khóa | all> [--scope user|project
 python -I -B <gói>/lib/aiskills/auto.py off <khóa | all> [--scope user|project] [--json]
 ```
 
-**File bật / tắt** `ai-skills.auto.json`, hai phạm vi: người dùng (`~/.claude/ai-skills.auto.json`, hoặc thư mục `CLAUDE_CONFIG_DIR`) và dự án (`<dự án>/.claude/ai-skills.auto.json`). Một mục chạy khi không phạm vi nào ghi `false` (tắt ở đâu cũng thắng).
+**File bật / tắt** `qkit.auto.json` (tên cũ `ai-skills.auto.json` vẫn đọc khi chưa có file mới), hai phạm vi: người dùng (`~/.claude/qkit.auto.json`, hoặc thư mục `CLAUDE_CONFIG_DIR`) và dự án (`<dự án>/.claude/qkit.auto.json`). Một mục chạy khi không phạm vi nào ghi `false` (tắt ở đâu cũng thắng).
 
 ```json
 { "schema": 1, "enabled": true, "session_line": true,
@@ -88,9 +88,9 @@ python -I -B <gói>/lib/aiskills/auto.py off <khóa | all> [--scope user|project
   "chains": { "design": true } }
 ```
 
-**Dòng đầu phiên.** Ở SessionStart (startup, clear, compact), dòng `[ai-skills] tự động: n / 9 mục bật (tắt: …) · xem / đổi: nói "trạng thái tự động"` chỉ hiện khi có mục bị tắt; dài tối đa 200 ký tự. Trạng thái KB lúc mở phiên do `kb_session.py` của gói `kb` in, không theo khóa `kb-fresh`.
+**Dòng đầu phiên.** Ở SessionStart (startup, clear, compact), dòng `[qkit] tự động: n / 9 mục bật (tắt: …) · xem / đổi: nói "trạng thái tự động"` chỉ hiện khi có mục bị tắt; dài tối đa 200 ký tự. Trạng thái KB lúc mở phiên do `kb_session.py` của gói `kb` in, không theo khóa `kb-fresh`.
 
-**Trạng thái chạy** nằm ngoài dự án: `<thư mục Claude>/ai-skills/state/<mã băm đường dẫn dự án>.json`, giữ 50 phiên gần nhất. File chỉ ghi khóa mục, thời điểm, mã phiên, tên gói có mặt và bộ đếm lượt; không ghi prompt. Đặt biến `AI_SKILLS_STATE_DIR` để đổi thư mục này (dùng khi chạy thử, để không ghi vào thư mục Claude thật).
+**Trạng thái chạy** nằm ngoài dự án: `<thư mục Claude>/qkit/state/<mã băm đường dẫn dự án>.json`, giữ 50 phiên gần nhất. File chỉ ghi khóa mục, thời điểm, mã phiên, tên gói có mặt và bộ đếm lượt; không ghi prompt. Đặt biến `AI_SKILLS_STATE_DIR` để đổi thư mục này (dùng khi chạy thử, để không ghi vào thư mục Claude thật).
 
 **Chuỗi thiết kế 10 bước.** Khi prompt có một trong "thiết kế", "設計", "BD", "DD", "spec", "màn hình", "kiến trúc" và `chains.design` đang bật, hook mở một chuỗi cho phiên đó. Dòng nhắc mang tiền tố `[thiết kế k/10]`, chỉ nêu bước kế tiếp chưa xong và thay cho dòng của mục 3 đến 6. Một bước xong khi hook thấy skill tương ứng được gọi hoặc file tương ứng được ghi; bước thiếu điều kiện thì bỏ qua. Chuỗi đóng khi hết phiên, sau `/clear` hoặc sau 10 lượt không có việc thiết kế; compact giữ chuỗi.
 

@@ -20,7 +20,7 @@
 <text x="130.5" y="284.1" font-size="14" text-anchor="middle" fill="#1F2933">/plugin marketplace add</text>
 <rect x="49.0" y="425.7" width="163.0" height="63.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
 <text x="130.5" y="452.3" font-size="14" text-anchor="middle" fill="#1F2933">/plugin install</text>
-<text x="130.5" y="471.9" font-size="14" text-anchor="middle" fill="#1F2933">&lt;plugin&gt;@ai-skills</text>
+<text x="130.5" y="471.9" font-size="14" text-anchor="middle" fill="#1F2933">&lt;plugin&gt;@qkit</text>
 <polygon points="453.8,241.2 597.8,279.2 453.8,317.2 309.8,279.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
 <text x="453.8" y="284.1" font-size="14" text-anchor="middle" fill="#1F2933">Python on the machine?</text>
 <rect x="268.0" y="413.2" width="142.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>

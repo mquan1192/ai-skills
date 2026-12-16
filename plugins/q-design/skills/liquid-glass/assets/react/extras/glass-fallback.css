@@ -1,0 +1,10 @@
+/* Forced colours for the bundled React glass (skill q-design:liquid-glass, original code). Import once, after Tailwind.
+   The components draw on a canvas, which the system palette cannot recolour: text could end up white on white.
+   Here the canvas goes away and the plain markup shows, with a system border. Nothing else is overridden:
+   reduced motion and missing WebGL2 are handled by the components, opacity by use-solid-glass.ts. */
+@media (forced-colors: active) {
+  [data-glass-host][data-glass-host] > canvas { display: none !important; }
+  [data-glass-host][data-glass-host][data-glass-host] { border: 1px solid CanvasText !important; background: Canvas !important; }
+  [data-glass-ready][data-glass-ready] [data-glass-fallback] { visibility: visible !important; }
+  [data-glass-host] [data-glass-slide="disc"] { opacity: 1 !important; border: 1px solid CanvasText; }
+}

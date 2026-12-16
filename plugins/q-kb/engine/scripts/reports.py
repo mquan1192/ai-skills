@@ -6,6 +6,7 @@ refs(relation, path, start, written, target_path, anchor, resolution, evidence) 
 code_spans(ref_id, source_path, target_path, start, end, target_hash)."""
 import collections
 import json
+import posixpath
 
 from codelinks import is_code_path, line_state
 
@@ -130,3 +131,45 @@ def issue_report(store, top=30):
     return {"issues": len(nodes), "other_ids": dict(sorted(by_kind.items())), "by_status": dict(sorted(by_status.items())),
             "affects": edges["AFFECTS"], "mentions": edges["MENTIONS"],
             "undefined_ids": {"count": len(items), "items": items[:top]}}
+
+
+LISTING_PAGES = ("readme.md", "index.md")
+
+
+def hub_report(store, top=30, project=None):
+    """`qkb hubs` (3.1.0): hub pages (most other pages link to them) and orphan pages (no other page links to them).
+    Counts are distinct linking files over current REFERENCES edges between indexed Markdown pages.
+    README.md / INDEX.md pages and glossary pages are not ranked as hubs, and a link from a README / INDEX page does not
+    count towards a hub; it does make a page reachable, so a page linked only from its INDEX is not an orphan.
+    History pages and README / INDEX pages are never reported as orphans. `project` limits the pages reported, not the
+    links counted: a page linked only from another project is not an orphan."""
+    files = {r["path"]: _meta(r["metadata"]) for r in store.rows("SELECT path, metadata FROM files WHERE category='markdown'")
+             if r["path"].lower().endswith(".md")}
+    glossary = {g.replace("\\", "/").strip("/") for g in store.cfg.get("glossary_paths") or []}
+
+    def listing(path):
+        return posixpath.basename(path).lower() in LISTING_PAGES
+
+    def is_glossary(path):
+        return "glossary" in posixpath.basename(path).lower() or any(path == g or path.startswith(g + "/") for g in glossary)
+
+    inbound, ranked_in, outbound = collections.defaultdict(set), collections.defaultdict(set), collections.defaultdict(set)
+    for r in store.rows("SELECT e.path AS src, n.path AS dst FROM edges e JOIN nodes n ON n.id = e.target "
+                        "WHERE e.relation='REFERENCES' AND e.state='CURRENT'"):
+        src, dst = r["src"], r["dst"]
+        if src == dst or src not in files or dst not in files:
+            continue
+        inbound[dst].add(src)
+        outbound[src].add(dst)
+        if not listing(src):
+            ranked_in[dst].add(src)
+    pages = {p: m for p, m in files.items() if project is None or store.scope.in_project(p, project)}
+    hubs = sorted(((p, len(ranked_in[p]), len(outbound[p])) for p in pages
+                   if ranked_in[p] and not listing(p) and not is_glossary(p)), key=lambda h: (-h[1], -h[2], h[0]))
+    orphans = sorted(p for p, m in pages.items() if not inbound[p] and not listing(p) and not m.get("qkb_history"))
+    return {**({} if project is None else {"project": project}), "pages": len(pages),
+            "hub_count": len(hubs),
+            "hubs": [{"path": p, "inbound": n, "outbound": o} for p, n, o in hubs[:top]],
+            "orphan_count": len(orphans), "orphans": orphans[:top],
+            "note": "hub = linked from the most other pages (README / INDEX links and glossary pages left out of the ranking); "
+                    "orphan = no other page links to it: add it to its folder README / INDEX or link it from a related page"}

@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # web: thiết kế, rà soát và hoàn thiện giao diện web
 
-Skill của gói `design`, phiên bản 2.1.0. Đường dẫn trong README này tính từ thư mục skill (`plugins/q-design/skills/web/`), trừ khi ghi rõ khác.
+Skill của gói `q-design`, phiên bản 3.1.0. Đường dẫn trong README này tính từ thư mục skill (`plugins/q-design/skills/web/`), trừ khi ghi rõ khác.
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -62,7 +62,7 @@ Trước khi nghiệm thu: `references/quality-gates.md` và `accessibility.md`.
 
 | Thành phần | Chi tiết | Nguồn |
 |---|---|---|
-| Tài liệu skill | `SKILL.md` + 28 file `references/`, 11 file `patterns/`; tổng 68 file trong thư mục skill | `plugins/q-design/README.md` |
+| Tài liệu skill | `SKILL.md` + 28 file `references/`, 11 file `patterns/`; tổng 71 file trong thư mục skill | `plugins/q-design/README.md` |
 | Token mẫu (PROPOSED) | `tokens/`: `design-tokens.css` (biến CSS `--q-*`), `light.json`, `dark.json`, `semantic.json`, `motion.json`, `effects.json` / `effects.css`, `landing.css` | `tokens/` |
 | Ví dụ | `examples/`: dashboard, landing, effects demo (HTML / CSS / JS), bộ điều khiển theme `theme.js` (sáng / tối / theo hệ thống, lưu `localStorage`), `Sidebar.tsx`, `integration.md` (gắn vào framework) | `examples/` |
 | `ui_lint.py` | Linter tĩnh cho `.css .html .htm .jsx .tsx .js .mjs .ts`; Python (thư viện chuẩn: `argparse`, `os`, `re`, `sys`, `collections`); regex + bộ đọc CSS nhẹ, không phải trình duyệt | `scripts/ui_lint.py` |
@@ -87,25 +87,25 @@ Trước khi nghiệm thu: `references/quality-gates.md` và `accessibility.md`.
 
 Cần: Claude Code. Python 3.8+ chỉ cần cho hai script.
 
-**Cài riêng gói `design`** (cả `web` và `report` đi cùng gói):
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `ai-skills-v2.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
+**Cài riêng gói `q-design`** (`web`, `print` và các skill khác của gói đi cùng nhau):
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v3.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-design@qkit`
 3. Mở phiên mới. Kiểm: gõ `/`, tìm `q-design:web`; gõ `/q-design:web audit <file css hoặc thư mục>` → Claude chạy `ui_lint.py` và liệt kê lỗi dạng `file:dòng QLnn`.
 
 **Cài kiểu thư mục** (máy không dùng được plugin), từ thư mục gói: `python setup/install.py --target <dự án>` (chạy thử), thêm `--apply`. Tùy chọn khác: `--uninstall`, `--rollback <mã>`, `--list-backups`, `--adopt`, `--language vi|en|ja`. Bộ cài chép skill vào `.claude/skills/design-web/`, ghi tên thư mục vào dòng `name:` của `SKILL.md` đã cài, giữ bản ghi cài, bản sao lưu và bản chờ gộp trong `.design/`. Bộ cài đối chiếu SHA-256 từng file với `MANIFEST.json` trước khi ghi (lệch thì dừng), không sửa `CLAUDE.md` hay `settings.json`, không cần mạng.
 
-**Cùng các gói khác**: gói không gọi, không import mã của gói nào. Khi có `writing-style`, chữ trên giao diện do gói đó quyết. Token in của `report` sao từ bảng màu sáng của `web`; một test giữ hai bên bằng nhau.
+**Cùng các gói khác**: gói không gọi, không import mã của gói nào. Khi có `q-write`, chữ trên giao diện do gói đó quyết. Token in của `print` sao từ bảng màu sáng của `web`; một test giữ hai bên bằng nhau.
 
-**Gói portable (Windows x64)**: `ai-skills-v2.1.0-portable.zip` có Python 3.12 nhúng và zip của gói; `install-all.cmd --target <dự án> design` (chạy thử), thêm `--apply` (README gốc repo).
+**Gói portable (Windows x64)**: `qkit-v3.1.0-portable.zip` có Python 3.12 nhúng và zip của gói; `install-all.cmd --target <dự án> q-design` (chạy thử), thêm `--apply` (README gốc repo).
 
-**Chuyển từ bản 1** (`setup/rename-map.json`): skill thiết kế web của bản 1 (tên skill, tên gói và thư mục cũ ghi trong bảng này) → skill `web` của gói `design`. Lệnh cũ không còn; dùng `/q-design:web` (cài thư mục: `/design-web`). Thư mục trạng thái `.webdesign/` → `.design/`. Tiền tố lớp CSS `q-fx-*` và biến `--q-*` giữ nguyên vì là tên trong mã của bạn.
-- Thủ công (README của gói): gỡ bản 1 bằng `python install.py --uninstall --apply` trong thư mục zip cũ, rồi cài bản 2.
-- Tự động: tệp `setup/migrate.py` có trong gói và có hồ sơ cho `design` (chuyển `.webdesign/` sang `.design/`, đặt skill chuyển hướng ở tên cũ đến 3.0.0): `python setup/migrate.py --target <dự án>` (chạy thử), thêm `--apply`.
+**Chuyển từ bản 1** (`setup/rename-map.json`): skill thiết kế web của bản 1 (tên skill, tên gói và thư mục cũ ghi trong bảng này) → skill `web` của gói `q-design`. Lệnh cũ không còn; dùng `/q-design:web` (cài thư mục: `/design-web`). Thư mục trạng thái `.webdesign/` → `.design/`. Tiền tố lớp CSS `q-fx-*` và biến `--q-*` giữ nguyên vì là tên trong mã của bạn.
+- Thủ công: gỡ bản 1 bằng `python install.py --uninstall --apply` trong thư mục zip cũ, rồi cài mới bản 3.1.0.
+- Tự động: lên 3.0.1 trước bằng `setup/migrate.py` của bản 3.0.1 (chuyển `.webdesign/` sang `.design/`), rồi lên 3.1.0 ([UPGRADING](../../../../UPGRADING.md)). Bản 3.1.0 không chuyển thẳng từ bản 1: `setup/migrate.py` của nó dừng và chưa ghi gì.
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử
 
 ### Cấu hình
-Gói không có khóa riêng cho skill. `.ai-skills.json` ở gốc dự án: `mode` (giá trị `team` không đổi gì), `language` (chỉ là ngôn ngữ thông báo của bộ cài), `approver` (chưa dùng). Quy tắc thiết kế riêng của dự án nằm trong file hợp đồng thiết kế (`examples/DESIGN-CONTRACT.template.md`), không nằm trong cấu hình.
+Gói không có khóa riêng cho skill. `.qkit.json` ở gốc dự án: `mode` (giá trị `team` không đổi gì), `language` (chỉ là ngôn ngữ thông báo của bộ cài), `approver` (chưa dùng). Quy tắc thiết kế riêng của dự án nằm trong file hợp đồng thiết kế (`examples/DESIGN-CONTRACT.template.md`), không nằm trong cấu hình.
 
 ### Giới hạn (`plugins/q-design/docs/limitations.md`)
 - Mọi token mẫu, giá trị hover / focus / pressed và mọi giá trị landing là PROPOSED. Giới hạn glass, blur, vòng lặp trong `references/performance.md` là điểm xuất phát INFERRED.

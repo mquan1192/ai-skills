@@ -170,7 +170,7 @@ class StructureTests(unittest.TestCase):
     def test_plugin_json_and_off_by_default_note(self):
         with open(os.path.join(c.PLUGIN, ".claude-plugin", "plugin.json"), encoding="utf-8") as handle:
             data = json.load(handle)
-        self.assertEqual((data["name"], data["version"], data["license"]), ("q-video", "3.0.1", "Apache-2.0"))
+        self.assertEqual((data["name"], data["version"], data["license"]), ("q-video", "3.1.0", "Apache-2.0"))
         for name in ("README.md", "README.en.md"):
             with open(os.path.join(c.PLUGIN, name), encoding="utf-8") as handle:
                 text = handle.read().lower()

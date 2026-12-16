@@ -2,6 +2,16 @@
 
 The section order of each type. The page layout of the same types is in the design report skill; the parts here map onto its parts. Headings below are given in VI / JA / EN; use the output language only.
 
+## Contents
+- 1. Rules for every frame
+- 2. Technical, investigation or test report
+- 3. Status report
+- 4. Minutes written from the author's notes
+- 5. Approval request
+- 6. Audit
+- 7. Release notes
+- 8. Migration guide
+
 ## 1. Rules for every frame
 
 1. **Summary first**: finding → what it means → the ask (decision, approval, action). At most one screen.
@@ -72,3 +82,33 @@ Change nothing; list each finding as `#<n> <section> line <n>: "<quote>" → <fi
 - one register, one date and number format, one name per thing;
 - the frame of the type is complete, or a missing part is said to be missing;
 - `report_lint.py` result lines (see SKILL.md).
+
+## 7. Release notes (`release`)
+
+Rules: changes that break existing use come first and carry the label `[BREAKING]`. Every item says what changed, who is affected and what they must do; an item with nothing to do says "nothing to do". A removed or deprecated item names its replacement and the version in which it goes. Version numbers and dates match the release; an item never sits under another version.
+
+| # | VI | JA | EN |
+|---|---|---|---|
+| 0 | Tóm tắt bản: số bản, ngày, ai phải làm gì | リリース概要：版・日付・対応が必要な人 | Release summary: version, date, who must act |
+| 1 | Thay đổi phá vỡ `[BREAKING]` | 互換性のない変更 `[BREAKING]` | Breaking changes `[BREAKING]` |
+| 2 | Thêm mới | 追加 | Added |
+| 3 | Thay đổi | 変更 | Changed |
+| 4 | Sửa lỗi | 修正 | Fixed |
+| 5 | Bỏ hoặc ngừng hỗ trợ (tên thay thế, bản bỏ hẳn) | 削除・非推奨（代替、削除予定の版） | Removed or deprecated (replacement, version removed) |
+| 6 | Cách nâng cấp (trỏ tới hướng dẫn chuyển đổi) | 移行方法（移行ガイドへのリンク） | How to upgrade (link to the migration guide) |
+
+Item form: **what changed.** Who is affected. What to do (or "nothing to do"). A part with no item is left out, never filled with "none".
+
+## 8. Migration guide (`migration`)
+
+| # | VI | JA | EN |
+|---|---|---|---|
+| 0 | Ai phải chuyển, từ bản nào, trước khi nào | 対象者・移行元の版・期限 | Who must migrate, from which versions, by when |
+| 1 | Chọn đường theo bản đang dùng (bảng: đang có → làm theo mục) | 現在の版ごとの手順の選び方（表） | Pick your path by current version (table: you have → section) |
+| 2 | Trước khi bắt đầu: điều kiện, sao lưu | 開始前の確認：前提条件・バックアップ | Before you start: prerequisites, backup |
+| 3 | Các bước, đánh số | 手順（番号付き） | Steps, numbered |
+| 4 | Kiểm sau khi chuyển: kết quả mong đợi | 移行後の確認：期待される結果 | Check that it worked: expected result |
+| 5 | Quay lại bản cũ | 元の版に戻す方法 | Go back to the old version |
+| 6 | Lỗi hay gặp và cách xử lý | よくある問題と対処 | Known problems and fixes |
+
+Steps: one action per step; the condition or place comes before the action; every command can be copied as it is, its expected output shown apart; prerequisites come before step 1, never inside a step. A version that cannot migrate directly is named in part 1 with the path it must take. Check with `lint_text.py --steps` (SKILL.md).

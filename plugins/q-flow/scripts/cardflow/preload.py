@@ -9,9 +9,13 @@ Read-only. Measures, in bytes:
                                 a file with "paths:" loads only after a matching file was read)
 Limits from .workflow/workflow.config.json, key "preload" (KB = 1024 bytes):
   claude_md_warn_kb 26 - claude_md_max_kb 30 - total_max_kb 40
+Line limits per file that always loads (0 or missing = off, so a config without these keys behaves as before 3.1.0):
+  claude_md_max_lines 0 (CLAUDE.md) - import_max_lines 0 (every @import file) - rule_max_lines 0 (every rule
+  without "paths:"). A line count is the number of lines of the file; a file above its limit is a FAIL.
 Output: one line per file (bytes, kind, path), then the totals and one result line:
-  preload: OK | WARN (CLAUDE.md above claude_md_warn_kb) | FAIL (CLAUDE.md above claude_md_max_kb or total above
-  total_max_kb). Exit code 0 for OK and WARN, 1 for FAIL.
+  preload: OK | WARN (CLAUDE.md above claude_md_warn_kb) | FAIL (CLAUDE.md above claude_md_max_kb, total above
+  total_max_kb, or a file above a line limit - each such file is named with its line count). Exit code 0 for OK
+  and WARN, 1 for FAIL.
 How Claude Code loads "paths:" rules was checked on one Claude Code version only; check yours with /context.
 """
 import os
@@ -22,6 +26,9 @@ from . import core
 MAX_DEPTH = 5
 IMPORT_RE = re.compile(r"(?:^|(?<=\s))@([^\s`'\"<>()\[\]]+)")
 DEFAULT_LIMITS = (("claude_md_warn_kb", 26), ("claude_md_max_kb", 30), ("total_max_kb", 40))
+# kind of a measured row -> line-limit key; the default 0 = no line check (old behaviour)
+LINE_KEYS = (("CLAUDE.md", "claude_md_max_lines"), ("import", "import_max_lines"), ("rule", "rule_max_lines"))
+DEFAULT_LINE_LIMIT = 0
 
 
 def strip_code(text):
@@ -127,9 +134,55 @@ def limits(p):
     return dict((key, p.number("preload", key, default) * 1024) for key, default in DEFAULT_LIMITS)
 
 
+def line_limits(p):
+    """{row kind: max lines} for the line limits that are on. A key that is missing, empty or 0 is off; anything that
+    is not a whole number of at least 0 is REFUSED (as the other limits)."""
+    group = p.get("preload")
+    out = {}
+    for kind, key in LINE_KEYS:
+        value = core.prop(group, key) if group else None
+        if value is None or core.s(value) == "":
+            number = DEFAULT_LINE_LIMIT
+        else:
+            try:
+                if isinstance(value, bool):
+                    raise ValueError("bool")
+                number = float(core.s(value))
+                if number != int(number) or number < 0:
+                    raise ValueError("not a whole number >= 0")
+                number = int(number)
+            except (ValueError, OverflowError):
+                core.refuse("%s: preload.%s must be a whole number of lines, 0 or more (0 = off)."
+                            % (core.CFG_REL, key))
+        if number:
+            out[kind] = number
+    return out
+
+
+def count_lines(path):
+    """Number of lines of a file: the last line counts even without a final newline; an empty file has 0."""
+    with open(path, "rb") as handle:
+        data = handle.read()
+    return len(data.decode("utf-8", "replace").splitlines())
+
+
+def lines_above(root, rows, line_max):
+    """[(relative path, lines, limit)] for the measured files above their line limit, in the order of the rows."""
+    over = []
+    for size, kind, path in rows:
+        limit = line_max.get(kind)
+        if size is None or not limit:
+            continue
+        lines = count_lines(os.path.join(root, *path.split("/")))
+        if lines > limit:
+            over.append((path, lines, limit))
+    return over
+
+
 def preload(p):
     rows, claude_size = measure(p.root)
     lim = limits(p)
+    line_max = line_limits(p)
     total = sum(size for size, _k, _p in rows if size)
     for size, kind, path in rows:
         core.out("%8s  %-30s %s" % (size if size is not None else "-", kind, path))
@@ -140,6 +193,12 @@ def preload(p):
         problems.append("CLAUDE.md above claude_md_max_kb")
     if total > lim["total_max_kb"]:
         problems.append("total above total_max_kb")
+    over = lines_above(p.root, rows, line_max)
+    for path, lines, limit in over:
+        core.out("lines: %d (max %d)  %s" % (lines, limit, path))
+    if over:
+        problems.append("%d file(s) above a line limit: %s" % (len(over), ", ".join(
+            "%s %d > %d" % (path, lines, limit) for path, lines, limit in over)))
     if problems:
         core.out("preload: FAIL - " + "; ".join(problems) + ". Move detail into a skill or reference file, or give "
                  "a rule a paths: list.")
