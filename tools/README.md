@@ -35,6 +35,18 @@ Nothing in this repository creates a file in `.github/workflows/`; turning CI on
 
 Before a release: `python -I -B tools/check.py --require-terms --release` (README check strict, a release tag required). Steps: `docs/maintainers/RELEASING.md`.
 
+## Icon (`brand/`)
+
+The Q Kit icon is drawn by a script, never by hand. Change the parameters at the top of `brand/make_icon.py`, then:
+
+```
+python -I -B tools/brand/make_icon.py --write   # SVG files in docs/img/brand/
+node tools/brand/render_png.js                  # PNG files + qkit-icon-preview.png (Node + Playwright, maintainer only)
+```
+
+`tools/tests/test_brand_icons.py` checks that the PNG files exist with their size and that the SVG files are not stale.
+`render_png.js --compare <icon>` adds a reference icon as a column of the preview sheet.
+
 ## Health check in a project
 
 `shared/aiskills/doctor.py` (copied into every plugin as `lib/aiskills/doctor.py`) checks a project, read-only: Python, the hook marker, configs, folder installs against the plugin's `MANIFEST.json`, scripts copied from an older version, and the soft links between plugins in effect (`shared/aiskills/couplings.json`). Upgrade paths for users: `UPGRADING.md`.
