@@ -11,10 +11,11 @@ use qlib::pyjson::{self, Map, Value};
 use std::path::{Path, PathBuf};
 
 const KINDS: [&str; 9] = ["plugin", "skill", "hook", "command", "script", "tool", "config", "marker", "doc"];
-const PACKAGES: [&str; 17] = [
+const PACKAGES: [&str; 19] = [
     "kb", "flow", "writing-style", "design", "review", "code",
     // the plugins since 3.0 (Q Kit)
     "q-core", "q-kb", "q-flow", "q-write", "q-design", "q-review", "q-code", "q-lab", "q-motion", "q-video", "q-research",
+    "q-lang", "q-stack",
 ];
 
 const SPEC: Spec = Spec::new(

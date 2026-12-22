@@ -28,8 +28,8 @@ const STEPS: &[(&str, &[&str])] = &[
     ("rules-pack", &["rules-pack", "--check"]),
     ("versions", &["version-check"]),
     ("manifest", &["build-manifest", "--check"]),
-    ("strings", &["strings-check"]),
     ("rename-map", &["rename-map-check"]),
+    ("strings", &["strings-check"]),
     ("refs", &["refs-check"]),
     ("readme", &["readme-check"]),
     ("tag", &["tag-check"]),
@@ -615,7 +615,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let mut results = Vec::new();
 
     for (name, words) in STEPS {
-        if *name == "strings" {
+        if *name == "rename-map" {
             results.extend(sync_step(&root));
         }
         if *name == "rules-pack" && !["shared/rules", "rust/shared/rules"].iter().any(|d| root.join(d).is_dir()) {

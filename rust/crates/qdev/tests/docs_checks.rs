@@ -431,8 +431,9 @@ fn map_tree(rows: &[&str]) -> Tree {
 fn rename_map_right_rows_pass() {
     let chain = ROW.replace("kb-search", "old-search").replace("q-kb:search", "kb-search");
     let gone = r#"{"kind": "tool", "package": "*", "old": "x.py", "new": null, "note": "gone", "redirect": false, "remove_in": "9.0.0"}"#;
-    let t = map_tree(&[ROW, &chain, gone]);
-    t.expect("rename-map-check", &[], 0, &["rename-map: OK (0 error(s), 0 warning(s)) - 3 row(s)"]);
+    let new = gone.replace(r#""package": "*""#, r#""package": "q-stack""#).replace("x.py", "y.py");
+    let t = map_tree(&[ROW, &chain, gone, &new]);
+    t.expect("rename-map-check", &[], 0, &["rename-map: OK (0 error(s), 0 warning(s)) - 4 row(s)"]);
     let other = t.at("other.json");
     t.put("other.json", "[");
     t.expect("rename-map-check", &["--map", &other.to_string_lossy()], 1, &["cannot read the rename map: JSONDecodeError"]);

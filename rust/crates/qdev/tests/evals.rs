@@ -174,6 +174,23 @@ fn repository_test_files_are_valid() {
 }
 
 #[test]
+fn a_manual_beta_skill_needs_no_cases_yet() {
+    let (t, root) = demo_root();
+    let beta = |manual: &str| {
+        format!("---\nname: new\ndescription: \"Show things.\"\n{manual}metadata:\n  status: beta\n---\n\n# new\n")
+    };
+    t.write("repo/plugins/demo/skills/new/SKILL.md", &beta("disable-model-invocation: true\n"));
+    let (code, out) = validate(&root);
+    assert_eq!(code, 0, "{out}");
+    has(&out, "demo:new manual, beta: no trigger cases yet");
+    // a skill the model may open needs its cases, beta or not
+    t.write("repo/plugins/demo/skills/new/SKILL.md", &beta(""));
+    let (code, out) = validate(&root);
+    assert_eq!(code, 1, "{out}");
+    has(&out, "no test file plugins/demo/evals/new.triggers.json");
+}
+
+#[test]
 fn good_files_pass() {
     let (_t, root) = demo_root();
     let (code, out) = validate(&root);

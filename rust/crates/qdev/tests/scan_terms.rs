@@ -427,7 +427,8 @@ fn cargo_build_folder_is_left_out_only_when_it_is_one() {
     t.put("work/rust/target/CACHEDIR.TAG", TAG);
     t.put("work/rust/target/.rustc_info.json", "{}");
     t.put("work/rust/target/x.txt", "orderzeta\n");
-    assert_eq!(scan(&[&r, "--terms", &terms]).0, 0);
+    let (code, out) = scan(&[&r, "--terms", &terms]);
+    assert!(code == 0 && out.contains(", 1 skipped build folder(s);"), "{out}");
     git(&r, &["add", "-f", "rust/target/CACHEDIR.TAG"]);
     assert_eq!(scan(&[&r, "--terms", &terms]).0, 1, "a tracked file");
     // the git modes read what is staged or committed there

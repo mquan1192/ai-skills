@@ -25,7 +25,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-const VERSION: &str = "1.2.0";
+const VERSION: &str = "1.2.1";
 const ARCHIVE_SUFFIXES: [&str; 4] = [".zip", ".docx", ".xlsx", ".pptx"];
 const MAX_ARCHIVE_DEPTH: usize = 3;
 
@@ -274,10 +274,13 @@ impl Scanner {
         }
         let mut open = vec![(root, base)];
         while let Some((folder, rel)) = open.pop() {
-            let (dirs, files) = list(&folder).map_err(|e| match self.mask(&rel) {
+            let (dirs, files, builds) = list(&folder).map_err(|e| match self.mask(&rel) {
                 Ok(shown) => cannot_read(&shown, &e.to_string()),
                 Err(e) => e,
             })?;
+            for _ in 0..builds {
+                self.count("skipped build folder(s)");
+            }
             let below = |name: &OsString| format!("{rel}/{}", name.to_string_lossy());
             for (name, _) in &dirs {
                 let rel = below(name);
@@ -478,7 +481,7 @@ fn git_at(folder: &Path, args: &[&str]) -> Option<(i32, Vec<u8>)> {
 /// scanned. What is staged or committed is scanned by the git modes.
 fn is_cargo_output(folder: &Path, name: &OsString) -> bool {
     let sub = folder.join(name);
-    if !sub.join(".rustc_info.json").is_file() || !starts_with(&sub.join("CACHEDIR.TAG"), CACHE_TAG) {
+    if sub.is_symlink() || !sub.join(".rustc_info.json").is_file() || !starts_with(&sub.join("CACHEDIR.TAG"), CACHE_TAG) {
         return false;
     }
     let Some(name) = name.to_str() else { return false };
@@ -488,13 +491,14 @@ fn is_cargo_output(folder: &Path, name: &OsString) -> bool {
             .is_some_and(|(code, tracked)| code == 0 && tracked.is_empty())
 }
 
-/// Folders (with "is a link") and files, both sorted by name. `.git` holds git's own data, not content (the git
+/// Folders (with "is a link") and files, both sorted by name, and the number of build folders left out. `.git` holds git's own data, not content (the git
 /// modes scan history); it, the `.git` file of a worktree and a cargo build folder are left out.
-type Listing = (Vec<(OsString, bool)>, Vec<OsString>);
+type Listing = (Vec<(OsString, bool)>, Vec<OsString>, usize);
 
 fn list(folder: &Path) -> std::io::Result<Listing> {
     let mut dirs = Vec::new();
     let mut files = Vec::new();
+    let mut builds = 0;
     for entry in std::fs::read_dir(folder)? {
         let entry = entry?;
         let name = entry.file_name();
@@ -502,13 +506,16 @@ fn list(folder: &Path) -> std::io::Result<Listing> {
             if name != ".git" || !starts_with(&entry.path(), GIT_LINK) {
                 files.push(name);
             }
-        } else if name != ".git" && !is_cargo_output(folder, &name) {
+        } else if name == ".git" {
+        } else if is_cargo_output(folder, &name) {
+            builds += 1;
+        } else {
             dirs.push((name, entry.file_type()?.is_symlink()));
         }
     }
     dirs.sort();
     files.sort();
-    Ok((dirs, files))
+    Ok((dirs, files, builds))
 }
 
 /// Exit 1, as the traceback of the Python script; `shown` is masked.

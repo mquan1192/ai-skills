@@ -6,16 +6,24 @@ use std::path::{Path, PathBuf};
 
 const SKIP_DIRS: [&str; 2] = ["__pycache__", ".git"];
 
-/// The variables that point git at one repository; a git hook sets them (`GIT_DIR` in a worktree). A test, or
-/// `git init` in a temporary folder, that inherits them writes into the repository of the hook.
-pub const GIT_LOCAL_VARS: [&str; 8] = [
+/// The variables `git rev-parse --local-env-vars` lists, and `GIT_NAMESPACE`. A git hook sets some (`GIT_DIR` in a
+/// worktree); a test, or `git init` in a temporary folder, that inherits them writes into the repository of the hook.
+pub const GIT_LOCAL_VARS: [&str; 16] = [
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_CONFIG",
+    "GIT_CONFIG_PARAMETERS",
+    "GIT_CONFIG_COUNT",
+    "GIT_OBJECT_DIRECTORY",
     "GIT_DIR",
     "GIT_WORK_TREE",
-    "GIT_COMMON_DIR",
+    "GIT_IMPLICIT_WORK_TREE",
+    "GIT_GRAFT_FILE",
     "GIT_INDEX_FILE",
-    "GIT_OBJECT_DIRECTORY",
-    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_NO_REPLACE_OBJECTS",
+    "GIT_REPLACE_REF_BASE",
     "GIT_PREFIX",
+    "GIT_SHALLOW_FILE",
+    "GIT_COMMON_DIR",
     "GIT_NAMESPACE",
 ];
 

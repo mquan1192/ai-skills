@@ -57,6 +57,14 @@ fn skill_invocation(folder: &Path) -> Option<&'static str> {
     Some(if manual { "manual" } else { "model" })
 }
 
+/// `true` when the frontmatter of `SKILL.md` says `metadata: status: beta`.
+fn is_beta(folder: &Path) -> Result<bool, QErr> {
+    let Ok(source) = repo_lib::read_text(&folder.join("SKILL.md")) else { return Ok(false) };
+    let head = source.split("\n---").next().unwrap_or_default();
+    let re = Re::new(r"^metadata:\n(?:[ \t]+.*\n)*?[ \t]+status: beta[ \t]*$", flags::M)?;
+    Ok(re.search(head).is_some())
+}
+
 /// `(plugin, path)` of `plugins/*/evals/*.triggers.json`, sorted.
 fn eval_files(root: &Path) -> Vec<(String, PathBuf)> {
     let base = root.join("plugins");
@@ -310,8 +318,13 @@ fn validate(root: &Path) -> Result<(Vec<String>, Vec<String>), QErr> {
     for (plugin, path) in eval_files(root) {
         v.file(root, &plugin, &path, &rx)?;
     }
-    for (plugin, skill) in v.known.keys() {
+    for ((plugin, skill), invocation) in &v.known {
         if !v.covered.contains(&(plugin.clone(), skill.clone())) {
+            let folder = root.join("plugins").join(plugin).join("skills").join(skill);
+            if *invocation == Some("manual") && is_beta(&folder)? {
+                v.summary.push(format!("{plugin}:{skill} manual, beta: no trigger cases yet"));
+                continue;
+            }
             v.errors.push(format!(
                 "plugins/{plugin}/skills/{skill}: no test file plugins/{plugin}/evals/{skill}.triggers.json"
             ));
