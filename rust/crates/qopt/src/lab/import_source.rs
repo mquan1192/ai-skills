@@ -49,7 +49,7 @@ const INSTALL_KEYS: [&str; 4] = ["preinstall", "install", "postinstall", "prepar
 static SECRETS: [(&str, StaticRe); 7] = [
     ("private key", StaticRe::new(r"-----BEGIN (RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----", 0)),
     ("AWS access key id", StaticRe::new(r"\bAKIA[0-9A-Z]{16}\b", 0)),
-    ("GitHub token", StaticRe::new(r"\bgh[pousr]_[A-Za-z0-9]{36,}\b", 0)),
+    ("GitHub token", StaticRe::new(r"\bgh[pousr]_[A-Za-z0-9]{36,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}", 0)),
     ("API key (sk-)", StaticRe::new(r"\bsk-[A-Za-z0-9_-]{20,}", 0)),
     ("Slack token", StaticRe::new(r"\bxox[baprs]-[A-Za-z0-9-]{10,}", 0)),
     ("Google API key", StaticRe::new(r"\bAIza[0-9A-Za-z_-]{35}\b", 0)),
@@ -184,8 +184,22 @@ static INJECTION: [Rule; 7] = [
         ),
     ),
 ];
-/// `(spdx, class, every needle)`.
-const LICENSES: [(&str, &str, &[&str]); 13] = [
+/// `(spdx, class, every needle)`; the first row that fits wins, so the limits (non-commercial, no derivatives,
+/// source-available) come before the licences whose words they share.
+const LICENSES: [(&str, &str, &[&str]); 27] = [
+    ("CC-BY-NC", "restricted", &["creative commons", "noncommercial"]),
+    ("CC-BY-NC", "restricted", &["creative commons", "non-commercial"]),
+    ("CC-BY-NC", "restricted", &["cc by-nc"]),
+    ("CC-BY-ND", "restricted", &["creative commons", "noderiv"]),
+    ("CC-BY-ND", "restricted", &["cc by-nd"]),
+    ("Commons-Clause", "restricted", &["commons clause"]),
+    ("BUSL", "restricted", &["business source license"]),
+    ("SSPL", "restricted", &["server side public license"]),
+    ("Elastic", "restricted", &["elastic license"]),
+    ("FSL", "restricted", &["functional source license"]),
+    ("PolyForm", "restricted", &["polyform"]),
+    ("Source-available", "restricted", &["source-available"]),
+    ("Source-available", "restricted", &["source available license"]),
     ("AGPL-3.0", "copyleft", &["gnu affero general public license"]),
     ("LGPL", "copyleft", &["gnu lesser general public license"]),
     ("GPL", "copyleft", &["gnu general public license"]),
@@ -199,7 +213,16 @@ const LICENSES: [(&str, &str, &[&str]); 13] = [
     ("BSD-2-Clause", "permissive", &["redistribution and use in source and binary forms"]),
     ("ISC", "permissive", &["permission to use, copy, modify, and/or distribute this software"]),
     ("Unlicense", "permissive", &["free and unencumbered software released into the public domain"]),
+    // no open licence above and every right kept: the owner's own terms
+    ("Proprietary", "restricted", &["all rights reserved"]),
 ];
+/// The same limits as an SPDX name in `package.json` / `plugin.json`; npm's `UNLICENSED` means "no rights given".
+static DECLARED_LIMIT: StaticRe = StaticRe::new(
+    r"\bCC-BY-(?:[A-Z]+-)*(?:NC|ND)\b|\bBUSL\b|\bSSPL\b|\bElastic-|\bFSL-|\bPolyForm\b|Commons-Clause|^UNLICENSED$",
+    flags::I,
+);
+static COMMIT_ID: StaticRe = StaticRe::new(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$", 0);
+static URL_LOGIN: StaticRe = StaticRe::new(r"^([a-z][a-z0-9+.-]*://)[^/@]*@", flags::I);
 static LICENSE_NAME: StaticRe =
     StaticRe::new(r"^(licen[sc]e|copying|unlicense|notice)([._-].*)?$", flags::I | flags::PY_DOLLAR);
 static SPACES: StaticRe = StaticRe::new(r"\s+", 0);
@@ -209,7 +232,16 @@ static COPYRIGHT: StaticRe = StaticRe::new(r"^\s*(copyright[^\n]{0,120})", flags
 pub fn statics() -> Vec<&'static StaticRe> {
     let mut v: Vec<&'static StaticRe> = SECRETS.iter().map(|(_, r)| r).collect();
     v.extend(NETWORK.iter().chain(&DANGEROUS).chain(&OBFUSCATION).chain(&INJECTION).map(|r| &r.2));
-    v.extend([&ASSIGNED, &PLACEHOLDER_VALUE, &LICENSE_NAME, &SPACES, &COPYRIGHT]);
+    v.extend([
+        &ASSIGNED,
+        &PLACEHOLDER_VALUE,
+        &LICENSE_NAME,
+        &SPACES,
+        &COPYRIGHT,
+        &DECLARED_LIMIT,
+        &COMMIT_ID,
+        &URL_LOGIN,
+    ]);
     v
 }
 
@@ -228,6 +260,8 @@ const SPEC: Spec = Spec::new(
         Opt::value("reviewed"),
         Opt::value("unlicensed-ok"),
         Opt::value("changes"),
+        Opt::value("commit").help("commit or release tag of the source, for the notice row (read from the source when it is a clone or a GitHub zip)"),
+        Opt::value("url").help("where the source comes from, for the notice row"),
         Opt::value("out"),
         Opt::flag("json"),
         Opt::value("limit").int(),
@@ -321,6 +355,35 @@ impl Source {
             Kind::Dir => walk_dir(&self.path, "", &mut found),
         }
         Ok(found)
+    }
+
+    /// The commit the source names itself: `.git` of a clone, or the comment GitHub puts into a zip. Files are read,
+    /// git is not started.
+    fn commit(&self) -> Result<Option<String>, QErr> {
+        let id = |s: &str| {
+            let s = text::strip(s).to_owned();
+            re(&COMMIT_ID).map(|rx| rx.is_match(&s).then_some(s))
+        };
+        if let Kind::Zip(zip) = &self.kind {
+            return id(&String::from_utf8_lossy(zip.comment()));
+        }
+        let git = self.path.join(".git");
+        let Ok(head) = std::fs::read_to_string(git.join("HEAD")) else {
+            return Ok(None);
+        };
+        let Some(name) =
+            text::strip(&head).strip_prefix("ref: ").filter(|n| n.starts_with("refs/") && !n.contains(".."))
+        else {
+            return id(&head);
+        };
+        if let Ok(loose) = std::fs::read_to_string(git.join(name)) {
+            return id(&loose);
+        }
+        let packed = std::fs::read_to_string(git.join("packed-refs")).unwrap_or_default();
+        match packed.lines().find_map(|l| l.split_once(' ').filter(|(_, n)| *n == name)) {
+            Some((sha, _)) => id(sha),
+            None => Ok(None),
+        }
     }
 
     /// The first `cap` bytes of a member.
@@ -612,9 +675,11 @@ fn declared_license(src: &mut Source, names: &[String]) -> Result<String, Fail> 
     Ok(String::new())
 }
 
-fn license_policy(licenses: &[License], declared: &str) -> (&'static str, String) {
+fn license_policy(licenses: &[License], declared: &str, declared_limit: bool) -> (&'static str, String) {
     let classes: BTreeSet<&str> = licenses.iter().map(|l| l.class).collect();
-    let (class, advice) = if classes.contains("copyleft") {
+    let (class, advice) = if classes.contains("restricted") || (licenses.is_empty() && declared_limit) {
+        ("restricted", "ideas only; do not copy")
+    } else if classes.contains("copyleft") {
         ("copyleft", "not copied by this tool; the owner decides")
     } else if !licenses.is_empty() && classes.iter().all(|c| *c == "permissive") {
         ("permissive", "may be copied with its notice")
@@ -688,7 +753,7 @@ fn scan(src: &mut Source, only: &str, max_files: i64, max_bytes: i64) -> Result<
     }
     let licenses = find_licenses(src, &names, only)?;
     let declared = declared_license(src, &names)?;
-    let (class, advice) = license_policy(&licenses, &declared);
+    let (class, advice) = license_policy(&licenses, &declared, re(&DECLARED_LIMIT)?.is_match(&declared));
     let checks: Vec<_> = CHECKS.iter().map(|(c, _)| (*c, rep.level_of(c))).collect();
     let verdict = if checks.iter().any(|c| c.1 == "FAIL") {
         "FAIL"
@@ -823,6 +888,24 @@ fn markdown(r: &Scan) -> String {
 
 // ---- copy ----
 
+const ORIGIN_CELLS: &str = "| Commit or tag | URL |";
+
+/// The commit (or release tag) and the URL for the notice row, ready for a table cell.
+fn origin(src: &Source, a: &args::Args) -> Result<(String, String), QErr> {
+    let given = |name: &str| a.value(name).map(text::strip).filter(|v| !v.is_empty()).map(str::to_owned);
+    let cell = |v: String| v.replace('|', "/").replace(['\r', '\n'], " ");
+    let commit = match given("commit") {
+        Some(c) => Some(c),
+        None => src.commit()?,
+    };
+    let url = match given("url") {
+        Some(u) => Some(re(&URL_LOGIN)?.sub(r"\1", &u, 0)?), // never a login in a notice
+        None => None,
+    };
+    let unknown = || "not known".to_owned();
+    Ok((commit.map_or_else(unknown, cell), url.map_or_else(unknown, cell)))
+}
+
 /// `(refusals, number of files, notice path)`.
 type Copied = (Vec<String>, usize, String);
 
@@ -841,11 +924,16 @@ fn do_copy(src: &mut Source, r: &Scan, a: &args::Args) -> Result<Copied, Fail> {
     if r.class == "copyleft" {
         refusals.push("copyleft licence: the owner decides; this tool does not copy it".to_owned());
     }
-    if !["permissive", "attribution", "copyleft"].contains(&r.class) && filled("unlicensed-ok").is_none() {
-        refusals.push(format!(
-            "licence is {}: repeat with --unlicensed-ok \"reason\" only with the owner's word",
-            r.class
-        ));
+    if r.class == "restricted" {
+        refusals.push(
+            "restricted licence (non-commercial, no derivatives or the owner's own terms): ideas only; do not copy"
+                .to_owned(),
+        );
+    }
+    if !["permissive", "attribution", "copyleft", "restricted"].contains(&r.class) && filled("unlicensed-ok").is_none()
+    {
+        refusals
+            .push(format!("licence is {}: repeat with --unlicensed-ok \"reason\" only with the owner's word", r.class));
     }
     if Path::new(&target).exists() {
         refusals.push(format!("{target} already exists; never overwritten"));
@@ -899,7 +987,7 @@ fn do_copy(src: &mut Source, r: &Scan, a: &args::Args) -> Result<Copied, Fail> {
             std::fs::write(&path, body).map_err(|e| failed(e, &path))?;
             written.push(path);
         }
-        let head = !Path::new(&notice).exists();
+        let earlier = std::fs::read_to_string(&notice).ok();
         let mut lic = r
             .licenses
             .iter()
@@ -914,12 +1002,20 @@ fn do_copy(src: &mut Source, r: &Scan, a: &args::Args) -> Result<Copied, Fail> {
         }
         let changes = filled("changes").unwrap_or("none yet; list every edit here");
         let mut row = String::new();
-        if head {
-            row.push_str("# Notices\n\n| Source | Retrieved | Licence | Copied from -> to | Changes |\n|---|---|---|---|---|\n");
+        if !Path::new(&notice).exists() {
+            row.push_str(&format!("# Notices\n\n| Source {ORIGIN_CELLS} Retrieved | Licence | Copied from -> to | Changes |\n|---|---|---|---|---|---|---|\n"));
         }
+        let (commit, url) = origin(src, a)?;
+        // a file from before 4.0 has no cells for them: say it beside the name
+        let old_table = earlier.is_some_and(|t| !t.contains(ORIGIN_CELLS));
+        let name = r.source.replace('|', "/");
+        let source = if old_table {
+            format!("{name} (commit or tag: {commit}; URL: {url})")
+        } else {
+            format!("{name} | {commit} | {url}")
+        };
         row.push_str(&format!(
-            "| {} | {} | {} | `{only}` -> `{}` | {} |\n",
-            r.source,
+            "| {source} | {} | {} | `{only}` -> `{}` | {} |\n",
             Clock::system().today_iso(),
             lic.replace('|', "/"),
             target.replace(std::path::MAIN_SEPARATOR, "/"),
@@ -985,6 +1081,9 @@ fn run(a: &args::Args, src: &mut Source, command: &str) -> Result<i32, Fail> {
         join(a.value("to").unwrap_or(""), basename(only))
     ));
     out::line(&format!("notice row {} {notice}", if apply { "added to" } else { "would go to" }));
+    let (commit, url) = origin(src, a)?;
+    let hint = if commit == "not known" || url == "not known" { "; give --commit and --url" } else { "" };
+    out::line(&format!("source commit or tag: {commit}; URL: {url}{hint}"));
     if !apply {
         out::line("to write: repeat the command with --apply");
     }
@@ -1024,6 +1123,121 @@ mod tests {
     #[test]
     fn patterns_compile() {
         assert_eq!(qlib::re::force_all(&statics()), Vec::<String>::new());
+    }
+
+    fn run(words: &[&str]) -> (String, i32) {
+        let v: Vec<String> = words.iter().map(|s| (*s).to_owned()).collect();
+        let (o, _e, c) = out::capture(|| main(&v).unwrap_or(99));
+        (o, c)
+    }
+
+    /// A clone-like source folder with one skill and the licence text.
+    fn source(licence: &str) -> PathBuf {
+        let d = fs::temp_dir("is_").unwrap_or_default();
+        let skill = d.join("src").join("skills").join("s1");
+        std::fs::create_dir_all(&skill).unwrap_or_default();
+        std::fs::write(skill.join("SKILL.md"), "---\nname: s1\ndescription: d\n---\n").unwrap_or_default();
+        std::fs::write(d.join("src").join("LICENSE"), licence).unwrap_or_default();
+        d
+    }
+
+    fn copy(d: &Path, more: &[&str]) -> (String, i32) {
+        let (src, to) = (d.join("src").to_string_lossy().into_owned(), d.join("dest").to_string_lossy().into_owned());
+        let mut words = vec!["copy", src.as_str(), "--only", "skills/s1", "--to", to.as_str(), "--apply"];
+        words.extend(more);
+        run(&words)
+    }
+
+    const MIT: &str =
+        "MIT License\n\nCopyright (c) 2026 A\n\nPermission is hereby granted, free of charge, to any person\n";
+
+    #[test]
+    fn restricted_licences_are_never_copied() {
+        let texts = [
+            "Creative Commons Attribution-NonCommercial 4.0 International Public License",
+            "Creative Commons Attribution-NoDerivatives 4.0 International Public License",
+            "Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International Public License",
+            "\"Commons Clause\" License Condition v1.0\n\nApache License\nVersion 2.0",
+            "Business Source License 1.1",
+            "(c) 2026 Example. All rights reserved. Use is governed by our terms.",
+        ];
+        for t in texts {
+            let d = source(t);
+            let (o, c) = copy(&d, &["--unlicensed-ok", "asked"]);
+            assert_eq!(c, 1, "{t}: {o}");
+            assert!(o.contains("= restricted)") && o.contains("REFUSED restricted licence"), "{t}: {o}");
+            assert!(!d.join("dest").exists());
+            std::fs::remove_dir_all(&d).unwrap_or_default();
+        }
+    }
+
+    #[test]
+    fn open_licences_keep_their_class() {
+        let find = |t: &str| {
+            let low = t.to_lowercase();
+            LICENSES.iter().find(|(_, _, n)| n.iter().all(|x| low.contains(x))).map(|l| (l.0, l.1))
+        };
+        assert_eq!(
+            find("Creative Commons Attribution-ShareAlike 4.0 International"),
+            Some(("CC-BY-SA-4.0", "copyleft"))
+        );
+        assert_eq!(find("Creative Commons Attribution 4.0 International"), Some(("CC-BY-4.0", "attribution")));
+        assert_eq!(find("GNU General Public License ... noncommercially"), Some(("GPL", "copyleft")));
+        assert_eq!(
+            find("Copyright 2026 A. All rights reserved. Redistribution and use in source and binary forms"),
+            Some(("BSD-2-Clause", "permissive"))
+        );
+        for (name, limit) in [
+            ("CC-BY-NC-SA-4.0", true),
+            ("CC-BY-ND-4.0", true),
+            ("UNLICENSED", true),
+            ("Unlicense", false),
+            ("CC-BY-SA-4.0", false),
+            ("MIT", false),
+        ] {
+            assert_eq!(re(&DECLARED_LIMIT).unwrap().is_match(name), limit, "{name}");
+        }
+    }
+
+    #[test]
+    fn notice_row_names_the_commit_and_the_url() {
+        let sha = "0123456789abcdef0123456789abcdef01234567";
+        let read = |d: &Path| std::fs::read_to_string(d.join("NOTICES-import.md")).unwrap_or_default();
+        // nothing known
+        let d = source(MIT);
+        let (o, c) = copy(&d, &[]);
+        assert_eq!(c, 0, "{o}");
+        assert!(o.contains("source commit or tag: not known; URL: not known; give --commit and --url"));
+        assert!(read(&d).contains("| Source | Commit or tag | URL | Retrieved |"));
+        assert!(read(&d).contains("| src | not known | not known | "));
+        std::fs::remove_dir_all(&d).unwrap_or_default();
+        // read from the clone: a packed ref, then a loose one
+        let d = source(MIT);
+        let git = d.join("src").join(".git");
+        std::fs::create_dir_all(git.join("refs").join("heads")).unwrap_or_default();
+        std::fs::write(git.join("HEAD"), "ref: refs/heads/main\n").unwrap_or_default();
+        std::fs::write(git.join("packed-refs"), format!("# pack-refs\n{sha} refs/heads/main\n")).unwrap_or_default();
+        let url = format!("https://user:{}@example.com/a/b", "pw");
+        let (o, c) = copy(&d, &["--url", &url]);
+        assert_eq!(c, 0, "{o}");
+        assert!(read(&d).contains(&format!("| src | {sha} | https://example.com/a/b | ")), "{}", read(&d));
+        let newer = sha.replace('0', "f");
+        std::fs::write(git.join("refs").join("heads").join("main"), &newer).unwrap_or_default();
+        let src = Source::open(&d.join("src").to_string_lossy()).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(src.commit().unwrap(), Some(newer));
+        std::fs::remove_dir_all(&d).unwrap_or_default();
+        // a table from before 4.0 keeps its five cells
+        let d = source(MIT);
+        std::fs::write(
+            d.join("NOTICES-import.md"),
+            "# Notices\n\n| Source | Retrieved | Licence | Copied from -> to | Changes |\n|---|---|---|---|---|\n",
+        )
+        .unwrap_or_default();
+        assert_eq!(copy(&d, &["--commit", "v1.2|x"]).1, 0);
+        let last = read(&d).lines().last().unwrap_or_default().to_owned();
+        assert!(last.starts_with("| src (commit or tag: v1.2/x; URL: not known) | "), "{last}");
+        assert_eq!(last.matches('|').count(), 6);
+        std::fs::remove_dir_all(&d).unwrap_or_default();
     }
 
     #[test]
