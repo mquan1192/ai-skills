@@ -8,20 +8,20 @@
       "bytes": 751
     },
     "CHANGELOG.md": {
-      "sha256": "7cdf78eb8898ae75f6b3046e3127dfa70f814b8517605b78e41874dac2476bb3",
-      "bytes": 1589
+      "sha256": "1df357b8b4d02977fdb216e885aca834c797077389f44e13d0f49d15158e77ed",
+      "bytes": 2707
     },
     "README.en.md": {
-      "sha256": "949416fb2688847a4344fb19e3c69bd08b215a0554a5bfc2b09627a4347750d6",
-      "bytes": 9533
+      "sha256": "95b2d862abcb0731fca88e1d7ea974837b20a3aad0adebd334b407327601243c",
+      "bytes": 10821
     },
     "README.md": {
-      "sha256": "dae4e3fd6e485b564f2a53e3a05ddba657f56fa9d50dfe5bdf963e103d1d0518",
-      "bytes": 10743
+      "sha256": "1676f1a290f5c0922e7cae8e093fdf4da2c1fda2b7a93e925e10d2e5b78ea6fb",
+      "bytes": 12126
     },
     "THIRD-PARTY-NOTICES.md": {
-      "sha256": "d9a4b85fd49dd7dd963da6d66e6cdf926d5d47969c40681ce621b2d3c99aba3c",
-      "bytes": 1368
+      "sha256": "dadd6b8122a5d0831cdce17c690fcad529f49e42ba639240f9cbf05870f491a4",
+      "bytes": 1888
     },
     "evals/brief.triggers.json": {
       "sha256": "08d7e8aaf968bbd550e0104643c7626198b2ac3e6ab6ad92e006d0d3009b7d0f",
@@ -40,48 +40,52 @@
       "bytes": 7292
     },
     "skills/brief/SKILL.md": {
-      "sha256": "464f44cddc6ced8774789d6a781ee16e7c88d62810a840e45e4a29a00752de79",
-      "bytes": 3262
+      "sha256": "0ec85e94d00d3f607e8b523632003154006b7e7d7a0c6903c299e92cb1b9ee8c",
+      "bytes": 4017
     },
     "skills/brief/references/brief-format.md": {
-      "sha256": "906e088fd10313bcd31d1dcc83ce25864cfefbdac33c2d6456d127f46669a057",
-      "bytes": 2653
+      "sha256": "eacbb5f13b475bad8b33390820bb646b8909fb3c26e5dbba996c7871c006da42",
+      "bytes": 2945
     },
     "skills/brief/scripts/brief_check.py": {
       "sha256": "0fd3cd8891b301253d9ccedf5403fadea0e1cf5cbf2588e833c318788035a29a",
       "bytes": 8564
     },
     "skills/compare/SKILL.md": {
-      "sha256": "d64f81573c3d6496771bdae537f5899c2229739f5d869b4bc573963126a3211b",
-      "bytes": 3180
+      "sha256": "8e5eb1be94b79b80c339a892944668019b0a237110f5a7d33f4a7a2ade4ecd69",
+      "bytes": 3646
     },
     "skills/compare/references/comparison-format.md": {
-      "sha256": "7785f52f7bd567e3f970b7b82b7851ad2a2c98ddbffb977502bafeb3fcf413b8",
-      "bytes": 1545
+      "sha256": "c5ce96256f4c3ee4bf31eff642db4c3013b6b74884a97ca18f4939546b2d72cc",
+      "bytes": 2987
     },
     "skills/docs/SKILL.md": {
-      "sha256": "52a7f9da539291c7d3271fa9a39b3cdaff48572b82324d1d835b155d71670aae",
-      "bytes": 3547
+      "sha256": "5ce41528e9e653b667f89bf5f09d146cb37d030e710fe5eb81fb845a62099806",
+      "bytes": 4032
     },
     "skills/docs/references/finding-format.md": {
-      "sha256": "be84e20694d834e99544e378e1b85eaf9407454004d9397fae29839765050e7e",
-      "bytes": 1552
+      "sha256": "a63671319665497827f5d849a2dc3bad7bef203b293265a33e8611921c01e9fe",
+      "bytes": 1842
+    },
+    "skills/docs/references/library-docs.md": {
+      "sha256": "1a533c9f6f4495fce79f47dd98ffaf4eecec08da6d9b503df7961af6d6aef1f6",
+      "bytes": 3612
     },
     "skills/web/SKILL.md": {
-      "sha256": "172bd420751009b71e82f25414146a2c01541abef028ce914b02e747826a4b73",
-      "bytes": 4062
+      "sha256": "ec46b1b90c946cecc775321523e5877f3b60a12850433c339cb61336da88e51f",
+      "bytes": 5259
     },
     "skills/web/references/source-quality.md": {
-      "sha256": "1b717f4b932ebf68d3ab13ba07ee569ed16dcd6e75e2cd5f8cca793d029b3ac3",
-      "bytes": 2258
+      "sha256": "715bc7ea0be32274b20c918fab1548146bb67bd50abcb0e2c9700c30956711b7",
+      "bytes": 2661
     },
     "tests/red_proof_research.py": {
-      "sha256": "2e5bf3950ba9af790c98ecc3c3032c46af586edc876da96b5c02b046dd1faaff",
-      "bytes": 16767
+      "sha256": "99d31fddbee6da3932c7c01713ca1fec0954772a3b928a60caa0254b5d65fd50",
+      "bytes": 18477
     },
     "tests/test_research.py": {
-      "sha256": "5554b9a479a76a9164844be1052767b97bb71b5ee2932a352dea43a2fd5275ac",
-      "bytes": 30229
+      "sha256": "6ed901202cc1326f935ed9871e65f04edbb00b3a6b529f33289a7c891a55b2e2",
+      "bytes": 34832
     }
   }
 }

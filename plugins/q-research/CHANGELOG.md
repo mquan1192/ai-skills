@@ -4,7 +4,16 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ## [4.0.0] - 2026-12-18
 
+### Added
+- `docs`: library and tool questions are answered from the version in the lock file and its installed copy, for Rust, Go, JS / TS and Python (`references/library-docs.md`).
+- `compare`: an optional weighted score with weights and scales agreed before any value, ranges for unknown values and a sensitivity check; a current solution becomes the baseline column.
+- `brief`: open questions listed under "Not verified".
+
 ### Changed
+- `web`: each source is marked `page text`, `fetch answer` or `search result only`; a figure that carries the conclusion is checked by a second fetch or a second source.
+- `web`: shell tools are removed for the rest of the turn (`disallowed-tools`). When search or fetch is blocked, it names the tool and the host and still hands over the query plan and the primary sources to open.
+- The four skills share four labels: Fact, Inference, Assumption, Recommendation. General knowledge is an Assumption.
+- `brief`: the shape check is the command `q research brief-check` (no Python); it runs without a prompt, accepts "Đề xuất" as a conclusion heading and recognises `github_pat_` tokens.
 - Bundle version 4.0.0.
 
 ## [3.1.0] - 2026-12-16
