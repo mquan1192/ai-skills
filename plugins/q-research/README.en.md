@@ -2,7 +2,7 @@
 
 # q-research: research with evidence, from local documents or the web, then compare and brief for a decision
 
-Version 4.0.0 · Apache License 2.0 · One of the independent plugins of the Q Kit bundle. Overview of the whole bundle: [root README](../../README.md) (in a zip: the README that comes with the zip files).
+Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
@@ -10,7 +10,7 @@ Version 4.0.0 · Apache License 2.0 · One of the independent plugins of the Q K
 |---|---|
 | What it does | Helps Claude research a question and answer with sources: each point tied to a file and place, or a URL and date; facts, inferences, assumptions and recommendations kept apart; what could not be verified and conflicts between sources stated openly |
 | Good for | An answer from a set of existing documents (`docs`), outside information (`web`), a choice between options (`compare`), or handing results to someone who decides (`brief`) |
-| Not for | A quick lookup of a simple question; or a line-by-line difference of two versions of one text (use the version-diff tool of the writing plugin) |
+| Not for | A quick lookup of a simple question; or a line-by-line difference of two versions of one text (use `/q-write:digest`, mode `compare`) |
 | Runs by itself when | Never. All 4 skills run only when you type the command, so they cost no context when you do not use them |
 | Writes where | Writes nothing. Results appear in the conversation; a file is saved only when you ask |
 | Needs | Claude Code. `web` needs the network and the WebSearch / WebFetch tools of Claude Code. The shape check of a brief needs the `q` command of the q-core plugin (Windows x64, Linux x64); without `q` the skill checks by hand and says which checks did not run |
@@ -62,7 +62,7 @@ brief:   existing findings ─► 6 sections, conclusion first ─► q research
 
 1. `/plugin marketplace add <bundle folder>` (the folder where the Q Kit zip was unpacked; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-research@qkit`
-3. Open a new session.
+3. Look in `/plugin`: if the plugin is off, turn it on (`claude plugin enable q-research@qkit`), then open a new session.
 
 The plugin uses outside tools (`web` needs the network): keep it disabled and enable it when needed.
 
@@ -81,7 +81,7 @@ The plugin uses outside tools (`web` needs the network): keep it disabled and en
 | Layer | Size | How to measure again |
 |---|---|---|
 | Always loaded (skill description) | 0 (all 4 skills set `disable-model-invocation: true`) | `q lab skill-lint plugins/q-research` |
-| When the command is typed (`SKILL.md` body) | about 3,600 to 5,300 bytes per skill | `wc -c plugins/q-research/skills/*/SKILL.md` |
+| When the command is typed (`SKILL.md` body) | about 3,600 to 5,200 bytes per skill | `wc -c plugins/q-research/skills/*/SKILL.md` |
 | Hook | No hook | |
 
 ## 🔒 Safety

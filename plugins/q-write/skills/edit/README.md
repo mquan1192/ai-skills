@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # edit: viết và sửa văn bản Việt, Anh, Nhật
 
-Gói `q-write` · phiên bản 4.0.0 (tên cũ: `writing-style`, rồi `check`) · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `team`
+Gói `q-write` · phiên bản 4.0.0 (tên cũ: `writing-style`, rồi `check`) · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `multi`
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -78,7 +78,7 @@ khách. Polish chỉ đọc các mục về câu trong file của ngôn ngữ đ
 
 - **Skill**: Markdown (`skills/edit/SKILL.md`, phần thân bằng tiếng Anh) và 32 file tham chiếu.
 - **Lệnh kiểm** `q write lint-text`, `q write pptx-check`, `q write fact-check`: một chương trình viết bằng Rust, chạy trên
-  máy bạn, không cần Python. `pptx-check` đọc thẳng XML trong file `.pptx`, không cần PowerPoint. `fact-check` so số, ngày,
+  máy bạn, không cần Python. `pptx-check` đọc thẳng XML trong file `.pptx`, không cần PowerPoint; thêm `--text` thì soát một bộ slide, không cần bản gốc. `fact-check` so số, ngày,
   giờ và mã của file nguồn với bản đã sửa, dịch hoặc tóm tắt; chỉ đọc file văn bản.
 - **Dòng nhắc** do router của gói `q-core` in; gói này không đăng ký hook nào.
 
@@ -106,7 +106,7 @@ Gói không ghi gì vào dự án. Cấu hình `.writing-style/style.config.json
 Khối `CLAUDE.md` tùy chọn (một dòng trỏ tới skill): `templates/CLAUDE-fragment.md` (VI), `.en.md`, `.ja.md`, đặt giữa
 `<!-- BEGIN qkit:writing-style -->` và `<!-- END qkit:writing-style -->`.
 
-**Cùng các gói khác.** Không phụ thuộc gói khác. Gói `q-flow` dùng skill này cho báo cáo khi có. Khóa chung `mode`,
+**Cùng các gói khác.** Chỉ cần `q-core`, Claude Code tự cài kèm. Gói `q-flow` dùng skill này cho báo cáo khi có. Khóa chung `mode`,
 `language`, `approver` đặt được trong `.qkit.json` ở gốc dự án; giá trị trong file của gói được ưu tiên.
 
 **Chuyển từ bản 1.** `writing-style-bundle` thành gói `writing-style`; skill `q-writing-style` thành `writing-style`; hook
@@ -114,7 +114,7 @@ Khối `CLAUDE.md` tùy chọn (một dòng trỏ tới skill): `templates/CLAUD
 (`shared/rename-map.json`). `style-guide.md` tách thành `style-guide-principles.md`, `style-guide-vi.md`,
 `style-guide-ja-en.md`, `style-guide-general.md`. Bản 1 không lên thẳng 4.0 được: lên ai-skills 2.3.1 trước, bằng bộ cài
 của bản 2.3.1 (`UPGRADING.md` của bộ). Gói không có cài bằng thư mục: bạn cài plugin trong Claude Code. File cấu hình bản 1 được
-đọc nguyên; giá trị `skill_name` cũ (`q-writing-style`, `q-doc-edit`) được thay bằng `writing-style`.
+đọc nguyên; giá trị `skill_name` cũ (`q-writing-style`, `q-doc-edit`) được thay bằng `q-write:edit`.
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử
 
@@ -127,16 +127,17 @@ của bản 2.3.1 (`UPGRADING.md` của bộ). Gói không có cài bằng thư 
 | `enabled` | `true` | `false` tắt hai dòng nhắc `writing-prompt`, `writing-file` |
 | `skill_name` | `q-write:edit` | Tên skill nêu trong dòng nhắc |
 | `project_rules`, `glossary`, `voice_profile` | trống | Đường dẫn quy tắc, thuật ngữ, hồ sơ giọng văn của dự án |
+| `voice_default` | `reader` | `reader`: văn bản cho người ngoài luồng việc; `internal`: tin giữa các phiên, log |
 | `prompt_reminder.enabled`, `keywords` | `true`, trống | Nhắc theo yêu cầu; từ khóa ở đây được thêm vào danh sách có sẵn |
 | `file_reminder.enabled`, `extensions`, `output_dirs` | `true`, `.md .docx .xlsx .html .pptx`, mọi thư mục | Nhắc sau khi ghi file, mỗi lần ghi một lần; có `output_dirs` thì chỉ nhắc cho file trong các thư mục đó. Router không đọc khóa `repeat` |
 
-**Chi phí ngữ cảnh** (README của gói): mô tả skill luôn nạp 230 ký tự; `SKILL.md` 14.735 byte khi dùng. Hai đường đi
-(`SKILL.md` + file tham chiếu, đo ngày 22/12/2026): báo cáo tiếng Việt 43.943 byte (`style-guide-principles`, `style-guide-vi`,
-`flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); bài đăng tiếng Việt 55.168 (thay `flow-open-lists` bằng `craft-general`,
+**Chi phí ngữ cảnh** (README của gói): mô tả skill luôn nạp 254 ký tự; `SKILL.md` 14.746 byte khi dùng. Hai đường đi
+(`SKILL.md` + file tham chiếu, đo ngày 22/12/2026): báo cáo tiếng Việt 43.954 byte (`style-guide-principles`, `style-guide-vi`,
+`flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); bài đăng tiếng Việt 55.179 (thay `flow-open-lists` bằng `craft-general`,
 `craft-vi`). Cả hai vượt trần chung 24 KB. Số token thật chưa đo.
 
 **Giới hạn.** `q write pptx-check` chỉ đọc font và
-`lang` ghi trên từng run (không tính phần kế thừa từ layout / master) và không kiểm được chữ tràn khung; `q write fact-check` không đọc số viết bằng chữ (三百), số La Mã, `5tr`, 正午, 令和8/12/20; bộ thử kích hoạt
+`lang` ghi trên từng run (không tính phần kế thừa từ layout / master) và không kiểm được chữ tràn khung (`--text` chỉ ước lượng); `q write fact-check` không đọc số viết bằng chữ (三百), số La Mã, `5tr`, 正午, 令和8/12/20; bộ thử kích hoạt
 trong `evals/` chỉ chạy khi có Claude Code.
 
 **Xử lý sự cố**

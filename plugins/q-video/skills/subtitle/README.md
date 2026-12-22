@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # subtitle: làm và kiểm phụ đề SRT / VTT
 
-Gói `q-video` · có từ phiên bản 3.1.0 · chỉ chạy khi người dùng gõ lệnh · gói tắt mặc định
+Gói `q-video` · có từ phiên bản 3.0.1 · chỉ chạy khi người dùng gõ lệnh · gói tắt mặc định
 
 ## 1. Skill làm gì, khi nào dùng
 

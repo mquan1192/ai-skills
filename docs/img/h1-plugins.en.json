@@ -6,7 +6,7 @@
  "groups": [
   {
    "id": "core",
-   "label": "Core: always on, typed only"
+   "label": "Core: shared router, typed only"
   },
   {
    "id": "work",
@@ -36,7 +36,7 @@
     "import, pack"
    ],
    "tone": "rose",
-   "group": "core"
+   "group": "extra"
   },
   {
    "id": "kb",
@@ -83,6 +83,7 @@
    "label": "q-review",
    "items": [
     "code, design, doc",
+    "independent, security",
     "read-only"
    ],
    "tone": "blue",
@@ -92,8 +93,8 @@
    "id": "code",
    "label": "q-code",
    "items": [
-    "change, debug, perf",
-    "script, rust, go, cpp, port"
+    "change, debug, rust, perf",
+    "script, go, cpp, port, rattle"
    ],
    "tone": "green",
    "group": "work"
@@ -105,7 +106,8 @@
     "research: docs, web, compare, brief",
     "motion: gsap",
     "video: script, cut, subtitle, render",
-    "lang, stack: code rules, beta"
+    "lang: 9 languages",
+    "stack: 5 framework families (beta)"
    ],
    "tone": "rose",
    "group": "extra"

@@ -97,14 +97,14 @@ Cần: Claude Code; lệnh `q` đi kèm gói `q-core`; `bash` cho hook (Windows:
 
 **Cài gói `q-kb`**:
 1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén của bộ Q Kit; từ GitHub: `mquan1192/ai-skills`)
-2. `/plugin install q-core@qkit` (gói này mang lệnh `q`), rồi `/plugin install q-kb@qkit`
+2. `/plugin install q-kb@qkit`; `q-core` (mang lệnh `q`) được cài kèm
 3. Mở phiên mới trong thư mục dự án, gõ `/q-kb:update <dự án>/<phần>`. Skill cho xem kế hoạch cài (`--init-data`: chỉ đặt cấu hình và mẫu); bạn đồng ý thì mới ghi.
 
 Lệnh cài ghi trong dự án: `.qkb/engine/` (mẫu trang, chính sách mặc định, bảng thuật ngữ chung), `.qkb/config.json`, `.qkb/.gitignore`, `kb.config.json`, bản ghi cài `.qkb/install-record.json` và bản sao lưu `.qkb/backup/`. Lệnh không bao giờ ghi vào `kb/`.
 
 **Cài kiểu thư mục**: `<thư mục bộ>/plugins/q-core/bin/q setup plugin kb --target <dự án>` (chạy thử), thêm `--apply`. Có thêm `.claude/skills/kb-*/`, chương trình `q` trong `.claude/qkit/bin/` và mục hook trong `.claude/settings.json`.
 
-**Chế độ nhóm**: `q setup plugin kb --target . --init-data --mode team --apply`; trên máy người quản lý KB thêm `--manager`. Người khác dùng `/q-kb:request`.
+**Chế độ nhóm**: `q setup plugin kb --target . --init-data --mode team --apply`; trên máy người quản lý KB thêm `--manager`. Người khác dùng `/q-kb:request`. `--no-manager` bỏ dấu người quản lý. Cài kiểu thư mục: `kb-update` chỉ được chép trên máy người quản lý; `--manager-folder <thư mục>` (khóa `manager_folder`) đặt nó vào một thư mục con của dự án.
 
 **Cùng các gói khác**: chỉ cần `q-core` để có lệnh `q`. Cài thêm gói khác không đổi cách skill ghi.
 
@@ -125,6 +125,7 @@ Lệnh cài ghi trong dự án: `.qkb/engine/` (mẫu trang, chính sách mặc 
 | `source_labels` | `true` | Dòng yêu cầu phải có nhãn `[USER]` / `[CODE]` / `[DOC]` / `[INFER]` |
 | `ask_first` | 6 ca (mục 4) | Khi nào phải hỏi trước |
 | `languages.kb_content` · `glossary_files` · `policy_file` | `en` · trống · trống | Ngôn ngữ trang · bảng thuật ngữ · quy định dự án |
+| `manager_folder` | trống | Cài kiểu thư mục, chế độ nhóm: thư mục nhận skill `kb-update` |
 | `codemap` | trống | Danh sách cây nguồn cho chế độ `codemap` (`references/codemap.md` § 2) |
 | `hooks.mode` · `hooks.guard` | `on` · `false` | `on` / `observe` / `off` · nhắc khi dùng công cụ |
 

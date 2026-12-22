@@ -6,7 +6,7 @@ Skill của gói `q-design`. Đường dẫn trong README này tính từ thư m
 
 ## 1. Skill làm gì, khi nào dùng
 
-Không có hướng dẫn, Claude hay làm giao diện giống nhau: card quá to, blur quá nhiều, chữ mờ ở chế độ tối, chỗ nào cũng có animation (README của gói). Skill `web` cho Claude một quy trình ngắn: đọc dự án trước, chỉ sửa phần được nhờ, rồi kiểm cả hai theme, màn hình nhỏ, bàn phím và chế độ giảm chuyển động trước khi báo xong. Design system và logic nghiệp vụ của dự án được giữ nguyên.
+Không có hướng dẫn, Claude hay làm giao diện giống nhau: card quá to, blur quá nhiều, chữ mờ ở chế độ tối, chỗ nào cũng có animation. Skill `web` cho Claude một quy trình ngắn: đọc dự án trước, chỉ sửa phần được nhờ, rồi kiểm cả hai theme, màn hình nhỏ, bàn phím và chế độ giảm chuyển động trước khi báo xong. Design system và logic nghiệp vụ của dự án được giữ nguyên.
 
 Dùng cho: dashboard, màn hình ứng dụng, landing page; theme sáng / tối; responsive; hiệu ứng, kính mờ (glass), chuyển động; rà soát lỗi giao diện.
 Không dùng cho: báo cáo in / PDF (skill `print` cùng gói); hành vi của framework như render phía server, state, tải dữ liệu (`/q-stack:frontend`); logic backend, mô hình dữ liệu; viết lời văn không gắn giao diện.
@@ -22,7 +22,7 @@ Ví dụ câu kích hoạt (`plugins/q-design/evals/web.triggers.json`):
 | Plugin | `/q-design:web [design\|audit\|improve\|motion\|effects\|theme\|responsive\|polish\|harden] [phạm vi]` |
 | Cài kiểu thư mục | `/design-web …` (skill ở `.claude/skills/design-web/`) |
 
-Ví dụ lệnh (README của gói): `/q-design:web audit bảng đơn hàng` (liệt kê lỗi kèm bằng chứng, chưa sửa code) · `/q-design:web responsive sửa tràn ngang ở 390 px` · `/q-design:web theme sửa tương phản modal ở chế độ tối`.
+Ví dụ lệnh: `/q-design:web audit bảng đơn hàng` (liệt kê lỗi kèm bằng chứng, chưa sửa code) · `/q-design:web responsive sửa tràn ngang ở 390 px` · `/q-design:web theme sửa tương phản modal ở chế độ tối`.
 
 ## 2. Cách hoạt động
 
@@ -62,7 +62,7 @@ Trước khi nghiệm thu: `references/quality-gates.md` và `accessibility.md`.
 
 | Thành phần | Chi tiết | Nguồn |
 |---|---|---|
-| Tài liệu skill | `SKILL.md` + 28 file `references/`, 11 file `patterns/`; tổng 71 file trong thư mục skill | `plugins/q-design/README.md` |
+| Tài liệu skill | `SKILL.md` + 28 file `references/`, 11 file `patterns/`; tổng 68 file trong thư mục skill | thư mục skill |
 | Token mẫu (PROPOSED) | `tokens/`: `design-tokens.css` (biến CSS `--q-*`), `light.json`, `dark.json`, `semantic.json`, `motion.json`, `effects.json` / `effects.css`, `landing.css` | `tokens/` |
 | Ví dụ | `examples/`: dashboard, landing, effects demo (HTML / CSS / JS), bộ điều khiển theme `theme.js` (sáng / tối / theo hệ thống, lưu `localStorage`), `Sidebar.tsx`, `integration.md` (gắn vào framework) | `examples/` |
 | `q design ui-lint` | Linter tĩnh cho `.css .html .htm .jsx .tsx .js .mjs .ts`; regex + bộ đọc CSS nhẹ, không phải trình duyệt | lệnh `q` của Q Kit |
@@ -89,12 +89,12 @@ Cần: Claude Code và lệnh `q` của Q Kit. Cài gói: `/plugin marketplace a
 
 Kiểm sau khi cài: gõ `/`, tìm `q-design:web`; gõ `/q-design:web audit <file css hoặc thư mục>` → Claude chạy `q design ui-lint` và liệt kê lỗi dạng `file:dòng QLnn`.
 
-**Cùng các gói khác**: gói không gọi, không import mã của gói nào. Khi có `q-write`, chữ trên giao diện do gói đó quyết. Token in của `print` sao từ bảng màu sáng của `web`; một test giữ hai bên bằng nhau. Tiền tố lớp CSS `q-fx-*` và biến `--q-*` là tên trong mã của bạn nên giữ nguyên qua các bản.
+**Cùng các gói khác**: ngoài lệnh `q` của `q-core` (cài kèm tự động), skill không cần gói nào khác. Khi có `q-write`, chữ trên giao diện do gói đó quyết. Token in của `print` sao từ bảng màu sáng của `web`. Tiền tố lớp CSS `q-fx-*` và biến `--q-*` là tên trong mã của bạn nên giữ nguyên qua các bản.
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử
 
 ### Cấu hình
-Gói không có khóa riêng cho skill. `.qkit.json` ở gốc dự án: `mode` (giá trị `team` không đổi gì), `language` (chỉ là ngôn ngữ thông báo của bộ cài), `approver` (chưa dùng). Quy tắc thiết kế riêng của dự án nằm trong file hợp đồng thiết kế (`examples/DESIGN-CONTRACT.template.md`), không nằm trong cấu hình.
+Gói không có khóa riêng cho skill. `.qkit.json` ở gốc dự án: `language` là ngôn ngữ thông báo của bộ cài; `mode` và `approver` không ảnh hưởng tới skill này. Quy tắc thiết kế riêng của dự án nằm trong file hợp đồng thiết kế (`examples/DESIGN-CONTRACT.template.md`), không nằm trong cấu hình.
 
 ### Giới hạn (`plugins/q-design/docs/limitations.md`)
 - Mọi token mẫu, giá trị hover / focus / pressed và mọi giá trị landing là PROPOSED. Giới hạn glass, blur, vòng lặp trong `references/performance.md` là điểm xuất phát INFERRED.

@@ -2,7 +2,7 @@
 
 # q-motion: web animation with GSAP, safe and machine-checked
 
-Version 4.0.0 · Apache License 2.0 · One of the independent plugins of the Q Kit bundle. Overview of the whole bundle: [root README](../../README.md) (in a zip: the README that comes with the zip files). New in 3.0.0, **off by default**: turn it on when needed.
+Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). New in 3.0.0, **off by default**: turn it on when needed.
 
 ## 🪪 Plugin card
 
@@ -13,14 +13,14 @@ Version 4.0.0 · Apache License 2.0 · One of the independent plugins of the Q K
 | 🚫 Not for | A simple CSS effect or a UI design decision: use `/q-design:web` |
 | ⌨️ Runs by itself when | Never. The `gsap` skill runs only when you type `/q-motion:gsap`, so it costs no context when you do not use it |
 | 💾 Writes where | Writes nothing (the lint only reads files) |
-| 🧰 Needs | Claude Code, the `q` command of Q Kit 4.0; gsap installed in your own project. The lint needs neither Python nor Node |
+| 🧰 Needs | Claude Code and the `q` command of the q-core plugin (Windows x64, Linux x64); without `q` the skill checks by eye and says which checks did not run. gsap installed in your own project. The lint needs neither Python nor Node |
 
 | Skill | Try typing | You get |
 |---|---|---|
 | `gsap` | `/q-motion:gsap audit src/Hero.jsx` | Lint result, each line explained and fixed |
 | `gsap` | `/q-motion:gsap scroll` | A scroll scene with `registerPlugin`, reduced motion, cleanup |
 
-Renamed in 3.0.0: new plugin, no old name.
+New since 3.0.1, no old name.
 
 ## ⌨️ What you type, what you get
 
@@ -36,7 +36,7 @@ Renamed in 3.0.0: new plugin, no old name.
 
 **Flow:** read the project (framework, how gsap is installed, motion tokens) → write the smallest part by `references/` → always add reduced motion and cleanup → run the lint → hand over with what was not measured.
 
-**Technology:** the lint is the command `q motion gsap-lint` of the `q` program. It only reads files (`.js .jsx .ts .tsx .mjs .html .htm .vue .svelte`), does not run the page, makes no network call. One extra test uses Node (see the checks).
+**Technology:** the lint is the command `q motion gsap-lint` of the `q` program. It only reads files (`.js .jsx .ts .tsx .mjs .html .htm .vue .svelte`), does not run the page, makes no network call.
 
 **Hard techniques in the lint:**
 
@@ -72,9 +72,9 @@ Design limits of the lint: pattern-based, per file. G06 passes when anything in 
 
 ## 📦 Install, check, remove
 
-1. `/plugin marketplace add <bundle folder>`
+1. `/plugin marketplace add <bundle folder>` (the folder where the Q Kit zip was unpacked; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-motion@qkit`
-3. Turn the plugin on (it is off by default), then open a new session.
+3. Look in `/plugin`: if the plugin is off, turn it on (`claude plugin enable q-motion@qkit`), then open a new session.
 
 ### ✅ Checks that were run
 
@@ -88,10 +88,10 @@ In `rust/`: `cargo test --locked -p qopt` → 74 tests pass (shared by `q-lab`, 
 
 ## 📏 Context cost
 
-| Layer | Characters | How to measure again |
+| Layer | Size | How to measure again |
 |---|---|---|
 | Always loaded (skill description) | 0 (the skill sets `disable-model-invocation: true`) | `qdev budget-check` |
-| When the skill is called (`SKILL.md`) | about 5,700 | `wc -c plugins/q-motion/skills/gsap/SKILL.md` |
+| When the skill is called (`SKILL.md`) | about 5,600 bytes | `wc -c plugins/q-motion/skills/gsap/SKILL.md` |
 
 `references/` files load only when a mode needs them.
 

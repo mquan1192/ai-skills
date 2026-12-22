@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # gsap: viết hoạt hình web bằng GSAP, có kiểm bằng máy
 
-Gói `q-motion` · có từ phiên bản 3.1.0 · chỉ chạy khi người dùng gõ `/q-motion:gsap` · chạy như nhau ở `solo` và `team`
+Gói `q-motion` · có từ phiên bản 3.0.1 · chỉ chạy khi người dùng gõ `/q-motion:gsap` · chạy như nhau ở `solo` và `multi`
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -40,7 +40,5 @@ cục, thiếu xử lý giảm chuyển động, ScrollTrigger chưa đăng ký,
 `references/lint-rules.md`.
 
 ## 4. Kiểm thử
-
-Các file này kiểm bản Python trước đây của lint và phần chữ của skill.
 
 - `cargo test --locked -p qopt gsap_lint` (trong `rust/`): test của lệnh lint.

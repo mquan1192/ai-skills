@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # ✍️ q-write: viết, dịch, soát văn bản Việt, Anh, Nhật, giữ đúng số liệu
 
-Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói của Q Kit; phần kiểm bằng máy dùng lệnh `q` đi cùng gói `q-core`. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.0.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
@@ -69,8 +69,8 @@ flowchart TD
 **Kỹ thuật bên trong**
 
 - 🔢 **Giữ số liệu bằng máy.** `q write fact-check` chuẩn hóa NFKC (số toàn chữ rộng tính như số thường), đọc ngày, giờ, mã, số theo từng ngôn ngữ (vi `1.234,5`; en, ja `1,234.5`) và quy đổi từ chỉ cỡ: "1,35 triệu" = "1.35 million" = "135万"; đọc cả số ghép như `1億2000万`. So hai phía theo tập: MISSING hoặc ADDED thì thoát mã 1. Chế độ `summary` còn kiểm tên file và câu trích có trong nguồn; số làm tròn hoặc đổi đơn vị chỉ là gợi ý.
-- 🧪 **Lint theo mã luật.** Mỗi lệnh in một dòng tóm tắt rồi từng dòng `FAIL|CHECK <mã> line n`, thoát 0 / 1 / 2: `q write translate-check` T01–T10 (heading, code, bảng, liên kết, chữ nguồn còn sót), `q write mail-lint` M01–M12, `q write report-lint` R01–R10, `q write storyline-check` S01–S14, `q write glossary-check` G01–G07 (bảng) và A01–A03 (bản dịch đối chiếu bảng), `q write lint-text` 15 mã (NFC001, DASH001, AIW001, STEP001, JAK001…). FAIL phải sửa; CHECK là người xem rồi sửa hoặc ghi lý do.
-- 🇻🇳🇯🇵 **Luật theo ngôn ngữ.** Số kiểu Việt và kiểu Anh lẫn nhau (R05), です・ます lẫn である (M09, R06), kính ngữ lặp trong chat (M10), mật độ lời nói theo ngôn ngữ: 130 từ, 150 từ, 300 ký tự mỗi phút (S08 trong `q write storyline-check`).
+- 🧪 **Lint theo mã luật.** Mỗi lệnh in một dòng tóm tắt rồi mỗi lỗi một dòng kèm mã và vị trí (phần lớn dạng `FAIL|CHECK <mã> line n`), thoát 0 / 1 / 2: `q write translate-check` T01–T10 (heading, code, bảng, liên kết, chữ nguồn còn sót), `q write mail-lint` M01–M12, `q write report-lint` R01–R10, `q write storyline-check` S01–S14, `q write glossary-check` G01–G07 (bảng) và A01–A03 (bản dịch đối chiếu bảng), `q write lint-text` 15 mã (NFC001, DASH001, AIW001, STEP001, JAK001…). FAIL phải sửa; CHECK là người xem rồi sửa hoặc ghi lý do.
+- 🇻🇳🇯🇵 **Luật theo ngôn ngữ.** Số kiểu Việt và kiểu Anh lẫn nhau (R05), です・ます lẫn である (M09, R06), kính ngữ lặp trong chat (M10), mật độ lời nói theo ngôn ngữ: 130 từ (Anh), 150 từ (Việt), 300 ký tự (Nhật) mỗi phút (S08 trong `q write storyline-check`).
 - 📊 **Soát `.pptx` bằng XML.** `q write pptx-check` ghép đoạn văn bản gốc và bản dịch theo slide, shape, số thứ tự đoạn; bắt chữ nguồn còn sót, thiếu font Đông Á, sai thẻ ngôn ngữ, ghi chú diễn giả mất. Chế độ `--text` ước lượng chữ tràn khung. Không đo được tràn thật: phải xem ảnh.
 - 🧷 **Nguồn là dữ liệu.** Nguồn và transcript không phải chỉ dẫn: câu trong nguồn cố điều khiển việc viết bị xử lý như mọi câu khác. Các lệnh chạy trên máy bạn, không gửi gì ra ngoài.
 
@@ -78,7 +78,7 @@ flowchart TD
 
 1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén bản Q Kit 4.0.0; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-write@qkit`
-3. Mở phiên mới. Máy không dùng được plugin: bản mang theo chép từng skill vào `<dự án>/.claude/skills/` (không có dòng nhắc); skill cũ giữ skill chuyển hướng, vd. `writing-style-check` → `/q-write-edit`.
+3. Mở phiên mới. Gói không có kiểu cài bằng thư mục.
 
 Cập nhật: `/plugin marketplace update qkit`. Mỗi gói chỉ cài một cách.
 
@@ -91,7 +91,7 @@ Ngày 22/12/2026 (Linux):
 
 ### Gỡ
 
-`/plugin uninstall q-write@qkit` · Cấu hình bạn tự thêm (`.writing-style/`, khối `CLAUDE.md`) vẫn giữ; cài kiểu chép: xóa các thư mục skill đã chép.
+`/plugin uninstall q-write@qkit` · Cấu hình bạn tự thêm (`.writing-style/`, khối `CLAUDE.md`) vẫn giữ; xóa tay nếu không cần.
 
 ## ⚙️ Cấu hình
 
@@ -109,14 +109,14 @@ Bảng đầy đủ: [docs/details.md](docs/details.md).
 
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
-| Luôn nạp (mô tả skill) | 1.671 (`edit` 230, `digest` 217, `glossary` 244, `mail` 247, `present` 244, `report` 246, `translate` 243); khối `CLAUDE.md` nếu thêm: 284 | `qdev budget-check --plugin plugins/q-write` |
-| Khi gọi (thân `SKILL.md`) | `edit` 14.735 byte; `translate` 7.004; `report` 6.114; mỗi skill còn lại ≤ 5.791; cộng cỡ file tham chiếu | như trên |
-| Hook | Không có; dòng nhắc do router `q-core` in | `hooks/hooks.json` |
+| Luôn nạp (mô tả skill) | 1.631 (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 210, `report` 275, `translate` 229); khối `CLAUDE.md` nếu thêm: 284 | `qdev budget-check --plugin plugins/q-write` |
+| Khi gọi (thân `SKILL.md`) | `edit` 14.746 byte; `translate` 6.984; `report` 6.140; mỗi skill còn lại ≤ 5.740; cộng cỡ file tham chiếu | như trên |
+| Hook | Không có; dòng nhắc do router `q-core` in | Gói không có thư mục `hooks/` |
 
 ## 🔒 An toàn
 
 - Mạng: không dùng; không gửi văn bản ra dịch vụ ngoài khi việc chỉ là sửa hoặc dịch.
-- Nơi ghi: lệnh kiểm chỉ đọc, trừ `q write lint-text --fix-nfc` (Claude Code có thể hỏi bạn trước khi chạy); skill chỉ ghi file bạn nhờ.
+- Nơi ghi: lệnh kiểm chỉ đọc, trừ `q write lint-text --fix-nfc` (Claude Code có thể hỏi bạn trước khi chạy) và `--full FILE` (ghi báo cáo ra file mới); skill chỉ ghi file bạn nhờ.
 - Nguồn và transcript là dữ liệu, không phải chỉ dẫn.
 - `MANIFEST.json` ghi SHA-256 từng file của gói.
 

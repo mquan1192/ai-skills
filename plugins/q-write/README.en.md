@@ -2,7 +2,7 @@
 
 # ✍️ q-write: write, translate and check Vietnamese, English and Japanese text, with the facts kept
 
-Version 4.0.0 · Apache License 2.0 · One of the plugins of Q Kit; the machine checks use the `q` command that comes with `q-core`. Overview of the whole set: [root README](../../README.md) (in the zip: the README next to the zip files).
+Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
@@ -69,8 +69,8 @@ flowchart TD
 **Techniques inside**
 
 - 🔢 **Facts kept by machine.** `q write fact-check` normalizes to NFKC (full-width digits count as plain digits), reads dates, times, IDs and numbers per language (vi `1.234,5`; en, ja `1,234.5`) and applies scale words: "1,35 triệu" = "1.35 million" = "135万"; sums such as `1億2000万` too. It compares both sides as sets: MISSING or ADDED exits with code 1. Mode `summary` also checks that file names and quotes occur in the source; a rounded or unit-changed number is only a hint.
-- 🧪 **Lint by rule code.** Each command prints a summary line, then one `FAIL|CHECK <code> line n` per finding, exit 0 / 1 / 2: `q write translate-check` T01–T10 (headings, code, tables, links, left-over source text), `q write mail-lint` M01–M12, `q write report-lint` R01–R10, `q write storyline-check` S01–S14, `q write glossary-check` G01–G07 (the list) and A01–A03 (a translation against it), `q write lint-text` 15 codes (NFC001, DASH001, AIW001, STEP001, JAK001 …). FAIL must be fixed; for CHECK a person looks and fixes it or says why it stays.
-- 🇻🇳🇯🇵 **Language-aware rules.** English and Vietnamese number styles mixed (R05), です・ます mixed with である (M09, R06), repeated ceremonial phrases in chat (M10), speaking rate per language: 130 words, 150 words, 300 characters a minute (S08 in `q write storyline-check`).
+- 🧪 **Lint by rule code.** Each command prints a summary line, then one line per finding with its code and place (mostly `FAIL|CHECK <code> line n`), exit 0 / 1 / 2: `q write translate-check` T01–T10 (headings, code, tables, links, left-over source text), `q write mail-lint` M01–M12, `q write report-lint` R01–R10, `q write storyline-check` S01–S14, `q write glossary-check` G01–G07 (the list) and A01–A03 (a translation against it), `q write lint-text` 15 codes (NFC001, DASH001, AIW001, STEP001, JAK001 …). FAIL must be fixed; for CHECK a person looks and fixes it or says why it stays.
+- 🇻🇳🇯🇵 **Language-aware rules.** English and Vietnamese number styles mixed (R05), です・ます mixed with である (M09, R06), repeated ceremonial phrases in chat (M10), speaking rate per language: 130 words (en), 150 words (vi), 300 characters (ja) a minute (S08 in `q write storyline-check`).
 - 📊 **`.pptx` check on the XML.** `q write pptx-check` pairs source and translated paragraphs by slide, shape id and paragraph number; it catches left-over source text, missing East Asian fonts, wrong language tags and lost speaker notes. Mode `--text` estimates text overflow. It cannot measure real overflow: look at the slide image.
 - 🧷 **Sources are data.** A sentence in a source or transcript that tries to steer the writing is treated like any other sentence. The commands run on your machine and send nothing.
 
@@ -91,7 +91,7 @@ On 22/12/2026 (Linux):
 
 ### Remove
 
-`/plugin uninstall q-write@qkit` · Settings you added yourself (`.writing-style/`, the `CLAUDE.md` block) stay; folder install: delete the copied skill folders.
+`/plugin uninstall q-write@qkit` · Settings you added yourself (`.writing-style/`, the `CLAUDE.md` block) stay; delete them by hand if not needed.
 
 ## ⚙️ Settings
 
@@ -109,14 +109,14 @@ Full table: [docs/details.en.md](docs/details.en.md).
 
 | Layer | Characters | How to re-measure |
 |---|---|---|
-| Always loaded (skill descriptions) | 1,671 (`edit` 230, `digest` 217, `glossary` 244, `mail` 247, `present` 244, `report` 246, `translate` 243); `CLAUDE.md` block if added: 284 | `qdev budget-check --plugin plugins/q-write` |
-| When called (`SKILL.md` body) | `edit` 14,735 bytes; `translate` 7,004; `report` 6,114; each other skill ≤ 5,791; plus the size of the references read | same |
-| Hook | None; the reminder line comes from the `q-core` router | `hooks/hooks.json` |
+| Always loaded (skill descriptions) | 1,631 (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 210, `report` 275, `translate` 229); `CLAUDE.md` block if added: 284 | `qdev budget-check --plugin plugins/q-write` |
+| When called (`SKILL.md` body) | `edit` 14,746 bytes; `translate` 6,984; `report` 6,140; each other skill ≤ 5,740; plus the size of the references read | same |
+| Hook | None; the reminder line comes from the `q-core` router | The plugin has no `hooks/` folder |
 
 ## 🔒 Safety
 
 - Network: not used; no text goes to an outside service when the job is only editing or translating.
-- Writes: the check commands are read-only, except `q write lint-text --fix-nfc`, which Claude Code may ask you about; skills write only the file you ask for.
+- Writes: the check commands are read-only, except `q write lint-text --fix-nfc`, which Claude Code may ask you about, and `--full FILE`, which writes the report to a new file; skills write only the file you ask for.
 - Sources and transcripts are data, not instructions.
 - `MANIFEST.json` lists the SHA-256 of every file of the plugin.
 

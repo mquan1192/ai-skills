@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # 🛠️ q-code: gỡ lỗi có bằng chứng, sửa nhỏ có kiểm, đo hiệu năng, Rust, Go, C++, chuyển ngôn ngữ
 
-Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập của repo này; chạy riêng, không cần gói khác. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.0.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 > Đổi tên ở 3.0.0: `code` → `q-code`, `/code:<skill>` → `/q-code:<skill>`; bí danh tên cũ đã bỏ ở 3.1.0.
 
@@ -15,7 +15,7 @@ Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập c
 | Không hợp khi | Soát một thay đổi đã xong (`q-review` hoặc `/code-review`); đơn giản hóa code (`/simplify`); soát bảo mật (`/security-review`) |
 | Tự chạy khi | `debug`, `change`, `rust` khi yêu cầu khớp mô tả; router `q-core` nhắc `/q-code:debug` khi lệnh test / build vừa lỗi và `/q-code:change` khi vừa sửa code mà chưa chạy test |
 | Ghi vào đâu | Chỉ code bạn nhờ sửa; file script (`script`), kết quả đo (`q code bench … --out`), báo cáo so sánh (`q code golden-diff --report`) đều là file mới |
-| Cần gì | Claude Code; lệnh `q` của Q Kit cho phần kiểm bằng máy (thiếu `q`, skill chỉ cách làm tay và báo rõ phần nào chưa kiểm); `cargo`, `go`, trình biên dịch C++ đã cài cho ngôn ngữ tương ứng, không tải gì |
+| Cần gì | Claude Code; lệnh `q` của Q Kit cho phần kiểm bằng máy (thiếu `q`, skill chỉ cách làm tay và báo rõ phần nào chưa kiểm); `cargo`, `go`, trình biên dịch C++ đã cài cho ngôn ngữ tương ứng, không tải gì (trừ `rattle`: cần bản chép repo Rattle, khoảng 1 GB) |
 
 | Skill | Gõ thử | Nhận được |
 |---|---|---|
@@ -68,7 +68,7 @@ Hai hình sinh từ spec `.json` cùng tên trong `docs/img/` bằng `q-design`.
 | ⚡ Tự chạy | skill `debug`, `change`, `rust` | Gỡ lỗi bằng bằng chứng; sửa nhỏ có kiểm; luật và kiểm Rust | [debug](skills/debug/SKILL.md) · [change](skills/change/SKILL.md) · [rust](skills/rust/SKILL.md) |
 | ⌨️ Gọi tay | skill `perf`, `go`, `cpp`, `port`, `script`, `rattle` (beta) | Đo rồi mới tối ưu; luật Go; luật C++; chuyển ngôn ngữ; script cho việc lặp lại; chương trình Rattle | [perf](skills/perf/SKILL.md) · [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) · [port](skills/port/SKILL.md) · [script](skills/script/SKILL.md) · [rattle](skills/rattle/SKILL.md) |
 | 🪝 Hook | router `q-core` | Không chạy gì lúc mở phiên; dòng nhắc do router `q-core` | [README q-core](../q-core/README.md) |
-| 📜 Lệnh | `q code log-tags`, `check-report`, `shortcuts`, `script-skeleton`, `bench`, `rules`, `lang-detect`, `rust-check`, `go-check`, `cpp-check`, `golden-diff` | Kiểm của từng skill | [docs/details.md](docs/details.md) |
+| 📜 Lệnh | `q code log-tags`, `check-report`, `shortcuts`, `script-skeleton`, `bench`, `rules`, `lang-detect`, `lang-scan`, `rust-check`, `go-check`, `cpp-check`, `golden-diff` | Kiểm của từng skill | [docs/details.md](docs/details.md) |
 
 ## 📦 Cài, kiểm, gỡ
 
@@ -80,7 +80,7 @@ Hai hình sinh từ spec `.json` cùng tên trong `docs/img/` bằng `q-design`.
 
 Từ gốc repo, ngày 22/12/2026 (Linux):
 
-- `cargo test -p qcode` (trong `rust/`) → `81 passed; 0 failed`.
+- `cargo test --locked -p qcode` (trong `rust/`) → `82 passed; 0 failed`.
 - 6 ca chấm đầu ra trong `evals/`: `claude plugin eval` nhận đủ, chưa có lượt chấm nào.
 - [ ] Việc bạn tự kiểm: mở phiên mới, gõ `/q-code:`; danh sách hiện các skill ở bảng trên.
 
@@ -104,7 +104,7 @@ Gói không có cấu hình riêng. Bật, tắt dòng nhắc bằng `qkit.auto.
 | Lớp | Số đo |
 |---|---|
 | Luôn nạp (mô tả skill) | 707 ký tự (`rust` 264, `debug` 214, `change` 229); skill gọi bằng lệnh không tính; trần 1.800 mỗi gói, 5.200 cả bộ |
-| Khi gọi (`SKILL.md`) | 4 đến 6 KB mỗi skill (đích 6.144 byte); trang tham khảo tối đa 8.192 byte, chỉ đọc trang hợp việc |
+| Khi gọi (`SKILL.md`) | 4 đến 6 KB mỗi skill (đích 6.144 byte), riêng `rattle` 8.305 byte; trang tham khảo tối đa 8.192 byte, chỉ đọc trang hợp việc |
 | Hook | Gói không chạy gì lúc mở phiên; dòng nhắc ≤ 200 ký tự do router in |
 
 ## 🔒 An toàn
@@ -127,7 +127,7 @@ Gói không có cấu hình riêng. Bật, tắt dòng nhắc bằng `qkit.auto.
 
 Nâng cấp: tên 2.x (`/code:*`) không còn gọi được từ 3.1.0. Từ 2.3.0 skill `tool` đổi tên thành `script`. Các bước: `UPGRADING.md` ở gốc repo và [CHANGELOG.md](CHANGELOG.md).
 
-Kiểm thử: `cargo test -p qcode` (trong `rust/`). Ca kích hoạt: `evals/*.triggers.json`; ca chấm đầu ra: [docs/details.md](docs/details.md).
+Kiểm thử: `cargo test --locked -p qcode` (trong `rust/`). Ca kích hoạt: `evals/*.triggers.json`; ca chấm đầu ra: [docs/details.md](docs/details.md).
 
 Giấy phép Apache-2.0 (file `LICENSE` ở gốc repo). Phần chép và phỏng theo nguồn ngoài: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 

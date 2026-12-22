@@ -13,26 +13,26 @@
    "id": "s12",
    "label": "Steps 1–2: prepare",
    "items": [
-    "1 /kb:search · kb.config.json exists",
-    "2 /writing-style:check · before a document"
+    "1 /q-kb:search · kb.config.json exists",
+    "2 /q-write:edit · before a document"
    ]
   },
   {
    "id": "s36",
    "label": "Steps 3–6: figures, UI",
    "items": [
-    "3 /design:diagram",
-    "4 /design:chart · a CSV / Excel file",
-    "5 /design:web · there is a UI",
-    "6 /design:report · print / PDF"
+    "3 /q-design:diagram",
+    "4 /q-design:chart · a CSV file",
+    "5 /q-design:web · there is a UI",
+    "6 /q-design:print · print / PDF"
    ]
   },
   {
    "id": "s79",
    "label": "Steps 7–9: after writing, editing",
    "items": [
-    "7 /review:design light · document just written",
-    "8 /writing-style:check · file just written",
+    "7 /q-review:design light · document just written",
+    "8 /q-write:edit · file just written",
     "9 update the DD · code edited, module ↔ DD table"
    ]
   },
@@ -40,7 +40,7 @@
    "id": "s10",
    "label": "Step 10: full check",
    "items": [
-    "/review:design · about to go outside"
+    "/q-review:design · about to go outside"
    ]
   },
   {

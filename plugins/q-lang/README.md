@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-lang: quy tắc làm việc cho 9 ngôn ngữ ngoài Rust, Go và C++
 
-Phiên bản 4.0.0 · Apache License 2.0 · 8 skill đã kiểm bằng công cụ thật, `zig` còn beta · Một trong các gói độc lập của bộ Q Kit. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.0.0 · Apache License 2.0 · 8 skill đã kiểm bằng công cụ thật, `zig` còn beta · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
@@ -13,7 +13,7 @@ Phiên bản 4.0.0 · Apache License 2.0 · 8 skill đã kiểm bằng công c�
 | 🚫 Không hợp khi | Code Rust, Go, C++: dùng gói `q-code`. Quy tắc của framework (React, Spring, Laravel, ASP.NET Core, Compose, SwiftUI) nằm ở gói `q-stack` |
 | ⌨️ Tự chạy khi | Không tự chạy. Cả 9 skill chỉ chạy khi bạn gõ lệnh, nên không tốn ngữ cảnh khi bạn không dùng |
 | 💾 Ghi vào đâu | Gói không có script và không tự ghi gì. Claude sửa code theo yêu cầu của bạn như bình thường |
-| 🔧 Cần gì | Claude Code. Công cụ của từng ngôn ngữ (trình biên dịch, lint, test) là của dự án; gói không cài và không tải gì. Lệnh `q` đi kèm `q-core`; thiếu nó, skill vẫn chạy và nói rõ bước nào chưa kiểm |
+| 🔧 Cần gì | Claude Code. Công cụ của từng ngôn ngữ (trình biên dịch, lint, test) là của dự án; gói không cài và không tải gì. Lệnh `q` đi kèm `q-core` (Windows x64, Linux x64); thiếu nó, skill vẫn chạy và nói rõ bước nào chưa kiểm |
 
 ## ⌨️ Bạn gõ gì, nhận được gì
 
@@ -64,9 +64,9 @@ Trước khi sửa code Python, đọc skill /q-lang:python nếu người dùng
 
 ## 📦 Cài, kiểm, gỡ
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén zip của bộ Q Kit; từ GitHub: `<owner>/<repo>`)
-2. `/plugin install q-lang@qkit` (gói không bật sẵn)
-3. Mở phiên mới.
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén zip của bộ Q Kit; từ GitHub: `mquan1192/ai-skills`)
+2. `/plugin install q-lang@qkit`
+3. Mở `/plugin`: nếu gói đang tắt thì bật (`claude plugin enable q-lang@qkit`), rồi mở phiên mới.
 
 ### ✅ Kiểm đã chạy
 
@@ -83,10 +83,10 @@ Trước khi sửa code Python, đọc skill /q-lang:python nếu người dùng
 
 ## 📏 Chi phí ngữ cảnh
 
-| Lớp | Số ký tự | Cách đo lại |
+| Lớp | Độ lớn | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 0 (cả 9 skill đặt `disable-model-invocation: true`) | `q lab skill-lint plugins/q-lang` in số ký tự mô tả mà model được gọi |
-| Khi gõ lệnh (cả file `SKILL.md`) | từ 5.339 đến 6.135 byte mỗi skill | `wc -c plugins/q-lang/skills/*/SKILL.md` |
+| Khi gõ lệnh (cả file `SKILL.md`) | từ 5.348 đến 6.091 byte mỗi skill | `wc -c plugins/q-lang/skills/*/SKILL.md` |
 | Khi viết hoặc soát code | thêm từ 5.480 đến 8.186 byte mỗi file | `wc -c plugins/q-lang/skills/*/references/*.md` |
 | Hook | Không có hook | |
 

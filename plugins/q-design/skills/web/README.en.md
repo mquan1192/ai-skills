@@ -6,7 +6,7 @@ A skill of the `q-design` plugin. Paths in this README are relative to the skill
 
 ## 1. What it does, when to use it
 
-Without guidance, Claude tends to build interfaces that look alike: oversized cards, too much blur, faint text in dark mode, animation everywhere (plugin README). The `web` skill gives Claude a short workflow: read the project first, change only what was asked, then check both themes, small screens, keyboard use and reduced motion before reporting done. The project's design system and business logic stay as they are.
+Without guidance, Claude tends to build interfaces that look alike: oversized cards, too much blur, faint text in dark mode, animation everywhere. The `web` skill gives Claude a short workflow: read the project first, change only what was asked, then check both themes, small screens, keyboard use and reduced motion before reporting done. The project's design system and business logic stay as they are.
 
 Use it for: dashboards, app screens, landing pages; light / dark themes; responsive layouts; effects, glass and motion; UI audits.
 Do not use it for: printed reports / PDF (the `print` skill of the same plugin); framework behaviour such as server rendering, state and data loading (`/q-stack:frontend`); backend logic or data models; copywriting without UI work.
@@ -21,7 +21,7 @@ Trigger examples (`plugins/q-design/evals/web.triggers.json`):
 | Plugin | `/q-design:web [design\|audit\|improve\|motion\|effects\|theme\|responsive\|polish\|harden] [scope]` |
 | Folder install | `/design-web …` (skill in `.claude/skills/design-web/`) |
 
-Command examples (plugin README): `/q-design:web audit the orders table` (lists problems with evidence, no code change) · `/q-design:web responsive fix overflow at 390 px` · `/q-design:web theme fix modal contrast in dark mode`.
+Command examples: `/q-design:web audit the orders table` (lists problems with evidence, no code change) · `/q-design:web responsive fix overflow at 390 px` · `/q-design:web theme fix modal contrast in dark mode`.
 
 ## 2. How it works
 
@@ -61,7 +61,7 @@ Input: the project's frontend code, its tokens and design notes. Output: changes
 
 | Part | Detail | Source |
 |---|---|---|
-| Skill documents | `SKILL.md` + 28 files in `references/`, 11 in `patterns/`; 71 files in the skill folder in all | `plugins/q-design/README.en.md` |
+| Skill documents | `SKILL.md` + 28 files in `references/`, 11 in `patterns/`; 68 files in the skill folder in all | the skill folder |
 | Starter tokens (PROPOSED) | `tokens/`: `design-tokens.css` (CSS custom properties `--q-*`), `light.json`, `dark.json`, `semantic.json`, `motion.json`, `effects.json` / `effects.css`, `landing.css` | `tokens/` |
 | Examples | `examples/`: dashboard, landing and effects demos (HTML / CSS / JS), the theme controller `theme.js` (light / dark / system, saved in `localStorage`), `Sidebar.tsx`, `integration.md` (framework adapters) | `examples/` |
 | `q design ui-lint` | Static linter for `.css .html .htm .jsx .tsx .js .mjs .ts`; regex plus a light CSS reader, not a browser | the `q` command of Q Kit |
@@ -88,12 +88,12 @@ Needs: Claude Code and the `q` command of Q Kit. Install the plugin: `/plugin ma
 
 Check after installing: type `/` and look for `q-design:web`; type `/q-design:web audit <css file or folder>` → Claude runs `q design ui-lint` and lists findings as `file:line QLnn`.
 
-**With the other plugins**: the plugin calls and imports no other plugin's code. With `q-write` installed, UI wording is decided by that plugin. The print tokens of `print` are copied from the light palette of `web`; a test keeps them equal. The CSS class prefix `q-fx-*` and the custom properties `--q-*` are names in your own code, so they stay the same across versions.
+**With the other plugins**: apart from the `q` command of `q-core` (installed automatically), the skill needs no other plugin. With `q-write` installed, UI wording is decided by that plugin. The print tokens of `print` are copied from the light palette of `web`. The CSS class prefix `q-fx-*` and the custom properties `--q-*` are names in your own code, so they stay the same across versions.
 
 ## 6. Configuration, limits, troubleshooting, tests
 
 ### Configuration
-The plugin has no key of its own for this skill. `.qkit.json` at the project root: `mode` (`team` changes nothing), `language` (only the installer's message language), `approver` (not used yet). Project design rules live in the design contract file (`examples/DESIGN-CONTRACT.template.md`), not in configuration.
+The plugin has no key of its own for this skill. `.qkit.json` at the project root: `language` is the language of the installer's messages; `mode` and `approver` do not affect this skill. Project design rules live in the design contract file (`examples/DESIGN-CONTRACT.template.md`), not in configuration.
 
 ### Limits (`plugins/q-design/docs/limitations.md`)
 - All starter tokens, hover / focus / pressed values and all landing values are PROPOSED. Glass, blur and loop limits in `references/performance.md` are INFERRED starting points.

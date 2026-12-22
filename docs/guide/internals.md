@@ -18,6 +18,12 @@ Một trang của [README](../../README.md) Q Kit.
 | doctor | Kiểm chỉ đọc: file chương trình, cấu hình, bản cài kiểu thư mục, liên kết giữa các gói, cài trùng | `rust/crates/qhook/src/doctor.rs` |
 | `qdev check` | Một lệnh chạy mọi bước kiểm của repo trước khi commit; chỉ dành cho người bảo trì | `rust/crates/qdev` |
 
+## Các gói và skill
+
+![Q Kit: 13 gói xếp thành ba nhóm: lõi, làm việc hằng ngày, tắt mặc định; nét đứt là liên kết giữa các gói](../img/h1-plugins.vi.svg)
+
+![Biểu đồ cột chồng: số skill theo gói, chia skill tự gọi và skill chỉ gõ tay](../img/h12-skills.vi.svg)
+
 ## Các kỹ thuật khó
 
 File nguồn trong ngoặc.

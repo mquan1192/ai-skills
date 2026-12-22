@@ -2,7 +2,7 @@
 
 # present: build a talk, slide content and speaker notes
 
-Plugin `q-write` · since version 3.0.1 · called by the model or typed by the user · works the same in `solo` and `team`
+Plugin `q-write` · since version 3.0.1 · called by the model or typed by the user · works the same in `solo` and `multi`
 
 ## 1. What the skill does, when to use it
 
@@ -23,7 +23,7 @@ Examples (from `evals/present.triggers.json`):
 
 | Install | Call |
 |---|---|
-| Plugin (`/plugin install q-write@qkit`) | `/q-write:present outline \| slides \| notes \| audit [file]` |
+| Plugin (`/plugin install q-write@qkit`) | `/q-write:present outline \| slides \| notes \| audit [file] [--minutes N]` |
 
 ## 2. How it works
 
@@ -40,7 +40,7 @@ Only the reference files of the chosen mode are read: `storyline.md`, `headlines
 
 `q write storyline-check` (local, writes nothing) checks 14 rules S01–S14: no slide,
 no headline, a topic-label headline, a long headline, missing notes, more than 6 bullets, placeholders (TODO), notes
-longer than the slot, method labels (SCQA) on a slide, slide numbering, duplicate headlines, a number without
+longer than the slot, method labels (SCQA) on a slide, slide numbering, duplicate headlines, an unknown `Role:`, a number without
 `Source:`, a change without a comparison point (idea from unslop, CC BY 4.0). Exit code 1 when there is a FAIL.
 
 ## 4. Tests

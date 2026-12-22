@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-motion: hoạt hình web bằng GSAP, an toàn và kiểm được bằng máy
 
-Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập của bộ Q Kit. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Gói mới ở 3.0.0, **tắt mặc định**: bật khi cần.
+Phiên bản 4.0.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Gói mới ở 3.0.0, **tắt mặc định**: bật khi cần.
 
 ## 🪪 Phiếu gói
 
@@ -13,14 +13,14 @@ Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập c
 | 🚫 Không hợp khi | Hiệu ứng CSS đơn giản hoặc quyết định thiết kế giao diện: dùng `/q-design:web` |
 | ⌨️ Tự chạy khi | Không tự chạy. Skill `gsap` chỉ chạy khi bạn gõ `/q-motion:gsap`, nên không tốn ngữ cảnh khi không dùng |
 | 💾 Ghi vào đâu | Không ghi gì (lint chỉ đọc file) |
-| 🧰 Cần gì | Claude Code, lệnh `q` của Q Kit 4.0; gsap đã cài trong dự án của bạn. Lint không cần Python hay Node |
+| 🧰 Cần gì | Claude Code và lệnh `q` của gói q-core (Windows x64, Linux x64); thiếu `q` thì skill kiểm bằng mắt và nói rõ kiểm nào chưa chạy. gsap đã cài trong dự án của bạn. Lint không cần Python hay Node |
 
 | Skill | Gõ thử | Nhận được gì |
 |---|---|---|
 | `gsap` | `/q-motion:gsap audit src/Hero.jsx` | Kết quả lint, mỗi dòng được giải thích và sửa |
 | `gsap` | `/q-motion:gsap scroll` | Cảnh cuộn trang có `registerPlugin`, giảm chuyển động, dọn dẹp |
 
-Đổi tên ở 3.0.0: gói mới, không có tên cũ.
+Gói mới từ 3.0.1, không có tên cũ.
 
 ## ⌨️ Bạn gõ gì, nhận được gì
 
@@ -36,7 +36,7 @@ Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập c
 
 **Luồng:** đọc dự án (framework, cách cài gsap, token chuyển động) → viết phần nhỏ nhất theo `references/` → luôn thêm giảm chuyển động và dọn dẹp → chạy lint → bàn giao kèm phần chưa đo.
 
-**Công nghệ:** lint là lệnh `q motion gsap-lint` của chương trình `q`. Lệnh chỉ đọc file (`.js .jsx .ts .tsx .mjs .html .htm .vue .svelte`), không chạy trang, không ra mạng. Chỉ một test phụ dùng Node (xem phần kiểm).
+**Công nghệ:** lint là lệnh `q motion gsap-lint` của chương trình `q`. Lệnh chỉ đọc file (`.js .jsx .ts .tsx .mjs .html .htm .vue .svelte`), không chạy trang, không ra mạng.
 
 **Kỹ thuật khó trong lint:**
 
@@ -72,9 +72,9 @@ Giới hạn thiết kế của lint: kiểm theo mẫu chữ, từng file. G06 
 
 ## 📦 Cài, kiểm, gỡ
 
-1. `/plugin marketplace add <thư mục bộ>`
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén zip của bộ Q Kit; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-motion@qkit`
-3. Bật gói (tắt mặc định), rồi mở phiên mới.
+3. Mở `/plugin`: nếu gói đang tắt thì bật (`claude plugin enable q-motion@qkit`), rồi mở phiên mới.
 
 ### ✅ Kiểm đã chạy
 
@@ -88,10 +88,10 @@ Trong `rust/`: `cargo test --locked -p qopt` → 74 test đạt (chung cho `q-la
 
 ## 📏 Chi phí ngữ cảnh
 
-| Lớp | Ký tự | Đo lại thế nào |
+| Lớp | Độ lớn | Đo lại thế nào |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 0 (skill đặt `disable-model-invocation: true`) | `qdev budget-check` |
-| Khi gọi skill (`SKILL.md`) | khoảng 5.700 | `wc -c plugins/q-motion/skills/gsap/SKILL.md` |
+| Khi gọi skill (`SKILL.md`) | khoảng 5.600 byte | `wc -c plugins/q-motion/skills/gsap/SKILL.md` |
 
 Các file `references/` chỉ nạp khi chế độ cần tới.
 

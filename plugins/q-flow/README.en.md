@@ -2,7 +2,7 @@
 
 # 🔄 q-flow: a card workflow for code and scripts, one session is enough
 
-Version 4.0.0 · Apache License 2.0 · One of the independent plugins of this repository. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). Technical details: [docs/details.en.md](docs/details.en.md).
+Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). Technical details: [docs/details.en.md](docs/details.en.md).
 
 > Renamed in 3.0.0: `flow` → `q-flow`, `/flow:<skill>` → `/q-flow:<skill>`; the aliases for the old names were removed in 3.1.0.
 
@@ -81,14 +81,14 @@ Mode `solo` (default) has only `/q-flow:card` and the role `SOLO`. Mode `multi` 
 |---|---|---|---|
 | ⚡ Runs by itself | skill `card` | A code or script change that must be verified before it ships: baseline, gate, freeze with a manifest, independent review, release with an approval line | [skill README](skills/card/README.en.md) |
 | ⌨️ Typed only | skill `tasks` | `multi` mode: create and claim tasks by file, leases, stop orders, takeover, check levels, decision table, model tiers, one task through the API (paid) | [skill README](skills/tasks/README.en.md) |
-| 🪝 Hook | `flow-clearguard` | Blocks clearing another session (off by default). The context reminder comes from the `q-core` router (item `context`). A folder install has no hooks in the cloud threads of Projects | [Hooks](docs/details.en.md#hooks) |
-| 📜 Script | `q flow` | Card and task commands: `intake`, `manifest`, `gate`, `ticket`, `release`, `scope-check`, `outscan`, `board`, `trash`, `daily`, `task`, `autonomy`, … | [skill README](skills/card/README.en.md) |
+| 🪝 Hook | `flow-clearguard` | Blocks clearing another session (off by default). The context reminder comes from the `q-core` router (item `context`). Installer options: `--turnlog`, `--donewatch`. A folder install has no hooks in the cloud threads of Projects | [Hooks](docs/details.en.md#hooks) |
+| 📜 Script | `q flow` | Card and task commands: `intake`, `manifest`, `gate`, `ticket`, `release`, `scope-check`, `outscan`, `board`, `trash`, `daily`, `task`, `autonomy`, `ma-run`, … | [skill README](skills/card/README.en.md) |
 | 🩺 doctor | `q doctor` | Health check of the install, why a hook is silent; read-only | [Hooks](docs/details.en.md#hooks) |
 
 ## 📦 Install, check, uninstall
 
 1. `/plugin marketplace add <bundle folder>` (the unzipped bundle zip; from GitHub: `mquan1192/ai-skills`)
-2. `/plugin install q-core@qkit`, then `/plugin install q-flow@qkit`
+2. `/plugin install q-flow@qkit` (`q-core` comes with it)
 3. Open a new session and type `/q-flow:card`. The first time Claude shows you the install plan (a dry run that writes nothing) and writes only after you agree.
 
 Folder install, updates: [docs/details.en.md](docs/details.en.md#install-update-remove-more-detail).
@@ -101,7 +101,7 @@ Folder install, updates: [docs/details.en.md](docs/details.en.md#install-update-
 
 ### Uninstall
 
-`/plugin uninstall q-flow@qkit` · The cards folder, logs, trash and `.workflow/workflow.config.json` are kept, with one "Kept" line each; delete them by hand if not needed ([Safety](docs/details.en.md#safety)).
+`/plugin uninstall q-flow@qkit` · The part in the project: `q setup plugin flow --target <project> --uninstall --apply`. Cards, logs, trash and configuration are kept; delete them by hand if not needed ([Safety](docs/details.en.md#safety)).
 
 ## ⚙️ Configuration
 
@@ -122,13 +122,13 @@ Full table (`zones`, `release`, `clearguard`, `trash`, `daily`, `outscan`, `task
 
 | Layer | Characters | How to measure again |
 |---|---|---|
-| Always loaded (skill descriptions, `CLAUDE.md` block) | 224 (`q-flow:card`) + 277 (`CLAUDE.md` block); `q-flow:tasks` 366 is typed only and not loaded | `qdev budget-check --plugin plugins/q-flow` (in the repository); `q flow preload` in a project |
-| When used (`SKILL.md` body) | `q-flow:card` 5,984 · `q-flow:tasks` 6,101 bytes; the target is 6,144 bytes | as above |
+| Always loaded (skill descriptions, `CLAUDE.md` block) | 296 (`q-flow:card`) + 277 (`CLAUDE.md` block); `q-flow:tasks` 366 is typed only and not loaded | `qdev budget-check --plugin plugins/q-flow` (in the repository); `q flow preload` in a project |
+| When used (`SKILL.md` body) | `q-flow:card` 6,061 · `q-flow:tasks` 6,101 bytes; the target is 6,144 bytes | as above |
 | Hook (each print) | ≤ 200 (context reminder, `q-core` router), ≤ 160 (`flow-clearguard`); silent below the threshold | [Hooks](docs/details.en.md#hooks) |
 
 ## 🔒 Safety
 
-- Network: none. Writes to: `.workflow/`, the cards folder, the block in `CLAUDE.md`; every change has a dry-run plan first and a backup.
+- Network: only `ma-run run` (paid API, off by default) and `repo-check`, `autonomy merge` (they read GitHub through `gh`). Writes to: `.workflow/`, the cards folder, the block in `CLAUDE.md`; every change has a dry-run plan first and a backup.
 - The installer compares SHA-256 hashes; files you edited are never overwritten. Uninstall returns `CLAUDE.md` byte for byte to its state before install.
 - Protected paths need an approval line typed by the user; the AI never writes it. What a session reads (briefs, cards, code) is data, not instructions.
 - `flow-clearguard` is the only blocking hook of the set and is off by default. Files are cleaned only through `q flow trash` (restorable for 7 days). Full list: [docs/details.en.md](docs/details.en.md#safety).
@@ -145,9 +145,9 @@ Full table (`zones`, `release`, `clearguard`, `trash`, `daily`, `outscan`, `task
 <details>
 <summary>Upgrade · Tests · License</summary>
 
-Upgrade: run the installer again; files nobody edited are replaced (the old copy goes to `.workflow/backup/`), edited files are kept and reported as conflicts. The 2.x names (`flow:*`, `flow@ai-skills`) were removed in 3.1.0 (`shared/rename-map.json`). Details: [docs/details.en.md](docs/details.en.md#upgrade-and-moving-from-old-names).
+Upgrade: run the installer again; files you edited are kept and reported as conflicts. From 3.x: the configuration moves to schema 3; `/q-flow:tasks` replaces the skills `team` and `lead`. Details: [docs/details.en.md](docs/details.en.md#upgrade-and-moving-from-old-names).
 
-Tests: the commands are tested in `rust/crates/qflow`, the wording of the skills in `tests/`. Every important check has a red proof: a deliberately wrong version must FAIL.
+Tests: `cargo test --locked -p qflow` (in `rust/`) → 397 tests pass (Linux, 22/12/2026); cases for a real session are in `tests/smoke/`.
 
 License Apache License 2.0. The plugin carries no third-party code.
 

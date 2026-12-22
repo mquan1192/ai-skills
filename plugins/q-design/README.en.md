@@ -2,7 +2,7 @@
 
 # 🎨 q-design: web interfaces, printed reports, slides, charts and diagrams, with a clear method
 
-Version 4.0.0 · Apache License 2.0 · An independent plugin of Q Kit. Overview of the whole set: [root README](../../README.en.md).
+Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
@@ -24,7 +24,7 @@ This plugin handles the visible part of a document: interface, printed page, sli
 | Boundaries | `web` is every interface, `liquid-glass` runs only when you name the effect · `print` is page layout, `q-write:report` is wording · `deck` is the slide file, `q-write:present` is the spoken line · `chart` is numbers, `diagram` is boxes and arrows · framework behaviour (server rendering, state, data loading) belongs to `/q-stack:frontend` |
 | Runs by itself when | A skill runs when the request matches its description (`extract` only by hand). The reminder for `/q-design:chart`, `/q-design:diagram` when you mention a chart or diagram comes from the `q-core` router |
 | Writes to | Only the files it is given (`--out`, the target PDF); a folder install also writes `.claude/skills/design-*/` and `.design/` |
-| Needs | Claude Code and the `q` command (it comes with the `q-core` plugin; without `q` the skill says what was not checked and how to look by eye); PDF and slides need Edge, Chrome or Chromium installed; `extract` needs Node and `playwright-cli`, which you install yourself |
+| Needs | Claude Code and the `q` command (it comes with the `q-core` plugin; without `q` the skill says what was not checked and how to look by eye); PDF and slides need Edge, Chrome or Chromium installed; `extract` needs Node and `playwright-cli`, which you install yourself; its `--theme` option also needs Python 3 |
 
 ## ⌨️ What you type, what you get
 
@@ -89,7 +89,7 @@ Details: [web skill README](skills/web/README.en.md), [print skill README](skill
 
 - [ ] In a new session, type `/`; you see `q-design:web`, `q-design:liquid-glass`, `q-design:print`, `q-design:deck`, `q-design:chart`, `q-design:diagram`, `q-design:extract`.
 - [ ] `q design diagram --example flow` prints a sample JSON spec.
-- [ ] The three templates of `print` and `deck` were printed with Chromium on Linux with Vietnamese, Japanese and English text and every page was looked at (22/12/2026).
+- [x] The three templates of `print` and `deck` were printed with Chromium on Linux with Vietnamese, Japanese and English text and every page was looked at (22/12/2026).
 - [x] In `rust/`: `cargo test --locked -p qdesign` → 75 tests pass (Linux, 22/12/2026).
 
 ### Remove
@@ -102,8 +102,8 @@ Renamed in 3.0.0: plugin `design` → `q-design`; `design:report` → `q-design:
 
 | Layer | Characters | How to measure again |
 |---|---|---|
-| Always loaded (skill descriptions) | 1,420 (`web` 241, `liquid-glass` 229, `print` 250, `deck` 270, `chart` 234, `diagram` 196); `extract` is typed by hand, not counted | `qdev budget-check --plugin plugins/q-design` (in the repo; measured 22/12/2026) |
-| When called (`SKILL.md` file) | `web` 6,137 bytes · `print` 6,092 · `deck` 5,437 · `chart` 4,956 · `extract` 5,379 · `diagram` 5,866 · `liquid-glass` 4,927 | as above |
+| Always loaded (skill descriptions) | 1,284 (`web` 235, `liquid-glass` 192, `print` 237, `deck` 259, `chart` 172, `diagram` 189); `extract` is typed by hand, not counted | `qdev budget-check --plugin plugins/q-design` (in the repo; measured 22/12/2026) |
+| When called (`SKILL.md` file) | `web` 6,127 bytes · `print` 6,075 · `deck` 5,408 · `chart` 4,894 · `extract` 5,379 · `diagram` 5,877 · `liquid-glass` 4,880 | `wc -c` |
 | Hook | Prints nothing | as above |
 
 ## 🔒 Safety
@@ -126,9 +126,9 @@ Renamed in 3.0.0: plugin `design` → `q-design`; `design:report` → `q-design:
 <details>
 <summary>Upgrade · Tests · Licence</summary>
 
-Upgrading from version 2 or earlier: `q setup migrate --target <project folder>` (dry run, then add `--apply`). Full guide: [docs/details.en.md](docs/details.en.md).
+Upgrade: for a plugin install `claude plugin update q-design@qkit`; for a folder install run `q setup plugin design` again. Versions 1 and 2.0.x go to 2.3.1 first: [UPGRADING](../../UPGRADING.en.md).
 
-The tests are in `tests/`, the trigger cases in `evals/`.
+The tests of the commands are in `rust/crates/qdesign`, the cases for a real session in `tests/smoke/`, the trigger cases in `evals/`.
 
 Apache License 2.0 (file `LICENSE` at the repo root). Sources of ideas: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 

@@ -2,7 +2,7 @@
 
 # digest: summarize documents, compare two versions, write meeting minutes
 
-Plugin `q-write` · added in version 2.1.0 · skill invoked by the model or typed by the user · works the same in `solo` and `team`
+Plugin `q-write` · added in version 2.1.0 · skill invoked by the model or typed by the user · works the same in `solo` and `multi`
 
 ## 1. What the skill does, when to use it
 
@@ -26,7 +26,7 @@ marked as an inference; where sources disagree, the conflict is shown and no sid
 | Plugin (`/plugin install q-write@qkit`) | `/q-write:digest summary \| compare \| minutes [file…]` |
 | Folder install | The plugin has no folder install; install it as a plugin (section 5) |
 
-Examples from the plugin README: `/q-write:digest summary docs/*.md`,
+More examples: `/q-write:digest summary docs/*.md`,
 `/q-write:digest compare spec_v1.md spec_v2.md`, `/q-write:digest minutes transcript.txt`.
 
 ## 2. How it works
@@ -43,7 +43,7 @@ flowchart TD
     M --> R
 ```
 
-Only the reference file of the chosen mode is read (`summary.md`, `compare.md` about 1.1 KB; `minutes.md` 4,394 bytes).
+Only the reference file of the chosen mode is read (`summary.md`, `compare.md` about 1.1 KB; `minutes.md` 4,399 bytes).
 
 **Rules for every mode** (`SKILL.md`):
 
@@ -77,8 +77,8 @@ listed; empty sections are left out. When the result is a text file, `q write fa
 
 ## 3. Technologies used
 
-- The skill is Markdown: `skills/digest/SKILL.md` (3,751 bytes) and 3 reference files `summary.md`, `compare.md`,
-  `minutes.md` (1,113, 1,173 and 4,394 bytes). The skill has no hook of its own; the machine check is
+- The skill is Markdown: `skills/digest/SKILL.md` (3,766 bytes) and 3 reference files `summary.md`, `compare.md`,
+  `minutes.md` (1,113, 1,173 and 4,399 bytes). The skill has no hook of its own; the machine check is
   `q write fact-check --mode summary`.
 - Source files (Markdown, Word, PDF, transcripts) are read with Claude Code's own file tools; the skill ships no format
   converter. Inference: which formats can be read depends on the Claude Code session's tools, not on the plugin.
@@ -95,8 +95,8 @@ listed; empty sections are left out. When the result is a text file, `q write fa
   belongs to `edit`, not to `digest`.
 - **Project-neutral.** `SKILL.md` and the reference files do not
   name `kb/`, `CLAUDE.md`, `in/`, `out/` or a `q-doc-…` skill.
-- **Context cost** (plugin README): the description always loaded is 217 characters; when used, `SKILL.md` adds 3,751
-  bytes plus one reference file of at most 4,394 bytes.
+- **Context cost** (plugin README): the description always loaded is 229 characters; when used, `SKILL.md` adds 3,766
+  bytes plus one reference file of at most 4,399 bytes.
 
 ## 5. Install
 
@@ -108,7 +108,7 @@ listed; empty sections are left out. When the result is a text file, `q write fa
 
 The plugin writes nothing into the project; the skill needs no configuration of its own.
 
-**With the other plugins.** No dependency. The output language follows rule 8 of the skill (the language the user asks
+**With the other plugins.** Needs only `q-core`, which Claude Code installs with it. The output language follows rule 8 of the skill (the language the user asks
 for, else the main language of the sources), not the `language` key.
 
 **From version 1.** `shared/rename-map.json` has no row for `digest`: the skill is new in 2.1.0 and has no old name to

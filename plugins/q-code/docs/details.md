@@ -15,6 +15,7 @@ Các lệnh là phần `q code` của chương trình `q`, không dùng mạng. 
 | `q code shortcuts` | Liệt kê các chú thích `shortcut: <việc bỏ qua và lý do>` dạng `đường-dẫn:dòng: nội dung` | Có chú thích `shortcut:` không ghi lý do |
 | `q code script-skeleton` | `new <tên>.py --kind read\|write` ghi khung script đã theo hợp đồng (thêm `--apply` để ghi); `check` kiểm năm điểm của hợp đồng trên một script Python | `check` có dòng `FAIL` |
 | `q code bench` | `pair` chạy bản cũ và bản mới xen kẽ; `run` đo một lệnh; `compare` so hai file kết quả; `top` rút các điểm nóng từ kết quả của profiler | Bản mới chậm hơn quá ngưỡng, hoặc lệnh được đo bị lỗi |
+| `q code lang-scan` | Quét file, thư mục hoặc bản vá theo bộ luật của một ngôn ngữ, in chỗ cần đọc lại; `--lint --apply` chạy thêm công cụ lint | Xem `q code lang-scan --help` |
 | `q code rules`, `q code lang-detect` | In luật của một ngôn ngữ theo nhóm; tìm ngôn ngữ, phiên bản, công cụ của dự án | (không dùng) |
 | `q code rust-check`, `go-check`, `cpp-check` | Chạy các bước kiểm của ngôn ngữ theo thứ tự; `--apply` mới chạy | Một bước hỏng |
 | `q code golden-diff` | Chạy bản gốc và bản chuyển trên cùng đầu vào rồi so | Có khác biệt |

@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # 🎨 q-design: giao diện web, báo cáo in, slide, biểu đồ và sơ đồ, theo một quy trình rõ ràng
 
-Phiên bản 4.0.0 · Apache License 2.0 · Một gói độc lập của Q Kit. Tổng quan cả bộ: [README gốc](../../README.md).
+Phiên bản 4.0.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
@@ -24,7 +24,7 @@ Gói làm phần nhìn thấy được của một tài liệu: giao diện, tra
 | Ranh giới | `web` lo mọi giao diện, `liquid-glass` chỉ chạy khi bạn gọi đúng tên hiệu ứng · `print` lo dàn trang, `q-write:report` lo lời văn · `deck` lo file slide, `q-write:present` lo mạch nói · `chart` lo số liệu, `diagram` lo sơ đồ · hành vi của framework (render phía server, state, tải dữ liệu) thuộc `/q-stack:frontend` |
 | Tự chạy khi | Skill tự chạy khi yêu cầu khớp mô tả (trừ `extract`, chỉ gõ tay). Nhắc `/q-design:chart`, `/q-design:diagram` khi bạn nói tới biểu đồ, sơ đồ: do router của `q-core` |
 | Ghi vào đâu | Chỉ file được chỉ định (`--out`, file PDF đích); cài kiểu thư mục còn ghi `.claude/skills/design-*/` và `.design/` |
-| Cần gì | Claude Code và lệnh `q` (đi cùng gói `q-core`; thiếu `q` thì skill nói rõ phần nào chưa kiểm và cách soát bằng mắt); PDF và slide cần Edge, Chrome hoặc Chromium đã cài; `extract` cần Node và `playwright-cli` do bạn tự cài |
+| Cần gì | Claude Code và lệnh `q` (đi cùng gói `q-core`; thiếu `q` thì skill nói rõ phần nào chưa kiểm và cách soát bằng mắt); PDF và slide cần Edge, Chrome hoặc Chromium đã cài; `extract` cần Node và `playwright-cli` do bạn tự cài (`--theme`: thêm Python 3) |
 
 ## ⌨️ Bạn gõ gì, nhận được gì
 
@@ -89,7 +89,7 @@ Chi tiết: [README skill web](skills/web/README.md), [README skill print](skill
 
 - [ ] Trong phiên mới, gõ `/`; có `q-design:web`, `q-design:liquid-glass`, `q-design:print`, `q-design:deck`, `q-design:chart`, `q-design:diagram`, `q-design:extract`.
 - [ ] `q design diagram --example flow` in một spec JSON mẫu.
-- [ ] Ba mẫu của `print` và `deck` đã in thật bằng Chromium trên Linux với chữ Việt, Nhật, Anh rồi xem từng trang (22/12/2026).
+- [x] Ba mẫu của `print` và `deck` đã in thật bằng Chromium trên Linux với chữ Việt, Nhật, Anh rồi xem từng trang (22/12/2026).
 - [x] Trong `rust/`: `cargo test --locked -p qdesign` → 75 test đạt (Linux, 22/12/2026).
 
 ### Gỡ
@@ -102,8 +102,8 @@ Chi tiết: [README skill web](skills/web/README.md), [README skill print](skill
 
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
-| Luôn nạp (mô tả skill) | 1.420 (`web` 241, `liquid-glass` 229, `print` 250, `deck` 270, `chart` 234, `diagram` 196); `extract` gõ tay, không tính | `qdev budget-check --plugin plugins/q-design` (trong repo; đo 22/12/2026) |
-| Khi gọi (file `SKILL.md`) | `web` 6.137 byte · `print` 6.092 · `deck` 5.437 · `chart` 4.956 · `extract` 5.379 · `diagram` 5.866 · `liquid-glass` 4.927 | như trên |
+| Luôn nạp (mô tả skill) | 1.284 (`web` 235, `liquid-glass` 192, `print` 237, `deck` 259, `chart` 172, `diagram` 189); `extract` gõ tay, không tính | `qdev budget-check --plugin plugins/q-design` (trong repo; đo 22/12/2026) |
+| Khi gọi (file `SKILL.md`) | `web` 6.127 byte · `print` 6.075 · `deck` 5.408 · `chart` 4.894 · `extract` 5.379 · `diagram` 5.877 · `liquid-glass` 4.880 | `wc -c` |
 | Hook | Không in gì | như trên |
 
 ## 🔒 An toàn
@@ -126,9 +126,9 @@ Chi tiết: [README skill web](skills/web/README.md), [README skill print](skill
 <details>
 <summary>Nâng cấp · Kiểm thử · Giấy phép</summary>
 
-Nâng cấp từ bản 2 trở về trước: `q setup migrate --target <thư mục dự án>` (chạy thử, rồi thêm `--apply`). Chi tiết: [docs/details.md](docs/details.md).
+Nâng cấp: `claude plugin update q-design@qkit`; cài kiểu thư mục: chạy lại `q setup plugin design`. Bản 1 và 2.0.x lên 2.3.1 trước: [UPGRADING](../../UPGRADING.md).
 
-Kiểm thử của gói nằm ở `tests/`, ca kích hoạt ở `evals/`.
+Test của lệnh: `rust/crates/qdesign`; ca thử phiên thật: `tests/smoke/`; ca kích hoạt: `evals/`.
 
 Apache License 2.0 (file `LICENSE` ở gốc repo). Nguồn ý tưởng: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 

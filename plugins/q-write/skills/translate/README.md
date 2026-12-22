@@ -3,7 +3,7 @@ Tiếng Việt · [English](README.en.md)
 # translate: dịch Việt, Nhật, Anh
 
 Gói `q-write` · có từ phiên bản 3.0.1 (trước đó là chế độ Translate của `check`) · skill do mô hình tự gọi hoặc
-người dùng gõ · chạy như nhau ở `solo` và `team`
+người dùng gõ · chạy như nhau ở `solo` và `multi`
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -15,7 +15,7 @@ mới là việc của `mail`; lập bảng thuật ngữ là việc của `glos
 `evals/translate.triggers.json`):
 
 - "Dịch cả file docs/huong-dan-cai-dat.docx sang tiếng Nhật, giữ nguyên các bảng và câu lệnh."
-- "Translate this README intro into Japanese, natural tone, keep the technical terms in English."
+- "Translate the getting-started section of our docs into Japanese; keep product names and commands in English."
 - "このリリースノートを英語に翻訳してください。"
 
 | Cách cài | Lệnh gọi |
@@ -39,8 +39,8 @@ File tham chiếu: `translation-tone.md`, `translation-check.md`, `translate-fil
 
 `q write translate-check` (chạy trên máy, không ghi file) so bản dịch với nguồn theo 10 luật
 T01–T10: tiêu đề, khối code, bảng, liên kết, code trong dòng (FAIL); số mục danh sách, chữ ngôn ngữ nguồn còn sót, dấu
-`[??` chưa xử lý, dấu câu nửa khổ trong tiếng Nhật, bản dịch ngắn bất thường, đoạn tiếng Anh còn sót T07b (CHECK). Số, ngày, tên do `q write fact-check`
-của `edit` kiểm: mã thoát 0, hoặc mỗi dòng còn lại được giải thích là giá trị bằng nhau (`三百 = 300`); thuật ngữ do `q write glossary-check apply` của `glossary` kiểm.
+`[??` chưa xử lý, dấu câu nửa khổ trong tiếng Nhật, bản dịch ngắn bất thường, đoạn tiếng Anh còn sót T07b (CHECK). Số, ngày, mã do `q write fact-check`
+của `edit` kiểm (tên: xem bằng mắt): mã thoát 0, hoặc mỗi dòng còn lại được giải thích là giá trị bằng nhau (`三百 = 300`); thuật ngữ do `q write glossary-check apply` của `glossary` kiểm; file `.pptx` đã dịch do `q write pptx-check` kiểm.
 
 ## 4. Kiểm thử
 

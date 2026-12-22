@@ -82,10 +82,10 @@ Three subcommands of `q` (it comes with the `q-core` plugin), run from the proje
 
 ## 5. Install
 
-Needs: Claude Code, the `q-core` plugin (it holds the `q` command), and Edge, Chrome or Chromium for the PDF.
+Needs: Claude Code, the `q-core` plugin (it holds the `q` command and is installed automatically), and Edge, Chrome or Chromium for the PDF.
 
 1. `/plugin marketplace add mquan1192/ai-skills`
-2. `/plugin install q-core@qkit` and `/plugin install q-design@qkit` (`print`, `web` and the other skills of the plugin come together)
+2. `/plugin install q-design@qkit` (`print`, `web` and the other skills of the plugin come together)
 3. Open a new session; type `/` and look for `q-design:print`.
 
 Where plugins cannot be used: `q setup plugin design --target <project>` (dry run), add `--apply` to write. Removal, undo and upgrades from older versions: [plugin README](../../README.en.md), [UPGRADING](../../../../UPGRADING.en.md).

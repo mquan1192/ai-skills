@@ -135,7 +135,7 @@ install with `--agents-md` to keep it.
 
 ## Safety
 
-- Network: the package makes no network calls. Writes: `.workflow/`, the cards folder, a block in `CLAUDE.md`; every change has a dry-run plan first and a backup.
+- Network: card and task commands make no network calls; only `ma-run run`, `repo-check` and `autonomy merge` use the network. Writes: `.workflow/`, the cards folder, a block in `CLAUDE.md`; every change has a dry-run plan first and a backup.
 - The install core compares SHA-256 of files; files the user edited are never overwritten.
 - Release only copies inside the project. Push, merge, deploy and production writes are outside this workflow.
 - Protected paths need a line typed by the user; the AI never writes that line itself.
@@ -147,7 +147,7 @@ install with `--agents-md` to keep it.
 
 ## Tests
 
-The commands are tested in the repository: `rust/crates/qflow` (card and task commands), `rust/crates/qhook` (hooks), `rust/crates/qsetup` (installer). The wording of the skills is checked in `tests/` of the plugin.
+The commands are tested in the repository: `rust/crates/qflow` (card and task commands), `rust/crates/qhook` (hooks), `rust/crates/qsetup` (installer).
 Each important check (release refusals, secret scan) has a red proof: a deliberately wrong input must FAIL.
 
 ## Known limits

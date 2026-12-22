@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-video: làm video từ văn bản, gồm kịch bản, cắt ghép, phụ đề và dựng từ HTML
 
-Phiên bản 4.0.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Gói này **tắt mặc định**: chỉ bật khi bạn làm video.
+Phiên bản 4.0.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Gói này **tắt mặc định**: chỉ bật khi bạn làm video.
 
 ## 🪪 Phiếu gói
 
@@ -13,7 +13,7 @@ Phiên bản 4.0.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 | Không hợp khi | Bạn cần phần mềm dựng phim có giao diện, hiệu ứng phức tạp hoặc giọng đọc tự động: gói không làm các việc đó |
 | Tự chạy khi | Tắt mặc định. Sau khi bật, cả 4 skill chỉ chạy khi bạn gõ lệnh; không có hook |
 | Ghi vào đâu | Chỉ ghi khi có `--run` (`cut`, `render`) hoặc `--out` (bộ kiểm). Không ghi đè file đã có; bộ kiểm chỉ ghi đè khi có `--force` |
-| Cần gì | Claude Code và lệnh `q` của Q Kit 4.0. Ngoài ra: `cut` và `render` cần **ffmpeg**; `render` cần thêm **Microsoft Edge hoặc Google Chrome** đã cài |
+| Cần gì | Claude Code và lệnh `q` của gói q-core (Windows x64, Linux x64); thiếu `q` thì skill nêu cách kiểm tay. Ngoài ra: `cut` và `render` cần **ffmpeg**; `render` cần thêm **Microsoft Edge hoặc Google Chrome** đã cài |
 
 | Skill | Gõ thử | Nhận được |
 |---|---|---|
@@ -85,9 +85,9 @@ Thiếu ffmpeg khi chưa `--run`: không phải lỗi, chỉ ghi chú (`CHECK R0
 
 ## 📦 Cài, kiểm, gỡ
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén zip của bộ Q Kit)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén zip của bộ Q Kit; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-video@qkit`
-3. Gói tắt mặc định: bật bằng `/plugin` khi cần, rồi mở phiên mới.
+3. Mở `/plugin`: nếu gói đang tắt thì bật (`claude plugin enable q-video@qkit`), rồi mở phiên mới.
 
 ### ✅ Kiểm đã chạy
 
@@ -103,10 +103,10 @@ Trong `rust/`: `cargo test --locked -p qopt` → 74 test đạt (chung cho `q-la
 
 ## 📏 Chi phí ngữ cảnh
 
-| Lớp | Số ký tự | Cách đo lại |
+| Lớp | Độ lớn | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill, khi gói được bật) | 0 (cả 4 skill đặt `disable-model-invocation: true`) | `qdev budget-check` ở thư mục gốc repo |
-| Khi dùng (thân `SKILL.md`) | từ khoảng 3.800 đến 5.000 mỗi skill | `wc -c plugins/q-video/skills/*/SKILL.md` |
+| Khi dùng (thân `SKILL.md`) | từ khoảng 3.700 đến 4.800 byte mỗi skill | `wc -c plugins/q-video/skills/*/SKILL.md` |
 | Hook | Không có hook | |
 
 ## 🔒 An toàn

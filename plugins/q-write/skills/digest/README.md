@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # digest: tóm tắt tài liệu, so sánh hai phiên bản, lập biên bản họp
 
-Gói `q-write` · có từ phiên bản 2.1.0 · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `team`
+Gói `q-write` · có từ phiên bản 2.1.0 · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `multi`
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -26,7 +26,7 @@ skill `edit`. Cũng không dùng để thiết kế giao diện hay trả lời 
 | Plugin (`/plugin install q-write@qkit`) | `/q-write:digest summary \| compare \| minutes [file…]` |
 | Cài bằng thư mục | Gói không có cài bằng thư mục; cài bằng plugin (mục 5) |
 
-Ví dụ trong README của gói: `/q-write:digest summary docs/*.md`, `/q-write:digest compare spec_v1.md spec_v2.md`,
+Ví dụ thêm: `/q-write:digest summary docs/*.md`, `/q-write:digest compare spec_v1.md spec_v2.md`,
 `/q-write:digest minutes transcript.txt`.
 
 ## 2. Cách hoạt động
@@ -43,7 +43,7 @@ flowchart TD
     M --> R
 ```
 
-Chỉ đọc file tham chiếu của chế độ đã chọn (`summary.md`, `compare.md` khoảng 1,1 KB; `minutes.md` 4.394 byte).
+Chỉ đọc file tham chiếu của chế độ đã chọn (`summary.md`, `compare.md` khoảng 1,1 KB; `minutes.md` 4.399 byte).
 
 **Quy tắc chung cho mọi chế độ** (`SKILL.md`):
 
@@ -77,8 +77,8 @@ thêm `q write fact-check --mode summary`.
 
 ## 3. Công nghệ dùng
 
-- Skill là văn bản Markdown: `skills/digest/SKILL.md` (3.751 byte) và 3 file tham chiếu `summary.md`, `compare.md`,
-  `minutes.md` (1.113, 1.173 và 4.394 byte). Skill không có hook riêng; bước kiểm máy là `q write fact-check --mode summary`.
+- Skill là văn bản Markdown: `skills/digest/SKILL.md` (3.766 byte) và 3 file tham chiếu `summary.md`, `compare.md`,
+  `minutes.md` (1.113, 1.173 và 4.399 byte). Skill không có hook riêng; bước kiểm máy là `q write fact-check --mode summary`.
 - Cách đọc file nguồn (Markdown, Word, PDF, transcript) dùng công cụ đọc file sẵn có của Claude Code; skill không kèm bộ
   chuyển định dạng. Suy luận: định dạng đọc được phụ thuộc vào công cụ của phiên Claude Code, không phụ thuộc gói.
 - Dòng nhắc skill do router của gói `q-core` in: yêu cầu có từ khóa tóm tắt hay biên bản thì nhắc `/q-write:digest`.
@@ -91,8 +91,8 @@ thêm `q write fact-check --mode summary`.
   `minutes`. Bộ thử kích hoạt có câu "gần" (`near: edit`): rút gọn một đoạn văn thuộc `edit`, không thuộc `digest`.
 - **Không phụ thuộc dự án.** `SKILL.md` và các file tham chiếu không nhắc
   `kb/`, `CLAUDE.md`, `in/`, `out/` hay tên skill `q-doc-…`.
-- **Chi phí ngữ cảnh** (README của gói): mô tả luôn nạp 217 ký tự; khi dùng thêm `SKILL.md` 3.751 byte và một file tham
-  chiếu tối đa 4.394 byte.
+- **Chi phí ngữ cảnh** (README của gói): mô tả luôn nạp 229 ký tự; khi dùng thêm `SKILL.md` 3.766 byte và một file tham
+  chiếu tối đa 4.399 byte.
 
 ## 5. Cài đặt
 
@@ -104,7 +104,7 @@ thêm `q write fact-check --mode summary`.
 
 Gói không ghi gì vào dự án; skill không cần cấu hình riêng.
 
-**Cùng các gói khác.** Không phụ thuộc gói khác. Ngôn ngữ kết quả theo quy tắc 8 của skill (ngôn ngữ người dùng yêu
+**Cùng các gói khác.** Chỉ cần `q-core`, Claude Code tự cài kèm. Ngôn ngữ kết quả theo quy tắc 8 của skill (ngôn ngữ người dùng yêu
 cầu, nếu không thì ngôn ngữ chính của nguồn), không theo khóa `language`.
 
 **Chuyển từ bản 1.** `shared/rename-map.json` không có dòng nào cho `digest`: skill mới có ở 2.1.0, không có tên cũ cần

@@ -2,160 +2,145 @@ Tiếng Việt · [English](README.en.md)
 
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:1e1b4b,55:6b46c1,100:0f766e&height=190&section=header&text=Q%20Kit&fontSize=56&fontColor=ffffff&fontAlignY=36&desc=Skill%20cho%20Claude%20Code%20%C2%B7%20d%C3%B9ng%20ri%C3%AAng%20hay%20chung&descSize=18&descAlignY=58" width="100%" alt="Q Kit" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:1e1b4b,55:6b46c1,100:0f766e&height=190&section=header&text=Q%20Kit&fontSize=56&fontColor=ffffff&fontAlignY=36&desc=Skill%20cho%20Claude%20Code%20%C2%B7%20Windows%20v%C3%A0%20Linux&descSize=18&descAlignY=58" width="100%" alt="Q Kit · skill cho Claude Code, Windows và Linux" />
 
-<img src="https://readme-typing-svg.demolab.com?font=Be+Vietnam+Pro&weight=600&size=21&color=6B46C1&center=true&vCenter=true&width=760&lines=13+g%C3%B3i%2C+64+skill%2C+kh%C3%B4ng+g%E1%BB%8Di+m%E1%BA%A1ng;H%E1%BB%8Fi+v%E1%BB%81+d%E1%BB%B1+%C3%A1n%2C+tr%E1%BA%A3+l%E1%BB%9Di+k%C3%A8m+ngu%E1%BB%93n;D%E1%BB%8Bch+Vi%E1%BB%87t+%E2%80%93+Anh+%E2%80%93+Nh%E1%BA%ADt%2C+gi%E1%BB%AF+s%E1%BB%91+li%E1%BB%87u" alt="13 gói, 64 skill; trả lời kèm nguồn; dịch Việt – Anh – Nhật" />
+**Q Kit** là bộ gói skill giúp người dùng Claude Code tra tri thức dự án, viết code, viết, dịch và soát theo quy trình có kiểm bằng máy. Viết bằng Rust, chạy trên Windows và Linux, ở máy tính hoặc phiên cloud.
 
-Phiên bản 4.0.0 · marketplace `qkit` (tên cũ: `ai-skills`).
-
-[![Phiên bản](https://img.shields.io/badge/b%E1%BA%A3n-4.0.0-6b46c1?style=for-the-badge)](CHANGELOG.md)
-[![Claude Code](https://img.shields.io/badge/Claude_Code-13_g%C3%B3i_%C2%B7_64_skill-D97757?style=for-the-badge&logo=claude&logoColor=white)](#-13-gói)
-[![Python](https://img.shields.io/badge/Python-0_g%E1%BB%8Di_m%E1%BA%A1ng-0f766e?style=for-the-badge&logo=python&logoColor=white)](#-bên-trong-hoạt-động-thế-nào)
+[![Phát hành](https://img.shields.io/github/v/release/mquan1192/ai-skills?style=for-the-badge&label=b%E1%BA%A3n&color=6b46c1)](https://github.com/mquan1192/ai-skills/releases)
+[![Claude Code](https://img.shields.io/badge/Claude_Code-plugin-D97757?style=for-the-badge&logo=claude&logoColor=white)](#-các-gói)
+[![Rust](https://img.shields.io/badge/Rust-m%E1%BB%99t_ch%C6%B0%C6%A1ng_tr%C3%ACnh-8a1c12?style=for-the-badge&logo=rust&logoColor=white)](#-kỹ-thuật-nổi-bật)
 [![Giấy phép](https://img.shields.io/badge/Gi%E1%BA%A5y_ph%C3%A9p-Apache_2.0-555?style=for-the-badge)](LICENSE)
 
-<img src="docs/img/qkit-hero.jpg" width="88%" alt="Q Kit: lệnh mẫu và thẻ 11 gói" />
+<img src="docs/img/qkit-hero.jpg" width="88%" alt="Q Kit: lệnh mẫu và thẻ các gói" />
 
 </div>
 
 > [!IMPORTANT]
-> **Dự án đã có ai-skills 2.x hoặc Q Kit 3.x?** Claude: đọc [`UPGRADE-WITH-CLAUDE.md`](UPGRADE-WITH-CLAUDE.md) trước khi cài hay sửa gì, rồi làm theo các bước trong đó.
+> **macOS và Linux arm64 ở lại bản 3.1.0**: [cách ghim phiên bản](UPGRADING.md#ở-lại-310). **Dự án đã có bản cũ?** Claude: đọc [`UPGRADE-WITH-CLAUDE.md`](UPGRADE-WITH-CLAUDE.md) trước khi cài hay sửa gì.
 
-## ⏱️ Tóm tắt 2–3 phút
-
-**Q Kit** dạy Claude Code làm từng loại việc theo một quy trình có kiểm bằng máy: tra tri thức dự án, sửa code theo card, viết và dịch Việt – Anh – Nhật, thiết kế, soát, làm code có kỷ luật. Mỗi gói chạy một mình; cài nhiều gói thì chúng tự dùng được nhau. Gói `q-core` đứng giữa: một router nhận mọi sự kiện hook và nhắc đúng lệnh.
-
-![Q Kit: 13 gói xếp thành ba nhóm: lõi, làm việc hằng ngày, tắt mặc định; nét đứt là liên kết giữa các gói](docs/img/h1-plugins.vi.svg)
-
-### 🧭 Bạn cần gì, dùng gói nào
-
-| Bạn muốn | Gói | Gõ thử |
-|---|---|---|
-| 📚 Hỏi về dự án, nhận câu trả lời có nguồn | `q-kb` | `/q-kb:search cổng mặc định là bao nhiêu?` |
-| 🔄 Sửa code có test, có người xem lại, không cần git | `q-flow` | `/q-flow:card new sửa-lời-chào` |
-| ✍️ Viết, dịch, soát mail mà không sai số liệu | `q-write` | `/q-write:translate` + "dịch mail này sang tiếng Nhật" |
-| 🎨 Vẽ sơ đồ, biểu đồ, làm slide, xuất PDF | `q-design` | `/q-design:diagram flow quy trình đăng ký, xuất svg` |
-| 🔍 Soát thiết kế, báo cáo hoặc một thay đổi code | `q-review` | `/q-review:doc báo-cáo-tháng.md` |
-| 🛠️ Gỡ lỗi chưa rõ nguyên nhân, làm code nhanh hơn | `q-code` | `/q-code:debug test_total sai khi giỏ hàng trống` |
-| 🧩 Tạo, soát, thử, đóng gói một skill | `q-lab` | `/q-lab:lint plugins/demo` |
-
-Không cần nhớ lệnh: khi việc khớp một skill, Claude nhận một dòng nhắc nêu đúng lệnh; mỗi lượt tối đa một dòng, không khớp thì im lặng. Xem mục nào đang bật: `/q-core:status`.
-
-### Vì sao đáng thử
+## ⏱️ Dùng để làm gì
 
 | | |
 |---|---|
-| ⚡ **Hook nhanh hơn** | Mỗi sự kiện một tiến trình thay vì sáu: 1.407,8 → 332,8 ms (trung vị 20 lần, một máy) |
-| 📏 **Ít tốn ngữ cảnh** | Mô tả luôn nạp của 12 skill cũ: 3.607 → 2.699 ký tự; cả bộ 4.908 / trần 5.000; 43 skill chỉ gõ tay không tốn gì |
-| 🔒 **Không gọi mạng** | Script chỉ dùng thư viện chuẩn; in PDF, quay video bằng trình duyệt có sẵn ở chế độ chặn mạng |
-| ✅ **Kiểm có bằng chứng** | Mỗi bộ kiểm được thử hỏng có chủ đích (red proof) trước khi tin là đúng |
+| 📚 **Hỏi về dự án** | Câu trả lời kèm trang nguồn. `/q-kb:search cổng mặc định là bao nhiêu?` |
+| 🛠️ **Viết code Rust và ngôn ngữ khác** | Quy tắc có mã, kiểm bằng công cụ thật, chuyển code sang ngôn ngữ khác. `/q-code:rust thêm lệnh export` |
+| 🔄 **Sửa code có kiểm soát** | Mỗi việc một card: có test, có người xem lại, không cần git. `/q-flow:card new sửa-lời-chào` |
+| ✍️ **Viết, dịch Việt – Anh – Nhật** | Mail, báo cáo, bản dịch được so lại số, ngày, mã. `/q-write:translate` |
+| 🎨 **Vẽ và trình bày** | Sơ đồ, biểu đồ, slide, giao diện web, PDF. `/q-design:diagram flow quy trình đăng ký` |
+| 🔍 **Soát trước khi gửi** | Chỉ đọc, không tự sửa. `/q-review:doc báo-cáo-tháng.md` |
 
-## 🧭 Một lượt làm việc
+Không cần nhớ lệnh: khi việc khớp một skill, Claude nhận một dòng nhắc nêu đúng lệnh; không khớp thì im lặng.
 
-![Router q-core: sự kiện của Claude Code, một tiến trình router đọc trạng thái và luật, khớp thì in một dòng nhắc, không khớp hoặc lỗi thì im lặng](docs/img/h11-router.vi.svg)
+### 🧩 Các gói
 
-1. Lúc mở phiên, router `q-core` tự đọc danh sách gói đang bật; gói khác không chạy gì.
-2. Mỗi prompt và mỗi lần dùng công cụ, router `q-core` đọc danh sách gói đang bật và `auto.rules.json`, rồi đưa Claude tối đa một dòng `/q-gói:skill`. Router không gọi model, không lưu prompt, không chặn thao tác.
-3. Claude nạp thân `SKILL.md` của skill đó; `references/` chỉ nạp khi bước đó cần.
-4. Skill chạy script cho phần máy kiểm được (ví dụ `fact_check.py` so số, ngày, mã giữa bản gốc và bản dịch) và trả lời kèm kết quả kiểm.
-
-## 📦 Cài, nâng cấp, quay lại
-
-**Cài mới**
-
-1. Giải nén zip 4.0.0 vào một thư mục cố định, trong Claude Code gõ `/plugin marketplace add <thư mục đó>`.
-2. Cài gói nền rồi các gói cần dùng: `/plugin install q-core@qkit`, `/plugin install q-write@qkit`…
-3. Mở phiên mới, gõ `/q-core:doctor`.
-
-Máy không dùng được plugin: chép thư mục bằng `setup/install.py` (chạy thử trước, ghi khi có `--apply`). Từng bước: [`docs/guide/install.md`](docs/guide/install.md).
-
-**Nâng cấp lên 4.0.0**: nâng thẳng từ 2.1.0–2.4.0, 3.0.1 và 3.1.0, không từ bản 1, 2.0.x, 3.0.0. Một lệnh cho Windows và Linux: `python3 tools/install/qkit_setup.py plan --target <dự án>` (chạy thử), rồi `apply … --expect <digest>`. `q-flow:team`, `q-flow:lead` thay bằng `q-flow:tasks`; cấu hình `q-flow` lên lược đồ 3, bộ cài chuyển giúp. Tên 2.x và tên 3.0:
-
-| Tên 2.x | Tên 3.0 |
-|---|---|
-| `kb`, `flow`, `review`, `code` | `q-kb`, `q-flow`, `q-review`, `q-code` |
-| `writing-style` · `/writing-style:check` | `q-write` · `/q-write:edit` |
-| `design` · `/design:report` | `q-design` · `/q-design:print` |
-| `/writing-style:check translate` | `/q-write:translate` |
-
-Khóa trong settings đổi từ `<gói>@ai-skills` sang `q-<gói>@qkit`.
-
-Tên trạng thái `ai-skills.*` đổi thành `qkit.*` từ 3.1.0. Hướng dẫn đủ: [`UPGRADING.md`](UPGRADING.md).
-
-**Quay lại**: `python3 tools/install/qkit_setup.py rollback --target <dự án>` (chạy thử), rồi thêm `--apply`; bản sao lưu ở `<dự án>/.qkit-backup/`. Cài bằng `claude plugin`: `install-cli.ps1 -Rollback -Apply`. Không gỡ marketplace bằng tay: sẽ mất dữ liệu của gói.
-
-| Thành phần | Cần |
-|---|---|
-| Python | 3.8 trở lên; `q-kb` cần 3.10 có SQLite FTS5 |
-| bash cho hook | macOS, Linux có sẵn; Windows cần Git Bash |
-| Edge hoặc Chrome | Chỉ cho `deck`, `print`, `q-video` |
-| ffmpeg, Node.js, Go, Rust | Chỉ cho gói, skill tắt mặc định cần chúng |
-| Quyền admin, mạng | Không cần |
-
-### ✅ Kiểm đã chạy
-
-- [ ] `/q-core:doctor` không có dòng `FAIL`.
-- [ ] `/q-core:help` liệt kê đúng các gói bạn đã cài.
-- [ ] Làm mục "Kiểm đã chạy" trong README của từng gói.
-
-## 🧩 13 gói
-
-Ký hiệu: ⚡ Claude tự gọi khi việc khớp · ⌨️ chỉ chạy khi bạn gõ.
+⚡ Claude tự gọi khi việc khớp · ⌨️ chỉ chạy khi bạn gõ · "tắt" là cài xong vẫn tắt, bật bằng `claude plugin enable <gói>@qkit`.
 
 | Gói | Làm gì | Skill |
 |---|---|---|
-| ⚙️ [`q-core`](plugins/q-core/README.md) | Router hook chung, cài đặt, khám bản cài | ⌨️ `help`, `setup`, `doctor`, `status` |
-| 📚 [`q-kb`](plugins/q-kb/README.md) | Tri thức dự án, trả lời kèm nguồn | ⚡ `search`, `index` · ⌨️ `update`, `request` |
-| 🔄 [`q-flow`](plugins/q-flow/README.md) | Card: gate, đóng băng, review, phát hành | ⚡ `card` · ⌨️ `tasks` |
+| ⚙️ [`q-core`](plugins/q-core/README.md) | Router nhắc việc cho cả bộ, cài đặt, khám bản cài | ⌨️ `help`, `setup`, `doctor`, `status` |
+| 📚 [`q-kb`](plugins/q-kb/README.md) | Tri thức dự án, trả lời kèm nguồn; bản đồ code | ⚡ `search`, `index` · ⌨️ `update`, `request` |
+| 🔄 [`q-flow`](plugins/q-flow/README.md) | Sửa code theo card; chia việc cho nhiều phiên | ⚡ `card` · ⌨️ `tasks` |
 | ✍️ [`q-write`](plugins/q-write/README.md) | Viết, dịch, mail, thuật ngữ, báo cáo, thuyết trình | ⚡ `edit`, `translate`, `mail`, `glossary`, `report`, `present`, `digest` |
-| 🎨 [`q-design`](plugins/q-design/README.md) | Giao diện web, slide, trang in, biểu đồ, sơ đồ | ⚡ `web`, `deck`, `print`, `chart`, `diagram`, `liquid-glass` (khi gọi tên hiệu ứng) · ⌨️ `extract` |
-| 🔍 [`q-review`](plugins/q-review/README.md) | Soát chỉ đọc: thiết kế, code, tài liệu | ⚡ `design`, `code`, `doc` |
-| 🛠️ [`q-code`](plugins/q-code/README.md) | Gỡ lỗi, sửa nhỏ có kiểm, đo hiệu năng | ⚡ `change`, `debug` · ⌨️ `perf`, `script`, `rust`, `go`, `cpp`, `port` |
-| 🧱 [`q-lab`](plugins/q-lab/README.md) | Xưởng làm skill | ⌨️ `new`, `lint`, `eval`, `import`, `pack` |
+| 🎨 [`q-design`](plugins/q-design/README.md) | Giao diện web, slide, trang in, biểu đồ, sơ đồ | ⚡ `web`, `deck`, `print`, `chart`, `diagram`, `liquid-glass` · ⌨️ `extract` |
+| 🔍 [`q-review`](plugins/q-review/README.md) | Soát chỉ đọc: thiết kế, code, tài liệu, bảo mật | ⚡ `design`, `code`, `doc` · ⌨️ `independent`, `security` (beta) |
+| 🛠️ [`q-code`](plugins/q-code/README.md) | Rust là chính; gỡ lỗi, sửa nhỏ, đo hiệu năng, chuyển ngôn ngữ | ⚡ `rust`, `change`, `debug` · ⌨️ `go`, `cpp`, `port`, `perf`, `script`, `rattle` (beta) |
+| 🧱 [`q-lab`](plugins/q-lab/README.md) · tắt | Xưởng làm skill | ⌨️ `new`, `lint`, `eval`, `import`, `pack` |
+| 📜 [`q-lang`](plugins/q-lang/README.md) · tắt | Quy tắc cho 9 ngôn ngữ khác | ⌨️ `python`, `typescript`, `csharp`, `java`, `kotlin`, `swift`, `php`, `sql`, `zig` (beta) |
+| 🧩 [`q-stack`](plugins/q-stack/README.md) · tắt | Quy tắc theo họ framework (beta) | ⌨️ `frontend`, `backend`, `mobile`, `data`, `infra` |
 | 🔬 [`q-research`](plugins/q-research/README.md) · tắt | Tìm hiểu tài liệu, web, so sánh, bản tóm | ⌨️ `docs`, `web`, `compare`, `brief` |
 | ⚡ [`q-motion`](plugins/q-motion/README.md) · tắt | Chuyển động GSAP có lint | ⌨️ `gsap` |
 | 📦 [`q-video`](plugins/q-video/README.md) · tắt | Video từ cảnh HTML: kịch bản, cắt, phụ đề, dựng | ⌨️ `script`, `cut`, `subtitle`, `render` |
-| 🧪 [`q-lang`](plugins/q-lang/README.md) · tắt, beta | Quy tắc cho 9 ngôn ngữ khác | ⌨️ `python`, `typescript`, `csharp`, `java`, `kotlin`, `swift`, `php`, `sql`, `zig` |
-| 🧪 [`q-stack`](plugins/q-stack/README.md) · tắt, beta | Quy tắc cho framework, nền tảng | ⌨️ `frontend`, `backend`, `mobile`, `data`, `infra`, `platform` |
 
-![Biểu đồ cột chồng: số skill theo gói, chia skill tự gọi và skill chỉ gõ tay](docs/img/h12-skills.vi.svg)
+## 🔬 Kỹ thuật nổi bật
 
----
+| Bài toán | Cách làm | Kết quả đo được | Mã nguồn |
+|---|---|---|---|
+| 🪝 **Nhắc đúng lệnh mà không làm chậm** | Một tiến trình Rust trả lời thay cho mọi gói; lỗi hoặc quá 2 giây thì im lặng | 13,5 ms mỗi câu nhắc (trung vị 20 lần, một máy Linux, 22/12/2026) | [`router.rs`](rust/crates/qhook/src/router.rs) · [số đo](docs/guide/internals.md#thời-gian-của-hook) |
+| 🔒 **Tải chương trình an toàn** | Tự nhận Windows hay Linux, tải đúng một file, so SHA-256 với giá trị nằm trong gói | File lệch thì không cài; bản đang có vẫn giữ | [`q-boot.sh`](plugins/q-core/boot/q-boot.sh) · [test](rust/crates/qsetup/tests/boot.rs) |
+| 📜 **Quy tắc code kiểm được** | Mỗi quy tắc có mã, mức, phiên bản, nguồn; lệnh quét chỉ ra chỗ cần đọc lại | 372 quy tắc cho 12 ngôn ngữ, riêng Rust 93 (22/12/2026) | [`shared/rules/`](shared/rules/SOURCES.md) |
+| ✍️ **Dịch mà không sai số liệu** | Rút số, ngày, giờ, mã ở hai bản rồi so, hiểu cách viết ngày của ba thứ tiếng | Sai một ngày là thoát mã 1 (ví dụ bên dưới) | [`fact_check.rs`](rust/crates/qwrite/src/fact_check.rs) |
+| 📏 **Nhiều skill mà ít tốn ngữ cảnh** | Phiên chỉ nạp sẵn mô tả ngắn của skill tự gọi; vượt trần thì không qua bước kiểm | 5.175 / 5.200 ký tự (22/12/2026) | [`budget.json`](tools/budget.json) |
+| 📦 **Nâng cấp mà không mất file đã sửa** | So ba chiều bằng SHA-256, sao lưu trước khi ghi, lỗi giữa chừng thì tự hoàn tác | Test so từng byte sau khi quay lại | [`qsetup`](rust/crates/qsetup/src) · [test](rust/crates/qsetup/tests/setup.rs) |
 
-## 🔬 Bên trong hoạt động thế nào
+![Router q-core: sự kiện của Claude Code, một tiến trình router đọc trạng thái và luật, khớp thì in một dòng nhắc, không khớp hoặc lỗi thì im lặng](docs/img/h11-router.vi.svg)
 
-| Công nghệ | Dùng ở đâu |
+Router không gọi mạng, không gọi model, không lưu prompt. Bộ khởi động của `q-core` có dùng mạng: phiên đầu tải `q` từ GitHub Release; đặt `QKIT_BOOT=off` để tắt. Chi tiết và số đo khác: [`docs/guide/internals.md`](docs/guide/internals.md).
+
+## Trạng thái
+
+| Mục | Hiện tại (đo ngày 22/12/2026) |
 |---|---|
-| 🐍 Python thư viện chuẩn | Hook, bộ cài, mọi script kiểm; không cài thêm gói |
-| 🐹 Go thư viện chuẩn | `q.exe`: router tùy chọn, cùng quyết định với `auto.py`, không phải khởi động Python; từ 3.0.1 Go chạy trước trên Windows, Python dự phòng; `q.exe` không nằm trong repo, dựng bằng `plugins/q-core/go/build.ps1`, kiểm bằng `--selftest` |
-| 🌐 Edge / Chrome headless có sẵn | In PDF (`deck`, `print`), chụp từng khung video (`q-video`) |
-| 🎬 ffmpeg | Ghép khung thành video (`q-video`) |
-| 🟩 Node.js | Chỉ `extract` và bài thử thật của `gsap`; lint `gsap` vẫn là Python |
-| 🗄️ SQLite FTS5 | Chỉ mục tìm kiếm của `q-kb` |
+| Đã có | 13 gói, 66 skill: 22 tự gọi, 44 chỉ gõ tay; 1.658 test Rust đạt trên Linux |
+| Beta | `q-stack`, `q-lang:zig`, `q-review:security`, `q-review:independent`, `q-code:rattle` ([Rattle](https://github.com/anthropics/rattle) là ngôn ngữ thử nghiệm, chỉ chạy trên Linux x64) |
+| Chưa đo | Thời gian hook trên Windows |
 
-Các kỹ thuật khó, số đo, biểu đồ và cấu hình dùng chung: [`docs/guide/internals.md`](docs/guide/internals.md#các-kỹ-thuật-khó).
+Những phần chưa kiểm của từng bản và thay đổi theo phiên bản: [`CHANGELOG.md`](CHANGELOG.md).
 
-## ⚠️ Giới hạn đã biết
+## 📜 Ví dụ lệnh
 
-- Hook cần `bash` (Git Bash trên Windows) và Python; thiếu thì skill vẫn chạy, chỉ mất dòng nhắc.
-- Thiếu `q-core` thì không có dòng nhắc; `doctor` báo `WARN`.
-- Số đo hook là số so sánh trên một máy; số của bản 2.4 có thể thấp hơn thực.
-- Không có trình duyệt: `deck`, `print`, `q-video` dừng với mã thoát 3 và một dòng hướng dẫn.
-- Chỉ chạy trên Claude Code.
+Bản gốc ghi giao ngày 15/01/2027, bản dịch tiếng Nhật ghi nhầm thành ngày 16:
 
-## Đọc tiếp
+```text
+$ q write fact-check goc.md dich.md --ui vi
+fact_check: FAIL; thiếu 1, thêm 1, gợi ý 0; dữ kiện: nguồn 4, bản ra 4; ngôn ngữ vi -> ja; chế độ keep
+THÊM ngày "2027年1月16日" (bản ra dòng 1): nguồn không có. Sửa: bỏ đi, hoặc ghi rõ nguồn
+THIẾU ngày "15/01/2027" (nguồn dòng 1): bản ra không có. Sửa: chép đúng từ nguồn, hoặc ghi cho người duyệt là cố ý đổi
+```
 
-| Bạn cần | Trang |
+## 📦 Chạy thử
+
+Gói nào cũng cần `q-core`; Claude Code tự cài nó cùng gói đầu tiên. Cần: Claude Code trên Windows x64 (có Git for Windows) hoặc Linux x64. Không cần Python, không cần quyền admin.
+
+```text
+/plugin marketplace add mquan1192/ai-skills
+/plugin install q-core@qkit
+/plugin install q-code@qkit
+```
+
+Mở phiên mới: `q-core` tự nhận hệ của máy, tải chương trình `q` (khoảng 16 MB, một lần) và kiểm SHA-256. Gõ `/q-core:doctor`, dòng `program` là `OK` là đạt.
+
+**Phiên cloud:** thêm các lệnh cài vào setup script của môi trường; mạng cần ra được `github.com` và `release-assets.githubusercontent.com`. Các dòng cần chép, máy không có mạng, cài chung cho cả nhóm: [`docs/guide/install.md`](docs/guide/install.md).
+
+## ⚙️ Vận hành
+
+| Việc | Lệnh hoặc nơi xem |
 |---|---|
-| Dòng nhắc tự động, luật im lặng, bật / tắt | [`docs/guide/auto.md`](docs/guide/auto.md) |
-| Bộ cài, doctor, gói portable, hook trên Windows | [`docs/guide/install.md`](docs/guide/install.md) |
-| Nâng cấp, tên cũ và tên mới | [`UPGRADING.md`](UPGRADING.md) |
-| Công nghệ bên trong, số đo, chi phí ngữ cảnh | [`docs/guide/internals.md`](docs/guide/internals.md) |
+| Nâng cấp | `claude plugin marketplace update qkit`, rồi `claude plugin update q-core@qkit` và từng gói. Từ 2.x hoặc bộ cài cũ: [`UPGRADING.md`](UPGRADING.md) |
+| Cài, quay lại theo dự án | `q setup plan`, `apply`, `rollback` |
+| Khám bản cài | `/q-core:doctor` |
+| Xem, bật, tắt dòng nhắc | `/q-core:status` · [`docs/guide/auto.md`](docs/guide/auto.md) |
+| Cấu hình chung | `.qkit.json` ở gốc dự án · [các khóa](docs/guide/internals.md#cấu-hình-dùng-chung) |
+
+## 🧱 Cấu trúc
+
+| Đường dẫn | Là gì |
+|---|---|
+| `plugins/<gói>/` | Từng gói: skill, tài liệu tham khảo, README |
+| `rust/` | Mã của `q` (người dùng chạy) và `qdev` (bộ kiểm) |
+| `shared/rules/` | Bộ quy tắc theo ngôn ngữ, kèm nguồn |
+| `docs/` | Hướng dẫn, hình, luật cho người bảo trì |
+
+## ✅ Kiểm trước khi merge
+
+```bash
+cargo run --release --manifest-path rust/Cargo.toml -p qdev -- check   # mã thoát 0 là đạt
+```
+
+## Tài liệu
+
+| Bạn cần | Xem |
+|---|---|
 | So sánh với các bộ skill công khai | [`docs/guide/compare.md`](docs/guide/compare.md) |
-| Cấu trúc repo, kiểm trước khi commit, đóng góp | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
-| Thay đổi theo phiên bản | [`CHANGELOG.md`](CHANGELOG.md) |
+| Dùng `q` trong CI | [`docs/guide/ci.md`](docs/guide/ci.md) |
+| Đóng góp, các bước kiểm | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
+| Quy tắc cho Claude | [`CLAUDE.md`](CLAUDE.md) |
 
-### Giấy phép
+## ⚠️ Giới hạn
 
-Apache License 2.0, toàn văn ở file `LICENSE`.
+- Chỉ làm cho Claude Code trên Windows x64 và Linux x64.
+- Chưa tải được `q` thì hook im lặng; skill nói rõ bước nào chưa kiểm.
+- Xuất PDF và dựng video cần Edge hoặc Chrome có sẵn; video cần thêm ffmpeg.
 
-Copyright 2026 ai-skills contributors
+## Giấy phép
+
+[Apache-2.0](LICENSE). Bên thứ ba: [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md). Copyright 2026 ai-skills contributors.

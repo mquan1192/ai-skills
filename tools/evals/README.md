@@ -5,7 +5,7 @@ Three checks of the plugins that need more than a unit test:
 | Check | Files | Tool | Needs Claude |
 |---|---|---|---|
 | Trigger tests: does Claude call the right skill for a request, in Vietnamese, English and Japanese? | `plugins/<plugin>/evals/<skill>.triggers.json` | `qdev evals trigger` | `run` only |
-| Smoke test of 7 plugin sets in a new empty project (frame S-0) | `plugins/<plugin>/tests/smoke/smoke.json`, `smoke-configs.json` | `qdev evals smoke-run` | Claude steps only (printed, run by a person) |
+| Smoke test of 7 plugin sets (made of `q-design`, `q-write`, `q-kb`, `q-flow`) in a new empty project (frame S-0) | `plugins/<plugin>/tests/smoke/smoke.json`, `smoke-configs.json` | `qdev evals smoke-run` | Claude steps only (printed, run by a person) |
 | Always-loaded context of a plugin set: skill descriptions, rules, hook output | (reads the plugins) | `qdev evals preload-measure` | No |
 
 `qdev check` runs the offline part through `rust/crates/qdev/tests/evals.rs`: the trigger test files are valid, the 7
@@ -19,12 +19,12 @@ One file per skill, `plugins/<plugin>/evals/<skill>.triggers.json`:
 
 ```json
 {
-  "plugin": "design",
+  "plugin": "q-design",
   "skill": "web",
   "invocation": "model",
   "cases": [
     {"id": "web-vi-t01", "lang": "vi", "should_trigger": true, "query": "..."},
-    {"id": "web-en-n01", "lang": "en", "should_trigger": false, "near": "report", "query": "..."}
+    {"id": "web-en-n01", "lang": "en", "should_trigger": false, "near": "print", "query": "..."}
   ]
 }
 ```
@@ -35,7 +35,7 @@ One file per skill, `plugins/<plugin>/evals/<skill>.triggers.json`:
   manual skill (`"on_topic": true`, `should_trigger` false: Claude must not call it even when the request is
   exactly its job).
 - `near` (cases that should not trigger): the skill the request is close to, or `none`.
-- At least, per language: model skill 5 `t` + 3 `n`; manual skill 5 `o` + 3 `n`. The current files have 6 + 4.
+- At least, per language: model skill 5 `t` + 3 `n`; manual skill 5 `o` + 3 `n`. `validate` prints the numbers of each skill.
 - Queries are written like real requests, with generic examples (SampleApp, a todo app). No slash command,
   no `plugin:skill` name, no real company, product or person name, no machine path or host. Vietnamese with
   diacritics; Japanese in natural workplace style, not translated from the other languages.
@@ -54,8 +54,10 @@ qdev evals trigger validate
    ```
    qdev evals trigger plan
    ```
-   300 cases x 3 runs = 900 runs of `claude -p ... --max-turns 1` with the 4 plugins loaded. The token figure
-   is an estimate (default 25,000 input tokens per run); measure one run and pass `--tokens-per-run`.
+   On 2026-12-22: 1,823 cases of 66 skills x 3 runs = 5,469 runs of `claude -p ... --max-turns 1`, about 137 million
+   input tokens. That is an estimate (default 25,000 per run); measure one run and pass `--tokens-per-run`. A run loads
+   only the plugins of one set (`--config`, default `all` = the 4 plugins above). The skills of the other plugins are not
+   in any set: use `--plugin` to leave them out.
 3. One plugin or one language first:
    ```
    qdev evals trigger run --yes --plugin q-kb --lang ja --runs 1 --out <outside the repo>/kb-ja.jsonl
@@ -75,12 +77,13 @@ limit or a crash is an invalid run, shown as `!`, never counted as "not triggere
 there is one. A run "triggered" when the stream contains a `Skill` tool call with `<plugin>:<skill>` (a bare
 skill name is not counted: it can be a personal skill with the same name); a case passes when its rate over
 the valid runs is >= 0.5 (should trigger) or < 0.5 (should not). `score` lists failed cases, the pass rate per skill and
-language, and the other skills that were called (for example `kb-search` called for a `kb-engine` request).
+language, and the other skills that were called (for example `q-kb:search` called for a `q-kb:index` request).
 Other plugin sets: `--config <name>` from `smoke-configs.json`.
 
 ## Smoke test of the 7 sets
 
-Sets (`smoke-configs.json`): each plugin alone (4), all four, `flow` + `writing-style`, `flow` + `kb`.
+Sets (`smoke-configs.json`): `design`, `writing-style`, `kb`, `flow` (one plugin each), `all` (the four),
+`flow+writing-style`, `flow+kb`. The names are those of 2.x; the plugins in them are `q-design`, `q-write`, `q-kb`, `q-flow`.
 
 Offline steps, no Claude. The installer is `q setup plugin <name>` with `--source <this repository>`, so build `q` first
 (`cd rust && cargo build --locked -p q`, with `--release` when `qdev` is a release build). It is looked for next to
@@ -125,10 +128,10 @@ session. Since 4.0 the hooks are those of q-core, for every plugin; they need it
 and are silent without it. A plugin without hooks of its own gets a `[SKIP]` line for the `hook_probes` in its
 `smoke.json`. Limits: `budget.json` `always_on_all`; SessionStart one line of at most 200 characters;
 UserPromptSubmit at most 160 characters and nothing for a neutral prompt or a repeat.
-`qdev budget-check` adds the descriptions of manual skills as well (the safe upper bound);
-`qdev evals preload-measure` lists them apart. Which of the two Claude Code really loads is measured with `/context`:
+`qdev budget-check` and `qdev evals preload-measure` count only the skills Claude may call and list the descriptions of
+manual skills apart. What Claude Code really loads is measured with `/context`:
 
 1. New empty folder, `claude` without plugins: type `/context`, note the "Skills" and "Memory files" lines.
-2. Same folder, `claude --plugin-dir <repo>/plugins/<p>` for each plugin of the set: `/context` again.
+2. Same folder, `claude` with `--plugin-dir <repo>/plugins/<p>` for `q-core` and each plugin of the set: `/context` again.
 3. Ask one unrelated question ("What is 2 + 2?"), then `/context` a third time (hook output included).
 4. Write the three readings in the plugin README, section "Context cost".

@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # cut: cắt và ghép clip có sẵn bằng ffmpeg
 
-Gói `q-video` · có từ phiên bản 3.1.0 · chỉ chạy khi người dùng gõ lệnh · gói tắt mặc định
+Gói `q-video` · có từ phiên bản 3.0.1 · chỉ chạy khi người dùng gõ lệnh · gói tắt mặc định
 
 ## 1. Skill làm gì, khi nào dùng
 

@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-lab: xưởng làm skill, để tạo, soát, thử, nhận nguồn ngoài và đóng gói một skill hoặc plugin
 
-Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập của bộ Q Kit. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.0.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
@@ -20,7 +20,7 @@ Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập c
 | Bạn gõ | Claude làm | Bạn thấy gì |
 |---|---|---|
 | `/q-lab:new invoice-check` | Chạy thử việc dựng thư mục skill từ mẫu, chưa ghi | `new_skill: DRY RUN (nothing written), 1 file(s)` rồi danh sách file |
-| `/q-lab:lint plugins/q-lab` | Soát chỉ đọc skill và plugin | `skill_lint: OK (0 error(s), 0 warning(s) in 5 skill(s); descriptions the model may call: 0 characters)` |
+| `/q-lab:lint plugins/q-lang` | Soát chỉ đọc skill và plugin | `skill_lint: OK (0 error(s), 0 warning(s) in 9 skill(s); descriptions the model may call: 0 characters)` |
 | `/q-lab:eval plan plugins/q-lab --lang en --skill lint` | Liệt kê lệnh `claude -p` và ước tính chi phí, chưa chạy | `plan: 8 case(s) x 3 run(s) = 24 claude run(s); about 600,000 input tokens at 25000 per run (estimate; measure one run first)` |
 | `/q-lab:import scan nguon.zip` | Quét 5 loại rủi ro và giấy phép của nguồn ngoài, không giải nén, không chạy | `import_source: REVIEW (nguon: 18 file(s); HIGH 0, MEDIUM 1, LOW 0; licence: Apache-2.0 = permissive)` |
 | `/q-lab:pack build plugins/q-lab` | Kiểm 5 điều kiện rồi nói sẽ ghi zip nào, chưa ghi | `pack_plugin: DRY RUN (nothing written) dist/q-lab-v4.0.0.zip (… file(s), … bytes, SHA-256 …, new)` |
@@ -30,7 +30,7 @@ Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập c
 Công nghệ: các lệnh `q lab …` trong một chương trình Rust duy nhất, không cài thêm gói, không gọi mạng. Vòng làm skill: `new` → `lint` → `eval` → `import` → `pack`; mỗi skill một lệnh.
 
 1. 🧱 **new** (`q lab new-skill`): kiểm tên (chữ thường, số, gạch nối), dựng danh sách file, từ chối nếu thư mục hoặc file đã có, chỉ ghi khi có `--apply`. 💡 Khung ca thử cố ý chứa câu hỏi giữ chỗ để `eval validate` không cho qua đến khi bạn viết câu thật. Lỗi gặp phải khi làm thử việc ấy lúc chưa có skill được lưu thành ca thử (`evals/<ca>/`); skill giữ kỷ luật có thêm ca áp lực: gấp giờ, đã làm dở, người có quyền bảo bỏ qua.
-2. 🩺 **lint** (`q lab skill-lint`): đọc SKILL.md (frontmatter, mô tả, cỡ), từng file con (file được nhắc tên có thật không, bí mật, kết thúc dòng, cú pháp script) và plugin.json. 💡 Kỹ thuật khó: **mỗi luật một mã, từ `QL01` đến `QL34`**; lỗi nặng in trước, mỗi lỗi kèm mã và cách sửa (bảng luật: [lint-rules.md](skills/lint/references/lint-rules.md)). Có lệnh `claude` thì chạy thêm `claude plugin validate`, bộ kiểm của chính nền tảng.
+2. 🩺 **lint** (`q lab skill-lint`): đọc SKILL.md (frontmatter, mô tả, cỡ), từng file con (file được nhắc tên có thật không, bí mật, kết thúc dòng, cú pháp script Python) và plugin.json. 💡 Kỹ thuật khó: **mỗi luật một mã, từ `QL01` đến `QL34`**; lỗi nặng in trước, mỗi lỗi kèm mã và cách sửa (bảng luật: [lint-rules.md](skills/lint/references/lint-rules.md)). Có lệnh `claude` thì chạy thêm `claude plugin validate`, bộ kiểm của chính nền tảng.
 3. 🧪 **eval** (`q lab trigger-eval`): kiểm file ca thử (mỗi ngôn ngữ đủ 5 ca nên gọi, 3 ca không nên gọi), rồi chấm điểm. 💡 Kỹ thuật khó:
    - **Chia train / test 60 / 40 ổn định**: ca vào nhóm nào do băm SHA-256 của mã ca, không dùng số ngẫu nhiên, nên chia lại vẫn ra đúng như cũ.
    - **Ước chi phí trước khi chạy**: `plan` in số lần chạy `claude -p` và số token ước tính (25.000 mỗi lần); `run` bị từ chối nếu thiếu `--yes`.
@@ -60,12 +60,13 @@ Công nghệ: các lệnh `q lab …` trong một chương trình Rust duy nhấ
 
 1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén zip của bộ Q Kit; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-lab@qkit`
-3. Mở phiên mới.
+3. Mở `/plugin`: nếu gói đang tắt thì bật (`claude plugin enable q-lab@qkit`), rồi mở phiên mới.
 
 ### ✅ Kiểm đã chạy
 
 - [x] Trong `rust/`: `cargo test --locked -p qopt` → 74 test đạt (chung cho `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 22/12/2026).
-- [x] `q lab skill-lint plugins/q-lab` và `claude plugin validate plugins/q-lab --strict` thoát với mã 0 (22/12/2026): gói tự soát được chính nó.
+- [x] `claude plugin validate plugins/q-lab --strict` thoát với mã 0 (22/12/2026).
+- [ ] `q lab skill-lint plugins/q-lab` còn báo một lỗi QL11 (22/12/2026): `skills/lint/SKILL.md` viết `scripts/...` làm ví dụ, lệnh hiểu đó là thư mục phải có thật.
 - [ ] Chưa thử `eval run` với Claude thật (tốn token, cần bạn đồng ý).
 
 ### Gỡ

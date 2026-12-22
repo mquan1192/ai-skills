@@ -2,7 +2,7 @@
 
 # render: video from HTML scenes
 
-Plugin `q-video` · since version 3.1.0 · runs only when the user types the command · the plugin is off by default
+Plugin `q-video` · since version 3.0.1 · runs only when the user types the command · the plugin is off by default
 
 ## 1. What the skill does, when to use it
 

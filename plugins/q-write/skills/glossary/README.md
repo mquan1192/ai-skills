@@ -3,7 +3,7 @@ Tiếng Việt · [English](README.en.md)
 # glossary: bảng thuật ngữ cho việc viết và dịch
 
 Gói `q-write` · có từ phiên bản 3.0.1 · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và
-`team`
+`multi`
 
 ## 1. Skill làm gì, khi nào dùng
 

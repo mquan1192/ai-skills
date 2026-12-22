@@ -66,8 +66,8 @@ Mã thoát của `q kb` (`skills/index/references/commands.md`): 0 = xong (chỉ
 |---|---|---|
 | Chương trình | `q`, viết bằng Rust, có sẵn SQLite bên trong; không phải cài gì thêm | `rust/crates/qkb` trong repo |
 | Mã hóa văn bản | UTF-8, UTF-16, Shift_JIS, EUC-JP, ISO-2022-JP; file dùng mã hóa khác có tên trong `skipped` | `references/commands.md` |
-| Tìm kiếm | SQLite FTS5: bảng `search_fts` (tokenizer `unicode61 remove_diacritics 2`, xếp hạng `bm25` với trọng số tiêu đề 4, nội dung 1) và bảng `search_tri` (tokenizer `trigram` trên chữ đã bỏ dấu) | `core.rs`, `retrieval.rs` |
-| Đọc code | Python bằng bộ phân tích riêng; C / C++ / Qt bằng quét tĩnh (khai báo là "ứng viên", độ phủ `PARTIAL`); JS / TS chỉ ghi nhận file (`FILE_ONLY`) | `parsers.rs`, `parser_python.rs`, `parser_cpp.rs` |
+| Tìm kiếm | SQLite FTS5: bảng `search_fts` (tokenizer `unicode61 remove_diacritics 2`, xếp hạng `bm25` với trọng số tiêu đề 4, nội dung 1) và bảng `search_tri` (tokenizer `trigram` trên chữ đã bỏ dấu) | `core.rs`, `engine.rs`, `retrieval.rs` trong `rust/crates/qkb/src/` |
+| Đọc code | Python bằng bộ phân tích riêng; C / C++ / Qt bằng quét tĩnh (khai báo là "ứng viên", độ phủ `PARTIAL`); JS / TS và ngôn ngữ khác chỉ ghi nhận file (`FILE_ONLY`) | `parsers.rs`, `parser_python.rs`, `parser_cpp.rs` |
 | Định dạng khác (tùy chọn) | `.json`, `.yaml`, `.yml`, `.toml`, `.txt` đọc như văn bản, mỗi khóa cấp trên một mục; không chạy parser YAML / TOML | `textformats.rs` |
 | Mạng | Không dùng; `network_enabled` cố định là false | `references/commands.md`, `q kb doctor` |
 
@@ -93,14 +93,14 @@ Cần: Claude Code; lệnh `q` đi kèm gói `q-core`; `bash` cho hook (Windows:
 
 **Cài gói `q-kb`** (skill này không cài riêng lẻ được; nó đi cùng gói):
 1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén của bộ Q Kit; từ GitHub: `mquan1192/ai-skills`)
-2. `/plugin install q-core@qkit` (gói này mang lệnh `q`), rồi `/plugin install q-kb@qkit`
+2. `/plugin install q-kb@qkit`; `q-core` (mang lệnh `q`) được cài kèm
 3. Mở phiên mới trong thư mục dự án, gõ `/q-kb:update <dự án>/<phần>`. Lần đầu, skill chạy thử `q setup plugin kb --target . --init-data` và chỉ ghi khi bạn đồng ý. Lệnh này đặt cấu hình và mẫu trang vào dự án; công cụ chỉ mục nằm sẵn trong `q`.
 
 **Cài kiểu thư mục** (máy không dùng plugin): `<thư mục bộ>/plugins/q-core/bin/q setup plugin kb --target <dự án>` (chạy thử), thêm `--apply` để ghi. Skill nằm ở `.claude/skills/kb-index/`.
 
 **Cùng các gói khác**: chỉ cần `q-core` để có lệnh `q`. Cài thêm `q-flow`, `q-write`, `q-design` không đổi gì ở skill này. Tệp `.qkit.json` ở gốc dự án đặt chung `mode`, `language`, `approver` cho mọi gói.
 
-**Chuyển từ 3.x**: chạy `q kb update` một lần; `status` báo `STALE` cho tới lúc đó. Engine Python trong `.qkb/engine/` được thay bằng `q kb`.
+**Chuyển từ 3.x**: chạy `q kb update` một lần; `status` báo `STALE` cho tới lúc đó. KB có trang tiếng Việt thì đặt `languages.kb_content` là `mixed` trong `.qkb/config.json` trước khi chạy (bản 3.x ghi `en`). Engine Python trong `.qkb/engine/` được thay bằng `q kb`.
 
 **Chuyển từ bản 1**: skill cũ `q-knowledgebase` → `kb-index` (`shared/rename-map.json`). Bản 1 không lên thẳng 4.0 được: lên ai-skills 2.3.1 trước ([chi tiết](../../docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ)).
 
@@ -135,7 +135,7 @@ Cố định: `network_enabled` false, `auto_modify_docs` false, `semantic_mode`
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| "command not found: q" | Cài gói `q-core`; cài kiểu thư mục thì thêm `.claude/qkit/bin/` vào PATH |
+| "command not found: q" | Gõ `/q-core:doctor`: chương trình `q` có thể chưa tải xong; cài kiểu thư mục thì thêm `.claude/qkit/bin/` vào PATH |
 | Một trang chắc chắn có mà không tìm ra | Xem trang đó có trong `skipped` của `q kb status` (mã hóa) hoặc trong `.qkbignore` không |
 | `status` trả `UNVERIFIED`, "Index missing" | Chưa có chỉ mục: `q kb init --dry-run`, rồi `q kb build` |
 | Claude Code hỏi quyền mỗi lần tra ngoài skill | Chạy lại lệnh cài với `--allow` (thêm dòng cho phép cho các lệnh đọc) |

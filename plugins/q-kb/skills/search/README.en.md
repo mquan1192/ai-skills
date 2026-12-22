@@ -65,7 +65,7 @@ Answer shape: summary first, one fact per bullet. Parts (empty ones dropped): co
 
 ## 4. Notable processing and design points
 
-- **Read-only, and testable**: `allowed-tools` lists only `Read`, `Grep`, `Glob` and the read commands of `q kb`. These run without a prompt; the list does not block other tools, which still go through the permission rules of your session. What keeps the skill read-only is its text (no `Write`, no `Edit`, no `init`, `build`, `update`, `migrate`, `maintain`, `export`, `benchmark` or `semantic approve`) and the test `test_search_is_read_only`, which checks that the list holds exactly these eight commands.
+- **Read-only**: `allowed-tools` lists only `Read`, `Grep`, `Glob` and the read commands of `q kb`. These run without a prompt; the list does not block other tools, which still go through the permission rules of your session. What keeps the skill read-only is its text: create, edit or delete no file; run no `q kb` command other than these eight read commands.
 - **No invented query terms**: variants come only from the question and the KB's term tables; duplicates are dropped; each source names the variant that found it.
 - **Secrets**: a value that looks like a password, key or token is never repeated in the answer; the skill gives the page and line and says that it must be taken out of the KB.
 - **No inference**: no combining facts into a new conclusion, no computed values, no general knowledge. An unavoidable inference goes on its own line `Inference: …` (in the reply language) with its basis.
@@ -83,7 +83,7 @@ Needs: Claude Code; the `q` command, which comes with the `q-core` plugin; `bash
 
 **The `q-kb` plugin**:
 1. `/plugin marketplace add <bundle folder>` (the unzipped Q Kit bundle; from GitHub: `mquan1192/ai-skills`)
-2. `/plugin install q-core@qkit` (it brings the `q` command), then `/plugin install q-kb@qkit`
+2. `/plugin install q-kb@qkit`; `q-core` (it brings the `q` command) is installed with it
 3. Open a new session in the project folder and type `/q-kb:update <project>/<part>` to create the settings and an empty KB (the first time, the skill dry-runs the setup and asks before writing).
 4. Check: type `/q-kb:search Which parts does the KB have?` (folder install: `/kb-search`); the answer ends with a `🔎` line (plugin README, "Check that it works").
 
@@ -120,7 +120,7 @@ Needs: Claude Code; the `q` command, which comes with the `q-core` plugin; `bash
 |---|---|
 | "No KB in this folder" | Run `/q-kb:update <project>/<part>` |
 | A stale-index warning on every answer | Run `/q-kb:index update` (or `kb-update` when publishing). After an upgrade from 3.x this is needed once |
-| The hook hint never shows | It shows only when the prompt names a scope, ID or configured keyword, and once per session. The hook is silent when it cannot find `q`; the skill still works |
+| The hook hint never shows | It shows only when the prompt names a scope, ID or configured keyword, at most one line per turn (`q-core` router) or once per session (folder install). The hook is silent when it cannot find `q`; the skill still works |
 | Permission prompt on lookups outside the skill | Run the setup again with `--allow` |
 
 ### Tests

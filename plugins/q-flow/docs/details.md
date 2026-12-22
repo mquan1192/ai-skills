@@ -134,7 +134,7 @@ do bước migrate tạo, đến bản 3.0.0. Config cũ vẫn đọc được; 
 
 ## An toàn
 
-- Mạng: gói không gọi mạng. Nơi ghi: `.workflow/`, thư mục card, khối trong `CLAUDE.md`; mọi thay đổi có kế hoạch chạy thử trước và bản sao lưu.
+- Mạng: lệnh card và việc không gọi mạng; chỉ `ma-run run`, `repo-check` và `autonomy merge` dùng mạng. Nơi ghi: `.workflow/`, thư mục card, khối trong `CLAUDE.md`; mọi thay đổi có kế hoạch chạy thử trước và bản sao lưu.
 - Lõi cài so SHA-256 của file; file người dùng đã sửa không bị ghi đè.
 - Release chỉ chép trong dự án. Push, merge, deploy, ghi lên production nằm ngoài quy trình.
 - Đường dẫn bảo vệ cần dòng duyệt do người dùng tự gõ; AI không tự viết dòng này.
@@ -146,7 +146,7 @@ do bước migrate tạo, đến bản 3.0.0. Config cũ vẫn đọc được; 
 
 ## Kiểm thử
 
-Các lệnh có bài kiểm tra trong repo: `rust/crates/qflow` (lệnh card và việc), `rust/crates/qhook` (hook), `rust/crates/qsetup` (bộ cài). Chữ của skill được kiểm trong `tests/` của gói.
+Các lệnh có bài kiểm tra trong repo: `rust/crates/qflow` (lệnh card và việc), `rust/crates/qhook` (hook), `rust/crates/qsetup` (bộ cài).
 Mỗi bước kiểm quan trọng (từ chối release, quét bí mật) có một bản "red proof": bản cố ý sai phải FAIL.
 
 ## Giới hạn đã biết

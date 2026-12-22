@@ -97,14 +97,14 @@ Needs: Claude Code; the `q` command, which comes with the `q-core` plugin; `bash
 
 **The `q-kb` plugin**:
 1. `/plugin marketplace add <bundle folder>` (the unzipped Q Kit bundle; from GitHub: `mquan1192/ai-skills`)
-2. `/plugin install q-core@qkit` (it brings the `q` command), then `/plugin install q-kb@qkit`
+2. `/plugin install q-kb@qkit`; `q-core` (it brings the `q` command) is installed with it
 3. Open a new session in the project folder and type `/q-kb:update <project>/<part>`. The skill shows the install plan (`--init-data`: settings and templates only); it writes only after you agree.
 
 What the setup writes in the project: `.qkb/engine/` (page templates, default policy, common term table), `.qkb/config.json`, `.qkb/.gitignore`, `kb.config.json`, the install record `.qkb/install-record.json` and backups in `.qkb/backup/`. It never writes into `kb/`.
 
 **Folder install**: `<kit folder>/plugins/q-core/bin/q setup plugin kb --target <project>` (dry run), add `--apply`. This adds `.claude/skills/kb-*/`, the `q` program in `.claude/qkit/bin/` and hook entries in `.claude/settings.json`.
 
-**Team mode**: `q setup plugin kb --target . --init-data --mode team --apply`; on the KB manager's machine add `--manager`. Everyone else uses `/q-kb:request`.
+**Team mode**: `q setup plugin kb --target . --init-data --mode team --apply`; on the KB manager's machine add `--manager`. Everyone else uses `/q-kb:request`. `--no-manager` drops the manager mark. Folder install: `kb-update` is copied only on the manager's machine; `--manager-folder <folder>` (key `manager_folder`) puts it into a subfolder of the project.
 
 **With the other plugins**: only `q-core` is needed, for the `q` command; installing others does not change how this skill writes.
 
@@ -125,6 +125,7 @@ What the setup writes in the project: `.qkb/engine/` (page templates, default po
 | `source_labels` | `true` | Request lines need `[USER]` / `[CODE]` / `[DOC]` / `[INFER]` |
 | `ask_first` | 6 cases (section 4) | When to ask first |
 | `languages.kb_content` · `glossary_files` · `policy_file` | `en` · empty · empty | Page language · term tables · project rules |
+| `manager_folder` | empty | Folder install, team mode: the folder that gets the skill `kb-update` |
 | `codemap` | empty | Source trees for mode `codemap` (`references/codemap.md` § 2) |
 | `hooks.mode` · `hooks.guard` | `on` · `false` | `on` / `observe` / `off` · tool-use reminders |
 

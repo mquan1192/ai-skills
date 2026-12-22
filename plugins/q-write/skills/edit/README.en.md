@@ -2,7 +2,7 @@
 
 # edit: write and edit Vietnamese, English and Japanese text
 
-Plugin `q-write` · version 4.0.0 (old names: `writing-style`, then `check`) · skill invoked by the model or typed by the user · works the same in `solo` and `team`
+Plugin `q-write` · version 4.0.0 (old names: `writing-style`, then `check`) · skill invoked by the model or typed by the user · works the same in `solo` and `multi`
 
 ## 1. What the skill does, when to use it
 
@@ -80,7 +80,7 @@ English § 1, 2, 4, 6).
 
 - **Skill**: Markdown (`skills/edit/SKILL.md`, body in English) and 32 reference files.
 - **Check commands** `q write lint-text`, `q write pptx-check`, `q write fact-check`: one program written in Rust that runs on
-  your machine; no Python needed. `pptx-check` reads the XML inside the `.pptx` directly, without PowerPoint. `fact-check`
+  your machine; no Python needed. `pptx-check` reads the XML inside the `.pptx` directly, without PowerPoint; with `--text` it checks one deck without a source. `fact-check`
   compares the numbers, dates, times and IDs of a source file with its edited, translated or summarized version; text files only.
 - **Reminder lines** come from the router of the `q-core` plugin; this plugin registers no hook.
 
@@ -109,7 +109,7 @@ The plugin writes nothing into the project. `.writing-style/style.config.json` a
 you add them. The optional `CLAUDE.md` block (a one-line pointer to the skill): `templates/CLAUDE-fragment.md` (VI),
 `.en.md`, `.ja.md`, placed between `<!-- BEGIN qkit:writing-style -->` and `<!-- END qkit:writing-style -->`.
 
-**With the other plugins.** No dependency. The `q-flow` plugin uses this skill for reports when it is present. The common
+**With the other plugins.** Needs only `q-core`, which Claude Code installs with it. The `q-flow` plugin uses this skill for reports when it is present. The common
 keys `mode`, `language`, `approver` can live in `.qkit.json` at the project root; a value in the plugin's own file wins.
 
 **From version 1.** `writing-style-bundle` became the plugin `writing-style`; skill `q-writing-style` became
@@ -118,7 +118,7 @@ keys `mode`, `language`, `approver` can live in `.qkit.json` at the project root
 `style-guide-vi.md`, `style-guide-ja-en.md`, `style-guide-general.md`. Version 1 cannot go straight to 4.0: upgrade to
 ai-skills 2.3.1 first, with the installer of 2.3.1 (`UPGRADING.en.md` of the set). The plugin has no folder install: you install
 it in Claude Code. v1 settings files are read unchanged; an old `skill_name` value (`q-writing-style`, `q-doc-edit`) is
-replaced by `writing-style`.
+replaced by `q-write:edit`.
 
 ## 6. Configuration, limits, troubleshooting, tests
 
@@ -131,17 +131,18 @@ replaced by `writing-style`.
 | `enabled` | `true` | `false` turns off the two reminders `writing-prompt` and `writing-file` |
 | `skill_name` | `q-write:edit` | Skill name used in the reminder |
 | `project_rules`, `glossary`, `voice_profile` | empty | Paths of project rules, glossary, voice profile |
+| `voice_default` | `reader` | `reader`: text for people outside the working thread; `internal`: notes between sessions, logs |
 | `prompt_reminder.enabled`, `keywords` | `true`, empty | Reminder on request; keywords here are added to the built-in list |
 | `file_reminder.enabled`, `extensions`, `output_dirs` | `true`, `.md .docx .xlsx .html .pptx`, every folder | Reminder after a file write, once per write; with `output_dirs` only for files in those folders. The router does not read the key `repeat` |
 
-**Context cost** (plugin README): the skill description always loaded is 230 characters; `SKILL.md` is 14,735 bytes when
-used. Two paths (`SKILL.md` + references, measured on 22/12/2026): Vietnamese report 43,943 bytes (`style-guide-principles`,
-`style-guide-vi`, `flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); Vietnamese post 55,168 (`craft-general` and `craft-vi`
+**Context cost** (plugin README): the skill description always loaded is 254 characters; `SKILL.md` is 14,746 bytes when
+used. Two paths (`SKILL.md` + references, measured on 22/12/2026): Vietnamese report 43,954 bytes (`style-guide-principles`,
+`style-guide-vi`, `flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); Vietnamese post 55,179 (`craft-general` and `craft-vi`
 instead of `flow-open-lists`). Both exceed the common 24 KB ceiling.
 Real token counts are not measured.
 
 **Limits.** `q write pptx-check` reads only
-the font and `lang` written on each run (not what layouts / masters pass down) and cannot check text overflow; `q write fact-check` does not read numbers written as words (三百), Roman numerals, `5tr`, 正午 or 令和8/12/20; the
+the font and `lang` written on each run (not what layouts / masters pass down) and cannot check text overflow (`--text` only estimates it); `q write fact-check` does not read numbers written as words (三百), Roman numerals, `5tr`, 正午 or 令和8/12/20; the
 trigger tests in `evals/` run only with Claude Code.
 
 **Troubleshooting**

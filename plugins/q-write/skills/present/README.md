@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # present: dựng mạch bài thuyết trình, nội dung slide và lời nói
 
-Gói `q-write` · có từ phiên bản 3.0.1 · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `team`
+Gói `q-write` · có từ phiên bản 3.0.1 · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `multi`
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -22,7 +22,7 @@ của skill `q-design:deck`; skill đó đọc file storyline do `present` ghi.
 
 | Cách cài | Lệnh gọi |
 |---|---|
-| Plugin (`/plugin install q-write@qkit`) | `/q-write:present outline \| slides \| notes \| audit [file]` |
+| Plugin (`/plugin install q-write@qkit`) | `/q-write:present outline \| slides \| notes \| audit [file] [--minutes N]` |
 
 ## 2. Cách hoạt động
 
@@ -39,7 +39,7 @@ Chỉ đọc file tham chiếu của chế độ đã chọn: `storyline.md`, `h
 
 `q write storyline-check` (chạy trên máy, không ghi file) kiểm 14 luật S01–S14: thiếu slide,
 thiếu tiêu đề, tiêu đề chỉ là nhãn chủ đề, tiêu đề quá dài, thiếu lời nói, quá 6 gạch đầu dòng, còn chỗ trống (TODO),
-lời nói dài hơn thời lượng, in nhãn phương pháp (SCQA) lên slide, đánh số slide sai, trùng tiêu đề, slide có số liệu mà
+lời nói dài hơn thời lượng, in nhãn phương pháp (SCQA) lên slide, đánh số slide sai, trùng tiêu đề, `Role:` lạ, slide có số liệu mà
 thiếu `Source:`, số thay đổi không có mốc so sánh (ý từ unslop, CC BY 4.0). Mã thoát 1 khi có FAIL.
 
 ## 4. Kiểm thử

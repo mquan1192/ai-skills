@@ -75,7 +75,7 @@ Các bước của người làm: `task list --open` → đọc brief và đầu
 
 ## 5. Cài đặt
 
-Cài gói `q-core` (có chương trình `q`) và `q-flow`, rồi đặt `mode: multi` trong `.workflow/workflow.config.json` (bộ cài đổi `team` cũ sang `multi`). Không cần thư mục vai trò hay INBOX. Thư mục việc (`tasks.dir`) được tạo ở lần `task new` đầu tiên. Máy không có `q` thì skill chỉ đọc được trạng thái việc, không nhận hay nộp việc.
+Cài gói `q-flow` (`q-core`, có chương trình `q`, được cài kèm), rồi đặt `mode: multi` trong `.workflow/workflow.config.json` (bộ cài đổi `team` cũ sang `multi`). Không cần thư mục vai trò hay INBOX. Thư mục việc (`tasks.dir`) được tạo ở lần `task new` đầu tiên. Máy không có `q` thì skill chỉ đọc được trạng thái việc, không nhận hay nộp việc.
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử
 

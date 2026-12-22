@@ -3,7 +3,7 @@
 # mail: work mails and chat messages
 
 Plugin `q-write` · since version 3.0.1 · invoked by the model or typed by the user · works the same in `solo` and
-`team`
+`multi`
 
 ## 1. What the skill does, when to use it
 
