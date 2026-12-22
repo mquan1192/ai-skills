@@ -21,10 +21,11 @@ re_static!(
     // Words like "risk-", "task-" end in "sk-": the border before the prefix is needed.
     r"(?<![A-Za-z0-9_-])((?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Za-z])|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{16,}|npm_[A-Za-z0-9]{30,}|AIza[A-Za-z0-9_-]{30,}|xox[abeprs]-[A-Za-z0-9-]{10,}|[rs]k_(?:live|test)_[A-Za-z0-9]{16,}|sk-(?=[A-Za-z_-]*[0-9])[A-Za-z0-9_-]{20,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}|eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_-]*)?|(?<=hooks\.slack\.com/services/)[A-Za-z0-9/]{20,})"
 );
+// Borders are ASCII lookarounds: `\b` sees none between "は" or "ã" and an ASCII letter.
 // scheme://user:VALUE@host, `Authorization: Bearer VALUE`, `curl -u user:VALUE`.
 re_static!(
     PLACED,
-    r"[A-Za-z][A-Za-z0-9+.-]{1,20}://[^\s:/@]{0,80}:([^\s/@]{4,200})@|\b(?:Bearer|Basic)\s+([A-Za-z0-9+/_.=-]{16,})|\s-u\s+[^\s:]{1,80}:(\S{6,})"
+    r"[A-Za-z][A-Za-z0-9+.-]{1,20}://[^\s:/@]{0,80}:([^\s/@]{4,200})@|(?<![A-Za-z0-9_])(?:Bearer|Basic)\s+([A-Za-z0-9+/_.=-]{16,})|\s-u\s+[^\s:]{1,80}:(\S{6,})"
 );
 // The name of a secret, up to three words, and what stands between a name and its value.
 re_static!(
@@ -45,7 +46,7 @@ pub fn statics() -> [&'static StaticRe; 7] {
 }
 
 /// Raised when the rules find more: an index with masked values is then read again.
-pub const RULES: &str = "1";
+pub const RULES: &str = "2";
 /// Shortest value after a name.
 const SHORTEST: usize = 8;
 
@@ -55,10 +56,16 @@ fn shaped(value: &str) -> bool {
     !value.chars().any(|c| !c.is_ascii() && c.is_alphabetic()) && value.trim_end_matches(['!', '?', '*']).contains(odd) && !rx::hit(&PLACEHOLDER, value)
 }
 
-/// The value that begins at the start of `rest`, as a length in bytes: up to the closing quote, else to the next space.
+/// Japanese letters, marks and full-width forms, which end a value written without a space: `Kho2024abcです`.
+fn japanese(c: char) -> bool {
+    matches!(c, '\u{3000}'..='\u{30ff}' | '\u{3400}'..='\u{9fff}' | '\u{f900}'..='\u{faff}' | '\u{ff00}'..='\u{ffef}')
+}
+
+/// The value that begins at the start of `rest`, as a length in bytes: up to the closing quote, else to the next space or
+/// Japanese character.
 fn value_len(rest: &str) -> Option<usize> {
     const CUT: [char; 6] = [';', ',', '&', '|', '"', '\''];
-    let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+    let end = rest.find(|c: char| c.is_whitespace() || japanese(c)).unwrap_or(rest.len());
     let word = rest.get(..end)?.trim_end_matches(['.', ',', ';', ')', '|', '`', '*', '"', '\'', '」', '”', '。', '、']);
     let head = word.split(CUT).next().unwrap_or(word);
     // `Password=abc;Server=db1` is judged by its first part; `P@ss,w0rd` is one value.
@@ -234,6 +241,29 @@ mod tests {
     }
 
     #[test]
+    fn a_value_that_touches_japanese_or_vietnamese_text_is_found() {
+        // `\b` sees no border between a letter of another script and an ASCII one.
+        for (prefix, tail) in [("ghp_", "a1B2c"), ("github_pat_", "a1B2_"), ("sk-", "a1B2-"), ("AIza", "a1B2c"), ("xoxb-", "12ab-")] {
+            let token = format!("{prefix}{}x", tail.repeat(7));
+            for (before, after) in [("キーは", "です"), ("鍵", "。"), ("khoá", "ở đây"), ("mã", "")] {
+                assert_eq!(mask(&format!("{before}{token}{after}")).0, format!("{before}[MASKED]{after}"), "{before}{prefix}");
+            }
+        }
+        let key = format!("{}{}", "AKIA", "A1B2C3D4E5F6G7H8");
+        assert_eq!(mask(&format!("鍵{key}です")).0, "鍵[MASKED]です");
+        for (line, masked) in [
+            ("ヘッダーBearer a1B2c3D4e5F6g7H8i9です", "ヘッダーBearer [MASKED]です"),
+            ("mãBasic YWRtaW46S2hvMjAyNA==", "mãBasic [MASKED]"),
+            ("本番のpassword: Kho2024abcです", "本番のpassword: [MASKED]です"),
+            ("パスワードはKho2024abcです。", "パスワードは[MASKED]です。"),
+            ("パスワード：Kho2024abc（本番）", "パスワード：[MASKED]（本番）"),
+            ("password=Kho2024abc、user=admin", "password=[MASKED]、user=admin"),
+        ] {
+            assert_eq!(mask(line).0, masked, "{line}");
+        }
+    }
+
+    #[test]
     fn prose_and_placeholders_are_not_secrets() {
         for line in [
             "password: [MASKED]", "password: <your password>", "password: ${DB_PASSWORD}", "password: ********", "password = xxxxxxxx",
@@ -241,7 +271,7 @@ mod tests {
             "a risk-assessment-procedure-2024-document", "task-list-for-the-release-2024-12-22",
             "Password: must-contain-uppercase letters, digits", "パスワード: 8文字以上で入力してください", "Mật khẩu: tối-thiểu-12-ký-tự",
             "The token: authentication is described below", "password: bcrypt-hashed", "secret=REDACTED_VALUE", "pwd: ~/projects/kit1",
-            "Mật khẩu: KhôngĐượcĐểTrống", "| Password | required | 8-64 |", "password: 12-characters-minimum", "Token limit: 200000000",
+            "Mật khẩu: KhôngĐượcĐểTrống", "パスワードは12文字以上です", "パスワード：password-policyを参照", "ログイン Basic認証を使う", "| Password | required | 8-64 |", "password: 12-characters-minimum", "Token limit: 200000000",
             "token: Bearer-token-string", "Basic understanding is enough",
             "password is required for 2024", "token count is 1234567890",
             "password = os.environ.get", "token = settings.auth_token", "password: getpass()", "the password policy", "secret: https://a.example/x",
