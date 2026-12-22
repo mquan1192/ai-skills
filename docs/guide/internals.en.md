@@ -17,7 +17,18 @@ A page of the Q Kit [README](../../README.en.md).
 | `MANIFEST.json` (SHA-256) | Each plugin lists the SHA-256 of every file. The installer and the packaging tool refuse to run when a file differs or an unknown file is present | `tools/build_manifest.py` |
 | Installer with rollback | Dry run first; back up, then write; never overwrite a file the user changed (three-way SHA-256 check); a failure part way rolls back byte for byte | `shared/aiskills/installer_core.py` |
 | doctor | Read-only check: Python, whether the hooks run, older or newer installs, stale copies, links between plugins, double installs | `shared/aiskills/doctor.py` |
+| Go standard library | `q.exe`: an optional router with the same decision as `auto.py`, without starting Python; from 3.0.1 Go runs first on Windows and Python is the fallback; `q.exe` is not in the repository, build it with `build.ps1`, check it with `--selftest` | `plugins/q-core/go/` |
+| SQLite FTS5 | Search index of `q-kb` | `plugins/q-kb/engine/` |
+| Installed Edge / Chrome, headless | PDF printing (`deck`, `print`), frame capture for video | `q-design`, `q-video` |
+| ffmpeg | Joins frames into a video | `q-video` |
+| Node.js | Only `extract` and the real-browser test of `gsap`; the `gsap` linter is Python | `q-design`, `q-motion` |
 | `check.py` | One command that runs every check of the repository before a commit | `tools/check.py` |
+
+## Plugins and skills
+
+![Q Kit: 11 plugins in three groups: core, everyday work, off by default; dashed lines are links between plugins](../img/h1-plugins.en.svg)
+
+![Stacked bar chart: skills per plugin, split into model-invoked and typed-only skills](../img/h12-skills.en.svg)
 
 ## The hard parts
 

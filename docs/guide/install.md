@@ -15,6 +15,16 @@ Trang Releases trên GitHub có hai gói cả bộ:
 
 Cài kiểu chép thư mục: tải zip của gói ở trang Releases rồi chạy `python setup/install.py --target <thư mục dự án>` (chạy thử), thêm `--apply` để ghi. Riêng `writing-style` chưa có bộ cài: chép thư mục skill (README của gói, mục Cài). `code` và `review` chưa có bộ cài kiểu thư mục: dùng bằng plugin.
 
+## Máy cần có gì
+
+| Thành phần | Cần |
+|---|---|
+| Python | 3.8 trở lên; `q-kb` cần 3.10 có SQLite FTS5 |
+| bash cho hook | macOS, Linux có sẵn; Windows cần Git Bash |
+| Edge hoặc Chrome | Chỉ cho `deck`, `print`, `q-video` |
+| ffmpeg, Node.js, Go, Rust | Chỉ cho gói, skill tắt mặc định cần chúng |
+| Quyền admin, mạng | Không cần |
+
 ## Bộ cài, nâng cấp và doctor
 
 Các gói `kb`, `flow`, `design` có bộ cài kiểu thư mục `setup/install.py`; `writing-style` có `setup/migrate.py` để chuyển từ bản 1.

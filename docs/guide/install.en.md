@@ -15,6 +15,16 @@ The GitHub Releases page has two whole-set packages:
 
 Folder install: download the plugin zip from the Releases page and run `python setup/install.py --target <project folder>` (dry run), then add `--apply` to write. `writing-style` has no installer yet: copy its skill folders (plugin README, Install). `code` and `review` have no folder installer: use them as plugins.
 
+## What the machine needs
+
+| Part | Needs |
+|---|---|
+| Python | 3.8 or newer; `q-kb` needs 3.10 with SQLite FTS5 |
+| bash for hooks | Built in on macOS and Linux; Git Bash on Windows |
+| Edge or Chrome | Only for `deck`, `print`, `q-video` |
+| ffmpeg, Node.js, Go, Rust | Only for the off-by-default plugins and skills that use them |
+| Admin rights, network | Not needed |
+
 ## Installers, upgrades and doctor
 
 `kb`, `flow` and `design` have a folder installer `setup/install.py`; `writing-style` has `setup/migrate.py` to move from version 1.

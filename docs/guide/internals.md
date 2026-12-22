@@ -17,7 +17,18 @@ Một trang của [README](../../README.md) Q Kit.
 | `MANIFEST.json` (SHA-256) | Mỗi gói có danh sách SHA-256 của từng file. Bộ cài và công cụ đóng gói từ chối chạy khi một file lệch hoặc có file lạ | `tools/build_manifest.py` |
 | Bộ cài có hoàn tác | Chạy thử trước; sao lưu rồi mới ghi; không ghi đè file người dùng đã sửa (so ba chiều SHA-256); lỗi giữa chừng thì tự hoàn tác từng byte | `shared/aiskills/installer_core.py` |
 | doctor | Kiểm chỉ đọc: Python, hook có chạy không, bản cài cũ hay mới, file chép cũ, liên kết giữa các gói, cài trùng | `shared/aiskills/doctor.py` |
+| Go thư viện chuẩn | `q.exe`: router tùy chọn, cùng quyết định với `auto.py`, không phải khởi động Python; từ 3.0.1 Go chạy trước trên Windows, Python dự phòng; `q.exe` không nằm trong repo, dựng bằng `build.ps1`, kiểm bằng `--selftest` | `plugins/q-core/go/` |
+| SQLite FTS5 | Chỉ mục tìm kiếm của `q-kb` | `plugins/q-kb/engine/` |
+| Edge / Chrome headless có sẵn | In PDF (`deck`, `print`), chụp từng khung video | `q-design`, `q-video` |
+| ffmpeg | Ghép khung thành video | `q-video` |
+| Node.js | Chỉ `extract` và bài thử thật của `gsap`; lint `gsap` vẫn là Python | `q-design`, `q-motion` |
 | `check.py` | Một lệnh chạy mọi bước kiểm của repo trước khi commit | `tools/check.py` |
+
+## Các gói và skill
+
+![Q Kit: 11 gói xếp thành ba nhóm: lõi, làm việc hằng ngày, tắt mặc định; nét đứt là liên kết giữa các gói](../img/h1-plugins.vi.svg)
+
+![Biểu đồ cột chồng: số skill theo gói, chia skill tự gọi và skill chỉ gõ tay](../img/h12-skills.vi.svg)
 
 ## Các kỹ thuật khó
 
