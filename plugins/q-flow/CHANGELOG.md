@@ -2,7 +2,7 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [4.0.0] - 2026-12-18
+## [4.0.0] - 2026-12-22
 
 ### Added
 - Skill `tasks` (typed, `/q-flow:tasks`; folder install `flow-tasks`) for mode `multi`, several sessions without roles. Each task has a folder `.workflow/tasks/<ID>/` and one writer per file. Claims are atomic, overlapping write sets are refused, a lease ends a forgotten claim. Commands: `q flow task new|list|claim|renew|note|done|release|stop|cancel|takeover|status|decide|tier|archive`.

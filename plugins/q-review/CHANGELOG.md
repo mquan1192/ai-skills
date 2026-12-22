@@ -2,7 +2,7 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [4.0.0] - 2026-12-18
+## [4.0.0] - 2026-12-22
 
 ### Added
 - `code` has a third axis, **L: language rules**, next to R (project rules) and S (requirements). It runs when the change set has Rust, Go or C++ files. It takes the candidates of `q code lang-scan` and confirms each one in context; a candidate is not a finding. A beta rule appears only as a suggestion, with no severity and no count.

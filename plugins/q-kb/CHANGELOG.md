@@ -2,7 +2,7 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [4.0.0] - 2026-12-18
+## [4.0.0] - 2026-12-22
 
 ### Changed
 - **[BREAKING]** `qkb`, `qkb.py`, the setup and the code map script are now `q kb …` and `q setup plugin kb`. Python is not needed. `q` comes with `q-core`; without it each skill says what to check by hand and which checks did not run. Old and new names: `UPGRADING.en.md` at the repository root.

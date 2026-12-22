@@ -2,7 +2,7 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [4.0.0] - 2026-12-18
+## [4.0.0] - 2026-12-22
 
 ### Added
 - The program `q` (Rust) replaces the Python scripts and the Go router of the whole kit. `boot/q-boot` downloads it at session start from the GitHub release and installs it only when its SHA-256 matches. Later sessions download nothing. `--from <URL|folder>` or `QKIT_BIN_SOURCE` takes it from another place; `QKIT_BOOT=off` stops the download.

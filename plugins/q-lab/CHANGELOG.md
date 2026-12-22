@@ -2,7 +2,7 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [4.0.0] - 2026-12-18
+## [4.0.0] - 2026-12-22
 
 ### Added
 - `new`: what goes wrong without the skill is saved as a case in `evals/<case>/`; skills that keep a discipline get pressure cases (time, work half done, authority). The description template has a Japanese part.

@@ -2,7 +2,7 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [4.0.0] - 2026-12-18
+## [4.0.0] - 2026-12-22
 
 ### Added
 - `edit`: four reference files on writing a piece people read to the end, `craft-general.md`, `craft-vi.md`, `craft-en.md` and `craft-ja.md` (choosing facts, telling a story, endings, rhythm). Rewrite and Voice read them for a post, newsletter piece, notice, proposal opening or customer message; Polish reads only the sentence sections of the file of its language.

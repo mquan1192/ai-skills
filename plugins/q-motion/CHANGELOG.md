@@ -2,7 +2,7 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [4.0.0] - 2026-12-18
+## [4.0.0] - 2026-12-22
 
 ### Changed
 - **[BREAKING]** The lint script is now the command `q motion gsap-lint`. Python is not needed. `q` comes with `q-core`; without it the skill says what to check by eye. Old and new names: `UPGRADING.en.md` at the repository root.
