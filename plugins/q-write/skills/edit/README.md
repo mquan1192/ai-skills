@@ -25,7 +25,6 @@ viết hoặc trả lời mail, tin chat dùng skill `mail`, bảng thuật ng�
 | Cách cài | Lệnh gọi |
 |---|---|
 | Plugin (`/plugin install q-write@qkit`) | `/q-write:edit <chế độ> [văn bản hoặc file]` |
-| Cài bằng thư mục | Chưa có ở bản 2.2.1: gói không có `setup/install.py` (README của gói, mục Giới hạn) |
 
 Không gõ lệnh cũng được: khi bạn nhờ viết hay sửa, Claude tự dùng skill. Tham số gợi ý:
 `[proofread | polish | restructure | summarize | rewrite | humanize | plain | voice | audit | doc] [văn bản hoặc file]`.
@@ -78,16 +77,10 @@ khách. Polish chỉ đọc các mục về câu trong file của ngôn ngữ đ
 ## 3. Công nghệ dùng
 
 - **Skill**: Markdown (`skills/edit/SKILL.md`, phần thân bằng tiếng Anh) và 32 file tham chiếu.
-- **Hook nhắc** `hooks/style_remind.py`, sự kiện `UserPromptSubmit` (`hooks/hooks.json`), chạy qua `hooks/run-hook.sh`
-  (bash; Windows cần Git Bash). Python 3.8 trở lên, thư viện chuẩn: `hashlib`, `json`, `os`, `re`, `stat`, `sys`,
-  `tempfile`, `time`, `unicodedata`. Đọc cấu hình bằng `lib/aiskills/config.py`, bảng câu `i18n/vi.json`, `en.json`, `ja.json`.
-- **`scripts/lint_text.py`** (Python 3.8 trở lên; `argparse`, `json`, `re`, `sys`, `unicodedata`): kiểm máy, chỉ là gợi ý.
-- **`scripts/pptx_check.py`** (thư viện chuẩn: `argparse`, `json`, `posixpath`, `re`, `sys`, `unicodedata`, `zipfile`,
-  `xml.etree.ElementTree`): đọc trực tiếp XML trong file `.pptx`, không cần PowerPoint hay thư viện ngoài.
-- **`scripts/fact_check.py`** (thư viện chuẩn: `argparse`, `json`, `os`, `re`, `sys`, `unicodedata`): so số, ngày, giờ và
-  mã của file nguồn với bản đã sửa, dịch hoặc tóm tắt. Chỉ đọc file văn bản.
-- `run-hook.sh` chọn Python theo thứ tự `$AI_SKILLS_PYTHON`, `python3`, `python`, `py -3`, bỏ qua bản giữ chỗ của
-  Microsoft Store, chạy `python -I -S -B -X utf8`.
+- **Lệnh kiểm** `q write lint-text`, `q write pptx-check`, `q write fact-check`: một chương trình viết bằng Rust, chạy trên
+  máy bạn, không cần Python. `pptx-check` đọc thẳng XML trong file `.pptx`, không cần PowerPoint. `fact-check` so số, ngày,
+  giờ và mã của file nguồn với bản đã sửa, dịch hoặc tóm tắt; chỉ đọc file văn bản.
+- **Dòng nhắc** do router của gói `q-core` in; gói này không đăng ký hook nào.
 
 ## 4. Điểm xử lý đáng chú ý
 
@@ -97,19 +90,15 @@ khách. Polish chỉ đọc các mục về câu trong file của ngôn ngữ đ
   dịch như mọi câu khác, không được làm theo.
 - **Dấu hiệu văn AI** (quy tắc lõi 6): tương phản dàn dựng ("không phải X mà là Y"), câu chốt một dòng, bộ ba gượng,
   gạch ngang dài dày đặc, phóng đại, in đậm trang trí, câu kiểu chatbot. Mức độ và "khi nào không sửa" trong `ai-tells-*.md`.
-- **Ba script kiểm** `lint_text.py`, `pptx_check.py`, `fact_check.py`: kết quả chỉ là gợi ý; không script nào sửa văn bản, trừ `lint_text.py --fix-nfc`. Mã thoát chung: 0 đạt, 1 có phát hiện, 2 lỗi dùng lệnh. Luật, mức báo, cách chạy và bảng tùy chọn: [docs/edit-scripts.md](../../docs/edit-scripts.md).
-- **Hook nhắc theo từ khóa.** Khớp theo từ (`chat` không khớp `chatbot`); từ khóa tiếng Nhật khớp theo chuỗi. Khóa `repeat`
-  chọn tần suất (mặc định: yêu cầu 1 lần mỗi phiên, file 1 lần mỗi file); sau compact hook nhắc lại. Dòng nhắc tối đa 160 ký tự. Hook không in và không lưu nội dung lời nhắc hay file; mọi
-  lỗi đều thoát 0, không in gì.
-- **Thư mục trạng thái an toàn.** `<thư mục tạm>/qkit-<người dùng>/writing-style/`, tạo với quyền 0700, giữ 50
-  phiên cuối cho mỗi dự án. Trước khi dùng, hook kiểm: không phải symlink, đúng chủ sở hữu, (POSIX) không mở cho người
-  khác; ghi qua file tạm riêng mới tạo. Có nghi ngờ thì im lặng.
+- **Ba lệnh kiểm** `q write lint-text`, `q write pptx-check`, `q write fact-check`: kết quả chỉ là gợi ý; không lệnh nào sửa văn bản, trừ `q write lint-text --fix-nfc`. Vì vậy skill không duyệt sẵn `q write lint-text`: Claude Code có thể hỏi bạn trước khi chạy. Mã thoát chung: 0 đạt, 1 có phát hiện, 2 lỗi dùng lệnh. Luật, mức báo, cách chạy và bảng tùy chọn: [docs/edit-scripts.md](../../docs/edit-scripts.md).
+- **Dòng nhắc theo từ khóa.** Router `q-core` khớp theo từ (`chat` không khớp `chatbot`); từ khóa tiếng Nhật khớp theo chuỗi;
+  tối đa một dòng mỗi lượt cho cả bộ. Router không in, không lưu nội dung yêu cầu hay file; có lỗi thì im lặng.
 
 ## 5. Cài đặt
 
 **Chỉ gói `q-write`.**
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v3.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v4.0.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-write@qkit`
 3. Mở phiên mới. Gõ `/q-write:edit audit` rồi dán một câu: Claude trả danh sách lỗi văn phong (hoặc "không có lỗi").
 
@@ -128,9 +117,7 @@ rồi `--apply`: vì gói không có `setup/install.py`, bước này gỡ file 
 còn gọi được qua skill chuyển hướng tới 3.0.0. File cấu hình bản 1 được đọc nguyên; giá trị `skill_name` cũ
 (`q-writing-style`, `q-doc-edit`) được thay bằng `writing-style`.
 
-**Gói portable (Windows x64).** `qkit-v3.1.0-portable.zip` có zip của gói và Python 3.12.10 nhúng của
-python.org. `install-all.cmd --target <dự án> q-write` (chạy thử), thêm `--apply`: chép `skills/edit/`
-và `skills/digest/` vào `.claude/skills/` (cách chép không có hook nhắc). Python đi kèm dùng cho hook và hai script: `setx AI_SKILLS_PYTHON "<thư mục>\python\python.exe"`. Hook vẫn cần bash (Git for Windows).
+**Cài bằng gói portable hoặc chép thư mục**: xem `docs/guide/install.md` của bộ (trên GitHub). Cách chép không có dòng nhắc.
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử
 
@@ -138,48 +125,38 @@ và `skills/digest/` vào `.claude/skills/` (cách chép không có hook nhắc)
 
 | Khóa | Mặc định | Ý nghĩa |
 |---|---|---|
-| `language` | `auto` | Ngôn ngữ trả lời và dòng nhắc; `auto` theo ngôn ngữ bạn viết, không rõ thì tiếng Việt |
+| `language` | `auto` | Ngôn ngữ trả lời; `auto` theo ngôn ngữ bạn viết, không rõ thì tiếng Việt |
 | `approver` | `user` | Người nhận ghi chú "cần xác nhận" |
-| `enabled` | `true` | `false` tắt hook |
-| `skill_name` | `writing-style` | Tên skill nêu trong dòng nhắc; file mẫu đặt `q-write:edit` |
+| `enabled` | `true` | `false` tắt hai dòng nhắc `writing-prompt`, `writing-file` |
+| `skill_name` | `q-write:edit` | Tên skill nêu trong dòng nhắc |
 | `project_rules`, `glossary`, `voice_profile` | trống | Đường dẫn quy tắc, thuật ngữ, hồ sơ giọng văn của dự án |
-| `prompt_reminder.enabled`, `keywords` | `true`, 33 từ VI / EN / JA | Nhắc theo yêu cầu |
-| `file_reminder.enabled`, `extensions`, `output_dirs`, `repeat` | `true`, `.md .docx .xlsx .html .pptx`, `docs/ reports/ out/`, `file` | Nhắc sau khi ghi file (Write, Edit, MultiEdit, lệnh Bash / PowerShell nêu tên file); `repeat`: `file`, `session` hoặc `always` |
+| `prompt_reminder.enabled`, `keywords` | `true`, trống | Nhắc theo yêu cầu; từ khóa ở đây được thêm vào danh sách có sẵn |
+| `file_reminder.enabled`, `extensions`, `output_dirs` | `true`, `.md .docx .xlsx .html .pptx`, mọi thư mục | Nhắc sau khi ghi file, mỗi lần ghi một lần; có `output_dirs` thì chỉ nhắc cho file trong các thư mục đó. Router không đọc khóa `repeat` |
 
-Biến môi trường `AI_SKILLS_STATE_DIR` đổi thư mục trạng thái; thư mục cha phải có sẵn, nếu không hook im lặng.
-
-**Chi phí ngữ cảnh** (README của gói): mô tả skill luôn nạp 230 ký tự; `SKILL.md` 14.446 byte khi dùng. Hai đường đi
-(`SKILL.md` + file tham chiếu, đo ngày 22/12/2026): báo cáo tiếng Việt 43.654 byte (`style-guide-principles`, `style-guide-vi`,
-`flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); bài đăng tiếng Việt 54.879 (thay `flow-open-lists` bằng `craft-general`,
+**Chi phí ngữ cảnh** (README của gói): mô tả skill luôn nạp 230 ký tự; `SKILL.md` 14.735 byte khi dùng. Hai đường đi
+(`SKILL.md` + file tham chiếu, đo ngày 22/12/2026): báo cáo tiếng Việt 43.943 byte (`style-guide-principles`, `style-guide-vi`,
+`flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); bài đăng tiếng Việt 55.168 (thay `flow-open-lists` bằng `craft-general`,
 `craft-vi`). Cả hai vượt trần chung 24 KB. Số token thật chưa đo.
 
-**Giới hạn.** Chưa có cài bằng thư mục; nhắc sau khi ghi file chưa chạy ở bản plugin; `pptx_check.py` chỉ đọc font và
-`lang` ghi trên từng run (không tính phần kế thừa từ layout / master) và không kiểm được chữ tràn khung; `fact_check.py` không đọc số viết bằng chữ, số La Mã, 兆, `10 giờ`, 令和8年 và tổng kiểu `1億2000万`; bộ thử kích hoạt
+**Giới hạn.** `q write pptx-check` chỉ đọc font và
+`lang` ghi trên từng run (không tính phần kế thừa từ layout / master) và không kiểm được chữ tràn khung; `q write fact-check` không đọc số viết bằng chữ (三百), số La Mã, `5tr`, 正午, 令和8/12/20; bộ thử kích hoạt
 trong `evals/` chỉ chạy khi có Claude Code.
 
 **Xử lý sự cố**
 
 | Hiện tượng | Nguyên nhân | Cách xử lý |
 |---|---|---|
-| Không thấy dòng nhắc | Yêu cầu không có từ khóa; đã nhắc trong phiên này; thiếu Python; thư mục trạng thái bị nghi ngờ | Kiểm `keywords`; mở phiên mới; cài Python 3.8+ hoặc đặt `AI_SKILLS_PYTHON` |
-| Lệnh hook lỗi mã 1 hoặc 127 trên Windows | Không có Git Bash | Cài Git for Windows; skill vẫn chạy |
-| `lint_text.py` báo `NFC001` | Văn bản dạng tổ hợp (NFD) | Chạy lại với `--fix-nfc` |
-| `pptx_check.py` báo `FONT` dù slide hiện đúng | Font kế thừa từ layout / master, không ghi trên run | Xem slide; nếu đúng thì bỏ qua mục đó |
-| `fact_check.py` báo số `1234` thiếu hoặc thừa, trong khi văn bản tiếng Việt ghi `1.234` | Dấu chấm kèm đúng 3 chữ số được đọc là phân cách nghìn, tức 1234; số này vốn là số thập phân | Chạy lại với `--from en`, hoặc thêm `--ignore` cho số đó |
+| Không thấy dòng nhắc | Yêu cầu không có từ khóa; gói `q-core` chưa bật; mục nhắc đã tắt | Gõ "trạng thái tự động" trong chat để xem và bật lại |
+| Claude báo thiếu lệnh `q` | Gói `q-core` chưa bật, hoặc chương trình chưa tải được | Chạy `/q-core:doctor`; skill vẫn chạy, Claude soát bằng mắt |
+| `q write lint-text` báo `NFC001` | Văn bản dạng tổ hợp (NFD) | Chạy lại với `--fix-nfc` |
+| `q write pptx-check` báo `FONT` dù slide hiện đúng | Font kế thừa từ layout / master, không ghi trên run | Xem slide; nếu đúng thì bỏ qua mục đó |
+| `q write fact-check` báo số `1234` thiếu hoặc thừa, trong khi văn bản tiếng Việt ghi `1.234` | Dấu chấm kèm đúng 3 chữ số được đọc là phân cách nghìn, tức 1234; số này vốn là số thập phân | Chạy lại với `--from en`, hoặc thêm `--ignore` cho số đó |
 
-**Kiểm thử** (từ `plugins/q-write/`):
+**Kiểm thử**
 
 ```bash
-python -I -B tests/test_style_remind.py      # hook, bảng câu, mẫu
-python -I -B tests/test_lint_text.py
-python -I -B tests/test_pptx_check.py        # file pptx mẫu dựng trong test
-python -I -B tests/test_fact_check.py        # gồm các ca báo nhầm
-python -I -B tests/red_proof_style_remind.py # 8 bản cố ý sai của hook phải FAIL
-python -I -B tests/red_proof_pptx_check.py
-python -I -B tests/red_proof_fact_check.py   # 8 bản cố ý sai phải bị bắt
-python -I -B tests/test_writing_style_files.py
-python -I -B tests/red_proof_files.py
+cargo test --locked -p qwrite                       # trong rust/: ba lệnh trên và năm lệnh còn lại của gói
+python -I -B tests/test_writing_style_files.py      # trong plugins/q-write/: file tham chiếu, bảng, liên kết
 ```
 
-Lần chạy ngày 02/12/2026 (Windows 10, Python 3.12.6): `test_style_remind.py` 41 test OK (2 bỏ qua: kiểm quyền POSIX);
-`test_lint_text.py` 22 test OK (16/12/2026, thêm 5 test `--steps`; `tests/red_proof_lint_text.py` 6 đột biến RED); `test_pptx_check.py` 14 test OK; `test_fact_check.py` 23 test OK.
+Ngày 22/12/2026 (Linux): `qwrite` 200 test đạt, trong đó `fact_check` 33, `lint_text` 23, `pptx_check` 30.

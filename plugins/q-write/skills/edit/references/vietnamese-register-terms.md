@@ -45,7 +45,7 @@ Glossary của dự án thắng bảng này.
 
 ## 4. Unicode, dấu thanh, chữ không dấu
 
-- **Luôn xuất Unicode NFC** (ký tự dựng sẵn: "ế" là một mã U+1EBF). Dạng NFD (tổ hợp) nhìn giống hệt nhưng làm hỏng font, sai số ký tự, tìm kiếm và so khớp không ra. Văn bản chép từ PDF và tên file trên macOS hay ở dạng NFD. Kiểm bằng `scripts/lint_text.py --lang vi`.
+- **Luôn xuất Unicode NFC** (ký tự dựng sẵn: "ế" là một mã U+1EBF). Dạng NFD (tổ hợp) nhìn giống hệt nhưng làm hỏng font, sai số ký tự, tìm kiếm và so khớp không ra. Văn bản chép từ PDF và tên file trên macOS hay ở dạng NFD. Kiểm bằng `q write lint-text FILE --lang vi`.
 - **Một kiểu đặt dấu thanh cho cả văn bản.** Với "oa", "oe", "uy" ở âm tiết mở có hai kiểu: kiểu cũ ("hòa", "khỏe", "thủy", "hóa") và kiểu mới ("hoà", "khoẻ", "thuỷ", "hoá"). Cả hai đều đúng; lỗi là trộn hai kiểu. File có sẵn và dự án theo kiểu nào thì giữ kiểu đó; file có sẵn đã trộn thì theo kiểu chiếm đa số và ghi chú; tài liệu mới không có quy ước thì dùng kiểu cũ (kiểu phổ biến trong văn bản công việc). Không đổi dấu trong tên riêng, tên địa danh, thương hiệu, trích dẫn và tên file (giữ đúng như nguồn: "Khánh Hoà", "Thanh Hóa"). Âm tiết có phụ âm cuối ("toàn", "hoàng", "thuyền") không có hai kiểu.
 - **Không bỏ dấu trong văn bản hiển thị.** Chữ không dấu chỉ dùng cho slug, định danh, chỉ mục tìm kiếm. Không đổi tên người sang không dấu: "Nguyễn" là tên, "Nguyen" là slug.
 

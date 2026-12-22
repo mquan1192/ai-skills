@@ -2,6 +2,7 @@
 name: present
 description: "Dựng mạch bài thuyết trình Việt, Anh, Nhật: ý chính, tiêu đề slide nêu kết luận, lời nói; chỉ theo nguồn. File slide: q-design:deck. | Talk storyline in VI, EN, JA: main message, conclusion headlines, speaker notes; sources only. | プレゼン構成, 発表原稿"
 argument-hint: "[outline | slides | notes | audit] [file or topic] [--minutes N]"
+allowed-tools: Bash(q write storyline-check *), Bash(q write fact-check *)
 ---
 
 # present: storyline · slides · speaker notes
@@ -45,12 +46,13 @@ Read only the files of the chosen mode.
 
 ## Check before handing over
 
-Run Python with the first of `python`, `python3`, `py -3` that works; `<skill dir>` is this skill's folder. Standard library only; nothing is sent or installed.
+`q` is the command of the kit; it runs on this machine and sends nothing.
 
-- `python -I -B "<skill dir>/scripts/storyline_check.py" FILE.md [--lang vi|en|ja] [--minutes N] [--no-notes] [--json]` prints a summary line, then `FAIL|CHECK S<nn> slide <n>: <message>`. Exit 1 = at least one FAIL. Fix every FAIL; look at every CHECK and fix it or say why it stays.
-- Numbers against the sources: `python -I -B "<skill dir>/../edit/scripts/fact_check.py" <source> FILE.md --mode summary`.
+- `q write storyline-check FILE.md [--lang vi|en|ja] [--minutes N] [--no-notes] [--json]` prints a summary line, then `FAIL|CHECK S<nn> slide <n>: <message>`. Exit 1 = at least one FAIL. Fix every FAIL; look at every CHECK and fix it or say why it stays.
+- Numbers against the sources: `q write fact-check <source> FILE.md --mode summary`.
 - Self-check by eye: read only the headlines in order; do they tell the argument? Does each body prove its headline? Is anything important of the sources missing?
-- Checker not found or it cannot run: do the self-check by eye and write `machine check not run` in the hand-over.
+- If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
+- Without q: check that each slide has a headline that states a conclusion, a body and notes; add up the minutes; compare every number with its source.
 
 ## Hand-over
 

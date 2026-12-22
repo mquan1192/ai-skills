@@ -17,7 +17,7 @@
    "id": "mode",
    "label": "Pick the mode",
    "items": [
-    "Polish, Translate, Summarize, Audit…"
+    "Proofread, Polish, Summarize, Audit…"
    ]
   },
   {
@@ -38,7 +38,7 @@
   },
   {
    "id": "gate",
-   "label": "12-question self-check",
+   "label": "13-question self-check",
    "items": [
     "correct, complete, flow, short…"
    ]
@@ -50,11 +50,11 @@
   },
   {
    "id": "scripts",
-   "label": "Run the check scripts",
+   "label": "Run the check commands",
    "items": [
-    "fact_check.py: source ↔ output",
-    "lint_text.py: before handing over",
-    "pptx_check.py: a translated .pptx"
+    "q write fact-check: source ↔ output",
+    "q write lint-text: before handing over",
+    "q write pptx-check: a translated .pptx"
    ]
   },
   {
@@ -105,5 +105,5 @@
    "style": "dashed"
   }
  ],
- "note": "Source: skills/edit/SKILL.md (Step 0, Modes, Scripts, Self-check gate)."
+ "note": "Source: skills/edit/SKILL.md (Step 0, Modes, Checks by machine, Self-check gate)."
 }

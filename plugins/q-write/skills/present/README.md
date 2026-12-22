@@ -30,22 +30,22 @@ của skill `q-design:deck`; skill đó đọc file storyline do `present` ghi.
 2. Viết ý chính một câu, rồi 2–4 ý hỗ trợ cùng loại, không chồng nhau, theo một thứ tự.
 3. Mỗi slide một ý; tiêu đề là kết luận; thân slide chứng minh tiêu đề.
 4. Viết lời nói cho từng slide, khớp thời lượng.
-5. Ghi file storyline theo khuôn cố định, chạy `storyline_check.py`, rồi bàn giao.
+5. Ghi file storyline theo khuôn cố định, chạy `q write storyline-check`, rồi bàn giao.
 
 Chỉ đọc file tham chiếu của chế độ đã chọn: `storyline.md`, `headlines.md`, `storyline-file.md`, `speaker-notes.md`,
 `audit.md` (mỗi file dưới 8 KB).
 
 ## 3. Kiểm bằng máy
 
-`scripts/storyline_check.py` (thư viện chuẩn Python, không mạng, không ghi file) kiểm 14 luật S01–S14: thiếu slide,
+`q write storyline-check` (chạy trên máy, không ghi file) kiểm 14 luật S01–S14: thiếu slide,
 thiếu tiêu đề, tiêu đề chỉ là nhãn chủ đề, tiêu đề quá dài, thiếu lời nói, quá 6 gạch đầu dòng, còn chỗ trống (TODO),
 lời nói dài hơn thời lượng, in nhãn phương pháp (SCQA) lên slide, đánh số slide sai, trùng tiêu đề, slide có số liệu mà
 thiếu `Source:`, số thay đổi không có mốc so sánh (ý từ unslop, CC BY 4.0). Mã thoát 1 khi có FAIL.
 
 ## 4. Kiểm thử
 
-- `python -I -B tests/test_present.py`: frontmatter, file tham chiếu, quy tắc, khuôn file khớp với script, từng luật.
-- `python -I -B tests/red_proof_storyline_check.py`: 9 bản đột biến của script, mỗi bản phải làm test FAIL.
+- `python -I -B tests/test_present.py`: frontmatter, file tham chiếu, quy tắc, khuôn file khớp với lệnh.
+- `cargo test --locked -p qwrite --test storyline_check` (trong `rust/`): từng luật của lệnh.
 
 ## 5. Nguồn
 

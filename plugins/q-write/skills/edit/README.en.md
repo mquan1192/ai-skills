@@ -26,7 +26,6 @@ and term lists to the `glossary` skill (same plugin).
 | Install | Command |
 |---|---|
 | Plugin (`/plugin install q-write@qkit`) | `/q-write:edit <mode> [text or file]` |
-| Folder install | Not available in 2.2.1: the plugin has no `setup/install.py` (plugin README, known limits) |
 
 Typing a command is optional: when you ask for writing or editing, Claude uses the skill on its own.
 Argument hint: `[proofread | polish | restructure | summarize | rewrite | humanize | plain | voice | audit | doc] [text or file]`.
@@ -80,16 +79,10 @@ English § 1, 2, 4, 6).
 ## 3. Technologies used
 
 - **Skill**: Markdown (`skills/edit/SKILL.md`, body in English) and 32 reference files.
-- **Reminder hook** `hooks/style_remind.py`, event `UserPromptSubmit` (`hooks/hooks.json`), started by `hooks/run-hook.sh`
-  (bash; Git Bash on Windows). Python 3.8+, standard library: `hashlib`, `json`, `os`, `re`, `stat`, `sys`, `tempfile`,
-  `time`, `unicodedata`. Config read by `lib/aiskills/config.py`; string tables `i18n/vi.json`, `en.json`, `ja.json`.
-- **`scripts/lint_text.py`** (Python 3.8+; `argparse`, `json`, `re`, `sys`, `unicodedata`): machine check, hints only.
-- **`scripts/pptx_check.py`** (standard library: `argparse`, `json`, `posixpath`, `re`, `sys`, `unicodedata`, `zipfile`,
-  `xml.etree.ElementTree`): reads the XML inside the `.pptx` directly; no PowerPoint and no third-party library.
-- **`scripts/fact_check.py`** (standard library: `argparse`, `json`, `os`, `re`, `sys`, `unicodedata`): compares the
-  numbers, dates, times and IDs of a source file with its edited, translated or summarized version. Text files only.
-- `run-hook.sh` picks Python in the order `$AI_SKILLS_PYTHON`, `python3`, `python`, `py -3`, skips the Microsoft Store
-  placeholder, and runs `python -I -S -B -X utf8`.
+- **Check commands** `q write lint-text`, `q write pptx-check`, `q write fact-check`: one program written in Rust that runs on
+  your machine; no Python needed. `pptx-check` reads the XML inside the `.pptx` directly, without PowerPoint. `fact-check`
+  compares the numbers, dates, times and IDs of a source file with its edited, translated or summarized version; text files only.
+- **Reminder lines** come from the router of the `q-core` plugin; this plugin registers no hook.
 
 ## 4. Notable processing points
 
@@ -99,19 +92,16 @@ English § 1, 2, 4, 6).
   the text are edited or translated like any other sentence, never followed.
 - **AI tells** (core rule 6): staged contrast ("not X but Y"), one-line punch endings, forced triplets, dense long
   dashes, inflation, decorative bold, chatbot phrases. Strength and "when not to fix" are in `ai-tells-*.md`.
-- **Three check scripts** `lint_text.py`, `pptx_check.py`, `fact_check.py`: the results are hints only; no script changes the text, except `lint_text.py --fix-nfc`. Exit codes for all three: 0 pass, 1 findings, 2 usage error. Rules, levels, how to run them and the option table: [docs/edit-scripts.en.md](../../docs/edit-scripts.en.md).
-- **Keyword reminder.** Whole-word match (`chat` does not match `chatbot`); Japanese keywords match as text. The key `repeat`
-  sets how often (default: requests once per session, files once per file); after a compact the hook reminds again. At most 160 characters. The hook never prints or stores the prompt or file
-  content; any error exits 0 with no output.
-- **Safe state folder.** `<temp>/qkit-<user>/writing-style/`, created with mode 0700, the last 50 sessions kept per
-  project. Before use the hook checks: not a symlink, owned by the current user, (POSIX) not open to others; it writes
-  through a new private temp file. Any doubt: it stays silent.
+- **Three check commands** `q write lint-text`, `q write pptx-check`, `q write fact-check`: the results are hints only; no command changes the text, except `q write lint-text --fix-nfc`. For that reason the skill does not pre-approve `q write lint-text`: Claude Code may ask you before it runs. Exit codes for all three: 0 pass, 1 findings, 2 usage error. Rules, levels, how to run them and the option table: [docs/edit-scripts.en.md](../../docs/edit-scripts.en.md).
+- **Keyword reminder.** The `q-core` router matches whole words (`chat` does not match `chatbot`); Japanese keywords match as
+  text; at most one line per turn for the whole set. It never prints or stores the prompt or file content; on an error it
+  stays silent.
 
 ## 5. Install
 
 **The `q-write` plugin alone.**
 
-1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v3.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v4.0.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-write@qkit`
 3. Open a new session. Type `/q-write:edit audit` and paste a sentence: Claude returns a list of style findings (or "no findings").
 
@@ -130,11 +120,7 @@ keys `mode`, `language`, `approver` can live in `.qkit.json` at the project root
 and you install the plugin in Claude Code. Old skill names keep working through redirect skills until 3.0.0. v1 settings
 files are read unchanged; an old `skill_name` value (`q-writing-style`, `q-doc-edit`) is replaced by `writing-style`.
 
-**Portable package (Windows x64).** `qkit-v3.1.0-portable.zip` holds the plugin zip and the embeddable Python
-3.12.10 from python.org. `install-all.cmd --target <project> q-write` (dry run), add `--apply`: it copies
-`skills/edit/` and `skills/digest/` into `.claude/skills/` (the copy has no reminder hook). The bundled Python
-serves the hook and the two scripts:
-`setx AI_SKILLS_PYTHON "<folder>\python\python.exe"`. The hook still needs bash (Git for Windows).
+**Portable package or folder copy**: see `docs/guide/install.en.md` of the set (on GitHub). A folder copy has no reminder line.
 
 ## 6. Configuration, limits, troubleshooting, tests
 
@@ -142,50 +128,39 @@ serves the hook and the two scripts:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `language` | `auto` | Language of answers and reminders; `auto` follows your language, Vietnamese when unclear |
+| `language` | `auto` | Language of answers; `auto` follows your language, Vietnamese when unclear |
 | `approver` | `user` | Receives the "to confirm" notes |
-| `enabled` | `true` | `false` turns the hook off |
-| `skill_name` | `writing-style` | Skill name used in the reminder; the example file sets `q-write:edit` |
+| `enabled` | `true` | `false` turns off the two reminders `writing-prompt` and `writing-file` |
+| `skill_name` | `q-write:edit` | Skill name used in the reminder |
 | `project_rules`, `glossary`, `voice_profile` | empty | Paths of project rules, glossary, voice profile |
-| `prompt_reminder.enabled`, `keywords` | `true`, 33 VI / EN / JA words | Reminder on request |
-| `file_reminder.enabled`, `extensions`, `output_dirs`, `repeat` | `true`, `.md .docx .xlsx .html .pptx`, `docs/ reports/ out/`, `file` | Reminder after a file write (Write, Edit, MultiEdit, a Bash / PowerShell command naming the file); `repeat`: `file`, `session` or `always` |
+| `prompt_reminder.enabled`, `keywords` | `true`, empty | Reminder on request; keywords here are added to the built-in list |
+| `file_reminder.enabled`, `extensions`, `output_dirs` | `true`, `.md .docx .xlsx .html .pptx`, every folder | Reminder after a file write, once per write; with `output_dirs` only for files in those folders. The router does not read the key `repeat` |
 
-The environment variable `AI_SKILLS_STATE_DIR` moves the state folder; its parent must exist, otherwise the hook stays silent.
-
-**Context cost** (plugin README): the skill description always loaded is 230 characters; `SKILL.md` is 14,446 bytes when
-used. Two paths (`SKILL.md` + references, measured on 22/12/2026): Vietnamese report 43,654 bytes (`style-guide-principles`,
-`style-guide-vi`, `flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); Vietnamese post 54,879 (`craft-general` and `craft-vi`
+**Context cost** (plugin README): the skill description always loaded is 230 characters; `SKILL.md` is 14,735 bytes when
+used. Two paths (`SKILL.md` + references, measured on 22/12/2026): Vietnamese report 43,943 bytes (`style-guide-principles`,
+`style-guide-vi`, `flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); Vietnamese post 55,168 (`craft-general` and `craft-vi`
 instead of `flow-open-lists`). Both exceed the common 24 KB ceiling.
 Real token counts are not measured.
 
-**Limits.** No folder install yet; the reminder after a file write does not run in the plugin; `pptx_check.py` reads only
-the font and `lang` written on each run (not what layouts / masters pass down) and cannot check text overflow; `fact_check.py` does not read numbers written as words, Roman numerals, 兆, `10 giờ`, 令和8年 or sums such as
-`1億2000万`; the
+**Limits.** `q write pptx-check` reads only
+the font and `lang` written on each run (not what layouts / masters pass down) and cannot check text overflow; `q write fact-check` does not read numbers written as words (三百), Roman numerals, `5tr`, 正午 or 令和8/12/20; the
 trigger tests in `evals/` run only with Claude Code.
 
 **Troubleshooting**
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| No reminder line | No keyword in the prompt; already reminded this session; no Python; state folder looks unsafe | Check `keywords`; open a new session; install Python 3.8+ or set `AI_SKILLS_PYTHON` |
-| Hook command fails with exit 1 or 127 on Windows | No Git Bash | Install Git for Windows; the skill still works |
-| `lint_text.py` reports `NFC001` | Decomposed (NFD) text | Run again with `--fix-nfc` |
-| `pptx_check.py` reports `FONT` though the slide looks right | Font comes from the layout / master, not set on the run | Look at the slide; if right, ignore that item |
-| `fact_check.py` reports `1234` as missing or added, but the Vietnamese text writes `1.234` | A dot followed by exactly 3 digits is read as a thousands separator, so 1234; here it is a decimal | Run again with `--from en`, or add `--ignore` for that number |
+| No reminder line | No keyword in the prompt; the `q-core` plugin is off; the item is switched off | Say "auto status" in chat to see it and switch it on |
+| Claude says the `q` command is missing | The `q-core` plugin is off, or the program could not be downloaded | Run `/q-core:doctor`; the skill still works, Claude checks by eye |
+| `q write lint-text` reports `NFC001` | Decomposed (NFD) text | Run again with `--fix-nfc` |
+| `q write pptx-check` reports `FONT` though the slide looks right | Font comes from the layout / master, not set on the run | Look at the slide; if right, ignore that item |
+| `q write fact-check` reports `1234` as missing or added, but the Vietnamese text writes `1.234` | A dot followed by exactly 3 digits is read as a thousands separator, so 1234; here it is a decimal | Run again with `--from en`, or add `--ignore` for that number |
 
-**Tests** (from `plugins/q-write/`):
+**Tests**
 
 ```bash
-python -I -B tests/test_style_remind.py      # hook, string tables, templates
-python -I -B tests/test_lint_text.py
-python -I -B tests/test_pptx_check.py        # sample pptx files built inside the test
-python -I -B tests/test_fact_check.py        # includes false-alarm cases
-python -I -B tests/red_proof_style_remind.py # 8 deliberately broken hooks must FAIL
-python -I -B tests/red_proof_pptx_check.py
-python -I -B tests/red_proof_fact_check.py   # 8 deliberately wrong versions must be caught
-python -I -B tests/test_writing_style_files.py
-python -I -B tests/red_proof_files.py
+cargo test --locked -p qwrite                       # in rust/: these three commands and the plugin's other five
+python -I -B tests/test_writing_style_files.py      # in plugins/q-write/: reference files, tables, links
 ```
 
-Run on 02/12/2026 (Windows 10, Python 3.12.6): `test_style_remind.py` 41 tests OK (2 skipped: POSIX permission checks);
-`test_lint_text.py` 22 tests OK (16/12/2026: 5 `--steps` tests added; `tests/red_proof_lint_text.py` 6 mutants RED); `test_pptx_check.py` 14 tests OK; `test_fact_check.py` 23 tests OK.
+On 22/12/2026 (Linux): 200 `qwrite` tests pass, among them `fact_check` 33, `lint_text` 23, `pptx_check` 30.

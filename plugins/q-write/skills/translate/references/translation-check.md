@@ -1,6 +1,6 @@
 # Dịch Nhật – Việt – Anh (chủ ngữ, số, đầu ra, tự soát)
 
-Đọc cùng `translation-tone.md` (§ 1–3) khi dịch một câu, một thư, một file. File `style-guide-*.md`, `ng-vocab-*.md`, `ai-tells-*.md`, `vietnamese-register-*.md`, `plain-language-*.md` nhắc dưới đây nằm trong `references/`, script `fact_check.py`, `pptx_check.py` trong `scripts/` của skill `edit`.
+Đọc cùng `translation-tone.md` (§ 1–3) khi dịch một câu, một thư, một file. File `style-guide-*.md`, `ng-vocab-*.md`, `ai-tells-*.md`, `vietnamese-register-*.md`, `plain-language-*.md` nhắc dưới đây nằm trong `references/` của skill `edit`.
 
 ## 4. Chủ ngữ bị lược và câu mơ hồ
 
@@ -43,19 +43,19 @@
 4. **Thuật ngữ** — theo glossary, một từ một khái niệm; không từ dịch máy (`vietnamese-register-terms.md` § 3).
 5. **Tự nhiên** — đọc như văn viết thẳng bằng ngôn ngữ đích: soát theo `ng-vocab-<lang>.md` và `ai-tells-a-b.md`, `ai-tells-c-f.md` của ngôn ngữ đích; đích tiếng Nhật thêm phần "Mạch văn tiếng Nhật" của `style-guide-ja-en.md` § 2; chỉ sửa câu chữ, không đổi nghĩa.
 6. **Định dạng** — cấu trúc, code, liên kết, bảng giữ nguyên; tiếng Việt ở dạng NFC.
-7. **Máy**: với file có file nguồn, chạy `scripts/translate_check.py` (mã thoát 0; xem từng dòng CHECK) và `fact_check.py` của skill `edit` (mã thoát 0, hoặc mỗi dòng MISSING / ADDED còn lại đã được giải thích).
-   - Script so số chưa đọc được: số ghép (1億2000万), 兆, `10 giờ`, a.m. / p.m., niên hiệu Nhật (令和N年 = 2018 + N; 平成N年 = 1988 + N). Tính giá trị hai bên rồi ghi vào báo cáo `bằng nhau: 1億2000万 = 120 million`. Không sửa bản dịch đúng để chiều script.
-   - Mã 0 chưa chứng minh số đúng chỗ, vì script chỉ so hai tập số. Xem bằng mắt: mỗi số vẫn đi với đúng đối tượng của nó, đúng đơn vị, đúng loại tiền, đúng mốc (以上 khác 超).
+7. **Máy**: với file có file nguồn, chạy `q write translate-check` (mã thoát 0; xem từng dòng CHECK) và `q write fact-check` (mã thoát 0, hoặc mỗi dòng MISSING / ADDED còn lại đã được giải thích).
+   - Lệnh so số chưa đọc được: số bằng chữ Hán (三百), khoảng chung đơn vị (100〜200万円), `5tr`, `5M`, 正午 / noon, `令和8/12/20`, `FY2026` với 2026年度. Tính giá trị hai bên (令和N年 = 2018 + N; 平成N年 = 1988 + N) rồi ghi vào báo cáo `bằng nhau: 三百 = 300`. Không sửa bản dịch đúng để chiều lệnh.
+   - Mã 0 chưa chứng minh số đúng chỗ, vì lệnh chỉ so hai tập số; dòng `CHECK unit` là đơn vị đã đổi. Xem bằng mắt: mỗi số vẫn đi với đúng đối tượng của nó, đúng đơn vị, đúng loại tiền, đúng mốc (以上 khác 超).
 
 ## 8. Soát file PowerPoint đã dịch
 
-Sau khi dịch một file `.pptx`, chạy script của skill `edit` so bản dịch với file nguồn (chỉ đọc, không sửa file):
+Sau khi dịch một file `.pptx`, chạy lệnh so bản dịch với file nguồn (chỉ đọc, không sửa file):
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/edit/scripts/pptx_check.py" <nguồn.pptx> <bản dịch.pptx> --from vi --to ja
+q write pptx-check <nguồn.pptx> <bản dịch.pptx> --from vi --to ja
 ```
 
-Windows: `py -3` thay cho `python3`. Tùy chọn: `--ea-font "<font>"` (font Đông Á bắt buộc), `--jp-space none|space` (quy ước dấu cách giữa chữ Nhật và chữ Latin / số; mặc định chỉ báo khi dùng lẫn hai kiểu), `--strict` (mục CHECK cũng tính là lỗi), `--json`.
+Tùy chọn: `--ea-font "<font>"` (font Đông Á bắt buộc), `--jp-space none|space` (quy ước dấu cách giữa chữ Nhật và chữ Latin / số; mặc định chỉ báo khi dùng lẫn hai kiểu), `--strict` (mục CHECK cũng tính là lỗi), `--json`.
 
 | Mã | Mức | Kiểm |
 |---|---|---|
@@ -65,4 +65,4 @@ Windows: `py -3` thay cho `python3`. Tùy chọn: `--ea-font "<font>"` (font Đ�
 | NUMBERS | CHECK | tập số của từng đoạn khác nguồn (số viết bằng chữ cũng hiện ở đây) |
 | SPACE, SAME, STRUCTURE, METADATA, COMMENTS | CHECK | dấu cách Nhật – Latin, đoạn giống hệt nguồn, đoạn không ghép được, tiêu đề / tác giả trong metadata, comment |
 
-Script chỉ đọc font và `lang` ghi trên từng run, không tính phần kế thừa từ layout / master. Chữ tràn khung hay chồng nhau thì không kiểm được qua XML: script luôn in dòng `OVERFLOW: not checked`, nên vẫn phải mở file hoặc xuất ảnh từng slide để xem. Mỗi mục CHECK cần người xem lại; báo kết quả theo § 6.
+Lệnh chỉ đọc font và `lang` ghi trên từng run, không tính phần kế thừa từ layout / master. Chữ tràn khung hay chồng nhau thì không kiểm được qua XML: lệnh luôn in dòng `OVERFLOW: not checked`, nên vẫn phải mở file hoặc xuất ảnh từng slide để xem. Mỗi mục CHECK cần người xem lại; báo kết quả theo § 6.

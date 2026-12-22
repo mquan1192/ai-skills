@@ -26,19 +26,19 @@ Examples (from `evals/mail.triggers.json`):
 1. Fix the reader, the relation, the purpose, the channel (mail or chat), the ask and the deadline.
 2. List what must survive: names, dates, numbers, file names, decisions, open points.
 3. Write by the frame (`frame.md`) and the language file (`vi.md`, `ja.md`, `en.md`): purpose and ask first.
-4. Run `mail_lint.py`, then hand over the message ready to paste with the points to confirm.
+4. Run `q write mail-lint`, then hand over the message ready to paste with the points to confirm.
 
 Kind `check` lists problems and fixes without rewriting; when you also ask to fix the draft, the corrected message follows
 the list. The register for each relation is in `frame.md` § 7; Japanese keigo follows 「敬語の指針」 (2007).
 
 ## 3. Machine checks
 
-`scripts/mail_lint.py` (Python standard library, no network, writes nothing) checks 12 rules M01–M12: no subject,
+`q write mail-lint` (local, writes nothing) checks 12 rules M01–M12: no subject,
 placeholder left (FAIL); long subject, no greeting or closing, an attachment mentioned, exclamation marks, a change
 without a comparison point, です・ます mixed with である, ceremonial Japanese chat, long chat, a date that reads two ways
-(CHECK).
+(CHECK). With `--lang ja` also `JAK001`: common keigo mistakes such as 二重敬語 (CHECK).
 
 ## 4. Tests
 
-- `python -I -B tests/test_mail.py`: frontmatter, reference files, rules, each rule of the script.
-- `python -I -B tests/red_proof_mail_lint.py`: mutants of the script, each must make the tests FAIL.
+- `python -I -B tests/test_mail.py`: frontmatter, reference files, rules.
+- `cargo test --locked -p qwrite --test mail_lint` (in `rust/`): each rule of the command.

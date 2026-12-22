@@ -46,7 +46,7 @@ Status words always carry a word with a symbol ("▲ Có rủi ro", "▲ 要注�
 
 ## 4. Minutes
 
-All minutes, also those written from the author's own notes, follow `/q-write:digest minutes`. `report_lint.py --type minutes` still checks a finished file: decisions (Quyết định, 決定事項) stand before the discussion. Never invent an owner or a deadline.
+All minutes, also those written from the author's own notes, follow `/q-write:digest minutes`. `q write report-lint --type minutes` still checks a finished file: decisions (Quyết định, 決定事項) stand before the discussion. Never invent an owner or a deadline.
 
 ## 5. Approval request: tờ trình, 稟議書 (`approval`)
 
@@ -73,7 +73,7 @@ Change nothing; list each finding as `#<n> <section> line <n>: "<quote>" → <fi
 - tables and figures are announced, numbered and sourced;
 - one register, one date and number format, one name per thing;
 - the frame of the type is complete, or a missing part is said to be missing;
-- `report_lint.py` result lines (see SKILL.md).
+- `q write report-lint` result lines (see SKILL.md).
 
 ## 7. Release notes (`release`)
 
@@ -103,4 +103,4 @@ Item form: **what changed.** Who is affected. What to do (or "nothing to do"). A
 | 5 | Quay lại bản cũ | 元の版に戻す方法 | Go back to the old version |
 | 6 | Lỗi hay gặp và cách xử lý | よくある問題と対処 | Known problems and fixes |
 
-Steps: one action per step; the condition or place comes before the action; every command can be copied as it is, its expected output shown apart; prerequisites come before step 1, never inside a step. A version that cannot migrate directly is named in part 1 with the path it must take. Check with `lint_text.py --steps` (SKILL.md).
+Steps: one action per step; the condition or place comes before the action; every command can be copied as it is, its expected output shown apart; prerequisites come before step 1, never inside a step. A version that cannot migrate directly is named in part 1 with the path it must take. Check with `q write lint-text --steps` (SKILL.md).

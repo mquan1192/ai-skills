@@ -2,6 +2,7 @@
 name: glossary
 description: "Lập, soát bảng thuật ngữ Việt, Nhật, Anh: một khái niệm một từ, từ cần tránh; tìm từ ứng viên, kiểm bản dịch theo bảng. | Build, check a VI, JA, EN glossary: one term per concept, avoided words; candidate terms, translations checked. | 用語集, 対訳表"
 argument-hint: "[build | update | lint | apply] [file glossary hoặc tài liệu | glossary or document] [--lang vi|ja|en]"
+allowed-tools: Bash(q write glossary-check *)
 ---
 
 # glossary: term lists for writing and translation
@@ -41,13 +42,17 @@ Translating a text belongs to the `translate` skill (`/q-write:translate`); edit
 
 ## Check by machine
 
-Run Python with the first of `python`, `python3`, `py -3` that works; `<skill dir>` is this skill's folder. Standard library only; nothing is sent or installed.
+`q` is the command of the kit; it runs on this machine and sends nothing.
 
-- The glossary file: `python -I -B "<skill dir>/scripts/glossary_check.py" lint GLOSSARY [--json]`.
-- A text against it: `python -I -B "<skill dir>/scripts/glossary_check.py" apply GLOSSARY SOURCE TARGET --from ja --to vi [--json]`.
-- Candidates: `python -I -B "<skill dir>/scripts/glossary_check.py" extract FILE --lang ja|vi|en [--glossary GLOSSARY] [--min 2]`.
+- The glossary file: `q write glossary-check lint GLOSSARY [--json]`.
+- A text against it: `q write glossary-check apply GLOSSARY SOURCE TARGET --from ja --to vi [--json]`.
+- Candidates: `q write glossary-check extract FILE --lang ja|vi|en [--glossary GLOSSARY] [--min 2]`.
 
-Each prints a summary line first, then `FAIL|CHECK <rule> [line <n>]: <message>` (extract: `CANDIDATE <count> <term>`). Exit 1 = at least one FAIL. Checker not found or it cannot run: do the self-check gate by eye and write `machine check not run` in the hand-over.
+Each prints a summary line first, then `FAIL|CHECK <rule> [line <n>]: <message>` (extract: `CANDIDATE <count> <term>`). Exit 1 = at least one FAIL.
+
+If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
+
+- Without q: sort the glossary by its first language column and look for a term twice, an empty cell, an `avoid` word equal to the chosen term. For a translation, search each source term in the source and its target term in the target.
 
 ## Self-check gate
 

@@ -64,4 +64,4 @@ For all minutes, whether the material is a transcript, files or the author's own
 <date, place, topics>
 ```
 
-Leave out a part that has no content or that the user does not want. `report_lint.py --type minutes` of the `report` skill checks that decisions come before the discussion. Answer in the chat unless the user wants a file (`SKILL.md` rule 7).
+Leave out a part that has no content or that the user does not want. `q write report-lint --type minutes` of the `report` skill checks that decisions come before the discussion. Answer in the chat unless the user wants a file (`SKILL.md` rule 7).

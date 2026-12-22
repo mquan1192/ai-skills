@@ -2,7 +2,7 @@
 
 Đọc khi người dùng nhờ dịch cả một file hoặc một bộ tài liệu (Markdown, docx, xlsx, pptx, văn bản thường), không phải một câu hay một thư dán vào. Cách dịch từng câu, mức lịch sự và tự soát vẫn theo `translation-tone.md` và `translation-check.md`; file này thêm phần riêng của việc dịch cả file: đọc, giữ cấu trúc, glossary, lưu và báo cáo.
 
-File `style-guide-*.md`, `ng-vocab-*.md`, `ai-tells-*.md`, `vietnamese-register-*.md`, `plain-language-*.md` nhắc dưới đây nằm trong `references/` của skill `edit` (cùng gói); script `fact_check.py`, `pptx_check.py` nằm trong `scripts/` của skill `edit`.
+File `style-guide-*.md`, `ng-vocab-*.md`, `ai-tells-*.md`, `vietnamese-register-*.md`, `plain-language-*.md` nhắc dưới đây nằm trong `references/` của skill `edit` (cùng gói).
 
 ## 1. Trước khi dịch
 
@@ -27,9 +27,9 @@ File `style-guide-*.md`, `ng-vocab-*.md`, `ai-tells-*.md`, `vietnamese-register-
 
 1. So với nguồn: không thiếu câu, hàng, ô, ghi chú; số, ngày, tên, mã khớp nguồn; cùng thuật ngữ cùng một từ dịch.
 2. Tự soát theo ngôn ngữ đích như văn bản viết mới: `translation-check.md` § 7, `ng-vocab-<lang>.md`, `ai-tells-a-b.md`; đích tiếng Nhật thêm phần "Mạch văn tiếng Nhật" của `style-guide-ja-en.md` § 2. Chỉ sửa câu chữ, không đổi nghĩa.
-3. Máy: file Markdown hoặc văn bản thường chạy `scripts/translate_check.py` (cấu trúc, code, liên kết, chữ nguồn còn sót) và `fact_check.py` (số, ngày, tên); có glossary thì chạy thêm `glossary_check.py apply` của skill `glossary`. File `.pptx`: chạy `pptx_check.py` theo `translation-check.md` § 8, rồi mở file hoặc xuất ảnh từng slide để xem chữ tràn khung (script không kiểm được phần này).
+3. Máy: file Markdown hoặc văn bản thường chạy `q write translate-check` (cấu trúc, code, liên kết, chữ nguồn còn sót) và `q write fact-check` (số, ngày, tên); có glossary thì chạy thêm `q write glossary-check apply`. File `.pptx`: chạy `q write pptx-check` theo `translation-check.md` § 8, rồi mở file hoặc xuất ảnh từng slide để xem chữ tràn khung (lệnh không kiểm được phần này).
 4. Lưu thành file mới, không ghi đè file nguồn. Tên file và thư mục theo quy ước của dự án; không có quy ước thì thêm mã ngôn ngữ đích vào tên (ví dụ `report_ja.md`). Giữ định dạng gốc khi làm được.
 
 ## 4. Báo cáo
 
-Báo ngắn: đường dẫn file ra, phần đã dịch (cả file hay phần nào), danh sách từ chưa chắc kèm ghi chú, các mục CHECK của `pptx_check.py` còn cần người xem. Không kể lại nội dung bản dịch.
+Báo ngắn: đường dẫn file ra, phần đã dịch (cả file hay phần nào), danh sách từ chưa chắc kèm ghi chú, các mục CHECK của `q write pptx-check` còn cần người xem. Không kể lại nội dung bản dịch.

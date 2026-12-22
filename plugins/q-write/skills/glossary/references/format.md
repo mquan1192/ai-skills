@@ -1,6 +1,6 @@
 # Glossary file format
 
-The format `scripts/glossary_check.py` reads. A project may keep its own format; then the script does not apply and the rules of § 2 are checked by eye.
+The format `q write glossary-check` reads. A project may keep its own format; then the command does not apply and the rules of § 2 are checked by eye.
 
 ## 1. File
 
@@ -29,7 +29,7 @@ Example:
 - An empty cell: no agreed term yet (G04 CHECK); the translator asks.
 - The first language column is the key: each of its terms is in one row only.
 - The status of a row opens its `note`: `[ok]` agreed, `[confirm]` waiting for the user, `[old]` kept only for old documents. Rows marked `[confirm]` are listed in every hand-over. A project that uses no status leaves it out.
-- With q-kb: a Markdown glossary with the columns `ja`, `vi`, `en` also widens the KB search across languages. List the file under `glossary_files` in `kb.config.json`; if a search does not use it, also under `glossary_paths` in `.qkb/config.json`.
+- With q-kb: a Markdown glossary with the columns `ja`, `vi`, `en` also widens the KB search across languages. List the file under `glossary_files` in `kb.config.json`.
 - One word, two meanings: two rows, with the meaning in the key: `受付（処理）` tiếp nhận, `受付（場所）` quầy lễ tân. The checker finds no such key in a source text, so these rows are checked by eye.
 
 ## 3. What the checker does

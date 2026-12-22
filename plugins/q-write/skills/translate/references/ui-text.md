@@ -17,7 +17,7 @@ Nguồn ý: § 1 và § 3 phỏng theo phần "Copy" của unslop và `reference
 
 - Văn xuôi dùng dấu toàn khổ 「、」「。」; ngoặc trích 「」, trích lồng 『』. Trong code, lệnh, tên tiếng Anh giữ dấu nửa khổ.
 - Số và chữ Latin viết nửa khổ (`1,234`, `API`); không trộn toàn khổ và nửa khổ cho cùng loại ký tự trong một file.
-- Khoảng trắng giữa chữ Nhật và chữ Latin / số: theo quy ước của file hoặc dự án. Không có quy ước mà bản dịch giao cho khách Nhật: hỏi, hoặc không đặt khoảng trắng và nói rõ điều đó (`style-guide-ja-en.md` § 2 của skill `edit` nêu hai chuẩn). Một kiểu cho cả file (`pptx_check.py --jp-space` của skill `edit` kiểm kiểu này trong .pptx).
+- Khoảng trắng giữa chữ Nhật và chữ Latin / số: theo quy ước của file hoặc dự án. Không có quy ước mà bản dịch giao cho khách Nhật: hỏi, hoặc không đặt khoảng trắng và nói rõ điều đó (`style-guide-ja-en.md` § 2 của skill `edit` nêu hai chuẩn). Một kiểu cho cả file (`q write pptx-check --jp-space` của skill `edit` kiểm kiểu này trong .pptx).
 - Chữ kana, chữ Hán và ký hiệu Nhật (！ ？ ： （ ）) viết toàn khổ; không dùng katakana nửa khổ (`ｻｰﾊﾞｰ`).
 - 長音 cuối từ katakana: theo glossary; không có thì giữ (サーバー, ユーザー).
 - Tiêu đề song ngữ dạng `日本語 (English)` chỉ khi dự án đã dùng dạng này.
