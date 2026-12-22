@@ -155,7 +155,7 @@ pub(crate) fn walk_texts(paths: &[String], excludes: &[String], stats: &mut Stat
         match data {
             Some(d) if !d.iter().take(8192).any(|&b| b == 0) => {
                 stats.scanned += 1;
-                each(&rel, &String::from_utf8_lossy(&d));
+                each(&rel, &crate::lang_scan::readable(d));
             }
             _ => stats.skipped += 1,
         }

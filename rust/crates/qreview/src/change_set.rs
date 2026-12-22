@@ -1,12 +1,14 @@
 //! Port of plugins/q-review/skills/code/scripts/change_set.py @38b2be301cdc (RS-12).
 //! Lists what changed between two states of a code base; writes nothing unless a write option is given.
+//! Differs from the script on purpose: `--exclude` works in every mode (the script ignored it with `--git` and
+//! `--manifest`), and `--merge-base` is new. Source in Shift_JIS, EUC-JP or ISO-2022-JP is text, not binary, and is shown as UTF-8.
 
 mod msg;
 
 use self::msg::Msg;
 use qlib::diff;
 use qlib::err::QErr;
-use qlib::{fs, glob, hash, out, proc, pyjson, text};
+use qlib::{enc, fs, glob, hash, out, proc, pyjson, text};
 use qlib::pyjson::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::Write;
@@ -18,21 +20,23 @@ const LINE_CAP: usize = 40;
 const BYTE_CAP: usize = 4096;
 const SKIP_DIRS: [&str; 7] = [".git", "node_modules", "__pycache__", ".venv", "venv", ".mypy_cache", ".pytest_cache"];
 const SELF: &str = "q review change-set";
-const OPTIONS: [&str; 12] = [
-    "--help", "--git", "--root", "--dirs", "--manifest", "--snapshot", "--write", "--exclude", "--patch", "--full",
-    "--json", "--ui",
+const OPTIONS: [&str; 13] = [
+    "--help", "--git", "--merge-base", "--root", "--dirs", "--manifest", "--snapshot", "--write", "--exclude", "--patch",
+    "--full", "--json", "--ui",
 ];
 const HELP: &str = "usage: q review change-set (--git [REV] | --dirs OLD NEW | --manifest OLD NEW | --snapshot DIR) [options]
 
 List what changed between two states of a code base (git or folders).
 
   --git [REV]          compare the work tree with REV (default HEAD)
+  --merge-base         with --git: compare with the last commit that REV and HEAD share
+                       (a review of a branch: --git main --merge-base)
   --root DIR           repository folder for --git (default .)
   --dirs OLD NEW       compare two folders
   --manifest OLD NEW   compare two manifests
   --snapshot DIR       build a manifest of DIR (dry run without --write)
   --write FILE         with --snapshot: write the manifest to a new FILE
-  --exclude GLOB       skip files matching GLOB (repeatable)
+  --exclude GLOB       skip files matching GLOB, in every mode (repeatable; a renamed file: its new path)
   --patch FILE         write a unified diff to a new FILE (--git, --dirs)
   --full FILE          write the complete item list to a new FILE
   --json               machine-readable output
@@ -71,6 +75,7 @@ fn fill(template: &str, values: &[(&str, &str)]) -> String {
 #[derive(Default)]
 struct Cli {
     git: Option<String>,
+    merge_base: bool,
     root: Option<String>,
     dirs: Option<(String, String)>,
     manifest: Option<(String, String)>,
@@ -134,11 +139,11 @@ fn parse_cli(argv: &[String]) -> Result<Cli, String> {
                 cli.help = true;
                 break;
             }
-            "--json" => {
+            "--json" | "--merge-base" => {
                 if inline.is_some() {
-                    return Err("argument --json: ignored explicit argument".into());
+                    return Err(format!("argument {name}: ignored explicit argument"));
                 }
-                cli.json = true;
+                *(if name == "--json" { &mut cli.json } else { &mut cli.merge_base }) = true;
             }
             "--git" => cli.git = Some(next(inline).unwrap_or_else(|| "HEAD".into())),
             "--dirs" | "--manifest" => {
@@ -179,11 +184,16 @@ fn os_error(e: &std::io::Error) -> String {
     }
 }
 
+/// Text whatever its encoding; `None` = binary or unknown. UTF-8 stays as it is, with its BOM.
+fn decoded(data: Vec<u8>) -> Option<String> {
+    String::from_utf8(data).or_else(|e| enc::decode_any(e.as_bytes()).map(|(s, _)| s).ok_or(())).ok()
+}
+
 /// Lines (ends kept) of a text file; `None` when it is binary.
 fn text_of(path: &Path) -> Result<Option<String>, Fail> {
     let data = std::fs::read(path).map_err(|e| Fail(format!("change_set: cannot read {}: {}", path.display(), os_error(&e))))?;
     let head = data.get(..data.len().min(8192)).unwrap_or_default();
-    Ok(if head.contains(&0) { None } else { String::from_utf8(data).ok() })
+    Ok(if head.contains(&0) { None } else { decoded(data) })
 }
 
 fn lines(s: &str) -> Vec<&str> {
@@ -194,17 +204,29 @@ fn sha(path: &Path) -> Result<String, Fail> {
     hash::sha256_file(path).map_err(|e| Fail(format!("change_set: {}", e.msg)))
 }
 
+/// The `--exclude` patterns; they see the relative path with "/".
+struct Excludes(Vec<glob::Pattern>);
+
+impl Excludes {
+    fn new(globs: &[String]) -> Excludes {
+        Excludes(globs.iter().map(|g| glob::Pattern::new(g, true)).collect())
+    }
+
+    fn hit(&self, rel: &str) -> bool {
+        self.0.iter().any(|p| p.matches(rel))
+    }
+}
+
 /// `{relative path with "/": full path}` without the skipped folders.
-fn scan_tree(root: &str, excludes: &[String]) -> BTreeMap<String, PathBuf> {
+fn scan_tree(root: &str, excludes: &Excludes) -> BTreeMap<String, PathBuf> {
     let mut found = BTreeMap::new();
     let top = Path::new(root);
-    let patterns: Vec<glob::Pattern> = excludes.iter().map(|g| glob::Pattern::new(g, true)).collect();
     fs::walk(top, &mut |entry| {
         entry.dirs.retain(|d| !SKIP_DIRS.contains(&d.as_str()));
         for name in entry.files {
             let full = entry.dir.join(name);
             let rel = full.strip_prefix(top).map(fs::as_posix).unwrap_or_else(|_| name.clone());
-            if !patterns.iter().any(|p| p.matches(&rel)) && full.is_file() {
+            if !excludes.hit(&rel) && full.is_file() {
                 found.insert(rel, full);
             }
         }
@@ -276,7 +298,7 @@ fn line_counts(a: &[&str], b: &[&str]) -> (usize, usize) {
         .fold((0, 0), |(plus, minus), op| (plus + op.b1 - op.b0, minus + op.a1 - op.a0))
 }
 
-fn diff_dirs(old: &str, new: &str, excludes: &[String], t: &Msg) -> Result<(Vec<Item>, Tree, Tree), Fail> {
+fn diff_dirs(old: &str, new: &str, excludes: &Excludes, t: &Msg) -> Result<(Vec<Item>, Tree, Tree), Fail> {
     for d in [old, new] {
         if !Path::new(d).is_dir() {
             return Err(Fail(fill(t.err_dir, &[("path", d)])));
@@ -362,10 +384,13 @@ fn load_manifest(path: &str, t: &Msg) -> Result<BTreeMap<String, String>, Fail> 
     Ok(result)
 }
 
-fn diff_manifests(old: &str, new: &str, t: &Msg) -> Result<Vec<Item>, Fail> {
+fn diff_manifests(old: &str, new: &str, excludes: &Excludes, t: &Msg) -> Result<Vec<Item>, Fail> {
     let (a, b) = (load_manifest(old, t)?, load_manifest(new, t)?);
     let mut items = Vec::new();
     for p in a.keys().chain(b.keys()).collect::<BTreeSet<_>>() {
+        if excludes.hit(p) {
+            continue;
+        }
         let status = match (a.get(p), b.get(p)) {
             (Some(x), Some(y)) if x != y => "M",
             (None, Some(_)) => "A",
@@ -384,6 +409,10 @@ fn run_git(args: &[&str], seconds: u64) -> Option<proc::Output> {
 }
 
 fn git_run(root: &str, args: &[&str], t: &Msg) -> Result<String, Fail> {
+    git_bytes(root, args, t).map(|b| String::from_utf8_lossy(&b).into_owned())
+}
+
+fn git_bytes(root: &str, args: &[&str], t: &Msg) -> Result<Vec<u8>, Fail> {
     let mut cmd = vec!["-c", "core.quotepath=off", "-C", root];
     cmd.extend_from_slice(args);
     let Some(o) = run_git(&cmd, 300) else {
@@ -397,10 +426,69 @@ fn git_run(root: &str, args: &[&str], t: &Msg) -> Result<String, Fail> {
         };
         return Err(Fail(fill(t.err_git_run, &[("why", &why)])));
     }
-    Ok(String::from_utf8_lossy(&o.stdout).into_owned())
+    Ok(o.stdout)
 }
 
-fn diff_git(root: &str, rev: &str, t: &Msg) -> Result<Vec<Item>, Fail> {
+/// A patch as text: each file section holds its source in the encoding of that file, the headers are UTF-8.
+fn patch_text(raw: &[u8]) -> String {
+    let lossy = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
+    let any = |b: &[u8]| decoded(b.to_vec()).unwrap_or_else(|| lossy(b));
+    let section = |lines: &[&[u8]]| -> String {
+        let all = lines.concat();
+        if let Ok(s) = std::str::from_utf8(&all) {
+            return s.to_owned();
+        }
+        // git cuts the text after "@@" at a byte, maybe in the middle of a character: it does not help to find the encoding
+        let hunk = |l: &&[u8]| l.starts_with(b"@@ ");
+        let at = lines.iter().position(hunk).unwrap_or(lines.len());
+        let (head, body) = lines.split_at(at);
+        let source: Vec<&[u8]> = body.iter().copied().filter(|l| !hunk(l)).collect();
+        let whole = decoded(source.concat());
+        // no single encoding: the change converts the file, so each line is read on its own
+        let own: Vec<String> = match &whole {
+            Some(s) if s.split_inclusive('\n').count() == source.len() => s.split_inclusive('\n').map(str::to_owned).collect(),
+            _ => source.iter().map(|l| any(l)).collect(),
+        };
+        let mut own = own.into_iter();
+        let mut out = lossy(&head.concat());
+        for l in body {
+            out += &if hunk(l) { any(l) } else { own.next().unwrap_or_default() };
+        }
+        out
+    };
+    let mut out = String::new();
+    let mut lines: Vec<&[u8]> = Vec::new();
+    for l in raw.split_inclusive(|b| *b == b'\n') {
+        if l.starts_with(b"diff --git ") {
+            out += &section(&lines);
+            lines.clear();
+        }
+        lines.push(l);
+    }
+    out + &section(&lines)
+}
+
+/// What `--git` found: the commit compared with, the files, and the tracked files left out by `--exclude`.
+struct GitSet {
+    base: String,
+    items: Vec<Item>,
+    excluded: Vec<Item>,
+}
+
+/// The commit that `rev` and `HEAD` share; there is no way back to the tip of `rev` when there is none.
+fn merge_base(root: &str, rev: &str, t: &Msg) -> Result<String, Fail> {
+    let o = run_git(&["-C", root, "merge-base", rev, "HEAD"], 60);
+    let Some(o) = o else { return Err(Fail(fill(t.err_git_missing, &[("path", root)]))) };
+    let base = String::from_utf8_lossy(&o.stdout).trim().to_owned();
+    if o.code == Some(0) && !base.is_empty() {
+        return Ok(base);
+    }
+    let err = String::from_utf8_lossy(&o.stderr);
+    let why = text::splitlines(text::strip(&err), false).first().map_or(t.no_common, |l| *l).to_owned();
+    Err(Fail(fill(t.err_merge_base, &[("rev", rev), ("why", &why)])))
+}
+
+fn diff_git(root: &str, rev: &str, shared: bool, excludes: &Excludes, t: &Msg) -> Result<GitSet, Fail> {
     if rev.starts_with('-') {
         return Err(Fail(fill(t.err_rev, &[("rev", rev)])));
     }
@@ -408,7 +496,9 @@ fn diff_git(root: &str, rev: &str, t: &Msg) -> Result<Vec<Item>, Fail> {
     if !inside.is_some_and(|o| o.code == Some(0) && o.stdout.trim_ascii() == b"true") {
         return Err(Fail(fill(t.err_git_missing, &[("path", root)])));
     }
-    let diff = |kind: &str| git_run(root, &["diff", "--no-ext-diff", "--no-textconv", kind, "-M", "-z", "--relative", rev, "--"], t);
+    let base = if shared { merge_base(root, rev, t)? } else { rev.to_owned() };
+    let diff =
+        |kind: &str| git_run(root, &["diff", "--no-ext-diff", "--no-textconv", kind, "-M", "-z", "--relative", &base, "--"], t);
     let status = diff("--name-status")?;
     let nums = diff("--numstat")?;
     let untracked = git_run(root, &["ls-files", "--others", "--exclude-standard", "-z"], t)?;
@@ -444,17 +534,18 @@ fn diff_git(root: &str, rev: &str, t: &Msg) -> Result<Vec<Item>, Fail> {
             _ => Item::new("M", new, plus, minus, binary),
         });
     }
+    let (excluded, mut items): (Vec<Item>, Vec<Item>) = items.into_iter().partition(|it| excludes.hit(&it.path));
     let tracked: BTreeSet<String> = items.iter().map(|it| it.path.clone()).collect();
     for p in untracked.split('\0') {
         let full = Path::new(root).join(p);
-        if !p.is_empty() && !tracked.contains(p) && full.is_file() {
+        if !p.is_empty() && !tracked.contains(p) && !excludes.hit(p) && full.is_file() {
             items.push(match text_of(&full)? {
                 Some(s) => Item::new("A", p, Some(count(lines(&s).len())), None, false),
                 None => Item::binary("A", p),
             });
         }
     }
-    Ok(items)
+    Ok(GitSet { base, items, excluded })
 }
 
 fn unified(old: &[&str], new: &[&str], path: &str, added: bool, removed: bool) -> String {
@@ -503,8 +594,58 @@ fn binary_line(line: &str) -> Option<String> {
     Some(format!("Binary file {name} changed\n"))
 }
 
-fn patch_git(root: &str, rev: &str, items: &[Item], t: &Msg) -> Result<String, Fail> {
-    let raw = git_run(root, &["diff", "--no-ext-diff", "--no-textconv", "-M", "--no-color", "--relative", rev, "--"], t)?;
+/// A path as git writes it in a patch header (`core.quotepath=off`): in quotes when it has a special character.
+fn header_path(prefix: &str, path: &str) -> String {
+    let mut s = String::new();
+    for c in path.chars() {
+        match c {
+            '"' | '\\' => s.extend(['\\', c]),
+            '\t' => s.push_str("\\t"),
+            '\n' => s.push_str("\\n"),
+            '\r' => s.push_str("\\r"),
+            '\u{7}' => s.push_str("\\a"),
+            '\u{8}' => s.push_str("\\b"),
+            '\u{b}' => s.push_str("\\v"),
+            '\u{c}' => s.push_str("\\f"),
+            c if c.is_ascii_control() => s.push_str(&format!("\\{:03o}", u32::from(c))),
+            c => s.push(c),
+        }
+    }
+    if s == path { format!("{prefix}{path}") } else { format!("\"{prefix}{s}\"") }
+}
+
+/// `raw` without the file sections of `excluded`.
+fn drop_sections(raw: &str, excluded: &[Item]) -> String {
+    let heads: BTreeSet<String> = excluded
+        .iter()
+        .flat_map(|it| {
+            let old = it.old_path.as_deref().unwrap_or(&it.path);
+            [
+                format!("diff --git {} {}", header_path("a/", old), header_path("b/", &it.path)),
+                format!("* Unmerged path {}", it.path),
+            ]
+        })
+        .collect();
+    let mut keep = true;
+    // only a header starts at column 0 with these words: a content line starts with " ", "+", "-" or "\"
+    raw.split_inclusive('\n')
+        .filter(|l| {
+            if l.starts_with("diff --git ") || l.starts_with("* Unmerged path ") {
+                keep = !heads.contains(l.trim_end_matches('\n'));
+            }
+            keep
+        })
+        .collect()
+}
+
+fn patch_git(root: &str, base: &str, items: &[Item], excluded: &[Item], t: &Msg) -> Result<String, Fail> {
+    let mut args = vec!["diff", "--no-ext-diff", "--no-textconv", "-M", "--no-color", "--relative"];
+    if !excluded.is_empty() {
+        // the user's git settings must not change the headers that `drop_sections` looks for
+        args.extend(["--src-prefix=a/", "--dst-prefix=b/", "--submodule=short"]);
+    }
+    args.extend([base, "--"]);
+    let raw = drop_sections(&patch_text(&git_bytes(root, &args, t)?), excluded);
     let mut s: String = lines(&raw).into_iter().map(|l| binary_line(l).unwrap_or_else(|| l.to_owned())).collect();
     for it in items {
         let p = &it.path;
@@ -659,18 +800,22 @@ fn run(cli: &Cli, argv: &[String], t: &Msg) -> Result<i32, Fail> {
     if full.is_some() && mode == "snapshot" {
         return Err(wrong("--full", "--snapshot", "use --write FILE to keep the manifest"));
     }
+    if cli.merge_base && mode != "git" {
+        return Err(wrong("--merge-base", &flag, "use --merge-base only with --git"));
+    }
     for (opt, path) in [("--full", full), ("--patch", patch), ("--write", write)] {
         if let Some(path) = path {
             refuse_existing(opt, path, t)?;
         }
     }
 
+    let excludes = Excludes::new(&cli.exclude);
     if let Some(dir) = &cli.snapshot {
         if !Path::new(dir).is_dir() {
             return Err(Fail(fill(t.err_dir, &[("path", dir)])));
         }
         let mut rows = Vec::new();
-        for (rel, full) in scan_tree(dir, &cli.exclude) {
+        for (rel, full) in scan_tree(dir, &excludes) {
             rows.push(format!("{}  {rel}", sha(&full)?));
         }
         let n = rows.len().to_string();
@@ -690,16 +835,24 @@ fn run(cli: &Cli, argv: &[String], t: &Msg) -> Result<i32, Fail> {
 
     let root = cli.root.as_deref().unwrap_or(".");
     let mut trees = None;
+    let mut git = None;
     let mut counted = true;
     let (mut items, src) = if let Some(rev) = &cli.git {
-        (diff_git(root, rev, t)?, fill(t.src_git, &[("rev", rev)]))
+        let GitSet { base, items, excluded } = diff_git(root, rev, cli.merge_base, &excludes, t)?;
+        let src = if cli.merge_base {
+            fill(t.src_merge_base, &[("rev", rev), ("base", base.get(..12).unwrap_or(&base))])
+        } else {
+            fill(t.src_git, &[("rev", rev)])
+        };
+        git = Some((base, excluded));
+        (items, src)
     } else if let Some((old, new)) = &cli.dirs {
-        let (items, a, b) = diff_dirs(old, new, &cli.exclude, t)?;
+        let (items, a, b) = diff_dirs(old, new, &excludes, t)?;
         trees = Some((a, b));
         (items, fill(t.src_dirs, &[("old", old), ("new", new)]))
     } else if let Some((old, new)) = &cli.manifest {
         counted = false;
-        (diff_manifests(old, new, t)?, fill(t.src_manifest, &[("old", old), ("new", new)]))
+        (diff_manifests(old, new, &excludes, t)?, fill(t.src_manifest, &[("old", old), ("new", new)]))
     } else {
         return Err(Fail(t.err_mode.to_owned()));
     };
@@ -713,9 +866,10 @@ fn run(cli: &Cli, argv: &[String], t: &Msg) -> Result<i32, Fail> {
     let mut extra = Vec::new();
     let mut notes = Vec::new();
     if let Some(path) = patch {
-        let body = match (&trees, &cli.git) {
+        let body = match (&trees, &git) {
             (Some((a, b)), _) => patch_dirs(&items, a, b)?,
-            (None, rev) => patch_git(root, rev.as_deref().unwrap_or("HEAD"), &items, t)?,
+            (None, Some((base, excluded))) => patch_git(root, base, &items, excluded, t)?,
+            (None, None) => String::new(),
         };
         write_new("--patch", path, &body, t)?;
         extra.push(("patch_file", path));
@@ -780,5 +934,213 @@ mod tests {
         assert_eq!(binary_line("Binary files a/x.png and b/x.png differ\n").as_deref(), Some("Binary file x.png changed\n"));
         assert_eq!(norm_path(" .\\./a\\b "), "a/b");
         assert_eq!(fill("{{x}} {n} {y}", &[("n", "1")]), "{x} 1 {y}");
+    }
+
+    /// A folder that goes away with the test.
+    struct Lab(PathBuf);
+
+    impl Drop for Lab {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    impl Lab {
+        fn new() -> Lab {
+            Lab(fs::temp_dir("qreview-set-").unwrap())
+        }
+
+        fn path(&self, rel: &str) -> String {
+            self.0.join(rel).to_string_lossy().into_owned()
+        }
+
+        fn write(&self, rel: &str, s: &str) {
+            let path = self.0.join(rel);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, s).unwrap();
+        }
+
+        /// git in the folder `r`, without the settings of the machine.
+        fn git(&self, args: &[&str]) {
+            let root = self.path("r");
+            let fixed = [
+                "-C", &root, "-c", "user.name=t", "-c", "user.email=t", "-c", "commit.gpgsign=false", "-c",
+                "core.hooksPath=no-hooks", "-c", "core.autocrlf=false", "-c", "init.defaultBranch=main",
+            ];
+            let o = run_git(&[&fixed[..], args].concat(), 60).unwrap();
+            assert_eq!(o.code, Some(0), "git {args:?}: {}", String::from_utf8_lossy(&o.stderr));
+        }
+
+        fn commit(&self) {
+            self.git(&["add", "-A"]);
+            self.git(&["commit", "-q", "-m", "x"]);
+        }
+
+        /// Run with `--full` (and `--patch`); `(exit code or message, full list, patch)`, line ends as `\n`.
+        fn run(&self, args: &[&str]) -> (Result<i32, String>, String, String) {
+            let (full, patch) = (self.path("full.txt"), self.path("c.patch"));
+            let mut argv: Vec<&str> = [args, &["--full", &full][..]].concat();
+            if args.contains(&"--git") {
+                argv.extend(["--patch", &patch]);
+            }
+            let argv: Vec<String> = argv.into_iter().map(str::to_owned).collect();
+            let code = run(&parse_cli(&argv).unwrap(), &argv, &msg::EN).map_err(|f| f.0);
+            let take = |p: &str| {
+                let s = std::fs::read_to_string(p).unwrap_or_default().replace("\r\n", "\n");
+                let _ = std::fs::remove_file(p);
+                s
+            };
+            (code, take(&full), take(&patch))
+        }
+    }
+
+    #[test]
+    fn exclude_works_with_git() {
+        if proc::which("git").is_none() {
+            return;
+        }
+        let lab = Lab::new();
+        let root = lab.path("r");
+        for f in ["a.txt", "x.gen", "é b.gen", "old.txt", "keep.gen"] {
+            lab.write(&format!("r/{f}"), &format!("{f}\n1\n2\n3\n4\n5\n"));
+        }
+        lab.git(&["init", "-q"]);
+        lab.commit();
+        lab.write("r/a.txt", "a.txt\n1\n2\n3\n4\nnew\ndiff --git a/x.gen b/x.gen\n");
+        lab.write("r/x.gen", "x\n");
+        lab.write("r/é b.gen", "y\n");
+        lab.git(&["mv", "old.txt", "sub.gen"]);
+        lab.git(&["mv", "keep.gen", "kept.txt"]);
+        lab.write("r/new.gen", "untracked\n");
+        lab.write("r/new.txt", "untracked\n");
+
+        let (code, list, patch) = lab.run(&["--git", "--root", &root, "--exclude", "*.gen"]);
+        assert_eq!(code, Ok(0));
+        assert_eq!(
+            list,
+            "change_set: 3 file(s): 1 added, 1 changed, 0 removed, 1 renamed; +3 -1 lines; source git HEAD\n\
+             M a.txt (+2 -1)\nR keep.gen -> kept.txt (+0 -0)\nA new.txt (+1)\n"
+        );
+        let heads: Vec<&str> = patch.lines().filter(|l| l.starts_with("diff --")).collect();
+        assert_eq!(
+            heads,
+            ["diff --git a/a.txt b/a.txt", "diff --git a/keep.gen b/kept.txt", "diff --change_set a/new.txt b/new.txt"]
+        );
+        assert!(patch.contains("+diff --git a/x.gen b/x.gen\n") && !patch.contains("-x.gen"), "{patch}");
+
+        // the prefixes of the user's git do not bring the files back
+        lab.git(&["config", "diff.noprefix", "true"]);
+        assert_eq!(lab.run(&["--git", "--root", &root, "--exclude", "*.gen"]).2, patch);
+        // nothing left = an empty change set, nothing written
+        assert_eq!(lab.run(&["--git", "--root", &root, "--exclude", "*"]), (Ok(1), String::new(), String::new()));
+        // without the option every file is there
+        assert!(lab.run(&["--git", "--root", &root]).1.starts_with("change_set: 7 file(s): "));
+    }
+
+    /// `s` + the comment "表示" (its first character ends with the byte of a backslash) in code page 932.
+    fn sjis(s: &str) -> Vec<u8> {
+        [s.as_bytes(), b"// \x95\x5c\x8e\xa6\x82\xb7\x82\xe9\r\n"].concat()
+    }
+
+    #[test]
+    fn shift_jis_source_is_text() {
+        let lab = Lab::new();
+        let write = |rel: &str, b: &[u8]| {
+            lab.write(rel, "");
+            std::fs::write(lab.path(rel), b).unwrap();
+        };
+        let (old, new) = (sjis("int a = 1;\r\n"), sjis("int a = 2;\r\n"));
+        write("old/a.cpp", &old);
+        write("new/a.cpp", &new);
+        write("old/b.bin", b"a\0b");
+        write("new/b.bin", b"a\0c");
+        let (o, n, p) = (lab.path("old"), lab.path("new"), lab.path("d.patch"));
+        let (code, list, _) = lab.run(&["--dirs", &o, &n, "--patch", &p]);
+        assert_eq!(code, Ok(0));
+        assert!(list.contains("M a.cpp (+1 -1)\n") && list.contains("M b.bin (binary)\n"), "{list}");
+        let patch = std::fs::read_to_string(&p).unwrap();
+        assert!(patch.contains("+int a = 2;") && patch.contains(" // 表示する"), "{patch}");
+
+        if proc::which("git").is_none() {
+            return;
+        }
+        let root = lab.path("r");
+        write("r/a.cpp", &old);
+        write("r/to_utf8.cpp", &old);
+        lab.write("r/u.cpp", "// 表\nint b;\n");
+        lab.git(&["init", "-q"]);
+        lab.commit();
+        write("r/a.cpp", &new);
+        lab.write("r/to_utf8.cpp", "int a = 1;\r\n// 表示する\r\n");
+        lab.write("r/u.cpp", "// 表\nint c;\n");
+        let (code, list, patch) = lab.run(&["--git", "--root", &root]);
+        assert_eq!(code, Ok(0));
+        assert!(list.contains("M a.cpp (+1 -1)\n"), "{list}");
+        assert!(patch.contains("+int a = 2;") && patch.contains(" // 表示する") && patch.contains(" // 表\n"), "{patch}");
+        assert!(patch.contains("-// 表示する") && patch.contains("+// 表示する"), "{patch}");
+        assert!(!patch.contains('\u{fffd}'), "{patch}");
+    }
+
+    #[test]
+    fn exclude_works_with_manifests() {
+        let lab = Lab::new();
+        let (a, b) = ("a".repeat(64), "b".repeat(64));
+        lab.write("old", &format!("{a}  d/x.gen\n{a}  y.txt\n"));
+        lab.write("new", &format!("{b}  d/x.gen\n{b}  y.txt\n"));
+        let (old, new) = (lab.path("old"), lab.path("new"));
+        let (code, list, _) = lab.run(&["--manifest", &old, &new, "--exclude", "*.gen"]);
+        assert_eq!((code, list.lines().skip(1).collect::<Vec<_>>()), (Ok(0), vec!["M y.txt"]));
+        let (code, list, _) = lab.run(&["--manifest", &old, &new, "--exclude", "*.gen", "--exclude", "y.*"]);
+        assert_eq!((code, list.as_str()), (Ok(1), ""));
+    }
+
+    #[test]
+    fn merge_base_leaves_out_what_the_other_branch_did() {
+        if proc::which("git").is_none() {
+            return;
+        }
+        let lab = Lab::new();
+        let root = lab.path("r");
+        lab.write("r/a.txt", "a\n");
+        lab.git(&["init", "-q"]);
+        lab.git(&["checkout", "-q", "-b", "main"]);
+        lab.commit();
+        lab.git(&["checkout", "-q", "-b", "my-feature"]);
+        lab.write("r/mine.txt", "m\n");
+        lab.commit();
+        lab.git(&["checkout", "-q", "main"]);
+        lab.write("r/a.txt", "b\n");
+        lab.write("r/theirs.txt", "t\n");
+        lab.commit();
+        lab.git(&["checkout", "-q", "my-feature"]);
+
+        let (code, list, _) = lab.run(&["--git", "main", "--root", &root]);
+        assert!(code == Ok(0) && list.starts_with("change_set: 3 file(s): 1 added, 1 changed, 1 removed;"), "{list}");
+        let (code, list, patch) = lab.run(&["--git", "main", "--merge-base", "--root", &root]);
+        assert_eq!((code, list.lines().skip(1).collect::<Vec<_>>()), (Ok(0), vec!["A mine.txt (+1)"]));
+        assert!(list.contains("; source git main (merge base "), "{list}");
+        assert_eq!(patch.lines().filter(|l| l.starts_with("diff ")).collect::<Vec<_>>(), ["diff --git a/mine.txt b/mine.txt"]);
+
+        // no way back to the tip of REV
+        lab.git(&["checkout", "-q", "--orphan", "alone"]);
+        lab.commit();
+        let why = lab.run(&["--git", "main", "--merge-base", "--root", &root]).0.unwrap_err();
+        assert!(why.contains("no merge base of main and HEAD: no common commit") && why.contains("Fix: "), "{why}");
+        let why = lab.run(&["--git", "nope", "--merge-base", "--root", &root]).0.unwrap_err();
+        assert!(why.contains("no merge base of nope and HEAD: fatal: "), "{why}");
+        for args in [&["--dirs", &root, &root][..], &["--manifest", "a", "b"], &["--snapshot", &root]] {
+            let argv: Vec<String> = args.iter().chain(&["--merge-base"]).map(|s| (*s).to_owned()).collect();
+            let why = run(&parse_cli(&argv).unwrap(), &argv, &msg::EN).map_err(|f| f.0).unwrap_err();
+            assert!(why.contains(&format!("--merge-base cannot be used with {}", args[0])), "{why}");
+        }
+    }
+
+    #[test]
+    fn patch_headers_as_git_writes_them() {
+        assert_eq!(header_path("a/", "é b.txt"), "a/é b.txt");
+        assert_eq!(header_path("b/", "q\"\t\u{1}\\"), "\"b/q\\\"\\t\\001\\\\\"");
+        let raw = "* Unmerged path x\ndiff --git a/x b/x\n-1\n+2\ndiff --git a/y b/y\n+3\n";
+        assert_eq!(drop_sections(raw, &[Item::new("M", "x", None, None, false)]), "diff --git a/y b/y\n+3\n");
+        assert_eq!(drop_sections(raw, &[]), raw);
     }
 }

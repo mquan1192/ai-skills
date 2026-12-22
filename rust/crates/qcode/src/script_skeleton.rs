@@ -2,6 +2,7 @@
 //!
 //! `new` writes a Python script that follows the script contract (the template files in `script_skeleton/`
 //! are the Python constants, byte for byte); `check` reads a script against it (`pysrc` stands in for `ast`).
+//! The contract is `CONTRACT`: the 7 points of `plugins/q-code/skills/script/SKILL.md`, in that order.
 
 use crate::shortcuts::{fill, head, os_strerror, write_new};
 use qlib::args::{self, Args, Opt, Pos, Spec};
@@ -23,6 +24,32 @@ re_static!(MORE_HINT, r"\bmore\b.{0,20}\b(line|item|result|row)|\{[a-z_]*\}\s+mo
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
     vec![&NAME_RX, &MORE_HINT]
+}
+
+/// The points of the skill text, shorter; `--ui` is an option of the skeleton, not a point.
+const CONTRACT: [&str; 7] = [
+    "summary line first; at most 40 lines or 4 KB on screen, the full result in a file (--full FILE)",
+    "--json for output another program reads",
+    "exit code 0 = pass, 1 = check failed, 2 = the command or input cannot be used; no option loosens a result",
+    "each error names the rule that failed and how to fix it (Fix: ...)",
+    "a command that writes or deletes is a dry run by default, --apply does it; never overwrites a file silently",
+    "when output is cut, print the exact command that gets the rest",
+    "never more than 30,000 characters in one run",
+];
+
+/// `q code script-skeleton --help`.
+fn help() -> String {
+    let mut s = "usage: q code script-skeleton [-h] {new,check} ...\n\n\
+        Start a script that follows the script contract, or check one.\n\n\
+        \x20 new NAME.py --kind read|write [--out DIR] [--apply] [--json] [--ui en|vi]\n\
+        \x20 check SCRIPT.py [--full FILE] [--json] [--ui en|vi]\n\n\
+        The contract (7 points):\n"
+        .to_owned();
+    for (i, point) in CONTRACT.iter().enumerate() {
+        s.push_str(&format!("  {}. {point}\n", i + 1));
+    }
+    s + "\n--ui sets the message language (default en); it is an option, not a point of the contract.\n\
+        check reads Python only, rules C1 to C6 (C6 is a warning); check the rest of the points by hand."
 }
 
 const NEW: Spec = Spec::new(
@@ -352,7 +379,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
             None => 0,
         }),
         Some("-h" | "--help") => {
-            out::line("usage: q code script-skeleton [-h] {new,check} ...\n\nStart a script that follows the script contract, or check one.");
+            out::line(&help());
             Ok(0)
         }
         Some(w) => Err(QErr::usage(format!(
@@ -370,6 +397,20 @@ mod tests {
     #[test]
     fn patterns_compile() {
         assert_eq!(qlib::re::force_all(&statics()), Vec::<String>::new());
+    }
+
+    #[test]
+    fn the_contract_is_the_one_of_the_skill() {
+        let skill = include_str!("../../../../plugins/q-code/skills/script/SKILL.md");
+        let point = |i: usize| skill.lines().find(|l| l.starts_with(&format!("{i}. "))).unwrap();
+        let words = ["Summary line first", "--json", "Exit code 0", "Fix: ", "--apply", "the exact command that gets the rest", "30,000"];
+        let (h, _, c) = crate::testing::capture(|| qlib::err::finish(main(&["--help".to_owned()])));
+        assert_eq!(c, 0);
+        for (i, (w, p)) in words.iter().zip(CONTRACT).enumerate() {
+            assert!(point(i + 1).contains(w), "point {} of the skill", i + 1);
+            assert!(p.to_lowercase().contains(&w.to_lowercase()) && !p.contains("--ui"), "point {}", i + 1);
+            assert!(h.contains(&format!("\n  {}. {p}\n", i + 1)), "{h}");
+        }
     }
 
     #[test]

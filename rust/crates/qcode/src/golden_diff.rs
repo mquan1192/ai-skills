@@ -1,11 +1,14 @@
 //! Port of plugins/q-code/skills/port/scripts/golden_diff.py @9a4cd9fe8ac3 (RS-12).
 //!
 //! Runs two commands on the same input files and compares exit code and stdout. Dry run unless `--apply`.
+//! Differs from the script on purpose: the outputs are compared as bytes. The script decoded them with `replace` first,
+//! so two different texts in an old code page (cp932, cp1258) counted as equal.
 //! `diff` is `difflib.unified_diff` (`SequenceMatcher` with `autojunk`), so the printed lines are Python's.
 
 use crate::bench::json_error;
-use crate::go_check::{cap, float_opt, list_json, required, run_piped, spawn_error_text, usage_error};
+use crate::go_check::{cap, float_opt, lf, list_json, required, run_piped, spawn_error_text, usage_error};
 use crate::shortcuts::{os_error_text, write_new};
+use crate::lang_scan::readable;
 use qlib::args::{self, Opt, Spec};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Value};
@@ -220,7 +223,7 @@ fn unified(a: &[&str], b: &[&str]) -> Vec<String> {
 // ---- golden-diff ----
 
 /// A JSON list or a shell-style string.
-fn parse_cmd(s: &str) -> Result<Vec<String>, String> {
+pub(crate) fn parse_cmd(s: &str) -> Result<Vec<String>, String> {
     let s = text::strip(s);
     if s.starts_with('[') {
         let v = pyjson::loads(s).map_err(|e| json_error(s).unwrap_or(e.msg))?;
@@ -236,7 +239,7 @@ fn parse_cmd(s: &str) -> Result<Vec<String>, String> {
 }
 
 /// `(exit code or None for the time limit, stdout)`; `Err` = the `OSError` text.
-fn run_one(command: &[String], path: &str, stdin_mode: bool, timeout: f64) -> Result<(Option<i64>, String), String> {
+fn run_one(command: &[String], path: &str, stdin_mode: bool, timeout: f64) -> Result<(Option<i64>, Vec<u8>), String> {
     let mut argv = command.to_vec();
     let stdin = if stdin_mode {
         Stdio::from(std::fs::File::open(path).map_err(|e| os_error_text(&e, path))?)
@@ -245,18 +248,24 @@ fn run_one(command: &[String], path: &str, stdin_mode: bool, timeout: f64) -> Re
         Stdio::null()
     };
     let program = argv.first().map_or("", String::as_str);
-    let (code, data) = run_piped(&argv, None, &[], Some(stdin), false, timeout)
-        .map_err(|e| spawn_error_text(&e, program))?;
-    Ok((code, String::from_utf8_lossy(&data).into_owned()))
+    run_piped(&argv, None, &[], Some(stdin), false, timeout).map_err(|e| spawn_error_text(&e, program))
 }
 
-fn normalize(s: &str, trim: bool) -> String {
-    let s = s.replace("\r\n", "\n");
+/// `\r\n` -> `\n`; with `trim` no blanks at the end of a line and one line feed at the end of the output.
+fn normalize(data: &[u8], trim: bool) -> Vec<u8> {
+    let data = lf(data);
     if !trim {
-        return s;
+        return data;
     }
-    let joined = s.split('\n').map(text::rstrip).collect::<Vec<_>>().join("\n");
-    format!("{}\n", joined.trim_end_matches('\n'))
+    let mut out = match std::str::from_utf8(&data) {
+        Ok(s) => s.split('\n').map(text::rstrip).collect::<Vec<_>>().join("\n").into_bytes(),
+        Err(_) => data.split(|b| *b == b'\n').map(<[u8]>::trim_ascii_end).collect::<Vec<_>>().join(&b'\n'),
+    };
+    while out.last() == Some(&b'\n') {
+        out.pop();
+    }
+    out.push(b'\n');
+    out
 }
 
 struct Row {
@@ -340,7 +349,11 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         let same = code_a == code_b && out_a == out_b;
         let mut diff = Vec::new();
         if !same {
-            diff = unified(&text::splitlines(&out_a, false), &text::splitlines(&out_b, false));
+            let (show_a, show_b) = (readable(out_a.clone()), readable(out_b.clone()));
+            diff = unified(&text::splitlines(&show_a, false), &text::splitlines(&show_b, false));
+            if out_a != out_b && [&out_a, &out_b].iter().any(|o| std::str::from_utf8(o).is_err()) {
+                diff.insert(0, "not valid UTF-8: compared as bytes".to_owned());
+            }
             if code_a != code_b {
                 diff.insert(0, format!("exit code A={} B={}", code_text(code_a), code_text(code_b)));
             }
@@ -402,6 +415,26 @@ mod tests {
             Ok(vec!["a".into(), "b c".into(), "d\\e".into(), "f g".into(), "h\\i\"".into(), String::new()])
         );
         assert_eq!(shlex_split("'x"), Err("No closing quotation"));
+    }
+
+    #[test]
+    fn outputs_are_compared_as_bytes() {
+        assert_ne!(normalize(b"\x82\xa0\r\n", true), normalize(b"\x82\xa2\n", true), "two letters of cp932");
+        assert_eq!(normalize(b"\x82\xa0 \t\r\n\n\n", true), b"\x82\xa0\n");
+        assert_eq!(normalize("a\u{3000}\r\nb".as_bytes(), true), b"a\nb\n");
+        assert_eq!(normalize(b"a \r\nb\r", false), b"a \nb\r");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_difference_in_another_code_page_fails() {
+        let lab = crate::testing::Lab::new(&[("in/1.txt", "x")]);
+        let inputs = lab.path().join("in").to_string_lossy().into_owned();
+        let cmd = |bytes: &str| format!(r#"["sh", "-c", "printf '{bytes}'"]"#);
+        let (a, b) = (cmd(r"\\202\\240"), cmd(r"\\202\\242"));
+        let argv = ["--inputs", &inputs, "--cmd-a", &a, "--cmd-b", &b, "--apply"].map(str::to_owned);
+        let (o, _, c) = crate::testing::capture(|| qlib::err::finish(main(&argv)));
+        assert!(c == 1 && o.starts_with("FAIL: 1 of 1") && o.contains("not valid UTF-8: compared as bytes"), "{o}");
     }
 
     #[test]

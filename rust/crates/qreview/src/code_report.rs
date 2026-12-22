@@ -3,14 +3,15 @@
 //! New in 4.0.0 (RS-18-design § 5): C06 every rule code of the language packs that a row cites exists, and a beta rule
 //! stands only in the suggestions table (`SG-NN`); C07 with `--root` the quote is the text at its `file:line`; C08 the
 //! form of a suggestion row; `--summary` prints the counts by axis and level. A report without rule codes gives the
-//! output of the 3.x script. The packs belong to `q code rules`: they are read by running this program, not by a
+//! output of the 3.x script, but for C04: the word "test" alone is no evidence there, and "Not met" may
+//! rest on a search ("searched retry: 0 hits"). The packs belong to `q code rules`: they are read by running this program, not by a
 //! dependency on that crate.
 
-use crate::design_report::{is_rule_row, re, read_report};
+use crate::design_report::{is_rule_row, plain, re, read_report};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Value};
 use qlib::re::flags;
-use qlib::{args, fs, out, proc, re_static, text};
+use qlib::{args, enc, fs, out, proc, re_static, text};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::Duration;
@@ -20,7 +21,8 @@ const VERDICT: [&str; 4] = ["Met", "Partly", "Not met", "Not checked"];
 
 re_static!(FID, r"^CR-(\d+)$", 0);
 re_static!(LOCATION, r"[^\s:|]+:\d+", 0);
-re_static!(TESTNAME, r"test|::|\(\)", flags::I);
+re_static!(TESTNAME, r"\w::\w|\w\(\)|\btest_\w|\w_test\b|\bTest[A-Z]\w", 0);
+re_static!(SEARCHED, r"\bsearched\b\W*\w", flags::I);
 re_static!(HEADING, r"^#{1,6}\s+(.+)$", flags::M);
 re_static!(NOT_REVIEWED, r"not\s+reviewed", flags::I);
 re_static!(NOT_CHECKED, r"not\s+checked", flags::I);
@@ -59,11 +61,8 @@ fn load_pack(lang: &str) -> Option<Pack> {
     Some(rows.iter().map(rule).collect())
 }
 
-/// The cells of a table row; `\|` inside a cell is text.
 fn cells(line: &str) -> Vec<String> {
-    const HELD: &str = "\u{0}";
-    let held = line.replace("\\|", HELD);
-    crate::design_report::cells(&held).into_iter().map(|c| c.replace(HELD, "|")).collect()
+    crate::design_report::cells(line).into_iter().map(plain).collect()
 }
 
 fn squeeze(s: &str) -> String {
@@ -115,7 +114,7 @@ fn quote_gap(root: &Path, location: &str, quote: &str) -> Result<Option<String>,
         return Ok(Some(format!("{rel} is not a file under the root")));
     }
     let Ok(body) = std::fs::read(&full) else { return Ok(Some(format!("{rel} cannot be read"))) };
-    let body = String::from_utf8_lossy(&body);
+    let body = enc::decode_any(&body).map_or_else(|| String::from_utf8_lossy(&body).into_owned(), |(s, _)| s);
     let lines: Vec<&str> = body.lines().collect();
     if line == 0 || line > lines.len() {
         return Ok(Some(format!("{rel} has {} line(s)", lines.len())));
@@ -207,11 +206,11 @@ fn check(report: &str, root: Option<&Path>, with_summary: bool, load: Load<'_>) 
     for parts in &axis_s {
         let parts: Vec<&str> = parts.iter().map(String::as_str).collect();
         let &[item, verdict, evid, ..] = parts.as_slice() else { continue };
-        if verdict != "Not checked" && !(location.is_match(evid) || testname.is_match(evid)) {
-            fail(&mut lines, "C04", format!(
-                "axis S item {}: {verdict} without evidence (file:line or a test name)",
-                text::repr(item)
-            ));
+        let absent = verdict == "Not met";
+        let proven = location.is_match(evid) || testname.is_match(evid) || absent && re(&SEARCHED)?.is_match(evid);
+        if verdict != "Not checked" && !proven {
+            let ways = if absent { "file:line, a test name, or 'searched <words>: <result>'" } else { "file:line or a test name" };
+            fail(&mut lines, "C04", format!("axis S item {}: {verdict} without evidence ({ways})", text::repr(item)));
         }
     }
     let mut ids = BTreeSet::new();
@@ -342,6 +341,27 @@ mod tests {
         assert_eq!(lines[1], "check_report: 1 finding(s), 1 axis S row(s), 1 FAIL");
     }
 
+    #[test]
+    fn evidence_of_axis_s() {
+        for (row, fails) in [
+            ("| retry | Not met | no retry in src/ (searched retry, backoff: 0 hits) |", 0),
+            ("| retry | Met | no retry in src/ (searched retry, backoff: 0 hits) |", 1),
+            ("| pay | Met | not tested, see latest note |", 1),
+            ("| pay | Met | Tested by hand, latest test passed |", 1),
+            ("| pay | Met | src/a.py:10 |", 0),
+            ("| pay | Met | test_total |", 0),
+            ("| pay | Met | TestTotal/empty |", 0),
+            ("| pay | Partly | orders::rejects_empty |", 0),
+            ("| pay | Met | test_total() |", 0),
+            ("| pay | Not checked | |", 0),
+        ] {
+            assert_eq!(run(row, None).1, fails, "{row}");
+        }
+        let row = r"| CR-01 | Major | CONTRIBUTING.md §2 | src/a.rs:3 | `let f = \|x\| x + 1;` | fix |";
+        assert_eq!(run(row, None).1, 0);
+        assert!(run("| CR-01 | Major | r | a.rs:3 | a | b | f |", None).0[0].contains("has 7 cells"));
+    }
+
     /// Red proof (RS-18-design § 5): an unknown code and a beta code in the main table make the report fail.
     #[test]
     fn rule_codes_come_from_the_pack() {
@@ -418,7 +438,7 @@ mod tests {
 
     #[test]
     fn patterns_compile() {
-        let all = [&FID, &LOCATION, &TESTNAME, &HEADING, &NOT_REVIEWED, &NOT_CHECKED, &SUGGESTION, &CODE, &PLACE, &BREAK];
+        let all = [&FID, &LOCATION, &TESTNAME, &SEARCHED, &HEADING, &NOT_REVIEWED, &NOT_CHECKED, &SUGGESTION, &CODE, &PLACE, &BREAK];
         assert!(qlib::re::force_all(&all).is_empty());
     }
 }

@@ -107,6 +107,13 @@ mod tests {
     }
 
     #[test]
+    fn json_lists_every_check_of_a_rule() {
+        let r = Rule { check: "vet:waitgroup;staticcheck:SA2000", ..pack::load("go").unwrap().rules[0] };
+        let v = pyjson::loads(&json("go", &[&r])).unwrap();
+        assert_eq!(v["rules"][0]["check"], Value::from(["vet:waitgroup", "staticcheck:SA2000"].map(str::to_owned).to_vec()));
+    }
+
+    #[test]
     fn status_filter() {
         let count = |w: &str| pyjson::loads(&run(w).0).unwrap()["count"].as_i64().unwrap();
         assert!(count("rust --status beta --json") > 0);

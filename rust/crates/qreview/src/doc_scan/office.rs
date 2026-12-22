@@ -1,6 +1,6 @@
 //! The Word and PowerPoint readers of `doc_scan.py` (`zipfile` + `ElementTree`).
 
-use super::{Extra, Item};
+use super::{Extra, Item, Row};
 use qlib::xml::{self, roxmltree};
 use qlib::{text, zipx};
 use roxmltree::{Document, Node};
@@ -16,13 +16,13 @@ const CP: &str = "http://schemas.openxmlformats.org/package/2006/metadata/core-p
 const DC: &str = "http://purl.org/dc/elements/1.1/";
 const EP: &str = "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties";
 
-struct Zip {
+pub(super) struct Zip {
     archive: zipx::Archive,
-    names: Vec<String>,
+    pub names: Vec<String>,
 }
 
 impl Zip {
-    fn open(path: &str) -> Result<Zip, String> {
+    pub fn open(path: &str) -> Result<Zip, String> {
         let archive = zipx::Archive::open(Path::new(path)).map_err(|e| {
             let why = if Path::new(path).exists() { e.msg } else { format!("[Errno 2] No such file or directory: {}", text::repr(path)) };
             format!("{path}: not an Office file ({why})")
@@ -32,7 +32,7 @@ impl Zip {
     }
 
     /// The XML text of a member; `None` when the archive has no such member.
-    fn xml(&mut self, name: &str) -> Result<Option<String>, String> {
+    pub fn xml(&mut self, name: &str) -> Result<Option<String>, String> {
         if !self.names.iter().any(|n| n == name) {
             return Ok(None);
         }
@@ -43,7 +43,7 @@ impl Zip {
     }
 }
 
-fn parse<'a>(name: &str, body: &'a str) -> Result<Document<'a>, String> {
+pub(super) fn parse<'a>(name: &str, body: &'a str) -> Result<Document<'a>, String> {
     xml::parse(body).map_err(|e| format!("{name}: not valid XML ({})", e.msg))
 }
 
@@ -60,11 +60,11 @@ fn children<'a, 'i>(n: Node<'a, 'i>, ns: &'static str, name: &'static str) -> im
     n.children().filter(move |c| is(c, ns, name))
 }
 
-fn own_text<'a>(n: &Node<'a, '_>) -> &'a str {
+pub(super) fn own_text<'a>(n: &Node<'a, '_>) -> &'a str {
     n.text().unwrap_or_default()
 }
 
-fn core_meta(zip: &mut Zip, extra: &mut Extra) -> Result<(), String> {
+pub(super) fn core_meta(zip: &mut Zip, extra: &mut Extra) -> Result<(), String> {
     let found = |doc: &Document<'_>, ns: &'static str, name: &'static str| {
         children(doc.root_element(), ns, name).next().map(|n| text::strip(own_text(&n)).to_owned()).unwrap_or_default()
     };
@@ -126,9 +126,17 @@ pub(super) fn docx(path: &str) -> Result<(Vec<Item>, Extra), String> {
         if content.is_empty() && level == 0 {
             continue;
         }
-        items.push(Item { heading: level != 0, level, text: content, loc: format!("para {}", i + 1), table: in_table.contains(&par.id()) });
+        items.push(Item { heading: level != 0, level, text: content, loc: format!("para {}", i + 1), table: in_table.contains(&par.id()), ..Item::default() });
     }
+    let number: HashMap<_, _> = iter(root, W, "p").enumerate().map(|(i, p)| (p.id(), i + 1)).collect();
+    let cell = |c: Node<'_, '_>| iter(c, W, "t").map(|t| own_text(&t)).collect::<String>();
+    let row = |r: Node<'_, '_>| {
+        let at = iter(r, W, "p").next().and_then(|p| number.get(&p.id())).copied().unwrap_or(0);
+        Row { loc: format!("para {at}"), cells: children(r, W, "tc").map(cell).collect() }
+    };
+    let tables = iter(root, W, "tbl").map(|t| children(t, W, "tr").map(row).collect()).collect();
     let mut extra = Extra {
+        tables,
         inserted: iter(root, W, "ins").count(),
         deleted: iter(root, W, "del").count(),
         hidden_runs: iter(root, W, "vanish").count(),
@@ -143,7 +151,12 @@ pub(super) fn docx(path: &str) -> Result<(Vec<Item>, Extra), String> {
 
 /// `posixpath.normpath(posixpath.join("ppt", target))`.
 fn member(target: &str) -> String {
-    let joined = if target.starts_with('/') { target.to_owned() } else { format!("ppt/{target}") };
+    member_from("ppt", target)
+}
+
+/// The member a relationship names, seen from the folder of its part.
+pub(super) fn member_from(folder: &str, target: &str) -> String {
+    let joined = if target.starts_with('/') { target.to_owned() } else { format!("{folder}/{target}") };
     let absolute = joined.starts_with('/');
     let mut parts: Vec<&str> = Vec::new();
     for part in joined.split('/') {
@@ -204,7 +217,7 @@ pub(super) fn pptx(path: &str) -> Result<(Vec<Item>, Extra), String> {
                     level: i64::from(heading),
                     text: content.to_owned(),
                     loc: format!("slide {} shape {} para {}", n + 1, id.as_deref().unwrap_or("?"), k + 1),
-                    table: false,
+                    ..Item::default()
                 });
             }
         }
