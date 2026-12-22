@@ -1,27 +1,27 @@
 //! Port of plugins/q-design/skills/chart/scripts/chart.py @12b54e4d3b0e (RS-14).
 //!
-//! One chart from a CSV file: static SVG (bar, line, stacked, compare, kpi), drawn by `svg_chart::run` (the Python
+//! One chart from a CSV file: static SVG (bar, line, stacked, compare, kpi, pie, gantt), drawn by `svg_chart` (the Python
 //! script loaded `svg_chart.py` of the print skill). The native Excel chart path (openpyxl) is cut (CHOICE-5 of the
 //! plan, `03-commands-table.md`): an `.xlsx` request behaves as the Python script did on a machine without
-//! openpyxl, with new wording (exit 3 for pie and gantt). Excel data files are not read: save the sheet as CSV.
-//! Exit: 0 = written, 1 = input error, 2 = usage, 3 = this type cannot be made here (pie / gantt).
+//! openpyxl. Pie, donut and Gantt are SVG here (DE-12). Excel data files are not read: save the sheet as CSV.
+//! Exit: 0 = written, 1 = input error, 2 = usage.
 
-use crate::svg_chart::{self, Params};
+use crate::svg_chart::gantt::Task;
+use crate::svg_chart::{self, Params, number};
 use qlib::args::{self, Opt, Spec};
 use qlib::err::QErr;
-use qlib::time::{self, Clock};
+use qlib::time::Clock;
 use qlib::{out, text};
 use std::path::Path;
 
 const PIE_MAX: usize = 6;
-const SVG_TYPES: [&str; 5] = ["bar", "line", "stacked", "compare", "kpi"];
 
-fn words(lang: &str) -> [&'static str; 6] {
-    // source, made, gaps, days, pct, cols
+fn words(lang: &str) -> [&'static str; 5] {
+    // source, made, gaps, pct, cols
     match lang {
-        "ja" => ["出典", "作成", "空欄は描画なし", "日（起点", "%はデータから計算", "列"],
-        "en" => ["Source", "made", "empty cells not drawn", "days from", "% computed from the data", "columns"],
-        _ => ["Nguồn", "tạo", "ô trống không vẽ", "ngày từ", "% tính từ dữ liệu", "cột"],
+        "ja" => ["出典", "作成", "空欄は描画なし", "%はデータから計算", "列"],
+        "en" => ["Source", "made", "empty cells not drawn", "% computed from the data", "columns"],
+        _ => ["Nguồn", "tạo", "ô trống không vẽ", "% tính từ dữ liệu", "cột"],
     }
 }
 
@@ -85,42 +85,46 @@ impl Table {
         Ok(out)
     }
 
-    /// `dates()` as days since 1970-01-01 plus the ISO text.
-    fn dates(&self, name: &str) -> Result<Vec<(i64, String)>, String> {
-        let mut out = Vec::new();
-        for (k, v) in self.column(name)?.into_iter().enumerate() {
-            let n = self.rowno(k);
-            let raw = v.unwrap_or("None");
-            let head: String = text::strip(raw).chars().take(10).collect();
-            let shape_ok = {
-                let b: Vec<char> = head.chars().collect();
-                (b.len() == 10 && b.iter().enumerate().all(|(i, c)| if i == 4 || i == 7 { *c == '-' } else { c.is_ascii_digit() }))
-                    || (b.len() == 8 && b.iter().all(char::is_ascii_digit))
-            };
-            match shape_ok.then(|| time::parse_at(&head)).flatten() {
-                Some(_) => {
-                    let digits: String = head.chars().filter(char::is_ascii_digit).collect();
-                    let num = |r: std::ops::Range<usize>| digits.get(r).and_then(|d| d.parse::<i64>().ok()).unwrap_or(0);
-                    let (y, mo, d) = (num(0..4), num(4..6), num(6..8));
-                    out.push((days_from_civil(y, mo, d), format!("{y:04}-{mo:02}-{d:02}")));
-                }
-                None => {
-                    return Err(format!("column \"{name}\", row {n}: not a date YYYY-MM-DD ({})", text::repr(raw)));
-                }
-            }
-        }
-        Ok(out)
+    /// `dates()` as days since 1970-01-01.
+    fn dates(&self, name: &str) -> Result<Vec<i64>, String> {
+        let cells = self.column(name)?.into_iter().enumerate();
+        cells
+            .map(|(k, v)| {
+                let raw = v.unwrap_or("");
+                parse_date(raw).ok_or_else(|| {
+                    format!("column \"{name}\", row {}: not a date YYYY-MM-DD ({})", self.rowno(k), text::repr(raw))
+                })
+            })
+            .collect()
     }
 }
 
-/// Days since 1970-01-01 of a calendar date (proleptic Gregorian).
-fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
-    let y = if m <= 2 { y - 1 } else { y };
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
+/// Period of a plan for the note.
+fn period(t0: i64, t1: i64, lang: &str) -> String {
+    let (a, b) = (number::iso(t0), number::iso(t1));
+    match lang {
+        "ja" => format!("期間 {a}〜{b}（終了日を含む）"),
+        "en" => format!("{a} to {b}, end dates included"),
+        _ => format!("từ {a} đến {b}, tính cả ngày cuối"),
+    }
+}
+
+/// A date that reads one way only: `2026-06-01`, `20260601`, `2026/6/1` (Excel in Japanese), `2026年6月1日`; a time
+/// after it is ignored. `01/06/2026` is refused: day and month cannot be told apart.
+fn parse_date(raw: &str) -> Option<i64> {
+    let head = text::strip(raw).split([' ', 'T']).next()?;
+    let plain = head.replace(['年', '月'], "-").replace('日', "").replace('/', "-");
+    let parts: Vec<&str> = plain.split('-').collect();
+    let (y, m, d) = match parts.as_slice() {
+        [all] if all.len() == 8 => (all.get(..4)?, all.get(4..6)?, all.get(6..)?),
+        [y, m, d] if y.len() == 4 && matches!(m.len(), 1 | 2) && matches!(d.len(), 1 | 2) => (*y, *m, *d),
+        _ => return None,
+    };
+    let num = |s: &str| s.bytes().all(|b| b.is_ascii_digit()).then(|| s.parse::<i64>().ok()).flatten();
+    let (y, m, d) = (num(y)?, num(m)?, num(d)?);
+    let day = number::days_from_civil(y, m, d);
+    // 30 February comes back as another date
+    (number::civil(day) == (y, m, d)).then_some(day)
 }
 
 fn read_table(path: &str) -> Result<Table, String> {
@@ -131,16 +135,8 @@ fn read_table(path: &str) -> Result<Table, String> {
     let ext = p.extension().map(|e| format!(".{}", e.to_string_lossy().to_lowercase())).unwrap_or_default();
     match ext.as_str() {
         ".csv" => {
-            let src = match svg_chart::read_csv_text(path) {
-                Ok(s) => s,
-                Err(svg_chart::Decode::NotFound) => return Err(format!("file not found: {path}")),
-                Err(svg_chart::Decode::BadEncoding) => {
-                    return Err(format!(
-                        "{path} is not UTF-8 text (Shift-JIS is not read by this version): save it as \"CSV UTF-8\" and run again"
-                    ));
-                }
-                Err(svg_chart::Decode::Io(m)) => return Err(m),
-            };
+            let (src, enc) = svg_chart::read_csv_text(path)?;
+            svg_chart::say_encoding(path, enc);
             let rows: Vec<(usize, Row)> = svg_chart::csv_rows(&src)
                 .into_iter()
                 .filter(|(_, r)| r.iter().any(|c| !text::strip(c).is_empty()))
@@ -168,14 +164,16 @@ struct Model {
     ys: Vec<String>,
     target: Option<String>,
     source: String,
+    /// The rows of a plan (`gantt` only).
+    tasks: Vec<Task>,
 }
 
 fn build_model(a: &args::Args) -> Result<Model, String> {
     let g = |n: &str| a.value(n).unwrap_or("");
-    let (data, ty, lang) = (g("data"), g("type"), g("lang"));
+    let (data, ty, lang) = (g("data"), g("type"), lang_of(a));
     let t = read_table(data)?;
-    let w = words(lang);
-    let (w_source, w_made, w_gaps, w_days, w_pct, w_cols) = (w[0], w[1], w[2], w[3], w[4], w[5]);
+    let [w_source, w_made, w_gaps, w_pct, w_cols] = words(lang);
+    let mut tasks = Vec::new();
     let allow_gaps = a.flag("allow-gaps");
     let mut notes: Vec<String> = Vec::new();
     let (used, cats, series, target): (Vec<String>, usize, Series, Target);
@@ -188,13 +186,20 @@ fn build_model(a: &args::Args) -> Result<Model, String> {
         let names = t.column(x)?;
         let s = t.dates(start)?;
         let e = t.dates(end)?;
-        for (k, (sx, ey)) in s.iter().zip(e.iter()).enumerate() {
-            if ey.0 < sx.0 {
-                return Err(format!("row {}: {end} {} is before {start} {}", t.rowno(k), ey.1, sx.1));
+        for (k, ((name, sx), ey)) in names.iter().zip(&s).zip(&e).enumerate() {
+            if ey < sx {
+                return Err(format!(
+                    "row {}: {end} {} is before {start} {}",
+                    t.rowno(k),
+                    number::iso(*ey),
+                    number::iso(*sx)
+                ));
             }
+            tasks.push(Task { name: text::strip(name.unwrap_or("")).to_owned(), start: *sx, end: *ey });
         }
-        let t0 = s.iter().min_by_key(|d| d.0).map(|d| d.1.clone()).unwrap_or_default();
-        notes.push(format!("{w_days} {t0}{}", if lang == "ja" { ")" } else { "" }));
+        if let (Some(t0), Some(t1)) = (s.iter().min(), e.iter().max()) {
+            notes.push(period(*t0, *t1, lang));
+        }
         used = vec![x.to_owned(), start.to_owned(), end.to_owned()];
         cats = names.len();
         series = Vec::new();
@@ -257,11 +262,12 @@ fn build_model(a: &args::Args) -> Result<Model, String> {
         ys: series.iter().map(|(n, _)| n.clone()).collect(),
         target: target.map(|(n, _)| n),
         source,
+        tasks,
     })
 }
 
 const SPEC: Spec = Spec::new(
-    "chart.py",
+    "q design chart",
     &[
         Opt::value("data"),
         Opt::value("sheet"),
@@ -280,10 +286,15 @@ const SPEC: Spec = Spec::new(
         Opt::flag("horizontal"),
         Opt::flag("allow-gaps"),
         Opt::flag("many-slices"),
+        Opt::flag("donut"),
         Opt::flag("force"),
     ],
     &[],
 );
+
+fn lang_of(a: &args::Args) -> &str {
+    a.value("lang").unwrap_or("vi")
+}
 
 fn input_error(msg: &str) -> Result<i32, QErr> {
     out::err_line(&format!("ERROR: {msg}"));
@@ -296,7 +307,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let missing: Vec<String> =
         ["data", "type", "x", "title", "out"].iter().filter(|n| a.value(n).is_none()).map(|n| format!("--{n}")).collect();
     if !missing.is_empty() {
-        return Err(QErr::usage(format!("chart.py: the following arguments are required: {}", missing.join(", "))));
+        return Err(QErr::usage(format!("q design chart: the following arguments are required: {}", missing.join(", "))));
     }
     let g = |n: &str| a.value(n).unwrap_or("");
     let ty = g("type");
@@ -314,6 +325,10 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         out::err_line("ERROR: --target is for --type kpi (or line) only");
         return Ok(2);
     }
+    if a.flag("donut") && ty != "pie" {
+        out::err_line("ERROR: --donut is for --type pie only");
+        return Ok(2);
+    }
     if Path::new(out_path).exists() && !a.flag("force") {
         out::err_line(&format!("ERROR: {out_path} exists (use another name, or --force to overwrite)"));
         return Ok(2);
@@ -324,12 +339,6 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     };
     let mut out_file = out_path.to_owned();
     if ext == ".xlsx" {
-        if !SVG_TYPES.contains(&ty) {
-            out::err_line(&format!(
-                "ERROR: a {ty} chart needs a native Excel chart, and this version of Q Kit does not make Excel charts. It has no SVG form here. Use --type bar."
-            ));
-            return Ok(3);
-        }
         out_file = format!("{}.svg", &out_path[..out_path.len() - 5]);
         out::line(&format!(
             "FALLBACK: this version makes no Excel chart, so the chart is written as SVG instead: {out_file}"
@@ -338,11 +347,6 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
             out::err_line(&format!("ERROR: {out_file} exists (use another name, or --force to overwrite)"));
             return Ok(2);
         }
-    } else if !SVG_TYPES.contains(&ty) {
-        out::err_line(&format!(
-            "ERROR: a {ty} chart has no SVG form in this version. This version of Q Kit makes no Excel chart: use --type bar."
-        ));
-        return Ok(3);
     }
     if ext == ".svg" && a.flag("horizontal") {
         out::line("NOTE: --horizontal applies to the Excel chart only; the SVG keeps vertical bars");
@@ -370,18 +374,20 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         out: out_file.clone(),
         unit: g("unit").to_owned(),
         source: m.source.clone(),
-        lang: g("lang").to_owned(),
+        lang: lang_of(&a).to_owned(),
         tokens: None,
         width_mm: mm(w_cm),
         height_mm: mm(h_cm),
         decimal_comma: false,
         allow_gaps: a.flag("allow-gaps"),
+        donut: a.flag("donut"),
         force: a.flag("force"),
     };
     if let Some(dir) = qlib::fs::abspath(Path::new(&out_file)).parent() {
         std::fs::create_dir_all(dir)?;
     }
-    let rc = svg_chart::run(&p)?;
+    let plan = m.ty == "gantt";
+    let rc = if plan { svg_chart::run_gantt(&p, &m.tasks)? } else { svg_chart::run(&p)? };
     if rc == 0 {
         out::line(&format!("OK: {out_file} ({}, {} categories, {} series) · {}", m.ty, m.cats, m.series, m.source));
     }
@@ -389,8 +395,103 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+
+    /// Run `q design chart` on a CSV file; returns the exit code and the SVG.
+    fn chart(csv: &[u8], args: &[&str]) -> (i32, String) {
+        let dir = qlib::fs::temp_dir("q-chart-test-").unwrap();
+        let (data, svg) = (dir.join("data.csv"), dir.join("out.svg"));
+        std::fs::write(&data, csv).unwrap();
+        let mut argv: Vec<String> = args.iter().map(|s| (*s).to_owned()).collect();
+        argv.extend(["--title".into(), "T".into(), "--data".into(), data.display().to_string()]);
+        argv.extend(["--out".into(), svg.display().to_string()]);
+        let code = main(&argv).unwrap();
+        let made = std::fs::read_to_string(&svg).unwrap_or_default();
+        std::fs::remove_dir_all(&dir).unwrap();
+        (code, made)
+    }
+
+    const PLAN: [&str; 8] = ["--type", "gantt", "--x", "task", "--start", "from", "--end", "to"];
+
+    #[test]
+    fn numbers_in_the_marks_of_the_language() {
+        let csv = b"k,v\na,1234567\nb,2500000\nc,120.5\n";
+        let (code, svg) = chart(csv, &["--type", "bar", "--x", "k", "--y", "v", "--unit", "kg"]);
+        assert_eq!(code, 0);
+        for text in [">1.234.567<", ">2.500.000<", ">120,5<", ">Đơn vị: kg<", "v: a 1234567, b 2500000, c 120.5</desc>"] {
+            assert!(svg.contains(text), "{text} not in {svg}");
+        }
+        let (_, svg) = chart(csv, &["--type", "bar", "--x", "k", "--y", "v", "--lang", "ja"]);
+        assert!(svg.contains(">1,234,567<") && svg.contains(">120.5<") && svg.contains("IPAexGothic"), "{svg}");
+    }
+
+    #[test]
+    fn ids_of_two_charts_differ() {
+        let args = ["--type", "bar", "--x", "k", "--y", "v"];
+        let (one, two) = (chart(b"k,v\na,1\n", &args).1, chart(b"k,v\na,2\n", &args).1);
+        let ids = |s: &str| -> Vec<String> {
+            s.split(" id=\"").skip(1).map(|t| t.split('"').next().unwrap_or("").to_owned()).collect()
+        };
+        assert_eq!(ids(&one).len(), 2);
+        assert!(ids(&one).iter().all(|i| !ids(&two).contains(i)));
+        assert!(one.contains(&format!("aria-labelledby=\"{}\"", ids(&one).join(" "))));
+    }
+
+    #[test]
+    fn japanese_encodings() {
+        // 部署,件数 / 営業,1200 / 開発,800 in Shift_JIS, as Excel in Japanese saves it
+        let sjis = b"\x95\x94\x8f\x90,\x8c\x8f\x90\x94\r\n\x89\x63\x8b\xc6,1200\r\n\x8a\x4a\x94\xad,800\r\n";
+        let (code, svg) = chart(sjis, &["--type", "bar", "--x", "部署", "--y", "件数", "--lang", "ja"]);
+        assert_eq!(code, 0);
+        assert!(svg.contains("件数: 営業 1200, 開発 800</desc>") && svg.contains(">1,200<"), "{svg}");
+        assert!(!svg.contains('\u{fffd}'));
+        // binary, and a Latin-1 file: refused, nothing written
+        for bad in [&b"k,v\n\0\x01,1\n"[..], b"k,v\ncaf\xe9,1\n"] {
+            assert_eq!(chart(bad, &["--type", "bar", "--x", "k", "--y", "v"]), (1, String::new()));
+        }
+    }
+
+    #[test]
+    fn pie_and_donut() {
+        let args = ["--type", "pie", "--x", "k", "--y", "v"];
+        let (code, svg) = chart(b"k,v\na,3000\nb,1000\n", &args);
+        assert_eq!(code, 0);
+        assert!(svg.contains("<desc") && svg.contains("v: a 3000 (75,0%), b 1000 (25,0%)"), "{svg}");
+        assert!(svg.contains(">3.000 · 75,0%<") && svg.contains("% tính từ dữ liệu") && svg.contains("<title id="));
+        assert_eq!(svg.matches("<path ").count(), 2);
+        let (_, ring) = chart(b"k,v\na,3000.5\nb,1000\n", &[&args[..], &["--donut"]].concat());
+        assert!(ring.contains(">Tổng<") && ring.contains(">4.000,5<"), "{ring}");
+        // one slice is a full circle: an arc from a point to itself draws nothing
+        assert!(chart(b"k,v\na,3\nb,0\n", &args).1.contains("<circle "));
+        for bad in [&b"k,v\na,-1\nb,2\n"[..], b"k,v\na,0\n", b"k,v\na,1\nb,1\nc,1\nd,1\ne,1\nf,1\ng,1\n"] {
+            assert_eq!(chart(bad, &args), (1, String::new()));
+        }
+        assert_eq!(chart(b"k,v\na,1\n", &["--type", "bar", "--x", "k", "--y", "v", "--donut"]).0, 2);
+    }
+
+    #[test]
+    fn gantt() {
+        let csv = b"task,from,to\nplan,2026-06-01,2026-06-12\ngo live,2026/6/15,20260615\n";
+        let (code, svg) = chart(csv, &PLAN);
+        assert_eq!(code, 0);
+        for text in [
+            "plan: 2026-06-01 – 2026-06-12; go live: 2026-06-15 – 2026-06-15</desc>",
+            ">01/06 – 12/06<",
+            ">15/06<",
+            "từ 2026-06-01 đến 2026-06-15",
+        ] {
+            assert!(svg.contains(text), "{text} not in {svg}");
+        }
+        let (_, long) = chart(b"task,from,to\nplan,2026-11-01,2027-12-15\n", &PLAN);
+        assert!(long.contains(">01/11/2026 – 15/12/2027<"), "{long}");
+        // end before start, a day that does not exist, day and month in an unknown order, no rows
+        for row in ["2026-06-02,2026-06-01\n", "2026-02-30,2026-03-01\n", "01/06/2026,2026-06-03\n"] {
+            assert_eq!(chart(format!("task,from,to\nplan,{row}").as_bytes(), &PLAN), (1, String::new()));
+        }
+        assert_eq!(chart(b"task,from,to\n", &PLAN).0, 1);
+    }
 
     #[test]
     fn sizes_and_words() {

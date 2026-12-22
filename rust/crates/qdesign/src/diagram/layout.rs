@@ -116,6 +116,8 @@ pub(super) fn layered(m: &mut Model) {
     let groups: Vec<String> = m.groups.iter().map(|g| g.id.clone()).collect();
     let has_groups = !groups.is_empty();
     let auto = m.order == "auto" && !has_groups;
+    let is_er = m.ty == "er";
+    let mut flipped = vec![false; ne];
     let mut rank: Vec<usize> = vec![0; n];
     let mut back = vec![false; ne];
     if has_groups {
@@ -137,6 +139,15 @@ pub(super) fn layered(m: &mut Model) {
                 dfs(nid, &succ, &mut state, &mut back);
             }
         }
+        if is_er {
+            // a relation has no direction, so a loop needs no line around the drawing: turn the edge that closes it
+            for ((e, b), f) in m.edges.iter_mut().zip(&mut back).zip(&mut flipped) {
+                if std::mem::take(b) {
+                    turn(e);
+                    *f = true;
+                }
+            }
+        }
         for _ in 0..=n {
             let mut changed = false;
             for (ei, e) in m.edges.iter().enumerate() {
@@ -151,6 +162,17 @@ pub(super) fn layered(m: &mut Model) {
             }
             if !changed {
                 break;
+            }
+        }
+        if is_er {
+            // an entity that only starts relations moves next to the nearest one it is related to
+            for x in 0..n {
+                if m.edges.iter().any(|e| e.to == x && e.from != x) {
+                    continue;
+                }
+                if let Some(near) = m.edges.iter().filter(|e| e.from == x && e.to != x).map(|e| rank.at(e.to)).min() {
+                    put(&mut rank, x, near.saturating_sub(1));
+                }
             }
         }
     }
@@ -287,6 +309,17 @@ pub(super) fn layered(m: &mut Model) {
         }
     }
     m.crossings = crossings(&layers, &rank, &links, total);
+    if is_er {
+        for (x, nd) in m.nodes.iter_mut().enumerate() {
+            let ends = |to: bool| m.edges.iter().filter(|e| e.route == Route::Down && (if to { e.to } else { e.from }) == x).count();
+            let side = er::side_for(ends(true).max(ends(false)));
+            if tb {
+                nd.w = nd.w.max(side);
+            } else {
+                nd.h = nd.h.max(side);
+            }
+        }
+    }
     // sizes in (main, cross) space
     let nw: Vec<f64> = m.nodes.iter().map(|x| x.w).collect();
     let nh: Vec<f64> = m.nodes.iter().map(|x| x.h).collect();
@@ -298,7 +331,10 @@ pub(super) fn layered(m: &mut Model) {
         let mut g = rank_gap(&m.direction)
             + if has_groups { 2.0 * GROUP_PAD + if tb { GROUP_TITLE } else { 0.0 } } else { 0.0 };
         let labeled: Vec<&Edge> = m.edges.iter().filter(|e| !e.label.is_empty() && e.route == Route::Down && rank.at(e.from) == r).collect();
-        if !labeled.is_empty() {
+        if is_er {
+            let into: Vec<&Edge> = m.edges.iter().filter(|e| e.route == Route::Down && rank.at(e.to) == r + 1).collect();
+            g = er::rank_room(tb, links.iter().filter(|(a, _)| rank.at(*a) == r).count(), &into);
+        } else if !labeled.is_empty() {
             if tb {
                 g = g.max(96.0);
             } else {
@@ -316,9 +352,17 @@ pub(super) fn layered(m: &mut Model) {
         main_c.push(at + lay_size.at(r) / 2.0);
         at += lay_size.at(r) + gap_after.at(r);
     }
-    // cross positions
+    // cross positions; (before, after) = room for the loop of a self relation
+    let mut loops = vec![(0.0f64, 0.0f64); total];
+    for e in m.edges.iter().filter(|e| is_er && e.route == Route::SelfLoop) {
+        let (room, old) = (er::loop_room(tb, e), loops.at(e.from));
+        put(&mut loops, e.from, if e.side < 0 { (old.0.max(room), old.1) } else { (old.0, old.1.max(room)) });
+    }
     let gap_between = |a: usize, b: usize| -> f64 {
-        if a >= n || b >= n {
+        let room = loops.at(a).1 + loops.at(b).0;
+        if room > 0.0 {
+            room + DUMMY_GAP
+        } else if a >= n || b >= n {
             DUMMY_GAP
         } else if has_groups && ngroup.get(a) != ngroup.get(b) {
             NODE_GAP + 2.0 * GROUP_PAD
@@ -392,6 +436,16 @@ pub(super) fn layered(m: &mut Model) {
     m.lay_size = lay_size;
     m.gap_after = gap_after;
     route_edges(m, &chains);
+    for (e, _) in m.edges.iter_mut().zip(&flipped).filter(|(_, f)| **f) {
+        turn(e);
+        e.points.reverse();
+    }
+}
+
+/// Swap the two ends of a relation.
+fn turn(e: &mut Edge) {
+    std::mem::swap(&mut e.from, &mut e.to);
+    e.card = e.card.map(|(a, b)| (b, a));
 }
 
 /// A cross run `(from, to, edge, segment)` of a channel.
@@ -413,6 +467,7 @@ fn route_edges(m: &mut Model, chains: &[Vec<usize>]) {
     let lay_size = m.lay_size.clone();
     let gap_after = m.gap_after.clone();
     let has_groups = !m.groups.is_empty();
+    let is_er = m.ty == "er";
     let shapes: Vec<String> = m.nodes.iter().map(|n| n.shape.clone()).collect();
     // (main center, cross center, main half, cross half)
     let mc = |x: usize| -> (f64, f64, f64, f64) {
@@ -478,6 +533,32 @@ fn route_edges(m: &mut Model, chains: &[Vec<usize>]) {
             }
         }
     }
+    if is_er {
+        // each side in turn moves its ends towards the other end of the line: most relations become straight
+        for pass in 0..6 {
+            let (table, is_out) = if pass % 2 == 0 { (&out_side, true) } else { (&in_side, false) };
+            for (nid, lst) in table {
+                let (_, c0, _, ch) = mc(*nid);
+                let want: Vec<f64> = lst
+                    .iter()
+                    .map(|(c, i)| {
+                        let far = if is_out { to.at(*i) } else { from.at(*i) };
+                        // a line that starts in a bend anyway leaves from the middle of the side
+                        let (other, half) = if chains.get(*i).is_some_and(|ch| ch.len() == 2) {
+                            (if is_out { &ports.inn } else { &ports.out }.get(i).copied().unwrap_or(*c), mc(far).3)
+                        } else {
+                            (*c, 0.0)
+                        };
+                        if er::facing((c0, ch), (*c, half)) { other } else { c0 }
+                    })
+                    .collect();
+                let gap = er::port_gap(tb, lst.iter().filter_map(|(_, i)| m.edges.get(*i)));
+                for ((_, i), v) in lst.iter().zip(er::spots(&want, c0, ch, gap)) {
+                    if is_out { &mut ports.out } else { &mut ports.inn }.insert(*i, v);
+                }
+            }
+        }
+    }
     // channels: for each gap, the cross runs get their own main position
     let mut runs: Vec<(usize, Vec<Run>)> = Vec::new();
     let mut plan: HashMap<usize, Vec<f64>> = HashMap::new();
@@ -521,9 +602,12 @@ fn route_edges(m: &mut Model, chains: &[Vec<usize>]) {
             let kq = (q.1 < q.0, if q.1 > q.0 { q.0 } else { -q.0 });
             kp.0.cmp(&kq.0).then(kp.1.partial_cmp(&kq.1).unwrap_or(std::cmp::Ordering::Equal))
         });
+        if is_er {
+            er::order_lanes(lst);
+        }
         let cnt = lst.len();
         for (k, (_, _, i, seg)) in lst.iter().enumerate() {
-            let v = if cnt == 1 { (lo + hi) / 2.0 } else { lo + (hi - lo) * k as f64 / (cnt - 1) as f64 };
+            let v = if is_er { er::lane(start, k) } else if cnt == 1 { (lo + hi) / 2.0 } else { lo + (hi - lo) * k as f64 / (cnt - 1) as f64 };
             chan.insert((*i, *seg), v);
         }
     }
@@ -598,7 +682,8 @@ fn route_edges(m: &mut Model, chains: &[Vec<usize>]) {
             Route::SelfLoop => {
                 let (sm, sc, _, sch) = mc(f);
                 let d = f64::from(side_of.at(ei));
-                pts = vec![(sm - 10.0, sc + d * sch), (sm - 10.0, sc + d * (sch + 30.0)), (sm + 10.0, sc + d * (sch + 30.0)), (sm + 10.0, sc + d * sch)];
+                let (half, out) = if is_er { (18.0, er::LOOP_OUT) } else { (10.0, 30.0) };
+                pts = vec![(sm - half, sc + d * sch), (sm - half, sc + d * (sch + out)), (sm + half, sc + d * (sch + out)), (sm + half, sc + d * sch)];
             }
             Route::Same => {
                 let (sm, sc, smh, sch) = mc(f);
@@ -695,7 +780,8 @@ fn node_box(m: &Model, i: usize) -> B {
 
 /// Pick for each edge label the first spot that hits no node, label or other edge.
 pub(super) fn place_labels(m: &mut Model) {
-    let boxes: Vec<B> = (0..m.nodes.len()).map(|i| node_box(m, i)).collect();
+    let mut boxes: Vec<B> = (0..m.nodes.len()).map(|i| node_box(m, i)).collect();
+    boxes.extend(er::end_boxes(m));
     let all_pts: Vec<Vec<P>> = m.edges.iter().map(|e| e.points.clone()).collect();
     let mut placed: Vec<B> = Vec::new();
     let mut result: Vec<Option<B>> = vec![None; m.edges.len()];
@@ -713,6 +799,14 @@ pub(super) fn place_labels(m: &mut Model) {
                 lb.partial_cmp(&la).unwrap_or(std::cmp::Ordering::Equal)
             });
         }
+        let spots: &[f64] = if e.card.is_some() {
+            if e.route == Route::Down {
+                segs.reverse(); // the piece that enters the entity `to` is the relation's own; lanes lie close together
+            }
+            &[0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8]
+        } else {
+            &[0.5, 0.3, 0.7]
+        };
         let mut best: Option<B> = None;
         let mut best_hits: Option<usize> = None;
         'segs: for k in segs {
@@ -720,7 +814,7 @@ pub(super) fn place_labels(m: &mut Model) {
             if seg_len(p1, p2) < 16.0 {
                 continue;
             }
-            for t in [0.5, 0.3, 0.7] {
+            for t in spots {
                 let (x, y) = (p1.0 + (p2.0 - p1.0) * t, p1.1 + (p2.1 - p1.1) * t);
                 let cands: [P; 2] = if (p1.0 - p2.0).abs() < 0.5 {
                     [(x + 6.0, y - h / 2.0), (x - 6.0 - w, y - h / 2.0)]
@@ -732,6 +826,9 @@ pub(super) fn place_labels(m: &mut Model) {
                     let mut hits = boxes.iter().filter(|nb| overlap(bb, **nb, 3.0)).count();
                     hits += placed.iter().filter(|pb| overlap(bb, **pb, 3.0)).count();
                     hits += all_pts.iter().enumerate().filter(|(oi, op)| *oi != ei && box_hits_path(bb, op)).count();
+                    if e.card.is_some() {
+                        hits += pts.windows(2).filter(|w| matches!(w, [p, q] if seg_hits_box(*p, *q, bb, 0.0))).count();
+                    }
                     if best_hits.is_none_or(|b| hits < b) {
                         best = Some(bb);
                         best_hits = Some(hits);
@@ -1033,7 +1130,9 @@ pub(super) fn check_layout(m: &Model) -> (Vec<Problem>, Vec<Problem>) {
             for j in i + 1..segs.len() {
                 let (Some((i1, p1, q1)), Some((i2, p2, q2))) = (segs.get(i), segs.get(j)) else { continue };
                 let (Some(e1), Some(e2)) = (m.edges.get(*i1), m.edges.get(*i2)) else { continue };
-                if i1 == i2 || e1.from == e2.from || e1.to == e2.to {
+                let one_end = e1.from == e2.from || e1.to == e2.to;
+                // relations have their own ends, so even two of the same entity never share a line
+                if i1 == i2 || (one_end && m.ty != "er") {
                     continue;
                 }
                 if shared_run(*p1, *q1, *p2, *q2) > 12.0 && !seen.contains(&(*i1, *i2)) {

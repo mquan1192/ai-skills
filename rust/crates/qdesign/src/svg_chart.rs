@@ -3,10 +3,22 @@
 //! One static SVG chart for a printed report, from a CSV file. Every plotted value is a cell of the CSV; nothing is
 //! filled or smoothed. Exit code: 0 = written, 1 = input error (file, column, value), 2 = usage error.
 //! `chart::main` calls `run` (the Python `chart.py` called `svg_chart.main(argv)` the same way).
+//!
+//! 4.0 goes past the script (owner approved): Shift_JIS CSV files, numbers in the marks of `--lang`, ids that stay
+//! unique in a page with several charts, long titles and notes on several lines; `pie` and `gantt` draw the two forms
+//! the script had in Excel only.
 
+pub mod gantt;
+pub mod number;
+mod pie;
+
+use crate::diagram::text_w;
+use crate::svg_id;
+use number::{Marks, localize, marks};
 use qlib::args::{self, Opt, Spec};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Value};
+use qlib::enc::{self, Enc};
 use qlib::{num, out, re_static, text};
 use std::path::Path;
 
@@ -50,6 +62,8 @@ pub struct Params {
     pub height_mm: f64,
     pub decimal_comma: bool,
     pub allow_gaps: bool,
+    /// `pie` only: a ring with the total in the middle.
+    pub donut: bool,
     pub force: bool,
 }
 
@@ -166,37 +180,34 @@ pub fn csv_rows(src: &str) -> Vec<(usize, Vec<String>)> {
     rows
 }
 
-/// Why a CSV file could not be read as text.
-pub enum Decode {
-    NotFound,
-    BadEncoding,
-    Io(String),
-}
-
-/// `open(path, encoding="utf-8-sig", newline="")` for the whole file. Shift-JIS (`cp932`) is not built here
-/// (RS-14 CHOICE-1): such a file is reported as `BadEncoding`.
-pub fn read_csv_text(path: &str) -> Result<String, Decode> {
+/// The text of a CSV file and its encoding. Excel in Japanese saves Shift_JIS, so every encoding of `qlib::enc` is
+/// read; a file that fits none is refused by name, never read with replacement characters.
+pub fn read_csv_text(path: &str) -> Result<(String, Enc), InputError> {
     let p = Path::new(path);
     if !p.is_file() {
-        return Err(Decode::NotFound);
+        return Err(format!("file not found: {path}"));
     }
-    let bytes = std::fs::read(p).map_err(|e| Decode::Io(e.to_string()))?;
-    let s = String::from_utf8(bytes).map_err(|_| Decode::BadEncoding)?;
-    Ok(s.strip_prefix('\u{feff}').map(str::to_owned).unwrap_or(s))
+    match enc::read_any(p) {
+        Ok(Some(found)) => Ok(found),
+        Ok(None) => Err(format!(
+            "{path} is not text in a known encoding (UTF-8, UTF-16 with BOM, Shift_JIS, EUC-JP): save it as \"CSV UTF-8\" and run again"
+        )),
+        Err(e) => Err(e.msg),
+    }
+}
+
+/// Tell the user when the file was not UTF-8: a wrong guess shows in the labels.
+pub fn say_encoding(path: &str, enc: Enc) {
+    if !enc.is_utf8() {
+        out::line(&format!("NOTE: {path} was read as {}; check the labels in the chart", enc.label()));
+    }
 }
 
 /// A CSV record with its line number.
 pub type CsvRow = (usize, Vec<String>);
 
 fn read_csv(path: &str) -> Result<(Vec<String>, Vec<CsvRow>), InputError> {
-    let src = match read_csv_text(path) {
-        Ok(s) => s,
-        Err(Decode::NotFound) => return Err(format!("file not found: {path}")),
-        Err(Decode::BadEncoding) => {
-            return Err(format!("{path} is not UTF-8 text (Shift-JIS is not read by this version): save it as CSV UTF-8"));
-        }
-        Err(Decode::Io(m)) => return Err(m),
-    };
+    let (src, _) = read_csv_text(path)?;
     let rows: Vec<(usize, Vec<String>)> =
         csv_rows(&src).into_iter().filter(|(_, r)| r.iter().any(|c| !text::strip(c).is_empty())).collect();
     if rows.len() < 2 {
@@ -332,8 +343,8 @@ fn nice_ticks(lo: f64, hi: f64, count: f64) -> Vec<f64> {
     ticks
 }
 
-/// Axis tick text (`fmt`): plain digits, no exponent.
-fn fmt(value: f64, decimal_comma: bool) -> String {
+/// Axis tick text: plain digits, no exponent, in the marks of the language.
+fn fmt(value: f64, m: Marks) -> String {
     let t = if value != value.trunc() {
         let s = format!("{value:.10}");
         s.trim_end_matches('0').trim_end_matches('.').to_owned()
@@ -342,7 +353,7 @@ fn fmt(value: f64, decimal_comma: bool) -> String {
     } else {
         format!("{value:.0}")
     };
-    if decimal_comma { t.replace('.', ",") } else { t }
+    localize(&t, m)
 }
 
 /// Rough width in mm of text at size (mm): wide characters count double.
@@ -383,17 +394,168 @@ fn polyline(points: &[(f64, f64)], stroke: &str, dash: &str) -> String {
     format!("<polyline fill=\"none\" stroke=\"{stroke}\" stroke-width=\"0.6\"{extra} points=\"{}\"/>", pts.join(" "))
 }
 
-fn build(p: &Params, d: &Loaded, tokens: &Tokens) -> Result<String, InputError> {
-    let col = |k: &str| key_str(&tokens.color, k);
-    let family = if p.lang == "ja" { &tokens.ja } else { &tokens.latin };
-    let pt = text::py_float(tokens.chart_text.trim_end_matches(['p', 't']))
-        .ok_or_else(|| format!("could not convert string to float: {}", text::repr(tokens.chart_text.trim_end_matches(['p', 't']))))?;
-    let size = pt * PT_TO_MM;
-    let (width, height) = (p.width_mm, p.height_mm);
-    let palette = [col("chart-1")?, col("chart-2")?, col("chart-3")?, col("chart-4")?, col("chart-other")?, col("text-muted")?];
-    let (paper, ink, muted) = (col("paper")?, col("text")?, col("text-muted")?);
-    let (rule, rule_strong) = (col("rule")?, col("rule-strong")?);
+/// Characters that never begin a line of Japanese text (closing marks, small kana, the long vowel mark).
+const NO_LINE_START: &str = "、。，．・：；？！）」』】〉》〕］｝〜ー々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ";
+
+/// Lines of `s` no wider than `width` mm. Text that fits stays exactly as it is. Breaks come at spaces and between
+/// Japanese characters; a word wider than the line breaks between its characters.
+fn wrap_mm(s: &str, size: f64, width: f64) -> Vec<String> {
+    if text_w(s, size) <= width {
+        return vec![s.to_owned()];
+    }
+    let mut parts: Vec<String> = Vec::new();
+    let mut open = false; // the last part may still grow
+    for c in s.chars() {
+        let wide = text::east_asian_wide(c);
+        match parts.last_mut() {
+            Some(p) if text::is_space(c) || NO_LINE_START.contains(c) || (open && !wide) => p.push(c),
+            _ => parts.push(c.to_string()),
+        }
+        open = !wide && !text::is_space(c);
+    }
+    let fits = |s: &str| text_w(text::rstrip(s), size) <= width;
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    for part in parts {
+        if !cur.is_empty() && !fits(&format!("{cur}{part}")) {
+            out.push(text::rstrip(&cur).to_owned());
+            cur.clear();
+        }
+        if fits(&part) {
+            cur.push_str(&part);
+            continue;
+        }
+        for c in part.chars() {
+            if !cur.is_empty() && !fits(&format!("{cur}{c}")) {
+                out.push(std::mem::take(&mut cur));
+            }
+            cur.push(c);
+        }
+    }
+    if !text::rstrip(&cur).is_empty() {
+        out.push(text::rstrip(&cur).to_owned());
+    }
+    out
+}
+
+/// What every form shares: page, colours, title, unit line and source note.
+struct Frame {
+    width: f64,
+    height: f64,
+    /// Text size in mm.
+    size: f64,
+    title_h: f64,
+    /// Below the title and the unit line.
+    top: f64,
+    unit_y: f64,
+    /// Height of the note lines at the foot.
+    note_h: f64,
+    palette: [String; 6],
+    paper: String,
+    ink: String,
+    muted: String,
+    rule: String,
+    rule_strong: String,
+    family: String,
+    plain_title: String,
+    title: Vec<String>,
+    unit: String,
+    note: Vec<String>,
+}
+
+impl Frame {
+    fn new(p: &Params, tokens: &Tokens, note: &str) -> Result<Frame, InputError> {
+        let col = |k: &str| key_str(&tokens.color, k);
+        let digits = tokens.chart_text.trim_end_matches(['p', 't']);
+        let pt = text::py_float(digits).ok_or_else(|| format!("could not convert string to float: {}", text::repr(digits)))?;
+        let size = pt * PT_TO_MM;
+        let title = wrap_mm(&p.title, size * 1.25, p.width_mm);
+        let note = wrap_mm(note, size, p.width_mm);
+        let title_h = size * 2.2 + (title.len() - 1) as f64 * size * 1.55;
+        let top = title_h + if p.unit.is_empty() { size * 1.0 } else { size * 2.4 };
+        Ok(Frame {
+            width: p.width_mm,
+            height: p.height_mm,
+            size,
+            title_h,
+            top,
+            unit_y: top - size * 1.3,
+            note_h: note.len() as f64 * size * 1.25,
+            palette: [col("chart-1")?, col("chart-2")?, col("chart-3")?, col("chart-4")?, col("chart-other")?, col("text-muted")?],
+            paper: col("paper")?,
+            ink: col("text")?,
+            muted: col("text-muted")?,
+            rule: col("rule")?,
+            rule_strong: col("rule-strong")?,
+            family: if p.lang == "ja" { tokens.ja.clone() } else { tokens.latin.clone() },
+            plain_title: p.title.clone(),
+            title,
+            unit: if p.unit.is_empty() { String::new() } else { format!("{}: {}", words(&p.lang).unit, p.unit) },
+            note,
+        })
+    }
+
+    /// The whole SVG around `body` (complete lines). The ids end with a hash of the drawing: see `svg_id`.
+    fn finish(&self, desc: &str, body: &str) -> String {
+        let (size, w, h) = (self.size, fmt_g(self.width), fmt_g(self.height));
+        let mut o = format!("<rect width=\"{w}\" height=\"{h}\" fill=\"{}\"/>\n", self.paper);
+        for (i, line) in self.title.iter().enumerate() {
+            o.push_str(&format!(
+                "<text x=\"0\" y=\"{:.2}\" font-size=\"{:.3}\" font-weight=\"600\" fill=\"{}\">{}</text>\n",
+                size * 1.3 + i as f64 * size * 1.55,
+                size * 1.25,
+                self.ink,
+                xml_escape(line)
+            ));
+        }
+        if !self.unit.is_empty() {
+            o.push_str(&format!(
+                "<text x=\"0\" y=\"{:.2}\" fill=\"{}\">{}</text>\n",
+                self.unit_y,
+                self.muted,
+                xml_escape(&self.unit)
+            ));
+        }
+        o.push_str(body);
+        for (i, line) in self.note.iter().enumerate() {
+            let up = (self.note.len() - 1 - i) as f64 * size * 1.25;
+            o.push_str(&format!(
+                "<text x=\"0\" y=\"{:.2}\" fill=\"{}\">{}</text>\n",
+                self.height - size * 0.5 - up,
+                self.muted,
+                xml_escape(line)
+            ));
+        }
+        let id = svg_id::suffix(&format!("{}\n{desc}\n{o}", self.plain_title));
+        format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-labelledby=\"t-{id} d-{id}\" width=\"{w}mm\" height=\"{h}mm\" viewBox=\"0 0 {w} {h}\" font-family='{}' font-size=\"{size:.3}\">\n<title id=\"t-{id}\">{}</title>\n<desc id=\"d-{id}\">{}</desc>\n{o}</svg>\n",
+            self.family,
+            xml_escape(&self.plain_title),
+            xml_escape(desc)
+        )
+    }
+}
+
+/// The source note: `--source`, or the file and its columns; plus the number of gaps.
+fn note_text(p: &Params, d: &Loaded) -> String {
     let w = words(&p.lang);
+    let mut note = if p.source.is_empty() {
+        let mut cols = vec![p.x.clone()];
+        cols.extend(d.ys.iter().cloned());
+        format!("{}: {} · {}: {}", w.source, basename(&p.data), w.columns, cols.join(", "))
+    } else {
+        p.source.clone()
+    };
+    if d.gaps > 0 {
+        note.push_str(&format!(" · {} ({})", w.gaps, d.gaps));
+    }
+    note
+}
+
+fn build(p: &Params, d: &Loaded, tokens: &Tokens) -> Result<String, InputError> {
+    let mut f = Frame::new(p, tokens, &note_text(p, d))?;
+    let size = f.size;
+    let m = marks(&p.lang, p.decimal_comma);
     let stacked = p.ty == "stacked";
     let n = d.labels.len();
     let val = |k: usize, i: usize| d.series.get(k).and_then(|s| s.get(i)).copied().flatten();
@@ -406,66 +568,51 @@ fn build(p: &Params, d: &Loaded, tokens: &Tokens) -> Result<String, InputError> 
     let ticks = nice_ticks(if p.ty != "line" { lo.min(0.0) } else { lo }, hi, 5.0);
     let vmin = ticks.first().copied().unwrap_or(0.0);
     let vmax = ticks.last().copied().unwrap_or(1.0);
-    let title_h = size * 2.2;
     let legend = (p.ty == "bar" || p.ty == "stacked") && d.ys.len() > 1;
     let legend_h = if legend { size * 2.0 } else { 0.0 };
-    let left = ticks.iter().map(|t| text_width(&fmt(*t, p.decimal_comma), size)).fold(f64::NEG_INFINITY, f64::max) + size * 1.2;
+    let left = ticks.iter().map(|t| text_width(&fmt(*t, m), size)).fold(f64::NEG_INFINITY, f64::max) + size * 1.2;
     let mut right = size * 1.5;
     if p.ty == "line" && d.ys.len() > 1 {
         right += d.ys.iter().map(|c| text_width(c, size)).fold(f64::NEG_INFINITY, f64::max) + size;
     }
-    let top = title_h + legend_h + if p.unit.is_empty() { size * 1.0 } else { size * 2.4 };
-    let bottom = size * 4.2;
-    let (plot_w, plot_h) = (width - left - right, height - top - bottom);
+    let top = f.title_h + legend_h + if p.unit.is_empty() { size * 1.0 } else { size * 2.4 };
+    f.unit_y = top - size * 1.3;
+    // the row of labels, then the note (its first line is part of the 4.2)
+    let bottom = size * 4.2 + (f.note.len() - 1) as f64 * size * 1.25;
+    let (plot_w, plot_h) = (f.width - left - right, f.height - top - bottom);
     if plot_w < 20.0 || plot_h < 15.0 {
         return Err("the chart is too small for its labels: raise --width-mm / --height-mm".into());
     }
     let y_of = |value: f64| top + plot_h - (value - vmin) / (vmax - vmin) * plot_h;
-    let shown = |k: usize, i: usize| d.texts.get(k).and_then(|t| t.get(i)).map_or("", String::as_str);
+    let raw = |k: usize, i: usize| d.texts.get(k).and_then(|t| t.get(i)).map_or("", String::as_str);
+    let shown = |k: usize, i: usize| localize(raw(k, i), m);
     let label = |i: usize| d.labels.get(i).map_or("", String::as_str);
-    let pal = |k: usize| palette.get(k).map_or("", String::as_str);
+    let pal = |k: usize| f.palette.get(k).map_or("", String::as_str);
 
-    let mut o: Vec<String> = Vec::new();
-    o.push(format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-labelledby=\"t d\" width=\"{}mm\" height=\"{}mm\" viewBox=\"0 0 {} {}\" font-family='{family}' font-size=\"{size:.3}\">",
-        fmt_g(width),
-        fmt_g(height),
-        fmt_g(width),
-        fmt_g(height)
-    ));
-    o.push(format!("<title id=\"t\">{}</title>", xml_escape(&p.title)));
     let desc: Vec<String> = d
         .ys
         .iter()
         .enumerate()
         .map(|(k, c)| {
-            let items: Vec<String> = (0..n).map(|i| format!("{} {}", label(i), shown(k, i))).collect();
+            let items: Vec<String> = (0..n).map(|i| format!("{} {}", label(i), raw(k, i))).collect();
             format!("{c}: {}", items.join(", "))
         })
         .collect();
-    o.push(format!("<desc id=\"d\">{}</desc>", xml_escape(&desc.join("; "))));
-    o.push(format!("<rect width=\"{}\" height=\"{}\" fill=\"{paper}\"/>", fmt_g(width), fmt_g(height)));
-    o.push(format!(
-        "<text x=\"0\" y=\"{:.2}\" font-size=\"{:.3}\" font-weight=\"600\" fill=\"{ink}\">{}</text>",
-        size * 1.3,
-        size * 1.25,
-        xml_escape(&p.title)
-    ));
-    if !p.unit.is_empty() {
-        o.push(format!("<text x=\"0\" y=\"{:.2}\" fill=\"{muted}\">{}: {}</text>", top - size * 1.3, w.unit, xml_escape(&p.unit)));
-    }
+    let (ink, paper) = (f.ink.as_str(), f.paper.as_str());
+    let mut o: Vec<String> = Vec::new();
     for t in &ticks {
         let y = y_of(*t);
-        let (stroke, sw) = if *t == 0.0 { (&rule_strong, "0.3") } else { (&rule, "0.2") };
+        let (stroke, sw) = if *t == 0.0 { (&f.rule_strong, "0.3") } else { (&f.rule, "0.2") };
         o.push(format!(
             "<line x1=\"{left:.2}\" x2=\"{:.2}\" y1=\"{y:.2}\" y2=\"{y:.2}\" stroke=\"{stroke}\" stroke-width=\"{sw}\"/>",
             left + plot_w
         ));
         o.push(format!(
-            "<text x=\"{:.2}\" y=\"{:.2}\" text-anchor=\"end\" fill=\"{muted}\">{}</text>",
+            "<text x=\"{:.2}\" y=\"{:.2}\" text-anchor=\"end\" fill=\"{}\">{}</text>",
             left - size * 0.5,
             y + size * 0.35,
-            fmt(*t, p.decimal_comma)
+            f.muted,
+            fmt(*t, m)
         ));
     }
     let band = plot_w / n as f64;
@@ -493,14 +640,14 @@ fn build(p: &Params, d: &Loaded, tokens: &Tokens) -> Result<String, InputError> 
                     pal(k),
                     xml_escape(c),
                     xml_escape(label(i)),
-                    xml_escape(shown(k, i))
+                    xml_escape(&shown(k, i))
                 ));
                 if nys == 1 {
                     o.push(format!(
                         "<text x=\"{:.2}\" y=\"{:.2}\" text-anchor=\"middle\" fill=\"{ink}\">{}</text>",
                         x + bar_w * 0.46,
                         y_of(v) - size * 0.4,
-                        xml_escape(shown(k, i))
+                        xml_escape(&shown(k, i))
                     ));
                 }
             }
@@ -522,7 +669,7 @@ fn build(p: &Params, d: &Loaded, tokens: &Tokens) -> Result<String, InputError> 
                     pal(k),
                     xml_escape(c),
                     xml_escape(label(i)),
-                    xml_escape(shown(k, i))
+                    xml_escape(&shown(k, i))
                 ));
                 *b += v;
             }
@@ -532,13 +679,14 @@ fn build(p: &Params, d: &Loaded, tokens: &Tokens) -> Result<String, InputError> 
         let mut lx = 0.0f64;
         for (k, c) in d.ys.iter().enumerate() {
             o.push(format!(
-                "<rect x=\"{lx:.2}\" y=\"{title_h:.2}\" width=\"{size:.2}\" height=\"{size:.2}\" fill=\"{}\"/>",
+                "<rect x=\"{lx:.2}\" y=\"{:.2}\" width=\"{size:.2}\" height=\"{size:.2}\" fill=\"{}\"/>",
+                f.title_h,
                 pal(k)
             ));
             o.push(format!(
                 "<text x=\"{:.2}\" y=\"{:.2}\" fill=\"{ink}\">{}</text>",
                 lx + size * 1.4,
-                title_h + size * 0.85,
+                f.title_h + size * 0.85,
                 xml_escape(c)
             ));
             lx += text_width(c, size) + size * 3.0;
@@ -568,7 +716,7 @@ fn build(p: &Params, d: &Loaded, tokens: &Tokens) -> Result<String, InputError> 
                     pal(k),
                     xml_escape(c),
                     xml_escape(label(i)),
-                    xml_escape(shown(k, i))
+                    xml_escape(&shown(k, i))
                 ));
             }
             if points.len() > 1 {
@@ -585,31 +733,30 @@ fn build(p: &Params, d: &Loaded, tokens: &Tokens) -> Result<String, InputError> 
             }
         }
     }
-    let mut note = if p.source.is_empty() {
-        let mut cols = vec![p.x.clone()];
-        cols.extend(d.ys.iter().cloned());
-        format!("{}: {} · {}: {}", w.source, basename(&p.data), w.columns, cols.join(", "))
-    } else {
-        p.source.clone()
-    };
-    if d.gaps > 0 {
-        note.push_str(&format!(" · {} ({})", w.gaps, d.gaps));
-    }
-    o.push(format!("<text x=\"0\" y=\"{:.2}\" fill=\"{muted}\">{}</text>", height - size * 0.5, xml_escape(&note)));
-    o.push("</svg>".into());
-    Ok(o.join("\n") + "\n")
-}
-
-/// What `run` made: the SVG text and the counts of the final line.
-pub struct Made {
-    pub svg: String,
-    pub points: usize,
-    pub series: usize,
-    pub gaps: usize,
+    let body: String = o.iter().map(|l| format!("{l}\n")).collect();
+    Ok(f.finish(&desc.join("; "), &body))
 }
 
 /// Everything after option parsing: `print` lines on stdout, return the exit code (the Python `main` body).
 pub fn run(p: &Params) -> Result<i32, QErr> {
+    write(p, |tokens| {
+        let d = load(p)?;
+        let svg = if p.ty == "pie" { pie::build(p, &d, tokens)? } else { build(p, &d, tokens)? };
+        let gap_note = if d.gaps > 0 { format!(", {} gap(s)", d.gaps) } else { String::new() };
+        Ok((svg, format!("{}, {} point(s), {} series{gap_note}", p.ty, d.labels.len(), d.ys.len())))
+    })
+}
+
+/// `run` for a plan. `p.height_mm` is not used: the height follows the number of tasks.
+pub fn run_gantt(p: &Params, tasks: &[gantt::Task]) -> Result<i32, QErr> {
+    write(p, |tokens| {
+        let (svg, height) = gantt::build(p, tasks, tokens)?;
+        Ok((svg, format!("gantt, {} task(s), {} x {height:.0} mm", tasks.len(), fmt_g(p.width_mm))))
+    })
+}
+
+/// Check `--out`, draw, write the file and say what was made.
+fn write(p: &Params, draw: impl FnOnce(&Tokens) -> Result<(String, String), InputError>) -> Result<i32, QErr> {
     if !p.out.to_lowercase().ends_with(".svg") {
         out::line("svg_chart: --out must end with .svg");
         return Ok(2);
@@ -618,7 +765,7 @@ pub fn run(p: &Params) -> Result<i32, QErr> {
         out::line(&format!("svg_chart: {} exists; use another name or --force", p.out));
         return Ok(2);
     }
-    let made = match prepare(p) {
+    let (svg, made) = match read_tokens(p).and_then(|t| draw(&t)) {
         Ok(m) => m,
         Err(m) => {
             out::line(&format!("svg_chart: {m}"));
@@ -629,16 +776,12 @@ pub fn run(p: &Params) -> Result<i32, QErr> {
     if let Some(dir) = folder.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    qlib::fs::write_text_lf(Path::new(&p.out), &made.svg)?;
-    let gap_note = if made.gaps > 0 { format!(", {} gap(s)", made.gaps) } else { String::new() };
-    out::line(&format!(
-        "svg_chart: wrote {} ({}, {} point(s), {} series{gap_note})",
-        p.out, p.ty, made.points, made.series
-    ));
+    qlib::fs::write_text_lf(Path::new(&p.out), &svg)?;
+    out::line(&format!("svg_chart: wrote {} ({made})", p.out));
     Ok(0)
 }
 
-fn prepare(p: &Params) -> Result<Made, InputError> {
+fn read_tokens(p: &Params) -> Result<Tokens, InputError> {
     let tokens_value = match &p.tokens {
         None => pyjson::loads(DEFAULT_TOKENS).map_err(|e| e.msg)?,
         Some(path) => {
@@ -650,21 +793,18 @@ fn prepare(p: &Params) -> Result<Made, InputError> {
             pyjson::loads(&s).map_err(|e| e.msg)?
         }
     };
-    let tokens = parse_tokens(&tokens_value)?;
-    let d = load(p)?;
-    let svg = build(p, &d, &tokens)?;
-    Ok(Made { svg, points: d.labels.len(), series: d.ys.len(), gaps: d.gaps })
+    parse_tokens(&tokens_value)
 }
 
 // ---------------------------------------------------------------------------------------------- command line
 
-const USAGE_TAIL: &str = "usage: svg_chart.py [-h] --data DATA --type {bar,line,stacked} --x X --y Y --title TITLE --out OUT [--unit UNIT] [--source SOURCE] [--lang {en,ja,vi}] [--tokens TOKENS] [--width-mm WIDTH_MM] [--height-mm HEIGHT_MM] [--decimal-comma] [--allow-gaps] [--force]";
+const USAGE_TAIL: &str = "usage: q design svg-chart [-h] --data DATA --type {bar,line,stacked} --x X --y Y --title TITLE --out OUT [--unit UNIT] [--source SOURCE] [--lang {en,ja,vi}] [--tokens TOKENS] [--width-mm WIDTH_MM] [--height-mm HEIGHT_MM] [--decimal-comma] [--allow-gaps] [--force]";
 
 /// The script's own `ArgParser.error`: the text goes to stdout as well as stderr, exit 2 (4.0.0, L4).
 fn arg_error(msg: &str) -> QErr {
     let text = match msg.split_once("required:") {
-        Some((_, rest)) => format!("svg_chart.py: missing parameter(s): {}", text::strip(rest)),
-        None => format!("svg_chart.py: {msg}"),
+        Some((_, rest)) => format!("q design svg-chart: missing parameter(s): {}", text::strip(rest)),
+        None => format!("q design svg-chart: {msg}"),
     };
     let line = format!("{text}; {USAGE_TAIL} (--help for all)");
     out::line(&line);
@@ -672,7 +812,7 @@ fn arg_error(msg: &str) -> QErr {
 }
 
 const SPEC: Spec = Spec::new(
-    "svg_chart.py",
+    "q design svg-chart",
     &[
         Opt::value("data"),
         Opt::value("type").choices(&["bar", "line", "stacked"]),
@@ -728,8 +868,12 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         height_mm: float_opt(&a, "height-mm", 90.0)?,
         decimal_comma: a.flag("decimal-comma"),
         allow_gaps: a.flag("allow-gaps"),
+        donut: false,
         force: a.flag("force"),
     };
+    if let Ok((_, enc)) = read_csv_text(&p.data) {
+        say_encoding(&p.data, enc);
+    }
     run(&p)
 }
 
@@ -761,6 +905,19 @@ mod tests {
         assert_eq!(r.get(1), Some(&(2, vec!["x, y".to_owned(), "2".to_owned()])));
         assert_eq!(r.get(2), Some(&(3, vec![])));
         assert_eq!(r.get(3), Some(&(5, vec!["m\nn".to_owned(), "3".to_owned()])));
+    }
+
+    #[test]
+    fn long_text_wraps() {
+        assert_eq!(wrap_mm("short  text ", 3.0, 100.0), ["short  text "]);
+        assert_eq!(wrap_mm("alpha beta gamma", 3.0, 18.0), ["alpha beta", "gamma"]);
+        // no line begins with the long vowel mark or a small kana
+        let lines = wrap_mm("外部インターフェース設計書", 3.0, 16.0);
+        assert_eq!(lines.concat(), "外部インターフェース設計書");
+        assert!(lines.len() > 1 && lines.iter().all(|l| !l.starts_with(['ー', 'ェ'])), "{lines:?}");
+        // one long word
+        let word = wrap_mm("a_very_long_column_name_without_spaces", 3.0, 20.0);
+        assert!(word.len() > 1 && word.iter().all(|l| text_w(l, 3.0) <= 20.0), "{word:?}");
     }
 
     #[test]
