@@ -1,0 +1,96 @@
+[
+ {
+  "question": "Module nào quản lý đăng nhập?",
+  "query": "Authentication UserService",
+  "relevant": [
+   {
+    "path": "docs/auth.md",
+    "heading": "Authentication"
+   }
+  ]
+ },
+ {
+  "question": "Rule nào điều khiển xóa user?",
+  "query": "Audit workflow",
+  "relevant": [
+   {
+    "path": "docs/auth.md",
+    "heading": "Audit workflow"
+   }
+  ]
+ },
+ {
+  "question": "API nào liên quan DB audit?",
+  "query": "Delete endpoint audit_events",
+  "relevant": [
+   {
+    "path": "docs/api.md",
+    "heading": "Delete endpoint"
+   }
+  ]
+ },
+ {
+  "question": "Đọc gì trước khi impact UserService?",
+  "query": "UserService",
+  "relevant": [
+   {
+    "path": "docs/auth.md",
+    "heading": "Authentication"
+   },
+   {
+    "path": "docs/api.md",
+    "heading": "Delete endpoint"
+   }
+  ]
+ },
+ {
+  "question": "Decision mới thay thế cái cũ?",
+  "query": "ADR-002 supersedes",
+  "relevant": [
+   {
+    "path": "docs/decision.md",
+    "heading": "ADR-002"
+   }
+  ]
+ },
+ {
+  "question": "Source nào implement requirement?",
+  "query": "REQ-USER-01 Implementation",
+  "relevant": [
+   {
+    "path": "docs/requirements.md",
+    "heading": "Implementation"
+   }
+  ]
+ },
+ {
+  "question": "Có conflict tài liệu và code?",
+  "query": "Audit mismatch",
+  "relevant": [
+   {
+    "path": "docs/conflict.md",
+    "heading": "Audit mismatch"
+   }
+  ]
+ },
+ {
+  "question": "Đọc constraint nào trước khi sửa?",
+  "query": "Constraints audit history",
+  "relevant": [
+   {
+    "path": "docs/auth.md",
+    "heading": "Constraints"
+   }
+  ]
+ },
+ {
+  "question": "監査ログ",
+  "query": "監査ログ",
+  "relevant": [
+   {
+    "path": "docs/auth.md",
+    "heading": "Audit workflow"
+   }
+  ]
+ }
+]

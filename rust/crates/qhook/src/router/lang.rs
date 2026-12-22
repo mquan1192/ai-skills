@@ -60,7 +60,7 @@ pub fn of_file(project: &Path, rel: &str, entry: &Obj) -> Option<Row> {
 
 /// `line` of the row: Claude can open the skill itself (`lang-rules-open`), or only the user can type it.
 pub fn candidate(row: Row) -> Candidate {
-    let fields = ["name", "lang", "skill"].map(|k| (k, field(row, k).to_owned())).to_vec();
+    let fields = ["name", "lang", "skill", "groups"].map(|k| (k, field(row, k).to_owned())).to_vec();
     let mut c = Candidate::new(KEY, field(row, "line"), fields);
     c.lang = Some(field(row, "lang"));
     c
@@ -217,5 +217,16 @@ mod tests {
                 assert!(line.contains(field(row, "skill")) && line.contains(&format!("q code rules {}", field(row, "lang"))));
             }
         }
+    }
+
+    /// The Rust line names the groups of the rule pack: a new group must reach the line.
+    #[test]
+    fn groups_are_those_of_the_pack() {
+        let pack = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../shared/rules/rust.rules.tsv");
+        let body = std::fs::read_to_string(pack).unwrap();
+        let of_pack: std::collections::BTreeSet<&str> = body.lines().skip(1).filter_map(|l| l.split('-').nth(1)).collect();
+        let rows = jget(rules(), &[KEY]).as_array().unwrap();
+        let rust = rows.iter().find(|r| field(r, "lang") == "rust").unwrap();
+        assert_eq!(field(rust, "groups").split('|').collect::<std::collections::BTreeSet<_>>(), of_pack);
     }
 }

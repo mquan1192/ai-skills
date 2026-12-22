@@ -65,6 +65,12 @@ pub(crate) fn py_prefix<T>(v: &[T], n: i64) -> &[T] {
     v.get(..usize::try_from(end).unwrap_or(0)).unwrap_or(v)
 }
 
+/// The output takes `-movflags +faststart` (the index at the start, so a web player starts at once).
+pub(crate) fn is_mp4(name: &str) -> bool {
+    let low = name.to_lowercase();
+    [".mp4", ".m4v", ".mov"].iter().any(|e| low.ends_with(e))
+}
+
 /// `os.path.dirname` of an absolute path.
 pub(crate) fn dirname(p: &str) -> String {
     Path::new(p).parent().map_or_else(|| p.to_owned(), |d| d.to_string_lossy().into_owned())
@@ -109,11 +115,30 @@ pub(crate) fn list2cmdline(argv: &[String]) -> String {
     result
 }
 
-/// The `quote(argv)` of the scripts: `list2cmdline` on Windows, POSIX single quotes elsewhere. `extra` = the
-/// punctuation the script treats as safe besides letters and digits.
+/// `list2cmdline` for a line a person pastes into cmd or PowerShell: a word with a character one of these shells
+/// treats as syntax (`&` splits the line, `,` and `(` make PowerShell build a list) gets quotes as well.
+fn paste_line(argv: &[String]) -> String {
+    let special = |a: &str| a.contains([',', ';', '(', ')', '&', '|', '<', '>', '^', '\'', '`', '$', '@', '{', '}']);
+    argv.iter()
+        .map(|a| {
+            let word = list2cmdline(std::slice::from_ref(a));
+            if special(a) && !word.starts_with('"') {
+                // a backslash before the closing quote would escape it
+                let tail = word.len() - word.trim_end_matches('\\').len();
+                format!("\"{word}{}\"", "\\".repeat(tail))
+            } else {
+                word
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// A command as one line to copy: `paste_line` on Windows, POSIX single quotes elsewhere. `extra` = the punctuation
+/// that is safe without quotes besides letters and digits.
 pub(crate) fn quote(argv: &[String], extra: &str) -> String {
     if cfg!(windows) {
-        return list2cmdline(argv);
+        return paste_line(argv);
     }
     let safe = |c: char| c.is_alphanumeric() || extra.contains(c);
     argv.iter()
@@ -212,6 +237,16 @@ mod tests {
         assert_eq!(py_prefix(&v, 0), &[] as &[i32]);
         assert_eq!(py_prefix(&v, -1), &[1, 2, 3]);
         assert_eq!(py_prefix(&v, 99), &v);
+    }
+
+    #[test]
+    fn pasted_words_with_shell_syntax_are_quoted() {
+        let line = |s: &str| paste_line(&[s.to_owned()]);
+        assert_eq!(line("scale=1:2,fps=30"), "\"scale=1:2,fps=30\"");
+        assert_eq!(line("file:///x?t=0&frame=1"), "\"file:///x?t=0&frame=1\"");
+        assert_eq!(line("a b,c"), "\"a b,c\"");
+        assert_eq!(line("a,b\\"), "\"a,b\\\\\"");
+        assert_eq!(line("f_%06d.png"), "f_%06d.png");
     }
 
     #[test]

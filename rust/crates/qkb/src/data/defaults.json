@@ -1,0 +1,285 @@
+{
+ "project_name": "MyProject",
+ "knowledge_paths": [
+  "docs",
+  "knowledge",
+  "requirements"
+ ],
+ "source_paths": [
+  "src"
+ ],
+ "network_enabled": false,
+ "auto_modify_docs": false,
+ "semantic_mode": "approval_required",
+ "query_top_k": 5,
+ "query_max_chars": 5000,
+ "graph_default_depth": 2,
+ "chunk_lines": 100,
+ "exclude_patterns": [],
+ "fts_enabled": true,
+ "history_paths": [],
+ "project_roots": [],
+ "ranking": "rrf",
+ "trigram_enabled": true,
+ "glossary_paths": [],
+ "common_glossary": true,
+ "glossary_columns": {
+  "en": [
+   "English",
+   "Term",
+   "EN"
+  ],
+  "ja": [
+   "Japanese",
+   "JA",
+   "日本語"
+  ],
+  "vi": [
+   "Vietnamese",
+   "VI",
+   "Tiếng Việt"
+  ]
+ },
+ "stopwords": {
+  "en": [
+   "a",
+   "an",
+   "the",
+   "is",
+   "are",
+   "was",
+   "were",
+   "be",
+   "been",
+   "of",
+   "to",
+   "in",
+   "on",
+   "at",
+   "for",
+   "from",
+   "by",
+   "with",
+   "and",
+   "or",
+   "how",
+   "what",
+   "which",
+   "who",
+   "whom",
+   "whose",
+   "why",
+   "when",
+   "where",
+   "does",
+   "do",
+   "did",
+   "can",
+   "could",
+   "should",
+   "would",
+   "will",
+   "this",
+   "that",
+   "these",
+   "those",
+   "it",
+   "its",
+   "into",
+   "about",
+   "there",
+   "work",
+   "works",
+   "happen",
+   "happens"
+  ],
+  "vi": [
+   "là",
+   "của",
+   "thì",
+   "và",
+   "có",
+   "không",
+   "được",
+   "cho",
+   "với",
+   "các",
+   "những",
+   "một",
+   "này",
+   "đó",
+   "gì",
+   "nào",
+   "bao nhiêu",
+   "ở đâu",
+   "như thế nào",
+   "thế nào",
+   "tại sao",
+   "vì sao",
+   "khi",
+   "nếu",
+   "hoạt động",
+   "ra sao",
+   "làm sao",
+   "đâu",
+   "khi nào",
+   "lúc nào",
+   "bao giờ",
+   "bao lâu",
+   "là gì",
+   "có phải",
+   "làm thế nào",
+   "bằng cách nào",
+   "mấy",
+   "hay",
+   "hoặc",
+   "bị",
+   "đã",
+   "sẽ",
+   "đang",
+   "rồi",
+   "vậy",
+   "nhé",
+   "ạ",
+   "theo",
+   "về",
+   "để",
+   "trong",
+   "diễn ra",
+   "xảy ra",
+   "mỗi",
+   "sau bao nhiêu",
+   "sau bao lâu",
+   "mất bao lâu",
+   "trong bao lâu",
+   "gồm những",
+   "có những",
+   "những gì",
+   "bao gồm những"
+  ],
+  "ja": [
+   "とは",
+   "どう",
+   "なぜ",
+   "どこ",
+   "いくつ"
+  ]
+ },
+ "query_routes": {
+  "related": {
+   "en": [
+    "depends on",
+    "dependencies of",
+    "dependency of",
+    "uses",
+    "used by"
+   ],
+   "vi": [
+    "phụ thuộc",
+    "liên quan"
+   ],
+   "ja": [
+    "依存"
+   ]
+  },
+  "impact": {
+   "en": [
+    "impact",
+    "affected by",
+    "if i change",
+    "what breaks"
+   ],
+   "vi": [
+    "ảnh hưởng",
+    "nếu sửa",
+    "nếu đổi"
+   ],
+   "ja": [
+    "影響"
+   ]
+  },
+  "path": {
+   "en": [
+    "from * to *",
+    "between * and *"
+   ],
+   "vi": [
+    "từ * đến *",
+    "từ * tới *"
+   ],
+   "ja": [
+    "* から * まで",
+    "* から * へ"
+   ]
+  },
+  "explore": {
+   "en": [
+    "how does",
+    "how do",
+    "how is",
+    "how are",
+    "explain"
+   ],
+   "vi": [
+    "hoạt động thế nào",
+    "như thế nào",
+    "thế nào",
+    "ra sao",
+    "làm thế nào",
+    "làm sao",
+    "bằng cách nào",
+    "cơ chế"
+   ],
+   "ja": [
+    "仕組み",
+    "どのように"
+   ]
+  }
+ },
+ "chunk_mode": "structure",
+ "text_formats": [],
+ "languages": {
+  "kb_content": "mixed"
+ },
+ "embedding": {
+  "backend": "none",
+  "model": "",
+  "mode": "auto",
+  "weight": 1.0,
+  "min_words": 3,
+  "min_coverage": 0.6
+ },
+ "usage_log": {
+  "path": "",
+  "query_text": false,
+  "miss_score": 0
+ },
+ "cpp_include_paths": [],
+ "code_aliases": {},
+ "issue_id_patterns": [],
+ "id_patterns": {},
+ "page_frontmatter": {},
+ "issue_fields": {
+  "status": [
+   "Status",
+   "State",
+   "Trạng thái",
+   "状態",
+   "ステータス"
+  ],
+  "affects": [
+   "Affects",
+   "Impact",
+   "Ảnh hưởng",
+   "影響",
+   "影響範囲"
+  ],
+  "source": [
+   "Source",
+   "Nguồn",
+   "出典",
+   "根拠"
+  ]
+ },
+ "skip_secrets": false
+}

@@ -82,7 +82,8 @@
     "pasted": ["pasted_content"]
   },
   "lang-rules": [
-    {"lang": "rust", "name": "Rust", "skill": "/q-code:rust", "line": "lang-rules-open", "extensions": [".rs"], "manifest": "Cargo.toml"},
+    {"lang": "rust", "name": "Rust", "skill": "/q-code:rust", "line": "lang-rules-open", "groups": "OWN|API|ERR|ASYNC|UNSAFE|PERF|PROJ|TEST",
+     "extensions": [".rs"], "manifest": "Cargo.toml"},
     {"lang": "go", "name": "Go", "skill": "/q-code:go", "line": "lang-rules", "extensions": [".go"], "manifest": "go.mod"},
     {
       "lang": "cpp", "name": "C++", "skill": "/q-code:cpp", "line": "lang-rules", "extensions": [".cc", ".cpp", ".cxx", ".hpp"],
@@ -204,9 +205,9 @@
       "ja": "[qkit] このプロジェクトには {name} のコードがあります。\"q code rules {lang}\" で規則を表示できます。ユーザーは {skill} を入力できます。プロジェクトの規則が優先です。"
     },
     "lang-rules-open": {
-      "vi": "[qkit] Dự án có code {name}. \"q code rules {lang}\" in các quy tắc có mã của ngôn ngữ này; {skill} có quy trình đầy đủ. Quy tắc dự án được ưu tiên.",
-      "en": "[qkit] This project has {name} code. \"q code rules {lang}\" prints the coded rules of the language; {skill} has the workflow. Project rules come first.",
-      "ja": "[qkit] このプロジェクトには {name} のコードがあります。\"q code rules {lang}\" で規則を表示できます。手順は {skill} にあります。プロジェクトの規則が優先です。"
+      "vi": "[qkit] Quy tắc có mã cho {name}: \"q code rules {lang} --group <{groups}>\". Quy trình: {skill}. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] Coded {name} rules: \"q code rules {lang} --group <{groups}>\". Workflow: {skill}. Project rules come first.",
+      "ja": "[qkit] {name} の規則: \"q code rules {lang} --group <{groups}>\"。手順: {skill}。プロジェクトの規則が優先です。"
     },
     "plugin-hint": {
       "vi": "[qkit] Dự án có {file}, plugin {plugin} chưa bật. Người dùng không thấy dòng này. Bước đầu để họ bật: {cmd}",

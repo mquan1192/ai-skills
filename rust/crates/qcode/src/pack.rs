@@ -26,7 +26,7 @@ pub struct Lang {
 
 const TABLE: [Lang; 12] = [
     Lang { name: "rust", prefix: "RUST", aliases: &["rs"], extensions: &["rs"], checks: &["clippy", "rustc"] },
-    Lang { name: "go", prefix: "GO", aliases: &["golang"], extensions: &["go"], checks: &["vet"] },
+    Lang { name: "go", prefix: "GO", aliases: &["golang"], extensions: &["go"], checks: &["vet", "staticcheck"] },
     Lang {
         name: "cpp",
         prefix: "CPP",
@@ -85,7 +85,7 @@ impl Rule {
         self.status == "beta"
     }
 
-    /// The names after `kind:` in the check column (`clippy`, `rustc`, `vet`, `tidy`, `scan`).
+    /// The names after `kind:` in the check column (`clippy`, `rustc`, `vet`, `staticcheck`, `tidy`, `scan`).
     pub fn checks(&self, kind: &str) -> impl Iterator<Item = &'static str> {
         let kind = kind.to_owned();
         self.check.split(';').filter_map(move |c| c.trim().split_once(':').filter(|(k, _)| *k == kind).map(|(_, n)| n))
@@ -160,15 +160,31 @@ fn rows<const N: usize>(name: &str, head: &str, body: &'static str) -> Result<Ve
     lines.enumerate().filter(|(_, l)| !l.is_empty()).map(row).collect()
 }
 
+/// The words before `:` that the check column of a language may use, besides `scan`.
+fn check_kinds(lang: &str) -> &'static [&'static str] {
+    TABLE.iter().find(|l| l.name == lang).map_or(&[], |l| l.checks)
+}
+
+/// The first check of a `check` cell that is neither `read` nor `kind:name` with a known kind.
+fn bad_check<'a>(lang: &str, cell: &'a str) -> Option<&'a str> {
+    let ok = |c: &str| {
+        c == "read" || c.split_once(':').is_some_and(|(k, n)| (k == "scan" || check_kinds(lang).contains(&k)) && !n.is_empty())
+    };
+    cell.split(';').map(str::trim).find(|c| !ok(c))
+}
+
 /// The pack of `lang` (a name of `LANGS`).
 pub fn load(lang: &str) -> Result<Pack, QErr> {
     let Some((lang, rules, scans)) = source(lang) else {
         return Err(QErr::usage(format!("no rule pack for {lang}")));
     };
-    let rules = rows(lang, RULES_HEAD, rules)?
+    let rules: Vec<Rule> = rows(lang, RULES_HEAD, rules)?
         .into_iter()
         .map(|[code, level, since, status, rule, check, sources]| Rule { code, level, since, status, rule, check, sources })
         .collect();
+    if let Some((r, c)) = rules.iter().find_map(|r| bad_check(lang, r.check).map(|c| (r, c))) {
+        return Err(QErr::failed(format!("rule pack {lang}, {}: unknown check {c}", r.code)));
+    }
     let scans = rows(lang, SCAN_HEAD, scans)?
         .into_iter()
         .map(|[id, code, scope, pattern]| Scan { id, code, scope, pattern })
@@ -223,11 +239,6 @@ mod tests {
                 assert!(["stable", "beta"].contains(&r.status), "{}: {}", r.code, r.status);
                 assert!(!version_key(lang, r.since).is_empty(), "{}", r.code);
                 assert!(!r.rule.is_empty() && r.rule.chars().count() <= 160, "{}: {}", r.code, r.rule.chars().count());
-                for c in r.check.split(';').filter(|c| *c != "read") {
-                    let kind = c.split_once(':').map_or("", |(k, n)| if n.is_empty() { "" } else { k });
-                    let ok = kind == "scan" || row.checks.contains(&kind);
-                    assert!(ok, "{}: check {c}", r.code);
-                }
                 for id in r.checks("scan") {
                     assert!(p.scans.iter().any(|s| s.id == id && s.code == r.code), "{}: no pattern {id}", r.code);
                 }
@@ -275,6 +286,17 @@ mod tests {
         assert!(ge("go", "1.21rc2", "1.21") && !ge("go", "1.12", "1.13"));
         assert!(ge("cpp", "17", "17") && !ge("cpp", "98", "11") && !ge("cpp", "03", "11") && ge("cpp", "2a", "17"));
         assert!(ge("cpp", "latest", "26") && !ge("cpp", "14", "17"));
+    }
+
+    #[test]
+    fn check_cells() {
+        let r = Rule { check: "vet:waitgroup;staticcheck:SA2000", ..load("go").unwrap().rules[0] };
+        assert_eq!((r.checks("staticcheck").collect::<Vec<_>>(), r.checks("vet").count()), (vec!["SA2000"], 1));
+        assert_eq!(bad_check("go", r.check), None);
+        assert_eq!(bad_check("go", "read"), None);
+        for (lang, cell) in [("go", "vet:x;lint:y"), ("go", "staticcheck:"), ("go", "SA2000"), ("rust", "staticcheck:SA2000")] {
+            assert!(bad_check(lang, cell).is_some(), "{lang}: {cell}");
+        }
     }
 
     #[test]
