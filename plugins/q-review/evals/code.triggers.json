@@ -182,6 +182,19 @@
       "query": "Write a Go worker pool that reads jobs from a channel and stops when the context is cancelled."
     },
     {
+      "id": "code-en-t10",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Check this branch against CONTRIBUTING.md and card 12, give me pass or fail."
+    },
+    {
+      "id": "code-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "security",
+      "query": "Build a threat model for this login design: assets, trust boundaries and controls."
+    },
+    {
       "id": "code-ja-t01",
       "lang": "ja",
       "should_trigger": true,
@@ -271,11 +284,37 @@
       "query": "このRustの関数がコンパイルエラーになるので、借用チェッカーのエラーを直してください。"
     },
     {
+      "id": "code-ja-t10",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "この変更がチケットの受入条件を満たしているか確認して。修正は不要。"
+    },
+    {
+      "id": "code-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "security",
+      "query": "このログイン機能の設計について脅威モデルを作成してください。資産、信頼境界、対策を整理したいです。"
+    },
+    {
       "id": "code-vi-n06",
       "lang": "vi",
       "should_trigger": false,
       "near": "none",
       "query": "Review PR này giúp mình"
+    },
+    {
+      "id": "code-vi-t10",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Thay đổi này đã đạt yêu cầu của ticket chưa? Chỉ xem, đừng sửa."
+    },
+    {
+      "id": "code-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "security",
+      "query": "Lập mô hình mối nguy cho thiết kế chức năng đăng nhập này: tài sản, ranh giới tin cậy, cách chặn."
     }
   ]
 }

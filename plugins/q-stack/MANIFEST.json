@@ -40,8 +40,8 @@
       "bytes": 6152
     },
     "skills/backend/SKILL.md": {
-      "sha256": "e91a6b6a9aa69892cc68bb56fcf85c795ede483114edcf8920e9e7364722ce89",
-      "bytes": 6077
+      "sha256": "b636b88f91f5cc36f3d6110cfc97ac498b00387d868c6eb7f6be0bb9f3a79d15",
+      "bytes": 6028
     },
     "skills/backend/references/backend-checklist.md": {
       "sha256": "264fa728ab9f16592a0d669e042fe89a85d357d0467ae4eb13494e0b61cbe9c2",
@@ -52,32 +52,32 @@
       "bytes": 5557
     },
     "skills/data/SKILL.md": {
-      "sha256": "8b2ff6fb1fdee43769de22b22c50a29c4ca1a34947d93e252728de3ed5f8ccd5",
-      "bytes": 5893
+      "sha256": "86d4254710c556d945948d5304a4a0df9f53ee582df660eafb4989c8bf8206ac",
+      "bytes": 5782
     },
     "skills/data/references/data-checklist.md": {
       "sha256": "5ba722abae8c04a37dcc0639ee3363de213aa89b8d3ee0c078e9dd4abaff04c1",
       "bytes": 6761
     },
     "skills/frontend/SKILL.md": {
-      "sha256": "76b1eb181a703e8368849ba749da3eca3a481d2533693b3aa96cc946f4e1e23e",
-      "bytes": 6089
+      "sha256": "180ed2528d591229b54f0aa694a87a950732253ec1c8084efa6dd310c2dc0d5b",
+      "bytes": 5883
     },
     "skills/frontend/references/frontend-checklist.md": {
       "sha256": "c3415272c9a2b7d1cad0503e9afdfd45eca0e0d5edc486b9151c951e2ce8bdc3",
       "bytes": 7425
     },
     "skills/infra/SKILL.md": {
-      "sha256": "2802fd5fd11fcbad20d10cba6d287433a4111244dde405cb0099b8d5237d1770",
-      "bytes": 6126
+      "sha256": "7ad1378223347521303cb3739e03d97b617441fc7597a71023eae9954ece4718",
+      "bytes": 5969
     },
     "skills/infra/references/infra-checklist.md": {
       "sha256": "63310ddaee35b832d72dc690b9b15ea488d64f3ee9a50d8152192097f4450c22",
       "bytes": 6490
     },
     "skills/mobile/SKILL.md": {
-      "sha256": "5613658c49122e96546e58b80cd54211be05a4c84fc9c33876c5f897b099aa65",
-      "bytes": 5878
+      "sha256": "7ca270ca191a777cb1720d0a22824fb28df1eab095517f37dd03fd9c0332acba",
+      "bytes": 5711
     },
     "skills/mobile/references/mobile-checklist.md": {
       "sha256": "2ff33ecbeed110e0769d77b5109920272f9cbb06877c005e6ff5186fe360737a",

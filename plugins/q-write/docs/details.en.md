@@ -102,13 +102,13 @@ Measured on 22/12/2026: `qdev budget-check --plugin plugins/q-write` (run in the
 
 | Layer | Always on | When called |
 |---|---|---|
-| Skill descriptions | 1,671 characters for 7 skills (`edit` 230, `digest` 217, `glossary` 244, `mail` 247, `present` 244, `report` 246, `translate` 243) | 0 |
+| Skill descriptions | 1,631 characters for 7 skills (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 210, `report` 275, `translate` 229) | 0 |
 | `CLAUDE.md` block (if added) | 284 characters (VI version) | 0 |
 | `SKILL.md` body | 0 | `edit` 14,735 bytes; `translate` 7,004; `report` 6,114; `mail` 5,791; `present` 5,369; `glossary` 4,892; `digest` 3,751 |
 | Reference files | 0 | each ≤ 8 KB, only the files needed (References table of each `SKILL.md`) |
 | Hook | 0 | None; reminder lines ≤ 200 characters come from the router |
 
-🔸 The descriptions total 1,671 characters, under the 1,800-character cap per plugin. `edit` and `translate` exceed the `SKILL.md` size target (6,144 bytes, warning only). The common path of `edit` has exceeded the 24 KB cap since 2.2.0 (flow principles added). Real token counts with `/context` are not measured.
+🔸 The descriptions total 1,631 characters, under the 1,800-character cap per plugin. `edit` and `translate` exceed the `SKILL.md` size target (6,144 bytes, warning only). The common path of `edit` has exceeded the 24 KB cap since 2.2.0 (flow principles added). Real token counts with `/context` are not measured.
 
 ## ⬆️ Upgrade and old names
 

@@ -1,6 +1,6 @@
 ---
 name: data
-description: "Beta. Làm việc với code dữ liệu và ML (pandas, pipeline ML, fine-tuning, RAG, prompt): hỏi loại dữ liệu trước, không gửi dữ liệu ra ngoài và không tải model khi chưa hỏi, tách tập đánh giá, ghi seed và phiên bản. | Beta. Working rules for data and ML code (pandas, ML pipelines, fine-tuning, RAG, prompts): ask what the data is first, no data sent out and no model download unasked, a held-out evaluation set, recorded seeds and versions. | データ・MLコードの作業規則(ベータ)"
+description: "Code dữ liệu và ML: pandas, Airflow, dbt, Spark, Iceberg, scikit-learn, fine-tuning, RAG, prompt. Không dùng cho một câu truy vấn hay thiết kế bảng (q-lang:sql). Beta. | Data and ML code: pandas, Airflow, dbt, Spark, Iceberg, scikit-learn, fine-tuning, RAG, prompts. Not for a single query or table design (q-lang:sql). Beta. | データ処理, データパイプライン, 機械学習コード (ベータ)"
 argument-hint: "[the data or ML task] [optional: project folder]"
 disable-model-invocation: true
 metadata:

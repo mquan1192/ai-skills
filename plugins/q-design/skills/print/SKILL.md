@@ -1,6 +1,6 @@
 ---
 name: print
-description: "Dàn trang in / PDF cho báo cáo: bố cục, bảng, biểu đồ tĩnh, HTML có CSS in, PDF bằng Edge / Chrome có sẵn, kiểm. | Print / PDF layout for reports: pages, tables, static charts, print-CSS HTML, PDF via installed Edge / Chrome, checks. | 印刷レイアウト, PDF出力"
+description: "Khi cần dàn trang báo cáo để in hoặc ra PDF: A4, ngắt trang, bảng, hình; soát file. Lời văn: q-write:report. | Use to lay out a report for print or PDF: A4 pages, breaks, tables, figures; checks. Wording: q-write:report. | 印刷レイアウト, PDF出力"
 argument-hint: "[one-page|status|technical|data|chart|pdf|check] [file or topic]"
 allowed-tools: Bash(q design report-check *)
 ---

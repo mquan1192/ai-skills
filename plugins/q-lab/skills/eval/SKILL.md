@@ -1,6 +1,6 @@
 ---
 name: eval
-description: "Thử kích hoạt skill: kiểm file ca thử, ước chi phí, chạy claude -p, chấm điểm; chỉnh mô tả theo vòng. Dùng khi đổi mô tả hoặc thêm skill. | Trigger tests for skills: validate cases, estimate cost, run with claude -p, score; tune a description in rounds. Use after a description change or a new skill. | 起動テスト"
+description: "Thử xem model có gọi đúng skill không: kiểm ca thử, ước chi phí, chạy claude -p, chấm điểm. Dùng khi đổi mô tả hoặc thêm skill. | Test whether the model calls the right skill: validate cases, estimate cost, run with claude -p, score. Use after a description change or a new skill. | 起動テスト"
 argument-hint: "[validate | plan | run | score] [plugin folder or results file]"
 disable-model-invocation: true
 allowed-tools: Bash(q lab trigger-eval validate *), Bash(q lab trigger-eval plan *), Bash(q lab trigger-eval score *)

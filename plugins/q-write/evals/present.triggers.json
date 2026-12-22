@@ -38,7 +38,7 @@
       "lang": "vi",
       "should_trigger": false,
       "query": "Dựng file HTML 16:9 rồi xuất PDF từ storyline slide đã có sẵn.",
-      "near": "none"
+      "near": "deck"
     },
     {
       "id": "present-vi-n02",
@@ -89,7 +89,7 @@
       "lang": "en",
       "should_trigger": false,
       "query": "Render these slides as an HTML deck and print to PDF.",
-      "near": "none"
+      "near": "deck"
     },
     {
       "id": "present-en-n02",
@@ -140,7 +140,7 @@
       "lang": "ja",
       "should_trigger": false,
       "query": "このスライド構成をHTMLのデッキにしてPDFに出力してください。",
-      "near": "none"
+      "near": "deck"
     },
     {
       "id": "present-ja-n02",

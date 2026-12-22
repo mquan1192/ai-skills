@@ -1,6 +1,6 @@
 ---
 name: translate
-description: "Dịch câu, thư, chat hoặc cả file Việt, Nhật, Anh: giữ nghĩa, mức lịch sự, thuật ngữ, cấu trúc, code; soát bằng máy. | Translate passages, mails, chats or files VI, JA, EN: meaning, politeness, terms, structure, code kept; checked. | 翻訳, 和訳, 英訳"
+description: "Dịch câu, thư, chat, nhãn giao diện hoặc cả file Việt, Nhật, Anh; soát bản dịch so với bản gốc. | Use to translate a passage, mail, chat, UI text or file between VI, JA, EN, or check a translation against its source. | 翻訳, 和訳, 英訳"
 argument-hint: "[passage | file | review] [văn bản hoặc file | text or file] [--to vi|ja|en]"
 allowed-tools: Bash(q write translate-check *), Bash(q write fact-check *), Bash(q write glossary-check *), Bash(q write pptx-check *)
 ---

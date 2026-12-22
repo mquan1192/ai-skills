@@ -1,6 +1,6 @@
 ---
 name: web
-description: "Thiết kế, rà soát, hoàn thiện giao diện web: dashboard, màn hình app, landing page, theme sáng / tối, responsive, hiệu ứng. | Design, audit, polish web UI: dashboards, app screens, landing pages, themes, responsive, effects. | UIデザイン, 画面デザイン"
+description: "Thiết kế, sửa, rà soát giao diện web: dashboard, màn hình app, landing page, dark mode, responsive, hiệu ứng. | Use to design, fix or audit web UI: dashboards, app screens, landing pages, dark mode, responsive, motion. | UIデザイン, 画面デザイン"
 argument-hint: "[design|audit|improve|motion|effects|theme|responsive|polish|harden] [scope]"
 allowed-tools: Bash(q design ui-lint *)
 ---

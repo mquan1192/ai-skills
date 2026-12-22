@@ -61,6 +61,13 @@
       "near": "change"
     },
     {
+      "id": "mail-vi-t06",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Mình sắp gửi mail này cho trưởng nhóm bên đối tác, soát giúp xem xưng hô và giọng văn đã ổn chưa, có câu nào thừa không.",
+      "note": "check"
+    },
+    {
       "id": "mail-en-t01",
       "lang": "en",
       "should_trigger": true,
@@ -118,6 +125,13 @@
       "near": "change"
     },
     {
+      "id": "mail-en-t06",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Check this status email before it goes to the stakeholders: is the ask clear, and is anything in it unclear or too blunt?",
+      "note": "check"
+    },
+    {
       "id": "mail-ja-t01",
       "lang": "ja",
       "should_trigger": true,
@@ -173,6 +187,13 @@
       "query": "メール送信機能のバグを調べてください。",
       "note": "code",
       "near": "change"
+    },
+    {
+      "id": "mail-ja-t06",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "取引先への返信メールの下書きです。敬語の誤りや失礼な表現がないか確認してください。",
+      "note": "check"
     }
   ]
 }

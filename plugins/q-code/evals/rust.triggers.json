@@ -61,6 +61,20 @@
       "query": "cargo test báo E0502 ở module giỏ hàng, sửa giúp mình mà đừng clone lung tung."
     },
     {
+      "id": "rust-vi-n10",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "change",
+      "query": "Thêm một lệnh con export vào CLI viết bằng Go của nhóm, giữ nguyên các cờ đang có rồi chạy go test."
+    },
+    {
+      "id": "rust-vi-n11",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Dịch vụ viết bằng Rust của mình cứ chạy vài giờ là ngốn hết RAM rồi bị kill, chưa biết rò ở đâu, tìm nguyên nhân giúp mình."
+    },
+    {
       "id": "rust-en-t01",
       "lang": "en",
       "should_trigger": true,
@@ -118,6 +132,20 @@
       "query": "Our crate must also build with default-features = false for a thumbv7m board; fix what breaks."
     },
     {
+      "id": "rust-en-n10",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "change",
+      "query": "Add an export subcommand to our Go CLI, keep the existing flags and make sure go test still passes."
+    },
+    {
+      "id": "rust-en-n11",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Our Rust service slowly eats memory and gets killed after a few hours. I have no idea where the leak is; find the cause."
+    },
+    {
       "id": "rust-ja-t01",
       "lang": "ja",
       "should_trigger": true,
@@ -173,6 +201,20 @@
       "lang": "ja",
       "should_trigger": true,
       "query": "このクレートをエディション2024に移行して、動作が変わる箇所を教えてください。"
+    },
+    {
+      "id": "rust-ja-n10",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "change",
+      "query": "Go製のCLIにexportサブコマンドを追加してください。既存のフラグはそのままで、go testが通ることも確認してください。"
+    },
+    {
+      "id": "rust-ja-n11",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Rustで書いたバッチが本番でときどき途中で止まります。ログにも何も出ず原因が分かりません。調べてください。"
     }
   ]
 }

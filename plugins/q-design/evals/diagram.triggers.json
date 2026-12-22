@@ -50,7 +50,7 @@
       "id": "diagram-vi-n02",
       "lang": "vi",
       "should_trigger": false,
-      "near": "report",
+      "near": "print",
       "query": "Dàn trang báo cáo quý thành file PDF A4 để in, có bìa, mục lục và số trang."
     },
     {
@@ -66,6 +66,19 @@
       "should_trigger": false,
       "near": "none",
       "query": "Viết giúp mình email xin lùi hạn nộp tài liệu sang thứ Sáu tuần sau, giọng lịch sự."
+    },
+    {
+      "id": "diagram-vi-t07",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Vẽ ERD cho ba bảng người dùng, đơn hàng và chi tiết đơn hàng, có khóa chính và khóa ngoại, xuất SVG."
+    },
+    {
+      "id": "diagram-vi-n05",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "chart",
+      "query": "Vẽ biểu đồ Gantt cho kế hoạch phát hành từ file plan.csv, mỗi dòng là một hạng mục có ngày bắt đầu và kết thúc."
     },
     {
       "id": "diagram-en-t01",
@@ -114,7 +127,7 @@
       "id": "diagram-en-n02",
       "lang": "en",
       "should_trigger": false,
-      "near": "report",
+      "near": "print",
       "query": "Lay out the quarterly report as a print-ready A4 PDF with a cover, table of contents and page numbers."
     },
     {
@@ -130,6 +143,19 @@
       "should_trigger": false,
       "near": "none",
       "query": "Write an email asking to move the document deadline to next Friday, polite tone."
+    },
+    {
+      "id": "diagram-en-t07",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Draw an ER diagram of the users, orders and order_items tables with their keys, as a draw.io file."
+    },
+    {
+      "id": "diagram-en-n05",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "chart",
+      "query": "Make a Gantt chart of the release plan in plan.csv; each row has a task with a start and an end date."
     },
     {
       "id": "diagram-ja-t01",
@@ -178,7 +204,7 @@
       "id": "diagram-ja-n02",
       "lang": "ja",
       "should_trigger": false,
-      "near": "report",
+      "near": "print",
       "query": "四半期報告書をA4で印刷できるPDFに仕上げてください。表紙、目次、ページ番号もお願いします。"
     },
     {
@@ -194,6 +220,19 @@
       "should_trigger": false,
       "near": "none",
       "query": "資料の提出期限を来週金曜に延ばしてほしい旨のメールを、丁寧な文面で書いてください。"
+    },
+    {
+      "id": "diagram-ja-t07",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "ユーザー、注文、注文明細の3テーブルのER図を描いてください。主キーと外部キーも入れて、SVGでお願いします。"
+    },
+    {
+      "id": "diagram-ja-n05",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "chart",
+      "query": "plan.csvのリリース計画をガントチャートにしてください。各行にタスクと開始日・終了日があります。"
     }
   ]
 }

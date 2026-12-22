@@ -56,7 +56,7 @@ Apart from the `q` command that comes with `q-core`, the plugin needs no other p
 
 ## Context cost
 
-- Skill description (always on): `web` 241 characters, `deck` 270, `print` 250, `chart` 234, `diagram` 196, `liquid-glass` 229, together 1,420 (limit 1,800 per plugin); `extract` is typed by hand, not counted. Preloaded rules: 0.
+- Skill description (always on): `web` 235 characters, `deck` 259, `print` 237, `chart` 172, `diagram` 189, `liquid-glass` 192, together 1,284 (limit 1,800 per plugin); `extract` is typed by hand, not counted. Preloaded rules: 0.
 - `SKILL.md` file: `web` 6,137 bytes · `print` 6,092 · `deck` 5,437 · `chart` 4,956 · `extract` 5,379 · `diagram` 5,866 · `liquid-glass` 4,927. Reference files: each ≤ 8 KB.
 - Typical path: `web` about 15.9 KB (design), 20.8 (landing), 20.1 (effects); `print` common about 20.8, chart 13.6, check 11.8; `deck` about 16.5; `chart` about 11.5; `diagram` about 13.5.
 

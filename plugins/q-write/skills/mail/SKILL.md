@@ -1,6 +1,6 @@
 ---
 name: mail
-description: "Viết, trả lời, soát mail và tin chat công việc Việt, Nhật, Anh: tiêu đề, kết luận và việc nhờ đặt trước, xưng hô, kính ngữ. | Write, reply to, check work mails and chats in VI, JA, EN: subject, conclusion and ask first, address, keigo. | メール, チャット"
+description: "Viết, trả lời, soát mail và tin chat công việc; xưng hô, kính ngữ. Chỉ dịch: translate. | Use to write, reply to or check a work mail or chat message; address, keigo. Translation only: translate. | メール, チャット, 返信"
 argument-hint: "[write | reply | chat | check] [nội dung, ghi chú hoặc file | notes or file] [--lang vi|ja|en]"
 allowed-tools: Bash(q write mail-lint *), Bash(q write fact-check *)
 ---

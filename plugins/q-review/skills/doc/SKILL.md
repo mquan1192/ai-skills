@@ -1,6 +1,6 @@
 ---
 name: doc
-description: "Soát chỉ đọc tài liệu (báo cáo, biên bản, đề xuất, hướng dẫn, slide): mục đích, bố cục, số liệu, chữ; lỗi theo mức. | Read-only document review (report, minutes, proposal, guide, slides): purpose, structure, numbers, wording; findings by severity. | 文書レビュー"
+description: "Soát tài liệu trước khi gửi, chỉ đọc, ra danh sách lỗi: báo cáo, biên bản, đề xuất, hướng dẫn, slide. Cần bản đã sửa: q-write:edit. | Use for a read-only check of a report, minutes, proposal, guide or slides before sending: a list of findings. Corrected text: q-write:edit. | 文書レビュー, 資料チェック"
 argument-hint: "[light] [document files] [optional: source files, reader, focus]"
 allowed-tools: Bash(q review doc-check-report *)
 disallowed-tools: Edit, NotebookEdit

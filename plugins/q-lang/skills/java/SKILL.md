@@ -1,6 +1,6 @@
 ---
 name: java
-description: "Beta. Làm việc với code Java: đọc pom.xml hoặc build.gradle, chạy bộ kiểm qua wrapper ở chế độ offline, tài nguyên và luồng đúng cách, không thêm thư viện khi chưa hỏi. | Beta. Working rules for Java code: read pom.xml or build.gradle, run the checks through the wrapper offline, correct resources and threads, no new library unasked. | Javaコードの作業規則(ベータ)"
+description: "Viết, sửa code Java (Maven, Gradle): BigDecimal, ngày tháng, Optional, thread pool, lỗi build, JUnit. Không dùng cho Kotlin (q-lang:kotlin). | Write or change Java code (Maven, Gradle): BigDecimal, dates, Optional, thread pools, build errors, JUnit. Not for Kotlin (q-lang:kotlin). | Javaコードの作成と修正, Maven, Gradle"
 argument-hint: "[the Java task] [optional: project folder]"
 disable-model-invocation: true
 ---

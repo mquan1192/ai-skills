@@ -1,6 +1,6 @@
 ---
 name: frontend
-description: "Beta. Làm việc với code giao diện web (React, Next.js, Vue, Nuxt, Angular) và test Playwright: đọc phiên bản trong package.json, kiểm kiểu rồi lint rồi test rồi build bằng script của dự án, không cài gói khi chưa hỏi. | Beta. Working rules for web UI code (React, Next.js, Vue, Nuxt, Angular) and Playwright tests: read the versions in package.json, type check, lint, test, build with the project's scripts, no package install unasked. | Web UIコードの作業規則(ベータ)"
+description: "Code giao diện web: React, Next.js, Vue, Nuxt, Angular, test Playwright. Không dùng cho thiết kế hình ảnh (q-design:web). Beta. | Web UI code: React, Next.js, Vue, Nuxt, Angular, Playwright tests. Not for visual design (q-design:web). Beta. | Web UIコード, フロントエンド実装 (ベータ)"
 argument-hint: "[the web UI task] [optional: project folder]"
 disable-model-invocation: true
 metadata:

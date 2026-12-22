@@ -102,13 +102,13 @@ Không phụ thuộc gói khác. Ranh giới: dàn trang, PDF → `q-design:prin
 
 | Lớp | Luôn nạp | Khi gọi |
 |---|---|---|
-| Mô tả skill | 1.671 ký tự cho 7 skill (`edit` 230, `digest` 217, `glossary` 244, `mail` 247, `present` 244, `report` 246, `translate` 243) | 0 |
+| Mô tả skill | 1.631 ký tự cho 7 skill (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 210, `report` 275, `translate` 229) | 0 |
 | Khối `CLAUDE.md` (nếu thêm) | 284 ký tự (bản VI) | 0 |
 | Thân `SKILL.md` | 0 | `edit` 14.735 byte; `translate` 7.004; `report` 6.114; `mail` 5.791; `present` 5.369; `glossary` 4.892; `digest` 3.751 |
 | File tham chiếu | 0 | mỗi file ≤ 8 KB, chỉ đọc file cần (bảng References của từng `SKILL.md`) |
 | Hook | 0 | Không có; dòng nhắc ≤ 200 ký tự do router in |
 
-🔸 Tổng mô tả 1.671 ký tự, dưới trần 1.800 ký tự mỗi gói. `edit` và `translate` vượt mục tiêu cỡ `SKILL.md` (6.144 byte, chỉ cảnh báo). Đường đi thường gặp của `edit` vượt trần 24 KB từ bản 2.2.0 (thêm nguyên tắc mạch văn). Số token thật bằng `/context` chưa đo.
+🔸 Tổng mô tả 1.631 ký tự, dưới trần 1.800 ký tự mỗi gói. `edit` và `translate` vượt mục tiêu cỡ `SKILL.md` (6.144 byte, chỉ cảnh báo). Đường đi thường gặp của `edit` vượt trần 24 KB từ bản 2.2.0 (thêm nguyên tắc mạch văn). Số token thật bằng `/context` chưa đo.
 
 ## ⬆️ Nâng cấp và tên cũ
 

@@ -1,6 +1,6 @@
 ---
 name: docs
-description: "Nghiên cứu từ tài liệu và thư mục cục bộ do bạn chỉ định: chỉ đọc, dẫn file và vị trí, tách sự thật, giả định, khuyến nghị, báo mâu thuẫn giữa các nguồn. Dùng khi câu trả lời phải dựa trên tài liệu có sẵn. | Research from local documents and folders you name: read-only, cites file and location, keeps facts, assumptions and recommendations apart, reports conflicts between sources. Use when an answer must rest on existing documents. | 資料調査"
+description: "Trả lời từ tài liệu và thư mục bạn chỉ định, chỉ đọc: dẫn file và vị trí, tách sự thật với suy luận, báo mâu thuẫn; tra thư viện đúng phiên bản dự án dùng. Dùng khi câu trả lời phải dựa trên tài liệu có sẵn. | Answer from documents and folders you name, read-only: file and place cited, facts apart from inferences, conflicts reported; library docs of the version the project uses. Use when an answer must rest on existing documents. | 資料調査"
 argument-hint: "[question] [folder or file ...]"
 disable-model-invocation: true
 allowed-tools: Read, Grep, Glob

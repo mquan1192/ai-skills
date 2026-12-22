@@ -1,6 +1,6 @@
 ---
 name: report
-description: "Viết lời và khung mục báo cáo, biên bản, tờ trình Việt, Nhật, Anh: kết luận trước, số liệu đúng nguồn. Dàn trang: q-design:print. | Wording and frame of reports, minutes, approvals in VI, JA, EN: conclusion first, sourced numbers. | 報告書, 議事録, 稟議書"
+description: "Viết báo cáo kỹ thuật, báo cáo tuần, sự cố, tờ trình, bàn giao, release note. Biên bản: digest. Dàn trang: q-design:print. | Use to write a technical, status or incident report, approval, handover, release notes. Minutes: digest. Layout: q-design:print. | 報告書, 週報, 障害報告書, 稟議書"
 argument-hint: "[report | status | approval | incident | qa | change | handover | estimate | release | migration | audit] [file or topic] [--lang vi|ja|en]"
 allowed-tools: Bash(q write report-lint *), Bash(q write fact-check *)
 ---

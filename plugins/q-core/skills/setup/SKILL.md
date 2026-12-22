@@ -1,6 +1,6 @@
 ---
 name: setup
-description: "Hướng dẫn cài Q Kit theo từng bước: kiểm Python, bật router q-core, chọn gói, cài kiểu thư mục (chạy thử trước), bật tắt nhắc tự động. Chỉ in kế hoạch. | Step-by-step Q Kit setup: check Python, enable the q-core router, pick plugins, folder install (dry run first), auto reminder switches. Prints a plan. | セットアップ"
+description: "Kế hoạch cài hoặc gỡ Q Kit từng bước: router, chọn gói, cài thư mục, phiên cloud; hỏi trước mỗi lệnh ghi. Dùng khi cài, đổi máy hoặc gỡ bộ. | Plan to install or remove Q Kit step by step: router, plugins, folder install, cloud; asks before each write. Use when installing, moving or removing the kit. | セットアップ"
 argument-hint: "[--json]"
 disable-model-invocation: true
 allowed-tools: Bash(q core setup *), Bash(q doctor *)

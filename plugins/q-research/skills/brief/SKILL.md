@@ -1,6 +1,6 @@
 ---
 name: brief
-description: "Biến kết quả nghiên cứu thành bản tóm tắt ngắn để quyết định: kết luận trước, bằng chứng, rủi ro, điều chưa kiểm, bước tiếp theo, bằng ngôn ngữ của người dùng; có script kiểm hình dạng. Dùng khi cần trình bày để người khác quyết. | Turn research findings into a short decision brief: conclusion first, evidence, risks, not verified, next step, in the user's language; with a shape checker. Use when someone else must decide. | 意思決定メモ"
+description: "Biến kết quả nghiên cứu thành bản tóm tắt một trang để quyết định: kết luận trước, bằng chứng, rủi ro, điều chưa kiểm, bước tiếp theo. Dùng khi người khác phải quyết định. | Turn research findings into a one-page decision brief: conclusion first, evidence, risks, not verified, next step. Use when someone else must decide. | 意思決定メモ"
 argument-hint: "[findings file or topic] [audience]"
 disable-model-invocation: true
 allowed-tools: Read, Bash(q research brief-check *)

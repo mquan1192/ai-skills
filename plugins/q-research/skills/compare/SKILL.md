@@ -1,6 +1,6 @@
 ---
 name: compare
-description: "So sánh các phương án, phiên bản hoặc nguồn trong một bảng: nêu tiêu chí trước, mỗi ô có dẫn chứng, kết luận kèm bằng chứng và mục không so sánh được kèm lý do. Dùng khi cần chọn giữa các lựa chọn. | Compare options, versions or sources in one table: criteria stated first, every cell backed by evidence, a verdict with its evidence and a list of what was not compared and why. Use when choosing between options. | 比較"
+description: "So sánh phương án, phiên bản hoặc nguồn trong một bảng: chốt tiêu chí trước, mỗi ô có dẫn chứng, kết luận và mục không so sánh được; chấm điểm có trọng số khi cần. Dùng khi phải chọn giữa các lựa chọn. | Compare options, versions or sources in one table: criteria first, evidence in every cell, a verdict and what was not compared; a weighted score on request. Use when choosing between options. | 比較"
 argument-hint: "[option A] vs [option B] [criteria]"
 disable-model-invocation: true
 allowed-tools: Read

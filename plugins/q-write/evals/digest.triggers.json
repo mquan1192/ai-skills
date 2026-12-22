@@ -51,7 +51,7 @@
       "lang": "vi",
       "should_trigger": false,
       "query": "Sửa lại câu chữ email này cho lịch sự hơn trước khi gửi đối tác.",
-      "near": "edit"
+      "near": "mail"
     },
     {
       "id": "digest-vi-n03",
@@ -66,6 +66,12 @@
       "should_trigger": false,
       "query": "Thời tiết Hà Nội cuối tuần này thế nào?",
       "near": "none"
+    },
+    {
+      "id": "digest-vi-t07",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Từ ghi chú buổi họp kế hoạch quý, rút ra các quyết định và câu hỏi còn mở, giữ nguyên số liệu."
     },
     {
       "id": "digest-en-t01",
@@ -115,7 +121,7 @@
       "lang": "en",
       "should_trigger": false,
       "query": "Polish the wording of this email before I send it to the client.",
-      "near": "edit"
+      "near": "mail"
     },
     {
       "id": "digest-en-n03",
@@ -130,6 +136,12 @@
       "should_trigger": false,
       "query": "What is the weather like in Hanoi this weekend?",
       "near": "none"
+    },
+    {
+      "id": "digest-en-t07",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Here are my notes from today's design meeting. Boil them down to the decisions and the open questions, and keep every number as it is."
     },
     {
       "id": "digest-ja-t01",
@@ -179,7 +191,7 @@
       "lang": "ja",
       "should_trigger": false,
       "query": "お客様に送る前に、このメールの文面を丁寧に直してください。",
-      "near": "edit"
+      "near": "mail"
     },
     {
       "id": "digest-ja-n03",
@@ -194,6 +206,12 @@
       "should_trigger": false,
       "query": "今週末のハノイの天気はどうですか?",
       "near": "none"
+    },
+    {
+      "id": "digest-ja-t07",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "先週の定例会議の議事メモを、決定事項と未決事項が分かるように5行ほどにまとめてください。"
     }
   ]
 }

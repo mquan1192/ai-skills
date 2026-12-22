@@ -1,6 +1,6 @@
 ---
 name: render
-description: "Dựng video từ cảnh HTML: chụp từng khung hình bằng Edge / Chrome không giao diện rồi mã hóa MP4 bằng ffmpeg; in kế hoạch trước, chạy khi được duyệt. Cắt clip: cut. | Use when you render a video from HTML scenes: capture frames with a headless Edge / Chrome, then encode MP4 with ffmpeg; plan printed first, run when approved. Cutting clips: cut. | HTMLから動画を作る, レンダリング, MP4"
+description: "Dựng video MP4 từ trang HTML: tiêu đề động, giải thích, biểu đồ chuyển động, ngang hoặc dọc. Cắt clip: cut. | Make an MP4 from HTML pages: animated titles, explainers, moving charts, landscape or portrait. Cutting clips: cut. | HTMLから動画を作る, レンダリング, MP4"
 argument-hint: "[scene.html ...] [--duration S] [--fps N] [--run]"
 disable-model-invocation: true
 ---

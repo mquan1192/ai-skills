@@ -126,7 +126,7 @@ Measured on 22/12/2026 with the budget check of the repository.
 
 | Layer | Always on | When called |
 |---|---|---|
-| Skill descriptions | 723 characters for the 3 automatic skills (cap 1,800 per plugin, 5,000 for the set); the 2 typed skills (`independent`, `security`) do not count | 0 |
+| Skill descriptions | 773 characters for the 3 automatic skills (cap 1,800 per plugin, 5,200 for the set); the 2 typed skills (`independent`, `security`) do not count | 0 |
 | Preloaded rules, hook | 0 | The plugin has no hook of its own; reminder lines ≤ 200 characters come from the `q-core` router |
 | `SKILL.md` body | 0 | About 7 to 8 KB per skill (above the 6,144-byte target: warning only) |
 | Reference files | 0 | Each under 8,192 bytes, read only at the step that needs it; for example `system-level.md` only for a high-level design, `axis-l.md` only when the change has a file of a language in `lang_rules.languages` |

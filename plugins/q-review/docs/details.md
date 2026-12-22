@@ -126,7 +126,7 @@ Mã thoát 0 không có FAIL, 1 có FAIL, 2 sai cách gọi hoặc không đọc
 
 | Lớp | Luôn nạp | Khi gọi |
 |---|---|---|
-| Mô tả skill | 723 ký tự cho 3 skill tự chạy (trần 1.800 mỗi gói, 5.000 cả bộ); 2 skill gõ tay (`independent`, `security`) không tính | 0 |
+| Mô tả skill | 773 ký tự cho 3 skill tự chạy (trần 1.800 mỗi gói, 5.200 cả bộ); 2 skill gõ tay (`independent`, `security`) không tính | 0 |
 | Rule nạp sẵn, hook | 0 | Gói không có hook riêng; dòng nhắc ≤ 200 ký tự do router `q-core` in |
 | Thân `SKILL.md` | 0 | Khoảng 7 đến 8 KB mỗi skill (vượt mục tiêu 6.144 byte: chỉ cảnh báo) |
 | File tham chiếu | 0 | Mỗi file dưới 8.192 byte, chỉ đọc khi tới bước cần; ví dụ `system-level.md` chỉ đọc với thiết kế mức cao, `axis-l.md` chỉ đọc khi thay đổi có file của ngôn ngữ trong `lang_rules.languages` |

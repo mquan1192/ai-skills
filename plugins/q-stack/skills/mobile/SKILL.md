@@ -1,6 +1,6 @@
 ---
 name: mobile
-description: "Beta. Làm việc với code ứng dụng di động (Flutter, React Native / Expo): đọc phiên bản SDK và thư viện trạng thái của dự án, phân tích rồi test, không phát hành hay cập nhật OTA khi chưa được yêu cầu. | Beta. Working rules for mobile app code (Flutter, React Native / Expo): read the project's SDK version and state library, analyse, then test, no release and no over-the-air update unasked. | モバイルアプリコードの作業規則(ベータ)"
+description: "Code ứng dụng di động: Flutter, React Native, Expo, Android Compose, iOS SwiftUI / UIKit. Không dùng cho thiết kế hình ảnh (q-design:web). Beta. | Mobile app code: Flutter, React Native, Expo, Android Compose, iOS SwiftUI / UIKit. Not for visual design (q-design:web). Beta. | モバイルアプリ実装 (ベータ)"
 argument-hint: "[the mobile task] [optional: project folder]"
 disable-model-invocation: true
 metadata:

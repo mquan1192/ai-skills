@@ -1,6 +1,6 @@
 ---
 name: python
-description: "Beta. Làm việc với code Python: đọc pyproject, chạy format, lint, kiểm kiểu, test mà dự án đã có, không cài gói khi chưa hỏi. | Beta. Working rules for Python code: read pyproject, run the format, lint, type and test tools the project already has, no new package unasked. | Pythonコードの作業規則(ベータ)"
+description: "Viết, sửa code Python: pyproject, uv, ruff, mypy, pytest, asyncio, type hint. Không dùng cho pandas, pipeline dữ liệu và ML (q-stack:data). | Write or change Python code: pyproject, uv, ruff, mypy, pytest, asyncio, type hints. Not for pandas, data pipelines or ML (q-stack:data). | Pythonコードの作成と修正, 型ヒント, 非同期"
 argument-hint: "[the Python task] [optional: project folder, path of python]"
 disable-model-invocation: true
 ---

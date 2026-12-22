@@ -30,7 +30,7 @@
     {"n": 3, "plugin": "q-design", "skills": ["q-design:diagram"], "files_ext": "diagram",
      "text": {"vi": "Bước kế tiếp là vẽ sơ đồ luồng / tuần tự / trạng thái / khối: /q-design:diagram.", "en": "The next step is the flow / sequence / state / block figures: /q-design:diagram.", "ja": "次の手順は /q-design:diagram によるフロー・シーケンス・状態・ブロック図の作成です。"}},
     {"n": 4, "plugin": "q-design", "skills": ["q-design:chart"], "when": ["csv"],
-     "text": {"vi": "Bước kế tiếp là biểu đồ cho số liệu CSV / Excel: /q-design:chart.", "en": "The next step is a chart of the CSV / Excel numbers: /q-design:chart.", "ja": "次の手順は /q-design:chart による CSV・Excel の数値のグラフ化です。"}},
+     "text": {"vi": "Bước kế tiếp là biểu đồ cho số liệu CSV: /q-design:chart.", "en": "The next step is a chart of the CSV numbers: /q-design:chart.", "ja": "次の手順は /q-design:chart による CSV の数値のグラフ化です。"}},
     {"n": 5, "plugin": "q-design", "skills": ["q-design:web"], "when": ["ui"],
      "text": {"vi": "Bước kế tiếp là thiết kế và rà giao diện (responsive, sáng / tối, a11y): /q-design:web.", "en": "The next step is the UI design and check (responsive, light / dark, a11y): /q-design:web.", "ja": "次の手順は /q-design:web による UI の設計と確認（レスポンシブ、ライト / ダーク、a11y）です。"}},
     {"n": 6, "plugin": "q-design", "skills": ["q-design:print"], "when": ["ui", "print"],

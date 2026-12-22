@@ -1,6 +1,6 @@
 ---
 name: zig
-description: "Beta. Làm việc với code Zig: đọc build.zig và phiên bản Zig của dự án, zig fmt, zig build, test theo thứ tự, bộ cấp phát tường minh, defer / errdefer, không thêm package khi chưa hỏi. | Beta. Working rules for Zig code: read build.zig and the project's Zig version, zig fmt, zig build, test in order, explicit allocators, defer / errdefer, no new package unasked. | Zigコードの作業規則(ベータ)"
+description: "Viết, sửa code Zig 0.17: std.Io, bộ cấp phát, tên API đã đổi. Không dùng để chuyển code sang Zig (q-code:port). Beta. | Write or change Zig 0.17 code: std.Io, allocators, renamed APIs. Not for porting code to Zig (q-code:port). Beta. | Zigコードの作成と修正 (ベータ)"
 argument-hint: "[the Zig task] [optional: project folder, path of zig]"
 disable-model-invocation: true
 metadata:

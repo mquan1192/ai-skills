@@ -1,6 +1,6 @@
 ---
 name: swift
-description: "Beta. Làm việc với code Swift: đọc Package.swift, swift build rồi swift test, không ép mở optional, đồng thời an toàn với actor và Sendable, không thêm package khi chưa hỏi. | Beta. Working rules for Swift code: read Package.swift, swift build then swift test, no forced unwrap, safe concurrency with actors and Sendable, no new package unasked. | Swiftコードの作業規則(ベータ)"
+description: "Viết, sửa code Swift: package SwiftPM, async/await, actor, Sendable, Decimal, ngày tháng. Không dùng cho SwiftUI / UIKit (q-stack:mobile). | Write or change Swift code: SwiftPM packages, async/await, actors, Sendable, Decimal, dates. Not for SwiftUI / UIKit (q-stack:mobile). | Swiftコードの作成と修正"
 argument-hint: "[the Swift task] [optional: package folder or Xcode scheme]"
 disable-model-invocation: true
 ---

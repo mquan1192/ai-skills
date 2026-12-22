@@ -1,6 +1,6 @@
 ---
 name: card
-description: "Luồng card cho code và script: baseline, gate chạy test, đóng băng, review độc lập, release có dòng duyệt. | Card flow for code and scripts: baseline, test gate, freeze, independent review, approved release. | カード, ゲート, リリース"
+description: "Luồng card: đổi code kèm bằng chứng test, review trước khi release. Khi có .workflow/ hoặc nhắc card, gate; không cho sửa lỗi thường. | Card flow: a code change with proof of tests and review before release. Use if .workflow/ exists or a card or gate is named. Not for plain fixes. | カード, ゲート, 凍結"
 argument-hint: "[new <name> | status | gate <card> | release <card>]"
 allowed-tools: Bash(q flow stale *), Bash(q flow intake *)
 ---

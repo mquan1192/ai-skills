@@ -1,6 +1,6 @@
 ---
 name: cut
-description: "Lập danh sách cắt và cắt, ghép clip có sẵn bằng ffmpeg: mốc vào / ra, kiểm trước, in lệnh, chỉ chạy khi được duyệt. Viết kịch bản: script. | Use when you plan and run cuts, trims and joins of existing clips with ffmpeg: in / out points, checked first, commands printed, run only when approved. Writing the script: script. | 動画のカット, トリミング, 結合, ffmpeg"
+description: "Cắt, ghép clip có sẵn bằng ffmpeg: giữ đoạn nào, ghép clip khác cỡ, khổ dọc, âm lượng. Viết kịch bản: script. | Trim and join existing clips with ffmpeg: which parts to keep, clips of different size, portrait, loudness. Writing the script: script. | 動画のカット, トリミング, 結合, ffmpeg"
 argument-hint: "[cut list file or clips] [--copy | --size WxH --fps N] [--run]"
 disable-model-invocation: true
 ---

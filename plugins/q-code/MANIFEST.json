@@ -12,11 +12,11 @@
       "bytes": 9665
     },
     "README.en.md": {
-      "sha256": "54be21a1a0fc48def9553a94c44a664d1d6da2e51778c8331abdb78a8ebfeba3",
+      "sha256": "bb365d5502168092c460edebb4ee4f932aa0e4ac2d11fe99a638e0e5c41c4ee6",
       "bytes": 10680
     },
     "README.md": {
-      "sha256": "141e2ac1bc8a4d1b3ae4c48381c216f9fa9d5f4673f1432265d3d1d202cc1274",
+      "sha256": "9033b8ca4197f4b992dc66bc2e5c2d8a46e06ab549d5f69daaefbe6dd6414e28",
       "bytes": 11356
     },
     "THIRD-PARTY-NOTICES.md": {
@@ -312,20 +312,20 @@
       "bytes": 5652
     },
     "evals/rust.triggers.json": {
-      "sha256": "1db8b53a50dc0348746a44ba720b71e40cc35c3aa85189cbcf7b5be080024809",
-      "bytes": 6116
+      "sha256": "0d9db336652647ecd693990f826d3320d5afc83dd3370fe326ff9c079dd61477",
+      "bytes": 7730
     },
     "evals/script.triggers.json": {
       "sha256": "531d48894df682fcff82436fc575bdd509f89b8878e4c2c4fe07775a99689334",
       "bytes": 7459
     },
     "skills/change/SKILL.md": {
-      "sha256": "70451279e1e64a0b7ca2870191b32719d5e077ac95347d4d20518616db026bc2",
-      "bytes": 5899
+      "sha256": "a5ae1754e3d9865e6803ef60d8eb5efa56d05d52ce68949b9184608e9face693",
+      "bytes": 5918
     },
     "skills/cpp/SKILL.md": {
-      "sha256": "9a3131a785d4b49dc2d37140a05b3df390d34e43ec8cb854f9b9d78be80a33d6",
-      "bytes": 6136
+      "sha256": "ffa6f4c34667deab07e613b532797b28f6df7f6399de0c792467e4ab92800b86",
+      "bytes": 6029
     },
     "skills/cpp/references/cpp-build.md": {
       "sha256": "4464f112603b252b60feba2f2b0b515b1d489a8df17dfadd6a3d7e73b37f9887",
@@ -360,16 +360,16 @@
       "bytes": 5954
     },
     "skills/debug/SKILL.md": {
-      "sha256": "c34267729785d064ab45f91d84d9f64db9c1967a752745b0ee11f451e87d62be",
-      "bytes": 5974
+      "sha256": "5b7a25aa8d20485e18bc6babe23d89a6641513d07ee8011ffacb50c7b88aef7f",
+      "bytes": 5937
     },
     "skills/debug/references/narrowing.md": {
       "sha256": "a89c0b71f2d941a8829a00543c02b75732fe3ca79eedf6bf2195e7b85b8512e4",
       "bytes": 3498
     },
     "skills/go/SKILL.md": {
-      "sha256": "8d7a297a651c950ecfbfffa87cc82f2a9cc2034e3d9c6f94fba65a7fd0e25bd3",
-      "bytes": 5859
+      "sha256": "7cae4f6f50fa927af8e6ef5260f28a3b09a7c4af140be0d9ee4f711e9ad6f765",
+      "bytes": 5834
     },
     "skills/go/references/go-concurrency.md": {
       "sha256": "8f17fed8dcecc8cb7b276ea34fc4b82e983bae64dbf18acab30d1ebd1ff7b2d0",

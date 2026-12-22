@@ -22,29 +22,33 @@
       "query": "Viết tờ trình xin duyệt mua thêm 2 máy chủ, có so sánh phương án và chi phí."
     },
     {
-      "id": "report-vi-t04",
+      "id": "report-vi-n04",
       "lang": "vi",
-      "should_trigger": true,
-      "query": "Từ ghi chú của mình, viết biên bản họp có quyết định và việc cần làm."
+      "should_trigger": false,
+      "near": "digest",
+      "query": "Từ ghi chú của mình, viết biên bản họp có quyết định và việc cần làm.",
+      "note": "minutes of a meeting belong to digest (4.0)"
     },
     {
-      "id": "report-vi-t05",
+      "id": "report-vi-n05",
       "lang": "vi",
-      "should_trigger": true,
-      "query": "Soát báo cáo điều tra lỗi này xem đã đúng khung, kết luận đặt trước chưa, đừng sửa nội dung."
+      "should_trigger": false,
+      "near": "doc",
+      "query": "Soát báo cáo điều tra lỗi này xem đã đúng khung, kết luận đặt trước chưa, đừng sửa nội dung.",
+      "note": "a read-only check that lists findings belongs to q-review:doc when it is installed"
     },
     {
       "id": "report-vi-n01",
       "lang": "vi",
       "should_trigger": false,
       "query": "Dàn trang báo cáo này thành HTML in A4 rồi xuất PDF.",
-      "near": "report"
+      "near": "print"
     },
     {
       "id": "report-vi-n02",
       "lang": "vi",
       "should_trigger": false,
-      "query": "Tóm tắt 3 tài liệu thiết kế thành bản bàn giao.",
+      "query": "Tóm tắt 3 tài liệu thiết kế thành một bản tổng quan.",
       "near": "digest"
     },
     {
@@ -53,6 +57,18 @@
       "should_trigger": false,
       "query": "Sửa chính tả đoạn văn này.",
       "near": "edit"
+    },
+    {
+      "id": "report-vi-t06",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Viết báo cáo sự cố gửi khách về việc hệ thống dừng 40 phút sáng nay, có diễn biến theo giờ."
+    },
+    {
+      "id": "report-vi-t07",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Viết release note bản 1.4 từ danh sách thay đổi này."
     },
     {
       "id": "report-en-t01",
@@ -73,23 +89,27 @@
       "query": "Write an approval request for buying two more servers, comparing the options and costs."
     },
     {
-      "id": "report-en-t04",
+      "id": "report-en-n04",
       "lang": "en",
-      "should_trigger": true,
-      "query": "Turn my meeting notes into minutes with decisions and action items."
+      "should_trigger": false,
+      "near": "digest",
+      "query": "Turn my meeting notes into minutes with decisions and action items.",
+      "note": "minutes of a meeting belong to digest (4.0)"
     },
     {
-      "id": "report-en-t05",
+      "id": "report-en-n05",
       "lang": "en",
-      "should_trigger": true,
-      "query": "Review this investigation report: is the conclusion first and is every number sourced? Do not rewrite."
+      "should_trigger": false,
+      "near": "doc",
+      "query": "Review this investigation report: is the conclusion first and is every number sourced? Do not rewrite.",
+      "note": "a read-only check that lists findings belongs to q-review:doc when it is installed"
     },
     {
       "id": "report-en-n01",
       "lang": "en",
       "should_trigger": false,
       "query": "Lay out this report for A4 print and export a PDF.",
-      "near": "report"
+      "near": "print"
     },
     {
       "id": "report-en-n02",
@@ -104,6 +124,18 @@
       "should_trigger": false,
       "query": "Build a 10-minute presentation storyline from this report.",
       "near": "present"
+    },
+    {
+      "id": "report-en-t06",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Write release notes for version 1.4 from this list of changes."
+    },
+    {
+      "id": "report-en-t07",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Draft a change request with scope, effort and schedule impact."
     },
     {
       "id": "report-ja-t01",
@@ -124,23 +156,27 @@
       "query": "サーバー2台の追加購入の稟議書を作成してください。案の比較と費用も入れてください。"
     },
     {
-      "id": "report-ja-t04",
+      "id": "report-ja-n04",
       "lang": "ja",
-      "should_trigger": true,
-      "query": "私のメモから議事録を書いてください。決定事項と宿題事項（担当・期限）を先に。"
+      "should_trigger": false,
+      "near": "digest",
+      "query": "私のメモから議事録を書いてください。決定事項と宿題事項（担当・期限）を先に。",
+      "note": "minutes of a meeting belong to digest (4.0)"
     },
     {
-      "id": "report-ja-t05",
+      "id": "report-ja-n05",
       "lang": "ja",
-      "should_trigger": true,
-      "query": "この調査報告書をレビューしてください。結論が先か、数字に出典があるかだけ確認し、書き直さないでください。"
+      "should_trigger": false,
+      "near": "doc",
+      "query": "この調査報告書をレビューしてください。結論が先か、数字に出典があるかだけ確認し、書き直さないでください。",
+      "note": "a read-only check that lists findings belongs to q-review:doc when it is installed"
     },
     {
       "id": "report-ja-n01",
       "lang": "ja",
       "should_trigger": false,
       "query": "この報告書をA4印刷用にレイアウトしてPDFにしてください。",
-      "near": "report"
+      "near": "print"
     },
     {
       "id": "report-ja-n02",
@@ -155,6 +191,18 @@
       "should_trigger": false,
       "query": "この段落の誤字脱字を直してください。",
       "near": "edit"
+    },
+    {
+      "id": "report-ja-t06",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "昨日の障害について、お客様向けの障害報告書を作成してください。"
+    },
+    {
+      "id": "report-ja-t07",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "後任者向けの引き継ぎ書を書いてください。"
     }
   ]
 }

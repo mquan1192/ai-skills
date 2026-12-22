@@ -1,6 +1,6 @@
 ---
 name: chart
-description: "Vẽ biểu đồ cột, đường, tròn, KPI, Gantt từ file CSV / Excel, xuất SVG hoặc chart Excel; số lấy đúng từ file. | Bar, line, pie, KPI, Gantt charts from a CSV / Excel file as SVG or an Excel chart; numbers from the file only. | グラフ, チャート"
+description: "Vẽ biểu đồ từ file CSV ra SVG: cột, cột chồng, đường, tròn, KPI, Gantt. | Use to draw a chart from a CSV file as SVG: bar, stacked, line, pie, KPI, Gantt. | グラフ, チャート, 円グラフ"
 argument-hint: "[data.csv] [bar|line|stacked|compare|kpi|pie|gantt] [vi|ja|en]"
 ---
 

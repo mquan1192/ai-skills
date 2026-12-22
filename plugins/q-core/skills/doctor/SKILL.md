@@ -1,6 +1,6 @@
 ---
 name: doctor
-description: "Khám Q Kit chỉ đọc: Python, cài đặt, hook chạy trùng, router q-core, file bật tắt nhắc tự động, tên skill cũ; mỗi dòng WARN kèm lệnh sửa. | Read-only Q Kit health check: Python, installs, duplicate hooks, q-core router, auto switch files, old skill names; each WARN with the fix. | 診断"
+description: "Khám Q Kit, chỉ đọc: chương trình q, bản cài, hook trùng, router, file bật tắt. Dùng khi dòng nhắc hay lệnh q không chạy. | Read-only Q Kit health check: the program q, installs, duplicate hooks, router, switch files. Use when reminders or q commands do not work. | 診断"
 argument-hint: "[--json]"
 disable-model-invocation: true
 allowed-tools: Bash(q doctor *)

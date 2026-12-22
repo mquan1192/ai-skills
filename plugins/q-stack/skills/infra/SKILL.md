@@ -1,6 +1,6 @@
 ---
 name: infra
-description: "Beta. Làm việc với hạ tầng dạng code (Terraform, Kubernetes, Docker, pipeline CI, cloud, giám sát): mặc định chỉ đọc, đưa lệnh xem trước (plan, diff, dry-run), không chạy lệnh đổi hệ thống thật khi người dùng chưa yêu cầu rõ. | Beta. Working rules for infrastructure as code (Terraform, Kubernetes, Docker, CI pipelines, cloud, monitoring): read-only by default, preview commands first (plan, diff, dry run), no change to a real system without the user's explicit request. | インフラコードの作業規則(ベータ)"
+description: "Hạ tầng dạng code: Terraform, Kubernetes, Helm, Docker, GitHub Actions, pipeline CI, giám sát. Mặc định chỉ đọc. Không dùng cho code ứng dụng (q-stack:backend). Beta. | Infrastructure as code: Terraform, Kubernetes, Helm, Docker, GitHub Actions, CI pipelines, monitoring. Read-only by default. Not for application code (q-stack:backend). Beta. | インフラコード, CI/CD, 監視 (ベータ)"
 argument-hint: "[the infrastructure task] [optional: project folder, environment name]"
 disable-model-invocation: true
 metadata:
