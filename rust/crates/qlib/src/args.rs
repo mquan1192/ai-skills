@@ -257,6 +257,23 @@ fn looks_negative(w: &str) -> bool {
     w.len() > 1 && w.starts_with('-') && w.get(1..).is_some_and(|r| r.parse::<f64>().is_ok())
 }
 
+/// `_parse_optional`: the word is read as an option (or `--`), not as a value or a positional. A word that starts with
+/// `-` and is no known option is still a plain word when it is `-`, a negative number or holds a space (`--note "- a"`).
+fn is_option(spec: &Spec, w: &str) -> bool {
+    if !w.starts_with('-') || w == "-" {
+        return false;
+    }
+    let known = match w.strip_prefix("--") {
+        Some(body) => {
+            let name = body.split_once('=').map_or(body, |(n, _)| n);
+            let hit = |long: &str| long == name || (spec.abbrev && !name.is_empty() && long.starts_with(name));
+            hit("help") || spec.opts.iter().any(|o| hit(o.long))
+        }
+        None => w.chars().nth(1).is_some_and(|c| c == 'h' || spec.opts.iter().any(|o| o.short == Some(c))),
+    };
+    known || !(looks_negative(w) || w.contains(' '))
+}
+
 fn check_value(spec: &Spec, o: &Opt, v: &str) -> Result<(), QErr> {
     if !o.choices.is_empty() && !o.choices.contains(&v) {
         let list: Vec<String> = o.choices.iter().map(|c| format!("'{c}'")).collect();
@@ -284,7 +301,11 @@ pub fn parse(spec: &Spec, argv: &[String]) -> Result<Option<Args>, QErr> {
             crate::out::text(&spec.help_text());
             return Ok(None);
         }
-        if let Some(body) = w.strip_prefix("--").filter(|b| !b.is_empty()) {
+        if !is_option(spec, w) {
+            words.push(w.clone());
+            continue;
+        }
+        if let Some(body) = w.strip_prefix("--") {
             let (name, inline) = match body.split_once('=') {
                 Some((n, v)) => (n, Some(v.to_owned())),
                 None => (body, None),
@@ -294,7 +315,7 @@ pub fn parse(spec: &Spec, argv: &[String]) -> Result<Option<Args>, QErr> {
                 let v = match inline {
                     Some(v) => v,
                     None => match argv.get(i) {
-                        Some(n) if !n.starts_with('-') || n == "-" || looks_negative(n) => {
+                        Some(n) if !is_option(spec, n) => {
                             i += 1;
                             n.clone()
                         }
@@ -311,33 +332,29 @@ pub fn parse(spec: &Spec, argv: &[String]) -> Result<Option<Args>, QErr> {
             }
             continue;
         }
-        if w.len() > 1 && w.starts_with('-') && !looks_negative(w) {
-            let chars: Vec<char> = w.chars().skip(1).collect();
-            let mut k = 0;
-            while let Some(&c) = chars.get(k) {
-                k += 1;
-                let Some(o) = spec.opts.iter().find(|o| o.short == Some(c)) else {
-                    return Err(spec.err(&format!("unrecognized arguments: {w}")));
+        let chars: Vec<char> = w.chars().skip(1).collect();
+        let mut k = 0;
+        while let Some(&c) = chars.get(k) {
+            k += 1;
+            let Some(o) = spec.opts.iter().find(|o| o.short == Some(c)) else {
+                return Err(spec.err(&format!("unrecognized arguments: {w}")));
+            };
+            if o.takes_value() {
+                let rest: String = chars.get(k..).map(|r| r.iter().collect()).unwrap_or_default();
+                let v = if !rest.is_empty() {
+                    rest
+                } else if let Some(n) = argv.get(i).filter(|n| !is_option(spec, n)) {
+                    i += 1;
+                    n.clone()
+                } else {
+                    return Err(spec.err(&format!("argument -{c}: expected one argument")));
                 };
-                if o.takes_value() {
-                    let rest: String = chars.get(k..).map(|r| r.iter().collect()).unwrap_or_default();
-                    let v = if !rest.is_empty() {
-                        rest
-                    } else if let Some(n) = argv.get(i).filter(|n| !n.starts_with('-') || *n == "-" || looks_negative(n)) {
-                        i += 1;
-                        n.clone()
-                    } else {
-                        return Err(spec.err(&format!("argument -{c}: expected one argument")));
-                    };
-                    check_value(spec, o, &v)?;
-                    a.push(o, v);
-                    break;
-                }
-                a.bump(o);
+                check_value(spec, o, &v)?;
+                a.push(o, v);
+                break;
             }
-            continue;
+            a.bump(o);
         }
-        words.push(w.clone());
     }
     // positionals, in order; each takes what the later required ones leave
     let mut rest = words.as_slice();
@@ -452,6 +469,15 @@ mod tests {
         assert!(parse(&SPEC, &s(&[])).is_err());
         let a = parse(&SPEC, &s(&["C", "--", "--json"]))?.ok_or_else(|| QErr::failed("help"))?;
         assert_eq!(a.pos("part"), Some("--json"));
+        // a word that starts with `-` and holds a space is a value / a positional, unless it names an option
+        let a = parse(&SPEC, &s(&["- a b", "--root", "-x y", "--file", "--no such"]))?.ok_or_else(|| QErr::failed("help"))?;
+        assert_eq!((a.pos("card"), a.value("root")), (Some("- a b"), Some("-x y")));
+        assert_eq!(a.values("file"), ["--no such"]);
+        let a = parse(&SPEC, &s(&["C", "--root=- a b", "-fa b"]))?.ok_or_else(|| QErr::failed("help"))?;
+        assert_eq!((a.value("root"), a.value("file")), (Some("- a b"), Some("a b")));
+        assert!(parse(&SPEC, &s(&["C", "--root", "--file=a b"])).is_err());
+        assert!(parse(&SPEC, &s(&["C", "--root", "-x"])).is_err());
+        assert!(parse(&SPEC, &s(&["C", "--root", "--"])).is_err());
         // A-7
         let (o, _, code) = crate::out::capture(|| match parse(&SPEC, &s(&["C", "-h"])) {
             Ok(None) => 0,
