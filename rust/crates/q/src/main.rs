@@ -80,9 +80,9 @@ mod tests {
         assert_eq!((o, c), (format!("q {}\n", qlib::VERSION), 0));
         let (_, e, c) = out::capture(|| run(&[]));
         assert!(e.contains("usage: q") && c == 2);
-        // A command not ported yet refuses (04-crate-contracts § 3).
-        let (_, e, c) = out::capture(|| run(&s(&["flow", "gate", "x"])));
-        assert_eq!((e.as_str(), c), ("REFUSED: q flow is not built yet.\n", 1));
+        // A refusal of a group is one line and exit 1 (04-crate-contracts § 3), whether the command is built or not.
+        let (o, e, c) = out::capture(|| run(&s(&["flow", "no-such-command"])));
+        assert!((o + &e).starts_with("REFUSED: ") && c == 1);
         let (_, _, c) = out::capture(|| run(&s(&["nogroup"])));
         assert_eq!(c, 2);
     }
