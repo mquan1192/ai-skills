@@ -212,12 +212,28 @@ pub fn size(cfg: &Cfg, key: &str) -> usize {
     cfg.get(key).and_then(Value::as_u64).and_then(|n| usize::try_from(n).ok()).unwrap_or(1)
 }
 
-/// `json.loads(text)` of an object the engine wrote; `{}` for anything else.
+/// `json.loads(text)` of an object the engine wrote; `{}` for anything else. The Python engine wrote page values
+/// such as `title: Infinity` as bare words: they are read as text, as this engine stores them.
 pub fn object(text: &str) -> Map<String, Value> {
-    match pyjson::loads(text) {
+    match pyjson::loads(text).or_else(|_| pyjson::loads(&quote_words(text))) {
         Ok(Value::Object(m)) => m,
         _ => Map::new(),
     }
+}
+
+/// JSON text with quotes around the bare words `NaN`, `Infinity` and `-Infinity`.
+fn quote_words(text: &str) -> String {
+    let (mut out, mut rest, mut inside) = (String::new(), text, false);
+    while let Some(c) = rest.chars().next() {
+        let word = ["NaN", "Infinity", "-Infinity"].into_iter().find(|w| !inside && rest.starts_with(w));
+        // An escaped character inside a string goes with its backslash.
+        let next = if c == '\\' { rest.chars().nth(1).map_or(0, char::len_utf8) } else { 0 };
+        let (part, tail) = rest.split_at(word.map_or(c.len_utf8() + next, str::len));
+        if word.is_some() { out.extend(["\"", part, "\""]) } else { out.push_str(part) }
+        inside ^= c == '"';
+        rest = tail;
+    }
+    out
 }
 
 /// A line number or count as SQLite stores it.
@@ -838,7 +854,10 @@ pub fn metadata(lines: &[&str]) -> (Map<String, Value>, usize) {
     for line in lines.iter().skip(1).take(close) {
         if let Some(m) = rx::start(&FRONT_KEY, line) {
             let raw = m.group_str(2);
-            let value = pyjson::loads(raw).unwrap_or_else(|_| Value::from(raw.trim_matches(['"', '\''])));
+            // An integer beyond 64 bits (a long number of a document) stays text: as a float it would lose digits.
+            let whole = raw.bytes().all(|b| b == b'-' || b.is_ascii_digit());
+            let value = pyjson::loads(raw).ok().filter(|v| !(whole && v.is_f64()));
+            let value = value.unwrap_or_else(|| Value::from(raw.trim_matches(['"', '\''])));
             result.insert(m.group_str(1).to_owned(), value);
         }
     }

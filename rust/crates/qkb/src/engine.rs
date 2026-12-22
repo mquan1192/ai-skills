@@ -825,7 +825,6 @@ fn search_classic(store: &Store, question: &str, top: usize, project: Option<&st
     if let Some(p) = project {
         out.insert("project".into(), Value::from(p));
     }
-    out.insert("ranking_mode".into(), Value::from("classic"));
     Ok(out)
 }
 
@@ -845,8 +844,13 @@ pub struct Search<'a> {
 /// Ranked search; every result carries `gist`, one sentence of its section chosen now (nothing stored).
 pub fn search(store: &Store, question: &str, opts: Search<'_>) -> Res<Row> {
     let classic = s(&store.cfg, "ranking") == "classic";
-    let mut out =
-        if classic { search_classic(store, question, opts.top, opts.project)? } else { search_fused(store, question, opts)? };
+    let mut out = if classic {
+        let mut out = search_classic(store, question, opts.top, opts.project)?;
+        out.insert("ranking_mode".into(), Value::from("classic")); // also when the question holds no term
+        out
+    } else {
+        search_fused(store, question, opts)?
+    };
     gist::annotate(store, question, &mut out)?;
     Ok(out)
 }
@@ -994,6 +998,7 @@ fn similar(store: &Store, tail: &str) -> Res<Vec<Row>> {
         rows.sort_by_key(|r| !is_file_node(r));
         out.extend(rows.into_iter().filter(|r| seen.insert(s(r, "id"))).cloned());
     }
+    out.truncate(CANDIDATES); // near names are a proposal: only the listed ones are counted
     Ok(out)
 }
 

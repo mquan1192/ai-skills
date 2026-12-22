@@ -34,6 +34,7 @@ mod f_hubs;
 mod f_verify_warnings;
 mod graph;
 mod incremental;
+mod interop;
 mod markdown;
 mod search;
 mod security;
