@@ -1,0 +1,175 @@
+{
+  "plugin": "q-lang",
+  "skill": "sql",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "sql-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Query báo cáo của mình LEFT JOIN customers với orders rồi WHERE o.status = 'paid', khách chưa mua biến mất khỏi kết quả. Sửa giúp.",
+      "on_topic": true
+    },
+    {
+      "id": "sql-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Cần UPDATE cột region cho khoảng 3 triệu dòng trong bảng orders trên PostgreSQL, viết câu lệnh và xem kế hoạch bằng EXPLAIN ANALYZE trước, đừng làm đổi dữ liệu.",
+      "on_topic": true
+    },
+    {
+      "id": "sql-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Câu NOT IN (select customer_id from refunds) trả về 0 dòng dù chắc chắn có khách chưa hoàn tiền, viết lại giúp mình.",
+      "on_topic": true
+    },
+    {
+      "id": "sql-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "viết query tổng doanh thu theo khách, join order_items với payments đang bị nhân đôi số tiền",
+      "on_topic": true
+    },
+    {
+      "id": "sql-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Đề nghị soạn migration thêm cột NOT NULL currency vào bảng invoices cỡ 20 triệu dòng sao cho ứng dụng đang chạy không bị khóa.",
+      "on_topic": true
+    },
+    {
+      "id": "sql-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Số tồn kho trên màn hình thỉnh thoảng lệch so với DB, chưa rõ do code, cache hay do dữ liệu."
+    },
+    {
+      "id": "sql-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "chart",
+      "query": "Từ file doanh_thu_thang.xlsx vẽ biểu đồ cột theo quý."
+    },
+    {
+      "id": "sql-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "data",
+      "query": "Model dbt incremental của bảng đơn hàng đang bỏ sót các dòng đến muộn."
+    },
+    {
+      "id": "sql-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "This LEFT JOIN from products to stock drops products with no stock row because of the warehouse_id filter in WHERE. Can you fix the query?",
+      "on_topic": true
+    },
+    {
+      "id": "sql-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "I want to run UPDATE invoices SET status='overdue' WHERE due_date < '2026-01-01'. Show me how to check the plan with EXPLAIN ANALYZE without actually changing rows.",
+      "on_topic": true
+    },
+    {
+      "id": "sql-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "need a query: latest order per customer, ties broken deterministically, MySQL 8. customers with no orders still listed",
+      "on_topic": true
+    },
+    {
+      "id": "sql-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Our monthly total on orders.amount comes back NULL for empty months and COUNT(discount) looks too low. Please correct the report query.",
+      "on_topic": true
+    },
+    {
+      "id": "sql-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Add an index for the search on lower(email) in customers - explain first whether the current plan actually needs it.",
+      "on_topic": true
+    },
+    {
+      "id": "sql-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "The whole nightly pipeline takes six hours; profile it and tell me which stage to speed up."
+    },
+    {
+      "id": "sql-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "diagram",
+      "query": "Draw an ER-style block diagram of the orders, order_items and stock tables for the wiki."
+    },
+    {
+      "id": "sql-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "backend",
+      "query": "The GET /invoices endpoint fires one query per row through the ORM; load the relation ahead."
+    },
+    {
+      "id": "sql-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "顧客と注文を LEFT JOIN して WHERE で注文日を絞ると、注文のない顧客が消えます。クエリを直してください。",
+      "on_topic": true
+    },
+    {
+      "id": "sql-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "stock テーブルの数量を一括 UPDATE する前に、EXPLAIN ANALYZE で実行計画を確認したいです。データは変えない手順でお願いします。",
+      "on_topic": true
+    },
+    {
+      "id": "sql-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "請求テーブルと入金テーブルを結合すると合計が二重になります。集計してから結合する形に書き直して。",
+      "on_topic": true
+    },
+    {
+      "id": "sql-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "invoices の due_date で DATE() を使っていてインデックスが効かないみたいなので、条件を直してもらえますか。",
+      "on_topic": true
+    },
+    {
+      "id": "sql-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "注文番号の重複を洗い出す SQL と、重複を消す DELETE 文を作ってください。実行はこちらでします。SQL Server です。",
+      "on_topic": true
+    },
+    {
+      "id": "sql-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "帳票の金額が画面と合わないことがあります。どこで狂っているのか分からないので調べてください。"
+    },
+    {
+      "id": "sql-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "search",
+      "query": "プロジェクトのナレッジにある在庫引当のルールを調べて、根拠と一緒に教えてください。"
+    },
+    {
+      "id": "sql-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "chart",
+      "query": "query_result.csv の地域別件数を円グラフにしてください。"
+    }
+  ]
+}

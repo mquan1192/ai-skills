@@ -1,0 +1,175 @@
+{
+  "plugin": "q-stack",
+  "skill": "data",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "data-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Viết task Airflow nạp đơn hàng của một ngày từ file vào kho dữ liệu, chạy lại ngày đó bao nhiêu lần cũng không nhân đôi dòng.",
+      "on_topic": true
+    },
+    {
+      "id": "data-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Model dbt incremental orders_daily đang bỏ sót những đơn cập nhật muộn 2-3 ngày, chỉnh lại logic giúp mình.",
+      "on_topic": true
+    },
+    {
+      "id": "data-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Mình chia train/test ngẫu nhiên cho bảng giao dịch, mà một khách có hàng trăm dòng nên điểm đẹp bất thường. Sửa lại cách chia.",
+      "on_topic": true
+    },
+    {
+      "id": "data-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "trong features.py đang fit scaler trên toàn bộ dữ liệu rồi mới split, sửa cho đúng và in số dòng trước sau mỗi bước join",
+      "on_topic": true
+    },
+    {
+      "id": "data-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Đề nghị bổ sung bước đo recall riêng cho phần truy xuất của hệ RAG hỏi đáp tài liệu nội bộ, không gửi dữ liệu ra ngoài.",
+      "on_topic": true
+    },
+    {
+      "id": "data-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Pipeline đêm qua ra file rỗng mà không báo lỗi, chưa hiểu vì sao."
+    },
+    {
+      "id": "data-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "sql",
+      "query": "Câu LEFT JOIN trong báo cáo làm mất khách chưa có đơn, sửa giúp."
+    },
+    {
+      "id": "data-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "chart",
+      "query": "Vẽ biểu đồ đường doanh số 12 tháng từ file sales_2026.csv."
+    },
+    {
+      "id": "data-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "I need an Airflow task that loads a single day of orders into the reporting table and can be rerun for that day without duplicates.",
+      "on_topic": true
+    },
+    {
+      "id": "data-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Our dbt incremental model on orders misses rows that arrive two days late. How should the filter and unique key change? Please edit it.",
+      "on_topic": true
+    },
+    {
+      "id": "data-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "train_test_split on transactions.csv is random, but some customers have thousands of rows. Fix the split so the churn score means something.",
+      "on_topic": true
+    },
+    {
+      "id": "data-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "the pandas script that merges stock with the price list silently grows from 10k to 13k rows. make the joins explicit and report counts",
+      "on_topic": true
+    },
+    {
+      "id": "data-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Set up an evaluation for the new ticket-classification prompt: fixed test cases, a simple baseline, model and parameters recorded.",
+      "on_topic": true
+    },
+    {
+      "id": "data-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "The training job dies with an out-of-memory error at a different step every time and I can't see why."
+    },
+    {
+      "id": "data-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "This feature-building function takes 50 minutes; profile and speed it up."
+    },
+    {
+      "id": "data-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "compare",
+      "query": "Compare the two versions of the data retention policy and tell me what changed."
+    },
+    {
+      "id": "data-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "1日分の注文を取り込む Airflow タスクを作ってください。同じ日を再実行しても重複しないようにしたいです。",
+      "on_topic": true
+    },
+    {
+      "id": "data-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "dbt の incremental モデルで、遅れて届いた行が反映されません。取り込み条件を直してください。",
+      "on_topic": true
+    },
+    {
+      "id": "data-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "学習データを行単位でランダム分割していますが、同じ顧客の行が両方に入っています。分割方法を直してください。",
+      "on_topic": true
+    },
+    {
+      "id": "data-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "欠損値を黙って 0 で埋めている prep.py を見直して、結合前後の件数も出すようにして。",
+      "on_topic": true
+    },
+    {
+      "id": "data-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "社内文書の RAG で、分割したチャンクに文書IDと位置を残すように取り込み処理を直してください。",
+      "on_topic": true
+    },
+    {
+      "id": "data-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "夜間の集計結果が先週から急に少なくなりました。原因が分からないので調べてください。"
+    },
+    {
+      "id": "data-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "chart",
+      "query": "monthly.xlsx の在庫推移を折れ線グラフにしてください。"
+    },
+    {
+      "id": "data-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "report",
+      "query": "分析結果の報告書を、結論を先にした構成で書いてください。"
+    }
+  ]
+}

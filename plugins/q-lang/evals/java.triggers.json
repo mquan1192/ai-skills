@@ -1,0 +1,175 @@
+{
+  "plugin": "q-lang",
+  "skill": "java",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "java-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "File ReportExporter.java đang format ngày bằng pattern YYYY-MM-dd, cuối tháng 12 ra sai năm. Sửa lại và thêm test cho ngày 29/12.",
+      "on_topic": true
+    },
+    {
+      "id": "java-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Thêm vào OrderService một phương thức gộp số lượng theo mã hàng bằng stream, không tạo side effect trong map, chạy mvnw verify nhé.",
+      "on_topic": true
+    },
+    {
+      "id": "java-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Mấy chỗ so sánh mã đơn hàng đang dùng == trong InvoiceMatcher.java, bạn đổi sang equals và xem lại hashCode của class Key luôn.",
+      "on_topic": true
+    },
+    {
+      "id": "java-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Đề nghị chuyển phần đọc file tồn kho sang try-with-resources, hiện FileReader không được đóng khi có ngoại lệ.",
+      "on_topic": true
+    },
+    {
+      "id": "java-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "viết giúp mình một worker dùng ExecutorService xử lý 500 hóa đơn mỗi lượt, nhớ shutdown đàng hoàng và đừng nuốt InterruptedException",
+      "on_topic": true
+    },
+    {
+      "id": "java-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Service Java cứ chạy vài ngày là hết bộ nhớ, mình chưa biết đối tượng nào đang giữ lại."
+    },
+    {
+      "id": "java-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "Hàm tính tổng tồn kho trong Java mất 9 giây với 1 triệu bản ghi, cần đo rồi làm cho nhanh hơn."
+    },
+    {
+      "id": "java-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "change",
+      "query": "Thêm một trường ghi chú vào file cấu hình YAML của SampleApp và cập nhật tài liệu, không đụng code Java."
+    },
+    {
+      "id": "java-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Our weekly export uses SimpleDateFormat with \"YYYYMMdd\" and the files around New Year carry the wrong year. Fix it with java.time and add a test.",
+      "on_topic": true
+    },
+    {
+      "id": "java-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Add an equals/hashCode to StockKey.java - we use it as a HashMap key and somebody also mutates the warehouse field after insert, sort that out.",
+      "on_topic": true
+    },
+    {
+      "id": "java-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "InvoiceTotals.java sums prices in double. Switch to BigDecimal, compare with compareTo, and run the Gradle check offline.",
+      "on_topic": true
+    },
+    {
+      "id": "java-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "need a small thing: findCustomer returns null and three callers blow up. make it Optional and update the callers, no new libs",
+      "on_topic": true
+    },
+    {
+      "id": "java-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Please refactor the JDBC code in OrderDao so the statement and result set are closed properly and the status filter is a bound parameter.",
+      "on_topic": true
+    },
+    {
+      "id": "java-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "The nightly Java job died with a ConcurrentModificationException once in thirty runs and I can't work out where it comes from."
+    },
+    {
+      "id": "java-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "port",
+      "query": "We want to move this Java pricing module to Go, with identical outputs for the 2,000 sample orders."
+    },
+    {
+      "id": "java-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "code",
+      "query": "Review my pull request for the Java checkout service against the ticket requirements, comments only, no edits."
+    },
+    {
+      "id": "java-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "帳票の日付が年末だけ翌年になります。SimpleDateFormat の \"YYYY/MM/dd\" を使っている ReportUtil.java を直して、12月31日のテストを追加してください。",
+      "on_topic": true
+    },
+    {
+      "id": "java-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "注文一覧を顧客ごとにまとめる処理を Stream で書き足してほしいです。返すリストは変更できないようにしてください。",
+      "on_topic": true
+    },
+    {
+      "id": "java-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "StockLoader で catch が空になっている箇所を直してください。原因の例外は包んで上に投げる形でお願いします。",
+      "on_topic": true
+    },
+    {
+      "id": "java-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "在庫引当を複数スレッドから呼ぶので、HashMap の扱いをスレッドセーフに直して mvnw verify まで通しといて。",
+      "on_topic": true
+    },
+    {
+      "id": "java-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "SampleApp の InvoiceService に消費税の端数処理を追加してください。BigDecimal は文字列から生成する形でお願いします。",
+      "on_topic": true
+    },
+    {
+      "id": "java-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Java のテストが手元では通るのに CI ではたまに失敗します。理由が分からないので調査してください。"
+    },
+    {
+      "id": "java-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "検索APIの応答が5秒かかります。Java 側をプロファイルして速くしてください。"
+    },
+    {
+      "id": "java-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "design",
+      "query": "受注機能の詳細設計書をレビューして、要件との抜けを指摘してください。"
+    }
+  ]
+}

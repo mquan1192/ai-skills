@@ -1,0 +1,175 @@
+{
+  "plugin": "q-lang",
+  "skill": "csharp",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "csharp-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Trong OrderService.cs đang có chỗ gọi .Result trên task lấy tồn kho, bạn chuyển cả chuỗi gọi sang async và truyền CancellationToken giúp mình.",
+      "on_topic": true
+    },
+    {
+      "id": "csharp-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Build SampleApp đang ra 14 cảnh báo nullable trong InvoiceMapper.cs. Sửa cho hết nhưng đừng rắc dấu ! để bịt cảnh báo nhé.",
+      "on_topic": true
+    },
+    {
+      "id": "csharp-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Thêm vào dự án .NET một lớp đọc file CSV đơn hàng, số tiền dùng decimal và parse theo InvariantCulture, kèm unit test.",
+      "on_topic": true
+    },
+    {
+      "id": "csharp-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "nhờ bạn viết lại StockExporter.cs để StreamWriter với HttpClient được giải phóng đúng cách, giờ HttpClient đang new mỗi lần gọi",
+      "on_topic": true
+    },
+    {
+      "id": "csharp-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Đề nghị bổ sung endpoint nội bộ trả danh sách hóa đơn quá hạn vào project C# hiện tại, không thêm gói NuGet mới, chạy dotnet build và dotnet test trước khi báo.",
+      "on_topic": true
+    },
+    {
+      "id": "csharp-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "API .NET của bọn mình thỉnh thoảng treo khoảng 30 giây rồi trả 500, log không ghi gì rõ, mình chưa biết vì đâu."
+    },
+    {
+      "id": "csharp-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "Job tổng hợp doanh thu bằng C# chạy 40 phút cho 2 triệu dòng, bạn đo xem chậm ở đâu rồi tối ưu."
+    },
+    {
+      "id": "csharp-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "port",
+      "query": "Chuyển công cụ đối soát tồn kho viết bằng C# sang Python, kết quả trên cùng file đầu vào phải khớp từng dòng."
+    },
+    {
+      "id": "csharp-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "ReportController.cs has an async void method that emails the invoice summary. Make it return Task, await it properly and keep the tests green.",
+      "on_topic": true
+    },
+    {
+      "id": "csharp-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "can you add a CancellationToken through the whole stock sync path, starting at SyncWorker.cs? right now ctrl+c just hangs until the loop finishes",
+      "on_topic": true
+    },
+    {
+      "id": "csharp-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "I need a record type for order lines in SampleApp plus grouping by SKU. The LINQ query gets enumerated twice at the moment, please fix that while you're there.",
+      "on_topic": true
+    },
+    {
+      "id": "csharp-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Please replace the lock around the await in InventoryCache.cs with something correct, and run the format check, build and tests.",
+      "on_topic": true
+    },
+    {
+      "id": "csharp-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Quick one: our .csproj treats warnings as errors and my new DiscountCalculator doesn't compile. Finish it, money in decimal, with a couple of tests for rounding.",
+      "on_topic": true
+    },
+    {
+      "id": "csharp-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "One xUnit test for order totals fails only on the build server, never on my laptop. I've no idea why."
+    },
+    {
+      "id": "csharp-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "diagram",
+      "query": "Draw a sequence diagram showing how the order API, the queue and the invoice worker talk to each other, for the README."
+    },
+    {
+      "id": "csharp-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "code",
+      "query": "Please review the diff of this C# branch against the ticket and our project rules; don't change any code."
+    },
+    {
+      "id": "csharp-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "OrderRepository.cs で Task を .Wait() している箇所があるので、非同期のまま呼び出すように直してください。CancellationToken も引き回してください。",
+      "on_topic": true
+    },
+    {
+      "id": "csharp-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "在庫CSVを読み込む C# のクラスを追加したいです。日付と数値はカルチャに依存しないように解析して、単体テストも付けてください。",
+      "on_topic": true
+    },
+    {
+      "id": "csharp-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "請求書の合計を double で計算しているので decimal に直してほしいです。影響するメソッドのシグネチャも教えてください。",
+      "on_topic": true
+    },
+    {
+      "id": "csharp-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "InvoiceWriter で FileStream を閉じ忘れてるっぽいので、await using に直してビルドとテストまで回しといて。",
+      "on_topic": true
+    },
+    {
+      "id": "csharp-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "SampleApp の .NET プロジェクトに、注文ステータスを検証するメソッドを足してください。null 許容の警告は ! で消さない方針です。",
+      "on_topic": true
+    },
+    {
+      "id": "csharp-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "本番だけで注文登録がときどき二重になります。原因がまったく分からないので調べてください。"
+    },
+    {
+      "id": "csharp-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "C# の月次集計バッチが3時間かかります。計測してボトルネックを直してください。"
+    },
+    {
+      "id": "csharp-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "translate",
+      "query": "OrderService.cs の日本語コメントを英語に翻訳した一覧を作ってください。コードは変更しないでください。"
+    }
+  ]
+}

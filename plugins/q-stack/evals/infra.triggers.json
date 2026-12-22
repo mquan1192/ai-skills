@@ -1,0 +1,175 @@
+{
+  "plugin": "q-stack",
+  "skill": "infra",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "infra-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Chạy test cho module Terraform trong modules/storage giúp mình. Lưu ý trong đó có file .tftest.hcl.",
+      "on_topic": true
+    },
+    {
+      "id": "infra-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Node worker-3 sắp bảo trì, cần drain khỏi cluster Kubernetes mà không làm service đơn hàng gián đoạn.",
+      "on_topic": true
+    },
+    {
+      "id": "infra-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Workflow CI đang dùng action theo tag @v4, ghim lại theo commit SHA và rút quyền của token xuống mức tối thiểu.",
+      "on_topic": true
+    },
+    {
+      "id": "infra-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Dockerfile của SampleApp đang chạy bằng root và image 1,2 GB, tách stage build với stage chạy giúp mình",
+      "on_topic": true
+    },
+    {
+      "id": "infra-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Đề nghị restart rollout deployment invoice-worker sau khi đổi ConfigMap, chuẩn bị lệnh và cách kiểm tra.",
+      "on_topic": true
+    },
+    {
+      "id": "infra-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Pipeline CI đỏ ở bước test từ hôm qua, chạy local thì xanh, chưa biết tại sao."
+    },
+    {
+      "id": "infra-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "script",
+      "query": "Viết script PowerShell đổi tên hàng loạt file báo cáo theo ngày."
+    },
+    {
+      "id": "infra-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "backend",
+      "query": "Thêm cơ chế retry an toàn cho API thanh toán của service đơn hàng."
+    },
+    {
+      "id": "infra-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Run the tests of this Terraform module for me, the one under modules/queue with the tests/ folder.",
+      "on_topic": true
+    },
+    {
+      "id": "infra-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "We need to restart the rollout of the order-api deployment in staging after rotating a secret. What do I run, and check first?",
+      "on_topic": true
+    },
+    {
+      "id": "infra-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "pin every GitHub Actions step in .github/workflows/release.yml to a commit SHA and tighten the permissions block",
+      "on_topic": true
+    },
+    {
+      "id": "infra-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Add resource requests, limits and probes to the Helm chart values for the stock service and lint it.",
+      "on_topic": true
+    },
+    {
+      "id": "infra-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Terraform plan wants to replace the database after I renamed a resource. Rewrite the change so nothing holding data gets destroyed.",
+      "on_topic": true
+    },
+    {
+      "id": "infra-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Pods of the invoice service keep restarting and I can't tell from the logs what's wrong in the application."
+    },
+    {
+      "id": "infra-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "diagram",
+      "query": "Draw a block diagram of our staging environment: load balancer, two services, queue and database."
+    },
+    {
+      "id": "infra-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "The image build step takes 18 minutes; measure where the time goes and speed it up."
+    },
+    {
+      "id": "infra-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "この Terraform モジュール(modules/network)のテストを実行してください。",
+      "on_topic": true
+    },
+    {
+      "id": "infra-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "保守のため Kubernetes のノードを1台 drain したいです。手順と事前確認をまとめてください。",
+      "on_topic": true
+    },
+    {
+      "id": "infra-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "GitHub Actions の uses がタグ指定なので、コミット SHA で固定してもらえますか。",
+      "on_topic": true
+    },
+    {
+      "id": "infra-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "監視のアラートが CPU ばかりで役に立たないので、エラー率とレイテンシで鳴るように直して。",
+      "on_topic": true
+    },
+    {
+      "id": "infra-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "SampleApp の Dockerfile を非 root で動くように直して、ベースイメージの latest 指定もやめてください。",
+      "on_topic": true
+    },
+    {
+      "id": "infra-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "デプロイ後にときどき接続エラーが出ます。アプリ側の原因を調べてください。"
+    },
+    {
+      "id": "infra-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "script",
+      "query": "古いバックアップを削除する cron 用のシェルスクリプトを書いてください。"
+    },
+    {
+      "id": "infra-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "doc",
+      "query": "運用手順書をレビューして、分かりにくい箇所を指摘してください。"
+    }
+  ]
+}

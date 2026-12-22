@@ -5,11 +5,14 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ## [4.0.0] - 2026-12-18
 
 ### Added
-- First release of the plugin, as **beta: not verified**. It is off by default.
-- Nine typed skills, one `SKILL.md` each: `python`, `typescript` (covers JavaScript), `csharp`, `java`, `kotlin`, `swift`, `php`, `sql`, `zig`. Each has the frame of `q-code:go`: goal, "Before you start", check order, 13 to 16 working rules, report, boundaries.
-- Beta label in three places: `metadata: {status: beta}` in the frontmatter, "Beta" as the first word of each description, and the first body line `beta: not verified. …`, which also asks the model to say so in its report. The README has the status table with the column "Verified on".
+- First release of the plugin. It is off by default.
+- Nine typed skills: `python`, `typescript` (covers JavaScript), `csharp`, `java`, `kotlin`, `swift`, `php`, `sql`, `zig`. One frame: goal, "Before you start", rules and examples, check order, working rules, report, boundaries. The check order names the commands that report success without checking anything.
+- `references/<language>-pitfalls.md` for eight languages: ten wrong / right pairs each, every pair compiled or run on 2026-12-22 (versions in the README). `sql` also has `sql-dialects.md`: differences between PostgreSQL, MySQL, MariaDB, SQLite, SQL Server and Oracle, and safe schema change.
+- The skills use the rule packs of `q code rules <language>` and `q code lang-scan --lang <language>`, and say what to do without `q`.
+- Trigger cases in `evals/`, 24 for each skill in Vietnamese, English and Japanese.
 
 ### Not in this release
-- No rule pack, no rule code, no `q` command, no scan pattern, no test and no trigger cases. Axis L of `q-review:code` does not run for these languages.
-- No rule, command or version number in the nine files was run or compiled with a real tool.
-- Framework rules (React, Spring, Laravel, ASP.NET Core, Compose, SwiftUI) are out of scope.
+- `zig` is **beta**: the language is below 1.0. It has a table of renamed APIs, compiled with 0.17.1, and no pitfalls file.
+- Nothing was run on Windows, macOS or an Apple platform; SQL Server and Oracle come from documentation only.
+- The trigger cases were not scored with a model.
+- Framework rules (React, Spring, Laravel, ASP.NET Core, Compose, SwiftUI) are in `q-stack`.

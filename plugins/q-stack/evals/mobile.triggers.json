@@ -1,0 +1,175 @@
+{
+  "plugin": "q-stack",
+  "skill": "mobile",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "mobile-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Bản React Native cần thêm thư viện camera để quét mã hàng, rồi đẩy bằng cập nhật OTA cho kịp tuần này. Làm giúp mình.",
+      "on_topic": true
+    },
+    {
+      "id": "mobile-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Người dùng đang nhập phiếu nhập kho dở, chuyển sang app khác rồi quay lại thì hệ thống đã đóng app và mất sạch. Giữ lại form.",
+      "on_topic": true
+    },
+    {
+      "id": "mobile-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Cần cho nhân viên nhập đơn hàng khi mất mạng rồi đồng bộ sau, app viết bằng Flutter, tránh gửi trùng đơn.",
+      "on_topic": true
+    },
+    {
+      "id": "mobile-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "màn hình danh sách 3.000 sản phẩm đang build hết một lượt, đổi sang lazy list với key ổn định nhé",
+      "on_topic": true
+    },
+    {
+      "id": "mobile-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Đề nghị lưu token đăng nhập vào secure storage thay vì AsyncStorage và xử lý trường hợp người dùng từ chối quyền thông báo.",
+      "on_topic": true
+    },
+    {
+      "id": "mobile-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "App Flutter crash ngẫu nhiên trên vài máy Android, log không rõ, chưa biết nguyên nhân."
+    },
+    {
+      "id": "mobile-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Làm giao diện web quản lý đơn hàng hiển thị tốt trên màn hình điện thoại."
+    },
+    {
+      "id": "mobile-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "kotlin",
+      "query": "Sửa hàm Kotlin thuần trong module tính giá để không dùng !! nữa."
+    },
+    {
+      "id": "mobile-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Product wants barcode scanning. Add a camera library to our React Native app and ship it as an over-the-air update today.",
+      "on_topic": true
+    },
+    {
+      "id": "mobile-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "People fill half of the delivery form, switch apps, and come back to an empty screen because the system killed the app. Keep their draft.",
+      "on_topic": true
+    },
+    {
+      "id": "mobile-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Field staff need to enter orders offline and sync later, without duplicates when the connection flaps. Flutter, existing Riverpod setup.",
+      "on_topic": true
+    },
+    {
+      "id": "mobile-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "setState is called after await in order_detail.dart and throws when the screen is gone. fix it, then flutter analyze and test",
+      "on_topic": true
+    },
+    {
+      "id": "mobile-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Handle the sampleapp://invoice/123 deep link safely: validate the id and show an error state if it doesn't exist.",
+      "on_topic": true
+    },
+    {
+      "id": "mobile-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "The release build shows a white screen on one tablet model only, debug build is fine, no idea why."
+    },
+    {
+      "id": "mobile-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "App start takes 6 seconds on older phones; profile the startup and cut it."
+    },
+    {
+      "id": "mobile-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "swift",
+      "query": "In our Swift package, make the price parser throw instead of force unwrapping."
+    },
+    {
+      "id": "mobile-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "React Native アプリにカメラのライブラリを追加して、OTA アップデートで配信したいです。",
+      "on_topic": true
+    },
+    {
+      "id": "mobile-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "入力途中でアプリが OS に終了させられると内容が消えます。再起動しても続きから入力できるようにしてください。",
+      "on_topic": true
+    },
+    {
+      "id": "mobile-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "電波の悪い倉庫でも受注入力できるように、オフライン保存して後で同期する仕組みを入れてください。Flutter です。",
+      "on_topic": true
+    },
+    {
+      "id": "mobile-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "在庫一覧の画面でコントローラーを dispose していないので、直しといて。analyze とテストもお願い。",
+      "on_topic": true
+    },
+    {
+      "id": "mobile-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "SampleApp の注文画面で、通信エラーと 0 件のときの表示を追加して、タイムアウトも設定してください。",
+      "on_topic": true
+    },
+    {
+      "id": "mobile-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "特定の Android 端末だけで起動直後に落ちます。原因を調べてください。"
+    },
+    {
+      "id": "mobile-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "web",
+      "query": "社内の管理用ウェブページをスマホ対応にしてください。"
+    },
+    {
+      "id": "mobile-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "deck",
+      "query": "アプリ改善案を 16:9 のスライドにまとめてください。"
+    }
+  ]
+}
