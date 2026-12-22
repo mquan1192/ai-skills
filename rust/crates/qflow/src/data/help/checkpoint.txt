@@ -1,0 +1,19 @@
+usage: q flow checkpoint [-h] [--as AS_] [--done DONE] [--doing DOING]
+                          [--next NEXT] [--check CHECK] [--root ROOT]
+                          [card]
+
+checkpoint <card> --as <ROLE> --done <t> --doing <t> --next <t> --check <t>
+Appends ONE line to <cards>/<card>/log.md. Refused when --as is not the turn holder of the open ticket; with no open
+ticket only LEAD may write (mode solo: SOLO writes at any time).
+
+positional arguments:
+  card
+
+options:
+  -h, --help     show this help message and exit
+  --as AS_
+  --done DONE
+  --doing DOING
+  --next NEXT
+  --check CHECK
+  --root ROOT    project root (default: the current folder upward)

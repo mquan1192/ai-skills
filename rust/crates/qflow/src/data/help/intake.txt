@@ -1,0 +1,11 @@
+usage: q flow intake [-h] [--root ROOT] [card]
+
+intake <card>   read-only: open ticket, manifest digest vs the last frozen ticket, gate state, changed
+protected paths, the release --if-safe dry-run reasons (same check as release) and one suggested next step.
+
+positional arguments:
+  card
+
+options:
+  -h, --help   show this help message and exit
+  --root ROOT  project root (default: the current folder upward)

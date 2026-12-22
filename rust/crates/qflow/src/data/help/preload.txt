@@ -1,0 +1,9 @@
+usage: q flow preload [-h] [--root ROOT]
+
+preload   read-only: bytes Claude Code loads every turn (CLAUDE.md, its @imports, .claude/rules/*.md without
+paths:) against preload.claude_md_warn_kb / claude_md_max_kb / total_max_kb, and (when set; 0 = off) the lines of each
+file against claude_md_max_lines / import_max_lines / rule_max_lines. Exit 1 when a max is passed.
+
+options:
+  -h, --help   show this help message and exit
+  --root ROOT  project root (default: the current folder upward)

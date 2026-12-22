@@ -1,0 +1,19 @@
+usage: q flow gate [-h] [--as AS_] [--hosts HOSTS] [--root ROOT] [card]
+
+gate <card> [--as <ROLE>] [--hosts python,ps7]
+Secret scan of every zone file (file + line + rule only, never the value) + every test_*.py in the zones (run with the
+Python 3 on PATH: -I -B <file>, from the project root; exit 0 = PASS; the file must start its tests under
+'if __name__ == "__main__":') + every *.Tests.ps1 on its PowerShell hosts (gate.hosts ps7 / ps5; skipped hosts give
+PARTIAL, a missing PowerShell FAILs) + every command of config gate.tests (platform shell, in <root>/<cwd>, timeout_s)
+-> <cards>/<card>/receipts/gate.json {manifest_digest, tests, tests_sha256, policy_sha256, secrets, skipped, result,
+by, at}. Exit 0 only on PASS. No test at all -> FAIL.
+
+positional arguments:
+  card
+
+options:
+  -h, --help     show this help message and exit
+  --as AS_
+  --hosts HOSTS  comma list of python, ps5, ps7 (default: every host a test
+                 needs)
+  --root ROOT    project root (default: the current folder upward)

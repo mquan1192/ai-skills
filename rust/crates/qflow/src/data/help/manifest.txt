@@ -1,0 +1,17 @@
+usage: q flow manifest [-h] [--baseline] [--as AS_] [--root ROOT] [card]
+
+manifest <card>                         prints the manifest (added / changed / removed vs
+                                        baseline.manifest, "<sha256>  <path>", removed = "-") and its digest.
+manifest <card> --baseline --as BUILD   BUILD start: writes <cards>/<card>/baseline.manifest from the live targets.
+                                        Write-once: refused when it exists. Mode solo: --as SOLO, no ticket needed.
+zones.mode task-folder: zone [<paths.tasks>/]<YYYY-MM>/<DD_NN-task>/out/<target> maps to the live target <target>.
+zones.mode in-place: the zone is the live path itself (folders named in zones.ignore are not listed).
+
+positional arguments:
+  card
+
+options:
+  -h, --help   show this help message and exit
+  --baseline
+  --as AS_
+  --root ROOT  project root (default: the current folder upward)
