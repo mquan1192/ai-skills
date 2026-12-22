@@ -1,0 +1,175 @@
+{
+  "plugin": "q-lang",
+  "skill": "typescript",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "typescript-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "importOrders.ts dùng forEach với callback async nên hàm trả về trước khi lưu xong. Sửa lại và chạy tsc với test.",
+      "on_topic": true
+    },
+    {
+      "id": "typescript-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Response từ API tồn kho đang được ép kiểu bằng as StockItem, thiếu trường là vỡ. Kiểm tra hình dạng dữ liệu ở chỗ nhận vào giúp mình.",
+      "on_topic": true
+    },
+    {
+      "id": "typescript-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Thêm trạng thái 'đã hủy' vào union InvoiceState, bảo đảm switch nào thiếu case thì compile báo lỗi.",
+      "on_topic": true
+    },
+    {
+      "id": "typescript-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "số lượng 0 đang bị thay thành 1 do dùng || trong cart.js, sửa và viết test nhé",
+      "on_topic": true
+    },
+    {
+      "id": "typescript-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Đề nghị chuyển tính tiền sang đơn vị nguyên nhỏ nhất trong money.ts, không nới lỏng tsconfig và không thêm thư viện.",
+      "on_topic": true
+    },
+    {
+      "id": "typescript-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Server Node thỉnh thoảng trả số tổng sai, log không có gì, mình chưa biết nguyên nhân."
+    },
+    {
+      "id": "typescript-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "frontend",
+      "query": "Component React hiển thị đơn hàng đang copy dữ liệu từ server vào state local, sửa lại cho đúng."
+    },
+    {
+      "id": "typescript-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Thiết kế lại dashboard cho cân đối và dễ nhìn trên điện thoại."
+    },
+    {
+      "id": "typescript-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "The catch block in paymentClient.ts logs and returns null, so callers think the charge worked. Fix the error handling and keep strict mode happy.",
+      "on_topic": true
+    },
+    {
+      "id": "typescript-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "we read process.env.WAREHOUSE_ID with a ! all over the place. validate it once at startup and type it",
+      "on_topic": true
+    },
+    {
+      "id": "typescript-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Promise.all in notify.ts aborts the report when one email fails; we need every result. Change it and update the tests.",
+      "on_topic": true
+    },
+    {
+      "id": "typescript-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Order IDs above 2^53 get mangled after JSON parsing in sync.ts - handle them as strings end to end.",
+      "on_topic": true
+    },
+    {
+      "id": "typescript-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Add a debounce helper to utils.ts whose timer can be cancelled, with tests using the project's runner and its own package manager.",
+      "on_topic": true
+    },
+    {
+      "id": "typescript-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "A Jest test for the invoice formatter started failing after nothing obvious changed. Track down why."
+    },
+    {
+      "id": "typescript-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "Our TypeScript build takes four minutes; measure it and cut it down."
+    },
+    {
+      "id": "typescript-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "frontend",
+      "query": "Fix the hydration warning on the Next.js order page header."
+    },
+    {
+      "id": "typescript-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "saveOrders.ts の forEach 内で async を使っていて、保存が終わる前に完了扱いになります。直してください。",
+      "on_topic": true
+    },
+    {
+      "id": "typescript-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "API のレスポンスを any で受けている箇所を unknown にして、型を絞り込んでから使うように書き換えて。",
+      "on_topic": true
+    },
+    {
+      "id": "typescript-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "請求ステータスの union に「取消」を追加したいです。switch の漏れがコンパイルで分かるようにしてください。",
+      "on_topic": true
+    },
+    {
+      "id": "typescript-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "stock.js で数量 0 が未入力扱いになるので || を見直して、テストも足しといて。",
+      "on_topic": true
+    },
+    {
+      "id": "typescript-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "SampleApp の CLI に、注文 JSON を読み込んで合計を出すコマンドを TypeScript で追加してください。依存は増やさないでください。",
+      "on_topic": true
+    },
+    {
+      "id": "typescript-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Node のサービスが数時間ごとに再起動します。理由が分からないので調査してください。"
+    },
+    {
+      "id": "typescript-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "web",
+      "query": "ログイン画面のデザインをもう少し見やすくしてください。"
+    },
+    {
+      "id": "typescript-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "port",
+      "query": "この JavaScript のツールを Python に移植して、同じ入力で出力を比較してください。"
+    }
+  ]
+}

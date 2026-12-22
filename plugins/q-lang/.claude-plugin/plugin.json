@@ -1,7 +1,7 @@
 {
   "name": "q-lang",
   "version": "4.0.0",
-  "description": "Beta. Quy tắc làm việc cho 9 ngôn ngữ ngoài Rust, Go, C++: python, typescript (gồm JavaScript), csharp, java, kotlin, swift, php, sql, zig. Chỉ gõ tay; chưa có lệnh kiểm. | Beta. Working rules for 9 languages besides Rust, Go and C++: python, typescript (with JavaScript), csharp, java, kotlin, swift, php, sql, zig. Typed commands only; no check command yet.",
+  "description": "Quy tắc làm việc cho 9 ngôn ngữ ngoài Rust, Go, C++: python, typescript (gồm JavaScript), csharp, java, kotlin, swift, php, sql, zig (beta). Chỉ gõ tay; ví dụ sai / đúng đã chạy bằng công cụ thật. | Working rules for 9 languages besides Rust, Go and C++: python, typescript (with JavaScript), csharp, java, kotlin, swift, php, sql, zig (beta). Typed commands only; wrong / right examples run with real tools.",
   "author": {
     "name": "mquan1192",
     "url": "https://github.com/mquan1192"

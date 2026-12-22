@@ -1,0 +1,175 @@
+{
+  "plugin": "q-lang",
+  "skill": "swift",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "swift-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "OrderStore.swift là actor, sau await đang dùng lại số tồn đọc trước đó nên trừ kho hai lần. Sửa cho kiểm tra lại.",
+      "on_topic": true
+    },
+    {
+      "id": "swift-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Bỏ hết force unwrap trong InvoiceDecoder.swift, decode qua Codable và ném lỗi rõ ràng khi thiếu trường.",
+      "on_topic": true
+    },
+    {
+      "id": "swift-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Trình biên dịch Swift 6 báo kiểu CartItem không Sendable, sửa đúng cách giúp mình, đừng gắn @unchecked cho xong.",
+      "on_topic": true
+    },
+    {
+      "id": "swift-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "closure trong SyncManager đang giữ self nên màn hình đóng rồi vẫn không giải phóng, chỉnh lại nhé",
+      "on_topic": true
+    },
+    {
+      "id": "swift-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Đề nghị viết wrapper async cho hàm callback tải báo giá, bảo đảm continuation resume đúng một lần, rồi chạy swift test.",
+      "on_topic": true
+    },
+    {
+      "id": "swift-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "App trên iOS thỉnh thoảng mất đơn nháp mà mình không tái hiện được, chưa biết tại sao."
+    },
+    {
+      "id": "swift-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "mobile",
+      "query": "Ứng dụng React Native cần giữ lại form đang nhập dở khi hệ thống đóng app."
+    },
+    {
+      "id": "swift-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "Cuộn danh sách 5.000 sản phẩm trên app Swift bị giật, đo rồi tối ưu."
+    },
+    {
+      "id": "swift-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "PriceLoader.swift kicks off a Task {} in init and nothing ever cancels it. Give it an owner and make the loop check cancellation.",
+      "on_topic": true
+    },
+    {
+      "id": "swift-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "add a Swift package target that parses the stock CSV, XCTest cases for empty and malformed rows included",
+      "on_topic": true
+    },
+    {
+      "id": "swift-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "We silenced a concurrency warning with nonisolated(unsafe) on the shared cache in SampleApp. Please do it properly with an actor.",
+      "on_topic": true
+    },
+    {
+      "id": "swift-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "try? is swallowing the save error in DraftRepository, so users think their order was saved. Propagate it.",
+      "on_topic": true
+    },
+    {
+      "id": "swift-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Fetch the three reference lists in parallel in BootstrapService instead of one after another; language mode stays as it is.",
+      "on_topic": true
+    },
+    {
+      "id": "swift-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "swift test passes locally but one case crashes on CI with signal 4 and no useful trace. Why?"
+    },
+    {
+      "id": "swift-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Make the settings screen mockup of our web dashboard work in dark mode."
+    },
+    {
+      "id": "swift-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "code",
+      "query": "Review the Swift diff for the checkout ticket, read-only, findings by severity."
+    },
+    {
+      "id": "swift-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "InventoryActor.swift で await の前に読んだ在庫数をそのまま使っています。再確認するように直してください。",
+      "on_topic": true
+    },
+    {
+      "id": "swift-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "OrderDetail のデコードで ! を多用しているので、guard let とエラー送出に置き換えて、テストも追加して。",
+      "on_topic": true
+    },
+    {
+      "id": "swift-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "Swift 6 の言語モードで Sendable のエラーが出ます。チェックレベルは下げずに直してください。",
+      "on_topic": true
+    },
+    {
+      "id": "swift-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "SyncService がクロージャで self を強参照していて解放されないので、weak にして直しといて。",
+      "on_topic": true
+    },
+    {
+      "id": "swift-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "SampleApp のコールバック形式の API を async に包みたいです。continuation の resume 漏れがないようにお願いします。",
+      "on_topic": true
+    },
+    {
+      "id": "swift-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "実機でだけ起動直後に落ちることがあります。原因が分からないので調べてください。"
+    },
+    {
+      "id": "swift-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "mobile",
+      "query": "Flutter の注文入力画面をオフラインでも使えるようにしてください。"
+    },
+    {
+      "id": "swift-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "translate",
+      "query": "アプリの日本語の画面文言ファイルを英語に翻訳してください。"
+    }
+  ]
+}

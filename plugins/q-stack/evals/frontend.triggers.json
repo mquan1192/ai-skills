@@ -1,0 +1,175 @@
+{
+  "plugin": "q-stack",
+  "skill": "frontend",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "frontend-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Dự án Next.js 16 có script \"lint\": \"next lint\" và chạy npm run lint thì lỗi. Chỉnh lại cách lint cho đúng rồi chạy type check, build.",
+      "on_topic": true
+    },
+    {
+      "id": "frontend-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Component OrderTable copy dữ liệu từ server vào useState rồi đồng bộ bằng useEffect, sửa lại để chỉ còn một nguồn dữ liệu.",
+      "on_topic": true
+    },
+    {
+      "id": "frontend-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Header đang in giờ hiện tại nên bị cảnh báo hydration mismatch, bạn đổi để server và client render lần đầu giống nhau.",
+      "on_topic": true
+    },
+    {
+      "id": "frontend-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "thêm trạng thái loading, lỗi, rỗng cho trang danh sách hóa đơn viết bằng Vue, giữ đúng composition API",
+      "on_topic": true
+    },
+    {
+      "id": "frontend-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Đề nghị viết test Playwright cho luồng tạo đơn hàng, chọn phần tử theo role và label, không dùng sleep cố định.",
+      "on_topic": true
+    },
+    {
+      "id": "frontend-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Nút Lưu trên trang đơn hàng thỉnh thoảng bấm không phản ứng, mình chưa tìm ra nguyên nhân."
+    },
+    {
+      "id": "frontend-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Trang tổng quan nhìn rối quá, thiết kế lại bố cục và màu cho gọn, có theme tối."
+    },
+    {
+      "id": "frontend-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "backend",
+      "query": "Thêm endpoint GET /stock có phân trang vào API FastAPI."
+    },
+    {
+      "id": "frontend-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "This is a Next.js 16 app and package.json still has \"lint\": \"next lint\". The check fails - please fix the setup and run type check and build.",
+      "on_topic": true
+    },
+    {
+      "id": "frontend-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "CustomerPanel.tsx copies the server data into local state, so it goes stale after a refetch. Restructure it.",
+      "on_topic": true
+    },
+    {
+      "id": "frontend-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "<LastUpdated/> renders new Date().toLocaleTimeString() and React complains about a hydration mismatch. Change it so server and first client render agree.",
+      "on_topic": true
+    },
+    {
+      "id": "frontend-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "the search box in our Angular orders screen leaks subscriptions and shows results from an older query. clean that up",
+      "on_topic": true
+    },
+    {
+      "id": "frontend-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Add a server action to mark an invoice as paid; it has to check who is calling and validate the id.",
+      "on_topic": true
+    },
+    {
+      "id": "frontend-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "The checkout page goes blank for a few users only and there's nothing in the logs. Figure out what's happening."
+    },
+    {
+      "id": "frontend-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "Our product list page has an INP of 600 ms; measure and improve it."
+    },
+    {
+      "id": "frontend-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "gsap",
+      "query": "Add a scroll-driven timeline animation to the landing page hero with a pinned section."
+    },
+    {
+      "id": "frontend-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "Next.js 16 のプロジェクトで \"lint\": \"next lint\" のスクリプトが動きません。lint の設定を直して、型チェックとビルドも確認してください。",
+      "on_topic": true
+    },
+    {
+      "id": "frontend-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "注文詳細画面でサーバーから取ったデータを state にコピーしていて表示が古くなります。作りを直してください。",
+      "on_topic": true
+    },
+    {
+      "id": "frontend-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "現在時刻を表示するコンポーネントで hydration mismatch の警告が出るので、初回描画が一致するように変更してください。",
+      "on_topic": true
+    },
+    {
+      "id": "frontend-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "在庫一覧のリストで key に index を使っているのを直して、並べ替えても崩れないようにして。",
+      "on_topic": true
+    },
+    {
+      "id": "frontend-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "Nuxt の請求書ページに、読み込み中・エラー・空の状態を追加してください。",
+      "on_topic": true
+    },
+    {
+      "id": "frontend-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "画面遷移すると時々入力内容が消えます。原因が分からないので調査してください。"
+    },
+    {
+      "id": "frontend-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "diagram",
+      "query": "画面遷移図を Mermaid で作って README に貼れるようにしてください。"
+    },
+    {
+      "id": "frontend-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "web",
+      "query": "ダッシュボードの見た目を整えて、スマホでも見やすいレイアウトにしてください。"
+    }
+  ]
+}
