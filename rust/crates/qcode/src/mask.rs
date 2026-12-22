@@ -1,6 +1,7 @@
 //! Source text with comments and strings blanked, for the scan patterns: same length, same line breaks, so that a byte
 //! offset in the result is the offset in the file. A small lexer per language, not a parser.
 
+use crate::mask_lang::{self, Keep};
 use qlib::re::flags;
 use qlib::re_static;
 
@@ -151,8 +152,11 @@ fn text(bytes: Vec<u8>) -> String {
     String::from_utf8(bytes).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned())
 }
 
-/// `src` with comments, strings and character literals blanked.
+/// `src` with comments, strings and character literals blanked. For the languages of `q-lang` the quotes stay.
 pub fn code_only(lang: &str, src: &str) -> String {
+    if mask_lang::knows(lang) {
+        return mask_lang::mask(lang, src, Keep::Code);
+    }
     text(Mask { b: src.as_bytes(), out: src.as_bytes().to_vec() }.run(lang))
 }
 
@@ -189,6 +193,12 @@ fn item_end(b: &[u8], mut i: usize) -> usize {
     b.len()
 }
 
+/// `src` with comments blanked and strings kept: for a pattern that reads the text of a string. Only the languages of
+/// `q-lang` have it; for the others the text comes back as it is.
+pub fn no_comments(lang: &str, src: &str) -> String {
+    mask_lang::mask(lang, src, Keep::NoComment)
+}
+
 /// `code` (the result of `code_only`) with the Rust test items blanked: `#[cfg(test)]`, `#[test]`, `#[x::test]`.
 pub fn without_tests(code: &str) -> String {
     let mut m = Mask { b: code.as_bytes(), out: code.as_bytes().to_vec() };
@@ -211,7 +221,7 @@ pub fn test_file(lang: &str, rel: &str) -> bool {
                 || name.ends_with("_tests.rs")
         }
         "go" => name.ends_with("_test.go"),
-        _ => false,
+        _ => mask_lang::test_file(lang, rel),
     }
 }
 
