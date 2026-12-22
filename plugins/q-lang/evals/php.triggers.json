@@ -1,0 +1,175 @@
+{
+  "plugin": "q-lang",
+  "skill": "php",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "php-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Trong webhook.php, payload lỗi cú pháp thì json_decode trả về null mà code vẫn chạy tiếp và ghi đơn rỗng. Sửa giúp mình, nhớ kiểm tra lỗi.",
+      "on_topic": true
+    },
+    {
+      "id": "php-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Đoạn tìm kiếm trong OrderRepository.php đang nối chuỗi vào câu SQL, chuyển sang prepared statement và chạy test hiện có.",
+      "on_topic": true
+    },
+    {
+      "id": "php-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Thêm chức năng upload ảnh chứng từ cho hóa đơn: kiểm tra dung lượng, loại file thật, tên file do server đặt, lưu ngoài web root.",
+      "on_topic": true
+    },
+    {
+      "id": "php-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "in_array đang cho mã '0e123' khớp nhầm, bạn rà file Coupon.php sửa sang so sánh chặt hết nhé",
+      "on_topic": true
+    },
+    {
+      "id": "php-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Đề nghị bổ sung lớp tính tiền giảm giá, không dùng float cho số tiền, có declare(strict_types=1) và unit test.",
+      "on_topic": true
+    },
+    {
+      "id": "php-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Trang giỏ hàng PHP thỉnh thoảng trắng tinh trên máy chủ, local thì không, chưa biết nguyên nhân."
+    },
+    {
+      "id": "php-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "backend",
+      "query": "Plugin WordPress của SampleApp cần thêm trang cài đặt có nonce và kiểm tra quyền."
+    },
+    {
+      "id": "php-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "Báo cáo tồn kho PHP tải 25 giây với 80.000 sản phẩm, đo và tối ưu."
+    },
+    {
+      "id": "php-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "api/import.php does json_decode on the request body and then foreach's over it; a broken body gives null and a 200. Make it reject bad input properly.",
+      "on_topic": true
+    },
+    {
+      "id": "php-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "The login code still uses md5 for passwords. Move new ones to password_hash and verify old ones on next sign-in, with tests.",
+      "on_topic": true
+    },
+    {
+      "id": "php-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "add an export-to-CSV action for unpaid invoices, escape anything that goes back into the HTML, and run php -l plus the project's tests",
+      "on_topic": true
+    },
+    {
+      "id": "php-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Please replace the unserialize() call on the cookie in Cart.php with something safe.",
+      "on_topic": true
+    },
+    {
+      "id": "php-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "DueDate.php builds dates with date() and the server's time zone. Switch to DateTimeImmutable with an explicit zone.",
+      "on_topic": true
+    },
+    {
+      "id": "php-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Sessions on our PHP site drop at random for some users and I cannot reproduce it. Help me find the cause."
+    },
+    {
+      "id": "php-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "port",
+      "query": "Port the PHP price calculator to TypeScript and check both give the same totals for the fixture orders."
+    },
+    {
+      "id": "php-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "web",
+      "query": "The order history page looks cramped on phones; redesign the layout and spacing."
+    },
+    {
+      "id": "php-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "api.php で json_decode の結果が null でもそのまま処理が進んでしまいます。不正な JSON はエラーで返すように直してください。",
+      "on_topic": true
+    },
+    {
+      "id": "php-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "検索画面の SQL が入力値を文字列連結しているので、バインドに書き換えてもらえますか。",
+      "on_topic": true
+    },
+    {
+      "id": "php-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "請求金額の計算で float を使っている InvoiceCalc.php を、整数(円単位)に直してテストを追加してください。",
+      "on_topic": true
+    },
+    {
+      "id": "php-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "注文メモを画面に出すところ、エスケープが抜けてるので直しといて。テンプレートの自動エスケープは切らないでね。",
+      "on_topic": true
+    },
+    {
+      "id": "php-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "SampleApp の PHP コードに CSV 取り込みを追加したいです。アップロードされたファイルのサイズと種類を確認してください。",
+      "on_topic": true
+    },
+    {
+      "id": "php-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "夜間バッチの PHP がたまに途中で止まります。ログに何も残らず原因不明です。"
+    },
+    {
+      "id": "php-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "backend",
+      "query": "WordPress のプラグインに管理画面の項目を追加して、権限チェックも入れてください。"
+    },
+    {
+      "id": "php-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "script",
+      "query": "ログフォルダの古いファイルを毎週削除するシェルスクリプトを作ってください。"
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+{
+  "plugin": "q-lang",
+  "skill": "python",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "python-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "fetch_stock.py dùng asyncio.gather cho 50 kho, một cái lỗi là mất kết quả cả đám và task còn lại vẫn chạy. Sửa cách xử lý lỗi giúp mình.",
+      "on_topic": true
+    },
+    {
+      "id": "python-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Đọc file CSV đơn hàng xuất từ máy Windows tiếng Nhật đang bị UnicodeDecodeError, sửa load_orders() cho chỉ rõ encoding và thêm test.",
+      "on_topic": true
+    },
+    {
+      "id": "python-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Trong apply_discount(), giá trị 0 đang bị coi như không nhập nên lấy mặc định 10%. Chỉnh lại và chạy ruff, mypy, pytest.",
+      "on_topic": true
+    },
+    {
+      "id": "python-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "thêm type hint cho invoice_utils.py với, đừng dùng Any hay type: ignore để bịt, dự án đang requires-python 3.10",
+      "on_topic": true
+    },
+    {
+      "id": "python-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Đề nghị viết hàm gọi công cụ nén bên ngoài cho thư mục báo cáo, truyền tham số dạng danh sách và có timeout.",
+      "on_topic": true
+    },
+    {
+      "id": "python-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "pytest của dự án đỏ 3 test từ sáng nay dù không ai sửa code, mình chưa hiểu tại sao."
+    },
+    {
+      "id": "python-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "Script Python tính tồn kho an toàn chạy 2 tiếng, profile rồi tăng tốc giúp."
+    },
+    {
+      "id": "python-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "data",
+      "query": "DAG Airflow nạp đơn hàng theo ngày cần chạy lại được mà không nhân đôi dữ liệu."
+    },
+    {
+      "id": "python-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "In sync.py we gather() the uploads and a single failure leaves the others running in the background. Rework it, we're on 3.12.",
+      "on_topic": true
+    },
+    {
+      "id": "python-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "def add_line(item, lines=[]) in cart.py keeps old lines between calls. Fix it and add a regression test.",
+      "on_topic": true
+    },
+    {
+      "id": "python-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "can you wrap the config loader so the original exception isn't lost? right now load_settings raises a bare RuntimeError with no cause",
+      "on_topic": true
+    },
+    {
+      "id": "python-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Please replace yaml.load on the uploaded price file with a safe loader and run whatever checks pyproject.toml configures.",
+      "on_topic": true
+    },
+    {
+      "id": "python-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Write a small module that parses supplier emails into order rows, standard library only, uv.lock is in the repo so don't touch the environment.",
+      "on_topic": true
+    },
+    {
+      "id": "python-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "The worker crashes with KeyError 'sku' about once a day and I don't know which input does it."
+    },
+    {
+      "id": "python-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "port",
+      "query": "Translate this Python reconciliation script to Go; the output CSV has to match exactly."
+    },
+    {
+      "id": "python-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "backend",
+      "query": "Add pagination and permission checks to the orders list view in our Django app."
+    },
+    {
+      "id": "python-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "asyncio.gather で複数の倉庫APIを呼んでいる fetch.py で、1件失敗すると他のタスクが放置されます。例外処理を直してください。",
+      "on_topic": true
+    },
+    {
+      "id": "python-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "注文CSV(cp932)を読むと文字化けします。encoding を指定するように load.py を直して、テストを追加してください。",
+      "on_topic": true
+    },
+    {
+      "id": "python-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "except: で全部握りつぶしている billing.py を、捕まえる例外を絞って raise ... from で投げ直すようにして。",
+      "on_topic": true
+    },
+    {
+      "id": "python-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "在庫数が 0 のときに「未入力」扱いになる check_stock 関数を直してください。ruff と pytest も回してください。",
+      "on_topic": true
+    },
+    {
+      "id": "python-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "SampleApp に請求書番号を採番する Python のモジュールを追加してください。型チェックが通るようにお願いします。",
+      "on_topic": true
+    },
+    {
+      "id": "python-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "昨日から Python のテストが不定期に落ちます。原因を突き止めてください。"
+    },
+    {
+      "id": "python-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "pandas を使った集計スクリプトが30分かかるので、計測して高速化してください。"
+    },
+    {
+      "id": "python-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "chart",
+      "query": "sales.csv の月別売上を棒グラフにして SVG で出力してください。"
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+{
+  "plugin": "q-lang",
+  "skill": "zig",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "zig-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "parseOrders trong orders.zig cấp phát ba lần liền, lần thứ hai lỗi là rò bộ nhớ. Thêm errdefer cho đúng.",
+      "on_topic": true
+    },
+    {
+      "id": "zig-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Thêm hàm đọc file tồn kho vào dự án Zig, allocator truyền vào làm tham số, test dùng std.testing.allocator.",
+      "on_topic": true
+    },
+    {
+      "id": "zig-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Phiên bản Zig mới làm build.zig không chạy nữa, sửa theo API của bản đang cài chứ đừng đoán theo trí nhớ.",
+      "on_topic": true
+    },
+    {
+      "id": "zig-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "chỗ cộng số lượng kiểu u16 có thể tràn khi build ReleaseFast, bạn xử lý cho an toàn nhé",
+      "on_topic": true
+    },
+    {
+      "id": "zig-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Đề nghị rà con trỏ trả về trong cache.zig, có chỗ giữ slice của ArrayList sau khi append, sửa và chạy zig build test.",
+      "on_topic": true
+    },
+    {
+      "id": "zig-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Chương trình Zig thỉnh thoảng segfault khi xử lý file lớn, chưa rõ chỗ nào."
+    },
+    {
+      "id": "zig-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "Bộ phân tích log viết bằng Zig chậm hơn mong đợi, đo và tối ưu."
+    },
+    {
+      "id": "zig-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "port",
+      "query": "Chuyển module C tính mã kiểm tra sang Zig và so kết quả trên cùng bộ dữ liệu."
+    },
+    {
+      "id": "zig-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "loadInvoice in invoice.zig returns a slice into a local buffer. Fix the lifetime and document who frees it.",
+      "on_topic": true
+    },
+    {
+      "id": "zig-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "the tests in stock.zig report a leak after I added the second ArrayList, can you sort out the defer/errdefer",
+      "on_topic": true
+    },
+    {
+      "id": "zig-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "We have catch unreachable on the number parsing of user input in cli.zig. Replace it with real error handling.",
+      "on_topic": true
+    },
+    {
+      "id": "zig-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Add a --limit flag to this Zig tool's order listing and run fmt, build and the test step in Debug.",
+      "on_topic": true
+    },
+    {
+      "id": "zig-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Please write a C binding call that passes the report path as a zero-terminated string, with a small test.",
+      "on_topic": true
+    },
+    {
+      "id": "zig-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "The binary built with ReleaseSafe panics on one customer's file only, and I don't know what triggers it."
+    },
+    {
+      "id": "zig-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "docs",
+      "query": "Look up in the official documentation what changed in the build system between the last two Zig releases."
+    },
+    {
+      "id": "zig-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "rust",
+      "query": "Add a function to the Rust crate that sums order lines and run clippy."
+    },
+    {
+      "id": "zig-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "orders.zig の読み込み処理で、途中で失敗すると確保済みのメモリが解放されません。errdefer を入れて直してください。",
+      "on_topic": true
+    },
+    {
+      "id": "zig-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "在庫一覧を返す関数を追加したいです。アロケータは引数で受け取り、テストは std.testing.allocator でお願いします。",
+      "on_topic": true
+    },
+    {
+      "id": "zig-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "ArrayList に追加した後も古いスライスを参照している箇所がありそうなので、直してテストを流して。",
+      "on_topic": true
+    },
+    {
+      "id": "zig-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "数量の @intCast で範囲外の値が来る可能性があるので、入力チェックに置き換えといて。",
+      "on_topic": true
+    },
+    {
+      "id": "zig-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "SampleApp の Zig コードを、インストールされているバージョンでビルドが通るように修正してください。",
+      "on_topic": true
+    },
+    {
+      "id": "zig-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "大きいファイルを処理するとたまに異常終了します。原因を特定してください。"
+    },
+    {
+      "id": "zig-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "Zig で書いた集計ツールの実行時間を計測して改善してください。"
+    },
+    {
+      "id": "zig-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "script",
+      "query": "ビルド成果物をまとめて zip にするシェルスクリプトを書いてください。"
+    }
+  ]
+}
