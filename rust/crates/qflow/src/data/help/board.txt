@@ -1,0 +1,21 @@
+usage: q flow board [-h] [--session B_SESSION] [--state B_STATE]
+                     [--result B_RESULT] [--next B_NEXT] [--root ROOT]
+                     [action] [task] [part]
+
+board   regenerates <process_docs>/PROGRESS.md from <cards>/*/ (cards, tickets, gate receipts, log.md).
+Errors are warnings only: exit code is always 0. ticket / checkpoint / release refresh the board the same way.
+board part <task> <PART> --session <name> --state todo|doing|waiting|review|done|blocked [--result <file>] [--next <t>]
+  writes that PART row in <process_docs>/PARTS.md; a task without a section gets one (refusals: exit 1).
+
+positional arguments:
+  action
+  task
+  part
+
+options:
+  -h, --help           show this help message and exit
+  --session B_SESSION
+  --state B_STATE
+  --result B_RESULT
+  --next B_NEXT
+  --root ROOT          project root (default: the current folder upward)

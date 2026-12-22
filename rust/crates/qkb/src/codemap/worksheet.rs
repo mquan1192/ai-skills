@@ -16,7 +16,7 @@ const SYMBOL_DESC_MAX: usize = 200;
 
 /// The symbols that get a description.
 fn wanted(f: &File) -> impl Iterator<Item = &Sym> {
-    f.symbols.iter().filter(|s| matches!(&*s.kind, "class" | "struct" | "interface" | "func" | "method"))
+    f.symbols.iter().filter(|s| matches!(&*s.kind, "class" | "struct" | "interface" | "trait" | "func" | "method"))
 }
 
 pub struct Worksheet {
