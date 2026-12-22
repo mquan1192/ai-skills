@@ -26,6 +26,7 @@ pub mod router;
 pub mod rx;
 pub mod scaffold;
 pub mod scope;
+pub mod secrets;
 pub mod semantic;
 pub mod textformats;
 pub mod usage;
@@ -77,6 +78,7 @@ mod tests {
             parser_cpp::statics().to_vec(),
             retrieval::statics().to_vec(),
             router::statics().to_vec(),
+            secrets::statics().to_vec(),
             textformats::statics().to_vec(),
             vectors::statics().to_vec(),
             vntext::statics().to_vec(),

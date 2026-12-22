@@ -39,3 +39,4 @@ mod search;
 mod security;
 mod semantic;
 mod semantic_model;
+mod v4;

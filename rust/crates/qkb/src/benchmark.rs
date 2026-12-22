@@ -55,17 +55,20 @@ impl Shares {
     }
 
     fn mean(&self) -> Value {
+        if self.values.is_empty() {
+            return Value::Null;
+        }
         if self.float { pyjson::f64_value(mean(&self.values)) } else { Value::from(0) }
     }
 }
 
 type Label = (String, String);
 
-/// `[{path, heading}]` of one question, all of them in the index.
+/// `[{path, heading}]` of one question, all of them in the index. An empty list = the KB has no answer to the question.
 fn labels(question: &Value, known: &HashSet<Label>) -> Res<HashSet<Label>> {
-    let relevant = question.get("relevant").and_then(Value::as_array).filter(|r| !r.is_empty());
+    let relevant = question.get("relevant").and_then(Value::as_array);
     let (Some(relevant), Some(_)) = (relevant, question.get("query").and_then(Value::as_str)) else {
-        return Err(KErr::q("Each question needs query and nonempty relevant [{path,heading}] labels"));
+        return Err(KErr::q("Each question needs query and relevant [{path,heading}] labels ([] = no answer in the KB)"));
     };
     let mut out = HashSet::new();
     for expected in relevant {
@@ -92,12 +95,16 @@ struct Totals {
     chars: Vec<usize>,
     bytes: Vec<usize>,
     recall: Vec<f64>,
+    /// 1 / rank of the first right section, 0 without one.
+    reciprocal: Vec<f64>,
+    /// Questions without an answer in the KB: hits, share of the question the best hit covers.
+    no_answer: Vec<(usize, f64)>,
     precision: Shares,
     precision5: Vec<f64>,
     trace: Shares,
     baseline_recall: Vec<f64>,
     baseline_precision: Shares,
-    categories: BTreeMap<String, Vec<(f64, f64)>>,
+    categories: BTreeMap<String, Vec<(f64, f64, f64)>>,
     rows: Vec<Value>,
 }
 
@@ -115,9 +122,25 @@ fn measure(store: &Store, question: &Value, sections: &[Row], known: &HashSet<La
     let rendered = cli::fitted(Value::Object(result), size(&store.cfg, "query_max_chars"), None, true)? + "\n";
     t.chars.push(len(&rendered));
     t.bytes.push(rendered.len());
-    let delivered = pyjson::loads(&rendered)?;
+    let answer = pyjson::loads(&rendered)?;
     let delivered: Vec<&Row> =
-        delivered.get("results").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_object).collect();
+        answer.get("results").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_object).collect();
+    let category = question.get("category").or_else(|| question.get("kind")).filter(|c| !c.is_null()); // "kind": older name
+    let name = category.map(|c| c.as_str().ok_or_else(|| KErr::q("Optional question category must be a string"))).transpose()?;
+    if expected.is_empty() {
+        // Measured apart: such a question has no recall, precision or rank.
+        let part = |key: &str| answer.get("coverage").and_then(|c| c.get(key)).and_then(Value::as_f64).unwrap_or(0.0);
+        let covered = if part("concepts") > 0.0 { part("best") / part("concepts") } else { 0.0 };
+        t.no_answer.push((delivered.len(), covered));
+        let mut row = obj! {"query" => query, "relevant" => 0, "hits" => delivered.len(),
+            "matched_share" => pyjson::f64_value(num::round_n(covered, 3)), "output_chars" => len(&rendered),
+            "search_ms" => pyjson::f64_value(num::round_n(took, 3))};
+        if let (Some(c), Some(row)) = (name, row.as_object_mut()) {
+            row.insert("category".into(), Value::from(c));
+        }
+        t.rows.push(row);
+        return Ok(());
+    }
     let good = |hits: &[&Row]| {
         let found: Vec<Label> = hits.iter().map(|h| label_of(h)).filter(|l| expected.contains(l)).collect();
         (found.iter().collect::<HashSet<_>>().len(), found.len())
@@ -128,10 +151,11 @@ fn measure(store: &Store, question: &Value, sections: &[Row], known: &HashSet<La
     let precision = t.precision.push(right, delivered.len());
     let p5 = good(delivered.get(..5).unwrap_or(&delivered)).1 as f64 / 5.0;
     t.precision5.push(p5);
-    let category = question.get("category").or_else(|| question.get("kind")).filter(|c| !c.is_null()); // "kind": older name
-    if let Some(c) = category {
-        let name = c.as_str().ok_or_else(|| KErr::q("Optional question category must be a string"))?;
-        t.categories.entry(name.to_owned()).or_default().push((recall, p5));
+    let first = delivered.iter().position(|h| expected.contains(&label_of(h)));
+    let reciprocal = first.map_or(0.0, |i| 1.0 / (i + 1) as f64);
+    t.reciprocal.push(reciprocal);
+    if let Some(name) = name {
+        t.categories.entry(name.to_owned()).or_default().push((recall, p5, reciprocal));
     }
     // Plain text baseline: counts of the normalized words, no heading / path / graph bonus.
     let started = Instant::now();
@@ -152,10 +176,10 @@ fn measure(store: &Store, question: &Value, sections: &[Row], known: &HashSet<La
     }
     t.trace.push(traced, delivered.len());
     let mut row = obj! {"query" => query, "recall_at_5" => pyjson::f64_value(recall), "precision" => precision,
-        "precision_at_5" => pyjson::f64_value(p5), "baseline_recall_at_5" => pyjson::f64_value(baseline_recall),
+        "precision_at_5" => pyjson::f64_value(p5), "reciprocal_rank" => pyjson::f64_value(reciprocal), "baseline_recall_at_5" => pyjson::f64_value(baseline_recall),
         "output_chars" => len(&rendered), "search_ms" => pyjson::f64_value(num::round_n(took, 3))};
-    if let (Some(c), Some(row)) = (category, row.as_object_mut()) {
-        row.insert("category".into(), c.clone());
+    if let (Some(c), Some(row)) = (name, row.as_object_mut()) {
+        row.insert("category".into(), Value::from(c));
     }
     t.rows.push(row);
     Ok(())
@@ -188,10 +212,13 @@ pub fn run(store: &Store, question_file: &str) -> Res<Value> {
         corpus_chars += len(&store.scope.read(s(&f, "path"))?.0);
     }
     let corpus = store.row("SELECT coalesce(sum(bytes),0) AS n FROM files", [])?.and_then(|r| int(&r, "n"));
-    let float = |values: &[f64]| pyjson::f64_value(mean(values));
-    let category = |(name, v): (&String, &Vec<(f64, f64)>)| {
-        let (recall, p5): (Vec<f64>, Vec<f64>) = v.iter().copied().unzip();
-        (name.clone(), obj! {"questions" => v.len(), "recall_at_5" => float(&recall), "precision_at_5" => float(&p5)})
+    // Null: no question of that kind.
+    let float = |values: &[f64]| if values.is_empty() { Value::Null } else { pyjson::f64_value(mean(values)) };
+    let category = |(name, v): (&String, &Vec<(f64, f64, f64)>)| {
+        let (recall, p5): (Vec<f64>, Vec<f64>) = v.iter().map(|x| (x.0, x.1)).unzip();
+        let rank: Vec<f64> = v.iter().map(|x| x.2).collect();
+        (name.clone(), obj! {"questions" => v.len(), "recall_at_5" => float(&recall), "precision_at_5" => float(&p5),
+                             "mrr_at_5" => float(&rank)})
     };
     let categories: Row = t.categories.iter().map(category).collect();
     let average_chars = t.chars.iter().sum::<usize>() as f64 / t.chars.len() as f64;
@@ -207,12 +234,21 @@ pub fn run(store: &Store, question_file: &str) -> Res<Value> {
         "baseline_precision" => t.baseline_precision.mean(), "average_search_ms" => float(&t.search_ms),
         "baseline_average_search_ms" => float(&t.baseline_ms), "p50_search_ms" => percentile(&t.search_ms, 50),
         "p95_search_ms" => percentile(&t.search_ms, 95), "precision_at_5" => float(&t.precision5),
+        "mrr_at_5" => float(&t.reciprocal),
         "by_category" => categories, "average_output_chars" => mean_int(&t.chars),
         "average_estimated_tokens_utf8_upper" => mean_int(&t.bytes), "context_reduction_chars" => reduction,
         "build_seconds" => recorded("last_build_seconds")?, "last_update_seconds" => recorded("last_update_seconds")?,
         "results" => t.rows,
         "scope_note" => "Measured labeled local retrieval only; not answer accuracy, semantic discovery equivalence, \
                          real-project token savings or end-to-end model cost"};
+    if !t.no_answer.is_empty()
+        && let Some(r) = report.as_object_mut()
+    {
+        let shares: Vec<f64> = t.no_answer.iter().map(|a| a.1).collect();
+        let empty = t.no_answer.iter().filter(|a| a.0 == 0).count();
+        let block = obj! {"questions" => shares.len(), "without_hits" => empty, "average_matched_share" => float(&shares)};
+        r.insert("no_answer".into(), block);
+    }
     let path = safe_path(&store.root, REPORT)?;
     if let Some(folder) = path.parent() {
         std::fs::create_dir_all(folder)?;

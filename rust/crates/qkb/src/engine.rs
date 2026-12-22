@@ -4,12 +4,12 @@
 
 use crate::context::{self, metadata};
 use crate::core::{
-    CODE_EXT, Cfg, Edge, KErr, LookupFailed, Node, Res, Row, Store, config_text, digest, extract_code, extract_markdown, fold,
+    CODE_EXT, Cfg, Edge, KErr, LookupFailed, Node, Res, Row, Store, TEXT_AT, UNREADABLE, config_text, digest, extract_code, extract_markdown, fold,
     int, json_text, now, object, owned, s, safe_path, span, strs, texts, val,
 };
 use crate::retrieval::{self, mtime_ns, whole_or_float};
 use crate::rx::{self, bare, push_new, slashes};
-use crate::{gist, ident, kbchecks, packs, reports, semantic, vectors};
+use crate::{gist, ident, kbchecks, packs, reports, secrets, semantic, vectors};
 use qlib::pyjson::{self, Map, Value};
 use qlib::re::StaticRe;
 use qlib::text::{casefold, len, py_str_f64, slice, splitlines, strip};
@@ -349,12 +349,30 @@ pub fn update(store: &Store, force: bool) -> Res<Value> {
     let old: BTreeMap<String, Row> = rows.into_iter().map(|r| (owned(&r, "path"), r)).collect();
     // Hash every file in scope: times alone cannot establish freshness.
     let mut current: HashMap<&str, (String, String, usize)> = HashMap::new();
-    for path in scan.keys() {
-        current.insert(path, store.scope.read(path)?);
+    let mut skipped = Skipped::new();
+    let all_files: Vec<String> = scan.keys().cloned().collect();
+    for path in &all_files {
+        let source = store.scope.load(path)?;
+        match source.text {
+            Some(text) => {
+                current.insert(path, (text, source.hash, source.size));
+            }
+            None => {
+                skipped.insert(path.clone(), source.hash);
+            }
+        }
     }
+    // One file that cannot be read must not stop the others (KB-E1). It is as if it were not there: old text of it leaves
+    // the index.
+    let mut scan = scan;
+    scan.retain(|p, _| !skipped.contains_key(p));
+    let scan = scan;
     let hash_of = |path: &str| current.get(path).map_or("", |c| c.1.as_str());
     let config_hash = config_digest(&store.cfg);
-    let all = force || store.getmeta("config_hash")?.as_deref() != Some(&config_hash);
+    let masked = store.scope.masked;
+    // Turned on for an index that holds values, or found by older rules: read all again, then clean what is kept.
+    let clean = masked && store.getmeta(MASKED)?.as_deref() != Some(secrets::RULES);
+    let all = force || clean || store.getmeta("config_hash")?.as_deref() != Some(&config_hash);
     let is_new = |p: &str| !old.contains_key(p);
     let differs = |p: &&String| all || old.get(*p).is_none_or(|r| s(r, "hash") != hash_of(p));
     let changed: Vec<&String> = scan.keys().filter(differs).collect();
@@ -367,7 +385,7 @@ pub fn update(store: &Store, force: bool) -> Res<Value> {
     }
     let (stale, elapsed) = store.tx(|| {
         store.ensure_indexes()?;
-        store.ensure_trigram()?;
+        store.ensure_text_format()?;
         // Keep the resolved links to compare them after rewiring. Parsing and search rows are limited to changed files.
         let old_links = store.rows(&format!("SELECT * FROM edges WHERE {LINKS}"), [])?;
         store.run(&format!("DELETE FROM edges WHERE {LINKS}"), [])?;
@@ -380,7 +398,13 @@ pub fn update(store: &Store, force: bool) -> Res<Value> {
         for path in &changed {
             let (Some((text, hash, size)), Some(category)) = (current.get(path.as_str()), scan.get(*path)) else { continue };
             let extract = if *category == "markdown" { extract_markdown } else { extract_code };
-            let mut meta = extract(store, path, text, hash)?;
+            let (plain, hidden) = if masked { secrets::mask(text) } else { (String::new(), Vec::new()) };
+            let text = if masked { &plain } else { text };
+            store.hidden.set(0);
+            let mut meta = extract(store, path, text, hash, &hidden)?;
+            if store.hidden.get() > 0 {
+                meta.insert("qkb_hidden".into(), Value::from(store.hidden.get()));
+            }
             meta.insert("qkb_mtime".into(), mtime_of(&safe_path(&store.root, path)?)); // status --quick
             let values = params![path, hash, crate::core::line_no(*size), category, json_text(&Value::Object(meta)), now()];
             store.run("INSERT INTO files VALUES (?,?,?,?,?,?)", values)?;
@@ -407,24 +431,94 @@ pub fn update(store: &Store, force: bool) -> Res<Value> {
         }
         // No approval silently survives changed evidence or endpoints.
         let stale = semantic::refresh(store)?;
+        if clean {
+            clean_kept(store)?;
+        }
+        if masked || store.getmeta(MASKED)?.is_some() {
+            store.setmeta(MASKED, if masked { secrets::RULES } else { "" })?;
+        }
         let elapsed = seconds(started);
         retrieval::refresh_glossary(store)?;
         store.setmeta("config_hash", &config_hash)?;
-        store.setmeta("last_indexed", &now())?;
+        let at = now();
+        store.setmeta("last_indexed", &at)?;
+        store.setmeta(TEXT_AT, &at)?; // an update by the Python engine changes only the first of the two
         store.setmeta("last_update_seconds", &py_str_f64(elapsed))?;
         if force || store.getmeta("last_build_seconds")?.is_none_or(|v| v.is_empty()) {
             store.setmeta("last_build_seconds", &py_str_f64(elapsed))?;
+        }
+        if !skipped.is_empty() || store.getmeta(SKIPPED)?.is_some() {
+            store.setmeta(SKIPPED, &json_text(&Value::Object(skipped.iter().map(|(p, h)| (p.clone(), Value::from(h.as_str()))).collect())))?;
         }
         store.setmeta("last_scan_files", &scan.len().to_string())?;
         store.setmeta("qkb_folder_mtimes", &json_text(&Value::Object(folder_mtimes(store, scan.keys()))))?;
         Ok((stale, elapsed))
     })?;
+    if clean {
+        store.db.execute_batch("VACUUM")?; // free pages still hold the deleted rows
+    }
     store.hash_cache.borrow_mut().clear();
     let added = changed.iter().filter(|p| is_new(p)).count();
-    Ok(obj! {"added" => added, "modified" => changed.len() - added, "deleted" => deleted.len(),
+    let mut result = as_row(obj! {"added" => added, "modified" => changed.len() - added, "deleted" => deleted.len(),
         "unchanged" => scan.len() - changed.len(), "renamed" => renamed, "semantic_stale" => stale,
         "seconds" => num::round_n(elapsed, 6), "fts5" => store.fts,
-        "note" => "Changed files parsed; explicit references reconciled across the graph"})
+        "note" => "Changed files parsed; explicit references reconciled across the graph"});
+    if masked {
+        result.insert("hidden_sections".into(), Value::from(store.hidden_sections()?)); // skip_secrets: not searchable
+    }
+    show_skipped(&skipped, &mut result);
+    Ok(Value::Object(result))
+}
+
+/// The rules that the values of this index were masked by; empty or missing = not masked.
+const MASKED: &str = "qkb_masked";
+
+/// Mask what an update keeps from before: history snapshots and proposals. The word lists of the search tables are written
+/// again, because a deleted row leaves its words behind.
+fn clean_kept(store: &Store) -> Res<()> {
+    for (table, column) in [("history", "snapshot"), ("proposals", "payload"), ("proposals", "validation")] {
+        for row in store.rows(&format!("SELECT id, {column} AS kept FROM {table}"), [])? {
+            let Ok(mut kept) = pyjson::loads(s(&row, "kept")) else { continue };
+            if secrets::mask_json(&mut kept) {
+                let id = row.get("id").map_or_else(String::new, |v| v.as_str().map_or_else(|| v.to_string(), str::to_owned));
+                store.run(&format!("UPDATE {table} SET {column}=? WHERE id=?"), params![json_text(&kept), id])?;
+            }
+        }
+    }
+    for (table, present) in [("search_fts", store.has_fts), ("search_tri", store.has_tri.get())] {
+        if present {
+            store.run(&format!("INSERT INTO {table}({table}) VALUES ('rebuild')"), [])?;
+        }
+    }
+    Ok(())
+}
+
+/// Files in scope whose text could not be read, with the hash they had then (`meta`, no schema change).
+type Skipped = BTreeMap<String, String>;
+const SKIPPED: &str = "qkb_skipped";
+
+/// `skipped: [{path, reason}]`, only when there is one.
+fn show_skipped(skipped: &Skipped, result: &mut Row) {
+    if !skipped.is_empty() {
+        let line = |p: &String| obj! {"path" => p.as_str(), "reason" => UNREADABLE};
+        result.insert("skipped".into(), Value::from(skipped.keys().map(line).collect::<Vec<_>>()));
+    }
+}
+
+/// The skipped files of the last update that are still the same: nothing to do about them. One that changed counts as a
+/// new file, so that the next update tries it again.
+fn still_skipped(store: &Store) -> Res<(Skipped, Vec<String>)> {
+    let (mut same, mut changed) = (Skipped::new(), Vec::new());
+    for (path, hash) in store.getmeta(SKIPPED)?.map(|t| object(&t)).unwrap_or_default() {
+        match store.current_hash(&path) {
+            Some(now) if Some(now.as_str()) == hash.as_str() => {
+                same.insert(path, now);
+            }
+            Some(_) => changed.push(path),
+            None => {}
+        }
+    }
+    Ok((same, changed))
 }
 
 /// Modification times of the folders that hold indexed files, and of their parents up to the scope roots.
@@ -501,17 +595,24 @@ pub fn quick_status(store: &Store) -> Res<Row> {
             object(&recorded).into_iter().filter(moved).map(|f| f.0).collect()
         }
     };
+    let (skipped, retry) = still_skipped(store)?;
+    changed.extend(retry);
+    let old_text = store.old_text()?;
     changed.sort();
     deleted.sort();
     folders.sort();
     let config_changed = store.getmeta("config_hash")?.as_deref() != Some(&config_digest(&store.cfg));
-    let current = changed.is_empty() && deleted.is_empty() && folders.is_empty() && !config_changed;
+    let current = changed.is_empty() && deleted.is_empty() && folders.is_empty() && !config_changed && !old_text;
     folders.truncate(30);
     let mut result = as_row(obj! {"state" => state_name(current), "changed" => changed, "deleted" => deleted,
         "config_changed" => config_changed, "folders_changed" => folders, "fts5" => store.fts,
         "last_indexed" => store.getmeta("last_indexed")?, "database" => DATABASE, "quick" => true, "hashed" => hashed,
         "deep" => false,
         "note" => "Quick check: changed folders may hold added or removed files; run status or update to see them"});
+    if old_text {
+        result.insert("text_format_old".into(), Value::Bool(true));
+    }
+    show_skipped(&skipped, &mut result);
     table_counts(store, &mut result)?;
     result.insert("unresolved_import_sites".into(), Value::Null); // full status only
     status_tail(store, &mut result)?;
@@ -524,10 +625,13 @@ pub fn status(store: &Store, deep: bool) -> Res<Row> {
     let scan = store.scope.scan()?;
     let rows = store.rows("SELECT path,hash,bytes,metadata FROM files", [])?;
     let old: BTreeMap<&str, &Row> = rows.iter().map(|r| (s(r, "path"), r)).collect();
+    let (skipped, _) = still_skipped(store)?;
     let (mut changed, mut hashed) = (Vec::new(), 0);
     for path in scan.keys() {
         let Some(row) = old.get(path.as_str()) else {
-            changed.push(path.clone());
+            if !skipped.contains_key(path) {
+                changed.push(path.clone());
+            }
             continue;
         };
         // The scan has just checked the path; the metadata of a link itself is never that of the file it replaced.
@@ -541,10 +645,15 @@ pub fn status(store: &Store, deep: bool) -> Res<Row> {
     }
     let deleted: Vec<&str> = old.keys().copied().filter(|p| !scan.contains_key(*p)).collect();
     let config_changed = store.getmeta("config_hash")?.as_deref() != Some(&config_digest(&store.cfg));
-    let current = changed.is_empty() && deleted.is_empty() && !config_changed;
+    let old_text = store.old_text()?;
+    let current = changed.is_empty() && deleted.is_empty() && !config_changed && !old_text;
     let mut result = as_row(obj! {"state" => state_name(current), "changed" => changed, "deleted" => deleted,
         "config_changed" => config_changed, "fts5" => store.fts, "last_indexed" => store.getmeta("last_indexed")?,
         "database" => DATABASE});
+    if old_text {
+        result.insert("text_format_old".into(), Value::Bool(true)); // written by 3.x: run update once
+    }
+    show_skipped(&skipped, &mut result);
     table_counts(store, &mut result)?;
     let sql = "SELECT count(*) AS n FROM (SELECT source,start,evidence FROM refs WHERE relation='IMPORTS' \
                GROUP BY source,start,evidence HAVING max(target_path IN (SELECT path FROM files))=0)";
@@ -567,9 +676,13 @@ pub fn changes(store: &Store, deep: bool) -> Res<Value> {
     let (changed, new): (Vec<&str>, Vec<&str>) = listed.into_iter().partition(|p| known.contains(p));
     let deleted = val(&st, "deleted");
     let count = new.len() + changed.len() + deleted.as_array().map_or(0, Vec::len);
-    Ok(obj! {"state" => val(&st, "state"), "new" => new, "changed" => changed, "deleted" => deleted,
+    let mut out = as_row(obj! {"state" => val(&st, "state"), "new" => new, "changed" => changed, "deleted" => deleted,
         "config_changed" => val(&st, "config_changed"), "count" => count, "deep" => deep, "hashed" => val(&st, "hashed"),
-        "last_indexed" => val(&st, "last_indexed")})
+        "last_indexed" => val(&st, "last_indexed")});
+    for key in ["text_format_old", "skipped"] {
+        out.extend(st.get(key).map(|v| (key.to_owned(), v.clone())));
+    }
+    Ok(Value::Object(out))
 }
 
 // ---------------------------------------------------------------- search

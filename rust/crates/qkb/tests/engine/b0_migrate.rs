@@ -1,6 +1,6 @@
 //! `test_b0_migrate.py`: an index of schema 1 keeps proposals, reviews and history.
 
-use crate::support::{Fixture, Tmp, error, put, q, q_json, results};
+use crate::support::{Fixture, Tmp, cfg, error, q, q_json, results};
 use qkb::core::{Cfg, INDEX, Store, connect, defaults, query, s};
 use qkb::semantic::{Review, review};
 use qkb::{engine, migrate};
@@ -112,11 +112,11 @@ fn rollback_by_copying_the_backup() {
 
 #[test]
 fn failed_migration_restores_the_old_index() {
-    // Python makes `engine.update` fail; here a page that is not UTF-8 stops it before anything is written.
+    // Python makes `engine.update` fail; here a page folder outside the project stops it before anything is written.
     let old = old_index();
     let before = sha(&old.t.0);
-    put(&old.t.0, "docs/bad.md", b"# Bad \xff\n");
-    assert_eq!(error(migrate::run(&old.t.0, &defaults(), false)), "Source is not UTF-8");
+    let outside = cfg(&obj! {"knowledge_paths" => vec!["../outside"]});
+    error(migrate::run(&old.t.0, &outside, false));
     assert_eq!(sha(&old.t.0), before);
 }
 

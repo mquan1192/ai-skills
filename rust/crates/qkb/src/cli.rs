@@ -4,7 +4,7 @@
 //! option after it. Exit code: 0 done, 1 `verify` found a problem, 2 error, 3 / 4 a name stands for several nodes / none.
 
 use crate::core::{
-    Cfg, INDEX, KErr, Res, Row, Scope, Store, VERSION, defaults, int, load_config, now, on, s, safe_path, size, strs, val,
+    Cfg, INDEX, KErr, NEW_KEYS, Res, Row, Scope, Store, UNREADABLE, VERSION, defaults, int, load_config, now, on, s, safe_path, size, strs, val,
 };
 use crate::engine::{self, Search, Walk};
 use crate::gist::one_line;
@@ -252,9 +252,13 @@ fn summarize(data: &mut Row, call: &Call, cfg: &Cfg) {
             let paths = val(data, key);
             lines.extend(crate::core::texts(&paths).into_iter().map(|p| format!("{label} {}", clean(p, 160))));
         }
-        if !lines.is_empty() || on(data, "config_changed") {
+        let skipped = val(data, "skipped");
+        let line = |v: &Value| v.as_object().map(|f| format!("skipped {}: {}", clean(s(f, "path"), 160), s(f, "reason")));
+        let skipped: Vec<String> = skipped.as_array().into_iter().flatten().filter_map(line).collect();
+        if !lines.is_empty() || on(data, "config_changed") || on(data, "text_format_old") {
             next.push("qkb update".to_owned());
         }
+        lines.extend(skipped);
     } else if matches!(call.command, "search" | "query") && data.get("results").is_some_and(Value::is_array) {
         let results = hits(data);
         lines.extend(results.iter().enumerate().map(|(i, r)| hit_line(i + 1, r)));
@@ -285,7 +289,11 @@ fn render_summary(data: &Row, call: &Call, limit: usize) -> String {
         let of = int(data, "candidates").map_or_else(String::new, |n| format!(" of {n} candidates"));
         let route = s(data, "route");
         let route = if route.is_empty() { String::new() } else { format!(" · route: {}", clean(route, 20)) };
-        format!("{}: {} result(s){of}{route}", call.command, results.len())
+        // How much of the question the best section covers: "1 of 4 terms" is a weak hit.
+        let part = |key: &str| data.get("coverage").and_then(|c| c.get(key)).and_then(Value::as_i64).unwrap_or(0);
+        let (best, concepts) = (part("best"), part("concepts"));
+        let matched = if best > 0 { format!(" · match: {best} of {concepts} terms") } else { String::new() };
+        format!("{}: {} result(s){of}{matched}{route}", call.command, results.len())
     };
     let lines = |key: &str| -> Vec<String> { strs(data, key).into_iter().map(str::to_owned).collect() };
     let body = lines("summary");
@@ -466,14 +474,21 @@ fn write_new(path: &Path, text: &str) -> Res<()> {
 fn initialize(root: &Path, cfg: &Cfg, dry_run: bool) -> Res<Row> {
     let scope = Scope::new(root, cfg);
     let scan = scope.scan()?;
-    let mut bytes = 0;
+    let (mut bytes, mut skipped) = (0, Vec::new());
     for path in scan.keys() {
-        bytes += scope.read(path)?.2;
+        let source = scope.load(path)?;
+        bytes += source.size;
+        if source.text.is_none() {
+            skipped.push(obj! {"path" => path.as_str(), "reason" => UNREADABLE});
+        }
     }
     let files: Vec<&str> = scan.keys().map(String::as_str).collect();
     let mut result = row(obj! {"dry_run" => dry_run, "knowledge_paths" => val(cfg, "knowledge_paths"),
         "source_paths" => val(cfg, "source_paths"), "files" => files, "count" => scan.len(), "bytes" => bytes,
         "note" => "Review scope and edit .qkb/config.json before build; original docs/code are not changed"});
+    if !skipped.is_empty() {
+        result.insert("skipped".into(), Value::from(skipped)); // these files stay out of the index
+    }
     if dry_run {
         return Ok(result);
     }
@@ -487,7 +502,7 @@ fn initialize(root: &Path, cfg: &Cfg, dry_run: bool) -> Res<Row> {
         // Never the merged settings of data packs: the file holds the settings of this machine only. An unused newer key is
         // left out: engine 3.0.1 refuses unknown keys, and going back must stay possible.
         let mut plain = load_config(root, false)?;
-        plain.retain(|k, v| !k.starts_with('_') && (pyjson::truthy(v) || !engine::REPORT_ONLY.contains(&k.as_str())));
+        plain.retain(|k, v| !k.starts_with('_') && (pyjson::truthy(v) || !(engine::REPORT_ONLY.contains(&k.as_str()) || NEW_KEYS.contains(&k.as_str()))));
         write_new(&file, &(pyjson::dumps(&Value::Object(plain), Opts::utf8().indent(2)) + "\n"))?;
         "created"
     };

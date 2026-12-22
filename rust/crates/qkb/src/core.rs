@@ -7,7 +7,7 @@ use crate::chunking::{closes, fence, no_eol, split_span};
 use crate::codelinks::{self, Aliases, set_alias};
 use crate::parsers::{self, Options};
 use crate::rx::{self, bare, push_new, slashes};
-use crate::{idlinks, packs, textformats, vectors, vntext};
+use crate::{idlinks, packs, secrets, textformats, vectors, vntext};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Map, Opts, Value, truthy};
 use qlib::re::{Re, StaticRe, escape, flags};
@@ -253,12 +253,15 @@ macro_rules! ident {
     ($($p:expr),+ $(,)?) => { $crate::core::ident(&[$( qlib::pyjson::Value::from($p) ),+]) };
 }
 
+/// Case and accents removed: "Bản vẽ" -> "ban ve". The kana marks stay (KB-E2): ガ and カ, バ, パ and ハ are different
+/// letters, not accented ones. Full-width and half-width forms become one.
 pub fn fold(text: &str) -> String {
     if text.is_ascii() {
         return text.to_ascii_lowercase();
     }
     let t = text::nfkd(&casefold(text));
-    t.chars().map(|c| if c == 'đ' { 'd' } else { c }).filter(|c| text::combining(*c) == 0).collect()
+    let kept = |c: &char| text::combining(*c) == 0 || matches!(c, '\u{3099}' | '\u{309a}');
+    text::nfc(&t.chars().map(|c| if c == 'đ' { 'd' } else { c }).filter(kept).collect::<String>())
 }
 
 pub fn slug(text: &str) -> String {
@@ -271,7 +274,7 @@ pub fn json_text(value: &Value) -> String {
 
 /// The configuration as canonical JSON, without the keys of `skip`.
 pub fn config_text(cfg: &Cfg, skip: &[&str]) -> String {
-    let kept = cfg.iter().filter(|(k, _)| !skip.contains(&k.as_str()));
+    let kept = cfg.iter().filter(|(k, v)| !skip.contains(&k.as_str()) && (truthy(v) || !NEW_KEYS.contains(&k.as_str())));
     json_text(&Value::Object(kept.map(|(k, v)| (k.clone(), v.clone())).collect()))
 }
 
@@ -335,12 +338,35 @@ pub fn read_text(path: &Path) -> Res<String> {
     utf8(&raw).ok_or_else(|| KErr::q("Expected UTF-8 or UTF-8 BOM text"))
 }
 
+/// Why a file is not in the index.
+pub const UNREADABLE: &str = "Text encoding not recognized";
+
+/// A file in scope. Hash and size are those of the bytes on disk.
+pub struct Source {
+    /// `None`: no known text encoding.
+    pub text: Option<String>,
+    pub hash: String,
+    pub size: usize,
+}
+
+/// The text of a source, glossary or ignore file; `None` when its encoding is not known.
+pub fn decode(raw: &[u8]) -> Option<String> {
+    // ISO-2022-JP is plain ASCII with escape sequences, so it would pass for UTF-8.
+    let escapes = raw.windows(2).any(|w| w == b"\x1b$" || w == b"\x1b(");
+    let plain = if escapes { None } else { utf8(raw) };
+    plain.or_else(|| qlib::enc::decode_any(raw).map(|t| t.0)).or_else(|| utf8(raw))
+}
+
 /// `raw.decode("utf-8-sig")`.
 fn utf8(raw: &[u8]) -> Option<String> {
     std::str::from_utf8(raw.strip_prefix(b"\xef\xbb\xbf").unwrap_or(raw)).ok().map(str::to_owned)
 }
 
 // ---------------------------------------------------------------- configuration
+
+/// Keys that 3.x does not know. While they are off they are not written by `init` (3.x refuses unknown keys) and stay out of
+/// the configuration hash (an index made by 3.x stays CURRENT).
+pub const NEW_KEYS: [&str; 1] = ["skip_secrets"];
 
 /// The default settings, in the order `init` writes them. The file is the `DEFAULTS` table of the Python engine; the keys
 /// are described in plugins/q-kb/skills/index/references/config.md.
@@ -481,6 +507,7 @@ pub fn validate_config(root: &Path, cfg: &Cfg) -> Res<()> {
         need(re.match_start("").is_none(), empty)?;
     }
     need(word_lists(get("page_frontmatter"), 1), "page_frontmatter maps a page type to a list of frontmatter keys")?;
+    need(flag("skip_secrets"), "skip_secrets must be boolean")?;
     need(word_lists(get("issue_fields"), 1), "issue_fields maps status / affects / source to a list of labels")?;
     let field = |v: Option<&Value>, key: &str| v.and_then(|v| v.get(key)).cloned();
     let one_of = |v: Option<Value>, allowed: &[&str]| v.is_none_or(|v| v.as_str().is_some_and(|v| allowed.contains(&v)));
@@ -593,6 +620,8 @@ pub struct Scope {
     /// Folders found free of links, only while `scan` runs.
     link_free: RefCell<HashSet<PathBuf>>,
     scanning: Cell<bool>,
+    /// `skip_secrets`: values that look like passwords or keys never leave `read`.
+    pub masked: bool,
     pack_folders: OnceCell<Vec<String>>,
 }
 
@@ -607,6 +636,7 @@ impl Scope {
             history: history.filter_map(|p| Re::new(&glob_regex(slashes(p).trim_start_matches('/')), 0).ok()).collect(),
             link_free: RefCell::default(),
             scanning: Cell::new(false),
+            masked: on(cfg, "skip_secrets"),
             pack_folders: OnceCell::new(),
         }
     }
@@ -629,7 +659,10 @@ impl Scope {
         for name in [".gitignore", ".qkbignore"] {
             let file = safe_path(&self.root, &format!("./{folder}/{name}"))?;
             if file.is_file() {
-                rules.extend(splitlines(&read_text(&file)?, false).into_iter().filter_map(Rule::new));
+                // An unknown encoding must not stop the command: the ASCII rules still hold.
+                let raw = std::fs::read(&file)?;
+                let text = decode(&raw).unwrap_or_else(|| String::from_utf8_lossy(&raw).into_owned());
+                rules.extend(splitlines(&text, false).into_iter().filter_map(Rule::new));
             }
         }
         let rules = Rc::new(rules);
@@ -728,14 +761,20 @@ impl Scope {
 
     /// `(text, SHA-256, bytes)` of a file in scope.
     pub fn read(&self, relative: &str) -> Res<(String, String, usize)> {
+        let source = self.load(relative)?;
+        let text = source.text.ok_or_else(|| KErr::q(format!("{UNREADABLE}: {relative}")))?;
+        Ok((if self.masked { secrets::mask(&text).0 } else { text }, source.hash, source.size))
+    }
+
+    /// The file as it is, also when its text cannot be read; secrets are not masked here.
+    pub fn load(&self, relative: &str) -> Res<Source> {
         if self.category(relative).is_none() || !self.allowed(relative, false)? {
             return Err(KErr::q("File is missing, ignored, or outside configured knowledge/source paths"));
         }
         let p = safe_path(&self.root, relative)?;
         need(p.is_file(), "Expected a regular source file")?;
         let raw = std::fs::read(p)?;
-        let text = utf8(&raw).ok_or_else(|| KErr::q("Source is not UTF-8"))?;
-        Ok((text, hash::sha256_hex(&raw), raw.len()))
+        Ok(Source { text: decode(&raw), hash: hash::sha256_hex(&raw), size: raw.len() })
     }
 
     /// Every file in scope with its category, by path.
@@ -952,8 +991,11 @@ CREATE TABLE reviews(id INTEGER PRIMARY KEY, proposal_id TEXT, at TEXT, action T
  reviewer TEXT, rationale TEXT);
 ";
 
-/// 2 = folded text and canonical number / date / unit tokens.
-const TRIGRAM_FORMAT: &str = "2";
+/// What the folded text of an index looks like. 2 = folded text and canonical number / date / unit tokens; 3 = kana keep
+/// their marks (KB-E2), and the search tables hold the path of headings instead of the last heading.
+pub const TEXT_FORMAT: &str = "3";
+/// `last_indexed` as this engine wrote it.
+pub const TEXT_AT: &str = "text_at";
 
 /// Trigram row text: folded content plus one line of canonical number tokens, so a number written another way still finds
 /// the section.
@@ -961,6 +1003,14 @@ pub fn trigram_text(content: &str) -> String {
     let tokens: Vec<String> = vntext::numbers(content).into_iter().collect();
     let text = fold(content);
     if tokens.is_empty() { text } else { format!("{text}\n{}", tokens.join(" ")) }
+}
+
+const HEADING_JOIN: &str = " / ";
+
+/// The headings above a section and its own, from the `hierarchy` column.
+pub fn heading_path(hierarchy: &str) -> String {
+    let list = pyjson::loads(hierarchy).unwrap_or_default();
+    texts(&list).join(HEADING_JOIN)
 }
 
 fn configured(db: Connection) -> Res<Connection> {
@@ -1059,6 +1109,8 @@ pub struct Store {
     pub hash_cache: RefCell<HashMap<String, Option<String>>>,
     /// Pages of an imported pack whose code is not on this machine, by project.
     pub source_missing: RefCell<HashMap<Option<String>, bool>>,
+    /// Sections left out since this was last set to 0.
+    pub hidden: Cell<usize>,
     /// Glossary entries of this run.
     pub glossary: OnceCell<Rc<crate::retrieval::Entries>>,
 }
@@ -1122,6 +1174,7 @@ impl Store {
             trigram: Cell::new(has_tri && fts_wanted && on(cfg, "trigram_enabled")),
             hash_cache: RefCell::default(),
             source_missing: RefCell::default(),
+            hidden: Cell::new(0),
             glossary: OnceCell::new(),
             db,
         })
@@ -1147,27 +1200,56 @@ impl Store {
         )?)
     }
 
-    /// Create and fill the trigram table once. Text is accent-folded before indexing.
-    pub fn ensure_trigram(&self) -> Res<bool> {
+    /// Bring the text columns of an older index to this format, once: `sections.normalized` and both search tables. Creates
+    /// the trigram table when it is missing.
+    pub fn ensure_text_format(&self) -> Res<bool> {
         let wanted = on(&self.cfg, "fts_enabled") && on(&self.cfg, "trigram_enabled");
-        let current = self.has_tri.get() && self.getmeta("trigram_format")?.as_deref() == Some(TRIGRAM_FORMAT);
-        if current || !(wanted || self.has_tri.get()) {
+        let current = !self.old_text()?;
+        // The Python engine writes its own number here and refills the table its way.
+        let trigram = self.has_tri.get() && self.getmeta("trigram_format")?.as_deref() == Some(TEXT_FORMAT);
+        if current && (trigram || !(wanted || self.has_tri.get())) {
             return Ok(false);
         }
         let create = "CREATE VIRTUAL TABLE search_tri USING fts5(id UNINDEXED, heading, content, tokenize='trigram')";
-        if !self.has_tri.get() && self.db.execute_batch(create).is_err() {
-            return Ok(false); // no trigram tokenizer: the substring fallback stays
+        // No trigram tokenizer: the substring fallback stays.
+        let fill = self.has_tri.get() || wanted && self.db.execute_batch(create).is_ok();
+        if fill {
+            self.run("DELETE FROM search_tri", [])?;
         }
-        // Rows written by an older version lack the number tokens -> refill once.
-        self.run("DELETE FROM search_tri", [])?;
-        for sec in self.rows("SELECT id, heading, content FROM sections", [])? {
-            let (heading, content) = (fold(s(&sec, "heading")), trigram_text(s(&sec, "content")));
-            self.run("INSERT INTO search_tri VALUES (?,?,?)", params![s(&sec, "id"), heading, content])?;
+        if self.has_fts {
+            self.run("DELETE FROM search_fts", [])?;
         }
-        self.setmeta("trigram_format", TRIGRAM_FORMAT)?;
-        self.has_tri.set(true);
-        self.trigram.set(wanted);
+        for sec in self.rows("SELECT id, hierarchy, content FROM sections", [])? {
+            let (id, content, heading) = (s(&sec, "id"), s(&sec, "content"), heading_path(s(&sec, "hierarchy")));
+            self.run("UPDATE sections SET normalized=? WHERE id=?", params![fold(content), id])?;
+            if self.has_fts {
+                self.run("INSERT INTO search_fts VALUES (?,?,?)", params![id, heading, content])?;
+            }
+            if fill {
+                self.run("INSERT INTO search_tri VALUES (?,?,?)", params![id, fold(&heading), trigram_text(content)])?;
+            }
+        }
+        self.setmeta("text_format", TEXT_FORMAT)?;
+        if fill {
+            self.setmeta("trigram_format", TEXT_FORMAT)?;
+            self.has_tri.set(true);
+            self.trigram.set(wanted);
+        }
         Ok(true)
+    }
+
+    /// True for an index of version 3.x, or one that the Python engine wrote to since: kana marks are lost in its text and
+    /// headings stand without their parents. It still answers; one update brings it up to date.
+    pub fn old_text(&self) -> Res<bool> {
+        let differs = |key: &str| -> Res<Option<bool>> { Ok(self.getmeta(key)?.map(|v| v != TEXT_FORMAT)) };
+        let other = self.getmeta(TEXT_AT)?.is_some_and(|at| self.getmeta("last_indexed").is_ok_and(|last| last.as_ref() != Some(&at)));
+        Ok(other || differs("text_format")?.unwrap_or(true) || differs("trigram_format")?.unwrap_or(false))
+    }
+
+    /// Sections that `skip_secrets` left out, in all files.
+    pub fn hidden_sections(&self) -> Res<i64> {
+        let sql = "SELECT coalesce(sum(json_extract(metadata, '$.qkb_hidden')), 0) AS n FROM files";
+        Ok(self.row(sql, [])?.and_then(|r| int(&r, "n")).unwrap_or(0))
     }
 
     pub fn rows<P: Params>(&self, sql: &str, params: P) -> Res<Vec<Row>> {
@@ -1201,12 +1283,12 @@ impl Store {
         self.row("SELECT * FROM nodes WHERE id=?", params![id])
     }
 
-    /// Current SHA-256 of a source; `None` when it cannot be read.
+    /// Current SHA-256 of a source; `None` when it is not there.
     pub fn current_hash(&self, path: &str) -> Option<String> {
         if let Some(h) = self.hash_cache.borrow().get(path) {
             return h.clone();
         }
-        let current = self.scope.read(path).ok().map(|r| r.1);
+        let current = self.scope.load(path).ok().map(|r| r.hash);
         self.hash_cache.borrow_mut().insert(path.to_owned(), current.clone());
         current
     }
@@ -1382,6 +1464,8 @@ fn text_of(v: &Value) -> String {
 
 /// The page being read, for the reference rows of its lines.
 struct Page<'a> {
+    /// Lines that held a secret (`skip_secrets`): their sections are not searchable.
+    hidden: &'a [usize],
     store: &'a Store,
     path: &'a str,
     hash: &'a str,
@@ -1424,6 +1508,27 @@ impl Page<'_> {
         })
     }
 
+    /// The row of a section and its search rows.
+    fn searchable(&self, sec: &Section, hierarchy: &str) -> Res<()> {
+        let store = self.store;
+        store.run(
+            "INSERT INTO sections VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            params![
+                sec.id, sec.section_id, self.path, sec.heading, hierarchy, sec.anchor, line_no(sec.start), line_no(sec.end),
+                line_no(sec.order), sec.content, fold(&sec.content)
+            ],
+        )?;
+        let heading = sec.hierarchy.join(HEADING_JOIN);
+        if store.has_fts {
+            store.run("INSERT INTO search_fts VALUES (?,?,?)", params![sec.id, heading, sec.content])?;
+        }
+        if store.has_tri.get() {
+            let row = params![sec.id, fold(&heading), trigram_text(&sec.content)];
+            store.run("INSERT INTO search_tri VALUES (?,?,?)", row)?;
+        }
+        Ok(())
+    }
+
     /// Sections, their search rows, nodes and structure edges.
     fn sections(&self, sections: &[Section]) -> Res<()> {
         let (store, path) = (self.store, self.path);
@@ -1434,20 +1539,11 @@ impl Page<'_> {
         }
         for sec in sections {
             let hierarchy = Value::from(sec.hierarchy.clone());
-            let (start, end) = (line_no(sec.start), line_no(sec.end));
-            store.run(
-                "INSERT INTO sections VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                params![
-                    sec.id, sec.section_id, path, sec.heading, json_text(&hierarchy), sec.anchor, start, end, line_no(sec.order),
-                    sec.content, fold(&sec.content)
-                ],
-            )?;
-            if store.has_fts {
-                store.run("INSERT INTO search_fts VALUES (?,?,?)", params![sec.id, sec.heading, sec.content])?;
-            }
-            if store.has_tri.get() {
-                let row = params![sec.id, fold(&sec.heading), trigram_text(&sec.content)];
-                store.run("INSERT INTO search_tri VALUES (?,?,?)", row)?;
+            let start = line_no(sec.start);
+            if self.hidden.iter().any(|n| (sec.start..=sec.end).contains(n)) {
+                store.hidden.set(store.hidden.get() + 1);
+            } else {
+                self.searchable(sec, &json_text(&hierarchy))?;
             }
             let Some(last) = last.remove(sec.section_id.as_str()) else { continue };
             store.node(&Node {
@@ -1539,8 +1635,9 @@ impl Page<'_> {
     }
 }
 
-/// A Markdown or text file: sections, nodes, links. Returns the metadata of its `files` row.
-pub fn extract_markdown(store: &Store, path: &str, text: &str, hash: &str) -> Res<Map<String, Value>> {
+/// A Markdown or text file: sections, nodes, links. `text` has no secrets left; `hidden` = the lines that held one. Returns
+/// the metadata of its `files` row.
+pub fn extract_markdown(store: &Store, path: &str, text: &str, hash: &str, hidden: &[usize]) -> Res<Map<String, Value>> {
     let chunk_lines = size(&store.cfg, "chunk_lines");
     let text_file = TEXT_FORMATS.contains(&rx::suffix_fold(path).as_str());
     let (mut meta, sections) = if text_file {
@@ -1548,7 +1645,7 @@ pub fn extract_markdown(store: &Store, path: &str, text: &str, hash: &str) -> Re
     } else {
         markdown_sections(path, text, chunk_lines, s(&store.cfg, "chunk_mode") == "structure")
     };
-    let page = Page { store, path, hash };
+    let page = Page { hidden, store, path, hash };
     let doc = ident!("doc", path);
     let lines = splitlines(text, false);
     let title = meta.get("title").filter(|t| truthy(t)).map(text_of);
@@ -1701,7 +1798,7 @@ fn declared(page: &Page<'_>, doc: &str, lines: &[&str], meta: &Map<String, Value
 /// Code files through the parser interface: one parser per language, same result shape. Symbols become CODE_SYMBOL nodes
 /// (CONFIRMED for FULL coverage, CANDIDATE for PARTIAL); imports / includes become IMPORTS references resolved against the
 /// index later. No call is ever extracted.
-pub fn extract_code(store: &Store, path: &str, text: &str, hash: &str) -> Res<Map<String, Value>> {
+pub fn extract_code(store: &Store, path: &str, text: &str, hash: &str, hidden: &[usize]) -> Res<Map<String, Value>> {
     let file_id = ident!("doc", path);
     let lines = splitlines(text, false);
     store.node(&Node {
@@ -1717,7 +1814,7 @@ pub fn extract_code(store: &Store, path: &str, text: &str, hash: &str) -> Res<Ma
     })?;
     let (sources, includes) = (strs(&store.cfg, "source_paths"), strs(&store.cfg, "cpp_include_paths"));
     let result = parsers::parse(path, text, Options { source_paths: &sources, include_paths: &includes });
-    let page = Page { store, path, hash };
+    let page = Page { hidden, store, path, hash };
     let mut ids: HashMap<&str, String> = HashMap::new();
     let mut occurrences: HashMap<&str, usize> = HashMap::new();
     for sym in &result.symbols {

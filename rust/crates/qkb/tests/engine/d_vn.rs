@@ -137,7 +137,7 @@ fn trigram_rows_carry_number_tokens() {
     let rows = f.rows("SELECT content FROM search_tri");
     let both = |t: &str| t.contains("2026-11-17") && t.contains("17/11/2026");
     assert!(rows.iter().any(|r| both(r["content"].as_str().unwrap())));
-    assert_eq!(f.store.getmeta("trigram_format").unwrap().as_deref(), Some("2"));
+    assert_eq!(f.store.getmeta("trigram_format").unwrap().as_deref(), Some("3"));
 }
 
 #[test]
@@ -146,7 +146,7 @@ fn old_trigram_rows_refilled_once() {
     f.store.setmeta("trigram_format", "1").unwrap();
     f.store.run("DELETE FROM search_tri", []).unwrap();
     f.update();
-    assert_eq!(f.store.getmeta("trigram_format").unwrap().as_deref(), Some("2"));
+    assert_eq!(f.store.getmeta("trigram_format").unwrap().as_deref(), Some("3"));
     assert_eq!(f.store.count("search_tri").unwrap(), f.store.count("sections").unwrap());
 }
 

@@ -4,7 +4,7 @@
 //! network. What steers the analysis (stop words, glossary files and their column names) comes from the configuration; no
 //! project name or path is built in.
 
-use crate::core::{Res, Row, Store, fold, json_text, on, owned, query, read_text, s, safe_path, strs, texts};
+use crate::core::{Res, Row, Store, TEXT_FORMAT, decode, fold, json_text, on, owned, query, s, safe_path, strs, texts};
 use crate::rx::{self, is_word, push_new};
 use crate::vntext;
 use qlib::num::round_int;
@@ -15,7 +15,7 @@ use qlib::{obj, re_static};
 use rusqlite::{params, params_from_iter};
 use std::cmp::Reverse;
 use std::collections::{BTreeSet, HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 const RRF_K: usize = 60;
@@ -39,8 +39,8 @@ re_static!(DIGITS, r"\d+");
 re_static!(FILE_TAIL, r"\.\w+$");
 
 /// The static patterns of this module (R-3).
-pub fn statics() -> [&'static StaticRe; 11] {
-    [&CJK, &CELL_SPLIT, &MARKUP, &IN_BRACKETS, &SPACES, &RULER_LINE, &RULER_CELL, &TERM, &WORD, &DIGITS, &FILE_TAIL]
+pub fn statics() -> [&'static StaticRe; 18] {
+    [&JA_RUN, &JA_ASKING, &JA_WORD, &JA_KANJI4, &JA_FOUR, &JA_PART, &JA_EMPTY, &CJK, &CELL_SPLIT, &MARKUP, &IN_BRACKETS, &SPACES, &RULER_LINE, &RULER_CELL, &TERM, &WORD, &DIGITS, &FILE_TAIL]
 }
 
 fn digits(text: &str) -> bool {
@@ -137,10 +137,66 @@ pub fn parse_glossary(text: &str, columns: &Value) -> Entries {
     entries
 }
 
-/// The configured glossary files that exist.
+/// The glossary files that exist: `glossary_paths` of `.qkb/config.json`, then `glossary_files` of `kb.config.json`, the
+/// setting of the KB skills (KB-05). The second file belongs to other commands: what is wrong there is passed over here.
 fn glossary_files(store: &Store) -> Res<Vec<PathBuf>> {
-    let paths = strs(&store.cfg, "glossary_paths").into_iter().map(|rel| safe_path(&store.root, rel));
-    Ok(paths.collect::<Res<Vec<_>>>()?.into_iter().filter(|p| p.is_file()).collect())
+    let mut out: Vec<PathBuf> = Vec::new();
+    for rel in strs(&store.cfg, "glossary_paths") {
+        out.push(safe_path(&store.root, rel)?);
+    }
+    let shared = safe_path(&store.root, "kb.config.json").ok().and_then(|p| qlib::config::read_json(&p).0).unwrap_or_default();
+    for path in strs(&shared, "glossary_files").into_iter().filter_map(|rel| safe_path(&store.root, rel).ok()) {
+        if !out.contains(&path) {
+            out.push(path);
+        }
+    }
+    out.retain(|p| p.is_file());
+    Ok(out)
+}
+
+/// The rows of one glossary file; none when its text or its columns are not understood (`verify` reports that).
+fn glossary_file(path: &Path, columns: &Value) -> Entries {
+    let text = std::fs::read(path).ok().and_then(|raw| decode(&raw));
+    text.map_or_else(Entries::new, |t| parse_glossary(&t, columns))
+}
+
+/// Names people give a language column, folded; read only when `glossary_columns` lists them.
+const LANGUAGE_NAMES: [&str; 16] = ["jp", "jpn", "nhat", "tieng nhat", "日本", "和文", "日文", "eng", "anh", "tieng anh", "英語", "英文",
+    "vn", "viet", "vie", "ベトナム語"];
+
+/// What `verify` says about the glossary files: those that give no term, and `(file, line, name)` of a column that names a
+/// language in a way that is not configured.
+pub struct GlossaryGaps {
+    pub empty: Vec<PathBuf>,
+    pub columns: Vec<(PathBuf, usize, String)>,
+}
+
+pub fn glossary_gaps(store: &Store) -> Res<GlossaryGaps> {
+    let columns = store.cfg.get("glossary_columns").cloned().unwrap_or_default();
+    let known: HashSet<String> =
+        columns.as_object().into_iter().flatten().flat_map(|(_, v)| texts(v)).map(|n| strip(&fold(n)).to_owned()).collect();
+    let mut gaps = GlossaryGaps { empty: Vec::new(), columns: Vec::new() };
+    for path in glossary_files(store)? {
+        if glossary_file(&path, &columns).is_empty() {
+            gaps.empty.push(path);
+            continue;
+        }
+        let text = std::fs::read(&path).ok().and_then(|raw| decode(&raw)).unwrap_or_default();
+        let lines = splitlines(&text, false);
+        for (i, pair) in lines.windows(2).enumerate() {
+            let [header, ruler] = pair else { continue };
+            if !lstrip(header).starts_with('|') || !rx::hit(&RULER_LINE, ruler) {
+                continue;
+            }
+            for name in strip(header).trim_matches('|').split('|').map(strip) {
+                let folded = fold(name);
+                if !known.contains(strip(&folded)) && LANGUAGE_NAMES.contains(&strip(&folded)) {
+                    gaps.columns.push((path.clone(), i + 1, name.to_owned()));
+                }
+            }
+        }
+    }
+    Ok(gaps)
 }
 
 /// Modification time in nanoseconds since 1970, `st_mtime_ns`.
@@ -150,9 +206,11 @@ pub fn mtime_ns(meta: &std::fs::Metadata) -> i64 {
     at.duration_since(std::time::UNIX_EPOCH).map_or_else(|e| -ns(e.duration()), ns)
 }
 
-/// File states (path, size, time) and column names: the parsed glossary is valid while this is unchanged.
+/// Text format, column names and file states (path, size, time): the parsed glossary is valid while this is unchanged. It
+/// is compared at every search, so a glossary edited later is used at once and never makes an index stale.
 fn glossary_key(store: &Store) -> Res<Value> {
-    let mut key = vec![Value::from(store.cfg.get("glossary_columns").map_or_else(String::new, json_text))];
+    let columns = store.cfg.get("glossary_columns").map_or_else(String::new, json_text);
+    let mut key = vec![Value::from(format!("text {TEXT_FORMAT}")), Value::from(columns)];
     if on(&store.cfg, "common_glossary") {
         let hash = qlib::hash::sha256_hex(COMMON_GLOSSARY.as_bytes());
         key.push(Value::from(vec![Value::from("built-in"), Value::from(hash)]));
@@ -169,7 +227,7 @@ fn parse_all(store: &Store) -> Res<Entries> {
     let columns = store.cfg.get("glossary_columns").cloned().unwrap_or_default();
     let mut out = if on(&store.cfg, "common_glossary") { parse_glossary(COMMON_GLOSSARY, &columns) } else { Vec::new() };
     for path in glossary_files(store)? {
-        out.extend(parse_glossary(&read_text(&path)?, &columns));
+        out.extend(glossary_file(&path, &columns));
     }
     Ok(out)
 }
@@ -235,6 +293,104 @@ fn find(variant: &str, text: &str) -> Vec<usize> {
         if at >= end && (cjk || free(&at)) {
             out.push(at);
             end = at + variant.len();
+        }
+    }
+    out
+}
+
+// ---------------------------------------------------------------- Japanese questions
+
+re_static!(JA_RUN, r"[ぁ-ヺー一-鿿々〆ヶ]+");
+re_static!(
+    JA_ASKING,
+    r"(?:を|って|は)?(?:教えて|おしえて|知りたい|ください|下さい|くださいませ|ですか|ますか|でしょうか|ましょうか|とは|について|に関して|どうなり|どうすれば|どうやって|どのように|どんな|いつ|どこ|なぜ|だれ|どれ|どう)"
+);
+// 1 = katakana; 2 = kanji, with one hiragana letter between two of them (締め日) when it is no particle and no verb ending;
+// 3 = the hiragana after it up to a particle; 4 = hiragana at the start of a part, up to a particle and another word.
+re_static!(
+    JA_WORD,
+    r"([ァ-ヺ][ァ-ヺー]*)|([一-鿿々〆ヶ]+(?:[ぁ-ん](?<![のはがをにでともやへうくぐすつぬふぶむるただな])[一-鿿々〆ヶ]+)*)((?:[ぁ-ん](?<![のはがをにでともやへ]))*)|(?:^|(?<= ))([ぁ-ん]{2,6}?)(?=[のはがを](?:[ァ-ヺ一-鿿 ]|$))"
+);
+re_static!(JA_KANJI4, r"^[一-鿿]{4}$");
+re_static!(JA_FOUR, r"^[一-鿿][ぁ-ん]{2}[一-鿿]$");
+re_static!(JA_PART, r"[^ ]+");
+// Hiragana that says nothing by itself, between two words or at the end.
+re_static!(JA_EMPTY, r"^(?:し|した|したい|したの|して|している|する|するの|されて|なに|なん|なの|だけ|から|まで|より|など|こと|もの|とき|ため|これ|それ|あれ|ここ|そこ|よう|ある|あり|いる|いい|よい|ない)?$");
+const PARTICLES: [char; 11] = ['の', 'は', 'が', 'を', 'に', 'で', 'と', 'も', 'や', 'へ', 'か'];
+
+/// The words of a question whose Japanese parts have no spaces (KB-10).
+struct JaWords {
+    /// The question with spaces in place of question endings and particles; the number of bytes stays.
+    text: String,
+    /// Other forms of the word at a place: 外 for 外す, 知らせ for お知らせ.
+    forms: HashMap<usize, Vec<String>>,
+    /// Ends of words with a verb ending: the next word may follow without a space (出す|曜日).
+    ends: HashSet<usize>,
+}
+
+/// Every Japanese run cut into its nouns; a run of one word is kept whole. `question` = the text before the known terms
+/// were taken out of it: what is left right behind one of them ("の", "はどこで") is no word.
+fn japanese_words(question: &str, text: &str) -> JaWords {
+    let (mut out, mut forms, mut ends) = (text.to_owned(), HashMap::new(), HashSet::new());
+    for run in rx::all(&JA_RUN, text) {
+        let mut plain = run.as_str().to_owned();
+        for m in rx::all(&JA_ASKING, run.as_str()) {
+            plain = blank(&plain, m.start(), m.end());
+        }
+        let glued = question.get(..run.start()).and_then(|t| t.chars().next_back()).is_some_and(is_word);
+        let mut words = " ".repeat(plain.len());
+        let mut parts: Vec<(usize, usize)> = Vec::new();
+        for part in rx::all(&JA_PART, &plain) {
+            let found = part_words(part.as_str(), glued && part.start() == 0);
+            for (from, to, other) in found {
+                let (from, to) = (part.start() + from, part.start() + to);
+                words.replace_range(from..to, plain.get(from..to).unwrap_or(""));
+                parts.push((from, to));
+                if !other.is_empty() {
+                    forms.insert(run.start() + from, other);
+                    ends.insert(run.start() + to);
+                }
+            }
+        }
+        if parts.is_empty() && !glued {
+            continue; // only a question ending: better than nothing
+        }
+        out.replace_range(run.start()..run.end(), &words);
+    }
+    JaWords { text: out, forms, ends }
+}
+
+/// `(from, to, other forms)` of the words of one part, which has no question ending in it.
+fn part_words(part: &str, glued: bool) -> Vec<(usize, usize, Vec<String>)> {
+    let kana = |t: &str| t.chars().all(|c| ('ぁ'..='ん').contains(&c));
+    if kana(part) {
+        let word = part.trim_end_matches(PARTICLES);
+        let word = if word.chars().count() < 2 { part } else { word };
+        let empty = glued || rx::hit(&JA_EMPTY, word) || word.chars().count() < 2;
+        return if empty { Vec::new() } else { vec![(0, word.len(), Vec::new())] };
+    }
+    if !glued && rx::hit(&JA_FOUR, part) {
+        return vec![(0, part.len(), Vec::new())]; // 落とし物: the と is no particle
+    }
+    let mut out = Vec::new();
+    for m in rx::all(&JA_WORD, part) {
+        if let Some((from, to)) = m.group_span(1) {
+            out.push((from, to, Vec::new()));
+        } else if let (Some((from, to)), Some((_, end))) = (m.group_span(2), m.group_span(3)) {
+            let stem = part.get(from..to).unwrap_or("");
+            if len(stem) > 1 || end == to {
+                out.push((from, to, Vec::new()));
+                continue;
+            }
+            // 外す, 忘れた: found as written first, else by the kanji; お知らせ without its お.
+            let polite = part.get(..from).filter(|t| t.ends_with(['お', 'ご'])).map(|_| from - 'お'.len_utf8());
+            let other = polite.map_or_else(|| stem.to_owned(), |_| part.get(from..end).unwrap_or("").to_owned());
+            out.push((polite.unwrap_or(from), end, vec![other]));
+        } else if let Some((from, to)) = m.group_span(4) {
+            let word = part.get(from..to).unwrap_or("");
+            if !(glued && from == 0) && !rx::hit(&JA_EMPTY, word) {
+                out.push((from, to, Vec::new()));
+            }
         }
     }
     out
@@ -347,19 +503,20 @@ pub fn analyse(store: &Store, question: &str) -> Res<Analysis> {
         groups.push(Group { text, alternatives, source: Source::Number, written: None, at: start, end });
         rest = blank(&rest, start, end);
     }
-    // 4. The remaining words.
+    // 4. The remaining words. A Japanese sentence has no spaces: it is cut into its words first.
+    let JaWords { text: rest, mut forms, ends } = japanese_words(&q, &rest);
     let mut words = Vec::new();
     for m in rx::all(&TERM, &rest) {
-        let word = m.as_str().trim_matches(['.', '/', '-']);
-        if !word.is_empty() && !stop.contains(word) {
-            words.push(Group {
-                text: word.to_owned(),
-                alternatives: vec![fold(word)],
-                source: Source::Word,
-                written: accented.then(|| vntext::light(word)),
-                at: m.start(),
-                end: m.end(),
-            });
+        for (at, word) in pieces(m.as_str(), m.start(), &ends) {
+            if word.is_empty() || stop.contains(word) {
+                continue;
+            }
+            let mut alternatives = vec![fold(word)];
+            for other in forms.remove(&at).unwrap_or_default() {
+                push_new(&mut alternatives, fold(&other));
+            }
+            let written = accented.then(|| vntext::light(word));
+            words.push(Group { text: word.to_owned(), alternatives, source: Source::Word, written, at, end: at + word.len() });
         }
     }
     let phrases = find_phrases(store, &words, &rest)?;
@@ -380,6 +537,29 @@ pub fn analyse(store: &Store, question: &str) -> Res<Analysis> {
     let mut seen: HashSet<Vec<String>> = HashSet::new();
     groups.retain(|g| seen.insert(g.alternatives.clone()));
     Ok(Analysis { groups, expanded, phrases })
+}
+
+/// The words inside one run of word characters, with their places: cut between Latin letters and Japanese (`vpn接続`) and at `ends`;
+/// four kanji are two words of two (実施時期).
+fn pieces<'a>(run: &'a str, start: usize, ends: &HashSet<usize>) -> Vec<(usize, &'a str)> {
+    let japanese = |c: char| matches!(c, 'ぁ'..='ヺ' | 'ー' | '々' | '〆' | '一'..='鿿');
+    let mut cuts = vec![0];
+    for ((_, a), (at, b)) in run.char_indices().zip(run.char_indices().skip(1)) {
+        if ends.contains(&(start + at)) || a.is_ascii_alphabetic() && japanese(b) || japanese(a) && b.is_ascii_alphabetic() {
+            cuts.push(at);
+        }
+    }
+    cuts.push(run.len());
+    let mut out = Vec::new();
+    for (from, to) in cuts.iter().zip(cuts.iter().skip(1)) {
+        let part = run.get(*from..*to).unwrap_or("");
+        let word = part.trim_matches(['.', '/', '-']);
+        let at = start + from + (part.len() - part.trim_start_matches(['.', '/', '-']).len());
+        let half = if rx::hit(&JA_KANJI4, word) { word.len() / 2 } else { word.len() };
+        out.push((at, word.get(..half).unwrap_or("")));
+        out.push((at + half, word.get(half..).unwrap_or("")));
+    }
+    out
 }
 
 /// IDs of a full-text query; a query that the tokenizer refuses finds nothing.

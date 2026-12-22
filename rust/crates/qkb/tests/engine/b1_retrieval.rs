@@ -77,7 +77,7 @@ fn glossary_tables_and_cells() {
     // Parentheses and the "*" marker.
     assert!(folded[1].is_superset(&BTreeSet::from(["rollback", "order cancel", "取消", "huy don"])));
     // Split after the parentheses.
-    assert!(folded[2].is_superset(&BTreeSet::from(["一括ハッチ法", "日次法", "月次法"])), "{:?}", folded[2]);
+    assert!(folded[2].is_superset(&BTreeSet::from(["一括バッチ法", "日次法", "月次法"])), "{:?}", folded[2]);
     assert!(folded[4].contains("refund process")); // JA | EN | VI column order read from the header
 }
 

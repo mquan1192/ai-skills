@@ -3,7 +3,7 @@
 //! proposal it reads, the configuration keys it knows.
 
 use crate::b0_migrate::{sha, to_schema_1};
-use crate::support::{Fixture, Tmp, error, get, put, q};
+use crate::support::{Fixture, Tmp, error, get, q};
 use qkb::core::{Store, config_text, connect, defaults, digest, object, query, s};
 use qkb::semantic::{self, Review};
 use qkb::{engine, migrate};
@@ -137,11 +137,10 @@ fn migrate_that_breaks_half_way_gives_the_old_index_back() {
     let t = f.close();
     to_schema_1(&index);
     let (before, hash) = (rows(&index), sha(&t.0));
-    // Python makes `resolve_refs` fail; here a glossary that is not UTF-8 stops the rebuild after the pages were written.
-    put(&t.0, "terms.md", b"| English | Vietnamese |\n|---|---|\n| a\xff | b |\n");
+    // Python makes `resolve_refs` fail; here a glossary outside the project stops the rebuild after the pages were written.
     let mut cfg = defaults();
-    cfg.insert("glossary_paths".into(), Value::from(vec!["terms.md"]));
-    assert_eq!(error(migrate::run(&t.0, &cfg, false)), "Expected UTF-8 or UTF-8 BOM text");
+    cfg.insert("glossary_paths".into(), Value::from(vec!["../terms.md"]));
+    error(migrate::run(&t.0, &cfg, false));
     assert_eq!(sha(&t.0), hash);
     assert_eq!(rows(&index), before);
     assert_eq!(migrate::run(&t.0, &defaults(), false).unwrap()["state"], "MIGRATED"); // and it can be run again
