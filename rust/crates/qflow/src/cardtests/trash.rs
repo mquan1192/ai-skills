@@ -143,7 +143,8 @@ impl Case {
         while let Some(d) = stack.pop() {
             for e in fs::read_dir(d).unwrap() {
                 let e = e.unwrap();
-                let md = e.metadata().unwrap();
+                // by path: Windows keeps an old folder time in the listing of the parent folder
+                let md = fs::symlink_metadata(e.path()).unwrap();
                 all.insert(under(&e.path(), &self.root).unwrap(), (md.len(), md.modified().unwrap()));
                 if md.is_dir() {
                     stack.push(e.path());
@@ -493,8 +494,14 @@ fn the_project_itself_may_be_reached_through_a_link() {
     let other = Case { root: link.clone(), top: Temp::new("trash-other") };
     let env = Env { cwd: link.clone(), ..c.env() };
     other.mv_with(&env, &[A]).ok();
-    other.mv_with(&env, &[&c.p(C).to_string_lossy()]).ok(); // and by its real path
-    assert!(c.has(&format!("{TRASH}/{DAY}/{A}")) && c.has(&format!("{TRASH}/{DAY}/{C}")));
+    let real = qlib::fs::realpath(&c.p(C));
+    other.mv_with(&env, &[&real.to_string_lossy()]).ok(); // and by its real path
+    let (a, b) = (format!("{TRASH}/{DAY}/{A}"), format!("{TRASH}/{DAY}/{C}"));
+    assert!(c.has(&a) && c.has(&b));
+    // an item is found by its place in the trash, seen through the link and by its real path
+    let real = qlib::fs::realpath(&c.p(&b));
+    other.with(&env, &["restore", &a, &real.to_string_lossy()]).ok();
+    assert!(c.has(A) && c.has(C));
 }
 
 // ---------------------------------------------------------------- config

@@ -573,7 +573,8 @@ fn scan_tree(project: &Project, full: &Path, rel: &str, check_names: bool) -> Re
         entries.sort_by_key(fs::DirEntry::file_name);
         for e in entries {
             let erel = format!("{frel}/{}", e.file_name().to_string_lossy());
-            let md = e.metadata().map_err(unread)?;
+            // by path: Windows keeps an old folder time in the listing of the parent folder
+            let md = fs::symlink_metadata(e.path()).map_err(unread)?;
             if core::is_link_meta(&md) {
                 return refuse(format!("holds a link (symlink / junction): {erel}"));
             }
@@ -1435,13 +1436,15 @@ fn find_item<'a>(project: &Project, items: &'a [(Row, State)], arg: &str, cwd: &
         return active.find(|r| r.id == word).ok_or(Refused("no item with this id in the trash".into()));
     }
     let full = qfs::abspath(&cwd.join(word));
-    let low = |rel: &str| split(rel).join("/").to_lowercase();
-    let hits: Vec<&Row> = match under(&full, &project.trash_dir).filter(|t| !t.is_empty()) {
-        Some(rel) => active.filter(|r| r.trash.to_lowercase() == low(&rel)).collect(),
-        None => match under(&full, &project.root).or_else(|| under(&full, &project.base)) {
-            Some(rel) => active.filter(|r| r.original.to_lowercase() == low(&rel)).collect(),
-            None => return refuse("outside the project root"),
-        },
+    // the project may be reached through a link or a short name: the place in the trash is read from either root
+    let Some(rel) = under(&full, &project.root).or_else(|| under(&full, &project.base)) else {
+        return refuse("outside the project root");
+    };
+    let rel = split(&rel).join("/").to_lowercase();
+    let trash = format!("{}/", project.trash_rel.to_lowercase());
+    let hits: Vec<&Row> = match rel.strip_prefix(&trash) {
+        Some(place) => active.filter(|r| r.trash.to_lowercase() == place).collect(),
+        None => active.filter(|r| r.original.to_lowercase() == rel).collect(),
     };
     match hits.as_slice() {
         [] => refuse("no item for this path in the trash"),
