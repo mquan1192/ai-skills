@@ -23,6 +23,7 @@ pub mod parsers;
 pub mod reports;
 pub mod retrieval;
 pub mod router;
+pub mod rx;
 pub mod scaffold;
 pub mod scope;
 pub mod semantic;
@@ -55,5 +56,32 @@ pub fn dispatch(argv: &[String]) -> i32 {
     match qlib::args::route(TABLE, argv) {
         Some((entry, rest)) => finish(entry(rest)),
         None => finish(Err(qlib::err::QErr::usage(format!("unknown command: q {}", argv.join(" "))))),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::*;
+
+    #[test]
+    fn statics_compile() {
+        let lists: Vec<Vec<&'static qlib::re::StaticRe>> = vec![
+            chunking::statics().to_vec(),
+            codelinks::statics().to_vec(),
+            core::statics().to_vec(),
+            engine::statics().to_vec(),
+            gist::statics().to_vec(),
+            idlinks::statics().to_vec(),
+            kbchecks::statics().to_vec(),
+            packs::statics().to_vec(),
+            parser_cpp::statics().to_vec(),
+            retrieval::statics().to_vec(),
+            router::statics().to_vec(),
+            textformats::statics().to_vec(),
+            vectors::statics().to_vec(),
+            vntext::statics().to_vec(),
+        ];
+        let bad = qlib::re::force_all(&lists.concat());
+        assert!(bad.is_empty(), "{bad:?}");
     }
 }
