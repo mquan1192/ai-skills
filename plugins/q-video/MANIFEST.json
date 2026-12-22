@@ -8,16 +8,16 @@
       "bytes": 843
     },
     "CHANGELOG.md": {
-      "sha256": "e7851184c2637214bff0df2e01bab50b05751460c66e8fd41ad48ff50078137d",
-      "bytes": 2895
+      "sha256": "1b6dac4eb0c266c2067165be01b047895a17ff332aa0d525d4ca71f33c0c99ac",
+      "bytes": 2984
     },
     "README.en.md": {
-      "sha256": "f8a7773dab46fbfeeffa76e83216f9d8e13d0437667bea5ec4a6c3db41b9a74f",
-      "bytes": 10956
+      "sha256": "970d385014019d9b49307a515a1d99ec2146c4a3b5f495b2f7c0e59814eefead",
+      "bytes": 11071
     },
     "README.md": {
-      "sha256": "4a5b5e623c4786b2ddb9d8bdbdd95b7662cb74076225171ca5b7515efb2902c7",
-      "bytes": 12152
+      "sha256": "463be84eb0070bd0b525bff7e82f735eebfdeaae7859796edfa122952c39b1e6",
+      "bytes": 12280
     },
     "evals/cut.triggers.json": {
       "sha256": "7868e7c0abd403e9ab2607959ab9f89ad98111576635f1b7470f6a756128a558",
@@ -68,8 +68,8 @@
       "bytes": 4825
     },
     "skills/render/references/render-notes.md": {
-      "sha256": "d63ab8892cda5980e6ca0cca30fa45acecf77053d89c9de21e2ea5540dbe2ca5",
-      "bytes": 4091
+      "sha256": "87c19839dc6ebe4a5094cfb8e2ebec5b54ef67077b9f8305585b466e2971c9a1",
+      "bytes": 4418
     },
     "skills/render/references/scene-contract.md": {
       "sha256": "80bb3f68c754898cdb63f557178e76aca214f483f8c4e8730556950160313c71",

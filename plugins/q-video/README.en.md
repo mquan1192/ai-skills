@@ -62,7 +62,7 @@ No Remotion, no browser download, nothing installed: `q video render-plan` only 
 - `q video cut-commands` refuses a list with a FAIL; it runs each ffmpeg command with `-n`, then joins with `concat`. `--copy` cuts fast without re-encoding but starts at the keyframe before the in point.
 - Joining clips of different size, frame rate or sound gives a broken file, and ffmpeg reports no error. So `--run` refuses when the sources differ; `--size WxH --fps N` brings every part to one shape and gives a silent clip a silent track. After the run the length is compared with the cut list (C07).
 - `q video render-plan` checks the input (`--fps` 1 to 120, even size from 16, `--durations` count equal to the scene count) before it looks for a browser.
-- Each frame has a 60-second limit; on a timeout or a browser error it stops and suggests `--no-sandbox` (when running as root or in a container).
+- The first frame has a 180-second limit, because the first start of a browser reads the whole program from the disk; each later frame has 60 seconds. On a timeout or a browser error it stops and suggests `--no-sandbox` (when running as root or in a container).
 
 | Exit code | `storyboard-check`, `cutlist-check`, `srt-check` | `cut-commands` | `render-plan` |
 |---|---|---|---|

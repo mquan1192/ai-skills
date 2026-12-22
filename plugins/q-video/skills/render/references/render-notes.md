@@ -11,6 +11,7 @@
 - Looked up in this order: `--browser` (alias `--chrome`), the standard install folders (Microsoft Edge and Google Chrome under Program Files on Windows, the usual application folders on macOS, `/usr/bin` on Linux), then PATH.
 - The command always passes `--headless --disable-gpu --no-first-run` and a new temporary `--user-data-dir` (removed after the run), `--window-size`, `--hide-scrollbars`, `--force-device-scale-factor=1`, `--virtual-time-budget=600` and a rule that makes every host name fail to resolve.
 - Not found: exit code 3 and a message. Install Microsoft Edge or Google Chrome, or pass `--browser` with the path of the program. A browser that runs as root or in a container may need `--no-sandbox`.
+- Time limits: 180 s for the first frame, 60 s for each later one. The first start of a browser reads the whole program from the disk; 10 to 27 s were measured on GitHub's Linux machines, and less than 1 s for the starts after it. After the limit the run stops with exit code 1; run it once more before you change the browser.
 - A frame whose PNG size is not the window size stops the run (a browser that ignored `--window-size`).
 - One frame by hand: `BROWSER --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=1280,720 --virtual-time-budget=600 "--host-resolver-rules=MAP * ~NOTFOUND" --screenshot=f_000001.png "file:///.../scene.html?t=0.0000&frame=1&fps=30"`.
 
