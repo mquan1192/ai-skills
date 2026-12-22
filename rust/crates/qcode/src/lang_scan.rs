@@ -28,13 +28,14 @@ const SPEC: Spec = Spec::new(
         Opt::flag("beta").help("beta rules too"),
         Opt::value("max").int().help("candidates to print (default 50, 0 = all)"),
         Opt::flag("json").help("machine output"),
-        Opt::flag("lint").help("the mapped lints too: prints the command, runs it with --apply"),
-        Opt::flag("apply").help("with --lint: run the lint tool (trusted code only)"),
+        Opt::flag("lint").help("the mapped lints too: prints the commands, runs them with --apply"),
+        Opt::flag("apply").help("with --lint: run the lint tools (trusted code only)"),
         Opt::value("cargo").help("full path of cargo"),
         Opt::value("go").help("full path of go"),
+        Opt::value("staticcheck").help("full path of staticcheck (Go; without it, the one on PATH or none)"),
         Opt::value("tidy").help("full path of clang-tidy"),
         Opt::value("build-dir").help("folder of compile_commands.json"),
-        Opt::value("timeout").help("seconds for the lint tool (default 900)"),
+        Opt::value("timeout").help("seconds for one lint tool (default 900)"),
     ],
     &[Pos::many("file").help("more files (after --files)")],
 );
@@ -228,11 +229,20 @@ fn from_patch(lang: &str, root: &Path, body: &str) -> Vec<Target> {
         .collect()
 }
 
+/// Text in the encoding it was written in. The bytes of Shift_JIS can hold a backslash or a brace that is no such
+/// character, which would mislead the masks.
+pub(crate) fn readable(bytes: Vec<u8>) -> String {
+    String::from_utf8(bytes).unwrap_or_else(|e| {
+        let b = e.as_bytes();
+        qlib::enc::decode_any(b).map_or_else(|| String::from_utf8_lossy(b).into_owned(), |(s, _)| s)
+    })
+}
+
 /// The text of a target, and the lines to keep (`None` = all). `Err` = why it is not scanned.
 fn load(t: &Target, notes: &mut Vec<String>) -> Result<(String, Option<BTreeSet<usize>>), String> {
     let name = t.path.to_string_lossy();
     let bytes = std::fs::read(&t.path).map_err(|e| format!("{}: {}", t.rel, os_error_text(&e, &name)))?;
-    let src = String::from_utf8_lossy(&bytes).into_owned();
+    let src = readable(bytes);
     let Some(lines) = &t.lines else { return Ok((src, None)) };
     let now: Vec<&str> = src.split('\n').map(|l| l.trim_end_matches('\r')).collect();
     let same = |(n, s): (&usize, &String)| (now.get(n.saturating_sub(1)) == Some(&s.as_str())).then_some(*n);
@@ -246,12 +256,12 @@ fn load(t: &Target, notes: &mut Vec<String>) -> Result<(String, Option<BTreeSet<
     Ok((src, Some(keep)))
 }
 
-/// Run the mapped lints and add what they say about the targets. `Err` = the reason there is no complete result.
-fn add_lints(p: &Pack, rules: &[&Rule], job: &lint::Job, root: &Path, targets: &[(Target, Option<BTreeSet<usize>>)],
+/// Run one lint tool and add what it says about the targets. `Err` = the reason there is no complete result.
+fn add_lints(rules: &[&Rule], job: &lint::Job, root: &Path, targets: &[(Target, Option<BTreeSet<usize>>)],
     timeout: f64, hits: &mut Hits) -> Result<(), String> {
     let real = |p: &Path| fs::normcase(&fs::realpath(p).to_string_lossy());
     let wanted: BTreeMap<String, _> = targets.iter().map(|(t, keep)| (real(&t.path), (t, keep))).collect();
-    for m in lint::run(p.lang, rules, job, timeout)? {
+    for m in lint::run(rules, job, timeout)? {
         let path = if m.path.is_absolute() { m.path.clone() } else { root.join(&m.path) };
         let Some((t, keep)) = wanted.get(&real(&path)) else { continue };
         if keep.as_ref().is_none_or(|k| k.contains(&m.line)) {
@@ -259,6 +269,52 @@ fn add_lints(p: &Pack, rules: &[&Rule], job: &lint::Job, root: &Path, targets: &
         }
     }
     Ok(())
+}
+
+/// A lint command, or why there is none.
+type Job = Result<lint::Job, String>;
+
+/// The lint commands of the language, and a note when an optional one is not installed.
+fn lint_jobs(lang: &str, rules: &[&Rule], s: &Setup<'_>) -> (Vec<Job>, Option<String>) {
+    let first = lint::job(lang, rules, s);
+    let more = match &first {
+        Ok(j) if lang == "go" => lint::staticcheck_job(rules, s, &j.cwd),
+        _ => None,
+    };
+    match more {
+        Some(Ok(j)) => (vec![first, Ok(j)], None),
+        Some(Err(why)) => (vec![first], Some(why)),
+        None => (vec![first], None),
+    }
+}
+
+/// Print the commands; the exit code.
+fn dry_run(jobs: Vec<Job>, missing: Option<String>) -> i32 {
+    let jobs = match jobs.into_iter().collect::<Result<Vec<_>, _>>() {
+        Ok(jobs) => jobs,
+        Err(why) => return usage_error(&why, "run the scan without --lint, or correct the paths"),
+    };
+    let cwd = jobs.first().map_or_else(PathBuf::new, |j| j.cwd.clone());
+    let (many, them) = if jobs.len() > 1 { ("s", "them") } else { ("", "it") };
+    out::line(&format!("DRY RUN: {} lint command{many} in {}", jobs.len(), cwd.display()));
+    jobs.iter().for_each(|j| out::line(&format!("  {}", list_json(&j.argv))));
+    if let Some(why) = missing {
+        out::line(&format!("note: {why}"));
+    }
+    out::line(&format!("Next: add --apply to run {them} (trusted code only)."));
+    0
+}
+
+/// Run every job; a broken one leaves a note and the next one still runs. `false` = at least one is not complete.
+fn run_lints(rules: &[&Rule], jobs: Vec<Job>, root: &Path, read: &[(Target, Option<BTreeSet<usize>>)],
+    timeout: f64, hits: &mut Hits, notes: &mut Vec<String>) -> bool {
+    let before = notes.len();
+    for job in jobs {
+        if let Err(why) = job.and_then(|j| add_lints(rules, &j, root, read, timeout, hits)) {
+            notes.push(format!("lint not complete: {why}"));
+        }
+    }
+    notes.len() == before
 }
 
 struct Report<'a> {
@@ -343,7 +399,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let targets = match (a.value("patch"), names.is_empty()) {
         (Some(file), true) => match std::fs::read(file) {
             Ok(b) => {
-                let body = String::from_utf8_lossy(&b).into_owned();
+                let body = readable(b);
                 if !body.trim().is_empty() && patch::parse(&body).is_empty() && !body.contains("+++ /dev/null") {
                     return Ok(usage_error(
                         &format!("no changed text file in {file}"),
@@ -375,23 +431,18 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         notes.push(format!("{} skipped: it needs {since}, the project states {v}", s.code));
     }
 
-    let job = a.flag("lint").then(|| {
+    let mut jobs = Vec::new();
+    if a.flag("lint") {
         let source = |t: &&Target| !t.rel.ends_with(".h") && !t.rel.ends_with(".hpp");
         let files = targets.iter().filter(source).map(|t| t.path.clone()).collect();
-        lint::job(lang, &rules, &Setup { root, program: program(&a, lang), build_dir: a.value("build-dir"), files })
-    });
-    if let Some(job) = &job
-        && !a.flag("apply")
-    {
-        return Ok(match job {
-            Ok(j) => {
-                out::line(&format!("DRY RUN: 1 lint command in {}", j.cwd.display()));
-                out::line(&format!("  {}", list_json(&j.argv)));
-                out::line("Next: add --apply to run it (trusted code only).");
-                0
-            }
-            Err(why) => usage_error(why, "run the scan without --lint, or correct the paths"),
-        });
+        let (build_dir, staticcheck) = (a.value("build-dir"), a.value("staticcheck"));
+        let setup = Setup { root, program: program(&a, lang), staticcheck, build_dir, files };
+        let (found, missing) = lint_jobs(lang, &rules, &setup);
+        if !a.flag("apply") {
+            return Ok(dry_run(found, missing));
+        }
+        jobs = found;
+        notes.extend(missing);
     }
 
     let scanner = Scanner::new(&p, &rules)?;
@@ -417,14 +468,8 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         read.push((t, keep));
     }
     let mut incomplete = read.is_empty() && skipped > 0;
-    if let Some(job) = job
-        && !read.is_empty()
-    {
-        let done = job.and_then(|j| add_lints(&p, &rules, &j, root, &read, timeout, &mut hits));
-        if let Err(why) = done {
-            notes.push(format!("lint not complete: {why}"));
-            incomplete = true;
-        }
+    if !read.is_empty() {
+        incomplete |= !run_lints(&rules, jobs, root, &read, timeout, &mut hits, &mut notes);
     }
     let max = a.int("max").unwrap_or(50);
     let max = usize::try_from(max).ok().filter(|n| *n > 0).unwrap_or(usize::MAX);
@@ -535,6 +580,14 @@ mod tests {
         let mut l: Vec<usize> = Scanner::new(&p, &rules).unwrap().scan("src/a", src).0.iter().map(|h| h.0).collect();
         l.sort_unstable();
         l
+    }
+
+    #[test]
+    fn shift_jis_source_is_read() {
+        // the second byte of the character in the string is a backslash: read as UTF-8 it would hide the quote
+        let src = readable(b"void f() {\n  g(\"\x95\x5c\");\n  delete p;\n}\n".to_vec());
+        assert!(src.contains("g(\"表\")"), "{src}");
+        assert_eq!(lines_of("cpp", &src), [3]);
     }
 
     #[test]
@@ -652,5 +705,64 @@ mod tests {
         let argv = ["--lang", "rust", "--root", &root, "--files", "src/lib.rs", "--lint", "--apply", "--cargo", "no-such-cargo"];
         let (o, _, c) = run(&argv);
         assert!(c == 1 && o.contains("note: lint not complete: no-such-cargo not found"), "{o}");
+    }
+
+    /// A rule with both checks: the packs of `shared/rules/` need not have one.
+    fn wait_group_rule() -> Rule {
+        Rule { code: "GO-CONC-07", check: "vet:waitgroup;staticcheck:SA2000", ..pack::load("go").unwrap().rules[0] }
+    }
+
+    #[test]
+    fn staticcheck_is_a_second_command_for_go() {
+        let lab = Lab::new(&[("go.mod", "module example.com/x\n\ngo 1.21\n"), ("a.go", "package x\n")]);
+        let rule = wait_group_rule();
+        let setup = |staticcheck| Setup { root: lab.path(), program: None, staticcheck, build_dir: None, files: vec![] };
+        let (jobs, missing) = lint_jobs("go", &[&rule], &setup(Some("sc")));
+        let argv = |j: &Job| j.clone().unwrap().argv.join(" ");
+        assert_eq!(jobs.iter().map(argv).collect::<Vec<_>>(), ["go vet -json ./...", "sc -checks SA2000 -f json ./..."]);
+        assert_eq!(missing, None);
+        let (o, _, c) = crate::testing::capture(|| dry_run(jobs, None));
+        assert!(c == 0 && o.starts_with("DRY RUN: 2 lint commands in ") && o.ends_with("add --apply to run them (trusted code only).\n"), "{o}");
+        let vet_only = Rule { check: "vet:waitgroup", ..rule };
+        assert_eq!(lint_jobs("go", &[&vet_only], &setup(Some("sc"))).0.len(), 1);
+        let (jobs, missing) = lint_jobs("go", &[&rule], &setup(None));
+        assert_eq!(jobs.len(), if missing.is_some() { 1 } else { 2 });
+        let (o, _, _) = crate::testing::capture(|| dry_run(jobs, Some("staticcheck not run: x".to_owned())));
+        assert!(o.contains("\nnote: staticcheck not run: x\nNext: "), "{o}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn vet_and_staticcheck_give_one_candidate_per_place() {
+        use std::os::unix::fs::PermissionsExt;
+        let lab = Lab::new(&[
+            ("go.mod", "module example.com/x\n\ngo 1.21\n"),
+            ("a.go", "package x\n"),
+            ("go", "#!/bin/sh\nprintf '# x\\n{\\n\\t\"x\": {\\n\\t\\t\"waitgroup\": [{\"posn\": \"a.go:1:2\"}]\\n\\t}\\n}\\n'\n"),
+            (
+                "sc",
+                "#!/bin/sh\nfor n in 1 3; do echo '{\"code\":\"SA2000\",\"location\":{\"file\":\"a.go\",\"line\":'$n'},\"message\":\"m\"}'; done\nexit 1\n",
+            ),
+        ]);
+        let tool = |name: &str| {
+            let path = lab.path().join(name);
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            path.to_string_lossy().into_owned()
+        };
+        let (go, sc, rule) = (tool("go"), tool("sc"), wait_group_rule());
+        let read = [(Target { rel: "a.go".into(), path: lab.path().join("a.go"), lines: None }, None)];
+        let scan = |go: &str, sc: &str| {
+            let setup = Setup { root: lab.path(), program: Some(go), staticcheck: Some(sc), build_dir: None, files: vec![] };
+            let (mut hits, mut notes) = (Hits::new(), Vec::new());
+            let done = run_lints(&[&rule], lint_jobs("go", &[&rule], &setup).0, lab.path(), &read, 60.0, &mut hits, &mut notes);
+            let how = |h: &BTreeSet<String>| h.iter().cloned().collect::<Vec<_>>().join(", ");
+            (done, hits.iter().map(|((_, l, c), h)| format!("{c}:{l} {}", how(h))).collect::<Vec<_>>(), notes)
+        };
+        let (done, hits, notes) = scan(&go, &sc);
+        assert_eq!(hits, ["GO-CONC-07:1 staticcheck:SA2000, vet:waitgroup", "GO-CONC-07:3 staticcheck:SA2000"]);
+        assert!(done && notes.is_empty());
+        // a tool that is named but does not start is a broken lint; the other one still counts
+        let (done, hits, notes) = scan("no-such-go", &sc);
+        assert!(!done && hits.len() == 2 && notes == ["lint not complete: no-such-go not found: pass its full path"], "{notes:?}");
     }
 }

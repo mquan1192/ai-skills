@@ -1,17 +1,17 @@
-//! Port of plugins/q-video/skills/render/scripts/render_plan.py @a75a22bf85ff (RS-15).
+//! Port of plugins/q-video/skills/render/scripts/q video render-plan @a75a22bf85ff (RS-15).
 //!
 //! Plan, and with `--run` perform, "HTML scenes -> PNG frames -> MP4" with an installed Edge / Chrome (headless)
 //! and ffmpeg. Without `--run` it checks the scenes and prints the commands; it starts nothing.
 //! Exit 0 = planned / done, 1 = a scene FAIL or a command failed, 2 = bad arguments or ffmpeg missing with
 //! `--run`, 3 = no Edge or Chrome found.
 
-use super::{join, quote, read_utf8_sig};
+use super::{is_mp4, join, quote, read_utf8_sig};
 use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::proc;
 use qlib::pyjson::{self, Opts, Value};
 use qlib::re::flags::I;
-use qlib::re::StaticRe;
+use qlib::re::{Re, StaticRe};
 use qlib::{fs, num, obj, out, re_static, text};
 use std::path::Path;
 use std::time::Duration;
@@ -36,18 +36,30 @@ const SAFE: &str = "-_./:=+,@%*~&?";
 
 re_static!(
     EXTERNAL_RX,
-    r#"(?:\b(?:src|href|poster|action)\s*=\s*["']?\s*(?:https?:)?//|url\(\s*["']?\s*(?:https?:)?//|@import\s+(?:url\()?\s*["']?\s*(?:https?:)?//)"#,
+    r#"(?:\b(?:src|href|poster|action)\s*=\s*["']?\s*(?:https?:)?//|url\(\s*["']?\s*(?:https?:)?//|@import\s+(?:url\()?\s*["']?\s*(?:https?:)?//|\bsrcset\s*=\s*(?:"(?:[^"]*[\s,])?|'(?:[^']*[\s,])?)(?:https?:)?//|\b(?:fetch|import)\s*[(]\s*["'`]\s*(?:https?:)?//|\b(?:from|import)\s*["']\s*(?:https?:)?//)"#,
     I
 );
+// the target of a link is not loaded
+re_static!(LINK_TAG, r"<a\b[^>]*>", I);
 re_static!(TIME_RX, r"URLSearchParams|location\.(?:search|hash|href)", I);
 
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
-    vec![&EXTERNAL_RX, &TIME_RX]
+    vec![&EXTERNAL_RX, &LINK_TAG, &TIME_RX]
+}
+
+fn re(s: &'static StaticRe) -> Result<&'static Re, QErr> {
+    s.try_get().map_err(|e| QErr::failed(e.msg.clone()))
+}
+
+/// The scene asks the network for something when it is opened.
+fn loads_from_network(src: &str) -> Result<bool, QErr> {
+    let without_links = re(&LINK_TAG)?.sub("<a>", src, 0)?;
+    Ok(re(&EXTERNAL_RX)?.is_match(&without_links))
 }
 
 const SPEC: Spec = Spec::new(
-    "render_plan.py",
+    "q video render-plan",
     &[
         Opt::value("duration"),
         Opt::value("durations"),
@@ -76,9 +88,8 @@ fn check_scene(path: &str) -> Result<Vec<(&'static str, &'static str, String)>, 
         }
     };
     let mut out = Vec::new();
-    let ext = EXTERNAL_RX.try_get().map_err(|e| QErr::failed(e.msg.clone()))?;
-    let time = TIME_RX.try_get().map_err(|e| QErr::failed(e.msg.clone()))?;
-    if ext.search(&src).is_some() {
+    let time = re(&TIME_RX)?;
+    if loads_from_network(&src)? {
         out.push((
             "FAIL",
             "R03",
@@ -174,10 +185,19 @@ fn ffmpeg_argv(ffmpeg: &str, work: &str, fps: i64, audio: Option<&str>, out_file
         argv.push("-i".to_owned());
         argv.push(a.to_owned());
     }
-    argv.extend(["-c:v", "libx264", "-pix_fmt", "yuv420p", "-r"].map(str::to_owned));
+    // PNG is RGB: choose BT.709 for the conversion and say so in the file, or players guess and shift the colours
+    argv.extend(
+        ["-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-crf", "18"]
+            .map(str::to_owned),
+    );
+    argv.extend(["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-r"].map(str::to_owned));
     argv.push(fps.to_string());
     if audio.is_some() {
-        argv.extend(["-c:a", "aac", "-shortest"].map(str::to_owned));
+        // silence after a short sound file, so `-shortest` ends at the last picture
+        argv.extend(["-c:a", "aac", "-af", "apad", "-shortest"].map(str::to_owned));
+    }
+    if is_mp4(out_file) {
+        argv.extend(["-movflags", "+faststart"].map(str::to_owned));
     }
     argv.push(out_file.to_owned());
     argv
@@ -265,7 +285,7 @@ fn json_list(c: &[String]) -> Value {
 }
 
 fn float_arg(v: &str, name: &str) -> Result<f64, QErr> {
-    text::py_float(v).ok_or_else(|| QErr::usage(format!("render_plan.py: argument --{name}: invalid float value: '{v}'")))
+    text::py_float(v).ok_or_else(|| QErr::usage(format!("q video render-plan: argument --{name}: invalid float value: '{v}'")))
 }
 
 /// `q video render-plan …`
@@ -383,6 +403,12 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         if ffmpeg.is_none() {
             out::line("CHECK R05 ffmpeg not found; pass --ffmpeg <path> or put it on PATH (never downloaded by this script)");
         }
+        if let Some(sound) = audio {
+            out::line(&format!(
+                "sound: {sound}; the video is {:.2} s long, a shorter sound ends in silence, a longer one is cut there",
+                frames.len() as f64 / fps as f64
+            ));
+        }
     }
     if fails > 0 {
         return Ok(1);
@@ -392,6 +418,10 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     }
     if ffmpeg.is_none() {
         out::line("render_plan: --run needs ffmpeg; see CHECK R05 above");
+        return Ok(2);
+    }
+    if let Some(sound) = audio.filter(|s| !Path::new(s).is_file()) {
+        out::line(&format!("render_plan: --audio {sound} not found; nothing was rendered"));
         return Ok(2);
     }
     if Path::new(out_file).exists() {
@@ -479,10 +509,44 @@ mod tests {
     }
 
     #[test]
+    fn colours_are_tagged_and_short_sound_is_padded() {
+        let cmd = ffmpeg_argv("ffmpeg", "w", 30, Some("a.wav"), "v.mp4").join(" ");
+        assert!(cmd.contains("scale=out_color_matrix=bt709:out_range=tv,format=yuv420p"));
+        assert!(cmd.contains("-colorspace bt709 -color_primaries bt709 -color_trc bt709"));
+        assert!(cmd.contains("-af apad -shortest"));
+        assert!(cmd.ends_with("-movflags +faststart v.mp4"));
+        let silent = ffmpeg_argv("ffmpeg", "w", 30, None, "v.mkv").join(" ");
+        assert!(!silent.contains("apad") && !silent.contains("-movflags"));
+    }
+
+    #[test]
     fn external_and_time_checks() {
-        let ext = EXTERNAL_RX.get().map(|r| r.is_match("<img src=\"https://x/y.png\">"));
-        assert_eq!(ext, Some(true));
-        assert_eq!(EXTERNAL_RX.get().map(|r| r.is_match("<img src=\"a.png\">")), Some(false));
+        let loads = [
+            "<img src=\"https://x/y.png\">",
+            "<link rel=stylesheet href=//x/y.css>",
+            "<img srcset=\"a.png 1x, https://x/b.png 2x\">",
+            "<img srcset='https://x/b.png 2x'>",
+            "fetch('https://x/d.json')",
+            "fetch(`https://x/d.json`)",
+            "const m = await import(\"https://x/m.js\")",
+            "import gsap from \"https://x/gsap.js\"",
+            "import \"https://x/gsap.js\"",
+            "<a href=\"https://x/\"><img src=\"https://x/y.png\"></a>",
+        ];
+        for s in loads {
+            assert!(loads_from_network(s).unwrap(), "{s}");
+        }
+        let local = [
+            "<img src=\"a.png\">",
+            "<a href=\"https://x/docs\">docs</a>",
+            "<A class=b\n href='https://x/docs'>docs</A>",
+            "<img srcset=\"a.png 1x, img//b.png 2x\">",
+            "fetch('data.json')",
+            "<p>from https://x/ with love</p>",
+        ];
+        for s in local {
+            assert!(!loads_from_network(s).unwrap(), "{s}");
+        }
         assert_eq!(TIME_RX.get().map(|r| r.is_match("new URLSearchParams(location.search)")), Some(true));
     }
 }

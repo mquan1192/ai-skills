@@ -13,7 +13,7 @@ use qlib::{fs, obj, out, re_static, text};
 use std::collections::BTreeSet;
 use std::path::Path;
 
-const EXTS: &[&str] = &[".js", ".jsx", ".ts", ".tsx", ".mjs", ".html", ".htm"];
+const EXTS: &[&str] = &[".js", ".jsx", ".ts", ".tsx", ".mjs", ".html", ".htm", ".vue", ".svelte"];
 const SKIP_DIRS: &[&str] = &["node_modules", "dist", "build", ".git", "__pycache__"];
 
 re_static!(
@@ -28,7 +28,19 @@ re_static!(
 );
 re_static!(REGISTER, r"registerPlugin\s*\([^)]*ScrollTrigger");
 re_static!(REDUCED, r"prefers-reduced-motion|matchMedia", I);
-re_static!(CDN, r#"https?://[^\s"'<>)`]*(?:gsap|ScrollTrigger)[^\s"'<>)`]*"#, I);
+// a URL that loads code: src=, import, from, importScripts(, or an import map entry; a link to the documentation is none
+re_static!(
+    CDN,
+    r#"(?:\bsrc\s*=\s*[{]?\s*|\bfrom\s*|\bimport\s*[(]?\s*|\bimportScripts\s*[(]\s*|["'](?:gsap|ScrollTrigger)[^"'\n]*["']\s*:\s*)["'`]?(https?://[^\s"'<>)`]*(?:gsap|ScrollTrigger)[^\s"'<>)`]*)"#,
+    I
+);
+// `import { gsap, ScrollTrigger as ST } from "X"`, `import ScrollTrigger from "X"`
+re_static!(IMPORT, r#"\bimport\s+([^;"'`]*?)\s*\bfrom\s*["']([^"'\n]+)["']"#);
+re_static!(IMPORTS_GSAP, r"\b(?:gsap|ScrollTrigger)\b");
+re_static!(GSAP_MODULE, r"^(?:gsap(?:-trial)?(?:/|$)|https?:|//)");
+re_static!(SCRUB, r"\bscrub\s*:(?!\s*false\b)");
+re_static!(TIMELINE_CALL, r"\bgsap\.timeline\s*\(");
+re_static!(CHAIN, r"\s*\.\s*\w+\s*\(");
 re_static!(LATEST, r"gsap@latest", I);
 re_static!(REPEAT_INF, r"\brepeat\s*:\s*-1\b");
 re_static!(
@@ -47,13 +59,35 @@ re_static!(HOOK_BODY_ANIMATES, r"\bgsap\b|\.(?:to|from|fromTo)\s*[(]|ScrollTrigg
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
     vec![
-        &LAYOUT, &ANIMATES, &TIMELINE_VAR, &SCROLL_USE, &REGISTER, &REDUCED, &CDN, &LATEST, &REPEAT_INF, &STOPPERS,
-        &DURATION, &MARKERS, &HOOK, &CLEANUP, &SIDE_EFFECT, &IGNORE, &RULE_ID, &HOOK_BODY_ANIMATES,
+        &LAYOUT,
+        &ANIMATES,
+        &TIMELINE_VAR,
+        &SCROLL_USE,
+        &REGISTER,
+        &REDUCED,
+        &CDN,
+        &LATEST,
+        &REPEAT_INF,
+        &STOPPERS,
+        &DURATION,
+        &MARKERS,
+        &HOOK,
+        &CLEANUP,
+        &SIDE_EFFECT,
+        &IGNORE,
+        &RULE_ID,
+        &HOOK_BODY_ANIMATES,
+        &IMPORT,
+        &IMPORTS_GSAP,
+        &GSAP_MODULE,
+        &SCRUB,
+        &TIMELINE_CALL,
+        &CHAIN,
     ]
 }
 
 const SPEC: Spec = Spec::new(
-    "gsap_lint.py",
+    "q motion gsap-lint",
     &[Opt::flag("json"), Opt::value("max").int().help("most finding lines to print (default 30)")],
     &[Pos::one_or_more("paths")],
 );
@@ -155,6 +189,54 @@ fn line_of(text: &str, pos: usize) -> usize {
     text.as_bytes().get(..pos.min(text.len())).map_or(0, |h| h.iter().filter(|b| **b == b'\n').count()) + 1
 }
 
+/// Byte index after the calls chained to the one that ends at `end`: `.to(…).to(…)`.
+fn chain_end(text: &str, mut end: usize) -> Result<usize, QErr> {
+    while let Some(m) = re(&CHAIN)?.match_start(text.get(end..).unwrap_or("")) {
+        end = matching_paren(text, end + m.end() - 1);
+    }
+    Ok(end)
+}
+
+/// The byte ranges of tweens tied to the scroll position (`scrub`): there `duration` is a share of the scroll, not
+/// seconds. A scrubbed timeline takes its chained tweens and those added later through its variable along.
+fn scrubbed(text: &str, receivers: &Re) -> Result<Vec<(usize, usize)>, QErr> {
+    let has_scrub = |from: usize, to: usize| Ok::<bool, QErr>(re(&SCRUB)?.is_match(text.get(from..to).unwrap_or("")));
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    for m in receivers.find_iter(text) {
+        let end = matching_paren(text, m.end() - 1);
+        if has_scrub(m.end() - 1, end)? {
+            out.push((m.start(), end));
+        }
+    }
+    let vars = re(&TIMELINE_VAR)?.find_iter(text);
+    for m in re(&TIMELINE_CALL)?.find_iter(text) {
+        let end = matching_paren(text, m.end() - 1);
+        if !has_scrub(m.end() - 1, end)? {
+            continue;
+        }
+        out.push((m.start(), chain_end(text, end)?));
+        let Some(name) = vars.iter().find(|v| v.end() == m.end()).map(|v| v.group_str(1)) else {
+            continue;
+        };
+        for t in Re::new(&format!(r"\b{}\s*\.\s*\w+\s*\(", qlib::re::escape(name)), 0)?.find_iter(text) {
+            if t.start() > m.start() {
+                out.push((t.start(), chain_end(text, matching_paren(text, t.end() - 1))?));
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// The project module this file takes `gsap` or `ScrollTrigger` from, when there is one.
+fn shared_module(text: &str) -> Result<Option<String>, QErr> {
+    for m in re(&IMPORT)?.find_iter(text) {
+        if re(&IMPORTS_GSAP)?.is_match(m.group_str(1)) && !re(&GSAP_MODULE)?.is_match(m.group_str(2)) {
+            return Ok(Some(m.group_str(2).to_owned()));
+        }
+    }
+    Ok(None)
+}
+
 type Found = (&'static str, &'static str, usize, String);
 
 /// The findings of one source text: `(level, rule, line, message)`.
@@ -188,7 +270,11 @@ fn scan(raw: &str) -> Result<Vec<Found>, QErr> {
         }
     }
     // G07 durations
+    let by_scroll = scrubbed(text, &receivers)?;
     for m in re(&DURATION)?.find_iter(text) {
+        if by_scroll.iter().any(|(a, b)| (*a..*b).contains(&m.start())) {
+            continue;
+        }
         if text::py_float(m.group_str(1)).is_some_and(|d| d > 2.0) {
             add(
                 "CHECK",
@@ -216,11 +302,34 @@ fn scan(raw: &str) -> Result<Vec<Found>, QErr> {
     if let Some(u) = re(&SCROLL_USE)?.search(text)
         && !re(&REGISTER)?.is_match(text)
     {
-        add("FAIL", "G03", u.start(), "ScrollTrigger is used but never passed to gsap.registerPlugin(ScrollTrigger)".to_owned());
+        match shared_module(text)? {
+            Some(module) => add(
+                "CHECK",
+                "G03",
+                u.start(),
+                format!(
+                    "ScrollTrigger is not registered in this file, but gsap comes from {}; is it registered in that module?",
+                    text::repr(&module)
+                ),
+            ),
+            None => add(
+                "FAIL",
+                "G03",
+                u.start(),
+                "ScrollTrigger is used but never passed to gsap.registerPlugin(ScrollTrigger)"
+                    .to_owned(),
+            ),
+        }
     }
     // G05 CDN / latest
     for m in re(&CDN)?.find_iter(text) {
-        add("FAIL", "G05", m.start(), "gsap loaded from a URL; install the package in the project (or use the offline copy) and import it".to_owned());
+        add(
+            "FAIL",
+            "G05",
+            m.group_span(1).map_or(m.start(), |s| s.0),
+            "gsap loaded from a URL; install the package in the project (or use the offline copy) and import it"
+                .to_owned(),
+        );
     }
     for m in re(&LATEST)?.find_iter(text) {
         add("FAIL", "G05", m.start(), "gsap@latest is not a fixed version; pin the version in the lock file".to_owned());
@@ -337,12 +446,14 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let files = match collect(a.pos_all("paths")) {
         Ok(f) => f,
         Err(bad) => {
-            out::line(&format!("gsap_lint: path not found: {bad} (give a .js .jsx .ts .tsx .html file or a folder)"));
+            out::line(&format!(
+                "gsap_lint: path not found: {bad} (give a .js .jsx .ts .tsx .html .vue .svelte file or a folder)"
+            ));
             return Ok(2);
         }
     };
     if files.is_empty() {
-        out::line("gsap_lint: no .js .jsx .ts .tsx .html file found in the given paths");
+        out::line("gsap_lint: no .js .jsx .ts .tsx .html .vue .svelte file found in the given paths");
         return Ok(2);
     }
     let mut results: Vec<Hit> = Vec::new();
@@ -421,6 +532,67 @@ mod tests {
         assert!(r.contains(&"G07@1".to_owned()));
         assert!(r.contains(&"G05@2".to_owned()));
         assert!(r.contains(&"G02@1".to_owned()));
+    }
+
+    fn levels(src: &str, rule: &str) -> Vec<String> {
+        scan(src).unwrap().iter().filter(|f| f.1 == rule).map(|f| format!("{}@{}", f.0, f.2)).collect()
+    }
+
+    #[test]
+    fn a_shared_module_may_register_the_plugin() {
+        let use_it = "gsap.to('.a', { scrollTrigger: '.a' });\n";
+        for from in
+            ["import { gsap, ScrollTrigger } from \"@/lib/gsap\";\n", "import {\n  gsap,\n} from '../motion';\n"]
+        {
+            assert_eq!(levels(&format!("{from}{use_it}"), "G03").len(), 1);
+            assert!(levels(&format!("{from}{use_it}"), "G03").iter().all(|l| l.starts_with("CHECK")), "{from}");
+        }
+        for from in [
+            "import { gsap } from \"gsap\";\nimport { ScrollTrigger } from 'gsap/ScrollTrigger';\n",
+            "import React from 'react';\nimport gsap from 'gsap';\n",
+            "",
+        ] {
+            assert!(levels(&format!("{from}{use_it}"), "G03").iter().all(|l| l.starts_with("FAIL")), "{from}");
+            assert_eq!(levels(&format!("{from}{use_it}"), "G03").len(), 1);
+        }
+    }
+
+    #[test]
+    fn only_a_url_that_loads_code_is_a_cdn() {
+        let loads = [
+            "<script src=\"https://cdn.x/gsap.min.js\"></script>",
+            "import gsap from \"https://esm.x/gsap\";",
+            "import 'https://esm.x/gsap';",
+            "const g = await import(\"https://esm.x/gsap\");",
+            "s.src = 'https://cdn.x/gsap.min.js';",
+            "<script type=\"importmap\">{\"imports\": {\"gsap\": \"https://esm.x/gsap@3\"}}</script>",
+        ];
+        for s in loads {
+            assert_eq!(levels(s, "G05"), vec!["FAIL@1"], "{s}");
+        }
+        for s in ["<a href=\"https://gsap.com/docs/\">docs</a>", "const docs = \"https://gsap.com/docs/\";"] {
+            assert_eq!(levels(s, "G05"), Vec::<String>::new(), "{s}");
+        }
+    }
+
+    #[test]
+    fn duration_under_scrub_is_no_time() {
+        let quiet = [
+            "gsap.to('.a', { x: 1, duration: 9, scrollTrigger: { scrub: true } });",
+            "gsap.timeline({ scrollTrigger: { scrub: 1 } }).to('.a', { x: 1, duration: 9 }).to('.b', { x: 1, duration: 9 });",
+            "const s = gsap.timeline({ scrollTrigger: { scrub: 1 } });\ns.to('.a', { x: 1, duration: 9 })\n .to('.b', { x: 1, duration: 9 });",
+        ];
+        for s in quiet {
+            assert_eq!(levels(s, "G07"), Vec::<String>::new(), "{s}");
+        }
+        let loud = [
+            "gsap.to('.a', { x: 1, duration: 9, scrollTrigger: { scrub: false } });",
+            "gsap.to('.a', { x: 1, scrollTrigger: { scrub: true } });gsap.to('.b', { x: 1, duration: 9 });",
+            "const s = gsap.timeline({ scrollTrigger: { scrub: 1 } }); const t = gsap.timeline(); t.to('.a', { duration: 9 });",
+        ];
+        for s in loud {
+            assert_eq!(levels(s, "G07"), vec!["CHECK@1"], "{s}");
+        }
     }
 
     #[test]

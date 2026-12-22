@@ -1,4 +1,4 @@
-//! Port of plugins/q-video/skills/subtitle/scripts/srt_check.py @a75a22bf85ff (RS-15).
+//! Port of plugins/q-video/skills/subtitle/scripts/q video srt-check @a75a22bf85ff (RS-15).
 //!
 //! Read-only check of an SRT or WebVTT subtitle file. First line = result, then one line per finding
 //! `FAIL|CHECK T<nn> line <n>: <message>`. Exit 0 = no FAIL, 1 = at least one FAIL, 2 = unreadable input.
@@ -6,7 +6,7 @@
 use super::{Emit, Finding, read_utf8_sig};
 use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
-use qlib::re::StaticRe;
+use qlib::re::{Re, StaticRe};
 use qlib::{out, re_static, text};
 
 const MIN_DURATION: f64 = 1.0;
@@ -17,14 +17,41 @@ re_static!(
     TIMING_RX,
     r"^\s*((?:\d+:)?\d{1,2}:\d{2}[,.]\d{1,3})\s*-->\s*((?:\d+:)?\d{1,2}:\d{2}[,.]\d{1,3})(?:\s+.*)?$"
 );
+// WebVTT: a dot, exactly three digits after it, two digits everywhere else (hours may have more)
+re_static!(
+    VTT_TIMING_RX,
+    r"^\s*((?:\d{2,}:)?[0-5]\d:[0-5]\d\.\d{3})\s*-->\s*((?:\d{2,}:)?[0-5]\d:[0-5]\d\.\d{3})(?:\s+.*)?$"
+);
+// <i>, </v>, <v Name>, <c.red>, <font color=..>, <00:00:01.000>; `a < b` is text
+re_static!(TAG_RX, r"</?[A-Za-z][^<>]*>|</>|<\d[\d:.]*>");
+// marks that must not start a line in Japanese
+re_static!(JA_LINE_START, r"^[、。，．」』）】〉》！？ぁぃぅぇぉっゃゅょァィゥェォッャュョー]");
 
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
-    vec![&TIMING_RX]
+    vec![&TIMING_RX, &VTT_TIMING_RX, &TAG_RX, &JA_LINE_START]
+}
+
+fn re(s: &'static StaticRe) -> Result<&'static Re, QErr> {
+    s.try_get().map_err(|e| QErr::failed(e.msg.clone()))
+}
+
+/// What the viewer sees of a line: no tags; in WebVTT the character references are read too.
+fn visible(line: &str, is_vtt: bool) -> Result<String, QErr> {
+    let s = re(&TAG_RX)?.sub("", line, 0)?;
+    if !is_vtt {
+        return Ok(s);
+    }
+    Ok(s.replace("&nbsp;", "\u{a0}")
+        .replace("&lrm;", "")
+        .replace("&rlm;", "")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&amp;", "&"))
 }
 
 const SPEC: Spec = Spec::new(
-    "srt_check.py",
+    "q video srt-check",
     &[
         Opt::value("lang").choices(&["en", "ja", "vi"]),
         Opt::flag("json"),
@@ -75,11 +102,11 @@ fn is_digits(s: &str) -> bool {
 }
 
 fn parse_cues(src: &str) -> Result<(bool, Vec<Cue>, Vec<Finding>), QErr> {
-    let timing = TIMING_RX.try_get().map_err(|e| QErr::failed(e.msg.clone()))?;
     let lines: Vec<&str> = src.split('\n').collect();
     let is_vtt = lines.first().is_some_and(|l| l.trim_start_matches('\u{feff}').starts_with("WEBVTT"));
     let mut cues = Vec::new();
     let mut errors = Vec::new();
+    let timing = re(if is_vtt { &VTT_TIMING_RX } else { &TIMING_RX })?;
     let mut i = 0;
     if is_vtt {
         while lines.get(i).is_some_and(|l| !text::strip(l).is_empty()) {
@@ -111,10 +138,23 @@ fn parse_cues(src: &str) -> Result<(bool, Vec<Cue>, Vec<Finding>), QErr> {
                 "FAIL",
                 "T02",
                 t_no,
-                "timing line not readable; write 00:00:01,000 --> 00:00:03,500 (VTT: a dot before the milliseconds)".to_owned(),
+                if is_vtt {
+                    "timing line not readable; WebVTT needs 00:00:01.000 --> 00:00:03.500 (a dot, then three digits); a player drops this cue"
+                } else {
+                    "timing line not readable; write 00:00:01,000 --> 00:00:03,500 (VTT: a dot before the milliseconds)"
+                }
+                .to_owned(),
             ));
             continue;
         };
+        if !is_vtt && (m.group_str(1).contains('.') || m.group_str(2).contains('.')) {
+            errors.push(Finding::new(
+                "CHECK",
+                "T02",
+                t_no,
+                "SRT writes a comma before the milliseconds; some players do not read the dot".to_owned(),
+            ));
+        }
         let mut index = None;
         if t_at >= 1 && is_digits(text::strip(first)) {
             index = text::py_int(text::strip(first));
@@ -132,7 +172,7 @@ fn parse_cues(src: &str) -> Result<(bool, Vec<Cue>, Vec<Finding>), QErr> {
     Ok((is_vtt, cues, errors))
 }
 
-fn check(is_vtt: bool, cues: &[Cue], lang: &str) -> Vec<Finding> {
+fn check(is_vtt: bool, cues: &[Cue], lang: &str) -> Result<Vec<Finding>, QErr> {
     let mut out: Vec<Finding> = Vec::new();
     let mut prev: Option<&Cue> = None;
     for (k, cue) in cues.iter().enumerate() {
@@ -182,15 +222,24 @@ fn check(is_vtt: bool, cues: &[Cue], lang: &str) -> Vec<Finding> {
         if let Some(p) = prev
             && cue.start < p.end
         {
+            // WebVTT allows two cues at the same time (two speakers); SRT does not
             out.push(Finding::new(
-                "FAIL",
+                if is_vtt { "CHECK" } else { "FAIL" },
                 "T04",
                 at,
                 format!("cue {pos} starts at {:.3} s, before cue {} ends ({:.3} s)", cue.start, pos - 1, p.end),
             ));
         }
         prev = Some(cue);
-        let text_lines: Vec<&str> = cue.lines.iter().map(String::as_str).filter(|l| !text::strip(l).is_empty()).collect();
+        let mut text_lines: Vec<String> = Vec::new();
+        let mut line_nos: Vec<usize> = Vec::new();
+        for (j, l) in cue.lines.iter().enumerate() {
+            let seen = visible(l, is_vtt)?;
+            if !text::strip(&seen).is_empty() {
+                text_lines.push(seen);
+                line_nos.push(at + 1 + j);
+            }
+        }
         if text_lines.is_empty() {
             out.push(Finding::new("FAIL", "T06", at, format!("cue {pos} has no text")));
             continue;
@@ -203,13 +252,23 @@ fn check(is_vtt: bool, cues: &[Cue], lang: &str) -> Vec<Finding> {
                 format!("cue {pos} has {} lines, at most {MAX_LINES}; split the cue", text_lines.len()),
             ));
         }
-        for (j, l) in text_lines.iter().enumerate() {
+        for (l, no) in text_lines.iter().zip(&line_nos) {
+            if lang == "ja"
+                && let Some(m) = re(&JA_LINE_START)?.match_start(text::strip(l))
+            {
+                out.push(Finding::new(
+                    "CHECK",
+                    "T11",
+                    *no,
+                    format!("cue {pos} line starts with {}; move it to the end of the line before", m.as_str()),
+                ));
+            }
             let n = text::len(text::strip(l));
             if n > line_length(lang) {
                 out.push(Finding::new(
                     "FAIL",
                     "T08",
-                    at + 1 + j,
+                    *no,
                     format!(
                         "cue {pos} line is {n} characters, limit {} for {lang}; break the line earlier",
                         line_length(lang)
@@ -256,7 +315,7 @@ fn check(is_vtt: bool, cues: &[Cue], lang: &str) -> Vec<Finding> {
             }
         }
     }
-    out
+    Ok(out)
 }
 
 /// `q video srt-check …`
@@ -276,7 +335,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     };
     let (is_vtt, cues, errors) = parse_cues(&src)?;
     let mut findings = errors;
-    findings.extend(check(is_vtt, &cues, lang));
+    findings.extend(check(is_vtt, &cues, lang)?);
     if cues.is_empty() && findings.is_empty() {
         findings.push(Finding::new("FAIL", "T02", 1, "no cue found; is this an SRT or WebVTT file?".to_owned()));
     }
@@ -293,7 +352,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         out_file: a.value("out").filter(|s| !s.is_empty()),
         json: a.flag("json"),
         limit,
-        full_list: format!("python srt_check.py {file} --lang {lang} --out report.txt"),
+        full_list: format!("q video srt-check {file} --lang {lang} --out report.txt"),
     };
     Ok(super::emit(&e, findings))
 }
@@ -312,8 +371,63 @@ mod tests {
         let src = "1\n00:00:01,000 --> 00:00:01,500\nhi\n\n3\n00:00:03,000 --> 00:00:05,000\nok\n";
         let (vtt, cues, errs) = parse_cues(src).unwrap();
         assert!(!vtt && errs.is_empty());
-        let found: Vec<String> = check(vtt, &cues, "en").iter().map(|f| format!("{}@{}", f.code, f.line)).collect();
+        let found: Vec<String> =
+            check(vtt, &cues, "en").unwrap().iter().map(|f| format!("{}@{}", f.code, f.line)).collect();
         assert_eq!(found, vec!["T05@2".to_owned(), "T01@5".to_owned()]);
+    }
+
+    /// `LEVEL code@line` of every finding.
+    fn found(src: &str, lang: &str) -> Vec<String> {
+        let (vtt, cues, mut all) = parse_cues(src).unwrap();
+        all.extend(check(vtt, &cues, lang).unwrap());
+        all.iter().map(|f| format!("{} {}@{}", f.level, f.code, f.line)).collect()
+    }
+
+    #[test]
+    fn vtt_times_need_a_dot_and_three_digits() {
+        let vtt = |t: &str| found(&format!("WEBVTT\n\n{t}\nhello there\n"), "en");
+        for good in
+            ["00:01.000 --> 00:03.500", "00:00:01.000 --> 00:00:03.500 align:start", "100:00:01.000 --> 100:00:03.000"]
+        {
+            assert_eq!(vtt(good), Vec::<String>::new(), "{good}");
+        }
+        for bad in
+            ["00:01,000 --> 00:03,500", "00:01.000 --> 00:03,500", "00:01.0 --> 00:03.5", "0:01.000 --> 0:03.500"]
+        {
+            assert_eq!(vtt(bad), vec!["FAIL T02@3"], "{bad}");
+        }
+    }
+
+    #[test]
+    fn srt_with_a_dot_is_a_check() {
+        assert_eq!(found("1\n00:00:01.000 --> 00:00:03.500\nhello\n", "en"), vec!["CHECK T02@2"]);
+        assert_eq!(found("1\n00:00:01,000 --> 00:00:03,500\nhello\n", "en"), Vec::<String>::new());
+    }
+
+    #[test]
+    fn tags_do_not_count_as_text() {
+        let line = "<v Nguyễn Văn A><c.yellow.bg_blue>Xin chào &amp; cảm ơn bạn nhé</c></v>";
+        assert_eq!(visible(line, true).unwrap(), "Xin chào & cảm ơn bạn nhé");
+        assert_eq!(visible("a < b and c > d", false).unwrap(), "a < b and c > d");
+        assert_eq!(visible("Tom &amp; <i>Ann</i>", false).unwrap(), "Tom &amp; Ann");
+        assert_eq!(found(&format!("WEBVTT\n\n00:01.000 --> 00:03.500\n{line}\n"), "vi"), Vec::<String>::new());
+        assert_eq!(found("WEBVTT\n\n00:01.000 --> 00:03.500\n<i></i>\n", "vi"), vec!["FAIL T06@3"]);
+    }
+
+    #[test]
+    fn overlap_is_allowed_in_vtt_only() {
+        let a = "00:00:01.000 --> 00:00:04.000\nhi there\n\n";
+        let b = "00:00:03.000 --> 00:00:05.000\nyes\n";
+        assert_eq!(found(&format!("WEBVTT\n\n{a}{b}"), "en"), vec!["CHECK T04@6"]);
+        let srt = format!("1\n{a}2\n{b}").replace('.', ",");
+        assert_eq!(found(&srt, "en"), vec!["FAIL T04@6"]);
+    }
+
+    #[test]
+    fn japanese_line_start() {
+        let f = found("1\n00:00:01,000 --> 00:00:03,500\n次の行です\n。次の行です\n", "ja");
+        assert_eq!(f, vec!["CHECK T11@4"]);
+        assert_eq!(found("1\n00:00:01,000 --> 00:00:03,500\n「次の行です\nあの行です。\n", "ja"), Vec::<String>::new());
     }
 
     #[test]

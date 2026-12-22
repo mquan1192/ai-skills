@@ -16,7 +16,11 @@ const VERSION: &str = "1.0.0";
 const MAX_BYTES: usize = 1024 * 1024;
 const SCREEN_LINES: usize = 40;
 
-re_static!(K_CONCLUSION, r"conclusion|bottom line|answer|recommendation|kết luận|khuyến nghị|trả lời|結論|提案|回答", I);
+re_static!(
+    K_CONCLUSION,
+    r"conclusion|bottom line|answer|recommendation|kết luận|khuyến nghị|trả lời|^(?!.*tiếp theo).*đề xuất|結論|提案|回答",
+    I
+);
 re_static!(K_EVIDENCE, r"evidence|findings|bằng chứng|căn cứ|phát hiện|根拠|調査結果", I);
 re_static!(K_RISKS, r"risks?|caveats?|rủi ro|lưu ý|リスク|懸念", I);
 re_static!(K_UNVERIFIED, r"not verified|unverified|open points?|gaps|chưa xác minh|điểm mở|未確認|未検証", I);
@@ -33,19 +37,36 @@ re_static!(
     I
 );
 re_static!(S_PRIVATE_KEY, r"-----BEGIN [A-Z ]*PRIVATE KEY-----");
-re_static!(S_CLOUD_KEY, r"\bAKIA[0-9A-Z]{16}\b");
-re_static!(S_TOKEN, r"\b(?:ghp|gho|ghs|xox[bap])[_-][A-Za-z0-9-]{20,}");
-re_static!(S_API_KEY, r"\bsk-[A-Za-z0-9_-]{20,}");
+re_static!(S_CLOUD_KEY, concat!(edge!(), r"AKIA[0-9A-Z]{16}", end!()));
+re_static!(S_TOKEN, concat!(edge!(), r"(?:ghp|gho|ghs|xox[bap])[_-][A-Za-z0-9-]{20,}"));
+re_static!(S_GITHUB_PAT, concat!(edge!(), r"github_pat_[A-Za-z0-9_]{20,}"));
+re_static!(S_API_KEY, concat!(edge!(), r"sk-[A-Za-z0-9_-]{20,}"));
 re_static!(
     S_PASSWORD,
-    r#"(?i)\b(?:password|passwd|secret|api[_-]?key|token)\s*[:=]\s*["']?(?!\[MASKED\]|<|\*|x{3,}|your|example|changeme)[^\s"']{8,}"#
+    concat!(r#"(?i)"#, edge!(), r#"(?:password|passwd|secret|api[_-]?key|token)\s*[:=]\s*["']?(?!\[MASKED\]|<|\*|x{3,}|your|example|changeme)[^\s"']{8,}"#)
 );
 
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
     vec![
-        &K_CONCLUSION, &K_EVIDENCE, &K_RISKS, &K_UNVERIFIED, &K_NEXT, &K_SOURCES, &HEADING_RX, &CITE_RX, &DEF_RX,
-        &BULLET_RX, &LABEL_RX, &DATE_RX, &S_PRIVATE_KEY, &S_CLOUD_KEY, &S_TOKEN, &S_API_KEY, &S_PASSWORD,
+        &K_CONCLUSION,
+        &K_EVIDENCE,
+        &K_RISKS,
+        &K_UNVERIFIED,
+        &K_NEXT,
+        &K_SOURCES,
+        &HEADING_RX,
+        &CITE_RX,
+        &DEF_RX,
+        &BULLET_RX,
+        &LABEL_RX,
+        &DATE_RX,
+        &S_PRIVATE_KEY,
+        &S_CLOUD_KEY,
+        &S_TOKEN,
+        &S_GITHUB_PAT,
+        &S_API_KEY,
+        &S_PASSWORD,
     ]
 }
 
@@ -62,18 +83,19 @@ fn kinds() -> [(&'static str, &'static StaticRe); 6] {
 }
 
 /// `(label, pattern)` of the secret shapes.
-fn secrets() -> [(&'static str, &'static StaticRe); 5] {
+fn secrets() -> [(&'static str, &'static StaticRe); 6] {
     [
         ("private key header", &S_PRIVATE_KEY),
         ("cloud key id", &S_CLOUD_KEY),
         ("token prefix", &S_TOKEN),
+        ("token prefix", &S_GITHUB_PAT),
         ("api key prefix", &S_API_KEY),
         ("assigned password", &S_PASSWORD),
     ]
 }
 
 const SPEC: Spec = Spec::new(
-    "brief_check.py",
+    "q research brief-check",
     &[Opt::flag("json"), Opt::flag("strict"), Opt::value("max-words").int()],
     &[Pos::one("file")],
 );
@@ -404,6 +426,26 @@ mod tests {
         let (items, stats) = check(GOOD, 450).unwrap();
         assert!(items.is_empty(), "{:?}", items.iter().map(|i| i.code).collect::<Vec<_>>());
         assert_eq!((stats.sources, stats.citations, stats.sections), (1, 1, 6));
+    }
+
+    #[test]
+    fn vietnamese_and_japanese_proposal_is_a_conclusion() {
+        for title in ["Đề xuất", "ĐỀ XUẤT cho quý 3", "提案"] {
+            assert_eq!(classify(title).unwrap(), Some("conclusion"), "{title}");
+            let (items, _) = check(&GOOD.replace("Conclusion", title), 450).unwrap();
+            assert!(items.is_empty(), "{title}");
+        }
+        for title in ["Bước tiếp theo", "Đề xuất bước tiếp theo", "Bước tiếp theo đề xuất"] {
+            assert_eq!(classify(title).unwrap(), Some("next"), "{title}");
+        }
+    }
+
+    #[test]
+    fn fine_grained_github_token_is_a_secret() {
+        let token = format!("github{}{}", "_pat_", "a1B2".repeat(8));
+        let (items, _) = check(&format!("{GOOD}\nkey {token}\n"), 450).unwrap();
+        assert_eq!(items.iter().map(|i| i.code).collect::<Vec<_>>(), vec!["BC12"]);
+        assert!(items.iter().all(|i| !i.message.contains(&token)));
     }
 
     #[test]

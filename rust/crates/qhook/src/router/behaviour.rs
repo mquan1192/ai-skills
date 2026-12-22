@@ -289,6 +289,7 @@ fn every_line_fits_in_200_characters() {
         ("k", "1200"),
         ("name", "Rust"),
         ("lang", "rust"),
+        ("groups", "OWN|API|ERR|ASYNC|UNSAFE|PERF|PROJ|TEST"),
         ("names", "kb-first, debug"),
         ("on", "10"),
         ("total", "12"),

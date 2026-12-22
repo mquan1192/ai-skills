@@ -1,5 +1,6 @@
-//! `q code cpp-check`: compile the C++ files of `compile_commands.json` with warnings (syntax only, nothing is written),
-//! then run clang-tidy on them. New in 4.0.0, no Python source. Dry run unless `--apply`.
+//! `q code cpp-check`: compile the C++ files of `compile_commands.json` with warnings, then run clang-tidy on them.
+//! Nothing is written to the project. GCC finds uninitialised reads and returned local addresses only in an optimised
+//! compile, so it writes an object file to a temporary folder; Clang and MSVC check the syntax only. New in 4.0.0, no Python source. Dry run unless `--apply`.
 
 use crate::go_check::{Step, cap, float_opt, list_json, pick_steps, report_steps, required, run_piped, spawn_error_text, usage_error};
 use crate::lang_detect::{compiler_names, find_program};
@@ -80,13 +81,26 @@ fn is_msvc(program: &str) -> bool {
     ["cl", "clang-cl"].contains(&name.strip_suffix(".exe").unwrap_or(&name))
 }
 
-/// The command of an entry as a syntax check: no output file, warnings on.
-fn syntax_only(argv: &[String], cxx: Option<&str>) -> Vec<String> {
+/// Stands for the object file in a temporary folder.
+const OBJECT: &str = "<temporary file>";
+
+/// Clang by its name (`clang++-18`). `c++` may be either one: the optimised compile is right for both.
+fn is_clang(program: &str) -> bool {
+    program.rsplit(['/', '\\']).next().unwrap_or(program).to_lowercase().contains("clang")
+}
+
+/// The command of an entry as a check: warnings on, no output file in the project.
+fn check_command(argv: &[String], cxx: Option<&str>) -> Vec<String> {
     let program = cxx.or(argv.first().map(String::as_str)).unwrap_or("c++").to_owned();
     let msvc = is_msvc(&program);
     let mut words = vec![program];
     // clang and gcc give the last word to a `-Wno-…` of the project, so the added flags come first
-    let extra: &[&str] = if msvc { &["/nologo", "/W4", "/Zs"] } else { &["-Wall", "-Wextra", "-fsyntax-only"] };
+    let full = !msvc && !is_clang(words.first().map_or("", String::as_str));
+    let extra: &[&str] = match (msvc, full) {
+        (true, _) => &["/nologo", "/W4", "/Zs"],
+        (_, true) => &["-Wall", "-Wextra", "-O2", "-c", "-o", OBJECT],
+        _ => &["-Wall", "-Wextra", "-fsyntax-only"],
+    };
     words.extend(extra.iter().map(|w| (*w).to_owned()));
     let mut skip = false;
     for w in argv.iter().skip(1) {
@@ -98,7 +112,9 @@ fn syntax_only(argv: &[String], cxx: Option<&str>) -> Vec<String> {
                 || ["/Fo", "-Fo", "/Fd", "-Fd", "/W4"].iter().any(|p| w.starts_with(p))
         } else {
             skip = ["-o", "-MF", "-MT", "-MQ"].contains(&w.as_str());
-            skip || ["-c", "-MD", "-MMD", "-MP"].contains(&w.as_str())
+            // `-O0` of a debug build would win over `-O2`; with `-flto` the warnings come at link time
+            let weaker = full && (w.starts_with("-O") || w.starts_with("-flto") || w.starts_with("-save-temps"));
+            skip || weaker || ["-c", "-MD", "-MMD", "-MP", "-fsyntax-only"].contains(&w.as_str())
         };
         if !drop {
             words.push(w.clone());
@@ -149,13 +165,14 @@ struct Job {
 }
 
 /// Run every command of one step; the step fails on a bad exit code or on any warning.
-fn run_step(step: &'static str, jobs: &[Job], timeout: f64) -> Result<Step, String> {
+fn run_step(step: &'static str, jobs: &[Job], object: &str, timeout: f64) -> Result<Step, String> {
     let mut tail: Vec<String> = Vec::new();
     let mut exit = 0;
     let mut bad = 0;
     for j in jobs {
         let program = j.argv.first().map_or("", String::as_str);
-        let (code, body) = match run_piped(&j.argv, Some(&j.dir.to_string_lossy()), &[], None, true, timeout) {
+        let argv: Vec<String> = j.argv.iter().map(|w| if w == OBJECT { object.to_owned() } else { w.clone() }).collect();
+        let (code, body) = match run_piped(&argv, Some(&j.dir.to_string_lossy()), &[], None, true, timeout) {
             Ok((Some(code), data)) => (code, String::from_utf8_lossy(&data).into_owned()),
             Ok((None, _)) => (-1, format!("error: timeout after {} s", text::py_str_f64(timeout))),
             Err(e) => return Err(format!("cannot start {program}: {}", spawn_error_text(&e, program))),
@@ -179,7 +196,7 @@ fn run_step(step: &'static str, jobs: &[Job], timeout: f64) -> Result<Step, Stri
     if bad > 0 {
         tail.push(format!("{bad} of {} file(s) with a warning or an error", jobs.len()));
     }
-    Ok(Step { step, exit, ok: bad == 0, tail })
+    Ok(Step::new(step, exit, bad == 0, tail))
 }
 
 /// `q code cpp-check --project DIR …`
@@ -249,7 +266,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let mut plan: Vec<(&'static str, Vec<Job>)> = Vec::new();
     for step in steps {
         let jobs = match (step, &tidy) {
-            ("compile", _) => list.iter().map(|e| Job { argv: syntax_only(&e.argv, cxx.as_deref()), dir: e.dir.clone() }).collect(),
+            ("compile", _) => list.iter().map(|e| Job { argv: check_command(&e.argv, cxx.as_deref()), dir: e.dir.clone() }).collect(),
             (_, Some(t)) => {
                 let mut head = vec![t.to_string_lossy().into_owned(), "-p".to_owned()];
                 head.extend([fs::abspath(&db).to_string_lossy().into_owned(), "--quiet".to_owned()]);
@@ -296,15 +313,22 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         out::line("Next: add --apply to run them.");
         return Ok(0);
     }
+    let temp = fs::temp_dir("q-cpp-")?;
+    let object = temp.join("a.o").to_string_lossy().into_owned();
     let mut results = Vec::new();
+    let mut broken = None;
     for (step, jobs) in &plan {
-        match run_step(step, jobs, timeout) {
+        match run_step(step, jobs, &object, timeout) {
             Ok(r) => results.push(r),
-            Err(why) => return Ok(usage_error(&why, "check the --cxx / --tidy path")),
+            Err(why) => broken = Some(why),
         }
-        if results.last().is_some_and(|r| !r.ok) {
+        if broken.is_some() || results.last().is_some_and(|r| !r.ok) {
             break;
         }
+    }
+    let _ = std::fs::remove_dir_all(&temp);
+    if let Some(why) = broken {
+        return Ok(usage_error(&why, "check the --cxx / --tidy path"));
     }
     let code = report_steps(&results, json, "--files for one file", |step| {
         format!("Fix: correct the first message, then run `{PROG} --project {project} --steps {step} --apply`.")
@@ -339,12 +363,16 @@ mod tests {
     }
 
     #[test]
-    fn a_syntax_check_writes_nothing() {
-        let v = syntax_only(&words("g++ -Iinc -MD -MF a.d -MT a.o -std=c++17 -o a.o -c a.cpp"), None);
-        assert_eq!(v, words("g++ -Wall -Wextra -fsyntax-only -Iinc -std=c++17 a.cpp"));
-        let v = syntax_only(&words("cl.exe /nologo /std:c++17 /Foa.obj /Fdx.pdb -c a.cpp"), None);
+    fn a_check_writes_nothing_to_the_project() {
+        let entry = "-Iinc -MD -MF a.d -MT a.o -std=c++17 -O0 -o a.o -c a.cpp";
+        let v = check_command(&words(&format!("g++ {entry}")), None);
+        let head = ["g++", "-Wall", "-Wextra", "-O2", "-c", "-o", OBJECT, "-Iinc", "-std=c++17", "a.cpp"];
+        assert_eq!(v, head);
+        let v = check_command(&words(&format!("/usr/bin/clang++-18 {entry}")), None);
+        assert_eq!(v, words("/usr/bin/clang++-18 -Wall -Wextra -fsyntax-only -Iinc -std=c++17 -O0 a.cpp"));
+        let v = check_command(&words("cl.exe /nologo /std:c++17 /Foa.obj /Fdx.pdb -c a.cpp"), None);
         assert_eq!(v, words("cl.exe /nologo /W4 /Zs /nologo /std:c++17 a.cpp"));
-        assert_eq!(syntax_only(&words("cl.exe -c a.cpp"), Some("clang++"))[0], "clang++");
+        assert_eq!(check_command(&words("cl.exe -c a.cpp"), Some("clang++"))[0], "clang++");
     }
 
     fn project(body: &str) -> Lab {
@@ -366,7 +394,7 @@ mod tests {
         assert_eq!((e.as_str(), c), ("", 0));
         let v = pyjson::loads(&o).unwrap();
         assert_eq!((v["files"].as_i64(), v["commands"].as_array().unwrap().len()), (Some(1), 2));
-        assert_eq!(v["commands"][0]["command"][3], "-fsyntax-only");
+        assert_eq!(v["commands"][0]["command"][3], "-O2");
         let checks = v["commands"][1]["command"][4].as_str().unwrap();
         assert!(checks.starts_with("--checks=-*,") && checks.contains("bugprone-use-after-move"), "{checks}");
         // the project's own settings win over the checks of the pack
@@ -411,5 +439,8 @@ mod tests {
         assert_eq!((o.as_str(), c), ("PASS: compile ok\n", 0));
         let (o, _, c) = check("int a() { int unused_one = 1; return 0; }\n");
         assert!(c == 1 && o.starts_with("FAIL: compile FAILED\n") && o.contains("unused_one") && o.contains("1 of 1 file(s)"), "{o}");
+        // CPP-CORE-01: GCC sees it only with optimisation, Clang always
+        let (o, _, c) = check("int g(int n) { int s; for (int i = 0; i < n; ++i) { s += i; } return s; }\n");
+        assert!(c == 1 && o.contains("ninitialized"), "{o}");
     }
 }

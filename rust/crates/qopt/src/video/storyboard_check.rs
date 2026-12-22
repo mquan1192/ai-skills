@@ -1,4 +1,4 @@
-//! Port of plugins/q-video/skills/script/scripts/storyboard_check.py @a75a22bf85ff (RS-15).
+//! Port of plugins/q-video/skills/script/scripts/q video storyboard-check @a75a22bf85ff (RS-15).
 //!
 //! Read-only check of a video storyboard written in Markdown. Findings `FAIL|CHECK S<nn> line <n>: <message>`.
 //! Exit 0 = no FAIL, 1 = at least one FAIL, 2 = unreadable input.
@@ -23,8 +23,8 @@ const NO_NARRATION: &[&str] = &["no narration", "none", "không lời", "không 
 const TOLERANCE_FAIL: f64 = 0.10;
 const TOLERANCE_CHECK: f64 = 0.05;
 
-re_static!(SCENE_RX, r"^#{1,6}\s*(?:scene|cảnh|canh|シーン)\s*(\d+)\b", I);
-re_static!(TIME_COLON, r"^(\d+):(\d{1,2})(?::(\d{1,2}))?(?:\.\d+)?$");
+re_static!(SCENE_RX, r"^#{1,6}\s*(?:scene|cảnh|canh|シーン)\s*(\d+)", I); // no `\b`: 「シーン1導入」 has no word end
+re_static!(TIME_COLON, r"^(\d+):(\d{1,2})(?::(\d{1,2}))?(\.\d+)?$");
 re_static!(TIME_SECS, r"^(\d+(?:\.\d+)?)\s*(?:s|sec|secs|seconds?|giây|秒)?$");
 re_static!(FIELD_LEAD, r"^[\s>*\-]+");
 re_static!(FIELD_RX, r"^\**([^:：*]{1,40}?)\**\s*[:：]\**\s*(.*)$");
@@ -36,7 +36,7 @@ pub fn statics() -> Vec<&'static StaticRe> {
 }
 
 const SPEC: Spec = Spec::new(
-    "storyboard_check.py",
+    "q video storyboard-check",
     &[Opt::value("lang").choices(&["en", "ja", "vi"]), Opt::value("target"), Opt::flag("json"), Opt::value("out"), Opt::value("limit").int()],
     &[Pos::one("file")],
 );
@@ -76,7 +76,7 @@ fn parse_time(s: &str) -> Result<Option<f64>, QErr> {
             Some(c) => a * 3600 + b * 60 + text::py_int(c).unwrap_or(0),
             None => a * 60 + b,
         };
-        return Ok(Some(secs as f64));
+        return Ok(Some(secs as f64 + text::py_float(m.group_str(4)).unwrap_or(0.0)));
     }
     Ok(re(&TIME_SECS)?.search(&t).and_then(|m| text::py_float(m.group_str(1))))
 }
@@ -106,6 +106,8 @@ struct Scene {
 #[derive(Default)]
 struct Head {
     target: Option<f64>,
+    /// The text after `Target:` when it is not a time.
+    bad_target: Option<String>,
     language: Option<String>,
     target_line: usize,
 }
@@ -136,6 +138,7 @@ fn parse(src: &str) -> Result<(Head, Vec<Scene>), QErr> {
         let Some(cur) = scenes.last_mut() else {
             if field == "target" {
                 head.target = parse_time(&value)?;
+                head.bad_target = if head.target.is_none() { Some(value) } else { None };
                 head.target_line = n;
             } else if field == "language" {
                 head.language = Some(text::slice(&value.to_lowercase(), 0, Some(2)).to_owned());
@@ -171,6 +174,17 @@ fn narration_seconds(s: &str, lang: &str) -> Result<f64, QErr> {
 
 fn check(head: &Head, scenes: &[Scene], lang: &str, target: Option<f64>) -> Result<Vec<Finding>, QErr> {
     let mut out: Vec<Finding> = Vec::new();
+    if let Some(bad) = head.bad_target.as_deref().filter(|_| target.is_none()) {
+        out.push(Finding::new(
+            "FAIL",
+            "S02",
+            head.target_line,
+            format!(
+                "unreadable target {}, the total length was not checked; write 'Target: 60s' or '1:00'",
+                text::repr(bad)
+            ),
+        ));
+    }
     if scenes.is_empty() {
         out.push(Finding::new("FAIL", "S04", 1, "no scene found; start each scene with a heading such as '## Scene 1'".to_owned()));
         return Ok(out);
@@ -270,7 +284,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         Some(v) => match text::py_float(v) {
             Some(x) => Some(x),
             None => {
-                return Err(QErr::usage(format!("storyboard_check.py: argument --target: invalid float value: '{v}'")));
+                return Err(QErr::usage(format!("q video storyboard-check: argument --target: invalid float value: '{v}'")));
             }
         },
     };
@@ -302,7 +316,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         out_file: a.value("out").filter(|s| !s.is_empty()),
         json: a.flag("json"),
         limit,
-        full_list: format!("python storyboard_check.py {file} --out report.txt"),
+        full_list: format!("q video storyboard-check {file} --out report.txt"),
     };
     Ok(super::emit(&e, findings))
 }
@@ -322,7 +336,30 @@ mod tests {
         assert_eq!(parse_time("0:08").unwrap(), Some(8.0));
         assert_eq!(parse_time("1:05:03").unwrap(), Some(3903.0));
         assert_eq!(parse_time("8.5 giây").unwrap(), Some(8.5));
+        assert_eq!(parse_time("0:08.5").unwrap(), Some(8.5));
+        assert_eq!(parse_time("1:00:01.25").unwrap(), Some(3601.25));
         assert_eq!(parse_time("soon").unwrap(), None);
+    }
+
+    #[test]
+    fn unreadable_target_fails() {
+        let src = "Language: vi\nTarget: 1 phút\n\n## Cảnh 1\nDuration: 8s\nNarration: Xin chào các bạn\n";
+        let (head, scenes) = parse(src).unwrap();
+        let codes = |target| {
+            check(&head, &scenes, "vi", target)
+                .unwrap()
+                .iter()
+                .map(|x| format!("{}@{}", x.code, x.line))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(codes(head.target), vec!["S02@2"]);
+        assert_eq!(codes(Some(8.0)), Vec::<String>::new(), "--target replaces the line");
+    }
+
+    #[test]
+    fn japanese_heading_without_a_space() {
+        let (_, scenes) = parse("## シーン1導入\n尺: 8秒\n## シーン12：まとめ\n尺: 8秒\n").unwrap();
+        assert_eq!(scenes.iter().map(|s| s.no).collect::<Vec<_>>(), vec![1, 12]);
     }
 
     #[test]
