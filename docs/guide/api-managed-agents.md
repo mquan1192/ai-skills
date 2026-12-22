@@ -22,7 +22,7 @@ Lệnh: `python .workflow/scripts/agents/ma_run.py <lệnh> <ID>`. File kết qu
 | 4. Đặt khóa | Người duyệt tự làm (dưới bảng) | Không | |
 | 5. Chạy | `ma_run.py run <ID> --approved-usd <số tiền đã duyệt>` | Có | Phiên chạy tới khi xong, chạm hạn mức chi hoặc hết giờ |
 
-Ước lượng là mức trần: mỗi lượt được tính như đọc lại toàn bộ ngữ cảnh, không trừ giảm giá cache. Mặc định 20 lượt, 2.000 token ra mỗi lượt. Ví dụ: việc mẫu `SAMPLE-1` (Opus 5.5, 1 giờ) ước lượng 3,07 USD. Bảng giá nằm ở `.workflow/prices.json` (phí phiên 0,08 USD mỗi giờ; giảm giá batch không áp dụng).
+Ước lượng là mức trần: mỗi lượt được tính như đọc lại toàn bộ ngữ cảnh, không trừ giảm giá cache. Mặc định 20 lượt, 2.000 token ra mỗi lượt. Ví dụ: việc mẫu `SAMPLE-1` (Opus 5.6, 1 giờ) ước lượng 3,07 USD. Bảng giá nằm ở `.workflow/prices.json` (phí phiên 0,08 USD mỗi giờ; giảm giá batch không áp dụng).
 
 **Đặt khóa (bước 4), chỉ người duyệt làm:**
 

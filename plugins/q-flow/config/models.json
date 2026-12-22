@@ -1,6 +1,6 @@
 {
   "_note": "Model table of the tier picker (scripts/cardflow/tiers.py). The installer copies it to tiers.table (.workflow/models.json). alias = tier name used in tasks; id = model ID; efforts = efforts the model accepts (an asked effort is lowered to the highest one listed). Updated with each Q Kit release, never over the network; doctor warns when checked_at is older than tiers.max_age_days.",
-  "checked_at": "2026-12-18",
+  "checked_at": "2026-12-22",
   "models": [
     {
       "alias": "fable",
@@ -15,7 +15,7 @@
     },
     {
       "alias": "opus",
-      "id": "claude-opus-5-5",
+      "id": "claude-opus-5-6",
       "efforts": [
         "low",
         "medium",
@@ -26,11 +26,13 @@
     },
     {
       "alias": "sonnet",
-      "id": "claude-sonnet-5-5",
+      "id": "claude-sonnet-5-6",
       "efforts": [
         "low",
         "medium",
-        "high"
+        "high",
+        "xhigh",
+        "max"
       ]
     },
     {
@@ -39,7 +41,9 @@
       "efforts": [
         "low",
         "medium",
-        "high"
+        "high",
+        "xhigh",
+        "max"
       ]
     }
   ]

@@ -56,4 +56,4 @@ Exit code 1, every missing point named on one line:
 The installer copies the agent template to `.workflow/agents/agent.json` and the price table to
 `.workflow/prices.json`. Edit the project copies (`tier`, `effort`, `system`, tools; prices), never the plugin's.
 `--agent` and `--prices` point to other files. The endpoints and the beta version in the program were checked against
-the documentation on 2026-12-18; check them and the prices again before the first real run: the API is in beta.
+the documentation on 2026-12-22; check them and the prices again before the first real run: the API is in beta.

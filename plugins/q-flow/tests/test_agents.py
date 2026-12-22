@@ -199,9 +199,9 @@ class Plan(Base):
                          ["/v1/environments", "/v1/agents", "/v1/sessions", "/v1/sessions/{session_id}/events"])
         self.assertEqual(plan["sessions"], 1, "one task = one session (CHOICE-8)")
         # SAMPLE-1: complete spec, no automatic check -> rule 6, default tier opus, effort medium
-        self.assertEqual((plan["tier"], plan["effort"], plan["model"]), ("opus", "medium", "claude-opus-5-5"))
+        self.assertEqual((plan["tier"], plan["effort"], plan["model"]), ("opus", "medium", "claude-opus-5-6"))
         agent = plan["requests"][1]["body"]
-        self.assertEqual(agent["model"], {"id": "claude-opus-5-5", "effort": "medium"})
+        self.assertEqual(agent["model"], {"id": "claude-opus-5-6", "effort": "medium"})
         web = dict((c["name"], c["enabled"]) for c in agent["tools"][0]["configs"])
         self.assertEqual(web, {"web_fetch": False, "web_search": False})
         session = plan["requests"][2]["body"]
@@ -279,15 +279,15 @@ class Estimate(Base):
 
     def test_shipped_price_table(self):
         data = rj(PRICES)
-        self.assertEqual(data["checked_at"], "2026-12-18")
+        self.assertEqual(data["checked_at"], "2026-12-22")
         self.assertEqual(data["session_hour_usd"], 0.08)
         self.assertIs(data["batch_applies"], False)
-        want = {"claude-fable-5-2": (8, 40), "claude-opus-5-5": (4, 20), "claude-sonnet-5-5": (2, 10),
-                "claude-haiku-5-5": (0.10, 0.50)}
+        want = {"claude-fable-5-2": (8, 40), "claude-opus-5-6": (4, 20), "claude-sonnet-5-6": (2, 10),
+                "claude-haiku-5-5": (0.10, 0.50), "claude-opus-5-5": (4, 20), "claude-sonnet-5-5": (2, 10)}
         got = dict((k, (v["input_per_mtok"], v["output_per_mtok"])) for k, v in data["models"].items())
         self.assertEqual(got, want)
         models = rj(os.path.join(PLUGIN, "config", "models.json"))["models"]
-        self.assertEqual(sorted(m["id"] for m in models), sorted(want), "every model of the tier table has a price")
+        self.assertLessEqual(set(m["id"] for m in models), set(want), "every model of the tier table has a price")
 
     def test_cli_table_and_file(self):
         p = self.project()
@@ -483,7 +483,7 @@ class GateScan(Base):
     def test_api_json_has_no_value_fields(self):
         data = rj(os.path.join(SCRIPTS, "agents", "api.json"))
         self.assertEqual(data["beta"], "managed-agents-2026-04-01")
-        self.assertEqual(data["checked_at"], "2026-12-18")
+        self.assertEqual(data["checked_at"], "2026-12-22")
         self.assertFalse([k for k in data if "key" in k.lower() and k != "_note"])
 
 
