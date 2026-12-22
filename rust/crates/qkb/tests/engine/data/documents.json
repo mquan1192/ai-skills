@@ -1,0 +1,13 @@
+{
+ "docs/auth.md": "﻿---\ntitle: Authentication\nstatus: active\nauthority: approved\nowner: Product\nqkb_entities: [{\"type\":\"SERVICE\",\"name\":\"UserService\"}]\n---\n# Authentication\nUserService owns authentication and user management.\n## Audit workflow\nDeleting a user requires an audit event. Xóa người dùng phải ghi lịch sử.\n認証サービスは監査ログを保存します。\n[Audit](audit.md#events) and `src/users.py`.\n| Action | Rule |\n| --- | --- |\n| Delete | Audit required |\n```python\n# Not a document heading\n## Also not a heading\nprint(\"untrusted; never execute\")\n```\n### Constraints\nPreserve audit history.\n",
+ "docs/audit.md": "---\ntitle: AuditLogging\nqkb_entities: [{\"type\":\"SERVICE\",\"name\":\"AuditLogging\"}]\n---\n# AuditLogging\nAudit service records data changes.\n## Events\nAudit events persist in the audit_events database table.\nDo not discard deletion history.\n",
+ "docs/legacy.md": "# Old policy\nLegacy audit policy is retained as history.\n",
+ "docs/decision.md": "---\nstatus: active\nsupersedes: legacy.md\n---\n# ADR-002\nADR-002 supersedes the old audit policy.\n",
+ "docs/second/auth.md": "# Authentication\nSecondary domain authentication with a separate identity provider.\n",
+ "docs/api.md": "# User API\n## Delete endpoint\nDELETE /users writes to the audit_events database table via UserService.\nSee [workflow](auth.md#audit-workflow).\n",
+ "docs/requirements.md": "# REQ-USER-01\n## Implementation\nUser deletion requires audit; implementation source is `../src/users.py`.\nSee [Authentication](auth.md).\n",
+ "docs/conflict.md": "# Known conflict\n## Audit mismatch\nDocumentation requires audit on deletion. Fixture implementation currently returns without writing an event.\nVerify the implementation before changing approved requirements.\n",
+ "src/audit.py": "def record(event):\n    return event\n",
+ "src/users.py": "from audit import record\n\nclass UserService:\n    def delete_user(self, user_id):\n        return user_id\n",
+ "src/client.ts": "export function login() { return \"ok\"; }\n"
+}
