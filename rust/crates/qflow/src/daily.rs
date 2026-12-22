@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/scripts/cardflow/daily.py @f909e9119c2f (RS-07).
+//! Port of plugins/q-flow/scripts/cardflow/daily.py @f909e9119c2f.
 //!
 //! `q flow daily`: a one-day work report built only from the project's own records:
 //!   step log   `<paths.process_log>/steps/*.jsonl`   events of that day (start / end / wait / resume)

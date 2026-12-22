@@ -1,4 +1,4 @@
-//! Port of shared/aiskills/installer_core.py @8a0e83738692 (RS-06): install record, backup, rollback,
+//! Port of shared/aiskills/installer_core.py @8a0e83738692: install record, backup, rollback,
 //! settings merge.
 //!
 //! Rules kept from the Python core: dry run first (`plan_*` never writes); back up first, write after; `rollback`
@@ -7,7 +7,7 @@
 //! text blocks are touched; the same install twice = nothing to do; `apply` first checks that the disk is still as
 //! the dry run saw it.
 //!
-//! New in 4.0.0 (Rust): a hook entry is also recognised by `hook <name>` (NOTES-RS-06 § 2), its record key keeps the
+//! New in 4.0.0 (Rust): a hook entry is also recognised by `hook <name>`, its record key keeps the
 //! old script name so an upgrade reads as `update`; the folder `.claude/qkit/bin/` is shared by the packages
 //! (`SHARED`), so one package never removes or downgrades what another one still lists.
 
@@ -1406,7 +1406,7 @@ fn object<const N: usize>(rows: [(&str, Value); N]) -> Value {
 }
 
 /// Linux: run bit of the copied binaries of a `bin/` folder; no unpack or copy step is trusted with it
-/// (04-crate-contracts § 7).
+///.
 #[cfg(unix)]
 pub fn set_run_bits(bin: &Path) -> Res<()> {
     use std::os::unix::fs::PermissionsExt;

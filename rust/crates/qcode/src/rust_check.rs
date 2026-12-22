@@ -1,4 +1,4 @@
-//! Port of plugins/q-code/skills/rust/scripts/rust_check.py @4f56cabb3d8b (RS-12).
+//! Port of plugins/q-code/skills/rust/scripts/rust_check.py @4f56cabb3d8b.
 //!
 //! cargo fmt / check / clippy / test in a fixed order, `--offline`; dry run unless `--apply`. Differs from the script on
 //! purpose: every member of a workspace is checked, rustup installs nothing, and a build that fails shows its first

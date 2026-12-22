@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/setup/migrate_v3.py @15209a6ded84 (RS-06): move a flow config (`workflow.config.json`)
+//! Port of plugins/q-flow/setup/migrate_v3.py @15209a6ded84: move a flow config (`workflow.config.json`)
 //! from schema 2 to schema 3. Pure functions on JSON objects. Schema 1 keys are first moved by `flow::map_legacy`;
 //! `map_v3` then applies this table:
 //!

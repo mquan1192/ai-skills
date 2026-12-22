@@ -1,4 +1,4 @@
-//! Port of tools/tag_check.py @c3706fba0507 (RS-16): a release tag names the version the repository holds.
+//! Port of tools/tag_check.py @c3706fba0507: a release tag names the version the repository holds.
 //!
 //! Tags read: every `--tag`; else, in a CI tag build, `$GITHUB_REF_NAME`; else, in a git clone, the tags on HEAD.
 //! - `v<x.y.z>`: the bundle, equals `metadata.version` of marketplace.json

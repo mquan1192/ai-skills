@@ -1,4 +1,4 @@
-//! Port of plugins/q-design/skills/web/scripts/contrast_gate.py (RS-13).
+//! Port of plugins/q-design/skills/web/scripts/contrast_gate.py.
 //!
 //! Checks configured semantic sRGB pairs and composites against their minimum contrast ratio.
 //! Exit code: 0 = PASS, 1 = a pair is below its minimum, 2 = INCOMPLETE (a role is missing) or unusable input.

@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/scripts/cardflow/steplog.py @71251b8d5ba1 (RS-07).
+//! Port of plugins/q-flow/scripts/cardflow/steplog.py @71251b8d5ba1.
 //!
 //! Process time log: named steps per task. One JSON line per event, append-only, to
 //! `<process_log>/steps/<yyyy-MM>.jsonl`: `{at, event, task, step, type, session, model, result, note}`. Time comes

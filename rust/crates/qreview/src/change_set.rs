@@ -1,4 +1,4 @@
-//! Port of plugins/q-review/skills/code/scripts/change_set.py @38b2be301cdc (RS-12).
+//! Port of plugins/q-review/skills/code/scripts/change_set.py @38b2be301cdc.
 //! Lists what changed between two states of a code base; writes nothing unless a write option is given.
 //! Differs from the script on purpose: `--exclude` works in every mode (the script ignored it with `--git` and
 //! `--manifest`), and `--merge-base` is new. Source in Shift_JIS, EUC-JP or ISO-2022-JP is text, not binary, and is shown as UTF-8.

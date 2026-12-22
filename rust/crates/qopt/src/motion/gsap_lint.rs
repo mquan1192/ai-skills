@@ -1,4 +1,4 @@
-//! Port of plugins/q-motion/skills/gsap/scripts/gsap_lint.py @a75a22bf85ff (RS-15).
+//! Port of plugins/q-motion/skills/gsap/scripts/gsap_lint.py @a75a22bf85ff.
 //!
 //! Machine checks for GSAP animation code. Rules G01 to G08 (see the Python docstring). Comments are skipped;
 //! a finding is suppressed by `gsap-lint: ignore G07` on the same line or the line before.

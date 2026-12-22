@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/scripts/cardflow/outscan.py @b900e0a37dc4 (RS-07).
+//! Port of plugins/q-flow/scripts/cardflow/outscan.py @b900e0a37dc4.
 //!
 //! Scans a deliverable before `[DONE]` or before it is sent. Read only. Two kinds of finding, reported as
 //! `<file>:<line>  <code>`; the value or word that matched is NEVER printed:

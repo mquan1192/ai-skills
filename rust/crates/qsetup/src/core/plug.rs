@@ -32,7 +32,7 @@ fn version_of(root: &Path) -> Option<String> {
 
 /// Folder of q-core. `source` = a repository (`<source>/plugins/q-core`) or the portable bundle with its zips
 /// unpacked (`<source>/plugins/q-core-v4.0.0`); else the folder above the running
-/// executable that holds `bin/SHA256SUMS` (03-commands § 5.1: the Linux binary sits one folder deeper).
+/// executable that holds `bin/SHA256SUMS` (the Linux binary sits one folder deeper).
 fn core_root(source: Option<&str>) -> Res<PathBuf> {
     if let Some(s) = source {
         let plugins = qfs::abspath(Path::new(s)).join("plugins");

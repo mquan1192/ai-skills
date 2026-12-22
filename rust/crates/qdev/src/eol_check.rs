@@ -1,4 +1,4 @@
-//! Port of tools/eol_check.py @fe8f68c355f1 (RS-16): every text file of the repository ends its lines with LF only.
+//! Port of tools/eol_check.py @fe8f68c355f1: every text file of the repository ends its lines with LF only.
 //!
 //! `.gitattributes` says `* text=auto eol=lf`: a file saved with CRLF has another SHA-256 in MANIFEST.json than the
 //! copy git checks out elsewhere. Read: every file under the root except `__pycache__`, `.git`, the binary kinds of

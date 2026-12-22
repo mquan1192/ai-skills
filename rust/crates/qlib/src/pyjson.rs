@@ -1,4 +1,4 @@
-//! Python `json` (C-JSON-1…8). Every reader goes through `loads*`, every writer through `dumps`; nobody calls
+//! Python `json`. Every reader goes through `loads*`, every writer through `dumps`; nobody calls
 //! `serde_json::to_string` for output.
 
 use crate::err::QErr;
@@ -8,13 +8,13 @@ pub use serde_json::{Map, Number, Value};
 /// Options of `json.dumps` (the 16 option sets of the tree map onto these four fields).
 #[derive(Debug, Clone, Copy)]
 pub struct Opts {
-    /// `ensure_ascii` (Python default true, C-JSON-2).
+    /// `ensure_ascii` (Python default true).
     pub ensure_ascii: bool,
     /// `indent=N`; `Some(0)` = newlines without spaces, as Python.
     pub indent: Option<usize>,
-    /// `sort_keys` (code-point order, C-JSON-3).
+    /// `sort_keys` (code-point order).
     pub sort_keys: bool,
-    /// `separators=(",", ":")` (C-JSON-1).
+    /// `separators=(",", ":")`.
     pub compact: bool,
 }
 
@@ -43,7 +43,7 @@ impl Opts {
     }
 }
 
-/// Build an object in the written order: `obj!{"a" => 1, "b" => "x"}` (C-JSON-8).
+/// Build an object in the written order: `obj!{"a" => 1, "b" => "x"}`.
 #[macro_export]
 macro_rules! obj {
     () => { $crate::pyjson::Value::Object($crate::pyjson::Map::new()) };
@@ -54,8 +54,8 @@ macro_rules! obj {
     }};
 }
 
-/// `json.loads(str)`: a BOM is refused, as Python does on `str` (C-EOL-5). `NaN` / `Infinity` and integers beyond
-/// 64 bits are not representable (C-JSON-4, C-JSON-7): they fail here; a golden case that shows one.
+/// `json.loads(str)`: a BOM is refused, as Python does on `str`. `NaN` / `Infinity` and integers beyond
+/// 64 bits are not representable: they fail here; a golden case that shows one.
 pub fn loads(s: &str) -> Result<Value, QErr> {
     if s.starts_with('\u{feff}') {
         return Err(QErr::failed("Unexpected UTF-8 BOM (decode using utf-8-sig)"));
@@ -82,7 +82,7 @@ pub fn load_file_sig(path: &std::path::Path) -> Result<Value, QErr> {
     loads_bytes(&std::fs::read(path)?)
 }
 
-/// `json.dumps(value, …)` (C-JSON-1…6). No newline at the end.
+/// `json.dumps(value, …)`. No newline at the end.
 pub fn dumps(v: &Value, o: Opts) -> String {
     let mut out = String::new();
     write_value(&mut out, v, o, 0);
@@ -151,7 +151,7 @@ fn write_value(out: &mut String, v: &Value, o: Opts, level: usize) {
     }
 }
 
-/// A number as Python prints it (C-JSON-4): integers as digits, floats as `repr`.
+/// A number as Python prints it: integers as digits, floats as `repr`.
 pub fn number(n: &Number) -> String {
     if let Some(i) = n.as_i64() {
         return i.to_string();
@@ -173,7 +173,7 @@ pub fn float(x: f64) -> String {
     }
 }
 
-/// A float value for `pyjson` output (`time.time()` and other computed floats, C-TIME-3). Non-finite → null,
+/// A float value for `pyjson` output (`time.time()` and other computed floats). Non-finite → null,
 /// because `serde_json::Number` cannot hold it; write such a value with `float` by hand.
 pub fn f64_value(x: f64) -> Value {
     Number::from_f64(x).map_or(Value::Null, Value::Number)
@@ -216,7 +216,7 @@ pub fn truthy(v: &Value) -> bool {
 }
 
 /// `repr(value)` / `%r` / `str(list)` of a JSON value, as Python prints the dict / list / str / number
-/// (C-STR-9; config warnings use it).
+/// (config warnings use it).
 pub fn repr(v: &Value) -> String {
     match v {
         Value::Null => "None".into(),
@@ -241,7 +241,7 @@ mod tests {
     #[test]
     fn escapes() {
         let v = obj! {"k" => "é\u{2028}\x7f\x01\"\\/\u{1F600}"};
-        // probe2 json_esc
+        // json_esc
         assert_eq!(dumps(&v, Opts::default()), r#"{"k": "\u00e9\u2028\u007f\u0001\"\\/\ud83d\ude00"}"#);
         let v = obj! {"k" => "é\u{2028}\x7f\x01\"\\/\u{1F600}\t\x08\x0c"};
         assert_eq!(dumps(&v, Opts::utf8()), "{\"k\": \"é\u{2028}\x7f\\u0001\\\"\\\\/\u{1F600}\\t\\b\\f\"}");
@@ -249,32 +249,32 @@ mod tests {
 
     #[test]
     fn layout() {
-        // probe2 json_ind (keys 1, None, 1.5 written as strings, C-JSON-5)
+        // json_ind (keys 1, None, 1.5 written as strings)
         let v = obj! {"a" => Value::Array(vec![]), "b" => obj!{}, "c" => Value::Array(vec![1.into(), obj!{"d" => Value::Null}]),
                       "1" => 4, "null" => 2, "1.5" => 3};
         assert_eq!(
             dumps(&v, Opts::default().indent(1)),
             "{\n \"a\": [],\n \"b\": {},\n \"c\": [\n  1,\n  {\n   \"d\": null\n  }\n ],\n \"1\": 4,\n \"null\": 2,\n \"1.5\": 3\n}"
         );
-        // probe2 json_sep
+        // json_sep
         let v = obj! {"a" => vec![1, 2], "b" => 1.5};
         assert_eq!(dumps(&v, Opts::default()), r#"{"a": [1, 2], "b": 1.5}"#);
         let v = obj! {"b" => 1, "a" => 2};
         assert_eq!(dumps(&v, Opts::default().sorted().compact()), r#"{"a":2,"b":1}"#);
-        // probe2 sortkeys: code-point order
+        // sortkeys: code-point order
         let v = obj! {"b" => 1, "a\u{10000}" => 2, "a\u{ffff}" => 3, "A" => 4};
         assert_eq!(dumps(&v, Opts::utf8().sorted()), "{\"A\": 4, \"a\u{ffff}\": 3, \"a\u{10000}\": 2, \"b\": 1}");
     }
 
     #[test]
     fn numbers_and_reading() -> Result<(), QErr> {
-        // probe2 json_dup: dumps(loads('[1.0, 1e5, 1E-7, 0.1e1, 1e23]')) → [1.0, 100000.0, 1e-07, 1.0, …]
+        // json_dup: dumps(loads('[1.0, 1e5, 1E-7, 0.1e1, 1e23]')) → [1.0, 100000.0, 1e-07, 1.0, …]
         let v = loads("[1.0, 1e5, 1E-7, 0.1e1, -0.0, 3]")?;
         assert_eq!(dumps(&v, Opts::default()), "[1.0, 100000.0, 1e-07, 1.0, -0.0, 3]");
-        // probe2 json_dup: repeated key keeps first position, last value
+        // json_dup: repeated key keeps first position, last value
         let v = loads(r#"{"a": 1, "b": 2, "a": 3}"#)?;
         assert_eq!(dumps(&v, Opts::default()), r#"{"a": 3, "b": 2}"#);
-        // probe2 bom / bom_str
+        // bom / bom_str
         assert!(loads("\u{feff}{}").is_err());
         assert_eq!(loads_bytes(b"\xef\xbb\xbf{}")?, obj! {});
         assert_eq!(float(f64::INFINITY), "Infinity");

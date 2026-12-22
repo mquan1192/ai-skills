@@ -1,4 +1,4 @@
-//! Port of plugins/q-design/skills/deck/scripts/deck_check.py (RS-13).
+//! Port of plugins/q-design/skills/deck/scripts/deck_check.py.
 //!
 //! Checks a 16:9 HTML slide deck (and its PDF) before it is shown or sent. Rules D01-D23 and P01-P10: see
 //! references/checks.md of the deck skill. Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = wrong arguments or

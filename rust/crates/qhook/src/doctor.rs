@@ -1,4 +1,4 @@
-//! Port of shared/aiskills/doctor.py @6cd75a55e283 (RS-05): `q doctor`, why a plugin hook stays silent and what is
+//! Port of shared/aiskills/doctor.py @6cd75a55e283: `q doctor`, why a plugin hook stays silent and what is
 //! installed. One line per check ("OK", "INFO", "WARN" or "FAIL" first), then one result line. Exit 1 only on a FAIL.
 //!
 //! Checks: config, install, copies, couple, dup (D1-D7), rename, team-old, schema, env, models, tasks, bash, mkt-path,
@@ -1061,7 +1061,7 @@ fn qkb_row(root: &Path) -> Option<Row> {
     Some(row("WARN", "qkb-cmd", text))
 }
 
-/// `bin/` is the last PATH entry of a session, so another `q` wins (03-commands § 5.3).
+/// `bin/` is the last PATH entry of a session, so another `q` wins.
 fn path_row() -> Row {
     match router::other_q() {
         None => row("OK", "path", "no other program named q comes first on PATH"),

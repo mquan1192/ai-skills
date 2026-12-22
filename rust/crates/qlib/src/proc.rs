@@ -1,6 +1,6 @@
-//! Child processes (C-PROC-1). Source: `subprocess` (37 calls). A list stays a list (`Command::new` + `args`),
+//! Child processes. Source: `subprocess` (37 calls). A list stays a list (`Command::new` + `args`),
 //! never a shell string. Reading the two pipes while waiting uses two scoped threads, as `subprocess.run` with
-//! `capture_output` does inside Python (RS-04 CHOICE-8).
+//! `capture_output` does inside Python.
 
 use crate::err::QErr;
 use std::io::{Read, Write};
@@ -120,7 +120,7 @@ pub fn which(name: &str) -> Option<PathBuf> {
     None
 }
 
-/// The running `q` executable (used by `q setup`, `q doctor`, `q selftest` only; Q-8).
+/// The running `q` executable (used by `q setup`, `q doctor`, `q selftest` only).
 pub fn self_exe() -> Result<PathBuf, QErr> {
     Ok(std::env::current_exe()?)
 }

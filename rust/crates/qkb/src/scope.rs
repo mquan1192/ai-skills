@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/scripts/kb_scope.py (RS-10).
+//! Port of plugins/q-kb/scripts/kb_scope.py.
 //!
 //! Remembers the KB search scope on this machine (`.qkb/local/scope.json`). A scope is a key of `project_scopes`, a
 //! `<project>` or `<project>/<part>` folder below `kb_root`, or `all`. Exit code: 0 done, 1 not saved, 2 bad use or

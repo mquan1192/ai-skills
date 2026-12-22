@@ -1,4 +1,4 @@
-//! Port of plugins/q-video/skills/script/scripts/storyboard_check.py @a75a22bf85ff (RS-15).
+//! Port of plugins/q-video/skills/script/scripts/storyboard_check.py @a75a22bf85ff.
 //!
 //! Read-only check of a video storyboard written in Markdown. Findings `FAIL|CHECK S<nn> line <n>: <message>`.
 //! Exit 0 = no FAIL, 1 = at least one FAIL, 2 = unreadable input.

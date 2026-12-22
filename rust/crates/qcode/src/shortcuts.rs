@@ -1,4 +1,4 @@
-//! Port of plugins/q-code/skills/change/scripts/shortcuts.py @7c0ca07aebba (RS-12).
+//! Port of plugins/q-code/skills/change/scripts/shortcuts.py @7c0ca07aebba.
 //!
 //! Lists `shortcut:` comments and fails when one has no real reason. Read-only unless `--full FILE`.
 //! Also holds what `log_tags` shares with it (walk, report, messages): the two scripts had the same copies.

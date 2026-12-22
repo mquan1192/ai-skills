@@ -1,4 +1,4 @@
-//! `qdev rules-pack` on a small pack (CO-09: `staticcheck:`; CO-03: the Go group `PROJ`).
+//! `qdev rules-pack` on a small pack (`staticcheck:`, the Go group `PROJ`).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing, clippy::panic)] // test helpers
 

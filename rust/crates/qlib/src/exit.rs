@@ -1,4 +1,4 @@
-//! The exit-code table (C-EXIT-1; 03-commands.md § 4). A command returns its code from `main`; only `q`'s
+//! The exit-code table. A command returns its code from `main`; only `q`'s
 //! `main` calls `process::exit`.
 
 /// Done / PASS.

@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/scripts/cardflow/cicheck.py @212ac83ccf3d (RS-08).
+//! Port of plugins/q-flow/scripts/cardflow/cicheck.py @212ac83ccf3d.
 //!
 //! `q flow ci-check`: the check a CI job runs on a project that uses Q Kit. Writes nothing.
 //!

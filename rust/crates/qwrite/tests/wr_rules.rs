@@ -1,4 +1,4 @@
-//! The rules added after the port (WR-01b, WR-D02, WR-12, WR-D10): for each one, texts it must report and texts it
+//! The rules added after the port: for each one, texts it must report and texts it
 //! must leave alone.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 

@@ -1,4 +1,4 @@
-//! `fnmatch` and `glob` (C-ORD-4). `*` crosses `/`; `[!x]`; `fnmatch` folds case on Windows (`normcase`),
+//! `fnmatch` and `glob`. `*` crosses `/`; `[!x]`; `fnmatch` folds case on Windows (`normcase`),
 //! `fnmatchcase` never. `glob` is the non-recursive form, the only one in the tree (6 files; `**` = `*`).
 
 use std::path::{Path, PathBuf};

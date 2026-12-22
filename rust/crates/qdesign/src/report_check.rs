@@ -1,4 +1,4 @@
-//! Port of plugins/q-design/skills/print/scripts/report_check.py (RS-13).
+//! Port of plugins/q-design/skills/print/scripts/report_check.py.
 //!
 //! Structure check of a finished report file (HTML or PDF). One line per finding, then one summary line per file.
 //! Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = usage error. The rules are listed in the print skill.

@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/vectors.py @66dbb9aab16c (RS-09).
+//! Port of plugins/q-kb/engine/scripts/vectors.py @66dbb9aab16c.
 //!
 //! Model search is not part of this version: the configuration keys stay valid, `status` still shows them, the router gate
 //! still explains its choice, and a search that asks for the model answers `semantic: {"used": false, "state":

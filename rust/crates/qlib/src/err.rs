@@ -1,4 +1,4 @@
-//! Errors and exit codes (Q-3, C-EXIT-1…5). Source: `CfError`, `QError`, `Stop`, ad-hoc codes.
+//! Errors and exit codes. Source: `CfError`, `QError`, `Stop`, ad-hoc codes.
 
 use std::fmt;
 
@@ -7,11 +7,11 @@ use std::fmt;
 pub enum Kind {
     /// Exit 1, line `REFUSED: …` on stderr.
     Refused,
-    /// Exit 1, line `ERROR: …` on stderr (C-EXIT-5: also the old uncaught exception).
+    /// Exit 1, line `ERROR: …` on stderr (also the old uncaught exception).
     Failed,
-    /// Exit 2, line `<msg>` on stderr (C-EXIT-3).
+    /// Exit 2, line `<msg>` on stderr.
     Usage,
-    /// A command-specific code (03-commands.md § 4); `msg` printed as is when not empty.
+    /// A command-specific code; `msg` printed as is when not empty.
     Code(i32),
 }
 
@@ -35,7 +35,7 @@ impl QErr {
     pub fn code(code: i32, msg: impl Into<String>) -> Self {
         Self { kind: Kind::Code(code), msg: msg.into() }
     }
-    /// Exit code of this error (C-EXIT-1).
+    /// Exit code of this error.
     pub fn exit_code(&self) -> i32 {
         match self.kind {
             Kind::Refused | Kind::Failed => 1,

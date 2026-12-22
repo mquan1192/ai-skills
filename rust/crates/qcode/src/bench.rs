@@ -1,4 +1,4 @@
-//! Port of plugins/q-code/skills/perf/scripts/bench.py @63d48b77d079 (RS-12).
+//! Port of plugins/q-code/skills/perf/scripts/bench.py @63d48b77d079.
 //!
 //! `run` times a command (dry run unless `--apply`); `compare` checks two results. New in 4.0.0: `pair` times two
 //! commands in turn, so that a slow moment of the machine hits both, and `top` lists the hottest entries of a profiler

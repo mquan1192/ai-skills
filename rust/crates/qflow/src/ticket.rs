@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/scripts/cardflow/ticket.py @c57585b507e2 (RS-07).
+//! Port of plugins/q-flow/scripts/cardflow/ticket.py @c57585b507e2.
 //!
 //! Tickets (send / accept / done / hold / takeover), checkpoint lines and the manifest command.
 //!

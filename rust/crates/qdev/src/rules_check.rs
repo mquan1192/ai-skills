@@ -1,4 +1,4 @@
-//! Port of tools/rules_check.py @0827341a4990 (RS-16): every SKILL.md carries the standard sentence of each common
+//! Port of tools/rules_check.py @0827341a4990: every SKILL.md carries the standard sentence of each common
 //! rule that applies to it (docs/maintainers/COMMON-RULES.md).
 //!
 //! The text is folded (runs of white space become one space), so a sentence wrapped over two lines still matches.

@@ -1,4 +1,4 @@
-//! `qdev rules-pack` (RS-18 § 3 and § 5): the maintainer check of the rule packs in `shared/rules/`.
+//! `qdev rules-pack`: the maintainer check of the rule packs in `shared/rules/`.
 //!
 //! `<lang>.rules.tsv` (one rule per row) and `<lang>.scan.tsv` (one scan pattern per row) are checked for their
 //! columns; every `scan:<id>` needs a pattern and the pair `samples/<lang>/<id>.{bad,good}.<ext>`; every rule line
@@ -6,7 +6,7 @@
 //! samples are scanned through `q code lang-scan` when a `q` is at hand. Groups come from the data, so a new group
 //! (`TEST`, `PROJ`) needs no change here.
 //!
-//! `--compile` builds the good samples, and the Rust examples of the topic files (RU-15): a block opened with
+//! `--compile` builds the good samples, and the Rust examples of the topic files: a block opened with
 //! ```` ```rust ```` must build, one with `rust,compile_fail` must not, `rust,ignore` is not built.
 
 use crate::repo_lib::{self, Report};
@@ -21,7 +21,7 @@ use std::time::Duration;
 const LANGS: [(&str, &str, &str); 3] = [("rust", "RUST", "rs"), ("go", "GO", "go"), ("cpp", "CPP", "cpp")];
 const RULE_HEAD: [&str; 7] = ["code", "level", "since", "status", "rule", "check", "sources"];
 const SCAN_HEAD: [&str; 4] = ["id", "code", "scope", "pattern"];
-/// The prefixes of the `check` column, as the reader `q code rules` takes them (`staticcheck:` since CO-09).
+/// The prefixes of the `check` column, as the reader `q code rules` takes them (`staticcheck:`).
 const CHECKS: [&str; 6] = ["clippy", "rustc", "vet", "tidy", "scan", "staticcheck"];
 const RULE_CHARS: usize = 160;
 const TOPIC_BYTES: usize = 8192;

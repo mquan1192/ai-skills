@@ -1,4 +1,4 @@
-//! Port of tools/build_manifest.py @27fe342dd158 (RS-16): MANIFEST.json of each plugin, SHA-256 and size of every file.
+//! Port of tools/build_manifest.py @27fe342dd158: MANIFEST.json of each plugin, SHA-256 and size of every file.
 //!
 //! MANIFEST.json = `{"plugin", "version", "note", "files": {path: {sha256, bytes}}}`; paths use `/` and are sorted;
 //! MANIFEST.json itself, `__pycache__` and `*.pyc` are left out, and the top-level `bin/` of a plugin

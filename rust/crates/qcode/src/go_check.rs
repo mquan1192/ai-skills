@@ -1,4 +1,4 @@
-//! Port of plugins/q-code/skills/go/scripts/go_check.py @ad7d3fa0fa40 (RS-12).
+//! Port of plugins/q-code/skills/go/scripts/go_check.py @ad7d3fa0fa40.
 //!
 //! gofmt / go vet / go test in a fixed order; dry run unless `--apply`. Differs from the script on purpose: `GOFLAGS` of
 //! the user stays (`-mod=readonly` broke every project with a `vendor/` folder), and `gofmt` does not fail on vendored

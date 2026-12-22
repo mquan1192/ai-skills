@@ -1,5 +1,5 @@
 //! The three git hooks (tools/githooks/{lib.sh,pre-commit,commit-msg,pre-push}) as `qdev githook <name> [args]`
-//! (RS-16). Every hook fails closed: no word list, no repository or a scan that does not pass refuses the step.
+//!. Every hook fails closed: no word list, no repository or a scan that does not pass refuses the step.
 
 use qlib::err::QErr;
 use qlib::proc;

@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/exports.py @f0a2f4d4159b (RS-09).
+//! Port of plugins/q-kb/engine/scripts/exports.py @f0a2f4d4159b.
 //!
 //! Bounded local exports and an offline graph browser in one HTML file.
 
@@ -128,7 +128,7 @@ pub fn export_graph(store: &Store, kind: &str, node: Option<&str>, top: usize, d
     if let Some(folder) = out.parent() {
         std::fs::create_dir_all(folder)?;
     }
-    fs::write_text_native(&out, &content)?; // C-EOL-3
+    fs::write_text_native(&out, &content)?; // Python wrote this file in text mode
     let note = "Sensitive derived data; bounded snapshot, not a full-graph completeness claim";
     Ok(obj! {"output" => relative(&out, &store.root), "nodes" => counts.0, "edges" => counts.1, "note" => note})
 }

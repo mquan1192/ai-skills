@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/scripts/cardflow/scope.py @533196aeafde (RS-07).
+//! Port of plugins/q-flow/scripts/cardflow/scope.py @533196aeafde.
 //!
 //! scope-check: files that changed since the start of a card and lie OUTSIDE the card's zones. Read only.
 //!

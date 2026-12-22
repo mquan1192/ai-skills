@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/scripts/cardflow/tiers.py @d45b2d1faccb (RS-08).
+//! Port of plugins/q-flow/scripts/cardflow/tiers.py @d45b2d1faccb.
 //!
 //! The tier picker: which model tier and effort a task should run at.
 //!

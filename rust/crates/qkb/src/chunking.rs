@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/chunking.py @b0714108a5eb (RS-09).
+//! Port of plugins/q-kb/engine/scripts/chunking.py @b0714108a5eb.
 //!
 //! Structure chunking: never cut inside a table or a code block when it fits. `split_span` works on one Markdown
 //! section. Line numbers stay the original ones; a table cut into pieces repeats its header row and separator row in

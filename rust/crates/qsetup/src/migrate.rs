@@ -1,8 +1,8 @@
-//! Port of shared/migrate/migrate.py @a5254f3713a8 (RS-06): what is left of the version 1 migration.
+//! Port of shared/migrate/migrate.py @a5254f3713a8: what is left of the version 1 migration.
 //!
 //! Since 3.1.0 a version 1 install is always sent to 3.0.1 first (`RETIRED`), so the conversion itself is not here.
 //! What a project can still need: the answer for its state, `--rollback <stamp>` of a migration that 3.x made, and
-//! `--drop-redirects`. A migration that 3.0.1 left half done is refused with both ways out (CHOICE-20).
+//! `--drop-redirects`. A migration that 3.0.1 left half done is refused with both ways out.
 //!
 //! ```text
 //! q setup migrate [kb|flow|write|design] --target <project>

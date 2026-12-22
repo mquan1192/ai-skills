@@ -1,4 +1,4 @@
-//! Port of tools/scan_terms.py @335d3b0309e3 (RS-16): find private words before something is shared, without
+//! Port of tools/scan_terms.py @335d3b0309e3: find private words before something is shared, without
 //! printing them. This is the only check before content becomes public, so it fails closed: what cannot be read,
 //! unpacked or matched is an error (exit 1 or 2), never "no hit".
 //!

@@ -1,4 +1,4 @@
-//! Japanese checks shared by `lint-text`, `mail-lint` and `report-lint` (WR-12). Patterns only, no morphological
+//! Japanese checks shared by `lint-text`, `mail-lint` and `report-lint`. Patterns only, no morphological
 //! analysis: every hit is a hint for the writer. The idea of the ら抜き and さ入れ checks comes from the textlint rules
 //! no-dropping-the-ra and no-insert-dropping-sa (MIT); the patterns here are our own.
 

@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/context.py @03cb08d0de10 (RS-09).
+//! Port of plugins/q-kb/engine/scripts/context.py @03cb08d0de10.
 //!
 //! Merge the chunks of one section in a result list; expand one hit to its neighbours.
 

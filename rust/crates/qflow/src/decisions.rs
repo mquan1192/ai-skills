@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/scripts/cardflow/decisions.py @ab2fd5ef9ecb (RS-08).
+//! Port of plugins/q-flow/scripts/cardflow/decisions.py @ab2fd5ef9ecb.
 //!
 //! `q flow task decide`: the coordinating session accepts or rejects a choice a task holder made alone.
 //!

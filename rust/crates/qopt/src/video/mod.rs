@@ -1,4 +1,4 @@
-//! `q video` group (RS-04 frame). RS-15 adds the helpers the check commands of `video`, `research` and `motion` share
+//! `q video` group. Also the helpers the check commands of `video`, `research` and `motion` share
 //! (`pub(crate)`; `lib.rs` is not edited, so the shared code lives here).
 pub mod cut_commands;
 pub mod cutlist_check;

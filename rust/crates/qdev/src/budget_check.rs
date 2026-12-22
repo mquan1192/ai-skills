@@ -1,4 +1,4 @@
-//! Port of tools/budget_check.py @c9cbdbbc4b7c (RS-16): static token budget of every plugin (limits in budget.json).
+//! Port of tools/budget_check.py @c9cbdbbc4b7c: static token budget of every plugin (limits in budget.json).
 //!
 //! Measured layers (characters = code points, bytes = UTF-8 bytes):
 //! - `description`: target / max per skill; the sums per plugin and over all plugins count only the skills the model

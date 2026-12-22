@@ -1,4 +1,4 @@
-//! Port of tools/repo_lib.py (RS-16): helpers shared by the maintainer commands.
+//! Port of tools/repo_lib.py: helpers shared by the maintainer commands.
 
 use qlib::err::QErr;
 use qlib::pyjson::{self, Value};

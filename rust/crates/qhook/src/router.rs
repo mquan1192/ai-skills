@@ -1,4 +1,4 @@
-//! Port of shared/aiskills/auto.py @e945067778bf (RS-05): the q-core router (`q hook`), the switches (`q auto`) and
+//! Port of shared/aiskills/auto.py @e945067778bf: the q-core router (`q hook`), the switches (`q auto`) and
 //! `q selftest`. One quiet reminder line per turn that names the right /plugin:skill.
 //!
 //! Items (number = priority, the smallest wins, one line per turn at most): 1 kb-first, 2 debug, 3 writing-prompt,
@@ -1324,7 +1324,7 @@ fn answer(data: &Obj, caller: &str, root_arg: &str, register_only: bool, folder:
     Some(line)
 }
 
-/// The nearest folder above this binary that holds `bin/SHA256SUMS` (03-commands § 5.1: the Linux binary sits one
+/// The nearest folder above this binary that holds `bin/SHA256SUMS` (the Linux binary sits one
 /// folder deeper than `q.exe`).
 pub fn plugin_root() -> Option<PathBuf> {
     let exe = qlib::proc::self_exe().ok()?;
@@ -1337,7 +1337,7 @@ fn own_root() -> String {
     plugin_root().or_else(near).map_or_else(String::new, |p| p.to_string_lossy().into_owned())
 }
 
-/// The first `q` on PATH when it is another program than this one (03-commands § 5.3: `bin/` is the last PATH entry).
+/// The first `q` on PATH when it is another program than this one (`bin/` is the last PATH entry).
 pub fn other_q() -> Option<PathBuf> {
     other_on(&std::env::var_os("PATH")?, &qlib::proc::self_exe().ok()?, plugin_root().as_deref())
 }
@@ -1371,7 +1371,7 @@ pub fn project_of(root_arg: &str, cwd: &str) -> PathBuf {
 const HOOK: Spec =
     Spec::new("q hook", &[Opt::value("plugin"), Opt::value("root"), Opt::flag("register")], &[]);
 
-/// The router. Every failure is dropped: a hook never breaks the turn (C-EXIT-2).
+/// The router. Every failure is dropped: a hook never breaks the turn.
 fn run_hook(argv: &[String]) {
     let limit = env("AI_SKILLS_AUTO_TIMEOUT").and_then(|s| text::py_float(&s)).unwrap_or(TIMEOUT);
     let limit = Duration::try_from_secs_f64(limit.max(0.0)).unwrap_or(Duration::from_secs(2));

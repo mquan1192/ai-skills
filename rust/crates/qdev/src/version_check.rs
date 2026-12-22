@@ -1,4 +1,4 @@
-//! Port of tools/version_check.py @d2967116c2ef (RS-16): one version for the whole bundle, the same in every place.
+//! Port of tools/version_check.py @d2967116c2ef: one version for the whole bundle, the same in every place.
 //!
 //! The bundle version is `metadata.version` of .claude-plugin/marketplace.json. Every plugin carries it in
 //! plugin.json, MANIFEST.json and the first version heading of its CHANGELOG.md; the root CHANGELOG.md starts with it

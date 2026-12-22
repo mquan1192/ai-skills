@@ -1,4 +1,4 @@
-//! `qdev`: maintainer tools (plan 2.2, never shipped). Frame by RS-04.
+//! `qdev`: maintainer tools (never shipped).
 #![forbid(unsafe_code)]
 
 fn main() {

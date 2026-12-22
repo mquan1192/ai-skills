@@ -1,4 +1,4 @@
-//! Files and paths with Python's behaviour (C-EOL-2…6, C-ORD-3, C-PATH-1…2). Source: `open`, `pathlib`,
+//! Files and paths with Python's behaviour. Source: `open`, `pathlib`,
 //! `os.path`, `shutil`, `tempfile`.
 
 use crate::err::QErr;
@@ -11,12 +11,12 @@ pub fn read_bytes(path: &Path) -> Result<Vec<u8>, QErr> {
     Ok(fs::read(path)?)
 }
 
-/// Strict UTF-8 decode; the error says `UnicodeDecodeError` (a `ValueError` in Python, C-EOL-6).
+/// Strict UTF-8 decode; the error says `UnicodeDecodeError` (a `ValueError` in Python).
 pub fn decode(b: Vec<u8>) -> Result<String, QErr> {
     String::from_utf8(b).map_err(|e| QErr::failed(format!("UnicodeDecodeError: {e}")))
 }
 
-/// Universal newlines: `\r\n` and a lone `\r` become `\n` (C-EOL-4).
+/// Universal newlines: `\r\n` and a lone `\r` become `\n`.
 pub fn universal_newlines(s: &str) -> String {
     if !s.contains('\r') {
         return s.to_owned();
@@ -25,7 +25,7 @@ pub fn universal_newlines(s: &str) -> String {
 }
 
 /// `open(path, encoding="utf-8").read()` / `Path.read_text(encoding="utf-8")`: strict UTF-8, universal
-/// newlines, a BOM kept as U+FEFF (C-EOL-4, C-EOL-5).
+/// newlines, a BOM kept as U+FEFF.
 pub fn read_text(path: &Path) -> Result<String, QErr> {
     Ok(universal_newlines(&decode(read_bytes(path)?)?))
 }
@@ -36,22 +36,22 @@ pub fn read_text_sig(path: &Path) -> Result<String, QErr> {
     Ok(s.strip_prefix('\u{feff}').map(str::to_owned).unwrap_or(s))
 }
 
-/// `open(path, "wb").write(b)` (C-EOL-2).
+/// `open(path, "wb").write(b)`.
 pub fn write_bytes(path: &Path, b: &[u8]) -> Result<(), QErr> {
     Ok(fs::write(path, b)?)
 }
 
-/// `open(path, "w", encoding="utf-8", newline="\n").write(s)`: bytes as they are (C-EOL-2).
+/// `open(path, "w", encoding="utf-8", newline="\n").write(s)`: bytes as they are.
 pub fn write_text_lf(path: &Path, s: &str) -> Result<(), QErr> {
     write_bytes(path, s.as_bytes())
 }
 
-/// Text as Python's text layer writes it without `newline=`: `\n` → `\r\n` on Windows, as is elsewhere (C-EOL-3).
+/// Text as Python's text layer writes it without `newline=`: `\n` → `\r\n` on Windows, as is elsewhere.
 pub fn native_eol(s: &str) -> String {
     if cfg!(windows) { s.replace('\n', "\r\n") } else { s.to_owned() }
 }
 
-/// `open(path, "w", encoding="utf-8").write(s)` (C-EOL-3; the site carries `// C-EOL-3`).
+/// `open(path, "w", encoding="utf-8").write(s)`.
 pub fn write_text_native(path: &Path, s: &str) -> Result<(), QErr> {
     write_bytes(path, native_eol(s).as_bytes())
 }
@@ -63,7 +63,7 @@ pub fn append_bytes(path: &Path, b: &[u8]) -> Result<(), QErr> {
     Ok(())
 }
 
-/// `open(path, "a", encoding="utf-8").write(s)` (C-EOL-3).
+/// `open(path, "a", encoding="utf-8").write(s)`.
 pub fn append_text_native(path: &Path, s: &str) -> Result<(), QErr> {
     append_bytes(path, native_eol(s).as_bytes())
 }
@@ -73,7 +73,7 @@ pub fn append_text_lf(path: &Path, s: &str) -> Result<(), QErr> {
     append_bytes(path, s.as_bytes())
 }
 
-/// `tempfile.mkstemp(prefix=…, dir=folder)` + write + `os.replace` (C-PATH-2). The temporary file is
+/// `tempfile.mkstemp(prefix=…, dir=folder)` + write + `os.replace`. The temporary file is
 /// `<prefix><8 hex>` in the same folder and is removed on any error. On POSIX it is created with mode 0o600, as
 /// `mkstemp` does, so the file at `path` ends up private whatever it was before. No fsync, as in Python: a caller
 /// that must survive a power cut (the installer) syncs the file itself.
@@ -123,7 +123,7 @@ pub struct WalkDir<'a> {
     pub files: &'a [String],
 }
 
-/// `os.walk(top)` (top-down, OS order, errors ignored, links to folders listed but not entered; C-ORD-3).
+/// `os.walk(top)` (top-down, OS order, errors ignored, links to folders listed but not entered).
 /// The callback may remove names from `dirs` to prune, as Python code does with `dirnames[:] = …`.
 pub fn walk<F: FnMut(WalkDir<'_>)>(top: &Path, f: &mut F) {
     let Ok(rd) = fs::read_dir(top) else { return };
@@ -214,7 +214,7 @@ pub fn normpath(p: &str) -> String {
 }
 
 /// `os.path.abspath`: joined with the current folder and normalised; links are not resolved and no `\\?\` is
-/// added (C-PATH-1). Never `fs::canonicalize` for this.
+/// added. Never `fs::canonicalize` for this.
 pub fn abspath(p: &Path) -> PathBuf {
     let s = p.to_string_lossy();
     let full = if p.is_absolute() {
@@ -266,7 +266,7 @@ fn strip_verbatim(p: &Path) -> PathBuf {
     }
 }
 
-/// `os.path.normcase`: lower case and `\` on Windows; unchanged elsewhere (C-PATH-1).
+/// `os.path.normcase`: lower case and `\` on Windows; unchanged elsewhere.
 pub fn normcase(p: &str) -> String {
     if cfg!(windows) { p.replace('/', "\\").to_lowercase() } else { p.to_owned() }
 }
@@ -292,7 +292,7 @@ pub fn relpath(path: &Path, start: &Path) -> Result<String, QErr> {
     Ok(parts.join(if cfg!(windows) { "\\" } else { "/" }))
 }
 
-/// `PurePath.as_posix()`: `\` → `/` on Windows (C-PATH-1).
+/// `PurePath.as_posix()`: `\` → `/` on Windows.
 pub fn as_posix(p: &Path) -> String {
     let s = p.to_string_lossy();
     if cfg!(windows) { s.replace('\\', "/") } else { s.into_owned() }

@@ -1,4 +1,4 @@
-//! Port of plugins/q-lab/skills/new/scripts/new_skill.py @5027fe57c815 (RS-15).
+//! Port of plugins/q-lab/skills/new/scripts/new_skill.py @5027fe57c815.
 //!
 //! Create the folder of a new skill from a template (dry run unless `--apply`). Never overwrites: an existing
 //! folder or file is a refusal (exit 1). Exit 0 = done or dry run, 1 = refused, 2 = wrong arguments.

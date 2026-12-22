@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/scripts/cardflow/repocheck.py @4ff667d2f977 (RS-08).
+//! Port of plugins/q-flow/scripts/cardflow/repocheck.py @4ff667d2f977.
 //!
 //! `q flow repo-check`: what the GitHub repository of the project allows. Read only.
 //!

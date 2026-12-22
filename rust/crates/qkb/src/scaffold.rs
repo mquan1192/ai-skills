@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/scripts/kb_scaffold.py (RS-10).
+//! Port of plugins/q-kb/scripts/kb_scaffold.py.
 //!
 //! Creates the empty KB of a project part. Never overwrites a file; a dry run unless `--apply`. `kb.config.json` is
 //! never changed. Exit code: 0 done or dry run, 2 bad use.

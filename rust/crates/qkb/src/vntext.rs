@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/vntext.py @a9128b2d680e (RS-09).
+//! Port of plugins/q-kb/engine/scripts/vntext.py @a9128b2d680e.
 //!
 //! Vietnamese text and number normalisation, deterministic.
 //! - `tone`: NFC and one tone-mark position per syllable, so "hoà" / "hòa", "thuỷ" / "thủy" compare equal. The rule only

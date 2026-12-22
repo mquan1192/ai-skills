@@ -1,4 +1,4 @@
-//! What the router says and when it keeps quiet (the review of 2026-12-22: PL-03, PL-X1, PL-E14, RV-L10, WR-D09).
+//! What the router says and when it keeps quiet (the review of 2026-12-22).
 
 use super::*;
 

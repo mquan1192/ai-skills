@@ -1,4 +1,4 @@
-//! Writers of `diagram.rs`: static SVG, draw.io and Mermaid. Port of the matching functions of diagram.py (RS-14).
+//! Writers of `diagram.rs`: static SVG, draw.io and Mermaid. Port of the matching functions of diagram.py.
 
 use super::layout::group_boxes;
 use super::*;

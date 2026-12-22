@@ -1,4 +1,4 @@
-# Q Kit 4.0.0 Rust workspace (RS-04). Versions and features = the vendor seed of 18/12 (Cargo.lock from seed).
+# Q Kit 4.0.0 Rust workspace. Versions and features = the vendor seed of 18/12 (Cargo.lock from seed).
 [workspace]
 resolver = "3"
 members = ["crates/*"]
@@ -40,7 +40,7 @@ qopt = { path = "crates/qopt" }
 unsafe_code = "forbid"
 
 # Frame phase only: crates declare the seed crates before their modules use them, so that Cargo.lock
-# keeps the seed set. RS-20 sets this back to "warn" (RS-04 CHOICE-4).
+# keeps the seed set. To be set back to "warn" before the release.
 [workspace.lints.cargo]
 unused_dependencies = "allow"
 

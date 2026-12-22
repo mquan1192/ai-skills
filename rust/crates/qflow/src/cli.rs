@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/scripts/flow.py @c1575713fd86 and cardflow/cli.py (RS-07).
+//! Port of plugins/q-flow/scripts/flow.py @c1575713fd86 and cardflow/cli.py.
 //!
 //! The one command line of the card flow: `q flow <command> [options]`. Every refusal is one line on stdout with exit
 //! code 1, as in the Python program (hooks and skills read stdout). The project root is `--root`, else the current

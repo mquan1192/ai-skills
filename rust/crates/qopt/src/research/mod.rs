@@ -1,2 +1,2 @@
-//! `q research` group (RS-04 frame).
+//! `q research` group.
 pub mod brief_check;

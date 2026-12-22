@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/scripts/cardflow/cards.py @32a4bfc3df9c (RS-07).
+//! Port of plugins/q-flow/scripts/cardflow/cards.py @32a4bfc3df9c.
 //!
 //! Card files, zones, the manifest (versioning without git), tickets and the approver's lines.
 //!

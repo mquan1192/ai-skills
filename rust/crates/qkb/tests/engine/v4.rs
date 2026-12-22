@@ -181,7 +181,7 @@ fn update_by_version_3_is_noticed_without_the_trigram_table() {
     assert_eq!(engine::status(&f.store, false).unwrap()["state"], "CURRENT");
 }
 
-// ---------------------------------------------------------------- Japanese questions (KB-10)
+// ---------------------------------------------------------------- Japanese questions
 
 #[test]
 fn japanese_questions_find_their_section_first() {
@@ -254,7 +254,7 @@ fn section_is_found_by_the_heading_above_it() {
     assert_eq!(headings(&f.search("printer"))[0], "Printer");
 }
 
-// ---------------------------------------------------------------- secrets (KB-09)
+// ---------------------------------------------------------------- secrets
 
 const SECRET: &str = "Zq8vX2mT7pLw4Rk9";
 
@@ -333,7 +333,7 @@ fn accents_decide_when_the_language_is_not_set() {
     }
 }
 
-// ---------------------------------------------------------------- how much of the question was matched (KB-04)
+// ---------------------------------------------------------------- how much of the question was matched
 
 #[test]
 fn text_output_says_how_many_terms_matched() {
@@ -346,7 +346,7 @@ fn text_output_says_how_many_terms_matched() {
     }
 }
 
-// ---------------------------------------------------------------- glossary of the KB skills (KB-05)
+// ---------------------------------------------------------------- glossary of the KB skills
 
 const TERMS: &str = "# Terms\n\n| vi | ja | en |\n|---|---|---|\n| kiểm tra chốt | 締め確認 | closing check |\n";
 const CLOSING: (&str, &str) = ("docs/ja.md", "# 月次\n締め確認は経理が行う。\n");
@@ -390,7 +390,7 @@ fn glossary_column_that_is_not_read_is_a_warning() {
     assert!(warnings(&f, "glossary_column").is_empty());
 }
 
-// ---------------------------------------------------------------- pages to look at again (KB-06)
+// ---------------------------------------------------------------- pages to look at again
 
 #[test]
 fn page_past_its_review_day_is_a_warning() {
@@ -405,7 +405,7 @@ fn page_past_its_review_day_is_a_warning() {
     assert!(found[0]["detail"].as_str().unwrap().contains("2026-01-31"));
 }
 
-// ---------------------------------------------------------------- measures (KB-08)
+// ---------------------------------------------------------------- measures
 
 fn measure(f: &Fixture, questions: &Value) -> Value {
     put(&f.root, "ask.json", json(questions));

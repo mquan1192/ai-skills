@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/ops.py @42d37983e4fc (RS-09).
+//! Port of plugins/q-kb/engine/scripts/ops.py @42d37983e4fc.
 //!
 //! Maintenance helpers: writer lock, copy of the index, history pruning after a backup.
 

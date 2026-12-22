@@ -1,4 +1,4 @@
-//! Gantt chart (DE-12): one row per task in the order of the file, a calendar axis that begins at the first start.
+//! Gantt chart: one row per task in the order of the file, a calendar axis that begins at the first start.
 //! A bar covers its end date (start = end is one day). The dates stand beside each bar.
 
 use super::number::{civil, day_label, days_from_civil, full_label, iso, month_label};

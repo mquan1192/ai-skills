@@ -1,4 +1,4 @@
-//! Port of plugins/q-design/skills/web/scripts/render_check.py (RS-13).
+//! Port of plugins/q-design/skills/web/scripts/render_check.py.
 //!
 //! Renders one local HTML file at 375 / 768 / 1280 px with a browser already installed (offline) and reports
 //! horizontal overflow (R01), script and resource errors (R02) and a render that did not complete (R03).

@@ -1,4 +1,4 @@
-//! Port of plugins/q-write/skills/edit/scripts/fact_check.py (RS-11).
+//! Port of plugins/q-write/skills/edit/scripts/fact_check.py.
 //!
 //! Compare the numbers, dates, times and IDs of a source text with its edited or translated version. Read only:
 //! writes a file only with `--full`. Exit code: 0 = no error; 1 = error (or hint with --strict); 2 = unusable input.

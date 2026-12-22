@@ -1,6 +1,6 @@
-//! Port of plugins/q-kb/hooks/kb_common.py @c33d37957d13 (the part three crates use: RS-02 CHOICE-2)
+//! Port of plugins/q-kb/hooks/kb_common.py @c33d37957d13 (the part three crates use)
 //! kb configuration, safe state paths under `.qkb/local/`, and small readers. `emit`, `log`, `first_time`,
-//! `index_state`, `run_main`, `strings` stay in `qhook::kb` (01-qlib.md § 2).
+//! `index_state`, `run_main`, `strings` stay in `qhook::kb`.
 
 use crate::config;
 use crate::pyjson::{self, Map, Value};

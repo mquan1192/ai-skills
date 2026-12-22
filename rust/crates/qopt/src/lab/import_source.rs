@@ -1,4 +1,4 @@
-//! Port of plugins/q-lab/skills/import/scripts/import_source.py @61a4a69bc06b (RS-15).
+//! Port of plugins/q-lab/skills/import/scripts/import_source.py @61a4a69bc06b.
 //!
 //! `scan SRC`: five checks (C1–C5), licence and skills of a zip or folder, read without extracting. `copy SRC`: scan one
 //! folder of it, then copy that folder (dry run unless `--apply`). Nothing is ever run.

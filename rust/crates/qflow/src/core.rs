@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/scripts/cardflow/core.py @1107c773301f (RS-07).
+//! Port of plugins/q-flow/scripts/cardflow/core.py @1107c773301f.
 //!
 //! Shared parts of the card flow: refusals, the project config, the JSON layout of receipts and tickets, text files,
 //! the path-list functions, the secret rules and the readable names. Every path, list and threshold comes from

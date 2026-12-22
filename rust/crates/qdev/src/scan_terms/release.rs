@@ -1,4 +1,4 @@
-//! `release_binary_hits`: what must not be in a built binary (04-crate-contracts.md § 7).
+//! `release_binary_hits`: what must not be in a built binary.
 
 use super::matchers::{Matcher, fold, load_terms};
 use qlib::err::QErr;

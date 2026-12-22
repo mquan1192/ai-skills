@@ -1,4 +1,4 @@
-//! How `fact-check` reads amounts, clock times, Japanese eras and units (WR-01b). The Python script did not read
+//! How `fact-check` reads amounts, clock times, Japanese eras and units. The Python script did not read
 //! sums such as 1億2000万, 兆, `10 giờ`, `2 p.m.`, 令和8年 or `5k`, and failed correct translations.
 //! Every offset here is a byte offset into the line.
 

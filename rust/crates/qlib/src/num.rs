@@ -1,8 +1,8 @@
-//! Python number rounding (C-NUM-1…5). Source: `round`, `%`-formats.
-//! `%.Nf` needs no helper: `format!("{:.N$}")` rounds like Python (C-NUM-1, Measured). `thousands` is added only
-//! when a ported site needs it (01-qlib.md § 2).
+//! Python number rounding. Source: `round`, `%`-formats.
+//! `%.Nf` needs no helper: `format!("{:.N$}")` rounds like Python (Measured). `thousands` is added only
+//! when a ported site needs it.
 
-/// `round(x)`: half to even (C-NUM-2), as an `f64` with an integral value.
+/// `round(x)`: half to even, as an `f64` with an integral value.
 pub fn round0(x: f64) -> f64 {
     x.round_ties_even()
 }
@@ -13,7 +13,7 @@ pub fn round_int(x: f64) -> Option<i64> {
     if r.is_finite() && r >= i64::MIN as f64 && r <= i64::MAX as f64 { Some(r as i64) } else { None }
 }
 
-/// `round(x, n)` (C-NUM-2): the value of `format!("{:.n$}", x)`.
+/// `round(x, n)`: the value of `format!("{:.n$}", x)`.
 pub fn round_n(x: f64, n: usize) -> f64 {
     if !x.is_finite() {
         return x;
@@ -21,12 +21,12 @@ pub fn round_n(x: f64, n: usize) -> f64 {
     format!("{x:.n$}").parse().unwrap_or(x)
 }
 
-/// `int(x)` of a float, `%d` of a float (C-NUM-3): toward zero.
+/// `int(x)` of a float, `%d` of a float: toward zero.
 pub fn trunc(x: f64) -> i64 {
     x as i64
 }
 
-/// Python `a // b` for integers (C-NUM-5); `None` when `b` is 0.
+/// Python `a // b` for integers; `None` when `b` is 0.
 pub fn floor_div(a: i64, b: i64) -> Option<i64> {
     if b == 0 {
         return None;
@@ -35,7 +35,7 @@ pub fn floor_div(a: i64, b: i64) -> Option<i64> {
     Some(if (a % b != 0) && ((a < 0) != (b < 0)) { q - 1 } else { q })
 }
 
-/// Python `a % b` for integers (C-NUM-5): the sign of `b`; `None` when `b` is 0.
+/// Python `a % b` for integers: the sign of `b`; `None` when `b` is 0.
 pub fn py_mod(a: i64, b: i64) -> Option<i64> {
     if b == 0 {
         return None;

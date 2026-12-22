@@ -1,4 +1,4 @@
-//! Port of plugins/q-design/skills/web/scripts/ui_lint.py (RS-13).
+//! Port of plugins/q-design/skills/web/scripts/ui_lint.py.
 //!
 //! Small static linter for CSS / HTML / JSX / TSX: rules QL01-QL28 of the web skill (limits and known gaps are in the
 //! skill's references). Regex plus a light CSS reader, not a browser. One line per finding:

@@ -1,4 +1,4 @@
-//! Port of tools/frontmatter_check.py @9a737da35277 (RS-16): the frontmatter of every SKILL.md in plugins/*/skills/*/.
+//! Port of tools/frontmatter_check.py @9a737da35277: the frontmatter of every SKILL.md in plugins/*/skills/*/.
 //!
 //! - `name`: required, equals the folder name, lower case letters + digits + hyphens, <= 64 characters (over 20 is
 //!   a warning), no "claude" / "anthropic". A plugin in `SHORT_NAMES` uses short names (`q-kb:search`), so the name

@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/scripts/agents/ma_run.py @477dc1e8f7de (RS-08).
+//! Port of plugins/q-flow/scripts/agents/ma_run.py @477dc1e8f7de.
 //!
 //! `q flow ma-run`: run ONE task of the task protocol as ONE Claude Managed Agents session (beta API).
 //!

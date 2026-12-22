@@ -1,2 +1,2 @@
-//! `q motion` group (RS-04 frame).
+//! `q motion` group.
 pub mod gsap_lint;

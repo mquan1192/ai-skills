@@ -1,4 +1,4 @@
-//! Port of plugins/q-review/skills/doc/scripts/doc_scan.py @474198fe1526 (RS-12).
+//! Port of plugins/q-review/skills/doc/scripts/doc_scan.py @474198fe1526.
 //! Scans one document (.md, .txt, .docx, .pptx, .xlsx) for mechanical problems; every line is a hint. New in 4.0.0:
 //! `.xlsx`, `--text` (the content with its places, for a reader that cannot open Office files) and the hints DS10 to
 //! DS12 (module `checks`).

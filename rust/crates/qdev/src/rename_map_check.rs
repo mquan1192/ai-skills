@@ -1,4 +1,4 @@
-//! Port of tools/rename_map_check.py @03ec61a5b666 (RS-16): check shared/rename-map.json (old name -> new name).
+//! Port of tools/rename_map_check.py @03ec61a5b666: check shared/rename-map.json (old name -> new name).
 //!
 //! schema 1, "since" SemVer, "entries" list; each row: known kind and package, old, new or null with a note,
 //! redirect only for skills, remove_in later than since; one row per (kind, package, old); a skill row leads,

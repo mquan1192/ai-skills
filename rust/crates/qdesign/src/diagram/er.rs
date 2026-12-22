@@ -1,4 +1,4 @@
-//! Type `er` of `diagram.rs` (DE-07): entities with fields, relations with a cardinality at both ends. Spec check of
+//! Type `er` of `diagram.rs`: entities with fields, relations with a cardinality at both ends. Spec check of
 //! the ER keys, box size, crow's foot ends, and the parts of the SVG, draw.io and Mermaid writers only ER needs.
 
 use super::render::{geom, mm_text, node_box, node_colors, svg_text};

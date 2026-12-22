@@ -1,6 +1,6 @@
-//! Port of plugins/q-review/skills/code/scripts/check_report.py @58407d6f38b2 (RS-12).
+//! Port of plugins/q-review/skills/code/scripts/check_report.py @58407d6f38b2.
 //!
-//! New in 4.0.0 (RS-18-design § 5): C06 every rule code of the language packs that a row cites exists, and a beta rule
+//! New in 4.0.0: C06 every rule code of the language packs that a row cites exists, and a beta rule
 //! stands only in the suggestions table (`SG-NN`); C07 with `--root` the quote is the text at its `file:line`; C08 the
 //! form of a suggestion row; `--summary` prints the counts by axis and level. A report without rule codes gives the
 //! output of the 3.x script, but for C04: the word "test" alone is no evidence there, and "Not met" may
@@ -389,7 +389,7 @@ mod tests {
         assert!(run("| CR-01 | Major | r | a.rs:3 | a | b | f |", None).0[0].contains("has 7 cells"));
     }
 
-    /// Red proof (RS-18-design § 5): an unknown code and a beta code in the main table make the report fail.
+    /// Red proof: an unknown code and a beta code in the main table make the report fail.
     #[test]
     fn rule_codes_come_from_the_pack() {
         let good = "| CR-01 | Major | `GO-CONC-01` | a.go:3 | q | f |\n| SG-01 | GO-GEN-01 | a.go:3 | q | s |";

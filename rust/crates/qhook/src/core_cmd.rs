@@ -1,4 +1,4 @@
-//! Port of plugins/q-core/scripts/qcore.py @c5dd3cbaa3a2 (RS-05): `q core help|status|setup`, which Q Kit plugins and
+//! Port of plugins/q-core/scripts/qcore.py @c5dd3cbaa3a2: `q core help|status|setup`, which Q Kit plugins and
 //! skills exist, what is on, how to set up. Writes nothing and has no network call of its own.
 //!
 //! Plugins are found next to q-core: `<parent>/<plugin>/` (repository, zip or folder install) or, in the plugin cache,

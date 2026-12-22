@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/gist.py @73bc6b3fc813 (RS-09).
+//! Port of plugins/q-kb/engine/scripts/gist.py @73bc6b3fc813.
 //!
 //! One-sentence gist per search result, computed at search time: nothing is stored. The sentence is quoted from the page,
 //! never written by the engine: the one that holds most words of the question, else the first sentence of the section.

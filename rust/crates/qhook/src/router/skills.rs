@@ -1,4 +1,4 @@
-//! Item 12 `skill-hint` (LA-09, ST-09): the skills of q-lang and q-stack can only be typed, so nothing else tells that
+//! Item 12 `skill-hint`: the skills of q-lang and q-stack can only be typed, so nothing else tells that
 //! there is one for the file at hand. After an edit, one line per session and skill, only while its plugin is on.
 //! The tables are data (`skill-hint` in `auto.rules.json`); the stack table also serves `plugin-hint` while q-stack is
 //! off. Reads only small files in the project root; a broken or huge one counts as no match.

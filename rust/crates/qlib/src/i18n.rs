@@ -2,7 +2,7 @@
 //! String tables for fixed text. Each table is a flat JSON object `{"key": "text with {name} fields"}` per
 //! language code. Lookup order: the chosen language → vi → en → ja; a key missing everywhere returns the key.
 //! Several folders can be given; the first folder that has the key in the current language wins before falling
-//! back to the next language. Tables of a plugin are embedded (Q-8); a folder on disk is read at run time.
+//! back to the next language. Tables of a plugin are embedded; a folder on disk is read at run time.
 
 use crate::pyjson::{self, Map, Value};
 use std::cell::RefCell;
@@ -16,7 +16,7 @@ pub const REQUIRED: [&str; 2] = ["vi", "en"];
 /// One source of tables.
 #[derive(Debug, Clone)]
 pub enum Folder {
-    /// (code, JSON text) pairs, from `include_str!` of the plugin's `i18n/<code>.json` (Q-8).
+    /// (code, JSON text) pairs, from `include_str!` of the plugin's `i18n/<code>.json`.
     Embedded(&'static [(&'static str, &'static str)]),
     /// A folder of `<code>.json` files read at run time.
     Dir(PathBuf),
