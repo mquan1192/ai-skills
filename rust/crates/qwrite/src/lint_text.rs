@@ -2,9 +2,11 @@
 //!
 //! Machine checks for style slips that are hard to see by eye (writing-style skill). Hints only; the writer
 //! decides. Writes nothing, except `--fix-nfc` (the file) and `--full FILE` (a new JSON report).
-//! Rules NFC001, TONE001, PRON001, DASH001, AIW001, BOLD001, LEN001, STEP001…STEP004 as in the Python script.
+//! Rules NFC001, TONE001, PRON001, DASH001, AIW001, BOLD001, LEN001, STEP001…STEP004 as in the Python script;
+//! for Japanese also JAW001, JAW002, JAK001 and JAS001 (WR-12, module `ja`).
 //! Exit code: 0 = no error; 1 = an error (or a warning with --strict); 2 = usage error.
 
+use crate::ja;
 use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Opts, Value};
@@ -105,7 +107,7 @@ pub fn statics() -> Vec<&'static StaticRe> {
 }
 
 const SPEC: Spec = Spec::new(
-    "lint_text.py",
+    "q write lint-text",
     &[
         Opt::value("lang").choices(&["vi", "ja", "en"]),
         Opt::flag("plain"),
@@ -244,6 +246,49 @@ fn check_steps(prose: &[(usize, String)], lang: &str, found: &mut Vec<Finding>) 
     Ok(())
 }
 
+fn slip_message(s: &ja::Slip) -> String {
+    let more = if s.lines > 1 { format!(" ({} dòng)", s.lines) } else { String::new() };
+    let w = &s.sample;
+    match s.what {
+        ja::Kind::HalfKana => format!("kana nửa khổ \"{w}\"{more} — viết kana toàn khổ"),
+        ja::Kind::MixedDigits => format!("chữ số toàn khổ \"{w}\"{more} lẫn với chữ số nửa khổ — dùng một khổ"),
+        ja::Kind::MixedLatin => format!("chữ Latin toàn khổ \"{w}\"{more} lẫn với chữ nửa khổ — dùng một khổ"),
+        ja::Kind::HalfParen => {
+            format!("ngoặc nửa khổ cạnh chữ Nhật \"{w}\"{more} — dùng （）, trừ khi quy ước file dùng ()")
+        }
+        ja::Kind::MixedComma => format!("trộn 「、」 và 「{w}」{more} — dùng một loại dấu phẩy"),
+        ja::Kind::MixedStop => format!("trộn 「。」 và 「{w}」{more} — dùng một loại dấu chấm"),
+        ja::Kind::ZeroWidth => format!("ký tự không nhìn thấy {w}{more} — xóa đi"),
+        ja::Kind::Unpaired => format!("ngoặc 「{w}」 không có cặp trong đoạn{more} — thêm hoặc bỏ dấu ngoặc"),
+    }
+}
+
+/// JAW001, JAW002, JAK001, JAS001 (WR-12).
+fn check_ja(prose: &[(usize, String)], found: &mut Vec<Finding>) -> Result<(), QErr> {
+    let mut add = |line, code, message: String| found.push(Finding { line, code, level: "warn", message });
+    for (code, slips) in [("JAW001", ja::widths(prose)?), ("JAW002", ja::punctuation(prose)?)] {
+        for s in &slips {
+            add(s.line, code, slip_message(s));
+        }
+    }
+    for (i, line) in prose {
+        for (words, why) in ja::keigo(line)? {
+            add(*i, "JAK001", format!("\"{words}\" — {why}"));
+        }
+    }
+    if let Some(m) = ja::mixed_style(prose)? {
+        add(
+            m.first_desu.min(m.first_dearu),
+            "JAS001",
+            format!(
+                "trộn です・ます ({}) và である ({}) trong câu thân bài (dòng {} / {}) — dùng một văn thể",
+                m.desu, m.dearu, m.first_desu, m.first_dearu
+            ),
+        );
+    }
+    Ok(())
+}
+
 struct Cfg {
     plain: bool,
     max_words: usize,
@@ -298,7 +343,7 @@ fn check(t: &str, lang: &str, cfg: &Cfg) -> Result<Vec<Finding>, QErr> {
                 a.max(b),
                 "PRON001",
                 "warn",
-                "trộn \"Quý khách\" và \"bạn\" — một cách xưng hô cho cả văn bản (vietnamese-register.md § 1)".to_owned(),
+                "trộn \"Quý khách\" và \"bạn\" — một cách xưng hô cho cả văn bản (vietnamese-register-address.md § 1)".to_owned(),
             );
         }
     }
@@ -326,7 +371,7 @@ fn check(t: &str, lang: &str, cfg: &Cfg) -> Result<Vec<Finding>, QErr> {
         let rx = Re::new(pat, I)?;
         for (i, line) in &prose {
             if let Some(m) = rx.search(line) {
-                add(*i, "AIW001", "warn", format!("cụm hay gặp trong văn AI: \"{}\" — kiểm trong câu (ai-tells.md)", m.as_str()));
+                add(*i, "AIW001", "warn", format!("cụm hay gặp trong văn AI: \"{}\" — kiểm trong câu (ai-tells-a-b.md)", m.as_str()));
             }
         }
     }
@@ -365,6 +410,9 @@ fn check(t: &str, lang: &str, cfg: &Cfg) -> Result<Vec<Finding>, QErr> {
             }
         }
     }
+    if lang == "ja" {
+        check_ja(&prose, &mut found)?;
+    }
     if cfg.steps {
         check_steps(&prose, lang, &mut found)?;
     }
@@ -396,7 +444,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         return Ok(0);
     };
     let Some(lang) = a.value("lang") else {
-        return Err(QErr::usage("lint_text.py: the following arguments are required: --lang"));
+        return Err(QErr::usage("q write lint-text: the following arguments are required: --lang"));
     };
     let cfg = Cfg {
         plain: a.flag("plain"),
@@ -417,21 +465,19 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let mut report: Vec<(String, Vec<Finding>)> = Vec::new();
     let mut worst = 0;
     for path in files {
-        let data = qlib::fs::read_bytes(Path::new(path)).and_then(|d| {
-            let bom = d.starts_with(b"\xef\xbb\xbf");
-            let body = d.get(if bom { 3 } else { 0 }..).unwrap_or_default().to_vec();
-            qlib::fs::decode(body).map(|t| (bom, t))
-        });
-        let (bom, mut t) = match data {
+        let (mut t, enc) = match crate::source::read(path) {
             Ok(x) => x,
             Err(e) => {
                 out::err_text(&format!("Không đọc được {path}: {}\n", e.msg));
                 return Ok(2);
             }
         };
-        if a.flag("fix-nfc") && text::nfc(&t) != t {
+        if a.flag("fix-nfc") && text::nfc(&t) != t && !enc.is_utf8() {
+            // writing would change the encoding of the user's file
+            out::err_text(&format!("{path}: file {}, --fix-nfc chỉ ghi file UTF-8; chưa ghi gì\n", enc.label()));
+        } else if a.flag("fix-nfc") && text::nfc(&t) != t {
             t = text::nfc(&t);
-            let mut bytes = if bom { b"\xef\xbb\xbf".to_vec() } else { Vec::new() };
+            let mut bytes = if enc == qlib::enc::Enc::Utf8Bom { b"\xef\xbb\xbf".to_vec() } else { Vec::new() };
             bytes.extend_from_slice(t.as_bytes());
             qlib::fs::write_bytes(Path::new(path), &bytes)?;
         }
@@ -447,7 +493,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     if let Some(f) = full {
         qlib::fs::write_text_native(Path::new(f), &report_json(&report, None))?;
     }
-    let rest = format!("python -I -B lint_text.py {} --lang {lang} --full lint.json", files.join(" "));
+    let rest = format!("q write lint-text {} --lang {lang} --full lint.json", files.join(" "));
     let most = report.iter().map(|(_, v)| v.len()).max().unwrap_or(0);
     if a.flag("json") {
         let mut s = report_json(&report, None);

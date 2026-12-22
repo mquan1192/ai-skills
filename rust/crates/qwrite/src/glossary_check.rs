@@ -1,7 +1,7 @@
 //! Port of plugins/q-write/skills/glossary/scripts/glossary_check.py @769d0da50477 (RS-11).
 //!
 //! Check a glossary file, check a translation against it, list candidate terms. Read only; nothing is sent or
-//! written. Sub-commands `lint` (G01…G07), `apply` (A01, A02), `extract` as in the Python script.
+//! written. Sub-commands `lint` (G01…G07), `apply` (A01, A02; A03 is new, WR-12), `extract`.
 //! Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = usage error.
 
 use qlib::args::{self, Opt, Pos, Spec};
@@ -29,14 +29,14 @@ pub fn statics() -> Vec<&'static StaticRe> {
     vec![&LANG, &TABLE_ROW, &TABLE_SEP, &FENCE, &INLINE, &CJK, &KATAKANA, &ACRONYM, &CAMEL, &CAPITAL_RUN]
 }
 
-const LINT: Spec = Spec::new("glossary_check.py lint", &[Opt::flag("json")], &[Pos::one("glossary")]);
+const LINT: Spec = Spec::new("q write glossary-check lint", &[Opt::flag("json")], &[Pos::one("glossary")]);
 const APPLY: Spec = Spec::new(
-    "glossary_check.py apply",
+    "q write glossary-check apply",
     &[Opt::value("from"), Opt::value("to"), Opt::flag("json")],
     &[Pos::one("glossary"), Pos::one("source"), Pos::one("target")],
 );
 const EXTRACT: Spec = Spec::new(
-    "glossary_check.py extract",
+    "q write glossary-check extract",
     &[
         Opt::value("lang").choices(&["ja", "vi", "en"]),
         Opt::value("glossary"),
@@ -69,9 +69,7 @@ fn re(s: &StaticRe) -> Result<&Re, QErr> {
 }
 
 fn read(path: &str) -> Result<String, QErr> {
-    let b = qlib::fs::read_bytes(Path::new(path))?;
-    let s = qlib::fs::decode(b)?;
-    let s = s.strip_prefix('\u{feff}').map(str::to_owned).unwrap_or(s);
+    let s = crate::source::read_named(path)?;
     Ok(s.replace("\r\n", "\n").replace('\r', "\n"))
 }
 
@@ -258,6 +256,21 @@ fn entries(header: &[String], rows: Rows) -> Result<(Vec<String>, Vec<Item>), QE
     Ok((langs, out))
 }
 
+/// The terms of one language in a glossary file, for `translate-check --glossary`.
+pub(crate) fn terms(path: &str, lang: &str) -> Result<Vec<String>, QErr> {
+    let (header, rows) = load(path)?;
+    let items = entries(&header, rows)?.1;
+    // "=" keeps the word of another column, so every written form of such a row counts
+    let forms = |i: &Item| -> Vec<String> {
+        match i.terms.get(lang).map(String::as_str) {
+            Some("=") => i.terms.values().filter(|t| *t != "=").cloned().collect(),
+            Some(t) if !t.is_empty() => vec![t.to_owned()],
+            _ => Vec::new(),
+        }
+    };
+    Ok(items.iter().flat_map(forms).collect())
+}
+
 fn parse_avoid(raw: &str) -> (Vec<(String, String)>, Vec<String>) {
     let (mut pairs, mut bad) = (Vec::new(), Vec::new());
     for part in raw.split(';').map(text::strip).filter(|p| !p.is_empty()) {
@@ -404,6 +417,33 @@ fn contains(t: &str, term: &str) -> Result<bool, QErr> {
     Ok(r.is_match(&t))
 }
 
+/// How often `term` occurs, by the rules of `contains`; an English plural counts too.
+fn count(folded: &str, term: &str) -> Result<usize, QErr> {
+    let w = fold(term);
+    if re(&CJK)?.is_match(&w) {
+        return Ok(folded.matches(w.as_str()).count());
+    }
+    let r = Re::new(&format!(r"(?<!\w){}(?:e?s)?(?!\w)", qlib::re::escape(&w)), 0)?;
+    Ok(r.findall(folded).len())
+}
+
+/// A03 (WR-12): the term is in the source at least this often ...
+const MANY: usize = 3;
+
+/// ... and the target has fewer than half as many. A first guess, not measured on real texts. `None`: no gap.
+/// Uses inside a longer term of the glossary (テスト in テストケース) belong to that term.
+fn count_gap(source: &str, target: &str, term: &str, want: &str, all: &[&str]) -> Result<Option<(usize, usize)>, QErr> {
+    let (mut s, t) = (fold(source), fold(target));
+    let word = fold(term);
+    let mut longer: Vec<String> = all.iter().map(|x| fold(x)).filter(|x| *x != word && x.contains(&word)).collect();
+    longer.sort_by_key(|x| std::cmp::Reverse(x.len()));
+    for x in &longer {
+        s = s.replace(x.as_str(), " ");
+    }
+    let (n, m) = (count(&s, term)?, count(&t, want)?);
+    Ok((n >= MANY && m > 0 && m * 2 < n).then_some((n, m)))
+}
+
 fn apply(path: &str, source_path: &str, target_path: &str, src: &str, dst: &str) -> Result<Vec<Finding>, QErr> {
     let (header, rows) = load(path)?;
     let (langs, items) = entries(&header, rows)?;
@@ -414,6 +454,7 @@ fn apply(path: &str, source_path: &str, target_path: &str, src: &str, dst: &str)
     }
     let (source, target) = (prose(&read(source_path)?)?, prose(&read(target_path)?)?);
     let mut found = Vec::new();
+    let all: Vec<&str> = items.iter().filter_map(|i| i.terms.get(src)).map(String::as_str).collect();
     for item in &items {
         let term = item.terms.get(src).map_or("", String::as_str);
         let want = item.terms.get(dst).map_or("", String::as_str);
@@ -427,6 +468,16 @@ fn apply(path: &str, source_path: &str, target_path: &str, src: &str, dst: &str)
                 "A01",
                 item.line,
                 format!("\"{term}\" is in the source; the target lacks \"{want}\""),
+            ));
+        }
+        if !want.is_empty()
+            && let Some((n, m)) = count_gap(&source, &target, term, want, &all)?
+        {
+            found.push(finding(
+                "CHECK",
+                "A03",
+                item.line,
+                format!("\"{term}\" is {n} times in the source, \"{want}\" {m} time(s) in the target: another word used?"),
             ));
         }
         let (pairs, _) = parse_avoid(&item.avoid_raw);
@@ -496,7 +547,7 @@ fn cannot_read(e: &QErr) -> i32 {
 /// `q write glossary-check …`
 pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let Some((cmd, rest)) = argv.split_first() else {
-        return Err(QErr::usage("glossary_check.py: the following arguments are required: command"));
+        return Err(QErr::usage("q write glossary-check: the following arguments are required: command"));
     };
     match cmd.as_str() {
         "lint" => {
@@ -512,7 +563,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
                 ["from", "to"].into_iter().filter(|k| a.value(k).is_none()).map(|k| if k == "from" { "--from" } else { "--to" }).collect();
             if !missing.is_empty() {
                 return Err(QErr::usage(format!(
-                    "glossary_check.py apply: the following arguments are required: {}",
+                    "q write glossary-check apply: the following arguments are required: {}",
                     missing.join(", ")
                 )));
             }
@@ -527,7 +578,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         "extract" => {
             let Some(a) = args::parse(&EXTRACT, rest)? else { return Ok(0) };
             let Some(lang) = a.value("lang") else {
-                return Err(QErr::usage("glossary_check.py extract: the following arguments are required: --lang"));
+                return Err(QErr::usage("q write glossary-check extract: the following arguments are required: --lang"));
             };
             let found = match extract(a.pos("file").unwrap_or(""), lang, a.value("glossary"), a.int("min").unwrap_or(2)) {
                 Ok(f) => f,
@@ -546,11 +597,11 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
             Ok(0)
         }
         "-h" | "--help" => {
-            out::line("usage: glossary_check.py [-h] {lint,apply,extract} ...");
+            out::line("usage: q write glossary-check [-h] {lint,apply,extract} ...");
             Ok(0)
         }
         other => Err(QErr::usage(format!(
-            "glossary_check.py: argument command: invalid choice: '{other}' (choose from 'lint', 'apply', 'extract')"
+            "q write glossary-check: argument command: invalid choice: '{other}' (choose from 'lint', 'apply', 'extract')"
         ))),
     }
 }

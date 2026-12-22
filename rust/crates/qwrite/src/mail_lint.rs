@@ -1,15 +1,16 @@
 //! Port of plugins/q-write/skills/mail/scripts/mail_lint.py (RS-11).
 //!
 //! Check a business mail or chat message before it is sent. Read only; nothing is sent or written.
-//! Rules M01…M12 as in the Python script. Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = usage error.
+//! Rules M01…M12 as in the Python script; M03 also reads every `<…>` of a template (WR-D02), JAK001 is the keigo
+//! list of module `ja` (WR-12). Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = usage error.
 
+use crate::ja;
 use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Opts, Value};
 use qlib::re::flags::I;
 use qlib::re::StaticRe;
 use qlib::{obj, out, re_static, text};
-use std::path::Path;
 
 re_static!(FENCE, r"^\s{0,3}(```+|~~~+)");
 re_static!(SUBJECT, r"^\s*(subject|tiêu đề|件名)\s*[:：]\s*(.*)$", I);
@@ -18,6 +19,20 @@ re_static!(
     r"\[(?:name|tên[^\]]*|名前|氏名|会社名|date|ngày)\]|<(?:name|tên)>|\{\{[^}]*\}\}|\bXXX+\b|\bTODO\b|〇〇|○○",
     I
 );
+// WR-D02: `<氏名>`, `<nội dung>`, `<Purpose and ask: one or two sentences>`. Not `a <b`, `List<T>` or `<3`.
+re_static!(ANGLE, r"(?<![0-9A-Za-z_<])<([^\s\d<>=!?/\-](?:[^<>\n]{0,80}[^\s<>])?)>");
+re_static!(
+    NOT_BLANK,
+    concat!(
+        r"@|:(?!\s|$)|^\S*[/\\]\S*$",
+        r"|^(?:a|b|i|u|s|p|em|strong|br|hr|div|span|ul|ol|li|dl|dt|dd|table|thead|tbody|tfoot|tr|td|th|h[1-6]|img",
+        r"|code|pre|blockquote|font|small|big|sub|sup|center|html|head|body|style|script|meta|kbd|del|ins|mark)",
+        r"(?:\s+[\w:-]+\s*=.*)?\s*/?$",
+        r"|^(?:enter|return|esc|tab|space|del|delete|backspace|shift|ctrl|alt|cmd|win|f\d{1,2})(?:\s?\+.*)?$"
+    ),
+    I
+);
+re_static!(INLINE_CODE, r"`[^`]*`");
 re_static!(GREET_JA, r"様|さん|各位|殿|お世話になって|お疲れ様");
 re_static!(GREET_VI, r"^(kính gửi|chào|thân gửi|gửi|dear|hi)\b|\b(anh|chị|em|quý)\b", I);
 re_static!(GREET_EN, r"^(hi|hello|dear|good (morning|afternoon|evening)|hey)\b", I);
@@ -40,13 +55,13 @@ re_static!(DATE, r"(?<![\d/.\-])(\d{1,2})/(\d{1,2})(?![\d/])");
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
     vec![
-        &FENCE, &SUBJECT, &PLACEHOLDER, &GREET_JA, &GREET_VI, &GREET_EN, &CLOSE_JA, &CLOSE_VI, &CLOSE_EN, &ATTACH,
+        &FENCE, &SUBJECT, &PLACEHOLDER, &ANGLE, &NOT_BLANK, &INLINE_CODE, &GREET_JA, &GREET_VI, &GREET_EN, &CLOSE_JA, &CLOSE_VI, &CLOSE_EN, &ATTACH,
         &EXCLAIM, &CHANGE, &COMPARE, &DESU, &DEARU, &CEREMONY, &DATE,
     ]
 }
 
 const SPEC: Spec = Spec::new(
-    "mail_lint.py",
+    "q write mail-lint",
     &[
         Opt::value("lang").choices(&["vi", "ja", "en"]),
         Opt::value("kind").choices(&["mail", "chat"]),
@@ -71,9 +86,7 @@ fn search(s: &StaticRe, t: &str) -> Result<bool, QErr> {
 }
 
 fn read(path: &str) -> Result<String, QErr> {
-    let b = qlib::fs::read_bytes(Path::new(path))?;
-    let s = qlib::fs::decode(b)?;
-    let s = s.strip_prefix('\u{feff}').map(str::to_owned).unwrap_or(s);
+    let s = crate::source::read_named(path)?;
     Ok(text::nfc(&s).replace("\r\n", "\n").replace('\r', "\n"))
 }
 
@@ -107,6 +120,22 @@ fn ja_parts(line: &str) -> Vec<&str> {
     }
     parts.push(line.get(start..).unwrap_or(""));
     parts
+}
+
+/// The template blanks still in a line, from left to right.
+fn blanks(line: &str) -> Result<Vec<String>, QErr> {
+    let known = re(&PLACEHOLDER)?.find_iter(line);
+    let mut out: Vec<(usize, String)> = known.iter().map(|m| (m.start(), m.as_str().to_owned())).collect();
+    // `git push <branch>` in inline code explains a command; blank it without moving the rest
+    let plain = re(&INLINE_CODE)?.sub_fn(line, 0, |m| " ".repeat(m.as_str().len()));
+    for m in re(&ANGLE)?.find_iter(&plain) {
+        let seen = known.iter().any(|k| k.start() < m.end() && m.start() < k.end());
+        if !seen && !re(&NOT_BLANK)?.is_match(m.group_str(1)) {
+            out.push((m.start(), m.as_str().to_owned()));
+        }
+    }
+    out.sort_by_key(|x| x.0);
+    Ok(out.into_iter().map(|x| x.1).collect())
 }
 
 fn check(t: &str, lang: &str, kind: &str) -> Result<Vec<Finding>, QErr> {
@@ -167,8 +196,8 @@ fn check(t: &str, lang: &str, kind: &str) -> Result<Vec<Finding>, QErr> {
     let (mut desu, mut dearu, mut ceremony) = (0usize, 0usize, 0usize);
     for (no, line) in &filled {
         let no = *no;
-        for m in re(&PLACEHOLDER)?.find_iter(line) {
-            add("FAIL", "M03", no, format!("placeholder left: {}", m.as_str()));
+        for left in blanks(line)? {
+            add("FAIL", "M03", no, format!("placeholder left: {left}"));
         }
         if search(&ATTACH, line)? {
             add("CHECK", "M06", no, "an attachment is mentioned: is the file attached?".to_owned());
@@ -202,6 +231,12 @@ fn check(t: &str, lang: &str, kind: &str) -> Result<Vec<Finding>, QErr> {
                 }
             }
             ceremony += re(&CEREMONY)?.find_iter(line).len();
+            // a line quoted from the received mail is not ours to correct
+            if !text::strip(line).starts_with('>') {
+                for (words, why) in ja::keigo(line)? {
+                    add("CHECK", "JAK001", no, format!("{words}: {why}"));
+                }
+            }
         }
     }
     if lang == "ja" && desu >= 2 && dearu >= 2 {
@@ -235,7 +270,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         return Ok(0);
     };
     let Some(lang) = a.value("lang") else {
-        return Err(QErr::usage("mail_lint.py: the following arguments are required: --lang"));
+        return Err(QErr::usage("q write mail-lint: the following arguments are required: --lang"));
     };
     let kind = a.value("kind").unwrap_or("mail");
     let file = a.pos("file").unwrap_or("");

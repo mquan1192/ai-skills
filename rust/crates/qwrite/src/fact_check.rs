@@ -13,6 +13,9 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::ErrorKind;
 use std::path::Path;
 
+mod read;
+use read::Unit;
+
 const OUTPUT_CAP: usize = 30000;
 const BINARY: &[&str] = &["docx", "xlsx", "pptx", "pdf", "doc", "xls", "ppt", "zip"];
 
@@ -25,6 +28,7 @@ struct Msg {
     why_small: &'static str,
     why_summary: &'static str,
     why_rounded: &'static str,
+    unit_changed: &'static str,
     more_lines: &'static str,
     rest: &'static str,
     err_read: &'static str,
@@ -43,10 +47,11 @@ static EN: Msg = Msg {
     why_small: "small number, may be written as a word or a list number; check by eye",
     why_summary: "mode summary: a summary may drop it; check that it is not important",
     why_rounded: "near source number {near} (rounded or unit changed?); check that the value is right",
+    unit_changed: "CHECK unit \"{text}\" (source line {line}) -> \"{out}\" (output line {out_line}): same number, {from} became {to}. Fix: restore the unit, or convert the value",
     more_lines: ", {n} times",
     rest: "... {n} more line(s). All of them: {cmd}",
-    err_read: "fact_check: cannot read {path}: {why}. Fix: give a UTF-8 text file (.md, .txt, .csv)",
-    err_binary: "fact_check: {path} is a {ext} file, not text. Fix: save it as text first; for a translated .pptx use pptx_check.py",
+    err_read: "fact_check: cannot read {path}: {why}. Fix: give a text file (.md, .txt, .csv)",
+    err_binary: "fact_check: {path} is a {ext} file, not text. Fix: save it as text first; for a translated .pptx use q write pptx-check",
     err_exists: "fact_check: --full {path} already exists; nothing was written. Fix: give a new file name",
     err_regex: "fact_check: --ignore {pattern} is not a valid regular expression: {why}",
     full_written: "full report: {path}",
@@ -61,21 +66,15 @@ static VI: Msg = Msg {
     why_small: "số nhỏ, có thể viết bằng chữ hoặc là số thứ tự; xem bằng mắt",
     why_summary: "chế độ summary: bản tóm tắt được bỏ; kiểm xem có quan trọng không",
     why_rounded: "gần số nguồn {near} (làm tròn hay đổi đơn vị?); kiểm lại giá trị",
+    unit_changed: "KIỂM đơn vị \"{text}\" (nguồn dòng {line}) -> \"{out}\" (bản ra dòng {out_line}): cùng số nhưng {from} thành {to}. Sửa: trả lại đơn vị, hoặc quy đổi giá trị",
     more_lines: ", {n} lần",
     rest: "... còn {n} dòng. Xem hết: {cmd}",
-    err_read: "fact_check: không đọc được {path}: {why}. Sửa: dùng file văn bản UTF-8 (.md, .txt, .csv)",
-    err_binary: "fact_check: {path} là file {ext}, không phải văn bản. Sửa: lưu thành văn bản trước; bản dịch .pptx thì dùng pptx_check.py",
+    err_read: "fact_check: không đọc được {path}: {why}. Sửa: dùng file văn bản (.md, .txt, .csv)",
+    err_binary: "fact_check: {path} là file {ext}, không phải văn bản. Sửa: lưu thành văn bản trước; bản dịch .pptx thì dùng q write pptx-check",
     err_exists: "fact_check: --full {path} đã có; chưa ghi gì. Sửa: đặt tên file mới",
     err_regex: "fact_check: --ignore {pattern} không phải biểu thức chính quy hợp lệ: {why}",
     full_written: "báo cáo đầy đủ: {path}",
 };
-
-const SCALE_VI: &[(&str, f64)] = &[("nghìn", 1e3), ("ngàn", 1e3), ("triệu", 1e6), ("tỷ", 1e9), ("tỉ", 1e9)];
-const SCALE_EN: &[(&str, f64)] = &[("thousand", 1e3), ("million", 1e6), ("billion", 1e9)];
-const SCALE_JA: &[(&str, f64)] = &[("千万", 1e7), ("百万", 1e6), ("千", 1e3), ("万", 1e4), ("億", 1e8)];
-re_static!(SCALE_RX_VI, r"\s*(nghìn|ngàn|triệu|tỷ|tỉ)(?![A-Za-zÀ-ỹĐđ])");
-re_static!(SCALE_RX_EN, r"\s*(thousand|million|billion)(?![A-Za-z])", I);
-re_static!(SCALE_RX_JA, r"(千万|百万|千|万|億)");
 
 // Left edge B = (?<![0-9A-Za-z]), right edge E = (?![0-9A-Za-z]).
 const MONTHS: [&str; 12] = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -137,9 +136,6 @@ static DATES: [(&StaticRe, DateKind); 10] = [
     (&D_XY, DateKind::Xy),
 ];
 
-re_static!(T_COLON, r"(?<![0-9A-Za-z])(\d{1,2}):(\d{2})(?::(\d{2}))?(?![0-9A-Za-z])");
-re_static!(T_H, r"(?<![0-9A-Za-z])(\d{1,2})h(\d{2})(?![0-9A-Za-z])");
-re_static!(T_JA, r"(\d{1,2})時(?!間)(?:(\d{1,2})分)?");
 re_static!(ID_LETTER, r"(?<![0-9A-Za-z])[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)*(?![0-9A-Za-z])");
 re_static!(ID_HASH, r"(?<![0-9A-Za-z])\d+[A-Za-z]+\d[A-Za-z0-9]*(?![0-9A-Za-z])");
 re_static!(NUMBER, r"(?<![0-9])\d+(?:[.,]\d+)*");
@@ -162,15 +158,17 @@ re_static!(SPACES, r"\s+");
 
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
-    vec![
-        &SCALE_RX_VI, &SCALE_RX_EN, &SCALE_RX_JA, &D_YMD, &D_JA_MD, &D_JA_YM, &D_VI_WORDS, &D_VI_YM, &D_EN_DM,
-        &D_EN_MD, &D_EN_MY, &D_XY_Y, &D_XY, &T_COLON, &T_H, &T_JA, &ID_LETTER, &ID_HASH, &NUMBER, &JA_CHAR,
+    let mut all: Vec<&'static StaticRe> = vec![
+        &D_YMD, &D_JA_MD, &D_JA_YM, &D_VI_WORDS, &D_VI_YM, &D_EN_DM,
+        &D_EN_MD, &D_EN_MY, &D_XY_Y, &D_XY, &ID_LETTER, &ID_HASH, &NUMBER, &JA_CHAR,
         &VI_CHAR, &LETTER, &FILE_RX, &QUOTE_RX, &SPACES,
-    ]
+    ];
+    all.extend(read::statics());
+    all
 }
 
 const SPEC: Spec = Spec::new(
-    "fact_check.py",
+    "q write fact-check",
     &[
         Opt::value("from").choices(&["auto", "vi", "ja", "en"]).help("language of the source (default: detected)"),
         Opt::value("to").choices(&["auto", "vi", "ja", "en"]).help("language of the output (default: detected)"),
@@ -210,6 +208,8 @@ struct Fact {
     keys: Vec<String>,
     line: usize,
     small: bool,
+    /// The unit next to a number, and the number written with it.
+    unit: Option<(Unit, String)>,
 }
 
 struct Item {
@@ -219,6 +219,15 @@ struct Item {
     why: Option<&'static str>,
     near: String,
     count: usize,
+    /// The same number with another unit in the output: its text and line, both unit names.
+    changed: Option<Changed>,
+}
+
+struct Changed {
+    text: String,
+    line: usize,
+    from: String,
+    to: String,
 }
 
 /// One match on a line: character offsets (the line is masked and re-read, so byte offsets would drift).
@@ -227,6 +236,7 @@ struct Span {
     end: usize,
     kind: &'static str,
     keys: BTreeSet<String>,
+    unit: Option<(Unit, String)>,
 }
 
 fn ok_md(m: i64, d: i64) -> bool {
@@ -336,10 +346,15 @@ fn detect(t: &str) -> Result<&'static str, QErr> {
     })
 }
 
+/// The line with the spans blanked. `spans` come from `take`: sorted, not overlapping.
 fn mask(line: &str, spans: &[Span]) -> String {
+    let mut spans = spans.iter().peekable();
     line.chars()
         .enumerate()
-        .map(|(i, c)| if spans.iter().any(|s| s.start <= i && i < s.end) { ' ' } else { c })
+        .map(|(i, c)| {
+            while spans.next_if(|s| s.end <= i).is_some() {}
+            if spans.peek().is_some_and(|s| s.start <= i) { ' ' } else { c }
+        })
         .collect()
 }
 
@@ -358,7 +373,17 @@ fn take(mut spans: Vec<Span>) -> Vec<Span> {
 }
 
 fn span(line: &str, m: &Match<'_>, kind: &'static str, keys: BTreeSet<String>) -> Span {
-    Span { start: text::char_col(line, m.start()), end: text::char_col(line, m.end()), kind, keys }
+    Span { start: text::char_col(line, m.start()), end: text::char_col(line, m.end()), kind, keys, unit: None }
+}
+
+fn read_span(line: &str, r: read::Read) -> Span {
+    Span {
+        start: text::char_col(line, r.start),
+        end: text::char_col(line, r.end),
+        kind: r.kind,
+        keys: r.keys,
+        unit: None,
+    }
 }
 
 fn after_colon(key: &str) -> &str {
@@ -366,11 +391,6 @@ fn after_colon(key: &str) -> &str {
 }
 
 fn extract(t: &str, lang: &str, ignore: &[Re]) -> Result<Vec<Fact>, QErr> {
-    let (scale_rx, scale) = match lang {
-        "vi" => (re(&SCALE_RX_VI)?, SCALE_VI),
-        "ja" => (re(&SCALE_RX_JA)?, SCALE_JA),
-        _ => (re(&SCALE_RX_EN)?, SCALE_EN),
-    };
     let mut facts = Vec::new();
     for (i, raw) in text::splitlines(t, false).iter().enumerate() {
         let shown_line = text::nfkc(raw);
@@ -384,21 +404,11 @@ fn extract(t: &str, lang: &str, ignore: &[Re]) -> Result<Vec<Fact>, QErr> {
                 }
             }
         }
+        cands.extend(read::eras(&line)?.into_iter().map(|r| read_span(&line, r)));
         let mut found = take(cands);
         let line = mask(&line, &found);
 
-        let mut cands = Vec::new();
-        for rx in [&T_COLON, &T_H, &T_JA] {
-            for m in re(rx)?.find_iter(&line) {
-                let h = text::py_int(m.group_str(1)).unwrap_or(0);
-                let mi = m.group(2).and_then(text::py_int).unwrap_or(0);
-                if h <= 24 && mi < 60 {
-                    let sec = m.group(3).map(|s| format!(":{s}")).unwrap_or_default();
-                    cands.push(span(&line, &m, "time", BTreeSet::from([format!("time:{h:02}:{mi:02}{sec}")])));
-                }
-            }
-        }
-        let chosen = take(cands);
+        let chosen = take(read::times(&line, lang)?.into_iter().map(|r| read_span(&line, r)).collect());
         let line = mask(&line, &chosen);
         found.extend(chosen);
 
@@ -414,28 +424,26 @@ fn extract(t: &str, lang: &str, ignore: &[Re]) -> Result<Vec<Fact>, QErr> {
         let line = mask(&line, &chosen);
         found.extend(chosen);
 
-        for m in re(&NUMBER)?.find_iter(&line) {
+        let mut pos = 0;
+        while let Some(m) = re(&NUMBER)?.search_at(&line, pos) {
+            pos = m.end();
             let Num::Values(values) = parse_number(m.as_str(), lang) else {
                 found.push(span(&line, &m, "id", BTreeSet::from([format!("id:{}", m.as_str())])));
                 continue;
             };
-            let mut factor = 1.0;
-            let mut end = m.end();
-            // `SCALE_RX.match(line, m.end())`: the leftmost search hit counts only when it starts right there
-            if values.len() == 1
-                && let Some(s) = scale_rx.search_at(&line, m.end())
-                && s.start() == m.end()
-            {
-                let word = s.group_str(1).to_lowercase();
-                if let Some((_, f)) = scale.iter().find(|(w, _)| *w == word) {
-                    factor = *f;
-                    end = s.end();
-                }
+            let col = |b: usize| text::char_col(&line, b);
+            if let [value] = values.as_slice() {
+                let (value, end) = read::amount(&line, *value, m.end(), lang)?;
+                pos = end;
+                let unit = read::unit(&line, m.start(), end)?
+                    .map(|(u, a, b)| (u, text::strip(line.get(a..b).unwrap_or("")).to_owned()));
+                let keys = BTreeSet::from([format!("number:{}", fmt(value))]);
+                found.push(Span { start: col(m.start()), end: col(end), kind: "number", keys, unit });
+                continue;
             }
-            let (start, end) = (text::char_col(&line, m.start()), text::char_col(&line, end));
             for v in values {
-                let keys = BTreeSet::from([format!("number:{}", fmt(v * factor))]);
-                found.push(Span { start, end, kind: "number", keys });
+                let keys = BTreeSet::from([format!("number:{}", fmt(v))]);
+                found.push(Span { start: col(m.start()), end: col(m.end()), kind: "number", keys, unit: None });
             }
         }
         found.sort_by_key(|s| s.start);
@@ -453,6 +461,7 @@ fn extract(t: &str, lang: &str, ignore: &[Re]) -> Result<Vec<Fact>, QErr> {
                 text: shown.to_owned(),
                 line: i + 1,
                 small,
+                unit: s.unit,
                 keys: s.keys.into_iter().collect(),
             });
         }
@@ -487,8 +496,8 @@ fn claims(out_text: &str, src_text: &str, quotes: bool, ignore: &[Re]) -> Result
                 continue;
             }
             let fact =
-                Fact { kind, text: t.to_owned(), keys: vec![format!("{kind}:{t}")], line: i + 1, small: false };
-            items.push(Item { fact, added: true, error: true, why: None, near: String::new(), count: 1 });
+                Fact { kind, text: t.to_owned(), keys: vec![format!("{kind}:{t}")], line: i + 1, small: false, unit: None };
+            items.push(Item { fact, added: true, error: true, why: None, near: String::new(), count: 1, changed: None });
         }
     }
     Ok(items)
@@ -534,7 +543,35 @@ fn group(facts: &[Fact], other: &HashSet<&str>, added: bool, summary: bool, stri
             None
         };
         seen.insert((f.kind, f.keys.as_slice()), items.len());
-        items.push(Item { fact: f.clone(), added, error: why.is_none() || strict, why, near, count: 1 });
+        items.push(Item { fact: f.clone(), added, error: why.is_none() || strict, why, near, count: 1, changed: None });
+    }
+    items
+}
+
+/// 500万円 -> "5 triệu đô la": the value is there, its unit became another one of the same family.
+fn unit_changes(src: &[Fact], out: &[Fact], strict: bool) -> Vec<Item> {
+    let with_unit = |facts: &'_ [Fact], key: &str| -> Vec<(Unit, String, usize)> {
+        let same = facts.iter().filter(|f| f.keys.iter().any(|k| k == key));
+        same.filter_map(|f| f.unit.clone().map(|(u, t)| (u, t, f.line))).collect()
+    };
+    let mut items: Vec<Item> = Vec::new();
+    for f in src {
+        let (Some((unit, shown)), Some(key)) = (&f.unit, f.keys.first()) else { continue };
+        if items.iter().any(|i| i.fact.keys == f.keys && i.changed.as_ref().is_some_and(|c| c.from == unit.name)) {
+            continue;
+        }
+        let (ours, theirs) = (with_unit(src, key), with_unit(out, key));
+        if theirs.iter().any(|t| t.0 == *unit) {
+            continue;
+        }
+        let other = theirs.iter().find(|t| t.0.family == unit.family && !ours.iter().any(|o| o.0 == t.0));
+        if let Some((to, text, line)) = other {
+            let changed =
+                Some(Changed { text: text.clone(), line: *line, from: unit.name.clone(), to: to.name.clone() });
+            let fact = Fact { text: shown.clone(), ..f.clone() };
+            let why = Some("why_unit");
+            items.push(Item { fact, added: false, error: strict, why, near: String::new(), count: 1, changed });
+        }
     }
     items
 }
@@ -549,6 +586,7 @@ fn compare(src: &[Fact], out: &[Fact], summary: bool, strict: bool) -> Vec<Item>
     numbers.sort_by(f64::total_cmp);
     let mut items = group(src, &out_keys, false, summary, strict, &numbers);
     items.extend(group(out, &src_keys, true, summary, strict, &numbers));
+    items.extend(unit_changes(src, out, strict));
     items
 }
 
@@ -567,6 +605,17 @@ fn kind_name(kind: &str, vi: bool) -> &str {
 
 fn render(item: &Item, vi: bool) -> String {
     let t = if vi { &VI } else { &EN };
+    if let Some(c) = &item.changed {
+        let vars = [
+            ("text", item.fact.text.as_str()),
+            ("line", &item.fact.line.to_string()),
+            ("out", &c.text),
+            ("out_line", &c.line.to_string()),
+            ("from", &c.from),
+            ("to", &c.to),
+        ];
+        return fill(t.unit_changed, &vars);
+    }
     let more = if item.count > 1 { fill(t.more_lines, &[("n", &item.count.to_string())]) } else { String::new() };
     let hint = !item.error && item.why.is_some();
     let why = match item.why {
@@ -602,12 +651,11 @@ fn read_text(path: &str, t: &Msg) -> Result<String, String> {
             _ => "OSError",
         })
     })?;
-    let s = String::from_utf8(data).map_err(|_| bad("UnicodeDecodeError"))?;
-    Ok(s.strip_prefix('\u{feff}').map(str::to_owned).unwrap_or(s))
+    qlib::enc::decode_any(&data).map(|(s, _)| s).ok_or_else(|| bad(crate::source::UNKNOWN))
 }
 
 fn command_line(a: &Args, extra: &[&str]) -> String {
-    let mut parts = vec!["python", "-I", "-B", "fact_check.py"];
+    let mut parts = vec!["q", "write", "fact-check"];
     parts.extend(a.pos("source"));
     parts.extend(a.pos("output"));
     for (flag, name) in [("--from", "from"), ("--to", "to"), ("--mode", "mode"), ("--ui", "ui")] {
@@ -647,15 +695,20 @@ impl Report<'_> {
             .take(keep)
             .map(|i| {
                 let keys: Vec<Value> = i.fact.keys.iter().map(|k| Value::from(k.as_str())).collect();
-                obj! {
-                    "type" => if i.added { "added" } else { "missing" },
+                let mut v = obj! {
+                    "type" => if i.changed.is_some() { "unit" } else if i.added { "added" } else { "missing" },
                     "level" => if i.error { "error" } else { "hint" },
                     "kind" => i.fact.kind,
                     "text" => i.fact.text.as_str(),
                     "line" => i.fact.line,
                     "count" => i.count,
                     "keys" => Value::Array(keys)
+                };
+                if let (Some(c), Value::Object(m)) = (&i.changed, &mut v) {
+                    m.insert("output_text".to_owned(), Value::from(c.text.as_str()));
+                    m.insert("output_line".to_owned(), Value::from(c.line));
                 }
+                v
             })
             .collect();
         let [missing, added, hints, source_facts, output_facts] = self.counts;
@@ -726,6 +779,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     // errors first, then "added" before "missing", then by line
     items.sort_by_key(|i| (!i.error, !i.added, i.fact.line));
     let count = |f: &dyn Fn(&Item) -> bool| items.iter().filter(|i| f(i)).count();
+    // with --strict a changed unit is an error of its own, counted with the missing facts
     let missing = count(&|i| i.error && !i.added);
     let added = count(&|i| i.error && i.added);
     let hints = count(&|i| !i.error);
