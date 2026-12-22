@@ -21,6 +21,7 @@ Rule lines are copies of `shared/rules/rust.rules.tsv`; the pack wins. A project
 - RUST-PROJ-11 [medium] A doc example uses `?`, not `unwrap()`, because readers copy it.
 - RUST-PROJ-12 [high] Output for people or files does not depend on `HashMap` or `HashSet` order: sort, or use `BTreeMap`.
 - RUST-PROJ-13 [medium, beta] Code that does I/O or uses time, randomness or the network can be tested without them.
+- RUST-PROJ-14 [high] Code uses only the syntax of the crate's edition and the std items of its rust-version; the edition and rust-version are not raised unasked.
 
 `RUST-PROJ-04`, `-05` and the printing half of `-06` are for libraries; a command-line program prints its own output. A change to `Cargo.toml` (lints, features, dependencies, edition) is asked first, as the `rust` skill says.
 
