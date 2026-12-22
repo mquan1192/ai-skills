@@ -1,0 +1,1579 @@
+//! Port of shared/aiskills/auto.py @e945067778bf (RS-05): the q-core router (`q hook`), the switches (`q auto`) and
+//! `q selftest`. One quiet reminder line per turn that names the right /plugin:skill.
+//!
+//! Items (number = priority, the smallest wins, one line per turn at most): 1 kb-first, 2 debug, 3 writing-prompt,
+//! 4 figure, 5 review, 6 writing-file, 7 code-check, 8 kb-fresh, 9 context, 10 plugin-hint (module `hint`; its project
+//! switch is in `.qkit.json`).
+//! Switches: `~/.claude/qkit.auto.json` and `<project>/.claude/qkit.auto.json` (old name `ai-skills.auto.json` read while
+//! the new file is missing); an item runs only when no scope says false ("off wins").
+//! State: `<claude home>/qkit/state/<hash>.json`, last 50 sessions: item keys, times, session ids, plugin names and turn
+//! counters, never a prompt. A lock file per event keeps a second process for the same event silent.
+//! Never blocks a tool, never calls the network, never prints or stores the prompt; any error = no output, exit 0.
+
+mod hint;
+
+use crate::chain;
+use qlib::args::{self, Opt, Pos, Spec};
+use qlib::config::{self, Style};
+use qlib::err::QErr;
+use qlib::pyjson::{self, Map, Opts, Value};
+use qlib::re::{Re, flags};
+use qlib::time::Clock;
+use qlib::{fs as qfs, hash, num, obj, out, re_static, text};
+use std::cell::OnceCell;
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+type Obj = Map<String, Value>;
+
+const RULES_JSON: &str = include_str!("data/auto.rules.json");
+const SWITCH_FILE: &str = "qkit.auto.json";
+/// Name before 3.1.0.
+const OLD_SWITCH_FILE: &str = "ai-skills.auto.json";
+const TIMEOUT: f64 = 2.0;
+const KEEP_SESSIONS: usize = 50;
+const MAX_LINE: usize = 200;
+const INSTALL_RECORD: &str = "install-record.json";
+const FOLDER_STATES: [(&str, &str); 4] =
+    [(".qkb", "q-kb"), (".workflow", "q-flow"), (".design", "q-design"), (".writing-style", "q-write")];
+const LOCK_TTL: f64 = 10.0;
+pub const SCOPES: [&str; 2] = ["user", "project"];
+/// The plugin whose hooks.json runs the router for every event.
+pub const ROUTER: &str = "q-core";
+pub const EVENTS: [&str; 4] = ["SessionStart", "UserPromptSubmit", "PostToolUse", "PostToolUseFailure"];
+pub const EDIT_TOOLS: [&str; 4] = ["Write", "Edit", "MultiEdit", "NotebookEdit"];
+pub const SHELL_TOOLS: [&str; 2] = ["Bash", "PowerShell"];
+const FRESH_SECONDS: f64 = 300.0;
+const MAX_COMMAND: usize = 20000;
+const MAX_MATCH_TEXT: isize = 4000;
+const TAIL_BYTES: u64 = 262_144;
+
+struct Item {
+    n: i64,
+    key: &'static str,
+    plugin: &'static str,
+    needs_kb: bool,
+}
+
+const fn item(n: i64, key: &'static str, plugin: &'static str, needs_kb: bool) -> Item {
+    Item { n, key, plugin, needs_kb }
+}
+
+const ITEMS: [Item; 10] = [
+    item(1, "kb-first", "q-kb", true),
+    item(2, "debug", "q-code", false),
+    item(3, "writing-prompt", "q-write", false),
+    item(4, "figure", "q-design", false),
+    item(5, "review", "q-review", false),
+    item(6, "writing-file", "q-write", false),
+    item(7, "code-check", "q-code", false),
+    item(8, "kb-fresh", "q-kb", true),
+    item(9, "context", "q-flow", false),
+    item(10, hint::KEY, "", false), // belongs to no plugin: the router itself
+];
+
+/// The item keys, in the order of `ITEMS`.
+pub fn keys() -> Vec<&'static str> {
+    ITEMS.iter().map(|i| i.key).collect()
+}
+
+/// The plugins that own an item.
+pub fn reminder_plugins() -> BTreeSet<&'static str> {
+    ITEMS.iter().map(|i| i.plugin).filter(|p| !p.is_empty()).collect()
+}
+
+re_static!(WORD_CHAR, r"\w");
+re_static!(EXIT_CODE, r"exit code\s+(\d+)", flags::I);
+
+/// Static patterns of this module, for the `force_all` test (R-3).
+pub fn statics() -> [&'static qlib::re::StaticRe; 2] {
+    [&WORD_CHAR, &EXIT_CODE]
+}
+
+// ---------------------------------------------------------------- small helpers
+
+static NULL: Value = Value::Null;
+
+/// Nested lookup; a missing key gives JSON null.
+pub fn jget<'a>(v: &'a Value, path: &[&str]) -> &'a Value {
+    path.iter().try_fold(v, |v, k| v.get(*k)).unwrap_or(&NULL)
+}
+
+/// The strings of a JSON list.
+pub fn strs(v: &Value) -> Vec<&str> {
+    v.as_array().map_or_else(Vec::new, |a| a.iter().filter_map(Value::as_str).collect())
+}
+
+/// `e.setdefault(key, {})`; a value of another type is replaced.
+pub fn sub_map<'a>(e: &'a mut Obj, key: &str) -> Option<&'a mut Obj> {
+    let v = e.entry(key.to_owned()).or_insert_with(|| Value::Object(Map::new()));
+    if !v.is_object() {
+        *v = Value::Object(Map::new());
+    }
+    v.as_object_mut()
+}
+
+/// `int(value or 0)`; anything that is no number counts as 0.
+pub fn int_of(v: Option<&Value>) -> i64 {
+    match v {
+        Some(Value::Number(n)) => n.as_i64().unwrap_or_else(|| n.as_f64().map_or(0, num::trunc)),
+        Some(Value::String(s)) => text::py_int(s).unwrap_or(0),
+        Some(Value::Bool(true)) => 1,
+        _ => 0,
+    }
+}
+
+pub fn py_str(v: Option<&Value>) -> String {
+    match v {
+        Some(Value::String(s)) => s.clone(),
+        Some(v) => pyjson::repr(v),
+        None => "None".into(),
+    }
+}
+
+pub fn env(name: &str) -> Option<String> {
+    std::env::var(name).ok().filter(|s| !s.is_empty())
+}
+
+pub fn now() -> f64 {
+    Clock::system().time()
+}
+
+pub fn mtime(path: &Path) -> Option<f64> {
+    let t = std::fs::metadata(path).and_then(|m| m.modified()).ok()?;
+    epoch(t)
+}
+
+fn epoch(t: SystemTime) -> Option<f64> {
+    t.duration_since(UNIX_EPOCH).ok().map(|d| d.as_secs_f64())
+}
+
+/// `os.listdir`; an unreadable folder is empty.
+pub fn list_dir(path: &Path) -> Vec<String> {
+    let Ok(rd) = std::fs::read_dir(path) else { return Vec::new() };
+    rd.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect()
+}
+
+fn norm(s: &str) -> String {
+    text::casefold(&text::nfc(s))
+}
+
+pub fn sha(s: &str, n: usize) -> String {
+    hash::sha256_hex(s.as_bytes()).chars().take(n).collect()
+}
+
+pub fn rules() -> &'static Value {
+    static R: OnceLock<Value> = OnceLock::new();
+    R.get_or_init(|| pyjson::loads(RULES_JSON).unwrap_or(Value::Null))
+}
+
+pub fn claude_home() -> PathBuf {
+    if cfg!(test) {
+        return std::env::temp_dir().join("qhook-test-no-claude-home"); // unit tests never read the user's own switches
+    }
+    env("CLAUDE_CONFIG_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| std::env::home_dir().unwrap_or_else(|| PathBuf::from("~")).join(".claude"))
+}
+
+fn state_folder() -> PathBuf {
+    // AI_SKILLS_STATE_DIR (same variable as the 2.2 hooks) keeps eval and test runs out of the real Claude home
+    env("AI_SKILLS_STATE_DIR").map(PathBuf::from).unwrap_or_else(|| claude_home().join("qkit").join("state"))
+}
+
+/// The switch file of a scope: where on / off write.
+fn switch_path(scope: &str, project: &Path) -> PathBuf {
+    if scope == "user" { claude_home().join(SWITCH_FILE) } else { project.join(".claude").join(SWITCH_FILE) }
+}
+
+/// The switch file to read: the old name while the new file is missing.
+pub fn switch_source(scope: &str, project: &Path) -> PathBuf {
+    let path = switch_path(scope, project);
+    let old = path.with_file_name(OLD_SWITCH_FILE);
+    if !path.is_file() && old.is_file() { old } else { path }
+}
+
+fn is_cjk(s: &str) -> bool {
+    s.chars().any(|c| matches!(c, '\u{3040}'..='\u{30ff}' | '\u{3400}'..='\u{9fff}' | '\u{ff66}'..='\u{ff9f}'))
+}
+
+/// `\w` for one character.
+pub fn is_word(c: char) -> bool {
+    let mut b = [0u8; 4];
+    c.is_ascii_alphanumeric() || WORD_CHAR.get().is_some_and(|r| r.is_match(c.encode_utf8(&mut b)))
+}
+
+/// How a keyword must end and what may stand next to it.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Edge {
+    /// `(?<![\w-])…(?![\w-])` (auto.py)
+    Router,
+    /// `(?<!\w)…(?:s|es)?(?!\w)` (style_remind.py; the plural only after an ASCII keyword)
+    Style,
+}
+
+impl Edge {
+    fn blocks(self, c: char) -> bool {
+        is_word(c) || self == Edge::Router && c == '-'
+    }
+}
+
+/// Byte length of the match of `parts` joined by `\s+` at the start of `s`.
+fn match_parts(s: &str, parts: &[&str]) -> Option<usize> {
+    let mut rest = s;
+    for (i, part) in parts.iter().enumerate() {
+        if i > 0 {
+            let cut = text::lstrip(rest);
+            if cut.len() == rest.len() {
+                return None;
+            }
+            rest = cut;
+        }
+        rest = rest.strip_prefix(part)?;
+    }
+    Some(s.len() - rest.len())
+}
+
+/// One keyword in a normalised text: whole words (CJK: as text). Same result as the pattern `keyword_pattern` of
+/// auto.py builds, without compiling about 150 patterns per prompt.
+fn has_keyword(low: &str, keyword: &str, edge: Edge) -> bool {
+    let k = norm(keyword);
+    let k = text::strip(&k);
+    if k.is_empty() {
+        return false;
+    }
+    if is_cjk(k) {
+        return low.contains(k);
+    }
+    let parts = text::split_ws(k);
+    let Some(first) = parts.first() else { return false };
+    let latin = k.len() > 1 && !k.ends_with(' ') && k.chars().all(|c| c.is_ascii_lowercase() || c == ' ');
+    let tails: &[&str] = if edge == Edge::Style && latin { &["s", "es", ""] } else { &[""] };
+    let free = |rest: &str| {
+        let after = |t: &&str| rest.strip_prefix(*t).is_some_and(|r| !r.chars().next().is_some_and(|c| edge.blocks(c)));
+        tails.iter().any(after)
+    };
+    let mut from = 0;
+    while let Some(at) = low.get(from..).and_then(|s| s.find(first)).map(|i| i + from) {
+        let (head, tail) = low.split_at(at);
+        if !head.chars().next_back().is_some_and(|c| edge.blocks(c))
+            && let Some(len) = match_parts(tail, &parts)
+            && tail.get(len..).is_some_and(free)
+        {
+            return true;
+        }
+        from = at + tail.chars().next().map_or(1, char::len_utf8);
+    }
+    false
+}
+
+pub fn has_word(s: &str, words: &[&str]) -> bool {
+    has_word_at(s, words, Edge::Router)
+}
+
+pub fn has_word_at(s: &str, words: &[&str], edge: Edge) -> bool {
+    let low = norm(s);
+    words.iter().any(|w| has_keyword(&low, w, edge))
+}
+
+fn keywords(path: &[&str]) -> Vec<&'static str> {
+    strs(jget(jget(rules(), &["keywords"]), path))
+}
+
+/// `os.path.splitext(path)[1].lower()`: leading dots of the name are no extension.
+pub fn ext_of(path: &str) -> String {
+    let name = path.rsplit(['/', '\\']).next().unwrap_or("");
+    let body = name.trim_start_matches('.');
+    body.rfind('.').and_then(|i| body.get(i..)).unwrap_or("").to_lowercase()
+}
+
+/// `datetime.fromtimestamp(ts).astimezone().isoformat(timespec="seconds")`.
+fn local_iso(ts: f64) -> String {
+    qlib::time::from_timestamp(ts).whole_seconds().isoformat()
+}
+
+// ---------------------------------------------------------------- switches
+
+/// `(dict, warning)`. A missing file -> `({}, None)`; a broken file -> `({}, text)`: both count as "all on".
+fn read_switch(path: &Path) -> (Obj, Option<String>) {
+    let (data, why) = config::read_json(path);
+    (data.unwrap_or_default(), why)
+}
+
+pub struct Effective {
+    pub enabled: bool,
+    enabled_by: String,
+    session_line: bool,
+    pub chain_design: bool,
+    /// key, on, decided by; in the order of `ITEMS`.
+    items: Vec<(&'static str, bool, String)>,
+    pub warnings: Vec<String>,
+    paths: Vec<(&'static str, PathBuf)>,
+}
+
+impl Effective {
+    fn on(&self, key: &str) -> bool {
+        self.items.iter().any(|(k, on, _)| *k == key && *on)
+    }
+
+    /// Keys of the items that are off, in the order of `ITEMS`.
+    pub fn off_keys(&self) -> Vec<&'static str> {
+        self.items.iter().filter(|(_, on, _)| !on).map(|(k, _, _)| *k).collect()
+    }
+}
+
+/// The off-wins rule: an item runs only when no scope holds false for it.
+pub fn effective(project: &Path) -> Effective {
+    let (mut found, mut warnings, mut paths) = (Vec::new(), Vec::new(), Vec::new());
+    for scope in SCOPES {
+        let path = switch_source(scope, project);
+        let (mut data, warn) = read_switch(&path);
+        let common = if scope == "project" { hint::overlay(project, &mut data) } else { None };
+        warnings.extend(warn.into_iter().chain(common).map(|w| format!("{scope}: {w}")));
+        found.push((scope, Value::Object(data)));
+        paths.push((scope, path));
+    }
+    let scopes = |path: &[&str], want: bool| -> String {
+        let hit = found.iter().filter(|(_, d)| jget(d, path).as_bool() == Some(want)).map(|(s, _)| *s);
+        hit.collect::<Vec<_>>().join("+")
+    };
+    let or_default = |s: String| if s.is_empty() { "default".to_owned() } else { s };
+    let items = ITEMS.iter().map(|i| {
+        let off = scopes(&["items", i.key], false);
+        if off.is_empty() {
+            (i.key, true, or_default(scopes(&["items", i.key], true)))
+        } else {
+            (i.key, false, off)
+        }
+    });
+    let items = items.collect();
+    let off = scopes(&["enabled"], false);
+    let session_line = scopes(&["session_line"], false).is_empty();
+    let chain_design = scopes(&["chains", "design"], false).is_empty();
+    Effective { enabled: off.is_empty(), enabled_by: or_default(off), session_line, chain_design, items, warnings, paths }
+}
+
+fn write_atomic(path: &Path, s: &str) -> Result<(), QErr> {
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    qfs::atomic_write_with(path, s.as_bytes(), ".auto-")
+}
+
+// ---------------------------------------------------------------- state and locks
+
+#[cfg(unix)]
+fn make_private(path: &Path) -> std::io::Result<()> {
+    use std::os::unix::fs::DirBuilderExt;
+    std::fs::DirBuilder::new().recursive(true).mode(0o700).create(path)
+}
+
+#[cfg(not(unix))]
+fn make_private(path: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(path)
+}
+
+/// Owned by another user? The own uid is read from /proc (no `unsafe`, no libc); without /proc the check is skipped.
+#[cfg(unix)]
+pub fn foreign_owner(info: &std::fs::Metadata) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    std::fs::metadata("/proc/self").is_ok_and(|me| me.uid() != info.uid())
+}
+
+#[cfg(not(unix))]
+pub fn foreign_owner(_info: &std::fs::Metadata) -> bool {
+    false
+}
+
+/// Make the folder; false when it cannot be made, is a link, or belongs to another user.
+fn ensure_folder(path: &Path) -> bool {
+    make_private(path).is_ok()
+        && std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_dir() && !foreign_owner(&m))
+}
+
+fn create_new(path: &Path) -> std::io::Result<()> {
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        o.mode(0o600);
+    }
+    o.open(path).map(drop)
+}
+
+/// Per-project state file with the last `KEEP_SESSIONS` sessions; read-modify-write under a short mutex.
+struct Store {
+    folder: PathBuf,
+    path: PathBuf,
+}
+
+impl Store {
+    fn new(project: &Path, folder: Option<&Path>) -> Store {
+        let folder = folder.map_or_else(state_folder, Path::to_path_buf);
+        let path = folder.join(format!("{}.json", sha(&project.to_string_lossy(), 16)));
+        Store { folder, path }
+    }
+
+    fn sessions(&self) -> Obj {
+        if qfs::is_link(&self.path) {
+            return Map::new();
+        }
+        let data = std::fs::read(&self.path).ok().and_then(|b| pyjson::loads_bytes(&b).ok());
+        data.and_then(|d| d.get("sessions").and_then(Value::as_object).cloned()).unwrap_or_default()
+    }
+
+    fn session(&self, sid: &str) -> Obj {
+        self.sessions().get(sid).and_then(Value::as_object).cloned().unwrap_or_default()
+    }
+
+    /// Run `f` on the session entry under the mutex and save; false when it could not be saved.
+    fn update<F: FnOnce(&mut Obj)>(&self, sid: &str, f: F) -> bool {
+        if !ensure_folder(&self.folder) {
+            return false;
+        }
+        let mut mutex = self.path.clone().into_os_string();
+        mutex.push(".mutex");
+        let mutex = PathBuf::from(mutex);
+        let end = Instant::now() + Duration::from_millis(600);
+        let _held = loop {
+            match qlib::lock::ExclFile::create(&mutex, Some(Duration::from_secs(5))) {
+                Ok(Some(l)) => break l,
+                Ok(None) if Instant::now() < end => std::thread::sleep(Duration::from_millis(20)),
+                _ => return false,
+            }
+        };
+        let mut sessions = self.sessions();
+        let mut entry = sessions.get(sid).and_then(Value::as_object).cloned().unwrap_or_default();
+        f(&mut entry);
+        entry.insert("t".into(), pyjson::f64_value(now()));
+        sessions.insert(sid.to_owned(), Value::Object(entry));
+        let mut keep: Vec<(String, Value)> = sessions.into_iter().collect();
+        let at = |v: &Value| v.get("t").and_then(Value::as_f64).unwrap_or(0.0);
+        keep.sort_by(|a, b| at(&a.1).total_cmp(&at(&b.1)));
+        let skip = keep.len().saturating_sub(KEEP_SESSIONS);
+        let sessions: Obj = keep.into_iter().skip(skip).collect();
+        let data = obj! {"schema" => 1, "sessions" => Value::Object(sessions)};
+        write_atomic(&self.path, &pyjson::dumps(&data, Opts::default())).is_ok()
+    }
+}
+
+/// True for the one process that wins the lock of this event (O_CREAT | O_EXCL).
+fn claim(folder: &Path, sid: &str, event_key: &str) -> bool {
+    let locks = folder.join("locks");
+    if !ensure_folder(folder) || !ensure_folder(&locks) {
+        return false;
+    }
+    let path = locks.join(format!("{}-{event_key}.lock", sha(sid, 12)));
+    for _ in 0..2 {
+        match create_new(&path) {
+            Ok(()) => {
+                tidy(&locks);
+                return true;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                // the same event repeated long ago: take over
+                if mtime(&path).is_none_or(|t| now() - t <= LOCK_TTL) || std::fs::remove_file(&path).is_err() {
+                    return false;
+                }
+            }
+            Err(_) => return false,
+        }
+    }
+    false
+}
+
+/// Drop lock files older than 5 minutes (a few per call).
+fn tidy(locks: &Path) {
+    let t = now();
+    for name in list_dir(locks).iter().take(200).filter(|n| n.ends_with(".lock")) {
+        let full = locks.join(name);
+        if mtime(&full).is_some_and(|m| t - m > 300.0) {
+            let _ = std::fs::remove_file(&full);
+        }
+    }
+}
+
+fn event_key(data: &Obj) -> String {
+    let mut parts: Vec<String> = ["hook_event_name", "tool_name", "tool_use_id", "source", "prompt"]
+        .iter()
+        .map(|k| py_str(data.get(*k)))
+        .collect();
+    let input = data.get("tool_input").map_or_else(|| "None".to_owned(), pyjson::repr);
+    parts.push(text::slice(&input, 0, Some(2000)).to_owned());
+    sha(&parts.join("\0"), 16)
+}
+
+// ---------------------------------------------------------------- matching
+
+fn line_text(name: &str, lang: &str, fields: &[(&str, &str)]) -> String {
+    let table = jget(rules(), &["lines", name]);
+    let pick = |l: &str| jget(table, &[l]).as_str().filter(|s| !s.is_empty());
+    let mut s = pick(lang).or_else(|| pick("vi")).unwrap_or("").to_owned();
+    for (k, v) in fields {
+        s = s.replace(&format!("{{{k}}}"), v);
+    }
+    s
+}
+
+pub fn fit(s: &str) -> String {
+    if text::len(s) <= MAX_LINE { s.to_owned() } else { format!("{}…", text::slice(s, 0, Some(MAX_LINE as isize - 1))) }
+}
+
+fn agent_session(data: &Obj) -> bool {
+    ["agent_type", "agent_id"].iter().any(|k| data.get(*k).is_some_and(pyjson::truthy))
+}
+
+pub fn kb_config(project: &Path) -> Option<Obj> {
+    config::read_json(&project.join("kb.config.json")).0
+}
+
+pub fn kb_root(cfg: &Obj) -> String {
+    cfg.get("kb_root").filter(|v| pyjson::truthy(v)).map_or_else(|| "kb".to_owned(), |v| py_str(Some(v)))
+}
+
+/// Lower-case words that mark a project question, from kb.config.json and the KB folder names.
+fn kb_words(project: &Path, cfg: &Obj) -> Vec<String> {
+    let mut words = Vec::new();
+    if let Some(scopes) = cfg.get("project_scopes").and_then(Value::as_object) {
+        for scope in scopes.keys() {
+            words.extend(scope.to_lowercase().split(['/', '\\']).filter(|w| text::len(w) >= 3).map(str::to_owned));
+        }
+    }
+    let base = project.join(kb_root(cfg).trim_matches('/'));
+    let mut names = list_dir(&base);
+    names.sort();
+    for name in names.into_iter().take(50) {
+        let low = name.to_lowercase();
+        if !name.starts_with('.')
+            && text::len(&name) >= 3
+            && !["shared", "rules", "common"].contains(&low.as_str())
+            && base.join(&name).is_dir()
+        {
+            words.push(low);
+        }
+    }
+    let extra = cfg.get("hooks").map_or(&NULL, |h| jget(h, &["route_keywords"]));
+    words.extend(strs(extra).into_iter().map(norm));
+    words
+}
+
+fn match_kb_first(prompt: &str, project: &Path) -> bool {
+    let Some(cfg) = kb_config(project) else { return false };
+    let hooks = cfg.get("hooks").filter(|h| h.is_object()).unwrap_or(&NULL);
+    if jget(hooks, &["mode"]).as_str() == Some("off") || jget(hooks, &["route"]).as_bool() == Some(false) {
+        return false;
+    }
+    let part = text::slice(prompt, 0, Some(MAX_MATCH_TEXT));
+    let body = text::strip(part);
+    let least = Some(int_of(hooks.get("route_min_chars"))).filter(|n| *n != 0).unwrap_or(8);
+    if (text::len(body) as i64) < least || body.starts_with('/') {
+        return false;
+    }
+    let own = kb_words(project, &cfg);
+    let mut words = keywords(&["kb-first"]);
+    words.extend(own.iter().map(String::as_str));
+    if has_word(part, &words) {
+        return true;
+    }
+    let mut patterns = strs(cfg.get("issue_id_patterns").unwrap_or(&NULL));
+    patterns.extend(strs(jget(hooks, &["route_id_patterns"])));
+    patterns.iter().take(50).any(|p| Re::new(text::slice(p, 0, Some(200)), 0).is_ok_and(|r| r.is_match(part)))
+}
+
+/// First group that matches wins (a mail to translate is a translation).
+const WRITING_GROUPS: [(&str, &str); 5] = [
+    ("digest", "/q-write:digest"),
+    ("translate", "/q-write:translate"),
+    ("glossary", "/q-write:glossary"),
+    ("mail", "/q-write:mail"),
+    ("write", "/q-write:edit"),
+];
+
+/// Skill text for item 3, or ''. The project's keywords (style file, K-9) join the 'write' group, and the project's
+/// skill replaces /q-write:edit.
+fn match_writing(prompt: &str, style: &Style) -> String {
+    for (group, skill) in WRITING_GROUPS {
+        let mut words = keywords(&["writing-prompt", group]);
+        if group == "write" {
+            words.extend(style.keywords.iter().map(String::as_str));
+        }
+        if has_word(prompt, &words) {
+            let own = group == "write" && !style.skill.is_empty();
+            return if own { style.skill.clone() } else { skill.to_owned() };
+        }
+    }
+    String::new()
+}
+
+fn match_figure(prompt: &str) -> String {
+    let hit = |k: &str| has_word(prompt, &keywords(&["figure", k]));
+    let found = [("chart", "/q-design:chart"), ("diagram", "/q-design:diagram")];
+    found.iter().filter(|(k, _)| hit(k)).map(|(_, s)| *s).collect::<Vec<_>>().join(" / ")
+}
+
+fn match_review_prompt(prompt: &str) -> &'static str {
+    if !has_word(prompt, &keywords(&["review", "outbound"])) {
+        ""
+    } else if has_word(prompt, &keywords(&["review", "code"])) {
+        "/q-review:code"
+    } else {
+        "/q-review:design"
+    }
+}
+
+#[derive(PartialEq)]
+enum Chat {
+    No,
+    Status,
+    Switch,
+}
+
+/// Does the prompt ask to see or change the auto switches?
+fn chat_command(prompt: &str) -> Chat {
+    let hit = |k: &str| has_word(prompt, &keywords(&["chat-command", k]));
+    if !hit("subject") {
+        Chat::No
+    } else if hit("switch") {
+        Chat::Switch
+    } else if hit("view") {
+        Chat::Status
+    } else {
+        Chat::No
+    }
+}
+
+pub fn tool_path(data: &Obj) -> &str {
+    let input = data.get("tool_input").unwrap_or(&NULL);
+    ["file_path", "notebook_path", "path"].iter().find_map(|k| jget(input, &[k]).as_str()).unwrap_or("")
+}
+
+/// Project-relative path with '/', or '' when path is outside the project, hidden or in a vendor folder.
+pub fn rel_inside(project: &Path, path: &str, base: Option<&str>) -> String {
+    if path.is_empty() {
+        return String::new();
+    }
+    let from = base.filter(|b| !b.is_empty()).map_or_else(|| project.to_path_buf(), PathBuf::from);
+    let full = qfs::abspath(&from.join(path));
+    let Ok(rel) = qfs::relpath(&full, project) else { return String::new() };
+    let rel = rel.replace('\\', "/");
+    let mut parts: Vec<&str> = rel.split('/').collect();
+    if parts.first() == Some(&"..") {
+        return String::new();
+    }
+    parts.pop();
+    if parts.iter().any(|s| s.starts_with('.') || ["node_modules", "__pycache__"].contains(s)) {
+        return String::new();
+    }
+    rel
+}
+
+/// A path with one of `exts` inside a shell command.
+pub fn path_pattern(exts: &[&str]) -> Option<Re> {
+    let ext = exts.iter().map(|e| qlib::re::escape(e)).collect::<Vec<_>>().join("|");
+    Re::new(&format!("[^\\s\"'`<>|;&(){{}}=,]+?(?:{ext})(?![\\w.])"), flags::I).ok()
+}
+
+/// Files with one of `exts` named in a shell command and changed in the last `FRESH_SECONDS` seconds.
+pub fn command_files(project: &Path, command: &str, exts: &[&str], base: Option<&str>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    if command.is_empty() || text::len(command) > MAX_COMMAND || exts.is_empty() {
+        return out;
+    }
+    let Some(pattern) = path_pattern(exts) else { return out };
+    let t = now();
+    for found in pattern.find_iter(command) {
+        let path = if cfg!(windows) { found.as_str().to_owned() } else { found.as_str().replace('\\', "/") };
+        let rel = rel_inside(project, &path, base);
+        if rel.is_empty() || out.contains(&rel) {
+            continue;
+        }
+        let full = project.join(&rel);
+        if full.is_file() && mtime(&full).is_some_and(|m| t - m <= FRESH_SECONDS) {
+            out.push(rel);
+        }
+    }
+    out
+}
+
+pub fn command_text(data: &Obj) -> &str {
+    data.get("tool_input").map_or(&NULL, |t| jget(t, &["command"])).as_str().unwrap_or("")
+}
+
+/// Exit code of a finished shell command, or None when the input does not say.
+fn exit_code(data: &Obj) -> Option<i64> {
+    if data.get("hook_event_name").and_then(Value::as_str) == Some("PostToolUseFailure") {
+        let error = data.get("error").filter(|v| pyjson::truthy(v)).map_or_else(String::new, |v| py_str(Some(v)));
+        let found = EXIT_CODE.get().and_then(|r| r.search(&error).and_then(|m| text::py_int(m.group_str(1))));
+        return Some(found.unwrap_or(1));
+    }
+    let response = data.get("tool_response").unwrap_or(&NULL);
+    ["exit_code", "exitCode", "returncode", "code"].iter().find_map(|k| jget(response, &[k]).as_i64())
+}
+
+fn rule_match(name: &str, s: &str) -> bool {
+    strs(jget(rules(), &["patterns", name])).iter().any(|p| Re::new(p, flags::I).is_ok_and(|r| r.is_match(s)))
+}
+
+#[derive(PartialEq, Debug)]
+pub enum IndexState {
+    Missing,
+    Stale,
+    Current,
+}
+
+/// Time of the last index run: None = unsure (unreadable index), Some(None) = no index.
+pub fn index_stamp(project: &Path) -> Option<Option<f64>> {
+    let db = project.join(".qkb").join("cache").join("index.sqlite3");
+    if !db.is_file() {
+        return Some(None);
+    }
+    let ro = rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    let con = rusqlite::Connection::open_with_flags(&db, ro).ok()?;
+    con.busy_timeout(Duration::from_millis(500)).ok()?;
+    let stamp: String = con.query_row("SELECT value FROM meta WHERE key='last_indexed'", [], |r| r.get(0)).ok()?;
+    Some(Some(qlib::time::parse_at(&stamp)?.timestamp()))
+}
+
+/// The index time against the KB file times; None = unsure (unreadable index, or the time budget ran out).
+pub fn kb_index_state(project: &Path, cfg: &Obj, budget: Duration) -> Option<IndexState> {
+    let Some(stamp) = index_stamp(project)? else { return Some(IndexState::Missing) };
+    let end = Instant::now() + budget;
+    let (mut stale, mut late) = (false, false);
+    qfs::walk(&project.join(kb_root(cfg)), &mut |w| {
+        if stale || late {
+            w.dirs.clear();
+            return;
+        }
+        w.dirs.retain(|d| !d.starts_with('.'));
+        stale = w.files.iter().any(|n| mtime(&w.dir.join(n)).is_some_and(|t| t > stamp + 1.0));
+        late = Instant::now() > end;
+        if stale || late {
+            w.dirs.clear();
+        }
+    });
+    if stale {
+        Some(IndexState::Stale)
+    } else if late {
+        None
+    } else {
+        Some(IndexState::Current)
+    }
+}
+
+pub fn contains(hay: &[u8], needle: &[u8]) -> bool {
+    hay.windows(needle.len()).any(|w| w == needle)
+}
+
+/// The last `limit` bytes of a file, and whether something was cut off before them.
+pub fn read_tail(path: &str, limit: u64) -> Option<(Vec<u8>, bool)> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut f = std::fs::File::open(path).ok()?;
+    let start = f.metadata().ok()?.len().saturating_sub(limit);
+    f.seek(SeekFrom::Start(start)).ok()?;
+    let mut buf = Vec::new();
+    f.take(limit).read_to_end(&mut buf).ok()?;
+    Some((buf, start > 0))
+}
+
+/// ("warn" | "strong", tokens) from the tail of the transcript, or None.
+fn context_level(project: &Path, data: &Obj) -> Option<(&'static str, i64)> {
+    let path = data.get("transcript_path").and_then(Value::as_str)?;
+    if !path.to_lowercase().ends_with(".jsonl") || !Path::new(path).is_file() {
+        return None;
+    }
+    let raw = config::read_json(&project.join(".workflow").join("workflow.config.json")).0.unwrap_or_default();
+    let ctx = raw.get("context").unwrap_or(&NULL);
+    if jget(ctx, &["enabled"]).as_bool() == Some(false) {
+        return None;
+    }
+    let num = |key: &str, default: f64| jget(ctx, &[key]).as_f64().unwrap_or(default);
+    let window = num("window_tokens", 0.0);
+    let limit = |level: &str, default: f64| {
+        let percent = num(&format!("{level}_percent"), 0.0);
+        if window != 0.0 && percent > 0.0 && percent <= 100.0 {
+            (window * percent / 100.0).floor()
+        } else {
+            num(&format!("{level}_tokens"), default)
+        }
+    };
+    let warn = limit("warn", 200_000.0);
+    let strong = limit("strong", 500_000.0).max(warn);
+    let (buf, cut) = read_tail(path, TAIL_BYTES)?;
+    let lines: Vec<&[u8]> = buf.split(|b| *b == b'\n').skip(usize::from(cut)).collect();
+    for line in lines.iter().rev() {
+        let boundary = contains(line, b"compact_boundary");
+        if !boundary && !(contains(line, b"\"usage\"") && contains(line, b"\"assistant\"")) {
+            continue;
+        }
+        let Ok(entry) = pyjson::loads(&String::from_utf8_lossy(line)) else { continue };
+        let is = |k: &str, want: &str| jget(&entry, &[k]).as_str() == Some(want);
+        if boundary && is("type", "system") && is("subtype", "compact_boundary") {
+            return None;
+        }
+        if !is("type", "assistant") || jget(&entry, &["isSidechain"]).as_bool() == Some(true) {
+            continue;
+        }
+        let usage = jget(&entry, &["message", "usage"]);
+        let sum: f64 = ["input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"]
+            .iter()
+            .filter_map(|k| jget(usage, &[k]).as_f64())
+            .sum();
+        if sum > 0.0 {
+            let total = sum.trunc();
+            let level = if total >= strong { "strong" } else { "warn" };
+            return (total >= warn).then_some((level, total as i64));
+        }
+    }
+    None
+}
+
+// ---------------------------------------------------------------- decision
+
+/// One hook event: its input, the project and the plugins present.
+pub struct Ctx<'a> {
+    pub data: &'a Obj,
+    pub event: &'a str,
+    pub project: &'a Path,
+    pub present: &'a BTreeSet<String>,
+}
+
+impl<'a> Ctx<'a> {
+    pub fn cwd(&self) -> Option<&'a str> {
+        self.data.get("cwd").and_then(Value::as_str)
+    }
+}
+
+struct Candidate {
+    key: &'static str,
+    n: i64,
+    line: &'static str,
+    fields: Vec<(&'static str, String)>,
+    /// The project's skill, said instead of /q-write:edit (K-9).
+    swap: String,
+    /// Key of the "once per session" record, for the context lines.
+    once: Option<&'static str>,
+    /// Plugin named by the plugin-hint line.
+    hinted: Option<&'static str>,
+}
+
+impl Candidate {
+    fn new(key: &'static str, line: &'static str, fields: Vec<(&'static str, String)>) -> Candidate {
+        let n = ITEMS.iter().find(|i| i.key == key).map_or(0, |i| i.n);
+        Candidate { key, n, line, fields, swap: String::new(), once: None, hinted: None }
+    }
+
+    fn text(&self, lang: &str) -> String {
+        let fields: Vec<(&str, &str)> = self.fields.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        let line = line_text(self.line, lang, &fields);
+        if self.swap.is_empty() { line } else { line.replace("/q-write:edit", &self.swap) }
+    }
+}
+
+/// Names of the Q Kit plugins that are on for this project, read from the files (R1): enabledPlugins of the user,
+/// project and local settings (the nearest scope that names a plugin decides) and the install record of a folder
+/// install. A broken or missing file counts as nothing.
+pub fn enabled_plugins(project: &Path) -> BTreeSet<String> {
+    let claude = project.join(".claude");
+    let files = [claude_home().join("settings.json"), claude.join("settings.json"), claude.join("settings.local.json")];
+    let mut out = BTreeSet::new();
+    for path in files {
+        let data = config::read_json(&path).0.unwrap_or_default();
+        let Some(enabled) = data.get("enabledPlugins").and_then(Value::as_object) else { continue };
+        for (key, on) in enabled {
+            let name = key.split('@').next().unwrap_or("");
+            match on.as_bool().filter(|_| name.starts_with("q-")) {
+                Some(true) => {
+                    out.insert(name.to_owned());
+                }
+                Some(false) => {
+                    out.remove(name);
+                }
+                None => {}
+            }
+        }
+    }
+    for (folder, name) in FOLDER_STATES {
+        if project.join(folder).join(INSTALL_RECORD).is_file() {
+            out.insert(name.to_owned());
+        }
+    }
+    out
+}
+
+/// Plugins present: recorded at SessionStart (from_settings, or plugins by a 3.x plugin), the caller; a session that
+/// recorded nothing is read from the files now.
+fn present_plugins(entry: &Obj, caller: &str, project: &Path) -> BTreeSet<String> {
+    let mut out: BTreeSet<String> =
+        entry.get("plugins").and_then(Value::as_object).map_or_else(BTreeSet::new, |p| p.keys().cloned().collect());
+    out.extend(strs(entry.get("from_settings").unwrap_or(&NULL)).into_iter().map(str::to_owned));
+    if !out.iter().any(|p| p != caller) {
+        out.extend(enabled_plugins(project));
+    }
+    if !caller.is_empty() {
+        out.insert(caller.to_owned());
+    }
+    out
+}
+
+fn item_ready(key: &str, eff: &Effective, present: &BTreeSet<String>, project: &Path) -> bool {
+    let Some(need) = ITEMS.iter().find(|i| i.key == key) else { return false };
+    eff.on(key) && (need.plugin.is_empty() || present.contains(need.plugin)) && (!need.needs_kb || kb_config(project).is_some())
+}
+
+/// Extensions of the writing-file item: the style file's list (K-9) when it sets one, else the rules.
+fn file_extensions(style: &Style) -> Vec<&str> {
+    match &style.extensions {
+        Some(e) => e.iter().map(String::as_str).collect(),
+        None => strs(jget(rules(), &["extensions", "writing-file"])),
+    }
+}
+
+/// All items that match this event (the caller keeps the smallest number).
+fn candidates(ctx: &Ctx<'_>, eff: &Effective, entry: &Obj) -> Vec<Candidate> {
+    let mut out = Vec::new();
+    let (data, project) = (ctx.data, ctx.project);
+    let turn = int_of(entry.get("turn"));
+    let fired = entry.get("fired").unwrap_or(&NULL);
+    let ready = |key: &str| {
+        item_ready(key, eff, ctx.present, project) && jget(fired, &[key]).as_i64() != Some(turn)
+    };
+    // The project's writing settings (K-9), read once per event and only when a writing item may run.
+    let cell: OnceCell<Style> = OnceCell::new();
+    let style = || cell.get_or_init(|| config::load_style(project));
+
+    if ctx.event == "UserPromptSubmit" {
+        let prompt = text::strip(data.get("prompt").and_then(Value::as_str).unwrap_or(""));
+        if prompt.is_empty() || prompt.starts_with('/') {
+            return out;
+        }
+        if ready("kb-first") && match_kb_first(prompt, project) {
+            out.push(Candidate::new("kb-first", "kb-first", vec![]));
+        }
+        let mut add = |key: &'static str, skill: String| {
+            if !skill.is_empty() {
+                out.push(Candidate::new(key, key, vec![("skill", skill)]));
+            }
+        };
+        if ready("writing-prompt") && style().prompt {
+            add("writing-prompt", match_writing(prompt, style()));
+        }
+        if ready("figure") {
+            add("figure", match_figure(prompt));
+        }
+        if ready("review") {
+            add("review", match_review_prompt(prompt).to_owned());
+        }
+        // K-7: writing-file and code-check are said once per write; the next prompt does not repeat them
+        if ready("context")
+            && let Some((level, tokens)) = context_level(project, data)
+        {
+            let (line, once) =
+                if level == "warn" { ("context-warn", "context.warn") } else { ("context-strong", "context.strong") };
+            if !entry.get("once").and_then(|o| o.get(once)).is_some_and(pyjson::truthy) {
+                let mut c = Candidate::new("context", line, vec![("k", (tokens / 1000).to_string())]);
+                c.once = Some(once);
+                out.push(c);
+            }
+        }
+        if ready(hint::KEY)
+            && let Some(h) = hint::next(project, ctx.present, entry)
+        {
+            let mut c = Candidate::new(hint::KEY, hint::KEY, hint::fields(project, h));
+            c.hinted = Some(h.plugin);
+            out.push(c);
+        }
+        return out;
+    }
+
+    let tool = data.get("tool_name").and_then(Value::as_str).unwrap_or("");
+    let after = ctx.event == "PostToolUse";
+    if SHELL_TOOLS.contains(&tool) {
+        let command = command_text(data);
+        if ready("debug") && exit_code(data).is_some_and(|c| c != 0) && rule_match("test-command", command) {
+            out.push(Candidate::new("debug", "debug", vec![]));
+        }
+        if after && ready("kb-fresh") && rule_match("extract-command", command) {
+            out.push(Candidate::new("kb-fresh", "kb-fresh", vec![("skill", "/q-kb:update".into())]));
+        }
+        if after && ready("writing-file") && style().file {
+            let docs = command_files(project, command, &file_extensions(style()), ctx.cwd());
+            if let Some(doc) = docs.iter().find(|d| config::style_dir_ok(style(), d)) {
+                let mut c = Candidate::new("writing-file", "writing-file", vec![("ext", ext_of(doc))]);
+                c.swap = style().skill.clone();
+                out.push(c);
+            }
+        }
+        return out;
+    }
+    if after && EDIT_TOOLS.contains(&tool) {
+        let rel = rel_inside(project, tool_path(data), None);
+        if rel.is_empty() {
+            return out;
+        }
+        let ext = ext_of(&rel);
+        let listed = |name: &str| strs(jget(rules(), &["extensions", name])).contains(&ext.as_str());
+        if ready("review") && listed("review-file") && rule_match("review-file", &rel) {
+            out.push(Candidate::new("review", "review", vec![("skill", "/q-review:design".into())]));
+        }
+        if ready("writing-file")
+            && style().file
+            && file_extensions(style()).contains(&ext.as_str())
+            && config::style_dir_ok(style(), &rel)
+        {
+            let mut c = Candidate::new("writing-file", "writing-file", vec![("ext", ext.clone())]);
+            c.swap = style().skill.clone();
+            out.push(c);
+        }
+        if ready("code-check") && listed("code-check") {
+            out.push(Candidate::new("code-check", "code-check", vec![]));
+        }
+    }
+    out
+}
+
+/// Keys of a 3.1.0 re-reminder slot ("pending", kept in old state files) to drop because the work it asks for was done
+/// (skill called / tests passed). 4.0.0 writes no new slot (K-7).
+fn cleared(ctx: &Ctx<'_>) -> Vec<&'static str> {
+    let tool = ctx.data.get("tool_name").and_then(Value::as_str).unwrap_or("");
+    if ctx.event != "PostToolUse" {
+        return vec![];
+    }
+    if tool == "Skill" {
+        return match ctx.data.get("tool_input").map_or(&NULL, |t| jget(t, &["skill"])).as_str() {
+            Some("q-write:edit" | "check") => vec!["writing-file"],
+            Some("q-code:change" | "change") => vec!["code-check"],
+            _ => vec![],
+        };
+    }
+    let passed = SHELL_TOOLS.contains(&tool)
+        && exit_code(ctx.data).is_none_or(|c| c == 0)
+        && rule_match("test-command", command_text(ctx.data));
+    if passed { vec!["code-check"] } else { vec![] }
+}
+
+fn session_line(data: &Obj, eff: &Effective, lang: &str, kb_hint: bool) -> String {
+    let mut s = String::new();
+    let offs = eff.off_keys();
+    // a status line in every session pulled skill choice off; say it only when an item is off (default: silent)
+    if eff.session_line && fresh_start(data) && !offs.is_empty() {
+        let names = line_text("session-off", lang, &[("names", &offs.join(", "))]);
+        let total = eff.items.len();
+        let on = (total - offs.len()).to_string();
+        s = line_text("session", lang, &[("on", &on), ("total", &total.to_string()), ("off", &names)]);
+    }
+    if kb_hint {
+        s = if s.is_empty() {
+            line_text("kb-fresh", lang, &[("skill", "/q-kb:index")])
+        } else {
+            s + &line_text("session-kb", lang, &[])
+        };
+    }
+    fit(&s)
+}
+
+fn fresh_start(data: &Obj) -> bool {
+    matches!(data.get("source").and_then(Value::as_str), Some("startup" | "clear" | "compact"))
+}
+
+fn kb_fresh_at_start(ctx: &Ctx<'_>, eff: &Effective) -> bool {
+    // with q-kb present the kb plugin's own SessionStart hook (q hook kb-session) gives the KB line
+    if !fresh_start(ctx.data) || ctx.present.contains("q-kb") || !item_ready("kb-fresh", eff, ctx.present, ctx.project) {
+        return false;
+    }
+    let state = kb_index_state(ctx.project, &kb_config(ctx.project).unwrap_or_default(), Duration::from_millis(600));
+    matches!(state, Some(IndexState::Missing | IndexState::Stale))
+}
+
+/// What to record in the session entry together with the line.
+struct Effect {
+    best: Option<(&'static str, Option<&'static str>)>,
+    /// Plugin named by the line that is printed.
+    hinted: Option<&'static str>,
+    clear: Vec<&'static str>,
+    chain: Option<chain::ChainFx>,
+    turn: i64,
+    stamp: f64,
+}
+
+impl Effect {
+    fn apply(&self, e: &mut Obj) {
+        if let Some((key, once)) = self.best {
+            if let Some(f) = sub_map(e, "fired") {
+                f.insert(key.into(), Value::from(self.turn));
+            }
+            if let Some(l) = sub_map(e, "last") {
+                l.insert(key.into(), pyjson::f64_value(self.stamp));
+            }
+            if let Some(once) = once
+                && let Some(o) = sub_map(e, "once")
+            {
+                o.insert(once.into(), Value::from(1));
+            }
+        }
+        if let Some(plugin) = self.hinted {
+            hint::record(e, [plugin]);
+        }
+        if let Some(p) = e.get_mut("pending").and_then(Value::as_object_mut) {
+            for key in &self.clear {
+                p.shift_remove(*key);
+            }
+        }
+        if let Some(c) = &self.chain {
+            c.apply(e, self.stamp);
+        }
+    }
+}
+
+/// The line to print (or '') and what to record once it is said.
+fn decide(data: &Obj, event: &str, caller: &str, project: &Path, store: &Store, eff: &Effective) -> (String, Option<Effect>) {
+    let sid = py_str(data.get("session_id"));
+    let prompt = data.get("prompt").and_then(Value::as_str);
+    let cfg = config::load(project, None, &Map::new(), &[], config::COMMON_FILE);
+    let lang = config::resolve_language(cfg.get_str("language"), prompt);
+    let lang = if ["vi", "en", "ja"].contains(&lang.as_str()) { lang } else { "vi".into() };
+    let mut entry = store.session(&sid);
+    let present = present_plugins(&entry, caller, project);
+    let ctx = Ctx { data, event, project, present: &present };
+    let stamp = now();
+    let silent = (String::new(), None);
+
+    if event == "SessionStart" {
+        if !eff.enabled {
+            return silent;
+        }
+        if matches!(data.get("source").and_then(Value::as_str), Some("startup" | "clear")) && eff.on(hint::KEY) {
+            let on = hint::auto_enable(project, &present);
+            if !on.is_empty() {
+                // the file is written, so this line goes out even when the session record cannot be saved
+                store.update(&sid, |e| hint::record(e, on.iter().map(|h| h.plugin)));
+                let list = |f: fn(&hint::Hint) -> &'static str| on.iter().map(f).collect::<Vec<_>>().join(", ");
+                let fields = [("plugin", list(|h| h.plugin)), ("file", list(|h| h.file))];
+                let fields = fields.each_ref().map(|(k, v)| (*k, v.as_str()));
+                return (fit(&line_text("plugin-enabled", &lang, &fields)), None);
+            }
+        }
+        let line = session_line(data, eff, &lang, kb_fresh_at_start(&ctx, eff));
+        let compact = data.get("source").and_then(Value::as_str) == Some("compact");
+        let mark = if eff.chain_design && compact { chain::suffix(&entry, &present, project) } else { String::new() };
+        let line = match (line.is_empty(), mark.is_empty()) {
+            (_, true) => line,
+            (true, false) => fit(&format!("[qkit] {mark}")),
+            (false, false) => fit(&format!("{line} · {mark}")),
+        };
+        return (line, None);
+    }
+    if event == "UserPromptSubmit" {
+        let mode = chat_command(prompt.unwrap_or(""));
+        if mode == Chat::No && !eff.enabled {
+            return silent;
+        }
+        let bumped = store.update(&sid, |e| {
+            let n = int_of(e.get("turn")) + 1;
+            e.insert("turn".into(), Value::from(n));
+            e.insert("fired".into(), Value::Object(Map::new()));
+        });
+        if !bumped {
+            return silent;
+        }
+        if mode != Chat::No {
+            let what = if mode == Chat::Status { "status --json" } else { "on|off <khóa|all> --scope user --json" };
+            return (line_text("chat-command", &lang, &[("cmd", &format!("q auto {what}"))]), None);
+        }
+        entry = store.session(&sid);
+    } else if !eff.enabled {
+        return silent;
+    }
+    let found = candidates(&ctx, eff, &entry);
+    let clear = cleared(&ctx);
+    let best = found.iter().min_by_key(|c| c.n);
+    let turn = int_of(entry.get("turn"));
+    // the plugin hint never holds a design-chain line back
+    let best_n = best.filter(|b| b.key != hint::KEY).map_or(0, |b| b.n);
+    let (chain_line, chain) = chain::turn(&ctx, &entry, eff, &lang, best_n, turn);
+    if best.is_none() && chain.is_none() {
+        let fx = (!clear.is_empty()).then_some(Effect { best: None, hinted: None, clear, chain: None, turn, stamp });
+        return (String::new(), fx);
+    }
+    // a chain line takes the place of the reminder: the plugin was not named then
+    let hinted = best.and_then(|b| b.hinted).filter(|_| chain_line.is_none());
+    let line = chain_line.unwrap_or_else(|| best.map_or_else(String::new, |b| fit(&b.text(&lang))));
+    (line, Some(Effect { best: best.map(|b| (b.key, b.once)), hinted, clear, chain, turn, stamp }))
+}
+
+/// The line to print (or '') for one hook input; the line is already recorded in the state file.
+fn handle(data: &Obj, caller: &str, root_arg: &str, register_only: bool, folder: Option<&Path>) -> String {
+    let event = data.get("hook_event_name").and_then(Value::as_str).unwrap_or("");
+    let sid = data.get("session_id").filter(|v| pyjson::truthy(v)).map_or_else(String::new, |v| py_str(Some(v)));
+    if !EVENTS.contains(&event) || sid.is_empty() || agent_session(data) {
+        return String::new();
+    }
+    if register_only && (event != "SessionStart" || caller.is_empty()) {
+        return String::new(); // --register does nothing on the other events
+    }
+    let cwd = data.get("cwd").and_then(Value::as_str).unwrap_or("");
+    let project = project_of(root_arg, cwd);
+    let store = Store::new(&project, folder);
+    if event == "SessionStart" && !caller.is_empty() {
+        let root = env("CLAUDE_PLUGIN_ROOT").unwrap_or_else(own_root);
+        let source = data.get("source").and_then(Value::as_str).unwrap_or("");
+        // the router: all plugins that are on
+        let derived: Vec<String> =
+            if register_only { vec![] } else { enabled_plugins(&project).into_iter().collect() };
+        store.update(&sid, |e| {
+            if let Some(p) = sub_map(e, "plugins") {
+                p.insert(caller.to_owned(), Value::from(root));
+            }
+            if !register_only {
+                e.insert("from_settings".into(), Value::from(derived));
+            }
+            if source == "clear" || source == "compact" {
+                for name in ["fired", "pending", "once"] {
+                    e.insert(name.into(), Value::Object(Map::new()));
+                }
+                e.insert("turn".into(), Value::from(0));
+            }
+            if source == "clear" {
+                e.shift_remove("chain"); // the design chain closes at /clear, not at compact
+            }
+        });
+        if register_only {
+            return String::new();
+        }
+    }
+    let eff = effective(&project);
+    if !claim(&store.folder, &sid, &event_key(data)) {
+        return String::new();
+    }
+    let (line, fx) = decide(data, event, caller, &project, &store, &eff);
+    if let Some(fx) = fx
+        && !store.update(&sid, |e| fx.apply(e))
+    {
+        return String::new(); // could not record it: stay silent
+    }
+    line
+}
+
+/// The nearest folder above this binary that holds `bin/SHA256SUMS` (03-commands § 5.1: the Linux binary sits one
+/// folder deeper than `q.exe`).
+pub fn plugin_root() -> Option<PathBuf> {
+    let exe = qlib::proc::self_exe().ok()?;
+    exe.ancestors().skip(1).find(|d| d.join("bin").join("SHA256SUMS").is_file()).map(Path::to_path_buf)
+}
+
+/// The plugin folder to record for this session; a build without SHA256SUMS counts `<plugin>/bin/q`; '' when unknown.
+fn own_root() -> String {
+    let near = || Some(qlib::proc::self_exe().ok()?.parent()?.parent()?.to_path_buf());
+    plugin_root().or_else(near).map_or_else(String::new, |p| p.to_string_lossy().into_owned())
+}
+
+/// The first `q` on PATH when it is another program than this one (03-commands § 5.3: `bin/` is the last PATH entry).
+pub fn other_q() -> Option<PathBuf> {
+    other_on(&std::env::var_os("PATH")?, &qlib::proc::self_exe().ok()?, plugin_root().as_deref())
+}
+
+fn other_on(path: &std::ffi::OsStr, me: &Path, own: Option<&Path>) -> Option<PathBuf> {
+    let names: &[&str] = if cfg!(windows) { &["q.exe", "q"] } else { &["q"] };
+    let found = std::env::split_paths(path).find_map(|d| names.iter().map(|n| d.join(n)).find(|p| p.is_file()))?;
+    let real = |p: &Path| qfs::normcase(&qfs::realpath(p).to_string_lossy());
+    let own_bin = own.is_some_and(|r| found.parent().is_some_and(|d| real(d) == real(&r.join("bin"))));
+    let size = |p: &Path| std::fs::metadata(p).map(|m| m.len()).ok();
+    let same = || size(&found) == size(me) && hash::sha256_file(&found).ok() == hash::sha256_file(me).ok();
+    (!own_bin && real(&found) != real(me) && !same()).then_some(found)
+}
+
+/// (state file, [(plugin, folder as recorded)]) of the presence marks, sessions in the order of their ids.
+pub fn presence_marks(project: &Path) -> (PathBuf, Vec<(String, Value)>) {
+    let store = Store::new(project, None);
+    let mut sessions: Vec<(String, Value)> = store.sessions().into_iter().collect();
+    sessions.sort_by(|a, b| a.0.cmp(&b.0));
+    let marks = sessions.iter().filter_map(|(_, e)| e.get("plugins").and_then(Value::as_object));
+    let marks = marks.flatten().map(|(k, v)| (k.clone(), v.clone())).collect();
+    (store.path, marks)
+}
+
+pub fn project_of(root_arg: &str, cwd: &str) -> PathBuf {
+    let pick = [root_arg.to_owned(), env("CLAUDE_PROJECT_DIR").unwrap_or_default(), cwd.to_owned()];
+    let path = pick.into_iter().find(|s| !s.is_empty()).map(PathBuf::from);
+    qfs::abspath(&path.or_else(|| std::env::current_dir().ok()).unwrap_or_else(|| PathBuf::from(".")))
+}
+
+const HOOK: Spec =
+    Spec::new("q hook", &[Opt::value("plugin"), Opt::value("root"), Opt::flag("register")], &[]);
+
+/// The router. Every failure is dropped: a hook never breaks the turn (C-EXIT-2).
+fn run_hook(argv: &[String]) {
+    let limit = env("AI_SKILLS_AUTO_TIMEOUT").and_then(|s| text::py_float(&s)).unwrap_or(TIMEOUT);
+    let limit = Duration::try_from_secs_f64(limit.max(0.0)).unwrap_or(Duration::from_secs(2));
+    let done = std::sync::Arc::new(AtomicBool::new(false));
+    let seen = done.clone();
+    // a hook that hangs says nothing (the threading.Timer of auto.py)
+    std::thread::spawn(move || {
+        std::thread::sleep(limit);
+        if !seen.load(Ordering::SeqCst) {
+            std::process::exit(0);
+        }
+    });
+    if let Ok(Some(a)) = args::parse(&HOOK, argv) {
+        let line = hook_line(&a);
+        done.store(true, Ordering::SeqCst);
+        if let Some((event, line)) = line {
+            emit(&event, &line);
+        }
+    }
+    done.store(true, Ordering::SeqCst);
+}
+
+/// The hook JSON on stdin; None when it is no JSON object.
+pub fn read_input() -> Option<Obj> {
+    use std::io::Read;
+    let mut raw = Vec::new();
+    std::io::stdin().lock().read_to_end(&mut raw).ok()?;
+    let raw = String::from_utf8_lossy(&raw);
+    let raw = raw.trim_matches(['\u{feff}', ' ', '\r', '\n', '\t']);
+    match pyjson::loads(raw) {
+        Ok(Value::Object(data)) => Some(data),
+        _ => None,
+    }
+}
+
+/// `{"hookSpecificOutput": {"hookEventName": …, "additionalContext": …}}`, ASCII only, no newline.
+pub fn emit(event: &str, line: &str) {
+    let inner = obj! {"hookEventName" => event, "additionalContext" => line};
+    out::text(&pyjson::dumps(&obj! {"hookSpecificOutput" => inner}, Opts::default()));
+}
+
+fn hook_line(a: &args::Args) -> Option<(String, String)> {
+    let data = read_input()?;
+    let line = handle(&data, a.value("plugin").unwrap_or(""), a.value("root").unwrap_or(""), a.flag("register"), None);
+    let event = data.get("hook_event_name").and_then(Value::as_str)?;
+    (!line.is_empty()).then(|| (event.to_owned(), line))
+}
+
+// ---------------------------------------------------------------- selftest
+
+/// (ok, ms, detail): the router path in a temporary state folder and project; reads no user file but the switch files
+/// (a chat command about the auto switches gets its line even when they are off).
+pub fn selftest() -> (bool, f64, String) {
+    let start = Instant::now();
+    let (ok, detail) = match qfs::temp_dir("aiskills-selftest-") {
+        Ok(folder) => {
+            let r = selftest_steps(&folder);
+            let _ = std::fs::remove_dir_all(&folder);
+            match r {
+                Ok(steps) => {
+                    let words = steps.iter().map(|(n, ok)| format!("{n} {}", if *ok { "ok" } else { "FAIL" }));
+                    (steps.iter().all(|s| s.1), words.collect::<Vec<_>>().join(", "))
+                }
+                Err(e) => (false, e.msg),
+            }
+        }
+        Err(e) => (false, e.msg),
+    };
+    (ok, num::round_n(start.elapsed().as_secs_f64() * 1000.0, 1), detail)
+}
+
+fn selftest_steps(folder: &Path) -> Result<Vec<(&'static str, bool)>, QErr> {
+    let project = folder.join("project");
+    std::fs::create_dir_all(&project)?;
+    let state = folder.join("state");
+    let sid = format!("selftest-{}", std::process::id());
+    let root = project.to_string_lossy().into_owned();
+    let event = |extra: &[(&str, &str)]| -> Obj {
+        let base = [("session_id", sid.as_str()), ("cwd", root.as_str())];
+        base.iter().chain(extra).map(|(k, v)| ((*k).to_owned(), Value::from(*v))).collect()
+    };
+    let start = event(&[("hook_event_name", "SessionStart"), ("source", "startup")]);
+    let line = handle(&start, "q-kb", &root, true, Some(&state));
+    let store = Store::new(&qfs::abspath(&project), Some(&state));
+    let known = store.session(&sid).get("plugins").is_some_and(|p| p.get("q-kb").is_some());
+    let prompt = event(&[("hook_event_name", "UserPromptSubmit"), ("prompt", "auto status")]);
+    let first = handle(&prompt, ROUTER, &root, false, Some(&state));
+    let again = handle(&prompt, ROUTER, &root, false, Some(&state));
+    Ok(vec![
+        ("register", line.is_empty() && known),
+        ("line", first.contains("status --json")),
+        ("once", again.is_empty()),
+        ("turn", int_of(store.session(&sid).get("turn")) == 1),
+    ])
+}
+
+const SELFTEST: Spec = Spec::new("q selftest", &[Opt::flag("json")], &[]);
+
+fn cmd_selftest(argv: &[String]) -> Result<i32, QErr> {
+    let Some(a) = args::parse(&SELFTEST, argv)? else { return Ok(0) };
+    let (ok, ms, detail) = selftest();
+    let other = other_q().map(|p| format!("another q comes first on PATH: {}", p.display()));
+    if a.flag("json") {
+        let mut info = obj! {"schema" => 1, "ok" => ok, "ms" => pyjson::f64_value(ms), "detail" => detail};
+        if let (Some(o), Some(m)) = (other, info.as_object_mut()) {
+            m.insert("warnings".into(), Value::from(vec![o]));
+        }
+        out::line(&pyjson::dumps(&info, Opts::default()));
+    } else {
+        out::line(&format!("selftest: {} {ms:.1} ms ({detail})", if ok { "OK" } else { "FAIL" }));
+        if let Some(o) = other {
+            out::line(&format!("warning: {o}"));
+        }
+    }
+    Ok(if ok { 0 } else { 1 })
+}
+
+// ---------------------------------------------------------------- commands
+
+fn last_runs(project: &Path) -> Vec<(String, f64)> {
+    let mut last: Vec<(String, f64)> = Vec::new();
+    for entry in Store::new(project, None).sessions().values() {
+        for (key, ts) in entry.get("last").and_then(Value::as_object).into_iter().flatten() {
+            let Some(ts) = ts.as_f64() else { continue };
+            match last.iter_mut().find(|(k, _)| k == key) {
+                Some(l) => l.1 = l.1.max(ts),
+                None => last.push((key.clone(), ts)),
+            }
+        }
+    }
+    last
+}
+
+fn print_status(project: &Path, as_json: bool) {
+    let eff = effective(project);
+    let last = last_runs(project);
+    let run_of = |key: &str| last.iter().find(|(k, _)| k == key).map(|(_, t)| local_iso(*t));
+    let rows = ITEMS.iter().zip(&eff.items);
+    if as_json {
+        let items: Vec<Value> = rows
+            .map(|(i, (key, on, by))| {
+                obj! {"key" => *key, "n" => i.n, "on" => *on, "decided_by" => by.clone(), "last_run" => run_of(key)}
+            })
+            .collect();
+        let files: Obj = eff.paths.iter().map(|(s, p)| ((*s).to_owned(), Value::from(p.to_string_lossy()))).collect();
+        let info = obj! {
+            "schema" => 1, "enabled" => eff.enabled, "enabled_by" => eff.enabled_by.clone(),
+            "session_line" => eff.session_line, "items" => items, "warnings" => eff.warnings.clone(),
+            "files" => Value::Object(files),
+        };
+        out::line(&pyjson::dumps(&info, Opts::utf8()));
+        return;
+    }
+    out::line(&format!("auto: {} (decided by {})", if eff.enabled { "on" } else { "OFF" }, eff.enabled_by));
+    for (i, (key, on, by)) in rows {
+        let state = if *on { "on" } else { "OFF" };
+        out::line(&format!("{:<3}{key:<15} {state:<4} {by:<12} {}", i.n, run_of(key).unwrap_or_else(|| "-".into())));
+    }
+    for warn in &eff.warnings {
+        out::line(&format!("warning: {warn}"));
+    }
+}
+
+/// Write one switch into the file of the chosen scope; the file is created when missing, never replaced when it is
+/// broken.
+fn switch(project: &Path, on: bool, target: &str, scope: &str, as_json: bool) -> Result<i32, QErr> {
+    let keys = keys();
+    if target != "all" && !keys.contains(&target) {
+        let known = keys.join(", ");
+        return Err(QErr::usage(format!("unknown key {}; use one of: {known}, all", text::repr(target))));
+    }
+    let hint_too = scope == "project" && (target == hint::KEY || target == "all" && on && hint::is_off(project));
+    if hint_too {
+        hint::set_project(project, on)?;
+    }
+    if scope == "project" && target == hint::KEY {
+        print_status(project, as_json);
+        return Ok(0);
+    }
+    let (mut data, warn) = read_switch(&switch_source(scope, project));
+    if let Some(w) = warn {
+        return Err(QErr::usage(format!("not written: {w}")));
+    }
+    data.entry("schema").or_insert_with(|| Value::from(1));
+    if let Some(items) = sub_map(&mut data, "items") {
+        if target != "all" {
+            items.insert(target.to_owned(), Value::from(on));
+        } else if on {
+            let here = keys.iter().filter(|k| scope == "user" || **k != hint::KEY);
+            *items = here.map(|k| ((*k).to_owned(), Value::from(true))).collect();
+        }
+    }
+    if target == "all" {
+        data.insert("enabled".into(), Value::from(on));
+    }
+    let body = pyjson::dumps(&Value::Object(data), Opts::utf8().indent(2)) + "\n";
+    write_atomic(&switch_path(scope, project), &body)?;
+    print_status(project, as_json);
+    Ok(0)
+}
+
+const AUTO_OPTS: &[Opt] = &[Opt::value("scope").choices(&SCOPES), Opt::flag("json"), Opt::value("root")];
+const AUTO_STATUS: Spec = Spec::new("q auto status", AUTO_OPTS, &[]);
+const AUTO_SWITCH: Spec = Spec::new("q auto on|off", AUTO_OPTS, &[Pos::one("target")]);
+const AUTO_USAGE: &str = "usage: q auto status|on|off [<key>|all] [--scope user|project] [--json] [--root <project>]";
+
+fn cmd_auto(argv: &[String]) -> Result<i32, QErr> {
+    let Some((cmd, rest)) = argv.split_first() else { return Err(QErr::usage(AUTO_USAGE)) };
+    let spec = match cmd.as_str() {
+        "status" => &AUTO_STATUS,
+        "on" | "off" => &AUTO_SWITCH,
+        "-h" | "--help" => {
+            out::line(AUTO_USAGE);
+            return Ok(0);
+        }
+        _ => return Err(QErr::usage(AUTO_USAGE)),
+    };
+    let Some(a) = args::parse(spec, rest)? else { return Ok(0) };
+    let project = project_of(a.value("root").unwrap_or(""), "");
+    if cmd == "status" {
+        print_status(&project, a.flag("json"));
+        return Ok(0);
+    }
+    switch(&project, cmd == "on", a.pos("target").unwrap_or(""), a.value("scope").unwrap_or("user"), a.flag("json"))
+}
+
+/// `cmd` = the command words after `q` (this module serves several commands).
+pub fn run(cmd: &str, argv: &[String]) -> Result<i32, QErr> {
+    match cmd {
+        "auto" => cmd_auto(argv),
+        "selftest" => cmd_selftest(argv),
+        _ => {
+            run_hook(argv);
+            Ok(0)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn statics_compile() {
+        assert!(qlib::re::force_all(&statics()).is_empty());
+    }
+
+    #[test]
+    fn another_q_on_path() {
+        let top = qfs::temp_dir("qhook-path-").unwrap();
+        let name = if cfg!(windows) { "q.exe" } else { "q" };
+        let put = |dir: &str, body: &str| {
+            let d = top.join(dir);
+            std::fs::create_dir_all(&d).unwrap();
+            std::fs::write(d.join(name), body).unwrap();
+            d
+        };
+        let (own, copy, alien) = (put("plugin/bin", "me"), put("copy", "me"), put("alien", "it"));
+        let me = own.join(name);
+        let find = |dirs: &[&PathBuf], root: Option<&Path>| other_on(&std::env::join_paths(dirs).unwrap(), &me, root);
+        assert_eq!(find(&[&alien, &own], None), Some(alien.join(name)));
+        assert_eq!(find(&[&own, &alien], None), None);
+        assert_eq!(find(&[&copy, &alien], None), None, "the same program under another path");
+        assert_eq!(find(&[&alien], Some(&top)), Some(alien.join(name)));
+        // the Linux binary in bin/<arch>/ is started through bin/q: that file is ours although it differs
+        std::fs::write(own.join(name), "stub").unwrap();
+        let deep = put("plugin/bin/x64", "me").join(name);
+        assert_eq!(other_on(own.as_os_str(), &deep, Some(&top.join("plugin"))), None);
+        assert_eq!(find(&[&top], None), None);
+        std::fs::remove_dir_all(&top).unwrap();
+    }
+}

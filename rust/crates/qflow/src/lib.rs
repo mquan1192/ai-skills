@@ -1,0 +1,65 @@
+//! q-flow commands. Frame by RS-04: every `pub mod` line and the dispatch table are here; parts
+//! add module files and never edit this file (04-crate-contracts.md § 1).
+#![forbid(unsafe_code)]
+
+pub mod autonomy;
+pub mod board;
+pub mod cards;
+pub mod cicheck;
+pub mod cli;
+pub mod core;
+pub mod daily;
+pub mod decisions;
+pub mod gate;
+pub mod ma_run;
+pub mod outscan;
+pub mod preload;
+pub mod release;
+pub mod repocheck;
+pub mod scope;
+pub mod steplog;
+pub mod tasks;
+pub mod ticket;
+pub mod tiers;
+pub mod trash;
+
+use qlib::err::finish;
+
+/// Command words (group word included) -> entry. Longest match wins.
+type Entry = fn(&[String]) -> Result<i32, qlib::err::QErr>;
+pub const TABLE: &[(&str, Entry)] = &[
+    ("flow", cli::main),
+    ("flow autonomy", autonomy::main),
+    ("flow ci-check", cicheck::main),
+    ("flow daily", daily::main),
+    ("flow ma-run", ma_run::main),
+    ("flow outscan", outscan::main),
+    ("flow repo-check", repocheck::main),
+    ("flow scope-check", scope::main),
+    ("flow task", tasks::main),
+    ("flow task tier", tiers::main),
+    ("flow trash", trash::main),
+];
+
+/// `(words, description)` for `q help`.
+pub const COMMANDS: &[(&str, &str)] = &[
+    ("flow", "cli"),
+    ("flow autonomy", "autonomy"),
+    ("flow ci-check", "cicheck"),
+    ("flow daily", "daily"),
+    ("flow ma-run", "ma_run"),
+    ("flow outscan", "outscan"),
+    ("flow repo-check", "repocheck"),
+    ("flow scope-check", "scope"),
+    ("flow task", "tasks"),
+    ("flow task tier", "tiers"),
+    ("flow trash", "trash"),
+];
+
+/// argv = the words after `q`, group word included (RS-04 CHOICE-3). Never exits, never panics.
+pub fn dispatch(argv: &[String]) -> i32 {
+    match qlib::args::route(TABLE, argv) {
+        Some((entry, rest)) => finish(entry(rest)),
+        None => finish(Err(qlib::err::QErr::usage(format!("unknown command: q {}", argv.join(" "))))),
+    }
+}

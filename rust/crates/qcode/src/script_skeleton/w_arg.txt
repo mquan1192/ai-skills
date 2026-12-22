@@ -1,0 +1,3 @@
+    ap.add_argument("--output", metavar="FILE", default="@@STEM@@_result.txt",
+                    help="file to write with --apply (default @@STEM@@_result.txt)")
+    ap.add_argument("--apply", action="store_true", help="write the file (default: dry run)")

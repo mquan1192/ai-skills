@@ -1,0 +1,2 @@
+    if os.path.exists(args.output):
+        return fail(t, "err_target", path=args.output)

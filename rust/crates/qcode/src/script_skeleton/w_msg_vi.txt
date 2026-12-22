@@ -1,0 +1,4 @@
+        "dry_run": "@@STEM@@: chạy thử; sẽ ghi {target} ({n} dòng). Để ghi: {cmd}",
+        "written": "@@STEM@@: đã ghi {target} ({n} dòng)",
+        "err_target": "@@STEM@@: {path} đã có (quy tắc: không ghi đè file); chưa ghi gì. "
+                      "Sửa: đặt tên --output mới",

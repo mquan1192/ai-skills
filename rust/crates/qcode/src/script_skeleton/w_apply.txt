@@ -1,0 +1,12 @@
+    content = "\n".join(item_lines) + "\n"
+    if args.apply:
+        try:
+            write_new(args.output, content)
+        except FileExistsError:
+            return fail(t, "err_target", path=args.output)
+        except OSError as exc:
+            return fail(t, "err_write", path=args.output, why=exc.strerror or exc)
+        head.append(t["written"].format(target=args.output, n=len(content.splitlines())))
+    else:
+        cmd = "python %s %s --apply" % (SCRIPT, " ".join(quote(a) for a in argv))
+        head.append(t["dry_run"].format(target=args.output, n=len(content.splitlines()), cmd=cmd))

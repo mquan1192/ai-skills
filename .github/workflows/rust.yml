@@ -1,0 +1,45 @@
+# Builds and tests the Rust workspace of Q Kit 4.0 on Windows and Linux. Uses no third-party action.
+name: rust
+on:
+  push:
+    paths: ["rust/**", ".github/workflows/rust.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: never
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Get the source
+        run: |
+          git -c core.autocrlf=false clone --quiet --filter=blob:none --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          git -c core.autocrlf=false checkout --quiet "$GITHUB_SHA"
+      - name: Rust 1.100.1
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --component clippy --target ${{ matrix.target }}
+          rustup default 1.100.1
+      - name: musl tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools
+      - name: Lint
+        working-directory: rust
+        run: cargo clippy --locked --workspace --all-targets --target ${{ matrix.target }} -- -D warnings
+      - name: Test
+        working-directory: rust
+        run: cargo test --locked --workspace --no-fail-fast --target ${{ matrix.target }} < /dev/null

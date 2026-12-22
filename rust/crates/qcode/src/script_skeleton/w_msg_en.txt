@@ -1,0 +1,4 @@
+        "dry_run": "@@STEM@@: dry run; would write {target} ({n} lines). To write: {cmd}",
+        "written": "@@STEM@@: wrote {target} ({n} lines)",
+        "err_target": "@@STEM@@: {path} already exists (rule: never overwrite a file); nothing was written. "
+                      "Fix: give a new --output file name",

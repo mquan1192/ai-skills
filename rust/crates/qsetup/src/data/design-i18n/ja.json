@@ -1,0 +1,7 @@
+{
+  "setup.manifest_missing": "design: MANIFEST.json がないため、プラグインのファイルを検証できませんでした。",
+  "setup.manifest_mismatch": "design: {count} 個のファイルが MANIFEST.json と一致しません（最初: {first}）。何も書き込んでいません。",
+  "setup.target_missing": "design: 対象フォルダがありません: {target}",
+  "setup.name_line_missing": "design: SKILL.md の frontmatter 先頭に name 行がありません: {path}。何も書き込んでいません。",
+  "setup.old_state_dir": "design: 旧状態フォルダ {old}/ があります。インストーラーはこれを読まず {new}/ を使います。移行手順 (setup/migrate.py) が移動します。それまでは旧ビルドで入れたファイルは他者のファイルとして扱い、上書きしません。"
+}

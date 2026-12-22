@@ -1,0 +1,46 @@
+[
+ {
+  "pattern": "python3? (?:-[EsBI]+ )*\\.workflow/scripts/agents/ma_run\\.py",
+  "replace": "q flow ma-run"
+ },
+ {
+  "pattern": "python3? (?:-[EsBI]+ )*\\.workflow/scripts/flow\\.py",
+  "replace": "q flow"
+ },
+ {
+  "pattern": "python3? (?:-[EsBI]+ )*\\.qkb/engine/scripts/qkb\\.py",
+  "replace": "q kb"
+ },
+ {
+  "pattern": "python3? (?:-[EsBI]+ )*\\.qkb/engine/scripts/codemap\\.py",
+  "replace": "q kb codemap"
+ },
+ {
+  "pattern": "python3? (?:-[EsBI]+ )*\\.qkb/engine/scripts/kb_scaffold\\.py",
+  "replace": "q kb scaffold"
+ },
+ {
+  "pattern": "python3? (?:-[EsBI]+ )*\\.qkb/engine/scripts/kb_scope\\.py",
+  "replace": "q kb scope"
+ },
+ {
+  "pattern": "python3? (?:-[EsBI]+ )*tools/install/qkit_setup\\.py",
+  "replace": "q setup"
+ },
+ {
+  "pattern": "\\bflow\\.py\\b",
+  "replace": "q flow"
+ },
+ {
+  "pattern": "\\bqkb\\.py\\b",
+  "replace": "q kb"
+ },
+ {
+  "pattern": "\\bqkit_setup\\.py\\b",
+  "replace": "q setup"
+ },
+ {
+  "pattern": "\\bauto\\.py\\b",
+  "replace": "q auto"
+ }
+]

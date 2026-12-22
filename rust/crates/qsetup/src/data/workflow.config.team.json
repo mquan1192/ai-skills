@@ -1,0 +1,27 @@
+{
+  "_note": "Team-mode keys of the flow plugin. The installer merges this file into .workflow/workflow.config.json only when you choose team mode (--mode team, or a project config already in team mode); a solo project never gets these keys. Values already in your config are never overwritten. Paths are relative to the project root and use '/'.",
+
+  "team": {
+    "roles": {
+      "LEAD":      { "session_title": "Lead",       "session_id": "", "model": "Opus - high",     "writes": ["lead/", "docs/cards/*/CARD.md", "docs/process/STATUS.md"] },
+      "DOCS":      { "session_title": "Docs",       "session_id": "", "model": "Opus - medium",   "writes": ["docs/process/", "docs/cards/README.md", "docs/cards/_TEMPLATE/", ".workflow/scripts/", "AGENTS.md", "CLAUDE.md", ".claude/"] },
+      "SECRETARY": { "session_title": "Secretary",  "session_id": "", "model": "Sonnet - medium", "writes": ["lead/INBOX.md", "lead/confirms.md"] },
+      "BUILD":     { "session_title": "Build",      "session_id": "", "model": "Opus - high",     "writes": ["<task>/out/"] },
+      "BUILD_M":   { "session_title": "Build 2",    "session_id": "", "model": "Opus - medium",   "writes": ["<task>/out/_m/<part>/"] },
+      "BUILD_S":   { "session_title": "Build 3",    "session_id": "", "model": "Sonnet - high",   "writes": ["<task>/out/_s/<part>/"] },
+      "REVIEW":    { "session_title": "Review",     "session_id": "", "model": "Opus - high",     "writes": ["<task>/qa/"] },
+      "REVIEW_S":  { "session_title": "Review 2",   "session_id": "", "model": "Sonnet - high",   "writes": ["<task>/qa/"] },
+      "OPS":       { "session_title": "Ops",        "session_id": "", "model": "Sonnet - high",   "writes": ["<task>/qa/install/"] }
+    },
+    "session_map_file": ".workflow/sessions.local.json",
+    "shared_paths": ["docs/process/", "docs/cards/README.md", "docs/cards/_TEMPLATE/"],
+    "shared_paths_except": ["docs/process/STATUS.md", "docs/process/PROGRESS.md", "docs/process/roles/"],
+    "report": { "batch_minute": 30, "from": "09:30", "to": "17:30", "max_waiting_items": 3 },
+    "sprint": { "length_days": 5, "report_day": "Friday" },
+    "docs": { "publish_windows": ["12:00", "17:30"] },
+    "stale": { "sent_minutes": 30, "accepted_hours": 3 },
+    "steplog": { "purge_enabled": true, "purge_days": 90 },
+    "limits": { "start_file_kb": 10, "rules_file_kb": 25 },
+    "policy_file": ""
+  }
+}

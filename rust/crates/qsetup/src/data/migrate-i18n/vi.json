@@ -1,0 +1,17 @@
+{
+  "migrate.stop.target": "Dừng: không thấy thư mục dự án {target}.",
+  "migrate.stop.retired": "Dừng: {path} là bản cài version 1 của {package}. Nâng lên Q Kit 3.0.1 trước (bằng setup/migrate.py của bản 3.0.1), rồi mới lên bản này. Chưa ghi gì.",
+  "migrate.stop.v1_json": "Dừng: {path} không phải JSON hợp lệ; không đọc được bản ghi cài cũ.",
+  "migrate.stop.record_json": "Dừng: {path} không đúng dạng (cần JSON có schema 1).",
+  "migrate.stop.rollback_unknown": "Dừng: {stamp} không phải bản sao lưu do migrate tạo cho gói này.",
+  "migrate.stop.rollback_newer": "Dừng: có lượt cài mới hơn ({stamp}); hoàn tác lượt đó trước (q setup plugin … --rollback).",
+  "migrate.stop.no_record": "Dừng: thấy {count} dấu vết của {package} bản cũ (ví dụ {path}) nhưng không có bản ghi cài. Gỡ tay các file đó, hoặc cài lại bản cũ bằng bộ cài của nó rồi chạy migrate.",
+  "migrate.none": "Không thấy bản cài cũ của {package}; không có gì để chuyển.",
+  "migrate.nothing": "{package}: không còn gì để làm.",
+  "migrate.dry_run": "Chạy thử, chưa ghi gì. Chạy lại với --apply để làm.",
+  "migrate.rolled_back": "Đã hoàn tác lượt migrate {stamp}.",
+  "migrate.drop.remove": "Gỡ skill chuyển hướng {path}",
+  "migrate.drop.kept": "Giữ {path}: đã bị sửa sau khi tạo",
+  "migrate.drop.done": "Đã gỡ {count} skill chuyển hướng (sao lưu {stamp}).",
+  "migrate.stop.interrupted": "Dừng: lượt migrate trước của {package} (bản 3.x) dừng ở bước {state} (bản sao lưu đầu {stamp}). Bản này không làm tiếp được. Có hai lối: chạy setup/migrate.py --apply của Q Kit 3.0.1 để đi tiếp, hoặc hoàn tác bằng: {command}. Chưa ghi gì."
+}

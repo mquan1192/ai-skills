@@ -1,0 +1,1392 @@
+//! Port of plugins/q-design/skills/diagram/scripts/diagram.py @71763a35b18d (RS-14).
+//!
+//! One diagram from a small JSON spec: SVG, draw.io or Mermaid. Types: flow, block, sequence, state; limits per
+//! diagram 9 nodes / 12 edges. Exit 0 = written / check passed, 1 = the spec or the layout has a problem (nothing
+//! written), 2 = usage (bad option, unreadable spec file, output exists without `--force`).
+//!
+//! Split (RS-14 notes § 4): this file = constants, spec check (`validate`), sizes, `build`, summary / JSON and the
+//! command line; `diagram/layout.rs` = layered layout, edge routing, labels, sequence layout, frame and layout
+//! checks; `diagram/render.rs` = SVG, draw.io and Mermaid writers.
+
+mod layout;
+mod render;
+
+use qlib::args::{self, Opt, Pos, Spec};
+use qlib::err::QErr;
+use qlib::pyjson::{self, Map, Opts, Value};
+use qlib::{fs as qfs, num, out, text};
+use std::path::Path;
+
+// ---------------------------------------------------------------------------------------------- constants
+
+const MAX_NODES: usize = 9;
+const MAX_EDGES: usize = 12;
+const LABEL_MAX_CHARS: usize = 40;
+const LABEL_MAX_LINES: usize = 2;
+const WRAP_PX: f64 = 190.0;
+const ITEMS_MAX: usize = 6;
+const ITEM_MAX_CHARS: usize = 60;
+const NOTE_MAX_CHARS: usize = 120;
+const SUMMARY_MAX_LINES: usize = 40;
+const PROBLEM_LINES: usize = 20;
+const JSON_MAX_CHARS: usize = 30000;
+const FONT: f64 = 14.0;
+const FONT_ITEM: f64 = 13.0;
+const FONT_EDGE: f64 = 12.0;
+const FONT_TITLE: f64 = 18.0;
+const LH: f64 = 1.4;
+const PAD_X: f64 = 18.0;
+const PAD_Y: f64 = 12.0;
+const MIN_W: f64 = 128.0;
+const MIN_H: f64 = 48.0;
+const NODE_GAP: f64 = 56.0;
+const DUMMY_GAP: f64 = 28.0;
+const MARGIN: f64 = 32.0;
+const GROUP_PAD: f64 = 20.0;
+const GROUP_TITLE: f64 = 26.0;
+const INK: &str = "#1F2933";
+const LINE: &str = "#4A5568";
+const MUTED: &str = "#718096";
+#[cfg(test)]
+const TONE_MIN_CONTRAST: f64 = 4.5;
+
+const TOP_KEYS: [&str; 9] = ["type", "title", "direction", "lang", "order", "nodes", "edges", "groups", "note"];
+const NODE_KEYS: [&str; 6] = ["id", "label", "shape", "items", "group", "tone"];
+const EDGE_KEYS: [&str; 5] = ["from", "to", "label", "style", "kind"];
+const GROUP_KEYS: [&str; 2] = ["id", "label"];
+const RESERVED: [&str; 18] = [
+    "end", "subgraph", "graph", "flowchart", "state", "note", "participant", "class", "style", "click", "default",
+    "direction", "loop", "alt", "opt", "par", "rect", "actor",
+];
+const RESERVED_LAST: &str = "as";
+const POINT_SHAPES: [&str; 3] = ["initial", "final", "choice"];
+const NO_TONE_SHAPES: [&str; 2] = ["initial", "final"];
+const TYPE_NAMES: [&str; 4] = ["flow", "block", "state", "sequence"];
+
+/// `TONES`: tone -> fill, stroke, text (neutral colour names, text / fill contrast at least 4.5:1).
+const TONES: [(&str, &str, &str, &str); 6] = [
+    ("blue", "#E3EEFC", "#2A5DB0", "#17376B"),
+    ("green", "#E4F4EA", "#2F855A", "#1B4D33"),
+    ("purple", "#EEE8F9", "#6B46C1", "#3E2680"),
+    ("amber", "#FDF0D5", "#B7791F", "#5C3D0A"),
+    ("rose", "#FBE6EA", "#C53050", "#7A1530"),
+    ("teal", "#DDF3F2", "#2C7A7B", "#134042"),
+];
+
+fn tone_names() -> Vec<&'static str> {
+    TONES.iter().map(|t| t.0).collect()
+}
+
+fn tone_colors(name: &str) -> Option<(&'static str, &'static str, &'static str)> {
+    TONES.iter().find(|t| t.0 == name).map(|t| (t.1, t.2, t.3))
+}
+
+fn fonts(lang: &str) -> &'static str {
+    match lang {
+        "ja" => "Yu Gothic UI, Segoe UI, sans-serif",
+        _ => "Segoe UI, Yu Gothic UI, sans-serif",
+    }
+}
+
+/// `STYLE`: fill, stroke of a shape.
+fn style(shape: &str) -> (&'static str, &'static str) {
+    match shape {
+        "start" | "end" => ("#E8F4EC", "#2F855A"),
+        "decision" | "choice" => ("#FFF7E6", "#B7791F"),
+        "io" | "store" => ("#EEF4FF", "#2A5DB0"),
+        "external" => ("#FFFFFF", "#718096"),
+        "initial" => (INK, INK),
+        "final" => ("#FFFFFF", INK),
+        "note" => ("#FFFBEA", "#B7791F"),
+        _ => ("#F4F7FB", "#3B4A5A"),
+    }
+}
+
+struct TypeDef {
+    shapes: &'static [&'static str],
+    default: &'static str,
+    dir: &'static str,
+}
+
+fn type_def(kind: &str) -> Option<TypeDef> {
+    Some(match kind {
+        "flow" => TypeDef { shapes: &["process", "start", "end", "decision", "io", "store"], default: "process", dir: "TB" },
+        "block" => TypeDef { shapes: &["box", "store", "external"], default: "box", dir: "LR" },
+        "state" => TypeDef { shapes: &["state", "initial", "final", "choice"], default: "state", dir: "TB" },
+        "sequence" => TypeDef { shapes: &["participant", "store", "external"], default: "participant", dir: "LR" },
+        _ => return None,
+    })
+}
+
+fn rank_gap(direction: &str) -> f64 {
+    if direction == "TB" { 80.0 } else { 96.0 }
+}
+
+// ---------------------------------------------------------------------------------------------- small helpers
+
+/// `seq[i]` without a panic: the default value outside the range (workspace lint: no indexing).
+pub(crate) trait At<T> {
+    fn at(&self, i: usize) -> T;
+}
+
+impl<T: Copy + Default> At<T> for [T] {
+    fn at(&self, i: usize) -> T {
+        self.get(i).copied().unwrap_or_default()
+    }
+}
+
+/// `seq[i] = x` without a panic (nothing happens outside the range).
+pub(crate) fn put<T>(v: &mut [T], i: usize, x: T) {
+    if let Some(s) = v.get_mut(i) {
+        *s = x;
+    }
+}
+
+pub(crate) type P = (f64, f64);
+/// A box `(x, y, w, h)`; node geometry is `(cx, cy, w, h)`.
+pub(crate) type B = (f64, f64, f64, f64);
+
+/// Python `xml.sax.saxutils.escape(s, {'"': '&quot;'})`.
+pub(crate) fn esc(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+}
+
+/// `str(value)` of a JSON value as Python prints it.
+fn py_str(v: &Value) -> String {
+    match v {
+        Value::String(s) => s.clone(),
+        other => pyjson::repr(other),
+    }
+}
+
+fn repr_opt(v: Option<&Value>) -> String {
+    v.map_or_else(|| "None".to_owned(), pyjson::repr)
+}
+
+fn is_text(v: Option<&Value>) -> bool {
+    v.is_some_and(Value::is_string)
+}
+
+fn chars(s: &str) -> usize {
+    text::nfc(s).chars().count()
+}
+
+/// `ID_RE.match(s)`: `^[A-Za-z][A-Za-z0-9_]{0,31}$` (the `$` also accepts one final newline).
+fn id_ok(s: &str) -> bool {
+    let s = s.strip_suffix('\n').unwrap_or(s);
+    let mut it = s.chars();
+    let first_ok = it.next().is_some_and(|c| c.is_ascii_alphabetic());
+    first_ok && s.chars().count() <= 32 && it.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+fn reserved(s: &str) -> bool {
+    let l = s.to_ascii_lowercase();
+    RESERVED.contains(&l.as_str()) || l == RESERVED_LAST
+}
+
+// ---------------------------------------------------------------------------------------------- problems
+
+pub(crate) struct Problem {
+    pub code: &'static str,
+    pub whr: String,
+    pub message: String,
+    pub fix: String,
+}
+
+impl Problem {
+    fn new(code: &'static str, whr: impl Into<String>, message: impl Into<String>, fix: impl Into<String>) -> Problem {
+        Problem { code, whr: whr.into(), message: message.into(), fix: fix.into() }
+    }
+
+    fn line(&self) -> String {
+        format!("{} {}: {} Fix: {}", self.code, self.whr, self.message, self.fix)
+    }
+
+    fn as_value(&self) -> Value {
+        let mut m = Map::new();
+        m.insert("code".into(), Value::from(self.code));
+        m.insert("where".into(), Value::from(self.whr.as_str()));
+        m.insert("message".into(), Value::from(self.message.as_str()));
+        m.insert("fix".into(), Value::from(self.fix.as_str()));
+        Value::Object(m)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- text
+
+fn char_em(ch: char) -> f64 {
+    if text::east_asian_wide(ch) {
+        return 1.0;
+    }
+    let base = text::nfd(&ch.to_string()).chars().next().unwrap_or(ch);
+    if base == ' ' {
+        return 0.28;
+    }
+    if "iljtfrI.,:;|!'`()[]{}/\\-".contains(base) {
+        return 0.34;
+    }
+    if "mwMW@%".contains(base) {
+        return 0.86;
+    }
+    if base.is_uppercase() {
+        return 0.64;
+    }
+    if base.is_ascii_digit() || matches!(base, '\u{b2}' | '\u{b3}' | '\u{b9}') {
+        return 0.56;
+    }
+    0.53
+}
+
+pub(crate) fn text_w(s: &str, size: f64) -> f64 {
+    let mut sum = 0.0;
+    for c in s.chars() {
+        if text::combining(c) == 0 {
+            sum += char_em(c);
+        }
+    }
+    sum * size * 1.06
+}
+
+/// `re.findall(r'\S+\s*', text)`.
+fn tokens_ws(s: &str) -> Vec<String> {
+    let cs: Vec<char> = s.chars().collect();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < cs.len() {
+        if cs.at_char(i).is_some_and(text::is_space) {
+            i += 1;
+            continue;
+        }
+        let mut tok = String::new();
+        while let Some(c) = cs.at_char(i).filter(|c| !text::is_space(*c)) {
+            tok.push(c);
+            i += 1;
+        }
+        while let Some(c) = cs.at_char(i).filter(|c| text::is_space(*c)) {
+            tok.push(c);
+            i += 1;
+        }
+        out.push(tok);
+    }
+    out
+}
+
+trait AtChar {
+    fn at_char(&self, i: usize) -> Option<char>;
+}
+
+impl AtChar for Vec<char> {
+    fn at_char(&self, i: usize) -> Option<char> {
+        self.get(i).copied()
+    }
+}
+
+/// Greedy wrap at spaces; text without spaces (Japanese) breaks between characters.
+pub(crate) fn wrap(s: &str, size: f64, width: f64) -> Vec<String> {
+    let tokens: Vec<String> = if text::strip(s).contains(' ') { tokens_ws(s) } else { s.chars().map(String::from).collect() };
+    let mut lines: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    for tok in tokens {
+        let cand = format!("{cur}{tok}");
+        if !cur.is_empty() && text_w(text::rstrip(&cand), size) > width {
+            lines.push(text::rstrip(&cur).to_owned());
+            cur = tok;
+        } else {
+            cur = cand;
+        }
+    }
+    if !text::strip(&cur).is_empty() {
+        lines.push(text::rstrip(&cur).to_owned());
+    }
+    if lines.is_empty() {
+        lines.push(String::new());
+    }
+    lines
+}
+
+#[cfg(test)]
+fn luminance(hex: &str) -> f64 {
+    let chan = |i: usize| -> f64 {
+        let c = hex.get(i..i + 2).and_then(|h| u8::from_str_radix(h, 16).ok()).map_or(0.0, |v| f64::from(v) / 255.0);
+        if c <= 0.03928 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+    };
+    0.2126 * chan(1) + 0.7152 * chan(3) + 0.0722 * chan(5)
+}
+
+#[cfg(test)]
+fn contrast(a: &str, b: &str) -> f64 {
+    let (la, lb) = (luminance(a), luminance(b));
+    let (hi, lo) = if la >= lb { (la, lb) } else { (lb, la) };
+    (hi + 0.05) / (lo + 0.05)
+}
+
+// ---------------------------------------------------------------------------------------------- difflib
+
+/// `SequenceMatcher.find_longest_match` without junk: `(besti, bestj, size)`.
+fn longest_match(a: &[char], alo: usize, ahi: usize, b: &[char], blo: usize, bhi: usize) -> (usize, usize, usize) {
+    let (mut besti, mut bestj, mut best) = (alo, blo, 0usize);
+    let mut j2len: std::collections::HashMap<usize, usize> = std::collections::HashMap::new();
+    for i in alo..ahi {
+        let mut new: std::collections::HashMap<usize, usize> = std::collections::HashMap::new();
+        for j in blo..bhi {
+            if a.get(i) != b.get(j) {
+                continue;
+            }
+            let prev = j.checked_sub(1).and_then(|p| j2len.get(&p)).copied().unwrap_or(0);
+            let k = prev + 1;
+            new.insert(j, k);
+            if k > best {
+                besti = i + 1 - k;
+                bestj = j + 1 - k;
+                best = k;
+            }
+        }
+        j2len = new;
+    }
+    (besti, bestj, best)
+}
+
+/// Sum of the sizes of the matching blocks.
+fn matched(a: &[char], alo: usize, ahi: usize, b: &[char], blo: usize, bhi: usize) -> usize {
+    let (i, j, k) = longest_match(a, alo, ahi, b, blo, bhi);
+    if k == 0 {
+        return 0;
+    }
+    let mut total = k;
+    if alo < i && blo < j {
+        total += matched(a, alo, i, b, blo, j);
+    }
+    if i + k < ahi && j + k < bhi {
+        total += matched(a, i + k, ahi, b, j + k, bhi);
+    }
+    total
+}
+
+/// `SequenceMatcher(None, a, b).ratio()`.
+fn ratio(a: &str, b: &str) -> f64 {
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    let t = a.len() + b.len();
+    if t == 0 {
+        return 1.0;
+    }
+    2.0 * matched(&a, 0, a.len(), &b, 0, b.len()) as f64 / t as f64
+}
+
+/// `difflib.get_close_matches(word, possibilities, n=1)` (cutoff 0.6; the best `(score, text)` wins).
+fn close_match<'a>(word: &str, possibilities: &[&'a str]) -> Option<&'a str> {
+    let mut best: Option<(f64, &'a str)> = None;
+    for x in possibilities {
+        let r = ratio(x, word);
+        if r < 0.6 {
+            continue;
+        }
+        let better = match best {
+            None => true,
+            Some((br, bx)) => r > br || (r == br && *x > bx),
+        };
+        if better {
+            best = Some((r, x));
+        }
+    }
+    best.map(|b| b.1)
+}
+
+fn suggest(key: &str, allowed: &[&str]) -> String {
+    close_match(key, allowed).map_or_else(String::new, |n| format!("did you mean \"{n}\"? "))
+}
+
+// ---------------------------------------------------------------------------------------------- model
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub(crate) enum Route {
+    #[default]
+    Down,
+    Back,
+    SelfLoop,
+    Same,
+}
+
+pub(crate) struct Node {
+    pub id: String,
+    pub label: String,
+    pub lines: Vec<String>,
+    pub items: Vec<String>,
+    pub shape: String,
+    pub group: Option<String>,
+    pub tone: Option<String>,
+    pub w: f64,
+    pub h: f64,
+}
+
+pub(crate) struct Edge {
+    pub from: usize,
+    pub to: usize,
+    pub label: String,
+    pub lines: Vec<String>,
+    pub style: String,
+    pub kind: String,
+    pub route: Route,
+    pub side: i32,
+    pub points: Vec<P>,
+    pub label_box: Option<B>,
+    pub note_box: Option<B>,
+}
+
+pub(crate) struct Group {
+    pub id: String,
+    pub label: String,
+}
+
+pub(crate) struct Model {
+    pub ty: String,
+    pub title: String,
+    pub note: String,
+    pub direction: String,
+    pub lang: String,
+    pub order: String,
+    pub nodes: Vec<Node>,
+    pub edges: Vec<Edge>,
+    pub groups: Vec<Group>,
+    pub crossings: usize,
+    pub layers: Vec<Vec<usize>>,
+    pub rank: Vec<usize>,
+    /// `(cx, cy, w, h)` of every item; items from `nodes.len()` on are dummies of long edges.
+    pub geo: Vec<B>,
+    pub main_c: Vec<f64>,
+    pub lay_size: Vec<f64>,
+    pub gap_after: Vec<f64>,
+    pub w: i64,
+    pub h: i64,
+    pub seq_bottom: f64,
+}
+
+impl Model {
+    pub fn id(&self, i: usize) -> &str {
+        self.nodes.get(i).map_or("", |n| n.id.as_str())
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- spec
+
+fn check_keys(obj: &Map<String, Value>, allowed: &[&str], whr: &str, p: &mut Vec<Problem>) {
+    for key in obj.keys() {
+        if !allowed.contains(&key.as_str()) {
+            p.push(Problem::new(
+                "S02",
+                whr,
+                format!("unknown key \"{key}\"."),
+                format!("{}allowed keys: {}.", suggest(key, allowed), allowed.join(", ")),
+            ));
+        }
+    }
+}
+
+fn read_spec(path: &str) -> Result<(Option<Value>, Vec<Problem>), std::io::Error> {
+    let raw = std::fs::read(path)?;
+    let body = raw.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&raw);
+    let Ok(txt) = std::str::from_utf8(body) else {
+        return Ok((None, vec![Problem::new("S01", path, "the spec is not UTF-8 text.", "save the file as UTF-8.")]));
+    };
+    match pyjson::loads(txt) {
+        Ok(v) => Ok((Some(v), Vec::new())),
+        Err(e) => {
+            let raw_msg = e.msg.strip_prefix("JSONDecodeError: ").unwrap_or(&e.msg).to_owned();
+            let (msg, pos) = match raw_msg.split_once(" at line ") {
+                Some((m, rest)) => (m.to_owned(), Some(rest.to_owned())),
+                None => (raw_msg, None),
+            };
+            let pos = pos.or_else(|| msg.starts_with("Unexpected UTF-8 BOM").then(|| "1 column 1".to_owned()));
+            let whr = match pos.as_deref().and_then(|r| r.split_once(" column ")) {
+                Some((l, c)) => format!("line {l} column {}", c.split(|ch: char| !ch.is_ascii_digit()).next().unwrap_or("")),
+                None => path.to_owned(),
+            };
+            Ok((
+                None,
+                vec![Problem::new(
+                    "S01",
+                    whr,
+                    format!("the spec is not valid JSON ({}).", python_json_message(&msg)),
+                    "fix the JSON at that place (commas, quotes, brackets).",
+                )],
+            ))
+        }
+    }
+}
+
+/// serde_json wording -> the `json.JSONDecodeError` wording the script printed (RS-14 CHOICE-9).
+fn python_json_message(m: &str) -> String {
+    let t = m.trim_end();
+    if t.starts_with("expected value") || t.starts_with("expected ident") || t.starts_with("EOF while parsing a value") {
+        "Expecting value".into()
+    } else if t.starts_with("expected `,` or") {
+        "Expecting ',' delimiter".into()
+    } else if t.starts_with("expected `:`") {
+        "Expecting ':' delimiter".into()
+    } else if t.starts_with("key must be a string") || t.starts_with("expected string") {
+        "Expecting property name enclosed in double quotes".into()
+    } else if t.starts_with("trailing characters") {
+        "Extra data".into()
+    } else if t.starts_with("control character") {
+        "Invalid control character at".into()
+    } else if t.starts_with("invalid escape") {
+        "Invalid \\escape".into()
+    } else if t.starts_with("EOF while parsing a string") {
+        "Unterminated string starting at".into()
+    } else if t.starts_with("EOF while parsing") {
+        "Expecting ',' delimiter".into()
+    } else {
+        t.to_owned()
+    }
+}
+
+/// Problems of the spec itself (before any layout). Returns `(model or None, problems)`.
+fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
+    let mut p: Vec<Problem> = Vec::new();
+    let Some(obj) = spec.as_object() else {
+        return (None, vec![Problem::new("S01", "spec", "the spec must be a JSON object.", "start from --example flow.")]);
+    };
+    check_keys(obj, &TOP_KEYS, "spec", &mut p);
+    let kind_v = obj.get("type");
+    let Some((kind, t)) = kind_v.and_then(Value::as_str).and_then(|k| type_def(k).map(|t| (k, t))) else {
+        p.push(Problem::new(
+            "S03",
+            "type",
+            format!("type is {}.", repr_opt(kind_v)),
+            format!("use one of: {}.", TYPE_NAMES.join(", ")),
+        ));
+        return (None, p);
+    };
+    let mut direction = t.dir.to_owned();
+    if let Some(v) = obj.get("direction") {
+        match v.as_str() {
+            Some(s) if s == "TB" || s == "LR" => direction = s.to_owned(),
+            _ => p.push(Problem::new(
+                "S03",
+                "direction",
+                format!("direction is {}.", pyjson::repr(v)),
+                "use \"TB\" (top to bottom) or \"LR\".",
+            )),
+        }
+    }
+    let mut lang = "en".to_owned();
+    if let Some(v) = obj.get("lang") {
+        match v.as_str() {
+            Some(s) if matches!(s, "ja" | "vi" | "en") => lang = s.to_owned(),
+            _ => p.push(Problem::new("S03", "lang", format!("lang is {}.", pyjson::repr(v)), "use \"vi\", \"en\" or \"ja\".")),
+        }
+    }
+    let mut order = "auto".to_owned();
+    if let Some(v) = obj.get("order") {
+        match v.as_str() {
+            Some(s) if s == "auto" || s == "input" => order = s.to_owned(),
+            _ => p.push(Problem::new(
+                "S03",
+                "order",
+                format!("order is {}.", pyjson::repr(v)),
+                "use \"auto\" (fewer crossings) or \"input\" (keep the order of \"nodes\" in each layer).",
+            )),
+        }
+    }
+    for key in ["title", "note"] {
+        if obj.contains_key(key) && !is_text(obj.get(key)) {
+            p.push(Problem::new("S03", key, format!("{key} must be text."), "write it as a JSON string."));
+        }
+    }
+    let title_s = obj.get("title").and_then(Value::as_str);
+    let note_s = obj.get("note").and_then(Value::as_str);
+    if let Some(s) = title_s.filter(|s| chars(s) > 80) {
+        p.push(Problem::new(
+            "S06",
+            "title",
+            format!("title is {} characters (max 80).", chars(s)),
+            "keep the message of the diagram in one short line.",
+        ));
+    }
+    if let Some(s) = note_s.filter(|s| chars(s) > NOTE_MAX_CHARS) {
+        p.push(Problem::new(
+            "S06",
+            "note",
+            format!("note is {} characters (max {NOTE_MAX_CHARS}).", chars(s)),
+            "shorten it; detail belongs in the text around the diagram.",
+        ));
+    }
+    let groups_v = obj.get("groups");
+    let mut groups_ok = true;
+    let mut groups: Vec<Value> = Vec::new();
+    match groups_v {
+        None => {}
+        Some(v) if pyjson::truthy(v) && kind != "block" => {
+            p.push(Problem::new("S03", "groups", "groups are only for type \"block\".", "remove \"groups\" or use type \"block\"."));
+        }
+        Some(Value::Array(a)) => groups = a.clone(),
+        Some(_) => groups_ok = false,
+    }
+    let nodes_v = obj.get("nodes").and_then(Value::as_array).filter(|a| !a.is_empty());
+    let Some(nodes) = nodes_v else {
+        p.push(Problem::new("S03", "nodes", "\"nodes\" must be a non-empty list.", format!("start from --example {kind}.")));
+        return (None, p);
+    };
+    let edges_v: Option<&Vec<Value>> = match obj.get("edges") {
+        None => Some(&EMPTY),
+        Some(v) => v.as_array(),
+    };
+    let (true, Some(edges)) = (groups_ok, edges_v) else {
+        p.push(Problem::new("S03", "edges", "\"edges\" and \"groups\" must be lists.", format!("start from --example {kind}.")));
+        return (None, p);
+    };
+    if nodes.len() > MAX_NODES {
+        p.push(Problem::new(
+            "S04",
+            "nodes",
+            format!("{} nodes (max {MAX_NODES}).", nodes.len()),
+            "split into two diagrams (overview + detail), or merge steps into one node with \"items\".",
+        ));
+    }
+    if edges.len() > MAX_EDGES {
+        p.push(Problem::new(
+            "S04",
+            "edges",
+            format!("{} edges (max {MAX_EDGES}).", edges.len()),
+            "split the diagram, or drop edges the reader does not need.",
+        ));
+    }
+    // groups
+    let mut gids: Vec<Value> = Vec::new();
+    let mut model_groups: Vec<Group> = Vec::new();
+    for (k, g) in groups.iter().enumerate() {
+        let whr = format!("groups[{k}]");
+        let Some(g) = g.as_object() else {
+            p.push(Problem::new("S03", whr, "a group must be an object.", "write {\"id\": \"...\", \"label\": \"...\"}."));
+            continue;
+        };
+        check_keys(g, &GROUP_KEYS, &whr, &mut p);
+        let gid = g.get("id");
+        let gid_s = gid.and_then(Value::as_str);
+        if !gid_s.is_some_and(|s| id_ok(s) && !reserved(s)) {
+            p.push(Problem::new(
+                "S05",
+                &whr,
+                format!("group id {} is not usable.", repr_opt(gid)),
+                "use letters, digits and _ (start with a letter, max 32), not a Mermaid word like \"end\".",
+            ));
+        } else if gid.is_some_and(|v| gids.contains(v)) {
+            p.push(Problem::new(
+                "S05",
+                &whr,
+                format!("group id \"{}\" is used twice.", gid_s.unwrap_or("")),
+                "give every group its own id.",
+            ));
+        }
+        gids.push(gid.cloned().unwrap_or(Value::Null));
+        let label = g.get("label");
+        let label_s = label.and_then(Value::as_str);
+        let label_bad = match (label, label_s) {
+            (None, _) => false,
+            (Some(_), None) => true,
+            (Some(_), Some(s)) => chars(s) > LABEL_MAX_CHARS,
+        };
+        if label_bad {
+            p.push(Problem::new(
+                "S06",
+                &whr,
+                format!("group label must be text of at most {LABEL_MAX_CHARS} characters."),
+                "shorten the group label.",
+            ));
+        }
+        model_groups.push(Group {
+            id: gid_s.unwrap_or("").to_owned(),
+            label: label_s.map_or_else(|| gid_s.unwrap_or("").to_owned(), str::to_owned),
+        });
+    }
+    // nodes
+    let mut model_nodes: Vec<Node> = Vec::new();
+    let mut ids: Vec<String> = Vec::new();
+    for (k, n) in nodes.iter().enumerate() {
+        let whr = format!("nodes[{k}]");
+        let Some(n) = n.as_object() else {
+            p.push(Problem::new("S03", whr, "a node must be an object.", "write {\"id\": \"...\", \"label\": \"...\"}."));
+            continue;
+        };
+        check_keys(n, &NODE_KEYS, &whr, &mut p);
+        let nid_v = n.get("id");
+        let Some(nid) = nid_v.and_then(Value::as_str).filter(|s| id_ok(s) && !reserved(s)) else {
+            p.push(Problem::new(
+                "S05",
+                &whr,
+                format!("node id {} is not usable.", repr_opt(nid_v)),
+                "use letters, digits and _ (start with a letter, max 32), not a Mermaid word like \"end\" (write \"done\").",
+            ));
+            continue;
+        };
+        if ids.iter().any(|i| i == nid) {
+            p.push(Problem::new("S05", &whr, format!("node id \"{nid}\" is used twice."), "give every node its own id."));
+            continue;
+        }
+        ids.push(nid.to_owned());
+        let whr = format!("node \"{nid}\"");
+        let mut shape = t.default.to_owned();
+        if let Some(v) = n.get("shape") {
+            match v.as_str().filter(|s| t.shapes.contains(s)) {
+                Some(s) => shape = s.to_owned(),
+                None => p.push(Problem::new(
+                    "S07",
+                    &whr,
+                    format!("shape \"{}\" is not a {kind} shape.", py_str(v)),
+                    format!("{}use one of: {}.", suggest(&py_str(v), t.shapes), t.shapes.join(", ")),
+                )),
+            }
+        }
+        let mut tone: Option<String> = None;
+        if let Some(v) = n.get("tone") {
+            match v.as_str().filter(|s| tone_colors(s).is_some()) {
+                None => p.push(Problem::new(
+                    "S03",
+                    &whr,
+                    format!("tone is {}.", pyjson::repr(v)),
+                    format!("{}use one of: {}.", suggest(&py_str(v), &tone_names()), tone_names().join(", ")),
+                )),
+                Some(s) if NO_TONE_SHAPES.contains(&shape.as_str()) => {
+                    let _ = s;
+                    p.push(Problem::new(
+                        "S07",
+                        &whr,
+                        format!("a \"{shape}\" node has no text, so no tone."),
+                        "remove \"tone\".",
+                    ));
+                }
+                Some(s) => tone = Some(s.to_owned()),
+            }
+        }
+        let mut label = String::new();
+        match n.get("label") {
+            None => {}
+            Some(Value::String(s)) => label = s.clone(),
+            Some(_) => p.push(Problem::new("S03", &whr, "label must be text.", "write it as a JSON string.")),
+        }
+        let mut items: Vec<String> = Vec::new();
+        match n.get("items") {
+            None => {}
+            Some(Value::Array(a)) if a.iter().all(Value::is_string) => {
+                items = a.iter().filter_map(|x| x.as_str().map(str::to_owned)).collect();
+            }
+            Some(_) => p.push(Problem::new(
+                "S03",
+                &whr,
+                "\"items\" must be a list of texts.",
+                "write [\"first point\", \"second point\"].",
+            )),
+        }
+        if POINT_SHAPES.contains(&shape.as_str()) {
+            if !items.is_empty() || (!label.is_empty() && shape != "choice") {
+                p.push(Problem::new(
+                    "S07",
+                    &whr,
+                    format!("a \"{shape}\" node has no text."),
+                    format!("remove label and items, or use shape \"{}\".", t.default),
+                ));
+            }
+            label.clear();
+            items.clear();
+        } else if text::strip(&label).is_empty() {
+            p.push(Problem::new("S06", &whr, "label is empty.", "give every node a short label (2-5 words)."));
+        }
+        if shape == "decision" && !items.is_empty() {
+            p.push(Problem::new(
+                "S07",
+                &whr,
+                "a decision holds one short question, no items.",
+                "put the detail in the step before it, or in the edge labels.",
+            ));
+            items.clear();
+        }
+        let lines = if label.is_empty() { Vec::new() } else { wrap(&label, FONT, WRAP_PX) };
+        if chars(&label) > LABEL_MAX_CHARS || lines.len() > LABEL_MAX_LINES {
+            p.push(Problem::new(
+                "S06",
+                &whr,
+                format!(
+                    "label is {} characters / {} lines (max {LABEL_MAX_CHARS} / {LABEL_MAX_LINES}).",
+                    chars(&label),
+                    lines.len()
+                ),
+                "keep a short label and move the rest into \"items\": [\"...\", \"...\"] (a list in the node).",
+            ));
+        }
+        if items.len() > ITEMS_MAX {
+            p.push(Problem::new(
+                "S06",
+                &whr,
+                format!("{} items (max {ITEMS_MAX}).", items.len()),
+                "keep the main points; split the node into two steps if needed.",
+            ));
+        }
+        for i in &items {
+            if chars(i) > ITEM_MAX_CHARS {
+                p.push(Problem::new(
+                    "S06",
+                    &whr,
+                    format!("an item is {} characters (max {ITEM_MAX_CHARS}).", chars(i)),
+                    "shorten it to one line, or split it into two items.",
+                ));
+            }
+        }
+        let group_v = n.get("group");
+        let group_ok = group_v.is_some_and(|g| gids.contains(g));
+        if kind == "block" && !gids.is_empty() && !group_ok {
+            p.push(Problem::new(
+                "S05",
+                &whr,
+                format!("group {} is not in \"groups\".", repr_opt(group_v)),
+                format!(
+                    "set \"group\" to one of: {} (with groups, every node needs one).",
+                    gids.iter().map(py_str).collect::<Vec<_>>().join(", ")
+                ),
+            ));
+        } else if group_v.is_some_and(|g| !g.is_null()) && kind != "block" {
+            p.push(Problem::new("S03", &whr, "\"group\" is only for type \"block\".", "remove it."));
+        }
+        model_nodes.push(Node {
+            id: nid.to_owned(),
+            label,
+            lines,
+            items,
+            shape,
+            group: if gids.is_empty() { None } else { group_v.and_then(Value::as_str).map(str::to_owned) },
+            tone,
+            w: 0.0,
+            h: 0.0,
+        });
+    }
+    // edges
+    let mut model_edges: Vec<Edge> = Vec::new();
+    let mut outs: Vec<(String, Vec<String>)> = Vec::new();
+    for (k, e) in edges.iter().enumerate() {
+        let whr = format!("edges[{k}]");
+        let Some(e) = e.as_object() else {
+            p.push(Problem::new("S03", whr, "an edge must be an object.", "write {\"from\": \"a\", \"to\": \"b\"}."));
+            continue;
+        };
+        check_keys(e, &EDGE_KEYS, &whr, &mut p);
+        let src = e.get("from");
+        let dst = e.get("to").or(src);
+        let ekind_default = Value::from(if kind == "sequence" { "call" } else { "edge" });
+        let ekind = e.get("kind").unwrap_or(&ekind_default);
+        let ekind_is = |s: &str| ekind.as_str() == Some(s);
+        if kind == "sequence" && !(ekind_is("call") || ekind_is("reply") || ekind_is("note")) {
+            p.push(Problem::new(
+                "S07",
+                &whr,
+                format!("kind \"{}\" is not a sequence kind.", py_str(ekind)),
+                "use \"call\", \"reply\" or \"note\".",
+            ));
+        }
+        if kind != "sequence" && e.contains_key("kind") {
+            p.push(Problem::new("S03", &whr, "\"kind\" is only for type \"sequence\".", "remove it; use \"style\": \"dashed\"."));
+        }
+        let known = |v: Option<&Value>| v.and_then(Value::as_str).filter(|s| ids.iter().any(|i| i == s)).map(str::to_owned);
+        let (Some(src_id), Some(dst_id)) = (known(src), known(dst)) else {
+            let bad = [src, dst].into_iter().find(|x| known(*x).is_none()).flatten();
+            let bad_s = bad.map_or_else(|| "None".to_owned(), py_str);
+            p.push(Problem::new(
+                "S05",
+                &whr,
+                format!("unknown node {}.", repr_opt(bad)),
+                format!("{}edges use node ids: {}.", suggest(&bad_s, &ids.iter().map(String::as_str).collect::<Vec<_>>()), ids.join(", ")),
+            ));
+            continue;
+        };
+        let mut label = String::new();
+        match e.get("label") {
+            None => {}
+            Some(Value::String(s)) => label = s.clone(),
+            Some(_) => p.push(Problem::new("S03", &whr, "label must be text.", "write it as a JSON string.")),
+        }
+        let limit = if ekind_is("note") { NOTE_MAX_CHARS } else { LABEL_MAX_CHARS };
+        if chars(&label) > limit {
+            p.push(Problem::new(
+                "S06",
+                &whr,
+                format!("edge label is {} characters (max {limit}).", chars(&label)),
+                "keep 1-4 words on the edge; put detail into the target node's \"items\".",
+            ));
+        }
+        if ekind_is("note") && text::strip(&label).is_empty() {
+            p.push(Problem::new("S06", &whr, "a note needs a label.", "write the note text in \"label\"."));
+        }
+        let mut estyle = if ekind_is("reply") { "dashed" } else { "solid" }.to_owned();
+        if let Some(v) = e.get("style") {
+            match v.as_str().filter(|s| *s == "solid" || *s == "dashed") {
+                Some(s) => estyle = s.to_owned(),
+                None => {
+                    p.push(Problem::new("S07", &whr, format!("style \"{}\".", py_str(v)), "use \"solid\" or \"dashed\"."));
+                    estyle = "solid".to_owned();
+                }
+            }
+        }
+        if kind != "sequence" && src_id == dst_id && kind != "state" {
+            p.push(Problem::new(
+                "S07",
+                &whr,
+                format!("edge from \"{src_id}\" to itself."),
+                "a loop on one node is for state diagrams; in a flow add the step that repeats.",
+            ));
+            continue;
+        }
+        let width = if ekind_is("note") { WRAP_PX + 30.0 } else { WRAP_PX };
+        let lines = if label.is_empty() { Vec::new() } else { wrap(&label, FONT_EDGE, width) };
+        if !ekind_is("note") && lines.len() > LABEL_MAX_LINES {
+            p.push(Problem::new("S06", &whr, format!("edge label wraps to {} lines (max 2).", lines.len()), "keep 1-4 words on the edge."));
+        }
+        let idx = |id: &str| ids.iter().position(|i| i == id).unwrap_or(0);
+        model_edges.push(Edge {
+            from: idx(&src_id),
+            to: idx(&dst_id),
+            label,
+            lines,
+            style: estyle,
+            kind: py_str(ekind),
+            route: Route::Down,
+            side: 0,
+            points: Vec::new(),
+            label_box: None,
+            note_box: None,
+        });
+        match outs.iter_mut().find(|o| o.0 == src_id) {
+            Some(o) => o.1.push(dst_id),
+            None => outs.push((src_id, vec![dst_id])),
+        }
+    }
+    let shape_of = |id: &str| model_nodes.iter().find(|n| n.id == id).map(|n| n.shape.as_str());
+    for (nid, targets) in &outs {
+        if shape_of(nid) == Some("decision") && targets.len() > 3 {
+            p.push(Problem::new(
+                "S07",
+                format!("node \"{nid}\""),
+                format!("a decision has {} outgoing edges (max 3).", targets.len()),
+                "split the question into two decisions.",
+            ));
+        }
+        if shape_of(nid) == Some("final") {
+            p.push(Problem::new("S07", format!("node \"{nid}\""), "an edge leaves a final state.", "reverse the edge or remove it."));
+        }
+    }
+    for e in &model_edges {
+        if model_nodes.get(e.to).map(|n| n.shape.as_str()) == Some("initial") {
+            p.push(Problem::new(
+                "S07",
+                format!("edge {}->{}", e.src_id(&model_nodes), e.dst_id(&model_nodes)),
+                "an edge enters the initial state.",
+                "point it to the first real state instead.",
+            ));
+        }
+    }
+    if !p.is_empty() {
+        return (None, p);
+    }
+    let m = Model {
+        ty: kind.to_owned(),
+        title: title_s.unwrap_or("").to_owned(),
+        note: note_s.unwrap_or("").to_owned(),
+        direction,
+        lang,
+        order,
+        nodes: model_nodes,
+        edges: model_edges,
+        groups: model_groups,
+        crossings: 0,
+        layers: Vec::new(),
+        rank: Vec::new(),
+        geo: Vec::new(),
+        main_c: Vec::new(),
+        lay_size: Vec::new(),
+        gap_after: Vec::new(),
+        w: 0,
+        h: 0,
+        seq_bottom: 0.0,
+    };
+    (Some(m), p)
+}
+
+static EMPTY: Vec<Value> = Vec::new();
+
+impl Edge {
+    fn src_id<'a>(&self, nodes: &'a [Node]) -> &'a str {
+        nodes.get(self.from).map_or("", |n| n.id.as_str())
+    }
+    fn dst_id<'a>(&self, nodes: &'a [Node]) -> &'a str {
+        nodes.get(self.to).map_or("", |n| n.id.as_str())
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- node size
+
+fn size_node(n: &mut Node) {
+    match n.shape.as_str() {
+        "initial" => {
+            n.w = 22.0;
+            n.h = 22.0;
+            return;
+        }
+        "final" => {
+            n.w = 26.0;
+            n.h = 26.0;
+            return;
+        }
+        "choice" => {
+            n.w = 32.0;
+            n.h = 32.0;
+            return;
+        }
+        _ => {}
+    }
+    let label_w = n.lines.iter().map(|l| text_w(l, FONT)).fold(0.0, f64::max);
+    let item_lines: Vec<String> = n.items.iter().map(|i| format!("\u{2022} {i}")).collect();
+    let items_w = item_lines.iter().map(|l| text_w(l, FONT_ITEM)).fold(0.0, f64::max);
+    let cw = label_w.max(items_w);
+    let ch = n.lines.len() as f64 * FONT * LH
+        + if item_lines.is_empty() { 0.0 } else { 8.0 + item_lines.len() as f64 * FONT_ITEM * LH };
+    let (mut w, mut h) = (MIN_W.max(cw + 2.0 * PAD_X), MIN_H.max(ch + 2.0 * PAD_Y));
+    match n.shape.as_str() {
+        "decision" => {
+            w = 150.0_f64.max(cw * 1.55 + 40.0);
+            h = 76.0_f64.max(ch * 1.9 + 30.0);
+        }
+        "start" | "end" => w += h * 0.5,
+        "io" => w += 28.0,
+        "store" => h += 16.0,
+        _ => {}
+    }
+    n.w = num::round0(w);
+    n.h = num::round0(h);
+}
+
+// ---------------------------------------------------------------------------------------------- build
+
+/// `(model or None, problems, warnings)`.
+fn build(spec: &Value) -> (Option<Model>, Vec<Problem>, Vec<Problem>) {
+    let (m, problems) = validate(spec);
+    let Some(mut m) = m else { return (None, problems, Vec::new()) };
+    for n in &mut m.nodes {
+        size_node(n);
+    }
+    if m.ty == "sequence" {
+        layout::sequence_layout(&mut m);
+        m.groups.clear();
+    } else {
+        layout::layered(&mut m);
+        layout::place_labels(&mut m);
+    }
+    layout::frame(&mut m);
+    let (problems, mut warnings) = layout::check_layout(&m);
+    if m.ty == "state" && m.edges.iter().any(|e| e.style == "dashed") {
+        warnings.push(Problem::new(
+            "W03",
+            "mermaid",
+            "Mermaid state diagrams have no dashed edge; .md / .mmd draw it solid.",
+            "none needed for .svg / .drawio.",
+        ));
+    }
+    (Some(m), problems, warnings)
+}
+
+// ---------------------------------------------------------------------------------------------- command line
+
+const USAGE: &str = "usage: diagram.py [-h] [--out OUT] [--dry-run] [--force] [--json]\n                  [--example {block,flow,sequence,state}]\n                  [spec]";
+
+fn arg_error(msg: &str) -> QErr {
+    QErr::usage(format!("{USAGE}\ndiagram.py: error: {msg}"))
+}
+
+const SPEC: Spec = Spec::new(
+    "diagram.py",
+    &[
+        Opt::append("out"),
+        Opt::flag("dry-run"),
+        Opt::flag("force"),
+        Opt::flag("json"),
+        Opt::value("example").choices(&["block", "flow", "sequence", "state"]),
+    ],
+    &[Pos::optional("spec")],
+)
+.on_error(arg_error);
+
+const EXAMPLE_FLOW: &str = r#"{"type": "flow", "title": "Order check", "direction": "TB", "lang": "en",
+ "nodes": [
+  {"id": "start", "label": "Order received", "shape": "start"},
+  {"id": "check", "label": "Check the order", "items": ["customer exists", "items in stock"]},
+  {"id": "ok", "label": "All valid?", "shape": "decision"},
+  {"id": "fix", "label": "Ask for a correction"},
+  {"id": "save", "label": "Save the order", "shape": "store"},
+  {"id": "done", "label": "Done", "shape": "end"}],
+ "edges": [
+  {"from": "start", "to": "check"}, {"from": "check", "to": "ok"},
+  {"from": "ok", "to": "save", "label": "yes"}, {"from": "ok", "to": "fix", "label": "no"},
+  {"from": "fix", "to": "check", "label": "resend", "style": "dashed"}, {"from": "save", "to": "done"}]}"#;
+
+const EXAMPLE_BLOCK: &str = r#"{"type": "block", "title": "SampleApp parts", "direction": "LR", "lang": "en",
+ "groups": [{"id": "client", "label": "Client"}, {"id": "server", "label": "Server"}, {"id": "data", "label": "Data"}],
+ "nodes": [
+  {"id": "ui", "label": "Web UI", "group": "client"},
+  {"id": "api", "label": "API", "group": "server", "items": ["login", "orders"]},
+  {"id": "job", "label": "Nightly job", "group": "server"},
+  {"id": "db", "label": "Database", "shape": "store", "group": "data"}],
+ "edges": [
+  {"from": "ui", "to": "api", "label": "HTTPS"}, {"from": "api", "to": "db"},
+  {"from": "job", "to": "db", "style": "dashed"}]}"#;
+
+const EXAMPLE_SEQUENCE: &str = r#"{"type": "sequence", "title": "Login", "lang": "en",
+ "nodes": [{"id": "user", "label": "User"}, {"id": "app", "label": "SampleApp"},
+           {"id": "auth", "label": "Auth service", "shape": "external"}],
+ "edges": [
+  {"from": "user", "to": "app", "label": "open login page"},
+  {"from": "app", "to": "auth", "label": "check password"},
+  {"from": "auth", "to": "app", "label": "token", "kind": "reply"},
+  {"from": "app", "to": "app", "label": "store session"},
+  {"from": "app", "to": "user", "label": "home page", "kind": "reply"},
+  {"from": "user", "to": "app", "label": "session lasts 30 minutes", "kind": "note"}]}"#;
+
+const EXAMPLE_STATE: &str = r#"{"type": "state", "title": "Ticket states", "direction": "TB", "lang": "en",
+ "nodes": [
+  {"id": "init", "shape": "initial"}, {"id": "open", "label": "Open"},
+  {"id": "doing", "label": "In progress", "items": ["owner set"]},
+  {"id": "review", "label": "Review"}, {"id": "closed", "label": "Closed"},
+  {"id": "fin", "shape": "final"}],
+ "edges": [
+  {"from": "init", "to": "open"}, {"from": "open", "to": "doing", "label": "start"},
+  {"from": "doing", "to": "review", "label": "submit"},
+  {"from": "review", "to": "doing", "label": "changes asked"},
+  {"from": "review", "to": "closed", "label": "approve"}, {"from": "closed", "to": "fin"}]}"#;
+
+fn example(kind: &str) -> Option<Value> {
+    let src = match kind {
+        "flow" => EXAMPLE_FLOW,
+        "block" => EXAMPLE_BLOCK,
+        "sequence" => EXAMPLE_SEQUENCE,
+        "state" => EXAMPLE_STATE,
+        _ => return None,
+    };
+    pyjson::loads(src).ok()
+}
+
+/// `os.path.splitext(path)[1].lower()`.
+fn ext_lower(path: &str) -> String {
+    let name = path.rsplit(['/', '\\']).next().unwrap_or(path);
+    let lead = name.chars().take_while(|c| *c == '.').count();
+    let rest: String = name.chars().skip(lead).collect();
+    match rest.rfind('.') {
+        Some(i) => rest.get(i..).unwrap_or("").to_lowercase(),
+        None => String::new(),
+    }
+}
+
+fn summary(m: Option<&Model>, spec_path: &str, problems: &[Problem], warnings: &[Problem], written: &[String], dry: bool) -> String {
+    let mut lines: Vec<String> = Vec::new();
+    let mut head = match m {
+        Some(m) => format!(
+            "{} {}: {} nodes, {} edges, {} crossing(s), {} x {} px",
+            if problems.is_empty() { "OK" } else { "FAIL" },
+            m.ty,
+            m.nodes.len(),
+            m.edges.len(),
+            m.crossings,
+            m.w,
+            m.h
+        ),
+        None => format!("FAIL spec {spec_path}"),
+    };
+    if !problems.is_empty() {
+        head.push_str(&format!(" - {} problem(s), nothing written", problems.len()));
+    }
+    lines.push(head);
+    for p in problems.iter().take(PROBLEM_LINES) {
+        lines.push(p.line());
+    }
+    if problems.len() > PROBLEM_LINES {
+        lines.push(format!(
+            "... {} more problem(s): python diagram.py \"{spec_path}\" --dry-run --json",
+            problems.len() - PROBLEM_LINES
+        ));
+    }
+    for w in warnings.iter().take(5) {
+        lines.push(w.line());
+    }
+    for path in written {
+        lines.push(format!("{}{path}", if dry { "would write " } else { "wrote " }));
+    }
+    if problems.is_empty() && m.is_some() {
+        if written.iter().any(|p| p.ends_with(".md") || p.ends_with(".mmd")) {
+            lines.push("note: Mermaid is laid out by the Markdown viewer; the layout check covers .svg / .drawio only.".to_owned());
+        }
+        lines.push("check: layout has no overlap (text width is estimated; open the SVG once before handing it over).".to_owned());
+    }
+    lines.truncate(SUMMARY_MAX_LINES);
+    lines.join("\n")
+}
+
+fn as_json(m: Option<&Model>, problems: &[Problem], warnings: &[Problem], written: &[String], dry: bool) -> String {
+    let strs = |v: &[String]| Value::Array(v.iter().map(|s| Value::from(s.as_str())).collect());
+    let none: Vec<String> = Vec::new();
+    let mut probs: Vec<Value> = problems.iter().map(Problem::as_value).collect();
+    let mut data = Map::new();
+    data.insert("ok".into(), Value::Bool(problems.is_empty()));
+    data.insert("dry_run".into(), Value::Bool(dry));
+    data.insert("written".into(), strs(if dry || !problems.is_empty() { &none } else { written }));
+    data.insert("would_write".into(), strs(if dry && problems.is_empty() { written } else { &none }));
+    data.insert("problems".into(), Value::Array(probs.clone()));
+    data.insert("warnings".into(), Value::Array(warnings.iter().map(Problem::as_value).collect()));
+    if let Some(m) = m {
+        data.insert("type".into(), Value::from(m.ty.as_str()));
+        data.insert("nodes".into(), Value::from(m.nodes.len()));
+        data.insert("edges".into(), Value::from(m.edges.len()));
+        data.insert("crossings".into(), Value::from(m.crossings));
+        data.insert("size_px".into(), Value::Array(vec![Value::from(m.w), Value::from(m.h)]));
+    }
+    let dump = |d: &Map<String, Value>| pyjson::dumps(&Value::Object(d.clone()), Opts::utf8().indent(1));
+    let mut txt = dump(&data);
+    while text::len(&txt) > JSON_MAX_CHARS && !probs.is_empty() {
+        probs.truncate(probs.len() / 2);
+        data.insert("problems".into(), Value::Array(probs.clone()));
+        data.insert("truncated".into(), Value::Bool(true));
+        txt = dump(&data);
+    }
+    txt
+}
+
+fn io_message(e: &std::io::Error) -> String {
+    match e.kind() {
+        std::io::ErrorKind::NotFound => "No such file or directory".to_owned(),
+        std::io::ErrorKind::PermissionDenied => "Permission denied".to_owned(),
+        _ => e.to_string(),
+    }
+}
+
+/// `q design diagram …`
+pub fn main(argv: &[String]) -> Result<i32, QErr> {
+    let Some(a) = args::parse(&SPEC, argv)? else { return Ok(0) };
+    if let Some(kind) = a.value("example") {
+        if let Some(v) = example(kind) {
+            out::line(&pyjson::dumps(&v, Opts::utf8().indent(1)));
+        }
+        return Ok(0);
+    }
+    let Some(spec_path) = a.pos("spec") else {
+        out::err_line(USAGE);
+        out::err_line("diagram.py: give a spec file, or --example flow|block|sequence|state to start one");
+        return Ok(2);
+    };
+    let outs = a.values("out");
+    let (dry_run, force, json) = (a.flag("dry-run"), a.flag("force"), a.flag("json"));
+    for path in outs {
+        if !matches!(ext_lower(path).as_str(), ".svg" | ".drawio" | ".md" | ".mmd") {
+            out::err_line(&format!("diagram.py: --out {path}: the name must end in .svg, .drawio, .md or .mmd"));
+            return Ok(2);
+        }
+        if Path::new(path).exists() && !force && !dry_run {
+            out::err_line(&format!("diagram.py: {path} exists; use another name, or --force to replace it"));
+            return Ok(2);
+        }
+    }
+    let (spec, mut problems) = match read_spec(spec_path) {
+        Ok(r) => r,
+        Err(e) => {
+            out::err_line(&format!("diagram.py: cannot read {spec_path} ({})", io_message(&e)));
+            return Ok(2);
+        }
+    };
+    let (mut m, mut warnings) = (None, Vec::new());
+    if let (Some(spec), true) = (&spec, problems.is_empty()) {
+        let (mm, pr, wr) = build(spec);
+        m = mm;
+        problems = pr;
+        warnings = wr;
+    }
+    let dry = dry_run || outs.is_empty();
+    let written: Vec<String> = outs.to_vec();
+    if problems.is_empty()
+        && !dry
+        && let Some(model) = &m
+    {
+        let spec_name = crate::svg_chart::basename(spec_path).to_owned();
+        for path in &written {
+            let body = match ext_lower(path).as_str() {
+                ".svg" => render::render_svg(model),
+                ".drawio" => render::render_drawio(model),
+                ".mmd" => render::render_mermaid(model),
+                _ => render::render_md(model, &spec_name),
+            };
+            let folder = qfs::abspath(Path::new(path));
+            if !folder.parent().is_some_and(Path::is_dir) {
+                let shown = folder.parent().map_or_else(String::new, |p| p.display().to_string());
+                out::err_line(&format!("diagram.py: folder {shown} does not exist; create it first"));
+                return Ok(2);
+            }
+            qfs::write_text_lf(Path::new(path), &body)?;
+        }
+    }
+    let shown: &[String] = if dry || problems.is_empty() { &written } else { &[] };
+    if json {
+        out::line(&as_json(m.as_ref(), &problems, &warnings, &written, dry));
+    } else {
+        out::line(&summary(m.as_ref(), spec_path, &problems, &warnings, shown, dry));
+    }
+    Ok(i32::from(!problems.is_empty()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn build_example(kind: &str) -> (Model, Vec<Problem>) {
+        let v = example(kind).expect("example");
+        let (m, problems, _) = build(&v);
+        (m.expect("model"), problems)
+    }
+
+    #[test]
+    fn tones_pass_contrast() {
+        for (name, fill, _stroke, text) in TONES {
+            assert!(contrast(text, fill) >= TONE_MIN_CONTRAST, "{name}");
+        }
+    }
+
+    #[test]
+    fn examples_have_no_layout_problem() {
+        for (kind, size) in [("flow", (465, 761)), ("block", (760, 359)), ("sequence", (544, 528)), ("state", (328, 811))] {
+            let (m, problems) = build_example(kind);
+            assert!(problems.is_empty(), "{kind}: {:?}", problems.iter().map(Problem::line).collect::<Vec<_>>());
+            assert_eq!((m.w, m.h), size, "{kind}");
+        }
+    }
+
+    #[test]
+    fn typo_key_gets_a_hint() {
+        let v = pyjson::loads(r#"{"type":"flow","nodes":[{"id":"a","label":"A","shap":"start"}]}"#).expect("json");
+        let (m, p, _) = build(&v);
+        assert!(m.is_none());
+        assert_eq!(p.first().map(Problem::line).as_deref(), Some("S02 nodes[0]: unknown key \"shap\". Fix: did you mean \"shape\"? allowed keys: id, label, shape, items, group, tone."));
+    }
+
+    #[test]
+    fn wrap_and_widths() {
+        assert_eq!(wrap("a b", FONT, WRAP_PX), vec!["a b".to_owned()]);
+        assert_eq!(wrap("", FONT, WRAP_PX), vec![String::new()]);
+        assert!((text_w("Ab", 10.0) - (0.64 + 0.53) * 10.0 * 1.06).abs() < 1e-9);
+        assert!(text_w("日本", 10.0) > text_w("ab", 10.0));
+    }
+
+    #[test]
+    fn difflib_like_python() {
+        // get_close_matches('shap', ['id','label','shape','items','group','tone'], n=1) -> ['shape']
+        assert_eq!(close_match("shap", &["id", "label", "shape", "items", "group", "tone"]), Some("shape"));
+        assert_eq!(close_match("zzzz", &["id", "label"]), None);
+        assert!((ratio("abcd", "bcde") - 0.75).abs() < 1e-9);
+    }
+
+    #[test]
+    fn id_rules() {
+        assert!(id_ok("a_1"));
+        assert!(!id_ok("1a"));
+        assert!(!id_ok(&"a".repeat(33)));
+        assert!(reserved("End"));
+    }
+}

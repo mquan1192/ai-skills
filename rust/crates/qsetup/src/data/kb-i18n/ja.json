@@ -1,0 +1,13 @@
+{
+  "kb.install.title": "パッケージ kb {version} → {target}",
+  "kb.install.mode": "モード: {mode} · 言語: {language}",
+  "kb.install.kind_folder": "インストール方法: フォルダ（スキルとフックをプロジェクトにコピー）",
+  "kb.install.kind_plugin": "インストール方法: プラグイン用データ（スキルとフックはプラグイン側）",
+  "kb.install.manager_solo": "--manager は --mode team と一緒にだけ使えます。",
+  "kb.install.next": "次に: Claude Code のセッションを開き直し、/kb-update <プロジェクト>/<部分> で最初の KB を作成してください。",
+  "kb.install.next_plugin": "次に: /q-kb:update <プロジェクト>/<部分> で最初の KB を作成してください。",
+  "kb.install.manifest_bad": "中止: {count} 個のファイルが MANIFEST.json と一致しません（例: {path}）。パッケージを取得し直して再実行してください。",
+  "kb.install.v1_key": "v1 の設定を変換: {old} → {new} = {value}",
+  "kb.install.kept_config": "残しました（ユーザー設定）: {path}",
+  "kb.install.backup": "変更したファイルのバックアップ: {path}"
+}
