@@ -1,6 +1,6 @@
 ---
 name: web
-description: "Nghiên cứu trên web mở bằng công cụ WebSearch và WebFetch của máy chủ: lập truy vấn, thu nguồn kèm URL và ngày, tách sự thật với giả định, nêu điều chưa kiểm được. Cần mạng. Dùng khi cần thông tin bên ngoài. | Research on the open web with the host's WebSearch and WebFetch tools: plan queries, collect sources with URL and date, separate facts from assumptions, state what could not be verified. Needs the network. Use for outside information. | Web調査"
+description: "Nghiên cứu trên web mở bằng WebSearch và WebFetch: lập truy vấn, ghi nguồn kèm URL, ngày và mức đã đọc, nêu điều chưa kiểm được. Cần mạng. Dùng khi cần thông tin bên ngoài. | Research on the open web with WebSearch and WebFetch: plan queries, record each source with URL, date and how it was read, state what could not be verified. Needs the network. Use for outside information. | Web調査"
 argument-hint: "[question] [time window]"
 disable-model-invocation: true
 allowed-tools: WebSearch, WebFetch

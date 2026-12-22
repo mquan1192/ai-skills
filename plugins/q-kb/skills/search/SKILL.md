@@ -1,6 +1,6 @@
 ---
 name: search
-description: "Tra KB dự án, trả lời kèm nguồn, chỉ đọc: quy tắc, nghĩa thuật ngữ, quyết định đã ghi, ảnh hưởng của một thay đổi. | Answer from the project KB with sources, read-only: rules, term meanings, decisions, impact of a change. | 検索, 調べる, ナレッジ, 影響"
+description: "Tra KB, tài liệu dự án, trả lời kèm nguồn, chỉ đọc: quy tắc, thuật ngữ, quyết định đã ghi và lý do. Chỉ mục: index. | Use to answer from the project KB or docs with sources, read-only: rules, terms, recorded decisions and why. Index: index. | ナレッジ検索, 用語, 決定の経緯"
 argument-hint: "[--project <scope> | --project all] <question>"
 allowed-tools: Read, Grep, Glob, Bash(q kb status *), Bash(q kb query *), Bash(q kb search *), Bash(q kb read *), Bash(q kb related *), Bash(q kb path *), Bash(q kb impact *), Bash(q kb explore *)
 ---

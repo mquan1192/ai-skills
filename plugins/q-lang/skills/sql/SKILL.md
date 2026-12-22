@@ -1,6 +1,6 @@
 ---
 name: sql
-description: "Beta. Viết và sửa SQL: hỏi rõ hệ quản trị và phiên bản, chỉ đọc cho tới khi được đồng ý, truy vấn có tham số, đúng với NULL và JOIN, đổi để nhanh hơn phải trả cùng kết quả. | Beta. Writing and changing SQL: know the engine and version, read-only until agreed, parameterized queries, correct with NULL and joins, a faster query must return the same rows. | SQLの作業規則(ベータ)"
+description: "Viết, sửa, soát câu lệnh SQL: truy vấn, schema, migration, khóa bảng, NULL, JOIN trên PostgreSQL, MySQL, MariaDB, SQL Server, SQLite. Không dùng cho pipeline dữ liệu (q-stack:data). | Write, change or review SQL: queries, schema, migrations, locks, NULL, joins on PostgreSQL, MySQL, MariaDB, SQL Server, SQLite. Not for data pipelines (q-stack:data). | SQL, クエリ, スキーマ変更, ロック"
 argument-hint: "[the SQL task] [optional: engine and version, schema file]"
 disable-model-invocation: true
 ---

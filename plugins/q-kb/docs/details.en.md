@@ -83,7 +83,7 @@ The KB reminder (item `kb-first`) fires only for a question that does not start 
 
 | Layer | Always on | When used | How to measure again |
 |---|---|---|---|
-| Skill descriptions | 415 characters (`q-kb:search` 241, `q-kb:index` 174); `q-kb:update` (365) and `q-kb:request` (287) are manual-only, so they are not in the context; the cap of 1,800 applies to the always-on part | 0 | `python tools/budget_check.py --plugin plugins/q-kb` (in the repository) |
+| Skill descriptions | 484 characters (`q-kb:search` 260, `q-kb:index` 224); `q-kb:update` (365) and `q-kb:request` (287) are manual-only, so they are not in the context; the cap of 1,800 applies to the always-on part | 0 | `python tools/budget_check.py --plugin plugins/q-kb` (in the repository) |
 | Always-loaded rules | 0 (v1: 921 bytes) | 0 | same |
 | Hooks | 0 when there is nothing to report | ≤ 200 characters at session start; ≤ 200 characters per turn (`q-core` router) | `cargo test -p qhook` (in `rust/`) |
 | Skill files (`SKILL.md`) | 0 | `q-kb:search` 7,414 bytes · `q-kb:update` 5,931 bytes · `q-kb:index` 4,442 bytes · `q-kb:request` 2,875 bytes; the 7 reference files of `q-kb:update` are 2,145 to 7,789 bytes, and only the file of the running mode is read | `wc -c` |

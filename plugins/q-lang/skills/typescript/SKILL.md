@@ -1,6 +1,6 @@
 ---
 name: typescript
-description: "Beta. Làm việc với code TypeScript và JavaScript: đọc package.json và tsconfig, chạy script format, lint, tsc, test của dự án, không cài gói khi chưa hỏi. | Beta. Working rules for TypeScript and JavaScript code: read package.json and tsconfig, run the project's format, lint, tsc and test scripts, no new package unasked. | TypeScript / JavaScriptの作業規則(ベータ)"
+description: "Viết, sửa, review code TypeScript / JavaScript, tsconfig, lỗi tsc, ESLint, async, nâng TypeScript 6 / 7. Không dùng cho giao diện (q-design:web). | Write, change or review TypeScript / JavaScript: tsconfig, tsc and ESLint errors, async, TypeScript 6 / 7. Not for visual design (q-design:web). | TypeScript, JavaScript, 型エラー, 非同期"
 argument-hint: "[the TypeScript or JavaScript task] [optional: project folder]"
 disable-model-invocation: true
 ---

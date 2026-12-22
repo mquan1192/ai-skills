@@ -1,6 +1,6 @@
 ---
 name: digest
-description: "Tóm tắt, so sánh hai bản, biên bản họp từ file nguồn, transcript hoặc ghi chú; chỉ theo nguồn. | Summaries, two-version comparisons, meeting minutes from source files, transcripts or notes; sources only. | 要約, 差分, 議事録"
+description: "Tóm tắt tài liệu, so sánh hai bản, biên bản họp từ transcript, file, ghi chú. Rút gọn một đoạn: edit. | Summaries, two-version comparisons, all meeting minutes, from transcripts, files or notes. One paragraph: edit. | 要約, 差分, 議事録"
 argument-hint: "[summary | compare | minutes] [file…]"
 allowed-tools: Bash(q write fact-check *)
 ---

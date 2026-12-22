@@ -1,6 +1,6 @@
 ---
 name: code
-description: "Review code chỉ đọc theo quy tắc dự án và yêu cầu card / ticket; có hoặc không có git; không sửa code. | Read-only code review against project rules and card / ticket requirements; with or without git; no edits. | コードレビュー, 規約"
+description: "Review code chỉ đọc, mọi ngôn ngữ: thay đổi đã đạt card / ticket và quy tắc dự án chưa. Không tìm bug chung. | Read-only code review, any language: use for a verdict on a change against its card / ticket and project rules. Not a bug hunt. | コードレビュー, 規約"
 argument-hint: "[card or ticket file] [change: git base, or OLD and NEW folders, or two manifests]"
 allowed-tools: Bash(q review code-check-report *), Bash(q code rules *), Bash(q code lang-detect --project .)
 disallowed-tools: Edit, NotebookEdit

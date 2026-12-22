@@ -1,6 +1,6 @@
 ---
 name: present
-description: "Dựng mạch bài thuyết trình Việt, Anh, Nhật: ý chính, tiêu đề slide nêu kết luận, lời nói; chỉ theo nguồn. File slide: q-design:deck. | Talk storyline in VI, EN, JA: main message, conclusion headlines, speaker notes; sources only. | プレゼン構成, 発表原稿"
+description: "Lên mạch bài thuyết trình, nội dung từng slide, lời nói. File slide: q-design:deck. | Use to plan a talk: storyline, slide content, conclusion headlines, speaker notes. Slide file: q-design:deck. | プレゼン構成, 発表原稿"
 argument-hint: "[outline | slides | notes | audit] [file or topic] [--minutes N]"
 allowed-tools: Bash(q write storyline-check *), Bash(q write fact-check *)
 ---

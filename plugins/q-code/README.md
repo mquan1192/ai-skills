@@ -104,7 +104,7 @@ Gói không có cấu hình riêng. Bật, tắt dòng nhắc bằng `qkit.auto.
 
 | Lớp | Số đo |
 |---|---|
-| Luôn nạp (mô tả skill) | 726 ký tự (`rust` 271, `debug` 247, `change` 208); skill gọi bằng lệnh không tính; trần 1.800 mỗi gói, 5.200 cả bộ |
+| Luôn nạp (mô tả skill) | 694 ký tự (`rust` 251, `debug` 214, `change` 229); skill gọi bằng lệnh không tính; trần 1.800 mỗi gói, 5.200 cả bộ |
 | Khi gọi (`SKILL.md`) | 4 đến 6 KB mỗi skill (đích 6.144 byte); trang tham khảo tối đa 8.192 byte, chỉ đọc trang hợp việc |
 | Hook | Gói không chạy gì lúc mở phiên; dòng nhắc ≤ 200 ký tự do router in |
 

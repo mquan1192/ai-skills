@@ -1,6 +1,6 @@
 ---
 name: status
-description: "Trạng thái Q Kit: router q-core có bật không, selftest của router, gói nào đang bật, mục nhắc tự động nào tắt. Chỉ đọc. | Q Kit status: is the q-core router on, router selftest, enabled plugins, auto reminder items that are off. Read-only. | 状態"
+description: "Q Kit đang bật gì: router, selftest, gói, mục nhắc tự động. Chỉ đọc. Dùng khi muốn xem hoặc đổi nhắc tự động. | What is on in Q Kit: router, selftest, plugins, reminder items. Read-only. Use to see or switch the reminders. | 状態"
 argument-hint: "[--json]"
 disable-model-invocation: true
 allowed-tools: Bash(q core status *), Bash(q auto status *)

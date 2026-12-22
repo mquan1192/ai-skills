@@ -1,6 +1,6 @@
 ---
 name: liquid-glass
-description: "Hiệu ứng kính lỏng (liquid glass) kiểu Apple cho lớp điều khiển nổi; chỉ khi người dùng gọi đúng tên hiệu ứng. | Apple-style liquid glass on floating controls, only when the user asks for it by name; other UI work: web. | リキッドグラス"
+description: "Kính lỏng (liquid glass) kiểu Apple; chỉ khi người dùng gọi đúng tên hiệu ứng; giao diện khác: web. | Apple-style liquid glass, only when the user asks for it by name; other UI: web. | リキッドグラス"
 argument-hint: "[css|react|check] [file or screen]"
 allowed-tools: Bash(q design ui-lint *)
 ---

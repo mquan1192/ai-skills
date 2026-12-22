@@ -50,7 +50,7 @@
    "lang": "vi",
    "should_trigger": false,
    "near": "doctor",
-   "query": "Python trên máy có đủ phiên bản cho hook không"
+   "query": "Chương trình q trên máy có đúng bản cho hook không"
   },
   {
    "id": "setup-vi-n03",
@@ -106,7 +106,7 @@
    "lang": "en",
    "should_trigger": false,
    "near": "doctor",
-   "query": "Is the Python on this machine new enough for the hooks"
+   "query": "Is the q program on this machine the right version for the hooks"
   },
   {
    "id": "setup-en-n03",

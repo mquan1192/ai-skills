@@ -50,7 +50,7 @@
    "lang": "vi",
    "should_trigger": false,
    "near": "doctor",
-   "query": "Kiểm xem cài đặt Python và hook của bộ skill có lỗi không"
+   "query": "Kiểm xem chương trình q và hook của bộ skill có lỗi không"
   },
   {
    "id": "help-vi-n03",

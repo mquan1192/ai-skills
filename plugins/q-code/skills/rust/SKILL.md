@@ -1,6 +1,6 @@
 ---
 name: rust
-description: "Viết, sửa, soát code Rust và Cargo.toml: kiểm bằng cargo, edition, async, unsafe, wasm, no_std; không tự thêm crate. Chuyển từ ngôn ngữ khác: port. | Use when writing, fixing or reviewing Rust code or Cargo.toml, or on a cargo / clippy error. Porting: port. | Rust, Cargo"
+description: "Code Rust, Cargo.toml: viết, sửa, soát, lỗi biên dịch, cargo, clippy, async, unsafe, wasm, no_std. Chuyển ngôn ngữ: port. | Use for any Rust code or Cargo.toml: writing, fixing, reviewing, compiler / cargo / clippy errors. Porting: port. | Rust, Cargo"
 argument-hint: "[the Rust task] [optional: project folder, path of cargo]"
 allowed-tools: Bash(q code rules *)
 ---

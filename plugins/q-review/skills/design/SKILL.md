@@ -1,6 +1,6 @@
 ---
 name: design
-description: "Review chỉ đọc tài liệu thiết kế: đầy đủ, nhất quán, truy vết yêu cầu - thiết kế - code; lỗi theo mức, cách sửa. | Read-only design review: completeness, consistency, requirement-design-code traceability; findings by severity, fixes. | 設計レビュー"
+description: "Review chỉ đọc tài liệu thiết kế, đặc tả: đầy đủ, nhất quán, truy vết yêu cầu - thiết kế - code. | Use to review design docs or specs (BD, DD), read-only: complete, consistent, traced requirement - design - code. | 設計レビュー, 設計書, 仕様書"
 argument-hint: "[light] [design files] [optional: requirement files, source folder, focus]"
 allowed-tools: Bash(q review design-check-report *)
 disallowed-tools: Edit, NotebookEdit

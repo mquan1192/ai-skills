@@ -1,6 +1,6 @@
 ---
 name: edit
-description: "Sửa, rút gọn, soát câu chữ báo cáo, slide, tài liệu, hướng dẫn Việt, Anh, Nhật; giữ đúng số liệu, bỏ giọng văn AI. | Edit, shorten, check the wording of reports, slides, docs, guides in VI, EN, JA; facts kept, no AI tone. | 校正, 推敲"
+description: "Sửa, rút gọn, soát chính tả, bỏ giọng văn AI cho đoạn văn, báo cáo, tài liệu, slide, ticket. Mail, chat: mail. | Use to edit, shorten, proofread or humanize a passage, report, doc, slides or ticket. Mail, chat: mail. Findings only: q-review:doc. | 校正, 推敲"
 argument-hint: "[proofread | polish | restructure | summarize | rewrite | humanize | plain | voice | audit | doc] [văn bản hoặc file | text or file]"
 allowed-tools: Bash(q write fact-check *), Bash(q write pptx-check *)
 ---

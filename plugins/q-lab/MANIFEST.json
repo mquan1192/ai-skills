@@ -44,8 +44,8 @@
       "bytes": 5277
     },
     "skills/eval/SKILL.md": {
-      "sha256": "dd8921905e537f252bb7a58bf842ae6f8557a5f9ac63a34b70d765c83860e19c",
-      "bytes": 4097
+      "sha256": "c8da2f7905f2bd410fd28921582b882372dbe6940a1169ae0de34aadc27bf255",
+      "bytes": 4074
     },
     "skills/eval/references/description-tuning.md": {
       "sha256": "5d4e82d81fb7610a7ab30648cc7f086354df6e0ad8ae05c480c8cd2eb9a5a287",
@@ -84,8 +84,8 @@
       "bytes": 21830
     },
     "skills/new/SKILL.md": {
-      "sha256": "593b0168a59e9728fa4ec6b787a05ba0a0498c0d89b70f8ffcd790805726a92e",
-      "bytes": 3797
+      "sha256": "3ee899371b916595878bbb777b49208c4d0b741eab06f962dca7e3cd26ddb535",
+      "bytes": 3753
     },
     "skills/new/references/skill-anatomy.md": {
       "sha256": "2f1a00663674715b872063c36c486fe24aebd03360f61c8f574b6ba72e89b32d",

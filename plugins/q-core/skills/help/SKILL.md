@@ -1,6 +1,6 @@
 ---
 name: help
-description: "Danh sách gói và skill của Q Kit: gói nào có, gói nào đang bật, skill nào chỉ gõ tay, mỗi skill một câu. | List of Q Kit plugins and skills: which exist, which are enabled, which skills are typed-only, one line each. | ヘルプ, 一覧"
+description: "Tìm skill Q Kit hợp việc, hoặc xem gói nào có, gói nào đang bật. Dùng khi chưa biết gõ lệnh nào. | Find the Q Kit skill for a task, or see which plugins exist and are on. Use when unsure which command to type. | ヘルプ, 一覧"
 argument-hint: "[--lang vi|en|ja]"
 disable-model-invocation: true
 allowed-tools: Bash(q core help *)

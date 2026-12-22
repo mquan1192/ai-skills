@@ -1,6 +1,6 @@
 ---
 name: new
-description: "Tạo thư mục skill mới từ mẫu (SKILL.md, script, khung ca thử kích hoạt); chạy thử không ghi, chỉ ghi khi có --apply. Dùng khi bắt đầu một skill. | Create a new skill folder from a template (SKILL.md, script, trigger-test skeleton); dry run first. Use when starting a skill. | 新規スキル作成"
+description: "Tạo thư mục skill mới từ mẫu, kèm khung ca thử; chạy thử trước, chỉ ghi khi có --apply. Dùng khi bắt đầu một skill. | Create a new skill folder from a template, with a test-case skeleton; dry run first. Use when starting a skill. | 新規スキル作成"
 argument-hint: "[skill name] [plugin or skills folder]"
 disable-model-invocation: true
 ---

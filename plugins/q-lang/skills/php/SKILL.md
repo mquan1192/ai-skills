@@ -1,6 +1,6 @@
 ---
 name: php
-description: "Beta. Làm việc với code PHP: đọc composer.json, php -l rồi các script kiểm và test của dự án, kiểu chặt, SQL có tham số, không thêm gói Composer khi chưa hỏi. | Beta. Working rules for PHP code: read composer.json, php -l then the project's check and test scripts, strict types, parameterized SQL, no new Composer package unasked. | PHPコードの作業規則(ベータ)"
+description: "Viết, sửa, soát code PHP 8: Composer, PHPStan, PHPUnit, JSON, chuỗi UTF-8. Không dùng cho quy tắc của Laravel (q-stack:backend). | Write, change or review PHP 8 code: Composer, PHPStan, PHPUnit, JSON, UTF-8 strings. Not for Laravel rules (q-stack:backend). | PHPコードの作成と修正, Composer, 静的解析"
 argument-hint: "[the PHP task] [optional: project folder, path of php]"
 disable-model-invocation: true
 ---

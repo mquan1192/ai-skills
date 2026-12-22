@@ -1,6 +1,6 @@
 ---
 name: backend
-description: "Beta. Làm việc với code dịch vụ web (Django, FastAPI, Flask, ASP.NET Core, Spring Boot, NestJS, Laravel, Rails, GraphQL): kiểm đầu vào và quyền ở từng endpoint, truy vấn có tham số, không chạy migration trên CSDL dùng chung khi chưa hỏi. | Beta. Working rules for web service code (Django, FastAPI, Flask, ASP.NET Core, Spring Boot, NestJS, Laravel, Rails, GraphQL): input and access checks on each endpoint, parameterised queries, no migration on a shared database unasked. | Webサービスコードの作業規則(ベータ)"
+description: "Code dịch vụ web và API: Django, FastAPI, Flask, ASP.NET Core, Spring Boot, NestJS, Laravel, Rails, GraphQL; code trên Firebase, Salesforce, Shopify, WordPress, Jira. Không dùng cho hạ tầng, CI (q-stack:infra). Beta. | Web service and API code: Django, FastAPI, Flask, ASP.NET Core, Spring Boot, NestJS, Laravel, Rails, GraphQL; code on Firebase, Salesforce, Shopify, WordPress, Jira. Not for infrastructure or CI (q-stack:infra). Beta. | Webサービス・API実装, サーバーサイド (ベータ)"
 argument-hint: "[the web service task] [optional: project folder]"
 disable-model-invocation: true
 metadata:

@@ -1,6 +1,6 @@
 ---
 name: subtitle
-description: "Làm và kiểm phụ đề SRT / VTT tiếng Việt, Anh, Nhật: thời gian, độ dài dòng, tốc độ đọc (ký tự/giây), chuẩn Unicode. Viết kịch bản: script. | Use when you make and check SRT / VTT subtitles in VI, EN, JA: timing, line length, reading speed (characters per second), Unicode form. Writing the script: script. | 字幕, SRT, 字幕の作成と検査"
+description: "Làm, kiểm phụ đề SRT / VTT tiếng Việt, Anh, Nhật; gắn phụ đề vào video, lỗi font. Viết kịch bản: script. | Make, check SRT / VTT subtitles in VI, EN, JA; add them to a video, wrong fonts. Writing the script: script. | 字幕, SRT, 字幕の作成と検査, 字幕の焼き込み"
 argument-hint: "[subtitle file or transcript] [--lang vi|en|ja]"
 disable-model-invocation: true
 ---

@@ -1,6 +1,6 @@
 ---
 name: csharp
-description: "Beta. Làm việc với code C# / .NET: đọc csproj, dotnet format, build, test theo thứ tự, async đúng cách, không thêm gói NuGet khi chưa hỏi. | Beta. Working rules for C# / .NET code: read the csproj, dotnet format, build, test in order, correct async, no new NuGet package unasked. | C# / .NETコードの作業規則(ベータ)"
+description: "Viết, sửa, review code C# / .NET: csproj, cảnh báo build, analyzer, async, dotnet test. Không dùng để tìm lỗi chưa rõ nguyên nhân (q-code:debug). | Write, change or review C# / .NET code: csproj, build warnings, analyzers, async, dotnet test. Not for bugs of unknown cause (q-code:debug). | C#, .NET, 非同期, ビルド警告"
 argument-hint: "[the C# task] [optional: solution or project file]"
 disable-model-invocation: true
 ---

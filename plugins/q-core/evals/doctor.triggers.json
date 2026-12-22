@@ -8,7 +8,7 @@
    "lang": "vi",
    "should_trigger": false,
    "on_topic": true,
-   "query": "Kiểm cài đặt bộ skill: Python, hook, router có ổn không"
+   "query": "Kiểm cài đặt bộ skill: chương trình q, hook, router có ổn không"
   },
   {
    "id": "doctor-vi-o02",
@@ -60,11 +60,18 @@
    "query": "Gỡ lỗi test đang hỏng trong module thanh toán"
   },
   {
+   "id": "doctor-vi-o06",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Chạy lệnh thì báo q: command not found, xem giúp bộ skill cài thiếu gì"
+  },
+  {
    "id": "doctor-en-o01",
    "lang": "en",
    "should_trigger": false,
    "on_topic": true,
-   "query": "Check the skill install: are Python, the hooks and the router fine"
+   "query": "Check the skill install: are the q program, the hooks and the router fine"
   },
   {
    "id": "doctor-en-o02",
@@ -116,11 +123,18 @@
    "query": "Write unit tests for the date parser"
   },
   {
+   "id": "doctor-en-o06",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Every q command fails with q: command not found, find out what is wrong with the kit install"
+  },
+  {
    "id": "doctor-ja-o01",
    "lang": "ja",
    "should_trigger": false,
    "on_topic": true,
-   "query": "スキルのインストールを点検してください。Python、フック、ルーターは大丈夫ですか"
+   "query": "スキルのインストールを点検してください。qコマンド、フック、ルーターは大丈夫ですか"
   },
   {
    "id": "doctor-ja-o02",
@@ -170,6 +184,13 @@
    "should_trigger": false,
    "near": "none",
    "query": "この画面のデザインを整えてください"
+  },
+  {
+   "id": "doctor-ja-o06",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "q: command not found と出てコマンドが動きません。キットのインストールを診断してください"
   }
  ]
 }

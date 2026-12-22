@@ -1,6 +1,6 @@
 ---
 name: gsap
-description: "Viết hoạt hình web bằng GSAP: timeline, ScrollTrigger, giảm chuyển động. | Write GSAP web animation: timelines, ScrollTrigger, reduced motion; CSS-only goes to q-design:web. | GSAP, アニメーション"
+description: "Viết, soát hoạt hình trên web bằng GSAP: timeline, cảnh cuộn ScrollTrigger. | Write or review GSAP web animation: timelines, ScrollTrigger; CSS-only effects: q-design:web. | GSAP, アニメーション"
 argument-hint: "[write | scroll | react | audit] [file or topic]"
 allowed-tools: Bash(q motion gsap-lint *)
 disable-model-invocation: true

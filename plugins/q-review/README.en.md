@@ -121,7 +121,7 @@ Measured on 22/12/2026 with the budget check of the repository.
 
 | Layer | Measure |
 |---|---|
-| Always loaded (skill descriptions) | 723 characters for the 3 automatic skills; the 2 typed skills do not count |
+| Always loaded (skill descriptions) | 773 characters for the 3 automatic skills; the 2 typed skills do not count |
 | When called (`SKILL.md` body) | About 7 to 8 KB per skill (above the 6,144-byte target: warning only); reference files are read only at the step that needs them |
 
 ## 🔒 Safety

@@ -1,6 +1,6 @@
 ---
 name: cpp
-description: "Làm việc với code C++: tìm chuẩn và công cụ của dự án, biên dịch có cảnh báo rồi clang-tidy rồi test, sở hữu bằng RAII, không thêm thư viện khi chưa hỏi. | Working rules for C++ code: find the project's standard and tools, compile with warnings, then clang-tidy, then tests, RAII ownership, no new library unasked. | C++コードの作業規則"
+description: "Viết hoặc sửa code C++: sở hữu, vòng đời, luồng, build, clang-tidy, sanitizer. Không dùng để đo tốc độ. | Write or change C++ code: ownership, lifetime, threads, build, clang-tidy, sanitizers. Not for speed measurement. | C++コードの作成・修正"
 argument-hint: "[the C++ task] [optional: project folder, build folder, path of the compiler]"
 disable-model-invocation: true
 ---

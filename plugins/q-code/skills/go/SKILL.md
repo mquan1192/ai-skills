@@ -1,6 +1,6 @@
 ---
 name: go
-description: "Làm việc với code Go: gofmt -l, go vet, go test theo thứ tự, bọc lỗi, context, không thêm module khi chưa hỏi. | Working rules for Go code: gofmt -l, go vet, go test in order, error wrapping, context, no new module unasked. | Goコードの作業規則"
+description: "Viết hoặc sửa code Go: lỗi, context, goroutine, API, test, go.mod. Không dùng để đo tốc độ. | Write or change Go code: errors, context, goroutines, API, tests, go.mod. Not for speed measurement. | Goコードの作成・修正"
 argument-hint: "[the Go task] [optional: module folder, path of go]"
 disable-model-invocation: true
 ---

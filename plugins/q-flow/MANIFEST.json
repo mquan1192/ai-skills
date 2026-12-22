@@ -40,11 +40,11 @@
       "bytes": 3077
     },
     "docs/details.en.md": {
-      "sha256": "610a99fa5c9eac05931dac4152383147820adaa350949115f73e201c2d23b5c3",
+      "sha256": "31d9d68d6fc7d40d97b3dcda55e4871b689e1668d5815e70024fb878596b5aef",
       "bytes": 25382
     },
     "docs/details.md": {
-      "sha256": "1a6be8e03307b875c7d4a0ef729e913f6c44c0473bb93eeddf1dfbc3931e364b",
+      "sha256": "71a7cf5ad91f0e20294c34f6ac3787bd4eac5d9d67911c568caf031d1c7851f2",
       "bytes": 27777
     },
     "docs/img/f1-card.en.json": {
@@ -324,8 +324,8 @@
       "bytes": 13024
     },
     "skills/card/SKILL.md": {
-      "sha256": "9c833aa726c77434209e8e6d594350c57d14fe9988da96c852a7df5f51e1ca2d",
-      "bytes": 5956
+      "sha256": "769076e5da502ae17c41e02a7d12e95dda1585b7bfdc0a17476c1d999bf90f45",
+      "bytes": 6033
     },
     "skills/card/references/after-release.md": {
       "sha256": "8fcbebed39d528ac4a2891818d9124c4bd2155e02cee200118a5df7ce93b294a",

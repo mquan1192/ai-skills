@@ -19,14 +19,14 @@
     {"id": "deck-ja-t04", "lang": "ja", "should_trigger": true, "query": "発表資料のPDFがスライド枚数とページ数が合っているか確認して"},
     {"id": "deck-ja-t05", "lang": "ja", "should_trigger": true, "query": "このストーリーラインからスピーカーノート付きのプレゼンスライドを作成して"},
     {"id": "deck-vi-n01", "lang": "vi", "should_trigger": false, "near": "present", "query": "Viết nội dung thuyết trình theo kim tự tháp Minto cho buổi họp tuần sau, chưa cần làm slide"},
-    {"id": "deck-vi-n02", "lang": "vi", "should_trigger": false, "near": "report", "query": "Làm báo cáo tình hình tháng 11 khổ A4 một trang, có bảng số liệu và xuất PDF"},
+    {"id": "deck-vi-n02", "lang": "vi", "should_trigger": false, "near": "print", "query": "Làm báo cáo tình hình tháng 11 khổ A4 một trang, có bảng số liệu và xuất PDF"},
     {"id": "deck-vi-n03", "lang": "vi", "should_trigger": false, "near": "none", "query": "Sửa file presentation.pptx có sẵn: đổi màu chủ đạo và thêm một trang"},
     {"id": "deck-vi-n04", "lang": "vi", "should_trigger": false, "near": "chart", "query": "Vẽ biểu đồ cột số giờ làm theo tháng từ monthly_hours.csv"},
     {"id": "deck-vi-n05", "lang": "vi", "should_trigger": false, "near": "web", "query": "Thiết kế lại trang landing cho sản phẩm, có hero và bảng giá"},
     {"id": "deck-en-n01", "lang": "en", "should_trigger": false, "near": "none", "query": "Merge these three PDF files into one and add page numbers"},
     {"id": "deck-en-n02", "lang": "en", "should_trigger": false, "near": "diagram", "query": "Draw a sequence diagram of the login flow as SVG"},
     {"id": "deck-en-n03", "lang": "en", "should_trigger": false, "near": "design", "query": "Review this design document for missing requirements"},
-    {"id": "deck-ja-n01", "lang": "ja", "should_trigger": false, "near": "report", "query": "月次報告書をA4で作成して印刷用のPDFにしてください"},
+    {"id": "deck-ja-n01", "lang": "ja", "should_trigger": false, "near": "print", "query": "月次報告書をA4で作成して印刷用のPDFにしてください"},
     {"id": "deck-ja-n02", "lang": "ja", "should_trigger": false, "near": "none", "query": "このPowerPointファイルのスライド3を削除して"},
     {"id": "deck-ja-n03", "lang": "ja", "should_trigger": false, "near": "chart", "query": "売上データのCSVから月別の棒グラフを作ってください"}
   ]
