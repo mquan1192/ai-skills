@@ -75,20 +75,35 @@ macro_rules! keys {
         r"(?:password|passwd|pwd|secret|api[_-]?key|access[_-]?key|auth[_-]?token|access[_-]?token|token|client[_-]?secret)"
     };
 }
+// The place before and after a key. `\b` is wrong here: it takes a Japanese or Vietnamese letter for a part of the word,
+// so a key written right after one was missed. These take one character; the rules are only asked "is there a match".
+macro_rules! edge {
+    () => {
+        r"(?:^|[^A-Za-z0-9_])"
+    };
+}
+macro_rules! end {
+    () => {
+        r"(?:$|[^A-Za-z0-9_])"
+    };
+}
 re_static!(S_PRIVATE, r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----");
-re_static!(S_AWS, r"\bAKIA[0-9A-Z]{16}\b");
-re_static!(S_ANTHROPIC, r"\bsk-ant-[A-Za-z0-9_\-]{20,}");
-re_static!(S_API, r"\bsk-[A-Za-z0-9]{32,}\b");
-re_static!(S_GITHUB, r"\bgh[pousr]_[A-Za-z0-9]{30,}\b");
-re_static!(S_SLACK, r"\bxox[abposr]-[A-Za-z0-9\-]{10,}");
-re_static!(S_GOOGLE, r"\bAIza[0-9A-Za-z_\-]{35}\b");
-re_static!(S_JWT, r"\beyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}");
-re_static!(S_ASSIGN, concat!(r"(?i)\b", keys!(), r#"\b["']?\s*[:=]\s*["'][^"'\s]{8,}["']"#));
+re_static!(S_AWS, concat!(edge!(), r"AKIA[0-9A-Z]{16}", end!()));
+re_static!(S_ANTHROPIC, concat!(edge!(), r"sk-ant-[A-Za-z0-9_\-]{20,}"));
+re_static!(S_API, concat!(edge!(), r"sk-[A-Za-z0-9]{32,}", end!()));
+re_static!(S_GITHUB, concat!(edge!(), r"gh[pousr]_[A-Za-z0-9]{30,}", end!()));
+re_static!(S_SLACK, concat!(edge!(), r"xox[abposr]-[A-Za-z0-9\-]{10,}"));
+re_static!(S_GOOGLE, concat!(edge!(), r"AIza[0-9A-Za-z_\-]{35}", end!()));
+re_static!(S_JWT, concat!(edge!(), r"eyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}"));
+re_static!(S_ASSIGN, concat!("(?i)", edge!(), keys!(), r#"\b["']?\s*[:=]\s*["'][^"'\s]{8,}["']"#));
 // unquoted forms (key=value, $env:KEY = value, ;Password=value; connection strings, YAML key: value).
 // Not a secret: a value that starts with $ < [ ( @ { % or a quote (variables, <placeholder>, [MASKED], code). Python
 // wrote that as a look-ahead; the class of the first character says the same and needs no back-tracking engine.
-re_static!(S_ASSIGN_UNQUOTED, concat!(r"(?i)\b", keys!(), r#"\b\s*[:=]\s*[^\s;,"'$<\[(@{%][^\s;,"']{7,}"#));
-re_static!(S_SESSION, concat!(r"\blocal", r"_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b"));
+re_static!(S_ASSIGN_UNQUOTED, concat!("(?i)", edge!(), keys!(), r#"\b\s*[:=]\s*[^\s;,"'$<\[(@{%][^\s;,"']{7,}"#));
+re_static!(
+    S_SESSION,
+    concat!(edge!(), "local", r"_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", end!())
+);
 
 /// `(rule id, pattern)` in the order in which one line reports them.
 pub static SECRET_RULES: &[(&str, &StaticRe)] = &[
