@@ -113,7 +113,7 @@ Measured on 22/12/2026: `qdev budget-check --plugin plugins/q-write` (run in the
 ## ⬆️ Upgrade and old names
 
 - 2.x → 3.0.0: new names in `shared/rename-map.json`; `/writing-style:check translate` → `/q-write:translate`. The aliases for the old names were removed in 3.1.0.
-- Version 1 (`writing-style-bundle`, skill `q-writing-style`, hook `stylewatch.py`) → version 2: names in `shared/rename-map.json`; version 1 must move to 3.0.1 before 4.0.
+- Version 1 (`writing-style-bundle`, skill `q-writing-style`, hook `stylewatch.py`) → version 2: names in `shared/rename-map.json`; version 1 must move to ai-skills 2.3.1 before 4.0.
 - General guide: [UPGRADING.en.md](../../../UPGRADING.en.md), history: [CHANGELOG.md](../CHANGELOG.md).
 
 ## 🔒 Safety

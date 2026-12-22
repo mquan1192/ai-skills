@@ -88,7 +88,7 @@ plugins/q-core/bin/q setup rollback --target <thư mục dự án> --apply
 | Q Kit 3.1.0 | marketplace `qkit` trỏ `.claude/qkit/v3.1.0` có `qkit-install.json` | Như 3.0.1; không đổi tên nào | `qkit` trỏ lại `v3.1.0` |
 | Bản chép thư mục (`<thư mục trạng thái>/install-record.json` của `q-kb`, `q-flow`, `q-design`) | bản ghi cài | `--way folder`: chạy bộ cài thư mục của từng gói (`q setup plugin <gói>`); script Python đã chép được gỡ, có sao lưu | Từng gói được trả lại; sao lưu riêng của gói trong lần cài (`<thư mục trạng thái>/backup/<mốc>`) chuyển vào `.qkit-backup/<mốc>/rolled-back/` |
 | Cài bằng lệnh `claude plugin` | khóa gói trong `settings.json` mà không có marketplace trỏ thư mục | Không cài: thoát 1. Dùng `install-cli.ps1`, rồi `q setup config` | - |
-| Bản 1, 2.0.x, 3.0.0 | bản ghi hoặc thư mục bản đó | Không cài: thoát 1, chưa ghi gì. Lên 3.0.1 trước bằng bộ cài của bản 3.0.1 | - |
+| Bản 1, 2.0.x, 3.0.0 | bản ghi hoặc thư mục bản đó | Không cài: thoát 1, chưa ghi gì. Lên ai-skills 2.3.1 trước bằng bộ cài của bản 2.3.1 | - |
 
 Thêm ở mọi đường:
 

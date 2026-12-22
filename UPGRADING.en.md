@@ -8,7 +8,7 @@ This page tells you how to reach the newest version from the one you use now, so
 
 Update the plugins and open a new session: that is all for most people who come from 3.0.1 or 3.1.0. Version 4.0.0 needs no Python. At the first session `q-core` downloads one program, `q`, checks its SHA-256 and does the work of all the old scripts.
 
-You can go straight to 4.0.0 from ai-skills 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0 and from Q Kit 3.0.1 and 3.1.0. Version 1, 2.0.x and 3.0.0 are refused (exit code 1, nothing written): move to 3.0.1 first, using the installer of version 3.0.1.
+You can go straight to 4.0.0 from ai-skills 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0 and from Q Kit 3.0.1 and 3.1.0. Version 1, 2.0.x and 3.0.0 are refused (exit code 1, nothing written): move to 2.3.1 first ([Release v2.3.1](https://github.com/mquan1192/ai-skills/releases/tag/v2.3.1), section "Routes to 2.3"), then straight to 4.0.0.
 
 ### Which computers
 
@@ -25,7 +25,7 @@ The first session needs `github.com` and `release-assets.githubusercontent.com`.
 On macOS and Linux arm64, 4.0.0 installs, but its hooks stay silent and the commands of the skills do not run. Fix the marketplace to the tag of 3.1.0; 3.1.0 still needs Python.
 
 - Q Kit is not installed yet: `claude plugin marketplace add mquan1192/ai-skills#v3.1.0`, then install the plugins.
-- Q Kit is installed without a tag: in `~/.claude/settings.json`, under `extraKnownMarketplaces`, `qkit`, `source`, add `"ref": "v3.1.0"` next to `"repo"`. Then run the same `marketplace add` command. Do not remove the marketplace: that deletes the options and data of its plugins.
+- Q Kit is installed without a tag: in `~/.claude/settings.json`, under `extraKnownMarketplaces`, `qkit`, `source`, add `"ref": "v3.1.0"` next to `"repo"`. Then run the same `marketplace add` command; both steps are needed, in this order. If 4.0.0 is installed already, run `claude plugin update <plugin>@qkit` for `q-core` and every other Q Kit plugin: this brings them back to 3.1.0. Do not remove the marketplace: that deletes the options and data of its plugins.
 
 A marketplace fixed to a tag stays there when you update.
 
@@ -48,7 +48,7 @@ A marketplace fixed to a tag stays there when you update.
 From 3.0.1 or 3.1.0, on every system that 4.0.0 supports:
 
 1. `claude plugin marketplace update qkit`
-2. `claude plugin update q-core@qkit`, then the same for every other Q Kit plugin that you use.
+2. `claude plugin update q-core@qkit`, then the same for every other Q Kit plugin that you use. Every plugin needs `q-core` now; if you did not have it, the update of the other plugin installs it. Between the two commands Claude Code may say that such a plugin failed to load.
 3. Open Claude Code again and type `/q-core:doctor`.
 
 From 2.x, on Windows, with PowerShell 7.2 or newer:
@@ -188,7 +188,7 @@ plugins/q-core/bin/q setup rollback --target <project> --apply
 
 `backups` lists the stamps in `.qkit-backup/`. `rollback` without `--apply` only prints what it would do; the default is the newest install that has not been put back, and `--backup <stamp>` picks another one. `rollback --apply` puts back `settings.json`, the state files, `workflow.config.json` and the old skills and scripts byte for byte; what the new version created is moved into the backup, not deleted. Then open Claude Code again. 3.1.0 needs Python again.
 
-- Installed with `claude plugin` from the repository: fix the marketplace to `v3.1.0` as in "Stay on 3.1.0", then install the plugins from it.
+- Installed with `claude plugin` from the repository: fix the marketplace to `v3.1.0` as in "Stay on 3.1.0", then `claude plugin update q-core@qkit` and the same for every other Q Kit plugin (`claude plugin install` only answers that the plugin is installed).
 - Upgraded with `install-cli.ps1`: `pwsh -NoProfile -File tools\install\install-cli.ps1 -Rollback -Apply`.
 
 ### Check after the upgrade
@@ -285,7 +285,7 @@ The Go router `q.exe` is built again to read the new state names; its SHA-256 is
 
 ## To 3.0.1
 
-3.0.1 is the first release of Q Kit; 3.0.0 was not released. The sections "From 2.3.1 or 2.4.0 to 3.0.0" below apply to 3.0.1 (the new names are the same). Three ways up with a script, dry run first and `-Apply` after, with a rollback that restores the exact bytes: `tools/install/install-i3.ps1` in the zip `ai-skills-v3.0.1.zip`, guide `tools/install/README.md` (Vietnamese, English summary at the top).
+3.0.1 is the first version of Q Kit; 3.0.0 was not released, and 3.0.1 is not on the Releases page of GitHub (use 2.3.1 or 3.1.0 from there). This section is for people who have its zip. The sections "From 2.3.1 or 2.4.0 to 3.0.0" below apply to 3.0.1 (the new names are the same). Three ways up with a script, dry run first and `-Apply` after, with a rollback that restores the exact bytes: `tools/install/install-i3.ps1` in the zip `ai-skills-v3.0.1.zip`, guide `tools/install/README.md` (Vietnamese, English summary at the top).
 
 | The machine has | Command (dry run; add `-Apply` to install) |
 |---|---|

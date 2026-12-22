@@ -36,7 +36,7 @@ The upgrade leaves your KB pages, proposals, approvals and history as they are. 
 Clone the new version into a new, empty folder outside the project (for example next to it):
 
 ```bash
-git clone https://github.com/mquan1192/ai-skills.git <new folder outside the project>/qkit
+git clone --branch v4.0.0 --depth 1 https://github.com/mquan1192/ai-skills.git <new folder outside the project>/qkit
 ```
 
 Check the version of the repository (4.0.0 or later): key `version` in `plugins/q-core/.claude-plugin/plugin.json`. The repository does not hold the program `q`; build it once:
@@ -140,4 +140,4 @@ Good lines of the two commands: `qkit_setup: ROLLBACK DRYRUN OK (them --apply) -
 
 ## Cannot upgrade yet
 
-The installer refuses (exit code 1, nothing written) version 1, 2.0.x, 3.0.0 and unknown versions. Give the user the exact `DUNG:` line and wait for their decision; do not change project files yourself. For older versions: upgrade to 3.0.1 with the installer of 3.0.1 (see [`UPGRADING.en.md`](UPGRADING.en.md)), then run this page again.
+The installer refuses (exit code 1, nothing written) version 1, 2.0.x, 3.0.0 and unknown versions. Give the user the exact `DUNG:` line and wait for their decision; do not change project files yourself. For older versions: upgrade to [ai-skills 2.3.1](https://github.com/mquan1192/ai-skills/releases/tag/v2.3.1) with the installer of 2.3.1 (see [`UPGRADING.en.md`](UPGRADING.en.md), "Routes to 2.3"), then run this page again.

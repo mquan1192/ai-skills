@@ -14,5 +14,6 @@
     "sources",
     "comparison",
     "brief"
-  ]
+  ],
+  "dependencies": ["q-core"]
 }

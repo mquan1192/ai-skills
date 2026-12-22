@@ -112,8 +112,8 @@ Khối `CLAUDE.md` tùy chọn (một dòng trỏ tới skill): `templates/CLAUD
 **Chuyển từ bản 1.** `writing-style-bundle` thành gói `writing-style`; skill `q-writing-style` thành `writing-style`; hook
 `stylewatch.py` thành `style_remind.py`; khối `CLAUDE.md` đổi dấu `writing-style-bundle` thành `qkit:writing-style`
 (`shared/rename-map.json`). `style-guide.md` tách thành `style-guide-principles.md`, `style-guide-vi.md`,
-`style-guide-ja-en.md`, `style-guide-general.md`. Bản 1 không lên thẳng 4.0 được: lên 3.0.1 trước, bằng bộ cài của bản
-3.0.1 (`UPGRADING.md` của bộ). Gói không có cài bằng thư mục: bạn cài plugin trong Claude Code. File cấu hình bản 1 được
+`style-guide-ja-en.md`, `style-guide-general.md`. Bản 1 không lên thẳng 4.0 được: lên ai-skills 2.3.1 trước, bằng bộ cài
+của bản 2.3.1 (`UPGRADING.md` của bộ). Gói không có cài bằng thư mục: bạn cài plugin trong Claude Code. File cấu hình bản 1 được
 đọc nguyên; giá trị `skill_name` cũ (`q-writing-style`, `q-doc-edit`) được thay bằng `writing-style`.
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử

@@ -108,7 +108,7 @@ Lệnh cài ghi trong dự án: `.qkb/engine/` (mẫu trang, chính sách mặc 
 
 **Cùng các gói khác**: chỉ cần `q-core` để có lệnh `q`. Cài thêm gói khác không đổi cách skill ghi.
 
-**Chuyển từ bản 1** (`shared/rename-map.json`): các skill cũ (cập nhật, nạp, thêm, phát hành) đã gộp thành `kb-update` với các chế độ `ingest`, `add`, `publish`. Bản 1 không lên thẳng 4.0 được: lên 3.0.1 trước ([chi tiết](../../docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ)).
+**Chuyển từ bản 1** (`shared/rename-map.json`): các skill cũ (cập nhật, nạp, thêm, phát hành) đã gộp thành `kb-update` với các chế độ `ingest`, `add`, `publish`. Bản 1 không lên thẳng 4.0 được: lên ai-skills 2.3.1 trước ([chi tiết](../../docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ)).
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử
 

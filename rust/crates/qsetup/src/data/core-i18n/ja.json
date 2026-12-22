@@ -23,7 +23,7 @@
   "blocked.foreign": "{path}: {package} がインストールしていない同名のファイル",
   "blocked.not_file": "{path} はファイルではありません",
   "blocked.no_record": "{path} に {package} のインストール記録がありません",
-  "blocked.too_old": "{package} {version} がインストール済み: 先に Q Kit {oldest} へ更新し、その後この版へ更新してください (UPGRADING.md)",
+  "blocked.too_old": "{package} {version} がインストール済み: 先に ai-skills {oldest} へ更新し、その後この版へ更新してください (UPGRADING.md)",
   "blocked.block_foreign": "{path} のブロック {name} はインストール記録にありません",
   "undo.removed": "削除",
   "undo.kept": "保持（インストール後に変更あり）",

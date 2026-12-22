@@ -14,5 +14,6 @@
     "ffmpeg",
     "subtitles",
     "storyboard"
-  ]
+  ],
+  "dependencies": ["q-core"]
 }

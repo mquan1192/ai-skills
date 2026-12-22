@@ -108,7 +108,7 @@ What the setup writes in the project: `.qkb/engine/` (page templates, default po
 
 **With the other plugins**: only `q-core` is needed, for the `q` command; installing others does not change how this skill writes.
 
-**From version 1** (`shared/rename-map.json`): the old skills (update, ingest, add, publish) became `kb-update` with the modes `ingest`, `add` and `publish`. Version 1 cannot go straight to 4.0: upgrade to 3.0.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
+**From version 1** (`shared/rename-map.json`): the old skills (update, ingest, add, publish) became `kb-update` with the modes `ingest`, `add` and `publish`. Version 1 cannot go straight to 4.0: upgrade to ai-skills 2.3.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
 
 ## 6. Configuration, limits, troubleshooting, tests
 

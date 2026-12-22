@@ -20,8 +20,8 @@
       "bytes": 11367
     },
     "THIRD-PARTY-NOTICES.md": {
-      "sha256": "3e03612f79a087c4d0f025451428e5a916b27594ebe92a2ad8f0b19c81984b39",
-      "bytes": 457
+      "sha256": "eb59af5c636d99579bf7641685ff2bfd090f01e6ea5bb4ac20a3d35176a4aad3",
+      "bytes": 572
     },
     "boot/SHA256SUMS": {
       "sha256": "8d707f90c81e675e699712dd897d3f031941a4c128442ffa8f3ed13d03128670",
@@ -32,20 +32,20 @@
       "bytes": 64
     },
     "boot/hooks.json": {
-      "sha256": "f4726a171d7f388ed1ddaa45401c8030a3ce301c72912200c77988bbd8428cff",
-      "bytes": 4097
+      "sha256": "4d98b41c638670ac17d9cd44d2d36a4b6553cee4568c7488b414e2d1d8f3aa31",
+      "bytes": 4100
     },
     "boot/q": {
       "sha256": "8adb7ff7c16f10e1c746a6f3c1b1c87d42c0cfe613379ee935cccd6b42797c7a",
       "bytes": 786
     },
     "boot/q-boot.ps1": {
-      "sha256": "97b4214f6b64609a7178b89410dbcca0817e650b6ddd09637b3866d2d9a84a52",
-      "bytes": 12602
+      "sha256": "0daf927adb05d5e6e8c49d0a4d511a77b498ba804aaa7a6a3a3d69b379730608",
+      "bytes": 14144
     },
     "boot/q-boot.sh": {
-      "sha256": "53562400c0a4222deee2d828a52645e0cd49ad7998bf8140c838b41343dc1595",
-      "bytes": 12482
+      "sha256": "2f508ac9e8425ed500521a631bf9d4367e53f7604a17b29d9e60c948206676eb",
+      "bytes": 13601
     },
     "evals/doctor.triggers.json": {
       "sha256": "a46dffe6b696286dd82ca3c0be1345a1c0af22cf3f6992f7679737d4ac9c5e8b",
@@ -64,8 +64,8 @@
       "bytes": 4301
     },
     "hooks/hooks.json": {
-      "sha256": "f4726a171d7f388ed1ddaa45401c8030a3ce301c72912200c77988bbd8428cff",
-      "bytes": 4097
+      "sha256": "4d98b41c638670ac17d9cd44d2d36a4b6553cee4568c7488b414e2d1d8f3aa31",
+      "bytes": 4100
     },
     "skills/doctor/SKILL.md": {
       "sha256": "a3c7d85f4ac5ac380b376879cdb934216b965e586496e4d6a6440b24c8f1e29c",

@@ -23,7 +23,7 @@
   "blocked.foreign": "{path}: a file with the same name that {package} did not install",
   "blocked.not_file": "{path} is not a file",
   "blocked.no_record": "{package} has no install record in {path}",
-  "blocked.too_old": "{package} {version} is installed: upgrade to Q Kit {oldest} first, then to this version (UPGRADING.md)",
+  "blocked.too_old": "{package} {version} is installed: upgrade to ai-skills {oldest} first, then to this version (UPGRADING.md)",
   "blocked.block_foreign": "block {name} in {path} is not in the install record",
   "undo.removed": "removed",
   "undo.kept": "kept (changed after install)",

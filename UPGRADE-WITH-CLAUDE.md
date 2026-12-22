@@ -36,7 +36,7 @@ Việc nâng không đổi trang KB, đề xuất, mục đã duyệt và lịch
 Lấy bản mới về một thư mục mới, rỗng và nằm ngoài dự án (ví dụ thư mục cạnh dự án):
 
 ```bash
-git clone https://github.com/mquan1192/ai-skills.git <thư mục mới ngoài dự án>/qkit
+git clone --branch v4.0.0 --depth 1 https://github.com/mquan1192/ai-skills.git <thư mục mới ngoài dự án>/qkit
 ```
 
 Kiểm tra bản của repo (phải là 4.0.0 hoặc mới hơn): `plugins/q-core/.claude-plugin/plugin.json`, khóa `version`. Repo không chứa chương trình `q`; dựng nó một lần:
@@ -140,4 +140,4 @@ Dòng tốt của hai lệnh: `qkit_setup: ROLLBACK DRYRUN OK (them --apply) - <
 
 ## Chưa nâng được
 
-Bộ cài từ chối (mã thoát 1, chưa ghi gì) với bản 1, 2.0.x, 3.0.0 và bản lạ. Báo người dùng đúng dòng `DUNG:` và chờ họ quyết định; không tự đổi file trong dự án. Bản cũ hơn: nâng lên 3.0.1 bằng bộ cài của bản 3.0.1 (xem [`UPGRADING.md`](UPGRADING.md)), rồi chạy lại trang này.
+Bộ cài từ chối (mã thoát 1, chưa ghi gì) với bản 1, 2.0.x, 3.0.0 và bản lạ. Báo người dùng đúng dòng `DUNG:` và chờ họ quyết định; không tự đổi file trong dự án. Bản cũ hơn: nâng lên [ai-skills 2.3.1](https://github.com/mquan1192/ai-skills/releases/tag/v2.3.1) bằng bộ cài của bản 2.3.1 (xem [`UPGRADING.md`](UPGRADING.md), phần "Đường lên 2.3"), rồi chạy lại trang này.

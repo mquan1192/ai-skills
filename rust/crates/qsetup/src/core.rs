@@ -31,7 +31,7 @@ pub const SETTINGS: &str = ".claude/settings.json";
 /// An older install goes to `VIA_VERSION` first; 3.0.0 was never released.
 const OLDEST_UPGRADE: (u64, u64, u64) = (2, 1, 0);
 const NOT_UPGRADED: [(u64, u64, u64); 1] = [(3, 0, 0)];
-pub const VIA_VERSION: &str = "3.0.1";
+pub const VIA_VERSION: &str = "2.3.1";
 /// Files under this prefix belong to every folder-installed package.
 pub const SHARED: &str = ".claude/qkit/";
 const SUMS: &str = ".claude/qkit/bin/SHA256SUMS";

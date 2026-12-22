@@ -1,6 +1,6 @@
 //! Port of shared/migrate/migrate.py @a5254f3713a8: what is left of the version 1 migration.
 //!
-//! Since 3.1.0 a version 1 install is always sent to 3.0.1 first (`RETIRED`), so the conversion itself is not here.
+//! Since 3.1.0 a version 1 install is always sent to 2.3.1 first (`RETIRED`), so the conversion itself is not here.
 //! What a project can still need: the answer for its state, `--rollback <stamp>` of a migration that 3.x made, and
 //! `--drop-redirects`. A migration that 3.0.1 left half done is refused with both ways out.
 //!

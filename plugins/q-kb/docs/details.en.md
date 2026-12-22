@@ -101,7 +101,7 @@ Old → new names: `shared/rename-map.json` (rows with package `kb` or `*`). In 
 - Python scripts of 3.x → commands: `qkb.py` → `q kb`, `kb_scope.py` → `q kb scope`, `kb_scaffold.py` → `q kb scaffold`, `codemap.py` → `q kb codemap`; hooks `kb_session.py`, `kb_route.py`, `kb_guard.py` → `q hook kb-session`, `kb-route`, `kb-guard`.
 - Keys `manager.solo` → `mode`, `languages.reply` → `language`; old keys are still read.
 
-Version 1, 2.0.x and 3.0.0 cannot go straight to 4.0: upgrade to 3.0.1 first, then to 4.0. `q setup migrate --target <project>` says what the project has, removes the redirect skills of the old names (`--drop-redirects`) and undoes a migration that 3.x made (`--rollback <stamp>`). Your data in `kb/` is not touched.
+Version 1, 2.0.x and 3.0.0 cannot go straight to 4.0: upgrade to ai-skills 2.3.1 first, then to 4.0. `q setup migrate --target <project>` says what the project has, removes the redirect skills of the old names (`--drop-redirects`) and undoes a migration that 3.x made (`--rollback <stamp>`). Your data in `kb/` is not touched.
 
 ## Safety
 

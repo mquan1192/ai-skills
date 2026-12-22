@@ -23,7 +23,7 @@
   "blocked.foreign": "{path}: file trùng tên mà {package} không cài",
   "blocked.not_file": "{path} không phải là file",
   "blocked.no_record": "{package} chưa có hồ sơ cài đặt trong {path}",
-  "blocked.too_old": "đang cài {package} {version}: nâng lên Q Kit {oldest} trước rồi mới lên bản này (UPGRADING.md)",
+  "blocked.too_old": "đang cài {package} {version}: nâng lên ai-skills {oldest} trước rồi mới lên bản này (UPGRADING.md)",
   "blocked.block_foreign": "khối {name} trong {path} không có trong hồ sơ cài đặt",
   "undo.removed": "đã xóa",
   "undo.kept": "giữ lại (đã bị sửa sau khi cài)",

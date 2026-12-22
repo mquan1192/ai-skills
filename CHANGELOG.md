@@ -23,7 +23,7 @@ Q Kit is now one program, `q`, written in Rust. Python and Go are gone, and so a
 
 | Where | Main points |
 |---|---|
-| Install | `q-core` builds its `bin/` folder at session start; later sessions download nothing. `--from <folder>` and `QKIT_BIN_SOURCE` install offline, `QKIT_BOOT=off` stops the download |
+| Install | `q-core` builds its `bin/` folder at session start; later sessions download nothing. `--from <folder>` and `QKIT_BIN_SOURCE` install offline, `QKIT_BOOT=off` stops the download. A session start waits 40 seconds at most; the same command run by hand has no limit |
 | Install | `q setup plan`, `apply`, `rollback`, `backups`, `config` on both systems, from 2.1.0–2.4.0, 3.0.1 and 3.1.0. `apply --expect <digest>` refuses when the disk changed after `plan`. `plan` lists the lines in your own files that still call an old script. `--env cloud` copies the skills and the program into the project |
 | `q-core` | Reminder items 10 to 12: a plugin that would fit the project, the rule pack of the language, the typed skill for the edited file. Doctor has new groups for the program, Git Bash, old names and settings |
 | `q-flow` | Task protocol `q flow task` for several sessions without roles: atomic claim, overlapping write sets refused, lease, stop, takeover, decision table. Autonomy levels, tier picker, `ci-check`, `repo-check` and a [CI template](docs/guide/ci.en.md) |
@@ -41,6 +41,7 @@ Q Kit is now one program, `q`, written in Rust. Python and Go are gone, and so a
 | Where | Main points |
 |---|---|
 | Whole set | 13 plugins, 66 skills (3.1.0: 11 and 49). Bundle version 4.0.0 |
+| Install | Every plugin now names `q-core` as a dependency: Claude Code installs it together with the first Q Kit plugin, because the program comes with it |
 | Hooks | Only `q-core` registers hooks: one command at session start instead of eight. `PostToolUse` runs only for the tools the router handles. Folder installs keep their own hook lines |
 | Reminders | One reminder per write or edit, no repeat in the next turn. Silent on turns you did not type. The project's `.writing-style/style.config.json` is read |
 | Skills | When `q` is missing, a skill says what to check by hand and which checks did not run |
