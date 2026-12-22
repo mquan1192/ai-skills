@@ -67,12 +67,37 @@
       "Expand-Archive"
     ]
   },
+  "lang-rules": [
+    {"lang": "rust", "name": "Rust", "skill": "/q-code:rust", "line": "lang-rules-open", "extensions": [".rs"], "manifest": "Cargo.toml"},
+    {"lang": "go", "name": "Go", "skill": "/q-code:go", "line": "lang-rules", "extensions": [".go"], "manifest": "go.mod"},
+    {
+      "lang": "cpp", "name": "C++", "skill": "/q-code:cpp", "line": "lang-rules", "extensions": [".cc", ".cpp", ".cxx", ".hpp"],
+      "manifest": "CMakeLists.txt",
+      "manifest_unless": "^(?![\\s\\S]*(?:CXX|cxx_std_))[\\s\\S]*?\\bproject\\s*\\(\\s*[^\\s)]+\\s+(?:[^)]*LANGUAGES\\s+)?C\\s*\\)",
+      "with_manifest": [".h"]
+    }
+  ],
   "plugin-hint": {
     "commands": {
       "plugin": "/plugin install {plugin}@qkit",
       "folder": "q setup apply --target . --enable {plugin}"
     },
-    "rows": []
+    "rows": [
+      {
+        "plugin": "q-lang",
+        "manifest": [
+          "pyproject.toml", "tsconfig.json", "package.json", "*.csproj", "pom.xml", "build.gradle", "build.gradle.kts",
+          "Package.swift", "composer.json", "build.zig"
+        ]
+      },
+      {
+        "plugin": "q-stack",
+        "manifest": [
+          "angular.json", "next.config.js", "next.config.mjs", "next.config.ts", "nuxt.config.ts", "manage.py", "artisan",
+          "pubspec.yaml", "Chart.yaml", "*.tf", "firebase.json", "sfdx-project.json", "shopify.app.toml", "wp-config.php"
+        ]
+      }
+    ]
   },
   "lines": {
     "kb-first": {
@@ -124,6 +149,16 @@
       "vi": "[qkit] Ngữ cảnh đã khoảng {k}k token (rất lớn): /compact hoặc /clear ngay sau khi ghi chú; luật dự án đứng trên.",
       "en": "[qkit] Context is already about {k}k tokens (very large): /compact or /clear right after noting the work; project rules take precedence.",
       "ja": "[qkit] コンテキストが約 {k}k トークン(非常に大きい): メモ後すぐ /compact か /clear。プロジェクトの規則が優先。"
+    },
+    "lang-rules": {
+      "vi": "[qkit] Dự án có code {name}. Lệnh q code rules {lang} in các quy tắc có mã cho ngôn ngữ này; người dùng có thể gõ {skill}. Luật dự án đứng trên.",
+      "en": "[qkit] This project has {name} code. q code rules {lang} prints the coded rules of the language; the user can type {skill}. Project rules take precedence.",
+      "ja": "[qkit] このプロジェクトには {name} のコードがある。q code rules {lang} で規則を表示できる。ユーザーは {skill} を入力できる。プロジェクトの規則が優先。"
+    },
+    "lang-rules-open": {
+      "vi": "[qkit] Dự án có code {name}. Lệnh q code rules {lang} in các quy tắc có mã cho ngôn ngữ này; skill {skill} có quy trình đầy đủ. Luật dự án đứng trên.",
+      "en": "[qkit] This project has {name} code. q code rules {lang} prints the coded rules of the language; skill {skill} has the workflow. Project rules take precedence.",
+      "ja": "[qkit] このプロジェクトには {name} のコードがある。q code rules {lang} で規則を表示できる。手順は {skill} にある。プロジェクトの規則が優先。"
     },
     "plugin-hint": {
       "vi": "[qkit] Dự án có {file} nhưng plugin {plugin} chưa bật. Báo người dùng một câu, lệnh bật: {cmd}",
