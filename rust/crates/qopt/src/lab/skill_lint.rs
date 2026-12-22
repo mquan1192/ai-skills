@@ -23,10 +23,28 @@ const FORBIDDEN: [&str; 15] = [
     "*.local.json", "*.log", ".ds_store", "thumbs.db", "desktop.ini",
 ];
 const SKIP_DIRS: [&str; 5] = [".git", "__pycache__", "node_modules", ".probe", "dist"];
-const KNOWN_KEYS: [&str; 18] = [
-    "name", "description", "argument-hint", "disable-model-invocation", "user-invocable", "allowed-tools", "license",
-    "metadata", "compatibility", "model", "when_to_use", "paths", "effort", "context", "agent", "hooks", "shell",
-    "version",
+/// The fields of the Claude Code frontmatter reference (checked 2026-12-22); `version` is none of them.
+const KNOWN_KEYS: [&str; 20] = [
+    "name",
+    "description",
+    "argument-hint",
+    "disable-model-invocation",
+    "user-invocable",
+    "allowed-tools",
+    "license",
+    "metadata",
+    "compatibility",
+    "model",
+    "when_to_use",
+    "paths",
+    "effort",
+    "context",
+    "agent",
+    "hooks",
+    "shell",
+    "arguments",
+    "disallowed-tools",
+    "background",
 ];
 const BOOLEAN_KEYS: [&str; 2] = ["disable-model-invocation", "user-invocable"];
 
@@ -48,13 +66,13 @@ re_static!(
 );
 re_static!(IGNORE_RX, r"lint-ignore:\s*(QL\d+)");
 re_static!(SECRET_KEY, r"-----BEGIN (RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----");
-re_static!(SECRET_AKIA, r"\bAKIA[0-9A-Z]{16}\b");
-re_static!(SECRET_GH, r"\bgh[pousr]_[A-Za-z0-9]{36,}\b");
-re_static!(SECRET_SK, r"\bsk-[A-Za-z0-9_-]{20,}");
-re_static!(SECRET_XOX, r"\bxox[baprs]-[A-Za-z0-9-]{10,}");
+re_static!(SECRET_AKIA, concat!(edge!(), r"AKIA[0-9A-Z]{16}", end!()));
+re_static!(SECRET_GH, concat!(edge!(), r"gh[pousr]_[A-Za-z0-9]{36,}", end!(), r"|", edge!(), r"github_pat_[A-Za-z0-9_]{20,}"));
+re_static!(SECRET_SK, concat!(edge!(), r"sk-[A-Za-z0-9_-]{20,}"));
+re_static!(SECRET_XOX, concat!(edge!(), r"xox[baprs]-[A-Za-z0-9-]{10,}"));
 re_static!(
     SECRET_ASSIGNED,
-    r#"\b(password|passwd|secret|api[_-]?key|token)\b\s*[:=]\s*["'][^"'\s]{8,}["']"#,
+    concat!(edge!(), r#"(password|passwd|secret|api[_-]?key|token)\b\s*[:=]\s*["'][^"'\s]{8,}["']"#),
     flags::I
 );
 re_static!(PATH_RX, r#"[A-Za-z]:\\Users\\[^\\\s"']+|/hom[e]/[a-z][\w.-]*/|/Use[r]s/[A-Za-z][\w.-]*/"#);
@@ -66,6 +84,11 @@ re_static!(
 re_static!(LINK_RX, r"\]\(([^)\s#]+)(?:#[^)\s]*)?\)");
 re_static!(TICK_RX, r"`((?:references|scripts|assets|templates|examples|evals)/[^`\s<>*{}$]+)`");
 re_static!(FENCE_RX, r"^\s*(```|~~~)");
+// `$1`, `$ARGUMENTS[1]`: replaced by an argument of the skill; `\$1` stays
+re_static!(ARG_RX, r"(?<!\\)\$(?:\d+|ARGUMENTS\[\d+\])");
+re_static!(LIST_ITEM, r"^\s*(?:[-*+]|\d+[.)]|\|)");
+re_static!(MD_LINK, r"\[[^\]\n]*\]\([^)\n]*\)");
+re_static!(TICKS, r"`[^`\n]*`");
 re_static!(FM_LINE, r"^([A-Za-z][\w-]*):\s?(.*)$");
 re_static!(TOOLS_BASH, r"(^|[\s,\[])Bash(\(\*\))?($|[\s,\]])");
 re_static!(TOC_RX, r"table of contents|contents|mục lục|目次|\]\(#");
@@ -75,9 +98,31 @@ re_static!(SEMVER_RX, r"^\d+\.\d+\.\d+([-+][\w.]+)?$", flags::PY_DOLLAR);
 /// Every static pattern, for the R-3 test.
 pub fn statics() -> Vec<&'static StaticRe> {
     vec![
-        &NAME_RX, &CUE_RX, &SIDE_RX, &PLACEHOLDER_RX, &IGNORE_RX, &SECRET_KEY, &SECRET_AKIA, &SECRET_GH, &SECRET_SK,
-        &SECRET_XOX, &SECRET_ASSIGNED, &PATH_RX, &NET_RX, &LINK_RX, &TICK_RX, &FENCE_RX, &FM_LINE, &TOOLS_BASH,
-        &TOC_RX, &SCHEME_RX, &SEMVER_RX,
+        &NAME_RX,
+        &CUE_RX,
+        &SIDE_RX,
+        &PLACEHOLDER_RX,
+        &IGNORE_RX,
+        &SECRET_KEY,
+        &SECRET_AKIA,
+        &SECRET_GH,
+        &SECRET_SK,
+        &SECRET_XOX,
+        &SECRET_ASSIGNED,
+        &PATH_RX,
+        &NET_RX,
+        &LINK_RX,
+        &TICK_RX,
+        &FENCE_RX,
+        &FM_LINE,
+        &TOOLS_BASH,
+        &TOC_RX,
+        &SCHEME_RX,
+        &SEMVER_RX,
+        &ARG_RX,
+        &LIST_ITEM,
+        &MD_LINK,
+        &TICKS,
     ]
 }
 
@@ -86,7 +131,7 @@ fn re(s: &'static StaticRe) -> Result<&'static Re, Fail> {
 }
 
 const SPEC: Spec = Spec::new(
-    "skill_lint.py",
+    "q lab skill-lint",
     &[
         Opt::flag("strict"),
         Opt::flag("json"),
@@ -407,6 +452,17 @@ fn check_frontmatter(
             f.add("QL05", "WARN", &at, format!("unknown frontmatter key {key}"), "remove it or check the spelling");
         }
     }
+    if let Some(Val::Str(needs)) = get(&data, "compatibility")
+        && text::len(needs) > 500
+    {
+        f.add(
+            "QL05",
+            "WARN",
+            &at,
+            format!("compatibility has {} characters, the limit is 500", text::len(needs)),
+            "shorten it",
+        );
+    }
     let manual = matches!(get(&data, "disable-model-invocation"), Some(Val::Bool(true)));
     if !manual {
         let name_part = match name_v {
@@ -441,7 +497,24 @@ fn check_frontmatter(
     Ok(Some((data, src, body)))
 }
 
-/// QL10, QL11.
+/// Words of a line besides links, code and markup; a Japanese character counts as half a word.
+fn own_words(line: &str) -> Result<usize, Fail> {
+    let msg = |e: QErr| Fail::Msg(e.msg);
+    let bare = re(&TICKS)?.sub(" ", &re(&MD_LINK)?.sub(" ", line, 0).map_err(msg)?, 0).map_err(msg)?;
+    let cjk = |c: char| ('\u{3040}'..='\u{30ff}').contains(&c) || ('\u{3400}'..='\u{9fff}').contains(&c);
+    let words = bare.split(|c: char| !c.is_alphanumeric() || cjk(c)).filter(|w| !w.is_empty()).count();
+    Ok(words + bare.chars().filter(|c| cjk(*c)).count() / 2)
+}
+
+/// A table row such as `| effects | [glass](references/glass.md) |`: its first cell says when.
+fn row_label(line: &str) -> Result<bool, Fail> {
+    match line.trim().strip_prefix('|').and_then(|r| r.split_once('|')) {
+        Some((first, _)) if !first.contains("references/") => Ok(own_words(first)? >= 1),
+        _ => Ok(false),
+    }
+}
+
+/// QL10, QL11, QL15, QL16.
 fn check_body(f: &mut Lint, skill: &str, base: &str, o: &Settings, src: &str, body: &str) -> Result<(), Fail> {
     let at = rel(&join(skill, "SKILL.md"), base);
     let lines = i64::try_from(src.matches('\n').count() + 1).unwrap_or(i64::MAX);
@@ -465,6 +538,11 @@ fn check_body(f: &mut Lint, skill: &str, base: &str, o: &Settings, src: &str, bo
     }
     let mut fence: Option<String> = None;
     let mut seen: Vec<String> = Vec::new();
+    // reference -> some line says when to read it
+    let mut refs: Vec<(String, bool)> = Vec::new();
+    // the line above a list, `Read before you edit:`, speaks for its items
+    let mut lead = false;
+    let mut args: Vec<String> = Vec::new();
     for line in body.split('\n') {
         if let Some(m) = re(&FENCE_RX)?.match_start(line) {
             let mark = m.group_str(1).to_owned();
@@ -472,12 +550,29 @@ fn check_body(f: &mut Lint, skill: &str, base: &str, o: &Settings, src: &str, bo
             continue;
         }
         if fence.is_some() {
+            for a in re(&ARG_RX)?.findall(line) {
+                if !args.iter().any(|x| x == a) {
+                    args.push(a.to_owned());
+                }
+            }
             continue;
         }
-        let mut targets: Vec<String> = re(&LINK_RX)?.find_iter(line).iter().map(|m| m.group_str(1).to_owned()).collect();
+        let item = re(&LIST_ITEM)?.is_match(line);
+        if !item && !text::strip(line).is_empty() {
+            lead = text::rstrip(line).ends_with([':', '：']) && own_words(line)? >= 2;
+        }
+        let mut targets: Vec<String> =
+            re(&LINK_RX)?.find_iter(line).iter().map(|m| m.group_str(1).to_owned()).collect();
         targets.extend(re(&TICK_RX)?.findall(line).into_iter().map(str::to_owned));
         for target in targets {
             let target = target.trim_end_matches(['.', ',', ';', ':']).to_owned();
+            if target.starts_with("references/") {
+                let told = own_words(line)? >= 2 || (item && lead) || row_label(line)?;
+                match refs.iter_mut().find(|(t, _)| *t == target) {
+                    Some(slot) => slot.1 |= told,
+                    None => refs.push((target.clone(), told)),
+                }
+            }
             if re(&SCHEME_RX)?.match_start(&target).is_some()
                 || target.starts_with(['/', '#', '~'])
                 || seen.contains(&target)
@@ -499,6 +594,25 @@ fn check_body(f: &mut Lint, skill: &str, base: &str, o: &Settings, src: &str, bo
                 );
             }
         }
+    }
+    let skip = re(&IGNORE_RX)?.findall(body);
+    if !args.is_empty() && !skip.contains(&"QL15") {
+        f.add(
+            "QL15",
+            "WARN",
+            &at,
+            format!("{} in a code block is replaced by an argument of the skill ($0 is the first)", args.join(", ")),
+            "write \\$1 when the shell or awk needs it; for a wanted argument add <!-- lint-ignore: QL15 -->",
+        );
+    }
+    for (target, _) in refs.iter().filter(|(_, told)| !told) {
+        f.add(
+            "QL16",
+            "WARN",
+            &at,
+            format!("names {target} without saying when to read it"),
+            "add the condition, for example: before you change a rule, read this file",
+        );
     }
     Ok(())
 }
@@ -697,6 +811,15 @@ fn check_plugin(f: &mut Lint, path: &str) -> Result<bool, Fail> {
             "use MAJOR.MINOR.PATCH",
         );
     }
+    if is_dir(&join(path, "bin")) {
+        f.add(
+            "QL34",
+            "WARN",
+            "bin",
+            "a plugin with a top-level bin/ folder cannot be uploaded to claude.ai or Cowork".to_owned(),
+            "move it, or keep it when the plugin is only for Claude Code",
+        );
+    }
     for folder in ["skills", "agents", "commands", "hooks"] {
         if is_dir(&join(&join(path, ".claude-plugin"), folder)) {
             f.add(
@@ -818,7 +941,7 @@ fn render(items: &[&Finding], s: &Summary, o: &Settings, argv_path: &str) -> Str
             if shown.len() < total
                 && let Value::Object(m) = &mut data
             {
-                m.insert("next".to_owned(), Value::from(format!("python skill_lint.py {argv_path} --json --out FILE")));
+                m.insert("next".to_owned(), Value::from(format!("q lab skill-lint {argv_path} --json --out FILE")));
             }
             let rendered = pyjson::dumps(&data, Opts::utf8());
             if text::len(&rendered) <= MAX_CHARS || shown.is_empty() {
@@ -835,7 +958,10 @@ fn render(items: &[&Finding], s: &Summary, o: &Settings, argv_path: &str) -> Str
         let mut lines = vec![headline(s)];
         lines.extend(shown.iter().map(|i| line_of(i)));
         if shown.len() < total {
-            lines.push(format!("{} more finding(s); next: python skill_lint.py {argv_path} --out FILE", total - shown.len()));
+            lines.push(format!(
+                "{} more finding(s); next: q lab skill-lint {argv_path} --out FILE",
+                total - shown.len()
+            ));
         }
         lines.extend(tail.iter().cloned());
         let rendered = lines.join("\n");
@@ -1513,7 +1639,99 @@ mod tests {
         assert!(o.contains("WARN QL20 demo-skill/scripts/note.md: CRLF line endings"));
         let (o2, c2) = run(&[&s, "--limit", "1"]);
         assert_eq!(c2, 1);
-        assert!(o2.contains("more finding(s); next: python skill_lint.py"));
+        assert!(o2.contains("more finding(s); next: q lab skill-lint"));
+        std::fs::remove_dir_all(&d).unwrap_or_default();
+    }
+
+    #[test]
+    fn frontmatter_keys_of_the_reference() {
+        let d = fs::temp_dir("sl_").unwrap_or_default();
+        let with = |keys: &str| {
+            let s = skill(&d, "demo-skill", GOOD, "# t\n");
+            let p = Path::new(&s).join("SKILL.md");
+            let body =
+                std::fs::read_to_string(&p).unwrap_or_default().replace("\n---\n#", &format!("\n{keys}\n---\n#"));
+            std::fs::write(&p, body).unwrap_or_default();
+            run(&[&s]).0
+        };
+        assert!(
+            with("arguments: [issue]\ndisallowed-tools: Bash\nbackground: false").contains("0 error(s), 0 warning(s)")
+        );
+        assert!(with("version: 1.0.0").contains("WARN QL05 demo-skill/SKILL.md: unknown frontmatter key version"));
+        assert!(with(&format!("compatibility: {}", "x".repeat(501))).contains("QL05"));
+        std::fs::remove_dir_all(&d).unwrap_or_default();
+    }
+
+    #[test]
+    fn arguments_in_a_code_block() {
+        let d = fs::temp_dir("sl_").unwrap_or_default();
+        let out = |body: &str| run(&[&skill(&d, "demo-skill", GOOD, body)]).0;
+        assert!(out("# t\n\n```\nawk '{print $1, $2}' f\n```\n")
+            .contains("WARN QL15 demo-skill/SKILL.md: $1, $2 in a code block"));
+        for fine in [
+            "# t\n\n```\nawk '{print \\$1}' f; echo $HOME\n```\n",
+            "# t\n\nThe first word is $0.\n",
+            "# t\n<!-- lint-ignore: QL15 -->\n```\ngh pr view $0\n```\n",
+        ] {
+            assert!(!out(fine).contains("QL15"), "{fine}");
+        }
+        std::fs::remove_dir_all(&d).unwrap_or_default();
+    }
+
+    #[test]
+    fn a_reference_needs_its_condition() {
+        let d = fs::temp_dir("sl_").unwrap_or_default();
+        let refs = d.join("demo-skill").join("references");
+        std::fs::create_dir_all(&refs).unwrap_or_default();
+        std::fs::write(refs.join("a.md"), "# a\n").unwrap_or_default();
+        let out = |body: &str| run(&[&skill(&d, "demo-skill", GOOD, body)]).0;
+        for bare in [
+            "- `references/a.md`\n",
+            "See [a](references/a.md).\n",
+            "Files:\n\n- [a](references/a.md)\n",
+            "| [a](references/a.md) | x |\n",
+        ] {
+            assert!(out(bare).contains("WARN QL16 demo-skill/SKILL.md: names references/a.md without"), "{bare}");
+        }
+        for told in [
+            "Before you change a rule, read `references/a.md`.\n",
+            "Read before you edit:\n\n- `references/a.md`\n",
+            "規則を変える前に `references/a.md` を読む。\n",
+            "- `references/a.md`\n\nFor tables see `references/a.md`.\n",
+            "| a table is wrong | `references/a.md` |\n",
+            "| Mode | Read |\n|---|---|\n| effects | [glass](references/a.md) |\n",
+        ] {
+            assert!(!out(told).contains("QL16"), "{told}");
+        }
+        std::fs::remove_dir_all(&d).unwrap_or_default();
+    }
+
+    #[test]
+    fn bin_at_the_plugin_root() {
+        let d = fs::temp_dir("sl_").unwrap_or_default();
+        std::fs::create_dir_all(d.join(".claude-plugin")).unwrap_or_default();
+        std::fs::write(
+            d.join(".claude-plugin").join("plugin.json"),
+            "{\"name\": \"demo\", \"description\": \"d\", \"version\": \"1.0.0\"}",
+        )
+        .unwrap_or_default();
+        let p = d.to_string_lossy().into_owned();
+        assert!(!run(&[&p]).0.contains("QL34"));
+        std::fs::create_dir_all(d.join("bin")).unwrap_or_default();
+        let (o, c) = run(&[&p]);
+        assert!(o.contains("WARN QL34 bin:") && c == 0, "{o}");
+        std::fs::remove_dir_all(&d).unwrap_or_default();
+    }
+
+    /// AS-020 (no when-to-use cue) and AS-023 (a bundled file nobody names) are QL04 and QL12.
+    #[test]
+    fn cue_and_unnamed_file() {
+        let d = fs::temp_dir("sl_").unwrap_or_default();
+        let s = skill(&d, "demo-skill", "Checks invoices against a list of prices and reports the gaps.", "# t\n");
+        std::fs::create_dir_all(Path::new(&s).join("assets")).unwrap_or_default();
+        std::fs::write(Path::new(&s).join("assets").join("list.csv"), "a\n").unwrap_or_default();
+        let o = run(&[&s]).0;
+        assert!(o.contains("QL04") && o.contains("QL12"), "{o}");
         std::fs::remove_dir_all(&d).unwrap_or_default();
     }
 

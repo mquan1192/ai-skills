@@ -1,4 +1,4 @@
-//! Port of plugins/q-lab/skills/pack/scripts/pack_plugin.py @c8af58d4bf9f (RS-15).
+//! Port of plugins/q-lab/skills/pack/scripts/q lab pack-plugin @c8af58d4bf9f (RS-15).
 //!
 //! `build PLUGIN_DIR`: check P1–P5, then build one reproducible zip with `SHA256SUMS.txt`; `verify ZIP`: read the zip
 //! only and run V1–V6. Nothing is installed, uploaded or sent.
@@ -24,10 +24,10 @@ const TEXT_EXT: [&str; 14] = [
 re_static!(NAME_RX, r"^[a-z0-9]+(-[a-z0-9]+)*$", qlib::re::flags::PY_DOLLAR); // T-2
 re_static!(SEMVER, r"^\d+\.\d+\.\d+([-+][\w.]+)?$", qlib::re::flags::PY_DOLLAR); // T-2
 re_static!(SECRET_KEY, r"-----BEGIN (RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----");
-re_static!(SECRET_AKIA, r"\bAKIA[0-9A-Z]{16}\b");
-re_static!(SECRET_GH, r"\bgh[pousr]_[A-Za-z0-9]{36,}\b");
-re_static!(SECRET_SK, r"\bsk-[A-Za-z0-9_-]{20,}");
-re_static!(SECRET_XOX, r"\bxox[baprs]-[A-Za-z0-9-]{10,}");
+re_static!(SECRET_AKIA, concat!(edge!(), r"AKIA[0-9A-Z]{16}", end!()));
+re_static!(SECRET_GH, concat!(edge!(), r"gh[pousr]_[A-Za-z0-9]{36,}", end!(), r"|", edge!(), r"github_pat_[A-Za-z0-9_]{20,}"));
+re_static!(SECRET_SK, concat!(edge!(), r"sk-[A-Za-z0-9_-]{20,}"));
+re_static!(SECRET_XOX, concat!(edge!(), r"xox[baprs]-[A-Za-z0-9-]{10,}"));
 
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
@@ -39,11 +39,11 @@ fn re(s: &'static StaticRe) -> Result<&'static Re, QErr> {
 }
 
 const SPEC_BUILD: Spec = Spec::new(
-    "pack_plugin.py build",
+    "q lab pack-plugin build",
     &[Opt::value("out"), Opt::flag("replace"), Opt::flag("apply"), Opt::flag("json")],
     &[Pos::one("plugin")],
 );
-const SPEC_VERIFY: Spec = Spec::new("pack_plugin.py verify", &[Opt::flag("json")], &[Pos::one("zip")]);
+const SPEC_VERIFY: Spec = Spec::new("q lab pack-plugin verify", &[Opt::flag("json")], &[Pos::one("zip")]);
 
 fn sha256(data: &[u8]) -> String {
     hash::sha256_hex(data)
@@ -345,6 +345,8 @@ fn slashes(p: &str) -> String {
     if cfg!(windows) { p.replace('\\', "/") } else { p.to_owned() }
 }
 
+const BIN_WARNING: &str = "A plugin with a top-level bin/ folder cannot be uploaded to claude.ai or Cowork.";
+
 fn cmd_build(a: &args::Args) -> Result<i32, QErr> {
     let plugin = a.pos("plugin").unwrap_or("");
     let folder = fs::abspath(Path::new(plugin));
@@ -373,6 +375,7 @@ fn cmd_build(a: &args::Args) -> Result<i32, QErr> {
     let tmp = format!("{zpath}.tmp");
     let data = build_zip(&checked.files, &top)?;
     let digest = sha256(&data);
+    let warning = folder.join("bin").is_dir().then_some(BIN_WARNING);
     let mut state = "new";
     if Path::new(&zpath).exists() {
         let same = std::fs::read(&zpath)? == data;
@@ -405,7 +408,8 @@ fn cmd_build(a: &args::Args) -> Result<i32, QErr> {
             "files" => checked.files.len(),
             "bytes" => data.len(),
             "sha256" => digest.as_str(),
-            "state" => state
+            "state" => state,
+            "warnings" => Value::Array(warning.iter().map(|w| Value::from(*w)).collect())
         };
         out::line(&pyjson::dumps(&v, Opts::default()));
     } else {
@@ -418,6 +422,9 @@ fn cmd_build(a: &args::Args) -> Result<i32, QErr> {
             digest.get(..12).unwrap_or(""),
             state
         ));
+        if let Some(w) = warning {
+            out::line(&format!("WARN {w}"));
+        }
         if !apply {
             out::line("to write: repeat the command with --apply");
         }
@@ -576,7 +583,7 @@ fn verify_manifest(
 /// `q lab pack-plugin …`
 pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let Some((command, rest)) = argv.split_first() else {
-        return Err(QErr::usage("pack_plugin.py: error: the following arguments are required: command"));
+        return Err(QErr::usage("q lab pack-plugin: error: the following arguments are required: command"));
     };
     match command.as_str() {
         "build" => match args::parse(&SPEC_BUILD, rest)? {
@@ -588,11 +595,11 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
             None => Ok(0),
         },
         "-h" | "--help" => {
-            out::line("usage: pack_plugin.py [-h] {build,verify} ...");
+            out::line("usage: q lab pack-plugin [-h] {build,verify} ...");
             Ok(0)
         }
         other => Err(QErr::usage(format!(
-            "pack_plugin.py: error: argument command: invalid choice: '{other}' (choose from 'build', 'verify')"
+            "q lab pack-plugin: error: argument command: invalid choice: '{other}' (choose from 'build', 'verify')"
         ))),
     }
 }
@@ -649,6 +656,15 @@ mod tests {
         let (text3, c) = run(&["build", &p, "--out", &o, "--apply"]);
         assert_eq!(c, 0);
         assert!(text3.contains("unchanged"));
+        assert!(!text3.contains("WARN"));
+        std::fs::create_dir_all(plugin.join("bin")).unwrap_or_default();
+        std::fs::write(plugin.join("bin").join("tool"), "x").unwrap_or_default();
+        let (text4, c) = run(&["build", &p, "--out", &o]);
+        assert_ne!(c, 99);
+        assert!(c == 1 && text4.contains("differs"), "{text4}");
+        let (text5, c) = run(&["build", &p, "--out", &o, "--replace"]);
+        assert_eq!(c, 0);
+        assert!(text5.contains("WARN A plugin with a top-level bin/ folder cannot be uploaded to claude.ai or Cowork."));
         std::fs::remove_dir_all(&d).unwrap_or_default();
     }
 }
