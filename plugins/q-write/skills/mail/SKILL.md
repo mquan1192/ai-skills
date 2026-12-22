@@ -47,7 +47,7 @@ Language files: `references/vi.md`, `references/ja.md`, `references/en.md`. Read
 `q` is the command of the kit; it runs on this machine and sends nothing.
 
 - `q write mail-lint FILE --lang vi|ja|en [--kind mail|chat] [--json]` prints a summary line, then `FAIL|CHECK M<nn> [line <n>]: <message>`. Exit 1 = at least one FAIL. Fix every FAIL; look at every CHECK and fix it or say why it stays. A mail file starts with `Subject:` (`Tiêu đề:`, `件名:`).
-- A reply or a message written from a source file: `q write fact-check SOURCE FILE` for numbers and names.
+- A reply or a message written from a source file: `q write fact-check SOURCE FILE` for numbers, dates and codes; check names by eye.
 - By eye: read only the subject and the first two lines; does the reader know the topic and the ask? No placeholder of a template is left (`<…>`, `〇〇`, `[Name]`); the checker does not know every form.
 - If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
 - Without q: read the subject, the greeting, the closing and the signature against the frame of the language; compare every number, date and name with the source; do the self-check gate.

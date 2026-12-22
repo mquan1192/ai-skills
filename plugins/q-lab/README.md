@@ -66,7 +66,6 @@ Công nghệ: các lệnh `q lab …` trong một chương trình Rust duy nhấ
 
 - [x] Trong `rust/`: `cargo test --locked -p qopt` → 74 test đạt (chung cho `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 22/12/2026).
 - [x] `claude plugin validate plugins/q-lab --strict` thoát với mã 0 (22/12/2026).
-- [ ] `q lab skill-lint plugins/q-lab` còn báo một lỗi QL11 (22/12/2026): `skills/lint/SKILL.md` viết `scripts/...` làm ví dụ, lệnh hiểu đó là thư mục phải có thật.
 - [ ] Chưa thử `eval run` với Claude thật (tốn token, cần bạn đồng ý).
 
 ### Gỡ

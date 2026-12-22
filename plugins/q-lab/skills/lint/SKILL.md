@@ -26,7 +26,7 @@ q lab skill-lint PATH [--strict] [--json] [--out FILE] [--budget N] [--max-desc 
 
 If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
 Without q: read the frontmatter: `name` equals the folder, `description` says when to use the skill, booleans are `true` or `false`, no `Bash` without a pattern.
-Without q: every `references/...` and `scripts/...` named in `SKILL.md` exists, and every file in those folders is named; `SKILL.md` is under 150 lines and 6,144 bytes.
+Without q: every file of the folders `references` and `scripts` named in `SKILL.md` exists, and every file in those folders is named; `SKILL.md` is under 150 lines and 6,144 bytes.
 Without q: search the folder for key headers, token prefixes, assigned passwords, user folders and marker words of unfinished text.
 
 ## How to read the result

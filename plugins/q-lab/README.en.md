@@ -66,7 +66,6 @@ Technology: the `q lab …` commands of one Rust program; no extra packages, no 
 
 - [x] In `rust/`: `cargo test --locked -p qopt` → 74 tests pass (shared by `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 22/12/2026).
 - [x] `claude plugin validate plugins/q-lab --strict` exits 0 (22/12/2026).
-- [ ] `q lab skill-lint plugins/q-lab` still reports one QL11 error (22/12/2026): `skills/lint/SKILL.md` writes `scripts/...` as an example, and the command takes it for a folder that must exist.
 - [ ] `eval run` was not tried with a real Claude (it costs tokens and needs your agreement).
 
 ### Remove

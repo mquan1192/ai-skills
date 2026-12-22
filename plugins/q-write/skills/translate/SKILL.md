@@ -50,7 +50,7 @@ Style rules come from the `edit` skill, only the files of the target language: `
 `q` is the command of the kit; it runs on this machine and sends nothing.
 
 - Structure, code, links, left-over source text: `q write translate-check SOURCE TARGET --to vi|ja|en [--from vi|ja|en] [--glossary FILE] [--json]` prints a summary line, then `FAIL|CHECK T<nn> [line <n>]: <message>`. Exit 1 = at least one FAIL.
-- Numbers, dates, names: `q write fact-check SOURCE TARGET`. A `CHECK unit` line (currency, data size, kind of day) is looked at even with exit 0. Done = exit 0, or each remaining MISSING / ADDED line explained as an equal value (`references/translation-check.md` § 7). Never change a correct translation to satisfy the checker.
+- Numbers, dates, codes: `q write fact-check SOURCE TARGET`; names: compare by eye. A `CHECK unit` line (currency, data size, kind of day) is looked at even with exit 0. Done = exit 0, or each remaining MISSING / ADDED line explained as an equal value (`references/translation-check.md` § 7). Never change a correct translation to satisfy the checker.
 - Glossary terms: `q write glossary-check apply GLOSSARY SOURCE TARGET --from ja --to vi`.
 - A translated .pptx: `q write pptx-check SOURCE.pptx TARGET.pptx --from vi --to ja` (`references/translation-check.md` § 8), then look at every slide for overflow.
 - If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.

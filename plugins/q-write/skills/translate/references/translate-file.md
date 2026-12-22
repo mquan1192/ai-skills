@@ -27,7 +27,7 @@ File `style-guide-*.md`, `ng-vocab-*.md`, `ai-tells-*.md`, `vietnamese-register-
 
 1. So với nguồn: không thiếu câu, hàng, ô, ghi chú; số, ngày, tên, mã khớp nguồn; cùng thuật ngữ cùng một từ dịch.
 2. Tự soát theo ngôn ngữ đích như văn bản viết mới: `translation-check.md` § 7, `ng-vocab-<lang>.md`, `ai-tells-a-b.md`; đích tiếng Nhật thêm phần "Mạch văn tiếng Nhật" của `style-guide-ja-en.md` § 2. Chỉ sửa câu chữ, không đổi nghĩa.
-3. Máy: file Markdown hoặc văn bản thường chạy `q write translate-check` (cấu trúc, code, liên kết, chữ nguồn còn sót) và `q write fact-check` (số, ngày, tên); có glossary thì chạy thêm `q write glossary-check apply`. File `.pptx`: chạy `q write pptx-check` theo `translation-check.md` § 8, rồi mở file hoặc xuất ảnh từng slide để xem chữ tràn khung (lệnh không kiểm được phần này).
+3. Máy: file Markdown hoặc văn bản thường chạy `q write translate-check` (cấu trúc, code, liên kết, chữ nguồn còn sót) và `q write fact-check` (số, ngày, mã; tên thì so bằng mắt); có glossary thì chạy thêm `q write glossary-check apply`. File `.pptx`: chạy `q write pptx-check` theo `translation-check.md` § 8, rồi mở file hoặc xuất ảnh từng slide để xem chữ tràn khung (lệnh không kiểm được phần này).
 4. Lưu thành file mới, không ghi đè file nguồn. Tên file và thư mục theo quy ước của dự án; không có quy ước thì thêm mã ngôn ngữ đích vào tên (ví dụ `report_ja.md`). Giữ định dạng gốc khi làm được.
 
 ## 4. Báo cáo

@@ -12,12 +12,12 @@
       "bytes": 2787
     },
     "README.en.md": {
-      "sha256": "3a673f14ed9e375efd5a42b58c46e8280a4be75f80fb0ab2e8a342e6b3ffd533",
-      "bytes": 9978
+      "sha256": "74ffea5d0ae3c3495b28107233a695744b0d7c44fae59ef2decd8979004fd409",
+      "bytes": 9782
     },
     "README.md": {
-      "sha256": "74e5547e8af00f50d5c2b44ca2d05bdf2beed732e48bdd93d2bc78fb9b94b7ac",
-      "bytes": 10802
+      "sha256": "2be0e3a6b052740f8a4570ac9898a6c8326d71f81110765113168dc71e944580",
+      "bytes": 10610
     },
     "THIRD-PARTY-NOTICES.md": {
       "sha256": "2743275435aaf7acbc8387b6116f67c8a56c03dbbcf96e3a04af9333c4a2f1eb",
@@ -64,8 +64,8 @@
       "bytes": 4063
     },
     "skills/lint/SKILL.md": {
-      "sha256": "77a72058f4db0cf81b4f8644e989ea20fdea95438433be90f4782bc082f74e13",
-      "bytes": 3250
+      "sha256": "8be33ff8817ae2979708dcff75de8e418355cd054fe1a14862c7feba8fb5bb0d",
+      "bytes": 3262
     },
     "skills/lint/references/lint-rules.md": {
       "sha256": "dae53565f1fbeb69e59a4bbe1f0e96df605c74a7db07c4d6706be370f3d97e8b",

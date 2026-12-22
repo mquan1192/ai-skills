@@ -12,11 +12,11 @@
       "bytes": 20172
     },
     "README.en.md": {
-      "sha256": "d17fd81b0588c5af4702e08971f909d292f0750eb9cc9ae5493b1078bbd7a18a",
+      "sha256": "4ecb79083de1e7abbe6e660c6febdf485600e884c219a9eefd32623969677e53",
       "bytes": 10453
     },
     "README.md": {
-      "sha256": "9545e8a5d84b9d39edd4f6d2df88a477a22dd281540f68a53f8acf0cbd64e5fa",
+      "sha256": "7a10e155cc3a17b3acdda445f861702f058c23ea6fc403bbb8063d5465d56401",
       "bytes": 11168
     },
     "THIRD-PARTY-NOTICES.md": {
@@ -28,11 +28,11 @@
       "bytes": 1511
     },
     "docs/details.en.md": {
-      "sha256": "f5634b43e2bebca6f7f3a4c45e247f49477a32870db64b00385d16f410e5cbbe",
+      "sha256": "ea36ab45dbf2f6df94cab7c7b75f0e04bc083415f449ab9ba888395b803a245a",
       "bytes": 13085
     },
     "docs/details.md": {
-      "sha256": "d887784396234276da1ada405141ea26e5c743608d9347547329deaae48ef9e9",
+      "sha256": "8d97259edb1ed8766f94aee8b1f57895951ee7203d572ff1a6322f95d51ac4b7",
       "bytes": 14109
     },
     "docs/edit-scripts.en.md": {
@@ -336,8 +336,8 @@
       "bytes": 2656
     },
     "skills/mail/SKILL.md": {
-      "sha256": "abf1f70c0d79f6fc87fb9513ccfdd362810dfb1d47604ae1b14e6667f6f87099",
-      "bytes": 5740
+      "sha256": "4da1011d511e9d759949734fe42931aa7d29fff94eac2b15ad61a0a8d7c9e3d1",
+      "bytes": 5767
     },
     "skills/mail/references/en.md": {
       "sha256": "aa39621e70d8e130d38733fc4bb9d67c38d682b838bbbf92f8ee8975750e2827",
@@ -440,12 +440,12 @@
       "bytes": 3328
     },
     "skills/translate/SKILL.md": {
-      "sha256": "0525ab0e7300a514adee1e0c118f98fdbfad497179c5b8c48e8064e0307d0931",
-      "bytes": 6984
+      "sha256": "8ba8fdc3ceefd383b43fd62804b1a75ce30e461c4a1cbdeb6348fb40adf794f9",
+      "bytes": 7007
     },
     "skills/translate/references/translate-file.md": {
-      "sha256": "76b5b27e25ecb15c58a9f3d19a98650413a3dead464ab287990ece6546ffb97c",
-      "bytes": 4380
+      "sha256": "fb02c982402ce9519b67cf7f637e6f1b20729cde4637c52065bf916edefe64d2",
+      "bytes": 4406
     },
     "skills/translate/references/translation-check.md": {
       "sha256": "22df4860363a70ed88779e6b12f02164a2d1fd25f4087ac3d4fd6b1bb54d6a46",
