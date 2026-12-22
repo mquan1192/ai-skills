@@ -20,12 +20,12 @@
       "bytes": 12124
     },
     "config/models.json": {
-      "sha256": "208a115ad1f10f86c729e96627032dc6924b1ee4db2a1f7fa1f3405f777680ff",
-      "bytes": 1089
+      "sha256": "1a7b741f4402e033c58a4a55b05e37e345522f52c83bb54e6debee815af43823",
+      "bytes": 1153
     },
     "config/prices.json": {
-      "sha256": "ede5e4a87505fd64aae4ed5d2265f0c4381a85615a4a1cfa835cbf98fba0ad4e",
-      "bytes": 1052
+      "sha256": "77df5d340a861fb2bb748243e3943fea15bac9b513b23105e3111bf8fa26d185",
+      "bytes": 1276
     },
     "config/workflow.config.example.json": {
       "sha256": "55522cd56f009d1fdc2fbad79482578945d5e3d8c782c592efa6afd0fcaf9784",
@@ -192,7 +192,7 @@
       "bytes": 41994
     },
     "scripts/agents/api.json": {
-      "sha256": "38c401bc1847a5e23f089479b940ab55e10ce0b6447080b05817ebe7c5056e69",
+      "sha256": "71ce8f26153539e0a86049acad0263ee03ea04d4fefe89e618e9c428975980b2",
       "bytes": 666
     },
     "scripts/agents/ma_run.py": {
@@ -356,7 +356,7 @@
       "bytes": 6101
     },
     "skills/tasks/references/api-managed-agents.md": {
-      "sha256": "6979f67bab0f780d358d6fb3465e9c4ad370b0e104731a4fd92468562e317518",
+      "sha256": "b4d31caccfa846f9339c99c831b672647f5738b3dc6d3246b60ce526b14a0223",
       "bytes": 3697
     },
     "skills/tasks/references/coordination.md": {
@@ -472,8 +472,8 @@
       "bytes": 1018
     },
     "tests/test_agents.py": {
-      "sha256": "8195a0b3b945b4b2c3fc41a2a7f705609f9f605d45c25ccfcb67fe89ff716496",
-      "bytes": 27760
+      "sha256": "12294e45215825d191400d806081a9e36dd187810f1b39e72388b63a6c0783dd",
+      "bytes": 27816
     },
     "tests/test_cards_board.py": {
       "sha256": "1d03b370724bc622266a09d5fb5aa6cbefd0a7ce5e91ef850788c8f05a59e14f",
