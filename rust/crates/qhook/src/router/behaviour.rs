@@ -281,6 +281,8 @@ fn every_line_fits_in_200_characters() {
         ("what", "sfdx-project.json"),
         ("ext", ".pptx"),
         ("k", "1200"),
+        ("name", "Rust"),
+        ("lang", "rust"),
         ("names", "kb-first, debug"),
         ("on", "10"),
         ("total", "12"),

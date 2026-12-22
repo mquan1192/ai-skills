@@ -1,0 +1,594 @@
+//! `q code lang-scan`: candidates for the rules of a pack, on whole files or on the added lines of a patch. New in
+//! 4.0.0, no Python source.
+//!
+//! A candidate is a place to look at, not a finding. Scan patterns only read files; `--lint --apply` also runs the lint
+//! tool of the language, which runs project code.
+
+use crate::go_check::{float_opt, list_json, usage_error};
+use crate::lint::{self, Setup};
+use crate::pack::{self, LANGS, Pack, Rule, Scan};
+use crate::shortcuts::os_error_text;
+use crate::{lang_detect, mask, patch};
+use qlib::args::{self, Args, Opt, Pos, Spec};
+use qlib::err::QErr;
+use qlib::pyjson::{self, Value};
+use qlib::re::Re;
+use qlib::{fs, obj, out};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+
+const PROG: &str = "q code lang-scan";
+const SPEC: Spec = Spec::new(
+    PROG,
+    &[
+        Opt::value("lang").help("rust, go or cpp"),
+        Opt::append("files").help("files or folders to scan"),
+        Opt::value("patch").help("unified diff: only its added lines count"),
+        Opt::value("root").help("project folder after the change (default: .)"),
+        Opt::flag("beta").help("beta rules too"),
+        Opt::value("max").int().help("candidates to print (default 50, 0 = all)"),
+        Opt::flag("json").help("machine output"),
+        Opt::flag("lint").help("the mapped lints too: prints the command, runs it with --apply"),
+        Opt::flag("apply").help("with --lint: run the lint tool (trusted code only)"),
+        Opt::value("cargo").help("full path of cargo"),
+        Opt::value("go").help("full path of go"),
+        Opt::value("tidy").help("full path of clang-tidy"),
+        Opt::value("build-dir").help("folder of compile_commands.json"),
+        Opt::value("timeout").help("seconds for the lint tool (default 900)"),
+    ],
+    &[Pos::many("file").help("more files (after --files)")],
+);
+
+/// Rounds over one file for a pattern that reports one place per match.
+const MAX_ROUNDS: usize = 500;
+
+/// Where to look in one file.
+#[derive(Debug, Clone)]
+struct Target {
+    /// Path to print: relative to the root when the file is inside it.
+    rel: String,
+    path: PathBuf,
+    /// Added lines of the patch; `None` = the whole file.
+    lines: Option<BTreeMap<usize, String>>,
+}
+
+/// (path, line, rule code) -> how it was found.
+type Hits = BTreeMap<(String, usize, &'static str), BTreeSet<String>>;
+
+/// `.h` is C or C++; it counts only when `headers` says so.
+fn file_of(lang: &str, name: &str, headers: bool) -> bool {
+    let ext = name.rsplit_once('.').map_or("", |(_, e)| e);
+    match lang {
+        "rust" => ext == "rs",
+        "go" => ext == "go",
+        _ => ["cc", "cpp", "cxx", "hpp"].contains(&ext) || (headers && ext == "h"),
+    }
+}
+
+/// Size from which a part of a file ends at the next top-level `}`.
+const PART: usize = 16_000;
+
+/// `body` cut after lines that hold only `}` in the first column, with the offset of each part. The engine stops after a
+/// number of steps, which a file of some thousand lines can use up; a pattern looks at one item at a time.
+fn parts(body: &str) -> Vec<(usize, &str)> {
+    let mut out = Vec::new();
+    let (mut start, mut at) = (0, 0);
+    for line in body.split_inclusive('\n') {
+        at += line.len();
+        if at - start >= PART && line.trim_end() == "}" {
+            out.push((start, body.get(start..at).unwrap_or("")));
+            start = at;
+        }
+    }
+    out.push((start, body.get(start..).unwrap_or("")));
+    out
+}
+
+/// The plain word in `(?P<at>word)`: a text without it has no match.
+fn key_word(pattern: &str) -> Option<&str> {
+    let word = pattern.split_once("(?P<at>")?.1.split(')').next()?;
+    word.chars().all(char::is_alphanumeric).then_some(word)
+}
+
+/// Byte offsets that `re` reports in `body`.
+fn places(re: &Re, body: &str) -> Result<Vec<usize>, QErr> {
+    let key = key_word(re.pattern()).unwrap_or("");
+    let mut out = Vec::new();
+    for (start, part) in parts(body).into_iter().filter(|(_, p)| p.contains(key)) {
+        out.extend(places_in(re, part)?.into_iter().map(|i| start + i));
+    }
+    Ok(out)
+}
+
+/// `places` in one part. A pattern with a group `at` tells one place per match (one `go` statement of a function), so
+/// that place is blanked and the text is searched again until nothing is left.
+fn places_in(re: &Re, body: &str) -> Result<Vec<usize>, QErr> {
+    let mut found = BTreeSet::new();
+    let mut text = body.to_owned();
+    for _ in 0..MAX_ROUNDS {
+        let mut spans = Vec::new();
+        let mut pos = 0;
+        while let Some(m) = re.try_search_at(&text, pos)? {
+            spans.push(if re.groups() > 0 { m.group_span(1).unwrap_or(m.span()) } else { m.span() });
+            // an empty match moves on by one character
+            let next = m.end() + text.get(m.end()..).and_then(|r| r.chars().next()).map_or(1, char::len_utf8);
+            pos = if m.end() > m.start() { m.end() } else { next };
+            if pos > text.len() {
+                break;
+            }
+        }
+        let before = found.len();
+        found.extend(spans.iter().map(|s| s.0));
+        if re.groups() == 0 || found.len() == before {
+            break;
+        }
+        for (a, b) in spans {
+            text.replace_range(a..b, &" ".repeat(b - a));
+        }
+    }
+    Ok(found.into_iter().collect())
+}
+
+/// The compiled patterns of one run.
+struct Scanner<'a> {
+    lang: &'static str,
+    list: Vec<(&'a Scan, Re)>,
+}
+
+impl<'a> Scanner<'a> {
+    fn new(p: &'a Pack, rules: &[&Rule]) -> Result<Scanner<'a>, QErr> {
+        let mut list = Vec::new();
+        for s in p.scans.iter().filter(|s| rules.iter().any(|r| r.code == s.code)) {
+            list.push((s, Re::new(s.pattern, 0)?));
+        }
+        Ok(Scanner { lang: p.lang, list })
+    }
+
+    /// `(line, scan pattern)` in one file; the second list names patterns that gave up on it.
+    fn scan(&self, rel: &str, src: &str) -> (Vec<(usize, &'a Scan)>, Vec<&'a str>) {
+        let code = mask::code_only(self.lang, src);
+        let starts: Vec<usize> = std::iter::once(0).chain(src.match_indices('\n').map(|(i, _)| i + 1)).collect();
+        let (mut hits, mut gave_up) = (Vec::new(), Vec::new());
+        for (scan, re) in &self.list {
+            let body = match scan.scope {
+                "raw" => src.to_owned(),
+                "nontest" if mask::test_file(self.lang, rel) => continue,
+                "nontest" if self.lang == "rust" => mask::without_tests(&code),
+                _ => code.clone(),
+            };
+            match places(re, &body) {
+                Ok(found) => {
+                    // a raw pattern sees comments and strings, but the place it names is code
+                    let real = found.into_iter().filter(|i| code.as_bytes().get(*i).is_some_and(|c| *c != b' '));
+                    hits.extend(real.map(|i| (starts.partition_point(|s| *s <= i), *scan)));
+                }
+                Err(_) => gave_up.push(scan.id),
+            }
+        }
+        (hits, gave_up)
+    }
+}
+
+fn posix(path: &Path) -> String {
+    fs::as_posix(path)
+}
+
+/// `path` as the report names it.
+fn shown(root: &Path, path: &Path) -> String {
+    let full = fs::abspath(path);
+    let rel = fs::relpath(&full, &fs::abspath(root)).map(|r| r.replace('\\', "/"));
+    rel.ok().filter(|r| !r.starts_with("../")).unwrap_or_else(|| posix(&full))
+}
+
+/// Targets of `--files`; a folder counts with everything below it. `Err` = a name that is no file or folder.
+fn from_files(lang: &str, root: &Path, names: &[String], notes: &mut Vec<String>) -> Result<Vec<Target>, String> {
+    let mut all = BTreeMap::new();
+    let mut add = |path: PathBuf| {
+        let rel = shown(root, &path);
+        all.entry(rel.clone()).or_insert(Target { rel, path, lines: None });
+    };
+    for name in names {
+        let path = [root.join(name), PathBuf::from(name)].into_iter().find(|p| p.exists()).ok_or_else(|| name.clone())?;
+        if path.is_dir() {
+            let headers = lang == "cpp";
+            fs::walk(&path, &mut |w| {
+                w.dirs.retain(|d| !d.starts_with('.') && !["target", "node_modules", "vendor"].contains(&d.as_str()));
+                w.files.iter().filter(|f| file_of(lang, f, headers)).for_each(|f| add(w.dir.join(f)));
+            });
+        } else if file_of(lang, name, true) {
+            add(path);
+        } else {
+            notes.push(format!("{name}: not a {lang} file"));
+        }
+    }
+    Ok(all.into_values().collect())
+}
+
+fn from_patch(lang: &str, root: &Path, body: &str) -> Vec<Target> {
+    let headers = lang == "cpp" && lang_detect::detect(root).iter().any(|f| f.lang == "cpp");
+    patch::parse(body)
+        .into_iter()
+        .filter(|(rel, lines)| !lines.is_empty() && file_of(lang, rel, headers))
+        .map(|(rel, lines)| Target { path: root.join(&rel), rel, lines: Some(lines) })
+        .collect()
+}
+
+/// The text of a target, and the lines to keep (`None` = all). `Err` = why it is not scanned.
+fn load(t: &Target, notes: &mut Vec<String>) -> Result<(String, Option<BTreeSet<usize>>), String> {
+    let name = t.path.to_string_lossy();
+    let bytes = std::fs::read(&t.path).map_err(|e| format!("{}: {}", t.rel, os_error_text(&e, &name)))?;
+    let src = String::from_utf8_lossy(&bytes).into_owned();
+    let Some(lines) = &t.lines else { return Ok((src, None)) };
+    let now: Vec<&str> = src.split('\n').map(|l| l.trim_end_matches('\r')).collect();
+    let same = |(n, s): (&usize, &String)| (now.get(n.saturating_sub(1)) == Some(&s.as_str())).then_some(*n);
+    let keep: BTreeSet<usize> = lines.iter().filter_map(same).collect();
+    if keep.is_empty() {
+        return Err(format!("{}: the file is not the one the patch leads to (check --root)", t.rel));
+    }
+    if keep.len() < lines.len() {
+        notes.push(format!("{}: {} added line(s) differ from the file and were left out", t.rel, lines.len() - keep.len()));
+    }
+    Ok((src, Some(keep)))
+}
+
+/// Run the mapped lints and add what they say about the targets. `Err` = the reason there is no complete result.
+fn add_lints(p: &Pack, rules: &[&Rule], job: &lint::Job, root: &Path, targets: &[(Target, Option<BTreeSet<usize>>)],
+    timeout: f64, hits: &mut Hits) -> Result<(), String> {
+    let real = |p: &Path| fs::normcase(&fs::realpath(p).to_string_lossy());
+    let wanted: BTreeMap<String, _> = targets.iter().map(|(t, keep)| (real(&t.path), (t, keep))).collect();
+    for m in lint::run(p.lang, rules, job, timeout)? {
+        let path = if m.path.is_absolute() { m.path.clone() } else { root.join(&m.path) };
+        let Some((t, keep)) = wanted.get(&real(&path)) else { continue };
+        if keep.as_ref().is_none_or(|k| k.contains(&m.line)) {
+            hits.entry((t.rel.clone(), m.line, m.code)).or_default().insert(m.how);
+        }
+    }
+    Ok(())
+}
+
+struct Report<'a> {
+    lang: &'static str,
+    scanned: usize,
+    skipped: usize,
+    hits: &'a Hits,
+    notes: &'a [String],
+    max: usize,
+}
+
+impl Report<'_> {
+    fn rows(&self) -> impl Iterator<Item = (&'static str, String, String)> {
+        let how = |h: &BTreeSet<String>| h.iter().map(String::as_str).collect::<Vec<_>>().join(", ");
+        self.hits.iter().take(self.max).map(move |((path, line, code), h)| (*code, format!("{path}:{line}"), how(h)))
+    }
+
+    /// The rules of the rows that are printed.
+    fn rules<'p>(&self, p: &'p Pack) -> Vec<&'p Rule> {
+        let codes: BTreeSet<&str> = self.rows().map(|r| r.0).collect();
+        codes.into_iter().filter_map(|c| p.rule(c)).collect()
+    }
+
+    fn json(&self, p: &Pack) -> String {
+        let rows = self.hits.iter().take(self.max).map(|((path, line, code), h)| {
+            obj! {"code" => *code, "file" => path.clone(), "line" => *line, "how" => h.iter().cloned().collect::<Vec<_>>()}
+        });
+        let rules = self.rules(p).into_iter().map(|r| {
+            obj! {"code" => r.code, "level" => r.level, "since" => r.since, "status" => r.status, "rule" => r.rule}
+        });
+        let v = obj! {
+            "lang" => self.lang, "files" => self.scanned, "skipped" => self.skipped, "total" => self.hits.len(),
+            "candidates" => Value::Array(rows.collect()), "rules" => Value::Array(rules.collect()),
+            "notes" => self.notes.to_vec()
+        };
+        pyjson::dumps(&v, pyjson::Opts::default())
+    }
+
+    fn print(&self, p: &Pack) {
+        let left = if self.skipped > 0 { format!(", {} not scanned", self.skipped) } else { String::new() };
+        out::line(&format!("lang-scan {}: {} candidate(s) in {} file(s){left}", self.lang, self.hits.len(), self.scanned));
+        for (code, place, how) in self.rows() {
+            out::line(&format!("{code}  {place}  {how}"));
+        }
+        if self.hits.len() > self.max {
+            out::line(&format!("... {} more: --max 0 prints all", self.hits.len() - self.max));
+        }
+        for r in self.rules(p) {
+            let mark = if r.beta() { ", beta: a suggestion only" } else { "" };
+            out::line(&format!("{} ({}{mark}): {}", r.code, r.level, r.rule));
+        }
+        self.notes.iter().for_each(|n| out::line(&format!("note: {n}")));
+        if !self.hits.is_empty() {
+            out::line("A candidate is not a finding: confirm each one in its context.");
+        }
+    }
+}
+
+fn program<'a>(a: &'a Args, lang: &str) -> Option<&'a str> {
+    a.value(match lang {
+        "rust" => "cargo",
+        "go" => "go",
+        _ => "tidy",
+    })
+}
+
+/// `q code lang-scan --lang L (--files F… | --patch FILE) …`
+pub fn main(argv: &[String]) -> Result<i32, QErr> {
+    let Some(a) = args::parse(&SPEC, argv)? else { return Ok(0) };
+    let word = a.value("lang").unwrap_or_default();
+    let Some(lang) = pack::lang_name(word) else {
+        let what = if word.is_empty() { "no --lang".to_owned() } else { format!("no rule pack for {word}") };
+        return Ok(usage_error(&what, &format!("use --lang with one of {}", LANGS.join(", "))));
+    };
+    let timeout = float_opt(&a, PROG, "timeout", 900.0)?;
+    let root = Path::new(a.value("root").unwrap_or("."));
+    if !root.is_dir() {
+        return Ok(usage_error(&format!("no folder {}", root.display()), "pass the project folder with --root"));
+    }
+    let names: Vec<String> = a.values("files").iter().chain(a.pos_all("file")).cloned().collect();
+    let mut notes = Vec::new();
+    let targets = match (a.value("patch"), names.is_empty()) {
+        (Some(file), true) => match std::fs::read(file) {
+            Ok(b) => {
+                let body = String::from_utf8_lossy(&b).into_owned();
+                if !body.trim().is_empty() && patch::parse(&body).is_empty() && !body.contains("+++ /dev/null") {
+                    return Ok(usage_error(
+                        &format!("no changed text file in {file}"),
+                        "pass a unified diff, e.g. from `q review change-set --patch`",
+                    ));
+                }
+                from_patch(lang, root, &body)
+            }
+            Err(e) => return Ok(usage_error(&os_error_text(&e, file), "pass the patch file with --patch")),
+        },
+        (None, false) => match from_files(lang, root, &names, &mut notes) {
+            Ok(t) => t,
+            Err(name) => return Ok(usage_error(&format!("no file {name}"), "pass paths below --root")),
+        },
+        _ => return Ok(usage_error("give either --files or --patch", "e.g. --files src/a.rs, or --patch CHANGE.patch")),
+    };
+
+    let p = pack::load(lang)?;
+    let version = lang_detect::version_of(root, lang);
+    let rules: Vec<&Rule> = p
+        .rules
+        .iter()
+        .filter(|r| (a.flag("beta") || !r.beta()) && r.applies(lang, version.as_deref()))
+        .collect();
+    if let Some(v) = &version
+        && let Some(s) = p.scans.iter().find(|s| p.rule(s.code).is_some_and(|r| !r.applies(lang, Some(v))))
+    {
+        let since = p.rule(s.code).map_or("", |r| r.since);
+        notes.push(format!("{} skipped: it needs {since}, the project states {v}", s.code));
+    }
+
+    let job = a.flag("lint").then(|| {
+        let source = |t: &&Target| !t.rel.ends_with(".h") && !t.rel.ends_with(".hpp");
+        let files = targets.iter().filter(source).map(|t| t.path.clone()).collect();
+        lint::job(lang, &rules, &Setup { root, program: program(&a, lang), build_dir: a.value("build-dir"), files })
+    });
+    if let Some(job) = &job
+        && !a.flag("apply")
+    {
+        return Ok(match job {
+            Ok(j) => {
+                out::line(&format!("DRY RUN: 1 lint command in {}", j.cwd.display()));
+                out::line(&format!("  {}", list_json(&j.argv)));
+                out::line("Next: add --apply to run it (trusted code only).");
+                0
+            }
+            Err(why) => usage_error(why, "run the scan without --lint, or correct the paths"),
+        });
+    }
+
+    let scanner = Scanner::new(&p, &rules)?;
+    let mut hits = Hits::new();
+    let mut read = Vec::new();
+    let mut skipped = 0;
+    for t in targets {
+        let (src, keep) = match load(&t, &mut notes) {
+            Ok(x) => x,
+            Err(why) => {
+                notes.push(why);
+                skipped += 1;
+                continue;
+            }
+        };
+        let (found, gave_up) = scanner.scan(&t.rel, &src);
+        for (line, scan) in found {
+            if keep.as_ref().is_none_or(|k| k.contains(&line)) {
+                hits.entry((t.rel.clone(), line, scan.code)).or_default().insert(format!("scan:{}", scan.id));
+            }
+        }
+        notes.extend(gave_up.iter().map(|id| format!("{}: scan:{id} gave up (text too complex), read the file", t.rel)));
+        read.push((t, keep));
+    }
+    let mut incomplete = read.is_empty() && skipped > 0;
+    if let Some(job) = job
+        && !read.is_empty()
+    {
+        let done = job.and_then(|j| add_lints(&p, &rules, &j, root, &read, timeout, &mut hits));
+        if let Err(why) = done {
+            notes.push(format!("lint not complete: {why}"));
+            incomplete = true;
+        }
+    }
+    let max = a.int("max").unwrap_or(50);
+    let max = usize::try_from(max).ok().filter(|n| *n > 0).unwrap_or(usize::MAX);
+    let report = Report { lang, scanned: read.len(), skipped, hits: &hits, notes: &notes, max };
+    if a.flag("json") {
+        out::line(&report.json(&p));
+    } else {
+        report.print(&p);
+    }
+    Ok(if !hits.is_empty() {
+        1
+    } else if incomplete {
+        2
+    } else {
+        0
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::Lab;
+
+    fn run(argv: &[&str]) -> (String, String, i32) {
+        let argv: Vec<String> = argv.iter().map(|s| (*s).to_owned()).collect();
+        crate::testing::capture(|| qlib::err::finish(main(&argv)))
+    }
+
+    fn samples(lang: &str) -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../shared/rules/samples").join(lang)
+    }
+
+    /// Lines of a sample that must be flagged. Rust and C++ mark them in the text, Go names them here.
+    fn expected(id: &str) -> Vec<usize> {
+        match id {
+            "bare-new-delete" => vec![9, 15, 19, 23],
+            "go-no-owner" => vec![7, 22],
+            "unsafe-no-safety" => vec![3, 11, 17],
+            "unwrap-nontest" => vec![2],
+            _ => vec![],
+        }
+    }
+
+    // Red proof: remove one row of a scan table, or change its pattern, and this test fails for its bad sample.
+    #[test]
+    fn every_pattern_finds_its_bad_sample_and_not_the_good_one() {
+        for lang in LANGS {
+            let p = pack::load(lang).unwrap();
+            let rules: Vec<&Rule> = p.rules.iter().collect();
+            let scanner = Scanner::new(&p, &rules).unwrap();
+            let ext = if lang == "rust" { "rs" } else { lang };
+            for s in &p.scans {
+                let lines = |kind: &str| -> Vec<usize> {
+                    let name = format!("{}.{kind}.{ext}", s.id);
+                    let src = std::fs::read_to_string(samples(lang).join(&name)).unwrap();
+                    let (hits, gave_up) = scanner.scan(&name, &src);
+                    assert!(gave_up.is_empty());
+                    hits.iter().filter(|(_, x)| x.id == s.id).map(|h| h.0).collect()
+                };
+                assert!(!expected(s.id).is_empty(), "{}: name the lines of its bad sample above", s.id);
+                assert_eq!(lines("bad"), expected(s.id), "{}", s.id);
+                assert_eq!(lines("good"), Vec::<usize>::new(), "{}", s.id);
+            }
+        }
+    }
+
+    fn lines_of(lang: &str, src: &str) -> Vec<usize> {
+        let p = pack::load(lang).unwrap();
+        let rules: Vec<&Rule> = p.rules.iter().collect();
+        let mut l: Vec<usize> = Scanner::new(&p, &rules).unwrap().scan("src/a", src).0.iter().map(|h| h.0).collect();
+        l.sort_unstable();
+        l
+    }
+
+    #[test]
+    fn every_go_statement_of_a_function_counts() {
+        assert_eq!(lines_of("go", "package a\n\nfunc F() {\n\tgo a()\n\tgo b()\n}\n"), [4, 5]);
+        assert_eq!(lines_of("go", "package a\r\n\r\nfunc F() {\r\n\tgo a()\r\n}\r\n"), [4]);
+    }
+
+    #[test]
+    fn a_long_file_is_scanned_to_the_end() {
+        let filler = "fn f() {\n    // text\n    let a = [1, 2, 3];\n}\n".repeat(20_000);
+        let src = format!("{filler}fn g() {{\n    unsafe {{ h() }}\n}}\n// SAFETY: fine\nunsafe impl Send for A {{}}\n");
+        assert_eq!(lines_of("rust", &src), [80_002]);
+        let cut: usize = parts(&src).iter().map(|(_, p)| p.len()).sum();
+        assert_eq!(cut, src.len());
+    }
+
+    #[test]
+    fn code_in_comments_and_strings_does_not_count() {
+        assert_eq!(lines_of("rust", "fn a() {\n    let s = \"unsafe { }\"; /* unsafe { } */\n}\n"), Vec::<usize>::new());
+        assert_eq!(lines_of("rust", "fn a() { x.unwrap(); y.unwrap() }\n// é\nfn b() { z.unwrap() }\n"), [1, 1, 3]);
+        assert_eq!(lines_of("rust", "unsafe impl Send for A {}\nunsafe impl Sync for A {}\n"), [1, 2]);
+    }
+
+    #[test]
+    fn a_patch_counts_added_lines_only() {
+        let lab = Lab::new(&[("src/a.rs", "fn a() {\n    x.unwrap();\n    y.unwrap();\n}\n")]);
+        let root = lab.text();
+        let write = |body: &str| {
+            lab.write("c.patch", body);
+            lab.path().join("c.patch").to_string_lossy().into_owned()
+        };
+        let file = write("--- a/src/a.rs\n+++ b/src/a.rs\n@@ -1,3 +1,4 @@\n fn a() {\n     x.unwrap();\n+    y.unwrap();\n }\n");
+        let (o, _, c) = run(&["--lang", "rust", "--patch", &file, "--root", &root]);
+        assert_eq!(c, 1);
+        assert!(o.starts_with("lang-scan rust: 1 candidate(s) in 1 file(s)\nRUST-ERR-01  src/a.rs:3  scan:unwrap-nontest\n"), "{o}");
+        assert!(o.contains("RUST-ERR-01 (high): ") && o.contains("not a finding"));
+        // another language, a patch that only removes, and a folder that is not the state after the change
+        assert_eq!(run(&["--lang", "go", "--patch", &file, "--root", &root]).2, 0);
+        lab.write("src/a.rs", "fn other() {}\n");
+        let (o, _, c) = run(&["--lang", "rust", "--patch", &file, "--root", &root]);
+        assert!(c == 2 && o.contains("0 file(s), 1 not scanned") && o.contains("check --root"), "{o}");
+        let gone = write("--- a/src/a.rs\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n");
+        assert_eq!(run(&["--lang", "rust", "--patch", &gone, "--root", &root]).2, 0);
+        let junk = write("hello\n");
+        assert_eq!(run(&["--lang", "rust", "--patch", &junk, "--root", &root]).2, 2);
+    }
+
+    #[test]
+    fn files_folders_tests_and_max() {
+        let lab = Lab::new(&[
+            ("src/a.rs", "fn a() { x.unwrap(); }\nfn b() { x.unwrap(); }\n"),
+            ("src/b.rs", "#[test]\nfn a() { x.unwrap(); }\n"),
+            ("tests/c.rs", "fn a() { x.unwrap(); }\n"),
+            ("target/d.rs", "fn a() { x.unwrap(); }\n"),
+            ("n.txt", "x"),
+        ]);
+        let root = lab.text();
+        let (o, _, c) = run(&["--lang", "rust", "--root", &root, "--files", ".", "--max", "1", "n.txt"]);
+        assert!(c == 1 && o.starts_with("lang-scan rust: 2 candidate(s) in 3 file(s)\n"), "{o}");
+        assert!(o.contains("... 1 more") && o.contains("note: n.txt: not a rust file"), "{o}");
+        let (o, _, _) = run(&["--lang", "rust", "--root", &root, "--files", "src/a.rs", "src/b.rs", "--json"]);
+        let v = pyjson::loads(&o).unwrap();
+        assert_eq!((v["total"].as_i64(), v["files"].as_i64()), (Some(2), Some(2)));
+        assert_eq!((v["candidates"][1]["file"].as_str(), v["candidates"][1]["line"].as_i64()), (Some("src/a.rs"), Some(2)));
+        assert_eq!(v["rules"][0]["code"], "RUST-ERR-01");
+        assert_eq!(run(&["--lang", "rust", "--root", &root, "--files", "src/b.rs"]).2, 0);
+    }
+
+    #[test]
+    fn a_rule_above_the_project_version_is_skipped() {
+        let lab = Lab::new(&[("CMakeLists.txt", "project(x)\nset(CMAKE_CXX_STANDARD 14)\n"), ("a.h", "int* f() { return new int; }\n")]);
+        let root = lab.text();
+        let (o, _, c) = run(&["--lang", "c++", "--root", &root, "--files", "a.h"]);
+        assert!(c == 0 && o.contains("note: CPP-LIFE-01 skipped: it needs 17, the project states 14"), "{o}");
+        lab.write("CMakeLists.txt", "project(x)\nset(CMAKE_CXX_STANDARD 17)\n");
+        assert_eq!(run(&["--lang", "c++", "--root", &root, "--files", "a.h"]).2, 1);
+    }
+
+    #[test]
+    fn bad_use() {
+        let lab = Lab::new(&[("a.rs", "")]);
+        let root = lab.text();
+        for argv in [
+            &["--files", "a.rs"][..],
+            &["--lang", "java", "--files", "a.rs"],
+            &["--lang", "rust"],
+            &["--lang", "rust", "--files", "a.rs", "--patch", "x"],
+            &["--lang", "rust", "--files", "none.rs"],
+            &["--lang", "rust", "--patch", "none.patch"],
+            &["--lang", "rust", "--files", "a.rs", "--lint"], // no Cargo.toml
+        ] {
+            let mut argv = argv.to_vec();
+            argv.extend(["--root", &root]);
+            let (_, e, c) = run(&argv);
+            assert!(c == 2 && e.contains("Fix: "), "{argv:?}: {e}");
+        }
+    }
+
+    #[test]
+    fn lint_is_a_dry_run_without_apply() {
+        let lab = Lab::new(&[("Cargo.toml", "[package]\nname = \"a\"\n"), ("src/lib.rs", "fn a() { x.unwrap(); }\n")]);
+        let root = lab.text();
+        let (o, _, c) = run(&["--lang", "rust", "--root", &root, "--files", "src/lib.rs", "--lint"]);
+        assert!(c == 0 && o.starts_with("DRY RUN: 1 lint command in ") && o.contains("clippy::unwrap_used"), "{o}");
+        let argv = ["--lang", "rust", "--root", &root, "--files", "src/lib.rs", "--lint", "--apply", "--cargo", "no-such-cargo"];
+        let (o, _, c) = run(&argv);
+        assert!(c == 1 && o.contains("note: lint not complete: no-such-cargo not found"), "{o}");
+    }
+}

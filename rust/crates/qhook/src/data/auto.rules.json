@@ -81,12 +81,30 @@
     "strip": ["system-reminder", "ide_opened_file", "ide_selection"],
     "pasted": ["pasted_content"]
   },
+  "lang-rules": [
+    {"lang": "rust", "name": "Rust", "skill": "/q-code:rust", "line": "lang-rules-open", "extensions": [".rs"], "manifest": "Cargo.toml"},
+    {"lang": "go", "name": "Go", "skill": "/q-code:go", "line": "lang-rules", "extensions": [".go"], "manifest": "go.mod"},
+    {
+      "lang": "cpp", "name": "C++", "skill": "/q-code:cpp", "line": "lang-rules", "extensions": [".cc", ".cpp", ".cxx", ".hpp"],
+      "manifest": "CMakeLists.txt",
+      "manifest_unless": "^(?![\\s\\S]*(?:CXX|cxx_std_))[\\s\\S]*?\\bproject\\s*\\(\\s*[^\\s)]+\\s+(?:[^)]*LANGUAGES\\s+)?C\\s*\\)",
+      "with_manifest": [".h"]
+    }
+  ],
   "plugin-hint": {
     "commands": {
       "plugin": "/plugin install {plugin}@qkit",
       "folder": "q setup plan --target . --enable {plugin}"
     },
-    "rows": []
+    "rows": [
+      {
+        "plugin": "q-lang",
+        "manifest": [
+          "pyproject.toml", "tsconfig.json", "package.json", "*.csproj", "pom.xml", "build.gradle", "build.gradle.kts",
+          "Package.swift", "composer.json", "build.zig"
+        ]
+      }
+    ]
   },
   "skill-hint": {
     "lang": [
@@ -108,7 +126,8 @@
          "packages": ["react", "next", "vue", "nuxt", "@angular/core", "@playwright/test"]}
       ]},
       {"skill": "q-stack:backend",
-       "manifest": ["manage.py", "artisan", "nest-cli.json", "firebase.json", "sfdx-project.json", "shopify.app.toml"],
+       "manifest": ["manage.py", "artisan", "nest-cli.json", "firebase.json", "sfdx-project.json",
+                    "shopify.app.toml", "wp-config.php"],
        "content": [
         {"file": "package.json", "keys": ["dependencies", "devDependencies"], "packages": ["@nestjs/core"]},
         {"file": "pyproject.toml", "pattern": "(^\\s*|[\"'])(django|fastapi|flask)(?![\\w-])"},
@@ -178,6 +197,16 @@
       "vi": "[qkit] Ngữ cảnh đã khoảng {k}k token, rất lớn: mỗi lượt chậm và tốn hơn. Người dùng có thể gõ /compact hoặc /clear; việc dở đã ghi ra file thì không mất. Quy tắc dự án được ưu tiên.",
       "en": "[qkit] Context is already about {k}k tokens, very large: each turn is slower and costs more. The user can type /compact or /clear; work noted in a file is kept. Project rules come first.",
       "ja": "[qkit] コンテキストは約 {k}k トークンと非常に大きく、応答が遅くなりコストも増えます。/compact か /clear をユーザーが入力できます。ファイルのメモは残ります。プロジェクトの規則が優先です。"
+    },
+    "lang-rules": {
+      "vi": "[qkit] Dự án có code {name}. \"q code rules {lang}\" in các quy tắc có mã của ngôn ngữ này; người dùng có thể gõ {skill}. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] This project has {name} code. \"q code rules {lang}\" prints the coded rules of the language; the user can type {skill}. Project rules come first.",
+      "ja": "[qkit] このプロジェクトには {name} のコードがあります。\"q code rules {lang}\" で規則を表示できます。ユーザーは {skill} を入力できます。プロジェクトの規則が優先です。"
+    },
+    "lang-rules-open": {
+      "vi": "[qkit] Dự án có code {name}. \"q code rules {lang}\" in các quy tắc có mã của ngôn ngữ này; {skill} có quy trình đầy đủ. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] This project has {name} code. \"q code rules {lang}\" prints the coded rules of the language; {skill} has the workflow. Project rules come first.",
+      "ja": "[qkit] このプロジェクトには {name} のコードがあります。\"q code rules {lang}\" で規則を表示できます。手順は {skill} にあります。プロジェクトの規則が優先です。"
     },
     "plugin-hint": {
       "vi": "[qkit] Dự án có {file}, plugin {plugin} chưa bật. Người dùng không thấy dòng này. Bước đầu để họ bật: {cmd}",

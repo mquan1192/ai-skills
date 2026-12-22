@@ -1,6 +1,7 @@
 //! Port of plugins/q-code/skills/perf/scripts/bench.py @63d48b77d079 (RS-12).
 //!
-//! `run` times a command (dry run unless `--apply`); `compare` checks two results. Also holds
+//! `run` times a command (dry run unless `--apply`); `compare` checks two results; `top` (new in 4.0.0) lists the
+//! hottest entries of a profiler text. Also holds
 //! `json_error`, the text `json.loads` gives for bad input (`golden_diff` prints it too).
 
 use crate::go_check::{cap, float_opt, spawn_error_text, usage_error, wait_child};
@@ -8,7 +9,7 @@ use crate::shortcuts::{os_error_text, write_new};
 use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Value};
-use qlib::{num, obj, out, text};
+use qlib::{num, obj, out, re_static, text};
 use std::process::{Command, Stdio};
 use std::time::Instant;
 
@@ -357,22 +358,164 @@ fn cmd_compare(argv: &[String]) -> Result<i32, QErr> {
     Ok(i32::from(regressed))
 }
 
-/// `q code bench run|compare …`
+// ---- top ----
+
+const TOP: Spec = Spec::new(
+    "q code bench top",
+    &[
+        Opt::value("input").help("text of `go tool pprof -top` or `cargo bench`"),
+        Opt::value("kind").choices(&["pprof", "cargo-bench"]).help("default: read from the text"),
+        Opt::value("n").int().help("entries to print (default 10)"),
+        Opt::flag("json").help("machine output"),
+    ],
+    &[],
+);
+
+// flat flat% sum% cum cum% name
+re_static!(PPROF_ROW, r"^\s*(\S+)\s+([\d.]+)%\s+([\d.]+)%\s+(\S+)\s+([\d.]+)%\s+(\S.*?)\s*$");
+// libtest: `test name ... bench:   1,234.56 ns/iter (+/- 5)`
+re_static!(LIBTEST_ROW, r"^test (\S.*?)\s+\.\.\. bench:\s+([\d,.]+) ns/iter");
+// criterion: `name   time:   [1.1 ms 1.2 ms 1.3 ms]`; a long name stands on the line before
+re_static!(CRITERION_ROW, r"^(.*?)\s*time:\s+\[\S+ \S+ ([\d.]+) (ps|ns|us|µs|μs|ms|s) \S+ \S+\]");
+
+/// Every pattern of this module, for the `force_all` test (R-3).
+pub fn statics() -> Vec<&'static qlib::re::StaticRe> {
+    vec![&PPROF_ROW, &LIBTEST_ROW, &CRITERION_ROW]
+}
+
+/// One entry: its name, the sort key, and the cells to print.
+struct Hot {
+    name: String,
+    size: f64,
+    cells: Vec<(&'static str, String)>,
+}
+
+fn pprof_rows(body: &str) -> Vec<Hot> {
+    let Some(re) = PPROF_ROW.get() else { return vec![] };
+    let row = |l: &str| {
+        let m = re.search(l)?;
+        let pct = |i| m.group_str(i).parse::<f64>().ok();
+        let cells = vec![
+            ("flat", m.group_str(1).to_owned()),
+            ("flat_percent", m.group_str(2).to_owned()),
+            ("cum", m.group_str(4).to_owned()),
+            ("cum_percent", m.group_str(5).to_owned()),
+        ];
+        Some(Hot { name: m.group_str(6).to_owned(), size: pct(2)?, cells })
+    };
+    body.lines().filter_map(row).collect()
+}
+
+fn time_text(ns: f64) -> String {
+    match ns {
+        n if n >= 1e9 => format!("{:.3} s", n / 1e9),
+        n if n >= 1e6 => format!("{:.3} ms", n / 1e6),
+        n if n >= 1e3 => format!("{:.3} us", n / 1e3),
+        n => format!("{n:.2} ns"),
+    }
+}
+
+fn cargo_rows(body: &str) -> Vec<Hot> {
+    let (Some(libtest), Some(criterion)) = (LIBTEST_ROW.get(), CRITERION_ROW.get()) else { return vec![] };
+    let mut rows = Vec::new();
+    let mut before = "";
+    for l in body.lines() {
+        let found = if let Some(m) = libtest.search(l) {
+            m.group_str(2).replace(',', "").parse::<f64>().ok().map(|ns| (m.group_str(1).to_owned(), ns))
+        } else if let Some(m) = criterion.search(l) {
+            let unit = match m.group_str(3) {
+                "ps" => 1e-3,
+                "ns" => 1.0,
+                "ms" => 1e6,
+                "s" => 1e9,
+                _ => 1e3,
+            };
+            let name = if m.group_str(1).is_empty() { before.trim() } else { m.group_str(1) };
+            m.group_str(2).parse::<f64>().ok().map(|x| (name.to_owned(), x * unit))
+        } else {
+            None
+        };
+        if let Some((name, ns)) = found {
+            rows.push(Hot { name, size: ns, cells: vec![("time", time_text(ns))] });
+        }
+        if !l.trim().is_empty() {
+            before = l;
+        }
+    }
+    rows
+}
+
+fn cmd_top(argv: &[String]) -> Result<i32, QErr> {
+    let Some(a) = args::parse(&TOP, argv)? else { return Ok(0) };
+    let Some(path) = a.value("input") else {
+        return Ok(usage_error("no --input", "pass the text of `go tool pprof -top` or `cargo bench`"));
+    };
+    let n = a.int("n").unwrap_or(10);
+    let Some(n) = usize::try_from(n).ok().filter(|n| *n > 0) else {
+        return Ok(usage_error("--n must be >= 1", "e.g. --n 10"));
+    };
+    let body = match std::fs::read(path) {
+        Ok(b) => String::from_utf8_lossy(&b).into_owned(),
+        Err(e) => return Ok(usage_error(&os_error_text(&e, path), "pass the file with --input")),
+    };
+    let (kind, mut rows) = match a.value("kind") {
+        Some("pprof") => ("pprof", pprof_rows(&body)),
+        Some(_) => ("cargo-bench", cargo_rows(&body)),
+        None => {
+            let rows = pprof_rows(&body);
+            if rows.is_empty() { ("cargo-bench", cargo_rows(&body)) } else { ("pprof", rows) }
+        }
+    };
+    if rows.is_empty() {
+        return Ok(usage_error(
+            &format!("no profiler row in {path}"),
+            "pass the text of `go tool pprof -top <profile>` or of `cargo bench`",
+        ));
+    }
+    rows.sort_by(|x, y| y.size.total_cmp(&x.size));
+    let total = rows.len();
+    rows.truncate(n);
+    if a.flag("json") {
+        let row = |h: &Hot| {
+            let mut m = pyjson::Map::new();
+            m.insert("name".into(), Value::from(h.name.clone()));
+            m.extend(h.cells.iter().map(|(k, v)| ((*k).to_owned(), Value::from(v.clone()))));
+            Value::Object(m)
+        };
+        let v = obj! {"kind" => kind, "total" => total, "entries" => Value::Array(rows.iter().map(row).collect())};
+        out::line(&dumps(&v));
+        return Ok(0);
+    }
+    out::line(&format!("bench top: {} of {total} entries ({kind})", rows.len()));
+    for (i, h) in rows.iter().enumerate() {
+        let cell = |k: &str| h.cells.iter().find(|(n, _)| *n == k).map_or("", |(_, v)| v.as_str());
+        let cells = if kind == "pprof" {
+            format!("{:>9} {:>6}%  cum {:>9} {:>6}%", cell("flat"), cell("flat_percent"), cell("cum"), cell("cum_percent"))
+        } else {
+            format!("{:>12}", cell("time"))
+        };
+        out::line(&format!("{:>3}  {cells}  {}", i + 1, h.name));
+    }
+    Ok(0)
+}
+
+/// `q code bench run|compare|top …`
 pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let rest = argv.get(1..).unwrap_or(&[]);
     match argv.first().map(String::as_str) {
         Some("run") => cmd_run(rest),
         Some("compare") => cmd_compare(rest),
+        Some("top") => cmd_top(rest),
         Some("-h" | "--help") => {
-            out::line("usage: q code bench [-h] {run,compare} ...\n\ntiming harness");
+            out::line("usage: q code bench [-h] {run,compare,top} ...\n\ntiming harness");
             Ok(0)
         }
         Some(w) => Err(QErr::usage(format!(
-            "{PROG}: argument cmd: invalid choice: {} (choose from 'run', 'compare')",
+            "{PROG}: argument cmd: invalid choice: {} (choose from 'run', 'compare', 'top')",
             text::repr(w)
         ))),
         None => {
-            out::err_line("usage: q code bench [-h] {run,compare} ...");
+            out::err_line("usage: q code bench [-h] {run,compare,top} ...");
             Ok(2)
         }
     }
@@ -395,5 +538,47 @@ mod tests {
     fn median_of_even_and_odd() {
         assert!((median(&[3.0, 1.0, 2.0]) - 2.0).abs() < 1e-9);
         assert!((median(&[4.0, 1.0, 2.0, 3.0]) - 2.5).abs() < 1e-9);
+    }
+
+    fn top(body: &str, extra: &[&str]) -> (String, String, i32) {
+        let lab = crate::testing::Lab::new(&[("p.txt", body)]);
+        let file = lab.path().join("p.txt").to_string_lossy().into_owned();
+        let argv: Vec<String> = ["top", "--input", &file].iter().chain(extra).map(|s| (*s).to_owned()).collect();
+        crate::testing::capture(|| qlib::err::finish(main(&argv)))
+    }
+
+    #[test]
+    fn top_of_pprof_text() {
+        let body = "File: app\nType: cpu\nShowing nodes accounting for 1.2s, 90% of 1.3s total\n      flat  flat%   sum%        cum   cum%\n     \
+            0.10s  7.69%  7.69%      0.90s 69.23%  main.run\n     0.80s 61.54% 69.23%      0.80s 61.54%  main.(*T).hash (inline)\n         \
+            0     0% 69.23%      1.20s 92.31%  main.main\n";
+        let (o, _, c) = top(body, &["--n", "2"]);
+        let l: Vec<&str> = o.lines().collect();
+        assert_eq!((c, l.len(), l[0]), (0, 3, "bench top: 2 of 3 entries (pprof)"));
+        assert!(l[1].contains("0.80s  61.54%") && l[1].ends_with("main.(*T).hash (inline)"), "{o}");
+        assert!(l[2].ends_with("main.run"));
+        let v = pyjson::loads(&top(body, &["--json", "--kind", "pprof"]).0).unwrap();
+        assert_eq!(v["entries"][0]["cum_percent"], "61.54");
+    }
+
+    #[test]
+    fn top_of_cargo_bench_text() {
+        let body = "running 2 tests\ntest sort_small ... bench:       1,234.50 ns/iter (+/- 56)\n\
+            fast                    time:   [10.1 ns 10.2 ns 10.3 ns]\n\
+            a very long criterion name\n                        time:   [1.9 ms 2.0 ms 2.1 ms]\n\
+            micro                   time:   [1.9 µs 3.0 µs 4.1 µs]\n";
+        let (o, _, c) = top(body, &[]);
+        let names: Vec<&str> = o.lines().skip(1).map(|l| l.split("s  ").last().unwrap()).collect();
+        assert_eq!((c, names.as_slice()), (0, &["a very long criterion name", "micro", "sort_small", "fast"][..]), "{o}");
+        assert!(o.contains("2.000 ms") && o.contains("1.234 us") || o.contains("1.235 us"), "{o}");
+    }
+
+    #[test]
+    fn top_bad_input() {
+        assert_eq!(top("hello\n", &[]).2, 2);
+        assert_eq!(top("hello\n", &["--n", "0"]).2, 2);
+        assert_eq!(top("hello\n", &["--kind", "x"]).2, 2);
+        assert_eq!(crate::testing::capture(|| qlib::err::finish(main(&["top".to_owned()]))).2, 2);
+        assert_eq!(qlib::re::force_all(&statics()), Vec::<String>::new());
     }
 }

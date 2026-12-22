@@ -24,12 +24,13 @@ fn rows(table: &str) -> &'static [Value] {
     jget(rules(), &[KEY, table]).as_array().map_or(&[], Vec::as_slice)
 }
 
-/// A file name against a pattern with at most one `*`; case counts, as on Linux.
+/// A file name against a pattern with at most one `*`; case counts, as on Linux, and `*.tf` is no file named `.tf`.
 fn name_fits(name: &str, pattern: &str) -> bool {
     match pattern.split_once('*') {
         None => name == pattern,
         Some((head, tail)) => {
-            name.len() >= head.len() + tail.len() && name.starts_with(head) && name.ends_with(tail)
+            let hidden = head.is_empty() && name.starts_with('.');
+            !hidden && name.len() >= head.len() + tail.len() && name.starts_with(head) && name.ends_with(tail)
         }
     }
 }

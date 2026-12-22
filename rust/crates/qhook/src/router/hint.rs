@@ -19,7 +19,7 @@ const LOCAL_SETTINGS: &str = "settings.local.json";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hint {
     pub plugin: &'static str,
-    /// The manifest file that was found.
+    /// The manifest file that was found; a row of the table as it is written (`*.csproj` stays `*.csproj`).
     pub file: String,
 }
 
@@ -28,13 +28,13 @@ fn table() -> &'static Value {
     jget(rules(), &[KEY, "rows"])
 }
 
-/// The shipped table is empty while every language belongs to a default plugin (RS-18-design § 6), so tests bring rows.
+/// The tests bring their own rows; `shipped_rows_name_optional_plugins` reads the shipped ones.
 #[cfg(test)]
 fn table() -> &'static Value {
     static T: OnceLock<Value> = OnceLock::new();
     T.get_or_init(|| {
         let rows = r#"[{"plugin": "q-lang", "manifest": ["Cargo.toml", "go.mod"]},
-                       {"plugin": "q-stack", "manifest": ["package.json"]}]"#;
+                       {"plugin": "q-stack", "manifest": ["package.json", "*.tf"]}]"#;
         pyjson::loads(rows).unwrap_or(Value::Null)
     })
 }
@@ -44,13 +44,22 @@ fn folder_way(project: &Path) -> bool {
     FOLDER_STATES.iter().any(|(folder, _)| project.join(folder).join(INSTALL_RECORD).is_file())
 }
 
+/// A file name, or `*.ext` for any file of the project root with that extension.
+fn in_root(project: &Path, names: &OnceCell<Vec<String>>, manifest: &str) -> bool {
+    match manifest.strip_prefix('*') {
+        Some(ext) => names.get_or_init(|| list_dir(project)).iter().any(|n| ext_of(n) == ext),
+        None => project.join(manifest).is_file(),
+    }
+}
+
 /// Every row whose manifest file sits in the project root and whose plugin is not on, in the order of the table; then
 /// q-stack when a row of its own table (`skill-hint`) fits.
 fn matches(project: &Path, present: &BTreeSet<String>) -> Vec<Hint> {
     let rows = table().as_array().map_or(&[][..], Vec::as_slice);
+    let names = OnceCell::new();
     let hit = |row: &'static Value| {
         let plugin = jget(row, &["plugin"]).as_str().filter(|p| !present.contains(*p))?;
-        let file = strs(jget(row, &["manifest"])).into_iter().find(|f| project.join(f).is_file())?;
+        let file = strs(jget(row, &["manifest"])).into_iter().find(|f| in_root(project, &names, f))?;
         Some(Hint { plugin, file: file.to_owned() })
     };
     let mut found: Vec<Hint> = rows.iter().filter_map(hit).collect();
@@ -244,6 +253,28 @@ mod tests {
         assert_eq!(lab.say("câu cuối"), "");
         assert_eq!(lab.said(), ["q-lang", "q-stack"]);
         assert_eq!(lab.files(), ["Cargo.toml", "package.json"]);
+    }
+
+    #[test]
+    fn an_extension_row_reads_the_root_only() {
+        let lab = Lab::new(&[("modules/main.tf", ""), (".tf", "")]);
+        lab.start("startup");
+        assert_eq!(lab.say("xin chào"), "");
+        lab.write("main.TF", "");
+        let line = lab.say("xin chào lần nữa");
+        assert!(line.contains("q-stack") && line.contains("*.tf"), "{line}");
+    }
+
+    /// `q-code` is a default plugin: its languages are item 11, not rows here (RS-18-design § 6).
+    #[test]
+    fn shipped_rows_name_optional_plugins() {
+        let rows = jget(rules(), &[KEY, "rows"]).as_array().unwrap();
+        let plugins: Vec<&str> = rows.iter().filter_map(|r| jget(r, &["plugin"]).as_str()).collect();
+        assert_eq!(plugins, ["q-lang"], "q-stack has its own table: skill-hint");
+        for row in rows {
+            let files = strs(jget(row, &["manifest"]));
+            assert!(!files.is_empty() && !files.iter().any(|f| ["Cargo.toml", "go.mod", "CMakeLists.txt"].contains(f)));
+        }
     }
 
     #[test]
