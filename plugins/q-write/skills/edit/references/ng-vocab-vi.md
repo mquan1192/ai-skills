@@ -33,7 +33,7 @@ Read the whole text once, list the problems, then fix. Register and sentence sha
 2. **Actor** — active voice with the actor as subject; role names, not "bạn"; no vague "hệ thống", "công cụ", "AI" where a name exists.
 3. **Terms** — the same Vietnamese word (or the glossary loanword) for one thing from start to end; no switching between synonyms.
 4. **Paragraphs** — each paragraph opens with its topic sentence and keeps to that topic; the argument does not double back; the conclusion appears once; a likely misreading is ruled out before the explanation.
-5. **No dramatisation** — no question asked only for effect, no slow build-up, no punchline at the end; bold only for the conclusion or a likely misreading.
+5. **No dramatisation** — no question asked only for effect, no slow build-up, no punchline at the end; bold only for the conclusion or a likely misreading. A story told in time order (`craft-general.md` § 3) is not suspense; it still has no question asked for effect and no punchline.
 6. **Words** — no word from the groups above that carries no information; no filler used only for tone ("quan trọng", "then chốt", "sâu sắc", "tối ưu" without a measure).
 7. **No redundancy** — the same point not said twice, no recap right after a description, linked facts in one sentence, no sentence that only links or comments when it states no relation the reader needs (drop test: if the reader would have to guess the relation without it, keep it; `flow-*.md`).
 8. **Format** — register fits the document type (specification and slides: short noun-style lines; reports: full sentences); numbers and dates in Vietnamese form (1.234,5; dd/mm/yyyy; no year added when the source has none); code, logs and commands in code blocks.

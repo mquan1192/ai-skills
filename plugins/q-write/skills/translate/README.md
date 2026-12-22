@@ -8,7 +8,7 @@ người dùng gõ · chạy như nhau ở `solo` và `team`
 ## 1. Skill làm gì, khi nào dùng
 
 `translate` dịch câu, thư, tin chat hoặc cả file giữa tiếng Việt, Nhật, Anh: giữ nghĩa, mức chắc chắn, mức lịch sự,
-thuật ngữ theo glossary; giữ cấu trúc, code, liên kết. Sửa câu chữ của văn bản nguồn là việc của `check`; viết mail
+thuật ngữ theo glossary; giữ cấu trúc, code, liên kết. Sửa câu chữ của văn bản nguồn là việc của `edit`; viết mail
 mới là việc của `mail`; lập bảng thuật ngữ là việc của `glossary`.
 
 **Dùng khi** cần dịch một đoạn, một thư, một file hoặc soát một bản dịch có sẵn. Ví dụ (từ
@@ -29,15 +29,18 @@ mới là việc của `mail`; lập bảng thuật ngữ là việc của `glos
 3. Dịch theo `translation-tone.md`; văn bản dài dịch 3 lượt (nháp, so nguồn, chỉnh văn).
 4. Tự soát theo `translation-check.md` § 7, chạy script kiểm, báo điểm cần xác nhận.
 
-File tham chiếu: `translation-tone.md`, `translation-check.md`, `translate-file.md` (chuyển từ `check`), `ui-text.md`
-(chữ giao diện, dấu câu tiếng Nhật). Quy tắc văn phong của từng ngôn ngữ vẫn đọc từ `check`.
+Chế độ `review` soát bản dịch có sẵn theo `translation-review.md`, không dịch lại: mỗi lỗi có vị trí, loại, cách sửa và một
+trong ba mức Critical, Major, Minor (tính theo hậu quả với người đọc); dòng đầu nói bản dịch có dùng được ngay không.
+
+File tham chiếu: `translation-tone.md`, `translation-check.md`, `translate-file.md` (chuyển từ skill cũ `check`), `translation-review.md`
+(soát bản dịch có sẵn), `ui-text.md` (chữ giao diện, dấu câu tiếng Nhật). Quy tắc văn phong của từng ngôn ngữ đọc từ `edit`.
 
 ## 3. Kiểm bằng máy
 
 `scripts/translate_check.py` (thư viện chuẩn Python, không mạng, không ghi file) so bản dịch với nguồn theo 10 luật
 T01–T10: tiêu đề, khối code, bảng, liên kết, code trong dòng (FAIL); số mục danh sách, chữ ngôn ngữ nguồn còn sót, dấu
 `[??` chưa xử lý, dấu câu nửa khổ trong tiếng Nhật, bản dịch ngắn bất thường (CHECK). Số, ngày, tên do `fact_check.py`
-của `check` kiểm; thuật ngữ do `glossary_check.py apply` của `glossary` kiểm.
+của `edit` kiểm: mã thoát 0, hoặc mỗi dòng còn lại được giải thích là giá trị bằng nhau (`1億2000万 = 120 million`); thuật ngữ do `glossary_check.py apply` của `glossary` kiểm.
 
 ## 4. Kiểm thử
 

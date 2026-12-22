@@ -9,7 +9,7 @@ the user · works the same in `solo` and `team`
 
 `translate` translates passages, mails, chat messages or whole files between Vietnamese, Japanese and English: meaning,
 certainty, politeness and glossary terms kept; structure, code and links unchanged. Editing the source wording belongs to
-`check`; writing a new mail to `mail`; building a term list to `glossary`.
+`edit`; writing a new mail to `mail`; building a term list to `glossary`.
 
 **Use it** to translate a passage, a mail or a file, or to review an existing translation. Examples (from
 `evals/translate.triggers.json`):
@@ -29,15 +29,20 @@ certainty, politeness and glossary terms kept; structure, code and links unchang
 3. Translate by `translation-tone.md`; long texts in three passes (draft, compare, polish).
 4. Self-check by `translation-check.md` § 7, run the checks, list points to confirm.
 
-Reference files: `translation-tone.md`, `translation-check.md`, `translate-file.md` (moved from `check`), `ui-text.md`
-(interface text, Japanese punctuation). The style rules of each language are still read from `check`.
+Mode `review` checks an existing translation by `translation-review.md` without retranslating: each finding has a place, a
+type, a fix and one of three severities, Critical, Major or Minor (set by the effect on the reader); the first line says
+whether the translation is usable.
+
+Reference files: `translation-tone.md`, `translation-check.md`, `translate-file.md` (moved from the old skill `check`),
+`translation-review.md` (review of an existing translation), `ui-text.md` (interface text, Japanese punctuation). The style
+rules of each language are read from `edit`.
 
 ## 3. Machine checks
 
 `scripts/translate_check.py` (Python standard library, no network, writes nothing) compares the translation with the
 source by 10 rules T01–T10: headings, code blocks, tables, links, inline code (FAIL); list items, source-language text
 left, open `[??` markers, half-width punctuation in Japanese, an unusually short target (CHECK). Numbers, dates and names
-are checked by `fact_check.py` of `check`; terms by `glossary_check.py apply` of `glossary`.
+are checked by `fact_check.py` of `edit`: exit 0, or each remaining line explained as an equal value (`1億2000万 = 120 million`); terms by `glossary_check.py apply` of `glossary`.
 
 ## 4. Tests
 

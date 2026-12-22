@@ -14,7 +14,7 @@ import unittest
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILL = os.path.join(PLUGIN, "skills", "report")
 SCRIPT = os.path.join(SKILL, "scripts", "report_lint.py")
-REFS = ["en.md", "frames.md", "ja.md", "vi.md"]
+REFS = ["en.md", "frames-project.md", "frames.md", "ja.md", "vi.md"]
 
 VI_GOOD = """# Báo cáo kết quả kiểm thử hiệu năng
 

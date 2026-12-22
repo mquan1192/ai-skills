@@ -69,7 +69,7 @@ Read the whole text once, list the problems, then fix. Register for English: `st
 2. **Actor** — active voice with the actor as subject; role names, not "you"; no vague "the system", "the tool", "AI" where a name exists.
 3. **Terms** — one English word per concept from start to end; no elegant variation; the glossary term first.
 4. **Paragraphs** — a topic sentence opens each paragraph; one topic per paragraph; the argument moves forward; the conclusion appears once; common misreadings are ruled out before the explanation.
-5. **No dramatisation** — no questions asked for effect, no suspense, no punchline ending; bold only for the conclusion or a likely misreading.
+5. **No dramatisation** — no questions asked for effect, no suspense, no punchline ending; bold only for the conclusion or a likely misreading. A story told in time order (`craft-general.md` § 3) is not suspense; it still has no question asked for effect and no punchline.
 6. **Words** — no word from the groups above that carries no information; no filler used only for tone ("crucial", "key", "deep", "optimal" without a measure).
 7. **No redundancy** — each point said once, no recap after a description, related facts combined, no sentence that only links or comments when it states no relation the reader needs (drop test: keep it if the reader would otherwise have to guess the relation; `flow-*.md`).
 8. **Format** — register fits the document type (specification and slides: short noun-style lines; reports: full sentences); code, logs and commands in code blocks.

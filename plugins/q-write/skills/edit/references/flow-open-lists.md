@@ -13,7 +13,7 @@ Các luật cắt của skill (`ai-tells-a-b.md`, `ai-tells-c-f.md`, `ng-vocab-<
 ## 1. Mở bài và báo trước
 
 - Văn bản ngắn, đọc hết trong một màn hình, không có đoạn mở riêng: câu đầu là kết luận, và mỗi sự kiện chỉ xuất hiện một lần.
-- Văn bản đứng riêng dài hơn một màn hình (báo cáo, đề xuất, tài liệu, mail mở một việc mới, ticket) mở bằng 2–4 câu theo trình tự: bối cảnh người đọc đã biết → điều làm bối cảnh đó thành vấn đề → câu hỏi văn bản trả lời → câu trả lời. Kết luận vẫn nằm trong đoạn đầu.
+- Văn bản đứng riêng dài hơn một màn hình (báo cáo, đề xuất, tài liệu, mail mở một việc mới, ticket) mở bằng 2–4 câu theo trình tự: bối cảnh người đọc đã biết → điều làm bối cảnh đó thành vấn đề → câu hỏi văn bản trả lời → câu trả lời. Kết luận vẫn nằm trong đoạn đầu. Bài kể một câu chuyện (có vấn đề, lúc bế tắc, chỗ xoay) mở theo `craft-general.md` § 3; bài đăng và bản tin khác mở bằng điều cụ thể (`document-patterns-j-r.md` mục K).
 - Chỉ dùng bối cảnh mà nguồn có. Nguồn không có bối cảnh thì mở thẳng bằng câu hỏi và câu trả lời. Không mở bằng câu nói về chính văn bản ("Báo cáo này trình bày…") hay câu chung chung ("Trong bối cảnh…").
 - Câu cuối đoạn mở gọi tên các mục sẽ theo sau. Thân bài dùng lại đúng các tên đó trong tiêu đề và câu mở mục.
 - Trả lời trong luồng, biên bản và tin chat bỏ phần bối cảnh, vì người đọc đang nắm nó.
