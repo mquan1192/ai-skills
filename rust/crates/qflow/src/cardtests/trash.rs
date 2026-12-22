@@ -1582,17 +1582,16 @@ fn one_command_at_a_time() {
         c.make(&format!("many/{i}/same.txt"), &i.to_string());
     }
     let _one = one_at_a_time();
-    let (o, _, _) = qlib::out::capture(|| {
-        std::thread::scope(|s| {
-            for i in 0..8 {
-                let c = &c;
-                s.spawn(move || {
-                    let argv = ["move", &format!("many/{i}/same.txt"), "--reason", "x"].map(str::to_owned);
-                    assert_eq!(trash::command(&argv, &c.root, &c.env()), 0);
-                });
-            }
-        });
-        0
+    // output is captured per thread
+    let o: String = std::thread::scope(|s| {
+        let each = |i: usize| {
+            let argv = ["move", &format!("many/{i}/same.txt"), "--reason", "x"].map(str::to_owned);
+            let (o, _, code) = qlib::out::capture(|| trash::command(&argv, &c.root, &c.env()));
+            assert_eq!(code, 0);
+            o
+        };
+        let all: Vec<_> = (0..8).map(|i| s.spawn(move || each(i))).collect();
+        all.into_iter().map(|t| t.join().unwrap()).collect()
     });
     assert_eq!(o.matches("Moved").count(), 8);
     let ids: std::collections::BTreeSet<&str> = o.lines().filter_map(|l| l.rsplit_once(" id ")).map(|l| l.1).collect();
