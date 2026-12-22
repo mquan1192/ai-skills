@@ -31,6 +31,15 @@ fn age(path: &Path) -> std::io::Result<Duration> {
     Ok(SystemTime::now().duration_since(at).unwrap_or_default())
 }
 
+/// Pause before the next look at a lock file that is busy.
+const BUSY_WAIT: Duration = Duration::from_millis(20);
+
+/// On Windows a file that another process is opening or deleting at this moment refuses access: "access denied" (5),
+/// "sharing violation" (32) or "lock violation" (33). It passes by itself.
+fn busy(e: &std::io::Error) -> bool {
+    e.kind() == ErrorKind::PermissionDenied || (cfg!(windows) && matches!(e.raw_os_error(), Some(32 | 33)))
+}
+
 /// One writer at a time (build, update, migrate, semantic writes, maintain). The lock file holds the process ID and time;
 /// it is removed when the value is dropped.
 #[derive(Debug)]
@@ -62,14 +71,19 @@ impl WriterLock {
                     return Ok(lock);
                 }
                 Err(e) if e.kind() == ErrorKind::AlreadyExists => {}
-                Err(e) if e.kind() == ErrorKind::PermissionDenied => {
-                    return Err(KErr::q(format!("Writer lock {LOCK} is in use; retry when the other writer ends")));
+                Err(e) if busy(&e) => {
+                    std::thread::sleep(BUSY_WAIT);
+                    continue;
                 }
                 Err(e) => return Err(e.into()),
             }
             let age = match age(&path) {
                 Ok(a) => a,
                 Err(e) if e.kind() == ErrorKind::NotFound => continue, // released meanwhile
+                Err(e) if busy(&e) => {
+                    std::thread::sleep(BUSY_WAIT);
+                    continue;
+                }
                 Err(e) => return Err(e.into()),
             };
             if age < stale {
@@ -82,7 +96,7 @@ impl WriterLock {
                 None => return Err(KErr::q(format!("Another writer is taking over a stale lock ({LOCK}); retry when it ends"))),
             }
         }
-        Err(KErr::q("Writer lock could not be taken"))
+        Err(KErr::q(format!("Writer lock {LOCK} is in use; retry when the other writer ends")))
     }
 }
 
@@ -98,7 +112,7 @@ impl Drop for WriterLock {
 fn take_over(lock: &Path, stale: Duration) -> Res<Option<bool>> {
     let guard = lock.with_file_name("writer.lock.takeover");
     if let Err(e) = create_new(&guard) {
-        if !matches!(e.kind(), ErrorKind::AlreadyExists | ErrorKind::PermissionDenied) {
+        if e.kind() != ErrorKind::AlreadyExists && !busy(&e) {
             return Err(e.into());
         }
         if age(&guard).is_ok_and(|a| a > stale) {
@@ -114,7 +128,7 @@ fn take_over(lock: &Path, stale: Duration) -> Res<Option<bool>> {
     let _ = std::fs::remove_file(&guard);
     match removed {
         Ok(r) => Ok(Some(r)),
-        Err(e) if e.kind() == ErrorKind::NotFound => Ok(Some(false)),
+        Err(e) if e.kind() == ErrorKind::NotFound || busy(&e) => Ok(Some(false)), // the caller looks again
         Err(e) => Err(e.into()),
     }
 }
