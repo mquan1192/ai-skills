@@ -4,7 +4,7 @@
 //! except `--out`. Exit 0 = no error, 1 = at least one error (or a warning with `--strict`), 2 = wrong arguments or
 //! an unreadable PATH. The Python `ast.parse` of rule QL25 is replaced by `pysyntax` (CHOICE-17).
 
-use crate::video::{dirname, join, os_error_text};
+use crate::video::{dirname, join, kept, os_error_text, save_report};
 use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Opts, Value};
@@ -136,6 +136,7 @@ const SPEC: Spec = Spec::new(
         Opt::flag("strict"),
         Opt::flag("json"),
         Opt::value("out"),
+        Opt::flag("force").help("overwrite an existing --out file"),
         Opt::value("limit").int(),
         Opt::value("max-desc").int(),
         Opt::value("desc-warn").int(),
@@ -158,6 +159,7 @@ struct Settings {
     strict: bool,
     json: bool,
     out: Option<String>,
+    force: bool,
     limit: i64,
     max_desc: i64,
     desc_warn: i64,
@@ -977,6 +979,7 @@ fn settings(a: &args::Args) -> Settings {
         strict: a.flag("strict"),
         json: a.flag("json"),
         out: a.value("out").filter(|s| !s.is_empty()).map(str::to_owned),
+        force: a.flag("force"),
         limit: a.int("limit").unwrap_or(20),
         max_desc: a.int("max-desc").unwrap_or(1024),
         desc_warn: a.int("desc-warn").unwrap_or(500),
@@ -1000,7 +1003,9 @@ fn run(o: &Settings, shown_path: &str, path: &str) -> Result<i32, Fail> {
             lines.extend(items.iter().map(line_of));
             lines.join("\n") + "\n"
         };
-        std::fs::write(out_path, body).map_err(|e| Fail::Msg(os_error_text(&e, out_path)))?;
+        save_report(out_path, &body, o.force)
+            .map_err(|e| Fail::Msg(os_error_text(&e, out_path)))?
+            .ok_or_else(|| Fail::Msg(kept(out_path)))?;
     }
     out::line(&render(&refs, &s, o, shown_path));
     Ok(i32::from(s.fail))

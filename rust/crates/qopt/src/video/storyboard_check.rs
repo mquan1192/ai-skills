@@ -37,7 +37,7 @@ pub fn statics() -> Vec<&'static StaticRe> {
 
 const SPEC: Spec = Spec::new(
     "q video storyboard-check",
-    &[Opt::value("lang").choices(&["en", "ja", "vi"]), Opt::value("target"), Opt::flag("json"), Opt::value("out"), Opt::value("limit").int()],
+    &[Opt::value("lang").choices(&["en", "ja", "vi"]), Opt::value("target"), Opt::flag("json"), Opt::value("out"), Opt::flag("force").help("overwrite an existing --out file"), Opt::value("limit").int()],
     &[Pos::one("file")],
 );
 
@@ -314,6 +314,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         summary,
         with_check: true,
         out_file: a.value("out").filter(|s| !s.is_empty()),
+        force: a.flag("force"),
         json: a.flag("json"),
         limit,
         full_list: format!("q video storyboard-check {file} --out report.txt"),

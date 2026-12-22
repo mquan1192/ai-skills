@@ -19,7 +19,7 @@ pub fn statics() -> Vec<&'static StaticRe> {
 
 const SPEC: Spec = Spec::new(
     "q video cutlist-check",
-    &[Opt::value("base-dir"), Opt::flag("json"), Opt::value("out"), Opt::value("limit").int()],
+    &[Opt::value("base-dir"), Opt::flag("json"), Opt::value("out"), Opt::flag("force").help("overwrite an existing --out file"), Opt::value("limit").int()],
     &[Pos::one("file")],
 );
 
@@ -204,6 +204,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         summary: format!("{} cut(s), {kept:.1} s kept", cuts.len()),
         with_check: false,
         out_file: a.value("out").filter(|s| !s.is_empty()),
+        force: a.flag("force"),
         json: a.flag("json"),
         limit,
         full_list: format!("q video cutlist-check {file} --out report.txt"),

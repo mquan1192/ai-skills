@@ -166,6 +166,24 @@ impl Finding {
     }
 }
 
+/// Writes an `--out` report. A file that is already there is kept unless `force` is set: `None` then, and the caller says
+/// so with [`kept`].
+pub(crate) fn save_report(path: &str, body: &str, force: bool) -> std::io::Result<Option<()>> {
+    if force {
+        return std::fs::write(path, body).map(Some);
+    }
+    match std::fs::File::create_new(path) {
+        Ok(mut f) => std::io::Write::write_all(&mut f, body.as_bytes()).map(Some),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+/// The words for a report that was not written.
+pub(crate) fn kept(path: &str) -> String {
+    format!("{path} already exists and was not changed; choose another --out, or add --force to overwrite it")
+}
+
 /// How `emit` prints (the three scripts differ only in these fields).
 pub(crate) struct Emit<'a> {
     /// `srt_check`, …
@@ -174,6 +192,8 @@ pub(crate) struct Emit<'a> {
     /// The head line counts CHECK findings (`srt_check`, `storyboard_check`).
     pub with_check: bool,
     pub out_file: Option<&'a str>,
+    /// `--force`: the report may replace a file.
+    pub force: bool,
     pub json: bool,
     pub limit: i64,
     /// The text after `full list: ` when lines were cut.
@@ -194,13 +214,20 @@ pub(crate) fn emit(e: &Emit<'_>, mut findings: Vec<Finding>) -> i32 {
     if let Some(path) = e.out_file {
         let mut body = std::iter::once(head.clone()).chain(lines.iter().cloned()).collect::<Vec<_>>().join("\n");
         body.push('\n');
-        if let Err(err) = std::fs::write(path, body.as_bytes()) {
-            out::line(&format!(
-                "{}: cannot write --out ({}); give a file in a folder that exists",
-                e.tool,
-                os_strerror(&err)
-            ));
-            return 2;
+        match save_report(path, &body, e.force) {
+            Ok(Some(())) => {}
+            Ok(None) => {
+                out::line(&format!("{}: {}", e.tool, kept(path)));
+                return 2;
+            }
+            Err(err) => {
+                out::line(&format!(
+                    "{}: cannot write --out ({}); give a file in a folder that exists",
+                    e.tool,
+                    os_strerror(&err)
+                ));
+                return 2;
+            }
         }
     }
     let shown = py_prefix(&lines, e.limit);
