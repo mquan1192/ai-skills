@@ -9,6 +9,8 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - Scan patterns with a bad and a good sample each: `unsafe` with no `// SAFETY:` line and `unwrap()` outside tests (Rust), a `go` statement with no owner in sight (Go), bare `new` / `delete` (C++).
 - New typed skill `cpp` with the topic files `cpp-core.md`, `cpp-lifetime.md`, `cpp-concurrency.md`, `cpp-perf.md`, `cpp-build.md` (sanitizers, clang-tidy, CMake), and 24 trigger cases (`evals/cpp.triggers.json`). The skill count of the plugin rises by one; `cpp` is called by command, so the always-loaded descriptions do not grow.
 - Skill `go`: four topic files (`go-core.md`, `go-concurrency.md`, `go-perf.md`, `go-project.md`) and a table "task → group → topic file".
+- Skill `rust`: topic files (`rust-ownership.md`, `rust-api.md`, `rust-errors.md`, `rust-async.md`, `rust-unsafe.md`, `rust-perf.md` and more), digests of public Rust guides in `references/guides/`, two lint files in `assets/`.
+- New skill `rattle` (beta, typed): machine check, pinned commit, a route with AnTT alone, a table of claims.
 - Skill `perf`: `references/perf-lowlevel.md`; a noise baseline and runs in turns (`q code bench pair`); a section on time that is not CPU time.
 - Skill `debug`: `references/narrowing.md` (`git bisect`, a failure that comes and goes, several parts in a chain, two machines).
 - Skill `script`: pages for Bash and PowerShell.
@@ -21,6 +23,8 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `change`: a baseline before the first edit, a search for every use of what changes, results only from a run after the last edit, hand-over to `q-review`, `q-flow` and `debug`.
 - `debug`: a cause outside the code cites `Evidence: <command> → <output>`; three fixes in a row that did not hold stop the work.
 - `script`: the finished script runs twice; the second run changes nothing.
+- `rust`: opened by Claude itself (it was typed only); its checks cover the whole workspace and download nothing.
+- `port`: works with `q code golden-diff`, without Python.
 - `go`: steps for CRLF files, `go.work`, an old toolchain, `-race` without cgo and staticcheck.
 - `change`, `debug`, `script`, `perf`, `go` and `cpp` call `q` and say what to do by hand when it is missing.
 - `THIRD-PARTY-NOTICES.md`: the plugin now holds copied and adapted third-party text (BeautifulRust, MIT); its notice is reproduced.
@@ -28,7 +32,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - Shared copies (`lib/aiskills/`): router reads the enabled plugins itself (no `--register` at session start), reminders 6 and 7 come once per write or edit (K-7), the project's `.writing-style/style.config.json` is read (K-9), 9 new doctor groups.
 
 ### Removed
-- `skills/go/references/go-patterns.md`: its content moved into the topic files.
+- `skills/go/references/go-patterns.md` and `skills/rust/references/rust-patterns.md`: their content moved into the topic files.
 
 ## [3.1.0] - 2026-12-16
 
