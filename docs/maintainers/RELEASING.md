@@ -74,7 +74,7 @@ bash tools/release/build.sh <folder outside the repository>
 3. Look into the two programs before anything else depends on them (private words, machine paths), and try them like a user (new install, upgrade from 3.1.0, rollback, blocked network, wrong SHA-256):
 
 ```bash
-cargo run --release --manifest-path rust/Cargo.toml -p qdev -- check --require-terms --no-tests --binary <folder>/q-linux-x64 --binary <folder>/q-windows-x64.exe
+cargo run --release --manifest-path rust/Cargo.toml -p qdev -- program-check <folder>/q-linux-x64 <folder>/q-windows-x64.exe
 bash tools/release/e2e.sh <folder>
 ```
 
@@ -86,7 +86,7 @@ cargo run --release --manifest-path rust/Cargo.toml -p qdev -- build-manifest --
 cargo run --release --manifest-path rust/Cargo.toml -p qdev -- check --require-terms
 ```
 
-5. Push the branch, open the PR. The workflow `release` builds both programs again from the commit; its step "SHA-256 against boot/SHA256SUMS" should say `same bytes`. A warning there means that `rust/` changed after the build (build again), or that GitHub changed the C compiler of its machines (compare with a run of the same day).
+5. Push the branch, open the PR. The workflow `release` builds both programs again from the commit; its step "SHA-256 against boot/SHA256SUMS" should say `same bytes`. A warning there means that `rust/` changed after the build (build again), or that the C compiler differs: on Linux build with the gcc of Ubuntu 24.04, on Windows take the program from CI.
 6. Run the full-history scan again ("Before pushing v2").
 7. Run the release check. It must pass before anything is published. It fails when a hash line is missing, when a hash is not the one of the file, and when a text still names another version:
 

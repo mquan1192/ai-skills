@@ -29,7 +29,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             target: x86_64-unknown-linux-musl
             file: q-linux-x64
             row: linux-x64/q
@@ -66,10 +66,9 @@ jobs:
           else echo "::warning::this build is $have, boot/SHA256SUMS says $want. Build again before the Release if rust/ changed."; fi
       - name: Private paths in the program
         run: |
-          : >"$RUNNER_TEMP/no-terms.txt"
-          export AI_SKILLS_TERMS="$RUNNER_TEMP/no-terms.txt"
-          cargo run --release --locked --manifest-path rust/Cargo.toml -p qdev -- scan-terms --binary "$RUNNER_TEMP/programs/${{ matrix.file }}"
+          cargo run --locked --manifest-path rust/Cargo.toml -p qdev -- program-check "$RUNNER_TEMP/programs/${{ matrix.file }}"
       - name: Install, upgrade, roll back
+        if: ${{ !cancelled() }}
         env:
           QKIT_E2E_NO_SANDBOX: "1"
         run: bash tools/release/e2e.sh "$RUNNER_TEMP/programs" </dev/null

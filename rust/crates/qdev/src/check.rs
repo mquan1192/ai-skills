@@ -10,7 +10,7 @@
 
 use crate::repo_lib;
 use crate::{package, scan_terms};
-use qlib::args::{Opt, Spec};
+use qlib::args::{Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::proc;
 use std::path::{Path, PathBuf};
@@ -331,6 +331,22 @@ fn zip_step(zips: &[String]) -> Outcome {
     let code = i32::from(!lines.is_empty());
     lines.push(format!("zip: {} - {} zip(s) read back", if code == 0 { "OK" } else { "FAIL" }, zips.len()));
     Outcome::new("zip", Some(code), lines.join("\n"))
+}
+
+const PROGRAM_SPEC: Spec = Spec::new(
+    "qdev program-check",
+    &[Opt::value("terms").help("private word list (default: AI_SKILLS_TERMS; without one only paths are looked for)")],
+    &[Pos::one_or_more("program").help("built program to scan for private words and machine paths")],
+);
+
+/// `qdev program-check <program>...`: the step `binary` of `qdev check` alone.
+pub fn program_main(argv: &[String]) -> Result<i32, QErr> {
+    let Some(a) = qlib::args::parse(&PROGRAM_SPEC, argv)? else { return Ok(0) };
+    let terms = a.value("terms").map(str::to_owned).or_else(|| std::env::var("AI_SKILLS_TERMS").ok());
+    let terms = terms.filter(|t| !t.is_empty()).map(PathBuf::from);
+    let step = binary_step(Path::new("."), a.pos_all("program"), terms.as_deref(), false);
+    qlib::out::line(&step.out);
+    Ok(i32::from(step.failed()))
 }
 
 /// The names of the two programs: on the Release, and in `boot/SHA256SUMS`.

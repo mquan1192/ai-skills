@@ -56,7 +56,7 @@ Two workflows are active. `.github/workflows/rust.yml` lints and tests the Rust 
 | rust | `cargo test --locked --manifest-path rust/Cargo.toml --workspace` | tests of `q` and `qdev`; left out with `--no-tests` |
 | privacy | `qdev scan-terms .` | private words, with the list outside the repository (`--terms` or `AI_SKILLS_TERMS`) |
 | hooks | - | with `--require-terms`: git hooks on and executable |
-| zip, binary, claude | - | only when asked: `--zip <file>`, `--binary <file>`, `--with-claude` |
+| zip, binary, claude | binary: `qdev program-check <file>` | only when asked: `--zip <file>`, `--binary <file>`, `--with-claude` |
 
 Before a release: `qdev check --require-terms --release` (README and rules checks strict, a release tag and both programs required, with `--binary`, and their SHA-256 compared with `boot/SHA256SUMS`). `qdev licenses --out <file>` writes the licence texts that go on the Release. Steps: `docs/maintainers/RELEASING.md`.
 

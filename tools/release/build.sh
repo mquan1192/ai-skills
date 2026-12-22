@@ -9,7 +9,8 @@
 # Three things differ from a plain `cargo build --release`:
 #   - the folders of the person who builds do not end up in the public program (path remapping);
 #   - the Windows program needs no Visual C++ runtime on the user's machine (+crt-static);
-#   - the same commit, Rust version and system give the same bytes, so that CI can confirm a hash (/Brepro).
+#   - the same commit, Rust version and C compiler give the same bytes in any folder, so that CI can confirm
+#     a hash (/Brepro). SQLite is C code: on Linux that means the gcc of Ubuntu 24.04.
 # The build output goes to CARGO_TARGET_DIR, or to rust/target.
 set -euo pipefail
 
@@ -45,6 +46,8 @@ case "$(uname -s)" in
     ;;
 esac
 
+# The registry folders must exist before their names are read, also on a machine that never built.
+cargo fetch --locked --quiet --manifest-path "$root/rust/Cargo.toml" --target "$target"
 # Longest folder last: rustc uses the last match.
 cargo_home=${CARGO_HOME:-$HOME/.cargo}
 flags+=("--remap-path-prefix=$(native "$cargo_home")=cargo")
