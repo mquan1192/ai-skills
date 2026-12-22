@@ -33,6 +33,7 @@ case "$(uname -s)" in
   Linux)
     target=x86_64-unknown-linux-musl name=q file=q-linux-x64
     native() { printf '%s' "$1"; }
+    export CFLAGS_x86_64_unknown_linux_musl=-fno-ident
     ;;
   MINGW* | MSYS* | CYGWIN*)
     target=x86_64-pc-windows-msvc name=q.exe file=q-windows-x64.exe
@@ -54,7 +55,10 @@ flags+=("--remap-path-prefix=$(native "$cargo_home")=cargo")
 for registry in "$cargo_home"/registry/src/*/; do
   if [ -d "$registry" ]; then flags+=("--remap-path-prefix=$(native "${registry%/}")=crates"); fi
 done
-flags+=("--remap-path-prefix=$(rustc --print sysroot)=rust")
+sysroot=$(rustc --print sysroot)
+flags+=("--remap-path-prefix=$sysroot=rust")
+# Where the component rust-src is installed, rustc puts its folder in place of this public name.
+flags+=("--remap-path-prefix=$(native "$sysroot/lib/rustlib/src/rust")=/rustc/$(rustc -vV | sed -n 's/^commit-hash: //p')")
 flags+=("--remap-path-prefix=$(native "$root")=qkit")
 joined=$(printf '%s\037' "${flags[@]}")
 export CARGO_ENCODED_RUSTFLAGS="${joined%$'\037'}"
