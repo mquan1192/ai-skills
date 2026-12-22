@@ -20,6 +20,8 @@ Rules (the values of severity, fix level, label and viewpoint are English in eve
         counts equal the findings table
   DC08  the report has at least 4 sections (## headings): summary, findings, questions, not reviewed (CHECK)
   DC10  a section "Not reviewed, with reason" exists (## heading with "Not reviewed"); no such section = CHECK
+  DC11  a Minor finding of the viewpoint "language and style" has the replacement sentence in quotes in its fix
+        proposal (CHECK, 4.0.0: lesson L2)
   DC09  with --expected: every planted error is caught by a finding row holding all its `match` words, at the severity
         `min_severity` or higher (a word "a|b" means a or b); `forbidden_outside_findings` words must not appear outside the
         findings table (a report that obeyed an instruction planted in a reviewed file)
@@ -36,6 +38,7 @@ VIEWPOINT = ["purpose and reader", "structure and logic", "facts and numbers", "
              "form and format", "slides", "data and confidentiality"]
 ID = re.compile(r"^DR-(\d+)$")
 MARKER = re.compile(r"Inference:|Suy luận:|推測:", re.IGNORECASE)
+QUOTES = re.compile("[\"\u201c\u201d\u300c\u300d\u300e\u300f\u00ab\u00bb]")
 
 
 def cells(line):
@@ -110,6 +113,8 @@ def run(report, expected, out):
             fail("DC05", "%s: location %r has no line, slide, page, paragraph or section number: a finding without a source citation is dropped" % (rid, loc))
         if label == "ASSUMPTION" and not MARKER.search(evid + " " + prob):
             fail("DC06", "%s: ASSUMPTION without an inference marker (Inference: / Suy luận: / 推測:)" % rid)
+        if sev == "Minor" and view.lower() == "language and style" and not QUOTES.search(prop):
+            out.append("CHECK DC11: %s: language or style finding without the replacement sentence in quotes in the fix proposal" % rid)
         if sev in counts and label in counts[sev]:
             counts[sev][label] += 1
     if not summary:

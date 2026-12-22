@@ -1,8 +1,8 @@
 Tiếng Việt · [English](README.en.md)
 
-# 🛠️ q-code: gỡ lỗi có bằng chứng, sửa nhỏ có kiểm, đo hiệu năng, Rust, Go, chuyển ngôn ngữ
+# 🛠️ q-code: gỡ lỗi có bằng chứng, sửa nhỏ có kiểm, đo hiệu năng, Rust, Go, C++, chuyển ngôn ngữ
 
-Phiên bản 3.1.0 · Apache License 2.0 · Một trong các gói độc lập của repo này; chạy riêng, không cần gói khác. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập của repo này; chạy riêng, không cần gói khác. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 > Đổi tên ở 3.0.0: `code` → `q-code`, `/code:<skill>` → `/q-code:<skill>`; bí danh tên cũ đã bỏ ở 3.1.0.
 
@@ -10,8 +10,8 @@ Phiên bản 3.1.0 · Apache License 2.0 · Một trong các gói độc lập c
 
 | Mục | Nội dung |
 |---|---|
-| Làm gì | Cho Claude bảy quy trình làm code, mỗi quy trình có script kiểm: tìm nguyên nhân lỗi, sửa nhỏ nhất, đo trước khi tối ưu, luật làm việc Rust / Go, chuyển code sang ngôn ngữ khác, script cho việc lặp lại |
-| Hợp khi | Test hỏng chưa rõ vì sao; sửa theo ticket; code chậm; dự án Rust / Go; chuyển module sang ngôn ngữ khác. Có git hay không |
+| Làm gì | Cho Claude tám quy trình làm code, phần lớn có script kiểm: tìm nguyên nhân lỗi, sửa nhỏ nhất, đo trước khi tối ưu, luật làm việc Rust / Go / C++, chuyển code sang ngôn ngữ khác, script cho việc lặp lại |
+| Hợp khi | Test hỏng chưa rõ vì sao; sửa theo ticket; code chậm; dự án Rust / Go / C++; chuyển module sang ngôn ngữ khác. Có git hay không |
 | Không hợp khi | Soát một thay đổi đã xong (`q-review` hoặc `/code-review`); đơn giản hóa code (`/simplify`); soát bảo mật (`/security-review`) |
 | Tự chạy khi | `debug`, `change` khi yêu cầu khớp mô tả; router `q-core` nhắc `/q-code:debug` khi lệnh test / build vừa lỗi và `/q-code:change` khi vừa sửa code mà chưa chạy test |
 | Ghi vào đâu | Chỉ code bạn nhờ sửa; file script (`script`), kết quả đo (`bench.py --out`), báo cáo so sánh (`golden_diff.py --report`) đều là file mới |
@@ -24,6 +24,7 @@ Phiên bản 3.1.0 · Apache License 2.0 · Một trong các gói độc lập c
 | ⏱️ `perf` (mới) | `/q-code:perf import CSV 10.000 dòng mất 4 giây` | Số trước / sau (trung vị), điểm nóng theo profiler |
 | 🦀 `rust` (mới, gõ tay) | `/q-code:rust thêm lệnh export` | `cargo fmt / check / clippy / test` theo thứ tự, offline |
 | 🐹 `go` (mới, gõ tay) | `/q-code:go sửa lỗi timeout` | `gofmt -l`, `go vet`, `go test` theo thứ tự, không tải module |
+| 🧷 `cpp` (mới, gõ tay) | `/q-code:cpp sửa cảnh báo ở parser.cpp` | Luật C++ theo chủ đề (vòng đời, đồng thời, hiệu năng); chưa có lệnh kiểm |
 | 🔁 `port` (mới, gõ tay) | `/q-code:port tools/parser.py rust` | Từng module: test hành vi ở ngôn ngữ gốc, so cùng đầu vào hai bên |
 | 📜 `script` (gõ tay) | `/q-code:script đếm đơn hàng theo trạng thái` | Script đúng hợp đồng 7 điểm, kiểm bằng máy |
 
@@ -63,8 +64,8 @@ Hai hình sinh từ spec `.json` cùng tên trong `docs/img/` bằng `q-design`.
 | Loại | Thành phần | Việc | Chi tiết |
 |---|---|---|---|
 | ⚡ Tự chạy | skill `debug`, `change`, `perf` | Gỡ lỗi bằng bằng chứng; sửa nhỏ có kiểm; đo rồi mới tối ưu | [debug](skills/debug/SKILL.md) · [change](skills/change/SKILL.md) · [perf](skills/perf/SKILL.md) |
-| ⌨️ Gọi tay | skill `rust`, `go`, `port`, `script` | Luật Rust; luật Go; chuyển ngôn ngữ; script cho việc lặp lại | [rust](skills/rust/SKILL.md) · [go](skills/go/SKILL.md) · [port](skills/port/SKILL.md) · [script](skills/script/SKILL.md) |
-| 🪝 Hook | `hooks/auto.py` | Chỉ ghi tên gói lúc mở phiên; dòng nhắc do router `q-core` | [README q-core](../q-core/README.md) |
+| ⌨️ Gọi tay | skill `rust`, `go`, `cpp`, `port`, `script` | Luật Rust; luật Go; luật C++; chuyển ngôn ngữ; script cho việc lặp lại | [rust](skills/rust/SKILL.md) · [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) · [port](skills/port/SKILL.md) · [script](skills/script/SKILL.md) |
+| 🪝 Hook | `hooks/auto.py` | Không chạy gì lúc mở phiên; dòng nhắc do router `q-core` | [README q-core](../q-core/README.md) |
 | 📜 Script | `log_tags.py`, `shortcuts.py`, `script_skeleton.py`, `check_report.py`, `bench.py`, `rust_check.py`, `go_check.py`, `golden_diff.py` | Kiểm của từng skill; chỉ thư viện chuẩn | [docs/details.md](docs/details.md) |
 
 ## 📦 Cài, kiểm, gỡ
@@ -80,7 +81,7 @@ Từ gốc repo, ngày 14/12/2026:
 - `python -I -B plugins/q-code/tests/test_part13_skills.py` → 39 test OK (bench 10, rust 6, go 6, golden 10, file skill 7).
 - `python -I -B plugins/q-code/tests/red_proof_part13.py` → `red proof part13: OK (26 mutants)`.
 - Chạy thật một lần: `go_check.py --apply` (Go 1.27.5) PASS fmt / vet / test; `rust_check.py --apply` (cargo 1.100.1) PASS fmt / check / clippy / test.
-- [ ] Việc bạn tự kiểm: mở phiên mới, gõ `/q-code:`; danh sách có 7 skill.
+- [ ] Việc bạn tự kiểm: mở phiên mới, gõ `/q-code:`; danh sách có 8 skill.
 
 ### Gỡ
 
@@ -103,7 +104,7 @@ Gói không có cấu hình riêng. Bật, tắt dòng nhắc bằng `qkit.auto.
 |---|---|
 | Luôn nạp (mô tả skill) | 455 ký tự (`debug` 247, `change` 208); 5 skill gõ tay (1.253 ký tự) không tính; trần 1.800 mỗi gói, 5.000 cả bộ |
 | Khi gọi (thân `SKILL.md`) | `debug` 4.222 · `change` 3.811 · `script` 3.798 · `port` 3.691 · `go` 3.655 · `rust` 3.629 · `perf` 3.316 byte |
-| Hook | Gói chỉ ghi tên; dòng nhắc ≤ 200 ký tự do router in |
+| Hook | Gói không chạy gì lúc mở phiên; dòng nhắc ≤ 200 ký tự do router in |
 
 ## 🔒 An toàn
 
@@ -116,6 +117,7 @@ Gói không có cấu hình riêng. Bật, tắt dòng nhắc bằng `qkit.auto.
 - `script_skeleton.py check` chỉ đọc script Python.
 - `perf` mới kiểm định dạng ca kích hoạt, chưa thử mù bằng Claude thật. Test của 4 skill mới chạy khoảng 160 giây trên Windows.
 - Gói chưa có bộ cài kiểu thư mục.
+- `cpp-qt.md`, `cpp-embedded.md`, `cpp-gpu.md` là beta: chỉ có chữ, chưa kiểm bằng công cụ.
 
 ## Chi tiết thêm
 
@@ -126,6 +128,6 @@ Nâng cấp: tên 2.x (`/code:*`) không còn gọi được từ 3.1.0. Từ 2.
 
 Kiểm thử, từ gốc repo: `python -I -B -m unittest discover -s plugins/q-code/tests`; red proof: `tests/red_proof_code_scripts.py`, `tests/red_proof_part13.py`. Ca nên gọi skill nằm trong `evals/`.
 
-Giấy phép Apache-2.0 (file `LICENSE` ở gốc repo). Skill `rust`, `go`, `perf`, `port` viết mới, không chép chữ từ nguồn ngoài.
+Giấy phép Apache-2.0 (file `LICENSE` ở gốc repo). Phần chép và phỏng theo nguồn ngoài: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 </details>

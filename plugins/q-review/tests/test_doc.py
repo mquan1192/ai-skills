@@ -389,5 +389,32 @@ class ReportCheckerTests(unittest.TestCase):
         self.assertTrue(proc.stdout.decode("utf-8").startswith("doc_scan: doc-sample.md: 9 hint(s)"))
 
 
+
+class WordingFixQuoteTests(unittest.TestCase):
+    """4.0.0 lesson L2: a language or style finding carries the replacement sentence in quotes (CHECK DC11, never a FAIL)."""
+
+    ROW = "| DR-%d | Minor | should fix | FACT | %s | doc-sample.md §2 L%d | \"is moved\" | Passive voice hides who acts. | %s |"
+
+    def run_rows(self, *rows):
+        lines = read(GOOD_REPORT).splitlines()
+        last = max(k for k, l in enumerate(lines) if re.match(r"\| DR-\d+ \|", l))
+        lines[last + 1:last + 1] = list(rows)
+        out = []
+        check_report.run("\n".join(lines) + "\n", None, out)
+        return [l for l in out if "DC11" in l]
+
+    def test_style_fix_without_quotes_is_a_check(self):
+        hits = self.run_rows(self.ROW % (90, "language and style", 15, "Reword the sentence."))
+        self.assertTrue(any(l.startswith("CHECK DC11: DR-90") for l in hits), hits)
+        self.assertFalse(any(l.startswith("FAIL") for l in hits))
+
+    def test_quoted_replacement_passes(self):
+        hits = self.run_rows(self.ROW % (91, "language and style", 16, 'Write: "The facilities team moves the desks."'))
+        self.assertFalse(any("DR-91" in l for l in hits), hits)
+
+    def test_other_viewpoints_are_not_checked(self):
+        hits = self.run_rows(self.ROW % (92, "facts and numbers", 17, "Recompute the total."))
+        self.assertFalse(any("DR-92" in l for l in hits), hits)
+
 if __name__ == "__main__":
     unittest.main()

@@ -129,9 +129,25 @@ def convert(browser, html, pdf, timeout, net_log=None):
         remove_tree(profile)
 
 
+class ArgParser(argparse.ArgumentParser):
+    """argparse that names every missing or wrong parameter on stdout as well as stderr, then exits 2 (4.0.0, L4:
+    a caller that reads only stdout still sees which parameter is missing)."""
+
+    def error(self, message):
+        if "required:" in message:
+            text = "%s: missing parameter(s): %s" % (self.prog, message.split("required:", 1)[1].strip())
+        else:
+            text = "%s: %s" % (self.prog, message)
+        text += "; usage: %s (--help for all)" % " ".join(self.format_usage().split()[1:])
+        sys.stdout.write(text + "\n")
+        sys.stdout.flush()
+        sys.stderr.write(text + "\n")
+        sys.exit(2)
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Print a local HTML report to PDF with Edge or Chrome (headless).")
-    parser.add_argument("html", help="the HTML file to print")
+    parser = ArgParser(description="Print a local HTML report to PDF with Edge or Chrome (headless).")
+    parser.add_argument("html", metavar="REPORT.html", help="the HTML file to print")
     parser.add_argument("--out", help="PDF path (default: same name, .pdf)")
     parser.add_argument("--browser", help="browser executable (default: search)")
     parser.add_argument("--timeout", type=int, default=120, help="seconds before giving up (default 120)")

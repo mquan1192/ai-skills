@@ -19,6 +19,8 @@ PLUGIN = os.path.dirname(HERE)
 
 # name, file, old text, new text, test file that must fail
 MUTANTS = [
+    # 4.0.0 R3 (P3-5b): the folder install leaves out its prompt hook when q-core is on
+    ("r3-route-with-core", "setup/install.py", "        if not router:", "        if True:", "test_install.py"),
     ("every-turn", "hooks/kb_common.py", "    if kind in kinds:\n        return False", "    if False:\n        return False",
      "test_hooks.py"),
     ("no-limit", "hooks/kb_common.py", 'return text if len(text) <= limit else text[:limit - 1].rstrip() + "…"',
@@ -29,8 +31,19 @@ MUTANTS = [
      "test_hooks.py"),
     ("fixed-vi", "hooks/kb_common.py", 'language = aconfig.resolve_language((cfg or {}).get("language"), text)',
      'language = "vi"', "test_hooks.py"),
-    ("team-writes", "hooks/kb_common.py", 'return (cfg or {}).get("mode") != "team" or is_manager(root)', "return True",
+    ("team-writes", "hooks/kb_common.py", '    if not is_manager(root):\n        return False',
+     '    if False:\n        return False', "test_hooks.py"),
+    # 4.0.0: K-1, K-4, K-5, qkb_command (P2-3)
+    ("k1-marker-dropped", "setup/install.py", "    if exists:\n        return core.read_bytes(path)",
+     "    if False:\n        return core.read_bytes(path)", "test_install.py"),
+    ("k4-update-everywhere", "setup/install.py", '            if name == "update" and mode == "team":',
+     '            if False:', "test_install.py"),
+    ("k5-any-folder", "hooks/kb_common.py", "return folder is None or in_folder(", "return True or in_folder(",
      "test_hooks.py"),
+    ("k5-prefix-match", "hooks/kb_common.py", "here.startswith(want.rstrip(os.sep) + os.sep)", "here.startswith(want)",
+     "test_hooks.py"),
+    ("qkb-cloud-path", "setup/install.py", 'return launcher if plain else "python3"', "return launcher",
+     "test_install.py"),
     ("no-dry-run", "setup/install.py", "    if not args.apply:\n        if plan.changes():",
      "    if False:\n        if plan.changes():", "test_install.py"),
     ("request-in-solo", "setup/install.py", 'SKILLS + (("request",) if mode == "team" else ())',

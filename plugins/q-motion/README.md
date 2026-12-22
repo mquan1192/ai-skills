@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-motion: hoạt hình web bằng GSAP, an toàn và kiểm được bằng máy
 
-Phiên bản 3.1.0 · Apache License 2.0 · Một trong các gói độc lập của bộ Q Kit. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Gói mới ở 3.0.0, **tắt mặc định**: bật khi cần.
+Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập của bộ Q Kit. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Gói mới ở 3.0.0, **tắt mặc định**: bật khi cần.
 
 ## 🪪 Phiếu gói
 

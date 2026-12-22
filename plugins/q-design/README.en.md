@@ -2,7 +2,7 @@
 
 # 🎨 q-design: web interfaces, printed reports, slides, charts and diagrams, with a clear method
 
-Version 3.1.0 · Apache License 2.0 · One of the independent plugins of Q Kit; it runs alone and calls no code of another plugin. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.0.0 · Apache License 2.0 · One of the independent plugins of Q Kit; it runs alone and calls no code of another plugin. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 

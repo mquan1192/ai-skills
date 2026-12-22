@@ -29,7 +29,7 @@ PARTIAL, a missing PowerShell FAILs) + every command of config gate.tests (platf
 by, at}. Exit 0 only on PASS. No test at all -> FAIL.""",
     "ticket": """ticket send|accept|done|hold|takeover <card> --as <ROLE> [--to <ROLE>] [--phase <PHASE>] [--note <t>]
        [--agent <a>] [--session <title>] [--freeze]
-Writes <cards>/<card>/handoff/H-NN.json, re-reads it, prints the 4-line bell on send (mode team). One open ticket per
+Writes <cards>/<card>/handoff/H-NN.json, re-reads it, prints the 4-line bell on send (mode multi). One open ticket per
 card; only the receiver changes a ticket. A send to REVIEW (or --freeze) freezes the manifest. REVIEW closes with
 --note PASS | FAIL | FIX-VERIFIED and only at the frozen digest (else --note 'OUTDATED ...', no verdict).
 Mode solo: --as SOLO does every step and --to may be the own role; a REVIEW verdict needs
@@ -38,7 +38,7 @@ FIXES_VERIFIED, STALE) are read; new ones are written.""",
     "intake": """intake <card>   read-only: open ticket, manifest digest vs the last frozen ticket, gate state, changed
 protected paths, the release --if-safe dry-run reasons (same check as release) and one suggested next step.""",
     "release": """release <card> --if-safe --as LEAD|SOLO [--dry-run]
-Mode team: LEAD only; mode solo: SOLO only. There is no release without --if-safe and no option that skips a check.
+Mode multi: LEAD only; mode solo: SOLO only. There is no release without --if-safe and no option that skips a check.
 Checks: REVIEW DONE with PASS / FIX-VERIFIED at the current digest (mode solo: by 'subagent:<model>'; or the
 approver's "-> waives review" line), gate receipt PASS at that digest with every test file, every gate.tests command,
 the same gate.tests list and the same release rules (policy_sha256), no other open ticket, live target unchanged since
@@ -69,10 +69,19 @@ Read-only: files changed since the card baseline that lie outside the card zones
     "outscan": """outscan <path>... [--json] [--out FILE]
 Scans output files before [DONE] / sending: secrets (the gate rules) and the private word list (outscan.words_file);
 prints file, line and code only, never the value; exit 1 on a hit (cardflow/outscan.py; see outscan --help).""",
+    "task": """task new|list|claim|renew|note|done|release|stop|cancel|takeover|status|decide|tier <ID> [options]
+The task protocol of mode multi: one folder per task under tasks.dir, one writer per file, atomic claim, write-set
+overlap refused, lease and takeover, stop / cancel orders (cardflow/tasks.py; see task --help).
+Exit code 0 done, 1 refused, 4 a STOP is pending.""",
+    "ci-check": """ci-check [options]   the CI template check of the project (cardflow/cicheck.py; see ci-check --help).""",
+    "repo-check": """repo-check [options] the repository settings check (cardflow/repocheck.py; see repo-check --help).""",
+    "autonomy": """autonomy level|write|command|merge|env [options]   read-only: go on alone (exit 0 GO) or ask the
+project owner first (exit 1 ASK), by autonomy.level (cardflow/autonomy.py; see autonomy --help).""",
 }
 
 # commands that live in their own module: main(argv, root) -> exit code
-MODULES = {"trash": "trash", "daily": "daily", "scope-check": "scope", "outscan": "outscan"}
+MODULES = {"trash": "trash", "daily": "daily", "scope-check": "scope", "outscan": "outscan", "task": "tasks",
+           "ci-check": "cicheck", "repo-check": "repocheck", "autonomy": "autonomy"}
 
 
 class Parser(argparse.ArgumentParser):

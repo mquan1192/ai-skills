@@ -28,6 +28,18 @@ Goal: find the cause of one failure with evidence, fix it with a test that prove
 
 Stop and ask the user when: the reproducer needs data or access you do not have; every hypothesis is rejected twice (say what was ruled out); the fix needs a change of design or of a public interface.
 
+## Language rules
+
+When the failing code is Rust, Go or C++, run `q code lang-detect --project <folder>` in step 1 (language, version or standard, tools found). For the hypothesis table, load the rules of the group that fits the symptom with `q code rules <lang> --group <GROUP>`: each rule names one known way to fail. When `q` is not on PATH, read the topic file of that group in the skill named below.
+
+| File | `<lang>` and skill | Group to read first, by symptom |
+|---|---|---|
+| `.rs` | `rust`, `/q-code:rust` | panic, wrong number, cast or index: `ERR` · hang, deadlock, data race: `ASYNC` · crash or damaged memory near `unsafe` or FFI: `UNSAFE` · borrow error: `OWN` |
+| `.go` | `go`, `/q-code:go` | lost or wrong error, nil, unclosed resource, shared slice or map: `CORE` · deadlock, goroutine leak, data race: `CONC` |
+| `.cpp`, `.cc`, `.cxx`, `.hpp`, `.h` of a C++ project | `cpp`, `/q-code:cpp` | crash, use after free, dangling reference: `LIFE` · wrong value from an uninitialised read, overflow, cast or index: `CORE` · data race, deadlock: `CONC` |
+
+A rule is a source of hypotheses, not a cause: rule 2 still applies, and the cause needs its evidence. A project rule wins over a pack rule. beta: until the two commands exist, read the topic file that the skill's table "Rules by task" names.
+
 ## Scanner
 
 Run Python with the first of `python`, `python3`, `py -3` that works; `<skill dir>` is this skill's folder.

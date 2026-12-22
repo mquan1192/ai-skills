@@ -9,8 +9,12 @@ Usage (dry run first; nothing is written without --apply):
   python setup/install.py --target <project> --rollback <stamp>
   python setup/install.py --target <project> --list-backups
 Options:
-  --mode solo|team   solo (default): one person, every step with the SOLO role. team: separate role sessions;
-                     the folder install copies flow-team and flow-lead only in team mode.
+  --mode solo|multi  solo (default): one person, every step with the SOLO role. multi: several sessions
+                     ("team" is accepted as the old name). 4.0.0: the team / lead skills are replaced by tasks.
+  --migrate-only     only move .workflow/workflow.config.json to schema 3 [--apply] [--backup-dir D] [--json]
+  --env local|cloud  where the project runs, written to environment.kind (4.0.0, asked once). Without --env the
+                     value in the config is kept; when the config has none, the question is printed and local is
+                     written (the schema 3 default).
   --language auto|vi|en|ja   language of the hook line, written to the config (default: kept, else auto)
   --init-data        create the card templates (<paths.cards>/_TEMPLATE/, README.md); team mode also the lead
                      folder, ROLES.md, NAMES.md, POLICY.md and role templates. An existing file is never overwritten.
@@ -20,14 +24,18 @@ Options:
                      a [DONE] / [BLOCKED] for LEAD left only in the reply text gets one reminder to send it with the
                      message tool; kept on later runs until --no-donewatch
   --agents-md        also write AGENTS.md (the card rules for other AI tools); kept until --no-agents-md
-  --folder           folder install: .claude/skills/flow-card/ (+ flow-team, flow-lead in team mode) and the
+  --folder           folder install: .claude/skills/flow-card/ (+ flow-tasks in multi mode) and the
                      context hook in .claude/settings.json; kept until --no-folder
   --adopt            take over files with the same name that the install record does not list (backed up)
 
 What it writes, all inside the project: .workflow/scripts/ (flow.py and cardflow/, Python 3.8+, standard library
 only), .workflow/workflow.config.json
 (existing values kept, missing keys added, old keys mapped and listed; the team keys of
-config/workflow.config.team.json only in team mode), .workflow/.gitignore, a short block in CLAUDE.md; with the
+config/workflow.config.team.json only in team mode), .workflow/.gitignore, the model table config/models.json at
+tiers.table (default .workflow/models.json; 4.0.0, replaced by each release), the price table config/prices.json at
+.workflow/prices.json and the agent template templates/agents/agent.example.json at .workflow/agents/agent.json (4.0.0,
+read by scripts/agents/ma_run.py; package files: a copy the user changed is kept and the new one goes to
+.workflow/pending/), a short block in CLAUDE.md; with the
 options above also the files named there. No network. Every plugin file is checked against MANIFEST.json before
 anything else. Uninstall removes what the package installed and the state it made (.workflow/local/ hook state,
 .workflow/pending/ copies, folders left empty); it keeps the user's configuration and data (KEEP_AFTER_UNINSTALL, one "Kept" line each).
@@ -50,13 +58,19 @@ sys.path.insert(0, os.path.join(ROOT, "lib"))
 
 from aiskills import config, i18n, installer_core as core  # noqa: E402
 
+sys.path.insert(0, HERE)
+import migrate_v3  # noqa: E402
+
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+from cardflow import autonomy  # noqa: E402   (environment.kind: the one environment question, design 1.7)
+
 STATE = ".workflow"
 CONFIG = STATE + "/workflow.config.json"
 SCRIPTS_DEST = STATE + "/scripts"
 HOOKS_DEST = STATE + "/hooks"
 HOOK_CMD = 'bash "$CLAUDE_PROJECT_DIR/.workflow/hooks/run-hook.sh" %s'
 CARD_SKILLS = ("card",)
-TEAM_SKILLS = ("team", "lead")
+TEAM_SKILLS = ("tasks",)        # 4.0.0: multi mode only (/flow-tasks); the old team / lead skills are gone (an update removes them)
 NAME_LINE = re.compile(r"\A(---\r?\nname:[ \t]*)([a-z0-9-]+)([ \t]*\r?\n)")
 HOOK_SCRIPTS = ("flow_context.py", "flow_clearguard.py", "flow_turnlog.py", "flow_donewatch.py")
 FRAGMENT = "templates/CLAUDE-fragment.md"
@@ -64,12 +78,18 @@ FRAGMENT_MAX = 400
 COMPACT = "templates/compact-instructions.md"
 CONFIG_EXAMPLE = "config/workflow.config.example.json"
 CONFIG_TEAM = "config/workflow.config.team.json"
+MODELS = "config/models.json"            # 4.0.0: model table of the tier picker, copied to tiers.table
+MODELS_DEST = STATE + "/models.json"
+PRICES = "config/prices.json"            # 4.0.0: price table of scripts/agents/ma_run.py estimate
+PRICES_DEST = STATE + "/prices.json"
+AGENT = "templates/agents/agent.example.json"   # 4.0.0: agent template of ma_run.py plan
+AGENT_DEST = STATE + "/agents/agent.json"
 OLD_BLOCK = "<!-- BEGIN workflow-skill-bundle -->"
 # log/turns/: the turn log holds session ids (no prompt text); kept out of git by default
 GITIGNORE = "local/\nbackup/\npending/\n*.local.json\nlog/turns/\n"
 FOLDER_MARK = ".claude/skills/flow-card/SKILL.md"
 DEFAULT_CONFIG = {
-    "schema": 2, "mode": "solo", "language": "auto", "approver": "owner", "project_name": "",
+    "schema": 3, "mode": "solo", "language": "auto", "approver": "owner", "project_name": "",
     "paths": {"cards": "docs/cards", "process_docs": "docs/process", "roles_docs": "docs/process/roles",
               "lead": "lead", "tasks": "", "scripts": SCRIPTS_DEST, "process_log": ".workflow/log",
               "trash": ".workflow/trash"},
@@ -87,6 +107,18 @@ DEFAULT_CONFIG = {
     "turnlog": {"enabled": False},
     "donewatch": {"enabled": False},
     "integrations": {"writing_style_skill": "auto", "kb": "auto"},
+    "environment": {"kind": "local"},
+    "tasks": {"dir": ".workflow/tasks", "lease_minutes": 120, "max_active_per_worker": 1, "max_active_total": 0},
+    "tiers": {"default": "opus", "table": ".workflow/models.json", "max_age_days": 30},
+    "autonomy": {"level": "standard"},
+    "report": {"max_waiting_items": 3},
+    "limits": {"start_file_kb": 10, "rules_file_kb": 25},
+    "policy_file": "",
+    "shared_paths": ["docs/process/", "docs/cards/README.md", "docs/cards/_TEMPLATE/"],
+    "shared_paths_except": ["docs/process/STATUS.md", "docs/process/PROGRESS.md", "docs/process/roles/"],
+    "write_set_templates": {},
+    "steplog": {"purge_enabled": True, "purge_days": 90},
+    "api": {"enabled": False, "key_env": "ANTHROPIC_API_KEY", "max_sessions": 1, "max_session_hours": 1},
 }
 DEFAULT_TEAM = {
     "team": {"roles": {}, "session_map_file": ".workflow/sessions.local.json", "report": {}, "sprint": {}, "docs": {},
@@ -168,7 +200,7 @@ def skill_files(mode, tmp=None):
     """Skill files of a folder install. With tmp, each SKILL.md comes from a copy in tmp whose front matter name is
     the folder name (flow-card), so the folder install keeps the /flow-card command."""
     files = []
-    for name in CARD_SKILLS + (TEAM_SKILLS if mode == "team" else ()):
+    for name in CARD_SKILLS + (TEAM_SKILLS if is_multi(mode) else ()):
         dest = ".claude/skills/" + install_name(name)
         for source, rel in tree("skills/" + name, dest):
             if tmp and rel == dest + "/SKILL.md":
@@ -190,7 +222,24 @@ def plugin_files():
         files.append((src(CONFIG_EXAMPLE), CONFIG))
     if os.path.isfile(src(CONFIG_TEAM)):
         files.append((src(CONFIG_TEAM), CONFIG))
-    return files
+    if os.path.isfile(src(MODELS)):
+        files.append((src(MODELS), MODELS_DEST))
+    return files + api_files()
+
+
+def api_files():
+    """The price table and the agent template of the API runner (scripts/agents/ma_run.py), when the package has them."""
+    return [(src(rel), dest) for rel, dest in ((PRICES, PRICES_DEST), (AGENT, AGENT_DEST)) if os.path.isfile(src(rel))]
+
+
+def models_dest(cfg):
+    """tiers.table of the config ("/" separators), the default when unset; None when it is not a plain relative path
+    (bad_paths reports it)."""
+    tiers = cfg.get("tiers") if isinstance(cfg.get("tiers"), dict) else {}
+    value = tiers.get("table")
+    if empty(value):
+        return MODELS_DEST
+    return value.replace("\\", "/").strip().strip("/") if plain_rel(value) else None
 
 
 def check_manifest(files):
@@ -237,13 +286,21 @@ def team_template():
 
 
 def config_template(mode="solo"):
-    """config/workflow.config.example.json of the plugin (solo keys only), else the built-in schema 2 defaults; in
-    team mode the team keys are added (team_template)."""
+    """config/workflow.config.example.json of the plugin (schema 3, the same keys in every mode), else the built-in
+    schema 3 defaults. Schema 3 has no "team" keys (migrate_v3)."""
     data, _err = config.read_json(src(CONFIG_EXAMPLE))
-    data = copy.deepcopy(data) if isinstance(data, dict) else copy.deepcopy(DEFAULT_CONFIG)
-    if mode == "team":
-        fill(data, team_template())
-    return data
+    return copy.deepcopy(data) if isinstance(data, dict) else copy.deepcopy(DEFAULT_CONFIG)
+
+
+def is_multi(mode):
+    """True for the several-session mode: "multi" (schema 3) or its old name "team"."""
+    return mode in ("multi", "team")
+
+
+def config_mode(raw):
+    """Mode of the project config as written (multi / solo; old "team" -> multi), None when missing or unknown.
+    The shared loader knows only solo / team, so schema 3 "multi" is read here."""
+    return migrate_v3.norm_mode(raw.get("mode")) if isinstance(raw, dict) else None
 
 
 def fill(data, base):
@@ -287,7 +344,9 @@ def map_legacy(data, template):
             data["integrations"] = integrations
             moved.append(("writing_style_skill", "integrations.writing_style_skill", value))
     team = data.get("team") if isinstance(data.get("team"), dict) else None
-    for key in team_keys(template):
+    # top-level team keys exist only in schema 1; schema 3 has its own top-level "report" (DESIGN table 4), never moved
+    schema1 = str(data.get("schema", 1)) == "1"
+    for key in (team_keys(template) if schema1 else ()):
         if key not in data:
             continue
         if team is None:
@@ -312,15 +371,32 @@ def short(value):
     return text if len(text) <= 40 else text[:39] + "…"
 
 
-def flow_config(existing, mode, language, turnlog, project_name, donewatch=False):
-    """workflow.config.json: the existing values kept (old keys mapped), missing keys added, this run's options on
-    top. Returns (data, moved)."""
+def migrate_data(existing):
+    """Schema 1 -> 2 (map_legacy) -> 3 (migrate_v3.map_v3), then the missing schema 3 keys added.
+    Returns (data, moved, dropped, unknown); existing is not changed."""
     data = copy.deepcopy(existing) if isinstance(existing, dict) else {}
-    template = config_template(mode)
+    template = config_template()
     moved = map_legacy(data, template)
+    if "mode" not in data and existing and existing.get("schema") == 1:
+        data["mode"] = "multi"                         # the old workflow bundle was for teams only
+    more, dropped, unknown = migrate_v3.map_v3(data)
     fill(data, template)
-    data["schema"] = 2
-    data["mode"] = mode
+    data["schema"] = migrate_v3.SCHEMA
+    return data, moved + more, dropped, unknown
+
+
+def env_question(env, existing):
+    """True when the environment question is still open: no --env and no environment.kind local / cloud yet."""
+    return not env and not autonomy.environment_of(existing if isinstance(existing, dict) else {})
+
+
+def flow_config(existing, mode, language, turnlog, project_name, donewatch=False, env=None):
+    """workflow.config.json: the existing values kept (old keys mapped to schema 3), missing keys added, this run's
+    options on top (env: environment.kind). Returns (data, moved, dropped, unknown)."""
+    data, moved, dropped, unknown = migrate_data(existing)
+    if env:
+        data = autonomy.with_environment(data, env)
+    data["mode"] = migrate_v3.norm_mode(mode) or "solo"
     if language:
         data["language"] = language
     if not isinstance(data.get("turnlog"), dict):
@@ -331,7 +407,7 @@ def flow_config(existing, mode, language, turnlog, project_name, donewatch=False
     data["donewatch"]["enabled"] = bool(donewatch)
     if empty(data.get("project_name")):
         data["project_name"] = project_name
-    return data, moved
+    return data, moved, dropped, unknown
 
 
 def plain_rel(value):
@@ -350,7 +426,7 @@ def init_files(target, cfg, mode):
     paths = cfg.get("paths") or {}
     p = dict((k, str(paths.get(k)).replace("\\", "/").strip().strip("/")) for k in INIT_PATH_KEYS)
     wanted = tree("templates/cards", p["cards"])
-    if mode == "team":
+    if is_multi(mode):
         wanted += tree("templates/lead", p["lead"])
         wanted += tree("templates/roles", p["roles_docs"])
         for name in ("ROLES.md", "NAMES.md", "RULES-HISTORY.md"):
@@ -369,11 +445,15 @@ def init_files(target, cfg, mode):
 
 # ---------------------------------------------------------------- package
 
-def hooks(context_hook, turnlog, donewatch=False):
+def hooks(context_hook, turnlog, donewatch=False, router=False):
+    """Hook entries of this run. router: the q-core plugin is on, so flow_context.py (UserPromptSubmit) is not
+    written (R3, 4.0.0): the router gives the context line; an earlier entry of the install record is removed.
+    The clear guard (PreToolUse) stays."""
     out = {}
     if context_hook:
-        out["UserPromptSubmit"] = [{"hooks": [{"type": "command", "command": HOOK_CMD % "flow_context.py",
-                                               "timeout": 10}]}]
+        if not router:
+            out["UserPromptSubmit"] = [{"hooks": [{"type": "command", "command": HOOK_CMD % "flow_context.py",
+                                                   "timeout": 10}]}]
         # silent unless clearguard.enabled is true in the project config (off by default)
         out["PreToolUse"] = [{"matcher": "mcp__.*clear_session",
                               "hooks": [{"type": "command", "command": HOOK_CMD % "flow_clearguard.py", "timeout": 10}]}]
@@ -385,6 +465,22 @@ def hooks(context_hook, turnlog, donewatch=False):
         out.setdefault("Stop", []).append({"hooks": [{"type": "command", "command": HOOK_CMD % "flow_donewatch.py",
                                                       "timeout": 10}]})
     return out or None
+
+
+def router_on(target):
+    """True when the q-core plugin is on for this project (R3, 4.0.0): enabledPlugins of the user, project and
+    local settings, far to near, the nearest scope that names q-core decides (as auto.enabled_plugins, R1). The
+    router then gives the context line, so a folder install leaves out its own UserPromptSubmit hook."""
+    home = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+    on = False
+    for path in (os.path.join(home, "settings.json"), os.path.join(target, ".claude", "settings.json"),
+                 os.path.join(target, ".claude", "settings.local.json")):
+        data, _why = config.read_json(path)
+        enabled = data.get("enabledPlugins") if isinstance(data, dict) else None
+        for key, value in (enabled.items() if isinstance(enabled, dict) else ()):
+            if str(key).split("@")[0] == "q-core" and isinstance(value, bool):
+                on = value
+    return on
 
 
 def v1_script_names():
@@ -418,7 +514,7 @@ def read_compact(mode):
     the part between <!-- <mode> --> and <!-- /<mode> -->."""
     with open(src(COMPACT), encoding="utf-8") as handle:
         text = handle.read()
-    want = "team" if mode == "team" else "solo"
+    want = "team" if is_multi(mode) else "solo"
     start, end = "<!-- %s -->" % want, "<!-- /%s -->" % want
     if start not in text or end not in text:
         raise ValueError("%s: no %s part" % (COMPACT, want))
@@ -488,11 +584,16 @@ def build_package(args, target, tmp, mode, language, folder, turnlog, agents, fr
         files.append((path, dest))
 
     project_name = os.path.basename(os.path.normpath(target)) or "project"
-    cfg, moved = flow_config(raw, mode, language, turnlog, project_name, donewatch)
+    cfg, moved, dropped, unknown = flow_config(raw, mode, language, turnlog, project_name, donewatch,
+                                               getattr(args, "env", None))
     if isinstance(cfg.get("context"), dict):
         cfg["context"]["compact_instructions"] = bool(compact)
     generated(CONFIG, json.dumps(cfg, ensure_ascii=False, indent=2) + "\n")
     generated(STATE + "/.gitignore", GITIGNORE)
+    table = models_dest(cfg)
+    if table and os.path.isfile(src(MODELS)):          # the release's table; a newer release brings a newer one
+        files.append((src(MODELS), table))
+    files += api_files()
     if folder:
         files += skill_files(mode, tmp)
     if agents:
@@ -502,8 +603,8 @@ def build_package(args, target, tmp, mode, language, folder, turnlog, agents, fr
         init, kept = init_files(target, cfg, mode)
         files += init
     pkg = core.Package(name=info["name"], version=info["version"], state_dir=STATE, files=files,
-                       hooks=hooks(folder, turnlog, donewatch), owned_scripts=owned_scripts(), blocks=[("CLAUDE.md", block_text(fragment, mode, compact))])
-    return pkg, cfg, moved, set(d for _s, d in init), kept
+                       hooks=hooks(folder, turnlog, donewatch, folder and router_on(target)), owned_scripts=owned_scripts(), blocks=[("CLAUDE.md", block_text(fragment, mode, compact))])
+    return pkg, cfg, (moved, dropped, unknown), set(d for _s, d in init), kept
 
 
 def keep_user_files(plan, init_dests=()):
@@ -651,6 +752,8 @@ def bad_paths(cfg):
     for key in INIT_PATH_KEYS + ("process_log",):
         if not plain_rel(paths.get(key)):
             return "paths." + key, str(paths.get(key))
+    if models_dest(cfg) is None:
+        return "tiers.table", str(cfg["tiers"].get("table"))
     return None
 
 
@@ -658,7 +761,7 @@ def parse(argv):
     p = argparse.ArgumentParser(description="flow package installer (dry run unless --apply)")
     p.add_argument("--target", required=True)
     p.add_argument("--apply", action="store_true")
-    p.add_argument("--mode", choices=config.MODES)
+    p.add_argument("--mode", choices=("solo", "multi", "team"), help="team = old name of multi")
     p.add_argument("--language", choices=("auto", "vi", "en", "ja"))
     p.add_argument("--init-data", action="store_true")
     for name in ("turnlog", "donewatch", "agents-md", "folder"):
@@ -673,13 +776,101 @@ def parse(argv):
     p.add_argument("--uninstall", action="store_true")
     p.add_argument("--rollback", metavar="STAMP")
     p.add_argument("--list-backups", action="store_true")
-    return p.parse_args(argv)
+    p.add_argument("--migrate-only", dest="migrate_only", action="store_true",
+                   help="only move .workflow/workflow.config.json to schema 3 (dry run unless --apply)")
+    p.add_argument("--backup-dir", dest="backup_dir", help="with --migrate-only --apply: where the old file is copied")
+    p.add_argument("--json", action="store_true", help="with --migrate-only: one JSON object on stdout")
+    p.add_argument("--env", choices=autonomy.KINDS, help="where the project runs: environment.kind (asked once)")
+    args = p.parse_args(argv)
+    if (args.backup_dir or args.json) and not args.migrate_only:
+        p.error("--backup-dir and --json need --migrate-only")
+    return args
+
+
+def migrate_only(args):
+    """--migrate-only: schema 1 / 2 / 3 config -> schema 3, nothing else touched. The old file is copied byte for
+    byte into the backup folder before it is replaced. Exit 0 done, nothing to do or no config file; 1 refused
+    (unreadable JSON, unknown schema or mode), nothing written. The last stdout line is the summary line."""
+    target = os.path.abspath(args.target)
+    path = os.path.join(target, *CONFIG.split("/"))
+    out = {"status": "ok", "config": CONFIG, "from_schema": None, "to_schema": migrate_v3.SCHEMA, "changed": False,
+           "moved": [], "dropped": [], "unknown": [], "backup": None, "applied": False,
+           "environment": None, "env_question": None}
+
+    def done(code, reason=None):
+        if reason:
+            out["status"], out["reason"] = "refused", reason
+        if args.json:
+            print(json.dumps(out, ensure_ascii=False))
+        else:
+            if reason:
+                print("migrate-only: REFUSED - %s" % reason)
+                return code
+            for old, new, value in out["moved"]:
+                print("  moved   %s -> %s = %s" % (old, new, value))
+            for old, value in out["dropped"]:
+                print("  dropped %s = %s" % (old, value))
+            for key in out["unknown"]:
+                print("  WARN unknown key %s (kept)" % key)
+            if out["env_question"]:
+                print(out["env_question"])
+            state = ("written, backup %s" % out["backup"]) if out["applied"] else (
+                "dry run (add --apply)" if out["changed"] else "nothing to change")
+            print("migrate-only: OK - schema %s -> %s - %d moved - %d dropped - %d unknown - %s" % (
+                out["from_schema"], out["to_schema"], len(out["moved"]), len(out["dropped"]),
+                len(out["unknown"]), state))
+        return code
+
+    if not os.path.isfile(path):                      # nothing to move: not an error (qkit_setup contract)
+        out["status"] = "absent"
+        if args.json:
+            print(json.dumps(out, ensure_ascii=False))
+        else:
+            print("migrate-only: OK - no %s - nothing to change" % CONFIG)
+        return 0
+    raw, err = config.read_json(path)
+    if err:
+        return done(1, err)
+    schema = raw.get("schema", 1)
+    out["from_schema"] = schema
+    if str(schema) not in ("1", "2", "3"):
+        return done(1, "unknown schema %r" % (schema,))
+    data, moved, dropped, unknown = migrate_data(raw)
+    if args.env:
+        data = autonomy.with_environment(data, args.env)
+    out["environment"] = autonomy.environment_of(data) or None
+    if env_question(args.env, raw):
+        out["env_question"] = autonomy.ENV_QUESTION
+    if raw.get("mode") is not None and migrate_v3.norm_mode(raw.get("mode")) is None:
+        return done(1, "unknown mode %r" % (raw.get("mode"),))
+    out["moved"] = [list(m) for m in moved]
+    out["dropped"] = [list(d) for d in dropped]
+    out["unknown"] = unknown
+    text = migrate_v3.dump(data)
+    with open(path, "rb") as handle:
+        before = handle.read()
+    out["changed"] = data != raw
+    if out["changed"] and args.apply:
+        folder = os.path.abspath(args.backup_dir) if args.backup_dir else os.path.join(
+            target, STATE, core.BACKUP, migrate_v3.stamp())
+        out["backup"] = migrate_v3.backup_file(path, folder)
+        with open(out["backup"], "rb") as handle:
+            if handle.read() != before:
+                return done(1, "backup copy differs from %s" % CONFIG)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+        os.replace(tmp, path)
+        out["applied"] = True
+    return done(0)
 
 
 def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     args = parse(argv)
+    if args.migrate_only:
+        return migrate_only(args)
     target = os.path.abspath(args.target)
     cfg = config.load(target, CONFIG)
     language = args.language or (cfg.get("language") if cfg.sources.get("language") != "default" else None)
@@ -721,15 +912,15 @@ def main(argv=None):
             print(strings.t("flow.install.fragment_long", count=len(fragment), limit=FRAGMENT_MAX))
             return 2
         raw, _err = config.read_json(os.path.join(target, *CONFIG.split("/")))
-        mode = args.mode or cfg["mode"]
+        mode = migrate_v3.norm_mode(args.mode) or config_mode(raw) or "solo"
         v1_team = (not args.mode and isinstance(raw, dict) and raw.get("schema") == 1 and "mode" not in raw
                    and cfg.sources.get("mode") == "default")
         if v1_team:
-            mode = "team"                              # the old workflow bundle was for teams only
+            mode = "multi"                             # the old workflow bundle was for teams only
         folder, turnlog, agents = choices(args, raw, target)
         tmp = tempfile.mkdtemp(prefix="flow-install-")
         try:
-            pkg, new_cfg, moved, init_dests, init_kept = build_package(
+            pkg, new_cfg, (moved, dropped, unknown), init_dests, init_kept = build_package(
                 args, target, tmp, mode, language, folder, turnlog, agents, fragment, raw, compact_choice(args, raw))
             print(strings.t("flow.install.title", version=pkg.version, target=target))
             wrong = bad_paths(new_cfg)
@@ -741,11 +932,17 @@ def main(argv=None):
                 print(strings.t("flow.install.manifest_bad", count=len(bad), path=bad[0]))
                 return 2
             print(strings.t("flow.install.mode", mode=mode, language=new_cfg.get("language")))
+            if env_question(args.env, raw):
+                print(autonomy.ENV_QUESTION)
             print(strings.t("flow.install.kind_folder" if folder else "flow.install.kind_plugin"))
             if v1_team:
                 moved.insert(0, ("schema 1", "mode", mode))
             for old_key, new_key, value in moved:
                 print(strings.t("flow.install.legacy_key", old=old_key, new=new_key, value=value))
+            for old_key, value in dropped:
+                print("  dropped %s = %s" % (old_key, value))
+            for key in unknown:
+                print("  WARN unknown key %s (kept)" % key)
             if init_kept:
                 print(strings.t("flow.install.init_kept", count=len(init_kept), path=init_kept[0]))
             claude_md = os.path.join(target, "CLAUDE.md")
@@ -773,7 +970,7 @@ def run(args, plan, strings, next_key):
         if plan.changes():
             print(strings.t("plan.dry_run"))
         return 0
-    if not plan.changes():
+    if not plan.changes() and not plan.pending:   # 4.0.0: a run that only keeps an edited file still writes pending/
         return 0
     try:
         stamp = core.apply(plan)

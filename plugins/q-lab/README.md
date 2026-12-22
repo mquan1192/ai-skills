@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-lab: xưởng làm skill, để tạo, soát, thử, nhận nguồn ngoài và đóng gói một skill hoặc plugin
 
-Phiên bản 3.1.0 · Apache License 2.0 · Một trong các gói độc lập của bộ Q Kit. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập của bộ Q Kit. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
@@ -23,7 +23,7 @@ Phiên bản 3.1.0 · Apache License 2.0 · Một trong các gói độc lập c
 | `/q-lab:lint plugins/q-lab` | Soát chỉ đọc skill và plugin | `skill_lint: OK (0 error(s), 0 warning(s) in 5 skill(s); descriptions the model may call: 0 characters)` |
 | `/q-lab:eval plan plugins/q-lab --lang en --skill lint` | Liệt kê lệnh `claude -p` và ước tính chi phí, chưa chạy | `plan: 8 case(s) x 3 run(s) = 24 claude run(s); about 600,000 input tokens at 25000 per run (estimate; measure one run first)` |
 | `/q-lab:import scan nguon.zip` | Quét 5 loại rủi ro và giấy phép của nguồn ngoài, không giải nén, không chạy | `import_source: REVIEW (nguon: 18 file(s); HIGH 0, MEDIUM 1, LOW 0; licence: Apache-2.0 = permissive)` |
-| `/q-lab:pack build plugins/q-lab` | Kiểm 5 điều kiện rồi nói sẽ ghi zip nào, chưa ghi | `pack_plugin: DRY RUN (nothing written) dist/q-lab-v3.1.0.zip (… file(s), … bytes, SHA-256 …, new)` |
+| `/q-lab:pack build plugins/q-lab` | Kiểm 5 điều kiện rồi nói sẽ ghi zip nào, chưa ghi | `pack_plugin: DRY RUN (nothing written) dist/q-lab-v4.0.0.zip (… file(s), … bytes, SHA-256 …, new)` |
 
 ## 🔬 Bên trong chạy thế nào
 

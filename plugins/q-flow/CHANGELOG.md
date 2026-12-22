@@ -2,6 +2,29 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.0.0] - 2026-12-18
+
+### Added
+- Skill `tasks` (manual, `/q-flow:tasks`; folder install `flow-tasks`) for mode `multi`: task folders `.workflow/tasks/<ID>/`, one writer per file, atomic claim, overlapping write sets refused, lease and claim token, stop / cancel, takeover. Commands `flow.py task new|list|claim|renew|note|done|release|stop|cancel|takeover|status|decide|tier`.
+- Tier picker (`scripts/cardflow/tiers.py`, `config/models.json`), model log `.workflow/log/models.jsonl`.
+- Autonomy levels `standard` / `cautious`, `flow.py autonomy level|write|command|merge|env`; decision table `flow.py task decide <ID> [CHOICE-n accept|reject]`.
+- Optional, paid: `scripts/agents/ma_run.py plan|estimate|run` (API Managed Agents, one task per session, spending limit, masked output; no real run yet), `config/prices.json`, `templates/agents/agent.example.json`.
+- CI: `templates/ci/qkit-check.yml.example`, `flow.py ci-check`, `flow.py repo-check`.
+- `setup/install.py --env local|cloud` writes `environment.kind` (asks once and writes `local` when missing); `--migrate-only` converts the configuration only.
+
+### Changed
+- Bundle version 4.0.0.
+- **[BREAKING]** Configuration schema 3: mode `team` becomes `multi`; `team.*` keys move up or are dropped, `models.*` replaced by `tiers.*`, `team.stale.accepted_hours` → `tasks.lease_minutes`. `setup/install.py` converts (schema 1 → 2 → 3) and logs dropped keys; `core.py` still reads schema 2 with a `NOTE`. `context.warn_tokens` is the only clear threshold.
+- Hooks: `flow_common.py`, `flow_context.py`, `flow_donewatch.py` treat `multi` like `team`. `--donewatch` with schema 3 knows only the role name `LEAD`. The folder install does not write `flow_context.py` when `q-core` is enabled.
+- The installer copies `models.json`, `prices.json`, `agents/agent.json` into `.workflow/`.
+- Skill `card`: mode `multi`; LEAD, BUILD, REVIEW … are step labels of the card scripts.
+
+### Fixed
+- Installer: when the only change was a file the user had edited, the new copy announced in `.workflow/pending/` was not written; now it is.
+
+### Removed
+- **[BREAKING]** Skills `team` and `lead` and their trigger cases (`evals/team.triggers.json`, `lead.triggers.json`); no redirect skill.
+
 ## [3.1.0] - 2026-12-16
 
 ### Changed

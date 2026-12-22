@@ -24,18 +24,33 @@ Checks:
               D4 a hook script of a plugin also registered in a settings file while that plugin is enabled.
               D5 one hook registered twice: the same script with the same arguments for the same event, in two
               places (two settings files, two hooks.json of enabled plugins, or a settings file and a hooks.json);
-              D6 a 2.2.0 reminder hook (flow_context.py, kb_route.py, style_remind.py) still registered next to
-              auto.py, which took over its reminders in 2.3. A script that already has a D4 line gets no D5 / D6.
+              D6 a reminder hook of a folder install (flow_context.py, kb_route.py, style_remind.py) registered next
+              to auto.py, which gives the same reminders since 2.3: each comes twice. One line for all such scripts,
+              with the version of the folder install when the install record names it (4.0.0: never "2.2.0" for a
+              3.x hook); the line points to qkit_setup.py plan --way plugin|folder. A script that already has a D4
+              line gets no D5 / D6.
               D7 (3.1.0) plugins of both marketplaces enabled: a <plugin>@ai-skills key next to a <plugin>@qkit key
               (the 2.x names or the 3.0 alias next to Q Kit): skills and reminders may run twice. The line points to
-              tools/install/upgrade.ps1, then to switching the old keys off; never to removing a marketplace.
+              tools/install/qkit_setup.py plan, then to switching the old keys off; never to removing a marketplace.
               Redirect skills under old names are INFO: they stay on purpose until "remove_in".
+  team-old    (4.0.0) the skill folders team / lead (also flow-team, flow-lead) of the old role protocol, a
+              workflow.config.json with mode "team" or a team.* group that the installer has not moved yet
+  schema      (4.0.0) .workflow/workflow.config.json has schema 3
+  env         (4.0.0) environment.kind is local or cloud (the installer asks once)
+  models      (4.0.0) the model table (tiers.table) is readable and its checked_at is not older than
+              tiers.max_age_days (30); read-only, no network
+  tasks       (4.0.0) task folders (tasks.dir): a file over limits.start_file_kb, an open or expired task that has
+              waited over 7 days
+  runtime     (4.0.0) a Python 3.8+ that the hooks can start (python3, python, py -3, or $AI_SKILLS_PYTHON); bash
+              on Windows (the hooks run through bash run-hook.sh)
+  mkt-path    (4.0.0) every directory / file marketplace path in the settings files exists on this machine
+  qkb-cmd     (4.0.0) the first word of qkb_command in kb.config.json runs here, and the engine script it names exists
   auto        the auto reminders of 2.3 (auto.py): a switch file qkit.auto.json (user: <claude home>, project:
               .claude/) that is not valid JSON or holds a key auto.py does not know (WARN: a broken file counts as
               all on); a presence mark in the state file (<claude home>/qkit/state/) that names a plugin folder
               which is gone (WARN: auto.py then names skills of a plugin that is not there)
-  router      3.0: q-core runs auto.py for every event, the other plugins only record themselves at SessionStart
-              (--register). WARN: a reminder plugin is enabled but q-core is not (no reminder lines); hooks.json
+  router      3.0: q-core runs auto.py for every event; 4.0: it reads the plugins that are on from the settings and the
+              install records (3.x plugins recorded themselves with --register). WARN: a reminder plugin is enabled but q-core is not (no reminder lines); hooks.json
               of q-core does not run auto.py --plugin q-core on one of the four events; an enabled plugin still runs
               auto.py on UserPromptSubmit / PostToolUse / PostToolUseFailure (2.x layout: one more process per
               event). FAIL: auto.py selftest (a hook run in a temporary state folder) does not pass.
@@ -220,18 +235,25 @@ def settings_files(root):
 
 
 def present_plugins(root, couplings):
-    """{plugin name: how it was found} from enabledPlugins, folder installs and install records."""
+    """{plugin name: how it was found} from enabledPlugins, folder installs and install records. enabledPlugins is
+    read far to near (user, project, local): the nearest scope that names a plugin decides, so false in the project
+    wins over true for the user, as in auto.enabled_plugins (R1, 4.0.0)."""
     out = {}
     plugins = couplings.get("plugins") or {}
-    for path in settings_files(root):
+    state = {}
+    project, local, user = settings_files(root)
+    for path in (user, project, local):
         data = read_json(path)
         enabled = data.get("enabledPlugins") if isinstance(data, dict) else None
         if not isinstance(enabled, dict):
             continue
         for key, on in enabled.items():
             name = str(key).split("@")[0]
-            if on is True and name in plugins:
-                out.setdefault(name, "plugin enabled")
+            if isinstance(on, bool) and name in plugins:
+                state[name] = on
+    for name in sorted(state):
+        if state[name]:
+            out[name] = "plugin enabled"
     for name, info in plugins.items():
         for folder in info.get("skills") or []:
             if os.path.isfile(os.path.join(root, ".claude", "skills", folder, "SKILL.md")):
@@ -358,9 +380,10 @@ def script_call(command):
     return m.group(1), " ".join(m.group(2).replace('"', " ").replace("'", " ").split())
 
 
-def twice_rows(registered, skip=()):
+def twice_rows(registered, skip=(), versions=None):
     """D5 and D6 from [(where, event, command)] of the settings files and the enabled plugins; scripts in skip
-    already have their D4 line (a plugin hook also in a settings file) and get no second one."""
+    already have their D4 line (a plugin hook also in a settings file) and get no second one. versions
+    {script: version of the folder install that registers it} comes from the install records (D6 text only)."""
     rows = []
     seen = {}
     for where, event, command in registered:
@@ -375,11 +398,30 @@ def twice_rows(registered, skip=()):
     if any(script == AUTO_SCRIPT for _e, script, _a in seen):
         old = sorted(set((script, where) for (_e, script, _a), wheres in seen.items() if script in OLD_REMINDERS
                          for where in wheres))
-        for script in sorted(set(s for s, _w in old)):
-            rows.append(("WARN", "dup", "D6 2.2.0 hook %s still registered next to auto.py (%s): auto.py gives its "
-                                        "reminders since 2.3, so each one comes twice; remove that line, or update the "
-                                        "plugin to 2.3" % (script, names(w for s, w in old if s == script))))
+        scripts = sorted(set(s for s, _w in old))
+        if scripts:
+            versions = versions or {}
+            label = ", ".join("%s (folder install %s)" % (s, versions[s]) if versions.get(s) else s for s in scripts)
+            rows.append(("WARN", "dup", "D6 reminder hook%s %s %s registered next to auto.py (%s): auto.py gives the same "
+                                        "reminders since 2.3, so each one comes twice. Keep one way: python3 "
+                                        "tools/install/qkit_setup.py plan --target . --way plugin (drops the folder hooks) or "
+                                        "--way folder (switches the plugin keys off), or remove those lines by hand"
+                         % ("s" if len(scripts) > 1 else "", label, "is" if len(scripts) == 1 else "are",
+                            names(set(w for _s, w in old)))))
     return rows
+
+
+def folder_versions(root, couplings):
+    """{hook script: version in the install record of the state folder of the plugin that owns it}."""
+    out = {}
+    by_state = dict((state, rec) for state, rec in records(root, couplings.get("state_dirs") or []) if rec)
+    for info in (couplings.get("plugins") or {}).values():
+        rec = by_state.get(info.get("state"))
+        version = rec.get("version") if rec else None
+        for script in info.get("hooks") or []:
+            if isinstance(version, str) and version:
+                out[script] = version
+    return out
 
 
 def dup_rows(root, couplings, plugin=None):
@@ -440,7 +482,7 @@ def dup_rows(root, couplings, plugin=None):
                 rows.append(("WARN", "dup", "D4 %s runs twice: plugin %s registers it and so does %s; remove that "
                                             "line (or keep the folder install and disable the plugin)"
                              % (script, name, names(where))))
-    rows.extend(twice_rows(commands + plugin_hooks(plugin, enabled), d4))
+    rows.extend(twice_rows(commands + plugin_hooks(plugin, enabled), d4, folder_versions(root, couplings)))
     rows.extend(market_rows(root))
     if not any(r[0] == "WARN" for r in rows):
         rows.insert(0, ("OK", "dup", "no skill or hook installed twice"))
@@ -464,8 +506,8 @@ def market_rows(root):
     if not (old and new):
         return []
     return [("WARN", "dup", "D7 plugins of both marketplaces are enabled: %s next to %d %s key(s); skills and reminders "
-                            "may run twice. Run tools/install/upgrade.ps1 -Target <project> of the Q Kit folder (a dry run; "
-                            "-Apply writes, with a backup). If it stops or has nothing to do, set the @%s key(s) above to "
+                            "may run twice. Run python3 tools/install/qkit_setup.py plan --target <project> of the Q Kit folder (a dry "
+                            "run; apply writes, with a backup). If it stops or has nothing to do, set the @%s key(s) above to "
                             "false in the files named. Do not remove a marketplace by hand: that deletes the options and "
                             "data of its plugins in every project"
              % (", ".join(sorted(old)), len(new), "@" + NEW_MARKET, OLD_MARKET))]
@@ -595,7 +637,7 @@ def router_rows(root, plugin=None):
         finally:
             sys.path.pop(0)
     if ok and not [r for r in rows if r[0] == "WARN"]:
-        rows.insert(0, ("OK", "router", "%s decides the reminder lines; the other plugins only record themselves"
+        rows.insert(0, ("OK", "router", "%s decides the reminder lines; it reads the plugins that are on from the settings"
                                         % router if router in enabled or folder else
                         "no reminder plugin enabled here; nothing to route"))
     return rows
@@ -649,6 +691,269 @@ def rename_rows(root):
     return rows
 
 
+# ---------------------------------------------------------------- 4.0.0 checks (read-only)
+
+WORKFLOW_CONFIG = ".workflow/workflow.config.json"
+OLD_TEAM_SKILLS = ("team", "lead", "flow-team", "flow-lead")     # folders of the old role protocol
+SCHEMA = 3
+MAX_WAITING_DAYS = 7
+DEFAULT_START_KB = 10
+DEFAULT_TASKS_DIR = ".workflow/tasks"
+DEFAULT_MODELS = ".workflow/models.json"
+DEFAULT_MAX_AGE = 30
+FIX_CONFIG = "python3 tools/install/qkit_setup.py config --target . (dry run), then --apply"
+
+
+def workflow_config(root):
+    """The parsed workflow.config.json, or None when the file is absent or not a JSON object."""
+    path = os.path.join(root, *WORKFLOW_CONFIG.split("/"))
+    if not os.path.isfile(path) or os.path.islink(path):
+        return None
+    data = read_json(path)
+    return data if isinstance(data, dict) else None
+
+
+def inside(root, rel, default):
+    """A project-relative path from a config value; absolute, escaping or non-string values fall back to default."""
+    if isinstance(rel, str) and rel and not os.path.isabs(rel) and ".." not in rel.replace("\\", "/").split("/"):
+        return os.path.join(root, *rel.replace("\\", "/").split("/"))
+    return os.path.join(root, *default.split("/"))
+
+
+def number(value, default):
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0 else default
+
+
+def get_in(cfg, *keys):
+    for key in keys:
+        cfg = cfg.get(key) if isinstance(cfg, dict) else None
+    return cfg
+
+
+def parse_time(text):
+    """Seconds since the epoch (UTC) of an ISO date or date-time string, or None."""
+    import calendar
+    if not isinstance(text, str) or len(text) < 10:
+        return None
+    for fmt, size in (("%Y-%m-%dT%H:%M:%S", 19), ("%Y-%m-%d %H:%M:%S", 19), ("%Y-%m-%d", 10)):
+        try:
+            return calendar.timegm(time.strptime(text[:size], fmt))
+        except ValueError:
+            continue
+    return None
+
+
+def team_old_rows(root, cfg):
+    """Kiểm 1: nothing of the old role protocol (skills team / lead, mode team, team.* group) is left."""
+    found = [".claude/skills/%s/" % n for n in OLD_TEAM_SKILLS
+             if os.path.isfile(os.path.join(root, ".claude", "skills", n, "SKILL.md"))]
+    if cfg is not None:
+        if cfg.get("mode") == "team":
+            found.append("%s: mode team" % WORKFLOW_CONFIG)
+        if isinstance(cfg.get("team"), dict):
+            found.append("%s: team.* group" % WORKFLOW_CONFIG)
+    if found:
+        return [("WARN", "team-old", "the old role protocol is still there: %s; 4.0.0 replaces it with the tasks "
+                                     "protocol: run %s (the old values stay in the backup)" % (names(found), FIX_CONFIG))]
+    return [("OK", "team-old", "no team / lead skill folder, no mode team or team.* group")]
+
+
+def schema_rows(cfg):
+    """Kiểm 2 and the environment key: schema 3, environment.kind set."""
+    if cfg is None:
+        return [("OK", "schema", "%s: not present or not a JSON object (checked by config)" % WORKFLOW_CONFIG)]
+    rows = []
+    have = cfg.get("schema")
+    if have == SCHEMA:
+        rows.append(("OK", "schema", "%s has schema %d" % (WORKFLOW_CONFIG, SCHEMA)))
+    else:
+        rows.append(("WARN", "schema", "%s has schema %s, 4.0.0 uses %d: run %s"
+                     % (WORKFLOW_CONFIG, have if have is not None else "(none)", SCHEMA, FIX_CONFIG)))
+        return rows
+    kind = get_in(cfg, "environment", "kind")
+    if kind in ("local", "cloud"):
+        rows.append(("OK", "env", "environment.kind is %s" % kind))
+    else:
+        rows.append(("WARN", "env", "environment.kind is not set to local or cloud (the installer asks once): run %s, "
+                                    "or set it by hand" % FIX_CONFIG))
+    return rows
+
+
+def models_rows(root, cfg, now):
+    """Kiểm 5: the model table exists and is not older than tiers.max_age_days (no network, no update)."""
+    if cfg is None or cfg.get("schema") != SCHEMA:
+        return []
+    rel = inside(root, get_in(cfg, "tiers", "table"), DEFAULT_MODELS)
+    limit = number(get_in(cfg, "tiers", "max_age_days"), DEFAULT_MAX_AGE)
+    shown = short(root, rel)
+    if not os.path.isfile(rel):
+        return [("WARN", "models", "model table %s not found: copy config/models.json of the plugin there, or run %s"
+                 % (shown, FIX_CONFIG))]
+    data = read_json(rel)
+    stamp = parse_time(data.get("checked_at")) if isinstance(data, dict) else None
+    if stamp is None:
+        return [("WARN", "models", "model table %s has no readable checked_at (YYYY-MM-DD): the tier picker cannot say "
+                                   "how old it is" % shown)]
+    age = int((now - stamp) // 86400)
+    if age > limit:
+        return [("WARN", "models", "model table %s was checked %d days ago (limit %d): copy the table of the newest "
+                                   "Q Kit release over it; nothing is fetched from the network"
+                 % (shown, age, int(limit)))]
+    return [("OK", "models", "model table %s checked %d day(s) ago (limit %d)" % (shown, max(age, 0), int(limit)))]
+
+
+def task_rows(root, cfg, now):
+    """Kiểm 7: files of the task folders over limits.start_file_kb; open or expired tasks waiting over 7 days."""
+    if cfg is None or cfg.get("schema") != SCHEMA:
+        return []
+    folder = inside(root, get_in(cfg, "tasks", "dir"), DEFAULT_TASKS_DIR)
+    if not os.path.isdir(folder) or os.path.islink(folder):
+        return [("OK", "tasks", "no task folder yet (%s)" % short(root, folder))]
+    limit = number(get_in(cfg, "limits", "start_file_kb"), DEFAULT_START_KB)
+    big, waiting, count = [], [], 0
+    for entry in sorted(os.listdir(folder)):
+        task = os.path.join(folder, entry)
+        if not os.path.isdir(task) or os.path.islink(task):
+            continue
+        count += 1
+        for base, _dirs, files in os.walk(task):
+            for name in files:
+                path = os.path.join(base, name)
+                if not os.path.islink(path) and os.path.getsize(path) > limit * 1024:
+                    big.append("%s (%d KB)" % (short(root, path), (os.path.getsize(path) + 1023) // 1024))
+        has = lambda n: os.path.isfile(os.path.join(task, n))   # noqa: E731 - local shorthand
+        if has("RESULT.json") or has("STOP.json"):
+            continue
+        claim = read_json(os.path.join(task, "CLAIM.json")) if has("CLAIM.json") else None
+        if isinstance(claim, dict):
+            since = parse_time(claim.get("lease_until"))
+            if since is None or since > now:
+                continue                                       # held, not expired
+        else:
+            meta = read_json(os.path.join(task, "TASK.json")) if has("TASK.json") else None
+            since = parse_time(meta.get("created_at")) if isinstance(meta, dict) else None
+            if since is None and has("TASK.json"):
+                since = os.path.getmtime(os.path.join(task, "TASK.json"))
+        if since is not None and (now - since) / 86400.0 > MAX_WAITING_DAYS:
+            waiting.append("%s (%d days)" % (entry, int((now - since) // 86400)))
+    rows = []
+    if big:
+        rows.append(("WARN", "tasks", "%d task file(s) over %d KB: %s; keep the brief short and put detail in a "
+                                      "result file" % (len(big), int(limit), names(big))))
+    if waiting:
+        rows.append(("WARN", "tasks", "%d task(s) waiting over %d days (open, or lease expired): %s; take over, "
+                                      "release or cancel them" % (len(waiting), MAX_WAITING_DAYS, names(waiting))))
+    return rows or [("OK", "tasks", "%d task folder(s): no file over %d KB, nothing waiting over %d days"
+                     % (count, int(limit), MAX_WAITING_DAYS))]
+
+
+def workflow_rows(root, now=None):
+    now = time.time() if now is None else now
+    cfg = workflow_config(root)
+    rows = team_old_rows(root, cfg)
+    rows.extend(schema_rows(cfg))
+    rows.extend(models_rows(root, cfg, now))
+    rows.extend(task_rows(root, cfg, now))
+    return rows
+
+
+def python_version(command):
+    """(major, minor) of the Python that command starts, or None (not found, a store stub, no answer in 10 s)."""
+    import subprocess
+    try:
+        proc = subprocess.run(list(command) + ["-c", "import sys; print('%d.%d' % sys.version_info[:2])"],
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=10)
+        major, _dot, minor = proc.stdout.decode("ascii", "replace").strip().partition(".")
+        return (int(major), int(minor)) if proc.returncode == 0 else None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def runtime_rows(which=None, probe=python_version, windows=None):
+    """Kiểm 3: a Python 3.8+ the hooks can start (run-hook.sh order: $AI_SKILLS_PYTHON, python3, python, py -3);
+    on Windows also bash (hooks run as bash run-hook.sh)."""
+    import shutil
+    which = which or shutil.which
+    windows = (os.name == "nt") if windows is None else windows
+    rows = []
+    found = None
+    env = os.environ.get("AI_SKILLS_PYTHON", "")
+    candidates = ([("$AI_SKILLS_PYTHON", [env])] if env and os.path.isfile(env) else []) + \
+        [("python3", ["python3"]), ("python", ["python"]), ("py -3", ["py", "-3"])]
+    for label, command in candidates:
+        if os.path.isfile(command[0]) or which(command[0]):
+            version = probe(command)
+            if version and version >= (3, 8):
+                found = (label, version)
+                break
+    if found:
+        rows.append(("OK", "runtime", "hooks start Python %d.%d through %s" % (found[1][0], found[1][1], found[0])))
+    else:
+        rows.append(("WARN", "runtime", "no Python 3.8+ that the hooks can start (tried python3, python, py -3): the "
+                                        "reminders and the clear guard stay silent. Install Python 3.8+, or set "
+                                        "AI_SKILLS_PYTHON to its file"))
+    if windows:
+        if which("bash"):
+            rows.append(("OK", "bash", "bash found: the hooks (bash run-hook.sh) can start"))
+        else:
+            rows.append(("WARN", "bash", "bash not found on PATH: the hooks run as bash run-hook.sh and stay silent. "
+                                         "Install Git for Windows (it brings bash) and start Claude Code again"))
+    return rows
+
+
+def market_path_rows(root):
+    """Kiểm 4: a directory or file marketplace in a settings file points to a path that exists on this machine."""
+    checked, missing = 0, []
+    for path in settings_files(root):
+        data = read_json(path)
+        markets = data.get("extraKnownMarketplaces") if isinstance(data, dict) else None
+        for name, entry in sorted(markets.items() if isinstance(markets, dict) else ()):
+            source = entry.get("source") if isinstance(entry, dict) else None
+            where = source.get("path") if isinstance(source, dict) and source.get("source") in ("directory", "file") \
+                else None
+            if not isinstance(where, str) or not where:
+                continue
+            checked += 1
+            target = os.path.expandvars(os.path.expanduser(where))
+            if not os.path.isabs(target):
+                target = os.path.join(root, target)
+            if not os.path.exists(target):
+                missing.append("%s -> %s (%s)" % (name, where, short(root, path)))
+    if missing:
+        return [("WARN", "mkt-path", "marketplace path not found on this machine: %s; the plugin keys of that "
+                                     "marketplace cannot load here (a cloud project or another machine?). Use the folder "
+                                     "install (python3 tools/install/qkit_setup.py plan --target . --way folder) or fix "
+                                     "the path" % names(missing))]
+    return [("OK", "mkt-path", "%s" % ("%d marketplace path(s) exist" % checked if checked
+                                      else "no directory / file marketplace in the settings files"))]
+
+
+def qkb_rows(root, which=None, probe=python_version):
+    """qkb_command of kb.config.json: its first word runs on this machine and the engine script it names exists."""
+    import shutil
+    which = which or shutil.which
+    cfg = read_json(os.path.join(root, "kb.config.json"))
+    command = cfg.get("qkb_command") if isinstance(cfg, dict) else None
+    if not isinstance(command, str) or not command.split():
+        return []
+    words = command.split()
+    head = [words[0]] + (["-3"] if words[0] == "py" and words[1:2] == ["-3"] else [])
+    runs = (os.path.isfile(head[0]) or bool(which(head[0]))) and \
+        (not re.match(r"(?i)^(python|python3|py)(\.exe)?$", os.path.basename(head[0])) or probe(head) is not None)
+    script = next((w for w in words[1:] if w.endswith(".py")), None)
+    problems = []
+    if not runs:
+        problems.append("'%s' does not start here (not on PATH, or a store stub: on Linux and in a cloud project it "
+                        "is usually python3)" % words[0])
+    if script and not os.path.isfile(os.path.join(root, *script.replace("\\", "/").split("/"))) \
+            and not os.path.isfile(script):
+        problems.append("the engine script %s is missing" % script)
+    if problems:
+        return [("WARN", "qkb-cmd", "qkb_command in kb.config.json: %s; edit the command, or run the q-kb setup "
+                                    "again on this machine" % "; ".join(problems))]
+    return [("OK", "qkb-cmd", "qkb_command starts here: %s" % command)]
+
+
 # ---------------------------------------------------------------- checks
 
 def check(root, plugin=None):
@@ -687,6 +992,10 @@ def check(root, plugin=None):
     rows.extend(couple_rows(root, couplings))
     rows.extend(dup_rows(root, couplings, plugin))
     rows.extend(rename_rows(root))
+    rows.extend(workflow_rows(root))
+    rows.extend(runtime_rows())
+    rows.extend(market_path_rows(root))
+    rows.extend(qkb_rows(root))
     rows.extend(auto_rows(root))
     rows.extend(router_rows(root, plugin))
     return rows

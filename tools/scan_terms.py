@@ -10,6 +10,7 @@ Options: --allow <file> (default: $AI_SKILLS_ALLOW) · --receipt <file> · --sho
 
 Modes:
     <target>       a folder, a file or an archive (.zip, .docx, .xlsx, .pptx; nested up to 3 levels).
+                   Not read: .git, and a cargo build folder that git ignores and that holds no tracked file.
     --git          the history of a git repository. Without --rev: every commit reachable from any ref
                    (all branches, tags, remote-tracking refs, notes). Scanned: the content and the path of
                    every blob, every file and folder name, every commit message, author and committer,
@@ -82,7 +83,7 @@ import tempfile
 import unicodedata
 import zipfile
 
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 ARCHIVE_SUFFIXES = (".zip", ".docx", ".xlsx", ".pptx")
 MAX_ARCHIVE_DEPTH = 3
 UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
@@ -308,10 +309,13 @@ class Scanner:
                 # .git holds git's own data (config, logs, compressed objects), not content; the git modes
                 # (--git, --git-staged) scan history. Without this, check.py fails in every clone.
                 dirs[:] = sorted(d for d in dirs if d != ".git")
+                for directory in [d for d in dirs if is_ignored_build(os.path.join(current, d))]:
+                    dirs.remove(directory)
+                    self.count("skipped build folder(s)")
                 for directory in dirs:
                     rel = os.path.relpath(os.path.join(current, directory), base).replace(os.sep, "/")
                     self.check_name(self.mask(rel), directory, rel.split("/", 1)[1])
-                for filename in sorted(files):
+                for filename in sorted(f for f in files if f != ".git"):       # a file in a git worktree
                     full = os.path.join(current, filename)
                     self.scan_file(full, os.path.relpath(full, base).replace(os.sep, "/"))
         else:
@@ -336,6 +340,20 @@ def git(repo, *args, data=None):
         message = _ERROR_MASK[0](proc.stderr.decode("utf-8", "replace").strip())
         raise UsageError("git %s failed: %s" % (args[0], message[:200]))
     return proc.stdout
+
+
+def is_ignored_build(folder):
+    """True for a cargo build folder that cannot reach a commit unseen: it holds cargo's CACHEDIR.TAG and
+    .rustc_info.json, git ignores it and tracks no file in it. Any doubt (no git, no repository) means False: scanned.
+    A file added by force is tracked, so the folder is scanned again; the git modes scan every staged file."""
+    if not all(os.path.isfile(os.path.join(folder, name)) for name in ("CACHEDIR.TAG", ".rustc_info.json")):
+        return False
+    parent, name = os.path.split(folder)
+    try:
+        git(parent, "check-ignore", "-q", "--", "./" + name + "/")
+        return not git(parent, "ls-files", "-z", "--", "./" + name)
+    except UsageError:
+        return False
 
 
 class BlobReader:

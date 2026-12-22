@@ -108,7 +108,7 @@ def main(argv):
         return
     prompt = data.get("prompt") if isinstance(data.get("prompt"), str) else None
     strings = fc.strings(cfg, prompt)
-    key = "flow.context.%s%s" % (level, "_team" if cfg.get("mode") == "team" else "")
+    key = "flow.context.%s%s" % (level, "_team" if fc.is_multi(cfg) else "")
     line = strings.t(key, tokens=total // 1000, limit=(strong if level == "strong" else warn) // 1000)
     fc.emit_context(EVENT, line)
 

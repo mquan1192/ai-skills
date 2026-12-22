@@ -7,6 +7,8 @@ something to do.
 Nothing to report (index current, no new source, no open request) -> no output at all.
 New sources: files under <projects_root>/<p>/<sub>/docs/ and trees under src/ that the part's _sources.md does not list.
 Reads only paths, the _sources.md path cells and the Status line of request files; never KB page content.
+Team mode: the action is /q-kb:update only on the KB manager's checkout and, when kb.config.json sets
+manager_folder, only for a session whose folder (hook input "cwd") is inside it.
 Writes nothing. Silent when the project has no .qkb/ or no kb.config.json, or hooks.mode is off.
 Usage: run-hook.sh kb_session.py [--root <dir>]   (stdin: hook JSON)
 """
@@ -113,8 +115,8 @@ def open_requests(root, cfg):
     return count
 
 
-def build_line(root, cfg, hcfg, t0):
-    """(line, codes) or (None, []) when there is nothing to report."""
+def build_line(root, cfg, hcfg, t0, cwd=None):
+    """(line, codes) or (None, []) when there is nothing to report. cwd: the session's folder (hook input)."""
     s = kc.strings(cfg)
     items, codes = [], []
     state = kc.index_state(root, cfg)
@@ -139,7 +141,7 @@ def build_line(root, cfg, hcfg, t0):
         codes.append("OPEN_REQUESTS")
     if not items:
         return None, []
-    action = s.t("kb.action.update") if kc.can_write(root, cfg) else s.t("kb.action.request")
+    action = s.t("kb.action.update") if kc.can_write(root, cfg, cwd) else s.t("kb.action.request")
     line = s.t("kb.session.line", version=kc.kb_version(root, cfg), items=" · ".join(items), action=action)
     return line, codes
 
@@ -147,14 +149,14 @@ def build_line(root, cfg, hcfg, t0):
 def main(argv):
     t0 = time.monotonic()
     root = kc.project_root(argv)
-    kc.read_stdin()
+    payload = kc.read_stdin()
     cfg = kc.load(root)
     if cfg is None:
         return
     hcfg = kc.hooks_cfg(cfg)
     if hcfg["mode"] == "off":
         return
-    line, codes = build_line(root, cfg, hcfg, t0)
+    line, codes = build_line(root, cfg, hcfg, t0, payload.get("cwd"))
     if line:
         kc.emit(root, hcfg, "SessionStart", "kb_session", model_line=line, user_line=line, codes=codes)
 

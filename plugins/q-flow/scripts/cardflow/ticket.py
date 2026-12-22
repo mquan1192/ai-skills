@@ -3,7 +3,7 @@
 One open ticket per card; only the receiver changes a ticket. A send to REVIEW (or --freeze) freezes the manifest:
 manifest_digest + manifest lines go into the ticket. REVIEW closes with --note PASS | FAIL | FIX-VERIFIED and only at
 the frozen digest (else OUTDATED, no verdict). Mode solo: --as SOLO does every step and --to may be the sender's own
-role; a REVIEW verdict needs --agent 'subagent:<model>' (logged, not proven). Mode team: SOLO is refused.
+role; a REVIEW verdict needs --agent 'subagent:<model>' (logged, not proven). Mode multi: SOLO is refused.
 """
 import os
 import re

@@ -2,7 +2,7 @@
 
 # q-video: video from text: script, cut and join, subtitles and rendering from HTML
 
-Version 3.1.0 · Apache License 2.0 · One of the 11 plugins of the Q Kit set. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). This plugin is **off by default**: turn it on only when you make videos.
+Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of the Q Kit set. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). This plugin is **off by default**: turn it on only when you make videos.
 
 ## 🪪 Plugin card
 

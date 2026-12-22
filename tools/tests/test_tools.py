@@ -282,7 +282,7 @@ class Tools(unittest.TestCase):
                 with open(os.path.join(folder, name), encoding="utf-8") as handle:
                     table = json.load(handle)
                 texts += [("%s/%s %s" % (plugin, name, k), v) for k, v in table.items() if k.endswith("_plugin")]
-        for skill in ("card", "lead", "team"):
+        for skill in ("card", "tasks"):
             path = os.path.join(plugins, "q-flow", "skills", skill, "SKILL.md")
             texts.append(("q-flow/skills/%s/SKILL.md" % skill, helpers.read(path)))
         self.assertTrue(any(k.startswith("q-kb/") for k, _v in texts), texts)
@@ -310,7 +310,7 @@ class Tools(unittest.TestCase):
     def test_no_review_codes_in_the_repository(self):
         found = []
         for folder, dirs, names in os.walk(helpers.ROOT):
-            dirs[:] = [d for d in dirs if d not in ("__pycache__", ".git")]
+            dirs[:] = [d for d in dirs if d not in ("__pycache__", ".git", "target")]
             for name in names:
                 if not name.endswith((".py", ".md", ".json", ".sh", ".txt", ".yml", ".yaml")):
                     continue

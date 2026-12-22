@@ -1,8 +1,8 @@
 [Tiếng Việt](README.md) · English
 
-# 🛠️ q-code: debugging with evidence, small checked changes, performance, Rust, Go, porting
+# 🛠️ q-code: debugging with evidence, small checked changes, performance, Rust, Go, C++, porting
 
-Version 3.1.0 · Apache License 2.0 · One of the independent plugins of this repository; it runs on its own, no other plugin needed. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.0.0 · Apache License 2.0 · One of the independent plugins of this repository; it runs on its own, no other plugin needed. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 > Renamed in 3.0.0: `code` → `q-code`, `/code:<skill>` → `/q-code:<skill>`; the aliases for the old names were removed in 3.1.0.
 
@@ -10,8 +10,8 @@ Version 3.1.0 · Apache License 2.0 · One of the independent plugins of this re
 
 | Item | Content |
 |---|---|
-| Does | Gives Claude seven ways of working on code, each with a checker: find the cause of a bug, make the smallest change, measure before optimising, Rust / Go working rules, port code to another language, scripts for repeated work |
-| Good for | A test fails for an unknown reason; a change from a ticket; slow code; a Rust / Go project; moving a module to another language. With or without git |
+| Does | Gives Claude eight ways of working on code, most with a checker: find the cause of a bug, make the smallest change, measure before optimising, Rust / Go / C++ working rules, port code to another language, scripts for repeated work |
+| Good for | A test fails for an unknown reason; a change from a ticket; slow code; a Rust / Go / C++ project; moving a module to another language. With or without git |
 | Not for | Reviewing a finished change (`q-review` or `/code-review`); simplifying code (`/simplify`); security review (`/security-review`) |
 | Runs by itself when | `debug`, `change` when the request matches their description; the `q-core` router names `/q-code:debug` when a test / build command just failed and `/q-code:change` after code was edited without a test run |
 | Writes to | Only the code you ask to change; script files (`script`), timing results (`bench.py --out`), comparison reports (`golden_diff.py --report`) are always new files |
@@ -24,6 +24,7 @@ Version 3.1.0 · Apache License 2.0 · One of the independent plugins of this re
 | ⏱️ `perf` (new) | `/q-code:perf CSV import of 10,000 rows takes 4 seconds` | Before / after numbers (median), the hot spot from a profiler |
 | 🦀 `rust` (new, typed) | `/q-code:rust add an export command` | `cargo fmt / check / clippy / test` in order, offline |
 | 🐹 `go` (new, typed) | `/q-code:go fix the timeout bug` | `gofmt -l`, `go vet`, `go test` in order, no module download |
+| 🧷 `cpp` (new, typed) | `/q-code:cpp fix the warnings in parser.cpp` | C++ rules by topic (lifetime, concurrency, performance); no check command yet |
 | 🔁 `port` (new, typed) | `/q-code:port tools/parser.py rust` | Module by module: behaviour tests in the source language, same inputs on both sides |
 | 📜 `script` (typed) | `/q-code:script count orders by status` | A script that meets the 7-point contract, machine-checked |
 
@@ -63,8 +64,8 @@ Both figures are built from the `.json` specs of the same name in `docs/img/` wi
 | Kind | Component | Job | Details |
 |---|---|---|---|
 | ⚡ Runs by itself | skills `debug`, `change`, `perf` | Debug with evidence; small checked change; measure before optimising | [debug](skills/debug/SKILL.md) · [change](skills/change/SKILL.md) · [perf](skills/perf/SKILL.md) |
-| ⌨️ Typed only | skills `rust`, `go`, `port`, `script` | Rust rules; Go rules; porting; scripts for repeated work | [rust](skills/rust/SKILL.md) · [go](skills/go/SKILL.md) · [port](skills/port/SKILL.md) · [script](skills/script/SKILL.md) |
-| 🪝 Hook | `hooks/auto.py` | Only registers the plugin at session start; reminder lines come from the `q-core` router | [q-core README](../q-core/README.en.md) |
+| ⌨️ Typed only | skills `rust`, `go`, `cpp`, `port`, `script` | Rust rules; Go rules; C++ rules; porting; scripts for repeated work | [rust](skills/rust/SKILL.md) · [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) · [port](skills/port/SKILL.md) · [script](skills/script/SKILL.md) |
+| 🪝 Hook | `hooks/auto.py` | Starts nothing at session start; reminder lines come from the `q-core` router | [q-core README](../q-core/README.en.md) |
 | 📜 Script | `log_tags.py`, `shortcuts.py`, `script_skeleton.py`, `check_report.py`, `bench.py`, `rust_check.py`, `go_check.py`, `golden_diff.py` | The checker of each skill; standard library only | [docs/details.en.md](docs/details.en.md) |
 
 ## 📦 Install, check, uninstall
@@ -80,7 +81,7 @@ From the repository root, on 14/12/2026:
 - `python -I -B plugins/q-code/tests/test_part13_skills.py` → 39 tests OK (bench 10, rust 6, go 6, golden 10, skill files 7).
 - `python -I -B plugins/q-code/tests/red_proof_part13.py` → `red proof part13: OK (26 mutants)`.
 - One real run each: `go_check.py --apply` (Go 1.27.5) PASS fmt / vet / test; `rust_check.py --apply` (cargo 1.100.1) PASS fmt / check / clippy / test.
-- [ ] Your own check: open a new session and type `/q-code:`; the list shows 7 skills.
+- [ ] Your own check: open a new session and type `/q-code:`; the list shows 8 skills.
 
 ### Uninstall
 
@@ -103,7 +104,7 @@ Measured with `python -I -B tools/budget_check.py --plugin plugins/q-code` (in t
 |---|---|
 | Always loaded (skill descriptions) | 455 characters (`debug` 247, `change` 208); the 5 typed-only skills (1,253 characters) are not counted; cap 1,800 per plugin, 5,000 for the set |
 | When used (`SKILL.md` body) | `debug` 4,222 · `change` 3,811 · `script` 3,798 · `port` 3,691 · `go` 3,655 · `rust` 3,629 · `perf` 3,316 bytes |
-| Hook | The plugin only registers; reminder lines ≤ 200 characters come from the router |
+| Hook | The plugin starts nothing at session start; reminder lines ≤ 200 characters come from the router |
 
 ## 🔒 Safety
 
@@ -116,6 +117,7 @@ Measured with `python -I -B tools/budget_check.py --plugin plugins/q-code` (in t
 - `script_skeleton.py check` reads Python scripts only.
 - `perf` trigger cases are format-checked only, not yet blind-tested with real Claude. The tests of the 4 new skills take about 160 seconds on Windows.
 - The plugin has no folder installer yet.
+- `cpp-qt.md`, `cpp-embedded.md`, `cpp-gpu.md` are beta: text only, not verified with a tool.
 
 ## More details
 
@@ -126,6 +128,6 @@ Upgrade: the 2.x names (`/code:*`) no longer work from 3.1.0. Since 2.3.0 the sk
 
 Tests, from the repository root: `python -I -B -m unittest discover -s plugins/q-code/tests`; red proof: `tests/red_proof_code_scripts.py`, `tests/red_proof_part13.py`. Trigger cases are in `evals/`.
 
-Licence Apache-2.0 (`LICENSE` at the repository root). The skills `rust`, `go`, `perf`, `port` are newly written; no text is copied from outside sources.
+Licence Apache-2.0 (`LICENSE` at the repository root). Copied and adapted parts: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 </details>

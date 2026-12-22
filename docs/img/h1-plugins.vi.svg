@@ -1,30 +1,30 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1392" height="790" viewBox="0 0 1392 790" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="vi">
-<title id="dt">Q Kit: 11 gói trong một phiên Claude Code</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1423" height="808" viewBox="0 0 1423 808" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="vi">
+<title id="dt">Q Kit: 13 gói trong một phiên Claude Code</title>
 <desc id="dd">block diagram: 9 nodes, 3 edges</desc>
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
 <marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
 <rect width="100%" height="100%" fill="#FFFFFF"/>
-<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">Q Kit: 11 gói trong một phiên Claude Code</text>
-<rect x="473.5" y="69.2" width="445.0" height="154.0" rx="10" fill="#F7F8FA" stroke="#A0AEC0" stroke-width="1.2" stroke-dasharray="5 4"/>
-<text x="485.5" y="87.2" font-size="13" text-anchor="start" fill="#718096" font-weight="600">Lõi: luôn bật, chỉ gõ tay</text>
-<rect x="32.0" y="303.2" width="1328.0" height="154.0" rx="10" fill="#F7F8FA" stroke="#A0AEC0" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">Q Kit: 13 gói trong một phiên Claude Code</text>
+<rect x="489.0" y="69.2" width="445.0" height="154.0" rx="10" fill="#F7F8FA" stroke="#A0AEC0" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="501.0" y="87.2" font-size="13" text-anchor="start" fill="#718096" font-weight="600">Lõi: luôn bật, chỉ gõ tay</text>
+<rect x="32.0" y="303.2" width="1359.0" height="154.0" rx="10" fill="#F7F8FA" stroke="#A0AEC0" stroke-width="1.2" stroke-dasharray="5 4"/>
 <text x="44.0" y="321.2" font-size="13" text-anchor="start" fill="#718096" font-weight="600">Làm việc hằng ngày</text>
-<rect x="540.0" y="537.2" width="312.0" height="192.0" rx="10" fill="#F7F8FA" stroke="#A0AEC0" stroke-width="1.2" stroke-dasharray="5 4"/>
-<text x="552.0" y="555.2" font-size="13" text-anchor="start" fill="#718096" font-weight="600">Tắt mặc định: cần công cụ ngoài</text>
+<rect x="555.5" y="537.2" width="312.0" height="210.0" rx="10" fill="#F7F8FA" stroke="#A0AEC0" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="567.5" y="555.2" font-size="13" text-anchor="start" fill="#718096" font-weight="600">Tắt mặc định</text>
 <polyline points="407.0,393.2 463.0,393.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah)"/>
 <polyline points="246.0,393.2 190.0,393.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah)"/>
 <polyline points="711.0,393.2 655.0,393.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah)"/>
-<rect x="493.5" y="115.2" width="210.0" height="88.0" rx="8" fill="#FDF0D5" stroke="#B7791F" stroke-width="1.4"/>
-<text x="598.5" y="141.9" font-size="14" text-anchor="middle" fill="#5C3D0A" font-weight="600">q-core</text>
-<line x1="503.5" y1="150.8" x2="693.5" y2="150.8" stroke="#B7791F" stroke-width="0.8"/>
-<text x="511.5" y="168.4" font-size="13" text-anchor="start" fill="#5C3D0A">• router hook: 1 tiến trình</text>
-<text x="511.5" y="186.6" font-size="13" text-anchor="start" fill="#5C3D0A">• help, setup, doctor, status</text>
-<rect x="759.5" y="115.2" width="139.0" height="88.0" rx="8" fill="#FBE6EA" stroke="#C53050" stroke-width="1.4"/>
-<text x="829.0" y="141.9" font-size="14" text-anchor="middle" fill="#7A1530" font-weight="600">q-lab</text>
-<line x1="769.5" y1="150.8" x2="888.5" y2="150.8" stroke="#C53050" stroke-width="0.8"/>
-<text x="777.5" y="168.4" font-size="13" text-anchor="start" fill="#7A1530">• new, lint, eval</text>
-<text x="777.5" y="186.6" font-size="13" text-anchor="start" fill="#7A1530">• import, pack</text>
+<rect x="509.0" y="115.2" width="210.0" height="88.0" rx="8" fill="#FDF0D5" stroke="#B7791F" stroke-width="1.4"/>
+<text x="614.0" y="141.9" font-size="14" text-anchor="middle" fill="#5C3D0A" font-weight="600">q-core</text>
+<line x1="519.0" y1="150.8" x2="709.0" y2="150.8" stroke="#B7791F" stroke-width="0.8"/>
+<text x="527.0" y="168.4" font-size="13" text-anchor="start" fill="#5C3D0A">• router hook: 1 tiến trình</text>
+<text x="527.0" y="186.6" font-size="13" text-anchor="start" fill="#5C3D0A">• help, setup, doctor, status</text>
+<rect x="775.0" y="115.2" width="139.0" height="88.0" rx="8" fill="#FBE6EA" stroke="#C53050" stroke-width="1.4"/>
+<text x="844.5" y="141.9" font-size="14" text-anchor="middle" fill="#7A1530" font-weight="600">q-lab</text>
+<line x1="785.0" y1="150.8" x2="904.0" y2="150.8" stroke="#C53050" stroke-width="0.8"/>
+<text x="793.0" y="168.4" font-size="13" text-anchor="start" fill="#7A1530">• new, lint, eval</text>
+<text x="793.0" y="186.6" font-size="13" text-anchor="start" fill="#7A1530">• import, pack</text>
 <rect x="52.0" y="349.2" width="138.0" height="88.0" rx="8" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
 <text x="121.0" y="375.9" font-size="14" text-anchor="middle" fill="#17376B" font-weight="600">q-kb</text>
 <line x1="62.0" y1="384.8" x2="180.0" y2="384.8" stroke="#2A5DB0" stroke-width="0.8"/>
@@ -34,7 +34,7 @@
 <text x="326.5" y="375.9" font-size="14" text-anchor="middle" fill="#1B4D33" font-weight="600">q-flow</text>
 <line x1="256.0" y1="384.8" x2="397.0" y2="384.8" stroke="#2F855A" stroke-width="0.8"/>
 <text x="264.0" y="402.4" font-size="13" text-anchor="start" fill="#1B4D33">• card: gate, review</text>
-<text x="264.0" y="420.6" font-size="13" text-anchor="start" fill="#1B4D33">• lead, team</text>
+<text x="264.0" y="420.6" font-size="13" text-anchor="start" fill="#1B4D33">• tasks</text>
 <rect x="463.0" y="349.2" width="192.0" height="88.0" rx="8" fill="#EEE8F9" stroke="#6B46C1" stroke-width="1.4"/>
 <text x="559.0" y="375.9" font-size="14" text-anchor="middle" fill="#3E2680" font-weight="600">q-write</text>
 <line x1="473.0" y1="384.8" x2="645.0" y2="384.8" stroke="#6B46C1" stroke-width="0.8"/>
@@ -50,17 +50,18 @@
 <line x1="966.0" y1="384.8" x2="1103.0" y2="384.8" stroke="#2A5DB0" stroke-width="0.8"/>
 <text x="974.0" y="402.4" font-size="13" text-anchor="start" fill="#17376B">• code, design, doc</text>
 <text x="974.0" y="420.6" font-size="13" text-anchor="start" fill="#17376B">• chỉ đọc</text>
-<rect x="1169.0" y="349.2" width="171.0" height="88.0" rx="8" fill="#E4F4EA" stroke="#2F855A" stroke-width="1.4"/>
-<text x="1254.5" y="375.9" font-size="14" text-anchor="middle" fill="#1B4D33" font-weight="600">q-code</text>
-<line x1="1179.0" y1="384.8" x2="1330.0" y2="384.8" stroke="#2F855A" stroke-width="0.8"/>
+<rect x="1169.0" y="349.2" width="202.0" height="88.0" rx="8" fill="#E4F4EA" stroke="#2F855A" stroke-width="1.4"/>
+<text x="1270.0" y="375.9" font-size="14" text-anchor="middle" fill="#1B4D33" font-weight="600">q-code</text>
+<line x1="1179.0" y1="384.8" x2="1361.0" y2="384.8" stroke="#2F855A" stroke-width="0.8"/>
 <text x="1187.0" y="402.4" font-size="13" text-anchor="start" fill="#1B4D33">• change, debug, perf</text>
-<text x="1187.0" y="420.6" font-size="13" text-anchor="start" fill="#1B4D33">• script, rust, go, port</text>
-<rect x="560.0" y="583.2" width="272.0" height="126.0" rx="8" fill="#FBE6EA" stroke="#C53050" stroke-width="1.4"/>
-<text x="696.0" y="610.0" font-size="14" text-anchor="middle" fill="#7A1530" font-weight="600">q-research · q-motion ·</text>
-<text x="696.0" y="629.6" font-size="14" text-anchor="middle" fill="#7A1530" font-weight="600">q-video</text>
-<line x1="570.0" y1="638.5" x2="822.0" y2="638.5" stroke="#C53050" stroke-width="0.8"/>
-<text x="578.0" y="656.2" font-size="13" text-anchor="start" fill="#7A1530">• research: docs, web, compare, brief</text>
-<text x="578.0" y="674.4" font-size="13" text-anchor="start" fill="#7A1530">• motion: gsap</text>
-<text x="578.0" y="692.6" font-size="13" text-anchor="start" fill="#7A1530">• video: script, cut, subtitle, render</text>
-<text x="32.0" y="758.0" font-size="12" text-anchor="start" fill="#718096">Nét đứt: q-flow giao lời báo cáo cho q-write và tra sự kiện ở q-kb; q-design giao lời văn cho q-write, khi gói đó có mặt</text>
+<text x="1187.0" y="420.6" font-size="13" text-anchor="start" fill="#1B4D33">• script, rust, go, cpp, port</text>
+<rect x="575.5" y="583.2" width="272.0" height="144.0" rx="8" fill="#FBE6EA" stroke="#C53050" stroke-width="1.4"/>
+<text x="711.5" y="609.9" font-size="14" text-anchor="middle" fill="#7A1530" font-weight="600">research · motion · video ·</text>
+<text x="711.5" y="629.5" font-size="14" text-anchor="middle" fill="#7A1530" font-weight="600">lang · stack</text>
+<line x1="585.5" y1="638.4" x2="837.5" y2="638.4" stroke="#C53050" stroke-width="0.8"/>
+<text x="593.5" y="656.1" font-size="13" text-anchor="start" fill="#7A1530">• research: docs, web, compare, brief</text>
+<text x="593.5" y="674.3" font-size="13" text-anchor="start" fill="#7A1530">• motion: gsap</text>
+<text x="593.5" y="692.5" font-size="13" text-anchor="start" fill="#7A1530">• video: script, cut, subtitle, render</text>
+<text x="593.5" y="710.7" font-size="13" text-anchor="start" fill="#7A1530">• lang, stack: luật code, beta</text>
+<text x="32.0" y="776.0" font-size="12" text-anchor="start" fill="#718096">Nét đứt: q-flow giao lời báo cáo cho q-write và tra sự kiện ở q-kb; q-design giao lời văn cho q-write, khi gói đó có mặt</text>
 </svg>

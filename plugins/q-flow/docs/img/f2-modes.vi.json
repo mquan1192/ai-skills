@@ -1,61 +1,41 @@
 {
  "type": "block",
- "title": "Solo và team",
+ "title": "Solo và multi",
  "direction": "LR",
  "lang": "vi",
  "order": "input",
  "groups": [
   {
-   "id": "team",
-   "label": "mode: team"
+   "id": "solo",
+   "label": "mode: solo (mặc định)"
   },
   {
    "id": "data",
    "label": "Dữ liệu của card"
   },
   {
-   "id": "solo",
-   "label": "mode: solo (mặc định)"
+   "id": "multi",
+   "label": "mode: multi (không chia vai)"
   }
  ],
  "nodes": [
   {
-   "id": "docs",
-   "label": "DOCS",
-   "group": "team",
+   "id": "one",
+   "label": "Một phiên",
+   "group": "solo",
    "items": [
-    "cài vào đường dẫn",
-    "dùng chung, được bảo vệ"
+    "/q-flow:card làm mọi bước",
+    "sửa tại chỗ trong vùng"
    ],
    "tone": "green"
   },
   {
-   "id": "lead",
-   "label": "LEAD",
-   "group": "team",
+   "id": "sub",
+   "label": "Sub-agent review",
+   "group": "solo",
    "items": [
-    "viết card, gửi vé",
-    "cổng phát hành duy nhất"
-   ],
-   "tone": "green"
-  },
-  {
-   "id": "build",
-   "label": "BUILD",
-   "group": "team",
-   "items": [
-    "baseline, sửa, gate",
-    "đóng băng"
-   ],
-   "tone": "green"
-  },
-  {
-   "id": "rev",
-   "label": "REVIEW",
-   "group": "team",
-   "items": [
-    "đọc bản đóng băng",
-    "trả PASS / FAIL cho LEAD"
+    "chỉ Read, Grep, Glob",
+    "--agent subagent:<model>"
    ],
    "tone": "green"
   },
@@ -71,22 +51,34 @@
    "tone": "green"
   },
   {
-   "id": "sub",
-   "label": "Sub-agent review",
-   "group": "solo",
+   "id": "s1",
+   "label": "Phiên A",
+   "group": "multi",
    "items": [
-    "chỉ Read, Grep, Glob",
-    "--agent subagent:<model>"
+    "task claim, rồi làm",
+    "chỉ ghi trong write_set"
    ],
    "tone": "green"
   },
   {
-   "id": "one",
-   "label": "Một phiên SOLO",
-   "group": "solo",
+   "id": "s2",
+   "label": "Phiên B",
+   "group": "multi",
    "items": [
-    "/q-flow:card làm mọi bước",
-    "sửa tại chỗ trong vùng"
+    "task claim việc khác",
+    "write_set không chồng"
+   ],
+   "tone": "green"
+  },
+  {
+   "id": "tasks",
+   "label": ".workflow/tasks/<ID>/",
+   "shape": "store",
+   "group": "multi",
+   "items": [
+    "TASK.json",
+    "CLAIM.json, RESULT.json",
+    "STOP.json, DECISIONS.json"
    ],
    "tone": "green"
   }
@@ -98,30 +90,26 @@
    "label": "digest"
   },
   {
-   "from": "lead",
-   "to": "build",
-   "label": "vé"
-  },
-  {
-   "from": "build",
-   "to": "rev",
-   "label": "vé đóng băng"
-  },
-  {
-   "from": "lead",
-   "to": "docs",
-   "label": "yêu cầu cài"
-  },
-  {
    "from": "one",
    "to": "cards",
    "style": "dashed"
   },
   {
-   "from": "lead",
+   "from": "s1",
+   "to": "tasks",
+   "label": "claim, note, done"
+  },
+  {
+   "from": "s2",
+   "to": "tasks",
+   "label": "claim, note, done"
+  },
+  {
+   "from": "tasks",
    "to": "cards",
-   "style": "dashed"
+   "style": "dashed",
+   "label": "--card"
   }
  ],
- "note": "Đổi chế độ: khóa mode trong .workflow/workflow.config.json; team cần --init-data --mode team."
+ "note": "Đổi chế độ: khóa mode trong .workflow/workflow.config.json (solo hoặc multi). Mỗi file một người ghi."
 }

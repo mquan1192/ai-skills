@@ -23,8 +23,8 @@ Goal: make one thing faster or lighter with numbers as proof, never by feel. Tre
 
 1. Pin the goal, the command, the input and the test command.
 2. Run the baseline with the harness (below) and save it.
-3. Profile; name the top 1 to 3 hot spots with their share of the time.
-4. Pick the cheapest change on the biggest hot spot (algorithm and data structure before micro-tuning; caching and batching before parallelism).
+3. Profile; name the top 1 to 3 hot spots with their share of the time. `q code bench top --input <profiler text> --kind pprof|cargo-bench --n 10` turns the text of `go tool pprof -top` or `cargo bench` into a table of the hottest entries (beta: the command comes with the rule-pack commands; until then read the profiler text).
+4. Pick the cheapest change on the biggest hot spot (algorithm and data structure before micro-tuning; caching and batching before parallelism). When those are used up and the hot spot is memory access, allocation, a branch on data or threads that wait for each other: `references/perf-lowlevel.md`.
 5. Change, test, measure, compare. Repeat from step 3 while the goal is not met and a hot spot remains.
 6. Report.
 

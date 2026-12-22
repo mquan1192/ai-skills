@@ -22,7 +22,8 @@ Rules (FAIL blocks, CHECK is for a person to look at; details and fixes in refer
   D13 slide without speaker notes (--require-notes)      D14 slide count far from the talk length (--minutes)
   D15 line under a title (reads as generated)
   D21 PDF page count differs from the slide count        D22 PDF page not 16:9
-  P01-P07 PDF checks of the print skill (embedded fonts, missing glyphs, title, language)
+  P01-P08 PDF checks of the print skill (embedded fonts, missing glyphs, title, language, text outside its
+          page or clip box measured on the PDF)
 Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = wrong arguments or unreadable input.
 Standard library only, Python 3.8+. Reads files only; writes nothing except --out.
 """
@@ -399,11 +400,27 @@ def report(findings, slides, args):
         count //= 2
 
 
+class ArgParser(argparse.ArgumentParser):
+    """argparse that names every missing or wrong parameter on stdout as well as stderr, then exits 2 (4.0.0, L4:
+    a caller that reads only stdout still sees which parameter is missing)."""
+
+    def error(self, message):
+        if "required:" in message:
+            text = "%s: missing parameter(s): %s" % (self.prog, message.split("required:", 1)[1].strip())
+        else:
+            text = "%s: %s" % (self.prog, message)
+        text += "; usage: %s (--help for all)" % " ".join(self.format_usage().split()[1:])
+        sys.stdout.write(text + "\n")
+        sys.stdout.flush()
+        sys.stderr.write(text + "\n")
+        sys.exit(2)
+
+
 def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("files", nargs="+", help="DECK.html and / or DECK.pdf")
+    parser = ArgParser(description=__doc__.split("\n")[0])
+    parser.add_argument("files", nargs="+", metavar="DECK.html|DECK.pdf", help="DECK.html and / or DECK.pdf")
     parser.add_argument("--slides", type=int, default=0)
     parser.add_argument("--minutes", type=float, default=0)
     parser.add_argument("--require-notes", action="store_true")
