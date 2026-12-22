@@ -1,5 +1,5 @@
-//! `q code lang-detect`: which of Rust, Go and C++ a project uses, its version or standard, and the tools on this
-//! machine. New in 4.0.0, no Python source.
+//! `q code lang-detect`: which languages of the rule packs a project uses, the version it states, and the tools on this
+//! machine. New in 4.0.0, no Python source. SQL has no manifest file, so it is never named here.
 //!
 //! Reads the manifests only. A tool is started with its version option alone, outside the project folder, so that a
 //! toolchain file of the project cannot make `cargo` or `go` download anything.
@@ -41,9 +41,28 @@ re_static!(CMAKE_COMMENT, r"(?m)#[^\n]*$");
 re_static!(CXX_FILE, r"\.(?:cc|cpp|cxx|C)\b");
 re_static!(GO_LINE, r"(?m)^go[ \t]+(\d[\w.]*)");
 
+// The version a manifest states for the languages of q-lang; group 1 (or the first that is set) is the version.
+re_static!(PY_VERSION, r#"(?:requires-python|python_requires)\s*=\s*["']?\s*(?:>=|~=|==)\s*(\d+(?:\.\d+)*)"#);
+re_static!(PY_POETRY, r#"(?m)^python\s*=\s*["'](?:\^|~|>=)?\s*(\d+(?:\.\d+)*)"#);
+re_static!(TS_VERSION, r#""typescript"\s*:\s*"[\^~>=v ]*(\d+(?:\.\d+)*)"#);
+re_static!(CS_LANG, r"<LangVersion>\s*(\d+(?:\.\d+)?)\s*</LangVersion>");
+re_static!(CS_NET, r"<TargetFrameworks?>[^<]*?\bnet(\d+)\.0");
+re_static!(JAVA_VERSION, concat!(
+    r"<(?:maven\.compiler\.(?:release|source)|release|java\.version)>\s*(?:1\.)?(\d+)\s*<",
+    r#"|JavaLanguageVersion\.of\(\s*(\d+)|sourceCompatibility\s*=?\s*(?:JavaVersion\.VERSION_)?['\"]?(?:1[._])?(\d+)"#
+));
+re_static!(KT_USED, r"\bkotlin\s*\(|org\.jetbrains\.kotlin");
+re_static!(KT_VERSION, r#"(?:\bkotlin\s*\(\s*"[^"]*"\s*\)|org\.jetbrains\.kotlin[\w.]*['"]\s*\)?)\s*version\s*\(?\s*['"](\d+(?:\.\d+)*)"#);
+re_static!(SWIFT_VERSION, r"swift-tools-version:\s*(\d+(?:\.\d+)*)");
+re_static!(PHP_VERSION, r#""php"\s*:\s*"[\^~>=v ]*(\d+(?:\.\d+)*)"#);
+re_static!(ZIG_VERSION, r#"\.minimum_zig_version\s*=\s*"(\d+(?:\.\d+)*)"#);
+
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
-    vec![&CMAKE_STD, &FLAG_STD, &CMAKE_PROJECT, &CMAKE_COMMENT, &CXX_FILE, &GO_LINE]
+    vec![
+        &CMAKE_STD, &FLAG_STD, &CMAKE_PROJECT, &CMAKE_COMMENT, &CXX_FILE, &GO_LINE, &PY_VERSION, &PY_POETRY, &TS_VERSION,
+        &CS_LANG, &CS_NET, &JAVA_VERSION, &KT_USED, &KT_VERSION, &SWIFT_VERSION, &PHP_VERSION, &ZIG_VERSION,
+    ]
 }
 
 /// One language of a project.
@@ -72,13 +91,34 @@ fn read_head(path: &Path) -> String {
     String::from_utf8_lossy(&buf).into_owned()
 }
 
+const NAMES: [&str; 18] = [
+    "Cargo.toml",
+    "go.mod",
+    "CMakeLists.txt",
+    "compile_commands.json",
+    "pyproject.toml",
+    "setup.cfg",
+    "setup.py",
+    "requirements.txt",
+    "package.json",
+    "tsconfig.json",
+    "pom.xml",
+    "build.gradle",
+    "build.gradle.kts",
+    "Package.swift",
+    "composer.json",
+    "build.zig",
+    "build.zig.zon",
+    "Pipfile",
+];
+
 /// Manifest files at most `DEPTH` folders down, the nearest first: (relative path, file name).
 fn manifests(project: &Path) -> Vec<(String, String)> {
     let mut found: Vec<(usize, String, String)> = Vec::new();
     fs::walk(project, &mut |w| {
         let level = w.dir.strip_prefix(project).map_or(0, |r| r.components().count());
         for name in w.files {
-            if ["Cargo.toml", "go.mod", "CMakeLists.txt", "compile_commands.json"].contains(&name.as_str()) {
+            if NAMES.contains(&name.as_str()) || name.ends_with(".csproj") {
                 let rel = w.dir.strip_prefix(project).map_or_else(|_| PathBuf::from(name), |r| r.join(name));
                 found.push((level, fs::as_posix(&rel), name.clone()));
             }
@@ -187,7 +227,51 @@ fn detect_cpp(project: &Path, files: &[(String, String)]) -> Option<Found> {
     (!used.is_empty()).then_some(Found { lang: "cpp", manifests: used, version, edition: None })
 }
 
-/// The languages of `project`, in the order Rust, Go, C++.
+/// The version of C# that a .NET version brings when the project names none.
+fn csharp_of_net(net: &str) -> Option<String> {
+    let n: u32 = net.parse().ok()?;
+    (5..=20).contains(&n).then(|| (n + 4).to_string())
+}
+
+/// The languages of `q-lang`. The lowest version found is the one that counts: a rule must hold for every module.
+fn detect_more(project: &Path, files: &[(String, String)]) -> Vec<Found> {
+    let bodies: Vec<(&str, &str, String)> = files
+        .iter()
+        .filter(|(_, n)| !["Cargo.toml", "go.mod", "CMakeLists.txt", "compile_commands.json"].contains(&n.as_str()))
+        .take(MAX_FILES)
+        .map(|(rel, n)| (rel.as_str(), n.as_str(), read_head(&project.join(rel))))
+        .collect();
+    let gradle = |n: &str| n.starts_with("build.gradle");
+    let found = |lang: &'static str, uses: &dyn Fn(&str, &str) -> bool, version: &dyn Fn(&str) -> Vec<String>| {
+        let own: Vec<_> = bodies.iter().filter(|(_, n, b)| uses(n, b)).collect();
+        let all = own.iter().flat_map(|(_, _, b)| version(b));
+        let version = all.min_by_key(|v| crate::pack::version_key(lang, v));
+        let manifests: Vec<String> = own.iter().map(|(rel, _, _)| (*rel).to_owned()).collect();
+        (!manifests.is_empty()).then_some(Found { lang, manifests, version, edition: None })
+    };
+    let one = |re: &'static StaticRe| move |b: &str| standards(re, b);
+    let python = ["pyproject.toml", "setup.cfg", "setup.py", "requirements.txt", "Pipfile"];
+    let csharp = |b: &str| {
+        let named = standards(&CS_LANG, b);
+        if named.is_empty() { standards(&CS_NET, b).iter().filter_map(|n| csharp_of_net(n)).collect() } else { named }
+    };
+    [
+        found("python", &|n, _| python.contains(&n), &|b| [standards(&PY_VERSION, b), standards(&PY_POETRY, b)].concat()),
+        found("typescript", &|n, _| n == "package.json" || n == "tsconfig.json", &one(&TS_VERSION)),
+        found("csharp", &|n, _| n.ends_with(".csproj"), &csharp),
+        // a Gradle file that names Kotlin and no Java builds Kotlin only
+        found("java", &|n, b| n == "pom.xml" || gradle(n) && (!hit(&KT_USED, b) || b.contains("java")), &one(&JAVA_VERSION)),
+        found("kotlin", &|n, b| (n == "pom.xml" || gradle(n)) && hit(&KT_USED, b), &one(&KT_VERSION)),
+        found("swift", &|n, _| n == "Package.swift", &one(&SWIFT_VERSION)),
+        found("php", &|n, _| n == "composer.json", &one(&PHP_VERSION)),
+        found("zig", &|n, _| n.starts_with("build.zig"), &one(&ZIG_VERSION)),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
+}
+
+/// The languages of `project`, in the order of the rule packs.
 pub fn detect(project: &Path) -> Vec<Found> {
     let files = manifests(project);
     let of = |want: &str| files.iter().filter(|(_, n)| n == want).map(|(r, _)| r.clone()).collect::<Vec<_>>();
@@ -208,6 +292,7 @@ pub fn detect(project: &Path) -> Vec<Found> {
         found.push(Found { lang: "go", version, edition: None, manifests: gomod });
     }
     found.extend(detect_cpp(project, &files));
+    found.extend(detect_more(project, &files));
     found
 }
 
@@ -266,6 +351,26 @@ fn tools(lang: &str, a: &args::Args) -> Vec<Tool> {
             tool("clippy", a.value("cargo"), &["cargo"], &["clippy", "--version"]),
         ],
         "go" => vec![tool("go", a.value("go"), &["go"], &["version"])],
+        "python" => vec![
+            tool("python", None, &["python3", "python"], &["--version"]),
+            tool("ruff", None, &["ruff"], &["--version"]),
+            tool("mypy", None, &["mypy"], &["--version"]),
+        ],
+        "typescript" => vec![
+            tool("node", None, &["node"], &["--version"]),
+            tool("tsc", None, &["tsc"], &["--version"]),
+            tool("eslint", None, &["eslint"], &["--version"]),
+        ],
+        "csharp" => vec![tool("dotnet", None, &["dotnet"], &["--version"])],
+        "java" => vec![tool("javac", None, &["javac"], &["-version"])],
+        "kotlin" => {
+            vec![tool("kotlinc", None, &["kotlinc"], &["-version"]), tool("detekt", None, &["detekt"], &["--version"])]
+        }
+        "swift" => {
+            vec![tool("swift", None, &["swift"], &["--version"]), tool("swiftlint", None, &["swiftlint"], &["version"])]
+        }
+        "php" => vec![tool("php", None, &["php"], &["--version"]), tool("phpstan", None, &["phpstan"], &["--version"])],
+        "zig" => vec![tool("zig", None, &["zig"], &["version"])],
         _ => {
             let names = compiler_names();
             let names: Vec<&str> = names.iter().map(String::as_str).collect();
@@ -286,6 +391,20 @@ fn version_text(f: &Found) -> String {
         ("go", Some(v), _) => format!("Go {v}"),
         ("cpp", Some(v), _) => format!("C++{v}"),
         ("cpp", None, _) => "standard not stated".to_owned(),
+        (lang, Some(v), _) => {
+            let name = match lang {
+                "python" => "Python",
+                "typescript" => "TypeScript",
+                "csharp" => "C#",
+                "java" => "Java",
+                "kotlin" => "Kotlin",
+                "swift" => "Swift",
+                "php" => "PHP",
+                "zig" => "Zig",
+                other => other,
+            };
+            format!("{name} {v}")
+        }
         _ => "version not stated".to_owned(),
     }
 }
@@ -318,7 +437,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         return Ok(0);
     }
     if found.is_empty() {
-        out::line(&format!("lang-detect: no Rust, Go or C++ project in {project}"));
+        out::line(&format!("lang-detect: no manifest of a known language in {project}"));
         return Ok(0);
     }
     let names: Vec<&str> = found.iter().map(|f| f.lang).collect();
@@ -394,6 +513,42 @@ mod tests {
     }
 
     #[test]
+    fn languages_of_q_lang() {
+        let of = |name: &str, body: &str| -> Vec<(&'static str, Option<String>)> {
+            let lab = Lab::new(&[(name, body)]);
+            detect(lab.path()).into_iter().map(|f| (f.lang, f.version)).collect()
+        };
+        for (name, body, want) in [
+            ("pyproject.toml", "[project]\nrequires-python = \">=3.10,<4\"\n", &[("python", "3.10")][..]),
+            ("pyproject.toml", "[tool.poetry.dependencies]\npython = \"^3.9\"\n", &[("python", "3.9")]),
+            ("setup.py", "setup(python_requires='>=3.8')", &[("python", "3.8")]),
+            ("requirements.txt", "ruff\n", &[("python", "")]),
+            ("package.json", r#"{"devDependencies": {"typescript": "~5.4.2"}}"#, &[("typescript", "5.4.2")]),
+            ("tsconfig.json", "{}", &[("typescript", "")]),
+            ("src/App.csproj", "<TargetFramework>net8.0</TargetFramework>", &[("csharp", "12")]),
+            ("App.csproj", "<TargetFramework>net8.0</TargetFramework><LangVersion>10.0</LangVersion>", &[("csharp", "10.0")]),
+            ("App.csproj", "<TargetFramework>net48</TargetFramework><LangVersion>latest</LangVersion>", &[("csharp", "")]),
+            ("pom.xml", "<maven.compiler.source>1.8</maven.compiler.source>", &[("java", "8")]),
+            ("pom.xml", "<maven.compiler.release>21</maven.compiler.release>", &[("java", "21")]),
+            ("build.gradle", "plugins { id 'java' }\nsourceCompatibility = JavaVersion.VERSION_1_8", &[("java", "8")]),
+            ("build.gradle", "sourceCompatibility = '17'", &[("java", "17")]),
+            ("build.gradle.kts", "java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }", &[("java", "17")]),
+            ("build.gradle.kts", "plugins { kotlin(\"jvm\") version \"2.1.0\" }", &[("kotlin", "2.1.0")]),
+            ("build.gradle", "plugins { id 'org.jetbrains.kotlin.jvm' version '1.9.20' }", &[("kotlin", "1.9.20")]),
+            ("Package.swift", "// swift-tools-version: 5.9\n", &[("swift", "5.9")]),
+            ("composer.json", r#"{"require": {"php": "^7.4 || ^8.0"}}"#, &[("php", "7.4")]),
+            ("build.zig.zon", ".{ .minimum_zig_version = \"0.14.0\" }", &[("zig", "0.14.0")]),
+            ("schema.sql", "select 1;", &[]),
+        ] {
+            let want: Vec<_> = want.iter().map(|(l, v)| (*l, (!v.is_empty()).then(|| (*v).to_owned()))).collect();
+            assert_eq!(of(name, body), want, "{name}: {body}");
+        }
+        // the lowest of two modules counts
+        let lab = Lab::new(&[("a/composer.json", r#"{"php": "8.3"}"#), ("b/composer.json", r#"{"php": "8.1"}"#)]);
+        assert_eq!(version_of(lab.path(), "php").as_deref(), Some("8.1"));
+    }
+
+    #[test]
     fn output_and_missing_tool() {
         let lab = Lab::new(&[("go.mod", "module x\ngo 1.22\n")]);
         let run = |extra: &[&str]| {
@@ -413,6 +568,6 @@ mod tests {
         let empty = Lab::new(&[]);
         let argv = ["--project".to_owned(), empty.path().to_string_lossy().into_owned()];
         let (o, _, c) = crate::testing::capture(|| qlib::err::finish(main(&argv)));
-        assert!(o.starts_with("lang-detect: no Rust, Go or C++ project") && c == 0);
+        assert!(o.starts_with("lang-detect: no manifest of a known language") && c == 0);
     }
 }

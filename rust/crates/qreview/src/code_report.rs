@@ -27,11 +27,26 @@ re_static!(HEADING, r"^#{1,6}\s+(.+)$", flags::M);
 re_static!(NOT_REVIEWED, r"not\s+reviewed", flags::I);
 re_static!(NOT_CHECKED, r"not\s+checked", flags::I);
 re_static!(SUGGESTION, r"^SG-(\d+)$", 0);
-re_static!(CODE, r"\b(?:RUST|GO|CPP)-[A-Z]+-\d{2,}\b", 0);
+re_static!(CODE, r"\b(?:RUST|GO|CPP|PY|TS|CS|JAVA|KT|SWIFT|PHP|SQL|ZIG)-[A-Z]+-\d{2,}\b", 0);
 re_static!(PLACE, r"([^\s:|]+):(\d+)(?:\s*[-\u2013]\s*(\d+))?", 0);
 re_static!(BREAK, r"<br\s*/?>", flags::I);
 /// Code prefix -> the language word of `q code rules`.
-const LANGS: [(&str, &str); 3] = [("RUST-", "rust"), ("GO-", "go"), ("CPP-", "cpp")];
+const LANGS: [(&str, &str); 12] = [
+    ("RUST-", "rust"),
+    ("GO-", "go"),
+    ("CPP-", "cpp"),
+    ("PY-", "python"),
+    ("TS-", "typescript"),
+    ("CS-", "csharp"),
+    ("JAVA-", "java"),
+    ("KT-", "kotlin"),
+    ("SWIFT-", "swift"),
+    ("PHP-", "php"),
+    ("SQL-", "sql"),
+    ("ZIG-", "zig"),
+];
+/// Languages of q-code: every code with their prefix is ours. A project may number its own rules `SQL-NAME-01`.
+const OURS: [&str; 3] = ["rust", "go", "cpp"];
 /// Lines a quote may run on below its `file:line`.
 const QUOTE_LINES: usize = 40;
 
@@ -59,6 +74,11 @@ fn load_pack(lang: &str) -> Option<Pack> {
     let field = |r: &Value, k: &str| r.get(k).and_then(Value::as_str).unwrap_or_default().to_owned();
     let rule = |r: &Value| (field(r, "code"), Rule { beta: field(r, "status") == "beta", level: field(r, "level") });
     Some(rows.iter().map(rule).collect())
+}
+
+/// `SQL-TXN` of `SQL-TXN-01`.
+fn group(code: &str) -> &str {
+    code.rsplit_once('-').map_or(code, |(g, _)| g)
 }
 
 fn cells(line: &str) -> Vec<String> {
@@ -246,6 +266,9 @@ fn check(report: &str, root: Option<&Path>, with_summary: bool, load: Load<'_>) 
             let Some((_, lang)) = LANGS.iter().find(|(p, _)| code.starts_with(p)) else { continue };
             let Some(pack) = packs.entry(lang).or_insert_with(|| load(lang)) else { continue };
             match pack.get(code) {
+                None if !OURS.contains(lang) && !pack.keys().any(|k| group(k) == group(code)) => lines.push(format!(
+                    "CHECK C06: {id}: {code} is not in the pack (q code rules {lang}); a rule of the project needs its file as the source"
+                )),
                 None => fail(&mut lines, "C06", format!("{id}: rule code {code} is not in the pack (q code rules {lang})")),
                 Some(r) if r.beta && main => fail(&mut lines, "C06", format!(
                     "{id}: {code} is a beta rule: it belongs in the table 'Suggestions (beta rules)' (SG-NN)"
@@ -322,8 +345,12 @@ mod tests {
 
     fn pack(lang: &str) -> Option<Pack> {
         let rule = |beta, level: &str| Rule { beta, level: level.to_owned() };
-        let rows = [("GO-CONC-01", rule(false, "high")), ("GO-GEN-01", rule(true, "medium"))];
-        (lang == "go").then(|| rows.into_iter().map(|(c, r)| (c.to_owned(), r)).collect())
+        let rows = match lang {
+            "go" => vec![("GO-CONC-01", rule(false, "high")), ("GO-GEN-01", rule(true, "medium"))],
+            "sql" => vec![("SQL-TXN-01", rule(false, "high"))],
+            _ => return None,
+        };
+        Some(rows.into_iter().map(|(c, r)| (c.to_owned(), r)).collect())
     }
 
     const TAIL: &str = "## Not reviewed, with reason\n";
@@ -375,6 +402,8 @@ mod tests {
             ("| CR-01 | Minor | GO-GEN-01 | a.go:3 | q | f |", "FAIL C06: CR-01: GO-GEN-01 is a beta rule"),
             ("| CR-01 | Critical | GO-CONC-01 | a.go:3 | q | f |", "CHECK C06: CR-01: Critical is above"),
             ("| CR-01 | Minor | RUST-ERR-01 | a.rs:3 | q | f |", "CHECK C06: rule codes not checked: q code rules rust"),
+            ("| CR-01 | Major | SQL-TXN-99 | a.sql:3 | q | f |", "FAIL C06: CR-01: rule code SQL-TXN-99 is not in the pack"),
+            ("| CR-01 | Major | SQL-NAME-01 | a.sql:3 | q | f |", "CHECK C06: CR-01: SQL-NAME-01 is not in the pack"),
             ("| SG-01 | naming | a.go:3 | q | s |", "FAIL C08: SG-01: 'naming' is no rule code"),
             ("| SG-01 | GO-GEN-01 | a.go:3 | q |", "FAIL C08: SG-01 has 4 cells"),
             ("| SG-01 | GO-GEN-01 | a.go | q | s |", "FAIL C08: SG-01: location"),
