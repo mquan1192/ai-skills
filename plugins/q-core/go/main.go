@@ -183,8 +183,20 @@ func handle(data M, caller, rootArg string, registerOnly bool, folder string) (s
 	if event == "SessionStart" && caller != "" {
 		root := pluginRoot()
 		source := str(data, "source")
+		var derived []any // the router: all plugins that are on (R1)
+		if !registerOnly {
+			for _, name := range enabledPlugins(project) {
+				derived = append(derived, name)
+			}
+		}
 		store.update(sid, func(e M) {
 			ensureMap(e, "plugins")[caller] = root
+			if !registerOnly {
+				if derived == nil {
+					derived = []any{}
+				}
+				e["from_settings"] = derived
+			}
 			if source == "clear" || source == "compact" {
 				for _, name := range []string{"fired", "pending", "once"} {
 					e[name] = M{}

@@ -157,11 +157,27 @@ def emit(args, headline, findings, extra=None):
     print("\n".join(lines)[:MAX_CHARS])
 
 
+class ArgParser(argparse.ArgumentParser):
+    """argparse that names every missing or wrong parameter on stdout as well as stderr, then exits 2 (4.0.0, L4:
+    a caller that reads only stdout still sees which parameter is missing)."""
+
+    def error(self, message):
+        if "required:" in message:
+            text = "%s: missing parameter(s): %s" % (self.prog, message.split("required:", 1)[1].strip())
+        else:
+            text = "%s: %s" % (self.prog, message)
+        text += "; usage: %s (--help for all)" % " ".join(self.format_usage().split()[1:])
+        sys.stdout.write(text + "\n")
+        sys.stdout.flush()
+        sys.stderr.write(text + "\n")
+        sys.exit(2)
+
+
 def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("html")
+    parser = ArgParser(description=__doc__.split("\n")[0])
+    parser.add_argument("html", metavar="DECK.html")
     parser.add_argument("--out")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--dry-run", action="store_true")

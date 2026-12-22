@@ -41,6 +41,9 @@ PDF rules (structure only; the pages are not drawn)
   P05 FAIL   a font is not embedded (non-standard font without font file); CHECK a standard-14 font is used
   P06 CHECK  not a tagged PDF (no structure tree): weaker for screen readers
   P07 FAIL   text drawn with the missing glyph (code 0 of a font): it prints as an empty box
+  P08 FAIL   text that starts outside its page (MediaBox) or outside the clip rectangle in force: text that
+             overflowed its box, measured on the PDF itself (4.0.0). The start point of each text run is checked,
+             with 1 pt of tolerance; a run that starts inside and runs past the right edge is not seen
 
 Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = usage error (missing file, unknown type).
 Limits: no layout check (overflow, overlapping text, clipped tables) - render the pages to see those.
@@ -482,6 +485,203 @@ def literal_string(blob, key):
     return re.sub(rb"\s", b"", m.group(1)) if m else None
 
 
+# ---------------------------------------------------------------- P08: text outside its page or its clip (4.0.0, L4)
+
+BOX_RE = re.compile(rb"/MediaBox\s*\[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]")
+TOKEN_RE = re.compile(rb"""
+    (?P<str>\((?:\\.|[^\\()]|\((?:\\.|[^\\()])*\))*\))      # literal string (one level of nesting)
+  | (?P<hex><[0-9A-Fa-f\s]*>)                              # hex string
+  | (?P<dict><<|>>)
+  | (?P<arr>[\[\]])
+  | (?P<name>/[^\s/\[\]()<>{}%]*)
+  | (?P<num>[-+]?(?:\d+\.?\d*|\.\d+))
+  | (?P<op>[A-Za-z'"*]+[0-9]?\*?)
+  | (?P<comment>%[^\r\n]*)
+""", re.X | re.S)
+OVERFLOW_TOLERANCE = 1.0          # points
+TEXT_SHOW = (b"Tj", b"TJ", b"'", b'"')
+
+
+def _mul(a, b):
+    """3x3 affine matrices as [a b c d e f] (PDF order): a then b."""
+    return [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3],
+            a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3],
+            a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]]
+
+
+def _apply(m, x, y):
+    return m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]
+
+
+def _rect(m, x, y, w, h):
+    pts = [_apply(m, px, py) for px, py in ((x, y), (x + w, y), (x, y + h), (x + w, y + h))]
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def _cut(a, b):
+    return (max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3]))
+
+
+def _outside(box, x, y):
+    tol = OVERFLOW_TOLERANCE
+    return x < box[0] - tol or x > box[2] + tol or y < box[1] - tol or y > box[3] + tol
+
+
+def text_positions(content, page_box, forms=None, depth=0):
+    """[(x, y, clip box, where)] for every text-showing operator of a content stream: the text origin in page space
+    (CTM x text matrix), with the clip in force (rectangles of 're W n' only; any other clip path counts as no clip).
+    forms: {name: (content bytes, matrix)} of Form XObjects drawn with 'Do' (followed 3 levels deep)."""
+    out = []
+    ctm, clip = [1, 0, 0, 1, 0, 0], page_box
+    stack = []
+    tm = tlm = [1, 0, 0, 1, 0, 0]
+    leading = 0.0
+    nums, rect, pending_clip = [], None, False
+    last_name = None
+    for m in TOKEN_RE.finditer(content):
+        kind = m.lastgroup
+        tok = m.group(kind)
+        if kind == "num":
+            nums.append(float(tok))
+            continue
+        if kind == "name":
+            last_name = tok[1:]
+            continue
+        if kind != "op":
+            continue
+        op = tok
+        if op == b"q":
+            stack.append((ctm, clip))
+        elif op == b"Q":
+            if stack:
+                ctm, clip = stack.pop()
+        elif op == b"cm" and len(nums) >= 6:
+            ctm = _mul(nums[-6:], ctm)
+        elif op == b"re" and len(nums) >= 4:
+            rect = _rect(ctm, *nums[-4:])
+        elif op in (b"W", b"W*"):
+            pending_clip = True
+        elif op in (b"n", b"f", b"f*", b"S", b"B", b"B*", b"b", b"b*", b"s", b"F"):
+            if pending_clip and rect is not None:
+                clip = _cut(clip, rect)
+            pending_clip, rect = False, None
+        elif op == b"BT":
+            tm = tlm = [1, 0, 0, 1, 0, 0]
+        elif op == b"Tm" and len(nums) >= 6:
+            tm = tlm = list(nums[-6:])
+        elif op in (b"Td", b"TD") and len(nums) >= 2:
+            if op == b"TD":
+                leading = -nums[-1]
+            tm = tlm = _mul([1, 0, 0, 1, nums[-2], nums[-1]], tlm)
+        elif op == b"TL" and nums:
+            leading = nums[-1]
+        elif op == b"T*":
+            tm = tlm = _mul([1, 0, 0, 1, 0, -leading], tlm)
+        elif op in TEXT_SHOW:
+            if op in (b"'", b'"'):
+                tm = tlm = _mul([1, 0, 0, 1, 0, -leading], tlm)
+            x, y = _apply(_mul(tm, ctm), 0, 0)
+            out.append((x, y, clip))
+        elif op == b"Do" and forms and last_name in forms and depth < 3:
+            body, matrix = forms[last_name]
+            sub = text_positions(body, (-1e9, -1e9, 1e9, 1e9), forms, depth + 1)
+            m2 = _mul(matrix, ctm)
+            for sx, sy, sclip in sub:
+                px, py = _apply(m2, sx, sy)
+                c = clip if sclip[0] < -1e8 else _cut(clip, _rect(m2, sclip[0], sclip[1], sclip[2] - sclip[0],
+                                                                  sclip[3] - sclip[1]))
+                out.append((px, py, c))
+        nums = []
+    return out
+
+
+def page_box_of(objs, num):
+    body, seen = objs.get(num, b""), set()
+    while True:
+        m = BOX_RE.search(body)
+        if m:
+            x0, y0, x1, y1 = (float(v) for v in m.groups())
+            return (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))
+        parent = re.search(rb"/Parent\s+(\d+)\s+\d+\s+R", body)
+        if not parent or int(parent.group(1)) in seen:
+            return None
+        seen.add(int(parent.group(1)))
+        body = objs.get(int(parent.group(1)), b"")
+
+
+def page_forms(objs, body):
+    """{name: (content, matrix)} of the Form XObjects a page names in its /Resources (direct or referenced)."""
+    res = body
+    ref = re.search(rb"/Resources\s+(\d+)\s+\d+\s+R", body)
+    if ref:
+        res = objs.get(int(ref.group(1)), b"")
+    xo = re.search(rb"/XObject\s*(?:(\d+)\s+\d+\s+R|<<(.*?)>>)", res, re.S)
+    if not xo:
+        return {}
+    table = objs.get(int(xo.group(1)), b"") if xo.group(1) else xo.group(2)
+    forms = {}
+    for name, num in re.findall(rb"/([^\s/<>\[\]()]+)\s+(\d+)\s+\d+\s+R", table):
+        obj = objs.get(int(num), b"")
+        if not re.search(rb"/Subtype\s*/Form", obj):
+            continue
+        mat = re.search(rb"/Matrix\s*\[([^\]]*)\]", obj)
+        matrix = [float(v) for v in mat.group(1).split()] if mat else [1, 0, 0, 1, 0, 0]
+        forms[name] = (stream(obj), matrix if len(matrix) == 6 else [1, 0, 0, 1, 0, 0])
+    return forms
+
+
+def overflow_findings(objs):
+    """[(page number from 1, 'page' | 'clip', count)]: text whose origin lies outside the page (MediaBox) or outside
+    the clip rectangle in force (overflow: hidden cut it off). Measured on the PDF itself, not on the HTML."""
+    found = []
+    page_nums = [n for n, b in objs.items() if re.search(rb"/Type\s*/Page(?![s\w])", b)]
+    order = page_order(objs) or sorted(page_nums)
+    for index, num in enumerate(order, 1):
+        body = objs.get(num, b"")
+        box = page_box_of(objs, num)
+        if box is None:
+            continue
+        content = b""
+        for ref in re.findall(rb"/Contents\s*(?:\[([^\]]*)\]|(\d+\s+\d+\s+R))", body):
+            for part in re.findall(rb"(\d+)\s+\d+\s+R", ref[0] or ref[1]):
+                content += stream(objs.get(int(part), b"")) + b"\n"
+        page_out = clip_out = 0
+        for x, y, clip in text_positions(content, box, page_forms(objs, body)):
+            if _outside(box, x, y):
+                page_out += 1
+            elif _outside(clip, x, y) or clip[0] > clip[2] or clip[1] > clip[3]:
+                clip_out += 1
+        if page_out:
+            found.append((index, "page", page_out))
+        if clip_out:
+            found.append((index, "clip", clip_out))
+    return found
+
+
+def page_order(objs):
+    """Page object numbers in reading order, from the /Kids of the page tree root; [] when it cannot be read."""
+    catalog = next((b for b in objs.values() if re.search(rb"/Type\s*/Catalog", b)), b"")
+    root = re.search(rb"/Pages\s+(\d+)\s+\d+\s+R", catalog)
+    if not root:
+        return []
+    order, seen = [], set()
+
+    def walk(num):
+        if num in seen or len(seen) > 100000:
+            return
+        seen.add(num)
+        body = objs.get(num, b"")
+        if re.search(rb"/Type\s*/Page(?![s\w])", body):
+            order.append(num)
+            return
+        kids = re.search(rb"/Kids\s*\[([^\]]*)\]", body)
+        for k in re.findall(rb"(\d+)\s+\d+\s+R", kids.group(1) if kids else b""):
+            walk(int(k))
+    walk(int(root.group(1)))
+    return order
+
+
 def check_pdf(path, rep, pages_expected):
     with open(path, "rb") as handle:
         data = handle.read()
@@ -537,15 +737,38 @@ def check_pdf(path, rep, pages_expected):
     if notdef:
         rep.add("FAIL", "P07", "%d character(s) drawn with the missing glyph: they print as empty boxes "
                 "(use a font that has them)" % notdef)
+    for page, kind, count in overflow_findings(objs):
+        if kind == "page":
+            rep.add("FAIL", "P08", "page %d: %d text run(s) start outside the page: the text overflowed its box "
+                    "(shorten it, or make the box larger)" % (page, count))
+        else:
+            rep.add("FAIL", "P08", "page %d: %d text run(s) start outside their clip box: overflow hidden cut the "
+                    "text off (shorten it, or make the box larger)" % (page, count))
     if pages and not rep.quiet:
         print("INFO %s: %d page(s), %d font(s)" % (rep.path, len(pages), len(re.findall(rb"/Type\s*/Font\b", data))))
+
+
+class ArgParser(argparse.ArgumentParser):
+    """argparse that names every missing or wrong parameter on stdout as well as stderr, then exits 2 (4.0.0, L4:
+    a caller that reads only stdout still sees which parameter is missing)."""
+
+    def error(self, message):
+        if "required:" in message:
+            text = "%s: missing parameter(s): %s" % (self.prog, message.split("required:", 1)[1].strip())
+        else:
+            text = "%s: %s" % (self.prog, message)
+        text += "; usage: %s (--help for all)" % " ".join(self.format_usage().split()[1:])
+        sys.stdout.write(text + "\n")
+        sys.stdout.flush()
+        sys.stderr.write(text + "\n")
+        sys.exit(2)
 
 
 def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description="Structure check of a report file (HTML or PDF).")
-    parser.add_argument("files", nargs="+")
+    parser = ArgParser(description="Structure check of a report file (HTML or PDF).")
+    parser.add_argument("files", nargs="+", metavar="FILE.html|FILE.pdf")
     parser.add_argument("--pages", type=int, default=0, help="expected page count of a PDF")
     parser.add_argument("--quiet", action="store_true", help="print FAIL lines and the summary only")
     args = parser.parse_args(argv)

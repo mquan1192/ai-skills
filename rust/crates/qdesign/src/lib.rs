@@ -11,6 +11,7 @@ pub mod html_to_pdf;
 pub mod render_check;
 pub mod report_check;
 pub mod svg_chart;
+mod svg_id;
 pub mod ui_lint;
 
 use qlib::err::finish;

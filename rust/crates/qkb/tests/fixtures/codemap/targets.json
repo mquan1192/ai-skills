@@ -1,0 +1,29 @@
+{
+ "format": "codemap-targets/1",
+ "subs": [
+  {
+   "project": "fixture",
+   "sub": "mixed",
+   "title": "Fixture (mixed)",
+   "trees": [
+    {
+     "alias": "",
+     "label": "fixture-src-1",
+     "src": "src",
+     "kb_path": "src/fixture-src-1/",
+     "module_depth": 2,
+     "exclude": [
+      "app/Libraries/**"
+     ]
+    }
+   ],
+   "aliases": {
+    "U/": "app/Ui/",
+    "w.cpp": "app/Ui/widget.cpp"
+   },
+   "strip_prefixes": [
+    "raw/fixture/"
+   ]
+  }
+ ]
+}

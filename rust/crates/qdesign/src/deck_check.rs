@@ -1,11 +1,13 @@
 //! Port of plugins/q-design/skills/deck/scripts/deck_check.py (RS-13).
 //!
-//! Checks a 16:9 HTML slide deck (and its PDF) before it is shown or sent. Rules D01-D22 and P01-P08: see
+//! Checks a 16:9 HTML slide deck (and its PDF) before it is shown or sent. Rules D01-D23 and P01-P10: see
 //! references/checks.md of the deck skill. Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = wrong arguments or
 //! unreadable input.
 
+use crate::contrast_gate;
 use crate::html_to_pdf::basename;
 use crate::report_check::{self, arg_error, attr, attr_map, is_match, pdf, read_html};
+use crate::ui_lint::css;
 use qlib::args::{self, Args, Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::html::{self, Token};
@@ -13,7 +15,7 @@ use qlib::pyjson::{self, Value};
 use qlib::re::StaticRe;
 use qlib::re::flags::{I, S};
 use qlib::{fs, num, obj, out, re_static, text};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
 const SUMMARY_LINES: usize = 40;
@@ -25,6 +27,9 @@ const MAX_CJK_CHARS: usize = 180;
 const MAX_BULLETS: usize = 6;
 const MIN_PX: f64 = 15.0;
 const MIN_PT: f64 = 11.0;
+/// Pixels per printed inch of an image on a slide (P10). A full HD picture that fills a 1280 px slide has 144: sharp on
+/// the screens a deck is shown on, so the 200 of a paper report would be a false alarm.
+const MIN_PPI: f64 = 144.0;
 const TALK_MIN_PER_SLIDE: (f64, f64) = (1.0, 2.5);
 const FRAME_KINDS: &[&str] = &["title", "section", "closing"];
 const VISUAL_TAGS: &[&str] = &["svg", "img", "figure", "table", "picture", "canvas"];
@@ -49,6 +54,15 @@ re_static!(WORD, r"[^\W\d_][\w'’-]*|\d[\d.,]*");
 re_static!(CSS_COMMENT, r"/\*.*?\*/", S);
 re_static!(MEDIA_SCREEN, r"@media\s+screen[^{]*\{(?:[^{}]*\{[^}]*\})*[^}]*\}", I);
 re_static!(FONT_SIZE, r"font-size\s*:\s*([\d.]+)\s*(px|pt)\b", I);
+re_static!(VAR, r"var\(\s*(--[\w-]+)");
+re_static!(HEX, r"^#(?:[0-9a-f]{3}|[0-9a-f]{6})$");
+re_static!(
+    RGB,
+    concat!(
+        r"^rgba?\(\s*(\d+(?:\.\d+)?)\s*[, ]\s*(\d+(?:\.\d+)?)\s*[, ]\s*(\d+(?:\.\d+)?)\s*",
+        r"(?:[,/]\s*(?:1(?:\.0+)?|100%)\s*)?\)$"
+    )
+);
 re_static!(
     TITLE_LINE,
     r"(?:^|[},\s])h[12][^{,]*\{[^}]*(?:border-bottom\s*:\s*(?!none|0)|text-decoration\s*:\s*underline)",
@@ -57,7 +71,7 @@ re_static!(
 
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
-    vec![&PLACEHOLDERS, &PAGE_BLOCK, &PAGE_SIZE, &WORD, &CSS_COMMENT, &MEDIA_SCREEN, &FONT_SIZE, &TITLE_LINE]
+    vec![&PLACEHOLDERS, &PAGE_BLOCK, &PAGE_SIZE, &WORD, &CSS_COMMENT, &MEDIA_SCREEN, &FONT_SIZE, &VAR, &HEX, &RGB, &TITLE_LINE]
 }
 
 // ---------------------------------------------------------------------------------------------- findings
@@ -115,6 +129,8 @@ struct Slide {
     svg_no_title: usize,
     svg_named: bool,
     notes: bool,
+    /// The classes on the slide and in it.
+    classes: BTreeSet<String>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -162,7 +178,8 @@ impl Scan {
         if tag == "section" && classes.contains(&"slide") {
             role = Role::Slide;
             let (kind, layout) = (get("data-kind").to_owned(), get("data-layout").to_owned());
-            self.slides.push(Slide { line, kind, layout, ..Slide::default() });
+            let classes = classes.iter().map(|c| (*c).to_owned()).collect();
+            self.slides.push(Slide { line, kind, layout, classes, ..Slide::default() });
         } else if classes.contains(&"notes") {
             role = Role::Notes;
             if let Some(s) = self.slides.last_mut() {
@@ -183,6 +200,7 @@ impl Scan {
     /// A tag that is content of the open slide.
     fn content(&mut self, tag: &str, a: &[(&str, &str)], classes: &[&str]) {
         let Some(slide) = self.slides.last_mut() else { return };
+        slide.classes.extend(classes.iter().map(|c| (*c).to_owned()));
         slide.visual |= VISUAL_TAGS.contains(&tag) || classes.iter().any(|c| VISUAL_CLASSES.contains(c));
         match tag {
             "img" if attr(a, "alt").is_none() => slide.img_no_alt += 1,
@@ -328,6 +346,10 @@ pub(crate) fn check_html(
             "remove the network address, script or embedded document; a deck is one file with inline CSS and SVG";
         add(true, "D04", format!("{rule}: {message}"), fix);
     }
+    for (id, lines) in report_check::duplicate_ids(page)? {
+        let fix = "give each element its own id and change its references too";
+        add(true, "D16", report_check::id_used(&id, &lines), fix);
+    }
     let css = scan.css.join("\n");
     match page_size(&css)? {
         None => {
@@ -352,6 +374,7 @@ pub(crate) fn check_html(
         let fix = "set the title apart with space or size, not a rule";
         add(false, "D15", "a line under slide titles".into(), fix);
     }
+    contrast_findings(name, &scan, &css, page, found);
     let (mut run, mut last) = (0, "");
     for (i, s) in scan.slides.iter().enumerate() {
         run = if !s.layout.is_empty() && s.layout == last { run + 1 } else { 1 };
@@ -368,6 +391,118 @@ pub(crate) fn check_html(
         }
     }
     Ok(n)
+}
+
+// ---------------------------------------------------------------------------------------------- D23
+type Shows = fn(&Slide) -> bool;
+
+fn dark(s: &Slide) -> bool {
+    s.classes.contains("dark")
+}
+
+/// `(front, back, minimum, where the template shows the pair, does this slide show it?)`: the colour pairs of
+/// templates/deck.html. 4.5:1 for text; 3:1 for large text (24 px, or 18.7 px bold) (WCAG 2.2 SC 1.4.3).
+const PAIRS: &[(&str, &str, f64, &str, Shows)] = &[
+    ("--c-text", "--c-paper", 4.5, "text of a light slide", |s| !dark(s)),
+    ("--c-muted", "--c-paper", 4.5, "captions, leads and page numbers", |s| !dark(s)),
+    ("--c-muted", "--c-support", 4.5, "labels in stat and compare boxes", |s| s.classes.contains("stat")),
+    ("--c-on-dark", "--c-dominant", 4.5, "text of a dark slide", |s| {
+        ["dark", "pick", "mark"].iter().any(|c| s.classes.contains(*c))
+    }),
+    ("--c-on-dark-muted", "--c-dominant", 4.5, "lead and captions of a dark slide", dark),
+    ("--c-on-dark", "--c-accent", 3.0, "the number in a mark on a dark slide", |s| {
+        dark(s) && s.classes.contains("mark")
+    }),
+    ("--c-dominant", "--c-support", 3.0, "the big number in a stat box", |s| s.classes.contains("stat")),
+];
+
+/// `#rgb`, `#rrggbb`, `rgb()` with no transparency, `white` or `black`; anything else is `None`.
+fn rgb(value: &str) -> Option<[f64; 3]> {
+    let v = text::strip(value).to_lowercase();
+    match v.as_str() {
+        "white" => return Some([1.0; 3]),
+        "black" => return Some([0.0; 3]),
+        _ => {}
+    }
+    if is_match(&HEX, &v) {
+        let long: String = if v.len() == 4 { v.chars().flat_map(|c| [c, c]).skip(2).collect() } else { v.replace('#', "") };
+        let n = u32::from_str_radix(&long, 16).ok()?;
+        return Some([n >> 16, n >> 8, n].map(|c| f64::from(c & 255) / 255.0));
+    }
+    let m = RGB.get()?.search(&v)?;
+    let channel = |i| text::py_float(m.group_str(i)).filter(|x| *x <= 255.0).map(|x| x / 255.0);
+    Some([channel(1)?, channel(2)?, channel(3)?])
+}
+
+/// The custom properties of `:root` as they hold on a printed slide (`@media print` counts, other groups do not).
+fn root_vars(css: &str) -> HashMap<String, String> {
+    let mut vars = HashMap::new();
+    for rule in css::parse(css, 1) {
+        let root = css::split_selectors(&rule.selector).iter().any(|s| matches!(*s, ":root" | "html"));
+        let plain = rule.at_stack.iter().all(|a| text::split_ws(a).join(" ") == "@media print");
+        if rule.kind == css::Kind::Rule && root && plain {
+            vars.extend(rule.decls.into_iter().filter(|d| d.prop.starts_with("--")).map(|d| (d.prop, d.value)));
+        }
+    }
+    vars
+}
+
+/// The value of a variable, `var(--other)` followed.
+fn value_of<'a>(vars: &'a HashMap<String, String>, name: &str) -> Option<&'a str> {
+    let mut value = text::strip(vars.get(name)?);
+    for _ in 0..5 {
+        let inner = value.strip_prefix("var(").and_then(|v| v.strip_suffix(')')).map(text::strip);
+        match inner.and_then(|n| vars.get(n)) {
+            Some(next) => value = text::strip(next),
+            None => break,
+        }
+    }
+    Some(value)
+}
+
+/// D23. FAIL when a slide shows the pair; CHECK when the palette holds it but no slide shows it yet. A variable that the
+/// deck does not have or never uses is passed over: then the deck has its own design. A colour in another notation
+/// is one CHECK, never a FAIL.
+fn contrast_findings(name: &str, scan: &Scan, css: &str, page: &str, found: &mut Vec<Finding>) {
+    let vars = root_vars(css);
+    let used: HashSet<&str> = VAR.get().map(|r| r.findall(page)).unwrap_or_default().into_iter().collect();
+    let mut unread: Vec<String> = Vec::new();
+    for (front, back, minimum, place, shows) in PAIRS {
+        let value = |name: &'static str| value_of(&vars, name).filter(|_| used.contains(name)).map(|v| (name, v));
+        let (Some(a), Some(b)) = (value(front), value(back)) else { continue };
+        let (Some(x), Some(y)) = (rgb(a.1), rgb(b.1)) else {
+            for (name, v) in [a, b].into_iter().filter(|c| rgb(c.1).is_none()) {
+                let shown = format!("{name}: {}", text::slice(v, 0, Some(40)));
+                if !unread.contains(&shown) {
+                    unread.push(shown);
+                }
+            }
+            continue;
+        };
+        let ratio = contrast_gate::ratio(x, y);
+        if ratio >= *minimum {
+            continue;
+        }
+        let shown = scan.slides.iter().position(shows);
+        let on = match shown {
+            Some(i) => format!("slide {}", i + 1),
+            None => "no slide yet".to_owned(),
+        };
+        // 4.499 must not read as 4.5
+        let shown_ratio = num::round_n(ratio, 2).min(minimum - 0.01);
+        let m = format!(
+            "{front} ({}) on {back} ({}) has contrast {shown_ratio:.2}:1, below {minimum}:1 ({place}; {on})",
+            a.1,
+            b.1
+        );
+        let fix = "change one of the two colours in :root, darker or lighter, until the pair passes";
+        found.push(Finding::new(shown.is_some(), "D23", name, m, fix));
+    }
+    if !unread.is_empty() {
+        let m = format!("contrast not checked for {}", unread.join(", "));
+        let fix = "write the colour as #rrggbb, or check the pair with contrast-gate";
+        found.push(Finding::new(false, "D23", name, m, fix));
+    }
 }
 
 fn check_slide(place: &str, s: &Slide, require_notes: bool, same_layout: bool, found: &mut Vec<Finding>) {
@@ -440,13 +575,15 @@ pub(crate) fn check_pdf(path: &str, slides: i64, found: &mut Vec<Finding>) -> Re
     let data = std::fs::read(path)?;
     let name = basename(path);
     if !data.starts_with(b"%PDF-") {
-        found.push(Finding::new(true, "P01", name, "not a PDF file".into(), "print again with deck_pdf.py"));
+        found.push(Finding::new(true, "P01", name, "not a PDF file".into(), "print again with q design deck-pdf"));
         return Ok(());
     }
-    for (fail, rule, message) in pdf::check(&data, 0).0 {
+    for (fail, rule, message) in pdf::check(&data, 0, MIN_PPI).0 {
         let fix = match rule {
             "P05" => "use fonts installed on the machine (Segoe UI, Yu Gothic UI) and print again",
             "P07" => "use a font that has these characters and print again",
+            "P09" => "install a Japanese font, put it first in --font-ja and print again",
+            "P10" => "use the original picture or a screenshot at 2x scale",
             _ => "see the print skill's quality gates",
         };
         found.push(Finding::new(fail, rule, name, message, fix));
@@ -455,13 +592,13 @@ pub(crate) fn check_pdf(path: &str, slides: i64, found: &mut Vec<Finding>) -> Re
     if slides != 0 && i64::try_from(pages.len()) != Ok(slides) {
         let m = format!("{} page(s) for {slides} slide(s)", pages.len());
         let fix =
-            "a slide overflowed onto another page, or a page break is missing; run deck_pdf.py and fix the D20 lines";
+            "a slide overflowed onto another page, or a page break is missing; run q design deck-pdf and fix the D20 lines";
         found.push(Finding::new(true, "D21", name, m, fix));
     }
     let odd = pages.iter().enumerate().filter(|(_, s)| s.is_none_or(|(w, h)| not_wide(w, h)));
     let odd: Vec<String> = odd.take(10).map(|(i, _)| (i + 1).to_string()).collect();
     if !odd.is_empty() {
-        let fix = "keep '@page { size: 1280px 720px; margin: 0; }' and print with deck_pdf.py";
+        let fix = "keep '@page { size: 1280px 720px; margin: 0; }' and print with q design deck-pdf";
         found.push(Finding::new(true, "D22", name, format!("page(s) {} not 16:9", odd.join(", ")), fix));
     }
     Ok(())
@@ -492,7 +629,7 @@ impl Run<'_> {
         };
         if let Some(m) = v.as_object_mut() {
             if truncated {
-                m.insert("next".into(), format!("python deck_check.py {} --out <file>", self.files).into());
+                m.insert("next".into(), format!("q design deck-check {} --out <file>", self.files).into());
             }
             if let Some(path) = self.out {
                 m.insert("full_report".into(), path.into());
@@ -510,7 +647,7 @@ impl Run<'_> {
             lines.extend(list.iter().take(count).map(|f| f.line()));
             if total > count {
                 let more = total - count;
-                lines.push(format!("{more} more finding(s); next: python deck_check.py {} --out <file>", self.files));
+                lines.push(format!("{more} more finding(s); next: q design deck-check {} --out <file>", self.files));
             }
             lines.extend(self.out.map(|p| format!("full report: {p}")));
             let all = lines.join("\n");
@@ -534,10 +671,10 @@ impl Run<'_> {
 }
 
 const FILES: &str = "DECK.html|DECK.pdf";
-const USAGE: &str = "deck_check.py [-h] [--slides SLIDES] [--minutes MINUTES] [--require-notes] [--json] [--out OUT] \
+const USAGE: &str = "q design deck-check [-h] [--slides SLIDES] [--minutes MINUTES] [--require-notes] [--json] [--out OUT] \
                      [--limit LIMIT] DECK.html|DECK.pdf [DECK.html|DECK.pdf ...]";
 const SPEC: Spec = Spec::new(
-    "deck_check.py",
+    "q design deck-check",
     &[
         Opt::value("slides").int().help("expected page count of a PDF given alone"),
         Opt::value("minutes").help("talk length; checks the slide count against it"),
@@ -630,6 +767,80 @@ mod tests {
         assert_eq!(rules[6..10], each);
         assert_eq!(rules[10..], ["D06", "D11", "D11", "D13", "D12", "D14"]);
         assert_eq!(words("Xin chào 12,5 kg 日本"), (4, 2));
+        Ok(())
+    }
+
+    fn d23(style: &str, slides: &str) -> Result<Vec<(bool, String)>, QErr> {
+        let page = format!("<html lang=en><title>t</title><style>@page{{size:16in 9in}}{style}</style>{slides}");
+        let mut found = Vec::new();
+        check_html("d.html", &page, 0.0, false, &mut found)?;
+        Ok(found.into_iter().filter(|f| f.rule == "D23").map(|f| (f.fail, f.message)).collect())
+    }
+
+    /// The palette and the rules of templates/deck.html that use it, with the accent given.
+    fn palette(accent: &str) -> String {
+        format!(
+            ":root {{ --c-dominant: #1f3a4d; --c-support: #e6eef2; --c-accent: {accent};\n --c-paper: #ffffff; --c-text: #17232c; \
+             --c-muted: #50606b; --c-on-dark: #ffffff; --c-on-dark-muted: #c9d6de; }}\
+             .slide {{ background: var(--c-paper); color: var( --c-text ) }} .lead {{ color: var(--c-muted) }}\
+             .dark {{ background: var(--c-dominant); color: var(--c-on-dark) }} .dark .lead {{ color: var(--c-on-dark-muted) }}\
+             .dark .mark {{ background: var(--c-accent) }} .stat {{ background: var(--c-support) }}"
+        )
+    }
+
+    const DARK: &str = "<section class=\"slide dark\"><h2>A</h2></section>";
+    const DARK_MARK: &str = "<section class=\"slide dark\"><h2>A</h2><span class=mark>1</span></section>";
+
+    #[test]
+    fn template_contrast() -> Result<(), QErr> {
+        for accent in ["#d98a2b", "#d9822b", "#d98", "rgb(217, 138, 43)", "rgb(217 138 43 / 1)"] {
+            let style = palette(accent);
+            let found = d23(&style, DARK)?;
+            assert_eq!(found.len(), 1, "{accent}");
+            assert!(found.iter().all(|f| !f.0 && f.1.contains("no slide yet")), "{found:?}");
+            assert!(d23(&style, DARK_MARK)?.iter().all(|f| f.0), "{accent}");
+        }
+        let found = d23(&palette("#d9822b"), DARK_MARK)?;
+        let want = "--c-on-dark (#ffffff) on --c-accent (#d9822b) has contrast 2.93:1, below 3:1 (the number in a mark on a dark \
+                    slide; slide 1)";
+        assert_eq!(found, [(true, want.to_owned())]);
+        assert_eq!(d23(&palette("#c56f1a"), DARK_MARK)?, []);
+        Ok(())
+    }
+
+    #[test]
+    fn contrast_reads_what_the_page_uses() -> Result<(), QErr> {
+        let light = "<section class=slide><h2>A</h2></section>";
+        let css = |root: &str, rest: &str| format!(":root{{{root}}} p{{color:var(--c-text);background:var(--c-paper)}}{rest}");
+        let bad = "--c-text:#999;--c-paper:white0;--c-paper:#fff";
+        assert_eq!(d23(&css(bad, ""), light)?.len(), 1);
+        // print wins over the screen and over an earlier :root
+        assert_eq!(d23(&css(bad, "@media print{:root{--c-text:#111}}"), light)?, []);
+        assert_eq!(d23(&css("--c-text:#111;--c-paper:#fff", "@media screen{:root{--c-text:#999}}"), light)?, []);
+        assert_eq!(d23(&css("--c-text:black;--c-paper: White", ""), light)?, []);
+        // one variable missing, or never used
+        assert_eq!(d23(&css("--c-text:#999", ""), light)?, []);
+        assert_eq!(d23(":root{--c-text:#999;--c-paper:#fff}", light)?, []);
+        assert_eq!(d23(&css("--ink:#999;--c-text:var(--ink);--c-paper:#fff", ""), light)?.len(), 1);
+        // a colour that cannot be read is never a FAIL
+        for paper in ["oklch(95% 0.02 250)", "rgba(0,0,0,.5)", "#ffffff80", "ivory", "var(--none)"] {
+            let found = d23(&css(&format!("--c-text:#999;--c-paper:{paper}"), ""), light)?;
+            assert_eq!(found, [(false, format!("contrast not checked for --c-paper: {paper}"))]);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn duplicate_ids_in_a_deck() -> Result<(), QErr> {
+        let slide = |id: &str| format!("<section class=slide><h2>A</h2><svg><title id={id}>x</title></svg></section>\n");
+        let run = |b: &str| -> Result<Vec<String>, QErr> {
+            let page = format!("<html lang=en><title>t</title><style>@page{{size:16in 9in}}</style>\n{}{}", slide("a"), slide(b));
+            let mut found = Vec::new();
+            check_html("d.html", &page, 0.0, false, &mut found)?;
+            Ok(found.into_iter().filter(|f| f.rule == "D16" && f.fail).map(|f| f.message).collect())
+        };
+        assert!(run("a")?.iter().all(|m| m.starts_with("id 'a' is used 2 times (lines 2, 3)")));
+        assert_eq!((run("a")?.len(), run("b")?.len()), (1, 0));
         Ok(())
     }
 }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1424" height="263" viewBox="0 0 1424 263" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="en">
+<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="263" viewBox="0 0 1420 263" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="en">
 <title id="dt">When the hooks run</title>
 <desc id="dd">flow diagram: 5 nodes, 5 edges</desc>
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
@@ -9,8 +9,8 @@
 <polyline points="205.0,132.2 301.0,132.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
 <polyline points="466.0,132.2 562.0,132.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
 <polyline points="761.0,132.2 857.0,132.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="1101.0,132.2 1197.0,132.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="1294.5,185.2 1294.5,231.2 383.5,231.2 383.5,176.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<polyline points="1097.0,132.2 1193.0,132.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="1290.5,185.2 1290.5,231.2 383.5,231.2 383.5,176.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah)"/>
 <rect x="32.0" y="69.2" width="173.0" height="126.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
 <text x="118.5" y="96.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Session start, clear,</text>
 <text x="118.5" y="115.6" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">compact</text>
@@ -30,16 +30,16 @@
 <text x="580.0" y="142.2" font-size="13" text-anchor="start" fill="#1F2933">• PreToolUse</text>
 <text x="580.0" y="160.3" font-size="13" text-anchor="start" fill="#1F2933">• flow_clearguard.py</text>
 <text x="580.0" y="178.6" font-size="13" text-anchor="start" fill="#1F2933">• (clear tool only)</text>
-<rect x="857.0" y="79.2" width="244.0" height="106.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
-<text x="979.0" y="105.8" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">A tool has finished</text>
-<line x1="867.0" y1="114.7" x2="1091.0" y2="114.7" stroke="#3B4A5A" stroke-width="0.8"/>
+<rect x="857.0" y="79.2" width="240.0" height="106.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="977.0" y="105.8" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">A tool has finished</text>
+<line x1="867.0" y1="114.7" x2="1087.0" y2="114.7" stroke="#3B4A5A" stroke-width="0.8"/>
 <text x="875.0" y="132.3" font-size="13" text-anchor="start" fill="#1F2933">• PostToolUse</text>
 <text x="875.0" y="150.5" font-size="13" text-anchor="start" fill="#1F2933">• auto.py</text>
-<text x="875.0" y="168.8" font-size="13" text-anchor="start" fill="#1F2933">• (Write, Edit, Bash, PowerShell)</text>
-<rect x="1197.0" y="79.2" width="195.0" height="106.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
-<text x="1294.5" y="105.8" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">A Bash command failed</text>
-<line x1="1207.0" y1="114.7" x2="1382.0" y2="114.7" stroke="#3B4A5A" stroke-width="0.8"/>
-<text x="1215.0" y="132.3" font-size="13" text-anchor="start" fill="#1F2933">• PostToolUseFailure</text>
-<text x="1215.0" y="150.5" font-size="13" text-anchor="start" fill="#1F2933">• auto.py</text>
-<text x="1215.0" y="168.8" font-size="13" text-anchor="start" fill="#1F2933">• (Bash)</text>
+<text x="875.0" y="168.8" font-size="13" text-anchor="start" fill="#1F2933">• (Skill, Read, file writes, shell)</text>
+<rect x="1193.0" y="79.2" width="195.0" height="106.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="1290.5" y="105.8" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">A shell command failed</text>
+<line x1="1203.0" y1="114.7" x2="1378.0" y2="114.7" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="1211.0" y="132.3" font-size="13" text-anchor="start" fill="#1F2933">• PostToolUseFailure</text>
+<text x="1211.0" y="150.5" font-size="13" text-anchor="start" fill="#1F2933">• auto.py</text>
+<text x="1211.0" y="168.8" font-size="13" text-anchor="start" fill="#1F2933">• (Bash, PowerShell)</text>
 </svg>

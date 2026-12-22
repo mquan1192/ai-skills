@@ -155,6 +155,19 @@ class Doctor(unittest.TestCase):
         code, out = self.doctor()
         self.assertIn("q-flow:card -> q-kb:search: in effect (folder install .claude/skills/kb-search/", out)
 
+    def test_couplings_nearest_scope_decides(self):
+        # P3-5b: false in the project wins over true for the user; true in local wins over false in the project
+        write(os.path.join(self.home, "settings.json"),
+              json.dumps({"enabledPlugins": {"q-flow@qkit": True, "q-write@qkit": True}}))
+        write(os.path.join(self.project, ".claude", "settings.json"), json.dumps({"enabledPlugins": {"q-write@qkit": False}}))
+        code, out = self.doctor()
+        self.assertIn("INFO couple    q-flow:card -> q-write: not in effect", out)
+        self.assertNotIn("q-flow:card -> q-write: in effect", out)
+        write(os.path.join(self.project, ".claude", "settings.local.json"),
+              json.dumps({"enabledPlugins": {"q-write@qkit": True}}))
+        code, out = self.doctor()
+        self.assertIn("INFO couple    q-flow:card -> q-write: in effect (plugin enabled", out)
+
     def test_json_output(self):
         self.install(".workflow", "flow", "2.1.0", {".workflow/scripts/flow.py": SCRIPT_V1})
         code, out = self.doctor("--json")
@@ -207,10 +220,10 @@ class Doctor(unittest.TestCase):
         self.assertEqual(code, 0, "dup only warns")
 
     def test_red_d7_advice_is_safe_and_clears_the_line(self):
-        # removing a marketplace deletes the options and data of its plugins: the line names upgrade.ps1 and a switch
+        # removing a marketplace deletes the options and data of its plugins: the line names qkit_setup.py and a switch
         self.settings({"enabledPlugins": {"kb@ai-skills": True, "q-kb@qkit": True}})
         line = [l for l in self.dup_lines()[1] if " D7 " in l][0]
-        self.assertIn("tools/install/upgrade.ps1 -Target <project>", line)
+        self.assertIn("python3 tools/install/qkit_setup.py plan --target <project>", line)
         self.assertIn("set the @ai-skills key(s) above to false", line)
         self.assertIn("Do not remove a marketplace by hand", line)
         self.assertNotIn("Remove the", line)
@@ -365,8 +378,9 @@ class Doctor(unittest.TestCase):
         lines = self.dup_lines()[1]
         d6 = [l for l in lines if " D6 " in l]
         self.assertEqual(len(d6), 1, lines)
-        self.assertTrue(d6[0].startswith("WARN dup       D6 2.2.0 hook kb_route.py still registered next to "
+        self.assertTrue(d6[0].startswith("WARN dup       D6 reminder hook kb_route.py is registered next to "
                                          "auto.py (.claude/settings.json)"), d6)
+        self.assertNotIn("2.2.0", d6[0], "K-6: a folder-install hook is not called a 2.2.0 hook")
         flow = [l for l in lines if "flow_context.py" in l]
         self.assertEqual(len(flow), 1, "flow is enabled: flow_context.py has its D4 line, no D6 and no D5")
         self.assertIn(" D4 flow_context.py runs twice", flow[0])

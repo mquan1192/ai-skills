@@ -103,8 +103,8 @@ rethink the design.
   with a value, session ids. Ticket notes and log text that look like a secret are refused too.
 - **A receipt becomes `OUTDATED`** when the digest differs from the current manifest, when the `gate.tests` list changed
   after the gate (`tests_sha256`), or when the release rules of the config changed after the gate (`policy_sha256`:
-  `mode`, `approver`, `solo`, `zones`, `gate.hosts`, `protected_paths`, `release`, `team.shared_paths`,
-  `team.shared_paths_except`).
+  `mode`, `approver`, `solo`, `zones`, `gate.hosts`, `protected_paths`, `release`, `shared_paths`,
+  `shared_paths_except`).
 - **`release --if-safe` refuses** (writes nothing, exit 1) unless: gate PASS at the current digest; review PASS or
   FIX-VERIFIED at the current digest, recorded with `subagent:<model>` (or the approver's `-> waives review` line); no
   open ticket; live targets unchanged since the baseline (`task-folder` zones); every changed protected path listed on
@@ -134,7 +134,7 @@ Folder install (no marketplace): `python setup/install.py --target <project fold
 
 | `install.py` option | Effect |
 |---|---|
-| `--mode solo\|team` | Mode; `team` adds the `team.*` keys and (with `--folder`) the skills `flow-team`, `flow-lead` |
+| `--mode solo\|multi` | Mode; `multi` for several sessions (skill `tasks`); the old name `team` is accepted and turned into `multi` |
 | `--language auto\|vi\|en\|ja` | Language of the reminder line |
 | `--init-data` | Card templates; existing files are never overwritten |
 | `--turnlog` | Optional hook that logs turn times |
@@ -163,11 +163,11 @@ installs of one plugin and of all 4 on a machine without Python on PATH.
 
 ## 6. Configuration, limits, troubleshooting, tests
 
-**Configuration** `.workflow/workflow.config.json` (schema 2; example `config/workflow.config.example.json`):
+**Configuration** `.workflow/workflow.config.json` (schema 3; example `config/workflow.config.example.json`):
 
 | Key | Default | Meaning |
 |---|---|---|
-| `mode` | `solo` | `solo` or `team` |
+| `mode` | `solo` | `solo` or `multi` (old name `team`) |
 | `approver` | `owner` | Name in the approval line |
 | `paths.*` | `docs/cards`, `docs/process`, `.workflow/scripts`, `.workflow/log`, `.workflow/trash` ... | Cards, process docs, scripts, logs, trash |
 | `zones.mode`, `zones.ignore` | `in-place`; `.git`, `node_modules`, `__pycache__`, `.pytest_cache` | Zone kind; skipped folders |
@@ -184,7 +184,7 @@ blocks the prompt.
 
 **Known limits** (plugin README): tested on Windows, not yet on macOS and Linux; scripts print English; the solo review
 relies on Claude Code's own sub-agent and does not replace a human reviewer for sensitive changes; no organisation AI
-policy is shipped (`team.policy_file` points to the project's policy file).
+policy is shipped (`policy_file` points to the project's policy file).
 
 **Troubleshooting**
 

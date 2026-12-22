@@ -1,5 +1,5 @@
 {
-  "description": "q-core hooks: the router. One process per event decides the one reminder line for every Q Kit plugin present (auto.py, lib/aiskills); the other plugins only record themselves at session start. Silent otherwise.",
+  "description": "q-core hooks: the router. One process per event decides the one reminder line for every Q Kit plugin that is on (auto.py, lib/aiskills); it reads them from enabledPlugins and the install records at session start. PostToolUse runs only for the tools the router handles. Silent otherwise.",
   "hooks": {
     "SessionStart": [
       {
@@ -25,6 +25,7 @@
     ],
     "PostToolUse": [
       {
+        "matcher": "Skill|Read|Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit",
         "hooks": [
           {
             "type": "command",
@@ -36,7 +37,7 @@
     ],
     "PostToolUseFailure": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           {
             "type": "command",

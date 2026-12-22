@@ -12,7 +12,7 @@ SHARED = os.path.join(ROOT, "shared")
 if SHARED not in sys.path:
     sys.path.insert(0, SHARED)
 
-IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".git")
+IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".git", "target")     # target: cargo build output
 
 
 def temp_dir(test):

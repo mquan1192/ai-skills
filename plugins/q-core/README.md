@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # ⚙️ q-core: gói nền của Q Kit, một router nhắc đúng lệnh cho mọi gói
 
-Phiên bản 3.1.0 · Apache License 2.0 · Gói nền của bộ Q Kit (mới ở 3.0.0). Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.0.0 · Apache License 2.0 · Gói nền của bộ Q Kit (mới ở 3.0.0). Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
@@ -17,7 +17,7 @@ Phiên bản 3.1.0 · Apache License 2.0 · Gói nền của bộ Q Kit (mới �
 
 | Skill | Gõ thử | Nhận được |
 |---|---|---|
-| 📋 `help` | `/q-core:help` | `Q Kit (qkit): 11 plugin(s)` rồi từng gói, skill, `[typed]` = chỉ gõ tay |
+| 📋 `help` | `/q-core:help` | `Q Kit (qkit): 13 plugin(s)` rồi từng gói, skill, `[typed]` = chỉ gõ tay |
 | 📡 `status` | `/q-core:status` | Router, gói đang bật, công tắc nhắc, kết quả selftest |
 | 🩺 `doctor` | `/q-core:doctor` | Khám chỉ đọc; mỗi `WARN` kèm lệnh sửa; dòng cuối `doctor: OK` |
 | 🧰 `setup` | `/q-core:setup` | Kế hoạch cài từng bước kèm lệnh; không ghi gì |

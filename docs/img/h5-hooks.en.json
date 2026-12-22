@@ -36,16 +36,16 @@
    "items": [
     "PostToolUse",
     "auto.py",
-    "(Write, Edit, Bash, PowerShell)"
+    "(Skill, Read, file writes, shell)"
    ]
   },
   {
    "id": "s5",
-   "label": "A Bash command failed",
+   "label": "A shell command failed",
    "items": [
     "PostToolUseFailure",
     "auto.py",
-    "(Bash)"
+    "(Bash, PowerShell)"
    ]
   }
  ],

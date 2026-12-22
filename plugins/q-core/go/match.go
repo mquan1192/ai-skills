@@ -188,9 +188,18 @@ var writingGroups = [][2]string{ // the first group that matches wins (a mail to
 	{"write", "/q-write:edit"},
 }
 
-func matchWriting(prompt string) string {
+// matchWritingStyle: the skill of the first group that matches, or "". The project's keywords (style file, K-9) join the
+// "write" group, and the project's skill replaces /q-write:edit.
+func matchWritingStyle(prompt string, st Style) string {
 	for _, g := range writingGroups {
-		if hasWord(prompt, ruleKeywords("writing-prompt", g[0])) {
+		words := ruleKeywords("writing-prompt", g[0])
+		if g[0] == "write" {
+			words = append(words, st.keywords...)
+		}
+		if hasWord(prompt, words) {
+			if g[0] == "write" && st.skill != "" {
+				return st.skill
+			}
 			return g[1]
 		}
 	}

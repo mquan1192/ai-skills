@@ -1,0 +1,2 @@
+id	code	scope	pattern
+go-no-owner	GO-CONC-01	code	(?ms)^func\b(?=(?:(?!^(?:\}|func\b)).)*?^[ \t]+(?P<at>go)[ \t]+(?:func\b|[\w.]+\())(?!(?:(?!^(?:\}|func\b)).)*?(?:\bctx\b|\bcontext\.|\bchan\b|<-|WaitGroup|\bwg\b|errgroup))

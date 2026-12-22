@@ -276,14 +276,13 @@ class Silence(Base):
         self.control()
         self.assertEqual(self.prompt("hôm nay trời đẹp quá phải không nhỉ"), "")
 
-    def test_rule5_once_per_turn_and_one_repeat(self):
+    def test_rule5_once_per_turn_no_repeat(self):                      # K-7 (4.0.0): no re-reminder next turn
         self.start()
         self.prompt("làm tiếp nhé")                                    # turn 1
         first = self.tool("Write", file_path=self.doc("out/a.md"))
         self.assertIn("/q-write:edit", first)
         self.assertEqual(self.tool("Write", file_path=self.doc("out/b.md")), "")        # same turn: silent
-        again = self.prompt("làm tiếp nhé, lượt hai", plugin="q-write")           # one repeat
-        self.assertIn("/q-write:edit", again)
+        self.assertEqual(self.prompt("làm tiếp nhé, lượt hai", plugin="q-write"), "")  # 3.1.0 said it again here
         self.assertEqual(self.prompt("làm tiếp nhé, lượt ba", plugin="q-write"), "")
 
     def test_rule5_skill_call_clears_repeat(self):
@@ -293,12 +292,12 @@ class Silence(Base):
         self.tool("Skill", skill="q-write:edit")
         self.assertEqual(self.prompt("làm tiếp nhé, lượt hai", plugin="q-write"), "")
 
-    def test_code_check_repeat_until_tests_pass(self):
+    def test_code_check_once_per_edit_no_repeat(self):                 # K-7 (4.0.0): no re-reminder next turn
         self.start()
         self.prompt("làm tiếp nhé")
         self.assertIn("/q-code:change", self.tool("Edit", "q-code", file_path=self.doc("src/a.py"),
                                                 old_string="x", new_string="y"))
-        self.assertIn("/q-code:change", self.prompt("tiếp, lượt hai", plugin="q-code"))
+        self.assertEqual(self.prompt("tiếp, lượt hai", plugin="q-code"), "")              # 3.1.0 said it again here
         self.assertEqual(self.prompt("tiếp, lượt ba", plugin="q-code"), "")
         self.assertIn("/q-code:change", self.tool("Edit", "q-code", file_path=self.doc("src/b.py")))
         self.tool("Bash", "q-code", command="python -m unittest")                         # tests ran and passed
@@ -429,17 +428,17 @@ class Registration(Base):
     def test_router_registers_four_events_with_one_command(self):
         for event in self.EVENTS:
             self.assertEqual(self.commands(ROUTER, event), [self.PREFIX + ROUTER], event)
-        self.assertEqual([g.get("matcher") for g in self.hooks(ROUTER)["PostToolUseFailure"]], ["Bash"])
+        self.assertEqual([g.get("matcher") for g in self.hooks(ROUTER)["PostToolUseFailure"]], ["Bash|PowerShell"])
+        self.assertEqual([g.get("matcher") for g in self.hooks(ROUTER)["PostToolUse"]],       # 4.0.0
+                         ["Skill|Read|Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit"])
         self.files_present(ROUTER)
 
-    def test_plugins_only_register_at_session_start(self):
+    def test_plugins_run_no_auto_py_in_4_0(self):
+        """4.0.0 (R1): the six plugins no longer record themselves; the router reads the plugins that are on."""
         for plugin in ALL:
-            self.assertEqual(self.commands(plugin, "SessionStart"), [self.PREFIX + plugin + " --register"], plugin)
-            for event in self.EVENTS[1:]:
+            for event in self.EVENTS:
                 self.assertEqual(self.commands(plugin, event), [], (plugin, event))
-                text = json.dumps(self.hooks(plugin).get(event, []))
-                self.assertNotIn("auto.py", text, (plugin, event))
-            self.files_present(plugin)
+            self.assertNotIn("auto.py", read(os.path.join(ROOT, "plugins", plugin, "hooks", "hooks.json")), plugin)
 
     def test_old_reminder_hooks_are_not_registered(self):
         for plugin in ALL + (ROUTER,):
@@ -448,28 +447,30 @@ class Registration(Base):
                 self.assertNotIn(old, text, plugin)
 
     def test_one_line_through_registered_commands(self):
-        """The registered commands as Claude Code runs them (hooks/auto.py of each plugin): the 6 plugins record
-        themselves silently, the router alone speaks; a plugin command given a prompt says nothing."""
+        """The router command as Claude Code runs it (hooks/auto.py of q-core): it reads the plugins that are on from
+        the project settings, so no plugin has to record itself; a 3.x plugin command with --register stays silent."""
         self.kb_project()
+        write(os.path.join(self.project, ".claude", "settings.json"),
+              json.dumps({"enabledPlugins": dict(("%s@qkit" % p, True) for p in ALL + (ROUTER,))}))
 
-        def run(plugin, event, data):
+        def run(plugin, event, data, extra=()):
             args = self.commands(plugin, event)[0].split(" auto.py ", 1)[1].split()
             lib = os.path.join(ROOT, "plugins", plugin, "hooks", "auto.py")
-            proc = subprocess.run([sys.executable, "-I", "-B", lib] + args + ["--root", self.project], env=self.env,
-                                  input=json.dumps(data).encode(), stdout=subprocess.PIPE, timeout=20)
+            proc = subprocess.run([sys.executable, "-I", "-B", lib] + args + list(extra) + ["--root", self.project],
+                                  env=self.env, input=json.dumps(data).encode(), stdout=subprocess.PIPE, timeout=20)
             return self.line_of(proc.stdout)
         start = self.payload("SessionStart", source="startup")
-        self.assertEqual([run(p, "SessionStart", start) for p in ALL], [""] * len(ALL))
         self.assertEqual(run(ROUTER, "SessionStart", start), "")
         state = os.path.join(self.home, "qkit", "state")
         files = [f for f in os.listdir(state) if f.endswith(".json")]
         self.assertEqual(len(files), 1, files)
-        marks = json.loads(read(os.path.join(state, files[0])))["sessions"][self.sid]["plugins"]
-        self.assertEqual(set(marks), set(ALL) | {ROUTER})
+        entry = json.loads(read(os.path.join(state, files[0])))["sessions"][self.sid]
+        self.assertEqual(set(entry["from_settings"]), set(ALL) | {ROUTER})
+        self.assertEqual(set(entry["plugins"]), {ROUTER})
         ask = self.payload("UserPromptSubmit", prompt="Theo KB, quy tắc đặt tên là gì?")
         self.assertIn("/q-kb:search", run(ROUTER, "UserPromptSubmit", ask))
         data = json.dumps(ask).encode()
-        lib = os.path.join(ROOT, "plugins", "q-kb", "hooks", "auto.py")
+        lib = os.path.join(ROOT, "plugins", "q-core", "hooks", "auto.py")
         proc = subprocess.run([sys.executable, "-I", "-B", lib, "hook", "--plugin", "q-kb", "--register", "--root",
                                self.project], env=self.env, input=data, stdout=subprocess.PIPE, timeout=20)
         self.assertEqual(proc.stdout, b"")

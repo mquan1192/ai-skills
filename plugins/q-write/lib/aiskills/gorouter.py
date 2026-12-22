@@ -19,8 +19,8 @@ import time
 # SHA-256 of the q.exe builds this release knows, with the toolchain and source that give exactly these bytes
 # (go/BUILD.md: -trimpath -ldflags "-s -w -buildid=" makes the build repeatable).
 QEXE_SHA256 = {
-    "4b9d22b81f2a59ed1e40dd981370eba671485d346b5c181807d13c1ae1ee50c3":
-        "go1.27.5 windows/amd64, plugins/q-core/go of 3.1.0, 3608576 bytes",
+    "ff48678178bbe3f9d54aac997d93b97089d995d4aeb4738bf619c7bbd4ad9ad4":
+        "go1.27.5 windows/amd64, plugins/q-core/go of 4.0.0, 3617280 bytes",
 }
 EXE = "q.exe"
 OK = "q.exe.ok"

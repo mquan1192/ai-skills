@@ -1,0 +1,27 @@
+code	level	since	status	rule	check	sources
+SQL-DDL-01	high	1992	stable	PostgreSQL: an index on a table in use is built with `CREATE INDEX CONCURRENTLY`, outside a transaction; an `INVALID` leftover is dropped.	sqlfluff:postgres.excessive_locks	PostgreSQL docs; SQLFluff
+SQL-DDL-02	high	1992	stable	PostgreSQL: on a large table, a column with a volatile default (`gen_random_uuid()`) is added nullable, then filled in batches, to avoid a table rewrite.	read	PostgreSQL docs
+SQL-DDL-03	high	1992	stable	PostgreSQL: a foreign key or `CHECK` on a large table is added `NOT VALID`, then checked by `VALIDATE CONSTRAINT` in a later transaction.	sqlfluff:postgres.not_valid_foreign_key	PostgreSQL docs; SQLFluff
+SQL-DDL-04	high	1992	stable	PostgreSQL: a migration sets a short `lock_timeout` before DDL on a table in use, because a waiting `ALTER TABLE` also blocks every later query.	read	PostgreSQL docs; own
+SQL-DDL-05	high	1992	stable	A column in `UNIQUE` or `CHECK` is `NOT NULL`, or the NULL case is handled: `NULL` passes `CHECK` and, in most engines, repeats in `UNIQUE`.	read	PostgreSQL docs
+SQL-DDL-06	high	1992	stable	Money is `numeric(p, s)` with a stated scale, or an integer count of the smallest unit; never `real`, `double precision` or the `money` type of PostgreSQL.	read	PostgreSQL docs
+SQL-DDL-07	high	1992	stable	PostgreSQL: a point in time is `timestamptz`, and its default, if any, is `now()`; `timezone('utc', now())` is wrong when the session is not in UTC.	scan:utc-default	PostgreSQL docs
+SQL-DDL-08	critical	1992	stable	PostgreSQL: a `SECURITY DEFINER` function sets `search_path`: trusted schemas with `pg_temp` last, or empty with every name qualified.	scan:definer-no-path	PostgreSQL docs
+SQL-DDL-09	high	1992	stable	MariaDB and MySQL: text columns and connections name `utf8mb4`; plain `utf8` can mean three bytes and refuses or damages rare kanji and emoji.	read	MariaDB docs; MySQL source
+SQL-DDL-10	high	1992	beta	SQL Server: Vietnamese or Japanese text is `nvarchar` with `N'...'` literals, unless a UTF-8 collation is used; the n of `varchar(n)` counts bytes.	read	SQL Server docs
+SQL-QUERY-01	high	1992	stable	A `LEFT JOIN` filters the right table in `ON` and the left table in `WHERE`; only `right.key IS NULL`, to find unmatched rows, goes in `WHERE`.	read	PostgreSQL docs
+SQL-QUERY-02	high	1999	stable	A test that can meet `NULL` is null-safe: `NOT EXISTS` for `NOT IN (subquery)`, `IS NULL` for `= NULL`, `IS DISTINCT FROM` (MySQL: `NOT a <=> b`) for `<>`.	sqlfluff:convention.is_null	PostgreSQL docs; SQLFluff
+SQL-QUERY-03	high	1992	stable	A filter on a timestamp column compares the bare column with a half-open range (`>= start AND < next`), not `BETWEEN` and not a cast of the column.	read	PostgreSQL docs; own
+SQL-QUERY-04	high	1992	stable	PostgreSQL: the day or month of a `timestamptz` is taken after `AT TIME ZONE` with the business zone; `::date` alone uses the zone of the session.	read	PostgreSQL docs
+SQL-QUERY-05	high	1992	stable	A monthly series adds n months to the first date; adding one month to the previous result loses the month end (31 Jan, 28 Feb, 28 Mar).	read	PostgreSQL docs; own
+SQL-QUERY-06	high	1992	stable	Rows are grouped to one per key before a join that feeds `SUM` or `UPDATE ... FROM`; else sums count twice and the update applies only one row.	read	PostgreSQL docs
+SQL-QUERY-07	high	1992	stable	A query that pages with `LIMIT` or `OFFSET` has an `ORDER BY` ending in a unique column; else pages repeat or skip rows. An existence test needs none.	sqlfluff:ambiguous.order_by_limit	PostgreSQL docs; SQLFluff
+SQL-QUERY-08	critical	1992	stable	Every column in a subquery has its table alias; a bare name missing from the inner table silently means the outer one, and a `DELETE` then hits all rows.	sqlfluff:references.qualification	PostgreSQL docs; SQLFluff; own
+SQL-QUERY-09	critical	1992	stable	Dynamic SQL takes values as parameters (`EXECUTE ... USING`), or `format('%L')` in DDL, which takes none; names go through `format('%I')` or a fixed list.	scan:execute-concat	PostgreSQL docs
+SQL-TXN-01	critical	1992	stable	A new value that depends on the old one is computed in one `UPDATE` with its condition in `WHERE`, or after `SELECT ... FOR UPDATE`; the row count is checked.	read	PostgreSQL docs
+SQL-TXN-02	critical	1992	stable	A rule across rows is held by a constraint (`UNIQUE`, `EXCLUDE`), a lock on one parent row, or `SERIALIZABLE` with a retry; a `SELECT` check alone is too weak.	read	PostgreSQL docs
+SQL-TXN-03	high	1992	stable	Transactions that lock several rows take them in one order, for example `ORDER BY id FOR UPDATE`; a deadlock victim is retried as a whole.	read	PostgreSQL docs
+SQL-TXN-04	high	1992	stable	An incremental read by `id` or `updated_at` re-reads a window longer than any write transaction and upserts; a late commit can carry an older value.	read	PostgreSQL docs; own
+SQL-TXN-05	critical	1992	stable	`EXPLAIN ANALYZE` runs the statement: for `INSERT`, `UPDATE`, `DELETE` or `MERGE` use plain `EXPLAIN`, or put it between `BEGIN` and `ROLLBACK`.	scan:explain-analyze-write	PostgreSQL docs
+SQL-TXN-06	critical	1992	stable	SQLite, MariaDB, MySQL: an upsert is `ON CONFLICT DO UPDATE` or `ON DUPLICATE KEY UPDATE`; `REPLACE` first deletes the row and its cascade children.	read	SQLite docs; MariaDB docs
+SQL-TXN-07	high	1992	stable	PL/pgSQL: a handler names the error it can handle, or ends with `RAISE`; `WHEN OTHERS THEN NULL` hides a failure whose changes are already rolled back.	scan:others-null	PostgreSQL docs

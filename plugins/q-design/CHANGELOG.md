@@ -2,6 +2,16 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.0.0] - 2026-12-18
+
+### Changed
+- Bundle version 4.0.0.
+- `print/scripts/report_check.py`: rule **P08** (FAIL, tier 1) reads the content stream of each PDF page and reports a text run that starts outside the page or outside the clip box in force. Limits: the start point is measured, not the width; lines that Edge does not write into the PDF cannot be seen (D20 on the HTML stays). One P08 row in `print/references/quality-gates.md`.
+- `deck_check.py` takes P08 through `check_pdf`; `deck_check.py`, `deck_pdf.py`, `html_to_pdf.py`, `svg_chart.py`, `report_check.py` name a missing parameter on stdout and stderr (exit 2).
+- `SKILL.md` of `print` and `deck` unchanged. Tests `tests/test_pdf_overflow.py` (16 cases).
+- `hooks/hooks.json`: the `SessionStart` command `--register` is gone; the `q-core` router reads the enabled plugins itself.
+- Shared copies (`lib/aiskills/`): router reads the enabled plugins itself (no `--register` at session start), reminders 6 and 7 come once per write or edit (K-7), the project's `.writing-style/style.config.json` is read (K-9), 9 new doctor groups.
+
 ## [3.1.0] - 2026-12-16
 
 ### Added

@@ -46,7 +46,8 @@ fn luminance(rgb: [f64; 3]) -> f64 {
     py_sum([0.2126, 0.7152, 0.0722].into_iter().zip(rgb).map(|(w, c)| w * linear(c)))
 }
 
-fn ratio(a: [f64; 3], b: [f64; 3]) -> f64 {
+/// WCAG 2.x contrast ratio of two sRGB colours (channels 0 to 1).
+pub(crate) fn ratio(a: [f64; 3], b: [f64; 3]) -> f64 {
     let (a, b) = (luminance(a), luminance(b));
     (a.max(b) + 0.05) / (a.min(b) + 0.05)
 }
@@ -238,7 +239,7 @@ fn run(input: &str, output: Option<&str>) -> Result<i32, QErr> {
 }
 
 const SPEC: Spec = Spec::new(
-    "contrast_gate.py",
+    "q design contrast-gate",
     &[Opt::value("output").help("write the result to this file instead of the screen")],
     &[Pos::one("input").help("JSON file with modes, checks and composites")],
 );

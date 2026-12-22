@@ -1,0 +1,160 @@
+{
+  "_note": "Config of the flow plugin. The installer copies this file to .workflow/workflow.config.json in your project. Change the values for your project; keep the key names. Paths are relative to the project root and use '/'. Schema 3 (Q Kit 4.0.0): the same keys in solo and multi mode; an older config is moved by setup/install.py (--migrate-only for the config alone).",
+  "schema": 3,
+  "mode": "solo",
+  "language": "auto",
+  "approver": "owner",
+  "project_name": "sample-project",
+  "paths": {
+    "cards": "docs/cards",
+    "process_docs": "docs/process",
+    "roles_docs": "docs/process/roles",
+    "lead": "lead",
+    "tasks": "",
+    "scripts": ".workflow/scripts",
+    "process_log": ".workflow/log",
+    "trash": ".workflow/trash"
+  },
+  "zones": {
+    "mode": "in-place",
+    "ignore": [
+      ".git",
+      "node_modules",
+      "__pycache__",
+      ".pytest_cache"
+    ]
+  },
+  "solo": {
+    "review": "subagent"
+  },
+  "gate": {
+    "hosts": [
+      "python"
+    ],
+    "tests": [
+      {
+        "name": "inputs",
+        "run": "python -I -B checks/inputs_check.py",
+        "cwd": ".",
+        "timeout_s": 60
+      }
+    ]
+  },
+  "release": {
+    "apply": true
+  },
+  "protected_paths": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    ".claude/",
+    ".workflow/scripts/",
+    ".workflow/workflow.config.json",
+    ".github/workflows/",
+    "hooks/",
+    "migrations/"
+  ],
+  "context": {
+    "enabled": true,
+    "warn_tokens": 200000,
+    "strong_tokens": 500000,
+    "window_tokens": 0,
+    "warn_percent": 0,
+    "strong_percent": 0,
+    "compact_instructions": false
+  },
+  "clearguard": {
+    "enabled": false
+  },
+  "preload": {
+    "claude_md_warn_kb": 26,
+    "claude_md_max_kb": 30,
+    "total_max_kb": 40,
+    "claude_md_max_lines": 0,
+    "import_max_lines": 0,
+    "rule_max_lines": 0
+  },
+  "usage": {
+    "warn_percent": 80
+  },
+  "trash": {
+    "keep_days": 7,
+    "scan": {
+      "older_days": 14,
+      "task_folders": "",
+      "temp_patterns": [
+        "*.tmp",
+        "_tmp*",
+        "~$*"
+      ],
+      "extracted_dirs": [
+        "_extracted"
+      ],
+      "never": []
+    }
+  },
+  "daily": {
+    "folder": ".workflow/reports/daily",
+    "exclude_sessions": [],
+    "task_prefixes": []
+  },
+  "outscan": {
+    "words_file": ".workflow/local/outscan-words.txt",
+    "max_kb": 5120
+  },
+  "turnlog": {
+    "enabled": false
+  },
+  "donewatch": {
+    "enabled": false
+  },
+  "integrations": {
+    "writing_style_skill": "auto",
+    "kb": "auto"
+  },
+  "environment": {
+    "kind": "local"
+  },
+  "tasks": {
+    "dir": ".workflow/tasks",
+    "lease_minutes": 120,
+    "max_active_per_worker": 1,
+    "max_active_total": 0
+  },
+  "tiers": {
+    "default": "opus",
+    "table": ".workflow/models.json",
+    "max_age_days": 30
+  },
+  "autonomy": {
+    "level": "standard"
+  },
+  "report": {
+    "max_waiting_items": 3
+  },
+  "limits": {
+    "start_file_kb": 10,
+    "rules_file_kb": 25
+  },
+  "policy_file": "",
+  "shared_paths": [
+    "docs/process/",
+    "docs/cards/README.md",
+    "docs/cards/_TEMPLATE/"
+  ],
+  "shared_paths_except": [
+    "docs/process/STATUS.md",
+    "docs/process/PROGRESS.md",
+    "docs/process/roles/"
+  ],
+  "write_set_templates": {},
+  "steplog": {
+    "purge_enabled": true,
+    "purge_days": 90
+  },
+  "api": {
+    "enabled": false,
+    "key_env": "ANTHROPIC_API_KEY",
+    "max_sessions": 1,
+    "max_session_hours": 1
+  }
+}

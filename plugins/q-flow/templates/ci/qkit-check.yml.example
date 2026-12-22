@@ -1,0 +1,38 @@
+# Example CI for a project that uses Q Kit (flow plugin). NOT active.
+# The repository owner copies it to .github/workflows/qkit-check.yml in their own repository; adding a workflow is
+# the owner's decision, never a session's. Guide: docs/guide/ci.md of the Q Kit repository.
+#
+# Before you copy it:
+#   - pin every action by its full commit SHA (the lines marked "pin");
+#   - give the project at least one gate.tests command in .workflow/workflow.config.json: ci-check FAILs a project
+#     without tests (add --allow-no-tests to the command to run the secret scan alone);
+#   - keep .workflow/scripts/ in the repository (the installer writes it; .workflow/.gitignore leaves it in).
+#
+# The job "qkit-check" is meant to be a required status check of the default branch. It has NO "paths:" filter on
+# purpose: a required check that does not run on a pull request stays "expected" and blocks the merge (not checked
+# on GitHub yet). Add a filter only to a job that is not required.
+#
+# After a push, "python .workflow/scripts/flow.py repo-check" (on a machine with gh) shows whether the branch requires
+# this check; autonomy level standard merges by itself only when it does.
+name: qkit-check
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qkit-check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@<full commit SHA of v4>  # pin the full commit SHA before enabling this workflow
+      - uses: actions/setup-python@<full commit SHA of v5>  # pin the full commit SHA before enabling this workflow
+        with:
+          python-version: "3.12"
+      - name: Q Kit check (secret scan + gate.tests)
+        run: python -I -B .workflow/scripts/flow.py ci-check

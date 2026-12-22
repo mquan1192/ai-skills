@@ -82,10 +82,12 @@ class Policy(CardCase):
         self.safe("changed rule + new gate")
 
     def test_same_hash_as_flow_2_0(self):
-        """Hashes computed by the 2.0 PowerShell scripts for fixed configs (the formula must not drift)."""
+        """Hashes computed by the 2.0 PowerShell scripts for fixed configs (the formula must not drift).
+        The first case is the shipped example: 4.0.0 moved it to schema 3 (shared_paths at the top level), so its hash
+        changed; the 3.1.0 example still gives 0bab26c1... with this formula (checked at 4.0.0)."""
         cases = (
             (json.loads(rf(CONFIG_EXAMPLE).replace('"hosts": ["python"]', '"hosts": ["ps7"]')),
-             "0bab26c1b714cdd0db6e0443eb40539242dbb8be7d8d5e05893cbea317e20407"),
+             "7b571c6eb87e909c729b624b1262fa221bbcbd3d590768f3994bf5c0968909c6"),
             ({"schema": 2, "mode": "team", "zones": {"mode": "task-folder", "Ignore": ["b", "a"]},
               "gate": {"tests": [{"name": "unit", "run": "exit 0"}, {"name": "x", "run": "py -c 1", "cwd": "./sub/",
                                                                       "timeout_s": 12.0}]},
@@ -99,6 +101,11 @@ class Policy(CardCase):
         for data, want in cases:
             wf(self.cfg, json.dumps(data))
             self.assertEqual(gate.policy_hash(core.Project(self.w)), want, data)
+        # schema 3 mode multi hashes like schema 2 mode team: a receipt made before the upgrade stays valid
+        moved = dict(cases[1][0], schema=3, mode="multi", shared_paths=["docs/"])
+        moved.pop("team")
+        wf(self.cfg, json.dumps(moved))
+        self.assertEqual(gate.policy_hash(core.Project(self.w)), cases[1][1], moved)
         wf(self.cfg, json.dumps(cases[1][0]))
         self.assertEqual(gate.tests_hash(gate.gate_tests(core.Project(self.w))),
                          "dc7ddc33936988af16ddd0eb573e2810b8919d4daeeb06b2d6c3e1278d892206")

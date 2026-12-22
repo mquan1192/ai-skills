@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # ✍️ q-write: viết, dịch, soát văn bản Việt, Anh, Nhật, giữ đúng số liệu
 
-Phiên bản 3.1.0 · Apache License 2.0 · Một trong các gói của Q Kit; không phụ thuộc gói khác. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói của Q Kit; không phụ thuộc gói khác. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 

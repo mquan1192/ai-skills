@@ -135,7 +135,7 @@ class StructureTests(unittest.TestCase):
     def test_plugin_json(self):
         data = json.loads(read(os.path.join(PLUGIN, ".claude-plugin", "plugin.json")))
         self.assertEqual(data["name"], "q-lab")
-        self.assertEqual(data["version"], "3.1.0")
+        self.assertEqual(data["version"], "4.0.0")
         self.assertEqual(data["license"], "Apache-2.0")
 
     def test_self_lint_strict(self):

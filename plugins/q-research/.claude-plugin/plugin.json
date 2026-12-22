@@ -1,6 +1,6 @@
 {
   "name": "q-research",
-  "version": "3.1.0",
+  "version": "4.0.0",
   "description": "Nghiên cứu có dẫn chứng: docs (từ tài liệu cục bộ), web (từ web mở), compare (so sánh theo tiêu chí), brief (bản tóm tắt để quyết định). Chỉ gõ tay; web cần mạng. | Research with evidence: docs (local documents), web (open web), compare (by stated criteria), brief (a decision brief). Typed commands only; web needs the network.",
   "author": {
     "name": "mquan1192",

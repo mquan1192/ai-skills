@@ -11,7 +11,6 @@ use qlib::re::flags::I;
 use qlib::re::{Re, StaticRe};
 use qlib::{obj, out, re_static, text};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::path::Path;
 
 re_static!(PLACEHOLDER, r"\bTODO\b|\bTBD\b|\bXXX\b|\?\?\?|○○|〇〇|\[\.\.\.\]|\[…\]");
 re_static!(
@@ -37,8 +36,6 @@ re_static!(
     VI_EN_DECIMAL,
     r"(?<![\d.,v])\d+\.\d+\s?(?:%|triệu|tỷ|nghìn|giờ|ngày|phút|giây|kg|km|cm|mm|MB|GB|KB|TB|ms|đồng|USD|VND)(?![\w])"
 );
-re_static!(DESU, r"(?:です|ます|でした|ました|ません|ましょう|ください)。");
-re_static!(DEARU, r"(?:である|であった|であろう|(?<!で)(?<!ま)した|(?<!ま)せん(?=。)|する|ない|いる|ある|れる|られる)。");
 re_static!(JA_CHAR, r"[぀-ヿ一-鿿]");
 re_static!(VI_CHAR, "[ăâđêôơưạ-ỹ]", I);
 re_static!(CAPTION, r"^\s*(?:\*\*|_)?\s*(?:Bảng|Hình|Table|Figure|表|図)\s*[0-9A-Z]+(?:[.:：　]|\s*$)", I);
@@ -51,7 +48,6 @@ re_static!(
 re_static!(ACRONYM, r"(?<![A-Za-z0-9_/.-])([A-Z]{2,6})(?![A-Za-z0-9_-])");
 re_static!(INLINE_CODE, r"`[^`]*`");
 re_static!(EN_SPLIT, r"(?<=[.!?])\s+");
-re_static!(LIST_NUM, r"^\d+[.)]");
 re_static!(TABLE_SEP, r"^\s*\|?\s*:?-{3,}");
 re_static!(SPACE, r"\s");
 
@@ -65,13 +61,13 @@ const KNOWN_ACRONYMS: &[&str] = &[
 pub fn statics() -> Vec<&'static StaticRe> {
     vec![
         &PLACEHOLDER, &SUMMARY_HEAD, &DECISION_HEAD, &DISCUSSION_HEAD, &HEADING, &NUMBER, &DATE_DMY, &DATE_ISO,
-        &DATE_YMD, &DATE_VI, &DATE_JA, &DATE_EN, &VI_EN_THOUSANDS, &VI_EN_DECIMAL, &DESU, &DEARU, &JA_CHAR,
-        &VI_CHAR, &CAPTION, &CHANGE, &COMPARE, &ACRONYM, &INLINE_CODE, &EN_SPLIT, &LIST_NUM, &TABLE_SEP, &SPACE,
+        &DATE_YMD, &DATE_VI, &DATE_JA, &DATE_EN, &VI_EN_THOUSANDS, &VI_EN_DECIMAL, &JA_CHAR,
+        &VI_CHAR, &CAPTION, &CHANGE, &COMPARE, &ACRONYM, &INLINE_CODE, &EN_SPLIT, &TABLE_SEP, &SPACE,
     ]
 }
 
 const SPEC: Spec = Spec::new(
-    "report_lint.py",
+    "q write report-lint",
     &[
         Opt::value("lang").choices(&["auto", "vi", "ja", "en"]),
         Opt::value("type").choices(&["report", "status", "minutes", "approval"]),
@@ -315,32 +311,18 @@ fn lint(t: &str, lang: &str, kind: &str) -> Result<(String, Vec<Item>), QErr> {
     }
 
     // R06 Japanese style mix (body sentences only)
-    if lang == "ja" {
-        let (mut desu, mut dearu) = (Vec::new(), Vec::new());
-        for (no, line) in &lines {
-            let s = text::strip(line);
-            if s.is_empty()
-                || heading.match_start(s).is_some()
-                || ["|", "-", "*", ">", "・"].iter().any(|p| s.starts_with(p))
-                || re(&LIST_NUM)?.match_start(s).is_some()
-            {
-                continue;
-            }
-            desu.extend(std::iter::repeat_n(*no, re(&DESU)?.findall(s).len()));
-            dearu.extend(std::iter::repeat_n(*no, re(&DEARU)?.findall(s).len()));
-        }
-        if let (true, Some(&a), Some(&b)) = (desu.len() >= 2 && dearu.len() >= 2, desu.first(), dearu.first()) {
-            add(
-                "CHECK",
-                "R06",
-                a.min(b),
-                format!(
-                    "です・ます ({}) and である ({}) mixed in body sentences: use one style (lines {a} / {b})",
-                    desu.len(),
-                    dearu.len()
-                ),
-            );
-        }
+    if lang == "ja"
+        && let Some(m) = crate::ja::mixed_style(&lines)?
+    {
+        add(
+            "CHECK",
+            "R06",
+            m.first_desu.min(m.first_dearu),
+            format!(
+                "です・ます ({}) and である ({}) mixed in body sentences: use one style (lines {} / {})",
+                m.desu, m.dearu, m.first_desu, m.first_dearu
+            ),
+        );
     }
 
     // R07 long sentences
@@ -436,10 +418,7 @@ fn lint(t: &str, lang: &str, kind: &str) -> Result<(String, Vec<Item>), QErr> {
 }
 
 fn read(path: &str) -> Result<String, QErr> {
-    let b = qlib::fs::read_bytes(Path::new(path))?;
-    let s = qlib::fs::decode(b)?;
-    let s = s.strip_prefix('\u{feff}').map(str::to_owned).unwrap_or(s);
-    Ok(qlib::fs::universal_newlines(&s))
+    Ok(qlib::fs::universal_newlines(&crate::source::read(path)?.0))
 }
 
 /// `q write report-lint …`

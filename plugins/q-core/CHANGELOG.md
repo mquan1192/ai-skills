@@ -2,6 +2,16 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.0.0] - 2026-12-18
+
+### Changed
+- Bundle version 4.0.0.
+- Router: reads the enabled plugins from `enabledPlugins` (user, project, local; the nearest scope decides) and the folder install records; session start runs 2 processes instead of 8. `PostToolUse` matcher `Skill|Read|Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit`; `PostToolUseFailure` adds `PowerShell`. `Read` is in the matcher because the design chain marks steps by reads.
+- **K-7**: reminders 6 (`writing-file`) and 7 (`code-check`) come once per write or edit, no repeat in the next turn. A `pending` key left by 3.1.0 is cleared.
+- **K-9**: the router reads `.writing-style/style.config.json` of the project (`enabled`, `skill_name`, `prompt_reminder.*`, `file_reminder.*`); a missing or broken file keeps the 3.1.0 behaviour. Key table: `docs/guide/auto.md` at the repository root.
+- **[BREAKING]** Go router `q.exe` built again with these changes: Go 1.27.5 windows/amd64, 3,617,280 bytes, SHA-256 `ff48678178bbe3f9d54aac997d93b97089d995d4aeb4738bf619c7bbd4ad9ad4`. The 3.1.0 `q.exe` is no longer accepted (marked `.bad`, Python answers).
+- `doctor`: 9 new groups (`team-old`, `schema`, `env`, `models`, `tasks`, `runtime`, `bash`, `mkt-path`, `qkb-cmd`), WARN only. D6 (K-6): one line for all folder-install reminder scripts, names the folder install version, advises `qkit_setup.py plan --way plugin|folder`.
+
 ## [3.1.0] - 2026-12-16
 
 ### Changed

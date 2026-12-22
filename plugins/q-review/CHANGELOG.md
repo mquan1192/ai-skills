@@ -2,6 +2,23 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.0.0] - 2026-12-18
+
+### Added
+- `q-review:code` has a third axis, **L: language rules**, next to R (project rules) and S (requirements). It runs when the change set has Rust, Go or C++ files and `lang_rules.enabled` is not `false`. It takes the candidates of `q code lang-scan` and confirms each one in context; a candidate is not a finding. While the `q code` commands are missing, the report lists "axis L: not reviewed".
+- Settings key `lang_rules` in `.review/review.config.json`: `{"enabled": true, "languages": ["rust", "go", "cpp"], "beta": false}`. A project with its own coding standard for a language sets `enabled` to `false` or removes that language.
+- Report: axis L findings share the axis R table and cite a rule code; a beta rule appears only in the new table "Suggestions (beta rules)", with no severity and no count.
+- Merge rules M8 to M11 in `skills/code/references/axis-briefs.md`: one concrete failure per finding; an unknown lowers the level and never raises it; a project rule wins over a pack rule; repeats are one row.
+- Eval data `evals/data/lang-rust/`, `lang-go/`, `lang-cpp/`: a change set with five planted faults, one clean file and `expected.json` per language. 12 new trigger cases in `evals/code.triggers.json` (42 in all).
+
+### Changed
+- Bundle version 4.0.0.
+- `skills/code/SKILL.md`: "two axes" becomes "three axes"; the frontmatter description is unchanged.
+- `design`, `doc`: checklist part "Checked against the source" (three samples of each script-made value, `file:line` / `page:line` for a statement about behaviour, a wording finding carries the replacement sentence in quotes); report format updated.
+- `check_report.py`: `R11` (design) and `DC11` (doc), Minor, when a wording finding has no quoted replacement.
+- `hooks/hooks.json`: the `SessionStart` command `--register` is gone; the `q-core` router reads the enabled plugins itself.
+- Shared copies (`lib/aiskills/`): router reads the enabled plugins itself (no `--register` at session start), reminders 6 and 7 come once per write or edit (K-7), the project's `.writing-style/style.config.json` is read (K-9), 9 new doctor groups.
+
 ## [3.1.0] - 2026-12-16
 
 ### Changed

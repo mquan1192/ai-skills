@@ -168,7 +168,7 @@ class Refs(unittest.TestCase):
 
     def test_red_renamed_subcommand_fails(self):
         root = copy_repo(self)
-        replace_in(os.path.join(root, "plugins", "q-flow", "skills", "lead", "SKILL.md"),
+        replace_in(os.path.join(root, "plugins", "q-flow", "skills", "card", "SKILL.md"),
                    "flow.py stale", "flow.py stalled")
         code, out = run_tool("refs_check.py", "--root", root)
         self.assertEqual(code, 1, out)

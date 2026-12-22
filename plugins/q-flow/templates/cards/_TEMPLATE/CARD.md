@@ -1,7 +1,7 @@
 ---
 card: NNN-slug                      # hoặc retro-YYYY-Www
 title: <một dòng>
-task: TASK-YYYYMMDD-NN              # chế độ team: mã việc trên bảng việc; solo: bỏ trống được
+task: TASK-YYYYMMDD-NN              # chế độ multi: ID việc trong .workflow/tasks/; solo: bỏ trống được
 zones: [<đường dẫn>]                # zones.mode in-place: đường dẫn trong dự án (vd. src/app); task-folder: <task>/out/<đường dẫn>
 state: DRAFT                        # DRAFT READY BUILDING IN-REVIEW FIXING RELEASED CANCELLED (giá trị cũ CANDIDATE FIXES MERGED CLOSED vẫn được đọc)
 risk_class: low                     # low | medium | critical
@@ -33,7 +33,7 @@ depends_on: []
 - [ ] …
 
 ## Review
-- Mức: LIGHT | FULL · Người review: REVIEW (team) | subagent:<mô hình> (solo) · Mã băm đã review: <mã>
+- Mức: LIGHT | FULL · Người review: REVIEW (multi) | subagent:<mô hình> (solo) · Mã băm đã review: <mã>
 - Kết quả: PASS | FAIL (danh sách) | FIX-VERIFIED
 
 ## Takeover
@@ -47,4 +47,4 @@ Người nhận việc tiếp theo chỉ đọc mục này:
 - <dd/mm HH:MM> DRAFT — <LEAD | SOLO>
 
 ## NEXT
-(Chế độ team: khối NEXT của LEAD gồm thời điểm, phiên đang chờ, bước, vai trò, số prompt, quyền phát hành. Chế độ solo: một dòng việc kế tiếp, hoặc xem `intake <thẻ>`.)
+(Chế độ multi: khối NEXT của LEAD gồm thời điểm, phiên đang chờ, bước, nhãn bước, số prompt, quyền phát hành. Chế độ solo: một dòng việc kế tiếp, hoặc xem `intake <thẻ>`.)

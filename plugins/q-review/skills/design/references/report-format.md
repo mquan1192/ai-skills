@@ -36,7 +36,7 @@ Rate the impact if the finding is true. Do not raise a severity to get attention
 | Location | Required: a finding with no citation is dropped. `file` + section + line (`DD.md §3.2 L41`); Excel `file > "sheet" > C12`; PDF `file p.7`; for a contradiction both locations |
 | Evidence | Short exact quote(s) in the source language |
 | Problem | What is wrong and what it causes, one or two sentences |
-| Fix proposal | The concrete change: the row, condition, message ID or sentence to add or replace, and in which document. If a decision is needed, name it as a question |
+| Fix proposal | The concrete change: the row, condition, message ID or sentence to add or replace, and in which document; a wording finding gives the new sentence in quotes. If a decision is needed, name it as a question |
 
 ## Report structure
 
@@ -74,7 +74,7 @@ Rate the impact if the finding is true. Do not raise a severity to get attention
 <What could not be reviewed or judged, one line per item with the reason (the old heading "NOT CHECKED" is still accepted): no source given, image-only diagram, a file that could not be read, a viewpoint that is n/a, no `ref_check` configured, a point that needs a decision the reviewer cannot make.>
 
 ## 6. Tools run
-<The configured reference check and its result line, or "none"; a compare of two versions, if made.>
+<The configured reference check and its result line, or "none"; a compare of two versions, if made; the 3 samples of each generated value and the result (checklist, "Checked against the source").>
 ```
 
 ## Review log (only when `review_log_template` is set and the user asks)
@@ -97,6 +97,7 @@ The template is the user's own. Copy it into the output folder first and never e
 - [ ] Every quote is exact (copied, not retyped); IDs, numbers and units are unchanged.
 - [ ] No requirement, value, owner or behaviour was invented; inferences are labelled ASSUMPTION with the inference marker.
 - [ ] Contradictions quote both places.
+- [ ] Generated values sampled (3 per kind); behaviour sentences cite `file:line`; wording fixes quote the new sentence.
 - [ ] Summary counts equal the findings table.
 - [ ] The traceability table covers every requirement given.
 - [ ] "Not reviewed, with reason" lists every viewpoint or input that was not reviewed, each with its reason.

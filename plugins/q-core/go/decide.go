@@ -8,10 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 )
-
-const settle = 200 * time.Millisecond // SessionStart: the winner waits a moment for the plugins to register
 
 var events = []string{"SessionStart", "UserPromptSubmit", "PostToolUse", "PostToolUseFailure"}
 
@@ -40,6 +37,7 @@ type Candidate struct {
 	n         int
 	fx        effect
 	fields    []string
+	swap      string // the project's skill, said instead of /q-write:edit (K-9)
 }
 
 func agentSession(data M) bool { return truthy(data["agent_type"]) || truthy(data["agent_id"]) }
@@ -62,20 +60,26 @@ func itemReady(key string, eff Effective, present map[string]bool, project strin
 	return true
 }
 
-func pendEffect(key string, turn int) effect {
-	return func(e M) { ensureMap(e, "pending")[key] = M{"turn": turn, "again": false} }
-}
-
 func candidates(data M, event string, eff Effective, entry M, present map[string]bool, project string) []Candidate {
 	var out []Candidate
 	turn := intOf(entry["turn"], 0)
 	fired := asMap(entry["fired"])
-	pending := asMap(entry["pending"])
+	var style *Style
+	getStyle := func() Style { // the project's writing settings (K-9), read once per event and only when needed
+		if style == nil {
+			st := loadStyle(project)
+			style = &st
+		}
+		return *style
+	}
 	ready := func(key string) bool {
 		return itemReady(key, eff, present, project) && !numEq(fired[key], turn)
 	}
 	add := func(key, name string, fx effect, fields ...string) {
 		out = append(out, Candidate{key: key, name: name, n: itemNumber(key), fx: fx, fields: fields})
+	}
+	addSwap := func(key, swap string, fields ...string) {
+		out = append(out, Candidate{key: key, name: key, n: itemNumber(key), fields: fields, swap: swap})
 	}
 
 	if event == "UserPromptSubmit" {
@@ -87,8 +91,10 @@ func candidates(data M, event string, eff Effective, entry M, present map[string
 			add("kb-first", "kb-first", nil)
 		}
 		if ready("writing-prompt") {
-			if skill := matchWriting(text); skill != "" {
-				add("writing-prompt", "writing-prompt", nil, "skill", skill)
+			if st := getStyle(); st.prompt {
+				if skill := matchWritingStyle(text, st); skill != "" {
+					add("writing-prompt", "writing-prompt", nil, "skill", skill)
+				}
 			}
 		}
 		if ready("figure") {
@@ -101,30 +107,7 @@ func candidates(data M, event string, eff Effective, entry M, present map[string
 				add("review", "review", nil, "skill", skill)
 			}
 		}
-		for _, key := range []string{"writing-file", "code-check"} { // one repeat, at the start of the next turn
-			slot := asMap(pending[key])
-			if slot == nil || truthy(slot["again"]) {
-				continue
-			}
-			slotTurn := turn
-			if v, ok := slot["turn"]; ok {
-				slotTurn = intOf(v, 0)
-			}
-			if slotTurn >= turn || !ready(key) {
-				continue
-			}
-			key := key
-			fx := func(e M) { ensureMap(ensureMap(e, "pending"), key)["again"] = true }
-			if key == "writing-file" {
-				ext, _ := slot["ext"].(string)
-				if ext == "" {
-					ext = ".md"
-				}
-				add(key, "writing-file", fx, "ext", ext)
-			} else {
-				add(key, "code-check", fx)
-			}
-		}
+		// K-7 (4.0.0): writing-file and code-check are said once per write; the next prompt does not repeat them
 		if ready("context") {
 			if level, tokens := contextLevel(project, data); level != "" {
 				once := asMap(entry["once"])
@@ -152,10 +135,18 @@ func candidates(data M, event string, eff Effective, entry M, present map[string
 		if event == "PostToolUse" && ready("kb-fresh") && isExtractCommand(command) {
 			add("kb-fresh", "kb-fresh", nil, "skill", "/q-kb:update")
 		}
-		if ready("writing-file") && event == "PostToolUse" {
-			docs := commandFiles(project, command, ruleExtensions("writing-file"), str(data, "cwd"))
+		if ready("writing-file") && event == "PostToolUse" && getStyle().file {
+			st := getStyle()
+			var docs []string
+			if exts := st.fileExtensions(); len(exts) > 0 { // an empty list would match any word in Python
+				for _, d := range commandFiles(project, command, exts, str(data, "cwd")) {
+					if st.dirOK(d) {
+						docs = append(docs, d)
+					}
+				}
+			}
 			if len(docs) > 0 {
-				add("writing-file", "writing-file", pendEffect("writing-file", turn), "ext", extOf(docs[0]))
+				addSwap("writing-file", st.skill, "ext", extOf(docs[0]))
 			}
 		}
 		return out
@@ -169,20 +160,18 @@ func candidates(data M, event string, eff Effective, entry M, present map[string
 		if ready("review") && inList(ruleExtensions("review-file"), ext) && anyPattern(rulePatterns("review-file"), rel, true) {
 			add("review", "review", nil, "skill", "/q-review:design")
 		}
-		if ready("writing-file") && inList(ruleExtensions("writing-file"), ext) {
-			fx := func(e M) {
-				ensureMap(e, "pending")["writing-file"] = M{"turn": turn, "again": false, "ext": ext}
-			}
-			add("writing-file", "writing-file", fx, "ext", ext)
+		if ready("writing-file") && getStyle().file && inList(getStyle().fileExtensions(), ext) && getStyle().dirOK(rel) {
+			addSwap("writing-file", getStyle().skill, "ext", ext)
 		}
 		if ready("code-check") && inList(ruleExtensions("code-check"), ext) {
-			add("code-check", "code-check", pendEffect("code-check", turn))
+			add("code-check", "code-check", nil)
 		}
 	}
 	return out
 }
 
-// clearingEffects drops a pending re-reminder when the work it asks for was done (skill called / tests passed).
+// clearingEffects drops a 3.1.0 re-reminder slot ("pending", kept in old state files) when the work it asks for was
+// done (skill called / tests passed). 4.0.0 writes no new slot (K-7).
 func clearingEffects(data M, event string) effect {
 	tool := str(data, "tool_name")
 	var drop []string
@@ -266,17 +255,8 @@ func decide(data M, caller, project string, store *Store, eff Effective) (string
 	if lang != "vi" && lang != "en" && lang != "ja" {
 		lang = "vi"
 	}
-	if event == "SessionStart" {
-		time.Sleep(settle)
-	}
 	entry := store.session(sid)
-	present := map[string]bool{}
-	for k := range asMap(entry["plugins"]) {
-		present[k] = true
-	}
-	if caller != "" {
-		present[caller] = true
-	}
+	present := presentPlugins(entry, caller, project)
 	stamp := nowSeconds()
 
 	if event == "SessionStart" {
@@ -362,7 +342,11 @@ func decide(data M, caller, project string, store *Store, eff Effective) (string
 	case hasChain:
 		line = chainLine
 	case best != nil:
-		line = fit(lineText(best.name, lang, best.fields...))
+		line = lineText(best.name, lang, best.fields...)
+		if best.swap != "" {
+			line = strings.Replace(line, "/q-write:edit", best.swap, -1)
+		}
+		line = fit(line)
 	}
 	return line, apply
 }

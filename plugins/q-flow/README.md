@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # 🔄 q-flow: quy trình card cho code và script, một phiên là đủ
 
-Phiên bản 3.1.0 · Apache License 2.0 · Một trong các gói độc lập của repo này. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Chi tiết kỹ thuật: [docs/details.md](docs/details.md).
+Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập của repo này. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Chi tiết kỹ thuật: [docs/details.md](docs/details.md).
 
 > Đổi tên ở 3.0.0: `flow` → `q-flow`, `/flow:<skill>` → `/q-flow:<skill>`; bí danh tên cũ đã bỏ ở 3.1.0.
 
@@ -11,7 +11,7 @@ Phiên bản 3.1.0 · Apache License 2.0 · Một trong các gói độc lập c
 | Mục | Nội dung |
 |---|---|
 | Làm gì | Đưa mỗi thay đổi code hoặc script qua một card: chụp trạng thái trước khi sửa, chạy test, đóng băng bản cuối, nhờ một sub-agent chỉ đọc xem lại, rồi mới phát hành. Không cần git |
-| Hợp khi | Cần chứng minh "đã đổi gì", "test đã chạy chưa", "ai xem lại"; dự án lớn hơn thì nhiều phiên Claude làm theo vai trò |
+| Hợp khi | Cần chứng minh "đã đổi gì", "test đã chạy chưa", "ai xem lại"; dự án lớn hơn thì nhiều phiên Claude chia việc bằng file việc, không chia vai |
 | Không hợp khi | Sửa nhanh khoảng 30 phút hoặc tài liệu: không cần card (sửa nhỏ có kiểm: `q-code`); chỉ soát một thay đổi đã xong: `q-review` |
 | Tự chạy khi | Một thay đổi cần kiểm chứng trước khi giao (`q-flow:card`); router `q-core` nhắc khi ngữ cảnh vượt ngưỡng |
 | Ghi vào đâu | `.workflow/` (cấu hình, script, nhật ký, thùng rác), thư mục card (mặc định `docs/cards/`), một khối ngắn trong `CLAUDE.md` |
@@ -25,7 +25,7 @@ Phiên bản 3.1.0 · Apache License 2.0 · Một trong các gói độc lập c
 | `/q-flow:card gate 001-sua-loi-chao` | Chạy test của card và quét bí mật, ghi biên nhận | `gate: PASS · manifest 62cbbd8c6017 · tests 1/1 PASS (python) · secrets 0 · receipt …/gate.json` |
 | `/q-flow:card release 001-sua-loi-chao` | Đóng băng, gọi sub-agent review, xem thử rồi phát hành nếu đủ điều kiện | `OK: 001-sua-loi-chao RELEASED (manifest 62cbbd8c…).`; thiếu điều kiện: `REFUSED: release --if-safe: 2 check(s) failed …` |
 | `/q-flow:card status` | Làm mới bảng tiến độ, liệt kê vé chờ quá lâu | `board: 1 card(s) -> docs/process/PROGRESS.md` |
-| `/q-flow:team`, `/q-flow:lead` | Chỉ ở chế độ nhóm: quy tắc chung cho mọi phiên, việc của trưởng nhóm | Brief, vé giữa các phiên, báo cáo `[DONE]` ngắn |
+| `/q-flow:tasks claim T-01` | Chỉ ở chế độ `multi`: nhận một việc trong `.workflow/tasks/`, giữ hạn, ghi tiến độ, báo xong | `OK: task T-01 claimed by s1 until … TOKEN …`; việc chồng tập file: `REFUSED: …` |
 
 Script in tiếng Anh; Claude trả lời bạn theo `language`. Lệnh quanh card (`trash`, `daily`, `scope-check`, `outscan`): [docs/details.md](docs/details.md#dọn-dẹp-báo-cáo-ngày-kiểm-phạm-vi-và-quét-đầu-ra-220).
 
@@ -71,19 +71,18 @@ Mọi lệnh chạy từ gốc dự án: `python .workflow/scripts/flow.py <lệ
 5. Phát hành: `release <card> --if-safe` từ chối, không ghi gì, khi thiếu một điều kiện: gate PASS ở digest hiện tại, review PASS hoặc FIX-VERIFIED ở digest đó, dòng duyệt do người duyệt tự gõ cho mỗi đường dẫn bảo vệ đã đổi. Đủ thì card thành `RELEASED`, `log.md` và `PROGRESS.md` được cập nhật.
 6. Release chỉ chép trong dự án. Push, merge, deploy và ghi lên production nằm ngoài quy trình.
 
-![Hình: chế độ solo và team](docs/img/f2-modes.vi.svg)
+Chế độ `solo` (mặc định) chỉ có `/q-flow:card` và vai trò `SOLO`. Chế độ `multi` (tên cũ `team`, bộ cài tự đổi) thêm `/q-flow:tasks`: nhiều phiên không chia vai, mỗi việc một thư mục `.workflow/tasks/<ID>/`, nhận việc nguyên tử, hạn giữ, lệnh dừng, tiếp quản; card vẫn dùng nhãn bước LEAD, BUILD, REVIEW của script. Bật bằng `mode: multi`.
 
-Hình vẽ từ spec `.json` cùng tên trong `docs/img/` bằng `q-design`. Chế độ `solo` (mặc định) chỉ có `/q-flow:card` và vai trò `SOLO`. Chế độ `team` thêm `/q-flow:team`, `/q-flow:lead`, các vai trò LEAD, DOCS, BUILD, REVIEW, OPS và vé giữa các phiên; bật bằng `mode: team` và `--init-data --mode team`.
+![Chế độ solo và multi](docs/img/f2-modes.vi.svg)
 
 ## 🧱 Thành phần
 
 | Loại | Thành phần | Việc | Chi tiết |
 |---|---|---|---|
 | ⚡ Tự chạy | skill `card` | Thay đổi code hoặc script cần kiểm trước khi phát hành: baseline, gate, đóng băng bằng manifest, review độc lập, release có dòng duyệt | [README skill](skills/card/README.md) |
-| ⌨️ Gọi tay | skill `team` | Chế độ nhóm cho nhiều phiên AI: vai trò, vùng ghi, mức duyệt, bàn giao, báo cáo ngắn, vé, mức QA, lựa chọn tự quyết | [README skill](skills/team/README.md) |
-| ⌨️ Gọi tay | skill `lead` | Chế độ nhóm: việc của trưởng nhóm (LEAD): bảng việc, INBOX, báo cáo gộp, giao việc, brief, sprint tuần, hạn mức | [README skill](skills/lead/README.md) |
+| ⌨️ Gọi tay | skill `tasks` | Chế độ `multi`: tạo và nhận việc bằng file, hạn giữ, lệnh dừng, tiếp quản, mức kiểm, bảng quyết định, chọn tầng model, chạy một việc qua API (trả phí) | [README skill](skills/tasks/README.md) |
 | 🪝 Hook | `hooks/auto.py`, `hooks/flow_clearguard.py` | `auto.py` chỉ ghi tên gói lúc mở phiên (dòng nhắc ngữ cảnh: router `q-core`, mục `context`); `flow_clearguard.py` chặn clear phiên khác (tắt mặc định) | [Hook](docs/details.md#hook) |
-| 📜 Script | `scripts/flow.py` (gói `cardflow/`) | Lệnh card, cài thành `.workflow/scripts/flow.py`: `intake`, `manifest`, `gate`, `ticket`, `release`, `scope-check`, `outscan`, `board`, `trash`, `daily`, … | [README skill](skills/card/README.md) |
+| 📜 Script | `scripts/flow.py` (gói `cardflow/`) | Lệnh card, cài thành `.workflow/scripts/flow.py`: `intake`, `manifest`, `gate`, `ticket`, `release`, `scope-check`, `outscan`, `board`, `trash`, `daily`, `task`, `autonomy`, … | [README skill](skills/card/README.md) |
 | 🩺 doctor | `lib/aiskills/doctor.py` | Kiểm sức khỏe cài đặt, vì sao hook im lặng; chỉ đọc | [Hook](docs/details.md#hook) |
 
 ## 📦 Cài, kiểm, gỡ
@@ -106,25 +105,25 @@ Cài bằng thư mục, cập nhật, máy không có Python: [docs/details.md](
 
 ## ⚙️ Cấu hình
 
-`.workflow/workflow.config.json` (schema 2):
+`.workflow/workflow.config.json` (schema 3):
 
 | Khóa | Mặc định | Ý nghĩa |
 |---|---|---|
-| `mode` | `solo` | `solo` hoặc `team` |
+| `mode` | `solo` | `solo` hoặc `multi` (tên cũ `team`) |
 | `approver` | `owner` | Tên người duyệt, dùng trong dòng duyệt của card |
 | `paths.*` | `docs/cards`, `docs/process`, `.workflow/…` | Nơi đặt card, tài liệu quy trình, script, nhật ký, thùng rác |
 | `gate.tests` | `[]` | Lệnh test khai thêm (`name`, `run`, `cwd`, `timeout_s`) ngoài các `test_*.py` |
 | `protected_paths` | `AGENTS.md`, `CLAUDE.md`, `.claude/`, … | Đổi các đường dẫn này cần dòng duyệt của người duyệt |
 | `context.*` | 200.000 / 500.000 | Ngưỡng nhắc ngữ cảnh (`warn_tokens`, `strong_tokens`) |
 
-Bảng đầy đủ (`zones`, `release`, `clearguard`, `trash`, `daily`, `outscan`, `models`, `team`, …): [docs/details.md](docs/details.md#cấu-hình).
+Bảng đầy đủ (`zones`, `release`, `clearguard`, `trash`, `daily`, `outscan`, `tasks`, `tiers`, `autonomy`, `api`, …): [docs/details.md](docs/details.md#cấu-hình).
 
 ## 📏 Chi phí ngữ cảnh
 
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
-| Luôn nạp (mô tả skill, khối `CLAUDE.md`) | 224 (`q-flow:card`) + 215 (khối `CLAUDE.md`); `q-flow:team` 285 và `q-flow:lead` 276 chỉ gọi tay, không nạp | `python -I -B tools/budget_check.py --plugin plugins/q-flow` (trong repo); `flow.py preload` trong dự án |
-| Khi gọi (thân `SKILL.md`) | `q-flow:card` 5.335 · `q-flow:team` 7.011 · `q-flow:lead` 11.696 byte; hai skill sau vượt mục tiêu 6.144 byte (cảnh báo) | như trên |
+| Luôn nạp (mô tả skill, khối `CLAUDE.md`) | 224 (`q-flow:card`) + 215 (khối `CLAUDE.md`); `q-flow:tasks` 366 chỉ gọi tay, không nạp | `python -I -B tools/budget_check.py --plugin plugins/q-flow` (trong repo); `flow.py preload` trong dự án |
+| Khi gọi (thân `SKILL.md`) | `q-flow:card` 5.231 · `q-flow:tasks` 8.228 byte; `tasks` vượt mục tiêu 6.144 byte (cảnh báo) | như trên |
 | Hook (mỗi lần in) | ≤ 200 (dòng nhắc ngữ cảnh, router `q-core`), ≤ 160 (`flow_clearguard.py`); im lặng dưới ngưỡng | [Hook](docs/details.md#hook) |
 
 ## 🔒 An toàn

@@ -1,12 +1,14 @@
 gói,tự gọi,chỉ gõ tay
-q-write,7,0
-q-code,2,5
-q-design,6,1
-q-lab,0,5
-q-kb,2,2
-q-core,0,4
-q-research,0,4
-q-video,0,4
-q-flow,1,2
-q-review,3,0
-q-motion,0,1
+lang,0,9
+code,2,6
+write,7,0
+design,6,1
+stack,0,6
+lab,0,5
+kb,2,2
+core,0,4
+research,0,4
+video,0,4
+review,3,0
+flow,1,1
+motion,0,1

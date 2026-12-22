@@ -3,6 +3,8 @@
 //! Structure check of a finished report file (HTML or PDF). One line per finding, then one summary line per file.
 //! Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = usage error. The rules are listed in the print skill.
 
+mod fonts;
+mod images;
 pub mod pdf;
 
 use qlib::args::{self, Opt, Pos, Spec};
@@ -39,6 +41,8 @@ const REPORT_PARTS: &[(&str, &[&str])] = &[
     ("status", &["summary", "progress", "risks", "next"]),
     ("technical", &["summary", "purpose", "method", "results", "conclusion"]),
 ];
+/// Pixels per printed inch below which an image looks soft on paper (P10): 1260 px across 160 mm.
+const MIN_PPI: f64 = 200.0;
 const STATUS_SYMBOLS: &str = "✓✔✗✘×✕○●◯◎△▲▼▽◆◇■□★☆⚠✅❌⭕❗❓❎🔴🟡🟢🟠🔵⚪⚫";
 const SYMBOL_FILLER: &str = " \t\r\n\u{a0}\u{fe0e}\u{fe0f}\u{200d}";
 
@@ -413,6 +417,59 @@ pub fn offline_problems(s: &str) -> Result<Vec<(&'static str, String)>, QErr> {
     Ok(scan_html(s)?.offline())
 }
 
+/// Ids used more than once, in order of first use, with their lines. A `<template>` holds no live elements and a
+/// `<textarea>` only text, so ids inside them do not count.
+pub(crate) fn duplicate_ids(s: &str) -> Result<Vec<(String, Vec<usize>)>, QErr> {
+    let mut ids: Vec<(String, Vec<usize>)> = Vec::new();
+    let mut index: HashMap<String, usize> = HashMap::new();
+    let mut inert: Option<(String, usize)> = None;
+    for (line, token) in html::scan(s)? {
+        match token {
+            Token::Start { tag, attrs, self_closing } => {
+                if let Some((name, depth)) = &mut inert {
+                    *depth += usize::from(*name == tag);
+                    continue;
+                }
+                let id = attrs.into_iter().find(|(k, _)| k == "id").and_then(|(_, v)| v).filter(|v| !v.is_empty());
+                if let Some(id) = id {
+                    let at = *index.entry(id.clone()).or_insert(ids.len());
+                    match ids.get_mut(at) {
+                        Some((_, lines)) => lines.push(line),
+                        None => ids.push((id, vec![line])),
+                    }
+                }
+                if matches!(tag.as_str(), "template" | "textarea") && !self_closing {
+                    inert = Some((tag, 1));
+                }
+            }
+            Token::End(tag) => {
+                if let Some((name, depth)) = &mut inert
+                    && *name == tag
+                {
+                    *depth -= 1;
+                    if *depth == 0 {
+                        inert = None;
+                    }
+                }
+            }
+            Token::Text(_) | Token::Comment(_) => {}
+        }
+    }
+    ids.retain(|(_, lines)| lines.len() > 1);
+    Ok(ids)
+}
+
+/// `id 't' is used 2 times (lines 4, 9): …`
+pub(crate) fn id_used(id: &str, lines: &[usize]) -> String {
+    let mut shown: Vec<String> = lines.iter().take(8).map(usize::to_string).collect();
+    if lines.len() > shown.len() {
+        shown.push("...".to_owned());
+    }
+    let (id, n) = (text::repr(text::slice(id, 0, Some(40))), lines.len());
+    let what = "url(#...), href=\"#...\" and aria-labelledby find only the first one";
+    format!("id {id} is used {n} times (lines {}): {what}", shown.join(", "))
+}
+
 /// The text of an HTML file (`open(path, encoding="utf-8-sig")`); `Ok(None)` = not UTF-8.
 pub(crate) fn read_html(path: &Path) -> Result<Option<String>, QErr> {
     let data = std::fs::read(path)?;
@@ -485,6 +542,9 @@ fn check_html(rep: &mut Report) -> Result<(), QErr> {
     }
     for (rule, message) in scan.offline() {
         rep.fail(rule, &message);
+    }
+    for (id, lines) in duplicate_ids(&s)? {
+        rep.fail("H18", &format!("{}; give each element its own id and change its references too", id_used(&id, &lines)));
     }
     let css = strip_css_comments(&scan.css());
     if !is_match(&AT_PAGE, &css) {
@@ -620,7 +680,7 @@ fn closed_set_findings(scan: &Scan, rep: &mut Report) {
 /// The scripts' own `ArgParser.error`: the text goes to stdout as well as stderr, exit 2 (4.0.0, L4).
 /// `usage` = the usage line, program name included.
 pub(crate) fn arg_error(usage: &str, msg: &str) -> QErr {
-    let prog = usage.split(' ').next().unwrap_or("");
+    let prog = usage.split(" [").next().unwrap_or("");
     let text = match msg.split_once("required:") {
         Some((_, rest)) => format!("{prog}: missing parameter(s): {}", text::strip(rest)),
         None => format!("{prog}: {msg}"),
@@ -630,9 +690,9 @@ pub(crate) fn arg_error(usage: &str, msg: &str) -> QErr {
     QErr::usage(line)
 }
 
-const USAGE: &str = "report_check.py [-h] [--pages PAGES] [--quiet] FILE.html|FILE.pdf [FILE.html|FILE.pdf ...]";
+const USAGE: &str = "q design report-check [-h] [--pages PAGES] [--quiet] FILE.html|FILE.pdf [FILE.html|FILE.pdf ...]";
 const SPEC: Spec = Spec::new(
-    "report_check.py",
+    "q design report-check",
     &[
         Opt::value("pages").int().help("expected page count of a PDF"),
         Opt::flag("quiet").help("print FAIL lines and the summary only"),
@@ -660,7 +720,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         match ext.as_str() {
             "html" | "htm" => check_html(&mut rep)?,
             "pdf" => {
-                let (found, info) = pdf::check(&std::fs::read(file)?, a.int("pages").unwrap_or(0));
+                let (found, info) = pdf::check(&std::fs::read(file)?, a.int("pages").unwrap_or(0), MIN_PPI);
                 for (fail, rule, message) in found {
                     if fail { rep.fail(rule, &message) } else { rep.check(rule, &message) }
                 }
@@ -699,5 +759,26 @@ mod tests {
             assert!(!is_network(u), "{u}");
         }
         assert_eq!(srcset_urls("a.png 1x, b.png 2x (1,2),,c.png,"), vec!["a.png", "b.png", "c.png"]);
+    }
+
+    #[test]
+    fn a_usage_error_names_the_whole_command() {
+        let m = arg_error(USAGE, "the following arguments are required: FILE").to_string();
+        assert!(m.contains("q design report-check: missing parameter(s): FILE; usage: q design report-check [-h]"), "{m}");
+    }
+
+    #[test]
+    fn an_id_given_twice() -> Result<(), QErr> {
+        let page = "<svg><title id=t>a</title></svg>\n<svg aria-labelledby=t><title id=\"t\">b</title></svg><p id=T>\n<b id=u>";
+        let found = duplicate_ids(page)?;
+        assert_eq!(found, [("t".to_owned(), vec![1, 2])]);
+        let m = id_used("t", &[1, 2]);
+        assert!(m.starts_with("id 't' is used 2 times (lines 1, 2): url(#"), "{m}");
+        assert!(id_used("t", &[1; 9]).contains("used 9 times (lines 1, 1, 1, 1, 1, 1, 1, 1, ...)"));
+        // a comment, a template (nested too), a script and shown text hold no second element; an empty id is none
+        let page = "<p id=a><!-- <p id=a> --><template><template></template><p id=a></template><script>'<p id=a>'</script>\
+                    <textarea><p id=a></textarea>&lt;p id=a&gt;<i id=\"\"><i id=\"\"><use href=\"#a\"/><b id=b data-id=a>";
+        assert_eq!(duplicate_ids(page)?, []);
+        Ok(())
     }
 }

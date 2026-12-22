@@ -646,10 +646,12 @@ class CodeReportChecker(unittest.TestCase):
     def test_axis_briefs_keep_the_format(self):
         text = open(os.path.join(SKILL, "references", "axis-briefs.md"), encoding="utf-8").read()
         self.assertLessEqual(len(text.encode("utf-8")), 8192)
-        ids = re.findall(r"^\| (M\d) \| (Critical|High|Medium) \|", text, re.M)
+        ids = re.findall(r"^\| (M\d+) \| (Critical|High|Medium) \|", text, re.M)
         self.assertGreaterEqual(len(ids), 7)
         order = ["Critical", "High", "Medium"]
-        self.assertEqual([order.index(i[1]) for i in ids], sorted(order.index(i[1]) for i in ids))
+        # M1 to M7 hold for every axis, M8 and later for axis L; each block is sorted by impact
+        for block in ([i for i in ids if int(i[0][1:]) < 8], [i for i in ids if int(i[0][1:]) >= 8]):
+            self.assertEqual([order.index(i[1]) for i in block], sorted(order.index(i[1]) for i in block))
         for mid, _ in ids:
             block = text.split("### %s " % mid, 1)[1].split("\n### ", 1)[0]
             self.assertIn("- Wrong:", block, mid)
