@@ -102,7 +102,7 @@ Cần: Claude Code; lệnh `q` đi kèm gói `q-core`; `bash` cho hook (Windows:
 
 **Chuyển từ 3.x**: chạy `q kb update` một lần; `status` báo `STALE` cho tới lúc đó. Engine Python trong `.qkb/engine/` được thay bằng `q kb`.
 
-**Chuyển từ bản 1**: skill cũ `q-knowledgebase` → `kb-index` (`shared/rename-map.json`). Bản 1 không lên thẳng 4.0 được: lên 3.0.1 trước ([chi tiết](../../docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ)).
+**Chuyển từ bản 1**: skill cũ `q-knowledgebase` → `kb-index` (`shared/rename-map.json`). Bản 1 không lên thẳng 4.0 được: lên ai-skills 2.3.1 trước ([chi tiết](../../docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ)).
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử
 

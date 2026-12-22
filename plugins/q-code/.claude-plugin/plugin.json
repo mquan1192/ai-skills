@@ -6,5 +6,6 @@
   "homepage": "https://github.com/mquan1192/ai-skills",
   "repository": "https://github.com/mquan1192/ai-skills",
   "license": "Apache-2.0",
-  "keywords": ["code", "debug", "change", "script", "perf", "port", "rust", "go", "cpp", "rattle"]
+  "keywords": ["code", "debug", "change", "script", "perf", "port", "rust", "go", "cpp", "rattle"],
+  "dependencies": ["q-core"]
 }

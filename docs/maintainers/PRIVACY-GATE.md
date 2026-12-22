@@ -43,9 +43,10 @@ Hooks fail closed: without `cargo`, without `AI_SKILLS_TERMS`, or with a list th
 
 ## CI
 
-Two workflows, and only the first is active:
+Three workflows; the first two are active:
 
 - `.github/workflows/rust.yml` lints and tests the Rust workspace on Linux and Windows. It has no word list and does no privacy scan.
+- `.github/workflows/release.yml` builds the two programs of a Release and installs them like a user. It looks for machine paths in the programs, also without a word list.
 - `tools/ci/ci.yml.example` is a template. The maintainer copies it to `.github/workflows/check.yml` in their own clone when the owner agrees. It runs `qdev check` on Linux and Windows, and a full-history scan job.
 
 In the template the word list comes from the repository secret `AI_SKILLS_TERMS`. Pull requests from forks get no secret, so only the built-in patterns run there. Pull requests from branches of the same repository build and run that branch's own `qdev` with the secrets, so only people with write access can open them: keep write access to the owner. Every action in the template must be pinned by full commit SHA before the file is copied.
@@ -77,7 +78,7 @@ The receipt is JSON: tool version, counts (commits, tags, refs, blobs, paths, nu
 
 - Binary files. UTF-16 text files (with a BOM, or recognised by the zero-byte pattern) are decoded and scanned. Other binary files are scanned as raw bytes (UTF-8 and UTF-16 text inside them) and counted as "binary" in the summary. In `--git-staged` mode and in the push range each binary file is listed by its (masked) name with "check by hand", because compressed content (images, PDFs, other compressed formats) cannot be read.
 
-- Release notes, release asset names, and the contents of every release zip. `q` itself is a binary file of the release: scan it the same way.
+- Release notes, release asset names, and the contents of every release zip. The two programs are scanned with `qdev program-check <file>` (also the step `binary` of `qdev check`): a generic scan of raw bytes finds short words by chance in machine code. An entry of the allow list for a program names its file name as the location.
 
 For each file:
 

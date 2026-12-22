@@ -49,54 +49,82 @@ A MAJOR release also has a Migration section: old name → new name, and the mig
 | File on the GitHub Release `vX.Y.Z` | Who reads it |
 |---|---|
 | `q-windows-x64.exe`, `q-linux-x64` | The start program of `q-core`: it downloads the file for its system at the first session and compares the SHA-256 with `plugins/q-core/boot/SHA256SUMS`. Names and address are fixed; a wrong name means HTTP 404 for every user |
+| `THIRD-PARTY-LICENSES.txt` | Anyone who passes the programs on: the licences of the crates, of the Rust standard library and of musl |
 | `<plugin>-vX.Y.Z.zip`, `qkit-vX.Y.Z.zip`, `SHA256SUMS.txt` | People who install from a file |
 
 Supported systems: Windows x64 and Linux x64. There is no macOS or Linux arm64 program; those users stay on 3.1.0.
 
 The two hash lines must be in the commit that gets the tag. So build the programs first, commit their hashes, then tag. A program that is built again after that needs new hash lines, even when its source did not change.
 
+`main` is what people install (`/plugin marketplace add mquan1192/ai-skills` follows it), and the start program asks for the file of the version that `main` names. Two rules follow:
+
+- **The Release comes first, the merge into `main` right after it.** The other way round, everyone who installs or updates in between gets plugins without a program: Q Kit is off for them.
+- **`main` is always the last Release.** Work in progress lives on other branches. A change in `plugins/` or `rust/` reaches `main` only with a new version number and its own Release.
+
 ## Release steps
 
-1. Branch. Set the new version in `marketplace.json` (`metadata.version`), in the `plugin.json` and `CHANGELOG.md` of every plugin and in `rust/Cargo.toml`. Let `plugins/q-core/boot/SOURCE` end in `/releases/download/vX.Y.Z`.
-2. Build `q` on each system with the Rust version of `.github/workflows/rust.yml` (first `rustup target add <target>`):
+1. Branch. Set the new version in `marketplace.json` (`metadata.version`), in the `plugin.json` and `CHANGELOG.md` (with the date of the release) of every plugin, in the root `CHANGELOG.md`, in `rust/Cargo.toml` and in the clone command of `UPGRADE-WITH-CLAUDE.md` and `UPGRADE-WITH-CLAUDE.en.md`. Let `plugins/q-core/boot/SOURCE` end in `/releases/download/vX.Y.Z`.
+2. Build `q` on each system (Linux needs `musl-tools`; Windows needs Git Bash and the MSVC build tools; first `rustup target add <target>`):
 
 ```bash
-cargo build --release --locked --manifest-path rust/Cargo.toml -p q --target x86_64-unknown-linux-musl   # Linux, needs musl-tools
-cargo build --release --locked --manifest-path rust/Cargo.toml -p q --target x86_64-pc-windows-msvc      # Windows
+bash tools/release/build.sh <folder outside the repository>
 ```
 
-   Copy the results out of `rust/target/<target>/release/` as `q-linux-x64` and `q-windows-x64.exe`. Keep these exact files for the Release.
-3. Write their SHA-256 into `plugins/q-core/boot/SHA256SUMS`, next to the lines of `q` and `SOURCE`. Two spaces stand between hash and name; the names are `q.exe` (Windows) and `linux-x64/q` (Linux). When `SOURCE` changed, write its line again too.
-4. Write the manifests again and run the check:
+   It uses the Rust version of `.github/workflows/rust.yml`, keeps your folder names out of the program, and links the C runtime into `q-windows-x64.exe`. A plain `cargo build` does none of this. Without a machine for one of the systems, take the program from CI: section "Programs from CI".
+3. Look into the two programs before anything else depends on them (private words, machine paths), and try them like a user (new install, upgrade from 3.1.0, rollback, blocked network, wrong SHA-256):
+
+```bash
+cargo run --release --manifest-path rust/Cargo.toml -p qdev -- program-check <folder>/q-linux-x64 <folder>/q-windows-x64.exe
+bash tools/release/e2e.sh <folder>
+```
+
+   A hit that is only two harmless texts side by side in the program is accepted by the owner, in the allow list outside the repository (`PRIVACY-GATE.md`). The location in that list is the file name of the program.
+4. Write their SHA-256 into `plugins/q-core/boot/SHA256SUMS`, next to the lines of `q` and `SOURCE`. Two spaces stand between hash and name; the names are `q.exe` (Windows) and `linux-x64/q` (Linux). When `SOURCE` changed, write its line again too. Then write the manifests again and run the check:
 
 ```bash
 cargo run --release --manifest-path rust/Cargo.toml -p qdev -- build-manifest --write
 cargo run --release --manifest-path rust/Cargo.toml -p qdev -- check --require-terms
 ```
 
-5. PR, owner approves, merge.
+5. Push the branch, open the PR. The workflow `release` builds both programs again from the commit; its step "SHA-256 against boot/SHA256SUMS" should say `same bytes`. A warning there means that `rust/` changed after the build (build again), or that the C compiler differs: on Linux build with the gcc of Ubuntu 24.04, on Windows take the program from CI.
 6. Run the full-history scan again ("Before pushing v2").
-7. Tag the release commit: `vX.Y.Z`, and each plugin with `claude plugin tag plugins/<plugin>` (`<plugin>--vX.Y.Z`). Then run the release check; it must pass before the tags are pushed. It fails when a hash line or the tag is missing, and it looks for private words and machine paths in the two programs:
+7. Run the release check. It must pass before anything is published. It fails when a hash line is missing, when a hash is not the one of the file, and when a text still names another version:
 
 ```bash
-cargo run --release --manifest-path rust/Cargo.toml -p qdev -- check --require-terms --release --binary <q-linux-x64> --binary <q-windows-x64.exe>
+cargo run --release --manifest-path rust/Cargo.toml -p qdev -- check --require-terms --release --tag vX.Y.Z --binary <folder>/q-linux-x64 --binary <folder>/q-windows-x64.exe
 ```
 
-8. Build the zips. This writes one zip per plugin, the zip of the whole repository and `SHA256SUMS.txt` into `dist/` (`--out` for another folder):
+8. Build the zips and the licence texts. `package --all` writes one zip per plugin, the zip of the whole repository and `SHA256SUMS.txt` into `dist/` (`--out` for another folder). `licenses` writes the licences of everything that is linked into `q`; the file holds e-mail addresses of authors, so it goes on the Release and never into the repository:
 
 ```bash
 cargo run --release --manifest-path rust/Cargo.toml -p qdev -- package --all
-```
-
-   Scan each zip:
-
-```bash
+cargo run --release --manifest-path rust/Cargo.toml -p qdev -- licenses --out <folder>/THIRD-PARTY-LICENSES.txt
 cargo run --release --manifest-path rust/Cargo.toml -p qdev -- scan-terms <file.zip> --terms "$AI_SKILLS_TERMS"
 ```
 
-9. Publish the Release with the two programs, the zips and `SHA256SUMS.txt`. Release notes follow the CHANGELOG. Never print a hit anywhere.
-10. Publish at once after the tag is pushed: until the two programs are on the Release, a new install prints that the file is not published and Q Kit stays off.
-11. If a plugin was renamed, add a `renames` entry in `marketplace.json` (and keep `shared/rename-map.json` in line).
+9. The owner approves the PR but does not merge it yet.
+10. Tag the last commit of the branch: `vX.Y.Z` (and each plugin with `claude plugin tag plugins/<plugin>`, `<plugin>--vX.Y.Z`). Publish the Release for `vX.Y.Z` with the two programs, `THIRD-PARTY-LICENSES.txt`, the zips and `SHA256SUMS.txt`. Release notes follow the CHANGELOG and name the commit and the Rust version of the build. Never print a hit anywhere. On the GitHub page both are one step: choose the new tag, choose the branch as its target, add the files, publish.
+11. Wait for the workflow `release` of the tag (about three minutes): the job `published` installs both programs from the public address on Linux and Windows. Red means: do not merge.
+12. Merge the PR into `main` at once, with a merge commit. A squash or a rebase makes a new commit, and the tag would then name one that is not in `main`.
+13. If a plugin was renamed, add a `renames` entry in `marketplace.json` (and keep `shared/rename-map.json` in line).
+
+## Programs from CI
+
+A push whose last commit message holds `[release-candidate]` makes the workflow `release` print each program as text in the log of its job, and test `q-video` on Windows with a real ffmpeg. To take a program out:
+
+```bash
+gh api repos/mquan1192/ai-skills/actions/jobs/<job id>/logs >job.log
+sed 's/^[^ ]* //; s/\r$//' job.log | sed -n '/^BEGIN q-windows-x64.exe.gz$/,/^END q-windows-x64.exe.gz$/p' | sed '1d;$d' | base64 -d | gunzip >q-windows-x64.exe
+```
+
+Compare its SHA-256 with the one that the step "Build" printed.
+
+## When a release is broken
+
+- Never replace or delete a file of a published Release, and never move its tag: the SHA-256 is in git, so every machine would refuse the new file, or find none.
+- Repair it with the next PATCH version: new hash lines, new `SOURCE`, new Release, then the merge.
+- When that takes longer than users can wait: revert the merge commit on `main` with a PR (no force-push). `main` is then the version before. People who updated already go back with "Go back to the old version" in `UPGRADING.en.md`.
+- Keep the older Releases and their zips.
 
 ## After release: install test
 

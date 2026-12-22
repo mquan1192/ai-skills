@@ -16,5 +16,6 @@
     "data",
     "infra",
     "platform"
-  ]
+  ],
+  "dependencies": ["q-core"]
 }

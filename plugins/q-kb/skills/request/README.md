@@ -104,7 +104,7 @@ Với `--init-data`, lệnh cài không chép skill vào `.claude/skills/` vì p
 
 **Cùng các gói khác**: skill này không cần gói khác.
 
-**Chuyển từ bản 1**: tên cũ của skill → `kb-request` (bảng ở `shared/rename-map.json`). Nhãn nguồn cũ `[U]`, `[C]`, `[D]`, `[I]` vẫn được người quản lý hiểu như nhãn mới. Bản 1 không lên thẳng 4.0 được: lên 3.0.1 trước ([chi tiết](../../docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ)).
+**Chuyển từ bản 1**: tên cũ của skill → `kb-request` (bảng ở `shared/rename-map.json`). Nhãn nguồn cũ `[U]`, `[C]`, `[D]`, `[I]` vẫn được người quản lý hiểu như nhãn mới. Bản 1 không lên thẳng 4.0 được: lên ai-skills 2.3.1 trước ([chi tiết](../../docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ)).
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử
 

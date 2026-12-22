@@ -101,7 +101,7 @@ Bảng tên cũ → mới: `shared/rename-map.json` (dòng có gói `kb` hoặc 
 - Script Python của 3.x → lệnh: `qkb.py` → `q kb`, `kb_scope.py` → `q kb scope`, `kb_scaffold.py` → `q kb scaffold`, `codemap.py` → `q kb codemap`; hook `kb_session.py`, `kb_route.py`, `kb_guard.py` → `q hook kb-session`, `kb-route`, `kb-guard`.
 - Khóa `manager.solo` → `mode`, `languages.reply` → `language`; khóa cũ vẫn đọc.
 
-Bản 1, 2.0.x và 3.0.0 không lên thẳng 4.0 được: lên 3.0.1 trước, rồi mới lên 4.0. `q setup migrate --target <dự án>` cho biết dự án đang có gì, xóa skill chuyển hướng ở tên cũ (`--drop-redirects`) và trả lại một lần chuyển do 3.x làm (`--rollback <mốc>`). Dữ liệu trong `kb/` không bị đụng.
+Bản 1, 2.0.x và 3.0.0 không lên thẳng 4.0 được: lên ai-skills 2.3.1 trước, rồi mới lên 4.0. `q setup migrate --target <dự án>` cho biết dự án đang có gì, xóa skill chuyển hướng ở tên cũ (`--drop-redirects`) và trả lại một lần chuyển do 3.x làm (`--rollback <mốc>`). Dữ liệu trong `kb/` không bị đụng.
 
 ## An toàn
 

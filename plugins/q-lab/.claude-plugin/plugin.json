@@ -15,5 +15,6 @@
     "eval",
     "import",
     "package"
-  ]
+  ],
+  "dependencies": ["q-core"]
 }

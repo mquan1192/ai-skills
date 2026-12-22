@@ -10,7 +10,7 @@
 
 use crate::repo_lib;
 use crate::{package, scan_terms};
-use qlib::args::{Opt, Spec};
+use qlib::args::{Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::proc;
 use std::path::{Path, PathBuf};
@@ -333,15 +333,59 @@ fn zip_step(zips: &[String]) -> Outcome {
     Outcome::new("zip", Some(code), lines.join("\n"))
 }
 
-fn binary_step(programs: &[String], terms: Option<&Path>) -> Outcome {
-    if programs.is_empty() {
+const PROGRAM_SPEC: Spec = Spec::new(
+    "qdev program-check",
+    &[Opt::value("terms").help("private word list (default: AI_SKILLS_TERMS; without one only paths are looked for)")],
+    &[Pos::one_or_more("program").help("built program to scan for private words and machine paths")],
+);
+
+/// `qdev program-check <program>...`: the step `binary` of `qdev check` alone.
+pub fn program_main(argv: &[String]) -> Result<i32, QErr> {
+    let Some(a) = qlib::args::parse(&PROGRAM_SPEC, argv)? else { return Ok(0) };
+    let terms = a.value("terms").map(str::to_owned).or_else(|| std::env::var("AI_SKILLS_TERMS").ok());
+    let terms = terms.filter(|t| !t.is_empty()).map(PathBuf::from);
+    let step = binary_step(Path::new("."), a.pos_all("program"), terms.as_deref(), false);
+    qlib::out::line(&step.out);
+    Ok(i32::from(step.failed()))
+}
+
+/// The names of the two programs: on the Release, and in `boot/SHA256SUMS`.
+const PROGRAMS: [(&str, &str); 2] = [("q-windows-x64.exe", "q.exe"), ("q-linux-x64", "linux-x64/q")];
+
+/// The two files that go on the Release must be the ones whose hashes the users get.
+fn published_bytes(root: &Path, programs: &[String]) -> Vec<String> {
+    let sums = root.join("plugins").join("q-core").join("boot").join("SHA256SUMS");
+    let sums = boot_sums(&repo_lib::read_text(&sums).unwrap_or_default());
+    let mut bad = Vec::new();
+    for (asset, row) in PROGRAMS {
+        let Some(program) = programs.iter().find(|p| repo_lib::base_name(Path::new(p)) == asset) else {
+            bad.push(format!("ERROR {asset}: a release needs it (--binary <folder>/{asset})"));
+            continue;
+        };
+        let have = qlib::hash::sha256_file(Path::new(program)).ok();
+        if have.is_none() || sums.iter().find(|(_, name)| name == row).map(|(hash, _)| hash) != have.as_ref() {
+            bad.push(format!("ERROR {asset}: its SHA-256 is not the line of {row} in boot/SHA256SUMS"));
+        }
+    }
+    bad
+}
+
+fn binary_step(root: &Path, programs: &[String], terms: Option<&Path>, release: bool) -> Outcome {
+    if programs.is_empty() && !release {
         return Outcome::new("binary", None, "binary: SKIP - no built program given (--binary)");
     }
-    let mut lines = Vec::new();
+    let allow = match std::env::var("AI_SKILLS_ALLOW") {
+        Ok(list) if !list.is_empty() => match scan_terms::load_allow(Path::new(&list)) {
+            Ok(allow) => allow,
+            Err(e) => return Outcome::new("binary", Some(2), format!("binary: FAIL - {}", e.msg)),
+        },
+        _ => Vec::new(),
+    };
+    let mut lines = if release { published_bytes(root, programs) } else { Vec::new() };
     for program in programs {
         let path = Path::new(program);
         let name = repo_lib::base_name(path);
-        let hits = qlib::fs::read_bytes(path).and_then(|b| scan_terms::release_binary_hits(&b, terms));
+        let hits = qlib::fs::read_bytes(path).and_then(|b| scan_terms::release_binary_scan(&b, terms, &name, &allow));
         match hits {
             Ok(hits) => lines.extend(hits.into_iter().map(|h| format!("ERROR {name}: {h}"))),
             Err(e) => lines.push(format!("ERROR {name}: {}", e.msg)),
@@ -463,7 +507,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     }
     let programs = args.values("binary");
     if release || !programs.is_empty() {
-        results.push(binary_step(programs, terms.as_deref()));
+        results.push(binary_step(&root, programs, terms.as_deref(), release));
     }
     if args.flag("with-claude") {
         results.push(claude_step(&root, verbose));

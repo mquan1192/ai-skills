@@ -91,7 +91,7 @@ Cần: Claude Code; lệnh `q` đi kèm gói `q-core`; `bash` cho hook (Windows:
 
 **Cùng các gói khác**: chỉ cần `q-core` để có lệnh `q`. Dùng cùng `q-write`: trỏ khóa `glossary` của gói đó vào một bảng thuật ngữ trong `kb/` để hai gói dùng chung thuật ngữ.
 
-**Chuyển từ bản 1**: tên cũ của skill → `kb-search` (bảng ở `shared/rename-map.json`). Bản 1 không lên thẳng 4.0 được: lên 3.0.1 trước ([chi tiết](../../docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ)).
+**Chuyển từ bản 1**: tên cũ của skill → `kb-search` (bảng ở `shared/rename-map.json`). Bản 1 không lên thẳng 4.0 được: lên ai-skills 2.3.1 trước ([chi tiết](../../docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ)).
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử
 

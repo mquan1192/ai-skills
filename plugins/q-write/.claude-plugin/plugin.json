@@ -6,5 +6,6 @@
   "homepage": "https://github.com/mquan1192/ai-skills",
   "repository": "https://github.com/mquan1192/ai-skills",
   "license": "Apache-2.0",
-  "keywords": ["writing", "translation", "style"]
+  "keywords": ["writing", "translation", "style"],
+  "dependencies": ["q-core"]
 }

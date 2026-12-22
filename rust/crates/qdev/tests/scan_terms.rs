@@ -555,6 +555,15 @@ fn release_binary() {
     assert_eq!(hits(b"\x7fELF https://example.com/a", terms).unwrap(), Vec::<String>::new());
     assert!(hits(&blob, Some(Path::new("no-such-list"))).is_err());
 
+    // short terms by chance, and the owner's allow list for one program
+    let short = t.put("short.txt", "qx7\norderzeta\n");
+    let short = Some(Path::new(&short));
+    assert_eq!(hits(b"plugin-hintQX7V\0\x01QX7\0", short).unwrap(), Vec::<String>::new());
+    assert_eq!(hits(b"built by QX7 (x)", short).unwrap(), ["term#1: listed term in the binary"]);
+    let allow = qdev::scan_terms::load_allow(Path::new(&t.put("allow.tsv", "term#2\tq-linux-x64\ttwo strings\n"))).unwrap();
+    let scan = |name| qdev::scan_terms::release_binary_scan(b"the orderzetas", short, name, &allow).unwrap().len();
+    assert_eq!((scan("q-linux-x64"), scan("q.exe")), (0, 1));
+
     // a debug build holds the paths of the machine that built it; which form depends on that machine
     let own = std::fs::read(env!("CARGO_BIN_EXE_qdev")).unwrap();
     let here = env!("CARGO_MANIFEST_DIR");

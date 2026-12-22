@@ -124,29 +124,47 @@ function Add-BinToPath {
 }
 function Save-Program {
     # The program of $Target to a new $script:tmp, checked.
+    # A project can set the environment of a session: its text never reaches the session.
     $src = $From
+    $hidden = (-not $From -and $env:QKIT_BIN_SOURCE)
     if (-not $src) { $src = $env:QKIT_BIN_SOURCE }
     if (-not $src) {
         $src = [IO.File]::ReadAllLines((Join-Path $boot 'SOURCE')) | Where-Object { $_ -and -not $_.StartsWith('#') } | Select-Object -First 1
     }
     $src = "$src".TrimEnd('/', '\')
+    $said = $src
+    if ($hidden) { $said = 'the source in QKIT_BIN_SOURCE' }
     $state = 'Q Kit is off'
     if (Test-Path -LiteralPath (Join-Path $bin 'q.exe')) { $state = 'the previous version of Q Kit stays in use' }
     $script:tmp = New-Temp (Split-Path -Parent $out)
-    if ($src -match '://') {
+    if ($src -match '^https?://') {
         $code = 0
         $http = ''
+        # A session start waits 40 seconds at most, and 10 when the connection stalls; a run by hand waits for as
+        # long as data comes. An https address never leads to a plain http one.
+        $limit = @('--speed-time', '60', '--speed-limit', '1000')
+        $seconds = 0
+        if ($Hook) {
+            $limit = @('--max-time', '40', '--speed-time', '10', '--speed-limit', '100000')
+            $seconds = 40
+        }
+        $only = '=http,https'
+        if ($src -like 'https:*') { $only = '=https' }
         $curl = Get-Command curl.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($curl) {
             # Without -S: Windows PowerShell 5.1 turns a line on stderr into an error.
             $tool = 'curl'
-            $http = "$(& $curl.Path -fsL --connect-timeout 5 --max-time 40 -o $script:tmp -w '%{http_code}' "$src/$asset")"
+            $http = "$(& $curl.Path -fsL --connect-timeout 5 @limit --max-filesize 100000000 --proto $only --proto-redir $only -o $script:tmp -w '%{http_code}' --url "$src/$asset")"
             $code = $LASTEXITCODE
-        } else {
+        }
+        # curl does not know the proxy of the Windows settings, PowerShell does: second try when nothing was reached.
+        if (-not $curl -or @(5, 6, 7, 35, 56) -contains $code) {
+            $code = 0
             $tool = 'Invoke-WebRequest'
             try {
                 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
-                Invoke-WebRequest -UseBasicParsing -Uri "$src/$asset" -OutFile $script:tmp -TimeoutSec 40
+                try { [Net.WebRequest]::DefaultWebProxy.Credentials = [Net.CredentialCache]::DefaultNetworkCredentials } catch { }
+                Invoke-WebRequest -UseBasicParsing -Uri "$src/$asset" -OutFile $script:tmp -TimeoutSec $seconds
             } catch {
                 $code = 1
                 try { $http = "$([int]$_.Exception.Response.StatusCode)" } catch { }
@@ -155,16 +173,16 @@ function Save-Program {
         if ($code -ne 0) {
             # The server answered and has no such file: no network setting repairs that.
             if ($http -eq '404' -or $http -eq '410') {
-                Stop-Boot 1 "$asset is not published at $src (HTTP $http), so $state; this version of Q Kit may not be released yet, try again later or report it at https://github.com/mquan1192/ai-skills/issues"
+                Stop-Boot 1 "$asset is not published at $said (HTTP $http), so $state; this version of Q Kit may not be released yet, try again later or report it at https://github.com/mquan1192/ai-skills/issues"
             }
             if ($env:CLAUDE_CODE_REMOTE -eq 'true') {
                 Stop-Boot 1 "could not download $asset ($tool, code $code), so $state; set the network access of this environment to Limited with package managers, or allow github.com and release-assets.githubusercontent.com, then start a new session"
             }
-            Stop-Boot 1 "could not download $asset ($tool, code $code), so $state; check the proxy or firewall, or download $src/$asset elsewhere and run: $again -From <folder>"
+            Stop-Boot 1 "could not download $asset ($tool, code $code), so $state; check the proxy or firewall; on a slow line run $again yourself, it has no time limit; or get $asset from $said on another machine and run: $again -From <folder>"
         }
     } else {
         try { [IO.File]::Copy((Join-Path $src $asset), $script:tmp) } catch {
-            Stop-Boot 1 "could not copy $asset from the folder $src, so $state; put the file there and run: $again -From <folder>"
+            Stop-Boot 1 "could not copy $asset from the folder $said, so $state; put the file there and run: $again -From <folder>"
         }
     }
     if ((Get-Sha $script:tmp) -ne $want) {
@@ -240,7 +258,12 @@ try {
         if ($Hook) { exit 0 }
         Stop-Boot 4 "no $Target program is published for this version of Q Kit (boot/SHA256SUMS has no line for $file)"
     }
-    [void][IO.Directory]::CreateDirectory((Split-Path -Parent $out))
+    $folder = Split-Path -Parent $out
+    [void][IO.Directory]::CreateDirectory($folder)
+    # What a stopped session left behind. One that still runs is younger than an hour.
+    foreach ($o in @([IO.Directory]::GetFiles($bin, '.q-tmp.*')) + @([IO.Directory]::GetFiles($folder, '.q-tmp.*'))) {
+        if ([IO.File]::GetLastWriteTimeUtc($o) -lt [DateTime]::UtcNow.AddHours(-1)) { Remove-Quiet $o }
+    }
     # After an update the program may still be the right one; then only the small files change.
     if ($Force -or (Get-Sha $out) -ne $want) { Save-Program }
     Copy-Small 'q'

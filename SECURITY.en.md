@@ -27,8 +27,8 @@ The whole set is supported at its latest version, currently 4.0. macOS and Linux
 For reviewers:
 
 - One program, `q`, written in Rust; its source is in `rust/`, with `unsafe` code forbidden in the workspace.
-- Network: `q-core` downloads `q` from the GitHub Release of its own version at the first session (`QKIT_BOOT=off` stops this) and installs it only when the SHA-256 matches; `q setup fetch` does the same on request; `q flow ma-run` calls the Claude API only after you turn it on.
-- Hooks print only short text, and an error in a hook does not stop Claude Code.
+- Network: `q-core` downloads `q` from the GitHub Release of its own version at the first session (`QKIT_BOOT=off` stops this) and installs it only when the SHA-256 matches; `q setup fetch` does the same on request; `q flow ma-run` calls the Claude API only after you turn it on. Two commands use a tool you have signed in to, only when you run them: `q flow repo-check` reads repository settings with `gh`, and the trigger test of `q-lab` starts `claude -p`.
+- Hooks print only short text, and an error in a hook does not stop Claude Code. A hook writes to the project's settings in one case: when the project's `.qkit.json` says `"auto_enable": true`, it turns on a matching Q Kit plugin (never another plugin) in `.claude/settings.local.json` and says so. A plugin you turned off by name stays off.
 - Installers offer a dry run, a backup with SHA-256, and undo.
 - Nothing about your project is sent anywhere, except the task you give to `q flow ma-run`.
 

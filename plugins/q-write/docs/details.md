@@ -113,7 +113,7 @@ Không phụ thuộc gói khác. Ranh giới: dàn trang, PDF → `q-design:prin
 ## ⬆️ Nâng cấp và tên cũ
 
 - 2.x → 3.0.0: tên mới theo `shared/rename-map.json`; `/writing-style:check translate` → `/q-write:translate`. Bí danh tên cũ đã bỏ ở 3.1.0.
-- Bản 1 (`writing-style-bundle`, skill `q-writing-style`, hook `stylewatch.py`) → bản 2: bảng tên ở `shared/rename-map.json`; bản 1 phải lên 3.0.1 trước rồi mới lên 4.0.
+- Bản 1 (`writing-style-bundle`, skill `q-writing-style`, hook `stylewatch.py`) → bản 2: bảng tên ở `shared/rename-map.json`; bản 1 phải lên ai-skills 2.3.1 trước rồi mới lên 4.0.
 - Hướng dẫn chung: [UPGRADING.md](../../../UPGRADING.md), lịch sử: [CHANGELOG.md](../CHANGELOG.md).
 
 ## 🔒 An toàn

@@ -104,7 +104,7 @@ With `--init-data` no skill is copied into `.claude/skills/`, because the plugin
 
 **With the other plugins**: this skill needs no other plugin.
 
-**From version 1**: the old skill name → `kb-request` (table in `shared/rename-map.json`). The old labels `[U]`, `[C]`, `[D]`, `[I]` are still read by the manager as the new ones. Version 1 cannot go straight to 4.0: upgrade to 3.0.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
+**From version 1**: the old skill name → `kb-request` (table in `shared/rename-map.json`). The old labels `[U]`, `[C]`, `[D]`, `[I]` are still read by the manager as the new ones. Version 1 cannot go straight to 4.0: upgrade to ai-skills 2.3.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
 
 ## 6. Configuration, limits, troubleshooting, tests
 

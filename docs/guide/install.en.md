@@ -23,7 +23,7 @@ Install Q Kit with `/plugin` in Claude Code, `q-core` first. At the next session
    ```
 
 3. Install the plugins you want in the same way, for example `/plugin install q-write@qkit`.
-4. Open a new session. The first start downloads the program file (about 16 MB) and is slower; later sessions download nothing.
+4. Open a new session. The first start downloads the program file (about 16 MB) and is slower; later sessions download nothing. A session start waits 40 seconds at most. On a slow line the message shows a command that has no time limit: run it once.
 5. Type `/q-core:doctor`. The line `program` must say `OK`.
 
 To turn the plugins on for everyone who works in one project, commit this as `.claude/settings.json` in the project. Claude Code then asks each person to install them:

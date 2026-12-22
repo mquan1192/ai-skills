@@ -657,7 +657,7 @@ fn migrate_answers_for_every_state() {
     assert_eq!(run(&["flow"]).0, 0);
     put(&p, ".qkb/install/installed.json", "{\"files\": []}");
     let (code, text) = run(&["kb"]);
-    assert!(code == 2 && text.contains("Upgrade to Q Kit 3.0.1 first"), "{text}");
+    assert!(code == 2 && text.contains("Upgrade to ai-skills 2.3.1 first"), "{text}");
     // a run of 3.0.1 that stopped half way: both ways out are named
     put(&p, ".qkb/migrate-record.json", "{\"schema\": 1, \"state\": \"converted\", \"stamps\": [\"20260101-120000\"]}");
     let (code, text) = run(&["kb"]);

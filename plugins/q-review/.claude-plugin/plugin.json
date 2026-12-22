@@ -16,5 +16,6 @@
     "security",
     "traceability",
     "findings"
-  ]
+  ],
+  "dependencies": ["q-core"]
 }

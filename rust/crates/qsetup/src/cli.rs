@@ -369,7 +369,7 @@ fn folder_records(target: &Path) -> Out<Vec<Record>> {
             return stop(REFUSED, format!("{state}/{} khong doc duoc", core::RECORD));
         };
         let Some(record) = rec.as_object().filter(|r| r.contains_key("schema")).cloned() else {
-            let msg = format!("ban ghi cai dat version 1 ({state}/{}): len 3.0.1 truoc", core::RECORD);
+            let msg = format!("ban ghi cai dat version 1 ({state}/{}): len 2.3.1 truoc", core::RECORD);
             return stop(REFUSED, msg);
         };
         let skill = |dest: &String| {
@@ -688,7 +688,7 @@ fn detect(plan: &mut Plan) -> Out<()> {
         );
     }
     if let Some(trace) = old_traces(&t) {
-        return stop(REFUSED, format!("co ban cu hon hoac cai do: {trace}. Ban 1, 2.0.x, 3.0.0: len 3.0.1 truoc"));
+        return stop(REFUSED, format!("co ban cu hon hoac cai do: {trace}. Ban 1, 2.0.x, 3.0.0: len 2.3.1 truoc"));
     }
     plan.kind = if plan.records.is_empty() { "fresh" } else { "folder" }.to_owned();
     Ok(())
@@ -732,7 +732,7 @@ fn detect_3x(
         return stop(
             REFUSED,
             format!(
-                "marketplace '{MARKET}' ban '{psv}' tai {qk}; nhan {}. Ban 1, 2.0.x, 3.0.0: len 3.0.1 truoc",
+                "marketplace '{MARKET}' ban '{psv}' tai {qk}; nhan {}. Ban 1, 2.0.x, 3.0.0: len 2.3.1 truoc",
                 known.join(", ")
             ),
         );
@@ -824,7 +824,7 @@ fn detect_2x(plan: &mut Plan, old: &str, on: &[String], off: &[String], full: &d
         return stop(
             REFUSED,
             format!(
-                "marketplace '{OLD_MARKET}' ban '{kind}'; chi nang thang tu {}, {}. Ban 1, 2.0.x, 3.0.0: len 3.0.1 truoc",
+                "marketplace '{OLD_MARKET}' ban '{kind}'; chi nang thang tu {}, {}. Ban 1, 2.0.x, 3.0.0: len 2.3.1 truoc",
                 OLD2.join(", "),
                 prev.join(", ")
             ),

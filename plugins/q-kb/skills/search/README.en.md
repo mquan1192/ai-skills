@@ -91,7 +91,7 @@ Needs: Claude Code; the `q` command, which comes with the `q-core` plugin; `bash
 
 **With the other plugins**: only `q-core` is needed, for the `q` command. With `q-write`: point that plugin's `glossary` key at a term table in `kb/` so both plugins share the terms.
 
-**From version 1**: the old skill name → `kb-search` (table in `shared/rename-map.json`). Version 1 cannot go straight to 4.0: upgrade to 3.0.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
+**From version 1**: the old skill name → `kb-search` (table in `shared/rename-map.json`). Version 1 cannot go straight to 4.0: upgrade to ai-skills 2.3.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
 
 ## 6. Configuration, limits, troubleshooting, tests
 

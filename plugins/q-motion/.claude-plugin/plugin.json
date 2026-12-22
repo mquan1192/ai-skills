@@ -14,5 +14,6 @@
     "animation",
     "scrolltrigger",
     "motion"
-  ]
+  ],
+  "dependencies": ["q-core"]
 }

@@ -94,6 +94,7 @@ Ngày 22/12/2026, trên Linux x64, chương trình `q` dựng từ mã nguồn:
 - `q core status` → `router: q-core enabled; selftest OK 3 ms (register ok, line ok, once ok, turn ok)`.
 - `q doctor` → `doctor: OK`, kể cả hàng `program` (SHA-256) và `router`.
 - Mở phiên, gửi prompt "dịch mail này sang tiếng Nhật" vào `q hook --plugin q-core` → một dòng nêu `/q-write:translate`.
+- Trên máy Windows và Linux của GitHub: chương trình khởi động, cài mới, nâng từ 3.1.0 và quay lại, với chương trình đã dựng.
 - [ ] Chưa thử: tải thật từ trang Release, và Claude Code trên một máy Windows của người dùng.
 - [ ] Việc bạn tự kiểm: mở phiên mới, gõ `/q-core:status`; thấy `router: q-core enabled`.
 

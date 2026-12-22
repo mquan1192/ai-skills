@@ -2,7 +2,8 @@
 name: rust
 on:
   push:
-    paths: ["rust/**", "shared/**", "plugins/**", "docs/maintainers/COMMON-RULES.md", "tools/**", ".github/workflows/rust.yml"]
+    branches: ["**"]
+    paths: ["rust/**", "shared/**", "plugins/**", "docs/maintainers/COMMON-RULES.md", "tools/**", ".claude-plugin/**", ".github/workflows/rust.yml"]
 permissions:
   contents: read
 concurrency:
@@ -43,3 +44,7 @@ jobs:
       - name: Test
         working-directory: rust
         run: cargo test --locked --workspace --no-fail-fast --target ${{ matrix.target }} < /dev/null
+      - name: Examples of the Rust rules
+        if: runner.os == 'Linux'
+        working-directory: rust
+        run: cargo run --release --locked -p qdev -- rules-pack --compile --lang rust

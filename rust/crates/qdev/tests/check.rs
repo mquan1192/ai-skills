@@ -159,6 +159,32 @@ fn a_clone_needs_the_hooks_path_and_the_boot_files() {
 }
 
 #[test]
+fn a_release_needs_both_programs_with_the_hashes_of_the_boot_files() {
+    let tree = Tree::new("programs");
+    tree.put("built/q-linux-x64", "the program\n");
+    tree.put("built/q-windows-x64.exe", "another program\n");
+    let hash = qlib::hash::sha256_hex(b"the program\n");
+    let sums = format!("{hash}  linux-x64/q\n{hash}  q.exe\n");
+    tree.put("plugins/q-core/boot/SHA256SUMS", &sums);
+    let at = |name: &str| tree.0.join("built").join(name).to_string_lossy().into_owned();
+    let (_, out) = tree.check(&["--no-tests", "--release", "--binary", &at("q-linux-x64")]);
+    assert!(out.contains("ERROR q-windows-x64.exe: a release needs it"), "{out}");
+    let both = ["--no-tests", "--release", "--binary", &at("q-linux-x64"), "--binary", &at("q-windows-x64.exe")];
+    let (_, out) = tree.check(&both);
+    assert!(out.contains("ERROR q-windows-x64.exe: its SHA-256 is not the line of q.exe"), "{out}");
+    assert!(!out.contains("ERROR q-linux-x64"), "{out}");
+    let alone = |name: &str| {
+        let mut run = Command::new(env!("CARGO_BIN_EXE_qdev"));
+        run.args(["program-check", &at(name)]).env_remove("AI_SKILLS_TERMS").env_remove("AI_SKILLS_ALLOW");
+        let run = run.output().expect("qdev runs");
+        (run.status.code(), String::from_utf8_lossy(&run.stdout).into_owned())
+    };
+    assert_eq!(alone("q-linux-x64"), (Some(0), "binary: OK - 1 program(s) scanned\n".to_owned()));
+    tree.put("built/bad", concat!("text /ho", "me/someone/x\n"));
+    assert_eq!(alone("bad").0, Some(1));
+}
+
+#[test]
 fn no_tests_leaves_the_rust_tests_out() {
     let tree = Tree::new("notests");
     tree.rust(TESTS);

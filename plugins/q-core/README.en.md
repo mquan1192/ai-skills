@@ -94,6 +94,7 @@ On 22/12/2026, on Linux x64, with the program `q` built from source:
 - `q core status` → `router: q-core enabled; selftest OK 3 ms (register ok, line ok, once ok, turn ok)`.
 - `q doctor` → `doctor: OK`, the rows `program` (SHA-256) and `router` included.
 - Session start and the prompt "dịch mail này sang tiếng Nhật" sent to `q hook --plugin q-core` → one line naming `/q-write:translate`.
+- On GitHub's Windows and Linux machines: the start program, a new install, the upgrade from 3.1.0 and the way back, with the built program.
 - [ ] Not tried yet: a real download from the Release page, and Claude Code on a user's Windows machine.
 - [ ] Your own check: open a new session, type `/q-core:status`; you see `router: q-core enabled`.
 

@@ -10,7 +10,7 @@ Từ 2.2.0, cả bộ có một số phiên bản chung: mọi gói mang cùng s
 
 Cập nhật các gói rồi mở phiên mới: với đa số người đang ở 3.0.1 hoặc 3.1.0, chỉ cần vậy. Bản 4.0.0 không cần Python. Ở phiên đầu tiên, `q-core` tải một chương trình tên `q`, kiểm SHA-256; chương trình này làm việc của mọi script cũ.
 
-Nâng thẳng lên 4.0.0 được từ ai-skills 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0 và từ Q Kit 3.0.1, 3.1.0. Bản 1, 2.0.x và 3.0.0 bị từ chối (mã thoát 1, chưa ghi gì): lên 3.0.1 trước bằng bộ cài của bản 3.0.1.
+Nâng thẳng lên 4.0.0 được từ ai-skills 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0 và từ Q Kit 3.0.1, 3.1.0. Bản 1, 2.0.x và 3.0.0 bị từ chối (mã thoát 1, chưa ghi gì): lên 2.3.1 trước ([Release v2.3.1](https://github.com/mquan1192/ai-skills/releases/tag/v2.3.1), mục "Đường lên 2.3"), rồi lên thẳng 4.0.0.
 
 ### Máy nào dùng được
 
@@ -27,7 +27,7 @@ Phiên đầu tiên cần ra được `github.com` và `release-assets.githubuse
 Trên macOS và Linux arm64, 4.0.0 vẫn cài được nhưng hook im lặng và lệnh trong skill không chạy. Hãy ghim marketplace vào tag của 3.1.0; bản 3.1.0 vẫn cần Python.
 
 - Chưa cài Q Kit: `claude plugin marketplace add mquan1192/ai-skills#v3.1.0`, rồi cài các gói.
-- Đã cài Q Kit mà không ghim tag: trong `~/.claude/settings.json`, ở `extraKnownMarketplaces`, `qkit`, `source`, thêm `"ref": "v3.1.0"` cạnh `"repo"`. Sau đó chạy đúng lệnh `marketplace add` ở trên. Đừng gỡ marketplace: việc đó xóa tùy chọn và dữ liệu của các gói.
+- Đã cài Q Kit mà không ghim tag: trong `~/.claude/settings.json`, ở `extraKnownMarketplaces`, `qkit`, `source`, thêm `"ref": "v3.1.0"` cạnh `"repo"`. Sau đó chạy đúng lệnh `marketplace add` ở trên; cần cả hai bước, theo đúng thứ tự này. Nếu đã cài 4.0.0 thì chạy thêm `claude plugin update <gói>@qkit` cho `q-core` và từng gói Q Kit khác: lệnh này đưa gói về 3.1.0. Đừng gỡ marketplace: việc đó xóa tùy chọn và dữ liệu của các gói.
 
 Marketplace đã ghim vào một tag thì khi cập nhật vẫn ở tag đó.
 
@@ -190,7 +190,7 @@ plugins/q-core/bin/q setup rollback --target <dự án> --apply
 
 `backups` liệt kê các mốc trong `.qkit-backup/`. `rollback` không có `--apply` chỉ in việc sẽ làm; mặc định là lần cài mới nhất chưa trả lại, `--backup <mốc>` để chọn mốc khác. `rollback --apply` trả `settings.json`, file trạng thái, `workflow.config.json`, skill và script cũ về đúng từng byte; những gì bản mới tạo ra được chuyển vào bản sao lưu, không xóa. Sau đó mở lại Claude Code. Bản 3.1.0 lại cần Python.
 
-- Cài bằng `claude plugin` từ repo: ghim marketplace vào `v3.1.0` như mục "Ở lại 3.1.0", rồi cài các gói từ đó.
+- Cài bằng `claude plugin` từ repo: ghim marketplace vào `v3.1.0` như mục "Ở lại 3.1.0", rồi chạy `claude plugin update q-core@qkit` và làm tương tự với từng gói Q Kit khác (`claude plugin install` chỉ trả lời là gói đã cài).
 - Nâng bằng `install-cli.ps1`: `pwsh -NoProfile -File tools\install\install-cli.ps1 -Rollback -Apply`.
 
 ### Kiểm sau khi nâng
@@ -287,7 +287,7 @@ Router Go `q.exe` được build lại để đọc tên trạng thái mới; SH
 
 ## Lên 3.0.1
 
-3.0.1 là bản phát hành đầu tiên của Q Kit; 3.0.0 không phát hành. Các mục "Từ 2.3.1 hoặc 2.4.0 lên 3.0.0" bên dưới dùng cho 3.0.1 (tên mới giống hệt). Ba cách lên bằng script, chạy thử trước rồi mới `-Apply`, có rollback trả đúng byte: `tools/install/install-i3.ps1` trong zip `ai-skills-v3.0.1.zip`, hướng dẫn `tools/install/README.md`.
+3.0.1 là bản đầu tiên mang tên Q Kit; 3.0.0 không phát hành, và 3.0.1 không có trên trang Releases của GitHub (ở đó dùng 2.3.1 hoặc 3.1.0). Mục này dành cho người có sẵn zip của bản đó. Các mục "Từ 2.3.1 hoặc 2.4.0 lên 3.0.0" bên dưới dùng cho 3.0.1 (tên mới giống hệt). Ba cách lên bằng script, chạy thử trước rồi mới `-Apply`, có rollback trả đúng byte: `tools/install/install-i3.ps1` trong zip `ai-skills-v3.0.1.zip`, hướng dẫn `tools/install/README.md`.
 
 | Máy đang có | Lệnh (chạy thử; thêm `-Apply` để cài) |
 |---|---|

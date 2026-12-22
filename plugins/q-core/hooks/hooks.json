@@ -1,5 +1,5 @@
 {
-  "description": "q-core hooks: the router. One process per event decides the one reminder line for every Q Kit plugin that is on; it reads them from enabledPlugins and the install records at session start. PostToolUse runs only for the tools the router handles. PreToolUse is the guard of q-flow for clearing a session: the only hook that can block, with exit code 2. SubagentStop keeps the agent log of q-flow. Session start first builds bin/ (boot/q-boot). Each command is one line for sh and for PowerShell: PowerShell skips the sh part as a block comment, sh skips the PowerShell part as a line comment. Silent otherwise.",
+  "description": "q-core hooks: the router. One process per event decides the one reminder line for every Q Kit plugin that is on; it reads them from enabledPlugins and the install records at session start. PostToolUse runs only for the tools the router handles. PreToolUse is the guard of q-flow for clearing a session: the only hook that can block, by answering 'deny'. SubagentStop keeps the agent log of q-flow. Session start first builds bin/ (boot/q-boot). Each command is one line for sh and for PowerShell: PowerShell skips the sh part as a block comment, sh skips the PowerShell part as a line comment. Silent otherwise.",
   "hooks": {
     "SessionStart": [
       {
