@@ -286,7 +286,7 @@ fn run_bit_problems(archive: &mut Archive) -> Result<Vec<String>, QErr> {
     };
     let infos = archive.infos()?;
     let run = infos.iter().filter(|i| is_run_entry(&i.name));
-    Ok(run.filter_map(|i| bad(i.mode).map(|m| format!("{}: run bit missing (mode {m}, not 0100755)", i.name))).collect())
+    Ok(run.filter_map(|i| bad(i.mode.filter(|_| i.unix)).map(|m| format!("{}: run bit missing (mode {m}, not 0100755)", i.name))).collect())
 }
 
 // ---- --portable (3.x) ----

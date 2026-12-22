@@ -27,6 +27,8 @@ pub struct Info {
     /// `external_attr >> 16` of the central directory, whatever system the archive says it was made on; `None` when
     /// it holds no Unix attributes.
     pub mode: Option<u32>,
+    /// The host byte says Unix: only then does an unpacking tool such as `unzip` use `mode`.
+    pub unix: bool,
     pub encrypted: bool,
 }
 
@@ -76,6 +78,7 @@ impl Archive {
                 size: f.size(),
                 compressed: f.compressed_size(),
                 mode: mode_at(&self.data, f.central_header_start()),
+                unix: host_at(&self.data, f.central_header_start()) == Some(3),
                 encrypted: f.encrypted(),
             });
         }
@@ -101,6 +104,11 @@ fn mode_at(data: &[u8], at: u64) -> Option<u32> {
     let head = data.get(usize::try_from(at).ok()?..)?;
     let bytes = head.strip_prefix(b"PK\x01\x02").and_then(|h| h.get(36..38))?;
     Some(u32::from(u16::from_le_bytes(bytes.try_into().ok()?))).filter(|m| *m != 0)
+}
+
+/// The host byte ("made by") of the central header at `at`: 0 DOS, 3 Unix, 10 NTFS.
+fn host_at(data: &[u8], at: u64) -> Option<u8> {
+    data.get(usize::try_from(at).ok()?..)?.strip_prefix(b"PK\x01\x02")?.get(1).copied()
 }
 
 /// Member names, in archive order (`namelist()`).
@@ -200,6 +208,7 @@ mod tests {
             assert_eq!(heads.len(), 3);
             heads.iter().for_each(|h| b[h + 5] = host);
             let infos = Archive::from_bytes(b).unwrap().infos().unwrap();
+            assert!(infos.iter().all(|i| i.unix == (host == 3)), "host byte {host}");
             let got: Vec<_> = infos.iter().map(|i| (i.mode, i.is_symlink())).collect();
             assert_eq!(got, [(Some(0o100_644), false), (Some(0o120_777), true), (None, false)], "host byte {host}");
         }
