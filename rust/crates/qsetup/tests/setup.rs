@@ -1504,8 +1504,8 @@ fn flow_does_not_need_the_team_config_file() {
             if before.is_none() {
                 assert!(json(&p, config).get("team").is_none(), "{name}: a new config has no `team`");
             }
-            // the undo command names the time of the run
-            let text = text.replace(&*p.to_string_lossy(), "P").replace(|c: char| c.is_ascii_digit(), "#");
+            // the undo command names the time of the run; Windows prints the folder with its own separators
+            let text = text.replace(&format!("kit-{with}"), "kit").replace(|c: char| c.is_ascii_digit(), "#");
             seen.push((with, name, get(&p, config), text));
         }
     }
