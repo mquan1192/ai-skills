@@ -1,4 +1,4 @@
-//! Python-source scanner (05-regex.md § 7; beta, plan § 9). Source: `ast` in 6 files.
+//! Python-source scanner (beta). Source: `ast` in 6 files.
 //! A tokenizer with the rules of Python 3.12 (indentation, brackets, string prefixes, nested f-strings) and, on top
 //! of it, the facts the ported scripts ask for: definitions with their lines, imports, strings, calls, constants.
 //! It is not a parser: a file with a wrong statement but correct tokens gives no error.
@@ -802,7 +802,7 @@ mod tests {
 
     #[test]
     fn facts_of_a_module() {
-        // checked against `ast` of Python 3.12.6 on the 400 files of the repo (NOTES-RS-04.md § 5)
+        // checked against `ast` of Python 3.12.6 on the 400 files of the repo
         let src = "\"\"\"Doc.\"\"\"\nimport os, a.b as c\nfrom ..x import (y,\n    z)\nK = 1\n\n@deco(\"r\")\nclass A(B):\n    'd'\n    async def m(self, q=\"(\"):\n        return sys.exit(f\"n={q:>{w}} {q!r}\" 'e')\n    # c\n\nif __name__ == \"__main__\":\n    main()\n";
         let t = tokens(src).unwrap();
         let d = defs(&t);

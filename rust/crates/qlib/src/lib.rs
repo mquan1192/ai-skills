@@ -1,4 +1,4 @@
-//! Shared helpers with Python-exact behaviour (01-qlib.md). Writer: RS-04 only (01-qlib.md § 4).
+//! Shared helpers with Python-exact behaviour.
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing, clippy::todo)]
 

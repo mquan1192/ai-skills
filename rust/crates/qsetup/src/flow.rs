@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/setup/install.py @c5b2de3c996e (RS-06): the q-flow data of a project (config, model table,
+//! Port of plugins/q-flow/setup/install.py @c5b2de3c996e: the q-flow data of a project (config, model table,
 //! CLAUDE.md pointer) and, with `--folder`, its skills and hooks.
 //!
 //! 4.0.0 (Rust): no script is copied any more; the hooks call `.claude/qkit/bin/`. The files of a Python install are

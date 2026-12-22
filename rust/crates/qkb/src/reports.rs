@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/reports.py @231bb6ccd046 (RS-09).
+//! Port of plugins/q-kb/engine/scripts/reports.py @231bb6ccd046.
 //!
 //! Read-only reports on the index store, used by `verify --links`, `status` and `hubs`. Item lists are capped by `top`.
 

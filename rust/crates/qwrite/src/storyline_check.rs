@@ -1,4 +1,4 @@
-//! Port of plugins/q-write/skills/present/scripts/storyline_check.py @7a50ff071cb8 (RS-11).
+//! Port of plugins/q-write/skills/present/scripts/storyline_check.py @7a50ff071cb8.
 //!
 //! Check a storyline file of the present skill (format: references/storyline-file.md). Rules S01…S14 as in the
 //! Python script. Reads the one file, writes nothing, no network.

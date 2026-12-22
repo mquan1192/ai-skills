@@ -1,4 +1,4 @@
-//! XML. Source: `xml` (5 files). Read-only parsing is `roxmltree`, re-exported here (Q-6).
+//! XML. Source: `xml` (5 files). Read-only parsing is `roxmltree`, re-exported here.
 //! A Python `ET.fromstring(bytes)` is `let s = xml::decode(&bytes)?; let doc = xml::parse(&s)?;` (the document
 //! borrows the text). The text of a parse error is that of `roxmltree`, not of expat.
 

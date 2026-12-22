@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/benchmark.py @56b59d590f95 (RS-09).
+//! Port of plugins/q-kb/engine/scripts/benchmark.py @56b59d590f95.
 //!
 //! Measurements of the search on labeled questions. No model judges, and no claim about the accuracy of answers.
 
@@ -253,7 +253,7 @@ pub fn run(store: &Store, question_file: &str) -> Res<Value> {
     if let Some(folder) = path.parent() {
         std::fs::create_dir_all(folder)?;
     }
-    fs::write_text_native(&path, &(pyjson::dumps(&report, Opts::utf8().indent(2)) + "\n"))?; // C-EOL-3
+    fs::write_text_native(&path, &(pyjson::dumps(&report, Opts::utf8().indent(2)) + "\n"))?; // Python wrote this file in text mode
     if let Some(r) = report.as_object_mut() {
         r.insert("report".into(), Value::from(REPORT));
     }

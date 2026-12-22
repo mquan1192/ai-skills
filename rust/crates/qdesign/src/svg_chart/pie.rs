@@ -1,4 +1,4 @@
-//! Pie and donut (DE-12). Every slice is named beside it (label, value, share), so the colour never has to be
+//! Pie and donut. Every slice is named beside it (label, value, share), so the colour never has to be
 //! matched with a legend. Slices follow the order of the file, clockwise from the top.
 
 use super::number::{localize, marks, percent};

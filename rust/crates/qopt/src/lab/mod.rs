@@ -1,4 +1,4 @@
-//! `q lab` group (RS-04 frame).
+//! `q lab` group.
 pub mod import_source;
 pub mod new_skill;
 pub mod pack_plugin;

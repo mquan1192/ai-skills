@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/hooks/ (RS-05): kb_session.py @731ab8e79c40, kb_route.py, kb_guard.py and the hook half of
+//! Port of plugins/q-kb/hooks/: kb_session.py @731ab8e79c40, kb_route.py, kb_guard.py and the hook half of
 //! kb_common.py (the other half is `qlib::kbcfg`).
 //!
 //! `q hook kb-session`: one status line at SessionStart, only when there is something to do. `q hook kb-route`: "is this
@@ -567,7 +567,7 @@ pub fn session_note(root: PathBuf, data: Obj) -> Option<String> {
     h.line("SessionStart", "kb_session", &line, true, &codes)
 }
 
-/// `cmd` = the command words after `q`. A hook prints one complete output or nothing and exits 0 (C-EXIT-2).
+/// `cmd` = the command words after `q`. A hook prints one complete output or nothing and exits 0.
 pub fn run(cmd: &str, argv: &[String]) -> Result<i32, QErr> {
     let _silent = match cmd {
         "hook kb-session" => session(argv),

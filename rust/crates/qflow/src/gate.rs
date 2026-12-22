@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/scripts/cardflow/gate.py @94a2429d66a4 (RS-07).
+//! Port of plugins/q-flow/scripts/cardflow/gate.py @94a2429d66a4.
 //!
 //! Secret scan + the card's tests on the zone files -> `<cards>/<card>/receipts/gate.json`.
 //!

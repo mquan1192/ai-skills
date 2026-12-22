@@ -322,7 +322,7 @@ pub fn log_legacy(state_dir: Option<&Path>, cfg: &Config, clock: &Clock) -> bool
     for (old, new) in &cfg.legacy {
         lines.push_str(&format!("{stamp} old key {old} read as {new}\n"));
     }
-    // C-EOL-3: Python opened the log in text mode without newline=.
+    // Python opened the log in text mode without newline=.
     crate::fs::append_text_native(&dir.join(LEGACY_LOG), &lines).is_ok()
 }
 

@@ -13,8 +13,8 @@ pub struct Member {
     pub data: Vec<u8>,
     /// `ZIP_DEFLATED` (level 9) when true, `ZIP_STORED` otherwise.
     pub deflate: bool,
-    /// Unix mode, written as `external_attr = mode << 16` exactly as given (`0o644`, or `0o100755` for `bin/q`,
-    /// RS-01a § 3). `None`: `0o600`, the default of `ZipFile.writestr(name, …)`.
+    /// Unix mode, written as `external_attr = mode << 16` exactly as given (`0o644`, or `0o100755` for `bin/q`).
+    /// `None`: `0o600`, the default of `ZipFile.writestr(name, …)`.
     pub mode: Option<u32>,
 }
 

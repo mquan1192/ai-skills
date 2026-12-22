@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/qkb.py @17eb07f4cf07 (RS-09).
+//! Port of plugins/q-kb/engine/scripts/qkb.py @17eb07f4cf07.
 //!
 //! `q kb`: offline, source-grounded knowledge tools for a repository. `--root` stands before the command word, every other
 //! option after it. Exit code: 0 done, 1 `verify` found a problem, 2 error, 3 / 4 a name stands for several nodes / none.
@@ -468,7 +468,7 @@ fn row(v: Value) -> Row {
 fn write_new(path: &Path, text: &str) -> Res<()> {
     use std::io::Write;
     let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(path)?;
-    Ok(file.write_all(fs::native_eol(text).as_bytes())?) // C-EOL-3
+    Ok(file.write_all(fs::native_eol(text).as_bytes())?) // Python wrote this file in text mode
 }
 
 fn initialize(root: &Path, cfg: &Cfg, dry_run: bool) -> Res<Row> {

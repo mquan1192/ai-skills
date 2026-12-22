@@ -1,4 +1,4 @@
-//! Port of tools/install/qkit_setup.py @720f6eb6561b (RS-06): install or upgrade Q Kit in one project folder.
+//! Port of tools/install/qkit_setup.py @720f6eb6561b: install or upgrade Q Kit in one project folder.
 //!
 //! ```text
 //! q setup plan     --target <project> [--from …] [--way plugin|folder] [--env local|cloud] [--enable …]
@@ -14,7 +14,7 @@
 //! `plan`, or during `apply` · 5 the rollback does not match. Messages are Vietnamese without diacritics, as before.
 //!
 //! 4.0.0 (Rust): there is one router, so `--router` takes only `auto`; the package installers run in this process;
-//! `plan` also lists the lines of the user's files that still call an old Python script (plan 2.5), and its notes
+//! `plan` also lists the lines of the user's files that still call an old Python script, and its notes
 //! (`plan_notes`) come from the string tables.
 
 use crate::core::plug;
@@ -1217,7 +1217,7 @@ fn untouched_paths(plan: &Plan) -> Vec<String> {
     out
 }
 
-/// Lines of the user's own files that still call an old Python script, with the new command (plan 2.5). Read only:
+/// Lines of the user's own files that still call an old Python script, with the new command. Read only:
 /// top-level Markdown files, `.claude/` without the Q Kit folders and the recorded files, CI workflows.
 fn old_calls(plan: &Plan) -> Vec<String> {
     let rows = pyjson::loads(include_str!("data/text-rewrites.json")).unwrap_or(Value::Null);

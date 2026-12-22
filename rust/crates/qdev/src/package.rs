@@ -1,4 +1,4 @@
-//! Port of tools/package.py @82c058775ba2 (RS-16): one zip per plugin for people who install without the plugin
+//! Port of tools/package.py @82c058775ba2: one zip per plugin for people who install without the plugin
 //! system, plus SHA256SUMS.txt.
 //!
 //! `qdev package [--root <repo>] [--out <folder>] [--plugin <name> ...] [--all]`
@@ -8,7 +8,7 @@
 //! `SHA256SUMS.txt` lists every zip in `<out>`. Every plugin is checked first (MANIFEST.json, forbidden files); one
 //! problem and nothing is written: exit 1, one `REFUSED:` line each. The same files give the same bytes.
 //!
-//! New in 4.0 (04-crate-contracts § 7, with the layout of the P6 design: start files in `boot/`, `bin/` built at run
+//! New in 4.0 (start files in `boot/`, `bin/` built at run
 //! time from the release files):
 //! - the launcher `boot/q` of a plugin is written with mode 0100755, every other entry with 0100644 (as before);
 //! - every zip is read back before it gets its final name: entries, contents, run bit;
@@ -192,7 +192,7 @@ fn check_plugin(folder: &Path, name: &str, no: &Forbidden, problems: &mut Vec<St
     Ok((py_str(version), present))
 }
 
-// ---- run bits (04-crate-contracts § 7) ----
+// ---- run bits ----
 
 /// Must this path be executable: the launcher `boot/q` of a plugin? As it is named in git (`plugins/<name>/boot/q`), in
 /// a plugin zip (`<folder>/boot/q`) and in the `--all` zip (`<folder>/plugins/<name>/boot/q`).

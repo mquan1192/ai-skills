@@ -1214,7 +1214,7 @@ fn every_core_message_has_its_three_languages() {
     }
 }
 
-// ---------------------------------------------------------------- KB-E4, PL-E02
+// ---------------------------------------------------------------- KB config
 
 /// `mixed` keeps the ranking by Vietnamese diacritics; the languages of the pages in kb.config.json are another key.
 #[test]

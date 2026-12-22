@@ -1,8 +1,8 @@
-//! Port of plugins/q-write/skills/mail/scripts/mail_lint.py (RS-11).
+//! Port of plugins/q-write/skills/mail/scripts/mail_lint.py.
 //!
 //! Check a business mail or chat message before it is sent. Read only; nothing is sent or written.
-//! Rules M01…M12 as in the Python script; M03 also reads every `<…>` of a template (WR-D02), JAK001 is the keigo
-//! list of module `ja` (WR-12). Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = usage error.
+//! Rules M01…M12 as in the Python script; M03 also reads every `<…>` of a template, JAK001 is the keigo
+//! list of module `ja`. Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = usage error.
 
 use crate::ja;
 use qlib::args::{self, Opt, Pos, Spec};
@@ -19,7 +19,7 @@ re_static!(
     r"\[(?:name|tên[^\]]*|名前|氏名|会社名|date|ngày)\]|<(?:name|tên)>|\{\{[^}]*\}\}|\bXXX+\b|\bTODO\b|〇〇|○○",
     I
 );
-// WR-D02: `<氏名>`, `<nội dung>`, `<Purpose and ask: one or two sentences>`. Not `a <b`, `List<T>` or `<3`.
+// `<氏名>`, `<nội dung>`, `<Purpose and ask: one or two sentences>`. Not `a <b`, `List<T>` or `<3`.
 re_static!(ANGLE, r"(?<![0-9A-Za-z_<])<([^\s\d<>=!?/\-](?:[^<>\n]{0,80}[^\s<>])?)>");
 re_static!(
     NOT_BLANK,

@@ -1,9 +1,9 @@
-//! Port of plugins/q-write/skills/edit/scripts/lint_text.py @4b1ae3b7d1ca (RS-11).
+//! Port of plugins/q-write/skills/edit/scripts/lint_text.py @4b1ae3b7d1ca.
 //!
 //! Machine checks for style slips that are hard to see by eye (writing-style skill). Hints only; the writer
 //! decides. Writes nothing, except `--fix-nfc` (the file) and `--full FILE` (a new JSON report).
 //! Rules NFC001, TONE001, PRON001, DASH001, AIW001, BOLD001, LEN001, STEP001…STEP004 as in the Python script;
-//! for Japanese also JAW001, JAW002, JAK001 and JAS001 (WR-12, module `ja`).
+//! for Japanese also JAW001, JAW002, JAK001 and JAS001 (module `ja`).
 //! Exit code: 0 = no error; 1 = an error (or a warning with --strict); 2 = usage error.
 
 use crate::ja;
@@ -263,7 +263,7 @@ fn slip_message(s: &ja::Slip) -> String {
     }
 }
 
-/// JAW001, JAW002, JAK001, JAS001 (WR-12).
+/// JAW001, JAW002, JAK001, JAS001.
 fn check_ja(prose: &[(usize, String)], found: &mut Vec<Finding>) -> Result<(), QErr> {
     let mut add = |line, code, message: String| found.push(Finding { line, code, level: "warn", message });
     for (code, slips) in [("JAW001", ja::widths(prose)?), ("JAW002", ja::punctuation(prose)?)] {

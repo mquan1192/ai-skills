@@ -1,4 +1,4 @@
-//! Port of plugins/q-code/skills/script/scripts/script_skeleton.py @de1f4c9bbabd (RS-12).
+//! Port of plugins/q-code/skills/script/scripts/script_skeleton.py @de1f4c9bbabd.
 //!
 //! `new` writes a Python script that follows the script contract (the template files in `script_skeleton/`
 //! are the Python constants, byte for byte); `check` reads a script against it (`pysrc` stands in for `ast`).

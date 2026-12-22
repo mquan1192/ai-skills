@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/scripts/codemap.py @5d889a13e7cf (RS-10): an offline code map for a knowledge base.
+//! Port of plugins/q-kb/scripts/codemap.py @5d889a13e7cf: an offline code map for a knowledge base.
 //!
 //! Reads source trees (read-only) and writes per project/sub: `code-map/INDEX.md`, a page per module, `SYMBOLS.md`,
 //! `symbols.json` (flat list for link rewriting) and `_index/<project>.<sub>.symbols.json` for `lookup` / `resolve`.

@@ -1,8 +1,8 @@
-//! Port of plugins/q-lab/skills/lint/scripts/skill_lint.py @1a50cb63fe93 (RS-15).
+//! Port of plugins/q-lab/skills/lint/scripts/skill_lint.py @1a50cb63fe93.
 //!
 //! Read-only quality check of skills and plugins (SKILL.md, references, scripts, plugin.json). Nothing is written
 //! except `--out`. Exit 0 = no error, 1 = at least one error (or a warning with `--strict`), 2 = wrong arguments or
-//! an unreadable PATH. The Python `ast.parse` of rule QL25 is replaced by `pysyntax` (CHOICE-17).
+//! an unreadable PATH. The Python `ast.parse` of rule QL25 is replaced by `pysyntax`.
 
 use crate::video::{dirname, join, kept, os_error_text, save_report};
 use qlib::args::{self, Opt, Pos, Spec};
@@ -149,7 +149,7 @@ const SPEC: Spec = Spec::new(
 );
 
 /// What stops a run: `Msg` = Python `OSError` / `ValueError` (printed as `ERROR …`, exit 2); `Crash` = an exception
-/// the script does not catch (traceback on stderr, exit 1; CHOICE-18).
+/// the script does not catch (traceback on stderr, exit 1).
 enum Fail {
     Msg(String),
     Crash(String),
@@ -1036,7 +1036,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     }
 }
 
-/// `ast.parse` stand-in for QL25 (CHOICE-17): a tokeniser with Python 3.12's tokenizer errors plus a few statement
+/// `ast.parse` stand-in for QL25: a tokeniser with Python 3.12's tokenizer errors plus a few statement
 /// checks that are certain (missing `:`, missing block, stray indent, `name name`, dangling operator). It reports the
 /// line of the first error, as `SyntaxError.lineno` does, and stays silent on anything it is not sure about.
 mod pysyntax {

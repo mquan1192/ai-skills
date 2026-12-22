@@ -1,4 +1,4 @@
-//! Port of tools/layout_check.py @0d5abbe2fc87 (RS-16): marketplace, plugin manifests, required files, README pairs.
+//! Port of tools/layout_check.py @0d5abbe2fc87: marketplace, plugin manifests, required files, README pairs.
 //!
 //! - .claude-plugin/marketplace.json: name "qkit", owner, one entry per plugins/<name>/ with its source and a
 //!   description; no entry without a folder.

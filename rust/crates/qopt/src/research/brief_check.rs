@@ -1,4 +1,4 @@
-//! Port of plugins/q-research/skills/brief/scripts/brief_check.py @a75a22bf85ff (RS-15).
+//! Port of plugins/q-research/skills/brief/scripts/brief_check.py @a75a22bf85ff.
 //!
 //! Check the shape of a decision brief (a Markdown file): the conclusion first, evidence / risks / next-step /
 //! sources sections, every `[S#]` citation has a source row, the body is short, no text looks like a secret.

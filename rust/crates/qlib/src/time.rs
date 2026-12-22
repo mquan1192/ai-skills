@@ -1,5 +1,5 @@
-//! Dates and times (C-TIME-1…3). Source: `datetime`, `time`. One `Clock` is passed down so that the hidden
-//! `--now` test option works (C-TIME-2).
+//! Dates and times. Source: `datetime`, `time`. One `Clock` is passed down so that the hidden
+//! `--now` test option works.
 
 use crate::err::QErr;
 use chrono::{DateTime, Datelike, FixedOffset, Local, NaiveDate, NaiveDateTime, NaiveTime, Offset, TimeZone, Timelike, Utc};
@@ -13,7 +13,7 @@ pub struct PyDt {
 }
 
 impl PyDt {
-    /// `dt.isoformat()` (C-TIME-1): microseconds only when not zero; `+HH:MM` for an aware time (never `Z`).
+    /// `dt.isoformat()`: microseconds only when not zero; `+HH:MM` for an aware time (never `Z`).
     pub fn isoformat(&self) -> String {
         isoformat_sep(&self.naive, self.offset, 'T')
     }
@@ -167,7 +167,7 @@ impl Clock {
         }
     }
 
-    /// `time.time()` (C-TIME-3: write it through `pyjson::f64_value`).
+    /// `time.time()` (write it through `pyjson::f64_value`).
     pub fn time(&self) -> f64 {
         match self.fixed {
             Some(p) => p.timestamp(),
@@ -269,10 +269,10 @@ pub fn strftime_local(clock: &Clock, fmt: &str) -> Result<String, QErr> {
 mod tests {
     use super::*;
 
-    // `chrono::Local` crashes in a Windows binary linked the way A of RS-01 (plain `cargo test`); run this one with
-    // way B: `cargo zigbuild --tests --target x86_64-pc-windows-gnu`, then the test file with `--include-ignored`.
+    // `chrono::Local` crashes in a Windows binary linked by plain `cargo test`; run this one with
+    // `cargo zigbuild --tests --target x86_64-pc-windows-gnu`, then the test file with `--include-ignored`.
     #[test]
-    #[cfg_attr(windows, ignore = "chrono::Local crashes with link way A (RS-01-NOTES § 6)")]
+    #[cfg_attr(windows, ignore = "chrono::Local crashes in a Windows binary linked by plain cargo test")]
     fn from_timestamp_like_python() {
         // independent of the zone of the machine: the instant is kept, and the offset is that of the moment
         for ts in [0.0, 1_766_368_800.25, 1_782_900_000.5, 951_782_400.0] {

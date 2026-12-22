@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/core.py @6b3672925fd3 (RS-09).
+//! Port of plugins/q-kb/engine/scripts/core.py @6b3672925fd3.
 //!
 //! Offline scope, Markdown parsing and SQLite primitives. A row of the index and the configuration are JSON objects, as
 //! the dictionaries of the Python engine were: both engines read and write the same index file.

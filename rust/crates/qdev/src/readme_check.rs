@@ -1,4 +1,4 @@
-//! Port of tools/readme_check.py @03ec61a5b666 (RS-16): READMEs agree with marketplace.json and stay within the
+//! Port of tools/readme_check.py @03ec61a5b666: READMEs agree with marketplace.json and stay within the
 //! README limits of tools/budget.json (key "readme").
 //!
 //! Root README against .claude-plugin/marketplace.json: every plugin is named, a count of plugins is right, file names

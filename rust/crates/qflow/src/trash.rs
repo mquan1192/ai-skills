@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/scripts/cardflow/trash.py @47b9565541cc (RS-07).
+//! Port of plugins/q-flow/scripts/cardflow/trash.py @47b9565541cc.
 //!
 //! Safe clean-up: move files and folders to a trash folder, list them, restore them within the keep window, purge old
 //! trash days, and scan for clean-up candidates (read-only). The rules are in `data/help/trash.txt`.

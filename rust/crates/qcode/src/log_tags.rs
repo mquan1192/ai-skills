@@ -1,4 +1,4 @@
-//! Port of plugins/q-code/skills/debug/scripts/log_tags.py @6ef13ea1ee43 (RS-12).
+//! Port of plugins/q-code/skills/debug/scripts/log_tags.py @6ef13ea1ee43.
 //!
 //! Lists the lines that still carry a `[DBG-<label>]` tag. Read-only unless `--full FILE`. Walk and report
 //! are shared with `shortcuts`.

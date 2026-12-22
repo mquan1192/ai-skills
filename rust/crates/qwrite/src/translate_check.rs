@@ -1,7 +1,7 @@
-//! Port of plugins/q-write/skills/translate/scripts/translate_check.py @c74bc0e03ca4 (RS-11).
+//! Port of plugins/q-write/skills/translate/scripts/translate_check.py @c74bc0e03ca4.
 //!
 //! Compare a translated Markdown or plain-text file with its source: structure, code, links, left-over source
-//! text. Read only; nothing is sent or written. Rules T01…T10 as in the Python script; T07b (WR-12) finds English
+//! text. Read only; nothing is sent or written. Rules T01…T10 as in the Python script; T07b finds English
 //! left in a Vietnamese or Japanese target.
 //! Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = usage error.
 

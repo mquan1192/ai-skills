@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/packs.py @e4a4f705bd7a (RS-09).
+//! Port of plugins/q-kb/engine/scripts/packs.py @e4a4f705bd7a.
 //!
 //! Imported KB data packs, read-only for the engine: the pack importer writes `.qkb/packs/<project>/`. The settings of a
 //! pack are merged into the configuration when it is loaded; the local `.qkb/config.json` always wins (lists are extended,

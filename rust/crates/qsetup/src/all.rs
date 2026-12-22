@@ -1,4 +1,4 @@
-//! Port of tools/portable/install_all.py @d6d3214655f6 (RS-06): install the plugins of the portable bundle.
+//! Port of tools/portable/install_all.py @d6d3214655f6: install the plugins of the portable bundle.
 //!
 //! The bundle (`qkit-v<version>-portable`) is a folder with `bin/`, the plugin zips and `SHA256SUMS.txt`. Per plugin:
 //! check the zip, unpack it once into `plugins/`, run its installer in this process. q-write has no installer: its two

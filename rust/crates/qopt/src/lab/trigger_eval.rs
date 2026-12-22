@@ -1,4 +1,4 @@
-//! Port of plugins/q-lab/skills/eval/scripts/trigger_eval.py @52a81c3020f2 (RS-15).
+//! Port of plugins/q-lab/skills/eval/scripts/trigger_eval.py @52a81c3020f2.
 //!
 //! `validate PLUGIN` and `plan PLUGIN` are offline; `run PLUGIN --yes --out FILE` starts `claude -p` once per run
 //! (spends tokens); `score FILE` reads the results.

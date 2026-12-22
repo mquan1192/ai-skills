@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/parser_cpp.py @bb036fe60a55 (RS-09).
+//! Port of plugins/q-kb/engine/scripts/parser_cpp.py @bb036fe60a55.
 //!
 //! C / C++ / Qt parser. What it gives:
 //! - `#include "..."` references: candidates in C order - the including file's folder, then each configured include path,

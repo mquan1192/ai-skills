@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/idlinks.py @37186ac0a2b8 (RS-09).
+//! Port of plugins/q-kb/engine/scripts/idlinks.py @37186ac0a2b8.
 //!
 //! Issue / ID links: IDs that the project declares by pattern, never guessed.
 //! - Definition: a list item, a table row or a heading whose text starts with an ID, e.g. `| C-12 | ... |`. It becomes a

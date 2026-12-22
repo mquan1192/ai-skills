@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/kbchecks.py @a6fd96a5ac54 (RS-09).
+//! Port of plugins/q-kb/engine/scripts/kbchecks.py @a6fd96a5ac54.
 //!
 //! KB structure checks of `verify`, reported as warnings, never as errors.
 //! - unlisted: a Markdown page that the README.md of its folder (else its INDEX.md) does not name.

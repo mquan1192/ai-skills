@@ -56,7 +56,7 @@ pub const COMMANDS: &[(&str, &str)] = &[
     ("code shortcuts", "shortcuts"),
 ];
 
-/// argv = the words after `q`, group word included (RS-04 CHOICE-3). Never exits, never panics.
+/// argv = the words after `q`, group word included. Never exits, never panics.
 pub fn dispatch(argv: &[String]) -> i32 {
     match qlib::args::route(TABLE, argv) {
         Some((entry, rest)) => finish(entry(rest)),

@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/hooks/ (RS-05): flow_clearguard.py @068a19a9756e, flow_context.py, flow_donewatch.py,
+//! Port of plugins/q-flow/hooks/: flow_clearguard.py @068a19a9756e, flow_context.py, flow_donewatch.py,
 //! flow_turnlog.py and their flow_common.py.
 //!
 //! `flow-clearguard` (PreToolUse): the desktop app's clear tool may clear only the session that calls it; off by default,
@@ -384,7 +384,7 @@ fn donewatch(argv: &[String], data: &Obj) -> Option<Value> {
     in_time()?;
     let target = [lead.id.as_str(), &lead.title].into_iter().find(|s| !s.is_empty()).unwrap_or(LEAD_ROLE);
     let line = strings(&p.cfg, Some(&reply)).t("flow.donewatch.block", &[("lead", target)]);
-    // feedback that lets the turn go on, not an error (FL-HOOK-1)
+    // feedback that lets the turn go on, not an error
     let inner = obj! {"hookEventName" => "Stop", "additionalContext" => clip(&line, LIMIT_BLOCK)};
     Some(obj! {"hookSpecificOutput" => inner})
 }
@@ -437,7 +437,7 @@ fn turnlog(argv: &[String]) -> Option<()> {
 /// Lines kept in the log of finished sub-agents.
 const KEEP_RUNS: usize = 200;
 
-/// SubagentStop: note that a sub-agent really ran (FL-HOOK-2). `q flow ticket done` reads the file as the machine
+/// SubagentStop: note that a sub-agent really ran. `q flow ticket done` reads the file as the machine
 /// evidence behind a `subagent:` label. One JSON line per stop, the last `KEEP_RUNS`; no text of the agent is kept.
 fn agentlog(argv: &[String], data: &Obj) -> Option<()> {
     if data.get("hook_event_name")? != "SubagentStop" {
@@ -476,7 +476,7 @@ fn agentlog(argv: &[String], data: &Obj) -> Option<()> {
     qfs::atomic_write_with(&path, body.as_bytes(), ".runs-").ok()
 }
 
-/// `cmd` = the command words after `q`. A hook prints one complete output or nothing and exits 0 (C-EXIT-2).
+/// `cmd` = the command words after `q`. A hook prints one complete output or nothing and exits 0.
 pub fn run(cmd: &str, argv: &[String]) -> Result<i32, QErr> {
     let _silent = match cmd {
         "hook flow-clearguard" => clearguard(argv),

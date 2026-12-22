@@ -1,5 +1,5 @@
-//! What `script-skeleton check` needs from a Python source, without `ast` (RS-12; the lexer and the statement
-//! checks started as a copy of `qopt::lab::skill_lint::pysyntax`, RS-15). TODO(qlib): move (`qlib::pyscan`).
+//! What `script-skeleton check` needs from a Python source, without `ast` (the lexer and the statement
+//! checks started as a copy of `qopt::lab::skill_lint::pysyntax`). TODO(qlib): move (`qlib::pyscan`).
 //!
 //! `analyse` returns a syntax error only when it is certain (tokenizer errors and a few statement shapes), else
 //! the three facts the rules use: string constants without docstrings, a non-zero exit call, and write calls.

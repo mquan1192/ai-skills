@@ -1,9 +1,9 @@
-//! Command words and options (03-commands.md § 3, A-1…A-7). Source: `argparse`.
+//! Command words and options. Source: `argparse`.
 //!
 //! `os_args` and `route` pick the command; `Spec` + `parse` read its options the way `argparse` did:
 //! A-1 `--opt value` / `--opt=value`, any order, `--`; A-2 unique prefixes unless `abbrev: false`; A-3 append;
 //! A-4 optional positionals; A-5 `choices` / int failures are bad use; A-7 `-h` / `--help` on stdout, exit 0.
-//! A hand-written loop, not `lexopt` (RS-04 CHOICE-9): prefixes, negative numbers and argparse's error cases
+//! A hand-written loop, not `lexopt`: prefixes, negative numbers and argparse's error cases
 //! need the raw words.
 
 use crate::err::QErr;
@@ -123,7 +123,7 @@ pub struct Spec {
     pub pos: &'static [Pos],
     /// `allow_abbrev` (A-2): q-flow sets false.
     pub abbrev: bool,
-    /// The script's own `error()` (C-EXIT-3): q-flow prints `REFUSED: … (q flow … --help)` and exits 1. `None` =
+    /// The script's own `error()`: q-flow prints `REFUSED: … (q flow … --help)` and exits 1. `None` =
     /// plain argparse: exit 2, `<prog>: <reason>` on stderr.
     pub on_error: Option<fn(&str) -> QErr>,
 }
@@ -380,7 +380,7 @@ pub fn parse(spec: &Spec, argv: &[String]) -> Result<Option<Args>, QErr> {
     Ok(Some(a))
 }
 
-/// `std::env::args_os` without the program name; a non-UTF-8 word is bad use (exit 2, 04-crate-contracts § 3).
+/// `std::env::args_os` without the program name; a non-UTF-8 word is bad use (exit 2).
 pub fn os_args() -> Result<Vec<String>, QErr> {
     std::env::args_os()
         .skip(1)

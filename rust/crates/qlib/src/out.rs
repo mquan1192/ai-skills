@@ -1,4 +1,4 @@
-//! stdout / stderr (Q-7, C-ENC-1, C-EOL-1): UTF-8 and `\n` only, buffered, flushed once by `q`'s `main`.
+//! stdout / stderr: UTF-8 and `\n` only, buffered, flushed once by `q`'s `main`.
 //! `capture` lets a unit test read what a command printed.
 
 use std::cell::RefCell;
@@ -27,7 +27,7 @@ fn with<F: FnOnce(&mut Bufs)>(f: F) {
     CAPTURED.with_borrow_mut(|open| match open.last_mut() {
         Some(b) => f(b),
         None => {
-            // A poisoned lock still holds valid bytes: keep printing (C-EXIT-2, no panic).
+            // A poisoned lock still holds valid bytes: keep printing (no panic).
             let mut g = match bufs().lock() {
                 Ok(g) => g,
                 Err(p) => p.into_inner(),

@@ -1,5 +1,5 @@
 //! Layout of `diagram.rs`: layered placement (flow / block / state), edge routing, label placement, sequence layout,
-//! frame and layout checks. Port of the matching functions of diagram.py (RS-14).
+//! frame and layout checks. Port of the matching functions of diagram.py.
 
 use super::*;
 use std::collections::HashMap;

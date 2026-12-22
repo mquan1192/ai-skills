@@ -1,5 +1,5 @@
-//! q-kb engine and tools. Frame by RS-04: every `pub mod` line and the dispatch table are here; parts
-//! add module files and never edit this file (04-crate-contracts.md § 1).
+//! q-kb engine and tools. Every `pub mod` line and the dispatch table are here; parts
+//! add module files and never edit this file.
 #![forbid(unsafe_code)]
 
 pub mod benchmark;
@@ -52,7 +52,7 @@ pub const COMMANDS: &[(&str, &str)] = &[
     ("kb scope", "scope"),
 ];
 
-/// argv = the words after `q`, group word included (RS-04 CHOICE-3). Never exits, never panics.
+/// argv = the words after `q`, group word included. Never exits, never panics.
 pub fn dispatch(argv: &[String]) -> i32 {
     match qlib::args::route(TABLE, argv) {
         Some((entry, rest)) => finish(entry(rest)),

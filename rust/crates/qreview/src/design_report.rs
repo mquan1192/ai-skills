@@ -1,4 +1,4 @@
-//! Port of plugins/q-review/skills/design/scripts/check_report.py @47bb9b52f6a1 (RS-12).
+//! Port of plugins/q-review/skills/design/scripts/check_report.py @47bb9b52f6a1.
 //! The design and the document checker are one table check with different names; `doc_report` uses it too,
 //! `code_report` uses the table helpers.
 

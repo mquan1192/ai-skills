@@ -1,4 +1,4 @@
-//! Port of plugins/q-video/skills/subtitle/scripts/srt_check.py @a75a22bf85ff (RS-15).
+//! Port of plugins/q-video/skills/subtitle/scripts/srt_check.py @a75a22bf85ff.
 //!
 //! Read-only check of an SRT or WebVTT subtitle file. First line = result, then one line per finding
 //! `FAIL|CHECK T<nn> line <n>: <message>`. Exit 0 = no FAIL, 1 = at least one FAIL, 2 = unreadable input.

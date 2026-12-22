@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/codelinks.py @78666ff85883 (RS-09).
+//! Port of plugins/q-kb/engine/scripts/codelinks.py @78666ff85883.
 //!
 //! KB -> code references in Markdown text: pure text functions, no store.
 //! - `code_refs`: code paths (with optional line spans) written inside backticks

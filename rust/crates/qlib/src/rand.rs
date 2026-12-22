@@ -1,4 +1,4 @@
-//! Random tokens (C-RAND-1). Source: `uuid.uuid4`, `secrets.token_hex`.
+//! Random tokens. Source: `uuid.uuid4`, `secrets.token_hex`.
 
 use crate::err::QErr;
 

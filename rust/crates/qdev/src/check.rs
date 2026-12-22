@@ -1,4 +1,4 @@
-//! Port of tools/check.py (RS-16): the one check to run before every commit and in CI.
+//! Port of tools/check.py: the one check to run before every commit and in CI.
 //!
 //! Each check runs as a child of this program (`qdev <step> --root R`).
 //! Steps that check.py did not have:

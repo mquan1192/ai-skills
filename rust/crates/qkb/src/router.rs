@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/router.py @db38c6f011ad (RS-09).
+//! Port of plugins/q-kb/engine/scripts/router.py @db38c6f011ad.
 //!
 //! `query`: deterministic routing of one question to an existing command. No model is called. The keyword lists come from
 //! the configuration (`query_routes`, per route and language); the output always names the route and the reason, so that

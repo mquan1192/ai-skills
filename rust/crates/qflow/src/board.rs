@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/scripts/cardflow/board.py @8ee065f69377 (RS-07).
+//! Port of plugins/q-flow/scripts/cardflow/board.py @8ee065f69377.
 //!
 //! `<process_docs>/PROGRESS.md` from the cards (board), the PART table per task in `<process_docs>/PARTS.md`
 //! (board part) and the list of tickets that wait too long (stale).

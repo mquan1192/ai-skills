@@ -1,4 +1,4 @@
-//! What the user typed in a `UserPromptSubmit` (PL-X1). The event also fires for a background agent's report, a message
+//! What the user typed in a `UserPromptSubmit`. The event also fires for a background agent's report, a message
 //! of another session or a system note, and no input field tells them apart: only the envelope around the text does.
 //! The envelope names are data (`not-typed` in `auto.rules.json`). A scheduled prompt that arrives as plain text cannot
 //! be told from a typed one.

@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/parser_python.py @6eed7dbc983e (RS-09).
+//! Port of plugins/q-kb/engine/scripts/parser_python.py @6eed7dbc983e.
 //!
 //! Python parser, coverage FULL for definitions and imports; calls are not extracted. `ast` is replaced by the scanner
 //! of `qlib::pyscan` (beta): a file that only the full grammar refuses is read here instead of being marked BROKEN.

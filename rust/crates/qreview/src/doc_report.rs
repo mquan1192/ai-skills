@@ -1,4 +1,4 @@
-//! Port of plugins/q-review/skills/doc/scripts/check_report.py @b4d63e5d4071 (RS-12).
+//! Port of plugins/q-review/skills/doc/scripts/check_report.py @b4d63e5d4071.
 //! The table check lives in `design_report`.
 
 use crate::design_report::{run, Flavour};

@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/retrieval.py @32236892fcb5 (RS-09).
+//! Port of plugins/q-kb/engine/scripts/retrieval.py @32236892fcb5.
 //!
 //! Query analysis, glossary bridge, trigram candidates and rank fusion. Everything is deterministic and local: no model, no
 //! network. What steers the analysis (stop words, glossary files and their column names) comes from the configuration; no
@@ -138,7 +138,7 @@ pub fn parse_glossary(text: &str, columns: &Value) -> Entries {
 }
 
 /// The glossary files that exist: `glossary_paths` of `.qkb/config.json`, then `glossary_files` of `kb.config.json`, the
-/// setting of the KB skills (KB-05). The second file belongs to other commands: what is wrong there is passed over here.
+/// setting of the KB skills. The second file belongs to other commands: what is wrong there is passed over here.
 fn glossary_files(store: &Store) -> Res<Vec<PathBuf>> {
     let mut out: Vec<PathBuf> = Vec::new();
     for rel in strs(&store.cfg, "glossary_paths") {
@@ -318,7 +318,7 @@ re_static!(JA_PART, r"[^ ]+");
 re_static!(JA_EMPTY, r"^(?:し|した|したい|したの|して|している|する|するの|されて|なに|なん|なの|だけ|から|まで|より|など|こと|もの|とき|ため|これ|それ|あれ|ここ|そこ|よう|ある|あり|いる|いい|よい|ない)?$");
 const PARTICLES: [char; 11] = ['の', 'は', 'が', 'を', 'に', 'で', 'と', 'も', 'や', 'へ', 'か'];
 
-/// The words of a question whose Japanese parts have no spaces (KB-10).
+/// The words of a question whose Japanese parts have no spaces.
 struct JaWords {
     /// The question with spaces in place of question endings and particles; the number of bytes stays.
     text: String,

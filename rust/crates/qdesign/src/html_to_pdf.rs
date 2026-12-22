@@ -1,4 +1,4 @@
-//! Port of plugins/q-design/skills/print/scripts/html_to_pdf.py (RS-13).
+//! Port of plugins/q-design/skills/print/scripts/html_to_pdf.py.
 //!
 //! Prints one local HTML file to PDF with a browser already installed (Edge or Chrome, headless, offline).
 //! Exit code: 0 = PDF written, 1 = conversion failed, 2 = usage error, 3 = no browser found, 4 = the HTML loads

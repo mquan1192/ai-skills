@@ -1,4 +1,4 @@
-//! Python `re` on `regex` / `fancy-regex` (05-regex.md). All Q Kit code uses this module; nobody imports
+//! Python `re` on `regex` / `fancy-regex`. All Q Kit code uses this module; nobody imports
 //! `regex` or `fancy_regex` directly. Patterns are written in Python syntax and translated here (T-1…T-15);
 //! the engine is chosen from the translated text (R-1). Iteration follows Python's empty-match rule (R-6).
 
@@ -920,7 +920,7 @@ mod tests {
         assert_eq!(re("x*").split("axb", 0), vec!["", "a", "", "b", ""]);
         assert_eq!(re("(,)").split("a,b", 0), vec!["a", ",", "b"]);
         assert_eq!(re(r"\d+").split("a1b22c", 1), vec!["a", "b22c"]);
-        // probe2 fullmatch_alt: a|ab → fullmatch True; match → "a"
+        // fullmatch_alt: a|ab → fullmatch True; match → "a"
         let r = re("a|ab");
         assert!(r.fullmatch("ab").is_some());
         assert_eq!(r.match_start("ab").map(|m| m.as_str()), Some("a"));

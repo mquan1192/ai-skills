@@ -1,4 +1,4 @@
-//! Short calls on `re_static!` patterns and small `pathlib` / `str` helpers shared by the engine modules (RS-09).
+//! Short calls on `re_static!` patterns and small `pathlib` / `str` helpers shared by the engine modules.
 //!
 //! A static pattern that does not compile counts as "no match"; `tests::statics_compile` proves that none is broken.
 

@@ -1,4 +1,4 @@
-//! Port of tools/refs_check.py @03ec61a5b666 (RS-16): the files and commands a SKILL.md names exist.
+//! Port of tools/refs_check.py @03ec61a5b666: the files and commands a SKILL.md names exist.
 //!
 //! Read in every plugins/<name>/skills/<skill>/SKILL.md: inline code, fenced code lines, Markdown link targets and the
 //! Bash(...) entries of allowed-tools. Checked:

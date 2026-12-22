@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/engine.py @ecc26d20aae4 (RS-09).
+//! Port of plugins/q-kb/engine/scripts/engine.py @ecc26d20aae4.
 //!
 //! Transactional indexing, bounded retrieval, and directed graph operations.
 

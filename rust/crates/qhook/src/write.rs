@@ -1,4 +1,4 @@
-//! Port of plugins/q-write/hooks/style_remind.py @0543c58a6af8 (RS-05): `q hook write-style-remind`, the writing-style
+//! Port of plugins/q-write/hooks/style_remind.py @0543c58a6af8: `q hook write-style-remind`, the writing-style
 //! reminder of a folder install. UserPromptSubmit with a writing keyword, PostToolUse of a document file under one of
 //! the output folders -> one line; SessionStart "compact" forgets what the session was reminded of. Any doubt or error
 //! -> no output, exit 0. Never prints or stores the prompt or file content.
@@ -334,7 +334,7 @@ fn decide(data: &Obj, project: &Path, folder: Option<PathBuf>) -> String {
     line
 }
 
-/// `q hook write-style-remind`. Never fails (C-EXIT-2).
+/// `q hook write-style-remind`. Never fails.
 pub fn main(_argv: &[String]) -> Result<i32, QErr> {
     let Some(data) = router::read_input() else { return Ok(0) };
     let project = router::project_of("", data.get("cwd").and_then(Value::as_str).unwrap_or(""));
@@ -350,7 +350,7 @@ mod tests {
     use super::*;
     use qlib::obj;
 
-    /// WR-D09: without a setting, and with a name from before 3.0.0, the line names the skill of today.
+    /// Without a setting, and with a name from before 3.0.0, the line names the skill of today.
     #[test]
     fn the_skill_of_today_is_named() {
         let top = qlib::fs::temp_dir("qhook-write-").unwrap();

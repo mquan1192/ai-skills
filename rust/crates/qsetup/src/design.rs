@@ -1,4 +1,4 @@
-//! Port of plugins/q-design/setup/install.py @b1ab7b82a185 (RS-06): the q-design skills of a folder install,
+//! Port of plugins/q-design/setup/install.py @b1ab7b82a185: the q-design skills of a folder install,
 //! `.claude/skills/design-<skill>/`. 4.0.0: no Python script is copied; the skills call `q design …`.
 
 use crate::core::plug::{self, Plugin, Run};

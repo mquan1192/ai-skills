@@ -1,10 +1,10 @@
-//! Port of plugins/q-design/skills/diagram/scripts/diagram.py @71763a35b18d (RS-14).
+//! Port of plugins/q-design/skills/diagram/scripts/diagram.py @71763a35b18d.
 //!
 //! One diagram from a small JSON spec: SVG, draw.io or Mermaid. Types: flow, block, sequence, state, er; limits per
 //! diagram 9 nodes / 12 edges. Exit 0 = written / check passed, 1 = the spec or the layout has a problem (nothing
 //! written), 2 = usage (bad option, unreadable spec file, output exists without `--force`).
 //!
-//! Split (RS-14 notes § 4): this file = constants, spec check (`validate`), sizes, `build`, summary / JSON and the
+//! Split: this file = constants, spec check (`validate`), sizes, `build`, summary / JSON and the
 //! command line; `diagram/layout.rs` = layered layout, edge routing, labels, sequence layout, frame and layout
 //! checks; `diagram/render.rs` = SVG, draw.io and Mermaid writers; `diagram/er.rs` = what only type `er` needs;
 //! `diagram/alt.rs` = the diagram in words (title and description).
@@ -528,7 +528,7 @@ fn read_spec(path: &str) -> Result<(Option<Value>, Vec<Problem>), std::io::Error
     }
 }
 
-/// serde_json wording -> the `json.JSONDecodeError` wording the script printed (RS-14 CHOICE-9).
+/// serde_json wording -> the `json.JSONDecodeError` wording the script printed.
 fn python_json_message(m: &str) -> String {
     let t = m.trim_end();
     if t.starts_with("expected value") || t.starts_with("expected ident") || t.starts_with("EOF while parsing a value") {

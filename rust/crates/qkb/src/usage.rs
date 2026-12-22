@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/usage.py @c15ea02621ad (RS-09).
+//! Port of plugins/q-kb/engine/scripts/usage.py @c15ea02621ad.
 //!
 //! Optional usage log: one JSON line per search / query / explore / related / impact call, so that the routing and the
 //! misses can be reviewed later. Off unless the configuration names a folder:
@@ -65,7 +65,7 @@ pub fn record(root: &Path, cfg: &Cfg, call: &Call, result: &Row, ms: f64) -> boo
         std::fs::create_dir_all(&folder)?;
         let line = pyjson::dumps(&Value::Object(entry(cfg, call, result, ms)), Opts::utf8());
         let file = folder.join(format!("{}.jsonl", Clock::system().today_iso()));
-        fs::append_text_native(&file, &format!("{line}\n"))?; // C-EOL-3
+        fs::append_text_native(&file, &format!("{line}\n"))?; // Python wrote this file in text mode
         Ok(true)
     };
     write().unwrap_or(false)

@@ -1,12 +1,12 @@
-//! `q`: the one Q Kit command (03-commands.md § 1–2). Reads argv, picks the crate by the first word, calls its
-//! `dispatch`, flushes `qlib::out`, exits. No logic of its own (04-crate-contracts.md § 3). Written by RS-04.
+//! `q`: the one Q Kit command. Reads argv, picks the crate by the first word, calls its
+//! `dispatch`, flushes `qlib::out`, exits. No logic of its own.
 #![forbid(unsafe_code)]
 
 use qlib::out;
 
 type Dispatch = fn(&[String]) -> i32;
 
-/// Group word -> crate. The group word is passed on to `dispatch` (RS-04 CHOICE-3).
+/// Group word -> crate. The group word is passed on to `dispatch`.
 const GROUPS: &[(&str, Dispatch, &str)] = &[
     ("hook", qhook::dispatch, "run a hook; no name = the router (reads the hook JSON on stdin)"),
     ("auto", qhook::dispatch, "router items on / off / status"),
@@ -80,7 +80,7 @@ mod tests {
         assert_eq!((o, c), (format!("q {}\n", qlib::VERSION), 0));
         let (_, e, c) = out::capture(|| run(&[]));
         assert!(e.contains("usage: q") && c == 2);
-        // A refusal of a group is one line and exit 1 (04-crate-contracts § 3), whether the command is built or not.
+        // A refusal of a group is one line and exit 1, whether the command is built or not.
         let (o, e, c) = out::capture(|| run(&s(&["flow", "no-such-command"])));
         assert!((o + &e).starts_with("REFUSED: ") && c == 1);
         let (_, _, c) = out::capture(|| run(&s(&["nogroup"])));

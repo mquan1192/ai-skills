@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/migrate.py @77b50b277a57 (RS-09).
+//! Port of plugins/q-kb/engine/scripts/migrate.py @77b50b277a57.
 //!
 //! Index schema upgrade: backup -> keep proposals / reviews / history -> rebuild the rest from the sources -> verify. The
 //! index is derived data except those three tables, so the upgrade rebuilds instead of altering columns. Rollback = copy

@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/setup/install.py @af8e53e2a63f (RS-06): the q-kb data of a project (`kb.config.json`,
+//! Port of plugins/q-kb/setup/install.py @af8e53e2a63f: the q-kb data of a project (`kb.config.json`,
 //! `.qkb/`), its page templates and, for a folder install, its skills and hooks. It never touches `kb/`.
 //!
 //! 4.0.0 (Rust): the engine is `q kb`, so no script, library or string table is copied and `qkb_command` is `q kb`.

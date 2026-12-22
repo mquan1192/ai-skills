@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/semantic.py @f867ab05ce1b (RS-09).
+//! Port of plugins/q-kb/engine/scripts/semantic.py @f867ab05ce1b.
 //!
 //! Inferred relationships reviewed by a person. Never calls a model or the network.
 

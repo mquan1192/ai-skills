@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/parsers.py @538e04d14af9 (RS-09).
+//! Port of plugins/q-kb/engine/scripts/parsers.py @538e04d14af9.
 //!
 //! Parser interface: one module per language, one function each. Parsers are pure functions of the text: they never read
 //! other files, never infer calls and never guess a target; candidates are checked against the index by the caller.

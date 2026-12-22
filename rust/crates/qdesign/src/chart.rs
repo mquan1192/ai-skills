@@ -1,9 +1,9 @@
-//! Port of plugins/q-design/skills/chart/scripts/chart.py @12b54e4d3b0e (RS-14).
+//! Port of plugins/q-design/skills/chart/scripts/chart.py @12b54e4d3b0e.
 //!
 //! One chart from a CSV file: static SVG (bar, line, stacked, compare, kpi, pie, gantt), drawn by `svg_chart` (the Python
-//! script loaded `svg_chart.py` of the print skill). The native Excel chart path (openpyxl) is cut (CHOICE-5 of the
-//! plan, `03-commands-table.md`): an `.xlsx` request behaves as the Python script did on a machine without
-//! openpyxl. Pie, donut and Gantt are SVG here (DE-12). Excel data files are not read: save the sheet as CSV.
+//! script loaded `svg_chart.py` of the print skill). The native Excel chart path (openpyxl) is cut:
+//! an `.xlsx` request behaves as the Python script did on a machine without
+//! openpyxl. Pie, donut and Gantt are SVG here. Excel data files are not read: save the sheet as CSV.
 //! Exit: 0 = written, 1 = input error, 2 = usage.
 
 use crate::svg_chart::gantt::Task;

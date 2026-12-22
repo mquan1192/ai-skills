@@ -1,7 +1,7 @@
-//! Port of plugins/q-write/skills/glossary/scripts/glossary_check.py @769d0da50477 (RS-11).
+//! Port of plugins/q-write/skills/glossary/scripts/glossary_check.py @769d0da50477.
 //!
 //! Check a glossary file, check a translation against it, list candidate terms. Read only; nothing is sent or
-//! written. Sub-commands `lint` (G01…G07), `apply` (A01, A02; A03 is new, WR-12), `extract`.
+//! written. Sub-commands `lint` (G01…G07), `apply` (A01, A02; A03 is new), `extract`.
 //! Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = usage error.
 
 use qlib::args::{self, Opt, Pos, Spec};
@@ -427,7 +427,7 @@ fn count(folded: &str, term: &str) -> Result<usize, QErr> {
     Ok(r.findall(folded).len())
 }
 
-/// A03 (WR-12): the term is in the source at least this often ...
+/// A03: the term is in the source at least this often ...
 const MANY: usize = 3;
 
 /// ... and the target has fewer than half as many. A first guess, not measured on real texts. `None`: no gap.

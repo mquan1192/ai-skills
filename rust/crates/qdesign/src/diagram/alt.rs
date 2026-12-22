@@ -1,4 +1,4 @@
-//! The diagram in words (DE-08): `<title>` / `<desc>` of the SVG, `accTitle` / `accDescr` of Mermaid. Written in the
+//! The diagram in words: `<title>` / `<desc>` of the SVG, `accTitle` / `accDescr` of Mermaid. Written in the
 //! language of the diagram, for a reader who does not see the drawing.
 
 use super::er::Card;

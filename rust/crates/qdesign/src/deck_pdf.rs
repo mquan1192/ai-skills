@@ -1,4 +1,4 @@
-//! Port of plugins/q-design/skills/deck/scripts/deck_pdf.py (RS-13).
+//! Port of plugins/q-design/skills/deck/scripts/deck_pdf.py.
 //!
 //! Measures every slide of a 16:9 HTML deck in a browser already installed (rule D20), prints the deck to PDF and
 //! checks the PDF. Exit code: 0 = PDF written (or dry run) and no FAIL, 1 = at least one FAIL or printing failed,

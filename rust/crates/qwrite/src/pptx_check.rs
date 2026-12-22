@@ -1,4 +1,4 @@
-//! Port of plugins/q-write/skills/edit/scripts/pptx_check.py @8ee4aaa299e4 (RS-11).
+//! Port of plugins/q-write/skills/edit/scripts/pptx_check.py @8ee4aaa299e4.
 //!
 //! Check a translated PowerPoint file against its source, or (`--text`) the text of one deck on its own. Read only:
 //! writes a file only with `--full`. Only what is written on each run is read in the first form: a font or language
@@ -1013,7 +1013,7 @@ fn check_text_deck<'a>(path: &str, a: &TextArgs<'a>) -> Result<(Report, Info<'a>
 }
 
 /// One text shape. Footer, date and slide-number placeholders are judged like any shape, as the Python code does
-/// (its `role == "footer"` never holds; NOTES-RS-11 CHOICE-16).
+/// (its `role == "footer"` never holds).
 fn check_shape(
     rep: &mut Report,
     n: usize,

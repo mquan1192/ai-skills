@@ -1,4 +1,4 @@
-//! Port of plugins/q-lab/skills/pack/scripts/pack_plugin.py @c8af58d4bf9f (RS-15).
+//! Port of plugins/q-lab/skills/pack/scripts/pack_plugin.py @c8af58d4bf9f.
 //!
 //! `build PLUGIN_DIR`: check P1–P5, then build one reproducible zip with `SHA256SUMS.txt`; `verify ZIP`: read the zip
 //! only and run V1–V6. Nothing is installed, uploaded or sent.
@@ -311,7 +311,7 @@ fn build_zip(files: &[(String, PathBuf)], top: &str) -> Result<Vec<u8>, QErr> {
 }
 
 /// Python writes `create_system = 3` (Unix) and `external_attr = 0o644 << 16` for every member; the `zip` crate writes the
-/// host system and adds the regular-file bit. Both fields sit in the central directory, so they are set there (CHOICE-2).
+/// host system and adds the regular-file bit. Both fields sit in the central directory, so they are set there.
 fn patch_central_directory(b: &mut [u8]) {
     const EOCD: [u8; 4] = *b"PK\x05\x06";
     const CENTRAL: [u8; 4] = *b"PK\x01\x02";

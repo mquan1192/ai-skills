@@ -1,6 +1,6 @@
-//! Port of shared/aiskills/auto_chain.py @394ee55a5e1b (RS-05): the 10-step design chain of the router. Called once per
+//! Port of shared/aiskills/auto_chain.py @394ee55a5e1b: the 10-step design chain of the router. Called once per
 //! hook event by `router::decide`; keeps its state in the session entry ("chain": flags, done steps, idle count) and
-//! gives at most one line in place of the line of items 3-6. Steps and texts: `data/auto.chain.json` (Q-8).
+//! gives at most one line in place of the line of items 3-6. Steps and texts: `data/auto.chain.json`.
 
 use crate::router::{self, Ctx, Effective, jget, strs, sub_map};
 use qlib::pyjson::{self, Map, Value};

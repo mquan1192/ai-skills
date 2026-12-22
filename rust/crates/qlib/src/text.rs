@@ -1,10 +1,10 @@
-//! Python `str` behaviour on Rust strings (C-STR-1…11, C-EOL-7). Source: `str` methods, `repr`, `unicodedata`.
+//! Python `str` behaviour on Rust strings. Source: `str` methods, `repr`, `unicodedata`.
 //! Lengths, indexes and columns count code points, as Python does.
 
 use crate::text_tables::{CASEFOLD, NONPRINT, WIDE};
 use unicode_normalization::UnicodeNormalization;
 
-/// `len(s)`: code points (C-STR-1).
+/// `len(s)`: code points.
 pub fn len(s: &str) -> usize {
     s.chars().count()
 }
@@ -14,7 +14,7 @@ fn byte_at(s: &str, i: usize) -> usize {
     s.char_indices().nth(i).map_or(s.len(), |(b, _)| b)
 }
 
-/// `s[start:end]` with Python's clamping and negative indexes (C-STR-1). `None` end = to the end.
+/// `s[start:end]` with Python's clamping and negative indexes. `None` end = to the end.
 pub fn slice(s: &str, start: isize, end: Option<isize>) -> &str {
     let n = len(s) as isize;
     let fix = |i: isize| -> usize { (if i < 0 { (n + i).max(0) } else { i.min(n) }) as usize };
@@ -32,12 +32,12 @@ pub fn char_col(s: &str, byte: usize) -> usize {
     s.get(..byte.min(s.len())).map_or_else(|| s.char_indices().take_while(|(b, _)| *b < byte).count(), len)
 }
 
-/// `str.isspace` for one character: Rust whitespace plus `\x1c`…`\x1f` (C-STR-2, Measured).
+/// `str.isspace` for one character: Rust whitespace plus `\x1c`…`\x1f` (Measured).
 pub fn is_space(c: char) -> bool {
     c.is_whitespace() || ('\x1c'..='\x1f').contains(&c)
 }
 
-/// `s.strip()` (C-STR-2).
+/// `s.strip()`.
 pub fn strip(s: &str) -> &str {
     s.trim_matches(is_space)
 }
@@ -52,17 +52,17 @@ pub fn rstrip(s: &str) -> &str {
     s.trim_end_matches(is_space)
 }
 
-/// `s.split()` without arguments (C-STR-2).
+/// `s.split()` without arguments.
 pub fn split_ws(s: &str) -> Vec<&str> {
     s.split(is_space).filter(|w| !w.is_empty()).collect()
 }
 
-/// Line breaks of `str.splitlines` (C-EOL-7).
+/// Line breaks of `str.splitlines`.
 fn is_line_break(c: char) -> bool {
     matches!(c, '\n' | '\r' | '\x0b' | '\x0c' | '\x1c' | '\x1d' | '\x1e' | '\u{85}' | '\u{2028}' | '\u{2029}')
 }
 
-/// `s.splitlines(keepends)` (C-EOL-7). Never `str::lines`.
+/// `s.splitlines(keepends)`. Never `str::lines`.
 pub fn splitlines(s: &str, keepends: bool) -> Vec<&str> {
     let mut out = Vec::new();
     let mut start = 0;
@@ -85,7 +85,7 @@ pub fn splitlines(s: &str, keepends: bool) -> Vec<&str> {
     out
 }
 
-/// `s.casefold()` (C-STR-3): per-character lower case, except the 297 code points of Python's table.
+/// `s.casefold()`: per-character lower case, except the 297 code points of Python's table.
 pub fn casefold(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
@@ -116,7 +116,7 @@ pub fn is_printable(c: char) -> bool {
     !in_ranges(NONPRINT, c)
 }
 
-/// `repr(s)` (C-STR-5).
+/// `repr(s)`.
 pub fn repr(s: &str) -> String {
     let quote = if s.contains('\'') && !s.contains('"') { '"' } else { '\'' };
     let mut out = String::with_capacity(s.len() + 2);
@@ -176,7 +176,7 @@ fn digit(c: char) -> Option<u32> {
     }
 }
 
-/// `int(s)` (C-STR-7): outer spaces, sign, ASCII and fullwidth digits, `_` between digits. `None` = ValueError.
+/// `int(s)`: outer spaces, sign, ASCII and fullwidth digits, `_` between digits. `None` = ValueError.
 /// Digits of other scripts are refused (a case that shows one becomes an exception line).
 pub fn py_int(s: &str) -> Option<i64> {
     let t = strip(s);
@@ -196,7 +196,7 @@ pub fn py_int(s: &str) -> Option<i64> {
     Some(if neg { -v } else { v })
 }
 
-/// `float(s)` (C-STR-8): Rust's parser (accepts `nan`, `inf`, `.5`, `5.`) plus outer spaces and `_`.
+/// `float(s)`: Rust's parser (accepts `nan`, `inf`, `.5`, `5.`) plus outer spaces and `_`.
 pub fn py_float(s: &str) -> Option<f64> {
     let t = strip(s);
     let body = drop_underscores(t, |c| c.is_ascii_digit())?;
@@ -204,7 +204,7 @@ pub fn py_float(s: &str) -> Option<f64> {
     ascii.parse::<f64>().ok()
 }
 
-/// `repr(x)` of a float (C-JSON-4, C-STR-9): shortest round-trip digits, `.0` when integral, exponent form
+/// `repr(x)` of a float: shortest round-trip digits, `.0` when integral, exponent form
 /// outside 1e-4 ≤ |x| < 1e16. `inf`, `-inf`, `nan` as Python prints them in text.
 pub fn py_str_f64(x: f64) -> String {
     if x.is_nan() {
@@ -249,12 +249,12 @@ pub(crate) fn float_repr(x: f64) -> String {
     format!("{sign}{body}")
 }
 
-/// `str(b)` of a bool (C-STR-9).
+/// `str(b)` of a bool.
 pub fn py_bool(b: bool) -> &'static str {
     if b { "True" } else { "False" }
 }
 
-/// `unicodedata.normalize("NFC", s)` (C-STR-11).
+/// `unicodedata.normalize("NFC", s)`.
 pub fn nfc(s: &str) -> String {
     s.nfc().collect()
 }
@@ -279,7 +279,7 @@ pub fn combining(c: char) -> u8 {
     unicode_normalization::char::canonical_combining_class(c)
 }
 
-/// `unicodedata.east_asian_width(c) in ("W", "F")`, the only use in the tree (C-STR-11; Python tables).
+/// `unicodedata.east_asian_width(c) in ("W", "F")`, the only use in the tree (Python tables).
 pub fn east_asian_wide(c: char) -> bool {
     in_ranges(WIDE, c)
 }
@@ -339,7 +339,7 @@ mod tests {
         assert_eq!(py_int("+5"), Some(5));
         assert_eq!(py_int("1__0"), None);
         assert_eq!(py_int("_1"), None);
-        assert_eq!(py_int("٣"), None); // other script: refused (C-STR-7)
+        assert_eq!(py_int("٣"), None); // other script: refused
         assert_eq!(py_float(" 1_0.5 "), Some(10.5));
         assert_eq!(py_float(".5"), Some(0.5));
         assert!(py_float("nan").is_some_and(f64::is_nan));

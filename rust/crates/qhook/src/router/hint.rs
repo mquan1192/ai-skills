@@ -1,4 +1,4 @@
-//! Item 10 `plugin-hint` (docs/03-commands.md § 6): the project holds a manifest file of a plugin that is not on; say so
+//! Item 10 `plugin-hint`: the project holds a manifest file of a plugin that is not on; say so
 //! once per session and plugin, with the one command that turns it on. New in 4.0.0, no Python source.
 //!
 //! The table "manifest file -> plugin", the commands and the line texts are data (`plugin-hint` and `lines` in
@@ -265,7 +265,7 @@ mod tests {
         assert!(line.contains("q-stack") && line.contains("*.tf"), "{line}");
     }
 
-    /// `q-code` is a default plugin: its languages are item 11, not rows here (RS-18-design § 6).
+    /// `q-code` is a default plugin: its languages are item 11, not rows here.
     #[test]
     fn shipped_rows_name_optional_plugins() {
         let rows = jget(rules(), &[KEY, "rows"]).as_array().unwrap();

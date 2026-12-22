@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/scripts/cardflow/tasks.py @2ae219f595d4 (RS-08).
+//! Port of plugins/q-flow/scripts/cardflow/tasks.py @2ae219f595d4.
 //!
 //! The task protocol of mode multi: several sessions, no fixed roles. `q flow task <command> [args]`.
 //!
@@ -280,7 +280,7 @@ pub fn norm_path(t: &str) -> Result<String, QErr> {
         return refuse("an empty path in --write-set / --file.");
     }
     if WILDCARD.get().is_some_and(|r| r.is_match(&raw)) {
-        return refuse(format!("'{t}': no wildcards in a write set; list the paths or folders (DESIGN CHOICE-2)."));
+        return refuse(format!("'{t}': no wildcards in a write set; list the paths or folders."));
     }
     if is(&DRIVE, &raw) || parts.iter().any(|x| matches!(*x, ".." | "")) {
         return refuse(format!("'{t}' must be a plain path relative to the project root."));

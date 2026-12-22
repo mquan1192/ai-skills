@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/scripts/cardflow/preload.py @442dfc530803 (RS-07).
+//! Port of plugins/q-flow/scripts/cardflow/preload.py @442dfc530803.
 //!
 //! `q flow preload`: how much text the project makes Claude Code load at the start of every turn.
 //!

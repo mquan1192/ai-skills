@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/scripts/cardflow/autonomy.py @02777712dcef (RS-08).
+//! Port of plugins/q-flow/scripts/cardflow/autonomy.py @02777712dcef.
 //!
 //! `q flow autonomy`: may the session go on alone, or must it ask the project owner first? Read only.
 //!

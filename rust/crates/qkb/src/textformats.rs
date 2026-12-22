@@ -1,4 +1,4 @@
-//! Port of plugins/q-kb/engine/scripts/textformats.py @037655d1df75 (RS-09).
+//! Port of plugins/q-kb/engine/scripts/textformats.py @037655d1df75.
 //!
 //! Other text formats: JSON / YAML / TOML / TXT indexed as text, one section per top-level key. YAML and TOML are not
 //! parsed: top-level keys are found by the shape of their line. JSON is checked by the JSON reader and its top-level keys

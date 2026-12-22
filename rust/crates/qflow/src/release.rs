@@ -1,4 +1,4 @@
-//! Port of plugins/q-flow/scripts/cardflow/release.py @5fdbca13117d (RS-07).
+//! Port of plugins/q-flow/scripts/cardflow/release.py @5fdbca13117d.
 //!
 //! The single release check (release --if-safe, its --dry-run and intake), release itself, intake and the suggested
 //! next step.

@@ -1,4 +1,4 @@
-//! Port of plugins/q-code/skills/debug/scripts/check_report.py @0d65d8c92ca6 (RS-12).
+//! Port of plugins/q-code/skills/debug/scripts/check_report.py @0d65d8c92ca6.
 //!
 //! Shape check of a debug report (rules D01-D03). D02 takes more than the script did: a file without an extension
 //! (`Makefile:12`), and for a cause outside the code a line `Evidence: <command> -> <output>`. Read-only. Exit 0 = no FAIL, 1 = FAIL, 2 = unreadable.

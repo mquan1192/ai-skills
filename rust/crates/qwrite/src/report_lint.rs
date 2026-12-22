@@ -1,4 +1,4 @@
-//! Port of plugins/q-write/skills/report/scripts/report_lint.py @e2ca20fd85dd (RS-11).
+//! Port of plugins/q-write/skills/report/scripts/report_lint.py @e2ca20fd85dd.
 //!
 //! Machine checks for the wording and frame of a report draft (report skill). Rules R01…R10 as in the Python
 //! script. Reads the one file, writes nothing, no network.

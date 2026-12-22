@@ -1,4 +1,4 @@
-# Q-2 (docs/01-qlib.md): no panic in shipped code; tests may unwrap (RS-04 CHOICE-10).
+# No panic in shipped code; tests may unwrap.
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true
 allow-panic-in-tests = true

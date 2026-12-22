@@ -1,4 +1,4 @@
-//! Port of plugins/q-design/skills/print/scripts/svg_chart.py @6bd0300880ab (RS-14).
+//! Port of plugins/q-design/skills/print/scripts/svg_chart.py @6bd0300880ab.
 //!
 //! One static SVG chart for a printed report, from a CSV file. Every plotted value is a cell of the CSV; nothing is
 //! filled or smoothed. Exit code: 0 = written, 1 = input error (file, column, value), 2 = usage error.

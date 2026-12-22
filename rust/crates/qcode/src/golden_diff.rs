@@ -1,4 +1,4 @@
-//! Port of plugins/q-code/skills/port/scripts/golden_diff.py @9a4cd9fe8ac3 (RS-12).
+//! Port of plugins/q-code/skills/port/scripts/golden_diff.py @9a4cd9fe8ac3.
 //!
 //! Runs two commands on the same input files and compares exit code and stdout. Dry run unless `--apply`.
 //! Differs from the script on purpose: the outputs are compared as bytes. The script decoded them with `replace` first,

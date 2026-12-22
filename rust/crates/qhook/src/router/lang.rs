@@ -1,4 +1,4 @@
-//! Item 11 `lang-rules` (RS-18-design § 6): the project holds Rust, Go or C++ code; name the rules command and the skill
+//! Item 11 `lang-rules`: the project holds Rust, Go or C++ code; name the rules command and the skill
 //! once per session and language. New in 4.0.0, no Python source.
 //!
 //! Said at SessionStart when the project root holds the manifest file and no other line goes out, else after the first
