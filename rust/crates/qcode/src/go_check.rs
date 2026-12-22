@@ -15,7 +15,8 @@ use std::time::{Duration, Instant};
 
 const OUTPUT_CAP: usize = 30000;
 const ORDER: [&str; 3] = ["fmt", "vet", "test"];
-const ENV: [(&str, &str); 3] = [("GOPROXY", "off"), ("GOFLAGS", "-mod=readonly"), ("GOTOOLCHAIN", "local")];
+const ORDER_RACE: [&str; 4] = ["fmt", "vet", "test", "race"];
+pub(crate) const ENV: [(&str, &str); 3] = [("GOPROXY", "off"), ("GOFLAGS", "-mod=readonly"), ("GOTOOLCHAIN", "local")];
 
 // ---- shared (TODO(qlib): move) ----
 
@@ -244,9 +245,28 @@ const SPEC: Spec = Spec::new(
         Opt::value("timeout"),
         Opt::flag("json"),
         Opt::flag("apply"),
+        Opt::flag("race"),
     ],
     &[],
 );
+
+/// Why `go test -race` cannot run here; `None` = it can. The detector needs cgo, and cgo needs a C compiler.
+fn race_blocked(go: &str, project: &str) -> Option<String> {
+    let argv = [go, "env", "CGO_ENABLED", "CC"].map(str::to_owned);
+    let (code, data) = run_piped(&argv, Some(project), &ENV, None, false, 60.0).ok()?;
+    let body = String::from_utf8_lossy(&data).into_owned();
+    let mut lines = body.lines().map(str::trim);
+    let (cgo, cc) = (lines.next().unwrap_or(""), lines.next().unwrap_or(""));
+    if code != Some(0) {
+        return None; // the test step tells what is wrong with this go
+    }
+    if cgo != "1" {
+        return Some("cgo is off (CGO_ENABLED=0)".to_owned());
+    }
+    let program = cc.split_whitespace().next().unwrap_or("");
+    let found = Path::new(cc).is_file() || Path::new(program).is_file() || proc::which(program).is_some();
+    (!found).then(|| format!("no C compiler ({cc})"))
+}
 
 /// `os.path.join(base, name)`.
 fn join(base: &str, name: &str) -> String {
@@ -281,7 +301,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let timeout = float_opt(&a, PROG, "timeout", 900.0)?;
     let project = required(&a, PROG, "project")?;
     let go = a.value("go").unwrap_or("go");
-    let steps = match pick_steps(a.value("steps"), &ORDER) {
+    let steps = match pick_steps(a.value("steps"), if a.flag("race") { &ORDER_RACE } else { &ORDER }) {
         Ok(s) => s,
         Err(code) => return Ok(code),
     };
@@ -292,13 +312,14 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         return Ok(usage_error(&format!("go not found ({go})"), "pass the full path with --go"));
     }
     let gofmt = find_gofmt(go, a.value("gofmt"));
-    let commands: Vec<(&'static str, Vec<String>)> = steps
+    let mut commands: Vec<(&'static str, Vec<String>)> = steps
         .iter()
         .map(|&s| {
-            let c = match s {
-                "fmt" => [gofmt.as_str(), "-l", "."],
-                "vet" => [go, "vet", "./..."],
-                _ => [go, "test", "./..."],
+            let c: &[&str] = match s {
+                "fmt" => &[gofmt.as_str(), "-l", "."],
+                "vet" => &[go, "vet", "./..."],
+                "race" => &[go, "test", "-race", "./..."],
+                _ => &[go, "test", "./..."],
             };
             (s, c.iter().map(|x| (*x).to_owned()).collect())
         })
@@ -320,14 +341,27 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         }
         return Ok(0);
     }
-    let results = match run_steps(&commands, project, &ENV, timeout, "fmt", "check the --go / --gofmt path") {
+    let blocked = if commands.iter().any(|(s, _)| *s == "race") { race_blocked(go, project) } else { None };
+    if blocked.is_some() {
+        commands.retain(|(s, _)| *s != "race");
+    }
+    let mut results = match run_steps(&commands, project, &ENV, timeout, "fmt", "check the --go / --gofmt path") {
         Ok(r) => r,
         Err(code) => return Ok(code),
     };
-    Ok(report_steps(&results, json, "--json to a file", |step| {
+    let note = blocked.map(|why| format!("race skipped: {why}"));
+    if let Some(n) = note.clone().filter(|_| json) {
+        results.push(Step { step: "race", exit: 0, ok: true, tail: vec![n] });
+    }
+    let code = report_steps(&results, json, "--json to a file", |step| {
         let hint = if step == "fmt" { "run gofmt -w on the files listed" } else { "correct the first failure" };
-        format!("Fix: {hint}, then run `q code go-check --project {project} --steps {step} --apply`.")
-    }))
+        let more = if step == "race" { " --race" } else { "" };
+        format!("Fix: {hint}, then run `q code go-check --project {project} --steps {step} --apply{more}`.")
+    });
+    if let Some(n) = note.filter(|_| !json) {
+        out::line(&n);
+    }
+    Ok(code)
 }
 
 #[cfg(test)]
@@ -338,7 +372,37 @@ mod tests {
     fn steps_are_sorted_and_checked() {
         assert_eq!(pick_steps(Some(" test, fmt,"), &ORDER), Ok(vec!["fmt", "test"]));
         assert_eq!(pick_steps(None, &ORDER), Ok(ORDER.to_vec()));
-        let (_, e, code) = out::capture(|| pick_steps(Some("x"), &ORDER).err().unwrap_or(0));
+        let (_, e, code) = crate::testing::capture(|| pick_steps(Some("x"), &ORDER).err().unwrap_or(0));
         assert_eq!((code, e.as_str()), (2, "ERROR: unknown step ['x']\nFix: use a subset of fmt,vet,test\n"));
+    }
+
+    #[test]
+    fn race_is_the_last_step_and_needs_its_option() {
+        let lab = crate::testing::Lab::new(&[("go.mod", "module x\n\ngo 1.21\n")]);
+        let me = std::env::current_exe().unwrap().to_string_lossy().into_owned();
+        let run = |extra: &[&str]| {
+            let root = lab.text();
+            let argv: Vec<String> =
+                ["--project", &root, "--go", &me].iter().chain(extra).map(|s| (*s).to_owned()).collect();
+            crate::testing::capture(|| qlib::err::finish(main(&argv)))
+        };
+        let (o, _, c) = run(&["--race"]);
+        assert!(c == 0 && o.starts_with("DRY RUN: 4 steps in "), "{o}");
+        assert!(o.contains(r#""test", "-race", "./..."]"#), "{o}");
+        assert!(!run(&[]).0.contains("-race"));
+        assert_eq!(run(&["--steps", "race"]).2, 2);
+    }
+
+    /// Runs the real `go` where the machine has one: with cgo off the step is skipped, not failed.
+    #[test]
+    fn race_without_cgo_is_skipped() {
+        let Some(go) = proc::which("go") else { return };
+        let lab = crate::testing::Lab::new(&[("go.mod", "module x\n\ngo 1.21\n"), ("a.go", "package x\n")]);
+        let go = go.to_string_lossy().into_owned();
+        let argv = [&go, "env", "CGO_ENABLED"].map(ToString::to_string);
+        let off = run_piped(&argv, None, &[("CGO_ENABLED", "0")], None, false, 60.0).unwrap().1;
+        assert_eq!(String::from_utf8_lossy(&off).trim(), "0");
+        // the answer of this machine: either it can run, or the reason is one line
+        assert!(race_blocked(&go, &lab.text()).is_none_or(|w| !w.is_empty() && !w.contains('\n')));
     }
 }

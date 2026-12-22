@@ -3,7 +3,7 @@
 //!
 //! Items (number = priority, the smallest wins, one line per turn at most): 1 kb-first, 2 debug, 3 writing-prompt,
 //! 4 figure, 5 review, 6 writing-file, 7 code-check, 8 kb-fresh, 9 context, 10 plugin-hint (module `hint`; its project
-//! switch is in `.qkit.json`).
+//! switch is in `.qkit.json`), 11 lang-rules (module `lang`; at session start or after a tool call).
 //! Switches: `~/.claude/qkit.auto.json` and `<project>/.claude/qkit.auto.json` (old name `ai-skills.auto.json` read while
 //! the new file is missing); an item runs only when no scope says false ("off wins").
 //! State: `<claude home>/qkit/state/<hash>.json`, last 50 sessions: item keys, times, session ids, plugin names and turn
@@ -11,6 +11,7 @@
 //! Never blocks a tool, never calls the network, never prints or stores the prompt; any error = no output, exit 0.
 
 mod hint;
+mod lang;
 
 use crate::chain;
 use qlib::args::{self, Opt, Pos, Spec};
@@ -62,7 +63,7 @@ const fn item(n: i64, key: &'static str, plugin: &'static str, needs_kb: bool) -
     Item { n, key, plugin, needs_kb }
 }
 
-const ITEMS: [Item; 10] = [
+const ITEMS: [Item; 11] = [
     item(1, "kb-first", "q-kb", true),
     item(2, "debug", "q-code", false),
     item(3, "writing-prompt", "q-write", false),
@@ -73,6 +74,7 @@ const ITEMS: [Item; 10] = [
     item(8, "kb-fresh", "q-kb", true),
     item(9, "context", "q-flow", false),
     item(10, hint::KEY, "", false), // belongs to no plugin: the router itself
+    item(11, lang::KEY, "q-code", false),
 ];
 
 /// The item keys, in the order of `ITEMS`.
@@ -858,12 +860,14 @@ struct Candidate {
     once: Option<&'static str>,
     /// Plugin named by the plugin-hint line.
     hinted: Option<&'static str>,
+    /// Language named by the lang-rules line.
+    lang: Option<&'static str>,
 }
 
 impl Candidate {
     fn new(key: &'static str, line: &'static str, fields: Vec<(&'static str, String)>) -> Candidate {
         let n = ITEMS.iter().find(|i| i.key == key).map_or(0, |i| i.n);
-        Candidate { key, n, line, fields, swap: String::new(), once: None, hinted: None }
+        Candidate { key, n, line, fields, swap: String::new(), once: None, hinted: None, lang: None }
     }
 
     fn text(&self, lang: &str) -> String {
@@ -1032,6 +1036,14 @@ fn candidates(ctx: &Ctx<'_>, eff: &Effective, entry: &Obj) -> Vec<Candidate> {
             out.push(Candidate::new("code-check", "code-check", vec![]));
         }
     }
+    // once per session and language, so the "once per turn" rule of `ready` does not hold a second language back
+    if after
+        && (tool == "Read" || EDIT_TOOLS.contains(&tool))
+        && item_ready(lang::KEY, eff, ctx.present, project)
+        && let Some(l) = lang::of_file(project, &rel_inside(project, tool_path(data), None), entry)
+    {
+        out.push(lang::candidate(l));
+    }
     out
 }
 
@@ -1093,6 +1105,8 @@ struct Effect {
     best: Option<(&'static str, Option<&'static str>)>,
     /// Plugin named by the line that is printed.
     hinted: Option<&'static str>,
+    /// Language named by the line that is printed.
+    lang: Option<&'static str>,
     clear: Vec<&'static str>,
     chain: Option<chain::ChainFx>,
     turn: i64,
@@ -1116,6 +1130,9 @@ impl Effect {
         }
         if let Some(plugin) = self.hinted {
             hint::record(e, [plugin]);
+        }
+        if let Some(lang) = self.lang {
+            lang::record(e, lang);
         }
         if let Some(p) = e.get_mut("pending").and_then(Value::as_object_mut) {
             for key in &self.clear {
@@ -1164,6 +1181,16 @@ fn decide(data: &Obj, event: &str, caller: &str, project: &Path, store: &Store, 
             (true, false) => fit(&format!("[qkit] {mark}")),
             (false, false) => fit(&format!("{line} · {mark}")),
         };
+        if line.is_empty()
+            && item_ready(lang::KEY, eff, &present, project)
+            && let Some(l) = lang::of_root(project, &entry)
+        {
+            let c = lang::candidate(l);
+            let turn = int_of(entry.get("turn"));
+            let best = Some((c.key, None));
+            let fx = Effect { best, hinted: None, lang: c.lang, clear: vec![], chain: None, turn, stamp };
+            return (fit(&c.text(&lang)), Some(fx));
+        }
         return (line, None);
     }
     if event == "UserPromptSubmit" {
@@ -1191,17 +1218,18 @@ fn decide(data: &Obj, event: &str, caller: &str, project: &Path, store: &Store, 
     let clear = cleared(&ctx);
     let best = found.iter().min_by_key(|c| c.n);
     let turn = int_of(entry.get("turn"));
-    // the plugin hint never holds a design-chain line back
-    let best_n = best.filter(|b| b.key != hint::KEY).map_or(0, |b| b.n);
+    // the plugin and the language hint never hold a design-chain line back
+    let best_n = best.filter(|b| ![hint::KEY, lang::KEY].contains(&b.key)).map_or(0, |b| b.n);
     let (chain_line, chain) = chain::turn(&ctx, &entry, eff, &lang, best_n, turn);
     if best.is_none() && chain.is_none() {
-        let fx = (!clear.is_empty()).then_some(Effect { best: None, hinted: None, clear, chain: None, turn, stamp });
+        let fx = (!clear.is_empty()).then_some(Effect { best: None, hinted: None, lang: None, clear, chain: None, turn, stamp });
         return (String::new(), fx);
     }
-    // a chain line takes the place of the reminder: the plugin was not named then
-    let hinted = best.and_then(|b| b.hinted).filter(|_| chain_line.is_none());
+    // a chain line takes the place of the reminder: the plugin or the language was not named then
+    let named = best.filter(|_| chain_line.is_none());
+    let (hinted, spoken) = (named.and_then(|b| b.hinted), named.and_then(|b| b.lang));
     let line = chain_line.unwrap_or_else(|| best.map_or_else(String::new, |b| fit(&b.text(&lang))));
-    (line, Some(Effect { best: best.map(|b| (b.key, b.once)), hinted, clear, chain, turn, stamp }))
+    (line, Some(Effect { best: best.map(|b| (b.key, b.once)), hinted, lang: spoken, clear, chain, turn, stamp }))
 }
 
 /// The line to print (or '') for one hook input; the line is already recorded in the state file.
