@@ -5,15 +5,18 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ## [4.0.0] - 2026-12-18
 
 ### Added
-- Rule packs for Rust, Go and C++ in `shared/rules/` of the repository: `rust.rules.tsv` (77 rules), `go.rules.tsv` (25), `cpp.rules.tsv` (36). One rule has a code (`RUST-ERR-01`, `GO-CONC-02`, `CPP-LIFE-05`), a level (`critical`, `high`, `medium`), the lowest language version it needs, a status (`stable` or `beta`), one sentence and a machine check (a clippy, rustc, `go vet` or clang-tidy name, a scan pattern, or `read`). A project rule wins over a pack rule.
+- Rule packs for Rust, Go and C++ in `shared/rules/` of the repository: `rust.rules.tsv` (77 rules), `go.rules.tsv` (35), `cpp.rules.tsv` (39). One rule has a code (`RUST-ERR-01`, `GO-CONC-02`, `CPP-LIFE-05`), a level (`critical`, `high`, `medium`), the lowest language version it needs, a status (`stable` or `beta`), one sentence and a machine check (a clippy, rustc, `go vet` or clang-tidy name, a scan pattern, or `read`). A project rule wins over a pack rule.
 - Scan patterns with a bad and a good sample each: `unsafe` with no `// SAFETY:` line and `unwrap()` outside tests (Rust), a `go` statement with no owner in sight (Go), bare `new` / `delete` (C++).
 - New typed skill `cpp` with the topic files `cpp-core.md`, `cpp-lifetime.md`, `cpp-concurrency.md`, `cpp-perf.md`, and 24 trigger cases (`evals/cpp.triggers.json`). The skill count of the plugin rises by one; `cpp` is called by command, so the always-loaded descriptions do not grow.
+- New skill `rattle` (beta, typed): machine check, pinned commit, a route that needs AnTT only, and a table of what was proved and what was not.
+- Skill `rust`: a topic file per subject (ownership, errors, async, unsafe, API, Cargo, performance, tests, WebAssembly, embedded and others), lint settings in `assets/`, and five digests of public Rust guides in `references/guides/`. The skill `port` works from any source language and has its own checklist.
 - Skill `go`: three topic files (`go-core.md`, `go-concurrency.md`, `go-perf.md`) and a table "task → group → topic file".
 - Skill `perf`: `references/perf-lowlevel.md`.
 - Beta topic files, text only and not verified: `cpp-qt.md`, `cpp-embedded.md`, `cpp-gpu.md`. Each starts with its beta line; a beta rule gives suggestions only.
 
 ### Changed
 - Bundle version 4.0.0.
+- Claude may open the skill `rust` by itself; it was typed only in 3.x. The limit on always-loaded descriptions of the whole set rises from 5,000 to 5,200 characters.
 - Skills `change` and `debug`: a three-row routing table (`.rs`, `.go`, C++ file → `q code lang-detect`, then `q code rules <lang> --group …`).
 - `THIRD-PARTY-NOTICES.md`: the plugin now holds copied and adapted third-party text (BeautifulRust, MIT); its notice is reproduced.
 - `hooks/hooks.json`: the `SessionStart` command `--register` is gone; the `q-core` router reads the enabled plugins itself.

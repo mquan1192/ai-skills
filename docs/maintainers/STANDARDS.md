@@ -75,6 +75,7 @@ The same list is `readme.icons` in `tools/budget.json`; a test keeps the two equ
 ### Writing a description
 
 - Say when to use the skill, not how it works. Never summarise the steps: an agent that reads a summary of the procedure follows the summary instead of reading the skill.
+- Every description has a "when" clause ("use when …"), with the same content in the VI and the EN part.
 - Main key words first, in each language part.
 - One sentence that excludes the task most easily confused with this skill ("Not for …").
 - A skill only the user calls (`disable-model-invocation: true`) still has a description for the `/` menu, but Claude Code does not load it into the session. Keep it short; it does not count in the always-on budget.
@@ -83,7 +84,12 @@ The same list is `readme.icons` in `tools/budget.json`; a test keeps the two equ
 
 `tools/budget.json` sets the budget; `tools/budget_check.py` checks it (part of `check.py`). Over budget: shorten the text. Raising the budget needs the owner.
 
-- Always-on descriptions: at most 4,000 characters for the whole bundle, 1,800 per plugin. Only skills the model may call count; a skill with `disable-model-invocation: true` is left out, because Claude Code does not load its description (checked with `/context` on 2026-12-07: a session with `--plugin-dir plugins/q-kb` listed `kb-engine` and `kb-search` only (2.2 names)).
+- Always-on descriptions: at most 5,200 characters for the whole bundle, 1,800 per plugin. Only skills the model may call count; a skill with `disable-model-invocation: true` is left out, because Claude Code does not load its description (checked with `/context` on 2026-12-07: a session with `--plugin-dir plugins/q-kb` listed `kb-engine` and `kb-search` only (2.2 names)).
+- Why there is a limit, from the Claude Code documentation (page `skills`, read 2026-12-22):
+  - The platform lists skill descriptions within 1% of the context window (setting `skillListingBudgetFraction`).
+  - `description` + `when_to_use` of one skill is cut at 1,536 characters.
+  - Over the budget, the platform drops whole descriptions, least-used skills first.
+  - 5,200 is the kit's own cap: it leaves room for the user's other plugins.
 - Size of the bundle: at most 14 plugins and 70 skills (`size` in `budget.json`, manual skills included). At the cap, a new skill replaces or merges an existing one.
 
 ## Accepting a new skill
@@ -135,6 +141,12 @@ bash "${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh" <script.py>
 - The wrapper starts Python as `python -I -S -B -X utf8`.
 - A hook always exits 0. A hook never blocks a session unless the owner agreed.
 - Standard library only. No network call.
+
+A reminder line that a hook prints:
+
+- State a fact and name the tool; do not give an order.
+- For a typed-only skill, name the command Claude can run, or say the user can type it.
+- One line, at most 200 characters.
 
 ## Engine permissions
 

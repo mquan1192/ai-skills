@@ -26,7 +26,7 @@ One Python installer for Windows and Linux; the `q-flow` skills `team` and `lead
 | `q-flow` | Optional, paid: `scripts/agents/ma_run.py` `plan` / `estimate` / `run` sends one task to one Claude Managed Agents session (beta API). `run` refuses without `api.enabled`, the key variable, an approved amount at least the estimate, and within `api.max_sessions` / `api.max_session_hours`; the session gets a spending limit equal to the approved amount; every output is masked. No real run yet. Guide: [docs/guide/api-managed-agents.md](docs/guide/api-managed-agents.md) |
 | `q-flow` | CI template `templates/ci/qkit-check.yml.example` (copying it into `.github/workflows/` is the repository owner's step), `flow.py ci-check` (secret scan + `gate.tests`, writes nothing), `flow.py repo-check` (read-only `gh api` GET: auto-merge, branch deletion, rulesets, required checks). Guide: [docs/guide/ci.md](docs/guide/ci.md) |
 | `q-core` | Doctor: 9 new groups `team-old`, `schema`, `env`, `models`, `tasks`, `runtime`, `bash`, `mkt-path`, `qkb-cmd` (WARN only). The router reads the project's `.writing-style/style.config.json` (K-9) |
-| `q-code` | New typed skill `cpp`; topic files for `go`, `cpp`, `perf`; rule packs `shared/rules/` for Rust (77 rules), Go (25) and C++ (36) with scan patterns and samples; `change` and `debug` name the pack for the file type. Details: [`q-code`](plugins/q-code/CHANGELOG.md) |
+| `q-code` | New typed skills `cpp` and `rattle` (beta); `rust` rewritten with topic files, and Claude may open it by itself; topic files for `go`, `cpp`, `perf`; rule packs `shared/rules/` for Rust (77 rules), Go (35) and C++ (39) with scan patterns and samples; `change` and `debug` name the pack for the file type. Details: [`q-code`](plugins/q-code/CHANGELOG.md) |
 | `q-review` | `code`: third axis L, language rules for Rust, Go and C++; settings key `lang_rules`. Until the `q code` commands ship, the report says "axis L: not reviewed" |
 | `q-lang`, `q-stack` | Two new optional plugins, **beta: not verified**, off by default, typed only: nine languages ([`q-lang`](plugins/q-lang/README.en.md)) and six families of frameworks and platforms ([`q-stack`](plugins/q-stack/README.en.md)) |
 | Tools | `tools/sample-project/`: a sample project with fake data, schema 3 configuration, task `SAMPLE-1` and one real check for `ci-check`. `tools/strings_check.py`: every `.t("<key>")` a script asks for exists in the vi and en tables (K-10, repository side) |
@@ -41,8 +41,8 @@ One Python installer for Windows and Linux; the `q-flow` skills `team` and `lead
 | `q-design` | `print`, `deck`: rule P08 measures text that runs out of the page or of its clip box on the PDF itself; five scripts name a missing parameter on stdout and stderr. Limits: P08 sees where a text run starts, not its width; lines that Edge does not write into the PDF cannot be seen (D20 on the HTML stays). `SKILL.md` unchanged |
 | `q-review` | `design`, `doc`: checklist part "Checked against the source"; `check_report.py` rules R11 / DC11 for a wording finding without the replacement sentence |
 | Tools | `tools/check.py` writes the full log to a file and prints the verdict with the name of every failing case |
-| Budget | `tools/budget.json`: at most 14 plugins and 70 skills (3.x: 12 and 50; owner decision). The limit of 5,000 characters of always-loaded descriptions is unchanged |
-| Whole set | 13 plugins, 64 skills (3.1.0: 11 and 49) |
+| Budget | `tools/budget.json`: at most 14 plugins and 70 skills (3.x: 12 and 50; owner decision). Always-loaded descriptions: at most 5,200 characters for the whole set (3.x: 5,000; owner approval), 1,800 per plugin as before |
+| Whole set | 13 plugins, 65 skills (3.1.0: 11 and 49) |
 
 ### Fixed
 

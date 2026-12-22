@@ -10,10 +10,10 @@ Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập c
 
 | Mục | Nội dung |
 |---|---|
-| Làm gì | Cho Claude tám quy trình làm code, phần lớn có script kiểm: tìm nguyên nhân lỗi, sửa nhỏ nhất, đo trước khi tối ưu, luật làm việc Rust / Go / C++, chuyển code sang ngôn ngữ khác, script cho việc lặp lại |
+| Làm gì | Cho Claude chín quy trình làm code, phần lớn có script kiểm: tìm nguyên nhân lỗi, sửa nhỏ nhất, đo trước khi tối ưu, luật làm việc Rust / Go / C++, chuyển code sang ngôn ngữ khác, script cho việc lặp lại |
 | Hợp khi | Test hỏng chưa rõ vì sao; sửa theo ticket; code chậm; dự án Rust / Go / C++; chuyển module sang ngôn ngữ khác. Có git hay không |
 | Không hợp khi | Soát một thay đổi đã xong (`q-review` hoặc `/code-review`); đơn giản hóa code (`/simplify`); soát bảo mật (`/security-review`) |
-| Tự chạy khi | `debug`, `change` khi yêu cầu khớp mô tả; router `q-core` nhắc `/q-code:debug` khi lệnh test / build vừa lỗi và `/q-code:change` khi vừa sửa code mà chưa chạy test |
+| Tự chạy khi | `debug`, `change`, `rust` khi yêu cầu khớp mô tả; router `q-core` nhắc `/q-code:debug` khi lệnh test / build vừa lỗi và `/q-code:change` khi vừa sửa code mà chưa chạy test |
 | Ghi vào đâu | Chỉ code bạn nhờ sửa; file script (`script`), kết quả đo (`bench.py --out`), báo cáo so sánh (`golden_diff.py --report`) đều là file mới |
 | Cần gì | Claude Code, Python 3.8 trở lên (chỉ thư viện chuẩn); `cargo` cho `rust`, `go` cho `go` (dùng bản đã cài, không tải gì) |
 
@@ -22,10 +22,11 @@ Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập c
 | 🐞 `debug` | `/q-code:debug test_total sai khi giỏ hàng trống` | Nguyên nhân có bằng chứng, test hỏng rồi qua, log tạm đã xóa |
 | ✏️ `change` | `/q-code:change thêm mã giảm giá` | Sửa nhỏ nhất, kiểm dự án đạt, báo cáo điều kiện xong |
 | ⏱️ `perf` (mới) | `/q-code:perf import CSV 10.000 dòng mất 4 giây` | Số trước / sau (trung vị), điểm nóng theo profiler |
-| 🦀 `rust` (mới, gõ tay) | `/q-code:rust thêm lệnh export` | `cargo fmt / check / clippy / test` theo thứ tự, offline |
+| 🦀 `rust` (mới) | `/q-code:rust thêm lệnh export` | `cargo fmt / check / clippy / test` theo thứ tự, offline |
 | 🐹 `go` (mới, gõ tay) | `/q-code:go sửa lỗi timeout` | `gofmt -l`, `go vet`, `go test` theo thứ tự, không tải module |
 | 🧷 `cpp` (mới, gõ tay) | `/q-code:cpp sửa cảnh báo ở parser.cpp` | Luật C++ theo chủ đề (vòng đời, đồng thời, hiệu năng); chưa có lệnh kiểm |
 | 🔁 `port` (mới, gõ tay) | `/q-code:port tools/parser.py rust` | Từng module: test hành vi ở ngôn ngữ gốc, so cùng đầu vào hai bên |
+| 🧪 `rattle` (beta, gõ tay) | `/q-code:rattle chứng minh hàm push của stack.rt` | Viết và chứng minh chương trình Rattle; nói rõ phần nào trình kiểm đã chấp nhận |
 | 📜 `script` (gõ tay) | `/q-code:script đếm đơn hàng theo trạng thái` | Script đúng hợp đồng 7 điểm, kiểm bằng máy |
 
 ## ⌨️ Bạn gõ gì, nhận được gì
@@ -63,8 +64,8 @@ Hai hình sinh từ spec `.json` cùng tên trong `docs/img/` bằng `q-design`.
 
 | Loại | Thành phần | Việc | Chi tiết |
 |---|---|---|---|
-| ⚡ Tự chạy | skill `debug`, `change`, `perf` | Gỡ lỗi bằng bằng chứng; sửa nhỏ có kiểm; đo rồi mới tối ưu | [debug](skills/debug/SKILL.md) · [change](skills/change/SKILL.md) · [perf](skills/perf/SKILL.md) |
-| ⌨️ Gọi tay | skill `rust`, `go`, `cpp`, `port`, `script` | Luật Rust; luật Go; luật C++; chuyển ngôn ngữ; script cho việc lặp lại | [rust](skills/rust/SKILL.md) · [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) · [port](skills/port/SKILL.md) · [script](skills/script/SKILL.md) |
+| ⚡ Tự chạy | skill `debug`, `change`, `rust` | Gỡ lỗi bằng bằng chứng; sửa nhỏ có kiểm; luật Rust | [debug](skills/debug/SKILL.md) · [change](skills/change/SKILL.md) · [rust](skills/rust/SKILL.md) |
+| ⌨️ Gọi tay | skill `perf`, `go`, `cpp`, `port`, `rattle`, `script` | Đo rồi mới tối ưu; luật Go; luật C++; chuyển ngôn ngữ; Rattle (beta); script cho việc lặp lại | [perf](skills/perf/SKILL.md) · [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) · [port](skills/port/SKILL.md) · [rattle](skills/rattle/SKILL.md) · [script](skills/script/SKILL.md) |
 | 🪝 Hook | `hooks/auto.py` | Không chạy gì lúc mở phiên; dòng nhắc do router `q-core` | [README q-core](../q-core/README.md) |
 | 📜 Script | `log_tags.py`, `shortcuts.py`, `script_skeleton.py`, `check_report.py`, `bench.py`, `rust_check.py`, `go_check.py`, `golden_diff.py` | Kiểm của từng skill; chỉ thư viện chuẩn | [docs/details.md](docs/details.md) |
 
@@ -98,12 +99,12 @@ Gói không có cấu hình riêng. Bật, tắt dòng nhắc bằng `qkit.auto.
 
 ## 📏 Chi phí ngữ cảnh
 
-Đo bằng `python -I -B tools/budget_check.py --plugin plugins/q-code` (trong repo, 14/12/2026).
+Đo bằng `python -I -B tools/budget_check.py --plugin plugins/q-code` (trong repo, 22/12/2026).
 
 | Lớp | Số đo |
 |---|---|
-| Luôn nạp (mô tả skill) | 455 ký tự (`debug` 247, `change` 208); 5 skill gõ tay (1.253 ký tự) không tính; trần 1.800 mỗi gói, 5.000 cả bộ |
-| Khi gọi (thân `SKILL.md`) | `debug` 4.222 · `change` 3.811 · `script` 3.798 · `port` 3.691 · `go` 3.655 · `rust` 3.629 · `perf` 3.316 byte |
+| Luôn nạp (mô tả skill) | 726 ký tự (`rust` 271, `debug` 247, `change` 208); 6 skill gõ tay (1.638 ký tự) không tính; trần 1.800 mỗi gói, 5.200 cả bộ |
+| Khi gọi (thân `SKILL.md`) | `rattle` 8.305 · `cpp` 6.677 · `rust` 5.808 · `debug` 5.582 · `port` 5.370 · `go` 5.058 · `change` 4.861 · `perf` 3.851 · `script` 3.798 byte |
 | Hook | Gói không chạy gì lúc mở phiên; dòng nhắc ≤ 200 ký tự do router in |
 
 ## 🔒 An toàn

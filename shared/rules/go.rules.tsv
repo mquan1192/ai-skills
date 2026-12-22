@@ -11,7 +11,7 @@ GO-CONC-09	high	1.0	stable	A goroutine that can fail hands its error to its owne
 GO-CONC-10	high	1.0	stable	A test calls `t.Fatal`, `t.FailNow` and `t.Skip` from the test goroutine only; other goroutines call `t.Error` and return.	vet:testinggoroutine	own
 GO-CONC-11	high	1.0	stable	The number of goroutines started for a batch has a limit (worker pool or semaphore); it does not grow with the input size.	read	CSK golang-pro; own
 GO-CORE-01	high	1.0	stable	Every returned `error` is checked at once; one that is discarded on purpose is assigned to `_` with a comment that says why.	read	own
-GO-CORE-02	medium	1.13	stable	An error that crosses a layer is wrapped once with `%w` plus what this layer knows; it is not both logged and returned.	read	CSK golang-pro; own
+GO-CORE-02	medium	1.13	stable	An error that crosses a layer is wrapped once with what this layer knows: `%w` if callers may match it, `%v` if not; it is not both logged and returned.	read	CSK golang-pro; own
 GO-CORE-03	high	1.13	stable	Errors are compared with `errors.Is` and `errors.As`, never with `==` on an error that may be wrapped, and never by message text.	read	own
 GO-CORE-04	high	1.13	stable	The target of `errors.As` is a non-nil pointer to a type that implements `error`, or to an interface type.	vet:errorsas	own
 GO-CORE-05	high	1.0	stable	A function with an `error` result returns the literal `nil` on success, never a nil pointer of a concrete error type.	read	own
@@ -20,7 +20,17 @@ GO-CORE-07	medium	1.0	stable	A resource opened once per loop pass is released in
 GO-CORE-08	high	1.0	stable	An HTTP response body is closed on every path, and `defer resp.Body.Close()` stands after the error check of the call.	vet:httpresponse	own
 GO-CORE-09	high	1.0	stable	A slice or map taken from a caller, or handed out to one, is copied before it is stored or changed, unless sharing is the documented intent.	read	own
 GO-CORE-10	medium	1.0	stable	The code uses no standard-library symbol newer than the `go` line of `go.mod`.	vet:stdversion	own
+GO-CORE-11	high	1.8	stable	An HTTP client sets `Timeout` and a server sets `ReadHeaderTimeout`: with the zero values a slow peer can hold a connection for ever.	read	Go source net/http; own
+GO-CORE-12	medium	1.0	stable	A type assertion uses the two-value form `v, ok := x.(T)`, unless a wrong type can only be a programmer error.	read	samber/cc-skills-golang; own
+GO-CORE-13	high	1.0	stable	`rows.Close` is deferred after the error check of the query, and `rows.Err` is checked after the loop over the rows.	read	samber/cc-skills-golang; own
+GO-CORE-14	high	1.20	stable	A file name from outside is opened through `os.Root` (Go 1.24) or checked with `filepath.IsLocal` first; joining paths alone is no protection.	read	Go source os, path/filepath; own
 GO-PERF-01	medium	1.0	stable	A change made for speed or memory comes with a benchmark or a profile taken before and after it.	read	own
 GO-PERF-02	medium	1.0	stable	A slice or map whose final size is known is created with that capacity.	read	own
 GO-PERF-03	medium	1.0	stable	A small part of a large slice or string that is kept for long is copied, so the large backing array can be freed.	read	own
 GO-PERF-04	medium	1.0	stable	A benchmark keeps setup out of the timed loop (`b.Loop` from Go 1.24, else `b.ResetTimer`) and uses its result.	read	CSK golang-pro; own
+GO-PROJ-01	high	1.0	stable	An exported name keeps its signature and an exported interface gains no method, unless the user agreed to a breaking change.	read	go.dev/blog/module-compatibility; own
+GO-PROJ-02	medium	1.0	stable	An interface is declared by the package that uses it and has only the methods used there; constructors return concrete types.	read	Google Go Style Guide; own
+GO-PROJ-03	medium	1.0	stable	A test that depends on time or goroutines runs in `synctest.Test` (Go 1.25) or waits on a channel; it does not sleep to wait for work.	read	go.dev/blog/synctest; own
+GO-PROJ-04	medium	1.18	stable	Code that parses input from outside has a fuzz test, and every input that failed stays as a seed in `testdata/fuzz`.	read	go.dev/doc/fuzz; own
+GO-PROJ-05	medium	1.0	stable	A failure message of a test names the call, its input, the result and the expected value.	read	Google Go Style Guide; own
+GO-PROJ-06	high	1.0	stable	A new `require`, `replace`, `tool` or `toolchain` line, and a higher `go` line, enter `go.mod` only with the agreement of the user.	read	own

@@ -10,10 +10,10 @@ Version 4.0.0 · Apache License 2.0 · One of the independent plugins of this re
 
 | Item | Content |
 |---|---|
-| Does | Gives Claude eight ways of working on code, most with a checker: find the cause of a bug, make the smallest change, measure before optimising, Rust / Go / C++ working rules, port code to another language, scripts for repeated work |
+| Does | Gives Claude nine ways of working on code, most with a checker: find the cause of a bug, make the smallest change, measure before optimising, Rust / Go / C++ working rules, port code to another language, scripts for repeated work |
 | Good for | A test fails for an unknown reason; a change from a ticket; slow code; a Rust / Go / C++ project; moving a module to another language. With or without git |
 | Not for | Reviewing a finished change (`q-review` or `/code-review`); simplifying code (`/simplify`); security review (`/security-review`) |
-| Runs by itself when | `debug`, `change` when the request matches their description; the `q-core` router names `/q-code:debug` when a test / build command just failed and `/q-code:change` after code was edited without a test run |
+| Runs by itself when | `debug`, `change`, `rust` when the request matches their description; the `q-core` router names `/q-code:debug` when a test / build command just failed and `/q-code:change` after code was edited without a test run |
 | Writes to | Only the code you ask to change; script files (`script`), timing results (`bench.py --out`), comparison reports (`golden_diff.py --report`) are always new files |
 | Needs | Claude Code, Python 3.8 or later (standard library only); `cargo` for `rust`, `go` for `go` (the installed one; nothing is downloaded) |
 
@@ -22,10 +22,11 @@ Version 4.0.0 · Apache License 2.0 · One of the independent plugins of this re
 | 🐞 `debug` | `/q-code:debug test_total is wrong for an empty cart` | A cause with evidence, a failing test that then passes, temporary logs removed |
 | ✏️ `change` | `/q-code:change add a discount code` | Smallest change, project checks pass, a done-list report |
 | ⏱️ `perf` (new) | `/q-code:perf CSV import of 10,000 rows takes 4 seconds` | Before / after numbers (median), the hot spot from a profiler |
-| 🦀 `rust` (new, typed) | `/q-code:rust add an export command` | `cargo fmt / check / clippy / test` in order, offline |
+| 🦀 `rust` (new) | `/q-code:rust add an export command` | `cargo fmt / check / clippy / test` in order, offline |
 | 🐹 `go` (new, typed) | `/q-code:go fix the timeout bug` | `gofmt -l`, `go vet`, `go test` in order, no module download |
 | 🧷 `cpp` (new, typed) | `/q-code:cpp fix the warnings in parser.cpp` | C++ rules by topic (lifetime, concurrency, performance); no check command yet |
 | 🔁 `port` (new, typed) | `/q-code:port tools/parser.py rust` | Module by module: behaviour tests in the source language, same inputs on both sides |
+| 🧪 `rattle` (beta, typed) | `/q-code:rattle prove push in stack.rt` | Writes and proves Rattle programs; says what a checker accepted |
 | 📜 `script` (typed) | `/q-code:script count orders by status` | A script that meets the 7-point contract, machine-checked |
 
 ## ⌨️ What you type, what you get
@@ -63,8 +64,8 @@ Both figures are built from the `.json` specs of the same name in `docs/img/` wi
 
 | Kind | Component | Job | Details |
 |---|---|---|---|
-| ⚡ Runs by itself | skills `debug`, `change`, `perf` | Debug with evidence; small checked change; measure before optimising | [debug](skills/debug/SKILL.md) · [change](skills/change/SKILL.md) · [perf](skills/perf/SKILL.md) |
-| ⌨️ Typed only | skills `rust`, `go`, `cpp`, `port`, `script` | Rust rules; Go rules; C++ rules; porting; scripts for repeated work | [rust](skills/rust/SKILL.md) · [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) · [port](skills/port/SKILL.md) · [script](skills/script/SKILL.md) |
+| ⚡ Runs by itself | skills `debug`, `change`, `rust` | Debug with evidence; small checked change; Rust rules | [debug](skills/debug/SKILL.md) · [change](skills/change/SKILL.md) · [rust](skills/rust/SKILL.md) |
+| ⌨️ Typed only | skills `perf`, `go`, `cpp`, `port`, `rattle`, `script` | Measure before optimising; Go rules; C++ rules; porting; Rattle (beta); scripts for repeated work | [perf](skills/perf/SKILL.md) · [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) · [port](skills/port/SKILL.md) · [rattle](skills/rattle/SKILL.md) · [script](skills/script/SKILL.md) |
 | 🪝 Hook | `hooks/auto.py` | Starts nothing at session start; reminder lines come from the `q-core` router | [q-core README](../q-core/README.en.md) |
 | 📜 Script | `log_tags.py`, `shortcuts.py`, `script_skeleton.py`, `check_report.py`, `bench.py`, `rust_check.py`, `go_check.py`, `golden_diff.py` | The checker of each skill; standard library only | [docs/details.en.md](docs/details.en.md) |
 
@@ -98,12 +99,12 @@ The plugin has no settings of its own. Turn reminder lines on or off with `qkit.
 
 ## 📏 Context cost
 
-Measured with `python -I -B tools/budget_check.py --plugin plugins/q-code` (in the repository, 14/12/2026).
+Measured with `python -I -B tools/budget_check.py --plugin plugins/q-code` (in the repository, 22/12/2026).
 
 | Layer | Measure |
 |---|---|
-| Always loaded (skill descriptions) | 455 characters (`debug` 247, `change` 208); the 5 typed-only skills (1,253 characters) are not counted; cap 1,800 per plugin, 5,000 for the set |
-| When used (`SKILL.md` body) | `debug` 4,222 · `change` 3,811 · `script` 3,798 · `port` 3,691 · `go` 3,655 · `rust` 3,629 · `perf` 3,316 bytes |
+| Always loaded (skill descriptions) | 726 characters (`rust` 271, `debug` 247, `change` 208); the 6 typed-only skills (1,638 characters) are not counted; cap 1,800 per plugin, 5,200 for the set |
+| When used (`SKILL.md` body) | `rattle` 8,305 · `cpp` 6,677 · `rust` 5,808 · `debug` 5,582 · `port` 5,370 · `go` 5,058 · `change` 4,861 · `perf` 3,851 · `script` 3,798 bytes |
 | Hook | The plugin starts nothing at session start; reminder lines ≤ 200 characters come from the router |
 
 ## 🔒 Safety
