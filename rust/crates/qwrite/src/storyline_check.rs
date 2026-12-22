@@ -11,7 +11,6 @@ use qlib::re::flags::I;
 use qlib::re::StaticRe;
 use qlib::{num, obj, out, re_static, text};
 use std::collections::BTreeMap;
-use std::path::Path;
 
 const MAX_BULLETS: usize = 6;
 const LABEL_OK_ROLES: &[&str] = &["title", "agenda", "divider", "appendix", "qa"];
@@ -66,7 +65,7 @@ pub fn statics() -> Vec<&'static StaticRe> {
 }
 
 const SPEC: Spec = Spec::new(
-    "storyline_check.py",
+    "q write storyline-check",
     &[
         Opt::value("lang").choices(&["auto", "vi", "en", "ja"]),
         Opt::value("minutes"),
@@ -374,10 +373,7 @@ fn check(t: &str, lang: &str, minutes: Option<f64>, need_notes: bool) -> Result<
 }
 
 fn read(path: &str) -> Result<String, QErr> {
-    let b = qlib::fs::read_bytes(Path::new(path))?;
-    let s = qlib::fs::decode(b)?;
-    let s = s.strip_prefix('\u{feff}').map(str::to_owned).unwrap_or(s);
-    Ok(qlib::fs::universal_newlines(&s))
+    Ok(qlib::fs::universal_newlines(&crate::source::read(path)?.0))
 }
 
 /// `q write storyline-check …`
@@ -392,7 +388,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
             Some(x) => Some(x),
             None => {
                 return Err(QErr::usage(format!(
-                    "storyline_check.py: argument --minutes: invalid float value: '{v}'"
+                    "q write storyline-check: argument --minutes: invalid float value: '{v}'"
                 )));
             }
         },

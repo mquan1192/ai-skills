@@ -455,9 +455,12 @@ class SkillFilesTests(unittest.TestCase):
     def test_invocation_choice(self):
         perf, _, _ = self.frontmatter("perf")
         self.assertLessEqual(len(perf["description"]), 400)
-        for name in ("perf", "go", "port"):          # L4: typed only (3.0.0); rust is opened by Claude itself since 4.0.0
+        for name in ("perf", "go", "port"):          # L4: typed only (3.0.0)
             data, _, _ = self.frontmatter(name)
             self.assertEqual(data["disable-model-invocation"], "true", name)
+        rust, _, _ = self.frontmatter("rust")        # opened by Claude itself since 4.0.0 (owner approval 2026-12-22)
+        self.assertNotIn("disable-model-invocation", rust)
+        self.assertLessEqual(len(rust["description"]), 292)
 
     def test_sizes(self):
         for name in NAMES:
@@ -469,17 +472,15 @@ class SkillFilesTests(unittest.TestCase):
                 # a file above 100 lines needs a table of contents: tools/budget_check.py checks that
 
     def test_skill_names_its_script_and_references(self):
-        # 4.0.0: the text calls `q code ...`; rust and port may still name the script until their own text is replaced.
         for name, script, command in (("perf", "bench.py", "q code bench"), ("rust", "rust_check.py", "q code rust-check"),
                                       ("go", "go_check.py", "q code go-check"),
                                       ("port", "golden_diff.py", "q code golden-diff")):
             _, _, text = self.frontmatter(name)
-            if name in ("rust", "port") and command not in text:
-                self.assertIn("scripts/" + script, text)
-            else:
-                self.assertIn(command, text)
-                self.assertRegex(text, r"(?i)(without|no) `?q\b", name)        # a way to work without the command
+            self.assertIn(command, text)
+            self.assertRegex(text, r"(?i)(without|no) `?q\b", name)        # a way to work without the command
             self.assertTrue((SKILLS / name / "scripts" / script).is_file())
+        for name in NAMES:
+            _, _, text = self.frontmatter(name)
             for ref in re.findall(r"references/([\w.-]+\.md)", text):
                 self.assertTrue((SKILLS / name / "references" / ref).is_file(), ref)
 
@@ -487,8 +488,8 @@ class SkillFilesTests(unittest.TestCase):
         for name in NAMES:
             _, _, text = self.frontmatter(name)
             self.assertIn("## Boundaries", text)
-        for name in ("rust", "go"):
-            self.assertRegex(self.frontmatter(name)[2], r"(?i)no new (crates|modules)")
+        self.assertRegex(self.frontmatter("go")[2], r"(?i)no new modules")
+        self.assertRegex(self.frontmatter("rust")[2], r"(?s)Ask before\*\* a new crate")
 
     def test_scripts_are_stdlib_only(self):
         for script in (BENCH, RUST, GO, GOLDEN):

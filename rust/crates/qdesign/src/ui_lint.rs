@@ -1,11 +1,13 @@
 //! Port of plugins/q-design/skills/web/scripts/ui_lint.py (RS-13).
 //!
-//! Small static linter for CSS / HTML / JSX / TSX: rules QL01-QL25 of the web skill (limits and known gaps are in the
+//! Small static linter for CSS / HTML / JSX / TSX: rules QL01-QL28 of the web skill (limits and known gaps are in the
 //! skill's references). Regex plus a light CSS reader, not a browser. One line per finding:
 //! `file:line QLnn rule-name: message`. Exit code: 0 = nothing found (or `--warn-only`), 1 = findings, 2 = bad usage.
 //! `ui-lint-ignore QL03` (or `all`) in a comment covers its own line and the next.
 
+mod a11y;
 pub mod css;
+mod markup;
 pub mod rules;
 
 use css::{Rule, Vars};
@@ -43,6 +45,9 @@ const RULES: &[(&str, &str)] = &[
     ("QL23", "hard-coded-color-outside-tokens"),
     ("QL24", "100vw-overflow"),
     ("QL25", "hover-without-focus-visible"),
+    ("QL26", "html-without-lang"),
+    ("QL27", "control-without-label"),
+    ("QL28", "click-on-non-interactive"),
 ];
 const SKIP_DIRS: &[&str] =
     &["node_modules", ".git", "dist", "build", ".next", "coverage", "__pycache__", ".venv", "venv"];
@@ -57,6 +62,7 @@ pub fn statics() -> Vec<&'static StaticRe> {
     let mut all = vec![&STYLE, &INLINE_STYLE, &IGNORE, &IGNORE_ID];
     all.extend(css::statics());
     all.extend(rules::statics());
+    all.extend(a11y::statics());
     all
 }
 
@@ -84,6 +90,7 @@ pub struct Ctx {
     /// The source with its comments blanked.
     text: String,
     rules: Vec<Rule>,
+    elements: Vec<markup::Element>,
     /// line -> rule ids (or `all`) that a comment switches off there
     ignored: HashMap<usize, HashSet<String>>,
 }
@@ -100,7 +107,8 @@ impl Ctx {
             Lang::Html => html_rules(&text),
             Lang::Jsx => Vec::new(),
         };
-        Ctx { path, lang, text, rules, ignored: ignored_lines(raw) }
+        let elements = markup::read(&path, lang, raw);
+        Ctx { path, lang, text, rules, elements, ignored: ignored_lines(raw) }
     }
 
     fn line(&self, offset: usize) -> usize {
@@ -238,7 +246,7 @@ fn cp1252(data: &[u8]) -> Option<String> {
 }
 
 const SPEC: Spec = Spec::new(
-    "ui_lint.py",
+    "q design ui-lint",
     &[
         Opt::flag("warn-only").help("print findings but exit 0"),
         Opt::value("ignore").help("comma-separated rule ids to skip, e.g. QL06,QL07"),
@@ -258,7 +266,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     }
     let paths = a.pos_all("paths");
     if paths.is_empty() {
-        out::err_line("usage: ui_lint.py [-h] [--warn-only] [--ignore IDS] [--list-rules] [paths ...]");
+        out::err_line("usage: q design ui-lint [-h] [--warn-only] [--ignore IDS] [--list-rules] [paths ...]");
         return Err(QErr::usage("ui_lint: give at least one file or folder"));
     }
     let ids = a.value("ignore").unwrap_or("").split(',').map(|x| qlib::text::strip(x).to_uppercase());
@@ -293,7 +301,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
 mod tests {
     use super::*;
 
-    fn ids(sources: &[(&str, Lang)]) -> Vec<(&'static str, usize)> {
+    pub(super) fn ids(sources: &[(&str, Lang)]) -> Vec<(&'static str, usize)> {
         let ctxs: Vec<Ctx> = sources.iter().map(|(s, l)| Ctx::new("a".into(), *l, s)).collect();
         lint(&ctxs, &BTreeSet::new()).iter().map(|f| (f.rule, f.line)).collect()
     }
@@ -309,7 +317,7 @@ mod tests {
                    /* ui-lint-ignore QL09 */\n.b{font-size:9px}";
         assert_eq!(ids(&[(css, Lang::Css)]), [("QL01", 4), ("QL09", 5)]);
         let html = "<!-- é -->\n<style>\n.f{font-size:14px} select{font:inherit}</style>\n<div class=f><p class='f'>\n\
-                    <select></select>";
+                    <select title=a></select>";
         assert_eq!(ids(&[(html, Lang::Html)]), [("QL22", 3)]);
     }
 

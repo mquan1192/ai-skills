@@ -4,9 +4,10 @@
   "rules": {"max_chars_per_plugin": 400, "files": ["templates/CLAUDE-fragment.md", "rules/*.md"]},
   "skill_body": {"target_lines": 150, "target_bytes": 6144, "max_lines": 500, "max_bytes": 20000},
   "references": {"max_bytes": 8192, "toc_after_lines": 100, "max_depth": 1,
-    "exempt": [{"folder": "q-motion/skills/gsap/references/gsap-skills/", "max_depth": 2, "reason": "MIT documentation of the GSAP skills, kept as published (one folder per topic) and read only when needed; per-file size and table-of-contents limits do not apply (3.0.0)"}]},
+    "exempt": [{"folder": "q-motion/skills/gsap/references/gsap-skills/", "max_depth": 2, "reason": "MIT documentation of the GSAP skills, kept as published (one folder per topic) and read only when needed; per-file size and table-of-contents limits do not apply (3.0.0)"},
+               {"folder": "q-code/skills/rust/references/guides/", "max_depth": 2, "reason": "Digests of public Rust guides from BeautifulRust, kept as published and read only when a rule needs its reasons; per-file size and table-of-contents limits do not apply (4.0.0)"}]},
   "path": {"max_bytes": 24576},
-  "always_on_all": {"max_description_chars": 5000, "max_rule_chars": 1600, "counts": "model-invoked skills only", "reason": "3.0.0: eleven plugins; owner approval 2026-12-14 raised the all-plugin limit from 4000 to 5000; the per-plugin limit 1800 is unchanged"},
+  "always_on_all": {"max_description_chars": 5200, "max_rule_chars": 1600, "counts": "model-invoked skills only", "reason": "3.0.0: eleven plugins; owner approval 2026-12-14 raised the all-plugin limit from 4000 to 5000; owner approval 2026-12-22 raised it to 5200, so that Claude can open q-code:rust itself; the per-plugin limit 1800 is unchanged"},
   "size": {"max_plugins": 14, "max_skills": 70, "reason": "4.0.0 adds q-lang and q-stack (owner decision 2026-12-18: 14 plugins, 70 skills); the always-on description limit is set in always_on_all"},
   "paths": {
     "q-code": [

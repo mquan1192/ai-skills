@@ -84,7 +84,7 @@ pub fn statics() -> Vec<&'static StaticRe> {
 }
 
 const SPEC: Spec = Spec::new(
-    "pptx_check.py",
+    "q write pptx-check",
     &[
         Opt::value("from").choices(&["en", "ja", "vi"]).help("language of the source"),
         Opt::value("to").choices(&["en", "ja", "vi"]).help("language of the translation"),
@@ -1159,7 +1159,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let Some(a) = args::parse(&SPEC, argv)? else {
         return Ok(0);
     };
-    let bad_use = |m: &str| Err(QErr::usage(format!("pptx_check.py: {m}")));
+    let bad_use = |m: &str| Err(QErr::usage(format!("q write pptx-check: {m}")));
     let value = |name: &str| a.value(name).filter(|v| !v.is_empty());
     let (from, to, files) = (value("from"), value("to"), a.pos_all("files"));
     let full = value("full").filter(|f| Path::new(f).exists());
@@ -1201,7 +1201,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         if i.unresolved > 0 {
             header.push(format!("SIZE: {} shape(s) with no resolvable font size were not judged", i.unresolved));
         }
-        let rest = format!("python -I -B pptx_check.py --text {deck} --full pptx.json");
+        let rest = format!("q write pptx-check --text {deck} --full pptx.json");
         return emit(&rep, &a, &rest, &header, Some(&i));
     }
     let ([source, translation], Some(src), Some(to)) = (files, from, to) else {
@@ -1225,7 +1225,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         Ok(r) => r,
         Err(e) => return unreadable(e),
     };
-    let rest = format!("python -I -B pptx_check.py {source} {translation} --from {src} --to {to} --full pptx.json");
+    let rest = format!("q write pptx-check {source} {translation} --from {src} --to {to} --full pptx.json");
     emit(&rep, &a, &rest, &[OVERFLOW_LINE.to_owned()], None)
 }
 

@@ -1,8 +1,8 @@
 {
-  "flow.context.warn": "[context] about {tokens}k tokens (limit {limit}k): nothing open → note it in the card log, then /clear; work open → note it, then /compact.",
-  "flow.context.strong": "[context] very large: about {tokens}k tokens (limit {limit}k): after this step note open work in the card log, then /clear (none open) or /compact.",
-  "flow.context.warn_team": "[context] about {tokens}k tokens (limit {limit}k): nothing doing / waiting → write QUEUE_<ROLE>.md, ask for /clear; work open → ask for /compact.",
-  "flow.context.strong_team": "[context] very large: about {tokens}k tokens (limit {limit}k): after this step write QUEUE_<ROLE>.md, then ask for /clear (none open) or /compact.",
+  "flow.context.warn": "[context] about {tokens}k tokens (over {limit}k). The user can type /compact with work open, /clear when done; what is in the card log is kept.",
+  "flow.context.strong": "[context] very large: about {tokens}k tokens (over {limit}k). The user can type /clear (none open) or /compact (work open); the card log is kept.",
+  "flow.context.warn_team": "[context] about {tokens}k tokens (over {limit}k). /clear fits when nothing is doing / waiting, /compact when work is open; work written in QUEUE_<ROLE>.md is kept.",
+  "flow.context.strong_team": "[context] very large: about {tokens}k tokens (over {limit}k). /clear fits when nothing is open, else /compact; work written in QUEUE_<ROLE>.md is kept.",
   "flow.install.title": "Package flow {version} → {target}",
   "flow.install.mode": "Mode: {mode} · language: {language}",
   "flow.install.kind_folder": "Install type: folder (skills and the context hook copied into the project)",
@@ -21,5 +21,5 @@
   "flow.install.next": "Next: edit .workflow/workflow.config.json if needed, then ask for the flow-card skill to start a card.",
   "flow.install.next_folder": "Next: reopen the Claude Code session so the skills and the hook load, then ask for the flow-card skill.",
   "flow.clearguard.deny": "Clear only works on this session (session_id \"self\"); clearing another session is blocked (clearguard).",
-  "flow.donewatch.block": "[DONE] / [BLOCKED] is only in your reply text, so it did not reach LEAD. Send it now with the message tool to {lead} (at most 2 lines), then end the turn. Not a report for LEAD: ignore this (donewatch)."
+  "flow.donewatch.block": "[DONE] / [BLOCKED] is only in the reply text, so {lead} has not received it; a report arrives when it is sent with the message tool (at most 2 lines). If it is no report for {lead}, nothing is missing (donewatch)."
 }

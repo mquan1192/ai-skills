@@ -92,6 +92,9 @@ pub fn job(lang: &str, rules: &[&Rule], s: &Setup<'_>) -> Result<Job, String> {
             argv.extend(words(&["vet", "-json", "./..."]));
             Ok(Job { argv, cwd: manifest("go.mod")? })
         }
+        _ if lang != "cpp" => Err(format!(
+            "--lint has no runner for {lang}: run the project's own tools; `q code rules {lang}` names the checks per rule"
+        )),
         _ => {
             let db = compile_db(s.root, s.build_dir)
                 .ok_or("no compile_commands.json: pass its folder with --build-dir".to_owned())?;

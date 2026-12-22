@@ -66,7 +66,7 @@ Both figures are built from the `.json` specs of the same name in `docs/img/` wi
 | Kind | Component | Job | Details |
 |---|---|---|---|
 | ⚡ Runs by itself | skills `debug`, `change`, `rust` | Debug with evidence; small checked change; Rust rules and checks | [debug](skills/debug/SKILL.md) · [change](skills/change/SKILL.md) · [rust](skills/rust/SKILL.md) |
-| ⌨️ Typed only | skills `perf`, `go`, `cpp`, `port`, `script`, `rattle` (beta) | Measure before optimising; Go rules; C++ rules; porting; scripts for repeated work; Rattle programs | [perf](skills/perf/SKILL.md) · [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) · [port](skills/port/SKILL.md) · [script](skills/script/SKILL.md) |
+| ⌨️ Typed only | skills `perf`, `go`, `cpp`, `port`, `script`, `rattle` (beta) | Measure before optimising; Go rules; C++ rules; porting; scripts for repeated work; Rattle programs | [perf](skills/perf/SKILL.md) · [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) · [port](skills/port/SKILL.md) · [script](skills/script/SKILL.md) · [rattle](skills/rattle/SKILL.md) |
 | 🪝 Hook | `hooks/auto.py` | Starts nothing at session start; reminder lines come from the `q-core` router | [q-core README](../q-core/README.en.md) |
 | 📜 Command | `q code log-tags`, `check-report`, `shortcuts`, `script-skeleton`, `bench`, `rules`, `lang-detect`, `rust-check`, `go-check`, `cpp-check`, `golden-diff` | The checks of each skill | [docs/details.en.md](docs/details.en.md) |
 

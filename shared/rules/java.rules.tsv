@@ -1,0 +1,25 @@
+code	level	since	status	rule	check	sources
+JAVA-CONC-01	high	8	stable	The `Future` of `submit` is kept and its `get` is called; a task that nobody waits for goes through `execute` or logs its own failure.	errorprone:FutureReturnValueIgnored	JDK concurrent; Error Prone
+JAVA-CONC-02	high	8	stable	A task given to `scheduleAtFixedRate` or `scheduleWithFixedDelay` catches and logs its own exceptions; the first one that escapes ends the schedule.	read	JDK concurrent
+JAVA-CONC-03	high	8	stable	Code that catches `InterruptedException` rethrows it or calls `Thread.currentThread().interrupt()`, even when it wraps it, unless its own thread ends there.	scan:interrupt-lost	JDK lang; Error Prone
+JAVA-CONC-04	critical	8	stable	A formatter shared by threads is a `DateTimeFormatter`; a `SimpleDateFormat` or other `DateFormat` stays inside one method or thread.	errorprone:DateFormatConstant	JDK text; Error Prone
+JAVA-CONC-05	high	8	stable	A `ThreadPoolExecutor` meant to grow has a bounded queue; it passes `corePoolSize` only when the queue is full.	errorprone:ErroneousThreadPoolConstructorChecker	JDK concurrent; Error Prone
+JAVA-CONC-06	high	8	stable	A `ThreadLocal` set in a pooled thread is removed in `finally`; otherwise the next task on that thread sees the old value.	read	JDK lang
+JAVA-CORE-01	high	8	stable	Two boxed numbers or two strings are compared with `equals` or `Objects.equals`; `==` is for primitives, enum constants and identity.	errorprone:BoxedPrimitiveEquality	JDK lang; Error Prone
+JAVA-CORE-02	high	8	stable	Two `BigDecimal` amounts are equal when `compareTo` returns 0; `equals` and a `HashSet` treat 1.0 and 1.00 as different.	errorprone:BigDecimalEquals	JDK math; Error Prone
+JAVA-CORE-03	high	8	stable	`BigDecimal.divide` gets a scale and a `RoundingMode`, or a `MathContext`, unless the quotient is always exact; without them 100 / 3 throws.	read	JDK math
+JAVA-CORE-04	high	8	stable	When the product of two `int` values can pass 2^31, one is cast to `long` before the multiplication, or `Math.multiplyExact` is used.	errorprone:IntLongMath	JDK lang; Error Prone
+JAVA-CORE-05	high	8	stable	A calendar date is formatted with `yyyy` or `uuuu`; `YYYY` is the year of the week and stands only next to a week number.	scan:week-year;errorprone:MisusedWeekYear	JDK java.time; Error Prone
+JAVA-CORE-06	high	8	stable	A pattern that checks a typed date uses `uuuu` with `ResolverStyle.STRICT`; by default 31 February is read as the last day of February.	read	JDK java.time
+JAVA-CORE-07	high	8	stable	The current date or local time is taken with an explicit `ZoneId` or `Clock`, not with the zone of the server.	errorprone:JavaTimeDefaultTimeZone	JDK java.time; Error Prone
+JAVA-CORE-08	high	8	stable	Each date of a monthly series is `first.plusMonths(i)` from the first date; repeated `plusMonths(1)` turns the 31st into the 28th for good.	read	JDK java.time
+JAVA-CORE-09	high	8	stable	A number of days comes from `ChronoUnit.DAYS.between`; `Period.getDays` is only the part left after full months.	errorprone:JavaPeriodGetDays	JDK java.time; Error Prone
+JAVA-CORE-10	high	8	stable	A limit in characters counts and cuts the NFC text by code point, a limit in bytes measures the encoded text; `length()` counts UTF-16 units.	read	JDK lang
+JAVA-CORE-11	high	8	stable	Every change between bytes and text names its charset; for files from Japanese Windows it is `windows-31j`, not the smaller `Shift_JIS`.	errorprone:DefaultCharset	JDK nio; Error Prone
+JAVA-CORE-12	high	8	stable	A number formatted for a file, a query or another program uses `Locale.ROOT`; a Vietnamese locale writes 1.5 as 1,5.	errorprone:DefaultLocale	JDK util; Error Prone
+JAVA-CORE-13	high	8	stable	A line with a fixed number of columns is split with limit -1, as in `split(",", -1)`; without it empty columns at the end are lost.	errorprone:StringSplitter	JDK lang; Error Prone
+JAVA-CORE-14	high	8	stable	A stream from `Files.lines`, `list`, `walk` or `find` is opened in try-with-resources; reading it to the end does not close the file.	scan:files-stream-open;errorprone:StreamResourceLeak	JDK nio; Error Prone
+JAVA-SEC-01	critical	8	stable	A value reaches SQL as a bound parameter (`?`); a column or table name that varies is picked from a fixed list in the code.	scan:sql-concat	JDK sql; OWASP Cheat Sheets
+JAVA-SEC-02	critical	8	stable	Data from outside is not read with `ObjectInputStream`; if a format forces it, an `ObjectInputFilter` (Java 9) allows only the needed classes.	errorprone:BanSerializableRead	JDK io; Error Prone
+JAVA-SEC-03	critical	8	stable	An XML parser for outside data refuses DTDs (`disallow-doctype-decl`, or `SUPPORT_DTD` false for StAX); the default factories load external entities.	scan:xml-dtd	JDK xml; OWASP Cheat Sheets
+JAVA-SEC-04	critical	8	stable	A path built from input is resolved, normalized and tested with `Path.startsWith(base)`, never as a text prefix; names in an archive too.	read	JDK nio

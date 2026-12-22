@@ -199,7 +199,7 @@ mod tests {
         let path = lab.project.join("a.rs").to_string_lossy().into_owned();
         let agent = obj! {
             "hook_event_name" => "PostToolUse", "tool_name" => "Read", "tool_input" => obj! {"file_path" => path},
-            "agent_type" => "Explore",
+            "agent_id" => "a1",
         };
         assert_eq!(lab.send(agent), "");
         assert!(lab.said().is_empty());
