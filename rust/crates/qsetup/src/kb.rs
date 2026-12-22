@@ -192,7 +192,7 @@ fn hooks(folder: bool, guard: bool, router: bool) -> Map<String, Value> {
         out.insert(event.to_owned(), Value::Array(vec![plug::hook_group(event, matcher, args)]));
     };
     if folder {
-        add("SessionStart", Some("startup|clear|compact"), "kb-session");
+        add("SessionStart", Some("startup|clear|compact|fork"), "kb-session");
         if !router {
             add("UserPromptSubmit", None, "kb-route");
         }
