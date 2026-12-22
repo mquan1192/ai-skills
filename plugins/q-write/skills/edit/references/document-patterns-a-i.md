@@ -6,11 +6,11 @@ Thứ tự tham chiếu cho từng loại tài liệu. Chỉ dùng các phần m
 
 ## Bố cục (mọi báo cáo và loại tài liệu)
 Áp dụng khi tái cấu trúc, viết lại hoặc dựng tài liệu; ở chế độ `Polish` chỉ áp dụng khi người dùng yêu cầu đổi bố cục. Bố cục đổi hình thức, không đổi độ dài: ở chế độ `Summarize`, kết quả vẫn ngắn hơn rõ rệt (tiêu đề ngắn, danh sách thay cho câu dài).
-1. Tiêu đề và đề mục của báo cáo, tài liệu là câu khẳng định, không phải câu hỏi ("Kết quả kiểm thử", không phải "Kiểm thử thế nào?"). Bài viết: xem K (`document-patterns-j-r.md`).
+1. Tiêu đề và đề mục của báo cáo, tài liệu nêu nội dung, không phải câu hỏi ("Kết quả kiểm thử", không phải "Kiểm thử thế nào?"). Riêng báo cáo tiếng Anh được dùng câu hỏi của người đọc khi đoạn dưới trả lời đúng câu đó. Bài viết: xem K (`document-patterns-j-r.md`).
 2. Danh sách cho các mục ngang hàng cùng loại, các bước, điều kiện và phát hiện (kể cả trong ô bảng tính), mỗi mục một dòng, có một câu dẫn nói các mục là gì. Lập luận có quan hệ "vì", "nhưng", "nên" giữ ở văn xuôi (`flow-open-lists.md` § 2).
 3. Tiêu đề nói rõ phần đó chứa gì. Với định dạng có cỡ chữ (bảng tính, văn bản, slide), tiêu đề và đầu cột bảng lớn hơn và đậm hơn nội dung; trong Markdown hoặc chat, dùng cấp đề mục.
 4. Biểu đồ và hình: không chồng chữ (nhãn, chú giải, tên trục, nhãn dữ liệu). Kiểm tra bản đã dựng, không chỉ mã nguồn; sửa bằng cách đổi cỡ, dời chú giải, rút gọn nhãn hoặc đổi loại biểu đồ.
-5. Báo cáo tiếng Việt (báo cáo ngắn một màn hình: khung rút gọn của `style-guide-vi.md` § 1.1) theo trình tự: tiêu đề → mục đích / phạm vi → phương pháp → kết quả → điều kiện → kết luận chung. Mỗi bảng có một câu dẫn; sau bảng số liệu có "Nhận xét:" / "Kết luận:" nêu số chính; kết luận chung kèm "Định hướng:". Số theo định dạng Việt (1.234,5), ngày dd/mm/yyyy (không thêm năm khi nguồn không có). Chi tiết: `style-guide-vi.md` § 1.1.
+5. Báo cáo tiếng Việt (báo cáo ngắn một màn hình: khung rút gọn của `style-guide-vi.md` § 1.1) theo trình tự: tiêu đề → tóm tắt (kết quả chính, ý nghĩa, việc cần quyết) → mục đích / phạm vi → phương pháp → kết quả → điều kiện → kết luận chung. Mỗi bảng có một câu dẫn; sau bảng số liệu có "Nhận xét:" / "Kết luận:" nêu số chính; kết luận chung kèm "Định hướng:". Số theo định dạng Việt (1.234,5), ngày dd/mm/yyyy (không thêm năm khi nguồn không có). Lời văn: `style-guide-vi.md` § 1.1. Khung mục ba ngôn ngữ của báo cáo, tờ trình, báo cáo sự cố, bàn giao: skill `report` (`references/frames.md`, `references/frames-project.md`).
 
 ## A. Chat / Slack
 - Ngắn, tự nhiên, lịch sự; mục đích nằm ở dòng đầu.
@@ -35,6 +35,8 @@ Giữ quan hệ cấp bậc giữa người gửi và người nhận. Không t�
 Tách rõ: đã làm / đang làm / dự kiến / chờ xác nhận.
 
 ## D. Báo cáo kỹ thuật / sự cố
+Báo cáo sự cố gửi khách hoặc cấp trên theo khung của skill `report` (`references/frames-project.md` § 1). Khung dưới đây cho ghi chép kỹ thuật trong nhóm.
+
 1. Triệu chứng hoặc vấn đề
 2. Điều kiện xảy ra
 3. Phương pháp và phạm vi kiểm tra
@@ -66,11 +68,7 @@ Mô tả (chỉ các phần có nội dung):
 Không tự bịa tiêu chí nghiệm thu, không biến đề xuất thành yêu cầu đã thống nhất.
 
 ## G. Biên bản họp
-- Nhóm theo chủ đề thay vì chép lại theo thứ tự cuộc nói; giữ mọi chủ đề quan trọng, kể cả chủ đề chỉ nhắc ngắn.
-- Tách riêng ý kiến từng bên, kết luận và việc còn mở.
-- Không bịa quyết định hay việc cần làm; chỉ ghi người phụ trách và hạn khi nguồn nêu rõ.
-- Bản ghi (transcript) không chính xác: không viết nội dung đoán như sự thật.
-- Dùng gạch đầu dòng, dễ sao chép vào công cụ quản lý dự án.
+Khung, cách đọc transcript và nhãn cho thông tin thiếu: skill `digest` (`references/minutes.md`). Sửa một biên bản có sẵn: giữ khung của nó, tách ý kiến từng bên với kết luận, không biến ý kiến thành quyết định.
 
 ## H. Hướng dẫn sử dụng / SOP
 1. Mục đích và phạm vi

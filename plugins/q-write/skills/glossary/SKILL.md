@@ -31,7 +31,7 @@ Translating a text belongs to the `translate` skill (`/q-write:translate`); edit
 
 ## Rules
 
-1. **Sources only.** A translation of a term comes from the user, the project's documents or an established dictionary of the field; an uncertain one is marked in `note` ("to confirm") and listed, never presented as settled.
+1. **Sources only.** A translation of a term comes from the user, the project's documents or an established dictionary of the field; an uncertain one is marked `[confirm]` in `note` and listed, never presented as settled.
 2. **One concept, one row; one term, one row.** Two rows for the same source term is a conflict the user decides.
 3. **Change with care.** Changing a term that is already in use: list the files that use the old term (search) and ask before changing them; the old term goes into `avoid`.
 4. **Keep the user's file format** (Markdown table, CSV, TSV) and column order; add columns only when the user agrees.
@@ -47,12 +47,12 @@ Run Python with the first of `python`, `python3`, `py -3` that works; `<skill di
 - A text against it: `python -I -B "<skill dir>/scripts/glossary_check.py" apply GLOSSARY SOURCE TARGET --from ja --to vi [--json]`.
 - Candidates: `python -I -B "<skill dir>/scripts/glossary_check.py" extract FILE --lang ja|vi|en [--glossary GLOSSARY] [--min 2]`.
 
-Each prints a summary line first, then `FAIL|CHECK <rule> [line <n>]: <message>` (extract: `CANDIDATE <count> <term>`). Exit 1 = at least one FAIL.
+Each prints a summary line first, then `FAIL|CHECK <rule> [line <n>]: <message>` (extract: `CANDIDATE <count> <term>`). Exit 1 = at least one FAIL. Checker not found or it cannot run: do the self-check gate by eye and write `machine check not run` in the hand-over.
 
 ## Self-check gate
 
 1. Each concept in one row; each term in one row; `lint` without FAIL?
-2. Every new translation has a source or is marked "to confirm"?
+2. Every new translation has a source or is marked `[confirm]`, and those rows are listed for the user?
 3. Kept terms marked `=`; old or wrong variants in `avoid`?
 4. Files that use a changed term listed for the user?
 5. Vietnamese in Unicode NFC; no stray or full-width spaces?

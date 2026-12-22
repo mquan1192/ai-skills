@@ -17,7 +17,7 @@ Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói của Q Kit; k
 
 | Skill | Gõ thử | Nhận được |
 |---|---|---|
-| ✏️ `edit` (cũ `check`) | `/q-write:edit audit report.md` | Danh sách lỗi kèm tên luật, không sửa |
+| ✏️ `edit` (cũ `check`) | `/q-write:edit audit report.md` | Danh sách lỗi kèm tên luật, không sửa. Chỉ sửa lỗi chính tả, ngữ pháp: `proofread` |
 | 🌐 `translate` | `/q-write:translate file guide.docx --to ja` | File dịch giữ bảng, mã, liên kết |
 | ✉️ `mail` | `/q-write:mail reply` + ghi chú | Mail: tiêu đề, kết luận, việc nhờ ở đầu |
 | 📊 `report` | `/q-write:report status` | Khung mục và lời báo cáo, kết luận trước |
@@ -25,7 +25,7 @@ Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói của Q Kit; k
 | 📝 `digest` | `/q-write:digest minutes transcript.txt` | Tóm tắt, so hai bản, biên bản; chỉ theo nguồn |
 | 📖 `glossary` | `/q-write:glossary lint terms.md` | Bảng thuật ngữ đã soát, hoặc bản dịch đối chiếu theo bảng |
 
-Ranh giới: `edit` sửa câu chữ của bản có sẵn; `translate` dịch; `mail` viết tin gửi người; `report` viết lời báo cáo (dàn trang là `q-design:print`); `digest` tóm tắt từ nguồn; `present` dựng mạch bài (file slide là `q-design:deck`).
+Ranh giới: `edit` sửa câu chữ của bản có sẵn; `translate` dịch; `mail` viết tin gửi người; `report` viết lời báo cáo, tờ trình, báo cáo sự cố (dàn trang là `q-design:print`); `digest` tóm tắt từ nguồn và lập mọi biên bản họp; `present` dựng mạch bài (file slide là `q-design:deck`).
 
 ## ⌨️ Bạn gõ gì, nhận được gì
 
@@ -111,8 +111,8 @@ Bảng đầy đủ: [docs/details.md](docs/details.md).
 
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
-| Luôn nạp (mô tả skill) | 1.671 (`edit` 230, `digest` 217, `glossary` 244, `mail` 247, `present` 244, `report` 246, `translate` 243); khối `CLAUDE.md` nếu thêm: 231 | `python -I -B tools/budget_check.py --plugin plugins/q-write` |
-| Khi gọi (thân `SKILL.md`) | `edit` 11.833 byte; `report` 5.313; `translate` 6.432; mỗi skill còn lại ≤ 5.320; cộng cỡ file tham chiếu | như trên |
+| Luôn nạp (mô tả skill) | 1.671 (`edit` 230, `digest` 217, `glossary` 244, `mail` 247, `present` 244, `report` 246, `translate` 243); khối `CLAUDE.md` nếu thêm: 284 | `python -I -B tools/budget_check.py --plugin plugins/q-write` |
+| Khi gọi (thân `SKILL.md`) | `edit` 14.446 byte; `translate` 6.802; `report` 6.066; mỗi skill còn lại ≤ 5.658; cộng cỡ file tham chiếu | như trên |
 | Hook | Gói chỉ ghi tên; dòng nhắc do router `q-core` in | `tools/tests/test_auto.py` |
 
 ## 🔒 An toàn
@@ -125,7 +125,7 @@ Bảng đầy đủ: [docs/details.md](docs/details.md).
 ## ⚠️ Giới hạn đã biết
 
 - `edit` và `translate` vượt mục tiêu cỡ `SKILL.md` (6.144 byte): `budget_check.py` báo cảnh báo, không báo lỗi.
-- `fact_check.py` chỉ so số, ngày, giờ, mã (không so nghĩa; số viết bằng chữ không đọc); `pptx_check.py` không bắt được chữ tràn khung.
+- `fact_check.py` chỉ so số, ngày, giờ, mã (không so nghĩa; không đọc số viết bằng chữ, `1億2000万`, `10 giờ`, 令和8年); `pptx_check.py` không bắt được chữ tràn khung.
 - Ngưỡng của `mail_lint.py` (độ dài tiêu đề, chat quá 15 dòng) là ước lượng, chưa đo trên mail thật.
 - Danh sách đầy đủ: [docs/details.md](docs/details.md).
 

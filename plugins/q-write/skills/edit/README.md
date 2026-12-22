@@ -1,18 +1,18 @@
 Tiếng Việt · [English](README.en.md)
 
-# writing-style: viết và sửa văn bản Việt, Anh, Nhật
+# edit: viết và sửa văn bản Việt, Anh, Nhật
 
-Gói `q-write` · phiên bản 2.2.1 · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `team`
+Gói `q-write` · phiên bản 4.0.0 (tên cũ: `writing-style`, rồi `check`) · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `team`
 
 ## 1. Skill làm gì, khi nào dùng
 
-`writing-style` cho Claude một bộ quy tắc văn phong khi viết, sửa, rút gọn hoặc viết lại văn bản tiếng Việt,
+`edit` cho Claude một bộ quy tắc văn phong khi viết, sửa, rút gọn hoặc viết lại văn bản tiếng Việt,
 tiếng Anh, tiếng Nhật: giữ đúng số, tên, ngày, thuật ngữ; bỏ chữ thừa và các dấu hiệu "văn AI"; viết như một người viết
 cho một người đọc. Thứ tự ưu tiên cố định: **đúng > đủ > rõ > ngắn > tự nhiên**. Trước khi trả lời hoặc ghi file, Claude
-tự soát theo 12 câu hỏi (cổng tự soát cuối `SKILL.md`).
+tự soát theo 13 câu hỏi (cổng tự soát cuối `SKILL.md`).
 
-**Dùng khi** soạn hoặc soát văn bản trước khi gửi hay ghi file: báo cáo, tài liệu, mail, chat, ticket, slide, hướng
-dẫn, release note. Ví dụ (từ `evals/edit.triggers.json`):
+**Dùng khi** soạn hoặc soát văn bản trước khi gửi hay ghi file: báo cáo, tài liệu, ticket, slide, hướng
+dẫn, bài đăng, thông báo. Ví dụ (từ `evals/edit.triggers.json`):
 
 - "Viết lại đoạn báo cáo tiến độ sprint này cho gọn, giữ nguyên số liệu và tên người phụ trách."
 - "Bài blog này đọc như AI viết quá, bạn gỡ bớt giọng đó giúp mình nhưng đừng đổi ý nhé."
@@ -24,11 +24,11 @@ viết hoặc trả lời mail, tin chat dùng skill `mail`, bảng thuật ng�
 
 | Cách cài | Lệnh gọi |
 |---|---|
-| Plugin (`/plugin install q-write@qkit`) | `/writing-style <chế độ>` như README của gói ghi; danh sách skill hiện tên đầy đủ `q-write:edit` |
+| Plugin (`/plugin install q-write@qkit`) | `/q-write:edit <chế độ> [văn bản hoặc file]` |
 | Cài bằng thư mục | Chưa có ở bản 2.2.1: gói không có `setup/install.py` (README của gói, mục Giới hạn) |
 
 Không gõ lệnh cũng được: khi bạn nhờ viết hay sửa, Claude tự dùng skill. Tham số gợi ý:
-`[polish | restructure | summarize | rewrite | humanize | plain | voice | audit | doc] [văn bản hoặc file]`.
+`[proofread | polish | restructure | summarize | rewrite | humanize | plain | voice | audit | doc] [văn bản hoặc file]`.
 
 ## 2. Cách hoạt động
 
@@ -37,41 +37,47 @@ Yêu cầu ──> Bước 0: loại văn bản, người đọc, ngôn ngữ đ
         ──> chọn chế độ (chế độ người dùng nêu; không nêu thì chế độ đổi ít nhất)
         ──> chỉ đọc các file tham chiếu cần cho việc này
         ──> liệt kê điều phải giữ ──> cấu trúc ──> câu chữ ──> soát dấu hiệu AI
-        ──> so với bản gốc (không mất, không thêm) ──> cổng tự soát 12 câu ──> trả kết quả
+        ──> so với bản gốc (không mất, không thêm) ──> cổng tự soát 13 câu ──> trả kết quả
 ```
 
-**Chín chế độ** (`SKILL.md`, mục Modes; Translate chuyển sang skill `translate` từ 3.0.0):
+**Mười chế độ** (`SKILL.md`, mục Modes; Translate đã chuyển sang skill `translate` từ 3.0.0):
 
 | Chế độ | Làm gì |
 |---|---|
+| Proofread (soát lỗi, 校正) | Chỉ sửa lỗi: chính tả, ngữ pháp, dấu, dấu câu, khổ chữ, số hoặc thuật ngữ tự mâu thuẫn; câu chữ và thứ tự giữ nguyên |
 | Polish (mặc định khi sửa) | Chỉ sửa câu chữ; ý và hình thức giữ nguyên |
 | Restructure | Gom nhóm, sắp lại, làm rõ mạch |
 | Summarize | Ngắn hơn nhiều; giữ mọi chủ đề, quyết định, điểm mở, con số; không suy luận |
-| Rewrite | Viết mới theo cấu trúc hợp mục đích; không thêm thông tin không có nguồn |
+| Rewrite | Viết mới theo cấu trúc hợp mục đích; không thêm thông tin không có nguồn. Bài đăng, bản tin, thông báo, mở đầu tờ trình, tin gửi khách: đọc `craft-*.md` trước khi viết |
 | Translate | Chuyển sang skill `translate` (3.0.0); skill này vẫn soát câu chữ của bản dịch nếu được nhờ |
 | Humanize | Bỏ dấu hiệu văn AI; chỉ chạm câu có dấu hiệu; giữ dàn ý |
 | Plain | Ngôn ngữ đơn giản; chuẩn STE chặt chỉ khi người dùng nêu STE / ASD-STE100 |
 | Voice | Viết theo giọng một người: đọc mẫu hoặc hồ sơ giọng văn trước |
-| Audit | Không sửa gì: liệt kê quy tắc (file, mục), đoạn văn, câu sửa đề xuất (trước 2.3 tên là Check) |
+| Audit | Không sửa gì: liệt kê quy tắc (file, mục), đoạn văn, câu sửa đề xuất. Cần mức lỗi hoặc file review: `q-review:doc` |
 | Doc | Tài liệu thiết kế (BD / DD), đặc tả hoặc hướng dẫn theo bố cục thiết kế hoặc mẫu của dự án; hình `q-design:diagram`, soát `q-review:design` |
 
-**Thứ tự ưu tiên nguồn quy tắc:** yêu cầu của người dùng > quy tắc và bảng thuật ngữ của dự án (khóa `project_rules`,
-`glossary`) > giọng văn đang dùng (mẫu của người dùng hoặc `voice_profile`) > skill này. Giọng văn quyết cách viết,
+**Thứ tự ưu tiên nguồn quy tắc:** quy tắc và bảng thuật ngữ của dự án (khóa `project_rules`,
+`glossary`) > yêu cầu của người dùng > giọng văn đang dùng (mẫu của người dùng hoặc `voice_profile`) > skill này. Giọng văn quyết cách viết,
 không quyết sự thật, con số hay trạng thái của một câu.
 
 **Đầu vào:** đoạn văn dán vào hoặc file. **Đầu ra:** chỉ văn bản đã sửa, một phiên bản, không lời dẫn (chế độ Audit
-luôn là danh sách). Ghi chú "cần xác nhận" để ở cuối, gửi người duyệt (khóa `approver`). Sửa file: đọc cả file trước,
+luôn là danh sách). Với Proofread, với file hoặc văn bản của người khác, sau văn bản có danh sách thay đổi `cũ → mới` kèm
+lý do, tối đa 10 dòng, cho chỗ chạm tới nghĩa, số, tên, thuật ngữ; Proofread liệt kê mọi lỗi đã sửa. Ghi chú "cần xác nhận" để ở cuối, gửi người duyệt (khóa `approver`). Sửa file: đọc cả file trước,
 chỉ sửa phần văn xuôi, giữ code, lệnh, đường dẫn, YAML, dữ liệu, URL.
 
-**File tham chiếu** (28 file trong `skills/edit/references/`, mỗi file tối đa 8 KB, chỉ đọc file cần): nguyên
+**File tham chiếu** (32 file trong `skills/edit/references/`, mỗi file tối đa 8 KB, chỉ đọc file cần): nguyên
 tắc chung, hướng dẫn riêng cho tiếng Việt (§ 1.1 khung báo cáo / tài liệu tiếng Việt), tiếng Nhật và tiếng Anh, mẫu theo
 loại tài liệu, dấu hiệu văn AI (nhóm A đến F và ngoại lệ), ngôn ngữ đơn giản, xưng hô và thuật ngữ tiếng Việt, mạch
 văn (mở bài, từ nối, chuyển đoạn), hai giọng (nội bộ, gửi người đọc), hồ sơ giọng
 văn, từ rỗng theo từng ngôn ngữ, ví dụ khó.
 
+Bốn file `craft-general.md`, `craft-vi.md`, `craft-en.md`, `craft-ja.md` chỉ cách viết một bài người ta đọc đến hết: chọn
+dữ kiện, kể chuyện, câu cuối, nhịp câu. Rewrite và Voice đọc khi viết bài đăng, bản tin, thông báo, mở đầu tờ trình, tin gửi
+khách. Polish chỉ đọc các mục về câu trong file của ngôn ngữ đó (§ 1–6; bản tiếng Anh § 1, 2, 4, 6).
+
 ## 3. Công nghệ dùng
 
-- **Skill**: Markdown (`skills/edit/SKILL.md`, phần thân bằng tiếng Anh) và 31 file tham chiếu.
+- **Skill**: Markdown (`skills/edit/SKILL.md`, phần thân bằng tiếng Anh) và 32 file tham chiếu.
 - **Hook nhắc** `hooks/style_remind.py`, sự kiện `UserPromptSubmit` (`hooks/hooks.json`), chạy qua `hooks/run-hook.sh`
   (bash; Windows cần Git Bash). Python 3.8 trở lên, thư viện chuẩn: `hashlib`, `json`, `os`, `re`, `stat`, `sys`,
   `tempfile`, `time`, `unicodedata`. Đọc cấu hình bằng `lib/aiskills/config.py`, bảng câu `i18n/vi.json`, `en.json`, `ja.json`.
@@ -101,17 +107,17 @@ văn, từ rỗng theo từng ngôn ngữ, ví dụ khó.
 
 ## 5. Cài đặt
 
-**Chỉ gói `writing-style`.**
+**Chỉ gói `q-write`.**
 
 1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v3.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-write@qkit`
-3. Mở phiên mới. Gõ `/writing-style check` rồi dán một câu: Claude trả danh sách lỗi văn phong (hoặc "không có lỗi").
+3. Mở phiên mới. Gõ `/q-write:edit audit` rồi dán một câu: Claude trả danh sách lỗi văn phong (hoặc "không có lỗi").
 
 Gói không ghi gì vào dự án. Cấu hình `.writing-style/style.config.json` và khối `CLAUDE.md` chỉ có khi bạn tự thêm.
 Khối `CLAUDE.md` tùy chọn (một dòng trỏ tới skill): `templates/CLAUDE-fragment.md` (VI), `.en.md`, `.ja.md`, đặt giữa
 `<!-- BEGIN qkit:writing-style -->` và `<!-- END qkit:writing-style -->`.
 
-**Cùng các gói khác.** Không phụ thuộc gói khác. Gói `flow` dùng skill này cho báo cáo khi có. Khóa chung `mode`,
+**Cùng các gói khác.** Không phụ thuộc gói khác. Gói `q-flow` dùng skill này cho báo cáo khi có. Khóa chung `mode`,
 `language`, `approver` đặt được trong `.qkit.json` ở gốc dự án; giá trị trong file của gói được ưu tiên.
 
 **Chuyển từ bản 1.** `writing-style-bundle` thành gói `writing-style`; skill `q-writing-style` thành `writing-style`; hook
@@ -135,19 +141,20 @@ và `skills/digest/` vào `.claude/skills/` (cách chép không có hook nhắc)
 | `language` | `auto` | Ngôn ngữ trả lời và dòng nhắc; `auto` theo ngôn ngữ bạn viết, không rõ thì tiếng Việt |
 | `approver` | `user` | Người nhận ghi chú "cần xác nhận" |
 | `enabled` | `true` | `false` tắt hook |
-| `skill_name` | `writing-style` | Tên skill nêu trong dòng nhắc |
+| `skill_name` | `writing-style` | Tên skill nêu trong dòng nhắc; file mẫu đặt `q-write:edit` |
 | `project_rules`, `glossary`, `voice_profile` | trống | Đường dẫn quy tắc, thuật ngữ, hồ sơ giọng văn của dự án |
 | `prompt_reminder.enabled`, `keywords` | `true`, 33 từ VI / EN / JA | Nhắc theo yêu cầu |
 | `file_reminder.enabled`, `extensions`, `output_dirs`, `repeat` | `true`, `.md .docx .xlsx .html .pptx`, `docs/ reports/ out/`, `file` | Nhắc sau khi ghi file (Write, Edit, MultiEdit, lệnh Bash / PowerShell nêu tên file); `repeat`: `file`, `session` hoặc `always` |
 
 Biến môi trường `AI_SKILLS_STATE_DIR` đổi thư mục trạng thái; thư mục cha phải có sẵn, nếu không hook im lặng.
 
-**Chi phí ngữ cảnh** (README của gói): mô tả skill luôn nạp 174 ký tự; `SKILL.md` 10.504 byte khi dùng. Đường đi thường
-gặp (`SKILL.md` + file tham chiếu): báo cáo tiếng Việt 31.571 byte; dịch cả file Nhật sang Việt 31.909; Humanize / Audit
-tiếng Việt 41.779. Mọi đường đi trong bảng của README gói vượt trần chung 24 KB. Số token thật chưa đo.
+**Chi phí ngữ cảnh** (README của gói): mô tả skill luôn nạp 230 ký tự; `SKILL.md` 14.446 byte khi dùng. Hai đường đi
+(`SKILL.md` + file tham chiếu, đo ngày 22/12/2026): báo cáo tiếng Việt 43.654 byte (`style-guide-principles`, `style-guide-vi`,
+`flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); bài đăng tiếng Việt 54.879 (thay `flow-open-lists` bằng `craft-general`,
+`craft-vi`). Cả hai vượt trần chung 24 KB. Số token thật chưa đo.
 
 **Giới hạn.** Chưa có cài bằng thư mục; nhắc sau khi ghi file chưa chạy ở bản plugin; `pptx_check.py` chỉ đọc font và
-`lang` ghi trên từng run (không tính phần kế thừa từ layout / master) và không kiểm được chữ tràn khung; `fact_check.py` không đọc số viết bằng chữ, số La Mã và tổng kiểu `1億2000万`; bộ thử kích hoạt
+`lang` ghi trên từng run (không tính phần kế thừa từ layout / master) và không kiểm được chữ tràn khung; `fact_check.py` không đọc số viết bằng chữ, số La Mã, 兆, `10 giờ`, 令和8年 và tổng kiểu `1億2000万`; bộ thử kích hoạt
 trong `evals/` chỉ chạy khi có Claude Code.
 
 **Xử lý sự cố**
