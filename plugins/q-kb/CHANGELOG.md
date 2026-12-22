@@ -5,20 +5,16 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ## [4.0.0] - 2026-12-18
 
 ### Changed
-- Bundle version 4.0.0.
-- **K-1**: an install without `--manager` keeps `.qkb/local/kb-manager.json`; new `--no-manager` drops the mark.
-- **K-4**: in mode `team` / `multi`, `kb-update` is copied only into the KB manager's checkout (`--manager-folder <folder>`, key `manager_folder` in `kb.config.json`); other checkouts lose an unchanged copy at the next upgrade.
-- **K-5**: with `manager_folder`, only a session whose working folder is inside it counts as the KB manager (`kb_common.can_write`), so other sessions are not told to run `/kb-update`.
+- **[BREAKING]** `qkb`, `qkb.py`, the setup and the code map script are now `q kb …` and `q setup plugin kb`. Python is not needed. `q` comes with `q-core`; without it each skill says what to check by hand and which checks did not run. Old and new names: `UPGRADING.en.md` at the repository root.
+- **After an upgrade from 3.x run `q kb update` once**: the text format of the index changed, and `q kb status` says `STALE` until then. The index schema stays 2. With Vietnamese pages, set `languages.kb_content` to `mixed` in `.qkb/config.json` first.
 - `qkb_command` is `q kb` on every system.
-- The folder install does not write `kb_route.py` when `q-core` is enabled.
-- `hooks/hooks.json`: the `SessionStart` command `--register` is gone; the `q-core` router reads the enabled plugins itself.
-- Shared copies (`lib/aiskills/`): router reads the enabled plugins itself (no `--register` at session start), reminders 6 and 7 come once per write or edit (K-7), the project's `.writing-style/style.config.json` is read (K-9), 9 new doctor groups.
-- **Commands**: the skills call `q kb …`, `q setup plugin kb` and `q doctor` instead of Python scripts; Python is not needed. `q` comes with `q-core`. When it is missing, each skill says what to check by hand and which checks did not run.
-- **After an upgrade from 3.x run `q kb update` once**: the text format of the index changed. With Vietnamese pages, set `languages.kb_content` to `mixed` in `.qkb/config.json` first.
+- An install without `--manager` keeps the mark of the KB manager (`.qkb/local/kb-manager.json`); new `--no-manager` drops it.
+- In mode `team` / `multi`, `kb-update` is copied only into the folder of the KB manager (`--manager-folder <folder>`, key `manager_folder` in `kb.config.json`). Only a session in that folder is told to run `/kb-update`; other checkouts lose an unchanged copy at the next upgrade.
+- Hooks: the plugin registers none; the KB status line comes from the router of `q-core`, also after a session is forked. A folder install does not write the KB reminder hook when `q-core` is enabled.
 - `search`: Japanese questions are split into words; with weak hits only (`match: n of m terms`) the section must state the answer itself, else the KB has no information; a replaced decision is answered from the page that replaces it; a page past `review_by` gets a warning; a password or key found in a page is never repeated in the answer.
 - `index`: `changes` runs without a prompt, `build` asks first; `references/commands.md` explains `skipped`, `.qkbignore` and the folders that are never read.
 - Term tables: list them once in `glossary_files` of `kb.config.json`; the skills and `q kb` both read them. `verify` names a table or a column header it cannot use.
-- `SessionStart` hook: also after a session is forked.
+- Bundle version 4.0.0.
 
 ### Added
 - Page templates have front matter (`type`, `owner`, `verified`, optional `review_by`); new template `pages/decision.md` for decisions, with `supersedes`. `verify` warns about missing keys and overdue reviews.
@@ -29,7 +25,8 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - Three output cases for `search` in the `claude plugin eval` layout.
 
 ### Removed
-- Model search: `--semantic on` gives the keyword result only and `embed` ends with exit code 2; the guide for the model is gone.
+- **[BREAKING]** Model search: `--semantic on` gives the keyword result only and `embed` ends with exit code 2; the setup check of the model is gone.
+- The `hooks/` folder and the Python engine, also the copy in `.qkb/engine/`: the upgrade moves it into the backup.
 
 ### Fixed
 - `references/trust.md` said that deleting the index loses nothing. Link proposals, review decisions and history live only there: run `q kb backup` first.

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "Rules of shared/aiskills/auto.py (matching). Keywords match whole words (CJK: as text), case and accent as written, NFC + casefold. Edit here, never in the plugin copies.",
+  "note": "Matching rules of the q-core router. Keywords match whole words (CJK: as text), case and accent as written, NFC + casefold. Edit here.",
   "keywords": {
     "kb-first": ["kb", "knowledge base", "thuật ngữ", "ナレッジ"],
     "writing-prompt": {

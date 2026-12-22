@@ -78,7 +78,7 @@ fn eval_files(root: &Path) -> Vec<(String, PathBuf)> {
     found
 }
 
-/// The JSON of a test file, or the name of the Python exception.
+/// The JSON of a test file, or a short name for what is wrong.
 fn read_case_file(path: &Path) -> Result<Value, &'static str> {
     let data = std::fs::read(path).map_err(|e| match e.kind() {
         std::io::ErrorKind::NotFound => "FileNotFoundError",

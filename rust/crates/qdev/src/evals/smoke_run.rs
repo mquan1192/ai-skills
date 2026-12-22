@@ -1,5 +1,6 @@
 //! Port of tools/evals/smoke_run.py: smoke test of one plugin set in a new empty project, frame S-0. This command
-//! never starts Claude: the Claude steps are printed for a person.
+//! never starts Claude: the Claude steps are printed for a person. 4.0.0: the installer is `q setup plugin <name>`, run
+//! with `--source <this repository>`.
 
 use super::preload_measure::{self as preload, list, load_configs, load_spec, path_str, py_str, str_field, Run};
 use crate::repo_lib;
@@ -18,6 +19,7 @@ static OPTS: &[Opt] = &[
     Opt::value("root"),
     Opt::value("config"),
     Opt::flag("all"),
+    Opt::value("q").help("the q program that installs (default: the one next to this qdev)"),
     Opt::value("solo-terms"),
     Opt::flag("print-claude"),
     Opt::flag("keep").help("keep the project after S0-7 (uninstalled)"),
@@ -113,20 +115,33 @@ fn mask(value: &str, terms: &[String]) -> String {
     masked
 }
 
-fn run_installer(folder: &Path, target: &Path, extra: &[String]) -> Result<(i32, String), QErr> {
-    let python = preload::find_python().ok_or_else(|| QErr::failed("no Python found (set AI_SKILLS_PYTHON)"))?;
-    let mut argv = vec![
-        "-I".to_owned(),
-        "-B".to_owned(),
-        path_str(&folder.join("setup").join("install.py")),
-        "--target".to_owned(),
-        path_str(target),
-    ];
+/// `--q`, else `q` next to this program; `Err` = the line for the user.
+fn find_q(given: Option<&str>) -> Result<PathBuf, String> {
+    if let Some(path) = given.filter(|p| !p.is_empty()) {
+        let path = qlib::fs::abspath(Path::new(path));
+        return if path.is_file() { Ok(path) } else { Err(format!("--q: no program {}", path.display())) };
+    }
+    let name = format!("q{}", std::env::consts::EXE_SUFFIX);
+    let near = qlib::proc::self_exe().ok().map(|me| me.with_file_name(&name)).filter(|p| p.is_file());
+    near.ok_or_else(|| format!("no {name} next to qdev; build it (cargo build -p q) or give --q <path>"))
+}
+
+/// `q setup plugin <name>` of the plugin `q-<name>`: exit code and output.
+fn run_installer(set: &Set<'_>, plugin: &str, target: &Path, extra: &[String]) -> Result<(i32, String), QErr> {
+    let q = set.q.ok_or_else(|| QErr::failed("no q program"))?;
+    let mut argv = vec!["setup".to_owned(), "plugin".to_owned()];
+    argv.push(plugin.strip_prefix("q-").unwrap_or(plugin).to_owned());
+    argv.extend(["--target".to_owned(), path_str(target), "--source".to_owned(), path_str(set.root)]);
     argv.extend_from_slice(extra);
     let run = Run { cwd: target, env: &[], stdin: None, timeout: Duration::from_secs(300), merge: true };
     let (code, output) =
-        preload::run_child(&python, &argv, run)?.ok_or_else(|| QErr::failed("the installer ran over 300 seconds"))?;
+        preload::run_child(q, &argv, run)?.ok_or_else(|| QErr::failed("the installer ran over 300 seconds"))?;
     Ok((code, String::from_utf8_lossy(&output).into_owned()))
+}
+
+/// `: <last lines>` of a run that failed.
+fn why(code: i32, output: &str, terms: &[String]) -> String {
+    if code == 0 { String::new() } else { format!(": {}", mask(&tail(output), terms)) }
 }
 
 /// The last 3 lines, joined.
@@ -230,6 +245,8 @@ struct Set<'a> {
     config: &'a str,
     names: &'a [String],
     terms: Option<&'a [String]>,
+    /// `None` when no plugin of the run has a `setup`.
+    q: Option<&'a Path>,
     keep_installed: bool,
 }
 
@@ -237,6 +254,11 @@ fn setup_args(spec: &Value, more: &[&str]) -> Vec<String> {
     let mut args: Vec<String> = spec.get("setup").map_or_else(Vec::new, |s| list(s, "args").iter().map(py_str).collect());
     args.extend(more.iter().map(|s| (*s).to_owned()));
     args
+}
+
+/// Does the smoke.json of this plugin ask for an installer run?
+fn has_setup(spec: &Value) -> bool {
+    spec.get("setup").is_some_and(pyjson::truthy)
 }
 
 /// The steps that run inside the new project.
@@ -257,12 +279,12 @@ fn in_project(set: &Set<'_>, target: &Path, steps: &mut Steps) -> Result<(), QEr
     let mut installed = Vec::new();
     for (name, folder) in &folders {
         let spec = load_spec(folder)?;
-        if !spec.get("setup").is_some_and(pyjson::truthy) {
+        if !has_setup(&spec) {
             steps.step("S0-3", None, &format!("{name}: no project setup (plugin install only)"));
             continue;
         }
         let before = snapshot(target)?;
-        let (code, _) = run_installer(folder, target, &setup_args(&spec, &[]))?;
+        let (code, output) = run_installer(set, name, target, &setup_args(&spec, &[]))?;
         let after = snapshot(target)?;
         let wrote = if before == after {
             "nothing written".to_owned()
@@ -272,12 +294,12 @@ fn in_project(set: &Set<'_>, target: &Path, steps: &mut Steps) -> Result<(), QEr
             let edited = after.iter().filter(|(p, h)| before.get(*p).is_some_and(|old| old != *h)).count();
             format!("WROTE: {added} added, {removed} removed, {edited} changed")
         };
-        steps.step("S0-3", Some(code == 0 && before == after), &format!("{name}: dry run exit {code}, {wrote}"));
-        let (code, output) = run_installer(folder, target, &setup_args(&spec, &["--apply"]))?;
-        let why = if code == 0 { String::new() } else { format!(": {}", mask(&tail(&output), terms)) };
-        steps.step("S0-3", Some(code == 0), &format!("{name}: --apply exit {code}{why}"));
+        let what = format!("{name}: dry run exit {code}, {wrote}{}", why(code, &output, terms));
+        steps.step("S0-3", Some(code == 0 && before == after), &what);
+        let (code, output) = run_installer(set, name, target, &setup_args(&spec, &["--apply"]))?;
+        steps.step("S0-3", Some(code == 0), &format!("{name}: --apply exit {code}{}", why(code, &output, terms)));
         if code == 0 {
-            installed.push((*name, folder, spec));
+            installed.push((*name, spec));
         }
     }
     match set.terms {
@@ -328,13 +350,14 @@ fn in_project(set: &Set<'_>, target: &Path, steps: &mut Steps) -> Result<(), QEr
         }
         return Ok(());
     }
-    for (name, folder, spec) in installed.iter().rev() {
-        let (code, _) = run_installer(folder, target, &setup_args(spec, &["--uninstall", "--apply"]))?;
-        steps.step("S0-7", Some(code == 0), &format!("{name}: --uninstall --apply exit {code}"));
+    for (name, spec) in installed.iter().rev() {
+        let (code, output) = run_installer(set, name, target, &setup_args(spec, &["--uninstall", "--apply"]))?;
+        let what = format!("{name}: --uninstall --apply exit {code}{}", why(code, &output, terms));
+        steps.step("S0-7", Some(code == 0), &what);
     }
     if !installed.is_empty() {
         let mut keep: Vec<String> =
-            installed.iter().flat_map(|(_, _, spec)| list(spec, "keep_after_uninstall").iter().map(py_str)).collect();
+            installed.iter().flat_map(|(_, spec)| list(spec, "keep_after_uninstall").iter().map(py_str)).collect();
         keep.push("*/backup/*".to_owned());
         let left: Vec<String> = repo_lib::walk_files(target)
             .into_iter()
@@ -428,9 +451,21 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         out::err_line("smoke_run: give --keep or --keep-installed, not both");
         return Ok(2);
     }
+    let mut specs = sets.iter().flat_map(|(_, plugins)| plugins).map(|n| load_spec(&root.join("plugins").join(n)));
+    let mut q = None;
+    if a.value("q").is_some() || specs.try_fold(false, |any, s| s.map(|s| any || has_setup(&s)))? {
+        match find_q(a.value("q")) {
+            Ok(path) => q = Some(path),
+            Err(line) => {
+                out::err_line(&format!("smoke_run: {line}"));
+                return Ok(2);
+            }
+        }
+    }
     let mut failed = Vec::new();
     for (name, plugins) in &sets {
-        let set = Set { root: &root, config: name, names: plugins, terms: terms.as_deref(), keep_installed };
+        let set =
+            Set { root: &root, config: name, names: plugins, terms: terms.as_deref(), q: q.as_deref(), keep_installed };
         if !smoke(&set, keep)? {
             failed.push(name.as_str());
         }

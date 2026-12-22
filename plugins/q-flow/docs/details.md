@@ -120,7 +120,7 @@ Danh sách từ riêng của `outscan` là file văn bản, mỗi dòng một t�
 
 | Lớp | Luôn bật | Khi kích hoạt | Cách đo lại |
 |---|---|---|---|
-| Mô tả skill | Chỉ `q-flow:card` (224 ký tự); `q-flow:tasks` (366) chỉ gọi tay nên không nạp | Thân `SKILL.md` khi dùng: `q-flow:card` 5.956 · `q-flow:tasks` 6.101 byte; mục tiêu của kho là 6.144 byte | `python -I -B tools/budget_check.py --plugin plugins/q-flow` (chạy trong repo) |
+| Mô tả skill | Chỉ `q-flow:card` (224 ký tự); `q-flow:tasks` (366) chỉ gọi tay nên không nạp | Thân `SKILL.md` khi dùng: `q-flow:card` 5.956 · `q-flow:tasks` 6.101 byte; mục tiêu của kho là 6.144 byte | `qdev budget-check --plugin plugins/q-flow` (chạy trong repo) |
 | Tài liệu tham chiếu | Không | Chỉ khi skill chỉ tới: `q-flow:card` 4 file (1.320 đến 7.103 byte), `q-flow:tasks` 3 file (3.697 đến 7.966 byte) | Đếm byte file trong `skills/*/references/` |
 | Khối `CLAUDE.md` | 277 ký tự (trần của gói: 400); Compact instructions (khi `--with-compact`) thêm 431 ký tự (solo) hoặc 692 ký tự (`multi`), không tính vào mức 400 | Mỗi phiên | `q flow preload` (đo cả `CLAUDE.md`, `@import`, `.claude/rules/`) |
 | Hook | Không có chữ nào khi không vượt ngưỡng | Một dòng: ≤ 200 ký tự (router `q-core`), ≤ 160 ký tự (`flow-clearguard`) | Xem mục Hook |
@@ -128,7 +128,7 @@ Danh sách từ riêng của `outscan` là file văn bản, mỗi dòng một t�
 ## Nâng cấp và chuyển từ tên cũ
 
 Từ bộ quy trình bản 1.x: chạy lại bộ cài; file chưa ai sửa được thay (bản cũ vào `.workflow/backup/`), file đã sửa được giữ
-và báo xung đột. Bảng tên cũ và tên mới nằm ở `setup/rename-map.json`. Tên skill cũ vẫn dùng được qua skill chuyển hướng
+và báo xung đột. Bảng tên cũ và tên mới nằm ở `shared/rename-map.json`. Tên skill cũ vẫn dùng được qua skill chuyển hướng
 do bước migrate tạo, đến bản 3.0.0. Config cũ vẫn đọc được; thẻ, vé, nhật ký cũ không cần sửa. Lên 4.0.0 từ 3.x: bộ cài chuyển `.workflow/workflow.config.json` sang schema 3 (chỉ phần cấu hình: `q setup plugin flow --target <thư mục dự án> --migrate-only`, thêm `--apply` để ghi; bản cũ được sao lưu). `mode: team` thành `multi`; `team.roles.<ROLE>.writes` thành `write_set_templates.<role>`; `team.stale.accepted_hours` thành `tasks.lease_minutes` (giờ × 60); `team.report.max_waiting_items` thành `report.max_waiting_items`; `team.limits.*`, `team.policy_file`, `team.shared_paths` và `team.shared_paths_except` lên cấp trên cùng; `team.steplog.*` thành `steplog.*`. Khóa không còn nghĩa bị bỏ và được liệt kê. Skill `q-flow:team` và `q-flow:lead` bị gỡ khi cập nhật; việc đang làm theo giao thức vai cũ cần tạo lại thành việc `task new`. Lên 2.2.0 từ 2.1: file cấu hình giữ giá trị của bạn; các khóa mới (`models`, `trash.scan`, `daily`, `outscan`, `preload`, `usage`, `clearguard`, `context.window_tokens`) dùng mặc định của `config/workflow.config.example.json` cho đến khi bạn đặt. `AGENTS.md` cũ không còn
 được nạp tự động; muốn giữ thì cài với `--agents-md`.
 

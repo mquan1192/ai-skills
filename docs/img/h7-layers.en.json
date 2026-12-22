@@ -9,7 +9,7 @@
    "label": "Skill description",
    "items": [
     "always loaded, every session",
-    "6 plugins: 3,949 / 4,000 characters",
+    "13 plugins: 5,179 / 5,200 characters",
     "each description ≤ 600 characters"
    ]
   },
@@ -42,5 +42,5 @@
    "label": "step needs it"
   }
  ],
- "note": "Numbers from tools/budget_check.py and tools/budget.json"
+ "note": "Numbers from qdev budget-check and tools/budget.json"
 }

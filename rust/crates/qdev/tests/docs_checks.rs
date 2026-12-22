@@ -71,7 +71,7 @@ fn repo() -> PathBuf {
 
 #[test]
 fn the_repository_passes_every_check() {
-    for command in ["readme-check", "refs-check", "rename-map-check", "strings-check"] {
+    for command in ["readme-check", "refs-check", "docs-check", "rename-map-check", "strings-check"] {
         let (code, out) = qdev(command, &repo(), &[]);
         assert_eq!(code, 0, "{command}\n{out}");
         assert!(out.contains("OK (0 error(s)"), "{out}");
@@ -80,7 +80,7 @@ fn the_repository_passes_every_check() {
 
 #[test]
 fn bad_use_is_exit_2_and_quiet_prints_the_verdict_only() {
-    for command in ["readme-check", "refs-check", "rename-map-check", "strings-check"] {
+    for command in ["readme-check", "refs-check", "docs-check", "rename-map-check", "strings-check"] {
         assert_eq!(qdev(command, &repo(), &["--nope"]).0, 2, "{command}");
     }
     let t = Tree::new();
@@ -321,23 +321,21 @@ fn budget_icons_equal_the_standards_table() {
 
 const SKILL: &str = "plugins/q-kb/skills/search/SKILL.md";
 
-/// Plugin q-kb: skill `search` with a script with sub-commands (in the package next to it), skill `index`.
+/// Plugin q-kb: skill `search` that names a template and an engine page, skill `index`.
 fn refs_tree() -> Tree {
     let t = Tree::new();
     t.put("plugins/q-kb/.claude-plugin/plugin.json", "{}");
     t.put("plugins/q-flow/.claude-plugin/plugin.json", "{}");
-    t.put("plugins/q-kb/engine/scripts/tool.py", "import app\n");
-    t.put("plugins/q-kb/engine/scripts/app/__init__.py", "");
-    t.put("plugins/q-kb/engine/scripts/app/cli.py", "s = p.add_subparsers()\nfor n in ('find', \"sta\" \"tus\"):\n    s.add_parser(n)\n");
-    t.put("plugins/q-kb/tools/plain.py", "print('x')\n");
+    t.put("plugins/q-kb/engine/references/words.md", "x\n");
+    t.put("plugins/q-kb/templates/pages/topic.md", "x\n");
     t.put("plugins/q-kb/skills/index/SKILL.md", "---\nname: index\n---\n");
     t.put("plugins/q-kb/skills/index/references/graph.md", "x\n");
     t.put("plugins/q-kb/skills/search/references/a.md", "x\n");
     t.put(
         SKILL,
-        "---\nname: search\nallowed-tools: Bash(python3 .qkb/engine/scripts/tool.py status:*), Read\n---\n\
+        "---\nname: search\nallowed-tools: Bash(cat .qkb/engine/templates/pages/topic.md), Read\n---\n\
          See `references/a.md`, [a](references/a.md#top), `<skill dir>/references/a.md`, /index `references/graph.md`.\n\n\
-         ```\npython \"${CLAUDE_PLUGIN_ROOT}/engine/scripts/tool.py\" find word\npython <plugin>/tools/plain.py word\n```\n",
+         ```\ncat \"${CLAUDE_PLUGIN_ROOT}/engine/references/words.md\"\ncat <plugin>/templates/pages/topic.md\n```\n",
     );
     t
 }
@@ -374,25 +372,28 @@ fn red_refs_other_skill_only_counts_when_named() {
 }
 
 #[test]
-fn red_refs_script_after_placeholder_and_in_install_folder() {
+fn red_refs_file_after_placeholder_and_in_install_folder() {
     let t = refs_tree();
-    std::fs::rename(t.at("plugins/q-kb/engine/scripts/tool.py"), t.at("plugins/q-kb/engine/scripts/tool2.py")).expect("rename");
+    t.remove("plugins/q-kb/engine/references/words.md");
+    t.remove("plugins/q-kb/templates/pages/topic.md");
     let lines = [
-        "SKILL.md:3: tool names .qkb/engine/scripts/tool.py, which does not exist (plugins/q-kb/engine/scripts/tool.py)",
-        "SKILL.md:8: reference names @PLUGIN/engine/scripts/tool.py",
+        "SKILL.md:3: tool names .qkb/engine/templates/pages/topic.md, which does not exist (plugins/q-kb/templates/pages/topic.md)",
+        "SKILL.md:8: reference names @PLUGIN/engine/references/words.md",
+        "SKILL.md:9: reference names @PLUGIN/templates/pages/topic.md",
+        "FAIL (3 error(s)",
     ];
     t.expect("refs-check", &[], 1, &lines);
 }
 
+/// 4.0 installs no script and no hook: the old paths in a project lead nowhere.
 #[test]
-fn red_refs_unknown_subcommand() {
+fn red_refs_old_install_folders() {
     let t = refs_tree();
-    t.swap(SKILL, "tool.py status:*", "tool.py stats:*");
-    t.swap(SKILL, "find word", "finds word");
+    add(&t, "`.workflow/scripts/card.py`, `.workflow/hooks/lib/a.sh`, `.qkb/engine/scripts/qkb.py`");
     let lines = [
-        "SKILL.md:3: command tool.py stats: the script has no sub-command 'stats'; use one it defines (tool.py --help)",
-        "SKILL.md:8: command tool.py finds: the script has no sub-command 'finds'",
-        "FAIL (2 error(s)",
+        "names .workflow/scripts/card.py, which does not exist (plugins/q-flow/scripts/card.py)",
+        "names .workflow/hooks/lib/a.sh, which does not exist (plugins/q-flow/hooks/lib/a.sh)",
+        "names .qkb/engine/scripts/qkb.py, which does not exist (plugins/q-kb/engine/scripts/qkb.py)",
     ];
     t.expect("refs-check", &[], 1, &lines);
 }
@@ -440,6 +441,16 @@ fn rename_map_right_rows_pass() {
 }
 
 #[test]
+fn red_rename_map_copy_in_q() {
+    let copy = "rust/crates/qhook/src/data/rename-map.json";
+    let t = map_tree(&[ROW]);
+    t.put(copy, &std::fs::read_to_string(t.at(MAP)).expect("map"));
+    t.expect("rename-map-check", &[], 0, &["rename-map: OK"]);
+    t.put(copy, "{}");
+    t.expect("rename-map-check", &[], 1, &[&format!("ERROR {copy} differs from shared/rename-map.json")]);
+}
+
+#[test]
 fn red_rename_map_rows() {
     let cases = [
         (r#""kind": "skill""#, r#""kind": "word""#, "row 1: unknown kind 'word'"),
@@ -478,77 +489,112 @@ fn red_rename_map_header_and_due_row() {
 
 // ---------------------------------------------------------------- strings-check
 
-fn table(t: &Tree, folder: &str, code: &str, keys: &[&str]) {
-    let map: Map<String, Value> = keys.iter().map(|k| ((*k).to_owned(), "text".into())).collect();
-    t.put(&format!("{folder}/{code}.json"), &pyjson::dumps(&Value::Object(map), Opts::default()));
-}
+const TABLES: &str = "rust/crates/qx/src/data/i18n";
 
-/// Plugin q-x with this script and these keys in its vi and en tables.
-fn strings_tree(script: &str, vi: &[&str], en: &[&str]) -> Tree {
+/// Three equal tables in `TABLES`.
+fn strings_tree() -> Tree {
     let t = Tree::new();
-    t.put("plugins/q-x/hooks/h.py", script);
-    table(&t, "plugins/q-x/i18n", "vi", vi);
-    table(&t, "plugins/q-x/i18n", "en", en);
+    for code in ["vi", "en", "ja"] {
+        t.put(&format!("{TABLES}/{code}.json"), r#"{"x.hello": "text", "x.count": "{n} of {all}"}"#);
+    }
     t
 }
 
 #[test]
-fn strings_known_keys_pass() {
-    let t = strings_tree("print(s.t(\"x.hello\"))\nprint(fc.strings(c).t('x.count', n=3))\n", &["x.hello", "x.count"], &["x.hello", "x.count"]);
-    table(&t, "plugins/q-x/i18n", "ja", &[]); // ja may lag behind
-    t.expect("strings-check", &[], 0, &["strings: OK (0 error(s), 0 warning(s)) - 2 key(s) checked"]);
+fn strings_equal_tables_pass() {
+    let t = strings_tree();
+    // other JSON files of a crate, and tables outside src/data/, are not looked at
+    t.put("rust/crates/qx/src/data/rules.json", "[]");
+    t.put("rust/crates/qx/tests/i18n/vi.json", "{");
+    t.expect("strings-check", &[], 0, &["strings: OK (0 error(s), 0 warning(s)) - 2 key(s) in 1 folder(s)"]);
 }
 
 #[test]
-fn red_strings_missing_keys() {
-    let t = strings_tree("x = 1\nprint(s.t(\"x.nowhere\"), s.t(\"x.vi_only\"))\n", &["x.vi_only"], &["x.other"]);
+fn red_strings_keys_and_fields_differ() {
+    let t = strings_tree();
+    t.put(&format!("{TABLES}/en.json"), r#"{"x.hello": "text {who}", "x.count": "{all}: {n}", "x.more": "text"}"#);
     let lines = [
-        "ERROR plugins/q-x/hooks/h.py:2 x.nowhere is not in the vi and en table",
-        "ERROR plugins/q-x/hooks/h.py:2 x.vi_only is not in the en table",
+        format!("ERROR {TABLES}/vi.json: no text for x.more"),
+        format!("ERROR {TABLES}/ja.json: no text for x.more"),
+        format!("ERROR {TABLES}/en.json: x.hello has other {{fields}} than vi.json"),
+        "FAIL (3 error(s)".to_owned(),
     ];
-    t.expect("strings-check", &[], 1, &lines);
-    let t = strings_tree("print(s.t(\"x.keep\" if ok else \"x.gone\", path=p))\n", &["x.keep"], &["x.keep"]);
-    let out = t.expect("strings-check", &[], 1, &["x.gone is not in the vi and en table"]);
-    assert!(!out.contains("x.keep is not"), "{out}");
+    t.expect("strings-check", &[], 1, &lines.each_ref().map(String::as_str));
 }
 
 #[test]
-fn red_strings_tables_belong_to_their_plugin() {
-    let t = strings_tree("print(s.t(\"core.common\"))\n", &["x.other"], &["x.other"]);
-    for code in ["vi", "en"] {
-        table(&t, "shared/aiskills/i18n", code, &["core.common"]);
-        table(&t, "plugins/q-y/i18n", code, &["y.own"]);
-    }
-    t.expect("strings-check", &[], 0, &["1 key(s) checked"]);
-    t.put("plugins/q-x/hooks/h.py", "s.t(\"y.own\")\n");
-    t.put("shared/aiskills/mod.py", "s.t(\"core.common\")\ns.t(\"x.other\")\n");
-    t.put("tools/sample-plugin/hooks/probe.py", "s.t(\"probe.line\")\n");
-    table(&t, "tools/sample-plugin/i18n", "vi", &["probe.line"]);
-    let lines = [
-        "h.py:1 y.own is not in the vi and en table",
-        "shared/aiskills/mod.py:2 x.other is not in the vi and en table",
-        "tools/sample-plugin/hooks/probe.py:1 probe.line is not in the en table",
-        "FAIL (3 error(s)",
-    ];
-    t.expect("strings-check", &[], 1, &lines);
+fn red_strings_table_missing_or_not_an_object() {
+    let t = strings_tree();
+    t.remove(&format!("{TABLES}/ja.json"));
+    t.put(&format!("{TABLES}/en.json"), "[");
+    let lines = [format!("ERROR {TABLES}/ja.json: missing"), format!("ERROR {TABLES}/en.json: not a JSON object of texts")];
+    t.expect("strings-check", &[], 1, &lines.each_ref().map(String::as_str));
+    t.put(&format!("{TABLES}/en.json"), r#"{"x.hello": 1, "x.count": "{n} of {all}"}"#);
+    t.expect("strings-check", &[], 1, &[&format!("ERROR {TABLES}/en.json: not a JSON object of texts")]);
 }
 
+/// A tree without the Rust crates has nothing to compare; this repository has tables.
 #[test]
-fn strings_copies_comments_and_variable_keys_are_no_error() {
-    let t = strings_tree(
-        "# s.t(\"x.lost\")\nprint(s.t(key))\nprint(s.t(\"x.\" + name))\nx = obj.t(\"hello\")\ny = obj.t(\"a b.c\")\n",
-        &["x.other"],
-        &["x.other"],
-    );
-    t.put("plugins/q-x/lib/aiskills/copy.py", "s.t(\"x.lost\")\n");
-    t.put("plugins/q-x/tests/test_a.py", "s.t(\"x.lost\")\n");
-    t.expect("strings-check", &[], 0, &["0 key(s) checked, 2 call(s) with a variable key not checked"]);
+fn strings_of_an_empty_tree_and_of_this_repository() {
+    Tree::new().expect("strings-check", &[], 0, &["strings: OK (0 error(s), 0 warning(s)) - 0 key(s) in 0 folder(s)"]);
+    let (_, out) = qdev("strings-check", &repo(), &[]);
+    assert!(!out.contains(" in 0 folder(s)"), "{out}");
 }
 
-#[test]
-fn strings_tree_without_tables_passes() {
+// ---------------------------------------------------------------- docs-check
+
+const TABLE: &str = "pub const TABLE: &[(&str, Entry)] = &[\n    (\"kb\", cli::main),\n    (\"kb scan\", scan::main),\n];\n";
+
+fn docs_tree() -> Tree {
     let t = Tree::new();
-    t.expect("strings-check", &[], 0, &["strings: OK (0 error(s), 0 warning(s)) - 0 key(s) checked"]);
-    t.put("plugins/q-x/hooks/h.py", "s.t(\"x.lost\")\n");
-    t.expect("strings-check", &[], 0, &["WARN  no string table (i18n/vi.json) in this tree; 1 key(s)"]);
+    t.put("rust/crates/qkb/src/lib.rs", TABLE);
+    t.put("rust/crates/qkb/src/cli.rs", "Opt::flag(\"all\")");
+    t.put("rust/crates/qkb/src/scan.rs", "Opt::flag(\"deep\")");
+    t.put("ok.md", "target\n");
+    t
+}
+
+#[test]
+fn docs_of_this_repository_are_really_read() {
+    let (code, out) = qdev("docs-check", &repo(), &[]);
+    assert_eq!(code, 0, "{out}");
+    let count = |word: &str| {
+        let (before, _) = out.split_once(word).expect("count in the verdict");
+        before.rsplit([' ', '-']).find_map(|n| n.parse::<usize>().ok()).unwrap_or(0)
+    };
+    assert!(count(" link(s)") > 300 && count(" option(s)") > 300, "the scan found almost nothing: {out}");
+}
+
+#[test]
+fn red_docs_link_to_nothing() {
+    let t = docs_tree();
+    t.put(
+        "doc.md",
+        "[a](ok.md) [b](ok.md#top) [c](https://example.org/x.md) [d](#here) `[e](code.md)`\n```\n[f](block.md)\n```\n",
+    );
+    t.put("tools/templates/README.md", "[x](nope.md)\n");
+    t.put("plugins/demo/evals/data/x.md", "[x](nope.md)\n");
+    t.expect("docs-check", &[], 0, &["2 link(s)"]);
+    t.put("doc.md", "[a](ok.md)\n[b](missing.md) [c](nothing/here.md#part)\n");
+    t.expect("docs-check", &[], 1, &["doc.md: link missing.md points", "doc.md: link nothing/here.md#part points", "2 error(s)"]);
+}
+
+#[test]
+fn red_docs_option_that_the_command_does_not_have() {
+    let t = docs_tree();
+    t.put(
+        "doc.md",
+        "`q kb scan x --deep --help` and `q kb list --all`, `q kb scan --cmd \"tool --other\"`, `tool --other`\n\n\
+         Bash(q kb list *), Bash(q kb scan --deep)\n",
+    );
+    t.put("CHANGELOG.md", "`q kb scan --gone`\n");
+    t.expect("docs-check", &[], 1, &["q kb scan has no option --cmd", "1 error(s)"]);
+    // the option of another command of the group, a command that goes on in the next line, a full path
+    t.put("doc.md", "`q kb scan --all`\n\n```bash\n<dir>/bin/q kb scan x \\\n  --fake\n```\n");
+    t.expect(
+        "docs-check",
+        &[],
+        1,
+        &["doc.md:1: q kb scan has no option --all", "doc.md:4: q kb scan has no option --fake", "2 error(s)"],
+    );
 }

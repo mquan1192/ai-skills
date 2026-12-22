@@ -10,7 +10,7 @@
 //! - `size`: number of plugins and skills; `paths`: byte sum of the named reading paths
 //!
 //! The limits are read from `--budget`, else `<root>/tools/budget.json`, else the tools/budget.json of the repository
-//! around the current folder (Python: always the one beside the script).
+//! around the current folder.
 
 use crate::repo_lib::{self, Report, Scalar};
 use crate::version_check::repr;

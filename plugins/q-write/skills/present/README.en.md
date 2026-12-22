@@ -45,7 +45,6 @@ longer than the slot, method labels (SCQA) on a slide, slide numbering, duplicat
 
 ## 4. Tests
 
-- `python -I -B tests/test_present.py`: frontmatter, reference files, rules, file format matching the command.
 - `cargo test --locked -p qwrite --test storyline_check` (in `rust/`): each rule of the command.
 
 ## 5. Sources

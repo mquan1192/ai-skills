@@ -31,7 +31,7 @@ Version 4.0.0 · Apache License 2.0 · One of the independent plugins of this re
 
 ## 🔬 How it works inside
 
-<!-- diagram made by diagram.py from f1-card.en.json: change the spec and build again, not this block -->
+<!-- diagram made by q design diagram from f1-card.en.json: change the spec and build again, not this block -->
 ```mermaid
 ---
 title: "Life of a card"
@@ -122,7 +122,7 @@ Full table (`zones`, `release`, `clearguard`, `trash`, `daily`, `outscan`, `task
 
 | Layer | Characters | How to measure again |
 |---|---|---|
-| Always loaded (skill descriptions, `CLAUDE.md` block) | 224 (`q-flow:card`) + 277 (`CLAUDE.md` block); `q-flow:tasks` 366 is typed only and not loaded | `python -I -B tools/budget_check.py --plugin plugins/q-flow` (in the repository); `q flow preload` in a project |
+| Always loaded (skill descriptions, `CLAUDE.md` block) | 224 (`q-flow:card`) + 277 (`CLAUDE.md` block); `q-flow:tasks` 366 is typed only and not loaded | `qdev budget-check --plugin plugins/q-flow` (in the repository); `q flow preload` in a project |
 | When used (`SKILL.md` body) | `q-flow:card` 5,956 · `q-flow:tasks` 6,101 bytes; the target is 6,144 bytes | as above |
 | Hook (each print) | ≤ 200 (context reminder, `q-core` router), ≤ 160 (`flow-clearguard`); silent below the threshold | [Hooks](docs/details.en.md#hooks) |
 

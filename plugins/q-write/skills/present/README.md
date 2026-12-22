@@ -44,7 +44,6 @@ thiếu `Source:`, số thay đổi không có mốc so sánh (ý từ unslop, C
 
 ## 4. Kiểm thử
 
-- `python -I -B tests/test_present.py`: frontmatter, file tham chiếu, quy tắc, khuôn file khớp với lệnh.
 - `cargo test --locked -p qwrite --test storyline_check` (trong `rust/`): từng luật của lệnh.
 
 ## 5. Nguồn

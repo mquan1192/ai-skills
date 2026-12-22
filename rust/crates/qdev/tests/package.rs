@@ -1,5 +1,5 @@
-//! `qdev package` on a small made-up repository. Source of the cases: tools/tests/test_package.py and
-//! test_package_portable.py; new for 4.0: the run bit of the launcher `boot/q`, no `bin/`.
+//! `qdev package` on a small made-up repository. Source of the cases: tools/tests/test_package.py; new for
+//! 4.0: the run bit of the launcher `boot/q`, no `bin/`.
 #![allow(clippy::unwrap_used)] // the helpers below; clippy.toml covers only the test functions themselves
 
 use qlib::hash::sha256_hex;
@@ -61,7 +61,7 @@ impl Repo {
         put(&root, "LICENSE", "licence text\n");
         put(&root, "README.md", "# Demo\n");
         put(&root, ".claude-plugin/marketplace.json", "{}");
-        put(&root, "tools/portable/install_all.py", "print('demo')\n");
+        put(&root, "tools/brand/make.sh", "echo demo\n");
         for name in ["demo-a", "q-core"] {
             let p = root.join("plugins").join(name);
             put(&p, ".claude-plugin/plugin.json", format!("{{\"name\": \"{name}\", \"version\": \"{V}\"}}"));
@@ -69,8 +69,6 @@ impl Repo {
             put(&p, "hooks/run.sh", "#!/bin/sh\n");
             put(&p, "docs/m\u{1eab}u.md", "text ".repeat(200));
         }
-        let core = "QEXE_SHA256 = {\n    \"HERE\": \"test\",\n}\n".replace("HERE", &sha256_hex(b"router build"));
-        put(&root, "plugins/q-core/lib/aiskills/gorouter.py", core);
         let r = Repo { tmp, root, out };
         r.manifests();
         r
@@ -127,12 +125,6 @@ impl Repo {
         put(&p, "bin/linux-x64/q", SECRET);
         put(&p, "bin/setup.log", SECRET); // a forbidden name must not stop the run either
     }
-    fn embed(&self, entries: &[(&str, &[u8])]) -> (String, String) {
-        let member = |(n, d): &(&str, &[u8])| Member { name: (*n).into(), data: d.to_vec(), deflate: false, mode: None };
-        let bytes = zipx::to_bytes(&entries.iter().map(member).collect::<Vec<_>>()).unwrap();
-        put(&self.tmp, "embed.zip", &bytes);
-        (self.tmp.join("embed.zip").to_string_lossy().into_owned(), sha256_hex(&bytes))
-    }
 }
 
 fn modes(a: &mut Archive) -> Vec<(String, u32)> {
@@ -187,7 +179,7 @@ fn all_zips_the_repository_without_git_dist_cache_or_probe() {
     }
     r.ok(&["--all"]);
     let inside = r.zip("qkit").names();
-    for need in ["README.md", "tools/portable/install_all.py", "plugins/demo-a/MANIFEST.json"] {
+    for need in ["README.md", "tools/brand/make.sh", "plugins/demo-a/MANIFEST.json"] {
         assert!(inside.contains(&format!("qkit-v{V}/{need}")), "{need}");
     }
     for bad in left_out {
@@ -229,7 +221,7 @@ fn cargo_target_folders_are_never_packed() {
 #[test]
 fn named_plugin_and_usage_errors() {
     let r = Repo::new();
-    for bad in [&["--plugin", "nope"][..], &["--portable-sha256", "00"], &["--portable", "x"], &["--no-such"]] {
+    for bad in [&["--plugin", "nope"][..], &["--portable", "x"], &["--qexe", "x"], &["--no-such"]] {
         let (code, text) = r.run(bad);
         assert_eq!(code, 2, "{bad:?} {text}");
         assert!(!r.out.exists());
@@ -282,25 +274,6 @@ fn red_problems_of_the_repository() {
     put(&r.plugin("demo-a"), ".claude-plugin/plugin.json", "{\"version\": \"2.0.0\"}");
     manifest(&r.plugin("demo-a"), "2.0.0");
     r.refused(&["--all"], "--all: plugins have different versions (1.2.3, 2.0.0); one repository version is needed");
-}
-
-#[test]
-fn go_router_build() {
-    let r = Repo::new();
-    put(&r.tmp, "q.exe", "router build");
-    let exe = r.tmp.join("q.exe").to_string_lossy().into_owned();
-    r.ok(&["--all", "--qexe", &exe]);
-    assert_eq!(r.zip("q-core").read(&format!("q-core-v{V}/go/bin/q.exe")).unwrap(), b"router build");
-    assert!(r.zip("qkit").names().contains(&format!("qkit-v{V}/plugins/q-core/go/bin/q.exe")));
-    assert!(!r.zip("demo-a").names().iter().any(|n| n.ends_with("q.exe")));
-    assert_eq!(r.sums().last(), Some(&format!("{}  q-core-v{V}/go/bin/q.exe", sha256_hex(b"router build"))));
-
-    let r = Repo::new();
-    put(&r.tmp, "q.exe", "another build");
-    r.refused(&["--qexe", &r.tmp.join("none.exe").to_string_lossy()], "--qexe: cannot read");
-    let exe = r.tmp.join("q.exe").to_string_lossy().into_owned();
-    r.refused(&["--qexe", &exe], "is not in QEXE_SHA256 of q-core lib/aiskills/gorouter.py");
-    r.refused(&["--qexe", &exe, "--plugin", "demo-a"], "--qexe: the q-core plugin is not part of this run");
 }
 
 #[test]
@@ -359,83 +332,4 @@ fn check_run_bits_reports_each_entry() {
     put(&r.tmp, "no.zip", "no zip");
     assert!(qdev::package::check_run_bits(&r.tmp.join("no.zip")).is_err());
     assert!(qdev::package::check_run_bits(&r.tmp.join("none.zip")).is_err());
-}
-
-const GOOD: [(&str, &[u8]); 7] = [
-    ("LICENSE.txt", b"license"),
-    ("_sqlite3.pyd", b"MZ pyd"),
-    ("python.exe", b"MZ exe"),
-    ("python312._pth", b"python312.zip\r\n.\r\n"),
-    ("python312.dll", b"MZ dll"),
-    ("python312.zip", b"PK stdlib"),
-    ("sqlite3.dll", b"MZ sqlite"),
-];
-
-/// On Windows the python.exe of the stand-in would be started and does not run: the good case needs another system.
-#[cfg(not(windows))]
-#[test]
-fn portable_bundle() {
-    let r = Repo::new();
-    let (path, sha) = r.embed(&GOOD);
-    let text = r.ok(&["--portable", &path, "--portable-sha256", &sha.to_uppercase()]);
-    assert!(text.starts_with("package: --portable: Python version and FTS5 not checked"), "{text}");
-    let singles = [format!("demo-a-v{V}.zip"), format!("q-core-v{V}.zip")];
-    let bundle = format!("qkit-v{V}-portable");
-    let mut z = Archive::open(&r.out.join(format!("{bundle}.zip"))).unwrap();
-    let mut read = |rel: &str| z.read(&format!("{bundle}/{rel}")).unwrap();
-    for (n, data) in GOOD {
-        assert_eq!(read(&format!("python/{n}")), data, "{n}");
-    }
-    let mut sums = String::new();
-    for n in &singles {
-        let data = std::fs::read(r.out.join(n)).unwrap();
-        assert_eq!(read(n), data, "same bytes as the single zip");
-        sums += &format!("{}  {n}\n", sha256_hex(&data));
-    }
-    assert_eq!(String::from_utf8(read("SHA256SUMS.txt")).unwrap(), sums);
-    assert_eq!(read("install_all.py"), b"print('demo')\n");
-    assert!(String::from_utf8(read("install-all.cmd")).unwrap().contains(r#""%~dp0python\python.exe" -I -B "%~dp0install_all.py" %*"#));
-    for n in ["PORTABLE.txt", "THIRD-PARTY-NOTICES.txt"] {
-        assert!(String::from_utf8(read(n)).unwrap().contains(&sha), "{n}");
-    }
-    assert_eq!(z.names().len(), GOOD.len() + singles.len() + 5);
-    assert_eq!(r.sums().len(), 3);
-    // the plugin zips do not change with --portable, the bundle does not change with a second run
-    let two = r.tmp.join("dist2");
-    assert_eq!(r.run_to(&two, &["--portable", &path, "--portable-sha256", &sha]).0, 0);
-    let three = r.tmp.join("dist3");
-    assert_eq!(r.run_to(&three, &[]).0, 0);
-    for n in &singles {
-        assert_eq!(std::fs::read(r.out.join(n)).unwrap(), std::fs::read(three.join(n)).unwrap());
-    }
-    let name = format!("{bundle}.zip");
-    assert_eq!(std::fs::read(r.out.join(&name)).unwrap(), std::fs::read(two.join(&name)).unwrap());
-}
-
-#[test]
-fn red_portable() {
-    let with = |extra: &[(&'static str, &'static [u8])]| [&GOOD[..], extra].concat();
-    let without = |name: &str| GOOD.iter().filter(|(n, _)| *n != name).copied().collect::<Vec<_>>();
-    let old = [("LICENSE.txt", GOOD[0].1), ("_sqlite3.pyd", b""), ("python.exe", b""), ("python39._pth", b""), ("python39.dll", b""), ("sqlite3.dll", b"")];
-    let cases = [
-        (without("_sqlite3.pyd"), "--portable: _sqlite3.pyd missing in the embeddable zip"),
-        (without("python312._pth"), "--portable: python312._pth missing"),
-        (without("python312.dll"), "--portable: expected one python3NN.dll"),
-        (old.to_vec(), "--portable: Python 3.9 is too old; 3.10 or later is needed"),
-        (with(&[("../evil.txt", b"x")]), "--portable: unsafe name in the embeddable zip: '../evil.txt'"),
-        (with(&[("secret.pem", b"x")]), "--portable: forbidden file in the embeddable zip: 'secret.pem'"),
-    ];
-    for (entries, needle) in cases {
-        let r = Repo::new();
-        let (path, sha) = r.embed(&entries);
-        r.refused(&["--portable", &path, "--portable-sha256", &sha], needle);
-    }
-    let r = Repo::new();
-    let (path, sha) = r.embed(&GOOD);
-    r.refused(&["--portable", &path, "--portable-sha256", &"0".repeat(64)], "not the --portable-sha256 value; nothing used");
-    r.refused(&["--portable", &format!("{path}x"), "--portable-sha256", &sha], "--portable: cannot read ");
-    std::fs::remove_file(r.root.join("tools/portable/install_all.py")).unwrap();
-    r.refused(&["--portable", &path, "--portable-sha256", &sha], "tools/portable/install_all.py missing");
-    put(&r.tmp, "embed.zip", "no zip");
-    r.refused(&["--portable", &path, "--portable-sha256", &sha256_hex(b"no zip")], "is not a readable zip (BadZipFile)");
 }

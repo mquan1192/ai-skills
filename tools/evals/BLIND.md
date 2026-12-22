@@ -1,6 +1,6 @@
 # Blind comparison of two skill versions
 
-`blind_eval.py` compares a base version and a candidate version of one skill on a fixed set of tasks.
+`qdev evals blind` compares a base version and a candidate version of one skill on a fixed set of tasks.
 Writers answer each task with one version; judges see two answers as "A" and "B" and pick the better one,
 without knowing which version wrote which.
 
@@ -63,10 +63,10 @@ The level is never chosen for you:
   script it stops.
 
 ```
-python -I -B tools/evals/blind_eval.py validate <blind.json>
-python -I -B tools/evals/blind_eval.py plan <blind.json>
-python -I -B tools/evals/blind_eval.py run <blind.json> --level minimal --yes --out <outside the repo>/blind-1
-python -I -B tools/evals/blind_eval.py tally <blind.json> --level minimal --out <outside the repo>/blind-1
+qdev evals blind validate <blind.json>
+qdev evals blind plan <blind.json>
+qdev evals blind run <blind.json> --level minimal --yes --out <outside the repo>/blind-1
+qdev evals blind tally <blind.json> --level minimal --out <outside the repo>/blind-1
 ```
 
 ## What a run does
@@ -112,7 +112,7 @@ paid twice. Delete a file to run that step again.
 ## Tests
 
 ```
-python -I -B -m unittest discover -s tools/evals -p test_blind_eval.py
+cd rust && cargo test --locked -p qdev --test evals
 ```
 
 Offline, on made-up data, with a stand-in for `claude`: pairs, tally, leak checks, level choice and warning,

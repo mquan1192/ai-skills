@@ -43,7 +43,7 @@ No command needed: when you ask for writing, editing or translation, Claude pick
 | Your project | Nothing. `.writing-style/style.config.json` and the `CLAUDE.md` block exist only if you add them |
 | `<Claude folder>/qkit/state/` | State of the `q-core` router: one JSON file per project, last 50 sessions (item keys, times, turn counters; never the prompt). `AI_SKILLS_STATE_DIR` moves it |
 
-Install without the plugin system (portable package, folder copy): see `docs/guide/install.en.md` of the set (on GitHub). A copied install has no reminder line.
+The plugin has no folder install: install it with `/plugin` (`docs/guide/install.en.md` of the set, on GitHub).
 
 ## ⚙️ All settings
 
@@ -98,7 +98,7 @@ No dependency on other plugins. Boundaries: layout, PDF → `q-design:print`; sl
 
 ## 📏 Context cost
 
-Measured on 22/12/2026: `python -I -B tools/budget_check.py --plugin plugins/q-write` (run in the repository).
+Measured on 22/12/2026: `qdev budget-check --plugin plugins/q-write` (run in the repository).
 
 | Layer | Always on | When called |
 |---|---|---|
@@ -113,7 +113,7 @@ Measured on 22/12/2026: `python -I -B tools/budget_check.py --plugin plugins/q-w
 ## ⬆️ Upgrade and old names
 
 - 2.x → 3.0.0: new names in `shared/rename-map.json`; `/writing-style:check translate` → `/q-write:translate`. The aliases for the old names were removed in 3.1.0.
-- Version 1 (`writing-style-bundle`, skill `q-writing-style`, hook `stylewatch.py`) → version 2: `setup/rename-map.json`, `setup/migrate.py`.
+- Version 1 (`writing-style-bundle`, skill `q-writing-style`, hook `stylewatch.py`) → version 2: names in `shared/rename-map.json`; version 1 must move to 3.0.1 before 4.0.
 - General guide: [UPGRADING.en.md](../../../UPGRADING.en.md), history: [CHANGELOG.md](../CHANGELOG.md).
 
 ## 🔒 Safety
@@ -123,6 +123,6 @@ No network. The check commands only read, except `q write lint-text --fix-nfc`, 
 ## ✅ Tests, known limits
 
 - Check commands, in `rust/`: `cargo test --locked -p qwrite`. On 22/12/2026 (Linux): 200 tests pass.
-- Text of the skills, from the repository root: `python -I -B -m unittest discover -s plugins/q-write/tests -p "test_*.py"`. On 22/12/2026 (Linux): 267 tests, `OK`; this includes the Python scripts still kept to compare with the `q` commands.
+- In `rust/`: `cargo test --locked -p qwrite`. On 22/12/2026 (Linux): 200 tests pass.
 - The three-language trigger cases in `evals/` run only with Claude Code (`tools/evals/trigger_eval.py`). The three output cases of `edit` (`evals/edit-polish-vi/`, `-en/`, `-ja/`) have not been run yet.
 - Limits: `q write fact-check` compares numbers, dates, times and codes only (not meaning, not the order: two numbers that swapped places still pass; 三百, `5tr`, 正午, 令和8/12/20 and `100〜200万円` are not read, and `FY2026` does not match `2026年度`). `q write translate-check` reads Markdown and plain text only. `q write pptx-check` reads font and `lang` set on each run only and cannot measure real overflow. `q write mail-lint` thresholds (subject length, chat over 15 lines) are estimates; `JAK001` and the threshold of A03 are not measured on real mails and translations yet. Japanese router keywords match as substrings.

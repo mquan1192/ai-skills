@@ -112,7 +112,5 @@ The plugin has no key of its own for this skill. `.qkit.json` at the project roo
 | No `q` command | The skill still works: it checks a few points by eye (the "Without q" lines of `SKILL.md`) and says which checks did not run |
 
 ### Tests
-From the repository root:
-- `python -I -B plugins/q-design/tests/test_ui_lint.py`: a minimal failing input for QL01–QL25 (QL26–QL28 are tested in the source of the `q` command), options and exit codes, the shipped examples and tokens as a clean case, and a red proof (a broken linter must be caught).
-- `python -I -B plugins/q-design/tests/test_skill_structure.py`: structure of the skill files.
-- `python tools/check.py`: every repository check. Activation prompts: `plugins/q-design/evals/web.triggers.json`.
+- `cargo test --locked -p qdesign ui_lint` (in `rust/`): the tests of the command `q design ui-lint`.
+- `qdev check`: every repository check. Activation prompts: `plugins/q-design/evals/web.triggers.json`.

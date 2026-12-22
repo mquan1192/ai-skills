@@ -4,103 +4,155 @@
 
 A page of the Q Kit [README](../../README.en.md).
 
-## Whole-set packages and folder install
+Install Q Kit with `/plugin` in Claude Code, `q-core` first. At the next session start `q-core` downloads one program file, checks it and puts it in place. You need no Python and no admin rights. Q Kit 4.0 runs on **Windows x64** and **Linux x64**. On macOS and Linux arm64 stay on 3.1.0 ([`UPGRADING.en.md`](../../UPGRADING.en.md)).
 
-The GitHub Releases page has two whole-set packages:
+## Where you use Claude
 
-| Package | Use when |
+| Claude Code on a computer | Claude Code on the web (cloud session) | Cowork and the claude.ai chat |
+|---|---|---|
+| Type the `/plugin` commands below, once per computer | Set up the environment, or add the plugins to your claude.ai account (section "Claude Code on the web") | Not made for these. A skill there works only when the product accepts a plugin with skills and hooks and lets it run a program; Q Kit has not been tried there |
+
+## On a computer
+
+1. On Windows install Git for Windows first. Windows needs Git for Windows: skills run their commands in Git Bash. The reminders alone also work with PowerShell.
+2. Type in Claude Code:
+
+   ```text
+   /plugin marketplace add mquan1192/ai-skills
+   /plugin install q-core@qkit
+   ```
+
+3. Install the plugins you want in the same way, for example `/plugin install q-write@qkit`.
+4. Open a new session. The first start downloads the program file (about 16 MB) and is slower; later sessions download nothing.
+5. Type `/q-core:doctor`. The line `program` must say `OK`.
+
+To turn the plugins on for everyone who works in one project, commit this as `.claude/settings.json` in the project. Claude Code then asks each person to install them:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "qkit": { "source": { "source": "github", "repo": "mquan1192/ai-skills" } }
+  },
+  "enabledPlugins": {
+    "q-core@qkit": true, "q-kb@qkit": true, "q-flow@qkit": true, "q-write@qkit": true,
+    "q-design@qkit": true, "q-review@qkit": true, "q-code@qkit": true
+  }
+}
+```
+
+This file works on computers only. Cloud sessions do not add marketplaces listed in a repository's settings.
+
+**Many plugins on one computer.** Claude Code gives all skill descriptions a share of the context window, 1% by default. When it is full, Claude no longer sees some descriptions. Two settings help:
+
+- `"skillListingBudgetFraction": 0.02` gives the list 2%.
+- `"skillOverrides": { "<skill>": "name-only" }` lists one of your own or your project's skills by name only. It has no effect on skills that come from a plugin; turn off a plugin you do not use with `/plugin`.
+
+## Claude Code on the web
+
+A cloud session is a temporary machine. Choose one of three ways:
+
+| Way | Steps | Tried |
+|---|---|---|
+| Setup script of the environment | Add the lines below to the setup script of the cloud environment, then start a new session | Yes |
+| claude.ai account | Add the Q Kit marketplace and plugins under the plugins of your claude.ai account; cloud sessions load them from there | Not yet with 4.0 |
+| Copy into the project | Install by folder with `--env cloud` (section "Install into one project") and commit the result | Install and rollback tried; not yet opened in a new session |
+
+```bash
+claude plugin marketplace add mquan1192/ai-skills || true
+claude plugin install q-core@qkit || true
+claude plugin install q-write@qkit || true
+```
+
+The environment must be able to reach the two hosts below. The network access level **Limited** with **Allow package managers** has them. With **None** the download fails: allow the two hosts, or use the copy in the project. Use one way only: a plugin that is there twice runs its hooks twice (doctor line D8).
+
+## Network
+
+| Host | For | When |
+|---|---|---|
+| `github.com` | The marketplace and the address of the release file | Install, update, first session of a version |
+| `release-assets.githubusercontent.com` | The program file itself (`github.com` redirects to it) | First session of a version |
+
+- The program file is taken from the GitHub Release of exactly this version. Its SHA-256 must equal the value inside the plugin; otherwise nothing is installed.
+- No other hook uses the network, and nothing about your project is sent.
+- `QKIT_BOOT=off` in the environment stops the automatic download.
+
+## Offline or behind a proxy
+
+1. On a machine with network, open the Releases page of the repository and download the file of your system: `q-windows-x64.exe` or `q-linux-x64`, from the release with the same version as the plugin. Keep the file name.
+2. Copy it into a folder on the offline machine.
+3. Run the start program with this folder. The message of the first session shows the full command for your machine:
+
+   ```bash
+   sh "<q-core folder>/boot/q-boot.sh" --from <folder>
+   ```
+
+   On Windows without Git Bash:
+
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File "<q-core folder>\boot\q-boot.ps1" -From <folder>
+   ```
+
+The variable `QKIT_BIN_SOURCE=<folder>` does the same for every session. The plugins themselves can come from a disk too: unzip `qkit-v4.0.0.zip` and add that folder with `/plugin marketplace add <folder>`.
+
+## Messages you may see
+
+Each message starts with `[qkit]`. A failed download never stops Claude Code. The message comes once, then the start program stays silent and tries again after an hour. A program that was already there stays in use.
+
+| Message | What to do |
 |---|---|
-| `qkit-v4.0.0.zip` | The machine has Python. The whole repository: 13 plugins, the marketplace list, the check tools. This is also the package to share through git |
-| `qkit-v4.0.0-portable.zip` | A Windows x64 machine without Python: one embedded Python + the plugin zips + `install-all.cmd` ("Portable package and hooks on Windows" below) |
+| `… is not published at … (HTTP 404), so Q Kit is off` | The release does not have the file yet. Try again later, or report it on the Issues page |
+| `could not download …, so Q Kit is off; check the proxy or firewall …` | Allow the two hosts, or use the offline steps |
+| `… set the network access of this environment to Limited with package managers …` | Cloud session: change the environment, then start a new session |
+| `… does not have the SHA-256 that this version expects …` | Nothing was installed. Try again later; if it stays, report it |
+| `Q Kit 4.0 runs on Windows x64 and Linux x64 only …` | Stay on 3.1.0 on this machine |
+| `cannot write to …` | Give yourself write access to the plugin folder |
+| `the Q Kit program is not installed yet; run: …` | Run the command that the message shows |
 
-Folder install: download the plugin zip from the Releases page and run `python setup/install.py --target <project folder>` (dry run), then add `--apply` to write. `writing-style` has no installer yet: copy its skill folders (plugin README, Install). `code` and `review` have no folder installer: use them as plugins.
+## Install into one project
 
-## Installers, upgrades and doctor
+`q setup` installs or upgrades the whole set in one project from a copy of Q Kit on disk. Use it for a project that was installed by the installer of 3.x, or to put the skills into the project for cloud sessions. Unzip `qkit-v4.0.0.zip` or clone the repository, then run in that folder:
 
-**Install and upgrade the whole set (4.0.0).** `tools/install/qkit_setup.py` installs or upgrades the whole set in one project, with the same command on Windows and Linux (Python 3.8 or later, standard library only): `plan` is a dry run, `apply` backs up into `<project>/.qkit-backup/<stamp>/` and then writes, `rollback` goes back. Upgrade steps: [`UPGRADING.en.md`](../../UPGRADING.en.md), section "To 4.0.0"; command details: `tools/install/README.md`. The table below lists the installer of each plugin; `qkit_setup.py` calls them when needed.
-
-`kb`, `flow` and `design` have a folder installer `setup/install.py`; `writing-style` has `setup/migrate.py` to move from version 1.
+```bash
+sh plugins/q-core/boot/q-boot.sh
+plugins/q-core/bin/q setup plan --target <project>
+plugins/q-core/bin/q setup apply --target <project> --expect <digest from plan>
+```
 
 | Command | What it does |
 |---|---|
-| `python setup/install.py --target <project>` | Dry run: prints the plan, writes nothing |
-| … `--apply` | Backs up into `<state folder>/backup/<time>/`, then writes; writes `install-record.json` |
-| … `--uninstall --apply` | Removes only files still exactly as installed; files you changed stay |
-| `python setup/migrate.py --target <project>` | Moves a version 1 install (names `q-…`) to version 2; dry run first, with `--apply`, `--drop-redirects` and rollback |
-| `python -I -B <plugin>/lib/aiskills/doctor.py --root .` | Health check, read-only. Last line: `doctor: OK`, `doctor: WARN (n)` or `doctor: FAIL (n)` |
+| `q setup plan --target <project>` | Dry run: prints the plan and a digest, writes nothing |
+| `q setup apply --target <project> --expect <digest>` | Backs up into `<project>/.qkit-backup/<stamp>/`, then writes; an error half-way puts everything back |
+| `q setup rollback --target <project>` | Shows what going back would do; add `--apply` to do it |
+| `q setup backups --target <project>` | Lists the backups |
 
-The figure sums up a folder installer: dry run, back up, write, roll back on failure.
+For cloud sessions the Q Kit folder must be inside the project: add `--env cloud` to `plan` and `apply`, then commit the files. This copies the skills of `q-kb`, `q-flow` and `q-design` into `.claude/skills/`, and the program into `.claude/qkit/bin/`. When you do this on Windows, first run `plugins\q-core\bin\q setup fetch --target linux-x64`, so that the Linux program is copied too. All options and exit codes: `tools/install/README.md`.
 
-<!-- diagram made by diagram.py from h10-installer.en.json: change the spec and build again, not this block -->
-```mermaid
----
-title: "Installer with rollback"
----
-flowchart TD
-    start(["install.py --target #lt;project#gt;"])
-    plan["Dry run: print the plan<br/>• writes nothing"]
-    apply{"--apply given?"}
-    nowrite(["Stop, nothing written"])
-    backup["Back up<br/>• #lt;state folder#gt;/backup/#lt;time#gt;/"]
-    write["Write the files<br/>• keeps files you changed (three-way SHA-256)"]
-    fail{"Failure part way?"}
-    undo(["Roll back byte for byte"])
-    ok(["Write install-record.json"])
-    start --> plan
-    plan --> apply
-    apply -->|"no"| nowrite
-    apply -->|"yes"| backup
-    backup --> write
-    write --> fail
-    fail -->|"yes"| undo
-    fail -->|"no"| ok
-```
+Upgrading from an older version: [`UPGRADING.en.md`](../../UPGRADING.en.md), section "To 4.0.0".
 
-Doctor checks in groups: `python`, `launcher`, `no-python`, `config`, `install`, `copies`, `couple`, `dup`, `auto` (from 2.3) and `rename` (from 2.3). The `dup` group (from 2.2.1) reports one thing at work twice:
+## Doctor
 
-| Line | Reported when |
-|---|---|
-| D1 | An old version 1 skill is still there and is not a redirect skill |
-| D2 | A plugin is enabled and its skill folders are also copied into the project |
-| D3 | An old hook is still in `.claude/hooks/` or in a command of `.claude/settings.json` |
-| D4 | A plugin's hook script is also called from `.claude/settings.json` while the plugin is enabled |
-| D5 | One hook registered twice: the same script, the same arguments, the same event, in two places |
-| D6 | A folder-install reminder hook (`flow_context.py`, `kb_route.py`, `style_remind.py`) is still registered next to `auto.py`. From 4.0.0 one line for all scripts, naming the folder install version when the install record has one, and advising `qkit_setup.py plan --target . --way plugin\|folder` (`tools/install/README.md` section 4) |
-
-From 4.0.0 doctor has 9 more groups. Each one only reports `WARN`, never `FAIL`:
+Type `/q-core:doctor` in Claude Code, or run `q doctor --root .` in a terminal where `q` is found. It only reads. The last line is `doctor: OK`, `doctor: WARN (n)` or `doctor: FAIL (n)`.
 
 | Group | Reports when |
 |---|---|
-| `team-old` | A `team`, `lead`, `flow-team` or `flow-lead` skill folder is left; or the configuration still has `mode: team` or `team.*` keys |
-| `schema` | The `schema` of `.workflow/workflow.config.json` is not 3 (the later `q-flow` groups are skipped) |
-| `env` | `environment.kind` is neither `local` nor `cloud` |
-| `models` | The model table (`tiers.table`) is missing, its `checked_at` cannot be read, or it is older than `tiers.max_age_days` (default 30 days) |
-| `tasks` | A file in a task folder is larger than `limits.start_file_kb` (10 KB); a task has been open or expired for more than 7 days |
-| `runtime` | No Python 3.8 or later that the hooks can start (`$AI_SKILLS_PYTHON`, `python3`, `python`, `py -3`) |
-| `bash` | Windows has no `bash` |
-| `mkt-path` | A directory or file marketplace path does not exist on this machine |
-| `qkb-cmd` | The first word of `qkb_command` in `kb.config.json` does not run on this machine, or the engine script is missing |
+| `program` | The program file is missing, or its SHA-256 is not the published one |
+| `path` | Another program named `q` comes first on `PATH` |
+| `bash` | Windows has no Git Bash |
+| `config`, `schema`, `env` | A configuration file is broken, `.workflow/workflow.config.json` is not on schema 3, or `environment.kind` is neither `local` nor `cloud` |
+| `install`, `copies` | A folder install is incomplete, or its files are older than the plugin |
+| `couple` | Shows which plugins of the set work together in this project |
+| `dup` | One thing runs twice (table below) |
+| `rename`, `team-old` | The project still uses skill names of 2.2, or the old `team` mode |
+| `models`, `tasks` | The model table is missing or too old; a task file is too large or a task has been open too long |
+| `mkt-path`, `qkb-cmd` | A marketplace folder is gone; the `qkb_command` of `kb.config.json` does not start here |
+| `auto`, `router` | The switch file `qkit.auto.json` is broken; the router does not answer its self-test |
 
-The `auto` group reports a broken `qkit.auto.json` switch file or one with unknown keys, and a "plugin present" mark that points to a folder that is gone. The `rename` group reports when a project still uses a 2.2 skill name (table in [`UPGRADING.en.md`](../../UPGRADING.en.md)).
-
-The upgrade routes from version 1, 2.0.0, 2.1.0 and 2.2.0 have an automated test `tools/tests/test_upgrade_paths.py` and were tried once on copies of each release: after the upgrade, doctor prints `doctor: OK`.
-
-## Portable package and hooks on Windows
-
-`qkit-v4.0.0-portable.zip` holds one `python/` folder (the official embeddable Python 3.12 from python.org, SQLite FTS5; PSF licence in `THIRD-PARTY-NOTICES.txt` and `python/LICENSE.txt`), the plugin zips (`q-<plugin>-v4.0.0.zip`; byte for byte the single zips of the release), `install-all.cmd` and `PORTABLE.txt`. Nothing to install, no admin rights.
-
-1. Unzip it into a folder that stays (the project then starts Python from there).
-2. Dry run: `install-all.cmd --target <project folder> q-kb q-flow q-design q-write` (the plugins that have an installer) or `install-all.cmd --target <project folder> q-kb q-flow` (only some). `q-code` and `q-review` are used as plugins: leave them out of this command. It uses the bundled Python (sets `AI_SKILLS_PYTHON` for the run when it is not set), checks the SHA-256 of each plugin zip, then runs each plugin's installer; `q-write` gets its skill folders copied into `.claude/skills/`.
-3. Read the plans, run again with `--apply` to write. Remove: `--uninstall --apply`. With one plugin name, other options go to that plugin's installer unchanged, for example `install-all.cmd --target <project folder> q-flow --mode multi --init-data`.
-4. For the hooks and new terminals to use this Python: `setx AI_SKILLS_PYTHON "<folder>\python\python.exe"`.
-
-Run `migrate.py` with the bundled Python, from the unzipped folder: `python\python.exe -I -B plugins\<plugin>-v4.0.0\setup\migrate.py --target <project folder>` (dry run; add `--apply` to write). The folder `plugins\<plugin>-v4.0.0\` exists after `install-all.cmd` has run for that plugin (a dry run creates it too). If that folder has been changed (a file edited or added), the installer stops and names the file that differs from `MANIFEST.json`: delete the folder, then run again.
-
-**Hooks on Windows** (the plugin hook command is `bash ".../hooks/run-hook.sh" <script>`; tested 2026-12-02, Windows 10):
-
-| Machine | Result |
+| Line | One thing runs twice |
 |---|---|
-| Git Bash and Python | The hook runs, about 0.5 s each time |
-| Git Bash, no Python | The hook prints nothing and reports no error; doctor reports it on the `no-python` line |
-| Git Bash, the portable package's Python through `AI_SKILLS_PYTHON` | The hook runs |
-| No Git Bash (`bash` is the WSL launcher, or no `bash` at all) | The hook command fails (exit 1 or 127). Skills and commands still work; only the automatic reminders are lost |
+| D1 | An old version 1 skill is still there and is not a redirect skill |
+| D2 | A plugin is on and its skill folders are also copied into the project |
+| D3 | An old hook is still in `.claude/hooks/` or in `.claude/settings.json` |
+| D4, D5 | One hook is registered in two places |
+| D6 | A reminder hook of a folder install is registered next to `q-core`. Run `q setup plan --target . --way plugin` (or `folder`) |
+| D7 | The old marketplace `ai-skills` and the new one `qkit` are both on |
+| D8 | A plugin is on twice: from the marketplace and from the claude.ai account |

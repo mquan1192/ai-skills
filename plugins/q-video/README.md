@@ -81,7 +81,7 @@ Thiếu ffmpeg khi chưa `--run`: không phải lỗi, chỉ ghi chú (`CHECK R0
 | ⌨️ Gọi tay | skill `cut` | Cắt, ghép clip bằng ffmpeg | [README](skills/cut/README.md) |
 | ⌨️ Gọi tay | skill `subtitle` | Làm và kiểm phụ đề | [README](skills/subtitle/README.md) |
 | ⌨️ Gọi tay | skill `render` | Cảnh HTML thành MP4 | [README](skills/render/README.md) |
-| 📜 Lệnh | `q video storyboard-check`, `cutlist-check`, `cut-commands`, `srt-check`, `render-plan` | Kiểm hoặc lập lệnh | [tests/](tests/test_script.py) |
+| 📜 Lệnh | `q video storyboard-check`, `cutlist-check`, `cut-commands`, `srt-check`, `render-plan` | Kiểm hoặc lập lệnh | `cargo test -p qopt` (trong `rust/`) |
 
 ## 📦 Cài, kiểm, gỡ
 
@@ -93,15 +93,8 @@ Thiếu ffmpeg khi chưa `--run`: không phải lỗi, chỉ ghi chú (`CHECK R0
 
 Ngày 22/12/2026, trên Linux với `q video`, ffmpeg 6.1.1 và Chromium: ghép ba clip khác dạng (một clip câm) với `--size`, `--fps` (hình 6,00 giây, tiếng 6,02 giây); cảnh chạy bằng CSS animation và GSAP; file âm thanh ngắn hơn hình; phụ đề bật tắt được và phụ đề gắn cứng, tiếng Việt và tiếng Nhật. Chưa thử trên Windows.
 
-Ngày 14/12/2026, từ thư mục gốc repo, với bản Python trước đây của các lệnh:
+Trong `rust/`: `cargo test --locked -p qopt` → 74 test đạt (chung cho `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 22/12/2026).
 
-```bash
-python -I -B -m unittest discover -s plugins/q-video/tests -p "test_*.py"
-```
-
-Kết quả: `Ran 65 tests in 88.800s`, `OK (skipped=2)`. Hai ca bị bỏ qua là ca dựng thật khi thiếu Edge hoặc ffmpeg.
-
-- [x] **Red proof**: 4 file `tests/red_proof_*.py` (storyboard, cutlist, srt, render_plan) tắt từng kiểm trong một bản sao của script; test phải đỏ. Chạy lại ngày 22/12/2026: mọi đột biến đều bị bắt.
 - [ ] Chưa thử các skill với Claude thật (`eval run`, tốn token).
 
 ### Gỡ
@@ -112,7 +105,7 @@ Kết quả: `Ran 65 tests in 88.800s`, `OK (skipped=2)`. Hai ca bị bỏ qua l
 
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
-| Luôn nạp (mô tả skill, khi gói được bật) | 0 (cả 4 skill đặt `disable-model-invocation: true`) | `python -I -B tools/budget_check.py` ở thư mục gốc repo |
+| Luôn nạp (mô tả skill, khi gói được bật) | 0 (cả 4 skill đặt `disable-model-invocation: true`) | `qdev budget-check` ở thư mục gốc repo |
 | Khi dùng (thân `SKILL.md`) | từ khoảng 3.800 đến 5.000 mỗi skill | `wc -c plugins/q-video/skills/*/SKILL.md` |
 | Hook | Không có hook | |
 

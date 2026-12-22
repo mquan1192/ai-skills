@@ -108,7 +108,7 @@ What the setup writes in the project: `.qkb/engine/` (page templates, default po
 
 **With the other plugins**: only `q-core` is needed, for the `q` command; installing others does not change how this skill writes.
 
-**From version 1** (`setup/rename-map.json`): the old skills (update, ingest, add, publish) became `kb-update` with the modes `ingest`, `add` and `publish`. Version 1 cannot go straight to 4.0: upgrade to 3.0.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
+**From version 1** (`shared/rename-map.json`): the old skills (update, ingest, add, publish) became `kb-update` with the modes `ingest`, `add` and `publish`. Version 1 cannot go straight to 4.0: upgrade to 3.0.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
 
 ## 6. Configuration, limits, troubleshooting, tests
 
@@ -146,6 +146,5 @@ What the setup writes in the project: `.qkb/engine/` (page templates, default po
 ### Tests
 
 In the repository:
-- `plugins/q-kb/tests/test_skills.py`: the skill text, `allowed-tools`, page templates.
 - `cargo test -p qkb` in `rust/`: the index tool and the code index, on sample source trees and stored results.
 - Live Claude Code checks: `tests/smoke/smoke.json` (case `KB-3`: `/q-kb:update demo/main` → `kb/VERSION` goes up, a `[demo/main]` line at the top of `kb/CHANGELOG.md`, 0 broken links).

@@ -116,7 +116,6 @@ No configuration key of its own. The environment variable `REPORT_BROWSER` (brow
 | `svg-chart` stops at a CSV line | Empty or non-numeric cell, or a thousands separator; fix the cell, or use `--allow-gaps` / `--decimal-comma` |
 
 ### Tests
-From the repository root:
-- `python -B plugins/q-design/tests/test_report.py`: skill structure, token sync with `web`, the check rules, charts, PDF export when a browser is present (set `REPORT_SKIP_BROWSER=1` to skip it on purpose).
-- `python tools/check.py`: every repository check.
-- Trigger prompts: `plugins/q-design/evals/print.triggers.json`, `plugins/q-design/tests/report_triggers.json`.
+- `cargo test --locked -p qdesign` (in `rust/`): the tests of the design commands, with the report check, charts and PDF export.
+- `qdev check`: every repository check.
+- Trigger prompts: `plugins/q-design/evals/print.triggers.json`.

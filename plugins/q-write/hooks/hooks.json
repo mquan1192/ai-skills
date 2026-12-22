@@ -1,4 +1,0 @@
-{
-  "description": "write hooks: none. The q-core router reads which plugins are on and gives the reminder lines (writing-prompt, writing-file and the other auto items).",
-  "hooks": {}
-}

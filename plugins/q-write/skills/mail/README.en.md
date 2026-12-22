@@ -40,5 +40,4 @@ without a comparison point, です・ます mixed with である, ceremonial Jap
 
 ## 4. Tests
 
-- `python -I -B tests/test_mail.py`: frontmatter, reference files, rules.
 - `cargo test --locked -p qwrite --test mail_lint` (in `rust/`): each rule of the command.

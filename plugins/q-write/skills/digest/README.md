@@ -24,7 +24,7 @@ skill `edit`. Cũng không dùng để thiết kế giao diện hay trả lời 
 | Cách cài | Lệnh gọi |
 |---|---|
 | Plugin (`/plugin install q-write@qkit`) | `/q-write:digest summary \| compare \| minutes [file…]` |
-| Cài bằng thư mục | Gói không có `setup/install.py`; bản portable chép skill vào `.claude/skills/digest/` (mục 5) |
+| Cài bằng thư mục | Gói không có cài bằng thư mục; cài bằng plugin (mục 5) |
 
 Ví dụ trong README của gói: `/q-write:digest summary docs/*.md`, `/q-write:digest compare spec_v1.md spec_v2.md`,
 `/q-write:digest minutes transcript.txt`.
@@ -82,15 +82,14 @@ thêm `q write fact-check --mode summary`.
 - Cách đọc file nguồn (Markdown, Word, PDF, transcript) dùng công cụ đọc file sẵn có của Claude Code; skill không kèm bộ
   chuyển định dạng. Suy luận: định dạng đọc được phụ thuộc vào công cụ của phiên Claude Code, không phụ thuộc gói.
 - Dòng nhắc skill do router của gói `q-core` in: yêu cầu có từ khóa tóm tắt hay biên bản thì nhắc `/q-write:digest`.
-- Test: `tests/test_digest.py` (Python 3.8 trở lên; `json`, `os`, `re`, `unittest`).
 
 ## 4. Điểm xử lý đáng chú ý
 
 - **Không đoán chế độ.** Yêu cầu không rõ thuộc chế độ nào thì hỏi đúng một câu.
 - **Không bịa người làm hay hạn** trong biên bản: ghi `chưa có thông tin`; người làm hay hạn chỉ được ngụ ý thì đánh dấu suy luận.
 - **Ranh giới với `edit` và `report`.** Mọi biên bản thuộc `digest`, kể cả viết từ ghi chú của mình; `report` không còn loại
-  `minutes`. Bộ thử kích hoạt có câu "gần" (`near: edit`): rút gọn một đoạn văn thuộc `edit`, không thuộc `digest` (`tests/test_digest.py`, `test_trigger_file`).
-- **Không phụ thuộc dự án.** Test `test_no_project_specific_rules` kiểm rằng `SKILL.md` và các file tham chiếu không nhắc
+  `minutes`. Bộ thử kích hoạt có câu "gần" (`near: edit`): rút gọn một đoạn văn thuộc `edit`, không thuộc `digest`.
+- **Không phụ thuộc dự án.** `SKILL.md` và các file tham chiếu không nhắc
   `kb/`, `CLAUDE.md`, `in/`, `out/` hay tên skill `q-doc-…`.
 - **Chi phí ngữ cảnh** (README của gói): mô tả luôn nạp 217 ký tự; khi dùng thêm `SKILL.md` 3.751 byte và một file tham
   chiếu tối đa 4.394 byte.
@@ -108,11 +107,10 @@ Gói không ghi gì vào dự án; skill không cần cấu hình riêng.
 **Cùng các gói khác.** Không phụ thuộc gói khác. Ngôn ngữ kết quả theo quy tắc 8 của skill (ngôn ngữ người dùng yêu
 cầu, nếu không thì ngôn ngữ chính của nguồn), không theo khóa `language`.
 
-**Chuyển từ bản 1.** `setup/rename-map.json` không có dòng nào cho `digest`: skill mới có ở 2.1.0, không có tên cũ cần
+**Chuyển từ bản 1.** `shared/rename-map.json` không có dòng nào cho `digest`: skill mới có ở 2.1.0, không có tên cũ cần
 chuyển. Chuyển gói từ bản 1: xem README của skill `edit`.
 
-**Cài bằng gói portable hoặc chép thư mục**: xem `docs/guide/install.md` của bộ (trên GitHub). Thiếu lệnh `q` thì skill soát
-bằng mắt theo các dòng "Without q" và nói rõ kiểm nào chưa chạy.
+Gói không có cài bằng thư mục. Thiếu lệnh `q` thì skill soát bằng mắt theo các dòng "Without q" và nói rõ kiểm nào chưa chạy.
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử
 
@@ -136,13 +134,5 @@ bằng mắt theo các dòng "Without q" và nói rõ kiểm nào chưa chạy.
 | Thứ tự cũ / mới bị đảo khi so | Đặt tên file có phiên bản hoặc ngày, hoặc nói rõ bản nào mới |
 | Nhiều mục "chưa có thông tin" | Nguồn không có thông tin đó; bổ sung nguồn thay vì yêu cầu Claude tự điền |
 
-**Kiểm thử** (từ `plugins/q-write/`):
-
-```bash
-python -I -B tests/test_digest.py
-```
-
-Kiểm frontmatter (tên, mô tả tiếng Việt trước, tiếng Anh sau, tối đa 600 ký tự, gọi được bởi mô hình), mỗi chế độ có
-file tham chiếu, các quy tắc giữ đúng nguồn, khuôn kết quả, không có quy tắc riêng của dự án, và file thử kích hoạt
-(mỗi ngôn ngữ vi / en / ja ít nhất 5 câu phải kích hoạt, 3 câu không). Lần chạy ngày 02/12/2026: 6 test, OK.
+**Kiểm thử** (trong `rust/`): `cargo test --locked -p qwrite --test fact_check` chạy test của lệnh soát.
 Bộ thử kích hoạt `evals/digest.triggers.json` chỉ chạy được khi có Claude Code.

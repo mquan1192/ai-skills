@@ -5,34 +5,35 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ## [4.0.0] - 2026-12-18
 
 ### Added
-- Skill `tasks` (manual, `/q-flow:tasks`; folder install `flow-tasks`) for mode `multi`: task folders `.workflow/tasks/<ID>/`, one writer per file, atomic claim, overlapping write sets refused, lease and claim token, stop / cancel, takeover. Commands `flow.py task new|list|claim|renew|note|done|release|stop|cancel|takeover|status|decide|tier`.
-- Tier picker (`scripts/cardflow/tiers.py`, `config/models.json`), model log `.workflow/log/models.jsonl`.
-- Autonomy levels `standard` / `cautious`, `flow.py autonomy level|write|command|merge|env`; decision table `flow.py task decide <ID> [CHOICE-n accept|reject]`.
-- Optional, paid: `scripts/agents/ma_run.py plan|estimate|run` (API Managed Agents, one task per session, spending limit, masked output; no real run yet), `config/prices.json`, `templates/agents/agent.example.json`.
-- CI: `templates/ci/qkit-check.yml.example`, `flow.py ci-check`, `flow.py repo-check`.
-- `setup/install.py --env local|cloud` writes `environment.kind` (asks once and writes `local` when missing); `--migrate-only` converts the configuration only.
-- `card`: four tiers (`none`, `low`, `medium`, `critical`) say when no card is needed, who reviews and when to split; a `## Rollback` section in the card template; `references/after-release.md` (commit message, changelog line, version step, tag commands for the user).
-- `tasks`: `task archive` and `limits.start_file_kb` keep a long `STATUS.md` short; the README compares the skill with the built-in features of Claude Code (state on 2026-12-22).
+- Skill `tasks` (typed, `/q-flow:tasks`; folder install `flow-tasks`) for mode `multi`, several sessions without roles. Each task has a folder `.workflow/tasks/<ID>/` and one writer per file. Claims are atomic, overlapping write sets are refused, a lease ends a forgotten claim. Commands: `q flow task new|list|claim|renew|note|done|release|stop|cancel|takeover|status|decide|tier|archive`.
+- Autonomy levels `standard` (default) and `cautious`: `q flow autonomy level|write|command|merge|env`. Decision table: `q flow task decide <ID> [CHOICE-n accept|reject]`.
+- Tier picker with the model table `.workflow/models.json`; model log `.workflow/log/models.jsonl`.
+- CI: `templates/ci/qkit-check.yml.example`, `q flow ci-check`, `q flow repo-check`. The example downloads `q` and compares its SHA-256 before the first run.
+- Optional, paid: `q flow ma-run plan|estimate|run` sends one task to one Managed Agents session (beta API), with an approved amount and masked output. Off by default.
+- `card`: four tiers (`none`, `low`, `medium`, `critical`) say when no card is needed, who reviews and when to split; a `## Rollback` section in the card template; `references/after-release.md`.
+- Installer: `--env local|cloud` writes `environment.kind`; `--migrate-only` converts the configuration only.
 - `q flow` warns when it runs in a linked worktree but uses the `.workflow/` of another checkout.
 
 ### Changed
+- **[BREAKING]** Configuration schema 3: mode `team` becomes `multi`; `team.*` keys move up or are dropped; `models.*` is replaced by `tiers.*`; `team.stale.accepted_hours` becomes `tasks.lease_minutes`. `q setup apply`, `q setup config` or `q setup plugin flow` converts the file and names the dropped keys. `q flow` still reads schema 2 and prints a `NOTE`. Key table: `UPGRADING.en.md` at the repository root.
+- **[BREAKING]** `flow.py` and `setup/install.py` are now `q flow …` and `q setup plugin flow`. Python is not needed. `q` comes with `q-core`; without it the skills say what to do by hand. Change your own scripts and CI files.
+- `context.warn_tokens` is the only clear threshold.
+- Hooks: the plugin registers none; `flow-clearguard` runs from `q-core` and stays off by default. When the hook itself fails, the tool still runs. `--donewatch` with schema 3 knows only the role name `LEAD`. A folder install does not write the context hook when `q-core` is enabled.
+- `card`: the checks of the gate are fixed at the baseline; a baseline taken too late and an empty manifest stop the card; the approval line names the digest; `PASS` and `FIX-VERIFIED` need a report file (`ticket done --report`). In mode `multi`, LEAD, BUILD, REVIEW … are step labels.
+- The installer also copies `models.json`, `prices.json` and `agents/agent.json` into `.workflow/`.
+- Templates: `AGENTS.md` follows the order gate, freeze, review, release; `ROLES.md` describes `mode: multi`.
 - Bundle version 4.0.0.
-- **[BREAKING]** Configuration schema 3: mode `team` becomes `multi`; `team.*` keys move up or are dropped, `models.*` replaced by `tiers.*`, `team.stale.accepted_hours` → `tasks.lease_minutes`. `setup/install.py` converts (schema 1 → 2 → 3) and logs dropped keys; `core.py` still reads schema 2 with a `NOTE`. `context.warn_tokens` is the only clear threshold.
-- Hooks: `flow_common.py`, `flow_context.py`, `flow_donewatch.py` treat `multi` like `team`. `--donewatch` with schema 3 knows only the role name `LEAD`. The folder install does not write `flow_context.py` when `q-core` is enabled.
-- The installer copies `models.json`, `prices.json`, `agents/agent.json` into `.workflow/`.
-- Skill `card`: mode `multi`; LEAD, BUILD, REVIEW … are step labels of the card scripts.
-- Skills and docs call the program `q` (`q flow …`, `q setup plugin flow …`) and say what to do by hand when it is missing.
-- `card`: the checks of the gate are fixed at the baseline; a baseline taken too late and an empty manifest stop the card; the approval line names the digest; `PASS` and `FIX-VERIFIED` need a report file (`ticket done --report`).
-- `tasks`: rules for cloud sessions and worktrees: a claim locks only sessions that share one `.workflow/` folder. `task done --check` compares the SHA-256 of every submitted file with the receipt.
-- Templates: `AGENTS.md` follows the order gate, freeze, review, release; `ROLES.md` describes `mode: multi`; the CI example downloads `q` and compares its SHA-256 before the first run.
 
 ### Fixed
 - Installer: when the only change was a file the user had edited, the new copy announced in `.workflow/pending/` was not written; now it is.
-- After `task cancel` the holder can still record partial work with `note` and then `release`; the write set stays held until then or until the lease ends.
-- Hook `flow-clearguard`: a broken hook no longer blocks the tool.
 
 ### Removed
-- **[BREAKING]** Skills `team` and `lead` and their trigger cases (`evals/team.triggers.json`, `lead.triggers.json`); no redirect skill.
+- **[BREAKING]** Skills `team` and `lead`; no redirect skill. Use `/q-flow:tasks`.
+- The `hooks/` folder and the Python scripts, also the copies in `.workflow/scripts/`: the upgrade moves them into the backup.
+
+### Not checked
+- A real run of `q flow ma-run run`: every test uses a fake transport.
+- The CI template on real GitHub Actions; claiming by pushing a branch from cloud sessions against real GitHub.
 
 ## [3.1.0] - 2026-12-16
 

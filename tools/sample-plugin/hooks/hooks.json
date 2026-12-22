@@ -1,5 +1,5 @@
 {
-  "description": "Sample SessionStart hook started through the shared wrapper run-hook.sh.",
+  "description": "Sample SessionStart hook in plain sh: silent unless the project has a .probe folder, one line per session.",
   "hooks": {
     "SessionStart": [
       {
@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh\" probe_session.py",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/probe.sh\"",
             "timeout": 10
           }
         ]

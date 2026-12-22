@@ -67,7 +67,7 @@ Hai hình sinh từ spec `.json` cùng tên trong `docs/img/` bằng `q-design`.
 |---|---|---|---|
 | ⚡ Tự chạy | skill `debug`, `change`, `rust` | Gỡ lỗi bằng bằng chứng; sửa nhỏ có kiểm; luật và kiểm Rust | [debug](skills/debug/SKILL.md) · [change](skills/change/SKILL.md) · [rust](skills/rust/SKILL.md) |
 | ⌨️ Gọi tay | skill `perf`, `go`, `cpp`, `port`, `script`, `rattle` (beta) | Đo rồi mới tối ưu; luật Go; luật C++; chuyển ngôn ngữ; script cho việc lặp lại; chương trình Rattle | [perf](skills/perf/SKILL.md) · [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) · [port](skills/port/SKILL.md) · [script](skills/script/SKILL.md) · [rattle](skills/rattle/SKILL.md) |
-| 🪝 Hook | `hooks/auto.py` | Không chạy gì lúc mở phiên; dòng nhắc do router `q-core` | [README q-core](../q-core/README.md) |
+| 🪝 Hook | router `q-core` | Không chạy gì lúc mở phiên; dòng nhắc do router `q-core` | [README q-core](../q-core/README.md) |
 | 📜 Lệnh | `q code log-tags`, `check-report`, `shortcuts`, `script-skeleton`, `bench`, `rules`, `lang-detect`, `rust-check`, `go-check`, `cpp-check`, `golden-diff` | Kiểm của từng skill | [docs/details.md](docs/details.md) |
 
 ## 📦 Cài, kiểm, gỡ
@@ -80,8 +80,7 @@ Hai hình sinh từ spec `.json` cùng tên trong `docs/img/` bằng `q-design`.
 
 Từ gốc repo, ngày 22/12/2026 (Linux):
 
-- `python -I -B plugins/q-code/tests/test_code_scripts.py` → 111 test OK; `test_part13_skills.py` → 39 test OK.
-- `python -I -B plugins/q-code/tests/red_proof_part13.py` → `red proof part13: OK (26 mutants)`; `red_proof_code_scripts.py` → `OK (20 mutants)`.
+- `cargo test -p qcode` (trong `rust/`) → `81 passed; 0 failed`.
 - 6 ca chấm đầu ra trong `evals/`: `claude plugin eval` nhận đủ, chưa có lượt chấm nào.
 - [ ] Việc bạn tự kiểm: mở phiên mới, gõ `/q-code:`; danh sách hiện các skill ở bảng trên.
 
@@ -100,7 +99,7 @@ Gói không có cấu hình riêng. Bật, tắt dòng nhắc bằng `qkit.auto.
 
 ## 📏 Chi phí ngữ cảnh
 
-Đo bằng `python -I -B tools/budget_check.py --plugin plugins/q-code` (trong repo, 22/12/2026).
+Đo bằng `qdev budget-check --plugin plugins/q-code` (trong repo, 22/12/2026).
 
 | Lớp | Số đo |
 |---|---|
@@ -128,7 +127,7 @@ Gói không có cấu hình riêng. Bật, tắt dòng nhắc bằng `qkit.auto.
 
 Nâng cấp: tên 2.x (`/code:*`) không còn gọi được từ 3.1.0. Từ 2.3.0 skill `tool` đổi tên thành `script`. Các bước: `UPGRADING.md` ở gốc repo và [CHANGELOG.md](CHANGELOG.md).
 
-Kiểm thử, từ gốc repo: `python -I -B -m unittest discover -s plugins/q-code/tests`; red proof: `tests/red_proof_code_scripts.py`, `tests/red_proof_part13.py`. Ca kích hoạt: `evals/*.triggers.json`; ca chấm đầu ra: [docs/details.md](docs/details.md).
+Kiểm thử: `cargo test -p qcode` (trong `rust/`). Ca kích hoạt: `evals/*.triggers.json`; ca chấm đầu ra: [docs/details.md](docs/details.md).
 
 Giấy phép Apache-2.0 (file `LICENSE` ở gốc repo). Phần chép và phỏng theo nguồn ngoài: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 

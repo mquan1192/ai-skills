@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "Rules of the 10-step design chain in auto_chain.py. Step texts state the next step and name the skill for it (no orders, see the lines of auto.rules.json). Edit here, never in the plugin copies.",
+  "note": "Rules of the 10-step design chain in the q-core router. Step texts state the next step and name the skill for it (no orders, see the lines of auto.rules.json). Edit here.",
   "idle_turns": 10,
   "marker": {"vi": "thiết kế {k}/10", "en": "design {k}/10", "ja": "設計 {k}/10"},
   "tail": {"vi": "Quy tắc dự án được ưu tiên.", "en": "Project rules come first.", "ja": "プロジェクトの規則が優先です。"},

@@ -43,6 +43,4 @@ when there is a FAIL. Rule table: `references/lint-rules.md`.
 
 The files test the earlier Python version of the lint and the text of the skill.
 
-- `python -I -B tests/test_gsap.py`: frontmatter, reference files, each rule fires on a bad sample and stays silent on a
-  good one; a quick run against gsap in `node_modules` when Node is there (skipped otherwise).
-- `python -I -B tests/red_proof_gsap_lint.py`: 10 mutants of the script; each must make the tests FAIL.
+- `cargo test --locked -p qopt gsap_lint` (in `rust/`): the tests of the lint command.

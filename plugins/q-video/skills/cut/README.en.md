@@ -29,7 +29,4 @@ Plugin `q-video` · since version 3.1.0 · runs only when the user types the com
 
 ## 4. Tests
 
-These files test the earlier Python version of the commands.
-
-- `python -I -B tests/test_cut.py`: every code, the printed commands, a run with ffmpeg when it exists (skipped otherwise).
-- `python -I -B tests/red_proof_cutlist_check.py`: mutants of the script; each must make the tests FAIL.
+- `cargo test --locked -p qopt cut` (in `rust/`): the tests of the command.
