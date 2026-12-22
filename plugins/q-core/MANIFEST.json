@@ -40,8 +40,8 @@
       "bytes": 786
     },
     "boot/q-boot.ps1": {
-      "sha256": "ec93caa447ac56c178d1aaeabdb9e78160f495bf024b39e11c01c2d6b4b730e5",
-      "bytes": 11252
+      "sha256": "97b4214f6b64609a7178b89410dbcca0817e650b6ddd09637b3866d2d9a84a52",
+      "bytes": 12602
     },
     "boot/q-boot.sh": {
       "sha256": "53562400c0a4222deee2d828a52645e0cd49ad7998bf8140c838b41343dc1595",

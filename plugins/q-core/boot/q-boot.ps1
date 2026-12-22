@@ -21,10 +21,23 @@ $script:old = ''
 
 function Get-Sha([string]$Path) {
     # Not Get-FileHash: 5.1 does not find it when it inherits the PSModulePath of PowerShell 7.
-    if (-not [IO.File]::Exists($Path)) { return '' }
-    $sha = [Security.Cryptography.SHA256]::Create()
-    $file = [IO.File]::OpenRead($Path)
-    try { return [BitConverter]::ToString($sha.ComputeHash($file)).Replace('-', '').ToLowerInvariant() } finally { $file.Dispose() }
+    # Opened shared for write and delete: a session that only reads must not stop another one from replacing
+    # the file. A file that something else holds for a moment is tried again; nothing when it stays closed.
+    $share = [IO.FileShare]'ReadWrite, Delete'
+    for ($i = 0; $i -lt 40; $i++) {
+        if (-not [IO.File]::Exists($Path)) { return '' }
+        $file = $null
+        try { $file = New-Object IO.FileStream -ArgumentList $Path, ([IO.FileMode]::Open), ([IO.FileAccess]::Read), $share } catch { }
+        if ($file) {
+            $sha = [Security.Cryptography.SHA256]::Create()
+            try { return [BitConverter]::ToString($sha.ComputeHash($file)).Replace('-', '').ToLowerInvariant() } finally {
+                $file.Dispose()
+                $sha.Dispose()
+            }
+        }
+        Start-Sleep -Milliseconds 50
+    }
+    return ''
 }
 function Get-Now { return [int64][Math]::Floor(([DateTime]::UtcNow - [datetime]'1970-01-01').TotalSeconds) }
 function Get-Sum([string]$Name) {
@@ -67,16 +80,24 @@ function Stop-Boot([int]$Code, [string]$Text) {
 }
 function New-Temp([string]$Folder) { return (Join-Path $Folder ('.q-tmp.' + [Guid]::NewGuid().ToString('N'))) }
 function Copy-Small([string]$Name) {
-    # boot/<name> to bin/<name> when it is not the same already
-    if (Test-Same $Name) { return }
+    # boot/<name> to bin/<name> when it is not the same already. Windows refuses to replace a file for the
+    # moment in which another session reads or replaces it, so a refusal is tried again for two seconds.
     $to = Join-Path $bin $Name
-    $part = New-Temp $bin
-    try {
-        [IO.File]::Copy((Join-Path $boot $Name), $part)
-        if (Test-Path -LiteralPath $to) { [IO.File]::Replace($part, $to, [NullString]::Value) } else { [IO.File]::Move($part, $to) }
-    } catch {
-        Remove-Quiet $part
-        if (-not (Test-Same $Name)) { throw }
+    for ($i = 0; ; $i++) {
+        if (Test-Same $Name) { return }
+        $part = New-Temp $bin
+        try {
+            [IO.File]::Copy((Join-Path $boot $Name), $part)
+            if (Test-Path -LiteralPath $to) { [IO.File]::Replace($part, $to, [NullString]::Value) } else { [IO.File]::Move($part, $to) }
+            return
+        } catch {
+            Remove-Quiet $part
+            if ($i -ge 40) {
+                if (Test-Same $Name) { return }
+                throw
+            }
+            Start-Sleep -Milliseconds 50
+        }
     }
 }
 function Test-FailedRecently {
@@ -151,24 +172,36 @@ function Save-Program {
     }
 }
 function Install-Program {
-    # Windows does not overwrite a program that runs but does rename it: the old one moves aside, a later run removes it.
-    if ((Get-Sha $out) -eq $want) {
-        # Another session was faster; its program is as good.
-        Remove-Quiet $script:tmp
-        $script:tmp = ''
-        return
+    # Windows does not overwrite a program that runs but does rename it: the old one moves aside, a later run
+    # removes it. Sessions that start together do the same steps at once, so a refused step is tried again
+    # for two seconds; what counts is that the right program is in place at the end.
+    for ($i = 0; ; $i++) {
+        if ((Get-Sha $out) -eq $want) {
+            # Another session was faster; its program is as good.
+            Remove-Quiet $script:tmp
+            $script:tmp = ''
+            Remove-Quiet $script:old
+            $script:old = ''
+            return
+        }
+        if (Test-Path -LiteralPath $out) {
+            $aside = Join-Path $bin ('.q-old.' + [Guid]::NewGuid().ToString('N') + '.exe')
+            try {
+                [IO.File]::Move($out, $aside)
+                $script:old = $aside
+            } catch { }
+        }
+        try {
+            [IO.File]::Move($script:tmp, $out)
+            $script:tmp = ''
+            Remove-Quiet $script:old
+            $script:old = ''
+            return
+        } catch {
+            if ($i -ge 40) { throw }
+            Start-Sleep -Milliseconds 50
+        }
     }
-    if (Test-Path -LiteralPath $out) {
-        $script:old = Join-Path $bin ('.q-old.' + [Guid]::NewGuid().ToString('N') + '.exe')
-        try { [IO.File]::Move($out, $script:old) } catch { $script:old = '' }
-    }
-    try { [IO.File]::Move($script:tmp, $out) } catch {
-        if ((Get-Sha $out) -ne $want) { throw }
-        Remove-Quiet $script:tmp
-    }
-    $script:tmp = ''
-    Remove-Quiet $script:old
-    $script:old = ''
 }
 
 $use = 'usage: q-boot.ps1 [-Hook] [-Target windows-x64|linux-x64] [-From <URL|folder>] [-Force]'

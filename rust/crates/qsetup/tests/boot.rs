@@ -717,7 +717,9 @@ fn then_gives_stdin_to_the_program() {
 
 fn sessions_at_once() {
     each(|b| {
-        for tag in ["one", "two"] {
+        // Windows refuses to replace a file while another session reads it, so the timing matters there: more rounds.
+        let rounds = if WIN { 3 } else { 1 };
+        for tag in ["one", "two"].repeat(rounds) {
             let k = Kit::new(b);
             if tag == "two" {
                 k.run(&[]).code(0);
