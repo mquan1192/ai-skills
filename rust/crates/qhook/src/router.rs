@@ -1102,8 +1102,9 @@ fn session_line(data: &Obj, eff: &Effective, lang: &str) -> String {
     fit(&s)
 }
 
+/// A session that has not seen its start lines; `fork` = split off another one (`/fork`, `/branch`, `--fork-session`).
 fn fresh_start(data: &Obj) -> bool {
-    matches!(data.get("source").and_then(Value::as_str), Some("startup" | "clear" | "compact"))
+    matches!(data.get("source").and_then(Value::as_str), Some("startup" | "clear" | "compact" | "fork"))
 }
 
 /// Entry of the session record: the running turn was not started by the user, so its tool events get no line either.
