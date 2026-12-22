@@ -873,17 +873,55 @@ impl Candidate {
     }
 }
 
-/// Names of the Q Kit plugins that are on for this project, read from the files (R1): enabledPlugins of the user,
-/// project and local settings (the nearest scope that names a plugin decides) and the install record of a folder
-/// install. A broken or missing file counts as nothing.
-pub fn enabled_plugins(project: &Path) -> BTreeSet<String> {
-    let claude = project.join(".claude");
-    let files = [claude_home().join("settings.json"), claude.join("settings.json"), claude.join("settings.local.json")];
-    let mut out = BTreeSet::new();
+/// End of the settings key of a plugin that Claude Code synced from the user's claude.ai account.
+pub const SYNCED: &str = "@synced";
+
+/// Names of the plugins synced from claude.ai that load here. They are in no settings file and in no install record:
+/// each is a folder `plugins/synced/<account>/<any name>/`, on unless its manifest says `defaultEnabled: false` or
+/// the nearest settings file (`files`: far to near) sets `<name>@synced`.
+pub fn synced_plugins(home: &Path, files: &[PathBuf]) -> BTreeSet<String> {
+    let base = home.join("plugins").join("synced");
+    let mut state = std::collections::BTreeMap::new();
+    for account in list_dir(&base) {
+        for dir in list_dir(&base.join(&account)) {
+            let file = base.join(&account).join(dir).join(".claude-plugin").join("plugin.json");
+            let meta = config::read_json(&file).0.unwrap_or_default();
+            if let Some(name) = meta.get("name").and_then(Value::as_str).filter(|n| n.starts_with("q-")) {
+                let on = meta.get("defaultEnabled").and_then(Value::as_bool) != Some(false);
+                state.insert(name.to_owned(), on);
+            }
+        }
+    }
+    if state.is_empty() {
+        return BTreeSet::new();
+    }
     for path in files {
-        let data = config::read_json(&path).0.unwrap_or_default();
+        let data = config::read_json(path).0.unwrap_or_default();
+        for (key, on) in data.get("enabledPlugins").and_then(Value::as_object).into_iter().flatten() {
+            let slot = key.strip_suffix(SYNCED).and_then(|n| state.get_mut(n));
+            if let (Some(slot), Some(on)) = (slot, on.as_bool()) {
+                *slot = on;
+            }
+        }
+    }
+    state.into_iter().filter(|(_, on)| *on).map(|(n, _)| n).collect()
+}
+
+/// Names of the Q Kit plugins that are on for this project, read from the files (R1): enabledPlugins of the user,
+/// project and local settings (the nearest scope that names a plugin decides), the plugins synced from claude.ai and
+/// the install record of a folder install. A broken or missing file counts as nothing.
+pub fn enabled_plugins(project: &Path) -> BTreeSet<String> {
+    enabled_with(&claude_home(), project)
+}
+
+fn enabled_with(home: &Path, project: &Path) -> BTreeSet<String> {
+    let claude = project.join(".claude");
+    let files = [home.join("settings.json"), claude.join("settings.json"), claude.join("settings.local.json")];
+    let mut out = BTreeSet::new();
+    for path in &files {
+        let data = config::read_json(path).0.unwrap_or_default();
         let Some(enabled) = data.get("enabledPlugins").and_then(Value::as_object) else { continue };
-        for (key, on) in enabled {
+        for (key, on) in enabled.iter().filter(|(k, _)| !k.ends_with(SYNCED)) {
             let name = key.split('@').next().unwrap_or("");
             match on.as_bool().filter(|_| name.starts_with("q-")) {
                 Some(true) => {
@@ -896,6 +934,7 @@ pub fn enabled_plugins(project: &Path) -> BTreeSet<String> {
             }
         }
     }
+    out.extend(synced_plugins(home, &files));
     for (folder, name) in FOLDER_STATES {
         if project.join(folder).join(INSTALL_RECORD).is_file() {
             out.insert(name.to_owned());
@@ -1550,6 +1589,34 @@ mod tests {
     #[test]
     fn statics_compile() {
         assert!(qlib::re::force_all(&statics()).is_empty());
+    }
+
+    #[test]
+    fn synced_plugins_are_on() {
+        let top = qfs::temp_dir("qhook-synced-").unwrap();
+        let (home, project) = (top.join("home"), top.join("project"));
+        let write = |path: PathBuf, body: &str| {
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, body).unwrap();
+        };
+        let plugin = |dir: &str, body: &str| {
+            write(home.join("plugins/synced/acct").join(dir).join(".claude-plugin/plugin.json"), body);
+        };
+        plugin("11-aa", r#"{"name": "q-core"}"#);
+        plugin("22-bb", r#"{"name": "q-kb"}"#);
+        plugin("33-cc", r#"{"name": "q-lab", "defaultEnabled": false}"#);
+        plugin("44-dd", r#"{"name": "other"}"#);
+        plugin("55-ee", "broken");
+        let on = || enabled_with(&home, &project).into_iter().collect::<Vec<_>>();
+        assert_eq!(on(), ["q-core", "q-kb"]);
+        // each key speaks for its own copy; the nearest scope wins
+        let user = r#"{"enabledPlugins": {"q-core@qkit": false, "q-kb@synced": false, "q-lab@synced": true}}"#;
+        write(home.join("settings.json"), user);
+        assert_eq!(on(), ["q-core", "q-lab"]);
+        let near = r#"{"enabledPlugins": {"q-kb@synced": true, "q-flow@synced": true}}"#;
+        write(project.join(".claude/settings.json"), near);
+        assert_eq!(on(), ["q-core", "q-kb", "q-lab"], "a key without a synced folder turns nothing on");
+        std::fs::remove_dir_all(&top).unwrap();
     }
 
     #[test]
