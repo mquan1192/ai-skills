@@ -13,10 +13,11 @@ mod git;
 mod matchers;
 mod release;
 
-pub use release::release_binary_hits;
+pub use matchers::{Glob, load_allow};
+pub use release::{release_binary_hits, release_binary_scan};
 
 use git::{Object, git, short};
-use matchers::{BUILTIN_COUNT, Glob, Matcher, builtin, decode_sig, fold, load_allow, load_terms};
+use matchers::{BUILTIN_COUNT, Matcher, builtin, decode_sig, fold, load_terms};
 use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Value};

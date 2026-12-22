@@ -17,7 +17,8 @@ material keeps its own notices file next to its code, so the notice travels with
 `q-flow`, `q-kb` and `q-video` have no notices file: they contain no third-party material.
 
 The program `q` is built from `rust/`. It contains the Rust standard library, SQLite and the crates named with their
-versions in `rust/Cargo.lock`; the repository holds no copy of their source.
+versions in `rust/Cargo.lock`, and on Linux musl libc; the repository holds no copy of their source. Their licence
+texts are in `THIRD-PARTY-LICENSES.txt` on the GitHub Release of the same version.
 
 The files outside `plugins/` (`rust/`, `shared/`, `tools/`, `docs/`) were written for this repository; ideas for the
 plugin layout, the installer rules and the checks were studied from public Claude Code plugin repositories and the

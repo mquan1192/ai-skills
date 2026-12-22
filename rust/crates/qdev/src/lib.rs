@@ -11,6 +11,7 @@ pub mod evals;
 pub mod frontmatter_check;
 pub mod githooks;
 pub mod layout_check;
+pub mod licenses;
 pub mod package;
 pub mod readme_check;
 pub mod refs_check;
@@ -40,6 +41,7 @@ pub const TABLE: &[(&str, Entry)] = &[
     ("frontmatter-check", frontmatter_check::main),
     ("githook", githooks::main),
     ("layout-check", layout_check::main),
+    ("licenses", licenses::main),
     ("package", package::main),
     ("readme-check", readme_check::main),
     ("refs-check", refs_check::main),
@@ -66,6 +68,7 @@ pub const COMMANDS: &[(&str, &str)] = &[
     ("frontmatter-check", "frontmatter_check"),
     ("githook", "githooks"),
     ("layout-check", "layout_check"),
+    ("licenses", "licenses"),
     ("package", "package"),
     ("readme-check", "readme_check"),
     ("refs-check", "refs_check"),

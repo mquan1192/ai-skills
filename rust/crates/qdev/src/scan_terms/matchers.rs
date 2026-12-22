@@ -195,6 +195,24 @@ impl Matcher {
         Ok(self.rx.find(folded, 0)?.is_some())
     }
 
+    /// The same for the text of a built program: a term of up to three ASCII characters counts only where no letter
+    /// or digit touches it. Machine code next to a text is read as letters, and three of them match by chance.
+    pub fn found_in_program(&self, folded: &str) -> Result<bool, QErr> {
+        if self.word.len() > 3 {
+            return self.found_in(folded);
+        }
+        let mut pos = 0;
+        while let Some((a, b)) = self.rx.find(folded, pos)? {
+            let before = folded.get(..a).and_then(|s| s.chars().next_back());
+            let after = folded.get(b..).and_then(|s| s.chars().next());
+            if ![before, after].into_iter().flatten().any(char::is_alphanumeric) {
+                return Ok(true);
+            }
+            pos = b.max(pos + 1);
+        }
+        Ok(false)
+    }
+
     /// `rx.sub(label, folded)`.
     pub fn mask(&self, folded: &str) -> Result<String, QErr> {
         let mut out = String::with_capacity(folded.len());

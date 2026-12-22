@@ -17,6 +17,7 @@ cargo run --release --manifest-path rust/Cargo.toml -p qdev -- <command>
 | `githooks/` | `pre-commit`, `commit-msg`, `pre-push`: short `sh` files that start `qdev githook <name>` |
 | `ci/ci.yml.example` | Template of an optional CI workflow, not active |
 | `install/` | `install-cli.ps1` for installs made with `claude plugin`; how `q setup` works: `install/README.md` |
+| `release/` | `build.sh` builds `q` the way it ships; `e2e.sh` installs, upgrades and rolls back with the built programs |
 | `evals/` | Notes and settings for the model tests (`qdev evals trigger`, `blind`, `smoke-run`, `preload-measure`); they spend tokens and run by hand |
 | `templates/` | Start of a new `SKILL.md` and a new plugin README |
 | `sample-plugin/`, `sample-project/` | Small examples with fake data |
@@ -29,7 +30,7 @@ cargo run --release --manifest-path rust/Cargo.toml -p qdev -- <command>
 | Local, with git hooks (default) | Every machine, also without GitHub | Turn the hooks on once per clone: `git config core.hooksPath tools/githooks` (macOS / Linux: also `chmod +x tools/githooks/pre-commit tools/githooks/commit-msg tools/githooks/pre-push`). `pre-commit` and `commit-msg` scan for private words; `pre-push` scans the pushed commits and runs `qdev check --require-terms`. Without `cargo` or without the word list they refuse. Details: `docs/maintainers/WORKFLOW.md` |
 | CI on GitHub (optional) | A machine that can use GitHub online, when the owner agrees | The owner copies `tools/ci/ci.yml.example` to `.github/workflows/check.yml` in a clone, pins every action by full commit SHA and sets the secret `AI_SKILLS_TERMS`. It runs the same `qdev check` on Linux and Windows and checks the tag of a release. It runs after a push, so it never replaces the local hooks |
 
-One workflow is active: `.github/workflows/rust.yml` lints and tests the Rust workspace on Linux and Windows. It does not scan for private words. Turning on the other one is the owner's step.
+Two workflows are active. `.github/workflows/rust.yml` lints and tests the Rust workspace on Linux and Windows. `.github/workflows/release.yml` builds the two programs of a Release, tries them like a user, and after a tag installs them from the public address. Neither scans for private words. Turning on the third one is the owner's step.
 
 ## The checks
 
@@ -57,7 +58,7 @@ One workflow is active: `.github/workflows/rust.yml` lints and tests the Rust wo
 | hooks | - | with `--require-terms`: git hooks on and executable |
 | zip, binary, claude | - | only when asked: `--zip <file>`, `--binary <file>`, `--with-claude` |
 
-Before a release: `qdev check --require-terms --release` (README and rules checks strict, a release tag and both program hashes required). Steps: `docs/maintainers/RELEASING.md`.
+Before a release: `qdev check --require-terms --release` (README and rules checks strict, a release tag and both programs required, with `--binary`, and their SHA-256 compared with `boot/SHA256SUMS`). `qdev licenses --out <file>` writes the licence texts that go on the Release. Steps: `docs/maintainers/RELEASING.md`.
 
 ## Icon (`brand/`)
 
