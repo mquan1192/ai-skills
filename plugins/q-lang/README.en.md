@@ -85,7 +85,7 @@ Before you change Python code, follow /q-lang:python if the user has called it; 
 
 | Layer | Size | How to measure again |
 |---|---|---|
-| Always loaded (skill descriptions) | 0 (all 9 skills set `disable-model-invocation: true`) | `skill_lint.py plugins/q-lang` prints the description characters the model may call |
+| Always loaded (skill descriptions) | 0 (all 9 skills set `disable-model-invocation: true`) | `q lab skill-lint plugins/q-lang` prints the description characters the model may call |
 | When typed (the whole `SKILL.md`) | 5,339 to 6,135 bytes per skill | `wc -c plugins/q-lang/skills/*/SKILL.md` |
 | When code is written or reviewed | another 5,480 to 8,186 bytes per file | `wc -c plugins/q-lang/skills/*/references/*.md` |
 | Hook | No hook | |

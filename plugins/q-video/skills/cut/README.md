@@ -29,7 +29,4 @@ Gói `q-video` · có từ phiên bản 3.1.0 · chỉ chạy khi người dùng
 
 ## 4. Kiểm thử
 
-Các file này kiểm bản Python trước đây của các lệnh.
-
-- `python -I -B tests/test_cut.py`: từng mã, in lệnh, chạy thử với ffmpeg khi có (không có thì bỏ qua).
-- `python -I -B tests/red_proof_cutlist_check.py`: các bản đột biến của script, mỗi bản phải làm test FAIL.
+- `cargo test --locked -p qopt cut` (trong `rust/`): test của lệnh.

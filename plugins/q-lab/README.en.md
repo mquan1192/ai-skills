@@ -64,8 +64,7 @@ Technology: the `q lab …` commands of one Rust program; no extra packages, no 
 
 ### ✅ Checks that were run
 
-- [x] `python -I -B plugins/q-lab/tests/test_lab.py` runs all tests of the plugin.
-- [x] `python -I -B plugins/q-lab/tests/red_proof_lab.py`: each time one check in a script is broken on purpose, a test must go red.
+- [x] In `rust/`: `cargo test --locked -p qopt` → 74 tests pass (shared by `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 22/12/2026).
 - [x] `q lab skill-lint plugins/q-lab` and `claude plugin validate plugins/q-lab --strict` exit 0 (22/12/2026): the plugin passes its own check.
 - [ ] `eval run` was not tried with a real Claude (it costs tokens and needs your agreement).
 

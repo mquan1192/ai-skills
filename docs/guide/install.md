@@ -4,103 +4,155 @@ Tiếng Việt · [English](install.en.md)
 
 Một trang của [README](../../README.md) Q Kit.
 
-## Gói cả bộ và cài kiểu chép thư mục
+Cài Q Kit bằng `/plugin` trong Claude Code, gói `q-core` trước. Lần mở phiên kế tiếp, `q-core` tải một file chương trình, kiểm tra rồi đặt vào chỗ. Không cần cài Python, không cần quyền admin. Q Kit 4.0 chạy trên **Windows x64** và **Linux x64**. Máy macOS và Linux arm64 ở lại bản 3.1.0 ([`UPGRADING.md`](../../UPGRADING.md)).
 
-Trang Releases trên GitHub có hai gói cả bộ:
+## Bạn dùng Claude ở đâu
 
-| Gói | Dùng khi |
+| Claude Code trên máy tính | Claude Code trên web (phiên cloud) | Cowork và chat claude.ai |
+|---|---|---|
+| Gõ các lệnh `/plugin` ở dưới, mỗi máy một lần | Chỉnh môi trường, hoặc thêm gói vào tài khoản claude.ai (mục "Claude Code trên web") | Bộ này không làm cho hai nơi đó. Skill chỉ dùng được khi nơi đó nhận plugin có skill và hook, và cho chạy chương trình; Q Kit chưa thử ở đó |
+
+## Trên máy tính
+
+1. Máy Windows: cài Git for Windows trước. Trên Windows bắt buộc có Git for Windows vì skill chạy lệnh trong Git Bash. Riêng câu nhắc tự động thì chỉ cần PowerShell.
+2. Gõ trong Claude Code:
+
+   ```text
+   /plugin marketplace add mquan1192/ai-skills
+   /plugin install q-core@qkit
+   ```
+
+3. Cài các gói bạn cần theo cách tương tự, ví dụ `/plugin install q-write@qkit`.
+4. Mở phiên mới. Lần đầu máy tải file chương trình (khoảng 16 MB) nên chậm hơn; các phiên sau không tải gì.
+5. Gõ `/q-core:doctor`. Dòng `program` phải là `OK`.
+
+Muốn bật các gói cho mọi người cùng làm một dự án, commit nội dung sau thành `.claude/settings.json` của dự án. Claude Code sẽ hỏi từng người để cài:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "qkit": { "source": { "source": "github", "repo": "mquan1192/ai-skills" } }
+  },
+  "enabledPlugins": {
+    "q-core@qkit": true, "q-kb@qkit": true, "q-flow@qkit": true, "q-write@qkit": true,
+    "q-design@qkit": true, "q-review@qkit": true, "q-code@qkit": true
+  }
+}
+```
+
+File này chỉ có tác dụng trên máy tính. Phiên cloud không tự thêm marketplace ghi trong settings của repo (`Cloud sessions do not add marketplaces listed in a repository's settings.`).
+
+**Máy cài nhiều plugin.** Claude Code dành cho mô tả của mọi skill một phần cửa sổ ngữ cảnh, mặc định 1%. Hết chỗ thì Claude không còn thấy mô tả của một số skill. Có hai khóa settings giúp việc này:
+
+- `"skillListingBudgetFraction": 0.02` dành 2% cho danh sách.
+- `"skillOverrides": { "<skill>": "name-only" }` chỉ liệt kê tên một skill của riêng bạn hoặc của dự án. Khóa này không tác động tới skill đến từ plugin; plugin nào không dùng thì tắt bằng `/plugin`.
+
+## Claude Code trên web
+
+Phiên cloud là một máy tạm. Chọn một trong ba cách:
+
+| Cách | Các bước | Đã thử |
+|---|---|---|
+| Setup script của môi trường | Thêm các dòng ở dưới vào setup script của môi trường cloud, rồi mở phiên mới | Rồi |
+| Tài khoản claude.ai | Thêm marketplace và các gói Q Kit ở phần plugin của tài khoản claude.ai; phiên cloud nạp từ đó | Chưa thử với 4.0 |
+| Chép vào dự án | Cài kiểu thư mục với `--env cloud` (mục "Cài vào một dự án") rồi commit | Đã thử cài và quay lại; chưa mở trong phiên mới |
+
+```bash
+claude plugin marketplace add mquan1192/ai-skills || true
+claude plugin install q-core@qkit || true
+claude plugin install q-write@qkit || true
+```
+
+Môi trường phải ra được hai địa chỉ ở mục dưới. Mức mạng **Limited** có bật **Allow package managers** là đủ. Mức **None** thì tải lỗi: cho phép hai địa chỉ đó, hoặc dùng cách chép vào dự án. Chỉ dùng một cách: gói có mặt hai lần thì hook chạy hai lần (dòng D8 của doctor).
+
+## Mạng
+
+| Địa chỉ | Để làm gì | Khi nào |
+|---|---|---|
+| `github.com` | Marketplace và địa chỉ của file phát hành | Cài, cập nhật, phiên đầu của mỗi phiên bản |
+| `release-assets.githubusercontent.com` | Chính file chương trình (`github.com` chuyển hướng sang đây) | Phiên đầu của mỗi phiên bản |
+
+- File chương trình lấy từ GitHub Release của đúng phiên bản đang cài. SHA-256 của file phải bằng giá trị nằm sẵn trong gói; khác thì không cài gì.
+- Không hook nào khác dùng mạng, và không có gì về dự án của bạn được gửi đi.
+- Đặt `QKIT_BOOT=off` trong môi trường thì máy không tự tải nữa.
+
+## Máy không có mạng hoặc sau proxy
+
+1. Trên một máy có mạng, mở trang Releases của repo và tải file hợp với hệ của bạn: `q-windows-x64.exe` hoặc `q-linux-x64`, ở bản phát hành cùng số với gói. Giữ nguyên tên file.
+2. Chép file vào một thư mục trên máy không có mạng.
+3. Chạy lệnh dựng với thư mục đó. Thông báo ở phiên đầu tiên có sẵn lệnh đầy đủ cho máy bạn:
+
+   ```bash
+   sh "<thư mục q-core>/boot/q-boot.sh" --from <thư mục>
+   ```
+
+   Windows không có Git Bash:
+
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File "<thư mục q-core>\boot\q-boot.ps1" -From <thư mục>
+   ```
+
+Biến `QKIT_BIN_SOURCE=<thư mục>` có tác dụng tương tự cho mọi phiên. Các gói cũng lấy được từ đĩa: giải nén `qkit-v4.0.0.zip` rồi thêm thư mục đó bằng `/plugin marketplace add <thư mục>`.
+
+## Thông báo có thể gặp
+
+Mọi thông báo bắt đầu bằng `[qkit]` và viết bằng tiếng Anh. Tải lỗi không làm Claude Code dừng. Thông báo ra một lần, sau đó im lặng và thử lại sau một giờ. Chương trình đã có sẵn vẫn được dùng.
+
+| Thông báo | Cần làm |
 |---|---|
-| `qkit-v4.0.0.zip` | Máy đã có Python. Cả repo: 13 gói, danh sách marketplace, công cụ kiểm. Đây cũng là gói để chia sẻ qua git |
-| `qkit-v4.0.0-portable.zip` | Máy Windows x64 không có Python: một Python nhúng + zip của các gói + `install-all.cmd` (mục "Gói portable và hook trên Windows" ở dưới) |
+| `… is not published at … (HTTP 404), so Q Kit is off` | Bản phát hành chưa có file này. Thử lại sau, hoặc báo ở trang Issues |
+| `could not download …, so Q Kit is off; check the proxy or firewall …` | Cho phép hai địa chỉ ở trên, hoặc làm theo mục không có mạng |
+| `… set the network access of this environment to Limited with package managers …` | Phiên cloud: đổi mức mạng của môi trường, rồi mở phiên mới |
+| `… does not have the SHA-256 that this version expects …` | Chưa cài gì. Thử lại sau; vẫn vậy thì báo lỗi |
+| `Q Kit 4.0 runs on Windows x64 and Linux x64 only …` | Máy này ở lại bản 3.1.0 |
+| `cannot write to …` | Cấp cho mình quyền ghi vào thư mục gói |
+| `the Q Kit program is not installed yet; run: …` | Chạy lệnh ghi trong thông báo |
 
-Cài kiểu chép thư mục: tải zip của gói ở trang Releases rồi chạy `python setup/install.py --target <thư mục dự án>` (chạy thử), thêm `--apply` để ghi. Riêng `writing-style` chưa có bộ cài: chép thư mục skill (README của gói, mục Cài). `code` và `review` chưa có bộ cài kiểu thư mục: dùng bằng plugin.
+## Cài vào một dự án
 
-## Bộ cài, nâng cấp và doctor
+`q setup` cài hoặc nâng cả bộ trong một dự án, từ một bản Q Kit nằm trên đĩa. Dùng cách này khi dự án do bộ cài của 3.x cài, hoặc khi cần đặt skill vào dự án cho phiên cloud. Giải nén `qkit-v4.0.0.zip` hoặc clone repo, rồi chạy ở thư mục đó:
 
-**Cài và nâng cả bộ (4.0.0).** `tools/install/qkit_setup.py` cài mới hoặc nâng cả bộ trong một dự án, cùng một lệnh trên Windows và Linux (Python 3.8 trở lên, chỉ thư viện chuẩn): `plan` chạy thử, `apply` sao lưu vào `<dự án>/.qkit-backup/<mốc>/` rồi ghi, `rollback` quay lại. Các bước nâng: [`UPGRADING.md`](../../UPGRADING.md) mục "Lên 4.0.0"; chi tiết lệnh: `tools/install/README.md`. Bảng dưới là bộ cài của từng gói, `qkit_setup.py` gọi chúng khi cần.
-
-Các gói `kb`, `flow`, `design` có bộ cài kiểu thư mục `setup/install.py`; `writing-style` có `setup/migrate.py` để chuyển từ bản 1.
+```bash
+sh plugins/q-core/boot/q-boot.sh
+plugins/q-core/bin/q setup plan --target <dự án>
+plugins/q-core/bin/q setup apply --target <dự án> --expect <digest plan in ra>
+```
 
 | Lệnh | Làm gì |
 |---|---|
-| `python setup/install.py --target <dự án>` | Chạy thử: in kế hoạch, không ghi gì |
-| … `--apply` | Sao lưu vào `<thư mục trạng thái>/backup/<thời điểm>/`, rồi ghi; ghi `install-record.json` |
-| … `--uninstall --apply` | Gỡ: chỉ xóa file còn đúng như lúc cài; file bạn đã sửa được giữ lại |
-| `python setup/migrate.py --target <dự án>` | Chuyển bản cài 1 (tên `q-…`) sang 2; chạy thử trước, có `--apply`, `--drop-redirects` và hoàn tác |
-| `python -I -B <gói>/lib/aiskills/doctor.py --root .` | Kiểm sức khỏe, chỉ đọc. Dòng cuối: `doctor: OK`, `doctor: WARN (n)` hoặc `doctor: FAIL (n)` |
+| `q setup plan --target <dự án>` | Chạy thử: in kế hoạch và digest, không ghi gì |
+| `q setup apply --target <dự án> --expect <digest>` | Sao lưu vào `<dự án>/.qkit-backup/<mốc>/` rồi ghi; lỗi giữa chừng thì trả lại hết |
+| `q setup rollback --target <dự án>` | In việc sẽ làm khi quay lại; thêm `--apply` để làm |
+| `q setup backups --target <dự án>` | Liệt kê các bản sao lưu |
 
-Hình dưới tóm tắt bộ cài kiểu thư mục: chạy thử, sao lưu, ghi, lỗi thì hoàn tác.
+Cho phiên cloud: thư mục Q Kit phải nằm trong dự án; thêm `--env cloud` vào `plan` và `apply`, rồi commit các file. Cách này chép skill của `q-kb`, `q-flow`, `q-design` vào `.claude/skills/` và chép chương trình vào `.claude/qkit/bin/`. Làm trên Windows thì chạy `plugins\q-core\bin\q setup fetch --target linux-x64` trước, để chép cả chương trình Linux. Mọi tham số và mã thoát: `tools/install/README.md`.
 
-<!-- diagram made by diagram.py from h10-installer.vi.json: change the spec and build again, not this block -->
-```mermaid
----
-title: "Bộ cài có hoàn tác"
----
-flowchart TD
-    start(["install.py --target #lt;dự án#gt;"])
-    plan["Chạy thử: in kế hoạch<br/>• không ghi gì"]
-    apply{"Có --apply?"}
-    nowrite(["Dừng, không ghi"])
-    backup["Sao lưu<br/>• #lt;thư mục trạng thái#gt;/backup/#lt;thời điểm#gt;/"]
-    write["Ghi file<br/>• giữ file bạn đã sửa (so ba chiều SHA-256)"]
-    fail{"Lỗi giữa chừng?"}
-    undo(["Hoàn tác từng byte"])
-    ok(["Ghi install-record.json"])
-    start --> plan
-    plan --> apply
-    apply -->|"không"| nowrite
-    apply -->|"có"| backup
-    backup --> write
-    write --> fail
-    fail -->|"có"| undo
-    fail -->|"không"| ok
-```
+Nâng từ bản cũ: [`UPGRADING.md`](../../UPGRADING.md), mục "Lên 4.0.0".
 
-Doctor kiểm theo nhóm: `python`, `launcher`, `no-python`, `config`, `install`, `copies`, `couple`, `dup`, `auto` (từ 2.3) và `rename` (từ 2.3). Nhóm `dup` (từ 2.2.1) báo một thứ đang chạy hai lần:
+## Doctor
 
-| Dòng | Báo khi |
-|---|---|
-| D1 | Còn skill cũ của bản 1 không phải skill chuyển hướng |
-| D2 | Gói vừa bật dạng plugin vừa còn thư mục skill chép tay |
-| D3 | Còn hook cũ trong `.claude/hooks/` hoặc trong lệnh của `.claude/settings.json` |
-| D4 | Script hook của plugin cũng được gọi từ `.claude/settings.json` khi plugin đang bật |
-| D5 | Một hook đăng ký hai lần: cùng script, cùng tham số, cùng sự kiện, ở hai nơi |
-| D6 | Hook nhắc kiểu thư mục (`flow_context.py`, `kb_route.py`, `style_remind.py`) còn đăng ký cạnh `auto.py`. Từ 4.0.0 một dòng cho mọi script, nêu bản cài thư mục khi bản ghi cài có số bản, và khuyên `qkit_setup.py plan --target . --way plugin\|folder` (`tools/install/README.md` mục 4) |
-
-Từ 4.0.0 doctor có thêm 9 nhóm. Mỗi nhóm chỉ báo `WARN`, không báo `FAIL`:
+Gõ `/q-core:doctor` trong Claude Code, hoặc chạy `q doctor --root .` ở cửa sổ lệnh tìm thấy `q`. Doctor chỉ đọc. Dòng cuối là `doctor: OK`, `doctor: WARN (n)` hoặc `doctor: FAIL (n)`.
 
 | Nhóm | Báo khi |
 |---|---|
-| `team-old` | Còn thư mục skill `team`, `lead`, `flow-team`, `flow-lead`; hoặc cấu hình còn `mode: team` hay nhóm khóa `team.*` |
-| `schema` | `schema` của `.workflow/workflow.config.json` khác 3 (các nhóm sau của `q-flow` bị bỏ qua) |
-| `env` | `environment.kind` không phải `local` hay `cloud` |
-| `models` | Bảng model (`tiers.table`) không có, không đọc được `checked_at`, hoặc cũ hơn `tiers.max_age_days` (mặc định 30 ngày) |
-| `tasks` | File trong thư mục việc lớn hơn `limits.start_file_kb` (10 KB); việc mở hoặc hết hạn giữ quá 7 ngày |
-| `runtime` | Không có Python 3.8 trở lên mà hook gọi được (`$AI_SKILLS_PYTHON`, `python3`, `python`, `py -3`) |
-| `bash` | Windows không có `bash` |
-| `mkt-path` | Đường dẫn marketplace kiểu thư mục hay file không có trên máy này |
-| `qkb-cmd` | Lệnh đầu của `qkb_command` trong `kb.config.json` không chạy được trên máy này, hoặc thiếu script engine |
+| `program` | Thiếu file chương trình, hoặc SHA-256 không phải của bản phát hành |
+| `path` | Một chương trình khác cũng tên `q` đứng trước trong `PATH` |
+| `bash` | Windows không có Git Bash |
+| `config`, `schema`, `env` | File cấu hình hỏng, `.workflow/workflow.config.json` chưa ở lược đồ 3, hoặc `environment.kind` không phải `local` hay `cloud` |
+| `install`, `copies` | Bản cài kiểu thư mục thiếu file, hoặc file cũ hơn gói |
+| `couple` | Cho biết các gói nào của bộ đang phối hợp trong dự án này |
+| `dup` | Một thứ chạy hai lần (bảng dưới) |
+| `rename`, `team-old` | Dự án còn dùng tên skill của 2.2, hoặc chế độ `team` cũ |
+| `models`, `tasks` | Bảng model thiếu hoặc quá cũ; file việc quá lớn hoặc việc mở quá lâu |
+| `mkt-path`, `qkb-cmd` | Thư mục marketplace không còn; `qkb_command` của `kb.config.json` không chạy được trên máy này |
+| `auto`, `router` | File bật / tắt `qkit.auto.json` hỏng; router không qua được bài tự kiểm |
 
-Nhóm `auto` báo file bật / tắt `qkit.auto.json` hỏng hoặc có khóa lạ, và dấu "gói có mặt" trỏ tới thư mục không còn. Nhóm `rename` báo khi dự án còn dùng tên skill cũ của 2.2 (bảng ở [`UPGRADING.md`](../../UPGRADING.md)).
-
-Đường nâng từ bản 1, 2.0.0, 2.1.0 và 2.2.0 có test tự động `tools/tests/test_upgrade_paths.py` và đã chạy thử trên bản sao của từng bản phát hành: sau khi nâng, doctor in `doctor: OK`.
-
-## Gói portable và hook trên Windows
-
-`qkit-v4.0.0-portable.zip` chứa một thư mục `python/` (Python nhúng chính thức 3.12 của python.org, SQLite FTS5, giấy phép PSF trong `THIRD-PARTY-NOTICES.txt` và `python/LICENSE.txt`), zip của các gói (`q-<gói>-v4.0.0.zip`; trùng từng byte với zip lẻ của bản phát hành), `install-all.cmd` và `PORTABLE.txt`. Không cần cài Python, không cần quyền admin.
-
-1. Giải nén vào một thư mục cố định (dự án sẽ gọi Python ở đó).
-2. Chạy thử: `install-all.cmd --target <thư mục dự án> q-kb q-flow q-design q-write` (các gói có bộ cài) hoặc `install-all.cmd --target <thư mục dự án> q-kb q-flow` (chỉ một số gói). `q-code` và `q-review` dùng bằng plugin, nên đừng đưa vào lệnh này. Lệnh tự dùng Python đi kèm (đặt `AI_SKILLS_PYTHON` cho lần chạy nếu chưa có), kiểm SHA-256 từng zip gói rồi gọi bộ cài của từng gói; `q-write` được chép thư mục skill vào `.claude/skills/`.
-3. Xem kế hoạch, chạy lại với `--apply` để ghi. Gỡ: `--uninstall --apply`. Chỉ một gói thì tham số khác được chuyển nguyên cho bộ cài của gói đó, ví dụ `install-all.cmd --target <thư mục dự án> q-flow --mode multi --init-data`.
-4. Để hook và cửa sổ lệnh mới dùng Python này: `setx AI_SKILLS_PYTHON "<thư mục>\python\python.exe"`.
-
-Chạy `migrate.py` bằng Python đi kèm, từ thư mục đã giải nén: `python\python.exe -I -B plugins\<gói>-v4.0.0\setup\migrate.py --target <thư mục dự án>` (chạy thử; thêm `--apply` để ghi). Thư mục `plugins\<gói>-v4.0.0\` có sau khi `install-all.cmd` chạy cho gói đó (chạy thử cũng tạo). Nếu thư mục này bị sửa (file đổi hoặc thêm), bộ cài dừng và báo file lệch `MANIFEST.json`: xóa thư mục đó rồi chạy lại.
-
-**Hook trên Windows** (lệnh hook của gói: `bash ".../hooks/run-hook.sh" <script>`; đã thử 02/12/2026, Windows 10):
-
-| Máy | Kết quả |
+| Dòng | Một thứ chạy hai lần |
 |---|---|
-| Có Git Bash, có Python | Hook chạy, khoảng 0,5 giây mỗi lần |
-| Có Git Bash, không có Python | Hook không in gì, không báo lỗi; doctor báo ở dòng `no-python` |
-| Có Git Bash, Python của gói portable qua `AI_SKILLS_PYTHON` | Hook chạy |
-| Không có Git Bash (`bash` là trình mở WSL, hoặc không có `bash`) | Lệnh hook lỗi (mã 1 hoặc 127). Skill và lệnh vẫn dùng được; chỉ mất câu nhắc tự động |
+| D1 | Còn skill cũ của bản 1 không phải skill chuyển hướng |
+| D2 | Gói đang bật dạng plugin, mà thư mục skill của gói cũng được chép vào dự án |
+| D3 | Còn hook cũ trong `.claude/hooks/` hoặc trong `.claude/settings.json` |
+| D4, D5 | Một hook đăng ký ở hai nơi |
+| D6 | Hook nhắc của bản cài thư mục còn đăng ký cạnh `q-core`. Chạy `q setup plan --target . --way plugin` (hoặc `folder`) |
+| D7 | Marketplace cũ `ai-skills` và marketplace mới `qkit` cùng bật |
+| D8 | Một gói bật hai lần: từ marketplace và từ tài khoản claude.ai |

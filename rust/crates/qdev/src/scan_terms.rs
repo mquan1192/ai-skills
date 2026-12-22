@@ -518,7 +518,7 @@ fn list(folder: &Path) -> std::io::Result<Listing> {
     Ok((dirs, files, builds))
 }
 
-/// Exit 1, as the traceback of the Python script; `shown` is masked.
+/// Exit 1; `shown` is masked.
 fn cannot_read(shown: &str, why: &str) -> QErr {
     QErr::failed(format!("scan_terms: cannot read {shown}: {why}"))
 }

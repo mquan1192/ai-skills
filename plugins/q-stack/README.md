@@ -71,7 +71,7 @@ Một skill bỏ nhãn beta khi mọi dòng của bảng kiểm đã chạy bằ
 
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
-| Luôn nạp (mô tả skill) | 0 (cả 5 skill đặt `disable-model-invocation: true`) | `skill_lint.py plugins/q-stack` in số ký tự mô tả mà model được gọi |
+| Luôn nạp (mô tả skill) | 0 (cả 5 skill đặt `disable-model-invocation: true`) | `q lab skill-lint plugins/q-stack` in số ký tự mô tả mà model được gọi |
 | Khi gõ lệnh (cả file `SKILL.md`) | từ 5.878 đến 6.126 byte mỗi skill | `wc -c plugins/q-stack/skills/*/SKILL.md` |
 | Khi việc cần bảng kiểm | thêm từ 5.557 đến 7.827 byte mỗi file | `wc -c plugins/q-stack/skills/*/references/*.md` |
 | Hook | Không có hook | |

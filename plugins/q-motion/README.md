@@ -56,7 +56,6 @@ Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập c
 - 🧹 **Bỏ comment trước khi quét, giữ số dòng.** `blank_comments()` tự đi từng ký tự, nhớ đang ở trong chuỗi `"` `'` `` ` `` hay không, thay `//`, `/* */`, `<!-- -->` bằng khoảng trắng nhưng giữ dấu xuống dòng. Nhờ vậy `// duration: 5` không báo và số dòng vẫn đúng.
 - 🧮 **Cắt đúng phần lời gọi tween.** `matching_paren()` đếm ngoặc, bỏ qua ngoặc trong chuỗi, để G01 chỉ xét thuộc tính nằm trong `gsap.to(...)`, không xét `width:` ở chỗ khác. Tên biến timeline (`tl = gsap.timeline()`) được học bằng regex để bắt cả `tl.to(...)`.
 - 🔇 **Tắt từng luật bằng chú thích.** Viết `// gsap-lint: ignore G07` trên cùng dòng hoặc dòng ngay trước; có thể nêu nhiều mã (`ignore G01, G07`). Chú thích đọc từ văn bản gốc, nên vẫn nhận dù comment đã bị làm trống khi quét. Nói lý do khi bàn giao.
-- 🧪 **Red proof bằng đột biến** (`tests/red_proof_gsap_lint.py`): sao chép gói vào thư mục tạm, sửa đúng một dòng của script Python trước đây (tắt G01, tắt G02… đọc comment như code, bỏ qua chú thích ignore), chạy lại test và đòi test phải **đỏ**. Có 10 đột biến; test chỉ đáng tin khi cả 10 bị bắt.
 - 📜 **Tài liệu tham chiếu có giấy phép.** `references/gsap-skills/` chứa 8 ghi chú GSAP và `llms.txt` của GreenSock (MIT, kèm `LICENSE` gốc); chỉ bỏ phần frontmatter, thân văn bản giữ nguyên. Các file `references/*.md` còn lại viết mới.
 
 - 🎚️ **Luật máy không kiểm được** nằm trong skill: nút tạm dừng cho chuyển động dài hơn 5 giây (WCAG 2.2.2), không chớp nháy (2.3.1), chuyển động phải tắt được (2.3.3), và cách tách chữ tiếng Việt, tiếng Nhật bằng SplitText.
@@ -81,11 +80,7 @@ Giới hạn thiết kế của lint: kiểm theo mẫu chữ, từng file. G06 
 
 Ngày 22/12/2026, trên Linux với GSAP 3.15.1 và Chromium: mỗi luật của `q motion gsap-lint` đổi ở 4.0.0 đã chạy trên một mẫu; các luật SplitText cho tiếng Việt (NFC, NFD) và tiếng Nhật đã thử trong trình duyệt.
 
-Ngày 14/12/2026, từ thư mục gốc repo, với bản Python của lint:
-
-- ✅ `python -I -B -m unittest discover -s plugins/q-motion/tests -p "test_*.py"`: 14 test, `OK`, 1 test bỏ qua (smoke Node, cần đặt `GSAP_NODE_EXE` và `GSAP_NODE_MODULES`).
-- ✅ Test smoke Node đã chạy một lần riêng với hai biến trên: gsap nạp được, test `ok`, không còn ca bỏ qua.
-- ✅ `python -I -B plugins/q-motion/tests/red_proof_gsap_lint.py`: 10/10 đột biến bị bắt, kết quả `OK`.
+Trong `rust/`: `cargo test --locked -p qopt` → 74 test đạt (chung cho `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 22/12/2026).
 
 ### Gỡ
 
@@ -95,7 +90,7 @@ Ngày 14/12/2026, từ thư mục gốc repo, với bản Python của lint:
 
 | Lớp | Ký tự | Đo lại thế nào |
 |---|---|---|
-| Luôn nạp (mô tả skill) | 0 (skill đặt `disable-model-invocation: true`) | `python -I -B tools/budget_check.py` |
+| Luôn nạp (mô tả skill) | 0 (skill đặt `disable-model-invocation: true`) | `qdev budget-check` |
 | Khi gọi skill (`SKILL.md`) | khoảng 5.700 | `wc -c plugins/q-motion/skills/gsap/SKILL.md` |
 
 Các file `references/` chỉ nạp khi chế độ cần tới.

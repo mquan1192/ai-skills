@@ -113,15 +113,6 @@ fn exit_code(st: std::process::ExitStatus) -> i32 {
     st.code().unwrap_or(-1)
 }
 
-/// The Python interpreter for the plugins' own scripts (`sys.executable` in the Python tool).
-pub(crate) fn find_python() -> Option<PathBuf> {
-    if let Some(v) = std::env::var_os("AI_SKILLS_PYTHON").filter(|v| !v.is_empty()) {
-        return Some(PathBuf::from(v));
-    }
-    let names: [&str; 2] = if cfg!(windows) { ["python", "python3"] } else { ["python3", "python"] };
-    names.iter().find_map(|n| qlib::proc::which(n))
-}
-
 /// `"%s" % value`.
 pub(crate) fn py_str(v: &Value) -> String {
     match v {
@@ -135,7 +126,7 @@ pub(crate) fn str_list<S: AsRef<str>>(items: &[S]) -> String {
     format!("[{}]", items.iter().map(|s| text::repr(s.as_ref())).collect::<Vec<_>>().join(", "))
 }
 
-/// The value of `data[key]`; `Err` where Python raises `KeyError`.
+/// The value of `data[key]`; `Err` when the key is missing.
 pub(crate) fn field<'a>(data: &'a Value, key: &str) -> Result<&'a Value, QErr> {
     data.get(key).ok_or_else(|| QErr::failed(format!("KeyError: {}", text::repr(key))))
 }
@@ -270,6 +261,14 @@ fn hook_commands(folder: &Path) -> Result<Vec<(&'static str, String)>, QErr> {
     Ok(found)
 }
 
+/// The last word of the command. A command for both shells (`<sh part> #> <PowerShell part>`, see the hooks.json of
+/// q-core) is read up to its `#>`, without the closing `exit 0`.
+fn hook_name(command: &str) -> String {
+    let sh = command.split(" #> ").next().unwrap_or(command);
+    let sh = sh.strip_suffix("; exit 0").unwrap_or(sh);
+    sh.split_whitespace().next_back().unwrap_or_default().trim_matches('"').to_owned()
+}
+
 /// The text a hook adds: its stdout, or hookSpecificOutput.additionalContext when stdout is JSON.
 fn context_text(stdout: &str) -> String {
     let trimmed = text::strip(stdout);
@@ -323,17 +322,12 @@ fn session_id() -> Result<String, QErr> {
 
 fn hook_part(plugins: &[Plugin], project: &Path, bash: &Path) -> Result<(Vec<HookRow>, Vec<String>), QErr> {
     let (mut rows, mut problems) = (Vec::new(), Vec::new());
-    let python = find_python().map(|p| path_str(&p)).unwrap_or_default();
     for p in plugins {
         let mut root = path_str(&qlib::fs::abspath(&p.folder));
         if cfg!(windows) {
             root = root.replace('\\', "/");
         }
-        let env = [
-            ("CLAUDE_PLUGIN_ROOT", root),
-            ("CLAUDE_PROJECT_DIR", path_str(project)),
-            ("AI_SKILLS_PYTHON", python.clone()),
-        ];
+        let env = [("CLAUDE_PLUGIN_ROOT", root), ("CLAUDE_PROJECT_DIR", path_str(project))];
         for (event, command) in hook_commands(&p.folder)? {
             let session = session_id()?;
             let neutral = if event == "SessionStart" {
@@ -369,7 +363,7 @@ fn hook_part(plugins: &[Plugin], project: &Path, bash: &Path) -> Result<(Vec<Hoo
                     cases.push(Case { label: format!("repeat{}", i + 1), session, fields, tokens, expect: "silent".to_owned() });
                 }
             }
-            let script = command.split_whitespace().next_back().unwrap_or_default().trim_matches('"').to_owned();
+            let script = hook_name(&command);
             for case in cases {
                 let transcript = fake_transcript(project, case.tokens)?;
                 let payload = obj! {case.fields.0 => case.fields.1, "hook_event_name" => event,
@@ -491,8 +485,16 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let mut hooks = Vec::new();
     let mut skipped: Option<String> = None;
     let mut has_hooks = false;
+    let mut idle = Vec::new();
     for p in &plugins {
-        has_hooks |= !hook_commands(&p.folder)?.is_empty();
+        let commands = hook_commands(&p.folder)?;
+        has_hooks |= !commands.is_empty();
+        let probes = load_spec(&p.folder)?;
+        let probe_events = list(&probes, "hook_probes").iter().map(|x| x.get("event").and_then(Value::as_str));
+        let count = probe_events.filter(|e| !commands.iter().any(|(event, _)| Some(*event) == *e)).count();
+        if count > 0 {
+            idle.push(format!("{}: {count} probe(s) of smoke.json not run, the plugin has no hook for them", p.name));
+        }
     }
     if has_hooks {
         match find_bash() {
@@ -531,6 +533,9 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     if let Some(s) = &skipped {
         out::line(&format!("[SKIP] hooks: {s}"));
     }
+    for line in &idle {
+        out::line(&format!("[SKIP] hooks: {line}"));
+    }
     let session_start: usize = rows
         .iter()
         .map(|r| {
@@ -563,4 +568,18 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         qlib::fs::write_text_lf(Path::new(path), &body)?;
     }
     Ok(i32::from(!problems.is_empty()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hook_names() {
+        assert_eq!(hook_name("sh \"${CLAUDE_PLUGIN_ROOT}/hooks/probe.sh\""), "${CLAUDE_PLUGIN_ROOT}/hooks/probe.sh");
+        let both = "echo \\' ' <#' >/dev/null; exec \"$f\" hook flow-agentlog #> | Out-Null; & $f hook flow-agentlog; exit 0";
+        assert_eq!(hook_name(both), "flow-agentlog");
+        let start = "echo; sh \"q-boot.sh\" --hook --then hook --plugin q-core; exit 0 #> | Out-Null; exit 0";
+        assert_eq!(hook_name(start), "q-core");
+    }
 }

@@ -65,14 +65,14 @@ fn check_plugin(rep: &mut Report, bundle: Option<&str>, name: &str, folder: &Pat
             if let Some(b) = bundle.filter(|b| *b != v) {
                 rep.error(format!(
                     "{name}: plugin.json version {v} != bundle {b} (marketplace.json metadata.version); one version \
-                     for every plugin: set plugin.json, add the CHANGELOG.md heading, then build_manifest.py --write"
+                     for every plugin: set plugin.json, add the CHANGELOG.md heading, then qdev build-manifest --write"
                 ));
             }
         }
     }
     if mj != pj {
         rep.error(format!(
-            "{name}: MANIFEST.json version {} != plugin.json {}; run python tools/build_manifest.py --write",
+            "{name}: MANIFEST.json version {} != plugin.json {}; run qdev build-manifest --write",
             repr(mj),
             repr(pj)
         ));

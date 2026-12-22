@@ -29,7 +29,4 @@ Gói `q-video` · có từ phiên bản 3.1.0 · chỉ chạy khi người dùng
 
 ## 4. Kiểm thử
 
-Các file này kiểm bản Python trước đây của các lệnh.
-
-- `python -I -B tests/test_render.py`: không cần trình duyệt thật (giả đường dẫn); một ca thử nhanh dựng 1 giây khi có Edge hoặc Chrome và ffmpeg, không có thì bỏ qua.
-- `python -I -B tests/red_proof_render_plan.py`: các bản đột biến của script, kể cả nhánh mã thoát 3.
+- `cargo test --locked -p qopt render_plan` (trong `rust/`): test của lệnh.

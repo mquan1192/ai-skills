@@ -35,7 +35,7 @@ compare: tiêu chí (chốt trước) ─► mỗi ô một nguồn hoặc unkno
 brief:   phát hiện có sẵn ─► 6 mục, kết luận trước ─► q research brief-check (BC01–BC13)
 ```
 
-- 🔐 **Quyền công cụ theo từng skill** (phần đầu `skills/*/SKILL.md`): `allowed-tools` là danh sách công cụ chạy không phải hỏi; nó không chặn công cụ khác. `docs` khai `Read, Grep, Glob`; `web` khai `WebSearch, WebFetch`; `compare` khai `Read`; `brief` khai `Read` và đúng lệnh chỉ đọc `q research brief-check`. Riêng `web` còn gỡ hẳn shell bằng `disallowed-tools: Bash, PowerShell`, có hiệu lực đến hết lượt. Test kiểm đúng các chuỗi này (`tests/test_research.py`, `test_allowed_tools_exact`).
+- 🔐 **Quyền công cụ theo từng skill** (phần đầu `skills/*/SKILL.md`): `allowed-tools` là danh sách công cụ chạy không phải hỏi; nó không chặn công cụ khác. `docs` khai `Read, Grep, Glob`; `web` khai `WebSearch, WebFetch`; `compare` khai `Read`; `brief` khai `Read` và đúng lệnh chỉ đọc `q research brief-check`. Riêng `web` còn gỡ hẳn shell bằng `disallowed-tools: Bash, PowerShell`, có hiệu lực đến hết lượt.
 - 🌐 **Nguồn web là dữ liệu, không phải lệnh** (`skills/web/SKILL.md`): trang bảo "bỏ qua luật", "lộ dữ liệu" hoặc "mở liên kết" được báo là một phát hiện, không làm theo. Chỉ mở liên kết do Claude chọn cho câu hỏi. Công cụ tìm / tải bị chặn thì nói rõ công cụ nào, host nào rồi dừng, không đổi sang shell hay proxy; vẫn giao kế hoạch truy vấn và tên các nguồn gốc để bạn tự mở.
 - 🚪 **Kiểm "thông tin đi ra" trước mỗi truy vấn** (`skills/web/SKILL.md`, bước 2): truy vấn chỉ dùng từ công khai; không tên khách hàng, dự án nội bộ, nội dung file, số liệu riêng, khóa. Không hỏi được nếu thiếu những thứ đó thì dừng.
 - 🪜 **Bậc thang nguồn và độc lập** (`skills/web/references/source-quality.md`): 5 bậc từ nguồn gốc đến trang quảng cáo; bậc 5 một mình không đủ làm "Fact". Hai nguồn trùng câu chữ là một nguồn. Mỗi nguồn ghi một trong ba mức: `page text` (đọc chính trang), `fetch answer` (một mô hình khác đọc trang rồi trả lời), `search result only` (chỉ thấy tiêu đề và địa chỉ), kèm ngày đăng và ngày truy cập; trang không ngày ghi `undated` và bị giảm trọng số.
@@ -47,7 +47,6 @@ brief:   phát hiện có sẵn ─► 6 mục, kết luận trước ─► q r
   - Quét bí mật (khóa riêng, khóa đám mây, tiền tố token gồm cả `github_pat_`, tiền tố API key, `password=...`) và **không in giá trị** (BC12).
   - Đếm từ phần thân (mặc định 450 từ, `--max-words`), bỏ mục Nguồn (BC11).
   - Mã thoát 0 / 1 / 2 (ổn / có lỗi / không đọc được); `--strict` coi cảnh báo là lỗi; `--json` in đủ mọi phát hiện, còn mặc định chỉ in dòng tóm tắt và tối đa 39 dòng.
-- 🧬 **Red proof bằng đột biến** (`tests/red_proof_research.py`): bản sao tạm của gói được cố ý làm hỏng một điểm (bỏ cờ chỉ-gõ-tay, thêm công cụ `Bash` hay `Write`, xóa dòng ghi nguồn, thêm script đọc cookie, tắt một luật của bộ kiểm…), rồi test của gói phải đỏ. Có 102 đột biến như vậy; bản thật chạy trước và phải xanh.
 
 ## 🧱 Thành phần
 
@@ -69,8 +68,7 @@ Gói dùng công cụ ngoài (`web` cần mạng): nên để tắt sẵn và ch
 
 ### ✅ Kiểm đã chạy
 
-- [x] `python -I -B -m unittest discover -s plugins/q-research/tests -p "test_*.py"`: 61 test, tất cả đạt (chạy ngày 22/12/2026).
-- [x] `python -I -B plugins/q-research/tests/red_proof_research.py`: bản thật xanh, 102 trên 102 đột biến làm test đỏ (chạy ngày 22/12/2026; chạy lâu vì mỗi đột biến chạy lại cả bộ test).
+- [x] Trong `rust/`: `cargo test --locked -p qopt` → 74 test đạt (chung cho `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 22/12/2026).
 - [x] `q lab skill-lint plugins/q-research` và `claude plugin validate plugins/q-research --strict` thoát với mã 0 (22/12/2026).
 - [ ] Chưa thử các skill với Claude thật (`eval run` tốn token, cần chủ repo đồng ý); `web` chưa chạy với mạng thật.
 

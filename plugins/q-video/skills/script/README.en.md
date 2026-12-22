@@ -29,7 +29,4 @@ Plugin `q-video` · since version 3.1.0 · runs only when the user types the com
 
 ## 4. Tests
 
-These files test the earlier Python version of the commands.
-
-- `python -I -B tests/test_script.py`: the checker and the structure of the whole plugin.
-- `python -I -B tests/red_proof_storyboard_check.py`: mutants of the script; each must make the tests FAIL.
+- `cargo test --locked -p qopt storyboard_check` (in `rust/`): the tests of the command.

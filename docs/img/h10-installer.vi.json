@@ -6,8 +6,11 @@
  "nodes": [
   {
    "id": "start",
-   "label": "install.py --target <dự án>",
-   "shape": "start"
+   "label": "q setup plugin <gói>",
+   "shape": "start",
+   "items": [
+    "--target <dự án>"
+   ]
   },
   {
    "id": "plan",

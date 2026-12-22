@@ -1,4 +1,0 @@
-{
-  "description": "review hooks: none. The q-core router reads which plugins are on and gives the reminder lines (review and the other auto items).",
-  "hooks": {}
-}

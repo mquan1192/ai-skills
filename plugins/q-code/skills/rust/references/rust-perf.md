@@ -6,10 +6,10 @@ Design for clear use first; measure **a release build**; then change the hot spo
 
 ## Rules
 
-- RUST-PERF-01 [high] An optimisation follows a measurement on a realistic workload, and a second measurement confirms it.
+- RUST-PERF-01 [high] An optimisation follows a measurement of a release build on a realistic workload, and a second measurement confirms it.
 - RUST-PERF-02 [medium] A collection whose size is known is created with `with_capacity` or by `collect()`.
 - RUST-PERF-03 [medium] A hot path writes into a reused buffer (`write!`, `clear()` and reuse), not a new `String` or `Vec` per item.
-- RUST-PERF-04 [high] Many small reads or writes go through `BufReader` / `BufWriter`, and a `BufWriter` is flushed before it is dropped.
+- RUST-PERF-04 [high] Many small reads or writes, stdout included (lock it once), go through `BufReader` / `BufWriter`; a `BufWriter` is flushed before it is dropped.
 - RUST-PERF-05 [medium] Insert-or-update on a map uses the entry API: one lookup, not two.
 - RUST-PERF-06 [medium] A much larger variant of an enum is boxed.
 - RUST-PERF-07 [high, beta] A faster hasher without flooding protection is used only for keys that an attacker cannot choose.

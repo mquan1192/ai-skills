@@ -3,6 +3,7 @@
 //! schema 1, "since" SemVer, "entries" list; each row: known kind and package, old, new or null with a note,
 //! redirect only for skills, remove_in later than since; one row per (kind, package, old); a skill row leads,
 //! through later rows, to a skill folder that exists, and its old name is gone; a row that is due gives a warning.
+//! New in 4.0: the copy built into `q` (`COPY`) is the same file.
 
 use crate::repo_lib::{self, Report};
 use qlib::args::{self, Opt, Spec};
@@ -17,6 +18,9 @@ const PACKAGES: [&str; 19] = [
     "q-core", "q-kb", "q-flow", "q-write", "q-design", "q-review", "q-code", "q-lab", "q-motion", "q-video", "q-research",
     "q-lang", "q-stack",
 ];
+
+/// The copy that `q` holds; a tree without it is not asked for one.
+const COPY: &str = "rust/crates/qhook/src/data/rename-map.json";
 
 const SPEC: Spec = Spec::new(
     "qdev rename-map-check",
@@ -33,7 +37,7 @@ fn show(v: &Value) -> String {
     v.as_str().map_or_else(|| pyjson::repr(v), str::to_owned)
 }
 
-/// The name of the Python exception of a file that cannot be read.
+/// Why a file cannot be read, by the name of the 3.x message.
 fn reason(path: &Path, e: &QErr) -> String {
     for name in ["JSONDecodeError", "UnicodeDecodeError"] {
         if e.msg.starts_with(name) {
@@ -142,6 +146,10 @@ fn run(root: &Path, map_file: Option<&str>, quiet: bool) -> Result<i32, QErr> {
             return Ok(rep.finish(quiet, ""));
         }
     };
+    let copy = root.join(COPY);
+    if map_file.is_none() && copy.is_file() && qlib::fs::read_bytes(&copy)? != qlib::fs::read_bytes(&path)? {
+        rep.error(format!("{COPY} differs from shared/rename-map.json; copy the file in shared/ over it"));
+    }
     let plugins = repo_lib::plugin_dirs(root);
     let schema = data.get("schema");
     if schema.and_then(Value::as_f64) != Some(1.0) {

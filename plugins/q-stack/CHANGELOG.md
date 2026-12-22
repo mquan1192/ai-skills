@@ -6,9 +6,9 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ### Added
 - First release of the plugin, as **beta**. It is off by default.
-- Five typed skills: `frontend` (React, Next.js, Vue, Nuxt, Angular, Playwright tests), `backend` (Django, FastAPI, Flask, ASP.NET Core, Spring Boot, NestJS, Laravel, Rails, GraphQL), `mobile` (Flutter, React Native / Expo, Android Compose, iOS SwiftUI / UIKit), `data` (pandas, Airflow, dbt, Spark, Iceberg, scikit-learn, fine-tuning, RAG, prompts), `infra` (Terraform, Kubernetes, Docker, CI pipelines, cloud, monitoring). One frame: goal, "Before you start", a table "What the task touches", check order, working rules, report, boundaries.
+- Five typed skills: `frontend` (React, Next.js, Vue, Nuxt, Angular, Playwright tests), `backend` (Django, FastAPI, Flask, ASP.NET Core, Spring Boot, NestJS, Laravel, Rails, GraphQL, hosted platforms), `mobile` (Flutter, React Native / Expo, Android Compose, iOS SwiftUI / UIKit), `data` (pandas, Airflow, dbt, Spark, Iceberg, scikit-learn, fine-tuning, RAG, prompts), `infra` (Terraform, Kubernetes, Docker, CI pipelines, cloud, monitoring). One frame: goal, "Before you start", a table "What the task touches", check order, working rules, report, boundaries.
 - `references/<skill>-checklist.md` for each skill: a rule, how to check it, its source. Sources stand at the end with licence and commit, read on 2026-12-22. Rows marked "Run" were run with a tool (versions in the README).
-- `backend/references/hosted-platforms.md`: Firebase, Salesforce, Shopify, WordPress, Jira / Confluence, and the skill sets that their vendors maintain. A separate skill `platform` existed only during development; its name was easily read as platform engineering.
+- `backend/references/hosted-platforms.md`: Firebase, Salesforce, Shopify, WordPress, Jira / Confluence, and the skill sets that their vendors maintain.
 - `infra` works from a list of allowed commands. Everything else counts as a change and runs only when the user asks for that command, for a named environment.
 - Trigger cases in `evals/`, 24 for each skill in Vietnamese, English and Japanese.
 

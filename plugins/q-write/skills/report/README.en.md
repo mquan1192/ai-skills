@@ -43,5 +43,4 @@ skipped. Exit code 1 when there is a FAIL. A type that `--type` does not list (t
 
 ## 4. Tests
 
-- `python -I -B tests/test_report.py`: frontmatter, reference files, rules.
 - `cargo test --locked -p qwrite --test report_lint` (in `rust/`): each rule of the command.

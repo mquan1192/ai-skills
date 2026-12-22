@@ -74,7 +74,7 @@ Source label of each content line (when `source_labels` is `true`, the default):
 
 | Part | Detail | Source |
 |---|---|---|
-| Claude Code tools | `Read`, `Glob` (pre-approved); `Write` is **not** pre-approved: Claude Code asks you before the file is saved | `SKILL.md` (`allowed-tools`); `tests/test_skills.py` (`test_request_write_is_not_pre_approved`) |
+| Claude Code tools | `Read`, `Glob` (pre-approved); `Write` is **not** pre-approved: Claude Code asks you before the file is saved | `SKILL.md` (`allowed-tools`) |
 | Template, policy | `templates/request.md`, `templates/kb-policy.default.md` (copied by the installer into `.qkb/engine/templates/`) | `templates/` |
 | Commands | No `q` command is run | `SKILL.md` |
 
@@ -104,7 +104,7 @@ With `--init-data` no skill is copied into `.claude/skills/`, because the plugin
 
 **With the other plugins**: this skill needs no other plugin.
 
-**From version 1**: the old skill name → `kb-request` (table in `setup/rename-map.json`). The old labels `[U]`, `[C]`, `[D]`, `[I]` are still read by the manager as the new ones. Version 1 cannot go straight to 4.0: upgrade to 3.0.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
+**From version 1**: the old skill name → `kb-request` (table in `shared/rename-map.json`). The old labels `[U]`, `[C]`, `[D]`, `[I]` are still read by the manager as the new ones. Version 1 cannot go straight to 4.0: upgrade to 3.0.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
 
 ## 6. Configuration, limits, troubleshooting, tests
 
@@ -135,4 +135,4 @@ With `--init-data` no skill is copied into `.claude/skills/`, because the plugin
 
 ### Tests
 
-`tests/test_skills.py` checks that the skill is manual-only and that `Write` is not pre-approved; `cargo test -p qsetup` in `rust/` checks that the skill is copied by mode. Activation prompts: `evals/request.triggers.json`.
+`cargo test -p qsetup` in `rust/` checks that the skill is copied by mode. Activation prompts: `evals/request.triggers.json`.

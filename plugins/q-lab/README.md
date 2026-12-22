@@ -64,8 +64,7 @@ Công nghệ: các lệnh `q lab …` trong một chương trình Rust duy nhấ
 
 ### ✅ Kiểm đã chạy
 
-- [x] `python -I -B plugins/q-lab/tests/test_lab.py` chạy toàn bộ test của gói.
-- [x] `python -I -B plugins/q-lab/tests/red_proof_lab.py`: mỗi lần bẻ hỏng một kiểm trong script, test phải đỏ.
+- [x] Trong `rust/`: `cargo test --locked -p qopt` → 74 test đạt (chung cho `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 22/12/2026).
 - [x] `q lab skill-lint plugins/q-lab` và `claude plugin validate plugins/q-lab --strict` thoát với mã 0 (22/12/2026): gói tự soát được chính nó.
 - [ ] Chưa thử `eval run` với Claude thật (tốn token, cần bạn đồng ý).
 

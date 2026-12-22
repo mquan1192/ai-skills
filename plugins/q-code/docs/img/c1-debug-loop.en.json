@@ -48,12 +48,12 @@
    "id": "clean",
    "label": "Remove temporary logs",
    "items": [
-    "log_tags.py scans for [DBG-…]"
+    "q code log-tags scans for [DBG-…]"
    ]
   },
   {
    "id": "zero",
-   "label": "log_tags.py exits 0?",
+   "label": "q code log-tags exits 0?",
    "shape": "decision"
   },
   {

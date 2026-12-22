@@ -163,5 +163,4 @@ reviewer for sensitive changes; `release` does not run `scope-check` by itself, 
 | Review `OUTDATED` | Files changed after the freeze | Close the ticket with note `OUTDATED ...`, gate and freeze again |
 | `ticket done` refuses a PASS | No `--report`, or the report was used for another ticket | Save the reviewer's answer and give its path to `--report` |
 
-**Tests:** the card commands are covered by the Rust tests of the crate `qflow` in the source repository. Text of the skill and the
-templates (from the plugin folder `plugins/q-flow/`): `python -I -B tests/test_skills.py`.
+**Tests:** the card commands are covered by the Rust tests of the crate `qflow` in the source repository.

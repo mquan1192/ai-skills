@@ -85,7 +85,7 @@ Trước khi sửa code Python, đọc skill /q-lang:python nếu người dùng
 
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
-| Luôn nạp (mô tả skill) | 0 (cả 9 skill đặt `disable-model-invocation: true`) | `skill_lint.py plugins/q-lang` in số ký tự mô tả mà model được gọi |
+| Luôn nạp (mô tả skill) | 0 (cả 9 skill đặt `disable-model-invocation: true`) | `q lab skill-lint plugins/q-lang` in số ký tự mô tả mà model được gọi |
 | Khi gõ lệnh (cả file `SKILL.md`) | từ 5.339 đến 6.135 byte mỗi skill | `wc -c plugins/q-lang/skills/*/SKILL.md` |
 | Khi viết hoặc soát code | thêm từ 5.480 đến 8.186 byte mỗi file | `wc -c plugins/q-lang/skills/*/references/*.md` |
 | Hook | Không có hook | |

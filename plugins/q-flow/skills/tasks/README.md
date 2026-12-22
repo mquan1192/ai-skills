@@ -91,4 +91,4 @@ Cài gói `q-core` (có chương trình `q`) và `q-flow`, rồi đặt `mode: m
 
 - **Giới hạn**: nhận việc qua đẩy nhánh đã thử với bản clone trên máy, chưa thử từ phiên cloud với GitHub thật; phần API chưa chạy thật.
 - **Sự cố**: lệnh trả mã 1 thì đọc dòng in ra, dòng đó nêu tên trường thiếu hoặc lý do; khóa sót quá 60 giây tự được gỡ.
-- **Kiểm thử**: các bài kiểm tra của nhóm lệnh `task` nằm trong crate `qflow` của repo; `tests/test_skills.py` kiểm chữ của skill.
+- **Kiểm thử**: các bài kiểm tra của nhóm lệnh `task` nằm trong crate `qflow` của repo.

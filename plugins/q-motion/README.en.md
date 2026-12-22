@@ -56,7 +56,6 @@ Renamed in 3.0.0: new plugin, no old name.
 - 🧹 **Comments are blanked before scanning, line numbers kept.** `blank_comments()` walks the text character by character, tracks whether it is inside a `"` `'` `` ` `` string, and replaces `//`, `/* */`, `<!-- -->` with spaces but keeps the newlines. So `// duration: 5` raises nothing and line numbers stay right.
 - 🧮 **Cutting exactly the tween call.** `matching_paren()` counts parentheses and skips those inside strings, so G01 looks only at properties inside `gsap.to(...)`, not a `width:` elsewhere. Timeline variable names (`tl = gsap.timeline()`) are learned by regex so `tl.to(...)` is caught too.
 - 🔇 **Turn off one rule with a comment.** Write `// gsap-lint: ignore G07` on the same line or the line just above; several codes are allowed (`ignore G01, G07`). The comment is read from the original text, so it works even though comments are blanked for scanning. Give the reason in the hand-over.
-- 🧪 **Red proof by mutation** (`tests/red_proof_gsap_lint.py`): copy the plugin to a temporary folder, change exactly one line of the earlier Python script (switch off G01, G02 and so on, read comments as code, ignore the ignore comment), rerun the tests and require them to go **red**. There are 10 mutants; the tests count as trustworthy only when all 10 are caught.
 - 📜 **References with a licence.** `references/gsap-skills/` holds 8 GSAP notes and `llms.txt` from GreenSock (MIT, original `LICENSE` kept); only the frontmatter was removed, the body is unchanged. The other `references/*.md` files are written fresh.
 
 - 🎚️ **Rules a machine cannot check** are in the skill: a pause control for motion longer than 5 seconds (WCAG 2.2.2), no flashing (2.3.1), motion that can be switched off (2.3.3), and splitting Vietnamese and Japanese text with SplitText.
@@ -81,11 +80,7 @@ Design limits of the lint: pattern-based, per file. G06 passes when anything in 
 
 On 22/12/2026, on Linux with GSAP 3.15.1 and Chromium: every rule of `q motion gsap-lint` that changed in 4.0.0 was run on a sample; the SplitText rules for Vietnamese (NFC, NFD) and Japanese were tried in the browser.
 
-On 14/12/2026, from the repository root, for the Python version of the lint:
-
-- ✅ `python -I -B -m unittest discover -s plugins/q-motion/tests -p "test_*.py"`: 14 tests, `OK`, 1 skipped (Node smoke test, needs `GSAP_NODE_EXE` and `GSAP_NODE_MODULES`).
-- ✅ The Node smoke test was run once on its own with those two variables: gsap loads, test `ok`, nothing skipped.
-- ✅ `python -I -B plugins/q-motion/tests/red_proof_gsap_lint.py`: 10/10 mutants caught, result `OK`.
+In `rust/`: `cargo test --locked -p qopt` → 74 tests pass (shared by `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 22/12/2026).
 
 ### Remove
 
@@ -95,7 +90,7 @@ On 14/12/2026, from the repository root, for the Python version of the lint:
 
 | Layer | Characters | How to measure again |
 |---|---|---|
-| Always loaded (skill description) | 0 (the skill sets `disable-model-invocation: true`) | `python -I -B tools/budget_check.py` |
+| Always loaded (skill description) | 0 (the skill sets `disable-model-invocation: true`) | `qdev budget-check` |
 | When the skill is called (`SKILL.md`) | about 5,700 | `wc -c plugins/q-motion/skills/gsap/SKILL.md` |
 
 `references/` files load only when a mode needs them.

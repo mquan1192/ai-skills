@@ -457,10 +457,19 @@ fn hook_rules() {
     }
     let (code, out) = measure(&[&s(&repo().join("tools").join("sample-plugin"))], &[]);
     assert_eq!(code, 0, "{out}");
-    has(&out, "SessionStart");
-    has(&out, "neutral");
+    has(line_of(&out, "neutral"), "SessionStart");
+    has(line_of(&out, "neutral"), "/hooks/probe.sh neutral     0 / 200 ok");
 
+    // the sample hook speaks once its folder is in the project
     let t = Tmp::new();
+    let project = t.at("project");
+    std::fs::create_dir_all(project.join(".probe")).expect("mkdir");
+    let (code, out) = measure(&[&s(&repo().join("tools").join("sample-plugin"))], &["--project", &s(&project)]);
+    assert_eq!(code, 0, "{out}");
+    has(line_of(&out, "neutral"), " 48 / 200 ok");
+    has(&read(&project.join(".probe").join("hook-runs.log")), "\tsource=startup\n");
+    assert!(read(&project.join(".probe").join("hook-last-session.txt")).starts_with("measure-"));
+
     let once = "#!/bin/sh\nin=$(cat)\ncase \"$in\" in *report*) ;; *) exit 0;; esac\n\
                 sid=$(printf '%s' \"$in\" | tr ',' '\\n' | grep session_id | tr -d '\" {}' | cut -d: -f2)\n\
                 f=\"$CLAUDE_PROJECT_DIR/.said-$sid\"\n[ -f \"$f\" ] && exit 0\n: > \"$f\"\necho \"Use the writing skill.\"\n";
@@ -487,22 +496,78 @@ fn hook_rules() {
     has(&out, "exit 3 (a hook must always exit 0)");
 }
 
+#[test]
+fn probes_without_a_hook_are_named() {
+    let t = Tmp::new();
+    let p = plugin(&t, "p1", Some("#!/bin/sh\n"), "Short.", "");
+    std::fs::remove_file(t.at("p1/hooks/hooks.json")).expect("remove");
+    let (code, out) = measure(&[&p], &[]);
+    assert_eq!(code, 0, "{out}");
+    has(&out, "[SKIP] hooks: p1: 1 probe(s) of smoke.json not run, the plugin has no hook for them");
+}
+
 // ---------------------------------------------------------------- smoke run
 
-/// The smoke steps run the plugin's Python installer and `git init`.
+/// The smoke steps run `git init` and, in PRE, the hooks.
+#[cfg(unix)]
 fn tools() -> bool {
-    let ok = proc::which("git").is_some() && (proc::which("python3").is_some() || proc::which("python").is_some());
+    let ok = proc::which("git").is_some();
     if !ok {
-        eprintln!("SKIP: git or python not found");
+        eprintln!("SKIP: git not found");
     }
     ok && bash()
+}
+
+/// Stand-in for `q setup plugin <name>`, given with --q. 'probe' installs a CLAUDE.md and a state file, needs its
+/// `--init-data`, and leaves only a backup behind; a dry run of 'bad' writes into CLAUDE.md.
+#[cfg(unix)]
+const FAKE_Q: &str = r#"#!/bin/sh
+[ "$1 $2" = "setup plugin" ] || { echo "not an installer call: $*"; exit 2; }
+name=$3; shift 3
+apply=; uninstall=; data=; target=; source=
+while [ $# -gt 0 ]; do
+  case $1 in
+    --target) target=$2; shift ;;
+    --source) source=$2; shift ;;
+    --apply) apply=1 ;;
+    --uninstall) uninstall=1 ;;
+    --init-data) data=1 ;;
+    *) echo "unknown option $1"; exit 2 ;;
+  esac
+  shift
+done
+[ -f "$source/plugins/$name/.claude-plugin/plugin.json" ] || { echo "no plugin $name in $source"; exit 1; }
+cd "$target" || exit 1
+if [ "$name" = bad ]; then
+  if [ -z "$apply$uninstall" ] && [ -f CLAUDE.md ]; then echo "changed by a dry run" >> CLAUDE.md; fi
+  exit 0
+fi
+[ -n "$data" ] || { echo "--init-data did not arrive"; exit 2; }
+[ -n "$apply" ] || { echo "dry run"; exit 0; }
+mkdir -p .probe/backup
+if [ -n "$uninstall" ]; then
+  echo old > .probe/backup/state.json
+  rm CLAUDE.md .probe/state.json
+else
+  echo "probe: sample plugin" > CLAUDE.md
+  echo "{}" > .probe/state.json
+fi
+"#;
+
+/// Write an executable script.
+#[cfg(unix)]
+fn script(t: &Tmp, rel: &str, body: &str) -> String {
+    use std::os::unix::fs::PermissionsExt;
+    let path = t.write(rel, body);
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+    s(&path)
 }
 
 fn smoke_spec(t: &Tmp, keep: &[&str], more_checks: Vec<Value>) {
     let mut checks = vec![obj! {"id" => "S0-4", "prompt" => "List the skills.", "expect" => "probe:probe-hello"}];
     checks.extend(more_checks);
     let keep: Vec<Value> = keep.iter().map(|k| Value::from(*k)).collect();
-    let spec = obj! {"plugin" => "probe", "setup" => obj!{"args" => Vec::<Value>::new()},
+    let spec = obj! {"plugin" => "probe", "setup" => obj!{"args" => vec![Value::from("--init-data")]},
                      "keep_after_uninstall" => keep, "hook_probes" => Vec::<Value>::new(), "claude_checks" => checks};
     t.write("repo/plugins/probe/tests/smoke/smoke.json", &pyjson::dumps(&spec, pyjson::Opts::utf8()));
 }
@@ -524,9 +589,18 @@ fn smoke(root: &str, more: &[&str]) -> (i32, String) {
     qdev(&args, &[])
 }
 
+/// The same with the stand-in for `q`.
+#[cfg(unix)]
+fn smoke_fake(t: &Tmp, root: &str, more: &[&str]) -> (i32, String) {
+    let q = script(t, "fake/q", FAKE_Q);
+    smoke(root, &[&["--q", q.as_str()], more].concat())
+}
+
 /// The sample hook writes .probe/hook-runs.log during the PRE step; it is listed here.
+#[cfg(unix)]
 const KNOWN_LEFT: [&str; 1] = [".probe/*"];
 
+#[cfg(unix)]
 #[test]
 fn sample_plugin_passes_every_offline_step() {
     if !tools() {
@@ -534,27 +608,33 @@ fn sample_plugin_passes_every_offline_step() {
     }
     let (t, root) = sample_root(&KNOWN_LEFT);
     let words = s(&t.write("solo.txt", "# test words\nZQXVNEVERUSED\n"));
-    let (code, out) = smoke(&root, &["--solo-terms", &words]);
+    let (code, out) = smoke_fake(&t, &root, &["--solo-terms", &words]);
     assert_eq!(code, 0, "{out}");
     for step in ["S0-1", "S0-2", "S0-3", "S0-5", "S0-6", "PRE", "S0-7"] {
         has(&out, &format!("[ok  ] {step}"));
     }
+    has(&out, "S0-3 probe: dry run exit 0, nothing written");
+    has(&out, "S0-7 probe: --uninstall --apply exit 0");
+    has(&out, "S0-7 project back to empty");
     has(&out, "smoke probe: OK");
 }
 
+#[cfg(unix)]
 #[test]
 fn file_left_after_uninstall_fails() {
     if !tools() {
         return;
     }
-    let (_t, root) = sample_root(&["CLAUDE.md"]);
-    let (code, out) = smoke(&root, &[]);
+    let (t, root) = sample_root(&["CLAUDE.md"]);
+    let (code, out) = smoke_fake(&t, &root, &[]);
     assert_eq!(code, 1, "{out}");
     has(&out, "[FAIL] S0-7");
     has(&out, ".probe/hook-runs.log");
+    assert!(!out.contains(".probe/backup/"), "{out}");
     has(&out, "[SKIP] S0-5 no solo word list");
 }
 
+#[cfg(unix)]
 #[test]
 fn solo_word_in_an_installed_file_fails_and_is_masked() {
     if !tools() {
@@ -562,7 +642,7 @@ fn solo_word_in_an_installed_file_fails_and_is_masked() {
     }
     let (t, root) = sample_root(&[]);
     let words = s(&t.write("solo.txt", "probe\n"));
-    let (code, out) = smoke(&root, &["--solo-terms", &words]);
+    let (code, out) = smoke_fake(&t, &root, &["--solo-terms", &words]);
     assert_eq!(code, 1, "{out}");
     has(&out, "[FAIL] S0-5");
     has(&out, "term#1");
@@ -589,6 +669,7 @@ fn print_claude_runs_nothing_and_bad_use() {
     has(&out, "give --config <name> or --all (sets: probe)");
 }
 
+#[cfg(unix)]
 #[test]
 fn keep_installed_keeps_the_project_with_the_check_files() {
     if !tools() {
@@ -598,7 +679,7 @@ fn keep_installed_keeps_the_project_with_the_check_files() {
     let files = obj! {"docs/a.md" => "hello\n", ".probe-settings.json" => "{}\n"};
     let more = obj! {"id" => "PR-1", "prompt" => "Read docs/a.md.", "expect" => "its text", "files" => files};
     smoke_spec(&t, &[], vec![more]);
-    let (_, out) = smoke(&root, &["--keep-installed"]);
+    let (_, out) = smoke_fake(&t, &root, &["--keep-installed"]);
     let kept: Vec<&str> = out.lines().filter_map(|l| l.split_once("kept (installed): ").map(|x| x.1.trim())).collect();
     assert_eq!(kept.len(), 1, "{out}");
     let project = Path::new(kept[0]);
@@ -612,6 +693,7 @@ fn keep_installed_keeps_the_project_with_the_check_files() {
     std::fs::remove_dir_all(project).expect("remove");
 }
 
+#[cfg(unix)]
 #[test]
 fn dry_run_that_changes_a_file_fails() {
     if !tools() {
@@ -619,18 +701,80 @@ fn dry_run_that_changes_a_file_fails() {
     }
     let (t, root) = sample_root(&KNOWN_LEFT);
     plugin_json(&t, "repo/plugins/bad", "bad");
-    let installer = "import os, sys\ntarget = sys.argv[sys.argv.index('--target') + 1]\n\
-                     path = os.path.join(target, 'CLAUDE.md')\n\
-                     if '--apply' not in sys.argv and '--uninstall' not in sys.argv and os.path.exists(path):\n\
-                     \x20   with open(path, 'a') as handle:\n\
-                     \x20       handle.write('changed by a dry run\\n')\n";
-    t.write("repo/plugins/bad/setup/install.py", installer);
     let spec = obj! {"plugin" => "bad", "setup" => obj!{"args" => Vec::<Value>::new()}};
     t.write("repo/plugins/bad/tests/smoke/smoke.json", &pyjson::dumps(&spec, pyjson::Opts::utf8()));
     configs(&t, &[("probe", &["probe", "bad"])]);
-    let (code, out) = smoke(&root, &[]);
+    let (code, out) = smoke_fake(&t, &root, &[]);
     assert_eq!(code, 1, "{out}");
     has(&out, "[FAIL] S0-3 bad: dry run exit 0, WROTE: 0 added, 0 removed, 1 changed");
+}
+
+/// The reason of an installer that stops is on the step line, words masked.
+#[cfg(unix)]
+#[test]
+fn installer_that_stops_fails_with_its_reason() {
+    if !tools() {
+        return;
+    }
+    let (t, root) = sample_root(&[]);
+    let q = script(&t, "fake/q", "#!/bin/sh\necho \"stopped: no WORDX here\"\nexit 2\n");
+    let words = s(&t.write("solo.txt", "WORDX\n"));
+    let (code, out) = smoke(&root, &["--q", &q, "--solo-terms", &words]);
+    assert_eq!(code, 1, "{out}");
+    has(&out, "[FAIL] S0-3 probe: dry run exit 2, nothing written: stopped: no term#1 here");
+    has(&out, "[FAIL] S0-3 probe: --apply exit 2: stopped: no term#1 here");
+    assert!(!out.contains("S0-7"), "nothing was installed\n{out}");
+}
+
+/// `--q`, else the `q` next to qdev, else one line and exit 2; a set without `setup` needs no `q`.
+#[test]
+fn the_program_that_installs_is_found_or_named() {
+    let (t, root) = sample_root(&[]);
+    let (code, out) = smoke(&root, &["--q", &s(&t.at("nothing"))]);
+    assert_eq!(code, 2, "{out}");
+    has(&out, "smoke_run: --q: no program ");
+    let alone = t.at(&format!("alone/qdev{}", std::env::consts::EXE_SUFFIX));
+    {
+        let _lock = SPAWN.write().unwrap_or_else(|e| e.into_inner());
+        std::fs::create_dir_all(t.at("alone")).expect("mkdir");
+        std::fs::copy(env!("CARGO_BIN_EXE_qdev"), &alone).expect("copy qdev");
+    }
+    let run = |root: &str| {
+        let mut c = Command::new(&alone);
+        no_git(&mut c).args(["evals", "smoke-run", "--config", "probe", "--root", root]).env_remove("AI_SKILLS_SOLO_TERMS");
+        let _lock = SPAWN.read().unwrap_or_else(|e| e.into_inner());
+        let o = c.output().expect("qdev");
+        (o.status.code().unwrap_or(-1), String::from_utf8_lossy(&[o.stdout, o.stderr].concat()).into_owned())
+    };
+    let (code, out) = run(&root);
+    assert_eq!(code, 2, "{out}");
+    has(&out, "next to qdev; build it (cargo build -p q) or give --q <path>");
+    assert!(!out.contains("S0-1"), "{out}");
+    #[cfg(unix)]
+    if tools() {
+        script(&t, "alone/q", FAKE_Q);
+        let (_, out) = run(&root);
+        has(&out, "[ok  ] S0-3 probe: --apply exit 0");
+        std::fs::remove_file(t.at("alone/q")).expect("remove");
+    }
+    t.write("repo/plugins/probe/tests/smoke/smoke.json", "{\"plugin\": \"probe\", \"setup\": null}");
+    let (_, out) = run(&root);
+    has(&out, "[SKIP] S0-3 probe: no project setup (plugin install only)");
+}
+
+/// The real installer on the real plugins, every set, when `q` is built next to qdev (`cargo test --workspace`).
+#[test]
+fn real_installer_on_this_repository() {
+    let q = Path::new(env!("CARGO_BIN_EXE_qdev")).with_file_name(format!("q{}", std::env::consts::EXE_SUFFIX));
+    if !q.is_file() {
+        eprintln!("SKIP: q is not built (cargo build -p q)");
+        return;
+    }
+    let (code, out) = qdev(&["smoke-run", "--all", "--q", &s(&q), "--root", &s(&repo())], &[]);
+    assert_eq!(code, 0, "{out}");
+    has(&out, "smoke_run: 7 set(s), 0 failed");
+    has(&out, "S0-3 q-kb: --apply exit 0");
+    has(&out, "S0-3 q-flow: --apply exit 0");
 }
 
 // ---------------------------------------------------------------- blind: definition, plan, leaks, tally

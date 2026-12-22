@@ -146,4 +146,4 @@ Not measured with `/context` in a real session yet.
 
 ## 🔬 For maintainers
 
-The plugin's tests run from the repository root: `python -I -B -m unittest discover -s plugins/q-review/tests -p "test_*.py"`. Sample documents with planted errors and the sample reports are in `evals/data/`; trigger cases are in `evals/*.triggers.json`.
+The tests of the `q review` commands run in `rust/` with `cargo test -p qreview`. Sample documents with planted errors and the sample reports are in `evals/data/`; trigger cases are in `evals/*.triggers.json`.

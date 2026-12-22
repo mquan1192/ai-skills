@@ -43,6 +43,4 @@ cục, thiếu xử lý giảm chuyển động, ScrollTrigger chưa đăng ký,
 
 Các file này kiểm bản Python trước đây của lint và phần chữ của skill.
 
-- `python -I -B tests/test_gsap.py`: frontmatter, file tham chiếu, từng luật nổ trên mẫu xấu và im trên mẫu tốt; thử nhanh
-  với gsap trong `node_modules` nếu có Node (bỏ qua nếu không có).
-- `python -I -B tests/red_proof_gsap_lint.py`: 10 bản đột biến của script, mỗi bản phải làm test FAIL.
+- `cargo test --locked -p qopt gsap_lint` (trong `rust/`): test của lệnh lint.

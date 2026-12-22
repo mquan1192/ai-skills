@@ -71,7 +71,7 @@ A skill loses the beta label when every row of its checklist was run with a name
 
 | Layer | Size | How to measure again |
 |---|---|---|
-| Always loaded (skill descriptions) | 0 (all 5 skills set `disable-model-invocation: true`) | `skill_lint.py plugins/q-stack` prints the description characters the model may call |
+| Always loaded (skill descriptions) | 0 (all 5 skills set `disable-model-invocation: true`) | `q lab skill-lint plugins/q-stack` prints the description characters the model may call |
 | When typed (the whole `SKILL.md`) | 5,878 to 6,126 bytes per skill | `wc -c plugins/q-stack/skills/*/SKILL.md` |
 | When the task needs a checklist | another 5,557 to 7,827 bytes per file | `wc -c plugins/q-stack/skills/*/references/*.md` |
 | Hook | No hook | |

@@ -83,7 +83,7 @@ Nhắc tra KB (mục `kb-first`) chỉ chạy với câu hỏi không mở đầ
 
 | Lớp | Luôn bật | Khi kích hoạt | Cách đo lại |
 |---|---|---|---|
-| Mô tả skill | 415 ký tự (`q-kb:search` 241, `q-kb:index` 174); `q-kb:update` (365) và `q-kb:request` (287) chỉ gọi tay nên không nằm trong ngữ cảnh; trần 1.800 áp cho phần luôn bật | 0 | `python tools/budget_check.py --plugin plugins/q-kb` (chạy trong repo) |
+| Mô tả skill | 415 ký tự (`q-kb:search` 241, `q-kb:index` 174); `q-kb:update` (365) và `q-kb:request` (287) chỉ gọi tay nên không nằm trong ngữ cảnh; trần 1.800 áp cho phần luôn bật | 0 | `qdev budget-check --plugin plugins/q-kb` (chạy trong repo) |
 | Rule nạp sẵn | 0 (bản v1: 921 byte) | 0 | như trên |
 | Hook | 0 khi không có gì để báo | ≤ 200 ký tự lúc mở phiên; ≤ 200 ký tự mỗi lượt (router `q-core`) | `cargo test -p qhook` (trong `rust/`) |
 | File skill (`SKILL.md`) | 0 | `q-kb:search` 7.414 byte · `q-kb:update` 5.931 byte · `q-kb:index` 4.442 byte · `q-kb:request` 2.875 byte; 7 file tham chiếu của `q-kb:update` từ 2.145 đến 7.789 byte, chỉ đọc file của chế độ đang chạy | `wc -c` |
@@ -94,7 +94,7 @@ Từ 3.x: sau khi nâng cấp, chạy `q kb update` một lần; dạng chữ tr
 
 Từ 2.2.0 mọi gói của repo dùng chung một số phiên bản (`metadata.version` trong `.claude-plugin/marketplace.json`), nên `kb` lên 2.2.0 cùng các gói khác.
 
-Bảng tên cũ → mới: `setup/rename-map.json` (dòng có gói `kb` hoặc `*`). Tóm tắt:
+Bảng tên cũ → mới: `shared/rename-map.json` (dòng có gói `kb` hoặc `*`). Tóm tắt:
 
 - Skill tra cứu cũ → `q-kb:search`. Bốn skill ghi cũ và bí danh của chúng → một skill `q-kb:update` với chế độ `ingest`, `add`, `publish`.
 - Skill engine cũ → `q-kb:index`; script engine → lệnh `q kb`. Skill gửi yêu cầu cũ → `q-kb:request`, dùng ở chế độ team.

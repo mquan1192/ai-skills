@@ -146,4 +146,4 @@ Chưa đo bằng `/context` trong phiên thật.
 
 ## 🔬 Dành cho người bảo trì
 
-Test của gói chạy từ gốc repo: `python -I -B -m unittest discover -s plugins/q-review/tests -p "test_*.py"`. Tài liệu mẫu có lỗi cài sẵn và báo cáo mẫu nằm trong `evals/data/`; câu thử kích hoạt nằm trong `evals/*.triggers.json`.
+Test của các lệnh `q review` chạy trong `rust/` bằng `cargo test -p qreview`. Tài liệu mẫu có lỗi cài sẵn và báo cáo mẫu nằm trong `evals/data/`; câu thử kích hoạt nằm trong `evals/*.triggers.json`.

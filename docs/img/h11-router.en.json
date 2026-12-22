@@ -17,7 +17,7 @@
    "id": "router",
    "label": "q-core router",
    "items": [
-    "q.exe (Go) or auto.py (Python)",
+    "one program: q hook",
     "no network, never blocks"
    ],
    "tone": "amber"
@@ -26,7 +26,7 @@
    "id": "read",
    "label": "Read state and rules",
    "items": [
-    "plugins registered at session start",
+    "plugins on in the settings",
     "auto.rules.json"
    ],
    "shape": "store"
