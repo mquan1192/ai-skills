@@ -8,6 +8,8 @@ The plugin is licensed under the Apache License 2.0 (`LICENSE` at the repository
 | BeautifulRust v1.6.0, as above | as above | **Adapted:** the rules of its skill `rust-best-practices` (65 of the 93 Rust rules name it as a source) and its lint names, rewritten as one sentence per rule with this plugin's codes, levels and checks; the three mapping tables and the porting notes of its skill `rust-port` | `shared/rules/rust.rules.tsv`; `skills/rust/SKILL.md`, `skills/rust/references/rust-*.md`; `skills/port/references/port-to-rust.md` |
 | rust-skills 1.7.0 (Leonardo Maldonado) | MIT, Copyright (c) 2025 Leonardo Maldonado; as recorded in the study of 2026-12-18 | Ideas only: which Rust rules are worth a code (34 of the 93 Rust rules name it as a source); no sentence or example copied | `shared/rules/rust.rules.tsv`, `skills/rust/references/rust-*.md` |
 | claude-skills 0.6.1 | MIT; its LICENSE says "Copyright (c) 2025" and names no owner (the author's name is only in the manifest), so ideas only | Ideas only: topics for the Go and C++ rules (8 of the 35 Go rules and 10 of the 39 C++ rules name it as a source); no sentence or example copied. Its lock-free stack example is wrong and was not used | `shared/rules/go.rules.tsv`, `cpp.rules.tsv`; `skills/go/references/`, `skills/cpp/references/` |
+| cc-skills-golang (samber), https://github.com/samber/cc-skills-golang | MIT, as recorded in the study of 2026-12-22 | Ideas only: one of the Go rules names it as a source; no sentence or example copied | `shared/rules/go.rules.tsv` |
+| Rattle and AnTT (Anthropic), https://github.com/anthropics/rattle, commit 3237c149 | Apache-2.0, Copyright 2026 Anthropic PBC; read from LICENSE and NOTICE, 2026-12-22 | Facts and command lines from its documents, in this plugin's own words; no text or example copied. The skill sends the reader to the project's own two skills | `skills/rattle/SKILL.md`, `skills/rattle/references/antt-only.md` |
 | agent-skills (Vercel) | README and package.json say MIT; the studied copy has no LICENSE file, so ideas only | A debug report names a cited cause and what was not investigated | `skills/debug/scripts/check_report.py`, `skills/debug/SKILL.md` |
 | superpowers (Jesse Vincent), https://github.com/obra/superpowers | MIT; LICENSE opened 2026-12-22 | Ideas only: a result has to come from a run after the last edit, a new test counts once it was seen failing, look at each boundary of a chain, stop after three fixes that did not hold; no sentence copied | `skills/change/SKILL.md`, `skills/debug/SKILL.md`, `skills/debug/references/narrowing.md` |
 | claude-skills (Jeffallan), skill `debugging-wizard` | MIT; as recorded in the study of 2026-12-22 | Ideas only: ways to narrow a failure; no sentence copied | `skills/debug/references/narrowing.md` |
@@ -22,15 +24,15 @@ The plugin is licensed under the Apache License 2.0 (`LICENSE` at the repository
 
 ## Upstream works of the digests
 
-The five digests in `skills/rust/references/guides/` condense works of other owners. The licences below are as reported by a web search on 2026-12-22; the source pages were not opened. A copyright line is left open where it was not read from the original licence file: it is copied from that file before release, not written from memory.
+The five digests in `skills/rust/references/guides/` condense works of other owners. The licences and copyright lines below were read from the licence files of the source projects on 2026-12-22.
 
 | Digest file | Work and owner | Source | Licence of the work | Copyright line |
 |---|---|---|---|---|
-| `rust-api-guidelines.md` | Rust API Guidelines (rust-lang) | https://github.com/rust-lang/api-guidelines | MIT or Apache-2.0, at the user's choice | [open: copy from `LICENSE-MIT`] |
-| `rust-design-patterns.md` | Rust Design Patterns (rust-unofficial) | https://github.com/rust-unofficial/patterns | MPL-2.0, https://mozilla.org/MPL/2.0/ | [open: copy from `LICENSE`] |
-| `microsoft-rust-guidelines.md` | Pragmatic Rust Guidelines (Microsoft), version 2026.6 | https://github.com/microsoft/rust-guidelines | MIT | [open: copy from `LICENSE.md`] |
-| `google-rust-style-guide.md` | Google Rust Style Guide (Google) | https://google.github.io/styleguide/rustguide.html, https://github.com/google/styleguide | Text CC-BY 3.0, https://creativecommons.org/licenses/by/3.0/ ; code samples Apache 2.0 | [open: copy from the source] |
-| `bevy.md` | Bevy API documentation and migration guides (Bevy) | https://github.com/bevyengine/bevy, https://github.com/bevyengine/bevy-website | MIT or Apache-2.0; the website MIT | [open: copy from the two `LICENSE` files] |
+| `rust-api-guidelines.md` | Rust API Guidelines (rust-lang) | https://github.com/rust-lang/api-guidelines | MIT or Apache-2.0, at the user's choice | Copyright (c) 2017 The Rust Project Developers |
+| `rust-design-patterns.md` | Rust Design Patterns (rust-unofficial) | https://github.com/rust-unofficial/patterns | MPL-2.0, https://mozilla.org/MPL/2.0/ | none in the licence file |
+| `microsoft-rust-guidelines.md` | Pragmatic Rust Guidelines (Microsoft), version 2026.6 | https://github.com/microsoft/rust-guidelines | MIT | Copyright (c) Microsoft Corporation. |
+| `google-rust-style-guide.md` | Google Rust Style Guide (Google) | https://google.github.io/styleguide/rustguide.html, https://github.com/google/styleguide | Text CC-BY 3.0, https://creativecommons.org/licenses/by/3.0/ ; code samples Apache 2.0 | none in the licence file |
+| `bevy.md` | Bevy API documentation and migration guides (Bevy) | https://github.com/bevyengine/bevy, https://github.com/bevyengine/bevy-website | MIT or Apache-2.0; the website MIT | Copyright (c) 2020 Bevy Engine (website) |
 
 `rust-design-patterns.md` holds material from a work under the Mozilla Public License 2.0. This one file is passed on under the MPL-2.0, not under MIT or the Apache License 2.0 of the plugin; a changed copy of it stays under the MPL-2.0.
 
