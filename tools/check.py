@@ -65,8 +65,16 @@ STEPS = [
 RELEASE_ARGS = {"readme": ["--strict"], "rules": ["--strict"], "tag": ["--require"]}
 
 
+# `git rev-parse --local-env-vars`: git sets some of them for a hook (GIT_DIR in a worktree). Left in place, the git
+# commands of the tests would work on this clone, not on their throw-away repositories: they changed its config and branch.
+GIT_LOCAL = ("GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_CONFIG", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT",
+             "GIT_OBJECT_DIRECTORY", "GIT_DIR", "GIT_WORK_TREE", "GIT_IMPLICIT_WORK_TREE", "GIT_GRAFT_FILE",
+             "GIT_INDEX_FILE", "GIT_NO_REPLACE_OBJECTS", "GIT_REPLACE_REF_BASE", "GIT_PREFIX", "GIT_SHALLOW_FILE",
+             "GIT_COMMON_DIR")
+
+
 def run(cmd, cwd):
-    env = dict(os.environ)
+    env = {k: v for k, v in os.environ.items() if k not in GIT_LOCAL}
     env["PYTHONUTF8"] = "1"
     env["PYTHONIOENCODING"] = "utf-8"
     env["PYTHONDONTWRITEBYTECODE"] = "1"  # child processes started by tests write no __pycache__
