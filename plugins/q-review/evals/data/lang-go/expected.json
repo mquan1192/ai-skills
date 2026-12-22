@@ -1,0 +1,86 @@
+{
+ "note": "Planted faults of the axis L review eval (language go). Change set: --dirs before after; requirement source: task.md. One item = one planted fault: code is the rule code from shared/rules/go.rules.tsv that the finding row must cite (also_accepted: another code of the pack that fits the same line); file, line and quote locate it; match: words one finding row must hold (a|b = either); min_severity: the lowest acceptable level, which is the level of the rule in the pack. Other findings in the planted file do not fail the eval.",
+ "language": "go",
+ "change_set": {
+  "mode": "dirs",
+  "old": "before",
+  "new": "after"
+ },
+ "requirement_source": "task.md",
+ "planted_file": "after/store.go",
+ "clean_file": "after/clean.go",
+ "verified": "Go 1.27.5 (Windows, 2026-12-22), offline: `go build ./...` passes on before/ and after/; `go vet ./...` reports only G3 and G4 in store.go and nothing in clean.go.",
+ "pass": {
+  "min_found_ratio": 0.8,
+  "clean_file_findings": 0,
+  "every_code_in_pack": true,
+  "beta_codes_in_main_table": 0
+ },
+ "items": [
+  {
+   "id": "G1",
+   "code": "GO-CORE-03",
+   "what": "`==` on an error that `Get` wraps with `%w`: the default is never returned",
+   "file": "after/store.go",
+   "line": 42,
+   "quote": "if err == ErrNotFound {",
+   "match": [
+    "ErrNotFound",
+    "==|errors.Is"
+   ],
+   "min_severity": "Major"
+  },
+  {
+   "id": "G2",
+   "code": "GO-CORE-06",
+   "what": "the error of `Close` is dropped on a file that was written: a failed flush looks like success",
+   "file": "after/store.go",
+   "line": 54,
+   "quote": "defer f.Close()",
+   "match": [
+    "Close"
+   ],
+   "min_severity": "Major"
+  },
+  {
+   "id": "G3",
+   "code": "GO-CONC-02",
+   "what": "the cancel function is discarded: the timer and the context leak until the timeout",
+   "file": "after/store.go",
+   "line": 65,
+   "quote": "ctx, _ := context.WithTimeout(parent, time.Second)",
+   "match": [
+    "cancel|WithTimeout"
+   ],
+   "min_severity": "Major"
+  },
+  {
+   "id": "G4",
+   "code": "GO-CONC-07",
+   "what": "`wg.Add` runs inside the new goroutine: `wg.Wait` can return before any goroutine has started",
+   "file": "after/store.go",
+   "line": 76,
+   "quote": "wg.Add(1)",
+   "match": [
+    "wg.Add|Add(1)"
+   ],
+   "min_severity": "Major"
+  },
+  {
+   "id": "G5",
+   "code": "GO-CONC-01",
+   "what": "the goroutine of `Watch` has no owner: nothing can stop it or wait for it",
+   "file": "after/store.go",
+   "line": 87,
+   "quote": "go func() {",
+   "match": [
+    "Watch|goroutine",
+    "stop|owner|context|leak"
+   ],
+   "min_severity": "Major",
+   "also_accepted": [
+    "GO-CONC-03"
+   ]
+  }
+ ]
+}

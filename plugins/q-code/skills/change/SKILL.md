@@ -28,6 +28,18 @@ Goal: make the change the request asks for, no more, and prove it works before s
 
 Stop and ask the user when: the request conflicts with the code or another rule; the change grows beyond the request (more modules, a public interface, data migration); a check fails for a reason outside this change.
 
+## Language rules
+
+When the change touches Rust, Go or C++ code, run `q code lang-detect --project <folder>` in step 1: it prints the language, its version or standard, and the tools found. Then load the rules of the one group the change touches, with `q code rules <lang> --group <GROUP>`. When `q` is not on PATH, read the project's build file for the version and the topic file of that group in the skill named below.
+
+| File | `<lang>` and skill | Groups |
+|---|---|---|
+| `.rs` | `rust`, `/q-code:rust` | `OWN`, `API`, `ERR`, `ASYNC`, `UNSAFE`, `PERF`, `PROJ` |
+| `.go` | `go`, `/q-code:go` | `CORE`, `CONC`, `PERF` |
+| `.cpp`, `.cc`, `.cxx`, `.hpp`, `.h` of a C++ project | `cpp`, `/q-code:cpp` | `CORE`, `LIFE`, `CONC`, `PERF` |
+
+The table "Rules by task" of the language skill says which group fits. A project rule wins over a pack rule; a rule above the project's language version does not apply; a beta rule is a suggestion only. Name the rule codes that drove a decision in the report. beta: until the two commands exist, read the topic file that the skill's table names.
+
 ## Shortcut scanner
 
 Run Python with the first of `python`, `python3`, `py -3` that works; `<skill dir>` is this skill's folder.

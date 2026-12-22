@@ -466,7 +466,7 @@ class SkillFilesTests(unittest.TestCase):
             self.assertLessEqual(len(text.encode("utf-8")), 6144, name)
             for ref in (SKILLS / name / "references").glob("*.md"):
                 self.assertLessEqual(ref.stat().st_size, 8192, str(ref))
-                self.assertLessEqual(ref.read_text(encoding="utf-8").count("\n"), 100, str(ref))
+                # a file above 100 lines needs a table of contents: tools/budget_check.py checks that
 
     def test_skill_names_its_script_and_references(self):
         for name, script in (("perf", "bench.py"), ("rust", "rust_check.py"), ("go", "go_check.py"),

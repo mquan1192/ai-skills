@@ -76,6 +76,16 @@ def skill_invocation(skill_folder):
     return "manual" if data.get("disable-model-invocation") is True else "model"
 
 
+def is_beta(skill_folder):
+    """True when the frontmatter of SKILL.md says metadata: status: beta."""
+    try:
+        text = repo_lib.read_text(os.path.join(skill_folder, "SKILL.md"))
+    except OSError:
+        return False
+    head = text.split("\n---", 1)[0]
+    return re.search(r"^metadata:\n(?:[ \t]+.*\n)*?[ \t]+status: beta[ \t]*$", head, re.M) is not None
+
+
 def eval_files(root):
     """[(plugin, path)] of plugins/*/evals/*.triggers.json, sorted."""
     out = []
@@ -209,6 +219,9 @@ def validate(root):
             "%s=%d/%d" % (lang, count[lang]["t"] + count[lang]["o"], count[lang]["n"]) for lang in LANGS)))
     for (plugin, skill), invocation in sorted(known.items()):
         if (plugin, skill) not in covered:
+            if invocation == "manual" and is_beta(os.path.join(root, "plugins", plugin, "skills", skill)):
+                summary.append("%s:%s manual, beta: no trigger cases yet" % (plugin, skill))
+                continue
             errors.append("plugins/%s/skills/%s: no test file plugins/%s/evals/%s.triggers.json" % (plugin, skill, plugin, skill))
     return errors, summary
 

@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # 🔍 q-review: soát thiết kế, code và tài liệu chỉ đọc, mỗi lỗi có mức độ, chỗ lỗi và cách sửa
 
-Phiên bản 3.1.0 · Apache License 2.0 · Một trong các gói độc lập của repo này; chạy riêng, không cần gói khác. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập của repo này; chạy riêng, không cần gói khác. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 > Đổi tên ở 3.0.0: gói `review` → `q-review`; lệnh `/review:<skill>` → `/q-review:<skill>`. Bí danh tên cũ đã bỏ ở 3.1.0.
 
@@ -20,7 +20,7 @@ Phiên bản 3.1.0 · Apache License 2.0 · Một trong các gói độc lập c
 | Skill | Gõ thử | Nhận được |
 |---|---|---|
 | 📐 `design` | `/q-review:design detail.md req.md` | Báo cáo kèm bảng truy vết yêu cầu → thiết kế → code |
-| 🧪 `code` | `/q-review:code card.md` | Báo cáo hai trục: quy tắc (R) và yêu cầu (S) |
+| 🧪 `code` | `/q-review:code card.md` | Báo cáo ba trục: quy tắc (R), yêu cầu (S), luật ngôn ngữ (L) |
 | 📄 `doc` (mới) | `/q-review:doc report.docx` | Báo cáo theo 8 góc nhìn; lỗi mã `DR-NN` |
 
 **Ranh giới.** `code` chấm thay đổi đã xong, không sửa (sửa là `q-code:change`). `design` soát thiết kế và đặc tả, có truy vết tới yêu cầu và code. `doc` soát báo cáo, biên bản, đề xuất, hướng dẫn, slide: người đọc dùng được tài liệu không.
@@ -31,7 +31,7 @@ Phiên bản 3.1.0 · Apache License 2.0 · Một trong các gói độc lập c
 |---|---|---|
 | `/q-review:design basic.md detail.md` | Soát hai tài liệu, ghi `DesignReview_<tài liệu>_<YYYYMMDD>.md` | Số lỗi theo mức độ, mỗi lỗi Critical một dòng, phần "Not reviewed, with reason" |
 | `/q-review:design light detail.md` | Soát nhanh tài liệu vừa đổi | Tối đa 10 lỗi trong chat, mở đầu "Light review, not a full review"; không ghi file |
-| `/q-review:code card.md` rồi nêu nhánh gốc | Lập danh sách thay đổi từ git, soát hai trục, ghi `CodeReview_<tên>_<ngày>.md` | Dòng đầu: `change_set: 1 file(s): 0 added, 1 changed, 0 removed; +1 -2 lines; …` |
+| `/q-review:code card.md` rồi nêu nhánh gốc | Lập danh sách thay đổi từ git, soát ba trục, ghi `CodeReview_<tên>_<ngày>.md` | Dòng đầu: `change_set: 1 file(s): 0 added, 1 changed, 0 removed; +1 -2 lines; …` |
 | `/q-review:code ticket.md before/ after/` | Như trên, không cần git: so hai bản sao thư mục | `source dirs before -> after` |
 | `/q-review:doc minutes.docx` | Quét cơ học rồi soát 8 góc nhìn, ghi `DocReview_<tên>_<ngày>.md` | Số lỗi theo mức độ, mục không soát được và lý do |
 | `/q-review:doc light slides.pptx` | Soát nhanh phần vừa đổi | Tối đa 10 lỗi trong chat, không ghi file |
@@ -50,7 +50,7 @@ flowchart TD
     inv["design: kiểm kê, đọc hết<br/>• bản đồ ID, truy vết"]
     scan["doc: doc_scan.py<br/>• gợi ý DS01–DS09<br/>• rồi 8 góc nhìn"]
     cs["code: change_set.py<br/>• git, hai thư mục hoặc hai manifest"]
-    axes["Hai trục R và S<br/>• mỗi trục một sub-agent mới"]
+    axes["Ba trục R, S và L<br/>• mỗi trục một sub-agent mới"]
     chk["Báo cáo, check_report.py<br/>• thoát 0 mới giao"]
     done(["Báo cáo theo mức độ<br/>• Critical, Major, Minor<br/>• kèm đề xuất sửa"])
     inp --> kind
@@ -68,7 +68,7 @@ flowchart TD
 
 1. 🔀 **Soát code có hoặc không có git.** `change_set.py` chọn một trong ba chế độ: `--git REV`, `--dirs OLD NEW` (so hash SHA-256 từng file), `--manifest OLD NEW` (hai file dòng `<sha256>  <đường dẫn>`). `--snapshot` lập manifest trước khi sửa để làm `OLD` sau này. Dòng tóm tắt in trước; mã thoát 0 có thay đổi, 1 không có, 2 đầu vào sai; tối đa 30.000 ký tự (`skills/code/scripts/change_set.py`).
 2. 🧱 **Chỉ chạy lệnh git đọc.** Gọi `git` bằng `subprocess` không qua shell, đóng stdin, hết giờ sau 300 giây; chỉ `diff`, `ls-files`, `rev-parse`. `--full`, `--patch`, `--write` từ chối ghi đè file có sẵn (`change_set.py`).
-3. 👥 **Hai người soát độc lập.** Trục R (quy tắc dự án) và S (yêu cầu card / ticket) giao cho hai sub-agent ngữ cảnh mới; agent chính mở từng phát hiện tại chỗ, bỏ cái không xác nhận được (`skills/code/SKILL.md`, `references/axis-briefs.md`).
+3. 👥 **Người soát độc lập.** Trục R (quy tắc dự án), S (yêu cầu card / ticket) và L (luật Rust, Go, C++) giao cho các sub-agent ngữ cảnh mới; agent chính mở từng phát hiện tại chỗ, bỏ cái không xác nhận được (`skills/code/SKILL.md`, `references/axis-briefs.md`).
 4. 📝 **Đọc Word và PowerPoint bằng thư viện chuẩn.** `doc_scan.py` mở `.docx` / `.pptx` như file zip, đọc XML của đoạn văn, slide, bình luận, thay đổi đang theo dõi, trường tác giả / công ty. Vị trí ghi theo dòng, đề mục + đoạn, hoặc số slide (`skills/doc/scripts/doc_scan.py`).
 5. 🔎 **Quét cơ học có mã gợi ý.** Chín mã `DS01`–`DS09`: chữ chưa xong, đề mục nhảy cấp hoặc số thứ tự lệch, link nội bộ hỏng, số / ngày viết hai kiểu, câu quá dài (mặc định 60 từ; tiếng Nhật 100 ký tự), cụm từ thừa (riêng cho vi, ja, en), đoạn lặp, dấu vết trong file Office. Chỉ là gợi ý (`HINT`): người soát phải xác nhận (`doc_scan.py`).
 6. 🧮 **Kiểm báo cáo bằng máy.** Mỗi skill có `check_report.py`: bảng 9 cột, ID duy nhất và tăng dần, giá trị cho phép, số trong bảng tóm tắt khớp bảng lỗi, ASSUMPTION phải có dấu "Suy luận:", vị trí phải có số dòng / trang / slide (lỗi không dẫn nguồn bị loại). Mã thoát 1 khi có `FAIL`. Luật: `R01`–`R10` (design), `C01`–`C05` (code), `DC01`–`DC10` (doc) (`skills/*/scripts/check_report.py`).
@@ -84,7 +84,7 @@ Chi tiết chế độ `change_set.py`: [docs/details.md](docs/details.md).
 | Loại | Thành phần | Việc | Chi tiết |
 |---|---|---|---|
 | ⚡ Tự chạy | skill `design` | Soát thiết kế: đủ, nhất quán, truy vết; mức `full` hoặc `light` | [SKILL.md](skills/design/SKILL.md) |
-| ⚡ Tự chạy | skill `code` | Soát thay đổi code theo hai trục R và S | [SKILL.md](skills/code/SKILL.md) |
+| ⚡ Tự chạy | skill `code` | Soát thay đổi code theo ba trục R, S, L | [SKILL.md](skills/code/SKILL.md) |
 | ⚡ Tự chạy | skill `doc` | Soát tài liệu theo 8 góc nhìn; điểm văn phong 5 chiều là tùy chọn | [SKILL.md](skills/doc/SKILL.md) |
 | 🪝 Hook | `hooks/auto.py` | Tối đa 1 dòng mỗi lượt, chỉ khi khớp; dùng chung cả bộ | [Tự động nhắc skill](../../docs/guide/auto.md) (trên GitHub) |
 | 📜 Script | `change_set.py`, `doc_scan.py`, `check_report.py` | Danh sách thay đổi; quét tài liệu; kiểm hình dạng báo cáo | [docs/details.md](docs/details.md) |
@@ -109,7 +109,7 @@ Chi tiết chế độ `change_set.py`: [docs/details.md](docs/details.md).
 
 ## ⚙️ Cấu hình
 
-Tất cả tùy chọn: sao `config/review.config.example.json` thành `<dự án>/.review/review.config.json`. Khóa: `project_rules` (cả 3 skill), `ref_check`, `review_log_template` (`design`), `code_rules`, `check_cmd` (`code`). Ví dụ có chú thích trong file mẫu đó.
+Tất cả tùy chọn: sao `config/review.config.example.json` thành `<dự án>/.review/review.config.json`. Khóa: `project_rules` (cả 3 skill), `ref_check`, `review_log_template` (`design`), `code_rules`, `check_cmd`, `lang_rules` (`code`). Ví dụ có chú thích trong file mẫu đó.
 
 ## 📏 Chi phí ngữ cảnh
 
@@ -128,6 +128,7 @@ Tất cả tùy chọn: sao `config/review.config.example.json` thành `<dự á
 
 ## ⚠️ Giới hạn đã biết
 
+- Trục L cần lệnh `q code`; chưa có lệnh thì báo cáo ghi trục L "not reviewed".
 - Các lỗi cài sẵn chỉ kiểm hình dạng một báo cáo mẫu; số lỗi mà báo cáo do Claude viết bắt được chưa đo.
 - `check_report.py` kiểm hình dạng và chữ khóa, không đánh giá lập luận.
 - `doc_scan.py` không đọc PDF; trong Word, bảng chỉ được đánh dấu, chưa xét độ dài. Ngôn ngữ đoán theo ký tự: đặt `--lang` nếu tài liệu lẫn ngôn ngữ.

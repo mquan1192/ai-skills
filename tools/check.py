@@ -2,7 +2,7 @@
 """check.py - the one check to run before every commit (and in CI).
 
 Usage: python tools/check.py [--root <repo>] [--no-tests] [--terms <list.txt>] [--require-terms] [--with-claude]
-                             [--release] [--tag <tag> ...]
+                             [--release] [--tag <tag> ...] [--log <file>] [--no-log] [-v]
 
 Steps, one verdict line each:
   frontmatter   tools/frontmatter_check.py   SKILL.md name / description rules
@@ -23,6 +23,7 @@ Steps, one verdict line each:
   manifest      tools/build_manifest.py --check
   sync-shared   tools/sync_shared.py --check
   rename-map    tools/rename_map_check.py
+  strings       tools/strings_check.py       every string key a script asks for (.t("<key>")) is in the vi and en tables
   tests         python -m unittest discover tools/tests (skip with --no-tests)
   tests:<name>  the same for plugins/<name>/tests/test_*.py of every plugin that has tests
                 A skipped test is never silent: one "[SKIP] <step> <test>: <reason>" line per reason.
@@ -32,6 +33,9 @@ Steps, one verdict line each:
                 Linux) the 3 hooks executable; not a git clone or no git = SKIP with the reason
   claude        claude plugin validate on the marketplace and each plugin, only with --with-claude
 --release: the check before a release (RELEASING.md): readme --strict, tag --require.
+Log: the full output of every step goes to a file (--log <file>; default qkit-check.log in the temporary folder of
+the machine, overwritten on each run; --no-log writes nothing). The screen shows one verdict line per step and, for a
+test step, the name of EVERY failed case ("[FAIL] tests  FAIL: test_x (module.Class.test_x)"), never the whole output.
 Exit code 0 only when no step failed. Do not commit on a non-zero exit code.
 """
 import argparse
@@ -40,6 +44,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 STEPS = [
@@ -52,6 +57,7 @@ STEPS = [
     ("manifest", ["build_manifest.py", "--check"]),
     ("sync-shared", ["sync_shared.py", "--check"]),
     ("rename-map", ["rename_map_check.py"]),
+    ("strings", ["strings_check.py"]),
     ("refs", ["refs_check.py"]),
     ("readme", ["readme_check.py"]),
     ("tag", ["tag_check.py"]),
@@ -122,6 +128,40 @@ def skipped_tests(text):
     return out
 
 
+CASE_FAILED = re.compile(r"^(FAIL|ERROR|UNEXPECTED SUCCESS): \w+ \([\w.]+\)( \(.*\))?$")   # name (module.Class.name) [(subtest)]
+
+
+def failed_cases(text):
+    """["FAIL: test_x (mod.Class.test_x)", ...] from the summary section of unittest output, in order, each once.
+    A subTest keeps its parameters in the name; a broken import or set-up shows as ERROR: with its own name."""
+    seen, out = set(), []
+    for line in text.splitlines():
+        m = CASE_FAILED.match(line.strip())
+        if m and line.strip() not in seen:
+            seen.add(line.strip())
+            out.append(line.strip())
+    return out
+
+
+def default_log():
+    return os.environ.get("QKIT_CHECK_LOG") or os.path.join(tempfile.gettempdir(), "qkit-check.log")
+
+
+def write_log(path, results, summary):
+    """Writes the full output of every step to path (UTF-8, LF). Returns None, or the reason it was not written."""
+    try:
+        folder = os.path.dirname(os.path.abspath(path))
+        os.makedirs(folder, exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as handle:
+            for name, code, out in results:
+                status = "SKIP" if code is None else ("ok" if code == 0 else "FAIL")
+                handle.write("===== %s [%s] =====\n%s\n\n" % (name, status, out.replace("\r\n", "\n").rstrip()))
+            handle.write(summary + "\n")
+    except OSError as exc:
+        return exc.strerror or exc.__class__.__name__
+    return None
+
+
 HOOKS = ("pre-commit", "commit-msg", "pre-push")
 
 
@@ -170,6 +210,8 @@ def main(argv=None):
     parser.add_argument("--release", action="store_true", help="before a release: readme --strict, tag --require")
     parser.add_argument("--tag", action="append", default=[], help="release tag to check (default: tags on HEAD)")
     parser.add_argument("-v", "--verbose", action="store_true", help="print the full output of every step")
+    parser.add_argument("--log", default=None, help="file for the full output of every step (default: see above)")
+    parser.add_argument("--no-log", action="store_true", help="write no log file")
     args = parser.parse_args(argv)
     root = os.path.abspath(args.root)
     py = [sys.executable, "-I", "-B"]
@@ -215,17 +257,28 @@ def main(argv=None):
 
     failed = 0
     for name, code, out in results:
-        if args.verbose or (code not in (0, None)):
+        is_test = name == "tests" or name.startswith("tests:")
+        cases = failed_cases(out) if is_test and code not in (0, None) else []
+        # a failed test step prints its case names, not its whole output (the log has the whole output)
+        if args.verbose or (code not in (0, None) and not is_test):
             print(out.rstrip())
         status = "SKIP" if code is None else ("ok" if code == 0 else "FAIL")
         failed += code not in (0, None)
-        is_test = name == "tests" or name.startswith("tests:")
         print("[%-4s] %-12s %s" % (status, name, test_verdict(out) if is_test else last_line(out)))
+        for case in cases:
+            print("[FAIL] %-12s %s" % (name, case))
+        if is_test and code not in (0, None) and not cases:
+            print("[FAIL] %-12s no failed case read from the output; see the log" % name)
         if is_test:
             for first, count, reason in skipped_tests(out):
                 more = " (+%d more)" % (count - 1) if count > 1 else ""
                 print("[SKIP] %-12s %s%s: %s" % (name, first, more, reason))
-    print("check: %s (%d step(s), %d failed)" % ("FAIL" if failed else "OK", len(results), failed))
+    summary = "check: %s (%d step(s), %d failed)" % ("FAIL" if failed else "OK", len(results), failed)
+    if not args.no_log:
+        path = args.log or default_log()
+        why = write_log(path, results, summary)
+        print("log: %s" % (path if why is None else "not written (%s)" % why))
+    print(summary)
     return 1 if failed else 0
 
 

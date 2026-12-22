@@ -8,7 +8,7 @@ Từ 2.3, khi việc bạn làm khớp một skill, Claude nhận một dòng nh
 
 ## Hook chạy khi nào
 
-Bảy gói đăng ký hook: `q-core`, `q-kb`, `q-flow`, `q-write`, `q-design`, `q-review`, `q-code`; bốn gói tùy chọn không có hook. Từ 3.0.0 `q-core` xử lý các sự kiện nhắc (UserPromptSubmit, PostToolUse, PostToolUseFailure); sáu gói còn lại chỉ ghi dấu có mặt lúc mở phiên. Hình dưới cho thấy hook nào chạy ở thời điểm nào trong một phiên.
+Bảy gói đăng ký hook: `q-core`, `q-kb`, `q-flow`, `q-write`, `q-design`, `q-review`, `q-code`; bốn gói tùy chọn không có hook. Từ 3.0.0 `q-core` xử lý các sự kiện nhắc (UserPromptSubmit, PostToolUse, PostToolUseFailure). Từ 4.0.0 sáu gói còn lại không chạy tiến trình nào lúc mở phiên: router tự đọc gói đang bật (mục "Tự động"). Hình dưới cho thấy hook nào chạy ở thời điểm nào trong một phiên.
 
 <!-- diagram made by diagram.py from h5-hooks.vi.json: change the spec and build again, not this block -->
 ```mermaid
@@ -19,8 +19,8 @@ flowchart LR
     s1["Mở phiên, clear, compact<br/>• SessionStart<br/>• kb_session.py<br/>• auto.py"]
     s2["Bạn gửi một prompt<br/>• UserPromptSubmit<br/>• auto.py"]
     s3["Claude sắp gọi công cụ<br/>• PreToolUse<br/>• flow_clearguard.py<br/>• (chỉ công cụ clear)"]
-    s4["Công cụ chạy xong<br/>• PostToolUse<br/>• auto.py<br/>• (Write, Edit, Bash, PowerShell)"]
-    s5["Lệnh Bash bị lỗi<br/>• PostToolUseFailure<br/>• auto.py<br/>• (Bash)"]
+    s4["Công cụ chạy xong<br/>• PostToolUse<br/>• auto.py<br/>• (Skill, Read, ghi file, shell)"]
+    s5["Lệnh shell bị lỗi<br/>• PostToolUseFailure<br/>• auto.py<br/>• (Bash, PowerShell)"]
     s1 --> s2
     s2 --> s3
     s3 --> s4
@@ -31,10 +31,10 @@ flowchart LR
 | Hook | Gói | Sự kiện | Làm gì | Im lặng khi |
 |---|---|---|---|---|
 | `kb_session.py` | `q-kb` | SessionStart (startup, clear, compact) | Một dòng trạng thái KB: chỉ mục cũ hoặc chưa có, nguồn mới chưa nạp, yêu cầu đang mở | Không có gì cần làm; dự án không có `.qkb/` |
-| `auto.py` (qua `run-hook.sh`) | 7 gói có hook | SessionStart | `q-core`: chỉ in khi có mục tự động bị tắt. Sáu gói còn lại (`--register`): ghi dấu "gói này có mặt", không in gì | Mọi mục đang bật |
+| `auto.py` (qua `run-hook.sh`) | `q-core` | SessionStart | Chỉ in khi có mục tự động bị tắt; ghi danh sách gói đang bật cho phiên. Từ 4.0.0 các gói khác không còn lệnh `--register` (gói 3.x còn lệnh này vẫn được nhận) | Mọi mục đang bật |
 | `auto.py` | `q-core` | UserPromptSubmit | Chọn một dòng nhắc nêu đúng `/<gói>:<skill>` cho việc trong prompt (mục 1, 3, 4, 5, 9 của mục "Tự động"); không gọi model, không lưu prompt | Prompt trống hoặc bắt đầu bằng `/`; không mục nào khớp; mục đó đã nhắc trong lượt này |
-| `auto.py` | `q-core` | PostToolUse | Nhắc sau khi ghi file văn bản (mục 6), sửa code (mục 7), giải nén vào thư mục nguồn (mục 8), ghi file BD / DD (mục 5) | Như trên |
-| `auto.py` | `q-core` | PostToolUseFailure (Bash) | Lệnh test / build vừa lỗi thì nhắc `/q-code:debug` (mục 2) | Lệnh không phải test / build |
+| `auto.py` | `q-core` | PostToolUse (chỉ `Skill`, `Read`, `Bash`, `PowerShell`, `Write`, `Edit`, `MultiEdit`, `NotebookEdit`) | Nhắc sau khi ghi file văn bản (mục 6), sửa code (mục 7), giải nén vào thư mục nguồn (mục 8), ghi file BD / DD (mục 5); ghi bước đã làm của chuỗi thiết kế | Như trên |
+| `auto.py` | `q-core` | PostToolUseFailure (`Bash`, `PowerShell`) | Lệnh test / build vừa lỗi thì nhắc `/q-code:debug` (mục 2) | Lệnh không phải test / build |
 | `flow_clearguard.py` | `q-flow` | PreToolUse (công cụ clear của app desktop) | Hook chặn duy nhất của bộ: chặn khi một phiên định xóa phiên khác, chỉ cho phiên tự xóa chính nó. File cấu hình có mà đọc không được thì coi như bật | Chưa bật trong `.workflow/workflow.config.json` (mặc định tắt) |
 
 Ba hook của 2.2 là `kb_route.py`, `flow_context.py` và `style_remind.py`. Từ 2.3 `auto.py` làm việc của chúng và `hooks.json` không còn đăng ký chúng; file vẫn nằm trong gói. Nếu `.claude/settings.json` của dự án vẫn gọi một trong ba, doctor báo ở dòng `dup` D6.
@@ -43,21 +43,35 @@ Ba hook của 2.2 là `kb_route.py`, `flow_context.py` và `style_remind.py`. T�
 
 Từ 2.3, việc nhắc dùng đúng skill do một script chung làm: `lib/aiskills/auto.py` trong mỗi gói. Khi việc bạn đang làm khớp một mục, Claude nhận **một dòng** nêu đúng `/<gói>:<skill>` và kết bằng "luật dự án đứng trên". Hook không chặn công cụ, không gọi mạng, không gọi model, không in và không lưu nội dung prompt.
 
-Từ 3.0.0 chỉ `q-core` đăng ký lệnh cho các sự kiện nhắc: mỗi sự kiện có một tiến trình, tiến trình đó xét mọi mục của các gói đang có mặt và in tối đa một dòng. Sáu gói còn lại chỉ ghi dấu có mặt lúc mở phiên. Hai mục cùng khớp một lượt thì in mục có số nhỏ hơn.
+Từ 3.0.0 chỉ `q-core` đăng ký lệnh cho các sự kiện nhắc: mỗi sự kiện có một tiến trình, tiến trình đó xét mọi mục của các gói đang có mặt và in tối đa một dòng. Router biết gói nào có mặt bằng cách đọc `enabledPlugins` trong settings của người dùng, của dự án và `settings.local.json` (nơi gần nhất quyết định: `false` ở dự án thắng `true` ở người dùng), cộng bản ghi cài kiểu thư mục (`install-record.json` trong `.qkb`, `.workflow`, `.design`, `.writing-style`). Hai mục cùng khớp một lượt thì in mục có số nhỏ hơn.
 
 | # | Khóa | Khớp khi | Nhắc dùng | Sự kiện | Cần có |
 |---|---|---|---|---|---|
 | 1 | `kb-first` | Prompt hỏi về dự án (từ khóa, mã việc trong `kb.config.json`) | `/q-kb:search` | UserPromptSubmit | `kb.config.json` |
-| 2 | `debug` | Lệnh test / build vừa thoát với mã khác 0 | `/q-code:debug` | PostToolUseFailure (Bash) | gói `code` |
+| 2 | `debug` | Lệnh test / build vừa thoát với mã khác 0 | `/q-code:debug` | PostToolUseFailure (`Bash`, `PowerShell`) | gói `code` |
 | 3 | `writing-prompt` | Prompt có "dịch", "翻訳", "translate", "viết báo cáo"…; tóm tắt, biên bản thì nhắc `digest` | `/q-write:edit`, `/q-write:digest` | UserPromptSubmit | gói `writing-style` |
 | 4 | `figure` | Prompt có "biểu đồ", "sơ đồ", "chart", "flowchart" | `/q-design:chart`, `/q-design:diagram` | UserPromptSubmit | gói `design` |
 | 5 | `review` | Vừa ghi file BD / DD; hoặc prompt có ý gửi ra ngoài (gửi khách, nộp, submit…) | `/q-review:design`, `/q-review:code` | PostToolUse, UserPromptSubmit | gói `review` |
-| 6 | `writing-file` | Vừa ghi file `.md`, `.docx`, `.pptx`, `.xlsx`, `.html` (kể cả lệnh shell có đường dẫn đuôi đó) | cổng tự soát của `/q-write:edit`; nhắc lại một lần ở lượt kế | PostToolUse | gói `writing-style` |
-| 7 | `code-check` | Vừa sửa file code | checklist `/q-code:change`; nhắc lại một lần ở lượt kế | PostToolUse | gói `code` |
+| 6 | `writing-file` | Vừa ghi file `.md`, `.docx`, `.pptx`, `.xlsx`, `.html` (kể cả lệnh shell có đường dẫn đuôi đó) | cổng tự soát của `/q-write:edit`; mỗi lần ghi nhắc một lần | PostToolUse | gói `writing-style` |
+| 7 | `code-check` | Vừa sửa file code | checklist `/q-code:change`; mỗi lần sửa nhắc một lần | PostToolUse | gói `code` |
 | 8 | `kb-fresh` | Vừa giải nén zip vào thư mục nguồn | `/q-kb:update` | PostToolUse (Bash) | `kb.config.json` |
 | 9 | `context` | Ngữ cảnh vượt ngưỡng nhắc hoặc ngưỡng mạnh của `flow` (mặc định 200.000 và 500.000 token) | `/compact`, `/clear` | UserPromptSubmit | gói `flow` |
 
 **Mặc định bật cả 9 mục.** Không có file bật / tắt, thiếu khóa hoặc file hỏng thì mục đó coi như bật; doctor (nhóm `auto`) báo file hỏng.
+
+**Không nhắc lặp (4.0.0).** Đến 3.1.0, mục 6 và 7 nhắc thêm một lần ở lượt kế tiếp. Từ 4.0.0 mỗi lần ghi hoặc sửa chỉ nhắc một lần; ghi file khác ở lượt sau thì nhắc lại cho file đó. Khóa `pending` còn trong file trạng thái của 3.1.0 được dọn ở lần chạy đầu.
+
+**Cấu hình văn phong của dự án (4.0.0).** Router đọc `.writing-style/style.config.json` của dự án cho mục 3 và 6. File thiếu, hỏng hoặc khóa sai kiểu thì router làm như 3.1.0. Tắt một mục trong `qkit.auto.json` thì file này không bật lại được.
+
+| Khóa | Tác dụng |
+|---|---|
+| `enabled: false` | Tắt mục 3 và 6; các mục khác vẫn chạy |
+| `skill_name` | Tên skill thay `/q-write:edit` ở mục 6 và ở nhóm "viết" của mục 3. Nhóm dịch, mail, thuật ngữ, tóm tắt giữ skill của mình. Tên cũ (`writing-style`, `q-writing-style`, `q-doc-edit`) và tên sai dạng bị bỏ qua |
+| `prompt_reminder.enabled`, `prompt_reminder.keywords` | Bật / tắt nhắc theo prompt; từ khóa được cộng thêm vào nhóm "viết", từ khóa có sẵn vẫn giữ, khớp nguyên từ |
+| `file_reminder.enabled`, `file_reminder.extensions` | Bật / tắt nhắc khi ghi file; danh sách đuôi thay danh sách mặc định, danh sách rỗng thì không nhắc |
+| `file_reminder.output_dirs` | Chỉ nhắc khi một thư mục trong danh sách nằm trên đường dẫn file; không có khóa thì nhắc ở mọi thư mục |
+
+Router không đọc `repeat`, `language`, `glossary`, `voice_*`, `project_rules`: mỗi lượt vẫn tối đa một dòng, ngôn ngữ lấy từ `.qkit.json`.
 
 **Luật im lặng.** Hook thoát 0 và không in gì khi:
 
@@ -130,6 +144,7 @@ flowchart TD
 
 - Gửi lại đúng prompt cũ trong 10 giây thì không nhắc lại, và bộ đếm lượt không tăng. Một SessionStart lặp lại (cùng phiên, cùng nguồn) trong 10 giây cũng không nhắc lại. Khóa cũ hơn 10 giây thì được chiếm lại; hai tiến trình cùng chiếm một khóa quá hạn có một khe tranh chấp rất nhỏ.
 - Mục 2 dùng sự kiện PostToolUseFailure của Claude Code; bản Claude Code không có sự kiện này thì mục 2 không chạy. Chưa rõ bản đầu tiên có sự kiện này; đã thử trên 2.1.337.
-- Chỉ bản cài bằng plugin dùng `auto.py`. Bộ cài kiểu thư mục (`plugins/q-kb/setup/install.py`, `plugins/q-flow/setup/install.py`) chưa cài `auto.py` và vẫn đăng ký `kb_route.py`, `flow_context.py` như bản 2.2; cài kiểu thư mục thì chưa có phần Tự động.
+- Chỉ bản cài bằng plugin dùng `auto.py`. Bộ cài kiểu thư mục (`plugins/q-kb/setup/install.py`, `plugins/q-flow/setup/install.py`) chưa cài `auto.py`. Khi `q-core` đang bật, từ 4.0.0 hai bộ cài này không ghi `kb_route.py`, `flow_context.py` vào `settings.json` nữa, nên mỗi câu nhắc chỉ ra một lần. Không có `q-core` thì chúng vẫn ghi hai hook này như bản 2.2.
+- PostToolUse chạy cả khi công cụ là `Read`, vì chuỗi thiết kế dùng lần đọc để đánh dấu bước đã làm. Cái giá là một tiến trình mỗi lần `Read`.
 - Hook chỉ chạy được khi có `bash` (Git Bash trên Windows) và Python; xem [`install.md`](install.md), mục "Gói portable và hook trên Windows".
 - Dòng nhắc chưa được đo lại bằng model sau lần chỉnh cuối. Ca thử nằm ở `plugins/<gói>/evals/`, chạy tay bằng `tools/evals/trigger_eval.py`.

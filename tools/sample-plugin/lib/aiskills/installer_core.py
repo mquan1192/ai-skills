@@ -408,6 +408,34 @@ def unmerge_settings(current, package, record):
     return settings, report
 
 
+def drop_recorded_entries(current, record):
+    """Settings without the hook entries that an install record lists and that are still exactly as that install
+    wrote them (same SHA-256), without knowing the package. Used by tools/install/qkit_setup.py when a folder install
+    gives way to the plugin install (--way plugin). An entry the user changed stays. Returns (settings, removed keys)."""
+    settings = json.loads(json.dumps(current if isinstance(current, dict) else {}))
+    wanted = dict(((record or {}).get("settings") or {}).get("entries") or {})
+    by_sha = {}
+    for key, sha in wanted.items():
+        by_sha.setdefault(sha, []).append(key)
+    removed, drop = [], []
+    for event, gi, ei, entry in list(_entries(settings)):
+        keys = [k for k in by_sha.get(sha256_json(entry), []) if k.split("|", 1)[0] == event]
+        if keys:
+            drop.append((event, gi, ei))
+            removed.append(keys[0])
+            by_sha[sha256_json(entry)].remove(keys[0])
+    for event, gi, ei in sorted(drop, reverse=True):
+        del settings["hooks"][event][gi]["hooks"][ei]
+    for event in list((settings.get("hooks") or {}).keys()):
+        settings["hooks"][event] = [g for g in settings["hooks"][event]
+                                    if not (isinstance(g, dict) and g.get("hooks") == [])]
+        if not settings["hooks"][event]:
+            del settings["hooks"][event]
+    if "hooks" in settings and not settings["hooks"]:
+        del settings["hooks"]
+    return settings, sorted(removed)
+
+
 def dump_json(obj):
     return (json.dumps(obj, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
 

@@ -5,8 +5,8 @@
     "url": "https://github.com/mquan1192"
   },
   "metadata": {
-    "description": "Q Kit: các gói skill cho Claude Code, chạy riêng hoặc cùng nhau; q-core là router nhắc việc chung. Gói tùy chọn (q-lab, q-motion, q-research, q-video) tắt mặc định. | Q Kit: Claude Code plugins that run alone or together; q-core is the shared reminder router. Optional plugins (q-lab, q-motion, q-research, q-video) are off by default.",
-    "version": "3.1.0"
+    "description": "Q Kit: các gói skill cho Claude Code, chạy riêng hoặc cùng nhau; q-core là router nhắc việc chung. Gói tùy chọn (q-lab, q-lang, q-motion, q-research, q-stack, q-video) tắt mặc định. | Q Kit: Claude Code plugins that run alone or together; q-core is the shared reminder router. Optional plugins (q-lab, q-lang, q-motion, q-research, q-stack, q-video) are off by default.",
+    "version": "4.0.0"
   },
   "plugins": [
     {
@@ -61,6 +61,15 @@
       ]
     },
     {
+      "name": "q-lang",
+      "source": "./plugins/q-lang",
+      "description": "Beta. Quy tắc làm việc cho 9 ngôn ngữ ngoài Rust, Go, C++: python, typescript (gồm JavaScript), csharp, java, kotlin, swift, php, sql, zig. Chỉ gõ tay; chưa có lệnh kiểm. Tắt mặc định, bật khi cần. | Beta. Working rules for 9 languages besides Rust, Go and C++: python, typescript (with JavaScript), csharp, java, kotlin, swift, php, sql, zig. Typed commands only; no check command yet. Off by default; turn it on when needed.",
+      "category": "development",
+      "tags": [
+        "optional"
+      ]
+    },
+    {
       "name": "q-motion",
       "source": "./plugins/q-motion",
       "description": "Hoạt hình web với GSAP: timeline, ScrollTrigger, easing, giảm chuyển động, dọn dẹp, hiệu năng; kèm script kiểm file. Tắt mặc định, bật khi cần. | Web animation with GSAP: timelines, ScrollTrigger, easing, reduced motion, cleanup, performance; with a file checker. Off by default; turn it on when needed.",
@@ -74,6 +83,15 @@
       "source": "./plugins/q-research",
       "description": "Nghiên cứu có dẫn chứng: docs (từ tài liệu cục bộ), web (từ web mở), compare (so sánh theo tiêu chí), brief (bản tóm tắt để quyết định). Chỉ gõ tay; web cần mạng. Tắt mặc định, bật khi cần. | Research with evidence: docs (local documents), web (open web), compare (by stated criteria), brief (a decision brief). Typed commands only; web needs the network. Off by default; turn it on when needed.",
       "category": "productivity",
+      "tags": [
+        "optional"
+      ]
+    },
+    {
+      "name": "q-stack",
+      "source": "./plugins/q-stack",
+      "description": "Beta. Quy tắc làm việc theo họ framework và nền tảng: frontend, backend, mobile, data, infra, platform. Chỉ gõ tay; chưa có lệnh kiểm; lệnh đổi hệ thống thật chỉ chạy khi người dùng yêu cầu rõ. Tắt mặc định, bật khi cần. | Beta. Working rules by family of frameworks and platforms: frontend, backend, mobile, data, infra, platform. Typed commands only; no check command yet; a command that changes a real system runs only on the user's explicit request. Off by default; turn it on when needed.",
+      "category": "development",
       "tags": [
         "optional"
       ]

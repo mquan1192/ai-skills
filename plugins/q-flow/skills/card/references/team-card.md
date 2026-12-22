@@ -1,8 +1,10 @@
-# Card flow in team mode
+# Card flow in multi mode
 
-Use only when config `mode` is `team`; roles are LEAD, DOCS, BUILD, REVIEW, OPS (table: `docs/process/ROLES.md`).
-Session names come from config `team.roles`. Commands as in `solo.md` (`python .workflow/scripts/flow.py ...`), with
-`--as <ROLE>` instead of SOLO.
+Use only when config `mode` is `multi` (old value `team`). Sessions have no roles (skill `tasks`), but the card scripts
+keep their role labels LEAD, DOCS, BUILD, REVIEW, OPS: each command names, with `--as <ROLE>`, the step a session is
+taking on this card. LEAD is the session coordinating the card. Commands as in `solo.md`
+(`python .workflow/scripts/flow.py ...`), with `--as <ROLE>` instead of SOLO. A card may belong to a task
+(`task new ... --card <card>`); its `gate.json` is then the receipt of `task done --check`.
 
 | Step | Who | Command or work |
 |---|---|---|
@@ -18,4 +20,4 @@ Session names come from config `team.roles`. Commands as in `solo.md` (`python .
 
 One open ticket per card (`SENT`, `ACCEPTED`, `ON-HOLD`, `TAKEN-OVER`). Only the receiver may accept, finish, hold or take
 over; a ticket file is never overwritten. The release approval line and protected-path lines are typed in the lead session.
-`steplog` records step timing (see `q-flow:team`). The scripts report `OUTDATED` when files changed after the freeze.
+`flow.py steplog` records step timing. The scripts report `OUTDATED` when files changed after the freeze.

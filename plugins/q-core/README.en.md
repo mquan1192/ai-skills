@@ -2,7 +2,7 @@
 
 # ⚙️ q-core: the base plugin of Q Kit, one router that names the right command for every plugin
 
-Version 3.1.0 · Apache License 2.0 · The base plugin of the Q Kit set (new in 3.0.0). Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.0.0 · Apache License 2.0 · The base plugin of the Q Kit set (new in 3.0.0). Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
@@ -17,7 +17,7 @@ Version 3.1.0 · Apache License 2.0 · The base plugin of the Q Kit set (new in 
 
 | Skill | Try | You get |
 |---|---|---|
-| 📋 `help` | `/q-core:help` | `Q Kit (qkit): 11 plugin(s)`, then each plugin and skill, `[typed]` = typed only |
+| 📋 `help` | `/q-core:help` | `Q Kit (qkit): 13 plugin(s)`, then each plugin and skill, `[typed]` = typed only |
 | 📡 `status` | `/q-core:status` | Router, plugins on, reminder switches, selftest result |
 | 🩺 `doctor` | `/q-core:doctor` | Read-only check; each `WARN` with its fix command; last line `doctor: OK` |
 | 🧰 `setup` | `/q-core:setup` | Install plan step by step with the commands; writes nothing |

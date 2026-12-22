@@ -7,7 +7,7 @@
     "exempt": [{"folder": "q-motion/skills/gsap/references/gsap-skills/", "max_depth": 2, "reason": "MIT documentation of the GSAP skills, kept as published (one folder per topic) and read only when needed; per-file size and table-of-contents limits do not apply (3.0.0)"}]},
   "path": {"max_bytes": 24576},
   "always_on_all": {"max_description_chars": 5000, "max_rule_chars": 1600, "counts": "model-invoked skills only", "reason": "3.0.0: eleven plugins; owner approval 2026-12-14 raised the all-plugin limit from 4000 to 5000; the per-plugin limit 1800 is unchanged"},
-  "size": {"max_plugins": 12, "max_skills": 50, "reason": "3.0.0 merges Q Kit into one set of plugins (owner approval 2026-12-14); the always-on description limit is set in always_on_all"},
+  "size": {"max_plugins": 14, "max_skills": 70, "reason": "4.0.0 adds q-lang and q-stack (owner decision 2026-12-18: 14 plugins, 70 skills); the always-on description limit is set in always_on_all"},
   "paths": {
     "q-design": [
       {"name": "web design", "files": ["skills/web/SKILL.md", "skills/web/references/project-design-contract.md", "skills/web/references/design-philosophy.md", "skills/web/references/implementation-workflow.md"]},

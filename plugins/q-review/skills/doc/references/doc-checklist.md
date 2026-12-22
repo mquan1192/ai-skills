@@ -75,3 +75,9 @@ Used in step 4 of `SKILL.md`. Go through every viewpoint that applies to the doc
 - No internal host, path, ticket number or name in a document that goes outside the team, unless the project rules allow it.
 - A document that quotes a third party names the source and respects its licence.
 - When data the policy forbids is found: stop, report the location only (never the value), and wait.
+
+## Checked against the source (4.0.0)
+
+- Values a script or tool generated (counts, sizes, IDs, tables): 3 samples of each kind (all when fewer) recomputed or found in the source, listed under "Tools run"; one mismatch → FACT, then check the whole kind.
+- A sentence on how a program or machine behaves cites the proof, `page:line` or `file:line`; none → finding.
+- A language or style finding holds the replacement sentence in quotes, ready to paste.

@@ -47,6 +47,7 @@ Waiver: `<meta name="report-check-waive" content="H15: wide matrix needs a dense
 | P05 | 1 / 3 | Font not embedded / standard font used | Print from the browser path |
 | P06 | 3 | Not tagged | Print from the browser path |
 | P07 | 1 | Missing glyphs (empty boxes) | Use a font stack with the script's characters |
+| P08 | 1 | Text starts outside its page or its clip box: it overflowed and was cut (measured on the PDF) | Shorten the text or make the box larger, print again |
 
 ## Reader checks (the script cannot see these)
 

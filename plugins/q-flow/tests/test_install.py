@@ -1,5 +1,5 @@
 """test_install.py - setup/install.py on the shared installer core: dry run, plugin and folder installs, solo and
-team skills, team config keys only in team mode, turn log, AGENTS.md, init data never overwritten, config merge with
+multi mode (no team / lead skills, schema 3 config without team keys; 4.0.0), turn log, AGENTS.md, init data never overwritten, config merge with
 old keys, MANIFEST check, CLAUDE.md block, old install record, uninstall (state removed, user config kept) and
 rollback.
 
@@ -18,6 +18,23 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from flowtest import SAMPLE_CONFIG, need_lib, plugin_copy, rehash, write_file  # noqa: E402
 
 BEGIN = "<!-- BEGIN qkit:q-flow -->"
+
+
+_CONFIG = {"old": None, "dir": ""}
+
+
+def setUpModule():
+    """The installers read which plugins the user has on; the tests must not see the settings of this machine."""
+    _CONFIG["old"], _CONFIG["dir"] = os.environ.get("CLAUDE_CONFIG_DIR"), tempfile.mkdtemp(prefix="flowtest-no-config-")
+    os.environ["CLAUDE_CONFIG_DIR"] = _CONFIG["dir"]
+
+
+def tearDownModule():
+    if _CONFIG["old"] is None:
+        os.environ.pop("CLAUDE_CONFIG_DIR", None)
+    else:
+        os.environ["CLAUDE_CONFIG_DIR"] = _CONFIG["old"]
+    shutil.rmtree(_CONFIG["dir"], ignore_errors=True)
 
 
 def files_under(folder):
@@ -98,7 +115,7 @@ class Installer(unittest.TestCase):
         self.assertIn("flow-card", claude)
         self.assertNotIn("AGENTS.md", claude)
         cfg = self.read_json(".workflow/workflow.config.json")
-        self.assertEqual((cfg["schema"], cfg["mode"], cfg["language"]), (2, "solo", "en"))
+        self.assertEqual((cfg["schema"], cfg["mode"], cfg["language"]), (3, "solo", "en"))
         self.assertIs(cfg["turnlog"]["enabled"], False)
         self.assertEqual(cfg["paths"]["scripts"], ".workflow/scripts")
         code, out = self.run_install("--apply")
@@ -112,13 +129,14 @@ class Installer(unittest.TestCase):
         self.assertFalse(any(p.startswith(".workflow/scripts/") for p in left), left)
         self.assertNotIn(BEGIN, self.read("CLAUDE.md") if os.path.isfile(self.path("CLAUDE.md")) else "")
 
-    def test_folder_solo_has_no_team_skills(self):
+    def test_folder_solo_has_no_multi_skills(self):
         code, out = self.run_install("--folder", "--apply")
         self.assertEqual(code, 0, out)
         have = files_under(self.target)
         self.assertIn(".claude/skills/flow-card/SKILL.md", have)
-        self.assertFalse(any(p.startswith((".claude/skills/flow-team/", ".claude/skills/flow-lead/")) for p in have),
-                         "team skills are copied only in team mode")
+        self.assertFalse(any(p.startswith((".claude/skills/flow-tasks/", ".claude/skills/flow-team/",
+                                           ".claude/skills/flow-lead/")) for p in have),
+                         "the tasks skill is copied only in multi mode")
         for rel in (".workflow/hooks/flow_context.py", ".workflow/hooks/flow_common.py", ".workflow/hooks/run-hook.sh",
                     ".workflow/hooks/lib/aiskills/config.py", ".workflow/hooks/i18n/en.json"):
             self.assertIn(rel, have)
@@ -132,12 +150,24 @@ class Installer(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertFalse(os.path.exists(self.path(".claude/skills/flow-card")))
 
-    def test_folder_team_has_team_skills(self):
+    def test_folder_multi_copies_tasks_skill(self):
+        # 4.0.0: multi mode copies the tasks skill (/flow-tasks); the team / lead skills are gone;
+        # "--mode team" is the old name of multi
         code, out = self.run_install("--folder", "--mode", "team", "--apply")
         self.assertEqual(code, 0, out)
-        for name in ("flow-card", "flow-team", "flow-lead"):
-            self.assertTrue(os.path.isfile(self.path(".claude/skills/%s/SKILL.md" % name)), name)
-        self.assertEqual(self.read_json(".workflow/workflow.config.json")["mode"], "team")
+        self.assertTrue(os.path.isfile(self.path(".claude/skills/flow-card/SKILL.md")))
+        for name in ("flow-team", "flow-lead"):
+            self.assertFalse(os.path.exists(self.path(".claude/skills/%s" % name)), name)
+        tasks = self.path(".claude/skills/flow-tasks/SKILL.md")
+        self.assertTrue(os.path.isfile(tasks))
+        for rel in ("protocol.md", "coordination.md", "api-managed-agents.md"):
+            self.assertTrue(os.path.isfile(self.path(".claude/skills/flow-tasks/references/" + rel)), rel)
+        with open(tasks, encoding="utf-8") as handle:
+            self.assertRegex(handle.read(), r"(?m)^name: flow-tasks\s*$")
+        self.assertEqual(self.read_json(".workflow/workflow.config.json")["mode"], "multi")
+        code, out = self.run_install("--no-folder", "--apply")
+        self.assertEqual(code, 0, out)
+        self.assertFalse(os.path.exists(self.path(".claude/skills/flow-tasks")), "removed with the folder install")
 
     def test_turnlog_hooks_run_and_are_kept(self):
         code, out = self.run_install("--turnlog", "--apply")
@@ -185,19 +215,23 @@ class Installer(unittest.TestCase):
         self.assertNotIn("team", cfg, "team keys are added only in team mode")
         self.assertIn("Nothing to do", self.run_install()[1])
 
-    def test_team_config_has_team_roles(self):
-        code, out = self.run_install("--mode", "team", "--apply")
+    def test_multi_config_has_no_team_keys_and_roles_move(self):
+        code, out = self.run_install("--mode", "multi", "--apply")
         self.assertEqual(code, 0, out)
         cfg = self.read_json(".workflow/workflow.config.json")
-        self.assertEqual(cfg["mode"], "team")
-        self.assertTrue(cfg["team"]["roles"], "team mode merges config/workflow.config.team.json")
-        self.assertIn("session_map_file", cfg["team"])
-        cfg["team"]["roles"] = {"LEAD": {"session_title": "SAMPLE-USER lead"}}
+        self.assertEqual((cfg["schema"], cfg["mode"]), (3, "multi"))
+        self.assertNotIn("team", cfg, "schema 3 has no team keys")
+        cfg["schema"], cfg["mode"] = 2, "team"                     # back to a 3.1.0 style config
+        cfg["team"] = {"roles": {"LEAD": {"session_title": "SAMPLE-USER lead", "writes": ["lead/"]}}}
         self.write(".workflow/workflow.config.json", json.dumps(cfg, indent=2) + "\n")
-        code, out = self.run_install("--apply")                    # mode team kept from the project config
+        code, out = self.run_install("--apply")                    # mode team (= multi) kept from the project config
         self.assertEqual(code, 0, out)
-        self.assertEqual(self.read_json(".workflow/workflow.config.json")["team"]["roles"],
-                         {"LEAD": {"session_title": "SAMPLE-USER lead"}}, "the user's roles are never overwritten")
+        cfg = self.read_json(".workflow/workflow.config.json")
+        self.assertEqual((cfg["schema"], cfg["mode"]), (3, "multi"))
+        self.assertNotIn("team", cfg)
+        self.assertEqual(cfg["write_set_templates"], {"lead": ["lead/"]}, "the user's write sets are kept")
+        self.assertIn("dropped team.roles.LEAD.session_title", out)
+        self.assertIn("Nothing to do", self.run_install()[1])
 
     def test_uninstall_removes_hook_state_keeps_config(self):
         code, out = self.run_install("--folder", "--apply")
@@ -287,7 +321,7 @@ class Installer(unittest.TestCase):
         merged = self.read_json(".workflow/workflow.config.json")
         self.assertEqual(merged["context"]["warn_tokens"], 4242, "the user's values are kept")
         self.assertEqual(merged["gate"]["tests"], [{"name": "unit", "run": "SAMPLE-run"}])
-        self.assertEqual(merged["mode"], "team")
+        self.assertEqual(merged["mode"], "multi", "team = old name of multi")
         self.assertIn("integrations", merged)
         self.assertIn("Nothing to do", self.run_install("--mode", "team")[1])
 
@@ -304,22 +338,77 @@ class Installer(unittest.TestCase):
         self.assertEqual(len(backups), 1)
         self.assertTrue(os.path.isfile(self.path(".workflow/backup/%s/files/.workflow/workflow.config.json" % backups[0])))
         cfg = self.read_json(".workflow/workflow.config.json")
-        self.assertEqual(cfg["schema"], 2)
-        self.assertEqual(cfg["mode"], "team", "the old bundle was for teams")
+        self.assertEqual(cfg["schema"], 3)
+        self.assertEqual(cfg["mode"], "multi", "the old bundle was for teams")
         self.assertEqual(cfg["approver"], "SAMPLE-APPROVER")
         self.assertNotIn("owner_name", cfg)
         self.assertEqual(cfg["integrations"]["writing_style_skill"], "writing-style")
-        self.assertEqual(cfg["team"]["roles"], {"LEAD": {"session_title": "SAMPLE"}}, "roles are never completed")
-        self.assertEqual(cfg["team"]["report"]["batch_minute"], 30)
+        self.assertNotIn("team", cfg, "schema 1 team keys go 1 -> 2 -> 3; the dropped ones leave no trace")
         self.assertNotIn("roles", cfg)
-        steplog = cfg["team"]["steplog"] if "steplog" in cfg.get("team", {}) else cfg["steplog"]
-        self.assertEqual(steplog["purge_days"], 90)
-        self.assertFalse("steplog" in cfg and "steplog" in cfg["team"], "one place only")
+        self.assertEqual(cfg["steplog"]["purge_days"], 90)
         self.assertEqual(cfg["paths"]["scripts"], ".workflow/scripts")
         self.assertEqual(cfg["paths"]["process_log"], "process-log")
         self.assertIn(".workflow/scripts/", cfg["protected_paths"])
-        for word in ("approval_name", "writing_style_skill", "team.roles", "team.report", "paths.scripts", "schema 1"):
+        for word in ("approval_name", "writing_style_skill", "team.roles", "team.report", "paths.scripts", "schema 1",
+                     "dropped team.roles.LEAD.session_title", "dropped team.report.batch_minute"):
             self.assertIn(word, out)
+
+    def test_model_table_copied_to_tiers_table(self):
+        code, out = self.run_install("--apply")
+        self.assertEqual(code, 0, out)
+        with open(os.path.join(self.plugin, "config", "models.json"), "rb") as handle:
+            shipped = handle.read()
+        with open(self.path(".workflow/models.json"), "rb") as handle:
+            self.assertEqual(handle.read(), shipped, "the release's model table, byte for byte")
+        self.assertEqual(self.read_json(".workflow/workflow.config.json")["tiers"]["table"], ".workflow/models.json")
+        self.assertIn("Nothing to do", self.run_install("--apply")[1])
+        cfg = self.read_json(".workflow/workflow.config.json")
+        cfg["tiers"]["table"] = "docs/SAMPLE-models.json"
+        self.write(".workflow/workflow.config.json", json.dumps(cfg, indent=2) + "\n")
+        code, out = self.run_install("--apply")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(os.path.isfile(self.path("docs/SAMPLE-models.json")), "tiers.table is followed")
+        self.assertFalse(os.path.exists(self.path(".workflow/models.json")), "the old place is removed")
+        code, out = self.run_install("--uninstall", "--apply")
+        self.assertEqual(code, 0, out)
+        self.assertFalse(os.path.exists(self.path("docs/SAMPLE-models.json")), "package file, removed on uninstall")
+
+    def test_price_table_and_agent_template_copied(self):
+        code, out = self.run_install("--apply")
+        self.assertEqual(code, 0, out)
+        for shipped, dest in (("config/prices.json", ".workflow/prices.json"),
+                              ("templates/agents/agent.example.json", ".workflow/agents/agent.json")):
+            with open(os.path.join(self.plugin, *shipped.split("/")), "rb") as handle:
+                data = handle.read()
+            with open(self.path(dest), "rb") as handle:
+                self.assertEqual(handle.read(), data, "%s byte for byte" % dest)
+        self.assertIn("Nothing to do", self.run_install("--apply")[1])
+        # the project edits its agent: a later run keeps the edit (the new file waits in .workflow/pending/)
+        edited = '{"_note": "SAMPLE edited agent"}\n'
+        self.write(".workflow/agents/agent.json", edited)
+        plugin = self.own_copy()
+        path = os.path.join(plugin, "templates", "agents", "agent.example.json")
+        with open(path, "a", encoding="utf-8", newline="\n") as handle:
+            handle.write("\n")
+        rehash(plugin)
+        code, out = self.run_install("--apply", plugin=plugin)
+        self.assertEqual(code, 0, out)
+        with open(self.path(".workflow/agents/agent.json"), encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), edited, "the user's edit is kept")
+        self.assertIn("keep your edited file: .workflow/agents/agent.json", out)
+        pending = [n for _b, _d, names in os.walk(self.path(".workflow/pending")) for n in names]
+        self.assertIn("agent.json", pending, "the new template waits in .workflow/pending/")
+        code, out = self.run_install("--uninstall", "--apply", plugin=plugin)
+        self.assertEqual(code, 0, out)
+        self.assertFalse(os.path.exists(self.path(".workflow/prices.json")), "package file, removed on uninstall")
+
+    def test_model_table_outside_the_project_is_refused(self):
+        cfg = dict(SAMPLE_CONFIG, tiers={"table": "../SAMPLE-outside/models.json"})
+        self.write(".workflow/workflow.config.json", json.dumps(cfg))
+        code, out = self.run_install("--apply")
+        self.assertEqual(code, 2, out)
+        self.assertIn("tiers.table", out)
+        self.assertFalse(os.path.exists(os.path.join(os.path.dirname(self.target), "SAMPLE-outside")))
 
     # ---- safety
 
@@ -414,7 +503,7 @@ class Installer(unittest.TestCase):
         self.assertEqual(code, 0, out)
         text = self.read("CLAUDE.md")
         self.assertIn("PART-NN", text)
-        self.assertIn("QUEUE_<ROLE>.md", text)
+        self.assertIn("claim token", text)
         self.assertNotIn("the card or task being worked on", text)
 
     def test_folder_install_registers_clearguard_silent_by_default(self):
@@ -510,6 +599,82 @@ class Installer(unittest.TestCase):
         code, out = self.run_install(language="vi")
         self.assertEqual(code, 0, out)
         self.assertIn("Gói flow", out)
+
+
+class RouterHooks(unittest.TestCase):
+    """R3 (4.0.0): --folder leaves out flow_context.py when the q-core plugin is on (enabledPlugins, the nearest scope
+    that names it decides); the clear guard stays. Without q-core it is written as before. Red proof:
+    red_proof.py r3-context-with-core."""
+
+    @classmethod
+    def setUpClass(cls):
+        need_lib()
+        cls._plugin_tmp = tempfile.mkdtemp(prefix="flowtest-sample-plugin-")
+        cls.plugin = plugin_copy(cls._plugin_tmp)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls._plugin_tmp, ignore_errors=True)
+
+    def setUp(self):
+        self.target = tempfile.mkdtemp(prefix="flowtest-sample-project-")
+        self.home = tempfile.mkdtemp(prefix="flowtest-sample-home-")
+
+    def tearDown(self):
+        shutil.rmtree(self.target, ignore_errors=True)
+        shutil.rmtree(self.home, ignore_errors=True)
+
+    def settings(self, folder, name, on):
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, name), "w", encoding="utf-8") as handle:
+            json.dump({"enabledPlugins": {"q-core@qkit": on}}, handle)
+
+    def run_install(self, *args):
+        cmd = [sys.executable, "-I", "-B", os.path.join(self.plugin, "setup", "install.py"), "--target", self.target,
+               "--language", "en", "--env", "local"] + list(args)
+        proc = subprocess.run(cmd, capture_output=True, timeout=120, env=dict(os.environ, CLAUDE_CONFIG_DIR=self.home))
+        return proc.returncode, proc.stdout.decode("utf-8", "replace") + proc.stderr.decode("utf-8", "replace")
+
+    def hooks(self):
+        with open(os.path.join(self.target, ".claude", "settings.json"), encoding="utf-8") as handle:
+            return json.load(handle).get("hooks") or {}
+
+    def test_core_on_leaves_out_context_hook(self):
+        self.settings(self.home, "settings.json", True)
+        code, out = self.run_install("--folder", "--apply")
+        self.assertEqual(code, 0, out)
+        hooks = self.hooks()
+        self.assertEqual(set(hooks), {"PreToolUse"})
+        self.assertIn("flow_clearguard.py", json.dumps(hooks["PreToolUse"]))
+        self.assertNotIn("flow_context.py", json.dumps(hooks))
+
+    def test_without_core_context_hook_is_written(self):
+        code, out = self.run_install("--folder", "--apply")
+        self.assertEqual(code, 0, out)
+        self.assertIn("flow_context.py", json.dumps(self.hooks().get("UserPromptSubmit")))
+
+    def test_project_false_beats_user_true(self):
+        self.settings(self.home, "settings.json", True)
+        self.settings(os.path.join(self.target, ".claude"), "settings.json", False)
+        code, out = self.run_install("--folder", "--apply")
+        self.assertEqual(code, 0, out)
+        self.assertIn("flow_context.py", json.dumps(self.hooks().get("UserPromptSubmit")))
+
+    def test_core_turned_on_later_removes_the_entry(self):
+        code, out = self.run_install("--folder", "--apply")
+        self.assertEqual(code, 0, out)
+        self.settings(os.path.join(self.target, ".claude"), "settings.local.json", True)
+        code, out = self.run_install("--apply")
+        self.assertEqual(code, 0, out)
+        hooks = self.hooks()
+        self.assertNotIn("flow_context.py", json.dumps(hooks))
+        self.assertIn("flow_clearguard.py", json.dumps(hooks))
+
+    def test_turnlog_keeps_its_prompt_hook_with_core(self):
+        self.settings(self.home, "settings.json", True)
+        code, out = self.run_install("--folder", "--turnlog", "--apply")
+        self.assertEqual(code, 0, out)
+        self.assertIn("flow_turnlog.py", json.dumps(self.hooks().get("UserPromptSubmit")))
 
 
 if __name__ == "__main__":

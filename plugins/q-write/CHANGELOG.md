@@ -2,6 +2,14 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.0.0] - 2026-12-18
+
+### Changed
+- Bundle version 4.0.0. Skills unchanged.
+- The `q-core` router now reads `.writing-style/style.config.json` (K-9) and reminds once per write (K-7).
+- `hooks/hooks.json`: the `SessionStart` command `--register` is gone; the `q-core` router reads the enabled plugins itself.
+- Shared copies (`lib/aiskills/`): router reads the enabled plugins itself (no `--register` at session start), reminders 6 and 7 come once per write or edit (K-7), the project's `.writing-style/style.config.json` is read (K-9), 9 new doctor groups.
+
 ## [3.1.0] - 2026-12-16
 
 ### Added

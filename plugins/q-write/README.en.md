@@ -2,7 +2,7 @@
 
 # ✍️ q-write: write, translate and check Vietnamese, English and Japanese text, with the facts kept
 
-Version 3.1.0 · Apache License 2.0 · One of the plugins of Q Kit; it needs no other plugin. Overview of the whole set: [root README](../../README.md) (in the zip: the README next to the zip files).
+Version 4.0.0 · Apache License 2.0 · One of the plugins of Q Kit; it needs no other plugin. Overview of the whole set: [root README](../../README.md) (in the zip: the README next to the zip files).
 
 ## 🪪 Plugin card
 

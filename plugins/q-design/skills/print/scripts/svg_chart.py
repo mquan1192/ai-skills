@@ -274,10 +274,26 @@ def polyline(points, stroke, dash):
         stroke, extra, " ".join("%.2f,%.2f" % p for p in points))
 
 
+class ArgParser(argparse.ArgumentParser):
+    """argparse that names every missing or wrong parameter on stdout as well as stderr, then exits 2 (4.0.0, L4:
+    a caller that reads only stdout still sees which parameter is missing)."""
+
+    def error(self, message):
+        if "required:" in message:
+            text = "%s: missing parameter(s): %s" % (self.prog, message.split("required:", 1)[1].strip())
+        else:
+            text = "%s: %s" % (self.prog, message)
+        text += "; usage: %s (--help for all)" % " ".join(self.format_usage().split()[1:])
+        sys.stdout.write(text + "\n")
+        sys.stdout.flush()
+        sys.stderr.write(text + "\n")
+        sys.exit(2)
+
+
 def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description="Static SVG chart for a printed report, from a CSV file.")
+    parser = ArgParser(description="Static SVG chart for a printed report, from a CSV file.")
     parser.add_argument("--data", required=True)
     parser.add_argument("--type", required=True, choices=["bar", "line", "stacked"])
     parser.add_argument("--x", required=True)
