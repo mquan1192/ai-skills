@@ -48,15 +48,15 @@ const INSTALL_KEYS: [&str; 4] = ["preinstall", "install", "postinstall", "prepar
 /// `(label, pattern)`.
 static SECRETS: [(&str, StaticRe); 7] = [
     ("private key", StaticRe::new(r"-----BEGIN (RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----", 0)),
-    ("AWS access key id", StaticRe::new(r"\bAKIA[0-9A-Z]{16}\b", 0)),
-    ("GitHub token", StaticRe::new(r"\bgh[pousr]_[A-Za-z0-9]{36,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}", 0)),
-    ("API key (sk-)", StaticRe::new(r"\bsk-[A-Za-z0-9_-]{20,}", 0)),
-    ("Slack token", StaticRe::new(r"\bxox[baprs]-[A-Za-z0-9-]{10,}", 0)),
-    ("Google API key", StaticRe::new(r"\bAIza[0-9A-Za-z_-]{35}\b", 0)),
-    ("JSON web token", StaticRe::new(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}", 0)),
+    ("AWS access key id", StaticRe::new(concat!(edge!(), r"AKIA[0-9A-Z]{16}", end!()), 0)),
+    ("GitHub token", StaticRe::new(concat!(edge!(), r"gh[pousr]_[A-Za-z0-9]{36,}", end!(), r"|", edge!(), r"github_pat_[A-Za-z0-9_]{20,}"), 0)),
+    ("API key (sk-)", StaticRe::new(concat!(edge!(), r"sk-[A-Za-z0-9_-]{20,}"), 0)),
+    ("Slack token", StaticRe::new(concat!(edge!(), r"xox[baprs]-[A-Za-z0-9-]{10,}"), 0)),
+    ("Google API key", StaticRe::new(concat!(edge!(), r"AIza[0-9A-Za-z_-]{35}", end!()), 0)),
+    ("JSON web token", StaticRe::new(concat!(edge!(), r"eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"), 0)),
 ];
 static ASSIGNED: StaticRe = StaticRe::new(
-    r#"\b(password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token)\b\s*[:=]\s*["']([^"'\s]{8,})["']"#,
+    concat!(edge!(), r#"(password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token)\b\s*[:=]\s*["']([^"'\s]{8,})["']"#),
     flags::I,
 );
 static PLACEHOLDER_VALUE: StaticRe =
@@ -491,6 +491,11 @@ impl Report {
     }
 }
 
+/// The match may begin with the character before the key (a line feed, a Japanese letter): skip it.
+fn key_start(body: &str, start: usize) -> usize {
+    start + body.get(start..).and_then(|t| t.chars().next()).filter(|c| !c.is_ascii_alphanumeric()).map_or(0, char::len_utf8)
+}
+
 fn line_of(body: &str, byte: usize) -> usize {
     body.get(..byte).map_or(1, |s| s.matches('\n').count() + 1)
 }
@@ -537,14 +542,14 @@ fn scan_file(rep: &mut Report, rel: &str, data: &[u8], truncated: bool) -> Resul
     for (label, rx) in &SECRETS {
         if let Some(m) = re(rx)?.search(body) {
             let what = format!("looks like a secret ({label}); value not shown");
-            rep.add("C1", "HIGH", rel, &what, line_of(body, m.start()), "");
+            rep.add("C1", "HIGH", rel, &what, line_of(body, key_start(body, m.start())), "");
         }
     }
     let placeholder = re(&PLACEHOLDER_VALUE)?;
     for m in re(&ASSIGNED)?.find_iter(body) {
         if !placeholder.is_match(m.group_str(2)) {
             let what = format!("assigned secret ({}); value not shown", m.group_str(1).to_lowercase());
-            rep.add("C1", "HIGH", rel, &what, line_of(body, m.start()), "");
+            rep.add("C1", "HIGH", rel, &what, line_of(body, key_start(body, m.start())), "");
             break;
         }
     }

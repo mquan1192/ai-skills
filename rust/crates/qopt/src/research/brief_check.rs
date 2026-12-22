@@ -37,13 +37,13 @@ re_static!(
     I
 );
 re_static!(S_PRIVATE_KEY, r"-----BEGIN [A-Z ]*PRIVATE KEY-----");
-re_static!(S_CLOUD_KEY, r"\bAKIA[0-9A-Z]{16}\b");
-re_static!(S_TOKEN, r"\b(?:ghp|gho|ghs|xox[bap])[_-][A-Za-z0-9-]{20,}");
-re_static!(S_GITHUB_PAT, r"\bgithub_pat_[A-Za-z0-9_]{20,}");
-re_static!(S_API_KEY, r"\bsk-[A-Za-z0-9_-]{20,}");
+re_static!(S_CLOUD_KEY, concat!(edge!(), r"AKIA[0-9A-Z]{16}", end!()));
+re_static!(S_TOKEN, concat!(edge!(), r"(?:ghp|gho|ghs|xox[bap])[_-][A-Za-z0-9-]{20,}"));
+re_static!(S_GITHUB_PAT, concat!(edge!(), r"github_pat_[A-Za-z0-9_]{20,}"));
+re_static!(S_API_KEY, concat!(edge!(), r"sk-[A-Za-z0-9_-]{20,}"));
 re_static!(
     S_PASSWORD,
-    r#"(?i)\b(?:password|passwd|secret|api[_-]?key|token)\s*[:=]\s*["']?(?!\[MASKED\]|<|\*|x{3,}|your|example|changeme)[^\s"']{8,}"#
+    concat!(r#"(?i)"#, edge!(), r#"(?:password|passwd|secret|api[_-]?key|token)\s*[:=]\s*["']?(?!\[MASKED\]|<|\*|x{3,}|your|example|changeme)[^\s"']{8,}"#)
 );
 
 /// Every pattern of this module, for the `force_all` test (R-3).

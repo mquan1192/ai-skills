@@ -66,13 +66,13 @@ re_static!(
 );
 re_static!(IGNORE_RX, r"lint-ignore:\s*(QL\d+)");
 re_static!(SECRET_KEY, r"-----BEGIN (RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----");
-re_static!(SECRET_AKIA, r"\bAKIA[0-9A-Z]{16}\b");
-re_static!(SECRET_GH, r"\bgh[pousr]_[A-Za-z0-9]{36,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}");
-re_static!(SECRET_SK, r"\bsk-[A-Za-z0-9_-]{20,}");
-re_static!(SECRET_XOX, r"\bxox[baprs]-[A-Za-z0-9-]{10,}");
+re_static!(SECRET_AKIA, concat!(edge!(), r"AKIA[0-9A-Z]{16}", end!()));
+re_static!(SECRET_GH, concat!(edge!(), r"gh[pousr]_[A-Za-z0-9]{36,}", end!(), r"|", edge!(), r"github_pat_[A-Za-z0-9_]{20,}"));
+re_static!(SECRET_SK, concat!(edge!(), r"sk-[A-Za-z0-9_-]{20,}"));
+re_static!(SECRET_XOX, concat!(edge!(), r"xox[baprs]-[A-Za-z0-9-]{10,}"));
 re_static!(
     SECRET_ASSIGNED,
-    r#"\b(password|passwd|secret|api[_-]?key|token)\b\s*[:=]\s*["'][^"'\s]{8,}["']"#,
+    concat!(edge!(), r#"(password|passwd|secret|api[_-]?key|token)\b\s*[:=]\s*["'][^"'\s]{8,}["']"#),
     flags::I
 );
 re_static!(PATH_RX, r#"[A-Za-z]:\\Users\\[^\\\s"']+|/hom[e]/[a-z][\w.-]*/|/Use[r]s/[A-Za-z][\w.-]*/"#);

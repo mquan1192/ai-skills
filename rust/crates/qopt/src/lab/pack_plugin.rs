@@ -24,10 +24,10 @@ const TEXT_EXT: [&str; 14] = [
 re_static!(NAME_RX, r"^[a-z0-9]+(-[a-z0-9]+)*$", qlib::re::flags::PY_DOLLAR); // T-2
 re_static!(SEMVER, r"^\d+\.\d+\.\d+([-+][\w.]+)?$", qlib::re::flags::PY_DOLLAR); // T-2
 re_static!(SECRET_KEY, r"-----BEGIN (RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----");
-re_static!(SECRET_AKIA, r"\bAKIA[0-9A-Z]{16}\b");
-re_static!(SECRET_GH, r"\bgh[pousr]_[A-Za-z0-9]{36,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}");
-re_static!(SECRET_SK, r"\bsk-[A-Za-z0-9_-]{20,}");
-re_static!(SECRET_XOX, r"\bxox[baprs]-[A-Za-z0-9-]{10,}");
+re_static!(SECRET_AKIA, concat!(edge!(), r"AKIA[0-9A-Z]{16}", end!()));
+re_static!(SECRET_GH, concat!(edge!(), r"gh[pousr]_[A-Za-z0-9]{36,}", end!(), r"|", edge!(), r"github_pat_[A-Za-z0-9_]{20,}"));
+re_static!(SECRET_SK, concat!(edge!(), r"sk-[A-Za-z0-9_-]{20,}"));
+re_static!(SECRET_XOX, concat!(edge!(), r"xox[baprs]-[A-Za-z0-9-]{10,}"));
 
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
