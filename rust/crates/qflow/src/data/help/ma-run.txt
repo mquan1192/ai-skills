@@ -1,0 +1,21 @@
+usage: q flow ma-run plan <ID> [--agent FILE] [--root DIR]
+       q flow ma-run estimate <ID> [--hours H] [--turns N] [--output-per-turn N] [--prices FILE] [--root DIR]
+       q flow ma-run run <ID> --approved-usd USD [--agent FILE] [--poll-seconds S] [--root DIR]
+
+Run one task of the task protocol as one Claude Managed Agents session (beta API).
+
+plan      builds every request from TASK.json and the agent template; no network.
+estimate  cost table for that plan, an upper bound; no network.
+run       the only command that uses the network (through the system curl). It costs money, so it is refused unless:
+            1. api.enabled is true in the config;
+            2. the variable named by api.key_env is set (its value is never printed, logged or written);
+            3. --approved-usd is at least the estimate total, and the estimate fits the plan the files give now;
+            4. sessions and session hours stay inside api.max_sessions and api.max_session_hours.
+
+options:
+  --agent FILE   agent template (default: .workflow/agents/agent.json, else the built-in one)
+  --prices FILE  price table (default: .workflow/prices.json, else the built-in one)
+  --root DIR     project root (default: the current folder upward)
+
+Files: <process_log>/agents/<ID>.plan.json, <ID>.estimate.json, <ID>.run.json, ma_run.log.
+Exit code 0 done, 1 refused or error, 3 the session stopped and needs a person.

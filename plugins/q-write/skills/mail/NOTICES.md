@@ -1,6 +1,6 @@
-# Notices — writing-style: mail
+# Notices: q-write, skill mail
 
-The skill is part of the plugin `writing-style` (Apache License 2.0).
+The skill is part of the plugin `q-write` (Apache License 2.0).
 
 | Skill file | Adapted from | Licence | What was changed |
 |---|---|---|---|

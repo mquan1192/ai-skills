@@ -1,6 +1,6 @@
 # English work mails and chat messages
 
-The core rules of the writing-style skill and `style-guide-ja-en.md` and `ng-vocab-en.md` of the check skill still apply.
+The core rules of the `edit` skill, its `references/style-guide-ja-en.md` and `references/ng-vocab-en.md` still apply.
 
 ## 1. Mail frame
 

@@ -36,13 +36,13 @@
     {
       "name": "q-review",
       "source": "./plugins/q-review",
-      "description": "Review chỉ đọc; design: tài liệu thiết kế đầy đủ, nhất quán, truy vết yêu cầu - thiết kế - code; code: thay đổi code theo quy tắc dự án và yêu cầu card / ticket; báo cáo lỗi có mức độ. | Read-only review; design: design documents for completeness, consistency, traceability from requirement to code; code: code changes against project rules and card / ticket requirements; findings with severity.",
+      "description": "Review chỉ đọc; design: tài liệu thiết kế đầy đủ, nhất quán, truy vết yêu cầu - thiết kế - code; code: thay đổi code theo quy tắc dự án và yêu cầu card / ticket; doc: báo cáo, biên bản, đề xuất, hướng dẫn, slide; gõ tay: independent (review code trong ngữ cảnh riêng), security (mô hình mối nguy, checklist yêu cầu bảo mật); báo cáo lỗi có mức độ. | Read-only review; design: design documents for completeness, consistency, traceability from requirement to code; code: code changes against project rules and card / ticket requirements; doc: reports, minutes, proposals, guides, slides; typed only: independent (code review in a separate context), security (threat model, security requirement checklist); findings with severity.",
       "category": "development"
     },
     {
       "name": "q-code",
       "source": "./plugins/q-code",
-      "description": "Kỷ luật khi làm code: gỡ lỗi, thay đổi nhỏ có bằng chứng, dựng script cho việc lặp. | Coding discipline: debugging, small changes with evidence, scripts for repeated tasks.",
+      "description": "Làm việc với code: gỡ lỗi có bằng chứng, sửa nhỏ có kiểm, đo hiệu năng, luật Rust, Go, C++, chuyển ngôn ngữ, script cho việc lặp lại. | Working on code: debugging with evidence, small checked changes, performance, rules for Rust, Go and C++, porting, scripts for repeated tasks.",
       "category": "development"
     },
     {

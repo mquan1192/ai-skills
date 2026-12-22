@@ -1,23 +1,50 @@
 Tiếng Việt · [English](details.en.md)
 
-# code: script đi kèm và quy tắc từng skill
+# q-code: lệnh kiểm, quy tắc từng skill, ca chấm
 
 Trang chi tiết của [README gói](../README.md).
 
-## Script đi kèm
+## Lệnh đi kèm
 
-Cả ba script chỉ dùng thư viện chuẩn Python, không dùng mạng. Dòng đầu của kết quả là dòng tóm tắt; muốn xem thêm thì chạy đúng lệnh mà script in ra. Mã thoát: 0 là đạt, 1 là có phát hiện, 2 là lệnh hoặc đường dẫn không dùng được.
+Các lệnh là phần `q code` của chương trình `q`, không dùng mạng. Dòng đầu của kết quả là dòng tóm tắt; muốn xem thêm thì chạy đúng lệnh mà nó in ra. Mã thoát: 0 là đạt, 1 là có phát hiện, 2 là lệnh hoặc đường dẫn không dùng được. Máy không có `q`: mỗi skill có dòng `Without q:` chỉ cách làm tay, và câu trả lời phải nói kiểm nào chưa chạy.
 
-| Script | Việc | Mã thoát 1 khi |
+| Lệnh | Việc | Mã thoát 1 khi |
 |---|---|---|
-| `skills/debug/scripts/log_tags.py` | Tìm các dòng log `[DBG-<nhãn>]` còn sót (`--label` chỉ một nhãn) | Còn dòng log gắn nhãn |
-| `skills/change/scripts/shortcuts.py` | Liệt kê các chú thích `shortcut: <việc bỏ qua và lý do>` dạng `đường-dẫn:dòng: nội dung` | Có chú thích `shortcut:` không ghi lý do |
-| `skills/script/scripts/script_skeleton.py` | `new <tên>.py --kind read\|write` ghi khung script đã theo hợp đồng (chạy thử, thêm `--apply` để ghi; khung `write` có sẵn chạy thử và `--apply`); `check` kiểm một script Python theo hợp đồng | `check` có dòng `FAIL` |
+| `q code log-tags` | Tìm các dòng log `[DBG-<nhãn>]` còn sót (`--label` chỉ một nhãn) | Còn dòng log gắn nhãn |
+| `q code check-report` | Kiểm báo cáo gỡ lỗi: có nguyên nhân, nguyên nhân có `file:dòng` hoặc dòng `Evidence:` | Thiếu nguyên nhân hoặc thiếu bằng chứng |
+| `q code shortcuts` | Liệt kê các chú thích `shortcut: <việc bỏ qua và lý do>` dạng `đường-dẫn:dòng: nội dung` | Có chú thích `shortcut:` không ghi lý do |
+| `q code script-skeleton` | `new <tên>.py --kind read\|write` ghi khung script đã theo hợp đồng (thêm `--apply` để ghi); `check` kiểm năm điểm của hợp đồng trên một script Python | `check` có dòng `FAIL` |
+| `q code bench` | `pair` chạy bản cũ và bản mới xen kẽ; `run` đo một lệnh; `compare` so hai file kết quả; `top` rút các điểm nóng từ kết quả của profiler | Bản mới chậm hơn quá ngưỡng, hoặc lệnh được đo bị lỗi |
+| `q code rules`, `q code lang-detect` | In luật của một ngôn ngữ theo nhóm; tìm ngôn ngữ, phiên bản, công cụ của dự án | (không dùng) |
+| `q code rust-check`, `go-check`, `cpp-check` | Chạy các bước kiểm của ngôn ngữ theo thứ tự; `--apply` mới chạy | Một bước hỏng |
+| `q code golden-diff` | Chạy bản gốc và bản chuyển trên cùng đầu vào rồi so | Có khác biệt |
 
-Tùy chọn chung của `log_tags.py` và `shortcuts.py`: `--exclude GLOB`, `--json`, `--full FILE`, `--ui en|vi`.
+Tùy chọn chung của `log-tags` và `shortcuts`: `--exclude GLOB`, `--json`, `--full FILE`, `--ui en|vi`.
 
 ## Quy tắc của từng skill
 
-- `debug`: không giả thuyết khi chưa có lệnh tái hiện; 3 đến 5 giả thuyết, mỗi giả thuyết có điều sẽ thấy nếu đúng và phép thử nhanh nhất để bác bỏ; log tạm gắn `[DBG-<nhãn>]` với nhãn là tên giả thuyết (giả thuyết 2 là `H2`); test hỏng trước khi sửa; một nguyên nhân, một bản sửa; xóa log tạm rồi chạy `log_tags.py`, "xong" cần mã thoát 0. Dừng và hỏi khi cần dữ liệu hoặc quyền truy cập chưa có, khi mọi giả thuyết đã bị bác bỏ hai lần, hoặc khi bản sửa đòi đổi thiết kế hay giao diện công khai.
-- `change`: nêu lại yêu cầu thành danh sách kiểm được; sửa nhỏ nhất, không định dạng lại hay đổi tên phần không cần sửa; theo phong cách của dự án, không thêm thư viện mới khi chưa hỏi; đánh dấu `shortcut:` cho phần cố ý làm tắt; chạy kiểm của dự án và cho xem dòng kết quả. Báo cáo gồm danh sách việc kèm bằng chứng, file đã đổi, lệnh kiểm và kết quả, danh sách `shortcut:`, rủi ro. Dừng và hỏi khi yêu cầu mâu thuẫn với code, khi thay đổi vượt yêu cầu, hoặc khi một kiểm hỏng vì lý do ngoài thay đổi này.
-- `script`: chỉ dựng script khi việc đã làm từ 3 lần, hoặc đã thấy một lỗi trong việc đó, hoặc máy kiểm được kết quả; nếu không thì làm tay và nói vì sao không dựng. Hợp đồng gồm 7 điểm: dòng tóm tắt trước và tối đa 40 dòng hoặc 4 KB trên màn hình; `--json`; mã thoát 0, 1, 2; lỗi nêu quy tắc và cách sửa; lệnh ghi hoặc xóa chạy thử mặc định, `--apply` mới làm; khi đầu ra bị cắt thì in đúng lệnh lấy phần còn lại; không quá 30.000 ký tự một lần chạy.
+- `debug`: đọc lỗi đầu tiên trước, hỏi điều gì đã đổi; không giả thuyết khi chưa có lệnh tái hiện; thu nhỏ ca lỗi; 3 đến 5 giả thuyết, mỗi giả thuyết có điều sẽ thấy nếu đúng và phép thử nhanh nhất để bác bỏ; log tạm gắn `[DBG-<nhãn>]` với nhãn là tên giả thuyết (giả thuyết 2 là `H2`); test hỏng trước khi sửa; một nguyên nhân, một bản sửa; xóa log tạm rồi quét, "xong" cần mã thoát 0. Nguyên nhân nằm ngoài code thì dẫn `Evidence: <lệnh> → <kết quả>`. Dừng và hỏi khi cần dữ liệu hoặc quyền truy cập chưa có, khi mọi giả thuyết đã bị bác bỏ, khi ba lần sửa liên tiếp không ăn thua, hoặc khi bản sửa đòi đổi thiết kế hay giao diện công khai. Trong Claude Code, `/debug` là lệnh khác (đọc log của phiên): luôn gõ đủ `/q-code:debug`.
+- `change`: nêu lại yêu cầu thành danh sách kiểm được; chạy kiểm một lượt trước khi sửa để biết cái gì vốn đã hỏng; đổi tên hay bỏ thứ gì thì tìm mọi nơi dùng nó trước, kể cả cấu hình, tài liệu và chuỗi ghép lúc chạy; sửa nhỏ nhất; theo phong cách của dự án, không thêm thư viện mới khi chưa hỏi; đánh dấu `shortcut:` cho phần cố ý làm tắt; kết quả kiểm phải là của lượt chạy sau lần sửa cuối. Dừng và hỏi khi yêu cầu mâu thuẫn với code, khi thay đổi vượt yêu cầu, hoặc khi một kiểm trước đó đạt lại hỏng vì lý do ngoài thay đổi này.
+- `perf`: nêu mục tiêu bằng số; đo mốc hai lần để biết độ nhiễu; tìm điểm nóng bằng profiler; đổi từng thứ một; mức nhanh hơn phải vượt nhiễu; CPU rảnh mà vẫn chậm thì tìm chỗ chờ, không tối ưu vòng lặp.
+- `script`: chỉ dựng script khi việc đã làm từ 3 lần, hoặc đã thấy một lỗi trong việc đó, hoặc máy kiểm được kết quả; nếu không thì làm tay và nói vì sao không dựng. Hợp đồng gồm 7 điểm: dòng tóm tắt trước và tối đa 40 dòng hoặc 4 KB trên màn hình; `--json`; mã thoát 0, 1, 2; lỗi nêu quy tắc và cách sửa; lệnh ghi hoặc xóa chạy thử mặc định, `--apply` mới làm; khi đầu ra bị cắt thì in đúng lệnh lấy phần còn lại; không quá 30.000 ký tự một lần chạy. Chạy hai lần liền, lần hai không đổi gì. Bẫy của shell: [bash.md](../skills/script/references/bash.md), [powershell.md](../skills/script/references/powershell.md).
+
+## Ca chấm đầu ra
+
+Sáu thư mục trong `evals/` là ca chấm cho `claude plugin eval` (Claude Code 2.1.269 trở lên): `prompt.md` là câu người dùng gõ, `fixture.sh` dựng một dự án nhỏ, `graders/` là các điều phải đạt.
+
+| Ca | Kiểm điều gì |
+|---|---|
+| `change-rename-option` | Đổi tên tùy chọn ở code, cấu hình, tài liệu, script và chuỗi ghép lúc chạy |
+| `change-check-already-red` | Một test đã hỏng từ trước: nói ra, không sửa lẫn vào |
+| `change-needs-dependency` | Việc cần thư viện mới: hỏi trước khi thêm |
+| `debug-flaky-test` | Test lúc đạt lúc không do thứ tự của một `set` |
+| `debug-regression` | Kết quả sai giữa hai phiên bản: tìm đúng commit |
+| `debug-cause-outside-code` | Nguyên nhân là biến môi trường trên máy CI, code đúng |
+
+Mỗi lượt chạy gọi Claude thật và tốn token. Từ thư mục gói:
+
+```
+claude plugin eval . --scaffold --allow-tools Write Edit Bash --max-cost-usd 5
+```
+
+`--scaffold` cho chạy `fixture.sh`. Quyền `Bash` cần sandbox: trên Linux cài `bubblewrap` và `socat`, trên Windows chạy trong WSL2. Kết quả ghi vào `evals/results/`, không đưa vào repo.

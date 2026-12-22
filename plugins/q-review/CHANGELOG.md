@@ -5,15 +5,22 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ## [4.0.0] - 2026-12-18
 
 ### Added
-- `q-review:code` has a third axis, **L: language rules**, next to R (project rules) and S (requirements). It runs when the change set has Rust, Go or C++ files and `lang_rules.enabled` is not `false`. It takes the candidates of `q code lang-scan` and confirms each one in context; a candidate is not a finding. While the `q code` commands are missing, the report lists "axis L: not reviewed".
+- `q-review:code` has a third axis, **L: language rules**, next to R (project rules) and S (requirements). It runs when the change set has Rust, Go or C++ files and `lang_rules.enabled` is not `false`. It takes the candidates of `q code lang-scan` and confirms each one in context; a candidate is not a finding.
 - Settings key `lang_rules` in `.review/review.config.json`: `{"enabled": true, "languages": ["rust", "go", "cpp"], "beta": false}`. A project with its own coding standard for a language sets `enabled` to `false` or removes that language.
 - Report: axis L findings share the axis R table and cite a rule code; a beta rule appears only in the new table "Suggestions (beta rules)", with no severity and no count.
 - Merge rules M8 to M11 in `skills/code/references/axis-briefs.md`: one concrete failure per finding; an unknown lowers the level and never raises it; a project rule wins over a pack rule; repeats are one row.
+- `q-review:code`: a verdict line opens the report (PASS, PASS WITH COMMENTS, FAIL, NOT JUDGED); a list of sensitive surfaces and `references/security-pass.md`, a short pass for when `/security-review` cannot run; PR comments and a review record sheet on request (`references/review-record.md`).
+- New typed skill `security` (beta): threat model of a design and requirements picked from OWASP ASVS 5.0.0. It never scans code and never concludes "secure".
+- New typed skill `independent` (beta): reviews one change in a separate context that does not see the conversation, read-only.
+- `design`, `doc`: a verdict line, a fresh reviewer when this session wrote the document, how to read Office files, a re-review table. `design`: checklist for system-level documents, a map of Japanese section names, a Test column and a coverage line in the trace. `doc`: totals and repeated numbers are recomputed with a command; reads `.xlsx`.
+- Three output cases for `claude plugin eval` (`evals/code-ticket-gaps`, `code-language-faults`, `code-clean-change`).
 - Eval data `evals/data/lang-rust/`, `lang-go/`, `lang-cpp/`: a change set with five planted faults, one clean file and `expected.json` per language. 12 new trigger cases in `evals/code.triggers.json` (42 in all).
 
 ### Changed
 - Bundle version 4.0.0.
 - `skills/code/SKILL.md`: "two axes" becomes "three axes"; the frontmatter description is unchanged.
+- `q-review:code`: severity follows the effect; only faults that the change causes count; the base is the merge base; `Met` and `Not met` need stricter evidence; the session that wrote the change cannot clear its own findings.
+- The skills call `q review …` and say what to do by hand when `q` is missing; Edit is locked during a review.
 - `design`, `doc`: checklist part "Checked against the source" (three samples of each script-made value, `file:line` / `page:line` for a statement about behaviour, a wording finding carries the replacement sentence in quotes); report format updated.
 - `check_report.py`: `R11` (design) and `DC11` (doc), Minor, when a wording finding has no quoted replacement.
 - `hooks/hooks.json`: the `SessionStart` command `--register` is gone; the `q-core` router reads the enabled plugins itself.

@@ -23,6 +23,11 @@ pub mod ticket;
 pub mod tiers;
 pub mod trash;
 
+#[cfg(test)]
+mod cardtests;
+#[cfg(test)]
+pub mod testkit;
+
 use qlib::err::finish;
 
 /// Command words (group word included) -> entry. Longest match wins.

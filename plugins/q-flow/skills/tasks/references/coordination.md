@@ -4,24 +4,32 @@
 
 1 Splitting work · 2 Check levels · 3 Approval · 4 Reports · 5 Decision table · 6 Sessions and context · 7 Clean-up
 
-The coordinating session is the one that creates tasks and talks to the approver. It is a habit, not a role: the
-scripts treat every session alike. Commands: `python .workflow/scripts/flow.py <command>`.
+The coordinating session creates tasks and talks to the approver. It is a habit, not a role: `q flow` treats every
+session alike.
+
+Built-in features first where they fit (state on 22/12/2026): in a cloud Project let the coordinator start the threads
+and use q-flow only for write sets and receipts; in one session use sub-agents, not tasks; permission modes are what
+really blocks an action, `autonomy` is an agreement.
 
 ## 1. Splitting work
 
-- One request of the approver = one task family; each part is one task (`task new`), each with its own write set.
-  Two tasks run in parallel only when their write sets do not overlap; the script refuses the second claim otherwise.
+- One request of the approver = one task family; each part is one task (`task new`) with its own write set. Two tasks
+  run in parallel only when their write sets do not overlap; the second claim is refused otherwise.
+- Cloud sessions or worktrees: name one task ID in each session's first message (protocol section 6). Free picking from
+  the list is only for sessions that share one folder.
 - The brief is the task itself. Its 5-line head: `--part`, `--write-set`, `--input <path>@<sha256>` (one per input),
-  `--done-when` (checkable, "n of m"), `--label`. Point to files; never copy their content into the title.
+  `--done-when` (checkable, "n of m"), `--label`. Point to files; never copy their content.
 - Labels: `CLEAR` (do it), `DESIGN` (design first), `RESEARCH` (look outside), `HARD` (two options the spec has not
   settled), or a mechanical label (`scan`, `inventory`, `rename`, `format`), which the tier picker sends to `haiku`.
 - Set the tier fields honestly (`--spec-complete`, `--auto-check`, `--irreversible`, `--design-open`,
-  `--failed-rounds N`) and read `task tier <ID>` before handing out work. The reason line is part of the brief when
-  the tier is `fable`.
-- A task that changes code or scripts also gets a card (`--card <card>`); the card flow (gate, freeze, review,
-  release) runs as in the `card` skill and its `gate.json` is the receipt of `task done --check`.
-- Name in the task any command that needs the approver's permission, so the work is handed out while the approver
-  is there to allow it.
+  `--failed-rounds N`) and read `task tier <ID>` before handing out work. Tier `fable`: its reason line goes in the
+  brief.
+- Do not edit `CLAUDE.md`, rules or an open task's brief mid-phase; collect changes and apply them between phases.
+- A search sub-agent answers found, not found, or shown absent (with the command). Counts come from a command, never
+  from memory.
+- A task that changes code or scripts also gets a card (`--card <card>`): it runs as in the `card` skill, and its
+  `gate.json` is the receipt of `task done --check`.
+- Name in the task any command that needs the approver's permission, so that the approver is there to allow it.
 
 ## 2. Check levels
 
@@ -31,8 +39,12 @@ scripts treat every session alike. Commands: `python .workflow/scripts/flow.py <
 | `light` | Internal deliverables with an existing check script | One small sub-agent runs the check on the final version; never split over several sub-agents; at most one `light` round |
 | `full` | Anything sent outside, clean-up scripts, protected paths, red items | An independent review in a fresh context at tier `opus` |
 
+- Every check has one state: PASS (you ran it now), FAIL, NOT RUN (reason), N/A (reason). Reading code and finding it
+  right is not a PASS. Zero tests run is NOT RUN, even with exit code 0.
+- Never write a receipt by hand. `--check` names a file that a command wrote for the current files.
 - All findings of one review go into ONE fix round (a follow-up task); the coordinator decides each point.
-- After two fix rounds on the same problem: stop patching, narrow the task, label it `HARD`.
+- After two fix rounds on the same problem: stop patching, narrow the task, label it `HARD`. After two failed rounds,
+  escalate with three lines: how to reproduce, hypotheses tried, shared assumption nobody checked.
 - An important check (secret scan, release conditions, refusal list, guard) needs a red proof: it must FAIL once on a
   deliberately wrong input, then pass.
 - Test or sample data made by the sessions is recognisable (prefix `TEST-` or the word "Sample").
@@ -65,8 +77,8 @@ Continue only after the approver typed `OK` with the exact code. No sensitive da
 - `[DONE <ID>] <result> . <path> . Self-check: <what> . Cleanup: <what>`: at most 2 lines; choices and check
   states are in `RESULT.json`. `[BLOCKED <ID>] <reason or CONFIRM-...>`. A question: at most 4 lines, options with
   pros and cons, the recommended one first. No message only to say "started" or "thanks".
-- Send with the message tool, addressed `-> LEAD` (hook `flow_donewatch.py`, `setup/install.py --donewatch`,
-  reminds once when a report stays in the reply text).
+- Send with the message tool, addressed `-> LEAD`. The optional hook `flow-donewatch` (`q setup plugin flow --target .
+  --donewatch --apply`) reminds once when a report stays in the reply text.
 - To the approver: ONE short table, one row per task, at most 1-2 lines after it:
 
 ```text
@@ -93,17 +105,18 @@ then `task decide <ID> CHOICE-n accept|reject`. A rejection prints the undo; cre
 - Propose a new session to the approver when a part can run in parallel with a write set nobody holds, or the next
   task is unrelated and this session is above `context.warn_tokens`. The approver creates it; the skill never does.
   Give a title `[<project_name>] <short task>` and a first message naming the task ID to claim.
-- Before handing out work, measure the receiving session's context; `claim` records it. Above the mark and nothing
-  held: clear. Holding a task: `note` the state, then compact (`setup/install.py --with-compact` adds what a summary
-  keeps to `CLAUDE.md`). After a clear or compact, run `task list` and read your task's notes first.
+- Before handing out work, measure the receiving session's context. `q setup plugin flow --target . --with-compact
+  --apply` adds to `CLAUDE.md` what a summary must keep. After a clear or compact, run `task list` and read your task's
+  notes first.
 - Usage limits: before several sub-agents or a `full` check, look at the 5-hour and weekly usage; at or above
   `usage.warn_percent` (default 80) move the work later or to a lower tier.
 
 ## 7. Clean-up and closing
 
-- Before `[DONE]` on a card: `flow.py scope-check <card>` and `flow.py outscan <files>` on every file that goes
-  outside. Any finding: fix or ask first.
-- Clean-up: `flow.py trash scan` lists candidates and moves nothing; the approver confirms each; then
-  `flow.py trash move <path>... --reason "<why>"`. Restorable for `trash.keep_days` (7) with `trash restore <id>`.
-- Daily report: `flow.py daily` (dry run), then `--apply`. It reads the project's logs, never a chat transcript.
-- `flow.py stale` lists card tickets waiting too long; `task status` lists tasks waiting over 7 days.
+- Before `[DONE]` on a card: `q flow scope-check <card>` and `q flow outscan <files>` on every file that goes outside.
+  Any finding: fix or ask first.
+- Clean-up: `q flow trash scan` lists candidates and moves nothing; the approver confirms each; then
+  `q flow trash move <path>... --reason "<why>"`. Restorable for `trash.keep_days` (7) with `trash restore <id>`.
+- `STATUS.md` too long: `task archive` (dry run), then `--apply`.
+- Daily report: `q flow daily` (dry run), then `--apply`. It reads the project's logs, never a chat transcript.
+- `q flow stale` lists card tickets waiting too long; `task status` lists tasks waiting over 7 days.

@@ -1,26 +1,29 @@
 [Tiếng Việt](README.md) · English
 
-# flow-card: the card flow for code and script changes
+# q-flow:card: the card flow for code and script changes
 
-Plugin `q-flow` · version 2.1.0 · skill invoked by the model or typed by the user · runs on its own (`solo` mode, the default)
+Plugin `q-flow` · version 4.0.0 · skill invoked by the model or typed by the user · runs on its own (`solo` mode, the default)
 
 ## 1. What the skill does, when to use it
 
-`flow-card` makes every code or script change go through a "card": record the state before editing (baseline), edit
-inside the declared zones, run the tests (gate), freeze the final version, have a read-only sub-agent review it
-independently, and only then release. Every proof ("what changed", "did the tests run", "who looked at it") lives in the
-card's files; git is not needed. In `solo` mode one Claude session runs every step as role `SOLO`.
+`q-flow:card` takes each code or script change through a "card": record the state before editing (baseline), edit inside the
+declared zones, run the tests (gate), freeze the final version, have a read-only sub-agent review it independently, and only
+then release.
+
+Four things it keeps without git: a version frozen by hash, a release gate that refuses when a proof is missing, approval lines
+typed by a person, and test receipts. Claude Code has several similar features built in; which one to use when: see the
+comparison table in the [README of `tasks`](../tasks/README.en.md), section 2.
 
 **Use it** when a change must be verified before it ships: a module, a script, a protected config file, or anything sent
 outside the project. Example prompts (from the trigger tests `evals/card.triggers.json`):
 
 - "I'm about to refactor the payment module. Set up a card, take a baseline, and make sure tests are gated before anything ships."
 - "Run the gate on the checkout fix, freeze it, and get an independent review of the frozen version."
-- "Do a dry-run release of the export fix and tell me what would block it."
+- "Do a dry-run release of the todo app export fix and tell me what would block it."
 
-**Do not use it** for quick edits of about 30 minutes, typo fixes, renaming one variable, explaining code or looking
-things up. Text documents need no card either (`SKILL.md`, Constraints). Push, merge, deploy and production writes are
-outside the skill.
+**Do not use it** for one small edit that is easy to undo and touches no protected path or shared interface; for ordinary bug
+fixes (use `q-code:debug`, `q-code:change`); for text documents; or to explain code. In a project without `.workflow/`, the skill
+does not offer the installer unless you mention a card. Push, merge, deploy and production writes are outside the skill.
 
 | Install | Command |
 |---|---|
@@ -31,18 +34,19 @@ Argument hint: `[new <name> | status | gate <card> | release <card>]`.
 
 ## 2. How it works
 
-Every command runs from the project root: `python .workflow/scripts/flow.py <command> ...`. Only `board` and `stale`
-run without asking (pre-approved in `allowed-tools` of `SKILL.md`); Claude asks the user before every other command.
+Every command runs from the project root: `q flow <command> ...`. Whether Claude asks first follows `autonomy.level`: `standard`
+(the default) runs the card commands without asking, `cautious` asks before each command that writes a file. Claude Code's own
+permission prompts apply as usual. Which command reads and which writes: the table in [solo.md](references/solo.md), section 2.
 
 | # | Step | Command |
 |---|---|---|
-| 1 | Create the card | Copy `<paths.cards>/_TEMPLATE/` to `<paths.cards>/<NNN>-<slug>/`; fill zones, protected paths, Acceptance |
-| 2 | Baseline (once, before editing) | `manifest <card> --baseline --as SOLO` |
-| 3 | Work in place | Only inside the card zones; stop points: `checkpoint <card> --as SOLO --done ... --doing ... --next ... --check ...` |
-| 4 | Gate | `gate <card> --as SOLO`: secret scan, every `test_*.py` in the zones, every `gate.tests` command |
-| 5 | Freeze, review | `ticket send <card> --as SOLO --to REVIEW --phase REVIEW`, `ticket accept`, sub-agent review, `ticket done --agent "subagent:<model>" --note "PASS ..."` |
-| 6 | Preview | `intake <card>`, then `release <card> --if-safe --as SOLO --dry-run` |
-| 7 | Release | `release <card> --if-safe --as SOLO` |
+| 1 | Create the card | Copy `<paths.cards>/_TEMPLATE/` to `<paths.cards>/<NNN>-<slug>/`; fill zones, protected paths, Acceptance, the tier `risk_class` |
+| 2 | Baseline (once, before editing) | Write the way back under Rollback, then `manifest <card> --baseline --as SOLO`; without git add `--keep-copy` |
+| 3 | Work in place | Only inside the card zones; for a bug fix write the failing test first and record it with `checkpoint ... --check "RED: ..."` |
+| 4 | Gate | `scope-check <card>`, then `gate <card> --as SOLO`: secret scan, every `test_*.py` in the zones, every `gate.tests` command |
+| 5 | Freeze | `ticket send <card> --as SOLO --to REVIEW --phase REVIEW`, `ticket accept <card> --as SOLO` |
+| 6 | Review | Read-only sub-agent, then `ticket done <card> --as SOLO --agent "subagent:<model>" --report receipts/review-NN.md --note "PASS ..."` |
+| 7 | Release | `scope-check`, `intake <card>`, `release <card> --if-safe --as SOLO --dry-run`, then without `--dry-run` |
 | - | Overview | `board` (rewrites `PROGRESS.md`), `stale` (tickets waiting too long) |
 
 ```mermaid
@@ -59,107 +63,77 @@ flowchart TD
     H -->|No| J
 ```
 
-**Independent review (step 5).** Claude runs `manifest <card>` and compares the digest with the ticket's. It then starts
-a sub-agent limited to Read, Grep and Glob and gives it the card, the frozen digest, the files and the acceptance list
-(not its own conclusions). The sub-agent returns `PASS` or `FAIL` with findings. Claude runs `manifest <card>` again;
-another digest makes the review `OUTDATED`. A `FAIL` gets one fix round; after two rounds on the same problem, stop and
-rethink the design.
+**Tiers of a card.** `low`, `medium` and `critical` decide who reviews and what extra proof is needed; the smallest work needs no
+card. Full table: [solo.md](references/solo.md), section 1. The mark of 200 lines in it is an estimate, not measured.
+
+**Independent review.** Claude compares the current digest with the ticket's, then gives a sub-agent limited to Read, Grep and
+Glob the card, the digest, the changed files and the old copy or diff, without its own reasoning. The sub-agent returns one row
+per acceptance item (met, not met, cannot verify), findings with `file:line`, what it did not judge, and `PASS` or `FAIL`. The
+answer is saved unchanged as the report; no report, no PASS. If the digest changes during the review, the result is `OUTDATED`. A
+`FAIL` gets one fix round; after two rounds on the same problem, stop and rethink the design.
 
 **Inputs:** `.workflow/workflow.config.json`, the card's `CARD.md`, the files in the zones.
 **Outputs** (in `docs/cards/<card>/` by default):
 
 | File | Written by | Content |
 |---|---|---|
-| `CARD.md` | The working session (solo) | Scope, Decisions (approval lines), Acceptance, Review, Takeover, State log |
-| `baseline.manifest` | `manifest --baseline` | State of the zones at the start; written once |
-| `handoff/H-NN.json` | `ticket` | Ticket: `card, n, from, to, phase, manifest_digest, state, agent, history[]`; a frozen ticket also holds `manifest` |
-| `receipts/gate.json` | `gate` | `manifest_digest, tests, tests_sha256, policy_sha256, secrets, skipped, result, by, at` |
+| `CARD.md` | The working session (solo) | Scope, Rollback, Decisions (approval lines), Acceptance, Review, Takeover, State log |
+| `baseline.manifest`, `baseline.policy.json` | `manifest --baseline` | State of the zones, release rules and `gate.tests` at the start; written once |
+| `baseline.copy/` | `manifest --baseline --keep-copy` | Copy of the zones to go back to, at most 200 MB; delete it by hand |
+| `handoff/H-NN.json` | `ticket` | Ticket: sender, receiver, digest, state, history, the review report with its hash |
+| `receipts/gate.json` | `gate` | Digest, file list, each test command, number of tests run, last 5 lines, result |
+| `receipts/review-NN.md` | The working session | The reviewer's answer, unchanged |
 | `receipts/release.json` | `release` (solo) | Release result |
 | `log.md` | `checkpoint`, `release` | Append-only; old lines are never edited |
-| `<paths.process_docs>/PROGRESS.md` | `board` | Progress table, generated |
 
 ## 3. Technologies used
 
-- **Python 3.8 or newer, standard library only.** `scripts/flow.py` refuses to run on Python older than 3.8. The
-  package `scripts/cardflow/` uses `argparse`, `datetime`, `errno`, `fnmatch`, `hashlib`, `importlib`, `json`, `os`,
-  `platform`, `re`, `shutil`, `stat`, `subprocess`, `sys`, `tempfile`, `time`.
-- **SHA-256** (`hashlib`) for the manifest, the digest, `tests_sha256` and `policy_sha256` (`scripts/cardflow/core.py`, `cards.py`, `gate.py`).
-- **The platform shell** for `gate.tests` commands: `cmd.exe` on Windows, `/bin/sh` elsewhere (`scripts/cardflow/gate.py`).
-- **No PowerShell** since 2.1. Old `*.Tests.ps1` test files run only when `pwsh` (host `ps7`) or PowerShell 5 (`ps5`) is installed.
-- **Hook** `UserPromptSubmit` (`hooks/hooks.json`) runs `hooks/flow_context.py` through `hooks/run-hook.sh` (bash; on
-  Windows, Git Bash). The hook uses `json`, `os`, `re`, `sys`, `time`.
-- **Installer** `setup/install.py`, built on the shared core `lib/aiskills/installer_core.py`; the Python command is chosen by `setup/pylauncher.py`.
+- **One program, `q`** (Rust); the card commands need no Python. The plugin `q-core` puts `q` on the machine; there are builds for
+  Windows x64 and Linux x64. Without `q` the skill says which steps cannot run and does not guess a result.
+- **Python 3 is only needed for `test_*.py` files** in the zones. On a machine without Python 3 those files FAIL the gate; declare the
+  test command in `gate.tests`.
+- **SHA-256** for the manifest, the digest, the review report, the `gate.tests` list and the release rules.
+- **The platform shell** for `gate.tests` commands: `cmd.exe` on Windows, `/bin/sh` elsewhere. Old `*.Tests.ps1` test files need
+  PowerShell 7 (`pwsh`) or PowerShell 5, as set in `gate.hosts`.
 
 ## 4. Notable processing points
 
-- **A manifest instead of a commit.** One line `<sha256>  <relative path>` per added, changed or removed file (removed:
-  hash `-`), sorted by path. Digest = SHA-256 of the manifest text (UTF-8, LF line ends, final LF) (`cards.py`). A moved
-  or renamed file counts as "old path removed + new path added", so a protected file moved out still shows its old name.
-- **Gate.** Each `test_*.py` in the zones runs with the same Python as `-I -B <file>` from the project root; exit code 0
-  is PASS. The file must start its tests itself (`if __name__ == "__main__": unittest.main()`). No test at all: the gate
-  fails. A `gate.tests` entry has `name`, `run`, `cwd`, `timeout_s`; the receipt lists it as `cmd:<name>`.
-- **Secret scan** on every zone file, reporting file, line and rule name, never the value. Rules in `core.py`: private
-  key blocks, AWS keys, `sk-` API keys, GitHub and Slack tokens, Google keys, JWTs, `password=` / `token=` ... assignments
-  with a value, session ids. Ticket notes and log text that look like a secret are refused too.
-- **A receipt becomes `OUTDATED`** when the digest differs from the current manifest, when the `gate.tests` list changed
-  after the gate (`tests_sha256`), or when the release rules of the config changed after the gate (`policy_sha256`:
-  `mode`, `approver`, `solo`, `zones`, `gate.hosts`, `protected_paths`, `release`, `shared_paths`,
-  `shared_paths_except`).
-- **`release --if-safe` refuses** (writes nothing, exit 1) unless: gate PASS at the current digest; review PASS or
-  FIX-VERIFIED at the current digest, recorded with `subagent:<model>` (or the approver's `-> waives review` line); no
-  open ticket; live targets unchanged since the baseline (`task-folder` zones); every changed protected path listed on
-  the card and covered by an approval line. No option skips a check.
-- **Approval line**, one fixed form, matched as a whole line (`has_approval` in `cards.py`):
-  `- <approver> <dd/MM HH:mm>: "<typed sentence>" -> approves <path>[, <path>]`. The user types it; Claude never writes it.
-- **What is recorded, not proven:** `--as` and `--agent` are logged; the script cannot tell which session calls it
-  (`cli.py`, help of `release`).
-- **Zones.** `in-place` (default): the zone is the live path and release copies nothing. `task-folder`: the zone is a
-  copy in a task folder; with `release.apply: true`, release copies each file to its target, re-hashes, stops at the
-  first mismatch and never deletes.
-- **Safe trash:** `trash move | list | restore | purge` moves files into `<paths.trash>/<yyyyMMdd>/` and writes
-  `TRASH-LOG.md`; it refuses paths outside the project, `.git`, flow's own files, `protected_paths`, symlinks / junctions.
+- **A manifest instead of a commit.** One line `<sha256>  <relative path>` per added, changed or removed file (removed: `-`). A
+  renamed file counts as old path removed and new path added, so a protected file moved out still shows its old name.
+- **A late baseline is noticed.** With an empty manifest (`entries: 0`), `gate` and `release` refuse. With git, when the zones were
+  already edited before the baseline, the command warns and `release` lists those files again.
+- **The checks are fixed at the baseline.** If `gate.tests` or the release rules change on the way, `release` asks for an approval line
+  for `.workflow/workflow.config.json`. A card made with 3.1.0 needs such a line too.
+- **Secret scan** on every zone file: private keys, API keys, tokens, password assignments with a value. It reports file, line and
+  rule name, never the value.
+- **A receipt becomes `OUTDATED`** when files, `gate.tests` or the release rules change after the gate. A PASS receipt with 0 tests run
+  still means "not checked": Claude has to read the count.
+- **Approval line**, one fixed form, typed by the user:
+  `- <approver> <dd/MM HH:mm>: "<sentence naming digest <first 12>>" -> approves <path>[, <path>]`. When the digest changes the line is
+  void. `q` compares only the paths; comparing the digest is up to Claude and you.
+- **Zones.** `in-place` (default): the zone is the live path and release copies nothing. `task-folder`: the zone is a copy in a task
+  folder; with `release.apply: true`, release copies it to the target, re-hashes, stops at the first mismatch and never deletes.
+- **Not machine proof:** `--as`, `--agent` and the review report are written by the session. In a GitHub project, turn on branch
+  protection to make the approval certain: `q` cannot know who typed the approval line.
 
 ## 5. Install
 
-**The `flow` plugin alone (solo).**
+1. `/plugin marketplace add <bundle folder>` (from GitHub: `mquan1192/ai-skills`), then `/plugin install q-flow@qkit`.
+2. Open a new session and type `/q-flow:card`. The first time, Claude runs `q setup plugin flow --target . --init-data` (dry run,
+   writes nothing), shows the plan, and adds `--apply` only after you agree.
 
-1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v3.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
-2. `/plugin install q-flow@qkit`
-3. Open a new session and type `/q-flow:card` (folder install: `/flow-card`). The first time, Claude runs `python <plugin>/setup/install.py --target .`
-   (dry run, writes nothing), shows the plan and runs it again with `--apply` only after the user agrees. Add
-   `--init-data` for the card templates.
-
-Folder install (no marketplace): `python setup/install.py --target <project folder> --folder`, read the plan, then add
-`--apply`. Choose one route: the plugin plus `--folder` registers the context hook twice.
-
-| `install.py` option | Effect |
+| Option of `q setup plugin flow` | Effect |
 |---|---|
-| `--mode solo\|multi` | Mode; `multi` for several sessions (skill `tasks`); the old name `team` is accepted and turned into `multi` |
+| `--mode solo\|multi` | Mode; `multi` for several sessions (skill `tasks`) |
 | `--language auto\|vi\|en\|ja` | Language of the reminder line |
 | `--init-data` | Card templates; existing files are never overwritten |
-| `--turnlog` | Optional hook that logs turn times |
 | `--agents-md` | Also writes `AGENTS.md` for other AI tools |
-| `--adopt` | Takes over same-name files the install record does not list (backed up) |
-| `--uninstall`, `--rollback <stamp>`, `--list-backups` | Remove (add `--apply` to write, otherwise a dry run), undo, list backups |
+| `--folder` | Copies the skill into `.claude/`; choose this or the plugin, not both |
+| `--uninstall`, `--rollback <stamp>`, `--list-backups` | Remove (add `--apply` to write), undo, list backups |
 
-The installer checks every plugin file against `MANIFEST.json` before writing. Exit code: 0 done or dry run, 1 error, 2 stopped.
-
-**With the other plugins.** Optional. With a `writing-style` skill installed, reports use it; with a `.qkb/` folder,
-facts are looked up with `kb-search` first (`integrations.*`, default `auto`). The common keys `mode`, `language`,
-`approver` can also come from `.qkit.json` at the project root (the old name `.ai-skills.json` is still read while the new file does not exist).
-
-**From version 1 (`q-…` names).** Skill `q-wf-card` became `flow-card`; hooks `ctxwatch.py` → `flow_context.py`,
-`turnlog.py` → `flow_turnlog.py` (`setup/rename-map.json`). `python setup/migrate.py --target <project>` prints the plan
-without writing; `--apply` does it (backup at every step, undo with `--rollback <stamp>`). Old names keep working through
-redirect skills until 3.0.0. Old cards, tickets and logs need no change; v1 config keys are still read.
-
-**Portable package (Windows x64).** `qkit-v3.1.0-portable.zip` carries the official embeddable Python 3.12.10
-from python.org (SQLite with FTS5) and the zips of the 4 plugins; nothing to install, no admin rights. Unpack it into a
-fixed folder, run `install-all.cmd --target <project folder> q-flow` (dry run), add `--apply` to write. With one plugin
-name, `install-all.cmd` runs that plugin's `setup\install.py` with the bundled Python, adds `--folder` and passes the
-other options on. For hooks and new terminals to use this Python:
-`setx AI_SKILLS_PYTHON "<folder>\python\python.exe"`. Hooks still need bash (Git for Windows). The root README reports
-installs of one plugin and of all 4 on a machine without Python on PATH.
+Other options, updates, moving from an old version, uninstalling: [docs/details.en.md](../../docs/details.en.md). Old cards, tickets and
+logs need no change. With a `q-write` skill installed, reports use it; with a `.qkb/` folder, facts are looked up with
+`q-kb:search` first.
 
 ## 6. Configuration, limits, troubleshooting, tests
 
@@ -167,43 +141,27 @@ installs of one plugin and of all 4 on a machine without Python on PATH.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `mode` | `solo` | `solo` or `multi` (old name `team`) |
-| `approver` | `owner` | Name in the approval line |
-| `paths.*` | `docs/cards`, `docs/process`, `.workflow/scripts`, `.workflow/log`, `.workflow/trash` ... | Cards, process docs, scripts, logs, trash |
+| `mode`, `approver` | `solo`, `owner` | Mode; name in the approval line |
+| `autonomy.level` | `standard` | `cautious`: ask before each command that writes |
+| `paths.cards`, `paths.trash` | `docs/cards`, `.workflow/trash` | Where cards and the trash are |
 | `zones.mode`, `zones.ignore` | `in-place`; `.git`, `node_modules`, `__pycache__`, `.pytest_cache` | Zone kind; skipped folders |
-| `gate.hosts`, `gate.tests` | `["python"]`, `[]` | Where tests run; declared test commands |
-| `release.apply` | `true` | `task-folder`: copy the zone to its target at release |
-| `protected_paths` | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.workflow/scripts/`, `.workflow/workflow.config.json`, `.github/workflows/`, `hooks/`, `migrations/` | Need an approval line when changed |
-| `context.enabled`, `warn_tokens`, `strong_tokens` | `true`, 200,000, 500,000 | Thresholds of the context reminder |
-| `integrations.*` | `auto` | Use `writing-style`, `kb-search` when present |
+| `gate.tests` | `[]` | The project's test commands, declared before the baseline |
+| `protected_paths` | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.workflow/workflow.config.json`, `hooks/`, `migrations/` ... | Need an approval line when changed |
 
-**Context hook** (`flow_context.py`): reads the tail of the session's transcript and takes `input_tokens +
-cache_read_input_tokens + cache_creation_input_tokens` of the last assistant turn; above `warn_tokens`, then
-`strong_tokens`, it prints one line (at most 160 characters), each level once per session; it always exits 0 and never
-blocks the prompt.
-
-**Known limits** (plugin README): tested on Windows, not yet on macOS and Linux; scripts print English; the solo review
-relies on Claude Code's own sub-agent and does not replace a human reviewer for sensitive changes; no organisation AI
-policy is shipped (`policy_file` points to the project's policy file).
+**Known limits:** the commands print English; the solo review relies on Claude Code's own sub-agent and does not replace a human
+reviewer for sensitive changes; `release` does not run `scope-check` by itself, so a weakened test outside the zones shows only there.
 
 **Troubleshooting**
 
 | Symptom | Usual cause | Fix |
 |---|---|---|
-| `REFUSED: flow.py needs Python 3.8 or newer` | Old Python | Install a newer Python; on Windows try `py -3` |
-| Gate FAIL "no tests" | No `test_*.py` in the zones and empty `gate.tests` | Add a test or a `gate.tests` command |
+| The command `q` is not found | `q-core` is not installed, or the session was opened before the install | Install `q-core`, open a new session |
+| Gate FAIL "no tests" | No `test_*.py` in the zones and empty `gate.tests` | Declare the project's test command; do not add an empty test |
+| Gate or release reports an empty manifest | Baseline taken after the edit, or wrong zones | Get the old copy back (`git stash`), start a new card and take the baseline again |
 | Gate FAIL although the test is right | Test file lacks the `if __name__ == "__main__":` block | Add it |
-| Release says the receipt is `OUTDATED` | Files, `gate.tests` or release rules changed after the gate | Run the gate again |
+| Release says `OUTDATED` | Files, `gate.tests` or release rules changed after the gate | Run the gate again |
 | Review `OUTDATED` | Files changed after the freeze | Close the ticket with note `OUTDATED ...`, gate and freeze again |
-| Reminder printed twice | Plugin enabled and `--folder` installed | Keep one route |
-| Hook exit 1 or 127 on Windows | No Git Bash | Install Git for Windows; the skill still works, only the reminder is lost |
+| `ticket done` refuses a PASS | No `--report`, or the report was used for another ticket | Save the reviewer's answer and give its path to `--report` |
 
-**Tests** (from the plugin folder `plugins/q-flow/`):
-
-```bash
-python -I -B tests/run_tests.py        # hooks, installer, skills, card commands (tests/test_*.py)
-python -I -B tests/red_proof.py        # deliberately broken release, gate, ticket, secret-scan code must FAIL
-python -I -B tests/red_proof_trash.py  # deliberately broken trash code must FAIL
-```
-
-Run on 02/12/2026 (Windows 10, Python 3.12.6): `run_tests.py` ran 192 tests, OK, 0 skipped.
+**Tests:** the card commands are covered by the Rust tests of the crate `qflow` in the source repository. Text of the skill and the
+templates (from the plugin folder `plugins/q-flow/`): `python -I -B tests/test_skills.py`.

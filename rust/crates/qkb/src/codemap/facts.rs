@@ -1,6 +1,6 @@
 //! Imports and routes of a source file, for the worksheet only. Static candidates, like the symbols.
 
-use super::{Facts, Lang, python};
+use super::{Facts, Lang, golang, python, rustlang};
 use qlib::re::flags::{I, M, S};
 use qlib::re::{Match, StaticRe};
 use qlib::re_static;
@@ -23,12 +23,25 @@ re_static!(
     r"^[ \t]*(?:global[ \t]+)?using[ \t]+(?:static[ \t]+)?(?:\w+[ \t]*=[ \t]*)?([\w.]+)[ \t]*;",
     M
 );
+// `.route("/x", get(…))` of axum, `#[get("/x")]` of actix-web and Rocket
+re_static!(pub RS_ROUTE, r#"\.route\(\s*"([^"\n]+)"\s*,\s*(?:\w+::)*(get|post|put|delete|patch|any)\("#);
+re_static!(pub RS_ROUTE_ATTRIBUTE, r#"#\[\s*(?:\w+::)*(get|post|put|delete|patch)\(\s*"([^"\n]+)""#);
+// `r.Get("/x", …)`, `r.GET("/x", …)`, and `mux.HandleFunc("GET /x", …)`
+re_static!(pub GO_ROUTE, r#"\.(Get|Post|Put|Delete|Patch|GET|POST|PUT|DELETE|PATCH|Any)\(\s*"(/[^"\n]*)""#);
+re_static!(pub GO_HANDLE, r#"\.Handle(?:Func)?\(\s*"(?:([A-Z]+) )?([^"\n ]+)""#);
 re_static!(pub PS_IMPORT, r#"^[ \t]*(?:Import-Module|using[ \t]+module)[ \t]+['"]?([\w.\\/:-]+)"#, I | M);
 
 /// The first group that took part, of every match.
 fn names(re: &'static StaticRe, text: &str, out: &mut BTreeSet<String>) {
     let Some(r) = re.get() else { return };
     out.extend(r.find_iter(text).iter().filter_map(|m| m.group(1).or_else(|| m.group(2))).map(str::to_owned));
+}
+
+/// `GET /path` of every match; `(method, path)` = the numbers of the groups. No method: any.
+fn routes(re: &'static StaticRe, (method, path): (usize, usize), text: &str, out: &mut BTreeSet<String>) {
+    let Some(r) = re.get() else { return };
+    let verb = |m: &Match<'_>| m.group(method).map_or_else(|| "ANY".to_owned(), str::to_uppercase);
+    out.extend(r.find_iter(text).iter().map(|m| format!("{} {}", verb(m), m.group_str(path))));
 }
 
 pub fn extract(text: &str, lang: Lang) -> Facts {
@@ -44,10 +57,17 @@ pub fn extract(text: &str, lang: Lang) -> Facts {
         Lang::Js => {
             names(&JS_IMPORT, text, &mut f.imports);
             names(&JS_REQUIRE, text, &mut f.imports);
-            if let Some(r) = JS_ROUTE.get() {
-                let route = |m: &Match<'_>| format!("{} {}", m.group_str(1).to_uppercase(), m.group_str(2));
-                f.routes.extend(r.find_iter(text).iter().map(route));
-            }
+            routes(&JS_ROUTE, (1, 2), text, &mut f.routes);
+        }
+        Lang::Rust => {
+            f.imports = rustlang::imports(text);
+            routes(&RS_ROUTE, (2, 1), text, &mut f.routes);
+            routes(&RS_ROUTE_ATTRIBUTE, (1, 2), text, &mut f.routes);
+        }
+        Lang::Go => {
+            f.imports = golang::imports(text);
+            routes(&GO_ROUTE, (1, 2), text, &mut f.routes);
+            routes(&GO_HANDLE, (1, 2), text, &mut f.routes);
         }
         Lang::Cs => names(&CS_USING, text, &mut f.imports),
         Lang::Ps1 => names(&PS_IMPORT, text, &mut f.imports),

@@ -413,7 +413,7 @@ class Tables(unittest.TestCase):
         groups = data["hooks"]["PreToolUse"]
         self.assertEqual([g.get("matcher") for g in groups], ["mcp__.*clear_session"])
         self.assertEqual([e for g in groups for e in g["hooks"]],
-                         [{"type": "command", "timeout": 10,
+                         [{"type": "command", "timeout": 10, "onFailure": "continue",   # a broken hook blocks nothing
                            "command": 'bash "${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh" flow_clearguard.py'}])
         self.assertNotIn("\n", data["description"])
         self.assertFalse(VI.search(data["description"]))

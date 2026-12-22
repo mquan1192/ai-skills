@@ -168,8 +168,9 @@ class Refs(unittest.TestCase):
 
     def test_red_renamed_subcommand_fails(self):
         root = copy_repo(self)
-        replace_in(os.path.join(root, "plugins", "q-flow", "skills", "card", "SKILL.md"),
-                   "flow.py stale", "flow.py stalled")
+        skill = os.path.join(root, "plugins", "q-flow", "skills", "card", "SKILL.md")
+        with open(skill, "a", encoding="utf-8", newline="\n") as handle:    # the skill itself names no script any more
+            handle.write("\nRun `python .workflow/scripts/flow.py stalled`.\n")
         code, out = run_tool("refs_check.py", "--root", root)
         self.assertEqual(code, 1, out)
         self.assertIn("the script has no sub-command 'stalled'", out)
@@ -184,6 +185,11 @@ class Refs(unittest.TestCase):
 
     def test_red_script_path_after_placeholder_fails(self):
         root = copy_repo(self)
+        with open(os.path.join(root, "plugins", "q-review", "skills", "design", "SKILL.md"), "a", encoding="utf-8",
+                  newline="\n") as handle:
+            handle.write('\nRun `python "<skill dir>/scripts/check_report.py" REPORT.md`.\n')
+        code, out = run_tool("refs_check.py", "--root", root)
+        self.assertEqual(code, 0, out)
         os.rename(os.path.join(root, "plugins", "q-review", "skills", "design", "scripts", "check_report.py"),
                   os.path.join(root, "plugins", "q-review", "skills", "design", "scripts", "report_check2.py"))
         code, out = run_tool("refs_check.py", "--root", root)

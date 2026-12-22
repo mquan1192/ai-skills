@@ -33,10 +33,10 @@
   },
   {
    "id": "scan",
-   "label": "doc: doc_scan.py",
+   "label": "doc: q review doc-scan",
    "items": [
-    "gợi ý DS01–DS09",
-    "Word, PowerPoint, Markdown"
+    "gợi ý DS01–DS12",
+    "Word, Excel, PowerPoint, Markdown"
    ]
   },
   {
@@ -49,17 +49,17 @@
   },
   {
    "id": "cs",
-   "label": "code: change_set.py",
+   "label": "code: change-set",
    "items": [
     "git, hai thư mục hoặc hai manifest"
    ]
   },
   {
    "id": "axes",
-   "label": "Hai trục R và S",
+   "label": "Ba trục R, S, L",
    "items": [
     "mỗi trục một sub-agent mới",
-    "R: quy tắc; S: yêu cầu"
+    "quy tắc, yêu cầu, ngôn ngữ"
    ]
   },
   {
@@ -68,7 +68,7 @@
    "shape": "end",
    "items": [
     "Critical, Major, Minor, kèm đề xuất sửa",
-    "check_report.py: thoát 0 mới giao"
+    "kết luận ở dòng đầu; bộ kiểm: 0 FAIL"
    ]
   }
  ],

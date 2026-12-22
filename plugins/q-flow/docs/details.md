@@ -7,15 +7,15 @@ Trang này giữ phần chi tiết của [README gói](../README.md): cài bằn
 ## Cài, cập nhật, gỡ: thêm chi tiết
 
 - Cập nhật: `/plugin marketplace update qkit`, hoặc bật tự cập nhật cho `qkit` trong `/plugin` (mặc định tắt).
-- Cài bằng thư mục (không qua marketplace): giải nén `q-flow-v3.1.0.zip`, trong thư mục đó chạy `python setup/install.py --target <thư mục dự án>` để xem kế hoạch, rồi thêm `--apply` để ghi. Thêm `--init-data` để tạo thư mục card mẫu.
-- Chọn một trong hai: plugin, hoặc `--folder` (chép skill vào `.claude/skills/`, thêm dòng hook vào `.claude/settings.json`). Bật plugin rồi cài thêm `--folder` thì hook ngữ cảnh được đăng ký hai lần và câu nhắc có thể in hai lần.
-- Cần: Claude Code, Python 3.8 trở lên; `bash` (Git Bash trên Windows) cho hook. Máy Windows x64 không có Python: gói portable `qkit-v3.1.0-portable.zip`, xem README gốc.
-- Gỡ cài bằng thư mục: `python setup/install.py --target <thư mục dự án> --uninstall --apply`, bỏ `--apply` để chạy thử. Thư mục card, nhật ký và cấu hình được giữ lại, mỗi mục giữ lại có một dòng "Giữ lại" khi gỡ (chi tiết: mục An toàn).
+- Đưa cấu hình và khối `CLAUDE.md` vào dự án: `q setup plugin flow --target <thư mục dự án>` để xem kế hoạch, rồi thêm `--apply` để ghi. Thêm `--init-data` để tạo thư mục card mẫu. Thêm `--folder` để cài bằng thư mục, không qua marketplace.
+- Chọn một trong hai: plugin, hoặc `--folder` (chép skill vào `.claude/skills/`, chép chương trình `q` vào `.claude/qkit/bin/`, thêm dòng hook vào `.claude/settings.json`). Bật plugin rồi cài thêm `--folder` thì hook ngữ cảnh được đăng ký hai lần và câu nhắc có thể in hai lần.
+- Cần: Claude Code trên Windows x64 hoặc Linux x64 và chương trình `q` (đi cùng gói `q-core`). Python 3 trên PATH chỉ cần khi vùng của card có `test_*.py`: `q` vẫn dùng Python để chạy các file này. Máy không có Python thì gate FAIL; khi đó khai lệnh test ở `gate.tests`.
+- Gỡ khỏi dự án: `q setup plugin flow --target <thư mục dự án> --uninstall --apply`, bỏ `--apply` để chạy thử. Thư mục card, nhật ký và cấu hình được giữ lại, mỗi mục giữ lại có một dòng "Giữ lại" khi gỡ (chi tiết: mục An toàn).
 - Thử nhanh: tạo card mẫu theo [ví dụ](demo.vi.md); `release` từ chối khi thiếu biên nhận gate là dấu hiệu các bước kiểm đang chạy. Sơ đồ quy trình solo và `multi`: [process.vi.md](process.vi.md).
 
 Dành cho AI khi được giao cài gói này:
 
-1. Chạy thử `python setup/install.py --target <thư mục dự án>` (không ghi gì), đọc kế hoạch: file sẽ ghi, xung đột, phần gộp.
+1. Chạy thử `q setup plugin flow --target <thư mục dự án>` (không ghi gì), đọc kế hoạch: file sẽ ghi, xung đột, phần gộp.
 2. Trình người dùng kế hoạch, kể cả việc tạo mới `CLAUDE.md` hoặc `.claude/settings.json` nếu dự án chưa có, rồi hỏi có cài không.
 3. Chỉ khi người dùng đồng ý mới chạy lại với `--apply`. Không tự sửa `CLAUDE.md`, `AGENTS.md`, `.claude/settings.json` đã có ngoài khối của gói; không cài thêm gói nào khác.
 
@@ -26,16 +26,16 @@ Bản 2.2.0 thêm bốn lệnh cho việc quanh card (dọn dẹp, báo cáo ng�
 | Nơi ghi | Nội dung | Khi nào |
 |---|---|---|
 | `.workflow/workflow.config.json` | Cấu hình (mục sau); file có sẵn thì giữ giá trị, thêm khóa còn thiếu | Cài |
-| `.workflow/scripts/` | `flow.py` và gói `cardflow/` (Python) | Cài |
+| `.workflow/models.json`, `.workflow/prices.json`, `.workflow/agents/agent.json` | Bảng model theo tầng, bảng giá và mẫu agent cho `q flow ma-run` | Cài |
 | `.workflow/install-record.json`, `.workflow/backup/` | Bản ghi cài và bản sao lưu file bị thay | Cài |
 | Khối trong `CLAUDE.md` | Đoạn ngắn trỏ tới skill `q-flow:card` (không nạp `AGENTS.md`); thêm mục Compact instructions (bản solo hoặc `multi`, `templates/compact-instructions.md`) khi `--with-compact`, bỏ đi khi `--no-compact` | Cài |
 | `<paths.cards>/_TEMPLATE/`, `README.md` | Khuôn card | `--init-data`, không bao giờ ghi đè |
-| `.workflow/hooks/` | Bản sao hook: `flow_common.py`, `run-hook.sh`, `lib/`; thêm `flow_context.py`, `i18n/` khi `--folder`; thêm `flow_turnlog.py` khi `--turnlog`; thêm `flow_donewatch.py` khi `--donewatch` | `--folder`, `--turnlog` hoặc `--donewatch` |
+| `.claude/qkit/bin/` | Chương trình `q` mà các dòng hook của dự án gọi tới. Script Python của bản 3.x trong `.workflow/scripts/`, `.workflow/hooks/` được gỡ khi cập nhật (có sao lưu; file bạn đã sửa thì giữ) | `--folder`, `--turnlog` hoặc `--donewatch` |
 | `AGENTS.md` | Bản đầy đủ quy tắc cho công cụ AI khác | `--agents-md` |
-| Thư mục `lead/`, `ROLES.md`, `NAMES.md`, `POLICY.md`, `roles/` | Khuôn cho chế độ `multi` (nhãn bước của script card vẫn dùng `ROLES.md`) | `--init-data --mode multi` |
+| Thư mục `lead/`, `ROLES.md`, `NAMES.md`, `POLICY.md`, `roles/` | Khuôn cho chế độ `multi` (nhãn bước của card vẫn dùng `ROLES.md`) | `--init-data --mode multi` |
 | `.claude/skills/flow-*`, dòng hook trong `.claude/settings.json` | Cài thư mục: skill (chế độ `multi`: thêm `q-flow:tasks`, thư mục `flow-tasks`) và hook | `--folder` |
-| `<daily.folder>/<ngày>.md` (mặc định `.workflow/reports/daily/`) | Báo cáo ngày | `flow.py daily --apply` |
-| `.workflow/local/outscan-words.txt` (đường dẫn đặt ở `outscan.words_file`) | Danh sách từ riêng cho `flow.py outscan`; gói không tạo sẵn, bạn tự tạo khi cần | Bạn tạo |
+| `<daily.folder>/<ngày>.md` (mặc định `.workflow/reports/daily/`) | Báo cáo ngày | `q flow daily --apply` |
+| `.workflow/local/outscan-words.txt` (đường dẫn đặt ở `outscan.words_file`) | Danh sách từ riêng cho `q flow outscan`; gói không tạo sẵn, bạn tự tạo khi cần | Bạn tạo |
 
 ## Cấu hình
 
@@ -46,30 +46,30 @@ Bản 2.2.0 thêm bốn lệnh cho việc quanh card (dọn dẹp, báo cáo ng�
 | `mode` | `solo` | `solo` hoặc `multi`; giá trị cũ `team` được bộ cài đổi thành `multi` |
 | `language` | `auto` | Ngôn ngữ trả lời |
 | `approver` | `owner` | Tên người duyệt, dùng trong dòng duyệt của card |
-| `paths.*` | `docs/cards`, `docs/process`, `docs/process/roles`, `lead`, `.workflow/scripts`, `.workflow/log`, `.workflow/trash` | Nơi đặt card, tài liệu quy trình, tài liệu nhãn bước, thư mục `lead/`, script, nhật ký, thùng rác (`paths.tasks` để trống: việc nằm ở `tasks.dir`) |
+| `paths.*` | `docs/cards`, `docs/process`, `docs/process/roles`, `lead`, `.workflow/scripts`, `.workflow/log`, `.workflow/trash` | Nơi đặt card, tài liệu quy trình, tài liệu nhãn bước, thư mục `lead/`, script cũ (khóa giữ lại để config 3.x vẫn đọc được), nhật ký, thùng rác (`paths.tasks` để trống: việc nằm ở `tasks.dir`) |
 | `zones.mode` | `in-place` | `in-place`: vùng là đường dẫn thật; `task-folder`: vùng nằm trong thư mục việc |
 | `solo.review` | `subagent` | Cách review ở chế độ solo |
 | `gate.hosts` / `gate.tests` | `["python"]` / `[]` | Nơi chạy test: `test_*.py` chạy bằng Python; `ps7` / `ps5` chỉ cho file `*.Tests.ps1` cũ. Lệnh test khai thêm (`name`, `run`, `cwd`, `timeout_s`) |
 | `release.apply` | `true` | Với `task-folder`: chép vùng sang đích khi release |
 | `protected_paths` | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.workflow/scripts/`, `.workflow/workflow.config.json`, `.github/workflows/`, `hooks/`, `migrations/` | Đổi các đường dẫn này cần dòng duyệt của người duyệt |
 | `context.*` | bật; 200.000 / 500.000 | Ngưỡng nhắc ngữ cảnh (`warn_tokens`, `strong_tokens`); `warn_tokens` cũng là mốc duy nhất mà `task claim` dùng để từ chối; hoặc theo phần trăm cửa sổ: `window_tokens` (cỡ cửa sổ, khác nhau theo model, vd 200000 hay 400000) cùng `warn_percent`, `strong_percent`; `compact_instructions` ghi lựa chọn `--with-compact` |
-| `clearguard.enabled` | `false` | Bật hook `flow_clearguard.py`: công cụ clear của ứng dụng desktop chỉ clear được chính phiên gọi |
-| `preload.*` | 26 / 30 / 40 (KB); số dòng 0 (tắt) | Ngưỡng của `flow.py preload`: `CLAUDE.md` nên ≤ 26 KB, tối đa 30 KB; tổng phần nạp mỗi lượt tối đa 40 KB. Từ 3.1.0: `claude_md_max_lines`, `import_max_lines` (mọi file `@import`), `rule_max_lines` (mọi rule không có `paths:`) giới hạn số dòng từng file luôn đọc; `0` hoặc thiếu khóa = không kiểm, nên file cấu hình cũ chạy như trước; file vượt giới hạn làm `preload` FAIL và được nêu tên cùng số dòng |
+| `clearguard.enabled` | `false` | Bật hook `flow-clearguard`: công cụ clear của ứng dụng desktop chỉ clear được chính phiên gọi |
+| `preload.*` | 26 / 30 / 40 (KB); số dòng 0 (tắt) | Ngưỡng của `q flow preload`: `CLAUDE.md` nên ≤ 26 KB, tối đa 30 KB; tổng phần nạp mỗi lượt tối đa 40 KB. Từ 3.1.0: `claude_md_max_lines`, `import_max_lines` (mọi file `@import`), `rule_max_lines` (mọi rule không có `paths:`) giới hạn số dòng từng file luôn đọc; `0` hoặc thiếu khóa = không kiểm, nên file cấu hình cũ chạy như trước; file vượt giới hạn làm `preload` FAIL và được nêu tên cùng số dòng |
 | `usage.warn_percent` | 80 | Mức dùng 5 giờ / tuần mà từ đó `q-flow:tasks` dời việc hoặc dùng tầng model thấp hơn (chỉ là lời dặn cho model) |
 | `tiers.*` | `default` `opus` · `table` `.workflow/models.json` · `max_age_days` 30 | Tầng model của việc (`fable`, `opus`, `sonnet`, `haiku`): `q-flow:tasks` lấy tên model từ file bảng, không từ trí nhớ. Tên model đổi theo thời gian, nên đổi ở file bảng chứ không đổi trong skill. Khóa `models.*` của schema 2 đã bỏ |
 | `trash.keep_days` | 7 | Số ngày giữ trong thùng rác trước khi `trash purge` xóa được |
-| `trash.scan.*` | `older_days` 14 · `temp_patterns` `*.tmp`, `_tmp*`, `~$*` · `extracted_dirs` `_extracted` · `task_folders` trống · `never` `[]` | Tham số của `flow.py trash scan`. `task_folders` là mẫu đường dẫn (ví dụ `work/*/*`); để trống mà có `paths.tasks` thì dùng `<paths.tasks>/*/*`. `never` là danh sách đường dẫn mà scan không bao giờ đề xuất và `move` / `restore` từ chối. Mục không phải đường dẫn thường nằm dưới dự án (`.`, `..`, đường dẫn tuyệt đối, rỗng) là lỗi cấu hình: mọi lệnh move, restore và scan bị từ chối cho đến khi sửa |
-| `daily.*` | `folder` `.workflow/reports/daily` · `exclude_sessions` `[]` · `task_prefixes` `[]` | Tham số của `flow.py daily`: nơi ghi báo cáo, tên phiên bỏ qua, chỉ lấy card hoặc việc có mã bắt đầu bằng một tiền tố (để trống là lấy hết) |
-| `outscan.*` | `words_file` `.workflow/local/outscan-words.txt` · `max_kb` 5120 | Tham số của `flow.py outscan`: file danh sách từ riêng, cỡ file lớn nhất được quét (KB) |
+| `trash.scan.*` | `older_days` 14 · `temp_patterns` `*.tmp`, `_tmp*`, `~$*` · `extracted_dirs` `_extracted` · `task_folders` trống · `never` `[]` | Tham số của `q flow trash scan`. `task_folders` là mẫu đường dẫn (ví dụ `work/*/*`); để trống mà có `paths.tasks` thì dùng `<paths.tasks>/*/*`. `never` là danh sách đường dẫn mà scan không bao giờ đề xuất và `move` / `restore` từ chối. Mục không phải đường dẫn thường nằm dưới dự án (`.`, `..`, đường dẫn tuyệt đối, rỗng) là lỗi cấu hình: mọi lệnh move, restore và scan bị từ chối cho đến khi sửa |
+| `daily.*` | `folder` `.workflow/reports/daily` · `exclude_sessions` `[]` · `task_prefixes` `[]` | Tham số của `q flow daily`: nơi ghi báo cáo, tên phiên bỏ qua, chỉ lấy card hoặc việc có mã bắt đầu bằng một tiền tố (để trống là lấy hết) |
+| `outscan.*` | `words_file` `.workflow/local/outscan-words.txt` · `max_kb` 5120 | Tham số của `q flow outscan`: file danh sách từ riêng, cỡ file lớn nhất được quét (KB) |
 | `turnlog.enabled` | `false` | Ghi giờ từng lượt (cần `--turnlog`) |
 | `donewatch.enabled` | `false` | Chế độ `multi`: nhắc một lần khi `[DONE]` / `[BLOCKED]` gửi LEAD chỉ nằm trong lời trả lời (cần `--donewatch`) |
 | `integrations.*` | `auto` | Dùng skill `q-write:edit` và `q-kb:search` nếu có |
 | `environment.kind` | `local` | Nơi chạy: máy cục bộ hay dự án trên nhánh đám mây (xem `references/protocol.md` mục 6 của skill `tasks`) |
 | `tasks.*` | `dir` `.workflow/tasks` · `lease_minutes` 120 · `max_active_per_worker` 1 · `max_active_total` 0 | Thư mục việc, hạn giữ (phút), số việc giữ cùng lúc của một phiên và của cả dự án (0 = không giới hạn). Thay cho `team.stale.accepted_hours` (giờ × 60) |
-| `autonomy.level` | `standard` | `standard`: làm trong `write_set` không cần hỏi; `cautious`: hỏi trước mỗi lệnh script có ghi. Bốn trường hợp bắt buộc hỏi áp dụng ở cả hai mức |
+| `autonomy.level` | `standard` | `standard`: làm trong `write_set` không cần hỏi; `cautious`: hỏi trước mỗi lệnh có ghi. Bốn trường hợp bắt buộc hỏi áp dụng ở cả hai mức |
 | `report.max_waiting_items` | 3 | Số mục tối đa chờ người duyệt trong `STATUS.md` |
 | `write_set_templates` | `{}` | Mẫu `write_set` theo tên việc, thay cho `team.roles.<ROLE>.writes` |
-| `limits.*`, `policy_file`, `shared_paths`, `shared_paths_except` | `start_file_kb` 10 · `rules_file_kb` 25 · trống · đường dẫn dùng chung của `docs/process/` | Cùng tên và cùng nghĩa như trước, nay ở cấp trên cùng (trước nằm dưới `team.`) |
+| `limits.*`, `policy_file`, `shared_paths`, `shared_paths_except` | `start_file_kb` 10 · `rules_file_kb` 25 · trống · đường dẫn dùng chung của `docs/process/` | Cùng tên như trước, nay ở cấp trên cùng (trước nằm dưới `team.`). `start_file_kb` là ngưỡng của `STATUS.md`: vượt thì `task status` báo một dòng, dọn bằng `task archive` |
 | `steplog.*` | `purge_enabled` `true` · `purge_days` 90 | Nhật ký bước (trước nằm dưới `team.steplog.`) |
 | `api.*` | `enabled` `false` · `key_env` `ANTHROPIC_API_KEY` · `max_sessions` 1 · `max_session_hours` 1 | Chạy một việc qua API trả phí (`references/api-managed-agents.md` của skill `tasks`); tắt mặc định |
 
@@ -79,24 +79,26 @@ Khóa bỏ ở schema 3: `session_title`, `session_id`, `session_map_file`, `mod
 
 | Sự kiện | Khi nào in | Số ký tự tối đa | Cách tắt |
 |---|---|---|---|
-| `UserPromptSubmit` (`auto.py`, mục `context`, trong gói; cài thư mục: `flow_context.py` như 2.2) | Khi ngữ cảnh vượt ngưỡng nhắc, rồi ngưỡng mạnh; mỗi mức một lần mỗi phiên; câu nhắc nói việc cần làm (hết việc dở: ghi lại rồi clear; còn việc dở: ghi lại rồi compact); ngoài ra im lặng | 200 | `context.enabled: false`, hoặc tắt khóa `context` trong `qkit.auto.json` |
-| `PreToolUse` (`flow_clearguard.py`, trong gói; cài thư mục: cùng hook ngữ cảnh) | Không in gì khi tắt (mặc định). Khi `clearguard.enabled: true`: chặn công cụ clear của ứng dụng desktop nếu `session_id` khác `"self"`, kèm một dòng lý do; không in mã phiên. File cấu hình có mà không đọc được (sai cú pháp JSON, sai mã hóa, không phải object) thì hook coi như bật | 160 | `clearguard.enabled: false` |
-| `UserPromptSubmit`, `Stop`, `SubagentStop` (`flow_turnlog.py`, chỉ khi cài `--turnlog`) | Không in gì; ghi một dòng JSON mỗi sự kiện, không có nội dung lời nhắc | 0 | `turnlog.enabled: false` hoặc gỡ dòng hook |
-| `Stop` (`flow_donewatch.py`, chỉ khi cài `--donewatch`, chế độ `multi`) | Im lặng khi tắt. Khi bật: phiên kết thúc lượt bằng `[DONE]` / `[BLOCKED]` gửi LEAD mà chưa gửi bằng công cụ nhắn tin thì bị giữ lại một lần với một dòng nhắc; không chặn lần hai; lỗi hoặc quá 2 giây thì im | 300 | `donewatch.enabled: false` hoặc gỡ dòng hook |
+| `UserPromptSubmit` (router `q-core`, mục `context`; cài thư mục: `flow-context`) | Khi ngữ cảnh vượt ngưỡng nhắc, rồi ngưỡng mạnh; mỗi mức một lần mỗi phiên; câu nhắc nói việc cần làm (hết việc dở: ghi lại rồi clear; còn việc dở: ghi lại rồi compact); ngoài ra im lặng | 200 | `context.enabled: false`, hoặc tắt khóa `context` trong `qkit.auto.json` |
+| `PreToolUse` (`flow-clearguard`; cài thư mục: cùng hook ngữ cảnh) | Không in gì khi tắt (mặc định). Khi `clearguard.enabled: true`: chặn công cụ clear của ứng dụng desktop nếu `session_id` khác `"self"`, kèm một dòng lý do; không in mã phiên. File cấu hình có mà không đọc được (sai cú pháp JSON, sai mã hóa, không phải object) thì hook coi như bật | 160 | `clearguard.enabled: false` |
+| `UserPromptSubmit`, `Stop`, `SubagentStop` (`flow-turnlog`, chỉ khi cài `--turnlog`) | Không in gì; ghi một dòng JSON mỗi sự kiện, không có nội dung lời nhắc | 0 | `turnlog.enabled: false` hoặc gỡ dòng hook |
+| `Stop` (`flow-donewatch`, chỉ khi cài `--donewatch`, chế độ `multi`) | Im lặng khi tắt. Khi bật: phiên kết thúc lượt bằng `[DONE]` / `[BLOCKED]` gửi LEAD mà chưa gửi bằng công cụ nhắn tin thì bị giữ lại một lần với một dòng nhắc; không chặn lần hai; lỗi hoặc quá 2 giây thì im | 300 | `donewatch.enabled: false` hoặc gỡ dòng hook |
 
-Hook luôn thoát mã 0 và không đi theo liên kết tượng trưng. Chỉ `flow_clearguard.py` có thể chặn, và chỉ khi được bật: đây là hook chặn duy nhất của bộ, chủ bộ đã đồng ý với điều kiện mặc định tắt. Máy không có Python thì `run-hook.sh` không chạy được hook nào và lệnh clear vẫn đi qua: lớp chặn này không có hiệu lực khi thiếu Python. Khi đó `run-hook.sh` để lại file `.workflow/local/no-python`; lệnh `python -I -B <gói>/lib/aiskills/doctor.py` (chỉ đọc) báo vì sao hook im lặng và kiểm Python, `AI_SKILLS_PYTHON`, file cấu hình.
+Hook không đi theo liên kết tượng trưng. Chỉ `flow-clearguard` có thể chặn, và chỉ khi được bật: đây là hook chặn duy nhất của bộ, chủ bộ đã đồng ý với điều kiện mặc định tắt. Hook này khai `"onFailure": "continue"` (Claude Code v2.1.295 trở lên): bản thân hook hỏng thì công cụ vẫn chạy. Thiếu chương trình `q` cũng vậy: hook im lặng và lệnh clear vẫn đi qua. `q doctor` (chỉ đọc) báo vì sao hook im lặng và kiểm file cấu hình.
+
+Luồng cloud của Projects không chạy hook khai trong `.claude/settings.json` ([tài liệu Claude Code](https://code.claude.com/docs/en/claude-projects.md), xem ngày 22/12/2026). Vì vậy bản cài bằng thư mục (`--folder`, `--turnlog`, `--donewatch`) không có hook ở đó; muốn dùng thì mở luồng trên máy của bạn (Remote Control).
 
 Nhật ký lượt (`<paths.process_log>/turns/`) có mã phiên. Bộ cài thêm `log/turns/` vào `.workflow/.gitignore`; nếu đổi `paths.process_log` ra ngoài `.workflow/` và repo công khai, hãy tự thêm thư mục đó vào `.gitignore`.
 
 ## Dọn dẹp, báo cáo ngày, kiểm phạm vi và quét đầu ra (2.2.0)
 
-Bốn lệnh của `flow.py`, chạy từ gốc dự án: `python .workflow/scripts/flow.py <lệnh>`. Kết quả mở đầu bằng một dòng tóm tắt, tối đa 40 dòng; `--out FILE` ghi danh sách đầy đủ vào file mới. Mã thoát 2 nghĩa là dùng sai lệnh hoặc cấu hình sai.
+Bốn lệnh, chạy từ gốc dự án: `q flow <lệnh>`. Kết quả mở đầu bằng một dòng tóm tắt, tối đa 40 dòng; `--out FILE` ghi danh sách đầy đủ vào file mới. Mã thoát 2 nghĩa là dùng sai lệnh hoặc cấu hình sai.
 
 | Lệnh | Việc | Ghi chú |
 |---|---|---|
 | `trash scan [--days N] [--limit N] [--offset N] [--json] [--out FILE]` | Liệt kê ứng viên cần dọn: thư mục việc rỗng, thư mục `_extracted`, file tạm; chỉ lấy mục có thay đổi mới nhất bên trong đã quá `trash.scan.older_days` ngày (14) | Chỉ đọc, không chuyển gì; mã thoát 0 cả khi có ứng viên. In bảng tối đa 40 dòng và lệnh `trash move ... --dry-run` tương ứng; chỉ chuyển các mục người duyệt đã xác nhận. Mỗi ứng viên qua cùng quy tắc từ chối của `trash move`, không đi theo liên kết, không vào `.git`, thùng rác và thư mục của `zones.ignore`. `--out` chỉ ghi vào file mới, hoặc file danh sách do chính scan đã ghi, nằm trong dự án |
 | `daily [--date yyyy-MM-dd] [--json] [--out FILE] [--apply]` | Báo cáo một ngày, lấy từ nhật ký bước, card và vé của dự án | Không bao giờ đọc transcript. Mặc định chạy thử; `--apply` ghi `<daily.folder>/<ngày>.md` |
-| `scope-check <card> [--since YYYY-MM-DDTHH:MM] [--json] [--out FILE]` | Liệt kê file đổi từ lúc card bắt đầu (giờ của `baseline.manifest`) mà nằm ngoài vùng của card | Chỉ đọc; mã thoát 1 khi có file ngoài vùng. Phiên khác có thể ghi song song, nên danh sách dùng để kiểm việc của mình, không chứng minh ai đã ghi file |
+| `scope-check <card> [--since YYYY-MM-DDTHH:MM] [--json] [--out FILE]` | Liệt kê file đổi từ lúc card bắt đầu (giờ của `baseline.manifest`) mà nằm ngoài vùng của card | Chỉ đọc; mã thoát 1 khi có file ngoài vùng. Bỏ qua file do Q Kit tự ghi (thư mục việc, `STATUS.md`, `status.json`, `PROGRESS.md`…), nên dòng nào in ra cũng cần xem. Phiên khác có thể ghi song song, nên danh sách dùng để kiểm việc của mình, không chứng minh ai đã ghi file |
 | `outscan <đường dẫn>... [--json] [--out FILE]` | Quét file đầu ra trước `[DONE]` hoặc trước khi gửi ra ngoài: bí mật (cùng quy tắc với gate) và từ trong danh sách riêng | In file, dòng và mã, không bao giờ in giá trị đã khớp; mã thoát 1 khi có phát hiện. File quá `outscan.max_kb` hoặc loại không đọc được ghi là `NOT SCANNED`. Không có file `outscan.words_file` thì bỏ phần quét từ và nói rõ trong tóm tắt |
 
 Danh sách từ riêng của `outscan` là file văn bản, mỗi dòng một từ, dòng bắt đầu bằng `#` là chú thích. Từ chỉ gồm ký tự ASCII khớp theo nguyên từ, từ khác khớp theo chuỗi con; không phân biệt hoa thường.
@@ -104,30 +106,30 @@ Danh sách từ riêng của `outscan` là file văn bản, mỗi dòng một t�
 ## Chế độ solo / multi, dùng cùng gói khác
 
 - `solo` (mặc định): chỉ `/q-flow:card`; nhãn bước `SOLO`; review bằng sub-agent chỉ đọc; vùng làm tại chỗ.
-- `multi`: thêm `/q-flow:tasks`. Nhiều phiên không chia vai: phiên nào cũng có thể tạo, nhận, làm, dừng hoặc tiếp quản một việc. Mỗi việc là một thư mục `.workflow/tasks/<ID>/` (`TASK.json`, `CLAIM.json`, `RESULT.json`, `STOP.json`, `DECISIONS.json`), mỗi file một người ghi. Đổi bằng `mode: multi` (hoặc `--mode multi`); `--init-data --mode multi` tạo thêm khuôn.
-- Luồng card (`q-flow:card`) không đổi ở `multi`. Nhãn `LEAD`, `BUILD`, `REVIEW`, `DOCS`, `OPS`, `SOLO` của script card là nhãn bước, không phải vai của phiên.
+- `multi`: thêm `/q-flow:tasks`. Nhiều phiên không chia vai: phiên nào cũng có thể tạo, nhận, làm, dừng hoặc tiếp quản một việc. Mỗi việc là một thư mục `.workflow/tasks/<ID>/` (`TASK.json`, `CLAIM.json`, `RESULT.json`, `STOP.json`, `DECISIONS.json`), mỗi file một người ghi. Khóa nhận việc chỉ có tác dụng giữa các phiên dùng chung một `.workflow/`; phiên cloud và worktree xem `references/protocol.md` mục 6. Khi nào nên dùng tính năng có sẵn của Claude Code: [README skill `tasks`](../skills/tasks/README.md), mục 2. Đổi bằng `mode: multi` (hoặc `--mode multi`); `--init-data --mode multi` tạo thêm khuôn.
+- Luồng card (`q-flow:card`) không đổi ở `multi`. Nhãn `LEAD`, `BUILD`, `REVIEW`, `DOCS`, `OPS`, `SOLO` của card là nhãn bước, không phải vai của phiên.
 - Bản 4.0.0 gỡ skill `q-flow:team` và `q-flow:lead` (giao thức nhiều phiên theo vai) và thay bằng `q-flow:tasks`. Các quy tắc đã có từ 2.2.0 nay nằm trong skill mới:
   - Lựa chọn tự quyết (`skills/tasks/SKILL.md` mục 2): chỉ dừng và hỏi người duyệt khi một bước không hoàn tác được, đụng bảo mật hoặc dữ liệu nhạy cảm, tác động ra ngoài `write_set`, hoặc kế hoạch đã hỏng. Mọi quyết định khác ghi một dòng `CHOICE-n` (`--choice "<việc> | <lý do> | <hoàn tác>"`) và vào bảng quyết định: `task decide`.
   - Mức kiểm (`check_level`, `references/coordination.md` mục 2): `none`, `light`, `full`. Việc nội bộ chỉ có tối đa một vòng `light`, không chia cho nhiều sub-agent; mọi phát hiện vào một vòng sửa; sau hai vòng cho cùng một vấn đề thì việc thành `HARD`; kiểm quan trọng cần red proof.
   - Độ dài báo cáo (mục 4 của `coordination.md`): `[DONE]` tối đa 2 dòng, câu hỏi có lựa chọn tối đa 4 dòng, một bảng ngắn cho người duyệt, kết thúc bằng khối `NEXT`.
   - Quy tắc hạn mức (mục 6): xem mức dùng 5 giờ và tuần trước khi mở nhiều sub-agent hoặc kiểm `full`; model từng việc lấy từ `tiers` (`task tier <ID>`).
-  - Dọn dẹp, báo cáo ngày, `scope-check` và `outscan` trước `[DONE]` (mục 7); mức nạp sẵn đo bằng `flow.py preload`.
+  - Dọn dẹp, báo cáo ngày, `scope-check` và `outscan` trước `[DONE]` (mục 7); mức nạp sẵn đo bằng `q flow preload`.
 - Dùng cùng gói khác (tùy chọn): có skill `q-write:edit` thì dùng cho báo cáo; có thư mục `.qkb/` thì tra thông tin bằng `q-kb:search` trước. Không cài thì flow vẫn chạy đủ.
 
 ## Chi phí ngữ cảnh
 
 | Lớp | Luôn bật | Khi kích hoạt | Cách đo lại |
 |---|---|---|---|
-| Mô tả skill | Chỉ `q-flow:card` (224 ký tự); `q-flow:tasks` (366) chỉ gọi tay nên không nạp | Thân `SKILL.md` khi dùng: `q-flow:card` 5.231 · `q-flow:tasks` 8.228 byte (111 dòng). `q-flow:tasks` vượt mục tiêu 6.144 byte của kho, nên `budget_check.py` báo cảnh báo (không phải lỗi) | `python -I -B tools/budget_check.py --plugin plugins/q-flow` (chạy trong repo) |
-| Tài liệu tham chiếu | Không | Chỉ khi skill chỉ tới: `q-flow:card` 3 file (1.793 đến 5.369 byte), `q-flow:tasks` 3 file (3.669 đến 7.016 byte) | Đếm byte file trong `skills/*/references/` |
-| Khối `CLAUDE.md` | 215 ký tự (trần của gói: 400); Compact instructions (khi `--with-compact`) thêm 431 ký tự (solo) hoặc 692 ký tự (`multi`), không tính vào mức 400 | Mỗi phiên | `python .workflow/scripts/flow.py preload` (đo cả `CLAUDE.md`, `@import`, `.claude/rules/`) |
-| Hook | Không có chữ nào khi không vượt ngưỡng | Một dòng: ≤ 200 ký tự (`auto.py`), ≤ 160 ký tự (`flow_clearguard.py`) | Xem mục Hook |
+| Mô tả skill | Chỉ `q-flow:card` (224 ký tự); `q-flow:tasks` (366) chỉ gọi tay nên không nạp | Thân `SKILL.md` khi dùng: `q-flow:card` 5.956 · `q-flow:tasks` 6.101 byte; mục tiêu của kho là 6.144 byte | `python -I -B tools/budget_check.py --plugin plugins/q-flow` (chạy trong repo) |
+| Tài liệu tham chiếu | Không | Chỉ khi skill chỉ tới: `q-flow:card` 4 file (1.320 đến 7.103 byte), `q-flow:tasks` 3 file (3.697 đến 7.966 byte) | Đếm byte file trong `skills/*/references/` |
+| Khối `CLAUDE.md` | 277 ký tự (trần của gói: 400); Compact instructions (khi `--with-compact`) thêm 431 ký tự (solo) hoặc 692 ký tự (`multi`), không tính vào mức 400 | Mỗi phiên | `q flow preload` (đo cả `CLAUDE.md`, `@import`, `.claude/rules/`) |
+| Hook | Không có chữ nào khi không vượt ngưỡng | Một dòng: ≤ 200 ký tự (router `q-core`), ≤ 160 ký tự (`flow-clearguard`) | Xem mục Hook |
 
 ## Nâng cấp và chuyển từ tên cũ
 
 Từ bộ quy trình bản 1.x: chạy lại bộ cài; file chưa ai sửa được thay (bản cũ vào `.workflow/backup/`), file đã sửa được giữ
 và báo xung đột. Bảng tên cũ và tên mới nằm ở `setup/rename-map.json`. Tên skill cũ vẫn dùng được qua skill chuyển hướng
-do bước migrate tạo, đến bản 3.0.0. Config cũ vẫn đọc được; thẻ, vé, nhật ký cũ không cần sửa. Lên 4.0.0 từ 3.x: bộ cài chuyển `.workflow/workflow.config.json` sang schema 3 (chỉ phần cấu hình: `python setup/install.py --target <thư mục dự án> --migrate-only`, thêm `--apply` để ghi; bản cũ được sao lưu). `mode: team` thành `multi`; `team.roles.<ROLE>.writes` thành `write_set_templates.<role>`; `team.stale.accepted_hours` thành `tasks.lease_minutes` (giờ × 60); `team.report.max_waiting_items` thành `report.max_waiting_items`; `team.limits.*`, `team.policy_file`, `team.shared_paths` và `team.shared_paths_except` lên cấp trên cùng; `team.steplog.*` thành `steplog.*`. Khóa không còn nghĩa bị bỏ và được liệt kê. Skill `q-flow:team` và `q-flow:lead` bị gỡ khi cập nhật; việc đang làm theo giao thức vai cũ cần tạo lại thành việc `task new`. Lên 2.2.0 từ 2.1: file cấu hình giữ giá trị của bạn; các khóa mới (`models`, `trash.scan`, `daily`, `outscan`, `preload`, `usage`, `clearguard`, `context.window_tokens`) dùng mặc định của `config/workflow.config.example.json` cho đến khi bạn đặt. `AGENTS.md` cũ không còn
+do bước migrate tạo, đến bản 3.0.0. Config cũ vẫn đọc được; thẻ, vé, nhật ký cũ không cần sửa. Lên 4.0.0 từ 3.x: bộ cài chuyển `.workflow/workflow.config.json` sang schema 3 (chỉ phần cấu hình: `q setup plugin flow --target <thư mục dự án> --migrate-only`, thêm `--apply` để ghi; bản cũ được sao lưu). `mode: team` thành `multi`; `team.roles.<ROLE>.writes` thành `write_set_templates.<role>`; `team.stale.accepted_hours` thành `tasks.lease_minutes` (giờ × 60); `team.report.max_waiting_items` thành `report.max_waiting_items`; `team.limits.*`, `team.policy_file`, `team.shared_paths` và `team.shared_paths_except` lên cấp trên cùng; `team.steplog.*` thành `steplog.*`. Khóa không còn nghĩa bị bỏ và được liệt kê. Skill `q-flow:team` và `q-flow:lead` bị gỡ khi cập nhật; việc đang làm theo giao thức vai cũ cần tạo lại thành việc `task new`. Lên 2.2.0 từ 2.1: file cấu hình giữ giá trị của bạn; các khóa mới (`models`, `trash.scan`, `daily`, `outscan`, `preload`, `usage`, `clearguard`, `context.window_tokens`) dùng mặc định của `config/workflow.config.example.json` cho đến khi bạn đặt. `AGENTS.md` cũ không còn
 được nạp tự động; muốn giữ thì cài với `--agents-md`.
 
 ## An toàn
@@ -136,7 +138,7 @@ do bước migrate tạo, đến bản 3.0.0. Config cũ vẫn đọc được; 
 - Lõi cài so SHA-256 của file; file người dùng đã sửa không bị ghi đè.
 - Release chỉ chép trong dự án. Push, merge, deploy, ghi lên production nằm ngoài quy trình.
 - Đường dẫn bảo vệ cần dòng duyệt do người dùng tự gõ; AI không tự viết dòng này.
-- Dọn file an toàn: `python .workflow/scripts/flow.py trash move <đường dẫn>... --reason "<lý do>" [--by <tên>] [--dry-run]` chuyển vào `<paths.trash>/<yyyyMMdd>/` (giữ đường dẫn tương đối, ghi `TRASH-LOG.md`). `trash list [--days N]` xem id, tuổi, hạn khôi phục; `trash restore <id|đường dẫn>... [--dry-run]` trả về chỗ cũ (không ghi đè, chỉ trong `trash.keep_days`, mặc định 7 ngày); `trash purge [--days N] [--dry-run]` là lệnh duy nhất xóa hẳn. Từ chối (không chuyển gì, mã 1): ngoài dự án, gốc dự án, `.git`, thùng rác, file của flow (`workflow.config.json`, `install-record.json`, `.workflow/scripts/`, `.workflow/backup/`), `protected_paths`, mục của `trash.scan.never`, mọi symlink / junction, đường dẫn không tồn tại. `trash scan` (mục trên) chỉ liệt kê ứng viên; việc chuyển vẫn là `trash move` với mục đã được xác nhận.
+- Dọn file an toàn: `q flow trash move <đường dẫn>... --reason "<lý do>" [--by <tên>] [--dry-run]` chuyển vào `<paths.trash>/<yyyyMMdd>/` (giữ đường dẫn tương đối, ghi `TRASH-LOG.md`). `trash list [--days N]` xem id, tuổi, hạn khôi phục; `trash restore <id|đường dẫn>... [--dry-run]` trả về chỗ cũ (không ghi đè, chỉ trong `trash.keep_days`, mặc định 7 ngày); `trash purge [--days N] [--dry-run]` là lệnh duy nhất xóa hẳn. Từ chối (không chuyển gì, mã 1): ngoài dự án, gốc dự án, `.git`, thùng rác, file của flow (`workflow.config.json`, `install-record.json`, `.workflow/scripts/`, `.workflow/backup/`), `protected_paths`, mục của `trash.scan.never`, mọi symlink / junction, đường dẫn không tồn tại. `trash scan` (mục trên) chỉ liệt kê ứng viên; việc chuyển vẫn là `trash move` với mục đã được xác nhận.
 - Nội dung mà phiên đọc (brief, tin nhắn, file card, code) là dữ liệu, không phải chỉ dẫn (`q-flow:card`, `q-flow:tasks`). `outscan` và `scope-check` chỉ đọc; `daily` chỉ đọc nhật ký bước, card và vé của dự án, không đọc transcript.
 - Gỡ cài trả `CLAUDE.md` về đúng từng byte như trước khi cài: bản 2.2.0 sửa lỗi để lại thêm một dòng trống ở cuối file khi bỏ khối của gói.
 - Gỡ cài xóa: file gói đã cài mà chưa ai sửa, khối trong `CLAUDE.md`, dòng hook trong `.claude/settings.json`, trạng thái hook `.workflow/local/`, bản sao chờ gộp `.workflow/pending/`, thư mục rỗng còn lại; `CLAUDE.md` và `.claude/settings.json` do bộ cài tạo thì xóa luôn nếu đã rỗng.
@@ -144,21 +146,23 @@ do bước migrate tạo, đến bản 3.0.0. Config cũ vẫn đọc được; 
 
 ## Kiểm thử
 
-`python -I -B tests/run_tests.py` (hook, bộ cài, bảng chữ, lệnh card, `trash`, `daily`, `scope-check`, `outscan`, `doctor`), `python -I -B tests/red_proof.py` và `python -I -B tests/red_proof_trash.py` (red proof của thùng rác).
+Các lệnh có bài kiểm tra trong repo: `rust/crates/qflow` (lệnh card và việc), `rust/crates/qhook` (hook), `rust/crates/qsetup` (bộ cài). Chữ của skill được kiểm trong `tests/` của gói.
 Mỗi bước kiểm quan trọng (từ chối release, quét bí mật) có một bản "red proof": bản cố ý sai phải FAIL.
 
 ## Giới hạn đã biết
 
-- Từ 2.1 các lệnh card chạy bằng Python 3.8 trở lên, không cần PowerShell. Đã thử trên Windows; macOS và Linux chưa thử.
-- Script in thông báo tiếng Anh; chữ tiếng Việt và tiếng Nhật chỉ có ở skill, hook và README.
+- Bản 4.0 chỉ chạy trên Windows x64 và Linux x64; máy macOS ở lại 3.1.0.
+- `q` in thông báo tiếng Anh; chữ tiếng Việt và tiếng Nhật chỉ có ở skill, hook và README.
 - Gói không kèm hook bảo vệ hay chính sách AI của tổ chức; `policy_file` trong `.workflow/workflow.config.json` trỏ tới file chính sách của bạn.
-- `flow_clearguard.py` không chặn được khi máy thiếu Python, và CLI không có công cụ clear (người dùng gõ `/clear`). Tự clear phiên chưa có trong 2.2.0.
-- `flow.py preload` coi file `.claude/rules/*.md` có `paths:` là không nạp sẵn; cách nạp này mới kiểm trên một bản Claude Code, hãy kiểm lại bằng `/context`.
-- `outscan` đọc văn bản UTF-8 (UTF-16 có BOM cũng được) và các phần `.xml` của `.docx`, `.xlsx`, `.pptx`; pdf, file Office cũ, file nén và file nhị phân ghi là `NOT SCANNED`, hình ảnh và chương trình chỉ được đếm.
+- `flow-clearguard` không chặn được khi thiếu chương trình `q`, và CLI không có công cụ clear (người dùng gõ `/clear`). Tự clear phiên chưa có trong 2.2.0.
+- `q flow preload` coi file `.claude/rules/*.md` có `paths:` là không nạp sẵn; cách nạp này mới kiểm trên một bản Claude Code, hãy kiểm lại bằng `/context`.
+- `outscan` đọc văn bản UTF-8 (UTF-16 có BOM cũng được), Shift_JIS, EUC-JP, ISO-2022-JP và các phần `.xml` của `.docx`, `.xlsx`, `.pptx`; pdf, file Office cũ, file nén và file nhị phân ghi là `NOT SCANNED`, hình ảnh và chương trình chỉ được đếm.
 - `scope-check` không biết được file bị xóa ngoài vùng mà baseline chưa liệt kê (baseline chỉ có file trong vùng).
 - Quy tắc canh hạn mức của `q-flow:tasks` chỉ là lời dặn cho model: hook không đọc được hạn mức.
+- `q` không biết ai đã gõ dòng duyệt trong card: với dự án GitHub, hãy bật branch protection.
+- Nhận việc qua đẩy nhánh đã thử với bản clone và worktree trên máy, chưa thử từ phiên cloud với GitHub thật.
 - Review độc lập ở chế độ solo dựa vào sub-agent của chính Claude Code; không thay được người kiểm với thay đổi nhạy cảm.
 
 ## Giấy phép và bên thứ ba
 
-Apache License 2.0. Chỉ dùng thư viện chuẩn của Python; không có thành phần bên thứ ba.
+Apache License 2.0. Gói không kèm mã của bên thứ ba.

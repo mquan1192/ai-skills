@@ -14,18 +14,18 @@ A whole document belongs to the `report` skill (`/q-write:report`); a translatio
 
 | The user asks for | Kind | Read |
 |---|---|---|
-| a new mail (request, report, notice, apology, decline, follow-up) | `write` | `references/frame.md` § 1–3, the language file |
-| a reply to a mail or thread that is pasted | `reply` | `references/frame.md` § 4, the language file |
-| a chat message (Slack, Teams, any work chat) | `chat` | `references/frame.md` § 5, the language file |
-| a check of a draft before sending, without rewriting | `check` | `references/frame.md` § 6 |
+| a new mail (request, report, notice, apology, decline, follow-up) | `write` | `references/frame.md` § 1–3 and § 7, the language file |
+| a reply to a mail or thread that is pasted | `reply` | `references/frame.md` § 4 and § 7, the language file |
+| a chat message (Slack, Teams, any work chat) | `chat` | `references/frame.md` § 5 and § 7, the language file |
+| a check of a draft before sending; a corrected message only when the user also asks to fix it ("sửa", "fix", 「直して」) | `check` | `references/frame.md` § 6 |
 | reader, relation or language not clear | ask one question; do not guess | — |
 
 Language files: `references/vi.md`, `references/ja.md`, `references/en.md`. Read only the one of the output language.
 
 ## Workflow
 
-1. **Frame.** Reader (inside or outside the organisation, rank, how close), relation, purpose, language, channel (mail or chat), what the reader must do and by when. An organisation template or the thread's own form wins.
-2. **List what must survive**: names, dates, numbers, file names, decisions, open points, the deadline if there is one.
+1. **Frame.** Reader (inside or outside the organisation, rank, how close), relation, purpose, language, channel (mail or chat), what the reader must do and by when. The relation sets the register (`references/frame.md` § 7). An organisation template or the thread's own form wins.
+2. **List what must survive**: names, dates, numbers, file names, decisions, open points, the deadline if there is one. A reply: also every question and ask of the received mail.
 3. **Conclusion and ask first**: the first lines of the body say why the message is sent and what is asked; facts and reasons follow; the closing repeats the ask only when the message is long.
 4. **Wording** by the language file: register, form of address, keigo, cushion phrases, closing.
 5. **Check** (below); hand over the message ready to paste, with open points to confirm after it.
@@ -47,11 +47,12 @@ Run Python with the first of `python`, `python3`, `py -3` that works; `<skill di
 
 - `python -I -B "<skill dir>/scripts/mail_lint.py" FILE --lang vi|ja|en [--kind mail|chat] [--json]` prints a summary line, then `FAIL|CHECK M<nn> [line <n>]: <message>`. Exit 1 = at least one FAIL. Fix every FAIL; look at every CHECK and fix it or say why it stays. A mail file starts with `Subject:` (`Tiêu đề:`, `件名:`).
 - A reply or a message written from a source file: `python -I -B "<skill dir>/../edit/scripts/fact_check.py" SOURCE FILE` for numbers and names.
-- By eye: read only the subject and the first two lines; does the reader know the topic and the ask?
+- By eye: read only the subject and the first two lines; does the reader know the topic and the ask? No placeholder of a template is left (`<…>`, `〇〇`, `[Name]`); the checker does not know every form.
+- Checker not found or it cannot run: do the self-check gate by eye and write `machine check not run` in the hand-over.
 
 ## Output
 
-The message, ready to paste (subject first for a mail), then a short list "to confirm" when something is open: an unclear date, a name or title, a claim, a missing attachment. No preamble, no explanation of the changes unless asked. Vietnamese output in Unicode NFC.
+The message, ready to paste (subject first for a mail), then a short list "to confirm" when something is open: an unclear date, a name or title, a claim, a missing attachment. A reply also names the questions left open. No preamble, no explanation of the changes unless asked. Vietnamese output in Unicode NFC.
 
 ## Self-check gate
 

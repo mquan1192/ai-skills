@@ -1,0 +1,217 @@
+{
+  "plugin": "q-review",
+  "skill": "security",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "security-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Bọn mình sắp thiết kế màn đổi địa chỉ giao hàng cho khách. Trước khi viết code, liệt kê giúp ai có thể lợi dụng chỗ này và chặn thế nào."
+    },
+    {
+      "id": "security-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Lập mô hình mối nguy cho API đơn hàng trong orders_api.md: tài sản, ranh giới tin cậy, mối nguy, cách chặn, bằng chứng."
+    },
+    {
+      "id": "security-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Khách hỏi hệ thống kho đáp ứng những yêu cầu nào của OWASP ASVS 5.0. Chọn các mục hợp với phần đăng nhập và phân quyền, ghi rõ trạng thái."
+    },
+    {
+      "id": "security-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Chức năng cho khách tải ảnh lên cần đáp ứng những yêu cầu bảo mật nào? Mình cần danh sách có mã để đưa vào thiết kế."
+    },
+    {
+      "id": "security-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Vẽ ra giúp mình các ranh giới tin cậy giữa app, máy chủ và cổng thanh toán, rồi nói chỗ nào dễ bị giả mạo."
+    },
+    {
+      "id": "security-vi-o06",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Thiết kế webhook nhận trạng thái giao hàng đã đủ an toàn trước kẻ xấu chưa, còn thiếu biện pháp nào? Chưa có code."
+    },
+    {
+      "id": "security-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "code",
+      "query": "Review nhánh của mình theo ticket kho hàng, xem có đủ tiêu chí nghiệm thu không, chỉ đọc thôi."
+    },
+    {
+      "id": "security-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "design",
+      "query": "Soát bản thiết kế chi tiết phần tồn kho xem có mục nào thiếu hoặc mâu thuẫn với yêu cầu không."
+    },
+    {
+      "id": "security-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Quét toàn bộ mã nguồn này tìm lỗ hổng rồi xếp theo mức nghiêm trọng."
+    },
+    {
+      "id": "security-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Giải thích giúp mình CSRF là gì, cho một ví dụ ngắn."
+    },
+    {
+      "id": "security-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "We are about to design a refund endpoint. Before anyone writes code, who could abuse it and what should stop them?"
+    },
+    {
+      "id": "security-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Build a threat model for the inventory import described in import.md, with assets, trust boundaries, controls and evidence."
+    },
+    {
+      "id": "security-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Which ASVS 5.0 requirements apply to our login and session work at level 2? Give me the codes and where each one is met."
+    },
+    {
+      "id": "security-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "List the security requirements the file upload feature has to meet, so I can put them into the design document."
+    },
+    {
+      "id": "security-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Where are the trust boundaries between the mobile app, our API and the payment provider, and what can go wrong at each one?"
+    },
+    {
+      "id": "security-en-o06",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Our partner will call a webhook to update order status. What could an attacker do with it, going by this design?"
+    },
+    {
+      "id": "security-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "code",
+      "query": "Check my branch against the coding standard and the acceptance criteria of the stock ticket. Read-only please."
+    },
+    {
+      "id": "security-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "design",
+      "query": "Go through the detailed design of the order module and tell me which requirements have no design section."
+    },
+    {
+      "id": "security-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Scan this repository for vulnerabilities and rank them."
+    },
+    {
+      "id": "security-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "What is the difference between authentication and authorization?"
+    },
+    {
+      "id": "security-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "返品申請の画面をこれから設計します。実装の前に、悪用されそうな点と対策を洗い出してもらえますか。"
+    },
+    {
+      "id": "security-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "orders_api.md の受注APIについて、資産、信頼境界、脅威、対策、根拠を表にまとめて脅威モデルを作ってください。"
+    },
+    {
+      "id": "security-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "ログインとセッション管理に当てはまる ASVS 5.0 の要件を、レベル2まで番号付きで選んでください。"
+    },
+    {
+      "id": "security-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "ファイルアップロード機能が満たすべきセキュリティ要件を、設計書に載せられる形で一覧にしてほしいです。"
+    },
+    {
+      "id": "security-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "アプリ、サーバー、決済サービスの間で信頼境界はどこになりますか。それぞれで起こり得る攻撃も教えてください。"
+    },
+    {
+      "id": "security-ja-o06",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "配送状況を受け取る Webhook の設計です。なりすましや改ざんへの対策が足りているか見てもらえますか。"
+    },
+    {
+      "id": "security-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "code",
+      "query": "このブランチの変更が、チケットの受入条件とコーディング規約に合っているか確認してください。修正は不要です。"
+    },
+    {
+      "id": "security-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "design",
+      "query": "在庫管理の詳細設計書を読んで、要件との抜け漏れや矛盾を指摘してください。"
+    },
+    {
+      "id": "security-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "このリポジトリ全体をスキャンして脆弱性を探してください。"
+    },
+    {
+      "id": "security-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "ハッシュ化と暗号化の違いを簡単に説明してください。"
+    }
+  ]
+}

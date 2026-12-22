@@ -1,6 +1,6 @@
 # English reports
 
-Sources of the conventions: the US Federal Plain Language Guidelines (public domain) and the core rules of the writing-style skill; `style-guide-ja-en.md` of the check skill still applies.
+Sources of the conventions: the US Federal Plain Language Guidelines (public domain) and the core rules of the `edit` skill; its `references/style-guide-ja-en.md` still applies.
 
 ## 1. Register
 
@@ -10,7 +10,7 @@ Sources of the conventions: the US Federal Plain Language Guidelines (public dom
 
 ## 2. Headings
 
-- A heading says what the section shows: a statement ("Test hours rose each month") or a question the reader has ("What changes for users?"). A one-word topic heading is a last resort.
+- A heading says what the section shows: a statement ("Test hours rose each month") or a question the reader has ("What changes for users?"), only when the text below answers exactly that question. A one-word topic heading is a last resort.
 - Sentence case; no final period; one form for headings of the same level.
 - Number sections when there are more than four or the report will be discussed: `1`, `1.1`, `1.1.1`; no skipped numbers.
 

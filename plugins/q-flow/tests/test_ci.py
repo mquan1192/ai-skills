@@ -382,8 +382,10 @@ def template_problems(text):
             problems.append("matrix without " + os_name)
     if re.search(r"^\s*paths(-ignore)?:", body, re.M):
         problems.append("paths filter on a required job")
-    if ".workflow/scripts/flow.py ci-check" not in body:
+    if "q flow ci-check" not in body:
         problems.append("no ci-check step")
+    elif "sha256sum -c" not in body.split("q flow ci-check")[0]:
+        problems.append("q runs before its SHA-256 is checked")
     if re.search(r"^\s*contents:\s*write", body, re.M):
         problems.append("write permission")
     return problems
@@ -404,6 +406,7 @@ class Template(unittest.TestCase):
         self.assertNotEqual(bad, self.text)
         self.assertIn("paths filter on a required job", template_problems(bad))
         self.assertIn("no ci-check step", template_problems(self.text.replace("ci-check", "gate")))
+        self.assertIn("q runs before its SHA-256 is checked", template_problems(self.text.replace("sha256sum -c", "cat")))
 
     def test_command_of_the_template_exists(self):
         self.assertEqual(cli.MODULES["ci-check"], "cicheck")

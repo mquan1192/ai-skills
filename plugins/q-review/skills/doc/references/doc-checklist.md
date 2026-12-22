@@ -2,7 +2,7 @@
 
 Used in step 4 of `SKILL.md`. Go through every viewpoint that applies to the document type; mark a viewpoint "n/a" in the report only when the document has no such content (for example no slides). Each check names what to compare; a failed check that harms the reader becomes a finding.
 
-## First pass (3.0.1, before the viewpoints)
+## First pass (before the viewpoints)
 
 - Write the promise of the document in one sentence: who reads it and what they can do afterwards. A document whose promise cannot be written is a finding under purpose and reader.
 - Read it once as a stranger, without the sources, and note what was understood after the first page.
@@ -31,9 +31,9 @@ Used in step 4 of `SKILL.md`. Go through every viewpoint that applies to the doc
 ## 3. Facts and numbers
 
 - The same number, date, name, ID and unit appear identically wherever they occur: text, tables, charts, slide titles, notes, summary.
-- Totals add up; percentages share one base; a change is shown with both values and the direction. Units and periods are stated; currency and tax basis are stated.
+- Totals add up, recomputed with a command (step 3 of `SKILL.md`); percentages share one base; a change is shown with both values and the direction. Units and periods are stated; currency and tax basis are stated.
 - A claim that needs a source has one (file, date, owner). A number with no source and no way to recompute it is a finding (MISSING INFORMATION).
-- With source files given: every number, name, file name and quote of the document occurs in the source (`fact_check.py --mode summary` when the project has it); a value that was rounded or converted says so.
+- With source files given: every number, name, file name and quote of the document occurs in the source; a value that was rounded or converted says so. Both sides available as text: `q write fact-check SOURCE DOCUMENT --mode summary`; it refuses Office and PDF files, so save them as text first or compare by hand and say so.
 - Dates are real (weekday, month length), in the order the document's reader expects, and "today", "next week", "this quarter" are replaced by dates in a document that will be read later.
 - Words of certainty match the evidence: "may" in the source never becomes "will" in the document; a plan is not written as a result.
 
@@ -76,7 +76,7 @@ Used in step 4 of `SKILL.md`. Go through every viewpoint that applies to the doc
 - A document that quotes a third party names the source and respects its licence.
 - When data the policy forbids is found: stop, report the location only (never the value), and wait.
 
-## Checked against the source (4.0.0)
+## Checked against the source
 
 - Values a script or tool generated (counts, sizes, IDs, tables): 3 samples of each kind (all when fewer) recomputed or found in the source, listed under "Tools run"; one mismatch → FACT, then check the whole kind.
 - A sentence on how a program or machine behaves cites the proof, `page:line` or `file:line`; none → finding.

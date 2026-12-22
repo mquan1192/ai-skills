@@ -1,0 +1,28 @@
+usage: q flow task <command> [options]
+
+The task protocol of mode multi: several sessions, no fixed roles.
+
+task new <ID> --title <t> --write-set <path> [--write-set ...] --done-when <t> [--part <t>]
+         [--input <path>@<sha256|version> ...] [--check-level none|light|full] [--label <t>] [--card <card>]
+         [--spec-complete] [--auto-check] [--irreversible] [--design-open] [--failed-rounds N] [--by <worker>]
+task list [--open]
+task claim <ID> --worker <label> --context <tokens|unknown> [--reason <t>] [--model <id>] [--tier <alias>]
+task renew <ID> --token <claim_token>
+task note <ID> --token <claim_token> --text <t>
+task done <ID> --token <claim_token> --file <path> [--file ...] [--check <receipt.json>]
+          [--choice "<what> | <why> | <undo>" ...] --report <t>
+task release <ID> --token <claim_token>
+task stop <ID> --reason <t> [--by <label>]          task cancel <ID> --reason <t> [--by <label>]
+task takeover <ID> --worker <label> --context <tokens|unknown> --checked "<what was looked at>" [--reason <t>]
+task status [--write]
+task decide <ID> [CHOICE-n accept|reject] [--by <label>]
+task tier <ID>
+task archive [--days N] [--apply]
+          Moves tasks that ended N days ago or more (default 14) to <tasks.dir>-archive/<ID>/, files unchanged.
+          Without --apply it only lists them. A task that is held or has a choice without a verdict stays.
+The receipt of done has "result" PASS or OK and the SHA-256 of each --file: receipts/gate.json of q flow gate (its list
+"manifest"), or {"result", "command", "files": [{"path", "sha256"}]} written by another check.
+After cancel the holder can still write a note and release the task; its write set is free after that, or when the lease
+is over.
+Every command takes --root <project> (default: the current folder upward).
+Exit code 0 done, 1 refused, 4 a STOP is pending (see the lines STOP <ID>: <reason>).

@@ -28,6 +28,9 @@ Ví dụ (từ `evals/mail.triggers.json`):
 3. Viết theo khung (`frame.md`) và file ngôn ngữ (`vi.md`, `ja.md`, `en.md`): mục đích và việc nhờ ở đầu.
 4. Chạy `mail_lint.py`, rồi trả tin sẵn để dán kèm danh sách điểm cần xác nhận.
 
+Loại `check` liệt kê lỗi và cách sửa, không viết lại; bạn nhờ sửa luôn ("sửa giúp") thì có thêm bản đã sửa sau danh sách.
+Mức trang trọng theo quan hệ nằm ở `frame.md` § 7; kính ngữ tiếng Nhật theo 「敬語の指針」 (2007).
+
 ## 3. Kiểm bằng máy
 
 `scripts/mail_lint.py` (thư viện chuẩn Python, không mạng, không ghi file) kiểm 12 luật M01–M12: thiếu tiêu đề, còn

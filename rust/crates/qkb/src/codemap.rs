@@ -2,12 +2,13 @@
 //!
 //! Reads source trees (read-only) and writes per project/sub: `code-map/INDEX.md`, a page per module, `SYMBOLS.md`,
 //! `symbols.json` (flat list for link rewriting) and `_index/<project>.<sub>.symbols.json` for `lookup` / `resolve`.
-//! C, C++, Qt, C#, Python, TypeScript, JavaScript and PowerShell are read by static scan: names and lines are
-//! candidates. Other code files are listed, never guessed. No literal content reaches the output.
+//! C, C++, Qt, C#, Python, TypeScript, JavaScript, PowerShell, Rust and Go (the last two are new, not in the script) are
+//! read by static scan: names and lines are candidates. Other code files are listed, never guessed. No literal content reaches the output.
 
 mod blank;
 mod cfamily;
 mod facts;
+mod golang;
 mod index;
 mod lookup;
 mod pages;
@@ -16,6 +17,8 @@ mod pyast;
 mod pylex;
 mod python;
 mod pyunparse;
+mod rustlang;
+mod scan;
 #[cfg(test)]
 mod tests;
 mod util;
@@ -50,6 +53,8 @@ enum Lang {
     Py,
     Js,
     Ps1,
+    Rust,
+    Go,
 }
 
 impl Lang {
@@ -60,12 +65,14 @@ impl Lang {
             ".py" | ".pyw" => Lang::Py,
             ".ts" | ".tsx" | ".js" | ".jsx" | ".mjs" | ".cjs" | ".mts" | ".cts" | ".qs" => Lang::Js,
             ".ps1" | ".psm1" => Lang::Ps1,
+            ".rs" => Lang::Rust,
+            ".go" => Lang::Go,
             _ => return None,
         })
     }
 
     fn of_key(key: &str) -> Option<Lang> {
-        [Lang::Cpp, Lang::Cs, Lang::Py, Lang::Js, Lang::Ps1].into_iter().find(|l| l.key() == key)
+        [Lang::Cpp, Lang::Cs, Lang::Py, Lang::Js, Lang::Ps1, Lang::Rust, Lang::Go].into_iter().find(|l| l.key() == key)
     }
 
     fn key(self) -> &'static str {
@@ -75,6 +82,8 @@ impl Lang {
             Lang::Py => "py",
             Lang::Js => "js",
             Lang::Ps1 => "ps1",
+            Lang::Rust => "rs",
+            Lang::Go => "go",
         }
     }
 
@@ -85,6 +94,8 @@ impl Lang {
             Lang::Py => "Python",
             Lang::Js => "TS/JS",
             Lang::Ps1 => "PowerShell",
+            Lang::Rust => "Rust",
+            Lang::Go => "Go",
         }
     }
 }
@@ -189,6 +200,8 @@ fn parse_file(text: &str, lang: Lang) -> (Vec<Sym>, bool) {
     let (mut syms, partial) = match lang {
         Lang::Py => python::symbols(text),
         Lang::Ps1 => powershell::symbols(text),
+        Lang::Rust => rustlang::symbols(text),
+        Lang::Go => golang::symbols(text),
         _ => cfamily::symbols(text, lang).unwrap_or_else(|| (Vec::new(), true)),
     };
     syms.sort_by(|a, b| (a.line, a.begin, b.end, &a.name).cmp(&(b.line, b.begin, a.end, &b.name)));
