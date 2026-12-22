@@ -4,11 +4,28 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ## [4.0.0] - 2026-12-18
 
+### Added
+- Skill `chart`: pie, donut and Gantt charts as SVG, next to bar, line, stacked, KPI and compare. Reads Shift-JIS CSV files and says so; numbers on the chart follow the language (Vietnamese `1.234,5`, English and Japanese `1,234.5`).
+- Skill `diagram`: new type `er` (tables and their relations); a description in words in every SVG and Mermaid figure; a clear answer for class, Gantt, C4 and mind-map requests.
+- Skill `web`: a direction pass before the code of a new screen, eight default looks to avoid, a WCAG 2.2 AA test table by criterion number.
+- New checks in `q design report-check` and `deck-check`: an id used twice in one file, Japanese text drawn with a Chinese or Korean font, images that print soft, colour pairs of a deck below the contrast limit.
+- `q design ui-lint`: 28 rules (new: page language, control labels, click handlers on non-interactive elements).
+- PDFs from `print` and `deck` have bookmarks made from the headings.
+- `skills/deck/assets/contrast.json`: the colour pairs of the slide template, ready for `q design contrast-gate`.
+
 ### Changed
 - Bundle version 4.0.0.
+- Skills call `q design …` instead of Python scripts, pre-approve only read-only commands, and say what to check by hand when `q` is missing.
+- Skill `chart` reads CSV and writes SVG only. Excel files are not read and native Excel charts are no longer made: save the sheet as CSV first.
+- Templates of `print` and `deck`: the page language chooses font, line height and line breaking, so Vietnamese accents do not touch and Japanese text gets a Japanese font, also in page headers and footers. The summary box has a tinted background instead of a side stripe. Code keeps its monospace font, and a wide image stays inside the text width instead of shrinking every page.
+- Deck template: numbers only on steps in order, plain dots on points; darker accent colour; readable secondary text on dark slides.
+- Skill `web`: browser support checked against MDN data on 2026-12-22; examples without eyebrow labels and with a plain page heading; Vietnamese line heights in the starter tokens.
+- Skill `extract`: token file in the Design Tokens Community Group format 2025.10; contrast through `q design contrast-gate`; points to `/q-design:web` as the next step.
+- Skill `liquid-glass`: the React path was type-checked, built and run in headless Chromium; no longer marked experimental. The sample page no longer covers the slide control.
+- READMEs and `docs/` describe the `q design` commands; the limits page has a section on charts.
 - `print/scripts/report_check.py`: rule **P08** (FAIL, tier 1) reads the content stream of each PDF page and reports a text run that starts outside the page or outside the clip box in force. Limits: the start point is measured, not the width; lines that Edge does not write into the PDF cannot be seen (D20 on the HTML stays). One P08 row in `print/references/quality-gates.md`.
 - `deck_check.py` takes P08 through `check_pdf`; `deck_check.py`, `deck_pdf.py`, `html_to_pdf.py`, `svg_chart.py`, `report_check.py` name a missing parameter on stdout and stderr (exit 2).
-- `SKILL.md` of `print` and `deck` unchanged. Tests `tests/test_pdf_overflow.py` (16 cases).
+- Tests `tests/test_pdf_overflow.py` (16 cases).
 - `hooks/hooks.json`: the `SessionStart` command `--register` is gone; the `q-core` router reads the enabled plugins itself.
 - Shared copies (`lib/aiskills/`): router reads the enabled plugins itself (no `--register` at session start), reminders 6 and 7 come once per write or edit (K-7), the project's `.writing-style/style.config.json` is read (K-9), 9 new doctor groups.
 

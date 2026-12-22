@@ -5,11 +5,11 @@
  "lang": "en",
  "nodes": [
   {"id": "src", "label": "New document", "shape": "start", "tone": "blue"},
-  {"id": "chg", "label": "qkb changes", "items": ["lists new, changed, deleted files only", "writes nothing"], "tone": "blue"},
+  {"id": "chg", "label": "q kb changes", "items": ["lists new, changed, deleted files only", "writes nothing"], "tone": "blue"},
   {"id": "wr", "label": "Write pages to staging", "items": ["lock the document, policy check", "INDEX.md, _sources.md"], "tone": "blue"},
-  {"id": "pre", "label": "Count broken links", "items": ["qkb verify --links (before)"], "tone": "blue"},
-  {"id": "cp", "label": "Save live copy, publish", "items": ["_rollback/<time>/", "qkb update"], "tone": "blue"},
-  {"id": "post", "label": "Check links again", "items": ["qkb verify --links (after)"], "tone": "blue"},
+  {"id": "pre", "label": "Count broken links", "items": ["q kb verify --links (before)"], "tone": "blue"},
+  {"id": "cp", "label": "Save live copy, publish", "items": ["_rollback/<time>/", "q kb update"], "tone": "blue"},
+  {"id": "post", "label": "Check links again", "items": ["q kb verify --links (after)"], "tone": "blue"},
   {"id": "dec", "label": "More broken?", "shape": "decision", "tone": "blue"},
   {"id": "rb", "label": "Roll back", "shape": "end", "tone": "blue"},
   {"id": "ver", "label": "New KB version", "shape": "end", "tone": "blue"}

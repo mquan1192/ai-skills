@@ -203,9 +203,14 @@ add("triggers-should-trigger-true", json_edit(lambda d: d["cases"][0].update(sho
 add("triggers-invocation-model", json_edit(lambda d: d.update(invocation="model")))
 add("triggers-no-negatives", json_edit(lambda d: d.update(cases=[c for c in d["cases"] if c.get("on_topic")])))
 add("triggers-slash-command", json_edit(lambda d: d["cases"][0].update(query="/q-design:extract https://example.com/")))
+# ---- token file example
+add("tokens-dimension-as-text", sub(os.path.join(REF, "tokens-format.md"), '"$value": {"value": 4, "unit": "px"}', '"$value": "4px"'))
+add("tokens-colour-as-hex", sub(os.path.join(REF, "tokens-format.md"), '"$value": {"colorSpace": "srgb", "components": [0.102, 0.102, 0.102], "hex": "#1a1a1a"}', '"$value": "#1a1a1a"'))
 # ---- colour maths script
-add("color-math-syntax-error", sub(os.path.join(REF, "color-math.md"), "def contrast(a, b):", "def contrast(a, b)"))
-add("color-math-wrong-weight", sub(os.path.join(REF, "color-math.md"), "0.2126 * r", "0.3126 * r"))
+add("color-math-syntax-error", sub(os.path.join(REF, "color-math.md"), "def to_oklch(h):", "def to_oklch(h)"))
+add("color-math-wrong-weight", sub(os.path.join(REF, "color-math.md"), "0.2104542553 * l", "0.3104542553 * l"))
+add("color-math-gate-removed", sub(os.path.join(REF, "color-math.md"), "q design contrast-gate contrast.json", "the script"))
+add("color-math-sample-role-missing", sub(os.path.join(REF, "color-math.md"), '"foreground": "link"', '"foreground": "button"'))
 add("color-math-no-gamut-loop", sub(os.path.join(REF, "color-math.md"), "C *= 0.97", "C *= 1.0"))
 add("color-math-no-error-exit", sub(os.path.join(REF, "color-math.md"), "        return 2\n", "        return 0\n"))
 

@@ -1,8 +1,8 @@
 # qkb commands
 
-Read when: running any engine command. `qkb` = `qkb_command` of `kb.config.json`. Global options before the command:
-`--root <dir>` (default `.`), `--version` (print the engine version). Every command takes `--format json|text`, `--max-chars N`, `--max-tokens N`.
-Exit code 0 = done (a stale index is reported in the output, not by the exit code); 1 = `verify` found a problem; 2 = error;
+Read when: running any engine command. Every command below is `q kb <command>`; the engine prints them as `qkb <command>`
+(run those as `q kb <command>`). Global options before the command: `--root <dir>` (default `.`), `--version` (engine version).
+Every command takes `--format json|text`, `--max-chars N`, `--max-tokens N`. Exit code 0 = done (a stale index and unreadable files are reported in the output, not by the exit code); 1 = `verify` found a problem; 2 = error;
 3 = the name given to `related`, `path`, `impact`, `read` or `export --node` fits several nodes; 4 = no node has that name.
 With 3 and 4 the answer holds `code` (`AMBIGUOUS` / `NOT_FOUND`), `name`, `candidates` (at most 10: `id`, `type`, `label`, `path`, `start`)
 and `candidate_count`: run the command again with the `id` or `path` of the right candidate, never guess one. A `search` or `query` without hits still ends with 0.
@@ -11,19 +11,19 @@ and `candidate_count`: run the command again with the `id` or `path` of the righ
 
 | Command | What it does | Main options |
 |---|---|---|
-| `doctor` | Check Python, SQLite, FTS5 and the configuration; changes nothing | |
+| `doctor` | Check SQLite, FTS5 and the configuration; changes nothing | |
 | `init` | Preview the scope, or create a missing `.qkb/config.json`; never overwrites | `--dry-run` |
 | `build` | Index the configured files; keeps history and approvals | `--full` (reparse all) |
-| `update` | Incremental update by file hash | |
+| `update` | Incremental update by file hash. Run it once after an upgrade from 3.x (`status`: `STALE`, `text_format_old: true`); no `build` needed | |
 | `status` | File hashes against the index: `CURRENT` / `STALE`, changed and deleted files. Re-hashes only files whose size or modification time changed | `--quick` (no folder walk), `--deep` (hash every file; also finds a change that kept size and time) |
-| `changes` | Read only: new, changed and deleted files against the index, from the same file hashes as `status`; prints a summary and `next: qkb update` when something changed. `q-kb:update` reads only the files it lists | `--deep` (hash every file) |
-| `verify` | Check SQLite, freshness and graph integrity. Also lists structure warnings (`warnings`, `warning_count`): a page not named in the README.md (else INDEX.md) of its folder, an ID defined in several files, a definition line whose ID prefix no ID pattern declares, a page missing a frontmatter key that `page_frontmatter` requires for its `type`. Warnings never change the exit code | `--links` (references grouped by resolution, broken ones with file and line), `--top` |
+| `changes` | Read only: new, changed and deleted files against the index, from the same file hashes as `status`; prints a summary and `next: qkb update` when something changed | `--deep` (hash every file) |
+| `verify` | Check SQLite, freshness and graph integrity. Also lists `warnings` by `check`: `unlisted` (page not named in the README.md, else INDEX.md, of its folder), `duplicate_id`, `undeclared_id_prefix`, `frontmatter` (a key that `page_frontmatter` requires is missing), `review_overdue` (`review_by` is past), `secret_like` (path and line, never the value), `glossary_empty`, `glossary_column` (term table or column not read). Warnings never change the exit code | `--links` (references grouped by resolution, broken ones with file and line), `--top` |
 | `backup` | Consistent SQLite copy in `.qkb/backups/` | |
 | `migrate` | Upgrade an older index schema: backup, keep proposals / reviews / history, rebuild, verify | `--dry-run` |
 | `maintain prune-history` | Remove history rows older than N days, after a backup | `--days 90`, `--apply` |
-| `embed` | Optional model search: add or refresh vectors of changed sections (needs `embedding.backend`) | `--apply` (without it: dry run) |
+| `embed` | Model search is not in 4.0: writes nothing, ends with exit code 2 | `--apply` (same answer) |
 | `export` | Bounded offline graph export in `.qkb/exports/` | `--kind json/graphml/mermaid/html`, `--node`, `--top`, `--depth` |
-| `benchmark <questions.json>` | Labeled local retrieval benchmark against a text baseline | |
+| `benchmark <questions.json>` | Lookup quality on your own questions: `benchmark.md`; writes `.qkb/exports/benchmark.json` | |
 
 ## Semantic proposals
 
@@ -35,7 +35,7 @@ and `candidate_count`: run the command again with the `id` or `path` of the righ
 
 | Command | What it does | Main options |
 |---|---|---|
-| `query "<question>"` | Routes one question to search, explore, related, impact or path; shows the route and reason | `--project`, `--top`, `--depth`, `--semantic auto/on/off` |
+| `query "<question>"` | Routes one question to search, explore, related, impact or path; shows the route and reason | `--project`, `--top`, `--depth`, `--semantic auto/on/off` (all three: keyword search) |
 | `search "<terms>"` | Ranked sections and symbols | `--project`, `--top`, `--semantic` |
 | `explore "<terms>"` | Search plus bounded graph context in one answer | `--project`, `--top`, `--depth`, `--semantic` |
 | `read <ID>` | Exact current text of a chunk, section or node | `--expand N` (neighbouring chunks) |
@@ -48,28 +48,33 @@ and `candidate_count`: run the command again with the `id` or `path` of the righ
 `--project <name>` keeps only paths whose first segment below a project root (`project_roots`) is that name.
 Document references give context, not proof of a runtime dependency.
 
-`search` and `query` answer with a short summary first: one line per hit and `next:` lines with the exact command to run (`qkb read <section id>`, or the same search with a larger `--top`). With 15 hits or fewer the text output shows a `> …` line under each hit: its gist, one sentence quoted from the section (the one with most words of the question; page-history lines are skipped), chosen at search time. It helps to pick what to `read`; it is not a source to cite. The full result is `--format json` (gist in `results[].gist`, null when the source changed), which adds the keys `summary` and `next`. `next` is built only from section ids and the caller's own arguments, never from KB text. For `search`, `query`, `explore`, `read` and `changes`, `--max-chars` above 30,000 is refused (exit 2); use `--top` or `read <ID>` instead.
+`search` and `query` answer with a short summary first. Line 1 has, when there is a hit, `match: 2 of 4 terms`: how many terms of the question the best hit covers (JSON: `coverage.best`, `coverage.concepts`). Then one line per hit and `next:` lines with the exact command to run (`qkb read <section id>`, or the same search with a larger `--top`). With 15 hits or fewer a `> …` line under a hit quotes one sentence of the section: it helps to pick what to `read`; it is not a source to cite. The full result is `--format json` (`results[].gist` is null when the source changed), which adds the keys `summary` and `next`. `next` is built only from section ids and the caller's own arguments, never from KB text. For `search`, `query`, `explore`, `read` and `changes`, `--max-chars` above 30,000 is refused (exit 2); use `--top` or `read <ID>` instead.
+
+## Files that are not read
+
+Text may be UTF-8, UTF-16 with BOM, Shift_JIS, EUC-JP or ISO-2022-JP. A file in another encoding is left out and named in
+`skipped: [{path, reason}]` of `init`, `build`, `update`, `status` and `changes`; the state stays `CURRENT`. Tell the user its
+path and offer two ways: the user saves it as UTF-8, or its path goes into `.qkbignore`. Never convert a source file yourself.
+
+- `.qkbignore` (project root or any folder): same rules as `.gitignore`, which the engine also follows.
+- Left out without a message: folders such as `build`, `dist`, `target`, `keys`, `secrets`, `credentials`, `node_modules`,
+  `venv` and names that start with `.env`. A page that never turns up: check its folder names first.
 
 ## Configuration (`.qkb/config.json`)
 
-Only known keys are accepted; the rest keep their defaults. Main keys:
+A missing key keeps its default; an unknown key stops every command (exit 2). Main keys:
 
-- `knowledge_paths` (KB folders, default here `["kb"]`), `source_paths` (code, here `["projects"]`), `project_roots`,
+- `knowledge_paths` (KB folders, installer: `["kb"]`), `source_paths` (code: `["projects"]`), `project_roots`,
   `exclude_patterns`, `history_paths` (ranked last, no graph edges), `text_formats` (extra suffixes such as `.yaml`).
 - `issue_id_patterns`, `id_patterns`, `issue_fields`: IDs that become graph nodes.
-- `page_frontmatter`: `{"<type>": ["owner", "updated", ...]}`, frontmatter keys each page `type` must have (`verify` warns; default none).
-- `glossary_paths` + `glossary_columns`: term tables used to widen a query across languages; `common_glossary`
-  (built-in list of everyday technical words in EN / JA / VI, default on).
-- `languages.kb_content`: `en`, `vi`, `ja` or `mixed`.
-- `code_aliases`: short names for code paths used in KB pages.
+- `page_frontmatter`: `{"<type>": ["owner", ...]}`, front matter keys each page `type` must have.
+- Term tables widen a query across languages. List a file once, in `glossary_files` of `kb.config.json`: the skills and
+  the engine read it (`glossary_paths` here: the engine only). Column headers `en`, `ja`, `vi` (or English, Japanese,
+  Vietnamese), at least two; `JP` or `Tiếng Nhật` is not read until you add it to `glossary_columns`. A table made with
+  `q-write:glossary` fits. `common_glossary`: built-in everyday technical words, default on.
+- `languages.kb_content`: `mixed` (default), `vi`, `ja`, `en`. `en` turns off ranking by Vietnamese diacritics.
+- `skip_secrets`: default false; see `trust.md`. `code_aliases`: short names for code paths used in KB pages.
 - `usage_log`: `{"path": "<folder>", "query_text": false}` writes one line per search; empty path = off (default).
-- `embedding`: optional local model search, off by default (`backend: "none"`).
 - Fixed: `network_enabled` false, `auto_modify_docs` false, `semantic_mode` `approval_required`.
 
 The root itself is never a valid path; paths outside the project are refused. After changing the scope run `update`.
-
-## Optional model search
-
-Off by default. With an ONNX model folder in `.qkb/models/` and `onnxruntime` + `numpy` installed, set
-`embedding.backend` to `onnx-local`, then `qkb embed` (dry run) and `qkb embed --apply`. Without the model the engine
-uses keyword search only; nothing breaks.

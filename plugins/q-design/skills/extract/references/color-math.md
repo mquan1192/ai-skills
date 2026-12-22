@@ -1,25 +1,39 @@
-<!-- Original text and code of this plugin (Apache-2.0, like the plugin). The OKLab matrices are the published values of Bjorn Ottosson's OKLab; the contrast formula is WCAG 2.x. No third-party text is copied. -->
+<!-- Original text and code of this plugin (Apache-2.0, like the plugin). The OKLab matrices are the published values of Bjorn Ottosson's OKLab. No third-party text is copied. -->
 # Colour maths
 
-Contents: 1 Use · 2 Script
+Contents: 1 Contrast · 2 Hue for `--theme` · 3 Script
 
-## 1. Use
+## 1. Contrast
 
-Optional. Python 3 standard library only, no network. Write the script of § 2 to `color_math.py` in the output folder, then run it (the user approves each run):
+Use `q design contrast-gate`. Write the measured pairs to `contrast.json` in the output folder, one entry in `modes` per capture (light, dark), one check per pair:
+
+```json
+{"name": "example.com",
+ "modes": {"light": {"text": "#1a1a1a", "link": "#3366cc", "page": "#ffffff"}},
+ "checks": [
+  {"id": "p", "foreground": "text", "background": "page", "minimum": 4.5},
+  {"id": "a", "foreground": "link", "background": "page", "minimum": 4.5}]}
+```
+
+`q design contrast-gate contrast.json` prints `ratio` and `pass` per check. Exit 0 = all pass, 1 = a pair fails, 2 = a colour is missing or the file is wrong. Colours are `#rrggbb`. Without the command write "contrast not computed" in the report; do not estimate a ratio by eye.
+
+- Every check runs in every mode, so each mode needs every role a check names; pairs seen in one capture only go in a second file.
+- A text colour with alpha below 1 must not be a plain check (it would pass as if opaque). Add the measured alpha as a composite: `"composites": [{"id": "p-alpha", "surface": "text", "alpha": 0.5, "backdrops": ["page"], "foregrounds": ["page"], "minimum": 4.5}]`.
+
+## 2. Hue for `--theme`
+
+Optional, only when Python 3 is on the machine (standard library only, no network). Without Python skip `--theme` and say so; do not work out OKLCH values by hand. Write the script of § 3 to `color_math.py` in the output folder, then run it (the user approves each run):
 
 ```
-python -I -B color_math.py contrast "#1a1a1a" "#ffffff"
 python -I -B color_math.py oklch "#ff0000"
 python -I -B color_math.py hue "#3366cc" 150
 ```
 
-- `contrast FG BG` prints the WCAG ratio, for example `21.00` for black on white.
 - `oklch HEX` prints `L C h` (lightness 0 to 1, chroma, hue 0 to 360).
 - `hue HEX DEGREES` sets the hue, keeps lightness and chroma, and lowers chroma until the colour fits sRGB. Prints a hex colour.
 - Input is `#rrggbb`. A value that is not valid prints an error and exits 2.
-- Without Python, write "contrast not computed" in the report; do not estimate a ratio by eye.
 
-## 2. Script
+## 3. Script
 
 ```python
 import sys, math
@@ -37,14 +51,6 @@ def parse(h):
     if len(h) != 6:
         raise ValueError("expected #rrggbb")
     return [int(h[i:i + 2], 16) for i in (0, 2, 4)]
-
-def lum(h):
-    r, g, b = (lin(v) for v in parse(h))
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
-
-def contrast(a, b):
-    hi, lo = sorted((lum(a), lum(b)), reverse=True)
-    return (hi + 0.05) / (lo + 0.05)
 
 def to_oklch(h):
     r, g, b = (lin(v) for v in parse(h))
@@ -76,9 +82,7 @@ def set_hue(h, deg):
 
 def main(argv):
     try:
-        if argv[0] == "contrast":
-            print("%.2f" % contrast(argv[1], argv[2]))
-        elif argv[0] == "oklch":
+        if argv[0] == "oklch":
             print("%.4f %.4f %.2f" % to_oklch(argv[1]))
         elif argv[0] == "hue":
             print(set_hue(argv[1], float(argv[2])))

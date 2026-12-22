@@ -29,13 +29,13 @@ Letter: 14 to 16 = A, 12 to 13 = B, 10 to 11 = C, 8 to 9 = D, under 8 = F. A dim
 Goal: the same design around another brand colour. Neutrals, type, spacing, shadows and radii stay as they are.
 
 1. Source primary: the accent of `design-tokens.md`, or the colour the user gives with `--from`. Say which.
-2. Convert the source primary and the target to OKLCH ([color maths](color-math.md)). Hue delta = target hue minus source hue.
+2. Convert the source primary and the target to OKLCH ([color maths](color-math.md) § 2; needs Python 3, otherwise stop here and say that `--theme` did not run). Hue delta = target hue minus source hue.
 3. Every colour with chroma 0.04 or more is an accent-family colour: add the hue delta to its hue, keep lightness and chroma, reduce chroma until the colour fits sRGB. Colours under 0.04 chroma (greys, near-white, near-black) stay.
 4. Write `design-tokens.theme.json` (same shape as [token format](tokens-format.md)) and `theme-diff.md` with a table `token | before | after`, the hue delta, and the count of changed and unchanged colours.
 5. The first line of the diff states: "X colours changed, neutrals kept, type, spacing and shadows kept".
 
 ## 4. Checks after a theme
 
-- Recompute the contrast of every text and background pair. A pair that was at 4.5:1 or more and now is below: change only the lightness of the text colour until it passes, and list the change in the diff.
+- Recompute the contrast of every text and background pair with `q design contrast-gate`. A pair that was at 4.5:1 or more and now is below: change only the lightness of the text colour until it passes, and list the change in the diff.
 - A third party's brand recoloured is a design experiment. Do not present the result as that brand's own design.
 - The variant is made from tokens, not from the page: the page is not opened again.

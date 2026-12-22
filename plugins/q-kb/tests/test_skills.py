@@ -14,6 +14,8 @@ from kbtest import PLUGIN  # noqa: E402
 
 SKILLS = ("search", "update", "index", "request")
 MANUAL = ("update", "request")             # side effects / team only: never in the model's skill list
+MISSING_Q = ('If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, '
+             'and say in the reply which checks did not run.')
 VI = re.compile("[ăâđêôơưẠ-ỹ]", re.IGNORECASE)
 
 
@@ -63,28 +65,30 @@ class Frontmatter(unittest.TestCase):
     def test_engine_callers_declare_allowed_tools(self):
         for name, path in skill_paths():
             data, body, _text = frontmatter(path)
-            if re.search(r"`qkb |qkb\.py|kb_scaffold\.py", body):
+            self.assertNotRegex(body, r"qkb\.py|kb_scaffold\.py|codemap\.py|python", "%s: 4.0 commands are `q ...`" % name)
+            if re.search(r"`q kb ", body):
                 tools = data.get("allowed-tools", "")
-                self.assertIn(".qkb/engine/scripts/qkb.py", tools, name)
-                for launcher in ("python", "python3"):
-                    self.assertIn("Bash(%s -E -s -B .qkb/engine/scripts/qkb.py" % launcher, tools, name)
+                self.assertRegex(tools, r"Bash\(q kb [a-z]+ \*\)", name)
+                self.assertNotRegex(tools, r"Bash\(q (kb )?\*\)|python", name)
+                self.assertIn(MISSING_Q, body.splitlines(), name)
+                self.assertRegex(body, r"(?m)^Without q: ", name)
 
     def test_search_is_read_only(self):
         tools = frontmatter(os.path.join(PLUGIN, "skills", "search", "SKILL.md"))[0]["allowed-tools"]
         self.assertNotIn("Write", tools)
         self.assertNotIn("Edit", tools)
-        for command in ("build", "update", "migrate", "maintain", "semantic", "export", "embed"):
-            self.assertNotIn("qkb.py %s" % command, tools)
+        commands = set(re.findall(r"Bash\(q kb ([a-z-]+) \*\)", tools))
+        self.assertEqual(commands, {"status", "query", "search", "read", "related", "path", "impact", "explore"})
+        self.assertEqual(re.findall(r"Bash\((?!q kb [a-z-]+ \*\))", tools), [])
 
     def test_engine_skill_lists_commands_one_by_one(self):
         """kb-index may be called by the model: only listed commands run without a prompt."""
         tools = frontmatter(os.path.join(PLUGIN, "skills", "index", "SKILL.md"))[0]["allowed-tools"]
-        self.assertNotRegex(tools, r"qkb\.py \*\)")
-        for command in ("semantic", "maintain", "migrate", "export", "init", "benchmark", "embed", "backup"):
-            self.assertNotIn("qkb.py %s" % command, tools)
-        for command in ("status", "update", "verify", "impact", "related", "doctor"):
-            for launcher in ("python", "python3"):
-                self.assertIn("Bash(%s -E -s -B .qkb/engine/scripts/qkb.py %s *)" % (launcher, command), tools)
+        self.assertNotRegex(tools, r"Bash\(q (kb )?\*\)")
+        for command in ("build", "semantic", "maintain", "migrate", "export", "init", "benchmark", "embed", "backup"):
+            self.assertNotIn("q kb %s" % command, tools)
+        for command in ("status", "changes", "update", "verify", "impact", "related", "doctor"):
+            self.assertIn("Bash(q kb %s *)" % command, tools)
 
     def test_request_write_is_not_pre_approved(self):
         """kb-request writes one file; Claude Code asks before it is saved."""
@@ -122,8 +126,18 @@ class References(unittest.TestCase):
                 self.assertTrue(head[2].startswith("Read when") or head[2].startswith("Read before"),
                                 "%s: says when to read it" % ref)
 
+    def test_page_templates_have_front_matter(self):
+        """`page_frontmatter` of a fresh install (`q setup plugin kb`) lists these keys; `q kb verify` warns when one is missing."""
+        need = {"document": ("type", "owner", "verified"), "module": ("type", "owner", "verified"),
+                "topic": ("type", "owner", "verified"), "decision": ("type", "status", "date", "owner", "supersedes")}
+        for kind, keys in need.items():
+            data = frontmatter(os.path.join(PLUGIN, "templates", "pages", kind + ".md"))[0]
+            self.assertEqual(data["type"], kind)
+            for key in keys:
+                self.assertTrue(data.get(key), "%s: %s" % (kind, key))
+
     def test_templates_used_by_scripts_exist(self):
-        for rel in ("pages/INDEX.md", "pages/_sources.md", "pages/notes.md", "pages/project-README.md", "kb/VERSION",
+        for rel in ("pages/INDEX.md", "pages/_sources.md", "pages/notes.md", "pages/project-README.md", "pages/decision.md", "kb/VERSION",
                     "kb/CHANGELOG.md", "kb-policy.default.md", "request.md"):
             self.assertTrue(os.path.isfile(os.path.join(PLUGIN, "templates", *rel.split("/"))), rel)
 
@@ -157,7 +171,7 @@ class HookRegistration(unittest.TestCase):
             hooks = json.load(handle)["hooks"]
         # 3.0: kb records itself at SessionStart (--register); the q-core router gives the KB-first line
         self.assertEqual(set(hooks), {"SessionStart"})
-        self.assertEqual(hooks["SessionStart"][0]["matcher"], "startup|clear|compact")
+        self.assertEqual(hooks["SessionStart"][0]["matcher"], "startup|clear|compact|fork")
         for groups in hooks.values():
             for group in groups:
                 for entry in group["hooks"]:

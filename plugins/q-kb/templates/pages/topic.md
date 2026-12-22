@@ -1,3 +1,10 @@
+---
+type: topic
+owner: <name or team>
+verified: YYYY-MM-DD
+review_by: YYYY-MM-DD
+---
+
 # <topic> — <one-line summary>
 
 - Sources: <list of KB pages / documents this topic combines> · State: current

@@ -29,7 +29,14 @@ Chart entrance is decorative: its data and description are available immediately
 
 ## Dialog close without a JS state machine (E-MOD-2)
 
-Where supported, a native `dialog` can fade out on close with CSS only: give the closed state the exit values, the `[open]` state the rest values, an `@starting-style` block with the entry values, and `transition-behavior: allow-discrete` on `display` and `overlay` alongside `opacity` / `transform`. Browser support as reported (not re-verified 2026-11-11): Chrome 117, Safari 17.5, Firefox 129. Without support the dialog closes at once, which is the 1.1.0 behaviour and stays acceptable. Under reduced motion it closes at once everywhere. Focus return must not wait for the exit.
+Where supported, a native `dialog` can fade out on close with CSS only: give the closed state the exit values, the `[open]` state the rest values, an `@starting-style` block with the entry values, and `transition-behavior: allow-discrete` on `display` and `overlay` alongside `opacity` / `transform`. Without support the dialog closes at once, which stays acceptable.
+
+Support, checked against MDN browser-compat-data, 2026-12-22:
+- `@starting-style`: Chrome 117, Firefox 129, Safari 17.5.
+- `transition-behavior`: Chrome 117, Safari 17.4, Firefox 129 in part. A transition of `display` runs in Chrome 117 and later; Safari ran it from 18 but turned it off for `dialog` and popovers in 27; Firefox does not run it. So outside Chromium the entrance animates and the close does not.
+- `overlay` is Chromium only: elsewhere the dialog leaves the top layer at once while it fades, so sticky bars may cover it for that moment.
+
+Under reduced motion it closes at once everywhere. Focus return must not wait for the exit.
 
 ## Recommended limits by element type
 

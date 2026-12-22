@@ -63,6 +63,8 @@ Objective signs only: each can be checked on the screen or in the CSS. Personal 
 | AP-38 | Motion | `transition: all` or animated layout properties (width, height, top) | List the properties; animate `transform` and `opacity` |
 | AP-39 | Motion | Several easing curves and entrance styles on one page | One curve, one entrance pattern |
 
+Default looks of whole pages (AP-40 to AP-47): [style directions](style-directions.md) § 3.
+
 ### Product-swap test
 
 Swap the product name, logo and copy for those of an unrelated product. If the page still fits without any other change, it is a template: its layout, colour and wording carry no product fact. Push the direction harder: take the layout from the page job, the colour from the brand, the wording from real data. Run the test after the polish pass and cite it as "AP-T" in the audit.

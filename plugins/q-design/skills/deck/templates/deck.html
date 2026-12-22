@@ -13,23 +13,30 @@
    Sizes: titles 48 px or more, body 22-26 px, captions 15 px at least. Overflow: cut words or split the slide;
    never shrink below these sizes. */
 :root {
-  --c-dominant: #1f3a4d; --c-support: #e6eef2; --c-accent: #d9822b;
+  --c-dominant: #1f3a4d; --c-support: #e6eef2; --c-accent: #c56f1a;
   --c-paper: #ffffff; --c-text: #17232c; --c-muted: #50606b; --c-on-dark: #ffffff; --c-on-dark-muted: #c9d6de;
   --size-title: 48px; --size-hero: 64px; --size-body: 24px; --size-small: 18px; --size-caption: 15px; --size-stat: 88px;
   --gap: 32px; --pad-x: 80px; --pad-y: 64px;
-  --font-latin: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --font-ja: "Yu Gothic UI", "Meiryo", "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+  --font-latin: "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-ja: "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "IPAexGothic", "IPAPGothic", "IPAGothic", sans-serif;
 }
 @page { size: 1280px 720px; margin: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body { font-family: var(--font-latin); color: var(--c-text); font-size: var(--size-body); line-height: 1.35; counter-reset: slide; }
-:lang(ja) body, body:lang(ja) { font-family: var(--font-ja); line-height: 1.5; }
+/* language: fonts, line breaks and heading height follow lang, also on a passage inside another language.
+   The font is set only where lang is written; it inherits, so code and inlined charts keep their own font. */
+[lang|="vi"], [lang|="en"] { font-family: var(--font-latin); }
+[lang|="ja"], body:lang(ja) { font-family: var(--font-ja); }
+:lang(ja) { line-break: strict; overflow-wrap: anywhere; text-autospace: normal; }
+body:lang(vi), body:lang(ja) { line-height: 1.5; }
 .slide { position: relative; width: 1280px; height: 720px; overflow: hidden; padding: var(--pad-y) var(--pad-x);
   background: var(--c-paper); display: flex; flex-direction: column; gap: var(--gap);
   break-after: page; page-break-after: always; break-inside: avoid; counter-increment: slide; }
 .slide:last-of-type { break-after: auto; page-break-after: auto; }
 .slide h1, .slide h2 { margin: 0; font-size: var(--size-title); line-height: 1.15; font-weight: 700; }
+h1:lang(vi), h2:lang(vi), h3:lang(vi) { line-height: 1.35; } /* stacked tone marks */
+h1:lang(ja), h2:lang(ja), h3:lang(ja) { line-height: 1.35; word-break: auto-phrase; }
 .slide p, .slide ul, .slide ol { margin: 0; }
 .slide ul, .slide ol { padding-left: 1.2em; display: flex; flex-direction: column; gap: 12px; }
 .lead { font-size: 28px; color: var(--c-muted); max-width: 30em; }
@@ -40,10 +47,12 @@ body { font-family: var(--font-latin); color: var(--c-text); font-size: var(--si
 .slide[data-kind="title"]::after, .slide[data-kind="closing"]::after { content: none; }
 /* dark slides: title, section divider, closing (the "sandwich") */
 .slide.dark { background: var(--c-dominant); color: var(--c-on-dark); }
-.slide.dark .lead, .slide.dark .caption, .slide.dark::after { color: var(--c-on-dark-muted); }
+.slide.dark .lead, .slide.dark .caption, .slide.dark .source, .slide.dark figcaption, .slide.dark::after,
+.slide.dark .point p, .slide.dark .step p { color: var(--c-on-dark-muted); }
+.slide.dark .compare > div, .slide.dark th { color: var(--c-text); } /* light boxes keep dark text */
 .slide[data-kind="title"], .slide[data-kind="section"], .slide[data-kind="closing"] { justify-content: center; }
 .slide[data-kind="title"] h1 { font-size: var(--size-hero); max-width: 16em; }
-/* motif: a number in a filled circle, repeated on steps and points */
+/* motif: a filled circle; it holds a number on steps (their order matters) and stays an empty dot on points */
 .mark { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--c-dominant); color: var(--c-on-dark);
   display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 24px; }
 .dark .mark { background: var(--c-accent); }
@@ -53,6 +62,7 @@ body { font-family: var(--font-latin); color: var(--c-text); font-size: var(--si
 .points { display: flex; flex-direction: column; gap: 24px; }
 .point { display: flex; gap: 20px; align-items: flex-start; }
 .point h3 { margin: 0 0 4px; font-size: 26px; }
+.point .mark { width: 16px; height: 16px; margin-top: 10px; }
 .point p { color: var(--c-muted); font-size: 22px; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); flex: 1; align-content: center; }
 .stat { background: var(--c-support); border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 8px; }
@@ -61,7 +71,9 @@ body { font-family: var(--font-latin); color: var(--c-text); font-size: var(--si
 .stat .label { font-size: var(--size-small); color: var(--c-muted); }
 .compare { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); align-items: start; }
 .compare > div { background: var(--c-support); border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 16px; }
-.compare .pick { background: var(--c-dominant); color: var(--c-on-dark); }
+.compare .pick, .slide.dark .compare .pick { background: var(--c-dominant); color: var(--c-on-dark); }
+.slide.dark .compare .pick { outline: 3px solid var(--c-accent); }
+.compare .pick .caption, .compare .pick p { color: var(--c-on-dark-muted); }
 .compare h3 { margin: 0; font-size: 28px; }
 .steps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--gap); flex: 1; align-content: center; }
 .step { display: flex; flex-direction: column; gap: 16px; }
@@ -69,10 +81,15 @@ body { font-family: var(--font-latin); color: var(--c-text); font-size: var(--si
 .step p { color: var(--c-muted); font-size: 20px; }
 figure { margin: 0; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 figure svg, figure img { max-width: 100%; max-height: 420px; }
+figure img { align-self: flex-start; } /* a stretched image would lose its proportions */
+figure svg { width: 100%; height: auto; } /* a 160 x 90 mm chart then has labels of about 15 px */
 table { border-collapse: collapse; width: 100%; font-size: 20px; }
 th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid #d5dde2; }
 th { font-weight: 600; background: var(--c-support); }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
+pre, code, kbd, samp, pre[lang], code[lang] { font-family: monospace, var(--font-ja); font-size: 0.92em; }
+pre { margin: 0; white-space: pre-wrap; } pre code { font-size: inherit; }
+/* the accent passes 3:1 only: shapes and large text (24 px, or 18.7 px bold), never body text */
 .accent { color: var(--c-accent); }
 /* speaker notes: shown under each slide on screen, never printed */
 .notes { display: none; }
@@ -97,9 +114,9 @@ th { font-weight: 600; background: var(--c-support); }
 <section class="slide" data-kind="content" data-layout="points">
   <h2>Three findings point to one decision</h2>
   <div class="body points">
-    <div class="point"><span class="mark">1</span><div><h3>First finding</h3><p>One line of evidence with its source.</p></div></div>
-    <div class="point"><span class="mark">2</span><div><h3>Second finding</h3><p>One line of evidence with its source.</p></div></div>
-    <div class="point"><span class="mark">3</span><div><h3>Third finding</h3><p>One line of evidence with its source.</p></div></div>
+    <div class="point"><span class="mark" aria-hidden="true"></span><div><h3>First finding</h3><p>One line of evidence with its source.</p></div></div>
+    <div class="point"><span class="mark" aria-hidden="true"></span><div><h3>Second finding</h3><p>One line of evidence with its source.</p></div></div>
+    <div class="point"><span class="mark" aria-hidden="true"></span><div><h3>Third finding</h3><p>One line of evidence with its source.</p></div></div>
   </div>
 </section>
 <aside class="notes">Notes for slide 2.</aside>

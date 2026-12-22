@@ -11,9 +11,9 @@ Three conditions for every scroll effect:
 2. The first screen and the LCP element never take part in a reveal.
 3. Each element reveals once; scrolling back up does not replay it.
 
-| ID | Class | Effect | Timing | How (CSS) | RM | Cost | Basis / support (as reported) |
+| ID | Class | Effect | Timing | How (CSS) | RM | Cost | Basis / support (browser data checked 2026-12-22) |
 |---|---|---|---|---|---|---|---|
-| L-FX-1 | `.q-fx-reveal` (group `.q-fx-reveal-group`; JS fallback `html.q-js-reveal` + `.is-in`) | Fade + rise 16–24 px when entering the viewport, once | 400–600 ms E-out; step 60–80 ms, ≤ 4 per group | `animation-timeline: view()` inside `@supports`; otherwise IntersectionObserver adds `.is-in` | visible from the start | Low | scroll-driven animations reported Baseline 10/2026 (Chrome 115, Safari 26, Firefox 159); Samsung Internet later → fallback always |
+| L-FX-1 | `.q-fx-reveal` (group `.q-fx-reveal-group`; JS fallback `html.q-js-reveal` + `.is-in`) | Fade + rise 16–24 px when entering the viewport, once | 400–600 ms E-out; step 60–80 ms, ≤ 4 per group | `animation-timeline: view()` inside `@supports`; otherwise IntersectionObserver adds `.is-in` | visible from the start | Low | scroll-driven animations: Chrome 115, Safari 26, Firefox 159 (Baseline newly available, 2026-10-27) → fallback always |
 | L-FX-2 | `.q-fx-read-progress` | Reading progress bar | follows scroll | `animation-timeline: scroll(root)` + `scaleX` | hidden | Low | as L-FX-1 |
 | L-FX-3 | `.q-fx-parallax` | Gentle background parallax | follows scroll; shift ≤ 40–80 px | `transform` on 1–2 decorative layers via scroll-driven animation; no `scroll` listener | off | Low without JS | WCAG 2.3.3 (AAA): parallax is non-essential motion that must be possible to switch off |
 | L-FX-4 | `.q-glass--frosted` nav + one `.q-glass--clear` panel over `.q-wall` | Hero glass | static | heading never on glass | — | Mid; 2 blurred surfaces (mobile: 1, frosted) | [glass](glass.md); M-01 … M-05 |
@@ -25,7 +25,7 @@ Three conditions for every scroll effect:
 | L-FX-10 | `.q-fx-count` | Figure counts up | ≤ 1.2 s E-out, once | real value in the DOM for screen readers; no per-tick announcements | final value | Low | off by default (LC4) |
 | L-FX-11 | `.q-fx-card-lift` + `.q-fx-spotlight` | Feature / bento card hover | 180 ms E-out | as E-CARD-1 + E-CARD-2 | no lift | Low–Mid | M-17 |
 | L-FX-12 | `.q-fx-quotes` | Quote carousel | user-driven | horizontal CSS scroll-snap, previous / next buttons; never autoplays | — | Low | L-HERO-4 |
-| L-FX-13 | `@view-transition { navigation: auto }` (as E-PG-2) | Cross-fade between marketing pages | 200–250 ms | CSS only | none | Low | Chrome 126, Safari 18.2; Firefox not yet → enhancement |
+| L-FX-13 | `@view-transition { navigation: auto }` (as E-PG-2) | Cross-fade between marketing pages | 200–250 ms | CSS only | none | Low | Chrome 126, Safari 18.2, Firefox 162 (Baseline newly available, 2026-12-08); still an enhancement |
 | L-FX-14 | `.q-fx-hero-zoom` | Hero image settles from a slight zoom on load | 600–800 ms E-out | `transform: scale(1.04 → 1)` only; never from `opacity: 0` | none | Low | LCP-safe ([landing](landing.md) § 4) |
 
 Not in the catalog: scroll hijacking; hero heading revealed word by word from hidden (the heading is often the LCP element); autoplay background video on mobile; custom cursors; 3D tilt following the mouse on whole cards.

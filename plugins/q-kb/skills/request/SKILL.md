@@ -15,7 +15,7 @@ For team mode: one KB manager writes the KB; everyone else sends a request file.
 `kb.config.json` at the project root. Keys: `mode`, `language`, `requests_folder` (default `.qkb/work/requests`),
 `request_prefixes`, `policy_file`, `issue_id_patterns`, `source_labels`.
 
-- `mode` is `solo` → there is no manager: say that the `update` skill of the `kb` plugin writes the KB directly, and offer to run it; stop.
+- `mode` is `solo` → there is no manager: say that the `update` skill of the `q-kb` plugin writes the KB directly, and offer to run it; stop.
 - This checkout is the manager's (`.qkb/local/kb-manager.json` exists) → say that the `update` skill can handle it right
   away; write the request only if the user still wants one.
 

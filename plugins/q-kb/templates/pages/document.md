@@ -1,3 +1,10 @@
+---
+type: document
+owner: <name or team>
+verified: YYYY-MM-DD
+review_by: YYYY-MM-DD
+---
+
 # <ShortID> — <title>
 
 - Source: `projects/{{PROJECT}}/{{SUB}}/docs/<file>` · Rev / version: … · Date: … · Language: … · Pages: … · State: current

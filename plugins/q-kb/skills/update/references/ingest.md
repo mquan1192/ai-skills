@@ -17,13 +17,15 @@ Only new or changed sources are read. One document = one lock = one staged file.
 
 ## 3. Scan (no content reading yet)
 
-- Sources inside the index scope: run `qkb changes` first (add `--deep` when a file may have changed without a new
+- Sources inside the index scope: run `q kb changes` first (add `--deep` when a file may have changed without a new
   size or date). It compares the sha256 of each file with the index and lists only new / changed / deleted files;
   it writes nothing. Read only the files it lists. Nothing listed → no source to ingest.
+- A file in `skipped`: the engine could not read its text (not UTF-8, UTF-16, Shift_JIS, EUC-JP or ISO-2022-JP). Report the
+  path and offer two ways: the user saves it as UTF-8, or its path goes into `.qkbignore`. Never convert a source yourself.
 - Sources outside the index scope, or no index: `docs/`: one row per file (path, size, modified date). `src/`: one
   row per source tree and per module folder (path, file count, total size, newest modified date).
 - Compare with `_sources.md` → new, changed, removed, unchanged. Unchanged sources are not read again. `_sources.md`
-  is written as before (§ 6); after publish, `qkb update` (the `next:` line) brings the index to the new state.
+  is written as before (§ 6); after publish, `q kb update` (the `next:` line) brings the index to the new state.
 - A newer version of a document or tree replaces an older one → the old one becomes historical (`conventions.md` § 2).
 - Large repositories may be split across subagents (one module group each, same templates, checked before writing).
 
@@ -38,7 +40,7 @@ Only new or changed sources are read. One document = one lock = one staged file.
 
 - Language: `languages.kb_content` (default `en`). Keep official terms, UI strings, IDs and original-language terms
   unchanged. Facts only, each with a ref. Never invent.
-- Page shapes: `page-templates.md`. Paths: `conventions.md` § 1. Markers: `conventions.md` § 4.
+- Page shapes and front matter: `page-templates.md`; set `verified` to today on every page you compared with its source. Paths: `conventions.md` § 1. Markers: `conventions.md` § 4.
 - Open points: one issue line per point (`conventions.md` § 3) when `issue_id_patterns` is set; else a plain `⚠️` bullet.
 - Topics (`KB/topics/<topic>.md`): cross-source synthesis; conflicts list every version and the priority rule; never
   pick one silently.

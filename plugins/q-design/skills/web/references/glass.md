@@ -32,7 +32,7 @@ Default choice: `frosted` for navigation chrome, `clear` only for one floating s
 | `forced-colors: active` | System colours, no blur, no shadow |
 | Small screen / weak device | One tier down: `clear` → `frosted`, `frosted` → `solid` ([performance](performance.md) § 3) |
 
-Browser support as reported in the 2026-11-11 study (not re-verified 2026-11-11): Safari needs the `-webkit-` prefix before version 18; `prefers-reduced-transparency` in Chrome / Edge 118–119, Firefox behind a flag, not in Safari (2023 data).
+Browser support, checked against MDN browser-compat-data, 2026-12-22: `backdrop-filter` needs the `-webkit-` prefix in Safari before version 18; `prefers-reduced-transparency` works in Chrome and Edge from 118, is behind a flag in Firefox and missing in Safari, so offer a solid setting inside the app too.
 
 Not part of this skill: "liquid" refraction that bends the page behind the edge (SVG displacement is Chromium only; WebGL is heavy). It lives in `/q-design:liquid-glass`, used only when the user asks for it.
 

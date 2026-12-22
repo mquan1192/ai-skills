@@ -26,19 +26,23 @@ không thuộc `q-design:web`; hiệu ứng CSS đơn giản không cần GSAP.
 1. Đọc dự án: framework, cách cài gsap, token chuyển động, quy tắc thiết kế đang dùng.
 2. Viết phần nhỏ nhất: tween trước, timeline sau, cảnh cuộn sau cùng; chỉ animate transform và opacity.
 3. Luôn thêm hai phần an toàn: `gsap.matchMedia` cho giảm chuyển động và dọn dẹp (`revert` / `kill`).
-4. Chạy `gsap_lint.py`, sửa mọi FAIL, xem từng CHECK, rồi bàn giao kèm phần chưa đo.
+4. Chạy `q motion gsap-lint`, sửa mọi FAIL, xem từng CHECK, rồi bàn giao kèm phần chưa đo.
 
-gsap luôn lấy từ gói đã cài trong dự án; skill không dùng CDN, `@latest` hay cài qua mạng.
+gsap luôn lấy từ gói đã cài trong dự án; skill không dùng CDN, `@latest` hay cài qua mạng. Thư viện GSAP có giấy phép riêng
+(https://gsap.com/standard-license), không phải MIT; bộ này không kèm mã của GSAP. Một hiệu ứng hiện dần hay thanh tiến độ khi
+cuộn thì ưu tiên làm bằng CSS.
 
 ## 3. Kiểm bằng máy
 
-`scripts/gsap_lint.py` (thư viện chuẩn Python, không mạng, không ghi file) kiểm 8 luật G01–G08: animate thuộc tính bố
+`q motion gsap-lint` (không mạng, không ghi file) kiểm 8 luật G01–G08: animate thuộc tính bố
 cục, thiếu xử lý giảm chuyển động, ScrollTrigger chưa đăng ký, effect React không dọn dẹp, tải gsap từ CDN hoặc
 `@latest`, lặp vô hạn không dừng được, thời lượng quá 2 giây, `markers: true` còn sót. Mã thoát 1 khi có FAIL. Bảng luật:
 `references/lint-rules.md`.
 
 ## 4. Kiểm thử
 
+Các file này kiểm bản Python trước đây của lint và phần chữ của skill.
+
 - `python -I -B tests/test_gsap.py`: frontmatter, file tham chiếu, từng luật nổ trên mẫu xấu và im trên mẫu tốt; thử nhanh
   với gsap trong `node_modules` nếu có Node (bỏ qua nếu không có).
-- `python -I -B tests/red_proof_gsap_lint.py`: 8 bản đột biến của script, mỗi bản phải làm test FAIL.
+- `python -I -B tests/red_proof_gsap_lint.py`: 10 bản đột biến của script, mỗi bản phải làm test FAIL.

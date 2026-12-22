@@ -31,7 +31,7 @@
       "id": "chart-vi-t05",
       "lang": "vi",
       "should_trigger": true,
-      "query": "Tạo biểu đồ tròn tỷ lệ các loại công việc từ tasks.xlsx, dạng chart Excel gốc để dán vào bảng tính."
+      "query": "Tạo biểu đồ tròn tỷ lệ các loại công việc từ tasks.csv, xuất SVG để chèn vào báo cáo."
     },
     {
       "id": "chart-vi-t06",
@@ -95,7 +95,7 @@
       "id": "chart-en-t05",
       "lang": "en",
       "should_trigger": true,
-      "query": "Create a pie chart of the task-type shares in tasks.xlsx as a native Excel chart I can paste into a workbook."
+      "query": "Create a pie chart of the task-type shares in tasks.csv as an SVG I can put in a report."
     },
     {
       "id": "chart-en-t06",
@@ -159,7 +159,7 @@
       "id": "chart-ja-t05",
       "lang": "ja",
       "should_trigger": true,
-      "query": "tasks.xlsxの作業種別の割合を円グラフにしたいです。Excelのネイティブなグラフで、ブックに貼れる形でお願いします。"
+      "query": "tasks.csvの作業種別の割合を円グラフにしたいです。報告書に貼れるSVG形式でお願いします。"
     },
     {
       "id": "chart-ja-t06",

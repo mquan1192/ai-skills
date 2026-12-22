@@ -6,6 +6,8 @@ When an approved design exists, name its source and map only the requested compo
 
 If no approved direction exists, ask for the missing palette/font/design preference or propose a small set of suitable options with contrast receipts. Let the owner choose before applying the direction. If the user has already delegated that choice, document the chosen option and receipt and proceed; do not request routine confirmation again.
 
+The user has a live site but no design notes: suggest `/q-design:extract <url>` once (the user types it); use its `design-tokens.md` as evidence (OBSERVED), not as approval.
+
 ## Record values as parameters
 
 Capture the page type (`app` | `landing`; landing relaxes only the rules in [landing](landing.md) § 6); role→mode pairs; font roles/delivery/fallback metrics; spacing/type/radius/elevation scales; control size/targets; layout/content widths; responsive breakpoints; focus geometry; glass alpha/blur/backdrop/fallback; motion duration/easing/stagger/reduced-motion path; modality; optional publication/versioning rules. Components consume aliases, not raw reference literals. Parameter values come from the target's approved system or an explicitly adopted proposal.

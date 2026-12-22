@@ -8,36 +8,36 @@
       "bytes": 637
     },
     "CHANGELOG.md": {
-      "sha256": "7590942188644a41c6c25690f18b47983dc334067ef5460fe34a262f1063a2cc",
-      "bytes": 921
+      "sha256": "f2b60dd047ced74d373190f3141d3e918762bc8f16837e5722f0c4abf58d8d75",
+      "bytes": 1790
     },
     "README.en.md": {
-      "sha256": "9c6c7484adc72817cf306f484497fe068641be76bffa72b1b97d13922d3c28fa",
-      "bytes": 7473
+      "sha256": "a5303adc7687f74a09f16ab8fd3559a2807692be948fdaf46d68c1072abc4e05",
+      "bytes": 8404
     },
     "README.md": {
-      "sha256": "9f959ea0c91da1e4443ce28ea6b0d2ab75bf9b18d1395076cf582eb3da18d502",
-      "bytes": 8011
+      "sha256": "17e7cce703dcdb6177441ca6ea83a2da51ed3e62797da5a326c1a7c1a3b9e06c",
+      "bytes": 9137
     },
     "evals/gsap.triggers.json": {
       "sha256": "7053b05d07c020f7ee558b28f1c5cb910b7558d03cb6d83e9f93f7a959e332b0",
       "bytes": 5554
     },
     "skills/gsap/README.en.md": {
-      "sha256": "47ac9d497cc9fe8504e4ed568f9e1f4ab52f6b397cd904a638bd02950e760833",
-      "bytes": 2529
+      "sha256": "af1b43d4d7991dc7944ec069917ff4e9ee827051690300a6c174343944100c17",
+      "bytes": 2764
     },
     "skills/gsap/README.md": {
-      "sha256": "1f84fa10a758d32c271009c2797e0adc7e45419ec1047587c70a8ed82f54e92d",
-      "bytes": 2747
+      "sha256": "e96485d8da72decd8adb2fabf4b0c63087af482a743517990d5516e0886e744f",
+      "bytes": 3049
     },
     "skills/gsap/SKILL.md": {
-      "sha256": "d1f2bea620fbc4eaa0e8a577d2858efb9a1c95665941d7d603c4911e759a5f72",
-      "bytes": 4220
+      "sha256": "0c5e6c0933e9d6ec55b61d80820416f09ef0781150bea51b0de081b595b3f1ee",
+      "bytes": 5644
     },
     "skills/gsap/references/core.md": {
-      "sha256": "3c18a05755172d57e1a79326cc9f0e26f76af0d674f7497e5eadaf99a5829e40",
-      "bytes": 3001
+      "sha256": "bc7c7700d9599c4a995efff75c12f58d1383aeb98326f10817fcccef024d0b9f",
+      "bytes": 4282
     },
     "skills/gsap/references/gsap-skills/LICENSE": {
       "sha256": "51b04b06556662dd817e8f4aa6d06bc7139dc73739e1319a7233cfde3e147b90",
@@ -80,20 +80,20 @@
       "bytes": 11810
     },
     "skills/gsap/references/lint-rules.md": {
-      "sha256": "befd413ef16626a5039b826ac526255b743c139e73a5a3e342979882e36d847b",
-      "bytes": 1588
+      "sha256": "bde1f318de83b0215932fa2490d85d15522e59ec9d1c11bedc1cbd99e0179e20",
+      "bytes": 2074
     },
     "skills/gsap/references/performance.md": {
-      "sha256": "052837292f96fb0e35cdbb5d3cce28f670634c42125c086a9824b35ceff0245e",
-      "bytes": 2304
+      "sha256": "8c42f64a48ae8026d51adcba5af454d4704dbc474e61206208bd52afa46cfc56",
+      "bytes": 2895
     },
     "skills/gsap/references/react.md": {
       "sha256": "db55228d3c21f2b4fa471732470b1e5212988ec01470e297cd7c453cf8fb54cf",
       "bytes": 1988
     },
     "skills/gsap/references/scrolltrigger.md": {
-      "sha256": "86842cb8fcc1ddad038c9e7c391f6d24446313619e26deef2b79e1be887b1401",
-      "bytes": 2483
+      "sha256": "33a65bc31962d3c6792fed01f436370f636b7d461a93114ede266e182c571c8c",
+      "bytes": 2584
     },
     "skills/gsap/scripts/gsap_lint.py": {
       "sha256": "45a9fc12c9c24b335ad5364d8f55477204b077770f92da1d7b9db31da691c7f2",
@@ -104,8 +104,8 @@
       "bytes": 3780
     },
     "tests/test_gsap.py": {
-      "sha256": "6a1a201c89a9046d0129f1335ab5d10f2f6a55b1b228f2f00167981463a8a881",
-      "bytes": 9606
+      "sha256": "62b9672eb0193b9af00fd5c45ea6c83b647a0f992381cc3d48969cd299d11699",
+      "bytes": 10438
     }
   }
 }

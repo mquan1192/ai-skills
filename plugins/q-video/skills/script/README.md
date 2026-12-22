@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # script: kịch bản và storyboard video
 
-Gói `q-video` · có từ phiên bản 3.1.0 · skill do mô hình tự gọi hoặc người dùng gõ · gói tắt mặc định
+Gói `q-video` · có từ phiên bản 3.1.0 · chỉ chạy khi người dùng gõ lệnh · gói tắt mặc định
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -21,13 +21,15 @@ Gói `q-video` · có từ phiên bản 3.1.0 · skill do mô hình tự gọi h
 
 1. Hỏi phần còn thiếu: người xem, mục đích, độ dài, ngôn ngữ, tư liệu có sẵn.
 2. Viết một câu thông điệp, rồi chia cảnh: mở đầu thu hút, mỗi cảnh một ý, kết bằng việc cần làm.
-3. Ghi file Markdown theo `references/storyboard-format.md`, chạy `storyboard_check.py`, bàn giao.
+3. Ghi file Markdown theo `references/storyboard-format.md`, chạy `q video storyboard-check`, bàn giao.
 
 ## 3. Kiểm bằng máy
 
-`scripts/storyboard_check.py` (thư viện chuẩn Python, không mạng, không ghi file) kiểm 6 mã S01–S06: số cảnh, thời lượng, lời dẫn, tổng so với mục tiêu và thời gian đọc ước tính (EN 150 từ, VI 160 âm tiết, JA 300 chữ mỗi phút; chỉ là ước tính). Mã thoát 1 khi có FAIL.
+`q video storyboard-check` (không mạng; chỉ ghi file khi có `--out FILE`) kiểm 6 mã S01–S06: số cảnh, thời lượng, lời dẫn, tổng so với mục tiêu và thời gian đọc ước tính (EN 150 từ, VI 160 âm tiết, JA 300 chữ mỗi phút; chỉ là ước tính). Mã thoát 1 khi có FAIL.
 
 ## 4. Kiểm thử
+
+Các file này kiểm bản Python trước đây của các lệnh.
 
 - `python -I -B tests/test_script.py`: checker và cấu trúc cả gói.
 - `python -I -B tests/red_proof_storyboard_check.py`: các bản đột biến của script, mỗi bản phải làm test FAIL.

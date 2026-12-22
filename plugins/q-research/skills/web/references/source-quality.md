@@ -22,13 +22,19 @@
 4. Practitioner write-ups and forum answers with working detail.
 5. Marketing pages, anonymous posts, text with no date or author.
 
-A lower rung may support a lead, not a conclusion. Rung 5 alone never supports a Fact.
+A lower rung may support a lead, not a conclusion. Rung 5 alone never supports a Fact, and neither does a `search result only` source.
 
 ## Record per source
 
-| ID | URL | Publisher | Date (published or updated) | Access date | Read or snippet |
+| ID | URL | Publisher | Date (published or updated) | Access date | State |
 |---|---|---|---|---|---|
-| S1 | https://example.com/spec | Example standards body | 2026-03-02 | 2026-12-14 | read |
+| S1 | https://example.com/spec | Example standards body | 2026-03-02 | 2026-12-14 | fetch answer |
+
+States:
+
+- `page text`: the text of the page itself reached you (a plain-text or Markdown page returned whole).
+- `fetch answer`: another model read the page and answered your question about it. The usual case. Quote only what it returned as a quotation.
+- `search result only`: a title and a URL from a search. You know the page exists, not what it says.
 
 - No date on the page: write `undated`; this lowers the weight.
 - A page that changed after you read it: note the access date, which is why it is recorded.

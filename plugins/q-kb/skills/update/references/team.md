@@ -5,8 +5,8 @@ Read when: `mode` is `team` in `kb.config.json`.
 ## Who writes
 
 - One person, the KB manager, writes the KB. Their checkout is marked by `.qkb/local/kb-manager.json`
-  (written by `setup/install.py --mode team --manager --apply`; it is per machine and not shared).
-- Everyone else writes only request files, with `/q-kb:request` (cài kiểu thư mục: `/q-kb-request`) (a manual-only skill). Raw sources are
+  (written by `q setup plugin kb --target . --init-data --mode team --manager --apply`; it is per machine and not shared).
+- Everyone else writes only request files, with `/q-kb:request` (a manual-only skill; folder install: `/kb-request`). Raw sources are
   added by the user.
 - Without the marker, q-kb:update stops before any write and points to `/q-kb:request`.
 
