@@ -91,7 +91,7 @@ Thiếu ffmpeg khi chưa `--run`: không phải lỗi, chỉ ghi chú (`CHECK R0
 
 ### ✅ Kiểm đã chạy
 
-Ngày 22/12/2026, trên Linux với `q video`, ffmpeg 6.1.1 và Chromium: ghép ba clip khác dạng (một clip câm) với `--size`, `--fps` (hình 6,00 giây, tiếng 6,02 giây); cảnh chạy bằng CSS animation và GSAP; file âm thanh ngắn hơn hình; phụ đề bật tắt được và phụ đề gắn cứng, tiếng Việt và tiếng Nhật. Chưa thử trên Windows.
+Ngày 22/12/2026, trên Linux với `q video`, ffmpeg 6.1.1 và Chromium: ghép ba clip khác dạng (một clip câm) với `--size`, `--fps` (hình 6,00 giây, tiếng 6,02 giây); cảnh chạy bằng CSS animation và GSAP; file âm thanh ngắn hơn hình; phụ đề bật tắt được và phụ đề gắn cứng, tiếng Việt và tiếng Nhật. Trên Windows (máy của GitHub, ffmpeg và trình duyệt thật): cắt và ghép hai clip, dựng một cảnh.
 
 Trong `rust/`: `cargo test --locked -p qopt` → 74 test đạt (chung cho `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 22/12/2026).
 

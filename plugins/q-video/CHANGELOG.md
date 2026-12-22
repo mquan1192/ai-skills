@@ -19,7 +19,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - Licence notes for Remotion and ffmpeg.
 
 ### Not checked
-- `q video` on Windows, the whisper.cpp steps, and the skills with a live Claude.
+- The whisper.cpp steps, and the skills with a live Claude. On Windows only on a GitHub machine: cut, join and one rendered scene.
 
 ## [3.1.0] - 2026-12-16
 

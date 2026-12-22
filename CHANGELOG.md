@@ -67,7 +67,7 @@ Q Kit is now one program, `q`, written in Rust. Python and Go are gone, and so a
 ### Not checked
 
 - A real download of `q` from the Release page.
-- Claude Code on a user's Windows machine, Windows PowerShell 5.1 included; Windows on arm64; hook time on Windows.
+- Claude Code on a user's Windows machine; Windows on arm64; hook time on Windows. Tried on GitHub's Windows machines: the start program in Git Bash, Windows PowerShell 5.1 and PowerShell 7, a new install, the upgrade from 3.1.0 and the way back, and `q video` with a real ffmpeg and browser.
 - Plugins added through a claude.ai account; a new cloud session on a project installed with `--env cloud`.
 - `install-cli.ps1` with 4.0.0: syntax check only.
 - A paid Managed Agents run: offline tests only. The CI template on real GitHub Actions, and the [GitHub behaviour it relies on](docs/guide/ci.en.md).
