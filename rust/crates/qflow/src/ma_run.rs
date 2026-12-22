@@ -40,6 +40,7 @@ use std::time::{Duration, Instant};
 const NEEDS_PERSON: i32 = 3;
 const PLAN_VERSION: i64 = 1;
 const MAX_INPUT_BYTES: usize = 200_000; // all inputs of one task, sent inside the kickoff message
+const POLL_TRIES: u32 = 5; // failed polls in a row before the run gives the session up
 const MASK: &str = "[MASKED]";
 const HELP: &str = include_str!("data/help/ma-run.txt");
 /// Never a file of the project: the address the key is sent to does not come from there.
@@ -70,6 +71,9 @@ struct Request<'a> {
     timeout: Duration,
 }
 
+/// Method, path and body of one request to the API; its JSON answer.
+type Call<'a> = dyn Fn(&str, &str, Option<&Value>) -> Result<Value, QErr> + 'a;
+
 /// HTTP status and body, or why there was no answer.
 type Reply = Result<(u16, String), String>;
 
@@ -99,21 +103,53 @@ fn quoted(t: &str) -> String {
     q
 }
 
-/// The request through the system curl; `protocol` is the only one it may use.
-fn curl(r: &Request, protocol: &str) -> Reply {
-    let program = proc::which("curl").ok_or("curl not found (install it, or use a system that has it)")?;
+/// The curl config of a request, given on stdin: the key is in no argument and in no file. The body is a file beside
+/// it, `BODY`, because older versions of curl refuse a config line of more than 100 KB.
+fn config(r: &Request) -> String {
     let mut config = format!("url = {}\nrequest = {}\n", quoted(&r.url), quoted(r.method));
     for (name, value) in r.headers.iter().copied().chain([("x-api-key", r.key)]) {
         config += &format!("header = {}\n", quoted(&format!("{name}: {value}")));
     }
-    if let Some(body) = &r.body {
-        config += &format!("data-raw = {}\n", quoted(body));
+    if r.body.is_some() {
+        config += &format!("data-binary = \"@{BODY}\"\n");
     }
+    config
+}
+
+const BODY: &str = "body.json";
+
+/// A folder for one body, removed when dropped. On Unix only the user can read it.
+struct BodyDir(PathBuf);
+
+impl BodyDir {
+    fn new(body: &str) -> Result<BodyDir, QErr> {
+        let dir = BodyDir(qlib::fs::temp_dir("ma-run-")?);
+        #[cfg(unix)]
+        std::fs::set_permissions(&dir.0, std::os::unix::fs::PermissionsExt::from_mode(0o700))?;
+        std::fs::write(dir.0.join(BODY), body)?;
+        Ok(dir)
+    }
+}
+
+impl Drop for BodyDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// The request through the system curl; `protocol` is the only one it may use.
+fn curl(r: &Request, protocol: &str) -> Reply {
+    let program = proc::which("curl").ok_or("curl not found (install it, or use a system that has it)")?;
+    let dir = r.body.as_deref().map(BodyDir::new).transpose().map_err(|e| e.msg)?;
     let limit = r.timeout.as_secs().to_string();
     // -q comes first: the .curlrc of the user can print headers
     let args =
         ["-q", "--silent", "--show-error", "--proto", protocol, "--max-time", &limit, "--write-out", "\n%{http_code}"];
-    let opts = proc::Opts { stdin: Some(config.into_bytes()), ..proc::Opts::default() };
+    let opts = proc::Opts {
+        cwd: dir.as_ref().map(|d| d.0.clone()), // a relative name: curl on Windows cannot open every path
+        stdin: Some(config(r).into_bytes()),
+        ..proc::Opts::default()
+    };
     let o = proc::run(&program, &[&args[..], &["--config", "-"]].concat(), &opts).map_err(|e| e.msg)?;
     if o.code != Some(0) {
         let why = core::one_line(&String::from_utf8_lossy(&o.stderr));
@@ -523,14 +559,14 @@ impl<'a> Run<'a> {
             missing.push(format!("variable {} holds a line break or another character no key has", self.key_env));
         }
         let given = text::strip(val(a, "approved-usd"));
-        let approved = Usd::parse(given).filter(|n| *n > Usd::ZERO);
+        let approved = Usd::parse(given).filter(|n| n.floor_cents() >= 1);
         if given.is_empty() {
             missing.push("--approved-usd is missing".into());
         } else if approved.is_none() {
-            missing.push("--approved-usd must be a positive amount in USD".into());
+            missing.push("--approved-usd must be a positive amount in USD (0.01 or more)".into());
         }
         let (plan, digest) = self.plan(val(a, "agent"))?;
-        let mut total = String::new();
+        let (mut total, mut hours) = (String::new(), 0.0);
         if self.file("estimate").is_file() {
             let est = self.read("estimate", "estimate")?;
             total = s(est.get("total_usd"));
@@ -541,20 +577,21 @@ impl<'a> Run<'a> {
             } else {
                 match (approved, Usd::parse(&total)) {
                     (_, None) => missing.push("the estimate has no total; run estimate again".into()),
-                    (Some(n), Some(t)) if n < t => {
+                    (Some(n), Some(t)) if !covers(n, t) => {
                         missing.push(format!("--approved-usd {given} is below the estimate {total} USD"));
                     }
                     _ => {}
                 }
             }
-            missing.extend(self.over_caps(est.get("session_hours").map_or(0.0, number), 0.0));
+            hours = est.get("session_hours").map_or(0.0, number);
+            missing.extend(self.over_caps(hours, 0.0));
         } else {
             missing.push(format!("no estimate for {id} (run plan, then estimate)"));
         }
         missing.extend(self.over_caps(0.0, plan.get("sessions").map_or(0.0, number)));
         match approved {
             Some(amount) if missing.is_empty() => {
-                Ok(Approved { plan, digest, total, amount, given: given.into(), key })
+                Ok(Approved { plan, digest, total, hours, amount, given: given.into(), key })
             }
             _ => core::refuse(format!("run {id} refused: {}.", missing.join("; "))),
         }
@@ -604,10 +641,25 @@ impl<'a> Run<'a> {
         Ok(code)
     }
 
-    /// Creates the resources, sends the task and reads the events; what happened goes to `record`.
+    /// Runs the plan. When it fails with a session made, that session is told to stop: it costs money while it runs.
     fn drive(&self, ok: &Approved, poll: Duration, record: &mut Value) -> Result<(), QErr> {
         let api = api()?;
         let call = |method: &str, path: &str, body: Option<&Value>| self.call(&api, &ok.key, method, path, body);
+        let ended = self.steps(ok, poll, record, &call);
+        let session = s(record.get("ids").and_then(|i| i.get("session")));
+        ended.map_err(|mut e| {
+            if !session.is_empty() {
+                e.msg += &match call("POST", &format!("/v1/sessions/{session}/events"), Some(&interrupt())) {
+                    Ok(_) => format!(" Session {session}: interrupt sent."),
+                    Err(_) => format!(" Session {session} may still run: stop it in the Console."),
+                };
+            }
+            e
+        })
+    }
+
+    /// Creates the resources, sends the task and reads the events; what happened goes to `record`.
+    fn steps(&self, ok: &Approved, poll: Duration, record: &mut Value, call: &Call) -> Result<(), QErr> {
         let mut values = vec![("{approved_cents}".to_owned(), ok.amount.floor_cents().to_string())];
         let mut events = String::new();
         for r in core::as_values(ok.plan.get("requests")) {
@@ -627,13 +679,25 @@ impl<'a> Run<'a> {
             if let Some(ids) = record.get_mut("ids") {
                 set(ids, &step, made.as_str());
             }
+            // now, not at the end: a run that is killed must not lose the IDs
+            self.write("run", record)?;
             values.push((format!("{{{step}_id}}"), made));
         }
-        let deadline = (self.world.clock)() + number(&self.max_hours) * 3600.0;
-        let (mut page, mut seen) = (String::new(), Vec::new());
+        let deadline = (self.world.clock)() + ok.hours.min(number(&self.max_hours)) * 3600.0;
+        let (mut page, mut seen, mut failed) = (String::new(), Vec::new(), 0);
         loop {
             let query = if page.is_empty() { String::new() } else { format!("?page={}", percent(&page)) };
-            let answer = call("GET", &(events.clone() + &query), None)?;
+            let answer = match call("GET", &(events.clone() + &query), None) {
+                Err(e) if failed + 1 >= POLL_TRIES => return Err(e),
+                Err(_) => {
+                    failed += 1;
+                    Value::Null
+                }
+                Ok(answer) => {
+                    failed = 0;
+                    answer
+                }
+            };
             for event in core::as_values(answer.get("data")) {
                 let id = event.get("id").map_or_else(|| canonical(event), core::sv);
                 if !seen.contains(&id) {
@@ -648,8 +712,7 @@ impl<'a> Run<'a> {
                 return Ok(());
             }
             if (self.world.clock)() >= deadline {
-                let stop = obj! {"events" => vec![obj! {"type" => "user.interrupt"}]};
-                call("POST", &events, Some(&stop))?;
+                call("POST", &events, Some(&interrupt()))?;
                 set(record, "status", "interrupted");
                 set(record, "stop_reason", "hour_limit");
                 return Ok(());
@@ -690,16 +753,27 @@ impl<'a> Run<'a> {
     }
 }
 
+/// The approved amount is enough for the total; two amounts that cannot be compared are not.
+fn covers(approved: Usd, total: Usd) -> bool {
+    approved >= total
+}
+
 /// What the four rules let through.
 struct Approved {
     plan: Value,
     digest: String,
     /// The total of the estimate.
     total: String,
+    /// The session hours of the estimate: the run is not longer.
+    hours: f64,
     amount: Usd,
     /// The approved amount as written.
     given: String,
     key: String,
+}
+
+fn interrupt() -> Value {
+    obj! {"events" => vec![obj! {"type" => "user.interrupt"}]}
 }
 
 fn note_event(event: &Value, record: &mut Value) {
@@ -756,9 +830,10 @@ fn estimate(plan: &Value, prices: &Value, hours: f64, turns: i64, per_turn: i64)
     let default = |key: &str| prices.get("estimate_defaults").and_then(|d| d.get(key)).and_then(Value::as_f64);
     let chars = default("chars_per_token").filter(|n| *n > 0.0).ok_or_else(|| no("chars_per_token"))?;
     let overhead = default("overhead_tokens").filter(|n| *n >= 0.0).ok_or_else(|| no("overhead_tokens"))?;
-    let prompt = (number(plan.get("prompt_chars").unwrap_or(&Value::Null)) / chars).ceil() as i64 + overhead as i64;
     let sessions = plan.get("sessions").and_then(Value::as_i64).unwrap_or(1);
     let too_large = || QErr::refused("the numbers of this estimate are too large.");
+    let prompt = (number(plan.get("prompt_chars").unwrap_or(&Value::Null)) / chars).ceil() + overhead.trunc();
+    let prompt = if prompt < 1e15 { prompt as i64 } else { return Err(too_large()) };
     let tokens = || {
         let again = per_turn.checked_mul(turns)?.checked_mul(turns - 1)? / 2;
         let input = turns.checked_mul(prompt)?.checked_add(again)?;

@@ -103,6 +103,7 @@ fn cautious_asks_before_every_command_that_writes() {
         "task decide T1 CHOICE-1 accept",
         "task status --write",
         "task archive --days 3 --apply",
+        "scope-check 001-x --out rep.txt",
         "ticket send 001-x",
         "gate 001-x",
         "release 001-x --if-safe",

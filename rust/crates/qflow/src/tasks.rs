@@ -188,9 +188,9 @@ impl Ctx {
         fmt(self.now + self.lease * 60)
     }
 
-    /// The folder of an archived task: full path and the relative path shown.
+    /// The folder of an archived task ('' = the archive itself): full path and the relative path shown.
     fn archived(&self, id: &str) -> (PathBuf, String) {
-        let rel = format!("{}-archive/{id}", self.rel);
+        let rel = format!("{}-archive/{id}", self.rel).trim_end_matches('/').to_owned();
         (core::join(&self.p.root, &rel), rel)
     }
 
@@ -209,6 +209,10 @@ pub fn check_id(id: &str) -> Result<&str, QErr> {
     }
     if !is(&ID_RE, id) {
         return refuse(format!("task ID '{id}' must be letters, digits, . _ - (at most 64, no space)."));
+    }
+    if id.ends_with('.') {
+        // Windows drops it: "T1." would open the folder of T1
+        return refuse(format!("task ID '{id}': no '.' at the end."));
     }
     Ok(id)
 }
@@ -265,7 +269,7 @@ fn tidy(t: &str) -> String {
     text::strip(t).replace('\\', "/").trim_end_matches('/').to_owned()
 }
 
-/// A write-set or result path as compared: '/', no '.' parts, no trailing '/', lower case on Windows.
+/// A write-set or result path as compared: '/', no '.' parts, no trailing '/', lower case where the disk ignores case.
 pub fn norm_path(t: &str) -> Result<String, QErr> {
     let raw = tidy(t);
     let mut parts: Vec<&str> = raw.split('/').collect();
@@ -281,8 +285,12 @@ pub fn norm_path(t: &str) -> Result<String, QErr> {
     if is(&DRIVE, &raw) || parts.iter().any(|x| matches!(*x, ".." | "")) {
         return refuse(format!("'{t}' must be a plain path relative to the project root."));
     }
+    if parts.iter().any(|x| x.ends_with(['.', ' '])) {
+        // Windows drops both: "src." and "src" are one folder there
+        return refuse(format!("'{t}': no part of a path may end with '.' or a blank."));
+    }
     let path = parts.join("/");
-    Ok(if cfg!(windows) { path.to_lowercase() } else { path })
+    Ok(if cfg!(any(windows, target_os = "macos")) { path.to_lowercase() } else { path })
 }
 
 /// `path` is `folder` or lies in it (both normalised).
@@ -508,9 +516,12 @@ fn all_tasks(ctx: &Ctx) -> Result<Vec<Task>, QErr> {
 
 // ---------------------------------------------------------------- lock
 
-/// The one lock of the tasks folder; dropped = removed.
+/// The one lock of the tasks folder; dropped = removed, unless another process has taken it over.
 pub struct Lock {
-    _file: ExclFile,
+    file: Option<ExclFile>,
+    path: PathBuf,
+    /// What this process wrote into the lock file.
+    mark: String,
     hold: Duration,
 }
 
@@ -533,7 +544,7 @@ fn remove_abandoned(ctx: &Ctx, path: &Path) {
 }
 
 impl Lock {
-    /// Waits up to 20 seconds. `hold_ms` (the hidden option --hold-ms): see `pause`.
+    /// Waits up to 20 seconds. `hold_ms` (the hidden option --hold-ms): see `confirm`.
     pub fn take(ctx: &Ctx, a: &Args) -> Result<Lock, QErr> {
         core::ensure_dir(&ctx.dir)?;
         let path = ctx.dir.join(".lock");
@@ -542,9 +553,10 @@ impl Lock {
             // on Windows a lock file that is just being removed gives an error instead of "held": wait for that too
             let tried = ExclFile::create(&path, None);
             if let Ok(Some(file)) = tried {
-                let _ = std::fs::write(&path, format!("{} {}\n", std::process::id(), fmt(utc_now())));
+                let mark = format!("{} {} {}\n", std::process::id(), fmt(utc_now()), qlib::rand::token_hex(8)?);
+                std::fs::write(&path, &mark).map_err(|e| core::os_error(&e, &path))?;
                 let hold = Duration::from_millis(a.int("hold-ms").unwrap_or(0).try_into().unwrap_or(0));
-                return Ok(Lock { _file: file, hold });
+                return Ok(Lock { file: Some(file), path, mark, hold });
             }
             let held = age(&path);
             if held.is_some_and(|a| a > LOCK_STALE) {
@@ -562,9 +574,26 @@ impl Lock {
         }
     }
 
-    /// Tests only: wait between the checks and the write, the window a second process would use.
-    fn pause(&self) {
+    fn is_mine(&self) -> bool {
+        std::fs::read_to_string(&self.path).is_ok_and(|t| t == self.mark)
+    }
+
+    /// Right before the first write of a command: a process that slept for over 60 seconds has lost its lock, and what
+    /// it read is old. (--hold-ms, tests only, waits here: the window a second process would use.)
+    pub fn confirm(&self) -> Result<(), QErr> {
         std::thread::sleep(self.hold);
+        if self.is_mine() {
+            return Ok(());
+        }
+        refuse("lost the lock of the tasks folder (this command was held up for too long); nothing written, try again.")
+    }
+}
+
+impl Drop for Lock {
+    fn drop(&mut self) {
+        if std::fs::read_to_string(&self.path).is_ok_and(|t| t != self.mark) {
+            std::mem::forget(self.file.take()); // the lock file of another process stays
+        }
     }
 }
 
@@ -584,13 +613,17 @@ pub fn log(ctx: &Ctx, command: &str, id: &str, worker: &str, result: &str) {
     }
 }
 
-fn model_log(ctx: &Ctx, event: &str, id: &str, claim: Option<&Object>) -> Result<(), QErr> {
-    core::ensure_dir(&ctx.log_dir)?;
+/// Never fails: the claim is written already, and its token must still be printed.
+fn model_log(ctx: &Ctx, event: &str, id: &str, claim: Option<&Object>) {
     let row = obj! {
         "at" => fmt(ctx.now), "event" => event, "task" => id, "tier_wanted" => get(claim, "tier_wanted"),
         "tier_used" => get(claim, "tier_used"), "model" => get(claim, "model"),
     };
-    core::add_line(&ctx.log_dir.join("models.jsonl"), &pyjson::dumps(&row, pyjson::Opts::default()))
+    let line = pyjson::dumps(&row, pyjson::Opts::default());
+    let file = ctx.log_dir.join("models.jsonl");
+    if let Err(e) = core::ensure_dir(&ctx.log_dir).and_then(|()| core::add_line(&file, &line)) {
+        core::warn(format!("models.jsonl not written ({})", e.msg));
+    }
 }
 
 // ---------------------------------------------------------------- tiers
@@ -695,7 +728,7 @@ fn new(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
         "card" => card, "created_at" => fmt(ctx.now), "created_by" => by,
     };
     {
-        let _lock = Lock::take(ctx, a)?;
+        let lock = Lock::take(ctx, a)?;
         let dir = ctx.dir.join(id);
         if core::lexists(&dir) {
             return refuse(format!("task {id} exists already ({}/{id}); choose another ID.", ctx.rel));
@@ -704,6 +737,7 @@ fn new(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
         if core::lexists(&old) {
             return refuse(format!("task {id} is archived ({shown}); choose another ID."));
         }
+        lock.confirm()?;
         core::ensure_dir(&dir)?;
         write_obj(&dir.join("TASK.json"), &meta, true)?;
     }
@@ -843,12 +877,12 @@ fn claim(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
         }
         guard_claim(ctx, &t, worker)?;
         let claim = new_claim(ctx, &t, a, context, "")?;
-        lock.pause();
+        lock.confirm()?;
         write_obj(&t.f("CLAIM.json"), &Value::Object(claim.clone()), true)?;
         (t, claim)
     };
     let field = |key: &str| get(Some(&claim), key);
-    model_log(ctx, "claim", &t.id, Some(&claim))?;
+    model_log(ctx, "claim", &t.id, Some(&claim));
     log(ctx, "claim", &t.id, worker, &format!("CLAIMED until {}", field("lease_until")));
     out(format!(
         "OK: task {} claimed by {worker} until {} (tier {} / {}). TOKEN {}",
@@ -864,7 +898,7 @@ fn claim(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
 /// `renew`, and `note` with its text. A note on a cancelled task is still written, but holds the task no longer.
 fn renew_with(ctx: &Ctx, a: &Args, note: Option<&str>) -> Result<i32, QErr> {
     let (t, until) = {
-        let _lock = Lock::take(ctx, a)?;
+        let lock = Lock::take(ctx, a)?;
         let t = Task::load(ctx, id(a))?;
         t.check_token(val(a, "token"))?;
         let state = t.state();
@@ -889,6 +923,7 @@ fn renew_with(ctx: &Ctx, a: &Args, note: Option<&str>) -> Result<i32, QErr> {
             claim.insert("notes".into(), notes.into());
         }
         let until = get(Some(&claim), "lease_until");
+        lock.confirm()?;
         write_obj(&t.f("CLAIM.json"), &Value::Object(claim), false)?;
         (t, until)
     };
@@ -1045,7 +1080,7 @@ fn done(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     let (n_files, n_choices) = (a.values("file").len(), choices.len());
     let receipt = tidy(val(a, "check"));
     let (t, check) = {
-        let _lock = Lock::take(ctx, a)?;
+        let lock = Lock::take(ctx, a)?;
         let t = Task::load(ctx, id(a))?;
         t.check_token(val(a, "token"))?;
         if t.stop.is_some() {
@@ -1075,6 +1110,7 @@ fn done(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
         }
         let level = t.field("check_level");
         let check = if !receipt.is_empty() {
+            norm_path(&receipt)?;
             check_receipt(ctx, &t, &receipt, &files)?;
             receipt.as_str()
         } else if matches!(level.as_str(), "" | "none") {
@@ -1091,10 +1127,11 @@ fn done(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
             "worker" => t.worker(), "done_at" => fmt(ctx.now), "files" => files, "check" => check,
             "choices" => choices, "report" => report,
         };
+        lock.confirm()?;
         write_obj(&t.f("RESULT.json"), &result, true)?;
         (t, check)
     };
-    model_log(ctx, "done", &t.id, t.claim.as_ref())?;
+    model_log(ctx, "done", &t.id, t.claim.as_ref());
     log(ctx, "done", &t.id, &t.worker(), &format!("DONE {n_files} file(s), {n_choices} choice(s)"));
     out(format!("OK: task {} DONE ({n_files} file(s), check {check}, {n_choices} choice(s)).", t.id));
     Ok(0)
@@ -1102,16 +1139,18 @@ fn done(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
 
 fn release(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     let (t, old_claim, old_stop) = {
-        let _lock = Lock::take(ctx, a)?;
+        let lock = Lock::take(ctx, a)?;
         let t = Task::load(ctx, id(a))?;
         t.check_token(val(a, "token"))?;
         if t.state() == State::Done {
             return refuse(format!("task {} is DONE; it cannot be released.", t.id));
         }
-        let old_claim = t.history("CLAIM.json")?;
+        lock.confirm()?;
         // a cancel order stays: the task must not become OPEN again
         let handled = t.stop.as_ref().filter(|_| t.state() != State::Cancelled);
         let old_stop = handled.map(|_| t.history("STOP.json")).transpose()?;
+        // the claim last: when this move fails, the holder can release again
+        let old_claim = t.history("CLAIM.json")?;
         (t, old_claim, old_stop)
     };
     let (state, logged, shown) = match old_stop {
@@ -1132,7 +1171,7 @@ fn order(ctx: &Ctx, a: &Args, kind: &str) -> Result<i32, QErr> {
     let by = check_by(a)?;
     core::assert_clean_text(&[reason])?;
     let t = {
-        let _lock = Lock::take(ctx, a)?;
+        let lock = Lock::take(ctx, a)?;
         let t = Task::load(ctx, id(a))?;
         let state = t.state();
         if matches!(state, State::Done | State::Cancelled) {
@@ -1145,6 +1184,7 @@ fn order(ctx: &Ctx, a: &Args, kind: &str) -> Result<i32, QErr> {
             return refuse(format!("task {} has a {} order already.", t.id, t.stopped("kind")));
         }
         let data = obj! {"kind" => kind, "reason" => core::one_line(reason), "by" => by, "at" => fmt(ctx.now)};
+        lock.confirm()?;
         write_obj(&t.f("STOP.json"), &data, false)?;
         t
     };
@@ -1165,7 +1205,7 @@ fn takeover(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
         return refuse("--checked is missing: say what you looked at (holder's branch, PR, result files).");
     }
     let (t, old, claim) = {
-        let _lock = Lock::take(ctx, a)?;
+        let lock = Lock::take(ctx, a)?;
         let t = Task::load(ctx, id(a))?;
         let state = t.state();
         if state == State::Cancelled {
@@ -1178,11 +1218,12 @@ fn takeover(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
         guard_claim(ctx, &t, worker)?;
         // everything that can refuse comes before the old claim moves
         let claim = new_claim(ctx, &t, a, context, checked)?;
+        lock.confirm()?;
         let old = t.history("CLAIM.json")?;
         write_obj(&t.f("CLAIM.json"), &Value::Object(claim.clone()), true)?;
         (t, old, claim)
     };
-    model_log(ctx, "claim", &t.id, Some(&claim))?;
+    model_log(ctx, "claim", &t.id, Some(&claim));
     let from = t.worker();
     log(ctx, "takeover", &t.id, worker, &format!("from {from} ({old})"));
     out(format!(
@@ -1368,6 +1409,9 @@ fn status(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     let lock = if a.flag("write") { Some(Lock::take(ctx, a)?) } else { None };
     let tasks = all_tasks(ctx)?;
     let data = build_status(ctx, &tasks)?;
+    if let Some(lock) = &lock {
+        lock.confirm()?;
+    }
     let (written, long) = match lock {
         Some(_) => write_status(ctx, &data).map(|(w, long)| (format!(" - {w}"), long))?,
         None => (String::new(), None),
@@ -1447,7 +1491,14 @@ fn archive(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     }
     let apply = a.flag("apply");
     let lock = if apply { Some(Lock::take(ctx, a)?) } else { None };
+    let (store, shown) = ctx.archived("");
+    if core::is_link(&store) {
+        return refuse(format!("{shown} is a link; the archive must be a folder of the project."));
+    }
     let (mut moved, mut kept, mut failed) = (0, 0, 0);
+    if let Some(lock) = &lock {
+        lock.confirm()?;
+    }
     for t in all_tasks(ctx)? {
         match fate(&t, ctx.now, days) {
             Fate::Leave => {}

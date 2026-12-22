@@ -123,6 +123,7 @@ fn decide(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     }
     rows.push(obj! {"choice" => cid.as_str(), "verdict" => verdict.as_str(), "by" => by, "at" => tasks::fmt(ctx.now)});
     let data = obj! {"task" => t.id.as_str(), "decisions" => rows};
+    lock.confirm()?;
     tasks::write_obj(&t.f("DECISIONS.json"), &data, false)?;
     drop(lock);
     let change = if before.is_empty() { before } else { format!(" (was {before})") };

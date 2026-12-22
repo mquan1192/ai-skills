@@ -73,6 +73,7 @@ fn new_refuses_what_is_missing_or_wrong_and_writes_nothing() {
     t.write("in/spec.md", "spec\n");
     at(&t, T0, "new T1 --title x", &[]).refused("missing --write-set, --done-when");
     at(&t, T0, "new", &["bad id", "--title", "x", "--write-set", "a", "--done-when", "d"]).refused("must be letters");
+    at(&t, T0, "new T1. --title x --write-set a --done-when d", &[]).refused("no '.' at the end");
     let zeros = format!("in/spec.md@{}", "0".repeat(64));
     for (more, why) in [
         (["--write-set", "src/*.py"], "no wildcards"),
@@ -84,6 +85,8 @@ fn new_refuses_what_is_missing_or_wrong_and_writes_nothing() {
         (["--check-level", "deep"], "must be none, light or full"),
         (["--failed-rounds", "-1"], "must be 0 or more"),
         (["--failed-rounds", "x"], "invalid int value"),
+        (["--write-set", "src./a"], "end with '.' or a blank"),
+        (["--write-set", "src /a"], "end with '.' or a blank"),
         (["--card", "nope"], "is not a card name"),
         (["--by", "a|b"], "--by 'a|b' must be letters"),
         (["--colour", "red"], "unrecognized arguments"),
@@ -285,6 +288,33 @@ fn an_abandoned_lock_does_not_let_two_processes_in() {
         let (codes, outs) = race(&t, &[&a, &b]);
         assert_eq!(codes, [0, 1], "{outs}");
     }
+}
+
+/// A holder that was asleep for over 60 seconds: another process took its lock away.
+#[test]
+fn a_lost_lock_stops_the_writer_and_the_new_lock_stays() {
+    let t = multi("lock-lost");
+    let ctx = Ctx::new(&t.w, T0).unwrap();
+    let words = args::parse(&COMMANDS[1].spec, &[]).unwrap().unwrap();
+    let path = t.p(".workflow/tasks/.lock");
+    let lock = Lock::take(&ctx, &words).unwrap();
+    lock.confirm().unwrap();
+    wf(&path, "123 other\n");
+    assert!(lock.confirm().unwrap_err().msg.contains("lost the lock"));
+    drop(lock);
+    assert_eq!(crate::testkit::rf(&path), "123 other\n");
+    std::fs::remove_file(&path).unwrap();
+    drop(Lock::take(&ctx, &words).unwrap());
+    assert!(!path.exists());
+}
+
+#[test]
+fn the_token_is_printed_when_the_model_log_cannot_be_written() {
+    let t = multi("model-log");
+    new(&t, "T1", &["src"], &[]);
+    std::fs::create_dir_all(t.p(".workflow/log/models.jsonl")).unwrap();
+    let r = claim(&t, "T1", "w1", T0);
+    token(r.ok().has("models.jsonl not written"));
 }
 
 /// Cloud: each session on its own branch. The later push is refused, the session pulls and claims again.
@@ -489,6 +519,7 @@ fn done_needs_a_receipt_of_the_files_it_hands_in() {
     };
     done(&[]).refused("check_level full: give --check");
     done(&["--check", "none.json"]).refused("receipt not found");
+    done(&["--check", "../r.json"]).refused("plain path relative to the project root");
     t.write("r.json", "PASS");
     done(&["--check", "r.json"]).refused("not a JSON receipt");
     with(&obj! {"result" => "FAIL"}).refused("result is 'FAIL', not PASS / OK");
@@ -651,6 +682,18 @@ fn a_task_that_cannot_be_archived_is_named_and_the_others_move() {
     let r = at(&t, T1, "archive --days 0 --apply", &[]);
     assert_eq!(r.has("FAILED T1").has("moved T2").has("1 failed").exit, 1);
     assert!(t.exists(&file("T1", "RESULT.json")) && t.exists(".workflow/tasks-archive/T1/old.txt"));
+}
+
+#[cfg(unix)]
+#[test]
+fn an_archive_folder_behind_a_link_is_refused() {
+    let t = multi("archive-link");
+    finished(&t, "T1", false);
+    let out = t.top.0.join("elsewhere");
+    std::fs::create_dir_all(&out).unwrap();
+    std::os::unix::fs::symlink(&out, t.p(".workflow/tasks-archive")).unwrap();
+    at(&t, T1, "archive --days 0 --apply", &[]).refused("is a link");
+    assert!(t.exists(&file("T1", "TASK.json")) && files_under(&out).is_empty());
 }
 
 #[test]

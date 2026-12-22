@@ -274,6 +274,12 @@ fn a_long_context_has_its_own_price() {
 #[test]
 fn what_cannot_be_counted_is_refused() {
     assert!(cost("x", 1, 1.0, 1, 1).unwrap_err().msg.contains("no price for x"));
+    for (key, value) in [("chars_per_token", 1e-300), ("overhead_tokens", 1e19)] {
+        let mut prices = json(FIXED);
+        prices["estimate_defaults"][key] = value.into();
+        let plan = obj! {"task" => "T", "model" => "claude-opus-5-5", "sessions" => 1, "prompt_chars" => 10};
+        assert!(estimate(&plan, &prices, 1.0, 1, 1).unwrap_err().msg.contains("too large"), "{key}");
+    }
     assert!(cost("claude-opus-5-5", 1, 1.0, i64::MAX, 2).unwrap_err().msg.contains("too large"));
 }
 
@@ -344,7 +350,7 @@ fn run_is_refused_without_each_of_the_four_points() {
     offline(&t, "run S-1", &key).refused("--approved-usd is missing");
     let below = format!("{:.2}", total.parse::<f64>().unwrap() - 0.01);
     offline(&t, &format!("run S-1 --approved-usd {below}"), &key).refused("is below the estimate");
-    for amount in ["-5", "nan", "0", "much"] {
+    for amount in ["-5", "nan", "0", "much", "0.009", "1e-38", "0.5e-37"] {
         offline(&t, &format!("run S-1 --approved-usd {amount}"), &key).refused("must be a positive amount");
     }
     offline(&t, "run S-1 --approved-usd 100 --poll-seconds 0", &key).refused("--poll-seconds must be 1..3600");
@@ -462,6 +468,71 @@ fn an_error_is_told_and_recorded_with_what_was_made() {
     go(&t, run, &canary(), &|_| Ok((200, r#"{"id": "../x"}"#.into()))).refused("environment create gave no id");
 }
 
+#[test]
+fn an_amount_that_cannot_be_compared_is_below_the_estimate() {
+    let usd = |t: &str| Usd::parse(t).unwrap();
+    assert!(!covers(usd("1e-38"), usd("3.07")) && !covers(usd("3.06"), usd("3.07")));
+    assert!(covers(usd("3.07"), usd("3.07")) && covers(usd("9"), usd("3.07")));
+}
+
+#[test]
+fn the_hours_of_the_estimate_are_the_limit_of_the_run() {
+    let t = tree("ma-short", true);
+    offline(&t, "plan S-1", "").ok();
+    offline(&t, "estimate S-1 --hours 0.1", "").ok();
+    let api = Fake { idle_after: 99, ..fake() };
+    let ticks = Cell::new(0.0);
+    let clock = || {
+        ticks.set(ticks.get() + 200.0);
+        ticks.get()
+    };
+    go_at(&t, "run S-1 --approved-usd 9", &canary(), &|r| api.send(r), &clock);
+    assert_eq!(t.json(&file("run"))["stop_reason"], "hour_limit");
+    assert_eq!(api.polls.get(), 2, "360 seconds, not an hour");
+}
+
+#[test]
+fn what_was_made_is_on_disk_before_the_next_request() {
+    let t = tree("ma-early", true);
+    ready(&t);
+    let api = fake();
+    let send = |r: &Request| {
+        let made = if t.exists(&file("run")) { t.json(&file("run"))["ids"].as_object().unwrap().len() } else { 0 };
+        assert_eq!(made, api.seen.borrow().len().min(3), "{} {}", r.method, r.url);
+        api.send(r)
+    };
+    go(&t, "run S-1 --approved-usd 9", &canary(), &send).ok();
+}
+
+#[test]
+fn a_failed_poll_is_tried_again_and_a_lost_session_is_interrupted() {
+    let t = tree("ma-poll", true);
+    ready(&t);
+    let line = "run S-1 --approved-usd 9";
+    let (api, failed) = (fake(), Cell::new(0));
+    let shaky = |r: &Request| {
+        if r.method == "GET" && failed.get() < 3 {
+            failed.set(failed.get() + 1);
+            return if failed.get() == 1 { Err("curl: (28) timed out".into()) } else { Ok((529, "busy".into())) };
+        }
+        api.send(r)
+    };
+    go(&t, line, &canary(), &shaky).ok().has("status idle end_turn");
+
+    for broken in ["GET", "POST"] {
+        let api = fake();
+        let dead = |r: &Request| {
+            let answer = api.send(r);
+            if r.method == broken && r.url.contains("/events") { Err("curl: (6) no host".into()) } else { answer }
+        };
+        go(&t, line, &canary(), &dead).refused("events: no answer .curl: .6. no host");
+        let seen = api.seen.borrow();
+        let last = seen.last().unwrap();
+        assert_eq!((last.method.as_str(), &last.body["events"][0]["type"]), ("POST", &"user.interrupt".into()));
+        assert_eq!(t.json(&file("run"))["ids"]["session"], "sesn_fake1");
+    }
+}
+
 // ---------------------------------------------------------------- the key never leaks
 
 #[test]
@@ -575,6 +646,25 @@ fn curl_sends_the_request_as_it_is() {
     assert!(head.starts_with("POST ") && head.contains("/v1/x HTTP/1.1\r\n"), "{head}");
     assert!(head.contains("x-api-key: QKCANARY-local"), "{head}");
     assert!(head.contains("a: b\"c\\d"), "{head}");
+}
+
+/// Older versions of curl stop at a config line of 100 KB.
+#[test]
+fn a_large_body_is_sent_whole_and_is_no_config_line() {
+    let body = format!("{{\"t\": \"{}\"}}", "日本\\n".repeat(40_000));
+    let answer = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}";
+    let (heard, reply) = local(answer, "=http", Some(body.clone()));
+    assert_eq!(reply, Ok((200, "{}".into())));
+    assert!(heard.split_once("\r\n\r\n").unwrap().1 == body);
+    let request = Request {
+        method: "POST",
+        url: "https://x".into(),
+        headers: [("a", "b"), ("c", "d"), ("e", "f")],
+        key: "k",
+        body: Some(body),
+        timeout: Duration::from_secs(1),
+    };
+    assert!(config(&request).len() < 1000);
 }
 
 #[test]
