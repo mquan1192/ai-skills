@@ -128,7 +128,7 @@ A zig entry such as `ZLR errdefer` names the section after the short name.
 | Swift diagnostics | [Compiler diagnostic groups](https://github.com/swiftlang/swift/tree/main/userdocs/diagnostics) | Apache-2.0 | 3e49100b6457 |
 | Swift Foundation | [swift-foundation source and tests](https://github.com/swiftlang/swift-foundation) | Apache-2.0 | d113ddb6afed |
 | Swift stdlib | [Standard library and Concurrency module source and doc comments](https://github.com/swiftlang/swift/tree/main/stdlib/public) | Apache-2.0 | 3e49100b6457 |
-| SwiftLint | [SwiftLint built-in rules source](https://github.com/realm/SwiftLint) | MIT | 66325df4e254 |
+| SwiftLint | [SwiftLint built-in rules source](https://github.com/realm/SwiftLint) | MIT | 66325df4e254; binary 0.65.1 run |
 | TSPL concurrency | [The Swift Programming Language: Concurrency](https://github.com/swiftlang/swift-book/blob/main/TSPL.docc/LanguageGuide/Concurrency.md) | Apache-2.0 | 16a2a4caa408 |
 | TSPL errors | [The Swift Programming Language: Error Handling](https://github.com/swiftlang/swift-book/blob/main/TSPL.docc/LanguageGuide/ErrorHandling.md) | Apache-2.0 | 16a2a4caa408 |
 | TSPL memory | [The Swift Programming Language: Automatic Reference Counting](https://github.com/swiftlang/swift-book/blob/main/TSPL.docc/LanguageGuide/AutomaticReferenceCounting.md) | Apache-2.0 | 16a2a4caa408 |
