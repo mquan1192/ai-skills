@@ -8,8 +8,8 @@
       "bytes": 468
     },
     "CHANGELOG.md": {
-      "sha256": "f0e01ef77e756ac4a4289c878bb19dd79118db1f85c2d19fc81a02d5b027fbf6",
-      "bytes": 18981
+      "sha256": "1995de85f894337be5b898bd3ddd03d62c8a887ce92202b7744999a7ed3eb41b",
+      "bytes": 19032
     },
     "README.en.md": {
       "sha256": "d765850647778b3e5a42b3e8dd5384f81da9f6afac1427a901fa445d3ae33f21",
@@ -24,12 +24,12 @@
       "bytes": 984
     },
     "docs/details.en.md": {
-      "sha256": "5b5f34b4ad124aab7f334e7146f2a228a2125b1713ec2e5edd333fc9b9380b72",
-      "bytes": 14023
+      "sha256": "01c323eb2c620471d44e5cf39e6cc636b19db023fb5b848b2cf9320ba8e4e567",
+      "bytes": 14033
     },
     "docs/details.md": {
-      "sha256": "89b72ef3abcfddf827fd9a895483680171a74af894fad96805ba1de9e923d2aa",
-      "bytes": 15499
+      "sha256": "c9a3d6f74d5cff2b8511b92f5fff16602543dd0ce72778bfbb4381cdf1bb4913",
+      "bytes": 15509
     },
     "docs/img/k1-search.en.json": {
       "sha256": "d2d9cd1ebcba78274d9e216c0ed69d760de462ddf2a9b6c6e2108eeca46a4fa4",
@@ -460,12 +460,12 @@
       "bytes": 7414
     },
     "skills/update/README.en.md": {
-      "sha256": "3a441cd8af2c4ae48f77b26c7536487655adbd603bd3ed15f5c3d6e4c8c9c85d",
-      "bytes": 14114
+      "sha256": "652f08e120a437361c2cb6f85ad41d025fcac81e811b8190f45b0826beb4386a",
+      "bytes": 14124
     },
     "skills/update/README.md": {
-      "sha256": "52351723bd6ded486c555c2edc6e60a774830dc5105454fcee5d66e0f10a3d07",
-      "bytes": 16050
+      "sha256": "725427ed35a23ff002284bdfc4bdf5a1f3423e4858333b685b5e49dfdaa1ec2d",
+      "bytes": 16060
     },
     "skills/update/SKILL.md": {
       "sha256": "ba061d7096d75366e70c5401dc5160ff8fffa0aa27cf48ed19b14824936330bf",
@@ -476,8 +476,8 @@
       "bytes": 2755
     },
     "skills/update/references/codemap.md": {
-      "sha256": "9902dde8c6fef0c80af1aafc548d0ec80f90937646e2bfde508f7c0e3c75a6c6",
-      "bytes": 7789
+      "sha256": "7a04cb5fefe9d0da772d951d2ccae296876ff8c0512765dbaf539fa2693b8eb3",
+      "bytes": 7906
     },
     "skills/update/references/conventions.md": {
       "sha256": "261bee896ec16781bcb1f521d1f96dab3001edf3910d04ebedcf5cba1d7e15a3",

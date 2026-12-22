@@ -24,6 +24,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - Page templates have front matter (`type`, `owner`, `verified`, optional `review_by`); new template `pages/decision.md` for decisions, with `supersedes`. `verify` warns about missing keys and overdue reviews.
 - Secrets: `verify` warns about keys and passwords in pages (`secret_like`), `skip_secrets` keeps those sections out of the index, and `publish` searches staged pages before the copy.
 - `index`: `references/benchmark.md`, how to measure lookup with your own questions (recall, MRR, questions the KB cannot answer).
+- Code map: reads Rust and Go (declarations only).
 - README: a table of what belongs in `CLAUDE.md`, rules, auto memory, the KB and MCP.
 - Three output cases for `search` in the `claude plugin eval` layout.
 

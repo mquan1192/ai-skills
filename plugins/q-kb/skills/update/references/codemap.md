@@ -24,8 +24,9 @@ A link is `page.md#anchor` where the anchor is the heading anchor the KB engine 
 a repeated slug gets `-1`, `-2`). The engine reads only `#` headings, so there are no HTML anchors; `q kb verify --links`
 then finds no broken link.
 
-Read: C / C++ / Qt (`.c .cc .cpp .cxx .h .hh .hpp .hxx .inl`), C# (`.cs`), Python (`.py`), TypeScript / JavaScript
-(`.ts .tsx .js .jsx .mjs .cjs`), PowerShell (`.ps1 .psm1`). Other code (`.pyc`, `.bat`, `.sh`, `.java` …) is listed in
+Read: C / C++ / Qt (`.c .cc .cpp .cxx .h .hh .hpp .hxx .inl`), C# (`.cs`), Rust (`.rs`), Go (`.go`), Python (`.py`),
+TypeScript / JavaScript (`.ts .tsx .js .jsx .mjs .cjs`), PowerShell (`.ps1 .psm1`). Rust and Go are read at the level of
+declarations: no function bodies, no macro expansion. Other code (`.pyc`, `.bat`, `.sh`, `.java` …) is listed in
 `INDEX.md` as not read, never guessed. String literals never reach the output.
 
 ## 2. Targets: what to scan
