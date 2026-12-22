@@ -34,6 +34,10 @@ An error crate is used only if the project already has it. `Display` text is low
 - RUST-ERR-10 [high] An index from untrusted input goes through `get()`; `v[i]` is kept for an index that is proven in range.
 - RUST-ERR-11 [medium] An error is not thrown away with `let _ =` or `.ok()` unless a comment says why.
 - RUST-ERR-12 [medium] Floating-point values are not compared with `==`; compare against a stated tolerance.
+- RUST-ERR-13 [high] `std::process::exit` is not called while a value with `Drop` is alive (a `BufWriter`, a lock, a temp folder); `main` returns `ExitCode` or `Result`.
+- RUST-ERR-14 [medium] A command-line program writes with `writeln!` to a locked, buffered stdout and ends quietly on `BrokenPipe`; `println!` panics when the reader closes the pipe.
+- RUST-ERR-15 [medium] A path from the command line is read with `args_os()`; `args()` panics on an argument that is not Unicode.
+- RUST-ERR-16 [medium] An error that crosses a layer says what was being done and on what (path, key, id); an `io::Error` alone names no file.
 
 `RUST-ERR-08`, `-09`, `-10` apply where the value comes from outside (file, network, user, another process). On values that the code itself proved, `as`, `+` and `v[i]` are a decision, not a finding.
 

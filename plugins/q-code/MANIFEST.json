@@ -424,8 +424,8 @@
       "bytes": 5555
     },
     "skills/rust/SKILL.md": {
-      "sha256": "53ff98290424cf72865bc5d37c78593bd9e0403d2537d2037a37ea29ceca0f3e",
-      "bytes": 5808
+      "sha256": "b1e8e467047cc3fbff33dd4dac88b6aaf49d352148baf9642d38dd017ee9dc41",
+      "bytes": 4340
     },
     "skills/rust/assets/clippy.toml": {
       "sha256": "373744292fba5d72553f1ac520c423443872940c31287d0bcfca165479a465e5",
@@ -460,12 +460,12 @@
       "bytes": 8890
     },
     "skills/rust/references/rust-api.md": {
-      "sha256": "faca3e0ec5fb0e30d41db1da041fb5949e4ecae255117141d26469497dcd9600",
-      "bytes": 6680
+      "sha256": "56c4576f9d25a057d02e88c9277694564dba6e12079d4ac6af048656389c5a7e",
+      "bytes": 6812
     },
     "skills/rust/references/rust-async.md": {
-      "sha256": "286f48b29c8517bce3bab5dd663d871f7cff804c3aeef8ad01ca46c3651560ad",
-      "bytes": 7613
+      "sha256": "de0d8ab17377d1e60f6a2d0f7d1d501a16185050f5b0f9e62c6aee157c1e028d",
+      "bytes": 7635
     },
     "skills/rust/references/rust-cargo.md": {
       "sha256": "557ee4db1421864833ac69a63624057b792b7f46371c0d9e2a96bc9ff2973e50",
@@ -480,8 +480,8 @@
       "bytes": 5613
     },
     "skills/rust/references/rust-errors.md": {
-      "sha256": "8eccf6f170e18a988cdd0c99d645dde65e9c850aebc26de716ca6c0572ec7947",
-      "bytes": 6059
+      "sha256": "066e7f36a9c838e3073dce9544fd1263fd497dcf5e1bf24dca181755638d5faf",
+      "bytes": 6685
     },
     "skills/rust/references/rust-ownership.md": {
       "sha256": "ba9a58632c60911fb3c159f7ae51512d0f283a0f4c1623cf7744dcd9a4e4a7ff",
@@ -496,20 +496,20 @@
       "bytes": 3189
     },
     "skills/rust/references/rust-project.md": {
-      "sha256": "77d6256a6d881b5dc67afb30faf7c1baf1665f0965c75529de5d284622708f22",
-      "bytes": 4889
+      "sha256": "4f18b2c97f3dafc6f92cb269ccbca05eac84c39a1f3096637b7e1a979a072130",
+      "bytes": 5052
     },
     "skills/rust/references/rust-recent.md": {
-      "sha256": "b721bf1bdb979b2d0f7cba95d131f86d5ca539c2be3b3206adb0e2e298a28d93",
-      "bytes": 6209
+      "sha256": "e453110efc96832618103595adb8be258489f49892ee1f587aeab804f9005fd4",
+      "bytes": 6275
     },
     "skills/rust/references/rust-testing.md": {
-      "sha256": "eb06f8cb7f5101afd7b000609838d283187caf70403fa3082bb37aedecae55a3",
-      "bytes": 3399
+      "sha256": "49e623798d9be96d876a454229d0fd0ec94646d41172e71bc1c5a34c8896a21e",
+      "bytes": 3746
     },
     "skills/rust/references/rust-unsafe.md": {
-      "sha256": "a9d28332e3654d576f8069c5c092f834a9cd7f2405c5dc47e8c2c47ab76a374c",
-      "bytes": 7256
+      "sha256": "044a96c7e1fb18f61450c541e1b69971afca513c7bc9306116d5cb01ca618c1c",
+      "bytes": 7347
     },
     "skills/rust/references/rust-wasm.md": {
       "sha256": "af2c2633b20d1abef3274279847358a437c0368ebe9f8e91a7116b37c03faa62",

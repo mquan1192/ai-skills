@@ -24,6 +24,7 @@ Library code (anything with users outside the crate) follows these rules strictl
 - RUST-API-12 [medium] A trait that downstream crates must not implement is sealed with a private supertrait, and its docs say so.
 - RUST-API-13 [medium, beta] A type of another crate appears in a public signature only when this crate re-exports it.
 - RUST-API-14 [medium] A type with `len()` also has `is_empty()`.
+- RUST-API-15 [medium] A method that returns `Self` or a new value and has no side effect is `#[must_use]`, and so is a guard type.
 
 Clippy reports `RUST-API-01` only with the pedantic lint `clippy::fn_params_excessive_bools` on and `max-fn-params-bools = 0` in `clippy.toml` (both in `assets/`); the lint alone starts at four `bool` parameters. `RUST-API-03`, `-04`, `-05` matter for libraries; in a binary the lints are quiet or can be dropped.
 

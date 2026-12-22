@@ -1,6 +1,6 @@
 # Rust newer than you may remember
 
-Easily missed items up to Rust 1.100, with the lowest version of each. The items under the first three headings were compiled and run with Rust 1.100.1. The "From" columns and the Cargo table follow the release notes. Use an item only when `rust-version` in `Cargo.toml` allows it. With no `rust-version`, the installed toolchain is the limit: say so in the report.
+Easily missed items up to Rust 1.100, with the lowest version of each. The items under the first three headings were compiled and run with Rust 1.100.1. The "From" columns and the Cargo table follow the release notes. The items from 1.97 on are the ones you are least likely to know. Use an item only when `rust-version` in `Cargo.toml` allows it. With no `rust-version`, the installed toolchain is the limit: say so in the report.
 
 ## Contents
 

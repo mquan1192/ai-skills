@@ -22,12 +22,13 @@ Rule lines are copies of `shared/rules/rust.rules.tsv`; the pack wins. A project
 - RUST-UNSAFE-10 [high] A panic does not cross an `extern "C"` boundary: it is caught there and turned into an error value.
 - RUST-UNSAFE-11 [medium, beta] Code with `unsafe` has tests with hostile inputs, and runs under Miri where Miri is installed.
 - RUST-UNSAFE-12 [high] In edition 2024 an `extern` block is `unsafe extern`, and `no_mangle`, `export_name` and `link_section` are written `#[unsafe(…)]`.
+- RUST-UNSAFE-13 [high] No `static mut`: shared state is an atomic, a `Mutex`, a `OnceLock` or a `LazyLock`.
+- RUST-UNSAFE-14 [high] `std::env::set_var` and `remove_var` run only before a second thread exists.
 
 Review any `unsafe` for: aliasing, lifetimes, alignment, uninitialised memory, `Send` / `Sync` claims. For FFI, generate bindings in a `-sys` crate if the project has that layout, and keep the logic in safe code.
 
 - A panic that reaches an `extern "C"` boundary aborts the process. With `panic = "abort"`, `catch_unwind` catches nothing: keep the body free of panics.
 - `CString::new(s)?.as_ptr()` on a temporary dangles, and no lint reports the `?` form (`dangling_pointers_from_temporaries` sees `.unwrap().as_ptr()` only). Bind the `CString` first.
-- No `static mut`: use an atomic, a `Mutex`, `OnceLock` or `LazyLock`. A reference to one is an error in edition 2024.
 - `std::env::set_var` is sound only while no other thread runs (Windows excepted). A safe public function that calls it is unsound, with or without an `unsafe` block.
 - Assume that every generic `T` can have a destructor, no size, padding, or a `Drop` or closure that panics in the middle. Test `String`, `()`, a type that counts its drops, and a panic.
 - A safe function that is undefined behaviour for some `T` is not repaired by a doc comment. Bound `T`, make the function `unsafe`, or replace it, and say which callers break.

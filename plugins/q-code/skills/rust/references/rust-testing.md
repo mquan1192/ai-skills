@@ -1,30 +1,36 @@
-# Rust: tests
+# Rust: tests (`RUST-TEST`)
 
-How to write tests that find faults, and how to run them. The example and the commands were run with cargo 1.100.1. The rules `RUST-PROJ-10` to `-13` in `rust-project.md` belong here too.
+Rule lines are copies of `shared/rules/rust.rules.tsv`; the pack wins. A project rule wins over a pack rule. The example and the commands were run with cargo 1.100.1. The rules `RUST-PROJ-10` to `-13` in `rust-project.md` belong here too.
 
 ## Contents
 
+- Rules
 - What a test checks
 - Tests run at the same time
 - Commands
 - Example: pin the output of a program
 
+## Rules
+
+- RUST-TEST-01 [high] A test asserts behaviour that a caller can see; it does not repeat the constants or the branches of the code.
+- RUST-TEST-02 [high] Tests share no state: no fixed file name in a shared folder, no `set_var`, no change of the current directory; each test has its own temp path.
+- RUST-TEST-03 [medium] A fixture path starts at `CARGO_MANIFEST_DIR`, never at the current directory.
+- RUST-TEST-04 [medium] `#[should_panic]` names the message (`expected = "…"`); `#[ignore]` gives its reason.
+- RUST-TEST-05 [medium] A test runs the built binary (`CARGO_BIN_EXE_<name>`) on files under `tests/data` and compares exit code, stdout and stderr: this pins the output format.
+- RUST-TEST-06 [medium, beta] Property or snapshot tests use the crate the project already has; without one, a table of cases in a loop with the case named in the assert message.
+
 ## What a test checks
 
-- **Behaviour that a caller can see**: a result, an error, a round trip, an order. A test that repeats the constants or the branches of the code passes for wrong code too.
 - **The bug first**: the new test fails on the old code, with the failure the user described. Run it there once.
 - **Input that hurts**: empty, one, the largest value, non-ASCII text, a line without a line end, input split in the middle, an error half-way.
-- A table of cases in a loop, with the case in the message: `assert_eq!(parse(text), want, "input {text:?}")`. Property and snapshot tests only with a crate the project already has.
-- `#[should_panic(expected = "…")]`, never without the text. `#[ignore = "reason"]`, never without the reason.
+- A case of a table is named in the message: `assert_eq!(parse(text), want, "input {text:?}")`.
 - `use super::*` in `#[cfg(test)] mod tests` reaches private items. `tests/` sees the public interface only: use it for what users rely on.
 
 ## Tests run at the same time
 
 The tests of one binary run in parallel threads of one process.
 
-- No fixed file name in a shared folder, no `set_var`, no change of the current directory.
 - Temporary files go under `env!("CARGO_TARGET_TMPDIR")` (in `tests/` and `benches/` only), with the test's own name in the path.
-- A fixture path starts at `env!("CARGO_MANIFEST_DIR")`: cargo starts a test in the folder of its package, a debugger or another runner may not.
 - `sleep` is not synchronisation. Wait on a channel, a barrier or a join, and give the wait a limit.
 
 ## Commands

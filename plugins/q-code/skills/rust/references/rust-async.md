@@ -12,7 +12,7 @@ Prefer message passing to shared state. `RUST-ASYNC-01` names the `std::sync` an
 
 - RUST-ASYNC-01 [high] A guard of a `std::sync` or `parking_lot` lock is not held across `.await`.
 - RUST-ASYNC-02 [high] A `RefCell` borrow or an `Rc` is not held across `.await` in a future that must be `Send`.
-- RUST-ASYNC-03 [high, beta] Long CPU-bound work does not run on an async worker thread.
+- RUST-ASYNC-03 [high, beta] No blocking call runs on an async worker thread: long CPU work, `std::fs` and other blocking I/O, `std::thread::sleep`, a blocking lock or channel receive.
 - RUST-ASYNC-04 [high, beta] A future in a `select!` branch is cancellation-safe, or the code keeps the future and polls it again so that no data is lost.
 - RUST-ASYNC-05 [high] A channel between tasks or threads is bounded, so a slow receiver slows the sender instead of growing memory.
 - RUST-ASYNC-06 [medium] A public type and the futures it returns are `Send`; a compile-time assertion pins this.
@@ -21,17 +21,16 @@ Prefer message passing to shared state. `RUST-ASYNC-01` names the `std::sync` an
 - RUST-ASYNC-09 [high] An atomic `Ordering` weaker than `SeqCst` has a comment that says why it is enough.
 - RUST-ASYNC-10 [medium] A thread that borrows stack data runs in `std::thread::scope`; no `'static` workaround through extra `Arc` or `unsafe`.
 - RUST-ASYNC-11 [medium, beta] Library code does not spawn raw threads or assume a runtime; the caller passes the executor or the spawn function.
+- RUST-ASYNC-12 [high, beta] A spawned task has an owner that awaits or aborts it and handles its error or panic; dropping the handle leaves the task running, and nobody sees it fail.
+- RUST-ASYNC-13 [medium, beta] An await on something outside the process (network, child process, peer) has a timeout or a cancellation path.
 
 ## What goes wrong most
 
 - **Cancellation is a drop at any `.await`**: `select!`, a timeout and an aborted task all do it. Read each function that can be cancelled and ask at every `.await` what is lost if it ends there. `read_exact`, `write_all` and your own multi-step reads are not cancellation-safe; keep the bytes read so far outside the future.
 - **End a guard with a block, not with `drop(guard)`.** Once the guard was used, `drop` before the `.await` still leaves the future not `Send`; a block works.
-- **Blocking is more than CPU work**: `std::fs`, `std::thread::sleep`, a blocking lock or channel call stop the worker thread too.
-- **A spawned task has an owner** that awaits or aborts it and looks at its result. A dropped `JoinHandle` leaves the task running, and nobody sees its panic.
 - **Acknowledge after the effect.** A reply that says "stored" is sent when the data is stored, not when it is queued: a runtime that shuts down drops what is still in the queue. When the write failed, no such reply goes out; a line in the log is not enough.
 - **Shutdown is part of the job**: stop the intake, let the queue drain, flush, then join. A bounded queue between two tasks that wait for each other can deadlock at shutdown.
 - **Bound the work too**: `spawn_blocking` queues without a limit. Put a semaphore in front of it when a client decides how much arrives. Cap a length prefix before you allocate for it.
-- **An await on something outside the process** (peer, child process) has a timeout or a way to be cancelled.
 - In a public trait write `fn f(&self) -> impl Future<Output = T> + Send`: with `async fn` a caller cannot ask for `Send`.
 
 ## Examples
