@@ -1,0 +1,11 @@
+usage: q flow ci-check [--allow-no-tests] [--json] [--root DIR]
+
+The check a CI job runs on a project that uses Q Kit: a secret scan over the project, then every gate.tests command.
+Writes nothing.
+
+options:
+  --allow-no-tests  pass with the secret scan alone
+  --json            one JSON object instead of the lines
+  --root DIR        project root (default: the current folder upward)
+
+Exit code 0 PASS, 1 FAIL, 2 wrong input.
