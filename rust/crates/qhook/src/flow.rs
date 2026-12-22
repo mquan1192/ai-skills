@@ -4,8 +4,9 @@
 //! `flow-clearguard` (PreToolUse): the desktop app's clear tool may clear only the session that calls it; off by default,
 //! fail closed once the config file is there. `flow-context` (UserPromptSubmit): one line when the context grows large.
 //! `flow-donewatch` (Stop, multi mode): a [DONE] / [BLOCKED] report for LEAD must be sent with a tool. `flow-turnlog`:
-//! turn times for the process log, prints nothing. Writes only `.workflow/local/hook-state.json` and the turn log, never
-//! through a link; never prints or stores the prompt. Any error = no output, exit 0.
+//! turn times for the process log, prints nothing. `flow-agentlog` (SubagentStop, new in 4.0.0): one line per finished
+//! sub-agent for `q flow ticket done`, prints nothing. Writes only `.workflow/local/` and the turn log, never through a
+//! link; never prints or stores the prompt. Any error = no output, exit 0.
 
 use crate::kb::{clip, first_time};
 use crate::router::{self, jget, py_str};
@@ -132,11 +133,12 @@ fn print(payload: &Value) {
 
 // ---------------------------------------------------------------- flow-clearguard
 
-/// clearguard.enabled is true, or the config file is there but is no readable JSON object (fail closed).
+/// clearguard.enabled is true, or the config file is there but is no readable JSON object and q-flow is on (fail closed).
+/// The hook sits in q-core, so it also runs in a project without q-flow: a broken file there blocks nothing.
 fn guard_enabled(root: &Path) -> bool {
     match pyjson::load_file_sig(&root.join(CONFIG_FILE)) {
         Ok(cfg @ Value::Object(_)) => is_true(jget(&cfg, &["clearguard", "enabled"])),
-        _ => true,
+        _ => router::enabled_plugins(root).contains("q-flow"),
     }
 }
 
@@ -209,6 +211,10 @@ fn context(argv: &[String]) -> Option<()> {
     if !matches!(data.get("hook_event_name"), None | Some(Value::Null)) && data.get("hook_event_name")? != EVENT {
         return None;
     }
+    let prompt = data.get("prompt").and_then(Value::as_str);
+    if prompt.is_some_and(|t| router::typed_text(t).is_none()) {
+        return None; // the user did not start this turn
+    }
     let p = Project::open(argv, &data)?;
     let ctx = p.group("context");
     if jget(ctx, &["enabled"]).as_bool() == Some(false) {
@@ -223,7 +229,6 @@ fn context(argv: &[String]) -> Option<()> {
     }
     let key = format!("flow.context.{level}{}", if p.is_multi() { "_team" } else { "" });
     let (tokens, limit) = ((total / 1000).to_string(), (limit / 1000).to_string());
-    let prompt = data.get("prompt").and_then(Value::as_str);
     let line = clip(&strings(&p.cfg, prompt).t(&key, &[("tokens", &tokens), ("limit", &limit)]), LIMIT_NOTE);
     if !line.is_empty() {
         print(&obj! {"hookSpecificOutput" => obj! {"hookEventName" => EVENT, "additionalContext" => line}});
@@ -347,18 +352,17 @@ fn last_turn(entries: &[Value], lead: &Lead) -> Option<(bool, String)> {
     Some((sent, last.join("\n")))
 }
 
-fn donewatch(argv: &[String]) -> Option<()> {
+fn donewatch(argv: &[String], data: &Obj) -> Option<Value> {
     let start = Instant::now();
     let in_time = || (start.elapsed() <= DEADLINE).then_some(());
-    let data = router::read_input()?;
     if data.get("hook_event_name")? != "Stop" || data.get("stop_hook_active").is_some_and(is_true) {
-        return None; // never blocks twice
+        return None; // never holds the turn twice
     }
-    let p = Project::open(argv, &data)?;
+    let p = Project::open(argv, data)?;
     if !p.is_multi() || !is_true(jget(p.group("donewatch"), &["enabled"])) {
         return None;
     }
-    let path = transcript(&data)?;
+    let path = transcript(data)?;
     let lead = Lead::of(&p.cfg);
     let (buf, cut) = router::read_tail(path, DONE_TAIL)?;
     let lines = buf.split(|b| *b == b'\n').skip(usize::from(cut));
@@ -380,8 +384,9 @@ fn donewatch(argv: &[String]) -> Option<()> {
     in_time()?;
     let target = [lead.id.as_str(), &lead.title].into_iter().find(|s| !s.is_empty()).unwrap_or(LEAD_ROLE);
     let line = strings(&p.cfg, Some(&reply)).t("flow.donewatch.block", &[("lead", target)]);
-    print(&obj! {"decision" => "block", "reason" => clip(&line, LIMIT_BLOCK)});
-    Some(())
+    // feedback that lets the turn go on, not an error (FL-HOOK-1)
+    let inner = obj! {"hookEventName" => "Stop", "additionalContext" => clip(&line, LIMIT_BLOCK)};
+    Some(obj! {"hookSpecificOutput" => inner})
 }
 
 // ---------------------------------------------------------------- flow-turnlog
@@ -402,6 +407,15 @@ fn append(path: &Path, line: &str) -> Option<()> {
     qfs::append_text_lf(path, line).ok()
 }
 
+/// `paths.process_log` as a folder of the project. An absolute path of either system (`/var/log`, `C:/log`, a share) is
+/// refused on both, so that one config means the same place everywhere.
+fn log_folder(value: &str) -> Option<String> {
+    let folder = value.replace('\\', "/");
+    let folder = text::strip(&folder);
+    let drive = folder.as_bytes().get(1) == Some(&b':');
+    (!folder.starts_with('/') && !drive).then(|| folder.trim_end_matches('/').to_owned())
+}
+
 fn turnlog(argv: &[String]) -> Option<()> {
     let data = router::read_input()?;
     let event = data.get("hook_event_name").and_then(Value::as_str).filter(|e| LOG_EVENTS.contains(e))?;
@@ -411,20 +425,64 @@ fn turnlog(argv: &[String]) -> Option<()> {
     }
     let clock = Clock::system();
     let folder = jget(p.group("paths"), &["process_log"]).as_str().filter(|s| !text::strip(s).is_empty());
-    let folder = folder.unwrap_or(PROCESS_LOG).replace('\\', "/");
-    let folder = text::strip(&folder).trim_matches('/');
+    let folder = log_folder(folder.unwrap_or(PROCESS_LOG))?;
     let path = kbcfg::inside(&p.root, &format!("{folder}/turns/{}.jsonl", clock.today_iso()))?;
     let at = qlib::time::strftime_local(&clock, "%Y-%m-%dT%H:%M:%S").ok()?;
     let line = obj! {"at" => at, "event" => event, "session_id" => session_id(&data)};
     append(&path, &(pyjson::dumps(&line, Opts::default().compact()) + "\n"))
 }
 
+// ---------------------------------------------------------------- flow-agentlog
+
+/// Lines kept in the log of finished sub-agents.
+const KEEP_RUNS: usize = 200;
+
+/// SubagentStop: note that a sub-agent really ran (FL-HOOK-2). `q flow ticket done` reads the file as the machine
+/// evidence behind a `subagent:` label. One JSON line per stop, the last `KEEP_RUNS`; no text of the agent is kept.
+fn agentlog(argv: &[String], data: &Obj) -> Option<()> {
+    if data.get("hook_event_name")? != "SubagentStop" {
+        return None;
+    }
+    let field = |k: &str| data.get(k).and_then(Value::as_str).filter(|s| !s.is_empty() && text::len(s) <= 1000);
+    let agent = field("agent_id")?;
+    let root = project_root(argv, Some(data))?;
+    let path = kbcfg::inside(&root, ".workflow/local/agent-runs.jsonl")?;
+    let at = Clock::system().now_utc().format("%Y-%m-%dT%H:%M:%S+00:00").to_string();
+    let line = obj! {
+        "schema" => 1, "at" => at, "session_id" => session_id(data), "agent_id" => agent,
+        "agent_type" => field("agent_type"), "transcript" => field("agent_transcript_path"),
+    };
+    let folder = path.parent()?;
+    std::fs::create_dir_all(folder).ok()?;
+    if qfs::is_link(&path) || qfs::is_link(folder) {
+        return None;
+    }
+    // two agents may stop at the same moment: read, add and write under one lock
+    let guard = path.with_extension("lock");
+    let end = Instant::now() + DEADLINE;
+    let _held = loop {
+        match lock::ExclFile::create(&guard, Some(Duration::from_secs(5))).ok()? {
+            Some(l) => break l,
+            None if Instant::now() < end => std::thread::sleep(Duration::from_millis(20)),
+            None => return None,
+        }
+    };
+    let old = std::fs::read(&path).unwrap_or_default();
+    let old = String::from_utf8_lossy(&old);
+    let old: Vec<&str> = old.lines().filter(|l| !l.is_empty()).collect();
+    let mut body: String = old.iter().skip(old.len().saturating_sub(KEEP_RUNS - 1)).flat_map(|l| [*l, "\n"]).collect();
+    body.push_str(&pyjson::dumps(&line, Opts::utf8().compact()));
+    body.push('\n');
+    qfs::atomic_write_with(&path, body.as_bytes(), ".runs-").ok()
+}
+
 /// `cmd` = the command words after `q`. A hook prints one complete output or nothing and exits 0 (C-EXIT-2).
 pub fn run(cmd: &str, argv: &[String]) -> Result<i32, QErr> {
     let _silent = match cmd {
         "hook flow-clearguard" => clearguard(argv),
+        "hook flow-agentlog" => router::read_input().and_then(|d| agentlog(argv, &d)),
         "hook flow-context" => context(argv),
-        "hook flow-donewatch" => donewatch(argv),
+        "hook flow-donewatch" => router::read_input().and_then(|d| donewatch(argv, &d)).map(|p| print(&p)),
         _ => turnlog(argv),
     };
     Ok(0)
@@ -433,6 +491,116 @@ pub fn run(cmd: &str, argv: &[String]) -> Result<i32, QErr> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    struct Tmp(PathBuf);
+
+    impl Drop for Tmp {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    impl Tmp {
+        fn new(config: &str) -> Tmp {
+            let t = Tmp(qfs::temp_dir("qhook-flow-").unwrap());
+            t.write(CONFIG_FILE, config);
+            t
+        }
+
+        fn write(&self, rel: &str, s: &str) -> String {
+            let path = self.0.join(rel);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, s).unwrap();
+            path.to_string_lossy().into_owned()
+        }
+
+        fn argv(&self) -> Vec<String> {
+            vec!["--root".into(), self.0.to_string_lossy().into_owned()]
+        }
+    }
+
+    fn input(fields: &[(&str, &str)]) -> Obj {
+        fields.iter().map(|(k, v)| ((*k).to_owned(), Value::from(*v))).collect()
+    }
+
+    #[test]
+    fn donewatch_gives_feedback_once_and_no_error() {
+        let on = r#"{"schema": 3, "mode": "multi", "language": "en", "donewatch": {"enabled": true}}"#;
+        let t = Tmp::new(on);
+        let log = t.write(
+            "log.jsonl",
+            "{\"type\":\"custom-title\",\"customTitle\":\"DEV1\"}\n\
+             {\"type\":\"user\",\"message\":{\"content\":\"go\"}}\n\
+             {\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"[DONE] → LEAD\"}]}}\n",
+        );
+        let mut data = input(&[("hook_event_name", "Stop"), ("session_id", "s1"), ("transcript_path", &log)]);
+        let said = donewatch(&t.argv(), &data).unwrap();
+        assert!(said.get("decision").is_none(), "{said}");
+        assert_eq!(jget(&said, &["hookSpecificOutput", "hookEventName"]).as_str(), Some("Stop"));
+        let line = jget(&said, &["hookSpecificOutput", "additionalContext"]).as_str().unwrap();
+        assert!(line.contains("LEAD") && text::len(line) <= LIMIT_BLOCK, "{line}");
+        data.insert("stop_hook_active".into(), Value::from(true));
+        assert!(donewatch(&t.argv(), &data).is_none(), "the turn is held once");
+        data.shift_remove("stop_hook_active");
+        t.write(CONFIG_FILE, r#"{"schema": 3, "mode": "multi"}"#);
+        assert!(donewatch(&t.argv(), &data).is_none(), "off by default");
+    }
+
+    #[test]
+    fn the_turn_log_stays_in_the_project() {
+        assert_eq!(log_folder(" docs/log/ ").as_deref(), Some("docs/log"));
+        assert_eq!(log_folder(&"docs/log".replace('/', "\\")).as_deref(), Some("docs/log"));
+        for absolute in ["/var/log", "//host/share", "C:/log"] {
+            assert_eq!(log_folder(absolute), None, "{absolute}");
+            assert_eq!(log_folder(&absolute.replace('/', "\\")), None, "{absolute}");
+        }
+    }
+
+    #[test]
+    fn agentlog_keeps_the_last_runs() {
+        let t = Tmp::new("{}");
+        let stop = |id: &str| {
+            input(&[
+                ("hook_event_name", "SubagentStop"),
+                ("session_id", "s1"),
+                ("agent_id", id),
+                ("agent_type", "reviewer"),
+                ("agent_transcript_path", "/x/agent-a1.jsonl"),
+                ("last_assistant_message", "PASS secret words"),
+            ])
+        };
+        assert!(agentlog(&t.argv(), &stop("a1")).is_some());
+        let file = t.0.join(".workflow/local/agent-runs.jsonl");
+        let body = std::fs::read_to_string(&file).unwrap();
+        let run = pyjson::loads(text::strip(&body)).unwrap();
+        for (k, v) in [("session_id", "s1"), ("agent_id", "a1"), ("agent_type", "reviewer"), ("transcript", "/x/agent-a1.jsonl")] {
+            assert_eq!(jget(&run, &[k]).as_str(), Some(v));
+        }
+        assert!(qlib::time::parse_at(jget(&run, &["at"]).as_str().unwrap()).is_some());
+        assert!(!body.contains("secret"), "no text of the agent");
+        std::fs::write(&file, "{}\n".repeat(KEEP_RUNS + 5)).unwrap();
+        assert!(agentlog(&t.argv(), &stop("a2")).is_some());
+        let body = std::fs::read_to_string(&file).unwrap();
+        assert!(body.lines().count() == KEEP_RUNS && body.lines().next_back().unwrap().contains("a2"));
+        // another event, no id, no q-flow project: nothing is written
+        std::fs::remove_file(&file).unwrap();
+        assert!(agentlog(&t.argv(), &input(&[("hook_event_name", "Stop"), ("agent_id", "a")])).is_none());
+        assert!(agentlog(&t.argv(), &input(&[("hook_event_name", "SubagentStop")])).is_none());
+        std::fs::remove_file(t.0.join(CONFIG_FILE)).unwrap();
+        assert!(agentlog(&t.argv(), &stop("a3")).is_none() && !file.exists());
+    }
+
+    #[test]
+    fn clearguard_and_a_broken_config() {
+        let t = Tmp::new(r#"{"clearguard": {"enabled": true}}"#);
+        assert!(guard_enabled(&t.0), "on without q-flow in the settings");
+        t.write(CONFIG_FILE, "{ broken");
+        assert!(!guard_enabled(&t.0), "q-flow is not on here");
+        t.write(".claude/settings.json", r#"{"enabledPlugins": {"q-flow@qkit": true}}"#);
+        assert!(guard_enabled(&t.0));
+        t.write(CONFIG_FILE, "{}");
+        assert!(!guard_enabled(&t.0), "off by default");
+    }
 
     #[test]
     fn statics_compile() {

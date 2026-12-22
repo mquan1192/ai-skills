@@ -1,13 +1,16 @@
 //! Port of plugins/q-design/skills/diagram/scripts/diagram.py @71763a35b18d (RS-14).
 //!
-//! One diagram from a small JSON spec: SVG, draw.io or Mermaid. Types: flow, block, sequence, state; limits per
+//! One diagram from a small JSON spec: SVG, draw.io or Mermaid. Types: flow, block, sequence, state, er; limits per
 //! diagram 9 nodes / 12 edges. Exit 0 = written / check passed, 1 = the spec or the layout has a problem (nothing
 //! written), 2 = usage (bad option, unreadable spec file, output exists without `--force`).
 //!
 //! Split (RS-14 notes § 4): this file = constants, spec check (`validate`), sizes, `build`, summary / JSON and the
 //! command line; `diagram/layout.rs` = layered layout, edge routing, labels, sequence layout, frame and layout
-//! checks; `diagram/render.rs` = SVG, draw.io and Mermaid writers.
+//! checks; `diagram/render.rs` = SVG, draw.io and Mermaid writers; `diagram/er.rs` = what only type `er` needs;
+//! `diagram/alt.rs` = the diagram in words (title and description).
 
+mod alt;
+mod er;
 mod layout;
 mod render;
 
@@ -61,7 +64,7 @@ const RESERVED: [&str; 18] = [
 const RESERVED_LAST: &str = "as";
 const POINT_SHAPES: [&str; 3] = ["initial", "final", "choice"];
 const NO_TONE_SHAPES: [&str; 2] = ["initial", "final"];
-const TYPE_NAMES: [&str; 4] = ["flow", "block", "state", "sequence"];
+const TYPE_NAMES: [&str; 5] = ["flow", "block", "state", "sequence", "er"];
 
 /// `TONES`: tone -> fill, stroke, text (neutral colour names, text / fill contrast at least 4.5:1).
 const TONES: [(&str, &str, &str, &str); 6] = [
@@ -81,10 +84,16 @@ fn tone_colors(name: &str) -> Option<(&'static str, &'static str, &'static str)>
     TONES.iter().find(|t| t.0 == name).map(|t| (t.1, t.2, t.3))
 }
 
+/// Same families as `data/report-tokens.json`. Without a Japanese name a Linux browser takes a Chinese font. The
+/// draw.io writer uses the first name only.
 fn fonts(lang: &str) -> &'static str {
     match lang {
-        "ja" => "Yu Gothic UI, Segoe UI, sans-serif",
-        _ => "Segoe UI, Yu Gothic UI, sans-serif",
+        "ja" => {
+            "Yu Gothic UI, Yu Gothic, Hiragino Sans, Noto Sans JP, Noto Sans CJK JP, IPAexGothic, IPAPGothic, IPAGothic, Segoe UI, Noto Sans, sans-serif"
+        }
+        _ => {
+            "Segoe UI, Noto Sans, Helvetica Neue, Arial, Yu Gothic UI, Yu Gothic, Hiragino Sans, Noto Sans JP, Noto Sans CJK JP, IPAexGothic, IPAPGothic, IPAGothic, sans-serif"
+        }
     }
 }
 
@@ -98,6 +107,7 @@ fn style(shape: &str) -> (&'static str, &'static str) {
         "initial" => (INK, INK),
         "final" => ("#FFFFFF", INK),
         "note" => ("#FFFBEA", "#B7791F"),
+        "entity" => ("#E8EEF6", "#3B4A5A"),
         _ => ("#F4F7FB", "#3B4A5A"),
     }
 }
@@ -114,6 +124,7 @@ fn type_def(kind: &str) -> Option<TypeDef> {
         "block" => TypeDef { shapes: &["box", "store", "external"], default: "box", dir: "LR" },
         "state" => TypeDef { shapes: &["state", "initial", "final", "choice"], default: "state", dir: "TB" },
         "sequence" => TypeDef { shapes: &["participant", "store", "external"], default: "participant", dir: "LR" },
+        "er" => TypeDef { shapes: &["entity"], default: "entity", dir: "LR" },
         _ => return None,
     })
 }
@@ -414,6 +425,8 @@ pub(crate) struct Node {
     pub shape: String,
     pub group: Option<String>,
     pub tone: Option<String>,
+    /// `er` only.
+    pub fields: Vec<er::Field>,
     pub w: f64,
     pub h: f64,
 }
@@ -425,6 +438,8 @@ pub(crate) struct Edge {
     pub lines: Vec<String>,
     pub style: String,
     pub kind: String,
+    /// `er` only: cardinality at `from` and at `to`.
+    pub card: Option<(er::Card, er::Card)>,
     pub route: Route,
     pub side: i32,
     pub points: Vec<P>,
@@ -699,6 +714,7 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
         });
     }
     // nodes
+    let is_er = kind == "er";
     let mut model_nodes: Vec<Node> = Vec::new();
     let mut ids: Vec<String> = Vec::new();
     for (k, n) in nodes.iter().enumerate() {
@@ -707,14 +723,23 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
             p.push(Problem::new("S03", whr, "a node must be an object.", "write {\"id\": \"...\", \"label\": \"...\"}."));
             continue;
         };
-        check_keys(n, &NODE_KEYS, &whr, &mut p);
+        if is_er {
+            er::check_keys_er(n, &er::NODE_KEYS_ER, &whr, &mut p);
+        } else {
+            check_keys(n, &NODE_KEYS, &whr, &mut p);
+        }
         let nid_v = n.get("id");
-        let Some(nid) = nid_v.and_then(Value::as_str).filter(|s| id_ok(s) && !reserved(s)) else {
+        // a table may be called "class" or "note": the ER writer renames the few words Mermaid cannot read
+        let Some(nid) = nid_v.and_then(Value::as_str).filter(|s| id_ok(s) && (is_er || !reserved(s))) else {
             p.push(Problem::new(
                 "S05",
                 &whr,
                 format!("node id {} is not usable.", repr_opt(nid_v)),
-                "use letters, digits and _ (start with a letter, max 32), not a Mermaid word like \"end\" (write \"done\").",
+                if is_er {
+                    "use letters, digits and _ (start with a letter, max 32); put any other table name into \"label\"."
+                } else {
+                    "use letters, digits and _ (start with a letter, max 32), not a Mermaid word like \"end\" (write \"done\")."
+                },
             ));
             continue;
         };
@@ -766,6 +791,7 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
         let mut items: Vec<String> = Vec::new();
         match n.get("items") {
             None => {}
+            Some(_) if is_er => {}
             Some(Value::Array(a)) if a.iter().all(Value::is_string) => {
                 items = a.iter().filter_map(|x| x.as_str().map(str::to_owned)).collect();
             }
@@ -787,6 +813,8 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
             }
             label.clear();
             items.clear();
+        } else if is_er && !n.contains_key("label") {
+            label = nid.to_owned();
         } else if text::strip(&label).is_empty() {
             p.push(Problem::new("S06", &whr, "label is empty.", "give every node a short label (2-5 words)."));
         }
@@ -799,7 +827,8 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
             ));
             items.clear();
         }
-        let lines = if label.is_empty() { Vec::new() } else { wrap(&label, FONT, WRAP_PX) };
+        let fields = if is_er { er::read_fields(n.get("fields"), &whr, &mut p) } else { Vec::new() };
+        let lines = if label.is_empty() { Vec::new() } else { wrap(&label, FONT, if is_er { er::WRAP_ENTITY } else { WRAP_PX }) };
         if chars(&label) > LABEL_MAX_CHARS || lines.len() > LABEL_MAX_LINES {
             p.push(Problem::new(
                 "S06",
@@ -809,7 +838,11 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
                     chars(&label),
                     lines.len()
                 ),
-                "keep a short label and move the rest into \"items\": [\"...\", \"...\"] (a list in the node).",
+                if is_er {
+                    "keep the table name in the label; the rest goes into the \"note\" of the diagram or of a field."
+                } else {
+                    "keep a short label and move the rest into \"items\": [\"...\", \"...\"] (a list in the node)."
+                },
             ));
         }
         if items.len() > ITEMS_MAX {
@@ -853,6 +886,7 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
             shape,
             group: if gids.is_empty() { None } else { group_v.and_then(Value::as_str).map(str::to_owned) },
             tone,
+            fields,
             w: 0.0,
             h: 0.0,
         });
@@ -866,7 +900,13 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
             p.push(Problem::new("S03", whr, "an edge must be an object.", "write {\"from\": \"a\", \"to\": \"b\"}."));
             continue;
         };
-        check_keys(e, &EDGE_KEYS, &whr, &mut p);
+        let mut card = None;
+        if is_er {
+            er::check_keys_er(e, &er::EDGE_KEYS_ER, &whr, &mut p);
+            card = er::read_card(e.get("card"), &whr, &mut p);
+        } else {
+            check_keys(e, &EDGE_KEYS, &whr, &mut p);
+        }
         let src = e.get("from");
         let dst = e.get("to").or(src);
         let ekind_default = Value::from(if kind == "sequence" { "call" } else { "edge" });
@@ -880,7 +920,7 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
                 "use \"call\", \"reply\" or \"note\".",
             ));
         }
-        if kind != "sequence" && e.contains_key("kind") {
+        if kind != "sequence" && !is_er && e.contains_key("kind") {
             p.push(Problem::new("S03", &whr, "\"kind\" is only for type \"sequence\".", "remove it; use \"style\": \"dashed\"."));
         }
         let known = |v: Option<&Value>| v.and_then(Value::as_str).filter(|s| ids.iter().any(|i| i == s)).map(str::to_owned);
@@ -907,7 +947,7 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
                 "S06",
                 &whr,
                 format!("edge label is {} characters (max {limit}).", chars(&label)),
-                "keep 1-4 words on the edge; put detail into the target node's \"items\".",
+                if is_er { "keep one verb (1-4 words) on the relation." } else { "keep 1-4 words on the edge; put detail into the target node's \"items\"." },
             ));
         }
         if ekind_is("note") && text::strip(&label).is_empty() {
@@ -923,7 +963,7 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
                 }
             }
         }
-        if kind != "sequence" && src_id == dst_id && kind != "state" {
+        if src_id == dst_id && !matches!(kind, "sequence" | "state" | "er") {
             p.push(Problem::new(
                 "S07",
                 &whr,
@@ -945,6 +985,7 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
             lines,
             style: estyle,
             kind: py_str(ekind),
+            card,
             route: Route::Down,
             side: 0,
             points: Vec::new(),
@@ -1037,6 +1078,7 @@ fn size_node(n: &mut Node) {
             n.h = 32.0;
             return;
         }
+        "entity" => return er::size_entity(n),
         _ => {}
     }
     let label_w = n.lines.iter().map(|l| text_w(l, FONT)).fold(0.0, f64::max);
@@ -1086,25 +1128,36 @@ fn build(spec: &Value) -> (Option<Model>, Vec<Problem>, Vec<Problem>) {
             "none needed for .svg / .drawio.",
         ));
     }
+    if let Some((id, name, mm)) = (m.ty == "er").then(|| er::first_renamed(&m)).flatten() {
+        warnings.push(Problem::new(
+            "W04",
+            "mermaid",
+            format!(
+                "Mermaid field names are plain letters, digits and _; .md / .mmd write field \"{name}\" of \"{id}\" as {mm}, with the real name in its comment."
+            ),
+            "none needed for .svg / .drawio.",
+        ));
+    }
     (Some(m), problems, warnings)
 }
 
 // ---------------------------------------------------------------------------------------------- command line
 
-const USAGE: &str = "usage: diagram.py [-h] [--out OUT] [--dry-run] [--force] [--json]\n                  [--example {block,flow,sequence,state}]\n                  [spec]";
+const USAGE: &str = "usage: q design diagram [-h] [--out OUT] [--dry-run] [--force] [--json]\n                        [--mermaid-shapes]\n                        [--example {block,er,flow,sequence,state}]\n                        [spec]";
 
 fn arg_error(msg: &str) -> QErr {
-    QErr::usage(format!("{USAGE}\ndiagram.py: error: {msg}"))
+    QErr::usage(format!("{USAGE}\nq design diagram: error: {msg}"))
 }
 
 const SPEC: Spec = Spec::new(
-    "diagram.py",
+    "q design diagram",
     &[
         Opt::append("out"),
         Opt::flag("dry-run"),
         Opt::flag("force"),
         Opt::flag("json"),
-        Opt::value("example").choices(&["block", "flow", "sequence", "state"]),
+        Opt::flag("mermaid-shapes"),
+        Opt::value("example").choices(&["block", "er", "flow", "sequence", "state"]),
     ],
     &[Pos::optional("spec")],
 )
@@ -1157,12 +1210,31 @@ const EXAMPLE_STATE: &str = r#"{"type": "state", "title": "Ticket states", "dire
   {"from": "review", "to": "doing", "label": "changes asked"},
   {"from": "review", "to": "closed", "label": "approve"}, {"from": "closed", "to": "fin"}]}"#;
 
+const EXAMPLE_ER: &str = r#"{"type": "er", "title": "Order tables", "direction": "LR", "lang": "en",
+ "nodes": [
+  {"id": "customer", "label": "customer", "fields": [
+   {"name": "id", "type": "bigint", "key": "PK"}, {"name": "email", "type": "varchar(255)", "key": "UK"},
+   {"name": "name", "type": "varchar(100)"}]},
+  {"id": "orders", "label": "orders", "fields": [
+   {"name": "id", "type": "bigint", "key": "PK"}, {"name": "customer_id", "type": "bigint", "key": "FK"},
+   {"name": "ordered_at", "type": "timestamp"}, {"name": "status", "type": "varchar(20)", "note": "new, paid, sent"}]},
+  {"id": "order_item", "label": "order_item", "fields": [
+   {"name": "order_id", "type": "bigint", "key": "PK, FK"}, {"name": "product_id", "type": "bigint", "key": "PK, FK"},
+   {"name": "quantity", "type": "int"}]},
+  {"id": "product", "label": "product", "fields": [
+   {"name": "id", "type": "bigint", "key": "PK"}, {"name": "price", "type": "decimal(10,2)"}]}],
+ "edges": [
+  {"from": "customer", "to": "orders", "card": "1:N", "label": "places", "style": "dashed"},
+  {"from": "orders", "to": "order_item", "card": "1:1..N", "label": "contains"},
+  {"from": "product", "to": "order_item", "card": "1:N", "label": "is ordered in"}]}"#;
+
 fn example(kind: &str) -> Option<Value> {
     let src = match kind {
         "flow" => EXAMPLE_FLOW,
         "block" => EXAMPLE_BLOCK,
         "sequence" => EXAMPLE_SEQUENCE,
         "state" => EXAMPLE_STATE,
+        "er" => EXAMPLE_ER,
         _ => return None,
     };
     pyjson::loads(src).ok()
@@ -1203,7 +1275,7 @@ fn summary(m: Option<&Model>, spec_path: &str, problems: &[Problem], warnings: &
     }
     if problems.len() > PROBLEM_LINES {
         lines.push(format!(
-            "... {} more problem(s): python diagram.py \"{spec_path}\" --dry-run --json",
+            "... {} more problem(s): q design diagram \"{spec_path}\" --dry-run --json",
             problems.len() - PROBLEM_LINES
         ));
     }
@@ -1271,25 +1343,26 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     }
     let Some(spec_path) = a.pos("spec") else {
         out::err_line(USAGE);
-        out::err_line("diagram.py: give a spec file, or --example flow|block|sequence|state to start one");
+        out::err_line("q design diagram: give a spec file, or --example flow|block|sequence|state|er to start one");
         return Ok(2);
     };
     let outs = a.values("out");
     let (dry_run, force, json) = (a.flag("dry-run"), a.flag("force"), a.flag("json"));
+    let typed = a.flag("mermaid-shapes");
     for path in outs {
         if !matches!(ext_lower(path).as_str(), ".svg" | ".drawio" | ".md" | ".mmd") {
-            out::err_line(&format!("diagram.py: --out {path}: the name must end in .svg, .drawio, .md or .mmd"));
+            out::err_line(&format!("q design diagram: --out {path}: the name must end in .svg, .drawio, .md or .mmd"));
             return Ok(2);
         }
         if Path::new(path).exists() && !force && !dry_run {
-            out::err_line(&format!("diagram.py: {path} exists; use another name, or --force to replace it"));
+            out::err_line(&format!("q design diagram: {path} exists; use another name, or --force to replace it"));
             return Ok(2);
         }
     }
     let (spec, mut problems) = match read_spec(spec_path) {
         Ok(r) => r,
         Err(e) => {
-            out::err_line(&format!("diagram.py: cannot read {spec_path} ({})", io_message(&e)));
+            out::err_line(&format!("q design diagram: cannot read {spec_path} ({})", io_message(&e)));
             return Ok(2);
         }
     };
@@ -1311,13 +1384,13 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
             let body = match ext_lower(path).as_str() {
                 ".svg" => render::render_svg(model),
                 ".drawio" => render::render_drawio(model),
-                ".mmd" => render::render_mermaid(model),
-                _ => render::render_md(model, &spec_name),
+                ".mmd" => render::render_mermaid(model, typed),
+                _ => render::render_md(model, &spec_name, typed),
             };
             let folder = qfs::abspath(Path::new(path));
             if !folder.parent().is_some_and(Path::is_dir) {
                 let shown = folder.parent().map_or_else(String::new, |p| p.display().to_string());
-                out::err_line(&format!("diagram.py: folder {shown} does not exist; create it first"));
+                out::err_line(&format!("q design diagram: folder {shown} does not exist; create it first"));
                 return Ok(2);
             }
             qfs::write_text_lf(Path::new(path), &body)?;
@@ -1351,7 +1424,7 @@ mod tests {
 
     #[test]
     fn examples_have_no_layout_problem() {
-        for (kind, size) in [("flow", (465, 761)), ("block", (760, 359)), ("sequence", (544, 528)), ("state", (328, 811))] {
+        for (kind, size) in [("flow", (465, 761)), ("block", (760, 359)), ("sequence", (544, 528)), ("state", (328, 811)), ("er", (1025, 361))] {
             let (m, problems) = build_example(kind);
             assert!(problems.is_empty(), "{kind}: {:?}", problems.iter().map(Problem::line).collect::<Vec<_>>());
             assert_eq!((m.w, m.h), size, "{kind}");

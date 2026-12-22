@@ -1,0 +1,27 @@
+code	level	since	status	rule	check	sources
+PY-ASYNC-01	high	3.9	stable	A coroutine does not block the event loop: it uses the async form of a call, or `await asyncio.to_thread(f)` for one that blocks.	ruff:ASYNC210;ruff:ASYNC251	PY asyncio-dev; PY asyncio-task; RUFF
+PY-ASYNC-02	high	3.7	stable	A task from `asyncio.create_task` is kept in a variable or a set until it ends, and is awaited, so it cannot vanish or hide its error.	ruff:RUF006	PY asyncio-task; RUFF
+PY-ASYNC-03	high	3.11	stable	Calls that must succeed together run in an `asyncio.TaskGroup`; after an error in a plain `gather` the other calls keep running.	read	PY asyncio-task
+PY-ASYNC-04	critical	3.5	stable	A `threading.Lock` is not held across an `await`; state shared by coroutines is guarded by `async with` on an `asyncio.Lock`.	scan:sync-lock-await	PY asyncio-sync; PY asyncio-dev
+PY-ASYNC-05	high	3.5	stable	A handler for `CancelledError` cleans up and raises it again; only the code that cancelled a task may drop the error of that task.	read	PY asyncio-task
+PY-CORE-01	high	3.10	stable	A `zip` over inputs that must have the same length has `strict=True`; a plain `zip` drops the extra items without an error.	ruff:B905	PEP 618; PY functions; RUFF
+PY-CORE-02	high	3.0	stable	A missing value is tested with `is None`; `if x` and `x or default` also treat `0`, `""` and an empty list as missing.	read	PY stdtypes; PY expressions
+PY-CORE-03	high	3.9	stable	A fixed prefix or suffix is removed with `removeprefix` or `removesuffix`; `strip`, `lstrip` and `rstrip` remove a set of characters.	ruff:B005;scan:strip-affix	PY stdtypes; PEP 616; RUFF
+PY-CORE-04	high	3.0	stable	An `except` names the errors it can handle; a broad one raises again after its cleanup, or, at the top level only, logs the traceback.	ruff:BLE001;ruff:E722;ruff:S110	PY errors; PY logging; RUFF
+PY-CORE-05	high	3.0	stable	A text file is opened with a named `encoding`, such as `utf-8`, and a file that is used with `csv` also has `newline=""`.	scan:csv-no-newline	PY functions; PY csv; PEP 686; RUFF
+PY-CORE-06	high	3.0	stable	Japanese text from Windows is read and written with the codec `cp932`; `shift_jis` rejects common characters such as circled digits.	scan:shift-jis-codec	PY codecs; WHATWG Encoding
+PY-CORE-07	critical	3.3	stable	A file whose old content matters is written to a temporary file in the same folder first, then swapped in with `os.replace`.	read	PY os; PY functions
+PY-CORE-08	high	3.0	stable	A text limit states its unit and tests the text as it is stored: `len` of the NFC form if that form is stored, `len(s.encode(encoding))` for bytes.	read	PY unicode; PY unicodedata
+PY-CORE-09	high	3.2	stable	The current time is `datetime.now(tz)` with a stated zone, and the business date is its `.date()`; `utcnow()` and `date.today()` have no zone.	ruff:DTZ003;ruff:DTZ005;ruff:DTZ011	PY datetime; RUFF
+PY-CORE-10	high	3.0	stable	A step of months or years clamps the day to the last day of the target month and counts from the first date, not from the last result.	read	PY datetime; PY calendar
+PY-CORE-11	high	3.0	stable	Money is an `int` count of the smallest unit or a `Decimal` built from text, rounded by `quantize` with a named mode; `round()` rounds a half to the even digit.	ruff:RUF032	PY decimal; PY functions; RUFF
+PY-CORE-12	high	3.0	stable	A default argument is an immutable value or `None`; a list or dict written there is made once and shared by every call.	ruff:B006	PY compound statements; RUFF
+PY-CORE-13	high	3.0	stable	A function made in a loop binds the loop variable at that moment (`lambda x=x: ...` or `functools.partial`); else all of them see the last value.	ruff:B023	PY programming FAQ; RUFF
+PY-SEC-01	critical	3.0	stable	A value reaches SQL as a bound parameter; a table or column name that varies is picked from a fixed list in the code.	ruff:S608	PY sqlite3; RUFF
+PY-SEC-02	critical	3.9	stable	A path built from outside input is resolved and checked with `is_relative_to` against the resolved base folder before it is used.	read	PY pathlib
+PY-SEC-03	critical	3.0	stable	Data from outside is parsed with a format that holds only data, such as `json`; `pickle.loads` and `eval` run code found in it.	ruff:S301;ruff:S307	PY pickle; PY functions; RUFF
+PY-SEC-04	critical	3.0	stable	A command is a list of arguments without `shell=True`, and an outside value follows `--` or is checked, so it cannot act as an option.	ruff:S602	PY subprocess; RUFF
+PY-SEC-05	high	3.5	stable	A call that waits for a host, or for a process that is not interactive, has a `timeout`; `subprocess.run` also has `check=True`, or its `returncode` is tested.	ruff:PLW1510;scan:urlopen-no-timeout	PY subprocess; PY urllib; RUFF
+PY-SEC-06	critical	3.8	stable	A tar archive from outside is unpacked with `filter="data"`, which refuses members and links that leave the target folder.	ruff:S202	PEP 706; PY tarfile; RUFF
+PY-TYPE-01	medium	3.5	stable	In a project checked by `mypy`, a new function has type annotations, as `mypy` skips the body of a function without any by default.	mypy:annotation-unchecked;mypy:no-untyped-def	MYPY
+PY-TYPE-02	high	3.5	stable	Data from `json.loads`, a file or a service is checked at run time before it gets a type; `cast` and annotations check nothing.	read	PY typing; MYPY

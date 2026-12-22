@@ -7,7 +7,7 @@
 use crate::deck_check::{self, Finding, MAX_CHARS, fails, ordered};
 use crate::html_to_pdf::{
     HEAD, TempDir, base_tag, basename, before_body_end, convert, dump_dom, find_browser, insert_after, local_html,
-    pdf_path, prepare, probe_result, py_path,
+    pdf_path, prepare, probe_result, py_path, why_no_start,
 };
 use crate::report_check::{arg_error, is_match, read_html};
 use qlib::args::{self, Opt, Pos, Spec};
@@ -119,17 +119,17 @@ fn emit(json: bool, html: &str, headline: &str, findings: &[Finding], extra: Val
         lines.extend(ordered(findings).into_iter().take(38).map(Finding::line));
         if findings.len() > 38 {
             let more = findings.len() - 38;
-            lines.push(format!("{more} more finding(s); next: python deck_check.py {html} --out <file>"));
+            lines.push(format!("{more} more finding(s); next: q design deck-check {html} --out <file>"));
         }
         lines.join("\n")
     };
     out::line(text::slice(&all, 0, isize::try_from(MAX_CHARS).ok()));
 }
 
-const USAGE: &str = "deck_pdf.py [-h] [--out OUT] [--force] [--dry-run] [--browser BROWSER] [--timeout TIMEOUT] \
+const USAGE: &str = "q design deck-pdf [-h] [--out OUT] [--force] [--dry-run] [--browser BROWSER] [--timeout TIMEOUT] \
                      [--json] DECK.html";
 const SPEC: Spec = Spec::new(
-    "deck_pdf.py",
+    "q design deck-pdf",
     &[
         Opt::value("out").help("PDF path (default: same name, .pdf)"),
         Opt::flag("force").help("overwrite an existing PDF"),
@@ -174,22 +174,24 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         emit(json, arg, head, &found, obj! {});
         return Ok(4);
     }
-    let Some(browser) = find_browser(a.value("browser")) else {
-        return say(
-            3,
-            "no Edge, Chrome or Chromium found. Install one, or pass --browser PATH (or set REPORT_BROWSER). \
-             Nothing was written; hand over the HTML and say the PDF was not made.",
-        );
+    let browser = match find_browser(a.value("browser")) {
+        Ok(browser) => browser,
+        Err(why) => {
+            return say(3, &format!("{why} Nothing was written; hand over the HTML and say the PDF was not made."));
+        }
     };
     let (program, d20) = (basename(&browser), |fail, m, fix| Finding::new(fail, "D20", name, m, fix));
     match measure(&browser, source, &page, timeout)? {
         None if !browser_prints(&browser, timeout)? => {
+            if let Some(why) = why_no_start(&browser, timeout)? {
+                return say(3, &format!("{browser}: {why}. Nothing was written."));
+            }
             let m = "renders or prints nothing headless on this machine (a known setup problem); nothing was written. \
                      Try another browser with --browser PATH, or hand over the HTML.";
             return say(3, &format!("{browser} {m}"));
         }
         None => {
-            let fix = "open the HTML in the browser and look for a broken tag; run deck_check.py";
+            let fix = "open the HTML in the browser and look for a broken tag; run q design deck-check";
             found.push(d20(true, "the deck did not finish rendering (no probe result)".into(), fix));
         }
         Some(measured) => {

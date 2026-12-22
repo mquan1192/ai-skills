@@ -5,8 +5,56 @@
 
 use qlib::err::QErr;
 
-/// Language names, in the order the commands print them.
-pub const LANGS: [&str; 3] = ["rust", "go", "cpp"];
+/// Language names, in the order the commands print them: the three of `q-code`, then the nine of `q-lang`.
+pub const LANGS: [&str; 12] =
+    ["rust", "go", "cpp", "python", "typescript", "csharp", "java", "kotlin", "swift", "php", "sql", "zig"];
+
+/// What the readers of a pack need to know about its language.
+#[derive(Debug, Clone, Copy)]
+pub struct Lang {
+    pub name: &'static str,
+    /// First part of its rule codes.
+    pub prefix: &'static str,
+    /// Other names a user may type.
+    aliases: &'static [&'static str],
+    /// File name endings, without the dot. C++ counts `.h` only in a C++ project: see `lang_scan`.
+    pub extensions: &'static [&'static str],
+    /// Prefixes of the check column besides `scan` and `read`. `lang-scan --lint` runs those of Rust, Go and C++;
+    /// for the other languages they name the rule of a tool that the project may have.
+    pub checks: &'static [&'static str],
+}
+
+const TABLE: [Lang; 12] = [
+    Lang { name: "rust", prefix: "RUST", aliases: &["rs"], extensions: &["rs"], checks: &["clippy", "rustc"] },
+    Lang { name: "go", prefix: "GO", aliases: &["golang"], extensions: &["go"], checks: &["vet", "staticcheck"] },
+    Lang {
+        name: "cpp",
+        prefix: "CPP",
+        aliases: &["c++", "cxx", "cc"],
+        extensions: &["cc", "cpp", "cxx", "hpp"],
+        checks: &["tidy"],
+    },
+    Lang { name: "python", prefix: "PY", aliases: &["py"], extensions: &["py", "pyi"], checks: &["ruff", "mypy"] },
+    Lang {
+        name: "typescript",
+        prefix: "TS",
+        aliases: &["ts", "tsx", "javascript", "js", "jsx"],
+        extensions: &["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"],
+        checks: &["eslint", "tsc"],
+    },
+    Lang { name: "csharp", prefix: "CS", aliases: &["cs", "c#"], extensions: &["cs"], checks: &["roslyn"] },
+    Lang { name: "java", prefix: "JAVA", aliases: &[], extensions: &["java"], checks: &["errorprone", "javac"] },
+    Lang { name: "kotlin", prefix: "KT", aliases: &["kt"], extensions: &["kt", "kts"], checks: &["detekt", "kotlinc"] },
+    Lang { name: "swift", prefix: "SWIFT", aliases: &[], extensions: &["swift"], checks: &["swiftlint", "swiftc"] },
+    Lang { name: "php", prefix: "PHP", aliases: &[], extensions: &["php"], checks: &["phpstan", "php"] },
+    Lang { name: "sql", prefix: "SQL", aliases: &[], extensions: &["sql"], checks: &["sqlfluff"] },
+    Lang { name: "zig", prefix: "ZIG", aliases: &[], extensions: &["zig"], checks: &["zig"] },
+];
+
+/// The row of a name of `LANGS`.
+pub fn lang(name: &str) -> Option<&'static Lang> {
+    TABLE.iter().find(|l| l.name == name)
+}
 
 const RULES_HEAD: &str = "code\tlevel\tsince\tstatus\trule\tcheck\tsources";
 const SCAN_HEAD: &str = "id\tcode\tscope\tpattern";
@@ -54,7 +102,8 @@ impl Rule {
 pub struct Scan {
     pub id: &'static str,
     pub code: &'static str,
-    /// `code`, `nontest` or `raw`.
+    /// `code` (comments and string text blanked), `nontest` (as `code`, outside test code), `nocomment` (only
+    /// comments blanked) or `raw`.
     pub scope: &'static str,
     /// Python syntax; a group named `at`, when there is one, marks the place to report.
     pub pattern: &'static str,
@@ -74,35 +123,27 @@ impl Pack {
     }
 }
 
-/// `rust`, `go` or `cpp` for a name the user may type.
+/// The name in `LANGS` for a name the user may type.
 pub fn lang_name(word: &str) -> Option<&'static str> {
-    match word.to_lowercase().as_str() {
-        "rust" | "rs" => Some("rust"),
-        "go" | "golang" => Some("go"),
-        "cpp" | "c++" | "cxx" | "cc" => Some("cpp"),
-        _ => None,
-    }
+    let word = word.to_lowercase();
+    TABLE.iter().find(|l| l.name == word || l.aliases.contains(&word.as_str())).map(|l| l.name)
+}
+
+macro_rules! source {
+    ($lang:expr, $($name:literal),+) => {
+        match $lang {
+            $($name => Some((
+                $name,
+                include_str!(concat!("../../../../shared/rules/", $name, ".rules.tsv")),
+                include_str!(concat!("../../../../shared/rules/", $name, ".scan.tsv")),
+            )),)+
+            _ => None,
+        }
+    };
 }
 
 fn source(lang: &str) -> Option<(&'static str, &'static str, &'static str)> {
-    match lang {
-        "rust" => Some((
-            "rust",
-            include_str!("../../../../shared/rules/rust.rules.tsv"),
-            include_str!("../../../../shared/rules/rust.scan.tsv"),
-        )),
-        "go" => Some((
-            "go",
-            include_str!("../../../../shared/rules/go.rules.tsv"),
-            include_str!("../../../../shared/rules/go.scan.tsv"),
-        )),
-        "cpp" => Some((
-            "cpp",
-            include_str!("../../../../shared/rules/cpp.rules.tsv"),
-            include_str!("../../../../shared/rules/cpp.scan.tsv"),
-        )),
-        _ => None,
-    }
+    source!(lang, "rust", "go", "cpp", "python", "typescript", "csharp", "java", "kotlin", "swift", "php", "sql", "zig")
 }
 
 /// The rows below the header; every row has `N` cells.
@@ -119,19 +160,11 @@ fn rows<const N: usize>(name: &str, head: &str, body: &'static str) -> Result<Ve
     lines.enumerate().filter(|(_, l)| !l.is_empty()).map(row).collect()
 }
 
-/// The words before `:` that the check column of a language may use.
-fn check_kinds(lang: &str) -> &'static [&'static str] {
-    match lang {
-        "rust" => &["clippy", "rustc", "scan"],
-        "go" => &["vet", "staticcheck", "scan"],
-        _ => &["tidy", "scan"],
-    }
-}
-
 /// The first check of a `check` cell that is neither `read` nor `kind:name` with a known kind.
 fn bad_check<'a>(lang: &str, cell: &'a str) -> Option<&'a str> {
+    let kinds = self::lang(lang).map_or(&[][..], |l| l.checks);
     let ok = |c: &str| {
-        c == "read" || c.split_once(':').is_some_and(|(k, n)| check_kinds(lang).contains(&k) && !n.is_empty())
+        c == "read" || c.split_once(':').is_some_and(|(k, n)| (k == "scan" || kinds.contains(&k)) && !n.is_empty())
     };
     cell.split(';').map(str::trim).find(|c| !ok(c))
 }
@@ -187,7 +220,8 @@ mod tests {
 
     #[test]
     fn packs_are_sound() {
-        for (lang, prefix) in LANGS.iter().zip(["RUST-", "GO-", "CPP-"]) {
+        for lang in LANGS.iter() {
+            let row = super::lang(lang).unwrap();
             let p = load(lang).unwrap();
             assert!(!p.rules.is_empty() && !p.scans.is_empty());
             let codes: Vec<&str> = p.rules.iter().map(|r| r.code).collect();
@@ -196,7 +230,7 @@ mod tests {
             assert_eq!(codes, sorted, "{lang}: codes are unique and sorted");
             for r in &p.rules {
                 let parts: Vec<&str> = r.code.split('-').collect();
-                assert!(r.code.starts_with(prefix) && parts.len() == 3 && parts[2].len() == 2, "{}", r.code);
+                assert!(parts[0] == row.prefix && parts.len() == 3 && parts[2].len() == 2, "{}", r.code);
                 assert!(["critical", "high", "medium"].contains(&r.level), "{}: {}", r.code, r.level);
                 assert!(["stable", "beta"].contains(&r.status), "{}: {}", r.code, r.status);
                 assert!(!version_key(lang, r.since).is_empty(), "{}", r.code);
@@ -207,11 +241,38 @@ mod tests {
             }
             for s in &p.scans {
                 assert!(p.rule(s.code).is_some_and(|r| r.checks("scan").any(|id| id == s.id)), "{}", s.id);
-                assert!(["code", "nontest", "raw"].contains(&s.scope), "{}", s.id);
+                assert!(["code", "nontest", "nocomment", "raw"].contains(&s.scope), "{}", s.id);
                 let re = qlib::re::Re::new(s.pattern, 0).unwrap();
-                assert_eq!(re.groups(), usize::from(s.pattern.contains("(?P<at>")), "{}: `at` is the only group", s.id);
+                assert!(re.groups() == 0 || s.pattern.contains("(?P<at>"), "{}: groups, but none named `at`", s.id);
             }
         }
+    }
+
+    // Red proof: a source with a new short name and no row in SOURCES.md fails.
+    #[test]
+    fn every_source_has_its_licence_row() {
+        let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../shared/rules/SOURCES.md")).unwrap();
+        let section = |lang: &str| text.split("\n## ").find(|s| s.lines().next() == Some(lang)).map(str::to_owned);
+        for lang in LANGS.iter().filter(|l| crate::mask_lang::knows(l)) {
+            let rows = section(lang).unwrap_or_else(|| panic!("no section {lang}"));
+            let known = |name: &str| rows.contains(&format!("\n| {name} | "));
+            for r in &load(lang).unwrap().rules {
+                assert!(!r.sources.is_empty(), "{}", r.code);
+                for s in r.sources.split("; ").filter(|s| *s != "own") {
+                    let short = s.split(' ').next().unwrap_or(s);
+                    assert!(known(s) || (*lang == "zig" && known(short)), "{}: no licence row for {s}", r.code);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn names_a_user_types() {
+        for (word, want) in [("C#", "csharp"), ("js", "typescript"), ("Python", "python"), ("kt", "kotlin"), ("C++", "cpp")] {
+            assert_eq!(lang_name(word), Some(want), "{word}");
+        }
+        assert_eq!(lang_name("cobol"), None);
+        assert_eq!(TABLE.map(|l| l.name), LANGS);
     }
 
     #[test]
@@ -238,6 +299,6 @@ mod tests {
     fn a_broken_table_is_an_error() {
         assert!(rows::<4>("x", SCAN_HEAD, "id\tcode\n").is_err());
         assert!(rows::<4>("x", SCAN_HEAD, "id\tcode\tscope\tpattern\na\tb\n").unwrap_err().msg.contains("line 2: 2 cells"));
-        assert!(load("java").is_err());
+        assert!(load("cobol").is_err());
     }
 }

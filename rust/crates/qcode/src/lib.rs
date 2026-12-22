@@ -11,6 +11,7 @@ pub mod lang_scan;
 pub mod lint;
 pub mod log_tags;
 pub mod mask;
+pub mod mask_lang;
 pub mod pack;
 pub mod patch;
 pub mod rules;

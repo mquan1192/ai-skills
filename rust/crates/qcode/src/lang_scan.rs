@@ -8,12 +8,12 @@ use crate::go_check::{float_opt, list_json, usage_error};
 use crate::lint::{self, Setup};
 use crate::pack::{self, LANGS, Pack, Rule, Scan};
 use crate::shortcuts::os_error_text;
-use crate::{lang_detect, mask, patch};
+use crate::{lang_detect, mask, mask_lang, patch};
 use qlib::args::{self, Args, Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Value};
 use qlib::re::Re;
-use qlib::{fs, obj, out};
+use qlib::{fs, obj, out, re_static};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -21,7 +21,7 @@ const PROG: &str = "q code lang-scan";
 const SPEC: Spec = Spec::new(
     PROG,
     &[
-        Opt::value("lang").help("rust, go or cpp"),
+        Opt::value("lang").help("a language of `q code rules`, e.g. rust, python, sql"),
         Opt::append("files").help("files or folders to scan"),
         Opt::value("patch").help("unified diff: only its added lines count"),
         Opt::value("root").help("project folder after the change (default: .)"),
@@ -39,6 +39,13 @@ const SPEC: Spec = Spec::new(
     ],
     &[Pos::many("file").help("more files (after --files)")],
 );
+
+re_static!(FOLD, r"\(\?[a-z]*i[a-z]*[:)]");
+
+/// Every pattern of this module, for the `force_all` test (R-3).
+pub fn statics() -> Vec<&'static qlib::re::StaticRe> {
+    vec![&FOLD]
+}
 
 /// Rounds over one file for a pattern that reports one place per match.
 const MAX_ROUNDS: usize = 500;
@@ -59,24 +66,22 @@ type Hits = BTreeMap<(String, usize, &'static str), BTreeSet<String>>;
 /// `.h` is C or C++; it counts only when `headers` says so.
 fn file_of(lang: &str, name: &str, headers: bool) -> bool {
     let ext = name.rsplit_once('.').map_or("", |(_, e)| e);
-    match lang {
-        "rust" => ext == "rs",
-        "go" => ext == "go",
-        _ => ["cc", "cpp", "cxx", "hpp"].contains(&ext) || (headers && ext == "h"),
-    }
+    pack::lang(lang).is_some_and(|l| l.extensions.contains(&ext)) || (lang == "cpp" && headers && ext == "h")
 }
 
-/// Size from which a part of a file ends at the next top-level `}`.
+/// Size from which a part of a file ends at the next top-level `}` (Rust, Go, C++) or empty line (the others, where one
+/// class or one script may fill the file).
 const PART: usize = 16_000;
 
-/// `body` cut after lines that hold only `}` in the first column, with the offset of each part. The engine stops after a
+/// `body` cut after such lines, with the offset of each part. The engine stops after a
 /// number of steps, which a file of some thousand lines can use up; a pattern looks at one item at a time.
-fn parts(body: &str) -> Vec<(usize, &str)> {
+fn parts<'a>(lang: &str, body: &'a str) -> Vec<(usize, &'a str)> {
+    let end = if mask_lang::knows(lang) { "" } else { "}" };
     let mut out = Vec::new();
     let (mut start, mut at) = (0, 0);
     for line in body.split_inclusive('\n') {
         at += line.len();
-        if at - start >= PART && line.trim_end() == "}" {
+        if at - start >= PART && line.trim_end() == end {
             out.push((start, body.get(start..at).unwrap_or("")));
             start = at;
         }
@@ -87,15 +92,18 @@ fn parts(body: &str) -> Vec<(usize, &str)> {
 
 /// The plain word in `(?P<at>word)`: a text without it has no match.
 fn key_word(pattern: &str) -> Option<&str> {
+    if pattern.contains("(?") && FOLD.get().is_none_or(|r| r.is_match(pattern)) {
+        return None;
+    }
     let word = pattern.split_once("(?P<at>")?.1.split(')').next()?;
     word.chars().all(char::is_alphanumeric).then_some(word)
 }
 
 /// Byte offsets that `re` reports in `body`.
-fn places(re: &Re, body: &str) -> Result<Vec<usize>, QErr> {
+fn places(lang: &str, re: &Re, body: &str) -> Result<Vec<usize>, QErr> {
     let key = key_word(re.pattern()).unwrap_or("");
     let mut out = Vec::new();
-    for (start, part) in parts(body).into_iter().filter(|(_, p)| p.contains(key)) {
+    for (start, part) in parts(lang, body).into_iter().filter(|(_, p)| p.contains(key)) {
         out.extend(places_in(re, part)?.into_iter().map(|i| start + i));
     }
     Ok(out)
@@ -110,7 +118,10 @@ fn places_in(re: &Re, body: &str) -> Result<Vec<usize>, QErr> {
         let mut spans = Vec::new();
         let mut pos = 0;
         while let Some(m) = re.try_search_at(&text, pos)? {
-            spans.push(if re.groups() > 0 { m.group_span(1).unwrap_or(m.span()) } else { m.span() });
+            let at = m.name("at").map(|w| (w.as_ptr() as usize - text.as_ptr() as usize, w.len()));
+            // a pattern may start in the indent: the place is the first character that is no space
+            let indent = m.as_str().len() - m.as_str().trim_start().len();
+            spans.push(at.map_or((m.start() + indent, m.end()), |(a, n)| (a, a + n)));
             // an empty match moves on by one character
             let next = m.end() + text.get(m.end()..).and_then(|r| r.chars().next()).map_or(1, char::len_utf8);
             pos = if m.end() > m.start() { m.end() } else { next };
@@ -155,12 +166,16 @@ impl<'a> Scanner<'a> {
                 "raw" => src.to_owned(),
                 "nontest" if mask::test_file(self.lang, rel) => continue,
                 "nontest" if self.lang == "rust" => mask::without_tests(&code),
+                "nontest" => mask_lang::without_tests(self.lang, &code),
+                "nocomment" => mask::no_comments(self.lang, src),
                 _ => code.clone(),
             };
-            match places(re, &body) {
+            match places(self.lang, re, &body) {
                 Ok(found) => {
-                    // a raw pattern sees comments and strings, but the place it names is code
-                    let real = found.into_iter().filter(|i| code.as_bytes().get(*i).is_some_and(|c| *c != b' '));
+                    // a raw pattern sees comments and strings, but the place it names is code; a pattern on text
+                    // without comments may name a place inside a string
+                    let seen = if scan.scope == "nocomment" { &body } else { &code };
+                    let real = found.into_iter().filter(|i| seen.as_bytes().get(*i).is_some_and(|c| *c != b' '));
                     hits.extend(real.map(|i| (starts.partition_point(|s| *s <= i), *scan)));
                 }
                 Err(_) => gave_up.push(scan.id),
@@ -487,14 +502,17 @@ mod tests {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../shared/rules/samples").join(lang)
     }
 
-    /// Lines of a sample that must be flagged. Rust and C++ mark them in the text, Go names them here.
-    fn expected(id: &str) -> Vec<usize> {
+    /// Lines of a sample that must be flagged. Rust and Go name them here; in the other languages such a line ends with
+    /// a comment whose last word is `flagged`.
+    fn expected(id: &str, src: &str) -> Vec<usize> {
         match id {
-            "bare-new-delete" => vec![9, 15, 19, 23],
             "go-no-owner" => vec![7, 22],
             "unsafe-no-safety" => vec![3, 11, 17],
             "unwrap-nontest" => vec![2],
-            _ => vec![],
+            _ => {
+                let marked = src.lines().enumerate().filter(|(_, l)| l.trim_end().ends_with("flagged"));
+                marked.map(|(i, _)| i + 1).collect()
+            }
         }
     }
 
@@ -505,18 +523,53 @@ mod tests {
             let p = pack::load(lang).unwrap();
             let rules: Vec<&Rule> = p.rules.iter().collect();
             let scanner = Scanner::new(&p, &rules).unwrap();
-            let ext = if lang == "rust" { "rs" } else { lang };
+            let sample = |name: &str| {
+                let files = pack::lang(lang).unwrap().extensions.iter().map(|e| samples(lang).join(format!("{name}.{e}")));
+                std::fs::read_to_string(files.clone().find(|f| f.is_file()).unwrap_or_else(|| panic!("no {lang} sample {name}")))
+                    .unwrap()
+            };
             for s in &p.scans {
-                let lines = |kind: &str| -> Vec<usize> {
-                    let name = format!("{}.{kind}.{ext}", s.id);
-                    let src = std::fs::read_to_string(samples(lang).join(&name)).unwrap();
-                    let (hits, gave_up) = scanner.scan(&name, &src);
+                let lines = |src: &str| -> Vec<usize> {
+                    let (hits, gave_up) = scanner.scan("src/a", src);
                     assert!(gave_up.is_empty());
                     hits.iter().filter(|(_, x)| x.id == s.id).map(|h| h.0).collect()
                 };
-                assert!(!expected(s.id).is_empty(), "{}: name the lines of its bad sample above", s.id);
-                assert_eq!(lines("bad"), expected(s.id), "{}", s.id);
-                assert_eq!(lines("good"), Vec::<usize>::new(), "{}", s.id);
+                let bad = sample(&format!("{}.bad", s.id));
+                assert!(!expected(s.id, &bad).is_empty(), "{}: mark the lines of its bad sample", s.id);
+                assert_eq!(lines(&bad), expected(s.id, &bad), "{}", s.id);
+                assert_eq!(lines(&sample(&format!("{}.good", s.id))), Vec::<usize>::new(), "{}", s.id);
+            }
+        }
+    }
+
+    // `rules.bad` and `rules.good` of a q-lang language hold one section per rule, opened by a comment with its code.
+    #[test]
+    fn every_rule_of_q_lang_has_a_bad_and_a_good_case() {
+        for lang in LANGS.into_iter().filter(|l| mask_lang::knows(l)) {
+            let p = pack::load(lang).unwrap();
+            let rules: Vec<&Rule> = p.rules.iter().collect();
+            let scanner = Scanner::new(&p, &rules).unwrap();
+            for kind in ["bad", "good"] {
+                let files = pack::lang(lang).unwrap().extensions.iter().map(|e| samples(lang).join(format!("rules.{kind}.{e}")));
+                let src = std::fs::read_to_string(files.clone().find(|f| f.is_file()).unwrap()).unwrap();
+                let head = |l: &str| p.rule(l.trim().trim_start_matches(['/', '#', '-', ' '])).map(|r| r.code);
+                let marks: Vec<(usize, &str)> = src.lines().enumerate().filter_map(|(i, l)| Some((i + 1, head(l)?))).collect();
+                let codes: Vec<&str> = p.rules.iter().map(|r| r.code).collect();
+                let mut heads: Vec<&str> = marks.iter().map(|m| m.1).collect();
+                heads.sort_unstable();
+                assert_eq!(heads, codes, "{lang} {kind}: one section per rule");
+                let section = |n: usize| marks.iter().rev().find(|m| m.0 <= n).map_or("", |m| m.1);
+                let (hits, gave_up) = scanner.scan("src/a", &src);
+                assert!(gave_up.is_empty(), "{lang} {kind}: {gave_up:?}");
+                if kind == "good" {
+                    assert!(hits.is_empty(), "{lang}: the good cases are flagged at {:?}", hits.iter().map(|h| h.0).collect::<Vec<_>>());
+                }
+                for (line, s) in &hits {
+                    assert_eq!(section(*line), s.code, "{lang}, line {line}: scan:{}", s.id);
+                }
+                for s in p.scans.iter().filter(|_| kind == "bad") {
+                    assert!(hits.iter().any(|h| h.1.id == s.id), "{lang}: the bad case of {} is not flagged by {}", s.code, s.id);
+                }
             }
         }
     }
@@ -548,7 +601,7 @@ mod tests {
         let filler = "fn f() {\n    // text\n    let a = [1, 2, 3];\n}\n".repeat(20_000);
         let src = format!("{filler}fn g() {{\n    unsafe {{ h() }}\n}}\n// SAFETY: fine\nunsafe impl Send for A {{}}\n");
         assert_eq!(lines_of("rust", &src), [80_002]);
-        let cut: usize = parts(&src).iter().map(|(_, p)| p.len()).sum();
+        let cut: usize = parts("rust", &src).iter().map(|(_, p)| p.len()).sum();
         assert_eq!(cut, src.len());
     }
 
@@ -615,12 +668,21 @@ mod tests {
     }
 
     #[test]
+    fn patterns_compile() {
+        assert_eq!(qlib::re::force_all(&statics()), Vec::<String>::new());
+        // a pattern that folds case has no key word: `SELECT` would not hold `select`
+        assert_eq!(key_word("(?i)(?P<at>select)"), None);
+        assert_eq!(key_word("a(?i:b)(?P<at>select)"), None);
+        assert_eq!(key_word(r"\b(?P<at>async)\b"), Some("async"));
+    }
+
+    #[test]
     fn bad_use() {
         let lab = Lab::new(&[("a.rs", "")]);
         let root = lab.text();
         for argv in [
             &["--files", "a.rs"][..],
-            &["--lang", "java", "--files", "a.rs"],
+            &["--lang", "cobol", "--files", "a.rs"],
             &["--lang", "rust"],
             &["--lang", "rust", "--files", "a.rs", "--patch", "x"],
             &["--lang", "rust", "--files", "none.rs"],

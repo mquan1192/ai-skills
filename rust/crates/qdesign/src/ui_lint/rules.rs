@@ -1,7 +1,7 @@
 //! The rules of ui-lint. Every check returns `(line, message)` pairs; the driver removes duplicates and ignored lines.
 
 use super::css::{Decl, Kind, Rule, Vars, blank, float, font_size, pieces, resolve, split_selectors, split_top};
-use super::{Ctx, Lang, line_of};
+use super::{Ctx, Lang, a11y, line_of};
 use crate::html_to_pdf::basename;
 use crate::report_check::is_match;
 use qlib::num::{fmt_g, round_n};
@@ -17,7 +17,7 @@ pub const CHECKS: &[(&str, Check)] = &[
     ("QL01", ql01), ("QL02", ql02), ("QL03", ql03), ("QL04", ql04), ("QL05", ql05), ("QL06", ql06), ("QL07", ql07),
     ("QL08", ql08), ("QL09", ql09), ("QL10", ql10), ("QL11", ql11), ("QL12", ql12), ("QL13", ql13), ("QL14", ql14),
     ("QL15", ql15), ("QL16", ql16), ("QL17", ql17), ("QL18", ql18), ("QL19", ql19), ("QL20", ql20), ("QL21", ql21),
-    ("QL23", ql23), ("QL24", ql24), ("QL25", ql25),
+    ("QL23", ql23), ("QL24", ql24), ("QL25", ql25), ("QL26", a11y::ql26), ("QL27", a11y::ql27), ("QL28", a11y::ql28),
 ];
 
 const MIN_FONT_PX: f64 = 12.0;

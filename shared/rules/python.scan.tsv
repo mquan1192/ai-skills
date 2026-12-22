@@ -1,0 +1,6 @@
+id	code	scope	pattern
+csv-no-newline	PY-CORE-05	code	(?m)^[ \t]*(?:async[ \t]+)?with[ \t]+[^\n]*?(?<!\w)(?<!codecs\.)(?<!\bos\.)(?P<at>open)\((?![^\n]*\bnewline\b)[^\n]*\)[ \t]+as[ \t]+(\w+):[ \t]*\n(?:[ \t]*\n)*[^\n]*\bcsv\.(?:reader|writer|DictReader|DictWriter)\([ \t]*\2\b
+shift-jis-codec	PY-CORE-06	nocomment	(?i)(?:\bencoding[ \t]*=[ \t]*|\.(?:en|de)code\([ \t]*)(?P<at>["'])(?:shift[-_ ]?jis|s[-_]?jis)["']
+strip-affix	PY-CORE-03	nocomment	\.(?P<at>[lr]?strip)\([ \t]*(["'])(?:\.[A-Za-z][A-Za-z0-9]{1,4}|[A-Za-z]{3,}[-_:]/{0,2})\2[ \t]*\)
+sync-lock-await	PY-ASYNC-04	code	(?m)^(?P<ind>[ \t]*)(?P<at>with)[ \t]+(?:\w+\.)*\w*(?<![BbCc])[Ll]ock[ \t]*:[ \t]*\n(?:(?:(?P=ind)[ \t](?=[ \t]*\S)(?![ \t]*(?:async[ \t]+)?def\b)(?![^\n]*\bawait\b)[^\n]*|[ \t]*)\n)*(?P=ind)[ \t](?![ \t]*(?:async[ \t]+)?def\b)[^\n]*\bawait\b
+urlopen-no-timeout	PY-SEC-05	nontest	(?m)(?:\brequest\.|[=(\[{,:][ \t]*|\b(?:return|with|in|yield)[ \t]+|^[ \t]*)(?P<at>urlopen)\([ \t]*[^*(),\s][^(),\n]*\)

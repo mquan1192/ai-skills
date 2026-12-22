@@ -1,6 +1,8 @@
 //! The PDF side of report_check.py: objects, fonts, missing glyphs, and text outside its page or clip box.
 //! The Python byte patterns are written as small scanners over `&[u8]` (`qlib::re` works on text only).
+//! Font names and the Japanese font check are in `fonts.rs`, image resolution in `images.rs`.
 
+use super::{fonts, images};
 use qlib::text;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::Read;
@@ -11,28 +13,28 @@ pub type Finding = (bool, &'static str, String);
 const STANDARD14: [&str; 5] = ["Times-", "Helvetica", "Courier", "Symbol", "ZapfDingbats"];
 /// Points.
 const TOLERANCE: f64 = 1.0;
-const IDENTITY: Matrix = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+pub(super) const IDENTITY: Matrix = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
 const NO_CLIP: Rect = (-1e9, -1e9, 1e9, 1e9);
 
-type Matrix = [f64; 6];
+pub(super) type Matrix = [f64; 6];
 /// left, bottom, right, top
 type Rect = (f64, f64, f64, f64);
 
 // ---------------------------------------------------------------------------------------------- byte scanning
-fn at(b: &[u8], i: usize) -> Option<u8> {
+pub(super) fn at(b: &[u8], i: usize) -> Option<u8> {
     b.get(i).copied()
 }
 
-fn from(b: &[u8], i: usize) -> &[u8] {
+pub(super) fn from(b: &[u8], i: usize) -> &[u8] {
     b.get(i..).unwrap_or(&[])
 }
 
-fn cut(b: &[u8], start: usize, end: usize) -> &[u8] {
+pub(super) fn cut(b: &[u8], start: usize, end: usize) -> &[u8] {
     b.get(start..end.min(b.len())).unwrap_or(&[])
 }
 
 /// `\s` of a bytes pattern.
-fn ws(c: u8) -> bool {
+pub(super) fn ws(c: u8) -> bool {
     matches!(c, b' ' | b'\t'..=b'\r')
 }
 
@@ -41,11 +43,11 @@ fn word(c: u8) -> bool {
 }
 
 /// The offset after the run of bytes from `i` that satisfy `f`.
-fn skip(b: &[u8], i: usize, f: impl Fn(u8) -> bool) -> usize {
+pub(super) fn skip(b: &[u8], i: usize, f: impl Fn(u8) -> bool) -> usize {
     i + from(b, i).iter().take_while(|c| f(**c)).count()
 }
 
-fn find(b: &[u8], what: &[u8], start: usize) -> Option<usize> {
+pub(super) fn find(b: &[u8], what: &[u8], start: usize) -> Option<usize> {
     let first = *what.first()?;
     let mut i = start;
     loop {
@@ -58,7 +60,7 @@ fn find(b: &[u8], what: &[u8], start: usize) -> Option<usize> {
 }
 
 /// The offsets after `key\s*`, for every `key`.
-fn after_key<'a>(b: &'a [u8], key: &'a [u8]) -> impl Iterator<Item = usize> + 'a {
+pub(super) fn after_key<'a>(b: &'a [u8], key: &'a [u8]) -> impl Iterator<Item = usize> + 'a {
     let mut i = 0;
     std::iter::from_fn(move || {
         let p = find(b, key, i)? + key.len();
@@ -68,7 +70,7 @@ fn after_key<'a>(b: &'a [u8], key: &'a [u8]) -> impl Iterator<Item = usize> + 'a
 }
 
 /// `/Type\s*<value>`; `end` = not followed by a word character.
-fn has_type(b: &[u8], value: &[u8], end: bool) -> bool {
+pub(super) fn has_type(b: &[u8], value: &[u8], end: bool) -> bool {
     count_type(b, value, end).next().is_some()
 }
 
@@ -81,7 +83,7 @@ pub fn is_page(b: &[u8]) -> bool {
     has_type(b, b"/Page", true)
 }
 
-fn number(b: &[u8]) -> Option<u64> {
+pub(super) fn number(b: &[u8]) -> Option<u64> {
     std::str::from_utf8(b).ok()?.parse().ok()
 }
 
@@ -90,7 +92,7 @@ fn float(b: &[u8]) -> Option<f64> {
 }
 
 /// `(\d+)\s+\d+\s+R` at `i`: the number and the offset after it.
-fn ref_at(b: &[u8], i: usize) -> Option<(u64, usize)> {
+pub(super) fn ref_at(b: &[u8], i: usize) -> Option<(u64, usize)> {
     let digits = |i: usize| Some(skip(b, i, |c| c.is_ascii_digit())).filter(|e| *e > i);
     let space = |i: usize| Some(skip(b, i, ws)).filter(|e| *e > i);
     let end = digits(i)?;
@@ -122,7 +124,7 @@ pub fn key_ref(b: &[u8], key: &[u8]) -> Option<u64> {
 }
 
 /// `key\s*\[([^\]]*)\]`: the first one.
-fn key_array<'a>(b: &'a [u8], key: &'a [u8]) -> Option<&'a [u8]> {
+pub(super) fn key_array<'a>(b: &'a [u8], key: &'a [u8]) -> Option<&'a [u8]> {
     after_key(b, key).find_map(|i| if at(b, i) == Some(b'[') { until(b, i + 1, b']') } else { None })
 }
 
@@ -148,7 +150,7 @@ impl Objects {
         self.index.get(&n).and_then(|i| self.list.get(*i)).map(|(_, b)| b.as_slice())
     }
 
-    fn body(&self, n: u64) -> &[u8] {
+    pub(super) fn body(&self, n: u64) -> &[u8] {
         self.get(n).unwrap_or(&[])
     }
 
@@ -224,7 +226,7 @@ pub fn objects(data: &[u8]) -> Objects {
 }
 
 /// The decoded stream of an object; empty when there is none or it cannot be read.
-fn stream(body: &[u8]) -> Vec<u8> {
+pub(super) fn stream(body: &[u8]) -> Vec<u8> {
     let mut i = 0;
     while let Some(p) = find(body, b"stream", i) {
         i = p + 1;
@@ -268,7 +270,7 @@ fn has_string(b: &[u8], key: &[u8]) -> bool {
 
 // ---------------------------------------------------------------------------------------------- P08
 /// `a` then `b`, as affine matrices `[a b c d e f]` (PDF order).
-fn mul(a: &Matrix, b: &Matrix) -> Matrix {
+pub(super) fn mul(a: &Matrix, b: &Matrix) -> Matrix {
     let ([a0, a1, a2, a3, a4, a5], [b0, b1, b2, b3, b4, b5]) = (*a, *b);
     [
         a0 * b0 + a1 * b2,
@@ -299,7 +301,7 @@ fn outside(r: Rect, x: f64, y: f64) -> bool {
     x < r.0 - TOLERANCE || x > r.2 + TOLERANCE || y < r.1 - TOLERANCE || y > r.3 + TOLERANCE
 }
 
-enum Tok<'a> {
+pub(super) enum Tok<'a> {
     Num(f64),
     Name(&'a [u8]),
     Op(&'a [u8]),
@@ -336,7 +338,7 @@ fn num_end(b: &[u8], i: usize) -> Option<usize> {
 }
 
 /// The next token from `i` and its end; bytes that start no token are passed over.
-fn next_token(b: &[u8], mut i: usize) -> Option<(Tok<'_>, usize)> {
+pub(super) fn next_token(b: &[u8], mut i: usize) -> Option<(Tok<'_>, usize)> {
     loop {
         let c = at(b, i)?;
         let found = match c {
@@ -503,8 +505,8 @@ fn page_box(objs: &Objects, n: u64) -> Option<Rect> {
     }
 }
 
-/// `{name: (content, matrix)}` of the Form XObjects a page names in its /Resources (direct or referenced).
-fn page_forms(objs: &Objects, body: &[u8]) -> Forms {
+/// `(name, object number)` of the XObjects in the /Resources of a page or form (direct or referenced).
+pub(super) fn xobjects<'a>(objs: &'a Objects, body: &'a [u8]) -> Vec<(&'a [u8], u64)> {
     let res = key_ref(body, b"/Resources").map_or(body, |n| objs.body(n));
     let table = after_key(res, b"/XObject").find_map(|i| {
         if let Some((n, _)) = ref_at(res, i) {
@@ -513,26 +515,43 @@ fn page_forms(objs: &Objects, body: &[u8]) -> Forms {
         let start = from(res, i).starts_with(b"<<").then_some(i + 2)?;
         find(res, b">>", start).map(|end| cut(res, start, end))
     });
-    let mut forms = Forms::new();
     let table = table.unwrap_or(&[]);
-    let mut i = 0;
+    let (mut out, mut i) = (Vec::new(), 0);
     while let Some(p) = find(table, b"/", i) {
         i = p + 1;
         let end = skip(table, i, |c| !ws(c) && !b"/<>[]()".contains(&c));
         let gap = skip(table, end, ws);
         let Some((n, after)) = ref_at(table, gap).filter(|_| end > i && gap > end) else { continue };
-        let name = cut(table, i, end).to_vec();
+        out.push((cut(table, i, end), n));
         i = after;
-        let obj = objs.body(n);
-        if !after_key(obj, b"/Subtype").any(|i| from(obj, i).starts_with(b"/Form")) {
-            continue;
-        }
-        let matrix = key_array(obj, b"/Matrix")
-            .and_then(|a| split_ws(a).map(float).collect::<Option<Vec<f64>>>())
-            .and_then(|v| Matrix::try_from(v).ok());
-        forms.insert(name, (stream(obj), matrix.unwrap_or(IDENTITY)));
     }
-    forms
+    out
+}
+
+pub(super) fn is_subtype(obj: &[u8], value: &[u8]) -> bool {
+    after_key(obj, b"/Subtype").any(|i| from(obj, i).starts_with(value))
+}
+
+pub(super) fn form_matrix(obj: &[u8]) -> Matrix {
+    let numbers = key_array(obj, b"/Matrix").and_then(|a| split_ws(a).map(float).collect::<Option<Vec<f64>>>());
+    numbers.and_then(|v| Matrix::try_from(v).ok()).unwrap_or(IDENTITY)
+}
+
+/// `{name: (content, matrix)}` of the Form XObjects a page names in its /Resources.
+fn page_forms(objs: &Objects, body: &[u8]) -> Forms {
+    let all = xobjects(objs, body).into_iter().map(|(name, n)| (name, objs.body(n)));
+    let forms = all.filter(|(_, obj)| is_subtype(obj, b"/Form"));
+    forms.map(|(name, obj)| (name.to_vec(), (stream(obj), form_matrix(obj)))).collect()
+}
+
+/// The content streams of a page, joined.
+pub(super) fn page_content(objs: &Objects, body: &[u8]) -> Vec<u8> {
+    let mut content = Vec::new();
+    for part in contents(body) {
+        content.extend(stream(objs.body(part)));
+        content.push(b'\n');
+    }
+    content
 }
 
 /// The object numbers of every `/Contents [..]` or `/Contents n g R` of a page.
@@ -548,8 +567,17 @@ fn contents(body: &[u8]) -> Vec<u64> {
     out
 }
 
-/// Page object numbers in reading order, from the page tree; empty when it cannot be read.
-fn page_order(objs: &Objects) -> Vec<u64> {
+/// Page object numbers in reading order; by number when the page tree cannot be read.
+pub(super) fn page_order(objs: &Objects) -> Vec<u64> {
+    let mut order = page_tree(objs);
+    if order.is_empty() {
+        order = objs.iter().filter(|(_, b)| is_page(b)).map(|(n, _)| n).collect();
+        order.sort_unstable();
+    }
+    order
+}
+
+fn page_tree(objs: &Objects) -> Vec<u64> {
     let mut order = Vec::new();
     let Some(root) = key_ref(catalog(objs), b"/Pages") else { return order };
     let mut seen = HashSet::new();
@@ -568,26 +596,17 @@ fn page_order(objs: &Objects) -> Vec<u64> {
     order
 }
 
-fn catalog(objs: &Objects) -> &[u8] {
+pub(super) fn catalog(objs: &Objects) -> &[u8] {
     objs.iter().map(|(_, b)| b).find(|b| has_type(b, b"/Catalog", false)).unwrap_or(&[])
 }
 
 /// `(page number from 1, outside the page?, count)`: text that starts outside its page or outside its clip box.
 fn overflow(objs: &Objects) -> Vec<(usize, bool, usize)> {
     let mut found = Vec::new();
-    let mut order = page_order(objs);
-    if order.is_empty() {
-        order = objs.iter().filter(|(_, b)| is_page(b)).map(|(n, _)| n).collect();
-        order.sort_unstable();
-    }
-    for (i, n) in order.into_iter().enumerate() {
+    for (i, n) in page_order(objs).into_iter().enumerate() {
         let body = objs.body(n);
         let Some(page) = page_box(objs, n) else { continue };
-        let mut content = Vec::new();
-        for part in contents(body) {
-            content.extend(stream(objs.body(part)));
-            content.push(b'\n');
-        }
+        let content = page_content(objs, body);
         let (mut off_page, mut off_clip) = (0, 0);
         for (x, y, clip) in text_positions(&content, page, &page_forms(objs, body), 0) {
             if outside(page, x, y) {
@@ -665,8 +684,8 @@ fn fonts(objs: &Objects) -> (BTreeSet<String>, BTreeSet<String>) {
     (missing, standard)
 }
 
-/// Every finding of a PDF, and the text after `INFO <path>: ` when pages were found.
-pub fn check(data: &[u8], pages_expected: i64) -> (Vec<Finding>, Option<String>) {
+/// Every finding of a PDF, and the text after `INFO <path>: ` when pages were found. `min_ppi`: see rule P10.
+pub fn check(data: &[u8], pages_expected: i64, min_ppi: f64) -> (Vec<Finding>, Option<String>) {
     let mut out: Vec<Finding> = Vec::new();
     if !data.starts_with(b"%PDF-") {
         return (vec![(true, "P01", "not a PDF file".to_owned())], None);
@@ -714,7 +733,10 @@ pub fn check(data: &[u8], pages_expected: i64) -> (Vec<Finding>, Option<String>)
         let m = format!("page {page}: {n} text run(s) start outside {what} (shorten it, or make the box larger)");
         out.push((true, "P08", m));
     }
-    let info = format!("{pages} page(s), {} font(s)", count_type(data, b"/Font", true).count());
+    let fonts = fonts::list(&objs);
+    out.extend(fonts::wrong_for_japanese(&objs, &fonts).map(|m| (false, "P09", m)));
+    out.extend(images::low_resolution(&objs, min_ppi).into_iter().map(|m| (false, "P10", m)));
+    let info = format!("{pages} page(s), {}", fonts::summary(&fonts));
     (out, (pages > 0).then_some(info))
 }
 
@@ -728,7 +750,7 @@ mod tests {
 
     #[test]
     fn text_outside_page_and_clip_and_missing_glyphs() {
-        let (found, info) = check(PDF, 1);
+        let (found, info) = check(PDF, 1, 200.0);
         let rules: Vec<_> = found.iter().map(|f| (f.0, f.1)).collect();
         assert_eq!(rules, vec![(false, "P04"), (false, "P06"), (true, "P07"), (true, "P08"), (true, "P08")]);
         assert!(found[2].2.starts_with("2 character(s)"));
@@ -741,7 +763,7 @@ mod tests {
         let cut = PDF.get(..60).unwrap_or(PDF);
         let stream: &[u8] = b"%PDF-1.5\n1 0 obj<</Type/ObjStm/N 1/First 4/Filter/FlateDecode>>stream\n\x78\x9c??\nendstream endobj";
         for data in [&b"%PDF-"[..], b"%PDF-1.4\n\x00\xff garbage", cut, stream, b"", b"<html>"] {
-            let (found, info) = check(data, 0);
+            let (found, info) = check(data, 0, 200.0);
             assert!(found.iter().any(|f| f.0), "{data:?}");
             assert_eq!(info, None);
         }

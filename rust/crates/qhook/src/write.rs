@@ -23,8 +23,10 @@ const KEEP_FILES: usize = 100;
 const MAX_COMMAND: usize = 20000;
 const PROMPT_REPEAT: [&str; 2] = ["session", "always"];
 const FILE_REPEAT: [&str; 3] = ["file", "session", "always"];
-const SKILL_DEFAULT: &str = "writing-style";
-const OLD_SKILL_NAMES: [&str; 2] = ["q-writing-style", "q-doc-edit"];
+const SKILL_DEFAULT: &str = "q-write:edit";
+/// Names of the same skill before 3.0.0 (rename-map.json); a config that still says one means the skill of today.
+const OLD_SKILL_NAMES: [&str; 5] =
+    ["q-writing-style", "q-doc-edit", "writing-style", "writing-style:check", "writing-style:writing-style"];
 const I18N: &[(&str, &str)] = &[
     ("vi", include_str!("data/write-i18n/vi.json")),
     ("en", include_str!("data/write-i18n/en.json")),
@@ -282,7 +284,8 @@ fn decide(data: &Obj, project: &Path, folder: Option<PathBuf>) -> String {
     let skill = skill_name(&cfg);
     if event == "UserPromptSubmit" {
         let settings = settings("prompt_reminder");
-        let prompt = field("prompt").unwrap_or("");
+        let prompt = router::typed_text(field("prompt").unwrap_or("")).unwrap_or_default();
+        let prompt = prompt.as_ref();
         if off(&settings)
             || prompt.is_empty()
             || repeat_mode(&settings, &PROMPT_REPEAT) == "session" && was("prompt")
@@ -340,4 +343,32 @@ pub fn main(_argv: &[String]) -> Result<i32, QErr> {
         router::emit(data.get("hook_event_name").and_then(Value::as_str).unwrap_or(""), &line);
     }
     Ok(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use qlib::obj;
+
+    /// WR-D09: without a setting, and with a name from before 3.0.0, the line names the skill of today.
+    #[test]
+    fn the_skill_of_today_is_named() {
+        let top = qlib::fs::temp_dir("qhook-write-").unwrap();
+        for (i, (setting, skill)) in [
+            ("{}", "q-write:edit"),
+            (r#"{"skill_name": "writing-style"}"#, "q-write:edit"),
+            (r#"{"skill_name": "house-style"}"#, "house-style"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let project = top.join(i.to_string());
+            std::fs::create_dir_all(project.join(".writing-style")).unwrap();
+            std::fs::write(project.join(CONFIG_FILE), setting).unwrap();
+            let data = obj! {"hook_event_name" => "UserPromptSubmit", "session_id" => "s1", "prompt" => "viết lại báo cáo tuần"};
+            let line = decide(data.as_object().unwrap(), &project, Some(project.join("state")));
+            assert!(line.contains(skill) && text::len(&line) <= 160, "{setting}: {line}");
+        }
+        std::fs::remove_dir_all(&top).unwrap();
+    }
 }

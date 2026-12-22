@@ -20,6 +20,7 @@ pub const TABLE: &[(&str, Entry)] = &[
     ("core", core_cmd::main),
     ("doctor", doctor::main),
     ("hook", cmd_hook),
+    ("hook flow-agentlog", cmd_hook_flow_agentlog),
     ("hook flow-clearguard", cmd_hook_flow_clearguard),
     ("hook flow-context", cmd_hook_flow_context),
     ("hook flow-donewatch", cmd_hook_flow_donewatch),
@@ -37,6 +38,10 @@ fn cmd_auto(a: &[String]) -> Result<i32, qlib::err::QErr> {
 
 fn cmd_hook(a: &[String]) -> Result<i32, qlib::err::QErr> {
     router::run("hook", a)
+}
+
+fn cmd_hook_flow_agentlog(a: &[String]) -> Result<i32, qlib::err::QErr> {
+    flow::run("hook flow-agentlog", a)
 }
 
 fn cmd_hook_flow_clearguard(a: &[String]) -> Result<i32, qlib::err::QErr> {
@@ -77,6 +82,7 @@ pub const COMMANDS: &[(&str, &str)] = &[
     ("core", "core_cmd"),
     ("doctor", "doctor"),
     ("hook", "router"),
+    ("hook flow-agentlog", "flow"),
     ("hook flow-clearguard", "flow"),
     ("hook flow-context", "flow"),
     ("hook flow-donewatch", "flow"),

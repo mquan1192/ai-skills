@@ -15,7 +15,7 @@ const SPEC: Spec = Spec::new(
         Opt::value("status").choices(&["stable", "beta", "all"]).help("default: all"),
         Opt::flag("json").help("machine output"),
     ],
-    &[Pos::one("lang").help("rust, go or cpp")],
+    &[Pos::one("lang").help("rust, go, cpp, python, typescript, csharp, java, kotlin, swift, php, sql or zig")],
 );
 
 /// The rows as `q-review` and other readers take them.
@@ -123,7 +123,7 @@ mod tests {
 
     #[test]
     fn unknown_words_exit_2() {
-        for w in ["java", "rust --group NOPE", "go --code GO-CONC-99", "rust --code GO-CONC-01", "rust --status x", ""] {
+        for w in ["cobol", "rust --group NOPE", "go --code GO-CONC-99", "rust --code GO-CONC-01", "rust --status x", ""] {
             let (o, e, c) = run(w);
             assert_eq!((o.as_str(), c), ("", 2), "{w}");
             assert!(!e.is_empty(), "{w}");
