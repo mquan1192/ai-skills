@@ -6,6 +6,15 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ### Changed
 - Bundle version 4.0.0.
+- The lint is the command `q motion gsap-lint`; no Python needed. It also reads `.vue` and `.svelte`. ScrollTrigger registered in a shared module is a CHECK, not a FAIL; a link to the GSAP documentation and a long `duration` with `scrub` are no longer reported.
+- The skill says what to check by eye when the `q` command is missing, and its lint call no longer asks for permission.
+- One reveal, a progress bar or a light parallax on scroll goes to CSS first.
+- `ignoreMobileResize`: the note now says that it is already on for touch-only devices.
+
+### Added
+- Accessibility rules with their WCAG numbers: pause control for motion over 5 seconds (2.2.2), flashing (2.3.1), motion from interaction (2.3.3).
+- How to split Japanese and Vietnamese text with SplitText, and what screen readers get.
+- The licence of the GSAP library (its own "no charge" licence, not MIT).
 
 ## [3.1.0] - 2026-12-16
 

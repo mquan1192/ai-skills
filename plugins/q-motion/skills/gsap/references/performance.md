@@ -32,9 +32,12 @@ mm.add({
 - Animations made inside `mm.add` revert when the query stops matching, so a user who changes the setting mid-session is handled.
 - Under `reduce`: no scrub, no pin, no parallax, no loops; keep at most an opacity change of 0.2 s or none.
 - Never make a function depend on an `onComplete` that does not fire under reduce.
+- Motion triggered by interaction, scroll effects included, can be turned off unless it is essential (WCAG 2.3.3, level AAA); `gsap.matchMedia` with `prefers-reduced-motion` is our way to do it.
 
 ## 5. Ticker and visibility
-- An endless animation needs a way to stop: pause on `document.hidden`, off-screen (ScrollTrigger `onToggle`) and on unmount.
+- Motion that starts by itself, lasts more than 5 seconds and runs next to other content needs a control the user can see to pause, stop or hide it (WCAG 2.2.2, level A): a button that calls `tl.pause()` / `tl.play()`. Reduced motion alone does not meet this.
+- Nothing flashes more than three times in any one second (WCAG 2.3.1, level A); check fast `yoyo` opacity loops and strobing colours.
+- An endless animation also stops by itself: pause on `document.hidden`, off-screen (ScrollTrigger `onToggle`) and on unmount.
 - Do not add heavy work to `gsap.ticker`.
 
 ## 6. Measure
