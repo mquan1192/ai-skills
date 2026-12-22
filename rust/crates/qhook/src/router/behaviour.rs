@@ -254,9 +254,15 @@ fn texts() -> Vec<(String, String, String)> {
 
 #[test]
 fn every_text_states_a_fact_and_names_a_skill_that_can_run() {
-    let skills = skills();
-    assert!(skills.len() > 20 && skills.get("q-kb:update") == Some(&true) && skills.get("q-kb:search") == Some(&false));
+    let known = skills();
+    assert!(known.len() > 20 && known.get("q-kb:update") == Some(&true) && known.get("q-kb:search") == Some(&false));
     let name = Re::new(r"/(q-[a-z]+:[a-z-]+)", 0).unwrap();
+    for table in ["lang", "stack"] {
+        for row in jget(rules(), &[skills::KEY, table]).as_array().unwrap() {
+            let skill = jget(row, &["skill"]).as_str().unwrap();
+            assert_eq!(known.get(skill), Some(&true), "{table}: {skill}");
+        }
+    }
     // words that say the user types it
     let typed = [("vi", "gõ"), ("en", "type"), ("ja", "入力")];
     let banned = ["on|off", "--scope", "look it up with", "before you hand over the text", "setup apply", "--apply", "{cmd} {"];
@@ -267,7 +273,7 @@ fn every_text_states_a_fact_and_names_a_skill_that_can_run() {
         }
         for m in name.find_iter(&t) {
             let skill = m.as_str().trim_start_matches('/');
-            let only_typed = skills.get(skill).unwrap_or_else(|| panic!("{place} {lang}: no skill {skill}"));
+            let only_typed = known.get(skill).unwrap_or_else(|| panic!("{place} {lang}: no skill {skill}"));
             let says = typed.iter().any(|(l, w)| *l == lang && t.contains(w));
             assert!(!only_typed || says, "{place} {lang}: /{skill} can only be typed: {t}");
         }
