@@ -22,7 +22,7 @@ Bảy skill gọi riêng: `/q-design:web`, `deck`, `print`, `chart`, `diagram`, 
 | `liquid-glass` (3.1.0) | `SKILL.md`, 2 file tham khảo, `assets/css/`, `assets/react/` (11 file nguồn MIT giữ nguyên, 2 file giấy phép, 4 file phụ); bước kiểm dùng lệnh `q design` | `design-liquid-glass/` |
 | `extract` | `SKILL.md`, 5 file tham khảo, 2 file giấy phép; tương phản dùng `q design contrast-gate` | `design-extract/` |
 
-Mọi lệnh kiểm nằm trong lệnh `q` (đi cùng gói `q-core`), không cần Python. Thiếu `q` thì mỗi skill nêu vài điểm phải soát bằng mắt và nói rõ phần nào chưa kiểm.
+Mọi lệnh kiểm nằm trong lệnh `q` (đi cùng gói `q-core`), không cần Python (riêng `extract --theme` cần Python 3). Thiếu `q` thì mỗi skill nêu vài điểm phải soát bằng mắt và nói rõ phần nào chưa kiểm.
 
 Cài bằng thư mục (khi không dùng được plugin) còn ghi `.design/` (bản ghi cài, sao lưu, bản chờ gộp): `q setup plugin design --target <thư mục dự án>` để chạy thử, thêm `--apply` để ghi; `--uninstall`, `--rollback <mã>`, `--list-backups`, `--adopt`, `--language vi|en|ja`. Bộ cài không sửa `CLAUDE.md`, `settings.json`.
 
@@ -52,12 +52,12 @@ Skill chỉ chạy khi người dùng gọi đúng tên hiệu ứng. `web` đư
 
 Router của `q-core` nhắc `/q-design:chart`, `/q-design:diagram` khi bạn nói tới biểu đồ, sơ đồ. Không có `q-core` thì không có dòng nhắc; các skill vẫn chạy.
 
-Ngoài lệnh `q` đi cùng `q-core`, gói không cần gói nào khác. Có `q-write` thì gói đó quyết chữ giao diện (`web`) và lời văn báo cáo (`print`). Token của `print` sao từ bảng màu sáng của `web` (có test giữ khớp); `chart` và `deck` dùng cùng bộ font với `print`; `diagram` đứng riêng. Ranh giới: số liệu từ file → `chart`, sơ đồ → `diagram`, màn hình → `web`, cả báo cáo in → `print` (`chart` và `diagram` làm hình cho báo cáo).
+Ngoài lệnh `q` đi cùng `q-core`, gói không cần gói nào khác. Có `q-write` thì gói đó quyết chữ giao diện (`web`) và lời văn báo cáo (`print`). Token của `print` sao từ bảng màu sáng của `web` (chưa có test giữ khớp: đổi một bên thì sửa cả bên kia); `chart` và `deck` dùng cùng bộ font với `print`; `diagram` đứng riêng. Ranh giới: số liệu từ file → `chart`, sơ đồ → `diagram`, màn hình → `web`, cả báo cáo in → `print` (`chart` và `diagram` làm hình cho báo cáo).
 
 ## Chi phí ngữ cảnh
 
 - Mô tả skill (luôn bật): `web` 235, `deck` 259, `print` 237, `chart` 172, `diagram` 189, `liquid-glass` 192 ký tự, cộng 1.284 (giới hạn 1.800 mỗi gói); `extract` gõ tay, không tính. Rule nạp sẵn: 0.
-- File `SKILL.md`: `web` 6.137 byte · `print` 6.092 · `deck` 5.437 · `chart` 4.956 · `extract` 5.379 · `diagram` 5.866 · `liquid-glass` 4.927. File tham khảo: mỗi file ≤ 8 KB.
+- File `SKILL.md`: `web` 6.127 byte · `print` 6.075 · `deck` 5.408 · `chart` 4.894 · `extract` 5.379 · `diagram` 5.877 · `liquid-glass` 4.880. File tham khảo: mỗi file ≤ 8 KB.
 - Đường đi: `web` khoảng 15,9 KB (design), 20,8 (landing), 20,1 (effects); `print` chung khoảng 20,8, biểu đồ 13,6, kiểm 11,8; `deck` khoảng 16,5; `chart` khoảng 11,5; `diagram` khoảng 13,5.
 
 Đo lại: `qdev budget-check --plugin plugins/q-design` (chạy trong repo); đường đi: cộng kích thước file theo bảng chế độ trong `SKILL.md`. Chưa đo bằng `/context` trong phiên thật.

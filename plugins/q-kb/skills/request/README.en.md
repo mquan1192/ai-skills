@@ -94,15 +94,15 @@ Needs: Claude Code. This skill runs no command; the other skills and the hooks o
 
 **The `q-kb` plugin in team mode**:
 1. `/plugin marketplace add <bundle folder>` (the unzipped Q Kit bundle; from GitHub: `mquan1192/ai-skills`)
-2. `/plugin install q-core@qkit` (it brings the `q` command), then `/plugin install q-kb@qkit`
+2. `/plugin install q-kb@qkit`; `q-core` (it brings the `q` command) is installed with it
 3. Write team mode into the project: ask Claude to run `q setup plugin kb --target . --init-data --mode team` in the project folder (dry run), then with `--apply`.
 4. The KB manager runs on their machine: `q setup plugin kb --target . --init-data --mode team --manager --apply`. The marker `.qkb/local/kb-manager.json` stays on that machine and is not shared. `--manager` without `--mode team` stops the setup (exit 2).
 
 With `--init-data` no skill is copied into `.claude/skills/`, because the plugin already provides it.
 
-**Folder install**: `<kit folder>/plugins/q-core/bin/q setup plugin kb --target <project> --mode team` (dry run), add `--apply`. In `solo` mode this skill is not copied.
+**Folder install**: `<kit folder>/plugins/q-core/bin/q setup plugin kb --target <project> --mode team` (dry run), add `--apply`. In `solo` mode this skill is not copied; in team mode `kb-update` is copied only on the KB manager's machine (`--manager`).
 
-**With the other plugins**: this skill needs no other plugin.
+**With the other plugins**: this skill needs none except `q-core`, which Claude Code installs with `q-kb`.
 
 **From version 1**: the old skill name → `kb-request` (table in `shared/rename-map.json`). The old labels `[U]`, `[C]`, `[D]`, `[I]` are still read by the manager as the new ones. Version 1 cannot go straight to 4.0: upgrade to ai-skills 2.3.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
 

@@ -2,7 +2,7 @@
 
 # q-lang: working rules for 9 languages besides Rust, Go and C++
 
-Version 4.0.0 · Apache License 2.0 · 8 skills checked with real tools, `zig` still beta · One of the independent plugins of the Q Kit bundle. Overview of the whole bundle: [root README](../../README.md) (in a zip: the README that comes with the zip files).
+Version 4.0.0 · Apache License 2.0 · 8 skills checked with real tools, `zig` still beta · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
@@ -13,7 +13,7 @@ Version 4.0.0 · Apache License 2.0 · 8 skills checked with real tools, `zig` s
 | 🚫 Does not fit when | Rust, Go and C++ code: use the `q-code` plugin. Framework rules (React, Spring, Laravel, ASP.NET Core, Compose, SwiftUI) are in the `q-stack` plugin |
 | ⌨️ Runs by itself when | Never. All 9 skills run only when you type the command, so they cost no context while unused |
 | 💾 Writes to | The plugin has no script and writes nothing itself. Claude edits code at your request as usual |
-| 🔧 Needs | Claude Code. The tools of each language (compiler, lint, tests) belong to the project; the plugin installs and downloads nothing. The `q` command comes with `q-core`; without it the skill still works and says which checks did not run |
+| 🔧 Needs | Claude Code. The tools of each language (compiler, lint, tests) belong to the project; the plugin installs and downloads nothing. The `q` command comes with `q-core` (Windows x64, Linux x64); without it the skill still works and says which checks did not run |
 
 ## ⌨️ What you type, what you get
 
@@ -64,9 +64,9 @@ Before you change Python code, follow /q-lang:python if the user has called it; 
 
 ## 📦 Install, check, remove
 
-1. `/plugin marketplace add <bundle folder>` (the folder where the Q Kit zip was unpacked; from GitHub: `<owner>/<repo>`)
-2. `/plugin install q-lang@qkit` (the plugin is off by default)
-3. Open a new session.
+1. `/plugin marketplace add <bundle folder>` (the folder where the Q Kit zip was unpacked; from GitHub: `mquan1192/ai-skills`)
+2. `/plugin install q-lang@qkit`
+3. Look in `/plugin`: if the plugin is off, turn it on (`claude plugin enable q-lang@qkit`), then open a new session.
 
 ### ✅ Checks that were run
 
@@ -86,7 +86,7 @@ Before you change Python code, follow /q-lang:python if the user has called it; 
 | Layer | Size | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 0 (all 9 skills set `disable-model-invocation: true`) | `q lab skill-lint plugins/q-lang` prints the description characters the model may call |
-| When typed (the whole `SKILL.md`) | 5,339 to 6,135 bytes per skill | `wc -c plugins/q-lang/skills/*/SKILL.md` |
+| When typed (the whole `SKILL.md`) | 5,348 to 6,091 bytes per skill | `wc -c plugins/q-lang/skills/*/SKILL.md` |
 | When code is written or reviewed | another 5,480 to 8,186 bytes per file | `wc -c plugins/q-lang/skills/*/references/*.md` |
 | Hook | No hook | |
 

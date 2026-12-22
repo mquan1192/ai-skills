@@ -94,15 +94,15 @@ Cần: Claude Code. Skill này không chạy lệnh nào; các skill khác và h
 
 **Cài gói `q-kb` ở chế độ nhóm**:
 1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén của bộ Q Kit; từ GitHub: `mquan1192/ai-skills`)
-2. `/plugin install q-core@qkit` (gói này mang lệnh `q`), rồi `/plugin install q-kb@qkit`
+2. `/plugin install q-kb@qkit`; `q-core` (mang lệnh `q`) được cài kèm
 3. Ghi chế độ nhóm vào dự án: nhờ Claude chạy `q setup plugin kb --target . --init-data --mode team` trong thư mục dự án (chạy thử), rồi thêm `--apply`.
 4. Người quản lý KB chạy trên máy mình: `q setup plugin kb --target . --init-data --mode team --manager --apply`. Dấu `.qkb/local/kb-manager.json` chỉ ở máy đó, không chia sẻ. `--manager` thiếu `--mode team` thì lệnh cài dừng (mã 2).
 
 Với `--init-data`, lệnh cài không chép skill vào `.claude/skills/` vì plugin đã có skill.
 
-**Cài kiểu thư mục**: `<thư mục bộ>/plugins/q-core/bin/q setup plugin kb --target <dự án> --mode team` (chạy thử), thêm `--apply`. Ở chế độ `solo`, skill này không được chép.
+**Cài kiểu thư mục**: `<thư mục bộ>/plugins/q-core/bin/q setup plugin kb --target <dự án> --mode team` (chạy thử), thêm `--apply`. Ở chế độ `solo`, skill này không được chép; ở chế độ nhóm, `kb-update` chỉ được chép trên máy người quản lý (`--manager`).
 
-**Cùng các gói khác**: skill này không cần gói khác.
+**Cùng các gói khác**: ngoài `q-core` (Claude Code cài kèm `q-kb`), skill này không cần gói nào.
 
 **Chuyển từ bản 1**: tên cũ của skill → `kb-request` (bảng ở `shared/rename-map.json`). Nhãn nguồn cũ `[U]`, `[C]`, `[D]`, `[I]` vẫn được người quản lý hiểu như nhãn mới. Bản 1 không lên thẳng 4.0 được: lên ai-skills 2.3.1 trước ([chi tiết](../../docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ)).
 

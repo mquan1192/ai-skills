@@ -94,7 +94,7 @@ The idea "a change needs a comparison point" (M08, R10, S14) comes from unslop (
 
 ## 🔌 With other plugins
 
-No dependency on other plugins. Boundaries: layout, PDF → `q-design:print`; slide files → `q-design:deck`; document review by severity → `q-review:doc`. Optional `CLAUDE.md` block (one pointer line): `templates/CLAUDE-fragment.md` (VI), `.en.md`, `.ja.md`, placed between `<!-- BEGIN qkit:writing-style -->` and `<!-- END qkit:writing-style -->`.
+Needs only `q-core` (it holds the `q` command), no other plugin. Boundaries: layout, PDF → `q-design:print`; slide files → `q-design:deck`; document review by severity → `q-review:doc`. Optional `CLAUDE.md` block (one pointer line): `templates/CLAUDE-fragment.md` (VI), `.en.md`, `.ja.md`, placed between `<!-- BEGIN qkit:writing-style -->` and `<!-- END qkit:writing-style -->`.
 
 ## 📏 Context cost
 
@@ -104,7 +104,7 @@ Measured on 22/12/2026: `qdev budget-check --plugin plugins/q-write` (run in the
 |---|---|---|
 | Skill descriptions | 1,631 characters for 7 skills (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 210, `report` 275, `translate` 229) | 0 |
 | `CLAUDE.md` block (if added) | 284 characters (VI version) | 0 |
-| `SKILL.md` body | 0 | `edit` 14,735 bytes; `translate` 7,004; `report` 6,114; `mail` 5,791; `present` 5,369; `glossary` 4,892; `digest` 3,751 |
+| `SKILL.md` body | 0 | `edit` 14,746 bytes; `translate` 6,984; `report` 6,140; `mail` 5,740; `present` 5,319; `glossary` 4,865; `digest` 3,766 |
 | Reference files | 0 | each ≤ 8 KB, only the files needed (References table of each `SKILL.md`) |
 | Hook | 0 | None; reminder lines ≤ 200 characters come from the router |
 
@@ -123,6 +123,5 @@ No network. The check commands only read, except `q write lint-text --fix-nfc`, 
 ## ✅ Tests, known limits
 
 - Check commands, in `rust/`: `cargo test --locked -p qwrite`. On 22/12/2026 (Linux): 200 tests pass.
-- In `rust/`: `cargo test --locked -p qwrite`. On 22/12/2026 (Linux): 200 tests pass.
-- The three-language trigger cases in `evals/` run only with Claude Code (`tools/evals/trigger_eval.py`). The three output cases of `edit` (`evals/edit-polish-vi/`, `-en/`, `-ja/`) have not been run yet.
+- The three-language trigger cases in `evals/` run only with Claude Code (`q lab trigger-eval`). The three output cases of `edit` (`evals/edit-polish-vi/`, `-en/`, `-ja/`) have not been run yet.
 - Limits: `q write fact-check` compares numbers, dates, times and codes only (not meaning, not the order: two numbers that swapped places still pass; 三百, `5tr`, 正午, 令和8/12/20 and `100〜200万円` are not read, and `FY2026` does not match `2026年度`). `q write translate-check` reads Markdown and plain text only. `q write pptx-check` reads font and `lang` set on each run only and cannot measure real overflow. `q write mail-lint` thresholds (subject length, chat over 15 lines) are estimates; `JAK001` and the threshold of A03 are not measured on real mails and translations yet. Japanese router keywords match as substrings.

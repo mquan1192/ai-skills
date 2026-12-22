@@ -94,7 +94,7 @@ Mọi lệnh chạy trên máy bạn, không gửi gì ra ngoài và chỉ đọ
 
 ## 🔌 Dùng cùng gói khác
 
-Không phụ thuộc gói khác. Ranh giới: dàn trang, PDF → `q-design:print`; file slide → `q-design:deck`; soát tài liệu theo mức lỗi → `q-review:doc`. Khối `CLAUDE.md` tùy chọn (một dòng con trỏ): `templates/CLAUDE-fragment.md` (VI), `.en.md`, `.ja.md`, đặt giữa `<!-- BEGIN qkit:writing-style -->` và `<!-- END qkit:writing-style -->`.
+Chỉ cần `q-core` (có lệnh `q`), không cần gói nào khác. Ranh giới: dàn trang, PDF → `q-design:print`; file slide → `q-design:deck`; soát tài liệu theo mức lỗi → `q-review:doc`. Khối `CLAUDE.md` tùy chọn (một dòng con trỏ): `templates/CLAUDE-fragment.md` (VI), `.en.md`, `.ja.md`, đặt giữa `<!-- BEGIN qkit:writing-style -->` và `<!-- END qkit:writing-style -->`.
 
 ## 📏 Chi phí ngữ cảnh
 
@@ -104,7 +104,7 @@ Không phụ thuộc gói khác. Ranh giới: dàn trang, PDF → `q-design:prin
 |---|---|---|
 | Mô tả skill | 1.631 ký tự cho 7 skill (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 210, `report` 275, `translate` 229) | 0 |
 | Khối `CLAUDE.md` (nếu thêm) | 284 ký tự (bản VI) | 0 |
-| Thân `SKILL.md` | 0 | `edit` 14.735 byte; `translate` 7.004; `report` 6.114; `mail` 5.791; `present` 5.369; `glossary` 4.892; `digest` 3.751 |
+| Thân `SKILL.md` | 0 | `edit` 14.746 byte; `translate` 6.984; `report` 6.140; `mail` 5.740; `present` 5.319; `glossary` 4.865; `digest` 3.766 |
 | File tham chiếu | 0 | mỗi file ≤ 8 KB, chỉ đọc file cần (bảng References của từng `SKILL.md`) |
 | Hook | 0 | Không có; dòng nhắc ≤ 200 ký tự do router in |
 
@@ -123,6 +123,5 @@ Không dùng mạng. Lệnh kiểm chỉ đọc, trừ `q write lint-text --fix-
 ## ✅ Kiểm thử, giới hạn đã biết
 
 - Lệnh kiểm, trong `rust/`: `cargo test --locked -p qwrite`. Ngày 22/12/2026 (Linux): 200 test đạt.
-- Trong `rust/`: `cargo test --locked -p qwrite`. Ngày 22/12/2026 (Linux): 200 test đạt.
-- Bộ thử kích hoạt 3 ngôn ngữ ở `evals/` chỉ chạy khi có Claude Code (`tools/evals/trigger_eval.py`). Ba ca thử kết quả của `edit` (`evals/edit-polish-vi/`, `-en/`, `-ja/`) chưa chạy.
+- Bộ thử kích hoạt 3 ngôn ngữ ở `evals/` chỉ chạy khi có Claude Code (`q lab trigger-eval`). Ba ca thử kết quả của `edit` (`evals/edit-polish-vi/`, `-en/`, `-ja/`) chưa chạy.
 - Giới hạn: `q write fact-check` chỉ so số, ngày, giờ, mã (không so nghĩa, không so vị trí: hai số đổi chỗ cho nhau vẫn đạt; không đọc 三百, `5tr`, 正午, 令和8/12/20, `100〜200万円`; `FY2026` không khớp `2026年度`). `q write translate-check` chỉ đọc Markdown và văn bản thường. `q write pptx-check` chỉ đọc font và `lang` ghi trên từng run, không đo được chữ tràn khung thật. Ngưỡng của `q write mail-lint` (độ dài tiêu đề, chat quá 15 dòng) là ước lượng; `JAK001` và ngưỡng của A03 chưa đo trên mail, bản dịch thật. Từ khóa tiếng Nhật của router khớp theo chuỗi.

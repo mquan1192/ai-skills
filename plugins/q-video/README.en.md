@@ -2,7 +2,7 @@
 
 # q-video: video from text: script, cut and join, subtitles and rendering from HTML
 
-Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of the Q Kit set. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). This plugin is **off by default**: turn it on only when you make videos.
+Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). This plugin is **off by default**: turn it on only when you make videos.
 
 ## 🪪 Plugin card
 
@@ -13,7 +13,7 @@ Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of the Q Kit set. O
 | Not for | You need an editor with a window, complex effects or automatic voice-over: this plugin does none of that |
 | Runs by itself | Off by default. Once on, all 4 skills run only when you type the command; no hook |
 | Writes to | Only with `--run` (`cut`, `render`) or `--out` (the checkers). Existing files are never overwritten, except by a checker run with `--force` |
-| Needs | Claude Code and the `q` command of Q Kit 4.0. Also: `cut` and `render` need **ffmpeg**; `render` also needs an installed **Microsoft Edge or Google Chrome** |
+| Needs | Claude Code and the `q` command of the q-core plugin (Windows x64, Linux x64); without `q` the skill says what to check by hand. Also: `cut` and `render` need **ffmpeg**; `render` also needs an installed **Microsoft Edge or Google Chrome** |
 
 | Skill | Try | You get |
 |---|---|---|
@@ -85,9 +85,9 @@ Missing ffmpeg without `--run` is not an error, only a note (`CHECK R05` in `ren
 
 ## 📦 Install, check, remove
 
-1. `/plugin marketplace add <set folder>` (the folder where the Q Kit zip was unpacked)
+1. `/plugin marketplace add <set folder>` (the folder where the Q Kit zip was unpacked; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-video@qkit`
-3. The plugin is off by default: turn it on with `/plugin` when needed, then open a new session.
+3. Look in `/plugin`: if the plugin is off, turn it on (`claude plugin enable q-video@qkit`), then open a new session.
 
 ### ✅ Checks that were run
 
@@ -103,10 +103,10 @@ In `rust/`: `cargo test --locked -p qopt` → 74 tests pass (shared by `q-lab`, 
 
 ## 📏 Context cost
 
-| Layer | Characters | How to re-measure |
+| Layer | Size | How to re-measure |
 |---|---|---|
 | Always loaded (skill descriptions, when the plugin is on) | 0 (all 4 skills set `disable-model-invocation: true`) | `qdev budget-check` at the repo root |
-| When used (`SKILL.md` body) | about 3,800 to 5,000 per skill | `wc -c plugins/q-video/skills/*/SKILL.md` |
+| When used (`SKILL.md` body) | about 3,700 to 4,800 bytes per skill | `wc -c plugins/q-video/skills/*/SKILL.md` |
 | Hook | No hook | |
 
 ## 🔒 Safety

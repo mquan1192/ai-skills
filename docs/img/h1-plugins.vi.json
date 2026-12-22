@@ -6,7 +6,7 @@
  "groups": [
   {
    "id": "core",
-   "label": "Lõi: luôn bật, chỉ gõ tay"
+   "label": "Lõi: router chung, chỉ gõ tay"
   },
   {
    "id": "work",
@@ -36,7 +36,7 @@
     "import, pack"
    ],
    "tone": "rose",
-   "group": "core"
+   "group": "extra"
   },
   {
    "id": "kb",
@@ -83,6 +83,7 @@
    "label": "q-review",
    "items": [
     "code, design, doc",
+    "independent, security",
     "chỉ đọc"
    ],
    "tone": "blue",
@@ -92,8 +93,8 @@
    "id": "code",
    "label": "q-code",
    "items": [
-    "change, debug, perf",
-    "script, rust, go, cpp, port"
+    "change, debug, rust, perf",
+    "script, go, cpp, port, rattle"
    ],
    "tone": "green",
    "group": "work"
@@ -105,7 +106,8 @@
     "research: docs, web, compare, brief",
     "motion: gsap",
     "video: script, cut, subtitle, render",
-    "lang, stack: luật code, beta"
+    "lang: 9 ngôn ngữ",
+    "stack: 5 họ framework (beta)"
    ],
    "tone": "rose",
    "group": "extra"

@@ -83,10 +83,10 @@ Ba lệnh con của `q` (đi cùng gói `q-core`), chạy từ gốc dự án, k
 
 ## 5. Cài đặt
 
-Cần: Claude Code, gói `q-core` (có lệnh `q`), Edge, Chrome hoặc Chromium để xuất PDF.
+Cần: Claude Code, gói `q-core` (có lệnh `q`, cài kèm tự động), Edge, Chrome hoặc Chromium để xuất PDF.
 
 1. `/plugin marketplace add mquan1192/ai-skills`
-2. `/plugin install q-core@qkit` và `/plugin install q-design@qkit` (`print`, `web` và các skill khác của gói đi cùng nhau)
+2. `/plugin install q-design@qkit` (`print`, `web` và các skill khác của gói đi cùng nhau)
 3. Mở phiên mới; gõ `/`, tìm `q-design:print`.
 
 Không dùng được plugin: `q setup plugin design --target <dự án>` (chạy thử), thêm `--apply` để ghi. Gỡ, hoàn tác, lên từ bản cũ: [README của gói](../../README.md), [UPGRADING](../../../../UPGRADING.md).

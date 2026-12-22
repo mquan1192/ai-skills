@@ -1,6 +1,6 @@
 # tools/ - maintainer checks
 
-This folder holds the settings, templates and git hooks that maintainers use. The checks themselves are one Rust program, `qdev` (`rust/crates/qdev`). Nothing here is part of a plugin.
+This folder holds the settings, templates and git hooks that maintainers use. The checks themselves are one Rust program, `qdev` (`rust/crates/qdev`). Nothing here is part of a plugin. The programs that users run are in `rust/`, not here.
 Needs Rust, the version in `.github/workflows/rust.yml`. Start with `CLAUDE.md` at the root and `docs/maintainers/`.
 
 In this page `qdev <command>` is short for this line, run from the root of the clone:
@@ -18,10 +18,10 @@ cargo run --release --manifest-path rust/Cargo.toml -p qdev -- <command>
 | `ci/ci.yml.example` | Template of an optional CI workflow, not active |
 | `install/` | `install-cli.ps1` for installs made with `claude plugin`; how `q setup` works: `install/README.md` |
 | `release/` | `build.sh` builds `q` the way it ships; `e2e.sh` installs, upgrades and rolls back with the built programs |
-| `evals/` | Notes and settings for the model tests (`qdev evals trigger`, `blind`, `smoke-run`, `preload-measure`); they spend tokens and run by hand |
+| `evals/` | Notes and settings for the model tests (`qdev evals trigger`, `blind`, `smoke-run`, `preload-measure`); what starts Claude spends tokens and runs by hand |
 | `templates/` | Start of a new `SKILL.md` and a new plugin README |
 | `sample-plugin/`, `sample-project/` | Small examples with fake data |
-| `brand/` | The icon |
+| `brand/` | The icon: `make_icon.py`, `render_png.js` |
 
 ## Two ways to run the checks
 
@@ -62,7 +62,7 @@ Before a release: `qdev check --require-terms --release` (README and rules check
 
 ## Icon (`brand/`)
 
-The Q Kit icon files are in `docs/img/brand/`; never edit them by hand. `node tools/brand/render_png.js` makes the PNG files and `qkit-icon-preview.png` from the SVG files (Node + Playwright, maintainer only). `render_png.js --compare <icon>` adds a reference icon as a column of the preview sheet.
+The Q Kit icon files are in `docs/img/brand/`; never edit them by hand. `python -I -B tools/brand/make_icon.py --write` draws the SVG files (`--check` compares them; Python 3, maintainer only). `node tools/brand/render_png.js` makes the PNG files and `qkit-icon-preview.png` from the SVG files (Node + Playwright, maintainer only). `render_png.js --compare <icon>` adds a reference icon as a column of the preview sheet.
 
 ## Health check in a project
 

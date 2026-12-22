@@ -21,7 +21,7 @@ Do not use it when:
 Trigger examples (from `evals/index.triggers.json`):
 - "The KB index looks out of date. Can you rebuild it?"
 - "Run a link check on the KB and report the broken ones with file and line."
-- "Before I edit the billing page, analyse which pages depend on it."
+- "Before I rewrite the billing page, what is the impact on the pages that depend on it?"
 
 | Install type | Command |
 |---|---|
@@ -65,8 +65,8 @@ Exit codes of `q kb` (`skills/index/references/commands.md`): 0 = done (a stale 
 |---|---|---|
 | Program | `q`, built from Rust, with SQLite inside; nothing else to install | `rust/crates/qkb` in the repository |
 | Text encodings | UTF-8, UTF-16, Shift_JIS, EUC-JP, ISO-2022-JP; a file in another encoding is listed in `skipped` | `references/commands.md` |
-| Search | SQLite FTS5: table `search_fts` (tokenizer `unicode61 remove_diacritics 2`, `bm25` ranking with heading weight 4, content 1) and table `search_tri` (tokenizer `trigram` on accent-folded text) | `core.rs`, `retrieval.rs` |
-| Code reading | Python with its own parser; C / C++ / Qt by static scan (declarations are candidates, coverage `PARTIAL`); JS / TS recorded at file level only (`FILE_ONLY`) | `parsers.rs`, `parser_python.rs`, `parser_cpp.rs` |
+| Search | SQLite FTS5: table `search_fts` (tokenizer `unicode61 remove_diacritics 2`, `bm25` ranking with heading weight 4, content 1) and table `search_tri` (tokenizer `trigram` on accent-folded text) | `core.rs`, `engine.rs`, `retrieval.rs` in `rust/crates/qkb/src/` |
+| Code reading | Python with its own parser; C / C++ / Qt by static scan (declarations are candidates, coverage `PARTIAL`); JS / TS and other languages recorded at file level only (`FILE_ONLY`) | `parsers.rs`, `parser_python.rs`, `parser_cpp.rs` |
 | Other formats (optional) | `.json`, `.yaml`, `.yml`, `.toml`, `.txt` indexed as text, one section per top-level key; no YAML / TOML parser is run | `textformats.rs` |
 | Network | None; `network_enabled` is fixed to false | `references/commands.md`, `q kb doctor` |
 
@@ -92,14 +92,14 @@ Needs: Claude Code; the `q` command, which comes with the `q-core` plugin; `bash
 
 **The `q-kb` plugin** (this skill is not installed on its own; it comes with the plugin):
 1. `/plugin marketplace add <bundle folder>` (the unzipped Q Kit bundle; from GitHub: `mquan1192/ai-skills`)
-2. `/plugin install q-core@qkit` (it brings the `q` command), then `/plugin install q-kb@qkit`
+2. `/plugin install q-kb@qkit`; `q-core` (it brings the `q` command) is installed with it
 3. Open a new session in the project folder and type `/q-kb:update <project>/<part>`. The first time, the skill dry-runs `q setup plugin kb --target . --init-data` and writes only after you agree. This puts the settings and page templates into the project; the index tool is in `q` itself.
 
 **Folder install** (machines without plugins): `<kit folder>/plugins/q-core/bin/q setup plugin kb --target <project>` (dry run), add `--apply` to write. The skill goes to `.claude/skills/kb-index/`.
 
 **With the other plugins**: only `q-core` is needed, for the `q` command. Installing `q-flow`, `q-write` or `q-design` changes nothing in this skill. The file `.qkit.json` at the project root sets `mode`, `language` and `approver` for every plugin.
 
-**From 3.x**: run `q kb update` once; `status` says `STALE` until then. The Python engine in `.qkb/engine/` is replaced by `q kb`.
+**From 3.x**: run `q kb update` once; `status` says `STALE` until then. With Vietnamese pages, first set `languages.kb_content` to `mixed` in `.qkb/config.json` (3.x wrote `en`). The Python engine in `.qkb/engine/` is replaced by `q kb`.
 
 **From version 1**: the old skill `q-knowledgebase` → `kb-index` (`shared/rename-map.json`). Version 1 cannot go straight to 4.0: upgrade to ai-skills 2.3.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
 
@@ -134,7 +134,7 @@ Fixed: `network_enabled` false, `auto_modify_docs` false, `semantic_mode` `appro
 
 | Symptom | What to do |
 |---|---|
-| "command not found: q" | Install the `q-core` plugin; in a folder install put `.claude/qkit/bin/` on the PATH |
+| "command not found: q" | Type `/q-core:doctor`: the program `q` may not be downloaded yet; in a folder install put `.claude/qkit/bin/` on the PATH |
 | A page you know is never found | Look for it in `skipped` of `q kb status` (encoding) and in `.qkbignore` |
 | `status` returns `UNVERIFIED`, "Index missing" | No index yet: `q kb init --dry-run`, then `q kb build` |
 | Claude Code asks for permission on every lookup outside the skills | Run the setup again with `--allow` (adds allow lines for the read commands) |

@@ -3,7 +3,7 @@
 # translate: Vietnamese, Japanese, English translation
 
 Plugin `q-write` · since version 3.0.1 (before: the Translate mode of `check`) · invoked by the model or typed by
-the user · works the same in `solo` and `team`
+the user · works the same in `solo` and `multi`
 
 ## 1. What the skill does, when to use it
 
@@ -15,7 +15,7 @@ certainty, politeness and glossary terms kept; structure, code and links unchang
 `evals/translate.triggers.json`):
 
 - "Dịch cả file docs/huong-dan-cai-dat.docx sang tiếng Nhật, giữ nguyên các bảng và câu lệnh."
-- "Translate this README intro into Japanese, natural tone, keep the technical terms in English."
+- "Translate the getting-started section of our docs into Japanese; keep product names and commands in English."
 - "このリリースノートを英語に翻訳してください。"
 
 | Install | Command |
@@ -41,8 +41,8 @@ rules of each language are read from `edit`.
 
 `q write translate-check` (local, writes nothing) compares the translation with the
 source by 10 rules T01–T10: headings, code blocks, tables, links, inline code (FAIL); list items, source-language text
-left, open `[??` markers, half-width punctuation in Japanese, an unusually short target, English passages left T07b (CHECK). Numbers, dates and names
-are checked by `q write fact-check` of `edit`: exit 0, or each remaining line explained as an equal value (`三百 = 300`); terms by `q write glossary-check apply` of `glossary`.
+left, open `[??` markers, half-width punctuation in Japanese, an unusually short target, English passages left T07b (CHECK). Numbers, dates and IDs
+are checked by `q write fact-check` of `edit` (names: by eye): exit 0, or each remaining line explained as an equal value (`三百 = 300`); terms by `q write glossary-check apply` of `glossary`; a translated `.pptx` by `q write pptx-check`.
 
 ## 4. Tests
 

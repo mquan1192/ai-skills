@@ -15,6 +15,7 @@ The commands are the `q code` part of the program `q` and use no network. The fi
 | `q code shortcuts` | Lists the `shortcut: <what was skipped and why>` comments as `path:line: text` | A `shortcut:` comment has no reason |
 | `q code script-skeleton` | `new <name>.py --kind read\|write` writes a skeleton that already follows the contract (add `--apply` to write); `check` tests five points of the contract on a Python script | `check` prints a `FAIL` line |
 | `q code bench` | `pair` runs the old and the new version in turns; `run` times one command; `compare` compares two result files; `top` takes the hot spots from the output of a profiler | The new version is slower by more than the threshold, or the timed command failed |
+| `q code lang-scan` | Scans files, folders or a patch with the rules of one language and prints the places to read again; `--lint --apply` also runs the lint tools | See `q code lang-scan --help` |
 | `q code rules`, `q code lang-detect` | Prints the rules of a language by group; finds the language, version and tools of a project | (not used) |
 | `q code rust-check`, `go-check`, `cpp-check` | Runs the checks of the language in order; only with `--apply` | A step failed |
 | `q code golden-diff` | Runs the original and the port on the same input and compares | There is a difference |

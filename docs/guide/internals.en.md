@@ -18,6 +18,12 @@ A page of the Q Kit [README](../../README.en.md).
 | doctor | Read-only check: program file, configuration, folder installs, links between plugins, double installs | `rust/crates/qhook/src/doctor.rs` |
 | `qdev check` | One command that runs every check of the repository before a commit; for maintainers only | `rust/crates/qdev` |
 
+## Plugins and skills
+
+![Q Kit: 13 plugins in three groups: core, everyday work, off by default; dashed lines are links between plugins](../img/h1-plugins.en.svg)
+
+![Stacked bar chart: skills per plugin, split into model-invoked and typed-only skills](../img/h12-skills.en.svg)
+
 ## The hard parts
 
 Source files in brackets.

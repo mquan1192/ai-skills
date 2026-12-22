@@ -2,7 +2,7 @@
 
 # 📚 q-kb: project knowledge as sourced pages, quick lookup, checked writes
 
-Version 4.0.0 · Apache License 2.0 · One of the independent plugins of this repository. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). Technical details: [docs/details.en.md](docs/details.en.md).
+Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). Technical details: [docs/details.en.md](docs/details.en.md).
 
 > Renamed in 3.0.0: `kb` → `q-kb`, `/kb:<skill>` → `/q-kb:<skill>`; the aliases for the old names were removed in 3.1.0.
 
@@ -121,7 +121,7 @@ flowchart TD
 ## 📦 Install, check, uninstall
 
 1. `/plugin marketplace add <bundle folder>` (the unzipped bundle zip; from GitHub: `mquan1192/ai-skills`)
-2. `/plugin install q-core@qkit` (it brings the `q` command), then `/plugin install q-kb@qkit`
+2. `/plugin install q-kb@qkit`; `q-core` (it brings the `q` command) is installed with it
 3. Open a new session in your project folder and type `/q-kb:update <project>/<part>`. Claude shows the install plan; it writes only after you agree.
 
 Folder install, updates: [docs/details.en.md](docs/details.en.md#install-update-remove-more-detail).
@@ -150,8 +150,8 @@ Full table (`kb_root`, `languages`, `approver`, `codemap`, …): [docs/details.e
 
 | Layer | Characters | How to measure again |
 |---|---|---|
-| Always loaded (skill descriptions) | 415 (`q-kb:search` 241, `q-kb:index` 174); `q-kb:update` 365 and `q-kb:request` 287 are typed only and not loaded | `qdev budget-check --plugin plugins/q-kb` (in the repository) |
-| When used (`SKILL.md` file) | `q-kb:search` 7,414 · `q-kb:update` 5,931 · `q-kb:index` 4,442 · `q-kb:request` 2,875 bytes | `wc -c skills/*/SKILL.md` |
+| Always loaded (skill descriptions) | 484 (`q-kb:search` 260, `q-kb:index` 224); `q-kb:update` 365 and `q-kb:request` 287 are typed only and not loaded | `qdev budget-check --plugin plugins/q-kb` (in the repository) |
+| When used (`SKILL.md` file) | `q-kb:search` 7,433 · `q-kb:update` 5,931 · `q-kb:index` 4,504 · `q-kb:request` 2,875 bytes | `wc -c skills/*/SKILL.md` |
 | Hook (each print) | ≤ 200; silent when there is nothing to report | `cargo test -p qhook` (in `rust/`) |
 
 ## 🔒 Safety

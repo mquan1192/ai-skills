@@ -22,7 +22,7 @@ Each skill is called on its own (`/q-design:<skill>`) and loads only its own fil
 | `liquid-glass` (3.1.0) | `SKILL.md`, 2 reference files, `assets/css/`, `assets/react/` (11 unchanged MIT source files, 2 licence files, 4 extra files); its checks use the `q design` commands | `design-liquid-glass/` |
 | `extract` | `SKILL.md`, 5 reference files, 2 licence files; contrast through `q design contrast-gate` | `design-extract/` |
 
-All checks live in the `q` command, which comes with the `q-core` plugin; Python is not needed. Without `q` each skill names a few points to check by eye and says what was not checked.
+All checks live in the `q` command, which comes with the `q-core` plugin; Python is not needed (only `extract --theme` needs Python 3). Without `q` each skill names a few points to check by eye and says what was not checked.
 
 A folder install (when plugins cannot be used) also writes `.design/` (install record, backups, new versions waiting to be merged): `q setup plugin design --target <project folder>` is a dry run, add `--apply` to write; `--uninstall`, `--rollback <stamp>`, `--list-backups`, `--adopt`, `--language vi|en|ja`. The installer never edits `CLAUDE.md` or `settings.json`.
 
@@ -52,12 +52,12 @@ The skill runs only when the user names the effect. `web` may suggest it in at m
 
 The `q-core` router points to `/q-design:chart` and `/q-design:diagram` when you ask for a chart or a diagram. Without `q-core` there is no reminder line; the skills still run.
 
-Apart from the `q` command that comes with `q-core`, the plugin needs no other plugin. With `q-write` installed, that plugin decides interface text (`web`) and report wording (`print`). The `print` tokens copy the light palette of `web` (a test keeps the two equal); `chart` and `deck` use the same font stacks as `print`; `diagram` stands alone. Boundaries: numbers from a file → `chart`, diagrams → `diagram`, interface screens → `web`, a whole printed report → `print` (`chart` and `diagram` make figures for it).
+Apart from the `q` command that comes with `q-core`, the plugin needs no other plugin. With `q-write` installed, that plugin decides interface text (`web`) and report wording (`print`). The `print` tokens copy the light palette of `web` (no test keeps the two equal: when one changes, change the other); `chart` and `deck` use the same font stacks as `print`; `diagram` stands alone. Boundaries: numbers from a file → `chart`, diagrams → `diagram`, interface screens → `web`, a whole printed report → `print` (`chart` and `diagram` make figures for it).
 
 ## Context cost
 
 - Skill description (always on): `web` 235 characters, `deck` 259, `print` 237, `chart` 172, `diagram` 189, `liquid-glass` 192, together 1,284 (limit 1,800 per plugin); `extract` is typed by hand, not counted. Preloaded rules: 0.
-- `SKILL.md` file: `web` 6,137 bytes · `print` 6,092 · `deck` 5,437 · `chart` 4,956 · `extract` 5,379 · `diagram` 5,866 · `liquid-glass` 4,927. Reference files: each ≤ 8 KB.
+- `SKILL.md` file: `web` 6,127 bytes · `print` 6,075 · `deck` 5,408 · `chart` 4,894 · `extract` 5,379 · `diagram` 5,877 · `liquid-glass` 4,880. Reference files: each ≤ 8 KB.
 - Typical path: `web` about 15.9 KB (design), 20.8 (landing), 20.1 (effects); `print` common about 20.8, chart 13.6, check 11.8; `deck` about 16.5; `chart` about 11.5; `diagram` about 13.5.
 
 Measure again: `qdev budget-check --plugin plugins/q-design` (in the repository); for a path, add the file sizes named in the mode table of `SKILL.md`. Not yet measured with `/context` in a real session.

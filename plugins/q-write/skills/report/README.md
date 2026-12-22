@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # report: lời và khung mục của báo cáo, tờ trình, tài liệu dự án
 
-Gói `q-write` · có từ phiên bản 3.0.1 · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `team`
+Gói `q-write` · có từ phiên bản 3.0.1 · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `multi`
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -19,7 +19,7 @@ bảng câu hỏi gửi khách (質問票), yêu cầu thay đổi, tài liệu 
 
 | Cách cài | Lệnh gọi |
 |---|---|
-| Plugin (`/plugin install q-write@qkit`) | `/q-write:report report \| status \| approval \| incident \| qa \| change \| handover \| estimate \| release \| migration \| audit [file]` |
+| Plugin (`/plugin install q-write@qkit`) | `/q-write:report report \| status \| approval \| incident \| qa \| change \| handover \| estimate \| release \| migration \| audit [file] [--lang vi\|ja\|en]` |
 
 ## 2. Cách hoạt động
 

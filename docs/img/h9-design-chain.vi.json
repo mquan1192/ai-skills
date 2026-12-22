@@ -13,26 +13,26 @@
    "id": "s12",
    "label": "Bước 1–2: chuẩn bị",
    "items": [
-    "1 /kb:search · có kb.config.json",
-    "2 /writing-style:check · trước khi ghi"
+    "1 /q-kb:search · có kb.config.json",
+    "2 /q-write:edit · trước khi ghi"
    ]
   },
   {
    "id": "s36",
    "label": "Bước 3–6: hình, giao diện",
    "items": [
-    "3 /design:diagram",
-    "4 /design:chart · có CSV / Excel",
-    "5 /design:web · có giao diện",
-    "6 /design:report · có in / PDF"
+    "3 /q-design:diagram",
+    "4 /q-design:chart · có file CSV",
+    "5 /q-design:web · có giao diện",
+    "6 /q-design:print · có in / PDF"
    ]
   },
   {
    "id": "s79",
    "label": "Bước 7–9: sau khi ghi, sửa",
    "items": [
-    "7 /review:design light · vừa ghi tài liệu",
-    "8 /writing-style:check · vừa ghi file",
+    "7 /q-review:design light · vừa ghi tài liệu",
+    "8 /q-write:edit · vừa ghi file",
     "9 cập nhật DD · sửa code, có bảng module ↔ DD"
    ]
   },
@@ -40,7 +40,7 @@
    "id": "s10",
    "label": "Bước 10: soát đầy đủ",
    "items": [
-    "/review:design · sắp gửi ra ngoài"
+    "/q-review:design · sắp gửi ra ngoài"
    ]
   },
   {

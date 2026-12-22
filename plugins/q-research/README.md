@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-research: nghiên cứu có dẫn chứng, từ tài liệu cục bộ hoặc từ web, rồi so sánh và tóm tắt để quyết định
 
-Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập của bộ Q Kit. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.0.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
@@ -10,7 +10,7 @@ Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập c
 |---|---|
 | Làm gì | Giúp Claude nghiên cứu một câu hỏi và trả lời có nguồn: mỗi ý gắn với file và vị trí, hoặc URL và ngày; sự thật, suy luận, giả định và khuyến nghị tách riêng; điều chưa kiểm được và mâu thuẫn giữa các nguồn được nêu rõ |
 | Hợp khi | Bạn cần trả lời từ một bộ tài liệu có sẵn (`docs`), cần thông tin bên ngoài (`web`), cần chọn giữa các phương án (`compare`), hoặc cần đưa kết quả cho người khác quyết định (`brief`) |
-| Không hợp khi | Bạn chỉ cần tra nhanh một câu hỏi đơn giản; hoặc cần so từng dòng hai bản của một văn bản (dùng công cụ so bản của gói viết) |
+| Không hợp khi | Bạn chỉ cần tra nhanh một câu hỏi đơn giản; hoặc cần so từng dòng hai bản của một văn bản (dùng `/q-write:digest`, chế độ `compare`) |
 | Tự chạy khi | Không tự chạy. Cả 4 skill chỉ chạy khi bạn gõ lệnh, nên không tốn ngữ cảnh khi bạn không dùng |
 | Ghi vào đâu | Không ghi gì. Kết quả hiện trong cuộc trò chuyện; lưu thành file chỉ khi bạn yêu cầu |
 | Cần gì | Claude Code. `web` cần mạng và công cụ WebSearch / WebFetch của Claude Code. Kiểm hình dạng bản tóm tắt cần lệnh `q` của gói q-core (Windows x64, Linux x64); không có `q` thì skill kiểm tay và nói rõ kiểm nào chưa chạy |
@@ -62,7 +62,7 @@ brief:   phát hiện có sẵn ─► 6 mục, kết luận trước ─► q r
 
 1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén zip của bộ Q Kit; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-research@qkit`
-3. Mở phiên mới.
+3. Mở `/plugin`: nếu gói đang tắt thì bật (`claude plugin enable q-research@qkit`), rồi mở phiên mới.
 
 Gói dùng công cụ ngoài (`web` cần mạng): nên để tắt sẵn và chỉ bật khi cần.
 
@@ -81,7 +81,7 @@ Gói dùng công cụ ngoài (`web` cần mạng): nên để tắt sẵn và ch
 | Lớp | Độ lớn | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 0 (cả 4 skill đặt `disable-model-invocation: true`) | `q lab skill-lint plugins/q-research` |
-| Khi gõ lệnh (thân `SKILL.md`) | từ khoảng 3.600 đến 5.300 byte mỗi skill | `wc -c plugins/q-research/skills/*/SKILL.md` |
+| Khi gõ lệnh (thân `SKILL.md`) | từ khoảng 3.600 đến 5.200 byte mỗi skill | `wc -c plugins/q-research/skills/*/SKILL.md` |
 | Hook | Không có hook | |
 
 ## 🔒 An toàn

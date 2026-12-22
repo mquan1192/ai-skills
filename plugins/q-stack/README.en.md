@@ -2,7 +2,7 @@
 
 # q-stack: working rules by family of frameworks (beta)
 
-Version 4.0.0 · Apache License 2.0 · **Beta** · One of the independent plugins of the Q Kit bundle. Overview of the whole bundle: [root README](../../README.md) (in a zip: the README that comes with the zip files).
+Version 4.0.0 · Apache License 2.0 · **Beta** · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
@@ -13,7 +13,7 @@ Version 4.0.0 · Apache License 2.0 · **Beta** · One of the independent plugin
 | 🚫 Does not fit when | You need rule codes and check commands: they exist for languages (`q-code`, `q-lang`), not yet for frameworks. Rules of the language itself are in those two plugins as well. Incident handling on a live system is not part of the plugin |
 | ⌨️ Runs by itself when | Never. All 5 skills run only when you type the command, so they cost no context while unused |
 | 💾 Writes to | The plugin has no script and writes nothing itself. Claude edits project files at your request as usual |
-| 🔧 Needs | Claude Code. The tools of each framework (lint, tests, build, `terraform`, `kubectl`, an emulator) belong to the project; the plugin installs and downloads nothing |
+| 🔧 Needs | Claude Code. The tools of each framework (lint, tests, build, `terraform`, `kubectl`, an emulator) belong to the project; the plugin installs and downloads nothing. The five skills do not use the `q` command |
 
 ## ⌨️ What you type, what you get
 
@@ -51,9 +51,9 @@ A skill loses the beta label when every row of its checklist was run with a name
 
 ## 📦 Install, check, remove
 
-1. `/plugin marketplace add <bundle folder>` (the folder where the Q Kit zip was unpacked; from GitHub: `<owner>/<repo>`)
-2. `/plugin install q-stack@qkit` (the plugin is off by default)
-3. Open a new session.
+1. `/plugin marketplace add <bundle folder>` (the folder where the Q Kit zip was unpacked; from GitHub: `mquan1192/ai-skills`)
+2. `/plugin install q-stack@qkit`
+3. Look in `/plugin`: if the plugin is off, turn it on (`claude plugin enable q-stack@qkit`), then open a new session.
 
 ### ✅ Checks that were run
 
@@ -72,7 +72,7 @@ A skill loses the beta label when every row of its checklist was run with a name
 | Layer | Size | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 0 (all 5 skills set `disable-model-invocation: true`) | `q lab skill-lint plugins/q-stack` prints the description characters the model may call |
-| When typed (the whole `SKILL.md`) | 5,878 to 6,126 bytes per skill | `wc -c plugins/q-stack/skills/*/SKILL.md` |
+| When typed (the whole `SKILL.md`) | 5,711 to 6,028 bytes per skill | `wc -c plugins/q-stack/skills/*/SKILL.md` |
 | When the task needs a checklist | another 5,557 to 7,827 bytes per file | `wc -c plugins/q-stack/skills/*/references/*.md` |
 | Hook | No hook | |
 

@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-stack: quy tắc làm việc theo họ framework (beta)
 
-Phiên bản 4.0.0 · Apache License 2.0 · **Beta** · Một trong các gói độc lập của bộ Q Kit. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.0.0 · Apache License 2.0 · **Beta** · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
@@ -13,7 +13,7 @@ Phiên bản 4.0.0 · Apache License 2.0 · **Beta** · Một trong các gói đ
 | 🚫 Không hợp khi | Bạn cần mã rule và lệnh kiểm: chúng có cho ngôn ngữ (`q-code`, `q-lang`), chưa có cho framework. Quy tắc của riêng ngôn ngữ cũng nằm ở hai gói đó. Xử lý sự cố trên hệ thống đang chạy không thuộc gói |
 | ⌨️ Tự chạy khi | Không tự chạy. Cả 5 skill chỉ chạy khi bạn gõ lệnh, nên không tốn ngữ cảnh khi bạn không dùng |
 | 💾 Ghi vào đâu | Gói không có script và không tự ghi gì. Claude sửa file của dự án theo yêu cầu của bạn như bình thường |
-| 🔧 Cần gì | Claude Code. Công cụ của từng framework (lint, test, build, `terraform`, `kubectl`, emulator) là của dự án; gói không cài và không tải gì |
+| 🔧 Cần gì | Claude Code. Công cụ của từng framework (lint, test, build, `terraform`, `kubectl`, emulator) là của dự án; gói không cài và không tải gì. Năm skill không dùng lệnh `q` |
 
 ## ⌨️ Bạn gõ gì, nhận được gì
 
@@ -51,9 +51,9 @@ Một skill bỏ nhãn beta khi mọi dòng của bảng kiểm đã chạy bằ
 
 ## 📦 Cài, kiểm, gỡ
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén zip của bộ Q Kit; từ GitHub: `<owner>/<repo>`)
-2. `/plugin install q-stack@qkit` (gói không bật sẵn)
-3. Mở phiên mới.
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén zip của bộ Q Kit; từ GitHub: `mquan1192/ai-skills`)
+2. `/plugin install q-stack@qkit`
+3. Mở `/plugin`: nếu gói đang tắt thì bật (`claude plugin enable q-stack@qkit`), rồi mở phiên mới.
 
 ### ✅ Kiểm đã chạy
 
@@ -69,10 +69,10 @@ Một skill bỏ nhãn beta khi mọi dòng của bảng kiểm đã chạy bằ
 
 ## 📏 Chi phí ngữ cảnh
 
-| Lớp | Số ký tự | Cách đo lại |
+| Lớp | Độ lớn | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 0 (cả 5 skill đặt `disable-model-invocation: true`) | `q lab skill-lint plugins/q-stack` in số ký tự mô tả mà model được gọi |
-| Khi gõ lệnh (cả file `SKILL.md`) | từ 5.878 đến 6.126 byte mỗi skill | `wc -c plugins/q-stack/skills/*/SKILL.md` |
+| Khi gõ lệnh (cả file `SKILL.md`) | từ 5.711 đến 6.028 byte mỗi skill | `wc -c plugins/q-stack/skills/*/SKILL.md` |
 | Khi việc cần bảng kiểm | thêm từ 5.557 đến 7.827 byte mỗi file | `wc -c plugins/q-stack/skills/*/references/*.md` |
 | Hook | Không có hook | |
 

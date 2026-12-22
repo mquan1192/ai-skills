@@ -2,7 +2,7 @@
 
 # report: wording and section frame of reports, approval requests, project documents
 
-Plugin `q-write` · since version 3.0.1 · called by the model or typed by the user · works the same in `solo` and `team`
+Plugin `q-write` · since version 3.0.1 · called by the model or typed by the user · works the same in `solo` and `multi`
 
 ## 1. What the skill does, when to use it
 
@@ -20,7 +20,7 @@ assumptions behind an estimate, release notes, a migration guide, or a review of
 
 | Install | Call |
 |---|---|
-| Plugin (`/plugin install q-write@qkit`) | `/q-write:report report \| status \| approval \| incident \| qa \| change \| handover \| estimate \| release \| migration \| audit [file]` |
+| Plugin (`/plugin install q-write@qkit`) | `/q-write:report report \| status \| approval \| incident \| qa \| change \| handover \| estimate \| release \| migration \| audit [file] [--lang vi\|ja\|en]` |
 
 ## 2. How it works
 

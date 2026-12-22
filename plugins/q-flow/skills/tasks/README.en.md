@@ -75,7 +75,7 @@ A worker's steps: `task list --open` → read the brief and inputs → `task cla
 
 ## 5. Install
 
-Install the `q-core` plugin (it carries the `q` program) and `q-flow`, then set `mode: multi` in `.workflow/workflow.config.json` (the installer turns an old `team` into `multi`). No role folders or INBOX are needed. The tasks folder (`tasks.dir`) is created by the first `task new`. On a machine without `q` the skill can only read the state of the tasks, not claim or finish one.
+Install the `q-flow` plugin (`q-core`, which carries the `q` program, comes with it), then set `mode: multi` in `.workflow/workflow.config.json` (the installer turns an old `team` into `multi`). No role folders or INBOX are needed. The tasks folder (`tasks.dir`) is created by the first `task new`. On a machine without `q` the skill can only read the state of the tasks, not claim or finish one.
 
 ## 6. Configuration, limits, troubleshooting, tests
 

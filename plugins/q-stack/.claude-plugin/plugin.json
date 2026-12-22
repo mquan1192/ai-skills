@@ -14,8 +14,7 @@
     "backend",
     "mobile",
     "data",
-    "infra",
-    "platform"
+    "infra"
   ],
   "dependencies": ["q-core"]
 }

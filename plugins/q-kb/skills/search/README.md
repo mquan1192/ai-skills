@@ -65,7 +65,7 @@ Dạng câu trả lời: tóm tắt trước, mỗi ý một gạch đầu dòng
 
 ## 4. Điểm xử lý đáng chú ý
 
-- **Chỉ đọc, kiểm được**: `allowed-tools` chỉ liệt kê `Read`, `Grep`, `Glob` và các lệnh đọc của `q kb`. Đó là những công cụ chạy không cần hỏi; danh sách này không chặn công cụ khác, công cụ khác vẫn theo quy tắc quyền của phiên. Điều giữ skill ở chế độ chỉ đọc là lời văn của skill (không `Write`, `Edit`, không chạy `init`, `build`, `update`, `migrate`, `maintain`, `export`, `benchmark`, `semantic approve`) và test `test_search_is_read_only`, kiểm rằng danh sách có đúng tám lệnh này.
+- **Chỉ đọc**: `allowed-tools` chỉ liệt kê `Read`, `Grep`, `Glob` và các lệnh đọc của `q kb`. Đó là những công cụ chạy không cần hỏi; danh sách này không chặn công cụ khác, công cụ khác vẫn theo quy tắc quyền của phiên. Điều giữ skill ở chế độ chỉ đọc là lời văn của skill: không tạo, sửa, xóa file; không chạy lệnh `q kb` nào ngoài tám lệnh đọc này.
 - **Biến thể câu hỏi không bịa từ**: chỉ lấy từ câu hỏi và bảng thuật ngữ của KB; biến thể trùng bị bỏ; mỗi nguồn ghi rõ biến thể nào tìm ra.
 - **Bí mật**: giá trị giống mật khẩu, khóa hoặc token không bao giờ được nhắc lại trong câu trả lời; skill nêu trang và dòng, và nói phải gỡ nó khỏi KB.
 - **Không suy luận**: không ghép các sự thật thành kết luận mới, không tính giá trị, không dùng kiến thức chung. Suy luận không tránh được thì để riêng một dòng `Suy luận: …` (theo ngôn ngữ trả lời) kèm căn cứ.
@@ -83,7 +83,7 @@ Cần: Claude Code; lệnh `q` đi kèm gói `q-core`; `bash` cho hook (Windows:
 
 **Cài gói `q-kb`**:
 1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén của bộ Q Kit; từ GitHub: `mquan1192/ai-skills`)
-2. `/plugin install q-core@qkit` (gói này mang lệnh `q`), rồi `/plugin install q-kb@qkit`
+2. `/plugin install q-kb@qkit`; `q-core` (mang lệnh `q`) được cài kèm
 3. Mở phiên mới trong thư mục dự án, gõ `/q-kb:update <dự án>/<phần>` để tạo cấu hình và KB rỗng (lần đầu skill chạy thử lệnh cài và hỏi trước khi ghi).
 4. Kiểm: gõ `/q-kb:search KB có những phần nào?` (cài kiểu thư mục: `/kb-search`); câu trả lời kết thúc bằng dòng `🔎` (README của gói, mục "Kiểm đã chạy").
 
@@ -120,7 +120,7 @@ Cần: Claude Code; lệnh `q` đi kèm gói `q-core`; `bash` cho hook (Windows:
 |---|---|
 | "Chưa có KB trong thư mục này" | Chạy `/q-kb:update <dự án>/<phần>` |
 | Cảnh báo chỉ mục cũ ở mọi câu trả lời | Chạy `/q-kb:index update` (hoặc `kb-update` khi phát hành). Sau khi nâng cấp từ 3.x cần chạy một lần |
-| Không thấy dòng nhắc của hook | Hook chỉ in khi câu hỏi nhắc tên phạm vi / ID / từ khóa đã khai, và một lần mỗi phiên. Không tìm thấy `q` thì hook im lặng, skill vẫn dùng được |
+| Không thấy dòng nhắc của hook | Hook chỉ in khi câu hỏi nhắc tên phạm vi / ID / từ khóa đã khai, tối đa một dòng mỗi lượt (router `q-core`) hoặc một lần mỗi phiên (cài kiểu thư mục). Không tìm thấy `q` thì hook im lặng, skill vẫn dùng được |
 | Bị hỏi quyền khi tra ngoài skill | Chạy lại lệnh cài với `--allow` |
 
 ### Kiểm thử
