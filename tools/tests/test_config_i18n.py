@@ -96,7 +96,7 @@ def string_folders():
     """Every i18n/ folder in the repository (shared core, plugins, sample plugin), copies excluded."""
     out = []
     for base, dirs, _files in os.walk(helpers.ROOT):
-        dirs[:] = [d for d in dirs if d not in ("__pycache__", ".git", "lib")]
+        dirs[:] = [d for d in dirs if d not in ("__pycache__", ".git", "lib", "target")]
         if os.path.basename(base) == "i18n" and os.path.isfile(os.path.join(base, "vi.json")):
             out.append(base)
     return out

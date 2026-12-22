@@ -14,7 +14,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".git")
+IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".git", "target")     # target: cargo build output
 
 # (name, file, text, replacement, test file)
 MUTANTS = [

@@ -310,7 +310,7 @@ class Tools(unittest.TestCase):
     def test_no_review_codes_in_the_repository(self):
         found = []
         for folder, dirs, names in os.walk(helpers.ROOT):
-            dirs[:] = [d for d in dirs if d not in ("__pycache__", ".git")]
+            dirs[:] = [d for d in dirs if d not in ("__pycache__", ".git", "target")]
             for name in names:
                 if not name.endswith((".py", ".md", ".json", ".sh", ".txt", ".yml", ".yaml")):
                     continue
