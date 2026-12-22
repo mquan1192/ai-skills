@@ -8,19 +8,19 @@ A page of the Q Kit [README](../../README.en.md). New in 4.0.0. The English mode
 
 ## When to use it
 
-The runner `ma_run.py` sends **one** task of the `tasks` protocol (`.workflow/tasks/<ID>/`) to **one** Claude Managed Agents session (beta API). One task, one session; 4.0.0 does not use multi-agent orchestration. Use it when the approver agrees to pay for that task.
+The command `q flow ma-run` sends **one** task of the `tasks` protocol (`.workflow/tasks/<ID>/`) to **one** Claude Managed Agents session (beta API). One task, one session; 4.0.0 does not use multi-agent orchestration. Use it when the approver agrees to pay for that task.
 
-Command: `python .workflow/scripts/agents/ma_run.py <command> <ID>`. Result files go to `<paths.process_log>/agents/`.
+Command: `q flow ma-run <command> <ID>`. Result files go to `<paths.process_log>/agents/`.
 
 ## Steps
 
 | Step | Command | Network | Result |
 |---|---|---|---|
-| 1. Plan | `ma_run.py plan <ID>` | No | Reads `TASK.json`, picks the model tier, checks the SHA-256 of the inputs, prints the model, effort and the reason for the tier; writes `<ID>.plan.json`. The same input files give the same plan |
-| 2. Estimate the cost | `ma_run.py estimate <ID> [--hours H] [--turns N] [--output-per-turn T]` | No | Cost table: sessions, session hours, tokens per model, USD; writes `<ID>.estimate.json` with the SHA-256 of the plan |
+| 1. Plan | `q flow ma-run plan <ID>` | No | Reads `TASK.json`, picks the model tier, checks the SHA-256 of the inputs, prints the model, effort and the reason for the tier; writes `<ID>.plan.json`. The same input files give the same plan |
+| 2. Estimate the cost | `q flow ma-run estimate <ID> [--hours H] [--turns N] [--output-per-turn T]` | No | Cost table: sessions, session hours, tokens per model, USD; writes `<ID>.estimate.json` with the SHA-256 of the plan |
 | 3. Ask for approval | Send the cost table to the approver | No | Without approval, stop here |
 | 4. Set the key | The approver does it (below the table) | No | |
-| 5. Run | `ma_run.py run <ID> --approved-usd <approved amount>` | Yes | The session runs until it finishes, reaches the spending limit or runs out of time |
+| 5. Run | `q flow ma-run run <ID> --approved-usd <approved amount>` | Yes | The session runs until it finishes, reaches the spending limit or runs out of time |
 
 The estimate is an upper bound: every turn counts as reading the whole context again, with no cache discount. Default: 20 turns, 2,000 output tokens per turn. Example: the sample task `SAMPLE-1` (Opus 5.6, 1 hour) is estimated at 3.07 USD. The price table is in `.workflow/prices.json` (session fee 0.08 USD per hour; the batch discount does not apply).
 
@@ -28,7 +28,7 @@ The estimate is an upper bound: every turn counts as reading the whole context a
 
 - Put the API key in the environment variable named by `api.key_env` (default `ANTHROPIC_API_KEY`), in your own terminal.
 - Set `api.enabled` to `true` in `.workflow/workflow.config.json`.
-- Never paste the key into the chat, a file or the config. The script only checks whether the variable exists; it never prints or writes the value.
+- Never paste the key into the chat, a file or the config. `q` only checks whether the variable exists; it never prints or writes the value.
 
 ## When `run` refuses
 
@@ -42,7 +42,7 @@ The estimate is an upper bound: every turn counts as reading the whole context a
 ## Cost stops
 
 - The session is created with a spending limit equal to the approved amount (list prices). At the limit the platform stops new work.
-- After `api.max_session_hours` the script sends an interrupt.
+- After `api.max_session_hours` `ma-run` sends an interrupt.
 - Asynchronous tool calls are off in the agent template.
 - Every printed line and every written file passes a mask: the key value and strings shaped like keys become `[MASKED]`.
 
@@ -51,13 +51,13 @@ The estimate is an upper bound: every turn counts as reading the whole context a
 - `<ID>.run.json`: environment, agent and session IDs; status, stop reason, usage, the agent's messages.
 - Project files are not mounted in the session. The agent returns the file contents in its last message, each under a line `=== FILE <path>`. The holder of the task checks them, writes the files inside the `write_set`, then runs `task done`.
 - Exit code 3: the session needs a person (a tool call waits for approval, the spending limit was reached, or time ran out). Open the session in the Console to handle it.
-- The script deletes nothing. When the resources are no longer needed, the approver archives or deletes them in the Console.
+- `ma-run` deletes nothing. When the resources are no longer needed, the approver archives or deletes them in the Console.
 
 ## Project copies of the templates and what is not verified
 
-The installer copies the agent template to `.workflow/agents/agent.json` and the price table to `.workflow/prices.json`. Edit the project copies (`tier`, `effort`, `system`, tools; prices), never the ones in the package. `--agent` and `--prices` point to other files.
+The installer copies the agent template to `.workflow/agents/agent.json` and the price table to `.workflow/prices.json`. Edit the project copies (`tier`, `effort`, `system`, tools; prices), never the ones in the plugin. `--agent` and `--prices` point to other files.
 
 Not verified:
 
 - No real run has been made; every test uses a fake transport and makes no network call.
-- Before the first run, check `scripts/agents/api.json` (API version, beta header name) and the price table against the current documentation: the API is in beta.
+- Before the first run, check the endpoints and the beta version built into `q` (last checked on 2026-12-18) and the price table against the current documentation: the API is in beta.

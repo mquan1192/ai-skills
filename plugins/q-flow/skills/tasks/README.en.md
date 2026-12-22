@@ -91,4 +91,4 @@ Install the `q-core` plugin (it carries the `q` program) and `q-flow`, then set 
 
 - **Limits**: claiming by pushing a branch was tested with local clones, not yet from cloud sessions against real GitHub; the API part has made no real run.
 - **Troubleshooting**: exit code 1: read the printed line, it names the missing field or the reason; a lock left over 60 seconds is removed.
-- **Tests**: the tests of the `task` commands are in the `qflow` crate of the repository; `tests/test_skills.py` checks the wording of the skill.
+- **Tests**: the tests of the `task` commands are in the `qflow` crate of the repository.

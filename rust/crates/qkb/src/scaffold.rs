@@ -21,7 +21,7 @@ const FILES: &[(&str, &str)] = &[
 ];
 
 const SPEC: Spec = Spec::new(
-    "kb_scaffold.py",
+    "q kb scaffold",
     &[
         Opt::value("project").help("project name"),
         Opt::value("sub").help("part of the project (default main)"),

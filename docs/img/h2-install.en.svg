@@ -1,47 +1,39 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="703" height="676" viewBox="0 0 703 676" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="en">
-<title id="dt">Pick an install route</title>
-<desc id="dd">flow diagram: 7 nodes, 8 edges</desc>
-<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
-<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="518" height="654" viewBox="0 0 518 654" role="img" aria-labelledby="dt-9c71d4e3 dd-9c71d4e3" font-family="Segoe UI, Noto Sans, Helvetica Neue, Arial, Yu Gothic UI, Yu Gothic, Hiragino Sans, Noto Sans JP, Noto Sans CJK JP, IPAexGothic, IPAPGothic, IPAGothic, sans-serif" xml:lang="en">
+<title id="dt-9c71d4e3">Pick an install route</title>
+<desc id="dd-9c71d4e3">Flowchart: Install for whom? → /plugin marketplace add (my computer); /plugin marketplace add → /plugin install q-core@qkit; Install for whom? → q setup plan --target (one project); q setup plan --target → q setup apply --target; /plugin install q-core@qkit → New session, type /q-core:doctor; q setup apply --target → New session, type /q-core:doctor. Details: /plugin install q-core@qkit = then the plugins you want; q setup plan --target = dry run, writes nothing, prints a digest; q setup apply --target = --expect &lt;digest&gt;.</desc>
+<defs><marker id="ah-9c71d4e3" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao-9c71d4e3" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
 <rect width="100%" height="100%" fill="#FFFFFF"/>
 <text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">Pick an install route</text>
-<polyline points="292.1,145.2 292.1,193.2 130.6,193.2 130.6,255.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="130.6,303.2 130.6,425.7" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="409.1,107.2 453.8,107.2 453.8,241.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="453.8,317.2 453.8,365.2 338.9,365.2 338.9,413.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="597.8,279.2 617.8,279.2 617.8,365.2 568.5,365.2 568.5,413.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="130.6,488.7 130.6,525.2 321.9,525.2 321.9,581.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="338.9,501.2 338.9,541.2 345.9,541.2 345.9,581.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="568.5,501.2 568.5,557.2 369.9,557.2 369.9,581.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polygon points="292.1,69.2 409.1,107.2 292.1,145.2 175.1,107.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
-<text x="292.1" y="112.1" font-size="14" text-anchor="middle" fill="#1F2933">Plugins available?</text>
-<rect x="32.0" y="255.2" width="197.0" height="48.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
-<text x="130.5" y="284.1" font-size="14" text-anchor="middle" fill="#1F2933">/plugin marketplace add</text>
-<rect x="49.0" y="425.7" width="163.0" height="63.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
-<text x="130.5" y="452.3" font-size="14" text-anchor="middle" fill="#1F2933">/plugin install</text>
-<text x="130.5" y="471.9" font-size="14" text-anchor="middle" fill="#1F2933">&lt;plugin&gt;@qkit</text>
-<polygon points="453.8,241.2 597.8,279.2 453.8,317.2 309.8,279.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
-<text x="453.8" y="284.1" font-size="14" text-anchor="middle" fill="#1F2933">Python on the machine?</text>
-<rect x="268.0" y="413.2" width="142.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
-<text x="339.0" y="439.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">setup/install.py</text>
-<line x1="278.0" y1="448.8" x2="400.0" y2="448.8" stroke="#3B4A5A" stroke-width="0.8"/>
-<text x="286.0" y="466.4" font-size="13" text-anchor="start" fill="#1F2933">• dry run</text>
-<text x="286.0" y="484.6" font-size="13" text-anchor="start" fill="#1F2933">• then --apply</text>
-<rect x="466.0" y="413.2" width="205.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
-<text x="568.5" y="439.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">install-all.cmd (portable)</text>
-<line x1="476.0" y1="448.8" x2="661.0" y2="448.8" stroke="#3B4A5A" stroke-width="0.8"/>
-<text x="484.0" y="466.4" font-size="13" text-anchor="start" fill="#1F2933">• dry run</text>
-<text x="484.0" y="484.6" font-size="13" text-anchor="start" fill="#1F2933">• then --apply</text>
-<rect x="230.5" y="581.2" width="231.0" height="63.0" rx="31.5" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
-<text x="346.0" y="607.8" font-size="14" text-anchor="middle" fill="#1F2933">New session: type / find</text>
-<text x="346.0" y="627.4" font-size="14" text-anchor="middle" fill="#1F2933">skill</text>
-<rect x="298.1" y="158.8" width="30.2" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
-<text x="313.3" y="172.8" font-size="12" text-anchor="middle" fill="#1F2933">yes</text>
-<rect x="419.7" y="82.4" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
-<text x="431.4" y="96.4" font-size="12" text-anchor="middle" fill="#1F2933">no</text>
-<rect x="459.8" y="330.8" width="30.2" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
-<text x="474.9" y="344.8" font-size="12" text-anchor="middle" fill="#1F2933">yes</text>
-<rect x="623.8" y="311.8" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
-<text x="635.5" y="325.8" font-size="12" text-anchor="middle" fill="#1F2933">no</text>
+<polyline points="265.8,145.2 265.8,193.2 139.6,193.2 139.6,261.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-9c71d4e3)"/>
+<polyline points="139.6,309.2 139.6,409.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-9c71d4e3)"/>
+<polyline points="378.2,107.2 391.9,107.2 391.9,241.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-9c71d4e3)"/>
+<polyline points="391.9,329.2 391.9,409.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-9c71d4e3)"/>
+<polyline points="139.6,479.2 139.6,503.2 253.8,503.2 253.8,559.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-9c71d4e3)"/>
+<polyline points="391.9,479.2 391.9,535.2 277.8,535.2 277.8,559.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-9c71d4e3)"/>
+<polygon points="265.8,69.2 378.2,107.2 265.8,145.2 153.2,107.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="265.8" y="112.1" font-size="14" text-anchor="middle" fill="#1F2933">Install for whom?</text>
+<rect x="41.0" y="261.2" width="197.0" height="48.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="139.5" y="290.1" font-size="14" text-anchor="middle" fill="#1F2933">/plugin marketplace add</text>
+<rect x="32.0" y="409.2" width="215.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="139.5" y="436.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">/plugin install q-core@qkit</text>
+<line x1="42.0" y1="444.9" x2="237.0" y2="444.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="50.0" y="462.6" font-size="13" text-anchor="start" fill="#1F2933">• then the plugins you want</text>
+<rect x="298.0" y="241.2" width="188.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="392.0" y="267.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">q setup plan --target</text>
+<line x1="308.0" y1="276.8" x2="476.0" y2="276.8" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="316.0" y="294.4" font-size="13" text-anchor="start" fill="#1F2933">• dry run, writes nothing</text>
+<text x="316.0" y="312.6" font-size="13" text-anchor="start" fill="#1F2933">• prints a digest</text>
+<rect x="303.0" y="409.2" width="178.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="392.0" y="436.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">q setup apply --target</text>
+<line x1="313.0" y1="444.9" x2="471.0" y2="444.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="321.0" y="462.6" font-size="13" text-anchor="start" fill="#1F2933">• --expect &lt;digest&gt;</text>
+<rect x="169.8" y="559.2" width="192.0" height="63.0" rx="31.5" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="265.8" y="585.8" font-size="14" text-anchor="middle" fill="#1F2933">New session, type</text>
+<text x="265.8" y="605.4" font-size="14" text-anchor="middle" fill="#1F2933">/q-core:doctor</text>
+<rect x="271.8" y="158.8" width="84.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="314.0" y="172.8" font-size="12" text-anchor="middle" fill="#1F2933">my computer</text>
+<rect x="397.9" y="163.8" width="73.7" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="434.8" y="177.8" font-size="12" text-anchor="middle" fill="#1F2933">one project</text>
 </svg>

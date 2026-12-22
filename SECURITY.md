@@ -4,7 +4,7 @@ Tiếng Việt · [English](SECURITY.en.md)
 
 ## Phiên bản được hỗ trợ
 
-Mỗi plugin (`kb`, `flow`, `writing-style`, `design`) được hỗ trợ ở phiên bản MAJOR mới nhất, hiện là v2.x. Phiên bản v1 (các tên bắt đầu bằng `q-…`) không còn được hỗ trợ; hãy chuyển sang v2.
+Cả bộ được hỗ trợ ở phiên bản mới nhất, hiện là 4.0. macOS và Linux arm64 ở lại bản 3.1.0; bản này không còn được phát triển thêm. Bản cũ hơn: hãy nâng cấp ([UPGRADING.md](UPGRADING.md)).
 
 ## Cách báo cáo
 
@@ -15,9 +15,10 @@ Mỗi plugin (`kb`, `flow`, `writing-style`, `design`) được hỗ trợ ở p
 ## Những gì được coi là lỗ hổng
 
 - Script cài đặt hoặc hook chạy mã ngoài những gì tài liệu đã mô tả.
-- Hook hoặc script gửi dữ liệu qua mạng (các plugin không thực hiện cuộc gọi mạng nào).
+- Hook hoặc script dùng mạng ngoài các trường hợp nêu ở dưới.
 - Ghi file ra ngoài các vị trí tài liệu đã nêu.
 - Trình cài đặt ghi đè file mà người dùng đã chỉnh sửa.
+- Chạy một chương trình tải về có SHA-256 khác giá trị ghi trong gói.
 - Làm lộ từ khóa riêng tư qua log (bộ quét quyền riêng tư chỉ in `term#<n>`).
 - Bí mật bị commit vào repository.
 
@@ -25,10 +26,11 @@ Mỗi plugin (`kb`, `flow`, `writing-style`, `design`) được hỗ trợ ở p
 
 Phần này dành cho người rà soát:
 
-- Chỉ dùng thư viện chuẩn của Python, chạy với `python -I`.
-- Hook chạy qua một lớp bọc luôn thoát với mã 0 và chỉ in văn bản ngắn.
+- Một chương trình `q` viết bằng Rust; mã nguồn ở `rust/`, cả workspace cấm mã `unsafe`.
+- Mạng: `q-core` tải `q` từ GitHub Release của đúng phiên bản ở phiên đầu tiên (`QKIT_BOOT=off` thì không tải) và chỉ cài khi SHA-256 khớp; `q setup fetch` làm việc này khi bạn gọi; `q flow ma-run` chỉ gọi Claude API sau khi bạn bật.
+- Hook chỉ in văn bản ngắn, và lỗi trong hook không làm Claude Code dừng.
 - Trình cài đặt có chế độ chạy thử (dry run), bản sao lưu kèm SHA-256 và thao tác hoàn tác.
-- Không có dữ liệu nào được gửi qua mạng.
+- Không gửi gì về dự án của bạn đi đâu, trừ phần việc bạn giao cho `q flow ma-run`.
 
 ## Phản hồi
 

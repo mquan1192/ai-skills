@@ -43,7 +43,7 @@
    "id": "scan",
    "label": "Scan shortcut: lines",
    "items": [
-    "shortcuts.py"
+    "q code shortcuts"
    ]
   },
   {
@@ -97,5 +97,5 @@
    "style": "dashed"
   }
  ],
- "note": "Source: skills/change/SKILL.md. shortcuts.py exits 1 when a shortcut: has no reason."
+ "note": "Source: skills/change/SKILL.md. q code shortcuts exits 1 when a shortcut: has no reason."
 }

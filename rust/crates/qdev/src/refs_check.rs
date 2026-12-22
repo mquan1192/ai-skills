@@ -4,34 +4,27 @@
 //! Bash(...) entries of allowed-tools. Checked:
 //! - path: a path whose first folder exists in the skill or the plugin folder, a link target, or a path after a
 //!   placeholder (<skill dir>, ${CLAUDE_PLUGIN_ROOT}, …) names an existing file or folder. A path under an install
-//!   folder (.workflow/scripts/, .qkb/engine/, …) is looked up in the plugin folder it is copied from. A path of
+//!   folder (.qkb/engine/, …) is looked up in the plugin folder it is copied from. A path of
 //!   another skill of the plugin counts when that skill is named on the same line. Other paths are project files.
-//! - script command: "<script>.py <word>", when the script (or a package next to it) defines argparse sub-commands:
-//!   <word> is one of its string constants.
 //! - q command (new in Rust): "q <group> <command>" is in a command table of rust/crates/*/src/lib.rs of the checked
 //!   tree; without such tables it is not checked.
 
 use crate::repo_lib::{self, Report};
 use qlib::args::{self, Opt, Spec};
 use qlib::err::QErr;
-use qlib::pyscan::{self, Item};
 use qlib::re::{Re, StaticRe};
 use qlib::{re_static, text};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-/// Install folder in a project -> (plugin it comes from, folders of that plugin it is copied from).
-const INSTALLED: [(&str, &str, &[&str]); 10] = [
-    (".workflow/scripts/", "q-flow", &["scripts/"]),
-    (".workflow/hooks/lib/", "q-flow", &["lib/"]),
-    (".workflow/hooks/i18n/", "q-flow", &["i18n/"]),
-    (".workflow/hooks/", "q-flow", &["hooks/"]),
-    (".qkb/engine/scripts/", "q-kb", &["engine/scripts/", "scripts/"]),
-    (".qkb/engine/hooks/", "q-kb", &["hooks/"]),
-    (".qkb/engine/templates/", "q-kb", &["templates/"]),
-    (".qkb/engine/lib/", "q-kb", &["lib/"]),
-    (".qkb/engine/i18n/", "q-kb", &["i18n/"]),
-    (".qkb/engine/", "q-kb", &["engine/"]),
+/// Install folder in a project -> (plugin it comes from, folder of that plugin it is copied from). 4.0 copies no script
+/// and no hook: a path under the last three is an old one.
+const INSTALLED: [(&str, &str, &str); 5] = [
+    (".qkb/engine/references/", "q-kb", "engine/references/"),
+    (".qkb/engine/templates/", "q-kb", "templates/"),
+    (".qkb/engine/", "q-kb", "engine/"),
+    (".workflow/scripts/", "q-flow", "scripts/"),
+    (".workflow/hooks/", "q-flow", "hooks/"),
 ];
 const PLACEHOLDERS: [(&str, &str); 6] = [
     ("\"<skill dir>\"", "@SKILL"),
@@ -147,8 +140,6 @@ fn joined(base: &Path, parts: &[&str]) -> PathBuf {
 struct Plugins<'a> {
     root: &'a Path,
     folders: Vec<(String, PathBuf)>,
-    /// Sub-commands of each script already read; `None` = it defines none.
-    subs: BTreeMap<PathBuf, Option<BTreeSet<String>>>,
     /// Command words of `q`; empty = the tree has no command table.
     commands: BTreeSet<String>,
 }
@@ -169,11 +160,10 @@ impl Plugins<'_> {
         if let Some(rest) = tok.strip_prefix("@PLUGIN/") {
             return Some(joined(plugin, &[rest]));
         }
-        for (prefix, owner, sources) in INSTALLED {
+        for (prefix, owner, source) in INSTALLED {
             if let Some(rest) = tok.strip_prefix(prefix) {
                 let (_, base) = self.folders.iter().find(|(n, _)| n == owner)?;
-                let tried: Vec<PathBuf> = sources.iter().map(|src| joined(base, &[src, rest])).collect();
-                return tried.iter().find(|p| p.exists()).or_else(|| tried.first()).cloned();
+                return Some(joined(base, &[source, rest]));
             }
         }
         if link {
@@ -191,11 +181,6 @@ impl Plugins<'_> {
             }
         }
         in_plugin.then(|| joined(plugin, &[tok]))
-    }
-
-    /// Does the script (with the packages next to it) define sub-commands without `word` among its strings?
-    fn lacks_subcommand(&mut self, script: &Path, word: &str) -> bool {
-        self.subs.entry(script.to_path_buf()).or_insert_with(|| subcommands(script)).as_ref().is_some_and(|s| !s.contains(word))
     }
 
     /// `Some(words)` when "q <words>" is no command of the tables; `next` = the tokens after `q`.
@@ -230,29 +215,6 @@ fn q_commands(root: &Path) -> Result<BTreeSet<String>, QErr> {
     Ok(out)
 }
 
-/// String constants of the script and the packages next to it, when they define sub-commands.
-fn subcommands(script: &Path) -> Option<BTreeSet<String>> {
-    let folder = script.parent()?;
-    let mut files = vec![script.to_path_buf()];
-    for name in repo_lib::list_dir(folder) {
-        let pkg = folder.join(name);
-        if pkg.join("__init__.py").is_file() {
-            files.extend(repo_lib::list_dir(&pkg).iter().filter(|n| n.ends_with(".py")).map(|n| pkg.join(n)));
-        }
-    }
-    let (mut strings, mut defines) = (BTreeSet::new(), false);
-    for path in files {
-        let Ok(source) = repo_lib::read_text(&path) else { continue };
-        let Ok(items) = pyscan::scan(&source) else { continue };
-        defines = defines || source.contains("add_subparsers");
-        strings.extend(items.into_iter().filter_map(|i| match i {
-            Item::Str(s, _) | Item::Doc(s, _) => Some(s),
-            _ => None,
-        }));
-    }
-    defines.then_some(strings)
-}
-
 /// A skill-relative path of another skill of the plugin, named on the same line ("/flow-card" or "`flow-card`"):
 /// the path in that skill, when it exists there.
 fn other_skill(tok: &str, line: &str, others: &[(String, PathBuf)]) -> Result<Option<PathBuf>, QErr> {
@@ -268,7 +230,7 @@ fn other_skill(tok: &str, line: &str, others: &[(String, PathBuf)]) -> Result<Op
 }
 
 /// Check one SKILL.md; the number of references looked up.
-fn check_skill(rep: &mut Report, plugins: &mut Plugins<'_>, plugin: &Path, name: &str, skill: &Path) -> Result<usize, QErr> {
+fn check_skill(rep: &mut Report, plugins: &Plugins<'_>, plugin: &Path, name: &str, skill: &Path) -> Result<usize, QErr> {
     let word_form = re(&WORD)?;
     let path = skill.join("SKILL.md");
     let label = plugins.label(&path);
@@ -314,17 +276,6 @@ fn check_skill(rep: &mut Report, plugins: &mut Plugins<'_>, plugin: &Path, name:
                     kind.word(),
                     plugins.label(&target)
                 ));
-                continue;
-            }
-            let base = repo_lib::base_name(&target);
-            let Some(next) = rest.first().filter(|_| base.ends_with(".py")) else { continue };
-            let word = next.strip_suffix(":*").unwrap_or(next);
-            if word_form.is_match(word) && plugins.lacks_subcommand(&target, word) {
-                rep.error(format!(
-                    "{label}:{no}: command {base} {word}: the script has no sub-command {}; use one it defines \
-                     ({base} --help) or fix SKILL.md",
-                    text::repr(word)
-                ));
             }
         }
     }
@@ -334,12 +285,12 @@ fn check_skill(rep: &mut Report, plugins: &mut Plugins<'_>, plugin: &Path, name:
 fn run(root: &Path, quiet: bool) -> Result<i32, QErr> {
     let mut rep = Report::new("refs");
     let folders = repo_lib::plugin_dirs(root);
-    let mut plugins = Plugins { root, folders: folders.clone(), subs: BTreeMap::new(), commands: q_commands(root)? };
+    let plugins = Plugins { root, folders: folders.clone(), commands: q_commands(root)? };
     let (mut skills, mut refs) = (0, 0);
     for (_, plugin) in &folders {
         for (name, skill) in repo_lib::skill_dirs(plugin) {
             skills += 1;
-            refs += check_skill(&mut rep, &mut plugins, plugin, &name, &skill)?;
+            refs += check_skill(&mut rep, &plugins, plugin, &name, &skill)?;
         }
     }
     Ok(rep.finish(quiet, &format!("{refs} reference(s) in {skills} SKILL.md")))
@@ -364,7 +315,7 @@ mod tests {
     fn tokens_and_paths() {
         assert_eq!(tokens("(`a/b.md`), x=\"c d\"."), vec!["a/b.md", "x", "c", "d"]);
         assert_eq!(tokens(".workflow/x."), vec![".workflow/x"]);
-        for yes in ["a/b", "X.MD", "@SKILL/a.py"] {
+        for yes in ["a/b", "X.MD", "@SKILL/a.sh"] {
             assert!(is_path(yes), "{yes}");
         }
         for no in ["a", "--root", "docs/<card>/x.md", "a/*.md", "YYYY/x", "https://example.invalid/a"] {

@@ -41,5 +41,4 @@ có FAIL. Loại không có trong `--type` (năm loại dự án, `release`, `mi
 
 ## 4. Kiểm thử
 
-- `python -I -B tests/test_report.py`: frontmatter, file tham chiếu, quy tắc.
 - `cargo test --locked -p qwrite --test report_lint` (trong `rust/`): từng luật của lệnh.

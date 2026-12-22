@@ -4,7 +4,7 @@
 
 ## Supported versions
 
-Each plugin (`kb`, `flow`, `writing-style`, `design`) is supported at its latest MAJOR version, currently v2.x. Version v1 (names starting with `q-…`) is not supported; please move to v2.
+The whole set is supported at its latest version, currently 4.0. macOS and Linux arm64 stay on 3.1.0, which is not developed further. Older versions: please upgrade ([UPGRADING.en.md](UPGRADING.en.md)).
 
 ## How to report
 
@@ -15,9 +15,10 @@ Each plugin (`kb`, `flow`, `writing-style`, `design`) is supported at its latest
 ## What counts as a vulnerability
 
 - An install script or hook that runs code beyond what is documented.
-- A hook or script that sends data over the network (the plugins make no network calls).
+- A hook or script that uses the network beyond the cases listed below.
 - Writing outside the documented locations.
 - An installer that overwrites a file the user has edited.
+- Running a downloaded program whose SHA-256 differs from the one in the plugin.
 - Leaking private words through logs (the privacy scanner prints only `term#<n>`).
 - Secrets committed to the repository.
 
@@ -25,10 +26,11 @@ Each plugin (`kb`, `flow`, `writing-style`, `design`) is supported at its latest
 
 For reviewers:
 
-- Standard-library Python only, run with `python -I`.
-- Hooks run through a wrapper that always exits 0 and prints only short text.
+- One program, `q`, written in Rust; its source is in `rust/`, with `unsafe` code forbidden in the workspace.
+- Network: `q-core` downloads `q` from the GitHub Release of its own version at the first session (`QKIT_BOOT=off` stops this) and installs it only when the SHA-256 matches; `q setup fetch` does the same on request; `q flow ma-run` calls the Claude API only after you turn it on.
+- Hooks print only short text, and an error in a hook does not stop Claude Code.
 - Installers offer a dry run, a backup with SHA-256, and undo.
-- Nothing is sent over the network.
+- Nothing about your project is sent anywhere, except the task you give to `q flow ma-run`.
 
 ## Response
 

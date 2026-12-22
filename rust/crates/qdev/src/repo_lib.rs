@@ -33,7 +33,7 @@ pub fn no_git_vars() -> Vec<(String, Option<String>)> {
 }
 
 /// The repository root: `--root` when given, else the nearest folder at or above the current one that holds
-/// `.claude-plugin/marketplace.json` (Python: the parent of `tools/`), else the current folder.
+/// `.claude-plugin/marketplace.json`, else the current folder.
 pub fn repo_root(arg: Option<&str>) -> PathBuf {
     match arg {
         Some(a) if !a.is_empty() => qlib::fs::abspath(Path::new(a)),
@@ -126,7 +126,7 @@ pub enum Scalar {
     Bool(bool),
 }
 
-/// `(key, value)` in file order, and the body text. `Err` = the message of the Python function.
+/// `(key, value)` in file order, and the body text. `Err` = what is wrong with it.
 pub fn split_frontmatter(text: &str) -> Result<(Vec<(String, Scalar)>, String), String> {
     let lines: Vec<&str> = text.split('\n').collect();
     if lines.first().is_none_or(|l| l.trim() != "---") {

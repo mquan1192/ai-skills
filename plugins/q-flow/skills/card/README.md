@@ -161,5 +161,4 @@ nhạy cảm; `release` không tự chạy `scope-check`, nên test nằm ngoài
 | Review `OUTDATED` | File đổi sau khi đóng băng | Đóng vé bằng ghi chú `OUTDATED ...`, gate và đóng băng lại |
 | `ticket done` từ chối PASS | Thiếu `--report`, hoặc báo cáo đã dùng cho vé khác | Lưu câu trả lời của người review rồi đưa đường dẫn vào `--report` |
 
-**Kiểm thử:** lệnh card được kiểm bằng bài kiểm tra Rust của crate `qflow` trong kho mã. Chữ của skill và mẫu (chạy từ thư mục gói
-`plugins/q-flow/`): `python -I -B tests/test_skills.py`.
+**Kiểm thử:** lệnh card được kiểm bằng bài kiểm tra Rust của crate `qflow` trong kho mã.

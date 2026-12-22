@@ -23,7 +23,7 @@
     ]
   },
   "readme": {
-    "note": "README limits, checked by tools/readme_check.py. 'level' sets each check to \"warn\" or \"error\"; change a key to \"error\" once the root README and the plugin READMEs have been rewritten to the template. --strict (check.py --release) makes every check an error except skill_size. The summary and SVG limits are always warnings.",
+    "note": "README limits, checked by qdev readme-check. 'level' sets each check to \"warn\" or \"error\"; change a key to \"error\" once the root README and the plugin READMEs have been rewritten to the template. --strict (qdev check --release) makes every check an error except skill_size. The summary and SVG limits are always warnings.",
     "max_bytes": 12288,
     "max_bytes_files": ["README.md", "README.en.md", "plugins/*/README.md", "plugins/*/README.en.md"],
     "skill_max_bytes": 16384,

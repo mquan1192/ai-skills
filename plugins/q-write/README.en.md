@@ -78,7 +78,7 @@ flowchart TD
 
 1. `/plugin marketplace add <set folder>` (the unpacked Q Kit 4.0.0 folder; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-write@qkit`
-3. Open a new session. Where plugins cannot be used: the portable bundle copies each skill into `<project>/.claude/skills/` (no reminder line); an old skill keeps a redirect skill, for example `writing-style-check` → `/q-write-edit`.
+3. Open a new session. The plugin has no folder install.
 
 Update: `/plugin marketplace update qkit`. Each plugin is installed one way only.
 
@@ -87,7 +87,6 @@ Update: `/plugin marketplace update qkit`. Each plugin is installed one way only
 On 22/12/2026 (Linux):
 
 - In `rust/`: `cargo test --locked -p qwrite` → 200 tests pass (the eight check commands).
-- From the repo root: `python -I -B -m unittest discover -s plugins/q-write/tests -p "test_*.py"` → `Ran 267 tests` · `OK` (the text of the skills, and the Python scripts still kept for comparison).
 - [ ] To check yourself: open a new session; the skill list shows seven `q-write:*` skills; type `/q-write:edit audit` and paste one sentence; you see a list of faults with rule names and the original sentence is not changed.
 
 ### Remove
@@ -110,7 +109,7 @@ Full table: [docs/details.en.md](docs/details.en.md).
 
 | Layer | Characters | How to re-measure |
 |---|---|---|
-| Always loaded (skill descriptions) | 1,671 (`edit` 230, `digest` 217, `glossary` 244, `mail` 247, `present` 244, `report` 246, `translate` 243); `CLAUDE.md` block if added: 284 | `python -I -B tools/budget_check.py --plugin plugins/q-write` |
+| Always loaded (skill descriptions) | 1,671 (`edit` 230, `digest` 217, `glossary` 244, `mail` 247, `present` 244, `report` 246, `translate` 243); `CLAUDE.md` block if added: 284 | `qdev budget-check --plugin plugins/q-write` |
 | When called (`SKILL.md` body) | `edit` 14,735 bytes; `translate` 7,004; `report` 6,114; each other skill ≤ 5,791; plus the size of the references read | same |
 | Hook | None; the reminder line comes from the `q-core` router | `hooks/hooks.json` |
 
@@ -123,7 +122,7 @@ Full table: [docs/details.en.md](docs/details.en.md).
 
 ## ⚠️ Known limits
 
-- `edit` and `translate` exceed the `SKILL.md` size target (6,144 bytes): `budget_check.py` gives a warning, not an error.
+- `edit` and `translate` exceed the `SKILL.md` size target (6,144 bytes): `qdev budget-check` gives a warning, not an error.
 - `q write fact-check` compares only numbers, dates, times and IDs (not meaning; 三百, `5tr`, 正午 and 令和8/12/20 are not read); `q write pptx-check` cannot catch text overflowing a frame.
 - The thresholds of `q write mail-lint` (subject length, chat over 15 lines) are estimates, not measured on real mail.
 - Full list: [docs/details.en.md](docs/details.en.md).

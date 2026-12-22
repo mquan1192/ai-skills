@@ -6,42 +6,96 @@ This page tells you how to reach the newest version from the one you use now, so
 
 ## To 4.0.0
 
-You can upgrade straight to 4.0.0 from ai-skills 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0 and from Q Kit 3.0.1 and 3.1.0; a project with nothing installed gets a fresh install. Version 1, 2.0.x and 3.0.0 are refused (exit code 1, nothing written): move to 3.0.1 first, using the installer of version 3.0.1.
+Update the plugins and open a new session: that is all for most people who come from 3.0.1 or 3.1.0. Version 4.0.0 needs no Python. At the first session `q-core` downloads one program, `q`, checks its SHA-256 and does the work of all the old scripts.
 
-The 4.0.0 installer is one Python program, `tools/install/qkit_setup.py`, the same command on Windows and Linux (Python 3.8 or newer, standard library only, no network calls). The four PowerShell scripts of 3.1.0 (`upgrade.ps1`, `install-i3.ps1`, `rollback-i3.ps1`, `i3-lib.ps1`) are gone. Details of each command and each kind of install: `tools/install/README.md`.
+You can go straight to 4.0.0 from ai-skills 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0 and from Q Kit 3.0.1 and 3.1.0. Version 1, 2.0.x and 3.0.0 are refused (exit code 1, nothing written): move to 3.0.1 first, using the installer of version 3.0.1.
 
-The biggest change for `q-flow` users: the skills `team` and `lead` are replaced by one skill `tasks`, the mode `team` is renamed `multi`, and the settings move to schema 3. The installer converts the settings for you (section "Move the `q-flow` settings to schema 3"). If you only use `q-write` and `q-design`: the skill names do not change; run the installer and open a new session.
+### Which computers
+
+| Computer | 4.0.0 |
+|---|---|
+| Windows x64 | Yes. Git for Windows is needed for the commands inside the skills |
+| Linux x64, also WSL and cloud sessions | Yes |
+| macOS, Linux arm64 | No program. Stay on 3.1.0 (next section) |
+
+The first session needs `github.com` and `release-assets.githubusercontent.com`. Without network, or for the messages you may see: [`docs/guide/install.en.md`](docs/guide/install.en.md).
+
+### Stay on 3.1.0
+
+On macOS and Linux arm64, 4.0.0 installs, but its hooks stay silent and the commands of the skills do not run. Fix the marketplace to the tag of 3.1.0; 3.1.0 still needs Python.
+
+- Q Kit is not installed yet: `claude plugin marketplace add mquan1192/ai-skills#v3.1.0`, then install the plugins.
+- Q Kit is installed without a tag: in `~/.claude/settings.json`, under `extraKnownMarketplaces`, `qkit`, `source`, add `"ref": "v3.1.0"` next to `"repo"`. Then run the same `marketplace add` command. Do not remove the marketplace: that deletes the options and data of its plugins.
+
+A marketplace fixed to a tag stays there when you update.
 
 ### Before you start
 
-- Unzip `qkit-v4.0.0.zip` into a **new** folder; do not unzip over the folder of the old version.
 - Close every Claude Code session open in the project.
-- The project has a KB: run `qkb backup` first (the section "KB data during an upgrade" of 3.1.0 is still true).
-- You do not need your own backup: the installer saves every file before it writes, in `<project>/.qkit-backup/<stamp>/`, and adds the line `.qkit-backup/` to `.gitignore` when the project has `.git`. The backup may contain keys or tokens that sit in `settings.json`: do not share this folder.
+- The project has a KB: make a backup of the index with the old version first (`qkb backup`, section "KB data during an upgrade").
+- For the installer way: unzip `qkit-v4.0.0.zip` into a **new** folder; do not unzip over the folder of the old version. You do not need your own backup: the installer saves every file before it writes, in `<project>/.qkit-backup/<stamp>/`, and adds the line `.qkit-backup/` to `.gitignore` when the project has `.git`. The backup may contain keys or tokens that sit in `settings.json`: do not share this folder.
 
-### Steps
+### Which way
 
-Run in the Q Kit 4.0.0 folder. On Windows replace `python3` with `python` or `py -3`.
+| How Q Kit got there | Do |
+|---|---|
+| `/plugin` or `claude plugin install`, from the GitHub repository, 3.0.1 or 3.1.0 | "Installed with `claude plugin`" |
+| `/plugin` or `claude plugin install`, ai-skills 2.1.0 to 2.4.0 | "Installed with `claude plugin`", the part for 2.x |
+| The installer of 2.x or 3.x, or skill folders copied into the project | "Installed by the installer or by folder copy" |
 
-1. Dry run, nothing is written:
+### Installed with `claude plugin`
+
+From 3.0.1 or 3.1.0, on every system that 4.0.0 supports:
+
+1. `claude plugin marketplace update qkit`
+2. `claude plugin update q-core@qkit`, then the same for every other Q Kit plugin that you use.
+3. Open Claude Code again and type `/q-core:doctor`.
+
+From 2.x, on Windows, with PowerShell 7.2 or newer:
+
+1. Close Claude Code.
+2. Dry run in the Q Kit 4.0.0 folder: `pwsh -NoProfile -File tools\install\install-cli.ps1`. You must see `KET QUA: DRYRUN OK`.
+3. Upgrade: run the same command again with `-Apply`.
+
+Then, in each project that uses `q-flow`, move its settings to schema 3. Run this in the Q Kit 4.0.0 folder, after `sh plugins/q-core/boot/q-boot.sh`:
+
+```bash
+plugins/q-core/bin/q setup config --target <project>
+plugins/q-core/bin/q setup config --target <project> --apply
+```
+
+The first command only shows what would change.
+
+### Installed by the installer or by folder copy
+
+Run in the Q Kit 4.0.0 folder. On Windows without Git Bash, build the program with `powershell -NoProfile -ExecutionPolicy Bypass -File plugins\q-core\boot\q-boot.ps1`, then use `plugins\q-core\bin\q`.
+
+1. Get the program:
 
    ```bash
-   python3 tools/install/qkit_setup.py plan --target <project> --env local
+   sh plugins/q-core/boot/q-boot.sh
    ```
 
-   The last line looks like `qkit_setup: PLAN OK - <n> thay doi - <k> khoa bo - digest <12 characters> - log <file>`. The detail table (changed files, dropped settings keys) is in the log file.
-2. Upgrade, with the digest just printed:
+2. Dry run, nothing is written:
 
    ```bash
-   python3 tools/install/qkit_setup.py apply --target <project> --env local --expect <digest>
+   plugins/q-core/bin/q setup plan --target <project> --env local
    ```
 
-   If the disk or an argument differs from the `plan` run, the installer refuses (code 3) and writes nothing. On an error half-way the installer puts everything back and exits with 1.
-3. Open Claude Code in the project again and do the section "Check after the upgrade" below.
+   The last line looks like `qkit_setup: PLAN OK - <n> thay doi - <k> khoa bo - digest <12 characters> - log <file>`. The log file lists the changed files, the dropped settings keys, and the lines in your own files that still call an old script, each with its new command.
+3. Upgrade, with the digest just printed:
 
-**`--env local|cloud`** says whether the project runs on your own machine or in a cloud project; the value is written to `environment.kind` of `.workflow/workflow.config.json`. Without `--env`: if the settings already have a value it is kept; if not, the installer prints a question once (`CANH BAO QUESTION env: …`) and writes `local`. It does not ask again on later runs.
+   ```bash
+   plugins/q-core/bin/q setup apply --target <project> --env local --expect <digest>
+   ```
 
-**Two installs that overlap.** If the project has both copied skills / hooks and the enabled `q-core` plugin, every reminder is printed twice. `plan` prints `HAI CACH CAI TRUNG NHAU` and `apply` refuses until you add `--way plugin` (keep the plugin, remove the copied hook lines) or `--way folder` (keep the folder copy, turn off the duplicate plugin keys). On your own machine choose `plugin`; a cloud project chooses `folder`.
+   If the disk or an argument differs from the `plan` run, the installer refuses (code 3) and writes nothing. On an error half-way it puts everything back and exits with 1.
+4. Change by hand the lines that step 2 listed. The installer does not edit your own files.
+5. Open Claude Code in the project again and do the section "Check after the upgrade" below.
+
+**`--env local|cloud`** says whether the project runs on your own machine or in cloud sessions; the value is written to `environment.kind` of `.workflow/workflow.config.json`. `cloud` uses the folder copy: the Q Kit folder must be inside the project, only relative paths go into `settings.json`, and you commit the result. `--env cloud --way plugin` is refused.
+
+**Two installs that overlap.** If the project has both copied skills / hooks and the enabled `q-core` plugin, every reminder is printed twice. `plan` prints `HAI CACH CAI TRUNG NHAU` and `apply` refuses until you add `--way plugin` (keep the plugin, remove the copied hook lines) or `--way folder` (keep the folder copy, turn off the duplicate plugin keys). On your own machine choose `plugin`; a project for cloud sessions chooses `folder`.
 
 | Exit code | Meaning | What to do |
 |---|---|---|
@@ -51,28 +105,28 @@ Run in the Q Kit 4.0.0 folder. On Windows replace `python3` with `python` or `py
 | 3 | The disk changed after `plan` | Run `plan` again |
 | 5 | The way back does not match the SHA-256 of the earlier version | Keep the backup folder as it is and read `setup.log` inside it |
 
-### Installed with `claude plugin`
+All options: `tools/install/README.md`.
 
-Plugins installed with `claude plugin marketplace add` and `claude plugin install` are not upgraded by `qkit_setup.py` (it exits with 1 and points the way). On Windows:
+### Old commands and new commands
 
-1. Close Claude Code.
-2. Dry run (needs PowerShell 7.2 or newer): `pwsh -NoProfile -File tools\install\install-cli.ps1`. You must see `KET QUA: DRYRUN OK`.
-3. Upgrade: run the same command again with `-Apply`.
-4. Dry run of the move of the `q-flow` settings to schema 3: `python tools\install\qkit_setup.py config --target <project>`. This command also takes `--env`.
-5. Move the settings: run the same command again with `--apply`.
-6. Open Claude Code again and type `/q-core:doctor`.
+The scripts of 3.x are gone, also the copies in `.workflow/scripts/` and `.qkb/engine/`. Change your own scripts, CI files and notes.
 
-`install-cli.ps1` has not made a real run with 4.0.0 (section "Not verified").
+| 3.1.0 | 4.0.0 |
+|---|---|
+| `python .workflow/scripts/flow.py <command>` | `q flow <command>` |
+| `qkb <command>`, `python … qkb.py <command>` | `q kb <command>` |
+| `python … auto.py status`, `on`, `off` | `q auto status`, `on`, `off` |
+| `python … doctor.py --root .` | `q doctor --root .` |
+| `python setup/install.py` of `q-kb`, `q-flow`, `q-design` | `q setup plugin kb`, `flow`, `design` |
+| `python setup/migrate.py` | `q setup migrate` |
+| `tools\install\upgrade.ps1`, `install-i3.ps1`, `rollback-i3.ps1` | `q setup plan`, `apply`, `rollback` |
+| The portable package with Python inside | Not needed; see "Offline or behind a proxy" in [`docs/guide/install.en.md`](docs/guide/install.en.md) |
 
-### Folder install and cloud projects
-
-- `--env cloud` uses the folder copy: the Q Kit repository must be inside the project, and the marketplace `qkit` points to a relative path (for example `./qkit`); no absolute machine path goes into `settings.json`. `--env cloud --way plugin` is refused, because it is not verified whether the plugin's skills appear in a cloud session.
-- The installer calls `setup/install.py` of `q-kb`, `q-flow` (`--folder`) and `q-design`. `kb.config.json` gets `qkb_command` set to `python3` for an install on Linux or with `--env cloud`; on Windows it keeps the name of the runner it found.
-- ❓ Upgrading an existing folder copy (`.qkb`, `.workflow` from an older version): being fixed in the build (bug L-1: after `rollback --apply`, `.qkb/backup/<stamp>/` and `.workflow/backup/<stamp>/` are left over). This part will be written down when there is a result.
+Inside a Claude Code session `q` is found by itself. In your own terminal use the full path `<q-core folder>/bin/q`.
 
 ### Move the `q-flow` settings to schema 3
 
-If `.workflow/workflow.config.json` exists, the installer calls `plugins/q-flow/setup/install.py --migrate-only`: schema 1 → 2 (as in earlier versions), then 2 → 3. Dropped keys are written to the log with a shortened value (`dropped …`); the old values stay whole in the backup. Unknown keys are kept and reported as `WARN unknown key …`.
+If `.workflow/workflow.config.json` exists, the installer moves it: schema 1 → 2 (as in earlier versions), then 2 → 3. Dropped keys are written to the log with a shortened value; the old values stay whole in the backup. Unknown keys are kept and reported as `WARN unknown key …`.
 
 | Old key | In version | Schema 3 |
 |---|---|---|
@@ -97,7 +151,7 @@ New keys of schema 3 (default values): `schema` 3, `environment.kind` `local`, `
 Two things to know:
 
 - A value that already exists in the new place is kept; the old value goes to the dropped list.
-- `flow.py` 4.0.0 still reads schema 2 settings (it treats `team` as `multi`) and prints a `NOTE` line asking you to run the installer. This backward reading will be removed in the next MAJOR version.
+- `q flow` 4.0.0 still reads schema 2 settings (it treats `team` as `multi`). This backward reading will be removed in the next MAJOR version, so move the settings now.
 
 ### `team` and `lead` are replaced by `tasks`
 
@@ -105,72 +159,58 @@ Two things to know:
 |---|---|
 | `/q-flow:team`, `/q-flow:lead` (folder install: `flow-team`, `flow-lead`) | `/q-flow:tasks` (folder install: `flow-tasks`) |
 | `mode: team`, sessions split into the roles LEAD, DOCS, BUILD, REVIEW, OPS | `mode: multi`, sessions without roles; each task has a folder `.workflow/tasks/<ID>/` |
-| Work handed over by tickets and messages | `python .workflow/scripts/flow.py task new`, `claim`, `renew`, `note`, `done`, `release`, `stop`, `cancel`, `takeover`, `status`, `decide`, `tier` |
+| Work handed over by tickets and messages | `q flow task new`, `claim`, `renew`, `note`, `done`, `release`, `stop`, `cancel`, `takeover`, `status`, `decide`, `tier`, `archive` |
 
 - Each file of a task has exactly one writer: `TASK.json` (who creates the task), `CLAIM.json` (who takes it), `RESULT.json` (who holds the task), `STOP.json` (the stop order). Taking a task is atomic; if two tasks have overlapping file sets, the later one is refused. A task whose hold has expired can be taken again only with `takeover`.
-- **Autonomy level** `autonomy.level`: `standard` (default) lets a session work inside its `write_set` without asking; `cautious` asks before every write by a script. At both levels the session always stops and asks when the work cannot be undone, touches sensitive data, affects things outside its work area, or the plan has broken down. Check command: `python .workflow/scripts/flow.py autonomy level|write|command|merge|env` (exit code 0 `GO`, 1 `ASK`, 2 wrong argument; this command writes nothing).
-- **Decision table**: a session that finishes writes the choices it made itself (`CHOICE-n`) into `RESULT.json`. The coordinating session looks at them with `flow.py task decide <ID>`, then accepts or rejects with `flow.py task decide <ID> CHOICE-n accept|reject`.
-- The `card` flow (ticket, gate, freeze, release) does not change. In `multi` mode, LEAD, BUILD, REVIEW … are step labels of the card scripts, not roles of sessions.
-- The `--donewatch` hook (optional): schema 3 no longer has the name of a coordinating session, so the hook accepts only reports sent to the role `LEAD` ("→ LEAD"); a report sent to a session name (for example "→ Lead") is not recognised.
-- Folder install: the upgrade removes the skill folders `flow-team` and `flow-lead` like any package file that is not in the new version (with a backup; a file you changed is kept). Doctor reports the group `team-old` when something is left.
+- **Autonomy level** `autonomy.level`: `standard` (default) lets a session work inside its `write_set` without asking; `cautious` asks before every command that writes, every file change and every merge. At both levels the session always stops and asks when the work cannot be undone, touches sensitive data, affects things outside its work area, or the plan has broken down. Check command: `q flow autonomy level|write|command|merge|env` (exit code 0 `GO`, 1 `ASK`, 2 wrong argument; this command writes nothing).
+- **Decision table**: a session that finishes writes the choices it made itself (`CHOICE-n`) into `RESULT.json`. The coordinating session looks at them with `q flow task decide <ID>`, then accepts or rejects with `q flow task decide <ID> CHOICE-n accept|reject`.
+- The `card` flow (ticket, gate, freeze, release) does not change. In `multi` mode, LEAD, BUILD, REVIEW … are step labels of the card commands, not roles of sessions.
+- The `--donewatch` hook (optional): with schema 3 it accepts only reports sent to the role `LEAD` ("→ LEAD").
+- Folder install: the upgrade removes the skill folders `flow-team` and `flow-lead` (with a backup; a file you changed is kept). Doctor reports the group `team-old` when something is left.
 
 ### Other changes to know
 
-- **Fewer hook processes.** At session start only 2 processes remain (the `q-core` router and `kb_session.py`), instead of 8: the router reads the enabled plugins itself from `enabledPlugins` and the install record. `PostToolUse` runs only for `Skill`, `Read`, `Bash`, `PowerShell`, `Write`, `Edit`, `MultiEdit`, `NotebookEdit`. `PostToolUseFailure` also takes `PowerShell`. The folder installer does not write `kb_route.py` and `flow_context.py` while `q-core` is on. Details: [`docs/guide/auto.en.md`](docs/guide/auto.en.md).
-- **Reminder lines do not repeat** (K-7): after a file write the reminder is given once, not again on the next turn.
-- **The project's writing-style settings take effect** (K-9): the router reads `.writing-style/style.config.json` (`enabled`, `skill_name`, `prompt_reminder.*`, `file_reminder.*`). Reference table: [`docs/guide/auto.en.md`](docs/guide/auto.en.md), section "The project's writing-style settings".
-- **Go router `q.exe` 4.0.0**: Go 1.27.5 windows/amd64, 3,617,280 bytes, SHA-256 `ff48678178bbe3f9d54aac997d93b97089d995d4aeb4738bf619c7bbd4ad9ad4`. The `q.exe` of 3.1.0 is no longer accepted: if an old one is left, the router marks it `.bad` and Python answers instead (still correct, slower). Linux uses Python as in 3.1.0.
-- **`q-kb`**: running the installer again no longer deletes `.qkb/local/kb-manager.json` (K-1; new argument `--no-manager` to skip the marker). Multi-session mode copies `kb-update` only into the folder of the KB manager (K-4, argument `--manager-folder`) and only reminds that session to type `/kb-update` (K-5).
-- **The `q-flow` installer** also copies the model table `.workflow/models.json`, the price table `.workflow/prices.json` and the agent template `.workflow/agents/agent.json`. A user-edited copy is kept; the new one goes to `.workflow/pending/`. An old bug is fixed: before, the message said the new copy was in `pending/` but no file was written.
-- **`q-design:print`, `q-design:deck`** (L4): the new rule P08 measures overflowing text directly on the PDF; 5 scripts name the missing argument on both stdout and stderr. Limits: P08 measures the start point of each text run, so a run that starts inside and overflows the right edge is not seen; Edge does not write a fully hidden line into the PDF, so a clip box that fits exactly on a line boundary is not seen. The D20 check (measured on the HTML) is kept to make up for this.
-- **`q-review:design`, `q-review:doc`** (L2): the checklist gets an item "Checked against the source"; `check_report.py` reports R11 / DC11 when a wording error comes without a replacement sentence.
-- **Doctor** gets 9 more check groups (`team-old`, `schema`, `env`, `models`, `tasks`, `runtime`, `bash`, `mkt-path`, `qkb-cmd`); line D6 advises `qkit_setup.py plan --way plugin|folder`. Table: [`docs/guide/install.en.md`](docs/guide/install.en.md).
-- **New, optional**: run one task through the Managed Agents API (paid, you set the key yourself): [`docs/guide/api-managed-agents.en.md`](docs/guide/api-managed-agents.en.md). CI template and the commands `flow.py ci-check`, `flow.py repo-check`: [`docs/guide/ci.en.md`](docs/guide/ci.en.md).
-
-### Deliberate exceptions of 4.0.0
-
-- **`q-design` has 6 changed files** under `skills/`, although the plan promised that `skills/` of `q-write` and `q-design` stay unchanged: 5 check scripts (`print/scripts/report_check.py`, `html_to_pdf.py`, `svg_chart.py`, `deck/scripts/deck_check.py`, `deck_pdf.py`) and one P08 line in `print/references/quality-gates.md`. `SKILL.md` is unchanged. `skills/` of `q-write` stays the same byte for byte.
-- **The `PostToolUse` matcher has `Read`.** The first design had only write tools, shells and `Skill`. `Read` was added because the 10-step design chain uses a read to mark a step as done; the cost is one process per `Read`.
-- **Schema 3 accepts only the role `LEAD`** for the `--donewatch` hook (section above).
-- **`--env cloud --way plugin` is refused**: cloud uses only the folder copy until the plugin's skills are verified in a cloud session.
+- **Hooks**: only `q-core` registers hooks. The router reads the enabled plugins itself, has 12 items instead of 9, and gives each reminder once per write. It also reads the project's `.writing-style/style.config.json`. Details: [`docs/guide/auto.en.md`](docs/guide/auto.en.md).
+- **Go router**: `q.exe` of 3.1.0 and the variable `QKIT_ROUTER` are gone; `q` does this work on both systems.
+- **`q-design:chart`** reads CSV and writes SVG. It makes no Excel chart; save the sheet as CSV first.
+- **`q-kb`**: run `q kb update` once after the upgrade. The text format of the index changed, so `q kb status` says `STALE` (`text_format_old`) until then. The index keeps its schema; no full rebuild is needed. In multi mode `kb-update` is copied only into the folder of the KB manager (`--manager-folder`).
+- **The `q-flow` installer** also copies the model table `.workflow/models.json`, the price table `.workflow/prices.json` and the agent template `.workflow/agents/agent.json`. A copy you edited is kept; the new one goes to `.workflow/pending/`.
+- **Doctor** has new groups, among them `program`, `path`, `team-old`, `schema` and `mkt-path`; the groups about Python are gone. Table: [`docs/guide/install.en.md`](docs/guide/install.en.md).
+- **New, optional**: run one task through the Managed Agents API (paid, you set the key yourself): [`docs/guide/api-managed-agents.en.md`](docs/guide/api-managed-agents.en.md). CI template and the commands `q flow ci-check`, `q flow repo-check`: [`docs/guide/ci.en.md`](docs/guide/ci.en.md).
 
 ### Go back to the old version
 
 ```bash
-python3 tools/install/qkit_setup.py backups --target <project>
-python3 tools/install/qkit_setup.py rollback --target <project>
-python3 tools/install/qkit_setup.py rollback --target <project> --apply
+plugins/q-core/bin/q setup backups --target <project>
+plugins/q-core/bin/q setup rollback --target <project>
+plugins/q-core/bin/q setup rollback --target <project> --apply
 ```
 
-`backups` lists the stamps in `.qkit-backup/`. `rollback` without `--apply` only prints what it would do; the default is the newest install that has not been put back, and `--backup <stamp>` picks another one. `rollback --apply` puts back `settings.json`, the state files, `workflow.config.json` and the old skills `team` and `lead` byte for byte; the folder of the new version is moved into the backup, not deleted; `.workflow/tasks/` is kept in the backup. Then open Claude Code again.
+`backups` lists the stamps in `.qkit-backup/`. `rollback` without `--apply` only prints what it would do; the default is the newest install that has not been put back, and `--backup <stamp>` picks another one. `rollback --apply` puts back `settings.json`, the state files, `workflow.config.json` and the old skills and scripts byte for byte; what the new version created is moved into the backup, not deleted. Then open Claude Code again. 3.1.0 needs Python again.
 
-- Plugin install (`--env local`): tested from 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0, 3.0.1, 3.1.0 on Windows; the project returns byte for byte.
-- ❓ Folder install (`--env cloud`): bug L-1 (section "Folder install and cloud projects") is being fixed; the result will be written here.
-- Installed with `claude plugin`: `pwsh -NoProfile -File tools\install\install-cli.ps1 -Rollback -Apply`.
+- Installed with `claude plugin` from the repository: fix the marketplace to `v3.1.0` as in "Stay on 3.1.0", then install the plugins from it.
+- Upgraded with `install-cli.ps1`: `pwsh -NoProfile -File tools\install\install-cli.ps1 -Rollback -Apply`.
 
 ### Check after the upgrade
 
-- Type `/q-core:doctor`: no `FAIL` line. The `router` line says whether Go or Python answers.
-- ❓ After an upgrade by the plugin way, doctor may report `WARN models … .workflow/models.json not found` and, from 3.0.1 / 3.1.0, `WARN install …` / `WARN copies …` (scripts copied into `.qkb/`, `.workflow/` are still the old version). Bug L-2 is being fixed so that `apply` refreshes those files itself; the result will be written here.
+- Type `/q-core:doctor`: no `FAIL` line, and the line `program` says `OK`.
 - `.workflow/workflow.config.json` has `"schema": 3` and `"mode"` is `solo` or `multi`.
+- The project has a KB: `q kb status` says `STALE` at first; run `q kb update` once, then it must say `CURRENT`.
 - Type any prompt: each reminder line is printed once and starts with `[qkit]`.
 
 ### Not verified
 
-| Item | Status | If there is a problem |
-|---|---|---|
-| A cloud session can call a Haiku sub-agent (A-08) | Not verified | The tier selector still returns `haiku`; a cloud session runs that task with the model of the main session and writes `tier_used` different from `tier_wanted` to `.workflow/log/models.jsonl` |
-| The plugin's skills appear in a cloud session (A-11) | Not verified | Cloud uses the folder copy (`--env cloud`); `--way plugin` is refused |
-| Go on Linux is faster than Python | Not measured | 4.0.0 has no `q.exe` for Linux; Linux uses Python |
-| Running on Linux | The installer and tests have run only on Windows 10, Python 3.12 | The commands are the same on both systems; report an error with `setup.log` |
-| `install-cli.ps1` real run | Syntax check only | Use `-Rollback -Apply` |
-| The Managed Agents API runner real run | Offline tests only; `scripts/agents/api.json` must be checked against the documentation before the first run | [`docs/guide/api-managed-agents.en.md`](docs/guide/api-managed-agents.en.md) |
-| Ten claims about GitHub (G1–G10) | Not verified on a real repository | [`docs/guide/ci.en.md`](docs/guide/ci.en.md) |
-| Version 2.0.1 | No release to try | The installer refuses it like 2.0.0 |
+| Item | Status |
+|---|---|
+| Windows on arm64 | Gets the x64 program, which Windows emulates; not tried |
+| Plugins added through a claude.ai account in cloud sessions | Not tried with 4.0.0; tried is the setup script of the environment |
+| `install-cli.ps1` with 4.0.0 | Syntax check only; use `-Rollback -Apply` if there is a problem |
+| The Managed Agents API runner | Offline tests only: [`docs/guide/api-managed-agents.en.md`](docs/guide/api-managed-agents.en.md) |
+| Version 2.0.1 | No release to try; the installer refuses it like 2.0.0 |
 
 ## To 3.1.0 (old version)
 
-The route to 3.1.0 uses the PowerShell scripts that were removed in 4.0.0; to reach exactly 3.1.0, use `UPGRADING.en.md` inside the 3.1.0 zip. From 2.1.0–3.0.1, upgrade straight to 4.0.0 (the section above). The three parts below are still true for 4.0.0 and are kept here.
+The route to 3.1.0 uses the PowerShell scripts that were removed in 4.0.0; to reach exactly 3.1.0, use `UPGRADING.en.md` inside the 3.1.0 zip. From 2.1.0–3.0.1, upgrade straight to 4.0.0 (the section above). The three parts below are still true for 4.0.0 and are kept here. Every later section on this page is history: its commands belong to the package of that version, not to 4.0.0.
 
 ### Old and new names
 
@@ -205,25 +245,26 @@ A folder install keeps the 2.x skill folder names (`kb-search`, `flow-card`, `de
 
 ### KB data during an upgrade
 
-Upgrading to 3.1.0 or 4.0.0 from 2.1.0–2.4.0, 3.0.1 or 3.1.0 changes no KB page and no index schema (the schema is 2 in every version from 2.1.0; 4.0.0 changes only the installer and the hooks of `q-kb`, not the engine). You do not need `qkb migrate` or `qkb build`.
+Upgrading to 3.1.0 or 4.0.0 from 2.1.0–2.4.0, 3.0.1 or 3.1.0 changes no KB page and no index schema (the schema is 2 in every version from 2.1.0; 4.0.0 has a new engine, `q kb`, that reads the same index). You do not need `q kb migrate` or `q kb build`. For 4.0.0 you do need one `q kb update`, because the text format of the index changed.
 
 | Data | On upgrade or on the way back |
 |---|---|
 | Pages in `kb/`, `.qkb/config.json` | Unchanged |
 | `kb.config.json` | Upgrade: your values stay; a folder install may write the file again. Way back: if the upgrade wrote the file, it returns to the version before the upgrade, and a copy of your later changes is kept (see "Go back to the old version") |
 | Relation proposals, review decisions, history (in `.qkb/cache/index.sqlite3`) | Unchanged |
-| The rest of the index | Usable at once; can be rebuilt from the KB pages |
+| The rest of the index | Answers at once; 4.0.0 needs one `q kb update`; can be rebuilt from the KB pages |
 | `.qkb/backups/`, `.qkb/proposals/` | Unchanged |
 
-1. Before the upgrade, back up the index: `qkb backup`. The copy is in `.qkb/backups/`. Proposals and review decisions exist only in the index, so do not delete `index.sqlite3`.
+1. Before the upgrade, back up the index with the old version: `qkb backup` (from 4.0.0 on: `q kb backup`). The copy is in `.qkb/backups/`. Proposals and review decisions exist only in the index, so do not delete `index.sqlite3`.
 2. Upgrade as in the section "To 4.0.0".
-3. Run `qkb status`: it must say `CURRENT` if it said `CURRENT` before the upgrade.
+3. If the KB pages are in Vietnamese and `languages.kb_content` in `.qkb/config.json` is `en`, change it to `mixed`, because `en` turns off ranking by diacritics.
+4. Run `q kb update` once. Before it `q kb status` says `STALE` with `text_format_old`; after it, it must say `CURRENT`.
 
 **Back to the old version:** the KB pages and the index stay, including proposals with a confidence; the old version just does not show the confidence. If you added the key `page_frontmatter` to `.qkb/config.json`, remove it before you go back: 3.0.1 refuses unknown keys and stops with an error.
 
-**Very old index (engine 2.0.0):** `qkb` stops and asks for `qkb migrate`. It makes a backup, keeps proposals, review decisions and history, and rebuilds the rest. If it breaks half-way, the old index is put back.
+**Very old index (engine 2.0.0):** `q kb` stops and asks for `migrate`: run `q kb migrate`. It makes a backup, keeps proposals, review decisions and history, and rebuilds the rest. If it breaks half-way, the old index is put back.
 
-**Uninstall:** `setup/install.py --uninstall` removes only the plugin's own files. KB pages, both settings files, the index and the backups stay.
+**Uninstall of a folder install:** `q setup plugin kb --target <project> --uninstall` (dry run; add `--apply`) removes only the plugin's own files. KB pages, both settings files, the index and the backups stay.
 
 ### Breaking changes
 

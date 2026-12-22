@@ -40,5 +40,4 @@ so sánh, lẫn です・ます với である, chat tiếng Nhật quá nhiề
 
 ## 4. Kiểm thử
 
-- `python -I -B tests/test_mail.py`: frontmatter, file tham chiếu, quy tắc.
 - `cargo test --locked -p qwrite --test mail_lint` (trong `rust/`): từng luật của lệnh.

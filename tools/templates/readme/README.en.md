@@ -13,7 +13,7 @@ Version [x.y.z] · Apache License 2.0 · One of the independent plugins of this 
 | Not for | [the task most easily confused, and the plugin to use instead] |
 | Runs by itself when | [hook or skill called by the model; none: "Never runs by itself"] |
 | Writes to | [folders, files the plugin writes; read-only: "Writes nothing"] |
-| Needs | Claude Code, Python 3.8 or later [, other] |
+| Needs | Claude Code, the `q` command (plugin `q-core`) [, other] |
 
 ## ⌨️ What you type, what you get
 

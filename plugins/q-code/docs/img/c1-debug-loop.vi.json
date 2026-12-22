@@ -48,12 +48,12 @@
    "id": "clean",
    "label": "Xóa log tạm",
    "items": [
-    "log_tags.py quét [DBG-…]"
+    "q code log-tags quét [DBG-…]"
    ]
   },
   {
    "id": "zero",
-   "label": "log_tags.py thoát 0?",
+   "label": "q code log-tags thoát 0?",
    "shape": "decision"
   },
   {

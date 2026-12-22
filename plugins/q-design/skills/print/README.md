@@ -117,7 +117,6 @@ Không có khóa cấu hình riêng. Có thể đặt biến môi trường `REP
 | `svg-chart` dừng ở một dòng CSV | Ô trống, không phải số, hoặc có dấu phân cách hàng nghìn; sửa ô, hoặc dùng `--allow-gaps` / `--decimal-comma` |
 
 ### Kiểm thử
-Từ gốc repo:
-- `python -B plugins/q-design/tests/test_report.py`: cấu trúc skill, token khớp với `web`, các quy tắc kiểm, biểu đồ, xuất PDF khi có trình duyệt (đặt `REPORT_SKIP_BROWSER=1` để bỏ qua có chủ đích).
-- `python tools/check.py`: mọi bước kiểm của repo.
-- Câu thử kích hoạt: `plugins/q-design/evals/print.triggers.json`, `plugins/q-design/tests/report_triggers.json`.
+- `cargo test --locked -p qdesign` (trong `rust/`): test của các lệnh thiết kế, gồm kiểm báo cáo, biểu đồ, xuất PDF.
+- `qdev check`: mọi bước kiểm của repo.
+- Câu thử kích hoạt: `plugins/q-design/evals/print.triggers.json`.

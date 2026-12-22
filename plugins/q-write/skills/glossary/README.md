@@ -37,5 +37,4 @@ thuật ngữ không. Ví dụ (từ `evals/glossary.triggers.json`):
 
 ## 4. Kiểm thử
 
-- `python -I -B tests/test_glossary.py`: frontmatter, file tham chiếu, quy tắc.
 - `cargo test --locked -p qwrite --test glossary_check` (trong `rust/`): từng luật của lệnh.

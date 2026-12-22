@@ -2,7 +2,7 @@
 name: rust
 on:
   push:
-    paths: ["rust/**", "shared/rules/**", "plugins/q-core/boot/**", ".github/workflows/rust.yml"]
+    paths: ["rust/**", "shared/**", "plugins/**", "docs/maintainers/COMMON-RULES.md", "tools/**", ".github/workflows/rust.yml"]
 permissions:
   contents: read
 concurrency:

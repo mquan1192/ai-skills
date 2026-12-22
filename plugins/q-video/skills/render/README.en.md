@@ -29,7 +29,4 @@ Plugin `q-video` · since version 3.1.0 · runs only when the user types the com
 
 ## 4. Tests
 
-These files test the earlier Python version of the commands.
-
-- `python -I -B tests/test_render.py`: no real browser needed (paths are faked); one quick smoke test renders 1 second when Edge or Chrome and ffmpeg exist and is skipped otherwise.
-- `python -I -B tests/red_proof_render_plan.py`: mutants of the script, the exit-code-3 path included.
+- `cargo test --locked -p qopt render_plan` (in `rust/`): the tests of the command.

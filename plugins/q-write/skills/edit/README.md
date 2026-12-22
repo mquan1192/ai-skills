@@ -111,13 +111,10 @@ Khối `CLAUDE.md` tùy chọn (một dòng trỏ tới skill): `templates/CLAUD
 
 **Chuyển từ bản 1.** `writing-style-bundle` thành gói `writing-style`; skill `q-writing-style` thành `writing-style`; hook
 `stylewatch.py` thành `style_remind.py`; khối `CLAUDE.md` đổi dấu `writing-style-bundle` thành `qkit:writing-style`
-(`setup/rename-map.json`). `style-guide.md` tách thành `style-guide-principles.md`, `style-guide-vi.md`,
-`style-guide-ja-en.md`, `style-guide-general.md`. Chạy `python setup/migrate.py --target <dự án>` (chạy thử, không ghi),
-rồi `--apply`: vì gói không có `setup/install.py`, bước này gỡ file cũ và bạn cài plugin trong Claude Code. Tên skill cũ
-còn gọi được qua skill chuyển hướng tới 3.0.0. File cấu hình bản 1 được đọc nguyên; giá trị `skill_name` cũ
-(`q-writing-style`, `q-doc-edit`) được thay bằng `writing-style`.
-
-**Cài bằng gói portable hoặc chép thư mục**: xem `docs/guide/install.md` của bộ (trên GitHub). Cách chép không có dòng nhắc.
+(`shared/rename-map.json`). `style-guide.md` tách thành `style-guide-principles.md`, `style-guide-vi.md`,
+`style-guide-ja-en.md`, `style-guide-general.md`. Bản 1 không lên thẳng 4.0 được: lên 3.0.1 trước, bằng bộ cài của bản
+3.0.1 (`UPGRADING.md` của bộ). Gói không có cài bằng thư mục: bạn cài plugin trong Claude Code. File cấu hình bản 1 được
+đọc nguyên; giá trị `skill_name` cũ (`q-writing-style`, `q-doc-edit`) được thay bằng `writing-style`.
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử
 
@@ -156,7 +153,6 @@ trong `evals/` chỉ chạy khi có Claude Code.
 
 ```bash
 cargo test --locked -p qwrite                       # trong rust/: ba lệnh trên và năm lệnh còn lại của gói
-python -I -B tests/test_writing_style_files.py      # trong plugins/q-write/: file tham chiếu, bảng, liên kết
 ```
 
 Ngày 22/12/2026 (Linux): `qwrite` 200 test đạt, trong đó `fact_check` 33, `lint_text` 23, `pptx_check` 30.

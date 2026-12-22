@@ -5,6 +5,7 @@
 pub mod budget_check;
 pub mod build_manifest;
 pub mod check;
+pub mod docs_check;
 pub mod eol_check;
 pub mod evals;
 pub mod frontmatter_check;
@@ -30,6 +31,7 @@ pub const TABLE: &[(&str, Entry)] = &[
     ("budget-check", budget_check::main),
     ("build-manifest", build_manifest::main),
     ("check", check::main),
+    ("docs-check", docs_check::main),
     ("eol-check", eol_check::main),
     ("evals blind", evals::blind_eval::main),
     ("evals preload-measure", evals::preload_measure::main),
@@ -55,6 +57,7 @@ pub const COMMANDS: &[(&str, &str)] = &[
     ("budget-check", "budget_check"),
     ("build-manifest", "build_manifest"),
     ("check", "check"),
+    ("docs-check", "docs_check"),
     ("eol-check", "eol_check"),
     ("evals blind", "evals::blind_eval"),
     ("evals preload-measure", "evals::preload_measure"),

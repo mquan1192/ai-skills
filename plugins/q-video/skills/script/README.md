@@ -29,7 +29,4 @@ Gói `q-video` · có từ phiên bản 3.1.0 · chỉ chạy khi người dùng
 
 ## 4. Kiểm thử
 
-Các file này kiểm bản Python trước đây của các lệnh.
-
-- `python -I -B tests/test_script.py`: checker và cấu trúc cả gói.
-- `python -I -B tests/red_proof_storyboard_check.py`: các bản đột biến của script, mỗi bản phải làm test FAIL.
+- `cargo test --locked -p qopt storyboard_check` (trong `rust/`): test của lệnh.

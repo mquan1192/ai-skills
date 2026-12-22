@@ -91,7 +91,7 @@ Needs: Claude Code; the `q` command, which comes with the `q-core` plugin; `bash
 
 **With the other plugins**: only `q-core` is needed, for the `q` command. With `q-write`: point that plugin's `glossary` key at a term table in `kb/` so both plugins share the terms.
 
-**From version 1**: the old skill name → `kb-search` (table in `setup/rename-map.json`). Version 1 cannot go straight to 4.0: upgrade to 3.0.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
+**From version 1**: the old skill name → `kb-search` (table in `shared/rename-map.json`). Version 1 cannot go straight to 4.0: upgrade to 3.0.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
 
 ## 6. Configuration, limits, troubleshooting, tests
 
@@ -125,4 +125,4 @@ Needs: Claude Code; the `q` command, which comes with the `q-core` plugin; `bash
 
 ### Tests
 
-`tests/test_skills.py` checks the skill text and `allowed-tools`; `cargo test -p qkb` in `rust/` checks the lookup engine. Prompts for a manual activation check: `evals/search.triggers.json`. Output cases for `claude plugin eval`: `evals/search-cited-answer/`, `evals/search-not-in-kb/`, `evals/search-replaced-decision/`. Live Claude Code checks: `tests/smoke/smoke.json` (case `KB-S`).
+`cargo test -p qkb` in `rust/` checks the lookup engine. Prompts for a manual activation check: `evals/search.triggers.json`. Output cases for `claude plugin eval`: `evals/search-cited-answer/`, `evals/search-not-in-kb/`, `evals/search-replaced-decision/`. Live Claude Code checks: `tests/smoke/smoke.json` (case `KB-S`).
