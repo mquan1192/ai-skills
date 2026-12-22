@@ -1,0 +1,110 @@
+# Builds the two programs of a Release the way they ship and tries them like a user. Uses no third-party action.
+#
+# build      every push that can change the program: build, SHA-256, private paths, install / upgrade / rollback.
+# published  a pushed tag v*: installs from the public address on both systems and compares the SHA-256.
+#
+# A commit message with [release-candidate] adds two slow things to `build`: ffmpeg on Windows for the q-video
+# part, and the program itself in the log (docs/maintainers/RELEASING.md says how to take it out).
+name: release
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+    paths: ["rust/**", "shared/rules/**", "plugins/q-core/boot/**", "tools/release/**", ".github/workflows/release.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: never
+defaults:
+  run:
+    shell: bash
+jobs:
+  build:
+    if: github.ref_type == 'branch'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            file: q-linux-x64
+            row: linux-x64/q
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            file: q-windows-x64.exe
+            row: q.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - name: Get the source and the tag v3.1.0
+        run: |
+          git -c core.autocrlf=false clone --quiet --filter=blob:none --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          git -c core.autocrlf=false checkout --quiet "$GITHUB_SHA"
+          git fetch --quiet origin tag v3.1.0 --no-tags
+      - name: Rust 1.100.1
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --target ${{ matrix.target }}
+          rustup default 1.100.1
+      - name: musl tools and ffmpeg
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools ffmpeg
+      - name: ffmpeg on Windows
+        if: runner.os == 'Windows' && contains(github.event.head_commit.message, '[release-candidate]')
+        run: choco install ffmpeg --no-progress --yes
+      - name: Build
+        run: bash tools/release/build.sh "$RUNNER_TEMP/programs"
+      - name: SHA-256 against boot/SHA256SUMS
+        run: |
+          have=$(sha256sum <"$RUNNER_TEMP/programs/${{ matrix.file }}" | cut -d ' ' -f 1)
+          want=$(sed -n 's|^\([0-9a-f]*\)  ${{ matrix.row }}$|\1|p' plugins/q-core/boot/SHA256SUMS)
+          if [ -z "$want" ]; then echo "boot/SHA256SUMS has no line for ${{ matrix.row }} yet; this build is $have"
+          elif [ "$want" = "$have" ]; then echo "same bytes as boot/SHA256SUMS: $have"
+          else echo "::warning::this build is $have, boot/SHA256SUMS says $want. Build again before the Release if rust/ changed."; fi
+      - name: Private paths in the program
+        run: |
+          : >"$RUNNER_TEMP/no-terms.txt"
+          export AI_SKILLS_TERMS="$RUNNER_TEMP/no-terms.txt"
+          cargo run --release --locked --manifest-path rust/Cargo.toml -p qdev -- scan-terms --binary "$RUNNER_TEMP/programs/${{ matrix.file }}"
+      - name: Install, upgrade, roll back
+        env:
+          QKIT_E2E_NO_SANDBOX: "1"
+        run: bash tools/release/e2e.sh "$RUNNER_TEMP/programs" </dev/null
+      - name: The program as text
+        if: contains(github.event.head_commit.message, '[release-candidate]')
+        run: |
+          echo "BEGIN ${{ matrix.file }}.gz"
+          gzip -9 -n -c "$RUNNER_TEMP/programs/${{ matrix.file }}" | base64 -w 4000
+          echo "END ${{ matrix.file }}.gz"
+  published:
+    if: github.ref_type == 'tag'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - name: Get the tag
+        run: |
+          git -c core.autocrlf=false clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+      - name: Install both programs from the public address
+        run: |
+          # The tag can be a little older than the Release: wait up to ten minutes for the files.
+          for target in linux-x64 windows-x64; do
+            for try in $(seq 1 20); do
+              if sh plugins/q-core/boot/q-boot.sh --target "$target"; then break; fi
+              if [ "$try" = 20 ]; then exit 1; fi
+              sleep 30
+            done
+          done
+          plugins/q-core/bin/q version
+      - name: Install with Windows PowerShell
+        if: runner.os == 'Windows'
+        run: |
+          rm -rf plugins/q-core/bin
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File plugins/q-core/boot/q-boot.ps1
+          plugins/q-core/bin/q.exe version
