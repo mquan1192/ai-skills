@@ -72,8 +72,9 @@ class Tmp(unittest.TestCase):
 class StructureTests(unittest.TestCase):
     def test_frontmatter(self):
         text = read(os.path.join(SKILL, "SKILL.md"))
-        match = re.match(r'^---\nname: ([a-z0-9-]+)\ndescription: "(.*)"\nargument-hint: "(.*)"\n---\n', text)
+        match = re.match(r'^---\nname: ([a-z0-9-]+)\ndescription: "(.*)"\nargument-hint: "(.*)"\nallowed-tools: (.*)\n---\n', text)
         self.assertIsNotNone(match, "frontmatter shape")
+        self.assertEqual(match.group(4), "Bash(q design report-check *)", "only the read-only command")
         self.assertEqual(match.group(1), "print")
         parts = match.group(2).split(" | ")
         self.assertEqual(len(parts), 3, "Vietnamese | English | Japanese keywords")
@@ -146,6 +147,19 @@ class TokenTests(unittest.TestCase):
             if name == "report.html":
                 self.assertIn("margin: %s %s %s %s" % (page["margin-top"], page["margin-right"], page["margin-bottom"],
                                                       page["margin-left"]), css)
+
+    def test_language_font_rules_leave_code_and_charts_alone(self):
+        """:lang() without a tag matches every element: a font there overrides code and the font attribute of an inlined SVG."""
+        for path in (os.path.join(TEMPLATES, "report.html"), os.path.join(TEMPLATES, "one-page.html"),
+                     os.path.join(PLUGIN, "skills", "deck", "templates", "deck.html")):
+            css = re.sub(r"/\*.*?\*/", "", read(path).split("<style>")[1].split("</style>")[0], flags=re.S)
+            for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+                if "font-family" in body:
+                    for selector in selectors.split(","):
+                        self.assertNotRegex(selector.strip(), r"^(\*|:lang\()", path)
+            self.assertIn('[lang|="ja"], body:lang(ja) { font-family: var(--font-ja); }', css, path)
+            self.assertRegex(css, r"pre, code, kbd, samp, pre\[lang\], code\[lang\] \{ font-family: [^;]*mono[^;]*, var\(--font-ja\);")
+            self.assertRegex(css, r"figure svg, figure img \{[^}]*max-width: 100%", path)
 
     def test_print_contrast_with_the_web_gate(self):
         colour = self.tokens["color"]

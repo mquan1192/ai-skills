@@ -2,7 +2,7 @@
 
 # kb-request: send a KB update request to the KB manager
 
-A skill of the `kb` plugin, version 2.1.0. Paths in this README are relative to the plugin folder (`plugins/q-kb/`) unless they are said to be in the project.
+A skill of the `q-kb` plugin, version 4.0.0. Paths in this README are relative to the plugin folder (`plugins/q-kb/`) unless they are said to be in the project.
 
 ## 1. What it does, when to use it
 
@@ -76,7 +76,7 @@ Source label of each content line (when `source_labels` is `true`, the default):
 |---|---|---|
 | Claude Code tools | `Read`, `Glob` (pre-approved); `Write` is **not** pre-approved: Claude Code asks you before the file is saved | `SKILL.md` (`allowed-tools`); `tests/test_skills.py` (`test_request_write_is_not_pre_approved`) |
 | Template, policy | `templates/request.md`, `templates/kb-policy.default.md` (copied by the installer into `.qkb/engine/templates/`) | `templates/` |
-| Scripts | No script and no engine command is run | `SKILL.md` |
+| Commands | No `q` command is run | `SKILL.md` |
 
 ## 4. Notable processing and design points
 
@@ -86,27 +86,25 @@ Source label of each content line (when `source_labels` is `true`, the default):
 - **Sourced facts only**: only what you said or the skill verified. On the manager's side a line without a label goes back to the sender, and each `[CODE]` ref is re-read before it is written to the KB (`skills/update/references/add.md`, `team.md`).
 - **No name clash**: the request folder is listed before naming; the name holds the date and time to the minute.
 - **Request life cycle** (`skills/update/references/team.md`): `open` → `in-progress` → `done` or `rejected`; type `improvement`: `open`, `chosen`, `rejected`, `parked`. On publish the manager sets `Status: done` and `Result: <version> + files`.
-- **Related hook**: at session start `kb_session.py` counts open requests (`Status: open` or `in-progress`) and reminds the manager to run `/q-kb:update`; on other machines the reminder points to `/q-kb:request` (folder install: `/kb-request`) (`hooks/kb_session.py`).
+- **Related hook**: at session start `q hook kb-session` counts open requests (`Status: open` or `in-progress`) and reminds the manager to run `/q-kb:update`; on other machines the reminder points to `/q-kb:request` (folder install: `/kb-request`).
 
 ## 5. Install
 
-Needs: Claude Code. This skill needs no Python; the engine and hooks of the `kb` plugin need Python 3.10+ with SQLite FTS5 and `bash`.
+Needs: Claude Code. This skill runs no command; the other skills and the hooks of `q-kb` need the `q` command (from `q-core`) and `bash`.
 
-**The `kb` plugin alone, in team mode**:
-1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v3.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
-2. `/plugin install q-kb@qkit`
-3. Write team mode into the project: from the downloaded plugin, `python setup/install.py --target <project> --init-data --mode team` (dry run), add `--apply`.
-4. The KB manager runs on their machine: `python setup/install.py --target <project> --init-data --mode team --manager --apply`. The marker `.qkb/local/kb-manager.json` stays on that machine and is not shared. `--manager` without `--mode team` stops the installer (exit 2).
+**The `q-kb` plugin in team mode**:
+1. `/plugin marketplace add <bundle folder>` (the unzipped Q Kit bundle; from GitHub: `mquan1192/ai-skills`)
+2. `/plugin install q-core@qkit` (it brings the `q` command), then `/plugin install q-kb@qkit`
+3. Write team mode into the project: ask Claude to run `q setup plugin kb --target . --init-data --mode team` in the project folder (dry run), then with `--apply`.
+4. The KB manager runs on their machine: `q setup plugin kb --target . --init-data --mode team --manager --apply`. The marker `.qkb/local/kb-manager.json` stays on that machine and is not shared. `--manager` without `--mode team` stops the setup (exit 2).
 
-The combination `--mode team --manager --init-data` is covered by `tests/test_install.py`; with `--init-data` the installer copies no skill into `.claude/skills/`, because the plugin already provides it.
+With `--init-data` no skill is copied into `.claude/skills/`, because the plugin already provides it.
 
-**Folder install**: `python setup/install.py --target <project> --mode team` (dry run), add `--apply`. In `solo` mode the installer does not copy this skill.
+**Folder install**: `<kit folder>/plugins/q-core/bin/q setup plugin kb --target <project> --mode team` (dry run), add `--apply`. In `solo` mode this skill is not copied.
 
-**With the other plugins**: no other plugin is needed.
+**With the other plugins**: this skill needs no other plugin.
 
-**Portable package (Windows x64)**: `qkit-v3.1.0-portable.zip`; `install-all.cmd --target <project> q-kb --mode team` (dry run), add `--apply`.
-
-**From version 1**: the old skill name → `kb-request` (table in `setup/rename-map.json`); the redirect skill under the old name is placed only when the project is in team mode (`setup/rename-map.json`: `only_mode: team`). Automatic move: `python setup/migrate.py --target <project>` (dry run), add `--apply`; undo with `--rollback <stamp>`. The old labels `[U]`, `[C]`, `[D]`, `[I]` are still read by the manager as the new ones.
+**From version 1**: the old skill name → `kb-request` (table in `setup/rename-map.json`). The old labels `[U]`, `[C]`, `[D]`, `[I]` are still read by the manager as the new ones. Version 1 cannot go straight to 4.0: upgrade to 3.0.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
 
 ## 6. Configuration, limits, troubleshooting, tests
 
@@ -130,11 +128,11 @@ The combination `--mode team --manager --init-data` is covered by `tests/test_in
 
 | Symptom | What to do |
 |---|---|
-| The skill says "use `/q-kb:update`" and stops | `mode` is `solo`. Reinstall with `--mode team` if the team has a KB manager |
+| The skill says "use `/q-kb:update`" and stops | `mode` is `solo`. Run the setup again with `--mode team` if the team has a KB manager |
 | No `/kb-request` after a folder install | The installer copies this skill only in team mode |
 | The request was not written | A policy finding (credentials, personal data); remove that part and send again |
 | The manager returned a content line | The line has no source label, or a `[CODE]` ref does not match the current file |
 
 ### Tests
 
-From `plugins/q-kb/`: `python -I -B tests/run_tests.py --quick` (includes `tests/test_skills.py`: manual-only, `Write` not pre-approved; `tests/test_install.py`: the skill is copied by mode). Activation prompts: `evals/request.triggers.json`.
+`tests/test_skills.py` checks that the skill is manual-only and that `Write` is not pre-approved; `cargo test -p qsetup` in `rust/` checks that the skill is copied by mode. Activation prompts: `evals/request.triggers.json`.

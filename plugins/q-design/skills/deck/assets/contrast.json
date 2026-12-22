@@ -1,0 +1,19 @@
+{
+  "name": "deck.html",
+  "scope": "The colour pairs of the slide template; text on pictures and colours written outside :root are not covered",
+  "modes": {
+    "deck": {"text": "#17232c", "muted": "#50606b", "paper": "#ffffff", "support": "#e6eef2", "dominant": "#1f3a4d", "accent": "#c56f1a", "on-dark": "#ffffff", "on-dark-muted": "#c9d6de"}
+  },
+  "checks": [
+    {"id": "text-paper", "foreground": "text", "background": "paper", "minimum": 4.5},
+    {"id": "muted-paper", "foreground": "muted", "background": "paper", "minimum": 4.5},
+    {"id": "text-support", "foreground": "text", "background": "support", "minimum": 4.5},
+    {"id": "muted-support", "foreground": "muted", "background": "support", "minimum": 4.5},
+    {"id": "on-dark-dominant", "foreground": "on-dark", "background": "dominant", "minimum": 4.5},
+    {"id": "on-dark-muted-dominant", "foreground": "on-dark-muted", "background": "dominant", "minimum": 4.5},
+    {"id": "on-dark-accent-large", "foreground": "on-dark", "background": "accent", "minimum": 3},
+    {"id": "accent-paper-large", "foreground": "accent", "background": "paper", "minimum": 3},
+    {"id": "accent-dominant-large", "foreground": "accent", "background": "dominant", "minimum": 3},
+    {"id": "dominant-support-large", "foreground": "dominant", "background": "support", "minimum": 3}
+  ]
+}

@@ -27,6 +27,18 @@ A table when the reader looks up exact values or compares many values across two
 - Negative values with a minus sign (or parentheses in finance), not with colour alone.
 - Missing value: an explicit mark ("–" or "n/a") explained in a note, never a zero.
 
+## Large units and dates
+
+| | Vietnamese | Japanese | English |
+|---|---|---|---|
+| Number | `1.234.567,8` | `1,234,567.8` | `1,234,567.8` |
+| Large units | nghìn (10³), triệu (10⁶), tỷ (10⁹) | 万 (10⁴), 億 (10⁸) | thousand, million, billion |
+| Date in text | 22/12/2026 | 2026年12月22日 | 22 December 2026 (UK), December 22, 2026 (US) |
+
+- One 億 is 100 million, not a billion: 10億 = 1 tỷ = 1 billion.
+- Never relabel a 千円 (thousand yen) or 百万円 (million yen) column as 万円 without converting the values.
+- One large unit per table or chart, named in the header or in `--unit`. Convert in a copy of the data file and note it (`values ÷ 1,000,000`). Axis labels have at most 4 digits.
+
 ## HTML pattern
 
 ```html
@@ -39,4 +51,4 @@ A table when the reader looks up exact values or compares many values across two
 <p class="source">Source: …</p>
 ```
 
-`report_check.py` checks rules 1, 2, 3 (caption present), 5 and 9 (H04, H05, H07, H11, H14); the others need a reader.
+`q design report-check` checks rules 1, 2, 3 (caption present), 5 and 9 (H04, H05, H07, H11, H14); the others need a reader.

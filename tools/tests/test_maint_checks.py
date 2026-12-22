@@ -178,7 +178,11 @@ class Refs(unittest.TestCase):
     def test_red_allowed_tools_subcommand_fails(self):
         root = copy_repo(self)
         skill = os.path.join(root, "plugins", "q-kb", "skills", "search", "SKILL.md")
-        replace_in(skill, "qkb.py status *", "qkb.py stats *")
+        script = "Bash(python -E -s -B .qkb/engine/scripts/qkb.py %s *)"    # the skill itself names no script any more
+        replace_in(skill, "Bash(q kb status *)", script % "status")
+        code, out = run_tool("refs_check.py", "--root", root)
+        self.assertEqual(code, 0, out)
+        replace_in(skill, script % "status", script % "stats")
         code, out = run_tool("refs_check.py", "--root", root)
         self.assertEqual(code, 1, out)
         self.assertIn("command qkb.py stats", out)

@@ -13,13 +13,16 @@ Write the answer in the user's language. Keep file names, IDs and quoted terms a
 
 ## Findings table
 
+Labels: **Fact** (a source says it; cited) · **Inference** (derived; name the facts it rests on) · **Assumption** (no source shows it) · **Recommendation** (your advice).
+
 | # | Finding | Label | Source (file: place) |
 |---|---|---|---|
 | 1 | The retention period is 24 months | Fact | `policy/retention.md`: section 3.2 |
 | 2 | The 2025 copy of the policy may be out of date | Inference | from #1 and the file date |
+| 3 | The archive team follows the same period | Assumption | no file shows it |
 
 - Place: a section heading, a page number, `Sheet!Cell`, or a line number; whichever lets a reader find it in under a minute.
-- One finding per row. A row with the label Fact always has a source; a row without one is an Inference or is dropped.
+- One finding per row. A row with the label Fact always has a source; an Inference names the rows it rests on; an Assumption says that no file shows it.
 - Quote at most one short sentence per finding, in quotation marks.
 
 ## Conflict block

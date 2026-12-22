@@ -30,7 +30,8 @@ def files(folder, suffixes=None):
 class StructureTests(unittest.TestCase):
     def test_frontmatter_name_and_parts(self):
         text = read(os.path.join(SKILL, "SKILL.md"))
-        match = re.match(r'^---\nname: ([a-z0-9-]+)\ndescription: "(.*)"\nargument-hint: "(.*)"\n---\n', text)
+        match = re.match(r'^---\nname: ([a-z0-9-]+)\ndescription: "(.*)"\nargument-hint: "(.*)"\n'
+                         r'allowed-tools: Bash\(q design ui-lint \*\)\n---\n', text)
         self.assertIsNotNone(match, "frontmatter shape")
         self.assertEqual(match.group(1), "web")
         parts = match.group(2).split(" | ")
@@ -59,20 +60,28 @@ class StructureTests(unittest.TestCase):
         for path in files(PLUGIN, (".json",)):
             json.loads(read(path))
 
-    def test_script_commands_run_from_any_folder(self):
+    def test_commands_run_from_any_folder(self):
+        # the skill calls the q command, which needs no path; no Python script is named in its text
         for path in files(SKILL, (".md",)):
-            text = read(path)
-            self.assertNotRegex(text, r"python3? scripts/|py -3 scripts/", os.path.relpath(path, SKILL))
+            self.assertNotRegex(read(path), r"scripts/\w+\.py|(?<!test_)(ui_lint|contrast_gate|render_check)\.py|py -3 ",
+                                os.path.relpath(path, SKILL))
         body = read(os.path.join(SKILL, "SKILL.md"))
-        for name in ("ui_lint.py", "contrast_gate.py"):
-            self.assertIn('python "<skill dir>/scripts/%s"' % name, body)
+        for name in ("ui-lint", "contrast-gate", "render-check"):
+            self.assertIn("q design %s " % name, body)
 
-    def test_no_unreplaced_skill_dir_variable(self):
-        # the skill does not rely on a variable that a Claude Code session may leave unreplaced
+    def test_skill_dir_variable_only_in_skill_md(self):
+        # Claude Code replaces ${CLAUDE_SKILL_DIR} in SKILL.md only; a reference file would show it unreplaced
         for path in files(PLUGIN, TEXT):
             rel = os.path.relpath(path, PLUGIN).replace(os.sep, "/")
-            if rel != "tests/test_skill_structure.py":
-                self.assertNotIn("CLAUDE_SKILL_DIR", read(path), rel)
+            if rel == "tests/test_skill_structure.py":
+                continue
+            text = read(path)
+            if not re.fullmatch(r"skills/[a-z-]+/SKILL\.md", rel):
+                self.assertNotIn("CLAUDE_SKILL_DIR", text, rel)
+            elif "CLAUDE_SKILL_DIR" in text:
+                self.assertEqual(text.count("CLAUDE_SKILL_DIR"), text.count("${CLAUDE_SKILL_DIR}/"), rel)
+            if rel.startswith("skills/"):
+                self.assertNotIn("<skill dir>", text, rel)
 
     def test_old_names_are_gone(self):
         # q-webdesign / Q-WebDesign / webdesign-skill-bundle live only in the rename table and the changelog

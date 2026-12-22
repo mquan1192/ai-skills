@@ -1,7 +1,7 @@
 # UI audit workflow
 
 ## Establish evidence
-Read project instructions and current design tokens. Capture the requested routes at the same content/viewport/theme. Inventory repeated component variants and actual states. Find the semantic role before comparing color literals. When browser access is absent, label static findings and give a reproducible browser check. If `scripts/ui_lint.py` is present, run it on the relevant CSS/HTML as a first static pass; treat its hits as leads to confirm, not as findings.
+Read project instructions and current design tokens. Capture the requested routes at the same content/viewport/theme. Inventory repeated component variants and actual states. Find the semantic role before comparing color literals. When browser access is absent, label static findings and give a reproducible browser check. Run `q design ui-lint` on the relevant CSS / HTML / JSX as a first static pass; treat its hits as leads to confirm, not as findings.
 
 ## Find and prioritize
 P1: blocks a task, loses focus/data, unreadable text, hidden primary action or unreachable mobile navigation. P2: repeated inconsistency causing scanning/action errors, overflow, theme-specific control failures or distracting motion. P3: isolated polish. Confirm frequency and user impact rather than counting CSS declarations. Use [anti-patterns](anti-patterns.md) (including the product-swap test) and [design rules](design-rules.md) as checklists and cite their IDs.

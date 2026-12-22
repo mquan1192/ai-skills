@@ -51,7 +51,7 @@ Other guardrails (kept from 1.1.0): avoid blur on every cell or on ancestors of 
 4. At least one real mid-range Android and one real iPhone. Emulation does not replace them.
 5. 120 Hz screens: durations in ms stay the same, but the frame budget drops from 16.7 ms to 8.3 ms.
 
-A smooth headless recording does not prove low-end mobile performance. Static lint (`scripts/ui_lint.py`, when present) finds risky declarations; it does not measure performance.
+A smooth headless recording does not prove low-end mobile performance. Static lint (`q design ui-lint`) finds risky declarations; it does not measure performance.
 
 ## 5. Landing pages (page type `landing`, PROPOSED)
 

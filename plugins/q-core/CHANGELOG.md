@@ -4,13 +4,22 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ## [4.0.0] - 2026-12-18
 
+### Added
+- The program `q` (Rust) replaces the Python scripts of the whole kit. `boot/q-boot` downloads it at session start from the GitHub release and runs it only when its SHA-256 matches; `--from <URL|folder>` installs it from another place. Later sessions download nothing.
+- Commands: `q core help|status|setup`, `q doctor`, `q auto status|on|off`, `q setup`.
+- Reminder items `plugin-hint` (10), `lang-rules` (11) and `skill-hint` (12): name the plugin or the language and stack skill that fits the edited file.
+- `setup`: the commands are `claude plugin install … --scope project`, run one by one after your yes; a cloud branch; how to remove the kit and what data stays.
+- `doctor`: rows for the program (`program`, `path`), Git Bash (`bash`), old names and settings (`team-old`, `schema`, `env`, `models`, `tasks`, `mkt-path`, `qkb-cmd`).
+
 ### Changed
+- **[BREAKING]** Windows x64 and Linux x64 only; macOS and Linux arm64 stay on 3.1.0. Python is not needed any more. Windows needs Git for Windows.
+- **[BREAKING]** The Go router `q.exe` of 3.x and its switches (`QKIT_ROUTER`, `go/bin/q.exe.off`) are gone.
+- `help`: a question about a task gets at most five fitting skills; the full list comes on request.
+- The four skills run their read-only commands without a permission prompt, and say what to check by hand when `q` is missing.
+- Router: reads the enabled plugins from the settings files (user, project, local; the nearest scope decides) and the folder install records; stays silent for turns you did not type and in sub-agents.
+- Reminders 6 (`writing-file`) and 7 (`code-check`) come once per write or edit, no repeat in the next turn.
+- The router reads `.writing-style/style.config.json` of the project (`enabled`, `skill_name`, `prompt_reminder.*`, `file_reminder.*`); a missing or broken file keeps the defaults. Key table: `docs/guide/auto.md` at the repository root.
 - Bundle version 4.0.0.
-- Router: reads the enabled plugins from `enabledPlugins` (user, project, local; the nearest scope decides) and the folder install records; session start runs 2 processes instead of 8. `PostToolUse` matcher `Skill|Read|Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit`; `PostToolUseFailure` adds `PowerShell`. `Read` is in the matcher because the design chain marks steps by reads.
-- **K-7**: reminders 6 (`writing-file`) and 7 (`code-check`) come once per write or edit, no repeat in the next turn. A `pending` key left by 3.1.0 is cleared.
-- **K-9**: the router reads `.writing-style/style.config.json` of the project (`enabled`, `skill_name`, `prompt_reminder.*`, `file_reminder.*`); a missing or broken file keeps the 3.1.0 behaviour. Key table: `docs/guide/auto.md` at the repository root.
-- **[BREAKING]** Go router `q.exe` built again with these changes: Go 1.27.5 windows/amd64, 3,617,280 bytes, SHA-256 `ff48678178bbe3f9d54aac997d93b97089d995d4aeb4738bf619c7bbd4ad9ad4`. The 3.1.0 `q.exe` is no longer accepted (marked `.bad`, Python answers).
-- `doctor`: 9 new groups (`team-old`, `schema`, `env`, `models`, `tasks`, `runtime`, `bash`, `mkt-path`, `qkb-cmd`), WARN only. D6 (K-6): one line for all folder-install reminder scripts, names the folder install version, advises `qkit_setup.py plan --way plugin|folder`.
 
 ## [3.1.0] - 2026-12-16
 

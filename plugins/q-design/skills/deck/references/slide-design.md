@@ -16,7 +16,7 @@ How a 16:9 deck from `templates/deck.html` should look. Read before the first de
 - One message per slide, written as the title: "Option B costs less and keeps the date", not "Options".
 - Common order: the main message first, a short summary of the sections, the sections, then the decision or next steps.
 - Short decks drop the agenda and the closing summary; long decks add a section slide (`data-kind="section"`) between topics.
-- Live talk: about 1–2.5 minutes per slide (`deck_check.py --minutes`); few words, visual slides. Pre-read: more text is fine, the deck must carry the story alone.
+- Live talk: about 1–2.5 minutes per slide (`q design deck-check --minutes`); few words, visual slides. Pre-read: more text is fine, the deck must carry the story alone.
 - Build toward what the deck is for: a decision, agreement, a status, or a discussion.
 
 ## 2. Palette
@@ -24,9 +24,10 @@ How a 16:9 deck from `templates/deck.html` should look. Read before the first de
 - Pick colours for the topic, not a default blue. If the same colours would suit any other deck, choose again.
 - One dominant colour carries 60–70 % of the visual weight, one support tone, one sharp accent. Set them in `:root` (`--c-dominant`, `--c-support`, `--c-accent`).
 - Dark title, section and closing slides with light content slides (the "sandwich", class `dark`), or dark throughout.
-- One motif repeated on every slide; the template uses a number in a filled circle (`.mark`).
+- One motif repeated on every slide; the template uses a filled circle (`.mark`). It holds a number in `steps` only, where the order matters; in `points` it is an empty dot. Numbers on things without an order read as filler.
+- `.accent` is for shapes and large text only (24 px, or 18.7 px bold): it passes 3:1, not 4.5:1.
 - White or the user's brand background; no cream or beige default.
-- Contrast: body text at least 4.5:1 against its background, large numbers at least 3:1.
+- Contrast: body text at least 4.5:1 against its background, large numbers at least 3:1. After a palette change run `q design contrast-gate` on a copy of `assets/contrast.json` (step 4 of the skill).
 
 ## 3. Layouts
 
@@ -42,7 +43,8 @@ How a 16:9 deck from `templates/deck.html` should look. Read before the first de
 
 - Vary the layout from slide to slide; three slides in a row with one layout is a CHECK (D12).
 - Every content slide carries a visual element: a chart, table, figure, image, number block or the motif (D07).
-- Charts: make the SVG with `/q-design:chart`, place it inline, give it a `<title>`. Use the same label size and colour on every chart.
+- Charts: make the SVG with `/q-design:chart`, place it inline, give it a `<title>`. Use the same label size and colour on every chart. Whole slide: `q design chart` at its default size gives labels of about 15 px. Half a slide (`cols`): `q design svg-chart … --width-mm 110 --height-mm 82`, otherwise the labels shrink to about 11 px.
+- Numbers, large units (triệu, 億, million) and dates per language: [tables and numbers](../../print/references/tables-numbers.md) § Large units and dates.
 
 ## 4. Type and spacing
 
@@ -57,7 +59,7 @@ How a 16:9 deck from `templates/deck.html` should look. Read before the first de
 - Titles sit at the same place, size and alignment on every content slide; left aligned body text.
 - Margins 80 px left / right and 64 px top / bottom; gaps of 32 px between blocks, the same gap everywhere.
 - A slide that does not fit: cut words, move detail to the speaker notes, split the slide or take a roomier layout. Never shrink text below the floor (D20, D10).
-- Vietnamese and Japanese need the line height of the template (`:lang(ja)` adds space); keep a number and its unit together (`42<small>%</small>`).
+- Set `lang`: for `vi` and `ja` the template raises body line height to 1.5 and headings to 1.35 (tone marks touch the line above at 1.15), picks the fonts and breaks Japanese headings between phrases. A longer heading then needs more height; keep it to two lines. Mark a passage in another language with its own `lang`. Keep a number and its unit together (`42<small>%</small>`).
 
 ## 5. Avoid
 
@@ -82,7 +84,7 @@ The presentation writing skill (`/q-write:present`) hands over one Markdown file
 |---|---|
 | `# <title>` | `<title>` |
 | `Lang:` | `<html lang>` |
-| `Minutes:` | `deck_check.py --minutes` |
+| `Minutes:` | `q design deck-check --minutes` |
 | `<headline>` | the slide `<h1>` / `<h2>`, word for word |
 | `Role: title` / `divider` / `closing` | `data-kind="title"` / `"section"` / `"closing"`, class `dark` |
 | `Role: agenda`, `appendix`, `qa`, no role | `data-kind="content"`; `qa` may use `closing` |

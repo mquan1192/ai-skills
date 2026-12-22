@@ -25,13 +25,16 @@ Maintain h1→h2 hierarchy by meaning, not size. Supporting text uses --q-text-m
 
 ## CJK and Vietnamese UI text
 
-Rules for screens in Japanese or Vietnamese; where one differs from the Latin rules above, this one wins. Ideas from unslop (CC BY 4.0, by its author) and modern-web-guidance (Apache-2.0), rewritten. All PROPOSED.
+Rules for screens in Japanese or Vietnamese; where one differs from the Latin rules above, this one wins. Ideas from unslop (CC BY 4.0, by its author) and modern-web-guidance (Apache-2.0), rewritten. All PROPOSED; browser versions checked against MDN browser-compat-data, 2026-12-22.
 
 - Set `lang` on `<html>` (`ja`, `vi`, `en`) and on mixed passages. The browser picks glyph shapes, fonts and line breaking from it. Pair it with a Japanese font stack (see [report print layout](../../print/references/print-layout.md) § Fonts and languages) under `:lang(ja)`.
 - Headings use weight 600–700; a 500 heading barely differs from 400 CJK body text. No italic for CJK: fonts have no true italic and the browser slants the glyphs. Use weight or colour.
-- Body line height 1.5–1.7 for Japanese (glyphs fill the whole em box). Vietnamese stacked diacritics need at least 1.5 for body text and at least 1.25 for headings (INFERRED: tone marks above capitals clip below that). This replaces the 1.15 heading value for these two languages.
+- Body line height 1.5–1.7 for Japanese (glyphs fill the whole em box). Vietnamese stacked diacritics need at least 1.5 for body text and at least 1.25 for headings (INFERRED: tone marks above capitals clip below that). This replaces the 1.15 heading value for these two languages; `tokens/design-tokens.css` sets 1.5 and 1.35 under `:lang(vi)`, `tokens/landing.css` sets 1.3 for the hero heading.
 - Letter spacing 0 for body and small text.
 - Line breaking: `word-break: keep-all` is a Korean rule (words are separated by spaces). Do not use it on Japanese running text: it forbids breaks between characters and overflows. For Japanese use `line-break: strict` and `overflow-wrap: anywhere` for long URLs. `keep-all` only fits a short Japanese label that must not split. Add `text-wrap: balance` to short headings.
+- Japanese mixed with Latin letters or digits: `text-autospace: normal` puts a thin gap between the scripts; never type spaces to get it. Chrome 140, Firefox 145, Safari 18.4; older browsers show no gap.
+- Japanese headings: `word-break: auto-phrase` under `:lang(ja)` breaks lines between phrases instead of inside a word. Chromium only (119); other browsers ignore the line, so keep `text-wrap: balance` next to it.
+- `font-feature-settings: "palt"` tightens kana spacing: large headings only, never body text.
 - Enter must not submit while an IME composition is active. In a custom `keydown` handler for Enter, return early when `event.isComposing` is true or `event.keyCode === 229` (the second covers Safari, which reports the flag late), and call `preventDefault()` for the newline or implicit submit. Native form submission needs nothing. Keep a visible submit button.
 
 Cross-check with the report skill: it sets `lang`, the same Japanese stack and line height about 1.45 for print on paper. Screen 1.5–1.7 against print 1.45 is a medium difference, not a conflict; no other number overlaps.

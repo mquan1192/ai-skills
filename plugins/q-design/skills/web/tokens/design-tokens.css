@@ -117,3 +117,7 @@
   --q-shadow-3: 0 24px 64px rgba(0,3,12,0.44);
 }
 @media (prefers-reduced-motion: reduce) { :root { --q-stagger-step: 0ms; --q-stagger-cap: 0ms; } }
+/* Vietnamese: tone marks stack above and below the letters, so two-line headings need more leading (typography.md). */
+:root:lang(vi) { --q-leading-heading: 1.35; }
+:lang(vi) body, body:lang(vi) { line-height: 1.5; }
+:lang(vi) h1, :lang(vi) h2, :lang(vi) h3 { line-height: 1.35; }

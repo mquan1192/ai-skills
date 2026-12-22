@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # kb-request: gửi yêu cầu cập nhật KB cho người quản lý KB
 
-Skill của gói `kb`, phiên bản 2.1.0. Đường dẫn trong README này tính từ thư mục gói (`plugins/q-kb/`), trừ khi ghi rõ là trong dự án.
+Skill của gói `q-kb`, phiên bản 4.0.0. Đường dẫn trong README này tính từ thư mục gói (`plugins/q-kb/`), trừ khi ghi rõ là trong dự án.
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -76,7 +76,7 @@ Nhãn nguồn của mỗi dòng nội dung (khi `source_labels` là `true`, mặ
 |---|---|---|
 | Công cụ Claude Code | `Read`, `Glob` (được cho phép sẵn); `Write` **không** cho phép sẵn: Claude Code hỏi bạn trước khi lưu file | `SKILL.md` (`allowed-tools`); `tests/test_skills.py` (`test_request_write_is_not_pre_approved`) |
 | Mẫu, chính sách | `templates/request.md`, `templates/kb-policy.default.md` (bộ cài chép vào `.qkb/engine/templates/`) | `templates/` |
-| Script | Không chạy script hay engine nào | `SKILL.md` |
+| Lệnh | Không chạy lệnh `q` nào | `SKILL.md` |
 
 ## 4. Điểm xử lý đáng chú ý
 
@@ -86,27 +86,25 @@ Nhãn nguồn của mỗi dòng nội dung (khi `source_labels` là `true`, mặ
 - **Chỉ sự thật có nguồn**: chỉ ghi điều bạn nói hoặc skill đã kiểm. Phía người quản lý, dòng không có nhãn bị trả lại người gửi, và mỗi tham chiếu `[CODE]` được đọc lại trước khi ghi vào KB (`skills/update/references/add.md`, `team.md`).
 - **Không đổi tên trùng**: thư mục yêu cầu được xem trước khi đặt tên; tên chứa ngày giờ đến phút.
 - **Vòng đời yêu cầu** (`skills/update/references/team.md`): `open` → `in-progress` → `done` hoặc `rejected`; loại `improvement`: `open`, `chosen`, `rejected`, `parked`. Khi phát hành, người quản lý ghi `Status: done` và `Result: <phiên bản> + file`.
-- **Hook liên quan**: `kb_session.py` lúc mở phiên đếm yêu cầu đang mở (`Status: open` hoặc `in-progress`) và nhắc người quản lý chạy `/q-kb:update`; trên máy người khác, câu nhắc chỉ sang `/q-kb:request` (cài kiểu thư mục: `/kb-request`) (`hooks/kb_session.py`).
+- **Hook liên quan**: `q hook kb-session` lúc mở phiên đếm yêu cầu đang mở (`Status: open` hoặc `in-progress`) và nhắc người quản lý chạy `/q-kb:update`; trên máy người khác, câu nhắc chỉ sang `/q-kb:request` (cài kiểu thư mục: `/kb-request`).
 
 ## 5. Cài đặt
 
-Cần: Claude Code. Skill này không cần Python; engine và hook của gói `kb` cần Python 3.10+ có SQLite FTS5 và `bash`.
+Cần: Claude Code. Skill này không chạy lệnh nào; các skill khác và hook của `q-kb` cần lệnh `q` (của gói `q-core`) và `bash`.
 
-**Cài riêng gói `kb` ở chế độ nhóm**:
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v3.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
-2. `/plugin install q-kb@qkit`
-3. Ghi chế độ nhóm vào dự án: từ bản tải về của gói, `python setup/install.py --target <dự án> --init-data --mode team` (chạy thử), thêm `--apply`.
-4. Người quản lý KB chạy trên máy mình: `python setup/install.py --target <dự án> --init-data --mode team --manager --apply`. Dấu `.qkb/local/kb-manager.json` chỉ ở máy đó, không chia sẻ. `--manager` thiếu `--mode team` thì bộ cài dừng (mã 2).
+**Cài gói `q-kb` ở chế độ nhóm**:
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén của bộ Q Kit; từ GitHub: `mquan1192/ai-skills`)
+2. `/plugin install q-core@qkit` (gói này mang lệnh `q`), rồi `/plugin install q-kb@qkit`
+3. Ghi chế độ nhóm vào dự án: nhờ Claude chạy `q setup plugin kb --target . --init-data --mode team` trong thư mục dự án (chạy thử), rồi thêm `--apply`.
+4. Người quản lý KB chạy trên máy mình: `q setup plugin kb --target . --init-data --mode team --manager --apply`. Dấu `.qkb/local/kb-manager.json` chỉ ở máy đó, không chia sẻ. `--manager` thiếu `--mode team` thì lệnh cài dừng (mã 2).
 
-Tổ hợp `--mode team --manager --init-data` có trong `tests/test_install.py`; với `--init-data`, bộ cài không chép skill vào `.claude/skills/` vì plugin đã có skill.
+Với `--init-data`, lệnh cài không chép skill vào `.claude/skills/` vì plugin đã có skill.
 
-**Cài kiểu thư mục**: `python setup/install.py --target <dự án> --mode team` (chạy thử), thêm `--apply`. Ở chế độ `solo`, bộ cài không chép skill này.
+**Cài kiểu thư mục**: `<thư mục bộ>/plugins/q-core/bin/q setup plugin kb --target <dự án> --mode team` (chạy thử), thêm `--apply`. Ở chế độ `solo`, skill này không được chép.
 
-**Cùng các gói khác**: không cần gói khác.
+**Cùng các gói khác**: skill này không cần gói khác.
 
-**Gói portable (Windows x64)**: `qkit-v3.1.0-portable.zip`; `install-all.cmd --target <dự án> q-kb --mode team` (chạy thử), thêm `--apply`.
-
-**Chuyển từ bản 1**: tên cũ của skill → `kb-request` (bảng ở `setup/rename-map.json`); skill chuyển hướng ở tên cũ chỉ được đặt khi dự án ở chế độ nhóm (`setup/rename-map.json`: `only_mode: team`). Chuyển tự động: `python setup/migrate.py --target <dự án>` (chạy thử), thêm `--apply`; hoàn tác `--rollback <mốc>`. Nhãn nguồn cũ `[U]`, `[C]`, `[D]`, `[I]` vẫn được người quản lý hiểu như nhãn mới.
+**Chuyển từ bản 1**: tên cũ của skill → `kb-request` (bảng ở `setup/rename-map.json`). Nhãn nguồn cũ `[U]`, `[C]`, `[D]`, `[I]` vẫn được người quản lý hiểu như nhãn mới. Bản 1 không lên thẳng 4.0 được: lên 3.0.1 trước ([chi tiết](../../docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ)).
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử
 
@@ -130,11 +128,11 @@ Tổ hợp `--mode team --manager --init-data` có trong `tests/test_install.py`
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| Skill nói "dùng `/q-kb:update`" và dừng | `mode` là `solo`. Cài lại với `--mode team` nếu nhóm có người quản lý KB |
+| Skill nói "dùng `/q-kb:update`" và dừng | `mode` là `solo`. Chạy lại lệnh cài với `--mode team` nếu nhóm có người quản lý KB |
 | Không thấy `/kb-request` sau khi cài kiểu thư mục | Bộ cài chỉ chép skill này ở chế độ nhóm |
 | Yêu cầu bị từ chối ghi | Có phát hiện chính sách (thông tin đăng nhập, dữ liệu cá nhân); bỏ phần đó rồi gửi lại |
 | Người quản lý trả lại dòng nội dung | Dòng thiếu nhãn nguồn, hoặc tham chiếu `[CODE]` không khớp file hiện tại |
 
 ### Kiểm thử
 
-Từ `plugins/q-kb/`: `python -I -B tests/run_tests.py --quick` (gồm `tests/test_skills.py`: skill chỉ gọi tay, `Write` không được cho phép sẵn; `tests/test_install.py`: chép skill theo chế độ). Câu thử kích hoạt: `evals/request.triggers.json`.
+`tests/test_skills.py` kiểm skill chỉ gọi tay và `Write` không được cho phép sẵn; `cargo test -p qsetup` trong `rust/` kiểm việc chép skill theo chế độ. Câu thử kích hoạt: `evals/request.triggers.json`.

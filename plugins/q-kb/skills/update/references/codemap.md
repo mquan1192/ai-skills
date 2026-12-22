@@ -10,7 +10,7 @@ source stays the evidence.
 
 ## 1. What it makes
 
-`codemap.py build` reads the source trees (read-only) and writes, per `<project>/<part>`:
+`q kb codemap build` reads the source trees (read-only) and writes, per `<project>/<part>`:
 
 | File | Content |
 |---|---|
@@ -21,11 +21,12 @@ source stays the evidence.
 | `_index/<project>.<part>.symbols.json` | Machine index for `lookup`, `resolve`, `check`. Not a KB page: do not publish it |
 
 A link is `page.md#anchor` where the anchor is the heading anchor the KB engine computes (`slug` of the heading;
-a repeated slug gets `-1`, `-2`). The engine reads only `#` headings, so there are no HTML anchors; `qkb verify --links`
+a repeated slug gets `-1`, `-2`). The engine reads only `#` headings, so there are no HTML anchors; `q kb verify --links`
 then finds no broken link.
 
-Read: C / C++ / Qt (`.c .cc .cpp .cxx .h .hh .hpp .hxx .inl`), C# (`.cs`), Python (`.py`), TypeScript / JavaScript
-(`.ts .tsx .js .jsx .mjs .cjs`), PowerShell (`.ps1 .psm1`). Other code (`.pyc`, `.bat`, `.sh`, `.java` …) is listed in
+Read: C / C++ / Qt (`.c .cc .cpp .cxx .h .hh .hpp .hxx .inl`), C# (`.cs`), Rust (`.rs`), Go (`.go`), Python (`.py`),
+TypeScript / JavaScript (`.ts .tsx .js .jsx .mjs .cjs`), PowerShell (`.ps1 .psm1`). Rust and Go are read at the level of
+declarations: no function bodies, no macro expansion. Other code (`.pyc`, `.bat`, `.sh`, `.java` …) is listed in
 `INDEX.md` as not read, never guessed. String literals never reach the output.
 
 ## 2. Targets: what to scan
@@ -52,13 +53,11 @@ Nothing here is built in: no folder name, project name or path is assumed.
 
 ## 3. Run
 
-Use the same Python as `qkb` (replace `python` by `python3` where the machine needs it):
-
 ```
-python -E -s -B .qkb/engine/scripts/codemap.py build --out <staging_folder>/<kb_root>
-python -E -s -B .qkb/engine/scripts/codemap.py build --project demo --sub main --src projects/demo/main/src/app --kb-path src/demo-src-1/ --label demo-src-1 --out <dir>
-python -E -s -B .qkb/engine/scripts/codemap.py lookup --index <dir>/_index/demo.main.symbols.json --ref "ui/dialog.cpp:120"
-python -E -s -B .qkb/engine/scripts/codemap.py check --index <dir>/_index/demo.main.symbols.json
+q kb codemap build --out <staging_folder>/<kb_root>
+q kb codemap build --project demo --sub main --src projects/demo/main/src/app --kb-path src/demo-src-1/ --label demo-src-1 --out <dir>
+q kb codemap lookup --index <dir>/_index/demo.main.symbols.json --ref "ui/dialog.cpp:120"
+q kb codemap check --index <dir>/_index/demo.main.symbols.json
 ```
 
 1. `build` writes the same bytes for the same sources (sorted, no time stamps), so a re-run shows only real changes.
@@ -92,19 +91,19 @@ same as a full build. A previous index from another format / version, or one wit
 | `next:` | The exact commands to run now: check, publish (only when pages were written), worksheet (only when changed / added files have no fresh description) |
 | orphan pages | Old pages no longer in the map. They are listed, never deleted: delete them in the staging folder before publishing |
 
-`--full` parses every file again (use after a change of `codemap.py` itself). `--json` prints the same as JSON
+`--full` parses every file again (use after an update of Q Kit). `--json` prints the same as JSON
 (`result`, `subs[]` with `files`, `pages`, `next`); the screen is at most 40 lines.
 
 ## 6. Worksheet: the model adds descriptions, never reads source
 
 Facts come from the script; the model only writes short descriptions into a JSON file; the script builds the pages.
 
-1. `codemap.py worksheet <same target arguments> --out ws.json [--merge ws.json]` writes per file: path, language, `sha`,
+1. `q kb codemap worksheet <same target arguments> --out ws.json [--merge ws.json]` writes per file: path, language, `sha`,
    lines, `imports` (Python imports, `#include`, JS/TS `import` / `require`, C# `using`), `routes` (Python route decorators,
    JS `app.get("/x")`), the class / function symbols (name, kind, line, signature) and empty `description` fields.
 2. The model fills the `"description"` fields (file: up to 400 characters, symbol: 200), using only the worksheet.
    It does not open source files and does not change any other field.
-3. `codemap.py build <same target arguments> --out <dir> --descriptions ws.json` adds `Description: ...` under each
+3. `q kb codemap build <same target arguments> --out <dir> --descriptions ws.json` adds `Description: ...` under each
    file heading and a Description column to the symbol table. Pages without descriptions stay as they were.
 
 | Case | What happens |

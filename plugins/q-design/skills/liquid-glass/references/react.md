@@ -1,14 +1,14 @@
-# Path B: bundled React components (experimental)
+# Path B: bundled React components
 
-**Experimental: not compiled or run yet** (§ 6). Path A is the default; use path B only after the user has heard this and still wants it.
+Path A is the default. Use path B for real bending of the page or a bundled component. What was tested, and what was not: § 6.
 
-Contents: 1. Check the stack · 2. Copy · 3. The four components · 4. Other components · 5. Traps · 6. Not checked here
+Contents: 1. Check the stack · 2. Copy · 3. The four components · 4. Other components · 5. Traps · 6. Tested
 
 Source: Liquid Glass UI by Bilal Abdullah Gürşen, https://github.com/bilalgursen/liquid-glass, MIT, archive received 2026-12-16. Full licence chain: `THIRD-PARTY-NOTICES.md` of the plugin.
 
 ## 1. Check the stack
 
-React 19, Tailwind CSS 4 and an `@/` alias to the source folder. If one is missing, use path A; do not upgrade a project for an effect. Adding about 570 KB of TypeScript source (uncompressed) is a real cost: say so before copying.
+React 19, Tailwind CSS 4 and an `@/` alias to the source folder. The alias needs `"paths": { "@/*": ["./src/*"] }` in the tsconfig that includes the source, and the same alias in the bundler (Vite: `resolve.alias`). If React or Tailwind is missing, use path A; do not upgrade a project for an effect. Adding about 570 KB of TypeScript source (uncompressed) is a real cost: say so before copying.
 
 ## 2. Copy
 
@@ -54,6 +54,20 @@ npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/<item>.json
 | `sweep` turns the whole page behind a band of colour | Leave it off unless the user asks for it |
 | A demo text or link ends up in the app | Write the user's own content |
 
-## 6. Not checked here
+## 6. Tested
 
-The bundled files are byte-identical to the archive (hashes in the plugin's tests). They were not compiled or run when this skill was made: no Node and no package download was available. After copying, run the project's own type check and build, then look at the page.
+The bundled files are byte-identical to the archive (hashes in the plugin's tests). The four components, `use-solid-glass.ts`, `glass-fallback.css` and `example.tsx` were type-checked, built and run on 2026-12-22 in a new `react-ts` Vite project:
+
+- react and react-dom 19.3.1, @types/react 19.3.4, TypeScript 7.1.2
+- Vite 8.4.5, @vitejs/plugin-react 6.3.1, tailwindcss and @tailwindcss/vite 4.3.5
+- Node 22.24.0; headless Chromium 159 on Linux with software WebGL; no console error
+
+Extra steps that project needed:
+
+- The `@/` alias of § 1.
+- `GlassActionButton` only: `glass-wave-renderer.ts` uses a constructor parameter property, which `erasableSyntaxOnly` (on in that template) rejects with TS1294. Set it to `false`; do not edit the file. If the project must keep it on, do not copy `glass-action-button.tsx` and the four files of § 2 that serve it: a copied file is type-checked even when nothing imports it.
+- Type check with `tsc -b` (or `tsc --noEmit -p tsconfig.app.json`): in that template a plain `tsc --noEmit` checks no file.
+
+Emulated reduced motion, reduced transparency, more contrast, forced colours and no WebGL2 stayed readable. In forced colours the looping badge can show its word clipped and repeated.
+
+Not tested: Safari, Firefox, real devices and GPUs, performance, server rendering, `sweep`, and the components of § 4. After copying, run the project's own type check and build, then look at the page.

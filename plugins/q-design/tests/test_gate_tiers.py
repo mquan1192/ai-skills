@@ -4,6 +4,7 @@ Run from the repository root:  python -I -B plugins/q-design/tests/test_gate_tie
   report  skills/print/references/quality-gates.md (table Rule | Tier) against skills/print/scripts/report_check.py:
           the same rules; the tier-2 rules of the table are exactly WAIVABLE; a rule that only gives CHECK lines is
           tier 3; a rule that gives a FAIL which cannot be waived has tier 1
+          rules that only the q command has (NEW_IN_Q) must stand in the table with exactly the tier named here
   web     skills/web/references/quality-gates.md: every gate (W / E / L numbers) has one tier T1 / T2 / T3, an ID is
           never used twice, the tier text and the "Waived:" line of the report format are there
 Each check is shown to fail on a deliberately wrong text (the red tests).
@@ -17,6 +18,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.path.dirname(HERE)
 REPORT_DOC = os.path.join(PLUGIN, "skills", "print", "references", "quality-gates.md")
 REPORT_SCRIPT = os.path.join(PLUGIN, "skills", "print", "scripts", "report_check.py")
+# rules of `q design report-check` that the Python script never had: {rule: tiers in the table}
+NEW_IN_Q = {"H18": [1], "P09": [3], "P10": [3]}
 WEB_DOC = os.path.join(PLUGIN, "skills", "web", "references", "quality-gates.md")
 
 
@@ -89,7 +92,11 @@ def web_problems(text):
 
 class TierMap(unittest.TestCase):
     def test_report_doc_and_script_agree(self):
-        self.assertEqual(report_problems(read(REPORT_DOC), read(REPORT_SCRIPT)), [])
+        doc = read(REPORT_DOC)
+        tiers = report_doc_tiers(doc)
+        self.assertEqual({r: tiers.get(r) for r in NEW_IN_Q}, NEW_IN_Q)
+        old = "\n".join(l for l in doc.splitlines() if not l.startswith(tuple("| %s |" % r for r in NEW_IN_Q)))
+        self.assertEqual(report_problems(old, read(REPORT_SCRIPT)), [])
 
     def test_web_gates_have_tiers(self):
         text = read(WEB_DOC)

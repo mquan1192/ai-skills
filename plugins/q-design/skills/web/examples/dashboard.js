@@ -71,7 +71,7 @@
     document.querySelectorAll('[data-range]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.range===String(days))));
     const values = series[days]; const sum = values.reduce((a,b) => a+b,0);
     $('#chart-summary').textContent=`Revenue is ${currency.format(sum)} over the last ${days} days, up 12.4% compared with the previous ${days} days.`;
-    $('#revenue').textContent=currency.format(sum); $('#revenue').previousElementSibling.textContent=`Revenue · last ${days} days`;
+    $('#revenue').textContent=currency.format(sum); $('#revenue').previousElementSibling.textContent=`Revenue, last ${days} days`;
     $('#chart-line').setAttribute('d',days===7?'M10 175L120 150L230 160L340 90L450 110L560 50L690 30':'M10 180L120 155L230 157L340 100L450 125L560 68L690 20');
     $('#chart-data').replaceChildren();
     values.forEach((v,i) => { const row=$('#chart-data').insertRow(); const h=document.createElement('th');h.scope='row';h.textContent=String(i+1);row.append(h);row.insertCell().textContent=currency.format(v);row.insertCell().textContent=currency.format(Math.round(v/1.124)); });

@@ -11,7 +11,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .wrap{width:min(100% - 2 * var(--q-gutter),var(--q-max-landing));margin-inline:auto}
 .section{padding-block:var(--q-section-pad)}
 .section-alt{background:var(--q-surface)}
-.eyebrow{font-size:.875rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--q-primary);margin:0 0 12px}
 h1,h2,h3{margin:0;letter-spacing:-.02em}
 h2{font-size:var(--q-size-section);line-height:1.15;margin-bottom:16px;text-wrap:balance}
 .lead{font-size:var(--q-size-lead);line-height:1.5;color:var(--q-text-muted);max-width:var(--q-measure-lead);margin:0}
