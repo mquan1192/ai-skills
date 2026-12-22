@@ -8,16 +8,16 @@
       "bytes": 657
     },
     "CHANGELOG.md": {
-      "sha256": "bc7a521be2404382e89c8232f77b304f2159d7ee3a317a592f007cbee89f6f4a",
-      "bytes": 4237
+      "sha256": "cefadebfd8d47c391a4389e2d783b4759a17e3d1a9f1a2262070255cc5eba6b4",
+      "bytes": 4794
     },
     "README.en.md": {
-      "sha256": "73bbcbdb21cd299523573c5d290351bbf2d705bcf36d76da7287aa338dff23ef",
-      "bytes": 10534
+      "sha256": "29e280101ab65afaabecaf36440acfe4a656f59f5322ae153b1e830ecd06bde0",
+      "bytes": 10578
     },
     "README.md": {
-      "sha256": "8bc0942189c0c97db5488276c0d5912e81785b7b1452878464eef0c2dc963d09",
-      "bytes": 11226
+      "sha256": "7f6b5a493a90ff0019655dffcc8758d914b8900872d96d7c32d53138cb7a2817",
+      "bytes": 11367
     },
     "THIRD-PARTY-NOTICES.md": {
       "sha256": "f86d6b01632bc96e1957f098e8b877df14ad66454d397a8f8b1a3e579f048070",
@@ -200,20 +200,20 @@
       "bytes": 12032
     },
     "skills/doctor/SKILL.md": {
-      "sha256": "8a732f330f15b61ab97fc3f97a01166f630a4d139e86967773fa76c8a904e6fc",
-      "bytes": 1961
+      "sha256": "8530cd86d46985b004e2169278e3ed80f92c81b6abd8dfddd7badbd8aaec1a32",
+      "bytes": 3663
     },
     "skills/help/SKILL.md": {
-      "sha256": "4565537c07519418bbce226879d9917ee438ea8aff4cf8486077bfb35ced99b5",
-      "bytes": 1314
+      "sha256": "a5963f0f44568cb1f717be465122e0d3cef0d773330615b755293ed3a9a95080",
+      "bytes": 1839
     },
     "skills/setup/SKILL.md": {
-      "sha256": "c1c3f02c295c154e9338c55a61a9f4be8177c1311637683b8ea3be4a16e6f6a0",
-      "bytes": 1800
+      "sha256": "aefaad04762b1e3725053c3c80ca999f6ad46c34b4cc1f81c4bed5cf0eb158f2",
+      "bytes": 3485
     },
     "skills/status/SKILL.md": {
-      "sha256": "0b9080654c72316b4313719e526126ddfd3645b13ed39875d9cb4fdd411a79f1",
-      "bytes": 1478
+      "sha256": "942b02c1b1774c60b4610a506f1ae96b68a4b82fe15b4c535fb99ac8a4f94e81",
+      "bytes": 1959
     },
     "tests/test_doctor_v4.py": {
       "sha256": "e5b701d78187e48baf80411435d2c72c11863ee899e9e4833400452860909220",
@@ -228,8 +228,8 @@
       "bytes": 9836
     },
     "tests/test_q_core.py": {
-      "sha256": "e8d9a6c8415bf32a06e690d67f456d6fbe10eb756807c893a53cbdf40ae3222a",
-      "bytes": 15137
+      "sha256": "90447d2f051e50664cbbe51ac85940bebcbb3630b65d777e40c0b41c05f18bb1",
+      "bytes": 16481
     }
   }
 }
