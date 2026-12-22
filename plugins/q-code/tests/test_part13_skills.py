@@ -455,9 +455,12 @@ class SkillFilesTests(unittest.TestCase):
     def test_invocation_choice(self):
         perf, _, _ = self.frontmatter("perf")
         self.assertLessEqual(len(perf["description"]), 400)
-        for name in ("perf", "rust", "go", "port"):          # L4: typed only (3.0.0)
+        for name in ("perf", "go", "port"):          # L4: typed only (3.0.0)
             data, _, _ = self.frontmatter(name)
             self.assertEqual(data["disable-model-invocation"], "true", name)
+        rust, _, _ = self.frontmatter("rust")        # opened by Claude itself since 4.0.0 (owner approval 2026-12-22)
+        self.assertNotIn("disable-model-invocation", rust)
+        self.assertLessEqual(len(rust["description"]), 292)
 
     def test_sizes(self):
         for name in NAMES:
@@ -466,14 +469,20 @@ class SkillFilesTests(unittest.TestCase):
             self.assertLessEqual(len(text.encode("utf-8")), 6144, name)
             for ref in (SKILLS / name / "references").glob("*.md"):
                 self.assertLessEqual(ref.stat().st_size, 8192, str(ref))
-                self.assertLessEqual(ref.read_text(encoding="utf-8").count("\n"), 100, str(ref))
+                text = ref.read_text(encoding="utf-8")
+                self.assertTrue(text.count("\n") <= 100 or "\n## Contents\n" in text, str(ref))
 
     def test_skill_names_its_script_and_references(self):
-        for name, script in (("perf", "bench.py"), ("rust", "rust_check.py"), ("go", "go_check.py"),
-                             ("port", "golden_diff.py")):
+        for name, command in (("rust", "q code rust-check"), ("port", "q code golden-diff")):
+            _, _, text = self.frontmatter(name)
+            self.assertIn(command, text)
+            self.assertRegex(text, r"(?i)(without|no) `q`")        # a way to work without the command
+        for name, script in (("perf", "bench.py"), ("go", "go_check.py")):
             _, _, text = self.frontmatter(name)
             self.assertIn("scripts/" + script, text)
             self.assertTrue((SKILLS / name / "scripts" / script).is_file())
+        for name in NAMES:
+            _, _, text = self.frontmatter(name)
             for ref in re.findall(r"references/([\w.-]+\.md)", text):
                 self.assertTrue((SKILLS / name / "references" / ref).is_file(), ref)
 
@@ -481,8 +490,8 @@ class SkillFilesTests(unittest.TestCase):
         for name in NAMES:
             _, _, text = self.frontmatter(name)
             self.assertIn("## Boundaries", text)
-        for name in ("rust", "go"):
-            self.assertRegex(self.frontmatter(name)[2], r"(?i)no new (crates|modules)")
+        self.assertRegex(self.frontmatter("go")[2], r"(?i)no new modules")
+        self.assertRegex(self.frontmatter("rust")[2], r"(?s)Ask before\*\* a new crate")
 
     def test_scripts_are_stdlib_only(self):
         for script in (BENCH, RUST, GO, GOLDEN):
