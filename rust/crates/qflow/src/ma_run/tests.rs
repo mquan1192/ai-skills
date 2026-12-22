@@ -157,11 +157,11 @@ fn the_plan_holds_every_request() {
     let events = "/v1/sessions/{session_id}/events";
     assert_eq!(of("path"), ["/v1/environments", "/v1/agents", "/v1/sessions", events]);
     // rule 6: default tier opus, effort medium
-    assert_eq!([&plan["tier"], &plan["effort"], &plan["model"]], ["opus", "medium", "claude-opus-5-5"]);
+    assert_eq!([&plan["tier"], &plan["effort"], &plan["model"]], ["opus", "medium", "claude-opus-5-6"]);
     assert_eq!(plan["sessions"], 1);
     assert_eq!(plan["api"]["beta"], "managed-agents-2026-04-01");
     let agent = &plan["requests"][1]["body"];
-    assert_eq!(agent["model"], obj! {"id" => "claude-opus-5-5", "effort" => "medium"});
+    assert_eq!(agent["model"], obj! {"id" => "claude-opus-5-6", "effort" => "medium"});
     let web = core::as_values(agent["tools"][0].get("configs"));
     assert!(web.len() == 2 && web.iter().all(|c| c["enabled"] == false), "{web:?}");
     let session = &plan["requests"][2]["body"];
@@ -301,9 +301,12 @@ fn amounts() {
 #[test]
 fn every_model_of_the_tier_table_has_a_price() {
     let prices = parse_json(PRICES, "x").unwrap();
-    assert_eq!([&prices["checked_at"], &prices["batch_applies"]], [&Value::from("2026-12-18"), &false.into()]);
+    assert_eq!([&prices["checked_at"], &prices["batch_applies"]], [&Value::from("2026-12-22"), &false.into()]);
     for m in tiers::check_table(&parse_json(MODELS, "x").unwrap()).unwrap().models {
         assert!(prices["models"][&m.id]["input_per_mtok"].is_number(), "{}", m.id);
+    }
+    for id in ["claude-opus-5-5", "claude-sonnet-5-5"] {
+        assert!(prices["models"][id]["input_per_mtok"].is_number(), "{id}");
     }
 }
 

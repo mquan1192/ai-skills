@@ -22,7 +22,7 @@ Command: `python .workflow/scripts/agents/ma_run.py <command> <ID>`. Result file
 | 4. Set the key | The approver does it (below the table) | No | |
 | 5. Run | `ma_run.py run <ID> --approved-usd <approved amount>` | Yes | The session runs until it finishes, reaches the spending limit or runs out of time |
 
-The estimate is an upper bound: every turn counts as reading the whole context again, with no cache discount. Default: 20 turns, 2,000 output tokens per turn. Example: the sample task `SAMPLE-1` (Opus 5.5, 1 hour) is estimated at 3.07 USD. The price table is in `.workflow/prices.json` (session fee 0.08 USD per hour; the batch discount does not apply).
+The estimate is an upper bound: every turn counts as reading the whole context again, with no cache discount. Default: 20 turns, 2,000 output tokens per turn. Example: the sample task `SAMPLE-1` (Opus 5.6, 1 hour) is estimated at 3.07 USD. The price table is in `.workflow/prices.json` (session fee 0.08 USD per hour; the batch discount does not apply).
 
 **Setting the key (step 4), done only by the approver:**
 
