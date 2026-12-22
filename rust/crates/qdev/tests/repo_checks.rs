@@ -6,6 +6,14 @@ use qdev::rules_check::RULES;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// No repository variables of a git hook: the tests work only in their own temporary folders.
+fn no_git(c: &mut Command) -> &mut Command {
+    for k in qdev::repo_lib::GIT_LOCAL_VARS {
+        c.env_remove(k);
+    }
+    c
+}
+
 const VI: &str = "Mô tả tiếng Việt.";
 const EN: &str = "English description.";
 const BUDGET: &str = r#"{
@@ -111,6 +119,7 @@ impl Repo {
 /// Exit code and stdout + stderr of `qdev <words> [--root <root>]`.
 fn qdev(words: &[&str], root: Option<&Path>, env: &[(&str, &str)]) -> (i32, String) {
     let mut c = Command::new(env!("CARGO_BIN_EXE_qdev"));
+    no_git(&mut c);
     c.args(words).env_remove("GITHUB_REF_TYPE").env_remove("GITHUB_REF_NAME").envs(env.iter().copied());
     if let Some(r) = root {
         c.arg("--root").arg(r).current_dir(r);
@@ -538,16 +547,26 @@ fn tags_on_head_are_read_from_git() {
     let r = Repo::new();
     let run = |words: &[&str]| {
         let id = ["-c", "user.name=demo", "-c", "user.email=demo", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"];
-        let o = Command::new(&git).arg("-C").arg(&r.0).args(id).args(words).output().unwrap();
+        let o = no_git(&mut Command::new(&git)).arg("-C").arg(&r.0).args(id).args(words).output().unwrap();
         assert!(o.status.success(), "{words:?}: {}", String::from_utf8_lossy(&o.stderr));
     };
     run(&["init", "-q"]);
-    assert!(r.ok(&["tag-check"]).contains("no release tag (no HEAD)"));
+    let out = r.ok(&["tag-check"]);
+    assert!(out.contains("no release tag (no HEAD)"), "{out}");
     run(&["add", "-A"]);
     run(&["commit", "-q", "--no-verify", "-m", "fake"]);
     assert!(r.ok(&["tag-check"]).contains("no release tag (git tags on HEAD)"));
     run(&["tag", "v2.2.9"]);
     r.fails(&["tag-check"], "tag v2.2.9: the bundle version is 2.2.0");
+    // git names the real folder: a root reached through a link (or a Windows short name) is the same clone
+    #[cfg(unix)]
+    {
+        let link = r.0.with_extension("link");
+        std::os::unix::fs::symlink(&r.0, &link).unwrap();
+        let (code, out) = qdev(&["tag-check", "--root", &link.to_string_lossy()], None, &[]);
+        std::fs::remove_file(&link).unwrap();
+        assert!(code == 1 && out.contains("tag v2.2.9: the bundle version is 2.2.0"), "{out}");
+    }
 }
 
 // ----------------------------------------------------------------------------------------------- build-manifest

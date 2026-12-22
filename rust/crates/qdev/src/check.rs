@@ -81,11 +81,15 @@ impl Outcome {
     }
 }
 
-/// Run a program; stdout then stderr as one text. A program that cannot start counts as a failure.
+/// Run a program; stdout then stderr as one text. A program that cannot start counts as a failure. No child (a
+/// step, the tests) sees the repository variables of a git hook: it works on the folder it is given.
 fn run(cmd: &Path, args: &[String], cwd: &Path, env: &[(&str, String)]) -> (i32, String) {
     let opts = proc::Opts {
         cwd: Some(cwd.to_path_buf()),
-        env: env.iter().map(|(k, v)| ((*k).to_owned(), Some(v.clone()))).collect(),
+        env: repo_lib::no_git_vars()
+            .into_iter()
+            .chain(env.iter().map(|(k, v)| ((*k).to_owned(), Some(v.clone()))))
+            .collect(),
         ..proc::Opts::default()
     };
     match proc::run(cmd, args, &opts) {

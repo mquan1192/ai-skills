@@ -6,6 +6,24 @@ use std::path::{Path, PathBuf};
 
 const SKIP_DIRS: [&str; 2] = ["__pycache__", ".git"];
 
+/// The variables that point git at one repository; a git hook sets them (`GIT_DIR` in a worktree). A test, or
+/// `git init` in a temporary folder, that inherits them writes into the repository of the hook.
+pub const GIT_LOCAL_VARS: [&str; 8] = [
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_COMMON_DIR",
+    "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_PREFIX",
+    "GIT_NAMESPACE",
+];
+
+/// For `proc::Opts::env`: `GIT_LOCAL_VARS`, removed.
+pub fn no_git_vars() -> Vec<(String, Option<String>)> {
+    GIT_LOCAL_VARS.iter().map(|k| ((*k).to_owned(), None)).collect()
+}
+
 /// The repository root: `--root` when given, else the nearest folder at or above the current one that holds
 /// `.claude-plugin/marketplace.json` (Python: the parent of `tools/`), else the current folder.
 pub fn repo_root(arg: Option<&str>) -> PathBuf {

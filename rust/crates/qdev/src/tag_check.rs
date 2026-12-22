@@ -41,7 +41,9 @@ fn head_tags(root: &Path) -> Result<(Vec<String>, &'static str), QErr> {
     };
     let top = call(["rev-parse", "--show-toplevel"], None)?;
     let top_dir = String::from_utf8_lossy(&top.stdout).into_owned();
-    let norm = |p: &Path| qlib::fs::normcase(&qlib::fs::abspath(p).to_string_lossy());
+    // realpath, not the abspath of the Python: git names the real folder, also when the root is a link or a Windows
+    // short name (8.3, as the temp folder of a CI runner)
+    let norm = |p: &Path| qlib::fs::normcase(&qlib::fs::realpath(p).to_string_lossy());
     if top.code != Some(0) || norm(Path::new(text::strip(&top_dir))) != norm(root) {
         return Ok((Vec::new(), "not a git clone")); // a folder inside another repository is not this repository
     }

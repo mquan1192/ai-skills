@@ -38,7 +38,7 @@ impl Drop for Tmp {
 }
 
 fn clean_env(c: &mut Command) -> &mut Command {
-    for k in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "AI_SKILLS_TERMS", "AI_SKILLS_ALLOW"] {
+    for k in qdev::repo_lib::GIT_LOCAL_VARS.iter().chain(&["AI_SKILLS_TERMS", "AI_SKILLS_ALLOW"]) {
         c.env_remove(k);
     }
     c.env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", if cfg!(windows) { "NUL" } else { "/dev/null" });
@@ -389,33 +389,48 @@ fn folder_names_links_and_git_data() {
 #[test]
 fn cargo_build_folder_is_left_out_only_when_it_is_one() {
     const TAG: &str = "Signature: 8a477f597d28d172789f06886806bc55\n# cache\n";
-    let case = |cargo: bool, folder: &str, tag: Option<&str>| {
+    // one folder with a listed word, in a repository with the given .gitignore
+    let case = |ignore: Option<&str>, folder: &str, tag: Option<&str>, info: bool| {
         let t = Tmp::new();
-        t.put("tree/rust/src/lib.rs", "// clean\n");
-        t.put(&format!("tree/rust/{folder}/debug/x.txt"), "orderzeta\n");
-        if cargo {
-            t.put("tree/rust/Cargo.toml", "[package]\n");
-        }
+        let r = match ignore {
+            Some(lines) => {
+                let r = repo(&t);
+                t.put("work/.gitignore", lines);
+                r
+            }
+            None => t.at("work"),
+        };
+        t.put(&format!("work/{folder}/debug/x.txt"), "orderzeta\n");
         if let Some(tag) = tag {
-            t.put(&format!("tree/rust/{folder}/CACHEDIR.TAG"), tag);
+            t.put(&format!("work/{folder}/CACHEDIR.TAG"), tag);
         }
-        scan(&[&t.at("tree"), "--terms", &t.terms()]).0
+        if info {
+            t.put(&format!("work/{folder}/.rustc_info.json"), "{}");
+        }
+        scan(&[&r, "--terms", &t.terms()]).0
     };
-    assert_eq!(case(true, "target", Some(TAG)), 0);
-    assert_eq!(case(false, "target", Some(TAG)), 1, "no Cargo.toml next to it");
-    assert_eq!(case(true, "target", None), 1, "no tag");
-    assert_eq!(case(true, "target", Some("Signature: 0\n")), 1, "another tag");
-    assert_eq!(case(true, "target", Some("x\nSignature: 8a477f597d28d172789f06886806bc55\n")), 1, "tag not at the start");
-    assert_eq!(case(true, "target2", Some(TAG)), 1, "another name");
-    assert_eq!(case(true, "sub/target", Some(TAG)), 1, "Cargo.toml one folder higher");
+    let ignored = Some("target/\nbuild/\n");
+    assert_eq!(case(ignored, "rust/target", Some(TAG), true), 0);
+    assert_eq!(case(ignored, "build", Some(TAG), true), 0, "any folder name, as CARGO_TARGET_DIR gives one");
+    assert_eq!(case(Some("/rust/target/\n"), "rust/target", Some(TAG), true), 0, "an anchored pattern");
+    assert_eq!(case(Some("other/\n"), "rust/target", Some(TAG), true), 1, "git does not ignore it");
+    assert_eq!(case(None, "rust/target", Some(TAG), true), 1, "not in a repository");
+    assert_eq!(case(ignored, "rust/target", Some(TAG), false), 1, "no .rustc_info.json");
+    assert_eq!(case(ignored, "rust/target", None, true), 1, "no tag");
+    assert_eq!(case(ignored, "rust/target", Some("Signature: 0\n"), true), 1, "another tag");
+    assert_eq!(case(ignored, "rust/target", Some("x\nSignature: 8a477f597d28d172789f06886806bc55\n"), true), 1);
 
-    // the git modes read what is staged or committed there
+    // one tracked file below it: the whole folder is scanned
     let t = Tmp::new();
     let (r, terms) = (repo(&t), t.terms());
-    commit(&t, &r, "rust/Cargo.toml", "[package]\n", &[]);
+    commit(&t, &r, ".gitignore", "target/\n", &[]);
     t.put("work/rust/target/CACHEDIR.TAG", TAG);
+    t.put("work/rust/target/.rustc_info.json", "{}");
     t.put("work/rust/target/x.txt", "orderzeta\n");
     assert_eq!(scan(&[&r, "--terms", &terms]).0, 0);
+    git(&r, &["add", "-f", "rust/target/CACHEDIR.TAG"]);
+    assert_eq!(scan(&[&r, "--terms", &terms]).0, 1, "a tracked file");
+    // the git modes read what is staged or committed there
     git(&r, &["add", "-f", "rust/target/x.txt"]);
     assert_eq!(scan(&["--git-staged", &r, "--terms", &terms]).0, 1);
     git(&r, &["commit", "-q", "--no-verify", "-m", "x"]);
@@ -423,6 +438,18 @@ fn cargo_build_folder_is_left_out_only_when_it_is_one() {
     assert_eq!(scan(&["--git", &r, "--terms", &terms, "--rev=HEAD", "--rev=^HEAD~1"]).0, 1);
     // named as the target itself, it is scanned
     assert_eq!(scan(&[&t.at("work/rust/target"), "--terms", &terms]).0, 1);
+}
+
+#[test]
+fn the_git_file_of_a_worktree_is_left_out() {
+    let t = Tmp::new();
+    let terms = t.terms();
+    t.put("tree/a.txt", "clean\n");
+    t.put("tree/.git", "gitdir: /somewhere/orderzeta/.git/worktrees/w\n");
+    assert_eq!(scan(&[&t.at("tree"), "--terms", &terms]).0, 0);
+    // another file of that name is content
+    t.put("tree/.git", "orderzeta\n");
+    assert_eq!(scan(&[&t.at("tree"), "--terms", &terms]).0, 1);
 }
 
 #[test]

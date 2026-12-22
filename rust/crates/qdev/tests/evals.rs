@@ -8,6 +8,14 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::RwLock;
 
+/// No repository variables of a git hook: the tests work only in their own temporary folders.
+fn no_git(c: &mut Command) -> &mut Command {
+    for k in qdev::repo_lib::GIT_LOCAL_VARS {
+        c.env_remove(k);
+    }
+    c
+}
+
 /// A script written by one test must not be held open by the fork of another one ("text file busy").
 static SPAWN: RwLock<()> = RwLock::new(());
 
@@ -54,6 +62,7 @@ fn s(path: &Path) -> String {
 /// (exit code, stdout followed by stderr) of `qdev evals <args>`; `env` sets variables.
 fn qdev(args: &[&str], env: &[(&str, &str)]) -> (i32, String) {
     let mut c = Command::new(env!("CARGO_BIN_EXE_qdev"));
+    no_git(&mut c);
     c.arg("evals").args(args).env_remove("AI_SKILLS_SOLO_TERMS").stdin(std::process::Stdio::null());
     c.stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped());
     for (k, v) in env {

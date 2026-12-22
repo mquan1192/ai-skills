@@ -244,7 +244,11 @@ fn in_project(set: &Set<'_>, target: &Path, steps: &mut Steps) -> Result<(), QEr
     let terms = set.terms.unwrap_or_default();
     match qlib::proc::which("git") {
         Some(git) => {
-            let o = qlib::proc::Opts { cwd: Some(target.to_path_buf()), ..qlib::proc::Opts::default() };
+            let o = qlib::proc::Opts {
+                cwd: Some(target.to_path_buf()),
+                env: crate::repo_lib::no_git_vars(),
+                ..qlib::proc::Opts::default()
+            };
             steps.step("S0-2", Some(qlib::proc::run(&git, &["init", "-q"], &o)?.code == Some(0)), "git init");
         }
         None => steps.step("S0-2", None, "git not found"),

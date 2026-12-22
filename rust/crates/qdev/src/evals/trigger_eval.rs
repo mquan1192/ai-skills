@@ -526,7 +526,8 @@ fn one_run(o: &Options<'_>, claude: &Path, argv: &[String], plugin: &str, skill:
     let work = qlib::fs::temp_dir("trig-")?;
     let result = (|| {
         if let Some(git) = qlib::proc::which("git") {
-            let opts = qlib::proc::Opts { cwd: Some(work.clone()), ..qlib::proc::Opts::default() };
+            let env = crate::repo_lib::no_git_vars();
+            let opts = qlib::proc::Opts { cwd: Some(work.clone()), env, ..qlib::proc::Opts::default() };
             qlib::proc::run(&git, &["init", "-q"], &opts)?;
         }
         let limit = u64::try_from(o.a.int("timeout").unwrap_or(180)).unwrap_or(0);

@@ -6,6 +6,14 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
+/// No repository variables of a git hook: the tests work only in their own temporary folders.
+fn no_git(c: &mut Command) -> &mut Command {
+    for k in qdev::repo_lib::GIT_LOCAL_VARS {
+        c.env_remove(k);
+    }
+    c
+}
+
 const WORD: &str = "zorblatt-quux";
 
 struct Repo {
@@ -28,11 +36,12 @@ impl Repo {
         repo
     }
     fn git(&self, args: &[&str]) {
-        let status = Command::new("git").arg("-C").arg(&self.dir).args(args).status().expect("git");
+        let status = no_git(&mut Command::new("git")).arg("-C").arg(&self.dir).args(args).status().expect("git");
         assert!(status.success(), "{args:?}");
     }
     fn hook(&self, args: &[&str], stdin: &str, terms: bool) -> (i32, String) {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_qdev"));
+        no_git(&mut cmd);
         cmd.arg("githook").args(args).current_dir(&self.dir).env_remove("AI_SKILLS_ALLOW");
         if terms {
             cmd.env("AI_SKILLS_TERMS", &self.terms);
@@ -101,7 +110,7 @@ fn pre_push_scans_what_the_remote_lacks() {
     std::fs::write(repo.dir.join("a.txt"), format!("{WORD}\n")).expect("write");
     repo.git(&["add", "a.txt"]);
     repo.git(&["commit", "-q", "-m", "first"]);
-    let head = Command::new("git").arg("-C").arg(&repo.dir).args(["rev-parse", "HEAD"]).output().expect("git");
+    let head = no_git(&mut Command::new("git")).arg("-C").arg(&repo.dir).args(["rev-parse", "HEAD"]).output().expect("git");
     let head = String::from_utf8_lossy(&head.stdout).trim().to_owned();
     let zero = "0".repeat(40);
     let line = format!("refs/heads/x {head} refs/heads/x {zero}\n");

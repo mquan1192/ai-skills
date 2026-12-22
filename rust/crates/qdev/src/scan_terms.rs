@@ -5,7 +5,8 @@
 //! More than the Python reports (never less): a folder that cannot be listed is an error; `--git-staged` with a
 //! sub-folder scans the whole index, as the list of staged names is of the whole repository; `--git` also reads a
 //! blob that a ref points to directly; a git object that is missing or short is an error.
-//! Less in one place, on purpose: folder mode leaves out a cargo build folder (`is_cargo_output`).
+//! Less in two places, on purpose: folder mode leaves out a cargo build folder that git ignores and tracks nothing of
+//! (`is_cargo_output`), and the `.git` file of a worktree (it holds a path of this machine, and git never stores it).
 
 mod archive;
 mod git;
@@ -454,21 +455,41 @@ impl Scanner {
 
 /// First bytes of the `CACHEDIR.TAG` that cargo writes into its build folder.
 const CACHE_TAG: &[u8] = b"Signature: 8a477f597d28d172789f06886806bc55";
+/// First bytes of the `.git` file of a worktree or a submodule.
+const GIT_LINK: &[u8] = b"gitdir: ";
 
-/// Is `folder` the output of a cargo build? Only when all three hold: named `target`, next to a `Cargo.toml`, and
-/// tagged as a cache. Folder mode leaves it out; what is staged or committed below it is scanned by the git modes.
-fn is_cargo_output(folder: &Path, name: &OsString) -> bool {
+fn starts_with(file: &Path, head: &[u8]) -> bool {
     use std::io::Read;
-    let mut head = Vec::new();
-    name == "target"
-        && folder.join("Cargo.toml").is_file()
-        && std::fs::File::open(folder.join(name).join("CACHEDIR.TAG"))
-            .is_ok_and(|f| f.take(CACHE_TAG.len() as u64).read_to_end(&mut head).is_ok())
-        && head == CACHE_TAG
+    let mut got = Vec::new();
+    std::fs::File::open(file).is_ok_and(|f| f.take(head.len() as u64).read_to_end(&mut got).is_ok()) && got == head
+}
+
+/// `git -C <folder> <args>` of the repository that holds `folder`, whatever a hook set: (exit code, stdout).
+fn git_at(folder: &Path, args: &[&str]) -> Option<(i32, Vec<u8>)> {
+    let folder = folder.to_str()?;
+    let opts = qlib::proc::Opts { env: crate::repo_lib::no_git_vars(), ..qlib::proc::Opts::default() };
+    let words: Vec<&str> = ["-C", folder].into_iter().chain(args.iter().copied()).collect();
+    let out = qlib::proc::run(Path::new("git"), &words, &opts).ok()?;
+    Some((out.code?, out.stdout))
+}
+
+/// Is `folder/name` a cargo build folder that can be left out? Only when cargo wrote it (`CACHEDIR.TAG` and
+/// `.rustc_info.json`), git ignores it and git tracks nothing below it. Any doubt, no git included, means it is
+/// scanned. What is staged or committed is scanned by the git modes.
+fn is_cargo_output(folder: &Path, name: &OsString) -> bool {
+    let sub = folder.join(name);
+    if !sub.join(".rustc_info.json").is_file() || !starts_with(&sub.join("CACHEDIR.TAG"), CACHE_TAG) {
+        return false;
+    }
+    let Some(name) = name.to_str() else { return false };
+    let path = format!("./{name}"); // never read as pathspec magic
+    git_at(folder, &["check-ignore", "-q", &path]).is_some_and(|(code, _)| code == 0)
+        && git_at(folder, &["--literal-pathspecs", "ls-files", "-z", "--", &path])
+            .is_some_and(|(code, tracked)| code == 0 && tracked.is_empty())
 }
 
 /// Folders (with "is a link") and files, both sorted by name. `.git` holds git's own data, not content (the git
-/// modes scan history); it and a cargo build folder are left out.
+/// modes scan history); it, the `.git` file of a worktree and a cargo build folder are left out.
 type Listing = (Vec<(OsString, bool)>, Vec<OsString>);
 
 fn list(folder: &Path) -> std::io::Result<Listing> {
@@ -478,7 +499,9 @@ fn list(folder: &Path) -> std::io::Result<Listing> {
         let entry = entry?;
         let name = entry.file_name();
         if !entry.path().is_dir() {
-            files.push(name);
+            if name != ".git" || !starts_with(&entry.path(), GIT_LINK) {
+                files.push(name);
+            }
         } else if name != ".git" && !is_cargo_output(folder, &name) {
             dirs.push((name, entry.file_type()?.is_symlink()));
         }

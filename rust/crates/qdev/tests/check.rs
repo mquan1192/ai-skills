@@ -5,6 +5,14 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// No repository variables of a git hook: the tests work only in their own temporary folders.
+fn no_git(c: &mut Command) -> &mut Command {
+    for k in qdev::repo_lib::GIT_LOCAL_VARS {
+        c.env_remove(k);
+    }
+    c
+}
+
 struct Tree(PathBuf);
 
 impl Tree {
@@ -20,7 +28,7 @@ impl Tree {
         std::fs::write(path, text).expect("write");
     }
     fn check(&self, extra: &[&str]) -> (i32, String) {
-        let out = Command::new(env!("CARGO_BIN_EXE_qdev"))
+        let out = no_git(&mut Command::new(env!("CARGO_BIN_EXE_qdev")))
             .args(["check", "--root"])
             .arg(&self.0)
             .args(extra)
@@ -140,7 +148,7 @@ fn a_clone_needs_the_hooks_path_and_the_boot_files() {
     tree.put("plugins/q-core/boot/SHA256SUMS", "00  q\n");
     tree.put("plugins/q-core/bin/q", "built\n");
     let git = |args: &[&str]| {
-        let status = Command::new("git").arg("-C").arg(&tree.0).args(args).status().expect("git");
+        let status = no_git(&mut Command::new("git")).arg("-C").arg(&tree.0).args(args).status().expect("git");
         assert!(status.success(), "{args:?}");
     };
     git(&["init", "-q"]);
@@ -188,4 +196,26 @@ fn shared_copies_must_match_their_source() {
     ] {
         assert!(out.contains(part), "{part}\n{out}");
     }
+}
+
+#[test]
+fn the_tests_of_the_tree_never_see_the_repository_of_a_hook() {
+    // a git hook of a worktree sets GIT_DIR; a test that runs git would then write into that repository
+    let tree = Tree::new("hookenv");
+    tree.put(
+        "tools/tests/test_env.py",
+        "import os\nimport unittest\n\n\nclass E(unittest.TestCase):\n    def test_env(self):\n        \
+         self.assertEqual([k for k in ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE') if k in os.environ], [])\n",
+    );
+    let out = Command::new(env!("CARGO_BIN_EXE_qdev"))
+        .args(["check", "--no-log", "--root"])
+        .arg(&tree.0)
+        .env_remove("AI_SKILLS_TERMS")
+        .env("GIT_DIR", tree.0.join("hook.git"))
+        .env("GIT_WORK_TREE", &tree.0)
+        .env("GIT_INDEX_FILE", tree.0.join("hook.index"))
+        .output()
+        .expect("qdev runs");
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.lines().any(|l| l.starts_with("[ok  ] tests ")), "{text}");
 }

@@ -8,6 +8,14 @@ use qlib::zipx::{self, Archive, Member};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// No repository variables of a git hook: the tests work only in their own temporary folders.
+fn no_git(c: &mut Command) -> &mut Command {
+    for k in qdev::repo_lib::GIT_LOCAL_VARS {
+        c.env_remove(k);
+    }
+    c
+}
+
 const V: &str = "1.2.3";
 const SECRET: &str = "ZQXV-not-a-real-value-7731";
 const LAUNCHER: &[u8] = b"#!/bin/sh\necho launcher\n";
@@ -76,7 +84,7 @@ impl Repo {
         }
     }
     fn run_to(&self, out: &Path, extra: &[&str]) -> (i32, String) {
-        let o = Command::new(env!("CARGO_BIN_EXE_qdev"))
+        let o = no_git(&mut Command::new(env!("CARGO_BIN_EXE_qdev")))
             .args(["package", "--root", &self.root.to_string_lossy(), "--out", &out.to_string_lossy()])
             .args(extra)
             .output()
@@ -229,7 +237,7 @@ fn named_plugin_and_usage_errors() {
     assert!(r.run(&["--plugin", "nope"]).1.contains("package: unknown plugin 'nope' (have: demo-a, q-core)"));
     r.ok(&["--plugin", "demo-a", "--plugin", "demo-a"]);
     assert_eq!(r.zips(), [format!("demo-a-v{V}.zip")]);
-    let o = Command::new(env!("CARGO_BIN_EXE_qdev")).args(["package", "--root", &r.tmp.to_string_lossy()]).output().unwrap();
+    let o = no_git(&mut Command::new(env!("CARGO_BIN_EXE_qdev"))).args(["package", "--root", &r.tmp.to_string_lossy()]).output().unwrap();
     assert_eq!(o.status.code(), Some(2));
     assert!(String::from_utf8(o.stdout).unwrap().starts_with("package: no plugins/ folder in "));
 }
