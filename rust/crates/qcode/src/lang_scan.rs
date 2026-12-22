@@ -374,6 +374,14 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         let since = p.rule(s.code).map_or("", |r| r.since);
         notes.push(format!("{} skipped: it needs {since}, the project states {v}", s.code));
     }
+    // 0 candidates of a pack in beta must not read as "nothing found"
+    let left_out = |r: &&Rule| {
+        r.beta() && r.applies(lang, version.as_deref()) && p.scans.iter().any(|s| s.code == r.code)
+    };
+    let beta = p.rules.iter().filter(left_out).count();
+    if beta > 0 && !a.flag("beta") && !targets.is_empty() {
+        notes.push(format!("{beta} beta rule(s) with a scan pattern left out: --beta adds them"));
+    }
 
     let job = a.flag("lint").then(|| {
         let source = |t: &&Target| !t.rel.ends_with(".h") && !t.rel.ends_with(".hpp");
@@ -612,6 +620,23 @@ mod tests {
         assert!(c == 0 && o.contains("note: CPP-LIFE-01 skipped: it needs 17, the project states 14"), "{o}");
         lab.write("CMakeLists.txt", "project(x)\nset(CMAKE_CXX_STANDARD 17)\n");
         assert_eq!(run(&["--lang", "c++", "--root", &root, "--files", "a.h"]).2, 1);
+    }
+
+    #[test]
+    fn beta_rules_left_out_are_named() {
+        let lab = Lab::new(&[("a.zig", "const a = 1;\n"), ("a.rs", "fn a() {}\n")]);
+        let root = lab.text();
+        let p = pack::load("zig").unwrap();
+        let beta = p.rules.iter().filter(|r| r.beta() && p.scans.iter().any(|s| s.code == r.code)).count();
+        let note = format!("note: {beta} beta rule(s) with a scan pattern left out: --beta adds them\n");
+        let (o, _, c) = run(&["--lang", "zig", "--root", &root, "--files", "a.zig"]);
+        assert!(beta > 0 && c == 0 && o.contains(&note), "{o}");
+        for argv in [&["--lang", "zig", "--files", "a.zig", "--beta"][..], &["--lang", "zig", "--files", "a.rs"]] {
+            let mut argv = argv.to_vec();
+            argv.extend(["--root", &root]);
+            let (o, _, _) = run(&argv);
+            assert!(!o.contains("left out"), "{o}");
+        }
     }
 
     #[test]
