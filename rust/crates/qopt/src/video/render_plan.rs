@@ -431,10 +431,15 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     std::fs::create_dir_all(work_arg)?;
     let profile_dir = fs::temp_dir("q-video-profile-")?;
     let profile_dir_s = profile_dir.to_string_lossy().into_owned();
-    let r = run_all(&frames, &commands, &pngs, &final_cmd, (width, height), work_arg, out_file, &profile, &profile_dir_s);
+    let r = run_all(&frames, &commands, &pngs, &final_cmd, (width, height), work_arg, out_file, (&profile, &profile_dir_s), LIMITS);
     let _ = std::fs::remove_dir_all(&profile_dir);
     r
 }
+
+/// How long the browser may take for the first frame and for each later one. The first start reads the whole program
+/// from the disk: 10 to 27 s measured on the Linux machines of GitHub, more than 60 s next to a large build; the
+/// starts after it took less than 1 s.
+const LIMITS: (Duration, Duration) = (Duration::from_secs(180), Duration::from_secs(60));
 
 #[allow(clippy::too_many_arguments)]
 fn run_all(
@@ -445,21 +450,24 @@ fn run_all(
     size: (i64, i64),
     work: &str,
     out_file: &str,
-    profile: &str,
-    profile_dir: &str,
+    (profile, profile_dir): (&str, &str),
+    (first_limit, limit): (Duration, Duration),
 ) -> Result<i32, QErr> {
     let (width, height) = size;
     let old = format!("--user-data-dir={profile}");
+    let mut wait = first_limit;
     for (((_, n, _), cmd), png) in frames.iter().zip(commands).zip(pngs) {
         let swapped: Vec<String> =
             cmd.iter().map(|a| if *a == old { format!("--user-data-dir={profile_dir}") } else { a.clone() }).collect();
         let Some((prog, rest)) = swapped.split_first() else { continue };
-        let opts = proc::Opts { timeout: Some(Duration::from_secs(60)), ..proc::Opts::default() };
+        let opts = proc::Opts { timeout: Some(wait), ..proc::Opts::default() };
         let res = proc::run(Path::new(prog), rest, &opts)?;
         if res.timed_out {
-            out::line(&format!("render_plan: the browser did not finish frame {n} in 60 s; try another --browser or --no-sandbox"));
+            let secs = wait.as_secs();
+            out::line(&format!("render_plan: the browser did not finish frame {n} in {secs} s; try another --browser or --no-sandbox"));
             return Ok(1);
         }
+        wait = limit;
         let code = res.code.unwrap_or(-1);
         if code != 0 || !Path::new(png).is_file() {
             out::line(&format!(
@@ -517,6 +525,29 @@ mod tests {
         assert!(cmd.ends_with("-movflags +faststart v.mp4"));
         let silent = ffmpeg_argv("ffmpeg", "w", 30, None, "v.mkv").join(" ");
         assert!(!silent.contains("apad") && !silent.contains("-movflags"));
+    }
+
+    /// A browser that is slow only at its first start is waited for; the shorter limit holds for the next frames.
+    #[cfg(unix)]
+    #[test]
+    fn the_first_frame_may_take_longer() -> Result<(), QErr> {
+        let dir = fs::temp_dir("q-video-test-")?;
+        let at = |name: &str| dir.join(name).to_string_lossy().into_owned();
+        // 24 bytes are enough for the size check: signature, IHDR, 16 x 16
+        let png = r"\211PNG\r\n\032\n\000\000\000\rIHDR\000\000\000\020\000\000\000\020";
+        std::fs::write(at("slow.sh"), format!("sleep 1; printf '{png}' >\"$1\"\n"))?;
+        std::fs::write(at("stuck.sh"), "exec sleep 20\n")?;
+        let pngs = vec![at("1.png"), at("2.png")];
+        let commands = vec![
+            vec!["/bin/sh".to_owned(), at("slow.sh"), at("1.png")],
+            vec!["/bin/sh".to_owned(), at("stuck.sh"), at("2.png")],
+        ];
+        let limits = (Duration::from_secs(60), Duration::from_millis(100));
+        let frames = [(0, 1, 0.0), (0, 2, 0.5)];
+        let code = run_all(&frames, &commands, &pngs, &[], (16, 16), "w", "v.mp4", ("a", "b"), limits)?;
+        assert_eq!((code, Path::new(&at("1.png")).is_file(), Path::new(&at("2.png")).exists()), (1, true, false));
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
     }
 
     #[test]

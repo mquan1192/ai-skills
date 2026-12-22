@@ -7,7 +7,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ### Changed
 - **[BREAKING]** The Python scripts are now `q video …` commands. Python is not needed. `q` comes with `q-core`; without it each skill says what to check by eye. Old and new names: `UPGRADING.en.md` at the repository root.
 - `cut`: joining clips from different files is safe now. `--size WxH --fps N` brings every part to one shape; without them `--run` compares the files and refuses when they differ. The finished length is compared with the cut list.
-- `render`: colours match the page (BT.709), a short sound file no longer cuts the video, and the MP4 starts faster on the web.
+- `render`: colours match the page (BT.709), a short sound file no longer cuts the video, and the MP4 starts faster on the web. The first frame may take 180 seconds (was 60): the first start of a browser can be slow.
 - `subtitle`: a VTT time with a comma is a FAIL, overlapping VTT cues are only a CHECK, tags are not counted, and a Japanese line that starts with a closing mark is a CHECK (T11).
 - `script`: a target length that cannot be read is a FAIL; `0:08.5` and `## シーン1導入` are read correctly.
 - Bundle version 4.0.0.

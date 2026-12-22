@@ -62,7 +62,7 @@ Không dùng Remotion, không tải hay cài gì thêm: `q video render-plan` ch
 - `q video cut-commands` từ chối danh sách có FAIL; chạy từng lệnh ffmpeg với `-n`, rồi `concat`. `--copy` cắt nhanh không mã hoá lại nhưng bắt đầu ở khung chính (keyframe) đứng trước mốc vào.
 - Ghép clip khác cỡ hình, tốc độ khung hoặc âm thanh thì file ra hỏng mà ffmpeg không báo lỗi. Vì vậy `--run` từ chối khi các nguồn khác nhau; `--size WxH --fps N` đưa mọi đoạn về một dạng và thêm tiếng lặng cho clip câm. Chạy xong, độ dài được so với danh sách cắt (C07).
 - `q video render-plan` kiểm đầu vào (`--fps` 1 đến 120, cỡ chẵn từ 16, số `--durations` khớp số cảnh) trước khi tìm trình duyệt.
-- Mỗi khung có hạn 60 giây; quá hạn hoặc trình duyệt lỗi thì dừng và gợi ý `--no-sandbox` (khi là root hoặc trong container).
+- Khung đầu có hạn 180 giây, vì lần mở trình duyệt đầu tiên phải đọc cả chương trình từ đĩa; mỗi khung sau có hạn 60 giây. Quá hạn hoặc trình duyệt lỗi thì dừng và gợi ý `--no-sandbox` (khi là root hoặc trong container).
 
 | Mã thoát | `storyboard-check`, `cutlist-check`, `srt-check` | `cut-commands` | `render-plan` |
 |---|---|---|---|

@@ -150,9 +150,10 @@ if ! command -v ffmpeg >/dev/null; then skip "video: no ffmpeg"; else
     if awk "BEGIN { exit !($len > 2.3 && $len < 2.8) }"; then ok "video: the final file is 2.5 s long"; else bad "video: length $len, not 2.5"; fi
   fi
   printf '<!doctype html><meta charset="utf-8"><title>t</title><body style="margin:0;background:#246"><h1 style="color:#fff">Q</h1><script>window.renderAt=function(t){document.body.style.opacity=1}</script></body>' >"$v/scene.html"
+  began=$SECONDS
   out=$(cd "$v" && "$q" video render-plan scene.html --duration 1 --fps 5 --width 320 --height 240 --work work --out scene.mp4 --run ${QKIT_E2E_BROWSER:+--browser "$QKIT_E2E_BROWSER"} ${QKIT_E2E_NO_SANDBOX:+--no-sandbox} 2>&1); code=$?
   case "$code:$out" in
-    0:*) if [ -s "$v/scene.mp4" ]; then ok "video render-plan --run in a browser"; else bad "video render-plan wrote no file" "$out"; fi ;;
+    0:*) if [ -s "$v/scene.mp4" ]; then ok "video render-plan --run in a browser ($((SECONDS - began)) s)"; else bad "video render-plan wrote no file" "$out"; fi ;;
     *) bad "video render-plan --run" "$out" ;;
   esac
 fi

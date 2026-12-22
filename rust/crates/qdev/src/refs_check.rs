@@ -173,7 +173,8 @@ impl Plugins<'_> {
             return None;
         }
         let (first, _) = tok.split_once('/')?;
-        let in_plugin = plugin.join(first).is_dir();
+        // `bin/` is built at run time and never in git: it is there only when Q Kit runs from this clone
+        let in_plugin = first != "bin" && plugin.join(first).is_dir();
         if skill.join(first).is_dir() {
             let path = joined(skill, &[tok]);
             if path.exists() || !in_plugin {
