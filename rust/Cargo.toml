@@ -1,0 +1,60 @@
+# Q Kit 4.0.0 Rust workspace. Versions and features = the vendor seed of 18/12 (Cargo.lock from seed).
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "4.0.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[workspace.dependencies]
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+fancy-regex = "0.21.0"
+flate2 = "1.1.11"
+getrandom = "0.4.4"
+lexopt = "0.3.2"
+regex = "1.13.2"
+roxmltree = "0.21.3"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+rust_xlsxwriter = "0.106.0"
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+sha2 = "0.11.3"
+similar = "3.3.0"
+unicode-normalization = "0.1.26"
+unicode-width = "0.2.3"
+zip = { version = "9.10.0", default-features = false, features = ["deflate"] }
+qlib = { path = "crates/qlib" }
+qhook = { path = "crates/qhook" }
+qsetup = { path = "crates/qsetup" }
+qflow = { path = "crates/qflow" }
+qkb = { path = "crates/qkb" }
+qwrite = { path = "crates/qwrite" }
+qdesign = { path = "crates/qdesign" }
+qreview = { path = "crates/qreview" }
+qcode = { path = "crates/qcode" }
+qopt = { path = "crates/qopt" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+# Frame phase only: crates declare the seed crates before their modules use them, so that Cargo.lock
+# keeps the seed set. To be set back to "warn" before the release.
+[workspace.lints.cargo]
+unused_dependencies = "allow"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+indexing_slicing = "warn"
+todo = "warn"
+
+# Plan 3.2: release profile.
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

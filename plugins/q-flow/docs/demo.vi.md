@@ -1,53 +1,60 @@
 # Ví dụ: một card ở chế độ solo trên dự án mẫu "demo"
 
 Dự án mẫu có script `tools/hello.py` cần sửa lời chào, kèm test `tools/test_hello.py`. Các lệnh chạy từ thư mục gốc
-dự án, sau khi cài gói (README, mục "Cài từ GitHub (tự cập nhật)") và tạo thư mục card bằng `--init-data`. Cần Python 3.8 trở
-lên; trên Windows có thể thay `python` bằng `py -3`. Xem tùy chọn của từng lệnh bằng
-`python .workflow/scripts/flow.py <lệnh> --help` nếu một tham số bị từ chối.
+dự án, sau khi cài gói (README, mục "Cài, kiểm, gỡ") và tạo thư mục card bằng
+`q setup plugin flow --target . --init-data --apply`. Test của dự án mẫu viết bằng Python nên máy cần có Python 3. Xem
+tùy chọn của từng lệnh bằng `q flow <lệnh> --help` nếu một tham số bị từ chối.
 
 ## 1. Tạo card và baseline
 
 ```bash
 cp -r docs/cards/_TEMPLATE docs/cards/001-demo-hello
-# Sửa docs/cards/001-demo-hello/CARD.md: zones: [tools], Acceptance: "lời chào đổi, test PASS"
-python .workflow/scripts/flow.py manifest 001-demo-hello --baseline --as SOLO
+# Sửa docs/cards/001-demo-hello/CARD.md: card: 001-demo-hello, zones: [tools], Acceptance: "lời chào đổi, test PASS"
+q flow manifest 001-demo-hello --baseline --as SOLO
 ```
+
+Chụp baseline trước khi sửa file. Dự án không có git thì thêm `--keep-copy` để giữ một bản chép của vùng, dùng khi cần
+quay lui.
 
 ## 2. Làm tại chỗ và gate
 
 ```bash
 # Sửa tools/hello.py trực tiếp trong dự án (vùng in-place), thêm hoặc cập nhật tools/test_hello.py
-python .workflow/scripts/flow.py gate 001-demo-hello --as SOLO
+q flow gate 001-demo-hello --as SOLO
 ```
 
+Test nằm cạnh file nó kiểm thì phải tự thêm thư mục của mình vào `sys.path` trước dòng `import hello`, vì gate gọi Python
+với `-I`: `sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))`.
+
 Gate chạy mọi tệp `test_*.py` trong vùng (tệp phải tự chạy test khi được gọi: `if __name__ == "__main__":
-unittest.main()`) và các lệnh khai trong `gate.tests` của config. Không có test nào thì gate báo FAIL.
+unittest.main()`) và các lệnh khai trong `gate.tests` của config. Không có test nào thì gate báo FAIL. Không có file nào
+đổi so với baseline thì gate từ chối: thường là do baseline chụp sau khi đã sửa, hoặc khai sai vùng.
 
 ## 3. Đóng băng và review độc lập
 
 ```bash
-python .workflow/scripts/flow.py ticket send 001-demo-hello --as SOLO --to REVIEW --phase REVIEW
-python .workflow/scripts/flow.py ticket accept 001-demo-hello --as SOLO
-# sub-agent chỉ đọc review xong, ghi kết luận:
-python .workflow/scripts/flow.py ticket done 001-demo-hello --as SOLO --agent "subagent:sonnet" --note "PASS no findings"
+q flow ticket send 001-demo-hello --as SOLO --to REVIEW --phase REVIEW
+q flow ticket accept 001-demo-hello --as SOLO
+# sub-agent chỉ đọc review xong; Claude lưu nguyên văn báo cáo vào receipts/review-01.md của card, rồi ghi kết luận:
+q flow ticket done 001-demo-hello --as SOLO --agent "subagent:sonnet" --report receipts/review-01.md --note "PASS no findings"
 ```
 
 Claude khởi động một sub-agent chỉ đọc, đưa card và digest đã đóng băng; sub-agent đọc các file rồi trả `PASS` hoặc
-`FAIL`. Trước và sau lượt review, Claude chạy `flow.py manifest 001-demo-hello` để chắc digest không đổi. Kết luận
-được ghi vào vé.
+`FAIL`. Trước và sau lượt review, Claude chạy `q flow manifest 001-demo-hello` để chắc digest không đổi. Kết luận được
+ghi vào vé; `PASS` phải kèm file báo cáo.
 
 ## 4. Release
 
 ```bash
-python .workflow/scripts/flow.py release 001-demo-hello --if-safe --as SOLO --dry-run
-python .workflow/scripts/flow.py release 001-demo-hello --if-safe --as SOLO
+q flow release 001-demo-hello --if-safe --as SOLO --dry-run
+q flow release 001-demo-hello --if-safe --as SOLO
 ```
 
-`tools/` không phải đường dẫn bảo vệ nên không cần dòng duyệt. Nếu card đổi `.workflow/scripts/` hoặc `CLAUDE.md`, phần
-Decisions của card phải có dòng do người duyệt tự gõ:
+`tools/` không phải đường dẫn bảo vệ nên không cần dòng duyệt. Nếu card đổi `CLAUDE.md` hoặc `.github/workflows/`, phần
+Decisions của card phải có dòng do người duyệt tự gõ, nêu 12 ký tự đầu của digest:
 
 ```text
-- owner 05/01 10:30: "duyệt cài script mới" -> approves .workflow/scripts/
+- owner 05/01 10:30: "duyệt workflow mới, digest 62cbbd8c6017" -> approves .github/workflows/
 ```
 
 ## 5. Khi file đổi sau khi đóng băng

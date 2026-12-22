@@ -4,7 +4,7 @@ Phần của translation.md (tách thành 2 file: translation-tone.md, translati
 
 Đọc khi người dùng nhờ dịch một câu, một thư, một file (skill `translate`). Dịch ý định, sắc thái và mức lịch sự của nguồn, không dịch từng chữ. Sau khi dịch, soát theo ngôn ngữ đích như một văn bản viết mới.
 
-File `style-guide-*.md`, `ng-vocab-*.md`, `ai-tells-*.md`, `vietnamese-register-*.md`, `plain-language-*.md` nhắc dưới đây nằm trong `references/` của skill `edit` (cùng gói); script `fact_check.py`, `pptx_check.py` nằm trong `scripts/` của skill `edit`.
+File `style-guide-*.md`, `ng-vocab-*.md`, `ai-tells-*.md`, `vietnamese-register-*.md`, `plain-language-*.md` nhắc dưới đây nằm trong `references/` của skill `edit` (cùng gói).
 
 ## 1. Trước khi dịch
 

@@ -1,0 +1,40 @@
+code	level	since	status	rule	check	sources
+CPP-CONC-01	critical	17	stable	Data written by one thread and used by another is guarded by one mutex or is `std::atomic`; a plain flag is a data race.	read	own
+CPP-CONC-02	high	17	stable	A mutex is locked through a named `lock_guard`, `scoped_lock` or `unique_lock` object, never by bare `lock()` and `unlock()` calls.	tidy:bugprone-unused-raii	CSK cpp-pro
+CPP-CONC-03	critical	17	stable	Two or more mutexes are locked by one `std::scoped_lock`, or always in one documented order.	read	CSK cpp-pro
+CPP-CONC-04	high	17	stable	`condition_variable::wait` takes a predicate, and the state the predicate reads changes only under the same mutex.	read	CSK cpp-pro
+CPP-CONC-05	critical	17	stable	Every `std::thread` is joined on all paths before its destructor runs; from C++20 use `std::jthread`.	read	own
+CPP-CONC-06	high	17	stable	No callback, virtual call or other unknown code runs while a lock is held: copy what is needed, unlock, then call.	read	own
+CPP-CONC-07	high	17	stable	Atomics use the default ordering; a weaker `memory_order` needs a written proof and a measurement.	read	CSK cpp-pro
+CPP-CONC-08	critical	17	stable	No hand-written lock-free container: use a mutex, or a tested library the project already has.	read	CSK cpp-pro
+CPP-CONC-09	high	17	stable	A check and the action that depends on it run under one lock or as one atomic operation, not as two separately locked calls.	read	own
+CPP-CONC-10	medium	17	stable	The future returned by `std::async` is kept and read, and the launch policy is named.	tidy:bugprone-unused-return-value	own
+CPP-CONC-11	critical	17	stable	An exception does not leave a thread function: catch it there and hand it to the owner (`std::exception_ptr`, a future), or the program ends.	read	own
+CPP-CORE-01	critical	17	stable	Every local variable and data member has a value before its first read.	tidy:cppcoreguidelines-init-variables;tidy:cppcoreguidelines-pro-type-member-init	own
+CPP-CORE-02	critical	17	stable	Signed arithmetic on values from outside cannot overflow: check the range, or widen the operands before the operation.	tidy:bugprone-implicit-widening-of-multiplication-result	own
+CPP-CORE-03	high	17	stable	An unsigned counter or size never goes below zero: test before subtracting, and count down with `i-- > 0`.	read	own
+CPP-CORE-04	high	17	stable	A conversion that can lose value or sign is an explicit cast placed after a range check.	tidy:cppcoreguidelines-narrowing-conversions	own
+CPP-CORE-05	high	17	stable	Casts are named; no C-style cast, and no `reinterpret_cast` or `const_cast` to read or write an object as another type.	tidy:cppcoreguidelines-pro-type-cstyle-cast;tidy:cppcoreguidelines-pro-type-reinterpret-cast;tidy:cppcoreguidelines-pro-type-const-cast	CSK cpp-pro
+CPP-CORE-06	critical	17	stable	An index, offset or length that comes from outside the function is checked against the size before the access.	read	own
+CPP-CORE-07	high	17	stable	A pointer, `std::optional` or iterator that may be empty is tested before `*`, `->` or `value()` reads it.	tidy:bugprone-unchecked-optional-access	own
+CPP-CORE-08	high	17	stable	A moved-from object is only assigned to, put back to a known state (`clear()`, `reset()`) or destroyed.	tidy:bugprone-use-after-move	own
+CPP-CORE-09	high	17	stable	A polymorphic object is passed by reference or pointer and is never copied through its base type.	tidy:cppcoreguidelines-slicing	own
+CPP-CORE-10	high	17	stable	A `std::string_view` is not passed as a C string: `data()` need not end with a null character; make a `std::string` first.	read	own
+CPP-LIFE-01	high	17	stable	Ownership is a value, a container or a smart pointer; no bare `new` or `delete` outside a class written to own that resource.	scan:bare-new-delete	CSK cpp-pro
+CPP-LIFE-02	high	17	stable	Every resource (file, handle, lock, C allocation) is released by the destructor of its owner, not by a call on each exit path.	tidy:cppcoreguidelines-no-malloc	CSK cpp-pro
+CPP-LIFE-03	high	17	stable	A class that declares a destructor, a copy or a move operation declares or deletes all five; a class that owns nothing declares none.	tidy:cppcoreguidelines-special-member-functions	own
+CPP-LIFE-04	critical	17	stable	A base class with virtual functions has a virtual destructor, or a protected one when objects are never deleted through it.	tidy:cppcoreguidelines-virtual-class-destructor;tidy:clang-diagnostic-delete-abstract-non-virtual-dtor;tidy:clang-diagnostic-delete-non-abstract-non-virtual-dtor	own
+CPP-LIFE-05	critical	17	stable	No reference, pointer, `string_view` or `span` to a local or a temporary is returned or stored beyond its lifetime.	tidy:bugprone-dangling-handle;tidy:clang-diagnostic-return-stack-address	own
+CPP-LIFE-06	critical	17	stable	No iterator, pointer or reference into a container is used after a call that can reallocate or erase its elements.	read	own
+CPP-LIFE-07	critical	17	stable	A lambda that can run after its scope ends (thread, callback, stored function) captures by value or by move, not by reference.	read	own
+CPP-LIFE-08	high	17	stable	Destructors, move operations and `swap` do not throw; move constructors and move assignments are `noexcept`.	tidy:performance-noexcept-move-constructor;tidy:bugprone-exception-escape	own
+CPP-LIFE-09	medium	17	stable	A `shared_ptr` cycle is broken with `weak_ptr`, and a raw pointer starts one control block only.	read	CSK cpp-pro
+CPP-LIFE-10	critical	20	stable	A coroutine takes its arguments by value and a coroutine lambda captures nothing: both can outlive what they refer to.	tidy:cppcoreguidelines-avoid-reference-coroutine-parameters;tidy:cppcoreguidelines-avoid-capturing-lambda-coroutines	own
+CPP-LIFE-11	high	17	stable	A constructor or destructor calls no virtual function of its own class: the override of the derived class does not run.	read	own
+CPP-PERF-01	medium	17	stable	A parameter that is only read and is costly to copy is taken by `const&`.	tidy:performance-unnecessary-value-param	own
+CPP-PERF-02	medium	17	stable	A range-`for` over elements that are costly to copy binds them by `const auto&`, or by `auto&` to change them.	tidy:performance-for-range-copy	own
+CPP-PERF-03	medium	17	stable	A local is returned by name without `std::move`, and `std::move` is not applied to a `const` object.	tidy:clang-diagnostic-pessimizing-move;tidy:performance-move-const-arg	CSK cpp-pro
+CPP-PERF-04	medium	17	stable	A container whose final size is known calls `reserve` before the loop that fills it.	tidy:performance-inefficient-vector-operation	own
+CPP-PERF-05	medium	17	stable	Text built in a loop is appended to one string with `+=` or `append`, not rebuilt with `a = a + b`.	tidy:performance-inefficient-string-concatenation	own
+CPP-PERF-06	medium	17	stable	Output in a loop ends lines with `'\n'`, not `std::endl`, which flushes the stream each time.	tidy:performance-avoid-endl	own
+CPP-PERF-07	medium	17	stable	A speed change comes with a measurement before and after on an optimised build; no SIMD, custom allocator or lock-free code without one.	read	own

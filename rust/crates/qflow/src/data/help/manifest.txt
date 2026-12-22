@@ -1,0 +1,24 @@
+usage: q flow manifest [-h] [--baseline] [--keep-copy] [--as AS_]
+                        [--root ROOT] [card]
+
+manifest <card>                         prints the manifest (added / changed / removed vs
+                                        baseline.manifest, "<sha256>  <path>", removed = "-") and its digest.
+manifest <card> --baseline --as BUILD   BUILD start: writes <cards>/<card>/baseline.manifest from the live targets.
+                                        Write-once: refused when it exists. Mode solo: --as SOLO, no ticket needed.
+                                        Also writes baseline.policy.json: the gate.tests list and the release rules
+                                        of now, which release compares. In-place zones with files that git shows as
+                                        changed give a warning: write the baseline before the change.
+manifest <card> --baseline --keep-copy  also copies the zone files to <cards>/<card>/baseline.copy/ (at most 200 MB),
+                                        to go back in a project without git. Remove the folder by hand.
+zones.mode task-folder: zone [<paths.tasks>/]<YYYY-MM>/<DD_NN-task>/out/<target> maps to the live target <target>.
+zones.mode in-place: the zone is the live path itself (folders named in zones.ignore are not listed).
+
+positional arguments:
+  card
+
+options:
+  -h, --help   show this help message and exit
+  --baseline
+  --keep-copy
+  --as AS_
+  --root ROOT  project root (default: the current folder upward)

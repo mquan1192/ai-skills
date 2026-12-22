@@ -2,7 +2,7 @@
 
 # subtitle: make and check SRT / VTT subtitles
 
-Plugin `q-video` · since version 3.1.0 · called by the model or typed by the user · the plugin is off by default
+Plugin `q-video` · since version 3.0.1 · runs only when the user types the command · the plugin is off by default
 
 ## 1. What the skill does, when to use it
 
@@ -21,13 +21,13 @@ Plugin `q-video` · since version 3.1.0 · called by the model or typed by the u
 
 1. Ask language, format and the source of the times (times are never guessed).
 2. Split into cues of 1 to 7 seconds, at most 2 lines, broken at phrase boundaries.
-3. Write a UTF-8 file, run `srt_check.py`, fix every FAIL, hand over.
+3. Write a UTF-8 file, run `q video srt-check`, fix every FAIL, hand over.
+4. On request: add the file to the video as a selectable track, or burn it in (`references/burn-in.md`).
 
 ## 3. Machine check
 
-`scripts/srt_check.py` (Python standard library, no network, writes nothing) checks 10 codes T01–T10: numbering, timing, overlap, cue length, lines, line length (EN 42, VI 42, JA 16 characters), NFC; reading speed (EN and VI 17 characters/s, JA 4 to 8) is only a CHECK. Exit code 1 when there is a FAIL.
+`q video srt-check` (no network; writes a file only with `--out FILE`) checks 11 codes T01–T11: numbering, timing, overlap, cue length, lines, line length (EN 42, VI 42, JA 16 characters), NFC; reading speed (EN and VI 17 characters/s, JA 4 to 8), overlap in VTT and a wrong mark at the start of a Japanese line are only a CHECK. Exit code 1 when there is a FAIL.
 
 ## 4. Tests
 
-- `python -I -B tests/test_subtitle.py`: every code of the script, SRT and VTT.
-- `python -I -B tests/red_proof_srt_check.py`: mutants of the script; each must make the tests FAIL.
+- `cargo test --locked -p qopt srt_check` (in `rust/`): the tests of the command.

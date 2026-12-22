@@ -2,7 +2,7 @@
 
 # cut: trim and join existing clips with ffmpeg
 
-Plugin `q-video` · since version 3.1.0 · called by the model or typed by the user · the plugin is off by default
+Plugin `q-video` · since version 3.0.1 · runs only when the user types the command · the plugin is off by default
 
 ## 1. What the skill does, when to use it
 
@@ -15,19 +15,18 @@ Plugin `q-video` · since version 3.1.0 · called by the model or typed by the u
 
 | Install | Call |
 |---|---|
-| Plugin (`/plugin install q-video@qkit`) | `/q-video:cut [cut list file or clips] [--copy] [--run]` |
+| Plugin (`/plugin install q-video@qkit`) | `/q-video:cut [cut list file or clips] [--copy \| --size WxH --fps N] [--run]` |
 
 ## 2. How it works
 
 1. Ask the source files, the parts to keep, frame-exact or fast, and where the result goes.
-2. Write the cut list (`source | in | out | label`) and run `cutlist_check.py`.
-3. `cut_commands.py` prints the commands; add `--run` only when the user agrees. ffmpeg never overwrites (`-n`).
+2. Write the cut list (`source | in | out | label`) and run `q video cutlist-check`.
+3. `q video cut-commands` prints the commands; `--run` is added only when the user agrees. Clips from different files need `--size WxH --fps N`. Nothing is overwritten: `--run` refuses a folder that already holds one of its output files, so give every run a new folder.
 
 ## 3. Machine check
 
-`scripts/cutlist_check.py` (Python standard library, no network, writes nothing) checks 5 codes C01–C05: the source exists, in before out, no overlap, timecode format. `scripts/cut_commands.py` refuses a list with a FAIL. Exit code 1 when there is a FAIL.
+`q video cutlist-check` (no network; writes a file only with `--out FILE`) checks 5 codes C01–C05: the source exists, in before out, no overlap, timecode format. `q video cut-commands` refuses a list with a FAIL and, with `--run`, sources that differ without `--size` and `--fps`; it reports C06 (several sources) and C07 (wrong length). Exit code 1 when there is a FAIL.
 
 ## 4. Tests
 
-- `python -I -B tests/test_cut.py`: every code, the printed commands, a run with ffmpeg when it exists (skipped otherwise).
-- `python -I -B tests/red_proof_cutlist_check.py`: mutants of the script; each must make the tests FAIL.
+- `cargo test --locked -p qopt cut` (in `rust/`): the tests of the command.

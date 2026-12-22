@@ -1,0 +1,4 @@
+{
+  "remind.prompt": "[văn phong] Đây có vẻ là việc viết, sửa hoặc dịch văn bản. Skill {skill} có cổng tự soát dùng trước khi trả bản.",
+  "remind.file": "[văn phong] Vừa ghi file tài liệu ({ext}). Cổng tự soát của {skill} soát số liệu, đủ ý và nhất quán trước khi báo xong."
+}

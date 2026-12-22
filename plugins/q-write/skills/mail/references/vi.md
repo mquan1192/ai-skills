@@ -1,6 +1,6 @@
 # Mail và tin chat công việc tiếng Việt
 
-Vietnamese mails and chat messages. The core rules of the writing-style skill, `style-guide-vi.md` and `vietnamese-register-address.md` of the check skill still apply.
+Vietnamese mails and chat messages. The core rules of the `edit` skill, its `references/style-guide-vi.md` and `references/vietnamese-register-address.md` still apply.
 
 ## 1. Khung mail
 
@@ -34,5 +34,5 @@ Cảm ơn anh/chị.   (trang trọng: Trân trọng,)
 ## 3. Định dạng
 
 - Ngày `dd/mm/yyyy`; trong tin ngắn có thể `dd/mm`, nhưng ngày dễ đọc nhầm (12/02) thì viết thêm năm hoặc tên tháng.
-- Số kiểu Việt: `1.234,5`; phần trăm thay đổi ghi mốc so sánh ("tăng 12 % so với tháng 11").
+- Số kiểu Việt: `1.234,5`; phần trăm thay đổi ghi mốc so sánh ("tăng 12% so với tháng 11").
 - Unicode NFC, một kiểu bỏ dấu thanh.

@@ -136,7 +136,7 @@
       "lang": "en",
       "should_trigger": false,
       "near": "index",
-      "query": "Show me the dependency path between the auth page and the export page in the KB graph."
+      "query": "If I change docs/api-spec.md, which KB pages are affected? Run the impact analysis for me."
     },
     {
       "id": "search-en-n04",

@@ -1,1 +1,1 @@
-Card workflow (flow plugin): for code or script changes, protected paths or anything sent outside the project, use the skill `flow-card` (scope, checks, review, release). Settings: `.workflow/workflow.config.json`.
+Card workflow (q-flow plugin): for changes to code or scripts that need proof, protected paths or anything sent outside the project, use the skill `q-flow:card` (folder install: `flow-card`); one small reversible edit needs no card. Settings: `.workflow/workflow.config.json`.

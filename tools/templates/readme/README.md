@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # [icon gói] [tên gói]: [một câu: gói làm gì, cho ai]
 
-Phiên bản [x.y.z] · Apache License 2.0 · Một trong các gói độc lập của repo này. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản [x.y.z] · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
@@ -11,9 +11,9 @@ Phiên bản [x.y.z] · Apache License 2.0 · Một trong các gói độc lập
 | Làm gì | [một câu, không dùng thuật ngữ chưa giải thích] |
 | Hợp khi | [việc hay gặp mà gói giúp được] |
 | Không hợp khi | [việc dễ nhầm, kèm gói nên dùng thay] |
-| Tự chạy khi | [hook hoặc skill tự gọi; không có thì ghi "Không tự chạy"] |
+| Tự chạy khi | [skill Claude tự gọi, dòng nhắc của router `q-core`; không có thì ghi "Không tự chạy"] |
 | Ghi vào đâu | [thư mục, file gói ghi; chỉ đọc thì ghi "Không ghi gì"] |
-| Cần gì | Claude Code, Python 3.8 trở lên [, thứ khác] |
+| Cần gì | Claude Code trên Windows x64 hoặc Linux x64; lệnh `q` (gói `q-core`) [, thứ khác] |
 
 ## ⌨️ Bạn gõ gì, nhận được gì
 
@@ -25,9 +25,9 @@ Phiên bản [x.y.z] · Apache License 2.0 · Một trong các gói độc lập
 
 ![Hình: luồng chính của gói](docs/img/[tên-hình].vi.svg)
 
-Hình vẽ từ spec cùng tên (`docs/img/[tên-hình].vi.json`) bằng gói `design`; hình luồng có thể là một khối `mermaid`.
+Hình vẽ từ spec cùng tên (`docs/img/[tên-hình].vi.json`) bằng gói `q-design` (`q design diagram <spec>.json`); hình luồng có thể là một khối `mermaid`.
 
-1. [Bước 1: script nào chạy, đọc gì, ghi gì]
+1. [Bước 1: lệnh `q …` nào chạy, đọc gì, ghi gì]
 2. [Bước 2]
 3. [Bước 3]
 4. [Bước 4]
@@ -38,13 +38,13 @@ Hình vẽ từ spec cùng tên (`docs/img/[tên-hình].vi.json`) bằng gói `d
 |---|---|---|---|
 | ⚡ Tự chạy | skill `[tên]` | [việc] | [README skill](skills/[tên]/README.md) |
 | ⌨️ Gọi tay | skill `[tên]` | [việc] | [README skill](skills/[tên]/README.md) |
-| 🪝 Hook | `hooks/[tên].py` | [khi nào in, in gì] | [liên kết] |
-| 📜 Script | `scripts/[tên].py` | [việc] | [liên kết] |
+| 🪝 Nhắc | router `q-core`, mục `[khóa]` | [khi nào in, in gì; gói không tự đăng ký hook] | [Auto](../../docs/guide/auto.md) |
+| 📜 Lệnh | `q [nhóm] [lệnh]` | [việc] | [liên kết] |
 
 ## 📦 Cài, kiểm, gỡ
 
 1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v[x.y.z].zip`; từ GitHub: `mquan1192/ai-skills`)
-2. `/plugin install [tên gói]@qkit`
+2. `/plugin install [tên gói]@qkit`; `q-core` được cài kèm
 3. [bước khởi tạo dữ liệu nếu gói cần; không cần thì ghi "Mở phiên mới."]
 
 ### ✅ Kiểm đã chạy
@@ -69,8 +69,8 @@ Bảng đầy đủ: [README skill hoặc `docs/` của gói].
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | [số] | [lệnh] |
-| Khi gọi (thân `SKILL.md`) | [số] | [lệnh] |
-| Hook (mỗi lần in) | [số] | [lệnh] |
+| Khi gọi (file `SKILL.md`, byte) | [số] | [lệnh] |
+| Dòng nhắc (router `q-core`, mỗi lần in) | [số] | [lệnh] |
 
 ## 🔒 An toàn
 

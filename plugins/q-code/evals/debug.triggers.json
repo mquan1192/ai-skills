@@ -40,6 +40,12 @@
       "query": "Hàm tính phí vận chuyển trả về kết quả lạ với một số đơn, không ra lỗi gì cả, cần truy nguyên nhân."
     },
     {
+      "id": "debug-vi-t07",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "cargo test lúc xanh lúc đỏ ở module tồn kho, chạy riêng từng test thì luôn đạt, tìm giúp mình nguyên nhân."
+    },
+    {
       "id": "debug-vi-n01",
       "lang": "vi",
       "should_trigger": false,
@@ -104,6 +110,12 @@
       "query": "The shipping fee function returns odd values for a few orders and throws no error. I need the root cause."
     },
     {
+      "id": "debug-en-t07",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "cargo test fails after my change to the parser module and I cannot see why. Find the cause."
+    },
+    {
       "id": "debug-en-n01",
       "lang": "en",
       "should_trigger": false,
@@ -166,6 +178,12 @@
       "lang": "ja",
       "should_trigger": true,
       "query": "送料計算の関数が一部の注文だけおかしな値を返すのに、エラーは出ません。原因を追ってほしいです。"
+    },
+    {
+      "id": "debug-ja-t07",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "Rustのサービスが本番だけ数時間後に応答しなくなります。原因がわからないので調べてください。"
     },
     {
       "id": "debug-ja-n01",

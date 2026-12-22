@@ -1,0 +1,175 @@
+{
+  "plugin": "q-stack",
+  "skill": "backend",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "backend-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Bảng customers đang chạy thật, cần đổi tên cột phone thành mobile_phone mà API cũ vẫn hoạt động trong lúc deploy. Viết migration và sửa model giúp mình.",
+      "on_topic": true
+    },
+    {
+      "id": "backend-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "POST /payments trừ tiền thẻ, app client retry sau timeout nên có khách bị trừ hai lần. Thêm cơ chế idempotency cho endpoint này.",
+      "on_topic": true
+    },
+    {
+      "id": "backend-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "GET /orders đang trả hết 40.000 bản ghi, thêm phân trang vào endpoint, giữ tương thích cho bên gọi cũ.",
+      "on_topic": true
+    },
+    {
+      "id": "backend-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "rules Firestore hiện cho ai đăng nhập cũng đọc được mọi đơn hàng, bạn viết lại để mỗi người chỉ thấy đơn của mình và test trên emulator",
+      "on_topic": true
+    },
+    {
+      "id": "backend-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Đề nghị bổ sung trigger Salesforce cập nhật tổng tiền đơn hàng khi dòng hàng thay đổi, không query trong vòng lặp.",
+      "on_topic": true
+    },
+    {
+      "id": "backend-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "API đơn hàng trả 502 lúc được lúc không từ tối qua, chưa biết do app, DB hay proxy."
+    },
+    {
+      "id": "backend-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "infra",
+      "query": "Thêm readiness probe và giới hạn bộ nhớ cho deployment Kubernetes của service đơn hàng."
+    },
+    {
+      "id": "backend-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "sql",
+      "query": "Viết câu query lấy 10 khách mua nhiều nhất quý này trên PostgreSQL."
+    },
+    {
+      "id": "backend-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "We need to rename the column phone to mobile_phone on the live users table without breaking the version that's still running. Plan the migration and the code changes.",
+      "on_topic": true
+    },
+    {
+      "id": "backend-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "our POST /charge gets retried by the client after a timeout and the card is charged twice. make it safe to repeat",
+      "on_topic": true
+    },
+    {
+      "id": "backend-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "GET /invoices in SampleApp returns everything at once. Add paging with a stable order and say what changes for existing clients.",
+      "on_topic": true
+    },
+    {
+      "id": "backend-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "In our WordPress plugin, the AJAX action that deletes a stock entry has no nonce or capability check. Please add both and escape the output.",
+      "on_topic": true
+    },
+    {
+      "id": "backend-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Handle the order-created webhook from our Shopify store: verify the signature and don't create a second record if it's delivered again.",
+      "on_topic": true
+    },
+    {
+      "id": "backend-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Requests to the reporting service started timing out this morning and nobody deployed anything. Find out why."
+    },
+    {
+      "id": "backend-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "The product search endpoint takes 4 s at p95; profile it and make it faster."
+    },
+    {
+      "id": "backend-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "design",
+      "query": "Check the API design document against the requirements list and report gaps by severity."
+    },
+    {
+      "id": "backend-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "稼働中の customers テーブルで phone 列を mobile_phone に変更したいです。無停止でできるように、マイグレーションとコードの手順を作ってください。",
+      "on_topic": true
+    },
+    {
+      "id": "backend-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "カード決済の POST がタイムアウト後に再送されて二重請求になります。何度呼ばれても安全なようにしてください。",
+      "on_topic": true
+    },
+    {
+      "id": "backend-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "注文一覧 API にページングを追加してください。既存の呼び出し側への影響も教えてください。",
+      "on_topic": true
+    },
+    {
+      "id": "backend-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "Firebase のセキュリティルールが誰でも読み書きできる状態なので、拒否を基本にして書き直し、エミュレータで確認して。",
+      "on_topic": true
+    },
+    {
+      "id": "backend-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "チケット管理の Jira に、未出荷の注文ごとに課題を起票する連携を追加したいです。作成前に内容を確認できる形にしてください。",
+      "on_topic": true
+    },
+    {
+      "id": "backend-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "昨夜から請求 API がときどき 500 を返します。原因を調べてください。"
+    },
+    {
+      "id": "backend-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "frontend",
+      "query": "注文一覧の React コンポーネントに読み込み中とエラー表示を追加してください。"
+    },
+    {
+      "id": "backend-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "docs",
+      "query": "利用しているウェブフレームワークの最新版で認証まわりがどう変わったか、公式資料で調べてください。"
+    }
+  ]
+}

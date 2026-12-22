@@ -2,6 +2,36 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.0.0] - 2026-12-22
+
+### Changed
+- **[BREAKING]** `qkb`, `qkb.py`, the setup and the code map script are now `q kb …` and `q setup plugin kb`. Python is not needed. `q` comes with `q-core`; without it each skill says what to check by hand and which checks did not run. Old and new names: `UPGRADING.en.md` at the repository root.
+- **After an upgrade from 3.x run `q kb update` once**: the text format of the index changed, and `q kb status` says `STALE` until then. The index schema stays 2. With Vietnamese pages, set `languages.kb_content` to `mixed` in `.qkb/config.json` first.
+- `qkb_command` is `q kb` on every system.
+- An install without `--manager` keeps the mark of the KB manager (`.qkb/local/kb-manager.json`); new `--no-manager` drops it.
+- In mode `team` / `multi`, `kb-update` is copied only into the folder of the KB manager (`--manager-folder <folder>`, key `manager_folder` in `kb.config.json`). Only a session in that folder is told to run `/kb-update`; other checkouts lose an unchanged copy at the next upgrade.
+- Hooks: the plugin registers none; the KB status line comes from the router of `q-core`, also after a session is forked. A folder install does not write the KB reminder hook when `q-core` is enabled.
+- `search`: Japanese questions are split into words; with weak hits only (`match: n of m terms`) the section must state the answer itself, else the KB has no information; a replaced decision is answered from the page that replaces it; a page past `review_by` gets a warning; a password or key found in a page is never repeated in the answer.
+- `index`: `changes` runs without a prompt, `build` asks first; `references/commands.md` explains `skipped`, `.qkbignore` and the folders that are never read.
+- Term tables: list them once in `glossary_files` of `kb.config.json`; the skills and `q kb` both read them. `verify` names a table or a column header it cannot use.
+- Bundle version 4.0.0.
+
+### Added
+- Page templates have front matter (`type`, `owner`, `verified`, optional `review_by`); new template `pages/decision.md` for decisions, with `supersedes`. `verify` warns about missing keys and overdue reviews.
+- Secrets: `verify` warns about keys and passwords in pages (`secret_like`), `skip_secrets` keeps those sections out of the index, and `publish` searches staged pages before the copy.
+- `index`: `references/benchmark.md`, how to measure lookup with your own questions (recall, MRR, questions the KB cannot answer).
+- Code map: reads Rust and Go (declarations only).
+- README: a table of what belongs in `CLAUDE.md`, rules, auto memory, the KB and MCP.
+- Three output cases for `search` in the `claude plugin eval` layout.
+
+### Removed
+- **[BREAKING]** Model search: `--semantic on` gives the keyword result only and `embed` ends with exit code 2; the setup check of the model is gone.
+- The `hooks/` folder and the Python engine, also the copy in `.qkb/engine/`: the upgrade moves it into the backup.
+
+### Fixed
+- `references/trust.md` said that deleting the index loses nothing. Link proposals, review decisions and history live only there: run `q kb backup` first.
+- Folder install: the skills now name each other as `/kb-search`, `/kb-update`, `/kb-index`, `/kb-request`.
+
 ## [3.1.0] - 2026-12-16
 
 ### Changed

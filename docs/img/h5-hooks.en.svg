@@ -1,45 +1,52 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1424" height="263" viewBox="0 0 1424 263" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="en">
-<title id="dt">When the hooks run</title>
-<desc id="dd">flow diagram: 5 nodes, 5 edges</desc>
-<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
-<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="1159" viewBox="0 0 340 1159" role="img" aria-labelledby="dt-93f163bd dd-93f163bd" font-family="Segoe UI, Noto Sans, Helvetica Neue, Arial, Yu Gothic UI, Yu Gothic, Hiragino Sans, Noto Sans JP, Noto Sans CJK JP, IPAexGothic, IPAPGothic, IPAGothic, sans-serif" xml:lang="en">
+<title id="dt-93f163bd">When the hooks run</title>
+<desc id="dd-93f163bd">Flowchart: Session start, clear, compact, fork → You send a prompt; You send a prompt → Claude is about to call a tool; Claude is about to call a tool → A tool has finished; A tool has finished → A shell command failed; A shell command failed → A sub-agent has finished; A sub-agent has finished → You send a prompt. Details: Session start, clear, compact, fork = SessionStart, q-boot: program missing or old, router: KB status, items off; You send a prompt = UserPromptSubmit, router: one reminder line; Claude is about to call a tool = PreToolUse, q hook flow-clearguard, (clear tool only); A tool has finished = PostToolUse, router: one reminder line, (Skill, Read, file writes, shell); A shell command failed = PostToolUseFailure, router: one reminder line, (Bash, PowerShell); A sub-agent has finished = SubagentStop, q hook flow-agentlog, (prints nothing).</desc>
+<defs><marker id="ah-93f163bd" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao-93f163bd" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
 <rect width="100%" height="100%" fill="#FFFFFF"/>
 <text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">When the hooks run</text>
-<polyline points="205.0,132.2 301.0,132.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="466.0,132.2 562.0,132.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="761.0,132.2 857.0,132.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="1101.0,132.2 1197.0,132.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="1294.5,185.2 1294.5,231.2 383.5,231.2 383.5,176.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah)"/>
-<rect x="32.0" y="69.2" width="173.0" height="126.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
-<text x="118.5" y="96.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Session start, clear,</text>
-<text x="118.5" y="115.6" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">compact</text>
-<line x1="42.0" y1="124.5" x2="195.0" y2="124.5" stroke="#3B4A5A" stroke-width="0.8"/>
-<text x="50.0" y="142.2" font-size="13" text-anchor="start" fill="#1F2933">• SessionStart</text>
-<text x="50.0" y="160.3" font-size="13" text-anchor="start" fill="#1F2933">• kb_session.py</text>
-<text x="50.0" y="178.6" font-size="13" text-anchor="start" fill="#1F2933">• auto.py</text>
-<rect x="301.0" y="88.2" width="165.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
-<text x="383.5" y="114.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">You send a prompt</text>
-<line x1="311.0" y1="123.8" x2="456.0" y2="123.8" stroke="#3B4A5A" stroke-width="0.8"/>
-<text x="319.0" y="141.4" font-size="13" text-anchor="start" fill="#1F2933">• UserPromptSubmit</text>
-<text x="319.0" y="159.6" font-size="13" text-anchor="start" fill="#1F2933">• auto.py</text>
-<rect x="562.0" y="69.2" width="199.0" height="126.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
-<text x="661.5" y="96.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Claude is about to call a</text>
-<text x="661.5" y="115.6" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">tool</text>
-<line x1="572.0" y1="124.5" x2="751.0" y2="124.5" stroke="#3B4A5A" stroke-width="0.8"/>
-<text x="580.0" y="142.2" font-size="13" text-anchor="start" fill="#1F2933">• PreToolUse</text>
-<text x="580.0" y="160.3" font-size="13" text-anchor="start" fill="#1F2933">• flow_clearguard.py</text>
-<text x="580.0" y="178.6" font-size="13" text-anchor="start" fill="#1F2933">• (clear tool only)</text>
-<rect x="857.0" y="79.2" width="244.0" height="106.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
-<text x="979.0" y="105.8" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">A tool has finished</text>
-<line x1="867.0" y1="114.7" x2="1091.0" y2="114.7" stroke="#3B4A5A" stroke-width="0.8"/>
-<text x="875.0" y="132.3" font-size="13" text-anchor="start" fill="#1F2933">• PostToolUse</text>
-<text x="875.0" y="150.5" font-size="13" text-anchor="start" fill="#1F2933">• auto.py</text>
-<text x="875.0" y="168.8" font-size="13" text-anchor="start" fill="#1F2933">• (Write, Edit, Bash, PowerShell)</text>
-<rect x="1197.0" y="79.2" width="195.0" height="106.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
-<text x="1294.5" y="105.8" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">A Bash command failed</text>
-<line x1="1207.0" y1="114.7" x2="1382.0" y2="114.7" stroke="#3B4A5A" stroke-width="0.8"/>
-<text x="1215.0" y="132.3" font-size="13" text-anchor="start" fill="#1F2933">• PostToolUseFailure</text>
-<text x="1215.0" y="150.5" font-size="13" text-anchor="start" fill="#1F2933">• auto.py</text>
-<text x="1215.0" y="168.8" font-size="13" text-anchor="start" fill="#1F2933">• (Bash)</text>
+<polyline points="152.0,195.2 152.0,275.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-93f163bd)"/>
+<polyline points="152.0,363.2 152.0,443.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-93f163bd)"/>
+<polyline points="152.0,569.2 152.0,649.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-93f163bd)"/>
+<polyline points="152.0,755.2 152.0,835.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-93f163bd)"/>
+<polyline points="152.0,941.2 152.0,1021.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-93f163bd)"/>
+<polyline points="252.5,1074.2 308.0,1074.2 308.0,319.2 252.0,319.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah-93f163bd)"/>
+<rect x="33.0" y="69.2" width="238.0" height="126.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="152.0" y="96.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Session start, clear,</text>
+<text x="152.0" y="115.6" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">compact, fork</text>
+<line x1="43.0" y1="124.5" x2="261.0" y2="124.5" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="51.0" y="142.2" font-size="13" text-anchor="start" fill="#1F2933">• SessionStart</text>
+<text x="51.0" y="160.3" font-size="13" text-anchor="start" fill="#1F2933">• q-boot: program missing or old</text>
+<text x="51.0" y="178.6" font-size="13" text-anchor="start" fill="#1F2933">• router: KB status, items off</text>
+<rect x="52.0" y="275.2" width="200.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="152.0" y="301.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">You send a prompt</text>
+<line x1="62.0" y1="310.8" x2="242.0" y2="310.8" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="70.0" y="328.4" font-size="13" text-anchor="start" fill="#1F2933">• UserPromptSubmit</text>
+<text x="70.0" y="346.6" font-size="13" text-anchor="start" fill="#1F2933">• router: one reminder line</text>
+<rect x="52.5" y="443.2" width="199.0" height="126.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="152.0" y="470.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Claude is about to call a</text>
+<text x="152.0" y="489.6" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">tool</text>
+<line x1="62.5" y1="498.5" x2="241.5" y2="498.5" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="70.5" y="516.1" font-size="13" text-anchor="start" fill="#1F2933">• PreToolUse</text>
+<text x="70.5" y="534.4" font-size="13" text-anchor="start" fill="#1F2933">• q hook flow-clearguard</text>
+<text x="70.5" y="552.5" font-size="13" text-anchor="start" fill="#1F2933">• (clear tool only)</text>
+<rect x="32.0" y="649.2" width="240.0" height="106.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="152.0" y="675.8" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">A tool has finished</text>
+<line x1="42.0" y1="684.7" x2="262.0" y2="684.7" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="50.0" y="702.4" font-size="13" text-anchor="start" fill="#1F2933">• PostToolUse</text>
+<text x="50.0" y="720.6" font-size="13" text-anchor="start" fill="#1F2933">• router: one reminder line</text>
+<text x="50.0" y="738.8" font-size="13" text-anchor="start" fill="#1F2933">• (Skill, Read, file writes, shell)</text>
+<rect x="52.0" y="835.2" width="200.0" height="106.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="152.0" y="861.8" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">A shell command failed</text>
+<line x1="62.0" y1="870.7" x2="242.0" y2="870.7" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="70.0" y="888.4" font-size="13" text-anchor="start" fill="#1F2933">• PostToolUseFailure</text>
+<text x="70.0" y="906.6" font-size="13" text-anchor="start" fill="#1F2933">• router: one reminder line</text>
+<text x="70.0" y="924.8" font-size="13" text-anchor="start" fill="#1F2933">• (Bash, PowerShell)</text>
+<rect x="51.5" y="1021.2" width="201.0" height="106.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<text x="152.0" y="1047.8" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">A sub-agent has finished</text>
+<line x1="61.5" y1="1056.7" x2="242.5" y2="1056.7" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="69.5" y="1074.4" font-size="13" text-anchor="start" fill="#1F2933">• SubagentStop</text>
+<text x="69.5" y="1092.6" font-size="13" text-anchor="start" fill="#1F2933">• q hook flow-agentlog</text>
+<text x="69.5" y="1110.8" font-size="13" text-anchor="start" fill="#1F2933">• (prints nothing)</text>
 </svg>

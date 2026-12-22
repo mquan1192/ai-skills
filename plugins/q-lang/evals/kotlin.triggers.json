@@ -1,0 +1,175 @@
+{
+  "plugin": "q-lang",
+  "skill": "kotlin",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "kotlin-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "OrderViewModel.kt đang dùng GlobalScope để tải đơn hàng, chuyển sang scope có chủ sở hữu và hủy được giúp mình.",
+      "on_topic": true
+    },
+    {
+      "id": "kotlin-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Trong StockSync.kt, runCatching bọc lời gọi suspend nên hủy coroutine không ăn. Sửa chỗ đó và viết test.",
+      "on_topic": true
+    },
+    {
+      "id": "kotlin-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Thêm sealed class cho trạng thái hóa đơn (nháp, đã gửi, đã thu) và đổi các when liên quan, bỏ nhánh else.",
+      "on_topic": true
+    },
+    {
+      "id": "kotlin-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "code đang rải !! khắp InvoiceParser.kt, bạn dọn lại cho tử tế, dữ liệu từ lớp Java trả về thì khai báo kiểu rõ ra",
+      "on_topic": true
+    },
+    {
+      "id": "kotlin-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Đề nghị bổ sung hàm đọc file tồn kho trên dispatcher IO, dispatcher truyền qua constructor để test thay được, rồi chạy gradlew check.",
+      "on_topic": true
+    },
+    {
+      "id": "kotlin-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "App Kotlin thỉnh thoảng crash khi xoay màn hình lúc đang tải đơn, stack trace không chỉ ra code của mình, chưa rõ do đâu."
+    },
+    {
+      "id": "kotlin-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "mobile",
+      "query": "Màn hình danh sách đơn viết bằng Flutter cần thêm trạng thái rỗng và trạng thái mất mạng."
+    },
+    {
+      "id": "kotlin-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "Build Gradle của module Kotlin mất 12 phút, đo xem bước nào chậm và rút xuống."
+    },
+    {
+      "id": "kotlin-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "The nightly stock import in ImportJob.kt calls runBlocking inside a suspend function. Please untangle it and keep the tests passing.",
+      "on_topic": true
+    },
+    {
+      "id": "kotlin-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "add a StateFlow for the cart total in CartStore.kt, update it with update{}, two collectors are currently each re-running the query",
+      "on_topic": true
+    },
+    {
+      "id": "kotlin-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "We pass a ByteArray signature in a data class used as a map key and lookups miss. Fix the model and cover it with a test.",
+      "on_topic": true
+    },
+    {
+      "id": "kotlin-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Could you write the parser for supplier CSV files in Kotlin, no !! anywhere, and report the Gradle check result?",
+      "on_topic": true
+    },
+    {
+      "id": "kotlin-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "The polling loop in PriceWatcher.kt ignores cancellation. Make it stop when the scope is cancelled.",
+      "on_topic": true
+    },
+    {
+      "id": "kotlin-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Since yesterday one Kotlin test hangs forever on CI and I can't tell which coroutine is stuck or why."
+    },
+    {
+      "id": "kotlin-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "port",
+      "query": "Rewrite this Kotlin command-line invoice tool in Rust and compare the output byte for byte on the sample files."
+    },
+    {
+      "id": "kotlin-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "code",
+      "query": "Do a read-only review of the Kotlin changes on this branch against our team rules."
+    },
+    {
+      "id": "kotlin-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "OrderSyncService.kt で Exception を丸ごと catch していて、コルーチンのキャンセルが効きません。直してテストも書いてください。",
+      "on_topic": true
+    },
+    {
+      "id": "kotlin-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "請求書の状態を sealed interface にして、when の else 分岐をなくすようにリファクタリングしてください。",
+      "on_topic": true
+    },
+    {
+      "id": "kotlin-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "Java のライブラリから返る値が null になることがあるので、OrderAdapter.kt で型を明示して安全に扱うようにして。",
+      "on_topic": true
+    },
+    {
+      "id": "kotlin-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "在庫数を複数の画面で共有したいので StateFlow を追加してください。!! は使わない方針です。",
+      "on_topic": true
+    },
+    {
+      "id": "kotlin-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "SampleApp の Kotlin モジュールに CSV 出力を足して、gradlew check を流した結果も教えてください。新しい依存は入れないでください。",
+      "on_topic": true
+    },
+    {
+      "id": "kotlin-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "特定の端末だけで注文送信が失敗します。原因が全く見当たらないので調べてもらえますか。"
+    },
+    {
+      "id": "kotlin-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "Kotlin の集計処理が遅いので、計測してから最適化してください。"
+    },
+    {
+      "id": "kotlin-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "docs",
+      "query": "利用中のコルーチンライブラリの最新版で Dispatcher の扱いがどう変わったか、公式ドキュメントを調べてまとめてください。"
+    }
+  ]
+}

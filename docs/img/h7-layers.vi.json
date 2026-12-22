@@ -9,7 +9,7 @@
    "label": "Mô tả skill",
    "items": [
     "luôn nạp, mọi phiên",
-    "6 gói: 3.949 / 4.000 ký tự",
+    "13 gói: 5.179 / 5.200 ký tự",
     "mỗi mô tả ≤ 600 ký tự"
    ]
   },
@@ -42,5 +42,5 @@
    "label": "khi bước cần"
   }
  ],
- "note": "Số từ tools/budget_check.py và tools/budget.json"
+ "note": "Số từ qdev budget-check và tools/budget.json"
 }

@@ -2,6 +2,35 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.0.0] - 2026-12-22
+
+### Added
+- The program `q` (Rust) replaces the Python scripts and the Go router of the whole kit. `boot/q-boot` downloads it at session start from the GitHub release and installs it only when its SHA-256 matches. Later sessions download nothing. `--from <URL|folder>` or `QKIT_BIN_SOURCE` takes it from another place; `QKIT_BOOT=off` stops the download.
+- Commands: `q core help|status|setup`, `q doctor`, `q auto status|on|off`, `q setup`.
+- Reminder items `plugin-hint` (10), `lang-rules` (11) and `skill-hint` (12): a plugin that is off and would fit the project, the rule pack of its language, the typed skill for the edited file.
+- `.qkit.json`: `plugin_hint.enabled: false` stops item 10; `auto_enable: true` lets the router turn the plugin on.
+- `setup`: the commands are `claude plugin install … --scope project`, run one by one after your yes; a cloud branch; how to remove the kit and what data stays.
+- `doctor`: rows for the program (`program`, `path`), Git Bash (`bash`), old names and settings (`team-old`, `schema`, `env`, `models`, `tasks`, `mkt-path`, `qkb-cmd`).
+
+### Changed
+- **[BREAKING]** Windows x64 and Linux x64 only; macOS and Linux arm64 stay on 3.1.0. Python is not needed any more. Windows needs Git for Windows for the commands of the skills.
+- **[BREAKING]** The first session needs `github.com` and `release-assets.githubusercontent.com`. Offline steps: `docs/guide/install.en.md` at the repository root.
+- Only this plugin registers hooks: session start is one command for the whole set instead of eight. The guard `flow-clearguard` of `q-flow` and the KB status line moved here.
+- `PostToolUse` runs only for the tools the router handles; `PostToolUseFailure` also runs for `PowerShell`.
+- Router: reads the enabled plugins from the settings files (user, project, local; the nearest scope decides) and the folder install records; stays silent on turns you did not type.
+- Reminders 6 (`writing-file`) and 7 (`code-check`) come once per write or edit, with no repeat in the next turn.
+- The router reads `.writing-style/style.config.json` of the project; a missing or broken file keeps the defaults. Key table: `docs/guide/auto.en.md` at the repository root.
+- `help`: a question about a task gets at most five fitting skills; the full list comes on request.
+- The four skills run their read-only commands without a permission prompt, and say what to check by hand when `q` is missing.
+- Bundle version 4.0.0.
+
+### Removed
+- **[BREAKING]** The Go router `q.exe` of 3.x with its source and its switches (`QKIT_ROUTER`, `go/bin/q.exe.off`).
+- `lib/aiskills/`, `scripts/qcore.py`, the hook starter `run-hook.sh` and the doctor group `python`.
+
+### Not checked
+- A real download from the Release page, and Claude Code on a user's Windows machine.
+
 ## [3.1.0] - 2026-12-16
 
 ### Changed

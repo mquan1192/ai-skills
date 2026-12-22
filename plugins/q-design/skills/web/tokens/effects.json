@@ -144,7 +144,7 @@
     "orb-2": "rgba(125,217,176,0.12)"
    },
    "status": "VERIFIED contrast",
-   "evidence": "contrast_gate.py examples/landing-contrast-light|dark.json: 46 + 46 PASS, lowest 4.62 light / 4.91 dark"
+   "evidence": "q design contrast-gate examples/landing-contrast-light|dark.json: 46 + 46 PASS, lowest 4.62 light / 4.91 dark"
   }
  }
 }

@@ -1,0 +1,4 @@
+{
+  "remind.prompt": "[writing style] This looks like a writing, editing or translation task. The {skill} skill has a self-check gate for the text before it is handed over.",
+  "remind.file": "[writing style] A document was just written ({ext}). The {skill} self-check gate covers numbers, completeness and consistency before a done report."
+}

@@ -10,10 +10,12 @@
       "query": "Viết lại đoạn mô tả này cho gọn hơn, đọc dài dòng quá: \"Chúng tôi xin phép được thông báo rằng hiện tại hệ thống đang trong quá trình được bảo trì và dự kiến sẽ hoạt động trở lại vào khoảng 22h tối nay\"."
     },
     {
-      "id": "edit-vi-t02",
+      "id": "edit-vi-n08",
       "lang": "vi",
-      "should_trigger": true,
-      "query": "Soát giúp mình email gửi nhóm QA trước khi bấm gửi, xem giọng văn có ổn không và có câu nào thừa không."
+      "should_trigger": false,
+      "near": "mail",
+      "query": "Soát giúp mình email gửi nhóm QA trước khi bấm gửi, xem giọng văn có ổn không và có câu nào thừa không.",
+      "note": "checking a mail belongs to mail (kind check)"
     },
     {
       "id": "edit-vi-t03",
@@ -45,7 +47,7 @@
       "id": "edit-vi-n01",
       "lang": "vi",
       "should_trigger": false,
-      "near": "report",
+      "near": "print",
       "query": "Dàn trang báo cáo quý này thành file PDF để in, có đánh số trang, mục lục và lề đúng chuẩn A4."
     },
     {
@@ -81,9 +83,15 @@
       "id": "edit-vi-n05",
       "lang": "vi",
       "should_trigger": false,
-      "near": "report",
+      "near": "print",
       "query": "Chuyển file bao-cao-thang.docx sang PDF giúp mình, giữ nguyên nội dung, không sửa chữ nào.",
       "note": "format conversion only, no translation or editing"
+    },
+    {
+      "id": "edit-vi-t07",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Soát lỗi chính tả và dấu câu trong báo cáo tiến độ tháng này, đừng đổi câu chữ hay số liệu."
     },
     {
       "id": "edit-en-t01",
@@ -92,22 +100,28 @@
       "query": "Can you tighten this paragraph? It feels wordy: \"In order to be able to proceed with the deployment, it is necessary that all of the tests are passing first.\""
     },
     {
-      "id": "edit-en-t02",
+      "id": "edit-en-n10",
       "lang": "en",
-      "should_trigger": true,
-      "query": "Rewrite this Slack message to my team so it sounds friendlier but still makes it clear the deadline moved to Thursday."
+      "should_trigger": false,
+      "near": "mail",
+      "query": "Rewrite this Slack message to my team so it sounds friendlier but still makes it clear the deadline moved to Thursday.",
+      "note": "a chat message belongs to mail (kind chat)"
     },
     {
-      "id": "edit-en-t03",
+      "id": "edit-en-n08",
       "lang": "en",
-      "should_trigger": true,
-      "query": "Please proofread this status email before I send it to the stakeholders and flag anything unclear."
+      "should_trigger": false,
+      "near": "mail",
+      "query": "Please proofread this status email before I send it to the stakeholders and flag anything unclear.",
+      "note": "checking a mail belongs to mail (kind check)"
     },
     {
-      "id": "edit-en-t04",
+      "id": "edit-en-n09",
       "lang": "en",
-      "should_trigger": true,
-      "query": "Summarize these meeting notes into a short list of decisions and open questions. Keep every number as is."
+      "should_trigger": false,
+      "near": "digest",
+      "query": "Summarize these meeting notes into a short list of decisions and open questions. Keep every number as is.",
+      "note": "meeting notes into decisions and open questions: digest"
     },
     {
       "id": "edit-en-n06",
@@ -127,7 +141,7 @@
       "id": "edit-en-n01",
       "lang": "en",
       "should_trigger": false,
-      "near": "report",
+      "near": "print",
       "query": "Format our monthly metrics report as a print-ready PDF with a cover page, page numbers and a table of contents."
     },
     {
@@ -163,9 +177,27 @@
       "id": "edit-en-n05",
       "lang": "en",
       "should_trigger": false,
-      "near": "report",
+      "near": "print",
       "query": "Convert minutes.docx to a PDF as it is; do not change any wording.",
       "note": "format conversion only, no translation or editing"
+    },
+    {
+      "id": "edit-en-t07",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Proofread this test report before it goes out: fix spelling and grammar only, leave the wording alone."
+    },
+    {
+      "id": "edit-en-t08",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Shorten this ticket description to about half, but keep the numbers and the steps to reproduce."
+    },
+    {
+      "id": "edit-en-t09",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "The wording of this user guide is inconsistent from section to section. Make it consistent without changing what it says."
     },
     {
       "id": "edit-ja-t01",
@@ -174,16 +206,20 @@
       "query": "この報告書の文章を、もっと簡潔で読みやすく直してもらえますか。数字は変えないでください。"
     },
     {
-      "id": "edit-ja-t02",
+      "id": "edit-ja-n08",
       "lang": "ja",
-      "should_trigger": true,
-      "query": "取引先に送るメールの下書きを確認して、不自然な敬語があれば直してください。"
+      "should_trigger": false,
+      "near": "mail",
+      "query": "取引先に送るメールの下書きを確認して、不自然な敬語があれば直してください。",
+      "note": "checking a mail belongs to mail (kind check)"
     },
     {
-      "id": "edit-ja-t03",
+      "id": "edit-ja-n09",
       "lang": "ja",
-      "should_trigger": true,
-      "query": "議事録を5行程度に要約してください。決定事項と未決事項は必ず残してください。"
+      "should_trigger": false,
+      "near": "digest",
+      "query": "議事録を5行程度に要約してください。決定事項と未決事項は必ず残してください。",
+      "note": "a summary of minutes: digest"
     },
     {
       "id": "edit-ja-n06",
@@ -209,7 +245,7 @@
       "id": "edit-ja-n01",
       "lang": "ja",
       "should_trigger": false,
-      "near": "report",
+      "near": "print",
       "query": "月次レポートをA4で印刷できるPDFにレイアウトしてください。表紙とページ番号も付けてください。"
     },
     {
@@ -245,9 +281,21 @@
       "id": "edit-ja-n05",
       "lang": "ja",
       "should_trigger": false,
-      "near": "report",
+      "near": "print",
       "query": "この議事録の docx を、内容はそのままで PDF に変換してください。",
       "note": "format conversion only, no translation or editing"
+    },
+    {
+      "id": "edit-ja-t07",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "この障害報告書の誤字脱字だけ直してください。言い回しや数字は変えないでください。"
+    },
+    {
+      "id": "edit-ja-t08",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "この手順書を校正してください。表記ゆれと句読点の乱れを直し、内容は変えないでください。"
     }
   ]
 }

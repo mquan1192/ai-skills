@@ -1,0 +1,5 @@
+id	code	scope	pattern
+decimal-float-literal	SWIFT-CORE-08	nontest	(?:\bDecimal\(\s*|:\s*Decimal\??\s*=\s*)-?(?!\d(?:_?\d){0,3}\.(?:0+|[27]?50*)\b)(?P<at>\d[\d_]*\.\d)
+semaphore-waits-task	SWIFT-CONC-05	code	\blet[ \t]+(?P<s>\w+)[ \t]*=[ \t]*DispatchSemaphore\(value:[ \t]*0\)[^\n]*\n(?:(?!\}|[^\n]*\bfunc\b)[^\n]*\n){0,30}?[^\n]*\bTask(?:\.detached)?(?:\([^()\n]*\))?[ \t]*\{(?:(?!\}|[^\n]*\bfunc\b)[^\n]*\n){1,30}?[^\n]*\b(?P=s)\.signal\(\)(?:(?!\}|[^\n]*\bfunc\b)[^\n]*\n){1,30}?[^\n]*(?P<at>\b(?P=s)\.wait\()
+sleep-loop-no-cancel	SWIFT-CONC-04	code	(?ms)^(?P<i>[ \t]*)(?:\w+:[ \t]*)?while\b(?![^\n]*isCancelled)[^\n]*\{[ \t]*\n(?=(?:(?!^(?P=i)\}).)*?(?P<at>\btry\?)[ \t]+await[ \t]+Task\.sleep\b)(?!(?:(?!^(?P=i)\}).)*?(?:\bisCancelled\b|\bcheckCancellation\b|\btry[ \t]+await\b))
+week-year-format	SWIFT-CORE-06	nocomment	\bdateFormat\s*=\s*"(?=[^"\n]*?(?P<at>YY+))(?![^"\n]*w)

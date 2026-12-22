@@ -1,6 +1,6 @@
 ---
 name: render
-description: "Dựng video từ cảnh HTML: chụp từng khung hình bằng Edge / Chrome không giao diện rồi mã hóa MP4 bằng ffmpeg; in kế hoạch trước, chạy khi được duyệt. Cắt clip: cut. | Use when you render a video from HTML scenes: capture frames with a headless Edge / Chrome, then encode MP4 with ffmpeg; plan printed first, run when approved. Cutting clips: cut. | HTMLから動画を作る, レンダリング, MP4"
+description: "Dựng video MP4 từ trang HTML: tiêu đề động, giải thích, biểu đồ chuyển động, ngang hoặc dọc. Cắt clip: cut. | Make an MP4 from HTML pages: animated titles, explainers, moving charts, landscape or portrait. Cutting clips: cut. | HTMLから動画を作る, レンダリング, MP4"
 argument-hint: "[scene.html ...] [--duration S] [--fps N] [--run]"
 disable-model-invocation: true
 ---
@@ -15,17 +15,19 @@ Build a short video from HTML pages. Each scene is a page that draws itself from
 |---|---|---|
 | an animated title, explainer or chart clip from HTML / CSS / JS | write the scene, plan, render | `references/scene-contract.md` |
 | a video from slides or a web page that does not move | static scene, long duration, low fps | `references/scene-contract.md` § 3 |
+| a portrait video (9:16) | `--width 1080 --height 1920`, lay the scene out for that size | `references/scene-contract.md` § 2 |
+| a scene with CSS animation or GSAP | pause it and set its time from `t` | `references/scene-contract.md` § 2 |
 | a plan or a cost estimate (frames, time) | run without `--run` | `references/render-notes.md` § 1 |
-| the browser is not found | give the how-to of the script (exit code 3) | `references/render-notes.md` § 2 |
+| the browser is not found | give the how-to the command prints (exit code 3) | `references/render-notes.md` § 2 |
 | the user names a video library | say how this skill works; a library with a company licence is the user's choice after a licence check, not a dependency here | `references/render-notes.md` § 4 |
 
 ## Workflow
 
 1. **Frame.** Size (default 1280x720, even numbers), fps (default 30), scene durations, audio file if any, output name and folder.
 2. **Scenes.** Write each as one HTML file that follows `references/scene-contract.md`: it reads `?t=` (seconds), draws that moment, loads no network resource.
-3. **Plan.** Run `render_plan.py` without `--run`; read the frame count and the commands; tell the user how many frames and about how long it takes.
-4. **Run** with `--run` only when the user agrees. The script checks every PNG's size and never overwrites the output.
-5. **Look** at the result: open the MP4 or one frame; fix the scene, not the script, when a frame is wrong.
+3. **Plan.** Run `q video render-plan` without `--run`; read the frame count and the commands; tell the user how many frames and about how long it takes. With `--audio`, tell the user the video length it prints: a shorter sound ends in silence, a longer one is cut there.
+4. **Run** with `--run` only when the user agrees. First render everything at `--fps 1` (own `--work` and `--out`) and look at a frame from the middle: a script that did not load shows no error. The command checks every PNG's size and never overwrites the output.
+5. **Look** at the result: open the MP4 or one frame; fix the scene, not the command, when a frame is wrong.
 6. **Hand over** the scenes, the command, the MP4 and the frames folder (the user may delete it).
 
 ## Rules
@@ -39,9 +41,11 @@ Build a short video from HTML pages. Each scene is a page that draws itself from
 
 ## Check
 
-Run Python with the first of `python`, `python3`, `py -3` that works; `<skill dir>` is this skill's folder. Standard library only; nothing is sent or installed.
+If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
+Without q: search each scene for `http://`, `https://` and `//host` in `src`, `href`, `srcset`, `url()`, `@import`, `fetch` and `import`, and check that it reads `t` from the URL.
+Without q: capture and encode with the two command shapes of `references/render-notes.md` § 2 and § 3, one PNG per frame, after a yes.
 
-- `python -I -B "<skill dir>/scripts/render_plan.py" SCENE.html [SCENE2.html ...] [--duration S | --durations S1,S2] [--fps N] [--width W] [--height H] [--work DIR] [--out FILE.mp4] [--audio FILE] [--browser PATH] [--ffmpeg PATH] [--no-sandbox] [--run] [--json]` prints a summary line, `FAIL|CHECK R<nn>` lines, the first browser command, how many more follow, and the ffmpeg command. Exit 0 = planned or done, 1 = a scene FAIL or a failed command, 2 = bad arguments or no ffmpeg, 3 = no Edge or Chrome found.
+- `q video render-plan SCENE.html [SCENE2.html ...] [--duration S | --durations S1,S2] [--fps N] [--width W] [--height H] [--work DIR] [--out FILE.mp4] [--audio FILE] [--browser PATH] [--ffmpeg PATH] [--no-sandbox] [--run] [--json]` prints a summary line, `FAIL|CHECK R<nn>` lines, the first browser command, how many more follow, and the ffmpeg command. Exit 0 = planned or done, 1 = a scene FAIL or a failed command, 2 = bad arguments, or with `--run` no ffmpeg or no `--audio` file, 3 = no Edge or Chrome found.
 - By eye: look at the first, middle and last frame.
 
 ## Hand-over

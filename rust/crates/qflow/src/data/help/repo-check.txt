@@ -1,0 +1,14 @@
+usage: q flow repo-check [--repo OWNER/NAME] [--branch NAME] [--gh PROGRAM] [--json] [--root DIR]
+
+What the GitHub repository of the project allows, asked through the GitHub CLI (gh api, GET only). Read only.
+
+options:
+  --repo OWNER/NAME  the repository (default: from the git remote, through gh)
+  --branch NAME      branch to check (default: the default branch)
+  --gh PROGRAM       the gh program (default: gh on the PATH)
+  --json             one JSON object instead of the lines
+  --root DIR         project root (default: the current folder upward)
+
+Items, each OK / WARN / UNKNOWN with the reason: auto_merge, delete_branch, rulesets, required_checks.
+An answer gh cannot give is UNKNOWN, never read as on or off. auto-merge is allowed only when required_checks is OK.
+Exit code 0 every item OK, 1 at least one WARN or UNKNOWN, 2 wrong input.

@@ -1,0 +1,25 @@
+usage: q flow release [-h] [--if-safe] [--dry-run] [--as AS_] [--root ROOT]
+                       [card]
+
+release <card> --if-safe --as LEAD|SOLO [--dry-run]
+Mode multi: LEAD only; mode solo: SOLO only. There is no release without --if-safe and no option that skips a check.
+Checks: REVIEW DONE with PASS / FIX-VERIFIED at the current digest, its review report unchanged (mode solo: by
+'subagent:<model>'; or the approver's "-> waives review" line), gate receipt PASS at that digest with every test file,
+every gate.tests command, the same gate.tests list and the same release rules (policy_sha256), both also unchanged since
+the baseline (or the approver's line -> approves .workflow/workflow.config.json), a manifest that is not empty, no other
+open ticket, live target unchanged since baseline.manifest (task-folder zones), every changed protected path in
+protected_paths with the approver's quoted sentence in Decisions. Then: closes the last ticket, card -> RELEASED
+(+ State log), log.md line. Mode solo with task-folder zones and release.apply true: copies each added / changed zone
+file to its live target, re-hashes every copy and stops on the first mismatch; never deletes; writes
+receipts/release.json.
+Limit: --as is logged, not proven - without worktrees a script cannot prove which session calls it.
+
+positional arguments:
+  card
+
+options:
+  -h, --help   show this help message and exit
+  --if-safe
+  --dry-run
+  --as AS_
+  --root ROOT  project root (default: the current folder upward)

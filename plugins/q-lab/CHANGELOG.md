@@ -2,6 +2,24 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.0.0] - 2026-12-22
+
+### Added
+- `new`: what goes wrong without the skill is saved as a case in `evals/<case>/`; skills that keep a discipline get pressure cases (time, work half done, authority). The description template has a Japanese part.
+- `lint`: rules QL15 (`$1` in a code block is replaced by an argument), QL16 (a reference without the condition to read it) and QL34 (top-level `bin/`); the 20 frontmatter keys of the current documentation are known.
+- `import`: the notice row holds the source commit or tag and the URL (`--commit`, `--url`); licence class `restricted` (CC BY-NC, CC BY-ND, source-available) is never copied.
+- `lint` and `pack` also run `claude plugin validate --strict` when `claude` is available; `eval` points to `claude plugin eval` and `/skill-doctor`.
+- `pack`: warns when the plugin has a top-level `bin/` folder, which claude.ai and Cowork do not install.
+
+### Changed
+- **[BREAKING]** The Python scripts are now `q lab …` commands. Python is not needed. `q` comes with `q-core`; without it the skills say what to check by hand. Old and new names: `UPGRADING.en.md` at the repository root.
+- The free steps of `eval` run without a permission prompt.
+- `--out` of `lint` and `import` refuses a file that exists; `--force` overwrites it.
+- Bundle version 4.0.0.
+
+### Not checked
+- `eval run` with a real Claude: it costs tokens.
+
 ## [3.1.0] - 2026-12-16
 
 ### Changed

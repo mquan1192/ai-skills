@@ -6,14 +6,14 @@
 # that can use GitHub online; it re-checks after a push and never replaces the hooks.
 #
 # Jobs:
-#   check    Linux, macOS and Windows: tools/check.py with the private word list, the hook wrapper smoke test and
-#            the git hooks being executable. AI_SKILLS_REQUIRE_BASH=1: a test skipped for a missing bash fails CI.
-#            On a pushed release tag (vX.Y.Z or <plugin>--vX.Y.Z) it runs check.py --release: the tag must name the
-#            version (tools/tag_check.py) and the README check is strict.
-#   history  Linux: scan_terms.py --git over the whole history (every branch, tag and pull-request head).
+#   check    Linux and Windows: qdev check with the private word list: every step, the Rust tests and the git hooks
+#            being executable. On a pushed release tag (vX.Y.Z or <plugin>--vX.Y.Z) it runs qdev check --release: the
+#            tag must name the version, both program hashes must be there, and the README and rules checks are strict.
+#   history  Linux: qdev scan-terms --git over the whole history (every branch, tag and pull-request head).
+# Rust: the version in .github/workflows/rust.yml. Change it in both files.
 #
 # Secrets (repository Settings > Secrets and variables > Actions):
-#   AI_SKILLS_TERMS  the private word list, one term per line (required on push; scan_terms.py prints only
+#   AI_SKILLS_TERMS  the private word list, one term per line (required on push; qdev scan-terms prints only
 #                    "term#<n>", never the word, so the log stays clean)
 #   AI_SKILLS_ALLOW  optional allow list: <label><TAB><location glob><TAB><reason>
 # Pull requests from forks get no secrets: only the built-in patterns run there, and the history job is skipped.
@@ -27,22 +27,26 @@ on:
 permissions:
   contents: read
 env:
-  AI_SKILLS_REQUIRE_BASH: "1"
+  CARGO_TERM_COLOR: never
 jobs:
   check:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     defaults:
       run:
         shell: bash
     steps:
+      - name: Keep LF line ends
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@<full commit SHA of v4>  # pin the full commit SHA before enabling this workflow
-      - uses: actions/setup-python@<full commit SHA of v5>  # pin the full commit SHA before enabling this workflow
-        with:
-          python-version: "3.12"
+      - name: Rust 1.100.1
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup default 1.100.1
       - name: Word list from the secrets
         env:
           TERMS: ${{ secrets.AI_SKILLS_TERMS }}
@@ -65,29 +69,13 @@ jobs:
           fi
       - name: All checks
         run: |
-          set -o pipefail
+          # --require-terms also asks for the git hooks, so turn them on in this clone
+          git config core.hooksPath tools/githooks
           release=""
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then release="--release"; fi
           # shellcheck disable=SC2086
-          python -I -B tools/check.py --require-terms $release --terms "$RUNNER_TEMP/terms.txt" | tee "$RUNNER_TEMP/check.out"
-          if [ "$AI_SKILLS_REQUIRE_BASH" = "1" ] && grep '^\[SKIP\] tests' "$RUNNER_TEMP/check.out" | grep -qiE 'bash|git not found'; then
-            echo "::error::a test was skipped for a missing bash or git ([SKIP] lines above); CI must run them"
-            exit 1
-          fi
-      - name: Git hooks are executable
-        if: runner.os != 'Windows'
-        run: |
-          for hook in pre-commit commit-msg pre-push; do
-            test -x "tools/githooks/$hook" || { echo "::error::tools/githooks/$hook is not executable (git update-index --chmod=+x)"; exit 1; }
-          done
-      - name: Hook wrapper smoke test
-        run: |
-          project="$RUNNER_TEMP/probe-project"
-          mkdir -p "$project/.probe"
-          echo '{"session_id":"ci-1","source":"startup"}' | CLAUDE_PROJECT_DIR="$project" \
-            bash tools/sample-plugin/hooks/run-hook.sh probe_session.py | tee "$RUNNER_TEMP/hook.out"
-          grep -q PROBE-HOOK-OK "$RUNNER_TEMP/hook.out"
-          grep -q "source=startup" "$project/.probe/hook-runs.log"
+          cargo run --locked --release --manifest-path rust/Cargo.toml -p qdev -- \
+            check --require-terms $release --terms "$RUNNER_TEMP/terms.txt" --no-log
 
   history:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork != true
@@ -96,9 +84,10 @@ jobs:
       - uses: actions/checkout@<full commit SHA of v4>  # pin the full commit SHA before enabling this workflow
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@<full commit SHA of v5>  # pin the full commit SHA before enabling this workflow
-        with:
-          python-version: "3.12"
+      - name: Rust 1.100.1
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup default 1.100.1
       - name: Fetch every branch, tag and pull-request head
         run: |
           git fetch --prune --tags --force origin \
@@ -112,5 +101,5 @@ jobs:
           printf '%s\n' "$TERMS" > "$RUNNER_TEMP/terms.txt"
           : > "$RUNNER_TEMP/allow.txt"
           if [ -n "$ALLOW" ]; then printf '%s\n' "$ALLOW" > "$RUNNER_TEMP/allow.txt"; fi
-          python -I -B tools/scan_terms.py --git . --terms "$RUNNER_TEMP/terms.txt" \
-            --allow "$RUNNER_TEMP/allow.txt" --receipt "$RUNNER_TEMP/history-scan.json"
+          cargo run --locked --release --manifest-path rust/Cargo.toml -p qdev -- \
+            scan-terms --git . --terms "$RUNNER_TEMP/terms.txt" --allow "$RUNNER_TEMP/allow.txt" --receipt "$RUNNER_TEMP/history-scan.json"

@@ -1,0 +1,175 @@
+{
+  "plugin": "q-review",
+  "skill": "independent",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "independent-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Mình vừa sửa xong hàm tính phí ship. Cho một người khác, không biết mình đã nói gì ở đây, xem lại diff theo CONTRIBUTING.md và TICKET.md."
+    },
+    {
+      "id": "independent-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Review giúp thay đổi này bằng con mắt mới, đừng dựa vào những gì mình đã giải thích từ nãy tới giờ."
+    },
+    {
+      "id": "independent-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Cần một lượt review độc lập trước khi đóng việc sửa module tồn kho, người review phải tự đọc quy tắc dự án."
+    },
+    {
+      "id": "independent-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Code này do chính phiên này viết. Nhờ một reviewer ở ngữ cảnh riêng kiểm lại so với nhánh main."
+    },
+    {
+      "id": "independent-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "So before/ với after/ theo ticket kho, nhưng người soát không được thấy cuộc trao đổi này để khỏi thiên vị."
+    },
+    {
+      "id": "independent-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "design",
+      "query": "Đối chiếu tài liệu thiết kế cơ bản với danh sách yêu cầu, chỉ ra mục còn thiếu."
+    },
+    {
+      "id": "independent-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "change",
+      "query": "Sửa hàm tính phí ship cho đúng ticket rồi chạy test."
+    },
+    {
+      "id": "independent-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Review độc lập trong phát triển phần mềm có ích lợi gì? Trả lời ngắn thôi."
+    },
+    {
+      "id": "independent-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "This session wrote the fix, so get someone who has not seen our chat to review the diff against main and TICKET.md."
+    },
+    {
+      "id": "independent-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "I want a second pair of eyes on this change: a reviewer that starts from zero and reads our CONTRIBUTING.md itself."
+    },
+    {
+      "id": "independent-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Before closing the stock ticket, have the change reviewed independently of everything we discussed here."
+    },
+    {
+      "id": "independent-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Compare before/ and after/ for the refund ticket with a reviewer in its own context, so my explanations do not bias it."
+    },
+    {
+      "id": "independent-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Have an unbiased reviewer check my uncommitted work against the coding rules and return the findings here."
+    },
+    {
+      "id": "independent-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "design",
+      "query": "Compare the basic design with the requirement list and point out what is missing."
+    },
+    {
+      "id": "independent-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "change",
+      "query": "Fix the shipping fee function so it matches the ticket, then run the tests."
+    },
+    {
+      "id": "independent-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Why do teams ask for independent reviews? Two sentences are enough."
+    },
+    {
+      "id": "independent-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "この修正はこのセッションで書いたものなので、会話の内容を知らない別のレビュアーに main との差分を見てもらいたいです。"
+    },
+    {
+      "id": "independent-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "これまでの説明に引きずられないように、まっさらな状態でこの変更をレビューしてください。"
+    },
+    {
+      "id": "independent-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "在庫チケットを閉じる前に、CONTRIBUTING.md を自分で読むレビュアーによる独立したレビューが必要です。"
+    },
+    {
+      "id": "independent-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "before/ と after/ の差分を、この会話が見えない担当者に TICKET.md と照らして確認してもらえますか。"
+    },
+    {
+      "id": "independent-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "まだコミットしていない変更を、先入観のない第三者の目で規約に沿って確認し、指摘をここに返してください。"
+    },
+    {
+      "id": "independent-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "design",
+      "query": "基本設計書を要件一覧と突き合わせて、足りない項目を指摘してください。"
+    },
+    {
+      "id": "independent-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "change",
+      "query": "送料計算の関数をチケットのとおりに直して、テストを実行してください。"
+    },
+    {
+      "id": "independent-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "独立したレビューの利点を二文で教えてください。"
+    }
+  ]
+}

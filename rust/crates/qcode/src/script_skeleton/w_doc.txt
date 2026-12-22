@@ -1,0 +1,2 @@
+  --output file to write (default @@STEM@@_result.txt); an existing file is never overwritten.
+  --apply  write the file; without it the run is a dry run that writes nothing.

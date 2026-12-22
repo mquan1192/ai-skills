@@ -1,0 +1,18 @@
+[package]
+name = "qsetup"
+description = "Installer, migrate"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+qlib = { workspace = true }
+
+# Own runner: on Windows the test program is also the stand-in `q.exe`, so it decides by its name what to do.
+[[test]]
+name = "boot"
+harness = false
+
+[lints]
+workspace = true

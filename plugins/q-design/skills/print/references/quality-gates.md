@@ -3,12 +3,12 @@
 Run the checker on the HTML before printing and on the PDF after, then read the list below. Report what was checked and what was not.
 
 ```bash
-python "<skill dir>/scripts/report_check.py" report.html report.pdf [--pages N]
+q design report-check report.html report.pdf [--pages N]
 ```
 
-Output: one line per finding, `FAIL <rule> <file>: <message>`, `CHECK <rule> …` or `WAIVED <rule> …`, then `report_check: <file>: n FAIL, m CHECK`. Exit 1 = at least one FAIL. `html_to_pdf.py` runs H08 and H12 itself and prints nothing while one of them fails (exit 4).
+Output: one line per finding, `FAIL <rule> <file>: <message>`, `CHECK <rule> …` or `WAIVED <rule> …`, then `report_check: <file>: n FAIL, m CHECK`. For a PDF an `INFO` line gives the page count and the font names. Exit 1 = at least one FAIL. `q design html-to-pdf` runs H08 and H12 itself and prints nothing while one of them fails (exit 4).
 
-Layout on screens: `python "<web skill dir>/scripts/render_check.py" report.html` (the `web` skill of this plugin). FAIL R01 = wider than a phone or tablet screen: fix before the PDF. Exit 3 = no browser: write "layout not rendered".
+Layout on screens: `q design render-check report.html`. FAIL R01 = wider than a phone or tablet screen: fix before the PDF. Exit 3 = no browser: write "layout not rendered".
 
 ## Tiers
 
@@ -40,6 +40,7 @@ Waiver: `<meta name="report-check-waive" content="H15: wide matrix needs a dense
 | H15 | 2 | A `class` outside the template's closed set | Use a template class; or waive with reason |
 | H16 | 2 | Inline `style` attribute outside SVG, or a second `<style>` block | Move it to a template class |
 | H17 | 1 | Waiver without reason, or for a tier-1 rule | Give the reason; fix tier-1 rules |
+| H18 | 1 | An id used more than once (two inlined SVGs, a copied block) | Give each element its own id and change `aria-labelledby` and `url(#…)` too |
 | P01 | 1 / 3 | Not a PDF (FAIL) / encrypted (CHECK) | Print again; encrypted files cannot be checked |
 | P02 | 1 / 3 | No pages / page count differs from `--pages` | Check breaks, one-page length |
 | P03 | 3 | No document language | Set `<html lang>`, print again |
@@ -47,12 +48,15 @@ Waiver: `<meta name="report-check-waive" content="H15: wide matrix needs a dense
 | P05 | 1 / 3 | Font not embedded / standard font used | Print from the browser path |
 | P06 | 3 | Not tagged | Print from the browser path |
 | P07 | 1 | Missing glyphs (empty boxes) | Use a font stack with the script's characters |
+| P08 | 1 | Text starts outside its page or its clip box: it overflowed and was cut (measured on the PDF) | Shorten the text or make the box larger, print again |
+| P09 | 3 | The document language is Japanese and a Chinese or Korean font draws Japanese text: wrong glyph shapes | Keep the Japanese font stack of the template; install a Japanese font (Noto Sans CJK JP, IPAexGothic); give a passage in another language its own `lang` |
+| P10 | 3 | An image below 200 px per printed inch looks soft | A larger image, or print it smaller |
 
-## Reader checks (the script cannot see these)
+## Reader checks (the command cannot see these)
 
 1. Page 1 alone tells the reader the result and what is asked.
 2. Every number in the text matches its table or chart; totals add up; units and periods are stated.
-3. No table or figure is cut at the page edge; no heading sits alone at a page foot; no label overlaps another.
+3. No table or figure is cut by a wrapper or the page edge; no heading sits alone at a page foot; no label overlaps another.
 4. Charts read in black and white; no meaning carried by colour alone; red against green is never the only difference (label directly or use a dash pattern).
 5. Captions numbered in order; every table and figure is mentioned in the text.
 6. Dates, decimal marks and terms are the same across the report.

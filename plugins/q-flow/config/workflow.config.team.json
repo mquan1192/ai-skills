@@ -1,5 +1,5 @@
 {
-  "_note": "Team-mode keys of the flow plugin. The installer merges this file into .workflow/workflow.config.json only when you choose team mode (--mode team, or a project config already in team mode); a solo project never gets these keys. Values already in your config are never overwritten. Paths are relative to the project root and use '/'.",
+  "_note": "Only for converting old configs: the list of keys that a config of schema 1 or 2 held at the top level or under \"team\". The installer reads this list to recognise them when it moves such a config to schema 3; it never writes this file or its values into a project. Schema 3 has no \"team\" key: mode is solo or multi, and LEAD, DOCS, BUILD, REVIEW, OPS are step labels of a card. Do not copy this file; start from workflow.config.example.json.",
 
   "team": {
     "roles": {

@@ -1,0 +1,11 @@
+usage: q flow daily [-h] [--date DATE] [--json] [--out OUT] [--apply] [--root ROOT]
+
+One-day report from the step log, cards and tickets.
+
+options:
+  -h, --help   show this help message and exit
+  --date DATE  the day, yyyy-MM-dd (default: today)
+  --json       print the data as JSON
+  --out OUT    write the report to this file (inside the project) instead of <folder>/<date>.md
+  --apply      write the report file (default: dry run)
+  --root ROOT  project root (default: the current folder upward)

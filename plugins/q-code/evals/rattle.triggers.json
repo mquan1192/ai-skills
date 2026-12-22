@@ -1,0 +1,175 @@
+{
+  "plugin": "q-code",
+  "skill": "rattle",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "rattle-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Viết một hàm Rattle tính tổng số lượng tồn kho kèm requires, ensures và chứng minh bằng AnTT.",
+      "on_topic": true
+    },
+    {
+      "id": "rattle-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Bản build Rattle còn báo hai goal còn mở trong vòng lặp, hãy bổ sung bất biến cho đúng.",
+      "on_topic": true
+    },
+    {
+      "id": "rattle-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Máy này có dựng được trình biên dịch Rattle không, cần bao nhiêu RAM và ổ đĩa?",
+      "on_topic": true
+    },
+    {
+      "id": "rattle-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Đọc lại contract trong file .rt này xem có chỗ nào chứng minh được mà vẫn sai ý không.",
+      "on_topic": true
+    },
+    {
+      "id": "rattle-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Chuyển hàm Rust nhỏ này sang Rattle để chứng minh nó không tràn số.",
+      "on_topic": true
+    },
+    {
+      "id": "rattle-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "rust",
+      "query": "Dùng Kani chứng minh hàm Rust này không tràn số, không đổi ngôn ngữ."
+    },
+    {
+      "id": "rattle-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "port",
+      "query": "Chuyển toàn bộ thư viện C này sang Rust từng module, có test đối chiếu."
+    },
+    {
+      "id": "rattle-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Cài gói rattle của R để khai phá bảng dữ liệu bán hàng."
+    },
+    {
+      "id": "rattle-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Write a Rattle function that sums stock quantities, with requires, ensures and an AnTT proof.",
+      "on_topic": true
+    },
+    {
+      "id": "rattle-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "My Rattle build still reports two open goals in a loop; add the right invariant.",
+      "on_topic": true
+    },
+    {
+      "id": "rattle-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Can this machine build the Rattle compiler, and how much memory and disk does it need?",
+      "on_topic": true
+    },
+    {
+      "id": "rattle-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Review the contract in this .rt file for clauses that prove but do not say what we mean.",
+      "on_topic": true
+    },
+    {
+      "id": "rattle-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Move this small Rust function to Rattle so that we can prove it never overflows.",
+      "on_topic": true
+    },
+    {
+      "id": "rattle-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "rust",
+      "query": "Use Kani to prove that this Rust function never overflows; keep it in Rust."
+    },
+    {
+      "id": "rattle-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "port",
+      "query": "Move this whole C library to Rust module by module with comparison tests."
+    },
+    {
+      "id": "rattle-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Install the R package rattle to mine the sales table."
+    },
+    {
+      "id": "rattle-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "在庫数量を合計するRattleの関数を、requiresとensures、AnTTの証明付きで書いてください。",
+      "on_topic": true
+    },
+    {
+      "id": "rattle-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "Rattleのビルドでループに未解決のゴールが2件残っています。正しい不変条件を追加してください。",
+      "on_topic": true
+    },
+    {
+      "id": "rattle-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このマシンでRattleのコンパイラをビルドできますか。必要なメモリとディスクも教えてください。",
+      "on_topic": true
+    },
+    {
+      "id": "rattle-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "この.rtファイルの契約に、証明は通るのに意図とずれている条項がないか確認してください。",
+      "on_topic": true
+    },
+    {
+      "id": "rattle-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "この小さなRust関数をRattleに移し、オーバーフローしないことを証明してください。",
+      "on_topic": true
+    },
+    {
+      "id": "rattle-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "rust",
+      "query": "このRust関数がオーバーフローしないことをKaniで証明してください。言語はRustのままにします。"
+    },
+    {
+      "id": "rattle-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "port",
+      "query": "このCライブラリ全体を、比較テスト付きでモジュールごとにRustへ移してください。"
+    },
+    {
+      "id": "rattle-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Rのrattleパッケージをインストールして、売上データを分析してください。"
+    }
+  ]
+}

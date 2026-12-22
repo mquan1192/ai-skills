@@ -1,5 +1,9 @@
 # Review checklist (viewpoints)
 
+## Contents
+
+1 completeness · 2 consistency · 3 business logic · 4 input validation · 5 exceptions · 6 interfaces · 7 SQL and transactions · 8 diagrams · 9 traceability · 10 non-functional · 11 requirement quality · 12 document form · checked against the source
+
 Used in step 6 of `SKILL.md`. Go through every viewpoint that applies to the document type. Mark a viewpoint "n/a" in the report only when the document has no such content (for example no database processing). Each check names what to compare; a failed check becomes a finding.
 
 ## 1. Completeness
@@ -23,7 +27,7 @@ Used in step 6 of `SKILL.md`. Go through every viewpoint that applies to the doc
 
 - The processing order matches the requirement: what happens first, what blocks what.
 - Conditions are exhaustive and do not overlap. Boundary values: equal, minimum, maximum, empty, zero, negative, maximum + 1.
-- Calculations: formula, rounding, unit conversion, overflow and precision are written.
+- Calculations: formula, rounding, unit conversion, overflow and precision are written; a worked example is recomputed with a command.
 - Concurrency: two users or processes on the same data, re-entry, double click, retry.
 - Time: time zone, date boundary, timeouts, ordering of events.
 
@@ -70,10 +74,12 @@ A validation that the requirement or the high-level design names but the detaile
 
 ## 9. Traceability
 
-- Requirement → high-level design → detailed design → code, in both directions (step 4 of `SKILL.md`).
+- Requirement → high-level design → detailed design → code → test, in both directions (step 5 of `SKILL.md`).
 - Code check (a detailed design reviewed with source): the function or class named in the design exists at the referenced place; constants and limits in code equal the values in the design; branches in code that the design does not describe are reported (the code is not changed).
 
-## 10. Non-functional items (only those the requirements name)
+## 10. Non-functional items
+
+For a high-level design, go through the list below and [system-level.md](system-level.md) even when the requirements are silent: a silent item that the function clearly needs is a MISSING INFORMATION finding with one question, not an invented target. For a detailed design: only the items the upstream names.
 
 - Performance targets, capacity, logging (what, level, where), security (authentication, authorisation, masking of personal data), operability (settings, maintenance), portability (operating system, fonts).
 - Personal data or credentials in examples: stop and follow the project's data rules; never copy them into the report.
@@ -91,3 +97,9 @@ A validation that the requirement or the high-level design names but the detaile
 - The template the project requires is followed; the cover and the history are filled.
 - Terms come from the project's glossary when one is configured; the first use of a domain term is explained; references use the project's format.
 - Wording problems that do not change the meaning are Minor, grouped in one finding per section.
+
+## Checked against the source (with every viewpoint)
+
+- **Generated values** (counts, sizes, hashes, IDs, tables or numbers a script or tool wrote): take 3 samples of each kind (all when fewer) and recompute them or find them in the source. List the samples and the result under "Tools run". One mismatch is a FACT finding for the whole kind; then check every value of that kind.
+- **Behaviour sentences** (what the program, device or script does: exit code, retry, file written, refusal, limit): each one points to the place that proves it, `file:line` of code or spec, `p.N L.M` of a PDF. A sentence with no such place is a finding: MISSING INFORMATION when the source was not given, FACT when the source says otherwise.
+- **Wording findings**: the fix proposal holds the replacement sentence in quotes, ready to paste; never only "reword" or "clarify".

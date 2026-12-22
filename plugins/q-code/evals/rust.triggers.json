@@ -1,42 +1,37 @@
 {
   "plugin": "q-code",
   "skill": "rust",
-  "invocation": "manual",
+  "invocation": "model",
   "cases": [
     {
-      "id": "rust-vi-o01",
+      "id": "rust-vi-t01",
       "lang": "vi",
-      "should_trigger": false,
-      "query": "Sửa hàm phân tích cấu hình trong dự án Rust để trả về Result thay vì panic, rồi chạy cargo fmt, clippy và test.",
-      "on_topic": true
+      "should_trigger": true,
+      "query": "Sửa hàm phân tích cấu hình trong dự án Rust để trả về Result thay vì panic, rồi chạy cargo fmt, clippy và test."
     },
     {
-      "id": "rust-vi-o02",
+      "id": "rust-vi-t02",
       "lang": "vi",
-      "should_trigger": false,
-      "query": "Thêm một lệnh con mới vào CLI viết bằng Rust, nhớ giữ nguyên quy tắc mượn giá trị và không thêm crate mới.",
-      "on_topic": true
+      "should_trigger": true,
+      "query": "Thêm một lệnh con mới vào CLI viết bằng Rust, nhớ giữ nguyên quy tắc mượn giá trị và không thêm crate mới."
     },
     {
-      "id": "rust-vi-o03",
+      "id": "rust-vi-t03",
       "lang": "vi",
-      "should_trigger": false,
-      "query": "Cargo clippy báo nhiều cảnh báo về clone thừa trong crate này, hãy sửa theo đúng thứ tự kiểm tra của Rust.",
-      "on_topic": true
+      "should_trigger": true,
+      "query": "Cargo clippy báo nhiều cảnh báo về clone thừa trong crate này, hãy sửa theo đúng thứ tự kiểm tra của Rust."
     },
     {
-      "id": "rust-vi-o04",
+      "id": "rust-vi-t04",
       "lang": "vi",
-      "should_trigger": false,
-      "query": "Mình cần viết một struct và các test cho nó bằng Rust, tránh unsafe và tránh dùng unwrap trong thư viện.",
-      "on_topic": true
+      "should_trigger": true,
+      "query": "Mình cần viết một struct và các test cho nó bằng Rust, tránh unsafe và tránh dùng unwrap trong thư viện."
     },
     {
-      "id": "rust-vi-o05",
+      "id": "rust-vi-t05",
       "lang": "vi",
-      "should_trigger": false,
-      "query": "Rà lại đoạn Rust này về quyền sở hữu và xử lý lỗi, rồi chạy cargo check và cargo test ngoại tuyến.",
-      "on_topic": true
+      "should_trigger": true,
+      "query": "Rà lại đoạn Rust này về quyền sở hữu và xử lý lỗi, rồi chạy cargo check và cargo test ngoại tuyến."
     },
     {
       "id": "rust-vi-n06",
@@ -60,39 +55,54 @@
       "query": "Tìm nguyên nhân test Java lúc chạy lúc không."
     },
     {
-      "id": "rust-en-o01",
-      "lang": "en",
-      "should_trigger": false,
-      "query": "Change the config parser in this Rust project to return a Result instead of panicking, then run cargo fmt, clippy and test.",
-      "on_topic": true
+      "id": "rust-vi-t09",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "cargo test báo E0502 ở module giỏ hàng, sửa giúp mình mà đừng clone lung tung."
     },
     {
-      "id": "rust-en-o02",
-      "lang": "en",
+      "id": "rust-vi-n10",
+      "lang": "vi",
       "should_trigger": false,
-      "query": "Add a new subcommand to the CLI written in Rust, keep the borrowing rules and do not add a new crate.",
-      "on_topic": true
+      "near": "change",
+      "query": "Thêm một lệnh con export vào CLI viết bằng Go của nhóm, giữ nguyên các cờ đang có rồi chạy go test."
     },
     {
-      "id": "rust-en-o03",
-      "lang": "en",
+      "id": "rust-vi-n11",
+      "lang": "vi",
       "should_trigger": false,
-      "query": "Cargo clippy reports many needless clones in this crate; fix them following the usual Rust check order.",
-      "on_topic": true
+      "near": "debug",
+      "query": "Dịch vụ viết bằng Rust của mình cứ chạy vài giờ là ngốn hết RAM rồi bị kill, chưa biết rò ở đâu, tìm nguyên nhân giúp mình."
     },
     {
-      "id": "rust-en-o04",
+      "id": "rust-en-t01",
       "lang": "en",
-      "should_trigger": false,
-      "query": "I need a struct and its tests in Rust, avoiding unsafe and avoiding unwrap in library code.",
-      "on_topic": true
+      "should_trigger": true,
+      "query": "Change the config parser in this Rust project to return a Result instead of panicking, then run cargo fmt, clippy and test."
     },
     {
-      "id": "rust-en-o05",
+      "id": "rust-en-t02",
       "lang": "en",
-      "should_trigger": false,
-      "query": "Review this Rust snippet for ownership and error handling, then run cargo check and cargo test offline.",
-      "on_topic": true
+      "should_trigger": true,
+      "query": "Add a new subcommand to the CLI written in Rust, keep the borrowing rules and do not add a new crate."
+    },
+    {
+      "id": "rust-en-t03",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Cargo clippy reports many needless clones in this crate; fix them following the usual Rust check order."
+    },
+    {
+      "id": "rust-en-t04",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "I need a struct and its tests in Rust, avoiding unsafe and avoiding unwrap in library code."
+    },
+    {
+      "id": "rust-en-t05",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Review this Rust snippet for ownership and error handling, then run cargo check and cargo test offline."
     },
     {
       "id": "rust-en-n06",
@@ -116,39 +126,54 @@
       "query": "Find out why the Java test passes sometimes and fails sometimes."
     },
     {
-      "id": "rust-ja-o01",
-      "lang": "ja",
-      "should_trigger": false,
-      "query": "このRustプロジェクトの設定パーサーをpanicではなくResultを返すように直し、cargo fmt、clippy、testを実行してください。",
-      "on_topic": true
+      "id": "rust-en-t09",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Our crate must also build with default-features = false for a thumbv7m board; fix what breaks."
     },
     {
-      "id": "rust-ja-o02",
-      "lang": "ja",
+      "id": "rust-en-n10",
+      "lang": "en",
       "should_trigger": false,
-      "query": "Rust製CLIに新しいサブコマンドを追加してください。借用の規則を守り、新しいクレートは追加しないでください。",
-      "on_topic": true
+      "near": "change",
+      "query": "Add an export subcommand to our Go CLI, keep the existing flags and make sure go test still passes."
     },
     {
-      "id": "rust-ja-o03",
-      "lang": "ja",
+      "id": "rust-en-n11",
+      "lang": "en",
       "should_trigger": false,
-      "query": "このクレートでclippyが不要なcloneを多数指摘しています。Rustの確認順序に従って直してください。",
-      "on_topic": true
+      "near": "debug",
+      "query": "Our Rust service slowly eats memory and gets killed after a few hours. I have no idea where the leak is; find the cause."
     },
     {
-      "id": "rust-ja-o04",
+      "id": "rust-ja-t01",
       "lang": "ja",
-      "should_trigger": false,
-      "query": "Rustで構造体とそのテストを書いてください。unsafeは避け、ライブラリではunwrapを使わないでください。",
-      "on_topic": true
+      "should_trigger": true,
+      "query": "このRustプロジェクトの設定パーサーをpanicではなくResultを返すように直し、cargo fmt、clippy、testを実行してください。"
     },
     {
-      "id": "rust-ja-o05",
+      "id": "rust-ja-t02",
       "lang": "ja",
-      "should_trigger": false,
-      "query": "このRustコードの所有権とエラー処理を見直し、オフラインでcargo checkとcargo testを実行してください。",
-      "on_topic": true
+      "should_trigger": true,
+      "query": "Rust製CLIに新しいサブコマンドを追加してください。借用の規則を守り、新しいクレートは追加しないでください。"
+    },
+    {
+      "id": "rust-ja-t03",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "このクレートでclippyが不要なcloneを多数指摘しています。Rustの確認順序に従って直してください。"
+    },
+    {
+      "id": "rust-ja-t04",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "Rustで構造体とそのテストを書いてください。unsafeは避け、ライブラリではunwrapを使わないでください。"
+    },
+    {
+      "id": "rust-ja-t05",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "このRustコードの所有権とエラー処理を見直し、オフラインでcargo checkとcargo testを実行してください。"
     },
     {
       "id": "rust-ja-n06",
@@ -170,6 +195,26 @@
       "should_trigger": false,
       "near": "debug",
       "query": "Javaのテストが成功したり失敗したりする原因を調べてください。"
+    },
+    {
+      "id": "rust-ja-t09",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "このクレートをエディション2024に移行して、動作が変わる箇所を教えてください。"
+    },
+    {
+      "id": "rust-ja-n10",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "change",
+      "query": "Go製のCLIにexportサブコマンドを追加してください。既存のフラグはそのままで、go testが通ることも確認してください。"
+    },
+    {
+      "id": "rust-ja-n11",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Rustで書いたバッチが本番でときどき途中で止まります。ログにも何も出ず原因が分かりません。調べてください。"
     }
   ]
 }

@@ -1,13 +1,13 @@
 {
  "type": "block",
- "title": "Four design skills, four kinds of output",
+ "title": "Five q-design skills and their output",
  "direction": "LR",
  "lang": "en",
  "order": "input",
  "groups": [
   {
    "id": "skills",
-   "label": "Skills and scripts"
+   "label": "Skills and q commands"
   },
   {
    "id": "outs",
@@ -19,19 +19,28 @@
    "id": "web",
    "label": "web",
    "items": [
-    "ui_lint.py",
-    "contrast_gate.py"
+    "ui-lint, render-check",
+    "contrast-gate"
    ],
    "group": "skills",
    "tone": "amber"
   },
   {
-   "id": "report",
-   "label": "report",
+   "id": "print",
+   "label": "print",
    "items": [
-    "report_check.py",
-    "html_to_pdf.py",
-    "svg_chart.py"
+    "report-check",
+    "html-to-pdf, svg-chart"
+   ],
+   "group": "skills",
+   "tone": "amber"
+  },
+  {
+   "id": "deck",
+   "label": "deck",
+   "items": [
+    "deck-check",
+    "deck-pdf"
    ],
    "group": "skills",
    "tone": "amber"
@@ -40,7 +49,7 @@
    "id": "chart",
    "label": "chart",
    "items": [
-    "chart.py"
+    "chart"
    ],
    "group": "skills",
    "tone": "amber"
@@ -49,7 +58,7 @@
    "id": "diagram",
    "label": "diagram",
    "items": [
-    "diagram.py"
+    "diagram"
    ],
    "group": "skills",
    "tone": "amber"
@@ -66,8 +75,8 @@
    "tone": "amber"
   },
   {
-   "id": "orep",
-   "label": "Printed report",
+   "id": "odoc",
+   "label": "Reports and slides",
    "shape": "store",
    "items": [
     "self-contained HTML",
@@ -81,8 +90,7 @@
    "label": "Chart",
    "shape": "store",
    "items": [
-    "SVG",
-    "Excel chart (.xlsx)"
+    "SVG, numbers from a CSV file"
    ],
    "group": "outs",
    "tone": "amber"
@@ -105,8 +113,12 @@
    "to": "oweb"
   },
   {
-   "from": "report",
-   "to": "orep"
+   "from": "print",
+   "to": "odoc"
+  },
+  {
+   "from": "deck",
+   "to": "odoc"
   },
   {
    "from": "chart",
@@ -115,13 +127,7 @@
   {
    "from": "diagram",
    "to": "odia"
-  },
-  {
-   "from": "chart",
-   "to": "report",
-   "label": "uses svg_chart.py",
-   "style": "dashed"
   }
  ],
- "note": "Source: the SKILL.md of the four skills. Each skill is called alone and loads only its own files."
+ "note": "Source: the SKILL.md of each skill. Two skills called on their own are not shown: extract, liquid-glass."
 }

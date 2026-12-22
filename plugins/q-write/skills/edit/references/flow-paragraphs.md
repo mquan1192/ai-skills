@@ -47,7 +47,7 @@ Bảng dưới gọi tên các phép liên kết theo hệ thuật ngữ quen d�
 | Liên kết nội dung | Liên kết chủ đề | Giữ một chủ đề qua đầu các câu (song song), hoặc lấy phần mới của câu trước làm đầu câu sau (móc xích) | 4 |
 | | Liên kết lôgic | Quan hệ giữa hai câu thể hiện bằng thứ tự (tuyến tính) hoặc bằng từ nối | 3 |
 
-Hai từ trong bảng ít người còn nhớ từ thời đi học. "Tỉnh lược" là lược bớt phần mà câu trước đã nói rõ. "Tuyến tính" là để thứ tự câu tự nói lên quan hệ. Phép lặp ngữ âm (vần, nhịp) không có trong bảng vì văn bản công việc không dùng.
+Hai từ trong bảng ít người còn nhớ từ thời đi học. "Tỉnh lược" là lược bớt phần mà câu trước đã nói rõ. "Tuyến tính" là để thứ tự câu tự nói lên quan hệ. Phép lặp ngữ âm (vần, nhịp) không có trong bảng vì văn bản công việc không dùng nó để liên kết; nhịp chỉ là cách soát câu (`craft-general.md` § 7).
 
 Các phép trên chỉ là phương tiện. Thêm từ nối không cứu được một đoạn thiếu chủ đề và thiếu luận điểm, nên mục 2 (`flow-open-lists.md`) vẫn đi trước.
 

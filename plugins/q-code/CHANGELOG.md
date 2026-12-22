@@ -2,6 +2,41 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.0.0] - 2026-12-22
+
+### Added
+- Rule packs for Rust (93 rules), Go (35) and C++ (39), read with `q code rules <language>`. A rule has a code (`RUST-ERR-01`), a level, the lowest language version it needs, a status (`stable` or `beta`) and a machine check or `read`. A project rule wins over a pack rule.
+- `q code lang-detect` names the languages of a project. `q code lang-scan` finds candidates: `unsafe` with no `// SAFETY:` line and `unwrap()` outside tests (Rust), a `go` statement with no owner in sight (Go), bare `new` / `delete` (C++).
+- New typed skill `cpp`: topic files for core rules, lifetime, concurrency, performance and build (sanitizers, clang-tidy, CMake).
+- New typed skill `rattle` (beta): machine check, pinned commit, a route that needs AnTT only, a table of what was proved and what was not.
+- Skill `rust`: one topic file per subject (ownership, errors, async, unsafe, API, Cargo, performance, tests, WebAssembly, embedded and others), lint settings in `assets/`, five digests of public Rust guides in `references/guides/`.
+- Skill `go`: topic files `go-core.md`, `go-concurrency.md`, `go-perf.md`, `go-project.md`.
+- Skill `perf`: `references/perf-lowlevel.md`; a noise baseline and runs in turns (`q code bench pair`); a section on time that is not CPU time.
+- Skill `debug`: `references/narrowing.md` (`git bisect`, a failure that comes and goes, several parts in a chain, two machines).
+- Skill `script`: pages for Bash and PowerShell.
+- Beta topic files `cpp-qt.md`, `cpp-embedded.md`, `cpp-gpu.md`: suggestions only.
+- Six output cases for `claude plugin eval`.
+
+### Changed
+- **[BREAKING]** The Python scripts of the skills are now `q code …` commands. Python is not needed. `q` comes with `q-core`; without it the skills say what to do by hand. Old and new names: `UPGRADING.en.md` at the repository root.
+- Claude may open the skill `rust` by itself; it was typed only in 3.x. Its checks cover the whole workspace and download nothing.
+- `change` and `debug` name the rule pack for Rust, Go and C++ files.
+- `change`: a baseline before the first edit, a search for every use of what changes, results only from a run after the last edit, hand-over to `q-review`, `q-flow` and `debug`.
+- `debug`: a cause outside the code cites `Evidence: <command> → <output>`; three fixes in a row that did not hold stop the work.
+- `script`: the finished script runs twice; the second run changes nothing.
+- `port`: works from any source language, with its own checklist.
+- `go`: steps for CRLF files, `go.work`, an old toolchain, `-race` without cgo and staticcheck.
+- `THIRD-PARTY-NOTICES.md`: the notice of the copied and adapted third-party text (BeautifulRust, MIT).
+- Bundle version 4.0.0.
+
+### Removed
+- `skills/go/references/go-patterns.md` and `skills/rust/references/rust-patterns.md`: their content moved into the topic files.
+- The hook of the plugin and its `hooks/` folder; the router of `q-core` speaks for it.
+
+### Not checked
+- The beta topic files were not verified with a tool. The PowerShell examples were not run.
+- The trigger cases and the output cases were not run with a model after the rewrite.
+
 ## [3.1.0] - 2026-12-16
 
 ### Changed

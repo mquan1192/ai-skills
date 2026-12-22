@@ -1,13 +1,13 @@
 {
  "type": "block",
- "title": "Bốn skill của design, bốn loại đầu ra",
+ "title": "Năm skill của q-design và đầu ra",
  "direction": "LR",
  "lang": "vi",
  "order": "input",
  "groups": [
   {
    "id": "skills",
-   "label": "Skill và script"
+   "label": "Skill và lệnh q"
   },
   {
    "id": "outs",
@@ -19,19 +19,28 @@
    "id": "web",
    "label": "web",
    "items": [
-    "ui_lint.py",
-    "contrast_gate.py"
+    "ui-lint, render-check",
+    "contrast-gate"
    ],
    "group": "skills",
    "tone": "amber"
   },
   {
-   "id": "report",
-   "label": "report",
+   "id": "print",
+   "label": "print",
    "items": [
-    "report_check.py",
-    "html_to_pdf.py",
-    "svg_chart.py"
+    "report-check",
+    "html-to-pdf, svg-chart"
+   ],
+   "group": "skills",
+   "tone": "amber"
+  },
+  {
+   "id": "deck",
+   "label": "deck",
+   "items": [
+    "deck-check",
+    "deck-pdf"
    ],
    "group": "skills",
    "tone": "amber"
@@ -40,7 +49,7 @@
    "id": "chart",
    "label": "chart",
    "items": [
-    "chart.py"
+    "chart"
    ],
    "group": "skills",
    "tone": "amber"
@@ -49,7 +58,7 @@
    "id": "diagram",
    "label": "diagram",
    "items": [
-    "diagram.py"
+    "diagram"
    ],
    "group": "skills",
    "tone": "amber"
@@ -66,8 +75,8 @@
    "tone": "amber"
   },
   {
-   "id": "orep",
-   "label": "Báo cáo in",
+   "id": "odoc",
+   "label": "Báo cáo và slide",
    "shape": "store",
    "items": [
     "HTML tự chứa",
@@ -81,8 +90,7 @@
    "label": "Biểu đồ",
    "shape": "store",
    "items": [
-    "SVG",
-    "chart Excel (.xlsx)"
+    "SVG, số lấy từ file CSV"
    ],
    "group": "outs",
    "tone": "amber"
@@ -105,8 +113,12 @@
    "to": "oweb"
   },
   {
-   "from": "report",
-   "to": "orep"
+   "from": "print",
+   "to": "odoc"
+  },
+  {
+   "from": "deck",
+   "to": "odoc"
   },
   {
    "from": "chart",
@@ -115,13 +127,7 @@
   {
    "from": "diagram",
    "to": "odia"
-  },
-  {
-   "from": "chart",
-   "to": "report",
-   "label": "dùng svg_chart.py",
-   "style": "dashed"
   }
  ],
- "note": "Nguồn: SKILL.md của bốn skill. Mỗi skill gọi riêng và chỉ nạp file của nó."
+ "note": "Nguồn: SKILL.md của từng skill. Hai skill gọi riêng, không có trong hình: extract, liquid-glass."
 }

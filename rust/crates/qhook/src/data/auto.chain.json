@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "note": "Rules of the 10-step design chain in the q-core router. Step texts state the next step and name the skill for it (no orders, see the lines of auto.rules.json). Edit here.",
+  "idle_turns": 10,
+  "marker": {"vi": "thiết kế {k}/10", "en": "design {k}/10", "ja": "設計 {k}/10"},
+  "tail": {"vi": "Quy tắc dự án được ưu tiên.", "en": "Project rules come first.", "ja": "プロジェクトの規則が優先です。"},
+  "keywords": {
+    "ui": ["giao diện", "màn hình", "ui", "ux", "dashboard", "landing page", "screen", "画面", "ダッシュボード"],
+    "doc": ["bd", "dd", "spec", "tài liệu", "document", "基本設計", "詳細設計", "設計書", "仕様"],
+    "csv": ["csv", "excel", "xlsx", "bảng số liệu", "số liệu", "dữ liệu", "データ"],
+    "print": ["in ấn", "in ra", "pdf", "print", "印刷"]
+  },
+  "extensions": {
+    "ui": [".html", ".css", ".scss", ".tsx", ".jsx", ".vue", ".svelte"],
+    "csv": [".csv", ".xlsx", ".xls"],
+    "diagram": [".drawio", ".mmd"]
+  },
+  "patterns": {
+    "template": ["(^|[\\\\/_\\-. ])(template|templates|mau|mẫu)([\\\\/_\\-. ]|$)", "テンプレート"],
+    "dd-map": ["module.*dd", "dd.*module"]
+  },
+  "dd_map_folders": ["", "docs", "doc", "kb", "design", "docs/design"],
+  "dd_map_ext": [".md", ".json", ".csv", ".xlsx", ".txt"],
+  "steps": [
+    {"n": 1, "plugin": "q-kb", "kb_config": true, "skills": ["q-kb:search"],
+     "text": {"vi": "Bước kế tiếp là tra KB: /q-kb:search.", "en": "The next step is the KB lookup: /q-kb:search.", "ja": "次の手順は /q-kb:search による KB の検索です。"}},
+    {"n": 2, "plugin": "q-write", "skills": ["q-write:edit"], "reads": "template", "before_write": true,
+     "when": ["doc_side"],
+     "text": {"vi": "Bước kế tiếp là đối chiếu mẫu tài liệu của dự án: /q-write:edit doc.", "en": "The next step is a check against the project's document template: /q-write:edit doc.", "ja": "次の手順は /q-write:edit doc によるプロジェクトの文書テンプレートとの照合です。"}},
+    {"n": 3, "plugin": "q-design", "skills": ["q-design:diagram"], "files_ext": "diagram",
+     "text": {"vi": "Bước kế tiếp là vẽ sơ đồ luồng / tuần tự / trạng thái / khối: /q-design:diagram.", "en": "The next step is the flow / sequence / state / block figures: /q-design:diagram.", "ja": "次の手順は /q-design:diagram によるフロー・シーケンス・状態・ブロック図の作成です。"}},
+    {"n": 4, "plugin": "q-design", "skills": ["q-design:chart"], "when": ["csv"],
+     "text": {"vi": "Bước kế tiếp là biểu đồ cho số liệu CSV: /q-design:chart.", "en": "The next step is a chart of the CSV numbers: /q-design:chart.", "ja": "次の手順は /q-design:chart による CSV の数値のグラフ化です。"}},
+    {"n": 5, "plugin": "q-design", "skills": ["q-design:web"], "when": ["ui"],
+     "text": {"vi": "Bước kế tiếp là thiết kế và rà giao diện (responsive, sáng / tối, a11y): /q-design:web.", "en": "The next step is the UI design and check (responsive, light / dark, a11y): /q-design:web.", "ja": "次の手順は /q-design:web による UI の設計と確認（レスポンシブ、ライト / ダーク、a11y）です。"}},
+    {"n": 6, "plugin": "q-design", "skills": ["q-design:print"], "when": ["ui", "print"],
+     "text": {"vi": "Bước kế tiếp là bản in / PDF: /q-design:print.", "en": "The next step is the print / PDF version: /q-design:print.", "ja": "次の手順は /q-design:print による印刷・PDF 版の作成です。"}},
+    {"n": 7, "plugin": "q-review", "skills": ["q-review:design"], "args_not": "full|đầy đủ|完全", "after_write": true,
+     "when": ["doc_side"],
+     "text": {"vi": "Bước kế tiếp là soát nhẹ tài liệu thiết kế vừa ghi: /q-review:design light.", "en": "The next step is a light check of the design document just written: /q-review:design light.", "ja": "次の手順は /q-review:design light による、保存した設計書の簡易確認です。"}},
+    {"n": 8, "plugin": "q-write", "skills": ["q-write:edit"], "after_write": true,
+     "text": {"vi": "Bước kế tiếp là tự soát câu chữ của bản vừa ghi: /q-write:edit.", "en": "The next step is a wording check of the file just written: /q-write:edit.", "ja": "次の手順は /q-write:edit による、保存したファイルの文章確認です。"}},
+    {"n": 9, "plugin": null, "files_dd": true, "when": ["code", "dd_map"],
+     "text": {"vi": "Code vừa sửa và dự án có bảng module - DD; từ lúc sửa chưa có file DD nào được ghi.", "en": "Code was changed and the project has a module-to-DD map; no DD file has been written since the change.", "ja": "コードが変更されました。モジュールと DD の対応表がありますが、変更後に DD は保存されていません。"}},
+    {"n": 10, "plugin": "q-review", "skills": ["q-review:design"], "args_not": "light|nhẹ|軽", "when": ["outbound"],
+     "text": {"vi": "Bước kế tiếp trước khi gửi ra ngoài là soát đầy đủ: /q-review:design.", "en": "The next step before it goes out is the full check: /q-review:design.", "ja": "社外へ送る前の次の手順は /q-review:design による全体の確認です。"}}
+  ]
+}

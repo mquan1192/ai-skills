@@ -1,0 +1,25 @@
+[package]
+name = "qlib"
+description = "Shared helpers with Python-exact behaviour"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono = { workspace = true }
+fancy-regex = { workspace = true }
+getrandom = { workspace = true }
+lexopt = { workspace = true }
+regex = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+unicode-normalization = { workspace = true }
+unicode-width = { workspace = true }
+zip = { workspace = true }
+roxmltree = { workspace = true }
+similar = { workspace = true }
+flate2 = { workspace = true }
+
+[lints]
+workspace = true

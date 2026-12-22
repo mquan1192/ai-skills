@@ -11,7 +11,7 @@ Glass tiers, layering rules and the reasons behind the fallbacks are in the `web
 | `liquid-glass.css` | The look: solid base, frosted upgrade, all fallbacks, both themes |
 | `liquid-glass.js` | Optional: bends the backdrop at the edge, in Chromium only |
 | `demo.html` | Runs from disk: open it in a browser; button "Solid" shows the fallback |
-| `contrast.json` | Input of `contrast_gate.py` for the shipped colours |
+| `contrast.json` | Input of `q design contrast-gate` for the shipped colours |
 
 ## 2. Steps
 
@@ -49,7 +49,7 @@ Two traps when you write your own version:
 
 | Variable | Default | Note |
 |---|---|---|
-| `--lg-tint` | alpha .78 | Lower looks clearer but must pass `contrast_gate.py` over black and white. Over a fixed, known image, test that image's lightest and darkest colours instead |
+| `--lg-tint` | alpha .78 | Lower looks clearer but must pass `q design contrast-gate` over black and white. Over a fixed, known image, test that image's lightest and darkest colours instead |
 | `--lg-blur` | 14px | Frosted look only; never above 30px |
 | `--lg-radius`, `--lg-pad` | 28px, 6px | Inner corners = radius − pad |
 | `--lg-solid`, `--lg-text`, `--lg-focus` | per theme | Take them from the project's tokens |

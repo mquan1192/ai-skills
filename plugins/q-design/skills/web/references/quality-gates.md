@@ -7,11 +7,11 @@ Each gate carries an ID and a tier: **T1 must** (blocks hand-over, never waived)
 - W1 Functional (T1): existing action, validation, sort/filter and navigation contracts remain correct. Do not simulate passing tests by deleting handlers.
 - W2 Visual (T2): before/after same viewport/content; consistent spacing/radius/type and clear hierarchy; both themes where supported; no clipped controls or unreadable layers; no item of [anti-patterns](anti-patterns.md) unless the target design chose it.
 - W3 Interaction (T1): hover, focus-visible, pressed, disabled, selected, expanded, pending, error/empty as applicable. Escape and focus return for overlays; rapid motion reversal without stale state. Hover effects only inside `@media (hover: hover)`. ja / vi UI: `lang` set; Enter never submits during IME composition ([typography](typography.md)).
-- W4 Responsive (T2): core matrix 2560×1440, 1920×1080, 1440×900, 1280×800, 768×1024, 390×844, 360×780 as relevant; extended set before release ([screens and devices](screens-devices.md) § 7). Record actual coverage. `scripts/render_check.py PAGE.html` renders 375 / 768 / 1280 px (FAIL R01 overflow, R02 script error; exit 3 = no browser: say "layout not rendered"). No whole-page horizontal overflow; table overflow intentional and reachable.
+- W4 Responsive (T2): core matrix 2560×1440, 1920×1080, 1440×900, 1280×800, 768×1024, 390×844, 360×780 as relevant; extended set before release ([screens and devices](screens-devices.md) § 7). Record actual coverage. `q design render-check PAGE.html` renders 375 / 768 / 1280 px (FAIL R01 overflow, R02 script or resource error, R03 render not finished; a `CHECK R01` line = the browser window stayed wider than asked, so report that width as not checked; exit 3 = no browser: say "layout not rendered"). No whole-page horizontal overflow; table overflow intentional and reachable.
 - W5 Theme (T2): explicit choice survives reload; system follows OS; invalid/blocked storage recovers; theme changes preserve user work.
 - W6 Motion (T1): durations within the [limits by element type](motion-system.md), exit shorter than entrance, stagger < 500 ms, ≤ 1/3 of elements moving; no functional dependency on transitionend; reduced motion removes movement and reveals final content; no persistent resource/listener leak.
-- W7 Accessibility (T1): semantic labels, focus, contrast (each text colour measured as a pair with its background), target sizes, table/chart alternatives. Automated axe is useful if available; record tool/version/scope. Manual keyboard and screen-reader checks are distinct.
-- W8 Engineering (T1; ui_lint findings keep their own level): appropriate build/lint/typecheck/tests; no new runtime console errors or broken local resources. Respect existing repository checks. Run `python "<skill dir>/scripts/ui_lint.py"` (`<skill dir>`: the skill's "Base directory") on changed CSS/HTML when present and report its findings (QL01–QL25). Run it with the CSS and the HTML / JSX in the same call; QL22 (R-TY3) needs both to see input sizes inherited from a parent class.
+- W7 Accessibility (T1): semantic labels, focus, contrast (each text colour measured as a pair with its background), target sizes, table/chart alternatives. Use the [test table](accessibility.md). Automated axe is useful if available; record tool/version/scope. Manual keyboard and screen-reader checks are distinct.
+- W8 Engineering (T1; ui-lint findings keep their own level): appropriate build/lint/typecheck/tests; no new runtime console errors or broken local resources. Respect existing repository checks. Run `q design ui-lint` on the changed CSS and HTML / JSX in one call and report its findings (QL01–QL28); QL22 (R-TY3) needs both to see input sizes inherited from a parent class.
 
 ## Effects gate (when glass or effects from the catalog are used)
 1. E1 (T2): Each effect has a purpose, its catalog ID and its reduced-motion behaviour ([effects catalog](effects-catalog.md)).
@@ -38,7 +38,7 @@ Each gate carries an ID and a tier: **T1 must** (blocks hand-over, never waived)
 - Copy follows [UX writing](ux-writing.md): verbs on buttons, helpful errors, three kinds of empty state.
 - Motion: durations from the scale, easing per R-MO1, nothing animating without a purpose.
 - Remove leftovers: unused classes, debug outlines, placeholder text.
-- Product-swap test ([anti-patterns](anti-patterns.md) AP-T); clear AP-19–AP-39 hits that apply.
+- Product-swap test ([anti-patterns](anti-patterns.md) AP-T); clear the AP-19–AP-47 hits that apply.
 
 ## Harden checklist (mode `harden`, robustness; T3, T1 when the item breaks W1 or W7)
 - Edge-case matrix per component ([components](components.md)).

@@ -1,12 +1,12 @@
 {
  "type": "block",
- "title": "Q Kit: 11 gói trong một phiên Claude Code",
+ "title": "Q Kit: 13 gói trong một phiên Claude Code",
  "direction": "TB",
  "lang": "vi",
  "groups": [
   {
    "id": "core",
-   "label": "Lõi: luôn bật, chỉ gõ tay"
+   "label": "Lõi: router chung, chỉ gõ tay"
   },
   {
    "id": "work",
@@ -14,7 +14,7 @@
   },
   {
    "id": "extra",
-   "label": "Tắt mặc định: cần công cụ ngoài"
+   "label": "Tắt mặc định"
   }
  ],
  "nodes": [
@@ -36,7 +36,7 @@
     "import, pack"
    ],
    "tone": "rose",
-   "group": "core"
+   "group": "extra"
   },
   {
    "id": "kb",
@@ -53,7 +53,7 @@
    "label": "q-flow",
    "items": [
     "card: gate, review",
-    "lead, team"
+    "tasks"
    ],
    "tone": "green",
    "group": "work"
@@ -83,6 +83,7 @@
    "label": "q-review",
    "items": [
     "code, design, doc",
+    "independent, security",
     "chỉ đọc"
    ],
    "tone": "blue",
@@ -92,19 +93,21 @@
    "id": "code",
    "label": "q-code",
    "items": [
-    "change, debug, perf",
-    "script, rust, go, port"
+    "change, debug, rust, perf",
+    "script, go, cpp, port, rattle"
    ],
    "tone": "green",
    "group": "work"
   },
   {
    "id": "extra",
-   "label": "q-research · q-motion · q-video",
+   "label": "research · motion · video · lang · stack",
    "items": [
     "research: docs, web, compare, brief",
     "motion: gsap",
-    "video: script, cut, subtitle, render"
+    "video: script, cut, subtitle, render",
+    "lang: 9 ngôn ngữ",
+    "stack: 5 họ framework (beta)"
    ],
    "tone": "rose",
    "group": "extra"

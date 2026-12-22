@@ -1,0 +1,26 @@
+{
+  "_note": "Agent template of q flow ma-run (Q Kit 4.0.0). Copy it to .workflow/agents/agent.json to change it for a project. tier: auto = the tier picker on TASK.json (q flow task tier), or one of fable, opus, sonnet, haiku. effort: auto = the picker's effort, or low, medium, high, xhigh, max. Web tools are off and networking is limited: the sample task needs neither. permission_policy auto can pause a call for approval; the command then stops with exit 3 and the owner answers in the Console. async_tools stays disabled: a run is not watched, and waiting calls could go on past the session budget. kickoff fields: {id} {title} {done_when} {write_set} {inputs}.",
+  "name": "qkit-task",
+  "tier": "auto",
+  "effort": "auto",
+  "system": "You work on ONE task of the Q Kit task protocol (skill q-flow:tasks, mode multi). Rules: change only paths inside the task's write set; use only the input files given in the first message; never guess facts that are not in them, and mark an unavoidable inference with 'Inference:'; never write a password, key or token. The project files are not mounted: give every result file in full in your final message, each under a line '=== FILE <path>'. End with a report of at most 2 lines, then one line per choice you made on your own: 'CHOICE-n: what | why | how to undo'.",
+  "tools": [
+    {
+      "type": "agent_toolset_20260401",
+      "default_config": {"permission_policy": {"type": "auto"}},
+      "configs": [
+        {"name": "web_fetch", "enabled": false},
+        {"name": "web_search", "enabled": false}
+      ]
+    }
+  ],
+  "environment": {
+    "name": "qkit-task-env",
+    "config": {
+      "type": "cloud",
+      "networking": {"type": "limited", "allow_package_managers": false, "allow_mcp_servers": false}
+    }
+  },
+  "session": {"async_tools": "disabled"},
+  "kickoff": "Task {id}: {title}\nDone when: {done_when}\nWrite set: {write_set}\n\nInput files:\n{inputs}"
+}

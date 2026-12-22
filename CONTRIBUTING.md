@@ -6,12 +6,12 @@ Cảm ơn bạn đã quan tâm đến dự án. Issue và pull request có thể
 
 ## Trước khi gửi PR
 
-- Mỗi PR chỉ đổi một plugin.
-- Chạy `python -I -B tools/check.py` và đảm bảo kết quả thoát với mã 0.
+- Mỗi PR chỉ đổi một plugin hoặc một crate. Đổi lệnh mà skill gọi thì gồm cả hai.
+- Cài Rust (số bản trong `.github/workflows/rust.yml`), chạy `cargo run --release --manifest-path rust/Cargo.toml -p qdev -- check` và đảm bảo kết quả thoát với mã 0.
 - Không thêm dependency mới, không gọi mạng, không dùng symlink.
 - Không sửa tay các file sinh tự động:
-  - `MANIFEST.json`: chạy `tools/build_manifest.py --write`.
-  - Các bản sao từ `shared/`: chạy `tools/sync_shared.py --write`.
+  - `MANIFEST.json`: chạy `cargo run --release --manifest-path rust/Cargo.toml -p qdev -- build-manifest --write`.
+  - Các file sinh từ bộ quy tắc trong `shared/rules/`: cùng lệnh trên với `rules-pack --write`.
 
 ## Commit message
 
@@ -35,10 +35,11 @@ Hãy dùng địa chỉ e-mail noreply của GitHub cho commit.
 
 | Thư mục | Nội dung |
 |---|---|
-| `.claude-plugin/marketplace.json` | Danh sách 11 gói của marketplace `qkit` |
-| `plugins/<gói>/` | Mỗi gói tự đủ: skill, hook, bảng câu `i18n/`, `setup/`, README, CHANGELOG, `MANIFEST.json` |
-| `shared/` | Nguồn duy nhất của phần dùng chung (cấu hình, bảng câu, lõi cài đặt, doctor, trình bao hook, `migrate.py`); `tools/sync_shared.py` chép vào từng gói |
-| `tools/` | Công cụ kiểm và đóng gói cho người bảo trì; không nằm trong zip của từng gói |
+| `.claude-plugin/marketplace.json` | Danh sách 13 gói của marketplace `qkit` |
+| `plugins/<gói>/` | Mỗi gói tự đủ: skill, template, README, CHANGELOG, `MANIFEST.json`. Chỉ `q-core` có hook, và có `boot/` để tải chương trình `q` |
+| `rust/` | Mã nguồn của `q` (người dùng chạy) và `qdev` (kiểm và đóng gói, cho người bảo trì) |
+| `shared/` | Bộ quy tắc của các ngôn ngữ (`rules/`) và bảng tên cũ → mới |
+| `tools/` | Ngân sách, git hook, hướng dẫn bộ cài, mẫu và template cho người bảo trì; không nằm trong zip của từng gói |
 | `docs/maintainers/` | Hướng dẫn cho người bảo trì: quy trình commit, lớp chặn thông tin riêng, phát hành, chuẩn viết (bắt đầu từ `CLAUDE.md` ở gốc) |
 | `docs/guide/` | Trang chi tiết của README gốc: tự động, cài, bên trong, so sánh |
 | `docs/img/` | Hình của README gốc và `docs/guide/`: file spec JSON / CSV và bản SVG vẽ từ chúng bằng `q-design:diagram` và `q-design:chart` |
@@ -46,7 +47,7 @@ Hãy dùng địa chỉ e-mail noreply của GitHub cho commit.
 
 ## Kiểm trước khi commit
 
-`python -I -B tools/check.py` chạy mọi bước kiểm dưới đây. Mã thoát khác 0 thì không commit.
+`qdev check` chạy mọi bước kiểm dưới đây. Mã thoát khác 0 thì không commit.
 
 | Bước | Kiểm gì |
 |---|---|
@@ -56,9 +57,12 @@ Hãy dùng địa chỉ e-mail noreply của GitHub cho commit.
 | `eol` | Không file văn bản nào có ký tự CR: mọi dòng kết thúc bằng LF (từ 2.2.1) |
 | `versions`, `readme`, `tag` | Một số phiên bản cho cả bộ; README gốc ghi đúng số gói, tên gói, phiên bản; tag phát hành |
 | `refs` | File và lệnh mà `SKILL.md` nhắc tới có thật |
-| `manifest`, `sync-shared` | `MANIFEST.json` và bản chép từ `shared/` khớp file thật |
+| `docs` | Liên kết và tùy chọn của lệnh `q` trong mọi trang Markdown đều đúng |
+| `rules`, `rules-pack` | Câu chuẩn của các quy tắc chung; bộ quy tắc ngôn ngữ và các file sinh từ đó |
+| `manifest`, `boot` | `MANIFEST.json` khớp file thật; phần tải chương trình của `q-core` đủ file |
+| `strings` | Bảng câu VI / EN / JA của chương trình có cùng khóa |
 | `rename-map` | Bảng tên cũ → mới |
-| `tests`, `tests:<gói>` | Test của `tools/` và của từng gói |
+| `rust` | Test của mọi crate |
 | `privacy` | Quét từ riêng tư theo danh sách từ của người bảo trì |
 
 ## Người bảo trì

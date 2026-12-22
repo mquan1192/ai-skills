@@ -1,15 +1,25 @@
 # Trust, data handling and semantic proposals
 
-Read when: importing or reviewing semantic proposals, or a question about what the engine stores.
+Read when: importing or reviewing semantic proposals, a `secret_like` warning, or a question about what the engine stores.
 
 ## What the engine stores
 
-- `.qkb/cache/index.sqlite3`: sections, symbols, graph nodes and edges, file hashes, history. Derived data: delete it and
-  run `build` to get it back.
+- `.qkb/cache/index.sqlite3`: sections, symbols, graph nodes and edges, file hashes, history. `q kb build` makes it
+  again from the pages, except proposals, review decisions and history, which are only here: never delete it without `q kb backup`.
 - `.qkb/proposals/`: proposal files you import; `.qkb/backups/`: SQLite copies made by `backup` / `migrate`.
 - `usage_log` (off by default): one line per search; the question text only when `query_text` is true.
-- It never stores credentials on purpose, but it indexes what is in the configured paths: keep secrets out of `kb/`
-  and the source paths, and keep `.qkb/cache/` out of version control (the installer's `.qkb/.gitignore` does this).
+- It indexes what is in the configured paths, secrets too: keep them out of `kb/` and the source paths, and keep
+  `.qkb/cache/` out of version control (the installer's `.qkb/.gitignore` does this).
+
+## Secrets in pages
+
+- `q kb verify` warns `secret_like` with path and line, never the value. Report the place; the user removes the value and
+  changes the password or key, because it may still be in the version history and in `.qkb/backups/`.
+- `"skip_secrets": true` in `.qkb/config.json` (default off, needs the user's yes), then `q kb update`: the values become
+  `[MASKED]`, a section that holds one is not searchable, and `hidden_sections` in the output counts these sections. The
+  page itself is not changed, so `verify` still warns. Copies in `.qkb/backups/` keep the value: the user deletes them.
+- Not found: a password of letters only, or a phrase with spaces in quotation marks. No warning is not proof.
+- Folders named `keys`, `secrets`, `credentials` and `.env*` are never indexed.
 
 ## Origins
 
@@ -21,10 +31,10 @@ Every edge has an origin. `EXTRACTED`: found in the text (links, backtick paths,
 1. Propose only from sections you read in this session; the engine scripts never call a model.
 2. Write a JSON file in `.qkb/proposals/` with `source`, `target`, `relation`, `rationale` and `evidence`
    (path, section ID, start / end line, exact quote, file hash). Optional: `confidence`, one of the five steps below.
-3. `qkb semantic import <file>` → `qkb semantic validate <id>`: checks that each quote still matches the current file.
+3. `q kb semantic import <file>` → `q kb semantic validate <id>`: checks that each quote still matches the current file.
    Validation proves that the evidence matches, not that the inference is true.
 4. Show the proposal and its evidence to the user. Only with the user's explicit yes:
-   `qkb semantic approve <id> --reviewer "<name>" --human-approved`. Otherwise `reject` with `--reason`.
+   `q kb semantic approve <id> --reviewer "<name>" --human-approved`. Otherwise `reject` with `--reason`.
 5. Rejected proposals and stale approvals stay in history. A changed source makes an approval stale.
 
 ### Confidence steps

@@ -43,7 +43,7 @@
    "id": "scan",
    "label": "Quét shortcut:",
    "items": [
-    "shortcuts.py"
+    "q code shortcuts"
    ]
   },
   {
@@ -97,5 +97,5 @@
    "style": "dashed"
   }
  ],
- "note": "Nguồn: skills/change/SKILL.md. shortcuts.py thoát 1 khi một shortcut: thiếu lý do."
+ "note": "Nguồn: skills/change/SKILL.md. q code shortcuts thoát 1 khi một shortcut: thiếu lý do."
 }

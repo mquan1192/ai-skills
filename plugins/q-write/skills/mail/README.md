@@ -3,7 +3,7 @@ Tiếng Việt · [English](README.en.md)
 # mail: mail và tin chat công việc
 
 Gói `q-write` · có từ phiên bản 3.0.1 · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và
-`team`
+`multi`
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -26,15 +26,18 @@ Ví dụ (từ `evals/mail.triggers.json`):
 1. Chốt người đọc, quan hệ, mục đích, kênh (mail hay chat), việc nhờ và hạn.
 2. Liệt kê những gì phải giữ: tên, ngày, số, tên file, quyết định, điểm còn mở.
 3. Viết theo khung (`frame.md`) và file ngôn ngữ (`vi.md`, `ja.md`, `en.md`): mục đích và việc nhờ ở đầu.
-4. Chạy `mail_lint.py`, rồi trả tin sẵn để dán kèm danh sách điểm cần xác nhận.
+4. Chạy `q write mail-lint`, rồi trả tin sẵn để dán kèm danh sách điểm cần xác nhận.
+
+Loại `check` liệt kê lỗi và cách sửa, không viết lại; bạn nhờ sửa luôn ("sửa giúp") thì có thêm bản đã sửa sau danh sách.
+Mức trang trọng theo quan hệ nằm ở `frame.md` § 7; kính ngữ tiếng Nhật theo 「敬語の指針」 (2007).
 
 ## 3. Kiểm bằng máy
 
-`scripts/mail_lint.py` (thư viện chuẩn Python, không mạng, không ghi file) kiểm 12 luật M01–M12: thiếu tiêu đề, còn
+`q write mail-lint` (chạy trên máy, không ghi file) kiểm 12 luật M01–M12: thiếu tiêu đề, còn
 chỗ trống (FAIL); tiêu đề dài, thiếu lời chào hoặc lời kết, nhắc file đính kèm, dấu chấm than, số thay đổi không có mốc
-so sánh, lẫn です・ます với である, chat tiếng Nhật quá nhiều kính ngữ, chat quá dài, ngày đọc được hai cách (CHECK).
+so sánh, lẫn です・ます với である, chat tiếng Nhật quá nhiều kính ngữ, chat quá dài, ngày đọc được hai cách (CHECK). Với `--lang ja` có thêm
+`JAK001`: kính ngữ dùng sai hay gặp, như 二重敬語 (CHECK).
 
 ## 4. Kiểm thử
 
-- `python -I -B tests/test_mail.py`: frontmatter, file tham chiếu, quy tắc, từng luật của script.
-- `python -I -B tests/red_proof_mail_lint.py`: các bản đột biến của script, mỗi bản phải làm test FAIL.
+- `cargo test --locked -p qwrite --test mail_lint` (trong `rust/`): từng luật của lệnh.

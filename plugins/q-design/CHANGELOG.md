@@ -2,6 +2,36 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.0.0] - 2026-12-22
+
+### Added
+- Skill `chart`: pie, donut and Gantt charts as SVG; numbers follow the language (Vietnamese `1.234,5`, English and Japanese `1,234.5`).
+- Skill `diagram`: new type `er` (tables and their relations); a description in words in every SVG and Mermaid figure; a clear answer for class, Gantt, C4 and mind-map requests.
+- Skill `web`: a direction pass before the code of a new screen, eight default looks to avoid, a WCAG 2.2 AA test table by criterion number.
+- `q design report-check` and `deck-check`: rule **P08** (FAIL) for text that starts outside the PDF page or its clip box; an id used twice in one file; Japanese text drawn with a Chinese or Korean font; images that print soft; colour pairs of a deck below the contrast limit.
+- `q design ui-lint`: 28 rules instead of 25 (new: page language, control labels, click handlers on non-interactive elements).
+- PDFs from `print` and `deck` have bookmarks made from the headings.
+- `skills/deck/assets/contrast.json`: the colour pairs of the slide template, ready for `q design contrast-gate`.
+
+### Changed
+- **[BREAKING]** Skill `chart` reads CSV and writes SVG only. Excel files are refused and native Excel charts are no longer made: save the sheet as CSV UTF-8 first.
+- **[BREAKING]** The Python scripts are now `q design …` commands and `q setup plugin design`. Python is not needed. `q` comes with `q-core`; without it the skills say what to check by hand. Old and new names: `UPGRADING.en.md` at the repository root.
+- Skills pre-approve only read-only commands.
+- Templates of `print` and `deck`: the page language chooses font, line height and line breaking, also in page headers and footers. The summary box has a tinted background instead of a side stripe. Code keeps its monospace font, and a wide image stays inside the text width.
+- Deck template: numbers only on steps in order, plain dots on points; darker accent colour; readable secondary text on dark slides.
+- Skill `web`: browser support checked against MDN data on 2026-12-22; Vietnamese line heights in the starter tokens; examples without eyebrow labels.
+- Skill `extract`: token file in the Design Tokens Community Group format 2025.10; contrast through `q design contrast-gate`; points to `/q-design:web` as the next step.
+- Skill `liquid-glass`: the React path was type-checked, built and run in headless Chromium, so it is no longer marked experimental. The sample page no longer covers the slide control.
+- Bundle version 4.0.0.
+
+### Removed
+- The hook of the plugin and its `hooks/` folder; the router of `q-core` speaks for it.
+
+### Not checked
+- PDF was tried with Chromium on Linux; Edge on Windows only with an earlier version.
+- `liquid-glass`: Safari, Firefox and real devices.
+- P08 measures where a text run starts, not its width.
+
 ## [3.1.0] - 2026-12-16
 
 ### Added

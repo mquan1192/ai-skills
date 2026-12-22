@@ -40,10 +40,10 @@ What the numbers say: three demos share E-out; four of five keep glass on the to
 
 ## 3. Page and theme transitions
 
-| ID | Class | Effect | Timing | How | Support (as reported, not re-verified) | RM |
+| ID | Class | Effect | Timing | How | Support (checked against MDN browser-compat-data, 2026-12-22) | RM |
 |---|---|---|---|---|---|---|
 | E-PG-1 | `.q-fx-page-fade` + `::view-transition-*` rules | SPA view cross-fade | 200–250 ms | `document.startViewTransition()`; without it, switch at once | same-document view transitions: Chrome 111, Safari 18, Firefox 144 | none |
-| E-PG-2 | — (`@view-transition` rule) | Multi-page cross-fade | 200–250 ms | `@view-transition { navigation: auto }` | Chrome 126, Safari 18.2; Firefox not yet → enhancement only | none |
+| E-PG-2 | — (`@view-transition` rule) | Multi-page cross-fade | 200–250 ms | `@view-transition { navigation: auto }` | Chrome 126, Safari 18.2, Firefox 162 (Baseline newly available, 2026-12-08); still an enhancement | none |
 | E-PG-3 | `.q-fx-shared` with `--q-vt-name` | One shared element moves between views | 280–350 ms E-out | `view-transition-name` on 1–2 elements, never in bulk | as E-PG-1 | none |
 | E-TH-1 | — | Instant theme switch (default) | 0 ms | starter behaviour | all | — |
 | E-TH-2 | `examples/theme-reveal.js` | Circular theme reveal | 450 ms E-inout (M-06) or 380 ms `cubic-bezier(.4,0,.2,1)` (M-15) | existing optional script | as E-PG-1 | falls back to E-TH-1 |

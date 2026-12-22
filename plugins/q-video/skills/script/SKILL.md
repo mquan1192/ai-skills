@@ -1,6 +1,6 @@
 ---
 name: script
-description: "Viết kịch bản và storyboard video: cảnh, lời dẫn, chữ trên màn hình, thời lượng; kiểm bằng máy. Cắt ghép clip: cut; phụ đề: subtitle. | Use when you write a video script and storyboard: scenes, narration, on-screen text, timing, machine-checked. Cutting clips: cut; subtitles: subtitle. | 動画の台本, 絵コンテ, ナレーション"
+description: "Viết hoặc soát kịch bản, storyboard video: cảnh, lời dẫn, chữ trên màn hình, thời lượng. Cắt ghép clip: cut; phụ đề: subtitle. | Write or check a video script and storyboard: scenes, narration, on-screen text, timing. Cutting clips: cut; subtitles: subtitle. | 動画の台本, 絵コンテ, ナレーション"
 argument-hint: "[topic or notes file] [--lang vi|en|ja] [--length 60s]"
 disable-model-invocation: true
 ---
@@ -17,7 +17,7 @@ Turn a topic, notes or a document into a storyboard a person can record, cut or 
 | a short clip (up to 30 s), a teaser, a social post | 3–5 scenes, one message | `references/storyboard-format.md` § 4 |
 | a check of a storyboard that exists | run the checker, report, do not rewrite | below |
 | narration timing, "will it fit in 60 s?" | run the checker with `--target` | `references/storyboard-format.md` § 3 |
-| not clear | ask one question: reader, length, language | — |
+| not clear | ask one question: reader, length, language | none |
 
 ## Workflow
 
@@ -40,9 +40,11 @@ Turn a topic, notes or a document into a storyboard a person can record, cut or 
 
 ## Check
 
-Run Python with the first of `python`, `python3`, `py -3` that works; `<skill dir>` is this skill's folder. Standard library only; nothing is sent or installed.
+If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
+Without q: check that the scenes run 1, 2, 3, that each has a duration and a narration line, and add the durations up against `Target:` (more than 10 % off is a mistake).
+Without q: estimate the speaking time of each scene with the table in `references/storyboard-format.md` § 3 and mark it as an estimate.
 
-- `python -I -B "<skill dir>/scripts/storyboard_check.py" FILE.md [--lang vi|en|ja] [--target SECONDS] [--json]` prints a summary line, then `FAIL|CHECK S<nn> line <n>: <message>`. Exit 1 = at least one FAIL. Fix every FAIL; look at every CHECK and fix it or say why it stays.
+- `q video storyboard-check FILE.md [--lang vi|en|ja] [--target SECONDS] [--json]` prints a summary line, then `FAIL|CHECK S<nn> line <n>: <message>`. Exit 1 = at least one FAIL. Fix every FAIL; look at every CHECK and fix it or say why it stays.
 - By eye: read the narration aloud once; does the first scene give the reason to keep watching?
 
 ## Hand-over

@@ -1,7 +1,8 @@
 ---
 name: glossary
-description: "Lập, soát bảng thuật ngữ Việt, Nhật, Anh: một khái niệm một từ, từ cần tránh; tìm từ ứng viên, kiểm bản dịch theo bảng. | Build, check a VI, JA, EN glossary: one term per concept, avoided words; candidate terms, translations checked. | 用語集, 対訳表"
+description: "Lập, soát bảng thuật ngữ Việt, Nhật, Anh: một khái niệm một từ, từ cần tránh; kiểm bản dịch theo bảng. | Use to build or check a VI, JA, EN glossary: one term per concept, avoided words; texts checked against it. | 用語集, 対訳表"
 argument-hint: "[build | update | lint | apply] [file glossary hoặc tài liệu | glossary or document] [--lang vi|ja|en]"
+allowed-tools: Bash(q write glossary-check *)
 ---
 
 # glossary: term lists for writing and translation
@@ -31,7 +32,7 @@ Translating a text belongs to the `translate` skill (`/q-write:translate`); edit
 
 ## Rules
 
-1. **Sources only.** A translation of a term comes from the user, the project's documents or an established dictionary of the field; an uncertain one is marked in `note` ("to confirm") and listed, never presented as settled.
+1. **Sources only.** A translation of a term comes from the user, the project's documents or an established dictionary of the field; an uncertain one is marked `[confirm]` in `note` and listed, never presented as settled.
 2. **One concept, one row; one term, one row.** Two rows for the same source term is a conflict the user decides.
 3. **Change with care.** Changing a term that is already in use: list the files that use the old term (search) and ask before changing them; the old term goes into `avoid`.
 4. **Keep the user's file format** (Markdown table, CSV, TSV) and column order; add columns only when the user agrees.
@@ -41,18 +42,22 @@ Translating a text belongs to the `translate` skill (`/q-write:translate`); edit
 
 ## Check by machine
 
-Run Python with the first of `python`, `python3`, `py -3` that works; `<skill dir>` is this skill's folder. Standard library only; nothing is sent or installed.
+`q` is the command of the kit; it runs on this machine and sends nothing.
 
-- The glossary file: `python -I -B "<skill dir>/scripts/glossary_check.py" lint GLOSSARY [--json]`.
-- A text against it: `python -I -B "<skill dir>/scripts/glossary_check.py" apply GLOSSARY SOURCE TARGET --from ja --to vi [--json]`.
-- Candidates: `python -I -B "<skill dir>/scripts/glossary_check.py" extract FILE --lang ja|vi|en [--glossary GLOSSARY] [--min 2]`.
+- The glossary file: `q write glossary-check lint GLOSSARY [--json]`.
+- A text against it: `q write glossary-check apply GLOSSARY SOURCE TARGET --from ja --to vi [--json]`.
+- Candidates: `q write glossary-check extract FILE --lang ja|vi|en [--glossary GLOSSARY] [--min 2]`.
 
 Each prints a summary line first, then `FAIL|CHECK <rule> [line <n>]: <message>` (extract: `CANDIDATE <count> <term>`). Exit 1 = at least one FAIL.
+
+If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
+
+- Without q: sort the glossary by its first language column and look for a term twice, an empty cell, an `avoid` word equal to the chosen term. For a translation, search each source term in the source and its target term in the target.
 
 ## Self-check gate
 
 1. Each concept in one row; each term in one row; `lint` without FAIL?
-2. Every new translation has a source or is marked "to confirm"?
+2. Every new translation has a source or is marked `[confirm]`, and those rows are listed for the user?
 3. Kept terms marked `=`; old or wrong variants in `avoid`?
 4. Files that use a changed term listed for the user?
 5. Vietnamese in Unicode NFC; no stray or full-width spaces?

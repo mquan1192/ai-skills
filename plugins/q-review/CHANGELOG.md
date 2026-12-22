@@ -2,6 +2,31 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.0.0] - 2026-12-22
+
+### Added
+- `code` has a third axis, **L: language rules**, next to R (project rules) and S (requirements). It runs when the change set has Rust, Go or C++ files. It takes the candidates of `q code lang-scan` and confirms each one in context; a candidate is not a finding. A beta rule appears only as a suggestion, with no severity and no count.
+- Settings key `lang_rules` in `.review/review.config.json`: `{"enabled": true, "languages": ["rust", "go", "cpp"], "beta": false}`. A project with its own coding standard for a language sets `enabled` to `false` or removes that language.
+- `code`: a verdict line opens the report (PASS, PASS WITH COMMENTS, FAIL, NOT JUDGED); a list of sensitive surfaces and `references/security-pass.md`, a short pass for when `/security-review` cannot run; PR comments and a review record sheet on request (`references/review-record.md`).
+- New typed skill `security` (beta): threat model of a design and requirements picked from OWASP ASVS 5.0.0. It never scans code and never concludes "secure".
+- New typed skill `independent` (beta): reviews one change in a separate context that does not see the conversation, read-only.
+- `design`, `doc`: a verdict line, a fresh reviewer when this session wrote the document, how to read Office files, a re-review table. `design`: checklist for system-level documents, a map of Japanese section names, a Test column and a coverage line in the trace. `doc`: totals and repeated numbers are recomputed with a command.
+- `design`, `doc`: checklist part "Checked against the source"; rules `R11` and `DC11` (Minor) for a wording finding without the replacement sentence in quotes.
+- Output cases for `claude plugin eval` and change sets with planted faults for Rust, Go and C++.
+
+### Changed
+- **[BREAKING]** The Python scripts are now `q review …` commands. Python is not needed. `q` comes with `q-core`; without it the skills say what to do by hand. Old and new names: `UPGRADING.en.md` at the repository root.
+- `code`: severity follows the effect; only faults that the change causes count; the base is the merge base; `Met` and `Not met` need stricter evidence; the session that wrote the change cannot clear its own findings.
+- Edit is locked during a review.
+- Bundle version 4.0.0.
+
+### Removed
+- The hook of the plugin and its `hooks/` folder; the router of `q-core` speaks for it.
+
+### Not checked
+- How many real errors Claude finds; the planted errors only test the shape of a report.
+- The ISO/IEC 25010 and IPA names in `design` against the originals.
+
 ## [3.1.0] - 2026-12-16
 
 ### Changed

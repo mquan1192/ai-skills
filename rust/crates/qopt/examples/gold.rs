@@ -1,0 +1,9 @@
+//! Temporary golden harness: `gold <group> <cmd> ...` = `q <group> <cmd> ...` without the other crates.
+fn main() {
+    let code = match qlib::args::os_args() {
+        Ok(a) => qopt::dispatch(&a),
+        Err(e) => qlib::err::finish(Err(e)),
+    };
+    qlib::out::flush();
+    std::process::exit(code);
+}

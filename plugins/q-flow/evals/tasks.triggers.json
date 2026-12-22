@@ -1,0 +1,280 @@
+{
+  "plugin": "q-flow",
+  "skill": "tasks",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "tasks-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Ba phiên AI cùng làm một repo, mỗi phiên tự nhận việc. Làm sao để hai phiên không nhận trùng một việc hay ghi đè file của nhau?"
+    },
+    {
+      "id": "tasks-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Phiên đang giữ việc im lặng quá lâu rồi. Muốn phiên khác nhận lại việc đó thì phải kiểm những gì trước?"
+    },
+    {
+      "id": "tasks-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Mình muốn bảo một phiên đang làm dở dừng lại ngay, ghi lại phần đã làm rồi trả việc. Có cách nào chuẩn không?"
+    },
+    {
+      "id": "tasks-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Lập giúp mình danh sách việc cho đợt này, mỗi việc ghi rõ vùng được ghi, đầu vào kèm SHA-256 và điều kiện xong."
+    },
+    {
+      "id": "tasks-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Các phiên đã tự quyết vài lựa chọn khi làm. Mình xem và chấp nhận hoặc bác từng cái thế nào?"
+    },
+    {
+      "id": "tasks-vi-o06",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Việc nào nên giao cho model nhỏ, việc nào cần model mạnh? Mình muốn chọn theo độ rõ của đặc tả và khả năng hoàn tác."
+    },
+    {
+      "id": "tasks-vi-o07",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Hai phiên cloud mỗi phiên một nhánh vừa cùng nhận một việc. Lần sau phải nhận việc thế nào để chỉ một phiên được làm?"
+    },
+    {
+      "id": "tasks-vi-o08",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Mình đã hủy một việc mà phiên kia đang làm dở. Khi nào mới được giao vùng file đó cho phiên khác?"
+    },
+    {
+      "id": "tasks-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "card",
+      "query": "Tạo card cho việc sửa hàm tính thuế trong src/tax.py rồi chạy gate."
+    },
+    {
+      "id": "tasks-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "edit",
+      "query": "Sửa lại đoạn thông báo tiến độ gửi nhóm cho ngắn gọn, giọng trung tính."
+    },
+    {
+      "id": "tasks-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "search",
+      "query": "Trong KB có ghi quy ước đặt tên nhánh git không? Tra giúp mình."
+    },
+    {
+      "id": "tasks-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Vì sao hai tiến trình ghi cùng một file log lại làm mất dòng?"
+    },
+    {
+      "id": "tasks-vi-n05",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Liệt kê giúp mình các tác vụ đang chạy nền trong phiên này."
+    },
+    {
+      "id": "tasks-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Several AI sessions share one repository and pick their own work. How do we stop two of them claiming the same task?"
+    },
+    {
+      "id": "tasks-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "A session holding a task went quiet hours ago. What must the next session check before taking the task over?"
+    },
+    {
+      "id": "tasks-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Tell the session working on the export task to stop now, keep its partial result and hand the task back."
+    },
+    {
+      "id": "tasks-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Split this request into tasks with a write set, versioned inputs and a done condition for each."
+    },
+    {
+      "id": "tasks-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "The sessions recorded a few choices they made alone. Show them with their undo and let me accept or reject each."
+    },
+    {
+      "id": "tasks-en-o06",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Which tier should each task get, given whether the spec is complete, a check exists and the change can be undone?"
+    },
+    {
+      "id": "tasks-en-o07",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Two cloud sessions on separate branches both claimed the same task. How should they claim so that only one gets it?"
+    },
+    {
+      "id": "tasks-en-o08",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "I cancelled a task while another session was still working on it. When can I give those files to someone else?"
+    },
+    {
+      "id": "tasks-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "card",
+      "query": "Open a card for the invoice rounding fix, take a baseline and run the gate."
+    },
+    {
+      "id": "tasks-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "edit",
+      "query": "Tighten this weekly status note so it reads plainly."
+    },
+    {
+      "id": "tasks-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "search",
+      "query": "Look up in the KB how our branches are supposed to be named."
+    },
+    {
+      "id": "tasks-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Why does a file lock on Windows fail when two processes open the same path?"
+    },
+    {
+      "id": "tasks-en-n05",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "List the background jobs running in this session."
+    },
+    {
+      "id": "tasks-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "複数のAIセッションが同じリポジトリで自分で作業を取ります。同じ作業を二重に取らないようにするには？"
+    },
+    {
+      "id": "tasks-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "作業を持ったまま長時間応答のないセッションがあります。別のセッションが引き継ぐ前に何を確認すべきですか。"
+    },
+    {
+      "id": "tasks-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "作業中のセッションに今すぐ止めてもらい、途中の結果を残して作業を戻してもらう方法を教えてください。"
+    },
+    {
+      "id": "tasks-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "この依頼を作業に分けて、それぞれ書き込み範囲、版付きの入力、完了条件を決めてください。"
+    },
+    {
+      "id": "tasks-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "各セッションが自分で決めた選択肢を一覧にして、取り消し方法と一緒に承認・却下したいです。"
+    },
+    {
+      "id": "tasks-ja-o06",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "仕様の明確さや元に戻せるかどうかで、作業ごとにどのモデル階層を使うか決めてください。"
+    },
+    {
+      "id": "tasks-ja-o07",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "別々のブランチで動く二つのクラウドセッションが同じ作業を取ってしまいました。一つだけが取れるようにするにはどうすればよいですか。"
+    },
+    {
+      "id": "tasks-ja-o08",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "別のセッションが作業中のタスクを取り消しました。同じファイルを他のセッションに渡してよいのはいつですか。"
+    },
+    {
+      "id": "tasks-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "card",
+      "query": "請求書の端数処理の修正用にカードを作って、ゲートを実行してください。"
+    },
+    {
+      "id": "tasks-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "edit",
+      "query": "この週次の進捗メモを簡潔で読みやすい文に直してください。"
+    },
+    {
+      "id": "tasks-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "search",
+      "query": "ブランチ名の付け方についてナレッジに決まりがあれば調べてください。"
+    },
+    {
+      "id": "tasks-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "二つのプロセスが同じログファイルに書くと行が消える理由を説明してください。"
+    },
+    {
+      "id": "tasks-ja-n05",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "このセッションで動いているバックグラウンド処理を一覧にしてください。"
+    }
+  ]
+}

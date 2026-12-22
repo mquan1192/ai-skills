@@ -1,6 +1,6 @@
 {
  "type": "flow",
- "title": "diagram.py draws one figure",
+ "title": "q design diagram draws one figure",
  "direction": "TB",
  "lang": "en",
  "nodes": [
@@ -109,5 +109,5 @@
    "to": "ok"
   }
  ],
- "note": "Source: skills/diagram/scripts/diagram.py, references/spec.md. Without --out it only checks."
+ "note": "Source: skills/diagram/references/spec.md. Without --out it only checks."
 }

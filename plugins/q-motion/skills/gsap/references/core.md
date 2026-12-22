@@ -1,7 +1,7 @@
 # GSAP core: tweens, timelines, easing
 
 ## Contents
-1. Tweens 2. Timelines 3. Easing and timing 4. Stagger 5. Selecting and scoping 6. State at the start
+1. Tweens 2. Timelines 3. Easing and timing 4. Stagger 5. Selecting and scoping 6. State at the start 7. Splitting text
 
 ## 1. Tweens
 - `gsap.to(target, {…})` animates from the current value to the given one; `gsap.from` the other way round; `gsap.fromTo` sets both ends and is the safest when the start must not depend on the current state.
@@ -38,3 +38,22 @@
 ## 6. State at the start
 - An element that fades in must be visible without script: hide it from the script (`gsap.set`) or with a class the script adds, not in the stylesheet, so a script failure never leaves the page blank.
 - Under reduced motion the end state is the visible state (see `performance.md` § 4).
+
+## 7. Splitting text
+Seen with SplitText 3.15.1 in Chromium.
+- **Japanese has no spaces.** `type: "words"` gives one block for a whole sentence, and so does `type: "lines"`, even when the text wraps over four lines. Insert break marks first, then split:
+
+```js
+const seg = new Intl.Segmenter("ja", { granularity: "word" });
+SplitText.create(".lead", {
+  type: "words,lines",
+  wordDelimiter: "\u200b",
+  prepareText: (text) => [...seg.segment(text)].map((s) => s.segment).join("\u200b")
+    .replace(/\u200b(?=[、。，．」』）！？ー])/g, ""), // closing marks stay with the word before
+});
+```
+  `type: "chars"` works without this, but then a line can break before `。`; use it only for text on one line.
+- **Vietnamese** splits into whole letters, in NFC and in NFD. Keep the text in NFC all the same: comparing and counting it go wrong otherwise.
+- Split after the fonts load (`document.fonts.ready`), or use `autoSplit: true` and create and return the animation inside `onSplit()`.
+- Keep `aria: "auto"` (the element gets the full text as its label, the pieces are hidden). The text of a link inside is then hidden too: for text with links use `aria: "none"` plus a visually hidden copy.
+- Call `revert()` on cleanup; it restores the original text.

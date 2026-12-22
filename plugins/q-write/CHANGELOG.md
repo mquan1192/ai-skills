@@ -2,6 +2,32 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.0.0] - 2026-12-22
+
+### Added
+- `edit`: four reference files on writing a piece people read to the end, `craft-general.md`, `craft-vi.md`, `craft-en.md` and `craft-ja.md` (choosing facts, telling a story, endings, rhythm). Rewrite and Voice read them for a post, newsletter piece, notice, proposal opening or customer message; Polish reads only the sentence sections of the file of its language.
+- `edit`: mode `proofread` (校正, soát lỗi) corrects errors only and lists every correction. A change list also follows the edit of a file or of another person's text.
+- `report`: five types for project documents, `incident`, `qa`, `change`, `handover` and `estimate`, in `references/frames-project.md`. `q write report-lint` has no type of its own for them: run it with `--type report`.
+- `translate`: `references/translation-review.md` for the mode `review`: order of the check, error types, three severities (Critical, Major, Minor) and a verdict in the first line.
+- Three output cases for Polish in `evals/`.
+
+### Changed
+- **[BREAKING]** The Python scripts are now `q write …` commands. Python is not needed. `q` comes with `q-core`; without it the skills say what to check by hand. Old and new names: `UPGRADING.en.md` at the repository root.
+- `/q-write:report minutes` is gone: all meeting minutes belong to `/q-write:digest minutes`, also those written from the author's own notes. `references/minutes.md` of `digest` has rules for reading a transcript and one frame in Vietnamese, Japanese and English. `q write report-lint --type minutes` still checks a finished file.
+- `translate`, number gate: done means `q write fact-check` exits 0, or each remaining line is explained as an equal value in a form the command does not read (三百, `5tr`, 正午, 令和8/12/20). A correct translation is not changed to satisfy the command. `edit` and `digest` follow the same rule.
+- The checkers read more forms, for example `1億2000万`, 令和8年 and `10 giờ 30`. The skills pre-approve the checkers they call, except `q write lint-text`, because `--fix-nfc` rewrites a file.
+- Rules checked against their sources: the keigo table of `mail` against 敬語の指針 (2007); the capitals of body names in `report` and the closing line and signatures of formal Vietnamese minutes in `digest` against Decree 30/2020/NĐ-CP.
+- `mail`: `check` also returns a corrected message when the user asks to fix the draft; a table gives the register for each relation; a time read in both Japan and Vietnam names its time zone.
+- Reminders: the `q-core` router reads `.writing-style/style.config.json` and reminds once per write.
+- Bundle version 4.0.0.
+
+### Removed
+- The `hooks/` folder with `style_remind.py`; the router of `q-core` gives the reminder.
+
+### Not checked
+- The three output cases for Polish were not run.
+- The thresholds of `q write mail-lint` are estimates, not measured on real mail.
+
 ## [3.1.0] - 2026-12-16
 
 ### Added

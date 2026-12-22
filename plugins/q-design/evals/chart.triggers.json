@@ -31,7 +31,7 @@
       "id": "chart-vi-t05",
       "lang": "vi",
       "should_trigger": true,
-      "query": "Tạo biểu đồ tròn tỷ lệ các loại công việc từ tasks.xlsx, dạng chart Excel gốc để dán vào bảng tính."
+      "query": "Tạo biểu đồ tròn tỷ lệ các loại công việc từ tasks.csv, xuất SVG để chèn vào báo cáo."
     },
     {
       "id": "chart-vi-t06",
@@ -43,14 +43,14 @@
       "id": "chart-vi-n01",
       "lang": "vi",
       "should_trigger": false,
-      "near": "report",
+      "near": "print",
       "query": "Dàn trang báo cáo tháng thành file PDF A4 để in, có trang bìa, mục lục, đánh số trang và một bảng tóm tắt."
     },
     {
       "id": "chart-vi-n02",
       "lang": "vi",
       "should_trigger": false,
-      "near": "report",
+      "near": "print",
       "query": "Soát file HTML báo cáo tuần này trước khi in: lề, ngắt trang, bảng bị tràn và chú thích hình."
     },
     {
@@ -66,6 +66,14 @@
       "should_trigger": false,
       "near": "none",
       "query": "Vẽ sơ đồ luồng xử lý đăng nhập (flowchart) cho tài liệu thiết kế, có các nhánh lỗi."
+    },
+    {
+      "id": "chart-vi-n05",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Trong file tasks.xlsx, thêm một biểu đồ cột ngay trên sheet Tổng hợp, dùng chart gốc của Excel để sếp còn chỉnh được.",
+      "note": "4.0 draws SVG from CSV only; no chart inside an Excel file"
     },
     {
       "id": "chart-en-t01",
@@ -95,7 +103,7 @@
       "id": "chart-en-t05",
       "lang": "en",
       "should_trigger": true,
-      "query": "Create a pie chart of the task-type shares in tasks.xlsx as a native Excel chart I can paste into a workbook."
+      "query": "Create a pie chart of the task-type shares in tasks.csv as an SVG I can put in a report."
     },
     {
       "id": "chart-en-t06",
@@ -107,14 +115,14 @@
       "id": "chart-en-n01",
       "lang": "en",
       "should_trigger": false,
-      "near": "report",
+      "near": "print",
       "query": "Lay out our monthly status report as a print-ready A4 PDF with a cover page, table of contents and page numbers."
     },
     {
       "id": "chart-en-n02",
       "lang": "en",
       "should_trigger": false,
-      "near": "report",
+      "near": "print",
       "query": "Check this report HTML before I print it: margins, page breaks, overflowing tables and figure captions."
     },
     {
@@ -130,6 +138,14 @@
       "should_trigger": false,
       "near": "none",
       "query": "Draw a flowchart of the login process for the design document, including the error branches."
+    },
+    {
+      "id": "chart-en-n05",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Add a native Excel bar chart to the Summary sheet of tasks.xlsx so my manager can still edit it in Excel.",
+      "note": "4.0 draws SVG from CSV only; no chart inside an Excel file"
     },
     {
       "id": "chart-ja-t01",
@@ -159,7 +175,7 @@
       "id": "chart-ja-t05",
       "lang": "ja",
       "should_trigger": true,
-      "query": "tasks.xlsxの作業種別の割合を円グラフにしたいです。Excelのネイティブなグラフで、ブックに貼れる形でお願いします。"
+      "query": "tasks.csvの作業種別の割合を円グラフにしたいです。報告書に貼れるSVG形式でお願いします。"
     },
     {
       "id": "chart-ja-t06",
@@ -171,14 +187,14 @@
       "id": "chart-ja-n01",
       "lang": "ja",
       "should_trigger": false,
-      "near": "report",
+      "near": "print",
       "query": "月次の進捗報告書をA4で印刷できるPDFに仕上げてください。表紙、目次、ページ番号も付けてほしいです。"
     },
     {
       "id": "chart-ja-n02",
       "lang": "ja",
       "should_trigger": false,
-      "near": "report",
+      "near": "print",
       "query": "印刷前に報告書のHTMLを確認してください。余白、改ページ、はみ出した表、図の説明文を見たいです。"
     },
     {
@@ -194,6 +210,14 @@
       "should_trigger": false,
       "near": "none",
       "query": "設計書に載せるログイン処理のフローチャートを描いてください。エラー時の分岐も入れてください。"
+    },
+    {
+      "id": "chart-ja-n05",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "tasks.xlsxの集計シートに、Excel上で編集できる棒グラフを追加してください。",
+      "note": "4.0 draws SVG from CSV only; no chart inside an Excel file"
     }
   ]
 }

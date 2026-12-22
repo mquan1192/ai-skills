@@ -1,5 +1,6 @@
 __pycache__/
-*.pyc
 .DS_Store
 *.local.txt
-plugins/q-core/go/bin/
+plugins/q-core/bin/
+rust/target/
+plugins/*/evals/results/

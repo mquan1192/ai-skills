@@ -1,0 +1,17 @@
+{
+  "migrate.stop.target": "中止: プロジェクトフォルダー {target} がありません。",
+  "migrate.stop.retired": "中止: {path} は {package} のバージョン 1 のインストールです。先に ai-skills 2.3.1 へ更新し (2.3.1 の setup/migrate.py)、その後この版へ更新してください。何も書き込んでいません。",
+  "migrate.stop.v1_json": "中止: {path} が正しい JSON ではないため、旧インストール記録を読めません。",
+  "migrate.stop.record_json": "中止: {path} の形式が違います（schema 1 の JSON が必要）。",
+  "migrate.stop.rollback_unknown": "中止: {stamp} は migrate がこのパッケージ用に作ったバックアップではありません。",
+  "migrate.stop.rollback_newer": "中止: より新しいインストール（{stamp}）があります。先にそれを元に戻してください（q setup plugin … --rollback）。",
+  "migrate.stop.no_record": "中止: 旧版 {package} の痕跡が {count} 件（例: {path}）ありますが、インストール記録がありません。手でファイルを削除するか、旧版を旧インストーラーで入れ直してから migrate を実行してください。",
+  "migrate.none": "{package} の旧インストールは見つかりません。移行するものはありません。",
+  "migrate.nothing": "{package}: 対応することはありません。",
+  "migrate.dry_run": "試行のみで、何も書き込んでいません。実行するには --apply を付けて再実行してください。",
+  "migrate.rolled_back": "移行 {stamp} を元に戻しました。",
+  "migrate.drop.remove": "転送スキル {path} を削除します",
+  "migrate.drop.kept": "{path} は作成後に変更されたため残します",
+  "migrate.drop.done": "転送スキルを {count} 件削除しました（バックアップ {stamp}）。",
+  "migrate.stop.interrupted": "中止: {package} の前回の移行（3.x 版）が手順 {state} で止まっています（最初のバックアップ {stamp}）。この版では続きを実行できません。方法は二つです。Q Kit 3.0.1 の setup/migrate.py --apply で続けるか、次のコマンドで元に戻してください: {command}。何も書き込んでいません。"
+}

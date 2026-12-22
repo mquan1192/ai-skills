@@ -1,10 +1,6 @@
 # Dịch Nhật – Việt – Anh (chủ ngữ, số, đầu ra, tự soát)
 
-Phần của translation.md (tách thành 2 file: translation-tone.md, translation-check.md); từ 3.0.0 thuộc skill `translate`, trước đó nằm trong skill `edit`.
-
-Đọc khi người dùng nhờ dịch một câu, một thư, một file (skill `translate`). Dịch ý định, sắc thái và mức lịch sự của nguồn, không dịch từng chữ. Sau khi dịch, soát theo ngôn ngữ đích như một văn bản viết mới.
-
-File `style-guide-*.md`, `ng-vocab-*.md`, `ai-tells-*.md`, `vietnamese-register-*.md`, `plain-language-*.md` nhắc dưới đây nằm trong `references/` của skill `edit` (cùng gói); script `fact_check.py`, `pptx_check.py` nằm trong `scripts/` của skill `edit`.
+Đọc cùng `translation-tone.md` (§ 1–3) khi dịch một câu, một thư, một file. File `style-guide-*.md`, `ng-vocab-*.md`, `ai-tells-*.md`, `vietnamese-register-*.md`, `plain-language-*.md` nhắc dưới đây nằm trong `references/` của skill `edit`.
 
 ## 4. Chủ ngữ bị lược và câu mơ hồ
 
@@ -26,6 +22,10 @@ File `style-guide-*.md`, `ng-vocab-*.md`, `ai-tells-*.md`, `vietnamese-register-
 - Tên người Nhật: giữ thứ tự họ – tên và hậu tố theo văn cảnh (Tanaka-san → "anh / chị Tanaka" trong thư VI; "Mr./Ms. Tanaka" trong thư EN khi biết giới tính, không thì "Tanaka-san" hoặc họ tên đầy đủ). Tên người Việt trong văn bản JA / EN: giữ chữ Latin có dấu như nguồn trừ khi hệ thống không nhận dấu.
 - Ngày tương đối ("thứ Sáu tới", 来週) giữ như nguồn; không đổi sang ngày lịch trừ khi được yêu cầu.
 - Mốc và ngưỡng: 以上 = từ … trở lên (≥), 以下 = từ … trở xuống (≤), 未満 = dưới (<), 超 = trên (>); まで = đến (hết) mốc, までに = hạn chót trước hoặc đúng mốc. Không gộp ≥ với >.
+- 以前, 以後 đi với một ngày thì gồm cả ngày đó (5月1日以前 = đến hết 1/5); 前, 後 đứng riêng thì không (5月1日前 = trước 1/5).
+- 100名弱 = gần 100 (dưới 100 một chút), 100名強 = hơn 100 một chút; không bỏ 弱, 強. 上旬, 中旬, 下旬 = đầu (1–10), giữa (11–20), cuối tháng (21–hết), không tự đặt ngày.
+- 5年ぶり, 5周年 = tròn 5 năm; 5年目 = năm thứ 5.
+- 営業日 = ngày làm việc; 当日, 翌日, 翌営業日 là ba nghĩa khác nhau. Ngày nghỉ lễ ở Nhật và Việt Nam khác nhau: hạn tính theo 営業日 mà nguồn không nói theo lịch nước nào thì ghi vào phần cần xác nhận.
 - 年度 là năm tài chính (thường 4 – 3 năm sau ở Nhật): "2026年度" → "năm tài chính 2026" / "FY2026", không phải "năm 2026".
 - Tên người viết bằng kanji chưa rõ cách đọc: giữ kanji, không đoán romaji; ghi chú cần xác nhận cách đọc.
 
@@ -43,17 +43,19 @@ File `style-guide-*.md`, `ng-vocab-*.md`, `ai-tells-*.md`, `vietnamese-register-
 4. **Thuật ngữ** — theo glossary, một từ một khái niệm; không từ dịch máy (`vietnamese-register-terms.md` § 3).
 5. **Tự nhiên** — đọc như văn viết thẳng bằng ngôn ngữ đích: soát theo `ng-vocab-<lang>.md` và `ai-tells-a-b.md`, `ai-tells-c-f.md` của ngôn ngữ đích; đích tiếng Nhật thêm phần "Mạch văn tiếng Nhật" của `style-guide-ja-en.md` § 2; chỉ sửa câu chữ, không đổi nghĩa.
 6. **Định dạng** — cấu trúc, code, liên kết, bảng giữ nguyên; tiếng Việt ở dạng NFC.
-7. **Máy** — với file có file nguồn, chạy `fact_check.py` của skill `edit` (mã thoát 0) và `scripts/translate_check.py` của skill `translate` (mã thoát 0; xem từng dòng CHECK).
+7. **Máy**: với file có file nguồn, chạy `q write translate-check` (mã thoát 0; xem từng dòng CHECK) và `q write fact-check` (mã thoát 0, hoặc mỗi dòng MISSING / ADDED còn lại đã được giải thích).
+   - Lệnh so số chưa đọc được: số bằng chữ Hán (三百), khoảng chung đơn vị (100〜200万円), `5tr`, `5M`, 正午 / noon, `令和8/12/20`, `FY2026` với 2026年度. Tính giá trị hai bên (令和N年 = 2018 + N; 平成N年 = 1988 + N) rồi ghi vào báo cáo `bằng nhau: 三百 = 300`. Không sửa bản dịch đúng để chiều lệnh.
+   - Mã 0 chưa chứng minh số đúng chỗ, vì lệnh chỉ so hai tập số; dòng `CHECK unit` là đơn vị đã đổi. Xem bằng mắt: mỗi số vẫn đi với đúng đối tượng của nó, đúng đơn vị, đúng loại tiền, đúng mốc (以上 khác 超).
 
 ## 8. Soát file PowerPoint đã dịch
 
-Sau khi dịch một file `.pptx`, chạy script của skill `edit` so bản dịch với file nguồn (chỉ đọc, không sửa file):
+Sau khi dịch một file `.pptx`, chạy lệnh so bản dịch với file nguồn (chỉ đọc, không sửa file):
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/edit/scripts/pptx_check.py" <nguồn.pptx> <bản dịch.pptx> --from vi --to ja
+q write pptx-check <nguồn.pptx> <bản dịch.pptx> --from vi --to ja
 ```
 
-Windows: `py -3` thay cho `python3`. Tùy chọn: `--ea-font "<font>"` (font Đông Á bắt buộc), `--jp-space none|space` (quy ước dấu cách giữa chữ Nhật và chữ Latin / số; mặc định chỉ báo khi dùng lẫn hai kiểu), `--strict` (mục CHECK cũng tính là lỗi), `--json`.
+Tùy chọn: `--ea-font "<font>"` (font Đông Á bắt buộc), `--jp-space none|space` (quy ước dấu cách giữa chữ Nhật và chữ Latin / số; mặc định chỉ báo khi dùng lẫn hai kiểu), `--strict` (mục CHECK cũng tính là lỗi), `--json`.
 
 | Mã | Mức | Kiểm |
 |---|---|---|
@@ -63,4 +65,4 @@ Windows: `py -3` thay cho `python3`. Tùy chọn: `--ea-font "<font>"` (font Đ�
 | NUMBERS | CHECK | tập số của từng đoạn khác nguồn (số viết bằng chữ cũng hiện ở đây) |
 | SPACE, SAME, STRUCTURE, METADATA, COMMENTS | CHECK | dấu cách Nhật – Latin, đoạn giống hệt nguồn, đoạn không ghép được, tiêu đề / tác giả trong metadata, comment |
 
-Script chỉ đọc font và `lang` ghi trên từng run, không tính phần kế thừa từ layout / master. Chữ tràn khung hay chồng nhau thì không kiểm được qua XML: script luôn in dòng `OVERFLOW: not checked`, nên vẫn phải mở file hoặc xuất ảnh từng slide để xem. Mỗi mục CHECK cần người xem lại; báo kết quả theo § 6.
+Lệnh chỉ đọc font và `lang` ghi trên từng run, không tính phần kế thừa từ layout / master. Chữ tràn khung hay chồng nhau thì không kiểm được qua XML: lệnh luôn in dòng `OVERFLOW: not checked`, nên vẫn phải mở file hoặc xuất ảnh từng slide để xem. Mỗi mục CHECK cần người xem lại; báo kết quả theo § 6.

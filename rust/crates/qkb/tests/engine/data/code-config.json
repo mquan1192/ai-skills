@@ -1,0 +1,26 @@
+{
+ "knowledge_paths": [
+  "kb"
+ ],
+ "source_paths": [
+  "src/app"
+ ],
+ "project_roots": [
+  "kb"
+ ],
+ "issue_id_patterns": [
+  "OP-\\d{3}",
+  "C-\\d{2,3}"
+ ],
+ "id_patterns": {
+  "requirement": [
+   "REQ-\\d{3}"
+  ],
+  "test": [
+   "T-\\d{3}"
+  ]
+ },
+ "cpp_include_paths": [
+  "src/app"
+ ]
+}

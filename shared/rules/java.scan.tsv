@@ -1,0 +1,6 @@
+id	code	scope	pattern
+files-stream-open	JAVA-CORE-14	code	\b(?P<at>Files)\.(?:lines|list|walk|find)\((?:[^(){};]|\((?:[^(){};]|\((?:[^(){};]|\([^(){};]*\))*\))*\))*\)(?:\s*\.\s*\w+\((?:[^(){};]|\((?:[^(){};]|\((?:[^(){};]|\([^(){};]*\))*\))*\))*\))*?\s*\.\s*(?:forEach|forEachOrdered|collect|toList|toArray|count|reduce|anyMatch|allMatch|noneMatch|findFirst|findAny|min|max|sum|average)\(
+interrupt-lost	JAVA-CONC-03	nontest	\b(?P<at>catch)\s*\([^(){};]*\bInterruptedException\b[^(){};]*\)\s*\{(?![^{}]*(?:[iI]nterrupt|\bthrow\s+\w+\s*;|\b(?:return|break)\s*;))[^{}]*\}
+sql-concat	JAVA-SEC-01	nocomment	(?P<at>")(?i:(?=[^"\n]*?(?:\bwhere\s+[\w.(]|\bupdate\s+[\w.]+\s+set\s))[^"\n]*(?:=|<|>|\blike)\s*'?%?|(?=[^"\n]*?(?:\bwhere\s+[\w.(]|\bvalues\s*\())[^"\n]*[(,]\s*'|[^"\n]*\b(?:and|or)\s+[\w.]+\s*(?:=|<|>|like)\s*'%?)(?:%s|"\s*\+(?!\s*(?:["\d]|(?:\w+\.)*[A-Z][A-Z0-9_]+\b)))
+week-year	JAVA-CORE-05	nocomment	\b(?:ofPattern|appendPattern|new\s+SimpleDateFormat)\(\s*(?P<at>")(?=[^"\n]*[Md])(?:[^"'\\\nwY]|'[^'"\n]*')*Y(?:[^"'\\\nw]|'[^'"\n]*')*\"
+xml-dtd	JAVA-SEC-03	nocomment	(?s)\b(?<!\w\()(?P<at>DocumentBuilderFactory|SAXParserFactory|XMLInputFactory)\.new\w*\((?=(?:(?!Factory\.new).){0,3000}?(?:\)\s*|\b[a-z_]\w*)\.(?:parse|createXMLStreamReader|createXMLEventReader)\()(?!(?:(?!Factory\.new).){0,3000}?\.(?:setFeature|setProperty|setAttribute)\()

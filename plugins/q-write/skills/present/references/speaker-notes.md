@@ -30,8 +30,9 @@ Speaking rates the checker uses to estimate the time of the notes (a planning ai
 | VI | 150 | words (syllables) per minute |
 | JA | 300 | characters per minute |
 
-- Target: notes for about 85 % of the time slot; the rest is for pauses, questions and transitions.
-- When `storyline_check.py` reports that the notes run over the time, cut detail from the notes first, then slides of the lowest rank; never cut the main message, the ask or a risk.
+- Target: notes for about 85% of the time slot; the rest is for pauses, questions and transitions.
+- When `q write storyline-check` reports that the notes run over the time, cut detail from the notes first, then slides of the lowest rank; never cut the main message, the ask or a risk.
+- **Consecutive interpretation** (dịch đuổi, 逐次通訳): the audience hears everything twice, so plan notes for about half of the slot (`--minutes` = half the time) and ask the interpreter whether that fits. One idea per one or two sentences, then a pause. Give the interpreter the notes, the names, the numbers and the glossary before the talk.
 
 ## 4. Rehearsal aid (only when asked)
 

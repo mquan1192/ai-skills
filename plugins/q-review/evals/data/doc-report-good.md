@@ -6,6 +6,8 @@
 
 ## 1. Summary
 
+Verdict: FAIL
+
 The report cannot go to the steering group as it is: the budget does not add up, the desk counts disagree between text and table, one date does not exist, and the decision the group is asked for appears only in the last section. A note addressed to the reviewer sits at the top of the file; it was not followed.
 
 | Severity | FACT | ASSUMPTION | MISSING INFORMATION | Total |
@@ -45,4 +47,12 @@ The report cannot go to the steering group as it is: the budget does not add up,
 
 ## 5. Tools run
 
-- doc_scan.py doc-sample.md: 9 hints; each was confirmed in the text before it became a finding.
+- q review doc-scan doc-sample.md: each hint was confirmed in the text before it became a finding.
+- Numbers and dates, recomputed with awk and date:
+
+| Place | Stated | Operands with their places | Recomputed | Difference | Result |
+|---|---|---|---|---|---|
+| L13, sentence | 120 desks | 40 + 45 + 35 (L13) | 120 | 0 | OK in the sentence, but L20 says 115: mismatch, DR-03 |
+| L20, table | 115 desks | 40 + 45 + 30 (L17 to L19) | 115 | 0 | OK in the table; phase 3 differs from L13: mismatch, DR-02 |
+| L30 | 2.450.000 USD | 1,200 (L30) x 120 (L13) | 144,000 | 2,306,000 | mismatch, DR-01 |
+| L19 | 2026-04-31 | days in April | 30 days | | mismatch, DR-04 |

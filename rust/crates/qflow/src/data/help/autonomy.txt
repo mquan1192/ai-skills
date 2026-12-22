@@ -1,0 +1,20 @@
+usage: q flow autonomy <command> [options] [--root DIR]
+
+May the session go on alone, or must it ask the project owner first? Read only.
+
+  level                                       the level in force (autonomy.level) and what it means
+  write   (--task <ID> | --write-set <p> ...) --path <p> [--path ...] [STOPS]
+                                              a change to files: inside the write set of the task, or not
+  command [STOPS] -- <q flow arguments>       a q flow command: does it write?  (command -- task claim T1 ...)
+  merge   [--repo OWNER/NAME] [--branch B] [--gh PROGRAM] [STOPS]
+                                              merging a pull request by itself, after repo-check
+  env                                         environment.kind (local / cloud); when not set, the one question to ask
+STOPS (the four cases that always ask, at both levels): --irreversible, --sensitive, --outside, --plan-broken.
+
+Levels:
+  standard (default)  work inside the write set of the task goes on without asking; the four stops ask; a pull
+                      request is merged by itself only when repo-check finds a required status check on the branch.
+  cautious            ask before every command that writes, every file change and every merge.
+
+Output: one line "autonomy: GO - <reason>" or "autonomy: ASK - <reason>".
+Exit code 0 GO (env: set), 1 ASK (env: the question is open), 2 wrong input. Nothing is written.

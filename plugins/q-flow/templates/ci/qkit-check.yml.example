@@ -1,0 +1,62 @@
+# Example CI for a project that uses Q Kit (q-flow plugin). NOT active.
+# The repository owner copies it to .github/workflows/qkit-check.yml in their own repository; adding a workflow is
+# the owner's decision, never a session's. Guide: docs/guide/ci.md of the Q Kit repository.
+#
+# Before you copy it, fill in every <...>:
+#   - pin every action by its full commit SHA (the lines marked "pin");
+#   - QKIT_VERSION: the Q Kit release the project uses, for example 4.0.0;
+#   - QKIT_SHA256_LINUX and QKIT_SHA256_WINDOWS: from plugins/q-core/boot/SHA256SUMS of the Q Kit repository at the tag
+#     of that release, the lines "linux-x64/q" and "q.exe". Copy them by hand, once: a checksum fetched by the same
+#     job from the same place as the program proves nothing;
+#   - give the project at least one gate.tests command in .workflow/workflow.config.json: ci-check FAILs a project
+#     without tests (add --allow-no-tests to the command to run the secret scan alone).
+#
+# The job "qkit-check" is meant to be a required status check of the default branch. It has NO "paths:" filter on
+# purpose: a required check that does not run on a pull request stays "expected" and blocks the merge (not checked
+# on GitHub yet). Add a filter only to a job that is not required.
+#
+# After a push, "q flow repo-check" (on a machine with gh) shows whether the branch requires this check; autonomy
+# level standard merges by itself only when it does.
+name: qkit-check
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  QKIT_VERSION: "<x.y.z>"
+  QKIT_SHA256_LINUX: "<sha256 of the line linux-x64/q>"
+  QKIT_SHA256_WINDOWS: "<sha256 of the line q.exe>"
+jobs:
+  qkit-check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@<full commit SHA of v4>  # pin the full commit SHA before enabling this workflow
+      # Only needed when a gate.tests command uses Python; take the step out otherwise.
+      - uses: actions/setup-python@<full commit SHA of v5>  # pin the full commit SHA before enabling this workflow
+        with:
+          python-version: "3.12"
+      # A runner has no q: download the one program from the GitHub Release and compare its SHA-256 before the first
+      # run. A wrong checksum ends the job here, and q is never started.
+      - name: Get q and check its SHA-256
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux)   asset=q-linux-x64;       file=q;     sum="$QKIT_SHA256_LINUX" ;;
+            Windows) asset=q-windows-x64.exe; file=q.exe; sum="$QKIT_SHA256_WINDOWS" ;;
+            *) echo "Q Kit 4.0 runs on Linux x64 and Windows x64 only"; exit 1 ;;
+          esac
+          mkdir -p "$RUNNER_TEMP/qkit"
+          cd "$RUNNER_TEMP/qkit"
+          curl -fsSL --retry 2 -o "$file" "https://github.com/mquan1192/ai-skills/releases/download/v$QKIT_VERSION/$asset"
+          echo "$sum  $file" | sha256sum -c -
+          chmod 755 "$file"
+          echo "$RUNNER_TEMP/qkit" >> "$GITHUB_PATH"
+      - name: Q Kit check (secret scan + gate.tests)
+        run: q flow ci-check

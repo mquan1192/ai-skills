@@ -2,132 +2,215 @@
 
 # Upgrading Q Kit (formerly ai-skills)
 
-## To 3.1.0
+This page tells you how to reach the newest version from the one you use now, so that each skill and each hook is left with one copy in the project. If you use 2.1.0 to 2.4.0, 3.0.1 or 3.1.0, you only need the section "To 4.0.0" directly below. For older versions, start at the section "Routes to 2.3" and follow the sections after it.
 
-You can upgrade straight to 3.1.0 from ai-skills 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1 and 2.4.0 and from Q Kit 3.0.1; a machine with nothing installed gets a fresh install. No 3.0.1 install in between is needed. There are two ways: give Claude one git link, or run `upgrade.ps1` yourself. Both do a dry run first, back up before writing and have a command to go back.
+## To 4.0.0
 
-After the upgrade only the new names exist: the 2.x names no longer work (see "Old and new names"). 3.1.0 has four breaking changes, listed at the end of this section.
+Update the plugins and open a new session: that is all for most people who come from 3.0.1 or 3.1.0. Version 4.0.0 needs no Python. At the first session `q-core` downloads one program, `q`, checks its SHA-256 and does the work of all the old scripts.
 
-### Way 1: give Claude one git link
+You can go straight to 4.0.0 from ai-skills 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0 and from Q Kit 3.0.1 and 3.1.0. Version 1, 2.0.x and 3.0.0 are refused (exit code 1, nothing written): move to 2.3.1 first ([Release v2.3.1](https://github.com/mquan1192/ai-skills/releases/tag/v2.3.1), section "Routes to 2.3"), then straight to 4.0.0.
 
-1. Open a Claude Code session in the project.
-2. Paste this sentence (the same sentence as on the page `UPGRADE-WITH-CLAUDE.md` at the root of the Q Kit repository):
+### Which computers
 
-   ```text
-   Read https://github.com/mquan1192/ai-skills/blob/main/UPGRADE-WITH-CLAUDE.md and upgrade Q Kit in this project to the latest version.
-   ```
-3. Claude gets the new version into a separate folder outside the project, does a dry run and tells you what will change. Nothing is written at this step.
-4. When you agree, Claude upgrades. For plugins installed with `claude plugin`, Claude gives you the `-Apply` command: close Claude Code, then run that command yourself in a terminal.
-5. A project installed by script: run the `claude plugin` commands Claude gives you, so that Claude Code picks up the new version (see "Let Claude Code pick up the new version").
-6. Open a new session and follow "Check that it worked".
-
-### Way 2: run `upgrade.ps1` yourself
-
-The script finds the version in use and how it was installed, then calls the right install script. In the Q Kit 3.1.0 folder, replace `PROJECT_DIR` with the path of the project folder.
-
-1. Run the dry run (writes nothing):
-
-   ```powershell
-   pwsh -NoProfile -File tools\install\upgrade.ps1 -Target 'PROJECT_DIR'
-   ```
-
-   The last line must start with `KET QUA: DRYRUN OK`; the lines before it say what will change. If a line `CANH BAO` names a file you changed in the old version's folder: that file is not overwritten; note it and merge it yourself later.
-2. Upgrade:
-
-   ```powershell
-   pwsh -NoProfile -File tools\install\upgrade.ps1 -Target 'PROJECT_DIR' -Apply
-   ```
-
-   The last line must start with `KET QUA: NANG OK 3.1.0`; it also gives the rollback command.
-3. A project installed by script: follow "Let Claude Code pick up the new version" right below these steps.
-4. Open a new Claude Code session in the project, then follow "Check that it worked".
-
-**Let Claude Code pick up the new version (script installs only).** The script copies the plugins and changes `settings.json`, but does not run `claude plugin` commands itself. If `upgrade.ps1` prints a list of `claude plugin` commands just before the line `KET QUA: NANG OK`, run exactly those. If it prints none, run these in the project folder:
-
-```powershell
-claude plugin marketplace add 'PROJECT_DIR\.claude\qkit\v3.1.0' --scope project
-```
-
-Then, for each enabled plugin, run one of the two commands:
-
-- Upgrade from 3.0.1: `claude plugin update <plugin>@qkit --scope project`
-- Upgrade from 2.x or a fresh install: `claude plugin install <plugin>@qkit --scope project`, `q-core` included
-
-Do not use `claude plugin marketplace remove`: it removes the plugins in every project and deletes their options and data.
-
-| Exit code | Meaning | What to do |
-|---|---|---|
-| 0 | Done, or the dry run passed | Go to the next step |
-| 1 | A condition is not met; nothing was written | Read the `DUNG` line |
-| 3 | Failure half-way | Run the rollback command the script prints |
-
-A project with several kinds of install at once: the script handles them one after another. If one fails, the script stops there and prints the rollback command.
-
-Four things to know before you add `-Apply`:
-
-- **A project without Q Kit:** add `-Fresh` for a fresh install. Without `-Fresh` the script stops with exit code 1.
-- **Backup folder:** the default is `qkit-upgrade-stash` next to the Q Kit 3.1.0 folder (subfolders `i3\`, `cli\`), outside the project. A folder install keeps its copies inside the project (see "Before you start"). Each `-Apply` needs a backup folder that does not exist yet; if it exists, the script stops with exit code 1. Then roll back the earlier upgrade with `-Rollback -Apply`, or add `-Stash <new folder outside the project>`.
-- **Plugins installed with `claude plugin`:** the dry run works as usual, but `-Apply` changes the Claude Code configuration. Close Claude Code first, then run the `-Apply` command yourself in a terminal.
-- **2.x plugins from a git repository, marketplace already refreshed:** once the git repository is on 3.1.0, the command `claude plugin marketplace update ai-skills` makes the 2.x plugins show `failed to load` in `claude plugin list`, and the 2.x skills stop working. The plugins' configuration and data are untouched. Run `upgrade.ps1` as above: the script upgrades from this state, also when you have already installed `q-core@ai-skills`. Not tested: whether Claude Code refreshes the marketplace by itself at startup.
-
-### Your version and the script that runs
-
-| Your project has | Install script |
+| Computer | 4.0.0 |
 |---|---|
-| No ai-skills and no Q Kit | `install-i3.ps1 -From fresh`; with `upgrade.ps1` you must add `-Fresh` |
-| Q Kit 3.0.1 installed by script | `install-i3.ps1 -From 3.0.1` |
-| ai-skills 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1 or 2.4.0 installed by script: the marketplace `ai-skills` in the project `.claude/settings.json` points at a folder (an unpacked zip, or `.claude/ai-skills/v2.3.1`) | `install-i3.ps1 -From <version>` |
-| `@qkit` 3.0.1 or `@ai-skills` 2.x plugins added with `claude plugin marketplace add` (folder or git marketplace) | `install-cli.ps1` |
-| ai-skills 2.1.0 to 2.4.0 as a folder install | `plugins/<plugin>/setup/install.py` |
-| Version 1, 2.0.x or 3.0.0 | No straight upgrade: the script stops with exit code 1 and writes nothing. Move to 3.0.1 first ("To 3.0.1"), then follow this section again |
+| Windows x64 | Yes. Git for Windows is needed for the commands inside the skills |
+| Linux x64, also WSL and cloud sessions | Yes |
+| macOS, Linux arm64 | No program. Stay on 3.1.0 (next section) |
 
-`upgrade.ps1` picks the row by itself; so does `install-i3.ps1 -From auto` (the default). The version 1 migrate code is still in the 3.1.0 packages and goes in 3.2.0.
+The first session needs `github.com` and `release-assets.githubusercontent.com`. Without network, or for the messages you may see: [`docs/guide/install.en.md`](docs/guide/install.en.md).
+
+### Stay on 3.1.0
+
+On macOS and Linux arm64, 4.0.0 installs, but its hooks stay silent and the commands of the skills do not run. Fix the marketplace to the tag of 3.1.0; 3.1.0 still needs Python.
+
+- Q Kit is not installed yet: `claude plugin marketplace add mquan1192/ai-skills#v3.1.0`, then install the plugins.
+- Q Kit is installed without a tag: in `~/.claude/settings.json`, under `extraKnownMarketplaces`, `qkit`, `source`, add `"ref": "v3.1.0"` next to `"repo"`. Then run the same `marketplace add` command; both steps are needed, in this order. If 4.0.0 is installed already, run `claude plugin update <plugin>@qkit` for `q-core` and every other Q Kit plugin: this brings them back to 3.1.0. Do not remove the marketplace: that deletes the options and data of its plugins.
+
+A marketplace fixed to a tag stays there when you update.
 
 ### Before you start
 
-- A Windows machine with PowerShell 7 (`pwsh`); way 1 also needs Git; a folder install needs Python 3.10 or later. For plugins installed with `claude plugin`, you need PowerShell 7.2 or later (check with `pwsh --version`), and the `claude` command must run in PowerShell; without it the script stops and prints the steps by hand. macOS and Linux: the commands by hand are in `UPGRADE-WITH-CLAUDE.md`; they have not been tried.
-- Close every Claude Code session open in the project (way 1: keep only the session that upgrades). Plugins installed with `claude plugin`: close Claude Code completely before you run `-Apply`.
-- The Q Kit 3.1.0 folder is a **new** folder: clone the repository, or unpack `qkit-v3.1.0.zip`. Never put it over the old version's folder.
-- No backup of the installed files by hand is needed: the scripts back up every file before writing. Script installs and `claude plugin` installs: `upgrade.ps1` uses `qkit-upgrade-stash` next to the Q Kit 3.1.0 folder. Folder installs: the copies are inside the project, in `.qkb\backup\<stamp>\`, `.workflow\backup\<stamp>\` or `.design\backup\<stamp>\`; do not delete these folders while you may still want to go back. When you run one script yourself, `install-i3.ps1` uses `qkit-i3-stash` next to the Q Kit 3.1.0 folder and `install-cli.ps1` uses `qkit-cli-stash` in the Claude Code configuration folder. The backup can hold keys or tokens from your `settings.json`: do not share those folders and do not put them in git.
-- A project with a KB: run `qkb backup` first (see "KB data during an upgrade").
+- Close every Claude Code session open in the project.
+- The project has a KB: make a backup of the index with the old version first (`qkb backup`, section "KB data during an upgrade").
+- For the installer way: unzip `qkit-v4.0.0.zip` into a **new** folder; do not unzip over the folder of the old version. You do not need your own backup: the installer saves every file before it writes, in `<project>/.qkit-backup/<stamp>/`, and adds the line `.qkit-backup/` to `.gitignore` when the project has `.git`. The backup may contain keys or tokens that sit in `settings.json`: do not share this folder.
 
-### Run one script yourself
+### Which way
 
-For when you want to choose the kind of install instead of using `upgrade.ps1`. Each command below is a dry run; add `-Apply` (`install.py`: `--apply`) to write.
+| How Q Kit got there | Do |
+|---|---|
+| `/plugin` or `claude plugin install`, from the GitHub repository, 3.0.1 or 3.1.0 | "Installed with `claude plugin`" |
+| `/plugin` or `claude plugin install`, ai-skills 2.1.0 to 2.4.0 | "Installed with `claude plugin`", the part for 2.x |
+| The installer of 2.x or 3.x, or skill folders copied into the project | "Installed by the installer or by folder copy" |
 
-**Script install (`install-i3.ps1`)**
+### Installed with `claude plugin`
 
-```powershell
-pwsh -NoProfile -File tools\install\install-i3.ps1 -Target 'PROJECT_DIR'
+From 3.0.1 or 3.1.0, on every system that 4.0.0 supports:
+
+1. `claude plugin marketplace update qkit`
+2. `claude plugin update q-core@qkit`, then the same for every other Q Kit plugin that you use. Every plugin needs `q-core` now; if you did not have it, the update of the other plugin installs it. Between the two commands Claude Code may say that such a plugin failed to load.
+3. Open Claude Code again and type `/q-core:doctor`.
+
+From 2.x, on Windows, with PowerShell 7.2 or newer:
+
+1. Close Claude Code.
+2. Dry run in the Q Kit 4.0.0 folder: `pwsh -NoProfile -File tools\install\install-cli.ps1`. You must see `KET QUA: DRYRUN OK`.
+3. Upgrade: run the same command again with `-Apply`.
+
+Then, in each project that uses `q-flow`, move its settings to schema 3. Run this in the Q Kit 4.0.0 folder, after `sh plugins/q-core/boot/q-boot.sh`:
+
+```bash
+plugins/q-core/bin/q setup config --target <project>
+plugins/q-core/bin/q setup config --target <project> --apply
 ```
 
-The last line of the dry run must be `KET QUA: DRYRUN OK`. On install, the script puts 3.1.0 in `.claude\qkit\v3.1.0`, leaves the old version's folder in place, keeps the enabled plugins and the router choice (`go/bin/q.exe.off` stays) and renames the `ai-skills.*` state files to `qkit` (see "Breaking changes"). Then let Claude Code pick up the new folder: follow section 5 of `tools\install\README.md`.
+The first command only shows what would change.
 
-**`claude plugin` install (`install-cli.ps1`)**
+### Installed by the installer or by folder copy
 
-```powershell
-pwsh -NoProfile -File tools\install\install-cli.ps1
+Run in the Q Kit 4.0.0 folder. On Windows without Git Bash, build the program with `powershell -NoProfile -ExecutionPolicy Bypass -File plugins\q-core\boot\q-boot.ps1`, then use `plugins\q-core\bin\q`.
+
+1. Get the program:
+
+   ```bash
+   sh plugins/q-core/boot/q-boot.sh
+   ```
+
+2. Dry run, nothing is written:
+
+   ```bash
+   plugins/q-core/bin/q setup plan --target <project> --env local
+   ```
+
+   The last line looks like `qkit_setup: PLAN OK - <n> thay doi - <k> khoa bo - digest <12 characters> - log <file>`. The log file lists the changed files, the dropped settings keys, and the lines in your own files that still call an old script, each with its new command.
+3. Upgrade, with the digest just printed:
+
+   ```bash
+   plugins/q-core/bin/q setup apply --target <project> --env local --expect <digest>
+   ```
+
+   If the disk or an argument differs from the `plan` run, the installer refuses (code 3) and writes nothing. On an error half-way it puts everything back and exits with 1.
+4. Change by hand the lines that step 2 listed. The installer does not edit your own files.
+5. Open Claude Code in the project again and do the section "Check after the upgrade" below.
+
+**`--env local|cloud`** says whether the project runs on your own machine or in cloud sessions; the value is written to `environment.kind` of `.workflow/workflow.config.json`. `cloud` uses the folder copy: the Q Kit folder must be inside the project, only relative paths go into `settings.json`, and you commit the result. `--env cloud --way plugin` is refused.
+
+**Two installs that overlap.** If the project has both copied skills / hooks and the enabled `q-core` plugin, every reminder is printed twice. `plan` prints `HAI CACH CAI TRUNG NHAU` and `apply` refuses until you add `--way plugin` (keep the plugin, remove the copied hook lines) or `--way folder` (keep the folder copy, turn off the duplicate plugin keys). On your own machine choose `plugin`; a project for cloud sessions chooses `folder`.
+
+| Exit code | Meaning | What to do |
+|---|---|---|
+| 0 | Done, dry run passed, or already on 4.0.0 | Go to the next step |
+| 1 | Refused, nothing written; or an error half-way that was already put back | Read the `DUNG: …` line |
+| 2 | Wrong argument | The error line names the argument |
+| 3 | The disk changed after `plan` | Run `plan` again |
+| 5 | The way back does not match the SHA-256 of the earlier version | Keep the backup folder as it is and read `setup.log` inside it |
+
+All options: `tools/install/README.md`.
+
+### Old commands and new commands
+
+The scripts of 3.x are gone, also the copies in `.workflow/scripts/` and `.qkb/engine/`. Change your own scripts, CI files and notes.
+
+| 3.1.0 | 4.0.0 |
+|---|---|
+| `python .workflow/scripts/flow.py <command>` | `q flow <command>` |
+| `qkb <command>`, `python … qkb.py <command>` | `q kb <command>` |
+| `python … auto.py status`, `on`, `off` | `q auto status`, `on`, `off` |
+| `python … doctor.py --root .` | `q doctor --root .` |
+| `python setup/install.py` of `q-kb`, `q-flow`, `q-design` | `q setup plugin kb`, `flow`, `design` |
+| `python setup/migrate.py` | `q setup migrate` |
+| `tools\install\upgrade.ps1`, `install-i3.ps1`, `rollback-i3.ps1` | `q setup plan`, `apply`, `rollback` |
+| The portable package with Python inside | Not needed; see "Offline or behind a proxy" in [`docs/guide/install.en.md`](docs/guide/install.en.md) |
+
+Inside a Claude Code session `q` is found by itself. In your own terminal use the full path `<q-core folder>/bin/q`.
+
+### Move the `q-flow` settings to schema 3
+
+If `.workflow/workflow.config.json` exists, the installer moves it: schema 1 → 2 (as in earlier versions), then 2 → 3. Dropped keys are written to the log with a shortened value; the old values stay whole in the backup. Unknown keys are kept and reported as `WARN unknown key …`.
+
+| Old key | In version | Schema 3 |
+|---|---|---|
+| `approval_name`, `owner_name` | 2.2.x (schema 1) | → `approver` |
+| `writing_style_skill` | 2.2.x | → `integrations.writing_style_skill` |
+| Top-level team keys (schema 1) | 2.2.x | → `team.*`, then follow the rows below |
+| `mode: team` | 2.2.0–3.1.0 | → `mode: multi` |
+| `team.roles.<ROLE>.writes` | 2.3.0–3.1.0 | → `write_set_templates.<role>` (role name in lowercase) |
+| `team.roles.<ROLE>.session_title`, `session_id`; `team.session_map_file` | 2.3.0–3.1.0 | Dropped |
+| `team.roles.<ROLE>.model`; `models.*` | 2.3.0–3.1.0 | Dropped; replaced by `tiers.*` |
+| `team.stale.sent_minutes` | 2.3.0–3.1.0 | Dropped (`card` still uses the default value in the code) |
+| `team.stale.accepted_hours` | 2.3.0–3.1.0 | → `tasks.lease_minutes` = hours × 60; a value that is not a positive number is dropped |
+| `team.report.max_waiting_items` | 2.3.0–3.1.0 | → `report.max_waiting_items` |
+| `team.report.batch_minute`, `from`, `to`; `team.sprint.*`; `team.docs.publish_windows` | 2.3.0–3.1.0 | Dropped |
+| `team.steplog.*` | 3.0.1–3.1.0 | → `steplog.*` |
+| `team.limits.*`, `team.policy_file`, `team.shared_paths`, `team.shared_paths_except` | 2.3.0–3.1.0 | Move to the top level, same name |
+| `donewatch.enabled` | 3.1.0 | Kept |
+| Unknown key | every version | Kept, reported as `WARN unknown key` |
+
+New keys of schema 3 (default values): `schema` 3, `environment.kind` `local`, `tasks.dir` `.workflow/tasks`, `tasks.lease_minutes` 120, `tasks.max_active_per_worker` 1, `tasks.max_active_total` 0 (no limit), `tiers.default` `opus`, `tiers.table` `.workflow/models.json`, `tiers.max_age_days` 30, `autonomy.level` `standard`, `api.enabled` `false`, `api.key_env` `ANTHROPIC_API_KEY` (a variable name, never a value), `api.max_sessions` 1, `api.max_session_hours` 1. `context.warn_tokens` (200,000) is the only clear threshold: the skill, the `task claim` command and the hook all read this key.
+
+Two things to know:
+
+- A value that already exists in the new place is kept; the old value goes to the dropped list.
+- `q flow` 4.0.0 still reads schema 2 settings (it treats `team` as `multi`). This backward reading will be removed in the next MAJOR version, so move the settings now.
+
+### `team` and `lead` are replaced by `tasks`
+
+| 3.1.0 | 4.0.0 |
+|---|---|
+| `/q-flow:team`, `/q-flow:lead` (folder install: `flow-team`, `flow-lead`) | `/q-flow:tasks` (folder install: `flow-tasks`) |
+| `mode: team`, sessions split into the roles LEAD, DOCS, BUILD, REVIEW, OPS | `mode: multi`, sessions without roles; each task has a folder `.workflow/tasks/<ID>/` |
+| Work handed over by tickets and messages | `q flow task new`, `claim`, `renew`, `note`, `done`, `release`, `stop`, `cancel`, `takeover`, `status`, `decide`, `tier`, `archive` |
+
+- Each file of a task has exactly one writer: `TASK.json` (who creates the task), `CLAIM.json` (who takes it), `RESULT.json` (who holds the task), `STOP.json` (the stop order). Taking a task is atomic; if two tasks have overlapping file sets, the later one is refused. A task whose hold has expired can be taken again only with `takeover`.
+- **Autonomy level** `autonomy.level`: `standard` (default) lets a session work inside its `write_set` without asking; `cautious` asks before every command that writes, every file change and every merge. At both levels the session always stops and asks when the work cannot be undone, touches sensitive data, affects things outside its work area, or the plan has broken down. Check command: `q flow autonomy level|write|command|merge|env` (exit code 0 `GO`, 1 `ASK`, 2 wrong argument; this command writes nothing).
+- **Decision table**: a session that finishes writes the choices it made itself (`CHOICE-n`) into `RESULT.json`. The coordinating session looks at them with `q flow task decide <ID>`, then accepts or rejects with `q flow task decide <ID> CHOICE-n accept|reject`.
+- The `card` flow (ticket, gate, freeze, release) does not change. In `multi` mode, LEAD, BUILD, REVIEW … are step labels of the card commands, not roles of sessions.
+- The `--donewatch` hook (optional): with schema 3 it accepts only reports sent to the role `LEAD` ("→ LEAD").
+- Folder install: the upgrade removes the skill folders `flow-team` and `flow-lead` (with a backup; a file you changed is kept). Doctor reports the group `team-old` when something is left.
+
+### Other changes to know
+
+- **Hooks**: only `q-core` registers hooks. The router reads the enabled plugins itself, has 12 items instead of 9, and gives each reminder once per write. It also reads the project's `.writing-style/style.config.json`. Details: [`docs/guide/auto.en.md`](docs/guide/auto.en.md).
+- **Go router**: `q.exe` of 3.1.0 and the variable `QKIT_ROUTER` are gone; `q` does this work on both systems.
+- **`q-design:chart`** reads CSV and writes SVG. It makes no Excel chart; save the sheet as CSV first.
+- **`q-kb`**: run `q kb update` once after the upgrade. The text format of the index changed, so `q kb status` says `STALE` (`text_format_old`) until then. The index keeps its schema; no full rebuild is needed. In multi mode `kb-update` is copied only into the folder of the KB manager (`--manager-folder`).
+- **The `q-flow` installer** also copies the model table `.workflow/models.json`, the price table `.workflow/prices.json` and the agent template `.workflow/agents/agent.json`. A copy you edited is kept; the new one goes to `.workflow/pending/`.
+- **Doctor** has new groups, among them `program`, `path`, `team-old`, `schema` and `mkt-path`; the groups about Python are gone. Table: [`docs/guide/install.en.md`](docs/guide/install.en.md).
+- **New, optional**: run one task through the Managed Agents API (paid, you set the key yourself): [`docs/guide/api-managed-agents.en.md`](docs/guide/api-managed-agents.en.md). CI template and the commands `q flow ci-check`, `q flow repo-check`: [`docs/guide/ci.en.md`](docs/guide/ci.en.md).
+
+### Go back to the old version
+
+```bash
+plugins/q-core/bin/q setup backups --target <project>
+plugins/q-core/bin/q setup rollback --target <project>
+plugins/q-core/bin/q setup rollback --target <project> --apply
 ```
 
-The script runs the `claude plugin` commands for you, in every project that uses a `@qkit` or `@ai-skills` plugin. Each key `<plugin>@ai-skills` becomes `q-<plugin>@qkit`; an enabled plugin stays enabled and a disabled one stays disabled. The CLI command that removes a marketplace deletes the plugin's options and data, so the script backs up both first and puts them back after the install.
+`backups` lists the stamps in `.qkit-backup/`. `rollback` without `--apply` only prints what it would do; the default is the newest install that has not been put back, and `--backup <stamp>` picks another one. `rollback --apply` puts back `settings.json`, the state files, `workflow.config.json` and the old skills and scripts byte for byte; what the new version created is moved into the backup, not deleted. Then open Claude Code again. 3.1.0 needs Python again.
 
-A git marketplace: the script keeps that git repository and takes the new version from it, so the repository must already be on 3.1.0. The script only finds out that the repository is not on the new version after it has removed the old plugins: it then stops with exit code 3 and prints the rollback command. Rollback puts back all plugins, options and data, and does not need the `claude` command.
+- Installed with `claude plugin` from the repository: fix the marketplace to `v3.1.0` as in "Stay on 3.1.0", then `claude plugin update q-core@qkit` and the same for every other Q Kit plugin (`claude plugin install` only answers that the plugin is installed).
+- Upgraded with `install-cli.ps1`: `pwsh -NoProfile -File tools\install\install-cli.ps1 -Rollback -Apply`.
 
-To move from the git repository to the Q Kit 3.1.0 folder, add `-UseFolder`:
+### Check after the upgrade
 
-```powershell
-pwsh -NoProfile -File tools\install\install-cli.ps1 -UseFolder
-```
+- Type `/q-core:doctor`: no `FAIL` line, and the line `program` says `OK`.
+- `.workflow/workflow.config.json` has `"schema": 3` and `"mode"` is `solo` or `multi`.
+- The project has a KB: `q kb status` says `STALE` at first; run `q kb update` once, then it must say `CURRENT`.
+- Type any prompt: each reminder line is printed once and starts with `[qkit]`.
 
-Then keep the Q Kit 3.1.0 folder in place, because Claude Code reads the plugins from it. A marketplace pinned to a branch or tag also needs `-UseFolder`; without it the script stops with exit code 1. `upgrade.ps1` does not have this parameter.
+### Not verified
 
-**Folder install (`install.py`)**
+| Item | Status |
+|---|---|
+| Windows on arm64 | Gets the x64 program, which Windows emulates; not tried |
+| Plugins added through a claude.ai account in cloud sessions | Not tried with 4.0.0; tried is the setup script of the environment |
+| `install-cli.ps1` with 4.0.0 | Syntax check only; use `-Rollback -Apply` if there is a problem |
+| The Managed Agents API runner | Offline tests only: [`docs/guide/api-managed-agents.en.md`](docs/guide/api-managed-agents.en.md) |
+| Version 2.0.1 | No release to try; the installer refuses it like 2.0.0 |
 
-```
-python plugins/<plugin>/setup/install.py --target PROJECT_DIR
-```
+## To 3.1.0 (old version)
 
-Run it for each plugin installed this way (for example `q-kb`).
+The route to 3.1.0 uses the PowerShell scripts that were removed in 4.0.0; to reach exactly 3.1.0, use `UPGRADING.en.md` inside the 3.1.0 zip. From 2.1.0–3.0.1, upgrade straight to 4.0.0 (the section above). The three parts below are still true for 4.0.0 and are kept here. Every later section on this page is history: its commands belong to the package of that version, not to 4.0.0.
 
 ### Old and new names
 
@@ -162,73 +245,26 @@ A folder install keeps the 2.x skill folder names (`kb-search`, `flow-card`, `de
 
 ### KB data during an upgrade
 
-Upgrading to 3.1.0 from 2.1.0–2.4.0 or from 3.0.1 changes no KB page and no index schema (the schema is 2 in every version from 2.1.0). You do not need `qkb migrate` or `qkb build`.
+Upgrading to 3.1.0 or 4.0.0 from 2.1.0–2.4.0, 3.0.1 or 3.1.0 changes no KB page and no index schema (the schema is 2 in every version from 2.1.0; 4.0.0 has a new engine, `q kb`, that reads the same index). You do not need `q kb migrate` or `q kb build`. For 4.0.0 you do need one `q kb update`, because the text format of the index changed.
 
 | Data | On upgrade or on the way back |
 |---|---|
 | Pages in `kb/`, `.qkb/config.json` | Unchanged |
 | `kb.config.json` | Upgrade: your values stay; a folder install may write the file again. Way back: if the upgrade wrote the file, it returns to the version before the upgrade, and a copy of your later changes is kept (see "Go back to the old version") |
 | Relation proposals, review decisions, history (in `.qkb/cache/index.sqlite3`) | Unchanged |
-| The rest of the index | Usable at once; can be rebuilt from the KB pages |
+| The rest of the index | Answers at once; 4.0.0 needs one `q kb update`; can be rebuilt from the KB pages |
 | `.qkb/backups/`, `.qkb/proposals/` | Unchanged |
 
-1. Before the upgrade, back up the index: `qkb backup`. The copy is in `.qkb/backups/`. Proposals and review decisions exist only in the index, so do not delete `index.sqlite3`.
-2. Upgrade with way 1 or way 2 above.
-3. Run `qkb status`: it must say `CURRENT` if it said `CURRENT` before the upgrade.
+1. Before the upgrade, back up the index with the old version: `qkb backup` (from 4.0.0 on: `q kb backup`). The copy is in `.qkb/backups/`. Proposals and review decisions exist only in the index, so do not delete `index.sqlite3`.
+2. Upgrade as in the section "To 4.0.0".
+3. If the KB pages are in Vietnamese and `languages.kb_content` in `.qkb/config.json` is `en`, change it to `mixed`, because `en` turns off ranking by diacritics.
+4. Run `q kb update` once. Before it `q kb status` says `STALE` with `text_format_old`; after it, it must say `CURRENT`.
 
 **Back to the old version:** the KB pages and the index stay, including proposals with a confidence; the old version just does not show the confidence. If you added the key `page_frontmatter` to `.qkb/config.json`, remove it before you go back: 3.0.1 refuses unknown keys and stops with an error.
 
-**Very old index (engine 2.0.0):** `qkb` stops and asks for `qkb migrate`. It makes a backup, keeps proposals, review decisions and history, and rebuilds the rest. If it breaks half-way, the old index is put back.
+**Very old index (engine 2.0.0):** `q kb` stops and asks for `migrate`: run `q kb migrate`. It makes a backup, keeps proposals, review decisions and history, and rebuilds the rest. If it breaks half-way, the old index is put back.
 
-**Uninstall:** `setup/install.py --uninstall` removes only the plugin's own files. KB pages, both settings files, the index and the backups stay.
-
-### Check that it worked
-
-- Type `/q-core:doctor`: no `FAIL` line. The `router` line says whether Go or Python answers.
-- `claude plugin list` shows only `q-*@qkit` plugins at 3.1.0, no `@ai-skills`.
-- Type any prompt: each reminder line is printed once and starts with `[qkit]`.
-
-### Go back to the old version
-
-The rollback command returns the project to the version it had before the upgrade (2.x or 3.0.1). Do the dry run first, then add `-Apply`:
-
-```powershell
-pwsh -NoProfile -File tools\install\upgrade.ps1 -Target 'PROJECT_DIR' -Rollback
-```
-
-If the script printed a rollback command (after an install, or on a failure half-way): use exactly that command, because it already names the backup folder (`-Stash`).
-
-Keep the backup folder of the upgrade as it is: the rollback must use that same folder. If you set your own `-Stash` for the upgrade, add the same `-Stash` to the rollback command; if you did not, both commands use the same default folder.
-
-If you installed with one script yourself, use that script's command:
-
-| Installed with | Rollback command (add `-Apply` to write) |
-|---|---|
-| `install-i3.ps1` | `pwsh -NoProfile -File tools\install\rollback-i3.ps1 -Target 'PROJECT_DIR'` |
-| `install-cli.ps1` | `pwsh -NoProfile -File tools\install\install-cli.ps1 -Rollback` |
-
-Rollback gives back `settings.json` byte for byte, renames the state files back to `ai-skills.*` and moves the 3.1.0 folder into the backup folder (nothing is deleted). Script installs: then let Claude Code pick up the old version again. `upgrade.ps1 -Rollback -Apply` prints the `claude plugin` commands to run; if it prints none, or if you used `rollback-i3.ps1`, run `claude plugin marketplace add` and `claude plugin update` again with the old version's folder (section 5 of `tools\install\README.md`).
-
-For a folder install: a file you changed after the upgrade also goes back to the old version, but your changed version is kept in `<state folder>/backup/<stamp>/changed-after/` and the script prints each path. Copy your changes back from there if you need them. The dry run only prints the command it would run; it does not list these files.
-
-For plugins installed with `claude plugin` and upgraded from 2.x or from a git repository: if you enabled or disabled Q Kit plugins or changed plugin options (`pluginConfigs`) after the upgrade, those entries go back to their values from before the upgrade. The script gives a general warning but keeps no copy of the new values; write them down before you go back if you need them.
-
-### Known problems
-
-| You see | Cause | Fix |
-|---|---|---|
-| `DUNG: ...`, exit code 1, advice to move to 3.0.1 | The project is on version 1, 2.0.x or 3.0.0 | Move to 3.0.1 first, then run again |
-| `DUNG: khong thay Q Kit ...`, exit code 1 | The project has no Q Kit and the command has no `-Fresh` | Add `-Fresh` for a fresh install |
-| `DUNG: stash da co ...`, exit code 1 | The backup folder of an earlier upgrade is still there | Roll back the earlier upgrade with `-Rollback -Apply`, or add `-Stash <new folder outside the project>` |
-| `DUNG: lan nang truoc o -Stash ... chua xong (loi giua chung) ...` or `DUNG: lan nang truoc dung giua chung ...`, exit code 1 | The last upgrade stopped halfway and was not rolled back | Run the rollback command the script prints, then upgrade again |
-| `DUNG: khong sua duoc file nay vi JSON khong chuan ...`, exit code 1 | A settings file has `//` comments or a trailing comma | Make it valid JSON, then run again |
-| `DUNG: ...`, exit code 1, other | Unknown version, or the marketplace points somewhere else | Read the `DUNG` line; nothing was written |
-| Exit code 3 | Failure half-way | Run the rollback command the script prints |
-| Exit code 3 after the old plugins were removed (plugins installed with `claude plugin` from a git repository) | The git repository is not on 3.1.0 yet | Run the rollback command the script prints. Then wait until the repository is on 3.1.0, or run `install-cli.ps1 -UseFolder` |
-| `claude plugin list` shows 2.x plugins as `failed to load` | The marketplace `ai-skills` (git repository) was refreshed after the repository moved to 3.1.0 | Run `upgrade.ps1`; the plugins' configuration and data are untouched |
-| Doctor `WARN`: `@ai-skills` and `@qkit` both enabled | A 2.x plugin is still enabled in the Claude Code configuration | Set each `@ai-skills` key doctor lists to `false`, in the file it names; leave the `@qkit` keys as they are. `upgrade.ps1` does not settle this case by itself when the project is already on 3.1.0 or holds two versions: it has nothing to do, or it stops. Do not remove a marketplace by hand: that deletes the options and data of its plugins in every project |
-| A 2.x command (for example `/kb:search`) is gone | The 2.x names were removed in 3.1.0 | Use the new name (see "Old and new names") |
-| Your own script cannot find `ai-skills-v….zip` | The zip was renamed | Use `qkit-v3.1.0.zip` |
+**Uninstall of a folder install:** `q setup plugin kb --target <project> --uninstall` (dry run; add `--apply`) removes only the plugin's own files. KB pages, both settings files, the index and the backups stay.
 
 ### Breaking changes
 
@@ -249,7 +285,7 @@ The Go router `q.exe` is built again to read the new state names; its SHA-256 is
 
 ## To 3.0.1
 
-3.0.1 is the first release of Q Kit; 3.0.0 was not released. The sections "From 2.3.1 or 2.4.0 to 3.0.0" below apply to 3.0.1 (the new names are the same). Three ways up with a script, dry run first and `-Apply` after, with a rollback that restores the exact bytes: `tools/install/install-i3.ps1` in the zip `ai-skills-v3.0.1.zip`, guide `tools/install/README.md` (Vietnamese, English summary at the top).
+3.0.1 is the first version of Q Kit; 3.0.0 was not released, and 3.0.1 is not on the Releases page of GitHub (use 2.3.1 or 3.1.0 from there). This section is for people who have its zip. The sections "From 2.3.1 or 2.4.0 to 3.0.0" below apply to 3.0.1 (the new names are the same). Three ways up with a script, dry run first and `-Apply` after, with a rollback that restores the exact bytes: `tools/install/install-i3.ps1` in the zip `ai-skills-v3.0.1.zip`, guide `tools/install/README.md` (Vietnamese, English summary at the top).
 
 | The machine has | Command (dry run; add `-Apply` to install) |
 |---|---|

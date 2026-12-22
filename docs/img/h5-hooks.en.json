@@ -1,16 +1,16 @@
 {
  "type": "flow",
  "title": "When the hooks run",
- "direction": "LR",
+ "direction": "TB",
  "lang": "en",
  "nodes": [
   {
    "id": "s1",
-   "label": "Session start, clear, compact",
+   "label": "Session start, clear, compact, fork",
    "items": [
     "SessionStart",
-    "kb_session.py",
-    "auto.py"
+    "q-boot: program missing or old",
+    "router: KB status, items off"
    ]
   },
   {
@@ -18,7 +18,7 @@
    "label": "You send a prompt",
    "items": [
     "UserPromptSubmit",
-    "auto.py"
+    "router: one reminder line"
    ]
   },
   {
@@ -26,7 +26,7 @@
    "label": "Claude is about to call a tool",
    "items": [
     "PreToolUse",
-    "flow_clearguard.py",
+    "q hook flow-clearguard",
     "(clear tool only)"
    ]
   },
@@ -35,17 +35,26 @@
    "label": "A tool has finished",
    "items": [
     "PostToolUse",
-    "auto.py",
-    "(Write, Edit, Bash, PowerShell)"
+    "router: one reminder line",
+    "(Skill, Read, file writes, shell)"
    ]
   },
   {
    "id": "s5",
-   "label": "A Bash command failed",
+   "label": "A shell command failed",
    "items": [
     "PostToolUseFailure",
-    "auto.py",
-    "(Bash)"
+    "router: one reminder line",
+    "(Bash, PowerShell)"
+   ]
+  },
+  {
+   "id": "s6",
+   "label": "A sub-agent has finished",
+   "items": [
+    "SubagentStop",
+    "q hook flow-agentlog",
+    "(prints nothing)"
    ]
   }
  ],
@@ -68,6 +77,10 @@
   },
   {
    "from": "s5",
+   "to": "s6"
+  },
+  {
+   "from": "s6",
    "to": "s2",
    "style": "dashed"
   }

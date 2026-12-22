@@ -4,7 +4,7 @@
 1. Setup 2. Common patterns 3. Pin and scrub 4. Refresh and layout 5. Cleanup 6. Mobile and accessibility
 
 ## 1. Setup
-- Import the plugin from the installed package and register it once, before any use: `gsap.registerPlugin(ScrollTrigger)`. The checker fails a file that uses ScrollTrigger without this.
+- Import the plugin from the installed package and register it once, before any use: `gsap.registerPlugin(ScrollTrigger)`. A project may do this once in a shared module; the lint then asks you to look there (G03).
 - Prefer the `scrollTrigger` key of a tween or timeline for one scene; use `ScrollTrigger.create` only for a trigger with no tween (a class toggle, a callback).
 
 ## 2. Common patterns
@@ -29,6 +29,6 @@
 - Remove `markers: true` before hand-over (checker rule G08).
 
 ## 6. Mobile and accessibility
-- Test on a real touch device: address-bar resize changes viewport height; `ScrollTrigger.config({ ignoreMobileResize: true })` is one option, measure before using it.
+- Test on a real touch device: the address bar changes the viewport height. `ignoreMobileResize` skips such small changes. It is already on for touch-only devices; set it to `false` only when a scene must re-measure on small height changes.
 - Never hide content until it scrolls in without a no-script and a reduced-motion path.
 - Keyboard users must reach pinned or revealed content by Tab; keep focus order equal to reading order.

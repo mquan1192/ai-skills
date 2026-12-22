@@ -1,12 +1,12 @@
 # Report frames
 
-The section order of each type. The page layout of the same types is in the design report skill; the parts here map onto its parts. Headings below are given in VI / JA / EN; use the output language only.
+The section order of each type. The page layout of the same types is the work of `/q-design:print`; the parts here map onto its parts. Incident report, question list, change request, handover and estimate: `frames-project.md`. Headings below are given in VI / JA / EN; use the output language only.
 
 ## Contents
 - 1. Rules for every frame
 - 2. Technical, investigation or test report
 - 3. Status report
-- 4. Minutes written from the author's notes
+- 4. Minutes
 - 5. Approval request
 - 6. Audit
 - 7. Release notes
@@ -44,23 +44,15 @@ The section order of each type. The page layout of the same types is in the desi
 
 Status words always carry a word with a symbol ("▲ Có rủi ro", "▲ 要注意", "▲ At risk").
 
-## 4. Minutes written from the author's notes (`minutes`)
+## 4. Minutes
 
-| # | VI | JA | EN |
-|---|---|---|---|
-| 0 | Thông tin cuộc họp: tên, ngày giờ, nơi, thành phần, người ghi | 会議情報：件名・日時・場所・出席者・記録者 | Meeting: title, date and time, place, attendees, recorder |
-| 1 | Kết luận và quyết định | 決定事項 | Decisions |
-| 2 | Việc cần làm (bảng: việc, người làm, hạn) | 宿題事項（表：内容・担当・期限） | Action items (table: action, owner, deadline) |
-| 3 | Nội dung trao đổi theo từng mục | 議事内容（議題ごと） | Discussion by agenda item |
-| 4 | Điểm còn mở | 未決事項 | Open points |
-
-Never invent an owner or a deadline; a missing one is written as "not stated". Minutes made only from a transcript or files: use the digest skill.
+All minutes, also those written from the author's own notes, follow `/q-write:digest minutes`. `q write report-lint --type minutes` still checks a finished file: decisions (Quyết định, 決定事項) stand before the discussion. Never invent an owner or a deadline.
 
 ## 5. Approval request: tờ trình, 稟議書 (`approval`)
 
 | # | VI (tờ trình nội bộ) | JA (稟議書) | EN (approval request) |
 |---|---|---|---|
-| 0 | Kính gửi / người duyệt; trích yếu "Về việc …" | 件名（〇〇について（稟議）） | To / approver; subject |
+| 0 | Kính gửi / người duyệt; trích yếu "Về việc …" | 件名（例：〇〇サーバ更新の承認依頼（稟議）） | To / approver; subject |
 | 1 | Nội dung đề nghị duyệt | 稟議事項（何を承認してほしいか） | What is to be approved |
 | 2 | Lý do, bối cảnh | 目的・理由 | Reason and background |
 | 3 | Phương án đã xem xét (ưu, nhược) | 検討した案（比較） | Options considered (pros, cons) |
@@ -69,7 +61,7 @@ Never invent an owner or a deadline; a missing one is written as "not stated". M
 | 6 | Đề nghị (phương án chọn) | 結論（推奨案） | Recommendation |
 | 7 | Tài liệu kèm theo | 添付資料 | Attachments |
 
-The recommended option comes first among the options and is marked. Amounts and dates exactly as in the sources.
+Row 0 is the block at the top of the page, not a heading: the first heading is row 1. The recommended option comes first among the options and is marked. Amounts and dates exactly as in the sources.
 
 ## 6. Audit (`audit`)
 
@@ -81,7 +73,7 @@ Change nothing; list each finding as `#<n> <section> line <n>: "<quote>" → <fi
 - tables and figures are announced, numbered and sourced;
 - one register, one date and number format, one name per thing;
 - the frame of the type is complete, or a missing part is said to be missing;
-- `report_lint.py` result lines (see SKILL.md).
+- `q write report-lint` result lines (see SKILL.md).
 
 ## 7. Release notes (`release`)
 
@@ -111,4 +103,4 @@ Item form: **what changed.** Who is affected. What to do (or "nothing to do"). A
 | 5 | Quay lại bản cũ | 元の版に戻す方法 | Go back to the old version |
 | 6 | Lỗi hay gặp và cách xử lý | よくある問題と対処 | Known problems and fixes |
 
-Steps: one action per step; the condition or place comes before the action; every command can be copied as it is, its expected output shown apart; prerequisites come before step 1, never inside a step. A version that cannot migrate directly is named in part 1 with the path it must take. Check with `lint_text.py --steps` (SKILL.md).
+Steps: one action per step; the condition or place comes before the action; every command can be copied as it is, its expected output shown apart; prerequisites come before step 1, never inside a step. A version that cannot migrate directly is named in part 1 with the path it must take. Check with `q write lint-text --steps` (SKILL.md).

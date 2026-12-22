@@ -2,7 +2,7 @@
 
 # present: build a talk, slide content and speaker notes
 
-Plugin `q-write` · since version 3.0.1 · called by the model or typed by the user · works the same in `solo` and `team`
+Plugin `q-write` · since version 3.0.1 · called by the model or typed by the user · works the same in `solo` and `multi`
 
 ## 1. What the skill does, when to use it
 
@@ -23,7 +23,7 @@ Examples (from `evals/present.triggers.json`):
 
 | Install | Call |
 |---|---|
-| Plugin (`/plugin install q-write@qkit`) | `/q-write:present outline \| slides \| notes \| audit [file]` |
+| Plugin (`/plugin install q-write@qkit`) | `/q-write:present outline \| slides \| notes \| audit [file] [--minutes N]` |
 
 ## 2. How it works
 
@@ -31,22 +31,21 @@ Examples (from `evals/present.triggers.json`):
 2. Write the main message in one sentence, then 2–4 supporting points of the same kind, without overlap, in one order.
 3. One idea per slide; the headline is the conclusion; the body proves it.
 4. Write the speaker notes per slide, fitted to the time.
-5. Write the storyline file in the fixed format, run `storyline_check.py`, hand over.
+5. Write the storyline file in the fixed format, run `q write storyline-check`, hand over.
 
 Only the reference files of the chosen mode are read: `storyline.md`, `headlines.md`, `storyline-file.md`,
 `speaker-notes.md`, `audit.md` (each under 8 KB).
 
 ## 3. Machine check
 
-`scripts/storyline_check.py` (Python standard library, no network, writes nothing) checks 14 rules S01–S14: no slide,
+`q write storyline-check` (local, writes nothing) checks 14 rules S01–S14: no slide,
 no headline, a topic-label headline, a long headline, missing notes, more than 6 bullets, placeholders (TODO), notes
-longer than the slot, method labels (SCQA) on a slide, slide numbering, duplicate headlines, a number without
+longer than the slot, method labels (SCQA) on a slide, slide numbering, duplicate headlines, an unknown `Role:`, a number without
 `Source:`, a change without a comparison point (idea from unslop, CC BY 4.0). Exit code 1 when there is a FAIL.
 
 ## 4. Tests
 
-- `python -I -B tests/test_present.py`: frontmatter, reference files, rules, file format matching the script, every rule.
-- `python -I -B tests/red_proof_storyline_check.py`: 9 mutants of the script; each must make the tests FAIL.
+- `cargo test --locked -p qwrite --test storyline_check` (in `rust/`): each rule of the command.
 
 ## 5. Sources
 

@@ -6,7 +6,7 @@
  "nodes": [
   {
    "id": "q1",
-   "label": "Plugins available?",
+   "label": "Install for whom?",
    "shape": "decision"
   },
   {
@@ -15,32 +15,29 @@
   },
   {
    "id": "inst",
-   "label": "/plugin install <plugin>@qkit"
-  },
-  {
-   "id": "q2",
-   "label": "Python on the machine?",
-   "shape": "decision"
-  },
-  {
-   "id": "setup",
-   "label": "setup/install.py",
+   "label": "/plugin install q-core@qkit",
    "items": [
-    "dry run",
-    "then --apply"
+    "then the plugins you want"
    ]
   },
   {
-   "id": "port",
-   "label": "install-all.cmd (portable)",
+   "id": "plan",
+   "label": "q setup plan --target",
    "items": [
-    "dry run",
-    "then --apply"
+    "dry run, writes nothing",
+    "prints a digest"
+   ]
+  },
+  {
+   "id": "apply",
+   "label": "q setup apply --target",
+   "items": [
+    "--expect <digest>"
    ]
   },
   {
    "id": "check",
-   "label": "New session: type / find skill",
+   "label": "New session, type /q-core:doctor",
    "shape": "end"
   }
  ],
@@ -48,7 +45,7 @@
   {
    "from": "q1",
    "to": "mk",
-   "label": "yes"
+   "label": "my computer"
   },
   {
    "from": "mk",
@@ -56,29 +53,19 @@
   },
   {
    "from": "q1",
-   "to": "q2",
-   "label": "no"
+   "to": "plan",
+   "label": "one project"
   },
   {
-   "from": "q2",
-   "to": "setup",
-   "label": "yes"
-  },
-  {
-   "from": "q2",
-   "to": "port",
-   "label": "no"
+   "from": "plan",
+   "to": "apply"
   },
   {
    "from": "inst",
    "to": "check"
   },
   {
-   "from": "setup",
-   "to": "check"
-  },
-  {
-   "from": "port",
+   "from": "apply",
    "to": "check"
   }
  ]

@@ -1,0 +1,11 @@
+usage: q flow outscan [-h] [--json] [--out OUT] path [path ...]
+
+Scan files for credentials and private words before [DONE] / sending.
+
+positional arguments:
+  path
+
+options:
+  -h, --help  show this help message and exit
+  --json
+  --out OUT   write the full report to this new file inside the project

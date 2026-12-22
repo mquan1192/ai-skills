@@ -1,0 +1,19 @@
+{
+  "extraKnownMarketplaces": {
+    "qkit": {
+      "source": {
+        "source": "github",
+        "repo": "mquan1192/ai-skills"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "q-core@qkit": true,
+    "q-kb@qkit": true,
+    "q-flow@qkit": true,
+    "q-write@qkit": true,
+    "q-design@qkit": true,
+    "q-review@qkit": true,
+    "q-code@qkit": true
+  }
+}

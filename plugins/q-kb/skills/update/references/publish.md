@@ -8,24 +8,33 @@ Read when: mode `publish`, and at the end of every ingest / add run.
    files whose review is done.
 2. **Check** each staged file: refs present, paths per `conventions.md` § 1, no credentials / personal data / policy
    findings, no undecided `⚠️ Conflict:`. A failed check → stop and ask. Otherwise publish without asking, except the
-   `ask_first` cases.
-3. **Links before**: `qkb verify --links --format json` → note `broken` of the live KB.
+   `ask_first` cases. Search the staged files for key shapes with Grep, line numbers on and `-o`, so that only the start
+   of a value is printed:
+
+   ```text
+   -----BEGIN [A-Z ]*PRIVATE KEY|\b(AKIA|ASIA)[0-9A-Z]|\bgh[pousr]_|\bgithub_pat_|\bxox[abeprs]-|\bsk-[A-Za-z0-9]|(?i)(password|passwd|secret|token|api[_-]?key|mật khẩu|パスワード)["'*]*\s*[:=：]\s*\S
+   ```
+
+   A hit → report path and line, never the value; a real one becomes `[MASKED]` in the page before you go on.
+3. **Links before**: `q kb verify --links --format json` → note `broken` and the `secret_like` warnings of the live KB.
+   `Index missing` (exit 2, a KB that was never indexed) → run `q kb build` once (Claude Code asks), then run it again.
 4. **Save the live state** to `<staging_folder>/_rollback/<YYYYMMDD-HHMM>/`: a copy of every live file the batch will
    overwrite (same relative path) and `new-files.txt` listing the batch files that have no live file yet.
    `version_file` and `changelog_file` are not touched before step 7.
 5. **Copy** each staged file to its live path (same relative path from the project root).
-6. **Index**: `qkb update --format json`, then `qkb status --format json` (state `CURRENT`).
-7. **Link gate**: `qkb verify --links --format json`.
+6. **Index**: `q kb update --format json`, then `q kb status --format json` (state `CURRENT`).
+7. **Link gate**: `q kb verify --links --format json`.
    - `broken` higher than in step 3 → **roll back**: copy every saved file back from `_rollback/`, move each file of
-     `new-files.txt` back into staging, run `qkb update --format json` again and confirm `broken` equals step 3.
+     `new-files.txt` back into staging, run `q kb update --format json` again and confirm `broken` equals step 3.
      No version, no changelog entry. List the new broken links (file, line, written path), keep locks and requests
      open, fix in staging, then start again at step 2.
+   - A new `secret_like` in `warnings` for a published page → roll back the same way; report path and line.
    - Same or lower → go on.
 8. **Version** `YYYY.MM.DD-NN` (NN = next publish number that day) → `version_file`. At the top of `changelog_file`,
    one line per project touched, each starting with its tag:
    `[<project>/<part>] <version> · <date time> · <files> · <request IDs> · <one-line summary>`.
 9. **Index files**: update the `Last update:` line (version + date) of every `INDEX.md` whose folder changed, then
-   `qkb update --format json` once more.
+   `q kb update --format json` once more.
 10. **Release**: append `released <YYYY-MM-DD HH:MM> <version>` to each published document's lock file (never delete a
     lock; a lock whose last line starts with `released` is free). Set each request `Status: done`,
     `Result: <version> + files`.

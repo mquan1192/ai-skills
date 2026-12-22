@@ -26,7 +26,7 @@ param([switch]$Apply, [switch]$Rollback, [string]$Stash, [string]$ConfigDir, [st
 Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
-$Market = 'qkit'; $OldMarket = 'ai-skills'; $Prev = '3.0.1'
+$Market = 'qkit'; $OldMarket = 'ai-skills'; $Prev = '3.0.1'; $Prev3 = @('3.0.1', '3.1.0')   # 4.0.0: nhan 3.0.1 va 3.1.0
 # ten goi 2.x -> ten moi (cac dong since 3.0.0 cua shared/rename-map.json)
 $NewName = @{ 'kb' = 'q-kb'; 'flow' = 'q-flow'; 'writing-style' = 'q-write'; 'design' = 'q-design'; 'review' = 'q-review'; 'code' = 'q-code' }
 $IdMaps = 'enabledPlugins', 'pluginConfigs'         # khoa cua settings co ten goi <goi>@<marketplace>
@@ -210,7 +210,7 @@ function Get-LastStash {
         Where-Object { $s = Read-Json (Join-Path $_.FullName 'stash.json'); (Get-Val $s 'config_dir') -and (Test-Same $s.config_dir $ConfigDir) -and
             -not (Get-Val $s 'rolled_back') -and -not (Test-Path -LiteralPath (Join-Path $_.FullName 'rolled-back.txt')) } | Select-Object -First 1
 }
-# <Stash>\stash.json: cho upgrade.ps1 biet da co the ghi hay chua, va lan nang gan nhat da xong chua.
+# <Stash>\stash.json: lan nang gan nhat da ghi hay chua, da xong chua (doc lai khi -Rollback).
 function Save-Pointer([string]$Backup, [bool]$Completed, [bool]$RolledBack) {
     $p = [ordered]@{ backup = $Backup; completed = $Completed; rolled_back = $RolledBack }
     [IO.File]::WriteAllText((Join-Path $Stash 'stash.json'), ($p | ConvertTo-Json), $Utf8)
@@ -304,7 +304,7 @@ foreach ($p in @($srcMarket.plugins)) {
     $new[[string]$p.name] = [string](Get-Val (Read-Json (Join-Path $Source "plugins\$($p.name)\.claude-plugin\plugin.json")) 'version')
 }
 $To = if ($new.ContainsKey('q-core')) { $new['q-core'] } else { '' }
-if ($To -notmatch '^3\.\d+\.\d+$' -or [version]$To -le [version]$Prev) { Stop-Cli 2 "repo nguon la ban '$To', can moi hon $Prev" }
+if ($To -notmatch '^[34]\.\d+\.\d+$' -or [version]$To -le [version]$Prev3[-1]) { Stop-Cli 2 "repo nguon la ban '$To', can moi hon $($Prev3[-1])" }
 $odd = @($new.Keys | Where-Object { $new[$_] -ne $To } | Sort-Object)
 if ($odd) { Stop-Cli 2 "repo nguon lech ban: $(@($odd | ForEach-Object { "$_ $($new[$_])" }) -join ', ') (can $To)" }
 
@@ -339,18 +339,18 @@ $git = $srcKind -ne 'directory' -and -not $UseFolder
 if ($git -and (Get-Val $src 'ref')) { Stop-Cli 1 "marketplace '$cur' ghim o '$(Get-Val $src 'ref')' cua $target nen khong len ban moi duoc", "chay lai voi -UseFolder de chuyen sang thu muc $Source" }
 if (-not $git) { $target = $Source }
 $kind = if ($two) { '2x' } elseif ($srcKind -ne 'directory') { 'git3' } else { 'dir3' }
-if ($oldRepo -match '[\\/]\.claude[\\/](ai-skills|qkit)[\\/]v\d') { Stop-Cli 1 "ban dang dung do install-i3.ps1 cai ($oldRepo); nang bang tools\install\install-i3.ps1" }
+if ($oldRepo -match '[\\/]\.claude[\\/](ai-skills|qkit)[\\/]v\d') { Stop-Cli 1 "ban dang dung do bo cai script cai ($oldRepo); nang bang q setup plan --target <du an>" }
 # 2.x: goi q-* ban moi nam duoi ten cu = nguoi dung da chay `marketplace update` / `install` khi kho git da len ban moi
-$accept = if ($two) { { param($e) $e.Version -match '^2\.([1-9]\d*)\.\d+$' -and $NewName.ContainsKey($e.Name) -or ($e.Name -like 'q-*' -and $e.Version -eq $To) } } else { { param($e) $e.Version -in @($Prev, $To) } }
+$accept = if ($two) { { param($e) $e.Version -match '^2\.([1-9]\d*)\.\d+$' -and $NewName.ContainsKey($e.Name) -or ($e.Name -like 'q-*' -and $e.Version -eq $To) } } else { { param($e) $e.Version -in @($Prev3 + $To) } }
 $alien = @($mine | Where-Object { -not (& $accept $_) })
 if ($alien) {
-    Stop-Cli 1 (@("chi nang tu 2.1.0 - 2.4.0 va $Prev; dang co:") + @($alien | ForEach-Object { "$($_.Id) $($_.Version) ($($_.Scope)) $($_.Project)" }) + 'ban khac: go bo roi cai moi (UPGRADING.md)')
+    Stop-Cli 1 (@("chi nang tu 2.1.0 - 2.4.0, $($Prev3 -join ', '); dang co:") + @($alien | ForEach-Object { "$($_.Id) $($_.Version) ($($_.Scope)) $($_.Project)" }) + 'ban khac: go bo roi cai moi (UPGRADING.md)')
 }
 $managed = @($mine | Where-Object { $_.Scope -notin @('user', 'project', 'local') })
 if ($managed) { Stop-Cli 1 (@('goi do quan tri cai, script khong doi duoc:') + @($managed.Id)) }
 $lost = @($mine | Where-Object { -not $new.ContainsKey(((ConvertTo-NewId $_.Id) -split '@')[0]) })
 if ($lost) { Stop-Cli 1 (@("goi khong con trong ban $To`:") + @($lost.Id)) }
-$From = if ($two) { @(@($mine | Where-Object { $_.Version -like '2.*' } | ForEach-Object Version) + $(if (-not $mine) { '2.x' }) | Sort-Object -Unique) -join ',' } else { $Prev }
+$From = if ($two) { @(@($mine | Where-Object { $_.Version -like '2.*' } | ForEach-Object Version) + $(if (-not $mine) { '2.x' }) | Sort-Object -Unique) -join ',' } else { $v3 = @($mine | ForEach-Object Version | Where-Object { $_ -in $Prev3 } | Sort-Object -Unique); if ($v3) { $v3 -join ',' } else { $Prev } }
 
 $missing = @($mine | Where-Object { $_.Project -and -not (Test-Path -LiteralPath $_.Project -PathType Container) })
 foreach ($m in $missing) { Write-Host "CANH BAO: bo qua $($m.Id) ($($m.Scope)): khong con thu muc du an $($m.Project)" }

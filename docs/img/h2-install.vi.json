@@ -6,7 +6,7 @@
  "nodes": [
   {
    "id": "q1",
-   "label": "Dùng được plugin?",
+   "label": "Cài cho ai?",
    "shape": "decision"
   },
   {
@@ -15,32 +15,29 @@
   },
   {
    "id": "inst",
-   "label": "/plugin install <gói>@qkit"
-  },
-  {
-   "id": "q2",
-   "label": "Máy có Python?",
-   "shape": "decision"
-  },
-  {
-   "id": "setup",
-   "label": "setup/install.py",
+   "label": "/plugin install q-core@qkit",
    "items": [
-    "chạy thử",
-    "rồi --apply"
+    "rồi các gói cần dùng"
    ]
   },
   {
-   "id": "port",
-   "label": "install-all.cmd (gói portable)",
+   "id": "plan",
+   "label": "q setup plan --target",
    "items": [
-    "chạy thử",
-    "rồi --apply"
+    "chạy thử, không ghi",
+    "in digest"
+   ]
+  },
+  {
+   "id": "apply",
+   "label": "q setup apply --target",
+   "items": [
+    "--expect <digest>"
    ]
   },
   {
    "id": "check",
-   "label": "Mở phiên mới: gõ / tìm skill",
+   "label": "Mở phiên mới, gõ /q-core:doctor",
    "shape": "end"
   }
  ],
@@ -48,7 +45,7 @@
   {
    "from": "q1",
    "to": "mk",
-   "label": "có"
+   "label": "máy tôi"
   },
   {
    "from": "mk",
@@ -56,29 +53,19 @@
   },
   {
    "from": "q1",
-   "to": "q2",
-   "label": "không"
+   "to": "plan",
+   "label": "một dự án"
   },
   {
-   "from": "q2",
-   "to": "setup",
-   "label": "có"
-  },
-  {
-   "from": "q2",
-   "to": "port",
-   "label": "không"
+   "from": "plan",
+   "to": "apply"
   },
   {
    "from": "inst",
    "to": "check"
   },
   {
-   "from": "setup",
-   "to": "check"
-  },
-  {
-   "from": "port",
+   "from": "apply",
    "to": "check"
   }
  ]

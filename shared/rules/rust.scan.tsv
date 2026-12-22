@@ -1,0 +1,3 @@
+id	code	scope	pattern
+unsafe-no-safety	RUST-UNSAFE-01	raw	(?m)(?:\A|^(?!(?:[ \t]*//[^\n]*|[ \t]*/\*[^\n]*|[ \t]*#!?\[[^\n]*|[^\n]*[=(,][ \t]*)$)[^\n]*\n)(?=(?:(?!(?:[ \t]*(?://|/\*)[ \t]*(?i:safety):))(?:[ \t]*//[^\n]*|[ \t]*/\*[^\n]*|[ \t]*#!?\[[^\n]*|[^\n]*[=(,][ \t]*)\n)*(?![ \t]*(?://|/\*))[^\n]*\b(?P<at>unsafe)[ \t]*(?:\{|impl\b))
+unwrap-nontest	RUST-ERR-01	nontest	\.unwrap\(\)

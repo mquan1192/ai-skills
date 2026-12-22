@@ -1,0 +1,19 @@
+code	level	since	status	rule	check	sources
+SWIFT-CONC-01	high	5.5	stable	An error thrown in a `Task { }` that nobody awaits is lost, also with `_ =` in front: catch it inside the closure, or keep the handle and read `value`.	swiftlint:unhandled_throwing_task;swiftc:NoUseUnstructuredThrowingTask	SE-0520; Swift diagnostics; SwiftLint
+SWIFT-CONC-02	high	5.5	stable	An actor changes its state before an `await`, or checks it again after it, because other calls can run on the actor while it waits.	read	SE-0306; TSPL concurrency
+SWIFT-CONC-03	high	5.5	stable	Every path of a callback resumes its continuation exactly once, also when both the result and the error are nil.	read	SE-0300; Swift stdlib
+SWIFT-CONC-04	high	5.5	stable	A loop that polls lets the error of `Task.sleep` end it, or checks `Task.isCancelled`; with `try?` a cancelled loop spins without a pause.	scan:sleep-loop-no-cancel	Swift stdlib; SE-0304
+SWIFT-CONC-05	critical	5.5	stable	Code reached from a task or the main thread does not wait on a semaphore for a `Task` to end; make the caller `async`, or use a completion.	scan:semaphore-waits-task	SE-0296; SE-0340
+SWIFT-CONC-06	critical	5.5	stable	A class marked `@unchecked Sendable` guards every access to its mutable state with one lock or serial queue; if it has none, make it an `actor`.	read	SE-0302; TSPL concurrency
+SWIFT-CONC-07	high	5.5	stable	A throwing task group reads every child result with `for try await` or `waitForAll()`, or is a discarding group; an unread child error is dropped.	read	Swift stdlib; SE-0304
+SWIFT-CONC-08	medium	6.2	stable	CPU-heavy work called from the main actor runs in a `@concurrent` function; plain `async` or `Task { }` can stay on the main actor.	read	SE-0461; SE-0466; SE-0304
+SWIFT-CORE-01	high	2.0	stable	An outside value that can be missing or wrong is handled with `guard let` or `throws`, not with `!`, `try!`, `as!` or a silent `try?`.	swiftlint:force_unwrapping;swiftlint:force_try;swiftlint:force_cast	SwiftLint; TSPL errors
+SWIFT-CORE-02	high	3.0	stable	A slice of an `Array` or of `Data` keeps the indices of its base: index from `startIndex`, not from 0, or copy it into a new value first.	read	Swift stdlib; Swift Foundation
+SWIFT-CORE-03	high	4.0	stable	A length limit uses the unit of the receiver: `utf8.count` for bytes, `utf16.count` for `NSRange`; `count` counts visible characters.	read	TSPL strings; Swift stdlib
+SWIFT-CORE-04	high	5.2	stable	Outside text is cut into lines with `split(whereSeparator: \.isNewline)`: `\r\n` is one `Character`, so a split at `"\n"` does not find it.	read	TSPL strings; Swift stdlib
+SWIFT-CORE-05	high	4.0	stable	Outside bytes become text with `String(bytes:encoding:)`, the real encoding and a nil check; `String(decoding:as:)` replaces bad bytes silently.	swiftlint:optional_data_string_conversion	SwiftLint; Swift stdlib; Swift Foundation
+SWIFT-CORE-06	high	3.0	stable	A fixed-format `DateFormatter` sets the `en_US_POSIX` locale and a time zone, and writes the year as `yyyy`; `YYYY` is the week-based year.	scan:week-year-format	Apple QA1480; UTS 35
+SWIFT-CORE-07	high	3.0	stable	`Calendar` with a stated time zone adds days and months, not 86400 seconds; month N is counted from the first date, not from month N-1.	read	Swift Foundation
+SWIFT-CORE-08	high	3.0	stable	A `Decimal` amount never comes from a float literal, which goes through `Double`; check all of a text first, as `Decimal(string:)` accepts a prefix.	scan:decimal-float-literal	Swift Foundation
+SWIFT-CORE-09	high	4.0	stable	Outside data never reaches a call that traps: use `init(exactly:)` to narrow a number and `Dictionary(_:uniquingKeysWith:)` for keys that can repeat.	read	SE-0080; Swift stdlib
+SWIFT-CORE-10	high	1.0	stable	A closure that an object stores and that uses it captures `[weak self]`; its `delegate` property is `weak`, unless this object alone owns the delegate.	swiftlint:weak_delegate	TSPL memory; SwiftLint

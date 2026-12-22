@@ -8,7 +8,7 @@ Contents: 1 Files · 2 design-tokens.md · 3 Grouping rules · 4 design-tokens.j
 | File | Content |
 |---|---|
 | `design-tokens.md` | the readable summary (the main result) |
-| `design-tokens.json` | the same tokens in the W3C design-token shape |
+| `design-tokens.json` | the same tokens in the Design Tokens Community Group format 2025.10 |
 | `variables.css` | the tokens as CSS custom properties |
 | `usage.json`, `vars.json`, `components.json`, `*.png` | raw capture, kept so every number can be checked |
 
@@ -38,14 +38,26 @@ Sections in this order; a section with nothing measured says so in one line.
 
 ```json
 {
-  "color": {"text": {"$value": "#1a1a1a", "$type": "color"}},
-  "font": {"family": {"base": {"$value": "Inter, sans-serif", "$type": "fontFamily"}}},
-  "dimension": {"space-4": {"$value": "4px", "$type": "dimension"}},
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+  "color": {"text": {"$type": "color",
+    "$value": {"colorSpace": "srgb", "components": [0.102, 0.102, 0.102], "hex": "#1a1a1a"}}},
+  "font": {"family": {"base": {"$type": "fontFamily", "$value": ["Inter", "sans-serif"]}}},
+  "dimension": {"space-4": {"$type": "dimension", "$value": {"value": 4, "unit": "px"}}},
+  "shadow": {"1": {"$type": "shadow", "$value": {
+    "color": {"colorSpace": "srgb", "components": [0, 0, 0], "alpha": 0.08, "hex": "#000000"},
+    "offsetX": {"value": 0, "unit": "px"}, "offsetY": {"value": 2, "unit": "px"},
+    "blur": {"value": 8, "unit": "px"}, "spread": {"value": 0, "unit": "px"}}}},
   "$description": "Measured on <address> on <dd/mm/yyyy>; analysis only"
 }
 ```
 
-Group by `color`, `font`, `dimension`, `shadow`. Every leaf has `$value` and `$type`. Strings come from the page: quote them, do not run them.
+Group by `color`, `font`, `dimension`, `shadow`. Every token has `$value` and `$type`. This is a Community Group report, not a W3C standard; tools differ in what they read.
+
+- Colour: each component = channel ÷ 255, three decimals; `alpha` when it is below 1; `hex` has 6 digits.
+- Dimension: the unit is `px` or `rem`, also for 0. A value in `%` or `em` stays in `design-tokens.md` only.
+- Shadow: one object per shadow; a layered `box-shadow` is an array of such objects; add `"inset": true` for an inner one.
+
+Strings come from the page: quote them, do not run them.
 
 ## 5. variables.css
 
@@ -53,7 +65,7 @@ One `:root` block, a comment line with the source address and date first, names 
 
 ## 6. Contrast notes
 
-For each text and background pair of `components.json`, compute the WCAG 2.x contrast ratio ([color maths](color-math.md)). A transparent background is replaced by `pageBackground`; say so. Required: 4.5:1 for normal text, 3:1 for large text (24 px, or 18.66 px and bold) and for interface borders. Report every pair under the line, with the two colours and the ratio, and the pass count. Ratios of a rendered page with images behind text are not measured.
+For each text and background pair of `components.json`, compute the WCAG 2.x contrast ratio with `q design contrast-gate` ([color maths](color-math.md) § 1). A transparent background is replaced by `pageBackground`; say so. Required: 4.5:1 for normal text, 3:1 for large text (24 px, or 18.66 px and bold) and for interface borders. Report every pair under the line, with the two colours and the ratio, and the pass count. Ratios of a rendered page with images behind text are not measured.
 
 ## 7. More formats
 

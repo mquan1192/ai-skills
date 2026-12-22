@@ -68,6 +68,31 @@
       "query": "Test tạo đơn hàng đang hỏng, sửa giúp mình lỗi này."
     },
     {
+      "id": "code-vi-t07",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Review thay đổi Rust này trước khi merge: chỉ đọc, đối chiếu với quy tắc dự án và rule của ngôn ngữ (unwrap, unsafe, giữ khóa qua await), báo theo mức độ kèm file:line."
+    },
+    {
+      "id": "code-vi-t08",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Review giúp mình bản sửa Go của service đồng bộ theo ticket và rule Go: goroutine có ai dừng không, context có được hủy không. Đừng sửa code."
+    },
+    {
+      "id": "code-vi-t09",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Soát thay đổi C++ trong thư mục after/ so với before/ theo card: vòng đời đối tượng, new / delete trần, khóa mutex; ghi rõ mã rule bị vi phạm."
+    },
+    {
+      "id": "code-vi-n05",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "rust",
+      "query": "Viết giúp mình hàm Rust đọc file cấu hình TOML và trả về struct, có xử lý lỗi đầy đủ."
+    },
+    {
       "id": "code-en-t01",
       "lang": "en",
       "should_trigger": true,
@@ -132,6 +157,44 @@
       "query": "Implement the new discount field on the order form as described in the ticket."
     },
     {
+      "id": "code-en-t07",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Review this Rust change before merge, read-only: check it against our project rules and the Rust language rules (unwrap, unsafe, locks held across await) and list findings by severity with file:line."
+    },
+    {
+      "id": "code-en-t08",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Review this Go change for the sync service against the ticket and the Go rules: goroutine ownership, context cancellation, error wrapping. Do not edit the code."
+    },
+    {
+      "id": "code-en-t09",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Review this C++ change (before/ and after/ folders) against the card: object lifetime, bare new / delete, mutex locking. Cite the rule code for each finding."
+    },
+    {
+      "id": "code-en-n05",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "go",
+      "query": "Write a Go worker pool that reads jobs from a channel and stops when the context is cancelled."
+    },
+    {
+      "id": "code-en-t10",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Check this branch against CONTRIBUTING.md and card 12, give me pass or fail."
+    },
+    {
+      "id": "code-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "security",
+      "query": "Build a threat model for this login design: assets, trust boundaries and controls."
+    },
+    {
       "id": "code-ja-t01",
       "lang": "ja",
       "should_trigger": true,
@@ -194,6 +257,64 @@
       "should_trigger": false,
       "near": "design",
       "query": "注文機能の詳細設計書をレビューして、記載漏れや矛盾がないか確認してください。"
+    },
+    {
+      "id": "code-ja-t07",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "このRustの変更をマージ前にレビューしてください。読むだけで、プロジェクト規約とRustの言語ルール(unwrap、unsafe、awaitをまたぐロック)に照らして、指摘を重要度別にfile:line付きでお願いします。"
+    },
+    {
+      "id": "code-ja-t08",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "同期サービスのGoの変更を、チケットの要件とGoのルール(goroutineの停止、contextのキャンセル、エラーのラップ)に照らしてレビューして。コードは直さないで。"
+    },
+    {
+      "id": "code-ja-t09",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "before/とafter/にあるC++の変更をカードに照らしてレビューしてください。オブジェクトの寿命、生のnew / delete、mutexのロックを見て、違反したルールコードも書いてほしい。"
+    },
+    {
+      "id": "code-ja-n05",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "rust",
+      "query": "このRustの関数がコンパイルエラーになるので、借用チェッカーのエラーを直してください。"
+    },
+    {
+      "id": "code-ja-t10",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "この変更がチケットの受入条件を満たしているか確認して。修正は不要。"
+    },
+    {
+      "id": "code-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "security",
+      "query": "このログイン機能の設計について脅威モデルを作成してください。資産、信頼境界、対策を整理したいです。"
+    },
+    {
+      "id": "code-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Review PR này giúp mình"
+    },
+    {
+      "id": "code-vi-t10",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Thay đổi này đã đạt yêu cầu của ticket chưa? Chỉ xem, đừng sửa."
+    },
+    {
+      "id": "code-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "security",
+      "query": "Lập mô hình mối nguy cho thiết kế chức năng đăng nhập này: tài sản, ranh giới tin cậy, cách chặn."
     }
   ]
 }

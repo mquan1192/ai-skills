@@ -1,0 +1,17 @@
+{
+  "migrate.stop.target": "Stopped: the project folder {target} does not exist.",
+  "migrate.stop.retired": "Stopped: {path} is a version 1 install of {package}. Upgrade to ai-skills 2.3.1 first (its setup/migrate.py does this), then to this version. Nothing was written.",
+  "migrate.stop.v1_json": "Stopped: {path} is not valid JSON; the old install record cannot be read.",
+  "migrate.stop.record_json": "Stopped: {path} has the wrong format (JSON with schema 1 expected).",
+  "migrate.stop.rollback_unknown": "Stopped: {stamp} is not a backup made by migrate for this package.",
+  "migrate.stop.rollback_newer": "Stopped: there is a later install ({stamp}); undo that one first (q setup plugin … --rollback).",
+  "migrate.stop.no_record": "Stopped: found {count} trace(s) of an old {package} install (for example {path}) but no install record. Remove those files by hand, or reinstall the old version with its own installer and run migrate again.",
+  "migrate.none": "No old install of {package} found; nothing to move.",
+  "migrate.nothing": "{package}: nothing to do.",
+  "migrate.dry_run": "Dry run, nothing written. Run again with --apply to do it.",
+  "migrate.rolled_back": "Migration {stamp} undone.",
+  "migrate.drop.remove": "Remove the redirect skill {path}",
+  "migrate.drop.kept": "Keep {path}: changed after it was made",
+  "migrate.drop.done": "Removed {count} redirect skill(s) (backup {stamp}).",
+  "migrate.stop.interrupted": "Stopped: an earlier migration of {package} by version 3.x ended at step {state} (first backup {stamp}). This version cannot finish it. Two ways: run setup/migrate.py of Q Kit 3.0.1 with --apply to go on, or undo it with: {command}. Nothing was written."
+}

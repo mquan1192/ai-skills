@@ -20,28 +20,36 @@ The scanner prints `term#<n>` (the number of the term in the list), never the wo
 ## The word list
 
 - One term per line, UTF-8, kept outside the repository, given by the owner.
-- Path in `AI_SKILLS_TERMS`. Optional allow list in `AI_SKILLS_ALLOW` (the owner writes it): lines `<label><TAB><location glob><TAB><reason>`, where the label is like `term#12` or `<email>`, never the word. The location is the path relative to the repository root (`<archive>!<inner path>` inside a zip), or `commit:message`, `commit:author`, `tag:message`, `ref:<name>`, `message` for git metadata. Built-in patterns can be accepted by their label too (`<private-ip>`, `<unc-path>`, `<internal-host>`, `<secret>`). A line without a reason is an error. `check.py`, the hooks and the history scan all read the same list.
+- Path in `AI_SKILLS_TERMS`. Optional allow list in `AI_SKILLS_ALLOW` (the owner writes it): lines `<label><TAB><location glob><TAB><reason>`, where the label is like `term#12` or `<email>`, never the word. The location is the path relative to the repository root (`<archive>!<inner path>` inside a zip), or `commit:message`, `commit:author`, `tag:message`, `ref:<name>`, `message` for git metadata. Built-in patterns can be accepted by their label too (`<private-ip>`, `<unc-path>`, `<internal-host>`, `<secret>`). A line without a reason is an error. `qdev check`, the hooks and the history scan all read the same list.
 - Never add a word list, a hash of it, or a `*.local.*` file to the repository.
 - Do not open the list, print it or repeat its words. The tools read it for you.
 - Words are compared after Unicode NFKC normalisation and case folding, so full-width letters typed with a Japanese IME are found too.
-- In the git modes the word list must be outside the repository: `scan_terms.py` refuses (exit 2) when it is inside the working tree.
+- In the git modes the word list must be outside the repository: `qdev scan-terms` refuses (exit 2) when it is inside the working tree.
 - Scanning matches words, not meaning: private content written in other words is caught only by layers 1 and 6.
 
 ## Hooks (`tools/githooks/`)
 
+Each hook is a short `sh` file that starts `qdev githook <name>` with `cargo run`. The rules are in `rust/crates/qdev`. In this page `qdev <command>` is short for `cargo run --release --manifest-path rust/Cargo.toml -p qdev -- <command>`.
+
 | Hook | Does |
 |---|---|
-| `pre-commit` | `python -I -B tools/scan_terms.py --git-staged . --terms "$AI_SKILLS_TERMS"` (staged content and names) |
-| `commit-msg` | Scans the commit message |
-| `pre-push` | Scans the commits the remote does not confirm it has (content, paths, messages, author, ref names), then runs `python -I -B tools/check.py --require-terms` |
+| `pre-commit` | Scans the staged content and names (`qdev scan-terms --git-staged .`) |
+| `commit-msg` | Scans the commit message (`qdev scan-terms --message <file>`) |
+| `pre-push` | Scans the commits the remote does not confirm it has (content, paths, messages, author, ref names), then runs `qdev check --require-terms` |
 
 The hook does not trust local remote-tracking refs. It skips only commits the remote confirms it has: the old ids git passes to the hook and the ids from `git ls-remote <remote url>`, when they exist locally. If the remote cannot be reached, it scans the whole pushed branch (safe side).
 
-Hooks fail closed. Never use `--no-verify`.
+Hooks fail closed: without `cargo`, without `AI_SKILLS_TERMS`, or with a list that cannot be read, the commit or push is refused. Never use `--no-verify`.
 
 ## CI
 
-`tools/ci/ci.yml.example` is a template and is not active. The maintainer copies it to `.github/workflows/check.yml` in their own clone when the owner agrees. It runs `check.py` on Linux, macOS and Windows with `AI_SKILLS_REQUIRE_BASH=1` (a skipped hook test fails CI), and a full-history scan job. The word list comes from the repository secret `AI_SKILLS_TERMS`. Pull requests from forks get no secret, so only the built-in patterns run there. Pull requests from branches of the same repository run that branch's own `scan_terms.py` with the secrets, so only people with write access can open them: keep write access to the owner. Every action in the template must be pinned by full commit SHA before the file is copied.
+Three workflows; the first two are active:
+
+- `.github/workflows/rust.yml` lints and tests the Rust workspace on Linux and Windows. It has no word list and does no privacy scan.
+- `.github/workflows/release.yml` builds the two programs of a Release and installs them like a user. It looks for machine paths in the programs, also without a word list.
+- `tools/ci/ci.yml.example` is a template. The maintainer copies it to `.github/workflows/check.yml` in their own clone when the owner agrees. It runs `qdev check` on Linux and Windows, and a full-history scan job.
+
+In the template the word list comes from the repository secret `AI_SKILLS_TERMS`. Pull requests from forks get no secret, so only the built-in patterns run there. Pull requests from branches of the same repository build and run that branch's own `qdev` with the secrets, so only people with write access can open them: keep write access to the owner. Every action in the template must be pinned by full commit SHA before the file is copied.
 
 ## On a hit
 
@@ -59,7 +67,7 @@ Required before the first push of v2 and before every release. The repository is
 ```bash
 git fetch --all --tags --prune
 git fetch origin "+refs/pull/*/head:refs/remotes/origin/pr/*"
-python -I -B tools/scan_terms.py --git . --terms "$AI_SKILLS_TERMS" --receipt <file outside the repo>
+cargo run --release --manifest-path rust/Cargo.toml -p qdev -- scan-terms --git . --terms "$AI_SKILLS_TERMS" --receipt <file outside the repo>
 ```
 
 It scans every commit on every branch, tag and remote ref: the content of every blob ever committed, file and folder names, commit messages, author and committer names, annotated tag messages, branch and tag names. Exit code: 0 clean, 1 hit, 2 usage error.
@@ -70,10 +78,12 @@ The receipt is JSON: tool version, counts (commits, tags, refs, blobs, paths, nu
 
 - Binary files. UTF-16 text files (with a BOM, or recognised by the zero-byte pattern) are decoded and scanned. Other binary files are scanned as raw bytes (UTF-8 and UTF-16 text inside them) and counted as "binary" in the summary. In `--git-staged` mode and in the push range each binary file is listed by its (masked) name with "check by hand", because compressed content (images, PDFs, other compressed formats) cannot be read.
 
-- Release notes, release asset names, and the contents of every release zip:
+- Release notes, release asset names, and the contents of every release zip. The two programs are scanned with `qdev program-check <file>` (also the step `binary` of `qdev check`): a generic scan of raw bytes finds short words by chance in machine code. An entry of the allow list for a program names its file name as the location.
+
+For each file:
 
 ```bash
-python -I -B tools/scan_terms.py <file.zip> --terms "$AI_SKILLS_TERMS"
+cargo run --release --manifest-path rust/Cargo.toml -p qdev -- scan-terms <file.zip> --terms "$AI_SKILLS_TERMS"
 ```
 
 - Issues, pull requests (titles, bodies, comments) and Discussions.

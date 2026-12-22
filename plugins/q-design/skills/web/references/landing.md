@@ -1,6 +1,6 @@
 # Landing and marketing pages
 
-New in 1.2.0. Read when the [design contract](project-design-contract.md) says **page type: landing**. Page type `app` (default) keeps every existing rule; `landing` relaxes only the rules listed in § 6.
+New in 1.2.0. Read when the [design contract](project-design-contract.md) says **page type: landing**. Page type `app` (default) keeps every existing rule; `landing` relaxes only the rules listed in § 6. New page without an approved design: run the direction pass of [design philosophy](design-philosophy.md) first.
 
 **Limit:** the five reference demos are dashboards, so the study has no landing measurements. Every value here is PROPOSED, built from public guidance and from the tokens measured on the demos (easing, glass, shadows). Source marks: [K] known, not re-opened 2026-11-11; [S] confirmed through search summaries on 2026-11-11; INFERRED = our deduction.
 
@@ -29,7 +29,7 @@ Section rules for every section:
 
 | ID | Rule | Source |
 |---|---|---|
-| L-SEC-1 | Section head follows one shape: optional small label + h2 + lead ≤ 60ch. One idea per section | Refactoring UI [K] |
+| L-SEC-1 | Section head follows one shape: h2 + lead ≤ 60ch; no label above the heading (AP-28). One idea per section | Refactoring UI [K] |
 | L-SEC-2 | Vertical padding `--q-section-pad` = `clamp(4rem, 2rem + 6vw, 8rem)` (64 px on phones, 128 px from about 1600) | PROPOSED; R-SP1 |
 | L-SEC-3 | Alternate "heavy" sections (grids, pricing) with "light" ones (one quote, one figure). Change background to separate groups; at most 2–3 background tones on the page | Refactoring UI [K] |
 

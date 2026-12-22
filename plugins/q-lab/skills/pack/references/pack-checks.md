@@ -10,6 +10,8 @@
 | P4 | `MANIFEST.json` exists and its version, a hash or the file list differs from the folder (a stray file would ship unchecked) | regenerate the manifest with the project's own tool |
 | P5 | a text file holds what looks like a private key or token (value not shown) | remove it and rotate it |
 
+`WARN`, not a refusal: the plugin has a top-level `bin/` folder. It works in Claude Code, but claude.ai and Cowork do not install a plugin that has one. When the plugin should also go there, build that folder at run time or move the programs.
+
 Left out of the zip without a message: `.git`, `__pycache__`, `*.pyc`, `node_modules`, `dist`, `.probe`.
 
 ## Deterministic zip

@@ -1,23 +1,51 @@
 [Tiếng Việt](details.md) · English
 
-# code: bundled scripts and the rules of each skill
+# q-code: check commands, the rules of each skill, output cases
 
 Detail page of the [plugin README](../README.en.md).
 
-## Bundled scripts
+## Bundled commands
 
-All three scripts use the Python standard library only and no network. The first line of the output is a summary line; to see more, run the exact command the script prints. Exit codes: 0 = pass, 1 = a finding, 2 = the command or a path cannot be used.
+The commands are the `q code` part of the program `q` and use no network. The first line of the output is a summary line; to see more, run the exact command it prints. Exit codes: 0 = pass, 1 = a finding, 2 = the command or a path cannot be used. On a machine without `q`, each skill has a line `Without q:` with the way by hand, and the reply has to say which checks did not run.
 
-| Script | Job | Exit 1 when |
+| Command | Job | Exit 1 when |
 |---|---|---|
-| `skills/debug/scripts/log_tags.py` | Finds leftover `[DBG-<label>]` log lines (`--label` for one label only) | A tagged log line is left |
-| `skills/change/scripts/shortcuts.py` | Lists the `shortcut: <what was skipped and why>` comments as `path:line: text` | A `shortcut:` comment has no reason |
-| `skills/script/scripts/script_skeleton.py` | `new <name>.py --kind read\|write` writes a skeleton that already follows the contract (dry run, add `--apply` to write; a `write` skeleton has the dry run and `--apply` built in); `check` tests a Python script against the contract | `check` prints a `FAIL` line |
+| `q code log-tags` | Finds leftover `[DBG-<label>]` log lines (`--label` for one label only) | A tagged log line is left |
+| `q code check-report` | Checks a debug report: it has a cause, and the cause has a `file:line` or an `Evidence:` line | The cause or its proof is missing |
+| `q code shortcuts` | Lists the `shortcut: <what was skipped and why>` comments as `path:line: text` | A `shortcut:` comment has no reason |
+| `q code script-skeleton` | `new <name>.py --kind read\|write` writes a skeleton that already follows the contract (add `--apply` to write); `check` tests five points of the contract on a Python script | `check` prints a `FAIL` line |
+| `q code bench` | `pair` runs the old and the new version in turns; `run` times one command; `compare` compares two result files; `top` takes the hot spots from the output of a profiler | The new version is slower by more than the threshold, or the timed command failed |
+| `q code lang-scan` | Scans files, folders or a patch with the rules of one language and prints the places to read again; `--lint --apply` also runs the lint tools | See `q code lang-scan --help` |
+| `q code rules`, `q code lang-detect` | Prints the rules of a language by group; finds the language, version and tools of a project | (not used) |
+| `q code rust-check`, `go-check`, `cpp-check` | Runs the checks of the language in order; only with `--apply` | A step failed |
+| `q code golden-diff` | Runs the original and the port on the same input and compares | There is a difference |
 
-Options shared by `log_tags.py` and `shortcuts.py`: `--exclude GLOB`, `--json`, `--full FILE`, `--ui en|vi`.
+Options shared by `log-tags` and `shortcuts`: `--exclude GLOB`, `--json`, `--full FILE`, `--ui en|vi`.
 
 ## Rules of each skill
 
-- `debug`: no hypothesis without a reproducer; 3 to 5 hypotheses, each with what you would see if it is true and the quickest check that rejects it; temporary logs tagged `[DBG-<label>]`, the label naming the hypothesis (hypothesis 2 is `H2`); a failing test before the fix; one cause, one fix; remove the tagged logs, then run `log_tags.py`, and "done" needs exit 0. Stop and ask when data or access is missing, when every hypothesis has been rejected twice, or when the fix needs a change of design or of a public interface.
-- `change`: restate the request as a list of checkable items; the smallest change, no reformatting or renaming of code that did not need it; follow the project's style, no new dependency without asking; mark deliberate shortcuts with `shortcut:`; run the project's checks and show the result lines. The report holds the done list with evidence, the changed files, each check command and its result, the `shortcut:` list and the risks. Stop and ask when the request conflicts with the code, when the change grows beyond the request, or when a check fails for a reason outside this change.
-- `script`: build a script only when the task has been done 3 times or more, or a mistake was seen in it, or a machine can check its result; otherwise do it by hand and say why no script was made. The contract has 7 points: a summary line first and at most 40 lines or 4 KB on screen; `--json`; exit codes 0, 1, 2; errors name the rule and the fix; a command that writes or deletes is a dry run by default and `--apply` does it; when output is cut, the exact command for the rest is printed; never more than 30,000 characters in one run.
+- `debug`: read the first error first and ask what changed; no hypothesis without a reproducer; make the case small; 3 to 5 hypotheses, each with what you would see if it is true and the quickest check that rejects it; temporary logs tagged `[DBG-<label>]`, the label naming the hypothesis (hypothesis 2 is `H2`); a failing test before the fix; one cause, one fix; remove the tagged logs, then scan, and "done" needs exit 0. A cause outside the code cites `Evidence: <command> → <output>`. Stop and ask when data or access is missing, when every hypothesis has been rejected, when three fixes in a row did not hold, or when the fix needs a change of design or of a public interface. In Claude Code, `/debug` is another command (it reads the log of the session): always type `/q-code:debug` in full.
+- `change`: restate the request as a list of checkable items; run the checks once before the edit to know what already fails; before renaming or removing something, find every use of it, also in config, docs and strings put together at run time; the smallest change; follow the project's style, no new dependency without asking; mark deliberate shortcuts with `shortcut:`; the check result has to come from a run after the last edit. Stop and ask when the request conflicts with the code, when the change grows beyond the request, or when a check that passed before fails for a reason outside this change.
+- `perf`: say the goal as a number; measure the baseline twice to know the noise; find the hot spot with a profiler; one change at a time; a gain has to be larger than the noise; when the CPU is idle and it is still slow, look for the waiting, not for a faster loop.
+- `script`: build a script only when the task has been done 3 times or more, or a mistake was seen in it, or a machine can check its result; otherwise do it by hand and say why no script was made. The contract has 7 points: a summary line first and at most 40 lines or 4 KB on screen; `--json`; exit codes 0, 1, 2; errors name the rule and the fix; a command that writes or deletes is a dry run by default and `--apply` does it; when output is cut, the exact command for the rest is printed; never more than 30,000 characters in one run. Run it twice: the second run changes nothing. Shell traps: [bash.md](../skills/script/references/bash.md), [powershell.md](../skills/script/references/powershell.md).
+
+## Output cases
+
+Six folders in `evals/` are cases for `claude plugin eval` (Claude Code 2.1.269 or later): `prompt.md` is what a user types, `fixture.sh` builds a small project, `graders/` holds what has to be true.
+
+| Case | What it checks |
+|---|---|
+| `change-rename-option` | An option renamed in code, config, docs, a script and a string put together at run time |
+| `change-check-already-red` | A test that failed before: say so, do not mix a fix into the work |
+| `change-needs-dependency` | Work that needs a new library: ask before adding it |
+| `debug-flaky-test` | A test that passes sometimes, because of the order of a `set` |
+| `debug-regression` | A wrong result between two versions: find the right commit |
+| `debug-cause-outside-code` | The cause is an environment variable on the CI machine, the code is right |
+
+Each run calls real Claude and spends tokens. From the plugin folder:
+
+```
+claude plugin eval . --scaffold --allow-tools Write Edit Bash --max-cost-usd 5
+```
+
+`--scaffold` allows `fixture.sh` to run. The `Bash` grant needs a sandbox: on Linux install `bubblewrap` and `socat`, on Windows run it in WSL2. Results go to `evals/results/` and stay out of the repository.

@@ -6,8 +6,11 @@
  "nodes": [
   {
    "id": "start",
-   "label": "install.py --target <project>",
-   "shape": "start"
+   "label": "q setup plugin <name>",
+   "shape": "start",
+   "items": [
+    "--target <project>"
+   ]
   },
   {
    "id": "plan",

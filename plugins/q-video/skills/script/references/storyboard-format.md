@@ -1,12 +1,12 @@
 # Storyboard format (script skill)
 
-A storyboard is a Markdown file. `storyboard_check.py` reads it; a person reads it too.
+A storyboard is a Markdown file. `q video storyboard-check` reads it; a person reads it too.
 
 ## 1. Layout
 
 ```text
 # Title of the video
-Target: 1:00
+Target: 0:15
 Language: en
 
 ## Scene 1
@@ -22,11 +22,11 @@ Narration: no narration
 On-screen: Done
 ```
 
-- A scene starts with a heading `## Scene <n>` (`## Cảnh <n>`, `## シーン<n>` also work). Numbers run 1, 2, 3 without gaps.
+- A scene starts with a heading `## Scene <n>` (`## Cảnh <n>`, `## シーン<n>` also work, with or without a title after the number: `## シーン1導入`). Numbers run 1, 2, 3 without gaps.
 - Header lines before the first scene: `Target:` (target length) and `Language:` (`en`, `vi`, `ja`).
 - Scene lines: `Duration:`, `Visual:`, `Narration:`, `On-screen:`. Narration may continue on the next lines until the next key or blank line.
 - Vietnamese and Japanese keys are accepted: `Thời lượng`, `Lời dẫn`, `Chữ trên màn hình`, `Hình ảnh`, `尺`, `ナレーション`, `テロップ`, `映像`.
-- Duration is `8`, `8s`, `8.5 s`, `0:08` or `1:05`.
+- Duration and Target are `8`, `8s`, `8.5 s`, `0:08`, `0:08.5` or `1:05`. Write seconds, not `1 minute` or `1 phút`: a target that cannot be read is a FAIL.
 - A scene without voice writes `Narration: no narration` (`không lời`, `なし`).
 
 ## 2. Checker codes
@@ -34,7 +34,7 @@ On-screen: Done
 | Code | Level | Meaning |
 |---|---|---|
 | S01 | FAIL | scene numbers skip or repeat |
-| S02 | FAIL | scene has no readable duration, or it is 0 |
+| S02 | FAIL | scene has no readable duration, or it is 0; or `Target:` is not readable, so the total was not checked (`--target SECONDS` overrides it) |
 | S03 | FAIL | scene has no Narration line (write `no narration` if silent) |
 | S04 | FAIL | no scene found |
 | S05 | FAIL / CHECK | total differs from Target: more than 10 % FAIL, more than 5 % CHECK |
