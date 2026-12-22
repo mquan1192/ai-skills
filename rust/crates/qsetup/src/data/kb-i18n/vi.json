@@ -9,5 +9,6 @@
   "kb.install.manifest_bad": "Dừng: {count} file của gói khác MANIFEST.json (ví dụ {path}). Tải lại gói rồi chạy lại.",
   "kb.install.v1_key": "Đã đổi cài đặt v1: {old} → {new} = {value}",
   "kb.install.kept_config": "Giữ lại (cài đặt của bạn): {path}",
-  "kb.install.backup": "Bản sao lưu các file đã đổi: {path}"
+  "kb.install.backup": "Bản sao lưu các file đã đổi: {path}",
+  "kb.install.content_en": "Lưu ý: {path} có languages.kb_content = \"en\" (do bản cũ ghi). \"mixed\" bật xếp hạng theo dấu tiếng Việt; muốn dùng thì tự sửa giá trị này thành \"mixed\" rồi chạy q kb update."
 }

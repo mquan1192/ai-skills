@@ -151,10 +151,15 @@ fn check_zip(bundle: &Path, name: &str, zip: &str, want: &str) -> Option<String>
     let unsafe_name = |e: &String| {
         !e.starts_with(&prefix) || e.contains(['\\', ':']) || e.split('/').any(|p| p == "..")
     };
-    match zipx::Archive::from_bytes(data) {
-        Ok(a) if a.names().iter().any(unsafe_name) => Some(format!("{name}: unsafe name in {zip}")),
+    let unreadable = || Some(format!("{name}: {zip} is not a readable zip"));
+    let Ok(mut a) = zipx::Archive::from_bytes(data) else { return unreadable() };
+    if a.names().iter().any(unsafe_name) {
+        return Some(format!("{name}: unsafe name in {zip}"));
+    }
+    match a.infos() {
+        Ok(l) if l.iter().any(zipx::Info::is_symlink) => Some(format!("{name}: symbolic link in {zip}")),
         Ok(_) => None,
-        Err(_) => Some(format!("{name}: {zip} is not a readable zip")),
+        Err(_) => unreadable(),
     }
 }
 

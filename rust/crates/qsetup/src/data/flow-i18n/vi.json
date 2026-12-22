@@ -14,6 +14,6 @@
   "flow.install.v1_block": "Lưu ý: {path} vẫn còn khối của gói quy trình cũ; tự xóa khối đó (khối mới được thêm riêng).",
   "flow.install.init_kept": "Giữ nguyên, đã có (không bao giờ ghi đè): {count} file, ví dụ {path}",
   "flow.install.bad_path": "Dừng: thiết lập {setting} = {path} không phải đường dẫn tương đối nằm trong dự án.",
-  "flow.install.next": "Bước tiếp: sửa .workflow/workflow.config.json nếu cần, rồi gọi skill flow-card để mở card.",
+  "flow.install.next": "Bước tiếp: sửa .workflow/workflow.config.json nếu cần, rồi gọi skill q-flow:card để mở card.",
   "flow.install.next_folder": "Bước tiếp: mở lại phiên Claude Code để nạp skill và hook, rồi gọi skill flow-card."
 }

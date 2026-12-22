@@ -14,10 +14,12 @@
 //! `plan`, or during `apply` · 5 the rollback does not match. Messages are Vietnamese without diacritics, as before.
 //!
 //! 4.0.0 (Rust): there is one router, so `--router` takes only `auto`; the package installers run in this process;
-//! `plan` also lists the lines of the user's files that still call an old Python script (plan 2.5).
+//! `plan` also lists the lines of the user's files that still call an old Python script (plan 2.5), and its notes
+//! (`plan_notes`) come from the string tables.
 
 use crate::core::plug;
 use crate::core::{self, InstallError};
+use crate::env::Machine;
 use crate::flow;
 use qlib::args::{Args, Opt, Spec};
 use qlib::err::{QErr, finish};
@@ -263,10 +265,15 @@ fn move_path(src: &Path, dst: &Path) -> Out<()> {
     Ok(std::fs::remove_dir(src)?)
 }
 
-/// Move `src` to `dst`; when `dst` exists, add -1, -2 … Returns the destination used.
-fn move_into(src: &Path, dst: &Path) -> Out<PathBuf> {
+/// `dst`; when it exists, with -1, -2 …
+fn free_path(dst: &Path) -> PathBuf {
     let free = |i: usize| if i == 0 { dst.to_path_buf() } else { PathBuf::from(format!("{}-{i}", show(dst))) };
-    let to = (0..).map(free).find(|p| !p.exists()).unwrap_or_else(|| dst.to_path_buf());
+    (0..).map(free).find(|p| !p.exists()).unwrap_or_else(|| dst.to_path_buf())
+}
+
+/// Move `src` to `free_path(dst)`. Returns the destination used.
+fn move_into(src: &Path, dst: &Path) -> Out<PathBuf> {
+    let to = free_path(dst);
     if let Some(folder) = to.parent() {
         std::fs::create_dir_all(folder)?;
     }
@@ -410,7 +417,9 @@ fn router_ok(hooks_json: &Path) -> bool {
     ROUTER_EVENTS.iter().all(|ev| {
         array_at(&data, &["hooks", ev]).iter().flat_map(|g| array_at(g, &["hooks"])).any(|h| {
             let c = text_at(h, &["command"]);
-            c.contains(ROUTER_CALL) && c.contains("/bin/") && !c.contains(".py ")
+            // the command up to 4.0.0-dev names `…/bin/<file>`; now `…/bin"` and, at SessionStart, the bootstrap
+            let place = ["/bin/", "/bin\"", "/boot/q-boot.sh\""].iter().any(|p| c.contains(p));
+            c.contains(ROUTER_CALL) && place && !c.contains(".py ")
         })
     })
 }
@@ -478,6 +487,8 @@ struct Plan {
     config: Option<Map<String, Value>>,
     gitignore_add: bool,
     // source
+    /// `bin/` of q-core, as a folder install copies it.
+    bin: Vec<(core::Src, String)>,
     mp_names: Vec<String>,
     optional: Vec<String>,
     version: String,
@@ -510,8 +521,7 @@ struct Plan {
 
 /// The repository this `q` belongs to: `<repo>/plugins/q-core/bin/…`.
 fn own_source() -> Option<PathBuf> {
-    let exe = qfs::realpath(&qlib::proc::self_exe().ok()?);
-    let core_dir = exe.ancestors().skip(1).find(|d| d.join("bin").join("SHA256SUMS").is_file())?;
+    let core_dir = Machine::current().root()?;
     let repo = core_dir.parent()?.parent()?;
     (repo.join("plugins").is_dir() && repo.join(".claude-plugin").join("marketplace.json").is_file())
         .then(|| repo.to_path_buf())
@@ -578,13 +588,15 @@ fn read_source(plan: &mut Plan) -> Out<()> {
     }
     for p in array_at(&mp, &["plugins"]) {
         let name = text_at(p, &["name"]).to_owned();
-        if array_at(p, &["tags"]).iter().any(|t| t.as_str() == Some("optional")) {
+        // the tag is the form before 4.0.0
+        let tagged = array_at(p, &["tags"]).iter().any(|t| t.as_str() == Some("optional"));
+        if tagged || p.get("defaultEnabled") == Some(&Value::Bool(false)) {
             plan.optional.push(name.clone());
         }
         plan.mp_names.push(name);
     }
     if !has(&plan.mp_names, CORE) || has(&plan.optional, CORE) {
-        let msg = format!("marketplace.json cua nguon thieu {CORE} (hoac {CORE} co tag optional)");
+        let msg = format!("marketplace.json cua nguon thieu {CORE} (hoac {CORE} la goi tuy chon)");
         return stop(REFUSED, msg);
     }
     plan.version = plugin_version(&plan.plugin_dir(CORE));
@@ -601,9 +613,9 @@ fn read_source(plan: &mut Plan) -> Out<()> {
         let events = ROUTER_EVENTS.join(", ");
         return stop(REFUSED, format!("hooks.json cua q-core thieu lenh router o mot trong {events}"));
     }
-    if let Err(e) = plug::bin_files(Some(&src)) {
-        return stop(REFUSED, format!("plugins/{CORE}/bin cua nguon khong dung: {}", e.english()));
-    }
+    plan.bin = plug::bin_files(Some(&src)).or_else(|e| {
+        stop(REFUSED, format!("plugins/{CORE}/bin cua nguon khong dung: {}", e.english()))
+    })?;
     let rm = plan.source.join("shared").join("rename-map.json");
     if rm.is_file() {
         for e in array_at(&read_json(&rm)?, &["entries"]) {
@@ -1361,7 +1373,8 @@ fn describe(plan: &mut Plan) -> Out<()> {
 }
 
 fn hint(env: &str) -> &'static str {
-    if env == "cloud" { "folder" } else { "plugin" }
+    // a cloud session does not load the marketplace of the plugin way
+    if env == "cloud" || Machine::current().cloud() { "folder" } else { "plugin" }
 }
 
 // ---------------------------------------------------------------- apply
@@ -1711,11 +1724,20 @@ fn do_rollback(target: &Path, stamp: &str, apply: bool, log: &mut Vec<String>) -
     };
     for rel in deepest_first(touched.clone()) {
         let cur = rel_join(target, &rel);
+        let before = rel_join(&backup, &format!("before/{rel}"));
+        if core::is_followed(&cur) && cur.is_file() && before.is_file() {
+            // the link stays; its target gets the content and the mode of before
+            core::check_link(target, &rel)?;
+            copy_any(&cur, &free_path(&rel_join(&backup, &format!("rolled-back/{rel}"))))?;
+            core::write_bytes(&cur, &std::fs::read(&before)?)?;
+            std::fs::set_permissions(&cur, before.metadata()?.permissions())?;
+            continue;
+        }
         if cur.exists() {
             move_into(&cur, &rel_join(&backup, &format!("rolled-back/{rel}")))?;
         }
         if existed.contains(&rel) {
-            copy_any(&rel_join(&backup, &format!("before/{rel}")), &cur)?;
+            copy_any(&before, &cur)?;
         }
     }
     for d in deepest_first(state.strs("created_dirs")) {
@@ -1795,6 +1817,35 @@ fn with_changes(plan: &Plan) -> Vec<String> {
     l
 }
 
+/// What the dry run adds for this machine, one line each: a platform without its binary, a cloud session, and there
+/// the marketplace key that this plan writes, which cloud sessions do not load.
+fn plan_notes(plan: &Plan) -> Vec<String> {
+    let strings = plug::strings_here(&plan.target);
+    let folder = (plan.way == "folder").then_some(plan.target.as_path());
+    let mut out: Vec<String> = plug::missing_note(&plan.bin, folder, &strings).into_iter().collect();
+    if Machine::current().cloud() {
+        out.push(strings.t("setup.cloud_note", &[]));
+        if market_path(Some(&plan.settings_new), MARKET).is_some() {
+            out.push(strings.t("setup.cloud_market", &[]));
+        }
+    }
+    out
+}
+
+/// Project path → SHA-256 of the `bin/` files an apply can write: the folder install's and the new version's.
+fn bin_state(plan: &Plan) -> Out<Vec<(String, Option<String>)>> {
+    let version = format!("{MARKET_REL}/v{v}/{CORE}-v{v}/", v = plan.version);
+    let mut out = Vec::new();
+    for (_, dest) in &plan.bin {
+        let copy = dest.strip_prefix(core::SHARED).map(|n| format!("{version}{n}"));
+        for rel in [Some(dest.clone()), copy].into_iter().flatten() {
+            let sha = core::disk_sha(&plan.target, &rel)?;
+            out.push((rel, sha));
+        }
+    }
+    Ok(out)
+}
+
 fn cmd_plan_apply(args: Given, target: &Path, source: Option<&str>) -> Out<i32> {
     let mut plan = build_plan(args, target, source)?;
     if plan.kind == "current" {
@@ -1813,8 +1864,10 @@ fn cmd_plan_apply(args: Given, target: &Path, source: Option<&str>) -> Out<i32> 
     let clash = !plan.dup.is_empty() && plan.args.way.is_none();
     if !plan.args.apply {
         let path = log_file(plan.args.log.as_deref())?;
-        write_log(&path, &with_changes(&plan))?;
+        let notes = plan_notes(&plan);
+        write_log(&path, &[with_changes(&plan), notes.clone()].concat())?;
         warn(&plan);
+        notes.iter().for_each(|n| out::line(n));
         if clash {
             out::line(&format!(
                 "HAI CACH CAI TRUNG NHAU: apply se tu choi; chon --way plugin hoac --way folder (goi y {})",
@@ -1834,6 +1887,7 @@ fn cmd_plan_apply(args: Given, target: &Path, source: Option<&str>) -> Out<i32> 
         let msg = format!("dia hoac tham so da doi tu luc plan (digest {digest}, --expect {want})");
         return stop(CHANGED, msg);
     }
+    let bin_before = bin_state(&plan)?;
     let stamp = new_stamp(target)?;
     let backup = target.join(BACKUP_REL).join(&stamp);
     std::fs::create_dir_all(&backup)?;
@@ -1869,8 +1923,12 @@ fn cmd_plan_apply(args: Given, target: &Path, source: Option<&str>) -> Out<i32> 
             }
         };
     }
-    write_log(&log_path, &with_changes(&plan))?;
+    let written = bin_state(&plan)?.into_iter().filter(|row| row.1.is_some() && !bin_before.contains(row));
+    let written: Vec<String> = written.map(|(rel, _)| rel).collect();
+    let run_bit = plug::run_bit_note(target, &written, &plug::strings_here(target));
+    write_log(&log_path, &[with_changes(&plan), run_bit.iter().cloned().collect()].concat())?;
     warn(&plan);
+    run_bit.iter().for_each(|l| out::line(l));
     let router = state.data.get("router").map_or("-", |r| if r.is_null() { "-" } else { "q" });
     let log = show(&log_path);
     out::line(&format!("{TOOL}: APPLY OK - {summary} - router {router} - sao luu {stamp} - log {log}"));
@@ -1999,7 +2057,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         "backups" => &BACKUPS,
         "config" => &CONFIG_CMD,
         "-h" | "--help" => {
-            out::line("usage: q setup plan|apply|rollback|backups|config|migrate|plugin <name>|all [options]");
+            out::line("usage: q setup plan|apply|rollback|backups|config|migrate|plugin <name>|all|env|fetch [options]");
             out::line("Cai / nang / tra lai Q Kit trong mot du an (chay thu truoc). Them --help sau tung lenh.");
             return Ok(0);
         }

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Q Kit launcher, copied to bin/q by q-boot: runs the program for this machine. It does nothing else.
+case "$0" in */*) d=${0%/*} ;; *) d=. ;; esac
+case "${OSTYPE:-}" in
+  msys* | cygwin*) f=$d/q.exe ;;
+  *)
+    case "$(uname -sm)" in
+      Linux\ x86_64 | Linux\ amd64) f=$d/linux-x64/q ;;
+      MINGW* | MSYS* | CYGWIN*) f=$d/q.exe ;;
+      *) f= ;;
+    esac
+    ;;
+esac
+if [ -n "$f" ] && [ -x "$f" ]; then exec "$f" "$@"; fi
+if [ "${1:-}" = hook ]; then exit 0; fi
+if [ -z "$f" ]; then
+  echo "[qkit] Q Kit 4.0 runs on Windows x64 and Linux x64 only; keep this machine on Q Kit 3.1.0: https://github.com/mquan1192/ai-skills/blob/main/UPGRADING.md" >&2
+  exit 126
+fi
+printf '[qkit] the Q Kit program is not installed yet; run: sh "%s/boot/q-boot.sh"\n' "$d/.." >&2
+exit 127
