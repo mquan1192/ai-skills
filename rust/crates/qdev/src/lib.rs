@@ -8,6 +8,7 @@ pub mod check;
 pub mod eol_check;
 pub mod evals;
 pub mod frontmatter_check;
+pub mod githooks;
 pub mod layout_check;
 pub mod package;
 pub mod readme_check;
@@ -15,6 +16,7 @@ pub mod refs_check;
 pub mod rename_map_check;
 pub mod repo_lib;
 pub mod rules_check;
+pub mod rules_pack;
 pub mod scan_terms;
 pub mod strings_check;
 pub mod tag_check;
@@ -34,12 +36,14 @@ pub const TABLE: &[(&str, Entry)] = &[
     ("evals smoke-run", evals::smoke_run::main),
     ("evals trigger", evals::trigger_eval::main),
     ("frontmatter-check", frontmatter_check::main),
+    ("githook", githooks::main),
     ("layout-check", layout_check::main),
     ("package", package::main),
     ("readme-check", readme_check::main),
     ("refs-check", refs_check::main),
     ("rename-map-check", rename_map_check::main),
     ("rules-check", rules_check::main),
+    ("rules-pack", rules_pack::main),
     ("scan-terms", scan_terms::main),
     ("strings-check", strings_check::main),
     ("tag-check", tag_check::main),
@@ -57,12 +61,14 @@ pub const COMMANDS: &[(&str, &str)] = &[
     ("evals smoke-run", "evals::smoke_run"),
     ("evals trigger", "evals::trigger_eval"),
     ("frontmatter-check", "frontmatter_check"),
+    ("githook", "githooks"),
     ("layout-check", "layout_check"),
     ("package", "package"),
     ("readme-check", "readme_check"),
     ("refs-check", "refs_check"),
     ("rename-map-check", "rename_map_check"),
     ("rules-check", "rules_check"),
+    ("rules-pack", "rules_pack"),
     ("scan-terms", "scan_terms"),
     ("strings-check", "strings_check"),
     ("tag-check", "tag_check"),
