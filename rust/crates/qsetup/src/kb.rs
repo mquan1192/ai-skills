@@ -19,7 +19,8 @@ const ENGINE: &str = ".qkb/engine";
 /// The command written to `kb.config.json`; the skills read it there.
 const QKB_COMMAND: &str = "q kb";
 /// The user's settings: never removed by this installer.
-const USER_CONFIGS: [&str; 2] = ["kb.config.json", ".qkb/config.json"];
+const INDEX_CONFIG: &str = ".qkb/config.json";
+const USER_CONFIGS: [&str; 2] = ["kb.config.json", INDEX_CONFIG];
 const READ_COMMANDS: [&str; 9] =
     ["status", "query", "search", "read", "explore", "related", "path", "impact", "verify"];
 const MANAGER: &str = ".qkb/local/kb-manager.json";
@@ -162,11 +163,24 @@ fn kb_config(
     Value::Object(data)
 }
 
+/// `page_frontmatter` of a fresh `.qkb/config.json`: the front matter keys that a page of this `type` must have
+/// (`q kb verify` warns). The page templates of q-kb own the list; `review_by` is optional and not here.
+const PAGE_KEYS: [(&str, &[&str]); 4] = [
+    ("decision", &["type", "status", "date", "owner"]),
+    ("document", &["type", "owner", "verified"]),
+    ("module", &["type", "owner", "verified"]),
+    ("topic", &["type", "owner", "verified"]),
+];
+
+/// `.qkb/config.json` of a fresh install. `mixed` as in the engine: `en` would switch off the ranking by Vietnamese
+/// diacritics.
 fn engine_config(project_name: &str) -> Value {
+    let pages: Map<String, Value> = PAGE_KEYS.iter().map(|(kind, keys)| ((*kind).to_owned(), list(keys))).collect();
     obj! {
         "project_name" => project_name, "knowledge_paths" => list(&["kb"]), "source_paths" => list(&["projects"]),
         "project_roots" => list(&["kb", "projects"]), "history_paths" => list(&["**/CHANGELOG.md"]),
-        "issue_id_patterns" => list(&["OPEN-\\d+", "OP-\\d+"]), "languages" => obj! {"kb_content" => "en"},
+        "issue_id_patterns" => list(&["OPEN-\\d+", "OP-\\d+"]), "languages" => obj! {"kb_content" => "mixed"},
+        "page_frontmatter" => Value::Object(pages),
         "usage_log" => obj! {"path" => "", "query_text" => false, "miss_score" => 0},
     }
 }
@@ -175,7 +189,7 @@ fn engine_config(project_name: &str) -> Value {
 fn hooks(folder: bool, guard: bool, router: bool) -> Map<String, Value> {
     let mut out = Map::new();
     let mut add = |event: &str, matcher: Option<&str>, args: &str| {
-        out.insert(event.to_owned(), Value::Array(vec![plug::hook_group(matcher, args)]));
+        out.insert(event.to_owned(), Value::Array(vec![plug::hook_group(event, matcher, args)]));
     };
     if folder {
         add("SessionStart", Some("startup|clear|compact"), "kb-session");
@@ -341,6 +355,12 @@ fn install(
     say(if folder { "kb.install.kind_folder" } else { "kb.install.kind_plugin" }, &[]);
     for (old, new, value) in &v1.moved {
         say("kb.install.v1_key", &[("old", old), ("new", new), ("value", value)]);
+    }
+    // written by an older version: the user's file, so it is only named
+    let index = config::read_json(&target.join(INDEX_CONFIG)).0;
+    let content = index.as_ref().and_then(|c| c.get("languages")).and_then(|l| l.get("kb_content"));
+    if content.and_then(Value::as_str) == Some("en") {
+        say("kb.install.content_en", &[("path", INDEX_CONFIG)]);
     }
     let mut plan = core::plan_install(target, &package, a.flag("adopt"))?;
     plug::keep_configs(&mut plan, &USER_CONFIGS);

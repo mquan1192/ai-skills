@@ -23,6 +23,30 @@
       "sha256": "f86d6b01632bc96e1957f098e8b877df14ad66454d397a8f8b1a3e579f048070",
       "bytes": 2011
     },
+    "boot/SHA256SUMS": {
+      "sha256": "8d707f90c81e675e699712dd897d3f031941a4c128442ffa8f3ed13d03128670",
+      "bytes": 141
+    },
+    "boot/SOURCE": {
+      "sha256": "e12ae45d418cafb73dac222b522c7613e5ffb41f409554334033157d8999c90a",
+      "bytes": 64
+    },
+    "boot/hooks.json": {
+      "sha256": "f4726a171d7f388ed1ddaa45401c8030a3ce301c72912200c77988bbd8428cff",
+      "bytes": 4097
+    },
+    "boot/q": {
+      "sha256": "8adb7ff7c16f10e1c746a6f3c1b1c87d42c0cfe613379ee935cccd6b42797c7a",
+      "bytes": 786
+    },
+    "boot/q-boot.ps1": {
+      "sha256": "ec93caa447ac56c178d1aaeabdb9e78160f495bf024b39e11c01c2d6b4b730e5",
+      "bytes": 11252
+    },
+    "boot/q-boot.sh": {
+      "sha256": "53562400c0a4222deee2d828a52645e0cd49ad7998bf8140c838b41343dc1595",
+      "bytes": 12482
+    },
     "evals/doctor.triggers.json": {
       "sha256": "077af55ec2dfdbcd16724cd88cedd164c274e363be48c68cbba2935e4106358a",
       "bytes": 4395

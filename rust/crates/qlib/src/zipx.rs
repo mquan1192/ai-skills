@@ -4,6 +4,7 @@
 use crate::err::QErr;
 use std::io::{Cursor, Read, Write};
 use std::path::Path;
+use std::sync::Arc;
 
 /// One member to write.
 #[derive(Debug, Clone)]
@@ -23,7 +24,8 @@ pub struct Info {
     pub name: String,
     pub size: u64,
     pub compressed: u64,
-    /// `external_attr >> 16`, when the archive was written with Unix attributes.
+    /// `external_attr >> 16` of the central directory, whatever system the archive says it was made on; `None` when
+    /// it holds no Unix attributes.
     pub mode: Option<u32>,
     pub encrypted: bool,
 }
@@ -32,11 +34,18 @@ impl Info {
     pub fn is_dir(&self) -> bool {
         self.name.ends_with('/')
     }
+
+    /// The member is a symbolic link: its data is the path the link points to.
+    pub fn is_symlink(&self) -> bool {
+        self.mode.is_some_and(|m| m & 0o170_000 == 0o120_000)
+    }
 }
 
 /// An archive open for reading (`zipfile.ZipFile(path)`), read into memory once.
 pub struct Archive {
-    zip: zip::ZipArchive<Cursor<Vec<u8>>>,
+    zip: zip::ZipArchive<Cursor<Arc<[u8]>>>,
+    /// The same bytes: `infos` reads what the crate hides.
+    data: Arc<[u8]>,
 }
 
 impl Archive {
@@ -46,7 +55,10 @@ impl Archive {
 
     /// `ZipFile(io.BytesIO(data))`; not a zip → `File is not a zip file` (`BadZipFile`).
     pub fn from_bytes(data: Vec<u8>) -> Result<Archive, QErr> {
-        zip::ZipArchive::new(Cursor::new(data)).map(|zip| Archive { zip }).map_err(|_| QErr::failed("File is not a zip file"))
+        let data: Arc<[u8]> = data.into();
+        zip::ZipArchive::new(Cursor::new(Arc::clone(&data)))
+            .map(|zip| Archive { zip, data })
+            .map_err(|_| QErr::failed("File is not a zip file"))
     }
 
     /// `namelist()`, in archive order.
@@ -63,7 +75,7 @@ impl Archive {
                 name: f.name().map_err(|e| QErr::failed(e.to_string()))?.into_owned(),
                 size: f.size(),
                 compressed: f.compressed_size(),
-                mode: f.unix_mode(),
+                mode: mode_at(&self.data, f.central_header_start()),
                 encrypted: f.encrypted(),
             });
         }
@@ -81,6 +93,14 @@ impl Archive {
         f.read_to_end(&mut data).map_err(|e| QErr::failed(e.to_string()))?;
         Ok(data)
     }
+}
+
+/// `external_attr >> 16` of the central header at `at`. `unix_mode()` of the crate goes by the "made by" byte, so it
+/// makes up a mode for an archive written on Windows and a link in it reads as a plain file.
+fn mode_at(data: &[u8], at: u64) -> Option<u32> {
+    let head = data.get(usize::try_from(at).ok()?..)?;
+    let bytes = head.strip_prefix(b"PK\x01\x02").and_then(|h| h.get(36..38))?;
+    Some(u32::from(u16::from_le_bytes(bytes.try_into().ok()?))).filter(|m| *m != 0)
 }
 
 /// Member names, in archive order (`namelist()`).
@@ -167,5 +187,21 @@ mod tests {
         assert_eq!(a.infos().unwrap().get(1).and_then(|i| i.mode), Some(0o100_755));
         assert_eq!(a.read("no").unwrap_err().msg, "There is no item named 'no' in the archive");
         assert!(Archive::from_bytes(b"no zip".to_vec()).is_err());
+    }
+
+    /// A zip tool on Windows writes the DOS (0) or NTFS (10) host byte; the link bits stand in the header all the same.
+    #[test]
+    fn a_symlink_is_seen_whatever_the_host_byte_says() {
+        let m = |name: &str, mode| Member { name: name.into(), data: b"../x".into(), deflate: false, mode };
+        let members = [m("a.txt", Some(0o100_644)), m("link", Some(0o120_777)), m("dos.txt", Some(0))];
+        for host in [3u8, 0, 10] {
+            let mut b = to_bytes(&members).unwrap();
+            let heads: Vec<usize> = (0..b.len()).filter(|&i| b[i..].starts_with(b"PK\x01\x02")).collect();
+            assert_eq!(heads.len(), 3);
+            heads.iter().for_each(|h| b[h + 5] = host);
+            let infos = Archive::from_bytes(b).unwrap().infos().unwrap();
+            let got: Vec<_> = infos.iter().map(|i| (i.mode, i.is_symlink())).collect();
+            assert_eq!(got, [(Some(0o100_644), false), (Some(0o120_777), true), (None, false)], "host byte {host}");
+        }
     }
 }

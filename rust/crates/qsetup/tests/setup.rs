@@ -5,7 +5,8 @@ use qlib::hash::sha256_hex;
 use qlib::pyjson::{self, Value};
 use qlib::time::Clock;
 use qlib::{fs as qfs, out, zipx};
-use qsetup::core::{self, InstallError, Package, Src};
+use qsetup::core::{self, InstallError, Owned, Package, Src, plug};
+use qsetup::env::{self, Machine};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -60,15 +61,45 @@ fn manifest(plugin: &Path) {
     put(plugin, "MANIFEST.json", format!("{{\"files\": {{{}}}}}", rows.join(", ")));
 }
 
-/// The `bin/` layout of 03-commands § 5.1 with `exe` as the program of every platform.
+/// The binary in `bin/` of the machine that runs the tests, and one of another machine.
+const OWN: &str = if cfg!(windows) {
+    "q.exe"
+} else if cfg!(target_arch = "aarch64") {
+    "linux-arm64/q"
+} else {
+    "linux-x64/q"
+};
+const OTHER: &str = if cfg!(windows) { "linux-x64/q" } else { "q.exe" };
+const OTHER_TARGET: &str = if cfg!(windows) { "linux-x64" } else { "windows-x64" };
+const OTHER_ASSET: &str = if cfg!(windows) { "q-linux-x64" } else { "q-windows-x64.exe" };
+
+/// `bin/` as the bootstrap makes it: `SHA256SUMS` lists the binary of every platform (`exe`), the folder holds only
+/// the one of this machine.
 fn bin(root: &Path, exe: &[u8]) {
-    let files = ["q", "q.exe", "linux-x64/q", "linux-arm64/q"];
     let mut sums = String::new();
-    for f in files {
-        put(root, &format!("bin/{f}"), exe);
-        sums += &format!("{}  {f}\n", sha256_hex(exe));
+    for (f, data) in [("q", &b"launcher"[..]), ("SOURCE", b"# base\n"), ("q.exe", exe), ("linux-x64/q", exe), (OWN, exe)] {
+        if !sums.contains(&format!("  {f}\n")) {
+            sums += &format!("{}  {f}\n", sha256_hex(data));
+        }
+        if f == OWN || matches!(f, "q" | "SOURCE") {
+            put(root, &format!("bin/{f}"), data);
+        }
     }
     put(root, "bin/SHA256SUMS", sums);
+}
+
+/// The router commands of the plugin, and the one-branch form before them.
+const ROUTER: &str = r#"echo \' ' <#' >/dev/null; f="${CLAUDE_PLUGIN_ROOT}/bin"; case "${OSTYPE:-}" in msys*|cygwin*) f="$f/q.exe" ;; darwin*) exit 0 ;; *) f="$f/linux-x64/q" ;; esac; [ -x "$f" ] || exit 0; exec "$f" hook --plugin q-core #> | Out-Null; $f = "$env:CLAUDE_PLUGIN_ROOT\bin\q.exe"; if (Test-Path -LiteralPath $f) { & $f hook --plugin q-core }; exit 0"#;
+const ROUTER_START: &str = r#"echo \' ' <#' >/dev/null; sh "${CLAUDE_PLUGIN_ROOT}/boot/q-boot.sh" --hook --then hook --plugin q-core; exit 0 #> | Out-Null; $null | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:CLAUDE_PLUGIN_ROOT\boot\q-boot.ps1" -Hook; $f = "$env:CLAUDE_PLUGIN_ROOT\bin\q.exe"; if (Test-Path -LiteralPath $f) { & $f hook --plugin q-core }; exit 0"#;
+const ROUTER_OLD: &str = r#"case "${OSTYPE:-}" in msys*|cygwin*) exec "${CLAUDE_PLUGIN_ROOT}/bin/q.exe" hook --plugin q-core ;; *) exec "${CLAUDE_PLUGIN_ROOT}/bin/linux-x64/q" hook --plugin q-core ;; esac"#;
+
+fn router_hooks(core_dir: &Path, start: &str, other: &str) {
+    let row = |event: &str, command: &str| {
+        format!("\"{event}\": [{{\"hooks\": [{{\"type\": \"command\", \"command\": {}}}]}}]", quoted(command))
+    };
+    let mut l = vec![row("SessionStart", start)];
+    l.extend(["UserPromptSubmit", "PostToolUse", "PostToolUseFailure"].iter().map(|e| row(e, other)));
+    put(core_dir, "hooks/hooks.json", format!("{{\"hooks\": {{{}}}}}", l.join(", ")));
 }
 
 const PLUGINS: [(&str, &[&str]); 5] = [
@@ -97,12 +128,7 @@ fn kit(t: &Tmp, exe: &[u8]) -> PathBuf {
     put(&repo, ".claude-plugin/marketplace.json", format!("{{\"name\": \"qkit\", \"plugins\": [{}]}}", rows.join(", ")));
     let core_dir = repo.join("plugins/q-core");
     bin(&core_dir, exe);
-    let hook = "{\"hooks\": [{\"type\": \"command\", \"command\": \"exec x/bin/q.exe hook --plugin q-core\"}]}";
-    let events: Vec<String> = ["SessionStart", "UserPromptSubmit", "PostToolUse", "PostToolUseFailure"]
-        .iter()
-        .map(|e| format!("\"{e}\": [{hook}]"))
-        .collect();
-    put(&core_dir, "hooks/hooks.json", format!("{{\"hooks\": {{{}}}}}", events.join(", ")));
+    router_hooks(&core_dir, ROUTER_START, ROUTER);
     let kb = repo.join("plugins/q-kb");
     for f in ["engine/references/a.md", "templates/pages/p.md", "templates/kb/k.md"] {
         put(&kb, f, f);
@@ -128,12 +154,22 @@ fn kit(t: &Tmp, exe: &[u8]) -> PathBuf {
     repo
 }
 
-/// Run `q <words…>`: exit code and everything printed. One at a time: `qlib::out` has one buffer per process.
+/// This machine as a local one, also when a cloud session runs the tests.
+fn here() -> Machine {
+    Machine { remote: None, bin_source: None, ..Machine::real() }
+}
+
+/// Run `q <words…>`: exit code and everything printed.
 fn q(words: &[&str]) -> (i32, String) {
+    q_on(here(), words)
+}
+
+/// The same on another machine. One at a time: `qlib::out` has one buffer per process.
+fn q_on(machine: Machine, words: &[&str]) -> (i32, String) {
     static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _one = ONE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let argv: Vec<String> = words.iter().map(|w| (*w).to_owned()).collect();
-    let (o, e, code) = out::capture(|| qsetup::dispatch(&argv));
+    let (o, e, code) = out::capture(|| env::with(machine, || qsetup::dispatch(&argv)));
     (code, e + &o)
 }
 fn setup(cmd: &str, repo: &Path, target: &Path, extra: &[&str]) -> (i32, String) {
@@ -281,7 +317,7 @@ fn fresh_apply_then_rollback_is_byte_for_byte() {
     assert!(s["enabledPlugins"].get("q-lab@qkit").is_none(), "an optional plugin stays off");
     assert_eq!(s["permissions"]["allow"][0], Value::from("Bash(ls)"));
     let v = format!(".claude/qkit/v{V}");
-    assert!(p.join(&v).join(format!("q-core-v{V}/bin/q.exe")).is_file());
+    assert!(p.join(&v).join(format!("q-core-v{V}/bin/{OWN}")).is_file());
     assert!(ok(setup("plan", &repo, &p, &[])).contains("DA CAI"));
     assert!(ok(setup("backups", &repo, &p, &[])).contains("buoc done"));
     assert!(ok(setup("rollback", &repo, &p, &[])).contains("DRYRUN"));
@@ -466,14 +502,13 @@ fn a_failed_selftest_rolls_the_run_back() {
     // the copied q is this test program: `selftest --json` ends with a bad exit code
     let exe = std::fs::read(std::env::current_exe().unwrap()).unwrap();
     let (repo, p) = (kit(&t, b"fake"), project(&t));
-    let own = if cfg!(windows) { "q.exe" } else { "linux-x64/q" }; // one file only: hashing it is slow in a debug build
     let core_dir = repo.join("plugins/q-core");
     let sums = get(&core_dir, "bin/SHA256SUMS").replace(
-        &format!("{}  {own}\n", sha256_hex(b"fake")),
-        &format!("{}  {own}\n", sha256_hex(&exe)),
+        &format!("{}  {OWN}\n", sha256_hex(b"fake")),
+        &format!("{}  {OWN}\n", sha256_hex(&exe)),
     );
     put(&core_dir, "bin/SHA256SUMS", sums);
-    put(&core_dir, &format!("bin/{own}"), &exe);
+    put(&core_dir, &format!("bin/{OWN}"), &exe);
     let start = tree(&p);
     let (code, text) = setup("apply", &repo, &p, &[]);
     assert_eq!(code, 3, "{text}");
@@ -495,7 +530,7 @@ fn refusals_have_their_exit_codes_and_write_nothing() {
     assert_eq!(code("apply", &["--from", "2.4.0"]), 1);
     assert_eq!(code("apply", &["--expect", "0000"]), 3);
     assert_eq!(code("rollback", &["--backup", "../x"]), 1);
-    put(&repo, "plugins/q-core/bin/linux-x64/q", "changed");
+    put(&repo, &format!("plugins/q-core/bin/{OWN}"), "changed");
     let (c, text) = setup("apply", &repo, &p, &[]);
     assert!(c == 1 && text.contains("bin"), "{text}");
     assert_eq!(tree(&p), start);
@@ -541,7 +576,7 @@ fn each_package_installs_twice_and_uninstalls() {
         assert_eq!(tree(&p), start, "{word}: dry run");
         ok(plugin(word, &repo, &p, &with(&["--apply"])));
         let one = tree(&p);
-        assert!(one.contains_key(".claude/qkit/bin/q.exe"), "{word}");
+        assert!(one.contains_key(&format!(".claude/qkit/bin/{OWN}")), "{word}");
         ok(plugin(word, &repo, &p, &with(&["--apply"])));
         assert_eq!(tree(&p), one, "{word}: a second run changes nothing");
         ok(plugin(word, &repo, &p, &["--uninstall", "--apply"]));
@@ -601,9 +636,10 @@ fn shared_bin_stays_while_another_package_uses_it() {
     ok(plugin("kb", &repo, &p, &["--apply"]));
     ok(plugin("design", &repo, &p, &["--apply"]));
     ok(plugin("kb", &repo, &p, &["--uninstall", "--apply"]));
-    assert!(p.join(".claude/qkit/bin/q.exe").is_file());
+    let own = p.join(".claude/qkit/bin").join(OWN);
+    assert!(own.is_file());
     ok(plugin("design", &repo, &p, &["--uninstall", "--apply"]));
-    assert!(!p.join(".claude/qkit/bin/q.exe").exists());
+    assert!(!own.exists());
 }
 
 // ---------------------------------------------------------------- migrate
@@ -655,24 +691,40 @@ fn migrate_drops_redirects_and_undoes_it() {
 
 // ---------------------------------------------------------------- setup all
 
-fn zip_plugin(repo: &Path, bundle: &Path, name: &str, evil: bool) -> String {
+/// A member that must stop the run.
+#[derive(Clone, Copy, PartialEq)]
+enum Evil {
+    Name,
+    Link,
+}
+
+fn zip_plugin(repo: &Path, bundle: &Path, name: &str, evil: Option<Evil>) -> String {
     let (root, stem) = (repo.join("plugins").join(name), format!("{name}-v{V}"));
     let member = |n: String, data: Vec<u8>| zipx::Member { name: n, data, deflate: true, mode: Some(0o644) };
     let mut l: Vec<zipx::Member> = tree(&root)
         .into_keys()
         .map(|rel| member(format!("{stem}/{rel}"), std::fs::read(root.join(&rel)).unwrap()))
         .collect();
-    if evil {
-        l.push(member(format!("{stem}/../../evil"), b"x".to_vec()));
+    match evil {
+        Some(Evil::Name) => l.push(member(format!("{stem}/../../evil"), b"x".to_vec())),
+        Some(Evil::Link) => {
+            l.push(zipx::Member { mode: Some(0o120_777), ..member(format!("{stem}/link"), b"../../evil".to_vec()) });
+        }
+        None => {}
     }
-    let data = zipx::to_bytes(&l).unwrap();
+    let mut data = zipx::to_bytes(&l).unwrap();
+    if evil == Some(Evil::Link) {
+        // as a zip tool on Windows writes it: "made by" DOS, not Unix
+        let heads: Vec<usize> = (0..data.len()).filter(|&i| data[i..].starts_with(b"PK\x01\x02")).collect();
+        heads.iter().for_each(|h| data[h + 5] = 0);
+    }
     std::fs::write(bundle.join(format!("{stem}.zip")), &data).unwrap();
     format!("{}  {stem}.zip\n", sha256_hex(&data))
 }
 
-fn bundle(t: &Tmp, repo: &Path, evil: Option<&str>) -> PathBuf {
+fn bundle(t: &Tmp, repo: &Path, evil: Option<(&str, Evil)>) -> PathBuf {
     let b = t.dir("bundle");
-    let sums: String = PLUGINS.iter().map(|(n, _)| zip_plugin(repo, &b, n, evil == Some(*n))).collect();
+    let sums: String = PLUGINS.iter().map(|(n, _)| zip_plugin(repo, &b, n, evil.filter(|e| e.0 == *n).map(|e| e.1))).collect();
     put(&b, "SHA256SUMS.txt", sums);
     b
 }
@@ -706,7 +758,7 @@ fn portable_bundle_installs_and_removes() {
 fn portable_bundle_stops_on_a_bad_zip() {
     let t = Tmp::new();
     let (repo, p) = (kit(&t, b"fake"), project(&t));
-    let b = bundle(&t, &repo, Some("q-flow"));
+    let b = bundle(&t, &repo, Some(("q-flow", Evil::Name)));
     let (bs, ps) = (b.to_string_lossy().into_owned(), p.to_string_lossy().into_owned());
     let all = |w: &[&str]| q(&[&["setup", "all", "--bundle", &bs, "--target", &ps, "--apply"], w].concat());
     let start = tree(&p);
@@ -717,4 +769,988 @@ fn portable_bundle_stops_on_a_bad_zip() {
     assert!(code == 2 && text.contains("SHA-256 of q-kb"), "{text}");
     assert_eq!(tree(&p), start);
     assert!(!b.join("plugins").exists() && !t.0.join("evil").exists());
+}
+
+#[test]
+fn portable_bundle_stops_on_a_symlink() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    let b = bundle(&t, &repo, Some(("q-kb", Evil::Link)));
+    let start = tree(&p);
+    let (bs, ps) = (b.to_string_lossy(), p.to_string_lossy());
+    let (code, text) = q(&["setup", "all", "--bundle", &bs, "--target", &ps, "--apply"]);
+    assert!(code == 2 && text.contains("symbolic link in q-kb"), "{text}");
+    assert_eq!(tree(&p), start);
+    assert!(!b.join("plugins").exists());
+}
+
+// ---------------------------------------------------------------- one binary per machine
+
+fn note() -> String {
+    format!("q setup fetch --target {OTHER_TARGET}")
+}
+
+#[test]
+fn a_bin_with_only_this_machines_binary_installs_and_says_so() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    let core_dir = repo.join("plugins/q-core");
+    for way in ["plugin", "folder"] {
+        let text = ok(setup("plan", &repo, &p, &["--way", way]));
+        assert_eq!(text.matches(&note()).count(), 1, "{way}: {text}");
+        assert!(text.lines().last().unwrap().contains("PLAN OK"), "{text}");
+    }
+    let text = ok(plugin("kb", &repo, &p, &[]));
+    assert_eq!(text.matches(&note()).count(), 1, "{text}");
+    let text = ok(plugin("kb", &repo, &p, &["--apply"]));
+    assert!(!text.contains("q setup fetch"), "only the dry run says it: {text}");
+    assert!(p.join(".claude/qkit/bin").join(OWN).is_file() && !p.join(".claude/qkit/bin").join(OTHER).exists());
+    // complete: not a word
+    put(&core_dir, &format!("bin/{OTHER}"), b"fake");
+    for text in [ok(setup("plan", &repo, &p, &[])), ok(plugin("design", &repo, &p, &[]))] {
+        assert!(!text.contains("q setup fetch"), "{text}");
+    }
+    // present and wrong, or this machine's own one missing: refused as before
+    put(&core_dir, &format!("bin/{OTHER}"), b"changed");
+    let (code, text) = setup("plan", &repo, &p, &[]);
+    assert!(code == 1 && text.contains(OTHER), "{text}");
+    std::fs::remove_file(core_dir.join("bin").join(OTHER)).unwrap();
+    std::fs::remove_file(core_dir.join("bin").join(OWN)).unwrap();
+    let (code, text) = setup("plan", &repo, &p, &[]);
+    assert!(code == 1 && text.contains(OWN), "{text}");
+    // a file that is not a binary is always needed
+    bin(&core_dir, b"fake");
+    std::fs::remove_file(core_dir.join("bin/SOURCE")).unwrap();
+    assert_eq!(setup("plan", &repo, &p, &[]).0, 1);
+}
+
+/// The project got both binaries once; an update from a kit with one of them must not take the other one away.
+#[test]
+fn a_second_install_keeps_the_binary_of_the_other_machine() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    let core_dir = repo.join("plugins/q-core");
+    let theirs = p.join(".claude/qkit/bin").join(OTHER);
+    put(&core_dir, &format!("bin/{OTHER}"), b"fake");
+    ok(plugin("kb", &repo, &p, &["--apply"]));
+    std::fs::remove_file(core_dir.join("bin").join(OTHER)).unwrap();
+    let before = tree(&p);
+    let text = ok(plugin("kb", &repo, &p, &["--apply"]));
+    assert!(theirs.is_file(), "{text}");
+    assert_eq!(tree(&p), before);
+    assert!(!ok(plugin("kb", &repo, &p, &[])).contains("q setup fetch"), "the project has it");
+    // a new version: the old binary does not match its SHA256SUMS any more
+    bin(&core_dir, b"newer");
+    ok(plugin("kb", &repo, &p, &["--apply"]));
+    assert!(!theirs.exists());
+    ok(plugin("kb", &repo, &p, &["--uninstall", "--apply"]));
+    assert!(!p.join(".claude/qkit").exists());
+}
+
+#[test]
+fn the_plan_names_the_cloud_only_in_the_cloud() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    put(&repo, &format!("plugins/q-core/bin/{OTHER}"), b"fake");
+    let (r, d) = (repo.to_string_lossy(), p.to_string_lossy());
+    let plan = |remote: Option<&str>| {
+        let m = Machine { remote: remote.map(str::to_owned), ..here() };
+        ok(q_on(m, &["setup", "plan", "--target", &d, "--source", &r]))
+    };
+    assert_eq!(plan(None).lines().count(), plan(Some("1")).lines().count());
+    let text = plan(Some("true"));
+    assert_eq!(text.lines().count(), plan(None).lines().count() + 2, "{text}");
+    assert!(text.contains("commit") && !plan(None).contains("commit"), "{text}");
+    // a cloud session does not load the marketplace that this plan writes: say so, never advise it
+    assert!(text.contains("--way folder") && !plan(None).contains("--way folder"), "{text}");
+    assert!(!text.contains("extraKnownMarketplaces"), "{text}");
+    assert!(text.lines().last().unwrap().contains("PLAN OK"), "{text}");
+    // what is written stays the same
+    let m = Machine { remote: Some("true".into()), ..here() };
+    ok(q_on(m, &["setup", "apply", "--target", &d, "--source", &r]));
+    let s = json(&p, ".claude/settings.json");
+    assert!(s["extraKnownMarketplaces"].get("qkit").is_some() && s["enabledPlugins"]["q-kb@qkit"] == Value::Bool(true));
+}
+
+/// Both ways in one project: the way to keep is the one that works on this machine.
+#[test]
+fn the_hint_for_two_installs_fits_the_machine() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    with_3x(&p, "3.1.0");
+    ok(plugin("kb", &repo, &p, &["--apply"]));
+    let (r, d) = (repo.to_string_lossy(), p.to_string_lossy());
+    let plan = |remote: Option<&str>| {
+        let m = Machine { remote: remote.map(str::to_owned), ..here() };
+        ok(q_on(m, &["setup", "plan", "--target", &d, "--source", &r]))
+    };
+    assert!(plan(None).contains("(goi y plugin)"), "{}", plan(None));
+    assert!(plan(Some("true")).contains("(goi y folder)"), "{}", plan(Some("true")));
+}
+
+#[test]
+fn both_forms_of_the_router_command_are_a_router() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    let core_dir = repo.join("plugins/q-core");
+    let code = |start: &str, other: &str| {
+        router_hooks(&core_dir, start, other);
+        setup("plan", &repo, &p, &[]).0
+    };
+    assert_eq!(code(ROUTER_START, ROUTER), 0);
+    assert_eq!(code(ROUTER_OLD, ROUTER_OLD), 0);
+    assert_eq!(code(ROUTER_START, "bash run-hook.sh auto.py hook --plugin q-core"), 1);
+    assert_eq!(code(ROUTER_START, "echo hook --plugin q-core"), 1);
+}
+
+/// Folders named by UUID, as Claude Code lays out the plugins of a claude.ai account.
+#[test]
+fn synced_plugins_are_found_by_name() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    let account = t.dir("synced/account");
+    let folders = [("q-core", "0b1c"), ("q-kb", "9f2e"), ("q-flow", "3d4a"), ("q-design", "77aa")];
+    for (name, id) in folders {
+        qfs::copy_tree(&repo.join("plugins").join(name), &account.join(id), false).unwrap();
+    }
+    // an older copy of the same plugin sorts first and is not taken
+    put(&account, "0000/.claude-plugin/plugin.json", "{\"name\": \"q-kb\", \"version\": \"3.1.0\"}");
+    put(&account, "0001/note.txt", "no plugin");
+    let m = Machine { exe: Some(account.join("0b1c/bin").join(OWN)), ..here() };
+    let d = p.to_string_lossy();
+    for word in ["kb", "flow", "design"] {
+        ok(q_on(m.clone(), &["setup", "plugin", word, "--target", &d, "--apply"]));
+    }
+    assert!(p.join(".claude/skills/design-web/SKILL.md").is_file() && p.join(".qkb").is_dir());
+    std::fs::remove_dir_all(account.join("3d4a")).unwrap();
+    let (code, text) = q_on(m, &["setup", "plugin", "flow", "--target", &d]);
+    assert!(code == 1 && text.contains("q-flow"), "{text}");
+}
+
+// ---------------------------------------------------------------- the hook command
+
+const OLD_FORM: &str = r#"case "${OSTYPE:-}" in msys*|cygwin*) exec "$CLAUDE_PROJECT_DIR/.claude/qkit/bin/q.exe" hook ARGS ;; *) exec "$CLAUDE_PROJECT_DIR/.claude/qkit/bin/linux-x64/q" hook ARGS ;; esac"#;
+
+fn quoted(s: &str) -> String {
+    pyjson::dumps(&Value::from(s), pyjson::Opts::utf8())
+}
+
+/// The plugin's hook file and a folder install run the program with the same words; only the place of `bin/` differs.
+#[test]
+fn the_plugin_hook_file_and_a_folder_install_use_one_command() {
+    if cfg!(all(target_os = "linux", target_arch = "aarch64")) {
+        return;
+    }
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../plugins/q-core/boot/hooks.json");
+    let text = std::fs::read_to_string(&file).unwrap();
+    let hooks = pyjson::loads(&text).unwrap();
+    let command = |event: &str| hooks["hooks"][event][0]["hooks"][0]["command"].as_str().unwrap().to_owned();
+    let in_project = |c: String| {
+        c.replace("${CLAUDE_PLUGIN_ROOT}/bin", "${CLAUDE_PROJECT_DIR}/.claude/qkit/bin")
+            .replace("$env:CLAUDE_PLUGIN_ROOT\\bin\\q.exe", "$env:CLAUDE_PROJECT_DIR\\.claude\\qkit\\bin\\q.exe")
+    };
+    for event in ["UserPromptSubmit", "PostToolUse", "PostToolUseFailure"] {
+        assert_eq!(in_project(command(event)), plug::hook_command("--plugin q-core"), "{event}");
+    }
+    assert_eq!(in_project(command("SubagentStop")), plug::hook_command("flow-agentlog"));
+    assert_eq!(command("UserPromptSubmit"), ROUTER);
+    assert_eq!(command("SessionStart"), ROUTER_START);
+}
+
+#[test]
+fn hook_command_text_and_identity() {
+    if !cfg!(all(target_os = "linux", target_arch = "aarch64")) {
+        assert_eq!(
+            plug::hook_command("kb-guard pre"),
+            r#"echo \' ' <#' >/dev/null; f="${CLAUDE_PROJECT_DIR}/.claude/qkit/bin"; case "${OSTYPE:-}" in msys*|cygwin*) f="$f/q.exe" ;; darwin*) exit 0 ;; *) f="$f/linux-x64/q" ;; esac; [ -x "$f" ] || exit 0; exec "$f" hook kb-guard pre #> | Out-Null; $f = "$env:CLAUDE_PROJECT_DIR\.claude\qkit\bin\q.exe"; if (Test-Path -LiteralPath $f) { & $f hook kb-guard pre }; exit 0"#
+        );
+        assert_eq!(
+            plug::hook_command("--plugin q-core"),
+            r#"echo \' ' <#' >/dev/null; f="${CLAUDE_PROJECT_DIR}/.claude/qkit/bin"; case "${OSTYPE:-}" in msys*|cygwin*) f="$f/q.exe" ;; darwin*) exit 0 ;; *) f="$f/linux-x64/q" ;; esac; [ -x "$f" ] || exit 0; exec "$f" hook --plugin q-core #> | Out-Null; $f = "$env:CLAUDE_PROJECT_DIR\.claude\qkit\bin\q.exe"; if (Test-Path -LiteralPath $f) { & $f hook --plugin q-core }; exit 0"#
+        );
+    }
+    let owned = [
+        Owned { script: "kb_guard.py", hook: Some("kb-guard") },
+        Owned { script: "kb_route.py", hook: Some("kb-route") },
+        Owned { script: "flow_context.py", hook: Some("flow-context") },
+    ];
+    let rows = [("kb-guard pre", "kb_guard.py", "pre"), ("kb-route", "kb_route.py", ""), ("flow-context", "flow_context.py", "")];
+    for (args, script, arg) in rows {
+        for command in [plug::hook_command(args), OLD_FORM.replace("ARGS", args)] {
+            let entry = pyjson::loads(&format!("{{\"command\": {}}}", quoted(&command))).unwrap();
+            let key = core::entry_key("E", None, &entry, &owned);
+            assert_eq!(key, format!("E||{script}|{arg}"), "{command}");
+        }
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn the_sh_part_of_the_hook_command_runs() {
+    use std::os::unix::fs::PermissionsExt;
+    let t = Tmp::new();
+    let p = t.dir("my project"); // with a space
+    let run = |os: Option<&str>| {
+        let o = qlib::proc::Opts {
+            env: vec![
+                ("CLAUDE_PROJECT_DIR".into(), Some(p.to_string_lossy().into_owned())),
+                ("OSTYPE".into(), os.map(str::to_owned)),
+            ],
+            stdin: Some("{\"prompt\": \"tiếng Việt\"}".into()),
+            ..Default::default()
+        };
+        let r = qlib::proc::run(Path::new("/bin/sh"), &["-c", &plug::hook_command("kb-guard pre")], &o).unwrap();
+        (r.code, String::from_utf8(r.stdout).unwrap(), String::from_utf8(r.stderr).unwrap())
+    };
+    let nothing = (Some(0), String::new(), String::new());
+    assert_eq!(run(None), nothing, "no binary");
+    for f in [OWN, "q.exe"] {
+        let rel = format!(".claude/qkit/bin/{f}");
+        put(&p, &rel, format!("#!/bin/sh\necho \"{f} $*\"\ncat\nexit 7\n"));
+        std::fs::set_permissions(p.join(&rel), std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let said = |f: &str| (Some(7), format!("{f} hook kb-guard pre\n{{\"prompt\": \"tiếng Việt\"}}"), String::new());
+    assert_eq!(run(None), said(OWN));
+    assert_eq!(run(Some("linux-gnu")), said(OWN));
+    assert_eq!(run(Some("msys")), said("q.exe"));
+    assert_eq!(run(Some("darwin20")), nothing);
+}
+
+// ---------------------------------------------------------------- env and fetch
+
+/// A plugin folder with a `bin/`; the machine whose `q` runs in it.
+fn plugin_bin(t: &Tmp) -> (PathBuf, Machine) {
+    let root = t.dir("q-core");
+    bin(&root, b"exe");
+    let exe = Some(root.join("bin").join(OWN));
+    (root, Machine { exe, ..here() })
+}
+
+#[test]
+fn env_json_for_every_kind_of_machine() {
+    let t = Tmp::new();
+    let (root, m) = plugin_bin(&t);
+    let on = |os: &str, arch: &str, remote: Option<&str>| {
+        let m = Machine { os: os.into(), arch: arch.into(), remote: remote.map(str::to_owned), ..m.clone() };
+        pyjson::loads(&ok(q_on(m, &["setup", "env", "--json"]))).unwrap()
+    };
+    let v = on("linux", "x86_64", Some("true"));
+    let keys: Vec<&String> = v.as_object().unwrap().keys().collect();
+    assert_eq!(keys, ["os", "arch", "target", "host", "install", "bin", "bin_current", "binaries"]);
+    assert_eq!((v["arch"].as_str(), v["host"].as_str(), v["install"].as_str()), (Some("x64"), Some("cloud"), Some("plugin")));
+    assert_eq!(v["bin"].as_str().unwrap(), root.join("bin").to_string_lossy());
+    assert_eq!(v["bin_current"], Value::Null, "no boot/");
+    for (os, arch, target) in [
+        ("linux", "x86_64", Some("linux-x64")),
+        ("windows", "x86_64", Some("windows-x64")),
+        ("windows", "aarch64", Some("windows-x64")),
+        ("linux", "aarch64", None),
+        ("macos", "aarch64", None),
+    ] {
+        let v = on(os, arch, None);
+        assert_eq!((v["target"].as_str(), v["host"].as_str()), (target, Some("local")), "{os} {arch}");
+    }
+    let row = |path: &str| {
+        let v = on("linux", "x86_64", None);
+        let l = v["binaries"].as_array().unwrap();
+        pyjson::dumps(l.iter().find(|b| b["path"].as_str() == Some(path)).unwrap(), pyjson::Opts::utf8())
+    };
+    let want = |rest: &str| format!("{{\"path\": \"{OTHER}\", \"target\": \"{OTHER_TARGET}\", {rest}}}");
+    assert!(row(OWN).ends_with("\"listed\": true, \"present\": true, \"match\": true}"));
+    assert_eq!(row(OTHER), want("\"listed\": true, \"present\": false, \"match\": null"));
+    put(&root, &format!("bin/{OTHER}"), "other");
+    assert_eq!(row(OTHER), want("\"listed\": true, \"present\": true, \"match\": false"));
+    // no bin/ at all, and the bin/ of a project
+    let lost = Machine { exe: Some(t.0.join("else/q")), ..m.clone() };
+    let v = pyjson::loads(&ok(q_on(lost.clone(), &["setup", "env", "--json"]))).unwrap();
+    assert_eq!((&v["install"], &v["bin"], v["binaries"].as_array().unwrap().len()), (&Value::Null, &Value::Null, 0));
+    ok(q_on(lost, &["setup", "env"]));
+    let project = t.dir("project/.claude/qkit");
+    bin(&project, b"exe");
+    let inside = Machine { exe: Some(project.join("bin").join(OWN)), ..m };
+    let v = pyjson::loads(&ok(q_on(inside, &["setup", "env", "--json"]))).unwrap();
+    assert_eq!(v["install"].as_str(), Some("folder"));
+}
+
+#[test]
+fn env_text_and_a_bin_older_than_boot() {
+    let t = Tmp::new();
+    let (root, m) = plugin_bin(&t);
+    let text = || ok(q_on(m.clone(), &["setup", "env"]));
+    let current = || pyjson::loads(&ok(q_on(m.clone(), &["setup", "env", "--json"]))).unwrap()["bin_current"].clone();
+    let plain = text();
+    assert!(plain.contains(OWN) && plain.contains("q setup fetch") && !plain.contains("boot/"), "{plain}");
+    put(&root, "boot/SHA256SUMS", get(&root, "bin/SHA256SUMS"));
+    assert_eq!((current(), text()), (Value::Bool(true), plain.clone()));
+    put(&root, "boot/SHA256SUMS", "newer\n");
+    assert_eq!(current(), Value::Bool(false));
+    assert_eq!(text().lines().count(), plain.lines().count() + 1);
+    assert_eq!(q_on(m.clone(), &["setup", "env", "--nope"]).0, 2);
+}
+
+/// Names of the files in `bin/`, the temporary ones too.
+fn bin_names(root: &Path) -> Vec<String> {
+    tree(&root.join("bin")).into_keys().collect()
+}
+
+#[test]
+fn fetch_from_a_folder() {
+    let t = Tmp::new();
+    let (root, m) = plugin_bin(&t);
+    let from = t.dir("release");
+    let f = from.to_string_lossy();
+    let fetch = |m: &Machine, w: &[&str]| q_on(m.clone(), &[&["setup", "fetch"], w].concat());
+    let start = bin_names(&root);
+    let dest = root.join("bin").join(OTHER);
+    // nothing to get it from; a folder without the file; the wrong bytes
+    assert_eq!(fetch(&m, &[]).0, 1, "SOURCE has only a comment");
+    assert_eq!(fetch(&m, &["--from", &f]).0, 1);
+    put(&from, OTHER_ASSET, "wrong");
+    let (code, text) = fetch(&m, &["--from", &f]);
+    assert!(code == 1 && text.contains("SHA-256"), "{text}");
+    assert_eq!(bin_names(&root), start);
+    assert!(OTHER == "q.exe" || !dest.parent().unwrap().exists(), "an empty folder is left");
+    // the good bytes, from QKIT_BIN_SOURCE
+    put(&from, OTHER_ASSET, "exe");
+    let env = Machine { bin_source: Some(f.to_string()), ..m.clone() };
+    ok(fetch(&env, &[]));
+    assert_eq!(std::fs::read(&dest).unwrap(), b"exe");
+    assert_eq!(bin_names(&root).len(), start.len() + 1, "no temporary file is left");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(dest.metadata().unwrap().permissions().mode() & 0o777, 0o755);
+    }
+    // there already: no source is needed, nothing is replaced
+    let time = dest.metadata().unwrap().modified().unwrap();
+    for w in [&[][..], &["--target", OTHER_TARGET], &["--target", "all"]] {
+        ok(fetch(&m, w));
+    }
+    assert_eq!(dest.metadata().unwrap().modified().unwrap(), time);
+    // a damaged file is replaced by good bytes only
+    std::fs::write(&dest, "damaged").unwrap();
+    put(&from, OTHER_ASSET, "wrong");
+    assert_eq!(fetch(&m, &["--from", &f]).0, 1);
+    assert_eq!(std::fs::read(&dest).unwrap(), b"damaged", "a mismatch keeps what was there");
+    put(&from, OTHER_ASSET, "exe");
+    put(&root, "bin/SOURCE", format!("# comment\n\n{f}\n"));
+    ok(fetch(&m, &[]));
+    assert_eq!(std::fs::read(&dest).unwrap(), b"exe");
+    // bad use
+    for w in [&["--target", "macos"][..], &["--from", ""], &["--from"], &["word"]] {
+        assert_eq!(fetch(&m, w).0, 2, "{w:?}");
+    }
+    let lost = Machine { exe: Some(t.0.join("else/q")), ..m.clone() };
+    assert_eq!(fetch(&lost, &[]).0, 1, "no bin/");
+}
+
+#[test]
+fn fetch_of_an_unpublished_binary() {
+    let t = Tmp::new();
+    let (root, m) = plugin_bin(&t);
+    let sums = get(&root, "bin/SHA256SUMS");
+    let kept: String = sums.lines().filter(|l| !l.ends_with(&format!("  {OTHER}"))).map(|l| format!("{l}\n")).collect();
+    put(&root, "bin/SHA256SUMS", kept);
+    let from = t.dir("release");
+    put(&from, OTHER_ASSET, "exe");
+    let (code, text) = q_on(m, &["setup", "fetch", "--from", &from.to_string_lossy()]);
+    assert!(code == 1 && text.contains(OTHER_TARGET), "{text}");
+    assert!(!root.join("bin").join(OTHER).exists());
+}
+
+/// A download from this machine itself; needs the `curl` or `wget` that the command needs.
+#[test]
+fn fetch_from_a_url() {
+    use std::io::{Read, Write};
+    if ["curl", "wget"].iter().all(|n| qlib::proc::which(n).is_none()) {
+        return;
+    }
+    let t = Tmp::new();
+    let (root, m) = plugin_bin(&t);
+    let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/v1/", server.local_addr().unwrap());
+    let served = std::thread::spawn(move || {
+        let (mut s, _) = server.accept().unwrap();
+        let mut head = Vec::new();
+        let mut byte = [0u8; 1];
+        while !head.ends_with(b"\r\n\r\n") && s.read(&mut byte).unwrap() == 1 {
+            head.push(byte[0]);
+        }
+        s.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\nConnection: close\r\n\r\nexe").unwrap();
+        String::from_utf8(head).unwrap()
+    });
+    ok(q_on(m.clone(), &["setup", "fetch", "--from", &url]));
+    assert_eq!(std::fs::read(root.join("bin").join(OTHER)).unwrap(), b"exe");
+    assert!(served.join().unwrap().starts_with(&format!("GET /v1/{OTHER_ASSET} ")));
+    // the server is gone: the message names the way out for this host
+    std::fs::remove_file(root.join("bin").join(OTHER)).unwrap();
+    let names = bin_names(&root);
+    let fail = |remote: Option<&str>| {
+        let m = Machine { remote: remote.map(str::to_owned), ..m.clone() };
+        let (code, text) = q_on(m, &["setup", "fetch", "--from", &url]);
+        assert_eq!(code, 1, "{text}");
+        text
+    };
+    assert!(fail(Some("true")).contains("release-assets.githubusercontent.com"));
+    assert!(fail(None).contains("--from"));
+    assert_eq!(bin_names(&root), names);
+}
+
+#[test]
+fn every_core_message_has_its_three_languages() {
+    let l = ["en", "vi", "ja"].map(|c| qlib::i18n::Strings::new(vec![core::strings_folder()], c));
+    let table = pyjson::loads(include_str!("../src/data/core-i18n/en.json")).unwrap();
+    let fields = |s: &str| {
+        let mut f: Vec<String> = s.split('{').skip(1).filter_map(|x| x.split('}').next()).map(str::to_owned).collect();
+        f.sort();
+        f
+    };
+    for key in table.as_object().unwrap().keys() {
+        for s in &l {
+            let (text, code) = s.lookup(key);
+            assert_eq!(code.as_ref(), Some(&s.language), "{key}");
+            assert_eq!(fields(&text), fields(&l[0].lookup(key).0), "{key} {}", s.language);
+        }
+    }
+}
+
+// ---------------------------------------------------------------- KB-E4, PL-E02
+
+/// `mixed` keeps the ranking by Vietnamese diacritics; the languages of the pages in kb.config.json are another key.
+#[test]
+fn a_fresh_kb_index_config_is_mixed_and_an_existing_one_is_kept() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    ok(plugin("kb", &repo, &p, &["--apply"]));
+    let kb = |f: &str| json(&p, f)["languages"]["kb_content"].clone();
+    assert_eq!((kb(".qkb/config.json"), kb("kb.config.json")), (Value::from("mixed"), Value::from("en")));
+    // written by an older version, and edited
+    let old = get(&p, ".qkb/config.json").replace("\"mixed\"", "\"en\"");
+    put(&p, ".qkb/config.json", &old);
+    for _ in 0..2 {
+        ok(plugin("kb", &repo, &p, &["--apply"]));
+        assert_eq!(get(&p, ".qkb/config.json"), old, "an upgrade leaves the file as it is");
+    }
+}
+
+#[test]
+fn a_pre_tool_use_hook_that_cannot_start_does_not_block() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    let hooks_of = |event: &str| -> Vec<Value> {
+        let s = json(&p, ".claude/settings.json");
+        let groups = s["hooks"][event].as_array().cloned().unwrap_or_default();
+        groups.iter().flat_map(|g| g["hooks"].as_array().unwrap().clone()).collect()
+    };
+    let install = |word: &str, more: &[&str]| ok(plugin(word, &repo, &p, &[&["--language", "en"], more].concat()));
+    install("kb", &["--guard", "--apply"]);
+    install("flow", &["--folder", "--turnlog", "--apply"]);
+    let guards = hooks_of("PreToolUse");
+    assert_eq!(guards.len(), 2);
+    assert!(guards.iter().all(|h| h["onFailure"].as_str() == Some("continue") && h["timeout"].as_i64() == Some(10)));
+    for event in ["SessionStart", "UserPromptSubmit", "PostToolUse", "Stop"] {
+        let l = hooks_of(event);
+        assert!(!l.is_empty() && l.iter().all(|h| h.get("onFailure").is_none()), "{event}");
+    }
+    // the same project as the version before wrote it: old command, no onFailure, both in settings and record
+    for (word, state, args) in [("kb", ".qkb", "kb-guard pre"), ("flow", ".workflow", "flow-clearguard")] {
+        let new = guards.iter().find(|h| h["command"].as_str().unwrap().contains(args)).unwrap();
+        let mut old = new.clone();
+        old.as_object_mut().unwrap().shift_remove("onFailure");
+        old["command"] = Value::from(OLD_FORM.replace("ARGS", args));
+        let mut s = json(&p, ".claude/settings.json");
+        for g in s["hooks"]["PreToolUse"].as_array_mut().unwrap() {
+            g["hooks"].as_array_mut().unwrap().iter_mut().filter(|h| *h == new).for_each(|h| *h = old.clone());
+        }
+        put(&p, ".claude/settings.json", plug::dump(&s));
+        let rec = format!("{state}/install-record.json");
+        let text = get(&p, &rec);
+        assert!(text.contains(&core::sha256_json(new)));
+        put(&p, &rec, text.replace(&core::sha256_json(new), &core::sha256_json(&old)));
+        let extra: &[&str] = if word == "flow" { &["--folder"] } else { &[] };
+        let text = install(word, extra);
+        let lines: Vec<&str> = text.lines().filter(|l| l.contains("PreToolUse")).collect();
+        assert!(lines.len() == 1 && lines[0].contains("replace with the new version"), "{word}: {text}");
+        install(word, &[extra, &["--apply"]].concat());
+        assert!(hooks_of("PreToolUse").contains(new) && hooks_of("PreToolUse").len() == 2, "{word}");
+        assert!(!install(word, extra).contains("PreToolUse"), "{word}: a second run changes nothing");
+    }
+}
+
+// ---------------------------------------------------------------- fetch: not found, run bit, record
+
+/// The source answers, but has no such file: no advice about the network.
+#[test]
+fn fetch_of_a_file_the_source_does_not_have() {
+    use std::io::{Read, Write};
+    let curl = qlib::proc::which("curl").is_some();
+    if !curl && qlib::proc::which("wget").is_none() {
+        return;
+    }
+    let t = Tmp::new();
+    let (root, m) = plugin_bin(&t);
+    let names = bin_names(&root);
+    for (status, gone) in [("404 Not Found", curl), ("403 Forbidden", false)] {
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/v1", server.local_addr().unwrap());
+        let served = std::thread::spawn(move || {
+            let (mut s, _) = server.accept().unwrap();
+            let mut head = Vec::new();
+            let mut byte = [0u8; 1];
+            while !head.ends_with(b"\r\n\r\n") && s.read(&mut byte).unwrap() == 1 {
+                head.push(byte[0]);
+            }
+            write!(s, "HTTP/1.1 {status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
+        });
+        let cloud = Machine { remote: Some("true".into()), ..m.clone() };
+        let (code, text) = q_on(cloud, &["setup", "fetch", "--from", &url]);
+        served.join().unwrap();
+        assert!(code == 1 && text.contains(OTHER_ASSET), "{text}");
+        assert_eq!(text.contains("HTTP 404"), gone, "{status}: {text}");
+        if curl {
+            assert_eq!(text.contains("release-assets.githubusercontent.com"), !gone, "{status}: {text}");
+        }
+        assert_eq!(bin_names(&root), names);
+    }
+}
+
+const RUN_BIT: &str = "git update-index --chmod=+x";
+
+/// One line, only on Windows, only in a git work tree, only when a file that needs the bit was written.
+#[test]
+fn an_install_from_windows_names_the_run_bit() {
+    let t = Tmp::new();
+    let repo = kit(&t, b"fake");
+    for f in ["q.exe", "linux-x64/q"] {
+        put(&repo, &format!("plugins/q-core/bin/{f}"), b"fake");
+    }
+    let r = repo.to_string_lossy().into_owned();
+    let on = |os: &str, p: &Path, w: &[&str]| {
+        let m = Machine { os: os.into(), arch: "x86_64".into(), ..here() };
+        let d = p.to_string_lossy();
+        ok(q_on(m, &[w, &["--target", &d, "--source", &r]].concat()))
+    };
+    let times = |text: &str| text.lines().filter(|l| l.contains(RUN_BIT)).count();
+    let kb = ["setup", "plugin", "kb", "--apply"];
+    let make = |name: &str, git: bool| {
+        let p = t.dir(name);
+        if git {
+            put(&p, ".git/HEAD", "ref: refs/heads/x\n");
+        }
+        p
+    };
+    let p = make("kb", true);
+    assert_eq!(times(&on("windows", &p, &kb[..3])), 0, "a dry run writes nothing");
+    let text = on("windows", &p, &kb);
+    assert_eq!(times(&text), 1, "{text}");
+    let line = text.lines().find(|l| l.contains(RUN_BIT)).unwrap();
+    assert!(line.ends_with("--chmod=+x .claude/qkit/bin/q .claude/qkit/bin/linux-x64/q"), "{line}");
+    assert!(!text.lines().last().unwrap().contains(RUN_BIT), "{text}");
+    assert_eq!(times(&on("windows", &p, &kb)), 0, "nothing new was written");
+    assert_eq!(times(&on("windows", &make("no-git", false), &kb)), 0);
+    assert_eq!(times(&on("linux", &make("linux", true), &kb)), 0);
+    for (way, at) in [("folder", ".claude/qkit/bin/linux-x64/q".to_owned()), ("plugin", format!("q-core-v{V}/bin/linux-x64/q"))] {
+        let p = make(way, true);
+        let w = ["setup", "apply", "--way", way];
+        let text = on("windows", &p, &w);
+        assert!(times(&text) == 1 && text.contains(&at), "{way}: {text}");
+        assert_eq!(times(&on("windows", &p, &w)), 0, "{way}: a second run");
+        assert_eq!(times(&on("windows", &make(&format!("{way}-no-git"), false), &w)), 0, "{way}");
+    }
+}
+
+/// `q setup fetch` of a folder install puts the other binary beside the recorded ones; it belongs to the install.
+#[test]
+fn a_binary_fetched_into_the_project_leaves_with_the_install() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    let theirs = p.join(".claude/qkit/bin").join(OTHER);
+    let from = t.dir("release");
+    put(&from, OTHER_ASSET, "fake");
+    let m = Machine { exe: Some(p.join(".claude/qkit/bin").join(OWN)), ..here() };
+    let fetch = || ok(q_on(m.clone(), &["setup", "fetch", "--from", &from.to_string_lossy()]));
+    ok(plugin("kb", &repo, &p, &["--apply"]));
+    ok(plugin("design", &repo, &p, &["--apply"]));
+    fetch();
+    assert!(theirs.is_file());
+    ok(plugin("kb", &repo, &p, &["--uninstall", "--apply"]));
+    assert!(theirs.is_file(), "q-design still uses it");
+    let before = tree(&p);
+    ok(plugin("design", &repo, &p, &["--uninstall", "--apply"]));
+    assert!(!p.join(".claude/qkit").exists());
+    let stamp = core::list_backups(&p, ".design").unwrap().pop().unwrap();
+    ok(plugin("design", &repo, &p, &["--rollback", &stamp]));
+    assert_eq!(tree(&p), before, "the undo brings it back");
+    // a file that is not the listed binary is somebody else's
+    std::fs::write(&theirs, "mine").unwrap();
+    ok(plugin("design", &repo, &p, &["--uninstall", "--apply"]));
+    assert_eq!(std::fs::read(&theirs).unwrap(), b"mine");
+    // a new version takes the fetched one of the old version away
+    std::fs::remove_file(&theirs).unwrap();
+    ok(plugin("kb", &repo, &p, &["--apply"]));
+    fetch();
+    bin(&repo.join("plugins/q-core"), b"newer");
+    ok(plugin("kb", &repo, &p, &["--apply"]));
+    assert!(!theirs.exists());
+}
+
+// ---------------------------------------------------------------- q-flow and q-kb content of 4.0.0
+
+const IGNORE: &str = ".workflow/.gitignore";
+
+/// The record and the file as the version before wrote them: without the lock line.
+fn old_ignore(p: &Path) -> String {
+    let rec = ".workflow/install-record.json";
+    let (now, old) = (get(p, IGNORE), get(p, IGNORE).replace("tasks/.lock\n", ""));
+    let sha = |s: &str| core::content_sha(s.as_bytes(), Some(IGNORE));
+    let text = get(p, rec);
+    assert!(now != old && text.contains(&sha(&now)));
+    put(p, rec, text.replace(&sha(&now), &sha(&old)));
+    put(p, IGNORE, &old);
+    old
+}
+
+#[test]
+fn flow_gitignore_gets_the_lock_line_and_keeps_the_users_lines() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    let flow = |w: &[&str]| ok(plugin("flow", &repo, &p, w));
+    flow(&["--apply"]);
+    let fresh = get(&p, IGNORE);
+    assert_eq!(fresh.lines().filter(|l| *l == "tasks/.lock").count(), 1);
+    // not edited: the new content, still ours
+    old_ignore(&p);
+    flow(&["--apply"]);
+    assert_eq!(get(&p, IGNORE), fresh);
+    // edited, one time with CRLF and no end of line
+    for (mine, want) in [("mine/\n", "mine/\ntasks/.lock\n"), ("\r\nmine/", "\r\nmine/\r\ntasks/.lock\r\n")] {
+        let old = old_ignore(&p);
+        put(&p, IGNORE, format!("{old}{mine}"));
+        flow(&["--apply"]);
+        assert_eq!(get(&p, IGNORE), format!("{old}{want}"));
+        assert!(!p.join(".workflow/pending/.workflow/.gitignore").exists());
+        let before = tree(&p);
+        flow(&["--apply"]);
+        assert_eq!(tree(&p), before, "a second run changes nothing");
+        flow(&["--uninstall", "--apply"]);
+        assert_eq!(get(&p, IGNORE), format!("{old}{want}"), "the user's lines stay");
+        std::fs::remove_file(p.join(IGNORE)).unwrap();
+        flow(&["--apply"]);
+        assert_eq!(get(&p, IGNORE), fresh);
+    }
+    flow(&["--uninstall", "--apply"]);
+    assert!(!p.join(IGNORE).exists(), "an unedited one goes");
+}
+
+#[test]
+fn flow_names_the_skill_as_the_install_has_it() {
+    let t = Tmp::new();
+    let repo = kit(&t, b"fake");
+    let root = repo.join("plugins/q-flow");
+    for (i, source) in ["use `flow-card` first\n", "use `q-flow:card` first\n"].iter().enumerate() {
+        put(&root, "templates/CLAUDE-fragment.md", source);
+        std::fs::remove_file(root.join("MANIFEST.json")).unwrap();
+        manifest(&root);
+        for lang in ["vi", "en", "ja"] {
+            for (extra, want, other) in [(&[][..], "q-flow:card", "flow-card"), (&["--folder"][..], "flow-card", "q-flow:card")] {
+                let p = t.dir(&format!("p{i}-{lang}-{want}").replace(':', "-"));
+                let text = ok(plugin("flow", &repo, &p, &[extra, &["--language", lang, "--apply"]].concat()));
+                let next = text.lines().last().unwrap();
+                assert!(next.contains(want) && !next.contains(other), "{lang}: {next}");
+                let block = get(&p, "CLAUDE.md");
+                assert!(block.contains(&format!("use `{want}` first")), "{lang}: {block}");
+            }
+        }
+    }
+    // the limit counts the text that is written: 400 fits a folder install, the longer name does not
+    let p = t.dir("limit");
+    put(&root, "templates/CLAUDE-fragment.md", format!("flow-card{}\n", "x".repeat(391)));
+    std::fs::remove_file(root.join("MANIFEST.json")).unwrap();
+    manifest(&root);
+    ok(plugin("flow", &repo, &p, &["--folder"]));
+    assert_eq!(plugin("flow", &repo, &p, &[]).0, 2);
+}
+
+/// The real block of this repository, with the longer name.
+#[test]
+fn the_flow_block_of_this_repository_fits() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../plugins/q-flow/templates/CLAUDE-fragment.md");
+    let text = std::fs::read_to_string(root).unwrap().trim().replace("q-flow:card", "flow-card");
+    assert!(text.contains("flow-card") && text.replace("flow-card", "q-flow:card").chars().count() <= 400);
+}
+
+/// The team keys for converting an old config: from the kit's file, else the embedded copy.
+#[test]
+fn flow_does_not_need_the_team_config_file() {
+    let t = Tmp::new();
+    let repo = kit(&t, b"fake");
+    let root = repo.join("plugins/q-flow");
+    let config = ".workflow/workflow.config.json";
+    let old = "{\"schema\": 1, \"mode\": \"team\", \"approval_name\": \"Lead\", \"stale\": {\"sent_minutes\": 5},
+        \"roles\": {\"LEAD\": {\"session_title\": \"Boss\"}}, \"limits\": {\"start_file_kb\": 3}}";
+    let mut seen = Vec::new();
+    for with in [false, true] {
+        if with {
+            put(&root, "config/workflow.config.team.json", include_str!("../src/data/workflow.config.team.json"));
+            std::fs::remove_file(root.join("MANIFEST.json")).unwrap();
+            manifest(&root);
+        }
+        for (name, before, extra) in [("new", None, &[][..]), ("new-team", None, &["--mode", "team"][..]), ("old", Some(old), &[][..])] {
+            let p = t.dir(&format!("kit-{with}/{name}"));
+            if let Some(text) = before {
+                put(&p, config, text);
+            }
+            let text = ok(plugin("flow", &repo, &p, &[extra, &["--apply"]].concat()));
+            if before.is_none() {
+                assert!(json(&p, config).get("team").is_none(), "{name}: a new config has no `team`");
+            }
+            // the undo command names the time of the run
+            let text = text.replace(&*p.to_string_lossy(), "P").replace(|c: char| c.is_ascii_digit(), "#");
+            seen.push((with, name, get(&p, config), text));
+        }
+    }
+    let of = |with: bool| seen.iter().filter(|r| r.0 == with).map(|r| (r.1, &r.2, &r.3)).collect::<Vec<_>>();
+    assert_eq!(of(false), of(true));
+    let old = pyjson::loads(&seen[2].2).unwrap();
+    assert!(old.get("roles").is_none() && old.get("stale").is_none(), "{}", seen[2].2);
+}
+
+#[test]
+fn flow_registers_the_agent_log_with_the_turn_log() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    let start = tree(&p);
+    let flow = |w: &[&str]| ok(plugin("flow", &repo, &p, &[&["--language", "en"], w].concat()));
+    let logs = || -> Vec<Value> {
+        let s = json(&p, ".claude/settings.json");
+        let groups = s["hooks"].get("SubagentStop").and_then(Value::as_array).cloned().unwrap_or_default();
+        groups.into_iter().filter(|g| pyjson::dumps(g, pyjson::Opts::utf8()).contains("hook flow-agentlog")).collect()
+    };
+    flow(&["--folder", "--apply"]);
+    assert!(logs().is_empty(), "only with --turnlog");
+    flow(&["--folder", "--turnlog", "--apply"]);
+    assert_eq!(logs().len(), 1);
+    assert!(logs()[0].get("matcher").is_none(), "{:?}", logs());
+    let settings = get(&p, ".claude/settings.json");
+    assert!(settings.contains("hook flow-turnlog"));
+    let before = tree(&p);
+    flow(&["--folder", "--turnlog", "--apply"]);
+    assert_eq!(tree(&p), before, "a second run changes nothing");
+    flow(&["--uninstall", "--apply"]);
+    assert_eq!(json(&p, ".claude/settings.json")["permissions"]["allow"][0], Value::from("Bash(ls)"));
+    assert!(logs().is_empty() && !get(&p, ".claude/settings.json").contains("flow-"));
+    assert!(start.contains_key(".claude/settings.json"));
+}
+
+#[test]
+fn an_old_kb_index_config_gets_one_note() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    let notes = |lang: &str, w: &[&str]| {
+        let text = ok(plugin("kb", &repo, &p, &[&["--language", lang], w].concat()));
+        let last = text.lines().last().unwrap().contains("kb_content");
+        assert!(!last, "{text}");
+        text.lines().filter(|l| l.contains("kb_content") && l.contains("mixed")).count()
+    };
+    assert_eq!((notes("en", &[]), notes("en", &["--apply"]), notes("en", &[])), (0, 0, 0), "no config, or a new one");
+    let old = get(&p, ".qkb/config.json").replace("\"mixed\"", "\"en\"");
+    put(&p, ".qkb/config.json", &old);
+    for lang in ["en", "vi", "ja"] {
+        assert_eq!((notes(lang, &[]), notes(lang, &["--apply"])), (1, 1), "{lang}");
+    }
+    assert_eq!(get(&p, ".qkb/config.json"), old);
+    assert_eq!(notes("en", &["--uninstall"]), 0);
+    for other in ["\"mixed\"", "\"vi\"", "7"] {
+        put(&p, ".qkb/config.json", old.replace("\"en\"", other));
+        assert_eq!(notes("en", &[]), 0, "{other}");
+    }
+    put(&p, ".qkb/config.json", "not json");
+    assert_eq!(notes("en", &[]), 0);
+}
+
+#[test]
+fn a_fresh_kb_config_has_the_page_keys_and_every_page_template_is_copied() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    let root = repo.join("plugins/q-kb");
+    for f in ["decision.md", "deep/more.md"] {
+        put(&root, &format!("templates/pages/{f}"), f);
+    }
+    std::fs::remove_file(root.join("MANIFEST.json")).unwrap();
+    manifest(&root);
+    ok(plugin("kb", &repo, &p, &["--apply"]));
+    let want = "{\"decision\": [\"type\", \"status\", \"date\", \"owner\"], \"document\": [\"type\", \"owner\", \"verified\"], \
+                \"module\": [\"type\", \"owner\", \"verified\"], \"topic\": [\"type\", \"owner\", \"verified\"]}";
+    assert_eq!(json(&p, ".qkb/config.json")["page_frontmatter"], pyjson::loads(want).unwrap());
+    let from = tree(&root.join("templates/pages"));
+    assert_eq!(from.len(), 3);
+    assert_eq!(tree(&p.join(".qkb/engine/templates/pages")), from);
+}
+
+#[test]
+fn a_plugin_off_by_default_is_optional() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    let file = ".claude-plugin/marketplace.json";
+    let mut m = json(&repo, file);
+    let rows = m["plugins"].as_array_mut().unwrap();
+    rows.push(pyjson::loads("{\"name\": \"q-motion\", \"defaultEnabled\": false}").unwrap());
+    rows.push(pyjson::loads("{\"name\": \"q-video\", \"defaultEnabled\": true}").unwrap());
+    put(&repo, file, plug::dump(&m));
+    for n in ["q-motion", "q-video"] {
+        put(&repo, &format!("plugins/{n}/.claude-plugin/plugin.json"), format!("{{\"name\": \"{n}\", \"version\": \"{V}\"}}"));
+    }
+    ok(setup("apply", &repo, &p, &[]));
+    let on = json(&p, ".claude/settings.json")["enabledPlugins"].clone();
+    assert_eq!(on["q-video@qkit"], Value::Bool(true));
+    for n in ["q-motion", "q-lab"] {
+        assert!(on.get(format!("{n}@qkit")).is_none(), "{n} stays off");
+    }
+}
+
+// ---------------------------------------------------------------- links and permission bits (Unix)
+
+#[cfg(unix)]
+mod unix {
+    use super::*;
+    use std::os::unix::fs::{PermissionsExt, symlink};
+
+    const SETTINGS: &str = ".claude/settings.json";
+
+    fn mode(p: &Path, rel: &str) -> u32 {
+        p.join(rel).metadata().unwrap().permissions().mode() & 0o777
+    }
+    /// `CLAUDE.md -> docs/A.md`, `.claude/settings.json -> ../conf/s.json` (0600), `.gitignore -> ignore` (0640).
+    fn linked(t: &Tmp) -> PathBuf {
+        let p = project(t);
+        put(&p, ".git/HEAD", "ref: refs/heads/x\n");
+        for (link, to, file, bits) in [
+            ("CLAUDE.md", "docs/A.md", "docs/A.md", 0o644),
+            (SETTINGS, "../conf/s.json", "conf/s.json", 0o600),
+            (".gitignore", "ignore", "ignore", 0o640),
+        ] {
+            let text = std::fs::read_to_string(p.join(link)).unwrap_or_else(|_| "x/\n".into());
+            put(&p, file, text);
+            std::fs::set_permissions(p.join(file), std::fs::Permissions::from_mode(bits)).unwrap();
+            let _ = std::fs::remove_file(p.join(link));
+            symlink(to, p.join(link)).unwrap();
+        }
+        p
+    }
+    /// `tree` that also takes a link to nothing.
+    fn names_and_bytes(root: &Path) -> BTreeMap<String, Option<Vec<u8>>> {
+        let mut m = BTreeMap::new();
+        qfs::walk(root, &mut |w| {
+            m.extend(w.files.iter().map(|f| (qfs::as_posix(&w.dir.join(f)), std::fs::read(w.dir.join(f)).ok())));
+        });
+        m
+    }
+    fn check(p: &Path, when: &str) {
+        let to = |rel: &str| std::fs::read_link(p.join(rel)).map(|l| l.to_string_lossy().into_owned()).unwrap_or_default();
+        let links = (to("CLAUDE.md"), to(SETTINGS), to(".gitignore"));
+        assert_eq!(links, ("docs/A.md".into(), "../conf/s.json".into(), "ignore".into()), "{when}");
+        assert_eq!((mode(p, "conf/s.json"), mode(p, "ignore")), (0o600, 0o640), "{when}");
+    }
+
+    #[test]
+    fn links_and_modes_survive_both_kinds_of_undo() {
+        let t = Tmp::new();
+        let repo = kit(&t, b"fake");
+        let p = linked(&t);
+        let start = tree(&p);
+        for word in ["kb", "flow"] {
+            let extra: &[&str] = if word == "flow" { &["--folder"] } else { &[] };
+            ok(plugin(word, &repo, &p, &[extra, &["--apply"]].concat()));
+            check(&p, word);
+            assert!(get(&p, "conf/s.json").contains("hook "), "{word}");
+            let state = if word == "kb" { ".qkb" } else { ".workflow" };
+            let stamp = core::list_backups(&p, state).unwrap().pop().unwrap();
+            ok(plugin(word, &repo, &p, &["--rollback", &stamp]));
+            check(&p, word);
+            assert_eq!(tree(&p), start, "{word}");
+        }
+        // `q setup` itself does not touch a linked settings.json; CLAUDE.md is written by the package installers
+        let (code, text) = setup("apply", &repo, &p, &[]);
+        assert!(code == 1 && text.contains(".claude/settings.json la link"), "{text}");
+        assert_eq!(tree(&p), start);
+        for (rel, file) in [(SETTINGS, "conf/s.json"), (".gitignore", "ignore")] {
+            std::fs::remove_file(p.join(rel)).unwrap();
+            std::fs::rename(p.join(file), p.join(rel)).unwrap();
+        }
+        let start = tree(&p);
+        for way in ["plugin", "folder"] {
+            for step in ["apply", "rollback"] {
+                let words = if step == "apply" { ["--way", way].to_vec() } else { vec!["--apply"] };
+                ok(setup(step, &repo, &p, &words));
+                assert_eq!(std::fs::read_link(p.join("CLAUDE.md")).unwrap(), Path::new("docs/A.md"), "{way} {step}");
+                assert_eq!((mode(&p, SETTINGS), mode(&p, ".gitignore")), (0o600, 0o640), "{way} {step}");
+                assert_eq!(tree(&p) == start, step == "rollback", "{way} {step}");
+            }
+        }
+    }
+
+    /// `q setup config` writes one file, which may be a link inside the project.
+    #[test]
+    fn a_linked_flow_config_is_converted_and_undone_in_place() {
+        let t = Tmp::new();
+        let (repo, p) = (kit(&t, b"fake"), project(&t));
+        let config = ".workflow/workflow.config.json";
+        put(&p, "conf/flow.json", "{\"schema\": 1, \"mode\": \"solo\"}\n");
+        std::fs::set_permissions(p.join("conf/flow.json"), std::fs::Permissions::from_mode(0o600)).unwrap();
+        std::fs::create_dir_all(p.join(".workflow")).unwrap();
+        symlink("../conf/flow.json", p.join(config)).unwrap();
+        let start = tree(&p);
+        for step in ["config", "rollback"] {
+            ok(setup(step, &repo, &p, &["--apply"]));
+            assert_eq!(std::fs::read_link(p.join(config)).unwrap(), Path::new("../conf/flow.json"), "{step}");
+            assert_eq!(mode(&p, "conf/flow.json"), 0o600, "{step}");
+            assert_eq!(tree(&p) == start, step == "rollback", "{step}");
+        }
+    }
+
+    #[test]
+    fn a_plain_file_keeps_its_mode_through_both_kinds_of_undo() {
+        let t = Tmp::new();
+        let (repo, p) = (kit(&t, b"fake"), project(&t));
+        std::fs::set_permissions(p.join(SETTINGS), std::fs::Permissions::from_mode(0o600)).unwrap();
+        ok(plugin("kb", &repo, &p, &["--apply"]));
+        assert_eq!(mode(&p, SETTINGS), 0o600);
+        let stamp = core::list_backups(&p, ".qkb").unwrap().pop().unwrap();
+        ok(plugin("kb", &repo, &p, &["--rollback", &stamp]));
+        assert_eq!(mode(&p, SETTINGS), 0o600);
+        ok(setup("apply", &repo, &p, &[]));
+        assert_eq!(mode(&p, SETTINGS), 0o600);
+        ok(setup("rollback", &repo, &p, &["--apply"]));
+        assert_eq!(mode(&p, SETTINGS), 0o600);
+    }
+
+    /// The settings and the q-flow config are written by `q setup` itself, not by the installer core.
+    #[test]
+    fn setup_does_not_write_through_a_link_out_of_the_project() {
+        let t = Tmp::new();
+        let repo = kit(&t, b"fake");
+        let theirs = t.dir("theirs");
+        for (rel, text, to, cmds) in [
+            (SETTINGS, "{}\n", "a.json", &["plan", "apply"][..]),
+            (SETTINGS, "", "nothing.json", &["plan", "apply"][..]),
+            (".gitignore", "x\n", "b", &["plan", "apply"][..]),
+            (".workflow/workflow.config.json", "{\"schema\": 1}\n", "c.json", &["plan", "apply", "config"][..]),
+        ] {
+            let p = t.dir(&format!("p-{to}"));
+            put(&p, ".git/HEAD", "ref: refs/heads/x\n");
+            if !text.is_empty() {
+                put(&theirs, to, text);
+            }
+            std::fs::create_dir_all(p.join(rel).parent().unwrap()).unwrap();
+            symlink(theirs.join(to), p.join(rel)).unwrap();
+            let before = (names_and_bytes(&theirs), names_and_bytes(&p));
+            for cmd in cmds {
+                let extra: &[&str] = if *cmd == "config" { &["--apply"] } else { &[] };
+                let (code, out) = setup(cmd, &repo, &p, extra);
+                assert!(code != 0 && out.contains(rel), "{cmd} {rel} -> {to}: {code} {out}");
+                assert_eq!((names_and_bytes(&theirs), names_and_bytes(&p)), before, "{cmd} {rel}");
+            }
+            assert!(std::fs::read_link(p.join(rel)).is_ok());
+        }
+    }
 }

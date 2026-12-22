@@ -310,26 +310,130 @@ pub fn safe_join(target: &Path, rel: &str) -> Res<PathBuf> {
     Ok(joined)
 }
 
-/// Write through `<path>.qkit-tmp` and a rename.
+/// Where the symbolic link at `path` points. Unix only: on Windows a link is replaced by the new file.
+fn link_of(path: &Path) -> Option<PathBuf> {
+    if cfg!(unix) { std::fs::read_link(path).ok() } else { None }
+}
+
+pub fn is_followed(path: &Path) -> bool {
+    link_of(path).is_some()
+}
+
+/// The file that a write to `path` changes: the end of a symbolic link, else `path`.
+fn real_file(path: &Path, shown: &str) -> Res<PathBuf> {
+    if !is_followed(path) {
+        return Ok(path.to_path_buf());
+    }
+    std::fs::canonicalize(path).map_err(|_| InstallError::new("error.link_broken", &[("path", shown)]))
+}
+
+/// Refuse a `rel` that is a symbolic link out of the project, or to nothing. For writes that do not come from a plan
+/// of this module.
+pub fn check_link(target: &Path, rel: &str) -> Res<()> {
+    let path = rel.split('/').fold(target.to_path_buf(), |p, part| p.join(part));
+    if is_followed(&path) {
+        real_file(&path, rel)?;
+        safe_join(target, rel)?;
+    }
+    Ok(())
+}
+
+/// Every link that a plan writes through can be followed, and no two written paths are one file: the second write
+/// would undo the first.
+fn check_links(plan: &Plan) -> Res<()> {
+    let new = |f: &&FileItem| matches!(f.op, Op::Add | Op::Update | Op::Adopt | Op::Remove);
+    let mut rels: Vec<(&str, bool)> =
+        plan.files.iter().filter(new).map(|f| (f.dest.as_str(), f.op == Op::Remove)).collect();
+    rels.extend(plan.settings.iter().filter(|s| s.data.is_some()).map(|_| (SETTINGS, false)));
+    let blocks = plan.blocks.iter().filter(|b| b.data.is_some() || b.delete);
+    rels.extend(blocks.map(|b| (b.file.as_str(), b.delete)));
+    let paths: Vec<_> = rels.iter().map(|(rel, gone)| Ok((*rel, *gone, safe_join(&plan.target, rel)?))).collect::<Res<_>>()?;
+    if !paths.iter().any(|(_, _, p)| is_followed(p)) {
+        return Ok(());
+    }
+    let mut seen: BTreeMap<PathBuf, &str> = BTreeMap::new();
+    for (rel, gone, path) in &paths {
+        // a delete takes the link, not the file behind it
+        let real = if *gone && is_followed(path) { path.clone() } else { real_file(path, rel)? };
+        if let Some(other) = seen.insert(real, rel) {
+            return Err(InstallError::new("error.same_file", &[("path", rel), ("other", other)]));
+        }
+    }
+    Ok(())
+}
+
+/// Make `path` (new) with `data` and the permission bits of `like`; it is never more open than that in between.
+#[cfg(unix)]
+fn create_like(path: &Path, data: &[u8], like: &Path) -> std::io::Result<()> {
+    use std::io::Write;
+    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+    let bits = like.metadata()?.permissions().mode() & 0o777;
+    match std::fs::remove_file(path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
+    let mut f = std::fs::OpenOptions::new().write(true).create_new(true).mode(bits).open(path)?;
+    f.write_all(data)?;
+    f.set_permissions(std::fs::Permissions::from_mode(bits)) // the umask can have cut some
+}
+
+#[cfg(not(unix))]
+fn create_like(path: &Path, data: &[u8], _like: &Path) -> std::io::Result<()> {
+    std::fs::write(path, data)
+}
+
+/// Write through `<path>.qkit-tmp` and a rename. On Unix a symbolic link stays and its target is written, and a file
+/// that is there keeps its permission bits.
 pub fn write_bytes(path: &Path, data: &[u8]) -> Res<()> {
+    write_like(path, data, None)
+}
+
+/// `write_bytes`; a file that is not there gets the permission bits of `like` (Unix).
+pub fn write_like(path: &Path, data: &[u8], like: Option<&Path>) -> Res<()> {
     if let Some(folder) = path.parent()
         && !folder.is_dir()
     {
         std::fs::create_dir_all(folder)?;
     }
+    let path = real_file(path, &path.to_string_lossy())?;
     let mut tmp = path.as_os_str().to_owned();
     tmp.push(".qkit-tmp");
     let tmp = PathBuf::from(tmp);
-    std::fs::write(&tmp, data)?;
-    std::fs::rename(&tmp, path)?;
+    match if path.is_file() { Some(path.as_path()) } else { like } {
+        Some(like) => create_like(&tmp, data, like)?,
+        None => std::fs::write(&tmp, data)?,
+    }
+    std::fs::rename(&tmp, &path)?;
     Ok(())
 }
 
-/// Write (`data`) or delete (None) a file. Windows refuses both for the `q.exe` that is running this command: the
-/// old file then moves to `<aside>/in-use/`, inside the backup of this run.
-fn replace_file(path: &Path, data: Option<&[u8]>, aside: &Path) -> Res<()> {
+/// Put back a symbolic link that the run deleted (Unix), when it still leads to a file of the project.
+#[cfg(unix)]
+fn restore_link(target: &Path, rel: &str, to: &str) -> Res<()> {
+    let path = safe_join(target, rel)?;
+    if path.symlink_metadata().is_ok() {
+        return Ok(());
+    }
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    std::os::unix::fs::symlink(to, &path)?;
+    if !path.is_file() || safe_join(target, rel).is_err() {
+        std::fs::remove_file(&path)?;
+    }
+    Ok(())
+}
+
+#[cfg(not(unix))]
+fn restore_link(_target: &Path, _rel: &str, _to: &str) -> Res<()> {
+    Ok(())
+}
+
+/// Write (`data`, `write_like`) or delete (None) a file. Windows refuses both for the `q.exe` that is running this
+/// command: the old file then moves to `<aside>/in-use/`, inside the backup of this run.
+fn replace_file(path: &Path, data: Option<&[u8]>, like: Option<&Path>, aside: &Path) -> Res<()> {
     let act = || match data {
-        Some(d) => write_bytes(path, d),
+        Some(d) => write_like(path, d, like),
         None => std::fs::remove_file(path).map_err(InstallError::from),
     };
     let Err(first) = act() else { return Ok(()) };
@@ -389,7 +493,7 @@ pub fn record_files(record: Option<&Map<String, Value>>) -> BTreeMap<String, Str
 
 /// Files of the record that were the user's before the install: an uninstall or a later version that drops them
 /// leaves them in place.
-fn record_user(record: Option<&Map<String, Value>>) -> BTreeSet<String> {
+pub fn record_user(record: Option<&Map<String, Value>>) -> BTreeSet<String> {
     list(record, "files")
         .iter()
         .filter(|e| e.get("user").is_some_and(truthy))
@@ -908,10 +1012,47 @@ impl Plan {
     }
 }
 
+/// Binaries that `q setup fetch` put into the project's own `bin/`: in no record, but exactly as the `SHA256SUMS`
+/// there lists them. They belong to the install, so an update and an uninstall take them along.
+fn fetched_binaries(target: &Path, known: &BTreeMap<String, String>) -> Res<Vec<(String, String)>> {
+    let path = safe_join(target, SUMS)?;
+    if !known.contains_key(SUMS) || !path.is_file() {
+        return Ok(Vec::new());
+    }
+    let raw = read_bytes(&path)?;
+    let text = String::from_utf8_lossy(&raw);
+    let mut out = Vec::new();
+    for (sha, name) in crate::env::sums(&text).filter(|(_, n)| crate::env::is_binary(n)) {
+        let dest = format!(".claude/qkit/bin/{name}");
+        if !known.contains_key(&dest) && disk_sha(target, &dest)?.as_deref() == Some(sha) {
+            out.push((dest, sha.to_owned()));
+        }
+    }
+    Ok(out)
+}
+
+/// Recorded binaries of other machines that this kit does not hold but its `SHA256SUMS` lists exactly as they are in
+/// the project: an install from a machine that has only its own binary leaves them.
+fn same_binaries<'a>(target: &Path, package: &Package, gone: impl Iterator<Item = &'a String>) -> Res<Vec<String>> {
+    let Some((src, _)) = package.files.iter().find(|(_, d)| d == SUMS) else { return Ok(Vec::new()) };
+    let raw = src.read()?;
+    let text = String::from_utf8_lossy(&raw);
+    let mut out = Vec::new();
+    for dest in gone {
+        let name = dest.strip_prefix(".claude/qkit/bin/").filter(|n| crate::env::is_binary(n));
+        let Some((want, _)) = name.and_then(|n| crate::env::sums(&text).find(|(_, x)| *x == n)) else { continue };
+        if disk_sha(target, dest)?.as_deref() == Some(want) {
+            out.push(dest.clone());
+        }
+    }
+    Ok(out)
+}
+
 /// Dry run of an install or update. Writes nothing.
 pub fn plan_install(target: &Path, package: &Package, adopt: bool) -> Res<Plan> {
     let record = read_record(target, &package.state_dir)?;
-    let known = record_files(record.as_ref());
+    let mut known = record_files(record.as_ref());
+    known.extend(fetched_binaries(target, &known)?);
     let users = record_user(record.as_ref());
     let others = others_shared(target, &package.state_dir);
     let mut plan = Plan::new(target, package, record.clone(), false);
@@ -965,6 +1106,13 @@ pub fn plan_install(target: &Path, package: &Package, adopt: bool) -> Res<Plan> 
         }
         plan.files.push(item);
     }
+    for dest in same_binaries(target, package, known.keys().filter(|d| !new_dests.contains(*d)))? {
+        plan.look(&dest)?;
+        let sha = known.get(&dest).cloned();
+        let user = users.contains(&dest);
+        plan.files.push(FileItem { op: Op::Same, dest: dest.clone(), src: None, old: sha.clone(), new: sha, user });
+        new_dests.insert(dest);
+    }
     plan_leaving(&mut plan, known.iter().filter(|(d, _)| !new_dests.contains(*d)), &users, &others)?;
     plan_settings(&mut plan, adopt)?;
     let old: Vec<Value> = list(record.as_ref(), "blocks").to_vec();
@@ -984,6 +1132,7 @@ pub fn plan_install(target: &Path, package: &Package, adopt: bool) -> Res<Plan> 
             plan_block(&mut plan, rel, None, sha.as_deref(), created)?;
         }
     }
+    check_links(&plan)?;
     plan.look_state()?;
     Ok(plan)
 }
@@ -1020,7 +1169,11 @@ pub fn plan_uninstall(target: &Path, package: &Package) -> Res<Plan> {
         return Ok(plan);
     };
     let others = others_shared(target, &package.state_dir);
-    plan_leaving(&mut plan, record_files(Some(&record)).iter(), &record_user(Some(&record)), &others)?;
+    let mut known = record_files(Some(&record));
+    if !others.contains_key(SUMS) {
+        known.extend(fetched_binaries(target, &known)?);
+    }
+    plan_leaving(&mut plan, known.iter(), &record_user(Some(&record)), &others)?;
     // `user` hides a kept file from the report of an install; an uninstall names every file it leaves
     plan.files.iter_mut().for_each(|f| f.user = false);
     let path = safe_join(target, SETTINGS)?;
@@ -1035,6 +1188,7 @@ pub fn plan_uninstall(target: &Path, package: &Package) -> Res<Plan> {
         let created = blk.get("created").is_some_and(truthy);
         plan_block(&mut plan, text_of(blk, "file").unwrap_or(""), None, text_of(blk, "sha256"), created)?;
     }
+    check_links(&plan)?;
     plan.look_state()?;
     Ok(plan)
 }
@@ -1112,7 +1266,7 @@ fn plan_block(plan: &mut Plan, rel: &str, inner: Option<&str>, recorded: Option<
                 (None, Some(_)) => {
                     item.op = Op::Remove;
                     let rest = drop_block(&text, &name)?;
-                    if created && rest.trim().is_empty() {
+                    if created && rest.trim().is_empty() && !is_followed(&path) {
                         item.delete = true;
                     } else {
                         item.data = Some(rest.into_bytes());
@@ -1186,27 +1340,32 @@ pub fn apply_with(plan: &Plan, clock: &Clock, mut fault: Option<Fault<'_>>) -> R
     std::fs::create_dir_all(backup_abs.join("files"))?;
     for (rel, data, action) in &writes {
         let path = safe_join(target, rel)?;
-        let mut before = Value::Null;
+        let (mut before, mut link) = (Value::Null, None);
         if path.is_file() {
             let bytes = read_bytes(&path)?;
             let copy = rel.split('/').fold(backup_abs.join("files"), |p, part| p.join(part));
             if let Some(folder) = copy.parent() {
                 std::fs::create_dir_all(folder)?;
             }
-            std::fs::write(&copy, &bytes)?;
+            create_like(&copy, &bytes, &path)?;
             let sha = sha256_hex(&bytes);
             if sha256_file(&copy)? != sha {
                 return Err(InstallError::new("error.backup_differs", &[("path", rel)]));
             }
             before = Value::from(sha);
+            link = link_of(&path);
         }
         let after = data.as_ref().map_or(Value::Null, |d| Value::from(sha256_hex(d)));
-        entries.push(object([
+        let mut entry = object([
             ("path", Value::from(rel.clone())),
             ("before", before),
             ("after", after),
             ("action", Value::from(action.clone())),
-        ]));
+        ]);
+        if let (Some(e), Some(to)) = (entry.as_object_mut(), link) {
+            e.insert("link".into(), Value::from(to.to_string_lossy().into_owned()));
+        }
+        entries.push(entry);
     }
     let manifest = object([
         ("schema", Value::from(SCHEMA)),
@@ -1225,9 +1384,9 @@ pub fn apply_with(plan: &Plan, clock: &Clock, mut fault: Option<Fault<'_>>) -> R
             }
             let path = safe_join(target, rel)?;
             match data {
-                Some(d) => replace_file(&path, Some(d), &backup_abs)?,
+                Some(d) => replace_file(&path, Some(d), None, &backup_abs)?,
                 None if path.is_file() => {
-                    replace_file(&path, None, &backup_abs)?;
+                    replace_file(&path, None, None, &backup_abs)?;
                     prune_dirs(target, rel);
                 }
                 None => {}
@@ -1427,6 +1586,14 @@ pub fn rollback(target: &Path, package: &Package, stamp: &str) -> Res<Done> {
         .filter_map(|e| Some(Entry { rel: sha(e, "path")?, before: sha(e, "before"), after: sha(e, "after") }))
         .collect();
     let others = others_shared(target, &package.state_dir);
+    for e in list(manifest.as_object(), "entries") {
+        if let (Some(rel), Some(to)) = (text_of(e, "path"), text_of(e, "link")) {
+            restore_link(target, rel, to)?;
+        }
+    }
+    for e in entries.iter().filter(|e| e.before.is_some()) {
+        check_link(target, &e.rel)?;
+    }
     let mut done = keep_changed(target, package, stamp, &entries)?;
     for e in entries.iter().rev() {
         let rel = e.rel.as_str();
@@ -1435,7 +1602,7 @@ pub fn rollback(target: &Path, package: &Package, stamp: &str) -> Res<Done> {
         let Some(before) = &e.before else {
             if there.is_some() {
                 if there == e.after && !others.contains_key(rel) {
-                    replace_file(&path, None, &backup_abs)?;
+                    replace_file(&path, None, None, &backup_abs)?;
                     prune_dirs(target, rel);
                     done.push(("removed", rel.to_owned()));
                 } else {
@@ -1451,12 +1618,13 @@ pub fn rollback(target: &Path, package: &Package, stamp: &str) -> Res<Done> {
             done.push(("kept", rel.to_owned()));
             continue;
         }
-        let data = read_bytes(&rel.split('/').fold(backup_abs.join("files"), |p, part| p.join(part)))?;
+        let copy = rel.split('/').fold(backup_abs.join("files"), |p, part| p.join(part));
+        let data = read_bytes(&copy)?;
         if sha256_hex(&data) != *before {
             return Err(InstallError::new("error.backup_damaged", &[("path", rel)]));
         }
         if there.as_ref() != Some(before) {
-            replace_file(&path, Some(&data), &backup_abs)?;
+            replace_file(&path, Some(&data), Some(&copy), &backup_abs)?;
         }
         if sha256_file(&path)? != *before {
             return Err(InstallError::new("error.restore_failed", &[("path", rel)]));

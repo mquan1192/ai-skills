@@ -32,7 +32,13 @@ const API_FILES: [(&str, &str); 2] = [
     ("templates/agents/agent.example.json", ".workflow/agents/agent.json"),
 ];
 const OLD_BLOCK: &str = "<!-- BEGIN workflow-skill-bundle -->";
-const GITIGNORE: &str = "local/\nbackup/\npending/\n*.local.json\nlog/turns/\n";
+const GITIGNORE: &str = "local/\nbackup/\npending/\n*.local.json\nlog/turns/\ntasks/.lock\n";
+const GITIGNORE_DEST: &str = ".workflow/.gitignore";
+/// New in 4.0.0: also added to a `.gitignore` that the user edited.
+const LOCK_LINE: &str = "tasks/.lock";
+/// The skill as a folder install and as the plugin name it.
+const CARD_FOLDER: &str = "flow-card";
+const CARD_PLUGIN: &str = "q-flow:card";
 const FOLDER_MARK: &str = ".claude/skills/flow-card/SKILL.md";
 /// State the package makes in the project; removed on uninstall (backed up first).
 const STATE_DIRS: [&str; 2] = [".workflow/local", ".workflow/pending"];
@@ -50,11 +56,12 @@ const KEEP: [(&str, &str, &str); 8] = [
     ("", ".workflow/backup", "flow.install.kept_backup"),
 ];
 /// The last two are the names of version 1 (setup/rename-map.json).
-const OWNED: [Owned; 6] = [
+const OWNED: [Owned; 7] = [
     Owned { script: "flow_context.py", hook: Some("flow-context") },
     Owned { script: "flow_clearguard.py", hook: Some("flow-clearguard") },
     Owned { script: "flow_turnlog.py", hook: Some("flow-turnlog") },
     Owned { script: "flow_donewatch.py", hook: Some("flow-donewatch") },
+    Owned { script: "flow_agentlog.py", hook: Some("flow-agentlog") }, // never was a Python script: only its key
     Owned { script: "turnlog.py", hook: None },
     Owned { script: "ctxwatch.py", hook: None },
 ];
@@ -339,23 +346,27 @@ fn choices(a: &Args, raw: Option<&Obj>, target: &Path) -> Choice {
 /// clear guard stays (silent unless `clearguard.enabled`).
 fn hooks(c: &Choice, router: bool) -> Map<String, Value> {
     let mut out: Vec<(&str, Vec<Value>)> = Vec::new();
-    let mut add = |event: &'static str, group: Value| match out.iter_mut().find(|(e, _)| *e == event) {
-        Some((_, l)) => l.push(group),
-        None => out.push((event, vec![group])),
+    let mut add = |event: &'static str, matcher: Option<&str>, args: &str| {
+        let group = plug::hook_group(event, matcher, args);
+        match out.iter_mut().find(|(e, _)| *e == event) {
+            Some((_, l)) => l.push(group),
+            None => out.push((event, vec![group])),
+        }
     };
     if c.folder {
         if !router {
-            add("UserPromptSubmit", plug::hook_group(None, "flow-context"));
+            add("UserPromptSubmit", None, "flow-context");
         }
-        add("PreToolUse", plug::hook_group(Some("mcp__.*clear_session"), "flow-clearguard"));
+        add("PreToolUse", Some("mcp__.*clear_session"), "flow-clearguard");
     }
     if c.turnlog {
         for event in ["UserPromptSubmit", "Stop", "SubagentStop"] {
-            add(event, plug::hook_group(None, "flow-turnlog"));
+            add(event, None, "flow-turnlog");
         }
+        add("SubagentStop", None, "flow-agentlog");
     }
     if c.donewatch {
-        add("Stop", plug::hook_group(None, "flow-donewatch"));
+        add("Stop", None, "flow-donewatch");
     }
     out.into_iter().map(|(e, l)| (e.to_owned(), Value::Array(l))).collect()
 }
@@ -372,6 +383,46 @@ fn read_compact(p: &Plugin, multi: bool) -> Res<String> {
         .and_then(|(_, t)| t.split_once(&format!("<!-- /{want} -->")))
         .map(|(t, _)| t.trim_matches(['\r', '\n']).to_owned())
         .ok_or_else(|| InstallError::raw(format!("{COMPACT}: no {want} part")))
+}
+
+/// The `CLAUDE.md` block names the skill as this install type calls it.
+fn name_skill(text: &str, folder: bool) -> String {
+    let text = text.replace(CARD_PLUGIN, CARD_FOLDER);
+    if folder { text } else { text.replace(CARD_FOLDER, CARD_PLUGIN) }
+}
+
+/// `.workflow/.gitignore`, and whether it holds the user's own lines: a file that the user edited stays theirs and
+/// only gets the new line.
+fn gitignore(target: &Path) -> Res<(Vec<u8>, bool)> {
+    let ours = || (GITIGNORE.as_bytes().to_vec(), false);
+    let record = core::read_record(target, STATE)?;
+    let known = core::record_files(record.as_ref());
+    let path = core::safe_join(target, GITIGNORE_DEST)?;
+    let (Some(was), true) = (known.get(GITIGNORE_DEST), path.is_file()) else { return Ok(ours()) };
+    let mut data = core::read_bytes(&path)?;
+    let text = String::from_utf8_lossy(&data).into_owned();
+    let there = text.lines().any(|l| l.trim().trim_start_matches('/') == LOCK_LINE);
+    let edited = core::content_sha(&data, Some(GITIGNORE_DEST)) != *was;
+    if !core::record_user(record.as_ref()).contains(GITIGNORE_DEST) && (!edited || there) {
+        return Ok(ours());
+    }
+    if !there {
+        let eol = if text.contains("\r\n") { "\r\n" } else { "\n" };
+        let open = !data.is_empty() && !data.ends_with(b"\n");
+        data.extend_from_slice(format!("{}{LOCK_LINE}{eol}", if open { eol } else { "" }).as_bytes());
+    }
+    Ok((data, true))
+}
+
+/// The merged `.gitignore` replaces the edited one in place (backed up first) and stays on uninstall.
+fn merge_ignore(plan: &mut Plan) {
+    for f in plan.files.iter_mut().filter(|f| f.dest == GITIGNORE_DEST) {
+        f.user = true;
+        if f.op == Op::KeepUser {
+            f.op = Op::Update;
+            plan.pending.retain(|(d, _)| d != GITIGNORE_DEST);
+        }
+    }
 }
 
 type Files = Vec<(Src, String)>;
@@ -571,6 +622,9 @@ pub fn migrate_only(
         info.insert("reason".into(), Value::from(why));
         Ok(Migrated { code: 1, info })
     };
+    if let Err(e) = core::check_link(target, CONFIG) {
+        return refused(info, e.english());
+    }
     if !path.is_file() {
         info.insert("status".into(), Value::from("absent"));
         return Ok(Migrated { code: 0, info });
@@ -610,7 +664,7 @@ pub fn migrate_only(
         std::fs::create_dir_all(&folder)?;
         let copy = folder.join("workflow.config.json");
         let before = qfs::read_bytes(&path)?;
-        qfs::write_bytes(&copy, &before)?;
+        core::write_like(&copy, &before, Some(&path))?;
         info.insert("backup".into(), Value::from(copy.to_string_lossy().into_owned()));
         if qfs::read_bytes(&copy)? != before {
             return refused(info, format!("backup copy differs from {CONFIG}"));
@@ -745,14 +799,15 @@ fn install(
         say("flow.install.manifest_bad", &[("count", &bad.len().to_string()), ("path", first)]);
         return Ok(2);
     }
-    let fragment = read_text(&p, FRAGMENT)?.trim_matches(['\r', '\n']).to_owned();
+    let raw = config::read_json(&target.join(CONFIG)).0;
+    let c = choices(a, raw.as_ref(), target);
+    let fragment = name_skill(read_text(&p, FRAGMENT)?.trim_matches(['\r', '\n']), c.folder);
     let size = qlib::text::len(&fragment);
     if size > FRAGMENT_MAX {
         let f = [("count", &*size.to_string()), ("limit", &*FRAGMENT_MAX.to_string())];
         say("flow.install.fragment_long", &f);
         return Ok(2);
     }
-    let raw = config::read_json(&target.join(CONFIG)).0;
     let raw_mode = raw.as_ref().and_then(|r| r.get("mode"));
     let schema1 = raw.as_ref().and_then(|r| r.get("schema")).and_then(Value::as_i64) == Some(1);
     // the old workflow bundle was for teams only
@@ -763,7 +818,6 @@ fn install(
         norm_mode(a.value("mode")).or_else(|| norm_mode(raw_mode.and_then(Value::as_str))).unwrap_or("solo")
     };
     let multi = mode == "multi";
-    let c = choices(a, raw.as_ref(), target);
 
     let (mut new, mut moves) = migrate_data(&p, raw.as_ref());
     if let Some(env) = a.value("env") {
@@ -792,7 +846,8 @@ fn install(
         files.extend(plug::bin_files(source)?);
     }
     files.push((Src::Bytes(plug::dump(&Value::Object(new.clone())).into_bytes()), CONFIG.to_owned()));
-    files.push((Src::Bytes(GITIGNORE.as_bytes().to_vec()), format!("{STATE}/.gitignore")));
+    let (ignore, own_lines) = gitignore(target)?;
+    files.push((Src::Bytes(ignore), GITIGNORE_DEST.to_owned()));
     if let Some(table) = models_dest(&new).filter(|_| p.path(MODELS).is_file()) {
         files.push(p.file(MODELS, &table)); // a newer release brings a newer table
     }
@@ -849,5 +904,8 @@ fn install(
     let mut plan = core::plan_install(target, &package, a.flag("adopt"))?;
     keep_user_files(&mut plan, &init_dests);
     merge_config(&mut plan);
+    if own_lines {
+        merge_ignore(&mut plan);
+    }
     Ok(run(&plan, Some(if c.folder { "flow.install.next_folder" } else { "flow.install.next" })))
 }

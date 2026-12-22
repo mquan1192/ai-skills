@@ -14,6 +14,6 @@
   "flow.install.v1_block": "注意：{path} に旧ワークフローバンドルのブロックが残っています。手で削除してください（新しいブロックは別に追加されます）。",
   "flow.install.init_kept": "既存のため保持（上書きしません）：{count} 個、例：{path}",
   "flow.install.bad_path": "停止：設定 {setting} = {path} はプロジェクト内の相対パスではありません。",
-  "flow.install.next": "次へ：必要なら .workflow/workflow.config.json を編集し、flow-card スキルでカードを始めてください。",
+  "flow.install.next": "次へ：必要なら .workflow/workflow.config.json を編集し、q-flow:card スキルでカードを始めてください。",
   "flow.install.next_folder": "次へ：Claude Code のセッションを開き直してスキルとフックを読み込み、flow-card スキルを使ってください。"
 }

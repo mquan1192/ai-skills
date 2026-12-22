@@ -3,11 +3,11 @@
 
 use super::{InstallError, Op, Package, Plan, Res, SHARED, Src};
 use super::{apply, content_sha, describe, describe_rollback, list_backups, read_bytes, rollback, strings_folder};
+use crate::env::{self, Machine, Target};
 use qlib::fs as qfs;
 use qlib::hash::sha256_hex;
 use qlib::i18n::{Folder, Strings};
 use qlib::out;
-use qlib::obj;
 use qlib::pyjson::{Map, Value};
 use qlib::time::Clock;
 use qlib::{config, pyjson};
@@ -41,16 +41,12 @@ fn core_root(source: Option<&str>) -> Res<PathBuf> {
         let found = std::fs::read_dir(&plugins).into_iter().flatten().flatten().find(unpacked);
         return Ok(found.filter(|_| !repo.is_dir()).map_or(repo, |e| e.path()));
     }
-    let exe = qfs::realpath(&qlib::proc::self_exe()?);
-    exe.ancestors()
-        .skip(1)
-        .find(|d| d.join("bin").join("SHA256SUMS").is_file())
-        .map(Path::to_path_buf)
-        .ok_or_else(|| InstallError::new("setup.bin_missing", &[]))
+    Machine::current().root().ok_or_else(|| InstallError::new("setup.bin_missing", &[]))
 }
 
 /// The plugin `name` (`q-flow`): in the repository, next to q-core in a downloaded kit (`q-flow-v4.0.0`) or in the
-/// plugin cache of Claude Code (`…/q-core/4.0.0` → `…/q-flow/4.0.0`).
+/// plugin cache of Claude Code (`…/q-core/4.0.0` → `…/q-flow/4.0.0`). Plugins that come from a claude.ai account
+/// (`…/synced/<account>/<folder>`) can have a UUID as folder name: the `name` in their `plugin.json` decides.
 pub fn plugin(name: &str, source: Option<&str>) -> Res<Plugin> {
     let core = core_root(source)?;
     let missing = || InstallError::new("setup.plugin_missing", &[("name", name)]);
@@ -60,13 +56,25 @@ pub fn plugin(name: &str, source: Option<&str>) -> Res<Plugin> {
     if let Some(up) = near.parent() {
         places.push(up.join(name).join(&version));
     }
-    let root = places.into_iter().find(|p| p.join(".claude-plugin").join("plugin.json").is_file()).ok_or_else(missing)?;
+    let known = places.into_iter().find(|p| p.join(".claude-plugin").join("plugin.json").is_file());
+    let root = known.or_else(|| sibling(near, name, &version)).ok_or_else(missing)?;
     let info = plugin_json(&root).ok_or_else(missing)?;
     let text = |k: &str| info.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
     Ok(Plugin { name: text("name"), version: text("version"), root })
 }
 
-/// Every file of `bin/`, checked against `bin/SHA256SUMS`, for `<project>/.claude/qkit/bin/`.
+/// The folder in `near` whose `plugin.json` has this name; the one of `version` first.
+fn sibling(near: &Path, name: &str, version: &str) -> Option<PathBuf> {
+    let mut dirs: Vec<PathBuf> = std::fs::read_dir(near).ok()?.flatten().map(|e| e.path()).collect();
+    dirs.sort();
+    let text = |d: &Path, k: &str| plugin_json(d)?.get(k)?.as_str().map(str::to_owned);
+    dirs.retain(|d| text(d, "name").as_deref() == Some(name));
+    let same = dirs.iter().find(|d| text(d, "version").as_deref() == Some(version));
+    same.or(dirs.first()).cloned()
+}
+
+/// Every file of `bin/`, checked against `bin/SHA256SUMS`, for `<project>/.claude/qkit/bin/`. A listed binary of
+/// another machine may be absent (each machine downloads only its own); the one of this machine must be there.
 pub fn bin_files(source: Option<&str>) -> Res<Vec<(Src, String)>> {
     let bin = core_root(source)?.join("bin");
     let sums = bin.join("SHA256SUMS");
@@ -75,12 +83,20 @@ pub fn bin_files(source: Option<&str>) -> Res<Vec<(Src, String)>> {
     }
     let raw = read_bytes(&sums)?;
     let text = String::from_utf8_lossy(&raw).into_owned();
+    let own = Machine::current().own_binary();
+    if let Some(name) = own.filter(|o| !env::sums(&text).any(|(_, n)| n == *o)) {
+        return Err(InstallError::new("setup.bin_bad", &[("path", name)]));
+    }
     let mut out = vec![(Src::Bytes(raw), format!("{SHARED}bin/SHA256SUMS"))];
-    for (want, name) in text.lines().filter_map(|l| l.split_once("  ")) {
-        let name = name.trim().trim_start_matches('*').trim_start_matches("bin/");
+    for (want, name) in env::sums(&text) {
         let bad = || InstallError::new("setup.bin_bad", &[("path", name)]);
         // the same rule as for a project path: nothing outside bin/
-        let data = read_bytes(&super::safe_join(&bin, name)?).map_err(|_| bad())?;
+        let path = super::safe_join(&bin, name)?;
+        let absent = path.symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
+        if absent && env::is_binary(name) && own != Some(name) {
+            continue;
+        }
+        let data = read_bytes(&path).map_err(|_| bad())?;
         if sha256_hex(&data) != want {
             return Err(bad());
         }
@@ -90,6 +106,28 @@ pub fn bin_files(source: Option<&str>) -> Res<Vec<(Src, String)>> {
         return Err(InstallError::new("setup.bin_bad", &[("path", "SHA256SUMS")]));
     }
     Ok(out)
+}
+
+/// One line for the dry run when the kit lacks the binary of a platform it is published for: it would be missing on
+/// that platform. `files` = what the install writes, `target` = a project whose own copy may already have it.
+pub fn missing_note(files: &[(Src, String)], target: Option<&Path>, strings: &Strings) -> Option<String> {
+    let dest = |name: &str| format!("{SHARED}bin/{name}");
+    let (src, _) = files.iter().find(|(_, d)| *d == dest(env::SUMS))?;
+    let raw = src.read().ok()?;
+    let text = String::from_utf8_lossy(&raw);
+    let there = |name: &str, want: &str| {
+        let copy = |t: &Path| super::disk_sha(t, &dest(name)).ok().flatten();
+        files.iter().any(|(_, d)| *d == dest(name)) || target.and_then(copy).is_some_and(|h| h == want)
+    };
+    let lacks = |t: &Target| env::sums(&text).any(|(want, n)| n == t.file() && !there(n, want));
+    let missing: Vec<Target> = Target::ALL.into_iter().filter(lacks).collect();
+    let word = match missing.as_slice() {
+        [] => return None,
+        [one] => one.name(),
+        _ => "all",
+    };
+    let paths: Vec<String> = missing.iter().map(|t| format!("bin/{}", t.file())).collect();
+    Some(strings.t("setup.bin_other", &[("path", &paths.join(", ")), ("target", word)]))
 }
 
 impl Plugin {
@@ -200,24 +238,44 @@ pub fn walk_all(folder: &Path) -> Vec<String> {
     out
 }
 
-/// The command of a hook entry in `.claude/settings.json` (03-commands § 5.2). The `*` branch names the binary of
-/// this machine: `linux-arm64` only when this `q` is the arm64 one.
-pub fn hook_command(args: &str) -> String {
-    let bin = "$CLAUDE_PROJECT_DIR/.claude/qkit/bin";
-    let linux = if cfg!(all(target_os = "linux", target_arch = "aarch64")) { "linux-arm64" } else { "linux-x64" };
-    format!(
-        "case \"${{OSTYPE:-}}\" in msys*|cygwin*) exec \"{bin}/q.exe\" hook {args} ;; *) exec \"{bin}/{linux}/q\" hook {args} ;; esac"
-    )
+/// One line that both shells of Claude Code can run. For PowerShell the `sh` part is a block comment `<# … #>`; for
+/// `sh` everything after the `#` is a comment. PowerShell needs the space before `<#`: inside a word it opens nothing.
+fn both_shells(sh: &str, powershell: &str) -> String {
+    const OPEN: &str = r"echo \' ' <#' >/dev/null; ";
+    const CLOSE: &str = " #> | Out-Null; ";
+    format!("{OPEN}{sh}{CLOSE}{powershell}")
 }
 
-/// One hook group with one command.
-pub fn hook_group(matcher: Option<&str>, args: &str) -> Value {
-    let entry = obj! {"type" => "command", "command" => hook_command(args), "timeout" => 10};
+/// The command of a hook entry in `.claude/settings.json`. It is silent and ends with 0 when the binary of the
+/// machine is not there. The `*` branch names `linux-arm64` only when this `q` is the arm64 one.
+pub fn hook_command(args: &str) -> String {
+    let linux = if cfg!(all(target_os = "linux", target_arch = "aarch64")) { "linux-arm64" } else { "linux-x64" };
+    let sh = format!(
+        "f=\"${{CLAUDE_PROJECT_DIR}}/.claude/qkit/bin\"; case \"${{OSTYPE:-}}\" in msys*|cygwin*) f=\"$f/q.exe\" ;; \
+         darwin*) exit 0 ;; *) f=\"$f/{linux}/q\" ;; esac; [ -x \"$f\" ] || exit 0; exec \"$f\" hook {args}"
+    );
+    let powershell = format!(
+        "$f = \"$env:CLAUDE_PROJECT_DIR\\.claude\\qkit\\bin\\q.exe\"; if (Test-Path -LiteralPath $f) {{ & $f hook {args} }}; \
+         exit 0"
+    );
+    both_shells(&sh, &powershell)
+}
+
+/// One hook group with one command. A `PreToolUse` hook that cannot start (Windows without Git Bash) must not block
+/// the tool call; exit 2 of a hook that runs still blocks.
+pub fn hook_group(event: &str, matcher: Option<&str>, args: &str) -> Value {
+    let mut entry = Map::new();
+    entry.insert("type".into(), Value::from("command"));
+    entry.insert("command".into(), Value::from(hook_command(args)));
+    entry.insert("timeout".into(), Value::from(10));
+    if event == "PreToolUse" {
+        entry.insert("onFailure".into(), Value::from("continue"));
+    }
     let mut group = Map::new();
     if let Some(m) = matcher {
         group.insert("matcher".into(), Value::from(m));
     }
-    group.insert("hooks".into(), Value::Array(vec![entry]));
+    group.insert("hooks".into(), Value::Array(vec![Value::Object(entry)]));
     Value::Object(group)
 }
 
@@ -261,6 +319,12 @@ pub fn strings(table: &'static [(&'static str, &'static str)], language: &str) -
     Strings::new(vec![Folder::Embedded(table), strings_folder()], language)
 }
 
+/// The core tables in the language of the project at `target`.
+pub fn strings_here(target: &Path) -> Strings {
+    let (_, _, shown) = languages(&qfs::abspath(target), None, None);
+    Strings::new(vec![strings_folder()], &shown)
+}
+
 /// `os.path.basename(os.path.normpath(target)) or "project"`.
 pub fn project_name(target: &Path) -> String {
     target.file_name().map_or_else(|| "project".to_owned(), |n| n.to_string_lossy().into_owned())
@@ -283,6 +347,18 @@ pub fn undo(target: &Path, package: &Package, list: bool, stamp: Option<&str>, s
     Ok(Some(0))
 }
 
+/// Git on Windows records every new file without the run bit, and a Linux session that checks the project out then
+/// skips the hooks. One line with the command, when `written` (project paths) names such a file and the project is in
+/// a git work tree.
+pub fn run_bit_note(target: &Path, written: &[String], strings: &Strings) -> Option<String> {
+    let linux = |p: &&String| {
+        p.rsplit_once("/bin/").is_some_and(|(_, n)| n == "q" || (env::is_binary(n) && n != Target::WindowsX64.file()))
+    };
+    let paths: Vec<&str> = written.iter().filter(linux).map(String::as_str).collect();
+    let git = Machine::current().os == "windows" && !paths.is_empty() && qfs::find_up(target, ".git").is_some();
+    git.then(|| strings.t("setup.run_bit", &[("path", &paths.join(" "))]))
+}
+
 /// How `run` ends a package's install.
 pub struct Run<'a> {
     pub apply: bool,
@@ -299,6 +375,11 @@ pub struct Run<'a> {
 
 /// Report the plan; with `--apply` carry it out. Exit code 0 done or dry run, 1 error, 2 stopped.
 pub fn run(plan: &Plan, strings: &Strings, r: &Run<'_>) -> i32 {
+    if !r.apply
+        && let Some(note) = missing_note(&plan.package.files, Some(&plan.target), strings)
+    {
+        out::line(&note);
+    }
     describe(plan, strings).iter().for_each(|l| out::line(l));
     if !plan.blocked.is_empty() {
         return 2;
@@ -322,6 +403,9 @@ pub fn run(plan: &Plan, strings: &Strings, r: &Run<'_>) -> i32 {
             return 1;
         }
     };
+    let new = |f: &&super::FileItem| matches!(f.op, Op::Add | Op::Update | Op::Adopt);
+    let written: Vec<String> = plan.files.iter().filter(new).map(|f| f.dest.clone()).collect();
+    run_bit_note(&plan.target, &written, strings).iter().for_each(|l| out::line(l));
     let undo = format!("q setup plugin {} --target \"{}\" --rollback {stamp}", r.word, r.target_arg);
     out::line(&strings.t("apply.done", &[("count", &plan.changes().to_string()), ("command", &undo)]));
     if let Some(key) = r.backup_key {
