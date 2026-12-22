@@ -1,4 +1,4 @@
-//! Port of plugins/q-lab/skills/pack/scripts/q lab pack-plugin @c8af58d4bf9f (RS-15).
+//! Port of plugins/q-lab/skills/pack/scripts/pack_plugin.py @c8af58d4bf9f (RS-15).
 //!
 //! `build PLUGIN_DIR`: check P1–P5, then build one reproducible zip with `SHA256SUMS.txt`; `verify ZIP`: read the zip
 //! only and run V1–V6. Nothing is installed, uploaded or sent.

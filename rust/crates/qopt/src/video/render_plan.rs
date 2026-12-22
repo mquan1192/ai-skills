@@ -1,4 +1,4 @@
-//! Port of plugins/q-video/skills/render/scripts/q video render-plan @a75a22bf85ff (RS-15).
+//! Port of plugins/q-video/skills/render/scripts/render_plan.py @a75a22bf85ff (RS-15).
 //!
 //! Plan, and with `--run` perform, "HTML scenes -> PNG frames -> MP4" with an installed Edge / Chrome (headless)
 //! and ffmpeg. Without `--run` it checks the scenes and prints the commands; it starts nothing.

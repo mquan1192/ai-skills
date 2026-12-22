@@ -1,4 +1,4 @@
-//! Port of plugins/q-video/skills/cut/scripts/q video cut-commands @a75a22bf85ff (RS-15).
+//! Port of plugins/q-video/skills/cut/scripts/cut_commands.py @a75a22bf85ff (RS-15).
 //!
 //! Print the ffmpeg commands for a checked cut list; runs them only with `--run` (never overwrites: `-n`).
 //! Exit 0 = printed / done, 1 = the cut list has a FAIL, the sources cannot be joined as they are, or an ffmpeg command

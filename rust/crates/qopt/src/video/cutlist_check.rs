@@ -1,4 +1,4 @@
-//! Port of plugins/q-video/skills/cut/scripts/q video cutlist-check @a75a22bf85ff (RS-15).
+//! Port of plugins/q-video/skills/cut/scripts/cutlist_check.py @a75a22bf85ff (RS-15).
 //!
 //! Read-only check of a cut list: `source | in | out | label` per line, `#` starts a comment. Findings
 //! `FAIL C<nn> line <n>: <message>`. Exit 0 = no FAIL, 1 = at least one FAIL, 2 = unreadable input.
