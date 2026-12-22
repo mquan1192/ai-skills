@@ -4,10 +4,12 @@
 
 pub mod fact_check;
 pub mod glossary_check;
+pub mod ja;
 pub mod lint_text;
 pub mod mail_lint;
 pub mod pptx_check;
 pub mod report_lint;
+pub mod source;
 pub mod storyline_check;
 pub mod translate_check;
 

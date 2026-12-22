@@ -1,7 +1,8 @@
 //! Port of plugins/q-write/skills/translate/scripts/translate_check.py @c74bc0e03ca4 (RS-11).
 //!
 //! Compare a translated Markdown or plain-text file with its source: structure, code, links, left-over source
-//! text. Read only; nothing is sent or written. Rules T01…T10 as in the Python script.
+//! text. Read only; nothing is sent or written. Rules T01…T10 as in the Python script; T07b (WR-12) finds English
+//! left in a Vietnamese or Japanese target.
 //! Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = usage error.
 
 use qlib::args::{self, Opt, Pos, Spec};
@@ -10,7 +11,6 @@ use qlib::pyjson::{self, Opts, Value};
 use qlib::re::StaticRe;
 use qlib::{obj, out, re_static, text};
 use std::collections::BTreeMap;
-use std::path::Path;
 
 const LANGS: &[&str] = &["vi", "ja", "en"];
 
@@ -28,19 +28,23 @@ re_static!(
     JA_HALF_PUNCT,
     "[\u{3040}-\u{30ff}\u{4e00}-\u{9fff}][,.](?=\\s|$|[\u{3040}-\u{30ff}\u{4e00}-\u{9fff}])"
 );
+re_static!(ENGLISH_RUN, r"(?:[A-Za-z][A-Za-z'’-]*[,;:]?[ \t]+){4,}[A-Za-z][A-Za-z'’-]*");
+re_static!(LOWER_WORD, r"(?<![A-Za-z'’-])[a-z]{2,}");
+re_static!(COMMENT, r"<!--.*?-->|</?[A-Za-z][^<>]*>");
+re_static!(LINE_MARK, r"^\s*(?:#{1,6}\s+|>\s*|(?:[-*+]|\d+[.)])\s+)*");
 const OPEN_TERM: &str = "[??";
 
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
     vec![
         &FENCE, &HEADING, &TABLE_ROW, &TABLE_SEP, &LIST_ITEM, &LINK, &URL, &INLINE, &KANA_KANJI, &VI_LETTER,
-        &JA_HALF_PUNCT,
+        &JA_HALF_PUNCT, &ENGLISH_RUN, &LOWER_WORD, &COMMENT, &LINE_MARK,
     ]
 }
 
 const SPEC: Spec = Spec::new(
-    "translate_check.py",
-    &[Opt::value("to").choices(LANGS), Opt::value("from").choices(LANGS), Opt::flag("json")],
+    "q write translate-check",
+    &[Opt::value("to").choices(LANGS), Opt::value("from").choices(LANGS), Opt::value("glossary").help("terms that may stay English"), Opt::flag("json")],
     &[Pos::one("source"), Pos::one("target")],
 );
 
@@ -73,9 +77,7 @@ fn re(s: &StaticRe) -> Result<&qlib::re::Re, QErr> {
 }
 
 fn read(path: &str) -> Result<String, QErr> {
-    let b = qlib::fs::read_bytes(Path::new(path))?;
-    let s = qlib::fs::decode(b)?;
-    let s = s.strip_prefix('\u{feff}').map(str::to_owned).unwrap_or(s);
+    let s = crate::source::read_named(path)?;
     Ok(text::nfc(&s).replace("\r\n", "\n").replace('\r', "\n"))
 }
 
@@ -160,7 +162,34 @@ fn or_dash(s: String) -> String {
     if s.is_empty() { "-".to_owned() } else { s }
 }
 
-fn check(source: &str, target: &str, to: &str, src_lang: Option<&str>) -> Result<Vec<Finding>, QErr> {
+/// The text of a line without list, heading and emphasis marks, for the comparison with a glossary term.
+fn bare(line: &str) -> Result<String, QErr> {
+    let s = re(&LINE_MARK)?.sub_fn(line, 1, |_| String::new());
+    Ok(text::strip(&s).trim_matches(|c| matches!(c, '*' | '_' | '|' | ' ' | '.' | ':')).to_lowercase())
+}
+
+/// T07b: five English words in a row on a line without any letter of the target language. A run of capitalised
+/// words only is a name ("Azure Active Directory Domain Services").
+fn english_left(prose: &str, glossary: &[String]) -> Result<bool, QErr> {
+    let line = re(&COMMENT)?.sub_fn(prose, 0, |_| " ".to_owned());
+    if line.chars().any(|c| !c.is_ascii() && c.is_alphabetic()) {
+        return Ok(false);
+    }
+    let lower = re(&LOWER_WORD)?;
+    if !re(&ENGLISH_RUN)?.find_iter(&line).iter().any(|m| lower.is_match(m.as_str())) {
+        return Ok(false);
+    }
+    let own = bare(&line)?;
+    Ok(!glossary.iter().any(|t| t.to_lowercase() == own))
+}
+
+fn check(
+    source: &str,
+    target: &str,
+    to: &str,
+    src_lang: Option<&str>,
+    glossary: &[String],
+) -> Result<Vec<Finding>, QErr> {
     let (s, t) = (parse(source)?, parse(target)?);
     let mut found = Vec::new();
     let mut add = |level, rule, line, message: String| found.push(Finding { level, rule, line, message });
@@ -252,7 +281,14 @@ fn check(source: &str, target: &str, to: &str, src_lang: Option<&str>) -> Result
     {
         leftover = None;
     }
+    let from_english = match src_lang {
+        None => !re(&KANA_KANJI)?.is_match(source) && !re(&VI_LETTER)?.is_match(source),
+        Some(l) => l == "en",
+    };
     let half = re(&JA_HALF_PUNCT)?;
+    // a fence deep in a list or in a quote is prose for `parse` (as in Python); its lines are still code for T07b
+    let raw_lines: Vec<&str> = target.split('\n').collect();
+    let mut deep_code = false;
     for (no, prose) in &t.prose {
         if let Some((r, name)) = leftover
             && re(r)?.is_match(prose)
@@ -262,6 +298,18 @@ fn check(source: &str, target: &str, to: &str, src_lang: Option<&str>) -> Result
                 "T07",
                 *no,
                 format!("{name} text left in the target; keep it only for a label or term you name in the report"),
+            );
+        }
+        let raw = raw_lines.get(*no - 1).copied().unwrap_or("");
+        let mark = raw.trim_start_matches(|c: char| c == '>' || c.is_whitespace());
+        if mark.starts_with("```") || mark.starts_with("~~~") {
+            deep_code = !deep_code;
+        } else if from_english && to != "en" && !deep_code && english_left(prose, glossary)? {
+            add(
+                "CHECK",
+                "T07b",
+                *no,
+                "English text left in the target; keep it only for a name or term you name in the report".to_owned(),
             );
         }
         if prose.contains(OPEN_TERM) {
@@ -284,11 +332,20 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         return Ok(0);
     };
     let Some(to) = a.value("to") else {
-        return Err(QErr::usage("translate_check.py: the following arguments are required: --to"));
+        return Err(QErr::usage("q write translate-check: the following arguments are required: --to"));
     };
     let src_lang = a.value("from");
     let (source, target) = (a.pos("source").unwrap_or(""), a.pos("target").unwrap_or(""));
-    let found = match read(source).and_then(|s| Ok((s, read(target)?))).and_then(|(s, t)| check(&s, &t, to, src_lang)) {
+    let terms = |path: &str| crate::glossary_check::terms(path, to);
+    let glossary = match a.value("glossary").map(terms).transpose() {
+        Ok(g) => g.unwrap_or_default(),
+        Err(e) => {
+            out::err_line(&format!("translate_check: cannot read the glossary: {}", e.msg));
+            return Ok(2);
+        }
+    };
+    let texts = read(source).and_then(|s| Ok((s, read(target)?)));
+    let found = match texts.and_then(|(s, t)| check(&s, &t, to, src_lang, &glossary)) {
         Ok(f) => f,
         Err(e) => {
             out::err_line(&format!("translate_check: cannot read: {}", e.msg));
@@ -330,7 +387,7 @@ mod tests {
     fn code_and_link_differences_fail() {
         let src = "# A\n\n```\nx = 1\n```\n\nSee [a](http://a/b) and `cmd`.\n";
         let tgt = "# A\n\n```\nx = 2\n```\n\nXem [a](http://a/c) và `cmd`.\n";
-        let f = check(src, tgt, "vi", Some("en")).unwrap();
+        let f = check(src, tgt, "vi", Some("en"), &[]).unwrap();
         let rules: Vec<&str> = f.iter().map(|x| x.rule).collect();
         assert_eq!(rules, vec!["T02", "T04"]);
     }
