@@ -105,6 +105,36 @@ re_static!(
     concat!(edge!(), "local", r"_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", end!())
 );
 
+// The same in Vietnamese and Japanese: a name of these languages, or what they put between a name and its value. New in
+// 4.0. The value is one run of ASCII (Japanese goes on without a space); `named_value` judges it.
+re_static!(
+    S_NAMED,
+    concat!(
+        "(?i)",
+        edge!(),
+        "(?:(?:mật khẩu|mat khau|パスワード|暗証番号)[*`\"']*\\s*(?:[:=：＝]|は|là\\s)|",
+        keys!(),
+        "[*`\"']*\\s*(?:[：＝]|は|là\\s))[\\s*`\"'「『“]*([!-~]+)"
+    )
+);
+re_static!(NO_VALUE, r"^(?:[<\[({$%@~/\\]|https?:)|\(\)|^\d{1,3}(?:-[A-Za-z]+)+$|^\d{4}-\d\d-\d\d|^[\w.-]+/");
+
+/// The rule id of `S_NAMED`.
+const NAMED: &str = "assignment-named";
+
+/// The line gives a value after a Vietnamese or Japanese name: 8 characters or more, with a letter and a digit, and
+/// not a placeholder, a call, a path, a date or a rule such as `12-characters-minimum`.
+fn named_value(line: &str) -> bool {
+    let (Some(named), Some(no)) = (S_NAMED.get(), NO_VALUE.get()) else { return false };
+    named.find_iter(line).iter().any(|m| {
+        let v = m.group_str(1).trim_end_matches(['.', ',', ';', ')', '`', '*', '"', '\'']);
+        v.len() >= 8
+            && v.contains(|c: char| c.is_ascii_digit())
+            && v.contains(|c: char| c.is_ascii_alphabetic())
+            && !no.is_match(v)
+    })
+}
+
 /// `(rule id, pattern)` in the order in which one line reports them.
 pub static SECRET_RULES: &[(&str, &StaticRe)] = &[
     ("private-key", &S_PRIVATE),
@@ -124,6 +154,7 @@ pub static SECRET_RULES: &[(&str, &StaticRe)] = &[
 pub fn statics() -> Vec<&'static StaticRe> {
     let mut v = vec![&CARD_RE, &SUBAGENT_RE, &BREAKS, &SPACES, &AT, &IGNORE_NAME, &APPROVER];
     v.extend(SECRET_RULES.iter().map(|(_, r)| *r));
+    v.extend([&S_NAMED, &NO_VALUE]);
     v
 }
 
@@ -483,6 +514,12 @@ fn utf16(data: &[u8], unit: fn([u8; 2]) -> u16) -> String {
 }
 
 /// Bytes -> text: a UTF-8 / UTF-16 byte order mark is honoured and dropped; bad bytes become U+FFFD.
+/// Text of a file or a program that this project did not write: also Shift_JIS, EUC-JP and ISO-2022-JP. `false` = no
+/// known encoding fits, and characters outside ASCII may be lost: the caller names the file.
+pub fn decode_foreign(data: &[u8]) -> (String, bool) {
+    qlib::enc::decode_any(data).map_or_else(|| (decode_text(data), false), |(t, _)| (t, true))
+}
+
 pub fn decode_text(data: &[u8]) -> String {
     if let Some(b) = data.strip_prefix(b"\xef\xbb\xbf") {
         return String::from_utf8_lossy(b).into_owned();
@@ -770,11 +807,15 @@ pub fn find_secrets_in_text(t: &str) -> Vec<(usize, &'static str)> {
     // A rule without any hit in the whole text has none in a line: only the others are tried line by line.
     let live: Vec<_> =
         SECRET_RULES.iter().filter_map(|(id, r)| r.get().filter(|r| r.is_match(t)).map(|r| (*id, r))).collect();
-    if live.is_empty() {
+    let named = S_NAMED.get().is_some_and(|r| r.is_match(t));
+    if live.is_empty() && !named {
         return hits;
     }
     for (i, line) in t.replace("\r\n", "\n").split('\n').enumerate() {
         hits.extend(live.iter().filter(|(_, r)| r.is_match(line)).map(|(id, _)| (i + 1, *id)));
+        if named && named_value(line) {
+            hits.push((i + 1, NAMED));
+        }
     }
     hits
 }
@@ -810,6 +851,15 @@ pub fn resolve_root(root: &str) -> Result<PathBuf, QErr> {
         Some(d) => Ok(d.to_path_buf()),
         None => refuse(format!("no project root ({CFG_REL}) above the current folder; pass --root - {CFG_HINT}.")),
     }
+}
+
+/// The linked git worktree that holds `here` when it lies below `root`. Its `.git` is a file that points into
+/// `…/worktrees/<name>` (a submodule points into `…/modules/<name>`, and its files are files of the project).
+pub fn worktree_below<'a>(root: &Path, here: &'a Path) -> Option<&'a Path> {
+    here.ancestors().take_while(|d| *d != root).find(|d| {
+        let git = d.join(".git");
+        git.is_file() && fs::read_to_string(&git).is_ok_and(|t| t.replace('\\', "/").contains("/worktrees/"))
+    })
 }
 
 /// The project root and its config (.workflow/workflow.config.json + the optional common file).

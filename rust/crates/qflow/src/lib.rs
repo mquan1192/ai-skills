@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod autonomy;
+pub mod baseline;
 pub mod board;
 pub mod cards;
 pub mod cicheck;
@@ -19,6 +20,7 @@ pub mod repocheck;
 pub mod scope;
 pub mod steplog;
 pub mod tasks;
+pub mod testcount;
 pub mod ticket;
 pub mod tiers;
 pub mod trash;

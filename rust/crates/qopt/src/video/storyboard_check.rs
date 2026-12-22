@@ -1,4 +1,4 @@
-//! Port of plugins/q-video/skills/script/scripts/q video storyboard-check @a75a22bf85ff (RS-15).
+//! Port of plugins/q-video/skills/script/scripts/storyboard_check.py @a75a22bf85ff (RS-15).
 //!
 //! Read-only check of a video storyboard written in Markdown. Findings `FAIL|CHECK S<nn> line <n>: <message>`.
 //! Exit 0 = no FAIL, 1 = at least one FAIL, 2 = unreadable input.
@@ -37,7 +37,7 @@ pub fn statics() -> Vec<&'static StaticRe> {
 
 const SPEC: Spec = Spec::new(
     "q video storyboard-check",
-    &[Opt::value("lang").choices(&["en", "ja", "vi"]), Opt::value("target"), Opt::flag("json"), Opt::value("out"), Opt::value("limit").int()],
+    &[Opt::value("lang").choices(&["en", "ja", "vi"]), Opt::value("target"), Opt::flag("json"), Opt::value("out"), Opt::flag("force").help("overwrite an existing --out file"), Opt::value("limit").int()],
     &[Pos::one("file")],
 );
 
@@ -314,6 +314,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         summary,
         with_check: true,
         out_file: a.value("out").filter(|s| !s.is_empty()),
+        force: a.flag("force"),
         json: a.flag("json"),
         limit,
         full_list: format!("q video storyboard-check {file} --out report.txt"),

@@ -103,9 +103,20 @@ impl Tree {
             ),
         );
         std::fs::create_dir_all(self.p(&format!("{folder}/handoff"))).unwrap();
+        self.write(&format!("{folder}/{REPORT}"), "No findings.\nPASS\n");
         for z in c.zones {
             let _ = std::fs::create_dir_all(self.p(z)); // a wrong test zone gets no folder
         }
+    }
+    /// `baseline.manifest` made by hand, with the tests and release rules of the config now.
+    pub fn baseline(&self, card: &str, lines: &str) {
+        self.write(&format!("docs/cards/{card}/baseline.manifest"), lines);
+        self.rules(card);
+    }
+    /// As if the baseline was written with the config of now.
+    pub fn rules(&self, card: &str) {
+        let p = self.project();
+        crate::baseline::write_rules(&p, &crate::cards::get_card(&p, card).unwrap(), &[]).unwrap();
     }
     /// A ticket made by hand, as LEAD writes it.
     #[allow(clippy::too_many_arguments)] // the columns of a ticket, as one line in a test
@@ -139,6 +150,16 @@ impl Tree {
                 e
             })
             .collect();
+        let mut history = history;
+        // the report that `card` wrote, as `ticket done --report` records it
+        if to == "REVIEW" && state == "DONE" && !t.no_report {
+            let rel = format!("docs/cards/{card}/{REPORT}");
+            let sha = crate::core::sha256_file(&self.p(&rel)).unwrap_or_default();
+            for e in history.iter_mut().filter(|e| e["state"] == "DONE" && !sha.is_empty()) {
+                e["report"] = rel.as_str().into();
+                e["report_sha256"] = sha.as_str().into();
+            }
+        }
         let data = qlib::obj! {
             "card" => card, "n" => n, "from" => from, "to" => to, "phase" => phase, "manifest_digest" => t.digest,
             "state" => state, "agent" => "test", "history" => history,
@@ -228,14 +249,17 @@ pub struct Hand<'a> {
     pub steps: &'a [[&'a str; 4]],
     pub verdict: &'a str,
     pub agent: &'a str,
+    pub no_report: bool,
 }
 
 impl Default for Hand<'_> {
     fn default() -> Self {
-        Hand { digest: "", steps: &[], verdict: "PASS", agent: "" }
+        Hand { digest: "", steps: &[], verdict: "PASS", agent: "", no_report: false }
     }
 }
 
+/// The review report of a card, for `ticket done … --report`.
+pub const REPORT: &str = "receipts/review-01.md";
 pub const C: &str = "001-fake";
 pub const Z1: &str = "2026-11/09_01-fake-task/out/tools/fake";
 pub const Z2: &str = "2026-11/09_01-fake-task/out/scripts/process";
@@ -261,7 +285,7 @@ impl Default for Ready<'_> {
 pub fn release_tree(tag: &str, r: Ready) -> (Tree, String) {
     let t = tree(tag);
     t.card(C, NewCard { zones: &[Z1, Z2], protected: r.protected, decisions: r.decisions, ..NewCard::default() });
-    t.write(&format!("docs/cards/{C}/baseline.manifest"), "");
+    t.baseline(C, "");
     t.write(&format!("{Z1}/tool.py"), "print(1)\n");
     t.write(&format!("{Z2}/a.py"), "print(2)\n");
     t.write(&format!("{Z2}/tests/test_ok.py"), TEST_OK);

@@ -1,4 +1,4 @@
-//! Port of plugins/q-video/skills/cut/scripts/q video cutlist-check @a75a22bf85ff (RS-15).
+//! Port of plugins/q-video/skills/cut/scripts/cutlist_check.py @a75a22bf85ff (RS-15).
 //!
 //! Read-only check of a cut list: `source | in | out | label` per line, `#` starts a comment. Findings
 //! `FAIL C<nn> line <n>: <message>`. Exit 0 = no FAIL, 1 = at least one FAIL, 2 = unreadable input.
@@ -19,7 +19,7 @@ pub fn statics() -> Vec<&'static StaticRe> {
 
 const SPEC: Spec = Spec::new(
     "q video cutlist-check",
-    &[Opt::value("base-dir"), Opt::flag("json"), Opt::value("out"), Opt::value("limit").int()],
+    &[Opt::value("base-dir"), Opt::flag("json"), Opt::value("out"), Opt::flag("force").help("overwrite an existing --out file"), Opt::value("limit").int()],
     &[Pos::one("file")],
 );
 
@@ -204,6 +204,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         summary: format!("{} cut(s), {kept:.1} s kept", cuts.len()),
         with_check: false,
         out_file: a.value("out").filter(|s| !s.is_empty()),
+        force: a.flag("force"),
         json: a.flag("json"),
         limit,
         full_list: format!("q video cutlist-check {file} --out report.txt"),

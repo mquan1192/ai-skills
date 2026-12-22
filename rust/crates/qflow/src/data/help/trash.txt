@@ -5,17 +5,18 @@ usage: q flow trash move <path>... --reason "<why>" [--by <name>] [--dry-run]
        q flow trash scan [--days N] [--limit N] [--offset N] [--json] [--out FILE]
 Every command takes --root <project> (default: the current folder upward).
 
-Layout: an item goes to <paths.trash>/<yyyyMMdd>/<its path in the project> (default .workflow/trash); a name already
-taken there gets " (2)", " (3)" ... before the extension. TRASH-LOG.md in the trash folder gets one line per action.
+Layout: an item goes to <paths.trash>/<yyyyMMdd>/<its path in the project> (default .workflow/trash); a name on
+that path that an item already has gets " (2)", " (3)" ... TRASH-LOG.md in the trash folder gets one line per action.
 TRASH-PENDING.md is there only while a command runs; after a stop the next command reads it and completes the log.
 
 move     refuses a path outside the project, the project root, .git, the trash folder, the flow files, protected_paths,
          trash.scan.never, wildcards, and every link (symlink / junction) as the item, on the way to it or inside it.
-         One refused path: nothing moves, exit 1.
+         One refused path: nothing moves, exit 1. Also refused: a trash folder without TRASH-LOG.md that holds other
+         things (choose an empty folder), and a clock more than a day behind the newest line of the log.
 restore  never overwrites; refuses items older than trash.keep_days (default 7); checks every log entry with the move
          rules again.
-purge    the only command that deletes, and only day folders older than --days (default trash.keep_days) that have an
-         item in TRASH-LOG.md.
+purge    the only command that deletes, and only day folders older than --days (default trash.keep_days) that hold
+         nothing but items of TRASH-LOG.md. With another file inside, the day folder is skipped and the file named.
 scan     read-only: clean-up candidates EMPTY_TASK (task folder without a file), EXTRACTED (trash.scan.extracted_dirs)
          and TEMP (trash.scan.temp_patterns) older than trash.scan.older_days (--days overrides). It writes a file only
          with --out: inside the project, new or a list that scan wrote. Move only what the approver confirmed.

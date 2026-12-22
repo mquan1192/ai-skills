@@ -1,4 +1,4 @@
-//! Port of plugins/q-video/skills/cut/scripts/q video cut-commands @a75a22bf85ff (RS-15).
+//! Port of plugins/q-video/skills/cut/scripts/cut_commands.py @a75a22bf85ff (RS-15).
 //!
 //! Print the ffmpeg commands for a checked cut list; runs them only with `--run` (never overwrites: `-n`).
 //! Exit 0 = printed / done, 1 = the cut list has a FAIL, the sources cannot be joined as they are, or an ffmpeg command
@@ -371,6 +371,17 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     }
     if !run {
         return Ok(0);
+    }
+    // ffmpeg -n keeps an old file and still ends with 0, so an earlier result would pass for this one
+    let mut targets: Vec<String> = commands.iter().filter_map(|c| c.last().cloned()).collect();
+    if !concat.is_empty() {
+        targets.push(join(out_dir, "concat.txt"));
+    }
+    if let Some(old) = targets.iter().find(|t| std::fs::symlink_metadata(t).is_ok()) {
+        out::line(&format!(
+            "cut_commands: {old} already exists, nothing was run; choose another --out-dir, or move the earlier result away"
+        ));
+        return Ok(2);
     }
     if unequal_risk && !joinable(ffmpeg_name, &files)? {
         return Ok(1);

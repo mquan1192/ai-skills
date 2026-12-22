@@ -25,7 +25,7 @@ fn cmds(tests: &[(&str, &str)]) -> Value {
 fn cmd_tree(tag: &str, tests: Value) -> Tree {
     let t = tree(tag);
     t.card(C, NewCard::default());
-    t.write(&format!("docs/cards/{C}/baseline.manifest"), "");
+    t.baseline(C, "");
     t.write(&format!("{Z1}/tool.txt"), "a deliverable without any test file");
     set_tests(&t, tests);
     t
@@ -58,7 +58,7 @@ fn gate_runs_declared_commands() {
     assert_eq!(entry(&g), ["cmd:unit", "cmd", "0", "PASS"]);
     let sha = g["tests_sha256"].as_str().unwrap();
     assert!(sha.len() == 64 && sha.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')), "{sha}");
-    assert!(!t.read(&receipt(C)).contains("exit 0"), "the receipt has no command line");
+    assert_eq!(g["tests"][0]["command"], "exit 0");
     set_tests(&t, cmds(&[("unit", "exit 3")]));
     fails(&t, &["test FAIL: cmd:unit (exit 3)"]);
     let g = t.json(&receipt(C));
@@ -148,6 +148,7 @@ fn release_needs_the_declared_tests_of_the_current_config() {
     let digest = t.digest(C);
     t.ticket(C, 1, "LEAD", "BUILD", "BUILD", "DONE", Hand::default());
     t.ticket(C, 2, "BUILD", "REVIEW", "REVIEW", "DONE", Hand { digest: &digest, ..Hand::default() });
+    t.rules(C);
     gate(&t).ok();
     let good = t.read(&receipt(C));
     let safe = || {

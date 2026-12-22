@@ -178,7 +178,7 @@ fn the_kb_line_of_a_new_session() {
             .collect();
         kb_note(data, &root, false)
     };
-    for source in ["startup", "clear", "compact"] {
+    for source in ["startup", "clear", "compact", "fork"] {
         assert!(note(source).unwrap().contains("no index yet"), "{source}");
     }
     assert_eq!(note("resume"), None);

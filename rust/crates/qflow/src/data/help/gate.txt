@@ -6,7 +6,8 @@ Python 3 on PATH: -I -B <file>, from the project root; exit 0 = PASS; the file m
 'if __name__ == "__main__":') + every *.Tests.ps1 on its PowerShell hosts (gate.hosts ps7 / ps5; skipped hosts give
 PARTIAL, a missing PowerShell FAILs) + every command of config gate.tests (platform shell, in <root>/<cwd>, timeout_s)
 -> <cards>/<card>/receipts/gate.json {manifest_digest, tests, tests_sha256, policy_sha256, secrets, skipped, result,
-by, at}. Exit 0 only on PASS. No test at all -> FAIL.
+by, at, manifest}. Each test has its command, tests_run (the number that the runner printed; null = unknown) and the
+last 5 output lines without secrets. Exit 0 only on PASS. No test at all -> FAIL. An empty manifest is refused.
 
 positional arguments:
   card

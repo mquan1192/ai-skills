@@ -1,4 +1,4 @@
-//! Port of plugins/q-video/skills/subtitle/scripts/q video srt-check @a75a22bf85ff (RS-15).
+//! Port of plugins/q-video/skills/subtitle/scripts/srt_check.py @a75a22bf85ff (RS-15).
 //!
 //! Read-only check of an SRT or WebVTT subtitle file. First line = result, then one line per finding
 //! `FAIL|CHECK T<nn> line <n>: <message>`. Exit 0 = no FAIL, 1 = at least one FAIL, 2 = unreadable input.
@@ -56,6 +56,7 @@ const SPEC: Spec = Spec::new(
         Opt::value("lang").choices(&["en", "ja", "vi"]),
         Opt::flag("json"),
         Opt::value("out"),
+        Opt::flag("force").help("overwrite an existing --out file"),
         Opt::value("limit").int(),
     ],
     &[Pos::one("file")],
@@ -350,6 +351,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         summary,
         with_check: true,
         out_file: a.value("out").filter(|s| !s.is_empty()),
+        force: a.flag("force"),
         json: a.flag("json"),
         limit,
         full_list: format!("q video srt-check {file} --lang {lang} --out report.txt"),

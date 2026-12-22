@@ -14,7 +14,8 @@ const CARD: &str = "docs/cards/001-fake/CARD.md";
 const BASELINE: &str = "manifest 001-fake --baseline --as SOLO";
 const TO_REVIEW: &str = "ticket send 001-fake --as SOLO --to REVIEW --phase REVIEW";
 const ACCEPT: &str = "ticket accept 001-fake --as SOLO";
-const VERDICT: &str = "ticket done 001-fake --as SOLO --agent subagent:test-model --note";
+const VERDICT: &str =
+    "ticket done 001-fake --as SOLO --agent subagent:test-model --report receipts/review-01.md --note";
 const APPROVE_MD: &str = "owner 13/11 16:30: \"ok change the rules file\" -> approves CLAUDE.md";
 
 #[track_caller]

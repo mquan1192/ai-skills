@@ -7,6 +7,8 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ### Added
 - Rule packs for Rust, Go and C++ in `shared/rules/` of the repository: `rust.rules.tsv` (93 rules), `go.rules.tsv` (35), `cpp.rules.tsv` (39). One rule has a code (`RUST-ERR-01`, `GO-CONC-02`, `CPP-LIFE-05`), a level (`critical`, `high`, `medium`), the lowest language version it needs, a status (`stable` or `beta`), one sentence and a machine check (a clippy, rustc, `go vet` or clang-tidy name, a scan pattern, or `read`). A project rule wins over a pack rule.
 - Scan patterns with a bad and a good sample each: `unsafe` with no `// SAFETY:` line and `unwrap()` outside tests (Rust), a `go` statement with no owner in sight (Go), bare `new` / `delete` (C++).
+- New skill `rattle` (beta, typed): machine check, pinned commit, a route that needs AnTT only, and a table of what was proved and what was not.
+- Skill `rust`: a topic file per subject (ownership, errors, async, unsafe, API, Cargo, performance, tests, WebAssembly, embedded and others), lint settings in `assets/`, and five digests of public Rust guides in `references/guides/`. The skill `port` works from any source language and has its own checklist.
 - New typed skill `cpp` with the topic files `cpp-core.md`, `cpp-lifetime.md`, `cpp-concurrency.md`, `cpp-perf.md`, `cpp-build.md` (sanitizers, clang-tidy, CMake), and 24 trigger cases (`evals/cpp.triggers.json`). The skill count of the plugin rises by one; `cpp` is called by command, so the always-loaded descriptions do not grow.
 - Skill `go`: four topic files (`go-core.md`, `go-concurrency.md`, `go-perf.md`, `go-project.md`) and a table "task → group → topic file".
 - Skill `rust`: topic files (`rust-ownership.md`, `rust-api.md`, `rust-errors.md`, `rust-async.md`, `rust-unsafe.md`, `rust-perf.md` and more), digests of public Rust guides in `references/guides/`, two lint files in `assets/`.
@@ -19,6 +21,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ### Changed
 - Bundle version 4.0.0.
+- Claude may open the skill `rust` by itself; it was typed only in 3.x. The limit on always-loaded descriptions of the whole set rises from 5,000 to 5,200 characters.
 - Skills `change` and `debug`: a three-row routing table (`.rs`, `.go`, C++ file → `q code lang-detect`, then `q code rules <lang> --group …`).
 - `change`: a baseline before the first edit, a search for every use of what changes, results only from a run after the last edit, hand-over to `q-review`, `q-flow` and `debug`.
 - `debug`: a cause outside the code cites `Evidence: <command> → <output>`; three fixes in a row that did not hold stop the work.

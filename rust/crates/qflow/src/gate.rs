@@ -17,6 +17,7 @@
 
 use crate::cards::{self, FileEntry};
 use crate::core::{self, CFG_REL, DOT, Project, as_values, out, prop, refuse, s};
+use crate::{baseline, testcount};
 use qlib::err::QErr;
 use qlib::proc::which;
 use qlib::pyjson::Value;
@@ -216,10 +217,15 @@ pub fn gate_tests(p: &Project) -> Result<Vec<Declared>, QErr> {
 
 /// SHA-256 of the normalised gate.tests list: a receipt made with another list does not count at release.
 pub fn tests_hash(tests: &[Declared]) -> String {
+    core::sha256_text(&core::to_json(&tests_value(tests)))
+}
+
+/// The normalised gate.tests list as JSON.
+pub fn tests_value(tests: &[Declared]) -> Value {
     let item = |t: &Declared| {
         obj! { "name" => t.name.as_str(), "run" => t.run.as_str(), "cwd" => t.cwd.as_str(), "timeout_s" => t.timeout_s }
     };
-    core::sha256_text(&core::to_json(&Value::Array(tests.iter().map(item).collect())))
+    Value::Array(tests.iter().map(item).collect())
 }
 
 /// The config keys that decide the release rules. gate stores their SHA-256 in the receipt (policy_sha256); release
@@ -253,17 +259,23 @@ pub fn policy_hash(p: &Project) -> Result<String, QErr> {
 // ---------------------------------------------------------------- running a process
 
 /// The end of one test: exit code (-1 = did not start or was killed after its time), PASS | FAIL | TIMEOUT, the last
-/// 8 non-empty output lines.
+/// 8 non-empty output lines, the command line and the number of tests that the output names (`None` = not known).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ran {
     pub exit: i64,
     pub result: &'static str,
     pub tail: Vec<String>,
+    pub command: String,
+    pub tests: Option<u64>,
 }
 
 impl Ran {
     fn failed(why: impl Into<String>) -> Ran {
-        Ran { exit: -1, result: "FAIL", tail: vec![why.into()] }
+        Ran { exit: -1, result: "FAIL", tail: vec![why.into()], command: String::new(), tests: None }
+    }
+    fn of(mut self, command: String) -> Ran {
+        self.command = command;
+        self
     }
 }
 
@@ -343,7 +355,7 @@ fn run_in(mut c: Command, cwd: &Path, timeout_s: u64, log: &Path) -> std::io::Re
         kill_tree(&mut child);
         let _ = wait(&mut child, Duration::from_secs(10));
     }
-    let mut t = core::decode_text(&std::fs::read(log)?).replace("\r\n", "\n");
+    let mut t = core::decode_foreign(&std::fs::read(log)?).0.replace("\r\n", "\n");
     let (exit, result) = match done.map(exit_code) {
         Some(0) => (0, "PASS"),
         Some(n) => (n, "FAIL"),
@@ -353,8 +365,12 @@ fn run_in(mut c: Command, cwd: &Path, timeout_s: u64, log: &Path) -> std::io::Re
         }
     };
     let lines: Vec<&str> = t.split('\n').filter(|l| !text::strip(l).is_empty()).collect();
-    let tail = lines.iter().skip(lines.len().saturating_sub(8)).map(|l| (*l).to_owned()).collect();
-    Ok(Ran { exit, result, tail })
+    let mut tail: Vec<String> = lines.iter().skip(lines.len().saturating_sub(8)).map(|l| (*l).to_owned()).collect();
+    // the lines of a key after the first one look like nothing special
+    if core::find_secrets_in_text(&t).iter().any(|(_, rule)| *rule == "private-key") {
+        tail = vec!["(output not shown: it holds a private key)".into()];
+    }
+    Ok(Ran { exit, result, tail, command: String::new(), tests: testcount::count(&t) })
 }
 
 /// The platform shell (`subprocess(shell=True)`) and its name in the receipt.
@@ -380,7 +396,7 @@ pub fn run_declared(p: &Project, t: &Declared) -> Ran {
     if !cwd.is_dir() {
         return Ran::failed(format!("cwd '{}' not found in the project", t.cwd));
     }
-    run_process(shell(&t.run).0, &cwd, t.timeout_s)
+    run_process(shell(&t.run).0, &cwd, t.timeout_s).of(t.run.clone())
 }
 
 fn run_test_file(p: &Project, name: &str, host: &Host, full: &Path) -> Ran {
@@ -398,7 +414,11 @@ fn run_test_file(p: &Project, name: &str, host: &Host, full: &Path) -> Ran {
     }
     let mut c = Command::new(&host.exe);
     c.args(&host.args).arg(full);
-    run_process(c, &p.root, FILE_TIMEOUT_S)
+    // as typed from the project root: the receipt names no folder of this machine
+    let exe = host.exe.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let rel = full.strip_prefix(&p.root).unwrap_or(full).to_string_lossy().replace('\\', "/");
+    let line = [&[exe.as_str()], &host.args[..], &[rel.as_str()]].concat().join(" ");
+    run_process(c, &p.root, FILE_TIMEOUT_S).of(line)
 }
 
 // ---------------------------------------------------------------- secret scan
@@ -421,7 +441,11 @@ pub fn find_secrets(zone: &[FileEntry]) -> Result<(Vec<Hit>, Vec<String>), QErr>
             skipped.push(z.zone_rel.clone());
             continue;
         }
-        let found = core::find_secrets_in_text(&core::decode_text(&data));
+        let (t, known) = core::decode_foreign(&data);
+        if !known {
+            skipped.push(z.zone_rel.clone());
+        }
+        let found = core::find_secrets_in_text(&t);
         hits.extend(found.into_iter().map(|(line, rule)| Hit { file: z.zone_rel.clone(), line, rule }));
     }
     Ok((hits, skipped))
@@ -437,6 +461,48 @@ struct Results {
     reasons: Vec<String>,
 }
 
+/// `text` without the folder `dir`: `<dir>/a` -> `<put>a`. `\` and `/` count as the same, on Windows letter case too;
+/// `<dir>2/a` is another folder.
+fn without_dir(text: &str, dir: &str, put: &str) -> String {
+    let same = |t: &str| {
+        let t = t.replace('\\', "/");
+        if cfg!(windows) { t.to_ascii_lowercase() } else { t } // the length in bytes stays the same
+    };
+    let dir = same(dir.trim_end_matches(['/', '\\']));
+    if dir.len() < 3 {
+        return text.to_owned(); // `/` or a drive
+    }
+    let (low, mut res, mut from) = (same(text), String::new(), 0);
+    while let Some(at) = low.get(from..).and_then(|rest| rest.find(&dir)).map(|n| n + from) {
+        let end = at + dir.len();
+        let next = low.get(end..).and_then(|rest| rest.chars().next());
+        let whole = next.is_none_or(|c| !(c.is_alphanumeric() || "_-.".contains(c)));
+        res.push_str(text.get(from..at).unwrap_or(""));
+        let slash = usize::from(next == Some('/'));
+        res.push_str(if whole { put } else { text.get(at..end).unwrap_or("") });
+        from = if whole { end + slash } else { end };
+    }
+    res + text.get(from..).unwrap_or("")
+}
+
+/// A line for a file of the card: without the folders of this machine; a line that looks like a secret is replaced, a
+/// very long one is cut.
+pub fn clean(p: &Project, line: &str) -> String {
+    let root = p.root.to_string_lossy();
+    let real = std::fs::canonicalize(&p.root).map(|r| r.to_string_lossy().into_owned()).unwrap_or_default();
+    let home = ["HOME", "USERPROFILE"].map(|v| std::env::var(v).unwrap_or_default());
+    let mut dirs = vec![(root.as_ref(), ""), (real.trim_start_matches(r"\\?\"), "")];
+    dirs.extend(home.iter().map(|h| (h.as_str(), "~/")));
+    let line = dirs.into_iter().fold(line.to_owned(), |t, (dir, put)| {
+        let doubled = dir.replace('\\', r"\\"); // as Python and JSON print a Windows path
+        without_dir(&without_dir(&t, &doubled, put), dir, put)
+    });
+    match core::find_secrets_in_text(&line).first() {
+        Some((_, rule)) => format!("(line not stored: looks like a secret, {rule})"),
+        None => text::slice(&line, 0, Some(400)).to_owned(),
+    }
+}
+
 impl Results {
     fn add(&mut self, file: &str, host: &str, version: &str, exit: i64, result: &str) {
         self.passed += usize::from(result == "PASS");
@@ -445,7 +511,13 @@ impl Results {
     }
 
     /// `on` = " on <host>" for a test file, '' for a declared command.
-    fn ran(&mut self, file: &str, on: &str, r: &Ran) {
+    fn ran(&mut self, p: &Project, file: &str, on: &str, r: &Ran) {
+        if let Some(e) = self.entries.last_mut().and_then(Value::as_object_mut) {
+            e.insert("command".into(), clean(p, &r.command).into());
+            e.insert("tests_run".into(), r.tests.map_or(Value::Null, Value::from));
+            let last = r.tail.iter().skip(r.tail.len().saturating_sub(5));
+            e.insert("tail".into(), last.map(|l| Value::from(clean(p, l))).collect());
+        }
         if r.result == "PASS" {
             return;
         }
@@ -481,6 +553,9 @@ pub fn gate_with(
         return refuse(format!("unknown host '{h}' ({}).", HOSTS.join(", ")));
     }
     let m = cards::get_manifest(p, &c)?;
+    if let Some(why) = baseline::no_change(p, &c, &m) {
+        return refuse(format!("{why}."));
+    }
     let mut res = Results::default();
     let (hits, skipped) = find_secrets(&m.zone)?;
     if !hits.is_empty() {
@@ -513,7 +588,7 @@ pub fn gate_with(
         for f in todo {
             let r = run_test_file(p, h, &host, &f.full);
             res.add(&f.zone_rel, h, &host.version, r.exit, r.result);
-            res.ran(&f.zone_rel, &format!(" on {h}"), &r);
+            res.ran(p, &f.zone_rel, &format!(" on {h}"), &r);
         }
     }
     if !declared.is_empty() {
@@ -522,7 +597,7 @@ pub fn gate_with(
         for t in &declared {
             let (file, r) = (format!("cmd:{}", t.name), run_declared(p, t));
             res.add(&file, "cmd", &version, r.exit, r.result);
-            res.ran(&file, "", &r);
+            res.ran(p, &file, "", &r);
         }
     }
     if cards::get_manifest(p, &c)?.digest != m.digest {
@@ -566,6 +641,8 @@ pub fn gate_with(
         "result" => result,
         "by" => by,
         "at" => core::now_text(&core::now()),
+        // what the digest stands for: "<sha256>  <path>" for each changed file
+        "manifest" => m.lines.clone(),
     };
     let folder = c.dir.join("receipts");
     core::ensure_dir(&folder)?;
@@ -579,7 +656,7 @@ pub fn gate_with(
         p.rel("cards")?
     ));
     hits.iter().for_each(|h| out(format!("  SECRET {}:{} ({}) - value not shown", h.file, h.line, h.rule)));
-    skipped.iter().for_each(|n| out(format!("  skipped (binary, not scanned): {n}")));
+    skipped.iter().for_each(|n| out(format!("  skipped (binary or unknown encoding, not fully scanned): {n}")));
     reasons.iter().for_each(|r| out(format!("  - {r}")));
     Ok(if result == "PASS" { 0 } else { 1 })
 }

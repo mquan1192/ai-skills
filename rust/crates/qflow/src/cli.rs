@@ -28,9 +28,10 @@ const CARD: &[Pos] = &[Pos::optional("card")];
 const COMMANDS: &[Command] = &[
     Command {
         name: "manifest",
-        spec: Spec::new("q flow manifest", &[HELP, Opt::flag("baseline"), AS, ROOT], CARD).no_abbrev(),
+        spec: Spec::new("q flow manifest", &[HELP, Opt::flag("baseline"), Opt::flag("keep-copy"), AS, ROOT], CARD)
+            .no_abbrev(),
         help: include_str!("data/help/manifest.txt"),
-        run: |p, a| ticket::manifest(p, pos(a, "card"), a.flag("baseline"), val(a, "as")),
+        run: |p, a| ticket::manifest(p, pos(a, "card"), a.flag("baseline"), a.flag("keep-copy"), val(a, "as")),
     },
     Command {
         name: "checkpoint",
@@ -68,6 +69,7 @@ const COMMANDS: &[Command] = &[
                 Opt::value("note"),
                 Opt::value("agent"),
                 Opt::value("session"),
+                Opt::value("report"),
                 Opt::flag("freeze"),
                 Opt::value("session-map"), // tests only, not in --help
                 ROOT,
@@ -88,6 +90,7 @@ const COMMANDS: &[Command] = &[
                     note: val(a, "note"),
                     agent: val(a, "agent"),
                     session: val(a, "session"),
+                    report: val(a, "report"),
                     freeze: a.flag("freeze"),
                     session_map: val(a, "session-map"),
                 },
@@ -228,6 +231,23 @@ fn shown(r: Result<i32, QErr>) -> i32 {
     })
 }
 
+/// `core::resolve_root`, with a warning when the search upward left a git worktree: the command then reads and writes the
+/// files of the main checkout, not the ones next to the user. `--root` is a choice: no warning.
+fn found_root(root: &str) -> Result<std::path::PathBuf, QErr> {
+    let found = core::resolve_root(root)?;
+    if root.is_empty()
+        && let Some(tree) = core::worktree_below(&found, &qlib::fs::abspath(Path::new(".")))
+    {
+        core::warn(format!(
+            "the current folder is in the git worktree '{}', but the project root is '{}': this command uses the files of \
+             the project root (pass --root to choose).",
+            tree.display(),
+            found.display()
+        ));
+    }
+    Ok(found)
+}
+
 fn command(c: &Command, argv: &[String]) -> Result<i32, QErr> {
     let a = match args::parse(&c.spec, argv).map_err(|e| bad_use(c.spec.prog, e)) {
         Ok(a) => a.filter(|a| !a.flag("help")),
@@ -238,7 +258,7 @@ fn command(c: &Command, argv: &[String]) -> Result<i32, QErr> {
         qlib::out::text(c.help);
         return Ok(0);
     };
-    let project = || Project::new(&core::resolve_root(val(&a, "root"))?);
+    let project = || Project::new(&found_root(val(&a, "root"))?);
     if c.name == "board" && pos(&a, "action").is_empty() {
         // errors are warnings only: the exit code is always 0
         if let Err(e) = project().and_then(|p| board::board(&p)) {
@@ -302,6 +322,6 @@ pub fn run_module(argv: &[String], f: fn(&[String], &Path) -> Result<i32, QErr>)
     if rest.iter().any(is_help) {
         return Ok(shown(f(&rest, Path::new(&root))));
     }
-    let checked = core::resolve_root(&root).and_then(|r| Project::new(&r));
+    let checked = found_root(&root).and_then(|r| Project::new(&r));
     Ok(shown(checked.and_then(|p| f(&rest, &p.root))))
 }
