@@ -6,6 +6,7 @@ pub mod args;
 pub mod config;
 pub mod csv;
 pub mod diff;
+pub mod enc;
 pub mod err;
 pub mod exit;
 pub mod fs;
