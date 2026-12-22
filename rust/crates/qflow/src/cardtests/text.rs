@@ -136,6 +136,19 @@ fn secrets() {
         let e = assert_clean_text(&["fine", &text]).unwrap_err().line();
         assert!(e.contains(&format!("(rule {rule})")) && !e.contains(&text), "the value is never printed: {e}");
     }
+    // Japanese has no spaces, and a letter with a mark is a letter too: a key is found right after and before them
+    for (rule, text) in samples() {
+        for (before, after) in [("キーは", ""), ("キーは", "です"), ("mật khẩu là", "ạ"), ("é", "é")] {
+            let glued = format!("{before}{text}{after}");
+            let hits = find_secrets_in_text(&format!("first\n{glued}\nthird"));
+            assert_eq!(hits, [(2, rule)], "{rule} between {before:?} and {after:?}");
+            assert_eq!(find_secrets_in_text(&glued), [(1, rule)], "{rule} alone");
+        }
+    }
+    // a longer name or number is still not a key
+    for (rule, text) in samples().into_iter().filter(|(r, _)| !["private-key", "assignment-unquoted"].contains(r)) {
+        assert!(!find_secrets_in_text(&format!("x{text}")).iter().any(|(_, r)| *r == rule), "{rule} inside a word");
+    }
     let key = ["to", "ken"].concat();
     for ok in [
         "$env:NAME12345",
