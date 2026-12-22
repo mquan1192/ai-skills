@@ -1,0 +1,35 @@
+usage: q flow steplog [-h] [--task TASK_OPT] [--step STEP] [--as AS_]
+                       [--type TYPE] [--model MODEL] [--note NOTE]
+                       [--result RESULT] [--from FROM_] [--to TO] [--csv CSV]
+                       [--days DAYS] [--dry-run] [--root ROOT]
+                       [action] [task]
+
+  start  <task> --step <CODE> --as <session title> [--type <task type>] [--model <model effort>] [--note <t>]
+  end    <task> --step <CODE> [--as <session title>] [--result OK|NG|PARTIAL] [--note <t>]
+  wait   <task> --note <what the owner must answer> [--as <session title>]
+  resume <task> [--as <session title>] [--note <t>]
+  report [<task>] [--type <type>] [--from yyyy-MM-dd] [--to yyyy-MM-dd] [--csv <path>]
+  purge  [--days 90] --as <session title> [--dry-run]   (default: config steplog.purge_days, else 90)
+<task> = T-ID (T-20260105-01), card (012-sample-card) or task folder (05_01-sample-task). Time comes from the local
+clock only. One JSON line per event, append-only, to <process_log>/steps/<yyyy-MM>.jsonl:
+{at, event, task, step, type, session, model, result, note}. Never prompt text or file contents.
+
+positional arguments:
+  action
+  task
+
+options:
+  -h, --help       show this help message and exit
+  --task TASK_OPT
+  --step STEP
+  --as AS_
+  --type TYPE
+  --model MODEL
+  --note NOTE
+  --result RESULT
+  --from FROM_
+  --to TO
+  --csv CSV
+  --days DAYS
+  --dry-run
+  --root ROOT      project root (default: the current folder upward)

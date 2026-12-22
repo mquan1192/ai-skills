@@ -1,0 +1,29 @@
+usage: q flow <command> [options]
+
+The card flow of the flow plugin (versioning without git). Run from the project root:
+  q flow <command> [options]      (<command> --help for its options)
+Every command finds the project root from the current folder upward (or --root) through
+.workflow/workflow.config.json. Output is English; a refusal is one line "REFUSED: ..." and exit code 1.
+
+commands:
+  manifest     the manifest of a card and its digest; --baseline writes baseline.manifest once
+  checkpoint   append one line to the log.md of a card
+  gate         secret scan + tests of the card zones -> receipts/gate.json
+  ticket       send | accept | done | hold | takeover one ticket of a card
+  intake       read-only: ticket, digest, gate, release reasons and the next step
+  release      check everything, then card -> RELEASED (--if-safe, --dry-run)
+  board        regenerate PROGRESS.md; board part = one PART row in PARTS.md
+  stale        open tickets that wait too long
+  preload      read-only: size of the instructions loaded every turn
+  steplog      record the steps of a task
+  trash        move | list | restore | purge | scan of the trash folder
+  daily        day report from steplog, cards and tickets
+  scope-check  read-only: changed files outside the card zones
+  outscan      scan output files for secrets and private words
+  task         the task protocol of mode multi
+  ci-check     the CI template check of the project
+  repo-check   the repository settings check
+  autonomy     read-only: go on alone or ask the project owner first
+
+options:
+  -h, --help   show this help message and exit
