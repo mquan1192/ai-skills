@@ -2,6 +2,7 @@
 name: translate
 description: "Dịch câu, thư, chat hoặc cả file Việt, Nhật, Anh: giữ nghĩa, mức lịch sự, thuật ngữ, cấu trúc, code; soát bằng máy. | Translate passages, mails, chats or files VI, JA, EN: meaning, politeness, terms, structure, code kept; checked. | 翻訳, 和訳, 英訳"
 argument-hint: "[passage | file | review] [văn bản hoặc file | text or file] [--to vi|ja|en]"
+allowed-tools: Bash(q write translate-check *), Bash(q write fact-check *), Bash(q write glossary-check *), Bash(q write pptx-check *)
 ---
 
 # translate: Vietnamese, Japanese, English
@@ -46,13 +47,14 @@ Style rules come from the `edit` skill, only the files of the target language: `
 
 ## Check by machine
 
-Run Python with the first of `python`, `python3`, `py -3` that works; `<skill dir>` is this skill's folder. Standard library only; nothing is sent or installed.
+`q` is the command of the kit; it runs on this machine and sends nothing.
 
-- Structure, code, links, left-over source text: `python -I -B "<skill dir>/scripts/translate_check.py" SOURCE TARGET --to vi|ja|en [--from vi|ja|en] [--json]` prints a summary line, then `FAIL|CHECK T<nn> [line <n>]: <message>`. Exit 1 = at least one FAIL.
-- Numbers, dates, names: `python -I -B "<skill dir>/../edit/scripts/fact_check.py" SOURCE TARGET`. Done = exit 0, or each remaining MISSING / ADDED line explained as an equal value (`references/translation-check.md` § 7). Never change a correct translation to satisfy the checker.
-- Glossary terms: `python -I -B "<skill dir>/../glossary/scripts/glossary_check.py" apply GLOSSARY SOURCE TARGET --from ja --to vi`.
-- A translated .pptx: `python -I -B "<skill dir>/../edit/scripts/pptx_check.py" SOURCE.pptx TARGET.pptx --from vi --to ja` (`references/translation-check.md` § 8), then look at every slide for overflow.
-- Checker not found or it cannot run: do the self-check gate by eye and write `machine check not run` in the hand-over.
+- Structure, code, links, left-over source text: `q write translate-check SOURCE TARGET --to vi|ja|en [--from vi|ja|en] [--glossary FILE] [--json]` prints a summary line, then `FAIL|CHECK T<nn> [line <n>]: <message>`. Exit 1 = at least one FAIL.
+- Numbers, dates, names: `q write fact-check SOURCE TARGET`. A `CHECK unit` line (currency, data size, kind of day) is looked at even with exit 0. Done = exit 0, or each remaining MISSING / ADDED line explained as an equal value (`references/translation-check.md` § 7). Never change a correct translation to satisfy the checker.
+- Glossary terms: `q write glossary-check apply GLOSSARY SOURCE TARGET --from ja --to vi`.
+- A translated .pptx: `q write pptx-check SOURCE.pptx TARGET.pptx --from vi --to ja` (`references/translation-check.md` § 8), then look at every slide for overflow.
+- If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
+- Without q: count headings, list items, table rows, code blocks and links on both sides; compare numbers, dates and names line by line; do the self-check gate.
 
 ## Output
 
@@ -68,5 +70,5 @@ Run Python with the first of `python`, `python3`, `py -3` that works; `<skill di
 3. One register and one form of address that fit the relation?
 4. Terms from the glossary, one word per concept?
 5. Natural in the target language: no calque, no AI tell of the target language?
-6. Structure, code, links unchanged; `translate_check.py` exit 0; `fact_check.py` exit 0 or each remaining line explained; every number still with its own item, unit and limit?
+6. Structure, code, links unchanged; `q write translate-check` exit 0; `q write fact-check` exit 0 or each remaining line explained; every number still with its own item, unit and limit?
 7. Points to confirm listed, none guessed?

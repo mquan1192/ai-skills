@@ -1,6 +1,6 @@
 # The storyline file
 
-One Markdown file per talk. The deck skill and `storyline_check.py` read it, so the keys are fixed and in English whatever the language of the talk.
+One Markdown file per talk. The deck skill and `q write storyline-check` read it, so the keys are fixed and in English whatever the language of the talk.
 
 ## Format
 

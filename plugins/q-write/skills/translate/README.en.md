@@ -39,12 +39,12 @@ rules of each language are read from `edit`.
 
 ## 3. Machine checks
 
-`scripts/translate_check.py` (Python standard library, no network, writes nothing) compares the translation with the
+`q write translate-check` (local, writes nothing) compares the translation with the
 source by 10 rules T01–T10: headings, code blocks, tables, links, inline code (FAIL); list items, source-language text
-left, open `[??` markers, half-width punctuation in Japanese, an unusually short target (CHECK). Numbers, dates and names
-are checked by `fact_check.py` of `edit`: exit 0, or each remaining line explained as an equal value (`1億2000万 = 120 million`); terms by `glossary_check.py apply` of `glossary`.
+left, open `[??` markers, half-width punctuation in Japanese, an unusually short target, English passages left T07b (CHECK). Numbers, dates and names
+are checked by `q write fact-check` of `edit`: exit 0, or each remaining line explained as an equal value (`三百 = 300`); terms by `q write glossary-check apply` of `glossary`.
 
 ## 4. Tests
 
-- `python -I -B tests/test_translate.py`: frontmatter, reference files, rules, each rule of the script.
-- `python -I -B tests/red_proof_translate_check.py`: mutants of the script, each must make the tests FAIL.
+- `python -I -B tests/test_translate.py`: frontmatter, reference files, rules.
+- `cargo test --locked -p qwrite --test translate_check` (in `rust/`): each rule of the command.

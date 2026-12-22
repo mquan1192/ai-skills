@@ -2,6 +2,7 @@
 name: mail
 description: "Viết, trả lời, soát mail và tin chat công việc Việt, Nhật, Anh: tiêu đề, kết luận và việc nhờ đặt trước, xưng hô, kính ngữ. | Write, reply to, check work mails and chats in VI, JA, EN: subject, conclusion and ask first, address, keigo. | メール, チャット"
 argument-hint: "[write | reply | chat | check] [nội dung, ghi chú hoặc file | notes or file] [--lang vi|ja|en]"
+allowed-tools: Bash(q write mail-lint *), Bash(q write fact-check *)
 ---
 
 # mail: work mails and chat messages
@@ -43,12 +44,13 @@ Language files: `references/vi.md`, `references/ja.md`, `references/en.md`. Read
 
 ## Check before handing over
 
-Run Python with the first of `python`, `python3`, `py -3` that works; `<skill dir>` is this skill's folder. Standard library only; nothing is sent or installed.
+`q` is the command of the kit; it runs on this machine and sends nothing.
 
-- `python -I -B "<skill dir>/scripts/mail_lint.py" FILE --lang vi|ja|en [--kind mail|chat] [--json]` prints a summary line, then `FAIL|CHECK M<nn> [line <n>]: <message>`. Exit 1 = at least one FAIL. Fix every FAIL; look at every CHECK and fix it or say why it stays. A mail file starts with `Subject:` (`Tiêu đề:`, `件名:`).
-- A reply or a message written from a source file: `python -I -B "<skill dir>/../edit/scripts/fact_check.py" SOURCE FILE` for numbers and names.
+- `q write mail-lint FILE --lang vi|ja|en [--kind mail|chat] [--json]` prints a summary line, then `FAIL|CHECK M<nn> [line <n>]: <message>`. Exit 1 = at least one FAIL. Fix every FAIL; look at every CHECK and fix it or say why it stays. A mail file starts with `Subject:` (`Tiêu đề:`, `件名:`).
+- A reply or a message written from a source file: `q write fact-check SOURCE FILE` for numbers and names.
 - By eye: read only the subject and the first two lines; does the reader know the topic and the ask? No placeholder of a template is left (`<…>`, `〇〇`, `[Name]`); the checker does not know every form.
-- Checker not found or it cannot run: do the self-check gate by eye and write `machine check not run` in the hand-over.
+- If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
+- Without q: read the subject, the greeting, the closing and the signature against the frame of the language; compare every number, date and name with the source; do the self-check gate.
 
 ## Output
 
@@ -61,4 +63,4 @@ The message, ready to paste (subject first for a mail), then a short list "to co
 3. Register, form of address and keigo fit the relation; one register throughout?
 4. Every number, date, name and file name matches the notes; dates cannot be read two ways?
 5. Short: no ceremony the channel does not need, no repeated thanks or apologies?
-6. `mail_lint.py` without FAIL; each CHECK fixed or explained?
+6. `q write mail-lint` without FAIL; each CHECK fixed or explained?

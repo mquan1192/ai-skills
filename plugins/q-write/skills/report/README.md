@@ -27,19 +27,19 @@ bảng câu hỏi gửi khách (質問票), yêu cầu thay đổi, tài liệu 
 2. Liệt kê những gì phải giữ: số liệu, ngày, tên, điều kiện, quyết định, điểm còn mở.
 3. Viết phần tóm tắt sau cùng, đặt lên đầu; điền khung theo loại (`frames.md`; `incident`, `qa`, `change`,
    `handover`, `estimate`: `frames-project.md`). Tên mục của năm loại này theo thông lệ, không có chuẩn nào quy định.
-4. Chỉnh lời theo file ngôn ngữ (`vi.md`, `ja.md`, `en.md`), chạy `report_lint.py`, rồi bàn giao.
+4. Chỉnh lời theo file ngôn ngữ (`vi.md`, `ja.md`, `en.md`), chạy `q write report-lint`, rồi bàn giao.
 
 Quy ước tiếng Việt lấy Nghị định 30/2020/NĐ-CP làm mẫu (phạm vi pháp lý là cơ quan nhà nước); quy ước tiếng Nhật theo
 「公用文作成の考え方」 (2022).
 
 ## 3. Kiểm bằng máy
 
-`scripts/report_lint.py` (thư viện chuẩn Python, không mạng, không ghi file) kiểm 10 luật R01–R10: còn chỗ trống, kết
+`q write report-lint` (chạy trên máy, không ghi file) kiểm 10 luật R01–R10: còn chỗ trống, kết
 luận không đặt trước, số mục nhảy cóc, lẫn kiểu ngày, số viết kiểu Anh trong văn bản tiếng Việt, lẫn です・ます với
 である, câu quá dài, bảng thiếu chú thích đánh số, chữ viết tắt chưa có dạng đầy đủ, số thay đổi không có mốc so sánh (ý từ unslop, CC BY 4.0). Bỏ qua khối code. Mã thoát 1 khi
 có FAIL. Loại không có trong `--type` (năm loại dự án, `release`, `migration`): chạy `--type report`, khung xem bằng mắt.
 
 ## 4. Kiểm thử
 
-- `python -I -B tests/test_report.py`: frontmatter, file tham chiếu, quy tắc, từng luật của script.
-- `python -I -B tests/red_proof_report_lint.py`: 10 bản đột biến của script, mỗi bản phải làm test FAIL.
+- `python -I -B tests/test_report.py`: frontmatter, file tham chiếu, quy tắc.
+- `cargo test --locked -p qwrite --test report_lint` (trong `rust/`): từng luật của lệnh.

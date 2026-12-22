@@ -10,7 +10,7 @@ Change nothing; report. The checklist and the verdicts are adapted from tyronero
 4. **Horizontal logic**: only for groups of 2 or more peers (the checks of `storyline.md` § 3).
 5. **Order**: each group follows one order of `storyline.md` § 4.
 6. **Headlines**: claims, one form per group (`headlines.md`).
-7. **Machine check** when there is a storyline file: `storyline_check.py` (see SKILL.md).
+7. **Machine check** when there is a storyline file: `q write storyline-check` (see SKILL.md).
 
 Every finding quotes the slide text it is about.
 

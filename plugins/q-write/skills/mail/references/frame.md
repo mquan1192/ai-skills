@@ -55,7 +55,7 @@ The order of parts for each kind of message. Labels are given in VI / JA / EN; w
 
 ## 6. Check of a draft
 
-Change nothing; list: part, passage, problem, proposed fix. Order: missing ask or deadline, facts the notes lack, register and address, dates and numbers, length. Then the result lines of `mail_lint.py`. When the user also asks to fix the draft, the corrected message follows the list.
+Change nothing; list: part, passage, problem, proposed fix. Order: missing ask or deadline, facts the notes lack, register and address, dates and numbers, length. Then the result lines of `q write mail-lint`. When the user also asks to fix the draft, the corrected message follows the list.
 
 ## 7. Register by relation
 

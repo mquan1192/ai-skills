@@ -27,15 +27,15 @@ thuật ngữ không. Ví dụ (từ `evals/glossary.triggers.json`):
 1. Tìm file bảng thuật ngữ; chưa có thì đề xuất `glossary.md` và các cột (`format.md`).
 2. Tìm từ ứng viên bằng `extract`, đọc trong ngữ cảnh, chọn một từ cho mỗi khái niệm theo `terms.md`.
 3. Đánh dấu từ giữ nguyên (`=`) và từ cần tránh (`avoid`); đổi từ đang dùng thì liệt kê file bị ảnh hưởng và hỏi.
-4. Chạy `glossary_check.py lint`, trả các hàng đã đổi và câu hỏi cho người dùng.
+4. Chạy `q write glossary-check lint`, trả các hàng đã đổi và câu hỏi cho người dùng.
 
 ## 3. Kiểm bằng máy
 
-`scripts/glossary_check.py` (thư viện chuẩn Python, không mạng, không ghi file) có 3 lệnh: `lint` kiểm file bảng
+`q write glossary-check` (chạy trên máy, không ghi file) có 3 lệnh: `lint` kiểm file bảng
 (G01–G07: cột, một từ khóa hai hàng, từ đồng nghĩa, ô trống, NFC, `avoid` sai, khoảng trắng); `apply` kiểm bản dịch (mã A01 từ
-đích thiếu, A02 dùng từ cần tránh); `extract` liệt kê từ ứng viên (katakana, viết tắt, CamelCase, cụm viết hoa).
+đích thiếu, A02 dùng từ cần tránh, A03 nguồn dùng từ 3 lần trở lên mà bản dịch dùng chưa tới một nửa); `extract` liệt kê từ ứng viên (katakana, viết tắt, CamelCase, cụm viết hoa).
 
 ## 4. Kiểm thử
 
-- `python -I -B tests/test_glossary.py`: frontmatter, file tham chiếu, quy tắc, từng luật của script.
-- `python -I -B tests/red_proof_glossary_check.py`: các bản đột biến của script, mỗi bản phải làm test FAIL.
+- `python -I -B tests/test_glossary.py`: frontmatter, file tham chiếu, quy tắc.
+- `cargo test --locked -p qwrite --test glossary_check` (trong `rust/`): từng luật của lệnh.

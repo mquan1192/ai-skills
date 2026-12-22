@@ -73,17 +73,17 @@ new text; sections that cannot be matched go under "Unclear". In every template,
 
 **Self-check before answering:** every number, date, name and ID in the result is in a source, unchanged; nothing
 important is missing (decisions, open points, risks, conditions, exceptions); inferences are marked; conflicts are
-listed; empty sections are left out. When the result is a text file, `fact_check.py --mode summary` of the `edit` skill runs too.
+listed; empty sections are left out. When the result is a text file, `q write fact-check --mode summary` runs too.
 
 ## 3. Technologies used
 
-- The skill is Markdown: `skills/digest/SKILL.md` (3,647 bytes) and 3 reference files `summary.md`, `compare.md`,
-  `minutes.md` (1,113, 1,173 and 4,394 bytes). The skill has no script and no hook of its own; the machine check uses
-  `fact_check.py` of the `edit` skill.
+- The skill is Markdown: `skills/digest/SKILL.md` (3,751 bytes) and 3 reference files `summary.md`, `compare.md`,
+  `minutes.md` (1,113, 1,173 and 4,394 bytes). The skill has no hook of its own; the machine check is
+  `q write fact-check --mode summary`.
 - Source files (Markdown, Word, PDF, transcripts) are read with Claude Code's own file tools; the skill ships no format
   converter. Inference: which formats can be read depends on the Claude Code session's tools, not on the plugin.
-- The plugin's reminder hook `style_remind.py` (event `UserPromptSubmit`) may print a style reminder when the prompt has
-  a keyword such as "minutes", "report" or "biên bản"; that hook belongs to the `edit` skill.
+- The reminder line comes from the router of the `q-core` plugin: a prompt with a summary or minutes keyword points to
+  `/q-write:digest`.
 - Test: `tests/test_digest.py` (Python 3.8+; `json`, `os`, `re`, `unittest`).
 
 ## 4. Notable processing points
@@ -96,14 +96,14 @@ listed; empty sections are left out. When the result is a text file, `fact_check
   belongs to `edit`, not to `digest` (`tests/test_digest.py`, `test_trigger_file`).
 - **Project-neutral.** The test `test_no_project_specific_rules` checks that `SKILL.md` and the reference files do not
   name `kb/`, `CLAUDE.md`, `in/`, `out/` or a `q-doc-…` skill.
-- **Context cost** (plugin README): the description always loaded is 217 characters; when used, `SKILL.md` adds 3,647
+- **Context cost** (plugin README): the description always loaded is 217 characters; when used, `SKILL.md` adds 3,751
   bytes plus one reference file of at most 4,394 bytes.
 
 ## 5. Install
 
 **The `q-write` plugin alone** (`digest` ships with the plugin and cannot be installed separately):
 
-1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v3.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v4.0.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-write@qkit`
 3. Open a new session. The skill list shows `q-write:digest` and the six other skills of the plugin.
 
@@ -115,9 +115,8 @@ for, else the main language of the sources), not the `language` key.
 **From version 1.** `setup/rename-map.json` has no row for `digest`: the skill is new in 2.1.0 and has no old name to
 move. To move the plugin itself from version 1, see the README of the `edit` skill.
 
-**Portable package (Windows x64).** `qkit-v3.1.0-portable.zip`: `install-all.cmd --target <project> q-write`
-(dry run), add `--apply`: it copies `skills/edit/` and `skills/digest/` into `.claude/skills/`. The `digest`
-skill needs Python only for the machine check; without it, the check is done by eye and the answer says `machine check not run`.
+**Portable package or folder copy**: see `docs/guide/install.en.md` of the set (on GitHub). Without the `q` command the skill
+checks by eye, following its "Without q" lines, and says which checks did not run.
 
 ## 6. Configuration, limits, troubleshooting, tests
 
@@ -129,7 +128,7 @@ skill needs Python only for the machine check; without it, the check is done by 
 - `compare` works on two versions; with more than two, the user names the pair. Inference: the skill does not describe
   comparing three or more versions.
 - Minutes are only as good as the transcript: the skill does not correct mishearings, it adds "to confirm" notes.
-- `fact_check.py` runs only when the result is a text file, and compares only numbers, dates, IDs, file names and quotes;
+- `q write fact-check` runs only when the result is a text file, and compares only numbers, dates, IDs, file names and quotes;
   names of people and meaning rely on the model's self-check.
 
 **Troubleshooting**

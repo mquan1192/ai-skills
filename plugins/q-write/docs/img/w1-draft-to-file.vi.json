@@ -17,7 +17,7 @@
    "id": "mode",
    "label": "Chọn chế độ",
    "items": [
-    "Polish, Translate, Summarize, Audit…"
+    "Proofread, Polish, Summarize, Audit…"
    ]
   },
   {
@@ -38,7 +38,7 @@
   },
   {
    "id": "gate",
-   "label": "Cổng tự soát 12 câu",
+   "label": "Cổng tự soát 13 câu",
    "items": [
     "đúng, đủ, mạch văn, gọn…"
    ]
@@ -50,11 +50,11 @@
   },
   {
    "id": "scripts",
-   "label": "Chạy script kiểm",
+   "label": "Chạy lệnh kiểm",
    "items": [
-    "fact_check.py: nguồn ↔ bản ra",
-    "lint_text.py: trước khi giao",
-    "pptx_check.py: file .pptx đã dịch"
+    "q write fact-check: nguồn ↔ bản ra",
+    "q write lint-text: trước khi giao",
+    "q write pptx-check: file .pptx đã dịch"
    ]
   },
   {
@@ -105,5 +105,5 @@
    "style": "dashed"
   }
  ],
- "note": "Nguồn: skills/edit/SKILL.md (Step 0, Modes, Scripts, Self-check gate)."
+ "note": "Nguồn: skills/edit/SKILL.md (Step 0, Modes, Checks by machine, Self-check gate)."
 }

@@ -2,6 +2,7 @@
 name: report
 description: "Viết lời và khung mục báo cáo, biên bản, tờ trình Việt, Nhật, Anh: kết luận trước, số liệu đúng nguồn. Dàn trang: q-design:print. | Wording and frame of reports, minutes, approvals in VI, JA, EN: conclusion first, sourced numbers. | 報告書, 議事録, 稟議書"
 argument-hint: "[report | status | approval | incident | qa | change | handover | estimate | release | migration | audit] [file or topic] [--lang vi|ja|en]"
+allowed-tools: Bash(q write report-lint *), Bash(q write fact-check *)
 ---
 
 # report: wording and frame of reports
@@ -50,14 +51,15 @@ Every type except `audit` also reads the language file of the output language, a
 
 ## Check before handing over
 
-Run Python with the first of `python`, `python3`, `py -3` that works; `<skill dir>` is this skill's folder. Standard library only; nothing is sent or installed.
+`q` is the command of the kit; it runs on this machine and sends nothing.
 
-- `python -I -B "<skill dir>/scripts/report_lint.py" FILE.md [--lang vi|ja|en] [--type report|status|minutes|approval] [--json]` prints a summary line, then `FAIL|CHECK R<nn> line <n>: <message>`. Exit 1 = at least one FAIL. Fix every FAIL; look at every CHECK and fix it or say why it stays.
-- Numbers against the sources: `python -I -B "<skill dir>/../edit/scripts/fact_check.py" <source> FILE.md`.
-- Style hints: `python -I -B "<skill dir>/../edit/scripts/lint_text.py" FILE.md --lang vi|ja|en`; add `--steps` for a `migration` guide or any text with numbered steps (one action per step, condition first, link text, screen-only directions).
+- `q write report-lint FILE.md [--lang vi|ja|en] [--type report|status|minutes|approval] [--json]` prints a summary line, then `FAIL|CHECK R<nn> line <n>: <message>`. Exit 1 = at least one FAIL. Fix every FAIL; look at every CHECK and fix it or say why it stays.
+- Numbers against the sources: `q write fact-check <source> FILE.md`.
+- Style hints: `q write lint-text FILE.md --lang vi|ja|en`; add `--steps` for a `migration` guide or any text with numbered steps (one action per step, condition first, link text, screen-only directions).
 - A type that is not in the `--type` list: run `--type report` and judge the frame by eye.
 - By eye: read the summary alone; does it give the finding, its meaning and the ask? Does every section open with its point?
-- Checker not found or it cannot run: do the checks of this section by eye and write `machine check not run` in the hand-over.
+- If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
+- Without q: check that the summary comes first, no section is empty and no placeholder is left; compare every number, date and name with the source.
 
 ## Hand-over
 

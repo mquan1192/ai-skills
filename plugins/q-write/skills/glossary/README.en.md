@@ -27,16 +27,16 @@ right terms. Examples (from `evals/glossary.triggers.json`):
 1. Find the glossary file; none yet: propose `glossary.md` and its columns (`format.md`).
 2. Find candidates with `extract`, read them in context, choose one term per concept by `terms.md`.
 3. Mark kept terms (`=`) and avoided variants (`avoid`); a change to a term in use lists the files it affects and asks.
-4. Run `glossary_check.py lint`; hand over the changed rows and the questions for the user.
+4. Run `q write glossary-check lint`; hand over the changed rows and the questions for the user.
 
 ## 3. Machine checks
 
-`scripts/glossary_check.py` (Python standard library, no network, writes nothing) has three commands: `lint` checks the
+`q write glossary-check` (local, writes nothing) has three commands: `lint` checks the
 list file (G01–G07: columns, one term in two rows, synonyms, empty cells, NFC, malformed `avoid`, spaces); `apply` checks
-a translation (rule A01 target term missing, A02 avoided word used); `extract` lists candidates (katakana, acronyms,
+a translation (rule A01 target term missing, A02 avoided word used, A03 a term the source uses 3 times or more but the translation less than half as often); `extract` lists candidates (katakana, acronyms,
 CamelCase, capitalised runs).
 
 ## 4. Tests
 
-- `python -I -B tests/test_glossary.py`: frontmatter, reference files, rules, each rule of the script.
-- `python -I -B tests/red_proof_glossary_check.py`: mutants of the script, each must make the tests FAIL.
+- `python -I -B tests/test_glossary.py`: frontmatter, reference files, rules.
+- `cargo test --locked -p qwrite --test glossary_check` (in `rust/`): each rule of the command.
