@@ -372,6 +372,17 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     if !run {
         return Ok(0);
     }
+    // ffmpeg -n keeps an old file and still ends with 0, so an earlier result would pass for this one
+    let mut targets: Vec<String> = commands.iter().filter_map(|c| c.last().cloned()).collect();
+    if !concat.is_empty() {
+        targets.push(join(out_dir, "concat.txt"));
+    }
+    if let Some(old) = targets.iter().find(|t| std::fs::symlink_metadata(t).is_ok()) {
+        out::line(&format!(
+            "cut_commands: {old} already exists, nothing was run; choose another --out-dir, or move the earlier result away"
+        ));
+        return Ok(2);
+    }
     if unequal_risk && !joinable(ffmpeg_name, &files)? {
         return Ok(1);
     }

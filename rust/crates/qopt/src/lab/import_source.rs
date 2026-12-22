@@ -3,7 +3,7 @@
 //! `scan SRC`: five checks (C1–C5), licence and skills of a zip or folder, read without extracting. `copy SRC`: scan one
 //! folder of it, then copy that folder (dry run unless `--apply`). Nothing is ever run.
 
-use crate::video::{dirname, join, os_error_text};
+use crate::video::{dirname, join, kept, os_error_text, save_report};
 use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Opts, Value};
@@ -263,6 +263,7 @@ const SPEC: Spec = Spec::new(
         Opt::value("commit").help("commit or release tag of the source, for the notice row (read from the source when it is a clone or a GitHub zip)"),
         Opt::value("url").help("where the source comes from, for the notice row"),
         Opt::value("out"),
+        Opt::flag("force").help("overwrite an existing --out file"),
         Opt::flag("json"),
         Opt::value("limit").int(),
         Opt::value("max-files").int(),
@@ -1046,7 +1047,9 @@ fn run(a: &args::Args, src: &mut Source, command: &str) -> Result<i32, Fail> {
         } else {
             markdown(&report)
         };
-        std::fs::write(path, body).map_err(|e| Fail::Source(os_error_text(&e, path)))?;
+        save_report(path, &body, a.flag("force"))
+            .map_err(|e| Fail::Source(os_error_text(&e, path)))?
+            .ok_or_else(|| Fail::Source(kept(path)))?;
     }
     if command == "scan" {
         if a.flag("json") {
