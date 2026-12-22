@@ -6,7 +6,7 @@ Read before the first write of a session. Shared by ingest, add and publish.
 
 The index resolves a written path in this order: (1) relative to the writing file, (2) from the project root, (3) from
 each parent folder up to the KB root, (4) from each configured source root, (5) a unique file name inside the same
-project. Anything else is reported as a broken link by `qkb verify --links`. Write every path so that (1) or (2) finds it.
+project. Anything else is reported as a broken link by `q kb verify --links`. Write every path so that (1) or (2) finds it.
 
 **Project boundary**: a page links only inside its own project or to a shared part the project declares (for example
 `<kb_root>/common/`). A link to another project is reference only and says so (`(reference, project <other>)`).

@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="639" height="1282" viewBox="0 0 639 1282" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="en">
-<title id="dt">Ingest a new document into the KB</title>
-<desc id="dd">flow diagram: 9 nodes, 8 edges</desc>
-<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
-<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="639" height="1282" viewBox="0 0 639 1282" role="img" aria-labelledby="dt-fcac3430 dd-fcac3430" font-family="Segoe UI, Noto Sans, Helvetica Neue, Arial, Yu Gothic UI, Yu Gothic, Hiragino Sans, Noto Sans JP, Noto Sans CJK JP, IPAexGothic, IPAPGothic, IPAGothic, sans-serif" xml:lang="en">
+<title id="dt-fcac3430">Ingest a new document into the KB</title>
+<desc id="dd-fcac3430">Flowchart: New document → q kb changes; q kb changes → Write pages to staging; Write pages to staging → Count broken links; Count broken links → Save live copy, publish; Save live copy, publish → Check links again; Check links again → More broken?; More broken? → Roll back (yes); More broken? → New KB version (no). Details: q kb changes = lists new, changed, deleted files only, writes nothing; Write pages to staging = lock the document, policy check, INDEX.md, _sources.md; Count broken links = q kb verify --links (before); Save live copy, publish = _rollback/&lt;time&gt;/, q kb update; Check links again = q kb verify --links (after).</desc>
+<defs><marker id="ah-fcac3430" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao-fcac3430" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
 <rect width="100%" height="100%" fill="#FFFFFF"/>
 <text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">Ingest a new document into the KB</text>
-<polyline points="215.8,117.2 215.8,197.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="215.8,285.2 215.8,365.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="215.8,453.2 215.8,533.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="215.8,603.2 215.8,683.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="215.8,771.2 215.8,851.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="215.8,921.2 215.8,1001.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="215.8,1077.2 215.8,1125.2 108.0,1125.2 108.0,1173.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="305.2,1039.2 323.6,1039.2 323.6,1173.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="215.8,117.2 215.8,197.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-fcac3430)"/>
+<polyline points="215.8,285.2 215.8,365.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-fcac3430)"/>
+<polyline points="215.8,453.2 215.8,533.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-fcac3430)"/>
+<polyline points="215.8,603.2 215.8,683.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-fcac3430)"/>
+<polyline points="215.8,771.2 215.8,851.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-fcac3430)"/>
+<polyline points="215.8,921.2 215.8,1001.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-fcac3430)"/>
+<polyline points="215.8,1077.2 215.8,1125.2 108.0,1125.2 108.0,1173.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-fcac3430)"/>
+<polyline points="305.2,1039.2 323.6,1039.2 323.6,1173.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-fcac3430)"/>
 <rect x="136.2" y="69.2" width="159.0" height="48.0" rx="24.0" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
 <text x="215.8" y="98.1" font-size="14" text-anchor="middle" fill="#17376B">New document</text>
 <rect x="74.2" y="197.2" width="283.0" height="88.0" rx="8" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
-<text x="215.8" y="223.9" font-size="14" text-anchor="middle" fill="#17376B" font-weight="600">qkb changes</text>
+<text x="215.8" y="223.9" font-size="14" text-anchor="middle" fill="#17376B" font-weight="600">q kb changes</text>
 <line x1="84.2" y1="232.8" x2="347.2" y2="232.8" stroke="#2A5DB0" stroke-width="0.8"/>
 <text x="92.2" y="250.4" font-size="13" text-anchor="start" fill="#17376B">• lists new, changed, deleted files only</text>
 <text x="92.2" y="268.6" font-size="13" text-anchor="start" fill="#17376B">• writes nothing</text>
@@ -26,19 +26,19 @@
 <line x1="101.2" y1="400.8" x2="330.2" y2="400.8" stroke="#2A5DB0" stroke-width="0.8"/>
 <text x="109.2" y="418.4" font-size="13" text-anchor="start" fill="#17376B">• lock the document, policy check</text>
 <text x="109.2" y="436.6" font-size="13" text-anchor="start" fill="#17376B">• INDEX.md, _sources.md</text>
-<rect x="113.2" y="533.2" width="205.0" height="70.0" rx="8" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
+<rect x="111.2" y="533.2" width="209.0" height="70.0" rx="8" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
 <text x="215.8" y="560.0" font-size="14" text-anchor="middle" fill="#17376B" font-weight="600">Count broken links</text>
-<line x1="123.2" y1="568.9" x2="308.2" y2="568.9" stroke="#2A5DB0" stroke-width="0.8"/>
-<text x="131.2" y="586.6" font-size="13" text-anchor="start" fill="#17376B">• qkb verify --links (before)</text>
+<line x1="121.2" y1="568.9" x2="310.2" y2="568.9" stroke="#2A5DB0" stroke-width="0.8"/>
+<text x="129.2" y="586.6" font-size="13" text-anchor="start" fill="#17376B">• q kb verify --links (before)</text>
 <rect x="119.2" y="683.2" width="193.0" height="88.0" rx="8" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
 <text x="215.8" y="709.9" font-size="14" text-anchor="middle" fill="#17376B" font-weight="600">Save live copy, publish</text>
 <line x1="129.2" y1="718.8" x2="302.2" y2="718.8" stroke="#2A5DB0" stroke-width="0.8"/>
 <text x="137.2" y="736.5" font-size="13" text-anchor="start" fill="#17376B">• _rollback/&lt;time&gt;/</text>
-<text x="137.2" y="754.7" font-size="13" text-anchor="start" fill="#17376B">• qkb update</text>
-<rect x="118.2" y="851.2" width="195.0" height="70.0" rx="8" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="137.2" y="754.7" font-size="13" text-anchor="start" fill="#17376B">• q kb update</text>
+<rect x="116.2" y="851.2" width="199.0" height="70.0" rx="8" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
 <text x="215.8" y="878.0" font-size="14" text-anchor="middle" fill="#17376B" font-weight="600">Check links again</text>
-<line x1="128.2" y1="886.9" x2="303.2" y2="886.9" stroke="#2A5DB0" stroke-width="0.8"/>
-<text x="136.2" y="904.6" font-size="13" text-anchor="start" fill="#17376B">• qkb verify --links (after)</text>
+<line x1="126.2" y1="886.9" x2="305.2" y2="886.9" stroke="#2A5DB0" stroke-width="0.8"/>
+<text x="134.2" y="904.6" font-size="13" text-anchor="start" fill="#17376B">• q kb verify --links (after)</text>
 <polygon points="215.8,1001.2 305.2,1039.2 215.8,1077.2 126.2,1039.2" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
 <text x="215.8" y="1044.1" font-size="14" text-anchor="middle" fill="#17376B">More broken?</text>
 <rect x="32.0" y="1173.2" width="152.0" height="48.0" rx="24.0" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>

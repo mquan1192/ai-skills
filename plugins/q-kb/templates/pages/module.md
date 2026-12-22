@@ -1,3 +1,10 @@
+---
+type: module
+owner: <name or team>
+verified: YYYY-MM-DD
+review_by: YYYY-MM-DD
+---
+
 # <module> — <one-line responsibility>
 
 - Source: `projects/{{PROJECT}}/{{SUB}}/src/<tree>/<path>/` · Files: N · Version / commit: … · State: current

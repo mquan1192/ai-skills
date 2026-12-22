@@ -100,13 +100,14 @@ class CommandsDocTests(unittest.TestCase):
             self.assertTrue(COMMON <= have, "%s lacks a common option" % name)
 
     def test_allowed_tools_exist(self):
-        """Every qkb.py command a skill may run without asking (allowed-tools) exists in the parser."""
+        """Every `q kb` command a skill may run without asking (allowed-tools) exists: in the engine's parser, or one of
+        the three commands that stand next to it."""
         seen = 0
         for path in sorted((SKILL.parent / "skills").glob("*/SKILL.md")):
             front = path.read_text(encoding="utf-8").split("\n---", 1)[0]
-            for name in re.findall(r"qkb\.py ([a-z][a-z-]*)", front):
+            for name in re.findall(r"q kb ([a-z][a-z-]*)", front):
                 seen += 1
-                self.assertIn(name, self.parsed, "%s: allowed-tools names an unknown command %s" % (path.parent.name, name))
+                self.assertIn(name, set(self.parsed) | {"scaffold", "scope", "codemap"}, "%s: allowed-tools names an unknown command %s" % (path.parent.name, name))
         self.assertGreater(seen, 0)
 
     def test_red_proof_detects_drift(self):
