@@ -145,7 +145,11 @@ impl Case {
                 let e = e.unwrap();
                 // by path: Windows keeps an old folder time in the listing of the parent folder
                 let md = fs::symlink_metadata(e.path()).unwrap();
-                all.insert(under(&e.path(), &self.root).unwrap(), (md.len(), md.modified().unwrap()));
+                let rel = under(&e.path(), &self.root).unwrap();
+                // the lock of Windows is a file here that ends with the command: only the time of the folder tells
+                let locked = cfg!(windows) && rel == ".workflow";
+                let time = if locked { SystemTime::UNIX_EPOCH } else { md.modified().unwrap() };
+                all.insert(rel, (if md.is_dir() { 0 } else { md.len() }, time));
                 if md.is_dir() {
                     stack.push(e.path());
                 }
