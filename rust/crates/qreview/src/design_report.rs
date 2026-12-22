@@ -29,8 +29,29 @@ pub(crate) fn re(pattern: &StaticRe) -> Result<&Re, QErr> {
     pattern.try_get().map_err(Clone::clone)
 }
 
+/// The cells of a table row. `\|` is a pipe inside a cell (GFM, also in a code span); the script cut there too. The
+/// cell keeps the backslash: see [`plain`].
 pub(crate) fn cells(line: &str) -> Vec<&str> {
-    text::strip(line).trim_matches('|').split('|').map(text::strip).collect()
+    let row = text::strip(line).trim_start_matches('|');
+    let cut = row.trim_end_matches('|');
+    // the last pipe may be an escaped one
+    let row = if cut.ends_with('\\') { row.get(..cut.len() + 1).unwrap_or(row) } else { cut };
+    let mut from = 0;
+    let mut out = Vec::new();
+    for (at, _) in row.match_indices('|') {
+        if row.get(..at).is_some_and(|s| s.ends_with('\\')) {
+            continue;
+        }
+        out.push(text::strip(row.get(from..at).unwrap_or_default()));
+        from = at + 1;
+    }
+    out.push(text::strip(row.get(from..).unwrap_or_default()));
+    out
+}
+
+/// The text of a cell without the escapes of its pipes.
+pub(crate) fn plain(cell: &str) -> String {
+    cell.replace("\\|", "|")
 }
 
 pub(crate) fn is_rule_row(parts: &[&str]) -> Result<bool, QErr> {
@@ -148,7 +169,7 @@ fn planted(expected: &Value, rows: &[Vec<&str>], outside: &str, o: &mut Out) -> 
     let full: Vec<&Vec<&str>> = rows.iter().filter(|p| p.len() == 9).collect();
     let mut body = Vec::new();
     for row in &full {
-        body.push(norm(&row.join(" "))?);
+        body.push(norm(&plain(&row.join(" ")))?);
     }
     let items = map.get("items").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
     for item in items {
@@ -329,6 +350,16 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_escaped_pipe_is_text() {
+        assert_eq!(cells(r"| R-01 | `a \|\| b` | x |"), ["R-01", r"`a \|\| b`", "x"]);
+        assert_eq!(cells("|a||b|"), ["a", "", "b"]);
+        assert_eq!(cells(r"| a | b \|"), ["a", r"b \|"]);
+        let row = r#"| R-01 | Minor | should fix | FACT | interface | DD.md L3 | `a \|\| b` | p | "x" |"#;
+        assert_eq!(cells(row).len(), 9);
+        assert_eq!(plain(r"a \|\| b"), "a || b");
+    }
 
     #[test]
     fn design_rows() {

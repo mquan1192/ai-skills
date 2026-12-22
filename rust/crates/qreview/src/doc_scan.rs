@@ -1,7 +1,11 @@
 //! Port of plugins/q-review/skills/doc/scripts/doc_scan.py @474198fe1526 (RS-12).
-//! Scans one document (.md, .txt, .docx, .pptx) for mechanical problems; every line is a hint.
+//! Scans one document (.md, .txt, .docx, .pptx, .xlsx) for mechanical problems; every line is a hint. New in 4.0.0:
+//! `.xlsx`, `--text` (the content with its places, for a reader that cannot open Office files) and the hints DS10 to
+//! DS12 (module `checks`).
 
+mod checks;
 mod office;
+mod sheet;
 
 use crate::design_report::{re, read_report};
 use qlib::err::QErr;
@@ -74,21 +78,35 @@ const FILLER_JA: &[&str] = &[
     "注目すべきは", "特筆すべき",
 ];
 
-/// One heading or paragraph, whatever the file format.
+/// One heading, paragraph or cell, whatever the file format.
+#[derive(Default)]
 struct Item {
     heading: bool,
     level: i64,
     text: String,
     loc: String,
     table: bool,
+    /// For `--text` only: the formula of a cell, "strikethrough", "hidden sheet".
+    mark: String,
 }
 
-/// What a Word / PowerPoint file holds besides its text.
+/// The rows of one table, for DS11.
+type Grid = Vec<Row>;
+
+struct Row {
+    loc: String,
+    cells: Vec<String>,
+}
+
+/// What an Office holds besides its text.
 #[derive(Default)]
 struct Extra {
     /// A Markdown / text file (links are checked).
     text: bool,
+    /// Slides or sheets: the headings are page titles, not the outline of one text.
     deck: bool,
+    tables: Vec<Grid>,
+    hidden_sheets: usize,
     comments: usize,
     inserted: usize,
     deleted: usize,
@@ -100,7 +118,10 @@ struct Extra {
 }
 
 fn read_text_document(path: &str) -> Result<(Vec<Item>, Extra), String> {
-    let body = read_report(path).map_err(|why| format!("{path}: cannot read as UTF-8 text ({why})"))?;
+    let japanese = || qlib::enc::decode_any(&std::fs::read(path).ok()?).map(|(s, _)| s);
+    let body = read_report(path)
+        .or_else(|why| japanese().ok_or(why))
+        .map_err(|why| format!("{path}: cannot read as UTF-8 text ({why})"))?;
     let lines = text::splitlines(&body, false);
     let mut start = 0;
     if lines.first().is_some_and(|l| text::strip(l) == "---")
@@ -116,7 +137,7 @@ fn read_text_document(path: &str) -> Result<(Vec<Item>, Extra), String> {
     let flush = |block: &mut Vec<(usize, &str)>, items: &mut Vec<Item>| {
         if let Some(&(first, _)) = block.first() {
             let joined = block.iter().map(|b| b.1).collect::<Vec<_>>().join(" ");
-            items.push(Item { heading: false, level: 0, text: joined, loc: format!("L{first}"), table: false });
+            items.push(Item { heading: false, level: 0, text: joined, loc: format!("L{first}"), table: false, ..Item::default() });
             block.clear();
         }
     };
@@ -133,12 +154,12 @@ fn read_text_document(path: &str) -> Result<(Vec<Item>, Extra), String> {
         if let Some(m) = heading_re.match_start(line) {
             flush(&mut block, &mut items);
             let level = m.group_str(1).len() as i64;
-            items.push(Item { heading: true, level, text: m.group_str(2).to_owned(), loc: format!("L{number}"), table: false });
+            items.push(Item { heading: true, level, text: m.group_str(2).to_owned(), loc: format!("L{number}"), table: false, ..Item::default() });
         } else if text::strip(line).is_empty() {
             flush(&mut block, &mut items);
         } else if text::lstrip(line).starts_with('|') {
             flush(&mut block, &mut items);
-            items.push(Item { heading: false, level: 0, text: text::strip(line).to_owned(), loc: format!("L{number}"), table: true });
+            items.push(Item { heading: false, level: 0, text: text::strip(line).to_owned(), loc: format!("L{number}"), table: true, ..Item::default() });
         } else if list_re.match_start(line).is_some() {
             flush(&mut block, &mut items);
             block.push((number, text::strip(line)));
@@ -148,7 +169,8 @@ fn read_text_document(path: &str) -> Result<(Vec<Item>, Extra), String> {
         }
     }
     flush(&mut block, &mut items);
-    Ok((items, Extra { text: true, ..Extra::default() }))
+    let tables = checks::markdown_tables(&items);
+    Ok((items, Extra { text: true, tables, ..Extra::default() }))
 }
 
 fn load(path: &str) -> Result<(Vec<Item>, Extra), String> {
@@ -157,7 +179,8 @@ fn load(path: &str) -> Result<(Vec<Item>, Extra), String> {
         ".md" | ".markdown" | ".txt" | "" => read_text_document(path),
         ".docx" => office::docx(path),
         ".pptx" => office::pptx(path),
-        _ => Err(format!("{path}: unsupported file type {ext} (use .md, .txt, .docx or .pptx)")),
+        ".xlsx" | ".xlsm" => sheet::xlsx(path),
+        _ => Err(format!("{path}: unsupported file type {ext} (use .md, .txt, .docx, .pptx or .xlsx)")),
     }
 }
 
@@ -302,7 +325,9 @@ fn links_and_formats(items: &[Item], extra: &Extra, base: &Path, hints: &mut Hin
             }
         }
     }
-    let all = items.iter().map(|i| i.text.as_str()).collect::<Vec<_>>().join("\n");
+    // a date cell is written by this program in one style, whatever the sheet shows
+    let written = items.iter().filter(|i| !i.mark.starts_with(sheet::DATE_CELL));
+    let all = written.map(|i| i.text.as_str()).collect::<Vec<_>>().join("\n");
     let (comma, dot) = (re(&NUM_COMMA)?.findall(&all), re(&NUM_DOT)?.findall(&all));
     if let (Some(c), Some(d)) = (comma.first(), dot.first()) {
         let message = format!("two number styles: {} like {c} and {} like {d}", comma.len(), dot.len());
@@ -403,13 +428,51 @@ fn scan(items: &[Item], extra: &Extra, lang: &str, limits: &Limits, base: &Path)
     if extra.hidden_slides > 0 {
         hints.add("DS09", "file", format!("{} hidden slide(s)", extra.hidden_slides));
     }
+    if extra.hidden_sheets > 0 {
+        hints.add("DS09", "file", format!("{} hidden sheet(s)", extra.hidden_sheets));
+    }
     for (key, value) in extra.meta.iter().filter(|m| !m.1.is_empty()) {
         hints.add("DS09", "docProps", format!("{key} is set ({}): check before the file goes out", clip(value, 40)?));
     }
     if DEFAULT_TITLES.contains(&text::casefold(&extra.title).as_str()) {
         hints.add("DS09", "docProps", format!("file title is the default: {}", extra.title));
     }
+    checks::dates(items, &mut hints)?;
+    checks::totals(&extra.tables, &mut hints)?;
+    checks::characters(items, &mut hints);
     Ok(hints.0)
+}
+
+/// `[para 12] text {mark}`; a heading starts with `#`.
+fn text_line(item: &Item) -> String {
+    let head = if item.heading { "# " } else { "" };
+    let body = text::splitlines(&item.text, false).join(" / ");
+    let mark = if item.mark.is_empty() { String::new() } else { format!(" {{{}}}", item.mark) };
+    format!("[{}] {head}{body}{mark}", item.loc)
+}
+
+/// `--text`: every item with its place; the rest goes to the `--full` file.
+fn print_text(items: &[Item], name: &str, full: Option<&str>, limit: i64, rest: &str) -> Result<i32, QErr> {
+    let lines: Vec<String> = items.iter().map(text_line).collect();
+    if let Some(path) = full {
+        fs::write_text_native(Path::new(path), &(lines.join("\n") + "\n"))?;
+    }
+    out::line(&format!("doc_scan: {name}: {} item(s) of text", lines.len()));
+    let take = usize::try_from(limit).ok().filter(|n| *n > 0).unwrap_or(usize::MAX);
+    let (mut size, mut shown) = (200, 0);
+    for line in lines.iter().take(take) {
+        let n = text::len(line);
+        if size + n + 200 > OUTPUT_CAP {
+            break;
+        }
+        out::line(line);
+        size += n + 1;
+        shown += 1;
+    }
+    if shown < lines.len() {
+        out::line(&format!("... {} more line(s). All of them: {rest}", lines.len() - shown));
+    }
+    Ok(0)
 }
 
 const SPEC: args::Spec = args::Spec::new(
@@ -421,6 +484,7 @@ const SPEC: args::Spec = args::Spec::new(
         args::Opt::value("limit").int(),
         args::Opt::value("full"),
         args::Opt::flag("json"),
+        args::Opt::flag("text").help("print the text with its places instead of the hints"),
     ],
     &[args::Pos::one("document")],
 );
@@ -441,6 +505,14 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
             return Ok(2);
         }
     };
+    let name = document.rsplit(|c| c == '/' || (cfg!(windows) && c == '\\')).next().unwrap_or_default();
+    if a.flag("text") {
+        if a.flag("json") {
+            return Err(QErr::usage(format!("{SELF}: --text prints lines, not --json")));
+        }
+        let rest = full_path.map_or_else(|| format!("{SELF} \"{document}\" --text --full doc_text.txt"), str::to_owned);
+        return print_text(&items, name, full_path, a.int("limit").unwrap_or(0), &rest);
+    }
     let lang = match a.value("lang") {
         Some(lang) => lang,
         None => guess_lang(&items)?,
@@ -451,7 +523,6 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     };
     let base = fs::abspath(Path::new(document));
     let hints = scan(&items, &extra, lang, &limits, base.parent().unwrap_or(&base))?;
-    let name = document.rsplit(|c| c == '/' || (cfg!(windows) && c == '\\')).next().unwrap_or_default();
     let headings = items.iter().filter(|i| i.heading).count();
     let paragraphs = items.len() - headings;
     let list: Vec<Value> = hints
@@ -508,6 +579,12 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn text_lines() {
+        let item = Item { heading: true, text: "a\nb".into(), loc: "Plan!B2".into(), mark: "=A1".into(), ..Item::default() };
+        assert_eq!(text_line(&item), "[Plan!B2] # a / b {=A1}");
+    }
 
     #[test]
     fn sentences_split_as_python_does() {

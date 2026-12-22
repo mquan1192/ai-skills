@@ -1,6 +1,8 @@
 //! Port of plugins/q-code/skills/go/scripts/go_check.py @ad7d3fa0fa40 (RS-12).
 //!
-//! gofmt / go vet / go test in a fixed order; dry run unless `--apply`. Also holds the child-process and
+//! gofmt / go vet / go test in a fixed order; dry run unless `--apply`. Differs from the script on purpose: `GOFLAGS` of
+//! the user stays (`-mod=readonly` broke every project with a `vendor/` folder), and `gofmt` does not fail on vendored
+//! code, on `testdata/` or on a file that only has CRLF line ends. Also holds the child-process and
 //! step-report helpers that `rust_check`, `bench` and `golden_diff` share.
 
 use crate::shortcuts::head;
@@ -16,7 +18,26 @@ use std::time::{Duration, Instant};
 const OUTPUT_CAP: usize = 30000;
 const ORDER: [&str; 3] = ["fmt", "vet", "test"];
 const ORDER_RACE: [&str; 4] = ["fmt", "vet", "test", "race"];
-pub(crate) const ENV: [(&str, &str); 3] = [("GOPROXY", "off"), ("GOFLAGS", "-mod=readonly"), ("GOTOOLCHAIN", "local")];
+
+/// No download by `go`. Its own default for `-mod` is right (`vendor` with a `vendor/` folder, else `readonly`), so
+/// `GOFLAGS` is set only to take `-mod=mod` out of it: that one may write `go.mod`.
+pub(crate) fn go_env() -> Vec<(&'static str, String)> {
+    env_for(&std::env::var("GOFLAGS").unwrap_or_default())
+}
+
+fn env_for(goflags: &str) -> Vec<(&'static str, String)> {
+    let mut env = vec![("GOPROXY", "off".to_owned()), ("GOTOOLCHAIN", "local".to_owned())];
+    let writes = |w: &&str| ["-mod=mod", "--mod=mod"].contains(w);
+    if goflags.split_whitespace().any(|w| writes(&w)) {
+        let kept: Vec<&str> = goflags.split_whitespace().filter(|w| !writes(w)).collect();
+        env.push(("GOFLAGS", kept.join(" ")));
+    }
+    env
+}
+
+pub(crate) fn env_refs<'a>(env: &'a [(&'static str, String)]) -> Vec<(&'a str, &'a str)> {
+    env.iter().map(|(k, v)| (*k, v.as_str())).collect()
+}
 
 // ---- shared (TODO(qlib): move) ----
 
@@ -147,7 +168,17 @@ pub(crate) struct Step {
     pub step: &'static str,
     pub exit: i64,
     pub ok: bool,
+    /// The lines to show, and what they are.
     pub tail: Vec<String>,
+    pub shown: &'static str,
+    /// All the step printed.
+    pub body: String,
+}
+
+impl Step {
+    pub fn new(step: &'static str, exit: i64, ok: bool, tail: Vec<String>) -> Step {
+        Step { step, exit, ok, tail, shown: "last lines", body: String::new() }
+    }
 }
 
 /// `--steps a,b`: the known names in the fixed order; `Err` = exit code after the message.
@@ -177,18 +208,21 @@ pub(crate) fn list_json(v: &[String]) -> String {
     pyjson::dumps(&Value::from(v.to_vec()), pyjson::Opts::default())
 }
 
-/// `--apply`: run the steps until one fails. `strict` names the step that also fails on any output.
+/// A step that also fails on any output, and what takes the harmless lines out of that output.
+pub(crate) type Strict<'a> = (&'a str, &'a dyn Fn(&str) -> String);
+
+/// `--apply`: run the steps until one fails.
 pub(crate) fn run_steps(
     commands: &[(&'static str, Vec<String>)],
     project: &str,
     env: &[(&str, &str)],
     timeout: f64,
-    strict: &str,
+    strict: Option<Strict<'_>>,
     fix: &str,
 ) -> Result<Vec<Step>, i32> {
     let mut results = Vec::new();
     for (step, command) in commands {
-        let (exit, body) = match run_piped(command, Some(project), env, None, true, timeout) {
+        let (mut exit, mut body) = match run_piped(command, Some(project), env, None, true, timeout) {
             Ok((Some(code), data)) => (code, String::from_utf8_lossy(&data).into_owned()),
             Ok((None, _)) => (-1, format!("timeout after {} s", text::py_str_f64(timeout))),
             Err(e) => {
@@ -197,10 +231,19 @@ pub(crate) fn run_steps(
                 return Err(usage_error(&why, fix));
             }
         };
-        let ok = exit == 0 && !(*step == strict && !text::strip(&body).is_empty());
+        let mut silent = true;
+        if let Some((_, keep)) = strict.filter(|(s, _)| s == step) {
+            let kept = keep(&body);
+            silent = text::strip(&kept).is_empty();
+            if silent && kept != body && exit > 0 {
+                exit = 0; // the bad exit code came from the lines taken out
+            }
+            body = kept;
+        }
+        let ok = exit == 0 && silent;
         let lines = text::splitlines(text::strip(&body), false);
         let tail = lines.iter().skip(lines.len().saturating_sub(8)).map(|s| (*s).to_owned()).collect();
-        results.push(Step { step, exit, ok, tail });
+        results.push(Step { body, ..Step::new(step, exit, ok, tail) });
         if !ok {
             break;
         }
@@ -224,7 +267,7 @@ pub(crate) fn report_steps(results: &[Step], json: bool, hint: &str, fix_line: i
             results.iter().map(|r| format!("{} {}", r.step, if r.ok { "ok" } else { "FAILED" })).collect();
         out::line(&format!("{verdict}: {}", marks.join(", ")));
         for r in results.iter().filter(|r| !r.ok) {
-            out::line(&format!("--- {} (exit {}), last lines:", r.step, r.exit));
+            out::line(&format!("--- {} (exit {}), {}:", r.step, r.exit, r.shown));
             out::line(&cap(&r.tail.join("\n"), hint));
             out::line(&fix_line(r.step));
         }
@@ -253,7 +296,7 @@ const SPEC: Spec = Spec::new(
 /// Why `go test -race` cannot run here; `None` = it can. The detector needs cgo, and cgo needs a C compiler.
 fn race_blocked(go: &str, project: &str) -> Option<String> {
     let argv = [go, "env", "CGO_ENABLED", "CC"].map(str::to_owned);
-    let (code, data) = run_piped(&argv, Some(project), &ENV, None, false, 60.0).ok()?;
+    let (code, data) = run_piped(&argv, Some(project), &env_refs(&go_env()), None, false, 60.0).ok()?;
     let body = String::from_utf8_lossy(&data).into_owned();
     let mut lines = body.lines().map(str::trim);
     let (cgo, cc) = (lines.next().unwrap_or(""), lines.next().unwrap_or(""));
@@ -266,6 +309,35 @@ fn race_blocked(go: &str, project: &str) -> Option<String> {
     let program = cc.split_whitespace().next().unwrap_or("");
     let found = Path::new(cc).is_file() || Path::new(program).is_file() || proc::which(program).is_some();
     (!found).then(|| format!("no C compiler ({cc})"))
+}
+
+/// Is this file well formatted but for its CRLF line ends? `gofmt` writes LF, so on a Windows checkout it lists every
+/// file.
+fn only_crlf(gofmt: &str, file: &Path) -> bool {
+    let Ok(data) = std::fs::read(file) else { return false };
+    if !data.windows(2).any(|w| w == b"\r\n") {
+        return false;
+    }
+    let Ok(dir) = qlib::fs::temp_dir("q-gofmt-") else { return false };
+    let copy = dir.join("a.go");
+    let said = std::fs::write(&copy, lf(&data)).and_then(|()| std::fs::File::open(&copy)).and_then(|stdin| {
+        run_piped(&[gofmt.to_owned(), "-l".to_owned()], None, &[], Some(Stdio::from(stdin)), true, 60.0)
+    });
+    let _ = std::fs::remove_dir_all(&dir);
+    said.is_ok_and(|(code, out)| code == Some(0) && out.trim_ascii().is_empty())
+}
+
+/// `\r\n` -> `\n`.
+pub(crate) fn lf(data: &[u8]) -> Vec<u8> {
+    let next = data.iter().skip(1).map(Some).chain([None]);
+    data.iter().zip(next).filter(|(b, n)| !(**b == b'\r' && *n == Some(&b'\n'))).map(|(b, _)| *b).collect()
+}
+
+/// Does this line of `gofmt -l .` name a file of a third party or a test input? Those are not formatted.
+fn not_ours(line: &str) -> bool {
+    let line = line.replace('\\', "/");
+    let path = line.split(".go").next().unwrap_or(&line);
+    path.starts_with("vendor/") || path.starts_with("testdata/") || path.contains("/testdata/")
 }
 
 /// `os.path.join(base, name)`.
@@ -325,13 +397,14 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         })
         .collect();
     let json = a.flag("json");
+    let env = go_env();
     if !a.flag("apply") {
         if json {
-            let env = obj! {"GOPROXY" => ENV[0].1, "GOFLAGS" => ENV[1].1, "GOTOOLCHAIN" => ENV[2].1};
+            let env: Value = Value::Object(env.iter().map(|(k, v)| ((*k).to_owned(), Value::from(v.as_str()))).collect());
             let v = obj! {"dry_run" => true, "project" => project, "env" => env, "commands" => commands_json(&commands)};
             out::line(&cap(&pyjson::dumps(&v, pyjson::Opts::default()), "--json to a file"));
         } else {
-            let mut env: Vec<String> = ENV.iter().map(|(k, v)| format!("{k}={v}")).collect();
+            let mut env: Vec<String> = env.iter().map(|(k, v)| format!("{k}={v}")).collect();
             env.sort();
             out::line(&format!("DRY RUN: {} steps in {project} (env {})", commands.len(), env.join(" ")));
             for (s, c) in &commands {
@@ -345,13 +418,27 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     if blocked.is_some() {
         commands.retain(|(s, _)| *s != "race");
     }
-    let mut results = match run_steps(&commands, project, &ENV, timeout, "fmt", "check the --go / --gofmt path") {
+    let crlf = std::cell::Cell::new(0);
+    let keep = |body: &str| {
+        let ours = |l: &&str| {
+            if not_ours(l) {
+                return false;
+            }
+            let only = l.ends_with(".go") && only_crlf(&gofmt, &Path::new(project).join(l));
+            crlf.set(crlf.get() + usize::from(only));
+            !only
+        };
+        body.lines().filter(ours).collect::<Vec<_>>().join("\n")
+    };
+    let strict: Strict<'_> = ("fmt", &keep);
+    let fix = "check the --go / --gofmt path";
+    let mut results = match run_steps(&commands, project, &env_refs(&env), timeout, Some(strict), fix) {
         Ok(r) => r,
         Err(code) => return Ok(code),
     };
     let note = blocked.map(|why| format!("race skipped: {why}"));
     if let Some(n) = note.clone().filter(|_| json) {
-        results.push(Step { step: "race", exit: 0, ok: true, tail: vec![n] });
+        results.push(Step::new("race", 0, true, vec![n]));
     }
     let code = report_steps(&results, json, "--json to a file", |step| {
         let hint = if step == "fmt" { "run gofmt -w on the files listed" } else { "correct the first failure" };
@@ -360,6 +447,12 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     });
     if let Some(n) = note.filter(|_| !json) {
         out::line(&n);
+    }
+    if crlf.get() > 0 && !json {
+        out::line(&format!(
+            "note: {} file(s) differ from gofmt only in CRLF line ends: not a format error; `*.go text eol=lf` in .gitattributes keeps LF",
+            crlf.get()
+        ));
     }
     Ok(code)
 }
@@ -374,6 +467,52 @@ mod tests {
         assert_eq!(pick_steps(None, &ORDER), Ok(ORDER.to_vec()));
         let (_, e, code) = crate::testing::capture(|| pick_steps(Some("x"), &ORDER).err().unwrap_or(0));
         assert_eq!((code, e.as_str()), (2, "ERROR: unknown step ['x']\nFix: use a subset of fmt,vet,test\n"));
+    }
+
+    #[test]
+    fn goflags_of_the_user_stay() {
+        let flags = |s: &str| env_for(s).into_iter().find(|(k, _)| *k == "GOFLAGS").map(|(_, v)| v);
+        assert_eq!(flags(""), None);
+        assert_eq!(flags("-tags=x -mod=vendor"), None);
+        assert_eq!(flags("-tags=x -mod=mod"), Some("-tags=x".to_owned()));
+        assert_eq!(env_refs(&env_for(""))[..], [("GOPROXY", "off"), ("GOTOOLCHAIN", "local")]);
+    }
+
+    #[test]
+    fn third_party_lines_and_line_ends() {
+        for (line, skip) in [
+            ("vendor/x.org/d.go", true),
+            ("testdata/bad.go:1:1: expected 'package'", true),
+            ("a/testdata/bad.go", true),
+            (r"a\testdata\bad.go", true),
+            ("a/vendor.go", false),
+            ("a.go", false),
+        ] {
+            assert_eq!(not_ours(line), skip, "{line}");
+        }
+        assert_eq!(lf(b"a\r\nb\rc\r\n"), b"a\nb\rc\n");
+    }
+
+    /// Runs the real `gofmt` and `go` where the machine has them.
+    #[test]
+    fn vendored_projects_pass() {
+        let Some(go) = proc::which("go").map(|p| p.to_string_lossy().into_owned()) else { return };
+        let lab = crate::testing::Lab::new(&[
+            ("go.mod", "module x\n\ngo 1.21\n\nrequire example.com/dep v0.0.0\n"),
+            ("vendor/modules.txt", "# example.com/dep v0.0.0\n## explicit; go 1.21\nexample.com/dep\n"),
+            ("vendor/example.com/dep/d.go", "package dep\nfunc  F() int { return 1 }\n"),
+            ("testdata/bad.go", "not go\n"),
+            ("a.go", "package x\r\n\r\nimport \"example.com/dep\"\r\n\r\nfunc A() int { return dep.F() }\r\n"),
+        ]);
+        let run = || {
+            let argv = ["--project", &lab.text(), "--go", &go, "--steps", "fmt,vet", "--apply"].map(str::to_owned);
+            crate::testing::capture(|| qlib::err::finish(main(&argv)))
+        };
+        let (o, e, c) = run();
+        assert!(c == 0 && o.starts_with("PASS: fmt ok, vet ok\nnote: 1 file(s)"), "{o}{e}");
+        lab.write("b.go", "package x\nfunc  B() {}\n");
+        let (o, _, c) = run();
+        assert!(c == 1 && o.contains("b.go") && !o.contains("a.go") && !o.contains("d.go"), "{o}");
     }
 
     #[test]

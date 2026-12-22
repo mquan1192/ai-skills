@@ -1,7 +1,7 @@
 //! `q code lang-scan --lint`: the lints that the rules of a pack name, run with the project's own tools, each message
 //! turned into a rule code. Runs project code (build scripts), so only after `--apply`.
 
-use crate::go_check::{ENV, run_piped, spawn_error_text};
+use crate::go_check::{env_refs, go_env, run_piped, spawn_error_text};
 use crate::lang_detect::{self, find_program};
 use crate::pack::Rule;
 use qlib::pyjson::{self, Value};
@@ -11,6 +11,9 @@ use std::path::{Path, PathBuf};
 
 re_static!(TIDY_LINE, r"^(.+?):(\d+):\d+: (?:warning|error): .*\[([\w.,-]+)\]$");
 re_static!(POSITION, r"^(.+?):(\d+)(?::\d+)?$");
+
+/// `--offline` is an option of cargo: without this, rustup downloads the toolchain that `rust-toolchain.toml` names.
+pub(crate) const RUST_ENV: [(&str, &str); 1] = [("RUSTUP_AUTO_INSTALL", "0")];
 
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
@@ -30,6 +33,8 @@ pub struct Message {
 /// The command to run and the folder to run it in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Job {
+    /// Whose output it is: `cargo`, `go`, `staticcheck` or `clang-tidy`, whatever path `argv` names.
+    pub tool: &'static str,
     pub argv: Vec<String>,
     pub cwd: PathBuf,
 }
@@ -38,6 +43,8 @@ pub struct Job {
 pub struct Setup<'a> {
     pub root: &'a Path,
     pub program: Option<&'a str>,
+    /// Full path of staticcheck; `None` = the one on PATH, when there is one.
+    pub staticcheck: Option<&'a str>,
     pub build_dir: Option<&'a str>,
     /// The C++ source files to check.
     pub files: Vec<PathBuf>,
@@ -85,12 +92,12 @@ pub fn job(lang: &str, rules: &[&Rule], s: &Setup<'_>) -> Result<Job, String> {
             let mut argv = vec![tool("cargo")];
             argv.extend(words(&["clippy", "--offline", "--workspace", "--message-format=json", "--"]));
             argv.extend(clippy_flags(rules, true));
-            Ok(Job { argv, cwd: manifest("Cargo.toml")? })
+            Ok(Job { tool: "cargo", argv, cwd: manifest("Cargo.toml")? })
         }
         "go" => {
             let mut argv = vec![tool("go")];
             argv.extend(words(&["vet", "-json", "./..."]));
-            Ok(Job { argv, cwd: manifest("go.mod")? })
+            Ok(Job { tool: "go", argv, cwd: manifest("go.mod")? })
         }
         _ if lang != "cpp" => Err(format!(
             "--lint has no runner for {lang}: run the project's own tools; `q code rules {lang}` names the checks per rule"
@@ -105,9 +112,25 @@ pub fn job(lang: &str, rules: &[&Rule], s: &Setup<'_>) -> Result<Job, String> {
             let mut argv = vec![tool("clang-tidy"), "-p".to_owned(), db, "--quiet".to_owned()];
             argv.extend([tidy_checks(rules), "--header-filter=.*".to_owned()]);
             argv.extend(s.files.iter().map(|f| fs::abspath(f).to_string_lossy().into_owned()));
-            Ok(Job { argv, cwd: s.root.to_path_buf() })
+            Ok(Job { tool: "clang-tidy", argv, cwd: s.root.to_path_buf() })
         }
     }
+}
+
+/// staticcheck in the folder of `go vet`, for the checks the rules name; `None` when they name none. `Err` = the tool is
+/// not installed, which is no failure: the other lints count without it.
+pub fn staticcheck_job(rules: &[&Rule], s: &Setup<'_>, cwd: &Path) -> Option<Result<Job, String>> {
+    let mut names: Vec<&str> = rules.iter().flat_map(|r| r.checks("staticcheck")).collect();
+    names.sort_unstable();
+    names.dedup();
+    if names.is_empty() {
+        return None;
+    }
+    if s.staticcheck.is_none() && find_program("staticcheck").is_none() {
+        return Some(Err("staticcheck not run: it is not on PATH (optional; pass its full path with --staticcheck)".into()));
+    }
+    let argv = [s.staticcheck.unwrap_or("staticcheck"), "-checks", &names.join(","), "-f", "json", "./..."];
+    Some(Ok(Job { tool: "staticcheck", argv: argv.map(str::to_owned).to_vec(), cwd: cwd.to_path_buf() }))
 }
 
 fn rule_for(rules: &[&Rule], kind: &str, name: &str) -> Option<&'static str> {
@@ -176,6 +199,27 @@ fn parse_vet(body: &str, rules: &[&Rule], cwd: &Path) -> (Vec<Message>, Vec<Stri
     (out, errors)
 }
 
+/// `(messages, compile errors)` of `staticcheck -f json`: one JSON object per line.
+fn parse_staticcheck(body: &str, rules: &[&Rule], cwd: &Path) -> (Vec<Message>, Vec<String>) {
+    let (mut out, mut errors) = (Vec::new(), Vec::new());
+    for line in body.lines().filter(|l| l.starts_with('{')) {
+        let Ok(v) = pyjson::loads(line) else { continue };
+        let name = v.get("code").and_then(Value::as_str).unwrap_or("");
+        if name == "compile" {
+            // `# package`, then the errors
+            let all = v.get("message").and_then(Value::as_str).unwrap_or("");
+            errors.push(all.lines().find(|l| !l.starts_with('#')).unwrap_or(all).to_owned());
+            continue;
+        }
+        let Some(rule) = rule_for(rules, "staticcheck", name) else { continue };
+        let Some(place) = v.get("location") else { continue };
+        let file = place.get("file").and_then(Value::as_str).unwrap_or("");
+        let line = place.get("line").and_then(Value::as_u64).and_then(|n| usize::try_from(n).ok()).unwrap_or(0);
+        out.push(Message { code: rule, path: cwd.join(file), line, how: format!("staticcheck:{name}") });
+    }
+    (out, errors)
+}
+
 /// `(messages, compile errors)` of clang-tidy.
 fn parse_tidy(body: &str, rules: &[&Rule], cwd: &Path) -> (Vec<Message>, Vec<String>) {
     let (mut out, mut errors) = (Vec::new(), Vec::new());
@@ -197,7 +241,7 @@ fn parse_tidy(body: &str, rules: &[&Rule], cwd: &Path) -> (Vec<Message>, Vec<Str
 }
 
 /// Run the job. `Err` = it gave no complete result, in one line.
-pub fn run(lang: &str, rules: &[&Rule], job: &Job, timeout: f64) -> Result<Vec<Message>, String> {
+pub fn run(rules: &[&Rule], job: &Job, timeout: f64) -> Result<Vec<Message>, String> {
     let program = job.argv.first().map_or("", String::as_str);
     let Some(full) = find_program(program) else {
         return Err(format!("{program} not found: pass its full path"));
@@ -208,17 +252,23 @@ pub fn run(lang: &str, rules: &[&Rule], job: &Job, timeout: f64) -> Result<Vec<M
     }
     let cwd = job.cwd.to_string_lossy().into_owned();
     let cwd = if cwd.is_empty() { ".".to_owned() } else { cwd };
-    let env: &[(&str, &str)] = if lang == "go" { &ENV } else { &[] };
-    let start = |merge: bool| match run_piped(&argv, Some(&cwd), env, None, merge, timeout) {
+    let go = go_env();
+    let env = match job.tool {
+        "go" | "staticcheck" => env_refs(&go),
+        "cargo" => RUST_ENV.to_vec(),
+        _ => vec![],
+    };
+    let start = |merge: bool| match run_piped(&argv, Some(&cwd), &env, None, merge, timeout) {
         Ok((Some(code), data)) => Ok((code, String::from_utf8_lossy(&data).into_owned())),
         Ok((None, _)) => Err(format!("{program}: time limit of {} s reached", text::py_str_f64(timeout))),
         Err(e) => Err(format!("cannot start {program}: {}", spawn_error_text(&e, program))),
     };
-    // cargo: the JSON is on stdout, a line of stderr in the middle of it would break a record
-    let (code, body) = start(lang != "rust")?;
-    let (found, errors) = match lang {
-        "rust" => parse_cargo(&body, rules, &job.cwd),
+    // cargo and staticcheck: the JSON is on stdout, a line of stderr in the middle of it would break a record
+    let (code, body) = start(!["cargo", "staticcheck"].contains(&job.tool))?;
+    let (found, errors) = match job.tool {
+        "cargo" => parse_cargo(&body, rules, &job.cwd),
         "go" => parse_vet(&body, rules, &job.cwd),
+        "staticcheck" => parse_staticcheck(&body, rules, &job.cwd),
         _ => parse_tidy(&body, rules, &job.cwd),
     };
     if let Some(first) = errors.first() {
@@ -270,6 +320,14 @@ mod tests {
         assert_eq!((m.len(), m[0].code, m[0].line, m[0].how.as_str()), (1, "GO-CONC-04", 12, "vet:copylocks"));
         assert!(e.is_empty());
         assert_eq!(parse_vet("# x\nvet: a.go:1:2: undefined: q\n", &rules, &cwd).1.len(), 1);
+
+        let r = Rule { code: "GO-CONC-07", check: "vet:waitgroup;staticcheck:SA2000", ..*rules[0] };
+        let body = r##"{"code":"SA2000","severity":"error","location":{"file":"FILE","line":8,"column":3},"end":{"file":"","line":0,"column":0},"message":"m"}
+{"code":"SA9999","location":{"file":"FILE","line":9,"column":1},"message":"m"}
+{"code":"compile","location":{"file":"","line":0,"column":0},"message":"# x\n./b.go:2:12: undefined: q"}"##;
+        let (m, e) = parse_staticcheck(&body.replace("FILE", "sub/a.go"), &[&r], &cwd);
+        assert_eq!((m.len(), m[0].code, m[0].line, m[0].how.as_str()), (1, "GO-CONC-07", 8, "staticcheck:SA2000"));
+        assert!(m[0].path == cwd.join("sub/a.go") && e == ["./b.go:2:12: undefined: q"]);
 
         let p = pack::load("cpp").unwrap();
         let rules: Vec<&Rule> = p.rules.iter().collect();

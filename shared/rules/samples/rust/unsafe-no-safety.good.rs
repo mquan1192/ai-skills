@@ -28,3 +28,20 @@ unsafe impl Send for Handle {}
 pub fn raw(h: &Handle) -> *mut u8 {
     h.raw
 }
+
+pub fn forms(v: &[u32; 4]) -> u32 {
+    // SAFETY: the pointer comes from a reference.
+    let first =
+        unsafe { read(v.as_ptr()) };
+    /* SAFETY: as above. */
+    let second = unsafe { read(v.as_ptr()) };
+    // Safety: as above.
+    #[allow(unused_unsafe)]
+    let third = unsafe { read(v.as_ptr()) };
+    let text = "unsafe { } in a string";
+    // SAFETY: as above.
+    u32::max(
+        unsafe { read(v.as_ptr()) },
+        first + second + third + text.len() as u32,
+    )
+}
