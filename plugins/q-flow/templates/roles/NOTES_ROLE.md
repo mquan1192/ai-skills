@@ -1,4 +1,4 @@
-> Chỉ dùng ở chế độ nhóm (`mode: team`). Chế độ solo không cần tệp này. / Team mode only (`mode: team`); solo mode does not use this file.
+> Chỉ dùng ở chế độ multi (`mode: multi`). Chế độ solo không cần tệp này. / Multi mode only (`mode: multi`); solo mode does not use this file.
 
 # NOTES_<VAI_TRÒ> — bài học của vai trò <VAI_TRÒ>
 

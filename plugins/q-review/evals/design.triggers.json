@@ -194,6 +194,12 @@
       "should_trigger": false,
       "near": "digest",
       "query": "この設計書の2つの版を比べて、変更点を一覧にしてください。"
+    },
+    {
+      "id": "design-ja-t07",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "仕様書をレビューして"
     }
   ]
 }

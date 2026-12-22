@@ -33,10 +33,10 @@
   },
   {
    "id": "scan",
-   "label": "doc: doc_scan.py",
+   "label": "doc: q review doc-scan",
    "items": [
-    "hints DS01–DS09",
-    "Word, PowerPoint, Markdown"
+    "hints DS01–DS12",
+    "Word, Excel, PowerPoint, Markdown"
    ]
   },
   {
@@ -49,17 +49,17 @@
   },
   {
    "id": "cs",
-   "label": "code: change_set.py",
+   "label": "code: change-set",
    "items": [
     "git, two folders or two manifests"
    ]
   },
   {
    "id": "axes",
-   "label": "Two axes, R and S",
+   "label": "Three axes: R, S, L",
    "items": [
     "one fresh sub-agent per axis",
-    "R: rules; S: requirements"
+    "rules, requirements, language"
    ]
   },
   {
@@ -68,7 +68,7 @@
    "shape": "end",
    "items": [
     "Critical, Major, Minor, with fix proposals",
-    "check_report.py: hand over on exit 0"
+    "verdict on line 1; checker: 0 FAIL"
    ]
   }
  ],

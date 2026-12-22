@@ -1,12 +1,14 @@
 Tiếng Việt · [English](README.en.md)
 
-# flow-tasks: nhiều phiên AI cùng làm, không chia vai
+# q-flow:tasks: nhiều phiên AI cùng làm, không chia vai
 
-Gói `q-flow` · phiên bản 4.0.0 · chỉ người dùng gõ mới gọi (`disable-model-invocation: true`) · dùng khi cấu hình có `mode: multi`
+Gói `q-flow` · phiên bản 4.0.0 · chỉ chạy khi người dùng gõ (`disable-model-invocation: true`) · dùng khi cấu hình có `mode: multi`
+
+Bốn thứ riêng của q-flow: bản đóng băng xác định bằng hash, cổng release từ chối khi thiếu bằng chứng, dòng duyệt được ghi lại, và không cần git. Phần còn lại có thể trùng với tính năng có sẵn của Claude Code: xem bảng ở mục 2 trước khi chọn.
 
 ## 1. Skill làm gì, khi nào dùng
 
-`flow-tasks` thay hai skill `team` và `lead` của bản 3.x. Không còn vai trò: phiên nào cũng tạo, nhận, làm, dừng hoặc tiếp quản được một việc. Mỗi việc là một thư mục `.workflow/tasks/<ID>/`, mỗi file trong đó có đúng một người ghi, và script `flow.py task` ép quy tắc này: lệnh bị từ chối thì không ghi gì. Giá trị riêng của dự án (người duyệt, ngưỡng, thư mục) lấy từ `.workflow/workflow.config.json`. Quy tắc của dự án được ưu tiên hơn skill.
+Skill này thay hai skill `team` và `lead` của bản 3.x. Không còn vai trò: phiên nào cũng tạo, nhận, làm, dừng hoặc tiếp quản được một việc. Mỗi việc là một thư mục `.workflow/tasks/<ID>/`, mỗi file trong đó có đúng một người ghi, và lệnh `q flow task` giữ quy tắc này: lệnh bị từ chối thì không ghi gì. Giá trị riêng của dự án (người duyệt, ngưỡng, thư mục) lấy từ `.workflow/workflow.config.json`. Quy tắc của dự án được ưu tiên hơn skill.
 
 **Dùng khi** cấu hình có `mode: multi` (giá trị cũ `team` được đọc là `multi`) và nhiều phiên cùng làm một dự án. Ví dụ (từ `evals/tasks.triggers.json`; skill chỉ gọi tay nên các câu này dùng để kiểm rằng mô hình **không** tự gọi):
 
@@ -23,12 +25,29 @@ Gói `q-flow` · phiên bản 4.0.0 · chỉ người dùng gõ mới gọi (`di
 
 Tham số gợi ý: `[new | claim | done | status | decide | api]`.
 
-## 2. Cách hoạt động
+## 2. Tính năng có sẵn của Claude Code hay q-flow
+
+Đối chiếu với tài liệu Claude Code ngày 22/12/2026. Các tính năng này đổi nhanh, nên xem lại [tài liệu](https://code.claude.com/docs/en/) khi bạn đọc bảng này muộn hơn nhiều.
+
+| Phần của q-flow | Tính năng có sẵn | Quan hệ |
+|---|---|---|
+| Danh sách việc, nhận việc có khóa | Agent teams (thử nghiệm, tắt mặc định; danh sách việc lưu trên máy, trong `~/.claude/tasks/`) | Trùng khi các phiên ở cùng một máy. q-flow thêm: file việc nằm trong dự án, vùng ghi, bảng quyết định |
+| Chia việc cho phiên cloud | Projects (public beta; coordinator chia việc, mỗi luồng cloud một nhánh) | Trùng. Để nền tảng chia việc; q-flow chỉ giữ vùng ghi và biên nhận |
+| Việc trong một phiên | Sub-agent; công cụ Task (mặc định chỉ có ở Opus 4.7, Sonnet 4.6, Haiku 4.5 trở về trước); `/tasks` | Khác mục đích. `/tasks` liệt kê việc chạy nền của phiên đang mở, không phải `/q-flow:tasks` |
+| Review | `/code-review` (tìm lỗi trong thay đổi; ở terminal chạy bằng sub-agent nền) | Bổ sung nhau. `/code-review` không gắn với digest đã đóng băng |
+| Đưa lên | `/ship` (mở pull request, review, theo dõi), Claude Approvals (kiểm ai còn phải duyệt trên pull request GitHub) | Bổ sung nhau. Card dừng trước bước push |
+| Quay lui | `/rewind` | Không thay được: file chỉ bị đổi bởi lệnh Bash thì không quay lui được, và bản chụp chỉ giữ khoảng 30 ngày. Card dùng git hoặc bản chép lúc baseline |
+| Hỏi quyền | Permission mode, auto mode | Có thể chồng nhau. `autonomy` là quy ước trong skill; permission mode mới là thứ chặn thật |
+| Đóng băng theo hash, cổng release, dòng duyệt ghi lại, không cần git | Không thấy tính năng tương đương trong tài liệu | Giá trị riêng của q-flow |
+
+Với dự án GitHub, hãy bật branch protection để chắc phần người duyệt: `q` không biết ai đã gõ dòng duyệt trong card.
+
+## 3. Cách hoạt động
 
 ```text
 task new ──> OPEN ──claim──> CLAIMED ──done──> DONE ──decide──> chấp nhận / bác từng CHOICE-n
                ^                │   │
-               │             release stop / cancel (STOP.json)
+               │                │   └─ stop: note, release ──> OPEN    cancel: note, release ──> CANCELLED
                │                │
             takeover <── EXPIRED (hết hạn giữ)
 ```
@@ -43,24 +62,20 @@ task new ──> OPEN ──claim──> CLAIMED ──done──> DONE ──de
 
 Các bước của người làm: `task list --open` → đọc brief và đầu vào → `task claim` (giữ `TOKEN`) → làm trong `write_set`, `task note` sau mỗi bước → kiểm theo `check_level` → `task done` → gửi `[DONE]` tối đa 2 dòng bằng công cụ nhắn tin.
 
-## 3. Công nghệ dùng
-
-- Script Python thư viện chuẩn: `.workflow/scripts/flow.py task …`, `flow.py autonomy …`, `scripts/agents/ma_run.py`.
-- Khóa nguyên tử bằng file tạo độc quyền (`O_CREAT | O_EXCL`), ghi qua file tạm rồi `os.replace`.
-- Bảng model `tiers.table` (`fable`, `opus`, `sonnet`, `haiku`), không gọi mạng.
-
 ## 4. Điểm xử lý đáng chú ý
 
-- **Nhận việc nguyên tử**: hai phiên cùng `claim` thì đúng một bên thắng; `write_set` chồng một việc đang giữ thì bị từ chối (so tiền tố đường dẫn, không nhận ký tự đại diện).
+- **Nhận việc nguyên tử**: hai phiên cùng `claim` thì đúng một bên thắng; `write_set` chồng một việc đang giữ thì bị từ chối (so tiền tố đường dẫn, không nhận ký tự đại diện). Khóa này chỉ có tác dụng giữa các phiên dùng chung một thư mục `.workflow/`.
+- **Phiên cloud và worktree**: mỗi phiên có bản `.workflow/` riêng, nên phiên điều phối giao sẵn cho mỗi phiên một mã việc. Với worktree trên máy, chạy lệnh việc kèm `--root <checkout chính>`.
 - **Hạn giữ và token**: hết `tasks.lease_minutes` (120) thì việc thành `EXPIRED`, chỉ `takeover` nhận lại được và phải ghi đã xem gì (`--checked`). Token cũ bị từ chối, người đến muộn không ghi đè được kết quả mới.
-- **Lệnh dừng**: không có hook; người giữ thấy lệnh ở lần `renew`, `note`, `done` kế tiếp (mã 4), nên skill yêu cầu `renew` ở mỗi điểm dừng.
-- **Tự chủ**: `autonomy.level` `standard` (mặc định) hoặc `cautious`; bốn trường hợp luôn hỏi: không hoàn tác được, dữ liệu nhạy cảm, ảnh hưởng ngoài vùng, kế hoạch hỏng. Tự gộp PR chỉ khi `flow.py autonomy merge` trả `GO`.
+- **Dừng và hủy**: không có hook; người giữ thấy lệnh ở lần `renew`, `note`, `done` kế tiếp (mã 4). Cả hai trường hợp: ngừng ghi file, ghi phần dở bằng `note`, rồi `release`. Sau `cancel` không ai nhận lại được việc, và vùng ghi vẫn bị giữ tới lúc `release` hoặc hết hạn giữ.
+- **Biên nhận**: `task done --check` so hash từng file đang nộp với danh sách trong biên nhận. Biên nhận không có danh sách file, hoặc có trước lần sửa cuối, bị từ chối.
+- **Tự chủ**: `autonomy.level` `standard` (mặc định) hoặc `cautious`; bốn trường hợp luôn hỏi: không hoàn tác được, dữ liệu nhạy cảm, ảnh hưởng ngoài vùng, kế hoạch hỏng. Tự gộp pull request chỉ khi `q flow autonomy merge` trả `GO`.
 - **Ngữ cảnh**: `context.warn_tokens` (200.000) là mốc duy nhất; `claim` từ chối khi vượt mốc mà không có `--reason`.
-- **API trả phí**: `ma_run.py plan` → `estimate` → người duyệt đồng ý → `run --approved-usd`; bản 4.0.0 chưa chạy thật.
+- **API trả phí**: `q flow ma-run plan` → `estimate` → người duyệt đồng ý → `run --approved-usd`; bản 4.0.0 chưa chạy thật.
 
 ## 5. Cài đặt
 
-Cài gói `q-flow`, rồi đặt `mode: multi` trong `.workflow/workflow.config.json` (bộ cài đổi `team` cũ sang `multi`). Lệnh `task` có sẵn trong `.workflow/scripts/flow.py`; không cần thư mục vai trò hay INBOX. Thư mục việc (`tasks.dir`) được tạo ở lần `task new` đầu tiên.
+Cài gói `q-core` (có chương trình `q`) và `q-flow`, rồi đặt `mode: multi` trong `.workflow/workflow.config.json` (bộ cài đổi `team` cũ sang `multi`). Không cần thư mục vai trò hay INBOX. Thư mục việc (`tasks.dir`) được tạo ở lần `task new` đầu tiên. Máy không có `q` thì skill chỉ đọc được trạng thái việc, không nhận hay nộp việc.
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử
 
@@ -72,7 +87,8 @@ Cài gói `q-flow`, rồi đặt `mode: multi` trong `.workflow/workflow.config.
 | `context.warn_tokens` | 200000 | Mốc clear / compact |
 | `autonomy.level` | `standard` | Mức tự chủ |
 | `report.max_waiting_items` | 3 | Số mục chờ người duyệt cùng lúc |
+| `limits.start_file_kb` | 10 | `STATUS.md` vượt cỡ này thì `task status --write` báo một dòng; dọn bằng `task archive` |
 
-- **Giới hạn**: nhận việc qua đẩy nhánh (cloud, mỗi phiên một nhánh) chưa thử với remote thật; phần API chưa chạy thật.
+- **Giới hạn**: nhận việc qua đẩy nhánh đã thử với bản clone trên máy, chưa thử từ phiên cloud với GitHub thật; phần API chưa chạy thật.
 - **Sự cố**: lệnh trả mã 1 thì đọc dòng in ra, dòng đó nêu tên trường thiếu hoặc lý do; khóa sót quá 60 giây tự được gỡ.
-- **Kiểm thử**: `python -I -B tests/test_tasks.py`, `tests/test_decisions.py`, `tests/test_skills.py` trong thư mục gói.
+- **Kiểm thử**: các bài kiểm tra của nhóm lệnh `task` nằm trong crate `qflow` của repo; `tests/test_skills.py` kiểm chữ của skill.

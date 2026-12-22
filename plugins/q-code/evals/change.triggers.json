@@ -68,6 +68,13 @@
       "query": "Viết một script dùng lại được để kiểm tra tồn kho mỗi sáng và in kết quả JSON."
     },
     {
+      "id": "change-vi-n05",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "rust",
+      "query": "Sửa hàm đọc cấu hình trong crate này để trả về Result, rồi chạy lại cargo clippy."
+    },
+    {
       "id": "change-en-t01",
       "lang": "en",
       "should_trigger": true,
@@ -132,6 +139,13 @@
       "query": "Write a reusable script that checks inventory every morning and prints JSON."
     },
     {
+      "id": "change-en-n05",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "rust",
+      "query": "Add a --json flag to the export subcommand of our Rust CLI and keep cargo test passing."
+    },
+    {
       "id": "change-ja-t01",
       "lang": "ja",
       "should_trigger": true,
@@ -194,6 +208,13 @@
       "should_trigger": false,
       "near": "script",
       "query": "毎朝在庫を確認してJSONで結果を出す、使い回せるスクリプトを作ってもらえますか。"
+    },
+    {
+      "id": "change-ja-n05",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "rust",
+      "query": "このRustの関数にオプションを追加して、cargo clippyの警告も出ないようにしてください。"
     }
   ]
 }

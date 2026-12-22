@@ -1,8 +1,6 @@
-beta: no check command yet
-
 # C++ lifetime and ownership (CPP-LIFE)
 
-Who owns an object, when it dies, and what still points at it afterwards. Examples are C++17 unless marked and leave out the `#include` lines. Rule lines are copies of the rule pack: the pack wins, and a project rule wins over a pack rule. `q code rules cpp --group LIFE` adds the lowest standard and the machine check. Examples checked with g++ 13.1 and clang-tidy 19.1.5 (Windows, 2026-12-22).
+Who owns an object, when it dies, and what still points at it afterwards. Examples are C++17 unless marked and leave out the `#include` lines. Rule lines are copies of the rule pack: the pack wins, and a project rule wins over a pack rule. `q code rules cpp --group LIFE` adds the lowest standard and the machine check. Examples checked with g++ 13.3 and clang-tidy 18.1.3 (Linux, 2026-12-22).
 
 ## Contents
 
@@ -20,6 +18,7 @@ Who owns an object, when it dies, and what still points at it afterwards. Exampl
 - CPP-LIFE-08 [high] Destructors, move operations and `swap` do not throw; move constructors and move assignments are `noexcept`.
 - CPP-LIFE-09 [medium] A `shared_ptr` cycle is broken with `weak_ptr`, and a raw pointer starts one control block only.
 - CPP-LIFE-10 [critical] A coroutine takes its arguments by value and a coroutine lambda captures nothing: both can outlive what they refer to.
+- CPP-LIFE-11 [high] A constructor or destructor calls no virtual function of its own class: the override of the derived class does not run.
 
 ## Examples
 
@@ -128,7 +127,7 @@ std::string_view lower_ext(const std::string& path) {
 }
 void log_path(const std::string& dir) {
     std::string_view path = dir + "/app.log";    // the temporary dies at the semicolon
-    std::puts(path.data());
+    std::cout << path << '\n';
 }
 ```
 Good:
@@ -249,3 +248,7 @@ Task start(int id) {
     return job(id);
 }
 ```
+
+### CPP-LIFE-11
+
+While the constructor of the base runs, the object is still a base: the call takes the base version, or ends the program when that one is pure virtual. Build the object first, then call: a factory function does both. `clang-analyzer-optin.cplusplus.VirtualCall` reports a direct call.

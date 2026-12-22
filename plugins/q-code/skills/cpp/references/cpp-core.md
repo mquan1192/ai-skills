@@ -1,8 +1,6 @@
-beta: no check command yet
-
 # C++ core: values and types (CPP-CORE)
 
-Undefined behaviour that sits in plain values: reads before a write, integer range, casts, bounds, empty handles. Examples are C++17 and leave out the `#include` lines. Rule lines are copies of the rule pack: the pack wins, and a project rule wins over a pack rule. `q code rules cpp --group CORE` adds the lowest standard and the machine check. Examples checked with g++ 13.1 and clang-tidy 19.1.5 (Windows, 2026-12-22).
+Undefined behaviour that sits in plain values: reads before a write, integer range, casts, bounds, empty handles. Examples are C++17 and leave out the `#include` lines. Rule lines are copies of the rule pack: the pack wins, and a project rule wins over a pack rule. `q code rules cpp --group CORE` adds the lowest standard and the machine check. Examples checked with g++ 13.3 and clang-tidy 18.1.3 (Linux, 2026-12-22).
 
 ## Contents
 
@@ -17,8 +15,9 @@ Undefined behaviour that sits in plain values: reads before a write, integer ran
 - CPP-CORE-05 [high] Casts are named; no C-style cast, and no `reinterpret_cast` or `const_cast` to read or write an object as another type.
 - CPP-CORE-06 [critical] An index, offset or length that comes from outside the function is checked against the size before the access.
 - CPP-CORE-07 [high] A pointer, `std::optional` or iterator that may be empty is tested before `*`, `->` or `value()` reads it.
-- CPP-CORE-08 [high] A moved-from object is only assigned to or destroyed.
+- CPP-CORE-08 [high] A moved-from object is only assigned to, put back to a known state (`clear()`, `reset()`) or destroyed.
 - CPP-CORE-09 [high] A polymorphic object is passed by reference or pointer and is never copied through its base type.
+- CPP-CORE-10 [high] A `std::string_view` is not passed as a C string: `data()` need not end with a null character; make a `std::string` first.
 
 ## Examples
 
@@ -47,7 +46,7 @@ int sum(const int* p, int n) {
 
 ### CPP-CORE-02
 
-Signed overflow is undefined, so the compiler may remove a test written after it. Where the toolchain has it, a test build with `-fsanitize=undefined` reports the overflow at run time.
+Signed overflow is undefined, so the compiler may remove a test written after it. A test build with `-fsanitize=undefined` reports the overflow at run time (`cpp-build.md`).
 
 Bad:
 ```cpp
@@ -153,6 +152,8 @@ int size_of(const std::map<int, std::string>& names, int id) {
 
 ### CPP-CORE-08
 
+`clear()`, `reset()` or a new value makes the object usable again. A read before that is the fault.
+
 Bad:
 ```cpp
 void enqueue(std::vector<std::string>& queue, std::string job) {
@@ -181,4 +182,23 @@ Good:
 struct Event { virtual ~Event() = default; virtual int kind() const { return 0; } };
 struct KeyEvent : Event { int key = 0; int kind() const override { return 1; } };
 std::unique_ptr<Event> snapshot(const KeyEvent& e) { return std::make_unique<KeyEvent>(e); }
+```
+
+### CPP-CORE-10
+
+A view can be a part of a longer text, or have no null character after it at all: a C function reads on past its end. For text use a `std::string`, or `"%.*s"` with the size; for a number use `std::from_chars`, which takes the end.
+
+Bad:
+```cpp
+std::FILE* open_first(std::string_view line) {
+    const std::string_view name = line.substr(0, line.find(' '));
+    return std::fopen(name.data(), "rb");       // for "a.txt b.txt" it looks for a file "a.txt b.txt"
+}
+```
+Good:
+```cpp
+std::FILE* open_first(std::string_view line) {
+    const std::string name(line.substr(0, line.find(' ')));
+    return std::fopen(name.c_str(), "rb");
+}
 ```

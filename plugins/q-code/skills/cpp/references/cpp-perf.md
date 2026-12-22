@@ -1,8 +1,6 @@
-beta: no check command yet
-
 # C++ speed (CPP-PERF)
 
-Copies and allocations a compiler cannot remove for you. These rules are defaults for new code, not reasons to rewrite code that works: a change made for speed follows CPP-PERF-07 and the perf skill. Examples are C++17 and leave out the `#include` lines. Rule lines are copies of the rule pack: the pack wins, and a project rule wins over a pack rule. `q code rules cpp --group PERF` adds the lowest standard and the machine check. Examples checked with g++ 13.1 and clang-tidy 19.1.5 (Windows, 2026-12-22).
+Copies and allocations a compiler cannot remove for you. These rules are defaults for new code, not reasons to rewrite code that works: a change made for speed follows CPP-PERF-07 and `/q-code:perf`. Examples are C++17 and leave out the `#include` lines. Rule lines are copies of the rule pack: the pack wins, and a project rule wins over a pack rule. `q code rules cpp --group PERF` adds the lowest standard and the machine check. Examples checked with g++ 13.3 and clang-tidy 18.1.3 (Linux, 2026-12-22).
 
 ## Contents
 
@@ -150,6 +148,6 @@ How to measure:
 
 1. Build with optimisation (`-O2`, or the project's Release configuration). A debug build measures the wrong program.
 2. Run the same input several times before and after the change. Report the median and the spread.
-3. Profile first when the slow place is not known. The perf skill has the steps.
+3. Profile first when the slow place is not known. `/q-code:perf` has the steps.
 
 A change that the measurement does not support is taken out again. Intrinsics, a custom allocator, `alignas` against false sharing and branch hints make code harder to change, so each needs a number that justifies it.

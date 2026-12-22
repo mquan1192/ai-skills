@@ -46,6 +46,20 @@
       "query": "Việc nào nên giao cho model nhỏ, việc nào cần model mạnh? Mình muốn chọn theo độ rõ của đặc tả và khả năng hoàn tác."
     },
     {
+      "id": "tasks-vi-o07",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Hai phiên cloud mỗi phiên một nhánh vừa cùng nhận một việc. Lần sau phải nhận việc thế nào để chỉ một phiên được làm?"
+    },
+    {
+      "id": "tasks-vi-o08",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Mình đã hủy một việc mà phiên kia đang làm dở. Khi nào mới được giao vùng file đó cho phiên khác?"
+    },
+    {
       "id": "tasks-vi-n01",
       "lang": "vi",
       "should_trigger": false,
@@ -72,6 +86,13 @@
       "should_trigger": false,
       "near": "none",
       "query": "Vì sao hai tiến trình ghi cùng một file log lại làm mất dòng?"
+    },
+    {
+      "id": "tasks-vi-n05",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Liệt kê giúp mình các tác vụ đang chạy nền trong phiên này."
     },
     {
       "id": "tasks-en-o01",
@@ -116,6 +137,20 @@
       "query": "Which tier should each task get, given whether the spec is complete, a check exists and the change can be undone?"
     },
     {
+      "id": "tasks-en-o07",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Two cloud sessions on separate branches both claimed the same task. How should they claim so that only one gets it?"
+    },
+    {
+      "id": "tasks-en-o08",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "I cancelled a task while another session was still working on it. When can I give those files to someone else?"
+    },
+    {
       "id": "tasks-en-n01",
       "lang": "en",
       "should_trigger": false,
@@ -142,6 +177,13 @@
       "should_trigger": false,
       "near": "none",
       "query": "Why does a file lock on Windows fail when two processes open the same path?"
+    },
+    {
+      "id": "tasks-en-n05",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "List the background jobs running in this session."
     },
     {
       "id": "tasks-ja-o01",
@@ -186,6 +228,20 @@
       "query": "仕様の明確さや元に戻せるかどうかで、作業ごとにどのモデル階層を使うか決めてください。"
     },
     {
+      "id": "tasks-ja-o07",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "別々のブランチで動く二つのクラウドセッションが同じ作業を取ってしまいました。一つだけが取れるようにするにはどうすればよいですか。"
+    },
+    {
+      "id": "tasks-ja-o08",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "別のセッションが作業中のタスクを取り消しました。同じファイルを他のセッションに渡してよいのはいつですか。"
+    },
+    {
       "id": "tasks-ja-n01",
       "lang": "ja",
       "should_trigger": false,
@@ -212,6 +268,13 @@
       "should_trigger": false,
       "near": "none",
       "query": "二つのプロセスが同じログファイルに書くと行が消える理由を説明してください。"
+    },
+    {
+      "id": "tasks-ja-n05",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "このセッションで動いているバックグラウンド処理を一覧にしてください。"
     }
   ]
 }

@@ -1,8 +1,6 @@
-beta: no check command yet
-
 # C++ concurrency (CPP-CONC)
 
-Data races, deadlocks and threads that outlive their data. Most of these rules have no machine check: read the code that shares the data. Where the toolchain has it, a test build with `-fsanitize=thread` finds races at run time. Examples are C++17 and leave out the `#include` lines. Rule lines are copies of the rule pack: the pack wins, and a project rule wins over a pack rule. `q code rules cpp --group CONC` adds the lowest standard and the machine check. Examples checked with g++ 13.1 and clang-tidy 19.1.5 (Windows, 2026-12-22).
+Data races, deadlocks and threads that outlive their data. Most of these rules have no machine check: read the code that shares the data. A test build with `-fsanitize=thread` finds races at run time (`cpp-build.md`). Examples are C++17 and leave out the `#include` lines. Rule lines are copies of the rule pack: the pack wins, and a project rule wins over a pack rule. `q code rules cpp --group CONC` adds the lowest standard and the machine check. Examples checked with g++ 13.3 and clang-tidy 18.1.3 (Linux, 2026-12-22).
 
 ## Contents
 
@@ -20,6 +18,7 @@ Data races, deadlocks and threads that outlive their data. Most of these rules h
 - CPP-CONC-08 [critical] No hand-written lock-free container: use a mutex, or a tested library the project already has.
 - CPP-CONC-09 [high] A check and the action that depends on it run under one lock or as one atomic operation, not as two separately locked calls.
 - CPP-CONC-10 [medium] The future returned by `std::async` is kept and read, and the launch policy is named.
+- CPP-CONC-11 [critical] An exception does not leave a thread function: catch it there and hand it to the owner (`std::exception_ptr`, a future), or the program ends.
 
 ## Examples
 
@@ -70,6 +69,8 @@ std::string name_of(int id) {
 ```
 
 ### CPP-CONC-03
+
+From clang-tidy 21, `modernize-use-scoped-lock` proposes `std::scoped_lock` for a `std::lock_guard`; it does not prove the order.
 
 Bad:
 ```cpp
@@ -246,5 +247,30 @@ void flush();
 void save() {
     auto done = std::async(std::launch::async, flush);
     done.get();
+}
+```
+
+### CPP-CONC-11
+
+An exception that leaves the function of a `std::thread` calls `std::terminate`. `std::async` and `std::packaged_task` hand it over through the future.
+
+Bad:
+```cpp
+void load(const std::string& path);
+void run(const std::string& path) {
+    std::thread t([&path] { load(path); });      // load throws: the whole program ends
+    t.join();
+}
+```
+Good:
+```cpp
+void load(const std::string& path);
+void run(const std::string& path) {
+    std::exception_ptr error;
+    std::thread t([&path, &error] {
+        try { load(path); } catch (...) { error = std::current_exception(); }
+    });
+    t.join();
+    if (error) std::rethrow_exception(error);    // the owner decides; read only after join
 }
 ```

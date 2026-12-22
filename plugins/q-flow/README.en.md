@@ -14,8 +14,8 @@ Version 4.0.0 · Apache License 2.0 · One of the independent plugins of this re
 | Good for | Proving what changed, whether the tests ran and who looked it over; in a larger project, several Claude sessions sharing tasks by file, without roles |
 | Not for | Quick edits of about 30 minutes or documents: no card needed (a small checked change: `q-code`); only reviewing a finished change: `q-review` |
 | Runs by itself when | A change must be verified before it ships (`q-flow:card`); the `q-core` router reminds Claude when the context passes a threshold |
-| Writes to | `.workflow/` (configuration, scripts, logs, trash), the cards folder (default `docs/cards/`), one short block in `CLAUDE.md` |
-| Needs | Claude Code, Python 3.8 or later, `bash` for the hooks (Windows: Git Bash); no git, no PowerShell |
+| Writes to | `.workflow/` (configuration, logs, trash), the cards folder (default `docs/cards/`), one short block in `CLAUDE.md` |
+| Needs | Claude Code on Windows x64 or Linux x64, the `q-core` plugin (it carries the `q` program); no git. Python 3 only when a card has `test_*.py` tests |
 
 ## ⌨️ What you type, what you get
 
@@ -27,7 +27,7 @@ Version 4.0.0 · Apache License 2.0 · One of the independent plugins of this re
 | `/q-flow:card status` | Refreshes the progress table, lists tickets waiting too long | `board: 1 card(s) -> docs/process/PROGRESS.md` |
 | `/q-flow:tasks claim T-01` | `multi` mode only: claim a task in `.workflow/tasks/`, hold its lease, note progress, report done | `OK: task T-01 claimed by s1 until … TOKEN …`; overlapping write set: `REFUSED: …` |
 
-The result lines are English because the scripts print English; Claude answers you in the `language` setting. Commands around a card (`trash`, `daily`, `scope-check`, `outscan`): [docs/details.en.md](docs/details.en.md#clean-up-day-report-scope-check-and-output-scan-220).
+`q` prints English; Claude answers you in the `language` setting. Commands around a card (`trash`, `daily`, `scope-check`, `outscan`): [docs/details.en.md](docs/details.en.md#clean-up-day-report-scope-check-and-output-scan-220).
 
 ## 🔬 How it works inside
 
@@ -62,16 +62,16 @@ stateDiagram-v2
     released --> [*]
 ```
 
-Every command runs from the project root: `python .workflow/scripts/flow.py <command>`.
+Every command runs from the project root: `q flow <command>`.
 
 1. Create the card: copy `_TEMPLATE/` to `<paths.cards>/<NNN>-<name>/`; fill in the zones, protected paths and acceptance criteria.
-2. Baseline: `manifest <card> --baseline --as SOLO` writes `baseline.manifest` (SHA-256 of every zone file), once, before editing.
-3. Gate: `gate <card>` runs every `test_*.py` in the zones, the `gate.tests` commands and the secret scan (file, line and rule only, never the value), then writes `receipts/gate.json`. No test at all is a FAIL.
-4. Freeze and review: `ticket send … --to REVIEW` freezes the manifest and its digest; a sub-agent with only Read, Grep and Glob reads the frozen version and returns PASS or FAIL. A file changed after the freeze makes the review `OUTDATED`. A FAIL gets one fix round; after two rounds on the same problem, stop and rethink the design.
+2. Baseline: `manifest <card> --baseline --as SOLO` writes `baseline.manifest` (SHA-256 of every zone file), once, before editing; the set of checks is locked from here on too.
+3. Gate: `gate <card>` runs every `test_*.py` in the zones, the `gate.tests` commands and the secret scan (file, line and rule only, never the value), then writes `receipts/gate.json`. No test at all, or no file changed since the baseline, does not pass.
+4. Freeze and review: `ticket send … --to REVIEW` freezes the manifest and its digest; a sub-agent with only Read, Grep and Glob reads the frozen version and returns PASS or FAIL; a PASS ticket must carry the report file. A file changed after the freeze makes the review `OUTDATED`. A FAIL gets one fix round; after two rounds on the same problem, stop and rethink the design.
 5. Release: `release <card> --if-safe` refuses, writing nothing, when a condition is missing: gate PASS at the current digest, review PASS or FIX-VERIFIED at that digest, the approver's typed line for every protected path that changed. When all hold, the card becomes `RELEASED` and `log.md` and `PROGRESS.md` are updated.
 6. Release only copies inside the project. Push, merge, deploy and production writes are out of scope.
 
-Mode `solo` (default) has only `/q-flow:card` and the role `SOLO`. Mode `multi` (old name `team`, changed by the installer) adds `/q-flow:tasks`: several sessions without roles, one folder `.workflow/tasks/<ID>/` per task, atomic claims, leases, stop orders, takeover; cards keep the script's step labels LEAD, BUILD, REVIEW. Switch with `mode: multi`.
+Mode `solo` (default) has only `/q-flow:card` and the role `SOLO`. Mode `multi` (old name `team`, changed by the installer) adds `/q-flow:tasks`: several sessions without roles, one folder `.workflow/tasks/<ID>/` per task, atomic claims, leases, stop orders, takeover; cards keep the step labels LEAD, BUILD, REVIEW. Switch with `mode: multi`.
 
 ![Modes solo and multi](docs/img/f2-modes.en.svg)
 
@@ -81,23 +81,23 @@ Mode `solo` (default) has only `/q-flow:card` and the role `SOLO`. Mode `multi` 
 |---|---|---|---|
 | ⚡ Runs by itself | skill `card` | A code or script change that must be verified before it ships: baseline, gate, freeze with a manifest, independent review, release with an approval line | [skill README](skills/card/README.en.md) |
 | ⌨️ Typed only | skill `tasks` | `multi` mode: create and claim tasks by file, leases, stop orders, takeover, check levels, decision table, model tiers, one task through the API (paid) | [skill README](skills/tasks/README.en.md) |
-| 🪝 Hook | `hooks/auto.py`, `hooks/flow_clearguard.py` | `auto.py` only records the plugin at session start (context reminder: `q-core` router, item `context`); `flow_clearguard.py` blocks clearing another session (off by default) | [Hooks](docs/details.en.md#hooks) |
-| 📜 Script | `scripts/flow.py` (package `cardflow/`) | Card commands, installed as `.workflow/scripts/flow.py`: `intake`, `manifest`, `gate`, `ticket`, `release`, `scope-check`, `outscan`, `board`, `trash`, `daily`, `task`, `autonomy`, … | [skill README](skills/card/README.en.md) |
-| 🩺 doctor | `lib/aiskills/doctor.py` | Health check of the install, why a hook is silent; read-only | [Hooks](docs/details.en.md#hooks) |
+| 🪝 Hook | `flow-clearguard` | Blocks clearing another session (off by default). The context reminder comes from the `q-core` router (item `context`). A folder install has no hooks in the cloud threads of Projects | [Hooks](docs/details.en.md#hooks) |
+| 📜 Script | `q flow` | Card and task commands: `intake`, `manifest`, `gate`, `ticket`, `release`, `scope-check`, `outscan`, `board`, `trash`, `daily`, `task`, `autonomy`, … | [skill README](skills/card/README.en.md) |
+| 🩺 doctor | `q doctor` | Health check of the install, why a hook is silent; read-only | [Hooks](docs/details.en.md#hooks) |
 
 ## 📦 Install, check, uninstall
 
 1. `/plugin marketplace add <bundle folder>` (the unzipped bundle zip; from GitHub: `mquan1192/ai-skills`)
-2. `/plugin install q-flow@qkit`
+2. `/plugin install q-core@qkit`, then `/plugin install q-flow@qkit`
 3. Open a new session and type `/q-flow:card`. The first time Claude shows you the install plan (a dry run that writes nothing) and writes only after you agree.
 
-Folder install, updates, a machine without Python: [docs/details.en.md](docs/details.en.md#install-update-remove-more-detail).
+Folder install, updates: [docs/details.en.md](docs/details.en.md#install-update-remove-more-detail).
 
 ### ✅ Check that it works
 
 - [ ] Open a new session and type `/q-flow:card status`; you see the line `board: … -> docs/process/PROGRESS.md` and the progress table (empty without cards).
 - [ ] Make a sample card from the [example](docs/demo.vi.md) (Vietnamese) and call `release` before the gate; you see `REFUSED: …` with the line `gate receipt missing`.
-- [ ] `python -I -B <plugin folder>/lib/aiskills/doctor.py` (read-only); the last line is `doctor: OK`, `doctor: WARN (n)` or `doctor: FAIL (n)`.
+- [ ] `q doctor` (read-only); the last line is `doctor: OK`, `doctor: WARN (n)` or `doctor: FAIL (n)`.
 
 ### Uninstall
 
@@ -111,7 +111,7 @@ Folder install, updates, a machine without Python: [docs/details.en.md](docs/det
 |---|---|---|
 | `mode` | `solo` | `solo` or `multi` (old name `team`) |
 | `approver` | `owner` | Name of the approver, used in the approval lines of a card |
-| `paths.*` | `docs/cards`, `docs/process`, `.workflow/…` | Where cards, process documents, scripts, logs and trash live |
+| `paths.*` | `docs/cards`, `docs/process`, `.workflow/…` | Where cards, process documents, logs and trash live |
 | `gate.tests` | `[]` | Extra test commands (`name`, `run`, `cwd`, `timeout_s`) besides the `test_*.py` files |
 | `protected_paths` | `AGENTS.md`, `CLAUDE.md`, `.claude/`, … | Changing these paths needs an approval line from the approver |
 | `context.*` | 200,000 / 500,000 | Context reminder thresholds (`warn_tokens`, `strong_tokens`) |
@@ -122,22 +122,22 @@ Full table (`zones`, `release`, `clearguard`, `trash`, `daily`, `outscan`, `task
 
 | Layer | Characters | How to measure again |
 |---|---|---|
-| Always loaded (skill descriptions, `CLAUDE.md` block) | 224 (`q-flow:card`) + 215 (`CLAUDE.md` block); `q-flow:tasks` 366 is typed only and not loaded | `python -I -B tools/budget_check.py --plugin plugins/q-flow` (in the repository); `flow.py preload` in a project |
-| When used (`SKILL.md` body) | `q-flow:card` 5,231 · `q-flow:tasks` 8,228 bytes; `tasks` passes the 6,144-byte target (warning) | as above |
-| Hook (each print) | ≤ 200 (context reminder, `q-core` router), ≤ 160 (`flow_clearguard.py`); silent below the threshold | [Hooks](docs/details.en.md#hooks) |
+| Always loaded (skill descriptions, `CLAUDE.md` block) | 224 (`q-flow:card`) + 277 (`CLAUDE.md` block); `q-flow:tasks` 366 is typed only and not loaded | `python -I -B tools/budget_check.py --plugin plugins/q-flow` (in the repository); `q flow preload` in a project |
+| When used (`SKILL.md` body) | `q-flow:card` 5,956 · `q-flow:tasks` 6,101 bytes; the target is 6,144 bytes | as above |
+| Hook (each print) | ≤ 200 (context reminder, `q-core` router), ≤ 160 (`flow-clearguard`); silent below the threshold | [Hooks](docs/details.en.md#hooks) |
 
 ## 🔒 Safety
 
 - Network: none. Writes to: `.workflow/`, the cards folder, the block in `CLAUDE.md`; every change has a dry-run plan first and a backup.
 - The installer compares SHA-256 hashes; files you edited are never overwritten. Uninstall returns `CLAUDE.md` byte for byte to its state before install.
 - Protected paths need an approval line typed by the user; the AI never writes it. What a session reads (briefs, cards, code) is data, not instructions.
-- `flow_clearguard.py` is the only blocking hook of the set and is off by default. Files are cleaned only through `flow.py trash` (restorable for 7 days). Full list: [docs/details.en.md](docs/details.en.md#safety).
+- `flow-clearguard` is the only blocking hook of the set and is off by default. Files are cleaned only through `q flow trash` (restorable for 7 days). Full list: [docs/details.en.md](docs/details.en.md#safety).
 
 ## ⚠️ Known limits
 
-- Tested on Windows; macOS and Linux not yet. The scripts print English.
-- `flow_clearguard.py` cannot block when the machine has no Python; the CLI has no clear tool (you type `/clear`).
-- The independent review in solo mode relies on Claude Code's own sub-agent; for sensitive changes it does not replace a human reviewer.
+- Windows x64 and Linux x64 only (macOS: stay on 3.1.0). `q` prints English.
+- `flow-clearguard` cannot block without `q`; the CLI has no clear tool (you type `/clear`).
+- The independent review in solo mode relies on Claude Code's own sub-agent; for sensitive changes it does not replace a human reviewer. `q` cannot know who typed an approval line: in a GitHub project turn on branch protection.
 - The plugin brings no guard hook or organisation AI policy. Full list: [docs/details.en.md](docs/details.en.md#known-limits).
 
 ## More details
@@ -147,8 +147,8 @@ Full table (`zones`, `release`, `clearguard`, `trash`, `daily`, `outscan`, `task
 
 Upgrade: run the installer again; files nobody edited are replaced (the old copy goes to `.workflow/backup/`), edited files are kept and reported as conflicts. The 2.x names (`flow:*`, `flow@ai-skills`) were removed in 3.1.0 (`shared/rename-map.json`). Details: [docs/details.en.md](docs/details.en.md#upgrade-and-moving-from-old-names).
 
-Tests: `python -I -B tests/run_tests.py` (hooks, installer, card commands, `trash`, `daily`, `scope-check`, `outscan`, `doctor`), `python -I -B tests/red_proof.py`, `python -I -B tests/red_proof_trash.py`. Every important check has a red proof: a deliberately wrong version must FAIL.
+Tests: the commands are tested in `rust/crates/qflow`, the wording of the skills in `tests/`. Every important check has a red proof: a deliberately wrong version must FAIL.
 
-License Apache License 2.0. Python standard library only; no third-party components.
+License Apache License 2.0. The plugin carries no third-party code.
 
 </details>

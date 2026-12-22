@@ -18,7 +18,7 @@
   "flow.install.v1_block": "注意：{path} に旧ワークフローバンドルのブロックが残っています。手で削除してください（新しいブロックは別に追加されます）。",
   "flow.install.init_kept": "既存のため保持（上書きしません）：{count} 個、例：{path}",
   "flow.install.bad_path": "停止：設定 {setting} = {path} はプロジェクト内の相対パスではありません。",
-  "flow.install.next": "次へ：必要なら .workflow/workflow.config.json を編集し、flow-card スキルでカードを始めてください。",
+  "flow.install.next": "次へ：必要なら .workflow/workflow.config.json を編集し、q-flow:card スキルでカードを始めてください。",
   "flow.install.next_folder": "次へ：Claude Code のセッションを開き直してスキルとフックを読み込み、flow-card スキルを使ってください。",
   "flow.clearguard.deny": "clear はこのセッション自身（session_id \"self\"）だけに使えます。他のセッションの clear はブロックされます（clearguard）。",
   "flow.donewatch.block": "[DONE] / [BLOCKED] は返答の文中にしかなく、LEAD に届いていません。メッセージツールで {lead} に今すぐ送ってください（2 行以内）。その後ターンを終えます。LEAD への報告でなければ無視してください（donewatch）。"

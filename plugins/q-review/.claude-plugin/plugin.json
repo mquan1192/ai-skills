@@ -1,7 +1,7 @@
 {
   "name": "q-review",
   "version": "4.0.0",
-  "description": "Review chỉ đọc; design: tài liệu thiết kế đầy đủ, nhất quán, truy vết yêu cầu - thiết kế - code; code: thay đổi code theo quy tắc dự án và yêu cầu card / ticket; báo cáo lỗi có mức độ. | Read-only review; design: design documents for completeness, consistency, traceability from requirement to code; code: code changes against project rules and card / ticket requirements; findings with severity.",
+  "description": "Review chỉ đọc; design: tài liệu thiết kế đầy đủ, nhất quán, truy vết yêu cầu - thiết kế - code; code: thay đổi code theo quy tắc dự án và yêu cầu card / ticket; doc: báo cáo, biên bản, đề xuất, hướng dẫn, slide; gõ tay: independent (review code trong ngữ cảnh riêng), security (mô hình mối nguy, checklist yêu cầu bảo mật); báo cáo lỗi có mức độ. | Read-only review; design: design documents for completeness, consistency, traceability from requirement to code; code: code changes against project rules and card / ticket requirements; doc: reports, minutes, proposals, guides, slides; typed only: independent (code review in a separate context), security (threat model, security requirement checklist); findings with severity.",
   "author": {
     "name": "mquan1192",
     "url": "https://github.com/mquan1192"
@@ -13,6 +13,7 @@
     "review",
     "design",
     "document",
+    "security",
     "traceability",
     "findings"
   ]

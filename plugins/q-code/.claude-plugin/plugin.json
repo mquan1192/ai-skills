@@ -1,10 +1,10 @@
 {
   "name": "q-code",
   "version": "4.0.0",
-  "description": "Kỷ luật khi làm code: gỡ lỗi, thay đổi nhỏ có bằng chứng, dựng script cho việc lặp. | Coding discipline: debugging, small changes with evidence, scripts for repeated tasks.",
+  "description": "Làm việc với code: gỡ lỗi có bằng chứng, sửa nhỏ có kiểm, đo hiệu năng, luật Rust, Go, C++, chuyển ngôn ngữ, script cho việc lặp lại. | Working on code: debugging with evidence, small checked changes, performance, rules for Rust, Go and C++, porting, scripts for repeated tasks.",
   "author": {"name": "mquan1192", "url": "https://github.com/mquan1192"},
   "homepage": "https://github.com/mquan1192/ai-skills",
   "repository": "https://github.com/mquan1192/ai-skills",
   "license": "Apache-2.0",
-  "keywords": ["code", "debug", "change", "script", "rust", "go", "cpp"]
+  "keywords": ["code", "debug", "change", "script", "perf", "port", "rust", "go", "cpp"]
 }

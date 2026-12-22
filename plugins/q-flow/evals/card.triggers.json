@@ -7,7 +7,7 @@
       "id": "card-vi-t01",
       "lang": "vi",
       "should_trigger": true,
-      "query": "Mình cần sửa module trả tiền để thêm bước kiểm tra hạn thẻ, làm sao để chắc chắn là đã test đủ trước khi giao?"
+      "query": "Mình cần sửa module trả tiền để thêm bước kiểm tra hạn thẻ. Mở card cho việc này, chụp baseline rồi mới sửa."
     },
     {
       "id": "card-vi-t02",
@@ -66,6 +66,20 @@
       "should_trigger": false,
       "near": "none",
       "query": "Đổi tên biến tmp thành total ở dòng 12 của src/cart.py, chỉ một dòng thôi, không cần kiểm chứng gì thêm."
+    },
+    {
+      "id": "card-vi-n05",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Sửa lỗi này giúp mình."
+    },
+    {
+      "id": "card-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "change",
+      "query": "Mình cần sửa module trả tiền để thêm bước kiểm tra hạn thẻ, làm sao để chắc chắn là đã test đủ trước khi giao?"
     },
     {
       "id": "card-en-t01",
@@ -132,6 +146,20 @@
       "query": "Just rename the variable tmp to total on line 12 of src/cart.py. It's a one-liner, no need for any checks."
     },
     {
+      "id": "card-en-n05",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Fix this bug for me, please."
+    },
+    {
+      "id": "card-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "change",
+      "query": "I need to add an expiry-date check to the payment module. How do I make sure it is tested enough before I hand it over?"
+    },
+    {
       "id": "card-ja-t01",
       "lang": "ja",
       "should_trigger": true,
@@ -194,6 +222,20 @@
       "should_trigger": false,
       "near": "none",
       "query": "src/cart.py の12行目の変数名 tmp を total に変えるだけです。確認作業は不要です。"
+    },
+    {
+      "id": "card-ja-n05",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "このバグを直してください。"
+    },
+    {
+      "id": "card-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "change",
+      "query": "決済モジュールに有効期限のチェックを追加したいです。渡す前に十分テストできたと確認するにはどうすればいいですか。"
     }
   ]
 }

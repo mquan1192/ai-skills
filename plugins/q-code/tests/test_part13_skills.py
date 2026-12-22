@@ -472,13 +472,12 @@ class SkillFilesTests(unittest.TestCase):
                 # a file above 100 lines needs a table of contents: tools/budget_check.py checks that
 
     def test_skill_names_its_script_and_references(self):
-        for name, command in (("rust", "q code rust-check"), ("port", "q code golden-diff")):
+        for name, script, command in (("perf", "bench.py", "q code bench"), ("rust", "rust_check.py", "q code rust-check"),
+                                      ("go", "go_check.py", "q code go-check"),
+                                      ("port", "golden_diff.py", "q code golden-diff")):
             _, _, text = self.frontmatter(name)
             self.assertIn(command, text)
-            self.assertRegex(text, r"(?i)(without|no) `q`")        # a way to work without the command
-        for name, script in (("perf", "bench.py"), ("go", "go_check.py")):
-            _, _, text = self.frontmatter(name)
-            self.assertIn("scripts/" + script, text)
+            self.assertRegex(text, r"(?i)(without|no) `?q\b", name)        # a way to work without the command
             self.assertTrue((SKILLS / name / "scripts" / script).is_file())
         for name in NAMES:
             _, _, text = self.frontmatter(name)
