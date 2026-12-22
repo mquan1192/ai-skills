@@ -87,6 +87,10 @@
       "sha256": "17d7be85b0bde4691bd637d0206888e53fd9dc047577a681591c41d612532b92",
       "bytes": 5781
     },
+    "evals/rattle.triggers.json": {
+      "sha256": "209d9bf09a10cca4c514c03b399e18dc74c9fea3533daed8725e6ce5f575ae23",
+      "bytes": 5652
+    },
     "evals/rust.triggers.json": {
       "sha256": "1db8b53a50dc0348746a44ba720b71e40cc35c3aa85189cbcf7b5be080024809",
       "bytes": 6116
@@ -270,6 +274,14 @@
     "skills/port/scripts/golden_diff.py": {
       "sha256": "d9c5e5c9d5c8ebb77752ebfed29a40aca18929ad1f0385dd9b90bcf7db535938",
       "bytes": 6406
+    },
+    "skills/rattle/SKILL.md": {
+      "sha256": "aa09bd8f23baad98c0c021bfd79b063d13d3a92716f9d3ad46db1a05672ec784",
+      "bytes": 8305
+    },
+    "skills/rattle/references/antt-only.md": {
+      "sha256": "556e9c9641b9cbaaedf22b139df9d0fbb191fea39852b2b61c3dc9827d3a2f5e",
+      "bytes": 5555
     },
     "skills/rust/SKILL.md": {
       "sha256": "53ff98290424cf72865bc5d37c78593bd9e0403d2537d2037a37ea29ceca0f3e",
