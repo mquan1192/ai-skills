@@ -1930,9 +1930,10 @@ fn a_copy_is_flushed_before_its_source_is_removed() {
     let c = case();
     c.make("build/cache/sub/deep.txt", "deep");
     let seen = std::cell::RefCell::new(Vec::new());
+    let root = qlib::fs::realpath(&c.root); // the folder for temporary files may have a short name on Windows
     let flush = |p: &Path| {
         assert!(c.has("build/cache/sub/deep.txt") && c.has("build/cache/trash-test-b.bin"));
-        seen.borrow_mut().push(under(p, &c.root).unwrap().replace('\\', "/"));
+        seen.borrow_mut().push(under(p, &root).unwrap().replace('\\', "/"));
         Err(ErrorKind::InvalidInput.into()) // a drive that refuses to flush a folder: go on
     };
     c.mv_with(&Env { flush: &flush, ..far_env(&c) }, &["build/cache"]).ok();
