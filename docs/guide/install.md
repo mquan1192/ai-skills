@@ -23,7 +23,7 @@ Cài Q Kit bằng `/plugin` trong Claude Code, gói `q-core` trước. Lần m�
    ```
 
 3. Cài các gói bạn cần theo cách tương tự, ví dụ `/plugin install q-write@qkit`.
-4. Mở phiên mới. Lần đầu máy tải file chương trình (khoảng 16 MB) nên chậm hơn; các phiên sau không tải gì.
+4. Mở phiên mới. Lần đầu máy tải file chương trình (khoảng 16 MB) nên chậm hơn; các phiên sau không tải gì. Đầu phiên chỉ chờ nhiều nhất 40 giây. Mạng chậm thì thông báo có sẵn một lệnh không giới hạn thời gian: chạy lệnh đó một lần.
 5. Gõ `/q-core:doctor`. Dòng `program` phải là `OK`.
 
 Muốn bật các gói cho mọi người cùng làm một dự án, commit nội dung sau thành `.claude/settings.json` của dự án. Claude Code sẽ hỏi từng người để cài:

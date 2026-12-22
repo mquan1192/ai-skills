@@ -9,7 +9,7 @@
 #   --force   fetch again even when bin/ is up to date
 #   --then    must be last: run the program with these arguments afterwards; it gets stdin untouched
 #
-# Environment: QKIT_BIN_SOURCE (same as --from), QKIT_BOOT=off (no download in --hook mode),
+# Environment: QKIT_BIN_SOURCE (same as --from: an http(s) address or a folder, never printed), QKIT_BOOT=off (no download in --hook mode),
 # CLAUDE_CODE_REMOTE (wording of the advice), CLAUDE_ENV_FILE (gets the PATH line).
 # Test hooks, never set them by hand: QKIT_TEST_UNAME_S, QKIT_TEST_UNAME_M replace `uname -s`, `uname -m`.
 #
@@ -130,25 +130,33 @@ install_q_exe() { # install_q_exe <new q.exe, or nothing to keep the one in plac
   same q || no_write
 }
 download() { # the program of $target to $tmp, checked
-  src=${from:-${QKIT_BIN_SOURCE:-}}
+  # A project can set the environment of a session: its text never reaches the session or the options of curl.
+  src=${from:-${QKIT_BIN_SOURCE:-}} said='the source in QKIT_BIN_SOURCE'
   if [ -z "$src" ]; then
     while read -r src || [ -n "$src" ]; do
       case "$src" in '' | '#'*) src='' ;; *) break ;; esac
     done 2>/dev/null <"$boot/SOURCE"
   fi
   src=${src%/}
+  if [ -n "$from" ] || [ -z "${QKIT_BIN_SOURCE:-}" ]; then said=$src; fi
   state='Q Kit is off'
   if [ -n "$host_file" ] && [ -s "$bin/$host_file" ]; then state='the previous version of Q Kit stays in use'; fi
   tmp=$(new_temp "${out%/*}") http=''
   case "$src" in
-    *://*)
+    https://* | http://*)
+      # A session start waits 40 seconds at most, and 10 when the connection stalls; a run by hand waits for as
+      # long as data comes. An https address never leads to a plain http one.
+      if [ "$hook" = 1 ]; then limit='--max-time 40 --speed-time 10 --speed-limit 100000'; else limit='--speed-time 60 --speed-limit 1000'; fi
+      case "$src" in https:*) only='=https' ;; *) only='=http,https' ;; esac
       if command -v curl >/dev/null 2>&1; then
         tool=curl
-        http=$(curl -fsSL --connect-timeout 5 --max-time 40 -o "$tmp" -w '%{http_code}' "$src/$asset" </dev/null 2>/dev/null)
+        # shellcheck disable=SC2086 # $limit is a list of options
+        http=$(curl -fsSL --connect-timeout 5 $limit --max-filesize 100000000 --proto "$only" --proto-redir "$only" \
+          -o "$tmp" -w '%{http_code}' --url "$src/$asset" </dev/null 2>/dev/null)
         code=$?
       elif command -v wget >/dev/null 2>&1; then
         tool=wget
-        if command -v timeout >/dev/null 2>&1; then
+        if [ "$hook" = 1 ] && command -v timeout >/dev/null 2>&1; then
           timeout 40 wget -q -t 1 -T 10 -O "$tmp" "$src/$asset" </dev/null >/dev/null 2>&1
         else
           wget -q -t 1 -T 10 -O "$tmp" "$src/$asset" </dev/null >/dev/null 2>&1
@@ -161,18 +169,18 @@ download() { # the program of $target to $tmp, checked
         # The server answered and has no such file: no network setting repairs that.
         case "$tool:$code:$http" in
           curl:22:404 | curl:22:410)
-            fail 1 "$asset is not published at $src (HTTP $http), so $state; this version of Q Kit may not be released yet, try again later or report it at https://github.com/mquan1192/ai-skills/issues"
+            fail 1 "$asset is not published at $said (HTTP $http), so $state; this version of Q Kit may not be released yet, try again later or report it at https://github.com/mquan1192/ai-skills/issues"
             ;;
         esac
         if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
           fail 1 "could not download $asset ($tool, code $code), so $state; set the network access of this environment to Limited with package managers, or allow github.com and release-assets.githubusercontent.com, then start a new session"
         fi
-        fail 1 "could not download $asset ($tool, code $code), so $state; check the proxy or firewall, or download $src/$asset elsewhere and run: sh \"$boot/q-boot.sh\" --from <folder>"
+        fail 1 "could not download $asset ($tool, code $code), so $state; check the proxy or firewall; on a slow line run sh \"$boot/q-boot.sh\" yourself, it has no time limit; or get $asset from $said on another machine and run: sh \"$boot/q-boot.sh\" --from <folder>"
       fi
       ;;
     *)
-      if ! cp "$src/$asset" "$tmp" 2>/dev/null; then
-        fail 1 "could not copy $asset from the folder $src, so $state; put the file there and run: sh \"$boot/q-boot.sh\" --from <folder>"
+      if ! cp -- "$src/$asset" "$tmp" 2>/dev/null; then
+        fail 1 "could not copy $asset from the folder $said, so $state; put the file there and run: sh \"$boot/q-boot.sh\" --from <folder>"
       fi
       ;;
   esac
@@ -194,6 +202,8 @@ build() { # runs in a subshell: `fail` ends the build, not the script
   fi
   trap 'undo; exit 1' HUP INT TERM
   mkdir -p "${out%/*}" 2>/dev/null || no_write
+  # What a stopped session left behind. One that still runs is younger than an hour.
+  find "$bin" -name '.q-tmp.*' -type f -mmin +60 -exec rm -f {} + </dev/null >/dev/null 2>&1
   # After an update the program may still be the right one; then only the small files change.
   if [ "$force" = 1 ] || [ ! -s "$out" ] || [ "$(sha256 "$out")" != "$want" ]; then download; fi
   if [ "$windows" = 0 ]; then
