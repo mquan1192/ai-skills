@@ -1542,6 +1542,31 @@ fn flow_registers_the_agent_log_with_the_turn_log() {
     assert!(start.contains_key(".claude/settings.json"));
 }
 
+/// A forked session (`/fork`, `/branch`, `--fork-session`) starts with the KB line too, and an install that still
+/// has the matcher without `fork` gets the new one, not a second entry.
+#[test]
+fn the_kb_session_hook_also_runs_in_a_forked_session() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    let starts = || -> Vec<Value> {
+        let s = json(&p, ".claude/settings.json");
+        let groups = s["hooks"].get("SessionStart").and_then(Value::as_array).cloned().unwrap_or_default();
+        groups.into_iter().filter(|g| pyjson::dumps(g, pyjson::Opts::utf8()).contains("hook kb-session")).collect()
+    };
+    ok(plugin("kb", &repo, &p, &["--apply"]));
+    assert_eq!(starts().len(), 1);
+    assert_eq!(starts()[0]["matcher"], "startup|clear|compact|fork");
+    // as an install before this change left it: the same entry under the old matcher, in the settings and the record
+    for file in [".claude/settings.json", ".qkb/install-record.json"] {
+        let old = get(&p, file);
+        assert!(old.contains("startup|clear|compact|fork"), "{file}");
+        put(&p, file, old.replace("startup|clear|compact|fork", "startup|clear|compact"));
+    }
+    ok(plugin("kb", &repo, &p, &["--apply"]));
+    assert_eq!(starts().len(), 1, "{}", get(&p, ".claude/settings.json"));
+    assert_eq!(starts()[0]["matcher"], "startup|clear|compact|fork");
+}
+
 #[test]
 fn an_old_kb_index_config_gets_one_note() {
     let t = Tmp::new();
