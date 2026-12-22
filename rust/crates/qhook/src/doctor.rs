@@ -49,7 +49,8 @@ const RENAME_SINCE: &str = "2.3.0";
 const RENAME_TEXTS: [&str; 4] = ["CLAUDE.md", "AGENTS.md", ".claude/settings.json", ".claude/settings.local.json"];
 
 re_static!(SCRIPT_CALL, r#"(?<![A-Za-z0-9_-])([A-Za-z0-9_.-]+\.py)(?![A-Za-z0-9_])["']?(.*)$"#, flags::PY_DOLLAR);
-re_static!(Q_CALL, r#"(?:^|[\s"'/])q(?:\.exe)?["']?\s+hook\b([^;&|\n]*)"#);
+// `q hook …`, and the 4.0 lines of hooks.json: `exec "$f" hook …` and `q-boot.sh --hook --then hook …`
+re_static!(Q_CALL, r#"(?:^|[\s"'/])(?:q(?:\.exe)?|\$f|--then)["']?\s+hook\b([^;&|#\n]*)"#);
 re_static!(REDIRECT, r"^disable-model-invocation:\s*true\s*$", flags::M);
 
 /// Static patterns of this module, for the `force_all` test (R-3).
@@ -300,11 +301,20 @@ fn plugin_name(key: &str) -> &str {
     key.split('@').next().unwrap_or(key)
 }
 
-/// plugin name -> settings file, for every plugin switched on in any settings file.
+/// Plugins synced from claude.ai that are on for this project.
+fn synced(root: &Path) -> BTreeSet<String> {
+    let [project, local, user] = settings_files(root);
+    router::synced_plugins(&router::claude_home(), &[user, project, local])
+}
+
+/// plugin name -> settings file, for every plugin switched on in any settings file or synced from claude.ai.
 pub fn enabled_plugins(root: &Path) -> BTreeMap<String, String> {
     let mut found = BTreeMap::new();
+    for name in synced(root) {
+        found.insert(name, "synced from claude.ai".to_owned());
+    }
     for path in settings_files(root) {
-        for (key, _) in enabled_in(&path).iter().filter(|(_, on)| *on == Some(true)) {
+        for (key, _) in enabled_in(&path).iter().filter(|(k, on)| *on == Some(true) && !k.ends_with(router::SYNCED)) {
             found.entry(plugin_name(key).to_owned()).or_insert_with(|| short(root, &path));
         }
     }
@@ -411,9 +421,13 @@ fn present_plugins(root: &Path) -> BTreeMap<String, String> {
     let [project, local, user] = settings_files(root);
     let mut state = BTreeMap::new();
     for (key, on) in [user, project, local].iter().flat_map(|p| enabled_in(p)) {
-        if let Some(on) = on.filter(|_| plugins.is_some_and(|p| p.contains_key(plugin_name(&key)))) {
+        let known = !key.ends_with(router::SYNCED) && plugins.is_some_and(|p| p.contains_key(plugin_name(&key)));
+        if let Some(on) = on.filter(|_| known) {
             state.insert(plugin_name(&key).to_owned(), on);
         }
+    }
+    for name in synced(root).into_iter().filter(|n| plugins.is_some_and(|p| p.contains_key(n))) {
+        state.insert(name, true);
     }
     let on = state.into_iter().filter(|(_, on)| *on);
     let mut found: BTreeMap<String, String> = on.map(|(n, _)| (n, "plugin enabled".to_owned())).collect();
@@ -452,7 +466,7 @@ fn couple_rows(root: &Path) -> Vec<Row> {
     rows
 }
 
-// ---------------------------------------------------------------- duplicates (D1-D7)
+// ---------------------------------------------------------------- duplicates (D1-D8)
 
 /// One row of rename-map.json.
 struct Rename {
@@ -639,6 +653,7 @@ fn dup_rows(root: &Path, plugin: Option<&Path>) -> Vec<Row> {
     commands.extend(plugin_hooks(plugin, &enabled));
     rows.extend(twice_rows(&commands, &d4, &folder_versions(root)));
     rows.extend(market_rows(root));
+    rows.extend(synced_row(root));
     if !rows.iter().any(|r| r.state == "WARN") {
         rows.insert(0, row("OK", "dup", "no skill or hook installed twice"));
     }
@@ -667,6 +682,27 @@ fn market_rows(root: &Path) -> Option<Row> {
          nothing to do, set the @ai-skills key(s) above to false in the files named. Do not remove a marketplace by hand: \
          that deletes the options and data of its plugins in every project",
         old.join(", ")
+    );
+    Some(row("WARN", "dup", text))
+}
+
+/// D8: one plugin on twice, from the marketplace and synced from claude.ai: its skills and hooks load twice.
+fn synced_row(root: &Path) -> Option<Row> {
+    let mut on = BTreeMap::new();
+    let [project, local, user] = settings_files(root);
+    for (key, value) in [user, project, local].iter().flat_map(|p| enabled_in(p)) {
+        if let (Some(name), Some(value)) = (key.strip_suffix("@qkit"), value) {
+            on.insert(name.to_owned(), value);
+        }
+    }
+    let twice: Vec<String> = synced(root).into_iter().filter(|n| on.get(n) == Some(&true)).collect();
+    if twice.is_empty() {
+        return None;
+    }
+    let text = format!(
+        "D8 on twice, from the marketplace (@qkit) and synced from claude.ai (@synced): {}; keep one: claude plugin \
+         disable <name>@synced, or claude plugin disable <name>@qkit",
+        names(twice)
     );
     Some(row("WARN", "dup", text))
 }
@@ -1290,6 +1326,11 @@ mod tests {
         assert_eq!(call(r#"bash "${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh" auto.py hook --plugin q-core"#), router);
         assert_eq!(call(r#""${CLAUDE_PLUGIN_ROOT}/bin/q" hook --plugin q-core"#), router);
         assert_eq!(call(&r#""D:/kit/bin/q.exe" hook --plugin q-core"#.replace('/', r"\\")), router);
+        // the two lines of the 4.0 hooks.json, sh part first, PowerShell part behind `#>`
+        let every = r##"echo \<# >/dev/null; f="${CLAUDE_PLUGIN_ROOT}/bin"; case "${OSTYPE:-}" in msys*|cygwin*) f="$f/q.exe" ;; darwin*) exit 0 ;; *) f="$f/linux-x64/q" ;; esac; [ -x "$f" ] || exit 0; exec "$f" hook --plugin q-core #> | Out-Null; $f = "$env:CLAUDE_PLUGIN_ROOT\bin\q.exe"; if (Test-Path -LiteralPath $f) { & $f hook --plugin q-core }; exit 0"##;
+        assert_eq!(call(every), router);
+        let start = r##"echo \<# >/dev/null; sh "${CLAUDE_PLUGIN_ROOT}/boot/q-boot.sh" --hook --then hook --plugin q-core; exit 0 #> | Out-Null; if (Test-Path -LiteralPath $f) { & $f hook --plugin q-core }; exit 0"##;
+        assert_eq!(call(start), router);
         assert_eq!(call("q hook kb-route"), call("python .claude/hooks/kb_route.py"));
         assert!(script_call("sudoq hook kb-route").is_none());
         assert!(names_file("q hook flow-turnlog", "flow_turnlog.py") && !names_file("python turnlog.py", "flow_turnlog.py"));
