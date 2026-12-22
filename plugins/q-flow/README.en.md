@@ -123,7 +123,7 @@ Full table (`zones`, `release`, `clearguard`, `trash`, `daily`, `outscan`, `task
 | Layer | Characters | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions, `CLAUDE.md` block) | 224 (`q-flow:card`) + 277 (`CLAUDE.md` block); `q-flow:tasks` 366 is typed only and not loaded | `python -I -B tools/budget_check.py --plugin plugins/q-flow` (in the repository); `q flow preload` in a project |
-| When used (`SKILL.md` body) | `q-flow:card` 5,956 · `q-flow:tasks` 6,101 bytes; the target is 6,144 bytes | as above |
+| When used (`SKILL.md` body) | `q-flow:card` 5,984 · `q-flow:tasks` 6,101 bytes; the target is 6,144 bytes | as above |
 | Hook (each print) | ≤ 200 (context reminder, `q-core` router), ≤ 160 (`flow-clearguard`); silent below the threshold | [Hooks](docs/details.en.md#hooks) |
 
 ## 🔒 Safety

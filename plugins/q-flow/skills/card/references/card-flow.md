@@ -55,7 +55,8 @@ sentence may name the digest and the paths of each; record it on every card.
   right is not a PASS.
 - Read the test count in the output. Zero tests run is NOT RUN, even with exit code 0.
 - Bug fix: write the failing test first, and record it before the fix:
-  `checkpoint <card> --as SOLO --check "RED: <command> exit 1: <failing line>"`. No RED line: the fix is not proven.
+  `checkpoint <card> --as SOLO --done - --doing - --next - --check "RED: <command> exit 1: <failing line>"` (all four
+  are required, `-` = nothing). No RED line: the fix is not proven.
 - Red proof: tests of the important checks (secret scan, release refusals) are shown to FAIL once on a deliberately wrong
   input, then pass; the RED line names the proof.
 - Never write a receipt by hand. `--check` names a file that a command wrote for the current files.

@@ -120,8 +120,8 @@ The private word list of `outscan` is a text file with one word per line; a line
 
 | Layer | Always on | When triggered | How to measure |
 |---|---|---|---|
-| Skill descriptions | Only `q-flow:card` (224 characters); `q-flow:tasks` (366) is hand-invoked and not loaded | `SKILL.md` body when used: `q-flow:card` 5,956 · `q-flow:tasks` 6,101 bytes; the repository target is 6,144 bytes | `python -I -B tools/budget_check.py --plugin plugins/q-flow` (in the repository) |
-| Reference files | No | Only when a skill points to them: `q-flow:card` 4 files (1,320 to 7,103 bytes), `q-flow:tasks` 3 files (3,697 to 7,966 bytes) | Count bytes in `skills/*/references/` |
+| Skill descriptions | Only `q-flow:card` (224 characters); `q-flow:tasks` (366) is hand-invoked and not loaded | `SKILL.md` body when used: `q-flow:card` 5,984 · `q-flow:tasks` 6,101 bytes; the repository target is 6,144 bytes | `python -I -B tools/budget_check.py --plugin plugins/q-flow` (in the repository) |
+| Reference files | No | Only when a skill points to them: `q-flow:card` 4 files (1,320 to 7,276 bytes), `q-flow:tasks` 3 files (3,697 to 7,966 bytes) | Count bytes in `skills/*/references/` |
 | `CLAUDE.md` block | 277 characters (limit of the plugin: 400); the Compact instructions (with `--with-compact`) add 431 characters (solo) or 692 (`multi`), outside that limit | Every session | `q flow preload` (measures `CLAUDE.md`, its `@import`s and `.claude/rules/`) |
 | Hook | No text below the threshold | One line: at most 200 characters (`q-core` router), 160 (`flow-clearguard`) | See the Hooks section |
 

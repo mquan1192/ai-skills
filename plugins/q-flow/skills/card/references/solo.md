@@ -66,8 +66,9 @@ baseline. No tests at all: say so; never add an empty test to turn the gate gree
 
 A command runs through the platform shell (`cmd.exe` on Windows, `/bin/sh` elsewhere) in `<root>/<cwd>`; exit code 0 is
 PASS. The gate also runs every `test_*.py` in the zones with the Python 3 on PATH (`-I -B <file>`), so the file must start
-its own tests (`if __name__ == "__main__": unittest.main()`). No Python 3 on the machine: such a file FAILs the gate; run
-those tests through `gate.tests` or on another machine. Old `*.Tests.ps1` files need PowerShell 7 (`pwsh`).
+its own tests (`if __name__ == "__main__": unittest.main()`). `-I` leaves the folder of the file off the import path: a test
+that imports the file next to it first runs `sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))`.
+No Python 3 on the machine: such a file FAILs the gate; run those tests through `gate.tests` or on another machine. Old `*.Tests.ps1` files need PowerShell 7 (`pwsh`).
 
 ## 5. Independent review
 

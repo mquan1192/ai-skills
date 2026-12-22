@@ -120,8 +120,8 @@ Danh sách từ riêng của `outscan` là file văn bản, mỗi dòng một t�
 
 | Lớp | Luôn bật | Khi kích hoạt | Cách đo lại |
 |---|---|---|---|
-| Mô tả skill | Chỉ `q-flow:card` (224 ký tự); `q-flow:tasks` (366) chỉ gọi tay nên không nạp | Thân `SKILL.md` khi dùng: `q-flow:card` 5.956 · `q-flow:tasks` 6.101 byte; mục tiêu của kho là 6.144 byte | `python -I -B tools/budget_check.py --plugin plugins/q-flow` (chạy trong repo) |
-| Tài liệu tham chiếu | Không | Chỉ khi skill chỉ tới: `q-flow:card` 4 file (1.320 đến 7.103 byte), `q-flow:tasks` 3 file (3.697 đến 7.966 byte) | Đếm byte file trong `skills/*/references/` |
+| Mô tả skill | Chỉ `q-flow:card` (224 ký tự); `q-flow:tasks` (366) chỉ gọi tay nên không nạp | Thân `SKILL.md` khi dùng: `q-flow:card` 5.984 · `q-flow:tasks` 6.101 byte; mục tiêu của kho là 6.144 byte | `python -I -B tools/budget_check.py --plugin plugins/q-flow` (chạy trong repo) |
+| Tài liệu tham chiếu | Không | Chỉ khi skill chỉ tới: `q-flow:card` 4 file (1.320 đến 7.276 byte), `q-flow:tasks` 3 file (3.697 đến 7.966 byte) | Đếm byte file trong `skills/*/references/` |
 | Khối `CLAUDE.md` | 277 ký tự (trần của gói: 400); Compact instructions (khi `--with-compact`) thêm 431 ký tự (solo) hoặc 692 ký tự (`multi`), không tính vào mức 400 | Mỗi phiên | `q flow preload` (đo cả `CLAUDE.md`, `@import`, `.claude/rules/`) |
 | Hook | Không có chữ nào khi không vượt ngưỡng | Một dòng: ≤ 200 ký tự (router `q-core`), ≤ 160 ký tự (`flow-clearguard`) | Xem mục Hook |
 

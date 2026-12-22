@@ -254,6 +254,18 @@ class Skills(unittest.TestCase):
                 self.assertNotRegex(text, r"QUEUE_|INBOX|SECRETARY|team\.roles|session_map_file|claude-[a-z]+-\d",
                                     name)
 
+    def test_checkpoint_commands_are_complete(self):
+        """`checkpoint` refuses a call without one of its four texts, so every full example names all four."""
+        folder = os.path.join(PLUGIN, "skills", "card")
+        found = 0
+        for name in ("SKILL.md", os.path.join("references", "card-flow.md"), os.path.join("references", "solo.md")):
+            with open(os.path.join(folder, name), encoding="utf-8") as handle:
+                for command in re.findall(r"`checkpoint <card> [^`]+`", handle.read()):
+                    found += 1
+                    for option in ("--done", "--doing", "--next", "--check"):
+                        self.assertIn(option + " ", command, name)
+        self.assertGreaterEqual(found, 3)
+
     def test_references_are_linked(self):
         skill = self.text("skills", "tasks", "SKILL.md")
         named = set(re.findall(r"`references/([\w-]+\.md)`", skill))

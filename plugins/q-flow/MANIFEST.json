@@ -12,11 +12,11 @@
       "bytes": 24941
     },
     "README.en.md": {
-      "sha256": "fab5a876d98ccde0b1f7dd0c311a497691d6f062506aa673fdddf72dc43de2ec",
+      "sha256": "38c10a012ffbe8ea36297a54827fc975799a0f5c406514def69284fe3a5e96e5",
       "bytes": 11411
     },
     "README.md": {
-      "sha256": "f671f99f8e607311d19cc27dfe6a5b3fa0dc6739a0410a1b82c07749bcdd90d2",
+      "sha256": "7cfc52eecbb9d8d08b73d04ae3215c0a7d4470441ea6592f5d919186200bcc5d",
       "bytes": 12124
     },
     "config/models.json": {
@@ -36,15 +36,15 @@
       "bytes": 2507
     },
     "docs/demo.vi.md": {
-      "sha256": "d5610efdda2170119d32c273505f2a7d9e01296832c1962c284fa61bc2ddc3c2",
-      "bytes": 3077
+      "sha256": "fe7b1012e0084ab9ebd70c8c8f38d3bc4a531cc033121f26626546cd236d41f4",
+      "bytes": 3305
     },
     "docs/details.en.md": {
-      "sha256": "610a99fa5c9eac05931dac4152383147820adaa350949115f73e201c2d23b5c3",
+      "sha256": "9a07b781196db2f7d4899828f501a511e8e362782aa5454d08985a771b97be0f",
       "bytes": 25382
     },
     "docs/details.md": {
-      "sha256": "1a6be8e03307b875c7d4a0ef729e913f6c44c0473bb93eeddf1dfbc3931e364b",
+      "sha256": "41c25d8a27d78494a57873c433c564033d46ca32865be5933ddc7ea45365af3b",
       "bytes": 27777
     },
     "docs/img/f1-card.en.json": {
@@ -324,20 +324,20 @@
       "bytes": 13024
     },
     "skills/card/SKILL.md": {
-      "sha256": "9c833aa726c77434209e8e6d594350c57d14fe9988da96c852a7df5f51e1ca2d",
-      "bytes": 5956
+      "sha256": "8ca11bac0e9598be09513f9783ccd553135a515f86b78a8e7de4ffa4de139af1",
+      "bytes": 5984
     },
     "skills/card/references/after-release.md": {
       "sha256": "8fcbebed39d528ac4a2891818d9124c4bd2155e02cee200118a5df7ce93b294a",
       "bytes": 1320
     },
     "skills/card/references/card-flow.md": {
-      "sha256": "aa9d0a9a46da0de789f2025cca7528592ddc9cd166e8b9c56038e156d24c3be8",
-      "bytes": 6344
+      "sha256": "68b67d8a7ab0a3644100cc706f267afae189ed9772395b768f57421f09816138",
+      "bytes": 6413
     },
     "skills/card/references/solo.md": {
-      "sha256": "90f6c028010d11f7a576398fefb23093a35faeb061739c4fe88a44eab9e6f16c",
-      "bytes": 7103
+      "sha256": "6d590201e0b7ec2be890e5da0324be17df1ab34636fd41493206ddb3ad43b806",
+      "bytes": 7276
     },
     "skills/card/references/team-card.md": {
       "sha256": "c8e0bcf6778e60e9a6e112f3acc3157bb54f5dcce83adde0afbe9a19c76a7eb6",
@@ -588,8 +588,8 @@
       "bytes": 11657
     },
     "tests/test_skills.py": {
-      "sha256": "8176c0d18c00da17efae8224a75a3d773aac9fd9fb2f7436bc6543f8aba2351e",
-      "bytes": 25154
+      "sha256": "c6b5f76b3838ed494e8865b63f62621c5c60269713dc0947ba0510afe6b57b7c",
+      "bytes": 25895
     },
     "tests/test_tasks.py": {
       "sha256": "25c2406ac5106bc6b7973f5be629ad10aa874915590c252de9646fa3d3dfd459",
