@@ -6,6 +6,8 @@ pub mod all;
 pub mod cli;
 pub mod core;
 pub mod design;
+pub mod env;
+pub mod fetch;
 pub mod flow;
 pub mod kb;
 pub mod migrate;
@@ -18,6 +20,8 @@ type Entry = fn(&[String]) -> Result<i32, qlib::err::QErr>;
 pub const TABLE: &[(&str, Entry)] = &[
     ("setup", cli::main),
     ("setup all", all::main),
+    ("setup env", env::main),
+    ("setup fetch", fetch::main),
     ("setup migrate", migrate::main),
     ("setup plugin design", design::main),
     ("setup plugin flow", flow::main),
@@ -28,6 +32,8 @@ pub const TABLE: &[(&str, Entry)] = &[
 pub const COMMANDS: &[(&str, &str)] = &[
     ("setup", "cli"),
     ("setup all", "all"),
+    ("setup env", "env"),
+    ("setup fetch", "fetch"),
     ("setup migrate", "migrate"),
     ("setup plugin design", "design"),
     ("setup plugin flow", "flow"),

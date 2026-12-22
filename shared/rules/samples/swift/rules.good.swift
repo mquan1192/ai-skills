@@ -153,15 +153,20 @@ func stamp(_ date: Date, in zone: TimeZone) -> String {
 }
 
 // SWIFT-CORE-07
-func dueDates(from start: Date, months: Int, in zone: TimeZone) -> [Date] {
+func gregorian(in zone: TimeZone) -> Calendar {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = zone
-    var dates: [Date] = []
-    for step in 0..<months {
-        guard let next = calendar.date(byAdding: .month, value: step, to: start) else { break }
-        dates.append(next) // 31 January, 28 February, 31 March
+    return calendar
+}
+
+func dueDates(from start: Date, months: Int, in zone: TimeZone) -> [Date] {
+    (0..<months).compactMap { step in // 31 January, 28 February, 31 March
+        gregorian(in: zone).date(byAdding: .month, value: step, to: start)
     }
-    return dates
+}
+
+func nextDay(_ date: Date, in zone: TimeZone) -> Date? {
+    gregorian(in: zone).date(byAdding: .day, value: 1, to: date)
 }
 
 // SWIFT-CORE-08

@@ -1,0 +1,75 @@
+{
+  "description": "q-core hooks: the router. One process per event decides the one reminder line for every Q Kit plugin that is on; it reads them from enabledPlugins and the install records at session start. PostToolUse runs only for the tools the router handles. PreToolUse is the guard of q-flow for clearing a session: the only hook that can block, with exit code 2. SubagentStop keeps the agent log of q-flow. Session start first builds bin/ (boot/q-boot). Each command is one line for sh and for PowerShell: PowerShell skips the sh part as a block comment, sh skips the PowerShell part as a line comment. Silent otherwise.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \\' ' <#' >/dev/null; sh \"${CLAUDE_PLUGIN_ROOT}/boot/q-boot.sh\" --hook --then hook --plugin q-core; exit 0 #> | Out-Null; $null | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"$env:CLAUDE_PLUGIN_ROOT\\boot\\q-boot.ps1\" -Hook; $f = \"$env:CLAUDE_PLUGIN_ROOT\\bin\\q.exe\"; if (Test-Path -LiteralPath $f) { & $f hook --plugin q-core }; exit 0",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \\' ' <#' >/dev/null; f=\"${CLAUDE_PLUGIN_ROOT}/bin\"; case \"${OSTYPE:-}\" in msys*|cygwin*) f=\"$f/q.exe\" ;; darwin*) exit 0 ;; *) f=\"$f/linux-x64/q\" ;; esac; [ -x \"$f\" ] || exit 0; exec \"$f\" hook --plugin q-core #> | Out-Null; $f = \"$env:CLAUDE_PLUGIN_ROOT\\bin\\q.exe\"; if (Test-Path -LiteralPath $f) { & $f hook --plugin q-core }; exit 0",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "mcp__.*clear_session",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \\' ' <#' >/dev/null; f=\"${CLAUDE_PLUGIN_ROOT}/bin\"; case \"${OSTYPE:-}\" in msys*|cygwin*) f=\"$f/q.exe\" ;; darwin*) exit 0 ;; *) f=\"$f/linux-x64/q\" ;; esac; [ -x \"$f\" ] || exit 0; exec \"$f\" hook flow-clearguard #> | Out-Null; $f = \"$env:CLAUDE_PLUGIN_ROOT\\bin\\q.exe\"; if (Test-Path -LiteralPath $f) { & $f hook flow-clearguard; exit $LASTEXITCODE }; exit 0",
+            "timeout": 10,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Skill|Read|Bash|PowerShell|Write|Edit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \\' ' <#' >/dev/null; f=\"${CLAUDE_PLUGIN_ROOT}/bin\"; case \"${OSTYPE:-}\" in msys*|cygwin*) f=\"$f/q.exe\" ;; darwin*) exit 0 ;; *) f=\"$f/linux-x64/q\" ;; esac; [ -x \"$f\" ] || exit 0; exec \"$f\" hook --plugin q-core #> | Out-Null; $f = \"$env:CLAUDE_PLUGIN_ROOT\\bin\\q.exe\"; if (Test-Path -LiteralPath $f) { & $f hook --plugin q-core }; exit 0",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \\' ' <#' >/dev/null; f=\"${CLAUDE_PLUGIN_ROOT}/bin\"; case \"${OSTYPE:-}\" in msys*|cygwin*) f=\"$f/q.exe\" ;; darwin*) exit 0 ;; *) f=\"$f/linux-x64/q\" ;; esac; [ -x \"$f\" ] || exit 0; exec \"$f\" hook --plugin q-core #> | Out-Null; $f = \"$env:CLAUDE_PLUGIN_ROOT\\bin\\q.exe\"; if (Test-Path -LiteralPath $f) { & $f hook --plugin q-core }; exit 0",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \\' ' <#' >/dev/null; f=\"${CLAUDE_PLUGIN_ROOT}/bin\"; case \"${OSTYPE:-}\" in msys*|cygwin*) f=\"$f/q.exe\" ;; darwin*) exit 0 ;; *) f=\"$f/linux-x64/q\" ;; esac; [ -x \"$f\" ] || exit 0; exec \"$f\" hook flow-agentlog #> | Out-Null; $f = \"$env:CLAUDE_PLUGIN_ROOT\\bin\\q.exe\"; if (Test-Path -LiteralPath $f) { & $f hook flow-agentlog }; exit 0",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

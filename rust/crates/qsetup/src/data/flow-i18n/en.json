@@ -14,6 +14,6 @@
   "flow.install.v1_block": "Note: {path} still has the block of the old workflow bundle; remove it by hand (the new block is added separately).",
   "flow.install.init_kept": "Kept, already there (never overwritten): {count} file(s), for example {path}",
   "flow.install.bad_path": "Stopped: the setting {setting} = {path} is not a plain relative path inside the project.",
-  "flow.install.next": "Next: edit .workflow/workflow.config.json if needed, then ask for the flow-card skill to start a card.",
+  "flow.install.next": "Next: edit .workflow/workflow.config.json if needed, then ask for the q-flow:card skill to start a card.",
   "flow.install.next_folder": "Next: reopen the Claude Code session so the skills and the hook load, then ask for the flow-card skill."
 }

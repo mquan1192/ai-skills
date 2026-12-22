@@ -90,7 +90,8 @@ impl P {
         qfs::walk(&self.0, &mut |w| {
             let rel = |n: &String| qfs::as_posix(w.dir.join(n).strip_prefix(&self.0).unwrap());
             for f in w.files {
-                m.insert(rel(f), sha256_hex(&std::fs::read(w.dir.join(f)).unwrap()));
+                // a link to nothing has no content
+                m.insert(rel(f), std::fs::read(w.dir.join(f)).map_or("nothing".into(), |b| sha256_hex(&b)));
             }
             m.extend(w.dirs.iter().filter(|_| state).map(|d| (rel(d), "dir".to_owned())));
         });
@@ -311,4 +312,104 @@ fn uninstall_takes_only_its_own_settings_and_files() {
     p.install(&package("v1"));
     p.uninstall();
     assert_eq!(p.settings(), pyjson::loads("{\"model\": \"a\"}").unwrap(), "nothing of the install is left");
+}
+
+// ---------------------------------------------------------------- links and permission bits (Unix)
+
+#[cfg(unix)]
+mod unix {
+    use super::*;
+    use std::os::unix::fs::{PermissionsExt, symlink};
+
+    fn mode(p: &P, rel: &str) -> u32 {
+        p.0.join(rel).metadata().unwrap().permissions().mode() & 0o777
+    }
+    fn chmod(p: &P, rel: &str, mode: u32) {
+        std::fs::set_permissions(p.0.join(rel), std::fs::Permissions::from_mode(mode)).unwrap();
+    }
+    fn link(p: &P, rel: &str) -> String {
+        std::fs::read_link(p.0.join(rel)).map(|t| t.to_string_lossy().into_owned()).unwrap_or_default()
+    }
+
+    #[test]
+    fn a_link_stays_and_its_target_is_written() {
+        let p = P::new();
+        p.put("docs/A.md", "# notes\n");
+        symlink("docs/A.md", p.0.join("CLAUDE.md")).unwrap();
+        chmod(&p, "docs/A.md", 0o640);
+        let before = p.snapshot(false);
+        let stamp = p.install(&package("v1")).1;
+        assert_eq!(link(&p, "CLAUDE.md"), "docs/A.md");
+        assert!(p.get("docs/A.md").contains("pk block v1"));
+        assert_eq!(mode(&p, "docs/A.md"), 0o640);
+        assert_eq!(p.plan(&package("v1")).changes(), 0);
+        p.rollback(&stamp);
+        assert_eq!((link(&p, "CLAUDE.md").as_str(), p.snapshot(false)), ("docs/A.md", before.clone()));
+        p.install(&package("v1"));
+        p.uninstall();
+        assert_eq!((link(&p, "CLAUDE.md").as_str(), p.get("docs/A.md").as_str()), ("docs/A.md", "# notes\n"));
+    }
+
+    #[test]
+    fn a_removed_link_comes_back_with_the_undo() {
+        let p = P::new();
+        p.install(&package("v1"));
+        // moved and linked by the user after the install
+        std::fs::rename(p.0.join(RULE), p.0.join("rule.md")).unwrap();
+        std::fs::rename(p.0.join("CLAUDE.md"), p.0.join("notes.md")).unwrap();
+        symlink("../../rule.md", p.0.join(RULE)).unwrap();
+        symlink("notes.md", p.0.join("CLAUDE.md")).unwrap();
+        let before = p.snapshot(false);
+        let stamp = p.uninstall();
+        assert!(p.0.join(RULE).symlink_metadata().is_err() && p.has("rule.md"));
+        assert_eq!((link(&p, "CLAUDE.md").as_str(), p.get("notes.md").trim()), ("notes.md", ""));
+        p.rollback(&stamp);
+        assert_eq!(link(&p, RULE), "../../rule.md");
+        assert_eq!(link(&p, "CLAUDE.md"), "notes.md");
+        assert_eq!(p.snapshot(false), before);
+    }
+
+    #[test]
+    fn permission_bits_survive_install_uninstall_and_undo() {
+        let p = P::new();
+        p.put(SETTINGS, "{\"model\": \"a\"}\n");
+        chmod(&p, SETTINGS, 0o600);
+        let stamp = p.install(&package("v1")).1;
+        assert_eq!(mode(&p, SETTINGS), 0o600);
+        assert_eq!(mode(&p, &format!(".pk/backup/{stamp}/files/{SETTINGS}")), 0o600, "the copy is not more open");
+        p.rollback(&stamp);
+        assert_eq!((mode(&p, SETTINGS), p.get(SETTINGS).as_str()), (0o600, "{\"model\": \"a\"}\n"));
+        // a file that the run deletes
+        p.install(&package("v1"));
+        chmod(&p, RULE, 0o640);
+        let stamp = p.uninstall();
+        assert!(!p.has(RULE));
+        p.rollback(&stamp);
+        assert_eq!((mode(&p, RULE), mode(&p, SETTINGS)), (0o640, 0o600));
+        // new files follow the umask as before
+        assert_ne!(mode(&p, ENGINE), 0o600);
+    }
+
+    /// Outside the project, without a target, or two written paths that are one file: nothing is written.
+    #[test]
+    fn a_link_that_cannot_be_followed_is_refused() {
+        let out = P::new();
+        out.put("theirs.md", "theirs\n");
+        let agents = Package { files: vec![(Src::Bytes(b"agents\n".to_vec()), "AGENTS.md".into())], ..package("v1") };
+        for (to, pkg, key) in [
+            (out.0.join("theirs.md"), package("v1"), "error.outside"),
+            (out.0.join("nothing.md"), package("v1"), "error.link_broken"),
+            (PathBuf::from("nothing.md"), package("v1"), "error.link_broken"),
+            (PathBuf::from("AGENTS.md"), agents, "error.same_file"),
+        ] {
+            let p = P::new();
+            p.put("AGENTS.md", "mine\n");
+            symlink(&to, p.0.join("CLAUDE.md")).unwrap();
+            let before = p.snapshot(true);
+            let e = core::plan_install(&p.0, &pkg, true).err().unwrap_or_else(|| panic!("{key}"));
+            assert_eq!(e.key, key, "{to:?}");
+            assert_eq!((p.snapshot(true), out.get("theirs.md").as_str()), (before, "theirs\n"));
+            assert_eq!(link(&p, "CLAUDE.md"), to.to_string_lossy());
+        }
+    }
 }

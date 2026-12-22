@@ -9,5 +9,6 @@
   "kb.install.manifest_bad": "中止: {count} 個のファイルが MANIFEST.json と一致しません（例: {path}）。パッケージを取得し直して再実行してください。",
   "kb.install.v1_key": "v1 の設定を変換: {old} → {new} = {value}",
   "kb.install.kept_config": "残しました（ユーザー設定）: {path}",
-  "kb.install.backup": "変更したファイルのバックアップ: {path}"
+  "kb.install.backup": "変更したファイルのバックアップ: {path}",
+  "kb.install.content_en": "注意: {path} の languages.kb_content は \"en\" です（旧バージョンが書き込んだ値）。\"mixed\" にするとベトナム語の声調記号による順位付けが有効になります。使う場合は、この値を手動で \"mixed\" に変更し、q kb update を実行してください。"
 }

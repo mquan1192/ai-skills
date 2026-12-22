@@ -9,5 +9,6 @@
   "kb.install.manifest_bad": "Stopped: {count} plugin file(s) differ from MANIFEST.json (for example {path}). Download the plugin again and retry.",
   "kb.install.v1_key": "v1 setting converted: {old} → {new} = {value}",
   "kb.install.kept_config": "Kept (your settings): {path}",
-  "kb.install.backup": "Backup of the changed files: {path}"
+  "kb.install.backup": "Backup of the changed files: {path}",
+  "kb.install.content_en": "Note: {path} has languages.kb_content = \"en\" (written by an older version). \"mixed\" turns on ranking by Vietnamese diacritics; to use it, change that value to \"mixed\" by hand, then run q kb update."
 }

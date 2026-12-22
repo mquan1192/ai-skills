@@ -304,8 +304,9 @@ fn commit(f: &Facts, target: &Path, gone: &[String], record: &[u8], clock: &Cloc
     let record_rel = f.record_rel();
     let mut entries = Vec::new();
     for rel in gone.iter().chain([&record_rel]) {
-        let data = core::read_bytes(&core::safe_join(target, rel)?)?;
-        core::write_bytes(&rel.split('/').fold(backup.join("files"), |p, part| p.join(part)), &data)?;
+        let path = core::safe_join(target, rel)?;
+        let data = core::read_bytes(&path)?;
+        core::write_like(&rel.split('/').fold(backup.join("files"), |p, part| p.join(part)), &data, Some(&path))?;
         let new = if *rel == record_rel { Value::from(qlib::hash::sha256_hex(record)) } else { Value::Null };
         let action = if new.is_null() { "migrate-delete" } else { "migrate-write" };
         let before = qlib::hash::sha256_hex(&data);

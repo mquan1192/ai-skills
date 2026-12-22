@@ -71,10 +71,10 @@ final class PriceCache: @unchecked Sendable {
 
 // SWIFT-CONC-07
 func saveAll(_ ids: [Int], to store: any OrderStore) async throws {
-    try await withThrowingTaskGroup(of: Void.self) { group in
+    await withThrowingTaskGroup(of: Void.self) { group in
         for id in ids {
             group.addTask { try await store.save(id) }
-        }
+        } // no child is read: a failed save goes unseen
     }
 }
 
