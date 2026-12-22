@@ -11,7 +11,7 @@ const TEST_FAIL: &str = "import sys\n\nif __name__ == \"__main__\":\n    print(\
 fn card_tree(tag: &str) -> Tree {
     let t = tree(tag);
     t.card(C, NewCard::default());
-    t.write(&format!("docs/cards/{C}/baseline.manifest"), "");
+    t.baseline(C, "");
     t.write(&z("tool.py"), "print(1)\n");
     t.write(&z("tests/test_ok.py"), TEST_OK);
     t
@@ -50,9 +50,8 @@ fn pass_receipt_and_partial() {
     assert_eq!((&g["tests"][0]["version"], &g["tests"][0]["exit"]), (&"3.12.0".into(), &0.into()));
     assert!(qlib::re::Re::new(r"^\d{4}-\d\d-\d\dT\d{2}:\d{2}$", 0).unwrap().is_match(g["at"].as_str().unwrap()));
     let keys: Vec<&String> = g.as_object().unwrap().keys().collect();
-    let want =
-        ["manifest_digest", "tests", "tests_sha256", "policy_sha256", "secrets", "skipped", "result", "by", "at"];
-    assert_eq!(keys, want);
+    let want = "manifest_digest tests tests_sha256 policy_sha256 secrets skipped result by at manifest";
+    assert_eq!(keys.iter().map(|k| k.as_str()).collect::<Vec<_>>().join(" "), want);
     // fewer hosts than a test file needs -> PARTIAL, never PASS
     let r = t.cmd("gate 001-fake --hosts ps7", &[]);
     assert_eq!(r.exit, 1);
@@ -115,7 +114,7 @@ fn planted_secrets() {
     std::fs::write(t.p(&z("blob.bin")), [0, 1, 2, 0, 255, 0]).unwrap();
     let r = t.gate("");
     assert_eq!(r.exit, 1);
-    r.has("gate: FAIL").matches(r"skipped \(binary, not scanned\): .*blob\.bin");
+    r.has("gate: FAIL").matches(r"skipped \(binary or unknown encoding, not fully scanned\): .*blob\.bin");
     for place in ["conf.py:2 ", "conf.py:3 ", "id_rsa.txt:1 ", "utf16.txt:2 "] {
         r.has(place);
     }

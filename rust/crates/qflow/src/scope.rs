@@ -68,6 +68,24 @@ pub fn allowed_prefixes(p: &Project, card: &Card) -> Result<Vec<String>, QErr> {
     Ok(found)
 }
 
+/// The files that the commands of q-flow write themselves (task store, status, board): no work of a session. Not in the
+/// line "allowed", which names what the card may change.
+fn own_files(p: &Project) -> Result<Vec<String>, QErr> {
+    let tasks = core::s(core::prop(p.get("tasks"), "dir")).replace('\\', "/");
+    let tasks = tasks.trim_start_matches("./").trim_matches('/');
+    let docs = p.rel("process_docs")?;
+    Ok([
+        if tasks.is_empty() { ".workflow/tasks" } else { tasks },
+        ".workflow/STATUS.md",
+        ".workflow/status.json",
+        ".workflow/local/agent-runs.jsonl",
+        &format!("{docs}/PROGRESS.md"),
+        &format!("{docs}/PARTS.md"),
+    ]
+    .map(str::to_lowercase)
+    .to_vec())
+}
+
 fn in_allowed(rel: &str, prefixes: &[String]) -> bool {
     let low = rel.to_lowercase();
     prefixes.iter().any(|z| low.strip_prefix(z.as_str()).is_some_and(|r| r.is_empty() || r.starts_with('/')))
@@ -146,7 +164,8 @@ fn scan(root: &Path, card_name: &str, since: &str) -> Result<Report, QErr> {
         )));
     };
     let mut files = changed_since(&p, &since)?;
-    files.retain(|f| !in_allowed(&f.path, &zones));
+    let own = own_files(&p)?;
+    files.retain(|f| !in_allowed(&f.path, &zones) && !in_allowed(&f.path, &own));
     if base.is_file() {
         // one line per file: what the baseline says about it wins
         for item in baseline_outside(&p, &card, &zones)? {

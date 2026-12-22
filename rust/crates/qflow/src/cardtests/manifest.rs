@@ -181,7 +181,7 @@ fn single_file_zone_from_gate_to_release() {
     assert_eq!(j["manifest_digest"], digest);
     assert!(j["manifest"].to_string().contains(target));
     t.cmd("ticket accept 010-prot --as REVIEW", &[]).ok();
-    t.cmd("ticket done 010-prot --as REVIEW --note", &["PASS light review"]).ok();
+    t.cmd("ticket done 010-prot --as REVIEW --report receipts/review-01.md --note", &["PASS light review"]).ok();
     let dry = || t.cmd("release 010-prot --if-safe --as LEAD --dry-run", &[]);
     dry().refused("no Decisions line with the owner's quoted sentence");
     let page = format!("docs/cards/{card}/CARD.md");

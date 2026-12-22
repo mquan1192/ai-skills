@@ -40,6 +40,9 @@ const PENDING_NAME: &str = "TRASH-PENDING.md";
 const PART: &str = ".trash-part-";
 /// A day folder that is being deleted; from the rename on, none of its items can be restored.
 const DOOMED: &str = ".purge-";
+/// What a trash folder may hold before its first item.
+const OWN_NAMES: &[&str] = &[".gitignore", ".gitkeep", "README.md", ".qkit-trash.lock", PENDING_NAME];
+const TIME_FORM: &str = "%Y-%m-%d %H:%M:%S";
 const REASON_MAX: usize = 200;
 const BY_MAX: usize = 64;
 
@@ -617,56 +620,60 @@ fn suffixed(name: &str, n: u32, is_dir: bool) -> String {
     format!("{stem} ({n}){ext}")
 }
 
-/// Free trash path (relative to the trash folder) for an item; refused when an earlier item blocks the slot.
+/// Free trash path (relative to the trash folder) for an item. `taken` holds the `key`s of the items in the trash and
+/// of this call. No item goes below another one or over one that is there: else a restore of the first would bring
+/// back more than was moved. A name that is taken gets a suffix, a folder on the way too.
 fn plan_target(
     project: &Project,
     parts: &[String],
     is_dir_item: bool,
     day: &str,
-    planned: &mut HashSet<String>,
+    taken: &mut HashSet<String>,
 ) -> Result<String, Refused> {
-    let (Some(last), Some(above)) = (parts.last(), parts.get(..parts.len().saturating_sub(1))) else {
-        return refuse("the project root itself");
-    };
-    let mut cur = project.trash_dir.clone();
-    for part in std::iter::once(day).chain(above.iter().map(String::as_str)) {
-        cur.push(part);
-        if is_link(&cur) {
-            return refuse("the trash slot goes through a link");
+    let Some((last, above)) = parts.split_last() else { return refuse("the project root itself") };
+    real_folders(&project.trash_dir, &[day.to_owned()], "the trash slot")?;
+    let mut rel = day.to_owned();
+    'folders: for part in above {
+        for n in 1..1000 {
+            let next = format!("{rel}/{}", suffixed(part, n, true));
+            let full = project.trash_path(&next);
+            if is_link(&full) {
+                return refuse("the trash slot goes through a link");
+            }
+            if !taken.contains(&key(&next)) && (is_dir(&full) || !core::lexists(&full)) {
+                rel = next;
+                continue 'folders;
+            }
         }
-        if !core::lexists(&cur) {
-            break;
-        }
-        if !is_dir(&cur) {
-            return refuse("the trash slot is taken by an earlier item (restore or purge it first)");
-        }
+        return refuse("no free name in the trash");
     }
     for n in 1..1000 {
-        let name = suffixed(last, n, is_dir_item);
-        let rel: Vec<&str> =
-            std::iter::once(day).chain(above.iter().map(String::as_str)).chain([name.as_str()]).collect();
-        let rel = rel.join("/");
+        let next = format!("{rel}/{}", suffixed(last, n, is_dir_item));
         // is_link: an entry that cannot be read is not free
-        let target = project.trash_path(&rel);
-        if !core::lexists(&target) && !is_link(&target) && planned.insert(qfs::normcase(&rel)) {
-            return Ok(rel);
+        let (full, name) = (project.trash_path(&next), key(&next));
+        if !core::lexists(&full) && !is_link(&full) && !taken.iter().any(|t| within(t, &name)) {
+            taken.insert(name);
+            return Ok(next);
         }
     }
     refuse("no free name in the trash")
 }
 
-/// True when a trash path is `<yyyyMMdd>/<original path>` with an optional ' (n)' on the last name.
+/// True when a trash path is `<yyyyMMdd>/<original path>`, each name with an optional ' (n)'.
 fn valid_trash_rel(trash_parts: &[String], orig_parts: &[String]) -> bool {
-    let (Some((day, trash)), Some((name, above))) = (trash_parts.split_first(), orig_parts.split_last()) else {
-        return false;
+    let Some((day, trash)) = trash_parts.split_first() else { return false };
+    let fits = |(i, (have, name)): (usize, (&String, &String))| {
+        let found = SUFFIX_RE.get().map(|r| r.find_iter(have)).unwrap_or_default();
+        let mut numbers = found.iter().filter_map(|m| m.group(1)?.parse::<u32>().ok());
+        // only the last name may be a file
+        let folder = |d: &bool| *d || i + 1 == trash.len();
+        have == name
+            || numbers.any(|n| [true, false].iter().filter(|d| folder(d)).any(|d| *have == suffixed(name, n, *d)))
     };
-    let Some((last, folders)) = trash.split_last() else { return false };
-    if !is(&DAY_RE, day) || folders != above {
-        return false;
-    }
-    let found = SUFFIX_RE.get().map(|r| r.find_iter(last)).unwrap_or_default();
-    let numbers = found.iter().filter_map(|m| m.group(1)?.parse::<u32>().ok());
-    last == name || numbers.into_iter().any(|n| [false, true].iter().any(|d| *last == suffixed(name, n, *d)))
+    is(&DAY_RE, day)
+        && !trash.is_empty()
+        && trash.len() == orig_parts.len()
+        && trash.iter().zip(orig_parts).enumerate().all(fits)
 }
 
 /// The date of a day folder (yyyyMMdd), `None` for any other name.
@@ -684,6 +691,8 @@ fn age_days(now: &PyDt, moved: &PyDt) -> i64 {
 // ---------------------------------------------------------------- moving
 
 type Step<'a> = &'a dyn Fn(&Path, &Path) -> io::Result<()>;
+#[cfg(not(windows))]
+type TryLock<'a> = &'a dyn Fn(&fs::File) -> Result<(), fs::TryLockError>;
 
 /// The clock, the folder relative paths start at, and the file steps; the tests replace them.
 pub(crate) struct Env<'a> {
@@ -692,6 +701,10 @@ pub(crate) struct Env<'a> {
     pub link: Step<'a>,
     pub rename: Step<'a>,
     pub same_file: &'a dyn Fn(&Path, &Path) -> bool,
+    /// Write the names in a folder to the disk.
+    pub flush: &'a dyn Fn(&Path) -> io::Result<()>,
+    #[cfg(not(windows))]
+    pub try_lock: TryLock<'a>,
     /// How long to wait for another trash command.
     pub wait: Duration,
 }
@@ -704,9 +717,17 @@ impl Env<'_> {
             link: &|a, b| fs::hard_link(a, b),
             rename: &|a, b| fs::rename(a, b),
             same_file: &same_file,
+            flush: &flush_folder,
+            #[cfg(not(windows))]
+            try_lock: &fs::File::try_lock,
             wait: Duration::from_secs(10),
         }
     }
+}
+
+/// Windows writes folder changes through its own journal and opens no folder for this.
+fn flush_folder(path: &Path) -> io::Result<()> {
+    if cfg!(unix) { fs::File::open(path)?.sync_all() } else { Ok(()) }
 }
 
 fn same_file(a: &Path, b: &Path) -> bool {
@@ -744,7 +765,8 @@ impl Stamp {
     }
 }
 
-enum Moved {
+#[derive(Debug)]
+pub(crate) enum Moved {
     Done,
     /// The item is where it was.
     Failed(String),
@@ -801,8 +823,8 @@ fn put(env: &Env, src: &Path, dst: &Path, shared: bool) -> io::Result<()> {
 }
 
 /// Move `src` to `parts` below `base`, never over an existing item. `id` names the copy when the target is on another
-/// volume; `placed` is called when that copy is whole and the source is about to be removed.
-fn move_item(
+/// volume; `placed` is called when that copy has its name and the source is about to be removed.
+pub(crate) fn move_item(
     env: &Env,
     src: &Path,
     base: &Path,
@@ -819,7 +841,7 @@ fn move_item(
     let Some(before) = Stamp::of(src) else { return nothing_moved("the item is gone or a link") };
     match put(env, src, &dst, shared) {
         Err(e) if e.kind() == ErrorKind::AlreadyExists => return nothing_moved("the target exists"),
-        Err(e) if e.kind() == ErrorKind::CrossesDevices => return copy_move(env, src, &dst, id, shared, placed),
+        Err(e) if e.kind() == ErrorKind::CrossesDevices => return copy_move(env, src, base, &dst, id, shared, placed),
         Err(e) => return nothing_moved(os_words(&e)),
         Ok(()) => {}
     }
@@ -882,8 +904,11 @@ fn copy_tree(env: &Env, src: &Path, to: &Path) -> io::Result<Vec<Copied>> {
     if done.iter().any(|c| !c.stamp.dir && !(env.same_file)(&c.from, &c.to)) {
         return Err(io::Error::other("copy check failed"));
     }
-    for c in done.iter().rev().filter(|c| cfg!(unix) && c.stamp.dir) {
-        fs::set_permissions(&c.to, c.rights.clone())?;
+    for c in done.iter().rev().filter(|c| c.stamp.dir) {
+        let _ = (env.flush)(&c.to); // a drive may refuse to flush a folder: go on
+        if cfg!(unix) {
+            fs::set_permissions(&c.to, c.rights.clone())?;
+        }
     }
     Ok(done)
 }
@@ -897,6 +922,7 @@ fn remove_any(path: &Path) -> io::Result<()> {
 fn copy_move(
     env: &Env,
     src: &Path,
+    base: &Path,
     dst: &Path,
     id: &str,
     shared: bool,
@@ -906,10 +932,7 @@ fn copy_move(
     if core::lexists(&part) {
         return nothing_moved("the target exists");
     }
-    let copied = match copy_tree(env, src, &part).and_then(|c| {
-        placed()?;
-        put(env, &part, dst, shared).map(|()| c)
-    }) {
+    let copied = match copy_tree(env, src, &part).and_then(|c| put(env, &part, dst, shared).map(|()| c)) {
         Ok(copied) => copied,
         Err(e) => {
             let left = core::lexists(&part) && remove_any(&part).is_err();
@@ -919,6 +942,16 @@ fn copy_move(
             return Moved::Failed(format!("nothing moved{left} ({why})"));
         }
     };
+    // the names of the copy are on the disk before the source goes, those of new folders above it too
+    for folder in dst.ancestors().skip(1).take_while(|d| under(d, base).is_some()) {
+        let _ = (env.flush)(folder);
+    }
+    if let Err(e) = placed() {
+        let why = os_name(&e);
+        return Moved::Partial(format!(
+            "a verified copy is in place; nothing was removed from the old one ({PENDING_NAME} not written: {why})"
+        ));
+    }
     // a file that was changed after it was copied stays; so does its folder
     let gone = |c: &Copied| match Stamp::of(&c.from) {
         Some(_) if c.stamp.dir => fs::remove_dir(&c.from).is_ok(),
@@ -1066,8 +1099,17 @@ fn read_log(project: &Project) -> Result<Vec<Row>, Refused> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum State {
     InTrash,
+    /// A verified copy is back; what is left in the trash may not be whole any more.
+    RestoredInPart,
     Restored,
     Purged,
+}
+
+impl State {
+    /// Something of the item may be in the trash.
+    fn holds(self) -> bool {
+        matches!(self, State::InTrash | State::RestoredInPart)
+    }
 }
 
 fn first_name(rel: &str) -> &str {
@@ -1080,18 +1122,18 @@ fn items_in_log(rows: &[Row]) -> Vec<(Row, State)> {
     let mut at: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
     for row in rows {
         match row.action.as_str() {
-            "Move" if is(&ID_RE, &row.id) && !at.contains_key(row.id.as_str()) => {
+            // Move-Partial: the copy in the trash is whole, something stayed at the old place
+            "Move" | "Move-Partial" if is(&ID_RE, &row.id) && !at.contains_key(row.id.as_str()) => {
                 at.insert(&row.id, items.len());
                 items.push((row.clone(), State::InTrash));
             }
-            // Restore-Partial: a verified copy is back; what is left in the trash may not be whole any more
             "Restore" | "Restore-Partial" => {
                 if let Some(item) = at.get(row.id.as_str()).and_then(|i| items.get_mut(*i)) {
-                    item.1 = State::Restored;
+                    item.1 = if row.action == "Restore" { State::Restored } else { State::RestoredInPart };
                 }
             }
             "Purge" => {
-                for item in items.iter_mut().filter(|i| i.1 == State::InTrash && first_name(&i.0.trash) == row.trash) {
+                for item in items.iter_mut().filter(|i| i.1.holds() && first_name(&i.0.trash) == row.trash) {
                     item.1 = State::Purged;
                 }
             }
@@ -1138,7 +1180,7 @@ fn owed(project: &Project, logged: &[Row]) -> Result<Vec<Row>, Refused> {
             let here = |r: &Row| first_name(&r.trash) == row.trash;
             return is(&DAY_RE, &row.trash)
                 && !core::lexists(&project.trash_path(&row.trash))
-                && items.iter().any(|(r, s)| *s == State::InTrash && here(r));
+                && items.iter().any(|(r, s)| s.holds() && here(r));
         }
         if row.places().is_err() {
             return false;
@@ -1148,7 +1190,7 @@ fn owed(project: &Project, logged: &[Row]) -> Result<Vec<Row>, Refused> {
         match row.action.as_str() {
             "Move" => in_trash && !logged.iter().any(|r| r.id == row.id),
             "Restore" => waits(row) && at_home && !in_trash,
-            // written when the copy was whole; its temporary name is gone when it got the real one
+            // written when the copy had its name: the temporary one is gone
             "Restore-Partial" => waits(row) && at_home && in_trash && !core::lexists(&part_of(project, row)),
             _ => false,
         }
@@ -1225,13 +1267,13 @@ impl Pending {
 }
 
 /// One command at a time changes the trash of a project: two would give out the same ids and trash names. The system
-/// drops the lock when the process ends, however it ends, and no file stays behind.
-fn lock(project: &Project, wait: Duration) -> Result<fs::File, Refused> {
+/// drops the lock when the process ends, however it ends, and no file stays behind. False: this drive knows no locks.
+fn lock(project: &Project, env: &Env) -> Result<(fs::File, bool), Refused> {
     let start = Instant::now();
     let folder = project.base.join(".workflow");
     loop {
         #[cfg(windows)]
-        let (got, busy) = {
+        let (got, busy, locks) = {
             use std::os::windows::fs::OpenOptionsExt;
             // nobody else may open it, and it goes with the handle (GENERIC_WRITE | DELETE; FILE_FLAG_DELETE_ON_CLOSE |
             // FILE_FLAG_OPEN_REPARSE_POINT). 32 = open elsewhere, 5 = being removed
@@ -1239,21 +1281,22 @@ fn lock(project: &Project, wait: Duration) -> Result<fs::File, Refused> {
             o.write(true).create(true).access_mode(0x4001_0000).share_mode(0).custom_flags(0x0420_0000);
             let got = o.open(folder.join(".qkit-trash.lock"));
             let busy = got.as_ref().is_err_and(|e| matches!(e.raw_os_error(), Some(5 | 32)));
-            (got, busy)
+            (got, busy, true)
         };
         #[cfg(not(windows))]
-        let (got, busy) = {
+        let (got, busy, locks) = {
             let got = fs::File::open(&folder);
-            // a drive that knows no locks: go on without one
-            let busy = got.as_ref().is_ok_and(|f| matches!(f.try_lock(), Err(fs::TryLockError::WouldBlock)));
-            (got, busy)
+            let locked = got.as_ref().map(|f| (env.try_lock)(f));
+            let busy = matches!(locked, Ok(Err(fs::TryLockError::WouldBlock)));
+            let locks = !matches!(locked, Ok(Err(fs::TryLockError::Error(_))));
+            (got, busy, locks)
         };
         match got {
-            Ok(file) if !busy => return Ok(file),
-            Err(e) if !busy || (start.elapsed() >= wait && e.raw_os_error() == Some(5)) => {
+            Ok(file) if !busy => return Ok((file, locks)),
+            Err(e) if !busy || (start.elapsed() >= env.wait && e.raw_os_error() == Some(5)) => {
                 return refuse(format!("the trash cannot be locked ({})", os_name(&e)));
             }
-            _ if start.elapsed() >= wait => {
+            _ if start.elapsed() >= env.wait => {
                 return refuse("another trash command is running in this project; try again when it is done");
             }
             _ => std::thread::sleep(Duration::from_millis(50)),
@@ -1263,7 +1306,13 @@ fn lock(project: &Project, wait: Duration) -> Result<fs::File, Refused> {
 
 /// The start of a command that changes the trash.
 fn begin(project: &Project, env: &Env) -> Result<fs::File, Refused> {
-    let lock = lock(project, env.wait)?;
+    let (lock, locks) = lock(project, env)?;
+    if !locks && core::lexists(&project.trash_dir.join(PENDING_NAME)) {
+        return refuse(format!(
+            "this drive has no file locks and {PENDING_NAME} is there: another trash command may be running; if none \
+             is, add its lines of items that are in the trash to {LOG_NAME} and delete it"
+        ));
+    }
     settle(project)?;
     Ok(lock)
 }
@@ -1289,6 +1338,45 @@ struct MovePlan {
     size: u64,
 }
 
+/// Refused when the trash folder is one that the user keeps other things in: without a log nothing in it is known.
+fn check_own_folder(project: &Project) -> Result<(), Refused> {
+    if core::lexists(&project.log_path) || !is_dir(&project.trash_dir) {
+        return Ok(());
+    }
+    for name in names_in(&project.trash_dir)? {
+        let full = project.trash_dir.join(&name);
+        let found = if OWN_NAMES.iter().any(|n| core::ieq(n, &name)) {
+            None
+        } else if is(&DAY_RE, &name) && is_dir(&full) {
+            // a move that failed leaves empty folders or a half copy
+            foreign(&full, &name, &HashSet::new())?.map(|f| format!("{name}/{f}"))
+        } else {
+            Some(name)
+        };
+        if let Some(found) = found {
+            return refuse(format!(
+                "paths.trash ({}) holds {found} but no {LOG_NAME}; choose an empty folder for it in {CONFIG_REL}",
+                project.trash_rel
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Refused when the clock is more than a day behind the log (time zones and summer time are less): the item would get
+/// a day folder of the past, and purge might take it at once.
+fn check_clock(rows: &[Row], now: &PyDt) -> Result<(), Refused> {
+    match rows.iter().filter_map(|r| time::parse_at(&r.time)).max_by_key(|t| t.naive) {
+        Some(newest) if core::seconds_between(&newest, now) > 86400.0 => refuse(format!(
+            "the clock is behind: it is {} now, but {LOG_NAME} has a line of {}; set the clock, or correct the time of \
+             that line when it is wrong",
+            core::strftime(now, TIME_FORM),
+            core::strftime(&newest, TIME_FORM)
+        )),
+        _ => Ok(()),
+    }
+}
+
 fn cmd_move(project: &Project, args: &Args, env: &Env) -> Result<i32, Stop> {
     let dry = args.flag("dry-run");
     let reason = cell(args.value("reason").unwrap_or(""), Some(REASON_MAX));
@@ -1297,10 +1385,17 @@ fn cmd_move(project: &Project, args: &Args, env: &Env) -> Result<i32, Stop> {
     }
     let by = or_dash(cell(args.value("by").unwrap_or(""), Some(BY_MAX)));
     let _lock = if dry { None } else { Some(begin(project, env)?) };
-    let mut used: HashSet<String> = read_log(project)?.into_iter().map(|r| r.id).collect();
-    let (day, time) = (core::strftime(&env.now, "%Y%m%d"), core::strftime(&env.now, "%Y-%m-%d %H:%M:%S"));
+    let rows = read_log(project)?;
+    if rows.is_empty() {
+        check_own_folder(project)?;
+    }
+    check_clock(&rows, &env.now)?;
+    let mut taken: HashSet<String> =
+        items_in_log(&rows).iter().filter(|(_, s)| s.holds()).map(|(r, _)| key(&r.trash)).collect();
+    let mut used: HashSet<String> = rows.into_iter().map(|r| r.id).collect();
+    let (day, time) = (core::strftime(&env.now, "%Y%m%d"), core::strftime(&env.now, TIME_FORM));
     let paths = args.pos_all("paths");
-    let (mut plans, mut refused, mut planned) = (Vec::<MovePlan>::new(), Vec::new(), HashSet::new());
+    let (mut plans, mut refused) = (Vec::<MovePlan>::new(), Vec::new());
     for arg in paths {
         let mut plan = || {
             let parts = arg_parts(project, arg, &env.cwd)?;
@@ -1309,7 +1404,7 @@ fn cmd_move(project: &Project, args: &Args, env: &Env) -> Result<i32, Stop> {
                 return refuse(format!("overlaps another path of this call: {other}"));
             }
             let size = scan_tree(project, &full, &rel, true)?.bytes;
-            let trash = plan_target(project, &parts, is_dir(&full), &day, &mut planned)?;
+            let trash = plan_target(project, &parts, is_dir(&full), &day, &mut taken)?;
             let row = Row {
                 time: time.clone(),
                 action: "Move".into(),
@@ -1501,7 +1596,7 @@ fn cmd_restore(project: &Project, args: &Args, env: &Env) -> Result<i32, Stop> {
                 return refuse(format!("overlaps another item of this call: {other}"));
             }
             Ok(Row {
-                time: core::strftime(&env.now, "%Y-%m-%d %H:%M:%S"),
+                time: core::strftime(&env.now, TIME_FORM),
                 action: "Restore".into(),
                 original: rel,
                 reason: "restore".into(),
@@ -1576,21 +1671,55 @@ fn cmd_restore(project: &Project, args: &Args, env: &Env) -> Result<i32, Stop> {
 
 /// Delete one day folder: first it gets a name that no log line knows (all of its items are gone at once, none can
 /// be restored half), then it is removed.
-fn purge_day(project: &Project, day: &str) -> io::Result<()> {
+fn purge_day(project: &Project, env: &Env, day: &str, mine: &HashSet<String>) -> Result<(), String> {
+    let words = |e: io::Error| os_name(&e).to_owned();
     let full = project.trash_dir.join(day);
     let free = (1..1000).map(|n| project.trash_dir.join(suffixed(&format!("{DOOMED}{day}"), n, true)));
-    let doomed = free.into_iter().find(|p| !core::lexists(p)).ok_or(ErrorKind::AlreadyExists)?;
-    fs::rename(&full, &doomed)?;
-    remove_any(&doomed)
+    let doomed = free.into_iter().find(|p| !core::lexists(p)).ok_or("no free name in the trash")?;
+    (env.rename)(&full, &doomed).map_err(words)?;
+    // nobody finds the old name now: the last look for a file that came after the first one
+    if !matches!(foreign(&doomed, day, mine), Ok(None)) {
+        (env.rename)(&doomed, &full).map_err(words)?;
+        return Err("another file was put into it meanwhile, not deleted".into());
+    }
+    remove_any(&doomed).map_err(words)
 }
 
-/// The names in the trash folder, sorted.
-fn trash_names(project: &Project) -> Result<Vec<String>, Refused> {
+/// The names in a folder of the trash, sorted.
+fn names_in(folder: &Path) -> Result<Vec<String>, Refused> {
     let unread = |e: io::Error| Refused(format!("the trash folder cannot be read ({})", os_name(&e)));
-    let entries: Vec<fs::DirEntry> = fs::read_dir(&project.trash_dir).and_then(Iterator::collect).map_err(unread)?;
+    let entries: Vec<fs::DirEntry> = fs::read_dir(folder).and_then(Iterator::collect).map_err(unread)?;
     let mut names: Vec<String> = entries.iter().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
     names.sort();
     Ok(names)
+}
+
+/// The first file below `folder` (the items of `day`) that is neither an item in `mine`, nor in one, nor a half copy.
+/// Empty folders do not count: a move that failed leaves them.
+fn foreign(folder: &Path, day: &str, mine: &HashSet<String>) -> Result<Option<String>, Refused> {
+    let mut stack = vec![(folder.to_path_buf(), String::new())];
+    while let Some((folder, above)) = stack.pop() {
+        for name in names_in(&folder)? {
+            let (full, rel) = (folder.join(&name), format!("{above}{name}"));
+            let half_copy = name.strip_prefix(PART).is_some_and(|id| is(&ID_RE, id));
+            if half_copy || mine.contains(&qfs::normcase(&format!("{day}/{rel}"))) {
+                continue;
+            }
+            if !is_dir(&full) {
+                return Ok(Some(rel));
+            }
+            stack.push((full, format!("{rel}/")));
+        }
+    }
+    Ok(None)
+}
+
+/// The day of a folder that `purge_day` renamed and did not get rid of; the log must say that the day was purged.
+fn doomed_day(name: &str, rows: &[Row]) -> Option<String> {
+    let rest = name.strip_prefix(DOOMED)?;
+    let day = rest.get(..8)?;
+    let own = (1..1000).any(|n| suffixed(day, n, true) == rest);
+    (own && is(&DAY_RE, day) && rows.iter().any(|r| r.action == "Purge" && r.trash == day)).then(|| day.to_owned())
 }
 
 fn cmd_purge(project: &Project, args: &Args, env: &Env) -> Result<i32, Stop> {
@@ -1613,33 +1742,23 @@ fn cmd_purge(project: &Project, args: &Args, env: &Env) -> Result<i32, Stop> {
         return Ok(0);
     }
     let _lock = if dry { None } else { Some(begin(project, env)?) };
-    let logged: HashSet<String> = read_log(project)?
-        .iter()
-        .filter(|r| r.action.starts_with("Move"))
-        .map(|r| first_name(&r.trash).to_owned())
-        .collect();
+    let rows = read_log(project)?;
+    let items = items_in_log(&rows);
     let (mut code, mut count) = (0, 0);
     let mut pending = None;
     let mut all_logged = true;
-    for name in trash_names(project)? {
+    for name in names_in(&project.trash_dir)? {
         if name == LOG_NAME || name == PENDING_NAME {
             continue;
         }
         let full = project.trash_dir.join(&name);
-        if name.starts_with(DOOMED) {
-            // left by a purge that was stopped or met a file in use; its log line is written
-            let clean = |full| scan_tree(project, full, &name, false).is_ok() && remove_any(full).is_ok();
-            if !dry && !clean(&full) {
-                out(format!("FAILED: {name}: the rest of a purged day folder could not be deleted"));
-                code = 1;
-            }
-            continue;
-        }
-        let Some(moved) = day_date(&name) else {
+        // left by a purge that was stopped or met a file in use; its log line is written
+        let doomed = doomed_day(&name, &rows);
+        let Some(moved) = day_date(doomed.as_ref().unwrap_or(&name)) else {
             out(format!("Skipped     {name}: not a day folder"));
             continue;
         };
-        if age_days(&env.now, &moved) <= days {
+        if doomed.is_none() && age_days(&env.now, &moved) <= days {
             continue;
         }
         count += 1;
@@ -1648,25 +1767,46 @@ fn cmd_purge(project: &Project, args: &Args, env: &Env) -> Result<i32, Stop> {
             code = 1;
             continue;
         }
-        let Tree { bytes, files, .. } = match scan_tree(project, &full, &name, false) {
-            Ok(tree) => tree,
+        let day = doomed.as_ref().unwrap_or(&name);
+        let mine: HashSet<String> = items
+            .iter()
+            .filter(|(r, s)| (doomed.is_some() || s.holds()) && first_name(&r.trash) == day && r.places().is_ok())
+            .map(|(r, _)| qfs::normcase(&r.trash))
+            .collect();
+        let looked = scan_tree(project, &full, &name, false).and_then(|t| Ok((t, foreign(&full, day, &mine)?)));
+        let Tree { bytes, files, .. } = match looked {
+            Ok((tree, None)) => tree,
+            Ok((_, Some(file))) => {
+                out(if mine.is_empty() {
+                    format!("Skipped     {name}: {LOG_NAME} has no item in it, not deleted")
+                } else {
+                    format!("Skipped     {name}: {name}/{file} is no item of {LOG_NAME}, not deleted")
+                });
+                continue;
+            }
             Err(why) => {
                 out(format!("REFUSED: {name}: {why}, not deleted"));
                 code = 1;
                 continue;
             }
         };
-        if files > 0 && !logged.contains(&name) {
-            out(format!("Skipped     {name}: {LOG_NAME} has no item in it, not deleted"));
-            continue;
-        }
         let what = format!("{}/{name} ({files} file(s), {})", project.trash_rel, human(bytes));
         if dry {
             out(format!("Would purge {what}"));
             continue;
         }
+        if doomed.is_some() {
+            match remove_any(&full) {
+                Ok(()) => out(format!("Purged      {what}")),
+                Err(e) => {
+                    out(format!("FAILED: {name}: {}", os_name(&e)));
+                    code = 1;
+                }
+            }
+            continue;
+        }
         let row = Row {
-            time: core::strftime(&env.now, "%Y-%m-%d %H:%M:%S"),
+            time: core::strftime(&env.now, TIME_FORM),
             action: "Purge".into(),
             trash: name.clone(),
             size: bytes.to_string(),
@@ -1677,10 +1817,11 @@ fn cmd_purge(project: &Project, args: &Args, env: &Env) -> Result<i32, Stop> {
             Some(p) => p,
             none => none.insert(Pending::new(project, &[])?),
         };
-        let gone = journal.add(&row).and_then(|()| purge_day(project, &name));
+        let gone =
+            journal.add(&row).map_err(|e| os_name(&e).to_owned()).and_then(|()| purge_day(project, env, day, &mine));
         let deleted = !core::lexists(&full);
-        if let Err(e) = &gone {
-            out(format!("FAILED: {name}: {}", os_name(e)));
+        if let Err(why) = &gone {
+            out(format!("FAILED: {name}: {why}"));
             code = 1;
         }
         if !deleted {

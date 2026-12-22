@@ -89,6 +89,8 @@ fn receipts() {
     t.set_cfg(|c| c["protected_paths"] = json(r#"["AGENTS.md", "scripts/process/"]"#));
     t.gate("BUILD").ok();
     assert_ne!(t.json(&receipt(C))["policy_sha256"], policy);
+    refused(&t, DRY, "changed since the baseline: protected_paths");
+    t.rules(C);
     safe(&t);
 }
 

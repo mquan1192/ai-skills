@@ -7,11 +7,11 @@
 //! at the frozen digest (else OUTDATED, no verdict). Mode solo: --as SOLO does every step and --to may be the sender's
 //! own role; a REVIEW verdict needs --agent 'subagent:<model>' (logged, not proven). Mode multi: SOLO is refused.
 
-use crate::board;
 use crate::cards::{self, Card, Step, Ticket};
 use crate::core::{
     self, ARROW, DASH, DOT, Name, PHASES, Project, VERDICTS, one_line, out, prop, refuse, s, short, to_name, warn,
 };
+use crate::{baseline, board};
 use qlib::err::QErr;
 use qlib::pyjson::{Value, truthy};
 use qlib::text;
@@ -28,6 +28,7 @@ pub struct Opts<'a> {
     pub note: &'a str,
     pub agent: &'a str,
     pub session: &'a str,
+    pub report: &'a str,
     pub freeze: bool,
     pub session_map: &'a str,
 }
@@ -167,7 +168,7 @@ fn send(p: &Project, r: Request, tickets: &[Ticket]) -> Result<(), QErr> {
             by: role.into(),
             state: "SENT".into(),
             note: r.note,
-            agent: String::new(),
+            ..Step::default()
         }],
         file: folder.join(format!("H-{n:02}.json")),
     };
@@ -184,7 +185,7 @@ fn send(p: &Project, r: Request, tickets: &[Ticket]) -> Result<(), QErr> {
         if to == "REVIEW" {
             out(format!(
                 "mode solo: give the frozen manifest {digest} to an independent read-only sub-agent; then ticket \
-                 accept, and ticket done --agent 'subagent:<model>' --note 'PASS ...' (or FAIL ...)."
+                 accept, and ticket done --agent 'subagent:<model>' --note 'PASS ...' --report <file> (or FAIL ...)."
             ));
         }
         return Ok(());
@@ -204,6 +205,87 @@ fn needs(name: &str, old: &str, states: &[&str], why: &str) -> Result<(), QErr> 
     if states.contains(&old) { Ok(()) } else { refuse(format!("{name} is {old}; {why}.")) }
 }
 
+/// Written by the hook `flow-agentlog`: one JSON object a line for each sub-agent that ended.
+const AGENT_RUNS: &str = ".workflow/local/agent-runs.jsonl";
+
+struct Run {
+    id: String,
+    kind: String,
+    at: String,
+}
+
+/// The newest recorded sub-agent run after the last accept of the ticket. Without the file or a fitting line: `None`;
+/// a line that cannot be read is skipped. It shows that a sub-agent ran, not that it did this review.
+fn subagent_run(p: &Project, t: &Ticket) -> Option<Run> {
+    let taken = |h: &&Step| ["ACCEPTED", "TAKEN-OVER", "TAKEOVER"].contains(&h.state.to_uppercase().as_str());
+    let since = core::parse_at(&t.history.iter().rev().find(taken)?.at)?.timestamp();
+    let log = core::read_text(&core::join(&p.root, AGENT_RUNS)).ok()?;
+    log.lines().rev().find_map(|line| {
+        let v = qlib::pyjson::loads(text::strip(line)).ok()?;
+        let get = |key: &str| one_line(&s(prop(Some(&v), key)));
+        let at = get("at");
+        let ended = qlib::time::parse_at(&at)?.timestamp();
+        let short = |t: String| text::slice(&t, 0, Some(80)).to_owned();
+        (ended >= since).then(|| Run { id: short(get("agent_id")), kind: short(get("agent_type")), at })
+    })
+}
+
+/// `--report <file>` of a PASS: `(path in the project, SHA-256)`. A relative path is read from the card folder, then from
+/// the project root. The file proves no review; it gives the approver the text that the verdict rests on.
+fn review_report(p: &Project, r: &Request, tickets: &[Ticket]) -> Result<(String, String), QErr> {
+    let given = text::strip(r.opts.report);
+    if given.is_empty() {
+        return refuse(
+            "a PASS or FIX-VERIFIED needs --report <file>: save the reviewer's answer unchanged, e.g. as \
+             receipts/review-01.md in the card folder. Nothing was written.",
+        );
+    }
+    let inside = std::path::Path::new(given).strip_prefix(&p.root).ok().map(|x| x.to_string_lossy().into_owned());
+    let slashed = inside.as_deref().unwrap_or(given).replace('\\', "/");
+    if slashed.starts_with('/') || slashed.contains(':') || slashed.split('/').any(|x| x == "..") {
+        return refuse(format!("--report '{given}' must be a file inside the project."));
+    }
+    let card = format!("{}/{}", p.rel("cards")?, r.card.name);
+    let slashed = qlib::fs::normpath(&slashed).replace('\\', "/");
+    let mut paths = vec![format!("{card}/{slashed}"), slashed];
+    if inside.is_some() {
+        paths.remove(0);
+    }
+    let Some((rel, full)) =
+        paths.into_iter().map(|x| (core::join(&p.root, &x), x)).find(|(f, _)| f.is_file()).map(|(f, x)| (x, f))
+    else {
+        return refuse(format!("--report '{given}': no such file in {card}/ or in the project."));
+    };
+    if full.ancestors().take_while(|d| *d != p.root).any(core::is_link) {
+        return refuse(format!("--report '{given}' goes through a link; name the file itself."));
+    }
+    // a file that the flow writes, or a file under review, is no answer of a reviewer
+    let low = rel.to_lowercase();
+    let own = low.strip_prefix(&format!("{}/", card.to_lowercase())).is_some_and(|x| {
+        ["card.md", "log.md"].contains(&x)
+            || ["baseline.", "handoff/", "receipts/gate.", "receipts/release."].iter().any(|s| x.starts_with(s))
+    });
+    let under =
+        |z: &cards::Zone| low == z.zone.to_lowercase() || low.starts_with(&format!("{}/", z.zone.to_lowercase()));
+    if own || cards::zone_map(p, &r.card)?.iter().any(under) {
+        return refuse(format!(
+            "--report '{given}' is a file of the card or of its zones, not the answer of a reviewer; save the answer as a \
+             file of its own."
+        ));
+    }
+    if text::strip(&core::read_text(&full)?).is_empty() {
+        return refuse(format!("--report '{given}' is empty."));
+    }
+    let sha = core::sha256_file(&full)?;
+    if let Some(t) = tickets.iter().find(|t| cards::verdict_report(t).1 == sha) {
+        return refuse(format!(
+            "--report '{given}' is already the report of {}; each review has its own answer.",
+            cards::ticket_name(t)
+        ));
+    }
+    Ok((rel, sha))
+}
+
 fn change(p: &Project, r: Request, tickets: &[Ticket], action: &str) -> Result<(), QErr> {
     let (role, card_name) = (r.role, &r.card.name);
     let Some(o) = cards::open_ticket(tickets) else {
@@ -219,6 +301,8 @@ fn change(p: &Project, r: Request, tickets: &[Ticket], action: &str) -> Result<(
     }
     let frozen = short(&o.manifest_digest);
     let (mut closed, mut verdict_by) = (String::new(), "");
+    let mut report = (String::new(), String::new());
+    let mut run = None;
     let new = match action {
         "accept" => {
             needs(&name, &old, &["SENT", "ON-HOLD", "TAKEN-OVER"], "accept needs SENT, ON-HOLD or TAKEN-OVER")?;
@@ -267,6 +351,13 @@ fn change(p: &Project, r: Request, tickets: &[Ticket], action: &str) -> Result<(
                          does not review it. Without a review: the approver's Decisions line '... -> waives review'.",
                     );
                 }
+                // release takes PASS and FIX-VERIFIED alike, so both need the report that they rest on
+                if to_name(Name::Verdict, &first_word(&r.note)) != "FAIL" {
+                    report = review_report(p, &r, tickets)?;
+                }
+                if core::is_subagent(&r.agent) {
+                    run = subagent_run(p, o);
+                }
                 verdict_by = &r.agent;
             }
             "DONE"
@@ -314,6 +405,10 @@ fn change(p: &Project, r: Request, tickets: &[Ticket], action: &str) -> Result<(
         state: new.into(),
         note,
         agent: r.agent.clone(),
+        report: report.0,
+        report_sha256: report.1,
+        run_id: run.as_ref().map_or_else(String::new, |r: &Run| r.id.clone()),
+        run_type: run.as_ref().map_or_else(String::new, |r| r.kind.clone()),
     });
     t.state = new.into();
     cards::save_ticket(&t, false)?;
@@ -321,6 +416,15 @@ fn change(p: &Project, r: Request, tickets: &[Ticket], action: &str) -> Result<(
     out(format!("OK: {name} {old} {ARROW} {new} ({role}){more}."));
     if !verdict_by.is_empty() {
         out(format!("review verdict by {verdict_by} (logged, not proven: a script cannot prove who reviewed)."));
+        if core::is_subagent(verdict_by) {
+            out(match &run {
+                Some(r) => format!("machine record: a sub-agent ({}) ended at {} after the accept.", r.kind, r.at),
+                None => format!(
+                    "no machine record of a sub-agent run since the accept in {AGENT_RUNS} (the hook is not installed, or \
+                     no sub-agent ran)."
+                ),
+            });
+        }
     }
     let (log, at) = (cards::log_file(&r.card), core::short_time(&r.when));
     if !closed.is_empty() {
@@ -378,10 +482,13 @@ pub fn checkpoint(p: &Project, card_name: &str, as_: &str, texts: [&str; 4]) -> 
 
 /// Prints the manifest (added / changed / removed vs baseline.manifest) and its digest; --baseline writes
 /// baseline.manifest from the live targets (write-once; the turn holder at BUILD start, or SOLO).
-pub fn manifest(p: &Project, card_name: &str, baseline: bool, as_: &str) -> Result<i32, QErr> {
+pub fn manifest(p: &Project, card_name: &str, baseline: bool, keep_copy: bool, as_: &str) -> Result<i32, QErr> {
+    if keep_copy && !baseline {
+        return refuse("--keep-copy goes with --baseline: the copy is made at the start of the change.");
+    }
     let c = cards::get_card(p, card_name)?;
     if baseline {
-        return write_baseline(p, &c, as_);
+        return write_baseline(p, &c, keep_copy, as_);
     }
     let m = cards::get_manifest(p, &c)?;
     m.lines.iter().for_each(out);
@@ -404,7 +511,7 @@ pub fn manifest(p: &Project, card_name: &str, baseline: bool, as_: &str) -> Resu
     Ok(0)
 }
 
-fn write_baseline(p: &Project, c: &Card, as_: &str) -> Result<i32, QErr> {
+fn write_baseline(p: &Project, c: &Card, keep_copy: bool, as_: &str) -> Result<i32, QErr> {
     let role = p.assert_role(as_, "--as")?;
     let tickets = cards::get_tickets(c)?;
     let open = cards::open_ticket(&tickets);
@@ -427,8 +534,26 @@ fn write_baseline(p: &Project, c: &Card, as_: &str) -> Result<i32, QErr> {
     let live = cards::target_entries(p, &map)?;
     let sorted = core::path_list_compare([], cards::pairs(&live));
     let lines = cards::manifest_lines(sorted.iter().map(|c| (c.path.as_str(), c.hash.as_str())));
+    let copied = if keep_copy { Some(baseline::keep_copy(c, &live)?) } else { None };
+    let dirty = baseline::dirty(p, &map);
+    baseline::write_rules(p, c, &dirty)?;
     core::write_text(&f, &cards::manifest_text(&lines), true)?;
     let targets: Vec<&str> = map.iter().map(|m| m.target.as_str()).collect();
     out(format!("OK: baseline.manifest written ({} live target file(s): {}).", lines.len(), targets.join(", ")));
+    if let Some(n) = copied {
+        let folder = format!("{}/{}/{}", p.rel("cards")?, c.name, baseline::COPY_DIR);
+        out(format!(
+            "copy: {n} file(s) in {folder}/ - copy a file back from there to undo a change; remove the folder by hand."
+        ));
+    }
+    if !dirty.is_empty() {
+        let more = if dirty.len() > 5 { ", ..." } else { "" };
+        warn(format!(
+            "git shows {} changed file(s) in the zones already ({}{more}) - a change made before the baseline is not in \
+             the manifest, so gate and review do not see it.",
+            dirty.len(),
+            dirty.iter().take(5).map(String::as_str).collect::<Vec<_>>().join(", ")
+        ));
+    }
     Ok(0)
 }

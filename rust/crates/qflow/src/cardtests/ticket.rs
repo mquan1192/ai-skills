@@ -220,7 +220,7 @@ fn readable_names() {
     tk("done @ --as BUILD --note fixed", &[]).ok();
     tk("send @ --as BUILD --to REVIEW --phase VERIFY-FIX", &[]).ok();
     tk("accept @ --as REVIEW", &[]).ok();
-    tk("done @ --as REVIEW --note", &["FIX-VERIFIED all closed"]).ok();
+    tk("done @ --as REVIEW --report receipts/review-01.md --note", &["FIX-VERIFIED all closed"]).ok();
     assert_eq!(last(&t.json(&handoff(card, 4)), "note"), "FIX-VERIFIED all closed");
     let text = t.read(&handoff(card, 4));
     assert!(["\"NG", "\"FIXES_VERIFIED", "\"STALE"].iter().all(|old| !text.contains(old)), "{text}");

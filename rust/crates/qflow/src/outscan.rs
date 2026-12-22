@@ -151,7 +151,11 @@ pub fn load_words(project: &Project) -> Result<(Vec<Word>, String), QErr> {
             ));
         }
     };
-    let words = core::decode_text(&data)
+    let (list, known) = core::decode_foreign(&data);
+    if !known {
+        return usage(format!("word file '{value}' has a text encoding that is not known; save it as UTF-8."));
+    }
+    let words = list
         .split('\n')
         .map(text::strip)
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
@@ -277,7 +281,11 @@ impl Scan {
             return self.skip(shown, "binary file (NUL byte)");
         }
         self.files += 1;
-        self.scan_text(shown, &core::decode_text(&data));
+        let (t, known) = core::decode_foreign(&data);
+        if !known {
+            self.skip(shown, "text encoding not known: only its ASCII characters were checked; save it as UTF-8");
+        }
+        self.scan_text(shown, &t);
     }
 }
 

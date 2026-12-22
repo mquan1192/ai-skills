@@ -430,26 +430,31 @@ pub fn covering_entry<'a>(path: &str, entries: &'a [String]) -> Option<&'a Strin
 }
 
 /// `- <name> <dd/MM HH:mm>: "<sentence>" -> `, then `rest`.
-fn approver_line(p: &Project, rest: &str) -> Result<Re, QErr> {
+fn approver_line(approver: &str, rest: &str) -> Result<Re, QErr> {
     let head = concat!(r"\s+\d{2}/\d{2}\s+\d{2}:\d{2}:\s+", "[\"\u{201c}][^\"\u{201c}\u{201d}]{3,}[\"\u{201d}]");
     // T-2: one line of a section, no newline
-    Re::new(&format!("^\\s*(?:-\\s+)?{}{head}\\s+(?:->|\u{2192})\\s+{rest}\\s*$", re::escape(&p.approver()?)), 0)
+    Re::new(&format!("^\\s*(?:-\\s+)?{}{head}\\s+(?:->|\u{2192})\\s+{rest}\\s*$", re::escape(approver)), 0)
 }
 
 /// The approver's typed approval has ONE fixed form in Decisions (strict, whole line; `<name>` = config approver):
 /// `- <name> <dd/MM HH:mm>: "<the approver's sentence, 3+ chars>" -> approves <path>[, <path>...]`, with the arrow
 /// `->` or U+2192 and the quotes `""` or U+201C / U+201D. `<path>` must equal the entry (case, `\` or `/` ignored).
 pub fn has_approval(p: &Project, entry: &str, decisions: &[String]) -> Result<bool, QErr> {
+    has_approval_by(&p.approver()?, entry, decisions)
+}
+
+/// `has_approval` with the name of the approver given.
+pub fn has_approval_by(approver: &str, entry: &str, decisions: &[String]) -> Result<bool, QErr> {
     let name = |t: &str| text::strip(t).replace('\\', "/").to_lowercase();
     let n = name(entry);
-    let rx = approver_line(p, r"approves\s+(.+?)")?;
+    let rx = approver_line(approver, r"approves\s+(.+?)")?;
     Ok(decisions.iter().filter_map(|l| rx.match_start(l)).any(|m| m.group_str(1).split(',').any(|x| name(x) == n)))
 }
 
 /// `- <name> <dd/MM HH:mm>: "<sentence>" -> waives review` (same quote / arrow rules). Only the form is checked here;
 /// release_check decides whether the card may use it.
 pub fn has_waiver(p: &Project, decisions: &[String]) -> Result<bool, QErr> {
-    let rx = approver_line(p, r"waives\s+review")?;
+    let rx = approver_line(&p.approver()?, r"waives\s+review")?;
     Ok(decisions.iter().any(|l| rx.match_start(l).is_some()))
 }
 
@@ -462,7 +467,8 @@ pub fn waived_note(t: &Ticket) -> bool {
 
 const TICKET_FIELDS: &[&str] = &["card", "n", "from", "to", "phase", "manifest_digest", "state", "agent", "history"];
 
-/// One history entry; `agent` = who did this step (accept / done … --agent), '' when not given.
+/// One history entry; `agent` = who did this step (accept / done … --agent), '' when not given. `report` = the review
+/// report of a PASS and its SHA-256, '' when there is none (also in every ticket made before 4.0).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Step {
     pub at: String,
@@ -470,6 +476,11 @@ pub struct Step {
     pub state: String,
     pub note: String,
     pub agent: String,
+    pub report: String,
+    pub report_sha256: String,
+    /// The sub-agent run that a hook recorded between accept and done; '' when there is no record.
+    pub run_id: String,
+    pub run_type: String,
 }
 
 /// One ticket `<cards>/<card>/handoff/H-NN.json`.
@@ -507,6 +518,10 @@ pub fn to_ticket(d: &Value, file: &Path) -> Result<Ticket, QErr> {
             state: get("state"),
             note: get("note"),
             agent: get("agent"),
+            report: get("report"),
+            report_sha256: get("report_sha256"),
+            run_id: get("run_id"),
+            run_type: get("run_type"),
         });
     }
     let t = Ticket {
@@ -555,8 +570,15 @@ impl Ticket {
             let mut e = obj! {
                 "at" => h.at.as_str(), "by" => h.by.as_str(), "state" => h.state.as_str(), "note" => h.note.as_str()
             };
-            if let (false, Some(m)) = (h.agent.is_empty(), e.as_object_mut()) {
-                m.insert("agent".into(), text(&h.agent));
+            let more = [
+                ("agent", &h.agent),
+                ("report", &h.report),
+                ("report_sha256", &h.report_sha256),
+                ("run_id", &h.run_id),
+                ("run_type", &h.run_type),
+            ];
+            if let Some(m) = e.as_object_mut() {
+                m.extend(more.into_iter().filter(|(_, v)| !v.is_empty()).map(|(k, v)| (k.to_owned(), text(v))));
             }
             e
         };
@@ -659,6 +681,11 @@ pub fn verdict(t: &Ticket) -> String {
 /// The --agent recorded with the verdict (the last DONE entry); '' when none.
 pub fn verdict_agent(t: &Ticket) -> &str {
     done_entry(t).map_or("", |h| h.agent.as_str())
+}
+
+/// The review report of the verdict as the ticket names it: `(path, SHA-256)`, '' when there is none.
+pub fn verdict_report(t: &Ticket) -> (&str, &str) {
+    done_entry(t).map_or(("", ""), |h| (h.report.as_str(), h.report_sha256.as_str()))
 }
 
 pub fn independent_review(t: &Ticket) -> bool {

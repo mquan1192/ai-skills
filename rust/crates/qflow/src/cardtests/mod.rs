@@ -7,6 +7,7 @@ mod cli;
 mod config;
 mod daily;
 mod declared;
+mod evidence;
 mod gate;
 mod intake;
 mod manifest;
