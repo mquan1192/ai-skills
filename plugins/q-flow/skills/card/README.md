@@ -102,7 +102,7 @@ review thành `OUTDATED`. Một `FAIL` được một vòng sửa; sau hai vòng
   `password=` / `token=` ... có giá trị, mã phiên. Ghi chú vé và log cũng bị chặn nếu giống bí mật.
 - **Biên nhận hết hạn (`OUTDATED`)** khi: digest khác manifest hiện tại; danh sách `gate.tests` đổi sau gate
   (`tests_sha256`); luật phát hành trong cấu hình đổi sau gate (`policy_sha256`: `mode`, `approver`, `solo`, `zones`,
-  `gate.hosts`, `protected_paths`, `release`, `team.shared_paths`, `team.shared_paths_except`).
+  `gate.hosts`, `protected_paths`, `release`, `shared_paths`, `shared_paths_except`).
 - **`release --if-safe` từ chối** (không ghi gì, mã 1) nếu thiếu một trong các điều kiện: gate PASS ở digest hiện tại;
   review PASS hoặc FIX-VERIFIED ở digest hiện tại, ghi bằng `subagent:<model>` (hoặc dòng `-> waives review` của người
   duyệt); không còn vé mở; đích thật không đổi từ baseline (vùng `task-folder`); mọi đường dẫn bảo vệ bị đổi có trong
@@ -132,7 +132,7 @@ thêm `--apply`. Chọn một trong hai cách: bật plugin rồi cài thêm `--
 
 | Tùy chọn của `install.py` | Tác dụng |
 |---|---|
-| `--mode solo\|team` | Chế độ; `team` thêm khóa `team.*` và (khi `--folder`) skill `flow-team`, `flow-lead` |
+| `--mode solo\|multi` | Chế độ; `multi` cho nhiều phiên (skill `tasks`); tên cũ `team` vẫn nhận và được đổi thành `multi` |
 | `--language auto\|vi\|en\|ja` | Ngôn ngữ của dòng nhắc |
 | `--init-data` | Tạo khuôn card; không bao giờ ghi đè file có sẵn |
 | `--turnlog` | Hook ghi giờ từng lượt (tùy chọn) |
@@ -160,11 +160,11 @@ chạy `setup\install.py` của gói bằng Python đi kèm, thêm `--folder` v�
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử
 
-**Cấu hình** `.workflow/workflow.config.json` (schema 2; mẫu `config/workflow.config.example.json`):
+**Cấu hình** `.workflow/workflow.config.json` (schema 3; mẫu `config/workflow.config.example.json`):
 
 | Khóa | Mặc định | Ý nghĩa |
 |---|---|---|
-| `mode` | `solo` | `solo` hoặc `team` |
+| `mode` | `solo` | `solo` hoặc `multi` (tên cũ `team`) |
 | `approver` | `owner` | Tên trong dòng duyệt |
 | `paths.*` | `docs/cards`, `docs/process`, `.workflow/scripts`, `.workflow/log`, `.workflow/trash` ... | Nơi đặt card, tài liệu, script, nhật ký, thùng rác |
 | `zones.mode`, `zones.ignore` | `in-place`; `.git`, `node_modules`, `__pycache__`, `.pytest_cache` | Kiểu vùng; thư mục bỏ qua |
@@ -180,7 +180,7 @@ cache_read_input_tokens + cache_creation_input_tokens` của lượt trả lời
 
 **Giới hạn đã biết** (README của gói): mới thử trên Windows, chưa thử macOS và Linux; script in thông báo bằng EN; review solo
 dựa vào sub-agent của Claude Code, không thay được người kiểm với thay đổi nhạy cảm; gói không kèm chính sách AI của tổ
-chức (`team.policy_file` trỏ tới file chính sách của dự án).
+chức (`policy_file` trỏ tới file chính sách của dự án).
 
 **Xử lý sự cố**
 

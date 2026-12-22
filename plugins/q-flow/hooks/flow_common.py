@@ -90,6 +90,14 @@ def read_stdin():
         return {}
 
 
+MULTI_MODES = ("multi", "team")             # schema 3 value, then the schema 1 / 2 value (read-back: drop at the next MAJOR)
+
+
+def is_multi(cfg):
+    """True for a project with several sessions: mode multi (schema 3) or the old value team (schema 1 / 2)."""
+    return isinstance(cfg, dict) and cfg.get("mode") in MULTI_MODES
+
+
 def load(root):
     """Merged flow configuration (dict) or None when the project has no .workflow/workflow.config.json.
     Common keys (mode, language, approver) come from the file, then .qkit.json, then the defaults."""
@@ -99,7 +107,7 @@ def load(root):
     values = dict(cfg.values)
     if cfg.sources.get("mode") == "default" and str(values.get("schema")) == "1":
         # a schema 1 file (version 1 layout) without mode was a team project: the scripts read it the same way
-        values["mode"] = "team"
+        values["mode"] = "multi"
     for key, default in DEFAULTS.items():
         user = values.get(key)
         merged = dict(default)

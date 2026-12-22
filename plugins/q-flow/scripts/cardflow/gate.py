@@ -167,7 +167,8 @@ def policy(p):
     hosts = core.prop(p.get("gate"), "hosts")
     # 2.0 compatibility of the hash: a missing gate.hosts was hashed as [""] (one empty value), an empty list as []
     return {
-        "mode": p.mode(), "approver": appr,
+        # the hash keeps the 3.1.0 value team for mode multi: a gate receipt made before the upgrade stays valid
+        "mode": "team" if p.mode() == "multi" else p.mode(), "approver": appr,
         "solo": core.plain(core.prop(p.cfg, "solo")), "zones": core.plain(core.prop(p.cfg, "zones")),
         "gate_hosts": [s(h) for h in (hosts if isinstance(hosts, list) else [hosts])],
         "protected_paths": p.cfg_list("protected_paths"), "release": core.plain(core.prop(p.cfg, "release")),

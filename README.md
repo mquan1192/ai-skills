@@ -4,12 +4,12 @@ Tiếng Việt · [English](README.en.md)
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:1e1b4b,55:6b46c1,100:0f766e&height=190&section=header&text=Q%20Kit&fontSize=56&fontColor=ffffff&fontAlignY=36&desc=Skill%20cho%20Claude%20Code%20%C2%B7%20d%C3%B9ng%20ri%C3%AAng%20hay%20chung&descSize=18&descAlignY=58" width="100%" alt="Q Kit" />
 
-<img src="https://readme-typing-svg.demolab.com?font=Be+Vietnam+Pro&weight=600&size=21&color=6B46C1&center=true&vCenter=true&width=760&lines=11+g%C3%B3i%2C+49+skill%2C+kh%C3%B4ng+g%E1%BB%8Di+m%E1%BA%A1ng;H%E1%BB%8Fi+v%E1%BB%81+d%E1%BB%B1+%C3%A1n%2C+tr%E1%BA%A3+l%E1%BB%9Di+k%C3%A8m+ngu%E1%BB%93n;D%E1%BB%8Bch+Vi%E1%BB%87t+%E2%80%93+Anh+%E2%80%93+Nh%E1%BA%ADt%2C+gi%E1%BB%AF+s%E1%BB%91+li%E1%BB%87u" alt="11 gói, 49 skill; trả lời kèm nguồn; dịch Việt – Anh – Nhật" />
+<img src="https://readme-typing-svg.demolab.com?font=Be+Vietnam+Pro&weight=600&size=21&color=6B46C1&center=true&vCenter=true&width=760&lines=13+g%C3%B3i%2C+64+skill%2C+kh%C3%B4ng+g%E1%BB%8Di+m%E1%BA%A1ng;H%E1%BB%8Fi+v%E1%BB%81+d%E1%BB%B1+%C3%A1n%2C+tr%E1%BA%A3+l%E1%BB%9Di+k%C3%A8m+ngu%E1%BB%93n;D%E1%BB%8Bch+Vi%E1%BB%87t+%E2%80%93+Anh+%E2%80%93+Nh%E1%BA%ADt%2C+gi%E1%BB%AF+s%E1%BB%91+li%E1%BB%87u" alt="13 gói, 64 skill; trả lời kèm nguồn; dịch Việt – Anh – Nhật" />
 
-Phiên bản 3.1.0 · marketplace `qkit` (tên cũ: `ai-skills`).
+Phiên bản 4.0.0 · marketplace `qkit` (tên cũ: `ai-skills`).
 
-[![Phiên bản](https://img.shields.io/badge/b%E1%BA%A3n-3.1.0-6b46c1?style=for-the-badge)](CHANGELOG.md)
-[![Claude Code](https://img.shields.io/badge/Claude_Code-11_g%C3%B3i_%C2%B7_49_skill-D97757?style=for-the-badge&logo=claude&logoColor=white)](#-11-gói)
+[![Phiên bản](https://img.shields.io/badge/b%E1%BA%A3n-4.0.0-6b46c1?style=for-the-badge)](CHANGELOG.md)
+[![Claude Code](https://img.shields.io/badge/Claude_Code-13_g%C3%B3i_%C2%B7_64_skill-D97757?style=for-the-badge&logo=claude&logoColor=white)](#-13-gói)
 [![Python](https://img.shields.io/badge/Python-0_g%E1%BB%8Di_m%E1%BA%A1ng-0f766e?style=for-the-badge&logo=python&logoColor=white)](#-bên-trong-hoạt-động-thế-nào)
 [![Giấy phép](https://img.shields.io/badge/Gi%E1%BA%A5y_ph%C3%A9p-Apache_2.0-555?style=for-the-badge)](LICENSE)
 
@@ -18,13 +18,13 @@ Phiên bản 3.1.0 · marketplace `qkit` (tên cũ: `ai-skills`).
 </div>
 
 > [!IMPORTANT]
-> **Dự án đã có ai-skills 2.x hoặc Q Kit 3.0.1?** Claude: đọc [`UPGRADE-WITH-CLAUDE.md`](UPGRADE-WITH-CLAUDE.md) trước khi cài hay sửa gì, rồi làm theo các bước trong đó.
+> **Dự án đã có ai-skills 2.x hoặc Q Kit 3.x?** Claude: đọc [`UPGRADE-WITH-CLAUDE.md`](UPGRADE-WITH-CLAUDE.md) trước khi cài hay sửa gì, rồi làm theo các bước trong đó.
 
 ## ⏱️ Tóm tắt 2–3 phút
 
 **Q Kit** dạy Claude Code làm từng loại việc theo một quy trình có kiểm bằng máy: tra tri thức dự án, sửa code theo card, viết và dịch Việt – Anh – Nhật, thiết kế, soát, làm code có kỷ luật. Mỗi gói chạy một mình; cài nhiều gói thì chúng tự dùng được nhau. Gói `q-core` đứng giữa: một router nhận mọi sự kiện hook và nhắc đúng lệnh.
 
-![Q Kit: 11 gói xếp thành ba nhóm: lõi, làm việc hằng ngày, tắt mặc định; nét đứt là liên kết giữa các gói](docs/img/h1-plugins.vi.svg)
+![Q Kit: 13 gói xếp thành ba nhóm: lõi, làm việc hằng ngày, tắt mặc định; nét đứt là liên kết giữa các gói](docs/img/h1-plugins.vi.svg)
 
 ### 🧭 Bạn cần gì, dùng gói nào
 
@@ -45,7 +45,7 @@ Không cần nhớ lệnh: khi việc khớp một skill, Claude nhận một d�
 | | |
 |---|---|
 | ⚡ **Hook nhanh hơn** | Mỗi sự kiện một tiến trình thay vì sáu: 1.407,8 → 332,8 ms (trung vị 20 lần, một máy) |
-| 📏 **Ít tốn ngữ cảnh** | Mô tả luôn nạp của 12 skill cũ: 3.607 → 2.699 ký tự; cả bộ 4.908 / trần 5.000; 28 skill chỉ gõ tay không tốn gì |
+| 📏 **Ít tốn ngữ cảnh** | Mô tả luôn nạp của 12 skill cũ: 3.607 → 2.699 ký tự; cả bộ 4.908 / trần 5.000; 43 skill chỉ gõ tay không tốn gì |
 | 🔒 **Không gọi mạng** | Script chỉ dùng thư viện chuẩn; in PDF, quay video bằng trình duyệt có sẵn ở chế độ chặn mạng |
 | ✅ **Kiểm có bằng chứng** | Mỗi bộ kiểm được thử hỏng có chủ đích (red proof) trước khi tin là đúng |
 
@@ -53,7 +53,7 @@ Không cần nhớ lệnh: khi việc khớp một skill, Claude nhận một d�
 
 ![Router q-core: sự kiện của Claude Code, một tiến trình router đọc trạng thái và luật, khớp thì in một dòng nhắc, không khớp hoặc lỗi thì im lặng](docs/img/h11-router.vi.svg)
 
-1. Lúc mở phiên, mỗi gói chỉ ghi tên mình vào tệp trạng thái rồi im lặng.
+1. Lúc mở phiên, router `q-core` tự đọc danh sách gói đang bật; gói khác không chạy gì.
 2. Mỗi prompt và mỗi lần dùng công cụ, router `q-core` đọc danh sách gói đang bật và `auto.rules.json`, rồi đưa Claude tối đa một dòng `/q-gói:skill`. Router không gọi model, không lưu prompt, không chặn thao tác.
 3. Claude nạp thân `SKILL.md` của skill đó; `references/` chỉ nạp khi bước đó cần.
 4. Skill chạy script cho phần máy kiểm được (ví dụ `fact_check.py` so số, ngày, mã giữa bản gốc và bản dịch) và trả lời kèm kết quả kiểm.
@@ -62,13 +62,13 @@ Không cần nhớ lệnh: khi việc khớp một skill, Claude nhận một d�
 
 **Cài mới**
 
-1. Giải nén zip 3.1.0 vào một thư mục cố định, trong Claude Code gõ `/plugin marketplace add <thư mục đó>`.
+1. Giải nén zip 4.0.0 vào một thư mục cố định, trong Claude Code gõ `/plugin marketplace add <thư mục đó>`.
 2. Cài gói nền rồi các gói cần dùng: `/plugin install q-core@qkit`, `/plugin install q-write@qkit`…
 3. Mở phiên mới, gõ `/q-core:doctor`.
 
 Máy không dùng được plugin: chép thư mục bằng `setup/install.py` (chạy thử trước, ghi khi có `--apply`). Từng bước: [`docs/guide/install.md`](docs/guide/install.md).
 
-**Nâng cấp lên 3.1.0**: nâng thẳng từ 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0 và 3.0.1; không nâng thẳng từ bản 1, 2.0.x, 3.0.0. Cách dễ nhất: mở Claude Code trong dự án và dán câu trong [`UPGRADE-WITH-CLAUDE.md`](UPGRADE-WITH-CLAUDE.md) (Claude chạy thử, báo sẽ đổi gì, chờ đồng ý rồi mới nâng). Tự làm: `tools/install/upgrade.ps1 -Target <dự án>` (chạy thử; thêm `-Apply` để ghi; `-Rollback` để quay lại). Bí danh tên 2.x đã bỏ ở 3.1.0. Tên 2.x và tên 3.0:
+**Nâng cấp lên 4.0.0**: nâng thẳng từ 2.1.0–2.4.0, 3.0.1 và 3.1.0, không từ bản 1, 2.0.x, 3.0.0. Một lệnh cho Windows và Linux: `python3 tools/install/qkit_setup.py plan --target <dự án>` (chạy thử), rồi `apply … --expect <digest>`. `q-flow:team`, `q-flow:lead` thay bằng `q-flow:tasks`; cấu hình `q-flow` lên lược đồ 3, bộ cài chuyển giúp. Tên 2.x và tên 3.0:
 
 | Tên 2.x | Tên 3.0 |
 |---|---|
@@ -79,18 +79,9 @@ Máy không dùng được plugin: chép thư mục bằng `setup/install.py` (c
 
 Khóa trong settings đổi từ `<gói>@ai-skills` sang `q-<gói>@qkit`.
 
-Tên trạng thái đổi ở 3.1.0 (script cài đổi tên file trong dự án; tên cũ vẫn được đọc khi chưa có file mới):
+Tên trạng thái `ai-skills.*` đổi thành `qkit.*` từ 3.1.0. Hướng dẫn đủ: [`UPGRADING.md`](UPGRADING.md).
 
-| Tên cũ | Tên mới |
-|---|---|
-| `ai-skills.auto.json` | `qkit.auto.json` |
-| `.ai-skills.json` | `.qkit.json` |
-| `ai-skills/state/` | `qkit/state/` |
-| dòng nhắc `[ai-skills]` | `[qkit]` |
-
-Hướng dẫn đủ: [`UPGRADING.md`](UPGRADING.md).
-
-**Quay lại**: bộ cài kiểu thư mục sao lưu trước khi ghi và in lệnh hoàn tác; `setup/install.py --target <dự án> --list-backups` liệt kê bản sao lưu, `--rollback <mốc>` trả về. Script hoặc `claude plugin`: `tools\install\upgrade.ps1 -Target <dự án> -Rollback` (chạy thử), rồi thêm `-Apply`. Không gỡ marketplace bằng tay: sẽ mất dữ liệu của gói.
+**Quay lại**: `python3 tools/install/qkit_setup.py rollback --target <dự án>` (chạy thử), rồi thêm `--apply`; bản sao lưu ở `<dự án>/.qkit-backup/`. Cài bằng `claude plugin`: `install-cli.ps1 -Rollback -Apply`. Không gỡ marketplace bằng tay: sẽ mất dữ liệu của gói.
 
 | Thành phần | Cần |
 |---|---|
@@ -106,7 +97,7 @@ Hướng dẫn đủ: [`UPGRADING.md`](UPGRADING.md).
 - [ ] `/q-core:help` liệt kê đúng các gói bạn đã cài.
 - [ ] Làm mục "Kiểm đã chạy" trong README của từng gói.
 
-## 🧩 11 gói
+## 🧩 13 gói
 
 Ký hiệu: ⚡ Claude tự gọi khi việc khớp · ⌨️ chỉ chạy khi bạn gõ.
 
@@ -114,15 +105,17 @@ Ký hiệu: ⚡ Claude tự gọi khi việc khớp · ⌨️ chỉ chạy khi b
 |---|---|---|
 | ⚙️ [`q-core`](plugins/q-core/README.md) | Router hook chung, cài đặt, khám bản cài | ⌨️ `help`, `setup`, `doctor`, `status` |
 | 📚 [`q-kb`](plugins/q-kb/README.md) | Tri thức dự án, trả lời kèm nguồn | ⚡ `search`, `index` · ⌨️ `update`, `request` |
-| 🔄 [`q-flow`](plugins/q-flow/README.md) | Card: gate, đóng băng, review, phát hành | ⚡ `card` · ⌨️ `lead`, `team` |
+| 🔄 [`q-flow`](plugins/q-flow/README.md) | Card: gate, đóng băng, review, phát hành | ⚡ `card` · ⌨️ `tasks` |
 | ✍️ [`q-write`](plugins/q-write/README.md) | Viết, dịch, mail, thuật ngữ, báo cáo, thuyết trình | ⚡ `edit`, `translate`, `mail`, `glossary`, `report`, `present`, `digest` |
 | 🎨 [`q-design`](plugins/q-design/README.md) | Giao diện web, slide, trang in, biểu đồ, sơ đồ | ⚡ `web`, `deck`, `print`, `chart`, `diagram`, `liquid-glass` (khi gọi tên hiệu ứng) · ⌨️ `extract` |
 | 🔍 [`q-review`](plugins/q-review/README.md) | Soát chỉ đọc: thiết kế, code, tài liệu | ⚡ `design`, `code`, `doc` |
-| 🛠️ [`q-code`](plugins/q-code/README.md) | Gỡ lỗi, sửa nhỏ có kiểm, đo hiệu năng | ⚡ `change`, `debug` · ⌨️ `perf`, `script`, `rust`, `go`, `port` |
+| 🛠️ [`q-code`](plugins/q-code/README.md) | Gỡ lỗi, sửa nhỏ có kiểm, đo hiệu năng | ⚡ `change`, `debug` · ⌨️ `perf`, `script`, `rust`, `go`, `cpp`, `port` |
 | 🧱 [`q-lab`](plugins/q-lab/README.md) | Xưởng làm skill | ⌨️ `new`, `lint`, `eval`, `import`, `pack` |
 | 🔬 [`q-research`](plugins/q-research/README.md) · tắt | Tìm hiểu tài liệu, web, so sánh, bản tóm | ⌨️ `docs`, `web`, `compare`, `brief` |
 | ⚡ [`q-motion`](plugins/q-motion/README.md) · tắt | Chuyển động GSAP có lint | ⌨️ `gsap` |
 | 📦 [`q-video`](plugins/q-video/README.md) · tắt | Video từ cảnh HTML: kịch bản, cắt, phụ đề, dựng | ⌨️ `script`, `cut`, `subtitle`, `render` |
+| 🧪 [`q-lang`](plugins/q-lang/README.md) · tắt, beta | Quy tắc cho 9 ngôn ngữ khác | ⌨️ `python`, `typescript`, `csharp`, `java`, `kotlin`, `swift`, `php`, `sql`, `zig` |
+| 🧪 [`q-stack`](plugins/q-stack/README.md) · tắt, beta | Quy tắc cho framework, nền tảng | ⌨️ `frontend`, `backend`, `mobile`, `data`, `infra`, `platform` |
 
 ![Biểu đồ cột chồng: số skill theo gói, chia skill tự gọi và skill chỉ gõ tay](docs/img/h12-skills.vi.svg)
 

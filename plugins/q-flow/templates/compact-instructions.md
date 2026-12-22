@@ -1,7 +1,7 @@
 # Compact instructions (flow plugin)
 
-`setup/install.py --with-compact` adds ONE of the two parts below to the flow block of `CLAUDE.md` (solo or team, by
-the project's mode). `--no-compact` takes it out again; the rest of `CLAUDE.md` is never touched. Claude Code reads a
+`setup/install.py --with-compact` adds ONE of the two parts below to the flow block of `CLAUDE.md` (solo or multi, by
+the project's mode; the multi part keeps its old marker `team`). `--no-compact` takes it out again; the rest of `CLAUDE.md` is never touched. Claude Code reads a
 section named "Compact instructions" in `CLAUDE.md` when it summarises a session (`/compact` or the automatic compact).
 Edit the text here (in the installed plugin copy) before installing.
 
@@ -21,10 +21,10 @@ Drop: file contents already saved, long tool output, finished side questions.
 ## Compact instructions
 
 When you summarise this session, keep:
-- the task or card, the part (PART-NN), this session's role and its write zone;
-- open work: what is half done, the last check run and its result, who is waited for;
-- decisions still waiting for the lead or the approver, with their exact wording and codes;
-- result files with their version or digest; the open ticket and its state;
-- the next step, in one line, and the queue note `QUEUE_<ROLE>.md` if one was written.
+- the task ID this session holds (`.workflow/tasks/<ID>/`), its part (PART-NN), its write set and its claim token;
+- open work: what is half done, the last `task note`, the last check run and its result, who is waited for;
+- decisions still waiting for the approver or the coordinating session, with their exact wording and codes;
+- result files with their version or digest; the open card ticket and its state;
+- the next step, in one line. After the compact run `task list` and read the task's notes first.
 Drop: file contents already saved, long tool output, finished side questions, other sessions' messages already handled.
 <!-- /team -->

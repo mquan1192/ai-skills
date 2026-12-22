@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # 📚 q-kb: tri thức dự án thành trang có nguồn, tra nhanh, ghi có kiểm
 
-Phiên bản 3.1.0 · Apache License 2.0 · Một trong các gói độc lập của repo này. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Chi tiết kỹ thuật: [docs/details.md](docs/details.md).
+Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập của repo này. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Chi tiết kỹ thuật: [docs/details.md](docs/details.md).
 
 > Đổi tên ở 3.0.0: `kb` → `q-kb`, `/kb:<skill>` → `/q-kb:<skill>`; bí danh tên cũ đã bỏ ở 3.1.0.
 

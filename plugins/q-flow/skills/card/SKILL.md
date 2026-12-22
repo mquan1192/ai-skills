@@ -62,7 +62,7 @@ and production writes are out of scope.
 |---|---|
 | Versioning without git, manifest, digest, boundaries, receipts | `references/card-flow.md` |
 | Solo details: script flags, zones, `gate.tests`, review prompt | `references/solo.md` |
-| `mode` is `team` (roles, tickets between sessions) | skill `team`, `references/team-card.md` |
+| `mode` is `multi` (several sessions, tickets between them) | skill `tasks`, `references/team-card.md` |
 
 ## Constraints
 

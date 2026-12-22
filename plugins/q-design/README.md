@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # 🎨 q-design: giao diện web, báo cáo in, slide, biểu đồ và sơ đồ, theo một quy trình rõ ràng
 
-Phiên bản 3.1.0 · Apache License 2.0 · Một trong các gói độc lập của Q Kit; chạy riêng, không gọi mã gói khác. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập của Q Kit; chạy riêng, không gọi mã gói khác. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 

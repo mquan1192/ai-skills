@@ -94,7 +94,7 @@ class Package(unittest.TestCase):
         prefix = "qkit-v%s/" % version
         self.assertIn(prefix + "README.md", inside)
         self.assertIn(prefix + "tools/package.py", inside)
-        for page in ("UPGRADE-WITH-CLAUDE.md", "UPGRADE-WITH-CLAUDE.en.md", "tools/install/upgrade.ps1"):
+        for page in ("UPGRADE-WITH-CLAUDE.md", "UPGRADE-WITH-CLAUDE.en.md", "tools/install/qkit_setup.py"):
             self.assertIn(prefix + page, inside)           # the upgrade page (both languages) and its script travel in the zip
         for bad in (".git/", "dist/", ".probe/", "__pycache__/"):
             self.assertEqual([n for n in inside if bad in n], [], bad)

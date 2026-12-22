@@ -1,0 +1,20 @@
+{
+  "name": "q-stack",
+  "version": "4.0.0",
+  "description": "Beta. Quy tắc làm việc theo họ framework và nền tảng: frontend, backend, mobile, data, infra, platform. Chỉ gõ tay; chưa có lệnh kiểm; lệnh đổi hệ thống thật chỉ chạy khi người dùng yêu cầu rõ. | Beta. Working rules by family of frameworks and platforms: frontend, backend, mobile, data, infra, platform. Typed commands only; no check command yet; a command that changes a real system runs only on the user's explicit request.",
+  "author": {
+    "name": "mquan1192",
+    "url": "https://github.com/mquan1192"
+  },
+  "homepage": "https://github.com/mquan1192/ai-skills",
+  "repository": "https://github.com/mquan1192/ai-skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "frontend",
+    "backend",
+    "mobile",
+    "data",
+    "infra",
+    "platform"
+  ]
+}

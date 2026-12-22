@@ -2,8 +2,10 @@
 
 Hook use (3.0: the q-core plugin is the router, one process per event for all plugins):
   python -I -B <q-core>/lib/aiskills/auto.py hook --plugin q-core [--root <project>]       (stdin: hook JSON)
-  python -I -B <plugin>/lib/aiskills/auto.py hook --plugin <plugin> --register             (SessionStart only)
+  python -I -B <plugin>/lib/aiskills/auto.py hook --plugin <plugin> --register             (3.x plugins, SessionStart only)
   --register records the plugin as present for this session and exits without output and without a decision.
+  4.0: the plugins no longer run it; the router reads the plugins that are on (enabledPlugins in the user, project
+  and local settings, the nearest scope wins; folder installs by .qkb/.workflow/.design/.writing-style/install-record.json).
   Without --register any plugin may still decide (2.x layout: one command per plugin and event, see below).
 Commands (print a table, or JSON with --json; --scope defaults to user):
   auto.py status [--json] [--root <project>]
@@ -24,12 +26,16 @@ session ids, the plugin names present and the turn counters, never a prompt. The
 $CLAUDE_CONFIG_DIR or ~/.claude.
 The router (or, in the 2.x layout, each plugin) takes a lock file per event (O_CREAT | O_EXCL, named by session and
 event hash) before it decides: a second process for the same event (an old plugin next to q-core, or q-core
-enabled in two scopes) exits 0 without output. The decision looks at all items of the plugins present (they record
-themselves at SessionStart with --register).
+enabled in two scopes) exits 0 without output. The decision looks at all items of the plugins present (the router
+records them at SessionStart; a 3.x plugin may still record itself with --register).
 Silent (exit 0, no output) when: enabled is false or the item is off; the session is a sub-agent (agent_type /
 agent_id in the input); the plugin or file the item needs is missing; nothing matches; the item was already said in
 this turn; any error; or more than 2 seconds passed (AI_SKILLS_AUTO_TIMEOUT overrides, for tests). The one
 exception to the first rule is a request in the prompt to see or change the auto switches: it always gets its line.
+Items 6 and 7 (a written file) are said once per write; 3.1.0 said them again at the next prompt (K-7, 4.0.0).
+Items 3 and 6 follow <project>/.writing-style/style.config.json when it exists (K-9, 4.0.0; config.load_style):
+enabled, skill_name (said instead of /q-write:edit), prompt_reminder.enabled / keywords (extra words of the write
+group), file_reminder.enabled / extensions / output_dirs. The switch files still win ("off wins").
 Never blocks a tool, never calls the network or a model, never prints or stores the prompt.
 Standard library only, Python 3.8+. Test: tools/tests/test_auto.py.
 """
@@ -57,7 +63,8 @@ OLD_SWITCH_FILE = "ai-skills.auto.json"    # name before 3.1.0
 TIMEOUT = 2.0
 KEEP_SESSIONS = 50
 MAX_LINE = 200
-SETTLE = 0.2                       # SessionStart: the winner waits a moment for the other plugins to register
+INSTALL_RECORD = "install-record.json"
+FOLDER_STATES = ((".qkb", "q-kb"), (".workflow", "q-flow"), (".design", "q-design"), (".writing-style", "q-write"))
 LOCK_TTL = 10.0
 SCOPES = ("user", "project")
 ROUTER = "q-core"                   # the plugin whose hooks.json runs this file for every event (3.0)
@@ -433,12 +440,14 @@ WRITING_GROUPS = (                 # first group that matches wins (a mail to tr
 )
 
 
-def match_writing(prompt):
-    """Skill text for item 3, or ''."""
+def match_writing(prompt, style=None):
+    """Skill text for item 3, or ''. The project's keywords (style file, K-9) join the 'write' group, and the
+    project's skill replaces /q-write:edit."""
     words = rules()["keywords"]["writing-prompt"]
     for group, skill in WRITING_GROUPS:
-        if has_word(prompt, words.get(group) or []):
-            return skill
+        extra = style["keywords"] if style and group == "write" else []
+        if has_word(prompt, (words.get(group) or []) + extra):
+            return style["skill"] if style and group == "write" and style["skill"] else skill
     return ""
 
 
@@ -640,14 +649,43 @@ def context_level(project, data):
 # ---------------------------------------------------------------- decision
 
 class Candidate(object):
-    def __init__(self, key, name, effect=None, **fields):
+    def __init__(self, key, name, effect=None, swap="", **fields):
         self.key, self.n, self.name, self.effect, self.fields = key, NUMBER.get(key, 0), name, effect, fields
+        self.swap = swap                  # the project's skill, said instead of /q-write:edit (K-9)
+
+    def text(self, lang):
+        line = line_text(self.name, lang, **self.fields)
+        return line.replace("/q-write:edit", self.swap) if self.swap else line
+
+
+def enabled_plugins(project):
+    """Names of the Q Kit plugins that are on for this project, read from the files (R1, 4.0.0): enabledPlugins of the
+    user, project and local settings (far to near: the nearest scope that names a plugin decides), and the install
+    record of a folder install. Reads at most 3 + 4 small files; a broken or missing file counts as nothing."""
+    state = {}
+    for path in (os.path.join(claude_home(), "settings.json"), os.path.join(project, ".claude", "settings.json"),
+                 os.path.join(project, ".claude", "settings.local.json")):
+        data, _why = aconfig.read_json(path)
+        enabled = data.get("enabledPlugins") if isinstance(data, dict) else None
+        for key, on in (enabled.items() if isinstance(enabled, dict) else ()):
+            name = str(key).split("@")[0]
+            if name.startswith("q-") and isinstance(on, bool):
+                state[name] = on
+    out = set(name for name, on in state.items() if on)
+    for folder, name in FOLDER_STATES:
+        if os.path.isfile(os.path.join(project, folder, INSTALL_RECORD)):
+            out.add(name)
+    return out
 
 
 def present_plugins(entry, caller, project):
-    out = set(entry.get("plugins") or {})
+    """Plugins present: recorded by the router at SessionStart (key from_settings), recorded by a 3.x plugin
+    (key plugins), the caller; a session that recorded nothing is read from the files now."""
+    out = set(entry.get("plugins") or {}) | set(entry.get("from_settings") or [])
     if caller:
         out.add(caller)
+    if not out - {caller}:
+        out |= enabled_plugins(project)
     return out
 
 
@@ -663,20 +701,26 @@ def item_ready(key, eff, present, project):
     return True
 
 
+def file_extensions(style):
+    """Extensions of the writing-file item: the style file's list (K-9) when it sets one, else the rules."""
+    return style["extensions"] if style["extensions"] is not None else rules()["extensions"]["writing-file"]
+
+
 def candidates(data, event, eff, entry, present, project):
     """All items that match this event, as Candidate objects (the caller keeps the smallest number)."""
     out = []
     turn = int(entry.get("turn") or 0)
     fired = entry.get("fired") if isinstance(entry.get("fired"), dict) else {}
-    pending = entry.get("pending") if isinstance(entry.get("pending"), dict) else {}
+    styles = []
 
     def ready(key):
         return item_ready(key, eff, present, project) and fired.get(key) != turn
 
-    def pend(key):
-        def effect(e):
-            e.setdefault("pending", {})[key] = {"turn": turn, "again": False}
-        return effect
+    def style():
+        """The project's writing settings (K-9), read once per event and only when a writing item may run."""
+        if not styles:
+            styles.append(aconfig.load_style(project))
+        return styles[0]
 
     if event == "UserPromptSubmit":
         prompt = data.get("prompt") if isinstance(data.get("prompt"), str) else ""
@@ -685,7 +729,7 @@ def candidates(data, event, eff, entry, present, project):
             return out
         if ready("kb-first") and match_kb_first(text, project):
             out.append(Candidate("kb-first", "kb-first"))
-        skill = match_writing(text) if ready("writing-prompt") else ""
+        skill = match_writing(text, style()) if ready("writing-prompt") and style()["prompt"] else ""
         if skill:
             out.append(Candidate("writing-prompt", "writing-prompt", skill=skill))
         skill = match_figure(text) if ready("figure") else ""
@@ -694,16 +738,7 @@ def candidates(data, event, eff, entry, present, project):
         skill = match_review_prompt(text) if ready("review") else ""
         if skill:
             out.append(Candidate("review", "review", skill=skill))
-        for key in ("writing-file", "code-check"):          # one repeat, at the start of the next turn
-            slot = pending.get(key)
-            if isinstance(slot, dict) and not slot.get("again") and int(slot.get("turn", turn)) < turn \
-                    and ready(key):
-                def effect(e, key=key):
-                    e.setdefault("pending", {}).setdefault(key, {})["again"] = True
-                if key == "writing-file":
-                    out.append(Candidate(key, "writing-file", effect, ext=slot.get("ext") or ".md"))
-                else:
-                    out.append(Candidate(key, "code-check", effect))
+        # K-7 (4.0.0): writing-file and code-check are said once per write; the next prompt does not repeat them
         if ready("context"):
             level = context_level(project, data)
             once = entry.get("once") if isinstance(entry.get("once"), dict) else {}
@@ -723,11 +758,13 @@ def candidates(data, event, eff, entry, present, project):
             out.append(Candidate("debug", "debug"))
         if event == "PostToolUse" and ready("kb-fresh") and is_extract_command(command):
             out.append(Candidate("kb-fresh", "kb-fresh", skill="/q-kb:update"))
-        if ready("writing-file") and event == "PostToolUse":
+        if ready("writing-file") and event == "PostToolUse" and style()["file"]:
             cwd = data.get("cwd") if isinstance(data.get("cwd"), str) else None
-            docs = command_files(project, command, rules()["extensions"]["writing-file"], cwd)
+            exts = file_extensions(style())          # an empty list would make the command pattern match any word
+            docs = [d for d in command_files(project, command, exts, cwd) if aconfig.style_dir_ok(style(), d)] \
+                if exts else []
             if docs:
-                out.append(Candidate("writing-file", "writing-file", pend("writing-file"), ext=ext_of(docs[0])))
+                out.append(Candidate("writing-file", "writing-file", swap=style()["skill"], ext=ext_of(docs[0])))
         return out
     if event == "PostToolUse" and tool in EDIT_TOOLS:
         rel = rel_inside(project, tool_path(data))
@@ -737,17 +774,17 @@ def candidates(data, event, eff, entry, present, project):
         if ready("review") and ext in rules()["extensions"]["review-file"] \
                 and any(re.search(p, rel, re.IGNORECASE) for p in rules()["patterns"]["review-file"]):
             out.append(Candidate("review", "review", skill="/q-review:design"))
-        if ready("writing-file") and ext in rules()["extensions"]["writing-file"]:
-            def effect(e, ext=ext):
-                e.setdefault("pending", {})["writing-file"] = {"turn": turn, "again": False, "ext": ext}
-            out.append(Candidate("writing-file", "writing-file", effect, ext=ext))
+        if ready("writing-file") and style()["file"] and ext in file_extensions(style()) \
+                and aconfig.style_dir_ok(style(), rel):
+            out.append(Candidate("writing-file", "writing-file", swap=style()["skill"], ext=ext))
         if ready("code-check") and ext in rules()["extensions"]["code-check"]:
-            out.append(Candidate("code-check", "code-check", pend("code-check")))
+            out.append(Candidate("code-check", "code-check"))
     return out
 
 
 def clearing_effects(data, event):
-    """Mutation that drops a pending re-reminder when the work it asks for was done (skill called / tests passed)."""
+    """Mutation that drops a 3.1.0 re-reminder slot ("pending", kept in old state files) when the work it asks for was
+    done (skill called / tests passed). 4.0.0 writes no new slot (K-7)."""
     tool = data.get("tool_name")
     drop = []
     if event == "PostToolUse" and tool == "Skill":
@@ -806,8 +843,6 @@ def decide(data, caller, project, store, eff):
     lang = aconfig.resolve_language(cfg["language"], prompt)
     if lang not in ("vi", "en", "ja"):
         lang = "vi"
-    if event == "SessionStart":
-        time.sleep(SETTLE)
     entry = store.session(sid)
     present = present_plugins(entry, caller, project)
     stamp = time.time()
@@ -858,7 +893,7 @@ def decide(data, caller, project, store, eff):
         if chain_fx:
             chain_fx(e)
     return (chain_line if chain_line is not None
-            else fit(line_text(best.name, lang, **best.fields)) if best else ""), apply
+            else fit(best.text(lang)) if best else ""), apply
 
 
 def fit_cmd(text):
@@ -904,9 +939,12 @@ def handle(data, caller, root_arg="", register_only=False, folder=None):
     if event == "SessionStart" and caller:
         root = os.environ.get("CLAUDE_PLUGIN_ROOT") or os.path.dirname(os.path.dirname(HERE))
         source = data.get("source")
+        derived = [] if register_only else sorted(enabled_plugins(project))   # the router: all plugins that are on
 
         def register(e):
             e.setdefault("plugins", {})[caller] = root
+            if not register_only:
+                e["from_settings"] = derived
             if source in ("clear", "compact"):
                 for name in ("fired", "pending", "once"):
                     e[name] = {}

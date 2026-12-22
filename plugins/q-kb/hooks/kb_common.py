@@ -55,6 +55,7 @@ KB_DEFAULTS = {
     "request_prefixes": ["REQ-"],
     "version_file": "kb/VERSION",
     "default_scope": "all",
+    "manager_folder": "",
 }
 HOOK_DEFAULTS = {
     "mode": "on",                # on: show notes | observe: log only | off: nothing
@@ -126,9 +127,33 @@ def is_manager(root):
     return os.path.isfile(os.path.join(root, STATE_DIR, "local", "kb-manager.json"))
 
 
-def can_write(root, cfg):
-    """solo: always; team: only on the manager's checkout."""
-    return (cfg or {}).get("mode") != "team" or is_manager(root)
+def manager_folder(root, cfg):
+    """Absolute path of manager_folder (team mode, K-5), or None for the whole checkout: no value, "" or ".", or a
+    value that is not a plain folder inside the project (see inside) - then 3.1.0 behaviour is kept."""
+    value = (cfg or {}).get("manager_folder")
+    if not isinstance(value, str) or not [p for p in value.replace("\\", "/").split("/") if p not in ("", ".")]:
+        return None
+    return inside(root, value)
+
+
+def in_folder(path, folder):
+    try:
+        here = os.path.normcase(os.path.realpath(path))
+    except (OSError, ValueError):
+        return False
+    want = os.path.normcase(folder)
+    return here == want or here.startswith(want.rstrip(os.sep) + os.sep)
+
+
+def can_write(root, cfg, cwd=None):
+    """solo: always; team: only on the manager's checkout and, when manager_folder is set, only for a session that
+    works in that folder (cwd from the hook input, else the current directory; K-5)."""
+    if (cfg or {}).get("mode") != "team":
+        return True
+    if not is_manager(root):
+        return False
+    folder = manager_folder(root, cfg)
+    return folder is None or in_folder(cwd if isinstance(cwd, str) and cwd else os.getcwd(), folder)
 
 
 def rel(root, path):

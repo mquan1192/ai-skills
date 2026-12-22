@@ -2,7 +2,7 @@
 
 # 🔍 q-review: read-only review of designs, code and documents; every finding has a severity, a location and a fix
 
-Version 3.1.0 · Apache License 2.0 · One of the independent plugins of this repository; it runs alone and needs no other plugin. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.0.0 · Apache License 2.0 · One of the independent plugins of this repository; it runs alone and needs no other plugin. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 > Renamed in 3.0.0: plugin `review` → `q-review`; command `/review:<skill>` → `/q-review:<skill>`. The aliases for the old names were removed in 3.1.0.
 
@@ -20,7 +20,7 @@ Version 3.1.0 · Apache License 2.0 · One of the independent plugins of this re
 | Skill | Try | You get |
 |---|---|---|
 | 📐 `design` | `/q-review:design detail.md req.md` | A report with a requirement → design → code trace |
-| 🧪 `code` | `/q-review:code card.md` | A report on two axes: rules (R) and requirements (S) |
+| 🧪 `code` | `/q-review:code card.md` | A report on three axes: rules (R), requirements (S), language rules (L) |
 | 📄 `doc` (new) | `/q-review:doc report.docx` | A report from 8 viewpoints; findings coded `DR-NN` |
 
 **Boundaries.** `code` grades a finished change and never fixes it (fixing is `q-code:change`). `design` reviews designs and specifications, traced to requirements and code. `doc` reviews reports, minutes, proposals, guides and slides: can the reader use the document?
@@ -31,7 +31,7 @@ Version 3.1.0 · Apache License 2.0 · One of the independent plugins of this re
 |---|---|---|
 | `/q-review:design basic.md detail.md` | Reviews the two documents, writes `DesignReview_<document>_<YYYYMMDD>.md` | Counts by severity, one line per Critical item, the "Not reviewed, with reason" part |
 | `/q-review:design light detail.md` | Quick check of the changed document | At most 10 findings in chat, starting "Light review, not a full review"; no file |
-| `/q-review:code card.md`, then the base branch | Lists the changes from git, reviews two axes, writes `CodeReview_<name>_<date>.md` | First line: `change_set: 1 file(s): 0 added, 1 changed, 0 removed; +1 -2 lines; …` |
+| `/q-review:code card.md`, then the base branch | Lists the changes from git, reviews three axes, writes `CodeReview_<name>_<date>.md` | First line: `change_set: 1 file(s): 0 added, 1 changed, 0 removed; +1 -2 lines; …` |
 | `/q-review:code ticket.md before/ after/` | The same without git: compares two folder copies | `source dirs before -> after` |
 | `/q-review:doc minutes.docx` | Mechanical scan, then 8-viewpoint review, writes `DocReview_<name>_<date>.md` | Counts by severity, what was not reviewed and why |
 | `/q-review:doc light slides.pptx` | Quick check of the changed part | At most 10 findings in chat, no file |
@@ -50,7 +50,7 @@ flowchart TD
     inv["design: inventory, read all<br/>• ID map, trace"]
     scan["doc: doc_scan.py<br/>• hints DS01–DS09<br/>• then 8 viewpoints"]
     cs["code: change_set.py<br/>• git, two folders or two manifests"]
-    axes["Two axes R and S<br/>• one fresh sub-agent each"]
+    axes["Three axes R, S and L<br/>• one fresh sub-agent each"]
     chk["Report, check_report.py<br/>• deliver only on exit 0"]
     done(["Report by severity<br/>• Critical, Major, Minor<br/>• with a fix proposal"])
     inp --> kind
@@ -68,7 +68,7 @@ flowchart TD
 
 1. 🔀 **Code review with or without git.** `change_set.py` takes one of three modes: `--git REV`, `--dirs OLD NEW` (compares SHA-256 per file), `--manifest OLD NEW` (two files of `<sha256>  <path>` lines). `--snapshot` writes a manifest before a change, to be `OLD` later. The summary line prints first; exit 0 = changes, 1 = none, 2 = bad input; output capped at 30,000 characters (`skills/code/scripts/change_set.py`).
 2. 🧱 **Read-only git commands only.** `git` runs through `subprocess` without a shell, stdin closed, 300-second timeout; only `diff`, `ls-files`, `rev-parse`. `--full`, `--patch`, `--write` refuse to overwrite an existing file (`change_set.py`).
-3. 👥 **Two independent reviewers.** Axis R (project rules) and axis S (card / ticket requirements) go to two fresh-context sub-agents; the main agent opens each finding at its location and drops what it cannot confirm (`skills/code/SKILL.md`, `references/axis-briefs.md`).
+3. 👥 **Independent reviewers.** Axis R (project rules), axis S (card / ticket requirements) and axis L (Rust, Go, C++ rules) go to fresh-context sub-agents; the main agent opens each finding at its location and drops what it cannot confirm (`skills/code/SKILL.md`, `references/axis-briefs.md`).
 4. 📝 **Word and PowerPoint with the standard library.** `doc_scan.py` opens `.docx` / `.pptx` as zip files and reads the XML of paragraphs, slides, comments, tracked changes and author / company fields. Locations are line, heading + paragraph, or slide number (`skills/doc/scripts/doc_scan.py`).
 5. 🔎 **Mechanical scan with hint codes.** Nine codes `DS01`–`DS09`: unfinished text, skipped heading levels or numbering gaps, broken local links, numbers / dates in two styles, long sentences (default 60 words; Japanese 100 characters), filler phrases (own lists for vi, ja, en), repeated paragraphs, leftovers in Office files. They are `HINT` lines only; the reviewer confirms each in the text (`doc_scan.py`).
 6. 🧮 **Machine check of the report.** Each skill has a standard-library `check_report.py`: 9-cell rows, unique increasing IDs, allowed values, summary counts equal to the findings table, an "Inference:" / "Suy luận:" / "推測:" marker on every ASSUMPTION, a line / page / slide number in every location (a finding without a source is dropped). Exit 1 on any `FAIL`. Rules: `R01`–`R10` (design), `C01`–`C05` (code), `DC01`–`DC10` (doc) (`skills/*/scripts/check_report.py`).
@@ -84,7 +84,7 @@ Modes of `change_set.py`: [docs/details.en.md](docs/details.en.md).
 | Kind | Part | Job | Details |
 |---|---|---|---|
 | ⚡ Automatic | skill `design` | Reviews designs: complete, consistent, traced; level `full` or `light` | [SKILL.md](skills/design/SKILL.md) |
-| ⚡ Automatic | skill `code` | Reviews a code change on axes R and S | [SKILL.md](skills/code/SKILL.md) |
+| ⚡ Automatic | skill `code` | Reviews a code change on axes R, S and L | [SKILL.md](skills/code/SKILL.md) |
 | ⚡ Automatic | skill `doc` | Reviews a document from 8 viewpoints; a 5-dimension prose score is optional | [SKILL.md](skills/doc/SKILL.md) |
 | 🪝 Hook | `hooks/auto.py` | At most 1 line per turn, only on a match; shared by the whole set | [Automatic reminders](../../docs/guide/auto.md) (on GitHub) |
 | 📜 Script | `change_set.py`, `doc_scan.py`, `check_report.py` | Change list; document scan; report-shape check | [docs/details.en.md](docs/details.en.md) |
@@ -109,7 +109,7 @@ Modes of `change_set.py`: [docs/details.en.md](docs/details.en.md).
 
 ## ⚙️ Settings
 
-All optional: copy `config/review.config.example.json` to `<project>/.review/review.config.json`. Keys: `project_rules` (all 3 skills), `ref_check`, `review_log_template` (`design`), `code_rules`, `check_cmd` (`code`). The example file shows each key.
+All optional: copy `config/review.config.example.json` to `<project>/.review/review.config.json`. Keys: `project_rules` (all 3 skills), `ref_check`, `review_log_template` (`design`), `code_rules`, `check_cmd`, `lang_rules` (`code`). The example file shows each key.
 
 ## 📏 Context cost
 
@@ -128,6 +128,7 @@ Measured with `python -I -B tools/budget_check.py --plugin plugins/q-review` (in
 
 ## ⚠️ Known limits
 
+- Axis L needs the `q code` commands; while they are missing the report lists axis L as "not reviewed".
 - Planted errors only test the shape of a sample report; how many errors a report written by Claude catches is not measured.
 - `check_report.py` checks shape and keywords, not the quality of the reasoning.
 - `doc_scan.py` does not read PDF; in Word, tables are only marked, not length-checked. Language is guessed from character ratios: set `--lang` for mixed-language documents.

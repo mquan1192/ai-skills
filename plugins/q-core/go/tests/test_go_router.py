@@ -433,6 +433,47 @@ class Compare(unittest.TestCase):
                  ev("UserPromptSubmit", prompt="Theo KB, quy tắc đặt tên là gì?", setup=lambda ctx: ctx.json("kb.config.json", {}))]
         self.same("register only", steps, ["/q-kb:search"])
 
+    def test_router_reads_enabled_plugins(self):
+        """R1 (4.0.0): no plugin records itself; the router reads enabledPlugins (user, project, local: the nearest
+        scope wins) and the install record of a folder install. q.exe and auto.py must leave the same state."""
+        def files(ctx):
+            ctx.json("kb.config.json", {})
+            ctx.json("settings.json", {"enabledPlugins": {"q-kb@qkit": True, "q-code@qkit": True, "q-flow@qkit": True}},
+                     where="home")
+            ctx.json(".claude/settings.json", {"enabledPlugins": {"q-code@qkit": False, "other@x": True}})
+            ctx.json(".claude/settings.local.json", {"enabledPlugins": {"q-write@qkit": "yes", "q-review@qkit": True}})
+            ctx.json(".qkb/install-record.json", {})
+            ctx.json(".design/other.json", {})
+        steps = [ev("SessionStart", source="startup", setup=files),
+                 prompt("Theo KB, quy tắc đặt tên là gì?"),
+                 prompt("Vẽ biểu đồ cột"),                                  # q-design is not on: no figure line
+                 ev("SessionStart", source="clear"),
+                 prompt("Soát xong rồi, gửi khách hôm nay")]                 # q-review is on
+        lines = self.same("router reads enabledPlugins", steps, ["/q-kb:search", "/q-review:design"])
+        self.assertFalse(any("/q-design:" in line for line in lines), lines)
+
+    def test_router_folder_install_record_only(self):
+        """No settings at all: the install record of a folder install is enough (q-kb here)."""
+        steps = [ev("SessionStart", source="startup", setup=lambda ctx: (ctx.json("kb.config.json", {}),
+                                                                          ctx.json(".qkb/install-record.json", {}))),
+                 prompt("Theo KB, quy tắc đặt tên là gì?")]
+        self.same("router folder install record", steps, ["/q-kb:search"])
+
+    def test_router_session_start_never_seen(self):
+        steps = [prompt("Theo KB, quy tắc đặt tên là gì?", setup=lambda ctx: (
+            ctx.json("kb.config.json", {}),
+            ctx.json(".claude/settings.json", {"enabledPlugins": {"q-kb@qkit": True}})))]
+        self.same("router reads the files at the first prompt", steps, ["/q-kb:search"])
+
+    def test_router_broken_settings(self):
+        def broken(ctx):
+            ctx.json("kb.config.json", {})
+            ctx.json("settings.json", "{broken", where="home")
+            ctx.json(".claude/settings.json", "[1]")
+            ctx.json(".claude/settings.local.json", {"enabledPlugins": [1]})
+        self.same("router broken settings", [ev("SessionStart", source="startup", setup=broken),
+                                             prompt("Theo KB, quy tắc đặt tên là gì?")])
+
     # ------------------------------------------------------------ tools
     def test_failed_tests_and_kb_fresh(self):
         ex = {"exit_code": 1}
@@ -480,6 +521,46 @@ class Compare(unittest.TestCase):
                            prompt("ok"), tool("Edit", file_path="src/a.py"), tool("Bash", command="pytest -q", response={"exit_code": 0}),
                            prompt("ok"), prompt("ok"), tool("Edit", file_path="src/b.py"), prompt("a"), tool("Skill", skill="change"), prompt("b")]
         self.same("repeat until done", steps, ["/q-write:edit", "/q-code:change"])
+
+    def test_k7_said_once_per_write(self):
+        steps = start() + [prompt("one"), tool("Write", file_path="out/a.md"), prompt("two"), prompt("three"),
+                           tool("Edit", file_path="src/a.py"), prompt("four"), prompt("five"),
+                           tool("Write", file_path="out/b.md"), tool("Write", file_path="out/c.md"), prompt("six"),
+                           tool("Write", file_path="out/d.md")]
+        lines = self.same("K-7 once per write", steps, ["/q-write:edit", "/q-code:change"], mixed=True)
+        self.assertEqual(len(lines), 4, lines)
+
+    def test_k9_style_config(self):
+        cases = [
+            ("none", None, ["/q-write:edit"]), ("broken", "{not json", ["/q-write:edit"]), ("off", {"enabled": False}, []),
+            ("prompt off", {"prompt_reminder": {"enabled": False}}, []),
+            ("file off", {"file_reminder": {"enabled": False}}, []),
+            ("keywords", {"prompt_reminder": {"keywords": ["zorbex", " ", 5, "phiếu yêu cầu"]}}, ["/q-write:edit"]),
+            ("extensions", {"file_reminder": {"extensions": [".TXT", "bad", ".md"]}}, [".txt"]),
+            ("no extensions", {"file_reminder": {"extensions": []}}, []),
+            ("dirs", {"file_reminder": {"output_dirs": ["deliver/", "Reports", "\\x\\", ""]}}, []),
+            ("no dirs", {"file_reminder": {"output_dirs": []}}, []),
+            ("skill", {"skill_name": "team-style"}, ["/team-style"]), ("skill slash", {"skill_name": " /t:edit "}, ["/t:edit"]),
+            ("old skill", {"skill_name": "q-writing-style"}, ["/q-write:edit"]), ("bad skill", {"skill_name": "a b"}, []),
+            ("wrong types", {"enabled": "no", "prompt_reminder": [], "skill_name": 7,
+                             "file_reminder": {"extensions": "md", "output_dirs": 3, "enabled": 0}}, ["/q-write:edit"]),
+        ]
+
+        def make(data):
+            def run(ctx):
+                if data is not None:
+                    ctx.json(".writing-style/style.config.json", data)
+                for rel in ("deliver/s.md", "notes/s.md", "out/s.txt"):
+                    ctx.write(rel)
+            return run
+        for name, data, expect in cases:
+            steps = start(setup=make(data)) + [
+                prompt("viết báo cáo tuần"), prompt("soạn zorbex số 5"), prompt("dịch đoạn này sang tiếng Nhật"),
+                tool("Write", file_path="out/a.md"), prompt("t2"), tool("Write", file_path="out/a.txt"), prompt("t3"),
+                tool("Write", file_path="deliver/a.md"), prompt("t4"), tool("Write", file_path="sub/reports/a.md"),
+                prompt("t5"), tool("Bash", command="cat notes/s.md"), prompt("t6"), tool("Bash", command="cat deliver/s.md"),
+                prompt("t7"), tool("Bash", command="cat out/s.txt")]
+            self.same("K-9 " + name, steps, expect)
 
     def test_shell_written_files(self):
         def make(ctx):

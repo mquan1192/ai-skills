@@ -483,11 +483,9 @@ class Package(unittest.TestCase):
     def test_hooks_json_uses_the_wrapper(self):
         with open(os.path.join(PLUGIN, "hooks", "hooks.json"), encoding="utf-8") as handle:
             data = json.load(handle)
-        commands = [h["command"] for groups in data["hooks"].values() for g in groups for h in g["hooks"]]
-        # 3.0: the plugin only records itself at SessionStart; the q-core router gives the reminder
-        self.assertEqual(list(data["hooks"]), ["SessionStart"])
-        self.assertEqual(commands, ['bash "${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh" '
-                                    'auto.py hook --plugin q-write --register'])
+        # 4.0: the plugin runs no hook; the q-core router reads which plugins are on and gives the reminder
+        self.assertEqual(data["hooks"], {})
+        self.assertNotIn("\n", data["description"])
 
 
 if __name__ == "__main__":

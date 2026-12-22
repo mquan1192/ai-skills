@@ -28,7 +28,7 @@ import unicodedata
 COMMON_FILE = ".qkit.json"
 OLD_COMMON_FILE = ".ai-skills.json"    # name before 3.1.0
 DEFAULTS = {"mode": "solo", "language": "auto", "approver": "user"}
-MODES = ("solo", "team")
+MODES = ("solo", "multi", "team")   # 4.0.0: "multi"; "team" = old name of multi
 FALLBACK_LANGUAGE = "vi"
 _LANG = re.compile(r"^(auto|[a-z]{2})$")
 _VI_CHARS = re.compile(
@@ -149,6 +149,63 @@ def load(project_dir, plugin_file=None, defaults=None, legacy_keys=None, common_
         cfg.values[key] = chosen
         cfg.sources[key] = source
     return cfg
+
+
+STYLE_FILE = os.path.join(".writing-style", "style.config.json")
+OLD_STYLE_SKILLS = ("writing-style", "q-writing-style", "q-doc-edit")   # names before q-write: the router keeps its own
+_SKILL_NAME = re.compile(r"^/?[A-Za-z0-9][A-Za-z0-9:_.-]{0,59}$")
+_EXT = re.compile(r"^\.[a-z0-9]{1,8}$")
+MAX_STYLE_ITEMS = 200
+
+
+def _style_list(value, limit=MAX_STYLE_ITEMS):
+    """The non-empty strings of a JSON list (at most limit), or None when value is not a list."""
+    if not isinstance(value, list):
+        return None
+    return [v.strip() for v in value if isinstance(v, str) and v.strip() and len(v) <= 100][:limit]
+
+
+def load_style(project_dir):
+    """What the q-core router reads of <project>/.writing-style/style.config.json (K-9, 4.0.0).
+
+    Returns a dict: prompt / file (bool: the writing-prompt / writing-file reminders may run), skill ('' or the
+    project's skill as '/name', used instead of /q-write:edit), keywords (extra words of the 'write' group),
+    extensions (None = the router's list, else lower-case '.ext' list), dirs (None = any folder, else lower-case
+    folder names without '/'; a file counts when one of them is a folder of its path). A missing or broken file, or a
+    key with a wrong type, keeps the default (the 3.1.0 router). The keys 'repeat', 'language', 'glossary' ... are not
+    read: the router says a line once per turn and takes its language from .qkit.json.
+    """
+    out = {"prompt": True, "file": True, "skill": "", "keywords": [], "extensions": None, "dirs": None}
+    data, _why = read_json(os.path.join(project_dir, STYLE_FILE))
+    if not data:
+        return out
+    if data.get("enabled") is False:
+        out["prompt"] = out["file"] = False
+    name = data.get("skill_name")
+    if isinstance(name, str) and _SKILL_NAME.match(name.strip()) and name.strip().lstrip("/") not in OLD_STYLE_SKILLS:
+        out["skill"] = "/" + name.strip().lstrip("/")
+    prompt = data.get("prompt_reminder") if isinstance(data.get("prompt_reminder"), dict) else {}
+    if prompt.get("enabled") is False:
+        out["prompt"] = False
+    out["keywords"] = _style_list(prompt.get("keywords")) or []
+    files = data.get("file_reminder") if isinstance(data.get("file_reminder"), dict) else {}
+    if files.get("enabled") is False:
+        out["file"] = False
+    exts = _style_list(files.get("extensions"), 50)
+    if exts is not None:
+        out["extensions"] = [e.lower() for e in exts if _EXT.match(e.lower())]
+    dirs = _style_list(files.get("output_dirs"), 50)
+    if dirs is not None:
+        out["dirs"] = [d for d in (x.replace("\\", "/").strip("/").lower() for x in dirs) if d]
+    return out
+
+
+def style_dir_ok(style, rel):
+    """True when the project-relative path rel ('a/b/c.md') is under one of the style folders (or there is no rule)."""
+    if style["dirs"] is None:
+        return True
+    low = "/" + rel.replace("\\", "/").lower()
+    return any(("/" + d + "/") in low for d in style["dirs"])
 
 
 def detect_language(text):

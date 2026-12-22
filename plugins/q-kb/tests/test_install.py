@@ -18,6 +18,23 @@ from kbtest import PLUGIN, need_lib  # noqa: E402
 INSTALL = os.path.join(PLUGIN, "setup", "install.py")
 
 
+_CONFIG = {"old": None, "dir": ""}
+
+
+def setUpModule():
+    """The installers read which plugins the user has on; the tests must not see the settings of this machine."""
+    _CONFIG["old"], _CONFIG["dir"] = os.environ.get("CLAUDE_CONFIG_DIR"), tempfile.mkdtemp(prefix="kbtest-no-config-")
+    os.environ["CLAUDE_CONFIG_DIR"] = _CONFIG["dir"]
+
+
+def tearDownModule():
+    if _CONFIG["old"] is None:
+        os.environ.pop("CLAUDE_CONFIG_DIR", None)
+    else:
+        os.environ["CLAUDE_CONFIG_DIR"] = _CONFIG["old"]
+    shutil.rmtree(_CONFIG["dir"], ignore_errors=True)
+
+
 def files_under(folder):
     out = set()
     for base, dirs, names in os.walk(folder):
@@ -311,6 +328,166 @@ class Installer(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(self.read_json(".qkb/local/scope.json")["scope"], "demo/main")
         self.assertEqual(self.read_json("kb.config.json"), before, "scripts never edit kb.config.json")
+
+    # ---- 4.0.0: K-1, K-4, qkb_command
+
+    MARKER = ".qkb/local/kb-manager.json"
+
+    def test_k1_update_without_manager_keeps_the_marker(self):
+        self.assertEqual(self.run_install("--mode", "team", "--manager", "--apply")[0], 0)
+        self.assertTrue(os.path.isfile(self.path(self.MARKER)))
+        code, out = self.run_install("--mode", "team", "--apply")         # later update, no --manager
+        self.assertEqual(code, 0, out)
+        self.assertTrue(os.path.isfile(self.path(self.MARKER)), "K-1: an update without --manager removed the marker")
+        self.assertTrue(os.path.isfile(self.path(".claude/skills/kb-update/SKILL.md")))
+        code, out = self.run_install("--mode", "team", "--no-manager", "--apply")
+        self.assertEqual(code, 0, out)
+        self.assertFalse(os.path.exists(self.path(self.MARKER)), "--no-manager takes the marker away")
+
+    def test_k1_hand_made_marker_is_kept_byte_for_byte(self):
+        self.assertEqual(self.run_install("--mode", "team", "--apply")[0], 0)
+        os.makedirs(self.path(".qkb/local"), exist_ok=True)
+        with open(self.path(self.MARKER), "wb") as handle:
+            handle.write(b"{}\n")
+        code, out = self.run_install("--mode", "team", "--apply")
+        self.assertEqual(code, 0, out)
+        with open(self.path(self.MARKER), "rb") as handle:
+            self.assertEqual(handle.read(), b"{}\n")
+        code, out = self.run_install("--mode", "team", "--manager", "--apply")
+        self.assertEqual(code, 0, out)                                    # not blocked as a foreign file
+        with open(self.path(self.MARKER), "rb") as handle:
+            self.assertEqual(handle.read(), b"{}\n")
+
+    def test_k4_update_skill_only_for_the_manager_in_its_folder(self):
+        code, out = self.run_install("--mode", "team", "--apply")
+        self.assertEqual(code, 0, out)
+        have = files_under(self.target)
+        self.assertFalse(any("/kb-update/" in p for p in have), "K-4: team member got kb-update: %s" % sorted(have))
+        self.assertIn(".claude/skills/kb-request/SKILL.md", have)
+        code, out = self.run_install("--mode", "team", "--manager", "--manager-folder", "kb-manager", "--apply")
+        self.assertEqual(code, 0, out)
+        have = files_under(self.target)
+        self.assertIn("kb-manager/.claude/skills/kb-update/SKILL.md", have)
+        self.assertIn("kb-manager/.claude/skills/kb-update/references/publish.md", have)
+        self.assertFalse(any(p.startswith(".claude/skills/kb-update/") for p in have), "K-4: kb-update copied for everyone")
+        self.assertEqual(self.read_json("kb.config.json")["manager_folder"], "kb-manager")
+        code, out = self.run_install("--mode", "team", "--apply")         # later update: folder and marker kept
+        self.assertEqual(code, 0, out)
+        self.assertIn("Nothing to do", out)
+        self.assertEqual(self.read_json("kb.config.json")["manager_folder"], "kb-manager")
+        code, out = self.run_install("--mode", "team", "--manager-folder", ".", "--apply")
+        self.assertEqual(code, 0, out)
+        have = files_under(self.target)
+        self.assertIn(".claude/skills/kb-update/SKILL.md", have)
+        self.assertFalse(any(p.startswith("kb-manager/.claude/") for p in have), sorted(have))
+        self.assertEqual(self.read_json("kb.config.json")["manager_folder"], "")
+
+    def test_k4_solo_keeps_update_skill_at_the_root(self):
+        code, out = self.run_install("--manager-folder", "kb-manager", "--apply")
+        self.assertEqual(code, 0, out)
+        have = files_under(self.target)
+        self.assertIn(".claude/skills/kb-update/SKILL.md", have)
+        self.assertFalse(any(p.startswith("kb-manager/") for p in have))
+
+    def test_k4_manager_folder_must_stay_inside(self):
+        for bad in ("../outside", "/abs", "C:/abs", "a/../../b"):
+            code, out = self.run_install("--mode", "team", "--manager-folder", bad)
+            self.assertEqual(code, 2, bad + out)
+            self.assertIn("--manager-folder", out)
+        self.assertEqual(files_under(self.target), set())
+        self.write_json("kb.config.json", {"mode": "team", "manager_folder": "../outside"})
+        code, out = self.run_install("--mode", "team", "--manager", "--adopt", "--apply")
+        self.assertEqual(code, 0, out)                                    # a bad value in the file is not used
+        self.assertIn(".claude/skills/kb-update/SKILL.md", files_under(self.target))
+
+    def load_install(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("kb_install_under_test", INSTALL)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def test_qkb_command_launcher_rules(self):
+        pick = self.load_install().written_launcher
+        self.assertEqual(pick("python", None, "local", "win32", True), "python")
+        self.assertEqual(pick("py -3", None, "local", "win32", True), "py -3")
+        self.assertEqual(pick("python", None, "local", "linux", True), "python3")
+        self.assertEqual(pick("python", None, "local", "linux", False), "python")     # no python3 here: keep
+        self.assertEqual(pick("python", None, "cloud", "win32", False), "python3")
+        self.assertEqual(pick("/opt/py/bin/python", "/opt/py/bin/python", "local", "linux", True), "/opt/py/bin/python")
+        self.assertEqual(pick("C:/Py/python.exe", "C:/Py/python.exe", "cloud", "win32", True), "python3")
+        self.assertEqual(pick("python3.12", "python3.12", "cloud", "win32", True), "python3.12")
+
+    def test_cloud_env_writes_python3(self):
+        code, out = self.run_install("--env", "cloud", "--apply")         # --python is this machine's full path
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.read_json("kb.config.json")["qkb_command"], "python3 -E -s -B .qkb/engine/scripts/qkb.py")
+        self.assertNotIn(sys.executable, json.dumps(self.read_json("kb.config.json")))
+        code, out = self.run_install("--env", "mars")
+        self.assertEqual(code, 2, out)
+        self.assertIn("--env", out)
+
+
+class RouterHooks(unittest.TestCase):
+    """R3 (4.0.0): a folder install leaves out kb_route.py when the q-core plugin is on (enabledPlugins, the nearest
+    scope that names it decides); without q-core it is written as before. Red proof: red_proof.py r3-route-with-core."""
+
+    def setUp(self):
+        need_lib(self)
+        if not os.path.isfile(os.path.join(PLUGIN, "setup", "pylauncher.py")):
+            self.skipTest("setup/pylauncher.py missing: this plugin folder has no copy of the shared launcher")
+        self.target = tempfile.mkdtemp(prefix="kbtest-sample-project-")
+        self.home = tempfile.mkdtemp(prefix="kbtest-sample-home-")
+
+    def tearDown(self):
+        shutil.rmtree(self.target, ignore_errors=True)
+        shutil.rmtree(self.home, ignore_errors=True)
+
+    def settings(self, folder, name, on):
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, name), "w", encoding="utf-8") as handle:
+            json.dump({"enabledPlugins": {"q-core@qkit": on}}, handle)
+
+    def run_install(self, *args):
+        env = dict(os.environ, CLAUDE_CONFIG_DIR=self.home)
+        proc = subprocess.run([sys.executable, "-I", "-B", INSTALL, "--target", self.target, "--python", sys.executable,
+                               "--language", "en"] + list(args), capture_output=True, timeout=120, env=env)
+        return proc.returncode, proc.stdout.decode("utf-8", "replace") + proc.stderr.decode("utf-8", "replace")
+
+    def hooks(self):
+        with open(os.path.join(self.target, ".claude", "settings.json"), encoding="utf-8") as handle:
+            return json.load(handle).get("hooks") or {}
+
+    def test_core_on_leaves_out_route_hook(self):
+        self.settings(self.home, "settings.json", True)
+        code, out = self.run_install("--apply")
+        self.assertEqual(code, 0, out)
+        hooks = self.hooks()
+        self.assertIn("kb_session.py", json.dumps(hooks.get("SessionStart")))
+        self.assertNotIn("UserPromptSubmit", hooks)
+        self.assertNotIn("kb_route.py", json.dumps(hooks))
+
+    def test_without_core_route_hook_is_written(self):
+        code, out = self.run_install("--apply")
+        self.assertEqual(code, 0, out)
+        self.assertIn("kb_route.py", json.dumps(self.hooks().get("UserPromptSubmit")))
+
+    def test_project_false_beats_user_true(self):
+        self.settings(self.home, "settings.json", True)
+        self.settings(os.path.join(self.target, ".claude"), "settings.json", False)
+        code, out = self.run_install("--apply")
+        self.assertEqual(code, 0, out)
+        self.assertIn("kb_route.py", json.dumps(self.hooks().get("UserPromptSubmit")))
+
+    def test_core_turned_on_later_removes_the_entry(self):
+        code, out = self.run_install("--apply")
+        self.assertEqual(code, 0, out)
+        self.assertIn("UserPromptSubmit", self.hooks())
+        self.settings(os.path.join(self.target, ".claude"), "settings.local.json", True)
+        code, out = self.run_install("--apply")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("kb_route.py", json.dumps(self.hooks()))
+        self.assertIn("kb_session.py", json.dumps(self.hooks()))
 
 
 if __name__ == "__main__":

@@ -91,3 +91,9 @@ A validation that the requirement or the high-level design names but the detaile
 - The template the project requires is followed; the cover and the history are filled.
 - Terms come from the project's glossary when one is configured; the first use of a domain term is explained; references use the project's format.
 - Wording problems that do not change the meaning are Minor, grouped in one finding per section.
+
+## Checked against the source (4.0.0, with every viewpoint)
+
+- **Generated values** (counts, sizes, hashes, IDs, tables or numbers a script or tool wrote): take 3 samples of each kind (all when fewer) and recompute them or find them in the source. List the samples and the result under "Tools run". One mismatch is a FACT finding for the whole kind; then check every value of that kind.
+- **Behaviour sentences** (what the program, device or script does: exit code, retry, file written, refusal, limit): each one points to the place that proves it, `file:line` of code or spec, `p.N L.M` of a PDF. A sentence with no such place is a finding: MISSING INFORMATION when the source was not given, FACT when the source says otherwise.
+- **Wording findings**: the fix proposal holds the replacement sentence in quotes, ready to paste; never only "reword" or "clarify".

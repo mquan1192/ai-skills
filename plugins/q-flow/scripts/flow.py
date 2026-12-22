@@ -2,8 +2,9 @@
 """flow.py - the card flow commands of the flow plugin (installed as .workflow/scripts/flow.py).
 
 Usage: python .workflow/scripts/flow.py <command> [args]
-Commands: manifest, checkpoint, gate, ticket, intake, release, board, stale, preload, steplog, trash (<command> --help).
-Standard library only; Python 3.8 or newer. Exit code 0 = done, 1 = refused or failed.
+Commands: manifest, checkpoint, gate, ticket, intake, release, board, stale, preload, steplog, trash, daily,
+scope-check, outscan, task, ci-check, repo-check (<command> --help).
+Standard library only; Python 3.8 or newer. Exit code 0 = done, 1 = refused or failed (task: 4 = a STOP is pending).
 """
 import os
 import sys

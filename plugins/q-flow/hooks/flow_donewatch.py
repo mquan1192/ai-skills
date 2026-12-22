@@ -1,4 +1,4 @@
-"""flow_donewatch.py - optional Stop hook (team mode): a [DONE] / [BLOCKED] report for LEAD must be SENT with a tool.
+"""flow_donewatch.py - optional Stop hook (multi mode; the old value team counts too): a [DONE] / [BLOCKED] report for LEAD must be SENT with a tool.
 
 Text in a session's own reply reaches nobody: only a message tool delivers it to the LEAD session. When a team
 session ends its turn with a report for LEAD in its reply ("[DONE" or "[BLOCKED" together with "-> LEAD" / "→ LEAD",
@@ -7,12 +7,14 @@ success in the same turn, the hook blocks the stop ONCE:
   {"decision": "block", "reason": "<send it with the tool to LEAD>"}
 so the session sends the report and stops again.
 
-Silent (exit 0, no output) when: donewatch.enabled is not true or mode is not team, stop_hook_active is true (never
+Silent (exit 0, no output) when: donewatch.enabled is not true or mode is not multi (or team), stop_hook_active is true (never
 blocks twice), the session is LEAD itself or has no title, the final reply is no report for LEAD, a send to LEAD
 succeeded in the turn, or anything is unclear: error, unreadable transcript, turn start not found, more than 2 s
 (fail-open). Reads only the tail of the transcript named in the hook input and the project config. No network.
 Only when .workflow/workflow.config.json has "donewatch": {"enabled": true} (set by setup/install.py --donewatch).
-LEAD is found by team.roles.LEAD.session_id, then team.roles.LEAD.session_title, then the role name "LEAD".
+LEAD is found by team.roles.LEAD.session_id, then team.roles.LEAD.session_title (schema 2, read back until the
+installer moves the file), then the role name "LEAD". Schema 3 (4.0.0) drops those keys and names no coordinating
+session, so there only the role name counts ("-> LEAD"; a report to a session title such as "-> Lead" is not seen).
 Usage: run-hook.sh flow_donewatch.py [--root <dir>]   (stdin: hook JSON)
 """
 import json
@@ -41,7 +43,9 @@ def check_time():
 
 
 def lead_names(cfg):
-    """(id, title) of the LEAD session from team.roles.LEAD; empty strings when not set."""
+    """(id, title) of the LEAD session from team.roles.LEAD (schema 2); empty strings when not set, which is always
+    the case in schema 3 (no key for the coordinating session: the role name alone is used)."""
+    cfg = cfg if isinstance(cfg, dict) else {}
     team = cfg.get("team") if isinstance(cfg.get("team"), dict) else {}
     roles = team.get("roles") if isinstance(team.get("roles"), dict) else {}
     lead = roles.get(LEAD_ROLE) if isinstance(roles.get(LEAD_ROLE), dict) else {}
@@ -203,7 +207,7 @@ def main(argv):
         return
     root = fc.project_root(argv, data)
     cfg = fc.load(root) if root else None
-    if not cfg or cfg.get("mode") != "team" or cfg["donewatch"].get("enabled") is not True:
+    if not cfg or not fc.is_multi(cfg) or cfg["donewatch"].get("enabled") is not True:
         return
     path = data.get("transcript_path")
     if not isinstance(path, str) or not path.lower().endswith(".jsonl") or not os.path.isfile(path):

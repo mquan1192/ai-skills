@@ -26,7 +26,7 @@ KINDS = ("plugin", "skill", "hook", "command", "script", "tool", "config", "mark
 PACKAGES = ("kb", "flow", "writing-style", "design", "review", "code",
             # the plugins since 3.0 (Q Kit)
             "q-core", "q-kb", "q-flow", "q-write", "q-design", "q-review", "q-code", "q-lab", "q-motion", "q-video",
-            "q-research")
+            "q-research", "q-lang", "q-stack")
 
 
 def final_skill(rows, pkg, new):

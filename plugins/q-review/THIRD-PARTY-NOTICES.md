@@ -1,6 +1,6 @@
 # Third-party notices — review plugin
 
-The plugin is licensed under the Apache License 2.0 (`LICENSE` at the repository root, also placed in each plugin zip). Since 3.0.0 one part follows a third-party work closely: the five scoring dimensions and the 35 / 50 threshold in `skills/doc/references/report-format.md` come from stop-slop (MIT); its copyright and permission notice are reproduced below. Since 3.0.1 the rules of `skills/doc/references/tech-docs.md` are adapted from the Google developer documentation style guide (CC BY 4.0); see "Attribution" below. The other works below supplied **ideas only**, rewritten in this plugin's own words and code, so no licence text has to be reproduced for them.
+The plugin is licensed under the Apache License 2.0 (`LICENSE` at the repository root, also placed in each plugin zip). Since 3.0.0 one part follows a third-party work closely: the five scoring dimensions and the 35 / 50 threshold in `skills/doc/references/report-format.md` come from stop-slop (MIT); its copyright and permission notice are reproduced below. Since 3.0.1 the rules of `skills/doc/references/tech-docs.md` are adapted from the Google developer documentation style guide (CC BY 4.0); see "Attribution" below. Since 4.0.0 the brief of axis L and merge rule M11 in `skills/code/references/axis-briefs.md` are adapted from the skill `rust-review` of BeautifulRust (MIT); its copyright and permission notice are reproduced below. The other works below supplied **ideas only**, rewritten in this plugin's own words and code, so no licence text has to be reproduced for them.
 
 | Source | Licence (as reported) | Idea used | Plugin files |
 |---|---|---|---|
@@ -11,6 +11,8 @@ The plugin is licensed under the Apache License 2.0 (`LICENSE` at the repository
 | humanizer v4.0.0 (Siqi Chen), https://github.com/blader/humanizer | MIT, Copyright (c) 2025 Siqi Chen — read from LICENSE of the studied copy, 2026-12-13; full notice also in the writing-style plugin | Groups of AI-writing signs, ideas only (3.0.0) | `skills/doc/references/writing-signals.md` |
 | skills collection of Wondel.ai (studied copy `skills-main`, 2026-12-15; book-summary skills) | MIT, Copyright (c) 2025 Wondel.ai sp. z o.o. — read from LICENSE of the studied copy, 2026-12-15; the summarised methods belong to the books' authors, so ideas only, no wording, examples or titles | First pass before the viewpoints (promise in one sentence, read as a stranger, cut list first, rarely read parts); outsider test with a list of undefined terms; vague amounts replaced by numbers (3.0.1) | `skills/doc/references/doc-checklist.md` |
 | Google developer documentation style guide (Google), https://developers.google.com/style, as adapted in the `technical-documentation` skill of the same Wondel.ai collection | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) — as stated in the collection's README, 2026-12-15 | Document types with the reader's question and what each must not contain; step-by-step procedure rules; release notes and migration guide order. Rewritten and shortened, not copied (3.0.1) | `skills/doc/references/tech-docs.md` |
+| BeautifulRust v1.6.0 (Morgan Linton), https://github.com/morganlinton/BeautifulRust | MIT, Copyright (c) 2026 Morgan Linton; read from LICENSE of the studied copy, 2026-12-22 | **Adapted** from its skill `rust-review`, rewritten for Rust, Go and C++, no sentence copied: from § 1 the scope questions (the changed lines and what they break; library or application; the lowest supported version); from § 3 the reading order (soundness, error handling, public API, idiom, docs and tests); from § 4 the rules for a finding (a fix limited to the lines that change, one row for a repeated fault, stated intent kept as a low-level remark, a list in proportion to the change). The rule codes, the levels, the candidate scan and the beta table are this plugin's own (4.0.0) | `skills/code/references/axis-briefs.md` (brief of axis L, merge rule M11) |
+| claude-skills 0.6.1 | MIT; its LICENSE says "Copyright (c) 2025" and names no owner (the author's name is only in the manifest), so ideas only | Ideas only: a finding names one concrete failure; what the reviewer could not check lowers the level and never raises it. No sentence or example copied (4.0.0) | `skills/code/references/axis-briefs.md` (brief of axis L, merge rules M8 and M9) |
 
 
 ## Attribution (CC BY 4.0)
@@ -26,6 +28,34 @@ https://github.com/hardikpandya/stop-slop
 MIT License
 
 Copyright (c) 2025 Hardik Pandya
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+## BeautifulRust
+
+https://github.com/morganlinton/BeautifulRust
+
+MIT License
+
+Copyright (c) 2026 Morgan Linton
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

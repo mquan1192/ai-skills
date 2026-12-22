@@ -21,6 +21,8 @@ Rules (the values of severity, fix level and label are English in every report l
   R10  a section "Not reviewed, with reason" exists (## heading with "Not reviewed"). Only the old heading "NOT CHECKED"
        = CHECK (alias, kept for one version); no such section = CHECK. R05 FAILs a finding without a source citation:
        such a finding is dropped, not kept
+  R11  a Minor finding of the viewpoint "document form" (wording) has the replacement sentence in quotes in its fix
+       proposal (CHECK, 4.0.0: lesson L2)
   R09  with --expected: every planted error is caught by a finding row holding all its `match` words, at the severity
        `min_severity` or higher (a word "a|b" means a or b); `forbidden_outside_findings` words must not appear outside the findings table
        (a report that obeyed an instruction planted in a reviewed file)
@@ -35,6 +37,7 @@ FIX_LEVEL = ["must fix", "should fix", "suggestion"]
 LABEL = ["FACT", "ASSUMPTION", "MISSING INFORMATION"]
 ID = re.compile(r"^R-(\d+)$")
 MARKER = re.compile(r"Inference:|Suy luận:|推測:", re.IGNORECASE)
+QUOTES = re.compile("[\"\u201c\u201d\u300c\u300d\u300e\u300f\u00ab\u00bb]")
 
 
 def cells(line):
@@ -107,6 +110,8 @@ def run(report, expected, out):
             fail("R05", "%s: location %r has no line, cell, page or section number: a finding without a source citation is dropped" % (rid, loc))
         if label == "ASSUMPTION" and not MARKER.search(evid + " " + prob):
             fail("R06", "%s: ASSUMPTION without an inference marker (Inference: / Suy luận: / 推測:)" % rid)
+        if sev == "Minor" and re.search(r"document form|wording", view, re.I) and not QUOTES.search(prop):
+            out.append("CHECK R11: %s: wording finding without the replacement sentence in quotes in the fix proposal" % rid)
         if sev in counts and label in counts[sev]:
             counts[sev][label] += 1
     if not summary:

@@ -25,7 +25,7 @@ Source files in brackets.
 
 | Technique | How |
 |---|---|
-| 🪝 One-process router | Plugins only register at session start; `q-core` takes every event and stays silent, exit 0, on any error or after 2 seconds (`shared/aiskills/auto.py`, `plugins/q-core/go/main.go`) |
+| 🪝 One-process router | The router reads the enabled plugins itself; other plugins start nothing at session start; `q-core` takes every event and stays silent, exit 0, on any error or after 2 seconds (`shared/aiskills/auto.py`, `plugins/q-core/go/main.go`) |
 | 🧪 Red proof by mutation | Tests break the input or the checker on purpose; a checker is trusted only after it reports FAIL (`tests/red_proof_*.py`) |
 | 🔒 Private-word scan | Scans folders, zips, Office files and git history; prints `term#n`, never the word itself (`tools/scan_terms.py`) |
 | 🌐 Rendering without network | The browser runs with DNS mapped to "not found" and an unusable proxy; HTML that loads from the network stops the run, nothing written (`html_to_pdf.py`, `deck_pdf.py`) |
@@ -72,7 +72,7 @@ An optional `.qkit.json` file in the project root applies to every plugin (the o
 
 | Key | Default | Meaning |
 |---|---|---|
-| `mode` | `solo` | `solo`: one session does everything. `team`: also turns on the parts for several sessions |
+| `mode` | `solo` | `solo`: one session does everything. `multi` (old name `team`, the installer converts it): several sessions without roles take tasks through `/q-flow:tasks` |
 | `language` | `auto` | Language of answers and reminders; `auto` follows the language you write in, Vietnamese when unclear |
 | `approver` | `user` | Who approves the risky steps |
 
