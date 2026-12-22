@@ -13,7 +13,7 @@ Rules:
                2.3 every plugin). A plugin in MAIN_SKILL may also keep one skill named as the plugin.
   description  required, <= 1,024 characters, no "<" or ">", at least two parts split by " | ":
                Vietnamese first, English second (Japanese keywords may follow); no "only use in the ... session"
-  booleans     disable-model-invocation, user-invocable are true / false
+  booleans     disable-model-invocation, user-invocable, background are true / false
   other keys   allowed: see KNOWN; anything else is a warning
 Exit code: 0 = no error, 1 = at least one error.
 """
@@ -25,11 +25,13 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import repo_lib  # noqa: E402
 
-KNOWN = ("name", "description", "argument-hint", "disable-model-invocation", "user-invocable",
-         "allowed-tools", "license", "metadata", "compatibility", "model", "when_to_use", "paths")
-BOOLEAN = ("disable-model-invocation", "user-invocable")
+# the fields of the frontmatter table in the Claude Code skills reference (read 2026-12-22)
+KNOWN = ("name", "description", "when_to_use", "argument-hint", "arguments", "disable-model-invocation",
+         "user-invocable", "allowed-tools", "disallowed-tools", "model", "effort", "context", "agent",
+         "background", "hooks", "paths", "shell", "metadata", "license", "compatibility")
+BOOLEAN = ("disable-model-invocation", "user-invocable", "background")
 SHORT_NAMES = ("q-design", "q-write", "q-review", "q-code", "q-kb", "q-flow",
-               "q-core", "q-lab", "q-motion", "q-research", "q-video")
+               "q-core", "q-lab", "q-motion", "q-research", "q-video", "q-lang", "q-stack")
 MAIN_SKILL = ("q-write",)   # short-name plugins whose main skill keeps the plugin name
 NAME =re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 VI_LETTER = re.compile("[ăâđêôơưẠ-ỹ]", re.IGNORECASE)
