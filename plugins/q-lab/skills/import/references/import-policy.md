@@ -16,14 +16,17 @@ A skill that teaches prompt-injection defence, or documents hooks, will quote su
 
 ## Licence
 
-The tool reads `LICENSE*` and `COPYING*` files inside the folder and in the folders above it, matches the text, and reads the copyright line. A licence declared in `package.json` or `plugin.json` without a file counts as "declared only".
+The command reads `LICENSE*` and `COPYING*` files inside the folder and in the folders above it, matches the text, and reads the copyright line. A licence declared in `package.json` or `plugin.json` without a file counts as "declared only".
 
 | Class | Licences | May the tool copy? |
 |---|---|---|
 | permissive | MIT, Apache-2.0, BSD-2 / 3, ISC, Unlicense, CC0 | yes, with the notice row; Apache-2.0 and BSD also need the licence text, which the tool copies as `SOURCE-LICENSE.txt` |
 | attribution | CC BY 4.0 | yes, with the author's name, the licence link and a note of what was changed |
 | copyleft | GPL, AGPL, LGPL, MPL, CC BY-SA | no; the owner decides |
+| restricted | CC BY-NC, CC BY-ND, source-available (BUSL, SSPL, Elastic, FSL, PolyForm, Commons Clause), "all rights reserved", a licence the author wrote | no: ideas only; do not copy, also with `--unlicensed-ok` |
 | unknown, declared only, none | text not recognised, no licence file | only with `--unlicensed-ok "<the owner's words>"` after a PASS or a reviewed REVIEW |
+
+The command knows a licence by its text. When it says `unknown` and you read that use is limited (non-commercial, no changes, field of use), treat the source as restricted.
 
 A repository without a licence file keeps all rights with its author by default. Say that to the owner when you ask, and prefer "ideas only" (read, then write your own text).
 
@@ -31,6 +34,9 @@ A repository without a licence file keeps all rights with its author by default.
 
 `NOTICES-<TAG>.md` is a table; one row per copy:
 
-`| source | date retrieved | licence, copyright | source path -> new path | changes |`
+`| source | commit or tag | URL | date retrieved | licence, copyright | source path -> new path | changes |`
+
+- `commit or tag`: what the copy was taken from, so that a later reader can compare. For a clone `git rev-parse HEAD`; for a download the release tag. `--commit` and `--url` fill the two cells; a cell nobody filled says `not known`.
+- A notice file from an earlier version has five columns: it stays as it is, and the command writes the commit and the URL next to the source name.
 
 The owner's release step merges these files into the plugin's `THIRD-PARTY-NOTICES.md`. A copied Apache-2.0 file that you change needs a sentence in "changes" saying what you changed.
