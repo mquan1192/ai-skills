@@ -46,5 +46,4 @@ are checked by `q write fact-check` of `edit`: exit 0, or each remaining line ex
 
 ## 4. Tests
 
-- `python -I -B tests/test_translate.py`: frontmatter, reference files, rules.
 - `cargo test --locked -p qwrite --test translate_check` (in `rust/`): each rule of the command.

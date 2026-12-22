@@ -34,13 +34,16 @@ impl Tree {
             .args(extra)
             .env_remove("AI_SKILLS_TERMS")
             .env("QKIT_CHECK_LOG", self.0.join("default.log"))
+            .env("CARGO_TARGET_DIR", self.0.join("built"))
             .output()
             .expect("qdev runs");
         (out.status.code().unwrap_or(-1), String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n"))
     }
-    fn red(&self) {
-        self.put("tools/tests/test_a.py", TESTS_A);
-        self.put("plugins/p/tests/test_b.py", TESTS_B);
+    /// A Rust workspace in `rust/`: one crate with these tests.
+    fn rust(&self, tests: &str) {
+        self.put("rust/Cargo.toml", "[package]\nname = \"sample\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[workspace]\n");
+        self.put("rust/Cargo.lock", "version = 4\n\n[[package]]\nname = \"sample\"\nversion = \"0.1.0\"\n");
+        self.put("rust/src/lib.rs", tests);
     }
 }
 
@@ -50,33 +53,22 @@ impl Drop for Tree {
     }
 }
 
-const TESTS_A: &str = "import unittest
+const TESTS: &str = "#[test]
+fn green() {}
 
+#[test]
+fn red_one() {
+    println!(\"plain case\");
+    assert_eq!(1, 2);
+}
 
-class A(unittest.TestCase):
-    def test_green(self):
-        pass
+#[test]
+#[should_panic]
+fn red_calm() {}
 
-    def test_red_one(self):
-        self.assertEqual(1, 2)
-
-    def test_boom(self):
-        raise RuntimeError(\"boom\")
-
-    def test_skip(self):
-        self.skipTest(\"not on this machine\")
-
-    def test_sub(self):
-        for n in (1, 2):
-            with self.subTest(n=n):
-                self.assertEqual(n, 1)
-";
-const TESTS_B: &str = "import unittest
-
-
-class B(unittest.TestCase):
-    def test_plugin_red(self):
-        self.fail(\"plugin case\")
+#[test]
+#[ignore = \"not on this machine\"]
+fn skipped() {}
 ";
 
 fn log_of(path: &Path) -> String {
@@ -86,25 +78,24 @@ fn log_of(path: &Path) -> String {
 #[test]
 fn screen_names_every_failed_case_and_the_log_holds_everything() {
     let tree = Tree::new("red");
-    tree.red();
+    tree.rust(TESTS);
     let log = tree.0.join("out").join("check.log");
     let (code, out) = tree.check(&["--log", &log.to_string_lossy()]);
     assert_eq!(code, 1, "{out}");
     for part in [
-        "FAIL: test_red_one (test_a.A.test_red_one",
-        "ERROR: test_boom (test_a.A.test_boom",
-        "FAIL: test_sub (test_a.A.test_sub",
+        "[FAIL] rust         cargo test: 1 passed, 2 failed, 1 ignored",
+        "[FAIL] rust         red_one\n",
+        "[FAIL] rust         red_calm\n",
+        "[SKIP] rust         skipped: not on this machine\n",
     ] {
-        assert!(out.contains(&format!("[FAIL] tests        {part}")), "{part}\n{out}");
+        assert!(out.contains(part), "{part}\n{out}");
     }
-    assert!(out.contains("[FAIL] tests:p      FAIL: test_plugin_red (test_b.B.test_plugin_red"), "{out}");
-    assert!(out.contains("[SKIP] tests        test_a.A.test_skip: not on this machine"), "{out}");
-    assert!(!out.contains("Traceback"), "{out}");
+    assert!(!out.contains("panicked"), "{out}");
     let lines: Vec<&str> = out.trim().lines().collect();
     assert_eq!(lines[lines.len() - 2], format!("log: {}", log.display()), "{out}");
     assert!(lines[lines.len() - 1].starts_with("check: FAIL ("), "{out}");
     let text = log_of(&log);
-    for part in ["===== tests [FAIL] =====", "===== tests:p [FAIL] =====", "RuntimeError: boom", "plugin case"] {
+    for part in ["===== rust [FAIL] =====", "panicked at", "plain case"] {
         assert!(text.contains(part), "{part}");
     }
     assert!(!text.contains('\r'));
@@ -114,11 +105,11 @@ fn screen_names_every_failed_case_and_the_log_holds_everything() {
 #[test]
 fn no_log_writes_nothing_and_verbose_prints_the_whole_output() {
     let tree = Tree::new("nolog");
-    tree.red();
+    tree.rust(TESTS);
     let (_, out) = tree.check(&["--no-log", "-v"]);
     assert!(!tree.0.join("default.log").exists());
     assert!(!out.contains("log:"), "{out}");
-    assert!(out.contains("Traceback"), "{out}");
+    assert!(out.contains("panicked at"), "{out}");
 }
 
 #[test]
@@ -168,54 +159,32 @@ fn a_clone_needs_the_hooks_path_and_the_boot_files() {
 }
 
 #[test]
-fn shared_copies_must_match_their_source() {
-    let tree = Tree::new("sync");
-    tree.put(
-        "shared/sync-map.json",
-        r#"{"plugins": ["p"], "files": [{"src": "lib", "dest": "lib/x"}, {"src": "one.py", "dest": "setup/one.py"}],
-            "extra": [{"src": "one.py", "dest": "tools/copy/one.py"}]}"#,
-    );
-    for rel in ["shared/lib/a.txt", "plugins/p/lib/x/a.txt"] {
-        tree.put(rel, "a\n");
-    }
-    for rel in ["shared/one.py", "plugins/p/setup/one.py", "tools/copy/one.py"] {
-        tree.put(rel, "1\n");
-    }
+fn no_tests_leaves_the_rust_tests_out() {
+    let tree = Tree::new("notests");
+    tree.rust(TESTS);
     let (_, out) = tree.check(&["--no-tests", "--no-log"]);
-    assert!(out.contains("[ok  ] sync-shared  sync-shared: OK (0 error(s), 0 warning(s)) - 3 copies checked"), "{out}");
-
-    tree.put("plugins/p/lib/x/a.txt", "changed\n");
-    tree.put("plugins/p/lib/x/more.txt", "more\n");
-    std::fs::remove_file(tree.0.join("tools/copy/one.py")).expect("remove");
-    let (code, out) = tree.check(&["--no-tests", "--no-log"]);
-    assert_eq!(code, 1, "{out}");
-    for part in [
-        "ERROR differs from shared/: plugins/p/lib/x/a.txt",
-        "ERROR extra file in a shared copy: plugins/p/lib/x/more.txt",
-        "ERROR missing: tools/copy/one.py",
-    ] {
-        assert!(out.contains(part), "{part}\n{out}");
-    }
+    assert!(!out.contains("] rust  "), "{out}");
+    assert!(!tree.0.join("built").exists());
 }
 
 #[test]
 fn the_tests_of_the_tree_never_see_the_repository_of_a_hook() {
     // a git hook of a worktree sets GIT_DIR; a test that runs git would then write into that repository
     let tree = Tree::new("hookenv");
-    tree.put(
-        "tools/tests/test_env.py",
-        "import os\nimport unittest\n\n\nclass E(unittest.TestCase):\n    def test_env(self):\n        \
-         self.assertEqual([k for k in ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE') if k in os.environ], [])\n",
+    tree.rust(
+        "#[test]\nfn env() {\n    for k in [\"GIT_DIR\", \"GIT_WORK_TREE\", \"GIT_INDEX_FILE\"] {\n        \
+         assert!(std::env::var_os(k).is_none(), \"{k}\");\n    }\n}\n",
     );
     let out = Command::new(env!("CARGO_BIN_EXE_qdev"))
         .args(["check", "--no-log", "--root"])
         .arg(&tree.0)
         .env_remove("AI_SKILLS_TERMS")
+        .env("CARGO_TARGET_DIR", tree.0.join("built"))
         .env("GIT_DIR", tree.0.join("hook.git"))
         .env("GIT_WORK_TREE", &tree.0)
         .env("GIT_INDEX_FILE", tree.0.join("hook.index"))
         .output()
         .expect("qdev runs");
     let text = String::from_utf8_lossy(&out.stdout);
-    assert!(text.lines().any(|l| l.starts_with("[ok  ] tests ")), "{text}");
+    assert!(text.lines().any(|l| l.starts_with("[ok  ] rust         cargo test: 1 passed, 0 failed")), "{text}");
 }

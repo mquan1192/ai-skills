@@ -90,7 +90,7 @@ Chi tiết: [README skill web](skills/web/README.md), [README skill print](skill
 - [ ] Trong phiên mới, gõ `/`; có `q-design:web`, `q-design:liquid-glass`, `q-design:print`, `q-design:deck`, `q-design:chart`, `q-design:diagram`, `q-design:extract`.
 - [ ] `q design diagram --example flow` in một spec JSON mẫu.
 - [ ] Ba mẫu của `print` và `deck` đã in thật bằng Chromium trên Linux với chữ Việt, Nhật, Anh rồi xem từng trang (22/12/2026).
-- [ ] Từ gốc repo: `python -I -B -m unittest discover -s plugins/q-design/tests -p "test_*.py"`. Kết quả ngày 22/12/2026: 305 test, OK.
+- [x] Trong `rust/`: `cargo test --locked -p qdesign` → 75 test đạt (Linux, 22/12/2026).
 
 ### Gỡ
 
@@ -102,7 +102,7 @@ Chi tiết: [README skill web](skills/web/README.md), [README skill print](skill
 
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
-| Luôn nạp (mô tả skill) | 1.420 (`web` 241, `liquid-glass` 229, `print` 250, `deck` 270, `chart` 234, `diagram` 196); `extract` gõ tay, không tính | `python -I -B tools/budget_check.py --plugin plugins/q-design` (trong repo; đo 22/12/2026) |
+| Luôn nạp (mô tả skill) | 1.420 (`web` 241, `liquid-glass` 229, `print` 250, `deck` 270, `chart` 234, `diagram` 196); `extract` gõ tay, không tính | `qdev budget-check --plugin plugins/q-design` (trong repo; đo 22/12/2026) |
 | Khi gọi (file `SKILL.md`) | `web` 6.137 byte · `print` 6.092 · `deck` 5.437 · `chart` 4.956 · `extract` 5.379 · `diagram` 5.866 · `liquid-glass` 4.927 | như trên |
 | Hook | Không in gì | như trên |
 

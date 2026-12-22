@@ -1,16 +1,16 @@
 {
  "type": "flow",
  "title": "Hook chạy khi nào",
- "direction": "LR",
+ "direction": "TB",
  "lang": "vi",
  "nodes": [
   {
    "id": "s1",
-   "label": "Mở phiên, clear, compact",
+   "label": "Mở phiên, clear, compact, fork",
    "items": [
     "SessionStart",
-    "kb_session.py",
-    "auto.py"
+    "q-boot: thiếu hoặc cũ chương trình",
+    "router: trạng thái KB, mục đang tắt"
    ]
   },
   {
@@ -18,7 +18,7 @@
    "label": "Bạn gửi một prompt",
    "items": [
     "UserPromptSubmit",
-    "auto.py"
+    "router: một dòng nhắc"
    ]
   },
   {
@@ -26,7 +26,7 @@
    "label": "Claude sắp gọi công cụ",
    "items": [
     "PreToolUse",
-    "flow_clearguard.py",
+    "q hook flow-clearguard",
     "(chỉ công cụ clear)"
    ]
   },
@@ -35,7 +35,7 @@
    "label": "Công cụ chạy xong",
    "items": [
     "PostToolUse",
-    "auto.py",
+    "router: một dòng nhắc",
     "(Skill, Read, ghi file, shell)"
    ]
   },
@@ -44,8 +44,17 @@
    "label": "Lệnh shell bị lỗi",
    "items": [
     "PostToolUseFailure",
-    "auto.py",
+    "router: một dòng nhắc",
     "(Bash, PowerShell)"
+   ]
+  },
+  {
+   "id": "s6",
+   "label": "Một sub-agent chạy xong",
+   "items": [
+    "SubagentStop",
+    "q hook flow-agentlog",
+    "(không in gì)"
    ]
   }
  ],
@@ -68,6 +77,10 @@
   },
   {
    "from": "s5",
+   "to": "s6"
+  },
+  {
+   "from": "s6",
    "to": "s2",
    "style": "dashed"
   }

@@ -31,7 +31,7 @@ Phiên bản 4.0.0 · Apache License 2.0 · Tổng quan cả bộ: [README gốc
 
 ## 🔬 Bên trong chạy thế nào
 
-<!-- diagram made by diagram.py from f1-card.vi.json: change the spec and build again, not this block -->
+<!-- diagram made by q design diagram from f1-card.vi.json: change the spec and build again, not this block -->
 ```mermaid
 ---
 title: "Vòng đời một card"
@@ -122,8 +122,8 @@ Bảng đầy đủ (`zones`, `release`, `clearguard`, `trash`, `daily`, `outsca
 
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
-| Luôn nạp (mô tả skill, khối `CLAUDE.md`) | 224 (`q-flow:card`) + 277 (khối `CLAUDE.md`); `q-flow:tasks` 366 chỉ gọi tay, không nạp | `python -I -B tools/budget_check.py --plugin plugins/q-flow` (trong repo); `q flow preload` trong dự án |
-| Khi gọi (thân `SKILL.md`) | `q-flow:card` 5.956 · `q-flow:tasks` 6.101 byte; mục tiêu 6.144 byte | như trên |
+| Luôn nạp (mô tả skill, khối `CLAUDE.md`) | 224 (`q-flow:card`) + 277 (khối `CLAUDE.md`); `q-flow:tasks` 366 chỉ gọi tay, không nạp | `qdev budget-check --plugin plugins/q-flow` (trong repo); `q flow preload` trong dự án |
+| Khi gọi (thân `SKILL.md`) | `q-flow:card` 5.984 · `q-flow:tasks` 6.101 byte; mục tiêu 6.144 byte | như trên |
 | Hook (mỗi lần in) | ≤ 200 (dòng nhắc ngữ cảnh, router `q-core`), ≤ 160 (`flow-clearguard`); im lặng dưới ngưỡng | [Hook](docs/details.md#hook) |
 
 ## 🔒 An toàn

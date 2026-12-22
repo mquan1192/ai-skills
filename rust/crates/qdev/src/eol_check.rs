@@ -2,7 +2,7 @@
 //!
 //! `.gitattributes` says `* text=auto eol=lf`: a file saved with CRLF has another SHA-256 in MANIFEST.json than the
 //! copy git checks out elsewhere. Read: every file under the root except `__pycache__`, `.git`, the binary kinds of
-//! `.gitattributes`, any file that holds a NUL byte, and (not in Python) two build outputs: a cargo `target`
+//! `.gitattributes`, any file that holds a NUL byte, and two build outputs: a cargo `target`
 //! beside a Cargo.toml, and the top-level `bin/` of a plugin with a `boot/` folder.
 
 use crate::repo_lib::{self, Report};
@@ -61,7 +61,7 @@ pub fn run(root: &Path, quiet: bool) -> Result<i32, QErr> {
     let mut rep = Report::new("eol");
     let (found, read) = cr_files(root)?;
     for (rel, lines) in found.iter().take(SHOWN) {
-        let then = if rel.starts_with("plugins/") { ", then build_manifest.py --write" } else { "" };
+        let then = if rel.starts_with("plugins/") { ", then qdev build-manifest --write" } else { "" };
         rep.error(format!(
             "{rel}: {lines} line(s) with a CR; save the file with LF line endings (.gitattributes eol=lf){then}"
         ));

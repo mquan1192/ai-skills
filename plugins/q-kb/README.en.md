@@ -150,7 +150,7 @@ Full table (`kb_root`, `languages`, `approver`, `codemap`, …): [docs/details.e
 
 | Layer | Characters | How to measure again |
 |---|---|---|
-| Always loaded (skill descriptions) | 415 (`q-kb:search` 241, `q-kb:index` 174); `q-kb:update` 365 and `q-kb:request` 287 are typed only and not loaded | `python -I -B tools/budget_check.py --plugin plugins/q-kb` (in the repository) |
+| Always loaded (skill descriptions) | 415 (`q-kb:search` 241, `q-kb:index` 174); `q-kb:update` 365 and `q-kb:request` 287 are typed only and not loaded | `qdev budget-check --plugin plugins/q-kb` (in the repository) |
 | When used (`SKILL.md` file) | `q-kb:search` 7,414 · `q-kb:update` 5,931 · `q-kb:index` 4,442 · `q-kb:request` 2,875 bytes | `wc -c skills/*/SKILL.md` |
 | Hook (each print) | ≤ 200; silent when there is nothing to report | `cargo test -p qhook` (in `rust/`) |
 
@@ -172,7 +172,7 @@ Full table (`kb_root`, `languages`, `approver`, `codemap`, …): [docs/details.e
 <details>
 <summary>Upgrade · Tests · License</summary>
 
-Upgrade, version 1, old → new names (`setup/rename-map.json`): [docs/details.en.md](docs/details.en.md#upgrade-and-old-names).
+Upgrade, version 1, old → new names (`shared/rename-map.json`): [docs/details.en.md](docs/details.en.md#upgrade-and-old-names).
 
 Tests: `cargo test -p qkb` in `rust/` of the repository.
 

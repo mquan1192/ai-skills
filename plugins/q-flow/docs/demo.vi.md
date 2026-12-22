@@ -23,6 +23,9 @@ quay lui.
 q flow gate 001-demo-hello --as SOLO
 ```
 
+Test nằm cạnh file nó kiểm thì phải tự thêm thư mục của mình vào `sys.path` trước dòng `import hello`, vì gate gọi Python
+với `-I`: `sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))`.
+
 Gate chạy mọi tệp `test_*.py` trong vùng (tệp phải tự chạy test khi được gọi: `if __name__ == "__main__":
 unittest.main()`) và các lệnh khai trong `gate.tests` của config. Không có test nào thì gate báo FAIL. Không có file nào
 đổi so với baseline thì gate từ chối: thường là do baseline chụp sau khi đã sửa, hoặc khai sai vùng.

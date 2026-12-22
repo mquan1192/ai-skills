@@ -339,7 +339,7 @@ $git = $srcKind -ne 'directory' -and -not $UseFolder
 if ($git -and (Get-Val $src 'ref')) { Stop-Cli 1 "marketplace '$cur' ghim o '$(Get-Val $src 'ref')' cua $target nen khong len ban moi duoc", "chay lai voi -UseFolder de chuyen sang thu muc $Source" }
 if (-not $git) { $target = $Source }
 $kind = if ($two) { '2x' } elseif ($srcKind -ne 'directory') { 'git3' } else { 'dir3' }
-if ($oldRepo -match '[\\/]\.claude[\\/](ai-skills|qkit)[\\/]v\d') { Stop-Cli 1 "ban dang dung do bo cai script cai ($oldRepo); nang bang python tools\install\qkit_setup.py plan --target <du an>" }
+if ($oldRepo -match '[\\/]\.claude[\\/](ai-skills|qkit)[\\/]v\d') { Stop-Cli 1 "ban dang dung do bo cai script cai ($oldRepo); nang bang q setup plan --target <du an>" }
 # 2.x: goi q-* ban moi nam duoi ten cu = nguoi dung da chay `marketplace update` / `install` khi kho git da len ban moi
 $accept = if ($two) { { param($e) $e.Version -match '^2\.([1-9]\d*)\.\d+$' -and $NewName.ContainsKey($e.Name) -or ($e.Name -like 'q-*' -and $e.Version -eq $To) } } else { { param($e) $e.Version -in @($Prev3 + $To) } }
 $alien = @($mine | Where-Object { -not (& $accept $_) })

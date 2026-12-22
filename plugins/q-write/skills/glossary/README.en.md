@@ -38,5 +38,4 @@ CamelCase, capitalised runs).
 
 ## 4. Tests
 
-- `python -I -B tests/test_glossary.py`: frontmatter, reference files, rules.
 - `cargo test --locked -p qwrite --test glossary_check` (in `rust/`): each rule of the command.

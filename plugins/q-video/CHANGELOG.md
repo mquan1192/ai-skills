@@ -5,18 +5,21 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ## [4.0.0] - 2026-12-18
 
 ### Changed
-- Bundle version 4.0.0.
-- All checks and command builders are `q video …` commands; no Python needed. Each skill says what to check by eye when the `q` command is missing.
+- **[BREAKING]** The Python scripts are now `q video …` commands. Python is not needed. `q` comes with `q-core`; without it each skill says what to check by eye. Old and new names: `UPGRADING.en.md` at the repository root.
 - `cut`: joining clips from different files is safe now. `--size WxH --fps N` brings every part to one shape; without them `--run` compares the files and refuses when they differ. The finished length is compared with the cut list.
 - `render`: colours match the page (BT.709), a short sound file no longer cuts the video, and the MP4 starts faster on the web.
 - `subtitle`: a VTT time with a comma is a FAIL, overlapping VTT cues are only a CHECK, tags are not counted, and a Japanese line that starts with a closing mark is a CHECK (T11).
 - `script`: a target length that cannot be read is a FAIL; `0:08.5` and `## シーン1導入` are read correctly.
+- Bundle version 4.0.0.
 
 ### Added
 - `subtitle`: how to add a selectable track or burn subtitles in, and how to see that ffmpeg used the right Vietnamese or Japanese font; times from an audio file with a whisper.cpp that is already installed.
 - `render`: how to drive CSS animation and GSAP from the time in the URL; portrait video.
 - `cut`: portrait crop, loudness in two passes, real accuracy of `--copy`.
 - Licence notes for Remotion and ffmpeg.
+
+### Not checked
+- `q video` on Windows, the whisper.cpp steps, and the skills with a live Claude.
 
 ## [3.1.0] - 2026-12-16
 

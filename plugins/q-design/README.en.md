@@ -90,7 +90,7 @@ Details: [web skill README](skills/web/README.en.md), [print skill README](skill
 - [ ] In a new session, type `/`; you see `q-design:web`, `q-design:liquid-glass`, `q-design:print`, `q-design:deck`, `q-design:chart`, `q-design:diagram`, `q-design:extract`.
 - [ ] `q design diagram --example flow` prints a sample JSON spec.
 - [ ] The three templates of `print` and `deck` were printed with Chromium on Linux with Vietnamese, Japanese and English text and every page was looked at (22/12/2026).
-- [ ] From the repo root: `python -I -B -m unittest discover -s plugins/q-design/tests -p "test_*.py"`. Result on 22/12/2026: 305 tests, OK.
+- [x] In `rust/`: `cargo test --locked -p qdesign` → 75 tests pass (Linux, 22/12/2026).
 
 ### Remove
 
@@ -102,7 +102,7 @@ Renamed in 3.0.0: plugin `design` → `q-design`; `design:report` → `q-design:
 
 | Layer | Characters | How to measure again |
 |---|---|---|
-| Always loaded (skill descriptions) | 1,420 (`web` 241, `liquid-glass` 229, `print` 250, `deck` 270, `chart` 234, `diagram` 196); `extract` is typed by hand, not counted | `python -I -B tools/budget_check.py --plugin plugins/q-design` (in the repo; measured 22/12/2026) |
+| Always loaded (skill descriptions) | 1,420 (`web` 241, `liquid-glass` 229, `print` 250, `deck` 270, `chart` 234, `diagram` 196); `extract` is typed by hand, not counted | `qdev budget-check --plugin plugins/q-design` (in the repo; measured 22/12/2026) |
 | When called (`SKILL.md` file) | `web` 6,137 bytes · `print` 6,092 · `deck` 5,437 · `chart` 4,956 · `extract` 5,379 · `diagram` 5,866 · `liquid-glass` 4,927 | as above |
 | Hook | Prints nothing | as above |
 

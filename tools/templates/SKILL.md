@@ -6,7 +6,7 @@ argument-hint: "[mode] [argument]"
 
 # [plugin]-[job]
 
-<!-- Template. Rules (limits in tools/budget.json; checked by tools/frontmatter_check.py and budget_check.py):
+<!-- Template. Rules (limits in tools/budget.json; checked by qdev frontmatter-check and qdev budget-check):
      - name: lower case, digits, hyphens, <= 20 characters, starts with "<plugin>-" (or equals the plugin name
        for a one-skill plugin), no "claude" / "anthropic", no project, company or person names.
      - description: Vietnamese part first, then English, then a few Japanese keywords, split by " | ";

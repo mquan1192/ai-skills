@@ -67,7 +67,7 @@ Both figures are built from the `.json` specs of the same name in `docs/img/` wi
 |---|---|---|---|
 | ⚡ Runs by itself | skills `debug`, `change`, `rust` | Debug with evidence; small checked change; Rust rules and checks | [debug](skills/debug/SKILL.md) · [change](skills/change/SKILL.md) · [rust](skills/rust/SKILL.md) |
 | ⌨️ Typed only | skills `perf`, `go`, `cpp`, `port`, `script`, `rattle` (beta) | Measure before optimising; Go rules; C++ rules; porting; scripts for repeated work; Rattle programs | [perf](skills/perf/SKILL.md) · [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) · [port](skills/port/SKILL.md) · [script](skills/script/SKILL.md) · [rattle](skills/rattle/SKILL.md) |
-| 🪝 Hook | `hooks/auto.py` | Starts nothing at session start; reminder lines come from the `q-core` router | [q-core README](../q-core/README.en.md) |
+| 🪝 Hook | `q-core` router | Starts nothing at session start; reminder lines come from the `q-core` router | [q-core README](../q-core/README.en.md) |
 | 📜 Command | `q code log-tags`, `check-report`, `shortcuts`, `script-skeleton`, `bench`, `rules`, `lang-detect`, `rust-check`, `go-check`, `cpp-check`, `golden-diff` | The checks of each skill | [docs/details.en.md](docs/details.en.md) |
 
 ## 📦 Install, check, uninstall
@@ -80,8 +80,7 @@ Both figures are built from the `.json` specs of the same name in `docs/img/` wi
 
 From the repository root, on 22/12/2026 (Linux):
 
-- `python -I -B plugins/q-code/tests/test_code_scripts.py` → 111 tests OK; `test_part13_skills.py` → 39 tests OK.
-- `python -I -B plugins/q-code/tests/red_proof_part13.py` → `red proof part13: OK (26 mutants)`; `red_proof_code_scripts.py` → `OK (20 mutants)`.
+- `cargo test -p qcode` (in `rust/`) → `81 passed; 0 failed`.
 - 6 output cases in `evals/`: `claude plugin eval` finds them all; no scored run yet.
 - [ ] Your own check: open a new session and type `/q-code:`; the list shows the skills of the table above.
 
@@ -100,7 +99,7 @@ The plugin has no settings of its own. Turn reminder lines on or off with `qkit.
 
 ## 📏 Context cost
 
-Measured with `python -I -B tools/budget_check.py --plugin plugins/q-code` (in the repository, 22/12/2026).
+Measured with `qdev budget-check --plugin plugins/q-code` (in the repository, 22/12/2026).
 
 | Layer | Measure |
 |---|---|
@@ -128,7 +127,7 @@ Measured with `python -I -B tools/budget_check.py --plugin plugins/q-code` (in t
 
 Upgrade: the 2.x names (`/code:*`) no longer work from 3.1.0. Since 2.3.0 the skill `tool` is named `script`. Steps: `UPGRADING.en.md` at the repository root and [CHANGELOG.md](CHANGELOG.md).
 
-Tests, from the repository root: `python -I -B -m unittest discover -s plugins/q-code/tests`; red proof: `tests/red_proof_code_scripts.py`, `tests/red_proof_part13.py`. Trigger cases: `evals/*.triggers.json`; output cases: [docs/details.en.md](docs/details.en.md).
+Tests: `cargo test -p qcode` (in `rust/`). Trigger cases: `evals/*.triggers.json`; output cases: [docs/details.en.md](docs/details.en.md).
 
 Licence Apache-2.0 (`LICENSE` at the repository root). Copied and adapted parts: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 

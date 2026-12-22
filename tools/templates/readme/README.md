@@ -13,7 +13,7 @@ Phiên bản [x.y.z] · Apache License 2.0 · Một trong các gói độc lập
 | Không hợp khi | [việc dễ nhầm, kèm gói nên dùng thay] |
 | Tự chạy khi | [hook hoặc skill tự gọi; không có thì ghi "Không tự chạy"] |
 | Ghi vào đâu | [thư mục, file gói ghi; chỉ đọc thì ghi "Không ghi gì"] |
-| Cần gì | Claude Code, Python 3.8 trở lên [, thứ khác] |
+| Cần gì | Claude Code, lệnh `q` (gói `q-core`) [, thứ khác] |
 
 ## ⌨️ Bạn gõ gì, nhận được gì
 

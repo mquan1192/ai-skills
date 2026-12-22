@@ -114,13 +114,11 @@ keys `mode`, `language`, `approver` can live in `.qkit.json` at the project root
 
 **From version 1.** `writing-style-bundle` became the plugin `writing-style`; skill `q-writing-style` became
 `writing-style`; hook `stylewatch.py` became `style_remind.py`; the `CLAUDE.md` markers `writing-style-bundle` became
-`qkit:writing-style` (`setup/rename-map.json`). `style-guide.md` was split into `style-guide-principles.md`,
-`style-guide-vi.md`, `style-guide-ja-en.md`, `style-guide-general.md`. Run `python setup/migrate.py --target <project>`
-(dry run, writes nothing), then `--apply`: since the plugin has no `setup/install.py`, this step removes the old files
-and you install the plugin in Claude Code. Old skill names keep working through redirect skills until 3.0.0. v1 settings
-files are read unchanged; an old `skill_name` value (`q-writing-style`, `q-doc-edit`) is replaced by `writing-style`.
-
-**Portable package or folder copy**: see `docs/guide/install.en.md` of the set (on GitHub). A folder copy has no reminder line.
+`qkit:writing-style` (`shared/rename-map.json`). `style-guide.md` was split into `style-guide-principles.md`,
+`style-guide-vi.md`, `style-guide-ja-en.md`, `style-guide-general.md`. Version 1 cannot go straight to 4.0: upgrade to
+3.0.1 first, with the installer of 3.0.1 (`UPGRADING.en.md` of the set). The plugin has no folder install: you install
+it in Claude Code. v1 settings files are read unchanged; an old `skill_name` value (`q-writing-style`, `q-doc-edit`) is
+replaced by `writing-style`.
 
 ## 6. Configuration, limits, troubleshooting, tests
 
@@ -160,7 +158,6 @@ trigger tests in `evals/` run only with Claude Code.
 
 ```bash
 cargo test --locked -p qwrite                       # in rust/: these three commands and the plugin's other five
-python -I -B tests/test_writing_style_files.py      # in plugins/q-write/: reference files, tables, links
 ```
 
 On 22/12/2026 (Linux): 200 `qwrite` tests pass, among them `fact_check` 33, `lint_text` 23, `pptx_check` 30.

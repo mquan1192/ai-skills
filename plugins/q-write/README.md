@@ -87,7 +87,6 @@ Cập nhật: `/plugin marketplace update qkit`. Mỗi gói chỉ cài một cá
 Ngày 22/12/2026 (Linux):
 
 - Trong `rust/`: `cargo test --locked -p qwrite` → 200 test đạt (tám lệnh kiểm).
-- Từ gốc repo: `python -I -B -m unittest discover -s plugins/q-write/tests -p "test_*.py"` → `Ran 267 tests` · `OK` (phần chữ của skill, và script Python còn giữ để đối chiếu).
 - [ ] Việc bạn tự kiểm: mở phiên mới, danh sách skill có bảy skill `q-write:*`; gõ `/q-write:edit audit` rồi dán một câu, thấy danh sách lỗi kèm tên luật, câu gốc không bị sửa.
 
 ### Gỡ
@@ -110,7 +109,7 @@ Bảng đầy đủ: [docs/details.md](docs/details.md).
 
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
-| Luôn nạp (mô tả skill) | 1.671 (`edit` 230, `digest` 217, `glossary` 244, `mail` 247, `present` 244, `report` 246, `translate` 243); khối `CLAUDE.md` nếu thêm: 284 | `python -I -B tools/budget_check.py --plugin plugins/q-write` |
+| Luôn nạp (mô tả skill) | 1.671 (`edit` 230, `digest` 217, `glossary` 244, `mail` 247, `present` 244, `report` 246, `translate` 243); khối `CLAUDE.md` nếu thêm: 284 | `qdev budget-check --plugin plugins/q-write` |
 | Khi gọi (thân `SKILL.md`) | `edit` 14.735 byte; `translate` 7.004; `report` 6.114; mỗi skill còn lại ≤ 5.791; cộng cỡ file tham chiếu | như trên |
 | Hook | Không có; dòng nhắc do router `q-core` in | `hooks/hooks.json` |
 
@@ -123,7 +122,7 @@ Bảng đầy đủ: [docs/details.md](docs/details.md).
 
 ## ⚠️ Giới hạn đã biết
 
-- `edit` và `translate` vượt mục tiêu cỡ `SKILL.md` (6.144 byte): `budget_check.py` báo cảnh báo, không báo lỗi.
+- `edit` và `translate` vượt mục tiêu cỡ `SKILL.md` (6.144 byte): `qdev budget-check` báo cảnh báo, không báo lỗi.
 - `q write fact-check` chỉ so số, ngày, giờ, mã (không so nghĩa; không đọc 三百, `5tr`, 正午, 令和8/12/20); `q write pptx-check` không bắt được chữ tràn khung.
 - Ngưỡng của `q write mail-lint` (độ dài tiêu đề, chat quá 15 dòng) là ước lượng, chưa đo trên mail thật.
 - Danh sách đầy đủ: [docs/details.md](docs/details.md).

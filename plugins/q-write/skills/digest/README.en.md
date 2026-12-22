@@ -24,7 +24,7 @@ marked as an inference; where sources disagree, the conflict is shown and no sid
 | Install | Command |
 |---|---|
 | Plugin (`/plugin install q-write@qkit`) | `/q-write:digest summary \| compare \| minutes [file…]` |
-| Folder install | The plugin has no `setup/install.py`; the portable package copies the skill to `.claude/skills/digest/` (section 5) |
+| Folder install | The plugin has no folder install; install it as a plugin (section 5) |
 
 Examples from the plugin README: `/q-write:digest summary docs/*.md`,
 `/q-write:digest compare spec_v1.md spec_v2.md`, `/q-write:digest minutes transcript.txt`.
@@ -84,7 +84,6 @@ listed; empty sections are left out. When the result is a text file, `q write fa
   converter. Inference: which formats can be read depends on the Claude Code session's tools, not on the plugin.
 - The reminder line comes from the router of the `q-core` plugin: a prompt with a summary or minutes keyword points to
   `/q-write:digest`.
-- Test: `tests/test_digest.py` (Python 3.8+; `json`, `os`, `re`, `unittest`).
 
 ## 4. Notable processing points
 
@@ -93,8 +92,8 @@ listed; empty sections are left out. When the result is a text file, `q write fa
   is marked as an inference.
 - **Boundary with `edit` and `report`.** All minutes belong to `digest`, also those written from the author's own notes;
   `report` no longer has a `minutes` type. The trigger tests hold "near" cases (`near: edit`): shortening one paragraph
-  belongs to `edit`, not to `digest` (`tests/test_digest.py`, `test_trigger_file`).
-- **Project-neutral.** The test `test_no_project_specific_rules` checks that `SKILL.md` and the reference files do not
+  belongs to `edit`, not to `digest`.
+- **Project-neutral.** `SKILL.md` and the reference files do not
   name `kb/`, `CLAUDE.md`, `in/`, `out/` or a `q-doc-…` skill.
 - **Context cost** (plugin README): the description always loaded is 217 characters; when used, `SKILL.md` adds 3,751
   bytes plus one reference file of at most 4,394 bytes.
@@ -112,11 +111,11 @@ The plugin writes nothing into the project; the skill needs no configuration of 
 **With the other plugins.** No dependency. The output language follows rule 8 of the skill (the language the user asks
 for, else the main language of the sources), not the `language` key.
 
-**From version 1.** `setup/rename-map.json` has no row for `digest`: the skill is new in 2.1.0 and has no old name to
+**From version 1.** `shared/rename-map.json` has no row for `digest`: the skill is new in 2.1.0 and has no old name to
 move. To move the plugin itself from version 1, see the README of the `edit` skill.
 
-**Portable package or folder copy**: see `docs/guide/install.en.md` of the set (on GitHub). Without the `q` command the skill
-checks by eye, following its "Without q" lines, and says which checks did not run.
+The plugin has no folder install. Without the `q` command the skill checks by eye, following its "Without q" lines, and
+says which checks did not run.
 
 ## 6. Configuration, limits, troubleshooting, tests
 
@@ -140,13 +139,5 @@ checks by eye, following its "Without q" lines, and says which checks did not ru
 | Old / new order reversed in a comparison | Put a version or date in the file names, or say which one is newer |
 | Many "not stated" entries | The sources lack that information; add a source instead of asking Claude to fill it in |
 
-**Tests** (from `plugins/q-write/`):
-
-```bash
-python -I -B tests/test_digest.py
-```
-
-It checks the frontmatter (name, description Vietnamese first and English second, at most 600 characters, model-invocable),
-one reference file per mode, the rules that keep a digest true to its sources, the output templates, the absence of
-project-specific rules, and the trigger file (for each of vi / en / ja at least 5 prompts that must trigger and 3 that
-must not). Run on 02/12/2026: 6 tests, OK. The trigger tests `evals/digest.triggers.json` run only with Claude Code.
+**Tests** (in `rust/`): `cargo test --locked -p qwrite --test fact_check` runs the tests of the check command.
+The trigger tests `evals/digest.triggers.json` run only with Claude Code.

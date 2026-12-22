@@ -22,7 +22,7 @@ const NUMBERS: [(&str, i64); 18] = [
     ("hai", 2), ("ba", 3), ("bốn", 4), ("năm", 5), ("sáu", 6), ("bảy", 7), ("tám", 8), ("chín", 9), ("mười", 10),
     ("two", 2), ("three", 3), ("four", 4), ("five", 5), ("six", 6), ("seven", 7), ("eight", 8), ("nine", 9), ("ten", 10),
 ];
-/// x.y.z; a following "-portable.zip" is not part of it.
+/// x.y.z; a following ".zip" is not part of it.
 const SEMVER: &str = r"\d+\.\d+\.\d+(?![\d.]*\d)";
 const LEVEL_KEYS: [&str; 7] = ["size", "skill_size", "pair", "images", "sections", "icons", "version"];
 /// `--strict` does not raise these.
@@ -236,7 +236,7 @@ struct Limits<'a> {
 
 impl<'a> Limits<'a> {
     fn new(rep: &'a mut Report, cfg: &'a Map<String, Value>, strict: bool) -> Limits<'a> {
-        // a value of a wrong type stopped the Python script; here it must not switch a limit off
+        // a value of a wrong type must not switch a limit off
         for (key, value) in cfg.iter().filter(|(_, v)| pyjson::truthy(v)) {
             let texts = |v: &Value| v.as_array().is_some_and(|a| a.iter().all(Value::is_string));
             let good = match key.as_str() {
@@ -577,7 +577,7 @@ fn check_limits(lim: &mut Limits<'_>, root: &Path, data: &Value, version: Option
 }
 
 /// The "readme" object of the budget: the given file, else the one of `root`, else the one of the repository around
-/// the current folder (Python: the folder of the script).
+/// the current folder.
 fn load_budget(root: &Path, path: Option<&str>) -> Result<Option<Value>, QErr> {
     let in_repo = |r: &Path| r.join("tools").join("budget.json");
     let path = match path {
@@ -611,7 +611,7 @@ fn run(root: &Path, strict: bool, quiet: bool, budget: Option<&str>) -> Result<i
     let version = version.as_deref();
     if raw_version.as_str().and_then(repo_lib::semver_tuple).is_none() {
         rep.error(format!(
-            "marketplace.json: metadata.version {} is not SemVer (tools/version_check.py)",
+            "marketplace.json: metadata.version {} is not SemVer (qdev version-check)",
             pyjson::repr(raw_version)
         ));
     }
@@ -635,7 +635,7 @@ fn run(root: &Path, strict: bool, quiet: bool, budget: Option<&str>) -> Result<i
             }
         }
         Ok(Some(_)) => rep.error("budget.json has no \"readme\" object (README limits)"),
-        // Python says it only when nothing else is wrong
+        // said only when nothing else is wrong
         Ok(None) if rep.errors.is_empty() => rep.error("budget.json has no \"readme\" object (README limits)"),
         Ok(None) => {}
     }

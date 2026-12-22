@@ -81,7 +81,7 @@ Missing ffmpeg without `--run` is not an error, only a note (`CHECK R05` in `ren
 | ⌨️ Typed | skill `cut` | Cut and join clips with ffmpeg | [README](skills/cut/README.en.md) |
 | ⌨️ Typed | skill `subtitle` | Make and check subtitles | [README](skills/subtitle/README.en.md) |
 | ⌨️ Typed | skill `render` | HTML scenes to MP4 | [README](skills/render/README.en.md) |
-| 📜 Command | `q video storyboard-check`, `cutlist-check`, `cut-commands`, `srt-check`, `render-plan` | Checks, or builds the commands | [tests/](tests/test_script.py) |
+| 📜 Command | `q video storyboard-check`, `cutlist-check`, `cut-commands`, `srt-check`, `render-plan` | Checks, or builds the commands | `cargo test -p qopt` (in `rust/`) |
 
 ## 📦 Install, check, remove
 
@@ -93,15 +93,8 @@ Missing ffmpeg without `--run` is not an error, only a note (`CHECK R05` in `ren
 
 On 22/12/2026, on Linux with `q video`, ffmpeg 6.1.1 and Chromium: three different clips (one without sound) joined with `--size` and `--fps` (picture 6.00 s, sound 6.02 s); a scene driven by CSS animation and GSAP; a sound file shorter than the picture; a selectable and a burned-in subtitle in Vietnamese and Japanese. Windows was not tried.
 
-On 14/12/2026, from the repo root, for the earlier Python version of the commands:
+In `rust/`: `cargo test --locked -p qopt` → 74 tests pass (shared by `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 22/12/2026).
 
-```bash
-python -I -B -m unittest discover -s plugins/q-video/tests -p "test_*.py"
-```
-
-Result: `Ran 65 tests in 88.800s`, `OK (skipped=2)`. The two skipped cases are the real render when Edge or ffmpeg is missing.
-
-- [x] **Red proof**: 4 files `tests/red_proof_*.py` (storyboard, cutlist, srt, render_plan) switch off one check at a time in a copy of the script; the tests must turn red. Run again on 22/12/2026: every mutant was caught.
 - [ ] The skills were not tried with a live Claude (`eval run`, costs tokens).
 
 ### Remove
@@ -112,7 +105,7 @@ Result: `Ran 65 tests in 88.800s`, `OK (skipped=2)`. The two skipped cases are t
 
 | Layer | Characters | How to re-measure |
 |---|---|---|
-| Always loaded (skill descriptions, when the plugin is on) | 0 (all 4 skills set `disable-model-invocation: true`) | `python -I -B tools/budget_check.py` at the repo root |
+| Always loaded (skill descriptions, when the plugin is on) | 0 (all 4 skills set `disable-model-invocation: true`) | `qdev budget-check` at the repo root |
 | When used (`SKILL.md` body) | about 3,800 to 5,000 per skill | `wc -c plugins/q-video/skills/*/SKILL.md` |
 | Hook | No hook | |
 

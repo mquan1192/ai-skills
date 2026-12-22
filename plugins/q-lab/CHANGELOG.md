@@ -12,9 +12,13 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `pack`: warns when the plugin has a top-level `bin/` folder, which claude.ai and Cowork do not install.
 
 ### Changed
-- The five skills call `q lab …` (no Python) and say what to check by hand when `q` is missing. The free steps of `eval` run without a permission prompt.
+- **[BREAKING]** The Python scripts are now `q lab …` commands. Python is not needed. `q` comes with `q-core`; without it the skills say what to check by hand. Old and new names: `UPGRADING.en.md` at the repository root.
+- The free steps of `eval` run without a permission prompt.
 - `--out` of `lint` and `import` refuses a file that exists; `--force` overwrites it.
 - Bundle version 4.0.0.
+
+### Not checked
+- `eval run` with a real Claude: it costs tokens.
 
 ## [3.1.0] - 2026-12-16
 

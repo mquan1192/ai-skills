@@ -1,69 +1,81 @@
 # Changelog — Q Kit
 
-Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. One section per release of the whole set, newest first; dates in ISO form (YYYY-MM-DD). The details of each plugin are in its own CHANGELOG: [`q-kb`](plugins/q-kb/CHANGELOG.md) · [`q-flow`](plugins/q-flow/CHANGELOG.md) · [`q-write`](plugins/q-write/CHANGELOG.md) · [`q-design`](plugins/q-design/CHANGELOG.md) · [`q-review`](plugins/q-review/CHANGELOG.md) · [`q-code`](plugins/q-code/CHANGELOG.md) · [`q-core`](plugins/q-core/CHANGELOG.md) · [`q-lab`](plugins/q-lab/CHANGELOG.md) · [`q-motion`](plugins/q-motion/CHANGELOG.md) · [`q-video`](plugins/q-video/CHANGELOG.md) · [`q-research`](plugins/q-research/CHANGELOG.md). Every plugin carries the bundle version (`.claude-plugin/marketplace.json`); `tools/version_check.py` checks that this file starts with it too. Sections up to 2.4.0 keep the names of their time.
+Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. One section per release of the whole set, newest first; dates in ISO form (YYYY-MM-DD). The details of each plugin are in its own CHANGELOG: [`q-kb`](plugins/q-kb/CHANGELOG.md) · [`q-flow`](plugins/q-flow/CHANGELOG.md) · [`q-write`](plugins/q-write/CHANGELOG.md) · [`q-design`](plugins/q-design/CHANGELOG.md) · [`q-review`](plugins/q-review/CHANGELOG.md) · [`q-code`](plugins/q-code/CHANGELOG.md) · [`q-core`](plugins/q-core/CHANGELOG.md) · [`q-lab`](plugins/q-lab/CHANGELOG.md) · [`q-motion`](plugins/q-motion/CHANGELOG.md) · [`q-video`](plugins/q-video/CHANGELOG.md) · [`q-research`](plugins/q-research/CHANGELOG.md) · [`q-lang`](plugins/q-lang/CHANGELOG.md) · [`q-stack`](plugins/q-stack/CHANGELOG.md). Every plugin carries the bundle version (`.claude-plugin/marketplace.json`); `qdev version-check` checks that this file starts with it too. Sections up to 2.4.0 keep the names of their time.
 
 ## [4.0.0] - 2026-12-18
 
-One Python installer for Windows and Linux; the `q-flow` skills `team` and `lead` replaced by one skill `tasks` (mode `multi`, configuration schema 3); fewer hook processes; rule packs for Rust, Go and C++; two new beta plugins `q-lang`, `q-stack`; optional API Managed Agents runner and CI template. Breaking changes first.
+Q Kit is now one program, `q`, written in Rust. Python and Go are gone, and so are macOS and Linux arm64. `q-flow:team` and `q-flow:lead` are replaced by `q-flow:tasks`. Two optional plugins are new: `q-lang` and `q-stack`. Breaking changes first.
 
 ### Breaking
 
 | Where | What changed · who is affected · what to do |
 |---|---|
-| `q-flow` `[BREAKING]` | **Skills `team` and `lead` removed**; one manual skill `/q-flow:tasks` replaces them (folder install: `flow-tasks`), with no redirect skill. Mode `team` is now `multi`: sessions take tasks from `.workflow/tasks/<ID>/` instead of playing roles. Affects anyone who used the team mode. The `card` flow is unchanged |
-| `q-flow` `[BREAKING]` | **Configuration schema 3**: `team.*` keys move up or are dropped, `models.*` is replaced by `tiers.*`, `team.stale.accepted_hours` becomes `tasks.lease_minutes`. The installer converts the file (`setup/install.py --migrate-only`) and logs every dropped key; the old file stays in the backup. `flow.py` still reads schema 2 and prints a `NOTE`. Key table: [UPGRADING.md](UPGRADING.md), section "Lên 4.0.0" |
-| Install `[BREAKING]` | **`upgrade.ps1`, `install-i3.ps1`, `rollback-i3.ps1`, `i3-lib.ps1` removed**; `tools/install/qkit_setup.py` (Python 3.8+, standard library) does their work on Windows and Linux. Scripts or documents that call the old files must change. `install-cli.ps1` stays for installs made with `claude plugin`, followed by `qkit_setup.py config` |
-| `q-core` `[BREAKING]` | **The Go router `q.exe` of 3.1.0 is no longer accepted** (its SHA-256 left the allow list): it is marked `.bad` and Python answers instead. The 4.0.0 `q.exe` comes with the package |
+| Platforms `[BREAKING]` | **Windows x64 and Linux x64 only** (WSL and cloud sessions included). On macOS and Linux arm64 the hooks stay silent and the commands do not run. Stay on 3.1.0 there: [UPGRADING.en.md](UPGRADING.en.md), section "Stay on 3.1.0". Windows needs Git for Windows for the commands of the skills |
+| Program `[BREAKING]` | **`q` is downloaded at the first session start** and checked by SHA-256. Affects machines and cloud environments without access to `github.com` and `release-assets.githubusercontent.com`: allow both hosts, or use the offline steps in [docs/guide/install.en.md](docs/guide/install.en.md) |
+| Commands `[BREAKING]` | **Every Python script is now a `q` command.** Affects your own scripts, CI files and notes that call `flow.py`, `qkb.py`, `auto.py`, `doctor.py` or an `install.py`. Old and new names: [UPGRADING.en.md](UPGRADING.en.md), section "Old commands and new commands" |
+| Installer `[BREAKING]` | **`upgrade.ps1`, `install-i3.ps1`, `rollback-i3.ps1`, `i3-lib.ps1` and the portable zip are gone.** Use `q setup plan`, `apply` and `rollback`. `install-cli.ps1` stays, for upgrades of `claude plugin` installs on Windows |
+| `q-flow` `[BREAKING]` | **Skills `team` and `lead` removed**, with no redirect. Use `/q-flow:tasks` (folder install: `flow-tasks`); mode `team` is now `multi`. The `card` flow stays |
+| `q-flow` `[BREAKING]` | **Configuration schema 3.** `q setup apply` converts the file, logs every dropped key and keeps the old file in the backup. Installed with `claude plugin`: run `q setup config`. `q flow` still reads schema 2. Key table: [UPGRADING.en.md](UPGRADING.en.md) |
+| `q-kb` `[BREAKING]` | **Model search (e5) removed.** Affects projects that turned it on: `--semantic on` gives the keyword result, `embed` ends with exit code 2 |
+| `q-design` `[BREAKING]` | **`chart` reads CSV and writes SVG only.** Affects users of Excel files or native Excel charts: save the sheet as CSV UTF-8 first |
 
 ### Added
 
 | Where | Main points |
 |---|---|
-| Install | `tools/install/qkit_setup.py` `plan` / `apply` / `rollback` / `backups` / `config`: installs or upgrades from ai-skills 2.1.0–2.4.0 and Q Kit 3.0.1, 3.1.0 with one command; dry run first, backup in `<project>/.qkit-backup/<stamp>/` (added to `.gitignore` when the project has `.git`), `apply --expect <digest>` refuses when the disk changed after `plan`, rollback byte for byte. Exit codes 0 / 1 / 2 / 3 / 5. Version 1, 2.0.x and 3.0.0 are still refused |
-| Install | `--env local\|cloud` writes `environment.kind`; without it the installer asks once and writes `local`. `--env cloud` installs by folder copy with paths relative to the project. `--way plugin\|folder` settles a project that has both a folder install and the `q-core` plugin (each reminder came twice). `--enable` also adds a plugin that had no key in a 2.x project (K-2). A child project that shares the parent's plugin folder is recognised (K-3) |
-| `q-flow` | Task protocol: `flow.py task new`, `list`, `claim`, `renew`, `note`, `done`, `release`, `stop`, `cancel`, `takeover`, `status`, `decide`, `tier`. One writer per file (`TASK.json`, `CLAIM.json`, `RESULT.json`, `STOP.json`), atomic claim, write sets that overlap are refused, lease with claim token, stop and cancel orders read at the next `renew` / `note` / `done` |
-| `q-flow` | Tier picker (`fable`, `opus`, `sonnet`, `haiku`) from five task fields, model table `config/models.json` with `checked_at`; model log `.workflow/log/models.jsonl`. Autonomy levels `standard` (default) and `cautious`, command `flow.py autonomy level\|write\|command\|merge\|env`; decision table `flow.py task decide <ID> [CHOICE-n accept\|reject]` |
-| `q-flow` | Optional, paid: `scripts/agents/ma_run.py` `plan` / `estimate` / `run` sends one task to one Claude Managed Agents session (beta API). `run` refuses without `api.enabled`, the key variable, an approved amount at least the estimate, and within `api.max_sessions` / `api.max_session_hours`; the session gets a spending limit equal to the approved amount; every output is masked. No real run yet. Guide: [docs/guide/api-managed-agents.md](docs/guide/api-managed-agents.md) |
-| `q-flow` | CI template `templates/ci/qkit-check.yml.example` (copying it into `.github/workflows/` is the repository owner's step), `flow.py ci-check` (secret scan + `gate.tests`, writes nothing), `flow.py repo-check` (read-only `gh api` GET: auto-merge, branch deletion, rulesets, required checks). Guide: [docs/guide/ci.md](docs/guide/ci.md) |
-| `q-core` | Doctor: 9 new groups `team-old`, `schema`, `env`, `models`, `tasks`, `runtime`, `bash`, `mkt-path`, `qkb-cmd` (WARN only). The router reads the project's `.writing-style/style.config.json` (K-9) |
-| `q-code` | New typed skills `cpp` and `rattle` (beta); `rust` rewritten with topic files, and Claude may open it by itself; topic files for `go`, `cpp`, `perf`; rule packs `shared/rules/` for Rust (93 rules), Go (35) and C++ (39) with scan patterns and samples; `change` and `debug` name the pack for the file type. Details: [`q-code`](plugins/q-code/CHANGELOG.md) |
-| `q-review` | `code`: third axis L, language rules for Rust, Go and C++; settings key `lang_rules`. Until the `q code` commands ship, the report says "axis L: not reviewed" |
-| `q-lang`, `q-stack` | Two new optional plugins, **beta: not verified**, off by default, typed only: nine languages ([`q-lang`](plugins/q-lang/README.en.md)) and six families of frameworks and platforms ([`q-stack`](plugins/q-stack/README.en.md)) |
-| Tools | `tools/sample-project/`: a sample project with fake data, schema 3 configuration, task `SAMPLE-1` and one real check for `ci-check`. `tools/strings_check.py`: every `.t("<key>")` a script asks for exists in the vi and en tables (K-10, repository side) |
+| Install | `q-core` builds its `bin/` folder at session start; later sessions download nothing. `--from <folder>` and `QKIT_BIN_SOURCE` install offline, `QKIT_BOOT=off` stops the download |
+| Install | `q setup plan`, `apply`, `rollback`, `backups`, `config` on both systems, from 2.1.0–2.4.0, 3.0.1 and 3.1.0. `apply --expect <digest>` refuses when the disk changed after `plan`. `plan` lists the lines in your own files that still call an old script. `--env cloud` copies the skills and the program into the project |
+| `q-core` | Reminder items 10 to 12: a plugin that would fit the project, the rule pack of the language, the typed skill for the edited file. Doctor has new groups for the program, Git Bash, old names and settings |
+| `q-flow` | Task protocol `q flow task` for several sessions without roles: atomic claim, overlapping write sets refused, lease, stop, takeover, decision table. Autonomy levels, tier picker, `ci-check`, `repo-check` and a [CI template](docs/guide/ci.en.md) |
+| `q-flow` | Optional and paid: `q flow ma-run` sends one task to the [Managed Agents API](docs/guide/api-managed-agents.en.md) (beta); off by default |
+| `q-code` | New typed skills `cpp` and `rattle` (beta). Rule packs for Rust, Go and C++ |
+| `q-review` | `code` has a third axis, language rules. New typed skills `security` and `independent` (both beta) |
+| `q-kb` | Better Japanese search, warnings for secrets and overdue pages, code map for Rust and Go |
+| `q-design` | Pie, donut and Gantt charts as SVG, entity-relationship diagrams, more checks for print, deck and web |
+| `q-write` | Reference files on the craft of writing, mode `proofread`, five report types for project documents |
+| [`q-lang`](plugins/q-lang/README.en.md) | New, off by default: nine typed language skills, each with a rule pack. Only `zig` is beta |
+| [`q-stack`](plugins/q-stack/README.en.md) | New, off by default, beta: five typed skills, `frontend`, `backend` (hosted platforms included), `mobile`, `data`, `infra` |
 
 ### Changed
 
 | Where | Main points |
 |---|---|
-| Hooks | Session start: 2 processes instead of 8 (the router reads the enabled plugins from `enabledPlugins` and the install records; the six `--register` commands are gone, a 3.x `--register` is still accepted; the 0.2 s wait is gone). `PostToolUse` runs only for `Skill`, `Read`, `Bash`, `PowerShell`, `Write`, `Edit`, `MultiEdit`, `NotebookEdit`; `PostToolUseFailure` adds `PowerShell`. The folder installers of `q-kb` and `q-flow` no longer write `kb_route.py`, `flow_context.py` when `q-core` is enabled |
-| `q-core` | Reminders 6 and 7 come once per write or edit, no repeat in the next turn (K-7). Go router built again with these changes: Go 1.27.5 windows/amd64, 3,617,280 bytes, SHA-256 `ff48678178bbe3f9d54aac997d93b97089d995d4aeb4738bf619c7bbd4ad9ad4`. Doctor line D6 names the folder install version and advises `qkit_setup.py plan --way plugin\|folder` (K-6) |
-| `q-kb` | An install without `--manager` keeps `.qkb/local/kb-manager.json` (K-1; `--no-manager` drops it). Multi mode copies `kb-update` only into the KB manager's folder (`--manager-folder`, K-4) and only that session is told to run it (K-5). `qkb_command` is `python3` on Linux and with `--env cloud` |
-| `q-design` | `print`, `deck`: rule P08 measures text that runs out of the page or of its clip box on the PDF itself; five scripts name a missing parameter on stdout and stderr. Limits: P08 sees where a text run starts, not its width; lines that Edge does not write into the PDF cannot be seen (D20 on the HTML stays). `SKILL.md` unchanged |
-| `q-review` | `design`, `doc`: checklist part "Checked against the source"; `check_report.py` rules R11 / DC11 for a wording finding without the replacement sentence |
-| Tools | `tools/check.py` writes the full log to a file and prints the verdict with the name of every failing case |
-| Budget | `tools/budget.json`: at most 14 plugins and 70 skills (3.x: 12 and 50; owner decision). Always-loaded descriptions: at most 5,200 characters for the whole set (3.x: 5,000; owner approval), 1,800 per plugin as before |
-| Whole set | 13 plugins, 65 skills (3.1.0: 11 and 49) |
+| Whole set | 13 plugins, 66 skills (3.1.0: 11 and 49). Bundle version 4.0.0 |
+| Hooks | Only `q-core` registers hooks: one command at session start instead of eight. `PostToolUse` runs only for the tools the router handles. Folder installs keep their own hook lines |
+| Reminders | One reminder per write or edit, no repeat in the next turn. Silent on turns you did not type. The project's `.writing-style/style.config.json` is read |
+| Skills | When `q` is missing, a skill says what to check by hand and which checks did not run |
+| `q-kb` | After the upgrade run `q kb update` once: the text format of the index changed. The index schema did not |
+| `q-code` | Claude may open `rust` by itself; it was typed only |
+| Context | Limit on always-loaded descriptions: 5,200 characters for the whole set (3.1.0: 5,000) |
 
 ### Fixed
 
 | Where | Main points |
 |---|---|
-| `q-flow` | Installer: when the only change was a file the user had edited, the message said the new copy was in `.workflow/pending/` but nothing was written; now it is written. The installer also copies `prices.json` and `agents/agent.json` into `.workflow/` |
+| `q-flow` | Installer: the new copy of a file you had edited is written to `.workflow/pending/`, also when it is the only change |
 
 ### Removed
 
 | Where | Main points |
 |---|---|
-| `q-flow` | Skills `team`, `lead` and their trigger cases; configuration keys of the role protocol (session map, report batch, sprint, publish windows, per-role models) |
-| Install | `upgrade.ps1`, `install-i3.ps1`, `rollback-i3.ps1`, `i3-lib.ps1` |
+| Whole set | All Python scripts, `lib/aiskills/` in every plugin, the Go router `q.exe` with `QKIT_ROUTER` and `go/bin/q.exe.off` |
+| Hooks | `hooks/` of `q-kb`, `q-flow`, `q-write`, `q-design`, `q-review` and `q-code` |
+| `q-flow` | Skills `team`, `lead`; configuration keys of the role protocol |
+| `q-kb` | Model search and its setup check |
 
 ### Not checked
 
-Cloud session calling a Haiku sub-agent; plugin skills shown in a cloud session (so `--env cloud --way plugin` is refused); Go on Linux (Linux uses Python); runs on Linux; a real run of `install-cli.ps1` and of `ma_run.py run`; the ten GitHub claims G1–G10. Details: [UPGRADING.md](UPGRADING.md), section "Lên 4.0.0", "Chưa kiểm".
+- A real download of `q` from the Release page.
+- Claude Code on a user's Windows machine, Windows PowerShell 5.1 included; Windows on arm64; hook time on Windows.
+- Plugins added through a claude.ai account; a new cloud session on a project installed with `--env cloud`.
+- `install-cli.ps1` with 4.0.0: syntax check only.
+- A paid Managed Agents run: offline tests only. The CI template on real GitHub Actions, and the [GitHub behaviour it relies on](docs/guide/ci.en.md).
+- Skills with a live model: there is no recorded run of the trigger cases and output cases after the rewrite.
+- `q-lang`, `q-stack`: Windows, macOS, Apple platforms, devices and cloud accounts. Each plugin README lists the rest.
 
 ### Migration
 
-From 2.1.0–2.4.0, 3.0.1, 3.1.0 or a new install: [UPGRADING.md](UPGRADING.md) (English: [UPGRADING.en.md](UPGRADING.en.md), section "To 4.0.0"). Run `qkit_setup.py plan` first; it writes nothing and logs what it will change.
+From 2.1.0–2.4.0, 3.0.1 or 3.1.0: [UPGRADING.en.md](UPGRADING.en.md), section "To 4.0.0" (Vietnamese: [UPGRADING.md](UPGRADING.md)). Installed with `claude plugin`: update the plugins and open a new session. Installed by the installer: run `q setup plan` first; it writes nothing to the project.
 
 ## [3.1.0] - 2026-12-16
 

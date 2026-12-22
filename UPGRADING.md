@@ -8,73 +8,127 @@ Từ 2.2.0, cả bộ có một số phiên bản chung: mọi gói mang cùng s
 
 ## Lên 4.0.0
 
-Nâng thẳng lên 4.0.0 được từ ai-skills 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0 và từ Q Kit 3.0.1, 3.1.0; dự án chưa có gì thì cài mới. Bản 1, 2.0.x và 3.0.0 bị từ chối (mã thoát 1, chưa ghi gì): lên 3.0.1 trước bằng bộ cài của bản 3.0.1.
+Cập nhật các gói rồi mở phiên mới: với đa số người đang ở 3.0.1 hoặc 3.1.0, chỉ cần vậy. Bản 4.0.0 không cần Python. Ở phiên đầu tiên, `q-core` tải một chương trình tên `q`, kiểm SHA-256; chương trình này làm việc của mọi script cũ.
 
-Bộ cài 4.0.0 là một chương trình Python, `tools/install/qkit_setup.py`, cùng một lệnh trên Windows và Linux (Python 3.8 trở lên, chỉ thư viện chuẩn, không gọi mạng). Bốn script PowerShell của 3.1.0 (`upgrade.ps1`, `install-i3.ps1`, `rollback-i3.ps1`, `i3-lib.ps1`) đã bỏ. Chi tiết từng lệnh và từng kiểu cài: `tools/install/README.md`.
+Nâng thẳng lên 4.0.0 được từ ai-skills 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0 và từ Q Kit 3.0.1, 3.1.0. Bản 1, 2.0.x và 3.0.0 bị từ chối (mã thoát 1, chưa ghi gì): lên 3.0.1 trước bằng bộ cài của bản 3.0.1.
 
-Thay đổi lớn nhất cho người dùng `q-flow`: skill `team` và `lead` được thay bằng một skill `tasks`, chế độ `team` đổi tên thành `multi`, và cấu hình lên lược đồ 3. Bộ cài chuyển cấu hình giúp (mục "Chuyển cấu hình `q-flow` lên lược đồ 3"). Ai chỉ dùng `q-write`, `q-design`: tên skill không đổi, chỉ cần chạy bộ cài rồi mở phiên mới.
+### Máy nào dùng được
+
+| Máy | 4.0.0 |
+|---|---|
+| Windows x64 | Được. Cần Git for Windows cho các lệnh bên trong skill |
+| Linux x64, gồm WSL và phiên cloud | Được |
+| macOS, Linux arm64 | Chưa có chương trình. Ở lại 3.1.0 (mục kế tiếp) |
+
+Phiên đầu tiên cần ra được `github.com` và `release-assets.githubusercontent.com`. Máy không có mạng, hoặc cần tra thông báo: [`docs/guide/install.md`](docs/guide/install.md).
+
+### Ở lại 3.1.0
+
+Trên macOS và Linux arm64, 4.0.0 vẫn cài được nhưng hook im lặng và lệnh trong skill không chạy. Hãy ghim marketplace vào tag của 3.1.0; bản 3.1.0 vẫn cần Python.
+
+- Chưa cài Q Kit: `claude plugin marketplace add mquan1192/ai-skills#v3.1.0`, rồi cài các gói.
+- Đã cài Q Kit mà không ghim tag: trong `~/.claude/settings.json`, ở `extraKnownMarketplaces`, `qkit`, `source`, thêm `"ref": "v3.1.0"` cạnh `"repo"`. Sau đó chạy đúng lệnh `marketplace add` ở trên. Đừng gỡ marketplace: việc đó xóa tùy chọn và dữ liệu của các gói.
+
+Marketplace đã ghim vào một tag thì khi cập nhật vẫn ở tag đó.
 
 ### Trước khi bắt đầu
 
-- Giải nén `qkit-v4.0.0.zip` vào một thư mục **mới**; không đè lên thư mục bản cũ.
 - Đóng mọi phiên Claude Code đang mở trong dự án.
-- Dự án có KB: chạy `qkb backup` trước (mục "Dữ liệu KB khi nâng cấp" của 3.1.0 vẫn đúng).
-- Không cần tự sao lưu: bộ cài lưu mọi file trước khi ghi vào `<dự án>/.qkit-backup/<mốc>/` và thêm dòng `.qkit-backup/` vào `.gitignore` khi dự án có `.git`. Bản sao lưu có thể chứa khóa hay token nằm trong `settings.json`: không chia sẻ thư mục này.
+- Dự án có KB: sao lưu chỉ mục bằng bản cũ trước (`qkb backup`, mục "Dữ liệu KB khi nâng cấp").
+- Với cách dùng bộ cài: giải nén `qkit-v4.0.0.zip` vào một thư mục **mới**; không đè lên thư mục bản cũ. Không cần tự sao lưu: bộ cài lưu mọi file trước khi ghi vào `<dự án>/.qkit-backup/<mốc>/` và thêm dòng `.qkit-backup/` vào `.gitignore` khi dự án có `.git`. Bản sao lưu có thể chứa khóa hay token nằm trong `settings.json`: không chia sẻ thư mục này.
 
-### Các bước
+### Chọn cách nâng
 
-Chạy trong thư mục Q Kit 4.0.0. Trên Windows thay `python3` bằng `python` hoặc `py -3`.
+| Q Kit đang cài bằng | Làm theo |
+|---|---|
+| `/plugin` hoặc `claude plugin install`, từ repo GitHub, bản 3.0.1 hoặc 3.1.0 | "Cài bằng lệnh `claude plugin`" |
+| `/plugin` hoặc `claude plugin install`, ai-skills 2.1.0 đến 2.4.0 | "Cài bằng lệnh `claude plugin`", phần cho 2.x |
+| Bộ cài của 2.x hoặc 3.x, hoặc thư mục skill chép vào dự án | "Cài bằng bộ cài hoặc chép thư mục" |
 
-1. Chạy thử, không ghi gì:
+### Cài bằng lệnh `claude plugin`
+
+Từ 3.0.1 hoặc 3.1.0, trên mọi hệ mà 4.0.0 hỗ trợ:
+
+1. `claude plugin marketplace update qkit`
+2. `claude plugin update q-core@qkit`, rồi làm tương tự với từng gói Q Kit khác đang dùng.
+3. Mở lại Claude Code, gõ `/q-core:doctor`.
+
+Từ 2.x, trên Windows, có PowerShell 7.2 trở lên:
+
+1. Đóng Claude Code.
+2. Chạy thử trong thư mục Q Kit 4.0.0: `pwsh -NoProfile -File tools\install\install-cli.ps1`. Phải thấy `KET QUA: DRYRUN OK`.
+3. Nâng: chạy lại lệnh trên, thêm `-Apply`.
+
+Sau đó, với mỗi dự án có dùng `q-flow`, chuyển cấu hình của nó lên lược đồ 3. Chạy trong thư mục Q Kit 4.0.0, sau lệnh `sh plugins/q-core/boot/q-boot.sh`:
+
+```bash
+plugins/q-core/bin/q setup config --target <dự án>
+plugins/q-core/bin/q setup config --target <dự án> --apply
+```
+
+Lệnh thứ nhất chỉ in những gì sẽ đổi.
+
+### Cài bằng bộ cài hoặc chép thư mục
+
+Chạy trong thư mục Q Kit 4.0.0. Windows không có Git Bash thì dựng chương trình bằng `powershell -NoProfile -ExecutionPolicy Bypass -File plugins\q-core\boot\q-boot.ps1`, rồi dùng `plugins\q-core\bin\q`.
+
+1. Lấy chương trình:
 
    ```bash
-   python3 tools/install/qkit_setup.py plan --target <dự án> --env local
+   sh plugins/q-core/boot/q-boot.sh
    ```
 
-   Dòng cuối có dạng `qkit_setup: PLAN OK - <n> thay doi - <k> khoa bo - digest <12 ký tự> - log <file>`. Bảng chi tiết (file đổi, khóa cấu hình bị bỏ) nằm trong file log.
-2. Nâng, kèm digest vừa in ra:
+2. Chạy thử, không ghi gì:
 
    ```bash
-   python3 tools/install/qkit_setup.py apply --target <dự án> --env local --expect <digest>
+   plugins/q-core/bin/q setup plan --target <dự án> --env local
    ```
 
-   Đĩa hoặc tham số khác lúc `plan` thì bộ cài từ chối (mã 3) và không ghi gì. Lỗi giữa chừng thì bộ cài tự trả lại rồi thoát 1.
-3. Mở lại Claude Code trong dự án, làm mục "Kiểm sau khi nâng" ở dưới.
+   Dòng cuối có dạng `qkit_setup: PLAN OK - <n> thay doi - <k> khoa bo - digest <12 ký tự> - log <file>`. File log liệt kê file đổi, khóa cấu hình bị bỏ, và các dòng trong file của bạn còn gọi script cũ, mỗi dòng kèm lệnh mới.
+3. Nâng, dùng digest vừa in:
 
-**`--env local|cloud`** cho biết dự án chạy trên máy của bạn hay trong cloud project; giá trị ghi vào `environment.kind` của `.workflow/workflow.config.json`. Không có `--env`: cấu hình đã có giá trị thì giữ; chưa có thì bộ cài in câu hỏi một lần (`CANH BAO QUESTION env: …`) và ghi `local`. Lần chạy sau không hỏi lại.
+   ```bash
+   plugins/q-core/bin/q setup apply --target <dự án> --env local --expect <digest>
+   ```
 
-**Hai cách cài trùng nhau.** Dự án vừa có skill / hook chép thư mục vừa bật plugin `q-core` thì mỗi câu nhắc ra hai lần. `plan` in `HAI CACH CAI TRUNG NHAU` và `apply` từ chối cho tới khi có `--way plugin` (giữ plugin, gỡ dòng hook chép thư mục) hoặc `--way folder` (giữ bản chép thư mục, tắt khóa plugin trùng). Máy của mình nên chọn `plugin`; cloud project chọn `folder`.
+   Nếu đĩa hoặc tham số khác lúc `plan`, bộ cài từ chối (mã 3) và không ghi gì. Lỗi giữa chừng thì nó tự trả lại và thoát 1.
+4. Sửa tay các dòng mà bước 2 liệt kê. Bộ cài không sửa file riêng của bạn.
+5. Mở lại Claude Code trong dự án và làm mục "Kiểm sau khi nâng" ở dưới.
 
-| Mã thoát | Nghĩa | Việc cần làm |
+**`--env local|cloud`** cho biết dự án chạy trên máy của bạn hay trong phiên cloud; giá trị được ghi vào `environment.kind` của `.workflow/workflow.config.json`. `cloud` dùng cách chép thư mục: thư mục Q Kit phải nằm trong dự án, chỉ đường dẫn tương đối được ghi vào `settings.json`, và bạn commit kết quả. `--env cloud --way plugin` bị từ chối.
+
+**Hai cách cài trùng nhau.** Dự án vừa có skill / hook chép tay vừa bật plugin `q-core` thì mỗi câu nhắc ra hai lần. `plan` in `HAI CACH CAI TRUNG NHAU`, và `apply` từ chối cho tới khi bạn thêm `--way plugin` (giữ plugin, gỡ các dòng hook đã chép) hoặc `--way folder` (giữ bản chép thư mục, tắt khóa plugin bị trùng). Máy của mình chọn `plugin`; dự án cho phiên cloud chọn `folder`.
+
+| Mã thoát | Nghĩa | Làm gì |
 |---|---|---|
-| 0 | Xong, chạy thử đạt, hoặc đã ở 4.0.0 | Sang bước tiếp |
+| 0 | Xong, chạy thử đạt, hoặc đã ở 4.0.0 | Sang bước kế |
 | 1 | Từ chối, chưa ghi gì; hoặc lỗi giữa chừng đã tự trả lại | Đọc dòng `DUNG: …` |
 | 2 | Tham số sai | Dòng lỗi nêu tên tham số |
 | 3 | Đĩa đổi sau `plan` | Chạy lại `plan` |
 | 5 | Quay lại không khớp SHA-256 bản trước | Giữ nguyên thư mục sao lưu, xem `setup.log` trong đó |
 
-### Cài bằng lệnh `claude plugin`
+Mọi tham số: `tools/install/README.md`.
 
-Gói cài bằng `claude plugin marketplace add` và `claude plugin install` không nâng bằng `qkit_setup.py` (lệnh này thoát 1 và chỉ đường). Trên Windows:
+### Lệnh cũ và lệnh mới
 
-1. Đóng Claude Code.
-2. Chạy thử (cần PowerShell 7.2 trở lên): `pwsh -NoProfile -File tools\install\install-cli.ps1`. Phải thấy `KET QUA: DRYRUN OK`.
-3. Nâng: chạy lại lệnh trên, thêm `-Apply`.
-4. Chạy thử phần chuyển cấu hình `q-flow` lên lược đồ 3: `python tools\install\qkit_setup.py config --target <dự án>`. Lệnh này cũng nhận `--env`.
-5. Chuyển cấu hình: chạy lại lệnh trên, thêm `--apply`.
-6. Mở lại Claude Code, gõ `/q-core:doctor`.
+Các script của 3.x không còn, kể cả bản chép trong `.workflow/scripts/` và `.qkb/engine/`. Hãy sửa script riêng, file CI và ghi chú của bạn.
 
-`install-cli.ps1` chưa chạy thật với 4.0.0 (mục "Chưa kiểm").
+| 3.1.0 | 4.0.0 |
+|---|---|
+| `python .workflow/scripts/flow.py <lệnh>` | `q flow <lệnh>` |
+| `qkb <lệnh>`, `python … qkb.py <lệnh>` | `q kb <lệnh>` |
+| `python … auto.py status`, `on`, `off` | `q auto status`, `on`, `off` |
+| `python … doctor.py --root .` | `q doctor --root .` |
+| `python setup/install.py` của `q-kb`, `q-flow`, `q-design` | `q setup plugin kb`, `flow`, `design` |
+| `python setup/migrate.py` | `q setup migrate` |
+| `tools\install\upgrade.ps1`, `install-i3.ps1`, `rollback-i3.ps1` | `q setup plan`, `apply`, `rollback` |
+| Gói portable có Python bên trong | Không cần nữa; xem mục "Máy không có mạng hoặc sau proxy" trong [`docs/guide/install.md`](docs/guide/install.md) |
 
-### Cài kiểu thư mục và cloud project
-
-- `--env cloud` dùng cách chép thư mục: repo Q Kit phải nằm trong dự án, marketplace `qkit` trỏ đường dẫn tương đối (ví dụ `./qkit`), không ghi đường dẫn tuyệt đối của máy vào `settings.json`. `--env cloud --way plugin` bị từ chối, vì chưa kiểm skill của plugin có hiện trong phiên cloud hay không.
-- Bộ cài gọi `setup/install.py` của `q-kb`, `q-flow` (`--folder`), `q-design`. `kb.config.json` ghi `qkb_command` là `python3` khi cài trên Linux hoặc `--env cloud`; trên Windows giữ tên trình chạy tìm được.
-- ❓ Nâng một bản chép thư mục đã có (`.qkb`, `.workflow` từ bản cũ): đang sửa ở bản dựng (lỗi L-1: sau `rollback --apply` còn dư `.qkb/backup/<mốc>/`, `.workflow/backup/<mốc>/`). Phần này sẽ ghi lại khi có kết quả.
+Trong phiên Claude Code, `q` tự được tìm thấy. Ở cửa sổ lệnh của bạn thì gọi bằng đường dẫn đầy đủ `<thư mục q-core>/bin/q`.
 
 ### Chuyển cấu hình `q-flow` lên lược đồ 3
 
-Có `.workflow/workflow.config.json` thì bộ cài gọi `plugins/q-flow/setup/install.py --migrate-only`: lược đồ 1 → 2 (như các bản trước), rồi 2 → 3. Khóa bị bỏ được ghi vào log kèm giá trị rút gọn (`dropped …`); giá trị cũ nằm nguyên trong bản sao lưu. Khóa lạ được giữ và báo `WARN unknown key …`.
+Có `.workflow/workflow.config.json` thì bộ cài chuyển file đó: lược đồ 1 → 2 (như các bản trước), rồi 2 → 3. Khóa bị bỏ được ghi trong log kèm giá trị rút gọn; giá trị cũ nằm nguyên trong bản sao lưu. Khóa lạ được giữ và báo `WARN unknown key …`.
 
 | Khóa cũ | Có ở bản | Lược đồ 3 |
 |---|---|---|
@@ -99,7 +153,7 @@ Khóa mới của lược đồ 3 (giá trị mặc định): `schema` 3, `envir
 Hai điều cần biết:
 
 - Giá trị đã có ở chỗ mới thì được giữ; giá trị cũ vào danh sách bỏ.
-- `flow.py` 4.0.0 vẫn đọc cấu hình lược đồ 2 (coi `team` như `multi`) và in một dòng `NOTE` nhắc chạy bộ cài. Phần đọc ngược này sẽ gỡ ở bản MAJOR sau.
+- `q flow` 4.0.0 vẫn đọc cấu hình lược đồ 2 (coi `team` như `multi`). Phần đọc ngược này sẽ gỡ ở bản MAJOR sau, nên hãy chuyển cấu hình ngay.
 
 ### `team` và `lead` thay bằng `tasks`
 
@@ -107,72 +161,58 @@ Hai điều cần biết:
 |---|---|
 | `/q-flow:team`, `/q-flow:lead` (cài thư mục: `flow-team`, `flow-lead`) | `/q-flow:tasks` (cài thư mục: `flow-tasks`) |
 | `mode: team`, các phiên chia vai LEAD, DOCS, BUILD, REVIEW, OPS | `mode: multi`, các phiên không chia vai; mỗi việc một thư mục `.workflow/tasks/<ID>/` |
-| Giao việc bằng vé và tin nhắn | `python .workflow/scripts/flow.py task new`, `claim`, `renew`, `note`, `done`, `release`, `stop`, `cancel`, `takeover`, `status`, `decide`, `tier` |
+| Giao việc bằng vé và tin nhắn | `q flow task new`, `claim`, `renew`, `note`, `done`, `release`, `stop`, `cancel`, `takeover`, `status`, `decide`, `tier`, `archive` |
 
 - Mỗi file của một việc có đúng một người ghi: `TASK.json` (người tạo việc), `CLAIM.json` (người nhận), `RESULT.json` (người giữ việc), `STOP.json` (lệnh dừng). Nhận việc là nguyên tử; hai việc có tập file chồng nhau thì việc sau bị từ chối. Việc hết hạn giữ chỉ nhận lại được bằng `takeover`.
-- **Mức tự chủ** `autonomy.level`: `standard` (mặc định) cho phiên làm việc trong `write_set` mà không hỏi; `cautious` hỏi trước mọi lệnh ghi của script. Ở cả hai mức, phiên luôn dừng hỏi khi việc không hoàn tác được, đụng dữ liệu nhạy cảm, ảnh hưởng ngoài vùng làm, hoặc kế hoạch đã hỏng. Lệnh kiểm: `python .workflow/scripts/flow.py autonomy level|write|command|merge|env` (mã thoát 0 `GO`, 1 `ASK`, 2 tham số sai; lệnh này không ghi gì).
-- **Bảng quyết định**: phiên làm xong ghi lựa chọn tự quyết (`CHOICE-n`) vào `RESULT.json`. Phiên điều phối xem bằng `flow.py task decide <ID>`, rồi ghi nhận hay từ chối bằng `flow.py task decide <ID> CHOICE-n accept|reject`.
-- Luồng `card` (vé, gate, đóng băng, phát hành) không đổi. Ở chế độ `multi`, LEAD, BUILD, REVIEW… là nhãn bước của script card, không phải vai của phiên.
-- Hook `--donewatch` (tùy chọn): lược đồ 3 không còn tên phiên điều phối, nên hook chỉ nhận báo cáo gửi tới vai `LEAD` ("→ LEAD"); báo cáo gửi tới một tên phiên (ví dụ "→ Lead") không được nhận ra.
-- Bản cài thư mục: lần nâng gỡ thư mục skill `flow-team`, `flow-lead` như mọi file gói không còn trong bản mới (có sao lưu; bản đã sửa thì giữ lại). Doctor báo nhóm `team-old` khi còn sót.
+- **Mức tự chủ** `autonomy.level`: `standard` (mặc định) cho phiên làm việc trong `write_set` mà không hỏi; `cautious` hỏi trước mọi lệnh ghi, mọi lần sửa file và mọi lần merge. Ở cả hai mức, phiên luôn dừng hỏi khi việc không hoàn tác được, đụng dữ liệu nhạy cảm, ảnh hưởng ngoài vùng làm, hoặc kế hoạch đã hỏng. Lệnh kiểm: `q flow autonomy level|write|command|merge|env` (mã thoát 0 `GO`, 1 `ASK`, 2 tham số sai; lệnh này không ghi gì).
+- **Bảng quyết định**: phiên làm xong ghi lựa chọn tự quyết (`CHOICE-n`) vào `RESULT.json`. Phiên điều phối xem bằng `q flow task decide <ID>`, rồi ghi nhận hay từ chối bằng `q flow task decide <ID> CHOICE-n accept|reject`.
+- Luồng `card` (vé, gate, đóng băng, phát hành) không đổi. Ở chế độ `multi`, LEAD, BUILD, REVIEW… là nhãn bước của lệnh card, không phải vai của phiên.
+- Hook `--donewatch` (tùy chọn): với lược đồ 3, hook chỉ nhận báo cáo gửi tới vai `LEAD` ("→ LEAD").
+- Bản cài thư mục: lần nâng gỡ thư mục skill `flow-team`, `flow-lead` (có sao lưu; file bạn đã sửa thì giữ lại). Doctor báo nhóm `team-old` khi còn sót.
 
 ### Thay đổi khác cần biết
 
-- **Hook ít tiến trình hơn.** Lúc mở phiên chỉ còn 2 tiến trình (router của `q-core`, `kb_session.py`), thay cho 8: router tự đọc gói đang bật từ `enabledPlugins` và bản ghi cài. `PostToolUse` chỉ chạy với `Skill`, `Read`, `Bash`, `PowerShell`, `Write`, `Edit`, `MultiEdit`, `NotebookEdit`. `PostToolUseFailure` nhận thêm `PowerShell`. Bộ cài thư mục không ghi `kb_route.py`, `flow_context.py` khi `q-core` đang bật. Chi tiết: [`docs/guide/auto.md`](docs/guide/auto.md).
-- **Dòng nhắc không lặp** (K-7): mỗi lần ghi file chỉ nhắc một lần, không nhắc lại ở lượt kế.
-- **Cấu hình văn phong của dự án có tác dụng** (K-9): router đọc `.writing-style/style.config.json` (`enabled`, `skill_name`, `prompt_reminder.*`, `file_reminder.*`). Bảng tra: [`docs/guide/auto.md`](docs/guide/auto.md), mục "Cấu hình văn phong của dự án".
-- **Router Go `q.exe` 4.0.0**: Go 1.27.5 windows/amd64, 3.617.280 byte, SHA-256 `ff48678178bbe3f9d54aac997d93b97089d995d4aeb4738bf619c7bbd4ad9ad4`. `q.exe` của 3.1.0 không còn được nhận: nếu còn bản cũ, router đánh dấu `.bad` và Python trả lời thay (vẫn đúng, chậm hơn). Linux dùng Python như 3.1.0.
-- **`q-kb`**: chạy lại bộ cài không còn xóa `.qkb/local/kb-manager.json` (K-1; tham số mới `--no-manager` để bỏ dấu). Chế độ nhiều phiên chỉ chép `kb-update` vào thư mục của người quản lý KB (K-4, tham số `--manager-folder`) và chỉ nhắc phiên đó gõ `/kb-update` (K-5).
-- **Bộ cài `q-flow`** chép thêm bảng model `.workflow/models.json`, bảng giá `.workflow/prices.json` và mẫu agent `.workflow/agents/agent.json`. Bản người dùng đã sửa được giữ, bản mới vào `.workflow/pending/`. Lỗi cũ đã sửa: trước đây thông báo nói bản mới đã ở `pending/` nhưng không file nào được ghi.
-- **`q-design:print`, `q-design:deck`** (L4): rule mới P08 đo chữ tràn ngay trên PDF; 5 script nêu tên tham số còn thiếu trên cả stdout và stderr. Giới hạn: P08 đo điểm bắt đầu của mỗi đoạn chữ, nên đoạn bắt đầu bên trong rồi tràn qua mép phải thì không thấy; Edge không ghi vào PDF dòng bị ẩn hẳn, nên hộp cắt vừa đúng ranh giới dòng thì không thấy. Kiểm D20 (đo trên HTML) vẫn giữ để bù.
-- **`q-review:design`, `q-review:doc`** (L2): checklist thêm mục "Checked against the source"; `check_report.py` báo R11 / DC11 khi lỗi câu chữ không kèm câu thay.
-- **Doctor** thêm 9 nhóm kiểm (`team-old`, `schema`, `env`, `models`, `tasks`, `runtime`, `bash`, `mkt-path`, `qkb-cmd`); dòng D6 khuyên `qkit_setup.py plan --way plugin|folder`. Bảng: [`docs/guide/install.md`](docs/guide/install.md).
-- **Mới, tùy chọn**: chạy một việc qua API Managed Agents (trả phí, bạn tự đặt khóa): [`docs/guide/api-managed-agents.md`](docs/guide/api-managed-agents.md). Mẫu CI và lệnh `flow.py ci-check`, `flow.py repo-check`: [`docs/guide/ci.md`](docs/guide/ci.md).
-
-### Ngoại lệ có chủ ý của 4.0.0
-
-- **`q-design` có 6 file đổi** trong `skills/`, dù kế hoạch cam kết `skills/` của `q-write` và `q-design` giữ nguyên: 5 script kiểm (`print/scripts/report_check.py`, `html_to_pdf.py`, `svg_chart.py`, `deck/scripts/deck_check.py`, `deck_pdf.py`) và một dòng P08 trong `print/references/quality-gates.md`. `SKILL.md` không đổi. `skills/` của `q-write` giữ nguyên từng byte.
-- **Matcher `PostToolUse` có `Read`.** Thiết kế ban đầu chỉ gồm công cụ ghi, shell và `Skill`. `Read` được thêm vì chuỗi thiết kế 10 bước dùng lần đọc để đánh dấu bước đã làm; cái giá là một tiến trình mỗi lần `Read`.
-- **Lược đồ 3 chỉ nhận vai `LEAD`** cho hook `--donewatch` (mục trên).
-- **`--env cloud --way plugin` bị từ chối**: cloud chỉ dùng cách chép thư mục cho tới khi kiểm được skill của plugin trong phiên cloud.
+- **Hook**: chỉ `q-core` đăng ký hook. Router tự đọc gói đang bật, có 12 mục thay cho 9, và mỗi lần ghi file chỉ nhắc một lần. Router cũng đọc `.writing-style/style.config.json` của dự án. Chi tiết: [`docs/guide/auto.md`](docs/guide/auto.md).
+- **Router Go**: `q.exe` của 3.1.0 và biến `QKIT_ROUTER` không còn; `q` làm việc này trên cả hai hệ.
+- **`q-design:chart`** đọc CSV và xuất SVG. Skill này không tạo chart Excel; hãy lưu sheet thành CSV trước.
+- **`q-kb`**: sau khi nâng, chạy `q kb update` một lần. Dạng chữ trong chỉ mục đã đổi, nên `q kb status` báo `STALE` (`text_format_old`) cho tới lúc đó. Lược đồ chỉ mục giữ nguyên, không phải dựng lại từ đầu. Ở chế độ nhiều phiên, `kb-update` chỉ được chép vào thư mục của người quản lý KB (`--manager-folder`).
+- **Bộ cài `q-flow`** chép thêm bảng model `.workflow/models.json`, bảng giá `.workflow/prices.json` và mẫu agent `.workflow/agents/agent.json`. Bản bạn đã sửa được giữ, bản mới vào `.workflow/pending/`.
+- **Doctor** có thêm các nhóm mới, trong đó có `program`, `path`, `team-old`, `schema`, `mkt-path`; các nhóm về Python đã bỏ. Bảng: [`docs/guide/install.md`](docs/guide/install.md).
+- **Mới, tùy chọn**: chạy một việc qua API Managed Agents (trả phí, bạn tự đặt khóa): [`docs/guide/api-managed-agents.md`](docs/guide/api-managed-agents.md). Mẫu CI và lệnh `q flow ci-check`, `q flow repo-check`: [`docs/guide/ci.md`](docs/guide/ci.md).
 
 ### Quay lại bản cũ
 
 ```bash
-python3 tools/install/qkit_setup.py backups --target <dự án>
-python3 tools/install/qkit_setup.py rollback --target <dự án>
-python3 tools/install/qkit_setup.py rollback --target <dự án> --apply
+plugins/q-core/bin/q setup backups --target <dự án>
+plugins/q-core/bin/q setup rollback --target <dự án>
+plugins/q-core/bin/q setup rollback --target <dự án> --apply
 ```
 
-`backups` liệt kê các mốc trong `.qkit-backup/`. `rollback` không có `--apply` chỉ in việc sẽ làm; mặc định là lần cài mới nhất chưa trả lại, `--backup <mốc>` để chọn mốc khác. `rollback --apply` trả `settings.json`, file trạng thái, `workflow.config.json` và skill `team`, `lead` cũ về đúng từng byte; thư mục bản mới được chuyển vào bản sao lưu, không xóa; `.workflow/tasks/` được giữ trong bản sao lưu. Sau đó mở lại Claude Code.
+`backups` liệt kê các mốc trong `.qkit-backup/`. `rollback` không có `--apply` chỉ in việc sẽ làm; mặc định là lần cài mới nhất chưa trả lại, `--backup <mốc>` để chọn mốc khác. `rollback --apply` trả `settings.json`, file trạng thái, `workflow.config.json`, skill và script cũ về đúng từng byte; những gì bản mới tạo ra được chuyển vào bản sao lưu, không xóa. Sau đó mở lại Claude Code. Bản 3.1.0 lại cần Python.
 
-- Cài bằng plugin (`--env local`): đã chạy thử từ 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0, 3.0.1, 3.1.0 trên Windows; dự án trở về đúng từng byte.
-- ❓ Cài kiểu thư mục (`--env cloud`): lỗi L-1 (mục "Cài kiểu thư mục và cloud project") đang sửa; kết quả sẽ ghi ở đây.
-- Cài bằng `claude plugin`: `pwsh -NoProfile -File tools\install\install-cli.ps1 -Rollback -Apply`.
+- Cài bằng `claude plugin` từ repo: ghim marketplace vào `v3.1.0` như mục "Ở lại 3.1.0", rồi cài các gói từ đó.
+- Nâng bằng `install-cli.ps1`: `pwsh -NoProfile -File tools\install\install-cli.ps1 -Rollback -Apply`.
 
 ### Kiểm sau khi nâng
 
-- Gõ `/q-core:doctor`: không có dòng `FAIL`. Dòng `router` cho biết Go hay Python đang trả lời.
-- ❓ Sau khi nâng theo cách plugin, doctor có thể báo `WARN models … .workflow/models.json not found` và, từ 3.0.1 / 3.1.0, `WARN install …` / `WARN copies …` (script đã chép vào `.qkb/`, `.workflow/` còn ở bản cũ). Lỗi L-2 này đang sửa để `apply` tự làm mới các file đó; kết quả sẽ ghi ở đây.
+- Gõ `/q-core:doctor`: không có dòng `FAIL`, và dòng `program` là `OK`.
 - `.workflow/workflow.config.json` có `"schema": 3` và `"mode"` là `solo` hoặc `multi`.
+- Dự án có KB: `q kb status` báo `STALE` ở lần đầu; chạy `q kb update` một lần, sau đó phải là `CURRENT`.
 - Gõ một câu bất kỳ: mỗi dòng nhắc chỉ in một lần, mở đầu bằng `[qkit]`.
 
 ### Chưa kiểm
 
-| Điều | Hiện trạng | Nếu có vấn đề |
-|---|---|---|
-| Phiên cloud gọi được sub-agent Haiku (A-08) | Chưa kiểm | Bộ chọn tầng vẫn trả `haiku`; phiên cloud chạy việc đó bằng model của phiên chính và ghi `tier_used` khác `tier_wanted` vào `.workflow/log/models.jsonl` |
-| Skill của plugin hiện trong phiên cloud (A-11) | Chưa kiểm | Cloud dùng cách chép thư mục (`--env cloud`); `--way plugin` bị từ chối |
-| Go trên Linux nhanh hơn Python | Chưa đo | 4.0.0 không có `q.exe` cho Linux; Linux dùng Python |
-| Chạy trên Linux | Bộ cài và test mới chạy trên Windows 10, Python 3.12 | Lệnh giống nhau ở hai hệ điều hành; báo lỗi kèm `setup.log` |
-| `install-cli.ps1` chạy thật | Chỉ kiểm cú pháp | Dùng `-Rollback -Apply` |
-| Bộ chạy API Managed Agents chạy thật | Chỉ test offline; `scripts/agents/api.json` cần đối chiếu tài liệu trước lần chạy đầu | [`docs/guide/api-managed-agents.md`](docs/guide/api-managed-agents.md) |
-| Mười nhận định về GitHub (G1–G10) | Chưa kiểm trên repo thật | [`docs/guide/ci.md`](docs/guide/ci.md) |
-| Bản 2.0.1 | Không có bản phát hành để thử | Bộ cài từ chối như 2.0.0 |
+| Điều | Hiện trạng |
+|---|---|
+| Windows arm64 | Nhận chương trình x64, Windows chạy giả lập; chưa thử |
+| Gói thêm qua tài khoản claude.ai trong phiên cloud | Chưa thử với 4.0.0; đã thử là cách dùng setup script của môi trường |
+| `install-cli.ps1` với 4.0.0 | Chỉ kiểm cú pháp; có vấn đề thì dùng `-Rollback -Apply` |
+| Bộ chạy API Managed Agents | Chỉ test offline: [`docs/guide/api-managed-agents.md`](docs/guide/api-managed-agents.md) |
+| Bản 2.0.1 | Không có bản phát hành để thử; bộ cài từ chối như 2.0.0 |
 
 ## Lên 3.1.0 (bản cũ)
 
-Đường lên 3.1.0 dùng các script PowerShell đã bỏ ở 4.0.0; muốn lên đúng 3.1.0 thì dùng `UPGRADING.md` trong zip 3.1.0. Từ 2.1.0–3.0.1, nên lên thẳng 4.0.0 (mục trên). Ba phần dưới vẫn đúng với 4.0.0 và giữ ở đây.
+Đường lên 3.1.0 dùng các script PowerShell đã bỏ ở 4.0.0; muốn lên đúng 3.1.0 thì dùng `UPGRADING.md` trong zip 3.1.0. Từ 2.1.0–3.0.1, nên lên thẳng 4.0.0 (mục trên). Ba phần dưới vẫn đúng với 4.0.0 và giữ ở đây. Mọi mục sau đó là lịch sử: lệnh trong đó thuộc gói của bản ấy, không phải của 4.0.0.
 
 ### Tên cũ và tên mới
 
@@ -207,25 +247,26 @@ Cài kiểu chép thư mục: thư mục skill giữ tên 2.x (`kb-search`, `flo
 
 ### Dữ liệu KB khi nâng cấp
 
-Nâng lên 3.1.0 hoặc 4.0.0 từ 2.1.0–2.4.0, 3.0.1 hay 3.1.0 không sửa trang KB nào và không đổi lược đồ chỉ mục (lược đồ là 2 ở mọi bản từ 2.1.0; 4.0.0 chỉ đổi bộ cài và hook của `q-kb`, không đổi engine). Không cần chạy `qkb migrate` hay `qkb build`.
+Nâng lên 3.1.0 hoặc 4.0.0 từ 2.1.0–2.4.0, 3.0.1 hay 3.1.0 không sửa trang KB nào và không đổi lược đồ chỉ mục (lược đồ là 2 ở mọi bản từ 2.1.0; 4.0.0 có engine mới, `q kb`, đọc cùng chỉ mục đó). Không cần chạy `q kb migrate` hay `q kb build`. Lên 4.0.0 thì cần chạy `q kb update` một lần, vì dạng chữ trong chỉ mục đã đổi.
 
 | Dữ liệu | Khi nâng hoặc lùi |
 |---|---|
 | Trang trong `kb/`, `.qkb/config.json` | Giữ nguyên |
 | `kb.config.json` | Nâng: giá trị của bạn giữ nguyên; kiểu chép thư mục có thể ghi lại file. Lùi: nếu lần nâng đã ghi lại file thì file trở về bản trước khi nâng, phần bạn sửa sau đó có bản sao (mục "Quay lại bản cũ") |
 | Đề xuất quan hệ, quyết định duyệt, lịch sử (trong `.qkb/cache/index.sqlite3`) | Giữ nguyên |
-| Phần còn lại của chỉ mục | Dùng tiếp được ngay; dựng lại được từ trang KB |
+| Phần còn lại của chỉ mục | Vẫn trả lời được ngay; ở 4.0.0 cần `q kb update` một lần; dựng lại được từ trang KB |
 | `.qkb/backups/`, `.qkb/proposals/` | Giữ nguyên |
 
-1. Trước khi nâng, sao lưu chỉ mục: `qkb backup`. Bản sao nằm trong `.qkb/backups/`. Đề xuất và quyết định duyệt chỉ có trong chỉ mục, nên đừng xóa file `index.sqlite3`.
+1. Trước khi nâng, sao lưu chỉ mục bằng bản cũ: `qkb backup` (từ 4.0.0: `q kb backup`). Bản sao nằm trong `.qkb/backups/`. Đề xuất và quyết định duyệt chỉ có trong chỉ mục, nên đừng xóa file `index.sqlite3`.
 2. Nâng theo mục "Lên 4.0.0".
-3. Chạy `qkb status`: kết quả phải là `CURRENT` nếu trước khi nâng cũng là `CURRENT`.
+3. Trang KB viết bằng tiếng Việt mà `languages.kb_content` trong `.qkb/config.json` là `en`: đổi thành `mixed`, vì `en` tắt việc xếp hạng theo dấu.
+4. Chạy `q kb update` một lần. Trước đó `q kb status` báo `STALE` kèm `text_format_old`; sau đó phải là `CURRENT`.
 
 **Quay lại bản cũ:** trang KB và chỉ mục giữ nguyên, kể cả đề xuất có điểm tin cậy; bản cũ chỉ không hiện điểm đó. Nếu đã thêm khóa `page_frontmatter` vào `.qkb/config.json` thì xóa khóa này trước khi lùi, vì 3.0.1 không nhận khóa lạ và sẽ dừng với lỗi.
 
-**Chỉ mục rất cũ (engine 2.0.0):** lệnh `qkb` dừng và nhắc chạy `qkb migrate`. Lệnh này sao lưu trước, giữ đề xuất, quyết định duyệt và lịch sử, rồi dựng lại phần còn lại. Nếu hỏng giữa chừng, chỉ mục cũ được trả lại.
+**Chỉ mục rất cũ (engine 2.0.0):** `q kb` dừng và nhắc chạy `migrate`: chạy `q kb migrate`. Lệnh này sao lưu trước, giữ đề xuất, quyết định duyệt và lịch sử, rồi dựng lại phần còn lại. Nếu hỏng giữa chừng, chỉ mục cũ được trả lại.
 
-**Gỡ cài:** `setup/install.py --uninstall` chỉ gỡ file của gói. Trang KB, hai file cấu hình, chỉ mục và bản sao lưu ở lại.
+**Gỡ bản cài thư mục:** `q setup plugin kb --target <dự án> --uninstall` (chạy thử; thêm `--apply`) chỉ gỡ file của gói. Trang KB, hai file cấu hình, chỉ mục và bản sao lưu ở lại.
 
 ### Thay đổi phá vỡ
 

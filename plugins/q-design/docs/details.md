@@ -60,7 +60,7 @@ Ngoài lệnh `q` đi cùng `q-core`, gói không cần gói nào khác. Có `q-
 - File `SKILL.md`: `web` 6.137 byte · `print` 6.092 · `deck` 5.437 · `chart` 4.956 · `extract` 5.379 · `diagram` 5.866 · `liquid-glass` 4.927. File tham khảo: mỗi file ≤ 8 KB.
 - Đường đi: `web` khoảng 15,9 KB (design), 20,8 (landing), 20,1 (effects); `print` chung khoảng 20,8, biểu đồ 13,6, kiểm 11,8; `deck` khoảng 16,5; `chart` khoảng 11,5; `diagram` khoảng 13,5.
 
-Đo lại: `python -I -B tools/budget_check.py --plugin plugins/q-design` (chạy trong repo); đường đi: cộng kích thước file theo bảng chế độ trong `SKILL.md`. Chưa đo bằng `/context` trong phiên thật.
+Đo lại: `qdev budget-check --plugin plugins/q-design` (chạy trong repo); đường đi: cộng kích thước file theo bảng chế độ trong `SKILL.md`. Chưa đo bằng `/context` trong phiên thật.
 
 ## An toàn
 

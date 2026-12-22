@@ -120,8 +120,8 @@ The private word list of `outscan` is a text file with one word per line; a line
 
 | Layer | Always on | When triggered | How to measure |
 |---|---|---|---|
-| Skill descriptions | Only `q-flow:card` (296 characters); `q-flow:tasks` (366) is hand-invoked and not loaded | `SKILL.md` body when used: `q-flow:card` 5,956 · `q-flow:tasks` 6,101 bytes; the repository target is 6,144 bytes | `python -I -B tools/budget_check.py --plugin plugins/q-flow` (in the repository) |
-| Reference files | No | Only when a skill points to them: `q-flow:card` 4 files (1,320 to 7,103 bytes), `q-flow:tasks` 3 files (3,697 to 7,966 bytes) | Count bytes in `skills/*/references/` |
+| Skill descriptions | Only `q-flow:card` (296 characters); `q-flow:tasks` (366) is hand-invoked and not loaded | `SKILL.md` body when used: `q-flow:card` 6,061 · `q-flow:tasks` 6,101 bytes; the repository target is 6,144 bytes | `qdev budget-check --plugin plugins/q-flow` (in the repository) |
+| Reference files | No | Only when a skill points to them: `q-flow:card` 4 files (1,320 to 7,276 bytes), `q-flow:tasks` 3 files (3,697 to 7,966 bytes) | Count bytes in `skills/*/references/` |
 | `CLAUDE.md` block | 277 characters (limit of the plugin: 400); the Compact instructions (with `--with-compact`) add 431 characters (solo) or 692 (`multi`), outside that limit | Every session | `q flow preload` (measures `CLAUDE.md`, its `@import`s and `.claude/rules/`) |
 | Hook | No text below the threshold | One line: at most 200 characters (`q-core` router), 160 (`flow-clearguard`) | See the Hooks section |
 
@@ -129,7 +129,7 @@ The private word list of `outscan` is a text file with one word per line; a line
 
 From the 1.x workflow bundle: run the installer again; files nobody edited are replaced (old copies go to
 `.workflow/backup/`), edited files are kept and reported as conflicts. The table of old and new names is
-`setup/rename-map.json`. Old skill names keep working through redirect skills created by the migrate step, until 3.0.0. Old
+`shared/rename-map.json`. Old skill names keep working through redirect skills created by the migrate step, until 3.0.0. Old
 config still reads; old cards, tickets and logs need no change. From 3.x to 4.0.0: the installer moves `.workflow/workflow.config.json` to schema 3 (the config alone: `q setup plugin flow --target <project folder> --migrate-only`, add `--apply` to write; the old file is backed up). `mode: team` becomes `multi`; `team.roles.<ROLE>.writes` becomes `write_set_templates.<role>`; `team.stale.accepted_hours` becomes `tasks.lease_minutes` (hours × 60); `team.report.max_waiting_items` becomes `report.max_waiting_items`; `team.limits.*`, `team.policy_file`, `team.shared_paths` and `team.shared_paths_except` move to the top level; `team.steplog.*` becomes `steplog.*`. Keys that no longer mean anything are dropped and listed. The skills `q-flow:team` and `q-flow:lead` are removed on update; work in progress under the old role protocol must be created again as `task new` tasks. From 2.1 to 2.2.0: the config file keeps your values; the new keys (`models`, `trash.scan`, `daily`, `outscan`, `preload`, `usage`, `clearguard`, `context.window_tokens`) use the defaults of `config/workflow.config.example.json` until you set them. The old `AGENTS.md` is no longer loaded automatically;
 install with `--agents-md` to keep it.
 

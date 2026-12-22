@@ -43,7 +43,7 @@ Không gõ lệnh cũng được: khi bạn nhờ viết, sửa hay dịch, Clau
 | Dự án của bạn | Không ghi gì. `.writing-style/style.config.json` và khối `CLAUDE.md` chỉ có khi bạn tự thêm |
 | `<thư mục Claude>/qkit/state/` | Trạng thái của router `q-core`: một file JSON cho mỗi dự án, giữ 50 phiên cuối (khóa mục, giờ, số lượt; không lưu câu hỏi). `AI_SKILLS_STATE_DIR` đổi sang thư mục khác |
 
-Cài không qua plugin (gói portable, chép thư mục): xem `docs/guide/install.md` của bộ (trên GitHub). Cách chép không có dòng nhắc.
+Gói không có cài bằng thư mục: cài bằng `/plugin` (`docs/guide/install.md` của bộ, trên GitHub).
 
 ## ⚙️ Cấu hình đầy đủ
 
@@ -98,7 +98,7 @@ Không phụ thuộc gói khác. Ranh giới: dàn trang, PDF → `q-design:prin
 
 ## 📏 Chi phí ngữ cảnh
 
-Đo ngày 22/12/2026: `python -I -B tools/budget_check.py --plugin plugins/q-write` (chạy trong repo).
+Đo ngày 22/12/2026: `qdev budget-check --plugin plugins/q-write` (chạy trong repo).
 
 | Lớp | Luôn nạp | Khi gọi |
 |---|---|---|
@@ -113,7 +113,7 @@ Không phụ thuộc gói khác. Ranh giới: dàn trang, PDF → `q-design:prin
 ## ⬆️ Nâng cấp và tên cũ
 
 - 2.x → 3.0.0: tên mới theo `shared/rename-map.json`; `/writing-style:check translate` → `/q-write:translate`. Bí danh tên cũ đã bỏ ở 3.1.0.
-- Bản 1 (`writing-style-bundle`, skill `q-writing-style`, hook `stylewatch.py`) → bản 2: `setup/rename-map.json`, `setup/migrate.py`.
+- Bản 1 (`writing-style-bundle`, skill `q-writing-style`, hook `stylewatch.py`) → bản 2: bảng tên ở `shared/rename-map.json`; bản 1 phải lên 3.0.1 trước rồi mới lên 4.0.
 - Hướng dẫn chung: [UPGRADING.md](../../../UPGRADING.md), lịch sử: [CHANGELOG.md](../CHANGELOG.md).
 
 ## 🔒 An toàn
@@ -123,6 +123,6 @@ Không dùng mạng. Lệnh kiểm chỉ đọc, trừ `q write lint-text --fix-
 ## ✅ Kiểm thử, giới hạn đã biết
 
 - Lệnh kiểm, trong `rust/`: `cargo test --locked -p qwrite`. Ngày 22/12/2026 (Linux): 200 test đạt.
-- Phần chữ của skill, từ gốc repo: `python -I -B -m unittest discover -s plugins/q-write/tests -p "test_*.py"`. Ngày 22/12/2026 (Linux): 267 test, `OK`; gồm cả script Python còn giữ để đối chiếu với lệnh `q`.
+- Trong `rust/`: `cargo test --locked -p qwrite`. Ngày 22/12/2026 (Linux): 200 test đạt.
 - Bộ thử kích hoạt 3 ngôn ngữ ở `evals/` chỉ chạy khi có Claude Code (`tools/evals/trigger_eval.py`). Ba ca thử kết quả của `edit` (`evals/edit-polish-vi/`, `-en/`, `-ja/`) chưa chạy.
 - Giới hạn: `q write fact-check` chỉ so số, ngày, giờ, mã (không so nghĩa, không so vị trí: hai số đổi chỗ cho nhau vẫn đạt; không đọc 三百, `5tr`, 正午, 令和8/12/20, `100〜200万円`; `FY2026` không khớp `2026年度`). `q write translate-check` chỉ đọc Markdown và văn bản thường. `q write pptx-check` chỉ đọc font và `lang` ghi trên từng run, không đo được chữ tràn khung thật. Ngưỡng của `q write mail-lint` (độ dài tiêu đề, chat quá 15 dòng) là ước lượng; `JAK001` và ngưỡng của A03 chưa đo trên mail, bản dịch thật. Từ khóa tiếng Nhật của router khớp theo chuỗi.

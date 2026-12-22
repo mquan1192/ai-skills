@@ -113,7 +113,5 @@ Gói không có khóa riêng cho skill. `.qkit.json` ở gốc dự án: `mode` 
 | Không có lệnh `q` | Skill vẫn chạy: soát vài điểm bằng mắt theo dòng "Without q" trong `SKILL.md` và nói rõ phép kiểm nào chưa chạy |
 
 ### Kiểm thử
-Từ gốc repo:
-- `python -I -B plugins/q-design/tests/test_ui_lint.py`: đầu vào sai tối thiểu cho QL01–QL25 (QL26–QL28 có test trong mã nguồn của lệnh `q`), tùy chọn và mã thoát, ví dụ và token đi kèm phải sạch, và red proof (linter bị làm hỏng phải bị bắt).
-- `python -I -B plugins/q-design/tests/test_skill_structure.py`: cấu trúc file của skill.
-- `python tools/check.py`: mọi bước kiểm của repo. Câu thử kích hoạt: `plugins/q-design/evals/web.triggers.json`.
+- `cargo test --locked -p qdesign ui_lint` (trong `rust/`): test của lệnh `q design ui-lint`.
+- `qdev check`: mọi bước kiểm của repo. Câu thử kích hoạt: `plugins/q-design/evals/web.triggers.json`.

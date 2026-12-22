@@ -74,7 +74,7 @@ Nhãn nguồn của mỗi dòng nội dung (khi `source_labels` là `true`, mặ
 
 | Thành phần | Chi tiết | Nguồn |
 |---|---|---|
-| Công cụ Claude Code | `Read`, `Glob` (được cho phép sẵn); `Write` **không** cho phép sẵn: Claude Code hỏi bạn trước khi lưu file | `SKILL.md` (`allowed-tools`); `tests/test_skills.py` (`test_request_write_is_not_pre_approved`) |
+| Công cụ Claude Code | `Read`, `Glob` (được cho phép sẵn); `Write` **không** cho phép sẵn: Claude Code hỏi bạn trước khi lưu file | `SKILL.md` (`allowed-tools`) |
 | Mẫu, chính sách | `templates/request.md`, `templates/kb-policy.default.md` (bộ cài chép vào `.qkb/engine/templates/`) | `templates/` |
 | Lệnh | Không chạy lệnh `q` nào | `SKILL.md` |
 
@@ -104,7 +104,7 @@ Với `--init-data`, lệnh cài không chép skill vào `.claude/skills/` vì p
 
 **Cùng các gói khác**: skill này không cần gói khác.
 
-**Chuyển từ bản 1**: tên cũ của skill → `kb-request` (bảng ở `setup/rename-map.json`). Nhãn nguồn cũ `[U]`, `[C]`, `[D]`, `[I]` vẫn được người quản lý hiểu như nhãn mới. Bản 1 không lên thẳng 4.0 được: lên 3.0.1 trước ([chi tiết](../../docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ)).
+**Chuyển từ bản 1**: tên cũ của skill → `kb-request` (bảng ở `shared/rename-map.json`). Nhãn nguồn cũ `[U]`, `[C]`, `[D]`, `[I]` vẫn được người quản lý hiểu như nhãn mới. Bản 1 không lên thẳng 4.0 được: lên 3.0.1 trước ([chi tiết](../../docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ)).
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử
 
@@ -135,4 +135,4 @@ Với `--init-data`, lệnh cài không chép skill vào `.claude/skills/` vì p
 
 ### Kiểm thử
 
-`tests/test_skills.py` kiểm skill chỉ gọi tay và `Write` không được cho phép sẵn; `cargo test -p qsetup` trong `rust/` kiểm việc chép skill theo chế độ. Câu thử kích hoạt: `evals/request.triggers.json`.
+`cargo test -p qsetup` trong `rust/` kiểm việc chép skill theo chế độ. Câu thử kích hoạt: `evals/request.triggers.json`.

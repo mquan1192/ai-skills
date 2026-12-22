@@ -13,7 +13,7 @@
   },
   {
    "id": "hook",
-   "label": "Hook auto.py"
+   "label": "Hook q hook"
   },
   {
    "id": "skill",
@@ -22,7 +22,7 @@
   },
   {
    "id": "script",
-   "label": "Script Python"
+   "label": "Chương trình q"
   }
  ],
  "edges": [
@@ -56,7 +56,7 @@
   {
    "from": "cc",
    "to": "script",
-   "label": "chạy script của skill"
+   "label": "chạy lệnh q của skill"
   },
   {
    "from": "script",

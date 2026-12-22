@@ -15,7 +15,7 @@
 <polyline points="184.0,925.2 184.0,1005.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
 <polyline points="184.0,1075.2 184.0,1155.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
 <polyline points="184.0,1231.2 184.0,1327.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="309.5,1193.2 367.5,1193.2 367.5,1040.2 285.0,1040.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<polyline points="328.0,1193.2 386.0,1193.2 386.0,1040.2 296.0,1040.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah)"/>
 <rect x="32.0" y="69.2" width="304.0" height="70.0" rx="35.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
 <text x="184.0" y="96.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Lệnh tái hiện lỗi</text>
 <line x1="42.0" y1="104.9" x2="326.0" y2="104.9" stroke="#2F855A" stroke-width="0.8"/>
@@ -38,12 +38,12 @@
 <line x1="97.5" y1="872.8" x2="270.5" y2="872.8" stroke="#3B4A5A" stroke-width="0.8"/>
 <text x="105.5" y="890.5" font-size="13" text-anchor="start" fill="#1F2933">• test hỏng nay qua</text>
 <text x="105.5" y="908.7" font-size="13" text-anchor="start" fill="#1F2933">• kiểm của dự án vẫn qua</text>
-<rect x="83.0" y="1005.2" width="202.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<rect x="72.0" y="1005.2" width="224.0" height="70.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
 <text x="184.0" y="1032.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Xóa log tạm</text>
-<line x1="93.0" y1="1040.9" x2="275.0" y2="1040.9" stroke="#3B4A5A" stroke-width="0.8"/>
-<text x="101.0" y="1058.6" font-size="13" text-anchor="start" fill="#1F2933">• log_tags.py quét [DBG-…]</text>
-<polygon points="184.0,1155.2 309.5,1193.2 184.0,1231.2 58.5,1193.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
-<text x="184.0" y="1198.1" font-size="14" text-anchor="middle" fill="#1F2933">log_tags.py thoát 0?</text>
+<line x1="82.0" y1="1040.9" x2="286.0" y2="1040.9" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="90.0" y="1058.6" font-size="13" text-anchor="start" fill="#1F2933">• q code log-tags quét [DBG-…]</text>
+<polygon points="184.0,1155.2 328.0,1193.2 184.0,1231.2 40.0,1193.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="184.0" y="1198.1" font-size="14" text-anchor="middle" fill="#1F2933">q code log-tags thoát 0?</text>
 <rect x="108.0" y="1327.2" width="152.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
 <text x="184.0" y="1356.1" font-size="14" text-anchor="middle" fill="#1F2933">Báo cáo</text>
 <rect x="190.0" y="650.8" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
@@ -52,7 +52,7 @@
 <text x="369.9" y="422.8" font-size="12" text-anchor="middle" fill="#1F2933">không</text>
 <rect x="190.0" y="1268.8" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
 <text x="201.7" y="1282.8" font-size="12" text-anchor="middle" fill="#1F2933">có</text>
-<rect x="373.5" y="1106.3" width="43.7" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
-<text x="395.4" y="1120.3" font-size="12" text-anchor="middle" fill="#1F2933">không</text>
+<rect x="392.0" y="1106.3" width="43.7" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="413.9" y="1120.3" font-size="12" text-anchor="middle" fill="#1F2933">không</text>
 <text x="32.0" y="1404.0" font-size="12" text-anchor="start" fill="#718096">Nguồn: skills/debug/SKILL.md. Mọi giả thuyết bị bác hai lần: dừng và hỏi.</text>
 </svg>

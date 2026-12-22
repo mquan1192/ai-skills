@@ -44,5 +44,4 @@ của `edit` kiểm: mã thoát 0, hoặc mỗi dòng còn lại được giải
 
 ## 4. Kiểm thử
 
-- `python -I -B tests/test_translate.py`: frontmatter, file tham chiếu, quy tắc.
 - `cargo test --locked -p qwrite --test translate_check` (trong `rust/`): từng luật của lệnh.

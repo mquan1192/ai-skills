@@ -1,8 +1,10 @@
 # Standards
 
+In this page `qdev <command>` is short for `cargo run --release --manifest-path rust/Cargo.toml -p qdev -- <command>`.
+
 ## Naming
 
-- Skill names follow the rule that `tools/frontmatter_check.py` enforces; copy the pattern of the existing plugins (for example the `design` plugin has the skill `web`, called as `/q-design:web`). A new pattern needs the owner.
+- Skill names follow the rule that `qdev frontmatter-check` enforces; copy the pattern of the existing plugins (for example the `q-design` plugin has the skill `web`, called as `/q-design:web`). A new pattern needs the owner.
 - The plugin name comes from `plugin.json`; use it everywhere.
 - File names say what and which module at a glance.
 
@@ -15,11 +17,11 @@
 
 Same sections in both, with the same number of headings, figures and tables. The first line of each links to the other. Change both files together.
 
-Every plugin README follows `tools/templates/readme/` and has at least the sections 🪪 plugin card, ✅ check that it works and 🔬 how it works inside. A figure is drawn from a spec with the `design` plugin; the spec (`.json` or `.csv`) sits next to the image under the same name. A plugin README links only to files inside its own plugin (`docs/`, skill READMEs), since a plugin zip has no `docs/` of the repository root.
+Every plugin README follows `tools/templates/readme/` and has at least the sections 🪪 plugin card, ✅ check that it works and 🔬 how it works inside. A figure is drawn from a spec with `q design diagram` or `q design chart`; the spec (`.json` or `.csv`) sits next to the image under the same name. A plugin README links only to files inside its own plugin (`docs/`, skill READMEs), since a plugin zip has no `docs/` of the repository root.
 
 ### README size
 
-`tools/readme_check.py` (part of `check.py`) checks the limits; the numbers are in `tools/budget.json`, key `readme`.
+`qdev readme-check` (part of `qdev check`) checks the limits; the numbers are in `tools/budget.json`, key `readme`.
 
 | File | Limit | Level |
 |---|---|---|
@@ -29,7 +31,7 @@ Every plugin README follows `tools/templates/readme/` and has at least the secti
 | Summary section (⏱️) of the root README | 600 words | warning |
 | Each SVG figure | 12 KB | warning |
 
-`readme.level` sets each check to `warn` or `error`; a check becomes `error` once the READMEs it covers follow the template. `check.py --release` makes every README check an error except the skill README size. Over the limit: move detail to a linked page; do not delete content.
+`readme.level` sets each check to `warn` or `error`; a check becomes `error` once the READMEs it covers follow the template. `qdev check --release` makes every README check an error except the skill README size. Over the limit: move detail to a linked page; do not delete content.
 
 ### Icon set
 
@@ -40,12 +42,12 @@ Every plugin README follows `tools/templates/readme/` and has at least the secti
 
 | Group | Icon | Meaning |
 |---|---|---|
-| Plugin | 📚 | `kb` |
-| Plugin | 🔄 | `flow` |
-| Plugin | ✍️ | `writing-style` |
-| Plugin | 🎨 | `design` |
-| Plugin | 🔍 | `review` |
-| Plugin | 🛠️ | `code` |
+| Plugin | 📚 | `q-kb` |
+| Plugin | 🔄 | `q-flow` |
+| Plugin | ✍️ | `q-write` |
+| Plugin | 🎨 | `q-design` |
+| Plugin | 🔍 | `q-review` |
+| Plugin | 🛠️ | `q-code` |
 | How it is called | ⚡ | Skill runs by itself when the task matches |
 | How it is called | ⌨️ | Runs only when typed |
 | Component | 🪝 | Hook |
@@ -64,27 +66,37 @@ Every plugin README follows `tools/templates/readme/` and has at least the secti
 | Section | 🔒 | Safety |
 | Section | ⚠️ | Known limits |
 
-The same list is `readme.icons` in `tools/budget.json`; a test keeps the two equal. A heading icon outside the set is reported by `readme_check.py`. A new icon needs the owner and goes into both places.
+The same list is `readme.icons` in `tools/budget.json`; keep the two equal. A heading icon outside the set is reported by `qdev readme-check`. A new icon needs the owner and goes into both places.
 
 ## Skill frontmatter
 
 - `description` has three parts: `VI | EN | JA`. The JA part may be left out when the description would pass the character cap of its skill (for example 220 characters for a new skill); then it has two parts, `VI | EN`.
-- Target 500 characters, hard cap 600. `tools/frontmatter_check.py` enforces it.
+- Target 500 characters, hard cap 600. `qdev frontmatter-check` enforces it.
 - Say what the skill does and when to use it; no marketing words.
 
 ### Writing a description
 
+- State a fact and name the tool; do not give an order.
 - Say when to use the skill, not how it works. Never summarise the steps: an agent that reads a summary of the procedure follows the summary instead of reading the skill.
 - Every description has a "when" clause ("use when …"), with the same content in the VI and the EN part.
 - Main key words first, in each language part.
 - One sentence that excludes the task most easily confused with this skill ("Not for …").
 - A skill only the user calls (`disable-model-invocation: true`) still has a description for the `/` menu, but Claude Code does not load it into the session. Keep it short; it does not count in the always-on budget.
 
+### Writing a reminder line
+
+The lines that the router prints follow three rules:
+
+- State a fact and name the tool; do not give an order.
+- For a typed-only skill, name the command Claude can run, or say the user can type it.
+- One line, at most 200 characters.
+
 ## Token budget
 
-`tools/budget.json` sets the budget; `tools/budget_check.py` checks it (part of `check.py`). Over budget: shorten the text. Raising the budget needs the owner.
+`tools/budget.json` sets the budget; `qdev budget-check` checks it (part of `qdev check`) and prints the current numbers. Over budget: shorten the text. Raising the budget needs the owner.
 
-- Always-on descriptions: at most 5,200 characters for the whole bundle, 1,800 per plugin. Only skills the model may call count; a skill with `disable-model-invocation: true` is left out, because Claude Code does not load its description (checked with `/context` on 2026-12-07: a session with `--plugin-dir plugins/q-kb` listed `kb-engine` and `kb-search` only (2.2 names)).
+- Always-on descriptions: at most 5,200 characters for the whole bundle, 1,800 per plugin. Only skills the model may call count; a skill with `disable-model-invocation: true` is left out, because Claude Code does not load its description.
+- Always-on rules (blocks for `CLAUDE.md`): at most 1,600 characters for the whole bundle.
 - Why there is a limit, from the Claude Code documentation (page `skills`, read 2026-12-22):
   - The platform lists skill descriptions within 1% of the context window (setting `skillListingBudgetFraction`).
   - `description` + `when_to_use` of one skill is cut at 1,536 characters.
@@ -98,12 +110,12 @@ A new skill is added only when all four hold:
 
 1. The task came up at least 3 times, or a mistake was seen that the skill prevents.
 2. A mode of an existing skill cannot do it.
-3. The repeated part is already a script (see "Script contract"); the skill only chooses, decides and says when to stop.
+3. The repeated part is already a `q` command (see "Command contract"); the skill only chooses, decides and says when to stop.
 4. It has trigger cases (`evals/<skill>.triggers.json`): first run the cases without the skill and note what goes wrong, then write the skill against those notes.
 
-## Script contract
+## Command contract
 
-Every new script follows these seven points; an existing script is brought in line when its plugin is next changed. Start from `tools/templates/script.py`.
+Work that a machine can decide is a command of `q`, in the crate of its plugin under `rust/crates/`. A plugin ships no script of its own. A `SKILL.md` calls the command by name (`q <group> <command>`). Every new command follows these seven points:
 
 1. Summary first: by default at most 40 lines (about 4 KB) on screen; the full result goes to a file whose path is printed.
 2. `--json` gives the same result in machine-readable form.
@@ -113,34 +125,37 @@ Every new script follows these seven points; an existing script is brought in li
 6. When more data is left, print the exact command that gets it.
 7. Never print more than 30,000 characters in one run (Claude Code cuts command output there).
 
-### Fix the script first
+Rust rules: no `unsafe` (forbidden in the workspace), no clippy warning, a test for every rule, a new crate only with the owner's agreement.
 
-When an agent uses a script wrongly, change the script's messages or output first. Add words to `SKILL.md` only for a judgement the script cannot state itself. `SKILL.md` keeps four things: when to use the skill, which command for which job, how to read the result, when to stop or ask.
+### Fix the command first
+
+When an agent uses a command wrongly, change the command's messages or output first. Add words to `SKILL.md` only for a judgement the command cannot state itself. `SKILL.md` keeps four things: when to use the skill, which command for which job, how to read the result, when to stop or ask.
 
 ## Templates
 
-New plugin, skill, script or README: start from `tools/templates/` (`SKILL.md`, `script.py`, `readme/`).
+New plugin, skill or README: start from `tools/templates/` (`SKILL.md`, `readme/`).
 
 ## Generated files: never edit by hand
 
 | File | How to regenerate |
 |---|---|
-| `plugins/<name>/MANIFEST.json` | `python -I -B tools/build_manifest.py --write` |
-| Copies of `shared/` inside each plugin | `python -I -B tools/sync_shared.py --write` (one entry of `shared/sync-map.json` only: `--only <src>`) |
+| `plugins/<name>/MANIFEST.json` | `qdev build-manifest --write` |
+| Files made from the rule packs in `shared/rules/` | `qdev rules-pack --write` |
+| Figures `docs/img/<name>.svg` and the diagram blocks in a page | `q design diagram <spec>.json --out <file>.svg` (or `.mmd`), from the spec next to the image |
 
-Change the source (`shared/` or the plugin files), regenerate, then run the check. The `--check` mode used by `check.py` fails when a generated file is stale.
+Change the source, regenerate, then run the check. `qdev check` fails when a manifest or a rule pack file is stale.
+
+`plugins/q-core/bin/` is not a repository file: the start program builds it on the user's machine. It never goes into git.
 
 ## Hooks
 
-Every plugin hook runs through the shared wrapper:
+Only `q-core` registers hooks, in `plugins/q-core/hooks/hooks.json`. The other plugins have none; the router reads which of them are on.
 
-```text
-bash "${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh" <script.py>
-```
-
-- The wrapper starts Python as `python -I -S -B -X utf8`.
-- A hook always exits 0. A hook never blocks a session unless the owner agreed.
-- Standard library only. No network call.
+- A hook command is one line that `sh` and PowerShell both understand. It starts the program from `bin/` and does nothing when the program is missing.
+- `SessionStart` first runs `boot/q-boot.sh` or `boot/q-boot.ps1`, which installs the program when it is missing or old.
+- A hook exits 0. The one exception is `q hook flow-clearguard`, which may block the tool that clears a session, and only when the project turned it on. Another blocking hook needs the owner.
+- No network call, with one exception: the start program downloads the program file of its own version and checks the SHA-256. After that no hook uses the network.
+- `plugins/q-core/boot/hooks.json` and `hooks/hooks.json` are equal: change both.
 
 A reminder line that a hook prints:
 
@@ -148,13 +163,13 @@ A reminder line that a hook prints:
 - For a typed-only skill, name the command Claude can run, or say the user can type it.
 - One line, at most 200 characters.
 
-## Engine permissions
+## Command permissions
 
 A skill that runs commands lists them in `allowed-tools` in its frontmatter. Read-only commands only. Anything that writes, deletes or reaches the network needs the owner's agreement.
 
 ## Languages (i18n)
 
-- Fixed lines live in `i18n/vi.json` and `i18n/en.json`; both must have every key.
+- Fixed lines live in the JSON tables `rust/crates/<crate>/src/data/` (`vi.json`, `en.json` and, where it exists, `ja.json`); the Vietnamese and English tables must have every key.
 - Fallback order: Vietnamese → English → Japanese.
 - Changing the default language needs the owner.
 

@@ -60,7 +60,7 @@ Apart from the `q` command that comes with `q-core`, the plugin needs no other p
 - `SKILL.md` file: `web` 6,137 bytes · `print` 6,092 · `deck` 5,437 · `chart` 4,956 · `extract` 5,379 · `diagram` 5,866 · `liquid-glass` 4,927. Reference files: each ≤ 8 KB.
 - Typical path: `web` about 15.9 KB (design), 20.8 (landing), 20.1 (effects); `print` common about 20.8, chart 13.6, check 11.8; `deck` about 16.5; `chart` about 11.5; `diagram` about 13.5.
 
-Measure again: `python -I -B tools/budget_check.py --plugin plugins/q-design` (in the repository); for a path, add the file sizes named in the mode table of `SKILL.md`. Not yet measured with `/context` in a real session.
+Measure again: `qdev budget-check --plugin plugins/q-design` (in the repository); for a path, add the file sizes named in the mode table of `SKILL.md`. Not yet measured with `/context` in a real session.
 
 ## Safety
 

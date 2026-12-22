@@ -108,7 +108,7 @@ fn check_tag(rep: &mut Report, forms: &Forms, tag: &str, v: &Versions) -> bool {
                 string(have.as_ref())
             )),
             Some(_) if !is(v.bundle.as_ref(), ver) => rep.error(format!(
-                "tag {tag}: the bundle version is {bundle}; every plugin takes it (tools/version_check.py)"
+                "tag {tag}: the bundle version is {bundle}; every plugin takes it (qdev version-check)"
             )),
             Some(_) => {}
         }

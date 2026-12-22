@@ -1,7 +1,7 @@
 {
   "plugin": "flow",
   "setup": {"args": []},
-  "keep_after_uninstall": [],
+  "keep_after_uninstall": [".workflow/workflow.config.json"],
   "hook_probes": [
     {"event": "UserPromptSubmit", "prompt": "Next step please.", "transcript_tokens": 600000, "expect": "any"}
   ],

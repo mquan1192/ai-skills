@@ -101,7 +101,7 @@ Needs: Claude Code; the `q` command, which comes with the `q-core` plugin; `bash
 
 **From 3.x**: run `q kb update` once; `status` says `STALE` until then. The Python engine in `.qkb/engine/` is replaced by `q kb`.
 
-**From version 1**: the old skill `q-knowledgebase` → `kb-index` (`setup/rename-map.json`). Version 1 cannot go straight to 4.0: upgrade to 3.0.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
+**From version 1**: the old skill `q-knowledgebase` → `kb-index` (`shared/rename-map.json`). Version 1 cannot go straight to 4.0: upgrade to 3.0.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
 
 ## 6. Configuration, limits, troubleshooting, tests
 
@@ -144,4 +144,4 @@ Fixed: `network_enabled` false, `auto_modify_docs` false, `semantic_mode` `appro
 
 From the repository root:
 - `cargo test -p qkb` in `rust/`: the tests of the index tool, on sample KBs and stored answers.
-- `python tools/check.py`: every repository check; `python tools/budget_check.py --plugin plugins/q-kb`: context budget.
+- `qdev check`: every repository check; `qdev budget-check --plugin plugins/q-kb`: context budget.
