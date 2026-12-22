@@ -407,6 +407,15 @@ fn append(path: &Path, line: &str) -> Option<()> {
     qfs::append_text_lf(path, line).ok()
 }
 
+/// `paths.process_log` as a folder of the project. An absolute path of either system (`/var/log`, `C:/log`, a share) is
+/// refused on both, so that one config means the same place everywhere.
+fn log_folder(value: &str) -> Option<String> {
+    let folder = value.replace('\\', "/");
+    let folder = text::strip(&folder);
+    let drive = folder.as_bytes().get(1) == Some(&b':');
+    (!folder.starts_with('/') && !drive).then(|| folder.trim_end_matches('/').to_owned())
+}
+
 fn turnlog(argv: &[String]) -> Option<()> {
     let data = router::read_input()?;
     let event = data.get("hook_event_name").and_then(Value::as_str).filter(|e| LOG_EVENTS.contains(e))?;
@@ -416,8 +425,7 @@ fn turnlog(argv: &[String]) -> Option<()> {
     }
     let clock = Clock::system();
     let folder = jget(p.group("paths"), &["process_log"]).as_str().filter(|s| !text::strip(s).is_empty());
-    let folder = folder.unwrap_or(PROCESS_LOG).replace('\\', "/");
-    let folder = text::strip(&folder).trim_matches('/');
+    let folder = log_folder(folder.unwrap_or(PROCESS_LOG))?;
     let path = kbcfg::inside(&p.root, &format!("{folder}/turns/{}.jsonl", clock.today_iso()))?;
     let at = qlib::time::strftime_local(&clock, "%Y-%m-%dT%H:%M:%S").ok()?;
     let line = obj! {"at" => at, "event" => event, "session_id" => session_id(&data)};
@@ -536,6 +544,16 @@ mod tests {
         data.shift_remove("stop_hook_active");
         t.write(CONFIG_FILE, r#"{"schema": 3, "mode": "multi"}"#);
         assert!(donewatch(&t.argv(), &data).is_none(), "off by default");
+    }
+
+    #[test]
+    fn the_turn_log_stays_in_the_project() {
+        assert_eq!(log_folder(" docs/log/ ").as_deref(), Some("docs/log"));
+        assert_eq!(log_folder(&"docs/log".replace('/', "\\")).as_deref(), Some("docs/log"));
+        for absolute in ["/var/log", "//host/share", "C:/log"] {
+            assert_eq!(log_folder(absolute), None, "{absolute}");
+            assert_eq!(log_folder(&absolute.replace('/', "\\")), None, "{absolute}");
+        }
     }
 
     #[test]
