@@ -2,7 +2,7 @@
 //! installed. One line per check ("OK", "INFO", "WARN" or "FAIL" first), then one result line. Exit 1 only on a FAIL.
 //!
 //! Checks: config, install, copies, couple, dup (D1-D7), rename, team-old, schema, env, models, tasks, bash, mkt-path,
-//! qkb-cmd, path, auto, router. Gone with Python: python, launcher, no-python, runtime, the Go router row. New: path
+//! program, qkb-cmd, path, auto, router. Gone with Python: python, launcher, no-python, runtime, the Go router row. New: path
 //! (another `q` first on PATH). Hook commands are known in both forms: `run-hook.sh kb_route.py` (3.x) and
 //! `q hook kb-route` (4.0). Read-only, no network.
 
@@ -884,15 +884,63 @@ fn workflow_rows(root: &Path, now: f64) -> Vec<Row> {
     rows
 }
 
-/// Windows: Claude Code runs the hook commands through Git Bash.
+/// Is Git Bash on this Windows machine? `set` = CLAUDE_CODE_GIT_BASH_PATH; `dirs` = PATH. The `bash.exe` of WSL (in the
+/// system folder or a store stub) is another shell; `<git>/cmd` on PATH has its `bash.exe` in `<git>/bin`.
+fn git_bash(set: Option<&Path>, dirs: &[PathBuf]) -> bool {
+    let wsl = |d: &Path| {
+        let low = d.to_string_lossy().to_lowercase().replace('\\', "/");
+        ["/system32", "/sysnative", "/windowsapps"].iter().any(|e| low.trim_end_matches('/').ends_with(e))
+    };
+    let near_git = |d: &Path| {
+        d.join("git.exe").is_file() && d.parent().is_some_and(|top| top.join("bin").join("bash.exe").is_file())
+    };
+    set.is_some_and(Path::is_file) || dirs.iter().any(|d| !wsl(d) && d.join("bash.exe").is_file() || near_git(d))
+}
+
 fn bash_row(found: bool) -> Row {
     if found {
-        return row("OK", "bash", "bash found: the hook commands can start");
+        return row("OK", "bash", "Git Bash found: hooks and the shell commands of the skills can start");
     }
-    let text = "bash not found on PATH: the hook commands run through bash and stay silent. Install Git for Windows (it brings \
-                bash) and start Claude Code again";
+    let text = "Git Bash not found: Claude Code then runs hooks through PowerShell, and the shell commands of the skills do \
+                not work. Install Git for Windows (winget install --id Git.Git -e) and start Claude Code again; installed in \
+                another place: set CLAUDE_CODE_GIT_BASH_PATH to its bash.exe";
     row("WARN", "bash", text)
 }
+
+/// The program of this machine in `bin/` of q-core (or of a folder install): listed, there, and the bytes that were
+/// published. None when `top` holds no `bin/` or `boot/` (a source tree, or another build of q).
+fn program_row(top: &Path, program: &str) -> Option<Row> {
+    let (bin, boot) = (top.join("bin"), top.join("boot"));
+    let list = [bin.join("SHA256SUMS"), boot.join("SHA256SUMS")].into_iter().find(|p| p.is_file())?;
+    let fix = if !boot.is_dir() {
+        "run q setup for this project again".to_owned()
+    } else if cfg!(windows) {
+        format!("run powershell -File \"{}\" -Force", boot.join("q-boot.ps1").display())
+    } else {
+        format!("run sh \"{}\" --force", boot.join("q-boot.sh").display())
+    };
+    let body = std::fs::read(&list).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+    let line = |l: &str| {
+        let (sum, name) = l.split_once(char::is_whitespace)?;
+        (text::strip(name).trim_start_matches('*') == program).then(|| sum.to_lowercase())
+    };
+    let Some(want) = body.lines().find_map(line) else {
+        let text = format!("this version lists no program {program} for this machine: the hooks stay silent");
+        return Some(row("WARN", "program", text));
+    };
+    let path = program.split('/').fold(bin, |p, part| p.join(part));
+    let (state, text) = match qlib::hash::sha256_file(&path) {
+        Err(_) => ("WARN", format!("the program {} is missing: the hooks stay silent; {fix}", path.display())),
+        Ok(have) if have.to_lowercase() != want => {
+            ("FAIL", format!("the program {} is not the published one (SHA-256 differs); {fix}", path.display()))
+        }
+        Ok(_) => ("OK", format!("the program bin/{program} is the published one (SHA-256)")),
+    };
+    Some(row(state, "program", text))
+}
+
+/// Path of this machine's program below `bin/`.
+const PROGRAM: &str = if cfg!(windows) { "q.exe" } else { "linux-x64/q" };
 
 /// `os.path.expanduser` + `os.path.expandvars`: `~`, `$NAME`, `${NAME}` and, on Windows, `%NAME%`; unknown names stay.
 fn expand(path: &str) -> String {
@@ -1146,8 +1194,12 @@ fn check(root: &Path, plugin: Option<&Path>) -> Vec<Row> {
     rows.extend(rename_rows(root));
     rows.extend(workflow_rows(root, router::now()));
     if cfg!(windows) {
-        rows.push(bash_row(qlib::proc::which("bash").is_some()));
+        let set = router::env("CLAUDE_CODE_GIT_BASH_PATH").map(PathBuf::from);
+        let dirs: Vec<PathBuf> = std::env::var_os("PATH").iter().flat_map(std::env::split_paths).collect();
+        rows.push(bash_row(git_bash(set.as_deref(), &dirs)));
     }
+    let top = router::plugin_root().or_else(|| router_folder(plugin));
+    rows.extend(top.and_then(|t| program_row(&t, PROGRAM)));
     rows.push(market_path_row(root));
     rows.extend(qkb_row(root));
     rows.push(path_row());
@@ -1269,6 +1321,44 @@ mod tests {
         let t = Tmp::new(&[(&md, "---\nname: x\ndisable-model-invocation: true\n---\n")]);
         let info = texts(&dup_rows(&t.0, None), "INFO");
         assert!(info.iter().any(|s| s.contains("q setup migrate --target . --drop-redirects")), "{info:?}");
+    }
+
+    #[test]
+    fn git_bash_is_not_the_bash_of_wsl() {
+        let t = Tmp::new(&[
+            ("Windows/System32/bash.exe", ""),
+            ("Git/cmd/git.exe", ""),
+            ("Git/bin/bash.exe", ""),
+            ("Other/bash.exe", ""),
+        ]);
+        let dir = |rel: &str| at(&t.0, rel);
+        assert!(!git_bash(None, &[]));
+        assert!(!git_bash(None, &[dir("Windows/System32")]));
+        assert!(git_bash(None, &[dir("Windows/System32"), dir("Git/cmd")]));
+        assert!(git_bash(None, &[dir("Other")]));
+        assert!(git_bash(Some(&dir("Other/bash.exe")), &[]) && !git_bash(Some(&dir("gone.exe")), &[]));
+        let missing = bash_row(false);
+        assert!(missing.state == "WARN" && missing.text.contains("winget install"));
+    }
+
+    #[test]
+    fn the_program_of_this_machine() {
+        let sum = qlib::hash::sha256_hex(b"program");
+        let list = format!("{}  q\n{sum}  linux-x64/q\n", "0".repeat(64));
+        let state = |files: &[(&str, &str)]| {
+            let t = Tmp::new(files);
+            let before = sorted_dir(&t.0.join("bin"));
+            let found = program_row(&t.0, "linux-x64/q").map(|r| (r.state, r.text));
+            assert_eq!(sorted_dir(&t.0.join("bin")), before, "nothing is written");
+            found
+        };
+        assert!(state(&[("hooks/hooks.json", "{}")]).is_none());
+        let (s, text) = state(&[("boot/SHA256SUMS", &list)]).unwrap();
+        assert!(s == "WARN" && text.contains("missing") && text.contains("q-boot"), "{text}");
+        let (s, text) = state(&[("bin/SHA256SUMS", &list), ("bin/linux-x64/q", "changed")]).unwrap();
+        assert!(s == "FAIL" && text.contains("SHA-256") && text.contains("q setup"), "{text}");
+        assert_eq!(state(&[("bin/SHA256SUMS", &list), ("bin/linux-x64/q", "program")]).unwrap().0, "OK");
+        assert_eq!(state(&[("bin/SHA256SUMS", "")]).unwrap().0, "WARN");
     }
 
     #[test]

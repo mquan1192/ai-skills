@@ -11,6 +11,10 @@
 //! Never blocks a tool, never calls the network, never prints or stores the prompt; any error = no output, exit 0.
 
 mod hint;
+mod skills;
+mod typed;
+
+pub use typed::typed_text;
 
 use crate::chain;
 use qlib::args::{self, Opt, Pos, Spec};
@@ -62,7 +66,7 @@ const fn item(n: i64, key: &'static str, plugin: &'static str, needs_kb: bool) -
     Item { n, key, plugin, needs_kb }
 }
 
-const ITEMS: [Item; 10] = [
+const ITEMS: [Item; 11] = [
     item(1, "kb-first", "q-kb", true),
     item(2, "debug", "q-code", false),
     item(3, "writing-prompt", "q-write", false),
@@ -73,6 +77,7 @@ const ITEMS: [Item; 10] = [
     item(8, "kb-fresh", "q-kb", true),
     item(9, "context", "q-flow", false),
     item(10, hint::KEY, "", false), // belongs to no plugin: the router itself
+    item(12, skills::KEY, "", false),
 ];
 
 /// The item keys, in the order of `ITEMS`.
@@ -523,8 +528,9 @@ pub fn fit(s: &str) -> String {
     if text::len(s) <= MAX_LINE { s.to_owned() } else { format!("{}…", text::slice(s, 0, Some(MAX_LINE as isize - 1))) }
 }
 
+/// Inside a sub-agent? Only `agent_id` says so: a main session started with `--agent` has an `agent_type` too.
 fn agent_session(data: &Obj) -> bool {
-    ["agent_type", "agent_id"].iter().any(|k| data.get(*k).is_some_and(pyjson::truthy))
+    data.get("agent_id").is_some_and(pyjson::truthy)
 }
 
 pub fn kb_config(project: &Path) -> Option<Obj> {
@@ -610,7 +616,9 @@ fn match_writing(prompt: &str, style: &Style) -> String {
 }
 
 fn match_figure(prompt: &str) -> String {
-    let hit = |k: &str| has_word(prompt, &keywords(&["figure", k]));
+    // 図 is also a part of words that mean no figure (意図 intent, 地図 map)
+    let text = keywords(&["figure", "not"]).iter().fold(prompt.to_owned(), |t, w| t.replace(w, " "));
+    let hit = |k: &str| has_word(&text, &keywords(&["figure", k]));
     let found = [("chart", "/q-design:chart"), ("diagram", "/q-design:diagram")];
     found.iter().filter(|(k, _)| hit(k)).map(|(_, s)| *s).collect::<Vec<_>>().join(" / ")
 }
@@ -620,30 +628,20 @@ fn match_review_prompt(prompt: &str) -> &'static str {
         ""
     } else if has_word(prompt, &keywords(&["review", "code"])) {
         "/q-review:code"
-    } else {
+    } else if has_word(prompt, &keywords(&["review", "design"])) || has_word(prompt, &keywords(&["design-chain"])) {
         "/q-review:design"
+    } else {
+        "/q-review:doc"
     }
 }
 
-#[derive(PartialEq)]
-enum Chat {
-    No,
-    Status,
-    Switch,
-}
+/// Longest prompt that can be a question about the reminders themselves; "auto" in a long task text means another thing.
+const MAX_CHAT: usize = 100;
 
 /// Does the prompt ask to see or change the auto switches?
-fn chat_command(prompt: &str) -> Chat {
+fn chat_command(prompt: &str) -> bool {
     let hit = |k: &str| has_word(prompt, &keywords(&["chat-command", k]));
-    if !hit("subject") {
-        Chat::No
-    } else if hit("switch") {
-        Chat::Switch
-    } else if hit("view") {
-        Chat::Status
-    } else {
-        Chat::No
-    }
+    text::len(text::strip(prompt)) <= MAX_CHAT && hit("subject") && (hit("switch") || hit("view"))
 }
 
 pub fn tool_path(data: &Obj) -> &str {
@@ -738,32 +736,6 @@ pub fn index_stamp(project: &Path) -> Option<Option<f64>> {
     Some(Some(qlib::time::parse_at(&stamp)?.timestamp()))
 }
 
-/// The index time against the KB file times; None = unsure (unreadable index, or the time budget ran out).
-pub fn kb_index_state(project: &Path, cfg: &Obj, budget: Duration) -> Option<IndexState> {
-    let Some(stamp) = index_stamp(project)? else { return Some(IndexState::Missing) };
-    let end = Instant::now() + budget;
-    let (mut stale, mut late) = (false, false);
-    qfs::walk(&project.join(kb_root(cfg)), &mut |w| {
-        if stale || late {
-            w.dirs.clear();
-            return;
-        }
-        w.dirs.retain(|d| !d.starts_with('.'));
-        stale = w.files.iter().any(|n| mtime(&w.dir.join(n)).is_some_and(|t| t > stamp + 1.0));
-        late = Instant::now() > end;
-        if stale || late {
-            w.dirs.clear();
-        }
-    });
-    if stale {
-        Some(IndexState::Stale)
-    } else if late {
-        None
-    } else {
-        Some(IndexState::Current)
-    }
-}
-
 pub fn contains(hay: &[u8], needle: &[u8]) -> bool {
     hay.windows(needle.len()).any(|w| w == needle)
 }
@@ -856,14 +828,16 @@ struct Candidate {
     swap: String,
     /// Key of the "once per session" record, for the context lines.
     once: Option<&'static str>,
-    /// Plugin named by the plugin-hint line.
+    /// Plugin named by the plugin-hint line, skill named by the skill-hint line.
     hinted: Option<&'static str>,
+    /// Goes before the others of its event: said once per session, while they come back every turn.
+    first: bool,
 }
 
 impl Candidate {
     fn new(key: &'static str, line: &'static str, fields: Vec<(&'static str, String)>) -> Candidate {
         let n = ITEMS.iter().find(|i| i.key == key).map_or(0, |i| i.n);
-        Candidate { key, n, line, fields, swap: String::new(), once: None, hinted: None }
+        Candidate { key, n, line, fields, swap: String::new(), once: None, hinted: None, first: false }
     }
 
     fn text(&self, lang: &str) -> String {
@@ -982,8 +956,9 @@ fn candidates(ctx: &Ctx<'_>, eff: &Effective, entry: &Obj) -> Vec<Candidate> {
         if ready(hint::KEY)
             && let Some(h) = hint::next(project, ctx.present, entry)
         {
+            let plugin = h.plugin;
             let mut c = Candidate::new(hint::KEY, hint::KEY, hint::fields(project, h));
-            c.hinted = Some(h.plugin);
+            c.hinted = Some(plugin);
             out.push(c);
         }
         return out;
@@ -997,7 +972,7 @@ fn candidates(ctx: &Ctx<'_>, eff: &Effective, entry: &Obj) -> Vec<Candidate> {
             out.push(Candidate::new("debug", "debug", vec![]));
         }
         if after && ready("kb-fresh") && rule_match("extract-command", command) {
-            out.push(Candidate::new("kb-fresh", "kb-fresh", vec![("skill", "/q-kb:update".into())]));
+            out.push(Candidate::new("kb-fresh", "kb-fresh", vec![]));
         }
         if after && ready("writing-file") && style().file {
             let docs = command_files(project, command, &file_extensions(style()), ctx.cwd());
@@ -1017,7 +992,7 @@ fn candidates(ctx: &Ctx<'_>, eff: &Effective, entry: &Obj) -> Vec<Candidate> {
         let ext = ext_of(&rel);
         let listed = |name: &str| strs(jget(rules(), &["extensions", name])).contains(&ext.as_str());
         if ready("review") && listed("review-file") && rule_match("review-file", &rel) {
-            out.push(Candidate::new("review", "review", vec![("skill", "/q-review:design".into())]));
+            out.push(Candidate::new("review", "review-file", vec![("skill", "/q-review:design".into())]));
         }
         if ready("writing-file")
             && style().file
@@ -1026,6 +1001,13 @@ fn candidates(ctx: &Ctx<'_>, eff: &Effective, entry: &Obj) -> Vec<Candidate> {
         {
             let mut c = Candidate::new("writing-file", "writing-file", vec![("ext", ext.clone())]);
             c.swap = style().skill.clone();
+            out.push(c);
+        }
+        if ready(skills::KEY)
+            && let Some(s) = skills::next(project, &rel, ctx.present, entry)
+        {
+            let mut c = Candidate::new(skills::KEY, s.line, vec![("skill", s.name.to_owned()), ("what", s.what)]);
+            (c.hinted, c.first) = (Some(s.name), true);
             out.push(c);
         }
         if ready("code-check") && listed("code-check") {
@@ -1055,7 +1037,7 @@ fn cleared(ctx: &Ctx<'_>) -> Vec<&'static str> {
     if passed { vec!["code-check"] } else { vec![] }
 }
 
-fn session_line(data: &Obj, eff: &Effective, lang: &str, kb_hint: bool) -> String {
+fn session_line(data: &Obj, eff: &Effective, lang: &str) -> String {
     let mut s = String::new();
     let offs = eff.off_keys();
     // a status line in every session pulled skill choice off; say it only when an item is off (default: silent)
@@ -1065,13 +1047,6 @@ fn session_line(data: &Obj, eff: &Effective, lang: &str, kb_hint: bool) -> Strin
         let on = (total - offs.len()).to_string();
         s = line_text("session", lang, &[("on", &on), ("total", &total.to_string()), ("off", &names)]);
     }
-    if kb_hint {
-        s = if s.is_empty() {
-            line_text("kb-fresh", lang, &[("skill", "/q-kb:index")])
-        } else {
-            s + &line_text("session-kb", lang, &[])
-        };
-    }
     fit(&s)
 }
 
@@ -1079,14 +1054,8 @@ fn fresh_start(data: &Obj) -> bool {
     matches!(data.get("source").and_then(Value::as_str), Some("startup" | "clear" | "compact"))
 }
 
-fn kb_fresh_at_start(ctx: &Ctx<'_>, eff: &Effective) -> bool {
-    // with q-kb present the kb plugin's own SessionStart hook (q hook kb-session) gives the KB line
-    if !fresh_start(ctx.data) || ctx.present.contains("q-kb") || !item_ready("kb-fresh", eff, ctx.present, ctx.project) {
-        return false;
-    }
-    let state = kb_index_state(ctx.project, &kb_config(ctx.project).unwrap_or_default(), Duration::from_millis(600));
-    matches!(state, Some(IndexState::Missing | IndexState::Stale))
-}
+/// Entry of the session record: the running turn was not started by the user, so its tool events get no line either.
+const QUIET: &str = "quiet";
 
 /// What to record in the session entry together with the line.
 struct Effect {
@@ -1150,15 +1119,15 @@ fn decide(data: &Obj, event: &str, caller: &str, project: &Path, store: &Store, 
             if !on.is_empty() {
                 // the file is written, so this line goes out even when the session record cannot be saved
                 store.update(&sid, |e| hint::record(e, on.iter().map(|h| h.plugin)));
-                let list = |f: fn(&hint::Hint) -> &'static str| on.iter().map(f).collect::<Vec<_>>().join(", ");
-                let fields = [("plugin", list(|h| h.plugin)), ("file", list(|h| h.file))];
+                let list = |f: fn(&hint::Hint) -> &str| on.iter().map(f).collect::<Vec<_>>().join(", ");
+                let fields = [("plugin", list(|h| h.plugin)), ("file", list(|h| &h.file))];
                 let fields = fields.each_ref().map(|(k, v)| (*k, v.as_str()));
                 return (fit(&line_text("plugin-enabled", &lang, &fields)), None);
             }
         }
-        let line = session_line(data, eff, &lang, kb_fresh_at_start(&ctx, eff));
+        let line = session_line(data, eff, &lang);
         let compact = data.get("source").and_then(Value::as_str) == Some("compact");
-        let mark = if eff.chain_design && compact { chain::suffix(&entry, &present, project) } else { String::new() };
+        let mark = if eff.chain_design && compact { chain::suffix(&entry, &present, project, &lang) } else { String::new() };
         let line = match (line.is_empty(), mark.is_empty()) {
             (_, true) => line,
             (true, false) => fit(&format!("[qkit] {mark}")),
@@ -1167,21 +1136,21 @@ fn decide(data: &Obj, event: &str, caller: &str, project: &Path, store: &Store, 
         return (line, None);
     }
     if event == "UserPromptSubmit" {
-        let mode = chat_command(prompt.unwrap_or(""));
-        if mode == Chat::No && !eff.enabled {
+        let asked = chat_command(prompt.unwrap_or(""));
+        if !asked && !eff.enabled {
             return silent;
         }
         let bumped = store.update(&sid, |e| {
             let n = int_of(e.get("turn")) + 1;
             e.insert("turn".into(), Value::from(n));
             e.insert("fired".into(), Value::Object(Map::new()));
+            e.shift_remove(QUIET);
         });
         if !bumped {
             return silent;
         }
-        if mode != Chat::No {
-            let what = if mode == Chat::Status { "status --json" } else { "on|off <khóa|all> --scope user --json" };
-            return (line_text("chat-command", &lang, &[("cmd", &format!("q auto {what}"))]), None);
+        if asked {
+            return (fit(&line_text("chat-command", &lang, &[])), None); // never a command that writes settings
         }
         entry = store.session(&sid);
     } else if !eff.enabled {
@@ -1189,11 +1158,16 @@ fn decide(data: &Obj, event: &str, caller: &str, project: &Path, store: &Store, 
     }
     let found = candidates(&ctx, eff, &entry);
     let clear = cleared(&ctx);
-    let best = found.iter().min_by_key(|c| c.n);
+    let best = found.iter().min_by_key(|c| (!c.first, c.n));
     let turn = int_of(entry.get("turn"));
-    // the plugin hint never holds a design-chain line back
-    let best_n = best.filter(|b| b.key != hint::KEY).map_or(0, |b| b.n);
+    // the hints never hold a design-chain line back
+    let best_n = best.filter(|b| b.hinted.is_none()).map_or(0, |b| b.n);
     let (chain_line, chain) = chain::turn(&ctx, &entry, eff, &lang, best_n, turn);
+    if entry.get(QUIET).is_some_and(pyjson::truthy) {
+        // nobody typed this turn: keep the records right, say nothing
+        let chain = chain.map(chain::ChainFx::unsaid);
+        return (String::new(), Some(Effect { best: None, hinted: None, clear, chain, turn, stamp }));
+    }
     if best.is_none() && chain.is_none() {
         let fx = (!clear.is_empty()).then_some(Effect { best: None, hinted: None, clear, chain: None, turn, stamp });
         return (String::new(), fx);
@@ -1206,13 +1180,18 @@ fn decide(data: &Obj, event: &str, caller: &str, project: &Path, store: &Store, 
 
 /// The line to print (or '') for one hook input; the line is already recorded in the state file.
 fn handle(data: &Obj, caller: &str, root_arg: &str, register_only: bool, folder: Option<&Path>) -> String {
+    answer(data, caller, root_arg, register_only, folder).unwrap_or_default()
+}
+
+/// `handle`; None = this process has no say in the event (a sub-agent, another event, a second process for the same one).
+fn answer(data: &Obj, caller: &str, root_arg: &str, register_only: bool, folder: Option<&Path>) -> Option<String> {
     let event = data.get("hook_event_name").and_then(Value::as_str).unwrap_or("");
     let sid = data.get("session_id").filter(|v| pyjson::truthy(v)).map_or_else(String::new, |v| py_str(Some(v)));
     if !EVENTS.contains(&event) || sid.is_empty() || agent_session(data) {
-        return String::new();
+        return None;
     }
     if register_only && (event != "SessionStart" || caller.is_empty()) {
-        return String::new(); // --register does nothing on the other events
+        return None; // --register does nothing on the other events
     }
     let cwd = data.get("cwd").and_then(Value::as_str).unwrap_or("");
     let project = project_of(root_arg, cwd);
@@ -1241,20 +1220,39 @@ fn handle(data: &Obj, caller: &str, root_arg: &str, register_only: bool, folder:
             }
         });
         if register_only {
-            return String::new();
+            return None;
+        }
+    }
+    let mut own = None; // the input with only the user's own words as its prompt
+    if event == "UserPromptSubmit"
+        && let Some(prompt) = data.get("prompt").and_then(Value::as_str)
+    {
+        match typed_text(prompt) {
+            None => {
+                store.update(&sid, |e| {
+                    e.insert(QUIET.into(), Value::from(1));
+                });
+                return None;
+            }
+            Some(words) if words != prompt => {
+                let mut d = data.clone();
+                d.insert("prompt".into(), Value::from(words.into_owned()));
+                own = Some(d);
+            }
+            Some(_) => {}
         }
     }
     let eff = effective(&project);
     if !claim(&store.folder, &sid, &event_key(data)) {
-        return String::new();
+        return None;
     }
-    let (line, fx) = decide(data, event, caller, &project, &store, &eff);
+    let (line, fx) = decide(own.as_ref().unwrap_or(data), event, caller, &project, &store, &eff);
     if let Some(fx) = fx
         && !store.update(&sid, |e| fx.apply(e))
     {
-        return String::new(); // could not record it: stay silent
+        return Some(String::new()); // could not record it: stay silent
     }
-    line
+    Some(line)
 }
 
 /// The nearest folder above this binary that holds `bin/SHA256SUMS` (03-commands § 5.1: the Linux binary sits one
@@ -1318,10 +1316,12 @@ fn run_hook(argv: &[String]) {
         }
     });
     if let Ok(Some(a)) = args::parse(&HOOK, argv) {
-        let line = hook_line(&a);
+        let said = hook_line(&a);
         done.store(true, Ordering::SeqCst);
-        if let Some((event, line)) = line {
-            emit(&event, &line);
+        if let Some((data, line)) = said {
+            let event = data.get("hook_event_name").and_then(Value::as_str).unwrap_or("").to_owned();
+            let note = kb_note(data, a.value("root").unwrap_or(""), a.flag("register"));
+            emit_with(&event, &line, note.as_deref());
         }
     }
     done.store(true, Ordering::SeqCst);
@@ -1342,15 +1342,61 @@ pub fn read_input() -> Option<Obj> {
 
 /// `{"hookSpecificOutput": {"hookEventName": …, "additionalContext": …}}`, ASCII only, no newline.
 pub fn emit(event: &str, line: &str) {
-    let inner = obj! {"hookEventName" => event, "additionalContext" => line};
-    out::text(&pyjson::dumps(&obj! {"hookSpecificOutput" => inner}, Opts::default()));
+    emit_with(event, line, None);
 }
 
-fn hook_line(a: &args::Args) -> Option<(String, String)> {
+/// `emit`, with a note that the user sees too; nothing to say = no output.
+fn emit_with(event: &str, line: &str, note: Option<&str>) {
+    let all: Vec<&str> = [line, note.unwrap_or("")].into_iter().filter(|s| !s.is_empty()).collect();
+    if all.is_empty() {
+        return;
+    }
+    let mut payload = Map::new();
+    if let Some(n) = note {
+        payload.insert("systemMessage".into(), Value::from(n));
+    }
+    let inner = obj! {"hookEventName" => event, "additionalContext" => all.join("\n")};
+    payload.insert("hookSpecificOutput".into(), inner);
+    out::text(&pyjson::dumps(&Value::Object(payload), Opts::default()));
+}
+
+fn hook_line(a: &args::Args) -> Option<(Obj, String)> {
     let data = read_input()?;
-    let line = handle(&data, a.value("plugin").unwrap_or(""), a.value("root").unwrap_or(""), a.flag("register"), None);
-    let event = data.get("hook_event_name").and_then(Value::as_str)?;
-    (!line.is_empty()).then(|| (event.to_owned(), line))
+    let line = answer(&data, a.value("plugin").unwrap_or(""), a.value("root").unwrap_or(""), a.flag("register"), None)?;
+    Some((data, line))
+}
+
+/// Longest wait for the KB line; it reads the file times of the whole KB.
+const KB_WAIT: Duration = Duration::from_millis(2500);
+
+/// The KB line of a new session. q-kb has no hook of its own in 4.0.0: the router says the line of `q hook kb-session`
+/// while q-kb is on. A folder install writes that hook into the settings of the project, and then the router leaves it.
+fn kb_note(data: Obj, root_arg: &str, register_only: bool) -> Option<String> {
+    if register_only || !wants_kb_note(&data, root_arg) {
+        return None;
+    }
+    let project = project_of(root_arg, data.get("cwd").and_then(Value::as_str).unwrap_or(""));
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || tx.send(crate::kb::session_note(project, data)));
+    rx.recv_timeout(KB_WAIT).ok().flatten()
+}
+
+fn wants_kb_note(data: &Obj, root_arg: &str) -> bool {
+    if data.get("hook_event_name").and_then(Value::as_str) != Some("SessionStart") || !fresh_start(data) {
+        return false;
+    }
+    let project = project_of(root_arg, data.get("cwd").and_then(Value::as_str).unwrap_or(""));
+    if !enabled_plugins(&project).contains("q-kb") {
+        return false;
+    }
+    let claude = project.join(".claude");
+    let files = [claude_home().join("settings.json"), claude.join("settings.json"), claude.join("settings.local.json")];
+    let own = |path: &PathBuf| {
+        let settings = Value::Object(config::read_json(path).0.unwrap_or_default());
+        let commands = crate::doctor::commands_of(jget(&settings, &["hooks"]));
+        commands.iter().any(|(_, c)| c.contains("kb-session") || c.contains("kb_session.py"))
+    };
+    !files.iter().any(own)
 }
 
 // ---------------------------------------------------------------- selftest
@@ -1542,6 +1588,9 @@ pub fn run(cmd: &str, argv: &[String]) -> Result<i32, QErr> {
         }
     }
 }
+
+#[cfg(test)]
+mod behaviour;
 
 #[cfg(test)]
 mod tests {

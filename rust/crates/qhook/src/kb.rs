@@ -107,8 +107,10 @@ struct Hook {
 impl Hook {
     /// None = no `.qkb/` or no kb.config.json in the project, or hooks.mode is off.
     fn open(argv: &[String]) -> Option<Hook> {
-        let data = router::read_input().unwrap_or_default();
-        let root = kbcfg::project_root(argv);
+        Hook::with(kbcfg::project_root(argv), router::read_input().unwrap_or_default())
+    }
+
+    fn with(root: PathBuf, data: Obj) -> Option<Hook> {
         let cfg = kbcfg::load(&root)?;
         let hcfg = kbcfg::hooks_cfg(Some(&cfg));
         (hcfg.get("mode").and_then(Value::as_str) != Some("off")).then_some(Hook { root, cfg, hcfg, data })
@@ -126,10 +128,10 @@ impl Hook {
         sid.is_empty() || first_time(kbcfg::state_path(&self.root, "hook-state.json"), sid, kind, false)
     }
 
-    /// on: print the hook JSON; observe: log what would be shown.
-    fn emit(&self, event: &str, hook: &str, line: &str, for_user: bool, codes: &[&str]) {
+    /// The line to show, cut to its limit; None when there is none, or in mode observe, which logs what would be shown.
+    fn line(&self, event: &str, hook: &str, line: &str, for_user: bool, codes: &[&str]) -> Option<String> {
         if line.is_empty() {
-            return;
+            return None;
         }
         let limit = if event == "SessionStart" { kbcfg::LIMIT_SESSION } else { kbcfg::LIMIT_NOTE };
         let line = clip(line, limit);
@@ -140,11 +142,17 @@ impl Hook {
                 "at" => "", "hook" => hook, "event" => event, "codes" => codes, "would_show" => user,
                 "would_tell_model" => line.as_str(),
             });
-            return;
+            return None;
         }
+        Some(line)
+    }
+
+    /// Print the hook JSON.
+    fn emit(&self, event: &str, hook: &str, line: &str, for_user: bool, codes: &[&str]) {
+        let Some(line) = self.line(event, hook, line, for_user, codes) else { return };
         let mut payload = Map::new();
-        if !user.is_empty() {
-            payload.insert("systemMessage".into(), Value::from(user));
+        if for_user {
+            payload.insert("systemMessage".into(), Value::from(line.as_str()));
         }
         let inner = obj! {"hookEventName" => event, "additionalContext" => line.as_str()};
         payload.insert("hookSpecificOutput".into(), inner);
@@ -354,7 +362,8 @@ fn route(argv: &[String]) -> Option<()> {
     if h.hcfg.get("route") == Some(&Value::Bool(false)) {
         return None;
     }
-    let prompt = text::strip(h.data.get("prompt").and_then(Value::as_str).unwrap_or(""));
+    let prompt = router::typed_text(h.data.get("prompt").and_then(Value::as_str).unwrap_or(""))?;
+    let prompt = text::strip(&prompt);
     if (text::len(prompt) as i64) < py_int(h.hcfg.get("route_min_chars"))? || prompt.starts_with('/') {
         return None;
     }
@@ -548,6 +557,14 @@ fn session(argv: &[String]) -> Option<()> {
     let (line, codes) = session_line(&h, start)?;
     h.emit("SessionStart", "kb_session", &line, true, &codes);
     Some(())
+}
+
+/// The line of `q hook kb-session` for the router, which says it at SessionStart while q-kb is on.
+pub fn session_note(root: PathBuf, data: Obj) -> Option<String> {
+    let start = Instant::now();
+    let h = Hook::with(root, data)?;
+    let (line, codes) = session_line(&h, start)?;
+    h.line("SessionStart", "kb_session", &line, true, &codes)
 }
 
 /// `cmd` = the command words after `q`. A hook prints one complete output or nothing and exits 0 (C-EXIT-2).

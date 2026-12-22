@@ -16,11 +16,11 @@ const SAID: &str = "hinted";
 const MARKETPLACE: &str = "qkit";
 const LOCAL_SETTINGS: &str = "settings.local.json";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hint {
     pub plugin: &'static str,
     /// The manifest file that was found.
-    pub file: &'static str,
+    pub file: String,
 }
 
 #[cfg(not(test))]
@@ -44,15 +44,21 @@ fn folder_way(project: &Path) -> bool {
     FOLDER_STATES.iter().any(|(folder, _)| project.join(folder).join(INSTALL_RECORD).is_file())
 }
 
-/// Every row whose manifest file sits in the project root and whose plugin is not on, in the order of the table.
+/// Every row whose manifest file sits in the project root and whose plugin is not on, in the order of the table; then
+/// q-stack when a row of its own table (`skill-hint`) fits.
 fn matches(project: &Path, present: &BTreeSet<String>) -> Vec<Hint> {
     let rows = table().as_array().map_or(&[][..], Vec::as_slice);
     let hit = |row: &'static Value| {
         let plugin = jget(row, &["plugin"]).as_str().filter(|p| !present.contains(*p))?;
         let file = strs(jget(row, &["manifest"])).into_iter().find(|f| project.join(f).is_file())?;
-        Some(Hint { plugin, file })
+        Some(Hint { plugin, file: file.to_owned() })
     };
-    rows.iter().filter_map(hit).collect()
+    let mut found: Vec<Hint> = rows.iter().filter_map(hit).collect();
+    if !present.contains(skills::STACK) && !found.iter().any(|h| h.plugin == skills::STACK) {
+        let stack = skills::stack(project).into_iter().next();
+        found.extend(stack.map(|s| Hint { plugin: skills::STACK, file: s.what }));
+    }
+    found
 }
 
 /// The first plugin to name that this session has not heard of yet.
@@ -65,7 +71,7 @@ pub fn next(project: &Path, present: &BTreeSet<String>, entry: &Obj) -> Option<H
 pub fn fields(project: &Path, hint: Hint) -> Vec<(&'static str, String)> {
     let way = if folder_way(project) { "folder" } else { "plugin" };
     let cmd = jget(rules(), &[KEY, "commands", way]).as_str().unwrap_or("");
-    vec![("cmd", cmd.to_owned()), ("plugin", hint.plugin.to_owned()), ("file", hint.file.to_owned())]
+    vec![("cmd", cmd.to_owned()), ("plugin", hint.plugin.to_owned()), ("file", hint.file)]
 }
 
 /// Note in the session entry that these plugins were named.
@@ -263,7 +269,7 @@ mod tests {
         assert_eq!(lab.say("xin chào"), "");
 
         let lab = Lab::new(&[("go.mod", "")]);
-        let agent = [("hook_event_name", "UserPromptSubmit"), ("prompt", "xin chào"), ("agent_type", "Explore")];
+        let agent = [("hook_event_name", "UserPromptSubmit"), ("prompt", "xin chào"), ("agent_type", "Explore"), ("agent_id", "a1")];
         assert_eq!(lab.event(&agent), "");
         assert!(lab.said().is_empty());
     }
@@ -274,7 +280,7 @@ mod tests {
         lab.write(".qkit.json", r#"{"auto_enable": true}"#);
         let before = lab.files();
         assert_eq!(lab.start("startup"), "");
-        assert!(lab.say("xin chào").contains("q setup apply --target . --enable q-lang"));
+        assert!(lab.say("xin chào").contains("q setup plan --target . --enable q-lang"));
         assert_eq!(lab.files(), before, "the folder way only reminds");
     }
 
