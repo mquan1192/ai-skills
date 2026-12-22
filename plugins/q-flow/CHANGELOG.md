@@ -11,6 +11,9 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - Optional, paid: `scripts/agents/ma_run.py plan|estimate|run` (API Managed Agents, one task per session, spending limit, masked output; no real run yet), `config/prices.json`, `templates/agents/agent.example.json`.
 - CI: `templates/ci/qkit-check.yml.example`, `flow.py ci-check`, `flow.py repo-check`.
 - `setup/install.py --env local|cloud` writes `environment.kind` (asks once and writes `local` when missing); `--migrate-only` converts the configuration only.
+- `card`: four tiers (`none`, `low`, `medium`, `critical`) say when no card is needed, who reviews and when to split; a `## Rollback` section in the card template; `references/after-release.md` (commit message, changelog line, version step, tag commands for the user).
+- `tasks`: `task archive` and `limits.start_file_kb` keep a long `STATUS.md` short; the README compares the skill with the built-in features of Claude Code (state on 2026-12-22).
+- `q flow` warns when it runs in a linked worktree but uses the `.workflow/` of another checkout.
 
 ### Changed
 - Bundle version 4.0.0.
@@ -18,9 +21,15 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - Hooks: `flow_common.py`, `flow_context.py`, `flow_donewatch.py` treat `multi` like `team`. `--donewatch` with schema 3 knows only the role name `LEAD`. The folder install does not write `flow_context.py` when `q-core` is enabled.
 - The installer copies `models.json`, `prices.json`, `agents/agent.json` into `.workflow/`.
 - Skill `card`: mode `multi`; LEAD, BUILD, REVIEW … are step labels of the card scripts.
+- Skills and docs call the program `q` (`q flow …`, `q setup plugin flow …`) and say what to do by hand when it is missing.
+- `card`: the checks of the gate are fixed at the baseline; a baseline taken too late and an empty manifest stop the card; the approval line names the digest; `PASS` and `FIX-VERIFIED` need a report file (`ticket done --report`).
+- `tasks`: rules for cloud sessions and worktrees: a claim locks only sessions that share one `.workflow/` folder. `task done --check` compares the SHA-256 of every submitted file with the receipt.
+- Templates: `AGENTS.md` follows the order gate, freeze, review, release; `ROLES.md` describes `mode: multi`; the CI example downloads `q` and compares its SHA-256 before the first run.
 
 ### Fixed
 - Installer: when the only change was a file the user had edited, the new copy announced in `.workflow/pending/` was not written; now it is.
+- After `task cancel` the holder can still record partial work with `note` and then `release`; the write set stays held until then or until the lease ends.
+- Hook `flow-clearguard`: a broken hook no longer blocks the tool.
 
 ### Removed
 - **[BREAKING]** Skills `team` and `lead` and their trigger cases (`evals/team.triggers.json`, `lead.triggers.json`); no redirect skill.

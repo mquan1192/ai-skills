@@ -12,12 +12,12 @@ Bạn nhờ Claude viết báo cáo, trả lời mail, dịch tài liệu Nhật
 
 | Skill | Việc | Script kiểm | Mã luật |
 |---|---|---|---|
-| ✏️ `edit` | Sửa, rút gọn, soát câu chữ; 9 chế độ (`polish`, `restructure`, `summarize`, `rewrite`, `humanize`, `plain`, `voice`, `audit`, `doc`) | `fact_check.py`, `lint_text.py`, `pptx_check.py` | 11 mã `lint_text` |
+| ✏️ `edit` | Sửa, rút gọn, soát câu chữ; 10 chế độ (`proofread`, `polish`, `restructure`, `summarize`, `rewrite`, `humanize`, `plain`, `voice`, `audit`, `doc`) | `fact_check.py`, `lint_text.py`, `pptx_check.py` | 11 mã `lint_text` |
 | 🌐 `translate` (mới) | Dịch câu, thư, chat hoặc cả file; giữ cấu trúc và code | `translate_check.py` | T01–T10 |
 | ✉️ `mail` (mới) | Viết, trả lời, soát mail và tin chat | `mail_lint.py` | M01–M12 |
-| 📊 `report` (mới) | Lời và khung mục của báo cáo, biên bản, tờ trình, ghi chú phát hành, hướng dẫn chuyển đổi | `report_lint.py` | R01–R10 |
+| 📊 `report` (mới) | Lời và khung mục của báo cáo, tờ trình, báo cáo sự cố, bảng câu hỏi, yêu cầu thay đổi, tài liệu bàn giao, giả định ước lượng, ghi chú phát hành, hướng dẫn chuyển đổi | `report_lint.py` | R01–R10 |
 | 🎤 `present` (mới) | Mạch bài, tiêu đề slide nêu kết luận, lời nói | `storyline_check.py` | S01–S14 |
-| 📝 `digest` | Tóm tắt, so hai bản, biên bản; chỉ theo nguồn | (dùng `fact_check.py --mode summary`) | — |
+| 📝 `digest` | Tóm tắt, so hai bản, mọi biên bản họp; chỉ theo nguồn | (dùng `fact_check.py --mode summary`) | — |
 | 📖 `glossary` (mới) | Lập, soát bảng thuật ngữ; kiểm bản dịch theo bảng | `glossary_check.py` | G01–G07, A01–A02 |
 
 ## 💡 Thêm ví dụ
@@ -78,9 +78,9 @@ Mọi script chỉ dùng thư viện chuẩn, chỉ đọc, không mạng. Cùng
 
 | Script (thư mục skill) | Lệnh | Bắt gì |
 |---|---|---|
-| `fact_check.py` (`check`) | `fact_check.py <nguồn> <đầu ra> [--mode keep\|summary]` | Số, ngày, giờ, mã thiếu (MISSING) hoặc thêm (ADDED) giữa hai file; `summary` được bỏ bớt, không được thêm |
-| `lint_text.py` (`check`) | `lint_text.py <file> --lang vi\|ja\|en` | Gợi ý: chưa NFC, gạch ngang, từ "văn AI"… |
-| `pptx_check.py` (`check`) | `pptx_check.py <nguồn.pptx> <đích.pptx> --from .. --to ..` · `--text <deck.pptx>` | Bản dịch slide; cỡ chữ, slide dày chữ, ước lượng tràn khung |
+| `fact_check.py` (`edit`) | `fact_check.py <nguồn> <đầu ra> [--mode keep\|summary]` | Số, ngày, giờ, mã thiếu (MISSING) hoặc thêm (ADDED) giữa hai file; `summary` được bỏ bớt, không được thêm |
+| `lint_text.py` (`edit`) | `lint_text.py <file> --lang vi\|ja\|en` | Gợi ý: chưa NFC, gạch ngang, từ "văn AI"… |
+| `pptx_check.py` (`edit`) | `pptx_check.py <nguồn.pptx> <đích.pptx> --from .. --to ..` · `--text <deck.pptx>` | Bản dịch slide; cỡ chữ, slide dày chữ, ước lượng tràn khung |
 | `translate_check.py` (`translate`) | `translate_check.py SOURCE TARGET --to vi\|ja\|en` | T01 heading, T02 code, T03 bảng, T04 link, T05 mã nội dòng, T07 chữ nguồn còn sót, T10 bản dịch ngắn dưới 1/3 |
 | `mail_lint.py` (`mail`) | `mail_lint.py FILE --lang vi\|ja\|en [--kind mail\|chat]` | M01 thiếu tiêu đề, M03 chỗ trống `[Tên]`, M08 thay đổi không có mốc so, M09 です・ます lẫn である, M12 ngày d/m không có năm |
 | `report_lint.py` (`report`) | `report_lint.py FILE.md [--type report\|status\|minutes\|approval]` | R01 chỗ trống, R02 kết luận không đứng đầu, R05 số kiểu Anh trong văn Việt, R08 bảng thiếu tên, R09 viết tắt không giải nghĩa |
@@ -95,13 +95,13 @@ Không phụ thuộc gói khác. Ranh giới: dàn trang, PDF → `q-design:prin
 
 ## 📏 Chi phí ngữ cảnh
 
-Đo ngày 14/12/2026: `python -I -B tools/budget_check.py --plugin plugins/q-write` (chạy trong repo).
+Đo ngày 22/12/2026: `python -I -B tools/budget_check.py --plugin plugins/q-write` (chạy trong repo).
 
 | Lớp | Luôn nạp | Khi gọi |
 |---|---|---|
 | Mô tả skill | 1.671 ký tự cho 7 skill (`edit` 230, `digest` 217, `glossary` 244, `mail` 247, `present` 244, `report` 246, `translate` 243) | 0 |
-| Khối `CLAUDE.md` (nếu thêm) | 231 ký tự | 0 |
-| Thân `SKILL.md` | 0 | `edit` 11.679 byte; `translate` 6.338; `mail` 5.166; `present` 5.158; `report` 4.924; `glossary` 4.604; `digest` 3.323 |
+| Khối `CLAUDE.md` (nếu thêm) | 284 ký tự (bản VI) | 0 |
+| Thân `SKILL.md` | 0 | `edit` 14.446 byte; `translate` 6.802; `report` 6.066; `mail` 5.658; `present` 5.265; `glossary` 4.758; `digest` 3.647 |
 | File tham chiếu | 0 | mỗi file ≤ 8 KB, chỉ đọc file cần (bảng References của từng `SKILL.md`) |
 | Hook | 0 | Gói chỉ ghi tên; dòng nhắc ≤ 200 ký tự do router in |
 
@@ -121,5 +121,5 @@ Không dùng mạng. Script chỉ đọc; skill chỉ ghi file bạn nhờ. Hook
 
 - Bộ test, từ gốc repo: `python -I -B -m unittest discover -s plugins/q-write/tests -p "test_*.py"`. Ngày 14/12/2026: 261 test, `OK (skipped=3)` (3 test quyền POSIX, bỏ qua trên Windows).
 - Red proof (`tests/red_proof_*.py`), mỗi file in `red proof <tên>: OK`: `fact_check` 12 đột biến, `pptx_check` 15, `translate_check` 12, `mail_lint` 13, `report_lint` 12, `storyline_check` 11, `glossary_check` 13, `lint_text` 6 (luật `--steps`); `red_proof_files.py`, `red_proof_style_remind.py` cũng đạt.
-- Bộ thử kích hoạt 3 ngôn ngữ ở `evals/` chỉ chạy khi có Claude Code (`tools/evals/trigger_eval.py`).
-- Giới hạn: `fact_check.py` chỉ so số, ngày, giờ, mã (không so nghĩa; số viết bằng chữ không đọc). `translate_check.py` chỉ đọc Markdown và văn bản thường. `pptx_check.py` chỉ đọc font và `lang` ghi trên từng run, không đo được chữ tràn khung thật. Ngưỡng của `mail_lint.py` (độ dài tiêu đề, chat quá 15 dòng) là ước lượng. Từ khóa tiếng Nhật của router khớp theo chuỗi.
+- Bộ thử kích hoạt 3 ngôn ngữ ở `evals/` chỉ chạy khi có Claude Code (`tools/evals/trigger_eval.py`). Ba ca thử kết quả của `edit` (`evals/edit-polish-vi/`, `-en/`, `-ja/`) chưa chạy.
+- Giới hạn: `fact_check.py` chỉ so số, ngày, giờ, mã (không so nghĩa; không đọc số viết bằng chữ, `1億2000万`, 兆, `10 giờ`, 令和8年). `translate_check.py` chỉ đọc Markdown và văn bản thường. `pptx_check.py` chỉ đọc font và `lang` ghi trên từng run, không đo được chữ tràn khung thật. Ngưỡng của `mail_lint.py` (độ dài tiêu đề, chat quá 15 dòng) là ước lượng. Từ khóa tiếng Nhật của router khớp theo chuỗi.

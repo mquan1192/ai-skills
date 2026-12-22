@@ -1,6 +1,6 @@
-# Compact instructions (flow plugin)
+# Compact instructions (q-flow plugin)
 
-`setup/install.py --with-compact` adds ONE of the two parts below to the flow block of `CLAUDE.md` (solo or multi, by
+`q setup plugin flow --with-compact` adds ONE of the two parts below to the flow block of `CLAUDE.md` (solo or multi, by
 the project's mode; the multi part keeps its old marker `team`). `--no-compact` takes it out again; the rest of `CLAUDE.md` is never touched. Claude Code reads a
 section named "Compact instructions" in `CLAUDE.md` when it summarises a session (`/compact` or the automatic compact).
 Edit the text here (in the installed plugin copy) before installing.

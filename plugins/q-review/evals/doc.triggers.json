@@ -194,6 +194,31 @@
       "should_trigger": false,
       "near": "digest",
       "query": "この長い議事録を5項目に要約してください。元の内容だけで。"
+    },
+    {
+      "id": "doc-vi-t07",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Kiểm tra giúp em file đề xuất này"
+    },
+    {
+      "id": "doc-vi-t08",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "soát giúp anh báo cáo này"
+    },
+    {
+      "id": "doc-en-n05",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "edit",
+      "query": "proofread this report"
+    },
+    {
+      "id": "doc-ja-t07",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "この資料、送る前にチェックして"
     }
   ]
 }

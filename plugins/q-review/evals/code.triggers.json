@@ -269,6 +269,13 @@
       "should_trigger": false,
       "near": "rust",
       "query": "このRustの関数がコンパイルエラーになるので、借用チェッカーのエラーを直してください。"
+    },
+    {
+      "id": "code-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Review PR này giúp mình"
     }
   ]
 }

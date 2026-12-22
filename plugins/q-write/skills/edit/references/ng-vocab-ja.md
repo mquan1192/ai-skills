@@ -32,7 +32,7 @@ Read the whole text once, list the problems, then fix. Japanese register and 敬
 2. **Actor** — active voice with the actor as subject; role names, not あなた; no vague「AI」「ツール」「システム」 where a name exists.
 3. **Terms** — one term = one word throughout; glossary term used; field-standard translation otherwise.
 4. **Paragraphs** — one topic per paragraph; first sentence says the topic; the line of argument runs one way; the conclusion is said once; a point readers often misread is denied explicitly before it is explained.
-5. **No dramatisation** — no rhetorical question, build-up or dramatic closing line; bold only against misreading or for the conclusion; no ambiguous metaphor or twisted idiom.
+5. **No dramatisation** — no rhetorical question, build-up or dramatic closing line; bold only against misreading or for the conclusion; no ambiguous metaphor or twisted idiom. A story told in time order (`craft-general.md` § 3) is not suspense; it still has no question asked for effect and no punchline.
 6. **Words** — no word from the groups above that carries no information; no empty words such as「不可欠」「核心的」「掘り下げる」「〜において」used only for tone.
 7. **No redundancy** — no restated point, no summary straight after a description, parallel facts in one sentence, no sentence that only connects or judges when it states no relation the reader needs (drop test, `flow-*.md`), no imagined Q&A, no 「〜という発想である」 framing.
 8. **Format** — register fits the document type (`style-guide-ja-en.md` § 2); spacing rule for new documents only; code, logs and commands in code blocks.

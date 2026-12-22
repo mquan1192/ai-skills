@@ -15,7 +15,7 @@ Thứ tự tham chiếu cho từng loại tài liệu. Chỉ dùng các phần m
 Tách việc đã làm với hướng đi tương lai; tính khả thi chưa kiểm chứng không phải lợi ích đã đạt.
 
 ## K. Bài viết, blog, bài chia sẻ kỹ thuật
-1. Mở bằng điều cụ thể: một con số, một tình huống, hoặc kết luận chính — không mở bằng câu chung ("Trong thời đại số…") hay câu dạo đầu ("Hãy cùng tìm hiểu…").
+1. Mở bằng điều cụ thể: một con số, một tình huống, hoặc kết luận chính; bài kể một câu chuyện thì mở bằng câu đố và giữ lời giải lại (`craft-general.md` § 3) — không mở bằng câu chung ("Trong thời đại số…") hay câu dạo đầu ("Hãy cùng tìm hiểu…").
 2. Thân bài theo một mạch: vấn đề → cách làm / dữ liệu → kết quả → giới hạn.
 3. Kết ở sự thật cụ thể cuối cùng hoặc việc tiếp theo; không đoạn "Tóm lại" nhắc lại, không câu chốt cảm thán.
 4. Đề mục dạng câu hỏi được dùng khi đoạn dưới trả lời đúng câu hỏi đó (bài hỏi đáp, FAQ, bài hướng dẫn); không đặt câu hỏi chỉ để dẫn dắt.
@@ -23,6 +23,8 @@ Tách việc đã làm với hướng đi tương lai; tính khả thi chưa ki�
 Giữ quan điểm, trải nghiệm và chi tiết riêng của người viết; có mẫu hoặc hồ sơ giọng văn thì theo `voice-profile.md`. Soát kỹ nhóm A–C của `ai-tells-a-b.md`, `ai-tells-c-f.md` — bài viết là nơi các dấu hiệu đó dày nhất.
 
 ## L. Thông báo, thông cáo, tin nội bộ
+Tin nội bộ kể một câu chuyện (dự án, con người) theo mục K. Thông báo theo khung dưới đây; lời văn theo `craft-general.md` § 6.
+
 1. Điều gì thay đổi / xảy ra
 2. Ảnh hưởng tới ai, từ khi nào
 3. Người đọc cần làm gì (nếu có), hạn
@@ -31,9 +33,8 @@ Giữ quan điểm, trải nghiệm và chi tiết riêng của người viết;
 Một cách xưng hô suốt thông báo (`vietnamese-register-address.md` § 1). Không thổi phồng ("bước tiến quan trọng", "hành trình mới"); tiếng Việt gửi người dùng bên ngoài: không câu so sánh nhất thiếu chứng cứ (`vietnamese-register-terms.md` § 6).
 
 ## M. Release note, changelog
-- Nhóm theo loại: Thêm mới · Thay đổi · Sửa lỗi · Thay đổi phá vỡ (breaking) · Ngừng hỗ trợ.
+Khung và thứ tự mục: skill `report` (`references/frames.md` § 7); thay đổi phá vỡ đứng đầu, trong đó việc người đọc phải làm đứng trước, lý do sau.
 - Mỗi mục một thay đổi, một câu nếu được; tiếng Việt mở bằng "Đã thêm…", "Đã sửa…".
-- Thay đổi phá vỡ: việc người đọc phải làm đứng trước, lý do sau (`plain-language-templates.md` § 5).
 - Giữ số phiên bản, mã ticket, tên API như nguồn. Không viết "cải thiện hiệu năng" khi không có số đo.
 
 ## N. Thông báo lỗi, chữ trên giao diện

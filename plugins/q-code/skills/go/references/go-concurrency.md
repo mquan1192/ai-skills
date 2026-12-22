@@ -1,10 +1,8 @@
-beta: no check command yet
-
 # Go: goroutines, context, shared data (`GO-CONC`)
 
-Rule lines are copies of `shared/rules/go.rules.tsv`; the pack wins. A project rule wins over a pack rule. Examples built and vetted with Go 1.27.5 (Windows, 2026-12-22). Each block is a file body without its `package` line.
+Rule lines are copies of `shared/rules/go.rules.tsv`; the pack wins. A project rule wins over a pack rule. Examples built and vetted with Go 1.27.5 (Linux, 2026-12-22). Each block is a file body without its `package` line.
 
-`go vet` finds `GO-CONC-02`, `-04`, `-07`, `-08` and `-10` (analyzers `lostcancel`, `copylocks`, `waitgroup`, `loopclosure`, `testinggoroutine`). `GO-CONC-05` needs `go test -race` on a test that runs the goroutines; the race detector reports only the races that happen in that run. The scan pattern of `GO-CONC-01` gives candidates: a `go` statement in a function that names no context, channel or `WaitGroup`. The owner may sit elsewhere, so read before you report.
+`go vet` finds `GO-CONC-02`, `-04`, `-07`, `-08` and `-10` (analyzers `lostcancel`, `copylocks`, `waitgroup`, `loopclosure`, `testinggoroutine`). `waitgroup` needs a Go 1.25 toolchain; with an older one, read for it. `GO-CONC-05` needs `go test -race` on a test that runs the goroutines; the race detector reports only the races that happen in that run. The scan pattern of `GO-CONC-01` gives candidates: a `go` statement in a function that names no context, channel or `WaitGroup`. The owner may sit elsewhere, so read before you report.
 
 ## Contents
 
@@ -62,6 +60,36 @@ func squares(ctx context.Context, wg *sync.WaitGroup, in []int) <-chan int {
 		}
 	}()
 	return out
+}
+```
+
+### GO-CONC-01: work that outlives a request
+
+The context of a request ends with the request. `context.WithoutCancel` (Go 1.21) keeps its values and drops its cancellation; such work still needs its own timeout and an owner.
+
+```go
+import (
+	"context"
+	"sync"
+	"time"
+)
+
+// Bad in a handler: save fails as soon as the handler returns, and nobody waits for it
+func badAfterReply(ctx context.Context, save func(context.Context) error) {
+	go save(ctx)
+}
+
+// Good: wg belongs to the server, which waits for it at shutdown; report gets the error
+func afterReply(ctx context.Context, wg *sync.WaitGroup, save func(context.Context) error, report func(error)) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		defer cancel()
+		if err := save(ctx); err != nil {
+			report(err)
+		}
+	}()
 }
 ```
 
@@ -166,7 +194,7 @@ func runAll(jobs []func() error, limit int) error {
 }
 ```
 
-`runAll` reads `job` inside the closure. That is correct from Go 1.22, where each pass has its own `job`.
+`runAll` reads `job` inside the closure. That is correct from Go 1.22, where each pass has its own `job`. From Go 1.25: `wg.Go(func() { defer func() { <-sem }(); errs <- job() })` replaces `wg.Add(1)` and the whole `go` statement.
 
 ### GO-CONC-08
 

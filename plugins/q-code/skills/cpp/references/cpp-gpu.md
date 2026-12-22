@@ -2,7 +2,7 @@ beta: not verified. No line of this file was compiled or run (no GPU toolkit and
 
 # GPU code from C++ (beta)
 
-For C++ that starts work on a GPU, with CUDA as the main case. Written from the model's own knowledge, without the vendor documentation at hand: the source sets of this skill hold nothing on GPU code. This is the least certain file of the skill. It covers correctness and honest measurement only. It gives no tuning advice: block sizes, memory layout and the like depend on the device and the data, and belong to the perf skill with a profile from the user's own device.
+For C++ that starts work on a GPU, with CUDA as the main case. Written from the model's own knowledge, without the vendor documentation at hand: the source sets of this skill hold nothing on GPU code. This is the least certain file of the skill. It covers correctness and honest measurement only. It gives no tuning advice: block sizes, memory layout and the like depend on the device and the data, and belong to `/q-code:perf` with a profile from the user's own device.
 
 ## Contents
 

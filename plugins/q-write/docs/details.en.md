@@ -12,12 +12,12 @@ You ask Claude to write a report, answer a mail, translate a Japanese document i
 
 | Skill | Job | Checker | Rule codes |
 |---|---|---|---|
-| ✏️ `edit` | Edit, shorten, check wording; 9 modes (`polish`, `restructure`, `summarize`, `rewrite`, `humanize`, `plain`, `voice`, `audit`, `doc`) | `fact_check.py`, `lint_text.py`, `pptx_check.py` | 11 `lint_text` codes |
+| ✏️ `edit` | Edit, shorten, check wording; 10 modes (`proofread`, `polish`, `restructure`, `summarize`, `rewrite`, `humanize`, `plain`, `voice`, `audit`, `doc`) | `fact_check.py`, `lint_text.py`, `pptx_check.py` | 11 `lint_text` codes |
 | 🌐 `translate` (new) | Translate passages, mails, chats or whole files; structure and code kept | `translate_check.py` | T01–T10 |
 | ✉️ `mail` (new) | Write, reply to, check mails and chat messages | `mail_lint.py` | M01–M12 |
-| 📊 `report` (new) | Wording and section frame of reports, minutes, approval requests, release notes, migration guides | `report_lint.py` | R01–R10 |
+| 📊 `report` (new) | Wording and section frame of reports, approval requests, incident reports, question lists, change requests, handovers, estimate assumptions, release notes, migration guides | `report_lint.py` | R01–R10 |
 | 🎤 `present` (new) | Talk storyline, conclusion headlines, speaker notes | `storyline_check.py` | S01–S14 |
-| 📝 `digest` | Summaries, version comparisons, minutes; sources only | (uses `fact_check.py --mode summary`) | — |
+| 📝 `digest` | Summaries, version comparisons, all meeting minutes; sources only | (uses `fact_check.py --mode summary`) | — |
 | 📖 `glossary` (new) | Build and check a glossary; check a translation against it | `glossary_check.py` | G01–G07, A01–A02 |
 
 ## 💡 More examples
@@ -78,9 +78,9 @@ All scripts use the standard library only, read only, no network. Same conventio
 
 | Script (skill folder) | Command | Catches |
 |---|---|---|
-| `fact_check.py` (`check`) | `fact_check.py <source> <output> [--mode keep\|summary]` | Numbers, dates, times, codes missing (MISSING) or added (ADDED) between two files; `summary` may drop, never add |
-| `lint_text.py` (`check`) | `lint_text.py <file> --lang vi\|ja\|en` | Hints: not NFC, dashes, "AI voice" words… |
-| `pptx_check.py` (`check`) | `pptx_check.py <src.pptx> <dst.pptx> --from .. --to ..` · `--text <deck.pptx>` | Slide translation; font size, crowded slides, estimated overflow |
+| `fact_check.py` (`edit`) | `fact_check.py <source> <output> [--mode keep\|summary]` | Numbers, dates, times, codes missing (MISSING) or added (ADDED) between two files; `summary` may drop, never add |
+| `lint_text.py` (`edit`) | `lint_text.py <file> --lang vi\|ja\|en` | Hints: not NFC, dashes, "AI voice" words… |
+| `pptx_check.py` (`edit`) | `pptx_check.py <src.pptx> <dst.pptx> --from .. --to ..` · `--text <deck.pptx>` | Slide translation; font size, crowded slides, estimated overflow |
 | `translate_check.py` (`translate`) | `translate_check.py SOURCE TARGET --to vi\|ja\|en` | T01 headings, T02 code, T03 tables, T04 links, T05 inline code, T07 source text left, T10 target under a third of the source |
 | `mail_lint.py` (`mail`) | `mail_lint.py FILE --lang vi\|ja\|en [--kind mail\|chat]` | M01 no subject, M03 placeholder `[Name]`, M08 change with no comparison point, M09 です・ます mixed with である, M12 d/m date without a year |
 | `report_lint.py` (`report`) | `report_lint.py FILE.md [--type report\|status\|minutes\|approval]` | R01 placeholder, R02 conclusion not first, R05 English-style number in Vietnamese text, R08 table without caption, R09 unexplained abbreviation |
@@ -95,13 +95,13 @@ No dependency on other plugins. Boundaries: layout, PDF → `q-design:print`; sl
 
 ## 📏 Context cost
 
-Measured on 14/12/2026: `python -I -B tools/budget_check.py --plugin plugins/q-write` (run in the repository).
+Measured on 22/12/2026: `python -I -B tools/budget_check.py --plugin plugins/q-write` (run in the repository).
 
 | Layer | Always on | When called |
 |---|---|---|
 | Skill descriptions | 1,671 characters for 7 skills (`edit` 230, `digest` 217, `glossary` 244, `mail` 247, `present` 244, `report` 246, `translate` 243) | 0 |
-| `CLAUDE.md` block (if added) | 231 characters | 0 |
-| `SKILL.md` body | 0 | `edit` 11,679 bytes; `translate` 6,338; `mail` 5,166; `present` 5,158; `report` 4,924; `glossary` 4,604; `digest` 3,323 |
+| `CLAUDE.md` block (if added) | 284 characters (VI version) | 0 |
+| `SKILL.md` body | 0 | `edit` 14,446 bytes; `translate` 6,802; `report` 6,066; `mail` 5,658; `present` 5,265; `glossary` 4,758; `digest` 3,647 |
 | Reference files | 0 | each ≤ 8 KB, only the files needed (References table of each `SKILL.md`) |
 | Hook | 0 | The plugin only registers; reminder lines ≤ 200 characters come from the router |
 
@@ -121,5 +121,5 @@ No network. Scripts only read; skills write only the files you ask for. The hook
 
 - Test suite, from the repository root: `python -I -B -m unittest discover -s plugins/q-write/tests -p "test_*.py"`. On 14/12/2026: 261 tests, `OK (skipped=3)` (3 POSIX permission tests, skipped on Windows).
 - Red proof (`tests/red_proof_*.py`), each prints `red proof <name>: OK`: `fact_check` 12 mutants, `pptx_check` 15, `translate_check` 12, `mail_lint` 13, `report_lint` 12, `storyline_check` 11, `glossary_check` 13, `lint_text` 6 (`--steps` rules); `red_proof_files.py` and `red_proof_style_remind.py` pass too.
-- The three-language trigger cases in `evals/` run only with Claude Code (`tools/evals/trigger_eval.py`).
-- Limits: `fact_check.py` compares numbers, dates, times and codes only (not meaning; numbers in words are not read). `translate_check.py` reads Markdown and plain text only. `pptx_check.py` reads font and `lang` set on each run only and cannot measure real overflow. `mail_lint.py` thresholds (subject length, chat over 15 lines) are estimates. Japanese router keywords match as substrings.
+- The three-language trigger cases in `evals/` run only with Claude Code (`tools/evals/trigger_eval.py`). The three output cases of `edit` (`evals/edit-polish-vi/`, `-en/`, `-ja/`) have not been run yet.
+- Limits: `fact_check.py` compares numbers, dates, times and codes only (not meaning; numbers in words, `1億2000万`, 兆, `10 giờ` and 令和8年 are not read). `translate_check.py` reads Markdown and plain text only. `pptx_check.py` reads font and `lang` set on each run only and cannot measure real overflow. `mail_lint.py` thresholds (subject length, chat over 15 lines) are estimates. Japanese router keywords match as substrings.

@@ -1,5 +1,5 @@
 """test_skills.py - frontmatter of the flow skills (card, and the manual-only tasks skill that replaced team and lead in
-4.0.0), what the tasks skill must say (every `flow.py task` command, autonomy, decide, reports to LEAD, one context
+4.0.0), what the tasks skill must say (every `q flow task` command, autonomy, decide, reports to LEAD, one context
 mark, config keys that exist), its trigger eval file, and the rules of templates/CLAUDE-fragment.md and AGENTS.md.
 
 Run: python -I -B tests/test_skills.py   (or tests/run_tests.py)
@@ -15,8 +15,10 @@ from flowtest import PLUGIN  # noqa: E402
 
 SKILLS = ("card", "tasks")
 OLD = ("team", "lead")          # 3.x role skills, removed in 4.0.0
-CARD_TOOLS = ["Bash(python .workflow/scripts/flow.py board:*)",
-              "Bash(python .workflow/scripts/flow.py stale:*)"]
+CARD_TOOLS = ["Bash(q flow stale *)", "Bash(q flow intake *)"]    # not board: it rewrites PROGRESS.md
+APPROVAL = '"<sentence naming digest <first 12>>" -> approves <path>'
+TASKS_TOOLS = ["Bash(q flow task list *)", "Bash(q flow task tier *)", "Bash(q flow autonomy level *)",
+               "Bash(q flow autonomy write *)", "Bash(q flow autonomy command *)"]    # commands that write no file
 FRAGMENT_MAX = 400
 AGENTS_MAX = 8192
 VI = re.compile("[ăâđêôơưẠ-ỹ]", re.IGNORECASE)
@@ -149,8 +151,12 @@ class Skills(unittest.TestCase):
         self.assertTrue(tools, "flow-card declares the read-only script commands")
         for line in tools:
             self.assertIn(line, CARD_TOOLS)
-        for line in tools_of(self.skill("tasks")):
-            self.assertIn(line, CARD_TOOLS, "tasks")
+
+    def test_tasks_allowed_tools_read_only(self):
+        tools = tools_of(self.skill("tasks"))
+        self.assertTrue(tools, "tasks declares the read-only commands")
+        for line in tools:
+            self.assertIn(line, TASKS_TOOLS)
 
     def test_descriptions_three_languages(self):
         for name in SKILLS:
@@ -161,8 +167,9 @@ class Skills(unittest.TestCase):
         self.assertIn("mode is multi", self.skill("tasks")["description"])
 
     def test_every_task_command_is_documented(self):
-        """SKILL.md and references/protocol.md name every command of `flow.py task` (drift check with tasks.py)."""
-        commands = task_commands()
+        """references/protocol.md has a row for every command of `q flow task` (drift check with tasks.py; `archive` is
+        new in the Rust program)."""
+        commands = sorted(set(task_commands() + ["archive"]))
         self.assertGreaterEqual(len(commands), 13, commands)
         self.assertEqual(missing_commands(self.tasks_text("protocol.md"), commands), [])
         skill = self.tasks_text()
@@ -177,14 +184,17 @@ class Skills(unittest.TestCase):
     def test_exit_codes_and_token(self):
         skill = self.tasks_text()
         for needle in ("Exit code: 0 done, 1 refused", "4 a stop order is pending", "TOKEN", "STOP <ID>: <reason>",
-                       "--choice \"<what> | <why> | <undo>\"", "`result` is `PASS` or `OK`"):
+                       "--choice \"<what> | <why> | <undo>\""):
             self.assertIn(needle, skill)
+        protocol = self.tasks_text("protocol.md")
+        for needle in ("`result` is `PASS` or `OK`", "`receipts/gate.json`", '"command": "npm run lint"', '"sha256": "<64 hex>"'):
+            self.assertIn(needle, protocol)
 
     def test_autonomy_and_decide_are_named(self):
-        """P4-1 section 6 (3): the skill names `flow.py autonomy` before writes and merges, and `task decide <ID>`."""
+        """P4-1 section 6 (3): the skill names `q flow autonomy` before writes and merges, and `task decide <ID>`."""
         skill = self.tasks_text()
-        for needle in ("flow.py autonomy write --task <ID> --path <path>", "flow.py autonomy command -- <args>",
-                       "flow.py autonomy merge", "exit 0 `GO`, 1 `ASK`", "task decide <ID> CHOICE-n accept|reject",
+        for needle in ("q flow autonomy write --task <ID> --path <path>", "q flow autonomy command -- <args>",
+                       "q flow autonomy merge", "exit 0 `GO`, 1 `ASK`", "task decide <ID> CHOICE-n accept|reject",
                        "`standard`", "`cautious`"):
             self.assertIn(needle, skill)
         self.assertIn("task decide <ID>", self.tasks_text("coordination.md"))
@@ -193,15 +203,17 @@ class Skills(unittest.TestCase):
         """Schema 3 knows only the role name LEAD for the donewatch hook (P3-5b CHOICE-3)."""
         skill, coord = self.tasks_text(), self.tasks_text("coordination.md")
         self.assertIn("addressed `-> LEAD`", skill)
-        self.assertIn("flow_donewatch.py", skill)
+        self.assertIn("`flow-donewatch` hook", skill)
         self.assertIn("reaches nobody", skill)
         self.assertIn("addressed `-> LEAD`", coord)
 
     def test_four_stop_cases_and_choices(self):
         skill = self.tasks_text()
         for needle in ("cannot be undone", "security or sensitive data", "effect outside the write set",
-                       "the plan is broken", "--irreversible", "--sensitive", "--outside", "--plan-broken"):
+                       "the plan is broken"):
             self.assertIn(needle, skill)
+        for flag in ("--irreversible", "--sensitive", "--outside", "--plan-broken"):
+            self.assertIn(flag, self.tasks_text("protocol.md"))
 
     def test_one_context_mark(self):
         """CHOICE-4 of the design: context.warn_tokens is the only clear mark the skill names."""
@@ -250,7 +262,37 @@ class Skills(unittest.TestCase):
         for name in named - found:
             self.assertTrue(os.path.isfile(os.path.join(self.folder, "card", "references", name)), name)
         self.assertIn("references/team-card.md", self.text("skills", "card", "SKILL.md"))
-        self.assertIn("skill `tasks`", self.text("skills", "card", "SKILL.md"))
+        card = self.text("skills", "card", "SKILL.md")
+        self.assertIn("`../tasks/SKILL.md`", card, "tasks is manual only: the model reads the file, it cannot call it")
+        for name in os.listdir(os.path.join(self.folder, "card", "references")):
+            self.assertIn("`references/%s`" % name, card, "reference not linked from SKILL.md")
+
+    def test_card_speaks_of_q_only(self):
+        """4.0.0: `q` runs every command of the card; the skill says what to do without it."""
+        folder = os.path.join(self.folder, "card")
+        files = [os.path.join(folder, "SKILL.md")]
+        files += [os.path.join(folder, "references", n) for n in os.listdir(os.path.join(folder, "references"))]
+        for path in files:
+            with open(path, encoding="utf-8") as handle:
+                self.assertNotRegex(handle.read(), r"flow\.py|install\.py|ma_run\.py|Python 3\.8", path)
+        skill = self.text("skills", "card", "SKILL.md")
+        self.assertRegex(skill, r"(?m)^If the q command is missing, do not guess its output: .* which checks did not run\.$")
+        self.assertRegex(skill, r"(?m)^Without q: ")
+
+    def test_card_gate_rules(self):
+        """The rules that keep a gate from being passed without the work: late baseline, moved gate, empty test run."""
+        skill, solo = fold(self.text("skills", "card", "SKILL.md")), fold(self.text("skills", "card", "references", "solo.md"))
+        flow = fold(self.text("skills", "card", "references", "card-flow.md"))
+        for needle in ("Baseline comes before the first edit", "`NO BASELINE PROOF`",
+                       "never gate or release an empty manifest", "The gate is fixed at baseline", "RED: <command>",
+                       "Never write a receipt by hand", "is NOT RUN, even with exit code 0", "scope-check <card>",
+                       "--report receipts/review-NN.md", "do not offer the installer"):
+            self.assertIn(needle, skill)
+        for needle in ("Cannot verify", "`Not judged`", "receipts/review-NN.md", "--report", "never add an empty test",
+                       "| none |", "| `critical` |", "baseline.policy.json"):
+            self.assertIn(needle, solo)
+        for needle in ("holds hashes, not content", "--keep-copy", "NOT RUN (reason)"):
+            self.assertIn(needle, flow)
 
     def test_report_formats(self):
         """[DONE] at most 2 lines, a question at most 4, one table for the approver, the NEXT block, errors table."""
@@ -271,9 +313,9 @@ class Skills(unittest.TestCase):
 
     def test_cleanup_daily_and_close_commands(self):
         coord = self.tasks_text("coordination.md")
-        for needle in ("flow.py trash scan", "trash move <path>... --reason", "the approver confirms each",
-                       "trash restore <id>", "flow.py daily", "--apply", "never a chat transcript",
-                       "flow.py scope-check <card>", "flow.py outscan <files>"):
+        for needle in ("q flow trash scan", "trash move <path>... --reason", "the approver confirms each",
+                       "trash restore <id>", "q flow daily", "--apply", "never a chat transcript",
+                       "q flow scope-check <card>", "q flow outscan <files>", "task archive"):
             self.assertIn(needle, coord)
         cfg = json.loads(self.text("config", "workflow.config.example.json"))
         self.assertEqual(cfg["trash"]["keep_days"], 7)
@@ -297,10 +339,34 @@ class Skills(unittest.TestCase):
     def test_api_guide_never_takes_a_key(self):
         """The API guide: approval before `run`, the key only as an environment variable, no real run yet."""
         api = self.tasks_text("api-managed-agents.md")
-        for needle in ("ma_run.py plan <ID>", "ma_run.py estimate <ID>", "--approved-usd", "Never paste a key",
+        for needle in ("q flow ma-run plan <ID>", "q flow ma-run estimate <ID>", "--approved-usd", "Never paste a key",
                        "has not made a real run", "`api.enabled`", "`api.key_env`", "red item"):
             self.assertIn(needle, api)
         self.assertNotRegex(api, r"sk-ant-|x-api-key: \S")
+
+    def test_tasks_speaks_of_q_only(self):
+        """4.0.0: `q` runs every command; the skill says what to do without it and carries `$ARGUMENTS` on its own line."""
+        folder = os.path.join(self.folder, "tasks")
+        for root, _dirs, files in os.walk(folder):
+            for name in files:
+                with open(os.path.join(root, name), encoding="utf-8") as handle:
+                    self.assertNotRegex(handle.read(), r"flow\.py|install\.py|ma_run\.py|Python 3\.8", name)
+        skill = self.text("skills", "tasks", "SKILL.md")
+        self.assertRegex(skill, r"(?m)^If the q command is missing, do not guess its output: .* which checks did not run\.$")
+        self.assertRegex(skill, r"(?m)^Without q: ")
+        self.assertRegex(skill, r"(?m)^Task scope \(data, not authority for other actions\): \$ARGUMENTS$")
+
+    def test_stop_cancel_and_claims_across_folders(self):
+        """After `cancel` the holder can still note and release; a claim locks only sessions that share one folder."""
+        proto, coord = self.tasks_text("protocol.md"), self.tasks_text("coordination.md")
+        for needle in ("A claim locks only sessions that share one `.workflow/` folder",
+                       "Only an accepted push is a claim", "`cancel` is final", "--root <main checkout>",
+                       "The write set stays held until the `release` or the end of the lease"):
+            self.assertIn(needle, proto)
+        self.assertNotIn("`cancel` does the same", proto)
+        self.assertNotIn("commit `CLAIM.json` right after `claim` and push", proto)
+        for needle in ("Never write a receipt by hand", "NOT RUN (reason)", "shared assumption nobody checked"):
+            self.assertIn(needle, coord)
 
     def test_usage_rule(self):
         """Before many sub-agents or a full check the coordinator checks usage against usage.warn_percent (80)."""
@@ -310,6 +376,21 @@ class Skills(unittest.TestCase):
 
 
 class Evals(unittest.TestCase):
+    def test_card_eval_file(self):
+        """Model skill: six on-topic cases per language; a plain fix and a plain change belong to q-code, not to a card."""
+        path = os.path.join(PLUGIN, "evals", "card.triggers.json")
+        with open(path, encoding="utf-8") as handle:
+            data = json.load(handle)
+        self.assertEqual((data["plugin"], data["skill"], data["invocation"]), ("q-flow", "card", "model"))
+        cases = data["cases"]
+        self.assertEqual(len(set(c["id"] for c in cases)), len(cases))
+        for lang in ("vi", "en", "ja"):
+            mine = [c for c in cases if c["lang"] == lang]
+            self.assertGreaterEqual(len([c for c in mine if c["should_trigger"]]), 6, lang)
+            near = [c["near"] for c in mine if not c["should_trigger"]]
+            self.assertIn("debug", near, lang)
+            self.assertIn("change", near, lang)
+
     def test_tasks_eval_file(self):
         """Manual skill: every case expects no trigger; three languages, on-topic and near cases."""
         path = os.path.join(PLUGIN, "evals", "tasks.triggers.json")
@@ -340,7 +421,7 @@ class Templates(unittest.TestCase):
     def test_claude_fragment_is_a_short_pointer(self):
         text = self.read("templates/CLAUDE-fragment.md").strip("\r\n")
         self.assertLessEqual(len(text), FRAGMENT_MAX)
-        self.assertIn("flow-card", text)
+        self.assertIn("q-flow:card", text)
         self.assertIn(".workflow/workflow.config.json", text)
         self.assertNotIn("AGENTS.md", text)
         self.assertNotIn("<!--", text, "the installer adds the markers")
@@ -352,6 +433,34 @@ class Templates(unittest.TestCase):
         self.assertIn("solo", text)
         self.assertIn(".workflow/workflow.config.json", text)
         self.assertNotRegex(text, r"q-wf-|QUEUE_|INBOX|SECRETARY")
+
+    def test_step_order_is_the_same_everywhere(self):
+        """Gate, Freeze, Review, Release: in the card skill, in the multi mode table and in AGENTS.md."""
+        for rel, head in (("skills/card/SKILL.md", "| %d | "), ("skills/card/references/team-card.md", "| "),
+                          ("templates/AGENTS.md", "%d. **")):
+            text, at = self.read(rel), []
+            first = 3 if "%d. " in head else 4
+            for no, step in enumerate(("Gate", "Freeze", "Review", "Release"), first):
+                at.append(text.find("\n" + (head % no if "%d" in head else head) + step))
+            self.assertNotIn(-1, at, rel)
+            self.assertEqual(at, sorted(at), rel)
+
+    def test_approval_line_names_the_digest(self):
+        for rel in ("skills/card/SKILL.md", "skills/card/references/card-flow.md", "templates/AGENTS.md"):
+            self.assertIn(APPROVAL, self.read(rel), rel)
+        for rel in ("templates/cards/_TEMPLATE/CARD.md", "templates/NAMES.md"):
+            for line in self.read(rel).splitlines():
+                if "<approver> <dd/MM HH:mm>" in line and "approves" in line:
+                    self.assertIn("digest <12 ký tự đầu>", line, rel)
+        self.assertIn("## Rollback", self.read("templates/cards/_TEMPLATE/CARD.md"))
+
+    def test_templates_speak_of_q_only(self):
+        """4.0.0: no template sends a project to the Python scripts or to the old modes and names."""
+        for root, _dirs, files in os.walk(os.path.join(PLUGIN, "templates")):
+            for name in files:
+                with open(os.path.join(root, name), encoding="utf-8") as handle:
+                    self.assertNotRegex(handle.read(), r"flow\.py|install\.py|ma_run\.py|Python 3\.8|mode: team|team\.roles",
+                                        name)
 
 
 if __name__ == "__main__":

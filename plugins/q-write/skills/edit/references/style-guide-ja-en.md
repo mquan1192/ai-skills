@@ -37,7 +37,14 @@ Chi tiết cho các nguyên tắc chính của `SKILL.md`. Glossary và quy tắ
   - Cách skill áp 法則４: khi hai từ dễ dính nghĩa với nhau mà không bổ nghĩa cho nhau, đổi chỗ để chúng không đứng cạnh nhau.
   - は cho phần đã biết; が hoặc vị trí ngay trước vị ngữ cho phần mới.
   - 接続詞 chọn theo quan hệ (bảng ở `flow-connectives.md` § 3); không xâu câu bằng 「そして」「また」 khi quan hệ thật là nhân quả hay tương phản. Cảnh giác với trợ từ nối 「が」: khi quan hệ không phải tương phản thì tách câu hoặc dùng từ đúng nghĩa. Lời đệm lịch sự trong mail (「恐れ入りますが」) giữ nguyên.
-- **Khoảng trắng — chỉ ở file tài liệu mới** (thiết kế, đặc tả, slide, báo cáo): khoảng trắng nửa cỡ giữa chữ Nhật và chữ / số La-tinh (「Python で書く」「約 3 倍」), không đặt cạnh 約物 (「（API）」「API、」). Văn bản chat, mail, ticket theo glossary và ví dụ giao tiếp của dự án; dạng cố định trong glossary dự án giữ nguyên; dịch hoặc sửa file có sẵn giữ quy ước của file đó (`style-guide-principles.md` § 0 mục 8).
+- **Khoảng trắng giữa chữ Nhật và chữ / số La-tinh** là lựa chọn của từng nơi, và hai cẩm nang hay dùng nói ngược nhau: JTF 4.0 (ngành dịch) không đặt (「Pythonで書く」), Microsoft đặt một khoảng trắng nửa khổ (「Python で書く」). Chọn theo thứ tự:
+  1. Quy tắc hoặc glossary của khách, của dự án. Chat, mail, ticket theo ví dụ giao tiếp của dự án.
+  2. File đang dịch hoặc sửa: giữ cách file đó viết (`style-guide-principles.md` § 0 mục 8).
+  3. Bản dịch giao cho khách Nhật mà không có quy tắc: hỏi, hoặc không đặt và nói rõ điều đó.
+  4. Tài liệu mới của nhóm (thiết kế, đặc tả, slide, báo cáo): đặt khoảng trắng nửa khổ.
+
+  Kiểu nào cũng không đặt khoảng trắng cạnh 約物 (「（API）」「API、」).
+- **Khổ chữ và 長音.** Chữ số, chữ La-tinh nửa khổ; kana, chữ Hán và ký hiệu Nhật (！ ？ ： （ ）) toàn khổ; không dùng katakana nửa khổ. 長音 cuối từ: theo dự án, không có quy tắc thì giữ (サーバー, ユーザー, コンピューター). Công văn Nhật cho phép dùng 「，」 thay 「、」 trong văn bản ngang; một văn bản chỉ dùng một kiểu.
 - Từ và cụm cần bỏ hoặc thay, bảng tự soát tiếng Nhật: `ng-vocab-ja.md`.
 
 ## 3. English (EN)

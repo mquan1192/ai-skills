@@ -28,6 +28,9 @@ Examples (from `evals/mail.triggers.json`):
 3. Write by the frame (`frame.md`) and the language file (`vi.md`, `ja.md`, `en.md`): purpose and ask first.
 4. Run `mail_lint.py`, then hand over the message ready to paste with the points to confirm.
 
+Kind `check` lists problems and fixes without rewriting; when you also ask to fix the draft, the corrected message follows
+the list. The register for each relation is in `frame.md` § 7; Japanese keigo follows 「敬語の指針」 (2007).
+
 ## 3. Machine checks
 
 `scripts/mail_lint.py` (Python standard library, no network, writes nothing) checks 12 rules M01–M12: no subject,

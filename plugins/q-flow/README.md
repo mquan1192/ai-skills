@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # 🔄 q-flow: quy trình card cho code và script, một phiên là đủ
 
-Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập của repo này. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Chi tiết kỹ thuật: [docs/details.md](docs/details.md).
+Phiên bản 4.0.0 · Apache License 2.0 · Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm). Chi tiết kỹ thuật: [docs/details.md](docs/details.md).
 
 > Đổi tên ở 3.0.0: `flow` → `q-flow`, `/flow:<skill>` → `/q-flow:<skill>`; bí danh tên cũ đã bỏ ở 3.1.0.
 
@@ -14,8 +14,8 @@ Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập c
 | Hợp khi | Cần chứng minh "đã đổi gì", "test đã chạy chưa", "ai xem lại"; dự án lớn hơn thì nhiều phiên Claude chia việc bằng file việc, không chia vai |
 | Không hợp khi | Sửa nhanh khoảng 30 phút hoặc tài liệu: không cần card (sửa nhỏ có kiểm: `q-code`); chỉ soát một thay đổi đã xong: `q-review` |
 | Tự chạy khi | Một thay đổi cần kiểm chứng trước khi giao (`q-flow:card`); router `q-core` nhắc khi ngữ cảnh vượt ngưỡng |
-| Ghi vào đâu | `.workflow/` (cấu hình, script, nhật ký, thùng rác), thư mục card (mặc định `docs/cards/`), một khối ngắn trong `CLAUDE.md` |
-| Cần gì | Claude Code, Python 3.8 trở lên, `bash` cho hook (Windows: Git Bash); không cần git, không cần PowerShell |
+| Ghi vào đâu | `.workflow/` (cấu hình, nhật ký, thùng rác), thư mục card (mặc định `docs/cards/`), một khối ngắn trong `CLAUDE.md` |
+| Cần gì | Claude Code trên Windows x64 hoặc Linux x64, gói `q-core` (có chương trình `q`); không cần git. Python 3 chỉ cần khi card có test `test_*.py` |
 
 ## ⌨️ Bạn gõ gì, nhận được gì
 
@@ -27,7 +27,7 @@ Phiên bản 4.0.0 · Apache License 2.0 · Một trong các gói độc lập c
 | `/q-flow:card status` | Làm mới bảng tiến độ, liệt kê vé chờ quá lâu | `board: 1 card(s) -> docs/process/PROGRESS.md` |
 | `/q-flow:tasks claim T-01` | Chỉ ở chế độ `multi`: nhận một việc trong `.workflow/tasks/`, giữ hạn, ghi tiến độ, báo xong | `OK: task T-01 claimed by s1 until … TOKEN …`; việc chồng tập file: `REFUSED: …` |
 
-Script in tiếng Anh; Claude trả lời bạn theo `language`. Lệnh quanh card (`trash`, `daily`, `scope-check`, `outscan`): [docs/details.md](docs/details.md#dọn-dẹp-báo-cáo-ngày-kiểm-phạm-vi-và-quét-đầu-ra-220).
+`q` in tiếng Anh; Claude trả lời bạn theo `language`. Lệnh quanh card (`trash`, `daily`, `scope-check`, `outscan`): [docs/details.md](docs/details.md#dọn-dẹp-báo-cáo-ngày-kiểm-phạm-vi-và-quét-đầu-ra-220).
 
 ## 🔬 Bên trong chạy thế nào
 
@@ -62,16 +62,16 @@ stateDiagram-v2
     released --> [*]
 ```
 
-Mọi lệnh chạy từ gốc dự án: `python .workflow/scripts/flow.py <lệnh>`.
+Mọi lệnh chạy từ gốc dự án: `q flow <lệnh>`.
 
 1. Tạo card: chép `_TEMPLATE/` sang `<paths.cards>/<NNN>-<tên>/`, ghi vùng được sửa, đường dẫn bảo vệ, tiêu chí đạt.
-2. Baseline: `manifest <card> --baseline --as SOLO` ghi `baseline.manifest` (SHA-256 từng file trong vùng), chỉ một lần, trước khi sửa.
-3. Gate: `gate <card>` chạy mọi `test_*.py` trong vùng, các lệnh `gate.tests` và quét bí mật (chỉ in file, dòng, quy tắc; không in giá trị), rồi ghi `receipts/gate.json`. Không có test nào thì FAIL.
-4. Đóng băng và review: `ticket send … --to REVIEW` đóng băng manifest và digest; một sub-agent chỉ có Read, Grep, Glob đọc bản đóng băng và trả PASS hoặc FAIL. File đổi sau đóng băng thì review thành `OUTDATED`. FAIL được một vòng sửa; hai vòng cùng một vấn đề thì dừng, xem lại thiết kế.
+2. Baseline: `manifest <card> --baseline --as SOLO` ghi `baseline.manifest` (SHA-256 từng file trong vùng), chỉ một lần, trước khi sửa; bộ kiểm cũng được khóa từ lúc này.
+3. Gate: `gate <card>` chạy mọi `test_*.py` trong vùng, các lệnh `gate.tests` và quét bí mật (chỉ in file, dòng, quy tắc; không in giá trị), rồi ghi `receipts/gate.json`. Không có test nào, hoặc không có file nào đổi so với baseline, thì không qua.
+4. Đóng băng và review: `ticket send … --to REVIEW` đóng băng manifest và digest; một sub-agent chỉ có Read, Grep, Glob đọc bản đóng băng và trả PASS hoặc FAIL; vé PASS phải kèm file báo cáo. File đổi sau đóng băng thì review thành `OUTDATED`. FAIL được một vòng sửa; hai vòng cùng một vấn đề thì dừng, xem lại thiết kế.
 5. Phát hành: `release <card> --if-safe` từ chối, không ghi gì, khi thiếu một điều kiện: gate PASS ở digest hiện tại, review PASS hoặc FIX-VERIFIED ở digest đó, dòng duyệt do người duyệt tự gõ cho mỗi đường dẫn bảo vệ đã đổi. Đủ thì card thành `RELEASED`, `log.md` và `PROGRESS.md` được cập nhật.
 6. Release chỉ chép trong dự án. Push, merge, deploy và ghi lên production nằm ngoài quy trình.
 
-Chế độ `solo` (mặc định) chỉ có `/q-flow:card` và vai trò `SOLO`. Chế độ `multi` (tên cũ `team`, bộ cài tự đổi) thêm `/q-flow:tasks`: nhiều phiên không chia vai, mỗi việc một thư mục `.workflow/tasks/<ID>/`, nhận việc nguyên tử, hạn giữ, lệnh dừng, tiếp quản; card vẫn dùng nhãn bước LEAD, BUILD, REVIEW của script. Bật bằng `mode: multi`.
+Chế độ `solo` (mặc định) chỉ có `/q-flow:card` và vai trò `SOLO`. Chế độ `multi` (tên cũ `team`, bộ cài tự đổi) thêm `/q-flow:tasks`: nhiều phiên không chia vai, mỗi việc một thư mục `.workflow/tasks/<ID>/`, nhận việc nguyên tử, hạn giữ, lệnh dừng, tiếp quản; card vẫn dùng nhãn bước LEAD, BUILD, REVIEW. Bật bằng `mode: multi`.
 
 ![Chế độ solo và multi](docs/img/f2-modes.vi.svg)
 
@@ -81,23 +81,23 @@ Chế độ `solo` (mặc định) chỉ có `/q-flow:card` và vai trò `SOLO`.
 |---|---|---|---|
 | ⚡ Tự chạy | skill `card` | Thay đổi code hoặc script cần kiểm trước khi phát hành: baseline, gate, đóng băng bằng manifest, review độc lập, release có dòng duyệt | [README skill](skills/card/README.md) |
 | ⌨️ Gọi tay | skill `tasks` | Chế độ `multi`: tạo và nhận việc bằng file, hạn giữ, lệnh dừng, tiếp quản, mức kiểm, bảng quyết định, chọn tầng model, chạy một việc qua API (trả phí) | [README skill](skills/tasks/README.md) |
-| 🪝 Hook | `hooks/auto.py`, `hooks/flow_clearguard.py` | `auto.py` chỉ ghi tên gói lúc mở phiên (dòng nhắc ngữ cảnh: router `q-core`, mục `context`); `flow_clearguard.py` chặn clear phiên khác (tắt mặc định) | [Hook](docs/details.md#hook) |
-| 📜 Script | `scripts/flow.py` (gói `cardflow/`) | Lệnh card, cài thành `.workflow/scripts/flow.py`: `intake`, `manifest`, `gate`, `ticket`, `release`, `scope-check`, `outscan`, `board`, `trash`, `daily`, `task`, `autonomy`, … | [README skill](skills/card/README.md) |
-| 🩺 doctor | `lib/aiskills/doctor.py` | Kiểm sức khỏe cài đặt, vì sao hook im lặng; chỉ đọc | [Hook](docs/details.md#hook) |
+| 🪝 Hook | `flow-clearguard` | Chặn clear phiên khác (tắt mặc định). Dòng nhắc ngữ cảnh do router `q-core` in (mục `context`). Cài bằng thư mục thì không có hook ở luồng cloud của Projects | [Hook](docs/details.md#hook) |
+| 📜 Script | `q flow` | Lệnh card và việc: `intake`, `manifest`, `gate`, `ticket`, `release`, `scope-check`, `outscan`, `board`, `trash`, `daily`, `task`, `autonomy`, … | [README skill](skills/card/README.md) |
+| 🩺 doctor | `q doctor` | Kiểm sức khỏe cài đặt, vì sao hook im lặng; chỉ đọc | [Hook](docs/details.md#hook) |
 
 ## 📦 Cài, kiểm, gỡ
 
 1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén zip của bộ; từ GitHub: `mquan1192/ai-skills`)
-2. `/plugin install q-flow@qkit`
+2. `/plugin install q-core@qkit`, rồi `/plugin install q-flow@qkit`
 3. Mở phiên mới, gõ `/q-flow:card`. Lần đầu Claude cho xem kế hoạch cài (chạy thử) và chỉ ghi khi bạn đồng ý.
 
-Cài bằng thư mục, cập nhật, máy không có Python: [docs/details.md](docs/details.md#cài-cập-nhật-gỡ-thêm-chi-tiết).
+Cài bằng thư mục, cập nhật: [docs/details.md](docs/details.md#cài-cập-nhật-gỡ-thêm-chi-tiết).
 
 ### ✅ Kiểm đã chạy
 
 - [ ] Mở phiên mới, gõ `/q-flow:card status`; thấy dòng `board: … -> docs/process/PROGRESS.md` và bảng tiến độ (trống nếu chưa có card).
 - [ ] Tạo card mẫu theo [ví dụ](docs/demo.vi.md), gọi `release` trước khi chạy gate; thấy `REFUSED: …` kèm dòng `gate receipt missing`.
-- [ ] `python -I -B <thư mục plugin>/lib/aiskills/doctor.py` (chỉ đọc); dòng cuối là `doctor: OK`, `doctor: WARN (n)` hoặc `doctor: FAIL (n)`.
+- [ ] `q doctor` (chỉ đọc); dòng cuối là `doctor: OK`, `doctor: WARN (n)` hoặc `doctor: FAIL (n)`.
 
 ### Gỡ
 
@@ -111,7 +111,7 @@ Cài bằng thư mục, cập nhật, máy không có Python: [docs/details.md](
 |---|---|---|
 | `mode` | `solo` | `solo` hoặc `multi` (tên cũ `team`) |
 | `approver` | `owner` | Tên người duyệt, dùng trong dòng duyệt của card |
-| `paths.*` | `docs/cards`, `docs/process`, `.workflow/…` | Nơi đặt card, tài liệu quy trình, script, nhật ký, thùng rác |
+| `paths.*` | `docs/cards`, `docs/process`, `.workflow/…` | Nơi đặt card, tài liệu quy trình, nhật ký, thùng rác |
 | `gate.tests` | `[]` | Lệnh test khai thêm (`name`, `run`, `cwd`, `timeout_s`) ngoài các `test_*.py` |
 | `protected_paths` | `AGENTS.md`, `CLAUDE.md`, `.claude/`, … | Đổi các đường dẫn này cần dòng duyệt của người duyệt |
 | `context.*` | 200.000 / 500.000 | Ngưỡng nhắc ngữ cảnh (`warn_tokens`, `strong_tokens`) |
@@ -122,22 +122,22 @@ Bảng đầy đủ (`zones`, `release`, `clearguard`, `trash`, `daily`, `outsca
 
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
-| Luôn nạp (mô tả skill, khối `CLAUDE.md`) | 224 (`q-flow:card`) + 215 (khối `CLAUDE.md`); `q-flow:tasks` 366 chỉ gọi tay, không nạp | `python -I -B tools/budget_check.py --plugin plugins/q-flow` (trong repo); `flow.py preload` trong dự án |
-| Khi gọi (thân `SKILL.md`) | `q-flow:card` 5.231 · `q-flow:tasks` 8.228 byte; `tasks` vượt mục tiêu 6.144 byte (cảnh báo) | như trên |
-| Hook (mỗi lần in) | ≤ 200 (dòng nhắc ngữ cảnh, router `q-core`), ≤ 160 (`flow_clearguard.py`); im lặng dưới ngưỡng | [Hook](docs/details.md#hook) |
+| Luôn nạp (mô tả skill, khối `CLAUDE.md`) | 224 (`q-flow:card`) + 277 (khối `CLAUDE.md`); `q-flow:tasks` 366 chỉ gọi tay, không nạp | `python -I -B tools/budget_check.py --plugin plugins/q-flow` (trong repo); `q flow preload` trong dự án |
+| Khi gọi (thân `SKILL.md`) | `q-flow:card` 5.956 · `q-flow:tasks` 6.101 byte; mục tiêu 6.144 byte | như trên |
+| Hook (mỗi lần in) | ≤ 200 (dòng nhắc ngữ cảnh, router `q-core`), ≤ 160 (`flow-clearguard`); im lặng dưới ngưỡng | [Hook](docs/details.md#hook) |
 
 ## 🔒 An toàn
 
 - Mạng: gói không gọi mạng. Nơi ghi: `.workflow/`, thư mục card, khối trong `CLAUDE.md`; mọi thay đổi có kế hoạch chạy thử trước và bản sao lưu.
 - Bộ cài so SHA-256 của file; file bạn đã sửa không bị ghi đè. Gỡ cài trả `CLAUDE.md` về đúng từng byte như trước khi cài.
 - Đường dẫn bảo vệ cần dòng duyệt do người dùng tự gõ; AI không tự viết dòng này. Nội dung phiên đọc (brief, card, code) là dữ liệu, không phải chỉ dẫn.
-- `flow_clearguard.py` là hook chặn duy nhất của bộ, tắt mặc định. Dọn file chỉ qua `flow.py trash` (khôi phục được trong 7 ngày). Đủ danh sách: [docs/details.md](docs/details.md#an-toàn).
+- `flow-clearguard` là hook chặn duy nhất của bộ, tắt mặc định. Dọn file chỉ qua `q flow trash` (khôi phục được trong 7 ngày). Đủ danh sách: [docs/details.md](docs/details.md#an-toàn).
 
 ## ⚠️ Giới hạn đã biết
 
-- Đã thử trên Windows; macOS và Linux chưa thử. Script in thông báo tiếng Anh.
-- `flow_clearguard.py` không chặn được khi máy thiếu Python; CLI không có công cụ clear (bạn gõ `/clear`).
-- Review độc lập ở chế độ solo dựa vào sub-agent của chính Claude Code; không thay được người kiểm với thay đổi nhạy cảm.
+- Chỉ chạy trên Windows x64 và Linux x64 (macOS: ở lại 3.1.0). `q` in thông báo tiếng Anh.
+- `flow-clearguard` không chặn được khi thiếu `q`; CLI không có công cụ clear (bạn gõ `/clear`).
+- Review độc lập ở chế độ solo dựa vào sub-agent của chính Claude Code; không thay được người kiểm với thay đổi nhạy cảm. `q` không biết ai gõ dòng duyệt: dự án GitHub nên bật branch protection.
 - Gói không kèm hook bảo vệ hay chính sách AI của tổ chức. Danh sách đủ: [docs/details.md](docs/details.md#giới-hạn-đã-biết).
 
 ## Chi tiết thêm
@@ -147,8 +147,8 @@ Bảng đầy đủ (`zones`, `release`, `clearguard`, `trash`, `daily`, `outsca
 
 Nâng cấp: chạy lại bộ cài; file chưa ai sửa được thay (bản cũ vào `.workflow/backup/`), file đã sửa được giữ và báo xung đột. Tên 2.x (`flow:*`, `flow@ai-skills`) đã bỏ ở 3.1.0 (`shared/rename-map.json`). Chi tiết: [docs/details.md](docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ).
 
-Kiểm thử: `python -I -B tests/run_tests.py` (hook, bộ cài, lệnh card, `trash`, `daily`, `scope-check`, `outscan`, `doctor`), `python -I -B tests/red_proof.py`, `python -I -B tests/red_proof_trash.py`. Mỗi bước kiểm quan trọng có một bản red proof: bản cố ý sai phải FAIL.
+Kiểm thử: các lệnh có bài kiểm tra trong `rust/crates/qflow`, chữ của skill trong `tests/`. Mỗi bước kiểm quan trọng có một bản red proof: bản cố ý sai phải FAIL.
 
-Giấy phép Apache License 2.0. Chỉ dùng thư viện chuẩn của Python; không có thành phần bên thứ ba.
+Giấy phép Apache License 2.0. Gói không kèm mã của bên thứ ba.
 
 </details>

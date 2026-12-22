@@ -1,4 +1,4 @@
-beta: no check command yet
+beta: no command checks the points of this file; a reader does.
 
 # Low-level speed: memory, allocation, branches, threads
 

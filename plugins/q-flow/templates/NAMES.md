@@ -46,10 +46,10 @@ Bảng tra duy nhất cho mã, nhãn và giá trị trạng thái. Script **ghi 
 | | `FIX-VERIFIED` | `FIXES_VERIFIED` |
 | Biên nhận | `OUTDATED` | `STALE` |
 | | `PARTIAL` | không đổi |
-| Vai trò (`-As`) | `LEAD`, `DOCS`, `BUILD`, `REVIEW`, `OPS` (chế độ team); `SOLO` (chế độ solo) | không đổi |
+| Nhãn bước (`--as`) | `LEAD`, `DOCS`, `BUILD`, `REVIEW`, `OPS` (chế độ multi); `SOLO` (chế độ solo) | không đổi |
 | Người review ở chế độ solo (`--agent`) | `subagent:<mô hình>` | (mới) |
 
-Các dòng mẫu mà lệnh phát hành (`release --if-safe`) kiểm tra giữ nguyên dạng: `- <approver> <dd/MM HH:mm>: "<câu đã gõ>" -> approves <đường dẫn>` và `… -> waives review` (`<approver>` = khóa `approver` của cấu hình; tệp cấu hình cũ: `approval_name`).
+Các dòng mẫu mà lệnh phát hành (`release --if-safe`) kiểm tra giữ nguyên dạng: `- <approver> <dd/MM HH:mm>: "<câu nêu digest <12 ký tự đầu>>" -> approves <đường dẫn>` và `… -> waives review` (`<approver>` = khóa `approver` của cấu hình; tệp cấu hình cũ: `approval_name`).
 
 ## 3. Nhãn, mức, nguồn
 

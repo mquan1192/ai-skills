@@ -17,7 +17,7 @@ Version 4.0.0 · Apache License 2.0 · One of the plugins of Q Kit; it needs no 
 
 | Skill | Try | You get |
 |---|---|---|
-| ✏️ `edit` (was `check`) | `/q-write:edit audit report.md` | A list of faults with rule names, no edit |
+| ✏️ `edit` (was `check`) | `/q-write:edit audit report.md` | A list of faults with rule names, no edit. Spelling and grammar only: `proofread` |
 | 🌐 `translate` | `/q-write:translate file guide.docx --to ja` | A translated file with tables, code, links kept |
 | ✉️ `mail` | `/q-write:mail reply` + notes | A mail with subject, conclusion and ask first |
 | 📊 `report` | `/q-write:report status` | Section frame and wording, conclusion first |
@@ -25,7 +25,7 @@ Version 4.0.0 · Apache License 2.0 · One of the plugins of Q Kit; it needs no 
 | 📝 `digest` | `/q-write:digest minutes transcript.txt` | Summary, version comparison, minutes; sources only |
 | 📖 `glossary` | `/q-write:glossary lint terms.md` | A checked term list, or a translation checked against it |
 
-Boundaries: `edit` polishes an existing text; `translate` translates; `mail` writes messages to people; `report` writes the wording of a report (page layout is `q-design:print`); `digest` summarizes from sources; `present` builds the storyline of a talk (the slide file is `q-design:deck`).
+Boundaries: `edit` polishes an existing text; `translate` translates; `mail` writes messages to people; `report` writes the wording of reports, approval requests and incident reports (page layout is `q-design:print`); `digest` summarizes from sources and writes all meeting minutes; `present` builds the storyline of a talk (the slide file is `q-design:deck`).
 
 ## ⌨️ What you type, what you get
 
@@ -111,8 +111,8 @@ Full table: [docs/details.en.md](docs/details.en.md).
 
 | Layer | Characters | How to re-measure |
 |---|---|---|
-| Always loaded (skill descriptions) | 1,671 (`edit` 230, `digest` 217, `glossary` 244, `mail` 247, `present` 244, `report` 246, `translate` 243); `CLAUDE.md` block if added: 231 | `python -I -B tools/budget_check.py --plugin plugins/q-write` |
-| When called (`SKILL.md` body) | `edit` 11,833 bytes; `report` 5,313; `translate` 6,432; each other skill ≤ 5,320; plus the size of the references read | same |
+| Always loaded (skill descriptions) | 1,671 (`edit` 230, `digest` 217, `glossary` 244, `mail` 247, `present` 244, `report` 246, `translate` 243); `CLAUDE.md` block if added: 284 | `python -I -B tools/budget_check.py --plugin plugins/q-write` |
+| When called (`SKILL.md` body) | `edit` 14,446 bytes; `translate` 6,802; `report` 6,066; each other skill ≤ 5,658; plus the size of the references read | same |
 | Hook | The plugin only registers; the reminder line comes from the `q-core` router | `tools/tests/test_auto.py` |
 
 ## 🔒 Safety
@@ -125,7 +125,7 @@ Full table: [docs/details.en.md](docs/details.en.md).
 ## ⚠️ Known limits
 
 - `edit` and `translate` exceed the `SKILL.md` size target (6,144 bytes): `budget_check.py` gives a warning, not an error.
-- `fact_check.py` compares only numbers, dates, times and IDs (not meaning; numbers written as words are not read); `pptx_check.py` cannot catch text overflowing a frame.
+- `fact_check.py` compares only numbers, dates, times and IDs (not meaning; numbers written as words, `1億2000万`, `10 giờ` and 令和8年 are not read); `pptx_check.py` cannot catch text overflowing a frame.
 - The thresholds of `mail_lint.py` (subject length, chat over 15 lines) are estimates, not measured on real mail.
 - Full list: [docs/details.en.md](docs/details.en.md).
 

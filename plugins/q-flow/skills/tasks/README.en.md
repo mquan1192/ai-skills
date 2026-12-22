@@ -1,12 +1,14 @@
 [Tiếng Việt](README.md) · English
 
-# flow-tasks: several AI sessions, no roles
+# q-flow:tasks: several AI sessions, no roles
 
-Package `q-flow` · version 4.0.0 · called only when the user types it (`disable-model-invocation: true`) · used when the config has `mode: multi`
+Plugin `q-flow` · version 4.0.0 · runs only when the user types it (`disable-model-invocation: true`) · used when the config has `mode: multi`
+
+Four things are q-flow's own: a frozen version identified by its hash, a release gate that refuses when a proof is missing, a recorded approval line, and no need for git. The rest can overlap with features built into Claude Code: see the table in section 2 before you choose.
 
 ## 1. What the skill does, when to use it
 
-`flow-tasks` replaces the `team` and `lead` skills of 3.x. There are no roles: any session can create, claim, do, stop or take over a task. Each task is a folder `.workflow/tasks/<ID>/`; each file in it has exactly one writer, and the `flow.py task` script enforces this: a refused command writes nothing. Project values (approver, thresholds, folders) come from `.workflow/workflow.config.json`. Project rules come before the skill.
+This skill replaces the `team` and `lead` skills of 3.x. There are no roles: any session can create, claim, do, stop or take over a task. Each task is a folder `.workflow/tasks/<ID>/`; each file in it has exactly one writer, and the `q flow task` command keeps this rule: a refused command writes nothing. Project values (approver, thresholds, folders) come from `.workflow/workflow.config.json`. Project rules come before the skill.
 
 **Use it when** the config has `mode: multi` (the old value `team` is read as `multi`) and several sessions work on one project. Examples (from `evals/tasks.triggers.json`; the skill is manual only, so these queries check that the model does **not** call it by itself):
 
@@ -23,12 +25,29 @@ Package `q-flow` · version 4.0.0 · called only when the user types it (`disabl
 
 Argument hint: `[new | claim | done | status | decide | api]`.
 
-## 2. How it works
+## 2. Built-in Claude Code features or q-flow
+
+Compared with the Claude Code documentation on 22 December 2026. These features change fast, so check the [documentation](https://code.claude.com/docs/en/) again if you read this table much later.
+
+| Part of q-flow | Built-in feature | How they relate |
+|---|---|---|
+| Task list, claim with a lock | Agent teams (experimental, off by default; the task list is stored on the machine, in `~/.claude/tasks/`) | Overlap when the sessions share one machine. q-flow adds: task files inside the project, write sets, a decision table |
+| Sharing work among cloud sessions | Projects (public beta; a coordinator hands out the work, one branch per cloud thread) | Overlap. Let the platform share out the work; q-flow only keeps write sets and receipts |
+| Work inside one session | Subagents; the Task tools (by default only on Opus 4.7, Sonnet 4.6, Haiku 4.5 and earlier); `/tasks` | A different purpose. `/tasks` lists the background work of the open session; it is not `/q-flow:tasks` |
+| Review | `/code-review` (looks for bugs in the change; in a terminal it runs as a background subagent) | They complement each other. `/code-review` is not tied to the frozen digest |
+| Shipping | `/ship` (opens a pull request, reviews, watches it), Claude Approvals (checks who still has to approve a GitHub pull request) | They complement each other. A card stops before the push |
+| Going back | `/rewind` | No replacement: a file that only Bash commands changed is not restored, and snapshots are kept for about 30 days. A card uses git or the copy taken at the baseline |
+| Permission prompts | Permission modes, auto mode | They can overlap. `autonomy` is an agreement in the skill; the permission mode is what really blocks an action |
+| Freeze by hash, release gate, recorded approval line, no git | No equivalent feature found in the documentation | q-flow's own value |
+
+In a GitHub project, turn on branch protection to make the approval certain: `q` cannot know who typed the approval line in a card.
+
+## 3. How it works
 
 ```text
 task new ──> OPEN ──claim──> CLAIMED ──done──> DONE ──decide──> accept / reject each CHOICE-n
                ^                │   │
-               │             release stop / cancel (STOP.json)
+               │                │   └─ stop: note, release ──> OPEN    cancel: note, release ──> CANCELLED
                │                │
             takeover <── EXPIRED (lease ran out)
 ```
@@ -43,24 +62,20 @@ task new ──> OPEN ──claim──> CLAIMED ──done──> DONE ──de
 
 A worker's steps: `task list --open` → read the brief and inputs → `task claim` (keep the `TOKEN`) → work inside the `write_set`, `task note` after each step → check by `check_level` → `task done` → send `[DONE]` (at most 2 lines) with the message tool.
 
-## 3. Technology
-
-- Standard-library Python scripts: `.workflow/scripts/flow.py task …`, `flow.py autonomy …`, `scripts/agents/ma_run.py`.
-- Atomic lock with an exclusively created file (`O_CREAT | O_EXCL`); writes go through a temporary file and `os.replace`.
-- Model table `tiers.table` (`fable`, `opus`, `sonnet`, `haiku`), no network call.
-
 ## 4. Notable points
 
-- **Atomic claim**: two sessions running `claim` at once: exactly one wins; a `write_set` that overlaps a held task is refused (path prefixes, no wildcards).
+- **Atomic claim**: two sessions running `claim` at once: exactly one wins; a `write_set` that overlaps a held task is refused (path prefixes, no wildcards). The lock works only between sessions that share one `.workflow/` folder.
+- **Cloud sessions and worktrees**: each session has its own copy of `.workflow/`, so the coordinating session gives each one a task ID in advance. With local worktrees, run the task commands with `--root <main checkout>`.
 - **Lease and token**: after `tasks.lease_minutes` (120) the task is `EXPIRED`; only `takeover` can take it, and it must state what was looked at (`--checked`). The old token is refused, so a late writer cannot overwrite the new result.
-- **Stop orders**: no hook; the holder sees the order at its next `renew`, `note` or `done` (exit 4), so the skill asks for `renew` at every stop point.
-- **Autonomy**: `autonomy.level` `standard` (default) or `cautious`; four cases always ask: cannot be undone, sensitive data, effect outside the work area, broken plan. A pull request is merged alone only when `flow.py autonomy merge` says `GO`.
+- **Stop and cancel**: no hook; the holder sees the order at its next `renew`, `note` or `done` (exit 4). In both cases: stop writing files, record the partial result with `note`, then `release`. After `cancel` nobody can claim the task again, and the write set stays held until the `release` or the end of the lease.
+- **Receipts**: `task done --check` compares the hash of each submitted file with the list in the receipt. A receipt without that list, or made before the last edit, is refused.
+- **Autonomy**: `autonomy.level` `standard` (default) or `cautious`; four cases always ask: cannot be undone, sensitive data, effect outside the work area, broken plan. A pull request is merged alone only when `q flow autonomy merge` says `GO`.
 - **Context**: `context.warn_tokens` (200,000) is the one mark; `claim` refuses above it without `--reason`.
-- **Paid API**: `ma_run.py plan` → `estimate` → the approver agrees → `run --approved-usd`; 4.0.0 has made no real run.
+- **Paid API**: `q flow ma-run plan` → `estimate` → the approver agrees → `run --approved-usd`; 4.0.0 has made no real run.
 
 ## 5. Install
 
-Install the `q-flow` package, then set `mode: multi` in `.workflow/workflow.config.json` (the installer turns an old `team` into `multi`). The `task` command is part of `.workflow/scripts/flow.py`; no role folders or INBOX are needed. The tasks folder (`tasks.dir`) is created by the first `task new`.
+Install the `q-core` plugin (it carries the `q` program) and `q-flow`, then set `mode: multi` in `.workflow/workflow.config.json` (the installer turns an old `team` into `multi`). No role folders or INBOX are needed. The tasks folder (`tasks.dir`) is created by the first `task new`. On a machine without `q` the skill can only read the state of the tasks, not claim or finish one.
 
 ## 6. Configuration, limits, troubleshooting, tests
 
@@ -72,7 +87,8 @@ Install the `q-flow` package, then set `mode: multi` in `.workflow/workflow.conf
 | `context.warn_tokens` | 200000 | Clear / compact mark |
 | `autonomy.level` | `standard` | Autonomy level |
 | `report.max_waiting_items` | 3 | Items waiting for the approver at once |
+| `limits.start_file_kb` | 10 | Above this size of `STATUS.md`, `task status --write` prints one warning line; clean up with `task archive` |
 
-- **Limits**: claiming through pushed branches (cloud, one branch per session) is not tested against a real remote; the API part has made no real run.
+- **Limits**: claiming by pushing a branch was tested with local clones, not yet from cloud sessions against real GitHub; the API part has made no real run.
 - **Troubleshooting**: exit code 1: read the printed line, it names the missing field or the reason; a lock left over 60 seconds is removed.
-- **Tests**: `python -I -B tests/test_tasks.py`, `tests/test_decisions.py`, `tests/test_skills.py` in the package folder.
+- **Tests**: the tests of the `task` commands are in the `qflow` crate of the repository; `tests/test_skills.py` checks the wording of the skill.

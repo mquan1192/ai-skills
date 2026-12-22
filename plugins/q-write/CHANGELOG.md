@@ -4,8 +4,19 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ## [4.0.0] - 2026-12-18
 
+### Added
+- `q-write:edit`: four reference files on writing a piece people read to the end, `craft-general.md`, `craft-vi.md`, `craft-en.md` and `craft-ja.md` (choosing facts, telling a story, endings, rhythm). Rewrite and Voice read them for a post, newsletter piece, notice, proposal opening or customer message; Polish reads only the sentence sections of the file of its language. The skill now has 32 reference files.
+- `q-write:edit`: mode `proofread` (校正, soát lỗi) corrects errors only and lists every correction. A change list also follows the edit of a file or of another person's text.
+- `q-write:report`: five types for project documents, `incident`, `qa`, `change`, `handover` and `estimate`, in `references/frames-project.md`. `report_lint.py` has no type of its own for them: run it with `--type report`.
+- `q-write:translate`: `references/translation-review.md` for the mode `review`: order of the check, error types, three severities (Critical, Major, Minor) and a verdict in the first line.
+- `evals/edit-polish-vi/`, `edit-polish-en/`, `edit-polish-ja/`: three output cases for Polish (numbers kept, meaning kept, skill called). Not run yet.
+
 ### Changed
-- Bundle version 4.0.0. Skills unchanged.
+- Bundle version 4.0.0.
+- All meeting minutes now belong to `q-write:digest`, also those written from the author's own notes; `q-write:report` no longer has the type `minutes`. `references/minutes.md` of `digest` has rules for reading a transcript and one frame in Vietnamese, Japanese and English. `report_lint.py --type minutes` still checks a finished file.
+- `q-write:translate`, number gate: done means `fact_check.py` exits 0, or each remaining line is explained as an equal value in a form the script does not read (1億2000万, 兆, `10 giờ`, 令和8年). A correct translation is not changed to satisfy the script. `edit` and `digest` follow the same rule.
+- Rules checked against their sources: the keigo table of `q-write:mail` against 敬語の指針 (2007); the capitals of body names in `q-write:report` and the closing line and signatures of formal Vietnamese minutes in `q-write:digest` against Decree 30/2020/NĐ-CP.
+- `q-write:mail`: `check` also returns a corrected message when the user asks to fix the draft; a table gives the register for each relation; a time read in both Japan and Vietnam names its time zone.
 - The `q-core` router now reads `.writing-style/style.config.json` (K-9) and reminds once per write (K-7).
 - `hooks/hooks.json`: the `SessionStart` command `--register` is gone; the `q-core` router reads the enabled plugins itself.
 - Shared copies (`lib/aiskills/`): router reads the enabled plugins itself (no `--register` at session start), reminders 6 and 7 come once per write or edit (K-7), the project's `.writing-style/style.config.json` is read (K-9), 9 new doctor groups.

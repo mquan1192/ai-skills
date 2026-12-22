@@ -116,7 +116,8 @@
       {"skill": "q-lang:csharp", "name": "C#", "ext": [".cs"]},
       {"skill": "q-lang:php", "name": "PHP", "ext": [".php"]},
       {"skill": "q-lang:kotlin", "name": "Kotlin", "ext": [".kt"]},
-      {"skill": "q-lang:swift", "name": "Swift", "ext": [".swift"]}
+      {"skill": "q-lang:swift", "name": "Swift", "ext": [".swift"]},
+      {"skill": "q-lang:zig", "name": "Zig", "ext": [".zig"]}
     ],
     "stack": [
       {"skill": "q-stack:mobile", "manifest": ["pubspec.yaml"], "content": [
