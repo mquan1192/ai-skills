@@ -1,6 +1,6 @@
 {
  "type": "flow",
- "title": "diagram.py vẽ một hình",
+ "title": "q design diagram vẽ một hình",
  "direction": "TB",
  "lang": "vi",
  "nodes": [
@@ -109,5 +109,5 @@
    "to": "ok"
   }
  ],
- "note": "Nguồn: skills/diagram/scripts/diagram.py, references/spec.md. Không có --out: chỉ kiểm."
+ "note": "Nguồn: skills/diagram/references/spec.md. Không có --out: chỉ kiểm."
 }

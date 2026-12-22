@@ -192,12 +192,26 @@ class PathB(unittest.TestCase):
         self.assertIn("shimmer={false}", sample)
 
 
-    def test_path_b_is_marked_experimental(self):
-        mark = "xperimental, not compiled or run"
-        for parts in (("skills", "liquid-glass", "SKILL.md"), ("README.en.md",), ("docs", "limitations.md"), ("CHANGELOG.md",)):
-            self.assertIn(mark, read(PLUGIN, *parts), parts[-1])
-        self.assertIn("thử nghiệm, chưa biên dịch / chạy thử", read(PLUGIN, "README.md"))
-        self.assertIn("Path A is the default", read(SKILL, "references", "react.md"))
+    def test_path_b_states_what_was_tested(self):
+        skill, react = read(SKILL, "SKILL.md"), read(SKILL, "references", "react.md")
+        for text in (skill, react):
+            self.assertNotIn("xperimental", text)
+            self.assertIn("headless Chromium", text)                              # the limit of the trial
+            self.assertIn("erasableSyntaxOnly", text)                             # the step one component needs
+        self.assertIn("(real devices, Safari, Firefox, performance)", skill)
+        tested = react[react.index("## 6. Tested"):]
+        for version in ("react-dom 19.3.1", "TypeScript 7.1.2", "Vite 8.4.5", "@tailwindcss/vite 4.3.5"):
+            self.assertIn(version, tested)
+        self.assertIn("Not tested: Safari, Firefox, real devices", tested)
+        self.assertIn("Path A is the default", react)
+
+    def test_docs_agree_on_what_was_tested(self):
+        # user-facing pages: the old mark is gone, the limit stays
+        for parts in (("README.md",), ("README.en.md",), ("docs", "limitations.md")):
+            text = read(PLUGIN, *parts)
+            self.assertNotRegex(text, r"not compiled or run|chưa biên dịch / chạy thử", parts[-1])
+            line = [row for row in text.splitlines() if "React" in row and "Safari" in row]
+            self.assertTrue(line, "%s: no line that names the browsers not tried" % parts[-1])
 
 
 class Licence(unittest.TestCase):

@@ -40,12 +40,13 @@ The theme choice of one demo produced a WAAPI clip-path circular reveal of 450 m
 
 ## 5. Idea sources
 
-Ideas only, no text copied: the sources were consulted through search-result summaries on 2026-11-11 or from prior knowledge, and rewritten in this skill's own words. Before copying any passage verbatim, read the source's LICENSE or NOTICE file and add the attribution to `THIRD-PARTY-NOTICES.md`.
+Ideas only, no text copied. Unless a row says otherwise, the sources were consulted through search-result summaries on 2026-11-11 or from prior knowledge and rewritten in this skill's own words. Before copying any passage verbatim, read the source's LICENSE or NOTICE file and add the attribution to `THIRD-PARTY-NOTICES.md`.
 
 | Source | Licence (as reported) | Idea used | Where |
 |---|---|---|---|
 | UI-UX-Pro-Max (github.com/nextlevelbuilder/ui-ux-pro-max-skill) | MIT | prioritized rule groups; style / palette / font-pair catalogue; master + per-page design file; chart choice by task | design-rules.md, style-directions.md, DESIGN-CONTRACT.template.md, patterns/charts.md |
-| Impeccable (github.com/pbakaus/impeccable) | Apache 2.0 | list of "generated-UI" anti-patterns; polish / harden passes; UX-writing reference; heuristic critique; automated CSS / HTML detector | anti-patterns.md, quality-gates.md, ux-writing.md, ui-audit-workflow.md, scripts/ui_lint.py |
+| Impeccable (github.com/pbakaus/impeccable) | Apache 2.0 | list of "generated-UI" anti-patterns; polish / harden passes; UX-writing reference; heuristic critique; automated CSS / HTML detector | anti-patterns.md, quality-gates.md, ux-writing.md, ui-audit-workflow.md, `q design ui-lint` |
+| frontend-design (github.com/anthropics/claude-plugins-official); taste-skill (github.com/Leonxlnx/taste-skill) | Apache 2.0; MIT (LICENSE files read 2026-12-22) | plan and self-critique before code; looks that generated pages share | design-philosophy.md, style-directions.md |
 | Refactoring UI; Apple HIG; Material 3; Carbon; NN/g; Vercel Web Interface Guidelines; WCAG 2.2; web.dev; MDN; Emil Kowalski; Josh W. Comeau | public guidance | individual rules, each cited by ID | design-rules.md, glass.md, performance.md, screens-devices.md |
 | Device sizes (YesViz, StatCounter, Samsung Developers forum) | public pages | viewport sizes, desktop share, Samsung Internet forced dark mode | screens-devices.md |
 | Fonts (Urbanist, Plus Jakarta Sans, Geist, Manrope and others) | SIL OFL 1.1 as known, not re-verified | font-pair suggestions; no font files packaged | style-directions.md |

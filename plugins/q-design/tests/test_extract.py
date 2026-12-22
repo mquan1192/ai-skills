@@ -318,6 +318,40 @@ class TriggerTests(unittest.TestCase):
         self.assertEqual(trigger_data()["invocation"], "manual" if data["disable-model-invocation"] == "true" else "model")
 
 
+class TokenFormatTests(unittest.TestCase):
+    def test_example_has_the_2025_10_shape(self):
+        text = read(os.path.join(REFS, "tokens-format.md"))
+        sample = json.loads(re.search(r"```json\n(.*?)```", text, re.S).group(1))
+        seen = {}
+
+        def walk(node):
+            if "$value" in node:
+                seen[node["$type"]] = node["$value"]
+            else:
+                for key, child in node.items():
+                    if not key.startswith("$"):
+                        walk(child)
+
+        def colour(value):
+            self.assertEqual(value["colorSpace"], "srgb")
+            self.assertEqual(len(value["components"]), 3)
+            self.assertTrue(all(0 <= part <= 1 for part in value["components"]))
+            self.assertRegex(value["hex"], r"^#[0-9a-f]{6}$")
+
+        def dimension(value):
+            self.assertEqual(set(value), {"value", "unit"})
+            self.assertIn(value["unit"], ("px", "rem"))
+
+        walk(sample)
+        self.assertEqual(set(seen), {"color", "fontFamily", "dimension", "shadow"})
+        colour(seen["color"])
+        dimension(seen["dimension"])
+        self.assertIsInstance(seen["fontFamily"], list)
+        colour(seen["shadow"]["color"])
+        for part in ("offsetX", "offsetY", "blur", "spread"):
+            dimension(seen["shadow"][part])
+
+
 class ColorMathTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -337,9 +371,27 @@ class ColorMathTests(unittest.TestCase):
                               timeout=30)
         return proc.returncode, proc.stdout.strip()
 
-    def test_contrast_black_white(self):
-        self.assertEqual(self.run_script("contrast", "#000000", "#ffffff"), (0, "21.00"))
-        self.assertEqual(self.run_script("contrast", "#ffffff", "#ffffff"), (0, "1.00"))
+    def test_contrast_is_left_to_the_gate(self):
+        # one place computes contrast: the q command; the script has no second formula that could differ
+        self.assertEqual(self.run_script("contrast", "#000000", "#ffffff")[0], 2)
+        text = read(os.path.join(REFS, "color-math.md"))
+        self.assertIn("q design contrast-gate contrast.json", text)
+        self.assertIn("q design contrast-gate", read(os.path.join(SKILL, "SKILL.md")))
+        sample = json.loads(re.search(r"```json\n(.*?)```", text, re.S).group(1))
+        for mode in sample["modes"].values():
+            for colour in mode.values():
+                self.assertRegex(colour, r"^#[0-9a-f]{6}$")
+            for check in sample["checks"]:
+                self.assertLessEqual({check["foreground"], check["background"]}, set(mode))
+                self.assertEqual(check["minimum"], 4.5)
+
+    def test_grey_has_no_chroma(self):
+        # a wrong OKLab weight gives a neutral colour a tint
+        code, out = self.run_script("oklch", "#808080")
+        self.assertEqual(code, 0)
+        light, chroma, _ = (float(v) for v in out.split())
+        self.assertAlmostEqual(light, 0.5999, places=3)
+        self.assertLess(chroma, 0.0005)
 
     def test_oklch_of_red(self):
         code, out = self.run_script("oklch", "#ff0000")
@@ -359,7 +411,7 @@ class ColorMathTests(unittest.TestCase):
         self.assertAlmostEqual(float(back.split()[2]), 150, delta=3)
 
     def test_bad_input_exits_2(self):
-        self.assertEqual(self.run_script("contrast", "#zz", "#fff")[0], 2)
+        self.assertEqual(self.run_script("oklch", "#zz")[0], 2)
         self.assertEqual(self.run_script("nothing")[0], 2)
 
 

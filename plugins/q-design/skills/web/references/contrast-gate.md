@@ -1,6 +1,6 @@
 # A parameterized contrast gate
 
-Use the target's existing contrast tooling first. For simple role pairs, [scripts/contrast_gate.py](../scripts/contrast_gate.py) provides a dependency-free Python implementation using sRGB relative luminance. It accepts #RRGGBB role values, explicit thresholds, and optional alpha composites. It is not a full CSS renderer, DTCG implementation, accessibility auditor or publisher.
+Use the target's existing contrast tooling first. For simple role pairs, `q design contrast-gate` computes the ratio from sRGB relative luminance. It accepts #RRGGBB role values, explicit thresholds, and optional alpha composites. It is not a full CSS renderer, DTCG implementation, accessibility auditor or publisher.
 
 ## Input contract
 
@@ -15,7 +15,7 @@ Example schema fragments (choose values from the target system rather than this 
 
 This fragment is intentionally a schema illustration, not an installable palette or a claim of project approval. Supply the modes and name when running the gate. Example adoption data lives only in the optional SampleApp snapshot fixture.
 
-Run `python "<skill dir>/scripts/contrast_gate.py" input.json --output receipt.json` (`<skill dir>`: the skill's "Base directory"). Exit 0 means all specified modeled checks passed, 1 means failed pairs, and 2 means incomplete/schema/input error. Receipt includes input SHA256, scope, mode, computed ratios, thresholds and missing roles. Prefer the project's own equivalent tool; Python is optional for the design workflow.
+Run `q design contrast-gate input.json` to read the result on screen; add `--output receipt.json` to keep it. Exit 0 means all specified modeled checks passed, 1 means failed pairs, and 2 means incomplete/schema/input error. Receipt includes input SHA256, scope, mode, computed ratios, thresholds and missing roles. Prefer the project's own equivalent tool.
 
 ## Choose the right checks
 
@@ -29,4 +29,4 @@ Normative context: [WCAG contrast minimum](https://www.w3.org/WAI/WCAG22/Underst
 
 ## Colour as background + text pairs
 
-Declare every colour as a pair: the text (or icon, border) role together with the background role it sits on, one `checks` entry per pair and per state or mode. Measure each pair on its own; one passing pair says nothing about another. A body-text pair under 4.5:1 is reported even when the brand specification asks for it, with the pair named. The gate already does this: each check measures its own foreground/background roles, `requiredRoles` marks mandatory ones, and a missing role stays INCOMPLETE. No script change was needed (idea: shadcn/ui, MIT). Pair the gate with the [edge-case matrix](components.md) so disabled, error and empty states have a pair too.
+Declare every colour as a pair: the text (or icon, border) role together with the background role it sits on, one `checks` entry per pair and per state or mode. Measure each pair on its own; one passing pair says nothing about another. A body-text pair under 4.5:1 is reported even when the brand specification asks for it, with the pair named. The gate already does this: each check measures its own foreground/background roles, `requiredRoles` marks mandatory ones, and a missing role stays INCOMPLETE. (Idea: shadcn/ui, MIT.) Pair the gate with the [edge-case matrix](components.md) so disabled, error and empty states have a pair too.

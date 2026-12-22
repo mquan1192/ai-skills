@@ -42,7 +42,7 @@ Each main part carries a fixed `data-part` name; the required ones appear in thi
 | Technical | `summary` · `purpose` · `method` · `results` · `conclusion` |
 | Data | `summary` · `key-figures` · `definitions` (one `figures` part per figure group between them) |
 
-The visible metadata line (`class="meta"`) repeats date and version for the reader. `report_check.py` checks the block and the order (H13).
+The visible metadata line (`class="meta"`) repeats date and version for the reader. `q design report-check` checks the block and the order (H13).
 
 ## Closed class set
 

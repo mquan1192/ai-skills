@@ -15,29 +15,38 @@
   --color-positive: #146443; --color-warning: #785008; --color-danger: #b02c3e;
   --size-body: 10.5pt; --size-small: 9pt; --size-caption: 9pt; --size-h1: 18pt; --size-h2: 14pt; --size-h3: 12pt;
   --font-latin: "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
-  --font-ja: "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+  --font-ja: "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "IPAexGothic", "IPAPGothic", "IPAGothic", sans-serif;
   --font-mono: Consolas, "Cascadia Mono", Menlo, monospace;
-  --page-measure: 160mm;
+  --page-measure: 160mm; --page-font: var(--font-latin);
 }
+:root:lang(ja) { --page-font: var(--font-ja); } /* header and page number: margin boxes do not take the body font */
+/* 7mm = half of page width minus side margins minus --page-measure: header and page number line up with the text */
 @page {
-  size: A4;
+  size: A4; font-family: var(--page-font);
   margin: 20mm 18mm 22mm 18mm;
-  @top-left { content: "Report title"; font-size: 8pt; color: #526077; }
-  @bottom-right { content: counter(page) " / " counter(pages); font-size: 8pt; color: #526077; }
+  @top-left { content: "Report title"; padding-left: 7mm; font-size: 8pt; color: #526077; }
+  @bottom-right { content: counter(page) " / " counter(pages); padding-right: 7mm; font-size: 8pt; color: #526077; }
 }
 @page :first { @top-left { content: none; } }
 html { background: var(--color-paper); }
 body { margin: 0 auto; max-width: var(--page-measure); color: var(--color-text);
   font-family: var(--font-latin); font-size: var(--size-body); line-height: 1.45; }
-:lang(ja) body, body:lang(ja) { font-family: var(--font-ja); }
+/* language: fonts, line breaks and heading height follow lang, also on a passage inside another language.
+   The font is set only where lang is written; it inherits, so code and inlined charts keep their own font. */
+[lang|="vi"], [lang|="en"] { font-family: var(--font-latin); }
+[lang|="ja"], body:lang(ja) { font-family: var(--font-ja); }
+:lang(ja) { line-break: strict; overflow-wrap: anywhere; text-autospace: normal; }
 h1, h2, h3 { line-height: 1.2; break-after: avoid; page-break-after: avoid; }
+h1:lang(vi), h2:lang(vi), h3:lang(vi) { line-height: 1.35; } /* stacked tone marks */
+h1:lang(ja), h2:lang(ja), h3:lang(ja) { line-height: 1.35; word-break: auto-phrase; }
 h1 { font-size: var(--size-h1); margin: 0 0 3mm; }
 h2 { font-size: var(--size-h2); margin: 8mm 0 2mm; padding-bottom: 1mm; border-bottom: 0.5pt solid var(--color-rule-strong); }
 h3 { font-size: var(--size-h3); margin: 6mm 0 2mm; }
 p, li { orphans: 3; widows: 3; }
 .meta { color: var(--color-text-muted); font-size: var(--size-small); margin: 0 0 6mm; }
-.summary { border-left: 2pt solid var(--color-accent); padding: 2mm 4mm; margin: 0 0 6mm; break-inside: avoid; }
-.summary h2 { border: 0; margin-top: 0; font-size: var(--size-h3); }
+.summary { background: var(--color-table-head); padding: 3mm 4mm; margin: 0 0 6mm; break-inside: avoid; }
+.summary h2 { border: 0; margin: 0 0 1mm; padding: 0; font-size: var(--size-h3); }
+.summary p { margin: 0 0 1.5mm; } .summary p:last-child { margin-bottom: 0; }
 table { width: 100%; border-collapse: collapse; margin: 2mm 0 6mm; font-size: var(--size-small); }
 caption { caption-side: top; text-align: left; font-weight: 600; padding-bottom: 1.5mm; }
 thead { display: table-header-group; }
@@ -47,14 +56,16 @@ th { background: var(--color-table-head); border-bottom: 0.75pt solid var(--colo
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 tfoot td { font-weight: 600; border-top: 0.75pt solid var(--color-rule-strong); }
 figure { margin: 2mm 0 6mm; }
-figure svg { display: block; max-width: 100%; height: auto; }
+figure svg, figure img { display: block; max-width: 100%; height: auto; } /* a wider image would shrink every page */
 figcaption, .source { font-size: var(--size-caption); color: var(--color-text-muted); }
 figcaption { margin-top: 1.5mm; }
+table + .source { margin-top: -4mm; } /* the source line belongs to the table above it */
 .note { font-size: var(--size-small); color: var(--color-text-muted); }
 .status { font-weight: 600; }
 .status-ok { color: var(--color-positive); } .status-risk { color: var(--color-warning); } .status-late { color: var(--color-danger); }
 .appendix { break-before: page; page-break-before: always; }
-code { font-family: var(--font-mono); font-size: 0.92em; }
+pre, code, kbd, samp, pre[lang], code[lang] { font-family: var(--font-mono), var(--font-ja); font-size: 0.92em; } /* kanji in code: Japanese font */
+pre { margin: 2mm 0 4mm; white-space: pre-wrap; } pre code { font-size: inherit; }
 @media screen { body { padding: 12mm 0; } }
 </style>
 </head>

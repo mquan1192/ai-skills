@@ -32,7 +32,10 @@ DEFECTS = [
     ("triggers-on-any-ui", LG + "SKILL.md", "only when the user asks for it by name", "for any web UI"),
     ("web-applies-it", "skills/web/SKILL.md", "never apply it yourself, ", ""),
     ("notice-loses-author", "THIRD-PARTY-NOTICES.md", "Copyright (c) 2026 Peilin Wu", "Copyright (c) 2026"),
-    ("path-b-not-marked", LG + "SKILL.md", "experimental, not compiled or run", "ready"),
+    ("path-b-hides-its-limit", LG + "SKILL.md", "built and run in headless Chromium only", "ready"),
+    ("path-b-loses-versions", LG + "references/react.md", "TypeScript 7.1.2", "TypeScript"),
+    ("path-b-loses-build-step", LG + "references/react.md", "erasableSyntaxOnly", "a compiler option"),
+    ("docs-hide-the-limit", "README.en.md", "Safari", "Browser"),
     ("bundled-work-loses-licence", REACT + "liquid-glass/THIRD-PARTY-LICENSES.txt", "Copyright (c) 2026 Noman Ijaz", "Noman Ijaz"),
     ("web-loses-counter-case", "evals/web.triggers.json", '"near": "liquid-glass"', '"near": "none"'),
 ]

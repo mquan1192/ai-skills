@@ -14,13 +14,21 @@
   --color-rule: #d8deea; --color-rule-strong: #77849b; --color-accent: #1758c7; --color-table-head: #e8effc;
   --size-body: 10.5pt; --size-small: 9pt; --size-h1: 18pt; --size-h3: 12pt;
   --font-latin: "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
-  --font-ja: "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+  --font-ja: "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "IPAexGothic", "IPAPGothic", "IPAGothic", sans-serif;
+  --page-font: var(--font-latin);
 }
-@page { size: A4 landscape; margin: 12mm 14mm 14mm; @bottom-right { content: counter(page) " / " counter(pages); font-size: 8pt; color: #526077; } }
+:root:lang(ja) { --page-font: var(--font-ja); } /* header and page number: margin boxes do not take the body font */
+@page { size: A4 landscape; font-family: var(--page-font); margin: 12mm 14mm 14mm; @bottom-right { content: counter(page) " / " counter(pages); font-size: 8pt; color: #526077; } }
 html { background: var(--color-paper); }
 body { margin: 0; color: var(--color-text); font-family: var(--font-latin); font-size: var(--size-small); line-height: 1.4; }
-:lang(ja) body, body:lang(ja) { font-family: var(--font-ja); }
+/* language: fonts, line breaks and heading height follow lang, also on a passage inside another language.
+   The font is set only where lang is written; it inherits, so code and inlined charts keep their own font. */
+[lang|="vi"], [lang|="en"] { font-family: var(--font-latin); }
+[lang|="ja"], body:lang(ja) { font-family: var(--font-ja); }
+:lang(ja) { line-break: strict; overflow-wrap: anywhere; text-autospace: normal; }
 h1 { font-size: var(--size-h1); line-height: 1.2; margin: 0 0 1mm; }
+h1:lang(vi), h2:lang(vi) { line-height: 1.35; } /* stacked tone marks */
+h1:lang(ja), h2:lang(ja) { line-height: 1.35; word-break: auto-phrase; }
 .meta { color: var(--color-text-muted); margin: 0 0 3mm; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(3, auto); gap: 3mm 6mm; }
 .box { border-top: 1.5pt solid var(--color-accent); padding-top: 1.5mm; break-inside: avoid; page-break-inside: avoid; }
@@ -32,6 +40,9 @@ caption { caption-side: top; text-align: left; font-weight: 600; padding-bottom:
 th, td { padding: 0.8mm 1.5mm; border-bottom: 0.5pt solid var(--color-rule); text-align: left; }
 th { background: var(--color-table-head); font-weight: 600; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
+pre, code, kbd, samp, pre[lang], code[lang] { font-family: monospace, var(--font-ja); font-size: 0.92em; }
+pre { margin: 0 0 1mm; white-space: pre-wrap; } pre code { font-size: inherit; }
+figure { margin: 0 0 1mm; } figure svg, figure img { display: block; max-width: 100%; height: auto; }
 @media screen { body { max-width: 269mm; margin: 10mm auto; } }
 </style>
 </head>

@@ -1,6 +1,6 @@
 {
  "name": "Web Design 2.0.0 landing hero - light",
- "scope": "Hero text directly on the .q-wall background (examples/landing.html): h1 = text, lead / note = text-muted, eyebrow = primary. Backdrops: the 3 wall stops, one hero orb peak (tokens/landing.css --q-hero-orb-*, alpha 0.06), and the worst stack: aurora orb or orb 2 over an orb 1 peak.",
+ "scope": "Hero text directly on the .q-wall background (examples/landing.html): h1 = text, lead / note = text-muted, small accent text = primary. Backdrops: the 3 wall stops, one hero orb peak (tokens/landing.css --q-hero-orb-*, alpha 0.06), and the worst stack: aurora orb or orb 2 over an orb 1 peak.",
  "modes": {
   "light": {
    "canvas": "#f3f6fb",
