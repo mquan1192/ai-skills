@@ -196,7 +196,7 @@ fn sort_name(q: &str) -> &str {
 /// Definitions first, then types and constants, then declarations.
 fn kind_order(kind: &str) -> u8 {
     match kind {
-        "class" | "struct" | "interface" | "record" | "enum" | "union" | "func" | "method" | "ctor" | "dtor"
+        "class" | "struct" | "interface" | "trait" | "record" | "enum" | "union" | "func" | "method" | "ctor" | "dtor"
         | "property" => 0,
         "decl" => 2,
         _ => 1,

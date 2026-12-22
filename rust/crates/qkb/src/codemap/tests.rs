@@ -288,6 +288,11 @@ fn names(syms: &[Sym]) -> Vec<(&str, &str, usize)> {
 fn patterns_compile() {
     let all: Vec<&StaticRe> = vec![
         &super::blank::CS_TOKENS,
+        &super::facts::RS_ROUTE,
+        &super::facts::RS_ROUTE_ATTRIBUTE,
+        &super::facts::GO_ROUTE,
+        &super::facts::GO_HANDLE,
+        &super::blank::CS_TOKENS,
         &super::blank::PS_TOKENS,
         &super::cfamily::DEFINE,
         &super::cfamily::DIRECTIVE,
@@ -1090,4 +1095,12 @@ fn page_and_target_names() {
     assert_eq!(index::file_heading(&f), "`A/x\\|y.c`");
     let bad = SubCfg::from_json(&obj! {"project" => "p", "sub" => "s", "trees" => vec![Value::Object(Map::new())]});
     assert_eq!(bad.unwrap_err().exit_code(), 2);
+}
+
+#[test]
+fn rust_and_go_routes() {
+    let rust = super::facts::extract("r.route(\"/a\", get(x)).route(\"/b\", routing::post(y));\n#[get(\"/c\")]\nfn c() {}\n", super::Lang::Rust);
+    assert_eq!(rust.routes.iter().map(String::as_str).collect::<Vec<_>>(), ["GET /a", "GET /c", "POST /b"]);
+    let go = super::facts::extract("r.GET(\"/a\", x)\nmux.HandleFunc(\"POST /b\", y)\nhttp.Handle(\"/c\", z)\nm.Get(\"key\")\n", super::Lang::Go);
+    assert_eq!(go.routes.iter().map(String::as_str).collect::<Vec<_>>(), ["ANY /c", "GET /a", "POST /b"]);
 }

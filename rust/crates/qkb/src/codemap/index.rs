@@ -31,8 +31,6 @@ fn unsupported(ext: &str) -> Option<&'static str> {
         ".sql" => "SQL",
         ".java" => "Java",
         ".kt" => "Kotlin",
-        ".go" => "Go",
-        ".rs" => "Rust",
         ".fs" => "F#",
         ".m" => "Objective-C / MATLAB",
         ".mm" => "Objective-C++",
