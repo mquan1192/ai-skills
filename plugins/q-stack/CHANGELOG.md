@@ -2,7 +2,7 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [4.0.0] - 2026-12-18
+## [4.0.0] - 2026-12-22
 
 ### Added
 - First release of the plugin, as **beta**. It is off by default.

@@ -2,7 +2,7 @@
 
 Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. One section per release of the whole set, newest first; dates in ISO form (YYYY-MM-DD). The details of each plugin are in its own CHANGELOG: [`q-kb`](plugins/q-kb/CHANGELOG.md) · [`q-flow`](plugins/q-flow/CHANGELOG.md) · [`q-write`](plugins/q-write/CHANGELOG.md) · [`q-design`](plugins/q-design/CHANGELOG.md) · [`q-review`](plugins/q-review/CHANGELOG.md) · [`q-code`](plugins/q-code/CHANGELOG.md) · [`q-core`](plugins/q-core/CHANGELOG.md) · [`q-lab`](plugins/q-lab/CHANGELOG.md) · [`q-motion`](plugins/q-motion/CHANGELOG.md) · [`q-video`](plugins/q-video/CHANGELOG.md) · [`q-research`](plugins/q-research/CHANGELOG.md) · [`q-lang`](plugins/q-lang/CHANGELOG.md) · [`q-stack`](plugins/q-stack/CHANGELOG.md). Every plugin carries the bundle version (`.claude-plugin/marketplace.json`); `qdev version-check` checks that this file starts with it too. Sections up to 2.4.0 keep the names of their time.
 
-## [4.0.0] - 2026-12-18
+## [4.0.0] - 2026-12-22
 
 Q Kit is now one program, `q`, written in Rust. Python and Go are gone, and so are macOS and Linux arm64. `q-flow:team` and `q-flow:lead` are replaced by `q-flow:tasks`. Two optional plugins are new: `q-lang` and `q-stack`. Breaking changes first.
 
@@ -42,6 +42,7 @@ Q Kit is now one program, `q`, written in Rust. Python and Go are gone, and so a
 |---|---|
 | Whole set | 13 plugins, 66 skills (3.1.0: 11 and 49). Bundle version 4.0.0 |
 | Install | Every plugin now names `q-core` as a dependency: Claude Code installs it together with the first Q Kit plugin, because the program comes with it |
+| Install | The six optional plugins (`q-lab`, `q-lang`, `q-motion`, `q-research`, `q-stack`, `q-video`) stay off after `claude plugin install`; turn one on with `claude plugin enable <plugin>@qkit`. One that is already on stays on after the update |
 | Hooks | Only `q-core` registers hooks: one command at session start instead of eight. `PostToolUse` runs only for the tools the router handles. Folder installs keep their own hook lines |
 | Reminders | One reminder per write or edit, no repeat in the next turn. Silent on turns you did not type. The project's `.writing-style/style.config.json` is read |
 | Skills | When `q` is missing, a skill says what to check by hand and which checks did not run |

@@ -2,7 +2,7 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [4.0.0] - 2026-12-18
+## [4.0.0] - 2026-12-22
 
 ### Changed
 - **[BREAKING]** The Python scripts are now `q video …` commands. Python is not needed. `q` comes with `q-core`; without it each skill says what to check by eye. Old and new names: `UPGRADING.en.md` at the repository root.

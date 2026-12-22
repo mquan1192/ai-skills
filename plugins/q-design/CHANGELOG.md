@@ -2,7 +2,7 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [4.0.0] - 2026-12-18
+## [4.0.0] - 2026-12-22
 
 ### Added
 - Skill `chart`: pie, donut and Gantt charts as SVG; numbers follow the language (Vietnamese `1.234,5`, English and Japanese `1,234.5`).

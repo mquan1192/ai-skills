@@ -2,7 +2,7 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [4.0.0] - 2026-12-18
+## [4.0.0] - 2026-12-22
 
 ### Added
 - `docs`: library and tool questions are answered from the version in the lock file and its installed copy, for Rust, Go, JS / TS and Python (`references/library-docs.md`).

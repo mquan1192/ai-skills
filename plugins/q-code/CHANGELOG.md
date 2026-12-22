@@ -2,7 +2,7 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [4.0.0] - 2026-12-18
+## [4.0.0] - 2026-12-22
 
 ### Added
 - Rule packs for Rust (93 rules), Go (35) and C++ (39), read with `q code rules <language>`. A rule has a code (`RUST-ERR-01`), a level, the lowest language version it needs, a status (`stable` or `beta`) and a machine check or `read`. A project rule wins over a pack rule.
