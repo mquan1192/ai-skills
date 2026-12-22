@@ -33,7 +33,7 @@ tree() { (cd "$1" && find . -type f -not -path './.git/*' -not -path './.qkit-ba
 
 # ---- the kit as it will be in the tagged commit: the hashes of the two programs are in boot/SHA256SUMS
 kit="$top/kit"; mkdir -p "$kit"
-git -C "$repo" ls-files -z --cached --others --exclude-standard | (cd "$repo" && xargs -0 tar cf - --ignore-failed-read 2>/dev/null) | tar xf - -C "$kit"
+git -C "$repo" ls-files -z --cached --others --exclude-standard | (cd "$repo" && tar cf - --ignore-failed-read --null -T - 2>/dev/null) | tar xf - -C "$kit"
 boot="$kit/plugins/q-core/boot" bin="$kit/plugins/q-core/bin"
 grep -vE '  (q\.exe|linux-x64/q)$' "$boot/SHA256SUMS" >"$top/sums"
 for pair in q-windows-x64.exe:q.exe q-linux-x64:linux-x64/q; do

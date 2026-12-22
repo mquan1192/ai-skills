@@ -73,7 +73,7 @@ jobs:
           QKIT_E2E_NO_SANDBOX: "1"
         run: bash tools/release/e2e.sh "$RUNNER_TEMP/programs" </dev/null
       - name: The program as text
-        if: contains(github.event.head_commit.message, '[release-candidate]')
+        if: ${{ !cancelled() && contains(github.event.head_commit.message, '[release-candidate]') }}
         run: |
           echo "BEGIN ${{ matrix.file }}.gz"
           gzip -9 -n -c "$RUNNER_TEMP/programs/${{ matrix.file }}" | base64 -w 4000
