@@ -1,0 +1,25 @@
+code	level	since	status	rule	check	sources
+CS-ASYNC-01	critical	5.0	stable	Async code awaits: `.Result`, `.Wait()` or `GetAwaiter().GetResult()` on an unfinished task can deadlock or use up the thread pool.	read	dotnet docs; CA docs
+CS-ASYNC-02	high	5.0	stable	An `async` lambda or method gives its caller a task to await: `async void` is for event handlers; `Parallel.ForEach` and `StartNew` without `Unwrap()` lose it.	scan:async-lambda-lost;scan:async-void	dotnet docs
+CS-ASYNC-03	high	5.0	stable	A method that takes a `CancellationToken` passes it to every call that accepts one, except to cleanup that must finish.	roslyn:CA2016	CA docs
+CS-ASYNC-04	high	6.0	stable	A broad `catch` rethrows a stop by the caller, tested with `ct.IsCancellationRequested`; an `HttpClient` time-out throws the same exception type.	read	dotnet docs
+CS-ASYNC-05	high	6.0	stable	A `TaskCompletionSource` is made with `RunContinuationsAsynchronously`; without it, the thread that sets the result also runs the code that waits for it.	read	dotnet docs
+CS-ASYNC-06	critical	1.0	stable	State shared by parallel tasks changes in one atomic step (`Interlocked`, `AddOrUpdate`, one `lock` around read and write), not by a read and a later write.	read	dotnet docs; api docs
+CS-CORE-01	high	5.0	stable	Work that needs a `using` object ends inside that scope: `await` the task, and read a lazy sequence with `ToList()`, before the method returns.	roslyn:CA2025	CA docs; csharp standard
+CS-CORE-02	high	7.3	stable	Calls share one `HttpClient` with `PooledConnectionLifetime` set, or take it from the project's factory; a new client per call uses up ports.	scan:http-client-per-use	dotnet docs
+CS-CORE-03	high	1.0	stable	Numbers and dates that a machine reads or writes use `CultureInfo.InvariantCulture`, in `$"..."` text too, where no analyzer reports it.	roslyn:CA1305	CA docs; dotnet docs
+CS-CORE-04	high	2.0	stable	Codes, keys and paths are compared by ordinal: `==`, `StringComparison.Ordinal` or `OrdinalIgnoreCase`; `StartsWith(text)` and `ToUpper()` follow the culture.	roslyn:CA1310;roslyn:CA1311	CA docs; dotnet docs
+CS-CORE-05	high	1.0	stable	An operand, not the result, is cast to `long` or `decimal`: by default `int * int` wraps silently, and `int / int` always drops the fraction.	read	csharp standard
+CS-CORE-06	high	2.0	stable	Money is `decimal`, and rounding it names the `MidpointRounding` that the business rule asks for; the default turns 2.5 into 2.	read	api docs; dotnet docs
+CS-CORE-07	high	1.0	stable	Each date of a monthly series is the first date plus `AddMonths(i)`; adding one month to the last result moves the 31st to the 28th for good.	read	api docs
+CS-CORE-08	high	3.0	stable	A business day is read from the instant converted to a named time zone; `UtcNow.Date` and `DateTime.Today` give the day of UTC or of the server.	read	dotnet docs
+CS-CORE-09	high	2.0	stable	Points in time are `DateTimeOffset`, or all UTC: comparing or subtracting two `DateTime` values ignores their `Kind`, and parsing a `Z` text gives local time.	read	dotnet docs; api docs
+CS-CORE-10	high	6.0	stable	A legacy code page is registered with `CodePagesEncodingProvider` and opened with exception fallbacks, so a character it lacks fails and is not replaced.	read	dotnet docs; api docs
+CS-CORE-11	high	1.0	stable	Text for display is cut between text elements with `StringInfo`, and a limit in bytes is tested with `Encoding.GetByteCount`, not with `Length`.	read	dotnet docs; api docs
+CS-CORE-12	high	1.0	stable	A number or text from outside is used as an enum only after `Enum.IsDefined` (flags: a mask); a cast and `Enum.TryParse` accept unknown numbers and `A,B` lists.	read	api docs
+CS-SEC-01	critical	1.0	stable	SQL values travel as parameters, never inside the text; a table or column name that varies comes from a fixed list in the code.	scan:sql-value-in-text;roslyn:CA2100	CA docs
+CS-SEC-02	critical	1.0	stable	A path built from outside data is resolved with `Path.GetFullPath` and used only when it starts with the base folder plus a separator.	roslyn:CA5389	CA docs; api docs
+CS-SEC-03	critical	1.0	stable	Outside data is read into types that the code lists; the data does not name a type (`TypeNameHandling`, `BinaryFormatter`, `Type.GetType` on input).	roslyn:CA2326	CA docs
+CS-SEC-04	critical	7.3	stable	Values from outside go to a process one by one through `ArgumentList`, not joined into `Arguments` or into a shell command line.	read	api docs
+CS-SEC-05	critical	2.0	stable	Redirected output and error are both being read before the parent waits for exit; a full pipe stops the child, and then the parent waits for ever.	read	api docs
+CS-SEC-06	critical	2.0	stable	TLS certificate checks stay on: no callback that always returns `true`; a private root goes into a trust store or a custom trust list.	scan:tls-accept-any;roslyn:CA5359	CA docs

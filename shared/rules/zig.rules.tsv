@@ -1,0 +1,17 @@
+code	level	since	status	rule	check	sources
+ZIG-CORE-01	high	0.11	beta	An integer product or sum that needs a wider result widens an operand first, as in `@as(u64, a) * b`; the type of the result does not widen it.	zig:safety-panic	ZLR Integer Overflow; ZSTD
+ZIG-CORE-02	high	0.11	beta	A text cut to a byte limit ends at the start of a UTF-8 character, because `len` and a slice index count bytes, not characters.	read	ZLR String Literals; ZSTD
+ZIG-CORE-03	high	0.11	beta	The zone offset is added before a Unix time is split into days, because `std.time.epoch` knows only UTC.	read	ZSTD
+ZIG-CORE-04	high	0.11	beta	A root `test` block names each file that has tests, as in `_ = @import("tax.zig")`; tests in a file that no test reaches are skipped in silence.	read	ZLR File and Declaration Discovery
+ZIG-CORE-05	critical	0.15	beta	A buffered `Io.Writer` ends with `try writer.flush()` before the file is closed; `close` does not write what is still in the buffer.	scan:zig-no-flush	ZSTD; ZRN 0.15.1
+ZIG-CORE-06	critical	0.15	beta	One open file has one `File.Writer` for all its writes, or `writerStreaming` is used; each new `file.writer(...)` starts again at offset 0.	read	ZSTD
+ZIG-CORE-07	critical	0.15	beta	The `interface` field of a file or socket reader or writer is used by pointer (`&w.interface`); a copy makes the implementation read other memory.	scan:zig-interface-copy	ZSTD; ZRN 0.15.1
+ZIG-CORE-08	high	0.16	beta	A loop over lines uses `takeDelimiter`, which returns `null` at the end; `takeDelimiterExclusive` leaves the delimiter in the stream, so a loop never ends.	scan:zig-delimiter-loop	ZSTD
+ZIG-CORE-09	critical	0.16	beta	A task that must run while its caller waits is started with `try io.concurrent`; `io.async` may run it to the end inside the call and block for ever.	read	ZSTD
+ZIG-CORE-10	high	0.16	beta	Every `Future` and `Io.Group` is awaited or canceled on each path; `defer` with `cancel(io)` right after the start also covers an early error.	zig:test-leak	ZSTD
+ZIG-CORE-11	high	0.16	beta	A task that gets `error.Canceled` stops and returns it, or calls `io.recancel()`; the request comes once, so a loop with `catch {}` never ends.	read	ZSTD
+ZIG-MEM-01	critical	0.11	beta	A returned slice is owned by the caller (`toOwnedSlice`) or lies in a buffer of the caller, never in a local array or a list that `defer` frees.	scan:zig-freed-items;zig:safety-panic	ZLR Lifetime and Ownership; ZSTD
+ZIG-MEM-02	critical	0.11	beta	An `Allocator` made from an arena is taken from the arena at its final address, by a method on `*Self`, not from a local that is then returned.	scan:zig-local-arena	ZSTD
+ZIG-MEM-03	critical	0.11	beta	A pointer or slice into a list or map is taken again after any call that may grow it; an index or a key is kept instead.	zig:safety-panic	ZLR Lifetime and Ownership; ZSTD
+ZIG-MEM-04	critical	0.11	beta	A map key or string that outlives its source is copied with `dupe`: `put` stores only the slice, and a reader buffer or parsed JSON goes away.	read	ZSTD
+ZIG-MEM-05	high	0.11	beta	An allocation that no arena owns has its `errdefer` or `defer` before the next call that can fail; `std.testing.checkAllAllocationFailures` tests each path.	zig:test-leak	ZLR errdefer; ZSTD
