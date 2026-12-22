@@ -29,7 +29,7 @@ is() { if [ "$2" = "$3" ]; then ok "$1"; else bad "$1" "got: $2
 want: $3"; fi; }                                  # is <what> <got> <want>
 has() { case "$2" in *"$3"*) ok "$1" ;; *) bad "$1" "no '$3' in: $2" ;; esac; }   # has <what> <text> <part>
 sum() { sha256sum <"$1" | cut -d ' ' -f 1; }
-tree() { (cd "$1" && find . -type f -not -path './.git/*' -not -path './.qkit-backup/*' -print0 | sort -z | xargs -0 sha256sum); }
+tree() { (cd "$1" && find . -type f -not -path './.git/*' -not -path './.qkit-backup/*' -print0 | sort -z | xargs -0 sha256sum | sed 's/ \*/  /'); }   # Git Bash writes " *"
 
 # ---- the kit as it will be in the tagged commit: the hashes of the two programs are in boot/SHA256SUMS
 kit="$top/kit"; mkdir -p "$kit"
