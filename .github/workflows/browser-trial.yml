@@ -1,0 +1,48 @@
+# Temporary: why a headless browser needs up to 60 s for one frame on the Linux machines of GitHub. Removed after the trial.
+name: browser-trial
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/browser-trial.yml"]
+permissions:
+  contents: read
+jobs:
+  time:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3, 4, 5, 6]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Time one frame with different flags
+        run: |
+          printf '<!doctype html><body style="background:#246">Q</body>' >scene.html
+          shot() { # name, program, more flags
+            name=$1 prog=$2; shift 2
+            p=$(mktemp -d); start=$(date +%s%N); png=-
+            "$prog" --headless --no-sandbox --disable-gpu --no-first-run --user-data-dir="$p/u" --hide-scrollbars \
+              --force-device-scale-factor=1 --window-size=320,240 --virtual-time-budget=600 \
+              '--host-resolver-rules=MAP * ~NOTFOUND' "$@" --screenshot="$p/f.png" "file://$PWD/scene.html" >"$p/log" 2>&1 &
+            pid=$! end=timeout
+            for _ in $(seq 1 700); do
+              now=$(( ($(date +%s%N) - start) / 1000000 ))
+              if [ "$png" = - ] && [ -s "$p/f.png" ]; then png=$now; fi
+              if ! kill -0 $pid 2>/dev/null; then end=$now; break; fi
+              sleep 0.1
+            done
+            echo "RESULT $name png=$png exit=$end"
+            if [ "$end" = timeout ] || [ "$end" -gt 8000 ]; then ps -eo pid,etimes,stat,wchan:20,args | grep -E 'msedge|chrome' | grep -v grep | cut -c1-200 | head -12; tail -n 25 "$p/log" | cut -c1-240; fi
+            pkill -9 -f "$p/u" || true
+          }
+          quiet="--disable-background-networking --disable-component-update --disable-extensions --disable-sync --disable-default-apps"
+          for round in 1 2; do
+            shot edge-log microsoft-edge --enable-logging=stderr --v=0
+            shot edge microsoft-edge
+            shot edge-quiet microsoft-edge $quiet
+            shot edge-basic microsoft-edge $quiet --password-store=basic --use-mock-keychain
+            shot edge-novirtual microsoft-edge $quiet --virtual-time-budget=0
+            shot chrome google-chrome
+            shot chrome-quiet google-chrome $quiet
+          done
+          microsoft-edge --version; google-chrome --version
