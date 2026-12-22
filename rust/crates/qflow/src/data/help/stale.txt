@@ -1,0 +1,8 @@
+usage: q flow stale [-h] [--root ROOT]
+
+stale   lists open tickets that wait too long: SENT > stale.sent_minutes (30); ACCEPTED / TAKEN-OVER with
+no file change in the card zones for > stale.accepted_hours (3). Skips RELEASED / CANCELLED cards. Local clock.
+
+options:
+  -h, --help   show this help message and exit
+  --root ROOT  project root (default: the current folder upward)

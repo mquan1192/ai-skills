@@ -1,6 +1,7 @@
 //! Port of plugins/q-code/skills/debug/scripts/check_report.py @0d65d8c92ca6 (RS-12).
 //!
-//! Shape check of a debug report (rules D01-D03). Read-only. Exit 0 = no FAIL, 1 = FAIL, 2 = unreadable.
+//! Shape check of a debug report (rules D01-D03). D02 takes more than the script did: a file without an extension
+//! (`Makefile:12`), and for a cause outside the code a line `Evidence: <command> -> <output>`. Read-only. Exit 0 = no FAIL, 1 = FAIL, 2 = unreadable.
 
 use crate::shortcuts::os_error_text;
 use qlib::args::{self, Pos, Spec};
@@ -8,7 +9,9 @@ use qlib::err::QErr;
 use qlib::re::{StaticRe, flags};
 use qlib::{fs, out, re_static, text};
 
-re_static!(LOCATION, r"[^\s:|`]+\.\w+:\d+");
+re_static!(LOCATION, r"[^\s:|`]+\.\w+:\d+|\b(?:[A-Z][A-Za-z]*file|BUILD|WORKSPACE):\d+");
+// the command stands in a code span or before the arrow
+re_static!(EVIDENCE, r"^[\s>*-]*Evidence\s*\**\s*:\s*\**\s*(?:`[^`\n]+`|\S.*(?:→|->)\s*\S)", flags::I | flags::M);
 // T-2: no trailing `\n`, the subject is one line of `splitlines`.
 re_static!(HEADING, r"^#{1,6}\s+(.+?)\s*$");
 re_static!(CAUSE, r"cause\b", flags::I);
@@ -17,7 +20,7 @@ re_static!(NOT_CHECKED, r"not\s+checked", flags::I);
 
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
-    vec![&LOCATION, &HEADING, &CAUSE, &NOT_REVIEWED, &NOT_CHECKED]
+    vec![&LOCATION, &EVIDENCE, &HEADING, &CAUSE, &NOT_REVIEWED, &NOT_CHECKED]
 }
 
 const SPEC: Spec = Spec::new("q code check-report", &[], &[Pos::one("report")]);
@@ -49,10 +52,10 @@ fn run(report: &str) -> (Vec<String>, usize) {
     if causes.is_empty() || text::strip(&causes.concat()).is_empty() {
         fails += 1;
         lines.push("FAIL D01: no section 'Cause' (or it is empty)".to_owned());
-    } else if !hit(&LOCATION, &causes.join("\n")) {
+    } else if ![&LOCATION, &EVIDENCE].iter().any(|p| hit(p, &causes.join("\n"))) {
         fails += 1;
         lines.push(
-            "FAIL D02: the Cause has no source citation file:line: a finding without a citation is dropped".to_owned(),
+            "FAIL D02: the Cause has no source citation file:line and no line 'Evidence: <command> -> <output>': a finding without a citation is dropped".to_owned(),
         );
     }
     if !secs.iter().any(|(h, _)| hit(&NOT_REVIEWED, h)) {
@@ -100,6 +103,17 @@ mod tests {
     fn cause_needs_a_location() {
         let (l, f) = run("## Cause\nsomewhere\n## Not reviewed, with reason\nnothing\n");
         assert_eq!((f, l.len()), (1, 2));
-        assert_eq!(run("# Cause\nsrc/a.py:3\n# Not reviewed\nx\n").1, 0);
+        for (cause, fails) in [
+            ("src/a.py:3", 0),
+            ("Makefile:12", 0),
+            ("`ci/Dockerfile:8`", 0),
+            ("- **Evidence:** `printenv TOKEN` → empty", 0),
+            ("Evidence: node --version -> v16.0.0", 0),
+            ("localhost:8080 does not answer", 1),
+            ("Evidence: it looks like the network", 1),
+            ("No evidence: `x`", 1),
+        ] {
+            assert_eq!(run(&format!("# Cause\n{cause}\n# Not reviewed\nx\n")).1, fails, "{cause}");
+        }
     }
 }

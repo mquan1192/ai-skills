@@ -13,17 +13,20 @@ RUST-API-11	medium	1.0	stable	`Deref` is implemented only for smart pointers and
 RUST-API-12	medium	1.0	stable	A trait that downstream crates must not implement is sealed with a private supertrait, and its docs say so.	read	BR §4; RSK api-sealed-trait
 RUST-API-13	medium	1.0	beta	A type of another crate appears in a public signature only when this crate re-exports it.	read	BR §4; RSK api-dont-leak-types
 RUST-API-14	medium	1.0	stable	A type with `len()` also has `is_empty()`.	clippy:len_without_is_empty	BR §4
+RUST-API-15	medium	1.0	stable	A method that returns `Self` or a new value and has no side effect is `#[must_use]`, and so is a guard type.	clippy:return_self_not_must_use;rustc:unused_must_use	API Guidelines; MS M-INIT-BUILDER
 RUST-ASYNC-01	high	1.39	stable	A guard of a `std::sync` or `parking_lot` lock is not held across `.await`.	clippy:await_holding_lock	BR §7; RSK async-no-lock-await
 RUST-ASYNC-02	high	1.39	stable	A `RefCell` borrow or an `Rc` is not held across `.await` in a future that must be `Send`.	clippy:await_holding_refcell_ref	BR §7
-RUST-ASYNC-03	high	1.39	beta	Long CPU-bound work does not run on an async worker thread.	read	BR §7; RSK async-spawn-blocking, async-yield-points
+RUST-ASYNC-03	high	1.39	beta	No blocking call runs on an async worker thread: long CPU work, `std::fs` and other blocking I/O, `std::thread::sleep`, a blocking lock or channel receive.	read	BR §7; RSK async-spawn-blocking, async-yield-points
 RUST-ASYNC-04	high	1.39	beta	A future in a `select!` branch is cancellation-safe, or the code keeps the future and polls it again so that no data is lost.	read	RSK async-cancel-safety
 RUST-ASYNC-05	high	1.0	stable	A channel between tasks or threads is bounded, so a slow receiver slows the sender instead of growing memory.	read	RSK async-bounded-channel
-RUST-ASYNC-06	medium	1.61	stable	A public type and the futures it returns are `Send`; a compile-time assertion pins this.	read	BR §7; RSK api-types-send
+RUST-ASYNC-06	medium	1.61	stable	A public type and the futures it returns are `Send`; a compile-time assertion pins this.	rustc:async_fn_in_trait	BR §7; RSK api-types-send
 RUST-ASYNC-07	high	1.0	stable	No callback or caller-supplied closure runs while a lock is held.	read	BR §7
 RUST-ASYNC-08	high	1.0	stable	Values that must change together sit under one lock, and the lock is held for a few lines only.	read	BR §7
 RUST-ASYNC-09	high	1.0	stable	An atomic `Ordering` weaker than `SeqCst` has a comment that says why it is enough.	read	RSK conc-atomic-ordering
 RUST-ASYNC-10	medium	1.63	stable	A thread that borrows stack data runs in `std::thread::scope`; no `'static` workaround through extra `Arc` or `unsafe`.	read	RSK conc-scoped-threads
 RUST-ASYNC-11	medium	1.0	beta	Library code does not spawn raw threads or assume a runtime; the caller passes the executor or the spawn function.	read	BR §7
+RUST-ASYNC-12	high	1.39	beta	A spawned task has an owner that awaits or aborts it and handles its error or panic; dropping the handle leaves the task running, and nobody sees it fail.	read	Tokio tutorial
+RUST-ASYNC-13	medium	1.39	beta	An await on something outside the process (network, child process, peer) has a timeout or a cancellation path.	read	Async Book; own
 RUST-ERR-01	high	1.0	stable	No `unwrap()` outside tests: use `?`, or `expect("reason")` where a failure means a broken invariant.	clippy:unwrap_used;scan:unwrap-nontest	BR §5; RSK err-expect-bugs-only; own
 RUST-ERR-02	high	1.0	stable	A panic reports a bug, never bad input or an I/O failure; a function that returns `Result` does not also panic.	clippy:panic_in_result_fn	BR §5
 RUST-ERR-03	medium	1.0	stable	Every `assert!`, `expect` and `panic!` has a message that names the values involved.	clippy:missing_assert_message	BR §5, §11
@@ -36,6 +39,10 @@ RUST-ERR-09	high	1.0	stable	Arithmetic on untrusted input states its overflow be
 RUST-ERR-10	high	1.0	stable	An index from untrusted input goes through `get()`; `v[i]` is kept for an index that is proven in range.	clippy:indexing_slicing	BR §5; own
 RUST-ERR-11	medium	1.0	stable	An error is not thrown away with `let _ =` or `.ok()` unless a comment says why.	clippy:let_underscore_must_use	own
 RUST-ERR-12	medium	1.0	stable	Floating-point values are not compared with `==`; compare against a stated tolerance.	clippy:float_cmp	RSK num-float-compare
+RUST-ERR-13	high	1.61	stable	`std::process::exit` is not called while a value with `Drop` is alive (a `BufWriter`, a lock, a temp folder); `main` returns `ExitCode` or `Result`.	clippy:exit	std docs; own
+RUST-ERR-14	medium	1.0	stable	A command-line program writes with `writeln!` to a locked, buffered stdout and ends quietly on `BrokenPipe`; `println!` panics when the reader closes the pipe.	read	Perf Book; own
+RUST-ERR-15	medium	1.0	stable	A path from the command line is read with `args_os()`; `args()` panics on an argument that is not Unicode.	read	std docs
+RUST-ERR-16	medium	1.0	stable	An error that crosses a layer says what was being done and on what (path, key, id); an `io::Error` alone names no file.	read	API Guidelines; own
 RUST-OWN-01	high	1.0	stable	A `clone()` is not added only to end a borrow; shorten the borrow, split the value or move it out first.	clippy:redundant_clone	BR §3; own
 RUST-OWN-02	medium	1.0	stable	A parameter takes the borrowed form: `&str`, `&[T]`, `&T`, `Option<&T>`; not `&String`, `&Vec<T>`, `&Box<T>`, `&Option<T>`.	clippy:ptr_arg;clippy:borrowed_box;clippy:ref_option	BR §3; RSK own-slice-over-vec
 RUST-OWN-03	medium	1.0	stable	A function that stores or consumes its argument takes it by value; it does not take `&T` and clone inside.	read	BR §3
@@ -44,10 +51,10 @@ RUST-OWN-05	medium	1.0	stable	`Rc`, `Arc`, `Box` and `RefCell` stay out of publi
 RUST-OWN-06	medium	1.0	stable	A handle copy is written `Rc::clone(&x)` or `Arc::clone(&x)`, so a cheap copy is told apart from a deep one.	clippy:clone_on_ref_ptr	BR lints
 RUST-OWN-07	medium	1.0	stable	A shared read-only buffer is `Rc<str>` or `Arc<[T]>`, not `Rc<String>` or `Arc<Vec<T>>`.	clippy:rc_buffer	BR lints
 RUST-OWN-08	high	1.0	stable	A guard that must live to the end of the scope is bound to a name (`let _guard = …`); `let _ = …` drops it at once.	rustc:let_underscore_lock;rustc:let_underscore_drop	BR §6
-RUST-PERF-01	high	1.0	stable	An optimisation follows a measurement on a realistic workload, and a second measurement confirms it.	read	BR §12; RSK perf-profile-first
+RUST-PERF-01	high	1.0	stable	An optimisation follows a measurement of a release build on a realistic workload, and a second measurement confirms it.	read	BR §12; RSK perf-profile-first
 RUST-PERF-02	medium	1.0	stable	A collection whose size is known is created with `with_capacity` or by `collect()`.	read	BR §12; RSK mem-with-capacity
 RUST-PERF-03	medium	1.0	stable	A hot path writes into a reused buffer (`write!`, `clear()` and reuse), not a new `String` or `Vec` per item.	clippy:format_push_string	BR §6, §12; RSK mem-write-over-format
-RUST-PERF-04	high	1.0	stable	Many small reads or writes go through `BufReader` / `BufWriter`, and a `BufWriter` is flushed before it is dropped.	read	RSK perf-io-buffering; own
+RUST-PERF-04	high	1.0	stable	Many small reads or writes, stdout included (lock it once), go through `BufReader` / `BufWriter`; a `BufWriter` is flushed before it is dropped.	read	RSK perf-io-buffering; own
 RUST-PERF-05	medium	1.0	stable	Insert-or-update on a map uses the entry API: one lookup, not two.	clippy:map_entry	RSK perf-entry-api
 RUST-PERF-06	medium	1.0	stable	A much larger variant of an enum is boxed.	clippy:large_enum_variant	RSK mem-box-large-variant
 RUST-PERF-07	high	1.0	beta	A faster hasher without flooding protection is used only for keys that an attacker cannot choose.	read	BR §12
@@ -58,12 +65,19 @@ RUST-PROJ-04	medium	1.0	stable	A public function documents `# Errors` when it re
 RUST-PROJ-05	medium	1.0	stable	In a library every public item has a doc comment whose first line is a one-sentence summary.	rustc:missing_docs	BR §10
 RUST-PROJ-06	medium	1.0	stable	No `dbg!` or `todo!` is left in code, and library code does not print to stdout or stderr.	clippy:dbg_macro;clippy:todo;clippy:print_stdout;clippy:print_stderr	BR §6, lints
 RUST-PROJ-07	medium	1.0	stable	A string is built with `format!`, `write!` or `push_str`, not with `+`.	clippy:string_add	BR §6
-RUST-PROJ-08	high	1.0	beta	Cargo features only add: no feature removes or changes a public item, and none has a negative name such as `no-std`.	read	BR §9; RSK proj-feature-additive
+RUST-PROJ-08	high	1.0	beta	Cargo features only add: no feature removes or changes a public item, and none has a negative name such as `no-std`.	clippy:negative_feature_names;clippy:redundant_feature_names	BR §9; RSK proj-feature-additive
 RUST-PROJ-09	medium	1.0	beta	A dependency version is a range (`"1"`, `"1.4"`), never `"*"`; a binary commits `Cargo.lock`.	clippy:wildcard_dependencies	BR §9
 RUST-PROJ-10	high	1.0	stable	A bug fix starts with a test that fails before the fix.	read	BR §11; own
 RUST-PROJ-11	medium	1.0	stable	A doc example uses `?`, not `unwrap()`, because readers copy it.	read	BR §10
 RUST-PROJ-12	high	1.0	stable	Output for people or files does not depend on `HashMap` or `HashSet` order: sort, or use `BTreeMap`.	clippy:iter_over_hash_type	BR §4
 RUST-PROJ-13	medium	1.0	beta	Code that does I/O or uses time, randomness or the network can be tested without them.	read	BR §11
+RUST-PROJ-14	high	1.0	stable	Code uses only the syntax of the crate's edition and the std items of its rust-version; the edition and rust-version are not raised unasked.	clippy:incompatible_msrv	Edition Guide; RSK proj-msrv-declare
+RUST-TEST-01	high	1.0	stable	A test asserts behaviour that a caller can see; it does not repeat the constants or the branches of the code.	read	MS M-TAUTOLOGICAL-TESTS
+RUST-TEST-02	high	1.0	stable	Tests share no state: no fixed file name in a shared folder, no `set_var`, no change of the current directory; each test has its own temp path.	read	Rust Book ch11
+RUST-TEST-03	medium	1.0	stable	A fixture path starts at `CARGO_MANIFEST_DIR`, never at the current directory.	read	own
+RUST-TEST-04	medium	1.0	stable	`#[should_panic]` names the message (`expected = "…"`); `#[ignore]` gives its reason.	clippy:should_panic_without_expect;clippy:ignore_without_reason	Rust Book ch11
+RUST-TEST-05	medium	1.43	stable	A test runs the built binary (`CARGO_BIN_EXE_<name>`) on files under `tests/data` and compares exit code, stdout and stderr: this pins the output format.	read	own
+RUST-TEST-06	medium	1.0	beta	Property or snapshot tests use the crate the project already has; without one, a table of cases in a loop with the case named in the assert message.	read	RSK test-; own
 RUST-UNSAFE-01	high	1.0	stable	Every `unsafe` block and `unsafe impl` has a `// SAFETY:` comment directly above it that says why the invariants hold.	clippy:undocumented_unsafe_blocks;scan:unsafe-no-safety	BR §8; RSK unsafe-safety-comment
 RUST-UNSAFE-02	high	1.0	stable	Every `unsafe fn` has a `# Safety` doc section that lists what the caller must uphold.	clippy:missing_safety_doc	BR §8
 RUST-UNSAFE-03	high	1.52	stable	Inside an `unsafe fn` each unsafe operation sits in its own `unsafe` block.	rustc:unsafe_op_in_unsafe_fn;clippy:multiple_unsafe_ops_per_block	BR §8
@@ -76,3 +90,5 @@ RUST-UNSAFE-09	high	1.0	stable	FFI: shared structs are `#[repr(C)]`, strings are
 RUST-UNSAFE-10	high	1.0	stable	A panic does not cross an `extern "C"` boundary: it is caught there and turned into an error value.	read	BR §8
 RUST-UNSAFE-11	medium	1.0	beta	Code with `unsafe` has tests with hostile inputs, and runs under Miri where Miri is installed.	read	BR §8; RSK unsafe-miri-ci
 RUST-UNSAFE-12	high	1.82	stable	In edition 2024 an `extern` block is `unsafe extern`, and `no_mangle`, `export_name` and `link_section` are written `#[unsafe(…)]`.	rustc:missing_unsafe_on_extern;rustc:unsafe_attr_outside_unsafe	RSK unsafe-extern-block, unsafe-no-mangle-unsafe
+RUST-UNSAFE-13	high	1.80	stable	No `static mut`: shared state is an atomic, a `Mutex`, a `OnceLock` or a `LazyLock`.	rustc:static_mut_refs	Edition Guide
+RUST-UNSAFE-14	high	1.0	stable	`std::env::set_var` and `remove_var` run only before a second thread exists.	rustc:deprecated_safe_2024	Edition Guide
