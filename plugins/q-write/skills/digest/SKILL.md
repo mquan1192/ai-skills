@@ -2,6 +2,7 @@
 name: digest
 description: "Tóm tắt, so sánh hai bản, biên bản họp từ file nguồn, transcript hoặc ghi chú; chỉ theo nguồn. | Summaries, two-version comparisons, meeting minutes from source files, transcripts or notes; sources only. | 要約, 差分, 議事録"
 argument-hint: "[summary | compare | minutes] [file…]"
+allowed-tools: Bash(q write fact-check *)
 ---
 
 # digest: summary · compare · minutes
@@ -39,5 +40,6 @@ Shortening or polishing one paragraph the user pasted is not a digest: that is t
 - Every number, date, name and ID in the result is in a source, unchanged.
 - Nothing important of the sources is missing (decisions, open points, risks, conditions, exceptions).
 - Inferences are marked; conflicts are listed; empty template sections are left out.
-- Machine check when the digest is a text file: `python -I -B "<plugin dir>/skills/edit/scripts/fact_check.py" <source> <digest> --mode summary` (several sources: join them into one text file first). Every number, date, ID, file name and quote of the digest must be found in the source: fix each `ADDED` line, or name it in the answer. A hint for a rounded number or a changed unit is checked by eye; so is a correct value the checker cannot read (a sum such as 1億2000万, 兆, `10 giờ`, 令和8年): say so in the answer, do not change it.
-- Checker not found or it cannot run: do this self-check by eye and write `machine check not run` in the answer.
+- Machine check when the digest is a text file: `q write fact-check <source> <digest> --mode summary` (several sources: join them into one text file first). Every number, date, ID, file name and quote of the digest must be found in the source: fix each `ADDED` line, or name it in the answer. A hint for a rounded number or a changed unit is checked by eye; so is a correct value the checker cannot read (三百, `5tr`, 正午, 令和8/12/20): say so in the answer, do not change it.
+- If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
+- Without q: look up every number, date, ID, name and quote of the digest in the source.

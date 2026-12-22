@@ -2,6 +2,7 @@
 name: edit
 description: "Sửa, rút gọn, soát câu chữ báo cáo, slide, tài liệu, hướng dẫn Việt, Anh, Nhật; giữ đúng số liệu, bỏ giọng văn AI. | Edit, shorten, check the wording of reports, slides, docs, guides in VI, EN, JA; facts kept, no AI tone. | 校正, 推敲"
 argument-hint: "[proofread | polish | restructure | summarize | rewrite | humanize | plain | voice | audit | doc] [văn bản hoặc file | text or file]"
+allowed-tools: Bash(q write fact-check *), Bash(q write pptx-check *)
 ---
 
 # q-write:edit
@@ -61,16 +62,20 @@ Use the mode the user names; otherwise the mode that changes least. New text fro
 - Important ambiguity or conflicting sources: one short note at the end.
 - Vietnamese output in Unicode NFC.
 
-## Scripts (run when; folder `${CLAUDE_PLUGIN_ROOT}/skills/edit/scripts/`, `python3 -I -B`; Windows: `py -3`)
+## Checks by machine (`q write …`; local, sends nothing)
 
-| Script | Run when | Read the result |
+| Command | Run when | Read the result |
 |---|---|---|
-| `fact_check.py <source> <output> [--mode summary]` | A file was edited, translated or summarized from a source file | Exit 1: each MISSING / ADDED line is a fact to fix, to name in the "to confirm" note, or to explain when the value is equal in a form the script does not read (1億2000万, 兆, `10 giờ`, 令和8年); hints: check by eye; `--mode summary` also checks that file names and quotes of the output occur in the source |
-| `lint_text.py <file> --lang vi\|ja\|en` | Before handing over a file you wrote | Hints only: fix what the rules confirm |
-| `pptx_check.py <src.pptx> <tgt.pptx> --from .. --to ..` | A translated .pptx (the `translate` skill runs it, its translation check § 8) | ERROR: fix; CHECK: look at the slide |
-| `pptx_check.py --text <deck.pptx> [--mode read\|balanced\|present]` | A slide deck you made or edited (no source needed) | Body size, long lines, dense slides, sample text left; FIT is an estimate: ERROR fix, CHECK look at the slide |
+| `q write fact-check <source> <output> [--mode summary]` | A file was edited, translated or summarized from a source file | Exit 1: each MISSING / ADDED line is a fact to fix, to name in the "to confirm" note, or to explain when the value is equal in a form the command does not read (三百, `5tr`, 正午, 令和8/12/20); `CHECK unit` and hints: look, even with exit 0; `--mode summary` also checks that file names and quotes of the output occur in the source |
+| `q write lint-text <file> --lang vi\|ja\|en` | Before handing over a file you wrote | Hints only: fix what the rules confirm |
+| `q write pptx-check <src.pptx> <tgt.pptx> --from .. --to ..` | A translated .pptx (the `translate` skill runs it, its translation check § 8) | ERROR: fix; CHECK: look at the slide |
+| `q write pptx-check --text <deck.pptx> [--mode read\|balanced\|present]` | A slide deck you made or edited (no source needed) | Body size, long lines, dense slides, sample text left; FIT is an estimate: ERROR fix, CHECK look at the slide |
 
-Each prints a summary line first; more lines than shown: run the command it prints (`--full FILE`). Checker not found or it cannot run: do the self-check gate by eye and write `machine check not run` in the hand-over.
+Each prints a summary line first; more lines than shown: run the command it prints (`--full FILE`).
+
+If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
+
+Without q: compare every number, date, name and code with the source line by line; search the words of the self-check table in `ng-vocab-<lang>.md`; open a slide deck and look at each slide.
 
 ## Safety and scope
 
@@ -105,7 +110,7 @@ Each prints a summary line first; more lines than shown: run the command it prin
 
 ## Self-check gate (before answering or writing a file)
 
-1. Correct: meaning, numbers and terms unchanged (a file with a source file: `fact_check.py` exit 0, or each remaining line explained)?
+1. Correct: meaning, numbers and terms unchanged (a file with a source file: `q write fact-check` exit 0, or each remaining line explained)?
 2. Complete: nothing important dropped?
 3. Logic and flow: clear structure, right order; sections open with their point, lists have a lead-in; the first sentences of the paragraphs read as one story; in the reader voice, codes replaced by words without adding a meaning the source lacks?
 4. Traceable: sources, status and owners intact; no name, number or cause from outside the source?

@@ -73,17 +73,15 @@ cũ và mới; mục không ghép được ghi vào "Unclear". Ở mọi khuôn,
 
 **Tự soát trước khi trả lời:** mọi số, ngày, tên, mã trong kết quả có trong nguồn và không đổi; không sót điều quan
 trọng (quyết định, điểm mở, rủi ro, điều kiện, ngoại lệ); suy luận đã đánh dấu; mâu thuẫn đã liệt kê; mục rỗng đã bỏ. Kết quả là file văn bản thì chạy
-thêm `fact_check.py --mode summary` của skill `edit`.
+thêm `q write fact-check --mode summary`.
 
 ## 3. Công nghệ dùng
 
-- Skill là văn bản Markdown: `skills/digest/SKILL.md` (3.647 byte) và 3 file tham chiếu `summary.md`, `compare.md`,
-  `minutes.md` (1.113, 1.173 và 4.394 byte). Skill không có script và không có hook riêng; bước kiểm máy dùng `fact_check.py`
-  của skill `edit`.
+- Skill là văn bản Markdown: `skills/digest/SKILL.md` (3.751 byte) và 3 file tham chiếu `summary.md`, `compare.md`,
+  `minutes.md` (1.113, 1.173 và 4.394 byte). Skill không có hook riêng; bước kiểm máy là `q write fact-check --mode summary`.
 - Cách đọc file nguồn (Markdown, Word, PDF, transcript) dùng công cụ đọc file sẵn có của Claude Code; skill không kèm bộ
   chuyển định dạng. Suy luận: định dạng đọc được phụ thuộc vào công cụ của phiên Claude Code, không phụ thuộc gói.
-- Hook nhắc `style_remind.py` của gói (sự kiện `UserPromptSubmit`) có thể in dòng nhắc văn phong khi yêu cầu có từ khóa
-  như "biên bản", "minutes", "report"; hook này thuộc skill `edit`.
+- Dòng nhắc skill do router của gói `q-core` in: yêu cầu có từ khóa tóm tắt hay biên bản thì nhắc `/q-write:digest`.
 - Test: `tests/test_digest.py` (Python 3.8 trở lên; `json`, `os`, `re`, `unittest`).
 
 ## 4. Điểm xử lý đáng chú ý
@@ -94,14 +92,14 @@ thêm `fact_check.py --mode summary` của skill `edit`.
   `minutes`. Bộ thử kích hoạt có câu "gần" (`near: edit`): rút gọn một đoạn văn thuộc `edit`, không thuộc `digest` (`tests/test_digest.py`, `test_trigger_file`).
 - **Không phụ thuộc dự án.** Test `test_no_project_specific_rules` kiểm rằng `SKILL.md` và các file tham chiếu không nhắc
   `kb/`, `CLAUDE.md`, `in/`, `out/` hay tên skill `q-doc-…`.
-- **Chi phí ngữ cảnh** (README của gói): mô tả luôn nạp 217 ký tự; khi dùng thêm `SKILL.md` 3.647 byte và một file tham
+- **Chi phí ngữ cảnh** (README của gói): mô tả luôn nạp 217 ký tự; khi dùng thêm `SKILL.md` 3.751 byte và một file tham
   chiếu tối đa 4.394 byte.
 
 ## 5. Cài đặt
 
 **Chỉ gói `q-write`** (skill `digest` đi cùng gói, không cài riêng được):
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v3.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v4.0.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-write@qkit`
 3. Mở phiên mới. Danh sách skill hiện `q-write:digest` cùng sáu skill khác của gói.
 
@@ -113,9 +111,8 @@ cầu, nếu không thì ngôn ngữ chính của nguồn), không theo khóa `l
 **Chuyển từ bản 1.** `setup/rename-map.json` không có dòng nào cho `digest`: skill mới có ở 2.1.0, không có tên cũ cần
 chuyển. Chuyển gói từ bản 1: xem README của skill `edit`.
 
-**Gói portable (Windows x64).** `qkit-v3.1.0-portable.zip`: `install-all.cmd --target <dự án> q-write`
-(chạy thử), thêm `--apply`: chép `skills/edit/` và `skills/digest/` vào `.claude/skills/`. Skill `digest`
-chỉ cần Python cho bước kiểm máy; không có Python thì soát bằng mắt và ghi `machine check not run`.
+**Cài bằng gói portable hoặc chép thư mục**: xem `docs/guide/install.md` của bộ (trên GitHub). Thiếu lệnh `q` thì skill soát
+bằng mắt theo các dòng "Without q" và nói rõ kiểm nào chưa chạy.
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử
 
@@ -127,7 +124,7 @@ chỉ cần Python cho bước kiểm máy; không có Python thì soát bằng 
 - `compare` so hai phiên bản; tài liệu có nhiều hơn hai bản thì người dùng cần nêu cặp cần so. Suy luận: skill không mô
   tả cách so ba bản trở lên.
 - Chất lượng biên bản phụ thuộc vào transcript: skill không sửa chỗ nghe nhầm, chỉ thêm ghi chú "to confirm".
-- `fact_check.py` chỉ chạy khi kết quả là file văn bản, và chỉ so số, ngày, mã, tên file, câu trích; tên người và nghĩa dựa
+- `q write fact-check` chỉ chạy khi kết quả là file văn bản, và chỉ so số, ngày, mã, tên file, câu trích; tên người và nghĩa dựa
   vào bước tự soát của mô hình.
 
 **Xử lý sự cố**

@@ -2,7 +2,7 @@
 
 Five documents that software projects between Japan and Vietnam exchange. The rules of `frames.md` § 1 apply here too. The headings follow common practice; no standard fixes them. A form of the customer or the company wins: map its parts onto the frame and keep its order.
 
-Headings are given in VI / JA / EN; use the output language only. Leave out a part the sources cannot fill and say so. Machine check: `report_lint.py --type report`; judge the frame itself by eye.
+Headings are given in VI / JA / EN; use the output language only. Leave out a part the sources cannot fill and say so. Machine check: `q write report-lint --type report`; judge the frame itself by eye.
 
 ## 1. Incident report (`incident`)
 

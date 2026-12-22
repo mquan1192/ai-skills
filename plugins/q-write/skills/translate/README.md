@@ -27,7 +27,7 @@ mới là việc của `mail`; lập bảng thuật ngữ là việc của `glos
 1. Chốt ngôn ngữ nguồn, ngôn ngữ đích, người đọc, quan hệ hai bên; đọc hết nguồn trước câu đầu.
 2. Lấy thuật ngữ từ glossary của dự án, liệt kê những gì phải giữ (số, ngày, tên, trạng thái).
 3. Dịch theo `translation-tone.md`; văn bản dài dịch 3 lượt (nháp, so nguồn, chỉnh văn).
-4. Tự soát theo `translation-check.md` § 7, chạy script kiểm, báo điểm cần xác nhận.
+4. Tự soát theo `translation-check.md` § 7, chạy lệnh kiểm, báo điểm cần xác nhận.
 
 Chế độ `review` soát bản dịch có sẵn theo `translation-review.md`, không dịch lại: mỗi lỗi có vị trí, loại, cách sửa và một
 trong ba mức Critical, Major, Minor (tính theo hậu quả với người đọc); dòng đầu nói bản dịch có dùng được ngay không.
@@ -37,12 +37,12 @@ File tham chiếu: `translation-tone.md`, `translation-check.md`, `translate-fil
 
 ## 3. Kiểm bằng máy
 
-`scripts/translate_check.py` (thư viện chuẩn Python, không mạng, không ghi file) so bản dịch với nguồn theo 10 luật
+`q write translate-check` (chạy trên máy, không ghi file) so bản dịch với nguồn theo 10 luật
 T01–T10: tiêu đề, khối code, bảng, liên kết, code trong dòng (FAIL); số mục danh sách, chữ ngôn ngữ nguồn còn sót, dấu
-`[??` chưa xử lý, dấu câu nửa khổ trong tiếng Nhật, bản dịch ngắn bất thường (CHECK). Số, ngày, tên do `fact_check.py`
-của `edit` kiểm: mã thoát 0, hoặc mỗi dòng còn lại được giải thích là giá trị bằng nhau (`1億2000万 = 120 million`); thuật ngữ do `glossary_check.py apply` của `glossary` kiểm.
+`[??` chưa xử lý, dấu câu nửa khổ trong tiếng Nhật, bản dịch ngắn bất thường, đoạn tiếng Anh còn sót T07b (CHECK). Số, ngày, tên do `q write fact-check`
+của `edit` kiểm: mã thoát 0, hoặc mỗi dòng còn lại được giải thích là giá trị bằng nhau (`三百 = 300`); thuật ngữ do `q write glossary-check apply` của `glossary` kiểm.
 
 ## 4. Kiểm thử
 
-- `python -I -B tests/test_translate.py`: frontmatter, file tham chiếu, quy tắc, từng luật của script.
-- `python -I -B tests/red_proof_translate_check.py`: các bản đột biến của script, mỗi bản phải làm test FAIL.
+- `python -I -B tests/test_translate.py`: frontmatter, file tham chiếu, quy tắc.
+- `cargo test --locked -p qwrite --test translate_check` (trong `rust/`): từng luật của lệnh.

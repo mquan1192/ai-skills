@@ -56,7 +56,7 @@ class Digest(unittest.TestCase):
 
     def test_self_check_runs_fact_check_in_summary_mode(self):
         """#9 (2.4.0): numbers, file names and quotes of a digest are checked against the source by machine."""
-        self.assertIn("skills/edit/scripts/fact_check.py", self.text)
+        self.assertIn("q write fact-check", self.text)
         self.assertIn("--mode summary", self.text)
         self.assertTrue(os.path.isfile(os.path.join(SKILL, "..", "edit", "scripts", "fact_check.py")))
 
