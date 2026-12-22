@@ -6,6 +6,8 @@
 
 ## 1. Summary
 
+Verdict: FAIL
+
 Implementation should not start. Two Critical problems: REQ-004 (activation by link) has no design, and the two inserts have no transaction although the BD says both rows exist or neither does. Seven Major problems are contradictions between the BD and the DD.
 
 | Severity | FACT | ASSUMPTION | MISSING INFORMATION | Total |
@@ -34,14 +36,16 @@ Implementation should not start. Two Critical problems: REQ-004 (activation by l
 
 ## 3. Traceability
 
-| Requirement | High-level section | Detailed section | Code | Result |
-|---|---|---|---|---|
-| REQ-001 | FN-01, FN-02 | DD-02 §1 | none given | NOT CHECKED (no code) |
-| REQ-002 | FN-01, FN-02 | DD-02 §1 | none given | contradiction (R-03) |
-| REQ-003 | FN-02 | DD-02 §2 | none given | contradiction (R-04) |
-| REQ-004 | FN-03 | none for activation | none given | gap (R-01) |
-| REQ-005 | FN-01 | none | none given | NOT CHECKED (R-12) |
-| REQ-006 | FN-02 | DD-02 §4 | none given | contradiction (R-08) |
+| Requirement | High-level section | Detailed section | Code (`file:line`) | Test (ID or file:line) | Result |
+|---|---|---|---|---|---|
+| REQ-001 | FN-01, FN-02 | DD-02 §1 | none given | none given | NOT CHECKED (no code) |
+| REQ-002 | FN-01, FN-02 | DD-02 §1 | none given | none given | contradiction (R-03) |
+| REQ-003 | FN-02 | DD-02 §2 | none given | none given | contradiction (R-04) |
+| REQ-004 | FN-03 | none for activation | none given | none given | gap (R-01) |
+| REQ-005 | FN-01 | none | none given | none given | NOT CHECKED (R-12) |
+| REQ-006 | FN-02 | DD-02 §4 | none given | none given | contradiction (R-08) |
+
+Coverage: requirements 6; with high-level section 6; with detailed section 4; with code 0; with a test 0; scope questions 0; not checked 2.
 
 ## 4. Questions to ask
 
@@ -50,7 +54,7 @@ Implementation should not start. Two Critical problems: REQ-004 (activation by l
 
 ## 5. Not reviewed, with reason
 
-DD-01 and DD-03 were not given. No source code was given, so the code column of the trace is empty. No project rules, reference check or review-log template was configured.
+DD-01 and DD-03 were not given. No source code was given, so the code and test columns of the trace are empty. No project rules, reference check or review-log template was configured.
 
 ## 6. Tools run
 

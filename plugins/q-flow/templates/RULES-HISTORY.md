@@ -1,6 +1,6 @@
 # Lịch sử quy tắc — nguồn gốc các quy tắc của dự án
 
-Không tự nạp. Chỉ đọc khi cần biết ai quyết một quy tắc, khi nào, theo yêu cầu nào. Quy tắc đang chạy nằm ở tệp quy tắc chính (`CLAUDE.md` hoặc tương đương) và các skill; tệp này chỉ giữ lịch sử. Chế độ team: chỉ DOCS ghi.
+Không tự nạp. Chỉ đọc khi cần biết ai quyết một quy tắc, khi nào, theo yêu cầu nào. Quy tắc đang chạy nằm ở tệp quy tắc chính (`CLAUDE.md` hoặc tương đương) và các skill; tệp này chỉ giữ lịch sử. Chế độ multi: chỉ phiên làm bước DOCS ghi.
 
 ## Cách ghi
 

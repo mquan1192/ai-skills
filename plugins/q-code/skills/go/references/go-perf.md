@@ -1,10 +1,8 @@
-beta: no check command yet
-
 # Go: speed and memory (`GO-PERF`)
 
-Rule lines are copies of `shared/rules/go.rules.tsv`; the pack wins. A project rule wins over a pack rule. Examples built and vetted with Go 1.27.5 (Windows, 2026-12-22); no timing was measured for them. Each block is a file body without its `package` line.
+Rule lines are copies of `shared/rules/go.rules.tsv`; the pack wins. A project rule wins over a pack rule. Examples built and vetted with Go 1.27.5 (Windows, Linux; 2026-12-22); no timing was measured for them. Each block is a file body without its `package` line.
 
-Use this file after a measurement names the slow or large part. The method (baseline, one change, measure again) is in the perf skill.
+Use this file after a measurement names the slow or large part. The method (baseline, one change, measure again) is in `/q-code:perf`.
 
 ## Contents
 

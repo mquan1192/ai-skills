@@ -1,6 +1,6 @@
 # Writing signals
 
-Used in step 4 of `SKILL.md` (language and style). These are signs that a text was produced on autopilot. A signal is a reason to look, never proof: report it only when it costs the reader something (time, trust, a lost meaning), and quote the passage. `scripts/doc_scan.py` marks some of the plain ones as hints.
+Used in step 4 of `SKILL.md` (language and style). These are signs that a text was produced on autopilot. A signal is a reason to look, never proof: report it only when it costs the reader something (time, trust, a lost meaning), and quote the passage. `q review doc-scan` marks some of the plain ones as hints.
 
 ## Signals that cost the reader time
 

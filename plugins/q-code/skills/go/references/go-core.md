@@ -1,10 +1,8 @@
-beta: no check command yet
-
 # Go: errors, resources, data (`GO-CORE`)
 
-Rule lines are copies of `shared/rules/go.rules.tsv`; the pack wins. A project rule wins over a pack rule. Examples built and vetted with Go 1.27.5 (Windows, 2026-12-22). Each block is a file body without its `package` line.
+Rule lines are copies of `shared/rules/go.rules.tsv`; the pack wins. A project rule wins over a pack rule. Examples built and vetted with Go 1.27.5 (Linux, 2026-12-22). Each block is a file body without its `package` line.
 
-`go vet` finds `GO-CORE-04`, `-08` and `-10` (analyzers `errorsas`, `httpresponse`, `stdversion`). The others need a reader.
+`go vet` finds `GO-CORE-04`, `-08` and `-10` (analyzers `errorsas`, `httpresponse`, `stdversion`). `stdversion` needs a Go 1.23 toolchain; with an older one, read for it. The others need a reader.
 
 ## Contents
 
@@ -13,7 +11,7 @@ Rule lines are copies of `shared/rules/go.rules.tsv`; the pack wins. A project r
 ## Rules
 
 - GO-CORE-01 [high] Every returned `error` is checked at once; one that is discarded on purpose is assigned to `_` with a comment that says why.
-- GO-CORE-02 [medium] An error that crosses a layer is wrapped once with `%w` plus what this layer knows; it is not both logged and returned.
+- GO-CORE-02 [medium] An error that crosses a layer is wrapped once with what this layer knows: `%w` if callers may match it, `%v` if not; it is not both logged and returned.
 - GO-CORE-03 [high] Errors are compared with `errors.Is` and `errors.As`, never with `==` on an error that may be wrapped, and never by message text.
 - GO-CORE-04 [high] The target of `errors.As` is a non-nil pointer to a type that implements `error`, or to an interface type.
 - GO-CORE-05 [high] A function with an `error` result returns the literal `nil` on success, never a nil pointer of a concrete error type.
@@ -22,6 +20,10 @@ Rule lines are copies of `shared/rules/go.rules.tsv`; the pack wins. A project r
 - GO-CORE-08 [high] An HTTP response body is closed on every path, and `defer resp.Body.Close()` stands after the error check of the call.
 - GO-CORE-09 [high] A slice or map taken from a caller, or handed out to one, is copied before it is stored or changed, unless sharing is the documented intent.
 - GO-CORE-10 [medium] The code uses no standard-library symbol newer than the `go` line of `go.mod`.
+- GO-CORE-11 [high] An HTTP client sets `Timeout` and a server sets `ReadHeaderTimeout`: with the zero values a slow peer can hold a connection for ever.
+- GO-CORE-12 [medium] A type assertion uses the two-value form `v, ok := x.(T)`, unless a wrong type can only be a programmer error.
+- GO-CORE-13 [high] `rows.Close` is deferred after the error check of the query, and `rows.Err` is checked after the loop over the rows.
+- GO-CORE-14 [high] A file name from outside is opened through `os.Root` (Go 1.24) or checked with `filepath.IsLocal` first; joining paths alone is no protection.
 
 ## Examples
 
@@ -42,7 +44,7 @@ func badClean(path string) bool {
 	return err != nil && err.Error() == "file does not exist"
 }
 
-// Good: checked at once, wrapped once with what this layer knows, compared with errors.Is
+// Good: checked at once, wrapped once, compared with errors.Is; %w lets callers match the inner error
 func clean(path string) error {
 	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("clean %s: %w", path, err)
@@ -51,7 +53,7 @@ func clean(path string) error {
 }
 ```
 
-A layer either logs an error or returns it. The top of the call chain logs.
+A layer either logs an error or returns it; the top of the call chain logs. `%w` makes the inner error part of the API; use `%v` where callers must not depend on it.
 
 ### GO-CORE-04
 
@@ -79,6 +81,8 @@ func path(err error) string {
 	return ""
 }
 ```
+
+From Go 1.26, `errors.AsType[T](err)` does the same without a target. `%w` with a pointer `*E` where `E` itself is the error type defeats `errors.As` and `errors.Is`; `go vet` 1.27 reports it.
 
 ### GO-CORE-05
 
@@ -218,10 +222,54 @@ func (c *Config) SetHosts(h []string) { c.hosts = slices.Clone(h) }
 func (c *Config) Hosts() []string     { return slices.Clone(c.hosts) }
 ```
 
-The same holds for `append`: `b := append(a[:2], x)` writes into the array of `a` when `a` has spare capacity. Copy first, or cut the capacity with `a[:2:2]`.
+`b := append(a[:2], x)` also writes into the array of `a` when `a` has spare capacity: copy first, or cut the capacity with `a[:2:2]`.
 
 ### GO-CORE-10
 
-Read the `go` line of `go.mod` before using a newer part of the standard library (`slices` and `maps`: 1.21; `errors.Join`: 1.20; `for range n`: 1.22). Raising the `go` line is a question for the user.
+Examples: `errors.Join` 1.20; `slices` and `maps` 1.21; `for range n` 1.22. Raising the `go` line is a question for the user.
 
-`go vet` reports a symbol that is too new only when the `go` line is 1.21 or higher (seen with Go 1.27.5: `slices.Concat` under `go 1.21` is reported, `slices.Clone` under `go 1.20` is not). Below 1.21, check by hand.
+`go vet` reports a too new symbol only when the `go` line is 1.21 or higher (seen with Go 1.27.5). Below 1.21, check by hand.
+
+### GO-CORE-11
+
+```go
+import (
+	"net/http"
+	"time"
+)
+
+// Bad: http.Get uses http.DefaultClient, which has no time limit
+func badFetch(url string) (*http.Response, error) { return http.Get(url) }
+
+// Good: the limit covers the whole exchange, reading the body included
+var client = &http.Client{Timeout: 10 * time.Second}
+
+// Good: a peer that sends its headers slowly is cut off
+func newServer(addr string, h http.Handler) *http.Server {
+	return &http.Server{Addr: addr, Handler: h, ReadHeaderTimeout: 5 * time.Second}
+}
+```
+
+### GO-CORE-14
+
+```go
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+)
+
+// Bad: Join only cleans the path; the name "../../etc/passwd" leaves dir
+func badOpen(dir, name string) (*os.File, error) { return os.Open(filepath.Join(dir, name)) }
+
+// Good from Go 1.24: refuses "..", absolute names and symbolic links that lead out of dir
+func openIn(dir, name string) (*os.File, error) { return os.OpenInRoot(dir, name) }
+
+// Good from Go 1.20, for the name only: a symbolic link inside dir can still lead out
+func openLocal(dir, name string) (*os.File, error) {
+	if !filepath.IsLocal(name) {
+		return nil, fmt.Errorf("file name %q leaves the folder", name)
+	}
+	return os.Open(filepath.Join(dir, name))
+}
+```

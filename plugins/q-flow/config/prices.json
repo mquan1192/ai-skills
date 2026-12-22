@@ -1,5 +1,5 @@
 {
-  "_note": "Prices for ma_run.py estimate (USD per million tokens; session runtime per session-hour). Updated with each Q Kit release, never over the network. Batch discount does not apply to Managed Agents. Haiku 5.5 has a higher price above 100,000 prompt tokens (long_context). estimate_defaults are assumptions of the upper-bound estimate, not measurements.",
+  "_note": "Prices for `q flow ma-run estimate` (USD per million tokens; session runtime per session-hour). Updated with each Q Kit release, never over the network. Batch discount does not apply to Managed Agents. Haiku 5.5 has a higher price above 100,000 prompt tokens (long_context). estimate_defaults are assumptions of the upper-bound estimate, not measurements.",
   "checked_at": "2026-12-18",
   "currency": "USD",
   "session_hour_usd": 0.08,
