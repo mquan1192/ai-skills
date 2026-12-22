@@ -1,9 +1,10 @@
 """core.py - shared parts of the card flow: errors and output, the project config, JSON, hashes, text files, the
 path-list function, the secret rules and the readable names.
 
-Every path, list and threshold comes from <project root>/.workflow/workflow.config.json (schema 2; schema 1 is
-still read). mode solo (one session, role SOLO, review by an independent sub-agent) or mode team (LEAD, DOCS, BUILD,
-REVIEW, OPS). zones.mode in-place (a zone is the live path) or task-folder (a zone is a copy under <task>/out/).
+Every path, list and threshold comes from <project root>/.workflow/workflow.config.json (schema 3; schemas 2 and 1
+are still read until the next MAJOR version). mode solo (one session, role SOLO, review by an independent sub-agent)
+or mode multi (several sessions; the card flow keeps the roles LEAD, DOCS, BUILD, REVIEW, OPS; the old value team is
+read as multi). zones.mode in-place (a zone is the live path) or task-folder (a zone is a copy under <task>/out/).
 Every file listing and every path comparison is done by ONE function: path_list (a test scans for any other).
 """
 import datetime
@@ -65,10 +66,14 @@ DEFAULT_PATHS = {"cards": "docs/cards", "process_docs": "docs/process", "roles_d
                  "trash": ".workflow/trash"}
 DEFAULT_PATHS1 = {"cards": "docs/cards", "process_docs": "docs/process", "roles_docs": "docs/process/roles",
                   "lead": "lead", "scripts": "scripts/process", "process_log": "process-log", "trash": "_trash"}
-# keys of the "team" group (schema 2): read from team.<key> first, then from the top level (schema 1 files)
+# keys of the "team" group (schema 2): read from team.<key> first, then from the top level (schema 1 and 3 files)
 TEAM_KEYS = ("roles", "session_map_file", "report", "sprint", "docs", "stale", "steplog", "limits", "shared_paths",
              "shared_paths_except")
 DEFAULT_IGNORE = [".git", "node_modules", "__pycache__", ".pytest_cache"]   # zones.ignore default (in-place zones)
+MODES = ("solo", "multi")
+OLD_MODES = {"team": "multi"}            # schema 2 value -> schema 3 value (read-back code: drop at the next MAJOR)
+SCHEMAS = ("1", "2", "3")
+SCHEMA = 3                               # the schema the installer writes
 REPARSE = 0x400                                                            # FILE_ATTRIBUTE_REPARSE_POINT
 
 
@@ -543,8 +548,8 @@ class Project(object):
         except (ValueError, OSError) as exc:
             refuse("%s unreadable (%s) - %s." % (CFG_REL, exc, CFG_HINT))
         schema = s(prop(cfg, "schema"))
-        if schema not in ("1", "2"):
-            refuse("%s: schema must be 2 (or 1, the old layout) - got '%s' - %s." % (CFG_REL, schema, CFG_HINT))
+        if schema not in SCHEMAS:
+            refuse("%s: schema must be 3 (or 2 / 1, the old layouts) - got '%s' - %s." % (CFG_REL, schema, CFG_HINT))
         self.cfg = cfg
         self.schema = int(schema)
         # optional common file at the project root: only 'mode' and 'approver' are read from it, and only when the
@@ -576,16 +581,28 @@ class Project(object):
         return prop(self.cfg, name)
 
     def mode(self):
-        """mode: project config, else the common file, else the default (schema 2: solo; schema 1: team)."""
+        """mode: project config, else the common file, else the default (schema 2 / 3: solo; schema 1: multi).
+        Returns solo or multi; the old value team is read as multi."""
         m, src = s(prop(self.cfg, "mode")), CFG_REL
         if not m:
             m, src = s(prop(self.common, "mode")), self.common_rel
         if not m:
-            return "team" if self.schema == 1 else "solo"
+            return "multi" if self.schema == 1 else "solo"
         m = m.strip().lower()
-        if m not in ("solo", "team"):
-            refuse("%s: mode must be solo or team (got '%s')." % (src, m))
+        m = OLD_MODES.get(m, m)
+        if m not in MODES:
+            refuse("%s: mode must be solo or multi (got '%s')." % (src, m))
         return m
+
+    def multi(self):
+        return self.mode() == "multi"
+
+    def old_schema_hint(self):
+        """One line for a schema 1 / 2 config (read as before); '' for schema 3."""
+        if self.schema >= SCHEMA:
+            return ""
+        return ("NOTE: %s is schema %d; it is read as before (mode team = multi). Run the Q Kit installer "
+                "(tools/install/qkit_setup.py config) to move it to schema %d." % (CFG_REL, self.schema, SCHEMA))
 
     def solo(self):
         return self.mode() == "solo"
@@ -684,7 +701,7 @@ class Project(object):
         if r not in ROLES:
             refuse("%s '%s' is not a role (%s)." % (what, role, ", ".join(ROLES)))
         if r == "SOLO" and not self.solo():
-            refuse("%s SOLO is only for mode solo; this project is mode team (use LEAD, DOCS, BUILD, REVIEW or OPS)."
+            refuse("%s SOLO is only for mode solo; this project is mode multi (use LEAD, DOCS, BUILD, REVIEW or OPS)."
                    % what)
         return r
 
@@ -700,7 +717,7 @@ class Project(object):
         return path_in_list(path, self.cfg_list("protected_paths"))
 
     def shared(self, path):
-        """shared = installed by DOCS in mode team (team.shared_paths; a protected path is always shared)."""
+        """shared = installed by DOCS in mode multi (team.shared_paths; a protected path is always shared)."""
         if self.protected(path):
             return True
         if path_in_list(path, self.cfg_list("shared_paths_except")):

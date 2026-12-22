@@ -1,0 +1,6 @@
+id	code	scope	pattern
+php-date-format-now	PHP-CORE-07	nocomment	\b(?i:(?:createFromFormat|date_create(?:_immutable)?_from_format)\(\s*)(?P<at>['"])(?![^'"\n]*[!|gGhHuUv])(?![^'"\n]*[dj][^;]{0,300}?->(?:setTime|format)\()[^'"\n]+(?P=at)
+php-float-cents	PHP-CORE-09	code	(?i)(?P<at>\(int(?:eger)?\)|\bintval)\s*\((?:[^()/;]|\([^()/;]*\))*\*\s*100(?:\.0)?\s*\)
+php-foreach-ref-reuse	PHP-CORE-03	code	(?m)^(?P<i>[ \t]*)foreach\b[^\n]*(?P<at>&)[ \t]*\$(?P<v>\w+)[ \t]*\)\s*\{[ \t]*\n(?:(?!(?P=i)\})[^\n]*\n){0,80}(?P=i)\}[ \t]*\n(?:(?![^\n]*(?:\bunset\([^)\n]*\$(?P=v)\b|&[ \t]*\$(?P=v)\b|\$(?P=v)[ \t]*=[ \t]*&|\bfunction\b))(?:[ \t]*|(?P=i)[ \t]*\S[^\n]*)\n){0,80}?(?P=i)(?:[^\n]*\bas[ \t]+(?:\$\w+[ \t]*=>[ \t]*)?|[ \t]*)\$(?P=v)[ \t]*(?:\)|=(?!=|[ \t]*&))
+php-redirect-no-exit	PHP-SEC-08	nocomment	(?i)(?<![\w>:$])(?P<at>header)\(\s*['"]Location:[^;]*;(?!(?:[^;{}]*;){0,3}?\s*(?:exit|die|return|throw)\b)(?!(?:[^;{}]*;){0,3}?(?:\s*\}(?:\s*else\b[^{}]*\{[^{}]*\})?)+\s*(?:exit|die)\b)
+php-sql-value	PHP-SEC-01	nocomment	(?is)(?P<q>["'])\s*(?:SELECT|INSERT|UPDATE|DELETE|REPLACE)\s(?=(?:\\.|(?!(?P=q))[^\\]){0,600}?\b(?:WHERE|VALUES|SET|ON|HAVING)\s)(?:\\.|(?!(?P=q))[^\\]){0,900}?(?:[=<>]|\bLIKE\b|(?<=[\s(,])\\?')\s*['%\\]*(?:(?P=q)\s*\.\s*)?(?P<at>\{\$[^}"]*\}(?!\.)|\$[a-z_]\w*(?:->\w+)?(?![\w.(]|->|\s*\.\s*['"]\.))

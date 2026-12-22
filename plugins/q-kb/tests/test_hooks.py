@@ -73,6 +73,33 @@ class SessionHook(SampleProject):
         line = context(self.hook("kb_session.py", {"session_id": "s1"})[2])
         self.assertIn("/kb-update", line)
 
+    def test_k5_manager_is_known_by_the_session_folder(self):
+        self.write_config(dict(self.config, mode="team", manager_folder="kb-manager"))
+        self.write(".qkb/local/kb-manager.json", "{}")
+        self.write("projects/demo/main/docs/new.md", "x\n")
+        for sub in ("kb-manager", "kb-manager/deep", "kb-manager2", "other", ""):
+            os.makedirs(self.path(sub) if sub else self.root, exist_ok=True)
+
+        def action(sub, sid):
+            cwd = self.path(sub) if sub else self.root
+            return context(self.hook("kb_session.py", {"session_id": sid, "cwd": cwd})[2])
+        self.assertIn("/kb-update", action("kb-manager", "m1"))
+        self.assertIn("/kb-update", action("kb-manager/deep", "m2"))
+        for i, sub in enumerate(("", "other", "kb-manager2")):
+            line = action(sub, "o%d" % i)
+            self.assertIn("/kb-request", line, "K-5: session in %r counted as the KB manager" % sub)
+        os.remove(self.path(".qkb/local/kb-manager.json"))
+        self.assertIn("/kb-request", action("kb-manager", "m3"))     # folder alone is not enough
+
+    def test_k5_no_or_bad_folder_keeps_whole_checkout(self):
+        self.write(".qkb/local/kb-manager.json", "{}")
+        self.write("projects/demo/main/docs/new.md", "x\n")
+        os.makedirs(self.path("other"))
+        for value in ("", ".", "../outside", "/abs"):
+            self.write_config(dict(self.config, mode="team", manager_folder=value))
+            line = context(self.hook("kb_session.py", {"session_id": "s" + value, "cwd": self.path("other")})[2])
+            self.assertIn("/kb-update", line, value)
+
     def test_mode_off_and_observe(self):
         self.write("projects/demo/main/docs/new.md", "x\n")
         self.write_config(dict(self.config, hooks={"mode": "off"}))

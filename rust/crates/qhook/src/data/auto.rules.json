@@ -19,7 +19,8 @@
     },
     "figure": {
       "chart": ["biểu đồ", "chart", "graph", "グラフ", "チャート"],
-      "diagram": ["sơ đồ", "flowchart", "diagram", "sequence diagram", "フローチャート", "シーケンス図", "図"]
+      "diagram": ["sơ đồ", "flowchart", "diagram", "sequence diagram", "フローチャート", "シーケンス図", "図"],
+      "not": ["意図", "地図", "図書"]
     },
     "review": {
       "outbound": [
@@ -27,7 +28,8 @@
         "send to the customer", "send to customer", "send to the client", "send out", "submit", "deliver to",
         "送付", "提出", "納品", "社外"
       ],
-      "code": ["code", "mã nguồn", "script", "pull request", "コード"]
+      "code": ["code", "mã nguồn", "script", "pull request", "コード"],
+      "design": ["design"]
     },
     "design-chain": ["thiết kế", "設計", "BD", "DD", "spec", "màn hình", "kiến trúc"],
     "chat-command": {
@@ -67,93 +69,179 @@
       "Expand-Archive"
     ]
   },
+  "not-typed": {
+    "tags": [
+      "task-notification", "cross-session-message", "teammate-message", "channel", "relay", "coordinator-relay",
+      "system-note"
+    ],
+    "anywhere": ["coordinator-relay"],
+    "frames": [
+      "[SYSTEM NOTIFICATION", "[MESSAGE FROM NON-USER SOURCE", "[SCHEDULED TASK", "[TALK FROM A VOICE CALL"
+    ],
+    "strip": ["system-reminder", "ide_opened_file", "ide_selection"],
+    "pasted": ["pasted_content"]
+  },
+  "lang-rules": [
+    {"lang": "rust", "name": "Rust", "skill": "/q-code:rust", "line": "lang-rules-open", "extensions": [".rs"], "manifest": "Cargo.toml"},
+    {"lang": "go", "name": "Go", "skill": "/q-code:go", "line": "lang-rules", "extensions": [".go"], "manifest": "go.mod"},
+    {
+      "lang": "cpp", "name": "C++", "skill": "/q-code:cpp", "line": "lang-rules", "extensions": [".cc", ".cpp", ".cxx", ".hpp"],
+      "manifest": "CMakeLists.txt",
+      "manifest_unless": "^(?![\\s\\S]*(?:CXX|cxx_std_))[\\s\\S]*?\\bproject\\s*\\(\\s*[^\\s)]+\\s+(?:[^)]*LANGUAGES\\s+)?C\\s*\\)",
+      "with_manifest": [".h"]
+    }
+  ],
   "plugin-hint": {
     "commands": {
       "plugin": "/plugin install {plugin}@qkit",
-      "folder": "q setup apply --target . --enable {plugin}"
+      "folder": "q setup plan --target . --enable {plugin}"
     },
-    "rows": []
+    "rows": [
+      {
+        "plugin": "q-lang",
+        "manifest": [
+          "pyproject.toml", "tsconfig.json", "package.json", "*.csproj", "pom.xml", "build.gradle", "build.gradle.kts",
+          "Package.swift", "composer.json", "build.zig"
+        ]
+      }
+    ]
+  },
+  "skill-hint": {
+    "lang": [
+      {"skill": "q-lang:sql", "name": "SQL", "ext": [".sql"], "dirs": ["migrations"]},
+      {"skill": "q-lang:python", "name": "Python", "ext": [".py"]},
+      {"skill": "q-lang:typescript", "name": "TypeScript/JS", "ext": [".ts", ".tsx", ".js", ".jsx"]},
+      {"skill": "q-lang:java", "name": "Java", "ext": [".java"]},
+      {"skill": "q-lang:csharp", "name": "C#", "ext": [".cs"]},
+      {"skill": "q-lang:php", "name": "PHP", "ext": [".php"]},
+      {"skill": "q-lang:kotlin", "name": "Kotlin", "ext": [".kt"]},
+      {"skill": "q-lang:swift", "name": "Swift", "ext": [".swift"]}
+    ],
+    "stack": [
+      {"skill": "q-stack:mobile", "manifest": ["pubspec.yaml"], "content": [
+        {"file": "package.json", "keys": ["dependencies", "devDependencies"], "packages": ["react-native", "expo"]}
+      ]},
+      {"skill": "q-stack:frontend", "manifest": ["next.config.*", "nuxt.config.*", "angular.json"], "content": [
+        {"file": "package.json", "keys": ["dependencies", "devDependencies"],
+         "packages": ["react", "next", "vue", "nuxt", "@angular/core", "@playwright/test"]}
+      ]},
+      {"skill": "q-stack:backend",
+       "manifest": ["manage.py", "artisan", "nest-cli.json", "firebase.json", "sfdx-project.json",
+                    "shopify.app.toml", "wp-config.php"],
+       "content": [
+        {"file": "package.json", "keys": ["dependencies", "devDependencies"], "packages": ["@nestjs/core"]},
+        {"file": "pyproject.toml", "pattern": "(^\\s*|[\"'])(django|fastapi|flask)(?![\\w-])"},
+        {"file": "requirements*.txt", "pattern": "^\\s*(django|fastapi|flask)(?![\\w-])"},
+        {"file": "pom.xml", "pattern": "org\\.springframework\\.boot"},
+        {"file": "build.gradle*", "pattern": "org\\.springframework\\.boot"},
+        {"file": "*.csproj", "pattern": "Sdk\\s*=\\s*[\"']Microsoft\\.NET\\.Sdk\\.Web[\"']"},
+        {"file": "composer.json", "keys": ["require"], "packages": ["laravel/framework"]},
+        {"file": "Gemfile", "pattern": "^\\s*gem\\s+[\"']rails[\"']"}
+      ]},
+      {"skill": "q-stack:infra", "manifest": ["*.tf", "Chart.yaml", "Dockerfile"]},
+      {"skill": "q-stack:data", "manifest": ["dbt_project.yml"]}
+    ]
   },
   "lines": {
     "kb-first": {
-      "vi": "[qkit] Câu hỏi về dự án: tra /q-kb:search trước và nêu nguồn; luật dự án đứng trên.",
-      "en": "[qkit] Project question: look it up with /q-kb:search first and cite the source; project rules take precedence.",
-      "ja": "[qkit] プロジェクトの質問: まず /q-kb:search で調べ出典を示す。プロジェクトの規則が優先。"
+      "vi": "[qkit] Câu này có vẻ hỏi về dự án. /q-kb:search trả lời từ KB của dự án, kèm nguồn. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] This looks like a project question. /q-kb:search answers from the project KB with sources. Project rules come first.",
+      "ja": "[qkit] プロジェクトに関する質問のようです。/q-kb:search はプロジェクトの KB から出典付きで答えます。プロジェクトの規則が優先です。"
     },
     "debug": {
-      "vi": "[qkit] Lệnh test / build vừa lỗi: dùng /q-code:debug tìm nguyên nhân trước khi sửa; luật dự án đứng trên.",
-      "en": "[qkit] A test / build command just failed: use /q-code:debug to find the cause before editing; project rules take precedence.",
-      "ja": "[qkit] テスト / ビルドが失敗: 修正前に /q-code:debug で原因を調べる。プロジェクトの規則が優先。"
+      "vi": "[qkit] Lệnh test / build vừa lỗi. /q-code:debug có cách tìm nguyên nhân trước khi sửa. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] A test / build command just failed. /q-code:debug has the steps to find the cause before a fix. Project rules come first.",
+      "ja": "[qkit] テスト / ビルドが失敗しました。/q-code:debug に修正前の原因調査の手順があります。プロジェクトの規則が優先です。"
     },
     "writing-prompt": {
-      "vi": "[qkit] Việc viết / dịch: dùng {skill} trước khi trả bản; luật dự án đứng trên.",
-      "en": "[qkit] Writing / translation task: use {skill} before you hand over the text; project rules take precedence.",
-      "ja": "[qkit] 執筆 / 翻訳: 提出前に {skill} を使う。プロジェクトの規則が優先。"
+      "vi": "[qkit] Đây có vẻ là việc viết, dịch hoặc tóm tắt. Skill cho việc này: {skill}. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] This looks like a writing, translation or summary task. The skill for it: {skill}. Project rules come first.",
+      "ja": "[qkit] 執筆・翻訳・要約の依頼のようです。対応するスキルは {skill} です。プロジェクトの規則が優先です。"
     },
     "figure": {
-      "vi": "[qkit] Cần biểu đồ / sơ đồ: dùng {skill}; luật dự án đứng trên.",
-      "en": "[qkit] A chart / diagram is wanted: use {skill}; project rules take precedence.",
-      "ja": "[qkit] グラフ / 図が必要: {skill} を使う。プロジェクトの規則が優先。"
+      "vi": "[qkit] Câu này nhắc tới biểu đồ hoặc sơ đồ. Skill vẽ được: {skill}. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] The request mentions a chart or a diagram. The skill that draws it: {skill}. Project rules come first.",
+      "ja": "[qkit] グラフまたは図の話のようです。作図できるスキルは {skill} です。プロジェクトの規則が優先です。"
     },
     "review": {
-      "vi": "[qkit] Sản phẩm sắp gửi hoặc vừa xong: chấm chỉ đọc bằng {skill}; luật dự án đứng trên.",
-      "en": "[qkit] A deliverable is going out or just finished: read-only check with {skill}; project rules take precedence.",
-      "ja": "[qkit] 成果物の送付前 / 完了後: {skill} で読み取り専用の確認。プロジェクトの規則が優先。"
+      "vi": "[qkit] Có vẻ sắp gửi hoặc nộp một sản phẩm. {skill} soát chỉ đọc và liệt kê lỗi theo mức. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] A deliverable seems about to go out. {skill} is a read-only check that lists findings by severity. Project rules come first.",
+      "ja": "[qkit] 成果物を送付・提出する前のようです。{skill} は読み取り専用の確認で、指摘を重要度順に示します。プロジェクトの規則が優先です。"
+    },
+    "review-file": {
+      "vi": "[qkit] Vừa ghi một tài liệu thiết kế. {skill} soát chỉ đọc: đủ mục, nhất quán, khớp yêu cầu. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] A design document was just written. {skill} is a read-only check of completeness, consistency and the match with requirements. Project rules come first.",
+      "ja": "[qkit] 設計書が保存されました。{skill} は読み取り専用で、網羅性・整合性・要求との対応を確認します。プロジェクトの規則が優先です。"
     },
     "writing-file": {
-      "vi": "[qkit] Vừa ghi file văn bản {ext}: qua cổng tự soát của /q-write:edit trước khi gửi; luật dự án đứng trên.",
-      "en": "[qkit] A {ext} document was just written: run the self-check gate of /q-write:edit before sending; project rules take precedence.",
-      "ja": "[qkit] {ext} 文書を書いた: 送る前に /q-write:edit のセルフチェックを通す。プロジェクトの規則が優先。"
+      "vi": "[qkit] Vừa ghi file {ext}. Skill soát câu chữ và số liệu trước khi gửi: /q-write:edit. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] A {ext} document was just written. The skill that checks wording and numbers before it is sent: /q-write:edit. Project rules come first.",
+      "ja": "[qkit] {ext} 文書が保存されました。送付前に文章と数値を確認するスキルは /q-write:edit です。プロジェクトの規則が優先です。"
     },
     "code-check": {
-      "vi": "[qkit] Vừa sửa code mà chưa chạy test: chạy test và đối chiếu checklist /q-code:change; luật dự án đứng trên.",
-      "en": "[qkit] Code was edited and no test ran yet: run the tests and check against /q-code:change; project rules take precedence.",
-      "ja": "[qkit] コード修正後テスト未実行: テストを実行し /q-code:change のチェックリストと照合。プロジェクトの規則が優先。"
+      "vi": "[qkit] Code vừa sửa, chưa có lệnh test nào chạy sau lần sửa này. /q-code:change có danh sách kiểm trước khi báo xong. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] Code was just edited and no test has run since. /q-code:change has the checks to pass before reporting done. Project rules come first.",
+      "ja": "[qkit] コードが修正され、その後テストは未実行です。/q-code:change に完了報告前の確認項目があります。プロジェクトの規則が優先です。"
     },
     "kb-fresh": {
-      "vi": "[qkit] KB có thay đổi chưa vào chỉ mục: dùng {skill}; luật dự án đứng trên.",
-      "en": "[qkit] KB changes are not in the index yet: use {skill}; project rules take precedence.",
-      "ja": "[qkit] KB の変更が索引に未反映: {skill} を使う。プロジェクトの規則が優先。"
+      "vi": "[qkit] Vừa giải nén file trong dự án có KB. \"q kb status\" cho biết phần nào chưa vào chỉ mục; người dùng có thể gõ /q-kb:update để nạp. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] Files were just unpacked in a project with a KB. \"q kb status\" shows what the index lacks; the user can type /q-kb:update to add it. Project rules come first.",
+      "ja": "[qkit] KB のあるプロジェクトでファイルが展開されました。未反映分は \"q kb status\" で分かります。取り込み用の /q-kb:update はユーザーが入力するコマンドです。プロジェクトの規則が優先です。"
     },
     "context-warn": {
-      "vi": "[qkit] Ngữ cảnh khoảng {k}k token: ghi chú việc đang làm rồi /compact, hoặc /clear khi xong việc; luật dự án đứng trên.",
-      "en": "[qkit] Context is about {k}k tokens: note the open work, then /compact, or /clear when done; project rules take precedence.",
-      "ja": "[qkit] コンテキストが約 {k}k トークン: 作業メモの後 /compact、完了なら /clear。プロジェクトの規則が優先。"
+      "vi": "[qkit] Ngữ cảnh khoảng {k}k token. Người dùng có thể gõ /compact khi còn việc dở, /clear khi đã xong; việc dở đã ghi ra file thì không mất. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] Context is about {k}k tokens. The user can type /compact while work is open, or /clear when done; open work noted in a file is kept. Project rules come first.",
+      "ja": "[qkit] コンテキストは約 {k}k トークンです。作業中なら /compact、完了なら /clear をユーザーが入力できます。ファイルに書いた作業メモは残ります。プロジェクトの規則が優先です。"
     },
     "context-strong": {
-      "vi": "[qkit] Ngữ cảnh đã khoảng {k}k token (rất lớn): /compact hoặc /clear ngay sau khi ghi chú; luật dự án đứng trên.",
-      "en": "[qkit] Context is already about {k}k tokens (very large): /compact or /clear right after noting the work; project rules take precedence.",
-      "ja": "[qkit] コンテキストが約 {k}k トークン(非常に大きい): メモ後すぐ /compact か /clear。プロジェクトの規則が優先。"
+      "vi": "[qkit] Ngữ cảnh đã khoảng {k}k token, rất lớn: mỗi lượt chậm và tốn hơn. Người dùng có thể gõ /compact hoặc /clear; việc dở đã ghi ra file thì không mất. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] Context is already about {k}k tokens, very large: each turn is slower and costs more. The user can type /compact or /clear; work noted in a file is kept. Project rules come first.",
+      "ja": "[qkit] コンテキストは約 {k}k トークンと非常に大きく、応答が遅くなりコストも増えます。/compact か /clear をユーザーが入力できます。ファイルのメモは残ります。プロジェクトの規則が優先です。"
+    },
+    "lang-rules": {
+      "vi": "[qkit] Dự án có code {name}. \"q code rules {lang}\" in các quy tắc có mã của ngôn ngữ này; người dùng có thể gõ {skill}. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] This project has {name} code. \"q code rules {lang}\" prints the coded rules of the language; the user can type {skill}. Project rules come first.",
+      "ja": "[qkit] このプロジェクトには {name} のコードがあります。\"q code rules {lang}\" で規則を表示できます。ユーザーは {skill} を入力できます。プロジェクトの規則が優先です。"
+    },
+    "lang-rules-open": {
+      "vi": "[qkit] Dự án có code {name}. \"q code rules {lang}\" in các quy tắc có mã của ngôn ngữ này; {skill} có quy trình đầy đủ. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] This project has {name} code. \"q code rules {lang}\" prints the coded rules of the language; {skill} has the workflow. Project rules come first.",
+      "ja": "[qkit] このプロジェクトには {name} のコードがあります。\"q code rules {lang}\" で規則を表示できます。手順は {skill} にあります。プロジェクトの規則が優先です。"
     },
     "plugin-hint": {
-      "vi": "[qkit] Dự án có {file} nhưng plugin {plugin} chưa bật. Báo người dùng một câu, lệnh bật: {cmd}",
-      "en": "[qkit] The project has {file} but plugin {plugin} is not on. Tell the user in one sentence; to turn it on: {cmd}",
-      "ja": "[qkit] {file} があるがプラグイン {plugin} は無効。ユーザーに一文で伝える。有効化: {cmd}"
+      "vi": "[qkit] Dự án có {file}, plugin {plugin} chưa bật. Người dùng không thấy dòng này. Bước đầu để họ bật: {cmd}",
+      "en": "[qkit] Found {file}; plugin {plugin} is off. The user cannot see this. Their first step to enable it: {cmd}",
+      "ja": "[qkit] {file} がありますが、プラグイン {plugin} は無効です。この行はユーザーに見えません。有効にする最初の手順（ユーザーが入力）: {cmd}"
+    },
+    "skill-hint": {
+      "vi": "[qkit] File vừa sửa thuộc phần {what}. /{skill} có quy tắc cho phần này; chỉ người dùng gõ được, họ chưa được báo. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] The edited file counts as {what}. /{skill} has rules for it; only the user can type it and has not been told. Project rules come first.",
+      "ja": "[qkit] 編集されたファイルは {what} 関連です。/{skill} に規則があります。入力できるのはユーザーだけです。ユーザーには未通知です。プロジェクトの規則が優先です。"
+    },
+    "skill-hint-stack": {
+      "vi": "[qkit] Dự án có {what}. /{skill} có quy tắc cho stack này; chỉ người dùng gõ được và họ chưa được báo. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] Found {what}. /{skill} has rules for that stack; only the user can type it and has not been told. Project rules come first.",
+      "ja": "[qkit] {what} があります。この種のコードの規則は /{skill} にあります。入力できるのはユーザーだけです。ユーザーには未通知です。プロジェクトの規則が優先です。"
     },
     "plugin-enabled": {
-      "vi": "[qkit] Thấy {file}: đã bật plugin {plugin} trong .claude/settings.local.json, dùng từ phiên sau. Báo người dùng một câu.",
-      "en": "[qkit] Found {file}: turned on plugin {plugin} in .claude/settings.local.json, for the next session. Tell the user in one sentence.",
-      "ja": "[qkit] {file} を検出: .claude/settings.local.json でプラグイン {plugin} を有効化(次のセッションから)。ユーザーに一文で伝える。"
+      "vi": "[qkit] Thấy {file}: vừa bật plugin {plugin} trong .claude/settings.local.json theo auto_enable, dùng từ phiên sau. Người dùng chưa được báo.",
+      "en": "[qkit] Found {file}: plugin {plugin} is now on in .claude/settings.local.json (auto_enable), from the next session. The user has not been told.",
+      "ja": "[qkit] {file} があるため、auto_enable によりプラグイン {plugin} を .claude/settings.local.json で有効にしました（次のセッションから）。ユーザーには未通知です。"
     },
     "session": {
-      "vi": "[qkit] tự động: {on} / {total} mục bật{off} · xem / đổi: nói \"trạng thái tự động\"",
-      "en": "[qkit] auto: {on} / {total} items on{off} · view / change: say \"auto status\"",
-      "ja": "[qkit] 自動: {on} / {total} 項目オン{off} · 確認 / 変更: 「自動の状態」と言う"
+      "vi": "[qkit] tự động: {on} / {total} mục bật{off} · xem / đổi: người dùng hỏi \"trạng thái tự động\"",
+      "en": "[qkit] auto: {on} / {total} items on{off} · view / change: the user asks \"auto status\"",
+      "ja": "[qkit] 自動: {on} / {total} 項目オン{off} · 確認 / 変更: ユーザーが「自動の状態」と尋ねる"
     },
     "session-off": {
       "vi": " (tắt: {names})",
       "en": " (off: {names})",
       "ja": " (オフ: {names})"
     },
-    "session-kb": {
-      "vi": " · KB cần cập nhật chỉ mục: /q-kb:index",
-      "en": " · KB index needs an update: /q-kb:index",
-      "ja": " · KB 索引の更新が必要: /q-kb:index"
-    },
     "chat-command": {
-      "vi": "[qkit] Chạy {cmd} rồi trả lời 1-2 câu từ JSON; hỏi lại người dùng trước khi ghi phạm vi dự án; luật dự án đứng trên.",
-      "en": "[qkit] Run {cmd}, then answer in 1-2 sentences from the JSON; ask before writing the project scope; project rules take precedence.",
-      "ja": "[qkit] {cmd} を実行し JSON から 1-2 文で答える。プロジェクト範囲への書込前に確認。プロジェクトの規則が優先。"
+      "vi": "[qkit] Câu này có vẻ hỏi về các mục nhắc tự động. \"q auto status --json\" (chỉ đọc) cho biết mục nào đang bật; người dùng có thể gõ /q-core:status để xem cách đổi. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] This seems to be about the automatic reminders. \"q auto status --json\" (read-only) shows which are on; the user can type /q-core:status to see how to change them. Project rules come first.",
+      "ja": "[qkit] 自動リマインダーの話のようです。\"q auto status --json\"（読み取り専用）で状態が分かります。変更方法はユーザーが /q-core:status と入力して確認できます。プロジェクトの規則が優先です。"
     }
   }
 }

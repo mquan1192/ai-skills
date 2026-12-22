@@ -11,7 +11,7 @@ This file is for any AI coding tool that works in this project. It describes the
 ## Modes
 
 - `solo` (default): one person works with the AI. You may take every step yourself (role `SOLO`), but the review must come from an independent read-only reviewer (for example a separate sub-agent that did not write the change).
-- `team`: roles `LEAD`, `DOCS`, `BUILD`, `REVIEW`, `OPS` in separate sessions. `LEAD` is the only release gate. Role details: `ROLES.md` in the process docs folder.
+- `multi` (old name `team`): several sessions without roles share tasks through `.workflow/tasks/` (`flow.py task`; skill `tasks`). On a card the scripts keep the step labels `LEAD`, `DOCS`, `BUILD`, `REVIEW`, `OPS` (`--as`); `LEAD` is the only release gate. Label details: `ROLES.md` in the process docs folder.
 
 ## Start
 
@@ -62,7 +62,7 @@ python .workflow/scripts/flow.py <command> <args>
 ## Reports
 
 - Short: what is done, file paths, key numbers, what the user must do. Details go in a file.
-- The builder lists the choices it made on its own (`CHOICE-1`, `CHOICE-2` ...); the approver (solo) or `LEAD` (team) accepts or refuses each in the card's Decisions.
+- The builder lists the choices it made on its own (`CHOICE-1`, `CHOICE-2` ...); the approver (solo) or `LEAD` (multi) accepts or refuses each in the card's Decisions; for a task, `flow.py task decide`.
 - Review findings go into one fix round. After two rounds on the same problem, stop and send it back to design.
 
 ## Blocking hooks and guards

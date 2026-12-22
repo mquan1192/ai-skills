@@ -1,0 +1,78 @@
+code	level	since	status	rule	check	sources
+RUST-API-01	medium	1.0	stable	A public or shared function has no `bool` parameter; it takes a two-variant enum or is split into two functions.	clippy:fn_params_excessive_bools	BR §4
+RUST-API-02	medium	1.0	stable	A state that is one of several cases is an enum, not a set of `bool` fields.	clippy:struct_excessive_bools	BR §4
+RUST-API-03	medium	1.40	stable	A public enum or public-field struct that may grow is `#[non_exhaustive]`.	clippy:exhaustive_enums	BR §4; RSK api-non-exhaustive
+RUST-API-04	medium	1.0	stable	Every public type implements `Debug`; a type that holds a secret writes `Debug` by hand and hides the secret.	rustc:missing_debug_implementations	BR §4
+RUST-API-05	medium	1.0	stable	An item is `pub` only when the crate exports it; otherwise it is private or `pub(crate)`.	rustc:unreachable_pub	BR §4
+RUST-API-06	medium	1.0	stable	No glob import and no glob re-export, except `use super::*` in tests and a framework prelude.	clippy:wildcard_imports	BR §6, §9; RSK api-no-glob-reexports
+RUST-API-07	high	1.0	stable	A hand-written `Ord` has `PartialEq`, `PartialOrd` and `Hash` that compare the same fields.	clippy:derive_ord_xor_partial_ord;clippy:derived_hash_with_manual_eq	BR §4
+RUST-API-08	medium	1.41	stable	A conversion is implemented as `From` or `TryFrom`, never as `Into` or `TryInto`.	clippy:from_over_into	BR §4
+RUST-API-09	high	1.34	stable	A newtype with an invariant is built only by a fallible constructor (`TryFrom`, `FromStr`, `try_new`); it has no `From` of the raw type.	read	BR §4
+RUST-API-10	medium	1.0	stable	Absence is `Option`, not a sentinel such as `-1` or `""`; a field that is valid in one state only lives in that enum variant.	read	BR §4
+RUST-API-11	medium	1.0	stable	`Deref` is implemented only for smart pointers and owning collections, never to imitate inheritance.	read	BR §1, §4
+RUST-API-12	medium	1.0	stable	A trait that downstream crates must not implement is sealed with a private supertrait, and its docs say so.	read	BR §4; RSK api-sealed-trait
+RUST-API-13	medium	1.0	beta	A type of another crate appears in a public signature only when this crate re-exports it.	read	BR §4; RSK api-dont-leak-types
+RUST-API-14	medium	1.0	stable	A type with `len()` also has `is_empty()`.	clippy:len_without_is_empty	BR §4
+RUST-ASYNC-01	high	1.39	stable	A guard of a `std::sync` or `parking_lot` lock is not held across `.await`.	clippy:await_holding_lock	BR §7; RSK async-no-lock-await
+RUST-ASYNC-02	high	1.39	stable	A `RefCell` borrow or an `Rc` is not held across `.await` in a future that must be `Send`.	clippy:await_holding_refcell_ref	BR §7
+RUST-ASYNC-03	high	1.39	beta	Long CPU-bound work does not run on an async worker thread.	read	BR §7; RSK async-spawn-blocking, async-yield-points
+RUST-ASYNC-04	high	1.39	beta	A future in a `select!` branch is cancellation-safe, or the code keeps the future and polls it again so that no data is lost.	read	RSK async-cancel-safety
+RUST-ASYNC-05	high	1.0	stable	A channel between tasks or threads is bounded, so a slow receiver slows the sender instead of growing memory.	read	RSK async-bounded-channel
+RUST-ASYNC-06	medium	1.61	stable	A public type and the futures it returns are `Send`; a compile-time assertion pins this.	read	BR §7; RSK api-types-send
+RUST-ASYNC-07	high	1.0	stable	No callback or caller-supplied closure runs while a lock is held.	read	BR §7
+RUST-ASYNC-08	high	1.0	stable	Values that must change together sit under one lock, and the lock is held for a few lines only.	read	BR §7
+RUST-ASYNC-09	high	1.0	stable	An atomic `Ordering` weaker than `SeqCst` has a comment that says why it is enough.	read	RSK conc-atomic-ordering
+RUST-ASYNC-10	medium	1.63	stable	A thread that borrows stack data runs in `std::thread::scope`; no `'static` workaround through extra `Arc` or `unsafe`.	read	RSK conc-scoped-threads
+RUST-ASYNC-11	medium	1.0	beta	Library code does not spawn raw threads or assume a runtime; the caller passes the executor or the spawn function.	read	BR §7
+RUST-ERR-01	high	1.0	stable	No `unwrap()` outside tests: use `?`, or `expect("reason")` where a failure means a broken invariant.	clippy:unwrap_used;scan:unwrap-nontest	BR §5; RSK err-expect-bugs-only; own
+RUST-ERR-02	high	1.0	stable	A panic reports a bug, never bad input or an I/O failure; a function that returns `Result` does not also panic.	clippy:panic_in_result_fn	BR §5
+RUST-ERR-03	medium	1.0	stable	Every `assert!`, `expect` and `panic!` has a message that names the values involved.	clippy:missing_assert_message	BR §5, §11
+RUST-ERR-04	medium	1.65	stable	A value is taken out by pattern (`if let`, `let … else`), not by `is_some()` followed by `unwrap()`.	clippy:unnecessary_unwrap	BR §5
+RUST-ERR-05	high	1.0	stable	A library's public error type implements `std::error::Error` and is `Send + Sync + 'static`; never `()`, `String` or `Box<dyn Error>`.	clippy:result_unit_err	BR §5
+RUST-ERR-06	medium	1.30	stable	An error that wraps another one returns it from `source()`; the cause is not flattened into text.	read	BR §5; RSK err-source-chain
+RUST-ERR-07	high	1.0	stable	`Drop` does not fail, panic or block; teardown that can fail is an explicit `close(self) -> Result`.	read	BR §5
+RUST-ERR-08	high	1.34	stable	A numeric conversion that can lose data uses `From` or `TryFrom`, not `as`.	clippy:as_conversions;clippy:cast_possible_truncation;clippy:cast_sign_loss	BR §4, lints; RSK num-cast-try-from
+RUST-ERR-09	high	1.0	stable	Arithmetic on untrusted input states its overflow behaviour: `checked_*`, `saturating_*` or `wrapping_*`.	clippy:arithmetic_side_effects	RSK num-overflow-explicit; own
+RUST-ERR-10	high	1.0	stable	An index from untrusted input goes through `get()`; `v[i]` is kept for an index that is proven in range.	clippy:indexing_slicing	BR §5; own
+RUST-ERR-11	medium	1.0	stable	An error is not thrown away with `let _ =` or `.ok()` unless a comment says why.	clippy:let_underscore_must_use	own
+RUST-ERR-12	medium	1.0	stable	Floating-point values are not compared with `==`; compare against a stated tolerance.	clippy:float_cmp	RSK num-float-compare
+RUST-OWN-01	high	1.0	stable	A `clone()` is not added only to end a borrow; shorten the borrow, split the value or move it out first.	clippy:redundant_clone	BR §3; own
+RUST-OWN-02	medium	1.0	stable	A parameter takes the borrowed form: `&str`, `&[T]`, `&T`, `Option<&T>`; not `&String`, `&Vec<T>`, `&Box<T>`, `&Option<T>`.	clippy:ptr_arg;clippy:borrowed_box;clippy:ref_option	BR §3; RSK own-slice-over-vec
+RUST-OWN-03	medium	1.0	stable	A function that stores or consumes its argument takes it by value; it does not take `&T` and clone inside.	read	BR §3
+RUST-OWN-04	medium	1.40	stable	A value is moved out of `&mut` with `mem::take`, `mem::replace` or `Option::take`, not cloned out.	read	BR §3; RSK mem-take-replace
+RUST-OWN-05	medium	1.0	stable	`Rc`, `Arc`, `Box` and `RefCell` stay out of public signatures; a shared service is a cheap `Clone` over an inner `Arc`.	read	BR §3
+RUST-OWN-06	medium	1.0	stable	A handle copy is written `Rc::clone(&x)` or `Arc::clone(&x)`, so a cheap copy is told apart from a deep one.	clippy:clone_on_ref_ptr	BR lints
+RUST-OWN-07	medium	1.0	stable	A shared read-only buffer is `Rc<str>` or `Arc<[T]>`, not `Rc<String>` or `Arc<Vec<T>>`.	clippy:rc_buffer	BR lints
+RUST-OWN-08	high	1.0	stable	A guard that must live to the end of the scope is bound to a name (`let _guard = …`); `let _ = …` drops it at once.	rustc:let_underscore_lock;rustc:let_underscore_drop	BR §6
+RUST-PERF-01	high	1.0	stable	An optimisation follows a measurement on a realistic workload, and a second measurement confirms it.	read	BR §12; RSK perf-profile-first
+RUST-PERF-02	medium	1.0	stable	A collection whose size is known is created with `with_capacity` or by `collect()`.	read	BR §12; RSK mem-with-capacity
+RUST-PERF-03	medium	1.0	stable	A hot path writes into a reused buffer (`write!`, `clear()` and reuse), not a new `String` or `Vec` per item.	clippy:format_push_string	BR §6, §12; RSK mem-write-over-format
+RUST-PERF-04	high	1.0	stable	Many small reads or writes go through `BufReader` / `BufWriter`, and a `BufWriter` is flushed before it is dropped.	read	RSK perf-io-buffering; own
+RUST-PERF-05	medium	1.0	stable	Insert-or-update on a map uses the entry API: one lookup, not two.	clippy:map_entry	RSK perf-entry-api
+RUST-PERF-06	medium	1.0	stable	A much larger variant of an enum is boxed.	clippy:large_enum_variant	RSK mem-box-large-variant
+RUST-PERF-07	high	1.0	beta	A faster hasher without flooding protection is used only for keys that an attacker cannot choose.	read	BR §12
+RUST-PROJ-01	medium	1.81	stable	A lint is silenced with `#[expect(lint, reason = "…")]` on the narrowest item; `#[allow]` only in generated code.	clippy:allow_attributes;clippy:allow_attributes_without_reason	BR §2; RSK lint-expect-over-allow
+RUST-PROJ-02	medium	1.0	stable	No `#![deny(warnings)]` in source; the build command makes warnings errors (`-D warnings`).	read	BR §2
+RUST-PROJ-03	medium	1.74	stable	Lint levels are set once in `Cargo.toml` (`[lints]` or `[workspace.lints]`), not by crate attributes in many files.	read	BR §2
+RUST-PROJ-04	medium	1.0	stable	A public function documents `# Errors` when it returns `Result` and `# Panics` when it can panic.	clippy:missing_errors_doc;clippy:missing_panics_doc	BR §5, §10
+RUST-PROJ-05	medium	1.0	stable	In a library every public item has a doc comment whose first line is a one-sentence summary.	rustc:missing_docs	BR §10
+RUST-PROJ-06	medium	1.0	stable	No `dbg!` or `todo!` is left in code, and library code does not print to stdout or stderr.	clippy:dbg_macro;clippy:todo;clippy:print_stdout;clippy:print_stderr	BR §6, lints
+RUST-PROJ-07	medium	1.0	stable	A string is built with `format!`, `write!` or `push_str`, not with `+`.	clippy:string_add	BR §6
+RUST-PROJ-08	high	1.0	beta	Cargo features only add: no feature removes or changes a public item, and none has a negative name such as `no-std`.	read	BR §9; RSK proj-feature-additive
+RUST-PROJ-09	medium	1.0	beta	A dependency version is a range (`"1"`, `"1.4"`), never `"*"`; a binary commits `Cargo.lock`.	clippy:wildcard_dependencies	BR §9
+RUST-PROJ-10	high	1.0	stable	A bug fix starts with a test that fails before the fix.	read	BR §11; own
+RUST-PROJ-11	medium	1.0	stable	A doc example uses `?`, not `unwrap()`, because readers copy it.	read	BR §10
+RUST-PROJ-12	high	1.0	stable	Output for people or files does not depend on `HashMap` or `HashSet` order: sort, or use `BTreeMap`.	clippy:iter_over_hash_type	BR §4
+RUST-PROJ-13	medium	1.0	beta	Code that does I/O or uses time, randomness or the network can be tested without them.	read	BR §11
+RUST-UNSAFE-01	high	1.0	stable	Every `unsafe` block and `unsafe impl` has a `// SAFETY:` comment directly above it that says why the invariants hold.	clippy:undocumented_unsafe_blocks;scan:unsafe-no-safety	BR §8; RSK unsafe-safety-comment
+RUST-UNSAFE-02	high	1.0	stable	Every `unsafe fn` has a `# Safety` doc section that lists what the caller must uphold.	clippy:missing_safety_doc	BR §8
+RUST-UNSAFE-03	high	1.52	stable	Inside an `unsafe fn` each unsafe operation sits in its own `unsafe` block.	rustc:unsafe_op_in_unsafe_fn;clippy:multiple_unsafe_ops_per_block	BR §8
+RUST-UNSAFE-04	critical	1.0	stable	No sequence of safe calls can cause undefined behaviour; `unsafe` stays in the smallest module that upholds its invariant.	read	BR §8; RSK unsafe-sound-abstractions
+RUST-UNSAFE-05	medium	1.0	stable	A function is `unsafe` only when misuse can cause undefined behaviour, not because it is dangerous.	read	BR §8
+RUST-UNSAFE-06	critical	1.0	stable	No `transmute` to turn an integer into an enum or to change a lifetime.	read	BR §8
+RUST-UNSAFE-07	critical	1.0	stable	`unsafe impl Send` or `Sync` states the invariant that makes it true; it is never added to silence the compiler.	clippy:non_send_fields_in_send_ty	BR §8; RSK unsafe-send-sync-manual
+RUST-UNSAFE-08	critical	1.36	stable	Uninitialised memory goes through `MaybeUninit<T>`; never `mem::uninitialized()`, and no `mem::zeroed()` for a type with invalid bit patterns.	rustc:invalid_value	RSK unsafe-maybeuninit
+RUST-UNSAFE-09	high	1.0	stable	FFI: shared structs are `#[repr(C)]`, strings are `CStr` / `CString`, pointers are checked for null, and memory is freed on the side that allocated it.	read	BR §8
+RUST-UNSAFE-10	high	1.0	stable	A panic does not cross an `extern "C"` boundary: it is caught there and turned into an error value.	read	BR §8
+RUST-UNSAFE-11	medium	1.0	beta	Code with `unsafe` has tests with hostile inputs, and runs under Miri where Miri is installed.	read	BR §8; RSK unsafe-miri-ci
+RUST-UNSAFE-12	high	1.82	stable	In edition 2024 an `extern` block is `unsafe extern`, and `no_mangle`, `export_name` and `link_section` are written `#[unsafe(…)]`.	rustc:missing_unsafe_on_extern;rustc:unsafe_attr_outside_unsafe	RSK unsafe-extern-block, unsafe-no-mangle-unsafe

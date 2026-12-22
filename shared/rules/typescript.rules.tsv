@@ -1,0 +1,25 @@
+code	level	since	status	rule	check	sources
+TS-ASYNC-01	high	1.7	stable	Every promise is awaited, returned or given a `catch`, and no `async` callback goes to a caller that ignores its result, such as `forEach`.	eslint:@typescript-eslint/no-floating-promises;eslint:@typescript-eslint/no-misused-promises;scan:async-foreach	TSESLint; Node process
+TS-ASYNC-02	high	1.7	stable	Inside `try`, a promise is returned with `return await`; with a plain `return`, `catch` misses the error and `finally` runs too early.	eslint:@typescript-eslint/return-await	TSESLint; ECMA-262
+TS-ASYNC-03	high	1.7	stable	Promises started together are awaited together with `Promise.all` or `Promise.allSettled`; one `await` after another can leave a rejection unhandled.	read	Node process; MDN JS
+TS-ASYNC-04	high	1.7	stable	State shared by several async calls has no `await` between its read and its write; `total += await load()` writes back an old `total`.	read	ESLint
+TS-ASYNC-05	high	1.7	stable	A call to another system has a time limit that also stops the work, such as `AbortSignal.timeout`; `Promise.race` alone leaves it running.	read	Node globals; MDN Web API; MDN JS
+TS-ASYNC-06	high	1.7	stable	Streams are joined with `pipeline`, which reports an error of any stream and closes them all; a chain of `pipe` calls does neither.	read	Node stream
+TS-CORE-01	high	1.0	stable	A date string for `new Date` states its offset (`Z`, `+09:00`): a bare date is read as UTC, a date with a time but no offset as local time.	read	ECMA-262; MDN JS
+TS-CORE-02	high	1.0	stable	The calendar day for a user is computed in a named time zone (`Intl.DateTimeFormat` with `timeZone`); `toISOString()` gives the UTC day.	scan:utc-day	ECMA-262; MDN JS
+TS-CORE-03	high	1.0	stable	Adding months stops at the last day of the target month; `setMonth` alone moves 31 January plus one month into March.	scan:month-overflow	ECMA-262; MDN JS
+TS-CORE-04	high	1.0	stable	A date typed by a person or read from a file is compared with its parsed form, because `new Date("2026-02-30")` can become 2 March.	read	ECMA-262; own
+TS-CORE-05	high	1.0	stable	Money and integers above 2^53 stay exact: a whole count of the smallest unit, a `bigint`, or a string in JSON, not a fractional `number`.	read	ECMA-262; MDN JS
+TS-CORE-06	high	1.0	stable	`sort` gets a compare function unless the items are strings and code-unit order is wanted; without one, numbers are sorted as text.	eslint:@typescript-eslint/require-array-sort-compare	TSESLint; ECMA-262
+TS-CORE-07	high	1.0	stable	A table with keys from outside is a `Map` or `Object.create(null)`, and a deep merge skips `__proto__`, `constructor` and `prototype`.	read	MDN JS; ECMA-262
+TS-CORE-08	high	4.7	stable	A length limit counts the unit of its target: `Intl.Segmenter` for characters people see, `TextEncoder` for bytes; `length` counts UTF-16 units.	read	ECMA-262; MDN JS; MDN Web API
+TS-CORE-09	medium	1.0	stable	Text from people or file names goes through `normalize("NFC")` before it is compared, searched or used as a key.	read	ECMA-262; MDN JS
+TS-CORE-10	high	1.0	stable	Bytes are decoded with `TextDecoder`, their real encoding and `fatal: true`; chunks also need `stream: true`, so that a split character stays whole.	read	MDN Web API; Node globals
+TS-CORE-11	high	1.0	stable	A regex with the `g` or `y` flag is not shared between `test` calls on different strings, because it keeps `lastIndex`; drop the flag there.	read	ECMA-262; MDN JS
+TS-CORE-12	high	1.0	stable	Replacement text from outside goes to `replace` as a function (`() => text`), because `$&` and `$$` in a string have a special meaning.	read	ECMA-262; MDN JS
+TS-CORE-13	critical	1.0	stable	A command with outside values runs through `execFile` or `spawn` with an argument list and no shell; `exec` is for fixed command text.	read	Node child_process
+TS-CORE-14	critical	1.0	stable	SQL values are bound parameters; a part that cannot be bound (table, column, sort order) is picked from a fixed list.	scan:sql-template	Node sqlite; own
+TS-CORE-15	critical	1.0	stable	A path built from outside text is resolved, with `fs.realpath` where links can exist, and checked to be inside the base folder; `path.join` allows `../`.	read	Node path; own
+TS-TYPE-01	high	3.0	stable	Outside data is `unknown` until a check narrows it; `as T`, or a type parameter used only in the return type, checks nothing.	eslint:@typescript-eslint/no-unnecessary-type-parameters	TSESLint; TS handbook
+TS-TYPE-02	high	2.0	stable	An array item or record value read by index can be `undefined` even where its type does not say so; handle that before using the value.	tsc:noUncheckedIndexedAccess	TSConfig reference
+TS-TYPE-03	high	3.7	stable	Defaults survive an option that is `undefined`: apply each with `??`, because spreading options over defaults copies `undefined` too.	tsc:exactOptionalPropertyTypes	TSConfig reference; MDN JS

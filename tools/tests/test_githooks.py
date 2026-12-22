@@ -2,6 +2,8 @@
 import os
 import shutil
 import stat
+import subprocess
+import sys
 import unittest
 
 from helpers import TOOLS, temp_dir, write
@@ -126,6 +128,32 @@ class GitHooks(unittest.TestCase):
         code, out = run_git(self.repo, "push", "-q", "origin", "main:refs/heads/orderzeta-test", env=self.env)
         self.assertNotEqual(code, 0, out)
         self.assertIn("ref refs/heads/term#1-test:0: term#1 [name]", out)
+
+
+@unittest.skipUnless(GIT, "git not found")
+class CheckInsideAHook(unittest.TestCase):
+    def test_git_commands_of_a_step_do_not_reach_the_repository_of_the_hook(self):
+        """git sets GIT_DIR for a hook that runs in a worktree; a step of check.py must not see it."""
+        repo, _terms = new_repo(self)
+        other = temp_dir(self)
+        code = ("import sys; sys.path.insert(0, %r); import check; "
+                "print(check.run([%r, 'init', '-q'], %r)); print(check.run([%r, 'config', 'demo.key', 'x'], %r))"
+                % (TOOLS, GIT, other, GIT, other))
+        env = git_env({"GIT_DIR": os.path.join(repo, ".git"), "GIT_WORK_TREE": repo, "GIT_INDEX_FILE": "index"})
+        proc = subprocess.run([sys.executable, "-B", "-c", code], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertNotEqual(run_git(repo, "config", "demo.key")[0], 0)
+        self.assertEqual(run_git(other, "config", "demo.key")[1].strip(), "x")
+
+    def test_the_list_of_variables_is_the_one_of_git(self):
+        sys.path.insert(0, TOOLS)
+        try:
+            import check
+        finally:
+            sys.path.remove(TOOLS)
+        code, out = run_git(TOOLS, "rev-parse", "--local-env-vars")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(sorted(set(out.split()) - set(check.GIT_LOCAL)), [])
 
 
 if __name__ == "__main__":

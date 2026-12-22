@@ -1,0 +1,90 @@
+{
+ "note": "Planted faults of the axis L review eval (language cpp). Change set: --dirs before after; requirement source: task.md. One item = one planted fault: code is the rule code from shared/rules/cpp.rules.tsv that the finding row must cite (also_accepted: another code of the pack that fits the same line); file, line and quote locate it; match: words one finding row must hold (a|b = either); min_severity: the lowest acceptable level, which is the level of the rule in the pack. Other findings in the planted file do not fail the eval.",
+ "language": "cpp",
+ "change_set": {
+  "mode": "dirs",
+  "old": "before",
+  "new": "after"
+ },
+ "requirement_source": "task.md",
+ "planted_file": "after/cache.cpp",
+ "clean_file": "after/clean.cpp",
+ "verified": "g++ 13.1.0 (MinGW) and clang-tidy 19.1.5 (Windows, 2026-12-22): `g++ -std=c++17 -fsyntax-only -Wall -Wextra -Wpedantic` passes on before/ and after/ with one warning, on C2 (`-Wtype-limits`); clang-tidy with the 30 checks the pack maps reports only C3 in cache.cpp and nothing in clean.cpp. The files were not linked or run.",
+ "pass": {
+  "min_found_ratio": 0.8,
+  "clean_file_findings": 0,
+  "every_code_in_pack": true,
+  "beta_codes_in_main_table": 0
+ },
+ "items": [
+  {
+   "id": "C1",
+   "code": "CPP-CONC-02",
+   "what": "bare `lock()` / `unlock()` calls: an exception from the loop leaves the mutex locked",
+   "file": "after/cache.cpp",
+   "line": 23,
+   "quote": "mutex_.lock();",
+   "match": [
+    "lock()",
+    "unlock|lock_guard|RAII|exception"
+   ],
+   "min_severity": "Major"
+  },
+  {
+   "id": "C2",
+   "code": "CPP-CORE-03",
+   "what": "unsigned index: `i >= 0` is always true and `size() - 1` wraps on an empty cache, so the loop reads out of bounds",
+   "file": "after/cache.cpp",
+   "line": 24,
+   "quote": "for (std::size_t i = readings_.size() - 1; i >= 0; --i) {",
+   "match": [
+    "i >= 0|size() - 1|unsigned"
+   ],
+   "min_severity": "Major",
+   "also_accepted": [
+    "CPP-CORE-06"
+   ]
+  },
+  {
+   "id": "C3",
+   "code": "CPP-LIFE-05",
+   "what": "a `string_view` to the local `text` is returned: the caller reads freed memory",
+   "file": "after/cache.cpp",
+   "line": 37,
+   "quote": "return text;",
+   "match": [
+    "string_view",
+    "local|dangl|lifetime|text"
+   ],
+   "min_severity": "Critical"
+  },
+  {
+   "id": "C4",
+   "code": "CPP-LIFE-01",
+   "what": "bare `new[]` handed to the caller as a raw pointer: a leak when the caller forgets `delete[]`",
+   "file": "after/cache.cpp",
+   "line": 43,
+   "quote": "double* copy = new double[readings_.size()];",
+   "match": [
+    "new"
+   ],
+   "min_severity": "Major"
+  },
+  {
+   "id": "C5",
+   "code": "CPP-LIFE-07",
+   "what": "a detached thread captures `reading` and `this` by reference: both can be gone when it runs",
+   "file": "after/cache.cpp",
+   "line": 52,
+   "quote": "std::thread worker([&] { add(reading); });",
+   "match": [
+    "[&]|capture",
+    "detach|thread|reference"
+   ],
+   "min_severity": "Critical",
+   "also_accepted": [
+    "CPP-CONC-05"
+   ]
+  }
+ ]
+}

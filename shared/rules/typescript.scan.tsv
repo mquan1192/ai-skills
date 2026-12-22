@@ -1,0 +1,5 @@
+id	code	scope	pattern
+utc-day	TS-CORE-02	nocomment	\bnew Date\([ \t]*(?:Date\.now\(\))?[ \t]*\)\s*\.(?P<at>toISOString)\(\)\s*(?:\.(?:slice|substring|substr)\(\s*0\s*,\s*10\s*\)|\.split\(\s*['"`]T['"`]\s*\)\s*(?:\[\s*0\s*\]|\.at\(\s*0\s*\)|\.shift\(\)))
+month-overflow	TS-CORE-03	code	\bnew Date\([\w.]*(?:\(\))?\)[ \t]*;?\s*\w+\.(?P<at>set(?:UTC)?Month)\([ \t]*\w+\.get(?:UTC)?Month\(\)[ \t]*[+-][^,;\n]*\)[ \t]*;?\s*(?:return\b|\})
+sql-template	TS-CORE-14	nocomment	\.(?P<at>query|execute|prepare|exec|raw|all|get|run|\$queryRawUnsafe|\$executeRawUnsafe)(?:<[^()`\n]*>)?\(\s*`\s*(?i:SELECT|INSERT|UPDATE|DELETE|WITH|MERGE)\b[^`]*?(?:[=<>]\s*|\b(?i:LIKE)\s+|['"]|\b(?i:VALUES|IN)\s*\(\s*(?!\$\{[^}]*(?i:placeholder|marks|params|binds|\.map\()))['"]?%?\$\{\s*(?!(?:[\w$]+\.)*(?:escape\w*|quote\w*|parseInt|parseFloat)\()[a-z_$]
+async-foreach	TS-ASYNC-01	code	\.forEach\(\s*(?P<at>async)\b

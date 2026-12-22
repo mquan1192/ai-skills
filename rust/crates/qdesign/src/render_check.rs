@@ -7,6 +7,7 @@
 use crate::deck_pdf::{URL, int, strings};
 use crate::html_to_pdf::{
     HEAD, base_tag, before_body_end, dump_dom, find_browser, insert_after, local_html, probe_result, py_path,
+    why_no_start,
 };
 use crate::report_check::{is_match, read_html};
 use qlib::args::{self, Opt, Pos, Spec};
@@ -102,7 +103,7 @@ fn is_url(arg: &str) -> bool {
 }
 
 const SPEC: Spec = Spec::new(
-    "render_check.py",
+    "q design render-check",
     &[
         Opt::value("widths").help("comma-separated widths in px (default 375,768,1280)"),
         Opt::value("browser").help("browser executable (default: search)"),
@@ -133,17 +134,18 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let Some(page) = read_html(source)? else {
         return say(2, &format!("{path} is not UTF-8 text"));
     };
-    let Some(browser) = find_browser(a.value("browser")) else {
-        return say(
-            3,
-            "no Edge, Chrome or Chromium found. Install one, or pass --browser PATH (or set REPORT_BROWSER).",
-        );
+    let browser = match find_browser(a.value("browser")) {
+        Ok(browser) => browser,
+        Err(why) => return say(3, &why),
     };
     let mut failed = false;
     for (i, width) in widths.into_iter().enumerate() {
         let data = render(&browser, source, &page, width, timeout)?;
         // some headless setups exit 0 and print nothing: probed once with a page that is known to be good
         if data.is_none() && i == 0 && render(&browser, source, PROBE_PAGE, 800, timeout)?.is_none() {
+            if let Some(why) = why_no_start(&browser, timeout)? {
+                return say(3, &format!("{browser}: {why}. The layout was not rendered."));
+            }
             let m = "runs but prints nothing headless on this machine (a known setup problem); layout not rendered. \
                      Try another browser with --browser PATH.";
             return say(3, &format!("{browser} {m}"));

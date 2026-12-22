@@ -95,7 +95,7 @@ def release_check(p, card):
                 res.waived = True
                 del rev_why[:]
     reasons.extend(rev_why)
-    # the ticket release closes itself: open with LEAD (mode team) or with LEAD / SOLO (mode solo)
+    # the ticket release closes itself: open with LEAD (mode multi) or with LEAD / SOLO (mode solo)
     o = res.open
     if o and cards.t_to(o) != "LEAD" and not (solo and cards.t_to(o) == "SOLO"):
         # with a valid waiver, a REVIEW ticket ON-HOLD whose last note starts with "review waived" does not block

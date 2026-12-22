@@ -2,7 +2,7 @@
 
 # 📚 q-kb: project knowledge as sourced pages, quick lookup, checked writes
 
-Version 3.1.0 · Apache License 2.0 · One of the independent plugins of this repository. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). Technical details: [docs/details.en.md](docs/details.en.md).
+Version 4.0.0 · Apache License 2.0 · One of the independent plugins of this repository. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). Technical details: [docs/details.en.md](docs/details.en.md).
 
 > Renamed in 3.0.0: `kb` → `q-kb`, `/kb:<skill>` → `/q-kb:<skill>`; the aliases for the old names were removed in 3.1.0.
 

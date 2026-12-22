@@ -31,7 +31,7 @@ KNOWN = ("name", "description", "when_to_use", "argument-hint", "arguments", "di
          "background", "hooks", "paths", "shell", "metadata", "license", "compatibility")
 BOOLEAN = ("disable-model-invocation", "user-invocable", "background")
 SHORT_NAMES = ("q-design", "q-write", "q-review", "q-code", "q-kb", "q-flow",
-               "q-core", "q-lab", "q-motion", "q-research", "q-video", "q-lang", "q-stack")
+               "q-core", "q-lab", "q-lang", "q-motion", "q-research", "q-stack", "q-video")
 MAIN_SKILL = ("q-write",)   # short-name plugins whose main skill keeps the plugin name
 NAME =re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 VI_LETTER = re.compile("[ăâđêôơưẠ-ỹ]", re.IGNORECASE)

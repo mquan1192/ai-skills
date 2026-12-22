@@ -5,8 +5,8 @@ Contents: 1 The SOLO role · 2 Commands · 3 Zones · 4 Tests of the gate · 5 I
 ## 1. The SOLO role
 
 `mode: solo` (default). One session plays every step and passes `--as SOLO`. `ticket send <card> ... --to X --as X`
-(sending to oneself) is accepted in solo and refused in team mode. The review still has to be independent: a different,
-read-only sub-agent, never the session that wrote the change. In team mode `--as SOLO` is refused.
+(sending to oneself) is accepted in solo and refused in multi mode. The review still has to be independent: a different,
+read-only sub-agent, never the session that wrote the change. In multi mode `--as SOLO` is refused.
 
 ## 2. Commands
 
@@ -77,9 +77,9 @@ What else it needs depends on `zones.mode`:
 - `task-folder`: the card is a deliverable only: no real target of the card exists yet, and no changed path is shared
   or protected.
 
-Switching `mode` from `solo` to `team`: close every open ticket sent to `SOLO` first (`ticket done <card> --as SOLO`).
-In team mode nobody can act as `SOLO`, and release refuses while such a ticket is open. Already switched: set `mode`
-back to `solo`, close the ticket, set `team` again. `mode` is a release rule, so run the gate again before the
+Switching `mode` from `solo` to `multi`: close every open ticket sent to `SOLO` first (`ticket done <card> --as SOLO`).
+In multi mode nobody can act as `SOLO`, and release refuses while such a ticket is open. Already switched: set `mode`
+back to `solo`, close the ticket, set `multi` again. `mode` is a release rule, so run the gate again before the
 release.
 
 ## 6. Release

@@ -1,0 +1,27 @@
+{
+  "id": "SAMPLE-1",
+  "title": "Viết lại phần mở đầu của báo cáo mẫu cho ngắn hơn",
+  "part": "",
+  "write_set": [
+    "notes/report-intro.md"
+  ],
+  "inputs": [
+    {
+      "path": "notes/todo-sample.md",
+      "sha256": "0e512f593111eb49cb57abab806f40f28be72ec388aaa8cf2cdce6dbc09a7cbf"
+    }
+  ],
+  "done_when": "notes/report-intro.md có phần mở đầu tối đa 3 câu, chỉ dùng dữ liệu giả của notes/",
+  "label": "",
+  "check_level": "none",
+  "tier_inputs": {
+    "spec_complete": true,
+    "auto_check": false,
+    "reversible": true,
+    "design_open": false,
+    "failed_rounds": 0
+  },
+  "card": "",
+  "created_at": "2026-12-18T05:00:00Z",
+  "created_by": "sample"
+}

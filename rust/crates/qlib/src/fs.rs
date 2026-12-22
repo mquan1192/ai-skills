@@ -74,14 +74,22 @@ pub fn append_text_lf(path: &Path, s: &str) -> Result<(), QErr> {
 }
 
 /// `tempfile.mkstemp(prefix=…, dir=folder)` + write + `os.replace` (C-PATH-2). The temporary file is
-/// `<prefix><8 hex>` in the same folder and is removed on any error. No fsync, as in Python: a caller that must
-/// survive a power cut (the installer) syncs the file itself.
+/// `<prefix><8 hex>` in the same folder and is removed on any error. On POSIX it is created with mode 0o600, as
+/// `mkstemp` does, so the file at `path` ends up private whatever it was before. No fsync, as in Python: a caller
+/// that must survive a power cut (the installer) syncs the file itself.
 pub fn atomic_write_with(path: &Path, data: &[u8], prefix: &str) -> Result<(), QErr> {
     let folder = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let mut opts = fs::OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
     let mut tmp = None;
     for _ in 0..16 {
         let cand = folder.join(format!("{prefix}{}", crate::rand::token_hex(4)?));
-        match fs::OpenOptions::new().write(true).create_new(true).open(&cand) {
+        match opts.open(&cand) {
             Ok(mut f) => {
                 let r = f.write_all(data);
                 drop(f);
@@ -352,6 +360,25 @@ mod tests {
         });
         assert_eq!(seen.len(), 2); // d and d/s; d/s/t pruned
         assert_eq!(find_up(&d.join("s"), "a.txt"), Some(d.clone()));
+        fs::remove_dir_all(&d)?;
+        Ok(())
+    }
+
+    /// `tempfile.mkstemp` creates its file with mode 0o600, and `os.replace` keeps that mode: a state file written
+    /// through `atomic_write` is private on POSIX, also when it replaces a file that was open to other users.
+    #[cfg(unix)]
+    #[test]
+    fn atomic_write_is_private_on_posix() -> Result<(), QErr> {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |p: &Path| fs::metadata(p).map(|m| m.permissions().mode() & 0o777);
+        let d = temp_dir("qlib-fs-mode-")?;
+        let p = d.join("state.json");
+        atomic_write_with(&p, b"{}", ".state-")?;
+        assert_eq!(mode(&p)?, 0o600);
+        fs::set_permissions(&p, fs::Permissions::from_mode(0o644))?;
+        atomic_write(&p, b"{\"a\": 1}")?;
+        assert_eq!(mode(&p)?, 0o600);
+        assert_eq!(read_bytes(&p)?, b"{\"a\": 1}");
         fs::remove_dir_all(&d)?;
         Ok(())
     }

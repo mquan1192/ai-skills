@@ -1,0 +1,23 @@
+{
+  "name": "q-lang",
+  "version": "4.0.0",
+  "description": "Beta. Quy tắc làm việc cho 9 ngôn ngữ ngoài Rust, Go, C++: python, typescript (gồm JavaScript), csharp, java, kotlin, swift, php, sql, zig. Chỉ gõ tay; chưa có lệnh kiểm. | Beta. Working rules for 9 languages besides Rust, Go and C++: python, typescript (with JavaScript), csharp, java, kotlin, swift, php, sql, zig. Typed commands only; no check command yet.",
+  "author": {
+    "name": "mquan1192",
+    "url": "https://github.com/mquan1192"
+  },
+  "homepage": "https://github.com/mquan1192/ai-skills",
+  "repository": "https://github.com/mquan1192/ai-skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "python",
+    "typescript",
+    "csharp",
+    "java",
+    "kotlin",
+    "swift",
+    "php",
+    "sql",
+    "zig"
+  ]
+}

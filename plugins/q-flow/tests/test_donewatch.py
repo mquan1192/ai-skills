@@ -13,7 +13,7 @@ import shutil
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from flowtest import HOOK_FLAGS, HOOKS, PLUGIN, SampleProject  # noqa: E402
+from flowtest import HOOK_FLAGS, HOOKS, LIB, PLUGIN, SampleProject  # noqa: E402
 
 LEAD_ID = "sample-lead-id"                     # not a real session id (the scan would flag one)
 REPORT = "[T-1 · PART-01] Build → Lead [DONE] 10:05: out/x.md ready."
@@ -98,6 +98,52 @@ class DoneWatch(SampleProject):
     def test_reason_follows_language(self):
         self.on(language="vi")
         self.assertIn("công cụ", self.stop(self.turn())[2]["reason"])
+
+
+def lib_knows_multi():
+    """The plugin's lib/aiskills copy reads mode multi (copied from shared/ by tools/sync_shared.py, P5-1)."""
+    with open(os.path.join(LIB, "aiskills", "config.py"), encoding="utf-8") as handle:
+        return any(l.startswith("MODES =") and "multi" in l for l in handle.read().splitlines())
+
+
+@unittest.skipUnless(lib_knows_multi(), "lib/aiskills copy is older than shared/ (sync_shared, P5-1): "
+                     "run _k/P3-5b/run_p35b.py, which tests with the shared copy")
+class DoneWatchSchema3(DoneWatch):
+    """Schema 3 (4.0.0): mode multi, no team key, so no LEAD title or id; the role name alone counts (P3-5b)."""
+
+    def on(self, **extra):
+        data = json.loads(json.dumps(self.config))
+        data.pop("team", None)
+        data.update(schema=3, mode="multi", donewatch={"enabled": True}, **extra)
+        self.write_config(data)
+        return data
+
+    def test_lead_names_without_team_key(self):
+        sys.path.insert(0, HOOKS)
+        try:
+            import flow_donewatch
+        finally:
+            sys.path.remove(HOOKS)
+        for cfg in ({"schema": 3, "mode": "multi"}, {"team": None}, {"team": {"roles": {"LEAD": "x"}}}, None):
+            self.assertEqual(flow_donewatch.lead_names(cfg), ("", ""), cfg)
+
+    def test_role_name_report_is_blocked(self):
+        self.on()
+        result = self.stop(self.turn(final="[DONE] Build -> LEAD: out/x.md ready"))
+        self.assertTrue(self.blocked(result))
+        self.assertIn("LEAD", result[2]["reason"])
+        self.assertFalse(self.blocked(self.stop(self.turn(final="[DONE] -> LEAD", send=("SendMessage", "LEAD")))))
+
+    def test_title_report_is_not_seen(self):
+        self.on()
+        self.assertFalse(self.blocked(self.stop(self.turn())), "-> Lead (a title) is unknown in schema 3")
+
+    # the schema 2 cases of the parent class do not apply: they name the LEAD title / id
+    test_report_left_in_text_is_blocked_once = None
+    test_successful_send_is_silent_failed_send_blocks = None
+    test_lead_itself_no_title_or_no_report_is_silent = None
+    test_last_assistant_message_wins = None
+    test_reason_follows_language = None
 
 
 class InstallDoneWatch(unittest.TestCase):

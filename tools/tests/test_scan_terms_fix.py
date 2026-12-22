@@ -222,6 +222,62 @@ class FolderSkipsGitData(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertNotIn(WORD, out.lower())
 
+    def test_git_file_of_a_worktree_is_not_scanned(self):
+        root = temp_dir(self)
+        terms = os.path.join(root, "terms.txt")
+        write(terms, WORD + "\n")
+        target = os.path.join(root, "repo")
+        write(os.path.join(target, "README.md"), "clean\n")
+        write(os.path.join(target, ".git"), "gitdir: /" + WORD + "/repo/.git/worktrees/repo\n")
+        code, out = run_scan(target, "--terms", terms)
+        self.assertEqual(code, 0, out)
+
+
+@unittest.skipUnless(GIT, "git not found")
+class FolderSkipsIgnoredBuild(unittest.TestCase):
+    """A cargo build folder is left out only when git ignores it and tracks nothing in it."""
+
+    def setUp(self):
+        self.repo, self.terms = new_repo(self)
+        write(os.path.join(self.repo, "rust", "target", "CACHEDIR.TAG"), "Signature: 8a477f597d28d172789f06886806bc55\n")
+        write(os.path.join(self.repo, "rust", "target", ".rustc_info.json"), "{}\n")
+        write(os.path.join(self.repo, "rust", "target", "debug", "out.txt"), "the " + WORD + "\n")
+
+    def scan(self):
+        return run_scan(self.repo, "--terms", self.terms)
+
+    def ignore(self):
+        write(os.path.join(self.repo, ".gitignore"), "rust/target/\n")
+
+    def test_ignored_build_folder_is_left_out_and_counted(self):
+        self.ignore()
+        code, out = self.scan()
+        self.assertEqual(code, 0, out)
+        self.assertIn("1 skipped build folder(s)", out)
+
+    def test_not_ignored_build_folder_is_scanned(self):
+        code, out = self.scan()
+        self.assertEqual(code, 1, out)
+
+    def test_build_folder_with_a_tracked_file_is_scanned(self):
+        self.ignore()
+        git_ok(self.repo, "add", "-f", "rust/target/debug/out.txt")
+        code, out = self.scan()
+        self.assertEqual(code, 1, out)
+
+    def test_other_ignored_folder_is_scanned(self):
+        write(os.path.join(self.repo, ".gitignore"), "rust/target/\nnotes/\n")
+        write(os.path.join(self.repo, "notes", "a.txt"), "the " + WORD + "\n")
+        code, out = self.scan()
+        self.assertEqual(code, 1, out)
+        self.assertIn("notes/a.txt:1", out)
+
+    def test_other_files_beside_the_build_folder_are_scanned(self):
+        self.ignore()
+        write(os.path.join(self.repo, "rust", "a.txt"), "the " + WORD + "\n")
+        code, out = self.scan()
+        self.assertEqual(code, 1, out)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,6 @@
+id	code	scope	pattern
+bigdecimal-eq	KT-CORE-02	code	(?<![!=])(?P<at>[!=]=)(?!=)(?:(?=\s*BigDecimal(?:\.(?:ZERO|ONE|TWO|TEN)\b(?!\s*\.)|\([^()\n]*\)(?!\s*\.)))|(?<=\bBigDecimal\.ZERO [!=]=))
+literal-regex	KT-CORE-03	nocomment	(?P<at>\.)(?:split\(\s*"(?:[^"\\\n]|\\.)*?\\\\(?:[sdwSDW](?![A-Za-z])|[.|+*?()\[\]$^])|(?:split|replace|replaceFirst)\(\s*"(?:[^"\\\n]|\\.)*?(?:\\\\[sdwSDW](?![A-Za-z])|\[\^|\][+*]))(?:[^"\\\n]|\\.)*"\s*[,)]
+sql-template	KT-CORE-06	nocomment	"\s*(?i:select\b[^"]*?\bfrom|insert\s+into|update\s[^"$]*\bset|delete\s+from)\b[^"]*?(?:[=<>']|\b(?i:like|in\s*\(|values\s*\())\s*'?%?(?P<at>\$)(?!\{'\$'\})(?!\{?[\w.]*(?i:placeholder|marks|params|binds|tablename|columnname))(?!\{?(?:\w+\.)*[A-Z][A-Z0-9_]*\b)[\w{]
+unowned-coroutine	KT-CORO-03	nontest	(?:(?<!= )(?<!return )\bCoroutineScope\((?:Dispatchers\.\w+|(?:Supervisor)?Job\(\)|EmptyCoroutineContext|CoroutineName\([^()\n]*\)|[\s+])*\)\s*\.\s*(?:launch|async)\b|\b(?:launch|async|withContext)\((?:[^(){}]|\([^(){}]*\))*?\b(?:Supervisor)?Job\(\))
+stateflow-rmw	KT-CORO-09	code	\b(?P<n>_\w+)\.(?P<at>value)\s*(?:=\s*(?P=n)\.value\b(?!\s*(?:\?|!!))|[-+*]=|\+\+|--)

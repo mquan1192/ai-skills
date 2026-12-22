@@ -2,7 +2,7 @@
 
 # flow: technical details
 
-This page holds the detail of the [plugin README](../README.en.md): folder install, where it writes, all settings, hooks, the commands around a card, team mode, upgrade, safety, tests and limits. Paths are from the plugin folder (`plugins/q-flow/`) unless they say they are in the project.
+This page holds the detail of the [plugin README](../README.en.md): folder install, where it writes, all settings, hooks, the commands around a card, `multi` mode, upgrade, safety, tests and limits. Paths are from the plugin folder (`plugins/q-flow/`) unless they say they are in the project.
 
 ## Install, update, remove: more detail
 
@@ -11,7 +11,7 @@ This page holds the detail of the [plugin README](../README.en.md): folder insta
 - Choose one: the plugin, or `--folder` (copies the skills into `.claude/skills/` and adds hook lines to `.claude/settings.json`). With the plugin enabled and `--folder` installed as well, the context hook is registered twice and its reminder may print twice.
 - Needs: Claude Code, Python 3.8 or later; `bash` (Git Bash on Windows) for the hooks. A Windows x64 machine without Python: the portable package `qkit-v3.1.0-portable.zip`, see the root README.
 - Folder uninstall: `python setup/install.py --target <project folder> --uninstall --apply`; without `--apply` it is a dry run. The cards folder, logs and configuration are kept, and the uninstall prints one "Kept" line for each (details: the Safety section).
-- A quick try: make a sample card from the [example](demo.vi.md) (Vietnamese); a `release` that refuses because the gate receipt is missing shows the checks are active. Process diagrams for solo and team: [process.vi.md](process.vi.md) (Vietnamese).
+- A quick try: make a sample card from the [example](demo.vi.md) (Vietnamese); a `release` that refuses because the gate receipt is missing shows the checks are active. Process diagrams for solo and `multi`: [process.vi.md](process.vi.md) (Vietnamese).
 
 For an AI asked to install this package:
 
@@ -19,7 +19,7 @@ For an AI asked to install this package:
 2. Show the user the plan, including the creation of `CLAUDE.md` or `.claude/settings.json` when the project has none, and ask whether to install.
 3. Only after the user agrees run it again with `--apply`. Do not edit an existing `CLAUDE.md`, `AGENTS.md` or `.claude/settings.json` beyond the package block; install no other package.
 
-Version 2.2.0 added four commands for the work around a card (clean-up, day report, scope check, output scan; section "Clean-up, day report, scope check and output scan" below), a rule for recording choices made alone, QA levels and shorter reports (section "Solo and team mode").
+Version 2.2.0 added four commands for the work around a card (clean-up, day report, scope check, output scan; section "Clean-up, day report, scope check and output scan" below), a rule for recording choices made alone, QA levels and shorter reports. Version 4.0.0 moved the team rules into the skill `q-flow:tasks` (section "Solo and multi mode").
 
 ## Where it installs
 
@@ -28,43 +28,52 @@ Version 2.2.0 added four commands for the work around a card (clean-up, day repo
 | `.workflow/workflow.config.json` | Configuration (next section); an existing file keeps its values and gains missing keys | Install |
 | `.workflow/scripts/` | `flow.py` and the `cardflow/` package (Python) | Install |
 | `.workflow/install-record.json`, `.workflow/backup/` | Install record and backups of replaced files | Install |
-| A block in `CLAUDE.md` | A short pointer to the `q-flow:card` skill (`AGENTS.md` is not loaded); plus the Compact instructions (solo or team part, `templates/compact-instructions.md`) with `--with-compact`, removed with `--no-compact` | Install |
+| A block in `CLAUDE.md` | A short pointer to the `q-flow:card` skill (`AGENTS.md` is not loaded); plus the Compact instructions (solo or `multi` part, `templates/compact-instructions.md`) with `--with-compact`, removed with `--no-compact` | Install |
 | `<paths.cards>/_TEMPLATE/`, `README.md` | Card template | `--init-data`, never overwritten |
 | `.workflow/hooks/` | Hook copies: `flow_common.py`, `run-hook.sh`, `lib/`; plus `flow_context.py`, `i18n/` with `--folder`; plus `flow_turnlog.py` with `--turnlog`; plus `flow_donewatch.py` with `--donewatch` | `--folder`, `--turnlog` or `--donewatch` |
 | `AGENTS.md` | Full rules for other AI tools | `--agents-md` |
-| `lead/` folder, `ROLES.md`, `NAMES.md`, `POLICY.md`, `roles/` | Templates for team mode | `--init-data --mode team` |
-| `.claude/skills/flow-*`, hook lines in `.claude/settings.json` | Folder install: skills (team: plus `q-flow:team`, `q-flow:lead`) and hooks | `--folder` |
+| `lead/` folder, `ROLES.md`, `NAMES.md`, `POLICY.md`, `roles/` | Templates for `multi` mode (the step labels of the card scripts still use `ROLES.md`) | `--init-data --mode multi` |
+| `.claude/skills/flow-*`, hook lines in `.claude/settings.json` | Folder install: skills (`multi` mode: plus `q-flow:tasks`, folder `flow-tasks`) and hooks | `--folder` |
 | `<daily.folder>/<date>.md` (default `.workflow/reports/daily/`) | Day report | `flow.py daily --apply` |
 | `.workflow/local/outscan-words.txt` (path set in `outscan.words_file`) | Private word list for `flow.py outscan`; the plugin does not create it, you make it when needed | You create it |
 
 ## Configuration
 
-`.workflow/workflow.config.json` (schema 2). The common keys `mode`, `language`, `approver` can also come from `.qkit.json` (the old name `.ai-skills.json` is still read while the new file does not exist).
+`.workflow/workflow.config.json` (schema 3, from Q Kit 4.0.0; a schema 1 or 2 config is moved by the installer, see Upgrade). The common keys `mode`, `language`, `approver` can also come from `.qkit.json` (the old name `.ai-skills.json` is still read while the new file does not exist).
 
 | Key | Default | Meaning |
 |---|---|---|
-| `mode` | `solo` | `solo` or `team` |
+| `mode` | `solo` | `solo` or `multi`; the old value `team` is changed to `multi` by the installer |
 | `language` | `auto` | Reply language |
 | `approver` | `owner` | Name of the approver, used in the card approval line |
-| `paths.*` | `docs/cards`, `docs/process`, `lead`, `.workflow/scripts`, `.workflow/log`, `.workflow/trash` | Where cards, process docs, the lead folder, scripts, logs and trash live |
+| `paths.*` | `docs/cards`, `docs/process`, `docs/process/roles`, `lead`, `.workflow/scripts`, `.workflow/log`, `.workflow/trash` | Where cards, process docs, step-label docs, the `lead/` folder, scripts, logs and trash live (`paths.tasks` stays empty: tasks live in `tasks.dir`) |
 | `zones.mode` | `in-place` | `in-place`: the zone is the live path; `task-folder`: the zone sits in a task folder |
 | `solo.review` | `subagent` | How the review is done in solo mode |
 | `gate.hosts` / `gate.tests` | `["python"]` / `[]` | Where tests run: `test_*.py` run on Python; `ps7` / `ps5` only for old `*.Tests.ps1` files. Extra declared test commands (`name`, `run`, `cwd`, `timeout_s`) |
 | `release.apply` | `true` | With `task-folder`: copy the zone to the target on release |
 | `protected_paths` | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.workflow/scripts/`, `.workflow/workflow.config.json`, `.github/workflows/`, `hooks/`, `migrations/` | Changing these needs the approver's line |
-| `context.*` | on; 200,000 / 500,000 | Context reminder thresholds (`warn_tokens`, `strong_tokens`); or a percent of the window: `window_tokens` (the window size, which differs by model, e.g. 200000 or 400000) with `warn_percent`, `strong_percent`; `compact_instructions` records the `--with-compact` choice |
+| `context.*` | on; 200,000 / 500,000 | Context reminder thresholds (`warn_tokens`, `strong_tokens`); `warn_tokens` is also the one mark at which `task claim` refuses; or a percent of the window: `window_tokens` (the window size, which differs by model, e.g. 200000 or 400000) with `warn_percent`, `strong_percent`; `compact_instructions` records the `--with-compact` choice |
 | `clearguard.enabled` | `false` | Turns on hook `flow_clearguard.py`: the desktop app's clear tool may clear only the calling session |
 | `preload.*` | 26 / 30 / 40 (KB); line limits 0 (off) | Limits of `flow.py preload`: `CLAUDE.md` should stay at or below 26 KB, at most 30 KB; everything loaded every turn at most 40 KB. From 3.1.0: `claude_md_max_lines`, `import_max_lines` (every `@import` file) and `rule_max_lines` (every rule without `paths:`) limit the lines of each always-loaded file; `0` or a missing key = not checked, so an older config file behaves as before; a file above its limit makes `preload` FAIL and is named with its line count |
-| `usage.warn_percent` | 80 | 5-hour / weekly usage from which `q-flow:lead` moves work later or uses a smaller model |
-| `models.*` | `CLEAR` sonnet · `DESIGN` opus · `HARD` opus · `MECHANICAL` haiku | Model for each brief label; `q-flow:lead` takes the model name from here, never from memory. Model names change over time, so change them here, not in a skill |
+| `usage.warn_percent` | 80 | 5-hour / weekly usage from which `q-flow:tasks` moves work later or uses a lower model tier (guidance for the model only) |
+| `tiers.*` | `default` `opus` · `table` `.workflow/models.json` · `max_age_days` 30 | Model tier of a task (`fable`, `opus`, `sonnet`, `haiku`): `q-flow:tasks` takes the model name from the table file, never from memory. Model names change over time, so change the table file, not a skill. The schema 2 key `models.*` is gone |
 | `trash.keep_days` | 7 | Days an item stays in the trash before `trash purge` may delete it |
 | `trash.scan.*` | `older_days` 14 · `temp_patterns` `*.tmp`, `_tmp*`, `~$*` · `extracted_dirs` `_extracted` · `task_folders` empty · `never` `[]` | Settings of `flow.py trash scan`. `task_folders` is a path pattern (for example `work/*/*`); empty with `paths.tasks` set means `<paths.tasks>/*/*`. `never` lists paths that scan never proposes and `move` / `restore` refuse. An entry that is not a plain path below the project (`.`, `..`, absolute, empty) is a config error: every move, restore and scan is refused until it is fixed |
 | `daily.*` | `folder` `.workflow/reports/daily` · `exclude_sessions` `[]` · `task_prefixes` `[]` | Settings of `flow.py daily`: where the report goes, session names to leave out, and only cards or tasks whose id starts with a prefix (empty means all) |
 | `outscan.*` | `words_file` `.workflow/local/outscan-words.txt` · `max_kb` 5120 | Settings of `flow.py outscan`: the private word list file and the largest file size scanned (KB) |
 | `turnlog.enabled` | `false` | Log the time of each turn (needs `--turnlog`) |
-| `donewatch.enabled` | `false` | Team mode: one reminder when a `[DONE]` / `[BLOCKED]` for LEAD stays in the reply text (needs `--donewatch`) |
+| `donewatch.enabled` | `false` | `multi` mode: one reminder when a `[DONE]` / `[BLOCKED]` for LEAD stays in the reply text (needs `--donewatch`) |
 | `integrations.*` | `auto` | Use the `q-write:edit` and `q-kb:search` skills when present |
-| `team.*` | absent (solo mode) | Roles, session map, reports, sprint: added only when you choose team mode (`--mode team`, or a config already in `mode: team`), from `config/workflow.config.team.json`; existing values are never overwritten |
+| `environment.kind` | `local` | Where it runs: a local machine or a project on cloud branches (see `references/protocol.md` section 6 of the `tasks` skill) |
+| `tasks.*` | `dir` `.workflow/tasks` · `lease_minutes` 120 · `max_active_per_worker` 1 · `max_active_total` 0 | Tasks folder, lease (minutes), tasks one session may hold, tasks held in the whole project (0 = no limit). Replaces `team.stale.accepted_hours` (hours × 60) |
+| `autonomy.level` | `standard` | `standard`: work inside the `write_set` needs no question; `cautious`: ask before every writing script command. The four mandatory questions apply at both levels |
+| `report.max_waiting_items` | 3 | Most items waiting for the approver in `STATUS.md` |
+| `write_set_templates` | `{}` | `write_set` templates by task name; replaces `team.roles.<ROLE>.writes` |
+| `limits.*`, `policy_file`, `shared_paths`, `shared_paths_except` | `start_file_kb` 10 · `rules_file_kb` 25 · empty · the shared paths of `docs/process/` | Same names and meaning as before, now at the top level (they used to sit under `team.`) |
+| `steplog.*` | `purge_enabled` `true` · `purge_days` 90 | Step log (it used to sit under `team.steplog.`) |
+| `api.*` | `enabled` `false` · `key_env` `ANTHROPIC_API_KEY` · `max_sessions` 1 · `max_session_hours` 1 | Run one task through the paid API (`references/api-managed-agents.md` of the `tasks` skill); off by default |
+
+Keys dropped in schema 3: `session_title`, `session_id`, `session_map_file`, `models.*`, `team.stale.sent_minutes`, the report batch hours and the sprint, `publish_windows`. Sessions have no roles now, so there is no session name or session map to configure. The installer keeps your old values when it converts and lists which keys it moved, dropped or did not recognise.
 
 ## Hooks
 
@@ -73,7 +82,7 @@ Version 2.2.0 added four commands for the work around a card (clean-up, day repo
 | `UserPromptSubmit` (`auto.py`, item `context`, in the plugin; folder install: `flow_context.py` as in 2.2) | When context passes the warn limit, then the strong limit; once per level per session; the line says what to do (nothing open: note it, then clear; work open: note it, then compact); silent otherwise | 200 | `context.enabled: false`, or switch the key `context` off in `qkit.auto.json` |
 | `PreToolUse` (`flow_clearguard.py`, in the plugin; folder install: with the context hook) | Prints nothing while off (the default). With `clearguard.enabled: true`: denies the desktop app's clear tool when `session_id` is not `"self"`, with one line of reason; never prints the session id. A config file that is there but cannot be read (JSON syntax, encoding, not an object) counts as on | 160 | `clearguard.enabled: false` |
 | `UserPromptSubmit`, `Stop`, `SubagentStop` (`flow_turnlog.py`, only with `--turnlog`) | Prints nothing; writes one JSON line per event, no prompt text | 0 | `turnlog.enabled: false` or remove the hook lines |
-| `Stop` (`flow_donewatch.py`, only with `--donewatch`, team mode) | Silent while off. When on: a session that ends its turn with a `[DONE]` / `[BLOCKED]` for LEAD but sent nothing with a message tool is held once with one reminder line; never twice; silent on an error or after 2 seconds | 300 | `donewatch.enabled: false` or remove the hook line |
+| `Stop` (`flow_donewatch.py`, only with `--donewatch`, `multi` mode) | Silent while off. When on: a session that ends its turn with a `[DONE]` / `[BLOCKED]` for LEAD but sent nothing with a message tool is held once with one reminder line; never twice; silent on an error or after 2 seconds | 300 | `donewatch.enabled: false` or remove the hook line |
 
 Hooks always exit 0 and never follow symbolic links. Only `flow_clearguard.py` can block, and only when turned on: it is the one blocking hook of the bundle, agreed by the owner on condition that it is off by default. Without Python, `run-hook.sh` runs no hook at all and the clear goes through: this block has no effect on a machine without Python. In that case `run-hook.sh` leaves the file `.workflow/local/no-python`; `python -I -B <plugin>/lib/aiskills/doctor.py` (read-only) says why the hooks were silent and checks Python, `AI_SKILLS_PYTHON` and the config files.
 
@@ -92,24 +101,26 @@ Four `flow.py` commands, run from the project root: `python .workflow/scripts/fl
 
 The private word list of `outscan` is a text file with one word per line; a line starting with `#` is a comment. A word of ASCII characters only matches as a whole word, any other word as a substring; case is ignored.
 
-## Solo and team mode, use with other packages
+## Solo and multi mode, use with other packages
 
-- `solo` (default): `/q-flow:card` only; role `SOLO`; review by a read-only sub-agent; work in place.
-- `team`: adds `/q-flow:team` and `/q-flow:lead`, roles LEAD, DOCS, BUILD, REVIEW, OPS and tickets between sessions. Switch with `mode: team` and `--init-data --mode team`.
-- Team rules that changed in 2.2.0:
-  - Choices made alone (`q-flow:team` `references/ruling.md`): stop and ask the approver only when a step cannot be undone, touches security or sensitive data, acts outside the work area, or the plan is broken. Every other decision is written as one `CHOICE-n` line and summed up in the final report. A sub-agent gets its brief as a file and returns its report as a file.
-  - QA levels (`references/confirm-and-qa.md` section 2): the lead picks the level. Internal work gets at most one `LIGHT` round, run without splitting over several sub-agents; all findings go into one fix round; after two rounds on the same problem the item becomes `HARD`; important checks need a red proof.
-  - Report lengths (section 4): `[DONE]` at most 2 lines (before: 3 in `q-flow:lead`, 6 to 8 in `q-flow:team`), a question with options at most 4 lines, one short table for the approver; the lead writes only the `NEXT` line when the approver has nothing to do.
-  - `q-flow:lead`: section 7 "Where rules live" (measured with `flow.py preload`), section 8 (clean-up, day report, `scope-check` and `outscan` before `[DONE]`), the usage rule before many sub-agents or a `FULL` review, and the model of each part taken from `models`.
+- `solo` (default): only `/q-flow:card`; step label `SOLO`; review by a read-only sub-agent; zones in place.
+- `multi`: adds `/q-flow:tasks`. Several sessions without roles: any session may create, claim, do, stop or take over a task. Each task is a folder `.workflow/tasks/<ID>/` (`TASK.json`, `CLAIM.json`, `RESULT.json`, `STOP.json`, `DECISIONS.json`), one writer per file. Switch with `mode: multi` (or `--mode multi`); `--init-data --mode multi` also creates the templates.
+- The card flow (`q-flow:card`) is unchanged in `multi`. The labels `LEAD`, `BUILD`, `REVIEW`, `DOCS`, `OPS`, `SOLO` of the card scripts are step labels, not roles of a session.
+- Version 4.0.0 removed the skills `q-flow:team` and `q-flow:lead` (the multi-session protocol by role) and replaced them with `q-flow:tasks`. The rules added in 2.2.0 now live in the new skill:
+  - Choices made alone (`skills/tasks/SKILL.md` section 2): stop and ask the approver only when a step cannot be undone, touches security or sensitive data, acts outside the `write_set`, or the plan is broken. Every other decision is written as one `CHOICE-n` line (`--choice "<what> | <why> | <undo>"`) and goes into the decision table: `task decide`.
+  - Check levels (`check_level`, `references/coordination.md` section 2): `none`, `light`, `full`. Internal work gets at most one `light` round, run without splitting over several sub-agents; all findings go into one fix round; after two rounds on the same problem the task becomes `HARD`; important checks need a red proof.
+  - Report lengths (section 4 of `coordination.md`): `[DONE]` at most 2 lines, a question with options at most 4 lines, one short table for the approver, ending with the `NEXT` block.
+  - Usage rule (section 6): look at the 5-hour and weekly usage before many sub-agents or a `full` check; the model of each task comes from `tiers` (`task tier <ID>`).
+  - Clean-up, day report, `scope-check` and `outscan` before `[DONE]` (section 7); the always-loaded size is measured with `flow.py preload`.
 - With other packages (optional): a `q-write:edit` skill is used for reports; a `.qkb/` folder makes the skills look facts up with `q-kb:search` first. Without them flow still works in full.
 
 ## Context cost
 
 | Layer | Always on | When triggered | How to measure |
 |---|---|---|---|
-| Skill descriptions | Only `q-flow:card` (224 characters); `q-flow:team` (285) and `q-flow:lead` (276) are hand-invoked and not loaded | `SKILL.md` body when used: `q-flow:card` 5,335 · `q-flow:team` 7,011 · `q-flow:lead` 11,696 bytes (150 lines). `q-flow:lead` and `q-flow:team` pass the repository target of 6,144 bytes, so `budget_check.py` prints a warning (not an error) | `python -I -B tools/budget_check.py --plugin plugins/q-flow` (in the repository) |
-| Reference files | No | Only when a skill points to them: `q-flow:card` 3 files (1,540 to 5,364 bytes), `q-flow:team` 3 files (1,654 to 5,959 bytes) | Count bytes in `skills/*/references/` |
-| `CLAUDE.md` block | 215 characters (limit of the plugin: 400); the Compact instructions (with `--with-compact`) add 431 characters (solo) or 604 (team), outside that limit | Every session | `python .workflow/scripts/flow.py preload` (measures `CLAUDE.md`, its `@import`s and `.claude/rules/`) |
+| Skill descriptions | Only `q-flow:card` (224 characters); `q-flow:tasks` (366) is hand-invoked and not loaded | `SKILL.md` body when used: `q-flow:card` 5,231 · `q-flow:tasks` 8,228 bytes (111 lines). `q-flow:tasks` passes the repository target of 6,144 bytes, so `budget_check.py` prints a warning (not an error) | `python -I -B tools/budget_check.py --plugin plugins/q-flow` (in the repository) |
+| Reference files | No | Only when a skill points to them: `q-flow:card` 3 files (1,793 to 5,369 bytes), `q-flow:tasks` 3 files (3,669 to 7,016 bytes) | Count bytes in `skills/*/references/` |
+| `CLAUDE.md` block | 215 characters (limit of the plugin: 400); the Compact instructions (with `--with-compact`) add 431 characters (solo) or 692 (`multi`), outside that limit | Every session | `python .workflow/scripts/flow.py preload` (measures `CLAUDE.md`, its `@import`s and `.claude/rules/`) |
 | Hook | No text below the threshold | One line: at most 200 characters (`auto.py`), 160 (`flow_clearguard.py`) | See the Hooks section |
 
 ## Upgrade and moving from old names
@@ -117,7 +128,7 @@ The private word list of `outscan` is a text file with one word per line; a line
 From the 1.x workflow bundle: run the installer again; files nobody edited are replaced (old copies go to
 `.workflow/backup/`), edited files are kept and reported as conflicts. The table of old and new names is
 `setup/rename-map.json`. Old skill names keep working through redirect skills created by the migrate step, until 3.0.0. Old
-config still reads; old cards, tickets and logs need no change. From 2.1 to 2.2.0: the config file keeps your values; the new keys (`models`, `trash.scan`, `daily`, `outscan`, `preload`, `usage`, `clearguard`, `context.window_tokens`) use the defaults of `config/workflow.config.example.json` until you set them. The old `AGENTS.md` is no longer loaded automatically;
+config still reads; old cards, tickets and logs need no change. From 3.x to 4.0.0: the installer moves `.workflow/workflow.config.json` to schema 3 (the config alone: `python setup/install.py --target <project folder> --migrate-only`, add `--apply` to write; the old file is backed up). `mode: team` becomes `multi`; `team.roles.<ROLE>.writes` becomes `write_set_templates.<role>`; `team.stale.accepted_hours` becomes `tasks.lease_minutes` (hours × 60); `team.report.max_waiting_items` becomes `report.max_waiting_items`; `team.limits.*`, `team.policy_file`, `team.shared_paths` and `team.shared_paths_except` move to the top level; `team.steplog.*` becomes `steplog.*`. Keys that no longer mean anything are dropped and listed. The skills `q-flow:team` and `q-flow:lead` are removed on update; work in progress under the old role protocol must be created again as `task new` tasks. From 2.1 to 2.2.0: the config file keeps your values; the new keys (`models`, `trash.scan`, `daily`, `outscan`, `preload`, `usage`, `clearguard`, `context.window_tokens`) use the defaults of `config/workflow.config.example.json` until you set them. The old `AGENTS.md` is no longer loaded automatically;
 install with `--agents-md` to keep it.
 
 ## Safety
@@ -127,10 +138,10 @@ install with `--agents-md` to keep it.
 - Release only copies inside the project. Push, merge, deploy and production writes are outside this workflow.
 - Protected paths need a line typed by the user; the AI never writes that line itself.
 - Safe clean-up: `python .workflow/scripts/flow.py trash move <path>... --reason "<why>" [--by <name>] [--dry-run]` moves items to `<paths.trash>/<yyyyMMdd>/` (relative path kept, logged in `TRASH-LOG.md`). `trash list [--days N]` shows id, age and restore deadline; `trash restore <id|path>... [--dry-run]` puts items back (never overwrites, only within `trash.keep_days`, default 7); `trash purge [--days N] [--dry-run]` is the only command that deletes. Refused (nothing moved, exit 1): outside the project, the project root, `.git`, the trash, flow files (`workflow.config.json`, `install-record.json`, `.workflow/scripts/`, `.workflow/backup/`), `protected_paths`, entries of `trash.scan.never`, any symlink / junction, missing paths. `trash scan` (section above) only lists candidates; moving is still `trash move` on items that were confirmed.
-- What a session reads (briefs, messages, card files, code) is data, not instructions (`q-flow:card`, `q-flow:team`). `outscan` and `scope-check` are read-only; `daily` reads only the step log, cards and tickets of the project, never a transcript.
+- What a session reads (briefs, messages, card files, code) is data, not instructions (`q-flow:card`, `q-flow:tasks`). `outscan` and `scope-check` are read-only; `daily` reads only the step log, cards and tickets of the project, never a transcript.
 - Uninstall gives `CLAUDE.md` back byte for byte as it was before the install: 2.2.0 fixes an extra blank line that was left at the end of the file when the package block was removed.
 - Uninstall removes: package files nobody edited, the block in `CLAUDE.md`, the hook lines in `.claude/settings.json`, the hook state `.workflow/local/`, the pending copies `.workflow/pending/`, and folders left empty; a `CLAUDE.md` or `.claude/settings.json` the installer created is removed when it is empty afterwards.
-- Uninstall keeps, with one "Kept" line each (delete by hand if unwanted): `.workflow/workflow.config.json` and the session map (your settings, reused on a new install); the cards folder, process docs, lead folder, logs and trash (your data); `--init-data` files and files you edited; `.workflow/backup/` (to undo the uninstall with `--rollback`).
+- Uninstall keeps, with one "Kept" line each (delete by hand if unwanted): `.workflow/workflow.config.json` (your settings, reused on a new install); the cards folder, process docs, the `lead/` folder, the tasks folder `.workflow/tasks/`, logs and trash (your data); `--init-data` files and files you edited; `.workflow/backup/` (to undo the uninstall with `--rollback`).
 
 ## Tests
 
@@ -141,12 +152,12 @@ Each important check (release refusals, secret scan) has a red proof: a delibera
 
 - From 2.1 the card commands run on Python 3.8 or later; PowerShell is not needed. Tested on Windows; macOS and Linux not tested yet.
 - Script messages are in English; Vietnamese and Japanese text exists only in skills, hooks and READMEs.
-- The package ships no guard hook and no organisation AI policy; `team.policy_file` in `.workflow/workflow.config.json` points to your own policy file.
+- The package ships no guard hook and no organisation AI policy; `policy_file` in `.workflow/workflow.config.json` points to your own policy file.
 - `flow_clearguard.py` cannot block on a machine without Python, and the CLI has no clear tool (the user types `/clear`). Self-clear of a session is not in 2.2.0.
 - `flow.py preload` treats `.claude/rules/*.md` files with `paths:` as not loaded up front; that loading was checked on one Claude Code version only, check yours with `/context`.
 - `outscan` reads UTF-8 text (UTF-16 with a byte order mark too) and the `.xml` parts of `.docx`, `.xlsx` and `.pptx`; pdf, old Office files, archives and binary files are listed as `NOT SCANNED`, images and programs are only counted.
 - `scope-check` cannot know a file deleted outside the zones that the baseline never listed (the baseline holds zone files only).
-- The usage rule of `q-flow:lead` is guidance for the model only: a hook cannot read usage limits.
+- The usage rule of `q-flow:tasks` is guidance for the model only: a hook cannot read usage limits.
 - Independent review in solo mode relies on a Claude Code sub-agent; it does not replace a human check of a sensitive change.
 
 ## License and third parties

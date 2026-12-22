@@ -1,0 +1,175 @@
+{
+  "plugin": "q-code",
+  "skill": "cpp",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "cpp-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Sửa hàm đọc file cấu hình trong dự án C++ để không rò bộ nhớ khi gặp lỗi, rồi biên dịch có cảnh báo và chạy clang-tidy.",
+      "on_topic": true
+    },
+    {
+      "id": "cpp-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Thêm một lớp bộ đệm vào thư viện C++17 này, dùng RAII và không thêm thư viện ngoài.",
+      "on_topic": true
+    },
+    {
+      "id": "cpp-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "clang-tidy báo use-after-move và thiếu noexcept trong module C++ này, hãy sửa theo đúng thứ tự kiểm tra của C++.",
+      "on_topic": true
+    },
+    {
+      "id": "cpp-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Mình cần viết một hàng đợi an toàn luồng bằng C++ với mutex và condition_variable, kèm test trong framework của dự án.",
+      "on_topic": true
+    },
+    {
+      "id": "cpp-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Rà lại đoạn C++ này về vòng đời đối tượng và string_view trỏ vào biến đã hủy, rồi biên dịch với -Wall -Wextra.",
+      "on_topic": true
+    },
+    {
+      "id": "cpp-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "Script Python đọc CSV này mất hai phút, hãy đo rồi làm cho nhanh hơn."
+    },
+    {
+      "id": "cpp-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Chuyển module xử lý file từ Python sang C++ theo từng bước có test đối chiếu."
+    },
+    {
+      "id": "cpp-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Test C# này thỉnh thoảng hỏng mà chưa rõ vì sao, hãy tìm nguyên nhân."
+    },
+    {
+      "id": "cpp-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Change the config reader in this C++ project so it does not leak memory on an error, then compile with warnings and run clang-tidy.",
+      "on_topic": true
+    },
+    {
+      "id": "cpp-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Add a buffer class to this C++17 library, using RAII and no extra library.",
+      "on_topic": true
+    },
+    {
+      "id": "cpp-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "clang-tidy reports use-after-move and a missing noexcept in this C++ module; fix them following the usual C++ check order.",
+      "on_topic": true
+    },
+    {
+      "id": "cpp-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "I need a thread-safe queue in C++ with a mutex and a condition_variable, with tests in the project's framework.",
+      "on_topic": true
+    },
+    {
+      "id": "cpp-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Review this C++ snippet for object lifetime and a string_view that points at a dead variable, then compile with -Wall -Wextra.",
+      "on_topic": true
+    },
+    {
+      "id": "cpp-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "This Python CSV reader takes two minutes; measure it and make it faster."
+    },
+    {
+      "id": "cpp-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Move the file-processing module from Python to C++ step by step with comparison tests."
+    },
+    {
+      "id": "cpp-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "This C# test fails now and then for no clear reason; find the cause."
+    },
+    {
+      "id": "cpp-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このC++プロジェクトの設定読み込み関数を、エラー時にメモリリークしないように直し、警告付きでコンパイルしてclang-tidyを実行してください。",
+      "on_topic": true
+    },
+    {
+      "id": "cpp-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このC++17ライブラリにバッファクラスを追加してください。RAIIを使い、外部ライブラリは追加しないでください。",
+      "on_topic": true
+    },
+    {
+      "id": "cpp-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このC++モジュールでclang-tidyがuse-after-moveとnoexceptの不足を指摘しています。C++の確認順序に従って直してください。",
+      "on_topic": true
+    },
+    {
+      "id": "cpp-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "mutexとcondition_variableを使ったスレッドセーフなキューをC++で書いてください。テストはプロジェクトのフレームワークで書いてください。",
+      "on_topic": true
+    },
+    {
+      "id": "cpp-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "このC++コードのオブジェクトの寿命と、破棄済みの変数を指すstring_viewを見直し、-Wall -Wextraでコンパイルしてください。",
+      "on_topic": true
+    },
+    {
+      "id": "cpp-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "CSVを読むこのPythonスクリプトが2分かかるので、計測して速くしてください。"
+    },
+    {
+      "id": "cpp-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "ファイル処理モジュールをPythonからC++へ、比較テスト付きで段階的に移してください。"
+    },
+    {
+      "id": "cpp-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "このC#のテストが時々失敗します。原因を調べてください。"
+    }
+  ]
+}

@@ -11,7 +11,14 @@ Usage (dry run first; nothing is written without --apply):
 Options:
   --mode solo|team   solo (default): one person writes the KB with /q-kb:update (folder install: /kb-update). team: one KB manager writes,
                      everyone else sends /kb-request (folder install: the kb-request skill is copied only in team mode).
-  --manager          team mode: mark this checkout as the KB manager's (.qkb/local/, not shared)
+  --manager          team mode: mark this checkout as the KB manager's (.qkb/local/kb-manager.json, not shared).
+                     A later run without it keeps an existing marker; --no-manager takes it away
+  --manager-folder <folder>  team mode: the folder, inside the project, where the KB manager's sessions work
+                     (kept in kb.config.json as manager_folder; "." = the whole checkout, the default). The
+                     kb-update skill is copied only on the manager's checkout, into <folder>/.claude/skills/, and
+                     the hooks count a session as the manager's only when it works in that folder
+  --env local|cloud  local (default) or a cloud project: in the cloud, and on Linux when python3 is found,
+                     qkb_command starts with python3 (a full path of this machine is never written for the cloud)
   --guard            also add the optional tool-use reminders (kb_guard.py) to .claude/settings.json; the choice is
                      kept in kb.config.json (hooks.guard), so a later run without the option keeps them
   --no-guard         remove the tool-use reminders again
@@ -24,7 +31,8 @@ Options:
 
 What it writes, all inside the project: .qkb/engine/ (engine, scripts, hooks, templates, string tables),
 .qkb/config.json, .qkb/.gitignore, kb.config.json; folder install also .claude/skills/kb-*/ and hook entries
-in .claude/settings.json (kb-request only in team mode). It never touches kb/ (your knowledge
+in .claude/settings.json (kb-request only in team mode; kb-update in team mode only on the KB manager's
+checkout, in its manager folder). It never touches kb/ (your knowledge
 pages), CLAUDE.md or other plugins. No network. Uninstall keeps kb.config.json and .qkb/config.json (your
 settings). A v1 kb.config.json is converted: manager.solo -> mode, languages.reply -> language.
 Exit code: 0 done or dry run, 1 error, 2 stopped (see the dry run).
@@ -53,6 +61,8 @@ USER_CONFIGS = ("kb.config.json", STATE + "/config.json")   # the user's setting
 READ_COMMANDS = ("status", "query", "search", "read", "explore", "related", "path", "impact", "verify")
 HOOK_CMD = 'bash "$CLAUDE_PROJECT_DIR/.qkb/engine/hooks/run-hook.sh" %s'
 SKILLS = ("search", "update", "index")
+MANAGER = STATE + "/local/kb-manager.json"
+ENVS = ("local", "cloud")
 NAME_LINE = re.compile(r"\A(---\r?\nname:[ \t]*)([a-z0-9-]+)([ \t]*\r?\n)")
 MIN_PYTHON = (3, 10)
 GITIGNORE = "cache/\nexports/\nproposals/\nbackups/\nbackup/\npending/\nlocal/\nmodels/\n"
@@ -87,10 +97,11 @@ def install_name(skill):
     return "kb-" + skill
 
 
-def skill_tree(skill, tmp=None):
+def skill_tree(skill, tmp=None, folder=""):
     """[(source, destination)] of one skill in a folder install. With tmp, SKILL.md comes from a copy in tmp whose
-    front matter name is the folder name (kb-search), so the folder install keeps the /kb-search command."""
-    dest = ".claude/skills/" + install_name(skill)
+    front matter name is the folder name (kb-search), so the folder install keeps the /kb-search command.
+    folder: project folder that gets the skill (<folder>/.claude/skills/...); "" = the project root."""
+    dest = (folder + "/" if folder else "") + ".claude/skills/" + install_name(skill)
     out = []
     for src, rel in tree("skills/" + skill, dest):
         if tmp and rel == dest + "/SKILL.md":
@@ -137,8 +148,9 @@ def v1_values(existing):
     return mode, language, moved
 
 
-def kb_config(existing, mode, language, qkb_command, guard=False):
-    """kb.config.json: the existing values kept (v1 keys converted), the options of this run on top."""
+def kb_config(existing, mode, language, qkb_command, guard=False, manager_folder=None):
+    """kb.config.json: the existing values kept (v1 keys converted), the options of this run on top.
+    manager_folder None keeps the value already in the file."""
     data = json.loads(json.dumps(existing)) if isinstance(existing, dict) else {}
     _old_mode, old_language, _moved = v1_values(data)
     if old_language and not language:
@@ -154,7 +166,7 @@ def kb_config(existing, mode, language, qkb_command, guard=False):
         "locks_folder": STATE + "/work/locks", "staging_folder": STATE + "/work/staging",
         "request_prefixes": ["REQ-"], "version_file": "kb/VERSION", "changelog_file": "kb/CHANGELOG.md",
         "policy_file": "", "glossary_files": [], "languages": {"kb_content": "en"},
-        "project_scopes": {}, "default_scope": "all",
+        "project_scopes": {}, "default_scope": "all", "manager_folder": "",
         "search": {"read_paths": ["kb/"], "never_read": ["projects/", STATE + "/work/"]},
         "issue_id_patterns": ["OPEN-\\d+", "OP-\\d+"], "source_labels": True, "ask_first": ASK_FIRST,
         "hooks": {"mode": "on", "route": True, "route_keywords": [], "route_id_patterns": []},
@@ -165,6 +177,8 @@ def kb_config(existing, mode, language, qkb_command, guard=False):
     if language:
         data["language"] = language
     data["qkb_command"] = qkb_command
+    if manager_folder is not None:
+        data["manager_folder"] = manager_folder
     if not isinstance(data.get("hooks"), dict):
         data["hooks"] = dict(base["hooks"])
     data["hooks"]["guard"] = bool(guard)
@@ -185,19 +199,38 @@ def dump(obj):
     return json.dumps(obj, ensure_ascii=False, indent=2) + "\n"
 
 
-def hooks(folder_install, guard):
+def hooks(folder_install, guard, router=False):
+    """Hook entries of this run. router: the q-core plugin is on, so kb_route.py (UserPromptSubmit) is not written
+    (R3, 4.0.0): the router gives that line; an earlier entry of the install record is removed."""
     out = {}
     if folder_install:
         out["SessionStart"] = [{"matcher": "startup|clear|compact",
                                 "hooks": [{"type": "command", "command": HOOK_CMD % "kb_session.py", "timeout": 10}]}]
-        out["UserPromptSubmit"] = [{"hooks": [{"type": "command", "command": HOOK_CMD % "kb_route.py",
-                                               "timeout": 10}]}]
+        if not router:
+            out["UserPromptSubmit"] = [{"hooks": [{"type": "command", "command": HOOK_CMD % "kb_route.py",
+                                                   "timeout": 10}]}]
     if guard:
         out["PreToolUse"] = [{"matcher": "Grep|Glob", "hooks": [
             {"type": "command", "command": HOOK_CMD % "kb_guard.py pre", "timeout": 10}]}]
         out["PostToolUse"] = [{"matcher": "Bash", "hooks": [
             {"type": "command", "command": HOOK_CMD % "kb_guard.py post", "timeout": 10}]}]
     return out or None
+
+
+def router_on(target):
+    """True when the q-core plugin is on for this project (R3, 4.0.0): enabledPlugins of the user, project and
+    local settings, far to near, the nearest scope that names q-core decides (as auto.enabled_plugins, R1). The
+    router then gives the kb-first line, so a folder install leaves out its own UserPromptSubmit hook."""
+    home = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+    on = False
+    for path in (os.path.join(home, "settings.json"), os.path.join(target, ".claude", "settings.json"),
+                 os.path.join(target, ".claude", "settings.local.json")):
+        data, _why = config.read_json(path)
+        enabled = data.get("enabledPlugins") if isinstance(data, dict) else None
+        for key, value in (enabled.items() if isinstance(enabled, dict) else ()):
+            if str(key).split("@")[0] == "q-core" and isinstance(value, bool):
+                on = value
+    return on
 
 
 def v1_script_names():
@@ -217,7 +250,62 @@ def owned_scripts():
     return list(SCRIPTS) + [n for n in v1_script_names() if n not in SCRIPTS]
 
 
-def build_package(args, target, tmp, launcher, mode, language, guard):
+def folder_value(value):
+    """A manager folder as stored: "a/b" ("/" separators), "" for the whole checkout ("" or "."); None when it is
+    not a plain folder inside the project (absolute, drive letter, "..", not a string)."""
+    if not isinstance(value, str):
+        return None
+    text = value.strip().replace("\\", "/")
+    if text.startswith("/") or re.match(r"^[A-Za-z]:", text):
+        return None
+    parts = [p for p in text.split("/") if p not in ("", ".")]
+    if ".." in parts:
+        return None
+    return "/".join(parts)
+
+
+def folder_arg(value):
+    """argparse type of --manager-folder (exit 2 names the option, L4)."""
+    folder = folder_value(value)
+    if folder is None:
+        raise argparse.ArgumentTypeError("a folder inside the project is needed, e.g. kb-manager (got %r)" % value)
+    return folder
+
+
+def stored_folder(raw):
+    """manager_folder of kb.config.json; a value that is not a folder inside the project is not used."""
+    value = raw.get("manager_folder") if isinstance(raw, dict) else None
+    return folder_value(value) or ""
+
+
+def written_launcher(launcher, explicit, env, platform, has_python3):
+    """The Python command written into qkb_command (DESIGN 3.5, CHOICE-6).
+    cloud: python3, unless --python named a plain command (no folder, e.g. python3.12); a full path of this
+    machine is never written for the cloud. Linux: python3 when it is found and --python was not given.
+    Elsewhere: the launcher found on this machine (as 3.1.0)."""
+    if env == "cloud":
+        plain = explicit and "/" not in explicit.replace("\\", "/") and not re.match(r"^[A-Za-z]:", explicit)
+        return launcher if plain else "python3"
+    if platform.startswith("linux") and not explicit and has_python3:
+        return "python3"
+    return launcher
+
+
+def manager_marker(args, target):
+    """(keep, data) for .qkb/local/kb-manager.json (K-1): --manager makes it; an existing marker is kept, byte for
+    byte, unless --no-manager. data None = no marker in this run."""
+    path = os.path.join(target, *MANAGER.split("/"))
+    exists = os.path.isfile(path) and not os.path.islink(path)
+    if args.no_manager:
+        return None
+    if exists:
+        return core.read_bytes(path)
+    if args.manager:
+        return dump({"manager": True}).encode("utf-8")
+    return None
+
+
+def build_package(args, target, tmp, launcher, mode, language, guard, manager_folder=""):
     """core.Package of this run; generated files are written to tmp first."""
     info = meta()
     files = engine_files()
@@ -225,27 +313,33 @@ def build_package(args, target, tmp, launcher, mode, language, guard):
     def generated(dest, text):
         path = os.path.join(tmp, *dest.split("/"))
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8", newline="\n") as handle:
-            handle.write(text)
+        with open(path, "wb") as handle:
+            handle.write(text if isinstance(text, bytes) else text.encode("utf-8"))
         files.append((path, dest))
 
     existing, _err = config.read_json(os.path.join(target, "kb.config.json"))
     qkb_command = "%s -E -s -B %s" % (launcher, QKB)
-    generated("kb.config.json", dump(kb_config(existing, mode, language, qkb_command, guard)))
+    generated("kb.config.json", dump(kb_config(existing, mode, language, qkb_command, guard,
+                                               manager_folder if args.manager_folder is not None else None)))
     engine_path = os.path.join(target, STATE, "config.json")
     if not os.path.isfile(engine_path):            # an existing file is the user's index scope: left as it is
         generated(STATE + "/config.json", dump(engine_config(os.path.basename(os.path.normpath(target)) or "project")))
     generated(STATE + "/.gitignore", GITIGNORE)
     folder_install = not args.init_data
+    marker = manager_marker(args, target)
+    if marker is not None:                         # K-1: kept on every later run unless --no-manager
+        generated(MANAGER, marker)
     if folder_install:
         for name in SKILLS + (("request",) if mode == "team" else ()):
+            if name == "update" and mode == "team":
+                if marker is not None:             # K-4: only the KB manager's checkout, in its folder
+                    files += skill_tree(name, tmp, manager_folder)
+                continue
             files += skill_tree(name, tmp)
-    if mode == "team":
-        if args.manager:
-            generated(STATE + "/local/kb-manager.json", dump({"manager": True}))
     allow = ["Bash(%s %s *)" % (qkb_command, c) for c in READ_COMMANDS] if args.allow else []
     return core.Package(name=info["name"], version=info["version"], state_dir=STATE, files=files,
-                        hooks=hooks(folder_install, guard), allow=allow, owned_scripts=owned_scripts())
+                        hooks=hooks(folder_install, guard, folder_install and router_on(target)), allow=allow,
+                        owned_scripts=owned_scripts())
 
 
 def plugin_files():
@@ -317,7 +411,11 @@ def parse(argv):
     p.add_argument("--apply", action="store_true")
     p.add_argument("--init-data", "--plugin", dest="init_data", action="store_true")
     p.add_argument("--mode", choices=config.MODES)
-    p.add_argument("--manager", action="store_true")
+    m = p.add_mutually_exclusive_group()
+    m.add_argument("--manager", action="store_true")
+    m.add_argument("--no-manager", action="store_true")
+    p.add_argument("--manager-folder", type=folder_arg, metavar="FOLDER")
+    p.add_argument("--env", choices=ENVS, default="local")
     g = p.add_mutually_exclusive_group()
     g.add_argument("--guard", action="store_true")
     g.add_argument("--no-guard", action="store_true")
@@ -377,9 +475,13 @@ def main(argv=None):
         except pylauncher.LauncherError as exc:
             print(strings.t("kb.install.python_none", reason=exc.message(strings)))
             return 1
+        launcher = written_launcher(launcher, args.python, args.env, sys.platform,
+                                    bool(pylauncher.find_exe("python3")) if sys.platform.startswith("linux") else False)
+        manager_folder = args.manager_folder if args.manager_folder is not None else stored_folder(raw)
         tmp = tempfile.mkdtemp(prefix="kb-install-")
         try:
-            pkg = build_package(args, target, tmp, launcher, mode, language, guard_wanted(args, raw, target))
+            pkg = build_package(args, target, tmp, launcher, mode, language, guard_wanted(args, raw, target),
+                                manager_folder)
             print(strings.t("kb.install.title", version=pkg.version, target=target))
             bad = check_manifest(pkg.files)
             if bad:

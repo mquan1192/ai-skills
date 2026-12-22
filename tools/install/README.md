@@ -1,98 +1,103 @@
-# tools/install - cài Q Kit bằng script (Windows, PowerShell 7)
+# tools/install - cài và nâng Q Kit (Windows, Linux, cloud project)
 
-English summary: `install-i3.ps1` installs Q Kit into one project folder: a new machine (`fresh`) or an upgrade from
-ai-skills 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0 or Q Kit 3.0.1. Version 1, 2.0.x and 3.0.0 are refused with exit 1: move to
-3.0.1 first with the 3.0.1 installer. Old 2.x names are translated, no alias is installed. Since 3.1.0 the install folder is `.claude\qkit\v<version>` and the project state files are renamed from
-`ai-skills` to `qkit`. A Q Kit installed with the `claude plugin` command uses `install-cli.ps1` instead. Dry run by
-default, `-Apply` writes, every change is backed up first and `rollback-i3.ps1 -Apply` restores the exact bytes.
-Messages are in Vietnamese without diacritics. Standard PowerShell only, no network, no file is ever deleted.
+English summary: `qkit_setup.py` installs Q Kit into one project folder or upgrades it from ai-skills 2.1.0–2.4.0 or Q Kit
+3.0.1 / 3.1.0, with the same command on Windows and Linux (Python 3.8+, standard library only, no network). `plan` is a
+dry run, `apply` writes after a backup in `<project>/.qkit-backup/<stamp>/`, `rollback --apply` puts every changed path
+back byte for byte and moves what the run created into that backup: no file is deleted. A Q Kit installed with the
+`claude plugin` command uses `install-cli.ps1` (Windows), then `qkit_setup.py config` for the q-flow configuration.
 
 ## 1. Các file
 
 | File | Việc |
 |---|---|
-| `install-i3.ps1` | Cài vào `<Target>\.claude\qkit\v<bản>\`, chọn router, đổi tên file trạng thái, sửa `settings.json`; sao lưu trước khi ghi |
-| `rollback-i3.ps1` | Trả lại đúng byte từ bản sao lưu; thứ cài thêm được chuyển (không xóa) vào thư mục sao lưu |
-| `install-cli.ps1` | Nâng bản cài bằng lệnh `claude plugin` (3.0.1, hoặc thẳng từ 2.1.0–2.4.0) lên bản của repo (mục 6); sao lưu trước, có rollback |
-| `i3-lib.ps1` | Hàm dùng chung (đọc bằng dot-source) |
-| `sha-3.0.1.txt` | SHA-256 từng file gói của bản 3.0.1: file người dùng đã sửa trong `v3.0.1` được báo `CANH BAO` |
+| `qkit_setup.py` | Cài mới, nâng, quay lại, liệt kê sao lưu, chuyển cấu hình `q-flow`; một chương trình cho hai hệ điều hành |
+| `install-cli.ps1` | Nâng bản cài bằng lệnh `claude plugin` (2.1.0–2.4.0, 3.0.1, 3.1.0) lên bản của repo (mục 6); chỉ Windows, PowerShell 7.2+ |
+| `sha-3.0.1.txt`, `sha-3.1.0.txt` | SHA-256 từng file gói của bản phát hành: file người dùng đã sửa trong thư mục bản cũ được báo `CANH BAO` |
+| `tests/test_qkit_setup.py`, `tests/red_proof.py` | Test của `qkit_setup.py` và test đỏ (mỗi kiểm quan trọng phải hỏng khi bị gỡ) |
 
-Bản cài lấy theo `version` trong `plugins\q-core\.claude-plugin\plugin.json` của repo chứa script (mặc định `-Source`
-là repo đó). Thư mục sao lưu mặc định: `qkit-i3-stash` cạnh thư mục repo (`-Stash` để đổi; nằm ngoài `.claude`).
+Bốn file PowerShell của 3.1.0 (`install-i3.ps1`, `rollback-i3.ps1`, `i3-lib.ps1`, `upgrade.ps1`) không còn: `qkit_setup.py`
+làm việc của cả bốn.
 
-## 2. Máy đang có gì, script làm gì
+Bản cài lấy theo `version` trong `plugins/q-core/.claude-plugin/plugin.json` của repo chứa script (`--source` để đổi).
 
-| Máy đang có | `-From` | Cài | Rollback |
-|---|---|---|---|
-| Chưa có Q Kit, ai-skills | `fresh` | Chép mọi gói; gói có tag `optional` chép nhưng tắt; tạo hoặc thêm marketplace `qkit` và khóa `q-<gói>@qkit` | Trả đúng byte; thư mục `.claude` do script tạo, còn rỗng thì bỏ |
-| Q Kit 3.0.1 trong `.claude\ai-skills\v3.0.1` (cài bằng script) | `3.0.1` | Chép bản mới vào `.claude\qkit\v<bản>`, gồm gói đang có và gói mới; `qkit` trỏ sang đó; khóa `q-<gói>@qkit` và router giữ nguyên; bỏ tên 2.x (`ai-skills`, khóa `@ai-skills`, `v3.0.1-alias`); đổi tên file trạng thái; `v3.0.1` để nguyên | `qkit` trỏ lại `v3.0.1`; tên 2.x và tên file trạng thái cũ trở lại |
-| ai-skills 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0: marketplace `ai-skills` trỏ một thư mục (zip giải nén, hoặc `.claude\ai-skills\v2.3.1`) | `2.1.0` … `2.4.0` | Chép gói đang có khóa, `q-core` và gói mới; khóa `<gói>@ai-skills` đổi sang `q-<gói>@qkit`, gói đang tắt vẫn tắt; bỏ marketplace `ai-skills`, không tạo bí danh tên cũ; đổi tên file trạng thái; thư mục bản cũ để nguyên | `settings.json` và tên file cũ trở lại đúng byte |
-| Version 1, 2.0.x, 3.0.0 | - | Không cài: exit 1, chưa ghi gì. Nâng lên 3.0.1 bằng bộ cài của bản 3.0.1, rồi chạy lại | - |
-| Bản chép thư mục (`.claude\skills`, có `install-record.json`) | - | Không cài: exit 1. Dùng `plugins\<gói>\setup\install.py --target <dự án>` (nhận từ 2.1.0) | `install.py --rollback <mốc>` |
+## 2. Lệnh
 
-`-From auto` (mặc định) tự nhận. Chạy thử in bảng tên skill cũ và mới, ví dụ `/kb:search` -> `/q-kb:search`.
+Trên Windows thay `python3` bằng `python` hoặc `py -3`.
 
-File trạng thái của dự án khi nâng từ 2.x hoặc 3.0.1:
+```bash
+python3 tools/install/qkit_setup.py plan --target <thư mục dự án>
+```
 
-| Tên cũ | Tên mới |
+```bash
+python3 tools/install/qkit_setup.py apply --target <thư mục dự án> --expect <12 ký tự digest plan in ra>
+```
+
+```bash
+python3 tools/install/qkit_setup.py rollback --target <thư mục dự án> --apply
+```
+
+| Lệnh | Việc |
 |---|---|
-| `.claude\ai-skills.auto.json` | `.claude\qkit.auto.json` |
-| `.ai-skills.json` | `.qkit.json` |
+| `plan` | Chạy thử: không ghi gì vào dự án. In một dòng tổng `qkit_setup: PLAN OK - 42 thay doi - 3 khoa bo - digest <12 ký tự> - log <file>`; bảng chi tiết nằm trong file log |
+| `apply` | Sao lưu rồi ghi. `--expect <digest>`: từ chối (mã 3) nếu đĩa hoặc tham số khác lúc `plan`. Lỗi giữa chừng thì tự trả lại |
+| `rollback` | Mặc định lần cài mới nhất chưa trả lại; `--backup <mốc>` để chọn. Không có `--apply` thì chỉ in việc sẽ làm |
+| `backups` | Liệt kê sao lưu trong `<dự án>/.qkit-backup/` |
+| `config` | Chỉ chuyển `.workflow/workflow.config.json` lên lược đồ 3 (người cài bằng `claude plugin`); có sao lưu và `rollback` |
 
-Có cả hai tên: script giữ file mới, báo `CANH BAO` và không đụng file cũ. File trong thư mục người dùng không bị đổi tên;
-bản mới tự đọc tên cũ khi chưa có file mới.
-
-## 3. Lệnh
-
-```powershell
-pwsh -NoProfile -File tools\install\install-i3.ps1 -Target '<thư mục dự án>'
-```
-
-```powershell
-pwsh -NoProfile -File tools\install\install-i3.ps1 -Target '<thư mục dự án>' -Apply
-```
-
-```powershell
-pwsh -NoProfile -File tools\install\rollback-i3.ps1 -Target '<thư mục dự án>' -Apply
-```
-
-Lệnh đầu chỉ chạy thử, phải in `KET QUA: DRYRUN OK`. Tham số thêm: `-EnableL4` (bật mọi gói `optional` và các skill tắt
-mặc định), `-Enable q-video,q-design:extract`, `-Router auto|go|python`, `-SelftestTimeoutMs 10000`.
+| Tham số (`plan`, `apply`) | Nghĩa |
+|---|---|
+| `--from auto\|fresh\|2.1.0\|…\|3.1.0` | Bản đang có; `auto` (mặc định) tự nhận |
+| `--way plugin\|folder` | Cách cài; mặc định `plugin` khi `--env local`, `folder` khi `--env cloud` hoặc dự án chỉ có bản chép thư mục |
+| `--env local\|cloud` | `cloud`: cài kiểu chép thư mục, mọi đường dẫn tương đối với dự án (mục 4) |
+| `--enable q-flow,q-video,q-design:extract` | Bật thêm gói (kể cả gói chưa có khóa khi nâng từ 2.x) hoặc skill tắt mặc định |
+| `--router auto\|go\|python` | Router của `q-core` trên Windows; `auto` chạy `q.exe --selftest` (giới hạn `--selftest-timeout-ms`, mặc định 10000) |
+| `--log <file>` | Nơi ghi log của `plan` (mặc định một file tạm) |
 
 | Mã thoát | Nghĩa |
 |---|---|
-| 0 | Xong / chạy thử OK / đã cài |
-| 1 | Điều kiện trước không đạt; chưa ghi gì (xem dòng `DUNG: ...`) |
-| 2 | Nguồn sai (không phải repo Q Kit, thiếu gói hoặc skill); chưa ghi gì |
-| 3 | Lỗi giữa chừng: chạy lệnh rollback script in ra |
+| 0 | Xong, chạy thử OK, hoặc đã ở bản mới |
+| 1 | Từ chối, chưa ghi gì (dòng `DUNG: …` nói lý do): bản không hỗ trợ, file lạ, hai cách cài trùng mà chưa có `--way`. Lỗi giữa chừng đã tự trả lại cũng thoát 1 |
+| 2 | Tham số sai; dòng lỗi nêu tên tham số |
+| 3 | Đĩa đổi sau `plan` (`--expect`) hoặc trong lúc `apply` |
+| 5 | Quay lại không khớp SHA-256 bản trước, hoặc còn sót thứ do lần cài tạo (ví dụ sao lưu riêng `<thư mục trạng thái>/backup/<mốc>`) |
 
-## 4. Router Go (3.0.1, thử nghiệm; red proof 24/24)
+## 3. Máy đang có gì, bộ cài làm gì
 
-- Zip `q-core` của bản phát hành có `go/bin/q.exe` (Go 1.27.5, SHA-256 trong `SHA256SUMS.txt` và trong
-  `lib/aiskills/gorouter.py`). `hooks/run-hook.sh` cho `q.exe` trả lời hook trước; Python là dự phòng và cho cùng dòng nhắc.
-- `q.exe` chỉ chạy sau khi hook đầu tiên kiểm SHA-256 và `q.exe --selftest` (ghi `go/bin/q.exe.ok`). Thiếu `q.exe`, SHA-256
-  lạ, selftest hỏng, hoặc `q.exe` thoát khác 0: Python trả lời, không chặn gì.
-- Tắt Go: biến môi trường `QKIT_ROUTER=python`, hoặc file `go/bin/q.exe.off`. Script cài ghi `q.exe.off` khi router được
-  chọn là `python` (`-Router python`, selftest không đạt, quá giờ); xóa file đó để bật lại.
-- `hooks/hooks.json` của q-core không đổi (4 lệnh Python qua `run-hook.sh`).
+| Máy đang có | Nhận bằng | Cài | Quay lại |
+|---|---|---|---|
+| Chưa có Q Kit | không có dấu vết nào | Chép mọi gói vào `.claude/qkit/v<bản>/`; gói có tag `optional` chép nhưng tắt; skill `q-design:extract`, `q-design:liquid-glass` không chép trừ khi `--enable` | Thư mục `.claude` do bộ cài tạo, còn rỗng thì bỏ |
+| ai-skills 2.1.0–2.4.0 | marketplace `ai-skills` trỏ một thư mục | Khóa `<gói>@ai-skills` đổi sang `q-<gói>@qkit` (đang tắt vẫn tắt); thêm `q-core` và gói mới không `optional`; bỏ marketplace `ai-skills`; đổi tên file trạng thái; thư mục bản cũ để nguyên | `settings.json` và tên file cũ trở lại đúng byte |
+| Q Kit 3.0.1 | marketplace `qkit` trỏ `.claude/ai-skills/v3.0.1` có `qkit-install.json` | Khóa `q-<gói>@qkit` giữ; router `python` của 3.0.1 giữ; bí danh `v3.0.1-alias` chuyển vào sao lưu; đổi tên file trạng thái; `v3.0.1` để nguyên | `qkit` trỏ lại `v3.0.1` |
+| Q Kit 3.1.0 | marketplace `qkit` trỏ `.claude/qkit/v3.1.0` có `qkit-install.json` | Như 3.0.1; không đổi tên nào | `qkit` trỏ lại `v3.1.0` |
+| Bản chép thư mục (`<thư mục trạng thái>/install-record.json` của `q-kb`, `q-flow`, `q-design`) | bản ghi cài | `--way folder`: chạy `plugins/<gói>/setup/install.py` của repo | Từng gói qua `install.py --rollback <mốc>`; sao lưu riêng của gói trong lần cài (`<thư mục trạng thái>/backup/<mốc>`) chuyển vào `.qkit-backup/<mốc>/rolled-back/` |
+| Cài bằng lệnh `claude plugin` | khóa gói trong `settings.json` mà không có marketplace trỏ thư mục | Không cài: thoát 1. Dùng `install-cli.ps1`, rồi `qkit_setup.py config` | - |
+| Bản 1, 2.0.x, 3.0.0 | bản ghi hoặc thư mục bản đó | Không cài: thoát 1, chưa ghi gì. Lên 3.0.1 trước bằng bộ cài của bản 3.0.1 | - |
+
+Thêm ở mọi đường:
+
+- **Cấu hình `q-flow`**: có `.workflow/workflow.config.json` thì bộ cài gọi `plugins/q-flow/setup/install.py --migrate-only` để chuyển lên lược đồ 3. Khóa bị bỏ ghi trong log kèm giá trị rút gọn; giá trị cũ nằm nguyên trong sao lưu.
+- **Dự án con** dùng chung thư mục gói của dự án cha (marketplace trỏ vào `.claude/…` của thư mục cha) được nhận; `plan` in đường dẫn cha. Dự án cha đã lên bản mới thì dự án con dùng chung thư mục đó; chưa thì dự án con có bản chép riêng.
+- **Làm mới bản chép thư mục khi cài kiểu plugin**: dự án có bản ghi cài của `q-kb` (`.qkb/`) hoặc `q-flow` (`.workflow/`) thì bộ cài chạy lại `install.py` của gói đó trong repo, giữ tùy chọn đã ghi (`q-kb` không có skill chép thư mục: `--init-data`). Script đã chép (`.qkb/engine/`, `.workflow/scripts/`) và bảng model `.workflow/models.json` lên bản mới, không cần bước tay. Gói có skill hoặc hook bị `--way plugin` gỡ thì không chạy lại; `plan` báo `CANH BAO` kèm lệnh chạy tay. Quay lại qua `install.py --rollback <mốc>` như dòng bản chép thư mục.
+- **`.gitignore`**: dự án có `.git` thì bộ cài thêm dòng `.qkit-backup/`.
+- File trạng thái đổi tên khi nâng từ 2.x hoặc 3.0.1: `.claude/ai-skills.auto.json` → `.claude/qkit.auto.json`, `.ai-skills.json` → `.qkit.json`. Có cả hai tên: giữ file mới, báo `CANH BAO`.
+
+## 4. Hai cách cài trùng nhau và cloud project
+
+- Dự án có skill hoặc hook chép thư mục (bản ghi cài của `q-kb`, `q-flow`, `q-design`, `q-write`) cùng lúc với plugin `q-core`: mỗi câu nhắc ra hai lần (doctor D6). `plan` in `HAI CACH CAI TRUNG NHAU`; `apply` từ chối (mã 1) cho tới khi có:
+  - `--way plugin`: gỡ khỏi `settings.json` đúng các dòng hook mà bản ghi cài liệt kê và còn nguyên như lúc bộ cài ghi; dòng người dùng đã sửa được giữ. Thư mục skill chép được chuyển vào sao lưu.
+  - `--way folder`: khóa plugin của các gói cài chép thư mục đặt `false`; `install.py` của từng gói nâng phần chép thư mục.
+  - Gợi ý: máy của mình chọn `plugin`; cloud project chọn `folder`.
+- `--env cloud`: repo Q Kit phải nằm trong dự án. Bộ cài chạy `install.py` của `q-kb`, `q-flow` (`--folder`), `q-design`; marketplace `qkit` trỏ đường dẫn tương đối (ví dụ `./qkit`) và bật `q-core` cùng các gói không có bộ cài thư mục. Không ghi đường dẫn tuyệt đối của máy vào `settings.json`. Skill của plugin trong phiên cloud chưa kiểm, nên `--env cloud --way plugin` bị từ chối.
 
 ## 5. Sau khi cài
 
-Chạy trong thư mục dự án, để Claude Code trỏ tên `qkit` sang thư mục mới:
+Mở lại Claude Code trong thư mục dự án, rồi gõ `/q-core:doctor`. Claude Code nạp gói từ `settings.json` của dự án. Router đã chọn ghi ở `<dự án>/.claude/qkit/v<bản>/qkit-install.json`, khóa `router`; `python` thì có file `go/bin/q.exe.off` (xóa file đó để bật lại router Go).
 
-```powershell
-claude plugin marketplace add '<Target>\.claude\qkit\v<bản>' --scope project
-```
-
-Rồi với từng gói đang bật: nâng từ 3.0.1 thì `claude plugin update <gói>@qkit --scope project`; cài mới hoặc nâng từ 2.x thì
-`claude plugin install <gói>@qkit --scope project`. Không dùng `claude plugin marketplace remove qkit`: lệnh đó gỡ gói ở mọi
-dự án và xóa dữ liệu của gói. Kiểm: `claude plugin list`, `/q-core:doctor`.
-Sau `rollback-i3.ps1 -Apply` về 3.0.1: chạy lại `marketplace add` với `<Target>\.claude\ai-skills\v3.0.1` và `plugin update` như trên.
-Router đã chọn ghi ở `<Target>\.claude\qkit\v<bản>\qkit-install.json`, khóa `router`.
+Sau `rollback --apply`: `settings.json` trỏ lại thư mục bản cũ; mở lại Claude Code.
 
 ## 6. Nâng bản cài bằng lệnh `claude plugin`
 
-Dùng khi Q Kit 3.0.1 hoặc ai-skills 2.1.0–2.4.0 được cài bằng `claude plugin marketplace add` và `claude plugin install`, từ thư mục hoặc từ kho git. Từ 2.x lên thẳng, không cần qua 3.0.1. Bản nằm trong `<dự án>\.claude` do `install-i3.ps1` cài thì nâng bằng `install-i3.ps1`; script này tự nhận ra và dừng. Cần PowerShell 7.2 trở lên.
+Dùng khi Q Kit 3.0.1, 3.1.0 hoặc ai-skills 2.1.0–2.4.0 được cài bằng `claude plugin marketplace add` và `claude plugin install`, từ thư mục hoặc từ kho git. Từ 2.x lên thẳng, không cần qua 3.0.1. Bản nằm trong `<dự án>\.claude` do bộ cài script cài thì nâng bằng `qkit_setup.py`; script này tự nhận ra và dừng. Cần PowerShell 7.2 trở lên.
 
 1. Giải nén hoặc clone bản mới vào một thư mục cố định. Nếu bản cũ cài từ thư mục, giữ cả thư mục cũ: rollback cần nó.
 2. Chạy thử từ thư mục bản mới. Lệnh chỉ đọc, in gói nào đổi tên và các lệnh sẽ chạy; phải thấy `KET QUA: DRYRUN OK`.
@@ -107,7 +112,8 @@ pwsh -NoProfile -File tools\install\install-cli.ps1
 pwsh -NoProfile -File tools\install\install-cli.ps1 -Apply
 ```
 
-4. Mở lại Claude Code, gõ `/q-core:doctor`.
+4. Chuyển cấu hình `q-flow` lên lược đồ 3 (chạy thử, rồi thêm `--apply`): `python tools\install\qkit_setup.py config --target <dự án>`.
+5. Mở lại Claude Code, gõ `/q-core:doctor`.
 
 Muốn quay lại bản cũ:
 

@@ -228,7 +228,7 @@ class Verify(unittest.TestCase):
             self.assertIn("QKIT_ROUTER=python", text)
 
     def test_release_sha_is_listed(self):
-        self.assertIn("4b9d22b81f2a59ed1e40dd981370eba671485d346b5c181807d13c1ae1ee50c3", gorouter.QEXE_SHA256)
+        self.assertIn("ff48678178bbe3f9d54aac997d93b97089d995d4aeb4738bf619c7bbd4ad9ad4", gorouter.QEXE_SHA256)
         exe = real_qexe()
         if exe:
             self.assertIn(gorouter.sha256(exe), gorouter.QEXE_SHA256)

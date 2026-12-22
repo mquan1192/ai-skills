@@ -25,7 +25,7 @@ File nguồn trong ngoặc.
 
 | Kỹ thuật | Cách làm |
 |---|---|
-| 🪝 Router một tiến trình | Gói chỉ đăng ký lúc mở phiên; `q-core` nhận mọi sự kiện, lỗi hay quá 2 giây thì im lặng, thoát 0 (`shared/aiskills/auto.py`, `plugins/q-core/go/main.go`) |
+| 🪝 Router một tiến trình | Router tự đọc gói đang bật, gói khác không chạy lúc mở phiên; `q-core` nhận mọi sự kiện, lỗi hay quá 2 giây thì im lặng, thoát 0 (`shared/aiskills/auto.py`, `plugins/q-core/go/main.go`) |
 | 🧪 Red proof bằng đột biến | Test cố tình làm hỏng đầu vào hoặc bộ kiểm; bộ kiểm phải báo FAIL thì mới được tin (`tests/red_proof_*.py`) |
 | 🔒 Quét từ riêng tư | Quét thư mục, zip, Office, lịch sử git; chỉ in `term#n`, không in chính từ đó (`tools/scan_terms.py`) |
 | 🌐 Render không ra mạng | Trình duyệt chạy với DNS trỏ "không tìm thấy" và proxy không dùng được; HTML tải từ mạng thì dừng, không ghi gì (`html_to_pdf.py`, `deck_pdf.py`) |
@@ -72,7 +72,7 @@ File tùy chọn `.qkit.json` ở gốc dự án áp cho mọi gói (tên cũ `.
 
 | Khóa | Mặc định | Ý nghĩa |
 |---|---|---|
-| `mode` | `solo` | `solo`: một phiên tự làm hết. `team`: bật thêm phần cho nhiều phiên |
+| `mode` | `solo` | `solo`: một phiên tự làm hết. `multi` (tên cũ `team`, bộ cài tự đổi): nhiều phiên không chia vai, nhận việc qua `/q-flow:tasks` |
 | `language` | `auto` | Ngôn ngữ trả lời và câu nhắc; `auto` theo ngôn ngữ bạn viết, không rõ thì tiếng Việt |
 | `approver` | `user` | Người duyệt các bước có rủi ro |
 

@@ -408,12 +408,8 @@ class Tables(unittest.TestCase):
     def test_hooks_json(self):
         with open(os.path.join(HOOKS, "hooks.json"), encoding="utf-8") as handle:
             data = json.load(handle)
-        # 3.0: flow only records itself at SessionStart; the q-core router gives the context line
-        self.assertEqual(set(data["hooks"]), {"SessionStart", "PreToolUse"})
-        auto = {"type": "command", "timeout": 10,
-                "command": 'bash "${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.sh" auto.py hook --plugin q-flow --register'}
-        entries = [e for g in data["hooks"]["SessionStart"] for e in g["hooks"]]
-        self.assertEqual(entries, [auto])
+        # 4.0: flow has only the clearguard; the q-core router reads which plugins are on and gives the context line
+        self.assertEqual(set(data["hooks"]), {"PreToolUse"})
         groups = data["hooks"]["PreToolUse"]
         self.assertEqual([g.get("matcher") for g in groups], ["mcp__.*clear_session"])
         self.assertEqual([e for g in groups for e in g["hooks"]],

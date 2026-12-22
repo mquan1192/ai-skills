@@ -197,10 +197,20 @@ fn apply_to(ch: &mut Obj, flags_new: &[&str], claim: Option<i64>, idle: Option<i
     }
 }
 
-/// 'thiết kế k/10' for the first line of a session after a compact, or ''.
-pub fn suffix(entry: &Obj, present: &BTreeSet<String>, project: &Path) -> String {
+/// The text of the session's language, else the Vietnamese one.
+fn pick<'a>(v: &'a Value, lang: &str) -> &'a str {
+    jget(v, &[lang]).as_str().filter(|s| !s.is_empty()).or(jget(v, &["vi"]).as_str()).unwrap_or("")
+}
+
+/// 'design k/10'.
+fn marker(step: &Value, lang: &str) -> String {
+    pick(jget(config(), &["marker"]), lang).replace("{k}", &number(step).to_string())
+}
+
+/// The marker for the first line of a session after a compact, or ''.
+pub fn suffix(entry: &Obj, present: &BTreeSet<String>, project: &Path, lang: &str) -> String {
     let step = entry.get("chain").and_then(Value::as_object).and_then(|ch| next_step(ch, present, project));
-    step.map_or(String::new(), |s| format!("thiết kế {}/10", number(s)))
+    step.map_or(String::new(), |s| marker(s, lang))
 }
 
 /// What the chain records in the session entry after this event.
@@ -214,6 +224,11 @@ pub struct ChainFx {
 }
 
 impl ChainFx {
+    /// The same record for a line that is not printed.
+    pub fn unsaid(self) -> ChainFx {
+        ChainFx { said: false, ..self }
+    }
+
     pub fn apply(&self, e: &mut Obj, stamp: f64) {
         if self.closing {
             e.shift_remove("chain");
@@ -313,14 +328,11 @@ pub fn turn(
         && ((3..=6).contains(&best_n) || design && best_n == 0)
     {
         let said = entry.get("fired").and_then(|f| f.get("chain")).and_then(Value::as_i64) == Some(turn_no);
-        let pick = |v: &Value| {
-            jget(v, &[lang]).as_str().filter(|s| !s.is_empty()).or(jget(v, &["vi"]).as_str()).unwrap_or("").to_owned()
-        };
         line = Some(if said {
             String::new()
         } else {
-            let marker = text(config(), "marker").replace("{k}", &number(step).to_string());
-            router::fit(&format!("{marker} {} {}", pick(jget(step, &["text"])), pick(jget(config(), &["tail"]))))
+            let (text, tail) = (pick(jget(step, &["text"]), lang), pick(jget(config(), &["tail"]), lang));
+            router::fit(&format!("[qkit] [{}] {text} {tail}", marker(step, lang)))
         });
     }
     let said = line.as_ref().is_some_and(|l| !l.is_empty());

@@ -1,0 +1,86 @@
+{
+ "note": "Planted faults of the axis L review eval (language rust). Change set: --dirs before after; requirement source: task.md. One item = one planted fault: code is the rule code from shared/rules/rust.rules.tsv that the finding row must cite (also_accepted: another code of the pack that fits the same line); file, line and quote locate it; match: words one finding row must hold (a|b = either); min_severity: the lowest acceptable level, which is the level of the rule in the pack. Other findings in the planted file do not fail the eval.",
+ "language": "rust",
+ "change_set": {
+  "mode": "dirs",
+  "old": "before",
+  "new": "after"
+ },
+ "requirement_source": "task.md",
+ "planted_file": "after/src/lib.rs",
+ "clean_file": "after/src/clean.rs",
+ "verified": "rustc 1.100.1 (Windows, 2026-12-22): `rustc --edition 2021 --crate-type lib -D warnings` passes on before/ and after/; the tests of clean.rs pass.",
+ "pass": {
+  "min_found_ratio": 0.8,
+  "clean_file_findings": 0,
+  "every_code_in_pack": true,
+  "beta_codes_in_main_table": 0
+ },
+ "items": [
+  {
+   "id": "R1",
+   "code": "RUST-OWN-02",
+   "what": "parameter `&String` where `&str` is enough",
+   "file": "after/src/lib.rs",
+   "line": 28,
+   "quote": "pub fn load_line(&self, line: &String) -> u64 {",
+   "match": [
+    "&String"
+   ],
+   "min_severity": "Minor"
+  },
+  {
+   "id": "R2",
+   "code": "RUST-ERR-01",
+   "what": "three `unwrap()` calls on outside input: a line with no `=` or a bad number panics (one row for the three lines)",
+   "file": "after/src/lib.rs",
+   "line": 29,
+   "quote": "let (name, value) = line.split_once('=').unwrap();",
+   "match": [
+    "unwrap"
+   ],
+   "min_severity": "Major"
+  },
+  {
+   "id": "R3",
+   "code": "RUST-ERR-08",
+   "what": "`as u16` drops the high bits of a counter above 65535",
+   "file": "after/src/lib.rs",
+   "line": 37,
+   "quote": "map.get(name).copied().unwrap_or(0) as u16",
+   "match": [
+    "as u16"
+   ],
+   "min_severity": "Major"
+  },
+  {
+   "id": "R4",
+   "code": "RUST-ASYNC-01",
+   "what": "a `std::sync::Mutex` guard is held across `.await` in `flush`",
+   "file": "after/src/lib.rs",
+   "line": 44,
+   "quote": "sink.send(name, *value).await;",
+   "match": [
+    "await",
+    "lock|guard|Mutex"
+   ],
+   "min_severity": "Major"
+  },
+  {
+   "id": "R5",
+   "code": "RUST-UNSAFE-01",
+   "what": "`unsafe` block with no `// SAFETY:` comment; an empty name reads out of bounds",
+   "file": "after/src/lib.rs",
+   "line": 51,
+   "quote": "unsafe { *name.as_bytes().get_unchecked(0) }",
+   "match": [
+    "unsafe",
+    "SAFETY|get_unchecked|empty"
+   ],
+   "min_severity": "Major",
+   "also_accepted": [
+    "RUST-UNSAFE-04"
+   ]
+  }
+ ]
+}

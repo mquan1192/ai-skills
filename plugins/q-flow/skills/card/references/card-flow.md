@@ -13,7 +13,8 @@ There is no git requirement. In its place:
 - **Path lists** (protected paths, risk, digest) always come from comparing the old and new manifests by path. A moved
   or renamed file counts as old path removed plus new path added, so a protected file moved out still shows its old name.
 - **Release** (the equivalent of a merge): deliverables copied or already in place; the card becomes `RELEASED`.
-  Shared or protected paths in team mode: the lead sends the digest to the docs role, which installs and re-hashes.
+  Shared or protected paths in multi mode: LEAD sends the digest to the session taking the DOCS step, which installs
+  and re-hashes.
 - Status names written by the scripts: `ON-HOLD`, `TAKEN-OVER`, `RELEASED`, `CANCELLED`, phase `BUILD`, results
   `FAIL` / `FIX-VERIFIED`, `OUTDATED`. Older names are still read.
 
@@ -60,7 +61,8 @@ A junction or symlink lists its target too. Several cards waiting: one approval 
 - The builder's report lists the choices it made alone (`CHOICE-1`, `CHOICE-2` ...); the approver or lead accepts or
   refuses each in Decisions.
 - Review findings go into ONE fix round; after two rounds on the same problem stop and treat it as a design problem.
-- Team mode: non-lead roles report only to the lead, in one short message (`[DONE]`, `[BLOCKED]` or one question).
+- Multi mode: the other sessions of a card report only to LEAD, in one short message (`[DONE]`, `[BLOCKED]` or one
+  question).
 
 ## 6. Other AI tools
 

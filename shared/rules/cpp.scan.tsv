@@ -1,0 +1,2 @@
+id	code	scope	pattern
+bare-new-delete	CPP-LIFE-01	code	(?<!operator )\b(?:new\b\s*(?:\(|[A-Za-z_:])|delete\b\s*(?:\[\s*\]\s*)?[A-Za-z_(*:])

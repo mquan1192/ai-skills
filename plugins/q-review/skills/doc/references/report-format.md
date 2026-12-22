@@ -36,7 +36,7 @@ Rate the impact on the reader if the finding is true. Do not raise a severity to
 | Location | Required: a finding with no citation is dropped. File and place: `report.md §2 L41`; Word `file > "Heading" > para 3`; PowerPoint `deck > slide 7 > shape 4`; PDF `file p.7`; both places for a contradiction |
 | Evidence | Short exact quote(s) in the source language. A table row of the source is written as its cells with commas (`Phase 3, Desks 30`); never a `\|` inside a cell, it breaks the table |
 | Problem | What is wrong and what it causes for the reader, one or two sentences |
-| Fix proposal | The concrete change: the sentence, number or part to add or replace, and where. If it needs information the files lack, name it as a question |
+| Fix proposal | The concrete change: the sentence, number or part to add or replace, and where; a language or style finding gives the new sentence in quotes. If it needs information the files lack, name it as a question |
 
 ## Report structure
 
@@ -69,7 +69,7 @@ Rate the impact on the reader if the finding is true. Do not raise a severity to
 <One line per item with the reason: no source given (numbers checked for consistency only), layout not viewed, a file that could not be read, a viewpoint that is n/a, a checker the user did not give.>
 
 ## 5. Tools run
-<doc_scan.py and its summary line per file; each checker the user named and its result line; or "none".>
+<doc_scan.py and its summary line per file; each checker the user named and its result line; the 3 samples of each generated value and the result; or "none".>
 ```
 
 An empty findings table is allowed only with the sentence why (for example "no finding at the scope given") under the table.
@@ -96,6 +96,7 @@ A total under 35 of 50 becomes one Minor or Major finding in viewpoint "language
 - [ ] Every quote is exact (copied, not retyped); numbers, IDs and units are unchanged.
 - [ ] No fact, value, owner or date was invented; inferences carry the inference marker and the label ASSUMPTION.
 - [ ] Contradictions quote both places.
+- [ ] Generated values sampled (3 per kind); behaviour sentences cite `page:line`; style fixes quote the new sentence.
 - [ ] Summary counts equal the findings table.
 - [ ] Every hint of `doc_scan.py` that became a finding was confirmed in the text; hints that were wrong are not reported.
 - [ ] "Not reviewed, with reason" lists every viewpoint or input that was not reviewed.

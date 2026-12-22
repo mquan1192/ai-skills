@@ -62,12 +62,61 @@ const ON_PATH: &[&str] = &[
     "chromium-browser", "chrome",
 ];
 
-/// Path of the first usable browser: `--browser`, `REPORT_BROWSER`, the usual install paths, then PATH.
-pub(crate) fn find_browser(explicit: Option<&str>) -> Option<String> {
-    let env = std::env::var("REPORT_BROWSER").ok();
-    if let Some(value) = [explicit, env.as_deref()].into_iter().flatten().find(|v| !v.is_empty()) {
-        return Path::new(value).is_file().then(|| value.to_owned());
+/// What Chromium writes to stderr when its sandbox stops it on Linux, and what to tell the user. The kit never adds
+/// `--no-sandbox` by itself: a browser that opens files should keep its sandbox.
+const REFUSALS: &[(&str, &str)] = &[
+    (
+        "Running as root without --no-sandbox",
+        "the browser refuses to run as root while its sandbox is on; run the command as a normal user, or pass --browser \
+         PATH of a browser command that this environment already set up for root (the kit never adds --no-sandbox)",
+    ),
+    (
+        "No usable sandbox",
+        "the browser finds no usable sandbox here (a container or AppArmor limit) and stops; pass --browser PATH of a \
+         browser command that this environment already set up, or ask its administrator (the kit never adds --no-sandbox)",
+    ),
+];
+
+fn refusal(stderr: &[u8]) -> Option<&'static str> {
+    let err = String::from_utf8_lossy(stderr);
+    REFUSALS.iter().find(|(line, _)| err.contains(line)).map(|(_, advice)| *advice)
+}
+
+/// Why the browser does not even start here, when it says so itself. Asked only after a render or a print gave nothing.
+pub(crate) fn why_no_start(browser: &str, timeout: i64) -> Result<Option<&'static str>, QErr> {
+    let profile = TempDir::new("q-render-profile-")?;
+    let mut cmd: Vec<String> = [HEADLESS, OFFLINE_FLAGS].concat().iter().map(|s| (*s).to_owned()).collect();
+    cmd.extend([profile.profile_flag(), "--dump-dom".to_owned(), "about:blank".to_owned()]);
+    let opts = proc::Opts { timeout: seconds(timeout), ..Default::default() };
+    Ok(proc::run(Path::new(browser), &cmd, &opts).ok().and_then(|r| refusal(&r.stderr)))
+}
+
+/// The exit-3 text when the search found nothing. On Linux it names the two usual reasons.
+fn no_browser(linux: bool) -> String {
+    let mut m = "no Edge, Chrome or Chromium found. Install one, or pass --browser PATH (or set REPORT_BROWSER).".to_owned();
+    if linux {
+        m += " A browser that Playwright downloaded is not on PATH: pass its full path with --browser. Chromium refuses to \
+              run as root while its sandbox is on: run as a normal user, or pass a browser command that this environment \
+              already set up for root (the kit never adds --no-sandbox).";
     }
+    m
+}
+
+/// Path of the first usable browser: `--browser`, `REPORT_BROWSER`, the usual install paths, then PATH.
+/// `Err` = the reason there is none, for the exit-3 line.
+pub(crate) fn find_browser(explicit: Option<&str>) -> Result<String, String> {
+    let env = std::env::var("REPORT_BROWSER").ok();
+    let given = [("--browser", explicit), ("REPORT_BROWSER", env.as_deref())];
+    if let Some((from, value)) = given.into_iter().find_map(|(k, v)| Some((k, v.filter(|v| !v.is_empty())?))) {
+        if Path::new(value).is_file() {
+            return Ok(value.to_owned());
+        }
+        return Err(format!("{from} names no file: {value}. Give the full path of the browser's executable."));
+    }
+    search().ok_or_else(|| no_browser(cfg!(target_os = "linux")))
+}
+
+fn search() -> Option<String> {
     let installed = CANDIDATES.iter().find_map(|(var, rest)| {
         let base = if var.is_empty() { String::new() } else { std::env::var(var).ok()? };
         Some(format!("{base}{rest}")).filter(|p| Path::new(p).is_file())
@@ -185,7 +234,10 @@ pub(crate) fn convert(
     let temp = TempFile(pdf.with_file_name(format!("{stem}.{}.part.pdf", rand::token_hex(4)?)));
     std::fs::File::create_new(&temp.0)?;
     let mut cmd: Vec<String> = HEADLESS.iter().map(|s| (*s).to_owned()).collect();
-    cmd.extend(["--no-pdf-header-footer".to_owned(), profile.profile_flag()]);
+    // The outline turns h1-h6 (the slide titles of a deck) into PDF bookmarks. A browser too old to know the switch
+    // ignores it, as Chromium does with every unknown switch, and prints without bookmarks.
+    cmd.extend(["--no-pdf-header-footer", "--generate-pdf-document-outline"].map(str::to_owned));
+    cmd.push(profile.profile_flag());
     cmd.extend(OFFLINE_FLAGS.iter().map(|s| (*s).to_owned()));
     cmd.extend(net_log.filter(|n| !n.is_empty()).map(|n| format!("--log-net-log={n}")));
     cmd.extend([format!("--print-to-pdf={}", temp.0.display()), as_uri(html)]);
@@ -196,6 +248,9 @@ pub(crate) fn convert(
     };
     let data = std::fs::read(&temp.0).unwrap_or_default();
     if data.is_empty() {
+        if let Some(advice) = refusal(&run.stderr) {
+            return Ok(Err(advice.to_owned()));
+        }
         let err = String::from_utf8_lossy(&run.stderr);
         let tail = text::splitlines(text::strip(&err), false).pop().unwrap_or("no message");
         let code = run.code.unwrap_or(-1);
@@ -276,10 +331,10 @@ pub(crate) fn prepare(pdf: &str) -> Result<PathBuf, QErr> {
     Ok(fs::realpath(&full))
 }
 
-const USAGE: &str = "html_to_pdf.py [-h] [--out OUT] [--browser BROWSER] [--timeout TIMEOUT] [--force] \
+const USAGE: &str = "q design html-to-pdf [-h] [--out OUT] [--browser BROWSER] [--timeout TIMEOUT] [--force] \
                      [--net-log NET_LOG] REPORT.html";
 const SPEC: Spec = Spec::new(
-    "html_to_pdf.py",
+    "q design html-to-pdf",
     &[
         Opt::value("out").help("PDF path (default: same name, .pdf)"),
         Opt::value("browser").help("browser executable (default: search)"),
@@ -325,10 +380,12 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         ));
         return Ok(4);
     }
-    let Some(browser) = find_browser(a.value("browser")) else {
-        say("no Edge, Chrome or Chromium found. Install one of them, or pass --browser PATH (or set REPORT_BROWSER). \
-             Nothing was written.");
-        return Ok(3);
+    let browser = match find_browser(a.value("browser")) {
+        Ok(browser) => browser,
+        Err(why) => {
+            say(&format!("{why} Nothing was written."));
+            return Ok(3);
+        }
     };
     let full = prepare(&pdf)?;
     if let Err(m) = convert(&browser, html, &full, a.int("timeout").unwrap_or(120), a.value("net-log"))? {
@@ -360,5 +417,52 @@ mod tests {
             assert_eq!(py_path("/a//./b/"), "/a/b");
             assert_eq!(as_uri(Path::new("/no such é/a#.html")), "file:///no%20such%20%C3%A9/a%23.html");
         }
+    }
+
+    #[test]
+    fn why_there_is_no_browser() {
+        let linux = no_browser(true);
+        for part in ["Playwright", "--browser", "as root", "sandbox", "never adds --no-sandbox"] {
+            assert!(linux.contains(part), "{part}");
+        }
+        assert!(!no_browser(false).contains("root"));
+        let missing = "/no/such/browser";
+        assert_eq!(
+            find_browser(Some(missing)),
+            Err(format!("--browser names no file: {missing}. Give the full path of the browser's executable."))
+        );
+        let err = b"[1:1:ERROR:zygote_host_impl_linux.cc(118)] Running as root without --no-sandbox is not supported.\n#0 0x55";
+        assert!(refusal(err).is_some_and(|m| m.contains("normal user")));
+        assert!(refusal(b"[1:1:FATAL:zygote_host_impl_linux.cc:128] No usable sandbox! If you").is_some());
+        assert_eq!(refusal(b"dbus error"), None);
+    }
+
+    /// A stand-in browser: a script that keeps its arguments and does what `body` says.
+    #[cfg(unix)]
+    fn print_with(body: &str) -> Result<(Result<(), String>, String), QErr> {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = TempDir::new("q-fake-browser-")?;
+        let (browser, html, args) = (dir.file("browser"), dir.file("a.html"), dir.file("args"));
+        let script = format!("#!/bin/sh\nprintf '%s\\n' \"$@\" > '{}'\n{body}\n", args.display());
+        fs::write_text_lf(&browser, &script)?;
+        std::fs::set_permissions(&browser, std::fs::Permissions::from_mode(0o755))?;
+        fs::write_text_lf(&html, "<html></html>")?;
+        let done = convert(&browser.to_string_lossy(), &html, &dir.file("a.pdf"), 20, None)?;
+        Ok((done, std::fs::read_to_string(&args)?))
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn printing_asks_for_bookmarks_and_explains_a_refusal() -> Result<(), QErr> {
+        let write = "for a; do case $a in --print-to-pdf=*) echo %PDF-1.4 > \"${a#*=}\";; esac; done";
+        let (done, args) = print_with(write)?;
+        assert_eq!(done, Ok(()));
+        assert!(args.lines().any(|a| a == "--generate-pdf-document-outline"));
+        assert!(!args.contains("--no-sandbox"));
+        let (done, _) = print_with("echo 'Running as root without --no-sandbox is not supported.' >&2; exit 1")?;
+        assert!(done.is_err_and(|m| m.starts_with("the browser refuses to run as root")));
+        let (done, _) = print_with("echo no luck >&2; exit 7")?;
+        assert_eq!(done, Err("no PDF was written (exit 7: no luck)".to_owned()));
+        Ok(())
     }
 }

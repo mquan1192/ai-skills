@@ -180,6 +180,9 @@ def lines_above(root, rows, line_max):
 
 
 def preload(p):
+    hint = p.old_schema_hint()
+    if hint:
+        core.out(hint)
     rows, claude_size = measure(p.root)
     lim = limits(p)
     line_max = line_limits(p)

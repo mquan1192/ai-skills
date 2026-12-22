@@ -10,12 +10,14 @@ The GitHub Releases page has two whole-set packages:
 
 | Package | Use when |
 |---|---|
-| `qkit-v3.1.0.zip` | The machine has Python. The whole repository: 11 plugins, the marketplace list, the check tools. This is also the package to share through git |
-| `qkit-v3.1.0-portable.zip` | A Windows x64 machine without Python: one embedded Python + the plugin zips + `install-all.cmd` ("Portable package and hooks on Windows" below) |
+| `qkit-v4.0.0.zip` | The machine has Python. The whole repository: 13 plugins, the marketplace list, the check tools. This is also the package to share through git |
+| `qkit-v4.0.0-portable.zip` | A Windows x64 machine without Python: one embedded Python + the plugin zips + `install-all.cmd` ("Portable package and hooks on Windows" below) |
 
 Folder install: download the plugin zip from the Releases page and run `python setup/install.py --target <project folder>` (dry run), then add `--apply` to write. `writing-style` has no installer yet: copy its skill folders (plugin README, Install). `code` and `review` have no folder installer: use them as plugins.
 
 ## Installers, upgrades and doctor
+
+**Install and upgrade the whole set (4.0.0).** `tools/install/qkit_setup.py` installs or upgrades the whole set in one project, with the same command on Windows and Linux (Python 3.8 or later, standard library only): `plan` is a dry run, `apply` backs up into `<project>/.qkit-backup/<stamp>/` and then writes, `rollback` goes back. Upgrade steps: [`UPGRADING.en.md`](../../UPGRADING.en.md), section "To 4.0.0"; command details: `tools/install/README.md`. The table below lists the installer of each plugin; `qkit_setup.py` calls them when needed.
 
 `kb`, `flow` and `design` have a folder installer `setup/install.py`; `writing-style` has `setup/migrate.py` to move from version 1.
 
@@ -63,7 +65,21 @@ Doctor checks in groups: `python`, `launcher`, `no-python`, `config`, `install`,
 | D3 | An old hook is still in `.claude/hooks/` or in a command of `.claude/settings.json` |
 | D4 | A plugin's hook script is also called from `.claude/settings.json` while the plugin is enabled |
 | D5 | One hook registered twice: the same script, the same arguments, the same event, in two places |
-| D6 | A 2.2 reminder hook (`flow_context.py`, `kb_route.py`, `style_remind.py`) is still registered next to `auto.py` |
+| D6 | A folder-install reminder hook (`flow_context.py`, `kb_route.py`, `style_remind.py`) is still registered next to `auto.py`. From 4.0.0 one line for all scripts, naming the folder install version when the install record has one, and advising `qkit_setup.py plan --target . --way plugin\|folder` (`tools/install/README.md` section 4) |
+
+From 4.0.0 doctor has 9 more groups. Each one only reports `WARN`, never `FAIL`:
+
+| Group | Reports when |
+|---|---|
+| `team-old` | A `team`, `lead`, `flow-team` or `flow-lead` skill folder is left; or the configuration still has `mode: team` or `team.*` keys |
+| `schema` | The `schema` of `.workflow/workflow.config.json` is not 3 (the later `q-flow` groups are skipped) |
+| `env` | `environment.kind` is neither `local` nor `cloud` |
+| `models` | The model table (`tiers.table`) is missing, its `checked_at` cannot be read, or it is older than `tiers.max_age_days` (default 30 days) |
+| `tasks` | A file in a task folder is larger than `limits.start_file_kb` (10 KB); a task has been open or expired for more than 7 days |
+| `runtime` | No Python 3.8 or later that the hooks can start (`$AI_SKILLS_PYTHON`, `python3`, `python`, `py -3`) |
+| `bash` | Windows has no `bash` |
+| `mkt-path` | A directory or file marketplace path does not exist on this machine |
+| `qkb-cmd` | The first word of `qkb_command` in `kb.config.json` does not run on this machine, or the engine script is missing |
 
 The `auto` group reports a broken `qkit.auto.json` switch file or one with unknown keys, and a "plugin present" mark that points to a folder that is gone. The `rename` group reports when a project still uses a 2.2 skill name (table in [`UPGRADING.en.md`](../../UPGRADING.en.md)).
 
@@ -71,14 +87,14 @@ The upgrade routes from version 1, 2.0.0, 2.1.0 and 2.2.0 have an automated test
 
 ## Portable package and hooks on Windows
 
-`qkit-v3.1.0-portable.zip` holds one `python/` folder (the official embeddable Python 3.12 from python.org, SQLite FTS5; PSF licence in `THIRD-PARTY-NOTICES.txt` and `python/LICENSE.txt`), the plugin zips (`q-<plugin>-v3.1.0.zip`; byte for byte the single zips of the release), `install-all.cmd` and `PORTABLE.txt`. Nothing to install, no admin rights.
+`qkit-v4.0.0-portable.zip` holds one `python/` folder (the official embeddable Python 3.12 from python.org, SQLite FTS5; PSF licence in `THIRD-PARTY-NOTICES.txt` and `python/LICENSE.txt`), the plugin zips (`q-<plugin>-v4.0.0.zip`; byte for byte the single zips of the release), `install-all.cmd` and `PORTABLE.txt`. Nothing to install, no admin rights.
 
 1. Unzip it into a folder that stays (the project then starts Python from there).
 2. Dry run: `install-all.cmd --target <project folder> q-kb q-flow q-design q-write` (the plugins that have an installer) or `install-all.cmd --target <project folder> q-kb q-flow` (only some). `q-code` and `q-review` are used as plugins: leave them out of this command. It uses the bundled Python (sets `AI_SKILLS_PYTHON` for the run when it is not set), checks the SHA-256 of each plugin zip, then runs each plugin's installer; `q-write` gets its skill folders copied into `.claude/skills/`.
-3. Read the plans, run again with `--apply` to write. Remove: `--uninstall --apply`. With one plugin name, other options go to that plugin's installer unchanged, for example `install-all.cmd --target <project folder> q-flow --mode team --init-data`.
+3. Read the plans, run again with `--apply` to write. Remove: `--uninstall --apply`. With one plugin name, other options go to that plugin's installer unchanged, for example `install-all.cmd --target <project folder> q-flow --mode multi --init-data`.
 4. For the hooks and new terminals to use this Python: `setx AI_SKILLS_PYTHON "<folder>\python\python.exe"`.
 
-Run `migrate.py` with the bundled Python, from the unzipped folder: `python\python.exe -I -B plugins\<plugin>-v3.1.0\setup\migrate.py --target <project folder>` (dry run; add `--apply` to write). The folder `plugins\<plugin>-v3.1.0\` exists after `install-all.cmd` has run for that plugin (a dry run creates it too). If that folder has been changed (a file edited or added), the installer stops and names the file that differs from `MANIFEST.json`: delete the folder, then run again.
+Run `migrate.py` with the bundled Python, from the unzipped folder: `python\python.exe -I -B plugins\<plugin>-v4.0.0\setup\migrate.py --target <project folder>` (dry run; add `--apply` to write). The folder `plugins\<plugin>-v4.0.0\` exists after `install-all.cmd` has run for that plugin (a dry run creates it too). If that folder has been changed (a file edited or added), the installer stops and names the file that differs from `MANIFEST.json`: delete the folder, then run again.
 
 **Hooks on Windows** (the plugin hook command is `bash ".../hooks/run-hook.sh" <script>`; tested 2026-12-02, Windows 10):
 
