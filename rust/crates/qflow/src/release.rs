@@ -12,7 +12,7 @@
 
 use crate::cards::{self, Card, Manifest, Step, Ticket};
 use crate::core::{self, ARROW, Change, DASH, DOT, Project, as_values, fail, message_of, out, prop, refuse, s, short};
-use crate::{board, gate};
+use crate::{baseline, board, gate};
 use qlib::err::QErr;
 use qlib::pyjson::Value;
 use qlib::re::{StaticRe, flags};
@@ -40,6 +40,10 @@ pub struct Check {
     pub protected: Vec<String>,
     pub shared: Vec<Change>,
     pub waived: bool,
+    /// What to do about the baseline before any other step; '' = nothing.
+    pub start: &'static str,
+    /// What the approver should see even when nothing stops the release.
+    pub notes: Vec<String>,
 }
 
 impl Check {
@@ -80,6 +84,18 @@ pub fn release_check(p: &Project, card: &Card) -> Result<Check, QErr> {
     }
     check_gate(p, card, &mut res)?;
     if let Some(m) = res.manifest.take() {
+        if let Some(why) = baseline::no_change(p, card, &m) {
+            res.reasons.push(why);
+            res.start = "correct the zones of the card or its baseline";
+        }
+        let since = res.try_get(baseline::POLICY_FILE, baseline::since(p, card)).unwrap_or_default();
+        res.notes = since.notes;
+        if let Some(why) = since.reason {
+            if res.reasons.is_empty() {
+                res.start = "put the config back, or get the approver's Decisions line for it";
+            }
+            res.reasons.push(why);
+        }
         check_live(p, &m, &mut res);
         check_protected(p, card, &m, &mut res)?;
         res.shared = m.changes.iter().filter(|c| p.shared(&c.path)).cloned().collect();
@@ -109,6 +125,7 @@ fn check_review(p: &Project, card: &Card, res: &mut Check) -> Result<(), QErr> {
                     short(&m.digest)
                 ));
             }
+            why.extend(report_problem(p, card, r, &v));
             // mode solo: the verdict must come from an independent sub-agent (recorded with it; logged, not proven)
             if p.solo() && !cards::independent_review(r) {
                 why.push(format!(
@@ -129,6 +146,22 @@ fn check_review(p: &Project, card: &Card, res: &mut Check) -> Result<(), QErr> {
     }
     res.reasons.append(&mut why);
     Ok(())
+}
+
+/// The report behind a PASS is there and is still the file that the ticket names. A card from before 4.0 (no rules
+/// file beside its baseline) has none.
+fn report_problem(p: &Project, card: &Card, t: &Ticket, verdict: &str) -> Option<String> {
+    if !["PASS", "FIX-VERIFIED"].contains(&verdict) || !card.dir.join(baseline::POLICY_FILE).is_file() {
+        return None;
+    }
+    let (name, (path, sha)) = (cards::ticket_name(t), cards::verdict_report(t));
+    if path.is_empty() {
+        return Some(format!(
+            "the {verdict} in {name} names no review report (send a new REVIEW ticket and close it with --report <file>)"
+        ));
+    }
+    let same = core::sha256_file(&core::join(&p.root, path)).is_ok_and(|now| now == sha);
+    if same { None } else { Some(format!("the review report {path} of {name} is missing or changed; put it back")) }
 }
 
 /// A valid "-> waives review" line replaces the REVIEW PASS only when
@@ -388,6 +421,7 @@ pub fn release(p: &Project, card_name: &str, as_: &str, if_safe: bool, dry_run: 
         let by = p.approver()?;
         out(format!("  review: waived by {by} (Decisions line \"-> waives review\"; no shared / protected change)"));
     }
+    r.notes.iter().for_each(|n| out(format!("  note: {n}")));
     let Some(m) = r.manifest.as_ref().filter(|_| r.reasons.is_empty()) else {
         r.reasons.iter().for_each(|x| out(format!("  - {x}")));
         let more = if dry_run { " (dry run, nothing written)" } else { "; nothing written" };
@@ -420,7 +454,7 @@ pub fn release(p: &Project, card_name: &str, as_: &str, if_safe: bool, dry_run: 
             by: who.into(),
             state: "DONE".into(),
             note: format!("released at {} (--as {who} logged){waived}", short(digest)),
-            agent: String::new(),
+            ..Step::default()
         });
         cards::save_ticket(&t, false)?;
     }
@@ -605,13 +639,16 @@ fn next_solo(p: &Project, cn: &str, r: &Check, has_baseline: bool) -> Result<Str
         }
         if to == "REVIEW" {
             return Ok(format!(
-                "ticket done {cn} --as SOLO --agent 'subagent:<model>' --note 'PASS ...' (or FAIL ...) with the \
+                "ticket done {cn} --as SOLO --agent 'subagent:<model>' --note 'PASS ...' --report <file> (or FAIL ...) with the \
                  sub-agent's verdict"
             ));
         }
         if to != "SOLO" && to != "LEAD" {
             return Ok(format!("finish {} on {n}, then ticket done {cn} --as SOLO", cards::t_phase(o)));
         }
+    }
+    if !r.start.is_empty() {
+        return Ok(format!("{} (see the reasons above)", r.start));
     }
     let failed = |t: &&Ticket| cards::verdict(t) == "FAIL" && r.manifest.is_some() && r.digest() == t.manifest_digest;
     if let Some(t) = r.review.as_ref().filter(failed) {
@@ -652,7 +689,9 @@ fn next_multi(p: &Project, cn: &str, r: &Check, has_baseline: bool) -> Result<St
                 format!("BUILD: finish {}, gate {cn}, ticket done, then ticket send --to REVIEW", cards::t_phase(o))
             }
             (_, "REVIEW", _) => {
-                format!("REVIEW: review manifest {frozen}, then ticket done --note PASS | FAIL | FIX-VERIFIED")
+                format!(
+                    "REVIEW: review manifest {frozen}, then ticket done --note PASS | FAIL | FIX-VERIFIED (a pass with --report <file>)"
+                )
             }
             (_, "LEAD", None) => format!("LEAD: release {cn} --if-safe --as LEAD"),
             (_, "LEAD", Some(why)) => format!("LEAD: decide ({why})"),
@@ -660,6 +699,9 @@ fn next_multi(p: &Project, cn: &str, r: &Check, has_baseline: bool) -> Result<St
         });
     }
     let Some(why) = why else { return Ok(format!("LEAD: release {cn} --if-safe --as LEAD")) };
+    if !r.start.is_empty() {
+        return Ok(format!("LEAD: {} (see the reasons above)", r.start));
+    }
     if r.review.as_ref().is_some_and(|t| cards::verdict(t) == "FAIL") {
         return Ok("LEAD: send the FIX ticket to BUILD (ticket send --to BUILD --phase FIX)".into());
     }
@@ -717,6 +759,7 @@ pub fn intake(p: &Project, card_name: &str) -> Result<i32, QErr> {
         out(format!("Release dry-run: REFUSED ({})", r.reasons.len()));
         r.reasons.iter().for_each(|x| out(format!("  - {x}")));
     }
+    r.notes.iter().for_each(|n| out(format!("  note: {n}")));
     out(format!("Next: {}", next_step(p, &c, &r, c.dir.join("baseline.manifest").is_file())?));
     Ok(0)
 }

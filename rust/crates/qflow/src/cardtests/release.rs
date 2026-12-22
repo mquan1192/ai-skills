@@ -98,6 +98,7 @@ fn powershell_test_hosts_in_the_receipt() {
     // same line in a test OUTSIDE paths.scripts still needs ps5
     let (t, _) = release_tree("rel-ps7only", Ready { gate: false, ..Ready::default() });
     t.set_cfg(|c| c["gate"]["hosts"] = json(r#"["ps5", "ps7"]"#));
+    t.rules(C);
     let add = |file: String, hosts: &[&str]| {
         t.write(&file, "#Requires -Version 7\nexit 0\n");
         let digest = t.digest(C);
@@ -137,7 +138,7 @@ fn protected_paths() {
         let t = tree("rel-prot");
         let zone = format!("2026-11/09_01-fake-task/out/{zone}");
         t.card(C, NewCard { zones: &[&zone], ..NewCard::default() });
-        t.write(BASE, "");
+        t.baseline(C, "");
         t.write(&format!("{zone}/{file}"), "x");
         t.write(&format!("{zone}/t/test_ok.py"), TEST_OK);
         let digest = t.digest(C);
@@ -236,7 +237,7 @@ fn waiver(decisions: &[&str], extra: &str, protected: &[&str], live: &str) -> (T
     let zones = ["2026-11/09_01-fake-task/out/bundle_JP".to_owned(), format!("2026-11/09_01-fake-task/out/{extra}")];
     let used: Vec<&str> = zones.iter().map(String::as_str).take(if extra.is_empty() { 1 } else { 2 }).collect();
     t.card(C, NewCard { zones: &used, protected, decisions, ..NewCard::default() });
-    t.write(BASE, "");
+    t.baseline(C, "");
     t.write(&format!("{}/report.md", zones[0]), "deliverable");
     t.write(&format!("{}/tests/test_ok.py", zones[0]), TEST_OK);
     if !extra.is_empty() {
@@ -389,7 +390,8 @@ fn freeze_change_outdated_refreeze_release() {
     refused_by(&t, DRY, "files changed after review").lacks("verdict is 'STALE'").lacks("verdict is 'OUTDATED'");
     t.cmd(send, &[]).ok();
     t.cmd("ticket accept 001-fake --as REVIEW", &[]).ok();
-    t.cmd("ticket done 001-fake --as REVIEW --note", &["PASS refrozen"]).ok();
+    t.write("docs/cards/001-fake/receipts/review-02.md", "PASS after the second look\n");
+    t.cmd("ticket done 001-fake --as REVIEW --report receipts/review-02.md --note", &["PASS refrozen"]).ok();
     t.cmd(RS, &[]).ok();
     assert!(t.read(PAGE).contains("\nstate: RELEASED\n"));
 }

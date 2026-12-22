@@ -93,6 +93,9 @@ impl Case {
     fn log(&self) -> String {
         if self.has(LOG) { self.read(LOG) } else { String::new() }
     }
+    fn log_of(&self, trash: &str) -> String {
+        self.read(&format!("{trash}/TRASH-LOG.md"))
+    }
     fn env(&self) -> Env<'static> {
         Env::real(at(NOW), self.root.clone())
     }
@@ -693,10 +696,10 @@ fn a_copy_keeps_rights_and_refuses_special_files() {
 fn list_shows_id_path_age_and_until() {
     let c = case();
     c.run(&["list"]).ok().has("Trash is empty.");
+    c.mv_with(&c.on("2026-03-01T09:30:00"), &[C]).ok();
     let id = id_of(&c.mv_with(&c.on("2026-03-08T09:30:00"), &[A]));
     let line = format!("{id:<20} 2026-03-08   2d  2026-03-15       restorable {A}");
-    c.run(&["list"]).ok().has(&line).has("1 item(s) in the trash; keep window 7 day(s).");
-    c.mv_with(&c.on("2026-03-01T09:30:00"), &[C]).ok();
+    c.run(&["list"]).ok().has(&line).has("2 item(s) in the trash; keep window 7 day(s).");
     c.run(&["list", "--days", "3"]).has(A).lacks(C);
     c.run(&["list"]).matches(&format!("expired +{C}"));
     c.run(&["list", "--days", "0"]).has("Trash is empty for the last 0 day(s).");
@@ -1092,6 +1095,7 @@ fn never_list_leaves_scan_and_blocks_move() {
     let c = scan_case();
     let found = paths(&c.scan_json(&[]));
     assert!(!found.iter().any(|p| p.contains("keep-demo") || p.contains("never-demo")));
+    c.make(LOG, "# TRASH-LOG\n");
     let before = c.snapshot();
     for arg in ["keep-demo/demo.tmp", "keep-demo", "notes/never-demo.tmp"] {
         c.refused(arg, "never-list (trash.scan.never): ");
@@ -1107,6 +1111,7 @@ fn never_list_leaves_scan_and_blocks_move() {
 #[test]
 fn wrong_never_list_fails_closed() {
     let c = scan_case();
+    c.make(LOG, "# TRASH-LOG\n");
     for bad in [".", "./", "../keep-demo", "/keep-demo", "", "C:keep-demo"] {
         c.set_cfg(|cfg| cfg["trash"] = json(&format!(r#"{{"scan": {{"never": ["keep-demo/", "{bad}"]}}}}"#)));
         let r = c.scan(&[]);
@@ -1448,9 +1453,12 @@ fn stopped_before_the_source_of_a_copy_is_removed() {
     fs::remove_dir_all(c.p("build/cache")).unwrap();
     c.stopped(&env, &["restore", "build/cache"]);
     assert_eq!(c.read("build/cache/trash-test-b.bin"), DATA);
-    // what is left in the trash may be half a folder: it is not offered for restore again
-    fs::remove_dir_all(c.p("build/cache")).unwrap();
-    c.make("build/cache/trash-test-b.bin", DATA);
+    // nothing was removed from the trash yet: the item there is whole and stays in the list
+    c.run(&["list"]).matches("restorable build/cache");
+    // stopped a moment later: what is left in the trash may be half a folder, so it is not offered for restore again
+    let plan = c.read(PENDING);
+    c.make(PENDING, &(plan.clone() + &plan.replace("| Restore |", "| Restore-Partial |")));
+    c.run(&["list"]).has("Trash is empty.");
     c.run(&["restore", "build/cache"]).has("no item for this path in the trash");
     assert!(c.log().contains("| Restore-Partial |"));
 }
@@ -1485,9 +1493,9 @@ fn stopped_purge_is_finished_by_the_next() {
     c.run(&["purge"]).ok().lacks("Skipped");
     assert!(!c.has(&format!("{TRASH}/.purge-20260228")) && c.log().ends_with(row) && c.has(NEW));
     // with a link inside it is left alone
-    fs::create_dir(c.p(&format!("{TRASH}/.purge-20260101"))).unwrap();
-    need_link!(dir_link(&c.p(&format!("{TRASH}/.purge-20260101/x")), &c.outside("")));
-    assert_eq!(c.run(&["purge"]).has("FAILED: .purge-20260101: ").exit, 1);
+    fs::create_dir(c.p(&format!("{TRASH}/.purge-20260228"))).unwrap();
+    need_link!(dir_link(&c.p(&format!("{TRASH}/.purge-20260228/x")), &c.outside("")));
+    assert_eq!(c.run(&["purge"]).has("REFUSED: .purge-20260228: holds a link (symlink / junction)").exit, 1);
     assert!(c.outside("trash-test-outside.txt").exists());
 }
 
@@ -1613,6 +1621,355 @@ fn one_command_at_a_time() {
     assert_eq!(code, 1);
     let left: Vec<String> = c.snapshot().into_keys().filter(|k| !before.contains_key(k)).collect();
     assert_eq!(left.iter().filter(|k| !k.ends_with("notes")).count(), 0, "{left:?}"); // the slot folder stays, empty
+}
+
+// ---------------------------------------------------------------- nothing of the user is lost or hidden
+
+/// A part of the item stayed at its old place: the copy in the trash is listed and comes back like any other item.
+#[test]
+fn a_partly_moved_item_is_listed_and_restored() {
+    let c = case();
+    let changed = |a: &Path, b: &Path| {
+        let same = (c.env().same_file)(a, b);
+        if a.ends_with("trash-test-b.bin") {
+            fs::write(a, "a new version").unwrap();
+        }
+        same
+    };
+    c.make("build/cache/other.txt", "other");
+    c.mv_with(&Env { same_file: &changed, ..far_env(&c) }, &["build/cache"]).has("PARTIAL: build/cache: ");
+    assert!(!c.has("build/cache/other.txt"), "the only copy is in the trash");
+    c.run(&["list"]).ok().matches("20260310-093000-01 .* restorable build/cache");
+    c.run(&["restore", "build/cache"]).has("the original path exists again (no overwrite)");
+    assert_eq!(c.read("build/cache/trash-test-b.bin"), "a new version");
+    fs::rename(c.p("build/cache"), c.p("build/newer")).unwrap();
+    c.run(&["restore", "build/cache"]).ok();
+    assert_eq!(
+        (c.read("build/cache/other.txt"), c.read("build/cache/trash-test-b.bin")),
+        ("other".into(), DATA.into())
+    );
+    c.run(&["list"]).has("Trash is empty.");
+}
+
+/// `paths.trash` names a folder that the user keeps things in too.
+fn archive_case() -> Case {
+    let c = case();
+    c.set_cfg(|v| v["paths"]["trash"] = "archive".into());
+    c.mv_with(&c.on("2026-02-28T09:30:00"), &[A]).ok();
+    c
+}
+
+const PURGED: &str = "| 2026-03-09 09:30:00 | Purge | - | - | 20260228 | 39 | older than 7 days | - |\n";
+
+#[test]
+fn purge_leaves_purge_folders_of_the_user() {
+    let c = archive_case();
+    c.make("archive/TRASH-LOG.md", &(c.read("archive/TRASH-LOG.md") + PURGED));
+    let theirs = [
+        ".purge-drafts/idea.md",
+        ".purge-20260301/idea.md", // no such day was purged
+        // no name that purge gives, whatever is in it
+        ".purge-20260228 (x)/notes/trash-test-a.txt",
+        ".purge-20260228 (1)/notes/trash-test-a.txt",
+        ".purge-20260228-old/notes/trash-test-a.txt",
+        ".purge-20260228 (3)/idea.md", // the name fits, what is in it does not
+    ];
+    for rel in theirs {
+        c.make(&format!("archive/{rel}"), "mine");
+    }
+    // what two stopped purges left
+    fs::rename(c.p("archive/20260228"), c.p("archive/.purge-20260228")).unwrap();
+    c.make(&format!("archive/.purge-20260228 (2)/{A}"), DATA);
+    let before = c.snapshot();
+    let r = c.run(&["purge", "--dry-run"]);
+    r.ok().has("Would purge archive/.purge-20260228 (").has("Would purge archive/.purge-20260228 (2) (");
+    r.has("Skipped     .purge-drafts: not a day folder").lacks("Would purge archive/.purge-drafts");
+    r.has("Skipped     .purge-20260228 (3): .purge-20260228 (3)/idea.md is no item of TRASH-LOG.md, not deleted");
+    assert_eq!(c.snapshot(), before);
+    let r = c.run(&["purge"]);
+    r.ok().has("Purged      archive/.purge-20260228 (").has("Skipped     .purge-20260301: not a day folder");
+    for rel in theirs {
+        assert_eq!(c.read(&format!("archive/{rel}")), "mine", "{rel}");
+    }
+    assert!(!c.has("archive/.purge-20260228") && !c.has("archive/.purge-20260228 (2)"));
+}
+
+/// One logged item does not make the whole day folder a thing of trash.
+#[test]
+fn purge_skips_a_day_folder_that_holds_a_file_of_the_user() {
+    for theirs in ["holiday.jpg", "notes/holiday.jpg", "notes/trash-test-a.txt.bak", "sub/deep/x", ".trash-part-x"] {
+        let c = archive_case();
+        c.make(&format!("archive/20260228/{theirs}"), "user photo");
+        let why = format!("Skipped     20260228: 20260228/{theirs} is no item of TRASH-LOG.md, not deleted");
+        let before = c.snapshot();
+        c.run(&["purge", "--dry-run"]).ok().has(&why).lacks("Would purge");
+        c.run(&["purge"]).ok().has(&why).lacks("Purged");
+        assert_eq!(c.snapshot(), before);
+        fs::remove_file(c.p(&format!("archive/20260228/{theirs}"))).unwrap();
+        c.run(&["purge"]).ok().has("Purged      archive/20260228");
+        assert!(!c.has("archive/20260228"));
+    }
+    // a restored item is no item of the trash any more; a file in its place is not known
+    let c = archive_case();
+    c.mv_with(&c.on("2026-02-28T09:31:00"), &[C]).ok();
+    c.with(&c.on("2026-03-01T09:30:00"), &["restore", A]).ok();
+    c.make(&format!("archive/20260228/{A}"), "user photo");
+    c.run(&["purge"]).ok().has(&format!("20260228/{A} is no item of TRASH-LOG.md"));
+    // what trash itself may leave there goes with the day
+    fs::remove_file(c.p(&format!("archive/20260228/{A}"))).unwrap();
+    c.make("archive/20260228/notes/.trash-part-20260228-093000-07/half.txt", "half");
+    fs::create_dir_all(c.p("archive/20260228/empty/sub")).unwrap();
+    c.run(&["purge"]).ok().has("Purged      archive/20260228");
+    assert!(!c.has("archive/20260228"));
+}
+
+/// The file arrives between the look and the deletion.
+#[test]
+fn purge_gives_back_a_day_folder_that_got_a_file_meanwhile() {
+    let c = archive_case();
+    let late = |a: &Path, b: &Path| {
+        if a.ends_with("20260228") {
+            fs::write(a.join("holiday.jpg"), "user photo").unwrap();
+        }
+        fs::rename(a, b)
+    };
+    let r = c.with(&Env { rename: &late, ..c.env() }, &["purge"]);
+    assert_eq!(r.exit, 1);
+    r.has("FAILED: 20260228: ").lacks("Purged");
+    assert_eq!(c.read("archive/20260228/holiday.jpg"), "user photo");
+    c.run(&["list"]).matches(&format!("expired +{A}"));
+    assert!(!c.log_of("archive").contains("| Purge |"));
+}
+
+#[test]
+fn move_refuses_a_trash_folder_that_is_in_use() {
+    for theirs in ["idea.md", "20260301/holiday.jpg", "photos/x.jpg", ".purge-drafts/x", "TRASH-LOG.md.bak"] {
+        let c = case();
+        c.set_cfg(|v| v["paths"]["trash"] = "archive".into());
+        c.make(&format!("archive/{theirs}"), "mine");
+        let before = c.snapshot();
+        for dry in [&[][..], &["--dry-run"]] {
+            let r = c.mv(&[&[A], dry].concat());
+            assert_eq!(r.exit, 1, "{theirs}");
+            let named = if theirs.starts_with("2026") { theirs } else { theirs.split('/').next().unwrap() };
+            r.has(&format!("ERROR: paths.trash (archive) holds {named} but no TRASH-LOG.md"))
+                .has("choose an empty folder");
+        }
+        assert_eq!(c.snapshot(), before);
+        c.run(&["list"]).ok().has("Trash is empty."); // reading is no risk
+    }
+    let c = case();
+    c.set_cfg(|v| v["paths"]["trash"] = "archive".into());
+    for ours in [".gitignore", ".gitkeep", "README.md"] {
+        c.make(&format!("archive/{ours}"), "");
+    }
+    // a move that failed or was stopped leaves folders, a half copy or its plan, and no log
+    let fail = Env { rename: &|_, _| Err(ErrorKind::PermissionDenied.into()), ..c.env() };
+    assert_eq!(c.mv_with(&fail, &[A]).exit, 1);
+    c.stopped(&Env { same_file: &|_, _| stop(), ..far_env(&c) }, &["move", A, "--reason", "x"]);
+    assert!(c.has("archive/TRASH-PENDING.md") && !c.has("archive/TRASH-LOG.md"));
+    c.mv(&[A, "--dry-run"]).ok();
+    c.mv(&[A]).ok();
+    // an item that waits for its line in the log is no thing of the user
+    let c = case();
+    let env = Env {
+        rename: &|a, b| {
+            fs::rename(a, b).unwrap();
+            stop()
+        },
+        ..c.env()
+    };
+    c.stopped(&env, &["move", A, "--reason", "x"]);
+    c.mv(&[C, "--dry-run"]).ok();
+    c.mv(&[C]).ok();
+    c.run(&["list"]).has(A).has(C);
+}
+
+/// The copy cannot take its place because the user made the path meanwhile, and the process ends: nothing was restored,
+/// and nothing says so.
+#[test]
+fn a_restore_that_did_not_happen_is_not_logged() {
+    let c = case();
+    c.mv_with(&far_env(&c), &[A, C]).ok();
+    let first = Cell::new(true);
+    let env = Env {
+        rename: &|a, b| {
+            if !core::file_name(a).starts_with(".trash-part-") {
+                Err(ErrorKind::CrossesDevices.into())
+            } else if first.replace(false) {
+                fs::write(b, "the user's new file").unwrap();
+                Err(ErrorKind::AlreadyExists.into())
+            } else {
+                stop()
+            }
+        },
+        ..far_env(&c)
+    };
+    c.stopped(&env, &["restore", A, C]);
+    let kept = format!("{TRASH}/{DAY}/{A}");
+    for args in [&["list"][..], &["restore", C]] {
+        c.run(args).ok();
+        c.run(&["list"]).has(A);
+    }
+    assert!(!c.log().contains("| Restore-Partial |"), "{}", c.log());
+    assert_eq!((c.read(A), c.read(&kept)), ("the user's new file".into(), DATA.into()));
+    fs::remove_file(c.p(A)).unwrap();
+    c.run(&["restore", A]).ok();
+    assert_eq!(c.read(A), DATA);
+}
+
+/// Without the line that says "the copy is back", a stop while the source goes would leave half an item in the list.
+#[test]
+fn no_source_is_removed_when_the_step_cannot_be_written_down() {
+    let c = case();
+    let there = Cell::new(false);
+    let mut fails = || {
+        there.set(c.has("back/cache/trash-test-b.bin"));
+        Err(ErrorKind::StorageFull.into())
+    };
+    let parts = ["back", "cache"].map(String::from);
+    let state = trash::move_item(&far_env(&c), &c.p("build/cache"), &c.root, &parts, "x", true, &mut fails);
+    assert!(matches!(&state, trash::Moved::Partial(why) if why.contains("nothing was removed")), "{state:?}");
+    assert!(there.get(), "it is written down when the copy has its name");
+    assert_eq!(c.read("build/cache/trash-test-b.bin"), c.read("back/cache/trash-test-b.bin"));
+}
+
+/// The clock of the machine is wrong: the item would be older than the keep window at once.
+#[test]
+fn move_refuses_when_the_clock_is_behind_the_log() {
+    let c = case();
+    c.mv(&[A]).ok();
+    let before = c.snapshot();
+    for now in ["2020-01-01T00:00:10", "2026-03-09T09:29:59"] {
+        for dry in [&[][..], &["--dry-run"]] {
+            let r = c.mv_with(&c.on(now), &[&[C], dry].concat());
+            assert_eq!(r.exit, 1, "{now}");
+            r.has("ERROR: the clock").has("2026-03-10 09:30:00").has(&now.replace('T', " "));
+        }
+    }
+    assert_eq!(c.snapshot(), before);
+    // another time zone, summer time
+    c.mv_with(&c.on("2026-03-09T09:30:00"), &[C]).ok();
+    c.run(&["restore", A, C]).ok(); // an item can always come back
+    // a line whose time is no time does not count
+    c.make(LOG, &(c.log() + "| 2099-99-99 09:30:00 | Note | - | - | - | - | - | - |\n"));
+    c.mv(&[A]).ok();
+}
+
+fn files_below(c: &Case, folder: &str) -> Vec<String> {
+    let start = format!("{folder}/");
+    let all = c.snapshot().into_keys().map(|k| k.replace('\\', "/"));
+    all.filter_map(|k| k.strip_prefix(&start).map(str::to_owned)).collect()
+}
+
+/// `move cache`, a new cache/, `move cache/new.txt`: the first item must come back as it was.
+#[test]
+fn an_item_is_never_placed_inside_another() {
+    let c = case();
+    let first = id_of(&c.mv(&["build/cache"]));
+    c.make("build/cache/new.txt", "new");
+    c.make("build/cache/trash-test-b.bin", "second version");
+    let r = c.mv(&["build/cache/new.txt", "build/cache/trash-test-b.bin"]);
+    r.ok().has(&format!("-> {TRASH}/{DAY}/build/cache (2)/new.txt"));
+    r.has(&format!("-> {TRASH}/{DAY}/build/cache (2)/trash-test-b.bin"));
+    fs::remove_dir(c.p("build/cache")).unwrap();
+    c.run(&["restore", &first]).ok();
+    assert_eq!(files_below(&c, "build/cache"), ["trash-test-b.bin"]);
+    assert_eq!(c.read("build/cache/trash-test-b.bin"), DATA);
+    c.run(&["restore", "build/cache/new.txt"]).ok();
+    fs::remove_file(c.p("build/cache/trash-test-b.bin")).unwrap();
+    c.run(&["restore", &format!("{TRASH}/{DAY}/build/cache (2)/trash-test-b.bin")]).ok();
+    assert_eq!(c.read("build/cache/trash-test-b.bin"), "second version");
+    assert!(!c.has(&format!("{TRASH}/{DAY}")), "empty folders of the trash are removed");
+    // the day is purged whole: a suffixed folder is known to the log
+    c.mv(&["build/cache"]).ok();
+    c.make("build/cache/new.txt", "new");
+    c.mv(&["build/cache/new.txt"]).ok();
+    c.with(&c.on("2026-04-10T09:30:00"), &["purge"]).ok().has("Purged");
+}
+
+#[test]
+fn an_item_goes_beside_a_file_an_item_of_this_call_and_a_rest() {
+    let c = case();
+    // a file has the name of the folder
+    c.make("x", "file");
+    c.mv(&["x"]).ok();
+    fs::create_dir(c.p("x")).unwrap();
+    c.make("x/y.txt", "y");
+    c.mv(&["x/y.txt"]).ok().has(&format!("{DAY}/x (2)/y.txt"));
+    // "d (2)" is wanted as a folder on the way and as an item, in both orders
+    for (d, order) in [("d", [1, 0]), ("e", [0, 1])] {
+        c.make(&format!("{d}/f"), "1");
+        c.mv(&[d]).ok();
+        let two = [format!("{d}/f"), format!("{d} (2)")];
+        c.make(&two[0], "2");
+        c.make(&format!("{}/g", two[1]), "3");
+        c.mv(&order.map(|i| two[i].as_str())).ok();
+        fs::remove_dir_all(c.p(d)).unwrap();
+        c.run(&["restore", &two[1]]).ok();
+        assert_eq!(files_below(&c, &two[1]), ["g"], "{d}");
+        c.run(&["restore", &two[0]]).ok();
+        assert_eq!(c.read(&two[0]), "2");
+    }
+    // the rest of a restore that was stopped is not a folder for new items
+    let c = case();
+    c.mv(&["build/cache"]).ok();
+    let touch = |a: &Path, b: &Path| {
+        let same = (c.env().same_file)(a, b);
+        fs::write(a, "changed").unwrap();
+        same
+    };
+    c.with(&Env { same_file: &touch, ..far_env(&c) }, &["restore", "build/cache"]).has("PARTIAL: ");
+    c.make("build/cache/new.txt", "new");
+    c.mv(&["build/cache/new.txt"]).ok().has(&format!("{DAY}/build/cache (2)/new.txt"));
+}
+
+/// Power loss after the move: the names of the copy must be on the disk before the source goes.
+#[test]
+fn a_copy_is_flushed_before_its_source_is_removed() {
+    let c = case();
+    c.make("build/cache/sub/deep.txt", "deep");
+    let seen = std::cell::RefCell::new(Vec::new());
+    let flush = |p: &Path| {
+        assert!(c.has("build/cache/sub/deep.txt") && c.has("build/cache/trash-test-b.bin"));
+        seen.borrow_mut().push(under(p, &c.root).unwrap().replace('\\', "/"));
+        Err(ErrorKind::InvalidInput.into()) // a drive that refuses to flush a folder: go on
+    };
+    c.mv_with(&Env { flush: &flush, ..far_env(&c) }, &["build/cache"]).ok();
+    let part = format!("{TRASH}/{DAY}/build/.trash-part-20260310-093000-01");
+    let seen = seen.into_inner();
+    let place = |rel: &str| seen.iter().position(|s| s == rel).unwrap_or_else(|| panic!("{rel} not in {seen:?}"));
+    let copied = place(&part).max(place(&format!("{part}/sub")));
+    // the folders made for the copy too, up to the project
+    for above in [&format!("{TRASH}/{DAY}/build"), &format!("{TRASH}/{DAY}"), TRASH, ".workflow", ""] {
+        assert!(place(above) > copied, "{above} in {seen:?}");
+    }
+    assert!(!c.has("build/cache"));
+    (c.env().flush)(&c.root).unwrap();
+}
+
+/// On a drive without locks a plan file may belong to a command that is running: its growing copy is not a rest.
+#[cfg(not(windows))]
+#[test]
+fn without_locks_a_plan_file_is_left_alone() {
+    let c = case();
+    let no_locks = |_: &fs::File| Err(fs::TryLockError::Error(ErrorKind::Unsupported.into()));
+    let part = format!("{TRASH}/{DAY}/build/.trash-part-20260310-093000-01");
+    let other = |a: &Path, b: &Path| {
+        let env = Env { try_lock: &no_locks, ..c.env() };
+        for argv in [&["move", A, "--reason", "x"][..], &["restore", "x"], &["purge"]] {
+            let argv: Vec<String> = argv.iter().map(|a| (*a).to_owned()).collect();
+            let (o, _, code) = qlib::out::capture(|| trash::command(&argv, &c.root, &env));
+            assert_eq!(code, 1, "{o}");
+            assert!(o.contains("ERROR: this drive has no file locks and TRASH-PENDING.md is there"), "{o}");
+            assert!(c.has(&part) && c.has(PENDING) && c.has(A));
+        }
+        (c.env().same_file)(a, b)
+    };
+    let env = Env { same_file: &other, try_lock: &no_locks, ..far_env(&c) };
+    c.mv_with(&env, &["build/cache"]).ok(); // without a plan file it goes on
+    c.with(&Env { try_lock: &no_locks, ..c.env() }, &["restore", "build/cache"]).ok();
+    assert_eq!(c.read("build/cache/trash-test-b.bin"), DATA);
 }
 
 // ---------------------------------------------------------------- helpers other modules use

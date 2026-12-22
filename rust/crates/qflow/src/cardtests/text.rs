@@ -7,7 +7,7 @@ use qlib::pyjson::{Value, f64_value};
 
 #[test]
 fn patterns_compile() {
-    use crate::{cards, gate, outscan, preload, release, scope, trash};
+    use crate::{cards, gate, outscan, preload, release, scope, testcount, trash};
     let all = [
         statics,
         cards::statics,
@@ -16,6 +16,7 @@ fn patterns_compile() {
         preload::statics,
         release::statics,
         scope::statics,
+        testcount::statics,
         trash::statics,
     ];
     for list in all {
@@ -144,6 +145,37 @@ fn secrets() {
             assert_eq!(hits, [(2, rule)], "{rule} between {before:?} and {after:?}");
             assert_eq!(find_secrets_in_text(&glued), [(1, rule)], "{rule} alone");
         }
+    }
+    // a name in Vietnamese or Japanese, and what those languages put between a name and its value
+    let (word, value) = (["pass", "word"].concat(), ["Kho", "2024", "abc"].concat());
+    for line in [
+        format!("パスワードは{value}です"),
+        format!("新しいパスワード：{value}。"),
+        format!("パスワードは「{value}」です"),
+        format!("{word}は{value}です"),
+        format!("Mật khẩu: {value}"),
+        format!("mật khẩu là {value} nhé"),
+        format!("mat khau = {value}"),
+        format!("**Mật khẩu**: `{value}`"),
+    ] {
+        assert_eq!(find_secrets_in_text(&format!("a\n{line}")), [(2, "assignment-named")], "{line}");
+        let e = assert_clean_text(&[&line]).unwrap_err().line();
+        assert!(!e.contains(&value), "the value is never printed: {e}");
+    }
+    for ok in [
+        "パスワード: 8文字以上で入力してください",
+        "パスワードは12-characters-minimumです",
+        "パスワードはvalidate_input()で検査する",
+        "Mật khẩu: tối thiểu 12 ký tự",
+        "Mật khẩu: <placeholder1>",
+        "Mật khẩu: ${DB_PASSWORD1}",
+        "Mật khẩu: [MASKED-1a]",
+        "mật khẩu là bắt buộc",
+        "パスワードはdocs/auth/v2.mdを参照",
+        "パスワードはhttps://a.example/v2を参照",
+        "tokenは2024-12-22T10:00に失効する",
+    ] {
+        assert_eq!(find_secrets_in_text(ok), [], "{ok}");
     }
     // a longer name or number is still not a key
     for (rule, text) in samples().into_iter().filter(|(r, _)| !["private-key", "assignment-unquoted"].contains(r)) {

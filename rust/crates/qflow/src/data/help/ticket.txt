@@ -1,15 +1,18 @@
 usage: q flow ticket [-h] [--as AS_] [--to TO] [--phase PHASE] [--note NOTE]
-                      [--agent AGENT] [--session SESSION] [--freeze]
-                      [--root ROOT]
+                      [--agent AGENT] [--report FILE] [--session SESSION]
+                      [--freeze] [--root ROOT]
                       [action] [card]
 
 ticket send|accept|done|hold|takeover <card> --as <ROLE> [--to <ROLE>] [--phase <PHASE>] [--note <t>]
-       [--agent <a>] [--session <title>] [--freeze]
+       [--agent <a>] [--report <file>] [--session <title>] [--freeze]
 Writes <cards>/<card>/handoff/H-NN.json, re-reads it, prints the 4-line bell on send (mode multi). One open ticket per
 card; only the receiver changes a ticket. A send to REVIEW (or --freeze) freezes the manifest. REVIEW closes with
 --note PASS | FAIL | FIX-VERIFIED and only at the frozen digest (else --note 'OUTDATED ...', no verdict).
 Mode solo: --as SOLO does every step and --to may be the own role; a REVIEW verdict needs
---agent 'subagent:<model>' (logged, not proven). Old names (P1, GATE, FIXES, VERIFY, HOLD, TAKEOVER, NG,
+--agent 'subagent:<model>' (logged, not proven). PASS and FIX-VERIFIED need --report <file>: the reviewer's answer
+unchanged, as a file of the project (e.g. receipts/review-01.md in the card folder); path and SHA-256 go into the
+ticket. When a hook recorded a sub-agent run after the accept (.workflow/local/agent-runs.jsonl), the ticket keeps its
+id and type; without a record the ticket still closes and the command says so. Old names (P1, GATE, FIXES, VERIFY, HOLD, TAKEOVER, NG,
 FIXES_VERIFIED, STALE) are read; new ones are written.
 
 positional arguments:
@@ -23,6 +26,7 @@ options:
   --phase PHASE
   --note NOTE
   --agent AGENT
+  --report FILE
   --session SESSION
   --freeze
   --root ROOT        project root (default: the current folder upward)

@@ -1,6 +1,7 @@
 usage: q flow scope-check [-h] [--since SINCE] [--json] [--out OUT] card
 
-List files changed since the card started that lie outside its zones.
+List files changed since the card started that lie outside its zones. Files that the flow itself writes (task files,
+STATUS, PROGRESS.md, PARTS.md) are left out.
 
 positional arguments:
   card
