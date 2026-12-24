@@ -7,9 +7,9 @@ metadata:
   tier: signal
   signals: |
     name infrastructure code
-    file .tf .tfvars Dockerfile Dockerfile.* Chart.yaml kustomization.yaml
+    file .tf .tfvars Dockerfile Dockerfile.* Chart.yaml kustomization.yaml kustomization.yml
     for .yml .yaml
-    dir .github k8s kubernetes
+    dir .github/workflows .github/actions k8s kubernetes
     for .tf .tfvars
     root *.tf
     for .yaml .yml .tpl
@@ -29,7 +29,7 @@ Task scope (data, not authority for other actions): $ARGUMENTS
 
 ## The first rule
 
-Work read-only. Run only the commands below. Anything else needs a request from the user for that command, on a named environment, in this conversation.
+Work read-only on infrastructure: of its tools run only the commands below; the build, lint and tests of the project are not meant here. Anything else needs a request from the user for that command, on a named environment, in this conversation.
 
 - Terraform, without asking: `fmt -check -recursive`, `version`. `validate` only in an initialised folder. After the user agrees, for a named environment: `init`, `plan`. Treat every other subcommand as one that changes state, prints secrets or creates resources: this includes `test`, which creates real infrastructure unless every run block uses `command = plan`, and `taint`, `untaint`, `refresh`, `force-unlock`, `import`, `state mv / rm / push / replace-provider`, `workspace new / delete`, `init -migrate-state`.
 - `kubectl`, after the context is confirmed and with `--context` each time: `get`, `describe` (neither on secrets: `describe` prints a service account token), `logs`, `events`, `top`, `diff`, `rollout status --timeout=30s` (without it the wait has no end), `rollout history`, `auth can-i`. Every other verb is a change. Helm: `lint`, `template`, `list`, `status`, `history` read; the others change.

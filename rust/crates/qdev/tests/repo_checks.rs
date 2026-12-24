@@ -243,6 +243,7 @@ fn two_skills_do_not_claim_the_same_signal() {
     r.write(SEARCH, &signal("search", "  signals: |\n    name B\n    dir db\n    words c; pre-mortem\n"));
     let out = r.fails(T, "q-kb:search: db is a signal of q-kb:index already");
     assert!(out.contains("q-kb:search: pre-mortem is a signal of q-kb:index already"), "{out}");
+    assert!(!out.contains("q-kb:index: db"), "one skill may name a folder for two kinds of file: {out}");
 
     // the rule file goes by the bare name of the skill
     let rules = |file: &str| signal("search", &format!("  rules: \"PY-A-02\"\n  signals: |\n    name B\n    file {file}\n"));

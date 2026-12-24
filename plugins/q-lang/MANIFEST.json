@@ -124,8 +124,8 @@
       "bytes": 7491
     },
     "skills/python/SKILL.md": {
-      "sha256": "4c18d5a4b4c0300aa4bbc770e31d86ebe7bd9909b1fdd7b7066febf501b65fda",
-      "bytes": 5792
+      "sha256": "f79afca73d07fe7753a74a790b70107279299a0f2af69ac13c27ad5350005c80",
+      "bytes": 5802
     },
     "skills/python/references/python-pitfalls.md": {
       "sha256": "eb66cb38fb3b29dcfbb93e50a973d0e2c3561b8f3363aac32b7781aafae29ec9",
@@ -152,8 +152,8 @@
       "bytes": 7699
     },
     "skills/typescript/SKILL.md": {
-      "sha256": "aa885f3a2550a2383b4cc2c5a06cc071258ebb84a7f2e189f879ee0f8dd1fb4f",
-      "bytes": 6106
+      "sha256": "5a8ee9bbb589d802c567fa1c8e88474883c7ff135aed7d44f4bf8f5a8d00120d",
+      "bytes": 6464
     },
     "skills/typescript/references/typescript-pitfalls.md": {
       "sha256": "7d813c5a4eb25c9835965b0c6dbf7e1a36c9d9c7e9109198013204204408659d",

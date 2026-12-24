@@ -34,7 +34,7 @@
         "CPP-LIFE-05: No reference, pointer, `string_view` or `span` to a local or a temporary is returned or stored beyond its lifetime.",
         "CPP-LIFE-06: No iterator, pointer or reference into a container is used after a call that can reallocate or erase its elements.",
         "CPP-LIFE-07: A lambda that can run after its scope ends (thread, callback, stored function) captures by value or by move, not by reference.",
-        "CPP-LIFE-10: A coroutine takes its arguments by value and a coroutine lambda captures nothing: both can outlive what they refer to.",
+        "CPP-LIFE-10 (20+): A coroutine takes its arguments by value and a coroutine lambda captures nothing: both can outlive what they refer to.",
         "CPP-LIFE-11: A constructor or destructor calls no virtual function of its own class: the override of the derived class does not run."
       ]
     },
@@ -50,7 +50,7 @@
         "GO-CORE-09: A slice or map taken from a caller, or handed out to one, is copied before it is stored or changed, unless sharing is the documented intent.",
         "GO-CORE-11: An HTTP client sets `Timeout` and a server sets `ReadHeaderTimeout`: with the zero values a slow peer can hold a connection for ever.",
         "GO-CORE-13: `rows.Close` is deferred after the error check of the query, and `rows.Err` is checked after the loop over the rows.",
-        "GO-CORE-14: A file name from outside is opened through `os.Root` (Go 1.24) or checked with `filepath.IsLocal` first; joining paths alone is no protection.",
+        "GO-CORE-14 (1.20+): A file name from outside is opened through `os.Root` (Go 1.24) or checked with `filepath.IsLocal` first; joining paths alone is no protection.",
         "GO-CONC-03: A goroutine that blocks on a send, a receive or a long loop also watches `ctx.Done()`, so it ends when the caller gives up.",
         "GO-CONC-05: Data shared by goroutines, maps included, is read and written under one mutex, through a channel or with `sync/atomic`.",
         "GO-CONC-06: Only the sending side closes a channel, and once; with several senders, one owner closes it after all of them have finished.",
@@ -234,17 +234,17 @@
         ".py"
       ],
       "rules": [
-        "PY-ASYNC-01: A coroutine does not block the event loop: it uses the async form of a call, or `await asyncio.to_thread(f)` for one that blocks.",
+        "PY-ASYNC-01 (3.9+): A coroutine does not block the event loop: it uses the async form of a call, or `await asyncio.to_thread(f)` for one that blocks.",
         "PY-ASYNC-02: A task from `asyncio.create_task` is kept in a variable or a set until it ends, and is awaited, so it cannot vanish or hide its error.",
-        "PY-ASYNC-03: Calls that must succeed together run in an `asyncio.TaskGroup`; after an error in a plain `gather` the other calls keep running.",
+        "PY-ASYNC-03 (3.11+): Calls that must succeed together run in an `asyncio.TaskGroup`; after an error in a plain `gather` the other calls keep running.",
         "PY-ASYNC-05: A handler for `CancelledError` cleans up and raises it again; only the code that cancelled a task may drop the error of that task.",
-        "PY-CORE-01: A `zip` over inputs that must have the same length has `strict=True`; a plain `zip` drops the extra items without an error.",
+        "PY-CORE-01 (3.10+): A `zip` over inputs that must have the same length has `strict=True`; a plain `zip` drops the extra items without an error.",
         "PY-CORE-08: A text limit states its unit and tests the text as it is stored: `len` of the NFC form if that form is stored, `len(s.encode(encoding))` for bytes.",
         "PY-CORE-09: The current time is `datetime.now(tz)` with a stated zone, and the business date is its `.date()`; `utcnow()` and `date.today()` have no zone.",
         "PY-CORE-10: A step of months or years clamps the day to the last day of the target month and counts from the first date, not from the last result.",
         "PY-CORE-11: Money is an `int` count of the smallest unit or a `Decimal` built from text, rounded by `quantize` with a named mode; `round()` rounds a half to the even digit.",
         "PY-CORE-13: A function made in a loop binds the loop variable at that moment (`lambda x=x: ...` or `functools.partial`); else all of them see the last value.",
-        "PY-SEC-02: A path built from outside input is resolved and checked with `is_relative_to` against the resolved base folder before it is used.",
+        "PY-SEC-02 (3.9+): A path built from outside input is resolved and checked with `is_relative_to` against the resolved base folder before it is used.",
         "PY-SEC-04: A command is a list of arguments without `shell=True`, and an outside value follows `--` or is checked, so it cannot act as an option.",
         "PY-SEC-06: A tar archive from outside is unpacked with `filter=\"data\"`, which refuses members and links that leave the target folder.",
         "PY-TYPE-02: Data from `json.loads`, a file or a service is checked at run time before it gets a type; `cast` and annotations check nothing."
@@ -305,6 +305,22 @@
         ".tsx",
         ".mts",
         ".cts"
+      ],
+      "rules": [
+        "TS-ASYNC-02: Inside `try`, a promise is returned with `return await`; with a plain `return`, `catch` misses the error and `finally` runs too early.",
+        "TS-ASYNC-03: Promises started together are awaited together with `Promise.all` or `Promise.allSettled`; one `await` after another can leave a rejection unhandled.",
+        "TS-ASYNC-04: State shared by several async calls has no `await` between its read and its write; `total += await load()` writes back an old `total`.",
+        "TS-ASYNC-05: A call to another system has a time limit that also stops the work, such as `AbortSignal.timeout`; `Promise.race` alone leaves it running.",
+        "TS-CORE-01: A date string for `new Date` states its offset (`Z`, `+09:00`): a bare date is read as UTC, a date with a time but no offset as local time.",
+        "TS-CORE-02: The calendar day for a user is computed in a named time zone (`Intl.DateTimeFormat` with `timeZone`); `toISOString()` gives the UTC day.",
+        "TS-CORE-04: A date typed by a person or read from a file is compared with its parsed form, because `new Date(\"2026-02-30\")` can become 2 March.",
+        "TS-CORE-07: A table with keys from outside is a `Map` or `Object.create(null)`, and a deep merge skips `__proto__`, `constructor` and `prototype`.",
+        "TS-CORE-10: Bytes are decoded with `TextDecoder`, their real encoding and `fatal: true`; chunks also need `stream: true`, so that a split character stays whole.",
+        "TS-CORE-12: Replacement text from outside goes to `replace` as a function (`() => text`), because `$&` and `$$` in a string have a special meaning.",
+        "TS-CORE-15: A path built from outside text is resolved, with `fs.realpath` where links can exist, and checked to be inside the base folder; `path.join` allows `../`.",
+        "TS-TYPE-01: Outside data is `unknown` until a check narrows it; `as T`, or a type parameter used only in the return type, checks nothing.",
+        "TS-TYPE-02: An array item or record value read by index can be `undefined` even where its type does not say so; handle that before using the value.",
+        "TS-TYPE-03: Defaults survive an option that is `undefined`: apply each with `??`, because spreading options over defaults copies `undefined` too."
       ]
     },
     {
@@ -316,7 +332,7 @@
       "rules": [
         "ZIG-CORE-02: A text cut to a byte limit ends at the start of a UTF-8 character, because `len` and a slice index count bytes, not characters.",
         "ZIG-CORE-03: The zone offset is added before a Unix time is split into days, because `std.time.epoch` knows only UTC.",
-        "ZIG-CORE-11: A task that gets `error.Canceled` stops and returns it, or calls `io.recancel()`; the request comes once, so a loop with `catch {}` never ends.",
+        "ZIG-CORE-11 (0.16+): A task that gets `error.Canceled` stops and returns it, or calls `io.recancel()`; the request comes once, so a loop with `catch {}` never ends.",
         "ZIG-MEM-01: A returned slice is owned by the caller (`toOwnedSlice`) or lies in a buffer of the caller, never in a local array or a list that `defer` frees.",
         "ZIG-MEM-02: An `Allocator` made from an arena is taken from the arena at its final address, by a method on `*Self`, not from a local that is then returned."
       ]
@@ -646,7 +662,7 @@
             ".py"
           ],
           "text": "pyproject.toml",
-          "pattern": "(^\\s*|[\"'])(pyspark|apache-airflow|scikit-learn|transformers)(?![\\w-])"
+          "pattern": "^\\s*dependencies\\s*=\\s*\\[(?:[^\\[\\]]|\\[[^\\]]*\\])*(?:[\"'])(pyspark|apache-airflow|scikit-learn|transformers)(?![\\w.-])|(?:[\"'])(pyspark|apache-airflow|scikit-learn|transformers)\\s*[\\[<>=!~;@]|^\\s*(pyspark|apache-airflow|scikit-learn|transformers)\\s*=\\s*([\"'][\\^~<>=*\\d]|\\{)"
         },
         {
           "for": [
@@ -660,14 +676,34 @@
             ".py"
           ],
           "text": "pyproject.toml",
-          "pattern": "\\A(?![\\s\\S]*(^[ \\t]*|[\"'])(django|fastapi|flask)(?![\\w-]))[\\s\\S]*?(^[ \\t]*|[\"'])pandas(?![\\w.-])"
+          "pattern": "^\\s*dependencies\\s*=\\s*\\[(?:[^\\[\\]]|\\[[^\\]]*\\])*(?:[\"'])pandas(?![\\w.-])|(?:[\"'])pandas\\s*[\\[<>=!~;@]|^\\s*pandas\\s*=\\s*([\"'][\\^~<>=*\\d]|\\{)",
+          "none": [
+            {
+              "text": "pyproject.toml",
+              "pattern": "(^\\s*|[\"'])(django|fastapi|flask)\\b"
+            },
+            {
+              "text": "requirements*.txt",
+              "pattern": "^\\s*(django|fastapi|flask)\\b"
+            }
+          ]
         },
         {
           "for": [
             ".py"
           ],
           "text": "requirements*.txt",
-          "pattern": "\\A(?![\\s\\S]*^[ \\t]*(django|fastapi|flask)(?![\\w-]))[\\s\\S]*?^[ \\t]*pandas(?![\\w.-])"
+          "pattern": "^\\s*pandas(?![\\w.-])",
+          "none": [
+            {
+              "text": "pyproject.toml",
+              "pattern": "(^\\s*|[\"'])(django|fastapi|flask)\\b"
+            },
+            {
+              "text": "requirements*.txt",
+              "pattern": "^\\s*(django|fastapi|flask)\\b"
+            }
+          ]
         }
       ],
       "folders": [
@@ -744,7 +780,8 @@
         "Dockerfile",
         "Dockerfile.*",
         "Chart.yaml",
-        "kustomization.yaml"
+        "kustomization.yaml",
+        "kustomization.yml"
       ],
       "project": [
         {
@@ -782,7 +819,8 @@
             ".yaml"
           ],
           "dirs": [
-            ".github",
+            ".github/workflows",
+            ".github/actions",
             "k8s",
             "kubernetes"
           ]

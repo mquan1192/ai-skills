@@ -136,13 +136,14 @@ metadata:
 | `name <text>` | (Required) what a reminder line calls the file |
 | `file <names>` | The file at hand has this extension (`.py`, in lower case), name (`Dockerfile`, `.dockerignore`) or pattern (`docker-compose*.yml`) |
 | `for <names>` | Nothing by itself: the next `root`, `json`, `text` and `dir` lines count only for these files at hand |
-| `dir <names>` | A folder on the path of the file at hand has this name; above every `for` line it counts for all files |
+| `dir <names>` | A folder on the path of the file at hand has this name; above every `for` line it counts for all files. Folders in a row: `.github/workflows` |
 | `root <names>` | The project root holds one of these files |
 | `json <file> <key,key> <package> … !<package>` | The JSON file lists one of the packages under one of the keys, and none of those with `!` |
 | `text <file> <pattern>` | The file matches the regular expression (no case, `^` at each line) |
+| `none <file> <pattern>` | Nothing by itself: the next `root`, `json` and `text` lines, up to the next `for`, do not count when a file of the root matches |
 | `words <word>; <word>` | The message of the user holds one of these words |
 
-Two skills never claim the same file, folder or word. When several fit a file, the order is words, project rules, folder, file name or pattern (`*.blade.php`), extension (`.php`); inside one kind by plugin and skill name. `rules` (optional) names rules of `shared/rules/<skill>.rules.tsv` that go along with the body; their sentences count in the 8,000 characters.
+Two skills never claim the same file, folder or word. When several fit a file, the order is words, project rules, folder, file name or pattern (`*.blade.php`), extension (`.php`); inside one kind by plugin and skill name. `rules` (optional) names rules of `shared/rules/<skill>.rules.tsv` that go along with the body; their sentences count in the 8,000 characters. A rule that needs a version above the floor of its language (`FLOORS` in `skill_table.rs`) is shown with it: `PY-CORE-01 (3.10+)`.
 
 A rule that must hold while code is written stands in the body of a `signal` skill, not only in `references/`: measured on 2026-12-24, Claude rarely opened a reference file on its own.
 
