@@ -134,7 +134,7 @@ metadata:
 | Line | Fits when |
 |---|---|
 | `name <text>` | (Required) what a reminder line calls the file |
-| `file <names>` | The file at hand has this extension (`.py`), name (`Dockerfile`) or pattern (`docker-compose*.yml`) |
+| `file <names>` | The file at hand has this extension (`.py`, in lower case), name (`Dockerfile`, `.dockerignore`) or pattern (`docker-compose*.yml`) |
 | `dir <names>` | A folder on the path of the file at hand has this name |
 | `for <names>` | Nothing by itself: the next `root`, `json` and `text` lines count only for these files at hand |
 | `root <names>` | The project root holds one of these files |
@@ -142,7 +142,7 @@ metadata:
 | `text <file> <pattern>` | The file matches the regular expression (no case, `^` at each line) |
 | `words <word>; <word>` | The message of the user holds one of these words |
 
-Two skills never claim the same file, folder or word. `rules` (optional) names rules of `shared/rules/<skill>.rules.tsv` that go along with the body; their sentences count in the 8,000 characters.
+Two skills never claim the same file, folder or word. When several fit a file, the order is words, project rules, folder, file name or pattern (`*.blade.php`), extension (`.php`); inside one kind by plugin and skill name. `rules` (optional) names rules of `shared/rules/<skill>.rules.tsv` that go along with the body; their sentences count in the 8,000 characters.
 
 A rule that must hold while code is written stands in the body of a `signal` skill, not only in `references/`: measured on 2026-12-24, Claude rarely opened a reference file on its own.
 
@@ -205,6 +205,9 @@ A reminder line that a hook prints:
 - State a fact and name the tool; do not give an order.
 - For a typed-only skill, name the command Claude can run, or say the user can type it.
 - One line, at most 200 characters.
+- Name a skill only for words that leave no doubt; a request about code or a check gets no line. Rules: `keywords` in `auto.rules.json`, in the order they are tried.
+
+Item `skill-hint` is no reminder: it prints the whole body of a `signal` skill, at most 9,500 characters with its first line (Claude Code takes 10,000 from a hook). `router/skills.rs` says when; the text comes from the folder of the installed plugin.
 
 ## Command permissions
 

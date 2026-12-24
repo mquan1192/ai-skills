@@ -279,7 +279,7 @@ pub fn turn(
             let head = prompt.split(qlib::text::is_space).next().unwrap_or("");
             let rest = prompt.strip_prefix(head).map_or("", qlib::text::lstrip);
             claim = claim_skill(&sim, head, rest);
-        } else if router::has_word(prompt, &strs(jget(router::rules(), &["keywords", "design-chain"]))) {
+        } else if router::asks_for_design(prompt) {
             (design, flags_new, idle) = (true, prompt_flags(prompt), Some(0));
         } else if !open {
             return none;
@@ -325,7 +325,8 @@ pub fn turn(
     let step = if closing { None } else { next_step(&sim, ctx.present, project) };
     let mut line = None;
     if let Some(step) = step
-        && ((3..=6).contains(&best_n) || design && best_n == 0)
+        // on a prompt only for design work: the next request may be a mail
+        && ((3..=6).contains(&best_n) && (design || ctx.event != "UserPromptSubmit") || design && best_n == 0)
     {
         let said = entry.get("fired").and_then(|f| f.get("chain")).and_then(Value::as_i64) == Some(turn_no);
         line = Some(if said {

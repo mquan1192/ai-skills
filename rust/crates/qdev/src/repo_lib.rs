@@ -224,7 +224,12 @@ pub fn metadata(text: &str) -> Result<Vec<(String, String)>, String> {
         };
         out.push((key.to_owned(), value));
     }
-    Ok(out)
+    // a comment in column 0 or a tab ends the entry: the lines after it would be lost
+    let next = lines.find(|l| !l.trim().is_empty() && !l.starts_with('#'));
+    match next.filter(|l| l.starts_with([' ', '\t'])) {
+        Some(l) => Err(format!("metadata line after a comment in column 0, or indented with a tab: {}", l.trim())),
+        None => Ok(out),
+    }
 }
 
 /// First version heading of a CHANGELOG.md (`## [1.2.3]` or `## 1.2.3`); `None` when there is none.
@@ -312,7 +317,8 @@ mod tests {
         let want = [("tier", "signal"), ("signals", "name A: b\n\nfile .py"), ("rules", "A B")];
         assert_eq!(got.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect::<Vec<_>>(), want);
         assert_eq!(metadata("---\nname: a\n---\nmetadata:\n  x: 1\n"), Ok(vec![]));
-        for bad in ["  key:\n    b: 1\n", "  - x\n", "  one: 1\n  one: 2\n", "  one: 1\n    two: 2\n"] {
+        assert!(of("  one: |\n    a\n# note\n").is_ok(), "a comment before the next key");
+        for bad in ["  one: |\n    a\n# note\n    b\n", "  one: |\n    a\n\tb\n", "  key:\n    b: 1\n", "  - x\n", "  one: 1\n  one: 2\n", "  one: 1\n    two: 2\n"] {
             assert!(of(bad).is_err(), "{bad}");
         }
     }
