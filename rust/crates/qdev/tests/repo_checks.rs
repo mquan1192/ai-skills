@@ -239,7 +239,7 @@ fn two_skills_do_not_claim_the_same_signal() {
         skill(name).replace("metadata:\n  tier: listed\n", &front)
     };
     let index = "plugins/q-kb/skills/index/SKILL.md";
-    r.write(index, &signal("index", "  signals: |\n    name A\n    dir db\n    words Pre-mortem; b\n"));
+    r.write(index, &signal("index", "  signals: |\n    name A\n    words Pre-mortem; b\n    for .a\n    dir db\n    for .b\n    dir db\n"));
     r.write(SEARCH, &signal("search", "  signals: |\n    name B\n    dir db\n    words c; pre-mortem\n"));
     let out = r.fails(T, "q-kb:search: db is a signal of q-kb:index already");
     assert!(out.contains("q-kb:search: pre-mortem is a signal of q-kb:index already"), "{out}");

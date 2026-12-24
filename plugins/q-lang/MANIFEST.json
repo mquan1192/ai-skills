@@ -56,60 +56,60 @@
       "bytes": 5952
     },
     "skills/csharp/SKILL.md": {
-      "sha256": "d40f73de069a5746c90f7a870922015efa4fc0b94b152855c79dd2edc020b3c3",
-      "bytes": 6084
+      "sha256": "0e3d664be2036c97a6e86eca781df6d13f8cc2bdb32689dc25850aefe963d995",
+      "bytes": 6307
     },
     "skills/csharp/references/csharp-pitfalls.md": {
       "sha256": "4116a1c83307e3aa76d0bdf5c23252acfbd97f4d2948a64603fb4ae4a78eac03",
       "bytes": 8186
     },
     "skills/java/SKILL.md": {
-      "sha256": "2defb6313d8ae031cdbc75cd3f2c7b4df963fab28037b16085d29126e09fdc4a",
-      "bytes": 5724
+      "sha256": "0027ede455a5b4b5ec2c2f17b3e9ae1b3467091d9303088324be1d48a9cca98b",
+      "bytes": 6043
     },
     "skills/java/references/java-pitfalls.md": {
       "sha256": "691b42b2a7d242efbf1dfe2aeb479853a65a05aa2235877f6d65e30395da830c",
       "bytes": 7902
     },
     "skills/kotlin/SKILL.md": {
-      "sha256": "9657732e43503478b2320f5a9d022408b3a046715c8ffb933e54b16db31fa80e",
-      "bytes": 5461
+      "sha256": "68142786362c24ed52ab749093bba03d1947b5022d886774776a5971ffb9028d",
+      "bytes": 5713
     },
     "skills/kotlin/references/kotlin-pitfalls.md": {
       "sha256": "2a0f5cc47204fad4d55542d19d415701bfabf234a7b54c2eebe7c7567ff0af08",
       "bytes": 7976
     },
     "skills/php/SKILL.md": {
-      "sha256": "7f771e1eb58e2fbd1f7e4c9bc5018c3780631febd721cc68a494570924e3ccde",
-      "bytes": 5498
+      "sha256": "0f017e435c276858ab290f31afb361590e02dfcf4ef27e22a7872af9a73767e7",
+      "bytes": 5706
     },
     "skills/php/references/php-pitfalls.md": {
       "sha256": "aaefd18ffe26a132499b942389025dc01fc939dce05c56ccd4a5df864be56cb9",
       "bytes": 7491
     },
     "skills/python/SKILL.md": {
-      "sha256": "168f63137fc6995bcb0381413e34a1c4f1fe8f672f4c795a37f8b29cadcd78fc",
-      "bytes": 5415
+      "sha256": "4c18d5a4b4c0300aa4bbc770e31d86ebe7bd9909b1fdd7b7066febf501b65fda",
+      "bytes": 5792
     },
     "skills/python/references/python-pitfalls.md": {
       "sha256": "eb66cb38fb3b29dcfbb93e50a973d0e2c3561b8f3363aac32b7781aafae29ec9",
       "bytes": 5480
     },
     "skills/sql/SKILL.md": {
-      "sha256": "7d7c20512e246eed1dea522cf81460ec888c3c6e771ac1910ad6f5882fbba352",
-      "bytes": 6093
+      "sha256": "f7760477b54941dc517b615e265d0f89a55c8a7b0bf818331902f7cc69bcdbc8",
+      "bytes": 6771
     },
     "skills/sql/references/sql-dialects.md": {
-      "sha256": "30a4c05777aecd309a240a15ef9762ef88bee354f27605060bfdbbd94e9bfb4d",
-      "bytes": 7603
+      "sha256": "4d3b94daeccdbaf5573376cefb7ca5fdbcd458a4f49e10779684e12f7981bdcf",
+      "bytes": 7871
     },
     "skills/sql/references/sql-pitfalls.md": {
       "sha256": "e8afcf2f53ebe3baa8edd30434caeb6cd948a095a79f5064f78c8fcabfd32cd7",
       "bytes": 6605
     },
     "skills/swift/SKILL.md": {
-      "sha256": "c14f5d4ea3365190c4dbe389dc5d65552bb114c6ef18ae51d679c3dfeaae29f6",
-      "bytes": 5944
+      "sha256": "4e622188a03cc71f209117b919189ff0ca0396540285d2ea4be5eadd06a3ff82",
+      "bytes": 6149
     },
     "skills/swift/references/swift-pitfalls.md": {
       "sha256": "069728533a6d434dff8c053e5c7bee6f95ccabf23a34b8ae1c4d091cc578668b",
@@ -124,8 +124,8 @@
       "bytes": 7007
     },
     "skills/zig/SKILL.md": {
-      "sha256": "089acf569ea4425bd905c91d01ef15eb630c0f81b9b0d7d423e2a31c31559625",
-      "bytes": 6046
+      "sha256": "d6ed18690146bf81ec783a2fccd726874f80326102a48e79ba1f3b9f4131c72a",
+      "bytes": 6191
     }
   }
 }

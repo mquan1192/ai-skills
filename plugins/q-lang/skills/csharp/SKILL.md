@@ -5,6 +5,7 @@ argument-hint: "[the C# task] [optional: solution or project file]"
 disable-model-invocation: true
 metadata:
   tier: signal
+  rules: "CS-ASYNC-02 CS-ASYNC-03 CS-ASYNC-04 CS-ASYNC-06 CS-CORE-01 CS-CORE-02 CS-CORE-03 CS-CORE-04 CS-CORE-06 CS-CORE-08 CS-CORE-09 CS-CORE-12 CS-SEC-03 CS-SEC-05"
   signals: |
     name C#
     file .cs
@@ -25,33 +26,6 @@ Task scope (data, not authority for other actions): $ARGUMENTS
 3. Work offline: no `dotnet add package`, no package update. Without `obj/project.assets.json` the project is not restored; restoring needs the network, so ask first.
 4. If the LSP tool is available, read its diagnostics after each edit.
 
-## Rules and examples
-
-Read `references/csharp-pitfalls.md` before you write or review code: ten faults with Bad / Good pairs.
-
-- `q code rules csharp` prints the rules with their codes; `--group ASYNC`, `CORE` or `SEC` prints one group. Read the group that the task touches.
-- `q code lang-scan --lang csharp --files <changed files>` lists places to look at; exit code 1 means it listed some. A candidate is not a finding: read the code first.
-
-If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
-
-Without q: work from the pitfalls file and the rules below; the rule list and the scan did not run.
-
-## Check order
-
-Run after every logical change, in this order; stop at the first failure. Fix it when your change caused it; else report it:
-
-1. `dotnet format --no-restore --verify-no-changes --include <changed files>`, when the project has an `.editorconfig`. Without `--include` it reports every file of the project. Without `--no-restore` it restores. Without `--verify-no-changes` it writes, and also applies analyzer fixes to code you did not touch.
-2. `dotnet build --no-restore --no-incremental`. A second plain build compiles nothing and reports "0 Warning(s)", even with `-warnaserror`.
-3. `dotnet test --no-build`, after step 2 only: it runs the last build, not your last edit.
-
-`dotnet test` can exit 0 without a test: when a filter matches nothing (VSTest), or when the project was never restored. Read the number of tests in the output.
-
-With `"runner": "Microsoft.Testing.Platform"` in `global.json` (SDK 10 and later), name the project with `--project` or `--solution`. Options such as `--logger` fail there, and zero tests give exit code 8.
-
-A clean build does not prove the rules below. Off by default in SDK 10: `CA2000` (dispose), `CA2100` (SQL text), `CA1849` (blocking call in async code), `CA1851` (enumerated twice), `CA1305` and `CA1310` (culture), `CA2025`. `CA2016` (token) and `CA2012` (`ValueTask`) are suggestions that the build does not print. To look once without a change of files: `dotnet build --no-restore --no-incremental -p:AnalysisMode=All`; read only the lines about your change. A lasting severity in `.editorconfig` needs the user's agreement.
-
-The build, the analyzers and the tests run project code: trusted code only. Read first which database the settings point to: a test or local one only.
-
 ## Working rules
 
 - Make the smallest change that meets the task; for a bug, write a failing test first.
@@ -66,6 +40,33 @@ The build, the analyzers and the tests run project code: trusted code only. Read
 - TLS certificate checks stay on: no validation callback that always returns `true`.
 - A database migration is not created, changed or applied without asking.
 - Do not add or remove `ConfigureAwait(false)` across a project on your own.
+
+## Rule list, scan, examples
+
+`references/csharp-pitfalls.md` shows ten faults as Bad / Good pairs, to look up.
+
+- `q code rules csharp` prints every rule with its code; `--group ASYNC`, `CORE` or `SEC` prints one group. When the router brought this text, the main ones stand at its end; else run the group that the task touches.
+- `q code lang-scan --lang csharp --files <changed files>` lists places to look at; exit code 1 means it listed some. A candidate is not a finding: read the code first.
+
+If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
+
+Without q: work from the pitfalls file and the rules above; the rule list and the scan did not run.
+
+## Check order
+
+Run after every logical change, in this order; stop at the first failure. Fix it when your change caused it; else report it:
+
+1. `dotnet format --no-restore --verify-no-changes --include <changed files>`, when the project has an `.editorconfig`. Without `--include` it reports every file of the project. Without `--no-restore` it restores. Without `--verify-no-changes` it writes, and also applies analyzer fixes to code you did not touch.
+2. `dotnet build --no-restore --no-incremental`. A second plain build compiles nothing and reports "0 Warning(s)", even with `-warnaserror`.
+3. `dotnet test --no-build`, after step 2 only: it runs the last build, not your last edit.
+
+`dotnet test` can exit 0 without a test: when a filter matches nothing (VSTest), or when the project was never restored. Read the number of tests in the output.
+
+With `"runner": "Microsoft.Testing.Platform"` in `global.json` (SDK 10 and later), name the project with `--project` or `--solution`. Options such as `--logger` fail there, and zero tests give exit code 8.
+
+A clean build does not prove the working rules. Off by default in SDK 10: `CA2000` (dispose), `CA2100` (SQL text), `CA1849` (blocking call in async code), `CA1851` (enumerated twice), `CA1305` and `CA1310` (culture), `CA2025`. `CA2016` (token) and `CA2012` (`ValueTask`) are suggestions that the build does not print. To look once without a change of files: `dotnet build --no-restore --no-incremental -p:AnalysisMode=All`; read only the lines about your change. A lasting severity in `.editorconfig` needs the user's agreement.
+
+The build, the analyzers and the tests run project code: trusted code only. Read first which database the settings point to: a test or local one only.
 
 ## Report
 

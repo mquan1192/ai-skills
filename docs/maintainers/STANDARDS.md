@@ -135,8 +135,8 @@ metadata:
 |---|---|
 | `name <text>` | (Required) what a reminder line calls the file |
 | `file <names>` | The file at hand has this extension (`.py`, in lower case), name (`Dockerfile`, `.dockerignore`) or pattern (`docker-compose*.yml`) |
-| `dir <names>` | A folder on the path of the file at hand has this name |
-| `for <names>` | Nothing by itself: the next `root`, `json` and `text` lines count only for these files at hand |
+| `for <names>` | Nothing by itself: the next `root`, `json`, `text` and `dir` lines count only for these files at hand |
+| `dir <names>` | A folder on the path of the file at hand has this name; above every `for` line it counts for all files |
 | `root <names>` | The project root holds one of these files |
 | `json <file> <key,key> <package> … !<package>` | The JSON file lists one of the packages under one of the keys, and none of those with `!` |
 | `text <file> <pattern>` | The file matches the regular expression (no case, `^` at each line) |
