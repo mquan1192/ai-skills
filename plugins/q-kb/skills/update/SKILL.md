@@ -28,7 +28,7 @@ Without q: review: every path and link in a staged page exists, and the key-shap
 2. **First use** (no `kb.config.json` or no `.qkb/engine/`): the KB is not set up in this project. Dry run:
    `q setup plugin kb --target . --init-data`. Show the plan; only after the user agrees, run it again with `--apply`.
 3. **Team mode**: write only on the KB manager's checkout (`.qkb/local/kb-manager.json` exists). Otherwise stop and
-   say that this project has one KB manager: send a request with the `request` skill instead. Details: `references/team.md`.
+   say that this project has one KB manager: send a request with the `request` skill instead (`team.md`).
 4. A project with `.qkb/packs/<project>/PACK.json` came from a data pack: read-only, never written here.
 5. A new `<project>/<part>` (no `<kb_root>/<project>/<part>/INDEX.md`) → create it first:
    `q kb scaffold --project <p> --sub <part>` (dry run), then the same with `--apply`. The new folder is a search scope by
@@ -43,9 +43,9 @@ Without q: review: every path and link in a staged page exists, and the key-shap
 | `publish [request IDs]` | Publish what is staged and reviewed | `references/publish.md` |
 | `codemap <project>/<part>` | Build the generated code map (index pages of classes and functions, links into headings) for a source tree | `references/codemap.md` |
 | nothing | Open requests (`requests_folder`, any prefix of `request_prefixes`, `Status: open`) grouped by target document; then new or changed sources of each part; then publish once. Nothing to do → say the KB is up to date and stop | all three, in that order |
-
-Before the first write of a session read `references/conventions.md` (paths, current / historical, issue lines,
-markers). Page shapes, front matter, decision pages: `references/page-templates.md`.
+| any | Before the first write of a session | `references/conventions.md` (paths, current / historical, issue lines, markers) |
+| any | Before the first page of a kind: shapes, front matter, decision pages | `references/page-templates.md` |
+| any | `mode` is `team` | `references/team.md` |
 
 ## 2. Constraints
 

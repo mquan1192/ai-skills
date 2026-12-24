@@ -39,21 +39,32 @@ Role: an editor-reviewer who did not write the document. Say whether its reader 
 ## Steps
 
 1. **Inventory**: every input with type, version, date, language.
-2. **Read everything**, never a summary, and keep locations: Markdown by line; Word by heading and paragraph; PowerPoint by slide and shape; Excel by sheet and cell; PDF by page. Office files: the Read tool refuses .xlsx, so do not guess the content; run `q review doc-scan FILE --text`, then look for what a text dump misses (shapes, comments, hidden sheets, struck-through text): [office-files.md](references/office-files.md).
+2. **Read everything**, never a summary, and keep locations: Markdown by line; Word by heading and paragraph; PowerPoint by slide and shape; Excel by sheet and cell; PDF by page. Office files: the Read tool refuses .xlsx, so do not guess the content; run `q review doc-scan FILE --text`, then look for what a text dump misses (shapes, comments, hidden sheets, struck-through text): `office-files.md`.
 3. **Scan and recompute.**
    - `q review doc-scan DOCUMENT [--lang vi|ja|en]` on every file but PDF. Its `HINT` lines are hints: confirm each in the text before it becomes a finding.
    - Numbers: list every total, percentage, difference, unit price x quantity, and every number that occurs in two or more places. Recompute each with a command, never in your head (`awk 'BEGIN{print 120*1200}'`, or PowerShell `120*1200`). Check each date that carries a weekday, a month end or an interval with the date command. A percentage names its base. A difference explained by the rounding of the parts is "rounding", not a finding. More than 30 items: all totals and everything in the summary, then a sample of 10, and say so. The table goes under "Tools run".
-4. **Review by viewpoint**: [doc-checklist.md](references/doc-checklist.md); wording: [writing-signals.md](references/writing-signals.md); developer documentation (tutorial, how-to, reference, release notes, migration guide): also [tech-docs.md](references/tech-docs.md).
+4. **Review by viewpoint**: `doc-checklist.md`; wording: `writing-signals.md`; developer documentation: also `tech-docs.md`.
 5. **The project's own checkers**: run only a command the user names, read-only, and quote its result line. None named: list the check under "Not reviewed, with reason".
-6. **Write each finding** as in [report-format.md](references/report-format.md): ID `DR-01`, severity, fix level, label, viewpoint, location, exact evidence, fix. Rate the impact on the reader if the finding is true.
+6. **Write each finding** as in `report-format.md`: ID `DR-01`, severity, fix level, label, viewpoint, location, exact evidence, fix. Rate the impact on the reader if the finding is true.
 7. **Prose score**, only when the user asks about writing quality: `report-format.md` § Prose score.
 8. **Self-check** with the list at the end of `report-format.md`, then `q review doc-check-report REPORT.md`: no FAIL; read each CHECK line.
+
+## Reference files
+
+| When | Read |
+|---|---|
+| Step 2, an input is an Office file | [office-files.md](references/office-files.md) |
+| Step 4, every document | [doc-checklist.md](references/doc-checklist.md) |
+| Step 4, wording | [writing-signals.md](references/writing-signals.md) |
+| Step 4, developer documentation (tutorial, how-to, reference, README, release notes, migration guide) | [tech-docs.md](references/tech-docs.md) |
+| Steps 6 to 8, the verdict | [report-format.md](references/report-format.md) |
+| The user asks for PR comments or a review record sheet | [review-record.md](references/review-record.md) |
 
 ## Output
 
 - `DocReview_<document>_<YYYYMMDD>.md`, or the name the user gives, in the language of the request; quotes stay in the source language, the values of severity, fix level, label and viewpoint in English.
 - Reply: first line `Verdict: PASS | PASS WITH COMMENTS | FAIL | NOT JUDGED` (meaning: `report-format.md` § Verdict), then the file written, counts by severity, one line per Critical item, what was not reviewed and why.
-- On request only, from the finished findings: PR comments or a review record sheet (レビュー記録票), [review-record.md](references/review-record.md).
+- On request only, from the finished findings: PR comments or a review record sheet (レビュー記録票), `review-record.md`.
 
 **Re-review after fixes**: check each earlier finding and the changed parts only. Earlier findings go in a table `No. / Earlier finding / Status / Evidence`: `| 1 | DR-01 | Fixed | report.md §3 L41 |`, status Fixed, Not fixed or Partly; the old ID never stands in the first column.
 

@@ -164,8 +164,8 @@
       "bytes": 7587
     },
     "skills/extract/SKILL.md": {
-      "sha256": "1b58e1d85ebf5593e69f56ef4f92f4c1023d97b34c76308a6e7cbb3228f6f499",
-      "bytes": 5403
+      "sha256": "e33412a7d71131b01414ef634413b348ee9f62719593ac05ff3ee0bab1a36b1b",
+      "bytes": 5741
     },
     "skills/extract/references/LICENSE-design-extract.txt": {
       "sha256": "2e1a30ba68e76a84a397348f7d99c094415f2a25e926c1ebaafa25292bb93f47",
@@ -344,8 +344,8 @@
       "bytes": 14406
     },
     "skills/web/SKILL.md": {
-      "sha256": "6ee94200382a8eac0375e2b0b7230e953f58e0ef1e01f6c027f67f725c94ddb4",
-      "bytes": 6240
+      "sha256": "14f586a132e9003ccef64acc1b3610725e0c7cea95b61ce971ce053b4e7fea14",
+      "bytes": 6454
     },
     "skills/web/examples/DESIGN-CONTRACT.template.md": {
       "sha256": "d9c0b22fffdea4e9754db00a4688f2aa71cc1c757dc4930e0d49a04490007499",
