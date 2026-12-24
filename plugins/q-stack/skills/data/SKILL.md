@@ -13,11 +13,11 @@ metadata:
     for .py
     dir dags
     root airflow.cfg
-    text pyproject.toml (?:["'])(pyspark|apache-airflow|scikit-learn|transformers)\s*[\[<>=!~;@]|^\s*(pyspark|apache-airflow|scikit-learn|transformers)\s*=\s*(["'][\^~<>=*\d]|\{)
+    text pyproject.toml ^\s*dependencies\s*=\s*\[(?:[^\[\]]|\[[^\]]*\])*(?:["'])(pyspark|apache-airflow|scikit-learn|transformers)(?![\w.-])|(?:["'])(pyspark|apache-airflow|scikit-learn|transformers)\s*[\[<>=!~;@]|^\s*(pyspark|apache-airflow|scikit-learn|transformers)\s*=\s*(["'][\^~<>=*\d]|\{)
     text requirements*.txt ^\s*(pyspark|apache-airflow|scikit-learn|transformers)(?![\w-])
-    none pyproject.toml (^\s*|["'])(django|fastapi|flask)(?!\w)
-    none requirements*.txt ^\s*(django|fastapi|flask)(?!\w)
-    text pyproject.toml (?:["'])pandas\s*[\[<>=!~;@]|^\s*pandas\s*=\s*(["'][\^~<>=*\d]|\{)
+    none pyproject.toml (^\s*|["'])(django|fastapi|flask)\b
+    none requirements*.txt ^\s*(django|fastapi|flask)\b
+    text pyproject.toml ^\s*dependencies\s*=\s*\[(?:[^\[\]]|\[[^\]]*\])*(?:["'])pandas(?![\w.-])|(?:["'])pandas\s*[\[<>=!~;@]|^\s*pandas\s*=\s*(["'][\^~<>=*\d]|\{)
     text requirements*.txt ^\s*pandas(?![\w.-])
   status: beta
 ---

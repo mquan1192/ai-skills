@@ -205,13 +205,13 @@ fn the_table_of_the_router_is_made_from_the_skills() {
         skill(name).replace("metadata:\n  tier: listed\n", &front)
     };
     r.write(SEARCH, &signal("search", "  rules: \"PY-A-02\"\n  signals: |\n    name Python\n    file .py\n"));
-    r.write("shared/rules/search.rules.tsv", "code\tlevel\tsince\tstatus\trule\nPY-A-01\thigh\t3.9\tstable\tOld.\nPY-A-02\thigh\t3.10\tstable\tClose it.\n");
+    r.write("shared/rules/search.rules.tsv", "code\tlevel\tsince\tstatus\trule\nPY-A-02\thigh\t3\tstable\tClose it.\n");
     r.write(TABLE, "{}");
     r.fails(&["skill-table"], "is not up to date");
     r.ok(&["skill-table", "--write"]);
     assert!(r.ok(&["skill-table"]).contains("3 skill(s), 1 opened by a signal"));
     let table = r.read(TABLE);
-    assert!(table.contains("\"skill\": \"q-kb:search\"") && table.contains("PY-A-02 (3.10+): Close it."), "{table}");
+    assert!(table.contains("\"skill\": \"q-kb:search\"") && table.contains("PY-A-02: Close it."), "{table}");
 
     let index = "plugins/q-kb/skills/index/SKILL.md";
     r.write(index, &signal("index", "  signals: |\n    name Python\n    file .py\n"));

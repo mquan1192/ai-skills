@@ -564,6 +564,8 @@ mod tests {
         }
         let apart = found(&[("requirements.txt", "flask\n"), ("requirements-dev.txt", "pandas\n")]);
         assert_eq!(apart, [("q-stack:backend", "requirements.txt".to_owned())]);
+        let apart = found(&[("pyproject.toml", "dependencies = [\"pandas\"]\n"), ("requirements.txt", "fastapi\n")]);
+        assert_eq!(apart, [("q-stack:backend", "requirements.txt".to_owned())]);
         // React Native also lists react: that is no web UI
         let both = found(&[("package.json", r#"{"dependencies": {"react": "1"}, "devDependencies": {"expo": "1"}}"#)]);
         assert_eq!(both, [("q-stack:mobile", "package.json".to_owned())]);
@@ -703,6 +705,10 @@ mod tests {
             ("README.md", "", "deploy/k8s/web.yaml", &["q-stack:infra"]),
             ("README.md", "", ".github/PULL_REQUEST_TEMPLATE.md", &[]),
             ("README.md", "", ".github/dependabot.yml", &[]),
+            ("README.md", "", ".github/actions/setup/action.yml", &["q-stack:infra"]),
+            ("pyproject.toml", "dependencies = [\n  \"httpx[http2]\",\n  \"pandas\",\n]\n", "a.py", &["q-stack:data", "q-lang:python"]),
+            ("pyproject.toml", "dependencies = [\"scikit-learn\", \"numpy\"]\n", "a.py", &["q-stack:data", "q-lang:python"]),
+            ("pyproject.toml", "dependencies = [\"httpx\"]\nkeywords = [\"pandas\"]\n", "a.py", &["q-lang:python"]),
             ("README.md", "", "x.github/workflows/ci.yml", &[]),
             ("README.md", "", "overlays/prod/kustomization.yml", &["q-stack:infra"]),
             ("requirements.txt", "Flask-Login\npandas\n", "app.py", &["q-lang:python"]),

@@ -185,8 +185,19 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
     Ok(row)
 }
 
-/// `CODE: sentence` of the rules a skill names; `CODE (3.10+): sentence` when the rule needs more than the oldest version
-/// that the file of rules knows.
+/// Versions that every project of today has: a rule that needs a newer one says so. A pack that is not here counts in
+/// years or has nothing to say.
+const FLOORS: [(&str, &str); 9] = [
+    ("cpp", "17"), ("csharp", "7.3"), ("go", "1.18"), ("kotlin", "1.5"), ("php", "7.4"), ("python", "3.8"), ("swift", "5.5"),
+    ("typescript", "4.7"), ("zig", "0.15"),
+];
+
+fn above_floor(skill: &str, since: &str) -> bool {
+    let number = |v: &str| v.split('.').map(|n| n.parse().unwrap_or(0)).collect::<Vec<u32>>();
+    FLOORS.iter().any(|(s, floor)| *s == skill && number(since) > number(floor))
+}
+
+/// `CODE: sentence` of the rules a skill names; `CODE (3.10+): sentence` when the version is above the floor.
 fn rule_lines(root: &Path, skill: &str, codes: &str) -> Result<Vec<String>, String> {
     if codes.trim().is_empty() {
         return Ok(Vec::new());
@@ -199,12 +210,10 @@ fn rule_lines(root: &Path, skill: &str, codes: &str) -> Result<Vec<String>, Stri
         Some((c.next()?.to_owned(), c.nth(1)?.to_owned(), c.nth(1)?.to_owned()))
     };
     let rows: Vec<(String, String, String)> = pack.lines().skip(1).filter_map(cells).collect();
-    let number = |v: &str| v.split('.').map(|n| n.parse().unwrap_or(0)).collect::<Vec<u32>>();
-    let oldest = rows.iter().map(|(_, since, _)| number(since)).min();
     let line = |code: &str| {
         let row = rows.iter().find(|(c, _, _)| c == code);
         let (_, since, text) = row.ok_or_else(|| format!("metadata.rules: no rule {code} in {rel}"))?;
-        let newer = if Some(number(since)) > oldest { format!(" ({since}+)") } else { String::new() };
+        let newer = if above_floor(skill, since) { format!(" ({since}+)") } else { String::new() };
         Ok(format!("{code}{newer}: {text}"))
     };
     codes.split_whitespace().map(line).collect()
@@ -402,6 +411,16 @@ mod tests {
         assert_eq!(made.get("skills").and_then(|s| s.get("q-x:y")).and_then(Value::as_str), Some("typed"));
         assert_eq!(run(&root, false, true).unwrap(), 0, "up to date");
         std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_version_is_said_when_projects_may_lack_it() {
+        for (skill, since, said) in [
+            ("python", "3.10", true), ("python", "3.8", false), ("python", "3.0", false), ("go", "1.20", true),
+            ("go", "1.7", false), ("cpp", "20", true), ("sql", "1999", false), ("css", "2025", false),
+        ] {
+            assert_eq!(above_floor(skill, since), said, "{skill} {since}");
+        }
     }
 
     #[test]
