@@ -20,7 +20,7 @@
 # POSIX sh only. This script never reads stdin: it belongs to the program started by --then.
 set -u
 
-hook=0 force=0 then=0 target='' from='' tmp='' old=''
+hook=0 force=0 then=0 damaged=0 target='' from='' tmp='' old=''
 
 say() { # say <text>: one line for a person who ran this by hand
   if [ "$hook" = 0 ] && [ "$then" = 0 ]; then printf '[qkit] %s\n' "$1"; fi
@@ -98,18 +98,24 @@ mark_counts() { # the mark holds "<seconds> <SHA-256 of boot/SHA256SUMS>" and ma
   age=$(($(date +%s) - t))
   [ "$age" -ge 0 ] && [ "$age" -lt 3600 ] && [ "$of" = "$(sha256 "$boot/SHA256SUMS")" ]
 }
-intact() { # is the program still the published one? A hook looks once a day, and never with QKIT_BOOT=off
+intact() { # is the program still the published one? A hook looks once a day; QKIT_BOOT=off leaves it alone
   today=$(date +%Y%m%d) day=''
+  if [ "${QKIT_BOOT:-}" = off ]; then return 0; fi
   if [ "$hook" = 1 ]; then
-    if [ "${QKIT_BOOT:-}" = off ]; then return 0; fi
     { read -r day <"$bin/.q-boot.checked"; } 2>/dev/null
     if [ "$day" = "$today" ]; then return 0; fi
   fi
   want=$(sum_of "$file") got=$(sha256 "$out")
   # No line in the list or no tool to compare with: nothing to say about the file.
   if [ -n "$want" ] && [ -n "$got" ] && [ "$got" != "$want" ]; then
-    # It must not run again. Windows refuses to remove one that runs; the build then moves it aside.
+    # It must not run again. Windows refuses to remove one that runs but does rename it; a later run removes it.
     rm -f "${bin:?}/SHA256SUMS" "${out:?}" 2>/dev/null
+    if [ -e "$out" ]; then mv -f "$out" "$bin/.q-old.$$.$(date +%s).exe" 2>/dev/null; fi
+    if [ -e "$out" ]; then
+      # A folder that cannot be written: without the run bit, or at least not from here.
+      chmod a-x "$out" 2>/dev/null
+      damaged=1
+    fi
     return 1
   fi
   { echo "$today" >"$bin/.q-boot.checked"; } 2>/dev/null
@@ -165,7 +171,7 @@ download() { # the program of $target to $tmp, checked
   src=${src%/}
   if [ -n "$from" ] || [ -z "${QKIT_BIN_SOURCE:-}" ]; then said=$src; fi
   state='Q Kit is off'
-  if [ -n "$host_file" ] && [ -s "$bin/$host_file" ]; then state='the previous version of Q Kit stays in use'; fi
+  if [ "$damaged" = 0 ] && [ -n "$host_file" ] && [ -s "$bin/$host_file" ]; then state='the previous version of Q Kit stays in use'; fi
   tmp=$(new_temp "${out%/*}") http=''
   case "$src" in
     https://* | http://*)
@@ -334,14 +340,14 @@ else
   (build)
   code=$?
   if [ "$code" = 0 ]; then
-    built=1
+    built=1 damaged=0
     say "installed: $out"
   elif [ "$hook" = 0 ]; then
     exit "$code"
   fi
 fi
 
-if [ -n "$host_file" ] && [ "$target" = "$host" ] && [ -x "$out" ]; then
+if [ "$damaged" = 0 ] && [ -n "$host_file" ] && [ "$target" = "$host" ] && [ -x "$out" ]; then
   if [ "$windows" = 0 ] || [ "$built" = 1 ]; then add_path; fi
   if [ "$then" = 1 ]; then exec "$out" "$@"; fi
 fi

@@ -502,8 +502,10 @@ fn is_plugin_bin(folder: &Path, name: &OsString) -> bool {
 /// Git ignores `folder/name` and tracks nothing below it.
 fn untracked(folder: &Path, name: &str) -> bool {
     let path = format!("./{name}"); // never read as pathspec magic
+    // `Bin/x` in git and `bin/` on disk are one folder where the file system ignores case
+    let tracked = format!(":(icase,literal)./{name}");
     git_at(folder, &["check-ignore", "-q", &path]).is_some_and(|(code, _)| code == 0)
-        && git_at(folder, &["--literal-pathspecs", "ls-files", "-z", "--", &path])
+        && git_at(folder, &["ls-files", "-z", "--", &tracked])
             .is_some_and(|(code, tracked)| code == 0 && tracked.is_empty())
 }
 

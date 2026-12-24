@@ -706,6 +706,26 @@ fn a_damaged_program_is_fetched_again() {
         o.code(0);
         k.built("one", &o);
         k.answers();
+        // QKIT_BOOT=off holds by hand too.
+        damage();
+        k.run_env(&[], &[("QKIT_BOOT", "off")]).code(0);
+        assert!(!k.holds("one"));
+        k.run(&[]).code(0);
+        assert!(k.holds("one"));
+        // Another program that still runs, which Windows does not let go: it does not start again.
+        std::fs::write(k.exe(), program("someone else")).unwrap();
+        let mut c = command(&k.exe());
+        let mut busy = c.arg("busy").spawn().unwrap();
+        let hold = busy.stdin.take().unwrap();
+        std::fs::write(k.path("bin/.q-boot.checked"), "20200101\n").unwrap();
+        let gone = k.tmp.0.join("gone");
+        k.run_env(&hook, &[("QKIT_BIN_SOURCE", gone.to_str().unwrap())]).excused(&["Q Kit is off"]);
+        assert!(!k.exe().exists());
+        drop(hold);
+        finish(busy).code(0);
+        k.run(&[]).code(0);
+        let o = k.run(&[]);
+        k.built("one", &o);
         // Nothing to fetch it from: the damaged file is gone and does not run any more.
         damage();
         std::fs::remove_dir_all(&k.src).unwrap();

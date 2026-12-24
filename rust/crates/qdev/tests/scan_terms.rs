@@ -461,6 +461,13 @@ fn the_built_bin_of_a_plugin_is_left_out() {
     assert_eq!(run().0, 1, "git does not ignore it");
     std::fs::remove_file(t.at("work/plugins/q-lab/bin/q")).unwrap();
     assert_eq!(run().0, 0);
+    // tracked under another case: one folder on Windows
+    let id = git(&r, &["hash-object", "-w", ".gitignore"]);
+    let entry = format!("100644,{},plugins/q-core/Bin/x", id.trim());
+    git(&r, &["update-index", "--add", "--cacheinfo", &entry]);
+    assert_eq!(run().0, 1, "a tracked file in Bin/");
+    git(&r, &["rm", "-q", "--cached", "plugins/q-core/Bin/x"]);
+    assert_eq!(run().0, 0);
     git(&r, &["add", "-f", "plugins/q-core/bin/linux-x64/q"]);
     assert_eq!(run().0, 1, "a tracked file");
     assert_eq!(scan(&["--git-staged", &r, "--terms", &terms]).0, 1);

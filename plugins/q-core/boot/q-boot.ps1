@@ -25,6 +25,7 @@ $bootSums = Join-Path $boot 'SHA256SUMS'
 $again = 'powershell -NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $boot 'q-boot.ps1') + '"'
 $script:tmp = ''
 $script:old = ''
+$script:damaged = $false
 
 function Get-Sha([string]$Path) {
     # Not Get-FileHash: 5.1 does not find it when it inherits the PSModulePath of PowerShell 7.
@@ -127,18 +128,21 @@ function Test-FailedRecently {
 function Get-Day { return [DateTime]::Now.ToString('yyyyMMdd', [Globalization.CultureInfo]::InvariantCulture) }
 function Set-Checked { try { [IO.File]::WriteAllText($checked, "$(Get-Day)`n") } catch { } }
 function Test-Intact {
-    # Is the program still the published one? A hook looks once a day, and never with QKIT_BOOT=off.
+    # Is the program still the published one? A hook looks once a day; QKIT_BOOT=off leaves it alone.
+    if ($env:QKIT_BOOT -eq 'off') { return $true }
     if ($Hook) {
-        if ($env:QKIT_BOOT -eq 'off') { return $true }
         try { if ([IO.File]::ReadAllText($checked).Trim() -eq (Get-Day)) { return $true } } catch { }
     }
     $expected = Get-Sum $file
     $found = Get-Sha $out
     # No line in the list or a file that cannot be read: nothing to say about it.
     if ($expected -and $found -and $found -ne $expected) {
-        # It must not run again. Windows refuses to remove one that runs; the build then moves it aside.
+        # It must not run again. Windows refuses to remove one that runs but does rename it; a later run removes it.
         Remove-Quiet (Join-Path $bin 'SHA256SUMS')
         Remove-Quiet $out
+        if (Test-Path -LiteralPath $out) {
+            try { [IO.File]::Move($out, (Join-Path $bin ('.q-old.' + [Guid]::NewGuid().ToString('N') + '.exe'))) } catch { $script:damaged = $true }
+        }
         return $false
     }
     Set-Checked
@@ -198,7 +202,7 @@ function Save-Program {
     $said = $src
     if ($hidden) { $said = 'the source in QKIT_BIN_SOURCE' }
     $state = 'Q Kit is off'
-    if (Test-Path -LiteralPath (Join-Path $bin 'q.exe')) { $state = 'the previous version of Q Kit stays in use' }
+    if (-not $script:damaged -and (Test-Path -LiteralPath (Join-Path $bin 'q.exe'))) { $state = 'the previous version of Q Kit stays in use' }
     $script:tmp = New-Temp (Split-Path -Parent $out)
     if ($src -match '^https?://') {
         $code = 0

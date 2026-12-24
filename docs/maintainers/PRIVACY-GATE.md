@@ -78,7 +78,7 @@ The receipt is JSON: tool version, counts (commits, tags, refs, blobs, paths, nu
 
 - Binary files. UTF-16 text files (with a BOM, or recognised by the zero-byte pattern) are decoded and scanned. Other binary files are scanned as raw bytes (UTF-8 and UTF-16 text inside them) and counted as "binary" in the summary. In `--git-staged` mode and in the push range each binary file is listed by its (masked) name with "check by hand", because compressed content (images, PDFs, other compressed formats) cannot be read.
 
-- Release notes, release asset names, and the contents of every release zip. The two programs are scanned with `qdev program-check <file>` (also the step `binary` of `qdev check`): a generic scan of raw bytes finds short words by chance in machine code. An entry of the allow list for a program names its file name as the location. The step `privacy` leaves out `plugins/q-core/bin/`, which the start program fills in a checkout that runs Q Kit itself, as long as git ignores it and tracks nothing in it.
+- Release notes, release asset names, and the contents of every release zip. The two programs are scanned with `qdev program-check <file>` (also the step `binary` of `qdev check`): a generic scan of raw bytes finds short words by chance in machine code. An entry of the allow list for a program names its file name as the location. The step `privacy` leaves out a folder `bin/` next to `boot/SHA256SUMS` and `.claude-plugin/plugin.json` (today only `plugins/q-core/bin/`), which the start program fills in a checkout that runs Q Kit itself, as long as git ignores it and tracks nothing in it.
 
 For each file:
 

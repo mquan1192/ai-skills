@@ -75,7 +75,7 @@ The environment must be able to reach the two hosts below. The network access le
 - The program file is taken from the GitHub Release of exactly this version. Its SHA-256 must equal the value inside the plugin; otherwise nothing is installed.
 - No other hook uses the network, and nothing about your project is sent.
 - `QKIT_BOOT=off` in the environment stops the automatic download.
-- Once a day at session start, and each time you run `q-boot` by hand, the installed program is compared with the SHA-256 in the plugin again. A damaged file is removed and downloaded again. `QKIT_BOOT=off` stops this too: set it when you use a `q` that you built yourself.
+- Once a day at session start, and each time you run `q-boot` by hand, the installed program is compared with the SHA-256 in the plugin again. A damaged file is removed and downloaded again. When it cannot be removed (a read-only folder), a line says so and you have to replace it yourself. `QKIT_BOOT=off` stops this too: set it when you use a `q` that you built yourself.
 
 ## Offline or behind a proxy
 

@@ -75,7 +75,7 @@ Môi trường phải ra được hai địa chỉ ở mục dưới. Mức mạ
 - File chương trình lấy từ GitHub Release của đúng phiên bản đang cài. SHA-256 của file phải bằng giá trị nằm sẵn trong gói; khác thì không cài gì.
 - Không hook nào khác dùng mạng, và không có gì về dự án của bạn được gửi đi.
 - Đặt `QKIT_BOOT=off` trong môi trường thì máy không tự tải nữa.
-- Mỗi ngày một lần, lúc mở phiên, và mỗi khi bạn chạy tay `q-boot`, chương trình đã cài được so lại với SHA-256 trong gói. File hỏng bị xóa và tải lại. `QKIT_BOOT=off` cũng tắt việc này: đặt biến đó khi bạn dùng bản `q` tự dựng.
+- Mỗi ngày một lần, lúc mở phiên, và mỗi khi bạn chạy tay `q-boot`, chương trình đã cài được so lại với SHA-256 trong gói. File hỏng bị xóa và tải lại. Không xóa được (thư mục chỉ đọc) thì có dòng báo và cần bạn tự thay file. `QKIT_BOOT=off` cũng tắt việc này: đặt biến đó khi bạn dùng bản `q` tự dựng.
 
 ## Máy không có mạng hoặc sau proxy
 

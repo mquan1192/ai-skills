@@ -170,6 +170,10 @@ fn check_zip(bundle: &Path, name: &str, zip: &str, want: &str) -> Option<String>
 
 /// `plugins/<plugin>-v<version>/` of the bundle; unpacked only when it is not there yet.
 fn unpack(bundle: &Path, zip: &str) -> Result<PathBuf, QErr> {
+    unpack_max(bundle, zip, MAX_UNPACKED)
+}
+
+fn unpack_max(bundle: &Path, zip: &str, max: u64) -> Result<PathBuf, QErr> {
     let stem = zip.trim_end_matches(".zip");
     let folder = bundle.join("plugins").join(stem);
     if folder.is_dir() {
@@ -179,7 +183,7 @@ fn unpack(bundle: &Path, zip: &str) -> Result<PathBuf, QErr> {
     let _ = std::fs::remove_dir_all(&tmp);
     let mut archive = zipx::Archive::open(&bundle.join(zip))?;
     // the sizes that `check_zip` added up are what the zip says about itself; this counts what comes out
-    let mut left = MAX_UNPACKED;
+    let mut left = max;
     for name in archive.names().iter().filter(|n| !n.ends_with('/')) {
         let data = archive.read_max(name, left).inspect_err(|_| drop(std::fs::remove_dir_all(&tmp)))?;
         left = left.saturating_sub(data.len() as u64);
@@ -373,4 +377,20 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         out::line("install-all: removed. What each plugin keeps is listed above (\"Kept\" lines).");
     }
     Ok(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unpack_counts_the_bytes_of_all_members() {
+        let dir = qfs::temp_dir("qsetup-unpack-").unwrap();
+        let member = |n: &str| zipx::Member { name: format!("a-v1/{n}"), data: vec![0; 600], deflate: true, mode: None };
+        zipx::write(&dir.join("a-v1.zip"), &[member("x"), member("y")]).unwrap();
+        assert!(unpack_max(&dir, "a-v1.zip", 1199).unwrap_err().msg.contains("larger than the 599 bytes left"));
+        assert!(!dir.join("plugins/a-v1").exists() && !dir.join("plugins/a-v1.tmp").exists());
+        assert!(unpack_max(&dir, "a-v1.zip", 1200).unwrap().join("y").is_file());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

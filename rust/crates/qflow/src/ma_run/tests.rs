@@ -399,8 +399,10 @@ fn only_a_variable_of_this_api_is_read() {
         t.set_cfg(|c| c["api"]["key_env"] = name.into());
         offline(&t, "plan S-1", "").refused("starts with ANTHROPIC_ or CLAUDE_").has(name);
     }
-    t.set_cfg(|c| c["api"]["key_env"] = "ANTHROPIC_TEAM_KEY".into());
-    offline(&t, "run S-1 --approved-usd 1", "").refused("variable ANTHROPIC_TEAM_KEY is not set");
+    for name in ["ANTHROPIC_TEAM_KEY", "CLAUDE_TEAM_KEY"] {
+        t.set_cfg(|c| c["api"]["key_env"] = name.into());
+        offline(&t, "run S-1 --approved-usd 1", "").refused(&format!("variable {name} is not set"));
+    }
 }
 
 // ---------------------------------------------------------------- run through the fake transport
