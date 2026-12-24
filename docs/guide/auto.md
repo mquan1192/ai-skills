@@ -165,8 +165,8 @@ flowchart TD
 - Gửi lại đúng prompt cũ trong 10 giây thì không nhắc lại, và bộ đếm lượt không tăng. Một SessionStart lặp lại (cùng phiên, cùng nguồn) trong 10 giây cũng không nhắc lại.
 - Mục 2 dùng sự kiện PostToolUseFailure của Claude Code; bản Claude Code không có sự kiện này thì mục 2 không chạy.
 - Bản cài kiểu thư mục không có router riêng: nó chỉ ghi dòng trạng thái KB và hook chặn clear. Các câu nhắc khác cần plugin `q-core`.
-- PostToolUse chạy cả khi công cụ là `Read` (chuỗi thiết kế và mục 12 cần): một tiến trình mỗi lần `Read`.
+- PostToolUse chạy cả với `Read` (chuỗi thiết kế, mục 12): mỗi lần một tiến trình.
 - Trên macOS và Linux arm64, hook của 4.0 không làm gì: chưa có chương trình cho hai hệ này.
-- Mục 3 đến 5 khớp theo từ, không theo nghĩa: 120 câu mới (24/12/2026), 34 / 35 dòng nhắc đúng; 60 % câu hợp skill không có dòng.
+- Mục 3 đến 5 khớp theo từ, không theo nghĩa: hai bộ câu mới (24/12/2026), đúng 34 / 35 và 30 / 35 dòng; 60 % câu hợp skill không có dòng.
 - Mục 12: trang trong `references/` của skill nằm ngoài dự án, nên Claude Code có thể hỏi bạn trước khi Claude đọc.
 - Mục 12 chạy thật (24/12/2026, 16 việc code, Claude Sonnet, Linux): skill tới đủ cả 16 lượt, 14 kết quả đạt. Chưa đo thời gian chạy hook trên Windows.

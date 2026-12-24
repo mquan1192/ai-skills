@@ -130,8 +130,30 @@ fn a_figure_of_code_is_a_figure() {
     ] {
         assert_eq!(match_figure(prompt), "/q-design:diagram", "{prompt}");
     }
-    for prompt in ["Create a diagram component in React", "Write a function that draws a flowchart", "図の描画コンポーネントを修正して"] {
+    for prompt in ["Create a diagram component in React", "Write a function that draws a flowchart", "図の描画コンポーネントを修正して", "図を描いてくれるライブラリを探して"] {
         assert_eq!(match_figure(prompt), "", "{prompt}");
+    }
+    for prompt in ["Vẽ biểu đồ doanh thu của app", "Draw a chart of test results by week"] {
+        assert_eq!(match_figure(prompt), "/q-design:chart", "{prompt}");
+    }
+    assert_eq!(match_figure("Vẽ biểu đồ bằng React trong component này"), "");
+}
+
+#[test]
+fn a_latin_word_beside_a_kana() {
+    assert!(has_word("HTMLで作って", &["html"]) && !has_word("HTML5で作って", &["html"]) && !has_word("autohtml", &["html"]));
+    assert!(chat_command("auto の状態を確認") && !chat_command("autoモードの設定を確認して"));
+    assert!(!chat_command("Viết hàm gửi mail tự động khi đơn hàng đổi trạng thái"));
+    let apart = |s: &str| has_word_at(s, &["kb"], Edge::Apart);
+    assert!(!apart("サイズをKBで表示") && apart("KB を検索") && !apart("500KB"));
+}
+
+#[test]
+fn work_in_the_github_folder_counts() {
+    let p = Path::new("/w");
+    assert_eq!(rel_inside(p, "/w/.github/scripts/a.py", None), ".github/scripts/a.py");
+    for hidden in ["/w/.git/a.py", "/w/.github/../.claude/a.py", "/w/../.github/a.py"] {
+        assert_eq!(rel_inside(p, hidden, None), "", "{hidden}");
     }
 }
 
@@ -144,20 +166,24 @@ fn what_is_asked_outright_is_well_formed() {
         let skill = jget(rule, &["skill"]).as_str().unwrap().trim_start_matches('/');
         assert!(skill.is_empty() || known.get(skill) == Some(&false), "{skill}: Claude opens it itself");
     }
-    for (rule, any, asks) in [
-        (jget(rules(), &["keywords", "design-chain"]), "any", "viết dd"),
-        (jget(rules(), &["keywords", "figure"]), "diagram", "vẽ sơ đồ"),
+    for (rule, any, sure, asks) in [
+        (jget(rules(), &["keywords", "design-chain"]), "any", "sure", "viết dd"),
+        (jget(rules(), &["keywords", "figure"]), "diagram", "diagram-sure", "vẽ sơ đồ"),
+        (jget(rules(), &["keywords", "figure"]), "chart", "chart-sure", "vẽ biểu đồ"),
     ] {
-        assert!(asks_outright(asks, rule, any));
+        assert!(asks_outright(asks, rule, any, sure));
     }
     let mut patterns = 0;
-    let names = |key: &str| strs(jget(jget(rules(), &["keywords", key]), &["sure"]));
+    let names = |key: &str, sure: &str| strs(jget(jget(rules(), &["keywords", key]), &[sure]));
     let of_rules = jget(all, &["rules"]).as_array().unwrap().iter().flat_map(|r| strs(jget(r, &["sure"])));
-    for p in of_rules.chain(names("figure")).chain(names("design-chain")) {
+    for p in of_rules
+        .chain(names("figure", "chart-sure"))
+        .chain(names("figure", "diagram-sure"))
+        .chain(names("design-chain", "sure")) {
         assert!(sure_pattern(p).is_some(), "{p}");
         patterns += 1;
     }
-    assert!(patterns >= 10);
+    assert!(patterns >= 17, "{patterns}");
 }
 
 const CODE: &str = r#"{"enabledPlugins": {"q-lang@qkit": true, "q-stack@qkit": true, "q-code@qkit": true}}"#;
@@ -292,6 +318,32 @@ fn the_skill_that_a_request_names() {
         ("メールアドレス欄を作成して", ""),
         ("メール送信APIを書いてください", ""),
         ("このdiffを要約して", ""),
+        ("Write an email regex", ""),
+        ("Write a mail merge script", ""),
+        ("Write email parsing logic", ""),
+        ("Write the report export function", ""),
+        ("Write a report generator", ""),
+        ("Viết thư viện gửi mail", ""),
+        ("Viết mail template bằng React", ""),
+        ("Không cần viết mail, chỉ cần sửa code", ""),
+        ("Không cần viết báo cáo, chỉ sửa bug", ""),
+        ("Cần sửa hàm viết mail trong notify", ""),
+        ("英語に翻訳してくれる関数を書いて", ""),
+        ("この関数をRustに翻訳して", ""),
+        ("チャットを作って", ""),
+        ("Don't write any release notes, just tag the commit", ""),
+        ("翻訳ファイルのキーをソートするスクリプトを書いて", ""),
+        ("mock the translation API in the integration tests", ""),
+        ("この議事録、送る前に誤りがないかチェックだけお願いします", ""),
+        ("報告書を作成してくれる機能を実装して", ""),
+        // code words beside a document
+        ("Summarize the meeting with the client", "/q-write:digest"),
+        ("Tóm tắt cuộc họp với client", "/q-write:digest"),
+        ("Tóm tắt kết quả test tuần này", "/q-write:digest"),
+        ("Rút gọn đoạn mô tả màn hình này", "/q-write:edit"),
+        ("このアプリの紹介文を校正して", "/q-write:edit"),
+        ("アドレス変更のお知らせを校正してください", "/q-write:edit"),
+        ("この文書を英語に翻訳してくれませんか", "/q-write:translate"),
     ] {
         assert_eq!(match_writing(prompt, &Style::default(), &present), skill, "{prompt}");
     }
@@ -321,6 +373,9 @@ fn the_design_chain_opens_for_writing_a_design() {
         ("Tạo checklist review DD", false),
         ("Write tests from the design document", false),
         ("詳細設計書を確認してください", false),
+        ("Viết tóm tắt tài liệu thiết kế", false),
+        ("Viết slide giới thiệu thiết kế chi tiết", false),
+        ("Viết bản dịch tiếng Nhật cho tài liệu thiết kế", false),
     ] {
         assert_eq!(asks_for_design(prompt), opens, "{prompt}");
     }

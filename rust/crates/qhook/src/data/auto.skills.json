@@ -19,6 +19,23 @@
           "text": "CMakeLists.txt",
           "pattern": "\\A(?!(?![\\s\\S]*(?:CXX|cxx_std_))[\\s\\S]*?\\bproject\\s*\\(\\s*[^\\s)]+\\s+(?:[^)]*LANGUAGES\\s+)?C\\s*\\))"
         }
+      ],
+      "rules": [
+        "CPP-CONC-01: Data written by one thread and used by another is guarded by one mutex or is `std::atomic`; a plain flag is a data race.",
+        "CPP-CONC-04: `condition_variable::wait` takes a predicate, and the state the predicate reads changes only under the same mutex.",
+        "CPP-CONC-05: Every `std::thread` is joined on all paths before its destructor runs; from C++20 use `std::jthread`.",
+        "CPP-CONC-06: No callback, virtual call or other unknown code runs while a lock is held: copy what is needed, unlock, then call.",
+        "CPP-CONC-09: A check and the action that depends on it run under one lock or as one atomic operation, not as two separately locked calls.",
+        "CPP-CONC-11: An exception does not leave a thread function: catch it there and hand it to the owner (`std::exception_ptr`, a future), or the program ends.",
+        "CPP-CORE-02: Signed arithmetic on values from outside cannot overflow: check the range, or widen the operands before the operation.",
+        "CPP-CORE-03: An unsigned counter or size never goes below zero: test before subtracting, and count down with `i-- > 0`.",
+        "CPP-CORE-06: An index, offset or length that comes from outside the function is checked against the size before the access.",
+        "CPP-CORE-10: A `std::string_view` is not passed as a C string: `data()` need not end with a null character; make a `std::string` first.",
+        "CPP-LIFE-05: No reference, pointer, `string_view` or `span` to a local or a temporary is returned or stored beyond its lifetime.",
+        "CPP-LIFE-06: No iterator, pointer or reference into a container is used after a call that can reallocate or erase its elements.",
+        "CPP-LIFE-07: A lambda that can run after its scope ends (thread, callback, stored function) captures by value or by move, not by reference.",
+        "CPP-LIFE-10: A coroutine takes its arguments by value and a coroutine lambda captures nothing: both can outlive what they refer to.",
+        "CPP-LIFE-11: A constructor or destructor calls no virtual function of its own class: the override of the derived class does not run."
       ]
     },
     {
@@ -26,6 +43,21 @@
       "name": "Go",
       "files": [
         ".go"
+      ],
+      "rules": [
+        "GO-CORE-05: A function with an `error` result returns the literal `nil` on success, never a nil pointer of a concrete error type.",
+        "GO-CORE-06: The error of `Close` is checked on a file or writer that was written to; a bare `defer f.Close()` is for read-only handles.",
+        "GO-CORE-09: A slice or map taken from a caller, or handed out to one, is copied before it is stored or changed, unless sharing is the documented intent.",
+        "GO-CORE-11: An HTTP client sets `Timeout` and a server sets `ReadHeaderTimeout`: with the zero values a slow peer can hold a connection for ever.",
+        "GO-CORE-13: `rows.Close` is deferred after the error check of the query, and `rows.Err` is checked after the loop over the rows.",
+        "GO-CORE-14: A file name from outside is opened through `os.Root` (Go 1.24) or checked with `filepath.IsLocal` first; joining paths alone is no protection.",
+        "GO-CONC-03: A goroutine that blocks on a send, a receive or a long loop also watches `ctx.Done()`, so it ends when the caller gives up.",
+        "GO-CONC-05: Data shared by goroutines, maps included, is read and written under one mutex, through a channel or with `sync/atomic`.",
+        "GO-CONC-06: Only the sending side closes a channel, and once; with several senders, one owner closes it after all of them have finished.",
+        "GO-CONC-08: Where the `go` line of `go.mod` is below 1.22, a closure started in a loop takes the loop variable as an argument or a fresh copy.",
+        "GO-CONC-09: A goroutine that can fail hands its error to its owner; the error is not dropped or only logged.",
+        "GO-CONC-11: The number of goroutines started for a batch has a limit (worker pool or semaphore); it does not grow with the input size.",
+        "GO-PROJ-01: An exported name keeps its signature and an exported interface gains no method, unless the user agreed to a breaking change."
       ]
     },
     {
@@ -33,6 +65,22 @@
       "name": "C#",
       "files": [
         ".cs"
+      ],
+      "rules": [
+        "CS-ASYNC-02: An `async` lambda or method gives its caller a task to await: `async void` is for event handlers; `Parallel.ForEach` and `StartNew` without `Unwrap()` lose it.",
+        "CS-ASYNC-03: A method that takes a `CancellationToken` passes it to every call that accepts one, except to cleanup that must finish.",
+        "CS-ASYNC-04: A broad `catch` rethrows a stop by the caller, tested with `ct.IsCancellationRequested`; an `HttpClient` time-out throws the same exception type.",
+        "CS-ASYNC-06: State shared by parallel tasks changes in one atomic step (`Interlocked`, `AddOrUpdate`, one `lock` around read and write), not by a read and a later write.",
+        "CS-CORE-01: Work that needs a `using` object ends inside that scope: `await` the task, and read a lazy sequence with `ToList()`, before the method returns.",
+        "CS-CORE-02: Calls share one `HttpClient` with `PooledConnectionLifetime` set, or take it from the project's factory; a new client per call uses up ports.",
+        "CS-CORE-03: Numbers and dates that a machine reads or writes use `CultureInfo.InvariantCulture`, in `$\"...\"` text too, where no analyzer reports it.",
+        "CS-CORE-04: Codes, keys and paths are compared by ordinal: `==`, `StringComparison.Ordinal` or `OrdinalIgnoreCase`; `StartsWith(text)` and `ToUpper()` follow the culture.",
+        "CS-CORE-06: Money is `decimal`, and rounding it names the `MidpointRounding` that the business rule asks for; the default turns 2.5 into 2.",
+        "CS-CORE-08: A business day is read from the instant converted to a named time zone; `UtcNow.Date` and `DateTime.Today` give the day of UTC or of the server.",
+        "CS-CORE-09: Points in time are `DateTimeOffset`, or all UTC: comparing or subtracting two `DateTime` values ignores their `Kind`, and parsing a `Z` text gives local time.",
+        "CS-CORE-12: A number or text from outside is used as an enum only after `Enum.IsDefined` (flags: a mask); a cast and `Enum.TryParse` accept unknown numbers and `A,B` lists.",
+        "CS-SEC-03: Outside data is read into types that the code lists; the data does not name a type (`TypeNameHandling`, `BinaryFormatter`, `Type.GetType` on input).",
+        "CS-SEC-05: Redirected output and error are both being read before the parent waits for exit; a full pipe stops the child, and then the parent waits for ever."
       ]
     },
     {
@@ -93,6 +141,24 @@
       "name": "Java",
       "files": [
         ".java"
+      ],
+      "rules": [
+        "JAVA-CONC-01: The `Future` of `submit` is kept and its `get` is called; a task that nobody waits for goes through `execute` or logs its own failure.",
+        "JAVA-CONC-02: A task given to `scheduleAtFixedRate` or `scheduleWithFixedDelay` catches and logs its own exceptions; the first one that escapes ends the schedule.",
+        "JAVA-CONC-04: A formatter shared by threads is a `DateTimeFormatter`; a `SimpleDateFormat` or other `DateFormat` stays inside one method or thread.",
+        "JAVA-CONC-05: A `ThreadPoolExecutor` meant to grow has a bounded queue; it passes `corePoolSize` only when the queue is full.",
+        "JAVA-CONC-06: A `ThreadLocal` set in a pooled thread is removed in `finally`; otherwise the next task on that thread sees the old value.",
+        "JAVA-CORE-02: Two `BigDecimal` amounts are equal when `compareTo` returns 0; `equals` and a `HashSet` treat 1.0 and 1.00 as different.",
+        "JAVA-CORE-03: `BigDecimal.divide` gets a scale and a `RoundingMode`, or a `MathContext`, unless the quotient is always exact; without them 100 / 3 throws.",
+        "JAVA-CORE-05: A calendar date is formatted with `yyyy` or `uuuu`; `YYYY` is the year of the week and stands only next to a week number.",
+        "JAVA-CORE-06: A pattern that checks a typed date uses `uuuu` with `ResolverStyle.STRICT`; by default 31 February is read as the last day of February.",
+        "JAVA-CORE-07: The current date or local time is taken with an explicit `ZoneId` or `Clock`, not with the zone of the server.",
+        "JAVA-CORE-08: Each date of a monthly series is `first.plusMonths(i)` from the first date; repeated `plusMonths(1)` turns the 31st into the 28th for good.",
+        "JAVA-CORE-09: A number of days comes from `ChronoUnit.DAYS.between`; `Period.getDays` is only the part left after full months.",
+        "JAVA-CORE-10: A limit in characters counts and cuts the NFC text by code point, a limit in bytes measures the encoded text; `length()` counts UTF-16 units.",
+        "JAVA-CORE-12: A number formatted for a file, a query or another program uses `Locale.ROOT`; a Vietnamese locale writes 1.5 as 1,5.",
+        "JAVA-CORE-13: A line with a fixed number of columns is split with limit -1, as in `split(\",\", -1)`; without it empty columns at the end are lost.",
+        "JAVA-SEC-03: An XML parser for outside data refuses DTDs (`disallow-doctype-decl`, or `SUPPORT_DTD` false for StAX); the default factories load external entities."
       ]
     },
     {
@@ -119,6 +185,25 @@
       "name": "Kotlin",
       "files": [
         ".kt"
+      ],
+      "rules": [
+        "KT-CORE-02: `BigDecimal` is divided with `divide(x, scale, RoundingMode)`, as `/` keeps the scale of the left value, and compared with `compareTo`, as `==` checks scale.",
+        "KT-CORE-04: `associateBy`, `associate` and `toMap` keep only the last entry of a key; where keys can repeat, use `groupBy` or check the size.",
+        "KT-CORE-05: A choice on null with work on both sides is an `if (x != null)` with `else`; in `x?.let { } ?: run { }` a null from the first block also runs the second.",
+        "KT-CORE-07: A stream is read inside `use` or `useLines`, and the block returns finished data (`toList()`), not a `Sequence` that reads after the close.",
+        "KT-CORE-08: A file from an older system is decoded with its named charset and a strict decoder; `readText` assumes UTF-8 and replaces bad bytes without an error.",
+        "KT-CORE-09: Machine-read text (CSV, JSON, a log line) is built with `format(Locale.ROOT, ...)`; under a Vietnamese default locale `%.2f` writes `1234,50`.",
+        "KT-CORE-10: A date is formatted with `yyyy` or `uuuu`, as `YYYY` is the year of the week; a pattern that checks typed dates uses `uuuu` with `ResolverStyle.STRICT`.",
+        "KT-CORE-11: Today and the local time are taken with a named `ZoneId` or a `Clock` that is passed in, as in `LocalDate.now(zone)`, not with the zone of the server.",
+        "KT-CORE-12: Each date of a monthly series is `first.plusMonths(i)` from the first date; a chain of `plusMonths(1)` turns the 31st into the 28th for good.",
+        "KT-CORE-14: A path from input is resolved, normalized and tested with `Path.startsWith(base)`, never as a text prefix; names in an archive too.",
+        "KT-CORO-01: A `catch` of `Exception` or a `runCatching` around a suspend call runs `currentCoroutineContext().ensureActive()` first, so a cancel of this coroutine goes up.",
+        "KT-CORO-02: A timeout is handled where it is set, with `withTimeoutOrNull` or a caught `TimeoutCancellationException`; if it leaves the coroutine, it is lost as a cancel.",
+        "KT-CORO-04: A long-lived scope is created with `SupervisorJob()`; with a plain job, one failed child cancels the scope, and every later `launch` does nothing.",
+        "KT-CORO-07: Coroutines on several threads change a shared variable or collection only under a `Mutex` or an atomic; where possible they return parts joined by `awaitAll`.",
+        "KT-CORO-09: A `MutableStateFlow` changes with `update { }` to a new immutable value; a read then a write loses updates, and a list changed in place sends nothing.",
+        "KT-CORO-10: Clean-up in `finally` that suspends runs in `withContext(NonCancellable)` (`nonCancellable { }` from coroutines 1.12); else a cancel skips it.",
+        "KT-CORO-11: `collect` on a `StateFlow` or `SharedFlow` never returns: it is the last statement of its own `launch`, and each such flow gets a separate one."
       ]
     },
     {
@@ -126,6 +211,20 @@
       "name": "PHP",
       "files": [
         ".php"
+      ],
+      "rules": [
+        "PHP-CORE-02: A result that can be `false` or `null` on failure (`strtotime`, `strpos`, `preg_replace`) is tested with `=== false` or `=== null` before use.",
+        "PHP-CORE-03: After `foreach ($rows as &$row)`, call `unset($row)`; until then, each new write to `$row` also changes the last element.",
+        "PHP-CORE-04: Join two maps that have integer keys with `array_replace` (the second map wins) or `+` (the first map wins); `array_merge` gives integer keys new numbers.",
+        "PHP-CORE-05: When a list is required, wrap `array_filter` and `array_unique` in `array_values`; gaps in the keys turn a JSON array into an object.",
+        "PHP-CORE-06: Add months from the first day of the month, then limit the day to the length of the new month; `+1 month` on 31 January gives a day in March.",
+        "PHP-CORE-07: Parse a date with `!` in the format and refuse it when `getLastErrors()` reports a warning; else it takes the current time, and 31 Feb becomes March.",
+        "PHP-CORE-08: A business day uses an explicit `DateTimeZone`; with UTC as the default, it is still yesterday in Tokyo until 09:00 and in Hanoi until 07:00.",
+        "PHP-CORE-10: Count and cut text for people with `grapheme_strlen` and `grapheme_substr`, or with `mb_` functions after NFC; `strlen` and `substr` work on bytes.",
+        "PHP-CORE-12: Read and write CSV with an empty `escape` argument; the default backslash joins two fields when a quoted field ends with a backslash.",
+        "PHP-CORE-13: Pass `JSON_THROW_ON_ERROR` to `json_decode` and `json_encode`, or check `json_last_error()`; bad input gives `null` or `false` without a warning.",
+        "PHP-CORE-14: Rollback code catches `\\Throwable`; `\\Exception` misses a `TypeError`, and in a namespace `Exception` without an import catches nothing.",
+        "PHP-SEC-07: Start a process with an argument array in `proc_open`, so no shell reads it; put `--` before an outside value if the program supports it."
       ]
     },
     {
@@ -133,6 +232,22 @@
       "name": "Python",
       "files": [
         ".py"
+      ],
+      "rules": [
+        "PY-ASYNC-01: A coroutine does not block the event loop: it uses the async form of a call, or `await asyncio.to_thread(f)` for one that blocks.",
+        "PY-ASYNC-02: A task from `asyncio.create_task` is kept in a variable or a set until it ends, and is awaited, so it cannot vanish or hide its error.",
+        "PY-ASYNC-03: Calls that must succeed together run in an `asyncio.TaskGroup`; after an error in a plain `gather` the other calls keep running.",
+        "PY-ASYNC-05: A handler for `CancelledError` cleans up and raises it again; only the code that cancelled a task may drop the error of that task.",
+        "PY-CORE-01: A `zip` over inputs that must have the same length has `strict=True`; a plain `zip` drops the extra items without an error.",
+        "PY-CORE-08: A text limit states its unit and tests the text as it is stored: `len` of the NFC form if that form is stored, `len(s.encode(encoding))` for bytes.",
+        "PY-CORE-09: The current time is `datetime.now(tz)` with a stated zone, and the business date is its `.date()`; `utcnow()` and `date.today()` have no zone.",
+        "PY-CORE-10: A step of months or years clamps the day to the last day of the target month and counts from the first date, not from the last result.",
+        "PY-CORE-11: Money is an `int` count of the smallest unit or a `Decimal` built from text, rounded by `quantize` with a named mode; `round()` rounds a half to the even digit.",
+        "PY-CORE-13: A function made in a loop binds the loop variable at that moment (`lambda x=x: ...` or `functools.partial`); else all of them see the last value.",
+        "PY-SEC-02: A path built from outside input is resolved and checked with `is_relative_to` against the resolved base folder before it is used.",
+        "PY-SEC-04: A command is a list of arguments without `shell=True`, and an outside value follows `--` or is checked, so it cannot act as an option.",
+        "PY-SEC-06: A tar archive from outside is unpacked with `filter=\"data\"`, which refuses members and links that leave the target folder.",
+        "PY-TYPE-02: Data from `json.loads`, a file or a service is checked at run time before it gets a type; `cast` and annotations check nothing."
       ]
     },
     {
@@ -141,8 +256,26 @@
       "files": [
         ".sql"
       ],
-      "dirs": [
-        "migrations"
+      "folders": [
+        {
+          "dirs": [
+            "migrations"
+          ]
+        }
+      ],
+      "rules": [
+        "SQL-DDL-01: PostgreSQL: an index on a table in use is built with `CREATE INDEX CONCURRENTLY`, outside a transaction; an `INVALID` leftover is dropped.",
+        "SQL-DDL-03: PostgreSQL: a foreign key or `CHECK` on a large table is added `NOT VALID`, then checked by `VALIDATE CONSTRAINT` in a later transaction.",
+        "SQL-DDL-05: A column in `UNIQUE` or `CHECK` is `NOT NULL`, or the NULL case is handled: `NULL` passes `CHECK` and, in most engines, repeats in `UNIQUE`.",
+        "SQL-DDL-08: PostgreSQL: a `SECURITY DEFINER` function sets `search_path`: trusted schemas with `pg_temp` last, or empty with every name qualified.",
+        "SQL-QUERY-02: A test that can meet `NULL` is null-safe: `NOT EXISTS` for `NOT IN (subquery)`, `IS NULL` for `= NULL`, `IS DISTINCT FROM` (MySQL: `NOT a <=> b`) for `<>`.",
+        "SQL-QUERY-03: A filter on a timestamp column compares the bare column with a half-open range (`>= start AND < next`), not `BETWEEN` and not a cast of the column.",
+        "SQL-QUERY-04: PostgreSQL: the day or month of a `timestamptz` is taken after `AT TIME ZONE` with the business zone; `::date` alone uses the zone of the session.",
+        "SQL-QUERY-06: Rows are grouped to one per key before a join that feeds `SUM` or `UPDATE ... FROM`; else sums count twice and the update applies only one row.",
+        "SQL-QUERY-08: Every column in a subquery has its table alias; a bare name missing from the inner table silently means the outer one, and a `DELETE` then hits all rows.",
+        "SQL-TXN-01: A new value that depends on the old one is computed in one `UPDATE` with its condition in `WHERE`, or after `SELECT ... FOR UPDATE`; the row count is checked.",
+        "SQL-TXN-02: A rule across rows is held by a constraint (`UNIQUE`, `EXCLUDE`), a lock on one parent row, or `SERIALIZABLE` with a retry; a `SELECT` check alone is too weak.",
+        "SQL-TXN-06: SQLite, MariaDB, MySQL: an upsert is `ON CONFLICT DO UPDATE` or `ON DUPLICATE KEY UPDATE`; `REPLACE` first deletes the row and its cascade children."
       ]
     },
     {
@@ -150,6 +283,18 @@
       "name": "Swift",
       "files": [
         ".swift"
+      ],
+      "rules": [
+        "SWIFT-CONC-01: An error thrown in a `Task { }` that nobody awaits is lost, also with `_ =` in front: catch it inside the closure, or keep the handle and read `value`.",
+        "SWIFT-CONC-02: An actor changes its state before an `await`, or checks it again after it, because other calls can run on the actor while it waits.",
+        "SWIFT-CONC-03: Every path of a callback resumes its continuation exactly once, also when both the result and the error are nil.",
+        "SWIFT-CONC-04: A loop that polls lets the error of `Task.sleep` end it, or checks `Task.isCancelled`; with `try?` a cancelled loop spins without a pause.",
+        "SWIFT-CONC-07: A throwing task group reads every child result with `for try await` or `waitForAll()`, or is a discarding group; an unread child error is dropped.",
+        "SWIFT-CORE-02: A slice of an `Array` or of `Data` keeps the indices of its base: index from `startIndex`, not from 0, or copy it into a new value first.",
+        "SWIFT-CORE-04: Outside text is cut into lines with `split(whereSeparator: \\.isNewline)`: `\\r\\n` is one `Character`, so a split at `\"\\n\"` does not find it.",
+        "SWIFT-CORE-06: A fixed-format `DateFormatter` sets the `en_US_POSIX` locale and a time zone, and writes the year as `yyyy`; `YYYY` is the week-based year.",
+        "SWIFT-CORE-07: `Calendar` with a stated time zone adds days and months, not 86400 seconds; month N is counted from the first date, not from month N-1.",
+        "SWIFT-CORE-08: A `Decimal` amount never comes from a float literal, which goes through `Double`; check all of a text first, as `Decimal(string:)` accepts a prefix."
       ]
     },
     {
@@ -167,6 +312,13 @@
       "name": "Zig",
       "files": [
         ".zig"
+      ],
+      "rules": [
+        "ZIG-CORE-02: A text cut to a byte limit ends at the start of a UTF-8 character, because `len` and a slice index count bytes, not characters.",
+        "ZIG-CORE-03: The zone offset is added before a Unix time is split into days, because `std.time.epoch` knows only UTC.",
+        "ZIG-CORE-11: A task that gets `error.Canceled` stops and returns it, or calls `io.recancel()`; the request comes once, so a loop with `catch {}` never ends.",
+        "ZIG-MEM-01: A returned slice is owned by the caller (`toOwnedSlice`) or lies in a buffer of the caller, never in a local array or a list that `defer` frees.",
+        "ZIG-MEM-02: An `Allocator` made from an arena is taken from the arena at its final address, by a method on `*Self`, not from a local that is then returned."
       ]
     },
     {
@@ -314,7 +466,10 @@
     },
     {
       "skill": "q-stack:data",
-      "name": "a data pipeline",
+      "name": "data or ML code",
+      "files": [
+        ".ipynb"
+      ],
       "project": [
         {
           "for": [
@@ -325,6 +480,52 @@
           ],
           "root": [
             "dbt_project.yml"
+          ]
+        },
+        {
+          "for": [
+            ".py"
+          ],
+          "root": [
+            "airflow.cfg"
+          ]
+        },
+        {
+          "for": [
+            ".py"
+          ],
+          "text": "pyproject.toml",
+          "pattern": "(^\\s*|[\"'])(pyspark|apache-airflow|scikit-learn|transformers)(?![\\w-])"
+        },
+        {
+          "for": [
+            ".py"
+          ],
+          "text": "requirements*.txt",
+          "pattern": "^\\s*(pyspark|apache-airflow|scikit-learn|transformers)(?![\\w-])"
+        },
+        {
+          "for": [
+            ".py"
+          ],
+          "text": "pyproject.toml",
+          "pattern": "\\A(?![\\s\\S]*(^[ \\t]*|[\"'])(django|fastapi|flask)(?![\\w-]))[\\s\\S]*?(^[ \\t]*|[\"'])pandas(?![\\w.-])"
+        },
+        {
+          "for": [
+            ".py"
+          ],
+          "text": "requirements*.txt",
+          "pattern": "\\A(?![\\s\\S]*^[ \\t]*(django|fastapi|flask)(?![\\w-]))[\\s\\S]*?^[ \\t]*pandas(?![\\w.-])"
+        }
+      ],
+      "folders": [
+        {
+          "for": [
+            ".py"
+          ],
+          "dirs": [
+            "dags"
           ]
         }
       ]
@@ -391,7 +592,8 @@
         ".tfvars",
         "Dockerfile",
         "Dockerfile.*",
-        "Chart.yaml"
+        "Chart.yaml",
+        "kustomization.yaml"
       ],
       "project": [
         {
@@ -419,6 +621,19 @@
           ],
           "root": [
             "Dockerfile"
+          ]
+        }
+      ],
+      "folders": [
+        {
+          "for": [
+            ".yml",
+            ".yaml"
+          ],
+          "dirs": [
+            ".github",
+            "k8s",
+            "kubernetes"
           ]
         }
       ]
@@ -450,6 +665,22 @@
           "packages": [
             "react-native",
             "expo"
+          ]
+        },
+        {
+          "for": [
+            ".kt"
+          ],
+          "text": "build.gradle*",
+          "pattern": "(com\\.android\\.(application|library|tools\\.build)|plugins\\.android)"
+        },
+        {
+          "for": [
+            ".swift"
+          ],
+          "root": [
+            "*.xcodeproj",
+            "Podfile"
           ]
         }
       ]

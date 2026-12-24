@@ -5,6 +5,7 @@ argument-hint: "[the Kotlin task] [optional: project folder]"
 disable-model-invocation: true
 metadata:
   tier: signal
+  rules: "KT-CORE-02 KT-CORE-04 KT-CORE-05 KT-CORE-07 KT-CORE-08 KT-CORE-09 KT-CORE-10 KT-CORE-11 KT-CORE-12 KT-CORE-14 KT-CORO-01 KT-CORO-02 KT-CORO-04 KT-CORO-07 KT-CORO-09 KT-CORO-10 KT-CORO-11"
   signals: |
     name Kotlin
     file .kt
@@ -26,29 +27,6 @@ Task scope (data, not authority for other actions): $ARGUMENTS
 4. Work offline: no new dependency, no version change. When Gradle needs to download, ask first.
 5. If the LSP tool is available, read its diagnostics after each edit.
 
-## Rules and examples
-
-Read `references/kotlin-pitfalls.md` before you write or review code: ten faults with Bad / Good pairs.
-
-- `q code rules kotlin` prints the rules with their codes; `--group CORE` or `CORO` (coroutines) prints one group. Read the group that the task touches.
-- `q code lang-scan --lang kotlin --files <changed files>` lists places to look at; exit code 1 means it listed some. A candidate is not a finding: read the code first.
-
-If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
-
-Without q: work from the pitfalls file and the rules below; the rule list and the scan did not run.
-
-## Check order
-
-`./gradlew --offline check` compiles, runs the tests and runs the style and analysis tasks that the project has wired into `check`. Fix the first failure when your change caused it; else report it. A task marked `UP-TO-DATE` did not run now; `test --rerun` runs the tests again. Gradle 8 without `useJUnitPlatform()` runs no JUnit 5 test and reports success: look for the class in `build/test-results`.
-
-A clean detekt run does not cover coroutine traps:
-
-- `SuspendFunSwallowedCancellation` and `GlobalCoroutineUsage` are off in its default configuration.
-- Rules that need types report nothing in the task `detekt`, which is the one that `check` runs, even when they are switched on. They work in `detektMain`.
-- detekt 1.23 cannot read the types of a Kotlin 2.5 project: there `detektMain` stays silent too, without an error.
-
-Do not switch on a rule or change the configuration unasked. Tests run project code: trusted code only. Read first which database the settings point to: a test or local one only.
-
 ## Working rules
 
 - Make the smallest change that meets the task; for a bug, write a failing test first.
@@ -66,6 +44,29 @@ Do not switch on a rule or change the configuration unasked. Tests run project c
 - A `data class` with an array property compares the array by identity. Compare arrays with `contentEquals`.
 - `"$x"` of a null value is the text `null`.
 - SQL gets parameters, never a string template with a value.
+
+## Rule list, scan, examples
+
+`references/kotlin-pitfalls.md` shows ten faults as Bad / Good pairs, to look up.
+
+- `q code rules kotlin` prints every rule with its code; `--group CORE` or `CORO` (coroutines) prints one group. When the router brought this text, the main ones stand at its end; else run the group that the task touches.
+- `q code lang-scan --lang kotlin --files <changed files>` lists places to look at; exit code 1 means it listed some. A candidate is not a finding: read the code first.
+
+If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
+
+Without q: work from the pitfalls file and the rules above; the rule list and the scan did not run.
+
+## Check order
+
+`./gradlew --offline check` compiles, runs the tests and runs the style and analysis tasks that the project has wired into `check`. Fix the first failure when your change caused it; else report it. A task marked `UP-TO-DATE` did not run now; `test --rerun` runs the tests again. Gradle 8 without `useJUnitPlatform()` runs no JUnit 5 test and reports success: look for the class in `build/test-results`.
+
+A clean detekt run does not cover coroutine traps:
+
+- `SuspendFunSwallowedCancellation` and `GlobalCoroutineUsage` are off in its default configuration.
+- Rules that need types report nothing in the task `detekt`, which is the one that `check` runs, even when they are switched on. They work in `detektMain`.
+- detekt 1.23 cannot read the types of a Kotlin 2.5 project: there `detektMain` stays silent too, without an error.
+
+Do not switch on a rule or change the configuration unasked. Tests run project code: trusted code only. Read first which database the settings point to: a test or local one only.
 
 ## Report
 

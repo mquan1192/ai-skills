@@ -162,10 +162,15 @@ fn fitting(rows: &[&'static Value], project: &Path, files: &[String], prompt: &s
         let scoped = |r: &&Value| files.iter().any(|f| r.get("for").is_none_or(|w| listed(w, &base(f))));
         !files.is_empty() && rules.iter().filter(scoped).any(|r| root.file(r).is_some())
     };
-    let in_folder = |rel: &str, dirs: &[&str]| {
-        rel.rsplit_once('/').is_some_and(|(folder, _)| folder.split('/').any(|p| dirs.contains(&p)))
+    let in_folder = |rel: &str, rule: &Value| {
+        let dirs = strs(jget(rule, &["dirs"]));
+        rule.get("for").is_none_or(|w| listed(w, &base(rel)))
+            && rel.rsplit_once('/').is_some_and(|(folder, _)| folder.split('/').any(|p| dirs.contains(&p)))
     };
-    let by_folder = |row: &Value| files.iter().any(|f| in_folder(f, &strs(jget(row, &["dirs"]))));
+    let by_folder = |row: &Value| {
+        let rules = jget(row, &["folders"]).as_array().map_or(&[][..], Vec::as_slice);
+        rules.iter().any(|r| files.iter().any(|f| in_folder(f, r)))
+    };
     let by_name = |row: &Value| {
         let names = strs(jget(row, &["files"]));
         files.iter().any(|f| names.iter().any(|w| name_fits(&base(f), w)))
@@ -192,7 +197,7 @@ const PRODUCTS: [&str; 27] = [
     "socket", "alpine", "moment", "solid", "svelte", "tensorflow", "p5", "pdf", "handlebars", "mustache", "knockout", "electron",
     "asp",
 ];
-const DOMAINS: [&str; 12] = [".com", ".org", ".net", ".io", ".dev", ".jp", ".vn", ".co", ".edu", ".gov", ".app", ".local"];
+const DOMAINS: [&str; 8] = [".com", ".org", ".net", ".io", ".jp", ".vn", ".edu", ".gov"];
 const MAX_NAMES: usize = 40;
 /// Characters before a name in a command that can say that it is only run.
 const MAX_RUN: isize = 120;
@@ -205,14 +210,14 @@ fn names_in(s: &str) -> Vec<(usize, &str)> {
     for end in pattern.find_iter(s) {
         let last = spans.last().map_or(0, |l| l.1);
         let Some(head) = s.get(last..end.start()) else { continue };
-        let run = head.trim_end_matches(|c| is_word(c) || ".:/\\~@-".contains(c)).len();
+        let run = head.trim_end_matches(|c| ".:/\\~@-".contains(c) || is_word(c)).len();
         let name = head.get(run..).unwrap_or("");
         // `a.test.ts` is one name, `a.pyとb.py` are two
         let joined = run == 0 && last > 0 && !name.starts_with(cjk);
         // no space stands between a Japanese word and the name after it
         let skip = name.char_indices().rfind(|(_, c)| cjk(*c)).map(|(i, c)| i + c.len_utf8()).filter(|i| {
             let rest = name.get(*i..).unwrap_or("");
-            if rest.is_empty() { !end.as_str().starts_with('.') } else { !rest.starts_with(['/', '\\', '.']) }
+            if rest.is_empty() { !end.as_str().starts_with('.') } else { !rest.starts_with(['/', '\\', '.', '_', '-']) }
         });
         let start = last + run + skip.unwrap_or(0);
         let before = s.get(..end.start()).and_then(|h| h.chars().next_back());
@@ -338,7 +343,7 @@ fn full_text(s: &Skill, folder: &Path, lang: &str) -> Option<String> {
     out.push_str(&body(&folder.join("SKILL.md"))?);
     let rules = strs(jget(s.row, &["rules"]));
     if !rules.is_empty() {
-        out.push_str(&format!("\n\nRules from its reference files:\n- {}", rules.join("\n- ")));
+        out.push_str(&format!("\n\nRules of this skill for the code you write or change:\n- {}", rules.join("\n- ")));
     }
     Some(out).filter(|t| text::len(t) <= MAX_TEXT)
 }
@@ -644,6 +649,35 @@ mod tests {
     }
 
     #[test]
+    fn data_infrastructure_and_mobile_files() {
+        for (file, body, rel, skills) in [
+            ("requirements.txt", "pandas==3.0\n", "load.py", &["q-stack:data", "q-lang:python"][..]),
+            ("requirements.txt", "apache-airflow[postgres]>=3\n", "jobs/a.py", &["q-stack:data", "q-lang:python"]),
+            ("pyproject.toml", "dependencies = [\"scikit-learn>=1.8\"]\n", "a.py", &["q-stack:data", "q-lang:python"]),
+            ("requirements.txt", "flask\npandas\n", "app.py", &["q-stack:backend", "q-lang:python"]),
+            ("requirements.txt", "pandas\nflask\n", "app.py", &["q-stack:backend", "q-lang:python"]),
+            ("requirements.txt", "flask\npyspark\n", "app.py", &["q-stack:backend", "q-stack:data", "q-lang:python"]),
+            ("pyproject.toml", "[[tool.mypy.overrides]]\nmodule = \"pandas.*\"\n", "a.py", &["q-lang:python"]),
+            ("requirements.txt", "pandas-stubs\n", "a.py", &["q-lang:python"]),
+            ("README.md", "", "dags/daily.py", &["q-stack:data", "q-lang:python"]),
+            ("README.md", "", "eda.ipynb", &["q-stack:data"]),
+            ("README.md", "", ".github/workflows/ci.yml", &["q-stack:infra"]),
+            ("README.md", "", "deploy/k8s/web.yaml", &["q-stack:infra"]),
+            ("README.md", "", ".github/PULL_REQUEST_TEMPLATE.md", &[]),
+            ("README.md", "", "pkg/k8s/client.go", &["q-code:go"]),
+            ("README.md", "", "dags/README.md", &[]),
+            ("README.md", "", "src/workflows/run.yml", &[]),
+            ("build.gradle.kts", "alias(libs.plugins.android.application) apply false", "app/A.kt", &["q-stack:mobile", "q-lang:kotlin"]),
+            ("build.gradle", "id 'com.android.library'", "lib/A.kt", &["q-stack:mobile", "q-lang:kotlin"]),
+            ("build.gradle", "classpath 'com.android.tools.build:gradle:8.1.0'", "A.kt", &["q-stack:mobile", "q-lang:kotlin"]),
+            ("build.gradle.kts", "kotlin(\"jvm\")", "A.kt", &["q-lang:kotlin"]),
+            ("Podfile", "", "ios/A.swift", &["q-stack:mobile", "q-lang:swift"]),
+        ] {
+            assert_eq!(first(&[(file, body)], rel), skills, "{file} {body} {rel}");
+        }
+    }
+
+    #[test]
     fn files_named_in_a_prompt_or_a_command() {
         let p = project(&[("a.py", ""), ("Dockerfile", ""), ("tool.py", ""), ("b.sql", "")]);
         let prompt = |s: &str| named_files(&p.0, s, None, false);
@@ -664,6 +698,8 @@ mod tests {
         assert!(prompt(&format!("gửi an{}host.cc", '@')).is_empty(), "a mail address");
         assert_eq!(prompt("a.pyとb.sqlを直して"), ["a.py", "b.sql"]);
         assert_eq!(prompt("修正対象はsrc/x.test.tsです。https://example.com/a.pyを見て"), ["src/x.test.ts"]);
+        assert_eq!(prompt("集計_tool.pyとmy.app/src/a.py")[1], "my.app/src/a.py");
+        assert_eq!(prompt("集計_tool.pyを直して"), ["集計_tool.py"]);
         assert_eq!(prompt("このDockerfileを直して"), ["Dockerfile"]);
         assert_eq!(prompt("docs/設計/a.pyと設計.sql")[0], "docs/設計/a.py");
         assert_eq!(prompt("sửa báo_cáo.py và a.py(dòng 3)"), ["báo_cáo.py", "a.py"]);

@@ -324,8 +324,8 @@
       "bytes": 5983
     },
     "skills/cpp/SKILL.md": {
-      "sha256": "da774f2a4aeb0c4cf0409e0648c58b39adf5b8d89f7da24311be41059ccf7034",
-      "bytes": 6240
+      "sha256": "6c7d853184f5f1ee45e9b7f6c7b8bf1f804772d555a4f3c3ae7ded1afe4e75c9",
+      "bytes": 6613
     },
     "skills/cpp/references/cpp-build.md": {
       "sha256": "4464f112603b252b60feba2f2b0b515b1d489a8df17dfadd6a3d7e73b37f9887",
@@ -368,8 +368,8 @@
       "bytes": 3498
     },
     "skills/go/SKILL.md": {
-      "sha256": "8d8e430fd781a682abbf6707bb15df444aaac788a17ce1c807be072269682d78",
-      "bytes": 5897
+      "sha256": "a765382fdf4c8b97b43d253e4ed0e751a41345536d8f34e07f23c6483a569dc6",
+      "bytes": 6203
     },
     "skills/go/references/go-concurrency.md": {
       "sha256": "8f17fed8dcecc8cb7b276ea34fc4b82e983bae64dbf18acab30d1ebd1ff7b2d0",
