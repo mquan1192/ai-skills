@@ -93,7 +93,7 @@ Môi trường phải ra được hai địa chỉ ở mục dưới. Mức mạ
    powershell -NoProfile -ExecutionPolicy Bypass -File "<thư mục q-core>\boot\q-boot.ps1" -From <thư mục>
    ```
 
-Biến `QKIT_BIN_SOURCE=<thư mục>` có tác dụng tương tự cho mọi phiên. Các gói cũng lấy được từ đĩa: giải nén `qkit-v4.0.0.zip` rồi thêm thư mục đó bằng `/plugin marketplace add <thư mục>`.
+Biến `QKIT_BIN_SOURCE=<thư mục>` có tác dụng tương tự cho mọi phiên. Các gói cũng lấy được từ đĩa: giải nén `qkit-v4.1.0.zip` rồi thêm thư mục đó bằng `/plugin marketplace add <thư mục>`.
 
 ## Thông báo có thể gặp
 
@@ -118,7 +118,7 @@ Trường hợp không có thông báo rõ ràng, trên Windows:
 
 ## Cài vào một dự án
 
-`q setup` cài hoặc nâng cả bộ trong một dự án, từ một bản Q Kit nằm trên đĩa. Dùng cách này khi dự án do bộ cài của 3.x cài, hoặc khi cần đặt skill vào dự án cho phiên cloud. Giải nén `qkit-v4.0.0.zip` hoặc clone repo, rồi chạy ở thư mục đó:
+`q setup` cài hoặc nâng cả bộ trong một dự án, từ một bản Q Kit nằm trên đĩa. Dùng cách này khi dự án do bộ cài của 3.x cài, hoặc khi cần đặt skill vào dự án cho phiên cloud. Giải nén `qkit-v4.1.0.zip` hoặc clone repo, rồi chạy ở thư mục đó:
 
 ```bash
 sh plugins/q-core/boot/q-boot.sh

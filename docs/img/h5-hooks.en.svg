@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="340" height="1159" viewBox="0 0 340 1159" role="img" aria-labelledby="dt-93f163bd dd-93f163bd" font-family="Segoe UI, Noto Sans, Helvetica Neue, Arial, Yu Gothic UI, Yu Gothic, Hiragino Sans, Noto Sans JP, Noto Sans CJK JP, IPAexGothic, IPAPGothic, IPAGothic, sans-serif" xml:lang="en">
-<title id="dt-93f163bd">When the hooks run</title>
-<desc id="dd-93f163bd">Flowchart: Session start, clear, compact, fork → You send a prompt; You send a prompt → Claude is about to call a tool; Claude is about to call a tool → A tool has finished; A tool has finished → A shell command failed; A shell command failed → A sub-agent has finished; A sub-agent has finished → You send a prompt. Details: Session start, clear, compact, fork = SessionStart, q-boot: program missing or old, router: KB status, items off; You send a prompt = UserPromptSubmit, router: one reminder line; Claude is about to call a tool = PreToolUse, q hook flow-clearguard, (clear tool only); A tool has finished = PostToolUse, router: one reminder line, (Skill, Read, file writes, shell); A shell command failed = PostToolUseFailure, router: one reminder line, (Bash, PowerShell); A sub-agent has finished = SubagentStop, q hook flow-agentlog, (prints nothing).</desc>
-<defs><marker id="ah-93f163bd" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
-<marker id="ao-93f163bd" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="1159" viewBox="0 0 340 1159" role="img" aria-labelledby="dt-fbd7ce65 dd-fbd7ce65" font-family="Segoe UI, Noto Sans, Helvetica Neue, Arial, Yu Gothic UI, Yu Gothic, Hiragino Sans, Noto Sans JP, Noto Sans CJK JP, IPAexGothic, IPAPGothic, IPAGothic, sans-serif" xml:lang="en">
+<title id="dt-fbd7ce65">When the hooks run</title>
+<desc id="dd-fbd7ce65">Flowchart: Session start, clear, compact, fork → You send a prompt; You send a prompt → Claude is about to call a tool; Claude is about to call a tool → A tool has finished; A tool has finished → A shell command failed; A shell command failed → A sub-agent has finished; A sub-agent has finished → You send a prompt. Details: Session start, clear, compact, fork = SessionStart, q-boot: program missing or old, router: KB status, items off; You send a prompt = UserPromptSubmit, router: one line, maybe a skill; Claude is about to call a tool = PreToolUse, q hook flow-clearguard, (clear tool only); A tool has finished = PostToolUse, router: one line, maybe a skill, (Skill, Read, file writes, shell); A shell command failed = PostToolUseFailure, router: one reminder line, (Bash, PowerShell); A sub-agent has finished = SubagentStop, q hook flow-agentlog, (prints nothing).</desc>
+<defs><marker id="ah-fbd7ce65" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao-fbd7ce65" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
 <rect width="100%" height="100%" fill="#FFFFFF"/>
 <text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">When the hooks run</text>
-<polyline points="152.0,195.2 152.0,275.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-93f163bd)"/>
-<polyline points="152.0,363.2 152.0,443.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-93f163bd)"/>
-<polyline points="152.0,569.2 152.0,649.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-93f163bd)"/>
-<polyline points="152.0,755.2 152.0,835.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-93f163bd)"/>
-<polyline points="152.0,941.2 152.0,1021.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-93f163bd)"/>
-<polyline points="252.5,1074.2 308.0,1074.2 308.0,319.2 252.0,319.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah-93f163bd)"/>
+<polyline points="152.0,195.2 152.0,275.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-fbd7ce65)"/>
+<polyline points="152.0,363.2 152.0,443.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-fbd7ce65)"/>
+<polyline points="152.0,569.2 152.0,649.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-fbd7ce65)"/>
+<polyline points="152.0,755.2 152.0,835.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-fbd7ce65)"/>
+<polyline points="152.0,941.2 152.0,1021.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-fbd7ce65)"/>
+<polyline points="252.5,1074.2 308.0,1074.2 308.0,319.2 269.5,319.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah-fbd7ce65)"/>
 <rect x="33.0" y="69.2" width="238.0" height="126.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
 <text x="152.0" y="96.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Session start, clear,</text>
 <text x="152.0" y="115.6" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">compact, fork</text>
@@ -19,11 +19,11 @@
 <text x="51.0" y="142.2" font-size="13" text-anchor="start" fill="#1F2933">• SessionStart</text>
 <text x="51.0" y="160.3" font-size="13" text-anchor="start" fill="#1F2933">• q-boot: program missing or old</text>
 <text x="51.0" y="178.6" font-size="13" text-anchor="start" fill="#1F2933">• router: KB status, items off</text>
-<rect x="52.0" y="275.2" width="200.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
+<rect x="34.5" y="275.2" width="235.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
 <text x="152.0" y="301.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">You send a prompt</text>
-<line x1="62.0" y1="310.8" x2="242.0" y2="310.8" stroke="#3B4A5A" stroke-width="0.8"/>
-<text x="70.0" y="328.4" font-size="13" text-anchor="start" fill="#1F2933">• UserPromptSubmit</text>
-<text x="70.0" y="346.6" font-size="13" text-anchor="start" fill="#1F2933">• router: one reminder line</text>
+<line x1="44.5" y1="310.8" x2="259.5" y2="310.8" stroke="#3B4A5A" stroke-width="0.8"/>
+<text x="52.5" y="328.4" font-size="13" text-anchor="start" fill="#1F2933">• UserPromptSubmit</text>
+<text x="52.5" y="346.6" font-size="13" text-anchor="start" fill="#1F2933">• router: one line, maybe a skill</text>
 <rect x="52.5" y="443.2" width="199.0" height="126.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
 <text x="152.0" y="470.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Claude is about to call a</text>
 <text x="152.0" y="489.6" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">tool</text>
@@ -35,7 +35,7 @@
 <text x="152.0" y="675.8" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">A tool has finished</text>
 <line x1="42.0" y1="684.7" x2="262.0" y2="684.7" stroke="#3B4A5A" stroke-width="0.8"/>
 <text x="50.0" y="702.4" font-size="13" text-anchor="start" fill="#1F2933">• PostToolUse</text>
-<text x="50.0" y="720.6" font-size="13" text-anchor="start" fill="#1F2933">• router: one reminder line</text>
+<text x="50.0" y="720.6" font-size="13" text-anchor="start" fill="#1F2933">• router: one line, maybe a skill</text>
 <text x="50.0" y="738.8" font-size="13" text-anchor="start" fill="#1F2933">• (Skill, Read, file writes, shell)</text>
 <rect x="52.0" y="835.2" width="200.0" height="106.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
 <text x="152.0" y="861.8" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">A shell command failed</text>

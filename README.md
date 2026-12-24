@@ -23,30 +23,30 @@ Tiếng Việt · [English](README.en.md)
 | | |
 |---|---|
 | 📚 **Hỏi về dự án** | Câu trả lời kèm trang nguồn. `/q-kb:search cổng mặc định là bao nhiêu?` |
-| 🛠️ **Viết code Rust và ngôn ngữ khác** | Quy tắc có mã, kiểm bằng công cụ thật, chuyển code sang ngôn ngữ khác. `/q-code:rust thêm lệnh export` |
+| 🛠️ **Viết code Rust và ngôn ngữ khác** | Quy tắc có mã, tự tới khi Claude mở file; kiểm bằng công cụ thật; chuyển ngôn ngữ. `/q-code:rust thêm lệnh export` |
 | 🔄 **Sửa code có kiểm soát** | Mỗi việc một card: có test, có người xem lại, không cần git. `/q-flow:card new sửa-lời-chào` |
 | ✍️ **Viết, dịch Việt – Anh – Nhật** | Mail, báo cáo, bản dịch được so lại số, ngày, mã. `/q-write:translate` |
 | 🎨 **Vẽ và trình bày** | Sơ đồ, biểu đồ, slide, giao diện web, PDF. `/q-design:diagram flow quy trình đăng ký` |
 | 🔍 **Soát trước khi gửi** | Chỉ đọc, không tự sửa. `/q-review:doc báo-cáo-tháng.md` |
 
-Không cần nhớ lệnh: khi việc khớp một skill, Claude nhận một dòng nhắc nêu đúng lệnh; không khớp thì im lặng.
+Không cần nhớ lệnh: khi việc khớp một skill, Claude nhận một dòng nhắc nêu lệnh; không khớp thì im lặng. Với file code, router đưa luôn cả nội dung skill của ngôn ngữ hoặc framework đó cho Claude, kể cả trong sub-agent; [cách tắt](docs/guide/auto.md).
 
 ### 🧩 Các gói
 
-⚡ Claude tự gọi khi việc khớp · ⌨️ chỉ chạy khi bạn gõ · "tắt" là cài xong vẫn tắt, bật bằng `claude plugin enable <gói>@qkit`.
+⚡ tự vào khi việc khớp ("theo file", "theo từ": router đưa vào khi gặp đúng loại file hoặc đúng từ, bạn cũng gõ được) · ⌨️ chỉ chạy khi bạn gõ · "tắt" là cài xong vẫn tắt, bật bằng `claude plugin enable <gói>@qkit`.
 
 | Gói | Làm gì | Skill |
 |---|---|---|
 | ⚙️ [`q-core`](plugins/q-core/README.md) | Router nhắc việc cho cả bộ, cài đặt, khám bản cài | ⌨️ `help`, `setup`, `doctor`, `status` |
 | 📚 [`q-kb`](plugins/q-kb/README.md) | Tri thức dự án, trả lời kèm nguồn; bản đồ code | ⚡ `search`, `index` · ⌨️ `update`, `request` |
-| 🔄 [`q-flow`](plugins/q-flow/README.md) | Sửa code theo card; chia việc cho nhiều phiên | ⚡ `card` · ⌨️ `tasks` |
+| 🔄 [`q-flow`](plugins/q-flow/README.md) | Sửa code theo card; chia việc cho nhiều phiên; làm rõ yêu cầu | ⚡ `card` · ⌨️ `tasks`, `require` (beta) |
 | ✍️ [`q-write`](plugins/q-write/README.md) | Viết, dịch, mail, thuật ngữ, báo cáo, thuyết trình | ⚡ `edit`, `translate`, `mail`, `glossary`, `report`, `present`, `digest` |
 | 🎨 [`q-design`](plugins/q-design/README.md) | Giao diện web, slide, trang in, biểu đồ, sơ đồ | ⚡ `web`, `deck`, `print`, `chart`, `diagram`, `liquid-glass` · ⌨️ `extract` |
-| 🔍 [`q-review`](plugins/q-review/README.md) | Soát chỉ đọc: thiết kế, code, tài liệu, bảo mật | ⚡ `design`, `code`, `doc` · ⌨️ `independent`, `security` (beta) |
-| 🛠️ [`q-code`](plugins/q-code/README.md) | Rust là chính; gỡ lỗi, sửa nhỏ, đo hiệu năng, chuyển ngôn ngữ | ⚡ `rust`, `change`, `debug` · ⌨️ `go`, `cpp`, `port`, `perf`, `script`, `rattle` (beta) |
+| 🔍 [`q-review`](plugins/q-review/README.md) | Soát chỉ đọc: thiết kế, code, tài liệu, bảo mật; phản biện kế hoạch | ⚡ `design`, `code`, `doc`; theo từ: `challenge` (beta) · ⌨️ `independent`, `security`, `spec-mine` (beta) |
+| 🛠️ [`q-code`](plugins/q-code/README.md) | Rust là chính; gỡ lỗi, sửa nhỏ, đo hiệu năng, chuyển ngôn ngữ | ⚡ `rust`, `change`, `debug`; theo file: `go`, `cpp` · ⌨️ `port`, `perf`, `script`, `rattle` (beta) |
 | 🧱 [`q-lab`](plugins/q-lab/README.md) · tắt | Xưởng làm skill | ⌨️ `new`, `lint`, `eval`, `import`, `pack` |
-| 📜 [`q-lang`](plugins/q-lang/README.md) · tắt | Quy tắc cho 9 ngôn ngữ khác | ⌨️ `python`, `typescript`, `csharp`, `java`, `kotlin`, `swift`, `php`, `sql`, `zig` (beta) |
-| 🧩 [`q-stack`](plugins/q-stack/README.md) · tắt | Quy tắc theo họ framework (beta) | ⌨️ `frontend`, `backend`, `mobile`, `data`, `infra` |
+| 📜 [`q-lang`](plugins/q-lang/README.md) · tắt | Quy tắc cho 12 ngôn ngữ khác | ⚡ theo file: `html`, `css`, `javascript`, `typescript`, `python`, `csharp`, `java`, `kotlin`, `swift`, `php`, `sql`, `zig` (beta) |
+| 🧩 [`q-stack`](plugins/q-stack/README.md) · tắt | Quy tắc theo họ framework (beta) | ⚡ theo file: `frontend`, `backend`, `mobile`, `data`, `infra` |
 | 🔬 [`q-research`](plugins/q-research/README.md) · tắt | Tìm hiểu tài liệu, web, so sánh, bản tóm | ⌨️ `docs`, `web`, `compare`, `brief` |
 | ⚡ [`q-motion`](plugins/q-motion/README.md) · tắt | Chuyển động GSAP có lint | ⌨️ `gsap` |
 | 📦 [`q-video`](plugins/q-video/README.md) · tắt | Video từ cảnh HTML: kịch bản, cắt, phụ đề, dựng | ⌨️ `script`, `cut`, `subtitle`, `render` |
@@ -57,21 +57,21 @@ Không cần nhớ lệnh: khi việc khớp một skill, Claude nhận một d�
 |---|---|---|---|
 | 🪝 **Nhắc đúng lệnh mà không làm chậm** | Một tiến trình Rust trả lời thay cho mọi gói; lỗi hoặc quá 2 giây thì im lặng | 13,5 ms mỗi câu nhắc (trung vị 20 lần, một máy Linux, 22/12/2026) | [`router.rs`](rust/crates/qhook/src/router.rs) · [số đo](docs/guide/internals.md#thời-gian-của-hook) |
 | 🔒 **Tải chương trình an toàn** | Tự nhận Windows hay Linux, tải đúng một file, so SHA-256 với giá trị nằm trong gói | File lệch thì không cài; bản đang có vẫn giữ | [`q-boot.sh`](plugins/q-core/boot/q-boot.sh) · [test](rust/crates/qsetup/tests/boot.rs) |
-| 📜 **Quy tắc code kiểm được** | Mỗi quy tắc có mã, mức, phiên bản, nguồn; lệnh quét chỉ ra chỗ cần đọc lại | 372 quy tắc cho 12 ngôn ngữ, riêng Rust 93 (22/12/2026) | [`shared/rules/`](shared/rules/SOURCES.md) |
+| 📜 **Quy tắc code kiểm được** | Mỗi quy tắc có mã, mức, phiên bản, nguồn; lệnh quét chỉ ra chỗ cần đọc lại | 458 quy tắc cho 15 ngôn ngữ, riêng Rust 93 (24/12/2026) | [`shared/rules/`](shared/rules/SOURCES.md) |
 | ✍️ **Dịch mà không sai số liệu** | Rút số, ngày, giờ, mã ở hai bản rồi so, hiểu cách viết ngày của ba thứ tiếng | Sai một ngày là thoát mã 1 (ví dụ bên dưới) | [`fact_check.rs`](rust/crates/qwrite/src/fact_check.rs) |
-| 📏 **Nhiều skill mà ít tốn ngữ cảnh** | Phiên chỉ nạp sẵn mô tả ngắn của skill tự gọi; vượt trần thì không qua bước kiểm | 5.175 / 5.200 ký tự (22/12/2026) | [`budget.json`](tools/budget.json) |
+| 📏 **Nhiều skill mà ít tốn ngữ cảnh** | Phiên chỉ nạp sẵn mô tả ngắn của skill tự gọi; 72 skill nhưng chỉ 22 mô tả; vượt trần thì không qua bước kiểm | 5.175 / 5.200 ký tự (24/12/2026) | [`budget.json`](tools/budget.json) |
 | 📦 **Nâng cấp mà không mất file đã sửa** | So ba chiều bằng SHA-256, sao lưu trước khi ghi, lỗi giữa chừng thì tự hoàn tác | Test so từng byte sau khi quay lại | [`qsetup`](rust/crates/qsetup/src) · [test](rust/crates/qsetup/tests/setup.rs) |
 
-![Router q-core: sự kiện của Claude Code, một tiến trình router đọc trạng thái và luật, khớp thì in một dòng nhắc, không khớp hoặc lỗi thì im lặng](docs/img/h11-router.vi.svg)
+![Router q-core: sự kiện của Claude Code, một tiến trình router đọc trạng thái và luật, khớp thì in một dòng nhắc hoặc đưa vào cả skill, không khớp hoặc lỗi thì im lặng](docs/img/h11-router.vi.svg)
 
 Router không gọi mạng, không gọi model, không lưu prompt. Bộ khởi động của `q-core` có dùng mạng: phiên đầu tải `q` từ GitHub Release; đặt `QKIT_BOOT=off` để tắt. Chi tiết và số đo khác: [`docs/guide/internals.md`](docs/guide/internals.md).
 
 ## Trạng thái
 
-| Mục | Hiện tại (đo ngày 22/12/2026) |
+| Mục | Hiện tại (đo ngày 24/12/2026) |
 |---|---|
-| Đã có | 13 gói, 66 skill: 22 tự gọi, 44 chỉ gõ tay; 1.659 test Rust đạt trên Linux |
-| Beta | `q-stack`, `q-lang:zig`, `q-review:security`, `q-review:independent`, `q-code:rattle` ([Rattle](https://github.com/anthropics/rattle) là ngôn ngữ thử nghiệm, chỉ chạy trên Linux x64) |
+| Đã có | 13 gói, 72 skill: 22 tự gọi, 20 vào theo file hoặc từ, 30 chỉ gõ tay; 1.709 test Rust đạt trên Linux |
+| Beta | `q-stack`, `q-lang:zig`, `q-flow:require`, `q-review:challenge`, `q-review:spec-mine`, `q-review:security`, `q-review:independent`, `q-code:rattle` ([Rattle](https://github.com/anthropics/rattle) là ngôn ngữ thử nghiệm, chỉ chạy trên Linux x64) |
 | Chưa đo | Thời gian hook trên Windows |
 
 Những phần chưa kiểm của từng bản và thay đổi theo phiên bản: [`CHANGELOG.md`](CHANGELOG.md).

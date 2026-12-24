@@ -34,7 +34,7 @@ The required job in the template deliberately has no `paths:` filter. With a fil
 
 ## Not verified
 
-Ten claims about GitHub have not been verified on a real repository: version 4.0.0 pushes no repository. The commands do not depend on the answer to any claim: `repo-check` reports only what it can read.
+Ten claims about GitHub have not been verified on a real repository: version 4.1.0 pushes no repository. The commands do not depend on the answer to any claim: `repo-check` reports only what it can read.
 
 | Code | Claim |
 |---|---|

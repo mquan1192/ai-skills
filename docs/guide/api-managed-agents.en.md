@@ -4,11 +4,11 @@
 
 A page of the Q Kit [README](../../README.en.md). New in 4.0.0. The English model reference: `plugins/q-flow/skills/tasks/references/api-managed-agents.md`.
 
-> ⚠️ **Every run costs money.** The API is billed per token and per session hour, on top of the Claude plan you already use. Version 4.0.0 has not made a real run yet: treat the first run as a test, and try it first on the sample project `tools/sample-project/`. Work done in Claude Code does not need this page.
+> ⚠️ **Every run costs money.** The API is billed per token and per session hour, on top of the Claude plan you already use. Version 4.1.0 has not made a real run yet: treat the first run as a test, and try it first on the sample project `tools/sample-project/`. Work done in Claude Code does not need this page.
 
 ## When to use it
 
-The command `q flow ma-run` sends **one** task of the `tasks` protocol (`.workflow/tasks/<ID>/`) to **one** Claude Managed Agents session (beta API). One task, one session; 4.0.0 does not use multi-agent orchestration. Use it when the approver agrees to pay for that task.
+The command `q flow ma-run` sends **one** task of the `tasks` protocol (`.workflow/tasks/<ID>/`) to **one** Claude Managed Agents session (beta API). One task, one session; 4.1.0 does not use multi-agent orchestration. Use it when the approver agrees to pay for that task.
 
 Command: `q flow ma-run <command> <ID>`. Result files go to `<paths.process_log>/agents/`.
 

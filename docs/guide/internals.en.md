@@ -10,7 +10,7 @@ A page of the Q Kit [README](../../README.en.md).
 |---|---|---|
 | One program, `q` | Hooks, installer, doctor and every command that a skill calls are one Rust program. It needs no Python and no other program for these; SQLite is built in. Some skills use what the machine already has, for example Edge or Chrome for PDF | `rust/crates/` |
 | Start program | A plugin holds no program file. At session start `q-boot` downloads the one file for this system, compares its SHA-256 with the list in the plugin and puts it into `bin/`. Details: [`install.en.md`](install.en.md) | `plugins/q-core/boot/` |
-| Claude Code hooks | Claude Code starts `q` at set moments (session start, prompt sent, before / after a tool). A hook only prints a reminder line or, when the project turned it on, blocks one dangerous action | `plugins/q-core/hooks/hooks.json` |
+| Claude Code hooks | Claude Code starts `q` at set moments (session start, prompt sent, before / after a tool). A hook only prints a reminder line, brings the text of a skill or, when the project turned it on, blocks one dangerous action | `plugins/q-core/hooks/hooks.json` |
 | Progressive disclosure | A session always loads only the short description of each skill. The `SKILL.md` body loads when the skill is called; `references/` load only when a step needs them. The budget is checked: description ≤ 600 characters, body target 150 lines / 6 KB, each `references/` file ≤ 8 KB | `tools/budget.json` |
 | String tables | Every fixed line (hook lines, installer messages) lives in a table per language; a missing line falls back Vietnamese → English → Japanese | `rust/crates/<crate>/src/data/` |
 | `MANIFEST.json` (SHA-256) | Each plugin lists the SHA-256 of every file. The installer stops when a file it needs differs | `plugins/<plugin>/MANIFEST.json` |
@@ -22,7 +22,7 @@ A page of the Q Kit [README](../../README.en.md).
 
 ![Q Kit: 13 plugins in three groups: core, everyday work, off by default; dashed lines are links between plugins](../img/h1-plugins.en.svg)
 
-![Stacked bar chart: skills per plugin, split into model-invoked and typed-only skills](../img/h12-skills.en.svg)
+![Stacked bar chart: skills per plugin, split into model-invoked skills, skills brought by a file or word, and typed-only skills](../img/h12-skills.en.svg)
 
 ## The hard parts
 
@@ -35,13 +35,13 @@ Source files in brackets.
 | 🔒 Checked download | The SHA-256 comes from the plugin, not from the download site; a file that differs is never installed, and the old program stays (`plugins/q-core/boot/q-boot.sh`) |
 | 🔒 Private-word scan | Scans folders, zips, Office files, programs and git history; prints `term#n`, never the word itself (`rust/crates/qdev/src/scan_terms.rs`) |
 | 🌐 Rendering without network | The browser runs with DNS mapped to "not found" and an unusable proxy; HTML that loads from the network stops the run, nothing written (`rust/crates/qdesign/src/html_to_pdf.rs`, `deck_pdf.rs`) |
-| 📏 Description budget | Character caps: 600 per skill, 1,800 per plugin, 5,200 for the whole set; at most 14 plugins and 72 skills; typed-only skills do not count in the character caps (`tools/budget.json`) |
+| 📏 Description budget | Character caps: 600 per skill, 1,800 per plugin, 5,200 for the whole set; at most 14 plugins and 72 skills; only the descriptions of model-invoked skills count in the character caps (`tools/budget.json`) |
 | 📦 Install with undo | Dry run by default, backup before writing, `q setup rollback` (`rust/crates/qsetup`) |
 | 🧭 Aliases for old names | `shared/rename-map.json` holds every old name with its new one; doctor uses it to report old names in a project |
 
 ## Context cost
 
-The descriptions of automatic skills and the rules in `CLAUDE.md` are loaded into every session, even when unused. With all plugins on this is 5,175 description characters (cap 5,200) and 561 rule characters (cap 1,600). The rules are written only by the folder install and by the installers that you run. A plugin that is off costs nothing. Skills that only you can type do not count.
+The descriptions of automatic skills and the rules in `CLAUDE.md` are loaded into every session, even when unused. With all plugins on this is 5,175 description characters (cap 5,200) and 561 rule characters (cap 1,600). The rules are written only by the folder install and by the installers that you run. A plugin that is off costs nothing. Typed-only skills and skills that the router brings do not count here; one that the router brings costs about 1,500 to 2,000 tokens when it arrives, at most three per context.
 
 | Plugin | Skill descriptions | `CLAUDE.md` rules | Total |
 |---|---:|---:|---:|
@@ -53,7 +53,7 @@ The descriptions of automatic skills and the rules in `CLAUDE.md` are loaded int
 | `q-kb` | 484 | 0 | 484 |
 | `q-core` and the six optional plugins | 0 | 0 | 0 |
 
-Measured with `qdev budget-check` on 2026-12-22.
+Measured with `qdev budget-check` on 2026-12-24.
 
 ## Hook time
 

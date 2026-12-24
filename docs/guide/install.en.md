@@ -93,7 +93,7 @@ The environment must be able to reach the two hosts below. The network access le
    powershell -NoProfile -ExecutionPolicy Bypass -File "<q-core folder>\boot\q-boot.ps1" -From <folder>
    ```
 
-The variable `QKIT_BIN_SOURCE=<folder>` does the same for every session. The plugins themselves can come from a disk too: unzip `qkit-v4.0.0.zip` and add that folder with `/plugin marketplace add <folder>`.
+The variable `QKIT_BIN_SOURCE=<folder>` does the same for every session. The plugins themselves can come from a disk too: unzip `qkit-v4.1.0.zip` and add that folder with `/plugin marketplace add <folder>`.
 
 ## Messages you may see
 
@@ -118,7 +118,7 @@ Cases without a clear message, on Windows:
 
 ## Install into one project
 
-`q setup` installs or upgrades the whole set in one project from a copy of Q Kit on disk. Use it for a project that was installed by the installer of 3.x, or to put the skills into the project for cloud sessions. Unzip `qkit-v4.0.0.zip` or clone the repository, then run in that folder:
+`q setup` installs or upgrades the whole set in one project from a copy of Q Kit on disk. Use it for a project that was installed by the installer of 3.x, or to put the skills into the project for cloud sessions. Unzip `qkit-v4.1.0.zip` or clone the repository, then run in that folder:
 
 ```bash
 sh plugins/q-core/boot/q-boot.sh

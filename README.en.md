@@ -23,30 +23,30 @@
 | | |
 |---|---|
 | 📚 **Ask about the project** | Answers name their source page. `/q-kb:search what is the default port?` |
-| 🛠️ **Write Rust and other languages** | Rules with codes, checks with the real tools, porting to another language. `/q-code:rust add an export command` |
+| 🛠️ **Write Rust and other languages** | Rules with codes that arrive when Claude opens the file; checks with the real tools; porting. `/q-code:rust add an export command` |
 | 🔄 **Change code under control** | One card per task: with tests and a second look, no git needed. `/q-flow:card new fix-greeting` |
 | ✍️ **Write and translate VI – EN – JA** | Mails, reports and translations get their numbers, dates and IDs compared again. `/q-write:translate` |
 | 🎨 **Draw and present** | Diagrams, charts, slides, web UI, PDF. `/q-design:diagram flow sign-up process` |
 | 🔍 **Review before sending** | Read-only, never edits. `/q-review:doc monthly-report.md` |
 
-No commands to remember: when your work matches a skill, Claude gets one reminder line with the right command; silence when nothing matches.
+No commands to remember: when your work matches a skill, Claude gets one reminder line that names the command; silence when nothing matches. For a code file the router hands Claude the whole text of the skill for that language or framework, in sub-agents too; [how to turn it off](docs/guide/auto.en.md).
 
 ### 🧩 The plugins
 
-⚡ Claude calls it when the work matches · ⌨️ runs only when you type it · "off" stays off after the install; turn it on with `claude plugin enable <plugin>@qkit`.
+⚡ comes by itself when the work matches ("by file", "by word": the router brings it with the right kind of file or word, and you can type it too) · ⌨️ runs only when you type it · "off" stays off after the install; turn it on with `claude plugin enable <plugin>@qkit`.
 
 | Plugin | What it does | Skills |
 |---|---|---|
 | ⚙️ [`q-core`](plugins/q-core/README.en.md) | Reminder router for the whole set, setup, install check | ⌨️ `help`, `setup`, `doctor`, `status` |
 | 📚 [`q-kb`](plugins/q-kb/README.en.md) | Project knowledge, answers with sources; code map | ⚡ `search`, `index` · ⌨️ `update`, `request` |
-| 🔄 [`q-flow`](plugins/q-flow/README.en.md) | Code changes by card; tasks shared by several sessions | ⚡ `card` · ⌨️ `tasks` |
+| 🔄 [`q-flow`](plugins/q-flow/README.en.md) | Code changes by card; tasks shared by several sessions; clear requirements | ⚡ `card` · ⌨️ `tasks`, `require` (beta) |
 | ✍️ [`q-write`](plugins/q-write/README.en.md) | Writing, translation, mail, terms, reports, talks | ⚡ `edit`, `translate`, `mail`, `glossary`, `report`, `present`, `digest` |
 | 🎨 [`q-design`](plugins/q-design/README.en.md) | Web UI, slides, print pages, charts, diagrams | ⚡ `web`, `deck`, `print`, `chart`, `diagram`, `liquid-glass` · ⌨️ `extract` |
-| 🔍 [`q-review`](plugins/q-review/README.en.md) | Read-only review: design, code, documents, security | ⚡ `design`, `code`, `doc` · ⌨️ `independent`, `security` (beta) |
-| 🛠️ [`q-code`](plugins/q-code/README.en.md) | Rust first; debugging, small changes, performance, porting | ⚡ `rust`, `change`, `debug` · ⌨️ `go`, `cpp`, `port`, `perf`, `script`, `rattle` (beta) |
+| 🔍 [`q-review`](plugins/q-review/README.en.md) | Read-only review: design, code, documents, security; objections to a plan | ⚡ `design`, `code`, `doc`; by word: `challenge` (beta) · ⌨️ `independent`, `security`, `spec-mine` (beta) |
+| 🛠️ [`q-code`](plugins/q-code/README.en.md) | Rust first; debugging, small changes, performance, porting | ⚡ `rust`, `change`, `debug`; by file: `go`, `cpp` · ⌨️ `port`, `perf`, `script`, `rattle` (beta) |
 | 🧱 [`q-lab`](plugins/q-lab/README.en.md) · off | Skill workshop | ⌨️ `new`, `lint`, `eval`, `import`, `pack` |
-| 📜 [`q-lang`](plugins/q-lang/README.en.md) · off | Rules for 9 other languages | ⌨️ `python`, `typescript`, `csharp`, `java`, `kotlin`, `swift`, `php`, `sql`, `zig` (beta) |
-| 🧩 [`q-stack`](plugins/q-stack/README.en.md) · off | Rules by framework family (beta) | ⌨️ `frontend`, `backend`, `mobile`, `data`, `infra` |
+| 📜 [`q-lang`](plugins/q-lang/README.en.md) · off | Rules for 12 other languages | ⚡ by file: `html`, `css`, `javascript`, `typescript`, `python`, `csharp`, `java`, `kotlin`, `swift`, `php`, `sql`, `zig` (beta) |
+| 🧩 [`q-stack`](plugins/q-stack/README.en.md) · off | Rules by framework family (beta) | ⚡ by file: `frontend`, `backend`, `mobile`, `data`, `infra` |
 | 🔬 [`q-research`](plugins/q-research/README.en.md) · off | Research documents and the web, compare, brief | ⌨️ `docs`, `web`, `compare`, `brief` |
 | ⚡ [`q-motion`](plugins/q-motion/README.en.md) · off | GSAP motion with a linter | ⌨️ `gsap` |
 | 📦 [`q-video`](plugins/q-video/README.en.md) · off | Video from HTML scenes: script, cut, subtitles, render | ⌨️ `script`, `cut`, `subtitle`, `render` |
@@ -57,21 +57,21 @@ No commands to remember: when your work matches a skill, Claude gets one reminde
 |---|---|---|---|
 | 🪝 **The right reminder without a delay** | One Rust process answers for every plugin; an error or more than 2 seconds means silence | 13.5 ms per reminder (median of 20 runs, one Linux machine, 2026-12-22) | [`router.rs`](rust/crates/qhook/src/router.rs) · [data](docs/guide/internals.en.md#hook-time) |
 | 🔒 **Download the program safely** | Detects Windows or Linux, downloads one file, compares its SHA-256 with the value in the plugin | A file that differs is not installed; the current one stays | [`q-boot.sh`](plugins/q-core/boot/q-boot.sh) · [test](rust/crates/qsetup/tests/boot.rs) |
-| 📜 **Code rules that can be checked** | Every rule has a code, level, version and source; a scan command points at places to read again | 372 rules for 12 languages, 93 of them for Rust (2026-12-22) | [`shared/rules/`](shared/rules/SOURCES.md) |
+| 📜 **Code rules that can be checked** | Every rule has a code, level, version and source; a scan command points at places to read again | 458 rules for 15 languages, 93 of them for Rust (2026-12-24) | [`shared/rules/`](shared/rules/SOURCES.md) |
 | ✍️ **Translate without breaking facts** | Extracts numbers, dates, times and IDs from both texts and compares them; reads the date forms of three languages | One wrong date gives exit code 1 (example below) | [`fact_check.rs`](rust/crates/qwrite/src/fact_check.rs) |
-| 📏 **Many skills, little context** | A session preloads only the short descriptions of model-invoked skills; going over the cap fails the check | 5,175 / 5,200 characters (2026-12-22) | [`budget.json`](tools/budget.json) |
+| 📏 **Many skills, little context** | A session preloads only the short descriptions of model-invoked skills; 72 skills but only 22 descriptions; going over the cap fails the check | 5,175 / 5,200 characters (2026-12-24) | [`budget.json`](tools/budget.json) |
 | 📦 **Upgrade without losing edited files** | Three-way SHA-256 comparison, backup before writing, automatic undo on a failure half-way | Tests compare every byte after a rollback | [`qsetup`](rust/crates/qsetup/src) · [test](rust/crates/qsetup/tests/setup.rs) |
 
-![The q-core router: a Claude Code event, one router process reads state and rules, prints one reminder line on a match, stays silent on no match or an error](docs/img/h11-router.en.svg)
+![The q-core router: a Claude Code event, one router process reads state and rules, prints one reminder line or the whole skill on a match, stays silent on no match or an error](docs/img/h11-router.en.svg)
 
 The router uses no network, calls no model and stores no prompt. The `q-core` starter does use the network: the first session downloads `q` from the GitHub Release; set `QKIT_BOOT=off` to turn it off. Details and more measurements: [`docs/guide/internals.en.md`](docs/guide/internals.en.md).
 
 ## Status
 
-| Item | Now (measured 2026-12-22) |
+| Item | Now (measured 2026-12-24) |
 |---|---|
-| Available | 13 plugins, 66 skills: 22 model-invoked, 44 typed-only; 1,659 Rust tests pass on Linux |
-| Beta | `q-stack`, `q-lang:zig`, `q-review:security`, `q-review:independent`, `q-code:rattle` ([Rattle](https://github.com/anthropics/rattle) is a research language, Linux x64 only) |
+| Available | 13 plugins, 72 skills: 22 model-invoked, 20 by file or word, 30 typed-only; 1,709 Rust tests pass on Linux |
+| Beta | `q-stack`, `q-lang:zig`, `q-flow:require`, `q-review:challenge`, `q-review:spec-mine`, `q-review:security`, `q-review:independent`, `q-code:rattle` ([Rattle](https://github.com/anthropics/rattle) is a research language, Linux x64 only) |
 | Not measured | Hook time on Windows |
 
 What was not checked in each version, and the changes by version: [`CHANGELOG.md`](CHANGELOG.md).

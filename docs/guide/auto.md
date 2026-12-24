@@ -4,11 +4,11 @@ Tiếng Việt · [English](auto.en.md)
 
 Một trang của [README](../../README.md) Q Kit.
 
-Khi việc bạn làm khớp một skill, Claude nhận một dòng nhắc nêu đúng `/<gói>:<skill>`: hỏi về dự án thì `/q-kb:search`, test lỗi thì `/q-code:debug`, vừa ghi file văn bản thì `/q-write:edit`, và vài việc khác (12 mục). Mỗi lượt tối đa một dòng; không khớp thì im lặng. Mặc định bật cả 12 mục; muốn xem hoặc tắt, nói "trạng thái tự động" trong chat.
+Khi việc bạn làm khớp một skill, Claude nhận một dòng nhắc nêu đúng `/<gói>:<skill>`: hỏi về dự án thì `/q-kb:search`, test lỗi thì `/q-code:debug`, vừa ghi file văn bản thì `/q-write:edit`, và vài việc khác (12 mục). Mỗi lượt tối đa một dòng; không khớp thì im lặng. Với file code, Claude còn nhận cả nội dung skill của ngôn ngữ hoặc framework (mục 12). Mặc định bật cả 12 mục; muốn xem hoặc tắt, nói "trạng thái tự động" trong chat.
 
 ## Hook chạy khi nào
 
-Chỉ `q-core` đăng ký hook. Các gói khác không chạy gì: router trong `q-core` đọc xem gói nào đang bật và nhắc thay cho tất cả. Hook gọi chương trình `q` mà `q-core` đã cài. Hình dưới cho thấy hook nào chạy ở thời điểm nào trong một phiên.
+Chỉ `q-core` đăng ký hook. Router trong `q-core` đọc xem gói nào đang bật và nhắc thay cho tất cả. Hook gọi chương trình `q` mà `q-core` đã cài.
 
 <!-- diagram made by q design diagram from h5-hooks.vi.json: change the spec and build again, not this block -->
 ```mermaid
@@ -17,9 +17,9 @@ title: "Hook chạy khi nào"
 ---
 flowchart TD
     s1["Mở phiên, clear, compact, fork<br/>• SessionStart<br/>• q-boot: thiếu hoặc cũ chương trình<br/>• router: trạng thái KB, mục đang tắt"]
-    s2["Bạn gửi một prompt<br/>• UserPromptSubmit<br/>• router: một dòng nhắc"]
+    s2["Bạn gửi một prompt<br/>• UserPromptSubmit<br/>• router: một dòng, có khi cả skill"]
     s3["Claude sắp gọi công cụ<br/>• PreToolUse<br/>• q hook flow-clearguard<br/>• (chỉ công cụ clear)"]
-    s4["Công cụ chạy xong<br/>• PostToolUse<br/>• router: một dòng nhắc<br/>• (Skill, Read, ghi file, shell)"]
+    s4["Công cụ chạy xong<br/>• PostToolUse<br/>• router: một dòng, có khi cả skill<br/>• (Skill, Read, ghi file, shell)"]
     s5["Lệnh shell bị lỗi<br/>• PostToolUseFailure<br/>• router: một dòng nhắc<br/>• (Bash, PowerShell)"]
     s6["Một sub-agent chạy xong<br/>• SubagentStop<br/>• q hook flow-agentlog<br/>• (không in gì)"]
     s1 --> s2
@@ -34,8 +34,8 @@ flowchart TD
 |---|---|---|---|
 | Bộ dựng `q-boot` | SessionStart (mọi cách mở phiên) | Cài chương trình khi thiếu hoặc cũ: tải một lần, kiểm SHA-256 | Đã có chương trình |
 | Router `q hook` | SessionStart (startup, clear, compact, fork) | Một dòng trạng thái KB (bạn cũng thấy): chỉ mục chưa có hoặc cũ, nguồn mới, yêu cầu đang mở; một dòng khi có mục tự động bị tắt | Không có gì cần làm và mọi mục đang bật |
-| Router `q hook` | UserPromptSubmit | Chọn một dòng nhắc cho việc trong prompt; không gọi model, không lưu prompt | Prompt trống hoặc bắt đầu bằng `/`; không phải bạn gõ (báo cáo của agent, tin từ phiên khác, thông báo hệ thống); không mục nào khớp; mục đó đã nhắc trong lượt này |
-| Router `q hook` | PostToolUse (chỉ `Skill`, `Read`, `Bash`, `PowerShell`, `Write`, `Edit`, `NotebookEdit`) | Nhắc sau khi ghi tài liệu, sửa code hoặc giải nén; ghi bước đã làm của chuỗi thiết kế | Như trên |
+| Router `q hook` | UserPromptSubmit | Chọn một dòng nhắc cho việc trong prompt; đưa vào skill hợp với file được nêu | Prompt trống hoặc bắt đầu bằng `/`; không phải bạn gõ (báo cáo của agent, tin từ phiên khác, thông báo hệ thống); không mục nào khớp; mục đó đã nhắc trong lượt này |
+| Router `q hook` | PostToolUse (chỉ `Skill`, `Read`, `Bash`, `PowerShell`, `Write`, `Edit`, `NotebookEdit`) | Nhắc sau khi ghi tài liệu, sửa code hoặc giải nén; đưa vào skill hợp với file vừa đọc, sửa; ghi bước đã làm của chuỗi thiết kế | Như trên |
 | Router `q hook` | PostToolUseFailure (`Bash`, `PowerShell`) | Lệnh test / build vừa lỗi: nêu `/q-code:debug` | Lệnh không phải test / build |
 | `q hook flow-clearguard` | PreToolUse (công cụ clear của app desktop) | Hook chặn duy nhất của bộ: chặn khi một phiên định xóa phiên khác, chỉ cho phiên tự xóa chính nó. File cấu hình có mà đọc không được thì coi như bật | Chưa bật trong `.workflow/workflow.config.json` (mặc định tắt) |
 | `q hook flow-agentlog` | SubagentStop | Ghi một dòng vào nhật ký agent của `q-flow` | Luôn im lặng: không in gì |
@@ -46,7 +46,7 @@ Nếu `.claude/settings.json` của dự án còn gọi hook nhắc của bản 
 
 ## Tự động
 
-Router nhắc Claude dùng đúng skill. Khi việc bạn đang làm khớp một mục, Claude nhận **một dòng** nêu một sự việc và tên đúng `/<gói>:<skill>`, ví dụ:
+Khi việc bạn đang làm khớp một mục, Claude nhận **một dòng** nêu một sự việc và tên skill, ví dụ:
 
 ```text
 [qkit] Câu này có vẻ hỏi về dự án. /q-kb:search trả lời từ KB của dự án, kèm nguồn. Quy tắc dự án được ưu tiên.
@@ -63,8 +63,8 @@ Router biết gói nào có mặt nhờ `enabledPlugins` trong settings của ng
 | 3 | `writing-prompt` | Prompt có "dịch", "翻訳", "translate", "viết báo cáo", "soạn email"… | skill hợp việc của `q-write`, `deck`, `print` của `q-design`; im lặng khi câu nói về code hoặc việc soát, trừ khi nhờ thẳng ("viết mail về bug") | UserPromptSubmit | gói `q-write` |
 | 4 | `figure` | Prompt có "biểu đồ", "sơ đồ", "chart", "flowchart" | `/q-design:chart`, `/q-design:diagram` | UserPromptSubmit | gói `q-design` |
 | 5 | `review` | Vừa ghi file BD / DD; hoặc prompt có ý gửi ra ngoài (gửi khách, nộp, submit…) | `/q-review:design`, `/q-review:code`, `/q-review:doc` | PostToolUse, UserPromptSubmit | gói `q-review` |
-| 6 | `writing-file` | Vừa ghi file `.md`, `.docx`, `.pptx`, `.xlsx`, `.html` (kể cả lệnh shell có đường dẫn đuôi đó) | `/q-write:edit`; mỗi lần ghi nhắc một lần | PostToolUse | gói `q-write` |
-| 7 | `code-check` | Vừa sửa file code | danh sách kiểm của `/q-code:change`; mỗi lần sửa nhắc một lần | PostToolUse | gói `q-code` |
+| 6 | `writing-file` | Vừa ghi file `.md`, `.docx`, `.pptx`, `.xlsx`, `.html` (kể cả lệnh shell có đường dẫn đuôi đó) | `/q-write:edit` | PostToolUse | gói `q-write` |
+| 7 | `code-check` | Vừa sửa file code | danh sách kiểm của `/q-code:change` | PostToolUse | gói `q-code` |
 | 8 | `kb-fresh` | Vừa giải nén zip vào thư mục nguồn | `q kb status`; bạn có thể gõ `/q-kb:update` | PostToolUse (Bash) | `kb.config.json` |
 | 9 | `context` | Ngữ cảnh vượt ngưỡng nhắc hoặc ngưỡng mạnh của `flow` (mặc định 200.000 và 500.000 token) | `/compact`, `/clear` | UserPromptSubmit | gói `q-flow` |
 | 10 | `plugin-hint` | Dự án có file của một ngôn ngữ hoặc framework mà gói dành cho nó đang tắt | cách bật `q-lang` hoặc `q-stack`; mỗi phiên, mỗi gói một lần | UserPromptSubmit | gói đó đang tắt |
@@ -73,7 +73,7 @@ Router biết gói nào có mặt nhờ `enabledPlugins` trong settings của ng
 
 **Mặc định bật cả 12 mục.** Không có file bật / tắt, thiếu khóa hoặc file hỏng thì mục đó coi như bật; doctor (nhóm `auto`) báo file hỏng.
 
-**Mục 12 đưa vào cả skill.** Gặp file đầu tiên của một loại, router đưa cho Claude nguyên nội dung skill (khoảng 1.500 đến 2.000 token). Mỗi sự kiện một skill, framework trước ngôn ngữ (dự án Django: `q-stack:backend` trước, `q-lang:python` sau), tối đa ba skill mỗi ngữ cảnh, mỗi skill một lần. `/clear`, compact thì đếm lại; sub-agent đếm riêng. Có skill được đưa vào theo câu bạn viết: `q-review:challenge` vào khi bạn viết "phản biện giúp", "phản biện kế hoạch". Skill bạn đã tự gõ thì không đưa lại.
+**Mục 12 đưa vào cả skill.** Gặp file đầu tiên của một loại, router đưa cho Claude nguyên nội dung skill (khoảng 1.500 đến 2.000 token). Mỗi sự kiện một skill, framework trước ngôn ngữ (dự án Django: `q-stack:backend` trước, `q-lang:python` sau), tối đa ba skill mỗi ngữ cảnh, mỗi skill một lần. `/clear`, compact thì đếm lại; sub-agent đếm riêng. Có skill được đưa vào theo câu bạn viết: `q-review:challenge` vào khi bạn viết "phản biện giúp", "phản biện kế hoạch". Skill bạn đã tự gõ thì không đưa lại. Tắt: `q auto off skill-hint`.
 
 **Không nhắc lặp.** Mỗi lần ghi hoặc sửa chỉ nhắc một lần; ghi file khác ở lượt sau thì nhắc lại cho file đó.
 
@@ -124,7 +124,7 @@ Phạm vi mặc định là `user`. Phạm vi `project` ghi vào file mà cả d
 
 **Dòng đầu phiên.** Ở SessionStart (startup, clear, compact, fork), dòng `[qkit] tự động: n / 12 mục bật (tắt: …) · xem / đổi: người dùng hỏi "trạng thái tự động"` chỉ hiện khi có mục bị tắt. Dòng trạng thái KB lúc mở phiên không theo khóa `kb-fresh`.
 
-**Trạng thái chạy** nằm ngoài dự án: `<thư mục Claude>/qkit/state/<mã băm đường dẫn dự án>.json`, giữ 50 phiên gần nhất. File chỉ ghi khóa mục, thời điểm, mã phiên, tên gói có mặt, skill đã đưa cho mỗi ngữ cảnh và bộ đếm lượt; không ghi prompt. Đặt biến `AI_SKILLS_STATE_DIR` để đổi thư mục này (dùng khi chạy thử, để không ghi vào thư mục Claude thật).
+**Trạng thái chạy** nằm ngoài dự án: `<thư mục Claude>/qkit/state/<mã băm đường dẫn dự án>.json`, giữ 50 phiên gần nhất. File chỉ ghi khóa mục, thời điểm, mã phiên, tên gói có mặt, skill đã đưa cho mỗi ngữ cảnh và bộ đếm lượt; không ghi prompt. Đặt biến `AI_SKILLS_STATE_DIR` để đổi thư mục này (dùng khi chạy thử).
 
 **Chuỗi thiết kế 10 bước.** Khi prompt nhờ viết tài liệu thiết kế ("viết DD", "soạn thiết kế chi tiết", "設計書を作成"; không phải soát, dịch hay vẽ hình) và `chains.design` đang bật, hook mở một chuỗi cho phiên đó. Dòng nhắc mang dấu `thiết kế k/10`, chỉ nêu bước kế tiếp chưa xong, thay cho mục 3 đến 6 ở prompt về thiết kế và khi ghi file. Một bước xong khi hook thấy skill tương ứng được gọi hoặc file tương ứng được ghi; bước thiếu điều kiện thì bỏ qua. Chuỗi đóng khi hết phiên, sau `/clear` hoặc sau 10 lượt không có việc thiết kế; compact giữ chuỗi.
 
@@ -162,11 +162,13 @@ flowchart TD
 
 **Giới hạn đã biết.**
 
-- Gửi lại đúng prompt cũ trong 10 giây thì không nhắc lại, và bộ đếm lượt không tăng. Một SessionStart lặp lại (cùng phiên, cùng nguồn) trong 10 giây cũng không nhắc lại.
-- Mục 2 dùng sự kiện PostToolUseFailure của Claude Code; bản Claude Code không có sự kiện này thì mục 2 không chạy.
-- Bản cài kiểu thư mục không có router riêng: nó chỉ ghi dòng trạng thái KB và hook chặn clear. Các câu nhắc khác cần plugin `q-core`.
+- Gửi lại đúng prompt cũ trong 10 giây thì không nhắc lại, và bộ đếm lượt không tăng. SessionStart lặp lại trong 10 giây cũng vậy.
+- Mục 2 cần bản Claude Code có sự kiện PostToolUseFailure.
+- Bản cài kiểu thư mục không có router riêng: nó chỉ ghi dòng trạng thái KB và hook chặn clear. Phần còn lại cần plugin `q-core`.
 - PostToolUse chạy cả với `Read` (chuỗi thiết kế, mục 12): mỗi lần một tiến trình.
-- Trên macOS và Linux arm64, hook của 4.0 không làm gì: chưa có chương trình cho hai hệ này.
-- Mục 3 đến 5 khớp theo từ, không theo nghĩa: hai bộ câu mới (24/12/2026), đúng 34 / 35 và 30 / 35 dòng; 60 % câu hợp skill không có dòng.
+- Trên macOS và Linux arm64, hook từ bản 4.0 không làm gì: chưa có chương trình cho hai hệ này.
+- Mục 3 đến 5 khớp theo từ, không theo nghĩa: dòng nhắc có thể nêu sai skill, và nhiều câu hợp skill không có dòng nào.
 - Mục 12: trang trong `references/` của skill nằm ngoài dự án, nên Claude Code có thể hỏi bạn trước khi Claude đọc.
-- Mục 12 chạy thật (24/12/2026, 16 việc code, Claude Sonnet, Linux): skill tới đủ cả 16 lượt, 14 kết quả đạt. Chưa đo thời gian chạy hook trên Windows.
+- Chưa đo thời gian chạy hook trên Windows.
+
+TODO-R1
