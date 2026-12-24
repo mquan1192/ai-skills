@@ -1,6 +1,6 @@
 {
   "name": "q-code",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Làm việc với code: gỡ lỗi có bằng chứng, sửa nhỏ có kiểm, đo hiệu năng, luật Rust, Go, C++, chuyển ngôn ngữ, script cho việc lặp lại. | Working on code: debugging with evidence, small checked changes, performance, rules for Rust, Go and C++, porting, scripts for repeated tasks.",
   "author": {"name": "mquan1192", "url": "https://github.com/mquan1192"},
   "homepage": "https://github.com/mquan1192/ai-skills",

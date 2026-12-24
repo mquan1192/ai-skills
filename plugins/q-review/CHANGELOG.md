@@ -2,6 +2,21 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.1.0] - 2026-12-24
+
+### Added
+- Skill `challenge` (beta): objections to a plan, a proposal or a conclusion before you decide. It comes in when your request asks for that, or by command.
+- Typed skill `spec-mine` (beta): a specification from existing code. Behaviour that was observed is kept apart from what was inferred, each with `file:line`.
+- `security findings <files>`: security faults in the files you name.
+
+### Changed
+- `code` says first what the change is for, checks the specification axis first and merges minor findings of one kind.
+- `code`: language rules for HTML, CSS and JavaScript.
+- Bundle version 4.1.0.
+
+### Not checked
+- The two new skills on a real project; their trigger cases (24 each) were not scored with a model.
+
 ## [4.0.0] - 2026-12-22
 
 ### Added

@@ -2,6 +2,12 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.1.0] - 2026-12-24
+
+### Changed
+- `eval`: no number in a report without the run that gave it, and one change between two measurements.
+- Bundle version 4.1.0.
+
 ## [4.0.0] - 2026-12-22
 
 ### Added

@@ -2,6 +2,34 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.1.0] - 2026-12-24
+
+### Added
+- Reminder item 12 (`skill-hint`) puts the whole text of a skill in front of Claude with the first file of its kind, read or edited. Before, it named the skill and you had to type it. It works for the skills of `q-lang` and `q-stack` and for `go` and `cpp` of `q-code`, when their plugin is on. `q-review:challenge` comes by the words of the request.
+- Limits: one skill at each event, three in one context, each once. The count starts again after a clear or a compaction. A sub-agent has its own count. A skill you typed yourself is not brought again.
+- Order when several fit: words of the request, rules of the project, folder, file name, extension. A framework comes before its language.
+- Turn it off: `q auto off skill-hint`, or `"skill-hint": false` under `items` in `qkit.auto.json`. Details: `docs/guide/auto.en.md` at the repository root.
+
+TODO-R1
+
+### Changed
+- Item 11 (`lang-rules`) names the rule pack for Rust only; Go, C++ and the other languages come with item 12.
+- Items 3 to 5 (writing, translation, design) stay silent on requests about code unless you ask for the text or the screen outright. The chain for design documents opens only when you ask to write one.
+- Item 7 (`code-check`) also counts `.mjs`, `.cjs`, `.mts`, `.cts` and `.vue` files.
+- The log of sub-agents records the skills that each one opened.
+- Bundle version 4.1.0.
+
+### Fixed
+- Windows, Git Bash: several sessions that started at once during an update could put the previous `q` back. The fault was in 4.0.0.
+- A damaged `q` is found (at every run by hand, once a day at session start) and downloaded again. `QKIT_BOOT=off` stops this check too.
+- A plugin folder that cannot be written, or that does not let programs run (`noexec`), gives one line an hour.
+- Windows without `curl.exe`: a stalled download ends after 10 seconds without data at session start, after 60 seconds by hand.
+- `q setup`: `.claude/qkit/` goes into `.gitignore` for an install on your own machine; the plan says when `settings.json` holds a path of this machine; logs and backups can be read by you only (Linux); `q setup all` refuses a zip that unpacks to more than 200 MB.
+- A React Native or Expo project no longer counts as a web interface.
+
+### Not checked
+- A user's Windows machine, a company proxy, a virus scanner; hook time on Windows.
+
 ## [4.0.0] - 2026-12-22
 
 ### Added

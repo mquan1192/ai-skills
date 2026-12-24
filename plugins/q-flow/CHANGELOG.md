@@ -2,6 +2,23 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.1.0] - 2026-12-24
+
+### Added
+- Typed skill `require` (beta): questions that turn a rough wish into requirements.
+- `q flow skills <file>` checks the skill names in a plan, a brief or a card; `--runs` counts the skills that the recorded sub-agents opened; without a file it lists the skills of Q Kit.
+- `q flow task new --skill <plugin:skill>`: the skills that a task needs. `claim` and `takeover` show them.
+- The log of sub-agents (`.workflow/local/agent-runs.jsonl`) records the skills that each one opened, and `ticket done` shows them. It is a log, not proof of a review.
+
+### Changed
+- **`api.key_env` must name a variable that starts with `ANTHROPIC_` or `CLAUDE_`.** `q flow ma-run` refuses any other name, so that a wrong entry cannot send another secret.
+- A brief for a sub-agent asks for a last line "Skills opened: …".
+- Bundle version 4.1.0.
+
+### Not checked
+- The skill `require` on a real project; its trigger cases (24) were not scored with a model.
+- A paid Managed Agents run.
+
 ## [4.0.0] - 2026-12-22
 
 ### Added

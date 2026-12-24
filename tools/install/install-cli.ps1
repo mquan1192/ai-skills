@@ -26,7 +26,7 @@ param([switch]$Apply, [switch]$Rollback, [string]$Stash, [string]$ConfigDir, [st
 Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
-$Market = 'qkit'; $OldMarket = 'ai-skills'; $Prev = '3.0.1'; $Prev3 = @('3.0.1', '3.1.0')   # 4.0.0: nhan 3.0.1 va 3.1.0
+$Market = 'qkit'; $OldMarket = 'ai-skills'; $Prev = '3.0.1'; $Prev3 = @('3.0.1', '3.1.0', '4.0.0')   # cac ban duoc nang len; ban cuoi phai cu hon ban cua repo
 # ten goi 2.x -> ten moi (cac dong since 3.0.0 cua shared/rename-map.json)
 $NewName = @{ 'kb' = 'q-kb'; 'flow' = 'q-flow'; 'writing-style' = 'q-write'; 'design' = 'q-design'; 'review' = 'q-review'; 'code' = 'q-code' }
 $IdMaps = 'enabledPlugins', 'pluginConfigs'         # khoa cua settings co ten goi <goi>@<marketplace>

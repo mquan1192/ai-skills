@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # ⚙️ q-core: gói nền của Q Kit, một router nhắc đúng lệnh cho mọi gói
 
-Phiên bản 4.0.0 · Apache License 2.0 · Gói nền của bộ Q Kit (mới ở 3.0.0). Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.1.0 · Apache License 2.0 · Gói nền của bộ Q Kit (mới ở 3.0.0). Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
@@ -34,7 +34,7 @@ Phiên bản 4.0.0 · Apache License 2.0 · Gói nền của bộ Q Kit (mới �
 
 ## 🔬 Bên trong hoạt động thế nào
 
-![Router q-core: sự kiện của Claude Code, một tiến trình router đọc trạng thái và luật, khớp thì in một dòng nhắc, không khớp hoặc lỗi thì im lặng](../../docs/img/h11-router.vi.svg)
+![Router q-core: sự kiện của Claude Code, một tiến trình đọc trạng thái và luật, khớp thì nhắc một dòng hoặc đưa vào skill, không khớp thì im lặng](../../docs/img/h11-router.vi.svg)
 
 ```mermaid
 ---

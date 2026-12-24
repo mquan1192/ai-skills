@@ -2,7 +2,7 @@
 
 # ✍️ q-write: examples, settings, reminder lines, check commands, context cost
 
-Detail page of the [plugin README](../README.en.md). Version 4.0.0.
+Detail page of the [plugin README](../README.en.md). Version 4.1.0.
 
 > Renamed in 3.0.0: plugin `writing-style` → `q-write`; `writing-style:check` → `q-write:edit`; the other skills `writing-style:<skill>` → `q-write:<skill>`. The aliases for the old names were removed in 3.1.0. Paths on this page are the folder paths in the plugin today (`skills/edit/` is the folder of `edit`).
 

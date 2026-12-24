@@ -2,7 +2,7 @@
 
 # 🔍 q-review: read-only review of designs, code and documents; every finding has a severity, a location and a fix
 
-Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.1.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 

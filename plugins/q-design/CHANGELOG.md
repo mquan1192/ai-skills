@@ -2,6 +2,27 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.1.0] - 2026-12-24
+
+### Added
+- `web`: every web interface has a light and a dark theme with a switch of three positions (auto, light, dark). Auto follows the sun when the page gives its place (`data-lat`, `data-lon` on `<html>`), otherwise the operating system. Not for slides or print.
+- `web`: pages keep their own colours under Dark Reader (default mode) and Chromium's automatic dark mode.
+- `web`: `examples/prose.css`, a style sheet for running text (paragraph, quote, line break, list, rule line), and a sample article in Vietnamese, English and Japanese.
+
+### Changed
+- **The switch has new markup**: radio buttons in `[data-q-theme-switch]` instead of `<select id="theme-select">`. `theme.js` sets `data-theme` and `data-theme-pref`, and stores only `light` or `dark` under `qwd-theme`; auto stores nothing, and an old value `system` counts as auto. The script must stand in `<head>` before the style sheets, without `defer` or `type="module"`.
+- `web`: running text has its own line height, 1.65 and 1.7 for Vietnamese and Japanese; interface text stays at 1.5.
+- `web`: the frame is 1,760 px wide, 2,360 px from 2,200 px (before 1,440 px); landing pages 1,280 px, then 1,440 px and 1,680 px. Wide screens get more regions. Phones get a shorter header and two short KPI cards in a row.
+- `liquid-glass`: `cursorLight` of the React component is off by default.
+- Bundle version 4.1.0.
+
+### Removed
+- `web`: the card effect with a light under the mouse, and its token `--q-spotlight`.
+
+### Not checked
+- Safari, Firefox, Samsung Internet, real phones, a real screen reader; Dark Reader in the modes filter and static; other extensions that darken pages.
+- The type check of the React component of `liquid-glass` was not repeated after its default changed. Japanese text was seen with a Linux font only.
+
 ## [4.0.0] - 2026-12-22
 
 ### Added

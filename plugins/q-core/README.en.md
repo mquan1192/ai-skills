@@ -2,7 +2,7 @@
 
 # ⚙️ q-core: the base plugin of Q Kit, one router that names the right command for every plugin
 
-Version 4.0.0 · Apache License 2.0 · The base plugin of the Q Kit set (new in 3.0.0). Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.1.0 · Apache License 2.0 · The base plugin of the Q Kit set (new in 3.0.0). Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
@@ -34,7 +34,7 @@ Version 4.0.0 · Apache License 2.0 · The base plugin of the Q Kit set (new in 
 
 ## 🔬 How it works inside
 
-![The q-core router: a Claude Code event, one router process reads state and rules, prints one reminder line on a match, stays silent otherwise or on error](../../docs/img/h11-router.en.svg)
+![The q-core router: a Claude Code event, one router process reads state and rules, prints one reminder line or the whole skill on a match, stays silent otherwise or on error](../../docs/img/h11-router.en.svg)
 
 ```mermaid
 ---

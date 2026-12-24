@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-lang: quy tắc làm việc cho 12 ngôn ngữ ngoài Rust, Go và C++
 
-Phiên bản 4.0.0 · Apache License 2.0 · 11 skill đã kiểm bằng công cụ thật, `zig` còn beta · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.1.0 · Apache License 2.0 · 11 skill đã kiểm bằng công cụ thật, `zig` còn beta · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
@@ -11,7 +11,7 @@ Phiên bản 4.0.0 · Apache License 2.0 · 11 skill đã kiểm bằng công c�
 | 🎯 Làm gì | Cho Claude một bộ quy tắc làm việc ngắn khi sửa code của 12 ngôn ngữ: `python`, `typescript`, `javascript`, `html`, `css` (gồm Sass), `csharp`, `java`, `kotlin`, `swift`, `php`, `sql`, `zig`. Mỗi skill nói: đọc gì trước, chạy công cụ kiểm nào của dự án theo thứ tự nào, lỗi hay gặp của ngôn ngữ kèm ví dụ sai và đúng, lệnh `q` nào in bộ rule, báo cáo gồm gì |
 | 👍 Hợp khi | Dự án của bạn dùng một trong 12 ngôn ngữ trên và bạn muốn Claude theo cùng một nếp: dùng công cụ dự án đã có, không cài gói mới khi chưa hỏi, nói rõ điều chưa kiểm |
 | 🚫 Không hợp khi | Code Rust, Go, C++: dùng gói `q-code`. Quy tắc của framework (React, Spring, Laravel, ASP.NET Core, Express, Compose, SwiftUI) nằm ở gói `q-stack`. Trang web nhìn đẹp hay chưa: `/q-design:web` |
-| ⌨️ Tự chạy khi | Gặp file đầu tiên đúng loại, `q-core` đưa cho Claude nội dung skill khớp, mỗi ngữ cảnh một lần (tắt: `q auto off skill-hint`). Bạn cũng có thể gõ lệnh. Skill không dùng tới thì không tốn ngữ cảnh |
+| ⚡ Tự chạy khi | Gặp file đầu tiên đúng loại, `q-core` đưa cho Claude nội dung skill khớp, mỗi ngữ cảnh một lần (tắt: `q auto off skill-hint`). Bạn cũng có thể gõ lệnh. Skill không dùng tới thì không tốn ngữ cảnh |
 | 💾 Ghi vào đâu | Gói không có script và không tự ghi gì. Claude sửa code theo yêu cầu của bạn như bình thường |
 | 🔧 Cần gì | Claude Code. Công cụ của từng ngôn ngữ (trình biên dịch, lint, test) là của dự án; gói không cài và không tải gì. Lệnh `q` đi kèm `q-core` (Windows x64, Linux x64); thiếu nó, skill vẫn chạy và nói rõ bước nào chưa kiểm |
 
@@ -40,18 +40,18 @@ Gõ tên lệnh để gọi. File `.js` thuộc `javascript`, file `.ts` thuộc
 
 | Skill | Phạm vi | Trạng thái | Đã kiểm trên (Linux, 2026-12-22; web: 2026-12-24) | Plugin LSP |
 |---|---|---|---|---|
-| ⌨️ [`python`](skills/python/SKILL.md) | Python, `pyproject.toml` | đã kiểm | Python 3.13, ruff 0.16, mypy 2.3 | `pyright-lsp` |
-| ⌨️ [`typescript`](skills/typescript/SKILL.md) | TypeScript | đã kiểm | TypeScript 6.0 và 7.1, typescript-eslint 8.77, Node.js 22 và 24 | `typescript-lsp` |
-| ⌨️ [`javascript`](skills/javascript/SKILL.md) | JavaScript trong trình duyệt và trong Node | đã kiểm | Node.js 22, 24 và 26, Chromium | `typescript-lsp` |
-| ⌨️ [`html`](skills/html/SKILL.md) | HTML, template | đã kiểm | Chromium, html-validate 11.30, Nunjucks 3.2 | - |
-| ⌨️ [`css`](skills/css/SKILL.md) | CSS, Sass | đã kiểm | Chromium, Dart Sass 2.3, Stylelint 18.3 | - |
-| ⌨️ [`csharp`](skills/csharp/SKILL.md) | C# và .NET | đã kiểm | .NET SDK 10.0 | `csharp-lsp` |
-| ⌨️ [`java`](skills/java/SKILL.md) | Java, Maven hoặc Gradle | đã kiểm | JDK 21, Error Prone 2.54, Maven 3.9, Gradle 8.14 và 9.9 | `jdtls-lsp` |
-| ⌨️ [`kotlin`](skills/kotlin/SKILL.md) | Kotlin, Gradle | đã kiểm | Kotlin 2.5, coroutines 1.11, detekt 1.23 | `kotlin-lsp` |
-| ⌨️ [`swift`](skills/swift/SKILL.md) | Swift, Swift Package Manager | đã kiểm | Swift 6.4 và SwiftLint 0.65 trên Linux; không chạy trên máy Apple | `swift-lsp` |
-| ⌨️ [`php`](skills/php/SKILL.md) | PHP, Composer | đã kiểm | PHP 8.3, PHPStan 2.4 | `php-lsp` |
-| ⌨️ [`sql`](skills/sql/SKILL.md) | SQL; không gồm tinh chỉnh máy chủ | đã kiểm | PostgreSQL 16, MySQL 8.0, MariaDB 10.11, SQLite 3.45; SQL Server, Oracle: chỉ tài liệu | - |
-| ⌨️ [`zig`](skills/zig/SKILL.md) | Zig | beta (Zig chưa tới 1.0) | Zig 0.17.1 | - |
+| ⚡ [`python`](skills/python/SKILL.md) | Python, `pyproject.toml` | đã kiểm | Python 3.13, ruff 0.16, mypy 2.3 | `pyright-lsp` |
+| ⚡ [`typescript`](skills/typescript/SKILL.md) | TypeScript | đã kiểm | TypeScript 6.0 và 7.1, typescript-eslint 8.77, Node.js 22 và 24 | `typescript-lsp` |
+| ⚡ [`javascript`](skills/javascript/SKILL.md) | JavaScript trong trình duyệt và trong Node | đã kiểm | Node.js 22, 24 và 26, Chromium | `typescript-lsp` |
+| ⚡ [`html`](skills/html/SKILL.md) | HTML, template | đã kiểm | Chromium, html-validate 11.30, Nunjucks 3.2 | - |
+| ⚡ [`css`](skills/css/SKILL.md) | CSS, Sass | đã kiểm | Chromium, Dart Sass 2.3, Stylelint 18.3 | - |
+| ⚡ [`csharp`](skills/csharp/SKILL.md) | C# và .NET | đã kiểm | .NET SDK 10.0 | `csharp-lsp` |
+| ⚡ [`java`](skills/java/SKILL.md) | Java, Maven hoặc Gradle | đã kiểm | JDK 21, Error Prone 2.54, Maven 3.9, Gradle 8.14 và 9.9 | `jdtls-lsp` |
+| ⚡ [`kotlin`](skills/kotlin/SKILL.md) | Kotlin, Gradle | đã kiểm | Kotlin 2.5, coroutines 1.11, detekt 1.23 | `kotlin-lsp` |
+| ⚡ [`swift`](skills/swift/SKILL.md) | Swift, Swift Package Manager | đã kiểm | Swift 6.4 và SwiftLint 0.65 trên Linux; không chạy trên máy Apple | `swift-lsp` |
+| ⚡ [`php`](skills/php/SKILL.md) | PHP, Composer | đã kiểm | PHP 8.3, PHPStan 2.4 | `php-lsp` |
+| ⚡ [`sql`](skills/sql/SKILL.md) | SQL; không gồm tinh chỉnh máy chủ | đã kiểm | PostgreSQL 16, MySQL 8.0, MariaDB 10.11, SQLite 3.45; SQL Server, Oracle: chỉ tài liệu | - |
+| ⚡ [`zig`](skills/zig/SKILL.md) | Zig | beta (Zig chưa tới 1.0) | Zig 0.17.1 | - |
 
 Bảy plugin LSP ở cột cuối là của [bộ plugin chính thức](https://github.com/anthropics/claude-plugins-official), không bắt buộc. Có chúng, Claude đọc được lỗi của trình biên dịch ngay sau mỗi lần sửa. Bạn tự cài plugin và language server của ngôn ngữ; mỗi server cần mạng một lần khi cài.
 

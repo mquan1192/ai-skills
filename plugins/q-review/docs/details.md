@@ -2,7 +2,7 @@ Tiếng Việt · [English](details.en.md)
 
 # 🔍 q-review: lệnh, chi phí ngữ cảnh, an toàn
 
-Trang chi tiết của [README gói](../README.md). Bản 4.0.0.
+Trang chi tiết của [README gói](../README.md). Bản 4.1.0.
 
 > Đổi tên ở 3.0.0: gói `review` → `q-review`; lệnh `/review:<skill>` → `/q-review:<skill>`. Bí danh tên cũ đã bỏ ở 3.1.0.
 
@@ -28,7 +28,7 @@ Trang chi tiết của [README gói](../README.md). Bản 4.0.0.
 | 🧪 `code` | Kết luận; bảng trục S (mỗi yêu cầu một dòng: `Met`, `Partly`, `Not met`, `Not checked`; `Met` kèm `file:dòng` của code hoặc của câu kiểm trong test đã mở ra đọc; `Not met` kèm từ đã tìm và kết quả tìm; rồi các thay đổi ngoài phạm vi); bảng lỗi chung của trục R và L (mã, mức độ, quy tắc, vị trí, trích nguyên văn, đề xuất sửa); phần "Not reviewed, with reason"; số đếm theo mức độ |
 | 📄 `doc` | Kết luận; bảng lỗi `DR-01`… 9 cột (ID, mức độ, mức sửa, nhãn, góc nhìn, vị trí, bằng chứng, vấn đề, đề xuất sửa); bảng tóm tắt theo mức độ × nhãn; câu hỏi cho tác giả; bảng số đã tính lại; "Not reviewed, with reason" |
 | 🧪 `independent` (gõ tay, beta) | Như `code` nhưng gọn hơn và nằm ngay trong chat, không ghi file. Người soát chạy trong ngữ cảnh riêng, không thấy hội thoại, tự đọc quy tắc dự án và ticket, nên mọi thứ cần dùng (nhánh gốc hoặc hai thư mục, ticket, file quy tắc) phải nằm trên dòng lệnh |
-| 🔒 `security` (gõ tay, beta) | Tài sản, ranh giới tin cậy, mối nguy `TM-01`… kèm đường tấn công, cách chặn, bằng chứng; checklist yêu cầu theo mã ASVS; phần chưa xét. Không quét code, không tấn công thử, không kết luận "an toàn" |
+| 🔒 `security` (gõ tay, beta) | Tài sản, ranh giới tin cậy, mối nguy `TM-01`… kèm đường tấn công, cách chặn, bằng chứng; checklist yêu cầu theo mã ASVS; phần chưa xét. Với `findings <file>`: lỗi bảo mật trong file được nêu. Không quét cả kho, không tấn công thử, không kết luận "an toàn" |
 | 🔍 `challenge` (beta) | Trong chat: kiểu phản biện, ý của bạn ở dạng mạnh nhất, phần đứng vững, tối đa 5 điểm phản biện (điểm, căn cứ, hậu quả, cách kiểm chứng), rồi một câu hỏi và dừng. Sau khi bạn trả lời: bản đã chỉnh và ghi chú quyết định |
 | 📐 `spec-mine` (gõ tay, beta) | File đã đọc, bảng hành vi `OB-…` có trạng thái `Observed` hoặc `Inferred` và `file:dòng`, cấu hình đang có hiệu lực, chỗ code trái với tài liệu, câu hỏi còn mở. Không sửa code |
 
@@ -130,7 +130,7 @@ Mã thoát 0 không có FAIL, 1 có FAIL, 2 sai cách gọi hoặc không đọc
 
 | Lớp | Luôn nạp | Khi gọi |
 |---|---|---|
-| Mô tả skill | 773 ký tự cho 3 skill tự chạy (trần 1.800 mỗi gói, 5.200 cả bộ); 2 skill gõ tay (`independent`, `security`) không tính | 0 |
+| Mô tả skill | 773 ký tự cho 3 skill tự chạy (trần 1.800 mỗi gói, 5.200 cả bộ); 4 skill còn lại không tính | 0 |
 | Rule nạp sẵn, hook | 0 | Gói không có hook riêng; dòng nhắc ≤ 200 ký tự do router `q-core` in |
 | Thân `SKILL.md` | 0 | Khoảng 7 đến 8 KB mỗi skill (vượt mục tiêu 6.144 byte: chỉ cảnh báo) |
 | File tham chiếu | 0 | Mỗi file dưới 8.192 byte, chỉ đọc khi tới bước cần; ví dụ `system-level.md` chỉ đọc với thiết kế mức cao, `axis-l.md` chỉ đọc khi thay đổi có file của ngôn ngữ trong `lang_rules.languages` |

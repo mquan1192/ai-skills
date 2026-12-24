@@ -2,7 +2,7 @@ Tiếng Việt · [English](details.en.md)
 
 # ✍️ q-write: ví dụ, cấu hình, dòng nhắc, lệnh kiểm, chi phí ngữ cảnh
 
-Trang chi tiết của [README gói](../README.md). Bản 4.0.0.
+Trang chi tiết của [README gói](../README.md). Bản 4.1.0.
 
 > Đổi tên ở 3.0.0: gói `writing-style` → `q-write`; `writing-style:check` → `q-write:edit`; các skill khác `writing-style:<skill>` → `q-write:<skill>`. Bí danh tên cũ đã bỏ ở 3.1.0. Đường dẫn trong trang này là đường dẫn thư mục hiện có trong gói (`skills/edit/` là thư mục của `edit`).
 

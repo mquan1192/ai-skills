@@ -102,7 +102,7 @@ listed; empty sections are left out. When the result is a text file, `q write fa
 
 **The `q-write` plugin alone** (`digest` ships with the plugin and cannot be installed separately):
 
-1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v4.0.0.zip`; from GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v4.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-write@qkit`
 3. Open a new session. The skill list shows `q-write:digest` and the six other skills of the plugin.
 

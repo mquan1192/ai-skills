@@ -2,7 +2,7 @@
 
 # q-flow:card: the card flow for code and script changes
 
-Plugin `q-flow` · version 4.0.0 · skill invoked by the model or typed by the user · runs on its own (`solo` mode, the default)
+Plugin `q-flow` · version 4.1.0 · skill invoked by the model or typed by the user · runs on its own (`solo` mode, the default)
 
 ## 1. What the skill does, when to use it
 

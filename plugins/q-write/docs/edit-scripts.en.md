@@ -2,7 +2,7 @@
 
 # 🧪 q-write: the three check commands of the skill `edit`
 
-Detail page of the [README of the skill `edit`](../skills/edit/README.en.md). Version 4.0.0.
+Detail page of the [README of the skill `edit`](../skills/edit/README.en.md). Version 4.1.0.
 
 The three commands `q write lint-text`, `q write pptx-check` and `q write fact-check` are machine checks; their results are hints for the person who reviews.
 

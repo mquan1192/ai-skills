@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # 🔄 q-flow: quy trình card cho code và script, một phiên là đủ
 
-Phiên bản 4.0.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Chi tiết kỹ thuật: [docs/details.md](docs/details.md).
+Phiên bản 4.1.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Chi tiết kỹ thuật: [docs/details.md](docs/details.md).
 
 ## 🪪 Phiếu gói
 

@@ -98,7 +98,7 @@ thêm `q write fact-check --mode summary`.
 
 **Chỉ gói `q-write`** (skill `digest` đi cùng gói, không cài riêng được):
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v4.0.0.zip`; từ GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v4.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-write@qkit`
 3. Mở phiên mới. Danh sách skill hiện `q-write:digest` cùng sáu skill khác của gói.
 

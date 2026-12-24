@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # edit: viết và sửa văn bản Việt, Anh, Nhật
 
-Gói `q-write` · phiên bản 4.0.0 (tên cũ: `writing-style`, rồi `check`) · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `multi`
+Gói `q-write` · phiên bản 4.1.0 (tên cũ: `writing-style`, rồi `check`) · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `multi`
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -98,7 +98,7 @@ khách. Polish chỉ đọc các mục về câu trong file của ngôn ngữ đ
 
 **Chỉ gói `q-write`.**
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v4.0.0.zip`; từ GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v4.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-write@qkit`
 3. Mở phiên mới. Gõ `/q-write:edit audit` rồi dán một câu: Claude trả danh sách lỗi văn phong (hoặc "không có lỗi").
 

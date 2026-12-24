@@ -2,6 +2,25 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.1.0] - 2026-12-24
+
+### Added
+- Three skills, 12 in all: `html`, `css` and `javascript`. Each has a rule pack (31, 29 and 26 rules, 21 scan patterns together) and a file of wrong / right pairs. `q code rules javascript` also prints the groups of TypeScript that hold for JavaScript, and `q code rules typescript` those of JavaScript.
+- The skills come in by themselves: with the first file of a language, `q-core` puts the text of the skill in front of Claude (reminder item 12, `skill-hint`). Typing the command still works. The plugin must be on.
+
+### Changed
+- **`typescript` no longer covers JavaScript files.** `lang_rules.languages: ["typescript"]` scans `.ts`, `.tsx`, `.mts` and `.cts` only; add `"javascript"` for `.js`, `.jsx`, `.mjs` and `.cjs`.
+- The rules for daily work stand in the skill itself; the files in `references/` are for looking things up.
+- Bundle version 4.1.0.
+
+### Fixed
+- `sql`: `ALTER TABLE` in MySQL, and the plan command of each engine.
+
+### Not checked
+- The three new skills on a real project; their trigger cases (24 each) were not scored with a model.
+- Safari, Firefox, a real screen reader, Windows, macOS.
+- Swift and Kotlin for Android: compared with documentation only.
+
 ## [4.0.0] - 2026-12-22
 
 ### Added

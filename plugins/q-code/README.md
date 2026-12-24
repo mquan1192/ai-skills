@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # 🛠️ q-code: gỡ lỗi có bằng chứng, sửa nhỏ có kiểm, đo hiệu năng, Rust, Go, C++, chuyển ngôn ngữ
 
-Phiên bản 4.0.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.1.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 > Đổi tên ở 3.0.0: `code` → `q-code`, `/code:<skill>` → `/q-code:<skill>`; bí danh tên cũ đã bỏ ở 3.1.0.
 
@@ -66,7 +66,8 @@ Hai hình sinh từ spec `.json` cùng tên trong `docs/img/` bằng `q-design`.
 | Loại | Thành phần | Việc | Chi tiết |
 |---|---|---|---|
 | ⚡ Tự chạy | skill `debug`, `change`, `rust` | Gỡ lỗi bằng bằng chứng; sửa nhỏ có kiểm; luật và kiểm Rust | [debug](skills/debug/SKILL.md) · [change](skills/change/SKILL.md) · [rust](skills/rust/SKILL.md) |
-| ⌨️ Gọi tay | skill `perf`, `go`, `cpp`, `port`, `script`, `rattle` (beta) | Đo rồi mới tối ưu; luật Go; luật C++; chuyển ngôn ngữ; script cho việc lặp lại; chương trình Rattle | [perf](skills/perf/SKILL.md) · [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) · [port](skills/port/SKILL.md) · [script](skills/script/SKILL.md) · [rattle](skills/rattle/SKILL.md) |
+| ⚡ Theo file | skill `go`, `cpp` | Luật Go; luật C++: router đưa vào khi gặp file của ngôn ngữ đó | [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) |
+| ⌨️ Gọi tay | skill `perf`, `port`, `script`, `rattle` (beta) | Đo rồi mới tối ưu; chuyển ngôn ngữ; script cho việc lặp lại; chương trình Rattle | [perf](skills/perf/SKILL.md) · [port](skills/port/SKILL.md) · [script](skills/script/SKILL.md) · [rattle](skills/rattle/SKILL.md) |
 | 🪝 Hook | router `q-core` | Không chạy gì lúc mở phiên; dòng nhắc do router `q-core` | [README q-core](../q-core/README.md) |
 | 📜 Lệnh | `q code log-tags`, `check-report`, `shortcuts`, `script-skeleton`, `bench`, `rules`, `lang-detect`, `lang-scan`, `rust-check`, `go-check`, `cpp-check`, `golden-diff` | Kiểm của từng skill | [docs/details.md](docs/details.md) |
 

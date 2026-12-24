@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Q Kit: các gói skill cho Claude Code, cài từng gói hoặc cả bộ; q-core đi kèm, giữ chương trình q và router nhắc việc chung. Gói tùy chọn (q-lab, q-lang, q-motion, q-research, q-stack, q-video) tắt mặc định. | Q Kit: Claude Code plugins, installed one by one or all together; q-core comes along with the program q and the shared reminder router. Optional plugins (q-lab, q-lang, q-motion, q-research, q-stack, q-video) are off by default.",
-    "version": "4.0.0"
+    "version": "4.1.0"
   },
   "plugins": [
     {
@@ -18,7 +18,7 @@
     {
       "name": "q-flow",
       "source": "./plugins/q-flow",
-      "description": "Quy trình card: phạm vi, kiểm, duyệt, phát hành. | Card workflow: scope, checks, review, release.",
+      "description": "Quy trình card: phạm vi, kiểm, duyệt, phát hành; chia việc cho nhiều phiên; làm rõ yêu cầu. | Card workflow: scope, checks, review, release; tasks for several sessions; requirements.",
       "category": "productivity"
     },
     {
@@ -36,7 +36,7 @@
     {
       "name": "q-review",
       "source": "./plugins/q-review",
-      "description": "Review chỉ đọc; design: tài liệu thiết kế đầy đủ, nhất quán, truy vết yêu cầu - thiết kế - code; code: thay đổi code theo quy tắc dự án và yêu cầu card / ticket; doc: báo cáo, biên bản, đề xuất, hướng dẫn, slide; gõ tay: independent (review code trong ngữ cảnh riêng), security (mô hình mối nguy, checklist yêu cầu bảo mật); báo cáo lỗi có mức độ. | Read-only review; design: design documents for completeness, consistency, traceability from requirement to code; code: code changes against project rules and card / ticket requirements; doc: reports, minutes, proposals, guides, slides; typed only: independent (code review in a separate context), security (threat model, security requirement checklist); findings with severity.",
+      "description": "Review chỉ đọc; design: tài liệu thiết kế đầy đủ, nhất quán, truy vết yêu cầu - thiết kế - code; code: thay đổi code theo quy tắc dự án và yêu cầu card / ticket; doc: báo cáo, biên bản, đề xuất, hướng dẫn, slide; phản biện kế hoạch: challenge (vào khi bạn nhờ phản biện); gõ tay: independent (review code trong ngữ cảnh riêng), security (mô hình mối nguy, checklist yêu cầu bảo mật, lỗi trong file được nêu), spec-mine (đặc tả từ code có sẵn); báo cáo lỗi có mức độ. | Read-only review; design: design documents for completeness, consistency, traceability from requirement to code; code: code changes against project rules and card / ticket requirements; doc: reports, minutes, proposals, guides, slides; challenge: objections to a plan (comes when you ask for them); typed only: independent (code review in a separate context), security (threat model, security requirement checklist, faults in named files), spec-mine (a specification from existing code); findings with severity.",
       "category": "development"
     },
     {
@@ -48,7 +48,7 @@
     {
       "name": "q-core",
       "source": "./plugins/q-core",
-      "description": "Gói nền của Q Kit: một router chạy dòng nhắc cho mọi gói (một tiến trình mỗi sự kiện); help, setup, doctor, status. Chỉ gõ tay. | Q Kit base plugin: one router gives the reminder lines of every plugin (one process per event); help, setup, doctor, status. Typed commands only.",
+      "description": "Gói nền của Q Kit: một router nhắc việc và đưa skill vào đúng lúc cho mọi gói (một tiến trình mỗi sự kiện); help, setup, doctor, status. Chỉ gõ tay. | Q Kit base plugin: one router gives the reminder lines of every plugin and brings the skill that fits (one process per event); help, setup, doctor, status. Typed commands only.",
       "category": "productivity"
     },
     {
@@ -64,7 +64,7 @@
     {
       "name": "q-lang",
       "source": "./plugins/q-lang",
-      "description": "Quy tắc làm việc cho 9 ngôn ngữ ngoài Rust, Go, C++: python, typescript (gồm JavaScript), csharp, java, kotlin, swift, php, sql, zig (beta). Chỉ gõ tay; ví dụ sai / đúng đã chạy bằng công cụ thật. Tắt mặc định, bật khi cần. | Working rules for 9 languages besides Rust, Go and C++: python, typescript (with JavaScript), csharp, java, kotlin, swift, php, sql, zig (beta). Typed commands only; wrong / right examples run with real tools. Off by default; turn it on when needed.",
+      "description": "Quy tắc làm việc cho 12 ngôn ngữ ngoài Rust, Go, C++: python, typescript, javascript, html, css, csharp, java, kotlin, swift, php, sql, zig (beta). Tự vào khi gặp file đúng loại, hoặc khi gõ lệnh; ví dụ sai / đúng đã chạy bằng công cụ thật. Tắt mặc định, bật khi cần. | Working rules for 12 languages besides Rust, Go and C++: python, typescript, javascript, html, css, csharp, java, kotlin, swift, php, sql, zig (beta). They come by themselves with a file of their kind, or when typed; wrong / right examples run with real tools. Off by default; turn it on when needed.",
       "category": "development",
       "defaultEnabled": false,
       "tags": [
@@ -94,7 +94,7 @@
     {
       "name": "q-stack",
       "source": "./plugins/q-stack",
-      "description": "Beta. Quy tắc làm việc theo họ framework: frontend, backend (gồm nền tảng dịch vụ), mobile, data, infra. Chỉ gõ tay; mỗi dòng bảng kiểm có nguồn; lệnh đổi hệ thống thật chỉ chạy khi người dùng yêu cầu rõ. Tắt mặc định, bật khi cần. | Beta. Working rules by family of frameworks: frontend, backend (with hosted platforms), mobile, data, infra. Typed commands only; every checklist row names its source; a command that changes a real system runs only on the user's explicit request. Off by default; turn it on when needed.",
+      "description": "Beta. Quy tắc làm việc theo họ framework: frontend, backend (gồm nền tảng dịch vụ), mobile, data, infra. Tự vào khi gặp file đúng loại, hoặc khi gõ lệnh; mỗi dòng bảng kiểm có nguồn; lệnh đổi hệ thống thật chỉ chạy khi người dùng yêu cầu rõ. Tắt mặc định, bật khi cần. | Beta. Working rules by family of frameworks: frontend, backend (with hosted platforms), mobile, data, infra. They come by themselves with a file of their kind, or when typed; every checklist row names its source; a command that changes a real system runs only on the user's explicit request. Off by default; turn it on when needed.",
       "category": "development",
       "defaultEnabled": false,
       "tags": [

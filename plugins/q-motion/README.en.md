@@ -2,7 +2,7 @@
 
 # q-motion: web animation with GSAP, safe and machine-checked
 
-Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). New in 3.0.0, **off by default**: turn it on when needed.
+Version 4.1.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). New in 3.0.0, **off by default**: turn it on when needed.
 
 ## 🪪 Plugin card
 

@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-flow:tasks: nhiều phiên AI cùng làm, không chia vai
 
-Gói `q-flow` · phiên bản 4.0.0 · chỉ chạy khi người dùng gõ (`disable-model-invocation: true`) · dùng khi cấu hình có `mode: multi`
+Gói `q-flow` · phiên bản 4.1.0 · chỉ chạy khi người dùng gõ (`disable-model-invocation: true`) · dùng khi cấu hình có `mode: multi`
 
 Bốn thứ riêng của q-flow: bản đóng băng xác định bằng hash, cổng release từ chối khi thiếu bằng chứng, dòng duyệt được ghi lại, và không cần git. Phần còn lại có thể trùng với tính năng có sẵn của Claude Code: xem bảng ở mục 2 trước khi chọn.
 
@@ -71,7 +71,7 @@ Các bước của người làm: `task list --open` → đọc brief và đầu
 - **Biên nhận**: `task done --check` so hash từng file đang nộp với danh sách trong biên nhận. Biên nhận không có danh sách file, hoặc có trước lần sửa cuối, bị từ chối.
 - **Tự chủ**: `autonomy.level` `standard` (mặc định) hoặc `cautious`; bốn trường hợp luôn hỏi: không hoàn tác được, dữ liệu nhạy cảm, ảnh hưởng ngoài vùng, kế hoạch hỏng. Tự gộp pull request chỉ khi `q flow autonomy merge` trả `GO`.
 - **Ngữ cảnh**: `context.warn_tokens` (200.000) là mốc duy nhất; `claim` từ chối khi vượt mốc mà không có `--reason`.
-- **API trả phí**: `q flow ma-run plan` → `estimate` → người duyệt đồng ý → `run --approved-usd`; bản 4.0.0 chưa chạy thật.
+- **API trả phí**: `q flow ma-run plan` → `estimate` → người duyệt đồng ý → `run --approved-usd`; bản 4.1.0 chưa chạy thật.
 
 ## 5. Cài đặt
 

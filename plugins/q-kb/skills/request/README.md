@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # kb-request: gửi yêu cầu cập nhật KB cho người quản lý KB
 
-Skill của gói `q-kb`, phiên bản 4.0.0. Đường dẫn trong README này tính từ thư mục gói (`plugins/q-kb/`), trừ khi ghi rõ là trong dự án.
+Skill của gói `q-kb`, phiên bản 4.1.0. Đường dẫn trong README này tính từ thư mục gói (`plugins/q-kb/`), trừ khi ghi rõ là trong dự án.
 
 ## 1. Skill làm gì, khi nào dùng
 

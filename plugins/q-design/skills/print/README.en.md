@@ -2,7 +2,7 @@
 
 # print: printable reports, HTML and PDF, with a check command
 
-Skill of the `q-design` plugin, version 4.0.0. Paths in this README start at the skill folder (`plugins/q-design/skills/print/`) unless said otherwise.
+Skill of the `q-design` plugin, version 4.1.0. Paths in this README start at the skill folder (`plugins/q-design/skills/print/`) unless said otherwise.
 
 ## 1. What it does, when to use it
 
