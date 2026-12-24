@@ -20,9 +20,13 @@ const MAIN: &str = "main";
 /// For one context: the main one starts again after a compact, each sub-agent has its own.
 const MAX_SKILLS: usize = 5;
 const MAX_AGENTS: usize = 20;
-/// Skills that write a slide file or a paper page, and the rules for web pages that do not fit such a file.
+/// Skills that write a slide file or a paper page: one HTML file with an `@page` rule near its top. The rules for web pages
+/// do not fit it.
 const PAPER: [&str; 2] = ["q-design:deck", "q-design:print"];
-const WEB: [&str; 2] = ["q-lang:html", "q-lang:css"];
+/// Opening it ends the work on paper.
+const WEB: &str = "q-design:web";
+/// How much of a page is read to look for `@page`.
+const MAX_HEAD: u64 = 64 * 1024;
 /// Claude Code takes 10,000 characters from a hook; a reminder line of the same event has to fit too.
 const MAX_TEXT: usize = 9_500;
 const MAX_MANIFEST: u64 = 1024 * 1024;
@@ -85,6 +89,8 @@ struct Root<'a> {
     project: &'a Path,
     names: OnceCell<Vec<String>>,
     texts: RefCell<HashMap<String, Rc<Manifest>>>,
+    /// The answer to each rule of the table (by its address), for a prompt that names many files.
+    fits: RefCell<HashMap<*const Value, bool>>,
 }
 
 #[derive(Default)]
@@ -95,7 +101,7 @@ struct Manifest {
 
 impl<'a> Root<'a> {
     fn new(project: &'a Path) -> Root<'a> {
-        Root { project, names: OnceCell::new(), texts: RefCell::default() }
+        Root { project, names: OnceCell::new(), texts: RefCell::default(), fits: RefCell::default() }
     }
 
     fn names(&self) -> &[String] {
@@ -115,6 +121,16 @@ impl<'a> Root<'a> {
     fn file(&self, rule: &Value) -> Option<&String> {
         let none = || jget(rule, &["none"]).as_array().into_iter().flatten().any(|r| self.file(r).is_some());
         self.hit(rule).filter(|_| !none())
+    }
+
+    fn shows(&self, rule: &'static Value) -> bool {
+        let at = std::ptr::from_ref(rule);
+        if let Some(known) = self.fits.borrow().get(&at) {
+            return *known;
+        }
+        let shown = self.file(rule).is_some();
+        self.fits.borrow_mut().insert(at, shown);
+        shown
     }
 
     fn hit(&self, rule: &Value) -> Option<&String> {
@@ -170,7 +186,7 @@ fn fitting(rows: &[&'static Value], project: &Path, files: &[String], prompt: &s
         let (at, base) = rel.rsplit_once('/').unwrap_or(("", rel));
         let list = |row: &'static Value, key: &str| jget(row, &[key]).as_array().map_or(&[][..], Vec::as_slice);
         let scoped = |rule: &Value| rule.get("for").is_none_or(|w| listed(w, base));
-        let by_project = |row: &'static Value| list(row, "project").iter().any(|r| scoped(r) && root.file(r).is_some());
+        let by_project = |row: &'static Value| list(row, "project").iter().any(|r| scoped(r) && root.shows(r));
         let inside = |rule: &Value| strs(jget(rule, &["dirs"])).iter().any(|d| format!("/{at}/").contains(&format!("/{d}/")));
         let by_folder = |row: &'static Value| list(row, "folders").iter().any(|r| scoped(r) && inside(r));
         let by_name = |row: &'static Value| strs(jget(row, &["files"])).iter().any(|w| name_fits(base, w));
@@ -404,15 +420,34 @@ pub fn forget(entry: &mut Obj, all: bool) {
     }
 }
 
-/// Note a skill that the user or Claude opened: the router does not bring it again, and one for paper keeps the rules for
-/// web pages out.
+/// Note a skill that the user or Claude opened: the router does not bring it again. One for paper keeps the rules for web
+/// pages away from its file until `WEB` is opened.
 fn note(store: &Store, sid: &str, who: &str, skill: &str) {
     let skill = skill.trim_start_matches('/');
+    if skill == WEB {
+        store.update(sid, |e| {
+            let said: Vec<String> = said_to(e, who).into_iter().filter(|s| !PAPER.contains(s)).map(str::to_owned).collect();
+            if let Some(m) = e.get_mut(SAID).and_then(Value::as_object_mut).filter(|m| m.contains_key(who)) {
+                m.insert(who.to_owned(), Value::from(said));
+            }
+        });
+    }
     if PAPER.contains(&skill) || table().iter().any(|r| jget(r, &["skill"]).as_str() == Some(skill)) {
         store.update(sid, |e| {
             record(e, who, skill, true);
         });
     }
+}
+
+/// Is this the file of a skill for paper? One that is still to be written counts.
+fn on_paper(path: &Path) -> bool {
+    use std::io::Read;
+    if !matches!(ext_of(&path.to_string_lossy()).as_str(), ".html" | ".htm") {
+        return false;
+    }
+    let Ok(file) = std::fs::File::open(path) else { return true };
+    let mut head = Vec::new();
+    file.take(MAX_HEAD).read_to_end(&mut head).is_ok() && String::from_utf8_lossy(&head).contains("@page")
 }
 
 /// The text of the first skill that this event calls for and this context does not hold yet; recorded before it is said.
@@ -421,7 +456,7 @@ pub fn insertion(data: &Obj, event: &str, caller: &str, project: &Path, store: &
     let agent = agent_session(data).then(|| py_str(data.get("agent_id")));
     let who = agent.as_deref().unwrap_or(MAIN);
     let mut prompt = "";
-    let files = match event {
+    let mut files = match event {
         "UserPromptSubmit" => {
             prompt = text::strip(data.get("prompt").and_then(Value::as_str).unwrap_or(""));
             let typed = prompt.strip_prefix('/').and_then(|p| p.split(text::is_space).next());
@@ -456,13 +491,15 @@ pub fn insertion(data: &Obj, event: &str, caller: &str, project: &Path, store: &
     if full(&said) {
         return None;
     }
+    if said.iter().any(|s| PAPER.contains(s)) {
+        files.retain(|f| !on_paper(&project.join(f)));
+    }
     let present = present_plugins(&entry, caller, project);
     // what is on and not said yet: no manifest is read for the rest
     let open = |r: &&Value| {
         let name = jget(r, &["skill"]).as_str().unwrap_or("");
         name.split(':').next().is_some_and(|p| present.contains(p))
             && !said.iter().any(|s| s.trim_start_matches(MUTE) == name)
-            && !(WEB.contains(&name) && said.iter().any(|s| PAPER.contains(s)))
     };
     let rows: Vec<&Value> = table().iter().filter(open).collect();
     let next = fitting(&rows, project, &files, prompt).into_iter().next()?;

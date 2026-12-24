@@ -109,7 +109,7 @@ Remove the other plugins first, then `claude plugin uninstall q-core@qkit` (with
 
 | Where | What |
 |---|---|
-| `~/.claude/qkit.auto.json`, `<project>/.claude/qkit.auto.json` | Turn each item on or off; off in one scope means off. Commands: `q auto off <item>`, `q auto on all`, add `--scope project` for the project scope |
+| `~/.claude/qkit.auto.json`, `<project>/.claude/qkit.auto.json` | Turn each item on or off; off in one scope means off. Commands: `q auto off <item>`, `q auto on kb-first` (`all` means every item, the two sleeping ones too), add `--scope project` for the project scope |
 | `<project>/.qkit.json` | `"plugin_hint": {"enabled": false}`: no more hints to turn on a plugin (item 10). `"auto_enable": true`: the router turns on the plugin that fits the project, in `.claude/settings.local.json` |
 | `AI_SKILLS_STATE_DIR` | Moves the state folder |
 | `QKIT_BIN_SOURCE` | Another place to download `q` from: an address or a folder; the SHA-256 is still checked |

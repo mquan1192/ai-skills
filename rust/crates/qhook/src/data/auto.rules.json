@@ -48,11 +48,11 @@
            "^(?![\\s\\S]*(?:rust|python|typescript|javascript|java|kotlin|swift|golang|go|ruby|php|c\\+\\+|c#)(?:に|へ))[\\s\\S]*(?:翻訳|英訳|和訳|訳){ja}"
          ]},
         {"skill": "/q-write:mail",
-         "any": ["mail", "email", "e-mail", "mails", "emails", "slack message", "chat message", "tin nhắn", "メール", "チャット"],
+         "any": ["mail", "email", "e-mail", "mails", "emails", "e-mails", "slack message", "chat message", "tin nhắn", "メール", "チャット"],
          "with": ["viết", "soạn", "trả lời", "soát", "write", "draft", "reply", "rewrite", "answer", "書い", "書き", "返信", "返事", "作成", "下書き"],
          "sure": [
            "{go}(?:viết|soạn|trả lời)\\s+{vgap}(?:e-?mail|mail|tin nhắn){vend}",
-           "{go}(?:write|draft|compose|reply to)\\s+{gap}(?:(?:e-?)?mails?|slack message|chat message){end}",
+           "{go}(?:write|draft|compose|reply to)\\s+(?:{gap}(?:e-?mails?|slack message|chat message)|(?:an?|the|this|that|my|our|your|another|one|two|three)\\s+{gap}mails?){end}",
            "(?:メール|(?:メール|チャット)の?(?:文面|文章|文案|返信|返事|下書き|本文))を{ja}"
          ],
          "not": [

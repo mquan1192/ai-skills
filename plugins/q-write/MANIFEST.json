@@ -8,8 +8,8 @@
       "bytes": 531
     },
     "CHANGELOG.md": {
-      "sha256": "e9475294677338d3eb3c72a7c9c868203ba2539bad5e096d17cbf9099f2087bf",
-      "bytes": 20469
+      "sha256": "78c766de0f792c5525fd19e3e009a84d24d015cc0fb7836c2139b78cb987c6ab",
+      "bytes": 20577
     },
     "README.en.md": {
       "sha256": "f4078a0ebe17ac22f75b0562dce3878708e7d81945804722eba77a53ae10255c",
@@ -24,8 +24,8 @@
       "bytes": 14206
     },
     "config/style.config.example.json": {
-      "sha256": "a6e85b300734971e129f8e3bc49d9fb36bb9d0beddfbdb5c0d1b561ec8a5bee3",
-      "bytes": 1511
+      "sha256": "fa15d5a218e5ac8c3805f53c67812eb1b65867f3aa70ce9c46042d13ca011807",
+      "bytes": 1502
     },
     "docs/details.en.md": {
       "sha256": "adf6d7d7695332b73a8d7cd228e3b4cf9451404c8d70face298c322d203eb5ad",
@@ -164,12 +164,12 @@
       "bytes": 5063
     },
     "skills/edit/README.en.md": {
-      "sha256": "255c43a4a0a7294637cf1105768df2c5aad1c9d34c3a03f265ac78099c01706e",
-      "bytes": 12405
+      "sha256": "a017412b059be09d01612297249f4a9a320b1f8ee32039ec36b6530011c12bee",
+      "bytes": 12399
     },
     "skills/edit/README.md": {
-      "sha256": "a11ed22a8166ec316575532b26fd08ef508590824cfe708c8cf9be197847a263",
-      "bytes": 14037
+      "sha256": "f2912521631c31d810b51a0f58ea6855ee19b7d9a699d183e4af56bb963a228d",
+      "bytes": 14031
     },
     "skills/edit/SKILL.md": {
       "sha256": "9d39b1abee19f3c9fbde4c3a8e7badf687da36d38f94184d749ef4f145937ee0",

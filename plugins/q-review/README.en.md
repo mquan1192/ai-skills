@@ -11,7 +11,7 @@ Version 4.1.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 | Does | Reads what you give it (a design document, a code change, a report / minutes / slides) and writes **one report**: each finding has a severity, a location, an exact quote and a fix proposal |
 | Good for | A document about to go out; a finished code change to check against the project's rules and the card / ticket, with or without git |
 | Not for | Fixing (the owner's job, or `/q-code:change`); rewriting text (`q-write`); general bugs, simplifying code (`/code-review`, `/simplify`); security scans (`/security-review`), except the short fallback pass of `code` described below |
-| Runs by itself when | The request matches the description of `design`, `code` or `doc`; the `q-core` router names a skill when you are about to send something out, once you run `q auto on review`. `challenge`: the router brings it when your message has words like "play devil's advocate" or "run a pre-mortem". `independent`, `security` and `spec-mine` run only when you type them |
+| Runs by itself when | The request matches the description of `design`, `code` or `doc`; the `q-core` router names a skill before you send something out, once you run `q auto on review`. `challenge`: the router brings it when your message has words like "play devil's advocate" or "run a pre-mortem". `independent`, `security` and `spec-mine` run only when you type them |
 | Writes to | Only the report and the change-set files (all new files); never the files under review |
 | Needs | Claude Code on Windows x64 or Linux x64 and the set's `q` command. Without `q` a review still works: Claude checks by eye and says which steps did not run. `git` only to compare with a branch |
 

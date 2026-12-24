@@ -73,7 +73,7 @@ Router biết gói nào có mặt nhờ `enabledPlugins` trong settings của ng
 
 **Mặc định bật 10 mục.** `kb-first` và `review` hay nhắc nhầm khi đo nên chờ bạn bật: `q auto on kb-first`, `q auto on review`. Thiếu file, thiếu khóa hoặc file hỏng thì giữ mặc định; doctor (nhóm `auto`) báo file hỏng.
 
-**Mục 12 đưa vào cả skill.** Gặp file đầu tiên của một loại, router đưa cho Claude nguyên nội dung skill (khoảng 1.500 đến 2.000 token). Mỗi sự kiện một skill, file nêu trước vào trước, framework trước ngôn ngữ (Django: `q-stack:backend`, rồi `q-lang:python`), tối đa năm skill mỗi ngữ cảnh, mỗi skill một lần. Sau `/q-design:deck`, `/q-design:print` thì không đưa `q-lang:html`, `q-lang:css`. `/clear`, compact thì đếm lại; sub-agent đếm riêng. `q-review:challenge` vào theo câu bạn viết: "phản biện giúp", "phản biện kế hoạch". Skill đã tự gõ thì không đưa lại. Tắt: `q auto off skill-hint`.
+**Mục 12 đưa vào cả skill.** Gặp file đầu tiên của một loại, router đưa cho Claude nguyên nội dung skill (khoảng 1.500 đến 2.000 token). Mỗi sự kiện một skill, file nêu trước vào trước, framework trước ngôn ngữ (Django: `q-stack:backend`, rồi `q-lang:python`), tối đa năm skill mỗi ngữ cảnh, mỗi skill một lần. Slide, trang in của `q-design` không kéo theo `q-lang:html`. `/clear`, compact thì đếm lại; sub-agent đếm riêng. `q-review:challenge` vào theo câu bạn viết: "phản biện giúp", "phản biện kế hoạch". Skill đã tự gõ thì không đưa lại. Tắt: `q auto off skill-hint`.
 
 **Không nhắc lặp.** Mỗi lần ghi hoặc sửa nhắc một lần; lượt sau ghi file khác thì nhắc lại.
 
@@ -110,7 +110,9 @@ q auto on  <khóa | all> [--scope user|project] [--json]
 q auto off <khóa | all> [--scope user|project] [--json]
 ```
 
-Phạm vi mặc định là `user`. Phạm vi `project` ghi vào file mà cả dự án dùng chung.
+`q auto on all` bật cả hai mục mặc định tắt.
+
+Phạm vi mặc định là `user`; `project` ghi vào file cả dự án dùng chung.
 
 **File bật / tắt** `qkit.auto.json` (tên cũ `ai-skills.auto.json` vẫn đọc khi chưa có file mới), hai phạm vi: người dùng (`~/.claude/qkit.auto.json`, hoặc thư mục `CLAUDE_CONFIG_DIR`) và dự án (`<dự án>/.claude/qkit.auto.json`). Một mục chạy khi không phạm vi nào ghi `false` (tắt ở đâu cũng thắng); `kb-first` và `review` còn cần một phạm vi ghi `true`. Ví dụ bật cả 12 mục:
 

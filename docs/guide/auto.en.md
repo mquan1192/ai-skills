@@ -73,7 +73,7 @@ It knows which plugins are present from `enabledPlugins` in the user settings, t
 
 **Ten items are on by default.** `kb-first` and `review` named the wrong skill too often when measured, so they wait for you: `q auto on kb-first`, `q auto on review`. With no switch file, a missing key or a broken file, an item keeps its default; doctor (group `auto`) reports a broken file.
 
-**Item 12 brings the whole skill.** With the first file of a kind the router hands Claude the text of the skill (about 1,500 to 2,000 tokens): nobody has to type it. One skill per event, in the order the files are named, the framework before the language (a `.py` file in a Django project: first `q-stack:backend`, then `q-lang:python`), at most five per context, each once. After `/q-design:deck` or `/q-design:print`, `q-lang:html` and `q-lang:css` stay away: they are rules for web pages. After `/clear` or a compact the count starts again; every sub-agent has a context, hence a count, of its own. A skill that you typed yourself is not brought again. Off: `q auto off skill-hint`. The text is read from the installed plugin; when its folder is not found, one line names the skill. A skill can also be brought by what you write: `q-review:challenge` comes with "play devil's advocate" or "red team this plan". A new skill joins by its own frontmatter ([STANDARDS.md](../maintainers/STANDARDS.md)).
+**Item 12 brings the whole skill.** With the first file of a kind the router hands Claude the text of the skill (about 1,500 to 2,000 tokens): nobody has to type it. One skill per event, in the order the files are named, the framework before the language (a `.py` file in a Django project: first `q-stack:backend`, then `q-lang:python`), at most five per context, each once. A slide file or paper page of `/q-design:deck` or `/q-design:print` does not bring `q-lang:html`: those are rules for web pages. After `/clear` or a compact the count starts again; every sub-agent has a context, hence a count, of its own. A skill that you typed yourself is not brought again. Off: `q auto off skill-hint`. The text is read from the installed plugin; when its folder is not found, one line names the skill. A skill can also be brought by what you write: `q-review:challenge` comes with "play devil's advocate" or "red team this plan". A new skill joins by its own frontmatter ([STANDARDS.md](../maintainers/STANDARDS.md)).
 
 **No repeat.** Each write or edit reminds once; writing another file in a later turn reminds again for that file.
 
@@ -109,6 +109,8 @@ q auto status [--json]
 q auto on  <key | all> [--scope user|project] [--json]
 q auto off <key | all> [--scope user|project] [--json]
 ```
+
+`q auto on all` turns every item on, the two that are off by default too.
 
 The scope defaults to `user`. The project scope writes a file that everyone in the project shares.
 

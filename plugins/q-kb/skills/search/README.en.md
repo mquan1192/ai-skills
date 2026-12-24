@@ -23,7 +23,7 @@ Trigger examples (`evals/search.triggers.json`):
 | Plugin | `/q-kb:search [--project <scope> \| --project all] <question>` |
 | Folder install | `/kb-search …` (skill in `.claude/skills/kb-search/`) |
 
-Claude calls the skill by itself when you ask about the project. With `q-core`, its router reminds Claude to look in the KB first; a folder install without `q-core` uses the hook `q hook kb-route` (section 4), once per session.
+Claude calls the skill by itself when you ask about the project. With `q-core`, its router reminds Claude to look in the KB first (once `q auto on kb-first` was run); a folder install without `q-core` uses the hook `q hook kb-route` (section 4), once per session.
 
 ## 2. How it works
 

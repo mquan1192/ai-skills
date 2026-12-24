@@ -129,7 +129,7 @@ của bản 2.3.1 (`UPGRADING.md` của bộ). Gói không có cài bằng thư 
 | `project_rules`, `glossary`, `voice_profile` | trống | Đường dẫn quy tắc, thuật ngữ, hồ sơ giọng văn của dự án |
 | `voice_default` | `reader` | `reader`: văn bản cho người ngoài luồng việc; `internal`: tin giữa các phiên, log |
 | `prompt_reminder.enabled`, `keywords` | `true`, trống | Nhắc theo yêu cầu; từ khóa ở đây được thêm vào danh sách có sẵn |
-| `file_reminder.enabled`, `extensions`, `output_dirs` | `true`, `.md .docx .xlsx .html .pptx`, mọi thư mục | Nhắc sau khi ghi file, mỗi lần ghi một lần; có `output_dirs` thì chỉ nhắc cho file trong các thư mục đó. Router không đọc khóa `repeat` |
+| `file_reminder.enabled`, `extensions`, `output_dirs` | `true`, `.md .docx .xlsx .pptx`, mọi thư mục | Nhắc sau khi ghi file, mỗi lần ghi một lần; có `output_dirs` thì chỉ nhắc cho file trong các thư mục đó. Router không đọc khóa `repeat` |
 
 **Chi phí ngữ cảnh** (README của gói): mô tả skill luôn nạp 254 ký tự; `SKILL.md` 14.746 byte khi dùng. Hai đường đi
 (`SKILL.md` + file tham chiếu, đo ngày 22/12/2026): báo cáo tiếng Việt 43.954 byte (`style-guide-principles`, `style-guide-vi`,

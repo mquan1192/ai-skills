@@ -235,19 +235,29 @@ fn the_text_of_a_skill_comes_once_with_the_first_file() {
 
 #[test]
 fn a_slide_file_or_a_paper_page_gets_no_rules_for_web_pages() {
-    let pages = |lab: &Lab| [skill_in(&lab.edit("out/slides.html")).1.to_owned(), skill_in(&lab.edit("out/a.css")).1.to_owned()];
-    let lab = Lab::new(CODE);
-    lab.say("làm slide");
-    lab.tool("Skill", obj! {"skill" => "q-design:deck"}, None);
-    assert_eq!(pages(&lab), ["", ""], "Claude opened the skill");
-    assert_eq!(skill_in(&lab.edit("src/a.py")).1, "q-lang:python", "code still gets its rules");
-    let lab = Lab::new(CODE);
-    lab.say("/q-design:print dàn trang báo cáo");
-    assert_eq!(pages(&lab), ["", ""], "the user typed it");
-    let lab = Lab::new(CODE);
-    lab.say("sửa trang");
+    let after = |skill: &str| {
+        let lab = Lab::new(CODE);
+        lab.write("out/slides.html", "<style>\n@page { size: 1280px 720px; }\n</style>");
+        lab.write("src/index.html", "<form></form>");
+        lab.say("làm slide");
+        lab.tool("Skill", obj! {"skill" => skill}, None);
+        lab
+    };
+    for skill in ["q-design:deck", "q-design:print"] {
+        let lab = after(skill);
+        assert_eq!(skill_in(&lab.edit("out/slides.html")).1, "", "{skill}");
+        assert_eq!(skill_in(&lab.say("sửa out/slides.html và viết out/new.html")).1, "", "a file still to be written");
+        assert_eq!(skill_in(&lab.edit("src/a.py")).1, "q-lang:python", "code still gets its rules");
+        assert_eq!(skill_in(&lab.say("sửa form trong src/index.html")).1, "q-lang:html", "a web page later in the session");
+    }
+    let lab = after("q-design:deck");
     lab.tool("Skill", obj! {"skill" => "q-design:web"}, None);
-    assert_eq!(pages(&lab), ["q-lang:html", "q-lang:css"], "a web page is another matter");
+    assert_eq!(skill_in(&lab.say("tạo out/new.html")).1, "q-lang:html", "the work on paper is over");
+    let lab = Lab::new(CODE);
+    lab.say("/q-design:print dàn trang out/report.html");
+    lab.write("out/report.html", "<style>@page { size: A4; }</style>");
+    assert_eq!(skill_in(&lab.edit("out/report.html")).1, "", "the user typed it");
+    assert_eq!(skill_in(&lab.edit("src/a.css")).1, "q-lang:css", "a file for paper has its style inside");
 }
 
 #[test]
@@ -377,6 +387,12 @@ fn the_skill_that_a_request_names() {
         ("この関数をRustに翻訳して", ""),
         ("チャットを作って", ""),
         ("Don't write any release notes, just tag the commit", ""),
+        ("Write e-mails to the three vendors", "/q-write:mail"),
+        ("Draft a Slack message letting the team know about the move", "/q-write:mail"),
+        ("Write an email regarding the API outage", "/q-write:mail"),
+        ("Compose an e-mail reminding everyone about the test freeze", "/q-write:mail"),
+        ("Write a short mail about the bug in the script", "/q-write:mail"),
+        ("Then write mail to the outbox table", ""),
         ("翻訳ファイルのキーをソートするスクリプトを書いて", ""),
         ("mock the translation API in the integration tests", ""),
         ("この議事録、送る前に誤りがないかチェックだけお願いします", ""),
@@ -428,6 +444,16 @@ fn the_design_chain_opens_for_writing_a_design() {
     lab.write(".claude/qkit.auto.json", "{}");
     assert!(lab.say("Viết DD cho module đăng ký").contains("thiết kế 2/10"));
     assert!(lab.say("Dịch mail này sang tiếng Nhật").contains("/q-write:translate"), "the next request is no design work");
+    let written = |file: &str| {
+        let lab = Lab::new(ON);
+        lab.write(".claude/qkit.auto.json", "{}");
+        lab.say("Viết DD cho module đăng ký");
+        lab.say("tiếp đi");
+        lab.edit(file)
+    };
+    assert!(written("docs/DD_login.html").contains("/10]"), "no item speaks for it: {}", written("docs/DD_login.html"));
+    assert!(written("docs/DD_login.md").contains("/10]"));
+    assert_eq!(written("web/login.html"), "", "no design file");
 }
 
 #[test]

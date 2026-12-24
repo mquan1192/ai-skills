@@ -17,7 +17,7 @@
   "file_reminder": {
     "enabled": true,
     "repeat": "file",
-    "extensions": [".md", ".docx", ".xlsx", ".html", ".pptx"],
+    "extensions": [".md", ".docx", ".xlsx", ".pptx"],
     "output_dirs": ["docs/", "reports/", "out/"]
   }
 }

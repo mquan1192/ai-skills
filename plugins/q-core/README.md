@@ -109,7 +109,7 @@ Gỡ các gói khác trước, rồi `claude plugin uninstall q-core@qkit` (thê
 
 | Nơi | Việc |
 |---|---|
-| `~/.claude/qkit.auto.json`, `<dự án>/.claude/qkit.auto.json` | Bật / tắt từng mục; tắt ở một phạm vi là tắt. Lệnh: `q auto off <mục>`, `q auto on all`, thêm `--scope project` cho phạm vi dự án |
+| `~/.claude/qkit.auto.json`, `<dự án>/.claude/qkit.auto.json` | Bật / tắt từng mục; tắt ở một phạm vi là tắt. Lệnh: `q auto off <mục>`, `q auto on kb-first`, thêm `--scope project` cho dự án |
 | `<dự án>/.qkit.json` | `"plugin_hint": {"enabled": false}`: thôi gợi ý bật gói (mục 10). `"auto_enable": true`: router tự bật gói hợp dự án trong `.claude/settings.local.json` |
 | `AI_SKILLS_STATE_DIR` | Đổi thư mục trạng thái |
 | `QKIT_BIN_SOURCE` | Nơi tải `q` khác mặc định: địa chỉ hoặc thư mục; SHA-256 vẫn được kiểm |

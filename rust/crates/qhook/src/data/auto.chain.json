@@ -13,7 +13,8 @@
   "extensions": {
     "ui": [".html", ".css", ".scss", ".tsx", ".jsx", ".vue", ".svelte"],
     "csv": [".csv", ".xlsx", ".xls"],
-    "diagram": [".drawio", ".mmd"]
+    "diagram": [".drawio", ".mmd"],
+    "doc": [".md", ".docx", ".pptx", ".xlsx", ".html"]
   },
   "patterns": {
     "template": ["(^|[\\\\/_\\-. ])(template|templates|mau|mẫu)([\\\\/_\\-. ]|$)", "テンプレート"],
