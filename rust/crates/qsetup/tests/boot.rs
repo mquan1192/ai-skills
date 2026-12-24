@@ -312,9 +312,14 @@ impl Kit {
         }
         std::fs::write(self.path("boot/SHA256SUMS"), t).unwrap();
     }
+    /// The state folder of Q Kit inside the scratch folder.
+    fn own_state(&self, c: &mut Command) {
+        c.env("AI_SKILLS_STATE_DIR", self.tmp.0.join("state"));
+    }
     /// `q-boot` with these arguments, written the sh way; `--hook` becomes `-hook` for PowerShell.
     fn command(&self, args: &[&str], env: &[(&str, &str)]) -> Command {
         let mut c = command(&self.boot.shell);
+        self.own_state(&mut c);
         c.env("QKIT_BIN_SOURCE", &self.src).envs(self.boot.env.iter().copied()).envs(env.iter().copied());
         if self.boot.ps {
             c.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]).arg(self.path("boot/q-boot.ps1"));
@@ -342,6 +347,7 @@ impl Kit {
         let want: BTreeSet<&str> = ["q", "SOURCE", "SHA256SUMS", self.boot.file].into();
         assert_eq!(self.files(), want.into_iter().map(String::from).collect(), "files in bin/{o}");
     }
+    /// The files in `bin/`, without the date of the last look at the program.
     fn files(&self) -> BTreeSet<String> {
         let mut v = BTreeSet::new();
         for (dir, pre) in [("bin", ""), ("bin/linux-x64", "linux-x64/")] {
@@ -352,6 +358,7 @@ impl Kit {
                 }
             }
         }
+        v.remove(".q-boot.checked");
         v
     }
     fn tidy(&self) {
@@ -676,6 +683,121 @@ fn old_leftovers_are_removed() {
     });
 }
 
+fn a_damaged_program_is_fetched_again() {
+    each(|b| {
+        let k = Kit::new(b);
+        k.run(&[]).code(0);
+        let damage = || std::fs::write(k.exe(), b"half a file").unwrap();
+        // The hook looks once a day, and it has looked today.
+        damage();
+        let hook = ["--hook"];
+        k.run(&hook).silent();
+        assert!(!k.holds("one"));
+        // The next day.
+        std::fs::write(k.path("bin/.q-boot.checked"), "20200101\n").unwrap();
+        k.run_env(&hook, &[("QKIT_BOOT", "off")]).silent();
+        assert!(!k.holds("one"), "QKIT_BOOT=off leaves the program alone");
+        let o = k.run(&hook);
+        o.silent();
+        k.built("one", &o);
+        // By hand it looks every time.
+        damage();
+        let o = k.run(&[]);
+        o.code(0);
+        k.built("one", &o);
+        k.answers();
+        // QKIT_BOOT=off holds by hand too.
+        damage();
+        k.run_env(&[], &[("QKIT_BOOT", "off")]).code(0);
+        assert!(!k.holds("one"));
+        k.run(&[]).code(0);
+        assert!(k.holds("one"));
+        // Another program that still runs, which Windows does not let go: it does not start again.
+        std::fs::write(k.exe(), program("someone else")).unwrap();
+        let mut c = command(&k.exe());
+        let mut busy = c.arg("busy").spawn().unwrap();
+        let hold = busy.stdin.take().unwrap();
+        std::fs::write(k.path("bin/.q-boot.checked"), "20200101\n").unwrap();
+        let gone = k.tmp.0.join("gone");
+        k.run_env(&hook, &[("QKIT_BIN_SOURCE", gone.to_str().unwrap())]).excused(&["Q Kit is off"]);
+        assert!(!k.exe().exists());
+        drop(hold);
+        finish(busy).code(0);
+        k.run(&[]).code(0);
+        let o = k.run(&[]);
+        k.built("one", &o);
+        // Nothing to fetch it from: the damaged file is gone and does not run any more.
+        damage();
+        std::fs::remove_dir_all(&k.src).unwrap();
+        k.run(&[]).refused(1, &["Q Kit is off"]);
+        assert!(!k.exe().exists());
+        k.run(&hook).excused(&["Q Kit is off"]);
+        k.run(&hook).silent();
+    });
+}
+
+fn a_folder_that_cannot_be_written_speaks_once_an_hour() {
+    each(|b| {
+        // A file in the place of bin/ stops every user, root too.
+        let k = Kit::new(b);
+        std::fs::write(k.path("bin"), "").unwrap();
+        k.run(&["--hook"]).excused(&["cannot write to"]);
+        k.run(&["--hook"]).silent();
+        k.run(&[]).refused(1, &["cannot write to"]);
+        // The mark is about this folder and this version only.
+        let mark = k.tmp.0.join("state/boot.failed");
+        let text = std::fs::read_to_string(&mark).unwrap();
+        std::fs::write(&mark, format!("{} elsewhere\n", text.trim_end())).unwrap();
+        k.run(&["--hook"]).excused(&["cannot write to"]);
+        k.release("two");
+        k.run(&["--hook"]).excused(&["cannot write to"]);
+        // Without a state folder the line comes each time, as before.
+        let none = [("AI_SKILLS_STATE_DIR", ""), ("CLAUDE_CONFIG_DIR", ""), ("HOME", ""), ("USERPROFILE", "")];
+        std::fs::remove_file(&mark).unwrap();
+        // (Git Bash fills in an empty HOME by itself, so there it always has one.)
+        for _ in 0..if WIN && !b.ps { 0 } else { 2 } {
+            // PowerShell without a home folder leaves a `.cache` where it stands
+            let mut c = k.command(&["--hook"], &none);
+            c.current_dir(&k.tmp.0);
+            finish(start(c, b"")).excused(&["cannot write to"]);
+        }
+        // The usual place.
+        let home = k.tmp.0.join("home");
+        let home = home.to_str().unwrap();
+        let usual = [("AI_SKILLS_STATE_DIR", ""), ("CLAUDE_CONFIG_DIR", ""), ("HOME", home), ("USERPROFILE", home)];
+        k.run_env(&["--hook"], &usual).excused(&["cannot write to"]);
+        k.run_env(&["--hook"], &usual).silent();
+        assert!(k.tmp.0.join("home/.claude/qkit/state/boot.failed").is_file());
+    });
+}
+
+/// A program that the system refuses to start, as in a folder mounted `noexec`: one line, then silent hooks.
+fn a_program_that_cannot_start() {
+    each(|b| {
+        if WIN || b.file != ELF.0 {
+            return;
+        }
+        let k = Kit::new(b);
+        let bytes = b"#!/no/such/interpreter\n";
+        std::fs::write(k.src.join(b.asset), bytes).unwrap();
+        let list = String::from_utf8(k.read("boot/SHA256SUMS")).unwrap();
+        let old = program_hash(&format!("{} one", b.asset));
+        std::fs::write(k.path("boot/SHA256SUMS"), list.replace(&old, &sha256_hex(bytes))).unwrap();
+        let args = [&["--hook", "--then"][..], &ROUTER[..]].concat();
+        k.run(&args).excused(&["refuses to run", "noexec"]);
+        k.run(&args).silent();
+        for h in hooks().iter().filter(|h| h.event == "UserPromptSubmit") {
+            hook_run(&k, h, false, &[]).silent();
+        }
+        k.run(&[]).refused(1, &["refuses to run"]);
+        k.release("one");
+        let o = k.run(&[]);
+        o.code(0);
+        k.built("one", &o);
+        k.answers();
+    });
+}
+
 fn advice_fits_cloud_and_local() {
     each(|b| {
         // Nothing listens on the discard port of this machine.
@@ -724,6 +846,40 @@ fn download_over_http() {
         o.excused(&["is not published at", "HTTP 404", b.asset]);
         assert!(!String::from_utf8_lossy(&o.stdout).contains("network access"), "{}{o}", b.label);
         k.tidy();
+    });
+}
+
+/// PowerShell without curl.exe: its own download works, sees a 404 and ends when the data stops coming.
+fn download_without_curl() {
+    each(|b| {
+        if !b.ps {
+            return;
+        }
+        let k = Kit::new(b);
+        let empty = k.tmp.0.join("empty");
+        std::fs::create_dir_all(&empty).unwrap();
+        let run = |url: &str| k.run_env(&["--hook"], &[("PATH", empty.to_str().unwrap()), ("QKIT_BIN_SOURCE", url)]);
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let stalls = format!("http://{}", l.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let mut open = Vec::new();
+            for mut s in l.incoming().flatten() {
+                let _ = s.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\nhalf");
+                open.push(s);
+            }
+        });
+        let began = std::time::Instant::now();
+        run(&stalls).excused(&["WebRequest", "proxy or firewall"]);
+        let took = began.elapsed().as_secs();
+        assert!((9..35).contains(&took), "a stalled download took {took} s");
+        k.tidy();
+        std::fs::remove_file(k.path("bin/.q-boot.failed")).unwrap();
+        let url = serve(k.src.clone());
+        run(&format!("{url}/no/such")).excused(&["is not published at", "HTTP 404"]);
+        std::fs::remove_file(k.path("bin/.q-boot.failed")).unwrap();
+        let o = run(&url);
+        o.silent();
+        k.built("one", &o);
     });
 }
 
@@ -918,6 +1074,7 @@ fn hook_run(k: &Kit, h: &Hook, inline: bool, env: &[(&str, &str)]) -> Out {
     let cmd = if inline { h.command.replace("${CLAUDE_PLUGIN_ROOT}", root) } else { h.command.clone() };
     let mut c = command(&k.boot.shell);
     c.args(if k.boot.ps { &["-NoProfile", "-Command"][..] } else { &["-c"][..] }).arg(cmd);
+    k.own_state(&mut c);
     c.env("CLAUDE_PLUGIN_ROOT", &k.root).env("QKIT_BIN_SOURCE", &k.src).env("QKIT_TEST_GOT", k.tmp.0.join("got"));
     c.envs(k.boot.env.iter().copied()).envs(env.iter().copied());
     #[cfg(unix)]
@@ -996,8 +1153,12 @@ const TESTS: &[(&str, fn())] = tests![
     bad_use,
     the_source_in_the_environment_is_only_a_source,
     old_leftovers_are_removed,
+    a_damaged_program_is_fetched_again,
+    a_folder_that_cannot_be_written_speaks_once_an_hour,
+    a_program_that_cannot_start,
     advice_fits_cloud_and_local,
     download_over_http,
+    download_without_curl,
     then_gives_stdin_to_the_program,
     sessions_at_once,
     path_line_is_written_once,

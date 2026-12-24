@@ -26,7 +26,7 @@ Lệnh: `q flow ma-run <lệnh> <ID>`. File kết quả nằm trong `<paths.proc
 
 **Đặt khóa (bước 4), chỉ người duyệt làm:**
 
-- Đặt khóa API vào biến môi trường có tên ghi ở `api.key_env` (mặc định `ANTHROPIC_API_KEY`), trong terminal của chính mình.
+- Đặt khóa API vào biến môi trường có tên ghi ở `api.key_env` (mặc định `ANTHROPIC_API_KEY`; tên phải bắt đầu bằng `ANTHROPIC_` hoặc `CLAUDE_`), trong terminal của chính mình.
 - Đặt `api.enabled` thành `true` trong `.workflow/workflow.config.json`.
 - Không dán khóa vào chat, vào file hay vào cấu hình. `q` chỉ kiểm biến có hay không; không in, không ghi giá trị.
 

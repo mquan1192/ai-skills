@@ -87,13 +87,21 @@ impl Archive {
 
     /// `read(name)`; the checksum is verified.
     pub fn read(&mut self, name: &str) -> Result<Vec<u8>, QErr> {
+        self.read_max(name, u64::MAX)
+    }
+
+    /// `read(name)` that stops with an error at more than `max` bytes, whatever size the archive gives for it.
+    pub fn read_max(&mut self, name: &str, max: u64) -> Result<Vec<u8>, QErr> {
         let i = self
             .zip
             .index_for_name(name)
             .ok_or_else(|| QErr::failed(format!("There is no item named {} in the archive", crate::text::repr(name))))?;
-        let mut f = self.zip.by_index(i).map_err(|e| QErr::failed(e.to_string()))?;
+        let f = self.zip.by_index(i).map_err(|e| QErr::failed(e.to_string()))?;
         let mut data = Vec::new();
-        f.read_to_end(&mut data).map_err(|e| QErr::failed(e.to_string()))?;
+        f.take(max.saturating_add(1)).read_to_end(&mut data).map_err(|e| QErr::failed(e.to_string()))?;
+        if data.len() as u64 > max {
+            return Err(QErr::failed(format!("{} is larger than the {max} bytes left for it", crate::text::repr(name))));
+        }
         Ok(data)
     }
 }
@@ -192,6 +200,8 @@ mod tests {
         let mut a = Archive::from_bytes(b).unwrap();
         assert_eq!(a.names(), vec!["d/a.txt", "bin/q"]);
         assert_eq!(a.read("d/a.txt").unwrap(), b"hello hello hello");
+        assert_eq!(a.read_max("d/a.txt", 17).unwrap().len(), 17);
+        assert!(a.read_max("d/a.txt", 16).unwrap_err().msg.contains("larger than"));
         assert_eq!(a.infos().unwrap().get(1).and_then(|i| i.mode), Some(0o100_755));
         assert_eq!(a.read("no").unwrap_err().msg, "There is no item named 'no' in the archive");
         assert!(Archive::from_bytes(b"no zip".to_vec()).is_err());

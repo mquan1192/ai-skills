@@ -5,8 +5,8 @@
 //! More than the Python reports (never less): a folder that cannot be listed is an error; `--git-staged` with a
 //! sub-folder scans the whole index, as the list of staged names is of the whole repository; `--git` also reads a
 //! blob that a ref points to directly; a git object that is missing or short is an error.
-//! Less in two places, on purpose: folder mode leaves out a cargo build folder that git ignores and tracks nothing of
-//! (`is_cargo_output`), and the `.git` file of a worktree (it holds a path of this machine, and git never stores it).
+//! Less in three places, on purpose: folder mode leaves out a cargo build folder that git ignores and tracks nothing of
+//! (`is_cargo_output`), the `bin/` that the start program built in a plugin, on the same terms (`is_plugin_bin`), and the `.git` file of a worktree (it holds a path of this machine, and git never stores it).
 
 mod archive;
 mod git;
@@ -485,15 +485,32 @@ fn is_cargo_output(folder: &Path, name: &OsString) -> bool {
     if sub.is_symlink() || !sub.join(".rustc_info.json").is_file() || !starts_with(&sub.join("CACHEDIR.TAG"), CACHE_TAG) {
         return false;
     }
-    let Some(name) = name.to_str() else { return false };
+    name.to_str().is_some_and(|name| untracked(folder, name))
+}
+
+/// Is `folder/name` the `bin/` that the start program built in a plugin folder (its `boot/` and `plugin.json` are next to
+/// it)? It holds downloaded programs, where a scan of raw bytes finds short words by chance; `qdev program-check` is the
+/// check for those. As above, only when git ignores it and tracks nothing below it.
+fn is_plugin_bin(folder: &Path, name: &OsString) -> bool {
+    name == "bin"
+        && !folder.join(name).is_symlink()
+        && folder.join("boot").join("SHA256SUMS").is_file()
+        && folder.join(".claude-plugin").join("plugin.json").is_file()
+        && untracked(folder, "bin")
+}
+
+/// Git ignores `folder/name` and tracks nothing below it.
+fn untracked(folder: &Path, name: &str) -> bool {
     let path = format!("./{name}"); // never read as pathspec magic
+    // `Bin/x` in git and `bin/` on disk are one folder where the file system ignores case
+    let tracked = format!(":(icase,literal)./{name}");
     git_at(folder, &["check-ignore", "-q", &path]).is_some_and(|(code, _)| code == 0)
-        && git_at(folder, &["--literal-pathspecs", "ls-files", "-z", "--", &path])
+        && git_at(folder, &["ls-files", "-z", "--", &tracked])
             .is_some_and(|(code, tracked)| code == 0 && tracked.is_empty())
 }
 
 /// Folders (with "is a link") and files, both sorted by name, and the number of build folders left out. `.git` holds git's own data, not content (the git
-/// modes scan history); it, the `.git` file of a worktree and a cargo build folder are left out.
+/// modes scan history); it, the `.git` file of a worktree, a cargo build folder and the `bin/` of a plugin are left out.
 type Listing = (Vec<(OsString, bool)>, Vec<OsString>, usize);
 
 fn list(folder: &Path) -> std::io::Result<Listing> {
@@ -508,7 +525,7 @@ fn list(folder: &Path) -> std::io::Result<Listing> {
                 files.push(name);
             }
         } else if name == ".git" {
-        } else if is_cargo_output(folder, &name) {
+        } else if is_cargo_output(folder, &name) || is_plugin_bin(folder, &name) {
             builds += 1;
         } else {
             dirs.push((name, entry.file_type()?.is_symlink()));
