@@ -238,7 +238,7 @@ fn a_slide_file_or_a_paper_page_gets_no_rules_for_web_pages() {
     let after = |skill: &str| {
         let lab = Lab::new(CODE);
         lab.write("out/slides.html", "<style>\n@page { size: 1280px 720px; }\n</style>");
-        lab.write("src/index.html", "<form></form>");
+        lab.write("src/index.html", "<form data-to='support@pagerduty'></form>");
         lab.say("làm slide");
         lab.tool("Skill", obj! {"skill" => skill}, None);
         lab
