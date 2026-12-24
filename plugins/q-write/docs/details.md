@@ -2,7 +2,7 @@ Tiếng Việt · [English](details.en.md)
 
 # ✍️ q-write: ví dụ, cấu hình, dòng nhắc, lệnh kiểm, chi phí ngữ cảnh
 
-Trang chi tiết của [README gói](../README.md). Bản 4.0.0.
+Trang chi tiết của [README gói](../README.md). Bản 4.1.0.
 
 > Đổi tên ở 3.0.0: gói `writing-style` → `q-write`; `writing-style:check` → `q-write:edit`; các skill khác `writing-style:<skill>` → `q-write:<skill>`. Bí danh tên cũ đã bỏ ở 3.1.0. Đường dẫn trong trang này là đường dẫn thư mục hiện có trong gói (`skills/edit/` là thư mục của `edit`).
 
@@ -104,7 +104,7 @@ Chỉ cần `q-core` (có lệnh `q`), không cần gói nào khác. Ranh giới
 |---|---|---|
 | Mô tả skill | 1.631 ký tự cho 7 skill (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 210, `report` 275, `translate` 229) | 0 |
 | Khối `CLAUDE.md` (nếu thêm) | 284 ký tự (bản VI) | 0 |
-| Thân `SKILL.md` | 0 | `edit` 14.746 byte; `translate` 7.007; `report` 6.140; `mail` 5.767; `present` 5.319; `glossary` 4.865; `digest` 3.766 |
+| Thân `SKILL.md` | 0 | `edit` 15.603 byte; `translate` 7.032; `report` 6.298; `mail` 5.919; `present` 5.344; `glossary` 4.890; `digest` 3.791 |
 | File tham chiếu | 0 | mỗi file ≤ 8 KB, chỉ đọc file cần (bảng References của từng `SKILL.md`) |
 | Hook | 0 | Không có; dòng nhắc ≤ 200 ký tự do router in |
 

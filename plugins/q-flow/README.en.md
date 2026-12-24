@@ -2,7 +2,7 @@
 
 # 🔄 q-flow: a card workflow for code and scripts, one session is enough
 
-Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). Technical details: [docs/details.en.md](docs/details.en.md).
+Version 4.1.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). Technical details: [docs/details.en.md](docs/details.en.md).
 
 ## 🪪 Plugin card
 
@@ -123,7 +123,7 @@ Full table (`zones`, `release`, `clearguard`, `trash`, `daily`, `outscan`, `task
 | Layer | Characters | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions, `CLAUDE.md` block) | 296 (`q-flow:card`) + 277 (`CLAUDE.md` block); `q-flow:tasks` 366 is typed only and not loaded | `qdev budget-check --plugin plugins/q-flow` (in the repository); `q flow preload` in a project |
-| When used (`SKILL.md` body) | `q-flow:card` 6,061 · `q-flow:tasks` 6,101 bytes; the target is 6,144 bytes | as above |
+| When used (`SKILL.md` body) | `q-flow:card` 6,158 · `q-flow:tasks` 6,387 · `q-flow:require` 6,491 bytes; the target is 6,144 bytes | as above |
 | Hook (each print) | ≤ 200 (context reminder, `q-core` router), ≤ 160 (`flow-clearguard`); silent below the threshold | [Hooks](docs/details.en.md#hooks) |
 
 ## 🔒 Safety

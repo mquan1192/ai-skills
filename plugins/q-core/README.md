@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # ⚙️ q-core: gói nền của Q Kit, một router nhắc đúng lệnh cho mọi gói
 
-Phiên bản 4.0.0 · Apache License 2.0 · Gói nền của bộ Q Kit (mới ở 3.0.0). Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.1.0 · Apache License 2.0 · Gói nền của bộ Q Kit (mới ở 3.0.0). Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
@@ -34,7 +34,7 @@ Phiên bản 4.0.0 · Apache License 2.0 · Gói nền của bộ Q Kit (mới �
 
 ## 🔬 Bên trong hoạt động thế nào
 
-![Router q-core: sự kiện của Claude Code, một tiến trình router đọc trạng thái và luật, khớp thì in một dòng nhắc, không khớp hoặc lỗi thì im lặng](../../docs/img/h11-router.vi.svg)
+![Router q-core: sự kiện của Claude Code, một tiến trình đọc trạng thái và luật, khớp thì nhắc một dòng hoặc đưa vào skill, không khớp thì im lặng](../../docs/img/h11-router.vi.svg)
 
 ```mermaid
 ---
@@ -122,7 +122,7 @@ Từ 3.1.0 tên trạng thái là `qkit.auto.json`, `qkit/state/`. Tên cũ (`ai
 | Lớp | Số đo | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 0 ký tự (cả 4 skill chỉ gõ tay) | `q lab skill-lint plugins/q-core` |
-| Khi gõ lệnh (`SKILL.md`) | `help` 1833 · `status` 1945 · `setup` 3476 · `doctor` 3639 byte | `wc -c plugins/q-core/skills/*/SKILL.md` |
+| Khi gõ lệnh (`SKILL.md`) | `help` 1857 · `status` 2014 · `setup` 3500 · `doctor` 3668 byte | `wc -c plugins/q-core/skills/*/SKILL.md` |
 | Hook | tối đa một dòng (≤ 200 ký tự) mỗi lượt; `skill-hint`: tối đa năm skill mỗi ngữ cảnh, mỗi skill 1.500 đến 2.000 token | `q auto status` |
 
 ## 🔒 An toàn

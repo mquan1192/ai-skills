@@ -4,11 +4,11 @@ Tiếng Việt · [English](api-managed-agents.en.md)
 
 Một trang của [README](../../README.md) Q Kit. Mới ở 4.0.0. Bản model đọc (tiếng Anh): `plugins/q-flow/skills/tasks/references/api-managed-agents.md`.
 
-> ⚠️ **Mỗi lần chạy tốn tiền.** API tính phí theo token và theo giờ phiên, ngoài gói Claude bạn đang dùng. Bản 4.0.0 chưa chạy thật lần nào: coi lần chạy đầu là lần thử, và thử trước trên dự án mẫu `tools/sample-project/`. Việc làm trong Claude Code không cần trang này.
+> ⚠️ **Mỗi lần chạy tốn tiền.** API tính phí theo token và theo giờ phiên, ngoài gói Claude bạn đang dùng. Bản 4.1.0 chưa chạy thật lần nào: coi lần chạy đầu là lần thử, và thử trước trên dự án mẫu `tools/sample-project/`. Việc làm trong Claude Code không cần trang này.
 
 ## Dùng khi nào
 
-Lệnh `q flow ma-run` gửi **một** việc của giao thức `tasks` (`.workflow/tasks/<ID>/`) tới **một** phiên Claude Managed Agents (API beta). Mỗi việc một phiên; 4.0.0 không dùng điều phối nhiều agent. Dùng khi người duyệt đồng ý trả phí cho việc đó.
+Lệnh `q flow ma-run` gửi **một** việc của giao thức `tasks` (`.workflow/tasks/<ID>/`) tới **một** phiên Claude Managed Agents (API beta). Mỗi việc một phiên; 4.1.0 không dùng điều phối nhiều agent. Dùng khi người duyệt đồng ý trả phí cho việc đó.
 
 Lệnh: `q flow ma-run <lệnh> <ID>`. File kết quả nằm trong `<paths.process_log>/agents/`.
 

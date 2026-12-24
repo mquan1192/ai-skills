@@ -121,8 +121,8 @@ The private word list of `outscan` is a text file with one word per line; a line
 
 | Layer | Always on | When triggered | How to measure |
 |---|---|---|---|
-| Skill descriptions | Only `q-flow:card` (296 characters); `q-flow:tasks` (366) is hand-invoked and not loaded | `SKILL.md` body when used: `q-flow:card` 6,061 · `q-flow:tasks` 6,101 bytes; the repository target is 6,144 bytes | `qdev budget-check --plugin plugins/q-flow` (in the repository) |
-| Reference files | No | Only when a skill points to them: `q-flow:card` 4 files (1,320 to 7,276 bytes), `q-flow:tasks` 3 files (3,697 to 7,966 bytes) | Count bytes in `skills/*/references/` |
+| Skill descriptions | Only `q-flow:card` (296 characters); `q-flow:tasks` and `q-flow:require` are hand-invoked and not loaded | `SKILL.md` body when used: `q-flow:card` 6,158 · `q-flow:tasks` 6,387 · `q-flow:require` 6,491 bytes; the repository target is 6,144 bytes | `qdev budget-check --plugin plugins/q-flow` (in the repository) |
+| Reference files | No | Only when a skill points to them: `q-flow:card` 4 files (1,320 to 7,635 bytes), `q-flow:tasks` 3 files (3,749 to 8,191 bytes) | Count bytes in `skills/*/references/` |
 | `CLAUDE.md` block | 277 characters (limit of the plugin: 400); the Compact instructions (with `--with-compact`) add 431 characters (solo) or 692 (`multi`), outside that limit | Every session | `q flow preload` (measures `CLAUDE.md`, its `@import`s and `.claude/rules/`) |
 | Hook | No text below the threshold | One line: at most 200 characters (`q-core` router), 160 (`flow-clearguard`) | See the Hooks section |
 

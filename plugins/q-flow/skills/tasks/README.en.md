@@ -2,7 +2,7 @@
 
 # q-flow:tasks: several AI sessions, no roles
 
-Plugin `q-flow` · version 4.0.0 · runs only when the user types it (`disable-model-invocation: true`) · used when the config has `mode: multi`
+Plugin `q-flow` · version 4.1.0 · runs only when the user types it (`disable-model-invocation: true`) · used when the config has `mode: multi`
 
 Four things are q-flow's own: a frozen version identified by its hash, a release gate that refuses when a proof is missing, a recorded approval line, and no need for git. The rest can overlap with features built into Claude Code: see the table in section 2 before you choose.
 
@@ -71,7 +71,7 @@ A worker's steps: `task list --open` → read the brief and inputs → `task cla
 - **Receipts**: `task done --check` compares the hash of each submitted file with the list in the receipt. A receipt without that list, or made before the last edit, is refused.
 - **Autonomy**: `autonomy.level` `standard` (default) or `cautious`; four cases always ask: cannot be undone, sensitive data, effect outside the work area, broken plan. A pull request is merged alone only when `q flow autonomy merge` says `GO`.
 - **Context**: `context.warn_tokens` (200,000) is the one mark; `claim` refuses above it without `--reason`.
-- **Paid API**: `q flow ma-run plan` → `estimate` → the approver agrees → `run --approved-usd`; 4.0.0 has made no real run.
+- **Paid API**: `q flow ma-run plan` → `estimate` → the approver agrees → `run --approved-usd`; 4.1.0 has made no real run.
 
 ## 5. Install
 

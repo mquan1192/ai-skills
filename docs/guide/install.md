@@ -93,7 +93,7 @@ Môi trường phải ra được hai địa chỉ ở mục dưới. Mức mạ
    powershell -NoProfile -ExecutionPolicy Bypass -File "<thư mục q-core>\boot\q-boot.ps1" -From <thư mục>
    ```
 
-Biến `QKIT_BIN_SOURCE=<thư mục>` có tác dụng tương tự cho mọi phiên. Các gói cũng lấy được từ đĩa: giải nén `qkit-v4.0.0.zip` rồi thêm thư mục đó bằng `/plugin marketplace add <thư mục>`.
+Biến `QKIT_BIN_SOURCE=<thư mục>` có tác dụng tương tự cho mọi phiên. Các gói cũng lấy được từ đĩa: giải nén `qkit-v4.1.0.zip` rồi thêm thư mục đó bằng `/plugin marketplace add <thư mục>`.
 
 ## Thông báo có thể gặp
 
@@ -118,7 +118,7 @@ Trường hợp không có thông báo rõ ràng, trên Windows:
 
 ## Cài vào một dự án
 
-`q setup` cài hoặc nâng cả bộ trong một dự án, từ một bản Q Kit nằm trên đĩa. Dùng cách này khi dự án do bộ cài của 3.x cài, hoặc khi cần đặt skill vào dự án cho phiên cloud. Giải nén `qkit-v4.0.0.zip` hoặc clone repo, rồi chạy ở thư mục đó:
+`q setup` cài hoặc nâng cả bộ trong một dự án, từ một bản Q Kit nằm trên đĩa. Dùng cách này khi dự án do bộ cài của 3.x cài, hoặc khi cần đặt skill vào dự án cho phiên cloud. Giải nén `qkit-v4.1.0.zip` hoặc clone repo, rồi chạy ở thư mục đó:
 
 ```bash
 sh plugins/q-core/boot/q-boot.sh
@@ -137,7 +137,7 @@ Cho phiên cloud: thư mục Q Kit phải nằm trong dự án; thêm `--env clo
 
 Cài cho máy của mình (không có `--env cloud`) thì `.claude/settings.json` ghi đường dẫn tuyệt đối của máy này: đừng commit thay đổi đó. Dự án có `.git` thì bộ cài thêm `.qkit-backup/` và `.claude/qkit/` vào `.gitignore`. Thư mục sao lưu giữ bản gốc của `settings.json`, có thể có khóa hoặc token: đừng chia sẻ.
 
-Nâng từ bản cũ: [`UPGRADING.md`](../../UPGRADING.md), mục "Lên 4.0.0".
+Nâng từ bản cũ: [`UPGRADING.md`](../../UPGRADING.md), mục "Từ 4.0.0 lên 4.1.0" hoặc "Lên 4.0.0".
 
 ## Doctor
 

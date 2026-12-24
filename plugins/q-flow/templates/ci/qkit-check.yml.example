@@ -4,7 +4,7 @@
 #
 # Before you copy it, fill in every <...>:
 #   - pin every action by its full commit SHA (the lines marked "pin");
-#   - QKIT_VERSION: the Q Kit release the project uses, for example 4.0.0;
+#   - QKIT_VERSION: the Q Kit release the project uses, for example 4.1.0;
 #   - QKIT_SHA256_LINUX and QKIT_SHA256_WINDOWS: from plugins/q-core/boot/SHA256SUMS of the Q Kit repository at the tag
 #     of that release, the lines "linux-x64/q" and "q.exe". Copy them by hand, once: a checksum fetched by the same
 #     job from the same place as the program proves nothing;

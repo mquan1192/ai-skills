@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-flow:card: luồng card cho thay đổi code và script
 
-Gói `q-flow` · phiên bản 4.0.0 · skill do mô hình tự gọi hoặc người dùng gõ · chạy được một mình (chế độ `solo`, mặc định)
+Gói `q-flow` · phiên bản 4.1.0 · skill do mô hình tự gọi hoặc người dùng gõ · chạy được một mình (chế độ `solo`, mặc định)
 
 ## 1. Skill làm gì, khi nào dùng
 

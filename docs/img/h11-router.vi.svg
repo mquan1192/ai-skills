@@ -1,46 +1,48 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="497" height="985" viewBox="0 0 497 985" role="img" aria-labelledby="dt-2dd34e14 dd-2dd34e14" font-family="Segoe UI, Noto Sans, Helvetica Neue, Arial, Yu Gothic UI, Yu Gothic, Hiragino Sans, Noto Sans JP, Noto Sans CJK JP, IPAexGothic, IPAPGothic, IPAGothic, sans-serif" xml:lang="vi">
-<title id="dt-2dd34e14">Router q-core: mỗi sự kiện một tiến trình</title>
-<desc id="dd-2dd34e14">Lưu đồ: Sự kiện của Claude Code → Router q-core; Router q-core → Đọc trạng thái và luật; Đọc trạng thái và luật → Khớp một mục chưa nhắc?; Khớp một mục chưa nhắc? → In 1 dòng nhắc /q-gói:skill (có); Khớp một mục chưa nhắc? → Im lặng, thoát 0 (không); In 1 dòng nhắc /q-gói:skill → Claude nạp đúng skill; Router q-core → Im lặng, thoát 0 (lỗi / quá 2 giây). Chi tiết: Sự kiện của Claude Code = mở phiên, gửi prompt, sau công cụ, công cụ lỗi; Router q-core = một chương trình: q hook, không mạng, không chặn; Đọc trạng thái và luật = gói đang bật trong settings, auto.rules.json.</desc>
-<defs><marker id="ah-2dd34e14" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
-<marker id="ao-2dd34e14" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="1007" viewBox="0 0 560 1007" role="img" aria-labelledby="dt-5d1d07ca dd-5d1d07ca" font-family="Segoe UI, Noto Sans, Helvetica Neue, Arial, Yu Gothic UI, Yu Gothic, Hiragino Sans, Noto Sans JP, Noto Sans CJK JP, IPAexGothic, IPAPGothic, IPAGothic, sans-serif" xml:lang="vi">
+<title id="dt-5d1d07ca">Router q-core: mỗi sự kiện một tiến trình</title>
+<desc id="dd-5d1d07ca">Lưu đồ: Sự kiện của Claude Code → Router q-core; Router q-core → Đọc trạng thái và luật; Đọc trạng thái và luật → Khớp một mục chưa nhắc?; Khớp một mục chưa nhắc? → In 1 dòng nhắc /q-gói:skill (có); Khớp một mục chưa nhắc? → Im lặng, thoát 0 (không); In 1 dòng nhắc /q-gói:skill → Claude nạp đúng skill; Router q-core → Im lặng, thoát 0 (lỗi / quá 2 giây). Chi tiết: Sự kiện của Claude Code = mở phiên, gửi prompt, sau công cụ, công cụ lỗi; Router q-core = một chương trình: q hook, không mạng, không chặn; Đọc trạng thái và luật = gói đang bật trong settings, auto.rules.json; In 1 dòng nhắc /q-gói:skill = file thuộc loại mới: cả nội dung skill.</desc>
+<defs><marker id="ah-5d1d07ca" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao-5d1d07ca" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
 <rect width="100%" height="100%" fill="#FFFFFF"/>
 <text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">Router q-core: mỗi sự kiện một tiến trình</text>
-<polyline points="320.8,157.2 320.8,237.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-2dd34e14)"/>
-<polyline points="308.8,325.2 308.8,392.4 208.0,392.4 208.0,421.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-2dd34e14)"/>
-<polyline points="208.0,525.2 208.0,581.2 193.8,581.2 193.8,605.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-2dd34e14)"/>
-<polyline points="193.8,681.2 193.8,748.4 137.5,748.4 137.5,777.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-2dd34e14)"/>
-<polyline points="349.3,643.2 370.0,643.2 370.0,777.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-2dd34e14)"/>
-<polyline points="137.5,825.2 137.5,905.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-2dd34e14)"/>
-<polyline points="332.8,325.2 332.8,354.0 342.0,354.0 342.0,549.2 377.3,549.2 377.3,710.0 394.0,710.0 394.0,777.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah-2dd34e14)"/>
-<rect x="198.4" y="69.2" width="245.0" height="88.0" rx="44.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
-<text x="320.9" y="95.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Sự kiện của Claude Code</text>
-<line x1="208.4" y1="104.8" x2="433.4" y2="104.8" stroke="#2F855A" stroke-width="0.8"/>
-<text x="216.4" y="122.5" font-size="13" text-anchor="start" fill="#1F2933">• mở phiên, gửi prompt</text>
-<text x="216.4" y="140.7" font-size="13" text-anchor="start" fill="#1F2933">• sau công cụ, công cụ lỗi</text>
-<rect x="220.9" y="237.2" width="200.0" height="88.0" rx="8" fill="#FDF0D5" stroke="#B7791F" stroke-width="1.4"/>
-<text x="320.9" y="263.9" font-size="14" text-anchor="middle" fill="#5C3D0A" font-weight="600">Router q-core</text>
-<line x1="230.9" y1="272.8" x2="410.9" y2="272.8" stroke="#B7791F" stroke-width="0.8"/>
-<text x="238.9" y="290.4" font-size="13" text-anchor="start" fill="#5C3D0A">• một chương trình: q hook</text>
-<text x="238.9" y="308.6" font-size="13" text-anchor="start" fill="#5C3D0A">• không mạng, không chặn</text>
-<path d="M102.0,429.2 a106.0,8 0 0,1 212.0,0 v88.0 a106.0,8 0 0,1 -212.0,0 z" fill="#EEF4FF" stroke="#2A5DB0" stroke-width="1.4"/>
-<path d="M102.0,429.2 a106.0,8 0 0,0 212.0,0" fill="none" stroke="#2A5DB0" stroke-width="1.4"/>
-<text x="208.0" y="463.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Đọc trạng thái và luật</text>
-<line x1="112.0" y1="472.8" x2="304.0" y2="472.8" stroke="#2A5DB0" stroke-width="0.8"/>
-<text x="120.0" y="490.4" font-size="13" text-anchor="start" fill="#1F2933">• gói đang bật trong settings</text>
-<text x="120.0" y="508.6" font-size="13" text-anchor="start" fill="#1F2933">• auto.rules.json</text>
-<polygon points="193.8,605.2 349.3,643.2 193.8,681.2 38.3,643.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
-<text x="193.8" y="648.1" font-size="14" text-anchor="middle" fill="#1F2933">Khớp một mục chưa nhắc?</text>
-<rect x="32.0" y="777.2" width="211.0" height="48.0" rx="8" fill="#E4F4EA" stroke="#2F855A" stroke-width="1.4"/>
-<text x="137.5" y="806.1" font-size="14" text-anchor="middle" fill="#1B4D33">In 1 dòng nhắc /q-gói:skill</text>
-<rect x="35.5" y="905.2" width="204.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
-<text x="137.5" y="934.1" font-size="14" text-anchor="middle" fill="#1F2933">Claude nạp đúng skill</text>
-<rect x="299.0" y="777.2" width="166.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
-<text x="382.0" y="806.1" font-size="14" text-anchor="middle" fill="#1F2933">Im lặng, thoát 0</text>
-<rect x="199.8" y="704.4" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
-<text x="211.6" y="718.4" font-size="12" text-anchor="middle" fill="#1F2933">có</text>
-<rect x="320.3" y="699.8" width="43.7" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
-<text x="342.2" y="713.8" font-size="12" text-anchor="middle" fill="#1F2933">không</text>
-<rect x="338.8" y="329.2" width="95.9" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
-<text x="386.8" y="343.2" font-size="12" text-anchor="middle" fill="#1F2933">lỗi / quá 2 giây</text>
+<polyline points="376.0,157.2 376.0,237.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-5d1d07ca)"/>
+<polyline points="364.0,325.2 364.0,392.4 263.2,392.4 263.2,421.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-5d1d07ca)"/>
+<polyline points="263.2,525.2 263.2,581.2 249.0,581.2 249.0,605.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-5d1d07ca)"/>
+<polyline points="249.0,681.2 249.0,748.4 169.0,748.4 169.0,777.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-5d1d07ca)"/>
+<polyline points="404.5,643.2 433.0,643.2 433.0,788.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-5d1d07ca)"/>
+<polyline points="169.0,847.2 169.0,927.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-5d1d07ca)"/>
+<polyline points="388.0,325.2 388.0,354.0 397.2,354.0 397.2,549.2 432.5,549.2 432.5,710.0 457.0,710.0 457.0,788.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah-5d1d07ca)"/>
+<rect x="253.5" y="69.2" width="245.0" height="88.0" rx="44.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="376.0" y="95.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Sự kiện của Claude Code</text>
+<line x1="263.5" y1="104.8" x2="488.5" y2="104.8" stroke="#2F855A" stroke-width="0.8"/>
+<text x="271.5" y="122.5" font-size="13" text-anchor="start" fill="#1F2933">• mở phiên, gửi prompt</text>
+<text x="271.5" y="140.7" font-size="13" text-anchor="start" fill="#1F2933">• sau công cụ, công cụ lỗi</text>
+<rect x="276.0" y="237.2" width="200.0" height="88.0" rx="8" fill="#FDF0D5" stroke="#B7791F" stroke-width="1.4"/>
+<text x="376.0" y="263.9" font-size="14" text-anchor="middle" fill="#5C3D0A" font-weight="600">Router q-core</text>
+<line x1="286.0" y1="272.8" x2="466.0" y2="272.8" stroke="#B7791F" stroke-width="0.8"/>
+<text x="294.0" y="290.4" font-size="13" text-anchor="start" fill="#5C3D0A">• một chương trình: q hook</text>
+<text x="294.0" y="308.6" font-size="13" text-anchor="start" fill="#5C3D0A">• không mạng, không chặn</text>
+<path d="M157.1,429.2 a106.0,8 0 0,1 212.0,0 v88.0 a106.0,8 0 0,1 -212.0,0 z" fill="#EEF4FF" stroke="#2A5DB0" stroke-width="1.4"/>
+<path d="M157.1,429.2 a106.0,8 0 0,0 212.0,0" fill="none" stroke="#2A5DB0" stroke-width="1.4"/>
+<text x="263.1" y="463.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Đọc trạng thái và luật</text>
+<line x1="167.1" y1="472.8" x2="359.1" y2="472.8" stroke="#2A5DB0" stroke-width="0.8"/>
+<text x="175.1" y="490.4" font-size="13" text-anchor="start" fill="#1F2933">• gói đang bật trong settings</text>
+<text x="175.1" y="508.6" font-size="13" text-anchor="start" fill="#1F2933">• auto.rules.json</text>
+<polygon points="248.9,605.2 404.4,643.2 248.9,681.2 93.4,643.2" fill="#FFF7E6" stroke="#B7791F" stroke-width="1.4"/>
+<text x="248.9" y="648.1" font-size="14" text-anchor="middle" fill="#1F2933">Khớp một mục chưa nhắc?</text>
+<rect x="32.0" y="777.2" width="274.0" height="70.0" rx="8" fill="#E4F4EA" stroke="#2F855A" stroke-width="1.4"/>
+<text x="169.0" y="804.0" font-size="14" text-anchor="middle" fill="#1B4D33" font-weight="600">In 1 dòng nhắc /q-gói:skill</text>
+<line x1="42.0" y1="812.9" x2="296.0" y2="812.9" stroke="#2F855A" stroke-width="0.8"/>
+<text x="50.0" y="830.6" font-size="13" text-anchor="start" fill="#1B4D33">• file thuộc loại mới: cả nội dung skill</text>
+<rect x="67.0" y="927.2" width="204.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="169.0" y="956.1" font-size="14" text-anchor="middle" fill="#1F2933">Claude nạp đúng skill</text>
+<rect x="362.0" y="788.2" width="166.0" height="48.0" rx="24.0" fill="#E8F4EC" stroke="#2F855A" stroke-width="1.4"/>
+<text x="445.0" y="817.1" font-size="14" text-anchor="middle" fill="#1F2933">Im lặng, thoát 0</text>
+<rect x="255.0" y="704.4" width="23.5" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="266.7" y="718.4" font-size="12" text-anchor="middle" fill="#1F2933">có</text>
+<rect x="383.3" y="705.3" width="43.7" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="405.1" y="719.3" font-size="12" text-anchor="middle" fill="#1F2933">không</text>
+<rect x="394.0" y="329.2" width="95.9" height="20.8" fill="#FFFFFF" fill-opacity="0.92"/>
+<text x="441.9" y="343.2" font-size="12" text-anchor="middle" fill="#1F2933">lỗi / quá 2 giây</text>
 </svg>

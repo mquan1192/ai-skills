@@ -5,7 +5,7 @@ Contents: 1 When · 2 Steps · 3 When `run` refuses · 4 Cost stops · 5 Result 
 ## 1. When
 
 Runs **one** task of this protocol in **one** Claude Managed Agents session (beta API). It uses a separate API key
-and is billed per token and per session hour. Version 4.0.0 has not made a real run yet: treat the first run as a test.
+and is billed per token and per session hour. Version 4.1.0 has not made a real run yet: treat the first run as a test.
 
 Work done in Claude Code needs none of this. The API is another channel: use it only when the approver agrees, and
 first with the sample project `tools/sample-project/` of the repository. A paid run is a red item (extra cost).

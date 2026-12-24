@@ -2,7 +2,7 @@
 
 # ⚙️ q-core: the base plugin of Q Kit, one router that names the right command for every plugin
 
-Version 4.0.0 · Apache License 2.0 · The base plugin of the Q Kit set (new in 3.0.0). Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.1.0 · Apache License 2.0 · The base plugin of the Q Kit set (new in 3.0.0). Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
@@ -34,7 +34,7 @@ Version 4.0.0 · Apache License 2.0 · The base plugin of the Q Kit set (new in 
 
 ## 🔬 How it works inside
 
-![The q-core router: a Claude Code event, one router process reads state and rules, prints one reminder line on a match, stays silent otherwise or on error](../../docs/img/h11-router.en.svg)
+![The q-core router: a Claude Code event, one router process reads state and rules, prints one reminder line or the whole skill on a match, stays silent otherwise or on error](../../docs/img/h11-router.en.svg)
 
 ```mermaid
 ---
@@ -122,7 +122,7 @@ From 3.1.0 the state names are `qkit.auto.json` and `qkit/state/`. The old names
 | Layer | Measure | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 0 characters (all 4 skills are typed only) | `q lab skill-lint plugins/q-core` |
-| When typed (`SKILL.md`) | `help` 1833 · `status` 1945 · `setup` 3476 · `doctor` 3639 bytes | `wc -c plugins/q-core/skills/*/SKILL.md` |
+| When typed (`SKILL.md`) | `help` 1857 · `status` 2014 · `setup` 3500 · `doctor` 3668 bytes | `wc -c plugins/q-core/skills/*/SKILL.md` |
 | Hook | at most one line (≤ 200 characters) per turn; `skill-hint` at most five skill texts per context (the session, each sub-agent), about 1,500 to 2,000 tokens each | `q auto status` |
 
 ## 🔒 Safety

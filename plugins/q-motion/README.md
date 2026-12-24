@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-motion: hoạt hình web bằng GSAP, an toàn và kiểm được bằng máy
 
-Phiên bản 4.0.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Gói mới ở 3.0.0, **tắt mặc định**: bật khi cần.
+Phiên bản 4.1.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Gói mới ở 3.0.0, **tắt mặc định**: bật khi cần.
 
 ## 🪪 Phiếu gói
 
@@ -91,7 +91,7 @@ Trong `rust/`: `cargo test --locked -p qopt` → 74 test đạt (chung cho `q-la
 | Lớp | Độ lớn | Đo lại thế nào |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 0 (skill đặt `disable-model-invocation: true`) | `qdev budget-check` |
-| Khi gọi skill (`SKILL.md`) | khoảng 5.600 byte | `wc -c plugins/q-motion/skills/gsap/SKILL.md` |
+| Khi gọi skill (`SKILL.md`) | khoảng 5.700 byte | `wc -c plugins/q-motion/skills/gsap/SKILL.md` |
 
 Các file `references/` chỉ nạp khi chế độ cần tới.
 

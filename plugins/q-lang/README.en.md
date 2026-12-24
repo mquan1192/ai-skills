@@ -2,7 +2,7 @@
 
 # q-lang: working rules for 12 languages besides Rust, Go and C++
 
-Version 4.0.0 · Apache License 2.0 · 11 skills checked with real tools, `zig` still beta · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.1.0 · Apache License 2.0 · 11 skills checked with real tools, `zig` still beta · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
@@ -11,7 +11,7 @@ Version 4.0.0 · Apache License 2.0 · 11 skills checked with real tools, `zig` 
 | 🎯 What it does | Gives Claude a short set of working rules for code in 12 languages: `python`, `typescript`, `javascript`, `html`, `css` (with Sass), `csharp`, `java`, `kotlin`, `swift`, `php`, `sql`, `zig`. Each skill says what to read first, which of the project's check tools to run and in what order, the common faults of the language with wrong and right examples, which `q` command prints the rule pack, and what the report holds |
 | 👍 Fits when | Your project uses one of these 12 languages and you want Claude to work the same way each time: use the tools the project already has, add no package unasked, say what was not checked |
 | 🚫 Does not fit when | Rust, Go and C++ code: use the `q-code` plugin. Framework rules (React, Spring, Laravel, ASP.NET Core, Express, Compose, SwiftUI) are in the `q-stack` plugin. Whether a page looks good: `/q-design:web` |
-| ⌨️ Runs by itself when | With the first file of its kind, `q-core` hands Claude the text of the skill that fits, once per context (switch: `q auto off skill-hint`). You can also type the command. Unused skills cost no context |
+| ⚡ Runs by itself when | With the first file of its kind, `q-core` hands Claude the text of the skill that fits, once per context (switch: `q auto off skill-hint`). You can also type the command. Unused skills cost no context |
 | 💾 Writes to | The plugin has no script and writes nothing itself. Claude edits code at your request as usual |
 | 🔧 Needs | Claude Code. The tools of each language (compiler, lint, tests) belong to the project; the plugin installs and downloads nothing. The `q` command comes with `q-core` (Windows x64, Linux x64); without it the skill still works and says which checks did not run |
 
@@ -40,18 +40,18 @@ Type the command to call one. A `.js` file belongs to `javascript`, a `.ts` file
 
 | Skill | Scope | Status | Verified on (Linux, 2026-12-22; web: 2026-12-24) | LSP plugin |
 |---|---|---|---|---|
-| ⌨️ [`python`](skills/python/SKILL.md) | Python, `pyproject.toml` | verified | Python 3.13, ruff 0.16, mypy 2.3 | `pyright-lsp` |
-| ⌨️ [`typescript`](skills/typescript/SKILL.md) | TypeScript | verified | TypeScript 6.0 and 7.1, typescript-eslint 8.77, Node.js 22 and 24 | `typescript-lsp` |
-| ⌨️ [`javascript`](skills/javascript/SKILL.md) | JavaScript in the browser and in Node | verified | Node.js 22, 24 and 26, Chromium | `typescript-lsp` |
-| ⌨️ [`html`](skills/html/SKILL.md) | HTML, templates | verified | Chromium, html-validate 11.30, Nunjucks 3.2 | - |
-| ⌨️ [`css`](skills/css/SKILL.md) | CSS, Sass | verified | Chromium, Dart Sass 2.3, Stylelint 18.3 | - |
-| ⌨️ [`csharp`](skills/csharp/SKILL.md) | C# and .NET | verified | .NET SDK 10.0 | `csharp-lsp` |
-| ⌨️ [`java`](skills/java/SKILL.md) | Java, Maven or Gradle | verified | JDK 21, Error Prone 2.54, Maven 3.9, Gradle 8.14 and 9.9 | `jdtls-lsp` |
-| ⌨️ [`kotlin`](skills/kotlin/SKILL.md) | Kotlin, Gradle | verified | Kotlin 2.5, coroutines 1.11, detekt 1.23 | `kotlin-lsp` |
-| ⌨️ [`swift`](skills/swift/SKILL.md) | Swift, Swift Package Manager | verified | Swift 6.4 and SwiftLint 0.65 on Linux; nothing on an Apple system | `swift-lsp` |
-| ⌨️ [`php`](skills/php/SKILL.md) | PHP, Composer | verified | PHP 8.3, PHPStan 2.4 | `php-lsp` |
-| ⌨️ [`sql`](skills/sql/SKILL.md) | SQL; no database server tuning | verified | PostgreSQL 16, MySQL 8.0, MariaDB 10.11, SQLite 3.45; SQL Server, Oracle: documentation only | - |
-| ⌨️ [`zig`](skills/zig/SKILL.md) | Zig | beta (Zig is below 1.0) | Zig 0.17.1 | - |
+| ⚡ [`python`](skills/python/SKILL.md) | Python, `pyproject.toml` | verified | Python 3.13, ruff 0.16, mypy 2.3 | `pyright-lsp` |
+| ⚡ [`typescript`](skills/typescript/SKILL.md) | TypeScript | verified | TypeScript 6.0 and 7.1, typescript-eslint 8.77, Node.js 22 and 24 | `typescript-lsp` |
+| ⚡ [`javascript`](skills/javascript/SKILL.md) | JavaScript in the browser and in Node | verified | Node.js 22, 24 and 26, Chromium | `typescript-lsp` |
+| ⚡ [`html`](skills/html/SKILL.md) | HTML, templates | verified | Chromium, html-validate 11.30, Nunjucks 3.2 | - |
+| ⚡ [`css`](skills/css/SKILL.md) | CSS, Sass | verified | Chromium, Dart Sass 2.3, Stylelint 18.3 | - |
+| ⚡ [`csharp`](skills/csharp/SKILL.md) | C# and .NET | verified | .NET SDK 10.0 | `csharp-lsp` |
+| ⚡ [`java`](skills/java/SKILL.md) | Java, Maven or Gradle | verified | JDK 21, Error Prone 2.54, Maven 3.9, Gradle 8.14 and 9.9 | `jdtls-lsp` |
+| ⚡ [`kotlin`](skills/kotlin/SKILL.md) | Kotlin, Gradle | verified | Kotlin 2.5, coroutines 1.11, detekt 1.23 | `kotlin-lsp` |
+| ⚡ [`swift`](skills/swift/SKILL.md) | Swift, Swift Package Manager | verified | Swift 6.4 and SwiftLint 0.65 on Linux; nothing on an Apple system | `swift-lsp` |
+| ⚡ [`php`](skills/php/SKILL.md) | PHP, Composer | verified | PHP 8.3, PHPStan 2.4 | `php-lsp` |
+| ⚡ [`sql`](skills/sql/SKILL.md) | SQL; no database server tuning | verified | PostgreSQL 16, MySQL 8.0, MariaDB 10.11, SQLite 3.45; SQL Server, Oracle: documentation only | - |
+| ⚡ [`zig`](skills/zig/SKILL.md) | Zig | beta (Zig is below 1.0) | Zig 0.17.1 | - |
 
 The seven LSP plugins of the last column are in the [official plugin directory](https://github.com/anthropics/claude-plugins-official) and optional. With one of them Claude reads the compiler's errors right after each edit. You install the plugin and the language server yourself; each server needs the network once, for its installation.
 
@@ -89,7 +89,7 @@ Before you change Python code, follow /q-lang:python if the user has called it; 
 | Layer | Size | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 0 (all 12 skills set `disable-model-invocation: true`) | `q lab skill-lint plugins/q-lang` prints the description characters the model may call |
-| When typed (the whole `SKILL.md`) | 5,706 to 6,771 bytes per skill | `wc -c plugins/q-lang/skills/*/SKILL.md` |
+| When it comes in or is typed (the whole `SKILL.md`) | 5,800 to 7,043 bytes per skill | `wc -c plugins/q-lang/skills/*/SKILL.md` |
 | When code is written or reviewed | another 5,480 to 8,186 bytes per file | `wc -c plugins/q-lang/skills/*/references/*.md` |
 | Hook | No hook | |
 

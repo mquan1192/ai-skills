@@ -18,7 +18,7 @@
    "label": "Bạn gửi một prompt",
    "items": [
     "UserPromptSubmit",
-    "router: một dòng nhắc"
+    "router: một dòng, có khi cả skill"
    ]
   },
   {
@@ -35,7 +35,7 @@
    "label": "Công cụ chạy xong",
    "items": [
     "PostToolUse",
-    "router: một dòng nhắc",
+    "router: một dòng, có khi cả skill",
     "(Skill, Read, ghi file, shell)"
    ]
   },

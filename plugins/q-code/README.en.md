@@ -2,7 +2,7 @@
 
 # 🛠️ q-code: debugging with evidence, small checked changes, performance, Rust, Go, C++, porting
 
-Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.1.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 > Renamed in 3.0.0: `code` → `q-code`, `/code:<skill>` → `/q-code:<skill>`; the aliases for the old names were removed in 3.1.0.
 
@@ -66,7 +66,8 @@ Both figures are built from the `.json` specs of the same name in `docs/img/` wi
 | Kind | Component | Job | Details |
 |---|---|---|---|
 | ⚡ Runs by itself | skills `debug`, `change`, `rust` | Debug with evidence; small checked change; Rust rules and checks | [debug](skills/debug/SKILL.md) · [change](skills/change/SKILL.md) · [rust](skills/rust/SKILL.md) |
-| ⌨️ Typed only | skills `perf`, `go`, `cpp`, `port`, `script`, `rattle` (beta) | Measure before optimising; Go rules; C++ rules; porting; scripts for repeated work; Rattle programs | [perf](skills/perf/SKILL.md) · [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) · [port](skills/port/SKILL.md) · [script](skills/script/SKILL.md) · [rattle](skills/rattle/SKILL.md) |
+| ⚡ By file | skills `go`, `cpp` | Go rules; C++ rules: the router brings them with a file of the language | [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) |
+| ⌨️ Typed only | skills `perf`, `port`, `script`, `rattle` (beta) | Measure before optimising; porting; scripts for repeated work; Rattle programs | [perf](skills/perf/SKILL.md) · [port](skills/port/SKILL.md) · [script](skills/script/SKILL.md) · [rattle](skills/rattle/SKILL.md) |
 | 🪝 Hook | `q-core` router | Starts nothing at session start; reminder lines come from the `q-core` router | [q-core README](../q-core/README.en.md) |
 | 📜 Command | `q code log-tags`, `check-report`, `shortcuts`, `script-skeleton`, `bench`, `rules`, `lang-detect`, `lang-scan`, `rust-check`, `go-check`, `cpp-check`, `golden-diff` | The checks of each skill | [docs/details.en.md](docs/details.en.md) |
 
@@ -104,7 +105,7 @@ Measured with `qdev budget-check --plugin plugins/q-code` (in the repository, 22
 | Layer | Measure |
 |---|---|
 | Always loaded (skill descriptions) | 707 characters (`rust` 264, `debug` 214, `change` 229); skills called by command are not counted; cap 1,800 per plugin, 5,200 for the set |
-| When used (`SKILL.md`) | 4 to 6 KB per skill (target 6,144 bytes), `rattle` 8,305 bytes; a reference page is at most 8,192 bytes, and only the page that fits is read |
+| When used (`SKILL.md`) | 5 to 7 KB per skill (target 6,144 bytes), `rattle` 8,329 bytes; a reference page is at most 8,192 bytes, and only the page that fits is read |
 | Hook | The plugin starts nothing at session start; reminder lines ≤ 200 characters come from the router |
 
 ## 🔒 Safety

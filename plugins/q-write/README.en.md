@@ -2,7 +2,7 @@
 
 # ✍️ q-write: write, translate and check Vietnamese, English and Japanese text, with the facts kept
 
-Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.1.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
@@ -76,7 +76,7 @@ flowchart TD
 
 ## 📦 Install, check, remove
 
-1. `/plugin marketplace add <set folder>` (the unpacked Q Kit 4.0.0 folder; from GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <set folder>` (the unpacked Q Kit 4.1.0 folder; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-write@qkit`
 3. Open a new session. The plugin has no folder install.
 
@@ -110,7 +110,7 @@ Full table: [docs/details.en.md](docs/details.en.md).
 | Layer | Characters | How to re-measure |
 |---|---|---|
 | Always loaded (skill descriptions) | 1,631 (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 210, `report` 275, `translate` 229); `CLAUDE.md` block if added: 284 | `qdev budget-check --plugin plugins/q-write` |
-| When called (`SKILL.md` body) | `edit` 14,746 bytes; `translate` 7,007; `report` 6,140; each other skill ≤ 5,767; plus the size of the references read | same |
+| When called (`SKILL.md` body) | `edit` 15,603 bytes; `translate` 7,032; `report` 6,298; each other skill ≤ 5,919; plus the size of the references read | same |
 | Hook | None; the reminder line comes from the `q-core` router | The plugin has no `hooks/` folder |
 
 ## 🔒 Safety

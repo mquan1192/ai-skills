@@ -2,7 +2,7 @@
 
 # kb-search: ask about the project, answer from the KB with sources
 
-A skill of the `q-kb` plugin, version 4.0.0. Paths in this README are relative to the plugin folder (`plugins/q-kb/`) unless they are said to be in the project.
+A skill of the `q-kb` plugin, version 4.1.0. Paths in this README are relative to the plugin folder (`plugins/q-kb/`) unless they are said to be in the project.
 
 ## 1. What it does, when to use it
 

@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-research: nghiên cứu có dẫn chứng, từ tài liệu cục bộ hoặc từ web, rồi so sánh và tóm tắt để quyết định
 
-Phiên bản 4.0.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.1.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
@@ -81,7 +81,7 @@ Gói dùng công cụ ngoài (`web` cần mạng): nên để tắt sẵn và ch
 | Lớp | Độ lớn | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 0 (cả 4 skill đặt `disable-model-invocation: true`) | `q lab skill-lint plugins/q-research` |
-| Khi gõ lệnh (thân `SKILL.md`) | từ khoảng 3.600 đến 5.200 byte mỗi skill | `wc -c plugins/q-research/skills/*/SKILL.md` |
+| Khi gõ lệnh (thân `SKILL.md`) | từ khoảng 3.700 đến 5.200 byte mỗi skill | `wc -c plugins/q-research/skills/*/SKILL.md` |
 | Hook | Không có hook | |
 
 ## 🔒 An toàn

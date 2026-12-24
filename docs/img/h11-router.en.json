@@ -39,6 +39,9 @@
   {
    "id": "line",
    "label": "Print 1 line /q-plugin:skill",
+   "items": [
+    "a new kind of file: the whole skill"
+   ],
    "tone": "green"
   },
   {

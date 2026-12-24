@@ -2,6 +2,24 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.1.0] - 2026-12-24
+
+### Added
+- Skill `challenge` (beta): objections to a plan, a proposal or a conclusion before you decide. It comes in when your request has words such as "play devil's advocate", or by command. The words cover few ways of asking (5 of 60 when measured); no request was taken by mistake in that set, but a request *not* to be challenged brings the skill too.
+- Typed skill `spec-mine` (beta): a specification from existing code. Behaviour that was observed is kept apart from what was inferred, each with `file:line`.
+- `security findings <files>`: security faults in the files you name.
+
+### Changed
+- **The reminder before you send something (router item `review`) is off by default.** When measured, 6 of 9 lines named the right skill. `q auto on review` switches it on. Claude still opens `design`, `code` and `doc` by their descriptions.
+- **`lang_rules.languages` in `.review/review.config.json`: JavaScript and TypeScript are two languages now.** A list with one of them scans only its own files; name both to scan both.
+- `code` says first what the change is for, checks the specification axis first and merges minor findings of one kind.
+- `code`: language rules for HTML, CSS and JavaScript.
+- `code`, `design`, `doc` and `security`: one table says when to open each reference file.
+- Bundle version 4.1.0.
+
+### Not checked
+- The two new skills on a real project; their trigger cases (24 each) were not scored with a model.
+
 ## [4.0.0] - 2026-12-22
 
 ### Added

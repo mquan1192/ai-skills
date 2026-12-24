@@ -201,10 +201,23 @@ fn project(t: &Tmp) -> PathBuf {
     p
 }
 
-/// A project with a script install of `ver` (3.x) that has q-core, q-kb on and q-flow off.
+/// The versions in the root CHANGELOG from 3.0.1 to the one before this: `q setup` must know each of them.
+fn released_since_3() -> Vec<String> {
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../CHANGELOG.md")).unwrap();
+    let dated = |l: &str| {
+        let (ver, date) = l.strip_prefix("## [")?.split_once("] - ")?;
+        (date.starts_with(|c: char| c.is_ascii_digit()) && ver != V).then(|| ver.to_owned())
+    };
+    let mut out: Vec<String> = text.lines().filter_map(dated).collect();
+    let last = out.iter().position(|v| v == "3.0.1").unwrap();
+    out.truncate(last + 1);
+    out
+}
+
+/// A project with a script install of `ver` (3.0.1 or later) that has q-core, q-kb on and q-flow off.
 fn with_3x(p: &Path, ver: &str) {
-    let rel = if ver == "3.0.1" { ".claude/ai-skills/v3.0.1" } else { ".claude/qkit/v3.1.0" };
-    let dir = p.join(rel);
+    let rel = if ver == "3.0.1" { ".claude/ai-skills" } else { ".claude/qkit" };
+    let dir = p.join(rel).join(format!("v{ver}"));
     let mut rows = Vec::new();
     for n in ["q-core", "q-kb", "q-flow"] {
         put(&dir, &format!("{n}-v{ver}/.claude-plugin/plugin.json"), format!("{{\"version\": \"{ver}\"}}"));
@@ -360,7 +373,8 @@ fn a_local_install_keeps_its_copy_out_of_git() {
 
 #[test]
 fn upgrade_from_3x_keeps_switches_and_the_old_version() {
-    for ver in ["3.0.1", "3.1.0"] {
+    for ver in released_since_3() {
+        let ver = ver.as_str();
         let t = Tmp::new();
         let (repo, p) = (kit(&t, b"fake"), project(&t));
         with_3x(&p, ver);

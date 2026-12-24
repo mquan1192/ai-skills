@@ -1,6 +1,6 @@
 {
   "name": "q-design",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Nhóm skill thiết kế; web: thiết kế, soát và hoàn thiện giao diện web; print: dàn trang, xuất PDF và soát báo cáo in; deck: slide 16:9 ra PDF; chart: vẽ biểu đồ từ file CSV ra SVG; diagram: vẽ sơ đồ ra SVG, draw.io hoặc Mermaid. | Design skills; web: design, audit and polish web user interfaces; print: lay out, export to PDF and check printed reports; deck: 16:9 slides as PDF; chart: draw charts from CSV files as SVG; diagram: draw diagrams as SVG, draw.io or Mermaid.",
   "author": {"name": "mquan1192", "url": "https://github.com/mquan1192"},
   "homepage": "https://github.com/mquan1192/ai-skills",
