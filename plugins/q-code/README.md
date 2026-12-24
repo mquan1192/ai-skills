@@ -23,8 +23,8 @@ Phiên bản 4.0.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 | ✏️ `change` | `/q-code:change thêm mã giảm giá` | Sửa nhỏ nhất, kiểm dự án đạt, báo cáo điều kiện xong |
 | ⏱️ `perf` (gõ tay) | `/q-code:perf import CSV 10.000 dòng mất 4 giây` | Số trước / sau (trung vị), điểm nóng theo profiler |
 | 🦀 `rust` | `/q-code:rust thêm lệnh export` | `cargo fmt / check / clippy / test` theo thứ tự, offline |
-| 🐹 `go` (gõ tay) | `/q-code:go sửa lỗi timeout` | `gofmt -l`, `go vet`, `go test` theo thứ tự, không tải module |
-| 🧷 `cpp` (gõ tay) | `/q-code:cpp sửa cảnh báo ở parser.cpp` | Luật C++ theo chủ đề (vòng đời, đồng thời, hiệu năng); biên dịch có cảnh báo, clang-tidy, sanitizer |
+| 🐹 `go` (gõ tay, hoặc tự vào khi có file `.go`) | `/q-code:go sửa lỗi timeout` | `gofmt -l`, `go vet`, `go test` theo thứ tự, không tải module |
+| 🧷 `cpp` (gõ tay, hoặc tự vào khi có file C++) | `/q-code:cpp sửa cảnh báo ở parser.cpp` | Luật C++ theo chủ đề (vòng đời, đồng thời, hiệu năng); biên dịch có cảnh báo, clang-tidy, sanitizer |
 | 🔁 `port` (gõ tay) | `/q-code:port tools/parser.py rust` | Từng module: test hành vi ở ngôn ngữ gốc, so cùng đầu vào hai bên |
 | 📜 `script` (gõ tay) | `/q-code:script đếm đơn hàng theo trạng thái` | Script đúng hợp đồng 7 điểm; có trang riêng cho Bash và PowerShell |
 | 🧪 `rattle` (beta, gõ tay) | `/q-code:rattle chứng minh hàm này` | Viết và chứng minh chương trình Rattle; nói rõ phần nào trình kiểm đã chấp nhận |

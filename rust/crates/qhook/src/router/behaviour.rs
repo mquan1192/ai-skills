@@ -68,7 +68,7 @@ fn a_turn_nobody_typed_is_silent() {
     assert_eq!(lab.turn(), 0, "not a turn of the user");
     assert_eq!(lab.shell("cargo test", 101), "", "nor the tools of that turn");
     let typed = lab.say("viết báo cáo tuần này");
-    assert!(typed.contains("/q-write:edit"), "{typed}");
+    assert!(typed.contains("/q-write:report"), "{typed}");
     assert!(lab.shell("cargo test", 101).contains("/q-code:debug"));
     let wake = "<wake reason=\"mention\"><message trigger=\"true\" from=\"human\" trust=\"principal\">dịch file này sang \
                 tiếng Nhật</message></wake>";
@@ -91,7 +91,7 @@ fn only_agent_id_marks_a_sub_agent() {
     let prompt = [("hook_event_name", "UserPromptSubmit".into()), ("prompt", Value::from("viết báo cáo tuần"))];
     let mut main = prompt.to_vec();
     main.push(("agent_type", "reviewer".into()));
-    assert!(Lab::new(ON).event(&main).contains("/q-write:edit"), "claude --agent <name> is a main session");
+    assert!(Lab::new(ON).event(&main).contains("/q-write:report"), "claude --agent <name> is a main session");
     main.push(("agent_id", "a1".into()));
     assert_eq!(Lab::new(ON).event(&main), "");
 }
@@ -118,46 +118,146 @@ fn a_word_that_holds_the_sign_for_figure_is_no_figure() {
     assert_eq!(match_figure("構成の意図が分かる図を描いて"), "/q-design:diagram");
 }
 
-#[test]
-fn one_line_per_session_and_skill() {
-    let lab = Lab::new(r#"{"enabledPlugins": {"q-lang@qkit": true, "q-stack@qkit": true, "q-code@qkit": true}}"#);
-    lab.write("package.json", r#"{"dependencies": {"react": "1"}}"#);
-    let edit = |rel: &str| {
-        lab.event(&[
-            ("hook_event_name", "PostToolUse".into()),
-            ("tool_name", "Edit".into()),
-            ("tool_use_id", format!("t{}", now()).into()),
-            ("tool_input", obj! {"file_path" => rel}),
-        ])
-    };
-    lab.say("sửa code");
-    let first = edit("src/a.py");
-    assert!(first.contains("/q-lang:python") && first.contains("người dùng"), "{first}");
-    assert!(edit("src/b.py").contains("/q-code:change"), "one hint per turn");
-    lab.say("sửa tiếp");
-    assert!(edit("src/b.py").contains("/q-stack:frontend"));
-    lab.say("sửa tiếp nữa");
-    assert!(edit("src/b.py").contains("/q-code:change"), "both skills are said already");
-    lab.say("thêm bảng");
-    assert!(edit("app/migrations/0001.py").contains("/q-lang:sql"), "a second language still gets its line");
+const CODE: &str = r#"{"enabledPlugins": {"q-lang@qkit": true, "q-stack@qkit": true, "q-code@qkit": true}}"#;
 
-    let off = Lab::new(r#"{"enabledPlugins": {"q-code@qkit": true}}"#);
-    off.say("sửa code");
-    let line = off.event(&[
-        ("hook_event_name", "PostToolUse".into()),
-        ("tool_name", "Edit".into()),
-        ("tool_input", obj! {"file_path" => "src/a.py"}),
-    ]);
-    assert!(line.contains("/q-code:change"), "{line}");
+/// The start of the text of a skill in the output of the router, and the part before it.
+fn skill_in(out: &str) -> (&str, &str) {
+    let at = out.find("[qkit] Việc này chạm tới").unwrap_or(out.len());
+    let (line, text) = out.split_at(at);
+    let name = text.split("skill ").nth(1).and_then(|t| t.split(' ').next()).unwrap_or("");
+    (line, name)
+}
+
+impl Lab {
+    fn tool(&self, tool: &str, input: Value, agent: Option<&str>) -> String {
+        let mut data = vec![
+            ("hook_event_name", "PostToolUse".into()),
+            ("tool_name", tool.into()),
+            ("tool_use_id", format!("t{}", now()).into()),
+            ("tool_input", input),
+        ];
+        data.extend(agent.map(|a| ("agent_id", Value::from(a))));
+        self.event(&data)
+    }
+
+    fn edit(&self, rel: &str) -> String {
+        self.tool("Edit", obj! {"file_path" => rel}, None)
+    }
+}
+
+#[test]
+fn the_text_of_a_skill_comes_once_with_the_first_file() {
+    let lab = Lab::new(CODE);
+    lab.write("package.json", r#"{"dependencies": {"react": "1"}}"#);
+    lab.say("sửa code");
+    let first = lab.edit("src/a.py");
+    assert!(first.contains("# Python") && first.contains("## Working rules"), "the whole body: {first}");
+    let (line, name) = skill_in(&first);
+    assert!(line.contains("/q-code:change") && name == "q-lang:python", "next to the reminder of the event");
+    assert_eq!(lab.edit("src/b.py"), "", "once per session, and the reminder once per turn");
+    assert_eq!(skill_in(&lab.edit("src/a.tsx")).1, "q-stack:frontend", "the framework first");
+    assert_eq!(skill_in(&lab.edit("src/a.tsx")).1, "q-lang:typescript");
+    assert_eq!(lab.edit("db/a.sql"), "", "three per session");
+    let start = |source: &str| lab.event(&[("hook_event_name", "SessionStart".into()), ("source", source.into())]);
+    start("compact");
+    assert_eq!(skill_in(&lab.edit("db/a.sql")).1, "q-lang:sql", "a compact took the texts away");
+}
+
+#[test]
+fn a_file_named_in_a_prompt_or_a_command_counts() {
+    let lab = Lab::new(CODE);
+    lab.write("db/a.sql", "");
+    assert_eq!(skill_in(&lab.say("Thêm hàm total vào src/new.py")).1, "q-lang:python");
+    assert_eq!(skill_in(&lab.shell("cat db/a.sql", 0)).1, "q-lang:sql");
+    let lab = Lab::new(CODE);
+    assert_eq!(lab.say("/q-lang:python sửa src/new.py"), "", "the user typed that skill");
+    assert_eq!(lab.edit("src/b.py").matches("[qkit]").count(), 1);
+    assert_eq!(skill_in(&lab.say("/q-code:change sửa src/A.java")).1, "q-lang:java", "a command that names a file");
+}
+
+#[test]
+fn a_sub_agent_gets_the_text_but_no_reminder() {
+    let lab = Lab::new(CODE);
+    lab.say("sửa code");
+    lab.edit("src/a.py");
+    let agent = |id: &str| lab.tool("Edit", obj! {"file_path" => "src/a.py"}, Some(id));
+    let out = agent("a1");
+    assert!(out.starts_with("[qkit] Việc này") && out.contains("# Python") && !out.contains("/q-code:change có"), "{out}");
+    assert_eq!(agent("a1"), "");
+    assert_eq!(skill_in(&agent("a2")).1, "q-lang:python", "another agent, another context");
+}
+
+#[test]
+fn no_text_without_the_plugin_or_with_the_item_off() {
+    let lab = Lab::new(r#"{"enabledPlugins": {"q-code@qkit": true}}"#);
+    lab.say("sửa code");
+    let line = lab.edit("src/a.py");
+    assert!(line.contains("/q-code:change") && skill_in(&line).1.is_empty(), "{line}");
+    assert_eq!(skill_in(&lab.edit("a.go")).1, "q-code:go");
+    let lab = Lab::new(CODE);
+    lab.write(".claude/qkit.auto.json", r#"{"items": {"skill-hint": false}, "session_line": false}"#);
+    lab.say("sửa code");
+    assert!(skill_in(&lab.edit("src/a.py")).1.is_empty());
+}
+
+#[test]
+fn work_that_nobody_typed_gets_the_text_too() {
+    let lab = Lab::new(CODE);
+    lab.say(REPORT);
+    let out = lab.edit("src/a.py");
+    assert!(out.starts_with("[qkit] Việc này") && !out.contains("/q-code:change có"), "{out}");
+}
+
+#[test]
+fn the_skill_that_a_request_names() {
+    let present: BTreeSet<String> = ["q-write", "q-design"].map(str::to_owned).into();
+    for (prompt, skill) in [
+        ("Dịch file này sang tiếng Nhật", "/q-write:translate"),
+        ("Biên dịch lại dự án rồi chạy dịch vụ", ""),
+        ("Build takes 10 minutes, make it faster", ""),
+        ("Viết báo cáo tuần cho dự án", "/q-write:report"),
+        ("Viết mail xin lùi hạn nộp tài liệu", "/q-write:mail"),
+        ("Viết hàm gửi mail trong module notify", ""),
+        ("Dựng bộ slide 16:9 rồi xuất PDF", "/q-design:deck"),
+        ("Viết nội dung thuyết trình cho buổi họp", "/q-write:present"),
+        ("Tóm tắt cuộc họp này thành 5 ý", "/q-write:digest"),
+        ("Viết tool kiểm cấu hình, in tóm tắt trước", ""),
+        ("Viết lại đoạn này cho gọn", "/q-write:edit"),
+        ("この報告書をレビューしてください", ""),
+        ("月次報告書をA4の印刷用PDFにしてください", "/q-design:print"),
+    ] {
+        assert_eq!(match_writing(prompt, &Style::default(), &present), skill, "{prompt}");
+    }
+    let only: BTreeSet<String> = ["q-write".to_owned()].into();
+    assert_eq!(match_writing("Dựng bộ slide 16:9 rồi xuất PDF", &Style::default(), &only), "", "q-design is off");
+}
+
+#[test]
+fn the_design_chain_opens_for_writing_a_design() {
+    for (prompt, opens) in [
+        ("Viết DD cho module đăng ký", true),
+        ("この要件をもとに詳細設計書を作成してください", true),
+        ("Draft the detailed design of the export job", true),
+        ("Thiết kế lại trang đăng nhập cho đẹp", false),
+        ("Màn hình bị vỡ layout, sửa giúp", false),
+        ("Review tài liệu thiết kế chi tiết này", false),
+        ("Dịch tài liệu thiết kế sang tiếng Việt", false),
+        ("Viết code theo DD này", false),
+        ("設計書のレビューをお願いします", false),
+    ] {
+        assert_eq!(asks_for_design(prompt), opens, "{prompt}");
+    }
+    let lab = Lab::new(ON);
+    lab.write(".claude/qkit.auto.json", "{}");
+    assert!(lab.say("Viết DD cho module đăng ký").contains("thiết kế 2/10"));
+    assert!(lab.say("Dịch mail này sang tiếng Nhật").contains("/q-write:translate"), "the next request is no design work");
 }
 
 #[test]
 fn the_skill_hints_fit_in_160_characters() {
     for lang in ["vi", "en", "ja"] {
-        let lang_fields = [("skill", "q-lang:typescript"), ("what", "TypeScript/JS")];
-        let stack_fields = [("skill", "q-stack:frontend"), ("what", "sfdx-project.json")];
-        for (name, fields) in [("skill-hint", lang_fields), ("skill-hint-stack", stack_fields)] {
-            let line = line_text(name, lang, &fields);
+        for name in ["skill-hint", "skill-insert"] {
+            let line = line_text(name, lang, &[("skill", "q-lang:typescript"), ("what", "infrastructure code")]);
             assert!(text::len(&line) <= 160 && !line.contains('{'), "{lang} {}: {line}", text::len(&line));
         }
     }
@@ -257,6 +357,7 @@ fn every_text_states_a_fact_and_names_a_skill_that_can_run() {
     let known = skills();
     assert!(known.len() > 20 && known.get("q-kb:update") == Some(&true) && known.get("q-kb:search") == Some(&false));
     let name = Re::new(r"/(q-[a-z]+:[a-z-]+)", 0).unwrap();
+    assert!(skills::table().len() >= 16);
     for row in skills::table() {
         let skill = jget(row, &["skill"]).as_str().unwrap();
         assert_eq!(known.get(skill), Some(&true), "{skill}");

@@ -60,6 +60,9 @@ fn file_name(word: &str) -> Result<&str, String> {
     if word.matches('*').count() > 1 || word.contains(['/', '\\']) || word == "*" || word == "." {
         return Err(format!("{word}: a file name has no folder and at most one *"));
     }
+    if word.strip_prefix('.').is_some_and(|w| !w.contains(['.', '*']) && w.chars().any(|c| c.is_ascii_uppercase())) {
+        return Err(format!("{word}: an extension is in lower case (it fits files in any case)"));
+    }
     Ok(word)
 }
 
@@ -229,9 +232,10 @@ fn skill(rep: &mut Report, root: &Path, plugin: &str, name: &str, folder: &Path)
     Ok(Some(Value::Object(row)))
 }
 
-/// Two skills may not claim the same file, folder or word.
+/// Two skills may not claim the same file, folder or word, nor share a rule file (it is found by the bare name).
 fn doubles(rep: &mut Report, rows: &[Value]) {
     let mut seen: BTreeMap<(&str, String), &str> = BTreeMap::new();
+    let mut packs: BTreeMap<&str, &str> = BTreeMap::new();
     for row in rows {
         let skill = row.get("skill").and_then(Value::as_str).unwrap_or("");
         for key in ["files", "dirs", "words"] {
@@ -240,6 +244,10 @@ fn doubles(rep: &mut Report, rows: &[Value]) {
                     rep.error(format!("{skill}: {word} is a signal of {other} already"));
                 }
             }
+        }
+        let bare = skill.split(':').nth(1).filter(|_| row.get("rules").is_some());
+        if let Some(other) = bare.and_then(|b| packs.insert(b, skill)) {
+            rep.error(format!("{skill}: metadata.rules reads the same rule file as {other}"));
         }
     }
 }
@@ -332,6 +340,7 @@ mod tests {
             ("name X", "nothing to look for"),
             ("name X\nroot a.toml", "\"for\" line comes first"),
             ("name X\nfile src/*.py", "no folder"),
+            ("name X\nfile .PY", "in lower case"),
             ("name X\nfile .py\nfile .pyi", "a second file line"),
             ("name X\nfor .py\ntext a.toml (", "text a.toml"),
             ("name X\nfor .py\njson a.json deps", "is needed"),

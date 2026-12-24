@@ -3,35 +3,121 @@
   "note": "Matching rules of the q-core router. Keywords match whole words (CJK: as text), case and accent as written, NFC + casefold. Edit here.",
   "keywords": {
     "kb-first": ["kb", "knowledge base", "thuật ngữ", "ナレッジ"],
+    "about-code": [
+      "hàm", "trả về", "bị lỗi", "tải trang", "cache", "segfault", "widget", "型エラー", "部品", "tải trang", "gọi api", "cache", "server khởi động", "segfault", "widget", "型エラー", "部品", "cú pháp", "thư viện", "truy vấn", "tối ưu lại", "mảng", "component", "function", "method", "query", "endpoint",
+      "retry", "pagination", "refactor", "exception", "stack trace", "library", "unit test", "render", "renders", "on save", "null", "bug", "bugs", "debug",
+      "npm", "regex", "middleware", "hook", "column", "schema", "npm package", "code", "app", "database",
+      "関数", "エンドポイント", "レスポンス", "ライブラリ", "例外", "クエリ", "コンポーネント", "文字コード", "読み込み", "バグ", "実装", "コード", "不具合",
+      "データベース", "カラム", "リファクタ"
+    ],
     "writing-prompt": {
-      "translate": ["dịch", "bản dịch", "dịch sang", "translate", "translation", "翻訳", "和訳"],
-      "glossary": ["glossary", "bảng thuật ngữ", "từ điển thuật ngữ", "用語集", "対訳表"],
-      "mail": ["viết mail", "soạn mail", "trả lời mail", "viết email", "soạn email", "trả lời email", "write an email", "draft an email", "reply to the email", "reply to this email", "メールを書", "メール返信", "メールの返信", "返信メール", "ビジネスメール"],
-      "write": [
-        "viết báo cáo", "soạn báo cáo", "biên bản", "bài viết", "viết lại", "giọng văn", "văn phong", "văn AI", "release note",
-        "write a report", "draft a report", "minutes", "slide", "blog", "proofread", "rewrite", "humanize",
-        "報告書", "議事録", "文章", "記事", "リライト"
+      "drop": [
+        "biên dịch", "dịch vụ", "giao dịch", "chiến dịch", "dịch chuyển", "thông dịch", "liquid glass slide",
+        "hạn dịch", "đừng viết lại", "không viết lại", "do not rewrite", "don't rewrite", "cột tóm tắt", "メール通知", "translate()", "翻訳api", "matrix translation"
       ],
-      "digest": [
-        "tóm tắt", "biên bản họp", "so sánh phiên bản", "summarize", "summarise", "summary", "meeting minutes",
-        "要約", "議事録"
+      "rules": [
+        {"skill": "", "any": ["as it is", "exactly as", "as is", "そのまま", "giữ nguyên nội dung"], "with": ["pdf"]},
+        {"skill": "", "any": ["dịch", "translate"], "with": ["css", "transform", "shader", "timeout", "タイムアウト", "javascript", "typescript", "python", "rust", "java", "kotlin", "swift", "php", "c++", "c#", "golang"]},
+        {"skill": "/q-write:glossary",
+         "any": ["bảng thuật ngữ", "từ điển thuật ngữ", "glossary", "用語集", "対訳表"],
+         "with": [
+           "lập", "tạo", "soạn", "làm", "dựng", "xây", "trích", "bổ sung", "thêm", "kiểm", "kiểm tra", "soát", "rà", "gom", "build", "create", "make",
+           "compile", "extract", "add", "check", "review", "draft", "作", "まとめ", "抽出", "確認", "チェック", "追加", "整理", "照"
+         ],
+         "not": ["theo bảng thuật ngữ", "dùng bảng thuật ngữ", "using the glossary", "with the glossary", "follow the glossary", "用語集に従", "用語集に沿"]},
+        {"skill": "/q-write:translate",
+         "any": ["dịch", "translate", "this translation", "the translation", "translation of", "translation into", "翻訳", "和訳", "英訳", "ベトナム語訳", "語に訳", "訳して"]},
+        {"skill": "/q-write:mail",
+         "any": ["mail", "email", "e-mail", "mails", "emails", "slack message", "chat message", "tin nhắn", "メール", "チャット"],
+         "with": ["viết", "soạn", "trả lời", "soát", "write", "draft", "reply", "rewrite", "answer", "書い", "書き", "返信", "返事", "作成", "下書き"],
+         "not": [
+           "code", "hàm", "function", "api", "smtp", "module", "script", "class", "service", "chức năng", "tính năng", "feature",
+           "関数", "機能", "コード", "実装", "バリデーション"
+         ]},
+        {"skill": "/q-design:print",
+         "any": ["a4", "để in", "bản in", "in ra giấy", "ngắt trang", "for print", "for printing", "print-ready", "page break", "page breaks", "印刷", "改ページ"],
+         "with": ["báo cáo", "tài liệu", "report", "document", "html", "pdf", "報告書", "資料", "レポート", "テンプレート"],
+         "not": ["slide", "slides", "スライド", "code", "script"]},
+        {"skill": "/q-design:deck",
+         "any": ["slide", "slides", "deck", "deck.html", "presentation", "bài thuyết trình", "スライド", "発表資料", "プレゼン"],
+         "with": ["16:9", "html", "deck.html", "pdf", "in the browser", "tràn chữ", "bị tràn", "overflow", "overflows", "はみ出"],
+         "not": ["pptx", "powerpoint", "trước khi gửi khách", "review"]},
+        {"skill": "/q-write:present",
+         "any": [
+           "thuyết trình", "dàn ý slide", "nội dung slide", "lời nói", "storyline", "speaker notes", "talk to", "minute talk", "presentation",
+           "プレゼン", "発表原稿", "発表の構成", "話す内容"
+         ],
+         "with": [
+           "viết", "soạn", "lên", "dàn ý", "chuyển", "chuẩn bị", "nội dung", "write", "build", "plan", "outline", "prepare", "turn",
+           "作", "書", "考え", "構成", "まとめ"
+         ],
+         "not": ["pptx", "powerpoint", "html", "review", "レビュー"]},
+        {"skill": "",
+         "any": ["review", "soát lại", "kiểm tra", "đối chiếu", "chỉ đọc", "check", "read-only", "レビュー", "確認", "読み取り専用", "指摘"],
+         "with": ["báo cáo", "biên bản", "tài liệu", "slide", "đề xuất", "report", "minutes", "document", "proposal", "報告書", "議事録", "資料", "提案書", "設計書"],
+         "not": ["chính tả", "giọng văn", "văn phong", "proofread", "wording", "校正", "推敲"]},
+        {"skill": "/q-write:digest",
+         "any": [
+           "tóm tắt", "biên bản họp", "biên bản cuộc họp", "viết biên bản", "so hai phiên bản", "so sánh hai phiên bản", "so sánh hai bản",
+           "summarize", "summarise", "a summary of", "meeting minutes", "minutes from", "minutes of the", "要約", "議事録"
+         ],
+         "not": [
+           "công cụ", "script", "tool", "token", "tokens", "css", "color", "colors", "bảng tóm tắt", "in tóm tắt", "code", "commit", "diff", "sql", "api", "app", "hàm", "function", "endpoint",
+           "ツール", "トークン", "配色", "コード", "スクリプト", "テーブル", "アプリ", "関数", "機能", "apiキー"
+         ]},
+        {"skill": "/q-write:report",
+         "any": ["báo cáo", "tờ trình", "release note", "release notes", "report", "handover", "報告書", "週報", "稟議書", "リリースノート"],
+         "with": ["viết", "soạn", "lập", "write", "draft", "prepare", "書い", "書き", "作成", "作って"],
+         "not": [
+           "code", "script", "hàm", "function", "module", "api", "template", "csv", "excel", "dashboard", "biểu đồ", "slide", "rewrite", "viết lại",
+           "review", "コード", "テンプレート", "レビュー", "スライド", "ダッシュボード"
+         ]},
+        {"skill": "/q-write:edit",
+         "any": [
+           "viết lại", "giọng văn", "văn phong", "văn ai", "rút gọn", "chính tả", "proofread", "rewrite this", "rewrite the paragraph",
+           "rewrite the text", "humanize", "shorten this", "校正", "推敲", "リライト", "言い回し", "文章を"
+         ],
+         "not": [
+           "code", "hàm", "function", "class", "module", "script", "sql", "query", "component", "api", "url", "rust", "python", "java",
+           "do not rewrite", "関数", "コード", "スクリプト", "クエリ", "フローチャート"
+         ]}
       ]
     },
     "figure": {
-      "chart": ["biểu đồ", "chart", "graph", "グラフ", "チャート"],
+      "with": [
+        "vẽ", "làm", "tạo", "dựng", "lập", "thêm", "xuất", "chuyển", "cần", "minh họa", "thể hiện", "biểu diễn", "draw", "make", "create", "build", "plot",
+        "add", "turn", "show", "sketch", "need", "generate", "produce", "visualize", "描", "作", "書い", "書き", "図に", "図で", "図示", "グラフ化",
+        "可視化", "ほしい", "欲しい", "追加", "まとめ", "お願い"
+      ],
+      "chart": ["biểu đồ", "chart", "bar graph", "line graph", "a graph of", "グラフ", "チャート"],
       "diagram": ["sơ đồ", "flowchart", "diagram", "sequence diagram", "フローチャート", "シーケンス図", "図"],
-      "not": ["意図", "地図", "図書"]
+      "not": ["意図", "地図", "図書", "合図", "図面", "タイポグラフィ", "グラフィック"],
+      "chart-not": ["dashboard", "ダッシュボード", "xlsx", "excel", "tooltip", "フローチャート", "chart.js", "bundle", "component", "最短経路", "探索", "グラフ構造", "ノード", "code", "react", "vue", "コード", "コンポーネント"]
     },
     "review": {
       "outbound": [
-        "gửi khách", "gửi cho khách", "gửi ra ngoài", "gửi bên ngoài", "nộp", "bàn giao khách",
+        "gửi khách", "gửi cho khách", "gửi ra ngoài", "gửi bên ngoài", "nộp khách", "nộp cho khách", "sắp nộp", "đem nộp", "bàn giao khách",
         "send to the customer", "send to customer", "send to the client", "send out", "submit", "deliver to",
         "送付", "提出", "納品", "社外"
       ],
       "code": ["code", "mã nguồn", "script", "pull request", "コード"],
-      "design": ["design"]
+      "design": ["design", "thiết kế", "設計", "BD", "DD", "spec", "仕様書"],
+      "drop": ["hạn nộp", "nút nộp", "submit button", "submit form", "on submit", "提出期限", "提出ボタン", "form submit", "提出フォーム", "送付先", "submit()"],
+      "not": ["form", "button", "nút", "フォーム", "ボタン", "api", "endpoint"]
     },
-    "design-chain": ["thiết kế", "設計", "BD", "DD", "spec", "màn hình", "kiến trúc"],
+    "design-chain": {
+      "any": [
+        "tài liệu thiết kế", "thiết kế chi tiết", "thiết kế cơ bản", "đặc tả", "BD", "DD", "design document", "design doc",
+        "detailed design", "basic design", "specification", "設計書", "基本設計", "詳細設計", "仕様書"
+      ],
+      "with": ["viết", "soạn", "lập", "tạo", "write", "draft", "create", "prepare", "作成", "作って", "書いて", "書く"],
+      "not": [
+        "review", "soát", "kiểm tra", "kiểm", "rà", "đối chiếu", "so sánh", "dịch", "tóm tắt", "vẽ", "sơ đồ", "biểu đồ", "thuật ngữ", "slide",
+        "code", "mã nguồn", "test", "tests", "check", "compare", "translate", "summarize", "summarise", "summary", "diagram", "flowchart",
+        "glossary", "slides", "implement",
+        "レビュー", "確認", "突き合わせ", "比べ", "訳", "要約", "図", "フローチャート", "洗い出", "スライド", "一覧", "用語集", "コード", "実装", "テスト"
+      ]
+    },
     "chat-command": {
       "subject": ["tự động", "auto", "自動"],
       "view": ["trạng thái", "xem", "status", "show", "状態", "確認"],
@@ -72,9 +158,9 @@
   "not-typed": {
     "tags": [
       "task-notification", "cross-session-message", "teammate-message", "channel", "relay", "coordinator-relay",
-      "system-note"
+      "system-note", "agent-message"
     ],
-    "anywhere": ["coordinator-relay"],
+    "anywhere": ["coordinator-relay", "agent-message"],
     "frames": [
       "[SYSTEM NOTIFICATION", "[MESSAGE FROM NON-USER SOURCE", "[SCHEDULED TASK", "[TALK FROM A VOICE CALL"
     ],
@@ -83,14 +169,7 @@
   },
   "lang-rules": [
     {"lang": "rust", "name": "Rust", "skill": "/q-code:rust", "line": "lang-rules-open", "groups": "OWN|API|ERR|ASYNC|UNSAFE|PERF|PROJ|TEST",
-     "extensions": [".rs"], "manifest": "Cargo.toml"},
-    {"lang": "go", "name": "Go", "skill": "/q-code:go", "line": "lang-rules", "extensions": [".go"], "manifest": "go.mod"},
-    {
-      "lang": "cpp", "name": "C++", "skill": "/q-code:cpp", "line": "lang-rules", "extensions": [".cc", ".cpp", ".cxx", ".hpp"],
-      "manifest": "CMakeLists.txt",
-      "manifest_unless": "^(?![\\s\\S]*(?:CXX|cxx_std_))[\\s\\S]*?\\bproject\\s*\\(\\s*[^\\s)]+\\s+(?:[^)]*LANGUAGES\\s+)?C\\s*\\)",
-      "with_manifest": [".h"]
-    }
+     "extensions": [".rs"], "manifest": "Cargo.toml"}
   ],
   "plugin-hint": {
     "commands": {
@@ -119,9 +198,9 @@
       "ja": "[qkit] テスト / ビルドが失敗しました。/q-code:debug に修正前の原因調査の手順があります。プロジェクトの規則が優先です。"
     },
     "writing-prompt": {
-      "vi": "[qkit] Đây có vẻ là việc viết, dịch hoặc tóm tắt. Skill cho việc này: {skill}. Quy tắc dự án được ưu tiên.",
-      "en": "[qkit] This looks like a writing, translation or summary task. The skill for it: {skill}. Project rules come first.",
-      "ja": "[qkit] 執筆・翻訳・要約の依頼のようです。対応するスキルは {skill} です。プロジェクトの規則が優先です。"
+      "vi": "[qkit] Skill hợp với việc này: {skill}. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] The skill that fits this task: {skill}. Project rules come first.",
+      "ja": "[qkit] この作業に合うスキルは {skill} です。プロジェクトの規則が優先です。"
     },
     "figure": {
       "vi": "[qkit] Câu này nhắc tới biểu đồ hoặc sơ đồ. Skill vẽ được: {skill}. Quy tắc dự án được ưu tiên.",
@@ -163,11 +242,6 @@
       "en": "[qkit] Context is already about {k}k tokens, very large: each turn is slower and costs more. The user can type /compact or /clear; work noted in a file is kept. Project rules come first.",
       "ja": "[qkit] コンテキストは約 {k}k トークンと非常に大きく、応答が遅くなりコストも増えます。/compact か /clear をユーザーが入力できます。ファイルのメモは残ります。プロジェクトの規則が優先です。"
     },
-    "lang-rules": {
-      "vi": "[qkit] Dự án có code {name}. \"q code rules {lang}\" in các quy tắc có mã của ngôn ngữ này; người dùng có thể gõ {skill}. Quy tắc dự án được ưu tiên.",
-      "en": "[qkit] This project has {name} code. \"q code rules {lang}\" prints the coded rules of the language; the user can type {skill}. Project rules come first.",
-      "ja": "[qkit] このプロジェクトには {name} のコードがあります。\"q code rules {lang}\" で規則を表示できます。ユーザーは {skill} を入力できます。プロジェクトの規則が優先です。"
-    },
     "lang-rules-open": {
       "vi": "[qkit] Quy tắc có mã cho {name}: \"q code rules {lang} --group <{groups}>\". Quy trình: {skill}. Quy tắc dự án được ưu tiên.",
       "en": "[qkit] Coded {name} rules: \"q code rules {lang} --group <{groups}>\". Workflow: {skill}. Project rules come first.",
@@ -178,15 +252,15 @@
       "en": "[qkit] Found {file}; plugin {plugin} is off. The user cannot see this. Their first step to enable it: {cmd}",
       "ja": "[qkit] {file} がありますが、プラグイン {plugin} は無効です。この行はユーザーに見えません。有効にする最初の手順（ユーザーが入力）: {cmd}"
     },
-    "skill-hint": {
-      "vi": "[qkit] File vừa sửa thuộc phần {what}. /{skill} có quy tắc cho phần này; chỉ người dùng gõ được, họ chưa được báo. Quy tắc dự án được ưu tiên.",
-      "en": "[qkit] The edited file counts as {what}. /{skill} has rules for it; only the user can type it and has not been told. Project rules come first.",
-      "ja": "[qkit] 編集されたファイルは {what} 関連です。/{skill} に規則があります。入力できるのはユーザーだけです。ユーザーには未通知です。プロジェクトの規則が優先です。"
+    "skill-insert": {
+      "vi": "[qkit] Việc này chạm tới {what}. Nội dung skill {skill} ở ngay dưới, bộ định tuyến đưa vào sẵn. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] This work touches {what}. The text of the skill {skill} follows, placed here by the router. Project rules come first.",
+      "ja": "[qkit] この作業は {what} に関わります。スキル {skill} の本文を以下に示します（ルーターが挿入）。プロジェクトの規則が優先です。"
     },
-    "skill-hint-stack": {
-      "vi": "[qkit] Dự án có {what}. /{skill} có quy tắc cho stack này; chỉ người dùng gõ được và họ chưa được báo. Quy tắc dự án được ưu tiên.",
-      "en": "[qkit] Found {what}. /{skill} has rules for that stack; only the user can type it and has not been told. Project rules come first.",
-      "ja": "[qkit] {what} があります。この種のコードの規則は /{skill} にあります。入力できるのはユーザーだけです。ユーザーには未通知です。プロジェクトの規則が優先です。"
+    "skill-hint": {
+      "vi": "[qkit] Việc này chạm tới {what}. /{skill} có quy tắc cho phần này; người dùng có thể gõ lệnh đó. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] This work touches {what}. /{skill} has rules for it; the user can type it. Project rules come first.",
+      "ja": "[qkit] この作業は {what} に関わります。規則は /{skill} にあり、ユーザーが入力できます。プロジェクトの規則が優先です。"
     },
     "plugin-enabled": {
       "vi": "[qkit] Thấy {file}: vừa bật plugin {plugin} trong .claude/settings.local.json theo auto_enable, dùng từ phiên sau. Người dùng chưa được báo.",

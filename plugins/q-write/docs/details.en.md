@@ -70,7 +70,7 @@ From 4.0.0 this plugin registers no hook. The reminder lines come from the route
 
 | Router item | Priority | When it prints | Skill named |
 |---|---|---|---|
-| `writing-prompt` | 3 | The request has a writing or translation keyword | First matching group wins: summary → `digest`; translate → `translate`; terms → `glossary`; mail → `mail`; other writing → `edit` |
+| `writing-prompt` | 3 | The request has a writing or translation keyword | The first rule that fits wins: terms → `glossary`; translate → `translate`; mail → `mail`; page or slide file → `q-design:print`, `q-design:deck`; talk → `present`; summary, minutes → `digest`; report → `report`; rewording → `edit`. Requests about code or about a check get no line |
 | `writing-file` | 6 | A `.md`, `.docx`, `.pptx`, `.xlsx`, `.html` file was just written; once per write | `edit` |
 
 The smaller number wins when several items match. Turn an item off: `q auto off writing-prompt` (or say "auto status" in chat); switches live in `~/.claude/qkit.auto.json` (user) and `<project>/.claude/qkit.auto.json`, one scope saying `false` turns it off. The router never blocks, never calls the network, and stays silent on an error or after 2 seconds. Router details: [q-core README](../../q-core/README.en.md).
