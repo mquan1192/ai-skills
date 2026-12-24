@@ -1,6 +1,8 @@
 /* Running text: articles, guides, release notes, long answers. Needs design-tokens.css. Put class="q-prose" on the element
    that holds the text; interface text outside it keeps --q-leading-body. Rules: references/typography.md. PROPOSED values. */
 .q-prose { max-width: 65ch; font-size: var(--q-size-body); line-height: var(--q-leading-prose); overflow-wrap: break-word; }
+/* line-height is inherited as a number, so a block in another language reads its own token again */
+.q-prose :is(p, ul, ol, dl, blockquote, div, section)[lang] { line-height: var(--q-leading-prose); }
 .q-prose > :first-child { margin-top: 0; }
 .q-prose > :last-child { margin-bottom: 0; }
 

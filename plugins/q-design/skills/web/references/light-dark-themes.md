@@ -27,7 +27,7 @@ A page with its own dark theme must not be recoloured by an extension or the bro
 | Source | Lock | Checked |
 |---|---|---|
 | Dark Reader | static `<meta name="darkreader-lock">` in `<head>` | 4.9.138, default (dynamic) mode, Chromium: no colour changed in either theme. Filter and static modes: UNKNOWN |
-| Automatic dark mode in Chromium | light theme `color-scheme: only light` (CSS and meta), dark theme `color-scheme: dark` | forced on, Chromium: no colour changed |
+| Automatic dark mode in Chromium | `color-scheme: only light` or `only dark` (CSS and meta). Plain `dark` is not enough: with the device on light, a dark choice is recoloured | forced on, Chromium, device light and dark × both themes: no colour changed |
 | Samsung Internet dark mode | none; code cannot switch it off ([screens and devices](screens-devices.md) § 6) | not run |
 | Other extensions, high-contrast tools | no common lock | not run |
 
@@ -40,7 +40,7 @@ Canvas, surface, raised surface, text, muted text, border, control border, prima
 
 ## Colour syntax: `oklch()`, `light-dark()`, `color-scheme`
 - Write token values in `oklch(L C H)` when the project allows it: equal lightness steps look equal, so a dark set is built by choosing lightness per role, not by inverting. Keep the hex or `rgb()` value on the line before as the fallback for browsers without `oklch()`; the contrast receipt is computed on the value that actually renders.
-- `color-scheme` makes native controls, scrollbars and the canvas follow the theme: `only light` or `dark` on the root, always the one resolved value, never `light dark`.
+- `color-scheme` makes native controls, scrollbars and the canvas follow the theme: `only light` or `only dark` on the root, always the one resolved value, never `light dark`.
 - `light-dark(<light>, <dark>)` keeps both values of one role on one line and follows `color-scheme`. The switch works through it too, but the token blocks per `[data-theme]` stay the default here. Fallback: a plain light value first, then a `:root[data-theme="dark"]` override, never a `prefers-color-scheme` block, which would ignore the switch.
 - Never put colour literals in components: components read the role tokens only (`q design ui-lint`, QL23).
 

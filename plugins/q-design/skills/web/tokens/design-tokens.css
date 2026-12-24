@@ -60,6 +60,7 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
+  color-scheme: only dark;    /* the same lock for a dark choice on a device set to light */
   --q-canvas: #0b1020;
   --q-surface: #141d30;
   --q-surface-raised: #1b2840;

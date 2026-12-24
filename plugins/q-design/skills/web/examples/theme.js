@@ -30,9 +30,12 @@
   }
   function auto() {
     const {lat, lon} = root.dataset;
-    const usable = lat && lon && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+    const usable = lat?.trim() && lon?.trim() && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
     if (usable) return sunIsUp(Date.now(), Number(lat), Number(lon)) ? 'light' : 'dark';
     return system.matches ? 'dark' : 'light';
+  }
+  function sync() {
+    for (const input of document.querySelectorAll('[data-q-theme-switch] input')) input.checked = input.value === preference;
   }
   function apply() {
     const theme = preference === 'auto' ? auto() : preference;
@@ -41,9 +44,9 @@
       root.dataset.theme = theme;
       root.dataset.themePref = preference;
       // Same values as the token file; the meta covers the time before the stylesheet has loaded.
-      document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme === 'dark' ? 'dark' : 'only light');
+      document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', `only ${theme}`);
     }
-    for (const input of document.querySelectorAll('[data-q-theme-switch] input')) input.checked = input.value === preference;
+    sync();
     if (changed) root.dispatchEvent(new CustomEvent('qwd:theme', {detail: {preference, resolved: theme}}));
   }
 
@@ -62,7 +65,11 @@
   // A page left open changes at sunrise and sunset: one check a minute, and one when the tab is shown again.
   setInterval(() => { if (!document.hidden) apply(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) apply(); });
-  document.addEventListener('DOMContentLoaded', apply);
+  // The switch is parsed after this script: check the right position as it arrives, before it is painted. Waiting for
+  // DOMContentLoaded alone would show Auto until every deferred script has loaded.
+  const parsing = new MutationObserver(sync);
+  parsing.observe(root, {childList: true, subtree: true});
+  document.addEventListener('DOMContentLoaded', () => { parsing.disconnect(); apply(); });
   // Back may bring a page out of the cache with an old choice, and a reload may restore old radio states.
   window.addEventListener('pageshow', event => { if (event.persisted) read(); apply(); });
   // A framework that renders the switch later fires this once on mount, so the right position is checked.

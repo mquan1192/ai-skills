@@ -41,7 +41,7 @@ Landing-only tokens, separate from the app scale 12–36 px. Bounds in `rem` (R-
 
 | Token | Value | At 360 | At 1440 | Notes |
 |---|---|---|---|---|
-| `--q-size-hero` | `clamp(2.25rem, 1.35rem + 4vw, 5rem)` | 36 px | 79 px | line-height 1.0–1.1; letter-spacing −0.02 to −0.04em; `text-wrap: balance`; max about 18ch |
+| `--q-size-hero` | `clamp(2.25rem, 1.35rem + 4vw, 5rem)` | 36 px | 79 px | line-height 1.0–1.1, vi / ja 1.3; letter-spacing −0.02 to −0.04em; `text-wrap: balance`; max about 18ch |
 | `--q-size-hero-ultra` | cap 6rem instead of 5rem | — | — | off by default; enable with `html[data-q-hero-ultra]`, only for ≥ 2200 |
 | `--q-size-section` | `clamp(1.75rem, 1.25rem + 2vw, 3rem)` | 28 px | 48 px | h2; line-height 1.15 |
 | `--q-size-lead` | `clamp(1.125rem, 1.02rem + 0.35vw, 1.375rem)` | 18 px | 21 px | lead text, max 60ch |

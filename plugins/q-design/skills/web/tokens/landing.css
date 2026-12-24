@@ -16,7 +16,7 @@
   --q-nav-height: 68px;                                     /* L-NAV-1: 64-72 desktop */
   --q-hero-max-h: min(90svh, 56rem);                        /* L-HERO-3: leave the next section's edge visible */
 }
-:root:lang(vi) { --q-leading-hero: 1.3; }                   /* stacked Vietnamese tone marks touch the line above at 1.05 */
+:root:lang(vi), :root:lang(ja) { --q-leading-hero: 1.3; }   /* tone marks and full-height glyphs touch the line above at 1.05 */
 /* hero orbs: text sits directly on the wall here (not on glass), so the orbs are weaker than the app --q-orb-*.
    Worst stack (aurora over a wall orb) keeps muted text and small accent text >= 4.5:1 - light 4.62, dark 4.91 (VERIFIED by
    q design contrast-gate, examples/landing-contrast-*.json). Do not raise the alpha without re-running the gate. */
