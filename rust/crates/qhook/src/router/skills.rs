@@ -192,7 +192,7 @@ const PRODUCTS: [&str; 27] = [
     "socket", "alpine", "moment", "solid", "svelte", "tensorflow", "p5", "pdf", "handlebars", "mustache", "knockout", "electron",
     "asp",
 ];
-const DOMAINS: [&str; 12] = [".com", ".org", ".net", ".io", ".dev", ".jp", ".vn", ".co", ".edu", ".gov", ".app", ".local"];
+const DOMAINS: [&str; 8] = [".com", ".org", ".net", ".io", ".jp", ".vn", ".edu", ".gov"];
 const MAX_NAMES: usize = 40;
 /// Characters before a name in a command that can say that it is only run.
 const MAX_RUN: isize = 120;
@@ -205,14 +205,14 @@ fn names_in(s: &str) -> Vec<(usize, &str)> {
     for end in pattern.find_iter(s) {
         let last = spans.last().map_or(0, |l| l.1);
         let Some(head) = s.get(last..end.start()) else { continue };
-        let run = head.trim_end_matches(|c| is_word(c) || ".:/\\~@-".contains(c)).len();
+        let run = head.trim_end_matches(|c| ".:/\\~@-".contains(c) || is_word(c)).len();
         let name = head.get(run..).unwrap_or("");
         // `a.test.ts` is one name, `a.pyとb.py` are two
         let joined = run == 0 && last > 0 && !name.starts_with(cjk);
         // no space stands between a Japanese word and the name after it
         let skip = name.char_indices().rfind(|(_, c)| cjk(*c)).map(|(i, c)| i + c.len_utf8()).filter(|i| {
             let rest = name.get(*i..).unwrap_or("");
-            if rest.is_empty() { !end.as_str().starts_with('.') } else { !rest.starts_with(['/', '\\', '.']) }
+            if rest.is_empty() { !end.as_str().starts_with('.') } else { !rest.starts_with(['/', '\\', '.', '_', '-']) }
         });
         let start = last + run + skip.unwrap_or(0);
         let before = s.get(..end.start()).and_then(|h| h.chars().next_back());
@@ -654,6 +654,8 @@ mod tests {
         assert!(prompt(&format!("gửi an{}host.cc", '@')).is_empty(), "a mail address");
         assert_eq!(prompt("a.pyとb.sqlを直して"), ["a.py", "b.sql"]);
         assert_eq!(prompt("修正対象はsrc/x.test.tsです。https://example.com/a.pyを見て"), ["src/x.test.ts"]);
+        assert_eq!(prompt("集計_tool.pyとmy.app/src/a.py")[1], "my.app/src/a.py");
+        assert_eq!(prompt("集計_tool.pyを直して"), ["集計_tool.py"]);
         assert_eq!(prompt("このDockerfileを直して"), ["Dockerfile"]);
         assert_eq!(prompt("docs/設計/a.pyと設計.sql")[0], "docs/設計/a.py");
         assert_eq!(prompt("sửa báo_cáo.py và a.py(dòng 3)"), ["báo_cáo.py", "a.py"]);

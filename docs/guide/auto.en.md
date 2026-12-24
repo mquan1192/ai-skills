@@ -167,6 +167,6 @@ flowchart TD
 - A folder install has no router of its own: it writes only the KB status line and the clear guard. The other reminders need the plugin `q-core`.
 - PostToolUse also runs for `Read`, which the design chain and item 12 need. The cost is one process per `Read`.
 - On macOS and Linux arm64 the hooks of 4.0 do nothing: there is no program for these systems.
-- Items 3 to 5 go by words, not by meaning: on 120 new requests that nobody had seen (24/12/2026, three languages, half of them about software), 34 of 35 lines named a fitting skill. About 60 % of the fitting requests get no line; Claude then chooses by the skill descriptions.
+- Items 3 to 5 go by words, not by meaning: on two sets of new requests that nobody had seen (24/12/2026, three languages; 120, then 150 with more misleading ones), 34 of 35 and 30 of 35 lines named a fitting skill. About 60 % of the fitting requests get no line; Claude then chooses by the skill descriptions.
 - Item 12: a skill names more pages under `references/`. They lie outside the project, so Claude Code may ask you before Claude reads one; without a yes Claude works from the text of the skill.
 - Item 12 in a real run (24/12/2026, 16 coding tasks, one run each, Claude Sonnet, Linux): the text arrived in all 16, and 14 results passed the check. Not measured yet: the time per hook on Windows.
