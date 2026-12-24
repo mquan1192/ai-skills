@@ -20,18 +20,7 @@ Không có gì bị gỡ và không file cấu hình nào phải chuyển đổi
 
 Marketplace đã ghim vào tag `v4.0.0` thì lệnh 1 vẫn ở lại tag đó: ghim sang `v4.1.0` theo hai bước ở mục "Ở lại 3.1.0", rồi làm từ lệnh 2.
 
-**Cài vào dự án bằng `q setup`, `--env cloud`**: làm như mục "Cài bằng bộ cài hoặc chép thư mục" ở dưới, trong thư mục Q Kit 4.1.0.
-
-**Cài vào dự án bằng `q setup` cho máy của mình (`--env local`)**: bộ cài của 4.1.0 không nâng thẳng từ 4.0.0. Lệnh `plan` dừng với `DUNG: marketplace 'qkit' ban '4.0.0' …`, mã 1, chưa ghi gì. Trả lần cài 4.0.0 lại rồi cài 4.1.0, trong thư mục Q Kit 4.1.0:
-
-```bash
-plugins/q-core/bin/q setup rollback --target <dự án>
-plugins/q-core/bin/q setup rollback --target <dự án> --apply
-plugins/q-core/bin/q setup plan --target <dự án> --env local
-plugins/q-core/bin/q setup apply --target <dự án> --env local --expect <digest>
-```
-
-`rollback` đưa `settings.json` và `workflow.config.json` về lúc trước khi cài 4.0.0. Bạn đã sửa hai file này từ đó thì chép chúng ra chỗ khác trước, rồi đưa phần đã sửa vào lại sau khi cài.
+**Cài vào dự án bằng `q setup`**: làm như mục "Cài bằng bộ cài hoặc chép thư mục" ở dưới, trong thư mục Q Kit 4.1.0. Gói đang tắt vẫn tắt, file cấu hình của bạn giữ nguyên, thư mục `v4.0.0` còn lại để quay về.
 
 ### Việc cần xem lại
 
@@ -47,7 +36,7 @@ plugins/q-core/bin/q setup apply --target <dự án> --env local --expect <diges
 ### Quay về 4.0.0
 
 - Cài bằng `claude plugin`: ghim marketplace vào `v4.0.0` theo cách ở mục "Ở lại 3.1.0" (thay `v3.1.0` bằng `v4.0.0`), rồi chạy `claude plugin update <gói>@qkit` cho từng gói.
-- Cài bằng `q setup`: mục "Quay lại bản cũ" ở dưới. Lệnh này trả về bản có trước lần cài gần nhất; muốn 4.0.0 thì cài lại từ zip của 4.0.0.
+- Cài bằng `q setup`: mục "Quay lại bản cũ" ở dưới. Nâng từ 4.0.0 thì lệnh này trả dự án về đúng 4.0.0.
 
 ## Lên 4.0.0
 
@@ -86,7 +75,7 @@ Marketplace đã ghim vào một tag thì khi cập nhật vẫn ở tag đó.
 |---|---|
 | `/plugin` hoặc `claude plugin install`, từ repo GitHub, bản 3.0.1 hoặc 3.1.0 | "Cài bằng lệnh `claude plugin`" |
 | `/plugin` hoặc `claude plugin install`, ai-skills 2.1.0 đến 2.4.0 | "Cài bằng lệnh `claude plugin`", phần cho 2.x |
-| Bộ cài của 2.x hoặc 3.x, hoặc thư mục skill chép vào dự án | "Cài bằng bộ cài hoặc chép thư mục" |
+| Bộ cài của 2.x, 3.x hoặc 4.0.0, hoặc thư mục skill chép vào dự án | "Cài bằng bộ cài hoặc chép thư mục" |
 
 ### Cài bằng lệnh `claude plugin`
 

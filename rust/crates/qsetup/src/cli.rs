@@ -41,10 +41,12 @@ const BACKUP_REL: &str = ".qkit-backup";
 const SETTINGS: &str = core::SETTINGS;
 const CONFIG: &str = flow::CONFIG;
 const OLD2: [&str; 6] = ["2.1.0", "2.2.0", "2.2.1", "2.3.0", "2.3.1", "2.4.0"];
-/// 3.x installs by script: version, folder of that version, SHA-256 list of its files.
-const PREV3: [(&str, &str, &str); 2] = [
+/// Installs by script since 3.0.1: version, folder of that version, SHA-256 list of its files (from 4.0.0 on with the
+/// programs in `q-core/bin/`). Every Release adds the version before it.
+const PREV3: [(&str, &str, &str); 3] = [
     ("3.0.1", ".claude/ai-skills/v3.0.1", include_str!("data/sha-3.0.1.txt")),
     ("3.1.0", ".claude/qkit/v3.1.0", include_str!("data/sha-3.1.0.txt")),
+    ("4.0.0", ".claude/qkit/v4.0.0", include_str!("data/sha-4.0.0.txt")),
 ];
 const RENAME_SINCE: &str = "3.0.0";
 const RENAMES: [(&str, &str); 2] =
@@ -2065,7 +2067,7 @@ const LOG: Opt = Opt::value("log").help("file log cua lan chay thu (mac dinh: fi
 const ENV: Opt = Opt::value("env").choices(&["local", "cloud"]).help(
     "moi truong (environment.kind); thieu thi giu gia tri trong cau hinh, chua co thi hoi mot lan va ghi local",
 );
-const FROM: &[&str] = &["auto", "fresh", "2.1.0", "2.2.0", "2.2.1", "2.3.0", "2.3.1", "2.4.0", "3.0.1", "3.1.0"];
+const FROM: &[&str] = &["auto", "fresh", "2.1.0", "2.2.0", "2.2.1", "2.3.0", "2.3.1", "2.4.0", "3.0.1", "3.1.0", "4.0.0"];
 const FROM_OPT: Opt = Opt::value("from").choices(FROM);
 const WAY: Opt = Opt::value("way").choices(&["plugin", "folder"]);
 const ENABLE: Opt = Opt::append("enable").help("goi hoac skill tat mac dinh, cach nhau dau phay");

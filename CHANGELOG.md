@@ -53,7 +53,7 @@ Skills for a language, a framework or a kind of file now come in by themselves: 
 | Install | A plugin folder that cannot be written, or that does not let programs run (`noexec`), gives one line an hour instead of one at each session |
 | Install | Windows without `curl.exe`: a stalled download ends after 10 seconds without data at session start, after 60 seconds by hand |
 | Install | `q setup all` refuses a plugin zip that unpacks to more than 200 MB |
-| Install | `install-cli.ps1` accepts 4.0.0 as the installed version |
+| Install | `q setup` and `install-cli.ps1` accept 4.0.0 as the installed version |
 | Reminders | A React Native or Expo project no longer counts as a web interface. Requests for "e-mails" or a "Slack message", and requests that go on with "regarding", "reminding" or "letting", are recognised |
 | `q-lang` | `sql`: the rules on `ALTER TABLE` in MySQL and on the plan command of each engine |
 

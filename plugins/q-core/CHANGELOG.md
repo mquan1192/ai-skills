@@ -27,6 +27,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - A damaged `q` is found (at every run by hand, once a day at session start) and downloaded again. `QKIT_BOOT=off` stops this check too.
 - A plugin folder that cannot be written, or that does not let programs run (`noexec`), gives one line an hour.
 - Windows without `curl.exe`: a stalled download ends after 10 seconds without data at session start, after 60 seconds by hand.
+- `q setup` upgrades a project that it installed with 4.0.0.
 - `q setup`: `.claude/qkit/` goes into `.gitignore` for an install on your own machine; the plan says when `settings.json` holds a path of this machine; logs and backups can be read by you only (Linux); `q setup all` refuses a zip that unpacks to more than 200 MB.
 - A React Native or Expo project no longer counts as a web interface.
 - Requests for "e-mails" or a "Slack message", and requests that go on with "regarding", "reminding" or "letting", are recognised.

@@ -18,18 +18,7 @@ Nothing was removed that you have to replace, and no configuration file is conve
 
 If the marketplace is fixed to the tag `v4.0.0`, command 1 stays on that tag: fix it to `v4.1.0` with the two steps in "Stay on 3.1.0", then go on with command 2.
 
-**Installed into a project by `q setup`, `--env cloud`**: follow "Installed by the installer or by folder copy" below, in the Q Kit 4.1.0 folder.
-
-**Installed into a project by `q setup` for your own machine (`--env local`)**: the installer of 4.1.0 does not upgrade 4.0.0 directly. `plan` stops with `DUNG: marketplace 'qkit' ban '4.0.0' …`, exit code 1, nothing written. Undo the install of 4.0.0, then install 4.1.0, in the Q Kit 4.1.0 folder:
-
-```bash
-plugins/q-core/bin/q setup rollback --target <project>
-plugins/q-core/bin/q setup rollback --target <project> --apply
-plugins/q-core/bin/q setup plan --target <project> --env local
-plugins/q-core/bin/q setup apply --target <project> --env local --expect <digest>
-```
-
-`rollback` puts `settings.json` and `workflow.config.json` back to the moment before 4.0.0 was installed. If you changed these files since then, copy them elsewhere first and put your changes back after the install.
+**Installed into a project by `q setup`**: follow "Installed by the installer or by folder copy" below, in the Q Kit 4.1.0 folder. A plugin that was off stays off, your settings files are kept, and the folder `v4.0.0` stays for the way back.
 
 ### What to look at
 
@@ -45,7 +34,7 @@ plugins/q-core/bin/q setup apply --target <project> --env local --expect <digest
 ### Back to 4.0.0
 
 - Installed with `claude plugin`: fix the marketplace to `v4.0.0` as in "Stay on 3.1.0" (write `v4.0.0` for `v3.1.0`), then run `claude plugin update <plugin>@qkit` for each plugin.
-- Installed by `q setup`: "Go back to the old version" below. It returns to the version before the latest install; for 4.0.0, install again from the zip of 4.0.0.
+- Installed by `q setup`: "Go back to the old version" below. After an upgrade from 4.0.0 it puts the project back on 4.0.0.
 
 ## To 4.0.0
 
@@ -84,7 +73,7 @@ A marketplace fixed to a tag stays there when you update.
 |---|---|
 | `/plugin` or `claude plugin install`, from the GitHub repository, 3.0.1 or 3.1.0 | "Installed with `claude plugin`" |
 | `/plugin` or `claude plugin install`, ai-skills 2.1.0 to 2.4.0 | "Installed with `claude plugin`", the part for 2.x |
-| The installer of 2.x or 3.x, or skill folders copied into the project | "Installed by the installer or by folder copy" |
+| The installer of 2.x, 3.x or 4.0.0, or skill folders copied into the project | "Installed by the installer or by folder copy" |
 
 ### Installed with `claude plugin`
 
