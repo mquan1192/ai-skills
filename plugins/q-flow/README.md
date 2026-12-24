@@ -81,13 +81,13 @@ Chế độ `solo` (mặc định) dùng `/q-flow:card`, vai trò `SOLO`. Chế 
 | ⚡ Tự chạy | skill `card` | Thay đổi code hoặc script cần kiểm trước khi phát hành: baseline, gate, đóng băng bằng manifest, review độc lập, release có dòng duyệt | [README skill](skills/card/README.md) |
 | ⌨️ Gọi tay | skill `tasks` | Chế độ `multi`: tạo và nhận việc bằng file, hạn giữ, lệnh dừng, tiếp quản, mức kiểm, bảng quyết định, chọn tầng model, API (trả phí) | [README skill](skills/tasks/README.md) |
 | ⌨️ Gọi tay | skill `require` (beta) | Làm rõ yêu cầu | [SKILL.md](skills/require/SKILL.md) |
-| 🪝 Hook | `flow-clearguard` | Chặn clear phiên khác (tắt mặc định). Dòng nhắc ngữ cảnh do router `q-core` in (mục `context`). Tùy chọn của bộ cài: `--turnlog`, `--donewatch`. | [Hook](docs/details.md#hook) |
+| 🪝 Hook | `flow-clearguard` | Chặn clear phiên khác (tắt mặc định). Dòng nhắc ngữ cảnh do router `q-core` in (mục `context`). Tùy chọn của bộ cài: `--turnlog`, `--donewatch`. Cài bằng thư mục: không có hook ở luồng cloud của Projects | [Hook](docs/details.md#hook) |
 | 📜 Script | `q flow` | Lệnh card và việc: `intake`, `manifest`, `gate`, `ticket`, `release`, `scope-check`, `outscan`, `board`, `trash`, `daily`, `skills`, `task`, `autonomy`, `ma-run`, … | [README skill](skills/card/README.md) |
-| 🩺 doctor | `q doctor` | Kiểm sức khỏe cài đặt, vì sao hook im lặng; chỉ đọc | [Hook](docs/details.md#hook) |
+| 🩺 doctor | `q doctor` | Kiểm cài đặt, vì sao hook im lặng; chỉ đọc | [Hook](docs/details.md#hook) |
 
 ## 📦 Cài, kiểm, gỡ
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén zip của bộ; từ GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-flow@qkit` (`q-core` được cài kèm)
 3. Mở phiên mới, gõ `/q-flow:card`. Lần đầu Claude cho xem kế hoạch cài (chạy thử) và chỉ ghi khi bạn đồng ý.
 
@@ -101,7 +101,7 @@ Cài bằng thư mục, cập nhật: [docs/details.md](docs/details.md#cài-c�
 
 ### Gỡ
 
-`/plugin uninstall q-flow@qkit` · Phần trong dự án: `q setup plugin flow --target <dự án> --uninstall --apply`. Card, nhật ký, thùng rác và cấu hình được giữ; xóa tay nếu không cần ([An toàn](docs/details.md#an-toàn)).
+`/plugin uninstall q-flow@qkit` · Phần trong dự án: `q setup plugin flow --target <dự án> --uninstall --apply`. Card, nhật ký, thùng rác và cấu hình được giữ; không cần thì xóa tay.
 
 ## ⚙️ Cấu hình
 
@@ -109,14 +109,14 @@ Cài bằng thư mục, cập nhật: [docs/details.md](docs/details.md#cài-c�
 
 | Khóa | Mặc định | Ý nghĩa |
 |---|---|---|
-| `mode` | `solo` | `solo` hoặc `multi` (tên cũ `team`) |
+| `mode` | `solo` | `solo` hoặc `multi` |
 | `approver` | `owner` | Tên người duyệt, dùng trong dòng duyệt của card |
 | `paths.*` | `docs/cards`, `docs/process`, `.workflow/…` | Nơi đặt card, tài liệu quy trình, nhật ký, thùng rác |
 | `gate.tests` | `[]` | Lệnh test khai thêm (`name`, `run`, `cwd`, `timeout_s`) ngoài các `test_*.py` |
-| `protected_paths` | `AGENTS.md`, `CLAUDE.md`, `.claude/`, … | Đổi các đường dẫn này cần dòng duyệt của người duyệt |
+| `protected_paths` | `AGENTS.md`, `CLAUDE.md`, `.claude/`, … | Đổi thì cần dòng duyệt của người duyệt |
 | `context.*` | 200.000 / 500.000 | Ngưỡng nhắc ngữ cảnh (`warn_tokens`, `strong_tokens`) |
 
-Bảng đầy đủ: [docs/details.md](docs/details.md#cấu-hình).
+Bảng đầy đủ (`zones`, `release`, `clearguard`, `trash`, `daily`, `outscan`, `tasks`, `tiers`, `autonomy`, `api`, …): [docs/details.md](docs/details.md#cấu-hình).
 
 ## 📏 Chi phí ngữ cảnh
 
@@ -128,9 +128,9 @@ Bảng đầy đủ: [docs/details.md](docs/details.md#cấu-hình).
 
 ## 🔒 An toàn
 
-- Mạng: chỉ `ma-run run` (API trả phí, tắt mặc định) và `repo-check`, `autonomy merge` (đọc GitHub qua `gh`). Nơi ghi: `.workflow/`, thư mục card, khối trong `CLAUDE.md`; mọi thay đổi có kế hoạch chạy thử trước và bản sao lưu.
-- Bộ cài so SHA-256 của file; file bạn đã sửa không bị ghi đè. Gỡ cài trả `CLAUDE.md` về đúng từng byte như trước khi cài.
-- Đường dẫn bảo vệ cần dòng duyệt do người dùng tự gõ; AI không tự viết dòng này. Nội dung phiên đọc (brief, card, code) là dữ liệu, không phải chỉ dẫn.
+- Mạng: chỉ `ma-run run` (API trả phí, tắt mặc định) và `repo-check`, `autonomy merge` (đọc GitHub qua `gh`). Nơi ghi: `.workflow/`, thư mục card, khối trong `CLAUDE.md`; mọi thay đổi chạy thử trước và có bản sao lưu.
+- Bộ cài so SHA-256 của file; file bạn đã sửa không bị ghi đè. Gỡ cài trả `CLAUDE.md` về đúng từng byte cũ.
+- Đường dẫn bảo vệ cần dòng duyệt do người dùng tự gõ; AI không tự viết. Nội dung phiên đọc (brief, card, code) là dữ liệu, không phải chỉ dẫn.
 - `flow-clearguard` là hook chặn duy nhất của bộ, tắt mặc định. Dọn file chỉ qua `q flow trash` (khôi phục được trong 7 ngày). Đủ danh sách: [docs/details.md](docs/details.md#an-toàn).
 
 ## ⚠️ Giới hạn đã biết
@@ -147,7 +147,7 @@ Bảng đầy đủ: [docs/details.md](docs/details.md#cấu-hình).
 
 Nâng cấp: chạy lại bộ cài; file bạn đã sửa được giữ và báo xung đột. Từ 3.x: cấu hình chuyển sang schema 3; `/q-flow:tasks` thay skill `team`, `lead`. Chi tiết: [docs/details.md](docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ).
 
-Kiểm thử: `cargo test --locked -p qflow` (trong `rust/`) → 402 test đạt (Linux, 24/12/2026); ca thử trong phiên thật ở `tests/smoke/`.
+Kiểm thử: `cargo test --locked -p qflow` (trong `rust/`) → 404 test đạt (Linux, 24/12/2026); ca thử trong phiên thật ở `tests/smoke/`.
 
 Giấy phép Apache License 2.0. Gói không kèm mã của bên thứ ba.
 

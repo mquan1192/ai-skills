@@ -120,6 +120,7 @@ fn new_writes_the_task_file_and_tier_reads_it() {
     at(&t, T0, "new T1 --title x --write-set a --done-when d", &[]).refused("exists already");
     at(&t, T0, "new T9 --title x --write-set z --done-when d --skill q-code:ruby", &[]).refused("does not exist");
     at(&t, T0, "new T9 --title x --write-set z --done-when d --skill a:b:c", &[]).refused("is not a skill name");
+    at(&t, T0, "new T9 --title x --write-set z --done-when d --skill q-cod:rust", &[]).refused("there is q-code:rust");
     assert!(!t.exists(&file("T9", "TASK.json")));
     // skills of other plugins and of the project are not in the list: taken as they are, and shown to the worker
     let others = "new T9 --title x --write-set z --done-when d --skill other-plugin:tests --skill deploy";

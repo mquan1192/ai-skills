@@ -256,6 +256,20 @@ fn a_sub_agent_gets_the_text_but_no_reminder() {
 }
 
 #[test]
+fn a_skill_without_its_folder_is_tried_once_and_not_counted_as_sent() {
+    let lab = Lab::new(CODE);
+    lab.write("package.json", r#"{"dependencies": {"react": "1"}}"#);
+    lab.write("no-folder/q-stack-frontend", "");
+    lab.say("sửa code");
+    let agent = || lab.tool("Edit", obj! {"file_path" => "src/a.tsx"}, Some("a1"));
+    assert_eq!(agent(), "", "the framework comes first, but has no folder");
+    assert_eq!(skill_in(&agent()).1, "q-lang:typescript", "it does not stand in the way of the next one");
+    assert_eq!(agent(), "");
+    let entry = Store::new(&lab.project, Some(&lab.top.join("state"))).session("s1");
+    assert_eq!(skills::sent_to(&entry, "a1"), ["q-lang:typescript"]);
+}
+
+#[test]
 fn no_text_without_the_plugin_or_with_the_item_off() {
     let lab = Lab::new(r#"{"enabledPlugins": {"q-code@qkit": true}}"#);
     lab.say("sửa code");

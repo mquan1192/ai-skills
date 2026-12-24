@@ -99,14 +99,16 @@
       "lang": "en",
       "should_trigger": false,
       "on_topic": true,
-      "query": "Poke holes in the pricing change in pricing.md, starting with the one that would hurt most."
+      "query": "Poke holes in the pricing change in pricing.md, starting with the one that would hurt most.",
+      "note": "No keyword on purpose: the same words open other requests. Typed only."
     },
     {
       "id": "challenge-en-o05",
       "lang": "en",
       "should_trigger": false,
       "on_topic": true,
-      "query": "The A/B report says the new checkout lifted sales by 8 percent. Argue against that conclusion before we roll it out to everyone."
+      "query": "The A/B report says the new checkout lifted sales by 8 percent. Argue against that conclusion before we roll it out to everyone.",
+      "note": "No keyword on purpose: the same words open other requests. Typed only."
     },
     {
       "id": "challenge-en-n01",
