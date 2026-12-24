@@ -17,6 +17,7 @@ mod lang;
 mod skills;
 mod typed;
 
+pub use skills::brought;
 pub use typed::typed_text;
 
 use crate::chain;

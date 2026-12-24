@@ -60,6 +60,20 @@
       "query": "Phản biện khoa học khác gì với chỉ trích? Giải thích ngắn thôi."
     },
     {
+      "id": "challenge-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "mail",
+      "query": "Viết mail cảm ơn thầy đã phản biện cho em ở buổi bảo vệ khóa luận hôm qua."
+    },
+    {
+      "id": "challenge-vi-n05",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "digest",
+      "query": "Tóm tắt bien-ban.md: hội đồng phản biện quyết định thông qua đề tài với điều kiện nào."
+    },
+    {
       "id": "challenge-en-o01",
       "lang": "en",
       "should_trigger": false,
@@ -116,6 +130,20 @@
       "query": "What is a pre-mortem and who came up with it? Two sentences."
     },
     {
+      "id": "challenge-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Don't argue against my decision, just implement the plan in plan.md."
+    },
+    {
+      "id": "challenge-en-n05",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "translate",
+      "query": "Translate the pre-mortem notes in premortem.md into Japanese."
+    },
+    {
       "id": "challenge-ja-o01",
       "lang": "ja",
       "should_trigger": false,
@@ -170,6 +198,20 @@
       "should_trigger": false,
       "near": "none",
       "query": "「反論」と「批判」の違いを一文で教えてください。"
+    },
+    {
+      "id": "challenge-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "mail",
+      "query": "お客様が見積もりに反論してきたので、返信メールを書いてください。"
+    },
+    {
+      "id": "challenge-ja-n05",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "digest",
+      "query": "反対の立場から書かれた記事 article.md を三行で要約してください。"
     }
   ]
 }

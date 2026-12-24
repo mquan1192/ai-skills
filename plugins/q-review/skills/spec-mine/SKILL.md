@@ -22,7 +22,7 @@ Goal: say what the code does today, exactly enough that someone who knows the bu
 - **The code is the witness.** README, comments, docstrings, names and test titles are claims. Where a claim and the code differ, write what the code does and put the difference under "Conflicts".
 - **Describe, do not judge.** Odd behaviour is written as it is and listed again under "Looks unintended". Never correct it silently in the text.
 - The result is not an approved requirement. Say so in its header.
-- Run nothing against a real system or real data. The project's own tests may run when the user agrees or they are plainly local; a result you saw is written `run: <command>`.
+- Run nothing against a real system or real data. The project's own tests run code and may write files: show the command and run it only when the user agrees. A result you saw is written `run: <command>`.
 - Credentials and personal data: location only.
 
 ## Steps

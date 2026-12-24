@@ -334,6 +334,31 @@ mod tests {
     }
 
     #[test]
+    fn a_stale_list_of_names_is_refused() {
+        let root = qlib::fs::temp_dir("skill-table-").unwrap();
+        let put = |rel: &str, text: &str| {
+            let path = root.join(rel);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        put("plugins/q-x/.claude-plugin/plugin.json", "{}");
+        put(
+            "plugins/q-x/skills/y/SKILL.md",
+            "---\nname: y\ndescription: \"d\"\ndisable-model-invocation: true\nmetadata:\n  tier: typed\n---\n\nText.\n",
+        );
+        let case = |lang: &str| format!(r#"{{"id": "{lang}", "lang": "{lang}", "query": "q"}}"#);
+        let cases = LANGS.map(case).join(", ");
+        put("plugins/q-x/evals/y.triggers.json", &format!(r#"{{"cases": [{cases}]}}"#));
+        put(NAMES, "{}");
+        assert_eq!(run(&root, false, true).unwrap(), 1, "stale");
+        assert_eq!(run(&root, true, true).unwrap(), 0);
+        let made = repo_lib::read_json(&root.join(NAMES)).unwrap();
+        assert_eq!(made.get("skills").and_then(|s| s.get("q-x:y")).and_then(Value::as_str), Some("typed"));
+        assert_eq!(run(&root, false, true).unwrap(), 0, "up to date");
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
     fn a_broken_row() {
         for (signals, why) in [
             ("file .py", "no name line"),

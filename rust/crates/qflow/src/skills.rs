@@ -23,7 +23,7 @@ const SPEC: Spec = Spec::new(
     &[Pos::many("file")],
 );
 // a word before the name (`xq-code:rust`) or a longer path is not a skill name
-re_static!(NAME_RE, r"(?<![\w-])q-[a-z]+:[a-z0-9]+(?:-[a-z0-9]+)*(?![\w-])");
+re_static!(NAME_RE, r"(?<![\w-])q-[a-z]+:[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\w-])");
 
 /// Static patterns of this module, for the `force_all` test.
 pub fn statics() -> Vec<&'static StaticRe> {
@@ -64,15 +64,23 @@ fn instead(name: &str, all: &BTreeMap<String, String>) -> String {
     if fits.is_empty() { "q flow skills lists the names".into() } else { format!("there is {}", fits.join(", ")) }
 }
 
+/// Is the plugin of this name one of the kit? The skills of other plugins and of the project are not in the list.
+fn ours(name: &str, all: &BTreeMap<String, String>) -> bool {
+    let plugin = |n: &str| n.split_once(':').map(|(p, _)| p.to_owned());
+    plugin(name).is_some_and(|p| all.keys().any(|k| plugin(k).as_ref() == Some(&p)))
+}
+
 /// `Err` = the line of an unknown name, `Ok(Some)` = a note about a skill that a sub-agent cannot open by name.
 pub fn judge(name: &str, all: &BTreeMap<String, String>) -> Result<Option<String>, String> {
     match all.get(name).map(String::as_str) {
+        None if !ours(name, all) => Ok(Some(format!("{name} is not of Q Kit: not checked"))),
         None => Err(format!("{name} does not exist; {}", instead(name, all))),
         Some("typed") => Ok(Some(format!(
             "{name} is opened by the user only (/{name}): in a brief, give the path of its SKILL.md to read"
         ))),
         Some("signal") => Ok(Some(format!(
-            "{name} is brought by the router when a file fits; otherwise give the path of its SKILL.md to read"
+            "{name} is brought by the router when a file or the user's words fit; in a brief, give the path of its SKILL.md \
+             to read"
         ))),
         Some(_) => Ok(None),
     }
@@ -124,11 +132,17 @@ fn print_json(doc: &Value) {
     out(pyjson::dumps(doc, Opts::utf8().indent(1)));
 }
 
+/// The form of a skill name, of any plugin or of the project (`deploy`).
+pub fn is_name(name: &str) -> bool {
+    let plain = |p: &str| !p.is_empty() && p.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'));
+    name.len() <= 80 && name.split(':').count() <= 2 && name.split(':').all(plain)
+}
+
 /// The skills of one line of the log, and whether only the agent's own report names them.
 pub fn opened(run: &Value) -> (Vec<String>, bool) {
     let list = prop(Some(run), "skills").and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
-    let short = |v: &Value| v.as_str().map(|n| text::slice(&core::one_line(n), 0, Some(80)).to_owned());
-    (list.iter().filter_map(short).take(20).collect(), s(prop(Some(run), "skills_from")) == "report")
+    let names = list.iter().filter_map(Value::as_str).filter(|n| is_name(n)).map(str::to_owned);
+    (names.take(20).collect(), s(prop(Some(run), "skills_from")) == "report")
 }
 
 fn runs(root: &Path, json: bool) -> Result<i32, QErr> {

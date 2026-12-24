@@ -102,7 +102,7 @@ The lines that the router prints follow three rules:
   - `description` + `when_to_use` of one skill is cut at 1,536 characters.
   - Over the budget, the platform drops whole descriptions, least-used skills first.
   - 5,200 is the kit's own cap: it leaves room for the user's other plugins.
-- Size of the bundle: at most 14 plugins and 70 skills (`size` in `budget.json`, manual skills included). At the cap, a new skill replaces or merges an existing one.
+- Size of the bundle: at most 14 plugins and 72 skills (`size` in `budget.json`, manual skills included). At the cap, a new skill replaces or merges an existing one.
 
 ## The tier of a skill
 
@@ -183,6 +183,7 @@ New plugin, skill or README: start from `tools/templates/` (`SKILL.md`, `readme/
 |---|---|
 | `plugins/<name>/MANIFEST.json` | `qdev build-manifest --write` |
 | `rust/crates/qhook/src/data/auto.skills.json` | `qdev skill-table --write`, from `metadata.signals` of each `SKILL.md` |
+| `rust/crates/qflow/src/data/skills.json` | the same command, from `metadata.tier`: run it after a skill is added, renamed or removed |
 | Files made from the rule packs in `shared/rules/` | `qdev rules-pack --write` |
 | Figures `docs/img/<name>.svg` and the diagram blocks in a page | `q design diagram <spec>.json --out <file>.svg` (or `.mmd`), from the spec next to the image |
 

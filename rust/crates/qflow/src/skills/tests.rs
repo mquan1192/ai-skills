@@ -13,10 +13,10 @@ fn the_list_and_the_patterns() {
 #[test]
 fn names_in_a_text() {
     let text = "1. Use the skill `q-code:rust` to fix it.\n2. /q-review:code, then q-code:rust again; q-lang:<lang>\n\
-                3. xq-code:go q-code:go- https://q-x:80 q-core:, q-review:spec-mine.";
+                3. xq-code:go q-code:go- https://q-x:80 q-db:5432 q-core:, q-review:spec-mine; q-api:latest.";
     let found = names(text);
     let found: Vec<(&str, usize)> = found.iter().map(|(n, l)| (n.as_str(), *l)).collect();
-    assert_eq!(found, [("q-code:rust", 1), ("q-review:code", 2), ("q-x:80", 3), ("q-review:spec-mine", 3)]);
+    assert_eq!(found, [("q-code:rust", 1), ("q-review:code", 2), ("q-review:spec-mine", 3), ("q-api:latest", 3)]);
 }
 
 #[test]
@@ -27,12 +27,12 @@ fn a_plan_is_checked() {
     t.write("plan2.md", "Use the skill q-write:rust.\nUse q-code:port and q-nope:x and q-code:nope.\n");
     let r = t.cmd("skills plan.md plan2.md", &[]);
     assert_eq!(r.exit, 1, "{}", r.out);
-    r.has("FAIL plan2.md:1: q-write:rust does not exist; there is q-code:rust").has("FAIL: 3 of 6 skill name(s)");
-    r.has("q-nope:x does not exist; q flow skills lists the names").has("q-code:nope does not exist; there is q-code:change");
+    r.has("FAIL plan2.md:1: q-write:rust does not exist; there is q-code:rust").has("FAIL: 2 of 6 skill name(s)");
+    r.has("NOTE plan2.md:2: q-nope:x is not of Q Kit: not checked").has("q-code:nope does not exist; there is q-code:change");
     r.has("NOTE plan2.md:2: q-code:port is opened by the user only (/q-code:port)");
     let r = t.cmd("skills plan2.md --json", &[]);
     let doc = pyjson::loads(&r.out).expect("json");
-    assert_eq!((r.exit, &doc["count"], &doc["unknown"]), (1, &Value::from(4), &Value::from(3)));
+    assert_eq!((r.exit, &doc["count"], &doc["unknown"]), (1, &Value::from(4), &Value::from(2)));
     assert_eq!(t.cmd("skills no.md", &[]).has("no.md is not a file inside the project").exit, 2);
     assert_eq!(t.cmd("skills ../x.md", &[]).exit, 2);
     assert_eq!(t.cmd("skills plan.md --runs", &[]).exit, 2);
@@ -48,7 +48,7 @@ fn runs_are_counted() {
     let log = [
         line(r#"["q-code:rust","q-write:edit"]"#, "transcript"),
         line(r#"["q-code:rust"]"#, "report"),
-        line("[]", "transcript"),
+        line(r#"["a free text, no name","review:PASS:by:owner"]"#, "transcript"),
         "{\"agent_id\":\"old\"}\n{ broken\n".to_owned(),
     ];
     t.write(AGENT_RUNS, &log.concat());

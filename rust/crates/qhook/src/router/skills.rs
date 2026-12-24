@@ -256,6 +256,16 @@ fn said_to<'a>(entry: &'a Obj, who: &str) -> Vec<&'a str> {
     entry.get(SAID).and_then(|v| v.get(who)).map_or_else(Vec::new, strs)
 }
 
+/// The skills whose text the router put into the context of the sub-agent that this event is about.
+pub fn brought(data: &Obj) -> Vec<String> {
+    if !agent_session(data) {
+        return vec![];
+    }
+    let field = |key: &str| data.get(key).and_then(Value::as_str).unwrap_or("");
+    let entry = Store::new(&project_of("", field("cwd")), None).session(field("session_id"));
+    said_to(&entry, field("agent_id")).into_iter().map(str::to_owned).collect()
+}
+
 /// Note a skill for `who`; false when another process was first or the session has enough.
 fn record(entry: &mut Obj, who: &str, skill: &str, typed: bool) -> bool {
     let mut said: Vec<String> = said_to(entry, who).into_iter().map(str::to_owned).collect();
@@ -571,6 +581,28 @@ mod tests {
         assert!(said_to(&e, MAIN).is_empty() && !said_to(&e, "b29").is_empty());
         forget(&mut e, true);
         assert!(e.is_empty());
+    }
+
+    /// Each hit costs a whole skill text: the cases of the neighbours stay silent, and every language has a way in.
+    #[test]
+    fn the_words_of_a_skill_fit_its_own_trigger_cases() {
+        let plugins = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../plugins");
+        for row in table().iter().filter(|r| !jget(r, &["words"]).is_null()) {
+            let (plugin, skill) = jget(row, &["skill"]).as_str().and_then(|s| s.split_once(':')).unwrap();
+            let file = plugins.join(plugin).join("evals").join(format!("{skill}.triggers.json"));
+            let cases = pyjson::loads(&std::fs::read_to_string(file).unwrap()).unwrap();
+            let mut found = std::collections::BTreeMap::new();
+            for case in jget(&cases, &["cases"]).as_array().unwrap() {
+                let get = |key: &str| jget(case, &[key]).as_str().unwrap_or("");
+                let hit = has_word(get("query"), &strs(jget(row, &["words"])));
+                if jget(case, &["on_topic"]).as_bool() == Some(true) {
+                    *found.entry(get("lang")).or_insert(0) += usize::from(hit);
+                } else {
+                    assert!(!hit, "{}: {}", get("id"), get("query"));
+                }
+            }
+            assert!(found.len() == 3 && found.values().all(|n| *n > 0), "{skill}: {found:?}");
+        }
     }
 
     #[test]

@@ -92,7 +92,7 @@ The turn log (`<paths.process_log>/turns/`) holds session ids. The installer add
 
 ## Clean-up, day report, scope check and output scan (2.2.0)
 
-Four commands, run from the project root: `q flow <command>`. The output starts with a summary line and holds at most 40 lines; `--out FILE` writes the full list to a new file. Exit code 2 means a wrong command or a wrong config value.
+Five commands, run from the project root: `q flow <command>`. The output starts with a summary line and holds at most 40 lines; `--out FILE` writes the full list to a new file. Exit code 2 means a wrong command or a wrong config value.
 
 | Command | What it does | Notes |
 |---|---|---|
@@ -106,7 +106,7 @@ The private word list of `outscan` is a text file with one word per line; a line
 
 ## Solo and multi mode, use with other packages
 
-- `solo` (default): only `/q-flow:card`; step label `SOLO`; review by a read-only sub-agent; zones in place.
+- `solo` (default): `/q-flow:card`; step label `SOLO`; review by a read-only sub-agent; zones in place.
 - `multi`: adds `/q-flow:tasks`. Several sessions without roles: any session may create, claim, do, stop or take over a task. Each task is a folder `.workflow/tasks/<ID>/` (`TASK.json`, `CLAIM.json`, `RESULT.json`, `STOP.json`, `DECISIONS.json`), one writer per file. The claim lock works only between sessions that share one `.workflow/`; for cloud sessions and worktrees see `references/protocol.md` section 6. When a built-in Claude Code feature is the better choice: [`tasks` skill README](../skills/tasks/README.en.md), section 2. Switch with `mode: multi` (or `--mode multi`); `--init-data --mode multi` also creates the templates.
 - The card flow (`q-flow:card`) is unchanged in `multi`. The labels `LEAD`, `BUILD`, `REVIEW`, `DOCS`, `OPS`, `SOLO` of a card are step labels, not roles of a session.
 - Version 4.0.0 removed the skills `q-flow:team` and `q-flow:lead` (the multi-session protocol by role) and replaced them with `q-flow:tasks`. The rules added in 2.2.0 now live in the new skill:

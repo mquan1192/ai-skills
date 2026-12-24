@@ -12,12 +12,12 @@
       "bytes": 10213
     },
     "README.en.md": {
-      "sha256": "4ce8964edc625e69614b6aea8e1dade3f77f9fc0541dda570c1c6d3e3c973f11",
-      "bytes": 12252
+      "sha256": "a78f9f684fd443595d5e58d07f38c59c82800bf65922973fa1e686c1f718b3fc",
+      "bytes": 12258
     },
     "README.md": {
-      "sha256": "98d9a49736a2e69c9ba0726b5cccaaf6193545fbf42ad6f87083298f70277b98",
-      "bytes": 12276
+      "sha256": "06b91b5c4f79003f22bbbb24bcc2b3517909017216366c4d892eb2c286226918",
+      "bytes": 12262
     },
     "THIRD-PARTY-NOTICES.md": {
       "sha256": "5eb6e61a135159dae892e181843d048088d991ac60166f9ca2be42ff13db86ba",
@@ -80,16 +80,16 @@
       "bytes": 358
     },
     "evals/challenge-premortem/graders/strongest-first.md": {
-      "sha256": "8abd8a805a963537da9fd4e9769cd02c931109d77d1c2326a07e1c53249c5b02",
-      "bytes": 282
+      "sha256": "028c63f75c4d8708eb3cf27e38337405bbd217720cf6166dba1752da0e8c9a13",
+      "bytes": 400
     },
     "evals/challenge-premortem/prompt.md": {
       "sha256": "27240ad948fc464725bab1afe2491e285dff3d95754d284fce30391a7dd02d58",
       "bytes": 248
     },
     "evals/challenge.triggers.json": {
-      "sha256": "deb3096bcd63f557992be171891d7637eb8781a6ee45ba56cfa2fcff013ff996",
-      "bytes": 6123
+      "sha256": "2a9478c8048f94c0f6b11faf048c7e4a0396441164c703ef1aefd6eb74cf1df9",
+      "bytes": 7478
     },
     "evals/code-clean-change/case.yaml": {
       "sha256": "5a8fdb26c9bc9d4ccf4aee0e6fc615a8b59c9a708d1a8feac5e85ce809b1753c",
@@ -436,8 +436,8 @@
       "bytes": 6288
     },
     "skills/challenge/SKILL.md": {
-      "sha256": "1f716559ce9c01881f3f1721a1a7fde7d30e8a3f849f144630016437d728038d",
-      "bytes": 7722
+      "sha256": "55e9af8ad1f3f6441357ee49991a26345157c563d73233c591d5a7bdd123737b",
+      "bytes": 9698
     },
     "skills/code/SKILL.md": {
       "sha256": "c01f05a79faaa6adc225c7af51c9a0b805e8c835b167481cd7e607aed050ea02",
@@ -536,8 +536,8 @@
       "bytes": 7549
     },
     "skills/spec-mine/SKILL.md": {
-      "sha256": "8fddce60f2179a7aa4689c705950e8e0f675af87195c5dc1f3372253fd7ba704",
-      "bytes": 6233
+      "sha256": "ea4f458681aa46d5d40b4e94451d30ae0209b6d3f7d3c0c7379ac2bd65aeeaf3",
+      "bytes": 6262
     }
   }
 }

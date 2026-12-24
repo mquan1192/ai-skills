@@ -26,7 +26,7 @@ Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 | `/q-flow:require "export orders to a file"` | Asks with choices, writes requirements, an error table and acceptance criteria; no code | `Requirements_<name>_<date>.md`; its first line says whether it is ready for a card |
 | `/q-flow:tasks claim T-01` | `multi` mode only: claim a task in `.workflow/tasks/`, hold its lease, note progress, report done | `OK: task T-01 claimed by s1 until … TOKEN …`; overlapping write set: `REFUSED: …` |
 
-`q` prints English; Claude answers you in the `language` setting. Commands around a card (`trash`, `daily`, `scope-check`, `outscan`): [docs/details.en.md](docs/details.en.md#clean-up-day-report-scope-check-and-output-scan-220).
+`q` prints English; Claude answers you in the `language` setting. Commands around a card (`trash`, `daily`, `scope-check`, `skills`, `outscan`): [docs/details.en.md](docs/details.en.md#clean-up-day-report-scope-check-and-output-scan-220).
 
 ## 🔬 How it works inside
 
@@ -70,7 +70,7 @@ Every command runs from the project root: `q flow <command>`.
 5. Release: `release <card> --if-safe` refuses, writing nothing, when a condition is missing: gate PASS at the current digest, review PASS or FIX-VERIFIED at that digest, the approver's typed line for every protected path that changed. When all hold, the card becomes `RELEASED` and `log.md` and `PROGRESS.md` are updated.
 6. Release only copies inside the project. Push, merge, deploy and production writes are out of scope.
 
-Mode `solo` (default) has only `/q-flow:card` and the role `SOLO`. Mode `multi` (old name `team`, changed by the installer) adds `/q-flow:tasks`: several sessions without roles, one folder `.workflow/tasks/<ID>/` per task, atomic claims, leases, stop orders, takeover; cards keep the step labels LEAD, BUILD, REVIEW. Switch with `mode: multi`.
+Mode `solo` (default) uses `/q-flow:card` with the role `SOLO`. Mode `multi` (old name `team`, changed by the installer) adds `/q-flow:tasks`: several sessions without roles, one folder `.workflow/tasks/<ID>/` per task, atomic claims, leases, stop orders, takeover; cards keep the step labels LEAD, BUILD, REVIEW. Switch with `mode: multi`.
 
 ![Modes solo and multi](docs/img/f2-modes.en.svg)
 
@@ -147,7 +147,7 @@ Full table (`zones`, `release`, `clearguard`, `trash`, `daily`, `outscan`, `task
 
 Upgrade: run the installer again; files you edited are kept and reported as conflicts. From 3.x: the configuration moves to schema 3; `/q-flow:tasks` replaces the skills `team` and `lead`. Details: [docs/details.en.md](docs/details.en.md#upgrade-and-moving-from-old-names).
 
-Tests: `cargo test --locked -p qflow` (in `rust/`) → 401 tests pass (Linux, 24/12/2026); cases for a real session are in `tests/smoke/`.
+Tests: `cargo test --locked -p qflow` (in `rust/`) → 402 tests pass (Linux, 24/12/2026); cases for a real session are in `tests/smoke/`.
 
 License Apache License 2.0. The plugin carries no third-party code.
 

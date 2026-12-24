@@ -21,12 +21,12 @@ Phiên bản 4.0.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 |---|---|---|
 | `/q-flow:card new sửa-lời-chào` | Tạo card, hỏi vùng được sửa và tiêu chí đạt, chụp baseline | `OK: baseline.manifest written (1 live target file(s): src).` |
 | `/q-flow:card gate 001-sua-loi-chao` | Chạy test của card và quét bí mật, ghi biên nhận | `gate: PASS · manifest 62cbbd8c6017 · tests 1/1 PASS (python) · secrets 0 · receipt …/gate.json` |
-| `/q-flow:card release 001-sua-loi-chao` | Đóng băng, gọi sub-agent review, phát hành nếu đủ điều kiện | `OK: 001-sua-loi-chao RELEASED (manifest 62cbbd8c…).`; thiếu điều kiện: `REFUSED: release --if-safe: 2 check(s) failed …` |
+| `/q-flow:card release 001-sua-loi-chao` | Đóng băng, gọi sub-agent review, xem thử rồi phát hành nếu đủ điều kiện | `OK: 001-sua-loi-chao RELEASED (manifest 62cbbd8c…).`; thiếu điều kiện: `REFUSED: release --if-safe: 2 check(s) failed …` |
 | `/q-flow:card status` | Làm mới bảng tiến độ, liệt kê vé chờ quá lâu | `board: 1 card(s) -> docs/process/PROGRESS.md` |
 | `/q-flow:require "xuất đơn hàng ra file"` | Hỏi bằng lựa chọn, ghi yêu cầu và tiêu chí nghiệm thu; chưa code | `Requirements_<tên>_<ngày>.md`, dòng đầu nói đã đủ để mở card chưa |
 | `/q-flow:tasks claim T-01` | Chỉ ở chế độ `multi`: nhận một việc trong `.workflow/tasks/`, giữ hạn, ghi tiến độ, báo xong | `OK: task T-01 claimed by s1 until … TOKEN …`; việc chồng tập file: `REFUSED: …` |
 
-`q` in tiếng Anh; Claude trả lời bạn theo `language`. Lệnh quanh card (`trash`, `daily`, `scope-check`, `outscan`): [docs/details.md](docs/details.md#dọn-dẹp-báo-cáo-ngày-kiểm-phạm-vi-và-quét-đầu-ra-220).
+`q` in tiếng Anh; Claude trả lời bạn theo `language`. Lệnh quanh card (`trash`, `daily`, `scope-check`, `skills`, `outscan`): [docs/details.md](docs/details.md#dọn-dẹp-báo-cáo-ngày-kiểm-phạm-vi-và-quét-đầu-ra-220).
 
 ## 🔬 Bên trong chạy thế nào
 
@@ -65,12 +65,12 @@ Mọi lệnh chạy từ gốc dự án: `q flow <lệnh>`.
 
 1. Tạo card: chép `_TEMPLATE/` sang `<paths.cards>/<NNN>-<tên>/`, ghi vùng được sửa, đường dẫn bảo vệ, tiêu chí đạt.
 2. Baseline: `manifest <card> --baseline --as SOLO` ghi `baseline.manifest` (SHA-256 từng file trong vùng), chỉ một lần, trước khi sửa; bộ kiểm cũng được khóa từ lúc này.
-3. Gate: `gate <card>` chạy mọi `test_*.py` trong vùng, các lệnh `gate.tests` và quét bí mật (không in giá trị), rồi ghi `receipts/gate.json`. Không có test nào, hoặc không có file nào đổi so với baseline, thì không qua.
-4. Đóng băng và review: `ticket send … --to REVIEW` đóng băng manifest và digest; một sub-agent chỉ đọc trả PASS hoặc FAIL; vé PASS phải kèm file báo cáo. File đổi sau đóng băng thì review thành `OUTDATED`. FAIL được một vòng sửa; hai vòng thì dừng.
+3. Gate: `gate <card>` chạy mọi `test_*.py` trong vùng, các lệnh `gate.tests` và quét bí mật (chỉ in file, dòng, quy tắc; không in giá trị), rồi ghi `receipts/gate.json`. Không có test nào, hoặc không có file nào đổi so với baseline, thì không qua.
+4. Đóng băng và review: `ticket send … --to REVIEW` đóng băng manifest và digest; một sub-agent chỉ có Read, Grep, Glob đọc bản đóng băng, trả PASS hoặc FAIL; vé PASS phải kèm file báo cáo. File đổi sau đóng băng thì review thành `OUTDATED`. FAIL được một vòng sửa; hai vòng cùng một vấn đề thì dừng, xem lại thiết kế.
 5. Phát hành: `release <card> --if-safe` từ chối, không ghi gì, khi thiếu một điều kiện: gate PASS ở digest hiện tại, review PASS hoặc FIX-VERIFIED ở digest đó, dòng duyệt do người duyệt tự gõ cho mỗi đường dẫn bảo vệ đã đổi. Đủ thì card thành `RELEASED`, `log.md` và `PROGRESS.md` được cập nhật.
-6. Release chỉ chép trong dự án; push, merge, deploy nằm ngoài quy trình.
+6. Release chỉ chép trong dự án; push, merge, deploy, ghi lên production nằm ngoài quy trình.
 
-Chế độ `solo` (mặc định) chỉ có `/q-flow:card` và vai trò `SOLO`. Chế độ `multi` (tên cũ `team`, bộ cài tự đổi) thêm `/q-flow:tasks`: nhiều phiên không chia vai, mỗi việc một thư mục `.workflow/tasks/<ID>/`, nhận việc nguyên tử, hạn giữ, lệnh dừng, tiếp quản; card vẫn dùng nhãn bước LEAD, BUILD, REVIEW. Bật bằng `mode: multi`.
+Chế độ `solo` (mặc định) dùng `/q-flow:card`, vai trò `SOLO`. Chế độ `multi` (tên cũ `team`, bộ cài tự đổi) thêm `/q-flow:tasks`: nhiều phiên không chia vai, mỗi việc một thư mục `.workflow/tasks/<ID>/`, nhận việc nguyên tử, hạn giữ, lệnh dừng, tiếp quản; card vẫn dùng nhãn bước LEAD, BUILD, REVIEW. Bật bằng `mode: multi`.
 
 ![Chế độ solo và multi](docs/img/f2-modes.vi.svg)
 
@@ -81,7 +81,7 @@ Chế độ `solo` (mặc định) chỉ có `/q-flow:card` và vai trò `SOLO`.
 | ⚡ Tự chạy | skill `card` | Thay đổi code hoặc script cần kiểm trước khi phát hành: baseline, gate, đóng băng bằng manifest, review độc lập, release có dòng duyệt | [README skill](skills/card/README.md) |
 | ⌨️ Gọi tay | skill `tasks` | Chế độ `multi`: tạo và nhận việc bằng file, hạn giữ, lệnh dừng, tiếp quản, mức kiểm, bảng quyết định, chọn tầng model, API (trả phí) | [README skill](skills/tasks/README.md) |
 | ⌨️ Gọi tay | skill `require` (beta) | Làm rõ yêu cầu | [SKILL.md](skills/require/SKILL.md) |
-| 🪝 Hook | `flow-clearguard` | Chặn clear phiên khác (tắt mặc định). Dòng nhắc ngữ cảnh do router `q-core` in (mục `context`). Tùy chọn của bộ cài: `--turnlog`, `--donewatch`. Cài bằng thư mục thì không có hook ở luồng cloud của Projects | [Hook](docs/details.md#hook) |
+| 🪝 Hook | `flow-clearguard` | Chặn clear phiên khác (tắt mặc định). Dòng nhắc ngữ cảnh do router `q-core` in (mục `context`). Tùy chọn của bộ cài: `--turnlog`, `--donewatch`. | [Hook](docs/details.md#hook) |
 | 📜 Script | `q flow` | Lệnh card và việc: `intake`, `manifest`, `gate`, `ticket`, `release`, `scope-check`, `outscan`, `board`, `trash`, `daily`, `skills`, `task`, `autonomy`, `ma-run`, … | [README skill](skills/card/README.md) |
 | 🩺 doctor | `q doctor` | Kiểm sức khỏe cài đặt, vì sao hook im lặng; chỉ đọc | [Hook](docs/details.md#hook) |
 
@@ -116,7 +116,7 @@ Cài bằng thư mục, cập nhật: [docs/details.md](docs/details.md#cài-c�
 | `protected_paths` | `AGENTS.md`, `CLAUDE.md`, `.claude/`, … | Đổi các đường dẫn này cần dòng duyệt của người duyệt |
 | `context.*` | 200.000 / 500.000 | Ngưỡng nhắc ngữ cảnh (`warn_tokens`, `strong_tokens`) |
 
-Bảng đầy đủ (`zones`, `release`, `clearguard`, `trash`, `daily`, `outscan`, `tasks`, `tiers`, `autonomy`, `api`, …): [docs/details.md](docs/details.md#cấu-hình).
+Bảng đầy đủ: [docs/details.md](docs/details.md#cấu-hình).
 
 ## 📏 Chi phí ngữ cảnh
 
@@ -147,7 +147,7 @@ Bảng đầy đủ (`zones`, `release`, `clearguard`, `trash`, `daily`, `outsca
 
 Nâng cấp: chạy lại bộ cài; file bạn đã sửa được giữ và báo xung đột. Từ 3.x: cấu hình chuyển sang schema 3; `/q-flow:tasks` thay skill `team`, `lead`. Chi tiết: [docs/details.md](docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ).
 
-Kiểm thử: `cargo test --locked -p qflow` (trong `rust/`) → 401 test đạt (Linux, 24/12/2026); ca thử trong phiên thật ở `tests/smoke/`.
+Kiểm thử: `cargo test --locked -p qflow` (trong `rust/`) → 402 test đạt (Linux, 24/12/2026); ca thử trong phiên thật ở `tests/smoke/`.
 
 Giấy phép Apache License 2.0. Gói không kèm mã của bên thứ ba.
 
