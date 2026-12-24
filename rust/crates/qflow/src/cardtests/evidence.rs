@@ -1,5 +1,5 @@
 //! The rules that the Python program did not have: an empty manifest, tests or release rules changed after the
-//! baseline, a baseline that comes too late, the review report, the machine record of a sub-agent, what a gate receipt
+//! baseline, a baseline that comes too late, the review report, the log of a sub-agent, what a gate receipt
 //! says about a test, a git worktree, the copy of the baseline.
 
 use crate::testkit::*;
@@ -293,7 +293,7 @@ fn a_ticket_without_a_report_counts_only_on_an_older_card() {
     t.cmd("release 001-fake --if-safe --as LEAD --dry-run", &[]).ok();
 }
 
-// ---------------------------------------------------------------- the machine record of a sub-agent
+// ---------------------------------------------------------------- the log of a sub-agent
 
 /// A line of the hook; `min` minutes ago, in UTC.
 fn run_line(min: i64, id: &str) -> String {
@@ -320,7 +320,7 @@ fn naive_as_utc(at: &qlib::time::PyDt) -> f64 {
 fn the_newest_run_since_the_accept_is_kept() {
     let t = in_review("runs");
     t.write(RUNS, &(run_line(3, "a1") + "not json\n" + &run_line(1, "a2") + "\n"));
-    done(&t, "PASS ok", &["--report", REPORT]).ok().has("machine record: a sub-agent (general-purpose)");
+    done(&t, "PASS ok", &["--report", REPORT]).ok().has("agent log: a sub-agent (general-purpose)");
     let e = last(&t);
     assert_eq!((&e["run_id"], &e["run_type"]), (&"a2".into(), &"general-purpose".into()));
 }
@@ -328,10 +328,10 @@ fn the_newest_run_since_the_accept_is_kept() {
 #[test]
 fn the_record_names_the_skills_and_who_says_so() {
     for (from, skills, want) in [
-        ("transcript", r#"["q-code:rust","deploy"]"#, "after the accept; skills opened: q-code:rust, deploy."),
-        ("report", r#"["q-code:rust"]"#, "after the accept; skills by its own report: q-code:rust."),
-        ("transcript", r#"["approved by the owner"]"#, "after the accept."),
-        ("transcript", "[]", "after the accept."),
+        ("transcript", r#"["q-code:rust","deploy"]"#, "after the accept; skills opened: q-code:rust, deploy (a log, no proof of the review)."),
+        ("report", r#"["q-code:rust"]"#, "after the accept; skills by its own report: q-code:rust (a log, no"),
+        ("transcript", r#"["approved by the owner"]"#, "after the accept (a log"),
+        ("transcript", "[]", "after the accept (a log"),
     ] {
         let t = in_review("run-skills");
         let more = format!(r#","skills":{skills},"skills_from":"{from}"}}"#);
@@ -348,7 +348,7 @@ fn without_a_run_the_ticket_closes_and_says_so() {
         if let Some(log) = log {
             t.write(RUNS, &log);
         }
-        done(&t, "PASS ok", &["--report", REPORT]).ok().has("no machine record of a sub-agent run").has(RUNS);
+        done(&t, "PASS ok", &["--report", REPORT]).ok().has("agent log: no sub-agent run since the accept").has(RUNS);
         assert!(last(&t).get("run_id").is_none());
     }
 }

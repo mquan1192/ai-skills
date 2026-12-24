@@ -427,9 +427,9 @@ fn change(p: &Project, r: Request, tickets: &[Ticket], action: &str) -> Result<(
         out(format!("review verdict by {verdict_by} (logged, not proven: a script cannot prove who reviewed)."));
         if core::is_subagent(verdict_by) {
             out(match &run {
-                Some(r) => format!("machine record: a sub-agent ({}) ended at {} after the accept{}.", r.kind, r.at, r.skills),
+                Some(r) => format!("agent log: a sub-agent ({}) ended at {} after the accept{} (a log, no proof of the review).", r.kind, r.at, r.skills),
                 None => format!(
-                    "no machine record of a sub-agent run since the accept in {AGENT_RUNS} (the hook is not installed, or \
+                    "agent log: no sub-agent run since the accept in {AGENT_RUNS} (the hook is not installed, or \
                      no sub-agent ran)."
                 ),
             });

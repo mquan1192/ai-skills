@@ -64,16 +64,11 @@ fn instead(name: &str, all: &BTreeMap<String, String>) -> String {
     if fits.is_empty() { "q flow skills lists the names".into() } else { format!("there is {}", fits.join(", ")) }
 }
 
-/// Is the plugin of this name one of the kit? The skills of other plugins and of the project are not in the list.
-fn ours(name: &str, all: &BTreeMap<String, String>) -> bool {
-    let plugin = |n: &str| n.split_once(':').map(|(p, _)| p.to_owned());
-    plugin(name).is_some_and(|p| all.keys().any(|k| plugin(k).as_ref() == Some(&p)))
-}
-
-/// `Err` = the line of an unknown name, `Ok(Some)` = a note about a skill that a sub-agent cannot open by name.
+/// `Err` = the line of an unknown name, `Ok(Some)` = a note about a skill that a sub-agent cannot open by name. The list
+/// holds only Q Kit: a name without its `q-` belongs to another plugin or to the project and is not judged.
 pub fn judge(name: &str, all: &BTreeMap<String, String>) -> Result<Option<String>, String> {
     match all.get(name).map(String::as_str) {
-        None if !ours(name, all) => Ok(Some(format!("{name} is not of Q Kit: not checked"))),
+        None if !name.starts_with("q-") => Ok(None),
         None => Err(format!("{name} does not exist; {}", instead(name, all))),
         Some("typed") => Ok(Some(format!(
             "{name} is opened by the user only (/{name}): in a brief, give the path of its SKILL.md to read"

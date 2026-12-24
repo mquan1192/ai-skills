@@ -147,7 +147,7 @@ Full table (`zones`, `release`, `clearguard`, `trash`, `daily`, `outscan`, `task
 
 Upgrade: run the installer again; files you edited are kept and reported as conflicts. From 3.x: the configuration moves to schema 3; `/q-flow:tasks` replaces the skills `team` and `lead`. Details: [docs/details.en.md](docs/details.en.md#upgrade-and-moving-from-old-names).
 
-Tests: `cargo test --locked -p qflow` (in `rust/`) → 402 tests pass (Linux, 24/12/2026); cases for a real session are in `tests/smoke/`.
+Tests: `cargo test --locked -p qflow` (in `rust/`) → 403 tests pass (Linux, 24/12/2026); cases for a real session are in `tests/smoke/`.
 
 License Apache License 2.0. The plugin carries no third-party code.
 

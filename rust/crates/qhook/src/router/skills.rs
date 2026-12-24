@@ -285,6 +285,9 @@ fn named_files(project: &Path, s: &str, base: Option<&str>, command: bool) -> Ve
 /// The folder of an installed skill: next to the folder of q-core (a marketplace folder, `--plugin-dir`), else as Claude
 /// Code recorded the installation, else in its cache, else among the plugins synced from claude.ai (any folder name).
 fn folder(skill: &str, project: &Path, entry: &Obj) -> Option<PathBuf> {
+    if cfg!(test) && project.join("no-folder").join(skill.replace(':', "-")).is_file() {
+        return None; // a test of a skill that is not installed
+    }
     let own = if cfg!(test) {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../plugins/q-core")
     } else {
@@ -352,6 +355,9 @@ fn said_to<'a>(entry: &'a Obj, who: &str) -> Vec<&'a str> {
     entry.get(SAID).and_then(|v| v.get(who)).map_or_else(Vec::new, strs)
 }
 
+/// Before the name of a skill that was looked for and not found: noted for the sub-agent, never sent.
+const MUTE: char = '!';
+
 /// The skills whose text the router put into the context of the sub-agent that this event is about.
 pub fn brought(data: &Obj) -> Vec<String> {
     if !agent_session(data) {
@@ -359,7 +365,11 @@ pub fn brought(data: &Obj) -> Vec<String> {
     }
     let field = |key: &str| data.get(key).and_then(Value::as_str).unwrap_or("");
     let entry = Store::new(&project_of("", field("cwd")), None).session(field("session_id"));
-    said_to(&entry, field("agent_id")).into_iter().map(str::to_owned).collect()
+    sent_to(&entry, field("agent_id"))
+}
+
+pub fn sent_to(entry: &Obj, who: &str) -> Vec<String> {
+    said_to(entry, who).into_iter().filter(|s| !s.starts_with(MUTE)).map(str::to_owned).collect()
 }
 
 /// Note a skill for `who`; false when another process was first or the session has enough.
@@ -432,7 +442,7 @@ pub fn insertion(data: &Obj, event: &str, caller: &str, project: &Path, store: &
     // what is on and not said yet: no manifest is read for the rest
     let open = |r: &&Value| {
         let name = jget(r, &["skill"]).as_str().unwrap_or("");
-        name.split(':').next().is_some_and(|p| present.contains(p)) && !said.contains(&name)
+        name.split(':').next().is_some_and(|p| present.contains(p)) && !said.iter().any(|s| s.trim_start_matches(MUTE) == name)
     };
     let rows: Vec<&Value> = table().iter().filter(open).collect();
     let next = fitting(&rows, project, &files, prompt).into_iter().next()?;
@@ -442,9 +452,10 @@ pub fn insertion(data: &Obj, event: &str, caller: &str, project: &Path, store: &
     let mute = whole.is_none() && agent.is_some();
     let line = || fit(&line_text(KEY, &lang, &[("skill", next.name), ("what", &next.what)]));
     let out = whole.unwrap_or_else(line);
+    let note = if mute { format!("{MUTE}{}", next.name) } else { next.name.to_owned() };
     let mut won = false;
     let saved = store.update(sid, |e| {
-        won = record(e, who, next.name, false);
+        won = record(e, who, &note, false);
         if let Some(l) = sub_map(e, "last").filter(|_| won) {
             l.insert(KEY.into(), pyjson::f64_value(now()));
         }
