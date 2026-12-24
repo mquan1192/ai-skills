@@ -80,7 +80,7 @@ General edit rules are in `/q-code:change`; only stack rules are listed here. Wh
 ## Node: Express, Fastify, Hono
 
 - Input: every route has a schema for body, query and params, and the handler reads only the checked value. A query value can be an array: `?id=1&id=2`. TypeScript types check nothing at run time.
-- Errors: one handler for the whole app, after the routes (Express: four arguments). It logs the error with the request id and answers a 5xx with a fixed text. A wrong input is a 4xx.
+- Errors: one handler for the whole app (Express: after the routes, with four arguments). It logs the error with the request id and answers a 5xx with a fixed text. A wrong input is a 4xx.
 - Body limit: set it, small for the app and larger only on the route that needs it. Defaults: Express 100 kB, Fastify 1 MiB, Hono none.
 - CORS: a fixed list of origins, never `origin: true` with `credentials: true`; the default of the `cors` middleware is `*`. CORS hides the answer from a foreign page; it does not stop the request, so it is no access check.
 - Cookie of a session: `HttpOnly`, `Secure`, `SameSite=Lax`, an end date; a state change also checks the origin or a CSRF token. Behind a proxy Express needs `trust proxy` with the number of proxies, or a `Secure` session cookie is dropped without an error; `true` lets the caller choose its own address.

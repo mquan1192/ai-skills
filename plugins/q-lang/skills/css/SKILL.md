@@ -40,6 +40,7 @@ Without q: work from the rules below and the pitfalls file.
 
 ## Working rules
 
+- Make the smallest change that meets the task. An older fault that the task does not name goes in the report, not in the diff.
 - Focus: keep an `outline` on `:focus-visible`. A ring made only of `box-shadow` disappears in the high contrast mode of Windows. For the same shape: `outline` with `outline-offset`.
 - Cascade: a rule outside every `@layer` beats all layered rules, so in a project with layers a new rule goes into its layer. With `!important` the order turns around.
 - Selectors stay at one class. `:is()`, `:not()` and `:has()` count as their strongest argument, `:where()` as nothing.

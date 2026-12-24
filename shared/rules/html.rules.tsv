@@ -28,5 +28,5 @@ HTML-SEC-03	critical	2015	stable	A URL from outside is parsed, and its scheme is
 HTML-SEC-04	critical	2015	stable	Data for a script is JSON with `<` written as `\u003c`, in a `<script type="application/json">` or a `data-` attribute; plain JSON ends at `</script>`.	scan:script-data	HTML scripting; own
 HTML-SEC-05	high	2015	stable	A form that changes something uses `method="post"` and carries the CSRF token of the framework; a link or a GET form never changes data.	read	OWASP CSRF
 HTML-SEC-06	high	2015	stable	No inline handler (`onclick="…"`) and no inline script: a content security policy without `unsafe-inline` blocks them. Read the policy of the project first.	scan:inline-handler	OWASP CSP; MDN CSP
-HTML-SEC-07	high	2015	stable	An `<iframe>` with outside content has a `title` and `sandbox`; `allow-scripts` with `allow-same-origin` on a page of the own site removes the protection.	htmlvalidate:element-required-attributes	HTML iframe; WCAG 4.1.2
+HTML-SEC-07	high	2015	stable	An `<iframe>` has a `title`, and `sandbox` when its content is not trusted; a video, map or payment embed keeps the code of its maker.	htmlvalidate:element-required-attributes	HTML iframe; WCAG 4.1.2
 HTML-SEC-08	medium	2015	stable	A script or style from another host names an exact version and has `integrity` and `crossorigin="anonymous"`.	read	MDN SRI

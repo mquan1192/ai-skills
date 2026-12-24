@@ -5,3 +5,5 @@ export function show(box, order) {
   box.querySelector("b").textContent = order.buyer;
   if (box.innerHTML === order.note) box.replaceChildren();
 }
+
+export const showNote = (box, note) => { box.innerHTML = DOMPurify.sanitize(note); };

@@ -20,7 +20,7 @@ fn help() {
         // argparse prints the help as soon as it reads the word; a bad option next to it does not hide it
         run_in(&[name, "--help", "--nope"], None).ok().has("usage:");
     }
-    for name in ["trash", "daily", "scope-check", "outscan", "task", "ci-check", "repo-check", "autonomy"] {
+    for name in ["trash", "daily", "scope-check", "outscan", "skills", "task", "ci-check", "repo-check", "autonomy"] {
         r.has(name);
     }
     assert_eq!(run_in(&[], None).exit, 1);

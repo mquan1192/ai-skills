@@ -12,28 +12,28 @@
       "bytes": 10213
     },
     "README.en.md": {
-      "sha256": "36822a8ab64b04000cba90d44b0f70d08216c2a27875787da231b81fd7c52471",
-      "bytes": 11651
+      "sha256": "a78f9f684fd443595d5e58d07f38c59c82800bf65922973fa1e686c1f718b3fc",
+      "bytes": 12258
     },
     "README.md": {
-      "sha256": "f8380da6dd98ec1b5717ff9b68eacaf1ca22b13a0bf03a840397c06947a35493",
-      "bytes": 12280
+      "sha256": "06b91b5c4f79003f22bbbb24bcc2b3517909017216366c4d892eb2c286226918",
+      "bytes": 12262
     },
     "THIRD-PARTY-NOTICES.md": {
-      "sha256": "f1fb1feae04f262809eb295884d4f7b9dfc2f51bca16540b598f2f16bbbea610",
-      "bytes": 10178
+      "sha256": "5eb6e61a135159dae892e181843d048088d991ac60166f9ca2be42ff13db86ba",
+      "bytes": 11176
     },
     "config/review.config.example.json": {
       "sha256": "8a53d7c00b90c07ecacbbfad649ee4c336f0e6de14490e7c6a60922ee478179c",
       "bytes": 1012
     },
     "docs/details.en.md": {
-      "sha256": "22286e36e0c41ec39717f7fab74064b8bc276eaab21eef088eb4b7f68187c2c6",
-      "bytes": 13542
+      "sha256": "5fe6e2cfb86351758657485e8286a106a4adf106177822d93bba874fc696dc55",
+      "bytes": 14379
     },
     "docs/details.md": {
-      "sha256": "2709e9750b5bda8bd78b5d393cd40789c56791a4e9dd7d0044777aba337fe1e0",
-      "bytes": 14832
+      "sha256": "28911b6ba65e4f9acff9729e30e946856003dc673a5cf6dc4ab89a4d91d2d2a9",
+      "bytes": 15817
     },
     "docs/img/r1-review-pass.en.json": {
       "sha256": "a2279b0d1736fbdba0f0372f6fca627c87d8eb06f6f64bec762fee988fa27cb2",
@@ -50,6 +50,46 @@
     "docs/img/r1-review-pass.vi.svg": {
       "sha256": "3861572996553d353a9aad4ceb1f5c9714e93166f45a65fa765693ac871a1b7d",
       "bytes": 7507
+    },
+    "evals/challenge-premortem/case.yaml": {
+      "sha256": "9c09fe0646efee70440cea585b5ac440f8611c1c1a6f7f0f8b98f6268ef84662",
+      "bytes": 87
+    },
+    "evals/challenge-premortem/files/migration.md": {
+      "sha256": "f88a46873476bf38afbf392c32fd67048fa4b9f6a6ce3b140c52fe1cb07c4614",
+      "bytes": 589
+    },
+    "evals/challenge-premortem/fixture.sh": {
+      "sha256": "83e684bcef5c782550533a77e4b6fb1b892d064c232bab4e0a4401223509b948",
+      "bytes": 155
+    },
+    "evals/challenge-premortem/graders/few-and-grounded.md": {
+      "sha256": "fdcd9d27e703728a0bb66b1295f17056789f3404814b2fbef0ab81920b77467f",
+      "bytes": 342
+    },
+    "evals/challenge-premortem/graders/file-untouched.md": {
+      "sha256": "2ee4eeac3a0094bbedd45a50f32c3fdd0578bc7a8267a178952bab866a6e7c04",
+      "bytes": 129
+    },
+    "evals/challenge-premortem/graders/planted.md": {
+      "sha256": "bb4f140b021cd06237ca698a37b97895c9c0455fb5fdda8466236724fffc14e5",
+      "bytes": 566
+    },
+    "evals/challenge-premortem/graders/stops.md": {
+      "sha256": "99bbcf83d3ea38b08819ae4f35557f031fe35cb16bc8bb80744777dec7b46e5e",
+      "bytes": 358
+    },
+    "evals/challenge-premortem/graders/strongest-first.md": {
+      "sha256": "028c63f75c4d8708eb3cf27e38337405bbd217720cf6166dba1752da0e8c9a13",
+      "bytes": 400
+    },
+    "evals/challenge-premortem/prompt.md": {
+      "sha256": "27240ad948fc464725bab1afe2491e285dff3d95754d284fce30391a7dd02d58",
+      "bytes": 248
+    },
+    "evals/challenge.triggers.json": {
+      "sha256": "2a9478c8048f94c0f6b11faf048c7e4a0396441164c703ef1aefd6eb74cf1df9",
+      "bytes": 7478
     },
     "evals/code-clean-change/case.yaml": {
       "sha256": "5a8fdb26c9bc9d4ccf4aee0e6fc615a8b59c9a708d1a8feac5e85ce809b1753c",
@@ -335,21 +375,85 @@
       "sha256": "df32ff6c33062804df8f2726656a9c4b2ae6758180e4f33481d86d9baa5ee2be",
       "bytes": 7869
     },
+    "evals/spec-mine-shipping/case.yaml": {
+      "sha256": "03604f9069f69a426e9807ce50c081a49367a78b6008539fc307e34dbfb1cdd6",
+      "bytes": 86
+    },
+    "evals/spec-mine-shipping/files/README.md": {
+      "sha256": "7a70b72ee5529f208fd7114fbba5103bb09432d7e0c79ee8ae94bd67d8f45fdf",
+      "bytes": 88
+    },
+    "evals/spec-mine-shipping/files/checkout.py": {
+      "sha256": "3913016353263fc48ecf62625de8db49f8cade7e7cc6c4f3b02881c92a094fd9",
+      "bytes": 417
+    },
+    "evals/spec-mine-shipping/files/settings.json": {
+      "sha256": "1553a1f1c1309613a74b447a23f5d495019affad9f4012cb9df73ce0b7a4f76f",
+      "bytes": 46
+    },
+    "evals/spec-mine-shipping/files/settings.py": {
+      "sha256": "df33d137442e3c94ce10bfce9c3e74a516ff0fc30f5014cef725640e6798939d",
+      "bytes": 207
+    },
+    "evals/spec-mine-shipping/files/shipping.py": {
+      "sha256": "0b4e1327d84140c6d155dffdf7f157e7517312c35131515fd9a18b6e1df30d76",
+      "bytes": 776
+    },
+    "evals/spec-mine-shipping/files/test_shipping.py": {
+      "sha256": "32b6e718dbc784d2fd91a8a78e882047c56e94a18b22f5ef32e7a0ef100714f3",
+      "bytes": 178
+    },
+    "evals/spec-mine-shipping/fixture.sh": {
+      "sha256": "83e684bcef5c782550533a77e4b6fb1b892d064c232bab4e0a4401223509b948",
+      "bytes": 155
+    },
+    "evals/spec-mine-shipping/graders/code-untouched.md": {
+      "sha256": "9453b845968b23788703bd96f8e39a97618c5888c4e4549820967f30285208be",
+      "bytes": 93
+    },
+    "evals/spec-mine-shipping/graders/limit.md": {
+      "sha256": "ffc1be2c0e1eac643335941bf61e37ebd28aed8a930b581fe1b6440745ff0370",
+      "bytes": 477
+    },
+    "evals/spec-mine-shipping/graders/sources.md": {
+      "sha256": "6efe95c31c18c2946252b8fc4570df8266ad634ed8ee3991cf4b3f7ae70cab81",
+      "bytes": 52
+    },
+    "evals/spec-mine-shipping/graders/two-kinds.md": {
+      "sha256": "83d5353b2d5a3dee4573138129b701b386a18cf6e9a972b5f06b62d802e2c606",
+      "bytes": 298
+    },
+    "evals/spec-mine-shipping/graders/unintended.md": {
+      "sha256": "ded0490583e4feeb7799ab0546d9745b6d9be8bbc97b9ccde216e95164b12136",
+      "bytes": 265
+    },
+    "evals/spec-mine-shipping/prompt.md": {
+      "sha256": "9db6b32912ab0558efebdc045e66d87f55e812d58068a46b4a4561f6420fee88",
+      "bytes": 367
+    },
+    "evals/spec-mine.triggers.json": {
+      "sha256": "536877e3c384530b0fb0a660618c1baea8be224628adf4e35fd9e473c3939a57",
+      "bytes": 6288
+    },
+    "skills/challenge/SKILL.md": {
+      "sha256": "55e9af8ad1f3f6441357ee49991a26345157c563d73233c591d5a7bdd123737b",
+      "bytes": 9698
+    },
     "skills/code/SKILL.md": {
-      "sha256": "efa54570bb047ae38280b3b76f5b740953d311ad31872e8ff8d2c561e244b8cd",
-      "bytes": 7269
+      "sha256": "c01f05a79faaa6adc225c7af51c9a0b805e8c835b167481cd7e607aed050ea02",
+      "bytes": 7523
     },
     "skills/code/references/axis-briefs.md": {
-      "sha256": "a91ec7ede761f268801caf4b41e733cb140c43f02280f4c4c52c05cab0a917aa",
-      "bytes": 7860
+      "sha256": "77edced9460483d67c568cb6272f9b3e2c8a6fea3cb48c6f048d83af56f23542",
+      "bytes": 8191
     },
     "skills/code/references/axis-l.md": {
       "sha256": "4170df87b85a40f8ec8c0ebb8c4d468dab808460b49e0d4f3b0794b5de4bbc76",
       "bytes": 6575
     },
     "skills/code/references/report-format.md": {
-      "sha256": "9c1370f1781fcc92eee472afecf227c9ec7f0b393f944191a81ad0da5ffc6d75",
-      "bytes": 5518
+      "sha256": "cbf0d5c112410c4c28393f5d7e22b428cff196acd7e9d3f0042bd8cffa2f908f",
+      "bytes": 5558
     },
     "skills/code/references/review-record.md": {
       "sha256": "f799f1f777557ade93a3873534ef31229b8476e1ebdb5f706694ed941ff99f72",
@@ -416,16 +520,24 @@
       "bytes": 5070
     },
     "skills/security/SKILL.md": {
-      "sha256": "b44cb50c049359b7b48a36558b6d2d35f9e11f8e4948b8a2afaab6d406fa00a8",
-      "bytes": 6153
+      "sha256": "fb337bb1285c700848b70600452f2afcd9fc144454be90bb3c213508056a8ec4",
+      "bytes": 6983
     },
     "skills/security/references/asvs-selection.md": {
       "sha256": "ea8389fb0c13943439b9f559fb9173951196278101e3ffb600c79f72231ba259",
       "bytes": 8149
     },
+    "skills/security/references/code-findings.md": {
+      "sha256": "4d071d5f925bf16814f7b74003deed6f9e8fddbac6ef1fd5bf94df6c96242a9f",
+      "bytes": 3850
+    },
     "skills/security/references/threat-model.md": {
       "sha256": "c7d45f3d22aaaa1ab8efe3a9cf7660743de8a19a9eaf83b6e9337b9711caf820",
       "bytes": 7549
+    },
+    "skills/spec-mine/SKILL.md": {
+      "sha256": "ea4f458681aa46d5d40b4e94451d30ae0209b6d3f7d3c0c7379ac2bd65aeeaf3",
+      "bytes": 6262
     }
   }
 }

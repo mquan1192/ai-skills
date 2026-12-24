@@ -8,7 +8,7 @@ The table compares Q Kit 4.0.0 with three public skill sets. It states only what
 
 | Topic | Q Kit 4.0.0 | obra/superpowers | Fission-AI/OpenSpec | anthropics/skills |
 |---|---|---|---|---|
-| Size | 13 plugins, 67 skills; cap 14 plugins, 70 skills (`tools/budget.json`) | 15 skill folders (`skills/`; SP) | 13 skill folders (`skills/`; OS) | 19 skill folders and 1 `template/SKILL.md` (`skills/`, `template/`; AN) |
+| Size | 13 plugins, 67 skills; cap 14 plugins, 72 skills (`tools/budget.json`) | 15 skill folders (`skills/`; SP) | 13 skill folders (`skills/`; OS) | 19 skill folders and 1 `template/SKILL.md` (`skills/`, `template/`; AN) |
 | License | Apache 2.0 (`LICENSE`) | MIT (`LICENSE`; SP) | MIT (`LICENSE`; OS) | Apache 2.0 in 18 of 19 skill folders (`skills/*/LICENSE.txt`; AN); `skills/doc-coauthoring/` has no licence file: unknown |
 | Extra install | Nothing to install by hand but Git for Windows on Windows: `q-core` downloads one program at the first session (`docs/guide/install.en.md`). Windows x64 and Linux x64 only. ffmpeg, Node.js and language tools only for skills that work with them | Installed separately for each harness, 16 harnesses (`README.md`, section Installation; SP) | The `openspec` CLI, Node.js 22.20.0 or higher (`README.md`; OS) | Depends on the skill, for example `docx` calls `scripts/office/soffice.py` (`skills/docx/SKILL.md`; AN) |
 | Languages | Skill descriptions in Vietnamese and English with Japanese keywords; reminders and test cases in VI / EN / JA (`plugins/*/skills/*/SKILL.md`, `plugins/*/evals/`) | English (`skills/*/SKILL.md`; SP) | English (`skills/*/SKILL.md`; OS) | English (`skills/*/SKILL.md`; AN) |

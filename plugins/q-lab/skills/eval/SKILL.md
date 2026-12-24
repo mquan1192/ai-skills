@@ -50,4 +50,6 @@ When cases fail, change the description (not the test) in rounds, at most 5: [de
 - For output quality (with the plugin against without it), use claude plugin eval PLUGIN_DIR; this skill only tests triggering. It needs Claude Code 2.1.269 or later and runs the model several times per case: ask first.
 - To see what each skill costs in context and how often it is really used, the user can type `/skill-doctor` (Claude Code 2.1.252 or later). A skill that is never called is a candidate for a better description or for removal.
 - Not for a skill with `disable-model-invocation: true` to be "called by the model": its cases are on-topic requests that must not call it.
+- **No number without a run.** A pass rate, a score or "better than before" comes from a results file named in the reply. Not run: write `Not run yet` and the command; never an estimate of how well a prompt or description works.
+- **One change at a time.** Between two runs that are compared, one thing differs: the description, the cases, the model or its version. Two changed: the result says nothing about either; say so and run again.
 - Report the numbers as they are: pass rate per skill and language, the other skills that were called, the invalid runs.

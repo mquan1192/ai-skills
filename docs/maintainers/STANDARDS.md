@@ -102,7 +102,7 @@ The lines that the router prints follow three rules:
   - `description` + `when_to_use` of one skill is cut at 1,536 characters.
   - Over the budget, the platform drops whole descriptions, least-used skills first.
   - 5,200 is the kit's own cap: it leaves room for the user's other plugins.
-- Size of the bundle: at most 14 plugins and 70 skills (`size` in `budget.json`, manual skills included). At the cap, a new skill replaces or merges an existing one.
+- Size of the bundle: at most 14 plugins and 72 skills (`size` in `budget.json`, manual skills included). At the cap, a new skill replaces or merges an existing one.
 
 ## The tier of a skill
 
@@ -111,7 +111,7 @@ Every `SKILL.md` says in its frontmatter how the skill opens. `qdev skill-table`
 | `metadata.tier` | Who opens it | Use it for | Needs |
 |---|---|---|---|
 | `listed` (tier 1) | Claude, from the description | Work that the request itself names: write, translate, review, draw, change code | Room in the 5,200 characters above |
-| `signal` (tier 2) | The router, when a file or a word fits | Rule sets of one language or framework | `disable-model-invocation: true`, `metadata.signals`, a body of at most 8,000 characters |
+| `signal` (tier 2) | The router, when a file or a word fits | Rule sets of one language or framework; a way of working that a few words of the user name | `disable-model-invocation: true`, `metadata.signals`, a body of at most 8,000 characters |
 | `typed` (tier 3) | Only the user | Work with side effects, rare work | `disable-model-invocation: true` |
 
 Every skill has trigger cases in Vietnamese, English and Japanese (`evals/<skill>.triggers.json`).
@@ -183,6 +183,7 @@ New plugin, skill or README: start from `tools/templates/` (`SKILL.md`, `readme/
 |---|---|
 | `plugins/<name>/MANIFEST.json` | `qdev build-manifest --write` |
 | `rust/crates/qhook/src/data/auto.skills.json` | `qdev skill-table --write`, from `metadata.signals` of each `SKILL.md` |
+| `rust/crates/qflow/src/data/skills.json` | the same command, from `metadata.tier`: run it after a skill is added, renamed or removed |
 | Files made from the rule packs in `shared/rules/` | `qdev rules-pack --write` |
 | Figures `docs/img/<name>.svg` and the diagram blocks in a page | `q design diagram <spec>.json --out <file>.svg` (or `.mmd`), from the spec next to the image |
 

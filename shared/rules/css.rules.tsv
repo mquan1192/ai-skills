@@ -14,7 +14,7 @@ CSS-LAYOUT-02	high	2015	stable	`z-index` counts only inside its stacking context
 CSS-LAYOUT-03	high	2022	stable	`100vh` is taller than the visible part of a phone screen: use `min-height: 100dvh` (or `svh`) after a `vh` line for old browsers.	scan:full-vh	CSS Values
 CSS-LAYOUT-04	high	2022	stable	`position: sticky` needs an inset and sticks inside the nearest ancestor with `overflow: hidden`, `auto` or `scroll`: if that does not scroll, never.	read	CSS Overflow; own
 CSS-LAYOUT-05	high	2023	stable	An element cannot be styled by a query on itself: `container-type` goes on a wrapper, which then takes no width from its content.	read	CSS Containment; own
-CSS-LAYOUT-06	high	2020	stable	A box with text has `min-height`, not `height`, and `overflow-wrap: anywhere` where names, URLs or codes can be long; translations and zoom make text grow.	read	WCAG 1.4.12; MDN CSS
+CSS-LAYOUT-06	high	2022	stable	A box with text has `min-height`, not `height`, and `overflow-wrap: anywhere` where names, URLs or codes can be long; translations and zoom make text grow.	read	WCAG 1.4.12; MDN CSS
 CSS-LAYOUT-07	medium	2021	stable	Under a sticky header, targets of `#links` and focused fields have `scroll-margin-top` or the page `scroll-padding-top`, or the header covers them.	read	WCAG 2.4.11; MDN CSS
 CSS-LAYOUT-08	medium	2015	stable	Something to tap is at least 24 by 24 CSS pixels, or has that much room around it.	read	WCAG 2.5.8
 CSS-PERF-01	high	2015	stable	Movement uses `transform` and `opacity`; a transition names its properties, because `all` also animates layout and later changes.	scan:transition-all	MDN CSS

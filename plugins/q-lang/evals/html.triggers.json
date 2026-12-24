@@ -70,7 +70,7 @@
       "id": "html-en-o02",
       "lang": "en",
       "should_trigger": false,
-      "query": "escape the customer website link in profile.erb, someone saved a javascript: address there",
+      "query": "escape the customer website link in profile.html.erb, someone saved a javascript: address there",
       "on_topic": true
     },
     {

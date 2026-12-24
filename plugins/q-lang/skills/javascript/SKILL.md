@@ -40,7 +40,7 @@ Without q: work from the rules below and the pitfalls file.
 
 ## Working rules: browser
 
-- Outside text goes in with `textContent`; `innerHTML` gets fixed or sanitized HTML only. When you work on a function that puts outside text into `innerHTML`, repair it, do not only report it.
+- Outside text goes in with `textContent`; `innerHTML` gets fixed or sanitized HTML only. The lines you change are made safe; the same fault in other lines goes in the report.
 - What a click on a row or `div` does also works with the keyboard: a `<button>` or link inside it. After a redraw the focus is back where it was.
 - Rows that are drawn again get one listener on their parent, with `event.target.closest("[data-id]")`.
 - An Enter handler returns when `event.isComposing || event.keyCode === 229`: that Enter only confirms Japanese, Chinese or Korean input.
@@ -62,7 +62,7 @@ Without q: work from the rules below and the pitfalls file.
 
 - Make the smallest change that meets the task; for a bug, write a failing test first.
 - Every promise is awaited, returned or has a `catch`. No `async` callback in `forEach`. A call to another system has a time limit: `AbortSignal.timeout(ms)`.
-- `??` for a default, not `||`: `0`, `""` and `false` are values.
+- `??` for a new default, not `||`: `0`, `""` and `false` are values. An existing `||` stays: `PORT=""` may count on it.
 - A new error from a caught one carries `{ cause: error }`. A `catch` that only logs hides the failure from the caller.
 - Money is a whole count of the smallest unit. A day for the user is computed in a named time zone, not with `toISOString()`.
 - A relative import has its extension (`./money.js`) unless a bundler builds the file. An ES module has no `require` and no `__dirname`: `import.meta.dirname` (Node 20.11). Do not turn a CommonJS project into ES modules on the way.

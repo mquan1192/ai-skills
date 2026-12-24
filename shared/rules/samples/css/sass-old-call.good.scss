@@ -6,3 +6,4 @@ $brand: #0a5cff;
 .btn:hover { background: color.adjust($brand, $lightness: -8%); }
 .icon { background: url("/img/$gap/2.png"); }
 .wide { aspect-ratio: $w / $h; grid-row: $from / $to; }
+.board { grid: $rows / $cols; }

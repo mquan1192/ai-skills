@@ -1,0 +1,217 @@
+{
+  "plugin": "q-review",
+  "skill": "challenge",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "challenge-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Mai mình trình sếp phương án chuyển toàn bộ lưu trữ sang nhà cung cấp mới, ở phuong-an.md. Phản biện giúp mình trước khi trình."
+    },
+    {
+      "id": "challenge-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Em đóng vai phản biện cho quyết định bỏ gói miễn phí nhé, lý do nằm ở phần 2 của de-xuat.md."
+    },
+    {
+      "id": "challenge-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Kế hoạch ra mắt ngày 1/3 trong ke-hoach.md nghe ổn quá nên mình hơi lo. Làm một lượt pre-mortem xem sáu tháng nữa nó hỏng vì lý do gì."
+    },
+    {
+      "id": "challenge-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Mình kết luận khách rời đi vì giá, dựa trên khao-sat.csv có 40 phiếu. Thử phản biện xem kết luận này có đứng được không."
+    },
+    {
+      "id": "challenge-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Phản biện kế hoạch gộp hai kho thành một trong gop-kho.md, chỉ cần những điểm có thể làm mình đổi ý."
+    },
+    {
+      "id": "challenge-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "doc",
+      "query": "Soát lỗi chính tả và số liệu trong de-xuat.md trước khi mình gửi khách, chỉ liệt kê lỗi."
+    },
+    {
+      "id": "challenge-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "design",
+      "query": "Tài liệu thiết kế cơ bản BD_kho.md đã đủ mục so với danh sách yêu cầu chưa?"
+    },
+    {
+      "id": "challenge-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Phản biện khoa học khác gì với chỉ trích? Giải thích ngắn thôi."
+    },
+    {
+      "id": "challenge-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "mail",
+      "query": "Viết mail cảm ơn thầy đã phản biện cho em ở buổi bảo vệ khóa luận hôm qua."
+    },
+    {
+      "id": "challenge-vi-n05",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "digest",
+      "query": "Tóm tắt bien-ban.md: hội đồng phản biện quyết định thông qua đề tài với điều kiện nào."
+    },
+    {
+      "id": "challenge-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "We are about to sign a two-year contract for the new search service, reasons in decision.md. Play devil's advocate before I sign."
+    },
+    {
+      "id": "challenge-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Run a premortem on rollout.md. It is next March and the rollout failed: why?"
+    },
+    {
+      "id": "challenge-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "I want to rewrite the order module from scratch, notes in rewrite.md. Challenge my assumptions, I keep hearing only agreement."
+    },
+    {
+      "id": "challenge-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Poke holes in the pricing change in pricing.md, starting with the one that would hurt most."
+    },
+    {
+      "id": "challenge-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "The A/B report says the new checkout lifted sales by 8 percent. Argue against that conclusion before we roll it out to everyone."
+    },
+    {
+      "id": "challenge-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "doc",
+      "query": "Check proposal.md for typos, wrong totals and missing sections before I send it to the client."
+    },
+    {
+      "id": "challenge-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "security",
+      "query": "List the threats and trust boundaries of the login design in auth.md."
+    },
+    {
+      "id": "challenge-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "What is a pre-mortem and who came up with it? Two sentences."
+    },
+    {
+      "id": "challenge-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Don't argue against my decision, just implement the plan in plan.md."
+    },
+    {
+      "id": "challenge-en-n05",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "translate",
+      "query": "Translate the pre-mortem notes in premortem.md into Japanese."
+    },
+    {
+      "id": "challenge-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "来週、plan.md の移行計画を役員会に出します。その前に反対の立場から厳しく突っ込んでください。"
+    },
+    {
+      "id": "challenge-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "新しい料金プランの案(pricing.md)に反論してください。賛成意見ばかりで不安です。"
+    },
+    {
+      "id": "challenge-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "rollout.md の展開計画について、半年後に失敗したと仮定してプレモーテムをお願いします。"
+    },
+    {
+      "id": "challenge-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "「離脱の原因は価格だ」という結論を report.md に書きました。悪魔の代弁者になって、根拠の弱いところを指摘してください。"
+    },
+    {
+      "id": "challenge-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "倉庫を一つにまとめる案を merge.md に書きました。決める前に批判的に検討してもらえますか。"
+    },
+    {
+      "id": "challenge-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "doc",
+      "query": "proposal.md をお客様に送る前に、誤字と数字の間違いを一覧にしてください。"
+    },
+    {
+      "id": "challenge-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "design",
+      "query": "基本設計書に要件一覧の項目がすべて入っているか確認してください。"
+    },
+    {
+      "id": "challenge-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "「反論」と「批判」の違いを一文で教えてください。"
+    },
+    {
+      "id": "challenge-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "mail",
+      "query": "お客様が見積もりに反論してきたので、返信メールを書いてください。"
+    },
+    {
+      "id": "challenge-ja-n05",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "digest",
+      "query": "反対の立場から書かれた記事 article.md を三行で要約してください。"
+    }
+  ]
+}

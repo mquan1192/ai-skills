@@ -27,7 +27,7 @@ say() { # say <text>: one line for a person who ran this by hand
 }
 undo() { # removes a half-done download and puts back a program that was moved aside
   if [ -n "$tmp" ]; then rm -f "${tmp:?}"; fi
-  if [ -n "$old" ] && [ ! -e "$bin/q.exe" ]; then mv -f "$old" "$bin/q.exe" 2>/dev/null; fi
+  if [ -n "$old" ] && [ ! -e "$bin/q.exe" ]; then mv -n "$old" "$bin/q.exe" 2>/dev/null; fi
 }
 fail() { # fail <exit code> <text>
   undo
@@ -155,7 +155,10 @@ install_q_exe() { # install_q_exe <new q.exe, or nothing to keep the one in plac
     rm -f "${1:?}"
   fi
   if [ -n "$old" ]; then
-    if [ -e "$bin/q.exe" ]; then rm -f "${old:?}" 2>/dev/null; else mv -f "$old" "$bin/q.exe" 2>/dev/null; fi
+    # Only a program that stays (no new one was given) goes back. After an update the place can be empty for a moment,
+    # when another session puts its copy there: the version from before the update must not take it.
+    if [ -z "$1" ] && [ ! -e "$bin/q.exe" ]; then mv -n "$old" "$bin/q.exe" 2>/dev/null; fi
+    rm -f "${old:?}" 2>/dev/null
     old=''
   fi
   same q || no_write

@@ -2,3 +2,5 @@
 <script src="/app.js" defer></script>
 <p>{{ order.note|safe }}</p>
 <script>const total = {{ total }};</script>
+<script>const rows = {{ rows|tojson|safe }};</script>
+<script>const all = {!! json_encode($all, JSON_HEX_TAG) !!};</script>

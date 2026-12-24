@@ -35,7 +35,7 @@ File nguồn trong ngoặc.
 | 🔒 Tải có kiểm | SHA-256 lấy từ gói, không lấy từ nơi tải; file lệch không bao giờ được cài, chương trình cũ vẫn giữ (`plugins/q-core/boot/q-boot.sh`) |
 | 🔒 Quét từ riêng tư | Quét thư mục, zip, Office, chương trình, lịch sử git; chỉ in `term#n`, không in chính từ đó (`rust/crates/qdev/src/scan_terms.rs`) |
 | 🌐 Render không ra mạng | Trình duyệt chạy với DNS trỏ "không tìm thấy" và proxy không dùng được; HTML tải từ mạng thì dừng, không ghi gì (`rust/crates/qdesign/src/html_to_pdf.rs`, `deck_pdf.rs`) |
-| 📏 Ngân sách mô tả | Trần ký tự: mỗi skill 600, mỗi gói 1.800, cả bộ 5.200; tối đa 14 gói và 70 skill; skill gõ tay không tính vào trần ký tự (`tools/budget.json`) |
+| 📏 Ngân sách mô tả | Trần ký tự: mỗi skill 600, mỗi gói 1.800, cả bộ 5.200; tối đa 14 gói và 72 skill; skill gõ tay không tính vào trần ký tự (`tools/budget.json`) |
 | 📦 Cài có hoàn tác | Chạy thử mặc định, sao lưu trước khi ghi, `q setup rollback` (`rust/crates/qsetup`) |
 | 🧭 Bí danh tên cũ | `shared/rename-map.json` ghi mọi tên cũ kèm tên mới; doctor dùng bảng này để báo tên cũ còn trong dự án |
 

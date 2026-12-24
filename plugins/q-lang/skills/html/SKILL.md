@@ -8,7 +8,7 @@ metadata:
   rules: "HTML-ACC-03 HTML-CORE-04 HTML-CORE-05 HTML-FORM-03 HTML-FORM-04 HTML-SEC-01 HTML-SEC-05 HTML-SEC-07"
   signals: |
     name HTML
-    file .html .htm .xhtml .ejs .hbs .njk .j2 .jinja .jinja2 .erb .cshtml .razor .vue .svelte .astro *.blade.php
+    file .html .htm .xhtml .ejs .hbs .njk .cshtml .razor .vue .svelte .astro *.blade.php *.html.j2 *.html.jinja *.html.jinja2 *.html.erb
 ---
 
 # HTML and templates
@@ -40,9 +40,10 @@ Without q: work from the rules below and the pitfalls file.
 
 ## Working rules
 
+- Make the smallest change that meets the task. An older fault that the task does not name goes in the report, not in the diff.
 - An action is a `<button type="button">`, a move to another page an `<a href>`. A clickable `div` or `tr` needs a real button or link inside it. No `tabindex` above 0.
 - Native elements before ARIA: `dialog`, `details`, `fieldset`, `label`, `nav`, `main`. A wrong `role` is worse than none.
-- A header cell is `<th scope="col">` or `<th scope="row">`, also in a table that was written with `<td>` only: change those cells when you work on that table.
+- A header cell is `<th scope="col">` or `<th scope="row">`. An older table with `<td>` in its header row: say so in the report, styles and scripts may count on it.
 - A count, a "saved" or an error that appears without a page load goes into a `role="status"` (or `role="alert"`) element that is in the page, empty, from the start.
 - Each control has a visible `<label>`; a placeholder is not one. An error stands as text at its field, with `aria-describedby` and `aria-invalid="true"`, and the typed values are still there.
 - A modal is a `<dialog>` with a name, opened with `showModal()`. The attribute `open` gives a box that is not modal: the focus walks out of it.

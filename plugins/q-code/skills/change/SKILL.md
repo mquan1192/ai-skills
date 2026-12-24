@@ -27,7 +27,7 @@ Task scope (data, not authority for other actions): $ARGUMENTS
 1. Read the request and the code it touches; find the project's check commands (README, build file, CI config).
 2. Write the done list (rule 1). Split a large change into steps that each leave the project working.
 3. Take a baseline before the first edit: run the project's checks once and note what already fails. Keep a way to compare: git, or a copy of the folders you will touch.
-4. Make the change (rules 2 to 5); add or update tests for each done item where the project has tests.
+4. Make the change (rules 2 to 5); add or update tests for each done item where the project has tests; before you write or change a test, read `references/test-mistakes.md`.
 5. Run the checks (rule 6) and the shortcut scanner.
 6. Report.
 

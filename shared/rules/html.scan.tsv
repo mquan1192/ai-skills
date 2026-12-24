@@ -1,9 +1,9 @@
 id	code	scope	pattern
 raw-output	HTML-SEC-01	nocomment	(?P<at>\|\s*safe\b(?=[^{}\n]*\}\})|<%-(?!\s*(?:include|partial|yield|contentFor)\b)|<%==|\{!!|\{\{\{|\bHtml\.Raw\b|\bv-html\s*=|\{@html\b|\bset:html\s*=|\.html_safe\b)(?!(?:(?!<script\b)[\s\S])*?</script)
-script-data	HTML-SEC-04	nocomment	<script\b[^<>]*>(?:(?!</script)[\s\S])*?(?P<at>\|\s*safe\b(?=[^{}\n]*\}\})|<%-(?!\s*(?:include|partial|yield|contentFor)\b)|<%==|\{!!|\{\{\{|\bHtml\.Raw\b|\.html_safe\b)
+script-data	HTML-SEC-04	nocomment	<script\b[^<>]*>(?:(?!</script)[\s\S])*?(?P<at>(?<!tojson)(?<!tojson )\|\s*safe\b(?=[^{}\n]*\}\})|<%-(?!\s*(?:include|partial|yield|contentFor)\b)|<%==|\{!!(?![^\n]*JSON_HEX_TAG)|\{\{\{|\bHtml\.Raw\b|\.html_safe\b)
 unquoted-value	HTML-SEC-02	nocomment	<[a-z](?:"[^"]*"|'[^']*'|[^<>"'])*?\s[\w:.@-]+=(?P<at>\{\{(?!\s*(?:[\w$-]+|["'][^"'\n]*["'])\s*:|\s*\.\.\.)|<%=|\{!!|@\w)
 inline-handler	HTML-SEC-06	nocomment	<[a-z](?:"[^"]*"|'[^']*'|[^<>"'])*?\s(?P<at>on[a-z]+)\s*=\s*["']
-img-no-alt	HTML-ACC-02	nocomment	<(?P<at>img)\b(?!(?:"[^"]*"|'[^']*'|[^<>"'])*?(?:\balt\b|\{\.\.\.|\bv-bind\s*=))(?:"[^"]*"|'[^']*'|[^<>"'])*>
+img-no-alt	HTML-ACC-02	nocomment	<(?P<at>img)\b(?!(?:"[^"]*"|'[^']*'|[^<>"'])*?(?:\balt\b|\{\.\.\.|\bv-bind\s*=|\{\{\s*\$attributes))(?:"[^"]*"|'[^']*'|[^<>"'])*>
 zoom-block	HTML-CORE-02	nocomment	<meta\b[^<>]*\b(?P<at>user-scalable\s*=\s*(?:no|0)|maximum-scale\s*=\s*1(?:\.\d+)?)(?![\w.])
 bool-false	HTML-CORE-06	nocomment	<[a-z](?:"[^"]*"|'[^']*'|[^<>"'])*?\s(?P<at>disabled|checked|required|readonly|selected|multiple|novalidate|open|inert|hidden)\s*=\s*["']?false\b
 blocking-script	HTML-LOAD-03	nocomment	<head\b[^<>]*>(?:(?!</head\b)[\s\S])*?<(?P<at>script)\b(?=[^<>]*\ssrc\s*=)(?![^<>]*\s(?:defer|async|type\s*=\s*["']?(?:module|importmap))\b)[^<>]*>

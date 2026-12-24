@@ -12,11 +12,11 @@
       "bytes": 1755
     },
     "README.en.md": {
-      "sha256": "3b0716e3eb25c921bd4141d8c47245b9159b3e8ff6ae73be3e769849a2bec3d7",
+      "sha256": "7c36bc6d65bb1d381c053a9949761dbd5a69dee15259c5588dc7d0480bdf7bc1",
       "bytes": 10799
     },
     "README.md": {
-      "sha256": "1e8eaeb4f1b00c2d8c0a623156b3e540c99e80b9df3442d9667d55f9d0a694e5",
+      "sha256": "5b1b3946607573ce7dd950d418d5e26f9e3585d0432c9aa4d52064711a5112ac",
       "bytes": 11667
     },
     "evals/backend.triggers.json": {
@@ -40,8 +40,8 @@
       "bytes": 6152
     },
     "skills/backend/SKILL.md": {
-      "sha256": "6ddfce1f1f39e5f1d0ed642ca7f432b905fe662d7fb1204ad2065562a22c276f",
-      "bytes": 8957
+      "sha256": "5ca5bde8ccea37501768db2210262d849e8d40a8621c223e7f472fa65416b4e0",
+      "bytes": 8962
     },
     "skills/backend/references/backend-checklist.md": {
       "sha256": "264fa728ab9f16592a0d669e042fe89a85d357d0467ae4eb13494e0b61cbe9c2",

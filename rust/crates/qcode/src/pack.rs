@@ -57,8 +57,8 @@ const TABLE: [Lang; 15] = [
         aliases: &["htm"],
         // templates and component files too: their markup is HTML
         extensions: &[
-            "html", "htm", "ejs", "hbs", "njk", "j2", "jinja", "jinja2", "erb", "blade.php", "cshtml", "razor", "vue",
-            "svelte", "astro",
+            "html", "htm", "xhtml", "ejs", "hbs", "njk", "html.j2", "html.jinja", "html.jinja2", "html.erb", "blade.php", "cshtml",
+            "razor", "vue", "svelte", "astro",
         ],
         checks: &["htmlvalidate"],
     },

@@ -20,8 +20,8 @@
       "bytes": 10610
     },
     "THIRD-PARTY-NOTICES.md": {
-      "sha256": "2743275435aaf7acbc8387b6116f67c8a56c03dbbcf96e3a04af9333c4a2f1eb",
-      "bytes": 2729
+      "sha256": "c168e144f962ec2ffd2cd1b129901da0c8fae3821c180b190b5553fd38c57873",
+      "bytes": 3050
     },
     "evals/eval.triggers.json": {
       "sha256": "3c3e9bf03f5a1d745b4f50912f029dd5a2e080a6c88c1278cc4dfe95f8dd8e8e",
@@ -44,8 +44,8 @@
       "bytes": 5277
     },
     "skills/eval/SKILL.md": {
-      "sha256": "4be0653d45ad9469cfc24ca8c07a30466f081280ee72ce0cc35c4386e3145ea0",
-      "bytes": 4098
+      "sha256": "a5a0e9fdeb78a9b256ffd0824fe32eca68542cd24425d7193fe81633228100a3",
+      "bytes": 4537
     },
     "skills/eval/references/description-tuning.md": {
       "sha256": "5d4e82d81fb7610a7ab30648cc7f086354df6e0ad8ae05c480c8cd2eb9a5a287",
