@@ -38,7 +38,7 @@ const DEFAULT_KEYWORDS: &[&str] = &[
     "release note", "proofread", "rewrite", "translate", "translation", "humanize", "報告書", "資料", "メール", "議事録",
     "翻訳", "文章", "記事",
 ];
-const DEFAULT_EXTENSIONS: &[&str] = &[".md", ".docx", ".xlsx", ".html", ".pptx"];
+const DEFAULT_EXTENSIONS: &[&str] = &[".md", ".docx", ".xlsx", ".pptx"];
 const DEFAULT_DIRS: &[&str] = &["docs/", "reports/", "out/"];
 
 /// The non-blank strings of a JSON list; a value of another type gives the default.

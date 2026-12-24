@@ -73,7 +73,7 @@ Router biết gói nào có mặt nhờ `enabledPlugins` trong settings của ng
 
 **Mặc định bật 10 mục.** `kb-first` và `review` hay nhắc nhầm khi đo nên chờ bạn bật: `q auto on kb-first`. Không có file bật / tắt, thiếu khóa hoặc file hỏng thì mục giữ mặc định; doctor (nhóm `auto`) báo file hỏng.
 
-**Mục 12 đưa vào cả skill.** Gặp file đầu tiên của một loại, router đưa cho Claude nguyên nội dung skill (khoảng 1.500 đến 2.000 token). Mỗi sự kiện một skill, file nêu trước vào trước, framework trước ngôn ngữ (Django: `q-stack:backend`, rồi `q-lang:python`), tối đa năm skill mỗi ngữ cảnh, mỗi skill một lần. Sau `/q-design:deck`, `/q-design:print` thì không đưa `q-lang:html`, `q-lang:css`. `/clear`, compact thì đếm lại; sub-agent đếm riêng. Có skill được đưa vào theo câu bạn viết: `q-review:challenge` vào khi bạn viết "phản biện giúp", "phản biện kế hoạch". Skill bạn đã tự gõ thì không đưa lại.
+**Mục 12 đưa vào cả skill.** Gặp file đầu tiên của một loại, router đưa cho Claude nguyên nội dung skill (khoảng 1.500 đến 2.000 token). Mỗi sự kiện một skill, file nêu trước vào trước, framework trước ngôn ngữ (Django: `q-stack:backend`, rồi `q-lang:python`), tối đa năm skill mỗi ngữ cảnh, mỗi skill một lần. File slide, trang in của `/q-design:deck`, `/q-design:print` không kéo theo `q-lang:html`. `/clear`, compact thì đếm lại; sub-agent đếm riêng. Có skill được đưa vào theo câu bạn viết: `q-review:challenge` vào khi bạn viết "phản biện giúp", "phản biện kế hoạch". Skill bạn đã tự gõ thì không đưa lại.
 
 **Không nhắc lặp.** Mỗi lần ghi hoặc sửa chỉ nhắc một lần; ghi file khác ở lượt sau thì nhắc lại cho file đó.
 
@@ -109,6 +109,8 @@ q auto status [--json]
 q auto on  <khóa | all> [--scope user|project] [--json]
 q auto off <khóa | all> [--scope user|project] [--json]
 ```
+
+`q auto on all` bật mọi mục, cả hai mục mặc định tắt.
 
 Phạm vi mặc định là `user`. Phạm vi `project` ghi vào file mà cả dự án dùng chung.
 

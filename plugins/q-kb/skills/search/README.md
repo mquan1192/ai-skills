@@ -23,7 +23,7 @@ Ví dụ câu kích hoạt (`evals/search.triggers.json`):
 | Plugin | `/q-kb:search [--project <phạm vi> \| --project all] <câu hỏi>` |
 | Cài kiểu thư mục | `/kb-search …` (skill nằm ở `.claude/skills/kb-search/`) |
 
-Claude tự gọi skill khi bạn hỏi về dự án. Có `q-core` thì router của gói đó nhắc Claude tra KB trước; cài kiểu thư mục không có `q-core` thì dùng hook `q hook kb-route` (mục 4), một lần mỗi phiên.
+Claude tự gọi skill khi bạn hỏi về dự án. Có `q-core` thì router của gói đó nhắc Claude tra KB trước (sau `q auto on kb-first`); cài kiểu thư mục không có `q-core` thì dùng hook `q hook kb-route` (mục 4), một lần mỗi phiên.
 
 ## 2. Cách hoạt động
 

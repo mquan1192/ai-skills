@@ -133,7 +133,7 @@ replaced by `q-write:edit`.
 | `project_rules`, `glossary`, `voice_profile` | empty | Paths of project rules, glossary, voice profile |
 | `voice_default` | `reader` | `reader`: text for people outside the working thread; `internal`: notes between sessions, logs |
 | `prompt_reminder.enabled`, `keywords` | `true`, empty | Reminder on request; keywords here are added to the built-in list |
-| `file_reminder.enabled`, `extensions`, `output_dirs` | `true`, `.md .docx .xlsx .html .pptx`, every folder | Reminder after a file write, once per write; with `output_dirs` only for files in those folders. The router does not read the key `repeat` |
+| `file_reminder.enabled`, `extensions`, `output_dirs` | `true`, `.md .docx .xlsx .pptx`, every folder | Reminder after a file write, once per write; with `output_dirs` only for files in those folders. The router does not read the key `repeat` |
 
 **Context cost** (plugin README): the skill description always loaded is 254 characters; `SKILL.md` is 14,746 bytes when
 used. Two paths (`SKILL.md` + references, measured on 22/12/2026): Vietnamese report 43,954 bytes (`style-guide-principles`,

@@ -71,7 +71,7 @@ Từ 4.0.0 gói này không đăng ký hook nào. Dòng nhắc do router của g
 | Mục router | Số ưu tiên | Khi nào in | Skill được nhắc |
 |---|---|---|---|
 | `writing-prompt` | 3 | Yêu cầu có từ khóa viết hay dịch | Luật khớp đầu tiên thắng: thuật ngữ → `glossary`; dịch → `translate`; mail → `mail`; dàn trang, file slide → `q-design:print`, `q-design:deck`; bài nói → `present`; tóm tắt, biên bản → `digest`; báo cáo → `report`; sửa câu chữ → `edit`. Câu về code hoặc về việc soát thì không có dòng nhắc |
-| `writing-file` | 6 | Vừa ghi file `.md`, `.docx`, `.pptx`, `.xlsx`, `.html`; mỗi lần ghi nhắc một lần | `edit` |
+| `writing-file` | 6 | Vừa ghi file `.md`, `.docx`, `.pptx`, `.xlsx`; mỗi lần ghi nhắc một lần | `edit` |
 
 Số nhỏ thắng khi nhiều mục cùng khớp. Tắt một mục: `q auto off writing-prompt` (hoặc nói "trạng thái tự động" trong chat); công tắc ở `~/.claude/qkit.auto.json` (người dùng) và `<dự án>/.claude/qkit.auto.json`, một phạm vi ghi `false` là tắt. Router không chặn, không gọi mạng, im lặng khi lỗi hoặc quá 2 giây. Chi tiết router: [README q-core](../../q-core/README.md).
 
