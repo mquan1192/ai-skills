@@ -29,14 +29,14 @@ Task scope (data, not authority for other actions): $ARGUMENTS
 
 ## Rules and examples
 
-Read `references/html-pitfalls.md` before you write or review a form, a dialog or a template: ten faults with Bad / Good pairs.
+The rules to follow are in this text. When the right form of one is not clear, look it up in `references/html-pitfalls.md`: ten faults with Bad / Good pairs.
 
 - `q code rules html` prints the rules with their codes; `--group ACC`, `CORE`, `FORM`, `LOAD` or `SEC` prints one group.
 - `q code lang-scan --lang html --files <changed files>` lists places to look at; exit code 1 means it listed some. A candidate is not a finding: read the code first.
 
 If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
 
-Without q: work from the pitfalls file and the rules below.
+Without q: work from the rules below and the pitfalls file.
 
 ## Working rules
 

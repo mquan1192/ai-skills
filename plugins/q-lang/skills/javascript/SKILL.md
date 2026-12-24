@@ -29,14 +29,14 @@ Task scope (data, not authority for other actions): $ARGUMENTS
 
 ## Rules and examples
 
-Read `references/javascript-pitfalls.md` before you write or review code: ten faults with Bad / Good pairs.
+The rules to follow are in this text. When the right form of one is not clear, look it up in `references/javascript-pitfalls.md`: ten faults with Bad / Good pairs.
 
 - `q code rules javascript` prints the rules with their codes; `--group DOM`, `NET`, `NODE`, `MOD`, `STORE`, `CORE` or `ASYNC` prints one group. `ASYNC` and part of `CORE` have `TS-` codes: they hold for both languages.
 - `q code lang-scan --lang javascript --files <changed files>` lists places to look at; exit code 1 means it listed some. A candidate is not a finding: read the code first.
 
 If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
 
-Without q: work from the pitfalls file and the rules below.
+Without q: work from the rules below and the pitfalls file.
 
 ## Working rules: browser
 

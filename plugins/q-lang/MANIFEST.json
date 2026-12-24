@@ -76,16 +76,16 @@
       "bytes": 8186
     },
     "skills/css/SKILL.md": {
-      "sha256": "20731ccfd8f51e0e4b904143a1f717fbd5da16cd8000d1180261f4eec1d28952",
-      "bytes": 6596
+      "sha256": "fedd9946aa17de9b8f3d639dd1efac986423634b5815cec94decebd2683ce249",
+      "bytes": 6631
     },
     "skills/css/references/css-pitfalls.md": {
       "sha256": "75f9b35c3fc78d73315ec8976a3e089d3846ced1e5cd23d53857e80540aa15ac",
       "bytes": 5481
     },
     "skills/html/SKILL.md": {
-      "sha256": "b8b56b333e89dff5d8ff05f2ee4a8405889711d39e87a129823502235079f738",
-      "bytes": 6300
+      "sha256": "34c4e445900d77d5f2df216146585770e1f694a231c6de3c6aa48bfd0e02acd9",
+      "bytes": 6330
     },
     "skills/html/references/html-pitfalls.md": {
       "sha256": "71fb97bac9c20fbe8ce06c26d5759f13abce623bbda5d8c11246ce7793a7647f",
@@ -100,8 +100,8 @@
       "bytes": 7902
     },
     "skills/javascript/SKILL.md": {
-      "sha256": "afc28a54cdd622de5cd333db85400065525a531d5e8526b6fa8842277c951234",
-      "bytes": 6509
+      "sha256": "8c4a6990bdbeb422749294d9846be84e57379121cd39813f723439371466d210",
+      "bytes": 6565
     },
     "skills/javascript/references/javascript-pitfalls.md": {
       "sha256": "8dab981e248b0d3101c9c35b8fe1bf28aa8777cd1263fc9aa7ef4c74185d9532",
