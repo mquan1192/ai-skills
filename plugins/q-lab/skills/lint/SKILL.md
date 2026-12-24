@@ -3,6 +3,8 @@ name: lint
 description: "Soát chỉ đọc skill và plugin: frontmatter, mô tả, cỡ file, file được nhắc tên, bí mật, kết thúc dòng. Dùng trước khi commit hoặc đóng gói. | Read-only check of skills and plugins: frontmatter, description, size, named files, secrets, line endings. Use before a commit or a pack. | スキルの検査"
 argument-hint: "[skill, plugin or skills folder] [--strict]"
 disable-model-invocation: true
+metadata:
+  tier: typed
 ---
 
 # Lint a skill or a plugin

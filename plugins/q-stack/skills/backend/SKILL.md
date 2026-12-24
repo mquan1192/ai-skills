@@ -4,6 +4,28 @@ description: "Code dịch vụ web và API: Django, FastAPI, Flask, ASP.NET Core
 argument-hint: "[the web service task] [optional: project folder]"
 disable-model-invocation: true
 metadata:
+  tier: signal
+  signals: |
+    name web service code
+    for .py
+    root manage.py
+    text pyproject.toml (^\s*|["'])(django|fastapi|flask)(?![\w-])
+    text requirements*.txt ^\s*(django|fastapi|flask)(?![\w-])
+    for .ts .js
+    root nest-cli.json firebase.json shopify.app.toml
+    json package.json dependencies,devDependencies @nestjs/core
+    for .java .kt
+    text pom.xml org\.springframework\.boot
+    text build.gradle* org\.springframework\.boot
+    for .cs .cshtml .razor
+    text *.csproj Sdk\s*=\s*["']Microsoft\.NET\.Sdk\.Web["']
+    for .php
+    root artisan wp-config.php
+    json composer.json require laravel/framework
+    for .rb
+    text Gemfile ^\s*gem\s+["']rails["']
+    for .cls .trigger .js
+    root sfdx-project.json
   status: beta
 ---
 

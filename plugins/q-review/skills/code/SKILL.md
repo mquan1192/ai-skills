@@ -4,6 +4,8 @@ description: "Review code chỉ đọc, mọi ngôn ngữ: thay đổi đã đ�
 argument-hint: "[card or ticket file] [change: git base, or OLD and NEW folders, or two manifests]"
 allowed-tools: Bash(q review code-check-report *), Bash(q code rules *), Bash(q code lang-detect --project .)
 disallowed-tools: Edit, NotebookEdit
+metadata:
+  tier: listed
 ---
 
 # Code review on three axes

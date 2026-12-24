@@ -4,6 +4,8 @@ description: "Review chỉ đọc tài liệu thiết kế, đặc tả: đầy 
 argument-hint: "[light] [design files] [optional: requirement files, source folder, focus]"
 allowed-tools: Bash(q review design-check-report *)
 disallowed-tools: Edit, NotebookEdit
+metadata:
+  tier: listed
 ---
 
 # Design review

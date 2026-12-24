@@ -3,6 +3,8 @@ name: rattle
 description: "Beta. Viết, chứng minh, soát contract của chương trình Rattle (file .rt, specs / proofs bằng AnTT); nói rõ phần nào trình kiểm đã chấp nhận. Code Rust thường: dùng rust. | Beta. Write, prove and review contracts of Rattle programs (.rt files, specs / proofs in AnTT); says what a checker accepted. Not for ordinary Rust: rust. | Rattle(.rt)とAnTTの契約・証明"
 argument-hint: "[the Rattle task] [optional: path of a Rattle checkout]"
 disable-model-invocation: true
+metadata:
+  tier: typed
 ---
 
 # Rattle (beta)

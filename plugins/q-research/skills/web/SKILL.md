@@ -5,6 +5,8 @@ argument-hint: "[question] [time window]"
 disable-model-invocation: true
 allowed-tools: WebSearch, WebFetch
 disallowed-tools: Bash, PowerShell
+metadata:
+  tier: typed
 ---
 
 # web: research on the open web

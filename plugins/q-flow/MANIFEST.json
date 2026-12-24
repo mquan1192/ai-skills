@@ -100,8 +100,8 @@
       "bytes": 12910
     },
     "skills/card/SKILL.md": {
-      "sha256": "6f895a6f2ce80eda389db6759a300e477c7db35a1ab8f32a57f8e9cadd5d398f",
-      "bytes": 6061
+      "sha256": "dbe8a71d4ed022dc7d29652be140f75f8875db9549a927820f325a5e387a91c0",
+      "bytes": 6086
     },
     "skills/card/references/after-release.md": {
       "sha256": "8fcbebed39d528ac4a2891818d9124c4bd2155e02cee200118a5df7ce93b294a",
@@ -128,8 +128,8 @@
       "bytes": 9330
     },
     "skills/tasks/SKILL.md": {
-      "sha256": "5b8343471c6e221f41e42c1111e3f7ba82ffe2a5b0ec4aebbe22227ba3324c07",
-      "bytes": 6101
+      "sha256": "b4370eadf434bb752d433b4dea877db16aaefd1cc2dc56436f3683f48e23a7a5",
+      "bytes": 6125
     },
     "skills/tasks/references/api-managed-agents.md": {
       "sha256": "b4d31caccfa846f9339c99c831b672647f5738b3dc6d3246b60ce526b14a0223",

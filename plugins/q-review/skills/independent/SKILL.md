@@ -7,6 +7,7 @@ context: fork
 agent: Explore
 background: false
 metadata:
+  tier: typed
   status: beta
 ---
 

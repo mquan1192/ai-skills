@@ -2,6 +2,8 @@
 name: diagram
 description: "Vẽ sơ đồ luồng, khối, tuần tự, trạng thái, bảng (ERD) ra SVG, draw.io, Mermaid. | Flowchart, block, sequence, state, ER diagrams as SVG, draw.io, Mermaid. | フローチャート, 構成図, シーケンス図, 状態遷移図, ER図"
 argument-hint: "[what to draw] [flow|block|sequence|state|er] [svg|drawio|md] [vi|ja|en]"
+metadata:
+  tier: listed
 ---
 
 # Diagram

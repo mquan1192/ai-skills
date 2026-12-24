@@ -4,6 +4,8 @@ description: "Đọc một trang web có thật (URL người dùng nêu hoặc 
 argument-hint: "<url or saved .html file> [--dark] [--grade] [--theme <hex>]"
 disable-model-invocation: true
 allowed-tools: Read, Write, Glob, Grep
+metadata:
+  tier: typed
 ---
 
 # Extract

@@ -4,6 +4,8 @@ description: "Ghi vào KB của dự án: nạp tài liệu hoặc code mới, t
 argument-hint: "[ingest | add | publish | codemap] <project>/<part> [fact | source path] | (empty = everything pending)"
 disable-model-invocation: true
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash(q kb status *), Bash(q kb changes *), Bash(q kb update *), Bash(q kb verify *), Bash(q kb query *), Bash(q kb read *), Bash(q kb scaffold *), Bash(q kb codemap *)
+metadata:
+  tier: typed
 ---
 
 # q-kb:update

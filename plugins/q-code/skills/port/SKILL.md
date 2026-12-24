@@ -3,6 +3,8 @@ name: port
 description: "Chuyển code sang ngôn ngữ khác theo từng module: kiểm kê, viết test hành vi ở ngôn ngữ gốc trước, so cùng đầu vào hai bên, báo cáo khác biệt. | Port code to another language module by module: inventory, behaviour tests first in the source language, same inputs on both, diff report. | 別言語への移植"
 argument-hint: "[source path] [target language] [optional: module to start with]"
 disable-model-invocation: true
+metadata:
+  tier: typed
 ---
 
 # Port

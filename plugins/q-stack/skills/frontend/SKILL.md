@@ -4,6 +4,12 @@ description: "Code giao diện web: React, Next.js, Vue, Nuxt, Angular, test Pla
 argument-hint: "[the web UI task] [optional: project folder]"
 disable-model-invocation: true
 metadata:
+  tier: signal
+  signals: |
+    name web UI code
+    for .ts .tsx .js .jsx .mjs .vue .html .css .scss
+    root next.config.* nuxt.config.* angular.json
+    json package.json dependencies,devDependencies react next vue nuxt @angular/core @playwright/test !react-native !expo
   status: beta
 ---
 

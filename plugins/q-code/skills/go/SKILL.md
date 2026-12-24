@@ -3,6 +3,11 @@ name: go
 description: "Viết hoặc sửa code Go: lỗi, context, goroutine, API, test, go.mod. Không dùng để đo tốc độ. | Write or change Go code: errors, context, goroutines, API, tests, go.mod. Not for speed measurement. | Goコードの作成・修正"
 argument-hint: "[the Go task] [optional: module folder, path of go]"
 disable-model-invocation: true
+metadata:
+  tier: signal
+  signals: |
+    name Go
+    file .go
 ---
 
 # Go

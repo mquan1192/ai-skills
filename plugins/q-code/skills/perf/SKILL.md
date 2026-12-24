@@ -3,6 +3,8 @@ name: perf
 description: "Dùng khi code chạy chậm hoặc tốn bộ nhớ và cần làm nhanh hơn: đo trước, đổi từng thứ một, báo số trước / sau. | Use when code is slow or memory-heavy and must be faster: measure first, change one thing at a time, report before / after. | 性能計測・高速化"
 argument-hint: "[what is slow] [optional: the command to time, target number]"
 disable-model-invocation: true
+metadata:
+  tier: typed
 ---
 
 # Perf

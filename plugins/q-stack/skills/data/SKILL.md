@@ -4,6 +4,11 @@ description: "Code dữ liệu và ML: pandas, Airflow, dbt, Spark, Iceberg, sci
 argument-hint: "[the data or ML task] [optional: project folder]"
 disable-model-invocation: true
 metadata:
+  tier: signal
+  signals: |
+    name a data pipeline
+    for .sql .py .yml .yaml
+    root dbt_project.yml
   status: beta
 ---
 

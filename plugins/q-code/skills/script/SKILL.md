@@ -3,6 +3,8 @@ name: script
 description: "Dựng script cho một việc lặp lại theo hợp đồng script: tóm tắt trước, --json, mã thoát, lỗi kèm cách sửa. | Build a script for a repeated task under the script contract. | 繰り返し作業のスクリプト化"
 argument-hint: "[the repeated task] [optional: inputs, where the script goes]"
 disable-model-invocation: true
+metadata:
+  tier: typed
 ---
 
 # Script

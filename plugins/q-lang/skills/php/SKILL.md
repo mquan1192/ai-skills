@@ -3,6 +3,11 @@ name: php
 description: "Viết, sửa, soát code PHP 8: Composer, PHPStan, PHPUnit, JSON, chuỗi UTF-8. Không dùng cho quy tắc của Laravel (q-stack:backend). | Write, change or review PHP 8 code: Composer, PHPStan, PHPUnit, JSON, UTF-8 strings. Not for Laravel rules (q-stack:backend). | PHPコードの作成と修正, Composer, 静的解析"
 argument-hint: "[the PHP task] [optional: project folder, path of php]"
 disable-model-invocation: true
+metadata:
+  tier: signal
+  signals: |
+    name PHP
+    file .php
 ---
 
 # PHP

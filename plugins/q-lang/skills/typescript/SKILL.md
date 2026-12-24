@@ -3,6 +3,11 @@ name: typescript
 description: "Viết, sửa, review code TypeScript / JavaScript, tsconfig, lỗi tsc, ESLint, async, nâng TypeScript 6 / 7. Không dùng cho giao diện (q-design:web). | Write, change or review TypeScript / JavaScript: tsconfig, tsc and ESLint errors, async, TypeScript 6 / 7. Not for visual design (q-design:web). | TypeScript, JavaScript, 型エラー, 非同期"
 argument-hint: "[the TypeScript or JavaScript task] [optional: project folder]"
 disable-model-invocation: true
+metadata:
+  tier: signal
+  signals: |
+    name TypeScript/JS
+    file .ts .tsx .js .jsx
 ---
 
 # TypeScript and JavaScript
