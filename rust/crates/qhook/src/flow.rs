@@ -46,8 +46,8 @@ const DENY_FALLBACK: &str =
 re_static!(REPORT, r"\[(DONE|BLOCKED)(\]|\s|·)");
 
 /// Static patterns of this module, for the `force_all` test (R-3).
-pub fn statics() -> [&'static StaticRe; 1] {
-    [&REPORT]
+pub fn statics() -> [&'static StaticRe; 3] {
+    [&REPORT, &SAID, &SKILL_NAME]
 }
 
 // ---------------------------------------------------------------- flow_common.py
@@ -437,8 +437,85 @@ fn turnlog(argv: &[String]) -> Option<()> {
 /// Lines kept in the log of finished sub-agents.
 const KEEP_RUNS: usize = 200;
 
+/// At most this much of a sub-agent's transcript is read, from the end.
+const RUN_TAIL: u64 = 16 * 1024 * 1024;
+const MAX_SKILLS: usize = 20;
+
+re_static!(SAID, r"(?im)^[\s>*_-]*(?:skills opened|skill đã mở|開いたスキル)[*_]*\s*[:：](.*)$");
+re_static!(SKILL_NAME, r"(?<![\w:-])[A-Za-z0-9_-]{1,40}:[A-Za-z0-9_-]{1,40}(?![\w:-])");
+
+/// `plugin:skill` of a path to a `SKILL.md`; a skill outside a plugin has its own name only.
+/// `…/q-code/skills/port/SKILL.md`, in the plugin cache with a version between: `…/q-code/4.1.0/skills/port/SKILL.md`.
+fn skill_of_path(path: &str) -> Option<String> {
+    let path = path.replace('\\', "/");
+    let mut parts = path.strip_suffix("/SKILL.md")?.rsplit('/');
+    let (skill, folder) = (parts.next()?, parts.next()?);
+    if folder != "skills" {
+        return None;
+    }
+    let version = |s: &&str| s.starts_with(|c: char| c.is_ascii_digit());
+    let plugin = parts.find(|s| !version(s)).filter(|s| s.starts_with(|c: char| c.is_ascii_alphabetic()));
+    Some(plugin.map_or_else(|| skill.to_owned(), |p| format!("{p}:{skill}")))
+}
+
+/// The skill that one call of a tool opens: the Skill tool, or its file read whole (Read, `cat`).
+fn skill_of_call(call: &Value) -> Option<String> {
+    let input = |key: &str| jget(call, &["input", key]).as_str().unwrap_or("");
+    match jget(call, &["name"]).as_str()? {
+        "Skill" => Some(input("skill").trim_start_matches('/').to_owned()),
+        "Read" => skill_of_path(input("file_path")),
+        "Bash" | "PowerShell" => {
+            let mut words = input("command").split([' ', '\n', ';', '|', '&']).map(|w| w.trim_matches(['"', '\'']));
+            words.find(|w| ["cat", "Get-Content"].contains(w)).and_then(|_| words.find_map(skill_of_path))
+        }
+        _ => None,
+    }
+}
+
+/// The skills a sub-agent opened, each once: from its transcript and the router's own record (`brought`), or, when the
+/// transcript cannot be read, from the line `Skills opened: …` of its report (`report`: its own word, no proof). A call
+/// that was refused opened nothing: Claude Code refuses the Skill tool for a skill that only the user may type.
+fn skills_opened(data: &Obj, brought: Vec<String>) -> (Vec<String>, &'static str) {
+    let mut found: Vec<String> = Vec::new();
+    let mut add = |name: &str| {
+        let plain = |c: char| c.is_ascii_alphanumeric() || matches!(c, ':' | '-' | '_');
+        if (1..=80).contains(&name.len()) && name.chars().all(plain) && found.len() < MAX_SKILLS && !found.iter().any(|f| f == name)
+        {
+            found.push(name.to_owned());
+        }
+    };
+    let path = data.get("agent_transcript_path").and_then(Value::as_str);
+    let path = path.filter(|p| p.to_lowercase().ends_with(".jsonl") && Path::new(p).is_file());
+    if let Some((buf, _)) = path.and_then(|p| router::read_tail(p, RUN_TAIL)) {
+        // most lines are long tool results: only a line that names a skill or a failed call is parsed
+        let has = |l: &[u8], what: &[u8]| l.windows(what.len()).any(|w| w == what);
+        let named = |l: &&[u8]| has(l, b"\"Skill\"") || has(l, b"SKILL.md") || has(l, b"\"is_error\":true");
+        let (mut calls, mut failed) = (Vec::new(), Vec::new());
+        for line in buf.split(|b| *b == b'\n').filter(named) {
+            let Ok(entry) = pyjson::loads(text::strip(&String::from_utf8_lossy(line))) else { continue };
+            for block in blocks(&entry) {
+                let id = |key: &str| jget(&block, &[key]).as_str().map(str::to_owned);
+                if has_type(&entry, "assistant") && has_type(&block, "tool_use") {
+                    calls.extend(skill_of_call(&block).map(|name| (id("id"), name)));
+                } else if has_type(&block, "tool_result") && is_true(jget(&block, &["is_error"])) {
+                    failed.extend(id("tool_use_id"));
+                }
+            }
+        }
+        calls.retain(|(id, _)| id.as_ref().is_none_or(|id| !failed.contains(id)));
+        calls.iter().map(|(_, name)| name).chain(&brought).for_each(|name| add(name));
+        return (found, "transcript");
+    }
+    let said = data.get("last_assistant_message").and_then(Value::as_str).unwrap_or("");
+    if let (Some(line), Some(name)) = (SAID.get().and_then(|r| r.find_iter(said).pop()), SKILL_NAME.get()) {
+        name.findall(line.group_str(1)).into_iter().for_each(&mut add);
+    }
+    (found, "report")
+}
+
 /// SubagentStop: note that a sub-agent really ran. `q flow ticket done` reads the file as the machine
-/// evidence behind a `subagent:` label. One JSON line per stop, the last `KEEP_RUNS`; no text of the agent is kept.
+/// evidence behind a `subagent:` label. One JSON line per stop, the last `KEEP_RUNS`; of the agent's text only the names
+/// of the skills it opened are kept (`q flow skills --runs`).
 fn agentlog(argv: &[String], data: &Obj) -> Option<()> {
     if data.get("hook_event_name")? != "SubagentStop" {
         return None;
@@ -448,9 +525,11 @@ fn agentlog(argv: &[String], data: &Obj) -> Option<()> {
     let root = project_root(argv, Some(data))?;
     let path = kbcfg::inside(&root, ".workflow/local/agent-runs.jsonl")?;
     let at = Clock::system().now_utc().format("%Y-%m-%dT%H:%M:%S+00:00").to_string();
+    let (skills, from) = skills_opened(data, router::brought(data));
     let line = obj! {
         "schema" => 1, "at" => at, "session_id" => session_id(data), "agent_id" => agent,
         "agent_type" => field("agent_type"), "transcript" => field("agent_transcript_path"),
+        "skills" => skills, "skills_from" => from,
     };
     let folder = path.parent()?;
     std::fs::create_dir_all(folder).ok()?;
@@ -578,6 +657,7 @@ mod tests {
         }
         assert!(qlib::time::parse_at(jget(&run, &["at"]).as_str().unwrap()).is_some());
         assert!(!body.contains("secret"), "no text of the agent");
+        assert_eq!(jget(&run, &["skills"]).as_array().map(Vec::len), Some(0));
         std::fs::write(&file, "{}\n".repeat(KEEP_RUNS + 5)).unwrap();
         assert!(agentlog(&t.argv(), &stop("a2")).is_some());
         let body = std::fs::read_to_string(&file).unwrap();
@@ -588,6 +668,65 @@ mod tests {
         assert!(agentlog(&t.argv(), &input(&[("hook_event_name", "SubagentStop")])).is_none());
         std::fs::remove_file(t.0.join(CONFIG_FILE)).unwrap();
         assert!(agentlog(&t.argv(), &stop("a3")).is_none() && !file.exists());
+    }
+
+    #[test]
+    fn agentlog_names_the_skills_that_were_opened() {
+        let t = Tmp::new("{}");
+        let entry = |kind: &str, block: &str| format!(r#"{{"type":"{kind}","message":{{"content":[{block}]}}}}"#);
+        let use_ = |id: &str, name: &str, input: &str| {
+            entry("assistant", &format!(r#"{{"type":"tool_use","id":"{id}","name":"{name}","input":{input}}}"#))
+        };
+        let refused = |id: &str| entry("user", &format!(r#"{{"type":"tool_result","tool_use_id":"{id}","is_error":true}}"#));
+        let lines = [
+            r#"{"type":"user","message":{"content":"open the \"Skill\" q-lang:go"}}"#.to_owned(),
+            use_("1", "Skill", r#"{"skill":"q-code:rust","args":"private words"}"#),
+            use_("2", "Skill", r#"{"skill":"q-code:rust"}"#),
+            use_("3", "Skill", r#"{"skill":"/deploy"}"#),
+            use_("4", "Skill", r#"{"skill":"not a name"}"#),
+            // only the user may type it: refused, then its file is read
+            use_("5", "Skill", r#"{"skill":"q-flow:require"}"#),
+            refused("5"),
+            use_("6", "Read", r#"{"file_path":"/c/qkit/q-code/4.1.0/skills/port/SKILL.md"}"#),
+            use_("7", "Read", r#"{"file_path":"/c/q-code/skills/script/SKILL.md"}"#),
+            refused("7"),
+            use_("8", "Read", r#"{"file_path":"/c/q-code/skills/port/references/SKILL.md"}"#),
+            use_("9", "Bash", r#"{"command":"cat '/c/q-review/skills/spec-mine/SKILL.md' | head -90"}"#),
+            use_("10", "Bash", r#"{"command":"ls /c/q-lab/skills/eval/SKILL.md"}"#),
+            "{ broken \"Skill\"".to_owned(),
+        ];
+        let log = t.write("agent-a1.jsonl", &lines.join("\n"));
+        let said = "Done.\n\n**Skill đã mở:** `q-code:go`, q-write:edit; private words\n";
+        let mut data = input(&[("agent_transcript_path", &log), ("last_assistant_message", said)]);
+        let brought = || vec!["q-lang:python".to_owned(), "q-code:rust".to_owned()];
+        let (names, from) = skills_opened(&data, brought());
+        assert_eq!(names, ["q-code:rust", "deploy", "q-code:port", "q-review:spec-mine", "q-lang:python"]);
+        assert_eq!(from, "transcript");
+        // no transcript: the agent's own line, names only
+        data.shift_remove("agent_transcript_path");
+        assert_eq!(skills_opened(&data, vec![]), (vec!["q-code:go".to_owned(), "q-write:edit".to_owned()], "report"));
+        for (text, count) in [("Skills opened: none", 0), ("- 開いたスキル:q-code:go", 1), ("I say Skills opened: a:b", 0)] {
+            data.insert("last_assistant_message".into(), Value::from(text));
+            assert_eq!(skills_opened(&data, vec![]).0.len(), count, "{text}");
+        }
+        data.extend(input(&[("hook_event_name", "SubagentStop"), ("agent_id", "a1"), ("agent_transcript_path", &log)]));
+        assert!(agentlog(&t.argv(), &data).is_some());
+        let body = std::fs::read_to_string(t.0.join(".workflow/local/agent-runs.jsonl")).unwrap();
+        assert!(body.contains("q-code:rust") && !body.contains("private"), "{body}");
+    }
+
+    #[test]
+    fn the_skill_of_a_path() {
+        for (path, name) in [
+            (r"cache\qkit\q-code\4.1.0\skills\port\SKILL.md", Some("q-code:port")),
+            ("/w/plugins/q-code/skills/port/SKILL.md", Some("q-code:port")),
+            ("/w/.claude/skills/deploy/SKILL.md", Some("deploy")),
+            ("skills/deploy/SKILL.md", Some("deploy")),
+            ("/w/skills/deploy/README.md", None),
+            ("/w/docs/SKILL.md", None),
+        ] {
+            assert_eq!(skill_of_path(path).as_deref(), name, "{path}");
+        }
     }
 
     #[test]

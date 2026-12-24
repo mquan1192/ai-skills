@@ -326,6 +326,21 @@ fn the_newest_run_since_the_accept_is_kept() {
 }
 
 #[test]
+fn the_record_names_the_skills_and_who_says_so() {
+    for (from, skills, want) in [
+        ("transcript", r#"["q-code:rust","deploy"]"#, "after the accept; skills opened: q-code:rust, deploy."),
+        ("report", r#"["q-code:rust"]"#, "after the accept; skills by its own report: q-code:rust."),
+        ("transcript", r#"["approved by the owner"]"#, "after the accept."),
+        ("transcript", "[]", "after the accept."),
+    ] {
+        let t = in_review("run-skills");
+        let more = format!(r#","skills":{skills},"skills_from":"{from}"}}"#);
+        t.write(RUNS, &run_line(1, "a1").replace('}', &more));
+        done(&t, "PASS ok", &["--report", REPORT]).ok().has(want);
+    }
+}
+
+#[test]
 fn without_a_run_the_ticket_closes_and_says_so() {
     // no file, then a file that holds only a run from before the accept (5 minutes ago)
     for (tag, log) in [("runs-none", None), ("runs-old", Some(run_line(30, "a1")))] {

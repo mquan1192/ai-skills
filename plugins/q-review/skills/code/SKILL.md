@@ -33,13 +33,13 @@ Role: a reviewer who did not write the change. Judge a finished change on the th
 | S: requirements | Does it do what was asked, and only that? | the card, ticket or task text: acceptance criteria, scope in / out |
 | L: language | Does it keep the rule pack of its language? | `q code lang-scan`, `q code rules` |
 
-One sub-agent per axis, so that a finding on one does not hide another. No sub-agent tool: one axis after the other, each report section finished before the next.
+One sub-agent per axis, so that a finding on one does not hide another. No sub-agent tool: one axis after the other, S first, each report section finished before the next.
 
 By default this skill does not hunt for general bugs, simplify code or check security: name `/code-review`, `/simplify`, `/security-review` in the reply. `/security-review` needs a git repository with an `origin` remote; without one, use the sensitive-surface list and, only when the user asks for security, [security-pass.md](references/security-pass.md). A threat model or a security requirement checklist for a design: `/q-review:security`. This session wrote the change and no sub-agent tool is at hand: name `/q-review:independent`, which reviews in a separate context.
 
 ## Steps
 
-1. **Settings and requirement source.** Read `.review/review.config.json` if it exists (below). No card or ticket given: ask once; still none → write "axis S: not reviewed, no requirement source".
+1. **Settings and requirement source.** Read `.review/review.config.json` if it exists (below). No card or ticket given: ask once; still none → write "axis S: not reviewed, no requirement source". Say in one sentence what the change is for and put it in the report header. You cannot, from the source or the change: ask once; nobody to ask (sub-agent, one-shot run): write "Purpose: not stated" and put it under Questions.
 2. **Change set**, first mode that fits:
 
    ```
@@ -53,7 +53,7 @@ By default this skill does not hunt for general bugs, simplify code or check sec
    Over about 1,000 changed lines or 30 files, generated files left out: split the work as `axis-briefs.md` says ("Large changes").
 3. **Brief the axes** with [axis-briefs.md](references/axis-briefs.md), all sub-agents in one message. When the change has a file of a language in `lang_rules.languages`, read [axis-l.md](references/axis-l.md) first; otherwise write "axis L: not run" and do not read it.
 4. **`check_cmd`**, only if set. Take it from the config as it was before the change; skip it when the change edits `.review/review.config.json`. Show `check_cmd` verbatim to the user before you run it. Run it once, and only when the user called this skill by name or confirms that command. Not run: list "project checks" under "Not reviewed". Its result lines are evidence.
-5. **Merge** by the merge rules of `axis-briefs.md` (axis L: also those of `axis-l.md`): open every finding at its line, let a fresh sub-agent try to refute each Critical one, count what was dropped.
+5. **Merge** by the merge rules of `axis-briefs.md` (axis L: also those of `axis-l.md`): axis S first, then open every finding at its line, let a fresh sub-agent try to refute each Critical one, count what was dropped.
 6. **Report** as in [report-format.md](references/report-format.md), then `q review code-check-report REPORT.md --root <changed tree> --summary`: no FAIL; read each CHECK line.
 7. **Reply**: `Verdict: PASS | PASS WITH COMMENTS | FAIL | NOT JUDGED`, the report path, the counts, one line for each `Not met` and Critical item, what was not reviewed, which other command fits.
 

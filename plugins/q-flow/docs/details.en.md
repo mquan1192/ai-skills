@@ -92,20 +92,21 @@ The turn log (`<paths.process_log>/turns/`) holds session ids. The installer add
 
 ## Clean-up, day report, scope check and output scan (2.2.0)
 
-Four commands, run from the project root: `q flow <command>`. The output starts with a summary line and holds at most 40 lines; `--out FILE` writes the full list to a new file. Exit code 2 means a wrong command or a wrong config value.
+Five commands, run from the project root: `q flow <command>`. The output starts with a summary line and holds at most 40 lines; `--out FILE` writes the full list to a new file. Exit code 2 means a wrong command or a wrong config value.
 
 | Command | What it does | Notes |
 |---|---|---|
 | `trash scan [--days N] [--limit N] [--offset N] [--json] [--out FILE]` | Lists clean-up candidates: empty task folders, `_extracted` folders, temporary files; only items whose newest change inside is older than `trash.scan.older_days` (14) days | Read-only, moves nothing; exit 0 even when there are candidates. Prints a table of at most 40 lines and the matching `trash move ... --dry-run` command; move only the items the approver confirmed. Every candidate passes the same refusal rules as `trash move`; links are never followed; `.git`, the trash and the `zones.ignore` folders are not entered. `--out` writes only a file inside the project that is new or a list that scan wrote before |
 | `daily [--date yyyy-MM-dd] [--json] [--out FILE] [--apply]` | A one-day report from the step log, cards and tickets of the project | Never reads a transcript. Dry run by default; `--apply` writes `<daily.folder>/<date>.md` |
 | `scope-check <card> [--since YYYY-MM-DDTHH:MM] [--json] [--out FILE]` | Lists files changed since the card started (the time of `baseline.manifest`) that lie outside the card's zones | Read-only; exit 1 when a file lies outside the zones. Skips the files Q Kit writes itself (the tasks folder, `STATUS.md`, `status.json`, `PROGRESS.md`…), so look at every line it prints. Other sessions may write in parallel, so the list is for checking your own work, not proof of who wrote a file |
+| `skills [FILE...] [--runs] [--json]` | Checks the skill names in a plan or a brief: a name that does not exist gives exit 1. `--runs` counts the skills that sub-agents opened, from `.workflow/local/agent-runs.jsonl` | Read only |
 | `outscan <path>... [--json] [--out FILE]` | Scans output files before `[DONE]` or before sending outside: secrets (the gate rules) and the words of a private list | Prints file, line and code, never the value that matched; exit 1 on a finding. Files over `outscan.max_kb` or of a kind it cannot read are listed as `NOT SCANNED`. Without the `outscan.words_file` file the word scan is skipped and the summary says so |
 
 The private word list of `outscan` is a text file with one word per line; a line starting with `#` is a comment. A word of ASCII characters only matches as a whole word, any other word as a substring; case is ignored.
 
 ## Solo and multi mode, use with other packages
 
-- `solo` (default): only `/q-flow:card`; step label `SOLO`; review by a read-only sub-agent; zones in place.
+- `solo` (default): `/q-flow:card`; step label `SOLO`; review by a read-only sub-agent; zones in place.
 - `multi`: adds `/q-flow:tasks`. Several sessions without roles: any session may create, claim, do, stop or take over a task. Each task is a folder `.workflow/tasks/<ID>/` (`TASK.json`, `CLAIM.json`, `RESULT.json`, `STOP.json`, `DECISIONS.json`), one writer per file. The claim lock works only between sessions that share one `.workflow/`; for cloud sessions and worktrees see `references/protocol.md` section 6. When a built-in Claude Code feature is the better choice: [`tasks` skill README](../skills/tasks/README.en.md), section 2. Switch with `mode: multi` (or `--mode multi`); `--init-data --mode multi` also creates the templates.
 - The card flow (`q-flow:card`) is unchanged in `multi`. The labels `LEAD`, `BUILD`, `REVIEW`, `DOCS`, `OPS`, `SOLO` of a card are step labels, not roles of a session.
 - Version 4.0.0 removed the skills `q-flow:team` and `q-flow:lead` (the multi-session protocol by role) and replaced them with `q-flow:tasks`. The rules added in 2.2.0 now live in the new skill:
@@ -166,4 +167,4 @@ Each important check (release refusals, secret scan) has a red proof: a delibera
 
 ## License and third parties
 
-Apache License 2.0. The plugin carries no third-party code.
+Apache License 2.0. The plugin carries no third-party code. The skill `require` takes ideas (no sentence copied) from `feature-forge` in claude-skills 0.7.1 by Jeffallan (MIT, https://github.com/jeffallan/claude-skills): an interview before writing, two views, EARS sentences, an error table.

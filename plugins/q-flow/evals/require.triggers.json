@@ -1,0 +1,175 @@
+{
+  "plugin": "q-flow",
+  "skill": "require",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "require-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Khách muốn có chức năng xuất đơn hàng ra file, nói chung chung lắm. Hỏi mình những gì cần để chốt yêu cầu trước khi code."
+    },
+    {
+      "id": "require-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Ghi chú cuộc họp ở hop-0312.md, từ đó viết yêu cầu cho phần nhắc thanh toán, kèm tiêu chí nghiệm thu và cách xử lý lỗi."
+    },
+    {
+      "id": "require-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Yêu cầu ghi 'hệ thống phải chạy nhanh và dễ dùng'. Làm rõ thành thứ kiểm thử được giúp mình."
+    },
+    {
+      "id": "require-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Sắp mở card cho phần phân quyền kho mà chưa rõ ai được làm gì. Phỏng vấn mình rồi ghi lại thành tài liệu yêu cầu."
+    },
+    {
+      "id": "require-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Mình có ý tưởng cho khách tự đổi địa chỉ giao hàng. Giúp chốt phạm vi, làm gì và không làm gì, chưa viết code."
+    },
+    {
+      "id": "require-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "card",
+      "query": "Yêu cầu đã rõ trong REQ_kho.md, mở card và bắt đầu làm luôn."
+    },
+    {
+      "id": "require-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "change",
+      "query": "Thêm cột ngày giao vào bảng đơn hàng theo ticket ORD-31."
+    },
+    {
+      "id": "require-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "EARS là gì trong viết yêu cầu phần mềm? Trả lời hai câu."
+    },
+    {
+      "id": "require-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "The client wants 'some kind of order export'. Ask me what you need to pin down the requirements before anyone codes."
+    },
+    {
+      "id": "require-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Turn the meeting notes in notes-0312.md into requirements for payment reminders, with acceptance criteria and error handling."
+    },
+    {
+      "id": "require-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "The request says the page must be fast and easy to use. Help me turn that into something a tester can check."
+    },
+    {
+      "id": "require-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "We are about to open a card for warehouse permissions, but who may do what is unclear. Interview me and write it down."
+    },
+    {
+      "id": "require-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Idea: let customers change the delivery address themselves. Help me settle what is in scope and what is not, no code yet."
+    },
+    {
+      "id": "require-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "card",
+      "query": "The requirements in REQ_stock.md are settled. Open a card and start the work."
+    },
+    {
+      "id": "require-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "change",
+      "query": "Add the delivery date column to the orders table as ticket ORD-31 says."
+    },
+    {
+      "id": "require-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "What does EARS stand for in requirements writing? One sentence."
+    },
+    {
+      "id": "require-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "お客様から「注文をファイルに出したい」とだけ言われました。実装の前に要件を固めたいので、必要なことを質問してください。"
+    },
+    {
+      "id": "require-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "notes-0312.md の議事メモから、支払い催促機能の要件を受け入れ基準とエラー時の動きも含めて書いてください。"
+    },
+    {
+      "id": "require-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "要望に「速くて使いやすいこと」とあります。テストできる要件に直すのを手伝ってください。"
+    },
+    {
+      "id": "require-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "倉庫の権限機能のカードを作る前に、誰が何をできるのかを私にヒアリングして文書にしてください。"
+    },
+    {
+      "id": "require-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "お客様が自分で配送先を変更できるようにする案があります。やること、やらないことの範囲を決めたいです。コードはまだ不要です。"
+    },
+    {
+      "id": "require-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "card",
+      "query": "REQ_stock.md の要件は確定しました。カードを作って作業を始めてください。"
+    },
+    {
+      "id": "require-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "change",
+      "query": "チケット ORD-31 のとおり、注文テーブルに納品日の列を追加してください。"
+    },
+    {
+      "id": "require-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "要件の書き方の EARS とは何の略ですか。一文で教えてください。"
+    }
+  ]
+}

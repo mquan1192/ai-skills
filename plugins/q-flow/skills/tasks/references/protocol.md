@@ -11,7 +11,7 @@ line to `tasks.log` in `paths.process_log`. Exit code 0 done, 1 refused (nothing
 
 | Command | Does | Refused when |
 |---|---|---|
-| `new <ID> --title <t> --write-set <path> [...] --done-when <t> [--part <t>] [--input <path>@<sha256\|version> ...] [--check-level none\|light\|full] [--label <t>] [--card <card>] [--by <worker>]` | Writes `TASK.json` | The ID exists; a required field is missing (the line names it) |
+| `new <ID> --title <t> --write-set <path> [...] --done-when <t> [--part <t>] [--input <path>@<sha256\|version> ...] [--check-level none\|light\|full] [--label <t>] [--card <card>] [--skill <plugin:skill> ...] [--by <worker>]` | Writes `TASK.json` | The ID exists; a required field is missing (the line names it); a `--skill` that does not exist |
 | `list [--open]` | Tasks and their state | - |
 | `claim <ID> --worker <label> --context <tokens\|unknown> [--reason <t>] [--model <id>] [--tier <alias>]` | Writes `CLAIM.json`; prints `TOKEN <32 hex>` at the end of the line | Not `OPEN`; write set overlaps a held task; the worker already holds a task; context above `context.warn_tokens` without `--reason`; a stop order exists |
 | `renew <ID> --token <T>` | Extends the lease; prints a pending stop order | Wrong token (the task was taken over); cancelled |

@@ -8,7 +8,7 @@ Bảng dưới so Q Kit 4.0.0 với ba bộ skill công khai. Chỉ ghi điều 
 
 | Tiêu chí | Q Kit 4.0.0 | obra/superpowers | Fission-AI/OpenSpec | anthropics/skills |
 |---|---|---|---|---|
-| Quy mô | 13 gói, 67 skill; trần 14 gói, 70 skill (`tools/budget.json`) | 15 thư mục skill (`skills/`; SP) | 13 thư mục skill (`skills/`; OS) | 19 thư mục skill và 1 `template/SKILL.md` (`skills/`, `template/`; AN) |
+| Quy mô | 13 gói, 67 skill; trần 14 gói, 72 skill (`tools/budget.json`) | 15 thư mục skill (`skills/`; SP) | 13 thư mục skill (`skills/`; OS) | 19 thư mục skill và 1 `template/SKILL.md` (`skills/`, `template/`; AN) |
 | Giấy phép | Apache 2.0 (`LICENSE`) | MIT (`LICENSE`; SP) | MIT (`LICENSE`; OS) | Apache 2.0 ở 18 trong 19 thư mục skill (`skills/*/LICENSE.txt`; AN); `skills/doc-coauthoring/` không có file giấy phép: chưa rõ |
 | Phải cài thêm | Không phải tự cài gì, trừ Git for Windows trên Windows: `q-core` tải một chương trình ở phiên đầu (`docs/guide/install.md`). Chỉ Windows x64 và Linux x64. ffmpeg, Node.js, công cụ ngôn ngữ chỉ cần cho skill làm việc với chúng | Cài riêng cho từng harness, 16 harness (`README.md`, mục Installation; SP) | CLI `openspec`, Node.js 22.20.0 trở lên (`README.md`; OS) | Tùy skill, ví dụ `docx` gọi `scripts/office/soffice.py` (`skills/docx/SKILL.md`; AN) |
 | Ngôn ngữ | Mô tả skill Việt và Anh kèm từ khóa Nhật; câu nhắc và ca thử VI / EN / JA (`plugins/*/skills/*/SKILL.md`, `plugins/*/evals/`) | Tiếng Anh (`skills/*/SKILL.md`; SP) | Tiếng Anh (`skills/*/SKILL.md`; OS) | Tiếng Anh (`skills/*/SKILL.md`; AN) |

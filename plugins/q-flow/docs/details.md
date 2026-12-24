@@ -92,20 +92,21 @@ Nhật ký lượt (`<paths.process_log>/turns/`) có mã phiên. Bộ cài thê
 
 ## Dọn dẹp, báo cáo ngày, kiểm phạm vi và quét đầu ra (2.2.0)
 
-Bốn lệnh, chạy từ gốc dự án: `q flow <lệnh>`. Kết quả mở đầu bằng một dòng tóm tắt, tối đa 40 dòng; `--out FILE` ghi danh sách đầy đủ vào file mới. Mã thoát 2 nghĩa là dùng sai lệnh hoặc cấu hình sai.
+Năm lệnh, chạy từ gốc dự án: `q flow <lệnh>`. Kết quả mở đầu bằng một dòng tóm tắt, tối đa 40 dòng; `--out FILE` ghi danh sách đầy đủ vào file mới. Mã thoát 2 nghĩa là dùng sai lệnh hoặc cấu hình sai.
 
 | Lệnh | Việc | Ghi chú |
 |---|---|---|
 | `trash scan [--days N] [--limit N] [--offset N] [--json] [--out FILE]` | Liệt kê ứng viên cần dọn: thư mục việc rỗng, thư mục `_extracted`, file tạm; chỉ lấy mục có thay đổi mới nhất bên trong đã quá `trash.scan.older_days` ngày (14) | Chỉ đọc, không chuyển gì; mã thoát 0 cả khi có ứng viên. In bảng tối đa 40 dòng và lệnh `trash move ... --dry-run` tương ứng; chỉ chuyển các mục người duyệt đã xác nhận. Mỗi ứng viên qua cùng quy tắc từ chối của `trash move`, không đi theo liên kết, không vào `.git`, thùng rác và thư mục của `zones.ignore`. `--out` chỉ ghi vào file mới, hoặc file danh sách do chính scan đã ghi, nằm trong dự án |
 | `daily [--date yyyy-MM-dd] [--json] [--out FILE] [--apply]` | Báo cáo một ngày, lấy từ nhật ký bước, card và vé của dự án | Không bao giờ đọc transcript. Mặc định chạy thử; `--apply` ghi `<daily.folder>/<ngày>.md` |
 | `scope-check <card> [--since YYYY-MM-DDTHH:MM] [--json] [--out FILE]` | Liệt kê file đổi từ lúc card bắt đầu (giờ của `baseline.manifest`) mà nằm ngoài vùng của card | Chỉ đọc; mã thoát 1 khi có file ngoài vùng. Bỏ qua file do Q Kit tự ghi (thư mục việc, `STATUS.md`, `status.json`, `PROGRESS.md`…), nên dòng nào in ra cũng cần xem. Phiên khác có thể ghi song song, nên danh sách dùng để kiểm việc của mình, không chứng minh ai đã ghi file |
+| `skills [FILE...] [--runs] [--json]` | Kiểm tên skill trong kế hoạch, lời giao việc: tên không có thật thì thoát 1. `--runs` đếm skill mà sub-agent đã mở, từ `.workflow/local/agent-runs.jsonl` | Chỉ đọc |
 | `outscan <đường dẫn>... [--json] [--out FILE]` | Quét file đầu ra trước `[DONE]` hoặc trước khi gửi ra ngoài: bí mật (cùng quy tắc với gate) và từ trong danh sách riêng | In file, dòng và mã, không bao giờ in giá trị đã khớp; mã thoát 1 khi có phát hiện. File quá `outscan.max_kb` hoặc loại không đọc được ghi là `NOT SCANNED`. Không có file `outscan.words_file` thì bỏ phần quét từ và nói rõ trong tóm tắt |
 
 Danh sách từ riêng của `outscan` là file văn bản, mỗi dòng một từ, dòng bắt đầu bằng `#` là chú thích. Từ chỉ gồm ký tự ASCII khớp theo nguyên từ, từ khác khớp theo chuỗi con; không phân biệt hoa thường.
 
 ## Chế độ solo / multi, dùng cùng gói khác
 
-- `solo` (mặc định): chỉ `/q-flow:card`; nhãn bước `SOLO`; review bằng sub-agent chỉ đọc; vùng làm tại chỗ.
+- `solo` (mặc định): `/q-flow:card`; nhãn bước `SOLO`; review bằng sub-agent chỉ đọc; vùng làm tại chỗ.
 - `multi`: thêm `/q-flow:tasks`. Nhiều phiên không chia vai: phiên nào cũng có thể tạo, nhận, làm, dừng hoặc tiếp quản một việc. Mỗi việc là một thư mục `.workflow/tasks/<ID>/` (`TASK.json`, `CLAIM.json`, `RESULT.json`, `STOP.json`, `DECISIONS.json`), mỗi file một người ghi. Khóa nhận việc chỉ có tác dụng giữa các phiên dùng chung một `.workflow/`; phiên cloud và worktree xem `references/protocol.md` mục 6. Khi nào nên dùng tính năng có sẵn của Claude Code: [README skill `tasks`](../skills/tasks/README.md), mục 2. Đổi bằng `mode: multi` (hoặc `--mode multi`); `--init-data --mode multi` tạo thêm khuôn.
 - Luồng card (`q-flow:card`) không đổi ở `multi`. Nhãn `LEAD`, `BUILD`, `REVIEW`, `DOCS`, `OPS`, `SOLO` của card là nhãn bước, không phải vai của phiên.
 - Bản 4.0.0 gỡ skill `q-flow:team` và `q-flow:lead` (giao thức nhiều phiên theo vai) và thay bằng `q-flow:tasks`. Các quy tắc đã có từ 2.2.0 nay nằm trong skill mới:
@@ -165,4 +166,4 @@ Mỗi bước kiểm quan trọng (từ chối release, quét bí mật) có m�
 
 ## Giấy phép và bên thứ ba
 
-Apache License 2.0. Gói không kèm mã của bên thứ ba.
+Apache License 2.0. Gói không kèm mã của bên thứ ba. Skill `require` lấy ý (không chép câu nào) từ `feature-forge` trong claude-skills 0.7.1 của Jeffallan (MIT, https://github.com/jeffallan/claude-skills): phỏng vấn trước khi viết, hai góc nhìn, câu EARS, bảng lỗi.

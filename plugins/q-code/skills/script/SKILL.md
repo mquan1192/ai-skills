@@ -29,6 +29,14 @@ Every script made here follows these 7 points:
 6. When output is cut, print the exact command that gets the rest.
 7. Never more than 30,000 characters in one run (agents cut command output near that size).
 
+A person or another program will also use it (a tool with a name, options, installed or shared): check these too.
+
+- **Result on stdout, everything else on stderr**: progress, warnings, questions. `tool > file` holds the result only.
+- **Terminal or not.** Colour, progress bars and questions only when that stream is a terminal (`isatty`); `NO_COLOR` turns colour off.
+- **It runs without a person.** Every question has an option that answers it; not a terminal and no option given: exit 2 and name the option, never wait. A step that deletes or overwrites needs `--apply` even then (point 5).
+- **Options are a contract.** Renaming or removing an option, changing a default, an exit code or a `--json` field breaks somebody's job: keep the old name working with a warning on stderr for one release, and say so in the change log. New fields may be added.
+- `--help` shows one real example; `--version` prints the version; Ctrl+C stops without half a file left behind (write to a temporary file in the same folder, then rename).
+
 ## Steps
 
 1. **Pin the task.** Inputs, output, what "pass" means, how often it runs, who reads the result (agent, person, CI). Write 2 or 3 example runs with expected output.

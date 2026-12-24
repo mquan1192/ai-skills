@@ -57,6 +57,9 @@ One folder per task, `.workflow/tasks/<ID>/` (config `tasks.dir`), one writer pe
 Any session may coordinate. Read `references/coordination.md` before the first `task new <ID>`.
 
 - Write sets of open tasks must not overlap.
+- Work handed to a sub-agent or another session names the skill whose process fits it, by its exact name
+  (`Use the skill q-code:rust to ...`, `--skill` of `task new`), and asks for the last line `Skills opened: ...`.
+  `q flow skills <plan>` checks the names.
 - `task status --write` builds `.workflow/STATUS.md`; `task decide <ID>` lists the choices of a done task,
   `task decide <ID> CHOICE-n accept|reject` records the verdict. A rejection becomes a follow-up task.
 - `task stop <ID>` pauses, `task cancel <ID>` is final; the write set stays held until the holder releases it or its

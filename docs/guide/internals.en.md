@@ -35,7 +35,7 @@ Source files in brackets.
 | 🔒 Checked download | The SHA-256 comes from the plugin, not from the download site; a file that differs is never installed, and the old program stays (`plugins/q-core/boot/q-boot.sh`) |
 | 🔒 Private-word scan | Scans folders, zips, Office files, programs and git history; prints `term#n`, never the word itself (`rust/crates/qdev/src/scan_terms.rs`) |
 | 🌐 Rendering without network | The browser runs with DNS mapped to "not found" and an unusable proxy; HTML that loads from the network stops the run, nothing written (`rust/crates/qdesign/src/html_to_pdf.rs`, `deck_pdf.rs`) |
-| 📏 Description budget | Character caps: 600 per skill, 1,800 per plugin, 5,200 for the whole set; at most 14 plugins and 70 skills; typed-only skills do not count in the character caps (`tools/budget.json`) |
+| 📏 Description budget | Character caps: 600 per skill, 1,800 per plugin, 5,200 for the whole set; at most 14 plugins and 72 skills; typed-only skills do not count in the character caps (`tools/budget.json`) |
 | 📦 Install with undo | Dry run by default, backup before writing, `q setup rollback` (`rust/crates/qsetup`) |
 | 🧭 Aliases for old names | `shared/rename-map.json` holds every old name with its new one; doctor uses it to report old names in a project |
 

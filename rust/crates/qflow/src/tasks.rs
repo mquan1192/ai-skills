@@ -711,6 +711,18 @@ fn new(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     if !card.is_empty() && !core::is_card_name(card) {
         return refuse(format!("--card '{card}' is not a card name (NNN-slug)."));
     }
+    let (known, mut skills) = (crate::skills::known(), Vec::new());
+    for name in a.values("skill").iter().map(|n| text::strip(n).trim_start_matches('/')) {
+        if !crate::skills::is_name(name) {
+            return refuse(format!("--skill '{name}' is not a skill name (plugin:skill, or skill for one of the project)."));
+        }
+        if let Err(why) = crate::skills::judge(name, &known) {
+            return refuse(format!("--skill: {why}."));
+        }
+        if !skills.contains(&name) {
+            skills.push(name);
+        }
+    }
     let by = check_by(a)?;
     let mut texts = vec![val(a, "title"), val(a, "part"), val(a, "done-when"), val(a, "label")];
     texts.extend(given.iter().map(String::as_str));
@@ -725,7 +737,7 @@ fn new(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
             "reversible" => !a.flag("irreversible"), "design_open" => a.flag("design-open"),
             "failed_rounds" => rounds,
         },
-        "card" => card, "created_at" => fmt(ctx.now), "created_by" => by,
+        "card" => card, "skills" => skills.clone(), "created_at" => fmt(ctx.now), "created_by" => by,
     };
     {
         let lock = Lock::take(ctx, a)?;
@@ -743,6 +755,9 @@ fn new(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     }
     log(ctx, "new", id, by, "OPEN");
     out(format!("OK: task {id} created (OPEN, {paths} path(s) in the write set, check {level})."));
+    for note in skills.iter().filter_map(|n| crate::skills::judge(n, &known).ok().flatten()) {
+        out(format!("NOTE: {note}."));
+    }
     Ok(0)
 }
 
@@ -840,6 +855,14 @@ fn new_claim(ctx: &Ctx, t: &Task, a: &Args, context: Value, checked: &str) -> Re
     Ok(claim.as_object().cloned().unwrap_or_default())
 }
 
+/// The skills of `new --skill`, for the worker who starts on the task.
+fn show_skills(t: &Task) {
+    let names: Vec<String> = t.meta.get("skills").and_then(Value::as_array).into_iter().flatten().map(|v| s(Some(v))).collect();
+    if !names.is_empty() {
+        out(format!("skills for this task: {}", names.join(", ")));
+    }
+}
+
 fn claim(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     let worker = check_worker(val(a, "worker"), "--worker")?;
     let context = parse_context(ctx, a)?;
@@ -892,6 +915,7 @@ fn claim(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
         field("effort_wanted"),
         field("claim_token")
     ));
+    show_skills(&t);
     Ok(0)
 }
 
@@ -1232,6 +1256,7 @@ fn takeover(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
         get(Some(&claim), "lease_until"),
         get(Some(&claim), "claim_token")
     ));
+    show_skills(&t);
     Ok(pending(&t))
 }
 
@@ -1595,6 +1620,7 @@ const COMMANDS: &[Command] = &[
             Opt::value("check-level"),
             Opt::value("label"),
             Opt::value("card"),
+            Opt::append("skill"),
             BY,
             Opt::flag("spec-complete"),
             Opt::flag("auto-check"),

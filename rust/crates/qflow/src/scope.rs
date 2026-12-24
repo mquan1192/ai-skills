@@ -78,7 +78,7 @@ fn own_files(p: &Project) -> Result<Vec<String>, QErr> {
         if tasks.is_empty() { ".workflow/tasks" } else { tasks },
         ".workflow/STATUS.md",
         ".workflow/status.json",
-        ".workflow/local/agent-runs.jsonl",
+        crate::skills::AGENT_RUNS,
         &format!("{docs}/PROGRESS.md"),
         &format!("{docs}/PARTS.md"),
     ]

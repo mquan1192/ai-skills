@@ -77,6 +77,9 @@ No Python 3 on the machine: such a file FAILs the gate; run those tests through 
 - The reviewer reads only, starts no sub-agent, and returns: one row per acceptance item (Met / Not met / Cannot verify,
   with `file:line`); findings Critical / Important / Minor with `file:line`; `Not judged` with the reason; last line PASS
   or FAIL. It cannot hash files: `manifest <card>` before and after is your step.
+- A brief that names a skill for other work of the card (`Use the skill q-code:rust to ...`) asks for the line `Skills
+  opened: <names, or none>` before the last line; `q flow skills <brief>` checks the names. The reviewer above has no Skill
+  tool: name none.
 - Save the answer unchanged as `receipts/review-NN.md` and pass that path to `--report`. No file: no PASS. The session
   writes this file, so it is a record to open, not machine proof.
 - Resolve every `Cannot verify` yourself before closing. A review with no `file:line` at all is not a review: run it again.
@@ -85,6 +88,7 @@ No Python 3 on the machine: such a file FAILs the gate; run those tests through 
 `--report` is required for `PASS` and `FIX-VERIFIED`; the ticket keeps its hash. It refuses a file inside the zones and a
 report already used for another ticket; a relative path is looked up in the card folder first. With a `subagent:` agent the
 ticket also names the run that the sub-agent log of Q Kit shows; no such line: the command says there is no machine proof.
+The same line names the skills it opened; `q flow skills --runs` counts them over the last runs.
 
 A waiver needs the approver's typed line `-> waives review`; the gate is still required, and no changed path may be shared
 or protected. In `task-folder` mode no real target of the card may exist yet. A recorded review is never waived.
