@@ -441,6 +441,31 @@ fn cargo_build_folder_is_left_out_only_when_it_is_one() {
     assert_eq!(scan(&[&t.at("work/rust/target"), "--terms", &terms]).0, 1);
 }
 
+/// A checkout that runs Q Kit itself has a downloaded program in `plugins/q-core/bin/`.
+#[test]
+fn the_built_bin_of_a_plugin_is_left_out() {
+    let t = Tmp::new();
+    let (r, terms) = (repo(&t), t.terms());
+    let run = || scan(&[&r, "--terms", &terms]);
+    commit(&t, &r, ".gitignore", "plugins/q-core/bin/\n", &[]);
+    t.put("work/plugins/q-core/bin/linux-x64/q", "orderzeta\n");
+    t.put("work/plugins/q-core/.claude-plugin/plugin.json", "{}");
+    assert_eq!(run().0, 1, "no boot/: not a folder that the start program builds");
+    t.put("work/plugins/q-core/boot/SHA256SUMS", "");
+    let (code, out) = run();
+    assert!(code == 0 && out.contains(", 1 skipped build folder(s);"), "{out}");
+    // the same folder where git does not ignore it
+    t.put("work/plugins/q-lab/bin/q", "orderzeta\n");
+    t.put("work/plugins/q-lab/.claude-plugin/plugin.json", "{}");
+    t.put("work/plugins/q-lab/boot/SHA256SUMS", "");
+    assert_eq!(run().0, 1, "git does not ignore it");
+    std::fs::remove_file(t.at("work/plugins/q-lab/bin/q")).unwrap();
+    assert_eq!(run().0, 0);
+    git(&r, &["add", "-f", "plugins/q-core/bin/linux-x64/q"]);
+    assert_eq!(run().0, 1, "a tracked file");
+    assert_eq!(scan(&["--git-staged", &r, "--terms", &terms]).0, 1);
+}
+
 #[test]
 fn the_git_file_of_a_worktree_is_left_out() {
     let t = Tmp::new();

@@ -485,7 +485,8 @@ struct Plan {
     new_dir: Option<PathBuf>,
     market_value: String,
     config: Option<Map<String, Value>>,
-    gitignore_add: bool,
+    /// Lines that `.gitignore` lacks.
+    gitignore_add: Vec<String>,
     // source
     /// `bin/` of q-core, as a folder install copies it.
     bin: Vec<(core::Src, String)>,
@@ -1169,16 +1170,26 @@ fn plan_refresh(plan: &mut Plan) -> Out<()> {
     Ok(())
 }
 
+/// The backups never belong in git. The copy of the packages does not either on a local machine: about 20 MB with the
+/// program, and `settings.json` names it by an absolute path. `--env cloud` is the way that is made to be committed.
 fn plan_gitignore(plan: &mut Plan) {
     if !plan.target.join(".git").is_dir() {
         return;
     }
     let text = std::fs::read(plan.target.join(".gitignore")).unwrap_or_default();
-    let listed = String::from_utf8_lossy(&text).lines().any(|l| l.trim().trim_matches('/') == BACKUP_REL);
-    if !listed {
-        plan.gitignore_add = true;
+    let text = String::from_utf8_lossy(&text).into_owned();
+    let listed = |rel: &str| text.lines().any(|l| l.trim().trim_matches('/') == rel);
+    let cloud = plan.args.env == "cloud";
+    if cloud && listed(MARKET_REL) {
+        plan.warn(format!(".gitignore co dong {MARKET_REL}/: bo dong do, neu khong phien cloud khong co chuong trinh q"));
+    }
+    let copy = (!cloud && plan.new_dir.is_some()).then_some(MARKET_REL);
+    for rel in [Some(BACKUP_REL), copy].into_iter().flatten().filter(|r| !listed(r)) {
+        plan.gitignore_add.push(format!("{rel}/"));
+        plan.change(format!("them dong {rel}/ vao .gitignore"));
+    }
+    if !plan.gitignore_add.is_empty() {
         plan.touched.push(".gitignore".to_owned());
-        plan.change(format!("them dong {BACKUP_REL}/ vao .gitignore"));
     }
 }
 
@@ -1523,13 +1534,13 @@ fn apply_plan(plan: &mut Plan, backup: &Path, state: &mut State) -> Out<()> {
         state.step("config")?;
     }
     // 6. .gitignore
-    if plan.gitignore_add {
+    if !plan.gitignore_add.is_empty() {
         let gi = t.join(".gitignore");
         let mut bytes = std::fs::read(&gi).unwrap_or_default();
         if !bytes.is_empty() && !bytes.ends_with(b"\n") {
             bytes.push(b'\n');
         }
-        bytes.extend_from_slice(format!("{BACKUP_REL}/\n").as_bytes());
+        bytes.extend_from_slice((plan.gitignore_add.join("\n") + "\n").as_bytes());
         std::fs::write(&gi, bytes)?;
         state.step("gitignore")?;
     }
@@ -1806,8 +1817,26 @@ fn log_file(given: Option<&str>) -> Out<PathBuf> {
     }
 }
 
+/// Logs name folders of the user, and a dry run writes its log to the shared temp folder: a new one is for the user
+/// alone. A file that is there already keeps its mode.
 fn write_log(path: &Path, lines: &[String]) -> Out<()> {
-    write_text(path, &(lines.join("\n") + "\n"))
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    let mut open = std::fs::File::options();
+    open.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut open, 0o600);
+    Ok(std::io::Write::write_all(&mut open.open(path)?, (lines.join("\n") + "\n").as_bytes())?)
+}
+
+/// The folder of one backup. It holds copies of the user's settings, so on Unix only the user can enter it.
+fn new_backup(target: &Path, stamp: &str) -> Out<PathBuf> {
+    let backup = target.join(BACKUP_REL).join(stamp);
+    std::fs::create_dir_all(&backup)?;
+    #[cfg(unix)]
+    std::fs::set_permissions(&backup, std::os::unix::fs::PermissionsExt::from_mode(0o700))?;
+    Ok(backup)
 }
 
 fn with_changes(plan: &Plan) -> Vec<String> {
@@ -1823,6 +1852,12 @@ fn plan_notes(plan: &Plan) -> Vec<String> {
     let strings = plug::strings_here(&plan.target);
     let folder = (plan.way == "folder").then_some(plan.target.as_path());
     let mut out: Vec<String> = plug::missing_note(&plan.bin, folder, &strings).into_iter().collect();
+    if Path::new(&plan.market_value).is_absolute() && plan.target.join(".git").is_dir() {
+        out.push(format!(
+            "{SETTINGS} se ghi duong dan cua rieng may nay ({}): dung commit file do; cai de commit thi dung --env cloud",
+            plan.market_value
+        ));
+    }
     if Machine::current().cloud() {
         out.push(strings.t("setup.cloud_note", &[]));
         if market_path(Some(&plan.settings_new), MARKET).is_some() {
@@ -1889,8 +1924,7 @@ fn cmd_plan_apply(args: Given, target: &Path, source: Option<&str>) -> Out<i32> 
     }
     let bin_before = bin_state(&plan)?;
     let stamp = new_stamp(target)?;
-    let backup = target.join(BACKUP_REL).join(&stamp);
-    std::fs::create_dir_all(&backup)?;
+    let backup = new_backup(target, &stamp)?;
     let none = || Value::Array(Vec::new());
     let data = obj! {
         "tool" => TOOL, "version" => plan.version.clone(), "kind" => plan.kind.clone(), "way" => plan.way.clone(),
@@ -1929,6 +1963,9 @@ fn cmd_plan_apply(args: Given, target: &Path, source: Option<&str>) -> Out<i32> 
     write_log(&log_path, &[with_changes(&plan), run_bit.iter().cloned().collect()].concat())?;
     warn(&plan);
     run_bit.iter().for_each(|l| out::line(l));
+    if rel_join(&backup, &format!("before/{SETTINGS}")).is_file() {
+        out::line(&format!("{BACKUP_REL}/{stamp}/ giu ban goc cua {SETTINGS}, co the co khoa hoac token: dung chia se"));
+    }
     let router = state.data.get("router").map_or("-", |r| if r.is_null() { "-" } else { "q" });
     let log = show(&log_path);
     out::line(&format!("{TOOL}: APPLY OK - {summary} - router {router} - sao luu {stamp} - log {log}"));
@@ -1994,7 +2031,7 @@ fn cmd_config(args: Given, target: &Path, source: Option<&str>) -> Out<i32> {
         return Ok(0);
     }
     let stamp = new_stamp(target)?;
-    let backup = target.join(BACKUP_REL).join(&stamp);
+    let backup = new_backup(target, &stamp)?;
     copy_any(&rel_join(target, CONFIG), &rel_join(&backup, &format!("before/{CONFIG}")))?;
     write_text(&backup.join("manifest-before.txt"), &before_text)?;
     let src = show(&plan.source);

@@ -30,6 +30,8 @@ const COPY: &str = "q-write";
 const COPY_SKILLS: [(&str, &str); 2] = [("edit", "writing-style-check"), ("digest", "digest")];
 const OWN: [&str; 3] = ["--apply", "--uninstall", "--list"];
 const SUMS: &str = "SHA256SUMS.txt";
+/// The most that one plugin zip may hold unpacked. The largest plugin has a few MB.
+const MAX_UNPACKED: u64 = 200_000_000;
 
 re_static!(NAME_LINE, r"\A(---\r?\nname:[ \t]*)([a-z0-9-]+)([ \t]*\r?\n)");
 
@@ -158,6 +160,9 @@ fn check_zip(bundle: &Path, name: &str, zip: &str, want: &str) -> Option<String>
     }
     match a.infos() {
         Ok(l) if l.iter().any(zipx::Info::is_symlink) => Some(format!("{name}: symbolic link in {zip}")),
+        Ok(l) if l.iter().fold(0, |n: u64, i| n.saturating_add(i.size)) > MAX_UNPACKED => {
+            Some(format!("{name}: {zip} holds more than {} MB unpacked", MAX_UNPACKED / 1_000_000))
+        }
         Ok(_) => None,
         Err(_) => unreadable(),
     }
@@ -173,8 +178,11 @@ fn unpack(bundle: &Path, zip: &str) -> Result<PathBuf, QErr> {
     let tmp = bundle.join("plugins").join(format!("{stem}.tmp"));
     let _ = std::fs::remove_dir_all(&tmp);
     let mut archive = zipx::Archive::open(&bundle.join(zip))?;
+    // the sizes that `check_zip` added up are what the zip says about itself; this counts what comes out
+    let mut left = MAX_UNPACKED;
     for name in archive.names().iter().filter(|n| !n.ends_with('/')) {
-        let data = archive.read(name)?;
+        let data = archive.read_max(name, left).inspect_err(|_| drop(std::fs::remove_dir_all(&tmp)))?;
+        left = left.saturating_sub(data.len() as u64);
         let to = name.split('/').fold(tmp.clone(), |p, part| p.join(part));
         if let Some(d) = to.parent() {
             std::fs::create_dir_all(d)?;

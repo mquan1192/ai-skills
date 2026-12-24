@@ -392,6 +392,17 @@ fn a_key_in_the_config_is_refused_unseen() {
     }
 }
 
+#[test]
+fn only_a_variable_of_this_api_is_read() {
+    let t = tree("ma-name", true);
+    for name in ["GITHUB_TOKEN", "AWS_SECRET_ACCESS_KEY", "MY_ANTHROPIC_KEY", "anthropic_api_key"] {
+        t.set_cfg(|c| c["api"]["key_env"] = name.into());
+        offline(&t, "plan S-1", "").refused("starts with ANTHROPIC_ or CLAUDE_").has(name);
+    }
+    t.set_cfg(|c| c["api"]["key_env"] = "ANTHROPIC_TEAM_KEY".into());
+    offline(&t, "run S-1 --approved-usd 1", "").refused("variable ANTHROPIC_TEAM_KEY is not set");
+}
+
 // ---------------------------------------------------------------- run through the fake transport
 
 #[test]

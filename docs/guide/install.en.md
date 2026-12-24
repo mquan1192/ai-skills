@@ -75,6 +75,7 @@ The environment must be able to reach the two hosts below. The network access le
 - The program file is taken from the GitHub Release of exactly this version. Its SHA-256 must equal the value inside the plugin; otherwise nothing is installed.
 - No other hook uses the network, and nothing about your project is sent.
 - `QKIT_BOOT=off` in the environment stops the automatic download.
+- Once a day at session start, and each time you run `q-boot` by hand, the installed program is compared with the SHA-256 in the plugin again. A damaged file is removed and downloaded again. `QKIT_BOOT=off` stops this too: set it when you use a `q` that you built yourself.
 
 ## Offline or behind a proxy
 
@@ -106,7 +107,14 @@ Each message starts with `[qkit]`. A failed download never stops Claude Code. Th
 | `… does not have the SHA-256 that this version expects …` | Nothing was installed. Try again later; if it stays, report it |
 | `Q Kit 4.0 runs on Windows x64 and Linux x64 only …` | Stay on 3.1.0 on this machine |
 | `cannot write to …` | Give yourself write access to the plugin folder |
+| `this machine refuses to run …` | The plugin folder is on a `noexec` mount or a security rule blocks it: allow programs there, then run the command in the message |
 | `the Q Kit program is not installed yet; run: …` | Run the command that the message shows |
+
+Cases without a clear message, on Windows:
+
+- **Q Kit stays silent on a machine without Git Bash.** Claude Code then runs hooks with Windows PowerShell; a company Group Policy can forbid scripts, and it overrides `-ExecutionPolicy Bypass`. Look with `Get-ExecutionPolicy -List`: when `MachinePolicy` or `UserPolicy` is `Restricted` or `AllSigned`, install Git for Windows or ask your administrator.
+- **Every session downloads the program again.** An antivirus may have put `q.exe` into quarantine, because the file has no digital signature. Read the log of the antivirus, compare the SHA-256 of the file with `boot/SHA256SUMS`, then ask for an exception for the plugin folder. To avoid the download, put the file into an internal folder and point `QKIT_BIN_SOURCE` at it.
+- **In the first session without Git Bash the command `q` is not on `PATH` yet.** Open a new session.
 
 ## Install into one project
 
@@ -125,7 +133,9 @@ plugins/q-core/bin/q setup apply --target <project> --expect <digest from plan>
 | `q setup rollback --target <project>` | Shows what going back would do; add `--apply` to do it |
 | `q setup backups --target <project>` | Lists the backups |
 
-For cloud sessions the Q Kit folder must be inside the project: add `--env cloud` to `plan` and `apply`, then commit the files. This copies the skills of `q-kb`, `q-flow` and `q-design` into `.claude/skills/`, and the program into `.claude/qkit/bin/`. When you do this on Windows, first run `plugins\q-core\bin\q setup fetch --target linux-x64`, so that the Linux program is copied too. All options and exit codes: `tools/install/README.md`.
+For cloud sessions the Q Kit folder must be inside the project: add `--env cloud` to `plan` and `apply`, then commit the files. This copies the skills of `q-kb`, `q-flow` and `q-design` into `.claude/skills/`, and the program into `.claude/qkit/bin/`. When you do this on Windows, first run `plugins\q-core\bin\q setup fetch --target linux-x64`, so that the Linux program is copied too. From then on the hooks of the project run a program file that lies in git: whoever reviews a pull request must check every change in `.claude/qkit/bin/`, by comparing the SHA-256 of the file with `plugins/q-core/boot/SHA256SUMS` of that version in the Q Kit repository. All options and exit codes: `tools/install/README.md`.
+
+An install for your own machine (without `--env cloud`) writes an absolute path of this machine into `.claude/settings.json`: do not commit that change. In a project with `.git` the installer adds `.qkit-backup/` and `.claude/qkit/` to `.gitignore`. The backup folder keeps the original `settings.json`, which may hold keys or tokens: do not share it.
 
 Upgrading from an older version: [`UPGRADING.en.md`](../../UPGRADING.en.md), section "To 4.0.0".
 

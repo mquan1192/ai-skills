@@ -95,7 +95,7 @@ Thêm ở mọi đường:
 - **Cấu hình `q-flow`**: có `.workflow/workflow.config.json` thì bộ cài chuyển file đó lên lược đồ 3. Khóa bị bỏ ghi trong log kèm giá trị rút gọn; giá trị cũ nằm nguyên trong sao lưu.
 - **Dự án con** dùng chung thư mục gói của dự án cha (marketplace trỏ vào `.claude/…` của thư mục cha) được nhận; `plan` in đường dẫn cha. Dự án cha đã lên bản mới thì dự án con dùng chung thư mục đó; chưa thì dự án con có bản chép riêng.
 - **Làm mới bản chép thư mục khi cài kiểu plugin**: dự án có bản ghi cài của `q-kb` (`.qkb/`) hoặc `q-flow` (`.workflow/`) thì bộ cài chạy lại phần của gói đó, giữ tùy chọn đã ghi. Script cũ đã chép (`.qkb/engine/`, `.workflow/scripts/`) được gỡ vào sao lưu, bảng model `.workflow/models.json` lên bản mới, không cần bước tay. Gói có skill hoặc hook bị `--way plugin` gỡ thì không chạy lại; `plan` báo `CANH BAO` kèm lệnh chạy tay.
-- **`.gitignore`**: dự án có `.git` thì bộ cài thêm dòng `.qkit-backup/`.
+- **`.gitignore`**: dự án có `.git` thì bộ cài thêm dòng `.qkit-backup/`; bản cài cho máy của mình (không có `--env cloud`) chép gói vào dự án nên thêm cả `.claude/qkit/`. `settings.json` khi đó ghi đường dẫn tuyệt đối của máy: `plan` nhắc đừng commit file này. Dùng `--env cloud` mà `.gitignore` đang có `.claude/qkit/` thì `plan` báo `CANH BAO`: bỏ dòng đó.
 - File trạng thái đổi tên khi nâng từ 2.x hoặc 3.0.1: `.claude/ai-skills.auto.json` → `.claude/qkit.auto.json`, `.ai-skills.json` → `.qkit.json`. Có cả hai tên: giữ file mới, báo `CANH BAO`.
 
 ## 4. Hai cách cài trùng nhau và cloud project
