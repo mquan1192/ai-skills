@@ -328,6 +328,36 @@ fn fresh_apply_then_rollback_is_byte_for_byte() {
     assert_eq!(setup("rollback", &repo, &p, &["--apply"]).0, 1, "nothing left to undo");
 }
 
+/// What names this machine or holds its programs stays out of git, and the user is told.
+#[test]
+fn a_local_install_keeps_its_copy_out_of_git() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    std::fs::create_dir_all(p.join(".git")).unwrap();
+    put(&p, ".gitignore", "x");
+    let start = tree(&p);
+    let log = t.0.join("plan.log");
+    let text = ok(setup("plan", &repo, &p, &["--log", &log.to_string_lossy()]));
+    assert!(text.contains("dung commit file do") && text.lines().last().unwrap().contains("PLAN OK"), "{text}");
+    let text = ok(setup("apply", &repo, &p, &[]));
+    assert!(text.contains("dung chia se") && text.lines().last().unwrap().contains("APPLY OK"), "{text}");
+    assert_eq!(get(&p, ".gitignore"), "x\n.qkit-backup/\n.claude/qkit/\n");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        let mode = |f: &Path| f.metadata().unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(&log), 0o600);
+        let backup = std::fs::read_dir(p.join(".qkit-backup")).unwrap().next().unwrap().unwrap().path();
+        assert_eq!((mode(&backup), mode(&backup.join("setup.log"))), (0o700, 0o600));
+    }
+    ok(setup("rollback", &repo, &p, &["--apply"]));
+    assert_eq!(tree(&p), start);
+    // lines that are there already are not added again, in any spelling
+    put(&p, ".gitignore", "/.claude/qkit\n.qkit-backup\n");
+    ok(setup("apply", &repo, &p, &[]));
+    assert_eq!(get(&p, ".gitignore"), "/.claude/qkit\n.qkit-backup\n");
+}
+
 #[test]
 fn upgrade_from_3x_keeps_switches_and_the_old_version() {
     for ver in ["3.0.1", "3.1.0"] {
@@ -696,7 +726,14 @@ fn migrate_drops_redirects_and_undoes_it() {
 enum Evil {
     Name,
     Link,
+    /// One member says that it unpacks to more than the limit.
+    Big,
+    /// One member unpacks to more than it says.
+    Lies,
 }
+
+/// Size of the member of `Evil::Big` and `Evil::Lies`: bytes that stand nowhere else in the zip.
+const ZEROS: u32 = 1_234_567;
 
 fn zip_plugin(repo: &Path, bundle: &Path, name: &str, evil: Option<Evil>) -> String {
     let (root, stem) = (repo.join("plugins").join(name), format!("{name}-v{V}"));
@@ -710,9 +747,17 @@ fn zip_plugin(repo: &Path, bundle: &Path, name: &str, evil: Option<Evil>) -> Str
         Some(Evil::Link) => {
             l.push(zipx::Member { mode: Some(0o120_777), ..member(format!("{stem}/link"), b"../../evil".to_vec()) });
         }
+        Some(Evil::Big | Evil::Lies) => l.push(member(format!("{stem}/zeros"), vec![0; ZEROS as usize])),
         None => {}
     }
     let mut data = zipx::to_bytes(&l).unwrap();
+    if let Some(Evil::Big | Evil::Lies) = evil {
+        // the size in the local header and in the central directory
+        let (size, says) = (ZEROS.to_le_bytes(), if evil == Some(Evil::Big) { 200_000_001u32 } else { 9 });
+        let at: Vec<usize> = (0..data.len() - 4).filter(|&i| data[i..].starts_with(&size)).collect();
+        assert!(at.len() >= 2, "{at:?}");
+        at.iter().for_each(|&i| data[i..i + 4].copy_from_slice(&says.to_le_bytes()));
+    }
     if evil == Some(Evil::Link) {
         // as a zip tool on Windows writes it: "made by" DOS, not Unix
         let heads: Vec<usize> = (0..data.len()).filter(|&i| data[i..].starts_with(b"PK\x01\x02")).collect();
@@ -782,6 +827,19 @@ fn portable_bundle_stops_on_a_symlink() {
     assert!(code == 2 && text.contains("symbolic link in q-kb"), "{text}");
     assert_eq!(tree(&p), start);
     assert!(!b.join("plugins").exists());
+}
+
+#[test]
+fn portable_bundle_stops_on_a_zip_bomb() {
+    for (evil, words) in [(Evil::Big, "more than 200 MB"), (Evil::Lies, "larger than")] {
+        let t = Tmp::new();
+        let (repo, p) = (kit(&t, b"fake"), project(&t));
+        let b = bundle(&t, &repo, Some(("q-kb", evil)));
+        let (bs, ps) = (b.to_string_lossy(), p.to_string_lossy());
+        let (code, text) = q(&["setup", "all", "--bundle", &bs, "--target", &ps]);
+        assert!(code != 0 && text.contains(words), "{code} {text}");
+        assert!(!b.join(format!("plugins/q-kb-v{V}")).exists() && !b.join(format!("plugins/q-kb-v{V}.tmp")).exists());
+    }
 }
 
 // ---------------------------------------------------------------- one binary per machine

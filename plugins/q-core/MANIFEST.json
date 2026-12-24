@@ -40,12 +40,12 @@
       "bytes": 786
     },
     "boot/q-boot.ps1": {
-      "sha256": "0daf927adb05d5e6e8c49d0a4d511a77b498ba804aaa7a6a3a3d69b379730608",
-      "bytes": 14144
+      "sha256": "9d8f2ba1fb08e94f990dd9ca6094c07ae4762476c00972cfbb091f75caaf8a71",
+      "bytes": 17708
     },
     "boot/q-boot.sh": {
-      "sha256": "2f508ac9e8425ed500521a631bf9d4367e53f7604a17b29d9e60c948206676eb",
-      "bytes": 13601
+      "sha256": "e2f0b5c1a7300e4b8d957fd06d7fc6ec0ce6407c35514b65032088c06f0e5a50",
+      "bytes": 16116
     },
     "evals/doctor.triggers.json": {
       "sha256": "a46dffe6b696286dd82ca3c0be1345a1c0af22cf3f6992f7679737d4ac9c5e8b",
