@@ -221,6 +221,8 @@ pub fn is_word(c: char) -> bool {
 pub enum Edge {
     /// `(?<![\w-])…(?![\w-])` (auto.py)
     Router,
+    /// Like `Router`, but a kana beside a Latin word blocks too: for words as short as `auto` and `kb`
+    Apart,
     /// `(?<!\w)…(?:s|es)?(?!\w)` (style_remind.py; the plural only after an ASCII keyword)
     Style,
 }
@@ -229,8 +231,8 @@ impl Edge {
     /// May `c` not stand next to `own`, the outer character of the keyword? In Japanese no space stands between a kana
     /// and a Latin word: `HTMLで` holds the word `html`.
     fn blocks(self, c: char, own: Option<char>) -> bool {
-        let router = self == Edge::Router;
-        is_word(c) && !(router && own.is_some_and(|o| o.is_ascii()) && is_cjk(c.encode_utf8(&mut [0; 4]))) || router && c == '-'
+        let japanese = || own.is_some_and(|o| o.is_ascii()) && is_cjk(c.encode_utf8(&mut [0; 4]));
+        is_word(c) && !(self == Edge::Router && japanese()) || self != Edge::Style && c == '-'
     }
 }
 
@@ -590,7 +592,7 @@ fn match_kb_first(prompt: &str, project: &Path) -> bool {
     let own = kb_words(project, &cfg);
     let mut words = keywords(&["kb-first"]);
     words.extend(own.iter().map(String::as_str));
-    if has_word(part, &words) {
+    if has_word_at(part, &words, Edge::Apart) {
         return true;
     }
     let mut patterns = strs(cfg.get("issue_id_patterns").unwrap_or(&NULL));
@@ -622,11 +624,11 @@ fn sure_pattern(p: &str) -> Option<Re> {
     Re::new(&parts.iter().fold(p.to_owned(), fill), 0).ok()
 }
 
-/// Does the text ask outright for the thing itself ("write a mail about …")? One of the patterns of `sure` says so: the
+/// Does the text ask outright for the thing itself ("write a mail about …")? One of the patterns of the list `sure` says so: the
 /// verb opens a clause and the thing is its object. Then words about code further on change nothing. The patterns are
 /// compiled only when a word of the list `any` is there.
-fn asks_outright(low: &str, rule: &Value, any: &str) -> bool {
-    let sure = strs(jget(rule, &["sure"]));
+fn asks_outright(low: &str, rule: &Value, any: &str, sure: &str) -> bool {
+    let sure = strs(jget(rule, &[sure]));
     !sure.is_empty()
         && strs(jget(rule, &[any])).iter().any(|w| has_keyword(low, w, Edge::Router))
         && sure.iter().any(|p| sure_pattern(p).is_some_and(|r| r.is_match(low)))
@@ -635,7 +637,7 @@ fn asks_outright(low: &str, rule: &Value, any: &str) -> bool {
 /// Is this a request to write a design document (the start of the design chain)?
 pub fn asks_for_design(prompt: &str) -> bool {
     let (low, rule) = (asked(prompt, &[]), jget(rules(), &["keywords", "design-chain"]));
-    asks_outright(&low, rule, "any") || rule_fits(&low, rule, &[])
+    asks_outright(&low, rule, "any", "sure") || rule_fits(&low, rule, &[])
 }
 
 /// Skill text for item 3, or ''. What is asked outright comes first; else words about code mean that none is named, and
@@ -644,7 +646,7 @@ fn match_writing(prompt: &str, style: &Style, present: &BTreeSet<String>) -> Str
     let table = jget(rules(), &["keywords", "writing-prompt"]);
     let low = asked(prompt, &strs(jget(table, &["drop"])));
     let all = jget(table, &["rules"]).as_array().map_or(&[][..], Vec::as_slice);
-    let outright: Vec<&Value> = all.iter().filter(|r| asks_outright(&low, r, "any")).take(1).collect();
+    let outright: Vec<&Value> = all.iter().filter(|r| asks_outright(&low, r, "any", "sure")).take(1).collect();
     let code = outright.is_empty() && about_code(prompt);
     let rest = all.iter().filter(|_| outright.is_empty() && !code);
     for rule in outright.iter().copied().chain(rest) {
@@ -675,8 +677,9 @@ fn match_figure(prompt: &str) -> String {
     let found = [("chart", "/q-design:chart"), ("diagram", "/q-design:diagram")];
     // the word alone is no request: "the chart is slow"
     let code = about_code(prompt);
-    let outright = |k: &str| k == "diagram" && asks_outright(&asked(&text, &[]), jget(rules(), &["keywords", "figure"]), k);
-    let hit = |k: &str| !code && hit(k) && hit("with") && !(k == "chart" && hit("chart-not")) || outright(k);
+    let low = asked(&text, &[]);
+    let outright = |k: &str| asks_outright(&low, jget(rules(), &["keywords", "figure"]), k, &format!("{k}-sure"));
+    let hit = |k: &str| (!code && hit(k) && hit("with") || outright(k)) && !(k == "chart" && hit("chart-not"));
     found.iter().filter(|(k, _)| hit(k)).map(|(_, s)| *s).collect::<Vec<_>>().join(" / ")
 }
 
@@ -699,8 +702,8 @@ const MAX_CHAT: usize = 100;
 
 /// Does the prompt ask to see or change the auto switches?
 fn chat_command(prompt: &str) -> bool {
-    let hit = |k: &str| has_word(prompt, &keywords(&["chat-command", k]));
-    text::len(text::strip(prompt)) <= MAX_CHAT && hit("subject") && (hit("switch") || hit("view"))
+    let hit = |k: &str| has_word_at(prompt, &keywords(&["chat-command", k]), Edge::Apart);
+    text::len(text::strip(prompt)) <= MAX_CHAT && hit("subject") && (hit("switch") || hit("view")) && !about_code(prompt)
 }
 
 pub fn tool_path(data: &Obj) -> &str {
