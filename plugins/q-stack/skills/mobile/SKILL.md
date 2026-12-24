@@ -5,6 +5,8 @@ argument-hint: "[the mobile task] [optional: project folder]"
 disable-model-invocation: true
 metadata:
   tier: signal
+  baseline: "android 14, ios 18"
+  upstream-docs: "https://github.com/flutter/flutter/blob/master/CHANGELOG.md https://github.com/facebook/react-native/blob/main/CHANGELOG.md"
   signals: |
     name a mobile app
     for .dart

@@ -5,6 +5,8 @@ argument-hint: "[the Kotlin task] [optional: project folder]"
 disable-model-invocation: true
 metadata:
   tier: signal
+  baseline: "kotlin 2.4"
+  upstream-docs: "https://github.com/JetBrains/kotlin/blob/master/ChangeLog.md"
   rules: "KT-CORE-02 KT-CORE-04 KT-CORE-05 KT-CORE-07 KT-CORE-08 KT-CORE-09 KT-CORE-10 KT-CORE-11 KT-CORE-12 KT-CORE-14 KT-CORO-01 KT-CORO-02 KT-CORO-04 KT-CORO-07 KT-CORO-09 KT-CORO-10 KT-CORO-11"
   signals: |
     name Kotlin

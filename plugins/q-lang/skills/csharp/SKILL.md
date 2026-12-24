@@ -5,6 +5,8 @@ argument-hint: "[the C# task] [optional: solution or project file]"
 disable-model-invocation: true
 metadata:
   tier: signal
+  baseline: "dotnet 10"
+  upstream-docs: "https://github.com/dotnet/core/tree/main/release-notes"
   rules: "CS-ASYNC-02 CS-ASYNC-03 CS-ASYNC-04 CS-ASYNC-06 CS-CORE-01 CS-CORE-02 CS-CORE-03 CS-CORE-04 CS-CORE-06 CS-CORE-08 CS-CORE-09 CS-CORE-12 CS-SEC-03 CS-SEC-05"
   signals: |
     name C#

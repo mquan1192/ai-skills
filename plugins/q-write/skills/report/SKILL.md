@@ -27,9 +27,12 @@ Write the text of a report so the reader knows the finding and what is asked of 
 | a migration or upgrade guide from older versions | `migration` | `references/frames.md` § 8 |
 | a review of an existing report, without rewriting; it only lists fixes in the chat (severity levels or a review file: `/q-review:doc` when installed) | `audit` | `references/frames.md` § 6 |
 | `minutes` of a meeting, from any material | not here | `/q-write:digest minutes` |
+| output in Vietnamese | the language file | `references/vi.md` |
+| output in Japanese | the language file | `references/ja.md` |
+| output in English | the language file | `references/en.md` |
 | not clear | ask one question; do not guess | — |
 
-Every type except `audit` also reads the language file of the output language, and only that one: `references/vi.md`, `references/ja.md`, `references/en.md`.
+Every type except `audit` also reads the language file of the output language, and only that one.
 
 ## Workflow
 

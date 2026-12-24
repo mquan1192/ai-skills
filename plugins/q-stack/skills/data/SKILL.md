@@ -5,6 +5,8 @@ argument-hint: "[the data or ML task] [optional: project folder]"
 disable-model-invocation: true
 metadata:
   tier: signal
+  baseline: "apache-airflow 3.4, apache-spark 4.1, dbt-core 1.12"
+  upstream-docs: "https://github.com/apache/airflow/blob/main/RELEASE_NOTES.rst https://github.com/apache/spark/blob/master/docs/core-migration-guide.md https://github.com/dbt-labs/dbt-core/blob/main/CHANGELOG.md"
   signals: |
     name data or ML code
     file .ipynb

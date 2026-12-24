@@ -283,6 +283,30 @@ fn check_skill(rep: &mut Report, plugins: &Plugins<'_>, plugin: &Path, name: &st
     Ok(count)
 }
 
+/// A skill with so many files in `references/` says in a table of SKILL.md when each one is opened.
+const TABLE_FROM: usize = 3;
+
+/// Is `name` in the text, and not only as the end of a longer name (`vi.md` in `style-guide-vi.md`)?
+fn names_file(text: &str, name: &str) -> bool {
+    let part = |c: char| c.is_alphanumeric() || matches!(c, '-' | '_' | '.');
+    text.match_indices(name).any(|(at, _)| !text.get(..at).unwrap_or_default().ends_with(part))
+}
+
+/// The files and folders of `references/` that no table row of SKILL.md names. Licence texts need no row.
+fn without_row(skill: &Path) -> Result<Vec<String>, QErr> {
+    let folder = skill.join("references");
+    let mut names: Vec<String> = repo_lib::list_dir(&folder);
+    names.retain(|n| !["LICENSE", "NOTICE", ".", "__"].iter().any(|p| n.starts_with(p)));
+    if names.len() < TABLE_FROM {
+        return Ok(Vec::new());
+    }
+    let source = repo_lib::read_text(&skill.join("SKILL.md"))?;
+    let rows: Vec<&str> = source.lines().map(str::trim).filter(|l| l.starts_with('|')).collect();
+    let rows = rows.join("\n");
+    let shown = |n: String| if folder.join(&n).is_dir() { format!("{n}/") } else { n };
+    Ok(names.into_iter().map(shown).filter(|n| !names_file(&rows, n)).collect())
+}
+
 fn run(root: &Path, quiet: bool) -> Result<i32, QErr> {
     let mut rep = Report::new("refs");
     let folders = repo_lib::plugin_dirs(root);
@@ -292,6 +316,12 @@ fn run(root: &Path, quiet: bool) -> Result<i32, QErr> {
         for (name, skill) in repo_lib::skill_dirs(plugin) {
             skills += 1;
             refs += check_skill(&mut rep, &plugins, plugin, &name, &skill)?;
+            for file in without_row(&skill)? {
+                rep.error(format!(
+                    "{}: no table row says when to open references/{file} (docs/maintainers/STANDARDS.md, \"Reference files\")",
+                    plugins.label(&skill.join("SKILL.md"))
+                ));
+            }
         }
     }
     Ok(rep.finish(quiet, &format!("{refs} reference(s) in {skills} SKILL.md")))
@@ -304,6 +334,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 
@@ -322,6 +353,24 @@ mod tests {
         for no in ["a", "--root", "docs/<card>/x.md", "a/*.md", "YYYY/x", "https://example.invalid/a"] {
             assert!(!is_path(no), "{no}");
         }
+    }
+
+    #[test]
+    fn every_reference_file_has_a_row() {
+        let skill = qlib::fs::temp_dir("refs-rows-").unwrap();
+        std::fs::create_dir_all(skill.join("references/guides")).unwrap();
+        for file in ["vi.md", "guide-vi.md", "LICENSE.txt"] {
+            std::fs::write(skill.join("references").join(file), "x").unwrap();
+        }
+        let missing = |body: &str| {
+            std::fs::write(skill.join("SKILL.md"), body).unwrap();
+            without_row(&skill).unwrap()
+        };
+        assert_eq!(missing("Read `references/vi.md`.\n| When | Read |\n| a | `guide-vi.md` |\n"), ["guides/", "vi.md"]);
+        assert!(missing("| a | [x](references/guide-vi.md), `vi.md` |\n  | b | `references/guides/` |\n").is_empty());
+        std::fs::remove_file(skill.join("references/vi.md")).unwrap();
+        assert!(missing("no table").is_empty(), "two are few enough to name in the text");
+        std::fs::remove_dir_all(&skill).unwrap();
     }
 
     #[test]

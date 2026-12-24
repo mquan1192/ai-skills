@@ -5,6 +5,8 @@ argument-hint: "[the HTML or template task] [optional: project folder]"
 disable-model-invocation: true
 metadata:
   tier: signal
+  baseline: "none"
+  upstream-docs: "https://github.com/web-platform-dx/web-features/releases"
   rules: "HTML-ACC-03 HTML-CORE-04 HTML-CORE-05 HTML-FORM-03 HTML-FORM-04 HTML-SEC-01 HTML-SEC-05 HTML-SEC-07"
   signals: |
     name HTML

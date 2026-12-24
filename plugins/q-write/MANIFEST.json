@@ -172,8 +172,8 @@
       "bytes": 14037
     },
     "skills/edit/SKILL.md": {
-      "sha256": "5b99f6876e6470011f19a3cc487f37c4abef89318ca90848ab2def4f5abac6fe",
-      "bytes": 14771
+      "sha256": "283df4c98a9353d1e80524ed08c0948e1875faae7a5278cd67726af1561872d0",
+      "bytes": 15603
     },
     "skills/edit/references/ai-tells-a-b.md": {
       "sha256": "17c3dadc96b686c184497ca18ac55b5f4c4da7861cde3bdcb3f1aa79f47351ef",
@@ -336,8 +336,8 @@
       "bytes": 2656
     },
     "skills/mail/SKILL.md": {
-      "sha256": "7fd7347afd2ce0f6738f573402c13fd14a0ba92433fd85797d756721947baa5d",
-      "bytes": 5792
+      "sha256": "8b37e044031af909bf3795453fb176f9117e0fa842c78d0302d53bd0d4e9e837",
+      "bytes": 5919
     },
     "skills/mail/references/en.md": {
       "sha256": "aa39621e70d8e130d38733fc4bb9d67c38d682b838bbbf92f8ee8975750e2827",
@@ -404,8 +404,8 @@
       "bytes": 3365
     },
     "skills/report/SKILL.md": {
-      "sha256": "40b9d967e1b91bd1e5b619034dca10621cb3a68bcb7aa591be3494bc7bfb7872",
-      "bytes": 6165
+      "sha256": "1534d0c5aea11320c039462d828cd90416aa5641f1792a33d3779f5e28d2e970",
+      "bytes": 6298
     },
     "skills/report/references/en.md": {
       "sha256": "92b778393e5941429bf6e026584a14b9fbadc25d0c61702f1867345ed860489c",
