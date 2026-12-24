@@ -147,7 +147,7 @@ Bảng đầy đủ (`zones`, `release`, `clearguard`, `trash`, `daily`, `outsca
 
 Nâng cấp: chạy lại bộ cài; file bạn đã sửa được giữ và báo xung đột. Từ 3.x: cấu hình chuyển sang schema 3; `/q-flow:tasks` thay skill `team`, `lead`. Chi tiết: [docs/details.md](docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ).
 
-Kiểm thử: `cargo test --locked -p qflow` (trong `rust/`) → 403 test đạt (Linux, 24/12/2026); ca thử trong phiên thật ở `tests/smoke/`.
+Kiểm thử: `cargo test --locked -p qflow` (trong `rust/`) → 404 test đạt (Linux, 24/12/2026); ca thử trong phiên thật ở `tests/smoke/`.
 
 Giấy phép Apache License 2.0. Gói không kèm mã của bên thứ ba.
 

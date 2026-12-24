@@ -64,6 +64,27 @@ fn instead(name: &str, all: &BTreeMap<String, String>) -> String {
     if fits.is_empty() { "q flow skills lists the names".into() } else { format!("there is {}", fits.join(", ")) }
 }
 
+/// Is this the plugin of a real skill, or one misspelled (a wrong letter for every three)? `q-api:latest` is an image.
+fn near_plugin(name: &str, all: &BTreeMap<String, String>) -> bool {
+    let plugin = |n: &str| -> Vec<char> { n.split(':').next().unwrap_or("").trim_start_matches("q-").chars().collect() };
+    let given = plugin(name);
+    all.keys().map(|k| plugin(k)).any(|real| distance(&given, &real) <= real.len() / 3)
+}
+
+/// How many letters to change, add or drop (Levenshtein).
+fn distance(a: &[char], b: &[char]) -> usize {
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, x) in a.iter().enumerate() {
+        let mut next = vec![i + 1];
+        for ((y, diagonal), above) in b.iter().zip(&row).zip(row.iter().skip(1)) {
+            let left = next.last().copied().unwrap_or(0);
+            next.push((diagonal + usize::from(x != y)).min(above + 1).min(left + 1));
+        }
+        row = next;
+    }
+    row.last().copied().unwrap_or(0)
+}
+
 /// `Err` = the line of an unknown name, `Ok(Some)` = a note about a skill that a sub-agent cannot open by name. The list
 /// holds only Q Kit: a name without its `q-` belongs to another plugin or to the project and is not judged.
 pub fn judge(name: &str, all: &BTreeMap<String, String>) -> Result<Option<String>, String> {
@@ -90,7 +111,10 @@ fn check(root: &Path, files: &[String], json: bool) -> Result<i32, QErr> {
             .ok_or_else(|| QErr::usage(format!("{file} is not a file inside the project.")))?;
         for (name, line) in names(&core::read_text(&full)?) {
             count += 1;
-            let verdict = judge(&name, &all);
+            let verdict = judge(&name, &all).or_else(|why| {
+                let other = || format!("{name} is no Q Kit skill (an image tag?): not checked");
+                if near_plugin(&name, &all) { Err(why) } else { Ok(Some(other())) }
+            });
             let (state, why) = match &verdict {
                 Err(why) => ("unknown", why.as_str()),
                 Ok(Some(note)) => ("note", note.as_str()),

@@ -8,7 +8,8 @@ Skill names in a plan, a brief or a card, and what sub-agents really opened. Rea
                               and the skills they opened. "by report" = only the agent's own line says so.
   q flow skills               the list of the Q Kit skills
 
-Only names that start with q- are checked; names of other plugins are not.
+Only names that start with q- are checked. One whose plugin is far from every Q Kit plugin (an image q-api:latest)
+gets a note.
 
 options:
   -h, --help  show this help message and exit

@@ -27,19 +27,35 @@ fn a_plan_is_checked() {
     t.write("plan2.md", "Use the skill q-write:rust.\nUse q-code:port and q-nope:x and q-code:nope.\n");
     let r = t.cmd("skills plan.md plan2.md", &[]);
     assert_eq!(r.exit, 1, "{}", r.out);
-    r.has("FAIL plan2.md:1: q-write:rust does not exist; there is q-code:rust").has("FAIL: 3 of 6 skill name(s)");
-    r.has("q-nope:x does not exist; q flow skills lists the names").has("q-code:nope does not exist; there is q-code:change");
+    r.has("FAIL plan2.md:1: q-write:rust does not exist; there is q-code:rust").has("FAIL: 2 of 6 skill name(s)");
+    r.has("NOTE plan2.md:2: q-nope:x is no Q Kit skill (an image tag?)").has("q-code:nope does not exist; there is q-code:change");
     r.has("NOTE plan2.md:2: q-code:port is opened by the user only (/q-code:port)");
     t.write("plan3.md", "Use the skill q-cod:rust.\n");
     t.cmd("skills plan3.md", &[]).has("FAIL plan3.md:1: q-cod:rust does not exist; there is q-code:rust");
     let r = t.cmd("skills plan2.md --json", &[]);
     let doc = pyjson::loads(&r.out).expect("json");
-    assert_eq!((r.exit, &doc["count"], &doc["unknown"]), (1, &Value::from(4), &Value::from(3)));
+    assert_eq!((r.exit, &doc["count"], &doc["unknown"]), (1, &Value::from(4), &Value::from(2)));
     assert_eq!(t.cmd("skills no.md", &[]).has("no.md is not a file inside the project").exit, 2);
     assert_eq!(t.cmd("skills ../x.md", &[]).exit, 2);
     assert_eq!(t.cmd("skills plan.md --runs", &[]).exit, 2);
     t.cmd("skills", &[]).ok().has("listed (").has("typed (").has("q-review:code");
     run_in(&["skills", "-h"], None).ok().has("usage: q flow skills [FILE ...]");
+}
+
+#[test]
+fn a_misspelled_plugin_is_not_an_image() {
+    let all = known();
+    for (name, near) in [
+        ("q-code:x", true),
+        ("q-cod:rust", true),
+        ("q-reveiw:code", true),
+        ("q-desgin:web", true),
+        ("q-api:latest", false),
+        ("q-db:latest", false),
+        ("q-app:stable", false),
+    ] {
+        assert_eq!(near_plugin(name, &all), near, "{name}");
+    }
 }
 
 #[test]
