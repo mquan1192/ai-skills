@@ -63,7 +63,8 @@ The two hash lines must be in the commit that gets the tag. So build the program
 
 ## Release steps
 
-0. Run `qdev baseline` (needs the network). A skill whose base version has ended is corrected first, or named in the CHANGELOG under "Not checked".
+Before you start, look at the issue of the weekly workflow `baseline`, if there is one. A skill whose base version has ended is corrected first, or named in the CHANGELOG under "Not checked".
+
 1. Branch. Set the new version in `marketplace.json` (`metadata.version`), in the `plugin.json` and `CHANGELOG.md` (with the date of the release) of every plugin, in the root `CHANGELOG.md`, in `rust/Cargo.toml` and in the clone command of `UPGRADE-WITH-CLAUDE.md` and `UPGRADE-WITH-CLAUDE.en.md`. Let `plugins/q-core/boot/SOURCE` end in `/releases/download/vX.Y.Z`.
 2. Build `q` on each system (Linux needs `musl-tools`; Windows needs Git Bash and the MSVC build tools; first `rustup target add <target>`):
 
@@ -72,7 +73,7 @@ bash tools/release/build.sh <folder outside the repository>
 ```
 
    It uses the Rust version of `.github/workflows/rust.yml`, keeps your folder names out of the program, and links the C runtime into `q-windows-x64.exe`. A plain `cargo build` does none of this. Without a machine for one of the systems, take the program from CI: section "Programs from CI".
-3. Look into the two programs before anything else depends on them (private words, machine paths), and try them like a user (new install, upgrade from 3.1.0, rollback, blocked network, wrong SHA-256):
+3. Look into the two programs before anything else depends on them (private words, machine paths), and try them like a user (new install, upgrade from 3.1.0 and 4.0.0, rollback, blocked network, wrong SHA-256):
 
 ```bash
 cargo run --release --manifest-path rust/Cargo.toml -p qdev -- program-check <folder>/q-linux-x64 <folder>/q-windows-x64.exe
