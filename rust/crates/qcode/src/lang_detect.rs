@@ -44,6 +44,7 @@ re_static!(GO_LINE, r"(?m)^go[ \t]+(\d[\w.]*)");
 // The version a manifest states for the languages of q-lang; group 1 (or the first that is set) is the version.
 re_static!(PY_VERSION, r#"(?:requires-python|python_requires)\s*=\s*["']?\s*(?:>=|~=|==)\s*(\d+(?:\.\d+)*)"#);
 re_static!(PY_POETRY, r#"(?m)^python\s*=\s*["'](?:\^|~|>=)?\s*(\d+(?:\.\d+)*)"#);
+re_static!(TS_USED, r#""typescript"\s*:"#);
 re_static!(TS_VERSION, r#""typescript"\s*:\s*"[\^~>=v ]*(\d+(?:\.\d+)*)"#);
 re_static!(CS_LANG, r"<LangVersion>\s*(\d+(?:\.\d+)?)\s*</LangVersion>");
 re_static!(CS_NET, r"<TargetFrameworks?>[^<]*?\bnet(\d+)\.0");
@@ -257,7 +258,8 @@ fn detect_more(project: &Path, files: &[(String, String)]) -> Vec<Found> {
     };
     [
         found("python", &|n, _| python.contains(&n), &|b| [standards(&PY_VERSION, b), standards(&PY_POETRY, b)].concat()),
-        found("typescript", &|n, _| n == "package.json" || n == "tsconfig.json", &one(&TS_VERSION)),
+        found("typescript", &|n, b| n == "tsconfig.json" || n == "package.json" && hit(&TS_USED, b), &one(&TS_VERSION)),
+        found("javascript", &|n, b| n == "package.json" && !hit(&TS_USED, b), &|_| Vec::new()),
         found("csharp", &|n, _| n.ends_with(".csproj"), &csharp),
         // a Gradle file that names Kotlin and no Java builds Kotlin only
         found("java", &|n, b| n == "pom.xml" || gradle(n) && (!hit(&KT_USED, b) || b.contains("java")), &one(&JAVA_VERSION)),
@@ -361,6 +363,9 @@ fn tools(lang: &str, a: &args::Args) -> Vec<Tool> {
             tool("tsc", None, &["tsc"], &["--version"]),
             tool("eslint", None, &["eslint"], &["--version"]),
         ],
+        "javascript" => {
+            vec![tool("node", None, &["node"], &["--version"]), tool("eslint", None, &["eslint"], &["--version"])]
+        }
         "csharp" => vec![tool("dotnet", None, &["dotnet"], &["--version"])],
         "java" => vec![tool("javac", None, &["javac"], &["-version"])],
         "kotlin" => {
@@ -525,6 +530,7 @@ mod tests {
             ("requirements.txt", "ruff\n", &[("python", "")]),
             ("package.json", r#"{"devDependencies": {"typescript": "~5.4.2"}}"#, &[("typescript", "5.4.2")]),
             ("tsconfig.json", "{}", &[("typescript", "")]),
+            ("package.json", r#"{"dependencies": {"express": "^5"}}"#, &[("javascript", "")]),
             ("src/App.csproj", "<TargetFramework>net8.0</TargetFramework>", &[("csharp", "12")]),
             ("App.csproj", "<TargetFramework>net8.0</TargetFramework><LangVersion>10.0</LangVersion>", &[("csharp", "10.0")]),
             ("App.csproj", "<TargetFramework>net48</TargetFramework><LangVersion>latest</LangVersion>", &[("csharp", "")]),

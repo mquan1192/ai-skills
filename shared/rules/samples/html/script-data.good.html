@@ -1,0 +1,4 @@
+<script type="application/json" id="data">{{ orders | json_for_script }}</script>
+<script src="/app.js" defer></script>
+<p>{{ order.note|safe }}</p>
+<script>const total = {{ total }};</script>

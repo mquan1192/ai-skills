@@ -1,0 +1,7 @@
+<script>const orders = {{ orders | dump | safe }};</script> <!-- flagged -->
+<script type="application/json" id="data">
+  {!! $orders->toJson() !!} <!-- flagged -->
+</script>
+<script>
+  const rows = <%- JSON.stringify(rows) %>; // flagged
+</script>

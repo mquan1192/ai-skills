@@ -15,7 +15,7 @@ const SPEC: Spec = Spec::new(
         Opt::value("status").choices(&["stable", "beta", "all"]).help("default: all"),
         Opt::flag("json").help("machine output"),
     ],
-    &[Pos::one("lang").help("rust, go, cpp, python, typescript, csharp, java, kotlin, swift, php, sql or zig")],
+    &[Pos::one("lang").help("rust, go, cpp, python, typescript, javascript, html, css, csharp, java, kotlin, swift, php, sql or zig")],
 );
 
 /// The rows as `q-review` and other readers take them.

@@ -47,7 +47,7 @@ A project rule wins over a pack rule; a rule above the project's language versio
 
 Skill not loaded (`go` and `cpp` are typed by the user), or no `q`: read `${CLAUDE_PLUGIN_ROOT}/skills/<lang>/SKILL.md` (limits, check order), then the one topic file `${CLAUDE_PLUGIN_ROOT}/skills/<lang>/references/<lang>-<topic>.md`.
 
-Other languages (`.py`, `.ts`, `.js`, `.cs`, `.java`, `.kt`, `.swift`, `.php`, `.sql`, `.zig`): `q code rules <lang>` holds a rule pack for `python`, `typescript` (also JavaScript), `csharp`, `java`, `kotlin`, `swift`, `php`, `sql`, `zig`. When q-lang is installed, name `/q-lang:<lang>` (the working method) once in the report; do not stop for it.
+Other languages (`.py`, `.ts`, `.js`, `.html`, `.css`, `.cs`, `.java`, `.kt`, `.swift`, `.php`, `.sql`, `.zig`): `q code rules <lang>` holds a rule pack for `python`, `typescript`, `javascript`, `html`, `css` (also Sass), `csharp`, `java`, `kotlin`, `swift`, `php`, `sql`, `zig`. When q-lang is installed, name `/q-lang:<lang>` (the working method) once in the report; do not stop for it.
 
 When the project uses a web, mobile, data or infrastructure framework and q-stack is installed, name the matching command once (`/q-stack:frontend`, `backend`, `mobile`, `data`, `infra`); do not load it yourself.
 

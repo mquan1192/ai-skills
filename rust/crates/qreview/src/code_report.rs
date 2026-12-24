@@ -27,16 +27,19 @@ re_static!(HEADING, r"^#{1,6}\s+(.+)$", flags::M);
 re_static!(NOT_REVIEWED, r"not\s+reviewed", flags::I);
 re_static!(NOT_CHECKED, r"not\s+checked", flags::I);
 re_static!(SUGGESTION, r"^SG-(\d+)$", 0);
-re_static!(CODE, r"\b(?:RUST|GO|CPP|PY|TS|CS|JAVA|KT|SWIFT|PHP|SQL|ZIG)-[A-Z]+-\d{2,}\b", 0);
+re_static!(CODE, r"\b(?:RUST|GO|CPP|PY|TS|JS|HTML|CSS|CS|JAVA|KT|SWIFT|PHP|SQL|ZIG)-[A-Z]+-\d{2,}\b", 0);
 re_static!(PLACE, r"([^\s:|]+):(\d+)(?:\s*[-\u2013]\s*(\d+))?", 0);
 re_static!(BREAK, r"<br\s*/?>", flags::I);
 /// Code prefix -> the language word of `q code rules`.
-const LANGS: [(&str, &str); 12] = [
+const LANGS: [(&str, &str); 15] = [
     ("RUST-", "rust"),
     ("GO-", "go"),
     ("CPP-", "cpp"),
     ("PY-", "python"),
     ("TS-", "typescript"),
+    ("JS-", "javascript"),
+    ("HTML-", "html"),
+    ("CSS-", "css"),
     ("CS-", "csharp"),
     ("JAVA-", "java"),
     ("KT-", "kotlin"),

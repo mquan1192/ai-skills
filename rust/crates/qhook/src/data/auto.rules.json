@@ -128,7 +128,7 @@
     "writing-file": [".md", ".docx", ".pptx", ".xlsx", ".html"],
     "review-file": [".md", ".docx", ".pptx", ".xlsx", ".html", ".pdf"],
     "code-check": [
-      ".py", ".js", ".jsx", ".ts", ".tsx", ".c", ".h", ".cc", ".cpp", ".hpp", ".cs", ".java", ".kt", ".go",
+      ".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".vue", ".c", ".h", ".cc", ".cpp", ".hpp", ".cs", ".java", ".kt", ".go",
       ".rs", ".rb", ".php", ".swift", ".sh", ".ps1", ".sql"
     ]
   },

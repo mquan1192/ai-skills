@@ -27,7 +27,7 @@ Hai skill còn lại (`mobile`, `data`) gọi theo cùng cách: `/q-stack:<tên>
 
 ## 🔬 Bên trong chạy thế nào
 
-Gói chỉ có văn bản: 5 file `SKILL.md` và 6 file trong `references/`; không script, không hook, không gọi mạng.
+Gói chỉ có văn bản: 5 file `SKILL.md` và 7 file trong `references/`; không script, không hook, không gọi mạng.
 
 1. 📄 **Một họ, một file ngắn và một bảng kiểm.** `SKILL.md` có mục tiêu, "trước khi bắt đầu", bảng "việc chạm tới gì" (đọc mục nào, khi nào dừng để hỏi), thứ tự kiểm, quy tắc, bảng theo framework, nội dung báo cáo, ranh giới. Claude chỉ mở bảng kiểm khi việc cần tới.
 2. 🔎 **Mỗi dòng bảng kiểm có cách kiểm và nguồn.** Cuối file là bảng nguồn: tên, giấy phép, commit hoặc phiên bản đã đọc. Dòng ghi "Run" đã được chạy bằng công cụ thật; dòng không có nguồn ghi "general practice".
@@ -42,7 +42,7 @@ Cả 5 skill gọi tay, trạng thái beta, đối chiếu và chạy ngày 2026
 | Skill | Phạm vi | Đã đối chiếu tài liệu | Đã chạy bằng công cụ |
 |---|---|---|---|
 | ⌨️ [`frontend`](skills/frontend/SKILL.md) | React, Next.js, Vue, Nuxt, Angular; test Playwright | cả năm framework, Playwright | Next.js 16.5, React 19.3, Vue 3.5, Nuxt 4.7, Angular 22.3, Playwright 1.66 |
-| ⌨️ [`backend`](skills/backend/SKILL.md) | Django, FastAPI, Flask, ASP.NET Core, Spring Boot, NestJS, Laravel, Rails, GraphQL; 5 nền tảng dịch vụ | AIP, RFC 9110 / 9457, OWASP ASVS 5.0 và API Top 10, Django, Laravel, Rails, PostgreSQL, bộ skill chính hãng | Django 6.1, FastAPI 0.168, Flask 3.1, NestJS 12.7, Laravel 13.48 (phần Eloquent), Rails 8.1, PostgreSQL 16 |
+| ⌨️ [`backend`](skills/backend/SKILL.md) | Django, FastAPI, Flask, ASP.NET Core, Spring Boot, Express, Fastify, Hono, NestJS, Laravel, Rails, GraphQL; 5 nền tảng dịch vụ | AIP, RFC 9110 / 9457, OWASP ASVS 5.0 và API Top 10, Django, Laravel, Rails, PostgreSQL, bộ skill chính hãng | Django 6.1, FastAPI 0.168, Flask 3.1, Express 4.22 và 5.3, Fastify 5.12, Hono 5.0, NestJS 12.7, Laravel 13.48 (phần Eloquent), Rails 8.1, PostgreSQL 16 |
 | ⌨️ [`mobile`](skills/mobile/SKILL.md) | Flutter, React Native / Expo, Android (Compose), iOS (SwiftUI, UIKit) | cả bốn | Flutter 3.50; không chạy trên thiết bị |
 | ⌨️ [`data`](skills/data/SKILL.md) | pandas, Airflow, dbt, Spark, Iceberg, scikit-learn, fine-tuning, RAG, prompt | Airflow, dbt, Spark, Kafka, Iceberg, pandas, scikit-learn, OWASP LLM Top 10 | pandas 3.1, scikit-learn 1.10, Spark 4.3, dbt 1.12 |
 | ⌨️ [`infra`](skills/infra/SKILL.md) | Terraform, Kubernetes, Docker, pipeline CI, cloud, giám sát | Terraform 1.17, Kubernetes, Docker, GitHub Actions, OpenTelemetry | Terraform 1.17 (state cục bộ), kubectl và API server 1.38; không chạy trên cloud |
@@ -72,8 +72,8 @@ Một skill bỏ nhãn beta khi mọi dòng của bảng kiểm đã chạy bằ
 | Lớp | Độ lớn | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 0 (cả 5 skill đặt `disable-model-invocation: true`) | `q lab skill-lint plugins/q-stack` in số ký tự mô tả mà model được gọi |
-| Khi gõ lệnh (cả file `SKILL.md`) | từ 5.711 đến 6.028 byte mỗi skill | `wc -c plugins/q-stack/skills/*/SKILL.md` |
-| Khi việc cần bảng kiểm | thêm từ 5.557 đến 7.827 byte mỗi file | `wc -c plugins/q-stack/skills/*/references/*.md` |
+| Khi gõ lệnh (cả file `SKILL.md`) | từ 5.888 đến 8.969 byte mỗi skill | `wc -c plugins/q-stack/skills/*/SKILL.md` |
+| Khi việc cần bảng kiểm | thêm từ 4.291 đến 7.827 byte mỗi file | `wc -c plugins/q-stack/skills/*/references/*.md` |
 | Hook | Không có hook | |
 
 ## 🔒 An toàn

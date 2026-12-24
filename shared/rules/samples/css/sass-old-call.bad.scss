@@ -1,0 +1,4 @@
+$gap: 12px;
+$brand: #0a5cff;
+.card { padding: $gap / 2; } // flagged
+.btn:hover { background: darken($brand, 8%); } // flagged

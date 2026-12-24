@@ -1,0 +1,3 @@
+/* outline: none; is not a finding here */
+.btn:focus-visible { outline: 3px solid #06c; outline-offset: 2px; }
+.card { --outline: none; }

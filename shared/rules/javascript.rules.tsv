@@ -1,0 +1,27 @@
+code	level	since	status	rule	check	sources
+JS-CORE-01	high	2020	stable	A default uses `??`; `||` also replaces `0`, `""` and `false`, which are values.	read	MDN JS
+JS-CORE-02	high	2015	stable	Text becomes a number with a check: `Number("")` is 0, `parseInt("12abc", 10)` is 12, and `NaN` compares false with everything; test with `Number.isFinite`.	read	MDN JS; own
+JS-CORE-03	medium	2021	stable	A `catch` handles the error or throws a new one with `{ cause: error }`; it does not only log and go on as if the call had worked.	eslint:preserve-caught-error	MDN JS; ESLint
+JS-DOM-01	critical	2015	stable	Outside text goes in with `textContent`, `append` or `setAttribute`; `innerHTML`, `insertAdjacentHTML` and `document.write` get fixed or sanitized HTML only.	scan:html-sink	OWASP DOM XSS; own
+JS-DOM-02	critical	2015	stable	A URL from outside is parsed with `new URL` and its `protocol` is `https:` or `http:` before it goes to `href`, `src`, `location` or `window.open`.	read	OWASP DOM XSS; own
+JS-DOM-03	high	2015	stable	Rows that are drawn again get one listener on their parent (`event.target.closest("[data-id]")`), not one per row; each redraw loses or adds listeners.	read	MDN Web API; own
+JS-DOM-04	high	2015	stable	What a click on a `div` or `tr` does also works with the keyboard: put a `<button>` or link into it, and give the focus back after a redraw.	read	WCAG 2.1.1; own
+JS-DOM-05	high	2020	stable	An Enter key handler returns when `event.isComposing` or `event.keyCode === 229`: that Enter only confirms Japanese, Chinese or Korean input.	scan:enter-no-ime	MDN Web API
+JS-DOM-06	high	2015	stable	A form is handled in its `submit` event, not in the click of its button; `preventDefault()` comes before the first `await`, and a second send is blocked.	read	MDN Web API; own
+JS-DOM-07	critical	2015	stable	A `message` listener checks `event.origin` against a fixed list, and `postMessage` names the target origin, never `"*"` with data that is not public.	scan:post-message-star	OWASP HTML5; MDN Web API
+JS-MOD-01	high	2024	stable	A file is an ES module or CommonJS by its extension (`.mjs`, `.cjs`) or the nearest `"type"`; an ES module has no `require` and uses `import.meta.dirname`.	eslint:no-undef	Node esm; Node modules
+JS-MOD-02	high	2017	stable	A relative import names the file with its extension; Node and the browser do not add `.js` or `/index.js`, only a bundler does.	eslint:n/file-extension-in-import	Node esm
+JS-MOD-03	critical	2015	stable	Code for the browser holds no secret: the bundler writes each public environment variable (`VITE_…`, `NEXT_PUBLIC_…`) into the file as text.	read	OWASP Secrets
+JS-NET-01	high	2017	stable	`fetch` resolves for 404 and 500 too: check `response.ok` before the body is read, and expect a body that is empty or not JSON.	read	MDN Fetch; own
+JS-NET-02	high	2019	stable	A new search or filter request cancels the one before it (`AbortController`), or a late answer to old text replaces the new result.	read	MDN Fetch; own
+JS-NET-03	high	2017	stable	Values go into a URL with `URLSearchParams` or `encodeURIComponent`; a `&`, `#`, `+` or `/` in the text otherwise changes the request.	read	MDN JS; own
+JS-NODE-01	high	2020	stable	`uncaughtException` and `unhandledRejection` are for a last log line, then the process ends with a code other than 0; going on leaves a broken state.	read	Node process
+JS-NODE-02	high	2015	stable	Every stream, socket, server and child process has an `error` listener or runs in `pipeline`; an `error` event without a listener ends the process.	read	Node events; own
+JS-NODE-03	high	2023	stable	A server stops on `SIGTERM`: `server.close()`, a time limit for open requests, close the database, end. As process 1, Node without a handler ignores it.	read	Node http; Node process; own
+JS-NODE-04	high	2015	stable	Environment values are text and `"false"` is true: one module reads them at the start, converts them, and stops with the name of a missing or wrong one.	scan:env-flag	Node process; own
+JS-NODE-05	high	2015	stable	A request handler has no `…Sync` call and no long loop: one thread serves all requests. Heavy work goes to a `Worker` or a queue.	eslint:n/no-sync	Node fs
+JS-NODE-06	high	2015	stable	A script sets `process.exitCode` and lets Node end; `process.exit()` right after a write to a pipe cuts the output off.	eslint:n/no-process-exit	Node process; own
+JS-NODE-07	high	2015	stable	A file that others read is written to a temporary file in the same folder and then renamed over the old one; `writeFile` shows readers half a file.	read	Node fs; own
+JS-NODE-08	critical	2015	stable	Tokens and ids that must not be guessed come from `node:crypto` (`randomUUID`, `randomBytes`), not `Math.random`; secrets are compared with `timingSafeEqual`.	scan:weak-random	Node crypto; MDN JS
+JS-STORE-01	high	2015	stable	No session token or secret in `localStorage` or `sessionStorage`: every script of the page can read it. The server sets an `HttpOnly` cookie.	scan:token-storage	OWASP HTML5
+JS-STORE-02	high	2015	stable	Reading or writing `localStorage` can throw (blocked, full), and what it holds can be old or broken: catch, check the shape, fall back to defaults.	read	MDN Web API; own

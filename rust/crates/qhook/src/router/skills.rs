@@ -408,6 +408,9 @@ mod tests {
             ("@angular/core", "frontend"),
             ("@playwright/test", "frontend"),
             ("@nestjs/core", "backend"),
+            ("express", "backend"),
+            ("fastify", "backend"),
+            ("hono", "backend"),
             ("react-native", "mobile"),
             ("expo", "mobile"),
         ] {
@@ -462,7 +465,13 @@ mod tests {
         for (rel, skill) in [
             ("src/a.py", "q-lang:python"),
             ("a.ts", "q-lang:typescript"),
-            ("a.JSX", "q-lang:typescript"),
+            ("a.mts", "q-lang:typescript"),
+            ("a.js", "q-lang:javascript"),
+            ("a.JSX", "q-lang:javascript"),
+            ("a.mjs", "q-lang:javascript"),
+            ("a.html", "q-lang:html"),
+            ("a.vue", "q-lang:html"),
+            ("a.scss", "q-lang:css"),
             ("A.java", "q-lang:java"),
             ("a.cs", "q-lang:csharp"),
             ("a.php", "q-lang:php"),
@@ -480,6 +489,7 @@ mod tests {
             assert!(first(&[], rel).is_empty(), "{rel}");
         }
         assert_eq!(first(&[], "app/migrations/0001_initial.py"), ["q-lang:sql", "q-lang:python"]);
+        assert_eq!(first(&[], "views/a.blade.php"), ["q-lang:html", "q-lang:php"]);
     }
 
     #[test]
@@ -487,7 +497,7 @@ mod tests {
         let web = [("package.json", r#"{"dependencies": {"react": "1"}}"#), ("manage.py", "")];
         assert_eq!(first(&web, "src/a.tsx"), ["q-stack:frontend", "q-lang:typescript"]);
         assert_eq!(first(&web, "src/a.py"), ["q-stack:backend", "q-lang:python"]);
-        assert_eq!(first(&web, "styles/a.css"), ["q-stack:frontend"]);
+        assert_eq!(first(&web, "styles/a.css"), ["q-stack:frontend", "q-lang:css"]);
         assert!(first(&web, "README.md").is_empty(), "a file of another kind says nothing about the framework");
     }
 

@@ -5,9 +5,11 @@
 
 use qlib::err::QErr;
 
-/// Language names, in the order the commands print them: the three of `q-code`, then the nine of `q-lang`.
-pub const LANGS: [&str; 12] =
-    ["rust", "go", "cpp", "python", "typescript", "csharp", "java", "kotlin", "swift", "php", "sql", "zig"];
+/// Language names, in the order the commands print them: the three of `q-code`, then those of `q-lang`.
+pub const LANGS: [&str; 15] = [
+    "rust", "go", "cpp", "python", "typescript", "javascript", "html", "css", "csharp", "java", "kotlin", "swift", "php",
+    "sql", "zig",
+];
 
 /// What the readers of a pack need to know about its language.
 #[derive(Debug, Clone, Copy)]
@@ -17,14 +19,14 @@ pub struct Lang {
     pub prefix: &'static str,
     /// Other names a user may type.
     aliases: &'static [&'static str],
-    /// File name endings, without the dot. C++ counts `.h` only in a C++ project: see `lang_scan`.
+    /// File name endings, without the first dot. C++ counts `.h` only in a C++ project: see `lang_scan`.
     pub extensions: &'static [&'static str],
     /// Prefixes of the check column besides `scan` and `read`. `lang-scan --lint` runs those of Rust, Go and C++;
     /// for the other languages they name the rule of a tool that the project may have.
     pub checks: &'static [&'static str],
 }
 
-const TABLE: [Lang; 12] = [
+const TABLE: [Lang; 15] = [
     Lang { name: "rust", prefix: "RUST", aliases: &["rs"], extensions: &["rs"], checks: &["clippy", "rustc"] },
     Lang { name: "go", prefix: "GO", aliases: &["golang"], extensions: &["go"], checks: &["vet", "staticcheck"] },
     Lang {
@@ -38,9 +40,34 @@ const TABLE: [Lang; 12] = [
     Lang {
         name: "typescript",
         prefix: "TS",
-        aliases: &["ts", "tsx", "javascript", "js", "jsx"],
-        extensions: &["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"],
+        aliases: &["ts", "tsx"],
+        extensions: &["ts", "tsx", "mts", "cts"],
         checks: &["eslint", "tsc"],
+    },
+    Lang {
+        name: "javascript",
+        prefix: "JS",
+        aliases: &["js", "jsx", "node"],
+        extensions: &["js", "jsx", "mjs", "cjs"],
+        checks: &["eslint"],
+    },
+    Lang {
+        name: "html",
+        prefix: "HTML",
+        aliases: &["htm"],
+        // templates and component files too: their markup is HTML
+        extensions: &[
+            "html", "htm", "ejs", "hbs", "njk", "j2", "jinja", "jinja2", "erb", "blade.php", "cshtml", "razor", "vue",
+            "svelte", "astro",
+        ],
+        checks: &["htmlvalidate"],
+    },
+    Lang {
+        name: "css",
+        prefix: "CSS",
+        aliases: &["scss", "sass", "less"],
+        extensions: &["css", "scss", "sass", "less"],
+        checks: &["stylelint"],
     },
     Lang { name: "csharp", prefix: "CS", aliases: &["cs", "c#"], extensions: &["cs"], checks: &["roslyn"] },
     Lang { name: "java", prefix: "JAVA", aliases: &[], extensions: &["java"], checks: &["errorprone", "javac"] },
@@ -50,6 +77,11 @@ const TABLE: [Lang; 12] = [
     Lang { name: "sql", prefix: "SQL", aliases: &[], extensions: &["sql"], checks: &["sqlfluff"] },
     Lang { name: "zig", prefix: "ZIG", aliases: &[], extensions: &["zig"], checks: &["zig"] },
 ];
+
+/// Groups of the TypeScript pack that hold for plain JavaScript as well: `load` adds them to its own rules.
+const SHARED_WITH_JS: [&str; 2] = ["ASYNC", "CORE"];
+/// Groups of the JavaScript pack about the browser and Node: they hold for TypeScript too.
+const SHARED_WITH_TS: [&str; 4] = ["DOM", "NET", "NODE", "STORE"];
 
 /// The row of a name of `LANGS`.
 pub fn lang(name: &str) -> Option<&'static Lang> {
@@ -91,9 +123,11 @@ impl Rule {
         self.check.split(';').filter_map(move |c| c.trim().split_once(':').filter(|(k, _)| *k == kind).map(|(_, n)| n))
     }
 
-    /// Does a project of `version` (`None` = not known) meet the lowest version of the rule?
+    /// Does a project of `version` (`None` = not known) meet the lowest version of the rule? The rules that a pack takes
+    /// from another language count versions in another way: they always apply.
     pub fn applies(&self, lang: &str, version: Option<&str>) -> bool {
-        version.is_none_or(|v| version_key(lang, v) >= version_key(lang, self.since))
+        let own = TABLE.iter().any(|l| l.name == lang && self.code.split('-').next() == Some(l.prefix));
+        !own || version.is_none_or(|v| version_key(lang, v) >= version_key(lang, self.since))
     }
 }
 
@@ -143,7 +177,10 @@ macro_rules! source {
 }
 
 fn source(lang: &str) -> Option<(&'static str, &'static str, &'static str)> {
-    source!(lang, "rust", "go", "cpp", "python", "typescript", "csharp", "java", "kotlin", "swift", "php", "sql", "zig")
+    source!(
+        lang, "rust", "go", "cpp", "python", "typescript", "javascript", "html", "css", "csharp", "java", "kotlin", "swift",
+        "php", "sql", "zig"
+    )
 }
 
 /// The rows below the header; every row has `N` cells.
@@ -173,8 +210,23 @@ fn bad_check<'a>(lang: &str, cell: &'a str) -> Option<&'a str> {
     cell.split(';').map(str::trim).find(|c| !ok(c))
 }
 
-/// The pack of `lang` (a name of `LANGS`).
+/// The pack of `lang` (a name of `LANGS`). JavaScript also gets the rules of TypeScript that need no types, TypeScript
+/// those of JavaScript about the platform.
 pub fn load(lang: &str) -> Result<Pack, QErr> {
+    let mut pack = own(lang)?;
+    let (other, groups) = match lang {
+        "javascript" => ("typescript", &SHARED_WITH_JS[..]),
+        "typescript" => ("javascript", &SHARED_WITH_TS[..]),
+        _ => return Ok(pack),
+    };
+    let other = own(other)?;
+    pack.rules.extend(other.rules.iter().filter(|r| groups.contains(&r.group())));
+    pack.scans.extend(other.scans.iter().filter(|s| pack.rules.iter().any(|r| r.code == s.code)));
+    Ok(pack)
+}
+
+/// The two files of one language, without the rules of another one.
+pub(crate) fn own(lang: &str) -> Result<Pack, QErr> {
     let Some((lang, rules, scans)) = source(lang) else {
         return Err(QErr::usage(format!("no rule pack for {lang}")));
     };
@@ -226,7 +278,7 @@ mod tests {
     fn packs_are_sound() {
         for lang in LANGS.iter() {
             let row = super::lang(lang).unwrap();
-            let p = load(lang).unwrap();
+            let p = own(lang).unwrap();
             assert!(!p.rules.is_empty() && !p.scans.is_empty());
             let codes: Vec<&str> = p.rules.iter().map(|r| r.code).collect();
             let mut sorted: Vec<&str> = codes.iter().copied().collect::<BTreeSet<_>>().into_iter().collect();
@@ -260,11 +312,11 @@ mod tests {
         for lang in LANGS.iter().filter(|l| crate::mask_lang::knows(l)) {
             let rows = section(lang).unwrap_or_else(|| panic!("no section {lang}"));
             let known = |name: &str| rows.contains(&format!("\n| {name} | "));
-            for r in &load(lang).unwrap().rules {
+            for r in &own(lang).unwrap().rules {
                 assert!(!r.sources.is_empty(), "{}", r.code);
                 for s in r.sources.split("; ").filter(|s| *s != "own") {
                     let short = s.split(' ').next().unwrap_or(s);
-                    assert!(known(s) || (*lang == "zig" && known(short)), "{}: no licence row for {s}", r.code);
+                    assert!(known(s) || (["zig", "html", "css", "javascript"].contains(lang) && known(short)), "{}: no licence row for {s}", r.code);
                 }
             }
         }
@@ -272,11 +324,30 @@ mod tests {
 
     #[test]
     fn names_a_user_types() {
-        for (word, want) in [("C#", "csharp"), ("js", "typescript"), ("Python", "python"), ("kt", "kotlin"), ("C++", "cpp")] {
+        for (word, want) in [
+            ("C#", "csharp"),
+            ("js", "javascript"),
+            ("tsx", "typescript"),
+            ("SCSS", "css"),
+            ("Python", "python"),
+            ("kt", "kotlin"),
+            ("C++", "cpp"),
+        ] {
             assert_eq!(lang_name(word), Some(want), "{word}");
         }
         assert_eq!(lang_name("cobol"), None);
         assert_eq!(TABLE.map(|l| l.name), LANGS);
+    }
+
+    #[test]
+    fn javascript_has_the_shared_rules_of_typescript() {
+        let p = load("javascript").unwrap();
+        assert!(p.rule("JS-DOM-01").is_some() && p.rule("TS-ASYNC-01").is_some() && p.rule("TS-CORE-15").is_some());
+        assert!(!p.rules.iter().any(|r| r.group() == "TYPE"), "a rule about types");
+        assert!(p.scans.iter().any(|s| s.id == "async-foreach") && p.scans.iter().any(|s| s.id == "html-sink"));
+        let ts = load("typescript").unwrap();
+        assert!(ts.rule("JS-MOD-01").is_none() && ts.scans.iter().any(|s| s.id == "html-sink"));
+        assert!(ts.rule("JS-NODE-03").unwrap().applies("typescript", Some("5.4")), "a year is no version of TypeScript");
     }
 
     #[test]

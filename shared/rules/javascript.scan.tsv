@@ -1,0 +1,7 @@
+id	code	scope	pattern
+html-sink	JS-DOM-01	nocomment	(?:\.(?P<at>innerHTML|outerHTML)\s*\+?=(?!=)(?!\s*(?P<q>["'`])(?:(?!(?P=q)|\$\{)[^\\])*(?P=q)\s*(?:[;,)}\n]|$))|\.insertAdjacentHTML\(|\bdocument\.write(?:ln)?\()
+enter-no-ime	JS-DOM-05	nocomment	(?<!isComposing[\s\S]{0,300})\.key\s*(?:===?|!==?)\s*["'](?P<at>Enter)["'](?![\s\S]{0,300}?(?:isComposing|keyCode\s*={2,3}\s*229))
+post-message-star	JS-DOM-07	nocomment	\.postMessage\([^;]{0,400}?,\s*(?P<at>["']\*["'])\s*,?\s*\)
+env-flag	JS-NODE-04	code	(?:\bif\s*\(\s*!?|[&|]{2}\s*!?|!!|\bBoolean\(\s*|(?:\breturn\s+|(?<![=!])=\s*)(?=process\.env\.\w+\s*(?:\?(?!\?)|&&)))(?P<at>process\.env\.(?:\w*_)?(?:ENABLED?|DISABLED?|DEBUG|USE|FEATURE|ALLOW|SKIP)(?:_\w+)?)\s*(?:\)|&&|\?(?!\?)|;|$)
+weak-random	JS-NODE-08	nocomment	(?i:token|secret|passw|session_?id|api_?key|nonce|otp|invite_?code)\w*\s*[=:]\s*[^;\n]*(?P<at>Math\.random)\(
+token-storage	JS-STORE-01	nocomment	\b(?:local|session)Storage\.(?P<at>setItem)\(\s*(?:["'`][^"'`\n]*|[\w.]*)(?i:token|jwt|secret|passw|session)
