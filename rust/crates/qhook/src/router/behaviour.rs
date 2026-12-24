@@ -116,6 +116,48 @@ fn the_check_before_sending_fits_what_is_sent() {
 fn a_word_that_holds_the_sign_for_figure_is_no_figure() {
     assert_eq!(match_figure("この変更の意図を説明して"), "");
     assert_eq!(match_figure("構成の意図が分かる図を描いて"), "/q-design:diagram");
+    assert_eq!(match_figure("このパラグラフをもっと簡潔に書き直してください"), "");
+}
+
+#[test]
+fn a_figure_of_code_is_a_figure() {
+    for prompt in [
+        "Vẽ sơ đồ tuần tự cho hàm đăng nhập",
+        "Draw an ER diagram for the database schema",
+        "この関数のフローチャートを描いて",
+        "コンポーネント図を作成して",
+        "Minh hoạ luồng duyệt đơn bằng một sơ đồ",
+    ] {
+        assert_eq!(match_figure(prompt), "/q-design:diagram", "{prompt}");
+    }
+    for prompt in ["Create a diagram component in React", "Write a function that draws a flowchart", "図の描画コンポーネントを修正して"] {
+        assert_eq!(match_figure(prompt), "", "{prompt}");
+    }
+}
+
+/// A pattern of `sure` that does not compile would only be silent.
+#[test]
+fn what_is_asked_outright_is_well_formed() {
+    let known = skills();
+    let all = jget(rules(), &["keywords", "writing-prompt"]);
+    for rule in jget(all, &["rules"]).as_array().unwrap() {
+        let skill = jget(rule, &["skill"]).as_str().unwrap().trim_start_matches('/');
+        assert!(skill.is_empty() || known.get(skill) == Some(&false), "{skill}: Claude opens it itself");
+    }
+    for (rule, any, asks) in [
+        (jget(rules(), &["keywords", "design-chain"]), "any", "viết dd"),
+        (jget(rules(), &["keywords", "figure"]), "diagram", "vẽ sơ đồ"),
+    ] {
+        assert!(asks_outright(asks, rule, any));
+    }
+    let mut patterns = 0;
+    let names = |key: &str| strs(jget(jget(rules(), &["keywords", key]), &["sure"]));
+    let of_rules = jget(all, &["rules"]).as_array().unwrap().iter().flat_map(|r| strs(jget(r, &["sure"])));
+    for p in of_rules.chain(names("figure")).chain(names("design-chain")) {
+        assert!(sure_pattern(p).is_some(), "{p}");
+        patterns += 1;
+    }
+    assert!(patterns >= 10);
 }
 
 const CODE: &str = r#"{"enabledPlugins": {"q-lang@qkit": true, "q-stack@qkit": true, "q-code@qkit": true}}"#;
@@ -225,6 +267,31 @@ fn the_skill_that_a_request_names() {
         ("Viết lại đoạn này cho gọn", "/q-write:edit"),
         ("この報告書をレビューしてください", ""),
         ("月次報告書をA4の印刷用PDFにしてください", "/q-design:print"),
+        // asked outright: the subject may be code
+        ("Viết mail báo khách về bug đăng nhập", "/q-write:mail"),
+        ("Viết mail cho sếp về chức năng mới", "/q-write:mail"),
+        ("Write an email about the API outage", "/q-write:mail"),
+        ("Dịch README của app sang tiếng Nhật", "/q-write:translate"),
+        ("Write a report on the database outage", "/q-write:report"),
+        ("Viết báo cáo tuần, nhớ kiểm tra số liệu", "/q-write:report"),
+        ("動作確認の報告書を書いてください", "/q-write:report"),
+        ("バーコードの説明文を翻訳して", "/q-write:translate"),
+        ("部品表を英訳してください", "/q-write:translate"),
+        ("レコードの一覧を要約してください", "/q-write:digest"),
+        ("スライドをHTMLで作ってください", "/q-design:deck"),
+        // the words name a part of the program
+        ("Write a test for the email sender", ""),
+        ("Write an email sender service", ""),
+        ("Write a test for the report generator", ""),
+        ("Viết validate cho trường email", ""),
+        ("Viết test cho màn hình báo cáo", ""),
+        ("Write a client to talk to the server", ""),
+        ("Viết lời nói đầu cho tài liệu", ""),
+        ("Write a function that translates labels into Japanese", ""),
+        ("チャットアプリの画面を作成して", ""),
+        ("メールアドレス欄を作成して", ""),
+        ("メール送信APIを書いてください", ""),
+        ("このdiffを要約して", ""),
     ] {
         assert_eq!(match_writing(prompt, &Style::default(), &present), skill, "{prompt}");
     }
@@ -244,6 +311,16 @@ fn the_design_chain_opens_for_writing_a_design() {
         ("Dịch tài liệu thiết kế sang tiếng Việt", false),
         ("Viết code theo DD này", false),
         ("設計書のレビューをお願いします", false),
+        ("Viết tài liệu thiết kế chi tiết cho module thanh toán, kèm sơ đồ luồng", true),
+        ("Write the detailed design including a sequence diagram", true),
+        ("申し訳ありませんが、詳細設計書を作成してください", true),
+        ("要件を確認して詳細設計書を作成してください", true),
+        ("機能一覧をもとに基本設計書を作成してください", true),
+        ("Viết DD cho module export, có mục test", true),
+        ("DDを作成してください", true),
+        ("Tạo checklist review DD", false),
+        ("Write tests from the design document", false),
+        ("詳細設計書を確認してください", false),
     ] {
         assert_eq!(asks_for_design(prompt), opens, "{prompt}");
     }
