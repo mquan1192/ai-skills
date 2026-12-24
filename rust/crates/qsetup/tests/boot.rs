@@ -734,7 +734,8 @@ fn a_folder_that_cannot_be_written_speaks_once_an_hour() {
         // Without a state folder the line comes each time, as before.
         let none = [("AI_SKILLS_STATE_DIR", ""), ("CLAUDE_CONFIG_DIR", ""), ("HOME", ""), ("USERPROFILE", "")];
         std::fs::remove_file(&mark).unwrap();
-        for _ in 0..2 {
+        // (Git Bash fills in an empty HOME by itself, so there it always has one.)
+        for _ in 0..if WIN && !b.ps { 0 } else { 2 } {
             // PowerShell without a home folder leaves a `.cache` where it stands
             let mut c = k.command(&["--hook"], &none);
             c.current_dir(&k.tmp.0);
