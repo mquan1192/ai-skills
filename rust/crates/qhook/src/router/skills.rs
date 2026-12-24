@@ -445,9 +445,15 @@ fn on_paper(path: &Path) -> bool {
     if !matches!(ext_of(&path.to_string_lossy()).as_str(), ".html" | ".htm") {
         return false;
     }
+    // a pipe with such a name would never end
+    if std::fs::metadata(path).is_ok_and(|m| !m.is_file()) {
+        return false;
+    }
     let Ok(file) = std::fs::File::open(path) else { return true };
     let mut head = Vec::new();
-    file.take(MAX_HEAD).read_to_end(&mut head).is_ok() && String::from_utf8_lossy(&head).contains("@page")
+    // the rule of a style sheet, not a part of a mail address
+    let rule = |s: &str| s.split("@page").skip(1).any(|after| after.starts_with(|c: char| c.is_whitespace() || "{:".contains(c)));
+    file.take(MAX_HEAD).read_to_end(&mut head).is_ok() && rule(&String::from_utf8_lossy(&head))
 }
 
 /// The text of the first skill that this event calls for and this context does not hold yet; recorded before it is said.
