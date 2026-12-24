@@ -931,6 +931,41 @@ fn sessions_at_once() {
     });
 }
 
+/// Two sessions replace `q.exe` at once and one of them finds the place empty for a moment, because the other has just
+/// moved the new program aside to put its own there. The version from before the update must not come back: the list in
+/// `bin/` is new by then, so nothing would look at the program again that day. A made-up `mv` plays the other session.
+fn the_old_program_does_not_come_back() {
+    #[cfg(unix)]
+    each(|b| {
+        if b.ps || b.file != EXE.0 {
+            return;
+        }
+        use std::os::unix::fs::PermissionsExt as _;
+        let k = Kit::new(b);
+        k.run(&[]).code(0);
+        k.release("two");
+        let (dir, aside) = (k.tmp.0.join("shim"), k.tmp.0.join("aside"));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mv = on_path("mv").unwrap();
+        let script = format!(
+            "#!/bin/sh\nmv='{}' aside='{}'\ncase \"$2>$3\" in\n\
+             *.q-tmp.*/q.exe) \"$mv\" \"$@\" && exec \"$mv\" \"$3\" \"$aside\" ;;\n\
+             *.q-old.*/q.exe) \"$mv\" \"$aside\" \"$3\" ;;\nesac\nexec \"$mv\" \"$@\"\n",
+            mv.display(),
+            aside.display()
+        );
+        std::fs::write(dir.join("mv"), script).unwrap();
+        std::fs::set_permissions(dir.join("mv"), std::fs::Permissions::from_mode(0o755)).unwrap();
+        let path = path_with(&dir);
+        let o = k.run_env(&["--hook"], &[("PATH", path.to_str().unwrap())]);
+        o.silent();
+        // the other session puts its program there, unless it has done so already
+        let _ = std::fs::rename(&aside, k.exe());
+        assert!(k.holds("two"), "the program from before the update came back{o}");
+        k.tidy();
+    });
+}
+
 fn path_line_is_written_once() {
     each(|b| {
         let k = Kit::new(b);
@@ -1161,6 +1196,7 @@ const TESTS: &[(&str, fn())] = tests![
     download_without_curl,
     then_gives_stdin_to_the_program,
     sessions_at_once,
+    the_old_program_does_not_come_back,
     path_line_is_written_once,
     path_line_works_in_a_shell,
     launcher,
