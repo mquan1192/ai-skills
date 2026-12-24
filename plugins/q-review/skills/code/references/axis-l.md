@@ -6,7 +6,7 @@ Read only when the change has a file of a language in `lang_rules.languages`.
 
 ## When it runs
 
-- `lang_rules.enabled` is not `false`, and the change set has a file of a listed language. Default: `rust` (`.rs`), `go` (`.go`), `cpp` (`.cc`, `.cpp`, `.cxx`, `.hpp`, and `.h` only in a C++ project). The other packs (`python`, `typescript`, `java`, `csharp`, `php`, `kotlin`, `swift`, `sql`, `zig`) run when the project lists them in `lang_rules.languages`.
+- `lang_rules.enabled` is not `false`, and the change set has a file of a listed language. Default: `rust` (`.rs`), `go` (`.go`), `cpp` (`.cc`, `.cpp`, `.cxx`, `.hpp`, and `.h` only in a C++ project). The other packs (`python`, `typescript`, `javascript`, `html`, `css`, `java`, `csharp`, `php`, `kotlin`, `swift`, `sql`, `zig`) run when the project lists them in `lang_rules.languages`.
 - Otherwise write "axis L: not run" and the reason in the header.
 - A project whose own coding standard covers a language sets `enabled` to `false`, or leaves that language out.
 - A command that is missing or exits 2: write "axis L: not reviewed, command not available" under "Not reviewed", and go on with axes R and S.
@@ -19,7 +19,7 @@ q code lang-scan --lang rust --patch CHANGE.patch --root . # candidates on the a
 q code rules rust --code RUST-ERR-01                       # one rule; --group ERR for one group
 ```
 
-1. `lang-detect` first. Keep the version line: a rule whose `since` is above it is skipped. For another language take the version from the project's own files.
+1. `lang-detect` first. Keep the version line: a rule whose `since` is above it is skipped. For another language take the version from the project's own files. For codes that start with `HTML-`, `CSS-` or `JS-`, `since` is the year in which all browsers had the feature: skip a rule only when the project names older browsers (`browserslist`).
 2. `lang-scan` once per language, on the patch of step 2; `--root` is the tree after the change. In manifest mode there is no patch: pass the changed files with `--files`. Add `--beta` only when `lang_rules.beta` is `true`. Exit 0 = no candidate, 1 = candidates, 2 = unusable input.
 3. `--lint` prints the lint command it would run; `--lint --apply` starts `cargo`, `go` or `clang-tidy` in the project, so it follows the rule of `check_cmd` in step 4 of `SKILL.md`: show it first, and run it only when the user called this skill by name or confirms.
 4. **A candidate is not a finding.** Hand the candidate lines and the rule sentences printed under them to the reviewer, which confirms each one in context. It asks `q code rules <lang> --group G` only for a rule no scan covers (check `read`), one group at a time.

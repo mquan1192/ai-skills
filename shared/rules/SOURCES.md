@@ -2,7 +2,9 @@
 
 Short names of the `sources` column in `<lang>.rules.tsv`, for the languages of the q-lang plugin. Every rule and sample is written in our own words and code: no text or code of a source is copied. Pages were read on 2026-12-22 in the version named here.
 
-A zig entry such as `ZLR errdefer` names the section after the short name.
+A zig, html, css or javascript entry such as `ZLR errdefer` or `WCAG 2.1.1` names the section or page after the short name. The sources of html, css and javascript were read on 2026-12-24.
+
+`since` for html, css and javascript is a year: from then on, what the rule asks for works in all current browsers (the "newly available" year of the [web-features](https://github.com/web-platform-dx/web-features) data, 3.51.0) or, for a Node API, in a Node version with long-term support. `2015` stands for that year and everything older. For Sass rules it is the year `@use` and `math.div` could be used in any project.
 
 `own` = behaviour we ran ourselves, with no single page that states it.
 
@@ -187,6 +189,38 @@ A zig entry such as `ZLR errdefer` names the section after the short name.
 | ZLR | [Zig Language Reference, langref.html.in as kept in the ZLS repository](https://github.com/zigtools/zls/blob/master/src/tools/langref.html.in) | MIT | zls commit ceb8d3f6a070 (2026-12-15, text of 0.18.0-dev) |
 | ZRN | [Zig 0.15.1 release notes, in the source of the Zig web site](https://github.com/ziglang/www.ziglang.org/blob/main/src/download/0.15.1/release-notes.html) | MIT | commit ddc86cef4276 (2026-03-15) |
 | ZSTD | [Zig standard library source and init template, read in the installed package](https://pypi.org/project/ziglang/0.17.1/) | MIT | 0.17.1 (0.16.0, 0.15.2, 0.15.1 and 0.11.0 from the same place compared for since) |
+
+## javascript
+
+The pack of JavaScript is this table plus the groups `ASYNC` and `CORE` of typescript, with the sources named there.
+
+| Short name | Source | Licence | Version |
+|---|---|---|---|
+| ESLint | [ESLint rule docs, preserve-caught-error](https://github.com/eslint/eslint) | MIT | tool run 10.17.0 |
+| MDN | [MDN Web Docs, JavaScript reference, Fetch API, Web API](https://github.com/mdn/content) | CC BY-SA 2.5 (share-alike) | main, opened 2026-12-24 |
+| Node | [Node.js API docs: crypto, esm, events, fs, http, modules, process](https://github.com/nodejs/node/tree/main/doc/api) | MIT | main, opened 2026-12-24; run on 22.24.0, 24.24.0 and 26.15.1 |
+| OWASP | [OWASP Cheat Sheet Series: DOM based XSS Prevention, HTML5 Security, Secrets Management](https://github.com/OWASP/CheatSheetSeries) | CC BY-SA 4.0 (share-alike) | main, opened 2026-12-24 |
+| WCAG | [Web Content Accessibility Guidelines 2.2, success criteria](https://github.com/w3c/wcag/tree/main/guidelines/sc) | W3C Document License | main, opened 2026-12-24 |
+
+## html
+
+| Short name | Source | Licence | Version |
+|---|---|---|---|
+| HTML | [HTML Standard](https://github.com/whatwg/html) | CC BY 4.0, code parts BSD-3-Clause | main, opened 2026-12-24 |
+| MDN | [MDN Web Docs, ARIA status role, CSP, img, input number, preload, Subresource Integrity, viewport](https://github.com/mdn/content) | CC BY-SA 2.5 (share-alike) | main, opened 2026-12-24 |
+| OWASP | [OWASP Cheat Sheet Series: Content Security Policy, Cross-Site Request Forgery Prevention, Cross Site Scripting Prevention](https://github.com/OWASP/CheatSheetSeries) | CC BY-SA 4.0 (share-alike) | main, opened 2026-12-24 |
+| WAI-ARIA APG | [ARIA Authoring Practices Guide, dialog (modal) pattern](https://github.com/w3c/aria-practices) | W3C Software and Document License | main, opened 2026-12-24 |
+| WCAG | [Web Content Accessibility Guidelines 2.2, success criteria](https://github.com/w3c/wcag/tree/main/guidelines/sc) | W3C Document License | main, opened 2026-12-24 |
+
+## css
+
+| Short name | Source | Licence | Version |
+|---|---|---|---|
+| CSS | [CSS specifications, drafts of the CSS Working Group](https://github.com/w3c/csswg-drafts) | W3C Software and Document License | main, opened 2026-12-24 |
+| MDN | [MDN Web Docs, CSS reference](https://github.com/mdn/content) | CC BY-SA 2.5 (share-alike) | main, opened 2026-12-24 |
+| Sass docs | [Sass documentation, breaking changes](https://github.com/sass/sass-site) | MIT | main, opened 2026-12-24; tool run 2.3.0 |
+| WCAG | [Web Content Accessibility Guidelines 2.2, success criteria](https://github.com/w3c/wcag/tree/main/guidelines/sc) | W3C Document License | main, opened 2026-12-24 |
+| WebKit | [WebKit source, WKWebViewIOS.mm (zoom to a focused field)](https://github.com/WebKit/WebKit) | BSD-2-Clause | main, opened 2026-12-24 |
 
 ## Tool settings
 

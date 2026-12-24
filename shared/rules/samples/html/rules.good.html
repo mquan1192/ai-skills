@@ -1,0 +1,92 @@
+<!-- HTML-CORE-01 -->
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Đơn hàng DH-001</title>
+<!-- HTML-CORE-02 -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- HTML-LOAD-03 -->
+<script src="/js/orders.js" defer></script>
+<!-- HTML-LOAD-04 -->
+<link rel="preload" href="/fonts/body.woff2" as="font" type="font/woff2" crossorigin>
+<!-- HTML-SEC-08 -->
+<script type="module" src="https://cdn.example.com/chart/4.5.0/chart.js" integrity="sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlGYl1kPzQho1wx4JwY8wC" crossorigin="anonymous"></script>
+</head>
+<body>
+<!-- HTML-ACC-01 -->
+<button type="button" data-action="pay">Pay</button>
+<table><tbody><tr><td><a href="/orders/1">DH-001</a></td></tr></tbody></table>
+<!-- HTML-ACC-02 -->
+<p><img src="/img/pot.jpg" alt="Clay pot with a lid" width="400" height="300"> <img src="/img/line.png" alt="" width="400" height="4"></p>
+<!-- HTML-ACC-03 -->
+<button type="button" aria-label="Clear the filter"><svg aria-hidden="true" viewBox="0 0 10 10" width="10" height="10"><path d="M0 0L10 10"></path></svg></button>
+<a href="/cart" aria-label="Cart"><svg aria-hidden="true" viewBox="0 0 10 10" width="10" height="10"><path d="M0 0L10 10"></path></svg></a>
+<!-- HTML-ACC-04 -->
+<p id="count" role="status"></p>
+<!-- HTML-ACC-05 -->
+<table>
+  <caption>Stock</caption>
+  <thead>
+    <tr><th scope="col">Item</th><th scope="col">Stock</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Pot</th><td>3</td></tr>
+  </tbody>
+</table>
+<!-- HTML-ACC-06 -->
+<dialog id="confirm" aria-labelledby="confirm-title"><h2 id="confirm-title">Delete the order?</h2><form method="dialog"><button type="submit" value="no">Keep</button></form></dialog>
+<!-- HTML-CORE-03 -->
+<p>Nồi đất, tên tiếng Nhật: <span lang="ja">直火鍋</span></p>
+<!-- HTML-CORE-04 -->
+<ul>
+  <li><label for="qty-1">Pot</label> <input id="qty-1" name="qty_1" type="text"></li>
+  <li><label for="qty-2">Pan</label> <input id="qty-2" name="qty_2" type="text"></li>
+</ul>
+<!-- HTML-CORE-05 -->
+<div>Total <div class="sum">120</div></div>
+<p><a href="/orders/1">DH-001</a> <button type="button">Delete</button></p>
+<!-- HTML-CORE-06 -->
+<button type="button" {{ "disabled" if order.paid }}>Pay</button>
+<!-- HTML-FORM-01 -->
+<label for="buyer">Name</label> <input id="buyer" name="buyer" type="text">
+<fieldset>
+  <legend>Delivery</legend>
+  <label><input name="ship" type="radio" value="post"> Post</label>
+  <label><input name="ship" type="radio" value="shop"> Shop</label>
+</fieldset>
+<!-- HTML-FORM-02 -->
+<form method="post" action="/cart"><button type="button">Clear the filter</button> <button type="submit">Order</button></form>
+<!-- HTML-FORM-03 -->
+<label for="zip">Postal code</label> <input id="zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code">
+<!-- HTML-FORM-04 -->
+<label for="mail">Email</label> <input id="mail" name="mail" type="email" autocomplete="email">
+<label for="pass">Password</label> <input id="pass" name="pass" type="password" autocomplete="current-password">
+<!-- HTML-FORM-05 -->
+<label for="phone">Phone</label> <input id="phone" name="phone" type="tel" value="09x" aria-invalid="true" aria-describedby="phone-error">
+<p id="phone-error">Write the number with 10 digits, for example 0901234567.</p>
+<!-- HTML-FORM-06 -->
+<form method="post" action="/tickets" enctype="multipart/form-data"><label for="photo">Photo</label> <input id="photo" name="photo" type="file"> <button type="submit">Send</button></form>
+<!-- HTML-FORM-07 -->
+<form method="post" action="/orders/1"><label for="no">Order</label> <input id="no" name="no" type="text" value="DH-001" readonly> <button type="submit">Save</button></form>
+<!-- HTML-LOAD-01 -->
+<img src="/img/pan.jpg" alt="Pan" width="400" height="300">
+<!-- HTML-LOAD-02 -->
+<img src="/img/hero.jpg" alt="Kitchen" width="1600" height="900" fetchpriority="high">
+<!-- HTML-SEC-01 -->
+<p>{{ order.note }}</p>
+<!-- HTML-SEC-02 -->
+<input name="note" type="text" value="{{ order.note }}">
+<!-- HTML-SEC-03 -->
+{% if customer.website | is_http_url %}<a href="{{ customer.website }}">Website</a>{% endif %}
+<!-- HTML-SEC-04 -->
+<script type="application/json" id="orders">{{ orders | json_for_script }}</script>
+<!-- HTML-SEC-05 -->
+<form method="post" action="/orders/1/delete"><input name="csrf_token" type="hidden" value="{{ csrf_token }}"> <button type="submit">Delete</button></form>
+<!-- HTML-SEC-06 -->
+<button type="button" id="print">Print</button>
+<script type="module" src="/js/print.js"></script>
+<!-- HTML-SEC-07 -->
+<iframe src="https://uploads.example.com/page.html" title="Page sent by the customer" sandbox="allow-scripts"></iframe>
+</body>
+</html>

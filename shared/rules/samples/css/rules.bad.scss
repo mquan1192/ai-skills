@@ -1,0 +1,102 @@
+// The Sass sections need a `.scss` file; the others are plain CSS.
+$gap: 12px;
+$brand: #0a5cff;
+
+/* CSS-ACC-01 */
+.btn:focus-visible { outline: none; box-shadow: 0 0 0 3px #06c; }
+
+/* CSS-ACC-02 */
+.drawer { transition: transform 0.3s; }
+
+/* CSS-ACC-03 */
+.sr-only { display: none; }
+
+/* CSS-ACC-04 */
+.steps { display: flex; flex-direction: row-reverse; }
+
+/* CSS-ACC-05 */
+.row .tools { opacity: 0; }
+.row:hover .tools { opacity: 1; }
+
+/* CSS-CASC-01 */
+@layer base, components;
+@layer components { .notice a { color: rgb(255 255 255); } }
+a:any-link { color: rgb(0 0 255); }
+
+/* CSS-CASC-02 */
+@layer first { .tag { color: rgb(1 1 1) !important; } }
+@layer second { .tag { color: rgb(2 2 2) !important; } }
+
+/* CSS-CASC-03 */
+#page .list:not(#none) .item { color: rgb(9 9 9); }
+.item-done { color: rgb(0 128 0); }
+
+/* CSS-CASC-04 */
+.range::-webkit-slider-thumb, .range::-moz-range-thumb, .thumb { color: rgb(3 3 3); }
+
+/* CSS-CASC-05 */
+.hero { background-size: cover; background: url("/img/hero.jpg"); }
+
+/* CSS-LAYOUT-01 */
+.page { display: grid; grid-template-columns: 200px 1fr; }
+
+/* CSS-LAYOUT-02 */
+.card { transform: translateZ(0); }
+.card .menu { position: absolute; z-index: 9999; }
+
+/* CSS-LAYOUT-03 */
+.screen { min-height: 100vh; }
+
+/* CSS-LAYOUT-04 */
+.shell { overflow-x: hidden; }
+.shell .head { position: sticky; top: 0; }
+
+/* CSS-LAYOUT-05 */
+.tile { container-type: inline-size; }
+@container (min-width: 400px) { .tile { display: flex; } }
+
+/* CSS-LAYOUT-06 */
+.name { width: 100px; height: 40px; }
+
+/* CSS-LAYOUT-07 */
+.top { position: sticky; top: 0; height: 64px; }
+
+/* CSS-LAYOUT-08 */
+.close { width: 16px; height: 16px; padding: 0; }
+
+/* CSS-PERF-01 */
+.panel { transition: all 0.3s; }
+.panel.open { width: 320px; }
+
+/* CSS-PERF-02 */
+.section { content-visibility: auto; }
+
+/* CSS-PERF-03 */
+@font-face { font-family: "Body"; src: url("/fonts/body.woff2") format("woff2"); }
+
+/* CSS-SASS-01 */
+.theme { --brand: $brand; }
+
+/* CSS-SASS-02 */
+.box { padding: $gap / 2; }
+.box:hover { background: darken($brand, 8%); }
+
+/* CSS-SASS-03 */
+@import "tokens";
+
+/* CSS-TEXT-01 */
+.title { font-size: 5vw; }
+
+/* CSS-TEXT-02 */
+.field { font-size: 0.75rem; }
+
+/* CSS-VAR-01 */
+.label { --ink: 20px; color: rgb(1 2 3); color: var(--ink, rgb(4 5 6)); }
+
+/* CSS-VAR-02 */
+:root { --space: 16px; --pad: calc(var(--space) * 2); }
+.compact { --space: 8px; }
+.compact .cell { padding: var(--pad); }
+
+/* CSS-VAR-03 */
+@media (min-width: var(--wide)) { .grid { display: grid; } }

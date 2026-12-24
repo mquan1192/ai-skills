@@ -1,0 +1,30 @@
+code	level	since	status	rule	check	sources
+CSS-ACC-01	high	2022	stable	`outline: none` needs another outline on `:focus-visible`; a ring made of `box-shadow` alone disappears in the high contrast mode of the system.	scan:outline-none	WCAG 2.4.7; CSS Color Adjust; own
+CSS-ACC-02	high	2020	stable	Movement (slide, zoom, parallax, endless loops) stops or becomes a fade under `@media (prefers-reduced-motion: reduce)`.	read	WCAG 2.3.3; MDN CSS
+CSS-ACC-03	high	2015	stable	`display: none` and `visibility: hidden` also hide from screen readers; text only for them uses the clipped "visually hidden" class.	read	MDN CSS
+CSS-ACC-04	medium	2017	stable	`order`, `row-reverse` and grid placement change the picture only: Tab and screen readers follow the HTML, so the HTML has the reading order.	read	WCAG 2.4.3; CSS Display
+CSS-ACC-05	medium	2015	stable	Nothing is reachable by `:hover` alone: the same change happens on `:focus-within` or a tap, and hover effects stand in `@media (hover: hover)`.	read	WCAG 1.4.13; MDN CSS
+CSS-CASC-01	high	2022	stable	A rule outside every `@layer` beats all layered rules, whatever the specificity; in a project with layers a new rule goes into its layer.	read	CSS Cascade; own
+CSS-CASC-02	high	2022	stable	`!important` turns the layer order around: the first layer wins. It is only for beating an inline style of foreign code, with the reason beside it.	read	CSS Cascade; own
+CSS-CASC-03	medium	2021	stable	Selectors stay at one class; `:is()`, `:not()` and `:has()` count as their strongest argument, `:where()` as nothing. No `id` in a selector.	read	CSS Selectors
+CSS-CASC-04	high	2021	stable	One selector that the browser does not know drops the whole list: a new or prefixed pseudo gets a rule of its own (`:is()` and `:where()` forgive).	read	CSS Selectors; own
+CSS-CASC-05	high	2015	stable	A shorthand resets the parts it does not name: `background: red` removes the image, `font: …` the line height. Shorthand first, single parts after it.	stylelint:declaration-block-no-shorthand-property-overrides	CSS Cascade
+CSS-LAYOUT-01	high	2017	stable	A flex or grid item does not get narrower than its content: `min-width: 0` or `minmax(0, 1fr)` lets a long word, table or `pre` shrink or scroll.	read	CSS Flexbox; CSS Grid
+CSS-LAYOUT-02	high	2015	stable	`z-index` counts only inside its stacking context; `transform`, `filter`, `opacity` below 1 and `isolation` start one. Raise the context, not the number.	read	MDN CSS; own
+CSS-LAYOUT-03	high	2022	stable	`100vh` is taller than the visible part of a phone screen: use `min-height: 100dvh` (or `svh`) after a `vh` line for old browsers.	scan:full-vh	CSS Values
+CSS-LAYOUT-04	high	2022	stable	`position: sticky` needs an inset and sticks inside the nearest ancestor with `overflow: hidden`, `auto` or `scroll`: if that does not scroll, never.	read	CSS Overflow; own
+CSS-LAYOUT-05	high	2023	stable	An element cannot be styled by a query on itself: `container-type` goes on a wrapper, which then takes no width from its content.	read	CSS Containment; own
+CSS-LAYOUT-06	high	2022	stable	A box with text has `min-height`, not `height`, and `overflow-wrap: anywhere` where names, URLs or codes can be long; translations and zoom make text grow.	read	WCAG 1.4.12; MDN CSS
+CSS-LAYOUT-07	medium	2021	stable	Under a sticky header, targets of `#links` and focused fields have `scroll-margin-top` or the page `scroll-padding-top`, or the header covers them.	read	WCAG 2.4.11; MDN CSS
+CSS-LAYOUT-08	medium	2015	stable	Something to tap is at least 24 by 24 CSS pixels, or has that much room around it.	read	WCAG 2.5.8
+CSS-PERF-01	high	2015	stable	Movement uses `transform` and `opacity`; a transition names its properties, because `all` also animates layout and later changes.	scan:transition-all	MDN CSS
+CSS-PERF-02	medium	2025	stable	`content-visibility: auto` comes with `contain-intrinsic-size: auto <size>`, or the scroll bar jumps while the parts are drawn.	read	CSS Containment; MDN CSS
+CSS-PERF-03	medium	2020	stable	`@font-face` has `font-display` and a fallback of similar width; a Japanese or Chinese font is split by `unicode-range`.	read	MDN CSS
+CSS-SASS-01	high	2022	stable	A Sass value goes into a custom property as `--x: #{$x}`; `--x: $x` writes the text `$x` into the CSS without an error.	scan:sass-in-custom	Sass docs; own
+CSS-SASS-02	high	2022	stable	In Sass, division is `math.div()` or `calc()` and colours change with `color.adjust()`: from 2.0 `$a / 2` and `lighten()` pass into the CSS as broken text.	scan:sass-old-call	Sass docs; own
+CSS-SASS-03	medium	2022	stable	New Sass code uses `@use`, not `@import`, which is deprecated and goes away in Dart Sass 3.0; do not convert old files on the way.	scan:sass-import	Sass docs
+CSS-TEXT-01	high	2020	stable	Font sizes are in `rem`; a fluid size keeps a `rem` part (`clamp(1rem, 0.9rem + 0.5vw, 1.25rem)`), because `vw` alone does not grow with zoom.	scan:font-vw	WCAG 1.4.4; CSS Values
+CSS-TEXT-02	medium	2015	stable	Text in `input`, `select` and `textarea` is at least 16px on touch screens: iOS zooms the page into a smaller field.	read	WebKit
+CSS-VAR-01	high	2017	stable	A custom property with a value that does not fit the property gives the inherited or initial value, not the line above it and not the `var()` fallback.	read	CSS Variables; own
+CSS-VAR-02	high	2017	stable	`--pad: calc(var(--space) * 2)` on `:root` takes `--space` from there: a new `--space` further down does not change it. Write the formula where it must follow.	read	CSS Variables; own
+CSS-VAR-03	medium	2017	stable	`var()` does not work in a media query or in the size part of a container query; the breakpoint is written out or made by the build.	stylelint:media-query-no-invalid	CSS Variables

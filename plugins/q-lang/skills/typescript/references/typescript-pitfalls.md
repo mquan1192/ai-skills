@@ -233,4 +233,4 @@ export async function readBody(chunks: AsyncIterable<Uint8Array>) {
 }
 ```
 
-Found by: read.
+Without `fatal: true`, bytes in another encoding (a Shift_JIS file read as UTF-8) become `U+FFFD` too, and nothing reports it; with it, `decode` throws. Found by: read.

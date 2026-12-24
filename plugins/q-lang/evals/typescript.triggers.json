@@ -28,7 +28,7 @@
       "id": "typescript-vi-o04",
       "lang": "vi",
       "should_trigger": false,
-      "query": "số lượng 0 đang bị thay thành 1 do dùng || trong cart.js, sửa và viết test nhé",
+      "query": "options.attempts là undefined thì mất luôn giá trị mặc định trong retry.ts, sửa và viết test nhé",
       "on_topic": true
     },
     {
@@ -140,7 +140,7 @@
       "id": "typescript-ja-o04",
       "lang": "ja",
       "should_trigger": false,
-      "query": "stock.js で数量 0 が未入力扱いになるので || を見直して、テストも足しといて。",
+      "query": "tsc を 6 に上げたら process が見つからないと言われます。tsconfig を直して、テストも通して。",
       "on_topic": true
     },
     {

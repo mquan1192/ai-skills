@@ -1,0 +1,91 @@
+<!-- HTML-CORE-01 -->
+<html>
+<head>
+<title></title>
+<meta charset="utf-8">
+<!-- HTML-CORE-02 -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<!-- HTML-LOAD-03 -->
+<script src="/js/orders.js"></script>
+<!-- HTML-LOAD-04 -->
+<link rel="preload" href="/fonts/body.woff2" as="font" type="font/woff2">
+<!-- HTML-SEC-08 -->
+<script type="module" src="https://cdn.example.com/chart/latest/chart.js"></script>
+</head>
+<body>
+<!-- HTML-ACC-01 -->
+<div class="btn" data-action="pay">Pay</div>
+<table><tbody><tr data-href="/orders/1"><td>DH-001</td></tr></tbody></table>
+<!-- HTML-ACC-02 -->
+<p><img src="/img/pot.jpg" width="400" height="300"></p>
+<!-- HTML-ACC-03 -->
+<button type="button"><svg viewBox="0 0 10 10" width="10" height="10"><path d="M0 0L10 10"></path></svg></button>
+<a href="/cart"><svg viewBox="0 0 10 10" width="10" height="10"><path d="M0 0L10 10"></path></svg></a>
+<!-- HTML-ACC-04 -->
+<div id="results"></div>
+<script type="module" src="/js/add-new-count-paragraph.js"></script>
+<!-- HTML-ACC-05 -->
+<table>
+  <tbody>
+    <tr><td><b>Item</b></td><td><b>Stock</b></td></tr>
+    <tr><td>Pot</td><td>3</td></tr>
+  </tbody>
+</table>
+<table>
+  <tbody>
+    <tr><th>Item</th><th>Stock</th></tr>
+    <tr><th>Pan</th><td>5</td></tr>
+  </tbody>
+</table>
+<!-- HTML-ACC-06 -->
+<dialog open><p>Delete the order?</p></dialog>
+<!-- HTML-CORE-03 -->
+<p>Nồi đất, tên tiếng Nhật: 直火鍋</p>
+<!-- HTML-CORE-04 -->
+<ul>
+  <li><label for="qty">Pot</label> <input id="qty" name="qty_1" type="text"></li>
+  <li><label for="qty">Pan</label> <input id="qty" name="qty_2" type="text"></li>
+</ul>
+<!-- HTML-CORE-05 -->
+<p>Total <div class="sum">120</div></p>
+<a href="/orders/1">DH-001 <button type="button">Delete</button></a>
+<!-- HTML-CORE-06 -->
+<button type="button" disabled="false">Pay</button>
+<!-- HTML-FORM-01 -->
+<input name="buyer" type="text" placeholder="Name">
+<input name="ship" type="radio" value="post"> Post
+<input name="ship" type="radio" value="shop"> Shop
+<!-- HTML-FORM-02 -->
+<form method="post" action="/cart"><button>Clear the filter</button> <button type="submit">Order</button></form>
+<!-- HTML-FORM-03 -->
+<label for="zip">Postal code</label> <input id="zip" name="zip" type="number">
+<!-- HTML-FORM-04 -->
+<label for="mail">Email</label> <input id="mail" name="mail" type="email" autocomplete="e-mail">
+<label for="pass">Password</label> <input id="pass" name="pass" type="password" autocomplete="off">
+<!-- HTML-FORM-05 -->
+<label for="phone">Phone</label> <input id="phone" name="phone" type="tel" class="red">
+<p class="error">Please correct the fields in red.</p>
+<!-- HTML-FORM-06 -->
+<form method="post" action="/tickets"><label for="photo">Photo</label> <input id="photo" name="photo" type="file"> <button type="submit">Send</button></form>
+<!-- HTML-FORM-07 -->
+<form method="post" action="/orders/1"><label for="no">Order</label> <input id="no" name="no" type="text" value="DH-001" disabled> <button type="submit">Save</button></form>
+<!-- HTML-LOAD-01 -->
+<img src="/img/pan.jpg" alt="Pan">
+<!-- HTML-LOAD-02 -->
+<img src="/img/hero.jpg" alt="Kitchen" width="1600" height="900" loading="lazy">
+<!-- HTML-SEC-01 -->
+<p>{{ order.note|safe }}</p>
+<!-- HTML-SEC-02 -->
+<input name="note" type="text" value={{ order.note }}>
+<!-- HTML-SEC-03 -->
+<a href="{{ customer.website }}">Website</a>
+<!-- HTML-SEC-04 -->
+<script>window.ORDERS = {{ orders | dump | safe }};</script>
+<!-- HTML-SEC-05 -->
+<a href="/orders/1/delete">Delete</a>
+<!-- HTML-SEC-06 -->
+<button type="button" onclick="window.print()">Print</button>
+<!-- HTML-SEC-07 -->
+<iframe src="/uploads/page.html" sandbox="allow-scripts allow-same-origin"></iframe>
+</body>
+</html>

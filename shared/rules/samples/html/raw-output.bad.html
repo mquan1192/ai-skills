@@ -1,0 +1,8 @@
+<p>{{ order.note|safe }}</p> <!-- flagged -->
+<p><%- order.note %></p> <!-- flagged -->
+<p>{!! $order->note !!}</p> <!-- flagged -->
+<p>@Html.Raw(Model.Note)</p> <!-- flagged -->
+<p v-html="order.note"></p> <!-- flagged -->
+<p>{@html order.note}</p> <!-- flagged -->
+<p>{{{ order.note }}}</p> <!-- flagged -->
+<p><%= order.note.html_safe %></p> <!-- flagged -->

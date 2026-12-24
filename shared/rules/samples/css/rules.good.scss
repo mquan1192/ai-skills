@@ -1,0 +1,111 @@
+@use "sass:color";
+@use "sass:math";
+$gap: 12px;
+$brand: #0a5cff;
+
+/* CSS-ACC-01 */
+.btn:focus-visible { outline: 3px solid #06c; outline-offset: 2px; }
+
+/* CSS-ACC-02 */
+.drawer { transition: transform 0.3s; }
+@media (prefers-reduced-motion: reduce) { .drawer { transition: none; } }
+
+/* CSS-ACC-03 */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* CSS-ACC-04 */
+.steps { display: flex; }
+
+/* CSS-ACC-05 */
+.row .tools { opacity: 1; }
+@media (hover: hover) {
+  .row:not(:hover, :focus-within) .tools { opacity: 0; }
+}
+
+/* CSS-CASC-01 */
+@layer base, components;
+@layer base { a:any-link { color: rgb(0 0 255); } }
+@layer components { .notice a { color: rgb(255 255 255); } }
+
+/* CSS-CASC-02 */
+@layer first { .tag { color: rgb(1 1 1); } }
+@layer second { .tag { color: rgb(2 2 2); } }
+
+/* CSS-CASC-03 */
+:where(#page .list) .item { color: rgb(9 9 9); }
+.item-done { color: rgb(0 128 0); }
+
+/* CSS-CASC-04 */
+.range::-webkit-slider-thumb { color: rgb(3 3 3); }
+.range::-moz-range-thumb { color: rgb(3 3 3); }
+.thumb { color: rgb(3 3 3); }
+
+/* CSS-CASC-05 */
+.hero { background: url("/img/hero.jpg"); background-size: cover; }
+
+/* CSS-LAYOUT-01 */
+.page { display: grid; grid-template-columns: 200px minmax(0, 1fr); }
+
+/* CSS-LAYOUT-02 */
+.card { transform: translateZ(0); }
+.card:has(.menu:not([hidden])) { position: relative; z-index: 1; }
+.card .menu { position: absolute; }
+
+/* CSS-LAYOUT-03 */
+.screen { min-height: 100vh; min-height: 100dvh; }
+
+/* CSS-LAYOUT-04 */
+.shell { overflow-x: clip; }
+.shell .head { position: sticky; top: 0; }
+
+/* CSS-LAYOUT-05 */
+.tile-box { container-type: inline-size; }
+@container (min-width: 400px) { .tile { display: flex; } }
+
+/* CSS-LAYOUT-06 */
+.name { width: 100px; min-height: 40px; overflow-wrap: anywhere; }
+
+/* CSS-LAYOUT-07 */
+html { scroll-padding-top: 72px; }
+.top { position: sticky; top: 0; height: 64px; }
+
+/* CSS-LAYOUT-08 */
+.close { min-width: 24px; min-height: 24px; padding: 4px; }
+
+/* CSS-PERF-01 */
+.panel { transform: translateX(-100%); transition: transform 0.3s; }
+.panel.open { transform: none; }
+
+/* CSS-PERF-02 */
+.section { content-visibility: auto; contain-intrinsic-size: auto 600px; }
+
+/* CSS-PERF-03 */
+@font-face { font-family: "Body"; src: url("/fonts/body.woff2") format("woff2"); font-display: swap; }
+
+/* CSS-SASS-01 */
+.theme { --brand: #{$brand}; }
+
+/* CSS-SASS-02 */
+.box { padding: math.div($gap, 2); }
+.box:hover { background: color.adjust($brand, $lightness: -8%); }
+
+/* CSS-SASS-03 */
+.use { content: "@use \"tokens\" stands at the top of the file"; }
+
+/* CSS-TEXT-01 */
+.title { font-size: clamp(1.5rem, 1rem + 2vw, 2.5rem); }
+
+/* CSS-TEXT-02 */
+.field { font-size: 1rem; }
+
+/* CSS-VAR-01 */
+@property --ink { syntax: "<color>"; inherits: true; initial-value: rgb(4 5 6); }
+.label { --ink: 20px; color: var(--ink); }
+
+/* CSS-VAR-02 */
+:root { --space: 16px; }
+.compact { --space: 8px; }
+.compact .cell { --pad: calc(var(--space) * 2); padding: var(--pad); }
+
+/* CSS-VAR-03 */
+@media (min-width: 60rem) { .grid { display: grid; } }

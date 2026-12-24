@@ -1,0 +1,5 @@
+$brand: #0a5cff;
+// --brand: $brand; is not a finding here
+:root {
+  --brand: #{$brand};
+}

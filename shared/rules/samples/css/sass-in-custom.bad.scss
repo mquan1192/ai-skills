@@ -1,0 +1,4 @@
+$brand: #0a5cff;
+:root {
+  --brand: $brand; // flagged
+}

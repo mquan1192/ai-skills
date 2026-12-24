@@ -84,6 +84,59 @@
       ]
     },
     {
+      "skill": "q-lang:css",
+      "name": "CSS",
+      "files": [
+        ".css",
+        ".scss",
+        ".sass",
+        ".less"
+      ],
+      "rules": [
+        "CSS-ACC-03: `display: none` and `visibility: hidden` also hide from screen readers; text only for them uses the clipped \"visually hidden\" class.",
+        "CSS-ACC-04: `order`, `row-reverse` and grid placement change the picture only: Tab and screen readers follow the HTML, so the HTML has the reading order.",
+        "CSS-ACC-05: Nothing is reachable by `:hover` alone: the same change happens on `:focus-within` or a tap, and hover effects stand in `@media (hover: hover)`.",
+        "CSS-CASC-04: One selector that the browser does not know drops the whole list: a new or prefixed pseudo gets a rule of its own (`:is()` and `:where()` forgive).",
+        "CSS-CASC-05: A shorthand resets the parts it does not name: `background: red` removes the image, `font: …` the line height. Shorthand first, single parts after it.",
+        "CSS-LAYOUT-06: A box with text has `min-height`, not `height`, and `overflow-wrap: anywhere` where names, URLs or codes can be long; translations and zoom make text grow.",
+        "CSS-LAYOUT-08: Something to tap is at least 24 by 24 CSS pixels, or has that much room around it.",
+        "CSS-PERF-02: `content-visibility: auto` comes with `contain-intrinsic-size: auto <size>`, or the scroll bar jumps while the parts are drawn.",
+        "CSS-VAR-03: `var()` does not work in a media query or in the size part of a container query; the breakpoint is written out or made by the build."
+      ]
+    },
+    {
+      "skill": "q-lang:html",
+      "name": "HTML",
+      "files": [
+        ".html",
+        ".htm",
+        ".xhtml",
+        ".ejs",
+        ".hbs",
+        ".njk",
+        ".cshtml",
+        ".razor",
+        ".vue",
+        ".svelte",
+        ".astro",
+        "*.blade.php",
+        "*.html.j2",
+        "*.html.jinja",
+        "*.html.jinja2",
+        "*.html.erb"
+      ],
+      "rules": [
+        "HTML-ACC-03: A button or link that shows only an icon has a name in words (`aria-label` or hidden text), and the icon itself is `aria-hidden=\"true\"`.",
+        "HTML-CORE-04: An `id` is unique in the finished page: inside a loop or a partial it is built from the key of the row, together with the `for` and `aria-` values that name it.",
+        "HTML-CORE-05: Elements nest as the parser allows: no block in `<p>`, no link or button in a link, no form in a form; the parser moves or closes them without an error.",
+        "HTML-FORM-03: Codes, postal, phone and card numbers are text with `inputmode=\"numeric\"` or `type=\"tel\"`; `type=\"number\"` is for amounts and can drop leading zeros.",
+        "HTML-FORM-04: Fields about the user have an `autocomplete` value (`email`, `postal-code`, `current-password`, `one-time-code`), and pasting is not blocked.",
+        "HTML-SEC-01: Outside text goes through the escaping output of the template; raw output (`|safe`, `<%- %>`, `{!! !!}`, `Html.Raw`, `v-html`, `{@html}`) is for sanitized HTML.",
+        "HTML-SEC-05: A form that changes something uses `method=\"post\"` and carries the CSRF token of the framework; a link or a GET form never changes data.",
+        "HTML-SEC-07: An `<iframe>` has a `title`, and `sandbox` when its content is not trusted; a video, map or payment embed keeps the code of its maker."
+      ]
+    },
+    {
       "skill": "q-lang:java",
       "name": "Java",
       "files": [
@@ -106,6 +159,25 @@
         "JAVA-CORE-12: A number formatted for a file, a query or another program uses `Locale.ROOT`; a Vietnamese locale writes 1.5 as 1,5.",
         "JAVA-CORE-13: A line with a fixed number of columns is split with limit -1, as in `split(\",\", -1)`; without it empty columns at the end are lost.",
         "JAVA-SEC-03: An XML parser for outside data refuses DTDs (`disallow-doctype-decl`, or `SUPPORT_DTD` false for StAX); the default factories load external entities."
+      ]
+    },
+    {
+      "skill": "q-lang:javascript",
+      "name": "JavaScript",
+      "files": [
+        ".js",
+        ".jsx",
+        ".mjs",
+        ".cjs"
+      ],
+      "rules": [
+        "JS-DOM-02: A URL from outside is parsed with `new URL` and its `protocol` is `https:` or `http:` before it goes to `href`, `src`, `location` or `window.open`.",
+        "JS-DOM-07: A `message` listener checks `event.origin` against a fixed list, and `postMessage` names the target origin, never `\"*\"` with data that is not public.",
+        "JS-MOD-03: Code for the browser holds no secret: the bundler writes each public environment variable (`VITE_…`, `NEXT_PUBLIC_…`) into the file as text.",
+        "JS-NODE-02: Every stream, socket, server and child process has an `error` listener or runs in `pipeline`; an `error` event without a listener ends the process.",
+        "JS-NODE-06: A script sets `process.exitCode` and lets Node end; `process.exit()` right after a write to a pipe cuts the output off.",
+        "JS-NODE-08: Tokens and ids that must not be guessed come from `node:crypto` (`randomUUID`, `randomBytes`), not `Math.random`; secrets are compared with `timingSafeEqual`.",
+        "JS-STORE-01: No session token or secret in `localStorage` or `sessionStorage`: every script of the page can read it. New code uses an `HttpOnly` cookie."
       ]
     },
     {
@@ -227,12 +299,12 @@
     },
     {
       "skill": "q-lang:typescript",
-      "name": "TypeScript/JS",
+      "name": "TypeScript",
       "files": [
         ".ts",
         ".tsx",
-        ".js",
-        ".jsx"
+        ".mts",
+        ".cts"
       ]
     },
     {
@@ -429,7 +501,11 @@
         {
           "for": [
             ".ts",
-            ".js"
+            ".js",
+            ".mts",
+            ".cts",
+            ".mjs",
+            ".cjs"
           ],
           "root": [
             "nest-cli.json",
@@ -440,7 +516,11 @@
         {
           "for": [
             ".ts",
-            ".js"
+            ".js",
+            ".mts",
+            ".cts",
+            ".mjs",
+            ".cjs"
           ],
           "json": "package.json",
           "keys": [
@@ -449,6 +529,25 @@
           ],
           "packages": [
             "@nestjs/core"
+          ]
+        },
+        {
+          "for": [
+            ".ts",
+            ".js",
+            ".mts",
+            ".cts",
+            ".mjs",
+            ".cjs"
+          ],
+          "json": "package.json",
+          "keys": [
+            "dependencies"
+          ],
+          "packages": [
+            "express",
+            "fastify",
+            "hono"
           ]
         },
         {

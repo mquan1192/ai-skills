@@ -1,8 +1,9 @@
-//! Blanks comments and strings for the nine languages of `q-lang`, so that a scan pattern sees code only.
+//! Blanks comments and strings for the languages of `q-lang`, so that a scan pattern sees code only.
 //! The result has the same bytes count and the same line breaks as the source: an offset in it is an offset
 //! in the file. String delimiters stay, the text between them goes; code inside an interpolation stays.
 //! This is a scanner, not a parser: a string left open on its line is read as plain code, so one odd quote
-//! (JSX text, a preprocessor line) spoils its own line at most.
+//! (JSX text, a preprocessor line) spoils its own line at most. In HTML and its templates the text of `<script>` and
+//! `<style>` goes too: it is another language.
 
 /// What is blanked: `Code` = comments and string text; `NoComment` = comments only.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -22,12 +23,16 @@ enum L {
     Php,
     Sql,
     Zig,
+    Html,
+    Css,
 }
 
 fn lang_of(lang: &str) -> Option<L> {
     Some(match lang {
         "python" => L::Py,
-        "typescript" => L::Ts,
+        "typescript" | "javascript" => L::Ts,
+        "html" => L::Html,
+        "css" => L::Css,
         "csharp" => L::Cs,
         "java" => L::Java,
         "kotlin" => L::Kt,
@@ -104,7 +109,13 @@ fn is_word(c: u8) -> bool {
 pub fn mask(lang: &str, src: &str, keep: Keep) -> String {
     let Some(l) = lang_of(lang) else { return src.to_owned() };
     let mut s = Scan { b: src.as_bytes(), out: src.as_bytes().to_vec(), lang: l, keep, prev: 0, word: (0, 0), broken: false };
-    if l == L::Php { s.php_file() } else { let _ = s.code(0, None, 0); }
+    match l {
+        L::Php => s.php_file(),
+        L::Html => s.html_file(),
+        _ => {
+            let _ = s.code(0, None, 0);
+        }
+    }
     String::from_utf8(s.out).unwrap_or_else(|_| src.to_owned())
 }
 
@@ -147,6 +158,91 @@ impl Scan<'_> {
             i = self.code(start, None, 0);
         }
         self.wipe(i, self.b.len());
+    }
+
+    /// HTML and its template languages: comments, the text of `<script>` and `<style>`, and quoted attribute values.
+    fn html_file(&mut self) {
+        let mut comments: [(&[u8], &[u8], bool); 7] = [
+            (b"<!--", b"-->", true),
+            (b"{#", b"#}", true),
+            (b"{{--", b"--}}", true),
+            (b"{{!--", b"--}}", true),
+            (b"<%--", b"--%>", true),
+            (b"<%#", b"%>", true),
+            (b"@*", b"*@", true),
+        ];
+        let mut i = 0;
+        while i < self.b.len() {
+            if let Some((open, close, closes)) = comments.iter_mut().find(|(open, ..)| self.has(i, open)) {
+                // `{#if …}` of Svelte and `{{#if …}}` of Handlebars are no comment
+                let block = *open == b"{#" && self.b.get(i + 2).is_some_and(u8::is_ascii_alphabetic);
+                let end = if block || !*closes { None } else { self.find(i + open.len(), close) };
+                let Some(end) = end else {
+                    // none further on: the next opener need not search again
+                    *closes = block;
+                    i += open.len();
+                    continue;
+                };
+                self.wipe(i, end + close.len());
+                i = end + close.len();
+                continue;
+            }
+            if self.at(i) == b'<' && self.at(i + 1).is_ascii_alphabetic() {
+                let name = i + 1;
+                i = self.tag(name);
+                for raw in [&b"script"[..], b"style"] {
+                    let is = |at: usize| {
+                        self.b.get(at..at + raw.len()).is_some_and(|w| w.eq_ignore_ascii_case(raw)) && !is_word(self.at(at + raw.len()))
+                    };
+                    if is(name) && self.at(i.saturating_sub(2)) != b'/' {
+                        let end = (i..self.b.len()).find(|&j| self.has(j, b"</") && is(j + 2)).unwrap_or(self.b.len());
+                        self.wipe_raw_text(i, end);
+                        i = end;
+                    }
+                }
+                continue;
+            }
+            i += 1;
+        }
+    }
+
+    /// Blanks the text of `<script>` or `<style>`, but keeps an output tag of a template that opens and closes on one
+    /// line (`{{ … }}`, `{!! … !!}`, `<% … %>`): raw output inside a script is the worst place for it.
+    fn wipe_raw_text(&mut self, from: usize, to: usize) {
+        const TAGS: [(&[u8], &[u8]); 3] = [(b"{{", b"}}"), (b"{!!", b"!!}"), (b"<%", b"%>")];
+        let (mut i, mut done) = (from, from);
+        while i < to {
+            let end = TAGS.iter().find(|(open, _)| self.has(i, open)).and_then(|(open, close)| {
+                let line = self.b.get(i + open.len()..self.eol(i).min(to))?;
+                line.windows(close.len()).position(|w| w == *close).map(|p| i + open.len() + p + close.len())
+            });
+            match end {
+                Some(end) => {
+                    self.wipe(done, i);
+                    (i, done) = (end, end);
+                }
+                None => i += 1,
+            }
+        }
+        self.wipe(done, to);
+    }
+
+    /// Reads a tag from its name to the byte after `>`; the text of quoted values goes with `Keep::Code`.
+    fn tag(&mut self, mut i: usize) -> usize {
+        while i < self.b.len() {
+            match self.at(i) {
+                b'>' => return i + 1,
+                q @ (b'"' | b'\'') => {
+                    let Some(end) = self.find(i + 1, &[q]) else { return i + 1 };
+                    if self.keep == Keep::Code {
+                        self.wipe(i + 1, end);
+                    }
+                    i = end + 1;
+                }
+                _ => i += 1,
+            }
+        }
+        i
     }
 
     /// Reads code from `i`. With `close`, stops after the matching closing byte (an interpolation).
@@ -210,6 +306,8 @@ impl Scan<'_> {
                     || (self.has(i, b"# ") && self.b.get(..i).is_none_or(|r| r.last().is_none_or(|&c| c == b'\n')))
             }
             L::Php => self.has(i, b"//") || (self.at(i) == b'#' && self.at(i + 1) != b'['),
+            // Sass and Less; in plain CSS nobody writes two slashes outside `url(…)`
+            L::Css => self.has(i, b"//") && i.checked_sub(1).is_none_or(|p| self.at(p) != b':'),
             _ => self.has(i, b"//"),
         };
         if line {
@@ -366,6 +464,16 @@ impl Scan<'_> {
                 }
                 _ => None,
             },
+            L::Css => match c {
+                b'"' | b'\'' => Some(Lit::new(i + 1, &[c], Esc::Back, false)),
+                // `url(//host/a.png)`: the address is no comment
+                b'(' if self.prev == b'a' && self.b.get(self.word.0..self.word.1).is_some_and(|w| w.eq_ignore_ascii_case(b"url")) => {
+                    let quoted = matches!(self.at(i + 1), b'"' | b'\'');
+                    (!quoted).then(|| Lit::new(i + 1, b")", Esc::Back, false))
+                }
+                _ => None,
+            },
+            L::Html => None,
             L::Zig => match c {
                 b'"' | b'\'' => Some(Lit::new(i + 1, &[c], Esc::Back, false)),
                 b'\\' if self.at(i + 1) == b'\\' => Some(Lit::new(i + 2, b"\n", Esc::None, true)),
@@ -548,7 +656,7 @@ pub fn test_file(lang: &str, rel: &str) -> bool {
     }
     match lang {
         "python" => name == "conftest.py" || stem.starts_with("test_") || stem.ends_with("_test"),
-        "typescript" => name.contains(".test.") || name.contains(".spec.") || name.contains(".cy.") || dir(&["e2e", "cypress"]),
+        "typescript" | "javascript" => name.contains(".test.") || name.contains(".spec.") || name.contains(".cy.") || dir(&["e2e", "cypress"]),
         "java" => stem.ends_with("Test") || stem.ends_with("Tests") || stem.ends_with("IT"),
         "kotlin" => {
             stem.ends_with("Test") || stem.ends_with("Tests") || stem.ends_with("Spec")
@@ -596,6 +704,13 @@ mod tests {
             ("php", "<p>it's</p><?php $a = \"x{$b['c']}\"; # d\n?>t", "<p>it's</p><?php $a = \"·{$b['·']}\"; ···\n?>·"),
             ("php", "$a = <<<EOT\n EOTX 'q\n EOT;\n$b", "$a = <<<EOT\n········\n EOT;\n$b"),
             ("php", "#[Pure] f(); // a ?> b", "#[Pure] f(); ·····?> b"),
+            ("javascript", "`a${f('b')}` // c", "`·${f('·')}` ····"),
+            ("css", "a { b: \"x\\\"y\"; /* c */ } // d", "a { b: \"····\"; ······· } ····"),
+            ("css", "a{b:url(//h/x.png)}", "a{b:url(·········)}"),
+            ("css", "@import \"https://h/x\";", "@import \"···········\";"),
+            ("html", "<a b='<i>'>x</a><!-- y\n -->'z'", "<a b='···'>x</a>······\n····'z'"),
+            ("html", "<script a>x('<b>')</script>{# c #}{#if d}", "<script a>········</script>·······{#if d}"),
+            ("html", "<%# a %><%= b %>@* c *@{{-- d --}}", "········<%= b %>··················"),
             ("sql", "a = 'it''s -- x' -- c\nb \"c'd\" /* e */", "a = '··········' ····\nb \"c'd\" ·······"),
             ("sql", "x = E'a\\'b' and $$ y = 'z' $$", "x = E'····' and $$ y = '·' $$"),
             ("zig", "x = \\\\ab\"c\n;\n'\\'' // d", "x = \\\\····\n;\n'··' ····"),
@@ -627,8 +742,8 @@ mod tests {
 
     #[test]
     fn odd_input_ends() {
-        for lang in ["python", "typescript", "csharp", "java", "kotlin", "swift", "php", "sql", "zig"] {
-            for src in ["", "\"", "'", "`${", "f\"{", "/*", "\"\\", "$\"{\"{", "<<<", "<?php \"{$", "\"\"\"", "E'", "#\"", "\\\\"] {
+        for lang in ["python", "typescript", "html", "css", "csharp", "java", "kotlin", "swift", "php", "sql", "zig"] {
+            for src in ["", "<!--", "<a b='", "<script>", "url(", "\"", "'", "`${", "f\"{", "/*", "\"\\", "$\"{\"{", "<<<", "<?php \"{$", "\"\"\"", "E'", "#\"", "\\\\"] {
                 let nested = src.repeat(200);
                 assert_eq!(mask(lang, &nested, Keep::Code).len(), nested.len(), "{lang}: {src}");
             }

@@ -21,7 +21,7 @@
       "id": "backend-vi-o03",
       "lang": "vi",
       "should_trigger": false,
-      "query": "GET /orders đang trả hết 40.000 bản ghi, thêm phân trang vào endpoint, giữ tương thích cho bên gọi cũ.",
+      "query": "API Express của mình GET /orders trả hết 40.000 bản ghi và lỗi thì lộ stack trace. Thêm phân trang và một chỗ xử lý lỗi chung, giữ tương thích cho bên gọi cũ.",
       "on_topic": true
     },
     {
@@ -77,7 +77,7 @@
       "id": "backend-en-o03",
       "lang": "en",
       "should_trigger": false,
-      "query": "GET /invoices in SampleApp returns everything at once. Add paging with a stable order and say what changes for existing clients.",
+      "query": "Our Fastify API accepts any field in POST /items and allows every origin. Validate the body, limit its size and set CORS to our two sites.",
       "on_topic": true
     },
     {
@@ -133,7 +133,7 @@
       "id": "backend-ja-o03",
       "lang": "ja",
       "should_trigger": false,
-      "query": "注文一覧 API にページングを追加してください。既存の呼び出し側への影響も教えてください。",
+      "query": "Hono で作った注文 API に、セッション Cookie のログインとログアウトを追加してください。プロキシの後ろで動きます。",
       "on_topic": true
     },
     {

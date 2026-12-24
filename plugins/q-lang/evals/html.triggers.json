@@ -1,0 +1,175 @@
+{
+  "plugin": "q-lang",
+  "skill": "html",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "html-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Template đơn hàng in ghi chú khách bằng |safe trong order.njk, có rủi ro chèn mã. Sửa cho an toàn mà vẫn giữ xuống dòng.",
+      "on_topic": true
+    },
+    {
+      "id": "html-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "form đặt hàng trong checkout.html chưa có label, lỗi chỉ tô đỏ. Thêm nhãn và báo lỗi đọc được bằng screen reader nhé",
+      "on_topic": true
+    },
+    {
+      "id": "html-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Bảng tồn kho stock.html đang dùng td in đậm làm tiêu đề, sửa lại cho đúng thẻ và thêm caption.",
+      "on_topic": true
+    },
+    {
+      "id": "html-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Ô chọn 'giao nhanh' bị disabled nên server không nhận được giá trị, sửa giúp trong file order-form.ejs.",
+      "on_topic": true
+    },
+    {
+      "id": "html-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Chuyển hộp xác nhận xóa trong orders.blade.php sang thẻ dialog, đóng được bằng phím Esc.",
+      "on_topic": true
+    },
+    {
+      "id": "html-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Trang danh sách đơn nhìn rối quá, sắp xếp lại bố cục và màu cho dễ nhìn."
+    },
+    {
+      "id": "html-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "css",
+      "query": "Header dính che mất tiêu đề mục khi bấm link #anchor, sửa trong style.css."
+    },
+    {
+      "id": "html-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "print",
+      "query": "Dàn báo cáo tồn kho thành trang A4 để in ra PDF."
+    },
+    {
+      "id": "html-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "The image upload form in ticket.html only sends the file name to the server. Fix the markup.",
+      "on_topic": true
+    },
+    {
+      "id": "html-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "escape the customer website link in profile.html.erb, someone saved a javascript: address there",
+      "on_topic": true
+    },
+    {
+      "id": "html-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Our search page adds the number of results with a script but screen readers never announce it. Fix results.html.",
+      "on_topic": true
+    },
+    {
+      "id": "html-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Pass the order list from the Jinja template to the script on the page without breaking when a note contains </script>.",
+      "on_topic": true
+    },
+    {
+      "id": "html-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "every row in cart.hbs has the same id, so clicking a label focuses the first field. please fix",
+      "on_topic": true
+    },
+    {
+      "id": "html-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Make the sign-in page look calmer and more modern."
+    },
+    {
+      "id": "html-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "frontend",
+      "query": "Fix the hydration mismatch in our Next.js product page."
+    },
+    {
+      "id": "html-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "The contact page is blank for some customers since yesterday and nobody knows why."
+    },
+    {
+      "id": "html-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "order.html の表の見出しが td の太字になっているので、th と scope に直してください。",
+      "on_topic": true
+    },
+    {
+      "id": "html-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "問い合わせフォームの入力エラーを、項目の下に文章で出して読み上げにも対応させてください。",
+      "on_topic": true
+    },
+    {
+      "id": "html-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "stock.njk の支払いボタンが、disabled=\"false\" と出力されているのに押せません。直してください。",
+      "on_topic": true
+    },
+    {
+      "id": "html-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "郵便番号の入力欄が type=number で先頭の 0 が消えます。form.html を修正してください。",
+      "on_topic": true
+    },
+    {
+      "id": "html-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "ベトナム語のページに日本語の商品名が混ざっています。lang 属性を正しく付けてください。",
+      "on_topic": true
+    },
+    {
+      "id": "html-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "web",
+      "query": "商品一覧の画面をもっと見やすいデザインにしてください。"
+    },
+    {
+      "id": "html-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "javascript",
+      "query": "filter.js で検索結果が古い内容に戻ることがあるので、前のリクエストを取り消すようにして。"
+    },
+    {
+      "id": "html-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "mail",
+      "query": "この問い合わせへの返信メールを書いてください。"
+    }
+  ]
+}
