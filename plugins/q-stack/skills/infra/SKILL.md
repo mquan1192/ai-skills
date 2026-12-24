@@ -4,6 +4,16 @@ description: "Hạ tầng dạng code: Terraform, Kubernetes, Helm, Docker, GitH
 argument-hint: "[the infrastructure task] [optional: project folder, environment name]"
 disable-model-invocation: true
 metadata:
+  tier: signal
+  signals: |
+    name infrastructure code
+    file .tf .tfvars Dockerfile Dockerfile.* Chart.yaml
+    for .tf .tfvars
+    root *.tf
+    for .yaml .yml .tpl
+    root Chart.yaml
+    for Dockerfile
+    root Dockerfile
   status: beta
 ---
 

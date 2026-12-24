@@ -2,6 +2,8 @@
 name: debug
 description: "Lỗi, crash, test hỏng, kết quả sai chưa rõ nguyên nhân. Đã rõ cần sửa gì: change. | Use when a bug, crash, failing test or wrong output has no known cause, any language. Known change: change. | 不具合, エラー, 原因調査, デバッグ"
 argument-hint: "[symptom, error text or failing test] [optional: where it happens]"
+metadata:
+  tier: listed
 ---
 
 # Debug

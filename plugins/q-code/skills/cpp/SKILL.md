@@ -3,6 +3,13 @@ name: cpp
 description: "Viết hoặc sửa code C++: sở hữu, vòng đời, luồng, build, clang-tidy, sanitizer. Không dùng để đo tốc độ. | Write or change C++ code: ownership, lifetime, threads, build, clang-tidy, sanitizers. Not for speed measurement. | C++コードの作成・修正"
 argument-hint: "[the C++ task] [optional: project folder, build folder, path of the compiler]"
 disable-model-invocation: true
+metadata:
+  tier: signal
+  signals: |
+    name C++
+    file .cc .cpp .cxx .hpp
+    for .h
+    text CMakeLists.txt \A(?!(?![\s\S]*(?:CXX|cxx_std_))[\s\S]*?\bproject\s*\(\s*[^\s)]+\s+(?:[^)]*LANGUAGES\s+)?C\s*\))
 ---
 
 # C++

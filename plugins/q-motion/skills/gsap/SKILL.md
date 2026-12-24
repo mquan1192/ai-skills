@@ -4,6 +4,8 @@ description: "Viết, soát hoạt hình trên web bằng GSAP: timeline, cảnh
 argument-hint: "[write | scroll | react | audit] [file or topic]"
 allowed-tools: Bash(q motion gsap-lint *)
 disable-model-invocation: true
+metadata:
+  tier: typed
 ---
 
 # gsap: web animation with GSAP

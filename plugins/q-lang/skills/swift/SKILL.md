@@ -3,6 +3,11 @@ name: swift
 description: "Viết, sửa code Swift: package SwiftPM, async/await, actor, Sendable, Decimal, ngày tháng. Không dùng cho SwiftUI / UIKit (q-stack:mobile). | Write or change Swift code: SwiftPM packages, async/await, actors, Sendable, Decimal, dates. Not for SwiftUI / UIKit (q-stack:mobile). | Swiftコードの作成と修正"
 argument-hint: "[the Swift task] [optional: package folder or Xcode scheme]"
 disable-model-invocation: true
+metadata:
+  tier: signal
+  signals: |
+    name Swift
+    file .swift
 ---
 
 # Swift

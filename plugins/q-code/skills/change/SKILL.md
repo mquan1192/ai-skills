@@ -2,6 +2,8 @@
 name: change
 description: "Thêm, sửa, đổi tên code theo yêu cầu, ticket, đặc tả. Chưa rõ nguyên nhân lỗi: debug. Rust: rust. | Use when code must be added, fixed or changed from a request, ticket or spec. Unknown cause: debug. Rust: rust. | コード修正, 機能追加, 改修"
 argument-hint: "[request, ticket or card] [optional: files or module]"
+metadata:
+  tier: listed
 ---
 
 # Change

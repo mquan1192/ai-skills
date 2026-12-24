@@ -4,6 +4,8 @@ description: "So sánh phương án, phiên bản hoặc nguồn trong một b�
 argument-hint: "[option A] vs [option B] [criteria]"
 disable-model-invocation: true
 allowed-tools: Read
+metadata:
+  tier: typed
 ---
 
 # compare: options side by side, criteria first

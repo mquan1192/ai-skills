@@ -4,6 +4,8 @@ description: "Tìm skill Q Kit hợp việc, hoặc xem gói nào có, gói nào
 argument-hint: "[--lang vi|en|ja]"
 disable-model-invocation: true
 allowed-tools: Bash(q core help *)
+metadata:
+  tier: typed
 ---
 
 # Q Kit help

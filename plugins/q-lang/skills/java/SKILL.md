@@ -3,6 +3,11 @@ name: java
 description: "Viết, sửa code Java (Maven, Gradle): BigDecimal, ngày tháng, Optional, thread pool, lỗi build, JUnit. Không dùng cho Kotlin (q-lang:kotlin). | Write or change Java code (Maven, Gradle): BigDecimal, dates, Optional, thread pools, build errors, JUnit. Not for Kotlin (q-lang:kotlin). | Javaコードの作成と修正, Maven, Gradle"
 argument-hint: "[the Java task] [optional: project folder]"
 disable-model-invocation: true
+metadata:
+  tier: signal
+  signals: |
+    name Java
+    file .java
 ---
 
 # Java

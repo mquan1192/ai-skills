@@ -3,6 +3,11 @@ name: csharp
 description: "Viết, sửa, review code C# / .NET: csproj, cảnh báo build, analyzer, async, dotnet test. Không dùng để tìm lỗi chưa rõ nguyên nhân (q-code:debug). | Write, change or review C# / .NET code: csproj, build warnings, analyzers, async, dotnet test. Not for bugs of unknown cause (q-code:debug). | C#, .NET, 非同期, ビルド警告"
 argument-hint: "[the C# task] [optional: solution or project file]"
 disable-model-invocation: true
+metadata:
+  tier: signal
+  signals: |
+    name C#
+    file .cs
 ---
 
 # C# and .NET

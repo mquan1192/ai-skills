@@ -4,6 +4,7 @@ description: "Beta. Mô hình mối nguy và yêu cầu bảo mật trước ho�
 argument-hint: "[design document, ticket, folder or description] [optional: ASVS level 1, 2 or 3]"
 disable-model-invocation: true
 metadata:
+  tier: typed
   status: beta
 ---
 

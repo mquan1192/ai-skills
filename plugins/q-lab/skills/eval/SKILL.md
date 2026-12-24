@@ -4,6 +4,8 @@ description: "Thử xem model có gọi đúng skill không: kiểm ca thử, ư
 argument-hint: "[validate | plan | run | score] [plugin folder or results file]"
 disable-model-invocation: true
 allowed-tools: Bash(q lab trigger-eval validate *), Bash(q lab trigger-eval plan *), Bash(q lab trigger-eval score *)
+metadata:
+  tier: typed
 ---
 
 # Trigger tests

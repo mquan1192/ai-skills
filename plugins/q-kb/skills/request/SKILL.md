@@ -4,6 +4,8 @@ description: "Gửi yêu cầu cập nhật KB cho người quản lý KB thay v
 argument-hint: "<project>/<part> <what to add or fix> | sync <project>/<part>"
 disable-model-invocation: true
 allowed-tools: Read, Glob
+metadata:
+  tier: typed
 ---
 
 # q-kb:request

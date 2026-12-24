@@ -3,6 +3,8 @@ name: card
 description: "Luồng card: đổi code kèm bằng chứng test, review trước khi release. Khi có .workflow/ hoặc nhắc card, gate; không cho sửa lỗi thường. | Card flow: a code change with proof of tests and review before release. Use if .workflow/ exists or a card or gate is named. Not for plain fixes. | カード, ゲート, 凍結"
 argument-hint: "[new <name> | status | gate <card> | release <card>]"
 allowed-tools: Bash(q flow stale *), Bash(q flow intake *)
+metadata:
+  tier: listed
 ---
 
 # q-flow:card

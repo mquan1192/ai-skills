@@ -4,6 +4,8 @@ description: "Biến kết quả nghiên cứu thành bản tóm tắt một tra
 argument-hint: "[findings file or topic] [audience]"
 disable-model-invocation: true
 allowed-tools: Read, Bash(q research brief-check *)
+metadata:
+  tier: typed
 ---
 
 # brief: a one-page decision brief

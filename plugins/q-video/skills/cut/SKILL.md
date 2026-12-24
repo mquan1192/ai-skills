@@ -3,6 +3,8 @@ name: cut
 description: "Cắt, ghép clip có sẵn bằng ffmpeg: giữ đoạn nào, ghép clip khác cỡ, khổ dọc, âm lượng. Viết kịch bản: script. | Trim and join existing clips with ffmpeg: which parts to keep, clips of different size, portrait, loudness. Writing the script: script. | 動画のカット, トリミング, 結合, ffmpeg"
 argument-hint: "[cut list file or clips] [--copy | --size WxH --fps N] [--run]"
 disable-model-invocation: true
+metadata:
+  tier: typed
 ---
 
 # cut: trim and join existing clips

@@ -20,6 +20,7 @@ pub mod repo_lib;
 pub mod rules_check;
 pub mod rules_pack;
 pub mod scan_terms;
+pub mod skill_table;
 pub mod strings_check;
 pub mod tag_check;
 pub mod version_check;
@@ -50,6 +51,7 @@ pub const TABLE: &[(&str, Entry)] = &[
     ("rules-check", rules_check::main),
     ("rules-pack", rules_pack::main),
     ("scan-terms", scan_terms::main),
+    ("skill-table", skill_table::main),
     ("strings-check", strings_check::main),
     ("tag-check", tag_check::main),
     ("version-check", version_check::main),
@@ -78,6 +80,7 @@ pub const COMMANDS: &[(&str, &str)] = &[
     ("rules-check", "rules_check"),
     ("rules-pack", "rules_pack"),
     ("scan-terms", "scan_terms"),
+    ("skill-table", "skill_table"),
     ("strings-check", "strings_check"),
     ("tag-check", "tag_check"),
     ("version-check", "version_check"),

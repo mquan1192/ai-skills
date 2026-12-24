@@ -3,6 +3,11 @@ name: kotlin
 description: "Viết, sửa code Kotlin (Gradle): coroutine, Flow, StateFlow, null từ Java, detekt. Không dùng cho giao diện Compose (q-stack:mobile). | Write or change Kotlin code (Gradle): coroutines, Flow, StateFlow, Java nulls, detekt. Not for Compose UI (q-stack:mobile). | Kotlinコードの作成と修正, コルーチン"
 argument-hint: "[the Kotlin task] [optional: project folder]"
 disable-model-invocation: true
+metadata:
+  tier: signal
+  signals: |
+    name Kotlin
+    file .kt
 ---
 
 # Kotlin

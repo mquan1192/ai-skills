@@ -107,43 +107,6 @@
       }
     ]
   },
-  "skill-hint": {
-    "lang": [
-      {"skill": "q-lang:sql", "name": "SQL", "ext": [".sql"], "dirs": ["migrations"]},
-      {"skill": "q-lang:python", "name": "Python", "ext": [".py"]},
-      {"skill": "q-lang:typescript", "name": "TypeScript/JS", "ext": [".ts", ".tsx", ".js", ".jsx"]},
-      {"skill": "q-lang:java", "name": "Java", "ext": [".java"]},
-      {"skill": "q-lang:csharp", "name": "C#", "ext": [".cs"]},
-      {"skill": "q-lang:php", "name": "PHP", "ext": [".php"]},
-      {"skill": "q-lang:kotlin", "name": "Kotlin", "ext": [".kt"]},
-      {"skill": "q-lang:swift", "name": "Swift", "ext": [".swift"]},
-      {"skill": "q-lang:zig", "name": "Zig", "ext": [".zig"]}
-    ],
-    "stack": [
-      {"skill": "q-stack:mobile", "manifest": ["pubspec.yaml"], "content": [
-        {"file": "package.json", "keys": ["dependencies", "devDependencies"], "packages": ["react-native", "expo"]}
-      ]},
-      {"skill": "q-stack:frontend", "manifest": ["next.config.*", "nuxt.config.*", "angular.json"], "content": [
-        {"file": "package.json", "keys": ["dependencies", "devDependencies"],
-         "packages": ["react", "next", "vue", "nuxt", "@angular/core", "@playwright/test"]}
-      ]},
-      {"skill": "q-stack:backend",
-       "manifest": ["manage.py", "artisan", "nest-cli.json", "firebase.json", "sfdx-project.json",
-                    "shopify.app.toml", "wp-config.php"],
-       "content": [
-        {"file": "package.json", "keys": ["dependencies", "devDependencies"], "packages": ["@nestjs/core"]},
-        {"file": "pyproject.toml", "pattern": "(^\\s*|[\"'])(django|fastapi|flask)(?![\\w-])"},
-        {"file": "requirements*.txt", "pattern": "^\\s*(django|fastapi|flask)(?![\\w-])"},
-        {"file": "pom.xml", "pattern": "org\\.springframework\\.boot"},
-        {"file": "build.gradle*", "pattern": "org\\.springframework\\.boot"},
-        {"file": "*.csproj", "pattern": "Sdk\\s*=\\s*[\"']Microsoft\\.NET\\.Sdk\\.Web[\"']"},
-        {"file": "composer.json", "keys": ["require"], "packages": ["laravel/framework"]},
-        {"file": "Gemfile", "pattern": "^\\s*gem\\s+[\"']rails[\"']"}
-      ]},
-      {"skill": "q-stack:infra", "manifest": ["*.tf", "Chart.yaml", "Dockerfile"]},
-      {"skill": "q-stack:data", "manifest": ["dbt_project.yml"]}
-    ]
-  },
   "lines": {
     "kb-first": {
       "vi": "[qkit] Câu này có vẻ hỏi về dự án. /q-kb:search trả lời từ KB của dự án, kèm nguồn. Quy tắc dự án được ưu tiên.",

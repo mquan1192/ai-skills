@@ -4,6 +4,8 @@ description: "Q Kit đang bật gì: router, selftest, gói, mục nhắc tự �
 argument-hint: "[--json]"
 disable-model-invocation: true
 allowed-tools: Bash(q core status *), Bash(q auto status *)
+metadata:
+  tier: typed
 ---
 
 # Q Kit status
