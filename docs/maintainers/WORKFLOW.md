@@ -68,7 +68,7 @@ One verdict line per step; any failure gives a non-zero exit. The last line is `
 | Step | Checks |
 |---|---|
 | frontmatter | `SKILL.md` name and description rules |
-| skill-table | the tier of every skill, its trigger cases, and the signal table of the router (`STANDARDS.md`, "The tier of a skill") |
+| skill-table | the tier of every skill, its base version (`q-lang`, `q-stack`), its trigger cases, and the signal table of the router (`STANDARDS.md`, "The tier of a skill") |
 | budget | token budget (`tools/budget.json`) |
 | layout | marketplace, `plugin.json`, README pairs |
 | eol | no CR in any text file (LF only) |
@@ -78,7 +78,7 @@ One verdict line per step; any failure gives a non-zero exit. The last line is `
 | manifest | `MANIFEST.json` is up to date |
 | rename-map | `shared/rename-map.json` is valid |
 | strings | the string tables have the keys that are asked for |
-| refs | files and sub-commands that `SKILL.md` names exist |
+| refs | files and sub-commands that `SKILL.md` names exist; a table row for every reference file (`STANDARDS.md`, "Reference files") |
 | docs | in every Markdown page: relative links lead to a file; options written after a `q` or `qdev` command exist |
 | readme | README limits, VI / EN pairs, images, icons, versions |
 | tag | a release tag on `HEAD` names the version |
@@ -110,8 +110,8 @@ Renaming, removing a skill, licence change, third-party content, a new crate dep
 |---|---|---|
 | `manifest` step fails after editing a file | `MANIFEST.json` is stale | `qdev build-manifest --write` |
 | `rules-pack` step fails | A rule in `shared/rules/` changed, or a file made from it was edited | Edit `shared/rules/`, then `qdev rules-pack --write` |
-| `skill-table` step fails | A skill has no `metadata.tier` or no trigger cases, or the table of the router is stale | See `STANDARDS.md`, "The tier of a skill"; then `qdev skill-table --write` |
-| `refs` step fails | A `SKILL.md` names a file or a `q` command that does not exist | Fix the name in `SKILL.md` |
+| `skill-table` step fails | A skill has no `metadata.tier`, no trigger cases or no `metadata.baseline`, or the table of the router is stale | See `STANDARDS.md`, "The tier of a skill"; then `qdev skill-table --write` |
+| `refs` step fails | A `SKILL.md` names a file or a `q` command that does not exist, or no table row names a reference file | Fix the name, or add the row, in `SKILL.md` |
 | `budget` step fails | A description or skill grew past the budget | Shorten the text; do not raise `tools/budget.json` without the owner |
 | `frontmatter` step fails | Description over 600 characters or a missing part | See `STANDARDS.md` |
 | `versions` step fails | A version was bumped in one place only | Bump only at release (`RELEASING.md`) |

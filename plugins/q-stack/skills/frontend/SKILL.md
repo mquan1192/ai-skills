@@ -5,6 +5,8 @@ argument-hint: "[the web UI task] [optional: project folder]"
 disable-model-invocation: true
 metadata:
   tier: signal
+  baseline: "react 18, nextjs 16, vue 3.5, nuxt 4, angular 21"
+  upstream-docs: "https://github.com/facebook/react/blob/main/CHANGELOG.md https://github.com/vercel/next.js/releases https://github.com/vuejs/core/blob/main/CHANGELOG.md https://github.com/nuxt/nuxt/releases https://github.com/angular/angular/blob/main/CHANGELOG.md"
   signals: |
     name web UI code
     for .ts .tsx .js .jsx .mjs .vue .html .css .scss

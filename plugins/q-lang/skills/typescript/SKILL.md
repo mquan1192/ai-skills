@@ -5,6 +5,8 @@ argument-hint: "[the TypeScript task] [optional: project folder]"
 disable-model-invocation: true
 metadata:
   tier: signal
+  baseline: "nodejs 22"
+  upstream-docs: "https://github.com/microsoft/TypeScript/releases https://github.com/nodejs/node/blob/main/CHANGELOG.md"
   rules: "TS-ASYNC-02 TS-ASYNC-03 TS-ASYNC-04 TS-ASYNC-05 TS-CORE-01 TS-CORE-02 TS-CORE-04 TS-CORE-07 TS-CORE-10 TS-CORE-12 TS-CORE-15 TS-TYPE-01 TS-TYPE-02 TS-TYPE-03"
   signals: |
     name TypeScript

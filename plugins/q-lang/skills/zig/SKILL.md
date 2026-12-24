@@ -5,6 +5,8 @@ argument-hint: "[the Zig task] [optional: project folder, path of zig]"
 disable-model-invocation: true
 metadata:
   tier: signal
+  baseline: "none"
+  upstream-docs: "https://ziglang.org/download/"
   rules: "ZIG-CORE-02 ZIG-CORE-03 ZIG-CORE-11 ZIG-MEM-01 ZIG-MEM-02"
   signals: |
     name Zig

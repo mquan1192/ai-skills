@@ -5,6 +5,8 @@ argument-hint: "[the SQL task] [optional: engine and version, schema file]"
 disable-model-invocation: true
 metadata:
   tier: signal
+  baseline: "postgresql 15, mysql 8.4, mariadb 10.11, mssqlserver 14.0"
+  upstream-docs: "https://www.postgresql.org/docs/release/ https://dev.mysql.com/doc/relnotes/mysql/8.4/en/ https://mariadb.com/kb/en/release-notes/ https://learn.microsoft.com/en-us/sql/sql-server/"
   rules: "SQL-DDL-01 SQL-DDL-03 SQL-DDL-05 SQL-DDL-08 SQL-QUERY-02 SQL-QUERY-03 SQL-QUERY-04 SQL-QUERY-06 SQL-QUERY-08 SQL-TXN-01 SQL-TXN-02 SQL-TXN-06"
   signals: |
     name SQL

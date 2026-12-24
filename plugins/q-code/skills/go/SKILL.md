@@ -5,6 +5,8 @@ argument-hint: "[the Go task] [optional: module folder, path of go]"
 disable-model-invocation: true
 metadata:
   tier: signal
+  baseline: "go 1.26"
+  upstream-docs: "https://go.dev/doc/devel/release"
   rules: "GO-CORE-05 GO-CORE-06 GO-CORE-09 GO-CORE-11 GO-CORE-13 GO-CORE-14 GO-CONC-03 GO-CONC-05 GO-CONC-06 GO-CONC-08 GO-CONC-09 GO-CONC-11 GO-PROJ-01"
   signals: |
     name Go

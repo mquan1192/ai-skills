@@ -197,6 +197,31 @@ fn a_new_skill_needs_a_tier_and_cases() {
 }
 
 #[test]
+fn base_versions_of_the_skills() {
+    let r = Repo::new();
+    r.plugin("q-lang", &["python"]);
+    const PYTHON: &str = "plugins/q-lang/skills/python/SKILL.md";
+    let out = r.fails(&["skill-table"], "q-lang/skills/python/SKILL.md: metadata.baseline is missing");
+    assert!(out.contains("metadata.upstream-docs is missing"), "{out}");
+    r.replace(PYTHON, "  tier: listed\n", "  tier: listed\n  baseline: \"python 3.11, go 1.26\"\n  upstream-docs: \"https://docs.example/\"\n");
+    r.ok(&["skill-table"]);
+    let ask = |now: &str, more: &[&str]| r.run(&[&["baseline", "--from", "answers", "--now", now], more].concat());
+    r.write("answers/python.json", r#"{"result": {"releases": [{"name": "3.11", "isEol": false, "eolFrom": "2027-10-31"}]}}"#);
+    let (code, out) = ask("2027-01-01", &[]);
+    assert_eq!(code, 2, "go has no answer: {out}");
+    assert!(out.contains("- q-lang:python: go 1.26 not checked: ") && out.contains("baseline: NOT DONE"), "{out}");
+    r.write("answers/go.json", r#"{"result": {"releases": [{"name": "1.26", "isEol": false, "eolFrom": null}]}}"#);
+    let (code, out) = ask("2027-01-01", &[]);
+    assert_eq!((code, out.lines().count()), (0, 1), "{out}");
+    let (code, out) = ask("2027-10-01", &[]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("python 3.11 ends on 2027-10-31, in 30 day(s)") && out.contains("what changed: https://docs.example/"), "{out}");
+    let (code, out) = ask("2027-10-01", &["--days", "10", "--json"]);
+    assert!(code == 0 && out.contains("\"old\": []"), "{out}");
+    assert_eq!(ask("2027-10-01", &["--days", "-1"]).0, 2);
+}
+
+#[test]
 fn the_table_of_the_router_is_made_from_the_skills() {
     const TABLE: &str = "rust/crates/qhook/src/data/auto.skills.json";
     let r = Repo::new();

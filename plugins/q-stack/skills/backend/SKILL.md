@@ -5,6 +5,8 @@ argument-hint: "[the web service task] [optional: project folder]"
 disable-model-invocation: true
 metadata:
   tier: signal
+  baseline: "nodejs 22, django 5.2, laravel 13, rails 8.1, spring-boot 4.1, dotnet 10"
+  upstream-docs: "https://github.com/django/django/tree/main/docs/releases https://github.com/laravel/docs/blob/13.x/upgrade.md https://github.com/rails/rails/blob/main/guides/source/upgrading_ruby_on_rails.md https://github.com/spring-projects/spring-boot/wiki https://github.com/dotnet/core/tree/main/release-notes https://github.com/nodejs/node/blob/main/CHANGELOG.md"
   signals: |
     name web service code
     for .py

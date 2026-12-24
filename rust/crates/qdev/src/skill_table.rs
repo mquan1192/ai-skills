@@ -23,7 +23,8 @@
 //! - `none <file> <pattern>`: the project lines below, up to the next `for`, do not count when a file of the root matches;
 //! - `words <word>; <word>`: the user's message holds one of them.
 //!
-//! `rules: "<CODE> <CODE>"` names rules of `shared/rules/<skill>.rules.tsv` that go with the body.
+//! `rules: "<CODE> <CODE>"` names rules of `shared/rules/<skill>.rules.tsv` that go with the body. `baseline` and
+//! `upstream-docs` belong to `qdev baseline`; their form is checked here.
 
 use crate::repo_lib::{self, Report, Scalar};
 use qlib::args::{Opt, Spec};
@@ -255,6 +256,9 @@ fn skill(rep: &mut Report, root: &Path, plugin: &str, name: &str, folder: &Path)
     if manual == (tier == "listed") {
         let want = if manual { "is for a tier that is not listed" } else { "is missing" };
         rep.error(format!("{at}: tier {tier}, but disable-model-invocation: true {want}"));
+    }
+    for why in crate::baseline::check(plugin, &meta) {
+        rep.error(format!("{at}: {why}"));
     }
     if tier != "signal" {
         for key in ["signals", "rules"].into_iter().filter(|k| get(k).is_some()) {
