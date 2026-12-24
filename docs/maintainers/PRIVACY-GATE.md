@@ -43,10 +43,11 @@ Hooks fail closed: without `cargo`, without `AI_SKILLS_TERMS`, or with a list th
 
 ## CI
 
-Three workflows; the first two are active:
+Four workflows; the first three are active:
 
 - `.github/workflows/rust.yml` lints and tests the Rust workspace on Linux and Windows. It has no word list and does no privacy scan.
 - `.github/workflows/release.yml` builds the two programs of a Release and installs them like a user. It looks for machine paths in the programs, also without a word list.
+- `.github/workflows/baseline.yml` asks endoflife.date once a week and writes one issue: names of skills, products and versions, dates and addresses. It has no word list; everything in the issue except versions and dates is already in this repository.
 - `tools/ci/ci.yml.example` is a template. The maintainer copies it to `.github/workflows/check.yml` in their own clone when the owner agrees. It runs `qdev check` on Linux and Windows, and a full-history scan job.
 
 In the template the word list comes from the repository secret `AI_SKILLS_TERMS`. Pull requests from forks get no secret, so only the built-in patterns run there. Pull requests from branches of the same repository build and run that branch's own `qdev` with the secrets, so only people with write access can open them: keep write access to the owner. Every action in the template must be pinned by full commit SHA before the file is copied.

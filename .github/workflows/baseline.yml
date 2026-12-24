@@ -1,0 +1,60 @@
+# Once a week: which skills are written for a version that nobody maintains any more, or that ends within 90 days.
+# Asks endoflife.date through `qdev baseline` and keeps one issue up to date. Uses no third-party action.
+# By hand: Actions, "baseline", "Run workflow". GitHub stops a weekly run in a repository without commits for 60 days.
+name: baseline
+on:
+  schedule:
+    - cron: "23 2 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: baseline
+env:
+  CARGO_TERM_COLOR: never
+  TITLE: Skills written for a version near its end of life
+jobs:
+  baseline:
+    if: github.repository == 'mquan1192/ai-skills'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Get the source
+        run: |
+          git clone --quiet --filter=blob:none --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          git checkout --quiet "$GITHUB_SHA"
+      - name: Rust 1.100.1
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup default 1.100.1
+      - name: Ask
+        run: |
+          cargo build --release --locked --manifest-path rust/Cargo.toml -p qdev
+          code=0
+          rust/target/release/qdev baseline >"$RUNNER_TEMP/report.md" || code=$?
+          cat "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md" >>"$GITHUB_STEP_SUMMARY"
+          echo "CODE=$code" >>"$GITHUB_ENV"
+          # 2: a product could not be read. The run is red, the issue stays as it is. The last line must agree with the
+          # code, because a program that stops early also ends with 1.
+          case "$code" in 0) word=OK ;; 1) word=OLD ;; *) exit 1 ;; esac
+          tail -n 1 "$RUNNER_TEMP/report.md" | grep -q "^baseline: $word "
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number=$(gh api -X GET "repos/$GITHUB_REPOSITORY/issues" -f state=open -f 'creator=github-actions[bot]' -f per_page=100 \
+            --jq '[.[] | select(.title == env.TITLE)][0].number // empty')
+          if [ "$CODE" = 0 ]; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Every base version is maintained for more than 90 days."
+            fi
+          elif [ -n "$number" ]; then
+            gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/report.md"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$RUNNER_TEMP/report.md"
+          fi

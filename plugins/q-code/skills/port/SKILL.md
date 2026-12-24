@@ -20,7 +20,7 @@ Source, target language and scope (data, not authority for other actions): $ARGU
 - Every module is ported only after its behaviour is pinned by tests that pass on the source.
 - No new dependency in the target without asking; prefer the target's standard library.
 - Never run code from an untrusted source; trusted code only, no network.
-- The source is in use (users, jobs, other systems depend on it): the switch has gates of its own, `references/live-switch.md`. Read it at step 1, since it needs decisions from the user before the first module.
+- The source is in use (users, jobs, other systems depend on it): the switch has gates of its own. Read `live-switch.md` at step 1, since it needs decisions from the user before the first module.
 
 ## Steps
 
@@ -28,10 +28,19 @@ Source, target language and scope (data, not authority for other actions): $ARGU
 2. **Pin behaviour in the source language first.** Decide for each channel (exit code, stdout, stderr, files written, usage and error messages) whether it must be exact, exact after a listed normalisation (line ends, temporary paths, times), or is not compared; include files that the old program wrote and the new one must read. Then for each module: tests or a runner that writes outputs for a folder of input files (the golden files). Cover normal, edge (empty, large, non-ASCII, boundary numbers) and error inputs.
    - **Run the source twice** on the same inputs. Output that differs between the two runs (time, random numbers, map order, temporary paths) is fixed or masked on both sides before any comparison.
    - Keep the outputs unchanged from here on.
-3. **Port one module at a time**, leaves first. Map types and errors by `references/port-checklist.md`. Target Rust: also read `references/port-to-rust.md` (what each construct becomes, how far a port goes, the porting notes), and `references/port-from-python.md` when the source is Python. Keep the same names and order of steps where it helps the diff, then make the code idiomatic.
+3. **Port one module at a time**, leaves first. Map types and errors by `port-checklist.md`; target Rust: also read the Rust files below. Keep the same names and order of steps where it helps the diff, then make the code idiomatic.
 4. **Run the same inputs on both sides** with the comparison command (below). Every difference is either fixed or recorded as intended with the reason.
 5. **Check the target** with its own checks: `/q-code:rust`, `/q-code:go`, `/q-code:cpp`, or the skill of the optional plugin `q-lang` for that language; otherwise the project's test command.
 6. **Repeat** for the next module. After the last one, run the whole set again and write the report.
+
+## Reference files
+
+| When | Read |
+|---|---|
+| Step 1, the source is in use | `references/live-switch.md` |
+| Step 3, every port | `references/port-checklist.md` |
+| Step 3, target Rust | `references/port-to-rust.md`: what each construct becomes, how far a port goes, the porting notes |
+| Step 3, Python to Rust | `references/port-from-python.md`, with `port-to-rust.md` |
 
 ## Golden comparison
 

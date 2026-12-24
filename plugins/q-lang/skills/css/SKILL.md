@@ -5,6 +5,8 @@ argument-hint: "[the CSS or Sass task] [optional: project folder]"
 disable-model-invocation: true
 metadata:
   tier: signal
+  baseline: "none"
+  upstream-docs: "https://github.com/web-platform-dx/web-features/releases https://github.com/sass/dart-sass/blob/main/CHANGELOG.md"
   rules: "CSS-ACC-03 CSS-ACC-04 CSS-ACC-05 CSS-CASC-04 CSS-CASC-05 CSS-LAYOUT-06 CSS-LAYOUT-08 CSS-PERF-02 CSS-VAR-03"
   signals: |
     name CSS

@@ -5,6 +5,8 @@ argument-hint: "[the Swift task] [optional: package folder or Xcode scheme]"
 disable-model-invocation: true
 metadata:
   tier: signal
+  baseline: "none"
+  upstream-docs: "https://github.com/swiftlang/swift/blob/main/CHANGELOG.md"
   rules: "SWIFT-CONC-01 SWIFT-CONC-02 SWIFT-CONC-03 SWIFT-CONC-04 SWIFT-CONC-07 SWIFT-CORE-02 SWIFT-CORE-04 SWIFT-CORE-06 SWIFT-CORE-07 SWIFT-CORE-08"
   signals: |
     name Swift

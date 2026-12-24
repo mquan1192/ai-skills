@@ -2,6 +2,7 @@
 //! add module files and never edit this file.
 #![forbid(unsafe_code)]
 
+pub mod baseline;
 pub mod budget_check;
 pub mod build_manifest;
 pub mod check;
@@ -30,6 +31,7 @@ use qlib::err::finish;
 /// Command words (group word included) -> entry. Longest match wins.
 type Entry = fn(&[String]) -> Result<i32, qlib::err::QErr>;
 pub const TABLE: &[(&str, Entry)] = &[
+    ("baseline", baseline::main),
     ("budget-check", budget_check::main),
     ("build-manifest", build_manifest::main),
     ("check", check::main),
@@ -59,6 +61,7 @@ pub const TABLE: &[(&str, Entry)] = &[
 
 /// `(words, description)` for `q help`.
 pub const COMMANDS: &[(&str, &str)] = &[
+    ("baseline", "baseline"),
     ("budget-check", "budget_check"),
     ("build-manifest", "build_manifest"),
     ("check", "check"),

@@ -5,6 +5,8 @@ argument-hint: "[the Python task] [optional: project folder, path of python]"
 disable-model-invocation: true
 metadata:
   tier: signal
+  baseline: "python 3.11"
+  upstream-docs: "https://docs.python.org/3/whatsnew/"
   rules: "PY-ASYNC-01 PY-ASYNC-02 PY-ASYNC-03 PY-ASYNC-05 PY-CORE-01 PY-CORE-08 PY-CORE-09 PY-CORE-10 PY-CORE-11 PY-CORE-13 PY-SEC-02 PY-SEC-04 PY-SEC-06 PY-TYPE-02"
   signals: |
     name Python

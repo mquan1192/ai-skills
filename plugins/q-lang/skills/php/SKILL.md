@@ -5,6 +5,8 @@ argument-hint: "[the PHP task] [optional: project folder, path of php]"
 disable-model-invocation: true
 metadata:
   tier: signal
+  baseline: "php 8.3"
+  upstream-docs: "https://github.com/php/php-src/blob/master/UPGRADING"
   rules: "PHP-CORE-02 PHP-CORE-03 PHP-CORE-04 PHP-CORE-05 PHP-CORE-06 PHP-CORE-07 PHP-CORE-08 PHP-CORE-10 PHP-CORE-12 PHP-CORE-13 PHP-CORE-14 PHP-SEC-07"
   signals: |
     name PHP

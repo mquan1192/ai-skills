@@ -5,6 +5,8 @@ argument-hint: "[the Java task] [optional: project folder]"
 disable-model-invocation: true
 metadata:
   tier: signal
+  baseline: "eclipse-temurin 17"
+  upstream-docs: "https://openjdk.org/projects/jdk/"
   rules: "JAVA-CONC-01 JAVA-CONC-02 JAVA-CONC-04 JAVA-CONC-05 JAVA-CONC-06 JAVA-CORE-02 JAVA-CORE-03 JAVA-CORE-05 JAVA-CORE-06 JAVA-CORE-07 JAVA-CORE-08 JAVA-CORE-09 JAVA-CORE-10 JAVA-CORE-12 JAVA-CORE-13 JAVA-SEC-03"
   signals: |
     name Java

@@ -5,6 +5,8 @@ argument-hint: "[the infrastructure task] [optional: project folder, environment
 disable-model-invocation: true
 metadata:
   tier: signal
+  baseline: "kubernetes 1.36, terraform 1.16"
+  upstream-docs: "https://github.com/kubernetes/kubernetes/tree/master/CHANGELOG https://github.com/hashicorp/terraform/blob/main/CHANGELOG.md"
   signals: |
     name infrastructure code
     file .tf .tfvars Dockerfile Dockerfile.* Chart.yaml kustomization.yaml kustomization.yml

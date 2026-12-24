@@ -30,16 +30,24 @@ Goal: say what is worth protecting in this design, how it could be attacked, wha
 
 ## Findings in code
 
-The user wrote `findings`, or asks for security findings in named files and the other tools below cannot run or are not wanted: follow [code-findings.md](references/code-findings.md) instead of the steps below, and name `/security-review` once in the reply. The rules above hold.
+The user wrote `findings`, or asks for security findings in named files and the other tools below cannot run or are not wanted: follow `code-findings.md` instead of the steps below, and name `/security-review` once in the reply. The rules above hold.
 
 ## Steps (threat model)
 
 1. **Scope.** Read the material the user named, then the project's own security rules if there are any (they win over this skill). Ask one short round only: what data it holds, who can reach it, which ASVS level. No answer on the level: use level 1; if the work handles personal, payment or company data, add the level 2 rows of the groups it touches. Say so.
-2. **What are we building?** List actors, entry points, processes, data stores, outside systems, and the assets. Mark each trust boundary: where data or a call passes from less trust to more. How: [threat-model.md](references/threat-model.md). Put this list first in the report and point the user to it: a missing element hides its threats.
+2. **What are we building?** List actors, entry points, processes, data stores, outside systems, and the assets. Mark each trust boundary: where data or a call passes from less trust to more. How: `threat-model.md`. Put this list first in the report and point the user to it: a missing element hides its threats.
 3. **What can go wrong?** At each boundary go through the six prompts of `threat-model.md`. Keep a threat only with its attack path.
 4. **What will we do about it?** Choose for each threat: reduce, remove (drop the feature or the data), hand over (name who then owns it), or accept (proposal). Name the control and where it sits.
-5. **Pick requirements.** Open [asvs-selection.md](references/asvs-selection.md), take only the groups the work touches, and the rows up to the level. Write each one as a sentence about this system.
+5. **Pick requirements.** Open `asvs-selection.md`, take only the groups the work touches, and the rows up to the level. Write each one as a sentence about this system.
 6. **Was it enough?** Every boundary has a threat row or the words "no threat found" with what was looked at; every control has evidence or a way to check it; every asset appears at least once.
+
+## Reference files
+
+| When | Read |
+|---|---|
+| `findings`: security findings in named code | [code-findings.md](references/code-findings.md) |
+| Steps 2 to 4 and 6: boundaries, prompts, attack paths, answers | [threat-model.md](references/threat-model.md) |
+| Step 5, picking requirements | [asvs-selection.md](references/asvs-selection.md) |
 
 ## Report
 

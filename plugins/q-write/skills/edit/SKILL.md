@@ -104,11 +104,19 @@ Without q: compare every number, date, name and code with the source line by lin
 | `references/document-patterns-j-r.md` | Proposal, article, notice, release note, UI text, runbook, commit, prompt, reply |
 | `references/ai-tells-a-b.md`, `ai-tells-c-f.md` | Humanize, Audit: tell groups A-F and strength |
 | `references/ai-tells-exceptions.md` | Before fixing tells: common misses, when not to fix |
-| `references/plain-language-general.md`, `-languages.md`, `-templates.md` | Plain: general rules; EN (Strict STE), VI, JA; templates and self-check |
-| `references/vietnamese-register-address.md`, `-terms.md` | Vietnamese: address and register; loanwords, NFC, tone marks |
+| `references/plain-language-general.md` | Plain: general rules |
+| `references/plain-language-languages.md` | Plain: the rules of EN (Strict STE), VI, JA |
+| `references/plain-language-templates.md` | Plain: templates by text type, self-check |
+| `references/vietnamese-register-address.md` | Vietnamese: address and register |
+| `references/vietnamese-register-terms.md` | Vietnamese: loanwords, NFC, tone marks |
 | `references/voice-profile.md` | Voice: write from samples; build and use a voice profile |
-| `references/ng-vocab-vi.md` · `-ja.md` · `-en.md` | Only the file of the text's language: empty words, self-check table |
-| `references/examples-1-9.md` … `examples-28-31.md` | Hard cases by topic (6 files; flow: 24-31); adding examples: end of `examples-28-31.md` |
+| `references/ng-vocab-vi.md` · `ng-vocab-ja.md` · `ng-vocab-en.md` | Only the file of the text's language: empty words, self-check table |
+| `references/examples-1-9.md` | Hard case: shorten without losing facts, limits or certainty; long Japanese sentences; a missing deadline |
+| `references/examples-10-14.md` | Hard case: zero or no data, abbreviations for outsiders, vague claims, one name per thing |
+| `references/examples-15-17.md` | Hard case: a Vietnamese report from notes or measurements; a short message that needs no report frame |
+| `references/examples-18-23.md` | Hard case: Humanize, a Plain error message, a letter translated into Japanese, a thread reply, English terms in a Vietnamese chat |
+| `references/examples-24-27.md` | Hard case, flow: open points in a report, linking sentences, section openers |
+| `references/examples-28-31.md` | Hard case, flow: opening of a standalone text, reasoning as prose, an unsettled discussion, ❓ and codes; adding examples: its end |
 
 ## Self-check gate (before answering or writing a file)
 

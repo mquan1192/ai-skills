@@ -23,8 +23,6 @@ Without q: impact of a page: search `kb/` for its file name and for the IDs it d
 
 ## Modes
 
-Details of every command: `references/commands.md`.
-
 | Task | Commands |
 |---|---|
 | Check the state | `q kb status --format json` (`CURRENT` / `STALE`; `UNVERIFIED` = no index; `skipped` = files that could not be read), `q kb doctor --format json` |
@@ -37,6 +35,7 @@ Details of every command: `references/commands.md`.
 | Measure lookup quality | `q kb benchmark <questions.json>`: read `references/benchmark.md` first |
 | Proposals for inferred links | `q kb semantic import / list / show / validate`; read `references/trust.md` first |
 | A `secret_like` warning | `references/trust.md` (`skip_secrets`) |
+| Any command: its options, exit codes, `AMBIGUOUS` / `NOT_FOUND`, the keys of `.qkb/config.json` | `references/commands.md` |
 | Old index schema | `q kb migrate --dry-run`, then `q kb migrate` (backs up first) |
 
 ## Constraints

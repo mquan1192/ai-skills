@@ -5,6 +5,8 @@ argument-hint: "[the JavaScript task] [optional: project folder]"
 disable-model-invocation: true
 metadata:
   tier: signal
+  baseline: "nodejs 22"
+  upstream-docs: "https://github.com/nodejs/node/blob/main/CHANGELOG.md https://github.com/web-platform-dx/web-features/releases"
   rules: "JS-DOM-02 JS-DOM-07 JS-MOD-03 JS-NODE-02 JS-NODE-06 JS-NODE-08 JS-STORE-01"
   signals: |
     name JavaScript

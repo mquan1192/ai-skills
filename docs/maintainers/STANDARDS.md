@@ -147,6 +147,29 @@ Two skills never claim the same file, folder or word. When several fit a file, t
 
 A rule that must hold while code is written stands in the body of a `signal` skill, not only in `references/`: measured on 2026-12-24, Claude rarely opened a reference file on its own.
 
+### Base version
+
+Text about a language or framework gets old without anybody touching it. Every skill of `q-lang` and `q-stack` therefore has two more keys (other skills may have them); `qdev skill-table` checks their form:
+
+```yaml
+metadata:
+  baseline: "postgresql 15, mysql 8.4"
+  upstream-docs: "https://www.postgresql.org/docs/release/ https://dev.mysql.com/doc/relnotes/mysql/8.4/en/"
+```
+
+- `baseline`: the oldest version the skill is written for, with the product and version names of endoflife.date; `none` when the product has no calendar there. Do not start with a version that ends within 90 days.
+- `upstream-docs`: the pages where the makers write what changed.
+
+`qdev baseline` asks endoflife.date and lists the skills whose base version has ended or ends within 90 days. The owner agreed on 2026-12-24 to one automatic network call: the weekly workflow `.github/workflows/baseline.yml`, which keeps one issue up to date. Nothing else calls the command: it is not part of `qdev check` and never runs in a hook. For a listed skill: read what changed, correct the text, then set `baseline` to the next version.
+
+## Reference files
+
+A skill with three or more files in `references/` says in a Markdown table of its `SKILL.md` when each one is opened. `qdev refs-check` looks for every file (and every folder directly in `references/`) by its full name in a table row; licence texts need no row.
+
+- A table that already lists modes or tasks takes the file in its row. Without such a table, add `## Reference files` with the columns `| When | Read |` after the steps.
+- The "when" is a condition that can be seen in the task ("target Rust", "output in Japanese"), not the subject of the file.
+- One file for each language or variant: one row, or one row that says "only the file of ...".
+
 ## Accepting a new skill
 
 A new skill is added only when all four hold:
