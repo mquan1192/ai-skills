@@ -69,6 +69,7 @@ pub const CLASSES: &[(&str, Class)] = &[
     ("release", DryRun),
     ("repo-check", Read),
     ("scope-check", WriteWith(&["--out"])),
+    ("skills", Read),
     ("stale", Read),
     ("steplog end", Write),
     ("steplog purge", DryRun),

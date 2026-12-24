@@ -51,7 +51,7 @@ commands without asking; `cautious` asks before each writing one (marked in `ref
 
 | # | Step | Command or work |
 |---|---|---|
-| 1 | Create | Copy `<paths.cards>/_TEMPLATE/` to `<paths.cards>/<NNN>-<slug>/`; fill zones, protected paths, Acceptance |
+| 1 | Create | Copy `<paths.cards>/_TEMPLATE/` to `<paths.cards>/<NNN>-<slug>/`; fill zones, protected paths, Acceptance. What to build is still vague: name `/q-flow:require` to the user first |
 | 2 | Baseline, once | Fill `## Rollback`, then `manifest <card> --baseline --as SOLO`; without git add `--keep-copy` |
 | 3 | Work | Only inside the zones. Bug fix: failing test first, recorded before the fix: `checkpoint <card> --as SOLO --done - --doing - --next - --check "RED: <command> exit 1: <failing line>"`. No RED line: the fix is not proven |
 | 4 | Gate | `scope-check <card>`, then `gate <card> --as SOLO` |

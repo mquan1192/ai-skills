@@ -1,0 +1,175 @@
+{
+  "plugin": "q-review",
+  "skill": "spec-mine",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "spec-mine-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Module tính hoa hồng trong src/commission/ không có tài liệu gì, người viết đã nghỉ. Đọc code rồi viết lại đặc tả cho mình."
+    },
+    {
+      "id": "spec-mine-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Cần tài liệu mô tả đúng hành vi hiện tại của job đối soát ban đêm, kèm dòng code làm bằng chứng, để bên nghiệp vụ xác nhận."
+    },
+    {
+      "id": "spec-mine-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Trước khi viết lại hệ thống kho cũ, ghi ra hết các quy tắc đang nằm trong code, chỗ nào chỉ là suy đoán thì đánh dấu riêng."
+    },
+    {
+      "id": "spec-mine-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "README nói một đằng, code chạy một nẻo. Lập bảng phần tính thuế đang thật sự làm gì và trái với README ở đâu."
+    },
+    {
+      "id": "spec-mine-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Mình nhận bàn giao thư mục billing/, chưa ai viết đặc tả. Dựng lại đặc tả từ code, chưa sửa gì cả."
+    },
+    {
+      "id": "spec-mine-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "design",
+      "query": "Đặc tả DD_kho.md đã nhất quán với danh sách yêu cầu chưa, chỉ ra mục mâu thuẫn."
+    },
+    {
+      "id": "spec-mine-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "require",
+      "query": "Mình muốn thêm tính năng hoàn tiền một phần, hỏi mình để chốt yêu cầu trước đã."
+    },
+    {
+      "id": "spec-mine-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Hàm round_half_up trong src/tax.py trả về gì khi truyền 2.5?"
+    },
+    {
+      "id": "spec-mine-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Nobody documented src/commission/ and its author left. Read the code and write down the specification of what it does today."
+    },
+    {
+      "id": "spec-mine-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "I need a document of the current behaviour of the nightly reconciliation job, with the line of code behind each statement, for the business to confirm."
+    },
+    {
+      "id": "spec-mine-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Before we rewrite the old stock system, capture every rule buried in the code and mark what is only a guess."
+    },
+    {
+      "id": "spec-mine-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "The README says one thing and the tax code does another. Write up what the code really does and where the two disagree."
+    },
+    {
+      "id": "spec-mine-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "We inherited billing/ without a spec. Reverse-engineer one from the source, change nothing."
+    },
+    {
+      "id": "spec-mine-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "design",
+      "query": "Is the detailed design DD_stock.md consistent with the requirement list? Point out contradictions."
+    },
+    {
+      "id": "spec-mine-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "require",
+      "query": "I want partial refunds. Ask me what you need so we can settle the requirements first."
+    },
+    {
+      "id": "spec-mine-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "What does round_half_up in src/tax.py return for 2.5?"
+    },
+    {
+      "id": "spec-mine-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "src/commission/ には仕様書がなく、担当者も退職しました。コードを読んで現状の仕様書を起こしてください。"
+    },
+    {
+      "id": "spec-mine-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "夜間の突合ジョブの現在の動きを、根拠となるコードの行番号つきで文書にしてください。業務側に確認してもらいます。"
+    },
+    {
+      "id": "spec-mine-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "旧在庫システムを作り直す前に、コードに埋もれているルールを全部書き出し、推測の部分は分けてください。"
+    },
+    {
+      "id": "spec-mine-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "README と税計算のコードが食い違っています。コードが実際にしていることと、README との相違点をまとめてください。"
+    },
+    {
+      "id": "spec-mine-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "billing/ を仕様書なしで引き継ぎました。ソースから仕様を復元してください。修正は不要です。"
+    },
+    {
+      "id": "spec-mine-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "design",
+      "query": "詳細設計書 DD_stock.md が要件一覧と矛盾していないか確認してください。"
+    },
+    {
+      "id": "spec-mine-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "require",
+      "query": "一部返金の機能を追加したいです。先に要件を固めたいので質問してください。"
+    },
+    {
+      "id": "spec-mine-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "src/tax.py の round_half_up は 2.5 を渡すと何を返しますか。"
+    }
+  ]
+}

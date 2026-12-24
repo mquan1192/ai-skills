@@ -46,8 +46,8 @@ const DENY_FALLBACK: &str =
 re_static!(REPORT, r"\[(DONE|BLOCKED)(\]|\s|·)");
 
 /// Static patterns of this module, for the `force_all` test (R-3).
-pub fn statics() -> [&'static StaticRe; 1] {
-    [&REPORT]
+pub fn statics() -> [&'static StaticRe; 3] {
+    [&REPORT, &SAID, &SKILL_NAME]
 }
 
 // ---------------------------------------------------------------- flow_common.py
@@ -437,8 +437,50 @@ fn turnlog(argv: &[String]) -> Option<()> {
 /// Lines kept in the log of finished sub-agents.
 const KEEP_RUNS: usize = 200;
 
+/// At most this much of a sub-agent's transcript is read, from the end.
+const RUN_TAIL: u64 = 16 * 1024 * 1024;
+const MAX_SKILLS: usize = 20;
+
+re_static!(SAID, r"(?im)^[\s>*_-]*(?:skills opened|skill đã mở|開いたスキル)[*_]*\s*[:：](.*)$");
+re_static!(SKILL_NAME, r"(?<![\w:-])[A-Za-z0-9_-]{1,40}:[A-Za-z0-9_-]{1,40}(?![\w:-])");
+
+/// The skills a sub-agent opened, each once: from the calls of the Skill tool in its transcript, or, when that cannot
+/// be read, from the line `Skills opened: …` of its report (`report`: its own word, no proof).
+fn skills_opened(data: &Obj) -> (Vec<String>, &'static str) {
+    let mut found: Vec<String> = Vec::new();
+    let mut add = |name: &str| {
+        let name = name.trim_start_matches('/');
+        let plain = |c: char| c.is_ascii_alphanumeric() || matches!(c, ':' | '-' | '_');
+        if (1..=80).contains(&name.len()) && name.chars().all(plain) && found.len() < MAX_SKILLS && !found.iter().any(|f| f == name)
+        {
+            found.push(name.to_owned());
+        }
+    };
+    let path = data.get("agent_transcript_path").and_then(Value::as_str);
+    let path = path.filter(|p| p.to_lowercase().ends_with(".jsonl") && Path::new(p).is_file());
+    if let Some((buf, _)) = path.and_then(|p| router::read_tail(p, RUN_TAIL)) {
+        // most lines are long tool results: only a line that names the tool is parsed
+        let named = |l: &&[u8]| l.windows(7).any(|w| w == b"\"Skill\"");
+        for line in buf.split(|b| *b == b'\n').filter(named) {
+            let Ok(entry) = pyjson::loads(text::strip(&String::from_utf8_lossy(line))) else { continue };
+            for block in blocks(&entry) {
+                if has_type(&entry, "assistant") && has_type(&block, "tool_use") && jget(&block, &["name"]).as_str() == Some("Skill") {
+                    add(jget(&block, &["input", "skill"]).as_str().unwrap_or(""));
+                }
+            }
+        }
+        return (found, "transcript");
+    }
+    let said = data.get("last_assistant_message").and_then(Value::as_str).unwrap_or("");
+    if let (Some(line), Some(name)) = (SAID.get().and_then(|r| r.find_iter(said).pop()), SKILL_NAME.get()) {
+        name.findall(line.group_str(1)).into_iter().for_each(&mut add);
+    }
+    (found, "report")
+}
+
 /// SubagentStop: note that a sub-agent really ran. `q flow ticket done` reads the file as the machine
-/// evidence behind a `subagent:` label. One JSON line per stop, the last `KEEP_RUNS`; no text of the agent is kept.
+/// evidence behind a `subagent:` label. One JSON line per stop, the last `KEEP_RUNS`; of the agent's text only the names
+/// of the skills it opened are kept (`q flow skills --runs`).
 fn agentlog(argv: &[String], data: &Obj) -> Option<()> {
     if data.get("hook_event_name")? != "SubagentStop" {
         return None;
@@ -448,9 +490,11 @@ fn agentlog(argv: &[String], data: &Obj) -> Option<()> {
     let root = project_root(argv, Some(data))?;
     let path = kbcfg::inside(&root, ".workflow/local/agent-runs.jsonl")?;
     let at = Clock::system().now_utc().format("%Y-%m-%dT%H:%M:%S+00:00").to_string();
+    let (skills, from) = skills_opened(data);
     let line = obj! {
         "schema" => 1, "at" => at, "session_id" => session_id(data), "agent_id" => agent,
         "agent_type" => field("agent_type"), "transcript" => field("agent_transcript_path"),
+        "skills" => skills, "skills_from" => from,
     };
     let folder = path.parent()?;
     std::fs::create_dir_all(folder).ok()?;
@@ -578,6 +622,7 @@ mod tests {
         }
         assert!(qlib::time::parse_at(jget(&run, &["at"]).as_str().unwrap()).is_some());
         assert!(!body.contains("secret"), "no text of the agent");
+        assert_eq!(jget(&run, &["skills"]).as_array().map(Vec::len), Some(0));
         std::fs::write(&file, "{}\n".repeat(KEEP_RUNS + 5)).unwrap();
         assert!(agentlog(&t.argv(), &stop("a2")).is_some());
         let body = std::fs::read_to_string(&file).unwrap();
@@ -588,6 +633,38 @@ mod tests {
         assert!(agentlog(&t.argv(), &input(&[("hook_event_name", "SubagentStop")])).is_none());
         std::fs::remove_file(t.0.join(CONFIG_FILE)).unwrap();
         assert!(agentlog(&t.argv(), &stop("a3")).is_none() && !file.exists());
+    }
+
+    #[test]
+    fn agentlog_names_the_skills_that_were_opened() {
+        let t = Tmp::new("{}");
+        let use_ = |name: &str, input: &str| {
+            format!(r#"{{"type":"assistant","message":{{"content":[{{"type":"tool_use","name":"{name}","input":{input}}}]}}}}"#)
+        };
+        let lines = [
+            r#"{"type":"user","message":{"content":"open the \"Skill\" q-lang:go"}}"#.to_owned(),
+            use_("Skill", r#"{"skill":"q-code:rust","args":"private words"}"#),
+            use_("Skill", r#"{"skill":"q-code:rust"}"#),
+            use_("Skill", r#"{"skill":"deploy"}"#),
+            use_("Skill", r#"{"skill":"not a name"}"#),
+            use_("Read", r#"{"file_path":"\"Skill\""}"#),
+            "{ broken \"Skill\"".to_owned(),
+        ];
+        let log = t.write("agent-a1.jsonl", &lines.join("\n"));
+        let said = "Done.\n\n**Skill đã mở:** `q-code:go`, q-write:edit; private words\n";
+        let mut data = input(&[("agent_transcript_path", &log), ("last_assistant_message", said)]);
+        assert_eq!(skills_opened(&data), (vec!["q-code:rust".to_owned(), "deploy".to_owned()], "transcript"));
+        // no transcript: the agent's own line, names only
+        data.shift_remove("agent_transcript_path");
+        assert_eq!(skills_opened(&data), (vec!["q-code:go".to_owned(), "q-write:edit".to_owned()], "report"));
+        for (text, count) in [("Skills opened: none", 0), ("- 開いたスキル:q-code:go", 1), ("I say Skills opened: a:b", 0)] {
+            data.insert("last_assistant_message".into(), Value::from(text));
+            assert_eq!(skills_opened(&data).0.len(), count, "{text}");
+        }
+        data.extend(input(&[("hook_event_name", "SubagentStop"), ("agent_id", "a1"), ("agent_transcript_path", &log)]));
+        assert!(agentlog(&t.argv(), &data).is_some());
+        let body = std::fs::read_to_string(t.0.join(".workflow/local/agent-runs.jsonl")).unwrap();
+        assert!(body.contains("q-code:rust") && !body.contains("private"), "{body}");
     }
 
     #[test]

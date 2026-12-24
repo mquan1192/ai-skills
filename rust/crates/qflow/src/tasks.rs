@@ -711,6 +711,15 @@ fn new(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     if !card.is_empty() && !core::is_card_name(card) {
         return refuse(format!("--card '{card}' is not a card name (NNN-slug)."));
     }
+    let (known, mut skills) = (crate::skills::known(), Vec::new());
+    for name in a.values("skill").iter().map(|n| text::strip(n).trim_start_matches('/')) {
+        if let Err(why) = crate::skills::judge(name, &known) {
+            return refuse(format!("--skill: {why}."));
+        }
+        if !skills.contains(&name) {
+            skills.push(name);
+        }
+    }
     let by = check_by(a)?;
     let mut texts = vec![val(a, "title"), val(a, "part"), val(a, "done-when"), val(a, "label")];
     texts.extend(given.iter().map(String::as_str));
@@ -725,7 +734,7 @@ fn new(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
             "reversible" => !a.flag("irreversible"), "design_open" => a.flag("design-open"),
             "failed_rounds" => rounds,
         },
-        "card" => card, "created_at" => fmt(ctx.now), "created_by" => by,
+        "card" => card, "skills" => skills.clone(), "created_at" => fmt(ctx.now), "created_by" => by,
     };
     {
         let lock = Lock::take(ctx, a)?;
@@ -743,6 +752,9 @@ fn new(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     }
     log(ctx, "new", id, by, "OPEN");
     out(format!("OK: task {id} created (OPEN, {paths} path(s) in the write set, check {level})."));
+    for note in skills.iter().filter_map(|n| crate::skills::judge(n, &known).ok().flatten()) {
+        out(format!("NOTE: {note}."));
+    }
     Ok(0)
 }
 
@@ -1595,6 +1607,7 @@ const COMMANDS: &[Command] = &[
             Opt::value("check-level"),
             Opt::value("label"),
             Opt::value("card"),
+            Opt::append("skill"),
             BY,
             Opt::flag("spec-complete"),
             Opt::flag("auto-check"),

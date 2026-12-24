@@ -4,8 +4,6 @@
 
 Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
-> Renamed in 3.0.0: plugin `review` → `q-review`; command `/review:<skill>` → `/q-review:<skill>`. The aliases for the old names were removed in 3.1.0.
-
 ## 🪪 Plugin card
 
 | Item | Content |
@@ -13,7 +11,7 @@ Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 | Does | Reads what you give it (a design document, a code change, a report / minutes / slides) and writes **one report**: each finding has a severity, a location, an exact quote and a fix proposal |
 | Good for | A document about to go out; a finished code change to check against the project's rules and the card / ticket, with or without git |
 | Not for | Fixing (the owner's job, or `/q-code:change`); rewriting text (`q-write`); general bugs, simplifying code (`/code-review`, `/simplify`); security scans (`/security-review`), except the short fallback pass of `code` described below |
-| Runs by itself when | The request matches the description of `design`, `code` or `doc`; the `q-core` router may name a skill when you are about to send something out. `independent` and `security` run only when you type them |
+| Runs by itself when | The request matches the description of `design`, `code` or `doc`; the `q-core` router may name a skill when you are about to send something out. `challenge`: the router brings it when your message has words like "play devil's advocate" or "pre-mortem". `independent`, `security` and `spec-mine` run only when you type them |
 | Writes to | Only the report and the change-set files (all new files); never the files under review |
 | Needs | Claude Code on Windows x64 or Linux x64 and the set's `q` command. Without `q` a review still works: Claude checks by eye and says which steps did not run. `git` only to compare with a branch |
 
@@ -23,11 +21,13 @@ Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 | 🧪 `code` | `/q-review:code card.md` | A report on three axes: rules (R), requirements (S), language rules (L) |
 | 🧪 `independent` (typed only, beta) | `/q-review:independent main card.md` | The findings in chat, from a reviewer that does not see the conversation; put the base, ticket and rule files on the command line |
 | 📄 `doc` | `/q-review:doc report.docx` | A report from 8 viewpoints, with the numbers recomputed by a command |
-| 🔒 `security` (typed only, beta) | `/q-review:security design.md` | A threat model and a requirement checklist after OWASP ASVS 5.0 |
+| 🔒 `security` (typed only, beta) | `/q-review:security design.md` | A threat model and a checklist after OWASP ASVS 5.0; `findings <file>`: security faults in code you name |
+| 🔍 `challenge` (beta) | `/q-review:challenge plan.md` | Your idea at its strongest, up to 5 grounded objections, one question back |
+| 📐 `spec-mine` (typed only, beta) | `/q-review:spec-mine src/billing` | A specification written from existing code, `file:line` in every row |
 
 **Boundaries.** `code` grades a finished change and never fixes it (fixing is `q-code:change`). `design` reviews designs and specifications, traced to requirements and code. `doc` reviews reports, minutes, proposals, guides and slides: can the reader use the document? To get the corrected wording back instead, use `/q-write:edit`.
 
-**Security.** By default the plugin does not review security. There are two exceptions: `/q-review:security` writes a threat model and a checklist; it does not scan or attack anything and never concludes "safe". `/q-review:code` has a short fallback pass, used only when you ask for a security check and `/security-review` cannot run.
+**Security.** By default the plugin does not review security. There are two exceptions: `/q-review:security` writes a threat model, a checklist, or reads a few files you name; it attacks nothing and never concludes "safe". `/q-review:code` has a short fallback pass, used only when you ask for a security check and `/security-review` cannot run.
 
 ## ⌨️ What you type, what you get
 
@@ -90,7 +90,9 @@ Options of each command, hint codes and rule codes: [docs/details.en.md](docs/de
 | ⚡ Automatic | skill `code` | Reviews a code change on axes R, S and L | [SKILL.md](skills/code/SKILL.md) |
 | ⚡ Automatic | skill `doc` | Reviews a document from 8 viewpoints; a 5-dimension prose score is optional | [SKILL.md](skills/doc/SKILL.md) |
 | ⌨️ Typed | skill `independent` (beta) | Reviews one code change in a separate context, writes no file | [SKILL.md](skills/independent/SKILL.md) |
-| ⌨️ Typed | skill `security` (beta) | Threat model, security requirement checklist | [SKILL.md](skills/security/SKILL.md) |
+| ⌨️ Typed | skill `security` (beta) | Threat model, checklist, faults in named code | [SKILL.md](skills/security/SKILL.md) |
+| ⚡ By keyword | skill `challenge` (beta) | Challenges a plan, decision or conclusion | [SKILL.md](skills/challenge/SKILL.md) |
+| ⌨️ Typed | skill `spec-mine` (beta) | Specification from code, observed and inferred apart | [SKILL.md](skills/spec-mine/SKILL.md) |
 | 🪝 Hook | `q-core` router | Names a skill, at most 1 line per turn, only on a match | [Automatic reminders](../../docs/guide/auto.md) (on GitHub) |
 | 📜 Command | `q review change-set`, `doc-scan`, `code-check-report`, `design-check-report`, `doc-check-report` | Change list; document scan and reading; report check | [docs/details.en.md](docs/details.en.md) |
 
@@ -103,7 +105,7 @@ Options of each command, hint codes and rule codes: [docs/details.en.md](docs/de
 ### ✅ Checks that were run
 
 - In `rust/`: `cargo test --locked -p qreview` → 27 tests pass (22/12/2026, Linux).
-- [ ] Open a new session and type `/`; the list shows five `q-review:*` skills.
+- [ ] Open a new session and type `/`; the list shows seven `q-review:*` skills.
 - [ ] `q review change-set --dirs before/ after/`: the first line is the summary; exit 0 with changes, 1 with none.
 - [ ] In the plugin folder, `q review doc-scan evals/data/doc-sample.md`: the first line starts with `doc_scan: doc-sample.md:`.
 - [ ] `q review doc-check-report evals/data/doc-report-good.md --expected evals/data/doc-expected.json`: `14 finding(s), 0 FAIL` (run on 22/12/2026, Linux).
@@ -122,7 +124,7 @@ Measured on 22/12/2026 with `qdev budget-check`.
 
 | Layer | Measure |
 |---|---|
-| Always loaded (skill descriptions) | 773 characters for the 3 automatic skills; the 2 typed skills do not count |
+| Always loaded (skill descriptions) | 773 characters for the 3 automatic skills; the other 4 skills do not count |
 | When called (`SKILL.md` body) | 7,244 to 7,913 bytes for each automatic skill (above the 6,144-byte target: warning only), 5,056 and 6,139 for `independent` and `security`; reference files are read only at the step that needs them |
 
 ## 🔒 Safety
@@ -138,7 +140,7 @@ Measured on 22/12/2026 with `qdev budget-check`.
 - The report check looks at shape and keywords, not at the quality of the reasoning.
 - `doc-scan` does not read PDF and does not calculate Excel formulas: a cell with no stored result is marked. Language is guessed from characters; set `--lang` for mixed-language documents.
 - The table of Japanese section names in `design` is common practice, not a quote from a standard; the ISO/IEC 25010 and IPA names were not checked against the originals.
-- `security` has not been tried on a real project yet.
+- `security`, `challenge` and `spec-mine` have not been tried on a real project yet.
 - No folder install. Not measured with `/context` in a real session.
 
 ## More

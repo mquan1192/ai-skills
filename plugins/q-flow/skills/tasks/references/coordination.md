@@ -14,17 +14,20 @@ really blocks an action, `autonomy` is an agreement.
 ## 1. Splitting work
 
 - One request of the approver = one task family; each part is one task (`task new`) with its own write set. Two tasks
-  run in parallel only when their write sets do not overlap; the second claim is refused otherwise.
+  run in parallel only when their write sets do not overlap.
 - Cloud sessions or worktrees: name one task ID in each session's first message (protocol section 6). Free picking from
   the list is only for sessions that share one folder.
 - The brief is the task itself. Its 5-line head: `--part`, `--write-set`, `--input <path>@<sha256>` (one per input),
-  `--done-when` (checkable, "n of m"), `--label`. Point to files; never copy their content.
+  `--done-when` (checkable, "n of m"), `--label`. Point to files; do not copy them.
+- Name the skill whose process fits, if any (`--skill`; in a brief `Use the skill q-code:rust to ...`), and ask for the last
+  line `Skills opened: <names, or none>`. `q flow skills <plan>` checks names and marks those only the user can open (give
+  the path of their `SKILL.md`); `--runs` counts what was opened.
 - Labels: `CLEAR` (do it), `DESIGN` (design first), `RESEARCH` (look outside), `HARD` (two options the spec has not
   settled), or a mechanical label (`scan`, `inventory`, `rename`, `format`), which the tier picker sends to `haiku`.
 - Set the tier fields honestly (`--spec-complete`, `--auto-check`, `--irreversible`, `--design-open`,
   `--failed-rounds N`) and read `task tier <ID>` before handing out work. Tier `fable`: its reason line goes in the
   brief.
-- Do not edit `CLAUDE.md`, rules or an open task's brief mid-phase; collect changes and apply them between phases.
+- Change `CLAUDE.md`, rules or an open task's brief only between phases.
 - A search sub-agent answers found, not found, or shown absent (with the command). Counts come from a command, never
   from memory.
 - A task that changes code or scripts also gets a card (`--card <card>`): it runs as in the `card` skill, and its

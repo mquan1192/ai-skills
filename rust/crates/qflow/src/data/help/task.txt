@@ -4,7 +4,7 @@ The task protocol of mode multi: several sessions, no fixed roles.
 
 task new <ID> --title <t> --write-set <path> [--write-set ...] --done-when <t> [--part <t>]
          [--input <path>@<sha256|version> ...] [--check-level none|light|full] [--label <t>] [--card <card>]
-         [--spec-complete] [--auto-check] [--irreversible] [--design-open] [--failed-rounds N] [--by <worker>]
+         [--skill <plugin:skill> ...] [--spec-complete] [--auto-check] [--irreversible] [--design-open] [--failed-rounds N] [--by <worker>]
 task list [--open]
 task claim <ID> --worker <label> --context <tokens|unknown> [--reason <t>] [--model <id>] [--tier <alias>]
 task renew <ID> --token <claim_token>

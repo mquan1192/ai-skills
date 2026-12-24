@@ -111,7 +111,7 @@ Every `SKILL.md` says in its frontmatter how the skill opens. `qdev skill-table`
 | `metadata.tier` | Who opens it | Use it for | Needs |
 |---|---|---|---|
 | `listed` (tier 1) | Claude, from the description | Work that the request itself names: write, translate, review, draw, change code | Room in the 5,200 characters above |
-| `signal` (tier 2) | The router, when a file or a word fits | Rule sets of one language or framework | `disable-model-invocation: true`, `metadata.signals`, a body of at most 8,000 characters |
+| `signal` (tier 2) | The router, when a file or a word fits | Rule sets of one language or framework; a way of working that a few words of the user name | `disable-model-invocation: true`, `metadata.signals`, a body of at most 8,000 characters |
 | `typed` (tier 3) | Only the user | Work with side effects, rare work | `disable-model-invocation: true` |
 
 Every skill has trigger cases in Vietnamese, English and Japanese (`evals/<skill>.triggers.json`).

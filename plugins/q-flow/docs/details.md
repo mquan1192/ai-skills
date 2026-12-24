@@ -100,6 +100,7 @@ Bốn lệnh, chạy từ gốc dự án: `q flow <lệnh>`. Kết quả mở đ
 | `daily [--date yyyy-MM-dd] [--json] [--out FILE] [--apply]` | Báo cáo một ngày, lấy từ nhật ký bước, card và vé của dự án | Không bao giờ đọc transcript. Mặc định chạy thử; `--apply` ghi `<daily.folder>/<ngày>.md` |
 | `scope-check <card> [--since YYYY-MM-DDTHH:MM] [--json] [--out FILE]` | Liệt kê file đổi từ lúc card bắt đầu (giờ của `baseline.manifest`) mà nằm ngoài vùng của card | Chỉ đọc; mã thoát 1 khi có file ngoài vùng. Bỏ qua file do Q Kit tự ghi (thư mục việc, `STATUS.md`, `status.json`, `PROGRESS.md`…), nên dòng nào in ra cũng cần xem. Phiên khác có thể ghi song song, nên danh sách dùng để kiểm việc của mình, không chứng minh ai đã ghi file |
 | `outscan <đường dẫn>... [--json] [--out FILE]` | Quét file đầu ra trước `[DONE]` hoặc trước khi gửi ra ngoài: bí mật (cùng quy tắc với gate) và từ trong danh sách riêng | In file, dòng và mã, không bao giờ in giá trị đã khớp; mã thoát 1 khi có phát hiện. File quá `outscan.max_kb` hoặc loại không đọc được ghi là `NOT SCANNED`. Không có file `outscan.words_file` thì bỏ phần quét từ và nói rõ trong tóm tắt |
+| `skills [FILE...] [--runs] [--json]` | Kiểm tên skill trong kế hoạch, lời giao việc: tên không có thật thì thoát 1. `--runs` đếm skill mà sub-agent đã mở, từ `.workflow/local/agent-runs.jsonl` | Chỉ đọc |
 
 Danh sách từ riêng của `outscan` là file văn bản, mỗi dòng một từ, dòng bắt đầu bằng `#` là chú thích. Từ chỉ gồm ký tự ASCII khớp theo nguyên từ, từ khác khớp theo chuỗi con; không phân biệt hoa thường.
 
@@ -165,4 +166,4 @@ Mỗi bước kiểm quan trọng (từ chối release, quét bí mật) có m�
 
 ## Giấy phép và bên thứ ba
 
-Apache License 2.0. Gói không kèm mã của bên thứ ba.
+Apache License 2.0. Gói không kèm mã của bên thứ ba. Skill `require` lấy ý (không chép câu nào) từ `feature-forge` trong claude-skills 0.7.1 của Jeffallan (MIT, https://github.com/jeffallan/claude-skills): phỏng vấn trước khi viết, hai góc nhìn, câu EARS, bảng lỗi.

@@ -18,6 +18,8 @@ Detail page of the [plugin README](../README.en.md). Version 4.0.0.
 | `/q-review:doc slides.pptx rate the prose` | Adds the five-dimension prose score (optional, advisory only) |
 | `/q-review:code card.md, check security too` | Names `/security-review`; when that command cannot run (no git, or no `origin` remote) it does the short fallback pass of `references/security-pass.md` |
 | `/q-review:security orders_api.md level 2` | Writes a threat model and an OWASP ASVS 5.0 requirement checklist up to level 2 |
+| `/q-review:security findings api/orders.py` | Reads the named file and writes security faults `SF-01`… with CWE, CVSS vector, attack path and fix. Nothing is run against a system |
+| `/q-review:challenge plan.md pre-mortem` | Assumes that the plan has failed and tells why; without the last word Claude chooses the kind of challenge |
 | "make a レビュー記録票 for the customer" (after a review) | Turns the finished findings into a review record sheet; unknown fields stay blank. The same for PR comments: Claude hands over the text and does not post it |
 
 | Skill | The report holds |
@@ -27,6 +29,8 @@ Detail page of the [plugin README](../README.en.md). Version 4.0.0.
 | 📄 `doc` | Verdict; findings table `DR-01`… with 9 columns (ID, severity, fix level, label, viewpoint, location, evidence, problem, fix proposal); a summary table severity × label; questions for the author; the table of recomputed numbers; "Not reviewed, with reason" |
 | 🧪 `independent` (typed only, beta) | Like `code`, shorter and in the chat, no file. The reviewer runs in a separate context, does not see the conversation, and reads the project rules and the ticket itself, so everything it needs (base or two folders, ticket, rule files) must be on the command line |
 | 🔒 `security` (typed only, beta) | Assets, trust boundaries, threats `TM-01`… with attack path, control and evidence; a requirement checklist by ASVS code; what was not covered. No code scan, no attack, never concludes "safe" |
+| 🔍 `challenge` (beta) | In the chat: the kind of challenge, your idea at its strongest, what holds, up to 5 objections (point, ground, consequence, what would settle it), then one question and a stop. After your answer: the improved version and a decision note |
+| 📐 `spec-mine` (typed only, beta) | Files read, a table of behaviour `OB-…` with the status `Observed` or `Inferred` and `file:line`, settings in force, where code and documents disagree, open questions. No code is changed |
 
 Axis L of `code` runs for Rust, Go and C++ by default; another pack runs only when you list it in `lang_rules.languages`.
 

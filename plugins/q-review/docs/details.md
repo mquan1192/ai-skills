@@ -18,6 +18,8 @@ Trang chi tiết của [README gói](../README.md). Bản 4.0.0.
 | `/q-review:doc slides.pptx chấm văn phong` | Thêm điểm văn phong 5 chiều (tùy chọn, chỉ tham khảo) |
 | `/q-review:code card.md, soát cả bảo mật` | Gọi tên `/security-review`; nếu lệnh đó không chạy được (không có git hoặc không có remote `origin`) thì làm lượt dự phòng ngắn theo `references/security-pass.md` |
 | `/q-review:security orders_api.md mức 2` | Lập mô hình mối nguy và checklist yêu cầu OWASP ASVS 5.0 tới mức 2 |
+| `/q-review:security findings api/orders.py` | Đọc file được chỉ định, ghi lỗi bảo mật `SF-01`… kèm CWE, vector CVSS, đường tấn công, cách sửa. Không chạy thử vào hệ thống nào |
+| `/q-review:challenge plan.md pre-mortem` | Giả định kế hoạch đã thất bại, kể lại vì sao; bỏ chữ cuối thì Claude tự chọn kiểu phản biện |
 | "xuất phiếu レビュー記録票 cho khách" (sau khi soát xong) | Đổi bảng lỗi đã có thành phiếu ghi review; chỗ chưa biết để trống. Tương tự với bình luận PR: Claude đưa chữ, không tự đăng |
 
 | Skill | Báo cáo gồm |
@@ -27,6 +29,8 @@ Trang chi tiết của [README gói](../README.md). Bản 4.0.0.
 | 📄 `doc` | Kết luận; bảng lỗi `DR-01`… 9 cột (ID, mức độ, mức sửa, nhãn, góc nhìn, vị trí, bằng chứng, vấn đề, đề xuất sửa); bảng tóm tắt theo mức độ × nhãn; câu hỏi cho tác giả; bảng số đã tính lại; "Not reviewed, with reason" |
 | 🧪 `independent` (gõ tay, beta) | Như `code` nhưng gọn hơn và nằm ngay trong chat, không ghi file. Người soát chạy trong ngữ cảnh riêng, không thấy hội thoại, tự đọc quy tắc dự án và ticket, nên mọi thứ cần dùng (nhánh gốc hoặc hai thư mục, ticket, file quy tắc) phải nằm trên dòng lệnh |
 | 🔒 `security` (gõ tay, beta) | Tài sản, ranh giới tin cậy, mối nguy `TM-01`… kèm đường tấn công, cách chặn, bằng chứng; checklist yêu cầu theo mã ASVS; phần chưa xét. Không quét code, không tấn công thử, không kết luận "an toàn" |
+| 🔍 `challenge` (beta) | Trong chat: kiểu phản biện, ý của bạn ở dạng mạnh nhất, phần đứng vững, tối đa 5 điểm phản biện (điểm, căn cứ, hậu quả, cách kiểm chứng), rồi một câu hỏi và dừng. Sau khi bạn trả lời: bản đã chỉnh và ghi chú quyết định |
+| 📐 `spec-mine` (gõ tay, beta) | File đã đọc, bảng hành vi `OB-…` có trạng thái `Observed` hoặc `Inferred` và `file:dòng`, cấu hình đang có hiệu lực, chỗ code trái với tài liệu, câu hỏi còn mở. Không sửa code |
 
 Trục L của `code` mặc định chạy cho Rust, Go, C++; gói quy tắc khác chỉ chạy khi bạn ghi vào `lang_rules.languages`.
 
