@@ -226,8 +226,11 @@ pub enum Edge {
 }
 
 impl Edge {
-    fn blocks(self, c: char) -> bool {
-        is_word(c) || self == Edge::Router && c == '-'
+    /// May `c` not stand next to `own`, the outer character of the keyword? In Japanese no space stands between a kana
+    /// and a Latin word: `HTMLで` holds the word `html`.
+    fn blocks(self, c: char, own: Option<char>) -> bool {
+        let router = self == Edge::Router;
+        is_word(c) && !(router && own.is_some_and(|o| o.is_ascii()) && is_cjk(c.encode_utf8(&mut [0; 4]))) || router && c == '-'
     }
 }
 
@@ -263,13 +266,13 @@ fn has_keyword(low: &str, keyword: &str, edge: Edge) -> bool {
     let latin = k.len() > 1 && !k.ends_with(' ') && k.chars().all(|c| c.is_ascii_lowercase() || c == ' ');
     let tails: &[&str] = if edge == Edge::Style && latin { &["s", "es", ""] } else { &[""] };
     let free = |rest: &str| {
-        let after = |t: &&str| rest.strip_prefix(*t).is_some_and(|r| !r.chars().next().is_some_and(|c| edge.blocks(c)));
+        let after = |t: &&str| rest.strip_prefix(*t).is_some_and(|r| !r.chars().next().is_some_and(|c| edge.blocks(c, k.chars().next_back())));
         tails.iter().any(after)
     };
     let mut from = 0;
     while let Some(at) = low.get(from..).and_then(|s| s.find(first)).map(|i| i + from) {
         let (head, tail) = low.split_at(at);
-        if !head.chars().next_back().is_some_and(|c| edge.blocks(c))
+        if !head.chars().next_back().is_some_and(|c| edge.blocks(c, k.chars().next()))
             && let Some(len) = match_parts(tail, &parts)
             && tail.get(len..).is_some_and(free)
         {
@@ -612,20 +615,42 @@ fn rule_fits(low: &str, rule: &Value, more: &[String]) -> bool {
     (has("any") && (rule.get("with").is_none() || has("with")) && !has("not")) || own()
 }
 
-/// Is this a request to write a design document (the start of the design chain)?
-pub fn asks_for_design(prompt: &str) -> bool {
-    rule_fits(&asked(prompt, &[]), jget(rules(), &["keywords", "design-chain"]), &[])
+/// A pattern of `sure` with its parts in braces filled in from `ask`.
+fn sure_pattern(p: &str) -> Option<Re> {
+    let parts = jget(rules(), &["keywords", "ask"]).as_object()?;
+    let fill = |t: String, (k, v): (&String, &Value)| t.replace(&format!("{{{k}}}"), v.as_str().unwrap_or(""));
+    Re::new(&parts.iter().fold(p.to_owned(), fill), 0).ok()
 }
 
-/// Skill text for item 3, or ''. The first rule that fits decides; one without a skill means that none is named. The
-/// project's keywords (style file, K-9) join the rule of /q-write:edit, and the project's skill replaces that skill.
+/// Does the text ask outright for the thing itself ("write a mail about …")? One of the patterns of `sure` says so: the
+/// verb opens a clause and the thing is its object. Then words about code further on change nothing. The patterns are
+/// compiled only when a word of the list `any` is there.
+fn asks_outright(low: &str, rule: &Value, any: &str) -> bool {
+    let sure = strs(jget(rule, &["sure"]));
+    !sure.is_empty()
+        && strs(jget(rule, &[any])).iter().any(|w| has_keyword(low, w, Edge::Router))
+        && sure.iter().any(|p| sure_pattern(p).is_some_and(|r| r.is_match(low)))
+}
+
+/// Is this a request to write a design document (the start of the design chain)?
+pub fn asks_for_design(prompt: &str) -> bool {
+    let (low, rule) = (asked(prompt, &[]), jget(rules(), &["keywords", "design-chain"]));
+    asks_outright(&low, rule, "any") || rule_fits(&low, rule, &[])
+}
+
+/// Skill text for item 3, or ''. What is asked outright comes first; else words about code mean that none is named, and
+/// the first rule that fits decides (one without a skill: none). The project's keywords (style file, K-9) join the rule of /q-write:edit, and the project's skill replaces that skill.
 fn match_writing(prompt: &str, style: &Style, present: &BTreeSet<String>) -> String {
     let table = jget(rules(), &["keywords", "writing-prompt"]);
     let low = asked(prompt, &strs(jget(table, &["drop"])));
-    for rule in jget(table, &["rules"]).as_array().into_iter().flatten() {
+    let all = jget(table, &["rules"]).as_array().map_or(&[][..], Vec::as_slice);
+    let outright: Vec<&Value> = all.iter().filter(|r| asks_outright(&low, r, "any")).take(1).collect();
+    let code = outright.is_empty() && about_code(prompt);
+    let rest = all.iter().filter(|_| outright.is_empty() && !code);
+    for rule in outright.iter().copied().chain(rest) {
         let skill = jget(rule, &["skill"]).as_str().unwrap_or("");
         let edit = skill == "/q-write:edit";
-        if rule_fits(&low, rule, if edit { &style.keywords } else { &[] }) {
+        if !outright.is_empty() || rule_fits(&low, rule, if edit { &style.keywords } else { &[] }) {
             let plugin = skill.trim_start_matches('/').split(':').next().unwrap_or("");
             return match (edit && !style.skill.is_empty(), present.contains(plugin)) {
                 (true, _) => style.skill.clone(),
@@ -639,8 +664,8 @@ fn match_writing(prompt: &str, style: &Style, present: &BTreeSet<String>) -> Str
 
 /// Do the words talk about a program (its report table, its translation file)? Then no skill for documents is named.
 fn about_code(prompt: &str) -> bool {
-    let low = asked(prompt, &[]);
-    keywords(&["about-code"]).iter().any(|w| has_keyword(&low, w, Edge::Router))
+    let low = asked(prompt, &keywords(&["about-code", "drop"]));
+    keywords(&["about-code", "any"]).iter().any(|w| has_keyword(&low, w, Edge::Router))
 }
 
 fn match_figure(prompt: &str) -> String {
@@ -649,7 +674,9 @@ fn match_figure(prompt: &str) -> String {
     let hit = |k: &str| has_word(&text, &keywords(&["figure", k]));
     let found = [("chart", "/q-design:chart"), ("diagram", "/q-design:diagram")];
     // the word alone is no request: "the chart is slow"
-    let hit = |k: &str| hit(k) && hit("with") && !(k == "chart" && hit("chart-not"));
+    let code = about_code(prompt);
+    let outright = |k: &str| k == "diagram" && asks_outright(&asked(&text, &[]), jget(rules(), &["keywords", "figure"]), k);
+    let hit = |k: &str| !code && hit(k) && hit("with") && !(k == "chart" && hit("chart-not")) || outright(k);
     found.iter().filter(|(k, _)| hit(k)).map(|(_, s)| *s).collect::<Vec<_>>().join(" / ")
 }
 
@@ -695,7 +722,8 @@ pub fn rel_inside(project: &Path, path: &str, base: Option<&str>) -> String {
         return String::new();
     }
     parts.pop();
-    if parts.iter().any(|s| s.starts_with('.') || ["node_modules", "__pycache__"].contains(s)) {
+    // `.github` holds work of the project, unlike other hidden folders
+    if parts.iter().any(|s| s.starts_with('.') && *s != ".github" || ["node_modules", "__pycache__"].contains(s)) {
         return String::new();
     }
     rel
@@ -1003,11 +1031,10 @@ fn candidates(ctx: &Ctx<'_>, eff: &Effective, entry: &Obj) -> Vec<Candidate> {
                 out.push(Candidate::new(key, key, vec![("skill", skill)]));
             }
         };
-        let documents = !about_code(prompt);
-        if documents && ready("writing-prompt") && style().prompt {
+        if ready("writing-prompt") && style().prompt {
             add("writing-prompt", match_writing(prompt, style(), ctx.present));
         }
-        if documents && ready("figure") {
+        if ready("figure") {
             add("figure", match_figure(prompt));
         }
         if ready("review") {

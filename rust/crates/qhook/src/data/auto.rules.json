@@ -1,19 +1,29 @@
 {
   "schema": 1,
-  "note": "Matching rules of the q-core router. Keywords match whole words (CJK: as text), case and accent as written, NFC + casefold. Edit here.",
+  "note": "Matching rules of the q-core router. Keywords match whole words (CJK: as text), case and accent as written, NFC + casefold; a Latin word may touch a kana. sure = patterns for what is asked outright, with the parts of ask in braces. Edit here.",
   "keywords": {
     "kb-first": ["kb", "knowledge base", "thuật ngữ", "ナレッジ"],
-    "about-code": [
-      "hàm", "trả về", "bị lỗi", "tải trang", "cache", "segfault", "widget", "型エラー", "部品", "tải trang", "gọi api", "cache", "server khởi động", "segfault", "widget", "型エラー", "部品", "cú pháp", "thư viện", "truy vấn", "tối ưu lại", "mảng", "component", "function", "method", "query", "endpoint",
-      "retry", "pagination", "refactor", "exception", "stack trace", "library", "unit test", "render", "renders", "on save", "null", "bug", "bugs", "debug",
-      "npm", "regex", "middleware", "hook", "column", "schema", "npm package", "code", "app", "database",
-      "関数", "エンドポイント", "レスポンス", "ライブラリ", "例外", "クエリ", "コンポーネント", "文字コード", "読み込み", "バグ", "実装", "コード", "不具合",
-      "データベース", "カラム", "リファクタ"
-    ],
+    "ask": {
+      "go": "(?:^|[.!?。！？\\n:;,、]\\s*|(?<!\\w)(?:giúp|hãy|nhờ|cần|muốn|rồi|please|then|want you to|need to|need you to|can you|could you|would you|help me)\\s+(?:[^\\s.,;:]+\\s+){0,3}?)",
+      "gap": "(?:(?!(?:for|to|about|that|which|of|in|on|from|with|and|if|when|test|tests|code|function|method|class|script|module|api|endpoint|query|regex|validate|validation|service|job|cron|worker|parser|template|component|tool|page|screen|form|field|table|app|client|server|handler|helper|hook|plugin|bot|command|checklist|review|hàm|lớp|chức|tính|trường|màn|trang|bảng|nút|phần|công|bộ|lệnh|câu|biểu|sơ|logic|lại|mẫu|danh)(?![\\w-]))[^\\s.,;:]+\\s+){0,5}?",
+      "end": "(?![\\w-])(?!\\s+(?:sender|sending|generator|generation|service|template|templates|validation|validator|field|form|page|screen|module|api|component|class|function|parser|queue|job|handler|table|endpoint|builder|exporter|viewer|notification|notifications|client|server|test|tests|file|format|model|button|widget|feature|address|checklist|review)(?![\\w-]))",
+      "ja": "(?:(?:書いて|書き直して|作成して|作って|まとめて|下書きして|用意して|準備して|描いて|起こして|して)(?:くださ|下さ|くれ|ほし|欲し|もら|いただ|頂|おいて|[。、!?！？\\s]|$)|の?(?:作成|下書き)をお願い)"
+    },
+    "about-code": {
+      "any": [
+        "hàm", "trả về", "bị lỗi", "tải trang", "cache", "segfault", "widget", "gọi api", "server khởi động", "cú pháp", "thư viện", "truy vấn",
+        "tối ưu lại", "mảng", "component", "function", "method", "query", "endpoint", "retry", "pagination", "refactor", "exception", "stack trace",
+        "library", "unit test", "render", "renders", "on save", "null", "bug", "bugs", "debug", "npm", "regex", "middleware", "hook", "column",
+        "schema", "npm package", "code", "app", "database", "validate", "test", "tests", "pytest", "client", "màn hình", "thêm trường",
+        "関数", "エンドポイント", "レスポンス", "ライブラリ", "例外", "クエリ", "コンポーネント", "型エラー", "部品", "読み込み", "バグ", "実装", "コード",
+        "不具合", "データベース", "カラム", "リファクタ", "アプリ", "アドレス", "入力欄"
+      ],
+      "drop": ["バーコード", "レコード", "部品表"]
+    },
     "writing-prompt": {
       "drop": [
         "biên dịch", "dịch vụ", "giao dịch", "chiến dịch", "dịch chuyển", "thông dịch", "liquid glass slide",
-        "hạn dịch", "đừng viết lại", "không viết lại", "do not rewrite", "don't rewrite", "cột tóm tắt", "メール通知", "translate()", "翻訳api", "matrix translation"
+        "hạn dịch", "lời nói đầu", "バーコード", "レコード", "đừng viết lại", "không viết lại", "do not rewrite", "don't rewrite", "cột tóm tắt", "メール通知", "translate()", "翻訳api", "matrix translation"
       ],
       "rules": [
         {"skill": "", "any": ["as it is", "exactly as", "as is", "そのまま", "giữ nguyên nội dung"], "with": ["pdf"]},
@@ -26,10 +36,18 @@
          ],
          "not": ["theo bảng thuật ngữ", "dùng bảng thuật ngữ", "using the glossary", "with the glossary", "follow the glossary", "用語集に従", "用語集に沿"]},
         {"skill": "/q-write:translate",
-         "any": ["dịch", "translate", "this translation", "the translation", "translation of", "translation into", "翻訳", "和訳", "英訳", "ベトナム語訳", "語に訳", "訳して"]},
+         "any": ["dịch", "translate", "this translation", "the translation", "translation of", "translation into", "翻訳", "和訳", "英訳", "ベトナム語訳", "語に訳", "訳して"],
+         "sure": [
+           "{go}(?:dịch|translate)\\s.{0,200}?(?<!\\w)(?:sang|ra|qua|into|to)\\s+(?:tiếng\\s+)?(?:nhật|anh|việt|japanese|english|vietnamese)(?!\\w)",
+           "(?:翻訳|英訳|和訳|訳){ja}"
+         ]},
         {"skill": "/q-write:mail",
          "any": ["mail", "email", "e-mail", "mails", "emails", "slack message", "chat message", "tin nhắn", "メール", "チャット"],
          "with": ["viết", "soạn", "trả lời", "soát", "write", "draft", "reply", "rewrite", "answer", "書い", "書き", "返信", "返事", "作成", "下書き"],
+         "sure": [
+           "{go}(?:viết|soạn|trả lời|write|draft|compose|reply to)\\s+(?:lại\\s+)?{gap}(?:e-?mail|mail|tin nhắn|slack message|chat message){end}",
+           "(?:メール|チャット)(?:の?(?:文面|文章|文案|返信|返事|下書き|本文))?を{ja}"
+         ],
          "not": [
            "code", "hàm", "function", "api", "smtp", "module", "script", "class", "service", "chức năng", "tính năng", "feature",
            "関数", "機能", "コード", "実装", "バリデーション"
@@ -44,7 +62,7 @@
          "not": ["pptx", "powerpoint", "trước khi gửi khách", "review"]},
         {"skill": "/q-write:present",
          "any": [
-           "thuyết trình", "dàn ý slide", "nội dung slide", "lời nói", "storyline", "speaker notes", "talk to", "minute talk", "presentation",
+           "thuyết trình", "dàn ý slide", "nội dung slide", "lời nói", "storyline", "speaker notes", "minute talk", "presentation",
            "プレゼン", "発表原稿", "発表の構成", "話す内容"
          ],
          "with": [
@@ -68,6 +86,10 @@
         {"skill": "/q-write:report",
          "any": ["báo cáo", "tờ trình", "release note", "release notes", "report", "handover", "報告書", "週報", "稟議書", "リリースノート"],
          "with": ["viết", "soạn", "lập", "write", "draft", "prepare", "書い", "書き", "作成", "作って"],
+         "sure": [
+           "{go}(?:viết|soạn|lập|write|draft|prepare)\\s+{gap}(?:báo cáo|tờ trình|release notes?|report|handover(?: notes?| document)?){end}",
+           "(?:報告書|週報|稟議書|リリースノート)を{ja}"
+         ],
          "not": [
            "code", "script", "hàm", "function", "module", "api", "template", "csv", "excel", "dashboard", "biểu đồ", "slide", "rewrite", "viết lại",
            "review", "コード", "テンプレート", "レビュー", "スライド", "ダッシュボード"
@@ -79,19 +101,23 @@
          ],
          "not": [
            "code", "hàm", "function", "class", "module", "script", "sql", "query", "component", "api", "url", "rust", "python", "java",
-           "do not rewrite", "関数", "コード", "スクリプト", "クエリ", "フローチャート"
+           "関数", "コード", "スクリプト", "クエリ", "フローチャート"
          ]}
       ]
     },
     "figure": {
       "with": [
-        "vẽ", "làm", "tạo", "dựng", "lập", "thêm", "xuất", "chuyển", "cần", "minh họa", "thể hiện", "biểu diễn", "draw", "make", "create", "build", "plot",
+        "vẽ", "làm", "tạo", "dựng", "lập", "thêm", "xuất", "chuyển", "cần", "minh họa", "minh hoạ", "thể hiện", "biểu diễn", "draw", "make", "create", "build", "plot",
         "add", "turn", "show", "sketch", "need", "generate", "produce", "visualize", "描", "作", "書い", "書き", "図に", "図で", "図示", "グラフ化",
         "可視化", "ほしい", "欲しい", "追加", "まとめ", "お願い"
       ],
       "chart": ["biểu đồ", "chart", "bar graph", "line graph", "a graph of", "グラフ", "チャート"],
       "diagram": ["sơ đồ", "flowchart", "diagram", "sequence diagram", "フローチャート", "シーケンス図", "図"],
-      "not": ["意図", "地図", "図書", "合図", "図面", "タイポグラフィ", "グラフィック"],
+      "sure": [
+        "{go}(?:vẽ|tạo|dựng|lập|draw|sketch|make|create|generate)\\s+(?:(?!(?:for|to|about|that|with|test|function|script|code|hàm|cho|để)\\s)[^\\s.,;:]+\\s+){0,5}?(?:sơ đồ|flowchart|diagram){end}",
+        "(?:図|フローチャート)(?:を|に){ja}"
+      ],
+      "not": ["意図", "地図", "図書", "合図", "図面", "タイポグラフィ", "グラフィック", "パラグラフ"],
       "chart-not": ["dashboard", "ダッシュボード", "xlsx", "excel", "tooltip", "フローチャート", "chart.js", "bundle", "component", "最短経路", "探索", "グラフ構造", "ノード", "code", "react", "vue", "コード", "コンポーネント"]
     },
     "review": {
@@ -111,11 +137,15 @@
         "detailed design", "basic design", "specification", "設計書", "基本設計", "詳細設計", "仕様書"
       ],
       "with": ["viết", "soạn", "lập", "tạo", "write", "draft", "create", "prepare", "作成", "作って", "書いて", "書く"],
+      "sure": [
+        "{go}(?:viết|soạn|lập|tạo|write|draft|create|prepare)\\s+{gap}(?:tài liệu thiết kế|thiết kế chi tiết|thiết kế cơ bản|đặc tả|bd|dd|design doc(?:ument)?|detailed design|basic design|(?:functional|technical|design) spec|specification){end}",
+        "(?:設計書|仕様書|基本設計|詳細設計|bd|dd)を(?:新規に?|新しく)?{ja}"
+      ],
       "not": [
         "review", "soát", "kiểm tra", "kiểm", "rà", "đối chiếu", "so sánh", "dịch", "tóm tắt", "vẽ", "sơ đồ", "biểu đồ", "thuật ngữ", "slide",
         "code", "mã nguồn", "test", "tests", "check", "compare", "translate", "summarize", "summarise", "summary", "diagram", "flowchart",
         "glossary", "slides", "implement",
-        "レビュー", "確認", "突き合わせ", "比べ", "訳", "要約", "図", "フローチャート", "洗い出", "スライド", "一覧", "用語集", "コード", "実装", "テスト"
+        "レビュー", "確認", "突き合わせ", "比べ", "翻訳", "英訳", "和訳", "訳して", "要約", "図", "フローチャート", "洗い出", "スライド", "一覧", "用語集", "コード", "実装", "テスト"
       ]
     },
     "chat-command": {

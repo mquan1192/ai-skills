@@ -60,8 +60,8 @@ It knows which plugins are present from `enabledPlugins` in the user settings, t
 |---|---|---|---|---|---|
 | 1 | `kb-first` | The prompt asks about the project (keywords, issue IDs in `kb.config.json`) | `/q-kb:search` | UserPromptSubmit | `kb.config.json` |
 | 2 | `debug` | A test / build command just exited with a non-zero code | `/q-code:debug` | PostToolUseFailure (`Bash`, `PowerShell`) | plugin `q-code` |
-| 3 | `writing-prompt` | The prompt has "dịch", "翻訳", "translate", "write a report", "draft an email"… | the skill that fits: `translate`, `glossary`, `mail`, `digest`, `report`, `present`, `edit` of `q-write`, `deck`, `print` of `q-design`; silent when the words are about code or a check | UserPromptSubmit | plugin `q-write` (and `q-design` for its two) |
-| 4 | `figure` | The prompt has "chart", "diagram", "flowchart" (or the Vietnamese words) | `/q-design:chart`, `/q-design:diagram` | UserPromptSubmit | plugin `q-design` |
+| 3 | `writing-prompt` | The prompt has "dịch", "翻訳", "translate", "write a report", "draft an email"… | the skill that fits: `translate`, `glossary`, `mail`, `digest`, `report`, `present`, `edit` of `q-write`, `deck`, `print` of `q-design`; silent when the words are about code or a check, unless you ask outright ("write a mail about the bug") | UserPromptSubmit | plugin `q-write` (and `q-design` for its two) |
+| 4 | `figure` | The prompt has "chart", "diagram", "flowchart" (or the Vietnamese words); for a program only when asked outright ("draw a sequence diagram of …") | `/q-design:chart`, `/q-design:diagram` | UserPromptSubmit | plugin `q-design` |
 | 5 | `review` | A BD / DD file was just written; or the prompt says it goes outside (send to the customer, submit…) | `/q-review:design`, `/q-review:code`, `/q-review:doc` | PostToolUse, UserPromptSubmit | plugin `q-review` |
 | 6 | `writing-file` | A `.md`, `.docx`, `.pptx`, `.xlsx` or `.html` file was just written (also by a shell command that names such a path) | `/q-write:edit`; once per write | PostToolUse | plugin `q-write` |
 | 7 | `code-check` | A code file was just edited | the checks of `/q-code:change`; once per edit | PostToolUse | plugin `q-code` |
@@ -73,7 +73,7 @@ It knows which plugins are present from `enabledPlugins` in the user settings, t
 
 **All 12 items are on by default.** With no switch file, a missing key or a broken file, the item counts as on; doctor (group `auto`) reports a broken file.
 
-**Item 12 brings the whole skill.** These skills are in no list that Claude sees, so they cost nothing until they are needed. With the first file of a kind the router hands Claude the text of the skill (about 1,500 to 2,000 tokens): nobody has to type it. One skill per event, the framework before the language (a `.py` file in a Django project: first `q-stack:backend`, then `q-lang:python`), at most three per session, each once; after `/clear` or a compact they can come again. A sub-agent has a context of its own, so it gets the texts for the files it works on. A skill that you typed yourself is not brought again. The text is read from the installed plugin; when its folder is not found, one line names the skill. A new skill joins by its own frontmatter ([STANDARDS.md](../maintainers/STANDARDS.md)).
+**Item 12 brings the whole skill.** With the first file of a kind the router hands Claude the text of the skill (about 1,500 to 2,000 tokens): nobody has to type it. One skill per event, the framework before the language (a `.py` file in a Django project: first `q-stack:backend`, then `q-lang:python`), at most three per context, each once. After `/clear` or a compact the count starts again; every sub-agent has a context, hence a count, of its own. A skill that you typed yourself is not brought again. The text is read from the installed plugin; when its folder is not found, one line names the skill. A new skill joins by its own frontmatter ([STANDARDS.md](../maintainers/STANDARDS.md)).
 
 **No repeat.** Each write or edit reminds once; writing another file in a later turn reminds again for that file.
 
@@ -124,7 +124,7 @@ The scope defaults to `user`. The project scope writes a file that everyone in t
 
 **Session-start line.** At SessionStart (startup, clear, compact, fork), the line `[qkit] auto: n / 12 items on (off: …) · view / change: the user asks "auto status"` (Vietnamese and Japanese in those sessions) appears only when an item is switched off. The KB status line at session start does not follow the `kb-fresh` switch.
 
-**Run state** lives outside the project: `<Claude folder>/qkit/state/<hash of the project path>.json`, the last 50 sessions. The file holds item keys, times, session ids, the names of present plugins and the turn counters; never a prompt. Set the variable `AI_SKILLS_STATE_DIR` to change this folder (use it for test runs, so nothing is written to the real Claude folder).
+**Run state** lives outside the project: `<Claude folder>/qkit/state/<hash of the project path>.json`, the last 50 sessions. The file holds item keys, times, session ids, the names of present plugins, the skills brought to each context (with the ids of sub-agents) and the turn counters; never a prompt. Set the variable `AI_SKILLS_STATE_DIR` to change this folder (use it for test runs, so nothing is written to the real Claude folder).
 
 **The 10-step design chain.** When the prompt asks to write a design document ("write the detailed design", "viết DD", "設計書を作成"; not a review, a translation or a figure) and `chains.design` is on, the hook opens a chain for that session. The reminder carries the mark `design k/10` (`thiết kế k/10` in Vietnamese), names only the next step not yet done, and replaces the line of items 3 to 6 for design prompts and for files written. A step is done when the hook sees the matching skill called or the matching file written; a step whose condition is missing is skipped. The chain closes at the end of the session, after `/clear`, or after 10 turns with no design work; a compact keeps it.
 
@@ -167,6 +167,6 @@ flowchart TD
 - A folder install has no router of its own: it writes only the KB status line and the clear guard. The other reminders need the plugin `q-core`.
 - PostToolUse also runs for `Read`, which the design chain and item 12 need. The cost is one process per `Read`.
 - On macOS and Linux arm64 the hooks of 4.0 do nothing: there is no program for these systems.
-- Items 3 to 5 go by words, not by meaning: on 120 new requests that nobody had seen (24/12/2026, three languages, a third of them about code), 28 of 30 lines named a fitting skill. About two thirds of the fitting requests get no line; Claude then chooses by the skill descriptions.
+- Items 3 to 5 go by words, not by meaning: on 120 new requests that nobody had seen (24/12/2026, three languages, half of them about software), 34 of 35 lines named a fitting skill. About 60 % of the fitting requests get no line; Claude then chooses by the skill descriptions.
 - Item 12: a skill names more pages under `references/`. They lie outside the project, so Claude Code may ask you before Claude reads one; without a yes Claude works from the text of the skill.
 - Item 12 in a real run (24/12/2026, 16 coding tasks, one run each, Claude Sonnet, Linux): the text arrived in all 16, and 14 results passed the check. Not measured yet: the time per hook on Windows.

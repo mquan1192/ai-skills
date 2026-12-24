@@ -67,9 +67,11 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) apply(); });
   // The switch is parsed after this script: check the right position as it arrives, before it is painted. Waiting for
   // DOMContentLoaded alone would show Auto until every deferred script has loaded.
-  const parsing = new MutationObserver(sync);
-  parsing.observe(root, {childList: true, subtree: true});
-  document.addEventListener('DOMContentLoaded', () => { parsing.disconnect(); apply(); });
+  if (document.readyState === 'loading') {
+    const parsing = new MutationObserver(sync);
+    parsing.observe(root, {childList: true, subtree: true});
+    document.addEventListener('DOMContentLoaded', () => { parsing.disconnect(); apply(); });
+  }
   // Back may bring a page out of the cache with an old choice, and a reload may restore old radio states.
   window.addEventListener('pageshow', event => { if (event.persisted) read(); apply(); });
   // A framework that renders the switch later fires this once on mount, so the right position is checked.

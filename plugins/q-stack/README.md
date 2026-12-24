@@ -11,7 +11,7 @@ Phiên bản 4.0.0 · Apache License 2.0 · **Beta** · Một trong 13 gói củ
 | 🎯 Làm gì | Cho Claude một bộ quy tắc làm việc ngắn theo 5 họ: `frontend` (giao diện web), `backend` (dịch vụ web, gồm code trên nền tảng dịch vụ như Firebase, Shopify), `mobile` (ứng dụng di động), `data` (dữ liệu và ML), `infra` (hạ tầng dạng code). Mỗi skill nói: đọc gì trước, chạy bước kiểm nào của dự án theo thứ tự nào, lỗi hay gặp của họ đó, báo cáo gồm gì, lệnh nào không được tự chạy |
 | 👍 Hợp khi | Dự án dùng một framework hoặc nền tảng trong bảng "Thành phần" và bạn muốn Claude theo cùng một nếp: lấy phiên bản từ dự án, không cài gói khi chưa hỏi, không đụng hệ thống thật khi bạn chưa yêu cầu |
 | 🚫 Không hợp khi | Bạn cần mã rule và lệnh kiểm: chúng có cho ngôn ngữ (`q-code`, `q-lang`), chưa có cho framework. Quy tắc của riêng ngôn ngữ cũng nằm ở hai gói đó. Xử lý sự cố trên hệ thống đang chạy không thuộc gói |
-| ⌨️ Tự chạy khi | Gặp file đầu tiên đúng loại, `q-core` đưa cho Claude nội dung skill khớp, mỗi phiên một lần (tắt: `q auto off skill-hint`). Bạn cũng có thể gõ lệnh. Skill không dùng tới thì không tốn ngữ cảnh |
+| ⌨️ Tự chạy khi | Gặp file đầu tiên đúng loại, `q-core` đưa cho Claude nội dung skill khớp, mỗi ngữ cảnh một lần (tắt: `q auto off skill-hint`). Bạn cũng có thể gõ lệnh. Skill không dùng tới thì không tốn ngữ cảnh |
 | 💾 Ghi vào đâu | Gói không có script và không tự ghi gì. Claude sửa file của dự án theo yêu cầu của bạn như bình thường |
 | 🔧 Cần gì | Claude Code. Công cụ của từng framework (lint, test, build, `terraform`, `kubectl`, emulator) là của dự án; gói không cài và không tải gì. Năm skill không dùng lệnh `q` |
 
