@@ -21,9 +21,9 @@ A whole document belongs to the `report` skill (`/q-write:report`); a translatio
 | a reply to a mail or thread that is pasted | `reply` | `references/frame.md` § 4 and § 7, the language file |
 | a chat message (Slack, Teams, any work chat) | `chat` | `references/frame.md` § 5 and § 7, the language file |
 | a check of a draft before sending; a corrected message only when the user also asks to fix it ("sửa", "fix", 「直して」) | `check` | `references/frame.md` § 6 |
-| output in Vietnamese | the language file | `references/vi.md` |
-| output in Japanese | the language file | `references/ja.md` |
-| output in English | the language file | `references/en.md` |
+| output in Vietnamese | `write`, `reply`, `chat` | `references/vi.md` |
+| output in Japanese | `write`, `reply`, `chat` | `references/ja.md` |
+| output in English | `write`, `reply`, `chat` | `references/en.md` |
 | reader, relation or language not clear | ask one question; do not guess | — |
 
 Read only the language file of the output language.

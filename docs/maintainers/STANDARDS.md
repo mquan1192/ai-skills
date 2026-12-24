@@ -160,7 +160,7 @@ metadata:
 - `baseline`: the oldest version the skill is written for, with the product and version names of endoflife.date; `none` when the product has no calendar there. Do not start with a version that ends within 90 days.
 - `upstream-docs`: the pages where the makers write what changed.
 
-`qdev baseline` asks endoflife.date and lists the skills whose base version has ended or ends within 90 days. The owner agreed to this network call on 2026-12-24 for two places only: the weekly workflow `.github/workflows/baseline.yml`, which keeps one issue up to date, and a person who types the command. It is not part of `qdev check` and never runs in a hook. For a listed skill: read what changed, correct the text, then set `baseline` to the next version.
+`qdev baseline` asks endoflife.date and lists the skills whose base version has ended or ends within 90 days. The owner agreed on 2026-12-24 to one automatic network call: the weekly workflow `.github/workflows/baseline.yml`, which keeps one issue up to date. Nothing else calls the command: it is not part of `qdev check` and never runs in a hook. For a listed skill: read what changed, correct the text, then set `baseline` to the next version.
 
 ## Reference files
 

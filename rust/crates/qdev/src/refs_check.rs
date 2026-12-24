@@ -334,7 +334,6 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 
