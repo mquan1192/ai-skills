@@ -137,7 +137,7 @@ For cloud sessions the Q Kit folder must be inside the project: add `--env cloud
 
 An install for your own machine (without `--env cloud`) writes an absolute path of this machine into `.claude/settings.json`: do not commit that change. In a project with `.git` the installer adds `.qkit-backup/` and `.claude/qkit/` to `.gitignore`. The backup folder keeps the original `settings.json`, which may hold keys or tokens: do not share it.
 
-Upgrading from an older version: [`UPGRADING.en.md`](../../UPGRADING.en.md), section "To 4.0.0".
+Upgrading from an older version: [`UPGRADING.en.md`](../../UPGRADING.en.md), section "From 4.0.0 to 4.1.0" or "To 4.0.0".
 
 ## Doctor
 

@@ -16,7 +16,7 @@ Claude sẽ lấy bản mới về một thư mục riêng ngoài dự án, ch�
 
 Cần có: Windows x64 hoặc Linux x64, Git (trên Windows là Git for Windows), và mạng ra được `github.com`, `release-assets.githubusercontent.com`. Không cần Python. macOS và Linux arm64: chưa có chương trình, giữ bản 3.1.0.
 
-Nâng được từ: 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0, 3.0.1 và 3.1.0. Không nâng thẳng được: bản 1, 2.0.x và 3.0.0 (xem phần "Chưa nâng được").
+Nâng được từ: 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0, 3.0.1 và 3.1.0. Từ 4.0.0: cài bằng `claude plugin` thì Claude làm theo [`UPGRADING.md`](UPGRADING.md), mục "Từ 4.0.0 lên 4.1.0"; cài vào dự án bằng `q setup` trên máy của mình thì trả lần cài 4.0.0 lại trước. Không nâng thẳng được: bản 1, 2.0.x và 3.0.0 (xem phần "Chưa nâng được").
 
 Việc nâng không đổi trang KB, đề xuất, mục đã duyệt và lịch sử của bạn. Chỉ mục KB cần cập nhật một lần sau khi nâng; Claude làm bước này. Cấu hình `q-flow` được chuyển lên lược đồ 3; khóa bị bỏ được ghi vào log. Mọi file bị đổi đều được sao lưu trước, và có lệnh quay lại.
 
@@ -79,6 +79,7 @@ Lấy digest ở đúng dòng này; trong file log còn có một digest khác c
 - `HAI CACH CAI TRUNG NHAU`: hỏi người dùng chọn `--way plugin` hay `--way folder`, rồi chạy lại `plan` với lựa chọn đó.
 - `CANH BAO … con goi script Python cu …`: log liệt kê các dòng trong file của người dùng còn gọi script cũ, kèm lệnh mới. Bộ cài không sửa các dòng này; đưa danh sách cho người dùng ở mục 4.
 - `DUNG: … cai bang claude plugin …` (mã thoát 1): Q Kit được cài bằng lệnh `claude plugin`. Làm mục "Cài bằng lệnh `claude plugin`" của [`UPGRADING.md`](UPGRADING.md); vẫn báo và chờ đồng ý như mục 4 trước khi chạy lệnh nào có ghi. Phần cho 2.x cần đóng Claude Code trước, nên đưa lệnh cho người dùng tự chạy.
+- `DUNG: marketplace 'qkit' ban '4.0.0' …` (mã thoát 1): 4.0.0 được cài vào dự án bằng `q setup`. Báo người dùng cách làm ở mục "Từ 4.0.0 lên 4.1.0" của [`UPGRADING.md`](UPGRADING.md): `rollback` rồi cài lại, `settings.json` và `workflow.config.json` về như trước khi cài 4.0.0. Chờ đồng ý trước `rollback --apply`.
 - Mã thoát 1 khác: xem phần "Chưa nâng được".
 
 ### 4. Báo người dùng và chờ đồng ý

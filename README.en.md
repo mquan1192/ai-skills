@@ -29,7 +29,7 @@
 | 🎨 **Draw and present** | Diagrams, charts, slides, web UI, PDF. `/q-design:diagram flow sign-up process` |
 | 🔍 **Review before sending** | Read-only, never edits. `/q-review:doc monthly-report.md` |
 
-No commands to remember: when your work matches a skill, Claude gets one reminder line that names the command; silence when nothing matches. For a code file the router hands Claude the whole text of the skill for that language or framework, in sub-agents too; [how to turn it off](docs/guide/auto.en.md).
+No commands to remember: when your work matches a skill, Claude gets one reminder line that names the command; silence when nothing matches. For a code file the router hands Claude the whole text of the skill for that language or framework, in sub-agents too. The reminders to look in the KB and to review before sending are off at first: `q auto on kb-first`, `q auto on review`; [see and switch](docs/guide/auto.en.md).
 
 ### 🧩 The plugins
 
@@ -70,7 +70,7 @@ The router uses no network, calls no model and stores no prompt. The `q-core` st
 
 | Item | Now (measured 2026-12-24) |
 |---|---|
-| Available | 13 plugins, 72 skills: 22 model-invoked, 20 by file or word, 30 typed-only; 1,709 Rust tests pass on Linux |
+| Available | 13 plugins, 72 skills: 22 model-invoked, 20 by file or word, 30 typed-only; 1,716 Rust tests pass on Linux |
 | Beta | `q-stack`, `q-lang:zig`, `q-flow:require`, `q-review:challenge`, `q-review:spec-mine`, `q-review:security`, `q-review:independent`, `q-code:rattle` ([Rattle](https://github.com/anthropics/rattle) is a research language, Linux x64 only) |
 | Not measured | Hook time on Windows |
 

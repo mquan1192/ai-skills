@@ -29,7 +29,7 @@ Tiếng Việt · [English](README.en.md)
 | 🎨 **Vẽ và trình bày** | Sơ đồ, biểu đồ, slide, giao diện web, PDF. `/q-design:diagram flow quy trình đăng ký` |
 | 🔍 **Soát trước khi gửi** | Chỉ đọc, không tự sửa. `/q-review:doc báo-cáo-tháng.md` |
 
-Không cần nhớ lệnh: khi việc khớp một skill, Claude nhận một dòng nhắc nêu lệnh; không khớp thì im lặng. Với file code, router đưa luôn cả nội dung skill của ngôn ngữ hoặc framework đó cho Claude, kể cả trong sub-agent; [cách tắt](docs/guide/auto.md).
+Không cần nhớ lệnh: khi việc khớp một skill, Claude nhận một dòng nhắc nêu lệnh; không khớp thì im lặng. Với file code, router đưa luôn cả nội dung skill của ngôn ngữ hoặc framework đó cho Claude, kể cả trong sub-agent. Dòng nhắc tra KB và soát trước khi gửi tắt sẵn: `q auto on kb-first`, `q auto on review`; [xem, bật, tắt](docs/guide/auto.md).
 
 ### 🧩 Các gói
 
@@ -70,7 +70,7 @@ Router không gọi mạng, không gọi model, không lưu prompt. Bộ khởi 
 
 | Mục | Hiện tại (đo ngày 24/12/2026) |
 |---|---|
-| Đã có | 13 gói, 72 skill: 22 tự gọi, 20 vào theo file hoặc từ, 30 chỉ gõ tay; 1.709 test Rust đạt trên Linux |
+| Đã có | 13 gói, 72 skill: 22 tự gọi, 20 vào theo file hoặc từ, 30 chỉ gõ tay; 1.716 test Rust đạt trên Linux |
 | Beta | `q-stack`, `q-lang:zig`, `q-flow:require`, `q-review:challenge`, `q-review:spec-mine`, `q-review:security`, `q-review:independent`, `q-code:rattle` ([Rattle](https://github.com/anthropics/rattle) là ngôn ngữ thử nghiệm, chỉ chạy trên Linux x64) |
 | Chưa đo | Thời gian hook trên Windows |
 

@@ -137,7 +137,7 @@ Cho phiên cloud: thư mục Q Kit phải nằm trong dự án; thêm `--env clo
 
 Cài cho máy của mình (không có `--env cloud`) thì `.claude/settings.json` ghi đường dẫn tuyệt đối của máy này: đừng commit thay đổi đó. Dự án có `.git` thì bộ cài thêm `.qkit-backup/` và `.claude/qkit/` vào `.gitignore`. Thư mục sao lưu giữ bản gốc của `settings.json`, có thể có khóa hoặc token: đừng chia sẻ.
 
-Nâng từ bản cũ: [`UPGRADING.md`](../../UPGRADING.md), mục "Lên 4.0.0".
+Nâng từ bản cũ: [`UPGRADING.md`](../../UPGRADING.md), mục "Từ 4.0.0 lên 4.1.0" hoặc "Lên 4.0.0".
 
 ## Doctor
 
