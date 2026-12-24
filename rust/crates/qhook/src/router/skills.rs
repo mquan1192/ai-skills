@@ -162,10 +162,15 @@ fn fitting(rows: &[&'static Value], project: &Path, files: &[String], prompt: &s
         let scoped = |r: &&Value| files.iter().any(|f| r.get("for").is_none_or(|w| listed(w, &base(f))));
         !files.is_empty() && rules.iter().filter(scoped).any(|r| root.file(r).is_some())
     };
-    let in_folder = |rel: &str, dirs: &[&str]| {
-        rel.rsplit_once('/').is_some_and(|(folder, _)| folder.split('/').any(|p| dirs.contains(&p)))
+    let in_folder = |rel: &str, rule: &Value| {
+        let dirs = strs(jget(rule, &["dirs"]));
+        rule.get("for").is_none_or(|w| listed(w, &base(rel)))
+            && rel.rsplit_once('/').is_some_and(|(folder, _)| folder.split('/').any(|p| dirs.contains(&p)))
     };
-    let by_folder = |row: &Value| files.iter().any(|f| in_folder(f, &strs(jget(row, &["dirs"]))));
+    let by_folder = |row: &Value| {
+        let rules = jget(row, &["folders"]).as_array().map_or(&[][..], Vec::as_slice);
+        rules.iter().any(|r| files.iter().any(|f| in_folder(f, r)))
+    };
     let by_name = |row: &Value| {
         let names = strs(jget(row, &["files"]));
         files.iter().any(|f| names.iter().any(|w| name_fits(&base(f), w)))
@@ -338,7 +343,7 @@ fn full_text(s: &Skill, folder: &Path, lang: &str) -> Option<String> {
     out.push_str(&body(&folder.join("SKILL.md"))?);
     let rules = strs(jget(s.row, &["rules"]));
     if !rules.is_empty() {
-        out.push_str(&format!("\n\nRules from its reference files:\n- {}", rules.join("\n- ")));
+        out.push_str(&format!("\n\nRules of this skill for the code you write or change:\n- {}", rules.join("\n- ")));
     }
     Some(out).filter(|t| text::len(t) <= MAX_TEXT)
 }
@@ -630,6 +635,35 @@ mod tests {
             ("project(demo VERSION 1.0 LANGUAGES C)\nadd_library(a a.c)\n", false),
         ] {
             assert_eq!(first(&[("CMakeLists.txt", cmake)], "a.h") == ["q-code:cpp"], cxx, "{cmake}");
+        }
+    }
+
+    #[test]
+    fn data_infrastructure_and_mobile_files() {
+        for (file, body, rel, skills) in [
+            ("requirements.txt", "pandas==3.0\n", "load.py", &["q-stack:data", "q-lang:python"][..]),
+            ("requirements.txt", "apache-airflow[postgres]>=3\n", "jobs/a.py", &["q-stack:data", "q-lang:python"]),
+            ("pyproject.toml", "dependencies = [\"scikit-learn>=1.8\"]\n", "a.py", &["q-stack:data", "q-lang:python"]),
+            ("requirements.txt", "flask\npandas\n", "app.py", &["q-stack:backend", "q-lang:python"]),
+            ("requirements.txt", "pandas\nflask\n", "app.py", &["q-stack:backend", "q-lang:python"]),
+            ("requirements.txt", "flask\npyspark\n", "app.py", &["q-stack:backend", "q-stack:data", "q-lang:python"]),
+            ("pyproject.toml", "[[tool.mypy.overrides]]\nmodule = \"pandas.*\"\n", "a.py", &["q-lang:python"]),
+            ("requirements.txt", "pandas-stubs\n", "a.py", &["q-lang:python"]),
+            ("README.md", "", "dags/daily.py", &["q-stack:data", "q-lang:python"]),
+            ("README.md", "", "eda.ipynb", &["q-stack:data"]),
+            ("README.md", "", ".github/workflows/ci.yml", &["q-stack:infra"]),
+            ("README.md", "", "deploy/k8s/web.yaml", &["q-stack:infra"]),
+            ("README.md", "", ".github/PULL_REQUEST_TEMPLATE.md", &[]),
+            ("README.md", "", "pkg/k8s/client.go", &["q-code:go"]),
+            ("README.md", "", "dags/README.md", &[]),
+            ("README.md", "", "src/workflows/run.yml", &[]),
+            ("build.gradle.kts", "alias(libs.plugins.android.application) apply false", "app/A.kt", &["q-stack:mobile", "q-lang:kotlin"]),
+            ("build.gradle", "id 'com.android.library'", "lib/A.kt", &["q-stack:mobile", "q-lang:kotlin"]),
+            ("build.gradle", "classpath 'com.android.tools.build:gradle:8.1.0'", "A.kt", &["q-stack:mobile", "q-lang:kotlin"]),
+            ("build.gradle.kts", "kotlin(\"jvm\")", "A.kt", &["q-lang:kotlin"]),
+            ("Podfile", "", "ios/A.swift", &["q-stack:mobile", "q-lang:swift"]),
+        ] {
+            assert_eq!(first(&[(file, body)], rel), skills, "{file} {body} {rel}");
         }
     }
 

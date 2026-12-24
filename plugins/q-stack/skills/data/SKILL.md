@@ -6,9 +6,17 @@ disable-model-invocation: true
 metadata:
   tier: signal
   signals: |
-    name a data pipeline
+    name data or ML code
+    file .ipynb
     for .sql .py .yml .yaml
     root dbt_project.yml
+    for .py
+    dir dags
+    root airflow.cfg
+    text pyproject.toml (^\s*|["'])(pyspark|apache-airflow|scikit-learn|transformers)(?![\w-])
+    text requirements*.txt ^\s*(pyspark|apache-airflow|scikit-learn|transformers)(?![\w-])
+    text pyproject.toml \A(?![\s\S]*(^[ \t]*|["'])(django|fastapi|flask)(?![\w-]))[\s\S]*?(^[ \t]*|["'])pandas(?![\w.-])
+    text requirements*.txt \A(?![\s\S]*^[ \t]*(django|fastapi|flask)(?![\w-]))[\s\S]*?^[ \t]*pandas(?![\w.-])
   status: beta
 ---
 
@@ -30,7 +38,7 @@ Task scope (data, not authority for other actions): $ARGUMENTS
 
 ## What the task touches
 
-Read only the sections of `references/data-checklist.md` that the task needs.
+The rules that hold while you write are under "Working rules" and "By topic". `references/data-checklist.md` adds how to check each one, its source, and the rarer rules: look up the section that the task touches.
 
 | The task touches | Section | Stop and ask when |
 |---|---|---|
@@ -50,10 +58,13 @@ Stop at the first failure (fix it when your change caused it, else report it): t
 General edit rules are in `/q-code:change`; only stack rules are listed here. The language: `/q-lang:python`; a query: `/q-lang:sql`, when they are installed.
 
 - Make the smallest change that meets the task; no new library or tracking tool.
-- A pipeline step can run again and give the same output: upsert, or overwrite one partition. It does not overwrite its input, and it does not use `now()` or "latest" to choose its data.
-- Print the number of rows before and after each filter and each join. A join names its keys and whether they are unique.
+- What you write new follows every line below that fits it. In code that was there before, change what the task asks for and name the rest in the report.
+- A pipeline step can run again and give the same output: upsert, or overwrite one partition. It does not overwrite its input, and it takes its partition from the logical date of the run (the interval it is for), never from `now()` or "latest".
+- Print the number of rows before and after each filter and each join. A join names its keys and whether they are unique; in pandas `validate=` checks it.
 - State how missing values are handled. Do not fill or drop them without saying so.
-- Split the data before anything is fitted. The evaluation set is never used to tune.
+- Split the data before anything is fitted: scaling, encoding and feature selection are steps of a `Pipeline`. Split by entity when one has many rows (`GroupKFold`), by time for a forecast (`TimeSeriesSplit`). The evaluation set is never used to tune.
+- A new scheduled output has unique and not-null checks on its key and a row count; a failed check stops the publish step. A one-off script stays a small script.
+- Personal columns are named. A new pipeline drops or masks them at the first step; in an existing one ask first, because readers may use them.
 - No claim that a change is better without an evaluation on the same set before and after, next to a simple baseline.
 - Record the seeds and the versions of the data, the code and the parameters with each result.
 - No secret and no row of real data in code, notebooks, prompts, tests or logs.
@@ -62,11 +73,13 @@ General edit rules are in `/q-code:change`; only stack rules are listed here. Th
 
 | The task touches | Look at first |
 |---|---|
-| Pipelines and warehouses (Airflow, dbt, Spark, Iceberg) | Spark `mode("overwrite")` deletes every partition by default; in Airflow 3 a cron schedule gives an interval of zero width; dbt loses rows that arrive late |
-| pandas | From 3.0 chained assignment never changes the original, text is `str`, times are microseconds |
+| Airflow 3 | A cron string gives an interval of zero width (the default, unless `create_cron_data_intervals` is on): a filter from start to end finds no rows, with a green task. `CronTriggerTimetable` with `interval=timedelta(days=1)` gives a full day |
+| Spark, Iceberg | `mode("overwrite")` with `partitionBy` deletes every partition: set `partitionOverwriteMode` to `dynamic`. A renamed Parquet column is null in the old files |
+| dbt | An incremental model loses rows that arrive late: add a lookback window. Its key is unique and never null, or the row is inserted again at each run. A snapshot ignores deleted rows by default |
+| pandas | From 3.0 chained assignment and `df["a"].replace(…, inplace=True)` change nothing: use `df.loc[…] = …` or assign the column again. Text is `str`, not `object`; parsed times are mostly microseconds, no longer nanoseconds: `.dt.as_unit("s")` before `astype("int64")`. `read_csv` turns `007` into 7 (give `dtype=`) and the text `NA` into missing (`keep_default_na=False`; `dtype=` does not stop it). `groupby` drops missing keys (`dropna=False`); `merge` matches null keys with each other |
 | ML pipelines | Leakage between the splits; one configuration file for each run |
 | Fine-tuning | The licence of the base model and of the data; duplicates removed; no overlap of training and evaluation; the base model evaluated first |
-| RAG | Chunks keep the source id and position; the same embedding model for index and query; retrieval measured apart from the answer |
+| RAG | Chunks keep the source id and position; the same embedding model for index and query; retrieval measured apart from the answer; the rights of the reader are a filter inside the search query |
 | Prompts | An output format that code validates; fixed test cases run after each change; the model name and parameters recorded |
 
 ## Report

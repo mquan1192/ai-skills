@@ -15,8 +15,8 @@
 //! `typed` (3: only the user). Only `signal` has `signals`, one per line:
 //! - `name <text>`: what a line calls the file at hand;
 //! - `file <names>`: the file at hand (`.py`, `Dockerfile`, `docker-compose*.yml`);
-//! - `dir <names>`: a folder on the path of the file at hand;
-//! - `for <names>`: the project lines below count for these files only;
+//! - `for <names>`: the project and `dir` lines below count for these files only;
+//! - `dir <names>`: a folder on the path of the file at hand; without a `for` line above it, for every file;
 //! - `root <names>`: a file in the project root;
 //! - `json <file> <key,key> <package> ... !<package>`: a JSON file of the root lists a package, and none with `!`;
 //! - `text <file> <pattern>`: a file of the root matches the regular expression;
@@ -103,7 +103,7 @@ fn project_rule(kind: &str, rest: &str) -> Result<Map<String, Value>, String> {
 fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
     let mut row = Map::new();
     row.insert("skill".into(), Value::from(skill));
-    let (mut wanted, mut project) = (None, Vec::new());
+    let (mut wanted, mut project, mut folders) = (None, Vec::new(), Vec::new());
     for line in signals.lines().map(str::trim).filter(|l| !l.is_empty()) {
         let (kind, rest) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
         let rest = rest.trim();
@@ -111,7 +111,15 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
         let (key, value) = match kind {
             "name" if !rest.is_empty() => ("name", Value::from(rest)),
             "file" => ("files", list(&file_names(rest).map_err(at)?)),
-            "dir" => ("dirs", list(&file_names(rest).map_err(at)?)),
+            "dir" => {
+                let mut rule = Map::new();
+                if let Some(files) = &wanted {
+                    rule.insert("for".into(), Value::clone(files));
+                }
+                rule.insert("dirs".into(), list(&file_names(rest).map_err(at)?));
+                folders.push(Value::Object(rule));
+                continue;
+            }
             "words" => {
                 let words: Vec<&str> = rest.split(';').map(str::trim).filter(|w| !w.is_empty()).collect();
                 if words.is_empty() {
@@ -143,7 +151,10 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
     if !project.is_empty() {
         row.insert("project".into(), Value::Array(project));
     }
-    if ["files", "dirs", "project", "words"].iter().all(|k| !row.contains_key(*k)) {
+    if !folders.is_empty() {
+        row.insert("folders".into(), Value::Array(folders));
+    }
+    if ["files", "folders", "project", "words"].iter().all(|k| !row.contains_key(*k)) {
         return Err("signals names nothing to look for".to_owned());
     }
     Ok(row)
@@ -236,9 +247,12 @@ fn doubles(rep: &mut Report, rows: &[Value]) {
     let mut packs: BTreeMap<&str, &str> = BTreeMap::new();
     for row in rows {
         let skill = row.get("skill").and_then(Value::as_str).unwrap_or("");
-        for key in ["files", "dirs", "words"] {
-            for word in row.get(key).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str) {
-                if let Some(other) = seen.insert((key, word.to_lowercase()), skill) {
+        let folders = row.get("folders").and_then(Value::as_array).into_iter().flatten();
+        for (key, from) in ["files", "words"].map(|k| (k, row)).into_iter().chain(folders.map(|r| ("dirs", r))) {
+            for word in from.get(key).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str) {
+                // one skill may name a folder again for another kind of file
+                let other = seen.insert((key, word.to_lowercase()), skill);
+                if let Some(other) = other.filter(|o| key != "dirs" || *o != skill) {
                     rep.error(format!("{skill}: {word} is a signal of {other} already"));
                 }
             }
@@ -306,9 +320,9 @@ mod tests {
     fn a_row() {
         let signals = "name Web code\nfile .py Dockerfile\ndir migrations\nwords pre-mortem; phản biện\n\
                        for .ts\nroot next.config.*\njson package.json dependencies,devDependencies react !expo\n\
-                       for .py\ntext requirements*.txt ^\\s*flask (a|b)";
+                       for .py\ntext requirements*.txt ^\\s*flask (a|b)\ndir dags";
         let made = pyjson::dumps(&Value::Object(row("q-x:y", signals).expect("row")), Opts::utf8());
-        let want = r#"{"skill": "q-x:y", "name": "Web code", "files": [".py", "Dockerfile"], "dirs": ["migrations"], "words": ["pre-mortem", "phản biện"], "project": [{"for": [".ts"], "root": ["next.config.*"]}, {"for": [".ts"], "json": "package.json", "keys": ["dependencies", "devDependencies"], "packages": ["react"], "not": ["expo"]}, {"for": [".py"], "text": "requirements*.txt", "pattern": "^\\s*flask (a|b)"}]}"#;
+        let want = r#"{"skill": "q-x:y", "name": "Web code", "files": [".py", "Dockerfile"], "words": ["pre-mortem", "phản biện"], "project": [{"for": [".ts"], "root": ["next.config.*"]}, {"for": [".ts"], "json": "package.json", "keys": ["dependencies", "devDependencies"], "packages": ["react"], "not": ["expo"]}, {"for": [".py"], "text": "requirements*.txt", "pattern": "^\\s*flask (a|b)"}], "folders": [{"dirs": ["migrations"]}, {"for": [".py"], "dirs": ["dags"]}]}"#;
         assert_eq!(made, want);
     }
 
