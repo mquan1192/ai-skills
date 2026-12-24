@@ -8,7 +8,7 @@
       "vgap": "(?:(?:giúp|hộ|giùm|em|anh|chị|mình|tôi|lại|một|1|vài|cái|bức|bản|file|nội dung|nhanh|ngắn|gọn|thử|nháp|luôn|thêm|tiếp|cho\\s+[^\\s.,;:]+)\\s+){0,5}?",
       "gap": "(?:(?!(?:for|to|about|that|which|of|in|on|from|with|and|if|when|test|tests|code|function|method|class|script|module|library|api|endpoint|query|regex|validate|validation|service|job|cron|worker|parser|template|component|tool|page|screen|form|field|table|app|client|server|handler|helper|hook|plugin|bot|command|checklist|review|summary|slide|slides)(?![\\w-]))[^\\s.,;:]+\\s+){0,5}?",
       "vend": "(?![\\w-])(?!\\s+(?:sender|generator|service|template|validation|validator|field|form|module|api|component|class|function|parser|queue|job|handler|endpoint|server|test|regex|script|logic|merge|export|marketing tool)(?![\\w-]))",
-      "end": "(?=\\s*(?:$|[.,;:!?()\\n\"]|v?\\d|(?:to|for|about|on|of|that|which|with|from|in|by|as|at|so|and|or|but|based|using|covering|asking|telling|saying|explaining|describing|announcing|informing|thanking|inviting|summari[sz]ing|including|please|this|next|today|tomorrow|now|version|under|before|after|between|showing|comparing)(?!\\w)|-\\s))",
+      "end": "(?=\\s*(?:$|[.,;:!?()\\n\"]|v?\\d|(?:to|for|about|on|of|that|which|with|from|in|by|as|at|so|and|or|but|based|using|covering|asking|telling|saying|explaining|describing|announcing|informing|regarding|letting|reminding|detailing|documenting|apologi[sz]ing|thanking|inviting|summari[sz]ing|including|please|this|next|today|tomorrow|now|version|under|before|after|between|showing|comparing)(?!\\w)|-\\s))",
       "ja": "(?:(?:書いて|書き直して|作成して|作って|まとめて|下書きして|用意して|準備して|描いて|起こして|して)(?:くださ|下さ|くれ(?:$|[。、!?！？\\s]|ます|ません|ない|る[?？])|(?:ほし|欲し)い(?:$|[。、!?！？\\s]|です|ん)|もら(?:え|い)(?:ま|ない|た|る[?？])|(?:いただ|頂)(?:け|き)(?:ま|た|な|れ|る[?？と])|おいて(?:くださ|下さ|$|[。、\\s])|[。、!?！？\\s]|$)|の?(?:作成|下書き)をお願い)"
     },
     "about-code": {
@@ -48,11 +48,11 @@
            "^(?![\\s\\S]*(?:rust|python|typescript|javascript|java|kotlin|swift|golang|go|ruby|php|c\\+\\+|c#)(?:に|へ))[\\s\\S]*(?:翻訳|英訳|和訳|訳){ja}"
          ]},
         {"skill": "/q-write:mail",
-         "any": ["mail", "email", "e-mail", "mails", "emails", "slack message", "chat message", "tin nhắn", "メール", "チャット"],
+         "any": ["mail", "email", "e-mail", "mails", "emails", "e-mails", "slack message", "chat message", "tin nhắn", "メール", "チャット"],
          "with": ["viết", "soạn", "trả lời", "soát", "write", "draft", "reply", "rewrite", "answer", "書い", "書き", "返信", "返事", "作成", "下書き"],
          "sure": [
            "{go}(?:viết|soạn|trả lời)\\s+{vgap}(?:e-?mail|mail|tin nhắn){vend}",
-           "{go}(?:write|draft|compose|reply to)\\s+{gap}(?:e-?mails?|slack message|chat message){end}",
+           "{go}(?:write|draft|compose|reply to)\\s+(?:{gap}(?:e-?mails?|slack message|chat message)|(?:an?|the|this|that|my|our|your|another|one|two|three)\\s+{gap}mails?){end}",
            "(?:メール|(?:メール|チャット)の?(?:文面|文章|文案|返信|返事|下書き|本文))を{ja}"
          ],
          "not": [
@@ -179,7 +179,7 @@
     }
   },
   "extensions": {
-    "writing-file": [".md", ".docx", ".pptx", ".xlsx", ".html"],
+    "writing-file": [".md", ".docx", ".pptx", ".xlsx"],
     "review-file": [".md", ".docx", ".pptx", ".xlsx", ".html", ".pdf"],
     "code-check": [
       ".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".vue", ".c", ".h", ".cc", ".cpp", ".hpp", ".cs", ".java", ".kt", ".go",

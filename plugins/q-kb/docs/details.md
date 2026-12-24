@@ -67,7 +67,7 @@ Nằm trong `q`, không dùng mạng, chỉ đọc cây mã nguồn. Đọc C / 
 | Sự kiện | Khi nào in | Số ký tự tối đa | Cách tắt |
 |---|---|---|---|
 | SessionStart (`startup`, `clear`, `compact`, `fork`), `q hook kb-session` | Chỉ khi chỉ mục cũ hoặc chưa có, có nguồn mới chưa nạp, hoặc có yêu cầu đang mở | 200, một dòng | `hooks.mode: "off"` |
-| UserPromptSubmit (router `q-core`, mục `kb-first`) | Câu hỏi nhắc tên dự án / phần của KB, mã vấn đề hoặc từ khóa đã khai; mỗi lượt tối đa 1 dòng của cả bộ | 200 | `hooks.route: false`, hoặc tắt khóa `kb-first` trong `qkit.auto.json` |
+| UserPromptSubmit (router `q-core`, mục `kb-first`) | Câu hỏi nhắc tên dự án / phần của KB, mã vấn đề hoặc từ khóa đã khai; mỗi lượt tối đa 1 dòng của cả bộ | 200 | Mặc định tắt; bật bằng `q auto on kb-first`. Tắt riêng một dự án: `hooks.route: false` |
 | PostToolUse (Bash) (router `q-core`, mục `kb-fresh`) | Vừa giải nén zip vào thư mục nguồn: nhắc `/q-kb:update` | 200 | tắt khóa `kb-fresh` |
 | PreToolUse / PostToolUse (`q hook kb-guard`) | Tắt mặc định. Bật bằng `q setup plugin kb --target . --init-data --guard`: nhắc khi Grep cả KB, khi liên kết hỏng tăng; mỗi loại 1 lần mỗi phiên | 160 | Cài lại với `--no-guard` |
 

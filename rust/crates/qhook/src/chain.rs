@@ -67,13 +67,20 @@ fn file_flags(rel: &str) -> Vec<&'static str> {
     if strs(jget(rules, &["extensions", "code-check"])).contains(&ext) && !ui {
         out.push("code");
     }
-    if strs(jget(rules, &["extensions", "writing-file"])).contains(&ext) {
+    if strs(jget(config(), &["extensions", "doc"])).contains(&ext) {
         if any_pattern(jget(rules, &["patterns", "review-file"]), rel) {
             out.push("doc");
         }
         out.push("written");
     }
     out
+}
+
+/// A design file just written that `writing-file` says nothing about (`.html`): the chain names its next step by itself.
+fn lone_design(rel: &str) -> bool {
+    let ext = router::ext_of(rel);
+    let within = |name: &str| strs(jget(router::rules(), &["extensions", name])).contains(&ext.as_str());
+    within("review-file") && !within("writing-file") && any_pattern(jget(router::rules(), &["patterns", "review-file"]), rel)
 }
 
 fn dd_map_exists(project: &Path) -> bool {
@@ -266,7 +273,7 @@ pub fn turn(
     let open = old.is_some();
     let mut sim = old.cloned().unwrap_or_default();
     let mut flags_new: Vec<&'static str> = Vec::new();
-    let (mut claim, mut idle, mut design) = (None, None, false);
+    let (mut claim, mut idle, mut design, mut lone) = (None, None, false, false);
     if ctx.event == "UserPromptSubmit" {
         let prompt = qlib::text::strip(data.get("prompt").and_then(Value::as_str).unwrap_or(""));
         if prompt.is_empty() {
@@ -293,10 +300,11 @@ pub fn turn(
             claim = claim_skill(&sim, field("skill"), field("args"));
             idle = claim.map(|_| 0);
         } else if router::SHELL_TOOLS.contains(&tool) {
-            let exts = strs(jget(router::rules(), &["extensions", "writing-file"]));
+            let exts = strs(jget(config(), &["extensions", "doc"]));
             let docs = router::command_files(project, router::command_text(data), &exts, ctx.cwd());
             if let Some(doc) = docs.first() {
                 (flags_new, idle) = (file_flags(doc), Some(0));
+                lone = lone_design(doc);
             }
         } else {
             let read = tool == "Read";
@@ -313,6 +321,7 @@ pub fn turn(
                 }
                 apply_to(&mut sim, &flags_new, None, None);
                 claim = claim_file(&sim, &rel, read);
+                lone = !read && lone_design(&rel);
                 idle = (!flags_new.is_empty() || claim.is_some()).then_some(0);
             }
         }
@@ -326,7 +335,7 @@ pub fn turn(
     let mut line = None;
     if let Some(step) = step
         // on a prompt only for design work: the next request may be a mail
-        && ((3..=6).contains(&best_n) && (design || ctx.event != "UserPromptSubmit") || design && best_n == 0)
+        && ((3..=6).contains(&best_n) && (design || ctx.event != "UserPromptSubmit") || (design || lone) && best_n == 0)
     {
         let said = entry.get("fired").and_then(|f| f.get("chain")).and_then(Value::as_i64) == Some(turn_no);
         line = Some(if said {

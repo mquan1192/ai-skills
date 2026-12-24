@@ -1,6 +1,6 @@
 //! Item 12 `skill-hint`: the skills that wait for a signal (`metadata.tier: signal`). They are in no list that Claude
 //! sees and only the user can type them, so the first file of a kind that the work touches brings the whole text of the
-//! skill: a file named in the prompt or in a shell command, read or edited. One skill per event and three per context,
+//! skill: a file named in the prompt or in a shell command, read or edited. One skill per event and five per context,
 //! each once; after a compact again. A sub-agent has a context of its own, hence a record of its own.
 //! The table (`table`) is made from the frontmatter of the skills; the rows about the project root also serve
 //! `plugin-hint` while q-stack is off. The text comes from the folder of the installed plugin, never from this program.
@@ -18,8 +18,15 @@ pub const STACK: &str = "q-stack";
 const SAID: &str = "inserted";
 const MAIN: &str = "main";
 /// For one context: the main one starts again after a compact, each sub-agent has its own.
-const MAX_SKILLS: usize = 3;
+const MAX_SKILLS: usize = 5;
 const MAX_AGENTS: usize = 20;
+/// Skills that write a slide file or a paper page: one HTML file with an `@page` rule near its top. The rules for web pages
+/// do not fit it.
+const PAPER: [&str; 2] = ["q-design:deck", "q-design:print"];
+/// Opening it ends the work on paper.
+const WEB: &str = "q-design:web";
+/// How much of a page is read to look for `@page`.
+const MAX_HEAD: u64 = 64 * 1024;
 /// Claude Code takes 10,000 characters from a hook; a reminder line of the same event has to fit too.
 const MAX_TEXT: usize = 9_500;
 const MAX_MANIFEST: u64 = 1024 * 1024;
@@ -82,6 +89,8 @@ struct Root<'a> {
     project: &'a Path,
     names: OnceCell<Vec<String>>,
     texts: RefCell<HashMap<String, Rc<Manifest>>>,
+    /// The answer to each rule of the table (by its address), for a prompt that names many files.
+    fits: RefCell<HashMap<*const Value, bool>>,
 }
 
 #[derive(Default)]
@@ -92,7 +101,7 @@ struct Manifest {
 
 impl<'a> Root<'a> {
     fn new(project: &'a Path) -> Root<'a> {
-        Root { project, names: OnceCell::new(), texts: RefCell::default() }
+        Root { project, names: OnceCell::new(), texts: RefCell::default(), fits: RefCell::default() }
     }
 
     fn names(&self) -> &[String] {
@@ -112,6 +121,16 @@ impl<'a> Root<'a> {
     fn file(&self, rule: &Value) -> Option<&String> {
         let none = || jget(rule, &["none"]).as_array().into_iter().flatten().any(|r| self.file(r).is_some());
         self.hit(rule).filter(|_| !none())
+    }
+
+    fn shows(&self, rule: &'static Value) -> bool {
+        let at = std::ptr::from_ref(rule);
+        if let Some(known) = self.fits.borrow().get(&at) {
+            return *known;
+        }
+        let shown = self.file(rule).is_some();
+        self.fits.borrow_mut().insert(at, shown);
+        shown
     }
 
     fn hit(&self, rule: &Value) -> Option<&String> {
@@ -153,40 +172,34 @@ pub fn stack(project: &Path) -> Vec<Skill> {
     rows(STACK).filter_map(hit).collect()
 }
 
-/// The skills for the files at hand (paths inside the project) and the words of a prompt, best first: words, then what
-/// the project root shows about a file of that kind (the framework), then a folder of the path, then the name of the file,
-/// and last its extension: `*.blade.php` comes before `.php`.
+/// The skills for the files at hand (paths inside the project) and the words of a prompt, best first: words, then file by
+/// file in the order they were named. For one file: what the project root shows about a file of that kind (the framework),
+/// then a folder of the path, then the name of the file, and last its extension; a file that fits by its name does not
+/// count again by its extension, so a Blade page brings no PHP rules.
 /// Two of one kind stand in the order of the table, by name: the next event brings the second.
 fn fitting(rows: &[&'static Value], project: &Path, files: &[String], prompt: &str) -> Vec<Skill> {
     let low = if prompt.is_empty() { String::new() } else { asked(prompt, &[]) };
-    let by_word = |row: &Value| strs(jget(row, &["words"])).iter().any(|w| has_keyword(&low, w, Edge::Router));
+    let by_word = |row: &&&Value| strs(jget(row, &["words"])).iter().any(|w| has_keyword(&low, w, Edge::Router));
+    let mut found: Vec<&'static Value> = rows.iter().filter(by_word).copied().collect();
     let root = Root::new(project);
-    let base = |rel: &str| rel.rsplit('/').next().unwrap_or("").to_owned();
-    let by_project = |row: &Value| {
-        let rules = jget(row, &["project"]).as_array().map_or(&[][..], Vec::as_slice);
-        let scoped = |r: &&Value| files.iter().any(|f| r.get("for").is_none_or(|w| listed(w, &base(f))));
-        !files.is_empty() && rules.iter().filter(scoped).any(|r| root.file(r).is_some())
-    };
-    let in_folder = |rel: &str, rule: &Value| {
-        let dirs = strs(jget(rule, &["dirs"]));
-        rule.get("for").is_none_or(|w| listed(w, &base(rel)))
-            && rel.rsplit_once('/').is_some_and(|(at, _)| dirs.iter().any(|d| format!("/{at}/").contains(&format!("/{d}/"))))
-    };
-    let by_folder = |row: &Value| {
-        let rules = jget(row, &["folders"]).as_array().map_or(&[][..], Vec::as_slice);
-        rules.iter().any(|r| files.iter().any(|f| in_folder(f, r)))
-    };
-    let by_name = |row: &Value| {
-        let names = strs(jget(row, &["files"]));
-        files.iter().any(|f| names.iter().any(|w| name_fits(&base(f), w)))
-    };
-    let by_ext = |row: &Value| files.iter().any(|f| listed(jget(row, &["files"]), &base(f)));
-    let stages: [&dyn Fn(&Value) -> bool; 5] = [&by_word, &by_project, &by_folder, &by_name, &by_ext];
-    let mut out: Vec<Skill> = Vec::new();
-    for fits in stages {
-        for row in rows.iter().copied().filter(|r| fits(r)) {
-            out.extend(Skill::new(row, None).filter(|s| !out.iter().any(|o| o.name == s.name)));
+    for rel in files {
+        let (at, base) = rel.rsplit_once('/').unwrap_or(("", rel));
+        let list = |row: &'static Value, key: &str| jget(row, &[key]).as_array().map_or(&[][..], Vec::as_slice);
+        let scoped = |rule: &Value| rule.get("for").is_none_or(|w| listed(w, base));
+        let by_project = |row: &'static Value| list(row, "project").iter().any(|r| scoped(r) && root.shows(r));
+        let inside = |rule: &Value| strs(jget(rule, &["dirs"])).iter().any(|d| format!("/{at}/").contains(&format!("/{d}/")));
+        let by_folder = |row: &'static Value| list(row, "folders").iter().any(|r| scoped(r) && inside(r));
+        let by_name = |row: &'static Value| strs(jget(row, &["files"])).iter().any(|w| name_fits(base, w));
+        let named = table().iter().chain(rows.iter().copied()).any(by_name);
+        let by_ext = |row: &'static Value| !named && listed(jget(row, &["files"]), base);
+        let stages: [&dyn Fn(&'static Value) -> bool; 4] = [&by_project, &by_folder, &by_name, &by_ext];
+        for fits in stages {
+            found.extend(rows.iter().copied().filter(|r| fits(r)));
         }
+    }
+    let mut out: Vec<Skill> = Vec::new();
+    for row in found {
+        out.extend(Skill::new(row, None).filter(|s| !out.iter().any(|o| o.name == s.name)));
     }
     out
 }
@@ -377,10 +390,15 @@ pub fn sent_to(entry: &Obj, who: &str) -> Vec<String> {
     said_to(entry, who).into_iter().filter(|s| !s.starts_with(MUTE)).map(str::to_owned).collect()
 }
 
+/// Has this context got its share? The skills for paper stand in the record, but their text is not the router's.
+fn full<S: AsRef<str>>(said: &[S]) -> bool {
+    said.iter().filter(|s| !PAPER.contains(&s.as_ref())).count() >= MAX_SKILLS
+}
+
 /// Note a skill for `who`; false when another process was first or the session has enough.
 fn record(entry: &mut Obj, who: &str, skill: &str, typed: bool) -> bool {
     let mut said: Vec<String> = said_to(entry, who).into_iter().map(str::to_owned).collect();
-    if said.iter().any(|s| s == skill) || !typed && said.len() >= MAX_SKILLS {
+    if said.iter().any(|s| s == skill) || !typed && full(&said) {
         return false;
     }
     said.push(skill.to_owned());
@@ -402,27 +420,63 @@ pub fn forget(entry: &mut Obj, all: bool) {
     }
 }
 
+/// Note a skill that the user or Claude opened: the router does not bring it again. One for paper keeps the rules for web
+/// pages away from its file until `WEB` is opened.
+fn note(store: &Store, sid: &str, who: &str, skill: &str) {
+    let skill = skill.trim_start_matches('/');
+    if skill == WEB {
+        store.update(sid, |e| {
+            let said: Vec<String> = said_to(e, who).into_iter().filter(|s| !PAPER.contains(s)).map(str::to_owned).collect();
+            if let Some(m) = e.get_mut(SAID).and_then(Value::as_object_mut).filter(|m| m.contains_key(who)) {
+                m.insert(who.to_owned(), Value::from(said));
+            }
+        });
+    }
+    if PAPER.contains(&skill) || table().iter().any(|r| jget(r, &["skill"]).as_str() == Some(skill)) {
+        store.update(sid, |e| {
+            record(e, who, skill, true);
+        });
+    }
+}
+
+/// Is this the file of a skill for paper? One that is still to be written counts.
+fn on_paper(path: &Path) -> bool {
+    use std::io::Read;
+    if !matches!(ext_of(&path.to_string_lossy()).as_str(), ".html" | ".htm") {
+        return false;
+    }
+    // a pipe with such a name would never end
+    if std::fs::metadata(path).is_ok_and(|m| !m.is_file()) {
+        return false;
+    }
+    let Ok(file) = std::fs::File::open(path) else { return true };
+    let mut head = Vec::new();
+    // the rule of a style sheet, not a part of a mail address
+    let rule = |s: &str| s.split("@page").skip(1).any(|after| after.starts_with(|c: char| c.is_whitespace() || "{:".contains(c)));
+    file.take(MAX_HEAD).read_to_end(&mut head).is_ok() && rule(&String::from_utf8_lossy(&head))
+}
+
 /// The text of the first skill that this event calls for and this context does not hold yet; recorded before it is said.
 pub fn insertion(data: &Obj, event: &str, caller: &str, project: &Path, store: &Store, sid: &str) -> Option<String> {
     let cwd = data.get("cwd").and_then(Value::as_str);
     let agent = agent_session(data).then(|| py_str(data.get("agent_id")));
     let who = agent.as_deref().unwrap_or(MAIN);
     let mut prompt = "";
-    let files = match event {
+    let mut files = match event {
         "UserPromptSubmit" => {
             prompt = text::strip(data.get("prompt").and_then(Value::as_str).unwrap_or(""));
             let typed = prompt.strip_prefix('/').and_then(|p| p.split(text::is_space).next());
-            let known = |r: &&Value| typed.is_some() && jget(r, &["skill"]).as_str() == typed;
-            if let Some(skill) = table().iter().find(known).and_then(|r| jget(r, &["skill"]).as_str()) {
-                store.update(sid, |e| {
-                    record(e, who, skill, true);
-                });
+            if let Some(skill) = typed {
+                note(store, sid, who, skill);
             }
             named_files(project, prompt, cwd, false)
         }
         "PostToolUse" => {
             let tool = data.get("tool_name").and_then(Value::as_str).unwrap_or("");
-            if SHELL_TOOLS.contains(&tool) {
+            if tool == "Skill" {
+                note(store, sid, who, jget(data.get("tool_input").unwrap_or(&NULL), &["skill"]).as_str().unwrap_or(""));
+                vec![]
+            } else if SHELL_TOOLS.contains(&tool) {
                 named_files(project, command_text(data), cwd, true)
             } else if tool == "Read" || EDIT_TOOLS.contains(&tool) {
                 Some(rel_inside(project, tool_path(data), None)).filter(|r| !r.is_empty()).into_iter().collect()
@@ -440,14 +494,18 @@ pub fn insertion(data: &Obj, event: &str, caller: &str, project: &Path, store: &
     }
     let entry = store.session(sid);
     let said = said_to(&entry, who);
-    if said.len() >= MAX_SKILLS {
+    if full(&said) {
         return None;
+    }
+    if said.iter().any(|s| PAPER.contains(s)) {
+        files.retain(|f| !on_paper(&project.join(f)));
     }
     let present = present_plugins(&entry, caller, project);
     // what is on and not said yet: no manifest is read for the rest
     let open = |r: &&Value| {
         let name = jget(r, &["skill"]).as_str().unwrap_or("");
-        name.split(':').next().is_some_and(|p| present.contains(p)) && !said.iter().any(|s| s.trim_start_matches(MUTE) == name)
+        name.split(':').next().is_some_and(|p| present.contains(p))
+            && !said.iter().any(|s| s.trim_start_matches(MUTE) == name)
     };
     let rows: Vec<&Value> = table().iter().filter(open).collect();
     let next = fitting(&rows, project, &files, prompt).into_iter().next()?;
@@ -625,7 +683,7 @@ mod tests {
             assert!(first(&[], rel).is_empty(), "{rel}");
         }
         assert_eq!(first(&[], "app/migrations/0001_initial.py"), ["q-lang:sql", "q-lang:python"]);
-        assert_eq!(first(&[], "views/a.blade.php"), ["q-lang:html", "q-lang:php"]);
+        assert_eq!(first(&[], "views/a.blade.php"), ["q-lang:html"], "a page, not PHP code");
     }
 
     #[test]
@@ -635,6 +693,17 @@ mod tests {
         assert_eq!(first(&web, "src/a.py"), ["q-stack:backend", "q-lang:python"]);
         assert_eq!(first(&web, "styles/a.css"), ["q-stack:frontend", "q-lang:css"]);
         assert!(first(&web, "README.md").is_empty(), "a file of another kind says nothing about the framework");
+    }
+
+    #[test]
+    fn the_first_file_named_comes_first() {
+        let flask = project(&[("requirements.txt", "flask\n")]);
+        let of = |files: &[&str]| -> Vec<&str> {
+            let files: Vec<String> = files.iter().map(|f| (*f).to_owned()).collect();
+            fitting(&table().iter().collect::<Vec<_>>(), &flask.0, &files, "").into_iter().map(|s| s.name).collect()
+        };
+        assert_eq!(of(&["static/a.css", "app.py"]), ["q-lang:css", "q-stack:backend", "q-lang:python"]);
+        assert_eq!(of(&["app.py", "static/a.css"]), ["q-stack:backend", "q-lang:python", "q-lang:css"]);
     }
 
     #[test]
@@ -670,7 +739,7 @@ mod tests {
         assert!(of("a.m", "").is_empty());
         std::fs::create_dir(p.0.join("App.xcodeproj")).unwrap();
         assert_eq!(of("a.m", ""), ["q-x:ios"], "an Xcode project is a folder");
-        assert_eq!(of("a.tool.py", ""), ["q-x:tool", "q-x:ci"], "a name says more than an extension");
+        assert_eq!(of("a.tool.py", ""), ["q-x:tool"], "a name says more than an extension");
         assert_eq!(of("a.py", "phản biện"), ["q-x:doubt", "q-x:ci"], "what the user says comes first");
     }
 
@@ -766,8 +835,11 @@ mod tests {
         let mut e = Obj::new();
         assert!(record(&mut e, MAIN, "q-lang:python", false) && !record(&mut e, MAIN, "q-lang:python", false));
         assert!(record(&mut e, "a1", "q-lang:python", false), "a sub-agent has its own context");
-        assert!(record(&mut e, MAIN, "q-lang:sql", false) && record(&mut e, MAIN, "q-lang:go", false));
-        assert!(!record(&mut e, MAIN, "q-lang:php", false), "three are enough");
+        assert!(record(&mut e, MAIN, "q-design:deck", true), "a skill for paper takes no place");
+        for s in ["q-lang:sql", "q-lang:css", "q-lang:html", "q-code:go"] {
+            assert!(record(&mut e, MAIN, s, false), "{s}");
+        }
+        assert!(!record(&mut e, MAIN, "q-lang:php", false), "five are enough");
         assert!(record(&mut e, MAIN, "q-lang:php", true), "but what the user typed is noted");
         for n in 0..30 {
             record(&mut e, &format!("b{n}"), "q-lang:sql", false);

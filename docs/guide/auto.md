@@ -4,7 +4,7 @@ Tiếng Việt · [English](auto.en.md)
 
 Một trang của [README](../../README.md) Q Kit.
 
-Khi việc bạn làm khớp một skill, Claude nhận một dòng nhắc nêu đúng `/<gói>:<skill>`: hỏi về dự án thì `/q-kb:search`, test lỗi thì `/q-code:debug`, vừa ghi file văn bản thì `/q-write:edit`, và vài việc khác (12 mục). Mỗi lượt tối đa một dòng; không khớp thì im lặng. Mặc định bật cả 12 mục; muốn xem hoặc tắt, nói "trạng thái tự động" trong chat.
+Khi việc bạn làm khớp một skill, Claude nhận một dòng nhắc nêu đúng `/<gói>:<skill>`: xin sơ đồ thì `/q-design:diagram`, test lỗi thì `/q-code:debug`, vừa ghi file văn bản thì `/q-write:edit`, và vài việc khác (12 mục). Mỗi lượt tối đa một dòng; không khớp thì im lặng. Mặc định bật 10 mục, tắt `kb-first` và `review`; muốn xem hoặc đổi, nói "trạng thái tự động" trong chat.
 
 ## Hook chạy khi nào
 
@@ -58,12 +58,12 @@ Router biết gói nào có mặt nhờ `enabledPlugins` trong settings của ng
 
 | # | Khóa | Khớp khi | Nhắc dùng | Sự kiện | Cần có |
 |---|---|---|---|---|---|
-| 1 | `kb-first` | Prompt hỏi về dự án (từ khóa, mã việc trong `kb.config.json`) | `/q-kb:search` | UserPromptSubmit | `kb.config.json` |
+| 1 | `kb-first` (mặc định tắt) | Prompt hỏi về dự án (từ khóa, mã việc trong `kb.config.json`) | `/q-kb:search` | UserPromptSubmit | `kb.config.json` |
 | 2 | `debug` | Lệnh test / build vừa thoát với mã khác 0 | `/q-code:debug` | PostToolUseFailure (`Bash`, `PowerShell`) | gói `q-code` |
 | 3 | `writing-prompt` | Prompt có "dịch", "翻訳", "translate", "viết báo cáo", "soạn email"… | skill hợp việc của `q-write`, `deck`, `print` của `q-design`; im lặng khi câu nói về code hoặc việc soát, trừ khi nhờ thẳng ("viết mail về bug") | UserPromptSubmit | gói `q-write` |
 | 4 | `figure` | Prompt có "biểu đồ", "sơ đồ", "chart", "flowchart" | `/q-design:chart`, `/q-design:diagram` | UserPromptSubmit | gói `q-design` |
-| 5 | `review` | Vừa ghi file BD / DD; hoặc prompt có ý gửi ra ngoài (gửi khách, nộp, submit…) | `/q-review:design`, `/q-review:code`, `/q-review:doc` | PostToolUse, UserPromptSubmit | gói `q-review` |
-| 6 | `writing-file` | Vừa ghi file `.md`, `.docx`, `.pptx`, `.xlsx`, `.html` (kể cả lệnh shell có đường dẫn đuôi đó) | `/q-write:edit`; mỗi lần ghi nhắc một lần | PostToolUse | gói `q-write` |
+| 5 | `review` (mặc định tắt) | Vừa ghi file BD / DD; hoặc prompt có ý gửi ra ngoài (gửi khách, nộp, submit…) | `/q-review:design`, `/q-review:code`, `/q-review:doc` | PostToolUse, UserPromptSubmit | gói `q-review` |
+| 6 | `writing-file` | Vừa ghi file `.md`, `.docx`, `.pptx`, `.xlsx` (kể cả lệnh shell có đường dẫn đuôi đó) | `/q-write:edit`; mỗi lần ghi nhắc một lần | PostToolUse | gói `q-write` |
 | 7 | `code-check` | Vừa sửa file code | danh sách kiểm của `/q-code:change`; mỗi lần sửa nhắc một lần | PostToolUse | gói `q-code` |
 | 8 | `kb-fresh` | Vừa giải nén zip vào thư mục nguồn | `q kb status`; bạn có thể gõ `/q-kb:update` | PostToolUse (Bash) | `kb.config.json` |
 | 9 | `context` | Ngữ cảnh vượt ngưỡng nhắc hoặc ngưỡng mạnh của `flow` (mặc định 200.000 và 500.000 token) | `/compact`, `/clear` | UserPromptSubmit | gói `q-flow` |
@@ -71,9 +71,9 @@ Router biết gói nào có mặt nhờ `enabledPlugins` trong settings của ng
 | 11 | `lang-rules` | Dự án có code Rust | `q code rules rust`, `/q-code:rust`; mỗi phiên một lần | SessionStart, PostToolUse | gói `q-code` |
 | 12 | `skill-hint` | File hợp skill `q-lang`, `q-stack`, `/q-code:go`, `/q-code:cpp` được nêu trong prompt hoặc lệnh shell, được đọc hoặc sửa | cả nội dung skill đó, xem bên dưới | UserPromptSubmit, PostToolUse | gói có skill đó |
 
-**Mặc định bật cả 12 mục.** Không có file bật / tắt, thiếu khóa hoặc file hỏng thì mục đó coi như bật; doctor (nhóm `auto`) báo file hỏng.
+**Mặc định bật 10 mục.** `kb-first` và `review` hay nhắc nhầm khi đo nên chờ bạn bật: `q auto on kb-first`. Không có file bật / tắt, thiếu khóa hoặc file hỏng thì mục giữ mặc định; doctor (nhóm `auto`) báo file hỏng.
 
-**Mục 12 đưa vào cả skill.** Gặp file đầu tiên của một loại, router đưa cho Claude nguyên nội dung skill (khoảng 1.500 đến 2.000 token). Mỗi sự kiện một skill, framework trước ngôn ngữ (dự án Django: `q-stack:backend` trước, `q-lang:python` sau), tối đa ba skill mỗi ngữ cảnh, mỗi skill một lần. `/clear`, compact thì đếm lại; sub-agent đếm riêng. Có skill được đưa vào theo câu bạn viết: `q-review:challenge` vào khi bạn viết "phản biện giúp", "phản biện kế hoạch". Skill bạn đã tự gõ thì không đưa lại.
+**Mục 12 đưa vào cả skill.** Gặp file đầu tiên của một loại, router đưa cho Claude nguyên nội dung skill (khoảng 1.500 đến 2.000 token). Mỗi sự kiện một skill, file nêu trước vào trước, framework trước ngôn ngữ (Django: `q-stack:backend`, rồi `q-lang:python`), tối đa năm skill mỗi ngữ cảnh, mỗi skill một lần. File slide, trang in của `/q-design:deck`, `/q-design:print` không kéo theo `q-lang:html`. `/clear`, compact thì đếm lại; sub-agent đếm riêng. Có skill được đưa vào theo câu bạn viết: `q-review:challenge` vào khi bạn viết "phản biện giúp", "phản biện kế hoạch". Skill bạn đã tự gõ thì không đưa lại.
 
 **Không nhắc lặp.** Mỗi lần ghi hoặc sửa chỉ nhắc một lần; ghi file khác ở lượt sau thì nhắc lại cho file đó.
 
@@ -109,6 +109,8 @@ q auto status [--json]
 q auto on  <khóa | all> [--scope user|project] [--json]
 q auto off <khóa | all> [--scope user|project] [--json]
 ```
+
+`q auto on all` bật mọi mục, cả hai mục mặc định tắt.
 
 Phạm vi mặc định là `user`. Phạm vi `project` ghi vào file mà cả dự án dùng chung.
 
@@ -167,6 +169,6 @@ flowchart TD
 - Bản cài kiểu thư mục không có router riêng: nó chỉ ghi dòng trạng thái KB và hook chặn clear. Các câu nhắc khác cần plugin `q-core`.
 - PostToolUse chạy cả với `Read` (chuỗi thiết kế, mục 12): mỗi lần một tiến trình.
 - Trên macOS và Linux arm64, hook của 4.0 không làm gì: chưa có chương trình cho hai hệ này.
-- Mục 3 đến 5 khớp theo từ, không theo nghĩa: hai bộ câu mới (24/12/2026), đúng 34 / 35 và 30 / 35 dòng; 60 % câu hợp skill không có dòng.
+- Mục 3 đến 5 khớp theo từ, không theo nghĩa. Đo trên câu mới (24/12/2026): câu thường ngày, `writing-prompt` đúng 26 / 27 dòng, `figure` 6 / 6; bộ có một nửa là câu gài bẫy, 27 / 36 và 20 / 22; `review` 6 / 9, `kb-first` khoảng một phần tư; nhiều câu hợp skill không có dòng.
 - Mục 12: trang trong `references/` của skill nằm ngoài dự án, nên Claude Code có thể hỏi bạn trước khi Claude đọc.
-- Mục 12 chạy thật (24/12/2026, 16 việc code, Claude Sonnet, Linux): skill tới đủ cả 16 lượt, 14 kết quả đạt. Chưa đo thời gian chạy hook trên Windows.
+- Mục 12 chạy thật (24/12/2026, 14 việc code, mỗi việc một lượt, Claude Sonnet, chấm mù): đạt 58 / 58 tiêu chí khi bật, 51 / 58 khi tắt; tiêu chí lấy từ chính quy tắc của skill. Chưa đo thời gian chạy hook trên Windows.

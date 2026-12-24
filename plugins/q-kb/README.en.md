@@ -13,7 +13,7 @@ Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 | Does | Keeps what the project already knows (specifications, decisions, terms, notes on the code) as text pages in `kb/`; answers questions from those pages, with sources |
 | Good for | Looking up rules, terms and recorded decisions again; ingesting new documents without breaking links |
 | Not for | General knowledge outside the project; summarising or comparing one source file (use `q-write`) |
-| Runs by itself when | You ask about the project (`q-kb:search`); the `q-core` router reminds Claude to look in the KB when the project has `kb.config.json` and the question holds a keyword, a KB scope or folder name, or a task-code pattern |
+| Runs by itself when | You ask about the project (`q-kb:search`); the `q-core` router reminds Claude to look in the KB (off until `q auto on kb-first`) when the project has `kb.config.json` and the question holds a keyword, a KB scope or folder name, or a task-code pattern |
 | Writes to | `kb/` (KB pages), `.qkb/` (settings, index, backups), `kb.config.json`; only `/q-kb:update` writes pages |
 | Needs | Claude Code; the `q` command, which comes with `q-core`; `bash` for the hooks (Windows: Git Bash) |
 
