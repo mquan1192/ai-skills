@@ -40,8 +40,8 @@
       "bytes": 6152
     },
     "skills/backend/SKILL.md": {
-      "sha256": "5ca5bde8ccea37501768db2210262d849e8d40a8621c223e7f472fa65416b4e0",
-      "bytes": 8962
+      "sha256": "065a005bf5aecf13b53a4e7c7513a44c294546d9f2e34150514e782b7c2e6ca5",
+      "bytes": 9476
     },
     "skills/backend/references/backend-checklist.md": {
       "sha256": "264fa728ab9f16592a0d669e042fe89a85d357d0467ae4eb13494e0b61cbe9c2",
@@ -56,8 +56,8 @@
       "bytes": 4291
     },
     "skills/data/SKILL.md": {
-      "sha256": "65e2ffe8a8f7698f433ea88b5fc33e96c52564d28577bd4f5d933f2602f2e70b",
-      "bytes": 8097
+      "sha256": "023270b80ed896a2136cba906b4b6042cac87d0ad521ee69ccc51336ba0f43ad",
+      "bytes": 8294
     },
     "skills/data/references/data-checklist.md": {
       "sha256": "5ba722abae8c04a37dcc0639ee3363de213aa89b8d3ee0c078e9dd4abaff04c1",
@@ -72,8 +72,8 @@
       "bytes": 7425
     },
     "skills/infra/SKILL.md": {
-      "sha256": "d93083d99938276b964aa159103e69d6993605664549f8357c43d16f5fe6e2a4",
-      "bytes": 8405
+      "sha256": "aed1b471f1ad5213fbacd31ea51eb988ff29e0c76a8c5b25650d4df757a642de",
+      "bytes": 8541
     },
     "skills/infra/references/infra-checklist.md": {
       "sha256": "63310ddaee35b832d72dc690b9b15ea488d64f3ee9a50d8152192097f4450c22",

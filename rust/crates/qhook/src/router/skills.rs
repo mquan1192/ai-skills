@@ -108,8 +108,13 @@ impl<'a> Root<'a> {
         self.texts.borrow_mut().entry(name.to_owned()).or_insert_with(read).clone()
     }
 
-    /// The file of the project root that fits one rule (`root`, `json` or `text`).
+    /// The file of the project root that fits one rule (`root`, `json` or `text`), unless a file fits one of its `none`.
     fn file(&self, rule: &Value) -> Option<&String> {
+        let none = || jget(rule, &["none"]).as_array().into_iter().flatten().any(|r| self.file(r).is_some());
+        self.hit(rule).filter(|_| !none())
+    }
+
+    fn hit(&self, rule: &Value) -> Option<&String> {
         if let Some(wanted) = rule.get("root") {
             // an Xcode project is a folder
             let stands = |n: &str| {
@@ -165,7 +170,7 @@ fn fitting(rows: &[&'static Value], project: &Path, files: &[String], prompt: &s
     let in_folder = |rel: &str, rule: &Value| {
         let dirs = strs(jget(rule, &["dirs"]));
         rule.get("for").is_none_or(|w| listed(w, &base(rel)))
-            && rel.rsplit_once('/').is_some_and(|(folder, _)| folder.split('/').any(|p| dirs.contains(&p)))
+            && rel.rsplit_once('/').is_some_and(|(at, _)| dirs.iter().any(|d| format!("/{at}/").contains(&format!("/{d}/"))))
     };
     let by_folder = |row: &Value| {
         let rules = jget(row, &["folders"]).as_array().map_or(&[][..], Vec::as_slice);
@@ -346,7 +351,7 @@ fn full_text(s: &Skill, folder: &Path, lang: &str) -> Option<String> {
     out.push_str(&body(&folder.join("SKILL.md"))?);
     let rules = strs(jget(s.row, &["rules"]));
     if !rules.is_empty() {
-        out.push_str(&format!("\n\nRules of this skill for the code you write or change:\n- {}", rules.join("\n- ")));
+        out.push_str(&format!("\n\nRules of this skill for the code you write or change (`3.10+`: from that version on):\n- {}", rules.join("\n- ")));
     }
     Some(out).filter(|t| text::len(t) <= MAX_TEXT)
 }
@@ -508,6 +513,8 @@ mod tests {
             ("dbt_project.yml", "q-stack:data"),
             ("firebase.json", "q-stack:backend"),
             ("sfdx-project.json", "q-stack:backend"),
+            ("airflow.cfg", "q-stack:data"),
+            ("Podfile", "q-stack:mobile"),
             ("shopify.app.toml", "q-stack:backend"),
         ] {
             assert_eq!(found(&[(file, "")]), [(skill, file.to_owned())]);
@@ -547,6 +554,16 @@ mod tests {
         ] {
             assert_eq!(found(&[(file, body)]), [("q-stack:backend", file.to_owned())], "{body}");
         }
+        // the same rows serve the line that offers q-stack while it is off
+        for (file, body, skill) in [
+            ("requirements.txt", "pandas>=3\n", "q-stack:data"),
+            ("pyproject.toml", "[tool.poetry.dependencies]\npandas = \"^3\"\n", "q-stack:data"),
+            ("build.gradle.kts", "id(\"com.android.application\")", "q-stack:mobile"),
+        ] {
+            assert_eq!(found(&[(file, body)]), [(skill, file.to_owned())], "{body}");
+        }
+        let apart = found(&[("requirements.txt", "flask\n"), ("requirements-dev.txt", "pandas\n")]);
+        assert_eq!(apart, [("q-stack:backend", "requirements.txt".to_owned())]);
         // React Native also lists react: that is no web UI
         let both = found(&[("package.json", r#"{"dependencies": {"react": "1"}, "devDependencies": {"expo": "1"}}"#)]);
         assert_eq!(both, [("q-stack:mobile", "package.json".to_owned())]);
@@ -685,6 +702,12 @@ mod tests {
             ("README.md", "", ".github/workflows/ci.yml", &["q-stack:infra"]),
             ("README.md", "", "deploy/k8s/web.yaml", &["q-stack:infra"]),
             ("README.md", "", ".github/PULL_REQUEST_TEMPLATE.md", &[]),
+            ("README.md", "", ".github/dependabot.yml", &[]),
+            ("README.md", "", "x.github/workflows/ci.yml", &[]),
+            ("README.md", "", "overlays/prod/kustomization.yml", &["q-stack:infra"]),
+            ("requirements.txt", "Flask-Login\npandas\n", "app.py", &["q-lang:python"]),
+            ("pyproject.toml", "[tool.ruff.lint.flake8-import-conventions.aliases]\npandas = \"pd\"\n", "a.py", &["q-lang:python"]),
+            ("pyproject.toml", "module = [\"pandas\", \"numpy\"]\nkeywords = [\"transformers\"]\n", "a.py", &["q-lang:python"]),
             ("README.md", "", "pkg/k8s/client.go", &["q-code:go"]),
             ("README.md", "", "dags/README.md", &[]),
             ("README.md", "", "src/workflows/run.yml", &[]),
@@ -783,6 +806,9 @@ mod tests {
                 let t = full_text(&s, &at, lang).unwrap_or_else(|| panic!("{} is too long", s.name));
                 assert!(t.contains(s.name) && !t.contains("$ARGUMENTS") && !t.contains("disable-model-invocation"), "{t}");
                 assert!(text::len(&t) > 1000, "{}", s.name);
+                let rules = strs(jget(row, &["rules"]));
+                assert_eq!(t.contains("\n\nRules of this skill for the code"), !rules.is_empty(), "{}", s.name);
+                assert!(rules.iter().all(|r| t.contains(&format!("\n- {r}"))), "{}", s.name);
             }
         }
     }

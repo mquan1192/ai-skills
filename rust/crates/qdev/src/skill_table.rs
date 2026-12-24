@@ -16,10 +16,11 @@
 //! - `name <text>`: what a line calls the file at hand;
 //! - `file <names>`: the file at hand (`.py`, `Dockerfile`, `docker-compose*.yml`);
 //! - `for <names>`: the project and `dir` lines below count for these files only;
-//! - `dir <names>`: a folder on the path of the file at hand; without a `for` line above it, for every file;
+//! - `dir <names>`: a folder on the path of the file at hand (`dags`, `.github/workflows`); without a `for` line above it, for every file;
 //! - `root <names>`: a file in the project root;
 //! - `json <file> <key,key> <package> ... !<package>`: a JSON file of the root lists a package, and none with `!`;
 //! - `text <file> <pattern>`: a file of the root matches the regular expression;
+//! - `none <file> <pattern>`: the project lines below, up to the next `for`, do not count when a file of the root matches;
 //! - `words <word>; <word>`: the user's message holds one of them.
 //!
 //! `rules: "<CODE> <CODE>"` names rules of `shared/rules/<skill>.rules.tsv` that go with the body.
@@ -66,6 +67,17 @@ fn file_name(word: &str) -> Result<&str, String> {
     Ok(word)
 }
 
+/// Folders of a path, each one name or several in a row: `k8s`, `.github/workflows`.
+fn folder_names(rest: &str) -> Result<Vec<&str>, String> {
+    for word in rest.split_whitespace() {
+        if word.split('/').any(|w| w.is_empty() || w.contains(['*', '\\'])) {
+            return Err(format!("{word}: a folder has no * and no / at its ends"));
+        }
+    }
+    let words: Vec<&str> = rest.split_whitespace().collect();
+    if words.is_empty() { Err("no folder name".to_owned()) } else { Ok(words) }
+}
+
 fn file_names(rest: &str) -> Result<Vec<&str>, String> {
     let words = rest.split_whitespace().map(file_name).collect::<Result<Vec<_>, _>>()?;
     if words.is_empty() { Err("no file name".to_owned()) } else { Ok(words) }
@@ -105,7 +117,7 @@ fn project_rule(kind: &str, rest: &str) -> Result<Map<String, Value>, String> {
 fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
     let mut row = Map::new();
     row.insert("skill".into(), Value::from(skill));
-    let (mut wanted, mut project, mut folders) = (None, Vec::new(), Vec::new());
+    let (mut wanted, mut project, mut folders, mut none) = (None, Vec::new(), Vec::new(), Vec::new());
     for line in signals.lines().map(str::trim).filter(|l| !l.is_empty()) {
         let (kind, rest) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
         let rest = rest.trim();
@@ -118,7 +130,7 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
                 if let Some(files) = &wanted {
                     rule.insert("for".into(), Value::clone(files));
                 }
-                rule.insert("dirs".into(), list(&file_names(rest).map_err(at)?));
+                rule.insert("dirs".into(), list(&folder_names(rest).map_err(at)?));
                 folders.push(Value::Object(rule));
                 continue;
             }
@@ -131,6 +143,14 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
             }
             "for" => {
                 wanted = Some(list(&file_names(rest).map_err(at)?));
+                none.clear();
+                continue;
+            }
+            "none" => {
+                if wanted.is_none() {
+                    return Err(at("a \"for\" line comes first".to_owned()));
+                }
+                none.push(Value::Object(project_rule("text", rest).map_err(at)?));
                 continue;
             }
             "root" | "json" | "text" => {
@@ -138,10 +158,13 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
                 let mut rule = Map::new();
                 rule.insert("for".into(), files.clone());
                 rule.extend(project_rule(kind, rest).map_err(at)?);
+                if !none.is_empty() {
+                    rule.insert("none".into(), Value::Array(none.clone()));
+                }
                 project.push(Value::Object(rule));
                 continue;
             }
-            _ => return Err(at("not one of name, file, dir, for, root, json, text, words".to_owned())),
+            _ => return Err(at("not one of name, file, dir, for, root, json, text, none, words".to_owned())),
         };
         if row.insert(key.into(), value).is_some() {
             return Err(at(format!("a second {kind} line")));
@@ -162,19 +185,27 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
     Ok(row)
 }
 
-/// `CODE: sentence` of the rules a skill names.
+/// `CODE: sentence` of the rules a skill names; `CODE (3.10+): sentence` when the rule needs more than the oldest version
+/// that the file of rules knows.
 fn rule_lines(root: &Path, skill: &str, codes: &str) -> Result<Vec<String>, String> {
     if codes.trim().is_empty() {
         return Ok(Vec::new());
     }
     let rel = format!("shared/rules/{skill}.rules.tsv");
     let pack = repo_lib::read_text(&root.join(&rel)).map_err(|_| format!("metadata.rules: no {rel}"))?;
-    let sentence = |code: &str| {
-        let cells = pack.lines().map(|l| l.split('\t').collect::<Vec<_>>());
-        cells.filter(|c| c.first() == Some(&code)).find_map(|c| c.get(4).map(|s| (*s).to_owned()))
+    // code, version, sentence
+    let cells = |l: &str| {
+        let mut c = l.split('\t');
+        Some((c.next()?.to_owned(), c.nth(1)?.to_owned(), c.nth(1)?.to_owned()))
     };
+    let rows: Vec<(String, String, String)> = pack.lines().skip(1).filter_map(cells).collect();
+    let number = |v: &str| v.split('.').map(|n| n.parse().unwrap_or(0)).collect::<Vec<u32>>();
+    let oldest = rows.iter().map(|(_, since, _)| number(since)).min();
     let line = |code: &str| {
-        sentence(code).map(|s| format!("{code}: {s}")).ok_or_else(|| format!("metadata.rules: no rule {code} in {rel}"))
+        let row = rows.iter().find(|(c, _, _)| c == code);
+        let (_, since, text) = row.ok_or_else(|| format!("metadata.rules: no rule {code} in {rel}"))?;
+        let newer = if Some(number(since)) > oldest { format!(" ({since}+)") } else { String::new() };
+        Ok(format!("{code}{newer}: {text}"))
     };
     codes.split_whitespace().map(line).collect()
 }
@@ -341,9 +372,10 @@ mod tests {
     fn a_row() {
         let signals = "name Web code\nfile .py Dockerfile\ndir migrations\nwords pre-mortem; phản biện\n\
                        for .ts\nroot next.config.*\njson package.json dependencies,devDependencies react !expo\n\
-                       for .py\ntext requirements*.txt ^\\s*flask (a|b)\ndir dags";
+                       for .py\ntext requirements*.txt ^\\s*flask (a|b)\ndir dags .github/workflows\n\
+                       none *.toml ^django\nroot dags.cfg\nfor .js\nroot a.js";
         let made = pyjson::dumps(&Value::Object(row("q-x:y", signals).expect("row")), Opts::utf8());
-        let want = r#"{"skill": "q-x:y", "name": "Web code", "files": [".py", "Dockerfile"], "words": ["pre-mortem", "phản biện"], "project": [{"for": [".ts"], "root": ["next.config.*"]}, {"for": [".ts"], "json": "package.json", "keys": ["dependencies", "devDependencies"], "packages": ["react"], "not": ["expo"]}, {"for": [".py"], "text": "requirements*.txt", "pattern": "^\\s*flask (a|b)"}], "folders": [{"dirs": ["migrations"]}, {"for": [".py"], "dirs": ["dags"]}]}"#;
+        let want = r#"{"skill": "q-x:y", "name": "Web code", "files": [".py", "Dockerfile"], "words": ["pre-mortem", "phản biện"], "project": [{"for": [".ts"], "root": ["next.config.*"]}, {"for": [".ts"], "json": "package.json", "keys": ["dependencies", "devDependencies"], "packages": ["react"], "not": ["expo"]}, {"for": [".py"], "text": "requirements*.txt", "pattern": "^\\s*flask (a|b)"}, {"for": [".py"], "root": ["dags.cfg"], "none": [{"text": "*.toml", "pattern": "^django"}]}, {"for": [".js"], "root": ["a.js"]}], "folders": [{"dirs": ["migrations"]}, {"for": [".py"], "dirs": ["dags", ".github/workflows"]}]}"#;
         assert_eq!(made, want);
     }
 
@@ -379,6 +411,8 @@ mod tests {
             ("name X", "nothing to look for"),
             ("name X\nroot a.toml", "\"for\" line comes first"),
             ("name X\nfile src/*.py", "no folder"),
+            ("name X\ndir a/ b", "no / at its ends"),
+            ("name X\nnone a.toml x", "\"for\" line comes first"),
             ("name X\nfile .PY", "in lower case"),
             ("name X\nfile .py\nfile .pyi", "a second file line"),
             ("name X\nfor .py\ntext a.toml (", "text a.toml"),
