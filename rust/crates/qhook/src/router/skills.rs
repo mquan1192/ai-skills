@@ -1,6 +1,6 @@
 //! Item 12 `skill-hint`: the skills that wait for a signal (`metadata.tier: signal`). They are in no list that Claude
 //! sees and only the user can type them, so the first file of a kind that the work touches brings the whole text of the
-//! skill: a file named in the prompt or in a shell command, read or edited. One skill per event and three per session,
+//! skill: a file named in the prompt or in a shell command, read or edited. One skill per event and three per context,
 //! each once; after a compact again. A sub-agent has a context of its own, hence a record of its own.
 //! The table (`table`) is made from the frontmatter of the skills; the rows about the project root also serve
 //! `plugin-hint` while q-stack is off. The text comes from the folder of the installed plugin, never from this program.
@@ -8,12 +8,16 @@
 //! too long for a hook, gets one line that names it.
 
 use super::*;
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
 
 pub const KEY: &str = "skill-hint";
 pub const STACK: &str = "q-stack";
 /// Entry of the session record: who (`MAIN` or the id of a sub-agent) -> the skills whose text is in that context.
 const SAID: &str = "inserted";
 const MAIN: &str = "main";
+/// For one context: the main one starts again after a compact, each sub-agent has its own.
 const MAX_SKILLS: usize = 3;
 const MAX_AGENTS: usize = 20;
 /// Claude Code takes 10,000 characters from a hook; a reminder line of the same event has to fit too.
@@ -73,34 +77,72 @@ fn listed(names: &Value, name: &str) -> bool {
     strs(names).iter().any(|w| ext == *w || name_fits(name, w))
 }
 
-/// Does the JSON or text file of a rule say what the rule wants? `keys` = objects of a JSON file that list packages,
-/// `pattern` = a regular expression over the text.
-fn content_fits(rule: &Value, body: &str) -> bool {
-    if let Some(pattern) = jget(rule, &["pattern"]).as_str() {
-        return Re::new(pattern, flags::I | flags::M).is_ok_and(|r| r.is_match(body));
-    }
-    let Ok(data) = pyjson::loads(body.trim_start_matches('\u{feff}')) else { return false };
-    let deps: Vec<&Obj> = strs(jget(rule, &["keys"])).iter().filter_map(|k| jget(&data, &[k]).as_object()).collect();
-    let has = |key: &str| strs(jget(rule, &[key])).iter().any(|w| deps.iter().any(|d| d.contains_key(*w)));
-    has("packages") && !has("not")
+/// The project root during one event: its names and the manifests, each read and parsed once.
+struct Root<'a> {
+    project: &'a Path,
+    names: OnceCell<Vec<String>>,
+    texts: RefCell<HashMap<String, Rc<Manifest>>>,
 }
 
-/// The file of the project root that fits one rule (`root`, `json` or `text`).
-fn root_file<'a>(project: &Path, names: &'a [String], rule: &Value) -> Option<&'a String> {
-    if let Some(wanted) = rule.get("root") {
-        return names.iter().find(|n| listed(wanted, n) && project.join(n).is_file());
+#[derive(Default)]
+struct Manifest {
+    text: Option<String>,
+    json: OnceCell<Value>,
+}
+
+impl<'a> Root<'a> {
+    fn new(project: &'a Path) -> Root<'a> {
+        Root { project, names: OnceCell::new(), texts: RefCell::default() }
     }
-    let pattern = ["json", "text"].iter().find_map(|k| jget(rule, &[k]).as_str())?;
-    let fits = |n: &&String| name_fits(n, pattern) && read_small(&project.join(n)).is_some_and(|b| content_fits(rule, &b));
-    names.iter().find(fits)
+
+    fn names(&self) -> &[String] {
+        self.names.get_or_init(|| {
+            let mut names = list_dir(self.project);
+            names.sort();
+            names
+        })
+    }
+
+    fn manifest(&self, name: &str) -> Rc<Manifest> {
+        let read = || Rc::new(Manifest { text: read_small(&self.project.join(name)), json: OnceCell::new() });
+        self.texts.borrow_mut().entry(name.to_owned()).or_insert_with(read).clone()
+    }
+
+    /// The file of the project root that fits one rule (`root`, `json` or `text`).
+    fn file(&self, rule: &Value) -> Option<&String> {
+        if let Some(wanted) = rule.get("root") {
+            // an Xcode project is a folder
+            let stands = |n: &str| {
+                let at = self.project.join(n);
+                at.is_file() || n.ends_with(".xcodeproj") && at.is_dir()
+            };
+            return self.names().iter().find(|n| listed(wanted, n) && stands(n));
+        }
+        let pattern = ["json", "text"].iter().find_map(|k| jget(rule, &[k]).as_str())?;
+        self.names().iter().find(|n| name_fits(n, pattern) && self.manifest(n).fits(rule))
+    }
+}
+
+impl Manifest {
+    /// Does the file say what the rule wants? `keys` = objects of a JSON file that list packages, `pattern` = a regular
+    /// expression over the text.
+    fn fits(&self, rule: &Value) -> bool {
+        let Some(body) = &self.text else { return false };
+        if let Some(pattern) = jget(rule, &["pattern"]).as_str() {
+            return Re::new(pattern, flags::I | flags::M).is_ok_and(|r| r.is_match(body));
+        }
+        let data = self.json.get_or_init(|| pyjson::loads(body.trim_start_matches('\u{feff}')).unwrap_or(Value::Null));
+        let deps: Vec<&Obj> = strs(jget(rule, &["keys"])).iter().filter_map(|k| jget(data, &[k]).as_object()).collect();
+        let has = |key: &str| strs(jget(rule, &[key])).iter().any(|w| deps.iter().any(|d| d.contains_key(*w)));
+        has("packages") && !has("not")
+    }
 }
 
 /// The q-stack skills that fit the project root, with the file that shows it; in the order of the table.
 pub fn stack(project: &Path) -> Vec<Skill> {
-    let mut names = list_dir(project);
-    names.sort();
+    let root = Root::new(project);
     let hit = |row: &'static Value| {
-        let file = jget(row, &["project"]).as_array().into_iter().flatten().find_map(|r| root_file(project, &names, r))?;
+        let file = jget(row, &["project"]).as_array().into_iter().flatten().find_map(|r| root.file(r))?;
         Skill::new(row, Some(file))
     };
     rows(STACK).filter_map(hit).collect()
@@ -110,22 +152,15 @@ pub fn stack(project: &Path) -> Vec<Skill> {
 /// the project root shows about a file of that kind (the framework), then a folder of the path, then the name of the file,
 /// and last its extension: `*.blade.php` comes before `.php`.
 /// Two of one kind stand in the order of the table, by name: the next event brings the second.
-fn fitting(rows: &'static [Value], project: &Path, files: &[String], prompt: &str) -> Vec<Skill> {
+fn fitting(rows: &[&'static Value], project: &Path, files: &[String], prompt: &str) -> Vec<Skill> {
     let low = if prompt.is_empty() { String::new() } else { asked(prompt, &[]) };
     let by_word = |row: &Value| strs(jget(row, &["words"])).iter().any(|w| has_keyword(&low, w, Edge::Router));
-    let cell: OnceCell<Vec<String>> = OnceCell::new();
-    let names = || {
-        cell.get_or_init(|| {
-            let mut names = list_dir(project);
-            names.sort();
-            names
-        })
-    };
+    let root = Root::new(project);
     let base = |rel: &str| rel.rsplit('/').next().unwrap_or("").to_owned();
     let by_project = |row: &Value| {
         let rules = jget(row, &["project"]).as_array().map_or(&[][..], Vec::as_slice);
         let scoped = |r: &&Value| files.iter().any(|f| r.get("for").is_none_or(|w| listed(w, &base(f))));
-        !files.is_empty() && rules.iter().filter(scoped).any(|r| root_file(project, names(), r).is_some())
+        !files.is_empty() && rules.iter().filter(scoped).any(|r| root.file(r).is_some())
     };
     let in_folder = |rel: &str, dirs: &[&str]| {
         rel.rsplit_once('/').is_some_and(|(folder, _)| folder.split('/').any(|p| dirs.contains(&p)))
@@ -139,35 +174,86 @@ fn fitting(rows: &'static [Value], project: &Path, files: &[String], prompt: &st
     let stages: [&dyn Fn(&Value) -> bool; 5] = [&by_word, &by_project, &by_folder, &by_name, &by_ext];
     let mut out: Vec<Skill> = Vec::new();
     for fits in stages {
-        for row in rows.iter().filter(|r| fits(r)) {
+        for row in rows.iter().copied().filter(|r| fits(r)) {
             out.extend(Skill::new(row, None).filter(|s| !out.iter().any(|o| o.name == s.name)));
         }
     }
     out
 }
 
-re_static!(
-    FILE_NAME,
-    r"[\w.:/\\~@-]*[\w-]\.[A-Za-z][A-Za-z0-9]{0,9}(?![A-Za-z0-9_])|(?:[\w.:/\\~@-]*[/\\])?Dockerfile(?!\w)"
-);
+// where a file name ends: the rest of it is taken by hand, since a pattern for the whole name backtracks on a long text
+re_static!(FILE_END, r"\.[A-Za-z][A-Za-z0-9]{0,9}(?![A-Za-z0-9_])|Dockerfile(?![A-Za-z0-9_])");
 // a program that is only run is not the code at hand
 re_static!(RUNS, r"(?:^|[\s;&|(/\\])(?:python[\d.]*|py|node|bun|tsx|ts-node|php|ruby)(?:\.exe)?(?:\s+-\S+)*\s+[\x22']?$");
 
 /// Names that end like a file but are products.
-const PRODUCTS: [&str; 18] = [
+const PRODUCTS: [&str; 27] = [
     "node", "next", "vue", "nuxt", "react", "express", "nest", "three", "d3", "chart", "angular", "ember", "backbone", "discord",
-    "socket", "alpine", "moment", "solid",
+    "socket", "alpine", "moment", "solid", "svelte", "tensorflow", "p5", "pdf", "handlebars", "mustache", "knockout", "electron",
+    "asp",
 ];
+const DOMAINS: [&str; 12] = [".com", ".org", ".net", ".io", ".dev", ".jp", ".vn", ".co", ".edu", ".gov", ".app", ".local"];
+const MAX_NAMES: usize = 40;
+/// Characters before a name in a command that can say that it is only run.
+const MAX_RUN: isize = 120;
+
+/// The texts that end like a file name, each with the folders before it and its place.
+fn names_in(s: &str) -> Vec<(usize, &str)> {
+    let Some(pattern) = FILE_END.get() else { return vec![] };
+    let cjk = |c: char| is_cjk(c.encode_utf8(&mut [0; 4]));
+    let mut spans: Vec<(usize, usize)> = Vec::new();
+    for end in pattern.find_iter(s) {
+        let last = spans.last().map_or(0, |l| l.1);
+        let Some(head) = s.get(last..end.start()) else { continue };
+        let run = head.trim_end_matches(|c| is_word(c) || ".:/\\~@-".contains(c)).len();
+        let name = head.get(run..).unwrap_or("");
+        // `a.test.ts` is one name, `a.pyとb.py` are two
+        let joined = run == 0 && last > 0 && !name.starts_with(cjk);
+        // no space stands between a Japanese word and the name after it
+        let skip = name.char_indices().rfind(|(_, c)| cjk(*c)).map(|(i, c)| i + c.len_utf8()).filter(|i| {
+            let rest = name.get(*i..).unwrap_or("");
+            if rest.is_empty() { !end.as_str().starts_with('.') } else { !rest.starts_with(['/', '\\', '.']) }
+        });
+        let start = last + run + skip.unwrap_or(0);
+        let before = s.get(..end.start()).and_then(|h| h.chars().next_back());
+        let named = if end.as_str().starts_with('.') {
+            before.is_some_and(|c| is_word(c) || c == '-')
+        } else {
+            !before.is_some_and(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))
+        };
+        if joined {
+            if let Some(l) = spans.last_mut() {
+                l.1 = end.end();
+            }
+        } else if named {
+            spans.push((start, end.end()));
+        }
+    }
+    spans.into_iter().take(MAX_NAMES).filter_map(|(a, b)| Some((a, s.get(a..b)?))).collect()
+}
+
+/// Is this a part of an address (`https://…`, a mail address, `example.com/a.py`), a path under the home folder or a call
+/// (`spark.sql("…")`)?
+fn no_file(s: &str, at: usize, name: &str) -> bool {
+    let before = s.get(..at).unwrap_or("");
+    let token = before.rsplit(|c: char| c.is_whitespace() || "\"'`<>()".contains(c) || is_cjk(c.encode_utf8(&mut [0; 4])));
+    let after = s.get(at + name.len()..).unwrap_or("");
+    let first = name.split('/').next().unwrap_or("");
+    name.starts_with('~')
+        || name.contains("://")
+        || token.into_iter().next().is_some_and(|t| t.contains("://"))
+        || first.contains('@') && !name.contains('/')
+        || first.len() < name.len() && DOMAINS.iter().any(|d| first.ends_with(d))
+        || ["(\"", "('", "()"].iter().any(|c| after.starts_with(c))
+}
 
 /// The files that a prompt or a shell command names, as paths inside the project. A prompt may name one that is still
 /// to be written; of a command only files that exist count, and not the program it runs.
 fn named_files(project: &Path, s: &str, base: Option<&str>, command: bool) -> Vec<String> {
     let s = text::slice(s, 0, Some(MAX_MATCH_TEXT));
     let mut out: Vec<String> = Vec::new();
-    let Some(pattern) = FILE_NAME.get() else { return out };
-    for found in pattern.find_iter(s) {
-        let name = found.as_str();
-        if name.contains("://") {
+    for (at, name) in names_in(s) {
+        if no_file(s, at, name) {
             continue;
         }
         let name = if cfg!(windows) { name.to_owned() } else { name.replace('\\', "/") };
@@ -177,10 +263,11 @@ fn named_files(project: &Path, s: &str, base: Option<&str>, command: bool) -> Ve
         }
         let exists = project.join(&rel).is_file();
         let skip = if command {
-            let run = || s.get(..found.start()).is_some_and(|head| RUNS.get().is_some_and(|r| r.is_match(head)));
+            let head = text::slice(s.get(..at).unwrap_or(""), -MAX_RUN, None);
+            let run = || RUNS.get().is_some_and(|r| r.is_match(head));
             !exists || run()
         } else {
-            let stem = name.rsplit_once('.').map_or("", |(stem, _)| stem).to_lowercase();
+            let stem = name.rsplit('/').next().and_then(|n| n.rsplit_once('.')).map_or("", |(stem, _)| stem).to_lowercase();
             !exists && PRODUCTS.contains(&stem.as_str())
         };
         if !skip {
@@ -193,17 +280,21 @@ fn named_files(project: &Path, s: &str, base: Option<&str>, command: bool) -> Ve
 /// The folder of an installed skill: next to the folder of q-core (a marketplace folder, `--plugin-dir`), else as Claude
 /// Code recorded the installation, else in its cache, else among the plugins synced from claude.ai (any folder name).
 fn folder(skill: &str, project: &Path, entry: &Obj) -> Option<PathBuf> {
-    let (plugin, name) = skill.split_once(':')?;
     let own = if cfg!(test) {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../plugins/q-core")
     } else {
         let recorded = || entry.get("plugins").and_then(|p| p.get(ROUTER)).and_then(Value::as_str).map(PathBuf::from);
         env("CLAUDE_PLUGIN_ROOT").map(PathBuf::from).or_else(recorded).unwrap_or_default()
     };
+    folder_near(&own, &claude_home(), skill, project)
+}
+
+fn folder_near(own: &Path, home: &Path, skill: &str, project: &Path) -> Option<PathBuf> {
+    let (plugin, name) = skill.split_once(':')?;
     let has = |root: PathBuf| Some(root.join("skills").join(name)).filter(|d| d.join("SKILL.md").is_file());
     let near = own.parent()?;
     has(near.join(plugin))
-        .or_else(|| recorded_root(&claude_home(), plugin, project).and_then(has))
+        .or_else(|| recorded_root(home, plugin, project).and_then(has))
         .or_else(|| has(near.parent()?.join(plugin).join(own.file_name()?)))
         .or_else(|| {
             let is = |d: &PathBuf| {
@@ -317,23 +408,23 @@ pub fn insertion(data: &Obj, event: &str, caller: &str, project: &Path, store: &
     if files.is_empty() && prompt.is_empty() {
         return None;
     }
-    let found = fitting(table(), project, &files, prompt);
-    if found.is_empty() {
-        return None;
-    }
     let entry = store.session(sid);
     let said = said_to(&entry, who);
     if said.len() >= MAX_SKILLS {
         return None;
     }
     let present = present_plugins(&entry, caller, project);
-    let on = |s: &Skill| s.name.split(':').next().is_some_and(|p| present.contains(p));
-    let next = found.into_iter().find(|s| on(s) && !said.contains(&s.name))?;
+    // what is on and not said yet: no manifest is read for the rest
+    let open = |r: &&Value| {
+        let name = jget(r, &["skill"]).as_str().unwrap_or("");
+        name.split(':').next().is_some_and(|p| present.contains(p)) && !said.contains(&name)
+    };
+    let rows: Vec<&Value> = table().iter().filter(open).collect();
+    let next = fitting(&rows, project, &files, prompt).into_iter().next()?;
     let lang = language(project, data.get("prompt").and_then(Value::as_str));
     let whole = folder(next.name, project, &entry).and_then(|f| full_text(&next, &f, &lang));
-    if whole.is_none() && agent.is_some() {
-        return None; // no user there who could type it
-    }
+    // no user could type it in a sub-agent: recorded, so that the folder is not looked for again, but not said
+    let mute = whole.is_none() && agent.is_some();
     let line = || fit(&line_text(KEY, &lang, &[("skill", next.name), ("what", &next.what)]));
     let out = whole.unwrap_or_else(line);
     let mut won = false;
@@ -343,12 +434,12 @@ pub fn insertion(data: &Obj, event: &str, caller: &str, project: &Path, store: &
             l.insert(KEY.into(), pyjson::f64_value(now()));
         }
     });
-    (saved && won).then_some(out)
+    (saved && won && !mute).then_some(out)
 }
 
 /// Static patterns of this module, for the `force_all` test.
 pub fn statics() -> [&'static qlib::re::StaticRe; 2] {
-    [&FILE_NAME, &RUNS]
+    [&FILE_END, &RUNS]
 }
 
 #[cfg(test)]
@@ -454,7 +545,7 @@ mod tests {
     }
 
     fn first(files: &[(&str, &str)], rel: &str) -> Vec<&'static str> {
-        fitting(table(), &project(files).0, &[rel.to_owned()], "").into_iter().map(|s| s.name).collect()
+        fitting(&table().iter().collect::<Vec<_>>(), &project(files).0, &[rel.to_owned()], "").into_iter().map(|s| s.name).collect()
     }
 
     #[test]
@@ -505,12 +596,13 @@ mod tests {
     fn rows_with_words_and_with_names_that_start_with_a_dot() {
         const ROWS: &str = r#"[{"skill": "q-x:ci", "name": "CI", "files": [".gitlab-ci.yml", ".dockerignore", ".py"]},
             {"skill": "q-x:doubt", "name": "doubt", "words": ["pre-mortem", "phản biện", "悪魔の代弁者"]},
-            {"skill": "q-x:tool", "name": "tools", "files": ["*.tool.py"]}]"#;
+            {"skill": "q-x:tool", "name": "tools", "files": ["*.tool.py"]},
+            {"skill": "q-x:ios", "name": "iOS", "project": [{"for": [".m"], "root": ["*.xcodeproj"]}]}]"#;
         let rows: &'static [Value] = pyjson::loads(ROWS).unwrap().as_array().unwrap().clone().leak();
         let p = project(&[]);
         let of = |file: &str, prompt: &str| -> Vec<&str> {
             let files: Vec<String> = Some(file.to_owned()).filter(|f| !f.is_empty()).into_iter().collect();
-            fitting(rows, &p.0, &files, prompt).into_iter().map(|s| s.name).collect()
+            fitting(&rows.iter().collect::<Vec<_>>(), &p.0, &files, prompt).into_iter().map(|s| s.name).collect()
         };
         for file in [".gitlab-ci.yml", "sub/.dockerignore", "a.PY"] {
             assert_eq!(of(file, ""), ["q-x:ci"], "{file}");
@@ -520,6 +612,9 @@ mod tests {
             assert_eq!(of("", prompt), ["q-x:doubt"], "{prompt}");
         }
         assert!(of("", "phan bien, premortem, pre-mortems").is_empty(), "whole words, with their marks");
+        assert!(of("a.m", "").is_empty());
+        std::fs::create_dir(p.0.join("App.xcodeproj")).unwrap();
+        assert_eq!(of("a.m", ""), ["q-x:ios"], "an Xcode project is a folder");
         assert_eq!(of("a.tool.py", ""), ["q-x:tool", "q-x:ci"], "a name says more than an extension");
         assert_eq!(of("a.py", "phản biện"), ["q-x:doubt", "q-x:ci"], "what the user says comes first");
     }
@@ -544,10 +639,26 @@ mod tests {
         let prompt = |s: &str| named_files(&p.0, s, None, false);
         assert_eq!(prompt("Sửa hàm total trong src/new.py, rồi chạy test."), ["src/new.py"]);
         assert_eq!(prompt("a.pyを修正してください"), ["a.py"]);
+        assert_eq!(prompt("sửa .github/workflows/ci.yml"), [".github/workflows/ci.yml"]);
+        assert!(prompt("sửa .venv/lib/a.py").is_empty());
         assert_eq!(prompt("fix `a.py:12` and Dockerfile."), ["a.py", "Dockerfile"]);
         for none in ["dùng Node.js và next.js", "xem https://example.com/x/a.py", "sửa ../other/a.py", "viết mail cho sếp", "/etc/x.py", "v1.2"] {
             assert!(!prompt(none).iter().any(|f| f.ends_with("py") || f.ends_with("js")), "{none}: {:?}", prompt(none));
         }
+        for none in [
+            "dùng React.js/Next.js và TensorFlow.js", "xem example.com/x/a.py", "https://example.com/search?q=main.py",
+            "chạy spark.sql(\"select 1\")", "sửa myDockerfile", "~/work/a.py", "đuôi .py", "*.py",
+        ] {
+            assert!(prompt(none).is_empty(), "{none}: {:?}", prompt(none));
+        }
+        assert!(prompt(&format!("gửi an{}host.cc", '@')).is_empty(), "a mail address");
+        assert_eq!(prompt("a.pyとb.sqlを直して"), ["a.py", "b.sql"]);
+        assert_eq!(prompt("修正対象はsrc/x.test.tsです。https://example.com/a.pyを見て"), ["src/x.test.ts"]);
+        assert_eq!(prompt("このDockerfileを直して"), ["Dockerfile"]);
+        assert_eq!(prompt("docs/設計/a.pyと設計.sql")[0], "docs/設計/a.py");
+        assert_eq!(prompt("sửa báo_cáo.py và a.py(dòng 3)"), ["báo_cáo.py", "a.py"]);
+        let long = format!("{} sửa a.py", "a/b:c-d".repeat(500));
+        assert_eq!(prompt(&long), ["a.py"], "a long run without a name does not stop the search");
         let command = |s: &str| named_files(&p.0, s, None, true);
         assert_eq!(command("cat a.py gone.py && sed -n 1,5p b.sql"), ["a.py", "b.sql"]);
         assert_eq!(command("python3 -m pytest a.py"), ["a.py"]);
@@ -585,6 +696,28 @@ mod tests {
                 assert!(text::len(&t) > 1000, "{}", s.name);
             }
         }
+    }
+
+    #[test]
+    fn where_the_folder_of_a_skill_lies() {
+        let t = project(&[]);
+        let make = |rel: &str| {
+            let at = t.0.join(rel).join("skills/python");
+            std::fs::create_dir_all(&at).unwrap();
+            std::fs::write(at.join("SKILL.md"), "x").unwrap();
+            at
+        };
+        let find = |own: &str| folder_near(&t.0.join(own), &t.0.join("home"), "q-lang:python", Path::new("/w"));
+        assert_eq!(find("market/q-core"), None);
+        let at = make("market/q-lang");
+        assert_eq!(find("market/q-core"), Some(at), "next to q-core");
+        let at = make("cache/q-lang/4.1.0");
+        assert_eq!(find("cache/q-core/4.1.0"), Some(at), "the cache: plugin, then version");
+        assert_eq!(find("cache/q-core/4.0.0"), None, "not the text of another version");
+        let at = make("synced/plugin_01");
+        std::fs::create_dir(t.0.join("synced/plugin_01/.claude-plugin")).unwrap();
+        std::fs::write(t.0.join("synced/plugin_01/.claude-plugin/plugin.json"), r#"{"name": "q-lang"}"#).unwrap();
+        assert_eq!(find("synced/plugin_02"), Some(at), "synced: by the name in plugin.json");
     }
 
     #[test]
