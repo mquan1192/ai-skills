@@ -1,15 +1,23 @@
-//! Item 12 `skill-hint`: the skills of q-lang and q-stack can only be typed, so nothing else tells that
-//! there is one for the file at hand. After an edit, one line per session and skill, only while its plugin is on.
+//! Item 12 `skill-hint`: the skills that wait for a signal (`metadata.tier: signal`). They are in no list that Claude
+//! sees and only the user can type them, so the first file of a kind that the work touches brings the whole text of the
+//! skill: a file named in the prompt or in a shell command, read or edited. One skill per event and three per session,
+//! each once; after a compact again. A sub-agent has a context of its own, hence a record of its own.
 //! The table (`table`) is made from the frontmatter of the skills; the rows about the project root also serve
-//! `plugin-hint` while q-stack is off. Reads only small files in the project root; a broken or huge one counts as no
-//! match.
+//! `plugin-hint` while q-stack is off. The text comes from the folder of the installed plugin, never from this program.
+//! Reads only small files; a broken or huge one counts as no match. A skill whose folder is not found, or whose text is
+//! too long for a hook, gets one line that names it.
 
 use super::*;
 
 pub const KEY: &str = "skill-hint";
 pub const STACK: &str = "q-stack";
-/// Entry of the session record, shared with `plugin-hint`: a skill has a ':' in its name, a plugin has none.
-const SAID: &str = "hinted";
+/// Entry of the session record: who (`MAIN` or the id of a sub-agent) -> the skills whose text is in that context.
+const SAID: &str = "inserted";
+const MAIN: &str = "main";
+const MAX_SKILLS: usize = 3;
+const MAX_AGENTS: usize = 20;
+/// Claude Code takes 10,000 characters from a hook; a reminder line of the same event has to fit too.
+const MAX_TEXT: usize = 9_500;
 const MAX_MANIFEST: u64 = 1024 * 1024;
 
 pub struct Skill {
@@ -17,8 +25,14 @@ pub struct Skill {
     pub name: &'static str,
     /// What the line calls the file: a language, or the manifest that was found.
     pub what: String,
-    /// Key of the line text.
-    pub line: &'static str,
+    row: &'static Value,
+}
+
+impl Skill {
+    fn new(row: &'static Value, what: Option<&str>) -> Option<Skill> {
+        let field = |k: &str| jget(row, &[k]).as_str();
+        Some(Skill { name: field("skill")?, what: what.or(field("name"))?.to_owned(), row })
+    }
 }
 
 /// One row per skill that a signal opens: `qdev skill-table` writes the file.
@@ -53,10 +67,10 @@ fn read_small(path: &Path) -> Option<String> {
     Some(String::from_utf8_lossy(&std::fs::read(path).ok()?).into_owned())
 }
 
-/// A file name against the names of a row: `.py` = any file with that extension, else a name or a pattern.
+/// A file name against the names of a row: `.py` = any file with that extension; `.dockerignore` too is a name.
 fn listed(names: &Value, name: &str) -> bool {
     let ext = ext_of(name);
-    strs(names).iter().any(|w| if w.starts_with('.') && !w.contains('*') { ext == *w } else { name_fits(name, w) })
+    strs(names).iter().any(|w| ext == *w || name_fits(name, w))
 }
 
 /// Does the JSON or text file of a rule say what the rule wants? `keys` = objects of a JSON file that list packages,
@@ -86,35 +100,255 @@ pub fn stack(project: &Path) -> Vec<Skill> {
     let mut names = list_dir(project);
     names.sort();
     let hit = |row: &'static Value| {
-        let name = jget(row, &["skill"]).as_str()?;
         let file = jget(row, &["project"]).as_array().into_iter().flatten().find_map(|r| root_file(project, &names, r))?;
-        Some(Skill { name, what: file.clone(), line: "skill-hint-stack" })
+        Skill::new(row, Some(file))
     };
     rows(STACK).filter_map(hit).collect()
 }
 
-/// The q-lang skill for a file: by a folder of its path, then by its name.
-fn lang(rel: &str) -> Option<Skill> {
-    let mut parts: Vec<&str> = rel.split('/').collect();
-    let name = parts.pop()?;
-    let by_folder = |r: &&Value| strs(jget(r, &["dirs"])).iter().any(|d| parts.contains(d));
-    let row = rows("q-lang").find(by_folder).or_else(|| rows("q-lang").find(|r| listed(jget(r, &["files"]), name)))?;
-    let field = |k: &str| jget(row, &[k]).as_str();
-    Some(Skill { name: field("skill")?, what: field("name")?.to_owned(), line: KEY })
+/// The skills for the files at hand (paths inside the project) and the words of a prompt, best first: words, then what
+/// the project root shows about a file of that kind (the framework), then a folder of the path, then the name of the file,
+/// and last its extension: `*.blade.php` comes before `.php`.
+/// Two of one kind stand in the order of the table, by name: the next event brings the second.
+fn fitting(rows: &'static [Value], project: &Path, files: &[String], prompt: &str) -> Vec<Skill> {
+    let low = if prompt.is_empty() { String::new() } else { asked(prompt, &[]) };
+    let by_word = |row: &Value| strs(jget(row, &["words"])).iter().any(|w| has_keyword(&low, w, Edge::Router));
+    let cell: OnceCell<Vec<String>> = OnceCell::new();
+    let names = || {
+        cell.get_or_init(|| {
+            let mut names = list_dir(project);
+            names.sort();
+            names
+        })
+    };
+    let base = |rel: &str| rel.rsplit('/').next().unwrap_or("").to_owned();
+    let by_project = |row: &Value| {
+        let rules = jget(row, &["project"]).as_array().map_or(&[][..], Vec::as_slice);
+        let scoped = |r: &&Value| files.iter().any(|f| r.get("for").is_none_or(|w| listed(w, &base(f))));
+        !files.is_empty() && rules.iter().filter(scoped).any(|r| root_file(project, names(), r).is_some())
+    };
+    let in_folder = |rel: &str, dirs: &[&str]| {
+        rel.rsplit_once('/').is_some_and(|(folder, _)| folder.split('/').any(|p| dirs.contains(&p)))
+    };
+    let by_folder = |row: &Value| files.iter().any(|f| in_folder(f, &strs(jget(row, &["dirs"]))));
+    let by_name = |row: &Value| {
+        let names = strs(jget(row, &["files"]));
+        files.iter().any(|f| names.iter().any(|w| name_fits(&base(f), w)))
+    };
+    let by_ext = |row: &Value| files.iter().any(|f| listed(jget(row, &["files"]), &base(f)));
+    let stages: [&dyn Fn(&Value) -> bool; 5] = [&by_word, &by_project, &by_folder, &by_name, &by_ext];
+    let mut out: Vec<Skill> = Vec::new();
+    for fits in stages {
+        for row in rows.iter().filter(|r| fits(r)) {
+            out.extend(Skill::new(row, None).filter(|s| !out.iter().any(|o| o.name == s.name)));
+        }
+    }
+    out
 }
 
-/// The first skill for this edited file that the session has not heard of.
-pub fn next(project: &Path, rel: &str, present: &BTreeSet<String>, entry: &Obj) -> Option<Skill> {
-    let said = strs(entry.get(SAID).unwrap_or(&NULL));
-    let new = |s: &Skill| s.name.split(':').next().is_some_and(|p| present.contains(p)) && !said.contains(&s.name);
-    let code = || {
-        let ext = ext_of(rel);
-        strs(jget(rules(), &["extensions", "code-check"])).contains(&ext.as_str()) || !rel.contains('/')
+re_static!(
+    FILE_NAME,
+    r"[\w.:/\\~@-]*[\w-]\.[A-Za-z][A-Za-z0-9]{0,9}(?![A-Za-z0-9_])|(?:[\w.:/\\~@-]*[/\\])?Dockerfile(?!\w)"
+);
+// a program that is only run is not the code at hand
+re_static!(RUNS, r"(?:^|[\s;&|(/\\])(?:python[\d.]*|py|node|bun|tsx|ts-node|php|ruby)(?:\.exe)?(?:\s+-\S+)*\s+[\x22']?$");
+
+/// Names that end like a file but are products.
+const PRODUCTS: [&str; 18] = [
+    "node", "next", "vue", "nuxt", "react", "express", "nest", "three", "d3", "chart", "angular", "ember", "backbone", "discord",
+    "socket", "alpine", "moment", "solid",
+];
+
+/// The files that a prompt or a shell command names, as paths inside the project. A prompt may name one that is still
+/// to be written; of a command only files that exist count, and not the program it runs.
+fn named_files(project: &Path, s: &str, base: Option<&str>, command: bool) -> Vec<String> {
+    let s = text::slice(s, 0, Some(MAX_MATCH_TEXT));
+    let mut out: Vec<String> = Vec::new();
+    let Some(pattern) = FILE_NAME.get() else { return out };
+    for found in pattern.find_iter(s) {
+        let name = found.as_str();
+        if name.contains("://") {
+            continue;
+        }
+        let name = if cfg!(windows) { name.to_owned() } else { name.replace('\\', "/") };
+        let rel = rel_inside(project, &name, base);
+        if rel.is_empty() || out.contains(&rel) {
+            continue;
+        }
+        let exists = project.join(&rel).is_file();
+        let skip = if command {
+            let run = || s.get(..found.start()).is_some_and(|head| RUNS.get().is_some_and(|r| r.is_match(head)));
+            !exists || run()
+        } else {
+            let stem = name.rsplit_once('.').map_or("", |(stem, _)| stem).to_lowercase();
+            !exists && PRODUCTS.contains(&stem.as_str())
+        };
+        if !skip {
+            out.push(rel);
+        }
+    }
+    out
+}
+
+/// The folder of an installed skill: next to the folder of q-core (a marketplace folder, `--plugin-dir`), else as Claude
+/// Code recorded the installation, else in its cache, else among the plugins synced from claude.ai (any folder name).
+fn folder(skill: &str, project: &Path, entry: &Obj) -> Option<PathBuf> {
+    let (plugin, name) = skill.split_once(':')?;
+    let own = if cfg!(test) {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../plugins/q-core")
+    } else {
+        let recorded = || entry.get("plugins").and_then(|p| p.get(ROUTER)).and_then(Value::as_str).map(PathBuf::from);
+        env("CLAUDE_PLUGIN_ROOT").map(PathBuf::from).or_else(recorded).unwrap_or_default()
     };
-    lang(rel).filter(new).or_else(|| {
-        let ask = present.contains(STACK) && code();
-        if ask { stack(project).into_iter().find(new) } else { None }
-    })
+    let has = |root: PathBuf| Some(root.join("skills").join(name)).filter(|d| d.join("SKILL.md").is_file());
+    let near = own.parent()?;
+    has(near.join(plugin))
+        .or_else(|| recorded_root(&claude_home(), plugin, project).and_then(has))
+        .or_else(|| has(near.parent()?.join(plugin).join(own.file_name()?)))
+        .or_else(|| {
+            let is = |d: &PathBuf| {
+                let meta = config::read_json(&d.join(".claude-plugin").join("plugin.json")).0.unwrap_or_default();
+                meta.get("name").and_then(Value::as_str) == Some(plugin)
+            };
+            list_dir(near).into_iter().take(100).map(|n| near.join(n)).find(is).and_then(has)
+        })
+}
+
+/// `installPath` of a plugin in `installed_plugins.json`: the installation of this project, else one of the user.
+fn recorded_root(home: &Path, plugin: &str, project: &Path) -> Option<PathBuf> {
+    let data = config::read_json(&home.join("plugins").join("installed_plugins.json")).0?;
+    let all = data.get("plugins").and_then(Value::as_object)?;
+    let of_plugin = all.iter().filter(|(k, _)| k.split('@').next() == Some(plugin));
+    let rows: Vec<&Value> = of_plugin.filter_map(|(_, v)| v.as_array()).flatten().collect();
+    let place = |r: &Value| jget(r, &["projectPath"]).as_str().map(qfs::normcase);
+    let here = qfs::normcase(&project.to_string_lossy());
+    let row = rows.iter().find(|r| place(r).as_ref() == Some(&here)).or_else(|| rows.iter().find(|r| place(r).is_none()))?;
+    jget(row, &["installPath"]).as_str().map(PathBuf::from)
+}
+
+/// The text of a skill below its frontmatter, without the line that takes what a user typed after the command.
+fn body(file: &Path) -> Option<String> {
+    let all = read_small(file)?.replace("\r\n", "\n");
+    let rest = match all.strip_prefix("---\n") {
+        Some(r) => r.split_once("\n---\n")?.1,
+        None => &all,
+    };
+    let kept: Vec<&str> = rest.lines().filter(|l| !l.contains("$ARGUMENTS")).collect();
+    Some(text::strip(&kept.join("\n")).replace("\n\n\n", "\n\n")).filter(|b| !b.is_empty())
+}
+
+/// The whole text for one skill: a line that says where it comes from, its body, the rules that go along.
+fn full_text(s: &Skill, folder: &Path, lang: &str) -> Option<String> {
+    let mut out = line_text("skill-insert", lang, &[("skill", s.name), ("what", &s.what)]);
+    if folder.join("references").is_dir() {
+        out.push_str(&format!("\nThe files it names under references/ are in {}", folder.join("references").display()));
+    }
+    out.push_str("\n\n");
+    out.push_str(&body(&folder.join("SKILL.md"))?);
+    let rules = strs(jget(s.row, &["rules"]));
+    if !rules.is_empty() {
+        out.push_str(&format!("\n\nRules from its reference files:\n- {}", rules.join("\n- ")));
+    }
+    Some(out).filter(|t| text::len(t) <= MAX_TEXT)
+}
+
+fn said_to<'a>(entry: &'a Obj, who: &str) -> Vec<&'a str> {
+    entry.get(SAID).and_then(|v| v.get(who)).map_or_else(Vec::new, strs)
+}
+
+/// Note a skill for `who`; false when another process was first or the session has enough.
+fn record(entry: &mut Obj, who: &str, skill: &str, typed: bool) -> bool {
+    let mut said: Vec<String> = said_to(entry, who).into_iter().map(str::to_owned).collect();
+    if said.iter().any(|s| s == skill) || !typed && said.len() >= MAX_SKILLS {
+        return false;
+    }
+    said.push(skill.to_owned());
+    let Some(all) = sub_map(entry, SAID) else { return false };
+    all.insert(who.to_owned(), Value::from(said));
+    while all.len() > MAX_AGENTS {
+        let Some(old) = all.keys().find(|k| *k != MAIN && *k != who).cloned() else { break };
+        all.shift_remove(&old);
+    }
+    true
+}
+
+/// After a compact or a clear the texts are gone from the main context.
+pub fn forget(entry: &mut Obj, all: bool) {
+    if all {
+        entry.shift_remove(SAID);
+    } else if let Some(m) = entry.get_mut(SAID).and_then(Value::as_object_mut) {
+        m.shift_remove(MAIN);
+    }
+}
+
+/// The text of the first skill that this event calls for and this context does not hold yet; recorded before it is said.
+pub fn insertion(data: &Obj, event: &str, caller: &str, project: &Path, store: &Store, sid: &str) -> Option<String> {
+    let cwd = data.get("cwd").and_then(Value::as_str);
+    let agent = agent_session(data).then(|| py_str(data.get("agent_id")));
+    let who = agent.as_deref().unwrap_or(MAIN);
+    let mut prompt = "";
+    let files = match event {
+        "UserPromptSubmit" => {
+            prompt = text::strip(data.get("prompt").and_then(Value::as_str).unwrap_or(""));
+            let typed = prompt.strip_prefix('/').and_then(|p| p.split(text::is_space).next());
+            let known = |r: &&Value| typed.is_some() && jget(r, &["skill"]).as_str() == typed;
+            if let Some(skill) = table().iter().find(known).and_then(|r| jget(r, &["skill"]).as_str()) {
+                store.update(sid, |e| {
+                    record(e, who, skill, true);
+                });
+            }
+            named_files(project, prompt, cwd, false)
+        }
+        "PostToolUse" => {
+            let tool = data.get("tool_name").and_then(Value::as_str).unwrap_or("");
+            if SHELL_TOOLS.contains(&tool) {
+                named_files(project, command_text(data), cwd, true)
+            } else if tool == "Read" || EDIT_TOOLS.contains(&tool) {
+                Some(rel_inside(project, tool_path(data), None)).filter(|r| !r.is_empty()).into_iter().collect()
+            } else {
+                vec![]
+            }
+        }
+        _ => return None,
+    };
+    if prompt.starts_with('/') {
+        prompt = ""; // a command has its own skill: only the files it names count
+    }
+    if files.is_empty() && prompt.is_empty() {
+        return None;
+    }
+    let found = fitting(table(), project, &files, prompt);
+    if found.is_empty() {
+        return None;
+    }
+    let entry = store.session(sid);
+    let said = said_to(&entry, who);
+    if said.len() >= MAX_SKILLS {
+        return None;
+    }
+    let present = present_plugins(&entry, caller, project);
+    let on = |s: &Skill| s.name.split(':').next().is_some_and(|p| present.contains(p));
+    let next = found.into_iter().find(|s| on(s) && !said.contains(&s.name))?;
+    let lang = language(project, data.get("prompt").and_then(Value::as_str));
+    let whole = folder(next.name, project, &entry).and_then(|f| full_text(&next, &f, &lang));
+    if whole.is_none() && agent.is_some() {
+        return None; // no user there who could type it
+    }
+    let line = || fit(&line_text(KEY, &lang, &[("skill", next.name), ("what", &next.what)]));
+    let out = whole.unwrap_or_else(line);
+    let mut won = false;
+    let saved = store.update(sid, |e| {
+        won = record(e, who, next.name, false);
+        if let Some(l) = sub_map(e, "last").filter(|_| won) {
+            l.insert(KEY.into(), pyjson::f64_value(now()));
+        }
+    });
+    (saved && won).then_some(out)
+}
+
+/// Static patterns of this module, for the `force_all` test.
+pub fn statics() -> [&'static qlib::re::StaticRe; 2] {
+    [&FILE_NAME, &RUNS]
 }
 
 #[cfg(test)]
@@ -219,26 +453,150 @@ mod tests {
         assert!(stack(&folder.0).is_empty() && stack(&folder.0.join("gone")).is_empty());
     }
 
+    fn first(files: &[(&str, &str)], rel: &str) -> Vec<&'static str> {
+        fitting(table(), &project(files).0, &[rel.to_owned()], "").into_iter().map(|s| s.name).collect()
+    }
+
     #[test]
-    fn the_language_of_a_file() {
+    fn the_skills_of_a_file() {
         for (rel, skill) in [
-            ("src/a.py", "python"),
-            ("a.ts", "typescript"),
-            ("a.tsx", "typescript"),
-            ("a.js", "typescript"),
-            ("a.JSX", "typescript"),
-            ("A.java", "java"),
-            ("a.cs", "csharp"),
-            ("a.php", "php"),
-            ("a.kt", "kotlin"),
-            ("a.swift", "swift"),
-            ("db/a.sql", "sql"),
-            ("app/migrations/0001_initial.py", "sql"),
+            ("src/a.py", "q-lang:python"),
+            ("a.ts", "q-lang:typescript"),
+            ("a.JSX", "q-lang:typescript"),
+            ("A.java", "q-lang:java"),
+            ("a.cs", "q-lang:csharp"),
+            ("a.php", "q-lang:php"),
+            ("a.kt", "q-lang:kotlin"),
+            ("a.swift", "q-lang:swift"),
+            ("db/a.sql", "q-lang:sql"),
+            ("a.go", "q-code:go"),
+            ("src/a.hpp", "q-code:cpp"),
+            ("a.zig", "q-lang:zig"),
+            ("deploy/Dockerfile", "q-stack:infra"),
         ] {
-            assert_eq!(lang(rel).unwrap().name, format!("q-lang:{skill}"), "{rel}");
+            assert_eq!(first(&[], rel), [skill], "{rel}");
         }
-        for rel in ["a.rs", "a.go", "a.md", "Makefile", "migrations"] {
-            assert!(lang(rel).is_none(), "{rel}");
+        for rel in ["a.rs", "a.md", "Makefile", "migrations", "a.h", "package.json"] {
+            assert!(first(&[], rel).is_empty(), "{rel}");
         }
+        assert_eq!(first(&[], "app/migrations/0001_initial.py"), ["q-lang:sql", "q-lang:python"]);
+    }
+
+    #[test]
+    fn the_framework_comes_before_the_language() {
+        let web = [("package.json", r#"{"dependencies": {"react": "1"}}"#), ("manage.py", "")];
+        assert_eq!(first(&web, "src/a.tsx"), ["q-stack:frontend", "q-lang:typescript"]);
+        assert_eq!(first(&web, "src/a.py"), ["q-stack:backend", "q-lang:python"]);
+        assert_eq!(first(&web, "styles/a.css"), ["q-stack:frontend"]);
+        assert!(first(&web, "README.md").is_empty(), "a file of another kind says nothing about the framework");
+    }
+
+    #[test]
+    fn two_that_fit_stand_by_name() {
+        let deps = r#"{"dependencies": {"react": "1", "@nestjs/core": "1"}}"#;
+        let both = [("package.json", deps), ("main.tf", ""), ("pubspec.yaml", ""), ("dbt_project.yml", "")];
+        let names: Vec<&str> = found(&both).into_iter().map(|(s, _)| s).collect();
+        assert_eq!(names, ["q-stack:backend", "q-stack:data", "q-stack:frontend", "q-stack:infra", "q-stack:mobile"]);
+        assert_eq!(first(&both, "src/a.ts"), ["q-stack:backend", "q-stack:frontend", "q-lang:typescript"]);
+        assert_eq!(first(&both, "src/a.tsx"), ["q-stack:frontend", "q-lang:typescript"], "no server code in a .tsx");
+    }
+
+    #[test]
+    fn rows_with_words_and_with_names_that_start_with_a_dot() {
+        const ROWS: &str = r#"[{"skill": "q-x:ci", "name": "CI", "files": [".gitlab-ci.yml", ".dockerignore", ".py"]},
+            {"skill": "q-x:doubt", "name": "doubt", "words": ["pre-mortem", "phản biện", "悪魔の代弁者"]},
+            {"skill": "q-x:tool", "name": "tools", "files": ["*.tool.py"]}]"#;
+        let rows: &'static [Value] = pyjson::loads(ROWS).unwrap().as_array().unwrap().clone().leak();
+        let p = project(&[]);
+        let of = |file: &str, prompt: &str| -> Vec<&str> {
+            let files: Vec<String> = Some(file.to_owned()).filter(|f| !f.is_empty()).into_iter().collect();
+            fitting(rows, &p.0, &files, prompt).into_iter().map(|s| s.name).collect()
+        };
+        for file in [".gitlab-ci.yml", "sub/.dockerignore", "a.PY"] {
+            assert_eq!(of(file, ""), ["q-x:ci"], "{file}");
+        }
+        assert!(of("a.yml", "").is_empty() && of("gitlab-ci.yml", "").is_empty());
+        for prompt in ["Phản  biện giúp kế hoạch này", "run a Pre-Mortem.", "悪魔の代弁者をお願いします"] {
+            assert_eq!(of("", prompt), ["q-x:doubt"], "{prompt}");
+        }
+        assert!(of("", "phan bien, premortem, pre-mortems").is_empty(), "whole words, with their marks");
+        assert_eq!(of("a.tool.py", ""), ["q-x:tool", "q-x:ci"], "a name says more than an extension");
+        assert_eq!(of("a.py", "phản biện"), ["q-x:doubt", "q-x:ci"], "what the user says comes first");
+    }
+
+    #[test]
+    fn a_header_counts_in_a_cpp_project() {
+        for (cmake, cxx) in [
+            ("cmake_minimum_required(VERSION 3.20)\nproject(demo CXX)\n", true),
+            ("project(demo)\n", true),
+            ("project(demo VERSION 1.0 LANGUAGES C CXX)\n", true),
+            ("project(demo C)\nenable_language(CXX)\n", true),
+            ("project(demo C)\n", false),
+            ("project(demo VERSION 1.0 LANGUAGES C)\nadd_library(a a.c)\n", false),
+        ] {
+            assert_eq!(first(&[("CMakeLists.txt", cmake)], "a.h") == ["q-code:cpp"], cxx, "{cmake}");
+        }
+    }
+
+    #[test]
+    fn files_named_in_a_prompt_or_a_command() {
+        let p = project(&[("a.py", ""), ("Dockerfile", ""), ("tool.py", ""), ("b.sql", "")]);
+        let prompt = |s: &str| named_files(&p.0, s, None, false);
+        assert_eq!(prompt("Sửa hàm total trong src/new.py, rồi chạy test."), ["src/new.py"]);
+        assert_eq!(prompt("a.pyを修正してください"), ["a.py"]);
+        assert_eq!(prompt("fix `a.py:12` and Dockerfile."), ["a.py", "Dockerfile"]);
+        for none in ["dùng Node.js và next.js", "xem https://example.com/x/a.py", "sửa ../other/a.py", "viết mail cho sếp", "/etc/x.py", "v1.2"] {
+            assert!(!prompt(none).iter().any(|f| f.ends_with("py") || f.ends_with("js")), "{none}: {:?}", prompt(none));
+        }
+        let command = |s: &str| named_files(&p.0, s, None, true);
+        assert_eq!(command("cat a.py gone.py && sed -n 1,5p b.sql"), ["a.py", "b.sql"]);
+        assert_eq!(command("python3 -m pytest a.py"), ["a.py"]);
+        assert!(command("python3 -I tool.py --x && node 'tool.py'; ls *.py").is_empty());
+    }
+
+    #[test]
+    fn the_record_of_who_knows_what() {
+        let mut e = Obj::new();
+        assert!(record(&mut e, MAIN, "q-lang:python", false) && !record(&mut e, MAIN, "q-lang:python", false));
+        assert!(record(&mut e, "a1", "q-lang:python", false), "a sub-agent has its own context");
+        assert!(record(&mut e, MAIN, "q-lang:sql", false) && record(&mut e, MAIN, "q-lang:go", false));
+        assert!(!record(&mut e, MAIN, "q-lang:php", false), "three are enough");
+        assert!(record(&mut e, MAIN, "q-lang:php", true), "but what the user typed is noted");
+        for n in 0..30 {
+            record(&mut e, &format!("b{n}"), "q-lang:sql", false);
+        }
+        assert_eq!(e.get(SAID).unwrap().as_object().unwrap().len(), MAX_AGENTS);
+        assert!(!said_to(&e, MAIN).is_empty() && said_to(&e, "a1").is_empty());
+        forget(&mut e, false);
+        assert!(said_to(&e, MAIN).is_empty() && !said_to(&e, "b29").is_empty());
+        forget(&mut e, true);
+        assert!(e.is_empty());
+    }
+
+    #[test]
+    fn every_skill_of_the_table_has_a_text_that_fits() {
+        assert!(table().len() >= 16, "{}", table().len());
+        for row in table() {
+            let s = Skill::new(row, None).unwrap();
+            let at = folder(s.name, Path::new("x"), &Obj::new()).unwrap_or_else(|| panic!("{}", s.name));
+            for lang in ["vi", "en", "ja"] {
+                let t = full_text(&s, &at, lang).unwrap_or_else(|| panic!("{} is too long", s.name));
+                assert!(t.contains(s.name) && !t.contains("$ARGUMENTS") && !t.contains("disable-model-invocation"), "{t}");
+                assert!(text::len(&t) > 1000, "{}", s.name);
+            }
+        }
+    }
+
+    #[test]
+    fn where_claude_code_recorded_the_plugin() {
+        let home = project(&[]);
+        std::fs::create_dir(home.0.join("plugins")).unwrap();
+        let list = r#"{"plugins": {"q-lang@qkit": [{"scope": "project", "projectPath": "/w/one", "installPath": "/c/1"},
+                       {"scope": "user", "installPath": "/c/2"}], "q-lang-x@qkit": [{"installPath": "/c/3"}]}}"#;
+        std::fs::write(home.0.join("plugins/installed_plugins.json"), list).unwrap();
+        let at = |p: &str| recorded_root(&home.0, "q-lang", Path::new(p));
+        assert_eq!(at("/w/one"), Some(PathBuf::from("/c/1")));
+        assert_eq!(at("/w/two"), Some(PathBuf::from("/c/2")));
+        assert_eq!(recorded_root(&home.0, "q-stack", Path::new("/w/one")), None);
     }
 }

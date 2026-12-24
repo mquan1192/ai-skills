@@ -23,8 +23,8 @@ Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 | ✏️ `change` | `/q-code:change add a discount code` | Smallest change, project checks pass, a done-list report |
 | ⏱️ `perf` (typed) | `/q-code:perf CSV import of 10,000 rows takes 4 seconds` | Before / after numbers (median), the hot spot from a profiler |
 | 🦀 `rust` | `/q-code:rust add an export command` | `cargo fmt / check / clippy / test` in order, offline |
-| 🐹 `go` (typed) | `/q-code:go fix the timeout bug` | `gofmt -l`, `go vet`, `go test` in order, no module download |
-| 🧷 `cpp` (typed) | `/q-code:cpp fix the warnings in parser.cpp` | C++ rules by topic (lifetime, concurrency, performance); compile with warnings, clang-tidy, sanitizers |
+| 🐹 `go` (typed, or by itself with a `.go` file) | `/q-code:go fix the timeout bug` | `gofmt -l`, `go vet`, `go test` in order, no module download |
+| 🧷 `cpp` (typed, or by itself with a C++ file) | `/q-code:cpp fix the warnings in parser.cpp` | C++ rules by topic (lifetime, concurrency, performance); compile with warnings, clang-tidy, sanitizers |
 | 🔁 `port` (typed) | `/q-code:port tools/parser.py rust` | Module by module: behaviour tests in the source language, same inputs on both sides |
 | 📜 `script` (typed) | `/q-code:script count orders by status` | A script that meets the 7-point contract; separate pages for Bash and PowerShell |
 | 🧪 `rattle` (beta, typed) | `/q-code:rattle prove this function` | Write and prove Rattle programs; says what a checker accepted |

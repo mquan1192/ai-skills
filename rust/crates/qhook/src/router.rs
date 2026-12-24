@@ -3,8 +3,9 @@
 //!
 //! Items (number = priority, the smallest wins, one line per turn at most): 1 kb-first, 2 debug, 3 writing-prompt,
 //! 4 figure, 5 review, 6 writing-file, 7 code-check, 8 kb-fresh, 9 context, 10 plugin-hint (module `hint`; its project
-//! switch is in `.qkit.json`), 11 lang-rules (module `lang`; at session start or after a tool call),
-//! 12 skill-hint (module `skills`; after an edit).
+//! switch is in `.qkit.json`), 11 lang-rules (module `lang`; at session start or after a tool call).
+//! 12 skill-hint (module `skills`) is no reminder: the first file of a kind brings the whole text of the typed skill
+//! for it, next to the line of the event and in sub-agents too.
 //! Switches: `~/.claude/qkit.auto.json` and `<project>/.claude/qkit.auto.json` (old name `ai-skills.auto.json` read while
 //! the new file is missing); an item runs only when no scope says false ("off wins").
 //! State: `<claude home>/qkit/state/<hash>.json`, last 50 sessions: item keys, times, session ids, plugin names and turn
@@ -97,8 +98,9 @@ re_static!(WORD_CHAR, r"\w");
 re_static!(EXIT_CODE, r"exit code\s+(\d+)", flags::I);
 
 /// Static patterns of this module, for the `force_all` test (R-3).
-pub fn statics() -> [&'static qlib::re::StaticRe; 2] {
-    [&WORD_CHAR, &EXIT_CODE]
+pub fn statics() -> [&'static qlib::re::StaticRe; 4] {
+    let [name, runs] = skills::statics();
+    [&WORD_CHAR, &EXIT_CODE, name, runs]
 }
 
 // ---------------------------------------------------------------- small helpers
@@ -593,29 +595,52 @@ fn match_kb_first(prompt: &str, project: &Path) -> bool {
     patterns.iter().take(50).any(|p| Re::new(text::slice(p, 0, Some(200)), 0).is_ok_and(|r| r.is_match(part)))
 }
 
-/// First group that matches wins (a mail to translate is a translation).
-const WRITING_GROUPS: [(&str, &str); 5] = [
-    ("digest", "/q-write:digest"),
-    ("translate", "/q-write:translate"),
-    ("glossary", "/q-write:glossary"),
-    ("mail", "/q-write:mail"),
-    ("write", "/q-write:edit"),
-];
+/// Characters of a prompt that decide which skill is named: what the user asks stands at its start.
+const MAX_ASK: isize = 2000;
 
-/// Skill text for item 3, or ''. The project's keywords (style file, K-9) join the 'write' group, and the project's
-/// skill replaces /q-write:edit.
-fn match_writing(prompt: &str, style: &Style) -> String {
-    for (group, skill) in WRITING_GROUPS {
-        let mut words = keywords(&["writing-prompt", group]);
-        if group == "write" {
-            words.extend(style.keywords.iter().map(String::as_str));
-        }
-        if has_word(prompt, &words) {
-            let own = group == "write" && !style.skill.is_empty();
-            return if own { style.skill.clone() } else { skill.to_owned() };
+/// The text of a prompt that the rules look at: normalised, without the phrases that only look like a keyword.
+fn asked(prompt: &str, drop: &[&str]) -> String {
+    let low = norm(text::slice(prompt, 0, Some(MAX_ASK)));
+    drop.iter().fold(low, |t, w| t.replace(&norm(w), " "))
+}
+
+/// A rule of `auto.rules.json` against the text of `asked`: a word of `any`, one of `with` when the rule has that list,
+/// none of `not`. `more`: words of the project that count like `any`.
+fn rule_fits(low: &str, rule: &Value, more: &[String]) -> bool {
+    let has = |key: &str| strs(jget(rule, &[key])).iter().any(|w| has_keyword(low, w, Edge::Router));
+    let own = || more.iter().any(|w| has_keyword(low, w, Edge::Router));
+    (has("any") && (rule.get("with").is_none() || has("with")) && !has("not")) || own()
+}
+
+/// Is this a request to write a design document (the start of the design chain)?
+pub fn asks_for_design(prompt: &str) -> bool {
+    rule_fits(&asked(prompt, &[]), jget(rules(), &["keywords", "design-chain"]), &[])
+}
+
+/// Skill text for item 3, or ''. The first rule that fits decides; one without a skill means that none is named. The
+/// project's keywords (style file, K-9) join the rule of /q-write:edit, and the project's skill replaces that skill.
+fn match_writing(prompt: &str, style: &Style, present: &BTreeSet<String>) -> String {
+    let table = jget(rules(), &["keywords", "writing-prompt"]);
+    let low = asked(prompt, &strs(jget(table, &["drop"])));
+    for rule in jget(table, &["rules"]).as_array().into_iter().flatten() {
+        let skill = jget(rule, &["skill"]).as_str().unwrap_or("");
+        let edit = skill == "/q-write:edit";
+        if rule_fits(&low, rule, if edit { &style.keywords } else { &[] }) {
+            let plugin = skill.trim_start_matches('/').split(':').next().unwrap_or("");
+            return match (edit && !style.skill.is_empty(), present.contains(plugin)) {
+                (true, _) => style.skill.clone(),
+                (false, true) => skill.to_owned(),
+                (false, false) => String::new(),
+            };
         }
     }
     String::new()
+}
+
+/// Do the words talk about a program (its report table, its translation file)? Then no skill for documents is named.
+fn about_code(prompt: &str) -> bool {
+    let low = asked(prompt, &[]);
+    keywords(&["about-code"]).iter().any(|w| has_keyword(&low, w, Edge::Router))
 }
 
 fn match_figure(prompt: &str) -> String {
@@ -623,15 +648,19 @@ fn match_figure(prompt: &str) -> String {
     let text = keywords(&["figure", "not"]).iter().fold(prompt.to_owned(), |t, w| t.replace(w, " "));
     let hit = |k: &str| has_word(&text, &keywords(&["figure", k]));
     let found = [("chart", "/q-design:chart"), ("diagram", "/q-design:diagram")];
+    // the word alone is no request: "the chart is slow"
+    let hit = |k: &str| hit(k) && hit("with") && !(k == "chart" && hit("chart-not"));
     found.iter().filter(|(k, _)| hit(k)).map(|(_, s)| *s).collect::<Vec<_>>().join(" / ")
 }
 
 fn match_review_prompt(prompt: &str) -> &'static str {
-    if !has_word(prompt, &keywords(&["review", "outbound"])) {
+    let text = asked(prompt, &keywords(&["review", "drop"]));
+    let prompt = text.as_str();
+    if !has_word(prompt, &keywords(&["review", "outbound"])) || has_word(prompt, &keywords(&["review", "not"])) {
         ""
     } else if has_word(prompt, &keywords(&["review", "code"])) {
         "/q-review:code"
-    } else if has_word(prompt, &keywords(&["review", "design"])) || has_word(prompt, &keywords(&["design-chain"])) {
+    } else if has_word(prompt, &keywords(&["review", "design"])) {
         "/q-review:design"
     } else {
         "/q-review:doc"
@@ -831,18 +860,16 @@ struct Candidate {
     swap: String,
     /// Key of the "once per session" record, for the context lines.
     once: Option<&'static str>,
-    /// Plugin named by the plugin-hint line, skill named by the skill-hint line.
+    /// Plugin named by the plugin-hint line.
     hinted: Option<&'static str>,
     /// Language named by the lang-rules line.
     lang: Option<&'static str>,
-    /// Goes before the others of its event: said once per session, while they come back every turn.
-    first: bool,
 }
 
 impl Candidate {
     fn new(key: &'static str, line: &'static str, fields: Vec<(&'static str, String)>) -> Candidate {
         let n = ITEMS.iter().find(|i| i.key == key).map_or(0, |i| i.n);
-        Candidate { key, n, line, fields, swap: String::new(), once: None, hinted: None, lang: None, first: false }
+        Candidate { key, n, line, fields, swap: String::new(), once: None, hinted: None, lang: None }
     }
 
     fn text(&self, lang: &str) -> String {
@@ -976,10 +1003,11 @@ fn candidates(ctx: &Ctx<'_>, eff: &Effective, entry: &Obj) -> Vec<Candidate> {
                 out.push(Candidate::new(key, key, vec![("skill", skill)]));
             }
         };
-        if ready("writing-prompt") && style().prompt {
-            add("writing-prompt", match_writing(prompt, style()));
+        let documents = !about_code(prompt);
+        if documents && ready("writing-prompt") && style().prompt {
+            add("writing-prompt", match_writing(prompt, style(), ctx.present));
         }
-        if ready("figure") {
+        if documents && ready("figure") {
             add("figure", match_figure(prompt));
         }
         if ready("review") {
@@ -1047,13 +1075,6 @@ fn candidates(ctx: &Ctx<'_>, eff: &Effective, entry: &Obj) -> Vec<Candidate> {
             c.swap = style().skill.clone();
             out.push(c);
         }
-        if ready(skills::KEY)
-            && let Some(s) = skills::next(project, &rel, ctx.present, entry)
-        {
-            let mut c = Candidate::new(skills::KEY, s.line, vec![("skill", s.name.to_owned()), ("what", s.what)]);
-            (c.hinted, c.first) = (Some(s.name), true);
-            out.push(c);
-        }
         if ready("code-check") && listed("code-check") {
             out.push(Candidate::new("code-check", "code-check", vec![]));
         }
@@ -1062,7 +1083,7 @@ fn candidates(ctx: &Ctx<'_>, eff: &Effective, entry: &Obj) -> Vec<Candidate> {
     if after
         && (tool == "Read" || EDIT_TOOLS.contains(&tool))
         && item_ready(lang::KEY, eff, ctx.present, project)
-        && let Some(l) = lang::of_file(project, &rel_inside(project, tool_path(data), None), entry)
+        && let Some(l) = lang::of_file(&rel_inside(project, tool_path(data), None), entry)
     {
         out.push(lang::candidate(l));
     }
@@ -1155,13 +1176,18 @@ impl Effect {
     }
 }
 
+/// The language of the lines: the project's setting, else that of the prompt.
+fn language(project: &Path, prompt: Option<&str>) -> String {
+    let cfg = config::load(project, None, &Map::new(), &[], config::COMMON_FILE);
+    let lang = config::resolve_language(cfg.get_str("language"), prompt);
+    if ["vi", "en", "ja"].contains(&lang.as_str()) { lang } else { "vi".into() }
+}
+
 /// The line to print (or '') and what to record once it is said.
 fn decide(data: &Obj, event: &str, caller: &str, project: &Path, store: &Store, eff: &Effective) -> (String, Option<Effect>) {
     let sid = py_str(data.get("session_id"));
     let prompt = data.get("prompt").and_then(Value::as_str);
-    let cfg = config::load(project, None, &Map::new(), &[], config::COMMON_FILE);
-    let lang = config::resolve_language(cfg.get_str("language"), prompt);
-    let lang = if ["vi", "en", "ja"].contains(&lang.as_str()) { lang } else { "vi".into() };
+    let lang = language(project, prompt);
     let mut entry = store.session(&sid);
     let present = present_plugins(&entry, caller, project);
     let ctx = Ctx { data, event, project, present: &present };
@@ -1226,7 +1252,7 @@ fn decide(data: &Obj, event: &str, caller: &str, project: &Path, store: &Store, 
     }
     let found = candidates(&ctx, eff, &entry);
     let clear = cleared(&ctx);
-    let best = found.iter().min_by_key(|c| (!c.first, c.n));
+    let best = found.iter().min_by_key(|c| c.n);
     let turn = int_of(entry.get("turn"));
     // the hints never hold a design-chain line back
     let best_n = best.filter(|b| b.hinted.is_none() && b.lang.is_none()).map_or(0, |b| b.n);
@@ -1252,11 +1278,13 @@ fn handle(data: &Obj, caller: &str, root_arg: &str, register_only: bool, folder:
     answer(data, caller, root_arg, register_only, folder).unwrap_or_default()
 }
 
-/// `handle`; None = this process has no say in the event (a sub-agent, another event, a second process for the same one).
+/// `handle`; None = this process has no say in the event (another event, a second process for the same one). A sub-agent
+/// gets no reminder, only the text of a skill for the files it works on.
 fn answer(data: &Obj, caller: &str, root_arg: &str, register_only: bool, folder: Option<&Path>) -> Option<String> {
     let event = data.get("hook_event_name").and_then(Value::as_str).unwrap_or("");
     let sid = data.get("session_id").filter(|v| pyjson::truthy(v)).map_or_else(String::new, |v| py_str(Some(v)));
-    if !EVENTS.contains(&event) || sid.is_empty() || agent_session(data) {
+    let agent = agent_session(data);
+    if !EVENTS.contains(&event) || sid.is_empty() || agent && event != "PostToolUse" {
         return None;
     }
     if register_only && (event != "SessionStart" || caller.is_empty()) {
@@ -1283,6 +1311,7 @@ fn answer(data: &Obj, caller: &str, root_arg: &str, register_only: bool, folder:
                     e.insert(name.into(), Value::Object(Map::new()));
                 }
                 e.insert("turn".into(), Value::from(0));
+                skills::forget(e, source == "clear");
             }
             if source == "clear" {
                 e.shift_remove("chain"); // the design chain closes at /clear, not at compact
@@ -1315,11 +1344,22 @@ fn answer(data: &Obj, caller: &str, root_arg: &str, register_only: bool, folder:
     if !claim(&store.folder, &sid, &event_key(data)) {
         return None;
     }
-    let (line, fx) = decide(own.as_ref().unwrap_or(data), event, caller, &project, &store, &eff);
+    let data = own.as_ref().unwrap_or(data);
+    let (mut line, fx) =
+        if agent { (String::new(), None) } else { decide(data, event, caller, &project, &store, &eff) };
     if let Some(fx) = fx
         && !store.update(&sid, |e| fx.apply(e))
     {
         return Some(String::new()); // could not record it: stay silent
+    }
+    if eff.enabled
+        && eff.on(skills::KEY)
+        && let Some(body) = skills::insertion(data, event, caller, &project, &store, &sid)
+    {
+        if !line.is_empty() {
+            line.push_str("\n\n");
+        }
+        line.push_str(&body);
     }
     Some(line)
 }

@@ -11,7 +11,7 @@ Phiên bản 4.0.0 · Apache License 2.0 · 8 skill đã kiểm bằng công c�
 | 🎯 Làm gì | Cho Claude một bộ quy tắc làm việc ngắn khi sửa code của 9 ngôn ngữ: `python`, `typescript` (gồm JavaScript), `csharp`, `java`, `kotlin`, `swift`, `php`, `sql`, `zig`. Mỗi skill nói: đọc gì trước, chạy công cụ kiểm nào của dự án theo thứ tự nào, lỗi hay gặp của ngôn ngữ kèm ví dụ sai và đúng, lệnh `q` nào in bộ rule, báo cáo gồm gì |
 | 👍 Hợp khi | Dự án của bạn dùng một trong 9 ngôn ngữ trên và bạn muốn Claude theo cùng một nếp: dùng công cụ dự án đã có, không cài gói mới khi chưa hỏi, nói rõ điều chưa kiểm |
 | 🚫 Không hợp khi | Code Rust, Go, C++: dùng gói `q-code`. Quy tắc của framework (React, Spring, Laravel, ASP.NET Core, Compose, SwiftUI) nằm ở gói `q-stack` |
-| ⌨️ Tự chạy khi | Không tự chạy. Cả 9 skill chỉ chạy khi bạn gõ lệnh, nên không tốn ngữ cảnh khi bạn không dùng |
+| ⌨️ Tự chạy khi | Gặp file đầu tiên đúng loại, `q-core` đưa cho Claude nội dung skill khớp, mỗi phiên một lần (tắt: `q auto off skill-hint`). Bạn cũng có thể gõ lệnh. Skill không dùng tới thì không tốn ngữ cảnh |
 | 💾 Ghi vào đâu | Gói không có script và không tự ghi gì. Claude sửa code theo yêu cầu của bạn như bình thường |
 | 🔧 Cần gì | Claude Code. Công cụ của từng ngôn ngữ (trình biên dịch, lint, test) là của dự án; gói không cài và không tải gì. Lệnh `q` đi kèm `q-core` (Windows x64, Linux x64); thiếu nó, skill vẫn chạy và nói rõ bước nào chưa kiểm |
 

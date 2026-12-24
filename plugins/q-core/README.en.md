@@ -8,7 +8,7 @@ Version 4.0.0 · Apache License 2.0 · The base plugin of the Q Kit set (new in 
 
 | Item | Content |
 |---|---|
-| Does | Brings the program `q` that the skills of the other plugins call. Takes every Claude Code hook event in **one** process, then tells Claude the right `/q-plugin:skill` command (at most one line per turn) for the Q Kit plugins that are on. Adds 4 typed commands: find the skill for a task, show status, diagnose, plan the install |
+| Does | Brings the program `q` that the skills of the other plugins call. Takes every Claude Code hook event in **one** process, then tells Claude the right `/q-plugin:skill` command (at most one line per turn) for the Q Kit plugins that are on, and hands it the text of the language or framework skill for the files at hand. Adds 4 typed commands: find the skill for a task, show status, diagnose, plan the install |
 | Good for | You use a Q Kit plugin that has `q` commands (checks, measurements, file building); you want automatic reminder lines; you want to know why a reminder line did not show |
 | Not for | You use no other Q Kit plugin. Every other plugin declares that it needs `q-core`: Claude Code installs it with the first one, and it cannot be left out |
 | Runs by itself when | Every event: session start, prompt, after a tool, a failed shell command, a finished sub-agent. The 4 skills run only when typed |
@@ -51,8 +51,8 @@ sequenceDiagram
     cc->>rt: prompt, after a tool
     rt->>rt: take the event lock
     rt->>st: read plugins on, items already said
-    rt-->>cc: at most 1 line /q-plugin:skill
-    Note over rt: error, over 2 seconds, sub-agent: silent, exit 0
+    rt-->>cc: at most 1 line /q-plugin:skill, a skill for a new kind of file
+    Note over rt: error, over 2 seconds: silent, exit 0
 ```
 
 **Technology:** one Rust program named `q`; no Python and no outside library. The repository holds only `boot/` (the download script and the SHA-256 table), not the program file.
@@ -62,11 +62,12 @@ sequenceDiagram
 1. 📥 **Download once, check, then run.** At session start `boot/q-boot.sh` (Windows without Git Bash: `boot/q-boot.ps1`) downloads the file for this machine from the GitHub release, compares its SHA-256 with the table in the plugin, and only then puts it into `bin/`. A wrong hash drops the file. Later sessions download nothing. On a failed download: one line, silent hooks, and a new try after an hour.
 2. 🔀 **One process per event.** The router reads which plugins are on from `enabledPlugins` (user, project, local; the nearest scope wins) and decides one line for the whole set. Measured on 22/12/2026 on Linux, 20 runs, median: about 14 ms per reminder ([measurements](../../docs/guide/internals.en.md)).
 3. 🔒 **Event lock.** The router creates a lock file per session and event: with q-core on in two scopes, the second process exits silently and there is still one line.
-4. 🎯 **Twelve items, smallest number wins.** `kb-first` 1, `debug` 2, `writing-prompt` 3, `figure` 4, `review` 5, `writing-file` 6, `code-check` 7, `kb-fresh` 8, `context` 9, `plugin-hint` 10, `lang-rules` 11, `skill-hint` 12. When several match, the smallest number wins, only `skill-hint` is printed first; an item runs only when its plugin is on.
-5. 🧭 **Ten-step design chain.** A prompt with a design word opens the chain: each turn names the next step not done yet; a step is done when its skill is called or its file is written; the chain closes after `/clear` or when design work stops.
+4. 🎯 **Twelve items, smallest number wins.** [The 12 items](../../docs/guide/auto.en.md#auto). When several match, the smallest number wins; an item runs only when its plugin is on.
+5. 🧭 **Ten-step design chain.** A request to write a design document opens the chain: each turn names the next step not done yet; a step is done when its skill is called or its file is written; the chain closes after `/clear` or when design work stops.
 6. 🙋 **Only for what you type yourself.** Reports of background tasks, automatic messages and sub-agents get no reminder line.
-7. 🎚️ **"Off wins" switches.** Two `qkit.auto.json` files (user, project); one scope saying `false` turns an item off; a missing or broken file counts as on.
-8. 🛡️ **Never spoils a turn.** The router blocks no tool, calls no network or model and stores no prompt. State is keyed by a hash of the project path and keeps the last 50 sessions. Only with q-flow on, the guard against clearing an unfinished session (`flow-clearguard`) can refuse such a call.
+7. 📚 **The right skill arrives with the file.** `skill-hint` hands Claude the whole text of a skill of `q-lang`, `q-stack`, `/q-code:go` or `/q-code:cpp` when a file of its kind is named, read or edited: one per event, at most three per session, in sub-agents too ([details](../../docs/guide/auto.en.md)).
+8. 🎚️ **"Off wins" switches.** Two `qkit.auto.json` files (user, project); one scope saying `false` turns an item off; a missing or broken file counts as on.
+9. 🛡️ **Never spoils a turn.** The router blocks no tool, calls no network or model and stores no prompt. State is keyed by a hash of the project path and keeps the last 50 sessions. Only with q-flow on, the guard against clearing an unfinished session (`flow-clearguard`) can refuse such a call.
 
 ## 🧱 Components
 
@@ -122,7 +123,7 @@ From 3.1.0 the state names are `qkit.auto.json` and `qkit/state/`. The old names
 |---|---|---|
 | Always loaded (skill descriptions) | 0 characters (all 4 skills are typed only) | `q lab skill-lint plugins/q-core` |
 | When typed (`SKILL.md`) | `help` 1833 · `status` 1945 · `setup` 3476 · `doctor` 3639 bytes | `wc -c plugins/q-core/skills/*/SKILL.md` |
-| Hook | at most one line (≤ 200 characters) per turn | `q auto status` |
+| Hook | at most one line (≤ 200 characters) per turn; `skill-hint` at most three skill texts per session, about 1,500 to 2,000 tokens each | `q auto status` |
 
 ## 🔒 Safety
 

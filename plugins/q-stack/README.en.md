@@ -11,7 +11,7 @@ Version 4.0.0 · Apache License 2.0 · **Beta** · One of the 13 plugins of Q Ki
 | 🎯 What it does | Gives Claude a short set of working rules for 5 families: `frontend` (web UI), `backend` (web services, with code on hosted platforms such as Firebase or Shopify), `mobile` (mobile apps), `data` (data and ML), `infra` (infrastructure as code). Each skill says what to read first, which of the project's checks to run and in what order, the common faults of the family, what the report holds, and which commands Claude must not run by itself |
 | 👍 Fits when | Your project uses a framework or platform of the table "Components" and you want Claude to work the same way each time: take versions from the project, add no package unasked, leave real systems alone until you ask |
 | 🚫 Does not fit when | You need rule codes and check commands: they exist for languages (`q-code`, `q-lang`), not yet for frameworks. Rules of the language itself are in those two plugins as well. Incident handling on a live system is not part of the plugin |
-| ⌨️ Runs by itself when | Never. All 5 skills run only when you type the command, so they cost no context while unused |
+| ⌨️ Runs by itself when | With the first file of its kind, `q-core` hands Claude the text of the skill that fits, once per session (switch: `q auto off skill-hint`). You can also type the command. Unused skills cost no context |
 | 💾 Writes to | The plugin has no script and writes nothing itself. Claude edits project files at your request as usual |
 | 🔧 Needs | Claude Code. The tools of each framework (lint, tests, build, `terraform`, `kubectl`, an emulator) belong to the project; the plugin installs and downloads nothing. The five skills do not use the `q` command |
 

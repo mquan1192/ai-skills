@@ -182,7 +182,13 @@ fn a_new_skill_needs_a_tier_and_cases() {
     r.fails(T, "tier typed, but disable-model-invocation: true is missing");
     r.replace(SEARCH, "metadata:\n", "disable-model-invocation: true\nmetadata:\n");
     r.ok(T);
-    r.replace(SEARCH, "tier: typed", "tier: signal");
+    r.replace(SEARCH, "  tier: typed\n", "  tier: typed\n  rules: \"PY-A-02\"\n  signals: |\n    name X\n");
+    let out = r.fails(T, "metadata.signals is for the tier signal");
+    assert!(out.contains("metadata.rules is for the tier signal"), "{out}");
+    r.replace(SEARCH, "  rules: \"PY-A-02\"\n  signals: |\n    name X\n", "");
+    r.replace(SEARCH, "tier: typed", "tier: listed");
+    r.fails(T, "tier listed, but disable-model-invocation: true is for a tier that is not listed");
+    r.replace(SEARCH, "tier: listed", "tier: signal");
     r.fails(T, "signals has no name line");
     r.write("plugins/q-kb/evals/index.triggers.json", r#"{"cases": [{"lang": "vi"}, {"lang": "en"}]}"#);
     r.fails(T, "q-kb:index: evals/index.triggers.json has no case in ja");
@@ -208,15 +214,59 @@ fn the_table_of_the_router_is_made_from_the_skills() {
     assert!(table.contains("\"skill\": \"q-kb:search\"") && table.contains("PY-A-02: Close it."), "{table}");
 
     let index = "plugins/q-kb/skills/index/SKILL.md";
-    r.write(index, &signal("index", "  signals: |\n    name Python\n    file .PY\n"));
+    r.write(index, &signal("index", "  signals: |\n    name Python\n    file .py\n"));
     r.fails(&["skill-table"], "q-kb:search: .py is a signal of q-kb:index already");
+    r.write(index, &signal("index", "  signals: |\n    name A\n    file .a\n").replace("disable-model-invocation: true\n", ""));
+    r.fails(&["skill-table"], "tier signal, but disable-model-invocation: true is missing");
     r.write(index, &skill("index"));
+    r.replace(SEARCH, "file .py\n", "file .py\n# note\n    dir a\n");
+    r.fails(&["skill-table"], "metadata line after a comment in column 0");
+    r.replace(SEARCH, "# note\n    dir a\n", "");
     r.replace(SEARCH, "PY-A-02", "PY-A-03");
     r.fails(&["skill-table"], "no rule PY-A-03 in shared/rules/search.rules.tsv");
     r.replace(SEARCH, "PY-A-03", "PY-A-02");
     r.write(SEARCH, &(r.read(SEARCH) + &"x".repeat(8000)));
     r.fails(&["skill-table", "--write"], "> max 8000 of the tier signal");
     assert_eq!(r.read(TABLE), table, "nothing is written from broken skills");
+}
+
+#[test]
+fn two_skills_do_not_claim_the_same_signal() {
+    const T: &[&str] = &["skill-table"];
+    let r = Repo::new();
+    let signal = |name: &str, more: &str| {
+        let front = format!("disable-model-invocation: true\nmetadata:\n  tier: signal\n{more}");
+        skill(name).replace("metadata:\n  tier: listed\n", &front)
+    };
+    let index = "plugins/q-kb/skills/index/SKILL.md";
+    r.write(index, &signal("index", "  signals: |\n    name A\n    dir db\n    words Pre-mortem; b\n"));
+    r.write(SEARCH, &signal("search", "  signals: |\n    name B\n    dir db\n    words c; pre-mortem\n"));
+    let out = r.fails(T, "q-kb:search: db is a signal of q-kb:index already");
+    assert!(out.contains("q-kb:search: pre-mortem is a signal of q-kb:index already"), "{out}");
+
+    // the rule file goes by the bare name of the skill
+    let rules = |file: &str| signal("search", &format!("  rules: \"PY-A-02\"\n  signals: |\n    name B\n    file {file}\n"));
+    r.write(index, &skill("index"));
+    r.write(SEARCH, &rules(".b"));
+    r.fails(T, "metadata.rules: no shared/rules/search.rules.tsv");
+    r.write("shared/rules/search.rules.tsv", "code\tlevel\tsince\tstatus\trule\nPY-A-02\thigh\t3\tstable\tClose it.\n");
+    r.ok(T);
+    r.plugin("q-lab", &["search"]);
+    r.write("plugins/q-lab/skills/search/SKILL.md", &rules(".c"));
+    r.fails(T, "metadata.rules reads the same rule file as");
+}
+
+#[test]
+fn the_size_of_a_signal_skill_is_its_body() {
+    let r = Repo::new();
+    let front = "disable-model-invocation: true\nmetadata:\n  tier: signal\n  signals: |\n    name A\n    file .a\n";
+    let doc = skill("search").replace("metadata:\n  tier: listed\n", front);
+    let at = doc.rfind("---\n").unwrap() + 4;
+    let with = |n: usize| format!("{}\n{}\n", &doc[..at], "é".repeat(n));
+    r.write(SEARCH, &with(8000));
+    r.ok(&["skill-table"]);
+    r.write(SEARCH, &with(8001));
+    r.fails(&["skill-table"], "body and rules 8001 characters > max 8000 of the tier signal");
 }
 
 // ------------------------------------------------------------------------------------------------ frontmatter-check
