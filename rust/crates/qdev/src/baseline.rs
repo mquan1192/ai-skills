@@ -120,6 +120,7 @@ fn ask(product: &str, from: Option<&Path>) -> Result<Value, String> {
         let url = format!("{API}{product}/");
         let args = [
             "--silent", "--show-error", "--fail", "--location", "--proto", "=https", "--max-time", "30", "--retry", "2",
+            "--max-filesize", "4000000",
             "--user-agent", "qdev-baseline", &url,
         ];
         // --max-time counts for each of the three tries
@@ -139,6 +140,11 @@ fn days_to(date: &str, today: &str) -> Option<i64> {
     Some((parse_at(date)?.naive.date() - parse_at(today)?.naive.date()).num_days())
 }
 
+/// A name from the answer, fit for a public issue: no markup, no line break, short.
+fn plain(name: &str) -> String {
+    name.chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ' ')).take(30).collect()
+}
+
 enum State {
     Fine,
     /// Ends soon, or has ended: the words for it.
@@ -152,15 +158,19 @@ fn judge(answer: &Value, version: &str, today: &str, days: i64) -> Result<State,
     let name = |r: &Value| r.get("name").and_then(Value::as_str).unwrap_or("").to_owned();
     let row = releases.iter().find(|r| name(r) == version).ok_or_else(|| format!("no version {version} there"))?;
     let ended = row.get("isEol").and_then(Value::as_bool).ok_or("the answer has no isEol")?;
-    let date = row.get("eolFrom").and_then(Value::as_str);
-    let left = date.and_then(|d| days_to(d, today));
+    // null = the makers name no date. Anything else that is not a date means that the format has changed.
+    let (date, left) = match row.get("eolFrom") {
+        Some(Value::Null) => (None, None),
+        Some(Value::String(d)) => (Some(d), Some(days_to(d, today).ok_or("eolFrom is not a date")?)),
+        _ => return Err("the answer has no eolFrom".to_owned()),
+    };
     let words = match (date, left) {
         (Some(d), Some(n)) if n < 0 => format!("ended on {d}"),
         (Some(d), Some(n)) if n <= days => format!("ends on {d}, in {n} day(s)"),
         _ if ended => "has ended, date not known".to_owned(),
         _ => return Ok(State::Fine),
     };
-    Ok(State::Old(words + &releases.first().map(|r| format!("; newest: {}", name(r))).unwrap_or_default()))
+    Ok(State::Old(words + &releases.first().map(|r| format!("; newest: {}", plain(&name(r)))).unwrap_or_default()))
 }
 
 /// Exit code 0: no version ends within the limit; 1: at least one does; 2: a product could not be read.
@@ -256,7 +266,8 @@ mod tests {
             r#"{"result": {"releases": [
                 {"name": "4", "isEol": false, "eolFrom": null}, {"name": "3", "isEol": false, "eolFrom": "2026-06-30"},
                 {"name": "2", "isEol": false, "eolFrom": "2026-03-31"}, {"name": "1", "isEol": true, "eolFrom": "2025-12-31"},
-                {"name": "0", "isEol": true, "eolFrom": null}]}}"#,
+                {"name": "0", "isEol": true, "eolFrom": null}, {"name": "bad", "isEol": false, "eolFrom": "30 Apr 2027"},
+                {"name": "none", "isEol": false}]}}"#,
         )
         .expect("json");
         let of = |v: &str| match judge(&answer, v, "2026-01-01", 90) {
@@ -270,6 +281,9 @@ mod tests {
         assert_eq!(of("1"), "ended on 2025-12-31; newest: 4");
         assert_eq!(of("0"), "has ended, date not known; newest: 4");
         assert_eq!(of("9"), "! no version 9 there");
+        assert_eq!(of("bad"), "! eolFrom is not a date");
+        assert_eq!(of("none"), "! the answer has no eolFrom");
+        assert_eq!(plain("16\n@some/one <b>[x](y)</b>"), "16someone bxyb");
         assert!(judge(&Value::Null, "1", "2026-01-01", 90).is_err());
     }
 }

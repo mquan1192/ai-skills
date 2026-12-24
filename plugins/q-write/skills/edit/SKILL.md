@@ -114,7 +114,7 @@ Without q: compare every number, date, name and code with the source line by lin
 | `references/examples-1-9.md` | Hard case: shorten without losing facts, limits or certainty; long Japanese sentences; a missing deadline |
 | `references/examples-10-14.md` | Hard case: zero or no data, abbreviations for outsiders, vague claims, one name per thing |
 | `references/examples-15-17.md` | Hard case: a Vietnamese report from notes or measurements; a short message that needs no report frame |
-| `references/examples-18-23.md` | Hard case: Humanize, a Plain error message, a thread reply, English terms in a Vietnamese chat |
+| `references/examples-18-23.md` | Hard case: Humanize, a Plain error message, a letter translated into Japanese, a thread reply, English terms in a Vietnamese chat |
 | `references/examples-24-27.md` | Hard case, flow: open points in a report, linking sentences, section openers |
 | `references/examples-28-31.md` | Hard case, flow: opening of a standalone text, reasoning as prose, an unsettled discussion, ❓ and codes; adding examples: its end |
 

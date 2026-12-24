@@ -16,6 +16,7 @@ env:
   TITLE: Skills written for a version near its end of life
 jobs:
   baseline:
+    if: github.repository == 'mquan1192/ai-skills'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -38,8 +39,10 @@ jobs:
           cat "$RUNNER_TEMP/report.md"
           cat "$RUNNER_TEMP/report.md" >>"$GITHUB_STEP_SUMMARY"
           echo "CODE=$code" >>"$GITHUB_ENV"
-          # 2: a product could not be read. The run is red, the issue stays as it is.
-          [ "$code" -le 1 ]
+          # 2: a product could not be read. The run is red, the issue stays as it is. The last line must agree with the
+          # code, because a program that stops early also ends with 1.
+          case "$code" in 0) word=OK ;; 1) word=OLD ;; *) exit 1 ;; esac
+          tail -n 1 "$RUNNER_TEMP/report.md" | grep -q "^baseline: $word "
       - name: Open, update or close the issue
         env:
           GH_TOKEN: ${{ github.token }}
