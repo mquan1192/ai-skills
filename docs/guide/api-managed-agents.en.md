@@ -26,7 +26,7 @@ The estimate is an upper bound: every turn counts as reading the whole context a
 
 **Setting the key (step 4), done only by the approver:**
 
-- Put the API key in the environment variable named by `api.key_env` (default `ANTHROPIC_API_KEY`), in your own terminal.
+- Put the API key in the environment variable named by `api.key_env` (default `ANTHROPIC_API_KEY`; the name must start with `ANTHROPIC_` or `CLAUDE_`), in your own terminal.
 - Set `api.enabled` to `true` in `.workflow/workflow.config.json`.
 - Never paste the key into the chat, a file or the config. `q` only checks whether the variable exists; it never prints or writes the value.
 

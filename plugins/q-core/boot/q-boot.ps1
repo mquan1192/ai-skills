@@ -14,10 +14,18 @@ $boot = $PSScriptRoot
 $root = Split-Path -Parent $boot
 $bin = Join-Path $root 'bin'
 $mark = Join-Path $bin '.q-boot.failed'
+$checked = Join-Path $bin '.q-boot.checked'
+# The mark for a plugin folder that cannot be written, with the path of bin/ at the end.
+# It lies in the state folder of Q Kit, as the router finds it.
+$userMark = ''
+if ($env:AI_SKILLS_STATE_DIR) { $userMark = "$env:AI_SKILLS_STATE_DIR/boot.failed" }
+elseif ($env:CLAUDE_CONFIG_DIR) { $userMark = "$env:CLAUDE_CONFIG_DIR/qkit/state/boot.failed" }
+elseif ($env:USERPROFILE) { $userMark = "$env:USERPROFILE/.claude/qkit/state/boot.failed" }
 $bootSums = Join-Path $boot 'SHA256SUMS'
 $again = 'powershell -NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $boot 'q-boot.ps1') + '"'
 $script:tmp = ''
 $script:old = ''
+$script:damaged = $false
 
 function Get-Sha([string]$Path) {
     # Not Get-FileHash: 5.1 does not find it when it inherits the PSModulePath of PowerShell 7.
@@ -68,11 +76,17 @@ function Stop-Boot([int]$Code, [string]$Text) {
         exit $Code
     }
     if ($Code -eq 1 -or $Code -eq 3) {
-        # The mark keeps the next hour silent and offline; a folder that cannot be written is fine.
+        # The mark keeps the next hour silent and offline.
+        $now = "$(Get-Now) $(Get-Sha $bootSums)"
         try {
             [void][IO.Directory]::CreateDirectory($bin)
-            [IO.File]::WriteAllText($mark, "$(Get-Now) $(Get-Sha $bootSums)`n")
-        } catch { }
+            [IO.File]::WriteAllText($mark, "$now`n")
+        } catch {
+            try {
+                [void][IO.Directory]::CreateDirectory((Split-Path -Parent $userMark))
+                [IO.File]::WriteAllText($userMark, "$now $bin`n")
+            } catch { }
+        }
     }
     try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
     [Console]::Out.WriteLine("[qkit] $Text")
@@ -101,12 +115,65 @@ function Copy-Small([string]$Name) {
     }
 }
 function Test-FailedRecently {
-    # The mark holds "<seconds> <SHA-256 of boot/SHA256SUMS>"; an updated plugin makes it void.
+    # A mark holds "<seconds> <SHA-256 of boot/SHA256SUMS>" and maybe a path; an updated plugin makes it void.
+    foreach ($pair in @(@($mark, ''), @($userMark, $bin))) {
+        try {
+            $part = [IO.File]::ReadAllText($pair[0]).Trim() -split ' ', 3
+            $age = (Get-Now) - [int64]$part[0]
+            if ("$($part[2])" -eq $pair[1] -and $age -ge 0 -and $age -lt 3600 -and $part[1] -eq (Get-Sha $bootSums)) { return $true }
+        } catch { }
+    }
+    return $false
+}
+function Get-Day { return [DateTime]::Now.ToString('yyyyMMdd', [Globalization.CultureInfo]::InvariantCulture) }
+function Set-Checked { try { [IO.File]::WriteAllText($checked, "$(Get-Day)`n") } catch { } }
+function Test-Intact {
+    # Is the program still the published one? A hook looks once a day; QKIT_BOOT=off leaves it alone.
+    if ($env:QKIT_BOOT -eq 'off') { return $true }
+    if ($Hook) {
+        try { if ([IO.File]::ReadAllText($checked).Trim() -eq (Get-Day)) { return $true } } catch { }
+    }
+    $expected = Get-Sum $file
+    $found = Get-Sha $out
+    # No line in the list or a file that cannot be read: nothing to say about it.
+    if ($expected -and $found -and $found -ne $expected) {
+        # It must not run again. Windows refuses to remove one that runs but does rename it; a later run removes it.
+        Remove-Quiet (Join-Path $bin 'SHA256SUMS')
+        Remove-Quiet $out
+        if (Test-Path -LiteralPath $out) {
+            try { [IO.File]::Move($out, (Join-Path $bin ('.q-old.' + [Guid]::NewGuid().ToString('N') + '.exe'))) } catch { $script:damaged = $true }
+        }
+        return $false
+    }
+    Set-Checked
+    return $true
+}
+function Save-Url([string]$Url, [string]$To, [int]$Seconds) {
+    # Not Invoke-WebRequest: its time limit ends with the first byte of the answer. Here a stalled read ends after
+    # 60 seconds, or 10 at a session start ($Seconds > 0), which also has $Seconds in all.
+    $stall = 60000
+    if ($Seconds) { $stall = 10000 }
+    $until = [DateTime]::UtcNow.AddSeconds($Seconds)
+    $request = [Net.WebRequest]::Create($Url)
+    $request.Timeout = $stall
+    $answer = $request.GetResponse()
     try {
-        $part = [IO.File]::ReadAllText($mark).Trim() -split ' ', 2
-        $age = (Get-Now) - [int64]$part[0]
-        return ($age -ge 0 -and $age -lt 3600 -and $part[1] -eq (Get-Sha $bootSums))
-    } catch { return $false }
+        if ($Url -like 'https:*' -and $answer.ResponseUri.Scheme -ne 'https') { throw 'an https address led to a plain http one' }
+        $body = $answer.GetResponseStream()
+        $sink = [IO.File]::Create($To)
+        try {
+            $buffer = New-Object byte[] 65536
+            while ($true) {
+                $wait = $stall
+                if ($Seconds) { $wait = [Math]::Min($stall, [Math]::Max(1, [int]($until - [DateTime]::UtcNow).TotalMilliseconds)) }
+                $read = $body.ReadAsync($buffer, 0, $buffer.Length)
+                if (-not $read.Wait($wait)) { throw 'the download stalled' }
+                if ($read.Result -eq 0) { break }
+                $sink.Write($buffer, 0, $read.Result)
+                if ($sink.Length -gt 100000000) { throw 'the file is too large' }
+            }
+        } finally { $sink.Dispose() }
+    } finally { $request.Abort() }
 }
 function Add-BinToPath {
     # bin/ was not there when this session started, so it is not on its PATH yet. The file is read by a sh.
@@ -135,7 +202,7 @@ function Save-Program {
     $said = $src
     if ($hidden) { $said = 'the source in QKIT_BIN_SOURCE' }
     $state = 'Q Kit is off'
-    if (Test-Path -LiteralPath (Join-Path $bin 'q.exe')) { $state = 'the previous version of Q Kit stays in use' }
+    if (-not $script:damaged -and (Test-Path -LiteralPath (Join-Path $bin 'q.exe'))) { $state = 'the previous version of Q Kit stays in use' }
     $script:tmp = New-Temp (Split-Path -Parent $out)
     if ($src -match '^https?://') {
         $code = 0
@@ -160,14 +227,17 @@ function Save-Program {
         # curl does not know the proxy of the Windows settings, PowerShell does: second try when nothing was reached.
         if (-not $curl -or @(5, 6, 7, 35, 56) -contains $code) {
             $code = 0
-            $tool = 'Invoke-WebRequest'
+            $tool = 'WebRequest'
             try {
                 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
                 try { [Net.WebRequest]::DefaultWebProxy.Credentials = [Net.CredentialCache]::DefaultNetworkCredentials } catch { }
-                Invoke-WebRequest -UseBasicParsing -Uri "$src/$asset" -OutFile $script:tmp -TimeoutSec $seconds
+                Save-Url "$src/$asset" $script:tmp $seconds
             } catch {
                 $code = 1
-                try { $http = "$([int]$_.Exception.Response.StatusCode)" } catch { }
+                # .NET wraps the error of a method call once.
+                $why = $_.Exception
+                if ($why.InnerException) { $why = $why.InnerException }
+                try { $http = "$([int]$why.Response.StatusCode)" } catch { }
             }
         }
         if ($code -ne 0) {
@@ -242,7 +312,7 @@ $out = $bin
 if ($file) { $out = Join-Path $bin $file }
 
 try {
-    if ($file -and -not $Force -and (Test-Path -LiteralPath $out -PathType Leaf) -and (Test-Same 'SHA256SUMS')) {
+    if ($file -and -not $Force -and (Test-Path -LiteralPath $out -PathType Leaf) -and (Test-Same 'SHA256SUMS') -and (Test-Intact)) {
         # Up to date: no network.
         foreach ($o in [IO.Directory]::GetFiles($bin, '.q-old.*.exe')) { Remove-Quiet $o }
         if (-not $Hook) { "[qkit] already installed: $out" }
@@ -280,6 +350,7 @@ try {
     if ($built) {
         Copy-Small 'SHA256SUMS'
         Remove-Quiet $mark
+        Set-Checked
     }
 } catch {
     Stop-Boot 1 "cannot write to $bin; close the sessions that use it, check the permissions and the free space, then run: $again"

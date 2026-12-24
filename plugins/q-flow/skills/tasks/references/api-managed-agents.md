@@ -20,8 +20,8 @@ Command: `q flow ma-run <command> <ID>`. Files go to `<paths.process_log>/agents
    cost table: sessions, session hours, tokens per model, USD. It is an upper bound: every turn counts as reading the
    whole context again, with no cache discount. Writes `<ID>.estimate.json` with the plan's SHA-256.
 3. **Send the cost table to the approver** with a confirm block. Without approval stop here.
-4. **The approver sets the key** as the environment variable named by `api.key_env` (default `ANTHROPIC_API_KEY`) in
-   their own terminal, and sets `api.enabled` to `true` in `.workflow/workflow.config.json`. Never paste a key into
+4. **The approver sets the key** as the environment variable named by `api.key_env` (default `ANTHROPIC_API_KEY`;
+   the name must start with `ANTHROPIC_` or `CLAUDE_`) in their own terminal, and sets `api.enabled` to `true` in `.workflow/workflow.config.json`. Never paste a key into
    the chat, a file or the config.
 5. **Run**: `q flow ma-run run <ID> --approved-usd <approved amount>`.
 
