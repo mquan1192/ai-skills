@@ -73,9 +73,9 @@ Router biết gói nào có mặt nhờ `enabledPlugins` trong settings của ng
 
 **Mặc định bật 10 mục.** `kb-first` và `review` hay nhắc nhầm khi đo nên chờ bạn bật: `q auto on kb-first`, `q auto on review`. Thiếu file, thiếu khóa hoặc file hỏng thì giữ mặc định; doctor (nhóm `auto`) báo file hỏng.
 
-**Mục 12 đưa vào cả skill.** Gặp file đầu tiên của một loại, router đưa cho Claude nguyên nội dung skill (khoảng 1.500 đến 2.000 token). Mỗi sự kiện một skill, file nêu trước vào trước, framework trước ngôn ngữ (Django: `q-stack:backend`, rồi `q-lang:python`), tối đa năm skill mỗi ngữ cảnh, mỗi skill một lần. Slide, trang in của `q-design` không kéo theo `q-lang:html`. `/clear`, compact thì đếm lại; sub-agent đếm riêng. `q-review:challenge` vào theo câu bạn viết: "phản biện giúp", "phản biện kế hoạch". Skill đã tự gõ thì không đưa lại. Tắt: `q auto off skill-hint`.
+**Mục 12 đưa vào cả skill.** Gặp file đầu tiên của một loại, router đưa cho Claude nguyên nội dung skill (khoảng 1.500 đến 2.000 token). Mỗi sự kiện một skill, file nêu trước vào trước, framework trước ngôn ngữ (Django: `q-stack:backend`, rồi `q-lang:python`), tối đa năm skill mỗi ngữ cảnh, mỗi skill một lần. Slide, trang in của `q-design` không kéo theo `q-lang:html`. `/clear`, compact thì đếm lại; sub-agent đếm riêng. `q-review:challenge` vào theo câu bạn viết: "phản biện giúp", "phản biện kế hoạch". Skill đã gõ thì không đưa lại. Tắt: `q auto off skill-hint`.
 
-**Không nhắc lặp.** Mỗi lần ghi hoặc sửa nhắc một lần; lượt sau ghi file khác thì nhắc lại.
+**Không nhắc lặp.** Mỗi lần ghi nhắc một lần; lượt sau ghi file khác thì nhắc lại.
 
 **Mục 10 trong một dự án.** Trong `.qkit.json`, `"plugin_hint": {"enabled": false}` tắt câu gợi ý cho mọi người trong dự án. `"auto_enable": true` trong cùng file thì router tự bật gói đó: lúc mở phiên nó ghi vào `.claude/settings.local.json`, gói có hiệu lực từ phiên sau.
 
