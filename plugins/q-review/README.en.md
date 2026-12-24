@@ -125,7 +125,7 @@ Measured on 22/12/2026 with `qdev budget-check`.
 | Layer | Measure |
 |---|---|
 | Always loaded (skill descriptions) | 773 characters for the 3 automatic skills; the other 4 skills do not count |
-| When called (`SKILL.md` body) | 7,244 to 7,913 bytes for each automatic skill (above the 6,144-byte target: warning only), 5,056 and 6,139 for `independent` and `security`; reference files are read only at the step that needs them |
+| When called (`SKILL.md` body) | 7,971 to 8,327 bytes for each automatic skill (above the 6,144-byte target: warning only), 5,070 and 7,241 for `independent` and `security`; reference files are read only at the step that needs them |
 
 ## 🔒 Safety
 

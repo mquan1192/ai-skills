@@ -81,7 +81,7 @@ Gói dùng công cụ ngoài (`web` cần mạng): nên để tắt sẵn và ch
 | Lớp | Độ lớn | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 0 (cả 4 skill đặt `disable-model-invocation: true`) | `q lab skill-lint plugins/q-research` |
-| Khi gõ lệnh (thân `SKILL.md`) | từ khoảng 3.600 đến 5.200 byte mỗi skill | `wc -c plugins/q-research/skills/*/SKILL.md` |
+| Khi gõ lệnh (thân `SKILL.md`) | từ khoảng 3.700 đến 5.200 byte mỗi skill | `wc -c plugins/q-research/skills/*/SKILL.md` |
 | Hook | Không có hook | |
 
 ## 🔒 An toàn

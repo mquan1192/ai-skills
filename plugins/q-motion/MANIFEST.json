@@ -8,15 +8,15 @@
       "bytes": 667
     },
     "CHANGELOG.md": {
-      "sha256": "1ebae085007fd4fa6ceefbe535f14c4bcc3134118d20bf6f949b96650f01f484",
-      "bytes": 2038
+      "sha256": "b0c3ddcd0a09b355d048b78ae7bb820d86abfe90796998d625201aac2f7702de",
+      "bytes": 2043
     },
     "README.en.md": {
-      "sha256": "5b20862f02e2f54ed2483f2cd24713e62e635f0bb88891f5c512e734091258e2",
+      "sha256": "4229713712172efad2b209c5f366e8ec78e51011df32930ae9cda8c2da9fc1ed",
       "bytes": 7906
     },
     "README.md": {
-      "sha256": "9f9d18a4137056bb42b70a9eb38876c931cac8a0ea6f1dd621bbd85527e0199f",
+      "sha256": "f93a6d4e9bea139d0accdd1e38b4590b518c1f7191e7e9b19018196bf9abf438",
       "bytes": 8615
     },
     "evals/gsap.triggers.json": {

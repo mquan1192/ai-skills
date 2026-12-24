@@ -104,7 +104,7 @@ Measured on 22/12/2026: `qdev budget-check --plugin plugins/q-write` (run in the
 |---|---|---|
 | Skill descriptions | 1,631 characters for 7 skills (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 210, `report` 275, `translate` 229) | 0 |
 | `CLAUDE.md` block (if added) | 284 characters (VI version) | 0 |
-| `SKILL.md` body | 0 | `edit` 14,746 bytes; `translate` 7,007; `report` 6,140; `mail` 5,767; `present` 5,319; `glossary` 4,865; `digest` 3,766 |
+| `SKILL.md` body | 0 | `edit` 15,603 bytes; `translate` 7,032; `report` 6,298; `mail` 5,919; `present` 5,344; `glossary` 4,890; `digest` 3,791 |
 | Reference files | 0 | each ≤ 8 KB, only the files needed (References table of each `SKILL.md`) |
 | Hook | 0 | None; reminder lines ≤ 200 characters come from the router |
 

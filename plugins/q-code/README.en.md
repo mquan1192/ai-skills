@@ -105,7 +105,7 @@ Measured with `qdev budget-check --plugin plugins/q-code` (in the repository, 22
 | Layer | Measure |
 |---|---|
 | Always loaded (skill descriptions) | 707 characters (`rust` 264, `debug` 214, `change` 229); skills called by command are not counted; cap 1,800 per plugin, 5,200 for the set |
-| When used (`SKILL.md`) | 4 to 6 KB per skill (target 6,144 bytes), `rattle` 8,305 bytes; a reference page is at most 8,192 bytes, and only the page that fits is read |
+| When used (`SKILL.md`) | 5 to 7 KB per skill (target 6,144 bytes), `rattle` 8,329 bytes; a reference page is at most 8,192 bytes, and only the page that fits is read |
 | Hook | The plugin starts nothing at session start; reminder lines ≤ 200 characters come from the router |
 
 ## 🔒 Safety

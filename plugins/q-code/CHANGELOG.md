@@ -14,6 +14,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ### Changed
 - **JavaScript is a language of its own.** `lang_rules.languages: ["typescript"]` no longer scans `.js`, `.jsx`, `.mjs` and `.cjs`; add `"javascript"`.
 - Language detection: a `package.json` without TypeScript means JavaScript.
+- `port` and `rust`: one table says when to open each reference file.
 - Bundle version 4.1.0.
 
 ### Not checked

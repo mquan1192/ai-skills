@@ -77,7 +77,7 @@ Technology: the `q lab …` commands of one Rust program; no extra packages, no 
 | Layer | Size | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 0 (all 5 skills set `disable-model-invocation: true`) | `q lab skill-lint plugins/q-lab` prints the characters of the descriptions the model may call |
-| When you type a command (`SKILL.md` body) | about 2,800 to 4,100 bytes per skill | `wc -c plugins/q-lab/skills/*/SKILL.md` |
+| When you type a command (`SKILL.md` body) | about 2,800 to 4,500 bytes per skill | `wc -c plugins/q-lab/skills/*/SKILL.md` |
 | Hook | No hook | |
 
 ## 🔒 Safety

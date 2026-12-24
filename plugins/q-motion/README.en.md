@@ -91,7 +91,7 @@ In `rust/`: `cargo test --locked -p qopt` → 74 tests pass (shared by `q-lab`, 
 | Layer | Size | How to measure again |
 |---|---|---|
 | Always loaded (skill description) | 0 (the skill sets `disable-model-invocation: true`) | `qdev budget-check` |
-| When the skill is called (`SKILL.md`) | about 5,600 bytes | `wc -c plugins/q-motion/skills/gsap/SKILL.md` |
+| When the skill is called (`SKILL.md`) | about 5,700 bytes | `wc -c plugins/q-motion/skills/gsap/SKILL.md` |
 
 `references/` files load only when a mode needs them.
 

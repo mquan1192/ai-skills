@@ -151,7 +151,7 @@ Bảng đầy đủ (`kb_root`, `languages`, `approver`, `codemap`, …): [docs/
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 484 (`q-kb:search` 260, `q-kb:index` 224); `q-kb:update` 365 và `q-kb:request` 287 chỉ gọi tay, không nạp | `qdev budget-check --plugin plugins/q-kb` (trong repo) |
-| Khi gọi (file `SKILL.md`) | `q-kb:search` 7.433 · `q-kb:update` 5.931 · `q-kb:index` 4.504 · `q-kb:request` 2.875 byte | `wc -c skills/*/SKILL.md` |
+| Khi gọi (file `SKILL.md`) | `q-kb:search` 7.458 · `q-kb:update` 6.029 · `q-kb:index` 4.603 · `q-kb:request` 2.899 byte | `wc -c skills/*/SKILL.md` |
 | Hook (mỗi lần in) | ≤ 200; im lặng khi không có gì để báo | `cargo test -p qhook` (trong `rust/`) |
 
 ## 🔒 An toàn

@@ -151,7 +151,7 @@ Full table (`kb_root`, `languages`, `approver`, `codemap`, …): [docs/details.e
 | Layer | Characters | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 484 (`q-kb:search` 260, `q-kb:index` 224); `q-kb:update` 365 and `q-kb:request` 287 are typed only and not loaded | `qdev budget-check --plugin plugins/q-kb` (in the repository) |
-| When used (`SKILL.md` file) | `q-kb:search` 7,433 · `q-kb:update` 5,931 · `q-kb:index` 4,504 · `q-kb:request` 2,875 bytes | `wc -c skills/*/SKILL.md` |
+| When used (`SKILL.md` file) | `q-kb:search` 7,458 · `q-kb:update` 6,029 · `q-kb:index` 4,603 · `q-kb:request` 2,899 bytes | `wc -c skills/*/SKILL.md` |
 | Hook (each print) | ≤ 200; silent when there is nothing to report | `cargo test -p qhook` (in `rust/`) |
 
 ## 🔒 Safety

@@ -6,7 +6,9 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ### Changed
 - Bundle version 4.1.0.
-- No change in what the skills do. Each skill has a new key `metadata.tier`, for maintainers.
+- The reminder to check the wording of a file (router item `writing-file`) no longer comes after an `.html` file.
+- `edit`, `mail` and `report`: one table says when to open each reference file.
+- No other change in what the skills do.
 
 ## [4.0.0] - 2026-12-22
 

@@ -122,7 +122,7 @@ Từ 3.1.0 tên trạng thái là `qkit.auto.json`, `qkit/state/`. Tên cũ (`ai
 | Lớp | Số đo | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 0 ký tự (cả 4 skill chỉ gõ tay) | `q lab skill-lint plugins/q-core` |
-| Khi gõ lệnh (`SKILL.md`) | `help` 1833 · `status` 1945 · `setup` 3476 · `doctor` 3639 byte | `wc -c plugins/q-core/skills/*/SKILL.md` |
+| Khi gõ lệnh (`SKILL.md`) | `help` 1857 · `status` 2014 · `setup` 3500 · `doctor` 3668 byte | `wc -c plugins/q-core/skills/*/SKILL.md` |
 | Hook | tối đa một dòng (≤ 200 ký tự) mỗi lượt; `skill-hint`: tối đa năm skill mỗi ngữ cảnh, mỗi skill 1.500 đến 2.000 token | `q auto status` |
 
 ## 🔒 An toàn

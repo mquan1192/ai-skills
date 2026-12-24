@@ -6,13 +6,16 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ### Added
 - Reminder item 12 (`skill-hint`) puts the whole text of a skill in front of Claude with the first file of its kind, read or edited. Before, it named the skill and you had to type it. It works for the skills of `q-lang` and `q-stack` and for `go` and `cpp` of `q-code`, when their plugin is on. `q-review:challenge` comes by the words of the request.
-- Limits: one skill at each event, three in one context, each once. The count starts again after a clear or a compaction. A sub-agent has its own count. A skill you typed yourself is not brought again.
-- Order when several fit: words of the request, rules of the project, folder, file name, extension. A framework comes before its language.
+- Limits: one skill at each event, five in one context, each once. The count starts again after a clear or a compaction. A sub-agent has its own count. A skill you typed yourself is not brought again.
+- Order when several fit: words of the request, then the files in the order they are named; a framework comes before its language. A Blade page brings the rules for HTML, not those for PHP.
+- After `/q-design:deck` or `/q-design:print`, `q-lang:html` and `q-lang:css` do not come: they are rules for web pages.
 - Turn it off: `q auto off skill-hint`, or `"skill-hint": false` under `items` in `qkit.auto.json`. Details: `docs/guide/auto.en.md` at the repository root.
-
-TODO-R1
+- Measured on 14 coding tasks, one run with it and one without: 58 of 58 criteria met with it, 51 of 58 without. The criteria come from the rules of the same skills. All numbers: `docs/guide/internals.en.md` at the repository root.
 
 ### Changed
+- **`kb-first` (1) and `review` (5) are off by default**: when measured, fewer than 90 % of their lines named the right skill. `q auto on kb-first`, `q auto on review`. A `qkit.auto.json` that already says `true` keeps them on; a missing key or a broken file means the default.
+- The line at session start about switched-off items appears only for items that you turned off.
+- Item 6 (`writing-file`) says nothing after an `.html` file.
 - Item 11 (`lang-rules`) names the rule pack for Rust only; Go, C++ and the other languages come with item 12.
 - Items 3 to 5 (writing, translation, design) stay silent on requests about code unless you ask for the text or the screen outright. The chain for design documents opens only when you ask to write one.
 - Item 7 (`code-check`) also counts `.mjs`, `.cjs`, `.mts`, `.cts` and `.vue` files.
@@ -26,9 +29,11 @@ TODO-R1
 - Windows without `curl.exe`: a stalled download ends after 10 seconds without data at session start, after 60 seconds by hand.
 - `q setup`: `.claude/qkit/` goes into `.gitignore` for an install on your own machine; the plan says when `settings.json` holds a path of this machine; logs and backups can be read by you only (Linux); `q setup all` refuses a zip that unpacks to more than 200 MB.
 - A React Native or Expo project no longer counts as a web interface.
+- Requests for "e-mails" or a "Slack message", and requests that go on with "regarding", "reminding" or "letting", are recognised.
 
 ### Not checked
 - A user's Windows machine, a company proxy, a virus scanner; hook time on Windows.
+- Whether five skills in one context give better code than three: no gain was measured.
 
 ## [4.0.0] - 2026-12-22
 

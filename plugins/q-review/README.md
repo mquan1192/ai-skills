@@ -125,7 +125,7 @@ Tất cả tùy chọn: sao `config/review.config.example.json` thành `<dự á
 | Lớp | Số đo |
 |---|---|
 | Luôn nạp (mô tả skill) | 773 ký tự cho 3 skill tự chạy; 4 skill còn lại không tính |
-| Khi gọi (thân `SKILL.md`) | 7.244 đến 7.913 byte mỗi skill tự chạy (vượt mục tiêu 6.144: chỉ cảnh báo); `independent` 5.056, `security` 6.139; file tham chiếu chỉ đọc khi tới bước cần |
+| Khi gọi (thân `SKILL.md`) | 7.971 đến 8.327 byte mỗi skill tự chạy (vượt mục tiêu 6.144: chỉ cảnh báo); `independent` 5.070, `security` 7.241; file tham chiếu chỉ đọc khi tới bước cần |
 
 ## 🔒 An toàn
 

@@ -4,14 +4,14 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 
 ## [4.1.0] - 2026-12-24
 
-Skills for a language, a framework or a kind of file now come in by themselves: with the first file of that kind, `q-core` puts the text of the skill in front of Claude, in sub-agents too. Six skills are new. Web pages made with `q-design:web` get a light and a dark theme with a switch. Several faults of the installer and of the start program are fixed. Four changes may need a step from you; they stand first under "Changed", and [UPGRADING.en.md](UPGRADING.en.md), section "From 4.0.0 to 4.1.0", says what to do.
+Skills for a language, a framework or a kind of file now come in by themselves: with the first file of that kind, `q-core` puts the text of the skill in front of Claude, in sub-agents too. Six skills are new. Web pages made with `q-design:web` get a light and a dark theme with a switch. Several faults of the installer and of the start program are fixed. Five changes may need a step from you; they stand first under "Changed", and [UPGRADING.en.md](UPGRADING.en.md), section "From 4.0.0 to 4.1.0", says what to do.
 
 ### Added
 
 | Where | Main points |
 |---|---|
-| Reminders | Item 12 (`skill-hint`) puts the whole text of a skill in front of Claude with the first file of its kind, read or edited, instead of naming the skill. This holds for the 12 skills of `q-lang`, the 5 of `q-stack`, and `go` and `cpp` of `q-code`. The plugin must be on. At most three skills in one context, each once; every sub-agent counts for itself. Turn it off with `q auto off skill-hint` |
-| Reminders | `q-review:challenge` comes in the same way, by the words of your request ("find the holes in this plan") |
+| Reminders | Item 12 (`skill-hint`) puts the whole text of a skill in front of Claude with the first file of its kind, read or edited, instead of naming the skill. This holds for the 12 skills of `q-lang`, the 5 of `q-stack`, and `go` and `cpp` of `q-code`. The plugin must be on. At most five skills in one context, each once; every sub-agent counts for itself. Turn it off with `q auto off skill-hint`. On 14 coding tasks, one run with it and one without, 58 of 58 criteria were met with it and 51 of 58 without; the criteria come from the rules of the same skills ([measurements](docs/guide/internals.en.md#measurements-of-the-router)) |
+| Reminders | `q-review:challenge` comes in the same way, by the words of your request ("play devil's advocate"). It recognises few ways of asking (5 of 60 when measured); otherwise type the command |
 | [`q-lang`](plugins/q-lang/README.en.md) | New skills `html`, `css` and `javascript`, each with a rule pack: 86 rules, 21 scan patterns. The rule packs now cover 15 languages with 458 rules |
 | [`q-review`](plugins/q-review/README.en.md) | New skill `challenge` (beta): objections to a plan, a proposal or a conclusion, before you decide. New typed skill `spec-mine` (beta): a specification from existing code, with what was observed kept apart from what was inferred |
 | `q-review` | `/q-review:security findings <files>` records security faults in the files you name |
@@ -30,12 +30,13 @@ Skills for a language, a framework or a kind of file now come in by themselves: 
 
 | Where | Main points |
 |---|---|
+| Reminders | **`kb-first` (look in the KB) and `review` (before you send something) are off by default.** When measured, fewer than 90 % of their lines named the right skill. `q auto on kb-first` and `q auto on review` switch them on; a `qkit.auto.json` that already says `true` keeps them on |
 | `q-code`, `q-lang` | **`lang_rules.languages: ["typescript"]` no longer covers `.js`, `.jsx`, `.mjs` and `.cjs`.** JavaScript is a language of its own: add `"javascript"` to the list. Without this key nothing changes for you |
 | `q-flow` | **`q flow ma-run` accepts in `api.key_env` only a name that starts with `ANTHROPIC_` or `CLAUDE_`.** Rename your variable if it has another name |
 | `q-design` | **The theme switch has new markup, and `theme.js` stores only `light` or `dark`** (auto stores nothing; an old value `system` counts as auto). Projects that copied `theme.js` keep their copy; take the script and the switch together when you update it |
 | `q-design` | **The light that followed the mouse is gone** from cards, with the token `--q-spotlight`; `cursorLight` of the liquid glass component is off by default |
 | Whole set | 13 plugins, 72 skills (4.0.0: 66): 22 that Claude may open by itself, 20 that come with a file or a word, 30 that only you can start. The always-loaded descriptions stay at 5,175 characters. Bundle version 4.1.0 |
-| Reminders | Item 11 names the rule pack for Rust only; the other languages come with item 12. Items 3 to 5 (requests to write, translate or design) stay silent on requests about code unless you ask for the text or the screen outright |
+| Reminders | Item 11 names the rule pack for Rust only; the other languages come with item 12. `writing-file` says nothing after an `.html` file any more. Items 3 to 5 (requests to write, translate or design) stay silent on requests about code unless you ask for the text or the screen outright |
 | Reminders | The line "code was edited, no test ran" also counts `.mjs`, `.cjs`, `.mts`, `.cts` and `.vue` files |
 | `q-lang`, `q-stack`, `q-code` | The rules for daily work now stand in the skill itself; the reference files are for looking things up |
 | `q-design` | `web`: running text has its own line height, 1.65 and 1.7 for Vietnamese and Japanese; interface text stays at 1.5. Wide screens get a wider frame (1,760 px, 2,360 px from 2,200 px; before 1,440 px) and more regions; phones get a shorter header and two short KPI cards in a row |
@@ -53,7 +54,7 @@ Skills for a language, a framework or a kind of file now come in by themselves: 
 | Install | Windows without `curl.exe`: a stalled download ends after 10 seconds without data at session start, after 60 seconds by hand |
 | Install | `q setup all` refuses a plugin zip that unpacks to more than 200 MB |
 | Install | `install-cli.ps1` accepts 4.0.0 as the installed version |
-| Reminders | A React Native or Expo project no longer counts as a web interface |
+| Reminders | A React Native or Expo project no longer counts as a web interface. Requests for "e-mails" or a "Slack message", and requests that go on with "regarding", "reminding" or "letting", are recognised |
 | `q-lang` | `sql`: the rules on `ALTER TABLE` in MySQL and on the plan command of each engine |
 
 ### Removed
@@ -64,8 +65,8 @@ Skills for a language, a framework or a kind of file now come in by themselves: 
 
 ### Not checked
 
-TODO-R1
-
+- The router on requests of real users: the measurements used requests and tasks written for this purpose, one model, and one run on each side.
+- Five skills in one context instead of three (the number while 4.1.0 was being made): more kinds of files get their skill, but no better code was measured.
 - The new skills on a real project. Their trigger cases (24 for each) were not scored with a model.
 - Windows: the new parts ran on GitHub's Windows machines only, not on a user's machine, and not behind a company proxy or with a virus scanner. Hook time on Windows is not measured. macOS: nothing.
 - `install-cli.ps1` from 4.0.0.

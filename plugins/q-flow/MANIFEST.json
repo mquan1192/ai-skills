@@ -12,12 +12,12 @@
       "bytes": 25716
     },
     "README.en.md": {
-      "sha256": "3663623b3934433d573686fa0746ddc74547b7387a7a6770d4412f6de14d15f2",
-      "bytes": 11764
+      "sha256": "be4577894d1f9636b4eb6ff858e2cd1736568bb74e5021d542f6b1dc5848f9ef",
+      "bytes": 11790
     },
     "README.md": {
-      "sha256": "d28691bb132b50c1201c4faaf199e744b75b013b5002a2b404734052c595b5f7",
-      "bytes": 12278
+      "sha256": "1c9baf233f3a1c45e460b2392dea7fde7b1aedc978f5973e9558062333c85f40",
+      "bytes": 12285
     },
     "config/models.json": {
       "sha256": "5473598189e4af13659bb26e32ea87cbe2451c7f40ab6e4485f2b35bf37619d0",
@@ -40,12 +40,12 @@
       "bytes": 3305
     },
     "docs/details.en.md": {
-      "sha256": "39e58de40619b67b568a10847c3ca0b6ac95d30916d1ddc6f10b2da0edce140c",
-      "bytes": 25842
+      "sha256": "5e0568606e2c943494329a0c30939ecf3c72630019fbaa08cda7b632de93e848",
+      "bytes": 25884
     },
     "docs/details.md": {
-      "sha256": "3a0900690f82bb1eb80848998ae60c35b92d7884b805e151b2653399eda546c7",
-      "bytes": 28259
+      "sha256": "eb4f1b951dd2d2eb9f23a729e9c94f278b795226bd2436b9a809aa908616fcf1",
+      "bytes": 28300
     },
     "docs/img/f1-card.en.json": {
       "sha256": "67304d794aa5cbf74310d5993bac2951c4272275877c7bd426eabf8c17b76a76",

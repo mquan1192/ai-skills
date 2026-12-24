@@ -122,7 +122,7 @@ From 3.1.0 the state names are `qkit.auto.json` and `qkit/state/`. The old names
 | Layer | Measure | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 0 characters (all 4 skills are typed only) | `q lab skill-lint plugins/q-core` |
-| When typed (`SKILL.md`) | `help` 1833 · `status` 1945 · `setup` 3476 · `doctor` 3639 bytes | `wc -c plugins/q-core/skills/*/SKILL.md` |
+| When typed (`SKILL.md`) | `help` 1857 · `status` 2014 · `setup` 3500 · `doctor` 3668 bytes | `wc -c plugins/q-core/skills/*/SKILL.md` |
 | Hook | at most one line (≤ 200 characters) per turn; `skill-hint` at most five skill texts per context (the session, each sub-agent), about 1,500 to 2,000 tokens each | `q auto status` |
 
 ## 🔒 Safety

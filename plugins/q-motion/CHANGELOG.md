@@ -6,7 +6,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ### Changed
 - Bundle version 4.1.0.
-- No change in what the skills do. Each skill has a new key `metadata.tier`, for maintainers.
+- `gsap`: one table says when to open each reference file. No other change in what the skill does.
 
 ## [4.0.0] - 2026-12-22
 

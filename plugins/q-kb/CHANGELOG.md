@@ -6,7 +6,9 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ### Changed
 - Bundle version 4.1.0.
-- No change in what the skills do. Each skill has a new key `metadata.tier`, for maintainers.
+- **The reminder to look in the KB (router item `kb-first`) is off by default.** When measured, it named the skill for too many requests that were not about the KB. `q auto on kb-first` switches it on. Claude still opens `search` by its description.
+- `index` and `update`: one table says when to open each reference file.
+- No other change in what the skills do.
 
 ## [4.0.0] - 2026-12-22
 

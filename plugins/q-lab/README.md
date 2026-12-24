@@ -77,7 +77,7 @@ Công nghệ: các lệnh `q lab …` trong một chương trình Rust duy nhấ
 | Lớp | Độ lớn | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 0 (cả 5 skill đặt `disable-model-invocation: true`) | `q lab skill-lint plugins/q-lab` in số ký tự mô tả mà model được gọi |
-| Khi gõ lệnh (thân `SKILL.md`) | từ khoảng 2.800 đến 4.100 byte mỗi skill | `wc -c plugins/q-lab/skills/*/SKILL.md` |
+| Khi gõ lệnh (thân `SKILL.md`) | từ khoảng 2.800 đến 4.500 byte mỗi skill | `wc -c plugins/q-lab/skills/*/SKILL.md` |
 | Hook | Không có hook | |
 
 ## 🔒 An toàn

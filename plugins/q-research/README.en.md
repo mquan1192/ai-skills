@@ -81,7 +81,7 @@ The plugin uses outside tools (`web` needs the network): keep it disabled and en
 | Layer | Size | How to measure again |
 |---|---|---|
 | Always loaded (skill description) | 0 (all 4 skills set `disable-model-invocation: true`) | `q lab skill-lint plugins/q-research` |
-| When the command is typed (`SKILL.md` body) | about 3,600 to 5,200 bytes per skill | `wc -c plugins/q-research/skills/*/SKILL.md` |
+| When the command is typed (`SKILL.md` body) | about 3,700 to 5,200 bytes per skill | `wc -c plugins/q-research/skills/*/SKILL.md` |
 | Hook | No hook | |
 
 ## 🔒 Safety
