@@ -33,7 +33,7 @@
   "24": "96px"
  },
  "layout": {
-  "max-fluid": "min(100% - 48px, 1600px)",
+  "max-fluid": "min(100% - 48px, 1760px); 2360px from 2200px",
   "bp-wide2": "1600px",
   "bp-ultra": "2200px",
   "root-2k": {
@@ -109,9 +109,13 @@
    "measure-body": "65ch"
   },
   "layout": {
-   "section-pad": "clamp(4rem, 2rem + 6vw, 8rem)",
+   "section-pad": "clamp(3rem, 2rem + 4vw, 6.5rem)",
    "gutter": "clamp(1rem, 4vw, 3rem)",
-   "max-landing": "1280px",
+   "max-landing": {
+    "default": "1280px",
+    "min-width-1600": "1440px",
+    "min-width-2200": "1680px"
+   },
    "hero-max-h": "min(90svh, 56rem)",
    "nav-height": {
     "desktop": "68px",
@@ -130,7 +134,6 @@
   },
   "hero-ultra": {
    "value": "clamp(2.25rem, 1.35rem + 4vw, 6rem)",
-   "max-landing": "1440px",
    "default": "off",
    "enable": "html[data-q-hero-ultra] at >= 2200px"
   },

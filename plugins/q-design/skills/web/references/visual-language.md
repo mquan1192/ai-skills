@@ -23,4 +23,6 @@ Default, hover, focus-visible, pressed, selected, disabled and pending need sepa
 
 Layer scale: base 0, sticky 10, navigation 20, dropdown 30, overlay 40, toast 50. Native dialog uses the top layer; do not attempt to out-z-index it. A tooltip in a clipped table may need a portal, but its ownership/description must remain associated with the trigger.
 
-Optional effects (sheen, spotlight, glass edge, live ping …): [effects catalog](effects-catalog.md).
+Light stays where it is: no glow, spot or rim highlight follows the pointer. Movement of a control (magnetic button) and light at the point of a press are separate and allowed.
+
+Optional effects (sheen, glass edge, live ping …): [effects catalog](effects-catalog.md).

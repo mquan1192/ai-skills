@@ -12,7 +12,7 @@ Patterns: [hero](../patterns/hero.md), [marketing sections](../patterns/marketin
 |---|---|---|
 | Goal | scan, compare, act on records | one conversion action for the whole page |
 | Density | high; controls 32–44 px | low; one idea per section; CTA 48–56 px |
-| Width | content up to 1440–1920 | text 640–720; content 1120–1280; only backgrounds run full width |
+| Width | content up to 1760–2360 | text 640–720; content 1280, 1440 at 1920, 1680 at 2560; only backgrounds run full width |
 | Type | 12–36 px | hero heading 36–80 px (optional 96 px on 2K) |
 | Motion | feedback on actions; no mass entrances | plus scroll reveal, once per element |
 | Performance focus | INP | LCP and CLS first; INP keeps its threshold |
@@ -30,7 +30,7 @@ Section rules for every section:
 | ID | Rule | Source |
 |---|---|---|
 | L-SEC-1 | Section head follows one shape: h2 + lead ≤ 60ch; no label above the heading (AP-28). One idea per section | Refactoring UI [K] |
-| L-SEC-2 | Vertical padding `--q-section-pad` = `clamp(4rem, 2rem + 6vw, 8rem)` (64 px on phones, 128 px from about 1600) | PROPOSED; R-SP1 |
+| L-SEC-2 | Vertical padding `--q-section-pad` = `clamp(3rem, 2rem + 4vw, 6.5rem)` (48 px on phones, 104 px from 1800) | PROPOSED; R-SP1 |
 | L-SEC-3 | Alternate "heavy" sections (grids, pricing) with "light" ones (one quote, one figure). Change background to separate groups; at most 2–3 background tones on the page | Refactoring UI [K] |
 
 Section-specific rules (L-NAV, L-HERO, L-FEAT, L-CTA, L-PROOF, L-PRICE, L-FAQ, L-FOOT) live in the pattern files.
@@ -45,13 +45,13 @@ Landing-only tokens, separate from the app scale 12–36 px. Bounds in `rem` (R-
 | `--q-size-hero-ultra` | cap 6rem instead of 5rem | — | — | off by default; enable with `html[data-q-hero-ultra]`, only for ≥ 2200 |
 | `--q-size-section` | `clamp(1.75rem, 1.25rem + 2vw, 3rem)` | 28 px | 48 px | h2; line-height 1.15 |
 | `--q-size-lead` | `clamp(1.125rem, 1.02rem + 0.35vw, 1.375rem)` | 18 px | 21 px | lead text, max 60ch |
-| body | 1rem–1.125rem | 16 px | 18 px | max 65ch (R-SP3) |
-| `--q-section-pad` | `clamp(4rem, 2rem + 6vw, 8rem)` | 64 px | 118 px | L-SEC-2 |
+| body | 1rem–1.125rem | 16 px | 18 px | max 65ch (R-SP3); paragraphs `--q-leading-prose` |
+| `--q-section-pad` | `clamp(3rem, 2rem + 4vw, 6.5rem)` | 48 px | 90 px | L-SEC-2 |
 | `--q-gutter` | `clamp(1rem, 4vw, 3rem)` | 16 px | 48 px | side margins |
-| `--q-max-landing` | 1280px (optional 1440px at ≥ 2200) | — | — | only backgrounds, full-bleed images and the hero visual go beyond |
+| `--q-max-landing` | 1280px; 1440px from 1600; 1680px from 2200 | — | — | only backgrounds, full-bleed images and the hero visual go beyond |
 | `--q-cta-height` | 48–56 px | — | — | primary CTA (LC6) |
 
-On 2K do not scale everything with `vw`: keep content at 1280–1440 and let backgrounds and decoration run full width (INFERRED: scaling the whole page makes headings oversized for normal viewing distance). Hero heading at most 3 lines on desktop and 4 at 360; long words use `overflow-wrap: anywhere`. Fonts: at most 2 families and 4 `woff2` files; preload exactly the heading font file; `font-display: swap` with a `size-adjust`-tuned fallback ([style directions](style-directions.md)).
+On 2K do not scale everything with `vw`: widen the frame to 1680 and use it for more columns (R-SP7), and let backgrounds and decoration run full width (INFERRED: scaling the whole page makes headings oversized for normal viewing distance). Hero heading at most 3 lines on desktop and 4 at 360; long words use `overflow-wrap: anywhere`. Fonts: at most 2 families and 4 `woff2` files; preload exactly the heading font file; `font-display: swap` with a `size-adjust`-tuned fallback ([style directions](style-directions.md)).
 
 ## 4. LCP-safe hero
 
@@ -79,7 +79,7 @@ Existing rules stay the default. Apply the right-hand column only when the contr
 | # | Rule kept for `app` | For `landing` |
 |---|---|---|
 | LC1 | Do not animate every card; charts reveal once; no entrance on each update | Scroll reveal allowed: once per element, within the landing budget. Still no staggered table rows |
-| LC2 | Max width 1440 (1920 in ultra); largest heading 36 px | Own tokens: `--q-max-landing` 1280, `--q-size-hero` up to 80 px |
+| LC2 | Max width 1760 (2360 in ultra); largest heading 36 px | Own tokens: `--q-max-landing` 1280–1680, `--q-size-hero` up to 80 px |
 | LC3 | No glass behind text; at most one decorative region per view | Unchanged. Hero glass = navigation + one panel; the heading sits on the backdrop, not on glass |
 | LC4 | Number count-up off by default | Still off by default; L-FX-10 optional for marketing figures |
 | LC5 | Card hover lift ≤ 2 px | Unchanged |

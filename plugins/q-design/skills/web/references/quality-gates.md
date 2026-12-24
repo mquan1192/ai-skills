@@ -5,10 +5,10 @@ Each gate carries an ID and a tier: **T1 must** (blocks hand-over, never waived)
 
 ## Required for the affected scope
 - W1 Functional (T1): existing action, validation, sort/filter and navigation contracts remain correct. Do not simulate passing tests by deleting handlers.
-- W2 Visual (T2): before/after same viewport/content; consistent spacing/radius/type and clear hierarchy; both themes where supported; no clipped controls or unreadable layers; no item of [anti-patterns](anti-patterns.md) unless the target design chose it.
+- W2 Visual (T2): before/after same viewport/content; consistent spacing/radius/type and clear hierarchy; both themes (R-CO5); no clipped controls or unreadable layers; no item of [anti-patterns](anti-patterns.md) unless the target design chose it.
 - W3 Interaction (T1): hover, focus-visible, pressed, disabled, selected, expanded, pending, error/empty as applicable. Escape and focus return for overlays; rapid motion reversal without stale state. Hover effects only inside `@media (hover: hover)`. ja / vi UI: `lang` set; Enter never submits during IME composition ([typography](typography.md)).
-- W4 Responsive (T2): core matrix 2560×1440, 1920×1080, 1440×900, 1280×800, 768×1024, 390×844, 360×780 as relevant; extended set before release ([screens and devices](screens-devices.md) § 7). Record actual coverage. `q design render-check PAGE.html` renders 375 / 768 / 1280 px (FAIL R01 overflow, R02 script or resource error, R03 render not finished; a `CHECK R01` line = the browser window stayed wider than asked, so report that width as not checked; exit 3 = no browser: say "layout not rendered"). No whole-page horizontal overflow; table overflow intentional and reachable.
-- W5 Theme (T2): explicit choice survives reload; system follows OS; invalid/blocked storage recovers; theme changes preserve user work.
+- W4 Responsive (T2): core matrix 2560×1440, 1920×1080, 1440×900, 1280×800, 768×1024, 390×844, 360×780 as relevant; extended set before release ([screens and devices](screens-devices.md) § 7). Record coverage. `q design render-check PAGE.html` renders 375 / 768 / 1280 px (FAIL R01 overflow, R02 script or resource error, R03 render not finished; a `CHECK R01` line = the browser window stayed wider than asked, so report that width as not checked; exit 3 = no browser: say "layout not rendered"). No whole-page horizontal overflow; table overflow intentional and reachable.
+- W5 Theme (T2, waived only by the owner): light and dark, three-position switch, colour lock ([themes](light-dark-themes.md)); choice survives reload; auto works; blocked storage recovers; user work kept.
 - W6 Motion (T1): durations within the [limits by element type](motion-system.md), exit shorter than entrance, stagger < 500 ms, ≤ 1/3 of elements moving; no functional dependency on transitionend; reduced motion removes movement and reveals final content; no persistent resource/listener leak.
 - W7 Accessibility (T1): semantic labels, focus, contrast (each text colour measured as a pair with its background), target sizes, table/chart alternatives. Use the [test table](accessibility.md). Automated axe is useful if available; record tool/version/scope. Manual keyboard and screen-reader checks are distinct.
 - W8 Engineering (T1; ui-lint findings keep their own level): appropriate build/lint/typecheck/tests; no new runtime console errors or broken local resources. Respect existing repository checks. Run `q design ui-lint` on the changed CSS and HTML / JSX in one call and report its findings (QL01–QL28); QL22 (R-TY3) needs both to see input sizes inherited from a parent class.
@@ -31,7 +31,7 @@ Each gate carries an ID and a tier: **T1 must** (blocks hand-over, never waived)
 
 ## Polish checklist (mode `polish`, last pass before hand-over; T3)
 - Alignment and spacing follow the scale; groups visible (R-SP2); concentric corners.
-- Type: one scale, line lengths ≤ 75ch, no text < 12px, headings balanced.
+- Type: one scale, lines ≤ 75ch, no text < 12px, prose leading and paragraph gap (R-TY5, R-TY6).
 - Colour: one accent emphasis per region; hover/pressed derived from the base; no grey on colour.
 - States complete for every interactive element in both themes; focus ring never hidden by hover or sticky bars.
 - Icons consistent (SVG, one stroke weight, named); no emoji icons.

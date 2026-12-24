@@ -7,9 +7,9 @@
   --q-size-body-landing: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
   --q-leading-hero: 1.05;
   --q-tracking-hero: -0.03em;
-  --q-section-pad: clamp(4rem, 2rem + 6vw, 8rem);           /* L-SEC-2: 64 px phone, 128 px from 1600 */
+  --q-section-pad: clamp(3rem, 2rem + 4vw, 6.5rem);         /* L-SEC-2: 48 px phone, 104 px from 1800 */
   --q-gutter: clamp(1rem, 4vw, 3rem);
-  --q-max-landing: 1280px;                                  /* text 640-720, content 1120-1280; only backgrounds go full width */
+  --q-max-landing: 1280px;                                  /* 1440 from 1600 px, 1680 from 2200 px (below); text stays at 60-65ch */
   --q-measure-lead: 60ch;
   --q-measure-body: 65ch;
   --q-cta-height: 52px;                                     /* LC6: landing CTA 48-56 px */
@@ -35,7 +35,10 @@
 @media (min-width: 768px) and (max-height: 800px) {
   :root { --q-size-hero: clamp(2.25rem, 1.2rem + 3.2vw, 4rem); --q-section-pad: clamp(3rem, 1.5rem + 4vw, 6rem); }
 }
+/* wide screens: more columns inside a wider frame, never longer lines (screens-landing.md) */
+@media (min-width: 1600px) { :root { --q-max-landing: 1440px; } }
+@media (min-width: 2200px) { :root { --q-max-landing: 1680px; } }
 /* optional 96 px hero cap on >= 2200 px, off by default (same spirit as Q6) */
 @media (min-width: 2200px) {
-  :root[data-q-hero-ultra] { --q-size-hero: clamp(2.25rem, 1.35rem + 4vw, 6rem); --q-max-landing: 1440px; }
+  :root[data-q-hero-ultra] { --q-size-hero: clamp(2.25rem, 1.35rem + 4vw, 6rem); }
 }

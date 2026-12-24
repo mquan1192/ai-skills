@@ -15,7 +15,9 @@ Table of contents: 1. What the values are · 2. What was and was not run · 3. T
 - OS settings (reduced motion, reduced transparency, more contrast) were simulated by copying their media-query rules into the page, not switched in the OS.
 - The skill was not run through a real Claude Code session in this version (`/q-design:web`), and the plugin was not installed through the marketplace on a clean machine.
 - The folder installer (`q setup plugin design`) was not run on macOS.
-- Reload persistence, cross-tab sync and invalid stored preference of the theme controller were checked against a stub storage, not real browser storage.
+- Theme switch and theme controller (4.1.0): run in headless Chromium on Linux with real browser storage on the four sample pages: mouse, touch, arrow keys, reload, second tab, blocked storage, an old stored value, sunrise and sunset with and without coordinates. The sun times were compared with a second implementation for one city on four dates (difference up to 4 seconds). Not run: Firefox, Safari, a real screen reader.
+- Colour lock (4.1.0): Dark Reader 4.9.138 in its default mode and the forced automatic dark mode of Chromium changed no colour in either theme on the four sample pages (screenshots compared: differences of at most 3 of 255 per channel, on blurred and antialiased pixels). Not run: the filter and static modes of Dark Reader, other dark-mode extensions, Samsung Internet.
+- Layout (4.1.0): the four sample pages were checked for overflow in both themes at 16 window sizes from 320 to 2560 px wide, in headless Chromium. Line height 1.65 / 1.7 and paragraph gaps are PROPOSED: chosen by eye, no reading test. The Japanese sample was viewed with a Linux fallback font, not with the fonts of Windows or macOS.
 
 ## 3. The check commands
 
@@ -55,7 +57,7 @@ Table of contents: 1. What the values are · 2. What was and was not run · 3. T
 ## 7. The liquid-glass skill
 
 - **Path A** (CSS / SVG) was viewed in headless Microsoft Edge 155 on Windows 10: light, dark, the solid look through `data-lg-solid`, and the bend at the edge. Not run: Safari, Firefox, phones, the operating-system settings for transparency, contrast and forced colours (their rules are checked as text), performance on weak devices. That other engines show the frosted look is from general knowledge.
-- **Path B** (React) was type-checked, built and run once in headless Chromium (versions: `react.md` section 6); Safari, Firefox, real devices and performance were not tried. Path A is the default. The bundled files are byte-identical to the archive received on 2026-12-16 (hash test). The archive names no commit.
+- **Path B** (React) was type-checked, built and run once in headless Chromium (versions: `react.md` section 6); Safari, Firefox, real devices and performance were not tried. Path A is the default. The bundled files are those of the archive received on 2026-12-16, with one change made on 2026-12-24: the rim light no longer follows the pointer (`cursorLight` off in three files). The archive names no commit.
 - **Contrast** is calculated from the tint over black and white. Blur, saturation, bend and the picture behind the glass are not modelled; look at the real page.
 - **Licences inside the bundled files**: the MIT texts of Glisse, Glass HQ, Liquid Glass Studio and glimm were read from the archives received on 2026-12-16 (glimm: from the `glimm-skill` archive of the same author). Which lines come from which work is known only from the comments of the files.
 - **Triggering** was not measured with a live model: the cases in `evals/` are valid but were not run.
