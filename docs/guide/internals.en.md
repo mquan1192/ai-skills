@@ -41,7 +41,7 @@ Source files in brackets.
 
 ## Context cost
 
-The descriptions of automatic skills and the rules in `CLAUDE.md` are loaded into every session, even when unused. With all plugins on this is 5,175 description characters (cap 5,200) and 561 rule characters (cap 1,600). The rules are written only by the folder install and by the installers that you run. A plugin that is off costs nothing. Typed-only skills and skills that the router brings do not count here; one that the router brings costs about 1,500 to 2,000 tokens when it arrives, at most three per context.
+The descriptions of automatic skills and the rules in `CLAUDE.md` are loaded into every session, even when unused. With all plugins on this is 5,175 description characters (cap 5,200) and 561 rule characters (cap 1,600). The rules are written only by the folder install and by the installers that you run. A plugin that is off costs nothing. Typed-only skills and skills that the router brings do not count here; one that the router brings costs about 1,500 to 2,000 tokens when it arrives, at most five per context.
 
 | Plugin | Skill descriptions | `CLAUDE.md` rules | Total |
 |---|---:|---:|---:|
@@ -57,7 +57,26 @@ Measured with `qdev budget-check` on 2026-12-24.
 
 ## Hook time
 
-One reminder takes about 14 ms on a Linux machine, from the start of the shell to the end of the program: `UserPromptSubmit` with a match, 20 runs, median 13.5 ms, 2026-12-22. The program alone takes 11.5 ms. Windows has not been measured with 4.0.
+One reminder takes about 14 ms on a Linux machine, from the start of the shell to the end of the program: `UserPromptSubmit` with a match, 20 runs, median 13.5 ms, 2026-12-22. The program alone takes 11.5 ms. Not measured on Windows.
+
+## Measurements of the router
+
+Measured on 2026-12-24 on requests and tasks written for this purpose. "Everyday requests" are close to real ones; in the "hard set" half of the requests mislead on purpose. An item with fewer than 90 % right lines on everyday requests is off by default; `review` is judged on both sets because it gave few lines.
+
+| Item | Lines that named the right skill, everyday requests | Hard set | Default |
+|---|---|---|---|
+| `writing-prompt` | 26 of 27 | 27 of 36 | on |
+| `figure` | 6 of 6 | 20 of 22 | on |
+| `debug` | 16 of 16; 14 of 30 failed test or build commands got no line | | on |
+| `code-check` | two sets: 45 of 45 and 11 of 12 | | on |
+| `writing-file` | two sets: 20 of 22 and 11 of 17; without `.html` files, counted again on the same sets: 20 of 20 and 11 of 13 | | on |
+| `review` | 2 of 2 | 4 of 7 | off |
+| `kb-first` | 6 of 17 | project with a KB: about 10 to 13 of 45 | off |
+
+- About 64 of 220 everyday requests fit a skill and got no line.
+- **Item 12 on coding tasks**: 14 tasks, one run with it and one without, Claude Sonnet, Linux, judged by another model that did not know which run was which. 58 of 58 criteria met with the item on, 51 of 58 with it off; the runs with it used about 14 % more tokens. The criteria come from the rules of the same skills, which favours the runs with it on, and there is one run on each side.
+- **Five skills instead of three**: replayed on 12 typical projects, the limit of three left 9 tasks without the skill for at least one kind of file, the limit of five left none. No better code was measured: two tasks with many kinds of files, two runs each, met 36 of 36 criteria with the limit of three and 35 of 36 with five.
+- **`challenge`**: of 120 requests, 60 really asked for objections; the router saw 5 of them and took none by mistake. For the others type the command.
 
 ## Shared configuration
 

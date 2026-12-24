@@ -11,7 +11,7 @@ Phiên bản 4.1.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 | Làm gì | Đọc thứ bạn đưa (tài liệu thiết kế, một thay đổi code, báo cáo / biên bản / slide) và ghi **một báo cáo**: mỗi lỗi có mức độ, vị trí, trích nguyên văn, đề xuất sửa |
 | Hợp khi | Sắp gửi tài liệu đi; một thay đổi code đã xong cần đối chiếu quy tắc dự án và yêu cầu của card / ticket, có git hay không |
 | Không hợp khi | Sửa lỗi (việc của chủ tài liệu, hoặc `/q-code:change`); viết lại văn bản (`q-write`); tìm lỗi chung, đơn giản hóa code (`/code-review`, `/simplify`); quét bảo mật cả kho (`/security-review`) |
-| Tự chạy khi | Yêu cầu khớp mô tả của `design`, `code`, `doc`; router `q-core` có thể nhắc tên skill khi bạn sắp gửi thứ gì đi. `challenge`: router đưa vào khi câu của bạn có từ như "phản biện giúp". `independent`, `security`, `spec-mine` chỉ chạy khi bạn gõ lệnh |
+| Tự chạy khi | Yêu cầu khớp mô tả của `design`, `code`, `doc`; sau `q auto on review`, router `q-core` nhắc skill khi bạn sắp gửi thứ gì đi. `challenge`: router đưa vào khi câu của bạn có từ như "phản biện giúp". `independent`, `security`, `spec-mine` chỉ chạy khi bạn gõ lệnh |
 | Ghi vào đâu | Chỉ file báo cáo và file danh sách thay đổi (đều là file mới); không sửa thứ đang soát |
 | Cần gì | Claude Code trên Windows x64 hoặc Linux x64 và lệnh `q` của bộ. Thiếu `q` vẫn soát được: Claude kiểm bằng mắt và nói rõ bước nào chưa chạy. `git` chỉ khi so theo nhánh |
 

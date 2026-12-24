@@ -41,7 +41,7 @@ File nguồn trong ngoặc.
 
 ## Chi phí ngữ cảnh
 
-Mô tả của skill tự động và luật trong `CLAUDE.md` được nạp vào mọi phiên, kể cả khi không dùng tới. Bật hết các gói thì phần này là 5.175 ký tự mô tả (trần 5.200) và 561 ký tự luật (trần 1.600). Luật chỉ được ghi bởi bản cài kiểu thư mục và các bộ cài mà bạn chạy. Gói đang tắt không tốn gì. Skill chỉ gõ tay và skill do router đưa vào thì không tính ở đây; skill do router đưa vào tốn khoảng 1.500 đến 2.000 token khi tới, tối đa ba skill mỗi ngữ cảnh.
+Mô tả của skill tự động và luật trong `CLAUDE.md` được nạp vào mọi phiên, kể cả khi không dùng tới. Bật hết các gói thì phần này là 5.175 ký tự mô tả (trần 5.200) và 561 ký tự luật (trần 1.600). Luật chỉ được ghi bởi bản cài kiểu thư mục và các bộ cài mà bạn chạy. Gói đang tắt không tốn gì. Skill chỉ gõ tay và skill do router đưa vào thì không tính ở đây; skill do router đưa vào tốn khoảng 1.500 đến 2.000 token khi tới, tối đa năm skill mỗi ngữ cảnh.
 
 | Gói | Mô tả skill | Luật `CLAUDE.md` | Cộng |
 |---|---:|---:|---:|
@@ -57,7 +57,26 @@ Mô tả của skill tự động và luật trong `CLAUDE.md` được nạp v�
 
 ## Thời gian của hook
 
-Một câu nhắc mất khoảng 14 ms trên một máy Linux, tính từ lúc mở shell đến khi chương trình xong: `UserPromptSubmit` có khớp, 20 lần, trung vị 13,5 ms, ngày 22/12/2026. Riêng chương trình mất 11,5 ms. Windows chưa đo với 4.0.
+Một câu nhắc mất khoảng 14 ms trên một máy Linux, tính từ lúc mở shell đến khi chương trình xong: `UserPromptSubmit` có khớp, 20 lần, trung vị 13,5 ms, ngày 22/12/2026. Riêng chương trình mất 11,5 ms. Chưa đo trên Windows.
+
+## Số đo của router
+
+Đo ngày 24/12/2026 trên các câu và việc soạn mới. "Câu thường ngày" gần với câu thật; ở "bộ khó", một nửa số câu cố tình gây nhầm. Mục nào có dưới 90 % dòng nêu đúng skill trên câu thường ngày thì tắt sẵn; `review` tính trên cả hai bộ vì ít dòng.
+
+| Mục | Dòng nêu đúng skill, câu thường ngày | Bộ khó | Mặc định |
+|---|---|---|---|
+| `writing-prompt` | 26 / 27 | 27 / 36 | bật |
+| `figure` | 6 / 6 | 20 / 22 | bật |
+| `debug` | 16 / 16; 14 / 30 lệnh test, build hỏng không được nhắc | | bật |
+| `code-check` | hai bộ: 45 / 45 và 11 / 12 | | bật |
+| `writing-file` | hai bộ: 20 / 22 và 11 / 17; bỏ file `.html` rồi tính lại trên cùng bộ: 20 / 20 và 11 / 13 | | bật |
+| `review` | 2 / 2 | 4 / 7 | tắt |
+| `kb-first` | 6 / 17 | dự án có KB: khoảng 10 đến 13 / 45 | tắt |
+
+- Khoảng 64 trong 220 câu thường ngày hợp một skill mà không có dòng nhắc.
+- **Mục 12 với việc code**: 14 việc, mỗi việc một lượt có và một lượt không, Claude Sonnet, Linux, một model khác chấm mà không biết lượt nào là lượt nào. Đạt 58 / 58 tiêu chí khi bật, 51 / 58 khi tắt; lượt bật dùng nhiều hơn khoảng 14 % token. Tiêu chí lấy từ chính quy tắc của các skill nên nghiêng về bên bật, và mỗi bên chỉ có một lượt.
+- **Năm skill thay cho ba**: thử lại 12 dự án điển hình, giới hạn ba làm 9 việc thiếu skill của ít nhất một loại file, giới hạn năm không thiếu loại nào. Chưa đo được code tốt hơn: hai việc có nhiều loại file, mỗi bên hai lượt mỗi việc, đạt 36 / 36 tiêu chí với giới hạn ba và 35 / 36 với giới hạn năm.
+- **`challenge`**: trong 120 câu, 60 câu thật sự nhờ phản biện, router nhận ra 5; không nhận nhầm câu nào. Các câu còn lại phải gõ lệnh.
 
 ## Cấu hình dùng chung
 

@@ -42,7 +42,7 @@ Without q: read `enabledPlugins` in the user and project settings files: `q-core
 | `router` WARN | `hooks/hooks.json` of q-core does not run `q hook --plugin q-core` once per event | reinstall q-core |
 | `router` WARN | plugins still run `q auto` on every event (2.x layout) | update those plugins to 4.0 |
 | `router` FAIL | `q auto selftest FAILED` | quote the line; it is a fault of the kit, not of the project |
-| `auto` WARN | a `qkit.auto.json` is not valid: every item counts as on | fix or delete the file, then the command in the line |
+| `auto` WARN | a `qkit.auto.json` is not valid: every item is at its default | fix or delete the file, then the command in the line |
 
 The other rows cover the config files, folder installs, doubles (`dup`), old names (`rename`, `team-old`), models and tasks. Each `WARN` carries its fix.
 

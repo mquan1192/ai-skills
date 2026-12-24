@@ -4,7 +4,7 @@
 
 A page of the Q Kit [README](../../README.en.md).
 
-When what you are doing matches a skill, Claude gets one reminder line that names the right `/<plugin>:<skill>`: a project question gets `/q-kb:search`, a failing test gets `/q-code:debug`, a text file just written gets `/q-write:edit`, and a few more (12 items). At most one line per turn; silence when nothing matches. For a code file Claude also gets the whole text of the language or framework skill (item 12). All 12 items are on by default; to see or switch them off, say "auto status" in the chat.
+When what you are doing matches a skill, Claude gets one reminder line that names the right `/<plugin>:<skill>`: a diagram gets `/q-design:diagram`, a failing test gets `/q-code:debug`, a text file just written gets `/q-write:edit`, and a few more (12 items). At most one line per turn; silence when nothing matches. For a code file Claude also gets the whole text of the language or framework skill (item 12). Ten items are on by default, `kb-first` and `review` are off; to see or change them, say "auto status" in the chat.
 
 ## When the hooks run
 
@@ -33,7 +33,7 @@ flowchart TD
 | Hook | Event | What it does | Silent when |
 |---|---|---|---|
 | Start program `q-boot` | SessionStart (every way a session starts) | Installs the program when it is missing or old: one download, SHA-256 checked | The program is there |
-| Router `q hook` | SessionStart (startup, clear, compact, fork) | One KB status line (also shown to you): index missing or out of date, new sources, open requests; one line when an auto item is off | Nothing to do and every item is on |
+| Router `q hook` | SessionStart (startup, clear, compact, fork) | One KB status line (also shown to you): index missing or out of date, new sources, open requests; one line when you turned an item off | Nothing to report |
 | Router `q hook` | UserPromptSubmit | Picks one reminder line for the prompt; brings the skill for a file it names | The prompt is empty or starts with `/`; you did not type it (an agent report, a message from another session, a system note); no item matches; the item already spoke in this turn |
 | Router `q hook` | PostToolUse (only `Skill`, `Read`, `Bash`, `PowerShell`, `Write`, `Edit`, `NotebookEdit`) | Reminds after a document is written, code is edited or an archive is unpacked; brings the skill for the file just read or edited; marks design-chain steps as done | As above |
 | Router `q hook` | PostToolUseFailure (`Bash`, `PowerShell`) | A test / build command just failed: names `/q-code:debug` | The command is not a test / build command |
@@ -49,7 +49,7 @@ If `.claude/settings.json` of a project still calls a reminder hook of an old fo
 When what you are doing matches an item, Claude gets **one line** that states a fact and names the skill, for example:
 
 ```text
-[qkit] This looks like a project question. /q-kb:search answers from the project KB with sources. Project rules come first.
+[qkit] The request mentions a chart or a diagram. The skill that draws it: /q-design:diagram. Project rules come first.
 ```
 
 The router never blocks a tool, never calls the network or a model, and never prints or stores the prompt.
@@ -58,12 +58,12 @@ It knows which plugins are present from `enabledPlugins` in the user settings, t
 
 | # | Key | Matches when | Points to | Event | Needs |
 |---|---|---|---|---|---|
-| 1 | `kb-first` | The prompt asks about the project (keywords, issue IDs in `kb.config.json`) | `/q-kb:search` | UserPromptSubmit | `kb.config.json` |
+| 1 | `kb-first` (off by default) | The prompt asks about the project (keywords, issue IDs in `kb.config.json`) | `/q-kb:search` | UserPromptSubmit | `kb.config.json` |
 | 2 | `debug` | A test / build command just exited with a non-zero code | `/q-code:debug` | PostToolUseFailure (`Bash`, `PowerShell`) | plugin `q-code` |
 | 3 | `writing-prompt` | The prompt has "dịch", "翻訳", "translate", "write a report", "draft an email"… | the skill that fits: `translate`, `glossary`, `mail`, `digest`, `report`, `present`, `edit` of `q-write`, `deck`, `print` of `q-design`; silent when the words are about code or a check, unless you ask outright ("write a mail about the bug") | UserPromptSubmit | plugin `q-write` (and `q-design` for its two) |
 | 4 | `figure` | The prompt has "chart", "diagram", "flowchart" (or the Vietnamese words); for a program only when asked outright ("draw a sequence diagram of …") | `/q-design:chart`, `/q-design:diagram` | UserPromptSubmit | plugin `q-design` |
-| 5 | `review` | A BD / DD file was just written; or the prompt says it goes outside (send to the customer, submit…) | `/q-review:design`, `/q-review:code`, `/q-review:doc` | PostToolUse, UserPromptSubmit | plugin `q-review` |
-| 6 | `writing-file` | A `.md`, `.docx`, `.pptx`, `.xlsx` or `.html` file was just written (also by a shell command that names such a path) | `/q-write:edit` | PostToolUse | plugin `q-write` |
+| 5 | `review` (off by default) | A BD / DD file was just written; or the prompt says it goes outside (send to the customer, submit…) | `/q-review:design`, `/q-review:code`, `/q-review:doc` | PostToolUse, UserPromptSubmit | plugin `q-review` |
+| 6 | `writing-file` | A `.md`, `.docx`, `.pptx` or `.xlsx` file was just written (also by a shell command that names such a path) | `/q-write:edit` | PostToolUse | plugin `q-write` |
 | 7 | `code-check` | A code file was just edited | the checks of `/q-code:change` | PostToolUse | plugin `q-code` |
 | 8 | `kb-fresh` | An archive was just unpacked into a source folder | `q kb status`; you can type `/q-kb:update` | PostToolUse (Bash) | `kb.config.json` |
 | 9 | `context` | The context passes the warn or strong level of `flow` (defaults 200,000 and 500,000 tokens) | `/compact`, `/clear` | UserPromptSubmit | plugin `q-flow` |
@@ -71,9 +71,9 @@ It knows which plugins are present from `enabledPlugins` in the user settings, t
 | 11 | `lang-rules` | The project has Rust code | `q code rules rust`, `/q-code:rust`; once per session | SessionStart, PostToolUse | plugin `q-code` |
 | 12 | `skill-hint` | The work touches a file that a skill of `q-lang`, `q-stack`, `/q-code:go` or `/q-code:cpp` is made for: named in the prompt or in a shell command, read or edited | the whole text of that skill, see below | UserPromptSubmit, PostToolUse | the plugin of the skill |
 
-**All 12 items are on by default.** With no switch file, a missing key or a broken file, the item counts as on; doctor (group `auto`) reports a broken file.
+**Ten items are on by default.** `kb-first` and `review` named the wrong skill too often when measured, so they wait for you: `q auto on kb-first`, `q auto on review`. With no switch file, a missing key or a broken file, an item keeps its default; doctor (group `auto`) reports a broken file.
 
-**Item 12 brings the whole skill.** With the first file of a kind the router hands Claude the text of the skill (about 1,500 to 2,000 tokens): nobody has to type it. One skill per event, the framework before the language (a `.py` file in a Django project: first `q-stack:backend`, then `q-lang:python`), at most three per context, each once. After `/clear` or a compact the count starts again; every sub-agent has a context, hence a count, of its own. A skill that you typed yourself is not brought again. Off: `q auto off skill-hint`. The text is read from the installed plugin; when its folder is not found, one line names the skill. A skill can also be brought by what you write: `q-review:challenge` comes with "play devil's advocate" or "red team this plan". A new skill joins by its own frontmatter ([STANDARDS.md](../maintainers/STANDARDS.md)).
+**Item 12 brings the whole skill.** With the first file of a kind the router hands Claude the text of the skill (about 1,500 to 2,000 tokens): nobody has to type it. One skill per event, in the order the files are named, the framework before the language (a `.py` file in a Django project: first `q-stack:backend`, then `q-lang:python`), at most five per context, each once. After `/q-design:deck` or `/q-design:print`, `q-lang:html` and `q-lang:css` stay away: they are rules for web pages. After `/clear` or a compact the count starts again; every sub-agent has a context, hence a count, of its own. A skill that you typed yourself is not brought again. Off: `q auto off skill-hint`. The text is read from the installed plugin; when its folder is not found, one line names the skill. A skill can also be brought by what you write: `q-review:challenge` comes with "play devil's advocate" or "red team this plan". A new skill joins by its own frontmatter ([STANDARDS.md](../maintainers/STANDARDS.md)).
 
 **No repeat.** Each write or edit reminds once; writing another file in a later turn reminds again for that file.
 
@@ -112,7 +112,7 @@ q auto off <key | all> [--scope user|project] [--json]
 
 The scope defaults to `user`. The project scope writes a file that everyone in the project shares.
 
-**Switch file** `qkit.auto.json` (the old name `ai-skills.auto.json` is still read while the new file does not exist), two scopes: user (`~/.claude/qkit.auto.json`, or the `CLAUDE_CONFIG_DIR` folder) and project (`<project>/.claude/qkit.auto.json`). An item runs when no scope says `false` (off wins).
+**Switch file** `qkit.auto.json` (the old name `ai-skills.auto.json` is still read while the new file does not exist), two scopes: user (`~/.claude/qkit.auto.json`, or the `CLAUDE_CONFIG_DIR` folder) and project (`<project>/.claude/qkit.auto.json`). An item runs when no scope says `false` (off wins); `kb-first` and `review` also need a scope that says `true`. Example with all 12 items on:
 
 ```json
 { "schema": 1, "enabled": true, "session_line": true,
@@ -122,7 +122,7 @@ The scope defaults to `user`. The project scope writes a file that everyone in t
   "chains": { "design": true } }
 ```
 
-**Session-start line.** At SessionStart (startup, clear, compact, fork), the line `[qkit] auto: n / 12 items on (off: …) · view / change: the user asks "auto status"` (Vietnamese and Japanese in those sessions) appears only when an item is switched off. The KB status line at session start does not follow the `kb-fresh` switch.
+**Session-start line.** At SessionStart (startup, clear, compact, fork), the line `[qkit] auto: n / 12 items on (off: …) · view / change: the user asks "auto status"` (Vietnamese and Japanese in those sessions) appears only when you turned an item off. The KB status line at session start does not follow the `kb-fresh` switch.
 
 **Run state** lives outside the project: `<Claude folder>/qkit/state/<hash of the project path>.json`, the last 50 sessions. The file holds item keys, times, session ids, the names of present plugins, the skills brought to each context (with the ids of sub-agents) and the turn counters; never a prompt. Set the variable `AI_SKILLS_STATE_DIR` to change this folder (use it for test runs).
 
@@ -162,13 +162,10 @@ flowchart TD
 
 **Known limits.**
 
-- Sending the same prompt again within 10 seconds does not remind again, and the turn counter does not go up. The same holds for a repeated SessionStart.
+- A prompt or a SessionStart repeated within 10 seconds does not remind again, and the turn counter does not go up.
 - Item 2 needs a Claude Code version with the event PostToolUseFailure.
 - A folder install has no router of its own: it writes only the KB status line and the clear guard. The rest needs the plugin `q-core`.
 - PostToolUse also runs for `Read`, which the design chain and item 12 need. The cost is one process per `Read`.
 - On macOS and Linux arm64 the hooks do nothing from 4.0 on: there is no program for these systems.
-- Items 3 to 5 go by words, not by meaning: a line can name the wrong skill, and many fitting requests get no line; Claude then chooses by the skill descriptions.
+- Items 1, 3, 4, 5 and `challenge` go by words, not by meaning: a line can name the wrong skill, and many fitting requests get no line. Measurements of each item and of item 12: [`internals.en.md`](internals.en.md#measurements-of-the-router).
 - Item 12: a skill names more pages under `references/`. They lie outside the project, so Claude Code may ask you before Claude reads one; without a yes Claude works from the text of the skill.
-- Not measured yet: the time per hook on Windows.
-
-TODO-R1
