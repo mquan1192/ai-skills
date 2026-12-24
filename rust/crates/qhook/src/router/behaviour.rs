@@ -225,10 +225,41 @@ fn the_text_of_a_skill_comes_once_with_the_first_file() {
     assert_eq!(lab.edit("src/b.py"), "", "once per session, and the reminder once per turn");
     assert_eq!(skill_in(&lab.edit("src/a.tsx")).1, "q-stack:frontend", "the framework first");
     assert_eq!(skill_in(&lab.edit("src/a.tsx")).1, "q-lang:typescript");
-    assert_eq!(lab.edit("db/a.sql"), "", "three per session");
+    assert_eq!(skill_in(&lab.edit("src/a.css")).1, "q-lang:css");
+    assert_eq!(skill_in(&lab.edit("public/help.html")).1, "q-lang:html", "a page, its style and its code all have a place");
+    assert_eq!(lab.edit("db/a.sql"), "", "five per session");
     let start = |source: &str| lab.event(&[("hook_event_name", "SessionStart".into()), ("source", source.into())]);
     start("compact");
     assert_eq!(skill_in(&lab.edit("db/a.sql")).1, "q-lang:sql", "a compact took the texts away");
+}
+
+#[test]
+fn a_slide_file_or_a_paper_page_gets_no_rules_for_web_pages() {
+    let pages = |lab: &Lab| [skill_in(&lab.edit("out/slides.html")).1.to_owned(), skill_in(&lab.edit("out/a.css")).1.to_owned()];
+    let lab = Lab::new(CODE);
+    lab.say("làm slide");
+    lab.tool("Skill", obj! {"skill" => "q-design:deck"}, None);
+    assert_eq!(pages(&lab), ["", ""], "Claude opened the skill");
+    assert_eq!(skill_in(&lab.edit("src/a.py")).1, "q-lang:python", "code still gets its rules");
+    let lab = Lab::new(CODE);
+    lab.say("/q-design:print dàn trang báo cáo");
+    assert_eq!(pages(&lab), ["", ""], "the user typed it");
+    let lab = Lab::new(CODE);
+    lab.say("sửa trang");
+    lab.tool("Skill", obj! {"skill" => "q-design:web"}, None);
+    assert_eq!(pages(&lab), ["q-lang:html", "q-lang:css"], "a web page is another matter");
+}
+
+#[test]
+fn an_item_that_missed_its_mark_waits_for_a_switch() {
+    let lab = Lab::new(ON);
+    lab.write("kb.config.json", r#"{"issue_id_patterns": ["ABC-\\d+"]}"#);
+    let (ask, send) = ("ABC-12 là về việc gì?", "Báo cáo tháng này sắp gửi khách, kiểm tra giúp em");
+    assert_eq!((lab.say(ask), lab.say(send)), (String::new(), String::new()));
+    let start = || lab.event(&[("hook_event_name", "SessionStart".into()), ("source", "clear".into())]);
+    assert_eq!(start(), "", "nobody turned it off: nothing to report");
+    lab.write(".claude/qkit.auto.json", r#"{"chains": {"design": false}, "items": {"kb-first": true, "review": true}}"#);
+    assert!(lab.say(&format!("{ask} ")).contains("/q-kb:search") && lab.say(&format!("{send} ")).contains("/q-review:doc"));
 }
 
 #[test]

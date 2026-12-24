@@ -12,12 +12,12 @@
       "bytes": 10213
     },
     "README.en.md": {
-      "sha256": "a78f9f684fd443595d5e58d07f38c59c82800bf65922973fa1e686c1f718b3fc",
-      "bytes": 12258
+      "sha256": "687f7a78fbc00aa07764ffc77709193ee8c1df6af589bedb6445971a90df6dfe",
+      "bytes": 12288
     },
     "README.md": {
-      "sha256": "06b91b5c4f79003f22bbbb24bcc2b3517909017216366c4d892eb2c286226918",
-      "bytes": 12262
+      "sha256": "dfc95db216cdca86934fc1c3a4a045350afbda955a7fb51582f843ac82791934",
+      "bytes": 12271
     },
     "THIRD-PARTY-NOTICES.md": {
       "sha256": "5eb6e61a135159dae892e181843d048088d991ac60166f9ca2be42ff13db86ba",
@@ -28,12 +28,12 @@
       "bytes": 1012
     },
     "docs/details.en.md": {
-      "sha256": "5fe6e2cfb86351758657485e8286a106a4adf106177822d93bba874fc696dc55",
-      "bytes": 14379
+      "sha256": "6557994b2590f0ebbb31b9fb6ded1e857e29a9dbe62f03010f5e9f47e4831fcc",
+      "bytes": 14410
     },
     "docs/details.md": {
-      "sha256": "28911b6ba65e4f9acff9729e30e946856003dc673a5cf6dc4ab89a4d91d2d2a9",
-      "bytes": 15817
+      "sha256": "76ddec3c695e146a52f7eefa87c964a96bca3cfff08f7907e2d2932316858ccb",
+      "bytes": 15872
     },
     "docs/img/r1-review-pass.en.json": {
       "sha256": "a2279b0d1736fbdba0f0372f6fca627c87d8eb06f6f64bec762fee988fa27cb2",

@@ -38,6 +38,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 type Obj = Map<String, Value>;
 
 const RULES_JSON: &str = include_str!("data/auto.rules.json");
+/// "Decided by" of an item that no switch file names.
+const DEFAULT: &str = "default";
 const SWITCH_FILE: &str = "qkit.auto.json";
 /// Name before 3.1.0.
 const OLD_SWITCH_FILE: &str = "ai-skills.auto.json";
@@ -84,6 +86,10 @@ const ITEMS: [Item; 12] = [
     item(11, lang::KEY, "q-code", false),
     item(12, skills::KEY, "", false),
 ];
+
+/// Items that run only when a switch file turns them on: on requests that nobody had seen, fewer than 90 % of their lines
+/// named the right skill (24/12/2026).
+const ASLEEP: [&str; 2] = ["kb-first", "review"];
 
 /// The item keys, in the order of `ITEMS`.
 pub fn keys() -> Vec<&'static str> {
@@ -313,7 +319,7 @@ fn local_iso(ts: f64) -> String {
 
 // ---------------------------------------------------------------- switches
 
-/// `(dict, warning)`. A missing file -> `({}, None)`; a broken file -> `({}, text)`: both count as "all on".
+/// `(dict, warning)`. A missing file -> `({}, None)`; a broken file -> `({}, text)`: both count as "nothing switched".
 fn read_switch(path: &Path) -> (Obj, Option<String>) {
     let (data, why) = config::read_json(path);
     (data.unwrap_or_default(), why)
@@ -341,7 +347,8 @@ impl Effective {
     }
 }
 
-/// The off-wins rule: an item runs only when no scope holds false for it.
+/// The off-wins rule: an item runs only when no scope holds false for it; one of `ASLEEP` also needs a scope that holds
+/// true.
 pub fn effective(project: &Path) -> Effective {
     let (mut found, mut warnings, mut paths) = (Vec::new(), Vec::new(), Vec::new());
     for scope in SCOPES {
@@ -356,11 +363,11 @@ pub fn effective(project: &Path) -> Effective {
         let hit = found.iter().filter(|(_, d)| jget(d, path).as_bool() == Some(want)).map(|(s, _)| *s);
         hit.collect::<Vec<_>>().join("+")
     };
-    let or_default = |s: String| if s.is_empty() { "default".to_owned() } else { s };
+    let or_default = |s: String| if s.is_empty() { DEFAULT.to_owned() } else { s };
     let items = ITEMS.iter().map(|i| {
-        let off = scopes(&["items", i.key], false);
+        let (on, off) = (scopes(&["items", i.key], true), scopes(&["items", i.key], false));
         if off.is_empty() {
-            (i.key, true, or_default(scopes(&["items", i.key], true)))
+            (i.key, !on.is_empty() || !ASLEEP.contains(&i.key), or_default(on))
         } else {
             (i.key, false, off)
         }
@@ -1143,12 +1150,13 @@ fn cleared(ctx: &Ctx<'_>) -> Vec<&'static str> {
 
 fn session_line(data: &Obj, eff: &Effective, lang: &str) -> String {
     let mut s = String::new();
-    let offs = eff.off_keys();
-    // a status line in every session pulled skill choice off; say it only when an item is off (default: silent)
+    let by_hand = |k: &&str| eff.items.iter().any(|(key, _, by)| key == k && by != DEFAULT);
+    let offs: Vec<&str> = eff.off_keys().into_iter().filter(by_hand).collect();
+    // a status line in every session pulled skill choice off; say it only when somebody turned an item off
     if eff.session_line && fresh_start(data) && !offs.is_empty() {
         let names = line_text("session-off", lang, &[("names", &offs.join(", "))]);
         let total = eff.items.len();
-        let on = (total - offs.len()).to_string();
+        let on = (total - eff.off_keys().len()).to_string();
         s = line_text("session", lang, &[("on", &on), ("total", &total.to_string()), ("off", &names)]);
     }
     fit(&s)

@@ -67,7 +67,7 @@ fn file_flags(rel: &str) -> Vec<&'static str> {
     if strs(jget(rules, &["extensions", "code-check"])).contains(&ext) && !ui {
         out.push("code");
     }
-    if strs(jget(rules, &["extensions", "writing-file"])).contains(&ext) {
+    if strs(jget(rules, &["extensions", "review-file"])).contains(&ext) {
         if any_pattern(jget(rules, &["patterns", "review-file"]), rel) {
             out.push("doc");
         }
@@ -293,7 +293,7 @@ pub fn turn(
             claim = claim_skill(&sim, field("skill"), field("args"));
             idle = claim.map(|_| 0);
         } else if router::SHELL_TOOLS.contains(&tool) {
-            let exts = strs(jget(router::rules(), &["extensions", "writing-file"]));
+            let exts = strs(jget(router::rules(), &["extensions", "review-file"]));
             let docs = router::command_files(project, router::command_text(data), &exts, ctx.cwd());
             if let Some(doc) = docs.first() {
                 (flags_new, idle) = (file_flags(doc), Some(0));

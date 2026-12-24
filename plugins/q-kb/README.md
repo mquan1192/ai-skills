@@ -13,7 +13,7 @@ Phiên bản 4.0.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 | Làm gì | Giữ những gì dự án đã biết (đặc tả, quyết định, thuật ngữ, ghi chú về code) thành trang văn bản trong `kb/`; trả lời câu hỏi từ các trang đó, kèm nguồn |
 | Hợp khi | Hỏi lại quy tắc, thuật ngữ, quyết định đã ghi; nạp tài liệu mới vào KB mà không làm hỏng liên kết |
 | Không hợp khi | Kiến thức chung không thuộc dự án; tóm tắt hay so sánh một file nguồn (dùng `q-write`) |
-| Tự chạy khi | Bạn hỏi về dự án (`q-kb:search`); router `q-core` nhắc tra KB khi dự án có `kb.config.json` và câu hỏi chứa từ khóa, tên phạm vi / thư mục KB hoặc mẫu mã việc |
+| Tự chạy khi | Bạn hỏi về dự án (`q-kb:search`); router `q-core` nhắc tra KB (sau `q auto on kb-first`) khi dự án có `kb.config.json` và câu hỏi có từ khóa, tên phạm vi KB, mã việc |
 | Ghi vào đâu | `kb/` (trang KB), `.qkb/` (cấu hình, chỉ mục, bản sao lưu), `kb.config.json`; chỉ `/q-kb:update` ghi trang |
 | Cần gì | Claude Code; lệnh `q` đi kèm gói `q-core`; `bash` cho hook (Windows: Git Bash) |
 

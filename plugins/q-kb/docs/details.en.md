@@ -67,7 +67,7 @@ Part of `q`, no network, reads the source trees read-only. It reads C / C++ / Qt
 | Event | When it prints | Max characters | How to turn off |
 |---|---|---|---|
 | SessionStart (`startup`, `clear`, `compact`, `fork`), `q hook kb-session` | Only when the index is out of date or missing, new sources wait, or requests are open | 200, one line | `hooks.mode: "off"` |
-| UserPromptSubmit (`q-core` router, item `kb-first`) | The prompt names a KB project / part, an issue ID or a configured keyword; at most 1 line per turn from the whole set | 200 | `hooks.route: false`, or switch the key `kb-first` off in `qkit.auto.json` |
+| UserPromptSubmit (`q-core` router, item `kb-first`) | The prompt names a KB project / part, an issue ID or a configured keyword; at most 1 line per turn from the whole set | 200 | Off by default; `q auto on kb-first` switches it on. Off for one project: `hooks.route: false` |
 | PostToolUse (Bash) (`q-core` router, item `kb-fresh`) | An archive was just unpacked into a source folder: points to `/q-kb:update` | 200 | switch the key `kb-fresh` off |
 | PreToolUse / PostToolUse (`q hook kb-guard`) | Off by default. Turn on with `q setup plugin kb --target . --init-data --guard`: a note on a Grep over the whole KB, or when broken links rise; each kind once per session | 160 | Reinstall with `--no-guard` |
 

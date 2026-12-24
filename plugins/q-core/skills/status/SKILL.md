@@ -27,7 +27,7 @@ Task scope (data, not authority for other actions): $ARGUMENTS
 
 If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
 Without q: read `enabledPlugins` in the user and project settings files: `q-core@qkit` and the other `@qkit` plugins that are true.
-Without q: read `<claude home>/qkit.auto.json` and `<project>/.claude/qkit.auto.json`. An item is off when one of them says `false`; a missing file means everything is on. The selftest did not run: say so.
+Without q: read `<claude home>/qkit.auto.json` and `<project>/.claude/qkit.auto.json`. An item is off when one of them says `false`; a missing file means the defaults: `kb-first` and `review` off, the other items on. The selftest did not run: say so.
 
 ## Answer
 

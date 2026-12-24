@@ -29,7 +29,7 @@ Version 4.0.0 · Apache License 2.0 · The base plugin of the Q Kit set (new in 
 | "translate this mail into Japanese" (no command) | The router matches the translation group | Claude receives one reminder line naming `/q-write:translate` |
 | `/q-core:status` | Runs `q core status` | `router: q-core enabled; selftest OK 3 ms (register ok, line ok, once ok, turn ok)` |
 | `/q-core:doctor` | Runs `q doctor` | `OK   program   the program bin/linux-x64/q is the published one (SHA-256)` … `doctor: OK` |
-| "turn off the review reminder" | Runs `q auto off review` | Item `review` off in the user scope; other items unchanged |
+| "turn off the figure reminder" | Runs `q auto off figure` | Item `figure` off in the user scope; other items unchanged |
 | `/q-core:setup` | Runs `q core setup` | `1. [todo] check the installs` … `setup: plan only, nothing written` |
 
 ## 🔬 How it works inside
@@ -62,11 +62,11 @@ sequenceDiagram
 1. 📥 **Download once, check, then run.** At session start `boot/q-boot.sh` (Windows without Git Bash: `boot/q-boot.ps1`) downloads the file for this machine from the GitHub release, compares its SHA-256 with the table in the plugin, and only then puts it into `bin/`. A wrong hash drops the file. Later sessions download nothing. On a failed download: one line, silent hooks, and a new try after an hour.
 2. 🔀 **One process per event.** The router reads which plugins are on from `enabledPlugins` (user, project, local; the nearest scope wins) and decides one line for the whole set. Measured on 22/12/2026 on Linux, 20 runs, median: about 14 ms per reminder ([measurements](../../docs/guide/internals.en.md)).
 3. 🔒 **Event lock.** The router creates a lock file per session and event: with q-core on in two scopes, the second process exits silently and there is still one line.
-4. 🎯 **Twelve items, smallest number wins.** [The 12 items](../../docs/guide/auto.en.md#auto). When several match, the smallest number wins; an item runs only when its plugin is on.
+4. 🎯 **Twelve items, smallest number wins.** [The 12 items](../../docs/guide/auto.en.md#auto). When several match, the smallest number wins; an item runs only when its plugin is on. `kb-first` and `review` are off until you switch them on.
 5. 🧭 **Ten-step design chain.** A request to write a design document opens the chain: each turn names the next step not done yet; a step is done when its skill is called or its file is written; the chain closes after `/clear` or when design work stops.
 6. 🙋 **Only for what you type yourself.** Reports of background tasks, automatic messages and sub-agents get no reminder line.
-7. 📚 **The right skill arrives with the file.** `skill-hint` hands Claude the whole text of a skill of `q-lang`, `q-stack`, `/q-code:go` or `/q-code:cpp` when a file of its kind is named, read or edited: one per event, at most three per context, in sub-agents too ([details](../../docs/guide/auto.en.md)).
-8. 🎚️ **"Off wins" switches.** Two `qkit.auto.json` files (user, project); one scope saying `false` turns an item off; a missing or broken file counts as on.
+7. 📚 **The right skill arrives with the file.** `skill-hint` hands Claude the whole text of a skill of `q-lang`, `q-stack`, `/q-code:go` or `/q-code:cpp` when a file of its kind is named, read or edited: one per event, at most five per context, in sub-agents too ([details](../../docs/guide/auto.en.md)).
+8. 🎚️ **"Off wins" switches.** Two `qkit.auto.json` files (user, project); one scope saying `false` turns an item off; with a missing or broken file every item keeps its default.
 9. 🛡️ **Never spoils a turn.** The router blocks no tool, calls no network or model and stores no prompt. State is keyed by a hash of the project path and keeps the last 50 sessions. Only with q-flow on, the guard against clearing an unfinished session (`flow-clearguard`) can refuse such a call.
 
 ## 🧱 Components
@@ -123,7 +123,7 @@ From 3.1.0 the state names are `qkit.auto.json` and `qkit/state/`. The old names
 |---|---|---|
 | Always loaded (skill descriptions) | 0 characters (all 4 skills are typed only) | `q lab skill-lint plugins/q-core` |
 | When typed (`SKILL.md`) | `help` 1833 · `status` 1945 · `setup` 3476 · `doctor` 3639 bytes | `wc -c plugins/q-core/skills/*/SKILL.md` |
-| Hook | at most one line (≤ 200 characters) per turn; `skill-hint` at most three skill texts per context (the session, each sub-agent), about 1,500 to 2,000 tokens each | `q auto status` |
+| Hook | at most one line (≤ 200 characters) per turn; `skill-hint` at most five skill texts per context (the session, each sub-agent), about 1,500 to 2,000 tokens each | `q auto status` |
 
 ## 🔒 Safety
 
