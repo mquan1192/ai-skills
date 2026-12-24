@@ -14,4 +14,4 @@ Loading: reserve final dimensions, set aria-busy on the content region, expose a
 
 Implementation: examples/patterns.css (.card, .glass-card, .kpi) and dashboard.html. Reference: Cirrel, Fernly and Prism dashboard screens ([source findings](../references/source-findings.md)); source async states not triggered are UNKNOWN. All defaults and fallback behavior here are PROPOSED.
 
-Effects: E-CARD-1 lift (`.q-fx-card-lift`), E-CARD-2 spotlight, E-CARD-3 glass edge, E-SK-1 skeleton, E-STAMP-1 stamp — see [effects components](../references/effects-components.md). Optional.
+Effects: E-CARD-1 lift (`.q-fx-card-lift`), E-CARD-3 glass edge, E-SK-1 skeleton, E-STAMP-1 stamp — see [effects components](../references/effects-components.md). Optional.

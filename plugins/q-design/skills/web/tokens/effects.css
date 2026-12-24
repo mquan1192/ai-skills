@@ -18,7 +18,7 @@
   --q-space-24: 96px;
 
   /* fluid content width and wide breakpoints (screens-devices.md) */
-  --q-max-fluid: min(100% - 2 * var(--q-space-6), 1600px);
+  --q-max-fluid: min(100% - 2 * var(--q-space-6), var(--q-max, 1760px));
   --q-bp-wide2: 1600px;
   --q-bp-ultra: 2200px;
   --q-root-2k: 18px;                  /* off by default; enable with <html data-q-2k> */
@@ -42,7 +42,6 @@
   --q-wall: linear-gradient(140deg, #e7eefb 0%, #f3f6fb 48%, #e9f3ee 100%);                             /* M-05 pattern, own colours */
   --q-orb-1: radial-gradient(closest-side, rgba(23, 88, 199, 0.18), transparent);
   --q-orb-2: radial-gradient(closest-side, rgba(20, 100, 67, 0.14), transparent);
-  --q-spotlight: rgba(23, 88, 199, 0.10);
   --q-sheen: rgba(255, 255, 255, 0.35);
   --q-row-new: #fff0cf;               /* = --q-warning-soft */
 }
@@ -59,7 +58,6 @@
   --q-wall: linear-gradient(140deg, #0b1020 0%, #111a2e 52%, #0d1a1a 100%);
   --q-orb-1: radial-gradient(closest-side, rgba(142, 183, 255, 0.20), transparent);
   --q-orb-2: radial-gradient(closest-side, rgba(125, 217, 176, 0.14), transparent);
-  --q-spotlight: rgba(142, 183, 255, 0.12);
   --q-sheen: rgba(255, 255, 255, 0.14);
   --q-row-new: #3c321d;               /* = --q-warning-soft */
 }

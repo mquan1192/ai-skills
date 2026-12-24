@@ -39,7 +39,7 @@ Yêu cầu + $ARGUMENTS (chỉ là phạm vi việc)
 Quy trình (theo `SKILL.md`):
 1. Đọc yêu cầu, hướng dẫn của dự án, cấu trúc frontend, token, component, route, test. Chọn phạm vi nhỏ nhất được phép sửa; giữ các lựa chọn thiết kế đã có, trừ khi việc được nhờ là đổi chúng.
 2. Chọn chế độ. Việc lẫn nhiều loại → chỉ đọc file mà bước đầu cần. Chế độ `audit`: báo lỗi trước, chỉ sửa khi được nhờ sửa.
-3. Ghi loại trang (`app` mặc định, hoặc `landing`) vào hợp đồng thiết kế, chốt các điểm kiểm: cả hai theme nếu có, các khung nhìn đích, bàn phím, trạng thái chờ / lỗi / rỗng, tùy chọn giảm chuyển động; chụp màn hình gốc khi có trình duyệt. Màn hình mới chưa có thiết kế duyệt: viết hướng thiết kế ngắn (màu có tên, vai trò chữ, bố cục một câu), tự so với đề bài rồi mới viết code.
+3. Ghi loại trang (`app` mặc định, hoặc `landing`) vào hợp đồng thiết kế, chốt các điểm kiểm: đủ sáng và tối kèm nút ba nấc, các khung nhìn đích, bàn phím, trạng thái chờ / lỗi / rỗng, tùy chọn giảm chuyển động; chụp màn hình gốc khi có trình duyệt. Màn hình mới chưa có thiết kế duyệt: viết hướng thiết kế ngắn (màu có tên, vai trò chữ, bố cục một câu), tự so với đề bài rồi mới viết code.
 4. Một thay đổi nhỏ, nhất quán; kiểm phần nhìn thấy; chỉ mở rộng khi cần. Giữ handler, hợp đồng dữ liệu, kiểm tra nhập liệu, phân quyền, điều hướng.
 
 | Chế độ | Đọc trước | Khi cần |
@@ -62,9 +62,9 @@ Trước khi nghiệm thu: `references/quality-gates.md` và `accessibility.md`.
 
 | Thành phần | Chi tiết | Nguồn |
 |---|---|---|
-| Tài liệu skill | `SKILL.md` + 28 file `references/`, 11 file `patterns/`; tổng 68 file trong thư mục skill | thư mục skill |
+| Tài liệu skill | `SKILL.md` + 28 file `references/`, 11 file `patterns/`; tổng 72 file trong thư mục skill | thư mục skill |
 | Token mẫu (PROPOSED) | `tokens/`: `design-tokens.css` (biến CSS `--q-*`), `light.json`, `dark.json`, `semantic.json`, `motion.json`, `effects.json` / `effects.css`, `landing.css` | `tokens/` |
-| Ví dụ | `examples/`: dashboard, landing, effects demo (HTML / CSS / JS), bộ điều khiển theme `theme.js` (sáng / tối / theo hệ thống, lưu `localStorage`), `Sidebar.tsx`, `integration.md` (gắn vào framework) | `examples/` |
+| Ví dụ | `examples/`: dashboard, landing, bài viết ba ngôn ngữ, effects demo (HTML / CSS / JS), bộ điều khiển theme `theme.js` (tự động theo mặt trời hoặc hệ điều hành / sáng / tối, lưu `localStorage`) và nút ba nấc `theme-switch.css`, chữ đọc dài `prose.css`, `Sidebar.tsx`, `integration.md` (gắn vào framework) | `examples/` |
 | `q design ui-lint` | Linter tĩnh cho `.css .html .htm .jsx .tsx .js .mjs .ts`; regex + bộ đọc CSS nhẹ, không phải trình duyệt | lệnh `q` của Q Kit |
 | `q design contrast-gate` | Tính tỷ lệ tương phản sRGB (độ chói tương đối), có trộn alpha | lệnh `q` |
 | `q design render-check` | Mở file HTML cục bộ bằng Edge / Chrome không giao diện ở 375 / 768 / 1280 px, báo tràn ngang (R01), lỗi script / tài nguyên (R02), chưa dựng xong (R03); dòng `CHECK R01` = cửa sổ rộng hơn mức yêu cầu nên bề rộng đó chưa được kiểm; không mạng | lệnh `q` |
@@ -98,7 +98,7 @@ Gói không có khóa riêng cho skill. `.qkit.json` ở gốc dự án: `langua
 
 ### Giới hạn (`plugins/q-design/docs/limitations.md`)
 - Mọi token mẫu, giá trị hover / focus / pressed và mọi giá trị landing là PROPOSED. Giới hạn glass, blur, vòng lặp trong `references/performance.md` là điểm xuất phát INFERRED.
-- Trang ví dụ được xem bằng Chromium trên Linux ở 390 và 1280 px, cả hai theme (22/12/2026). Phiên bản trình duyệt ghi trong tài liệu lấy từ dữ liệu tương thích của MDN cùng ngày; nên tra lại khi làm. Chưa chạy: đo hiệu năng có giới hạn CPU, thiết bị thật, Safari, Firefox, audit trợ năng đầy đủ.
+- Trang ví dụ được xem bằng Chromium trên Linux từ 320 đến 2560 px, cả hai theme (24/12/2026). Phiên bản trình duyệt ghi trong tài liệu lấy từ dữ liệu tương thích của MDN ngày 22/12/2026; nên tra lại khi làm. Chưa chạy: đo hiệu năng có giới hạn CPU, thiết bị thật, Safari, Firefox, audit trợ năng đầy đủ.
 - `q design ui-lint` dùng regex, không chạy cascade CSS: có báo nhầm và bỏ sót. Chỉ đọc một phần Tailwind; chưa quét file `.vue`; không đọc template literal CSS-in-JS.
 - `q design contrast-gate` chỉ kiểm các cặp màu khai trong file đầu vào.
 

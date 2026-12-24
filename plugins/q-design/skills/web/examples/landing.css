@@ -2,7 +2,7 @@
    landing.css (tokens) and examples/effects.css. Page type = landing (references/landing.md). PROPOSED values. */
 *{box-sizing:border-box}
 html{scroll-padding-top:calc(var(--q-nav-height) + 8px);-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--q-canvas);color:var(--q-text);font:400 var(--q-size-body-landing)/1.6 var(--q-font)}
+body{margin:0;background:var(--q-canvas);color:var(--q-text);font:400 var(--q-size-body-landing)/var(--q-leading-body) var(--q-font)}
 img,svg{display:block;max-width:100%}
 a{color:inherit}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -14,7 +14,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 h1,h2,h3{margin:0;letter-spacing:-.02em}
 h2{font-size:var(--q-size-section);line-height:1.15;margin-bottom:16px;text-wrap:balance}
 .lead{font-size:var(--q-size-lead);line-height:1.5;color:var(--q-text-muted);max-width:var(--q-measure-lead);margin:0}
-.sec-head{max-width:720px;margin-bottom:48px}
+.sec-head{max-width:720px;margin-bottom:clamp(28px,1rem + 2vw,48px)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--q-cta-height);padding:0 24px;border-radius:var(--q-radius-control);border:1px solid var(--q-control-border);background:var(--q-surface);font-weight:600;text-decoration:none}
 .btn-primary{background:var(--q-primary);color:var(--q-on-primary);border-color:var(--q-primary)}
 @media (hover:hover){.btn:hover{background:var(--q-interactive)}.btn-primary:hover{background:var(--q-primary-hover)}}
@@ -26,13 +26,13 @@ h2{font-size:var(--q-size-section);line-height:1.15;margin-bottom:16px;text-wrap
 .nav:not(.is-scrolled).q-glass--frosted{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border-color:transparent}
 .nav .wrap{height:100%;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .brand{font-weight:800;font-size:1.125rem;text-decoration:none;display:flex;align-items:center;gap:10px}
-.brand-mark{width:28px;height:28px;border-radius:8px;background:var(--q-primary)}
+.brand-mark{flex:none;width:28px;height:28px;border-radius:8px;background:var(--q-primary)}
 .nav-links{display:flex;gap:28px;list-style:none;margin:0;padding:0;font-size:.9375rem}
 .nav-links a{text-decoration:none;color:var(--q-text-muted)}
 @media (hover:hover){.nav-links a:hover{color:var(--q-text)}}
 .nav-actions{display:flex;gap:8px;align-items:center}
 .nav .btn{min-height:44px;padding:0 16px}
-.menu-btn{display:none}
+.nav .menu-btn{display:none;width:44px;padding:0;flex:none}
 .menu-dialog{border:0;margin:0;width:100%;max-width:none;height:100%;max-height:none;padding:calc(env(safe-area-inset-top) + 16px) 24px 24px;background:var(--q-surface);color:var(--q-text)}
 .menu-dialog ul{list-style:none;padding:0;display:grid;gap:8px;font-size:1.25rem}
 .menu-dialog a{display:block;padding:12px 0;text-decoration:none}
@@ -68,12 +68,12 @@ h2{font-size:var(--q-size-section);line-height:1.15;margin-bottom:16px;text-wrap
 .feat{grid-column:span 2;border:1px solid var(--q-border);border-radius:var(--q-radius-card);background:var(--q-surface);padding:28px;min-width:0}
 .feat-wide{grid-column:span 4}
 .feat h3{font-size:1.25rem;margin-bottom:8px}
-.feat p{margin:0;color:var(--q-text-muted);max-width:50ch}
+.feat p{margin:0;line-height:var(--q-leading-prose);color:var(--q-text-muted);max-width:50ch}
 .feat-visual{margin-top:20px;height:120px;border-radius:14px;background:linear-gradient(135deg,var(--q-interactive),var(--q-surface-raised));border:1px solid var(--q-border)}
 
 /* quotes (L-FX-12) */
 .quote{margin:0;border:1px solid var(--q-border);border-radius:var(--q-radius-card);background:var(--q-surface);padding:28px}
-.quote blockquote{margin:0 0 20px;font-size:1.125rem;line-height:1.55}
+.quote blockquote{margin:0 0 20px;font-size:1.125rem;line-height:var(--q-leading-prose)}
 .quote figcaption{font-size:.9375rem;color:var(--q-text-muted)}
 .quote-nav{display:flex;gap:8px;margin-top:16px}
 .quote-nav button{min-width:48px;min-height:48px;border:1px solid var(--q-control-border);border-radius:var(--q-radius-control);background:var(--q-surface)}
@@ -96,10 +96,9 @@ h2{font-size:var(--q-size-section);line-height:1.15;margin-bottom:16px;text-wrap
 .plan .btn{margin-top:auto}
 
 /* FAQ (L-FAQ-1) */
-.faq{max-width:760px}
 .faq details{border-bottom:1px solid var(--q-border)}
 .faq summary{min-height:56px;display:flex;align-items:center;font-weight:600;cursor:pointer;padding:12px 0}
-.faq details p{margin:0 0 20px;color:var(--q-text-muted)}
+.faq details p{margin:0 0 20px;line-height:var(--q-leading-prose);max-width:var(--q-measure-body);color:var(--q-text-muted)}
 
 /* CTA band + footer (L-CTA-1, L-FOOT-1) */
 .cta-band{border-radius:28px;padding:clamp(2rem,1rem + 4vw,4.5rem);text-align:center}
@@ -116,19 +115,36 @@ h2{font-size:var(--q-size-section);line-height:1.15;margin-bottom:16px;text-wrap
 .sticky-cta{position:fixed;inset:auto 0 0 0;z-index:var(--q-layer-sticky);padding:12px var(--q-gutter) calc(12px + env(safe-area-inset-bottom));display:none}
 .sticky-cta .btn{width:100%}
 
+/* desktop: heading beside its lead, FAQ heading beside the questions, so the right half is not empty */
+@media (min-width:1200px){
+  .sec-head{max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px clamp(2rem,4vw,5rem);align-items:end}
+  .sec-head h2{margin-bottom:0}
+  .faq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:0 clamp(2rem,4vw,5rem)}
+  .faq .sec-head{display:block;grid-row:1/span 20}
+  .faq details{grid-column:2}
+}
+/* 2560 px: the bento becomes one row of four regions (4 + 2 + 2 + 4 of 12 columns) */
+@media (min-width:2200px){
+  .bento{grid-template-columns:repeat(12,minmax(0,1fr))}
+  .feat{grid-column:span 2}.feat-wide{grid-column:span 4}
+}
 @media (max-width:1023px){
   .hero-grid{grid-template-columns:1fr}
   .bento{grid-template-columns:1fr 1fr}.feat,.feat-wide{grid-column:span 2}
   .plans{grid-template-columns:1fr}
   .footer-grid{grid-template-columns:1fr 1fr}
 }
+@media (max-width:899px){.nav-links{display:none}.nav .menu-btn{display:inline-flex}}
 @media (max-width:767px){
-  .nav-links,.nav-actions .btn-primary{display:none}.menu-btn{display:inline-flex}   /* hero CTA + sticky CTA cover it */
+  .nav-actions .btn-primary{display:none}.nav .wrap{gap:12px}.nav .brand{min-width:0;overflow:hidden;gap:8px}.nav .brand-mark{width:24px;height:24px}   /* hero CTA + sticky CTA cover it */
   .hero .btn-primary{width:100%}
   .hero-ctas{flex-direction:column;align-items:stretch}
   .sticky-cta.is-shown{display:block}
   .footer{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 }
+@media (max-width:379px){.nav .brand{font-size:1rem;gap:6px}}
+/* 320 px: only the mark is drawn; the name stays the accessible name of the link */
+@media (max-width:339px){.nav .brand-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
 /* phone landscape: no forced full height, no sticky CTA bar */
 @media (max-height:480px) and (orientation:landscape){
   .hero{min-height:0}.sticky-cta{display:none!important}

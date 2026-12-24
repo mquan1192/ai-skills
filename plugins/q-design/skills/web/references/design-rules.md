@@ -10,10 +10,11 @@ Priority when rules compete: accessibility and touch → state feedback → layo
 |---|---|---|
 | R-SP1 | Add large steps 40 / 64 / 96 px (`--q-space-40/64/96`) for gaps between sections; the starter scale stops at 48 | Refactoring UI [K]; Carbon 2x grid [K] |
 | R-SP2 | Space inside a group is smaller than space between groups | Refactoring UI [K]; proximity principle, NN/g [K] |
-| R-SP3 | Running text 45–75 characters per line (`max-width: 65ch`), never above 80 | Refactoring UI [K]; WCAG 1.4.8 (AAA) [K] |
+| R-SP3 | Running text 45–75 characters per line (`max-width: 65ch`), never above 80; Japanese at most about 40 full-width characters | Refactoring UI [K]; WCAG 1.4.8 (AAA) [K] |
 | R-SP4 | Concentric corners: inner radius = outer radius − padding | Apple HIG [K] |
 | R-SP5 | Large gaps and paddings scale with the viewport, e.g. `clamp(12px, 1.1vw, 20px)` / `clamp(16px, 1.4vw, 24px)` | Ledge [O] |
 | R-SP6 | Components adapt to their container (container query), not to the viewport; needed for dashboards with a collapsible sidebar | web.dev, MDN [K] |
+| R-SP7 | Extra width becomes another column or region, never longer lines or stretched cards; at 1920 and 2560 content uses the frame of [layout](layout-responsive.md) | PROPOSED, 4.1.0 |
 
 ## Typography
 
@@ -23,6 +24,8 @@ Priority when rules compete: accessibility and touch → state feedback → layo
 | R-TY2 | Fluid type uses `clamp()` with `rem` bounds, never bare `vw`, so the user's font setting still applies | web.dev [K]; WCAG 1.4.4 [K] |
 | R-TY3 | Inputs on mobile ≥ 16 px so iOS does not zoom | Vercel Web Interface Guidelines [S] |
 | R-TY4 | `text-wrap: balance` for headings, `pretty` for paragraphs | web.dev [K] |
+| R-TY5 | Running text has its own line height: 1.65, Vietnamese and Japanese 1.7 (`--q-leading-prose`); interface text stays 1.5 | PROPOSED; WCAG 1.4.8 (AAA) [K] asks at least 1.5 |
+| R-TY6 | Paragraphs are separated by a gap of 0.75–1em, larger than the space between lines; never by `<br>` or empty paragraphs | PROPOSED; [typography](typography.md) § Running text |
 
 ## Colour
 
@@ -32,6 +35,7 @@ Priority when rules compete: accessibility and touch → state feedback → layo
 | R-CO2 | Greys lean slightly towards the main hue; avoid large areas of pure `#000` / `#fff` | Refactoring UI [K]; Material dark theme [K] |
 | R-CO3 | One accent-coloured emphasis per visual region | Apple HIG [K]; Material 3 [K] |
 | R-CO4 | Hover / pressed colours derive from the base (`color-mix()` or an 8–10 step ramp), not hand-picked per state | Refactoring UI [K] |
+| R-CO5 | Web UI always has light and dark from one token set, a visible three-position switch (auto, light, dark) and the colour lock; not for slides or print | Owner decision, 4.1.0; [themes](light-dark-themes.md) |
 
 ## Hierarchy
 

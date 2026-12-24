@@ -41,7 +41,7 @@ Put `content-visibility: auto` on long, below-the-fold sections or repeated bloc
 
 Basis: Cirrel uses 30 px on desktop, the other four demos 10–16 px (OBSERVED). Public articles suggest 8–16 px and small blurred areas but give no official measurement, so these limits are INFERRED starting points.
 
-Other guardrails (kept from 1.1.0): avoid blur on every cell or on ancestors of fixed controls; always supply an opaque fallback; keep decorative backgrounds static under reduced motion. Use ResizeObserver for chart sizing and disconnect it on cleanup; batch DOM reads before writes. No document-wide `pointermove` state updates: a pointer effect (spotlight, magnetic button) binds to one region or one control and is disabled for coarse pointers and reduced motion. Reserve card / chart / skeleton dimensions; images carry width / height or `aspect-ratio`; font fallbacks limit metric shift.
+Other guardrails (kept from 1.1.0): avoid blur on every cell or on ancestors of fixed controls; always supply an opaque fallback; keep decorative backgrounds static under reduced motion. Use ResizeObserver for chart sizing and disconnect it on cleanup; batch DOM reads before writes. No document-wide `pointermove` state updates: a pointer effect (magnetic button) binds to one control and is disabled for coarse pointers and reduced motion. Reserve card / chart / skeleton dimensions; images carry width / height or `aspect-ratio`; font fallbacks limit metric shift.
 
 ## 4. How to check before acceptance
 

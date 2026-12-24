@@ -6,6 +6,8 @@ Read project instructions and current design tokens. Capture the requested route
 ## Find and prioritize
 P1: blocks a task, loses focus/data, unreadable text, hidden primary action or unreachable mobile navigation. P2: repeated inconsistency causing scanning/action errors, overflow, theme-specific control failures or distracting motion. P3: isolated polish. Confirm frequency and user impact rather than counting CSS declarations. Use [anti-patterns](anti-patterns.md) (including the product-swap test) and [design rules](design-rules.md) as checklists and cite their IDs.
 
+Always check on web UI: light and dark both exist (R-CO5); the switch shows auto, light and dark; the colour lock is in `<head>`; running text follows R-TY5 and R-TY6; the space at 1920 and 2560 px is used (R-SP7).
+
 For every actionable finding include route/component, trigger, expected behavior, observed behavior, evidence path, confidence, impact, smallest fix and regression check. Example: at 390px a table pushes the document 240px wider; wrap only the table and preserve keyboard access, then compare total page width and row actions. Do not issue unsupported source accessibility scores from screenshots.
 
 ## Critique frame (optional)

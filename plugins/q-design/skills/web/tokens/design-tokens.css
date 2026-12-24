@@ -19,7 +19,7 @@
   --q-layer-overlay: 40;
   --q-layer-toast: 50;
   --q-font: system-ui, -apple-system, "Segoe UI", sans-serif;
-  --q-max: 1440px;
+  --q-max: 1760px;             /* widest page content, page padding included; wider screens: see the 2200px rule below */
   --q-duration-feedback: 120ms;
   --q-duration-control: 180ms;
   --q-duration-disclosure: 280ms;
@@ -30,6 +30,7 @@
 }
 :root, :root[data-theme="light"] {
   color-scheme: light;
+  color-scheme: only light;   /* "only": a browser with an automatic dark mode leaves the light theme alone */
   --q-canvas: #f3f6fb;
   --q-surface: #ffffff;
   --q-surface-raised: #f8faff;
@@ -59,6 +60,7 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
+  color-scheme: only dark;    /* the same lock for a dark choice on a device set to light */
   --q-canvas: #0b1020;
   --q-surface: #141d30;
   --q-surface-raised: #1b2840;
@@ -96,7 +98,8 @@
   --q-size-title: 1.25rem;
   --q-size-heading: 1.75rem;
   --q-size-display: 2.25rem;
-  --q-leading-body: 1.5;
+  --q-leading-body: 1.5;       /* interface text: labels, buttons, tables, forms */
+  --q-leading-prose: 1.65;     /* running text: two or more sentences read in order (examples/prose.css) */
   --q-leading-heading: 1.15;
   --q-weight-body: 400;
   --q-weight-emphasis: 600;
@@ -117,7 +120,10 @@
   --q-shadow-3: 0 24px 64px rgba(0,3,12,0.44);
 }
 @media (prefers-reduced-motion: reduce) { :root { --q-stagger-step: 0ms; --q-stagger-cap: 0ms; } }
-/* Vietnamese: tone marks stack above and below the letters, so two-line headings need more leading (typography.md). */
-:root:lang(vi) { --q-leading-heading: 1.35; }
-:lang(vi) body, body:lang(vi) { line-height: 1.5; }
-:lang(vi) h1, :lang(vi) h2, :lang(vi) h3 { line-height: 1.35; }
+/* Vietnamese tone marks stack above and below the letters and Japanese glyphs fill the em box: more leading (typography.md). */
+:root:lang(vi), :root:lang(ja) { --q-leading-heading: 1.35; }
+[lang]:not(:root) { --q-leading-prose: 1.65; }              /* a passage in another language gets its own value back */
+:root:lang(vi), :root:lang(ja), [lang|="vi"]:not(:root), [lang|="ja"]:not(:root) { --q-leading-prose: 1.7; }
+:is(h1, h2, h3):lang(vi), :is(h1, h2, h3):lang(ja) { line-height: 1.35; }
+/* 2560 px screens: room for a third region (layout-responsive.md). Lines of running text stay at 65ch. */
+@media (min-width: 2200px) { :root { --q-max: 2360px; } }

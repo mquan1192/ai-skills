@@ -19,7 +19,7 @@ Each skill is called on its own (`/q-design:<skill>`) and loads only its own fil
 | `print` | `SKILL.md`, 5 reference files, 2 templates (`report.html`, `one-page.html`), `tokens/report-tokens.json`, 2 READMEs; uses `q design report-check`, `html-to-pdf`, `svg-chart` | `design-print/` |
 | `chart` | `SKILL.md`, 2 reference files; uses `q design chart` | `design-chart/` |
 | `diagram` | `SKILL.md`, `references/spec.md`; uses `q design diagram` | `design-diagram/` |
-| `liquid-glass` (3.1.0) | `SKILL.md`, 2 reference files, `assets/css/`, `assets/react/` (11 unchanged MIT source files, 2 licence files, 4 extra files); its checks use the `q design` commands | `design-liquid-glass/` |
+| `liquid-glass` (3.1.0) | `SKILL.md`, 2 reference files, `assets/css/`, `assets/react/` (11 MIT source files, only the rim light that follows the pointer is off, 2 licence files, 4 extra files); its checks use the `q design` commands | `design-liquid-glass/` |
 | `extract` | `SKILL.md`, 5 reference files, 2 licence files; contrast through `q design contrast-gate` | `design-extract/` |
 
 All checks live in the `q` command, which comes with the `q-core` plugin; Python is not needed (only `extract --theme` needs Python 3). Without `q` each skill names a few points to check by eye and says what was not checked.
@@ -57,8 +57,8 @@ Apart from the `q` command that comes with `q-core`, the plugin needs no other p
 ## Context cost
 
 - Skill description (always on): `web` 235 characters, `deck` 259, `print` 237, `chart` 172, `diagram` 189, `liquid-glass` 192, together 1,284 (limit 1,800 per plugin); `extract` is typed by hand, not counted. Preloaded rules: 0.
-- `SKILL.md` file: `web` 6,127 bytes · `print` 6,075 · `deck` 5,408 · `chart` 4,894 · `extract` 5,379 · `diagram` 5,877 · `liquid-glass` 4,880. Reference files: each ≤ 8 KB.
-- Typical path: `web` about 15.9 KB (design), 20.8 (landing), 20.1 (effects); `print` common about 20.8, chart 13.6, check 11.8; `deck` about 16.5; `chart` about 11.5; `diagram` about 13.5.
+- `SKILL.md` file: `web` 6,240 bytes · `print` 6,100 · `deck` 5,433 · `chart` 4,919 · `extract` 5,403 · `diagram` 5,902 · `liquid-glass` 4,905. Reference files: each ≤ 8 KB.
+- Typical path: `web` about 16.0 KB (design), 21.1 (landing), 20.2 (effects); `print` common about 20.8, chart 13.6, check 11.8; `deck` about 16.5; `chart` about 11.5; `diagram` about 13.5.
 
 Measure again: `qdev budget-check --plugin plugins/q-design` (in the repository); for a path, add the file sizes named in the mode table of `SKILL.md`. Not yet measured with `/context` in a real session.
 
