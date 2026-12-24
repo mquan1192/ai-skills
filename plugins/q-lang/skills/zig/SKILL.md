@@ -4,6 +4,10 @@ description: "Viết, sửa code Zig 0.17: std.Io, bộ cấp phát, tên API đ
 argument-hint: "[the Zig task] [optional: project folder, path of zig]"
 disable-model-invocation: true
 metadata:
+  tier: signal
+  signals: |
+    name Zig
+    file .zig
   status: beta
 ---
 

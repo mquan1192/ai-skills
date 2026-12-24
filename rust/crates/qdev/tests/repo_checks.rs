@@ -27,6 +27,8 @@ const BUDGET: &str = r#"{
   "paths": {"q-kb": [{"name": "look up", "files": ["skills/search/SKILL.md"]}]}
 }"#;
 
+const CASES: &str = r#"{"cases": [{"lang": "vi"}, {"lang": "en"}, {"lang": "ja"}]}"#;
+
 /// A small repository in a temporary folder, removed at the end.
 struct Repo(PathBuf);
 
@@ -37,7 +39,7 @@ impl Drop for Repo {
 }
 
 fn skill(name: &str) -> String {
-    format!("---\nname: {name}\ndescription: \"{VI} | {EN}\"\nargument-hint: \"[file]\"\n---\n\n# Skill\n")
+    format!("---\nname: {name}\ndescription: \"{VI} | {EN}\"\nargument-hint: \"[file]\"\nmetadata:\n  tier: listed\n---\n\n# Skill\n")
 }
 
 impl Repo {
@@ -73,6 +75,7 @@ impl Repo {
         self.write(&format!("{p}/CHANGELOG.md"), "## [2.2.0]\n\n## [2.1.0]\n");
         for s in skills {
             self.write(&format!("{p}/skills/{s}/SKILL.md"), &skill(s));
+            self.write(&format!("{p}/evals/{s}.triggers.json"), CASES);
         }
     }
     fn path(&self, rel: &str) -> PathBuf {
@@ -128,7 +131,8 @@ fn qdev(words: &[&str], root: Option<&Path>, env: &[(&str, &str)]) -> (i32, Stri
     (o.status.code().unwrap(), format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)))
 }
 
-const ALL: [&str; 8] = [
+const ALL: [&str; 9] = [
+    "skill-table",
     "frontmatter-check", "budget-check", "layout-check", "eol-check", "rules-check", "version-check", "tag-check",
     "build-manifest",
 ];
@@ -160,10 +164,59 @@ fn this_repository_passes() {
     if !root.join(".claude-plugin/marketplace.json").is_file() {
         return;
     }
-    for cmd in ["frontmatter-check", "budget-check", "layout-check", "rules-check", "version-check", "build-manifest"] {
+    for cmd in ["frontmatter-check", "skill-table", "budget-check", "layout-check", "rules-check", "version-check", "build-manifest"] {
         let (code, out) = qdev(&[cmd], Some(&root), &[]);
         assert_eq!(code, 0, "{cmd}: {out}");
     }
+}
+
+// ------------------------------------------------------------------------------------------------ skill-table
+
+#[test]
+fn a_new_skill_needs_a_tier_and_cases() {
+    const T: &[&str] = &["skill-table"];
+    let r = Repo::new();
+    r.replace(SEARCH, "  tier: listed\n", "  status: beta\n");
+    r.fails(T, "q-kb/skills/search/SKILL.md: metadata.tier must be listed, signal or typed");
+    r.replace(SEARCH, "  status: beta\n", "  tier: typed\n");
+    r.fails(T, "tier typed, but disable-model-invocation: true is missing");
+    r.replace(SEARCH, "metadata:\n", "disable-model-invocation: true\nmetadata:\n");
+    r.ok(T);
+    r.replace(SEARCH, "tier: typed", "tier: signal");
+    r.fails(T, "signals has no name line");
+    r.write("plugins/q-kb/evals/index.triggers.json", r#"{"cases": [{"lang": "vi"}, {"lang": "en"}]}"#);
+    r.fails(T, "q-kb:index: evals/index.triggers.json has no case in ja");
+    r.remove("plugins/q-kb/evals/index.triggers.json");
+    r.fails(T, "q-kb:index: no trigger cases (evals/index.triggers.json)");
+}
+
+#[test]
+fn the_table_of_the_router_is_made_from_the_skills() {
+    const TABLE: &str = "rust/crates/qhook/src/data/auto.skills.json";
+    let r = Repo::new();
+    let signal = |name: &str, more: &str| {
+        let front = format!("disable-model-invocation: true\nmetadata:\n  tier: signal\n{more}");
+        skill(name).replace("metadata:\n  tier: listed\n", &front)
+    };
+    r.write(SEARCH, &signal("search", "  rules: \"PY-A-02\"\n  signals: |\n    name Python\n    file .py\n"));
+    r.write("shared/rules/search.rules.tsv", "code\tlevel\tsince\tstatus\trule\nPY-A-02\thigh\t3\tstable\tClose it.\n");
+    r.write(TABLE, "{}");
+    r.fails(&["skill-table"], "is not up to date");
+    r.ok(&["skill-table", "--write"]);
+    assert!(r.ok(&["skill-table"]).contains("3 skill(s), 1 opened by a signal"));
+    let table = r.read(TABLE);
+    assert!(table.contains("\"skill\": \"q-kb:search\"") && table.contains("PY-A-02: Close it."), "{table}");
+
+    let index = "plugins/q-kb/skills/index/SKILL.md";
+    r.write(index, &signal("index", "  signals: |\n    name Python\n    file .PY\n"));
+    r.fails(&["skill-table"], "q-kb:search: .py is a signal of q-kb:index already");
+    r.write(index, &skill("index"));
+    r.replace(SEARCH, "PY-A-02", "PY-A-03");
+    r.fails(&["skill-table"], "no rule PY-A-03 in shared/rules/search.rules.tsv");
+    r.replace(SEARCH, "PY-A-03", "PY-A-02");
+    r.write(SEARCH, &(r.read(SEARCH) + &"x".repeat(8000)));
+    r.fails(&["skill-table", "--write"], "> max 8000 of the tier signal");
+    assert_eq!(r.read(TABLE), table, "nothing is written from broken skills");
 }
 
 // ------------------------------------------------------------------------------------------------ frontmatter-check

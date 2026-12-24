@@ -39,6 +39,7 @@ Two workflows are active. `.github/workflows/rust.yml` lints and tests the Rust 
 | Step | Alone | Checks |
 |---|---|---|
 | frontmatter | `qdev frontmatter-check` | `SKILL.md` name and description rules |
+| skill-table | `qdev skill-table --check` | `metadata.tier` of every skill, trigger cases in three languages, and the signal table of the router; `--write` makes the table again |
 | budget | `qdev budget-check` | token budget (`budget.json`) |
 | layout | `qdev layout-check` | marketplace, `plugin.json`, README pairs |
 | eol | `qdev eol-check` | no CR in any text file (LF only, as `.gitattributes` says) |

@@ -52,6 +52,7 @@ Hãy dùng địa chỉ e-mail noreply của GitHub cho commit.
 | Bước | Kiểm gì |
 |---|---|
 | `frontmatter` | Tên và mô tả trong `SKILL.md` đúng luật |
+| `skill-table` | Mỗi skill khai tầng (`metadata.tier`), có ca kích hoạt ba thứ tiếng; bảng tín hiệu của router còn khớp |
 | `budget` | Ngân sách ký tự (`tools/budget.json`) |
 | `layout` | `marketplace.json`, `plugin.json`, cặp README VI / EN |
 | `eol` | Không file văn bản nào có ký tự CR: mọi dòng kết thúc bằng LF (từ 2.2.1) |

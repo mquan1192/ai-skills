@@ -3,6 +3,12 @@ name: sql
 description: "Viết, sửa, soát câu lệnh SQL: truy vấn, schema, migration, khóa bảng, NULL, JOIN trên PostgreSQL, MySQL, MariaDB, SQL Server, SQLite. Không dùng cho pipeline dữ liệu (q-stack:data). | Write, change or review SQL: queries, schema, migrations, locks, NULL, joins on PostgreSQL, MySQL, MariaDB, SQL Server, SQLite. Not for data pipelines (q-stack:data). | SQL, クエリ, スキーマ変更, ロック"
 argument-hint: "[the SQL task] [optional: engine and version, schema file]"
 disable-model-invocation: true
+metadata:
+  tier: signal
+  signals: |
+    name SQL
+    file .sql
+    dir migrations
 ---
 
 # SQL

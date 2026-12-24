@@ -3,6 +3,8 @@ name: rust
 description: "Viết, sửa, soát code Rust và Cargo.toml; mở trước khi sửa file .rs: giới hạn, bước kiểm bằng cargo. Chuyển từ ngôn ngữ khác: port. | Use before writing, fixing or reviewing any Rust code (.rs, Cargo.toml) and on a cargo / clippy error. Porting: port. | Rust, Cargo"
 argument-hint: "[the Rust task] [optional: project folder, path of cargo]"
 allowed-tools: Bash(q code rules *)
+metadata:
+  tier: listed
 ---
 
 # Rust

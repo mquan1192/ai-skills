@@ -44,8 +44,8 @@
       "bytes": 5277
     },
     "skills/eval/SKILL.md": {
-      "sha256": "c8da2f7905f2bd410fd28921582b882372dbe6940a1169ae0de34aadc27bf255",
-      "bytes": 4074
+      "sha256": "4be0653d45ad9469cfc24ca8c07a30466f081280ee72ce0cc35c4386e3145ea0",
+      "bytes": 4098
     },
     "skills/eval/references/description-tuning.md": {
       "sha256": "5d4e82d81fb7610a7ab30648cc7f086354df6e0ad8ae05c480c8cd2eb9a5a287",
@@ -56,32 +56,32 @@
       "bytes": 2655
     },
     "skills/import/SKILL.md": {
-      "sha256": "c5901cb86356981fd934afc13c959e5fe9dae1a4e2e84cb98944bb703aca5737",
-      "bytes": 4080
+      "sha256": "7a7d7387f2b18ab32294e8e59398704e1e859e5fdcafe611f656f7c85510fe62",
+      "bytes": 4104
     },
     "skills/import/references/import-policy.md": {
       "sha256": "61b7e7da18da78304a5eb366b81b38a50f43142a2780cf1ea2f015d25a294cab",
       "bytes": 4063
     },
     "skills/lint/SKILL.md": {
-      "sha256": "8be33ff8817ae2979708dcff75de8e418355cd054fe1a14862c7feba8fb5bb0d",
-      "bytes": 3262
+      "sha256": "51312ad7abf9baf8d93c6ad7b678441933a0bdbbcea6e8efe091dad601d3c623",
+      "bytes": 3286
     },
     "skills/lint/references/lint-rules.md": {
       "sha256": "dae53565f1fbeb69e59a4bbe1f0e96df605c74a7db07c4d6706be370f3d97e8b",
       "bytes": 4207
     },
     "skills/new/SKILL.md": {
-      "sha256": "3ee899371b916595878bbb777b49208c4d0b741eab06f962dca7e3cd26ddb535",
-      "bytes": 3753
+      "sha256": "c86a54aaa0999e2df5ccf9fdc01367638972390dfad08f1b761cb911a8074938",
+      "bytes": 3777
     },
     "skills/new/references/skill-anatomy.md": {
       "sha256": "2f1a00663674715b872063c36c486fe24aebd03360f61c8f574b6ba72e89b32d",
       "bytes": 3717
     },
     "skills/pack/SKILL.md": {
-      "sha256": "a19077555a1368aeb2f5634331c9bc0ae03bf347f91276a648643b39c694f6bf",
-      "bytes": 2803
+      "sha256": "8d3e26b0066e279552b94ff0be0706a46dfbb282a360b0042b59d9c59e7d8797",
+      "bytes": 2827
     },
     "skills/pack/references/pack-checks.md": {
       "sha256": "bf3791d9e299b53e2959f584d534050678184cf9e14815db5aa3e9312236c7a5",

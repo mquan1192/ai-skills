@@ -12,11 +12,11 @@
       "bytes": 19793
     },
     "README.en.md": {
-      "sha256": "809253d8cbb76329199f5365b9d9212bc2fb12cd5937f5add1dbca3ace687032",
+      "sha256": "b273d3962f0369efb7922981372f9e0d2c5f8e55f71f0a64fc2febdc4457562a",
       "bytes": 11950
     },
     "README.md": {
-      "sha256": "84fe22cf4a6b69ddb3be30ff6319c785fb09b2a5afbb3f50fe1f7fd905d1760e",
+      "sha256": "b3c9c2bee8093dc043fd9b448e6f05b5784cd4bc0c32d39316de91397c67f276",
       "bytes": 12287
     },
     "THIRD-PARTY-NOTICES.md": {
@@ -24,11 +24,11 @@
       "bytes": 20499
     },
     "docs/details.en.md": {
-      "sha256": "b5d6cf8ba5cd081d457877caa88d3bf22ceed7d29173f46bddb9162f3c910ad2",
+      "sha256": "f49c6270f6e6ec442e829c5c55784687cbc545a59c0b0d90e39cc08b5160074c",
       "bytes": 10206
     },
     "docs/details.md": {
-      "sha256": "8293b30586604597e72ed31ad1c08eab8705a4ac6ceeda5a4915d6409d2fbfeb",
+      "sha256": "a01b3505a11a5fdc529d784cedb0adde56f0a376abfd2bc3eff6400863372b49",
       "bytes": 10685
     },
     "docs/img/d1-skills-outputs.en.json": {
@@ -124,8 +124,8 @@
       "bytes": 8804
     },
     "skills/chart/SKILL.md": {
-      "sha256": "d36130f449108af920da658285be0e438d46259c958161dfd8e28bb450057386",
-      "bytes": 4894
+      "sha256": "2c27d3fd10d3b810fbf865e98c1c98d8ab48d478df072f8bc914cce7e7375f5b",
+      "bytes": 4919
     },
     "skills/chart/references/chart-types.md": {
       "sha256": "b4804c9d89b9987b4233b6b8c574aae2ac8875486a68515a76686cfef2cf4c3c",
@@ -136,8 +136,8 @@
       "bytes": 1894
     },
     "skills/deck/SKILL.md": {
-      "sha256": "229006100f676b166a69f7d9bb792051d57aedf3a4560c46da91702df184c496",
-      "bytes": 5408
+      "sha256": "e9871d635bbf399c4a86cbb45c51c0c10c5f0ea32b4544ecc3d6b28cbb273495",
+      "bytes": 5433
     },
     "skills/deck/assets/contrast.json": {
       "sha256": "8044ae9a51e706ea14fcdcffadaf6a918d1ca654b2aff07c51ffc902ee6295e2",
@@ -156,16 +156,16 @@
       "bytes": 10402
     },
     "skills/diagram/SKILL.md": {
-      "sha256": "5644950178f5af8983091d97ea762b6cfe888d122803a898b5353cc2adcc7f77",
-      "bytes": 5877
+      "sha256": "821d0a4e584bdc2534163a8811af0ba6d71880db83cd3c9a7267c756f917bcfc",
+      "bytes": 5902
     },
     "skills/diagram/references/spec.md": {
       "sha256": "69f08fba30a87e3b57d62604c616dcbd9545fb174a6f8c9f5a69f98c851721e5",
       "bytes": 7587
     },
     "skills/extract/SKILL.md": {
-      "sha256": "e80d297dd08109182b74de82cfaf4982ff318634289347fee97028b0e8f65354",
-      "bytes": 5379
+      "sha256": "1b58e1d85ebf5593e69f56ef4f92f4c1023d97b34c76308a6e7cbb3228f6f499",
+      "bytes": 5403
     },
     "skills/extract/references/LICENSE-design-extract.txt": {
       "sha256": "2e1a30ba68e76a84a397348f7d99c094415f2a25e926c1ebaafa25292bb93f47",
@@ -196,8 +196,8 @@
       "bytes": 6096
     },
     "skills/liquid-glass/SKILL.md": {
-      "sha256": "d044f3237b0a6a53560d4a24d9338d37964c10b27268e7bf528b3934c8b253cb",
-      "bytes": 4880
+      "sha256": "2abb70c408a5e3663ea055f8fb4be40067207fcea9d0b9b3e7e33a66bbb9a432",
+      "bytes": 4905
     },
     "skills/liquid-glass/assets/css/contrast.json": {
       "sha256": "15f3c780006219a41bf66dda580891cc387aea850a62c15329bc2ae2a4643095",
@@ -300,8 +300,8 @@
       "bytes": 10695
     },
     "skills/print/SKILL.md": {
-      "sha256": "e0c6cbd70e934b5c55d02dbead6c9611a773781c31167791d0e261caff5ae6a4",
-      "bytes": 6075
+      "sha256": "ab550f090fd793a423b2dd4eae912ede4515fc6d8f5970df0fcd0406b407aac3",
+      "bytes": 6100
     },
     "skills/print/references/charts.md": {
       "sha256": "4776769b7813923453a0ed691ea281e1f2d44a155ac5e78a25e4a173a7d54d35",
@@ -344,8 +344,8 @@
       "bytes": 14406
     },
     "skills/web/SKILL.md": {
-      "sha256": "5ed4f714cff8ae68932dc8ae112a267273b377b4fc89c16fe0d295d9e661e947",
-      "bytes": 6215
+      "sha256": "6ee94200382a8eac0375e2b0b7230e953f58e0ef1e01f6c027f67f725c94ddb4",
+      "bytes": 6240
     },
     "skills/web/examples/DESIGN-CONTRACT.template.md": {
       "sha256": "d9c0b22fffdea4e9754db00a4688f2aa71cc1c757dc4930e0d49a04490007499",

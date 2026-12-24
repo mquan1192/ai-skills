@@ -3,6 +3,8 @@ name: print
 description: "Khi cần dàn trang báo cáo để in hoặc ra PDF: A4, ngắt trang, bảng, hình; soát file. Lời văn: q-write:report. | Use to lay out a report for print or PDF: A4 pages, breaks, tables, figures; checks. Wording: q-write:report. | 印刷レイアウト, PDF出力"
 argument-hint: "[one-page|status|technical|data|chart|pdf|check] [file or topic]"
 allowed-tools: Bash(q design report-check *)
+metadata:
+  tier: listed
 ---
 
 # Print

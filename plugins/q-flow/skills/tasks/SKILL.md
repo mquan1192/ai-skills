@@ -4,6 +4,8 @@ description: "Nhiều phiên AI cùng làm một dự án, không chia vai: tạ
 argument-hint: "[new | claim | done | status | decide | api]"
 allowed-tools: Bash(q flow task list *), Bash(q flow task tier *), Bash(q flow autonomy level *), Bash(q flow autonomy write *), Bash(q flow autonomy command *)
 disable-model-invocation: true
+metadata:
+  tier: typed
 ---
 
 # q-flow:tasks

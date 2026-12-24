@@ -4,6 +4,8 @@ description: "Trả lời từ tài liệu và thư mục bạn chỉ định, c
 argument-hint: "[question] [folder or file ...]"
 disable-model-invocation: true
 allowed-tools: Read, Grep, Glob
+metadata:
+  tier: typed
 ---
 
 # docs: research from local documents

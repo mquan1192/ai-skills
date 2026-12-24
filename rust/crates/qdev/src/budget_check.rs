@@ -4,7 +4,7 @@
 //! - `description`: target / max per skill; the sums per plugin and over all plugins count only the skills the model
 //!   may call (a skill with `disable-model-invocation: true` is listed as "manual"), `when_to_use` included
 //! - `rules`: text that is always loaded, per plugin and over all; a line that pulls in a file with `@path` is an error
-//! - `skill_body`: target / max lines and bytes of each SKILL.md
+//! - `skill_body`: target / max lines and bytes of each SKILL.md below its frontmatter (what an open skill loads)
 //! - `references`: max bytes, a table of contents over `toc_after_lines` lines, max depth; `exempt` folders have their
 //!   own depth and need a reason
 //! - `size`: number of plugins and skills; `paths`: byte sum of the named reading paths
@@ -145,11 +145,12 @@ impl Check<'_> {
     /// `(loaded characters, manual)` of one SKILL.md, after its own limits are checked.
     fn skill(&mut self, at: &str, path: &Path) -> Result<(u64, bool), QErr> {
         let raw = qlib::fs::read_bytes(path)?;
-        let size = raw.len() as u64;
         let whole = qlib::fs::decode(raw)?;
         let doc = whole.strip_prefix('\u{feff}').unwrap_or(&whole);
         let (mut loaded, mut manual) = (0, false);
-        if let Ok((data, _)) = repo_lib::split_frontmatter(doc) {
+        let mut body = doc.to_owned();
+        if let Ok((data, text)) = repo_lib::split_frontmatter(doc) {
+            body = text;
             let get = |key: &str| data.iter().find(|(k, _)| k == key).map(|(_, v)| v);
             if let Some(Scalar::Str(desc)) = get("description") {
                 let n = chars(desc);
@@ -165,7 +166,8 @@ impl Check<'_> {
                 }
             }
         }
-        let lines = count(doc, '\n') + u64::from(!doc.ends_with('\n'));
+        let size = body.len() as u64;
+        let lines = count(&body, '\n') + u64::from(!body.ends_with('\n'));
         let over = |(l, b): (u64, u64)| lines > l || size > b;
         let say = |word: &str, (l, b): (u64, u64)| {
             format!("{at}: {lines} lines / {size} bytes > {word} {l} lines / {b} bytes")

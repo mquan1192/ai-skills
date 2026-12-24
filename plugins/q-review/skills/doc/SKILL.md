@@ -4,6 +4,8 @@ description: "Soát tài liệu trước khi gửi, chỉ đọc, ra danh sách 
 argument-hint: "[light] [document files] [optional: source files, reader, focus]"
 allowed-tools: Bash(q review doc-check-report *)
 disallowed-tools: Edit, NotebookEdit
+metadata:
+  tier: listed
 ---
 
 # Document review

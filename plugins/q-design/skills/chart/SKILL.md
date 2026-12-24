@@ -2,6 +2,8 @@
 name: chart
 description: "Vẽ biểu đồ từ file CSV ra SVG: cột, cột chồng, đường, tròn, KPI, Gantt. | Use to draw a chart from a CSV file as SVG: bar, stacked, line, pie, KPI, Gantt. | グラフ, チャート, 円グラフ"
 argument-hint: "[data.csv] [bar|line|stacked|compare|kpi|pie|gantt] [vi|ja|en]"
+metadata:
+  tier: listed
 ---
 
 # Chart

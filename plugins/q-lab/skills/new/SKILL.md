@@ -3,6 +3,8 @@ name: new
 description: "Tạo thư mục skill mới từ mẫu, kèm khung ca thử; chạy thử trước, chỉ ghi khi có --apply. Dùng khi bắt đầu một skill. | Create a new skill folder from a template, with a test-case skeleton; dry run first. Use when starting a skill. | 新規スキル作成"
 argument-hint: "[skill name] [plugin or skills folder]"
 disable-model-invocation: true
+metadata:
+  tier: typed
 ---
 
 # New skill

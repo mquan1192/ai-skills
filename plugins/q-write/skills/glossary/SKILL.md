@@ -3,6 +3,8 @@ name: glossary
 description: "Lập, soát bảng thuật ngữ Việt, Nhật, Anh: một khái niệm một từ, từ cần tránh; kiểm bản dịch theo bảng. | Use to build or check a VI, JA, EN glossary: one term per concept, avoided words; texts checked against it. | 用語集, 対訳表"
 argument-hint: "[build | update | lint | apply] [file glossary hoặc tài liệu | glossary or document] [--lang vi|ja|en]"
 allowed-tools: Bash(q write glossary-check *)
+metadata:
+  tier: listed
 ---
 
 # glossary: term lists for writing and translation

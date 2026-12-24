@@ -1,7 +1,8 @@
 //! Item 12 `skill-hint`: the skills of q-lang and q-stack can only be typed, so nothing else tells that
 //! there is one for the file at hand. After an edit, one line per session and skill, only while its plugin is on.
-//! The tables are data (`skill-hint` in `auto.rules.json`); the stack table also serves `plugin-hint` while q-stack is
-//! off. Reads only small files in the project root; a broken or huge one counts as no match.
+//! The table (`table`) is made from the frontmatter of the skills; the rows about the project root also serve
+//! `plugin-hint` while q-stack is off. Reads only small files in the project root; a broken or huge one counts as no
+//! match.
 
 use super::*;
 
@@ -20,8 +21,17 @@ pub struct Skill {
     pub line: &'static str,
 }
 
-fn rows(table: &str) -> &'static [Value] {
-    jget(rules(), &[KEY, table]).as_array().map_or(&[], Vec::as_slice)
+/// One row per skill that a signal opens: `qdev skill-table` writes the file.
+pub fn table() -> &'static [Value] {
+    static T: OnceLock<Value> = OnceLock::new();
+    let data = T.get_or_init(|| pyjson::loads(include_str!("../data/auto.skills.json")).unwrap_or(Value::Null));
+    jget(data, &["skills"]).as_array().map_or(&[], Vec::as_slice)
+}
+
+/// The rows of one plugin.
+fn rows(plugin: &'static str) -> impl Iterator<Item = &'static Value> {
+    let of = move |r: &&Value| jget(r, &["skill"]).as_str().and_then(|s| s.split(':').next()) == Some(plugin);
+    table().iter().filter(of)
 }
 
 /// A file name against a pattern with at most one `*`; case counts, as on Linux, and `*.tf` is no file named `.tf`.
@@ -43,47 +53,52 @@ fn read_small(path: &Path) -> Option<String> {
     Some(String::from_utf8_lossy(&std::fs::read(path).ok()?).into_owned())
 }
 
-/// Does the manifest name one of the packages? `keys` = objects of a JSON file that list packages, `pattern` = a regular
-/// expression over the text.
+/// A file name against the names of a row: `.py` = any file with that extension, else a name or a pattern.
+fn listed(names: &Value, name: &str) -> bool {
+    let ext = ext_of(name);
+    strs(names).iter().any(|w| if w.starts_with('.') && !w.contains('*') { ext == *w } else { name_fits(name, w) })
+}
+
+/// Does the JSON or text file of a rule say what the rule wants? `keys` = objects of a JSON file that list packages,
+/// `pattern` = a regular expression over the text.
 fn content_fits(rule: &Value, body: &str) -> bool {
     if let Some(pattern) = jget(rule, &["pattern"]).as_str() {
         return Re::new(pattern, flags::I | flags::M).is_ok_and(|r| r.is_match(body));
     }
     let Ok(data) = pyjson::loads(body.trim_start_matches('\u{feff}')) else { return false };
-    let wanted = strs(jget(rule, &["packages"]));
-    strs(jget(rule, &["keys"]))
-        .iter()
-        .filter_map(|k| jget(&data, &[k]).as_object())
-        .any(|deps| wanted.iter().any(|w| deps.contains_key(*w)))
+    let deps: Vec<&Obj> = strs(jget(rule, &["keys"])).iter().filter_map(|k| jget(&data, &[k]).as_object()).collect();
+    let has = |key: &str| strs(jget(rule, &[key])).iter().any(|w| deps.iter().any(|d| d.contains_key(*w)));
+    has("packages") && !has("not")
 }
 
-/// Skills of the stack table that fit the project root, with the file that shows it; in the order of the table.
+/// The file of the project root that fits one rule (`root`, `json` or `text`).
+fn root_file<'a>(project: &Path, names: &'a [String], rule: &Value) -> Option<&'a String> {
+    if let Some(wanted) = rule.get("root") {
+        return names.iter().find(|n| listed(wanted, n) && project.join(n).is_file());
+    }
+    let pattern = ["json", "text"].iter().find_map(|k| jget(rule, &[k]).as_str())?;
+    let fits = |n: &&String| name_fits(n, pattern) && read_small(&project.join(n)).is_some_and(|b| content_fits(rule, &b));
+    names.iter().find(fits)
+}
+
+/// The q-stack skills that fit the project root, with the file that shows it; in the order of the table.
 pub fn stack(project: &Path) -> Vec<Skill> {
     let mut names = list_dir(project);
     names.sort();
     let hit = |row: &'static Value| {
         let name = jget(row, &["skill"]).as_str()?;
-        let by_name = |p: &&str| names.iter().find(|n| name_fits(n, p) && project.join(n).is_file());
-        let file = strs(jget(row, &["manifest"])).iter().find_map(by_name).or_else(|| {
-            jget(row, &["content"]).as_array().into_iter().flatten().find_map(|rule| {
-                let pattern = jget(rule, &["file"]).as_str()?;
-                let fits = |n: &&String| {
-                    name_fits(n, pattern) && read_small(&project.join(n)).is_some_and(|b| content_fits(rule, &b))
-                };
-                names.iter().find(fits)
-            })
-        })?;
+        let file = jget(row, &["project"]).as_array().into_iter().flatten().find_map(|r| root_file(project, &names, r))?;
         Some(Skill { name, what: file.clone(), line: "skill-hint-stack" })
     };
-    rows("stack").iter().filter_map(hit).collect()
+    rows(STACK).filter_map(hit).collect()
 }
 
-/// The q-lang skill for a file: by a folder of its path, then by its extension.
+/// The q-lang skill for a file: by a folder of its path, then by its name.
 fn lang(rel: &str) -> Option<Skill> {
-    let ext = ext_of(rel);
-    let folders: Vec<&str> = rel.split('/').rev().skip(1).collect();
-    let by = |key: &str, fits: &dyn Fn(&&str) -> bool| rows("lang").iter().find(|r| strs(jget(r, &[key])).iter().any(fits));
-    let row = by("dirs", &|d| folders.contains(d)).or_else(|| by("ext", &|e| *e == ext))?;
+    let mut parts: Vec<&str> = rel.split('/').collect();
+    let name = parts.pop()?;
+    let by_folder = |r: &&Value| strs(jget(r, &["dirs"])).iter().any(|d| parts.contains(d));
+    let row = rows("q-lang").find(by_folder).or_else(|| rows("q-lang").find(|r| listed(jget(r, &["files"]), name)))?;
     let field = |k: &str| jget(row, &[k]).as_str();
     Some(Skill { name: field("skill")?, what: field("name")?.to_owned(), line: KEY })
 }
@@ -178,9 +193,9 @@ mod tests {
         ] {
             assert_eq!(found(&[(file, body)]), [("q-stack:backend", file.to_owned())], "{body}");
         }
-        // React Native also lists react: the mobile skill comes first
-        let both = found(&[("package.json", r#"{"dependencies": {"react": "1", "expo": "1"}}"#)]);
-        assert_eq!(both.first().unwrap().0, "q-stack:mobile");
+        // React Native also lists react: that is no web UI
+        let both = found(&[("package.json", r#"{"dependencies": {"react": "1"}, "devDependencies": {"expo": "1"}}"#)]);
+        assert_eq!(both, [("q-stack:mobile", "package.json".to_owned())]);
     }
 
     #[test]
@@ -211,6 +226,7 @@ mod tests {
             ("a.ts", "typescript"),
             ("a.tsx", "typescript"),
             ("a.js", "typescript"),
+            ("a.JSX", "typescript"),
             ("A.java", "java"),
             ("a.cs", "csharp"),
             ("a.php", "php"),

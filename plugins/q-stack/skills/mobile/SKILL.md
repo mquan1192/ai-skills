@@ -4,6 +4,13 @@ description: "Code ứng dụng di động: Flutter, React Native, Expo, Android
 argument-hint: "[the mobile task] [optional: project folder]"
 disable-model-invocation: true
 metadata:
+  tier: signal
+  signals: |
+    name a mobile app
+    for .dart
+    root pubspec.yaml
+    for .ts .tsx .js .jsx
+    json package.json dependencies,devDependencies react-native expo
   status: beta
 ---
 

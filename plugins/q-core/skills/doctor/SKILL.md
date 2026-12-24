@@ -4,6 +4,8 @@ description: "Khám Q Kit, chỉ đọc: chương trình q, bản cài, hook tr�
 argument-hint: "[--json]"
 disable-model-invocation: true
 allowed-tools: Bash(q doctor *)
+metadata:
+  tier: typed
 ---
 
 # Q Kit doctor

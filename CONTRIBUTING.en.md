@@ -52,6 +52,7 @@ Use the GitHub noreply e-mail address for commits.
 | Step | What it checks |
 |---|---|
 | `frontmatter` | Name and description rules of `SKILL.md` |
+| `skill-table` | Every skill names its tier (`metadata.tier`) and has trigger cases in three languages; the signal table of the router is up to date |
 | `budget` | Character budget (`tools/budget.json`) |
 | `layout` | `marketplace.json`, `plugin.json`, VI / EN README pairs |
 | `eol` | No text file holds a CR: every line ends with LF (from 2.2.1) |

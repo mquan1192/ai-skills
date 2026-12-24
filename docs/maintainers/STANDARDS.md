@@ -104,6 +104,48 @@ The lines that the router prints follow three rules:
   - 5,200 is the kit's own cap: it leaves room for the user's other plugins.
 - Size of the bundle: at most 14 plugins and 70 skills (`size` in `budget.json`, manual skills included). At the cap, a new skill replaces or merges an existing one.
 
+## The tier of a skill
+
+Every `SKILL.md` says in its frontmatter how the skill opens. `qdev skill-table` (part of `qdev check`) checks it.
+
+| `metadata.tier` | Who opens it | Use it for | Needs |
+|---|---|---|---|
+| `listed` (tier 1) | Claude, from the description | Work that the request itself names: write, translate, review, draw, change code | Room in the 5,200 characters above |
+| `signal` (tier 2) | The router, when a file or a word fits | Rule sets of one language or framework | `disable-model-invocation: true`, `metadata.signals`, a body of at most 8,000 characters |
+| `typed` (tier 3) | Only the user | Work with side effects, rare work | `disable-model-invocation: true` |
+
+Every skill has trigger cases in Vietnamese, English and Japanese (`evals/<skill>.triggers.json`).
+
+A `signal` skill lists what the router looks for, one per line. `qdev skill-table --write` makes the table of the router from these lines, so a new skill is a new folder and no table is edited by hand:
+
+```yaml
+metadata:
+  tier: signal
+  rules: "PY-ASYNC-02 PY-CORE-12"
+  signals: |
+    name Python
+    file .py
+    for .py
+    root manage.py
+    text requirements*.txt ^\s*flask(?![\w-])
+    json package.json dependencies,devDependencies react vue !expo
+```
+
+| Line | Fits when |
+|---|---|
+| `name <text>` | (Required) what a reminder line calls the file |
+| `file <names>` | The file at hand has this extension (`.py`), name (`Dockerfile`) or pattern (`docker-compose*.yml`) |
+| `dir <names>` | A folder on the path of the file at hand has this name |
+| `for <names>` | Nothing by itself: the next `root`, `json` and `text` lines count only for these files at hand |
+| `root <names>` | The project root holds one of these files |
+| `json <file> <key,key> <package> … !<package>` | The JSON file lists one of the packages under one of the keys, and none of those with `!` |
+| `text <file> <pattern>` | The file matches the regular expression (no case, `^` at each line) |
+| `words <word>; <word>` | The message of the user holds one of these words |
+
+Two skills never claim the same file, folder or word. `rules` (optional) names rules of `shared/rules/<skill>.rules.tsv` that go along with the body; their sentences count in the 8,000 characters.
+
+A rule that must hold while code is written stands in the body of a `signal` skill, not only in `references/`: measured on 2026-12-24, Claude rarely opened a reference file on its own.
+
 ## Accepting a new skill
 
 A new skill is added only when all four hold:
@@ -140,6 +182,7 @@ New plugin, skill or README: start from `tools/templates/` (`SKILL.md`, `readme/
 | File | How to regenerate |
 |---|---|
 | `plugins/<name>/MANIFEST.json` | `qdev build-manifest --write` |
+| `rust/crates/qhook/src/data/auto.skills.json` | `qdev skill-table --write`, from `metadata.signals` of each `SKILL.md` |
 | Files made from the rule packs in `shared/rules/` | `qdev rules-pack --write` |
 | Figures `docs/img/<name>.svg` and the diagram blocks in a page | `q design diagram <spec>.json --out <file>.svg` (or `.mmd`), from the spec next to the image |
 

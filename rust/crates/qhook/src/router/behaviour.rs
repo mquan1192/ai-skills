@@ -257,11 +257,9 @@ fn every_text_states_a_fact_and_names_a_skill_that_can_run() {
     let known = skills();
     assert!(known.len() > 20 && known.get("q-kb:update") == Some(&true) && known.get("q-kb:search") == Some(&false));
     let name = Re::new(r"/(q-[a-z]+:[a-z-]+)", 0).unwrap();
-    for table in ["lang", "stack"] {
-        for row in jget(rules(), &[skills::KEY, table]).as_array().unwrap() {
-            let skill = jget(row, &["skill"]).as_str().unwrap();
-            assert_eq!(known.get(skill), Some(&true), "{table}: {skill}");
-        }
+    for row in skills::table() {
+        let skill = jget(row, &["skill"]).as_str().unwrap();
+        assert_eq!(known.get(skill), Some(&true), "{skill}");
     }
     // words that say the user types it
     let typed = [("vi", "gõ"), ("en", "type"), ("ja", "入力")];
