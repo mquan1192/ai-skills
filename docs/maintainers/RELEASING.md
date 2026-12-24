@@ -65,7 +65,7 @@ The two hash lines must be in the commit that gets the tag. So build the program
 
 Before you start, look at the issue of the weekly workflow `baseline`, if there is one. A skill whose base version has ended is corrected first, or named in the CHANGELOG under "Not checked".
 
-1. Branch. Set the new version in `marketplace.json` (`metadata.version`), in the `plugin.json` and `CHANGELOG.md` (with the date of the release) of every plugin, in the root `CHANGELOG.md`, in `rust/Cargo.toml` and in the clone command of `UPGRADE-WITH-CLAUDE.md` and `UPGRADE-WITH-CLAUDE.en.md`. Let `plugins/q-core/boot/SOURCE` end in `/releases/download/vX.Y.Z`.
+1. Branch. Set the new version in `marketplace.json` (`metadata.version`), in the `plugin.json` and `CHANGELOG.md` (with the date of the release) of every plugin, in the root `CHANGELOG.md`, in `rust/Cargo.toml` and in the clone command of `UPGRADE-WITH-CLAUDE.md` and `UPGRADE-WITH-CLAUDE.en.md`. Let `plugins/q-core/boot/SOURCE` end in `/releases/download/vX.Y.Z`. Teach the installers the version before this one: `PREV3` and `FROM` in `rust/crates/qsetup/src/cli.rs` with a new `data/sha-<version>.txt` (every file of `plugins/` at its tag, then the five files that an install has in `q-core/bin/`), and `$Prev3` in `tools/install/install-cli.ps1`. The upgrade part of `tools/release/e2e.sh` starts from that version too.
 2. Build `q` on each system (Linux needs `musl-tools`; Windows needs Git Bash and the MSVC build tools; first `rustup target add <target>`):
 
 ```bash

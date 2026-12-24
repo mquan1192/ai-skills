@@ -13,7 +13,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - **The switch has new markup**: radio buttons in `[data-q-theme-switch]` instead of `<select id="theme-select">`. `theme.js` sets `data-theme` and `data-theme-pref`, and stores only `light` or `dark` under `qwd-theme`; auto stores nothing, and an old value `system` counts as auto. The script must stand in `<head>` before the style sheets, without `defer` or `type="module"`.
 - `web`: running text has its own line height, 1.65 and 1.7 for Vietnamese and Japanese; interface text stays at 1.5.
 - `web`: the frame is 1,760 px wide, 2,360 px from 2,200 px (before 1,440 px); landing pages 1,280 px, then 1,440 px and 1,680 px. Wide screens get more regions. Phones get a shorter header and two short KPI cards in a row.
-- After `deck` or `print` the router does not bring `q-lang:html` and `q-lang:css`: they are rules for web pages.
+- A slide file or paper page of `deck` or `print` does not bring `q-lang:html`: those are rules for web pages.
 - `liquid-glass`: `cursorLight` of the React component is off by default.
 - Bundle version 4.1.0.
 

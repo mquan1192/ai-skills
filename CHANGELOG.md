@@ -31,7 +31,7 @@ Skills for a language, a framework or a kind of file now come in by themselves: 
 | Where | Main points |
 |---|---|
 | Reminders | **`kb-first` (look in the KB) and `review` (before you send something) are off by default.** When measured, fewer than 90 % of their lines named the right skill. `q auto on kb-first` and `q auto on review` switch them on; a `qkit.auto.json` that already says `true` keeps them on |
-| `q-code`, `q-lang` | **`lang_rules.languages: ["typescript"]` no longer covers `.js`, `.jsx`, `.mjs` and `.cjs`.** JavaScript is a language of its own: add `"javascript"` to the list. Without this key nothing changes for you |
+| `q-review`, `q-code`, `q-lang` | **In `.review/review.config.json`, `lang_rules.languages: ["typescript"]` no longer covers `.js`, `.jsx`, `.mjs` and `.cjs`.** JavaScript is a language of its own: add `"javascript"` to the list. If the list says `"javascript"`, `"js"` or `"jsx"`, add `"typescript"` to keep `.ts` and `.tsx`. Without this key nothing changes for you |
 | `q-flow` | **`q flow ma-run` accepts in `api.key_env` only a name that starts with `ANTHROPIC_` or `CLAUDE_`.** Rename your variable if it has another name |
 | `q-design` | **The theme switch has new markup, and `theme.js` stores only `light` or `dark`** (auto stores nothing; an old value `system` counts as auto). Projects that copied `theme.js` keep their copy; take the script and the switch together when you update it |
 | `q-design` | **The light that followed the mouse is gone** from cards, with the token `--q-spotlight`; `cursorLight` of the liquid glass component is off by default |
@@ -73,6 +73,7 @@ Skills for a language, a framework or a kind of file now come in by themselves: 
 - Web pages in Safari, Firefox and Samsung Internet, on real phones and with a real screen reader; Dark Reader in the modes filter and static; other extensions that darken pages.
 - Terraform, Kubernetes, Swift and Kotlin for Android: the rules were compared with documentation, not run.
 - A paid Managed Agents run.
+- The weekly workflow `baseline` on GitHub; its command ran once against the real site. The addresses in `metadata.upstream-docs` at PostgreSQL, MySQL, MariaDB, Microsoft Learn, OpenJDK and Zig were not opened.
 
 Correction to 4.0.0: its section "Not checked" says that the trigger cases had not been run with a live model. They had: 707 runs before the release.
 

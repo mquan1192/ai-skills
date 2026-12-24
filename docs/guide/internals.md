@@ -74,9 +74,10 @@ Một câu nhắc mất khoảng 14 ms trên một máy Linux, tính từ lúc m
 | `kb-first` | 6 / 17 | dự án có KB: khoảng 10 đến 13 / 45 | tắt |
 
 - Khoảng 64 trong 220 câu thường ngày hợp một skill mà không có dòng nhắc.
-- **Mục 12 với việc code**: 14 việc, mỗi việc một lượt có và một lượt không, Claude Sonnet, Linux, một model khác chấm mà không biết lượt nào là lượt nào. Đạt 58 / 58 tiêu chí khi bật, 51 / 58 khi tắt; lượt bật dùng nhiều hơn khoảng 14 % token. Tiêu chí lấy từ chính quy tắc của các skill nên nghiêng về bên bật, và mỗi bên chỉ có một lượt.
+- **Bật và tắt router**, 25 câu, mỗi bên một lượt: Claude mở đúng skill 14 / 16 lần khi bật, 11 / 16 lần khi tắt. Với 9 câu có dòng nhắc sai, Claude không mở skill sai lần nào, nhưng cũng không mở skill đúng (0 / 9, so với 2 / 9 khi tắt router).
+- **Mục 12 với việc code**: 14 việc, mỗi việc một lượt có và một lượt không, Claude Sonnet, Linux, một model khác chấm mà không biết lượt nào là lượt nào (đã chạy 15 việc, bỏ một việc vì lượt tắt không ghi được file). Đạt 58 / 58 tiêu chí khi bật, 51 / 58 khi tắt; tính cả 15 việc, lượt bật dùng nhiều hơn khoảng 14 % token. Với file do Claude tạo mới, skill của ngôn ngữ đó thường chỉ vào sau lần ghi đầu. Tiêu chí lấy từ chính quy tắc của các skill nên nghiêng về bên bật, và mỗi bên chỉ có một lượt.
 - **Năm skill thay cho ba**: thử lại 12 dự án điển hình, giới hạn ba làm 9 việc thiếu skill của ít nhất một loại file, giới hạn năm không thiếu loại nào. Chưa đo được code tốt hơn: hai việc có nhiều loại file, mỗi bên hai lượt mỗi việc, đạt 36 / 36 tiêu chí với giới hạn ba và 35 / 36 với giới hạn năm.
-- **`challenge`**: trong 120 câu, 60 câu thật sự nhờ phản biện, router nhận ra 5; không nhận nhầm câu nào. Các câu còn lại phải gõ lệnh.
+- **`challenge`**: trong 120 câu, 60 câu thật sự nhờ phản biện, router nhận ra 5; không nhận nhầm câu nào. Các câu còn lại phải gõ lệnh. Tám câu cố tình gây nhầm ("đừng phản biện nữa") đều kéo theo nội dung skill, khoảng 5.200 ký tự; cả tám lần Claude vẫn làm đúng ý người dùng.
 
 ## Cấu hình dùng chung
 

@@ -146,6 +146,7 @@ if [ "$version" = 4.0.0 ]; then skip "upgrade: this is 4.0.0"; elif ! git -C "$r
       out=$(setup apply --env local --way $way --expect "$digest"); is "4.0.0 install, $way" "$?" 0
       has "4.0.0 install, $way: version" "$(setup plan --env local --way $way)" "DA CAI 4.0.0"
       q=$new
+      case "$(setup plan --env local --way $way)" in *"da sua trong"*) bad "upgrade from 4.0.0, $way: the list of its files" ;; *) ok "upgrade from 4.0.0, $way: the list of its files" ;; esac
       round_trip "upgrade from 4.0.0, $way" --env local --way $way
     done
   fi

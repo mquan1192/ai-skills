@@ -1,7 +1,7 @@
 # tools/install - cài và nâng Q Kit trong một dự án
 
 English summary: `q setup` installs Q Kit into one project folder or upgrades it from ai-skills 2.1.0–2.4.0 or Q Kit
-3.0.1 / 3.1.0, with the same command on Windows x64 and Linux x64. It needs no Python and no other program. `plan` is a dry run,
+3.0.1 / 3.1.0 / 4.0.0, with the same command on Windows x64 and Linux x64. It needs no Python and no other program. `plan` is a dry run,
 `apply` writes after a backup in `<project>/.qkit-backup/<stamp>/`, `rollback --apply` puts every changed path back byte
 for byte and moves what the run created into that backup: no file is deleted. A Q Kit installed with the `claude plugin`
 command uses `install-cli.ps1` (Windows), then `q setup config` for the q-flow configuration.
@@ -64,7 +64,7 @@ plugins/q-core/bin/q setup rollback --target <thư mục dự án> --apply
 
 | Tham số (`plan`, `apply`) | Nghĩa |
 |---|---|
-| `--from auto\|fresh\|2.1.0\|…\|3.1.0` | Bản đang có; `auto` (mặc định) tự nhận |
+| `--from auto\|fresh\|2.1.0\|…\|4.0.0` | Bản đang có; `auto` (mặc định) tự nhận |
 | `--way plugin\|folder` | Cách cài; mặc định `plugin` khi `--env local`, `folder` khi `--env cloud` hoặc dự án chỉ có bản chép thư mục |
 | `--env local\|cloud` | Mặc định `local`. `cloud`: cài kiểu chép thư mục, mọi đường dẫn tương đối với dự án (mục 4) |
 | `--enable q-flow,q-video,q-design:extract` | Bật thêm gói (kể cả gói chưa có khóa khi nâng từ 2.x) hoặc skill tắt mặc định |

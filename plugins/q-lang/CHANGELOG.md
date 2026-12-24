@@ -9,7 +9,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - The skills come in by themselves: with the first file of a language, `q-core` puts the text of the skill in front of Claude (reminder item 12, `skill-hint`). Typing the command still works. The plugin must be on.
 
 ### Changed
-- **`typescript` no longer covers JavaScript files.** `lang_rules.languages: ["typescript"]` scans `.ts`, `.tsx`, `.mts` and `.cts` only; add `"javascript"` for `.js`, `.jsx`, `.mjs` and `.cjs`.
+- **`typescript` no longer covers JavaScript files.** `lang_rules.languages: ["typescript"]` scans `.ts`, `.tsx`, `.mts` and `.cts` only; add `"javascript"` for `.js`, `.jsx`, `.mjs` and `.cjs`. The names `javascript`, `js` and `jsx` cover only these; add `"typescript"` for the others. The key is in `.review/review.config.json`.
 - The rules for daily work stand in the skill itself; the files in `references/` are for looking things up.
 - Bundle version 4.1.0.
 

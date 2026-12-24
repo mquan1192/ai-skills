@@ -12,7 +12,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `q code rules` and `q code lang-scan` know HTML, CSS and JavaScript: 15 languages, 458 rules.
 
 ### Changed
-- **JavaScript is a language of its own.** `lang_rules.languages: ["typescript"]` no longer scans `.js`, `.jsx`, `.mjs` and `.cjs`; add `"javascript"`.
+- **JavaScript is a language of its own.** `lang_rules.languages: ["typescript"]` no longer scans `.js`, `.jsx`, `.mjs` and `.cjs`; add `"javascript"`. The names `javascript`, `js` and `jsx` no longer cover `.ts` and `.tsx`; add `"typescript"`. The key is in `.review/review.config.json`.
 - Language detection: a `package.json` without TypeScript means JavaScript.
 - `port` and `rust`: one table says when to open each reference file.
 - Bundle version 4.1.0.

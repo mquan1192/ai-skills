@@ -74,9 +74,10 @@ Measured on 2026-12-24 on requests and tasks written for this purpose. "Everyday
 | `kb-first` | 6 of 17 | project with a KB: about 10 to 13 of 45 | off |
 
 - About 64 of 220 everyday requests fit a skill and got no line.
-- **Item 12 on coding tasks**: 14 tasks, one run with it and one without, Claude Sonnet, Linux, judged by another model that did not know which run was which. 58 of 58 criteria met with the item on, 51 of 58 with it off; the runs with it used about 14 % more tokens. The criteria come from the rules of the same skills, which favours the runs with it on, and there is one run on each side.
+- **Router on and off**, 25 requests, one run each: Claude opened the right skill in 14 of 16 cases with it and in 11 of 16 without. When the line named the wrong skill (9 requests), Claude never opened that skill, but it opened the right one in 0 of 9 cases, against 2 of 9 without the router.
+- **Item 12 on coding tasks**: 14 tasks, one run with it and one without, Claude Sonnet, Linux, judged by one other model that did not know which run was which (15 tasks were run; one was dropped because the run without the item could not write its file). 58 of 58 criteria met with the item on, 51 of 58 with it off; over all 15 tasks the runs with it used about 14 % more tokens. For a file that Claude creates, the skill of its language usually comes after the first write. The criteria come from the rules of the same skills, which favours the runs with it on, and there is one run on each side.
 - **Five skills instead of three**: replayed on 12 typical projects, the limit of three left 9 tasks without the skill for at least one kind of file, the limit of five left none. No better code was measured: two tasks with many kinds of files, two runs each, met 36 of 36 criteria with the limit of three and 35 of 36 with five.
-- **`challenge`**: of 120 requests, 60 really asked for objections; the router saw 5 of them and took none by mistake. For the others type the command.
+- **`challenge`**: of 120 requests, 60 really asked for objections; the router saw 5 of them and took none by mistake. For the others type the command. Eight requests written to mislead ("stop playing devil's advocate") all brought the text of the skill, about 5,200 characters; Claude did what was asked in all eight.
 
 ## Shared configuration
 

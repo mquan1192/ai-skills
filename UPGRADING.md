@@ -28,7 +28,8 @@ Marketplace đã ghim vào tag `v4.0.0` thì lệnh 1 vẫn ở lại tag đó: 
 |---|---|
 | dựa vào dòng nhắc tra KB, hoặc nhắc soát trước khi gửi | Hai mục này nay tắt sẵn. Bật: `q auto on kb-first`, `q auto on review`. File `qkit.auto.json` đã ghi `true` thì vẫn bật |
 | không muốn Claude tự nhận nội dung skill khi gặp file code | `q auto off skill-hint`. Tắt cho cả dự án: thêm `--scope project`, hoặc ghi `"items": {"skill-hint": false}` trong `.claude/qkit.auto.json`. Để bật thì tối đa năm skill vào mỗi ngữ cảnh, mỗi skill khoảng 1.500 đến 2.000 token; mỗi sub-agent tính riêng |
-| đặt `lang_rules.languages` có `"typescript"` | Thêm `"javascript"` thì file `.js`, `.jsx`, `.mjs`, `.cjs` mới được quét như trước |
+| đặt `lang_rules.languages` trong `.review/review.config.json` | Có `"typescript"`: thêm `"javascript"` thì file `.js`, `.jsx`, `.mjs`, `.cjs` mới được quét như trước. Có `"javascript"`, `"js"` hoặc `"jsx"`: thêm `"typescript"` cho file `.ts`, `.tsx` |
+| muốn có dòng nhắc soát chữ sau khi ghi file `.html` | Dòng này không còn. Muốn có lại thì ghi `.html` vào `file_reminder.extensions` trong cấu hình văn phong của dự án; đúng cho cả plugin lẫn bản cài kiểu thư mục |
 | dùng `q flow ma-run` với `api.key_env` riêng | Tên biến phải bắt đầu bằng `ANTHROPIC_` hoặc `CLAUDE_`. Đổi tên biến trong môi trường và trong `workflow.config.json` |
 | đã chép `theme.js` của `q-design:web` vào dự án | Bản đã chép vẫn chạy. Muốn lấy bản mới thì lấy cùng lúc `theme.js`, `theme-switch.css` và nút ba vị trí trong `examples/dashboard.html`, vì nút không còn là `<select>`. `theme.js` đứng trong `<head>`, trước các file CSS. Trang chỉ lưu `light` hoặc `dark` ở khóa `qwd-theme`; giá trị cũ `system` tính là tự động |
 | đã chép thẻ có ánh sáng theo chuột | Bản đã chép vẫn chạy với file token cũ. File token mới không còn `--q-spotlight`: bỏ hiệu ứng, hoặc tự khai biến đó |

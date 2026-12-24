@@ -443,7 +443,7 @@ struct Given {
     expect: Option<String>,
 }
 
-/// A 3.x install by script.
+/// An install by script of a version in `PREV3`.
 struct Prev {
     dir: PathBuf,
     version: String,
@@ -641,7 +641,7 @@ fn sums_rows(sums: &'static str) -> impl Iterator<Item = (&'static str, &'static
     sums.lines().filter_map(|l| l.split_once("  ")).filter(|(h, _)| h.len() == 64)
 }
 
-/// Files in the package folders of an installed 3.x that differ from the released version (user edits).
+/// Files in the package folders of such an install that differ from the released version (user edits).
 fn prev_changed(dir: &Path, plugins: &[String], version: &str, sums: &'static str) -> Out<Vec<String>> {
     let want: std::collections::HashMap<&str, &str> = sums_rows(sums).map(|(h, p)| (p, h)).collect();
     let mut out = Vec::new();
