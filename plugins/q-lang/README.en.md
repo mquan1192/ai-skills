@@ -11,7 +11,7 @@ Version 4.0.0 · Apache License 2.0 · 8 skills checked with real tools, `zig` s
 | 🎯 What it does | Gives Claude a short set of working rules for code in 9 languages: `python`, `typescript` (with JavaScript), `csharp`, `java`, `kotlin`, `swift`, `php`, `sql`, `zig`. Each skill says what to read first, which of the project's check tools to run and in what order, the common faults of the language with wrong and right examples, which `q` command prints the rule pack, and what the report holds |
 | 👍 Fits when | Your project uses one of these 9 languages and you want Claude to work the same way each time: use the tools the project already has, add no package unasked, say what was not checked |
 | 🚫 Does not fit when | Rust, Go and C++ code: use the `q-code` plugin. Framework rules (React, Spring, Laravel, ASP.NET Core, Compose, SwiftUI) are in the `q-stack` plugin |
-| ⌨️ Runs by itself when | With the first file of its kind, `q-core` hands Claude the text of the skill that fits, once per session (switch: `q auto off skill-hint`). You can also type the command. Unused skills cost no context |
+| ⌨️ Runs by itself when | With the first file of its kind, `q-core` hands Claude the text of the skill that fits, once per context (switch: `q auto off skill-hint`). You can also type the command. Unused skills cost no context |
 | 💾 Writes to | The plugin has no script and writes nothing itself. Claude edits code at your request as usual |
 | 🔧 Needs | Claude Code. The tools of each language (compiler, lint, tests) belong to the project; the plugin installs and downloads nothing. The `q` command comes with `q-core` (Windows x64, Linux x64); without it the skill still works and says which checks did not run |
 
