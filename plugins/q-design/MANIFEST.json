@@ -412,8 +412,8 @@
       "bytes": 14945
     },
     "skills/web/examples/prose.css": {
-      "sha256": "2d1ba26842ebafca88eaaca94ce32a3238bb267b1af81d26ee0b779c57a73fa0",
-      "bytes": 2905
+      "sha256": "94580fa9d4f995c5a256250e4185f54d4f520ae854d9df639331eea78f58cdbd",
+      "bytes": 2934
     },
     "skills/web/examples/sample-app-snapshot.json": {
       "sha256": "d703c35442b7357f4a9fbec7581f1a3cd0148c78a56c0e54e26d1520b9edabfa",
@@ -432,8 +432,8 @@
       "bytes": 2167
     },
     "skills/web/examples/theme.js": {
-      "sha256": "aabacfbb3329f7de558cf15ee8cf5fecc42c0b2ba2bdd2c5bcac1cea5cbe973b",
-      "bytes": 4659
+      "sha256": "ab991e35ff4fe05156593c2d306102ff8063da758fea094ba1b9a1caa505aef8",
+      "bytes": 4712
     },
     "skills/web/patterns/cards.md": {
       "sha256": "1b9538111a8f939920d0b3284b464a8c0d82637af38292a0d722094ba04f5a74",
