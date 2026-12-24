@@ -75,6 +75,7 @@ Môi trường phải ra được hai địa chỉ ở mục dưới. Mức mạ
 - File chương trình lấy từ GitHub Release của đúng phiên bản đang cài. SHA-256 của file phải bằng giá trị nằm sẵn trong gói; khác thì không cài gì.
 - Không hook nào khác dùng mạng, và không có gì về dự án của bạn được gửi đi.
 - Đặt `QKIT_BOOT=off` trong môi trường thì máy không tự tải nữa.
+- Mỗi ngày một lần, lúc mở phiên, và mỗi khi bạn chạy tay `q-boot`, chương trình đã cài được so lại với SHA-256 trong gói. File hỏng bị xóa và tải lại. Không xóa được (thư mục chỉ đọc) thì có dòng báo và cần bạn tự thay file. `QKIT_BOOT=off` cũng tắt việc này: đặt biến đó khi bạn dùng bản `q` tự dựng.
 
 ## Máy không có mạng hoặc sau proxy
 
@@ -106,7 +107,14 @@ Mọi thông báo bắt đầu bằng `[qkit]` và viết bằng tiếng Anh. T�
 | `… does not have the SHA-256 that this version expects …` | Chưa cài gì. Thử lại sau; vẫn vậy thì báo lỗi |
 | `Q Kit 4.0 runs on Windows x64 and Linux x64 only …` | Máy này ở lại bản 3.1.0 |
 | `cannot write to …` | Cấp cho mình quyền ghi vào thư mục gói |
+| `this machine refuses to run …` | Thư mục gói nằm trên phân vùng `noexec` hoặc bị một quy tắc bảo mật chặn: cho phép chạy ở đó, rồi chạy lệnh trong thông báo |
 | `the Q Kit program is not installed yet; run: …` | Chạy lệnh ghi trong thông báo |
+
+Trường hợp không có thông báo rõ ràng, trên Windows:
+
+- **Q Kit im hẳn trên máy không có Git Bash.** Claude Code khi đó chạy hook bằng Windows PowerShell; chính sách nhóm (Group Policy) của công ty có thể cấm chạy script, và chính sách này mạnh hơn `-ExecutionPolicy Bypass`. Xem bằng `Get-ExecutionPolicy -List`: dòng `MachinePolicy` hoặc `UserPolicy` là `Restricted` hoặc `AllSigned` thì cài Git for Windows, hoặc nhờ quản trị viên.
+- **Mỗi phiên lại tải chương trình.** Phần mềm diệt virus có thể đã cách ly `q.exe`, vì file không có chữ ký số. Xem nhật ký của phần mềm đó, so SHA-256 của file với `boot/SHA256SUMS`, rồi xin ngoại lệ cho thư mục gói. Để không tải lại qua mạng, đặt file vào một thư mục nội bộ và trỏ `QKIT_BIN_SOURCE` tới đó.
+- **Phiên đầu không có Git Bash thì lệnh `q` chưa có trên `PATH`.** Mở phiên mới.
 
 ## Cài vào một dự án
 
@@ -125,7 +133,9 @@ plugins/q-core/bin/q setup apply --target <dự án> --expect <digest plan in ra
 | `q setup rollback --target <dự án>` | In việc sẽ làm khi quay lại; thêm `--apply` để làm |
 | `q setup backups --target <dự án>` | Liệt kê các bản sao lưu |
 
-Cho phiên cloud: thư mục Q Kit phải nằm trong dự án; thêm `--env cloud` vào `plan` và `apply`, rồi commit các file. Cách này chép skill của `q-kb`, `q-flow`, `q-design` vào `.claude/skills/` và chép chương trình vào `.claude/qkit/bin/`. Làm trên Windows thì chạy `plugins\q-core\bin\q setup fetch --target linux-x64` trước, để chép cả chương trình Linux. Mọi tham số và mã thoát: `tools/install/README.md`.
+Cho phiên cloud: thư mục Q Kit phải nằm trong dự án; thêm `--env cloud` vào `plan` và `apply`, rồi commit các file. Cách này chép skill của `q-kb`, `q-flow`, `q-design` vào `.claude/skills/` và chép chương trình vào `.claude/qkit/bin/`. Làm trên Windows thì chạy `plugins\q-core\bin\q setup fetch --target linux-x64` trước, để chép cả chương trình Linux. Từ đó hook của dự án chạy một file chương trình nằm trong git: người duyệt pull request phải soát mọi thay đổi trong `.claude/qkit/bin/`, bằng cách so SHA-256 của file với `plugins/q-core/boot/SHA256SUMS` của đúng phiên bản đó trong repo Q Kit. Mọi tham số và mã thoát: `tools/install/README.md`.
+
+Cài cho máy của mình (không có `--env cloud`) thì `.claude/settings.json` ghi đường dẫn tuyệt đối của máy này: đừng commit thay đổi đó. Dự án có `.git` thì bộ cài thêm `.qkit-backup/` và `.claude/qkit/` vào `.gitignore`. Thư mục sao lưu giữ bản gốc của `settings.json`, có thể có khóa hoặc token: đừng chia sẻ.
 
 Nâng từ bản cũ: [`UPGRADING.md`](../../UPGRADING.md), mục "Lên 4.0.0".
 

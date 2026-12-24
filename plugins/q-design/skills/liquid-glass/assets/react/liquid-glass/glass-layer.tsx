@@ -135,7 +135,7 @@ export type GlassOptics = {
   caustic?: number
   /** Clear glass: × what the rim mirrors of the page around it, where a colourful neighbour lights the rim that faces it (default 1, 0 = nothing). Tinted glass mirrors nothing. */
   mirror?: number
-  /** The rim light leans towards the cursor (default true). */
+  /** The rim light leans towards the cursor (default false; upstream: true). */
   cursorLight?: boolean
   /** The drop shadow: × its strength, softness and offset (each default 1). */
   shadow?: number
@@ -997,7 +997,7 @@ export function GlassLayer({
           outline: clear && outline ? { ...outline, width: Math.max(0, o?.outlineWidth ?? 1) } : undefined,
           surface,
           edgeClear: 0.2,
-          cursorLight: o?.cursorLight ?? true,
+          cursorLight: o?.cursorLight ?? false,
           pointerLight: true,
           // What the rim of clear glass mirrors: the page around it. Tinted glass mirrors nothing.
           reflection: !clear ? undefined : {

@@ -4,9 +4,9 @@ PROPOSED. Source directions: Cirrel depth/navigation; Fernly task dashboard hier
 
 Purpose: scanning → comparison → action. Anatomy: page title/time range, 3–4 comparable KPIs, primary chart, secondary goal/context, operational table. Keep metrics from different periods labeled rather than presenting them as directly comparable.
 
-Themes: canvas separates surface groups. Data regions favor opaque cards; glass can be used on one summary panel. Chart series have semantic colors and text legend. Shadows do not carry hierarchy alone.
+Themes: light, dark and the three-position switch in the top bar (R-CO5). Canvas separates surface groups. Data regions favor opaque cards; glass can be used on one summary panel. Chart series have semantic colors and text legend. Shadows do not carry hierarchy alone.
 
-Responsive: 4 KPI columns at wide widths, 2 at intermediate, 1 at mobile as content warrants. Main plot and context use 2fr/1fr then stack. Table scrolls internally. No fixed 900px dashboard height; natural document scrolling and a stable sidebar.
+Responsive: 4 KPI columns at wide widths, 2 below 1200 and on phones when the cards are short, 1 below 340 px. Main plot and context use 2fr/1fr, then stack. From 1600 px the context becomes a 380 px side panel beside plot and table; from 2200 px plot, panel and table share one row ([layout](../references/layout-responsive.md)). A wide KPI card puts its note beside the figure (container query), not a mini chart (AP-32). Table scrolls internally. No fixed 900px dashboard height; natural document scrolling and a stable sidebar.
 
 States: initial skeleton reserves card heights, loaded, empty after filter, recoverable error. Header actions stay near the title on mobile, wrap instead of overlapping. Pending filters disable only the relevant controls.
 

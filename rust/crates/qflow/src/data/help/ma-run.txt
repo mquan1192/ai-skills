@@ -8,7 +8,7 @@ plan      builds every request from TASK.json and the agent template; no network
 estimate  cost table for that plan, an upper bound; no network.
 run       the only command that uses the network (through the system curl). It costs money, so it is refused unless:
             1. api.enabled is true in the config;
-            2. the variable named by api.key_env is set (its value is never printed, logged or written);
+            2. the variable named by api.key_env (ANTHROPIC_... or CLAUDE_...) is set (its value is never printed, logged or written);
             3. --approved-usd is at least the estimate total, and the estimate fits the plan the files give now;
             4. sessions and session hours stay inside api.max_sessions and api.max_session_hours.
 

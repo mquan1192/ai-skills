@@ -12,7 +12,7 @@ React 19, Tailwind CSS 4 and an `@/` alias to the source folder. The alias needs
 
 ## 2. Copy
 
-1. Copy the folder `assets/react/liquid-glass/` to `components/liquid-glass/` **unchanged, with `LICENSE` and `THIRD-PARTY-LICENSES.txt`**. Never edit, shorten, translate or re-implement these files; the look depends on their constants.
+1. Copy the folder `assets/react/liquid-glass/` to `components/liquid-glass/` **as bundled, with `LICENSE` and `THIRD-PARTY-LICENSES.txt`**. Never edit, shorten, translate or re-implement these files; the look depends on their constants.
 2. Copy `assets/react/extras/use-solid-glass.ts` to `components/` and import `assets/react/extras/glass-fallback.css` once, after Tailwind.
 3. Import each component from its own file. The upstream index is not bundled, because it also exports components that need packages.
 4. `assets/react/extras/example.tsx` shows the card, the badge and the slide together. Its text is placeholder.
@@ -56,7 +56,7 @@ npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/<item>.json
 
 ## 6. Tested
 
-The bundled files are byte-identical to the archive (hashes in the plugin's tests). The four components, `use-solid-glass.ts`, `glass-fallback.css` and `example.tsx` were type-checked, built and run on 2026-12-22 in a new `react-ts` Vite project:
+The bundled files are those of the archive, with one change made after this test, on 2026-12-24: `cursorLight` is off in `glass-layer.tsx`, `glass-badge.tsx` and `glass-slide-to-confirm.tsx`, so the rim light does not follow the pointer (light at the point of a press stays). The four components, `use-solid-glass.ts`, `glass-fallback.css` and `example.tsx` were type-checked, built and run on 2026-12-22 in a new `react-ts` Vite project:
 
 - react and react-dom 19.3.1, @types/react 19.3.4, TypeScript 7.1.2
 - Vite 8.4.5, @vitejs/plugin-react 6.3.1, tailwindcss and @tailwindcss/vite 4.3.5

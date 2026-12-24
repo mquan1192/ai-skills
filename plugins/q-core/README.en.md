@@ -65,7 +65,7 @@ sequenceDiagram
 4. 🎯 **Twelve items, smallest number wins.** [The 12 items](../../docs/guide/auto.en.md#auto). When several match, the smallest number wins; an item runs only when its plugin is on.
 5. 🧭 **Ten-step design chain.** A request to write a design document opens the chain: each turn names the next step not done yet; a step is done when its skill is called or its file is written; the chain closes after `/clear` or when design work stops.
 6. 🙋 **Only for what you type yourself.** Reports of background tasks, automatic messages and sub-agents get no reminder line.
-7. 📚 **The right skill arrives with the file.** `skill-hint` hands Claude the whole text of a skill of `q-lang`, `q-stack`, `/q-code:go` or `/q-code:cpp` when a file of its kind is named, read or edited: one per event, at most three per session, in sub-agents too ([details](../../docs/guide/auto.en.md)).
+7. 📚 **The right skill arrives with the file.** `skill-hint` hands Claude the whole text of a skill of `q-lang`, `q-stack`, `/q-code:go` or `/q-code:cpp` when a file of its kind is named, read or edited: one per event, at most three per context, in sub-agents too ([details](../../docs/guide/auto.en.md)).
 8. 🎚️ **"Off wins" switches.** Two `qkit.auto.json` files (user, project); one scope saying `false` turns an item off; a missing or broken file counts as on.
 9. 🛡️ **Never spoils a turn.** The router blocks no tool, calls no network or model and stores no prompt. State is keyed by a hash of the project path and keeps the last 50 sessions. Only with q-flow on, the guard against clearing an unfinished session (`flow-clearguard`) can refuse such a call.
 
@@ -123,7 +123,7 @@ From 3.1.0 the state names are `qkit.auto.json` and `qkit/state/`. The old names
 |---|---|---|
 | Always loaded (skill descriptions) | 0 characters (all 4 skills are typed only) | `q lab skill-lint plugins/q-core` |
 | When typed (`SKILL.md`) | `help` 1833 · `status` 1945 · `setup` 3476 · `doctor` 3639 bytes | `wc -c plugins/q-core/skills/*/SKILL.md` |
-| Hook | at most one line (≤ 200 characters) per turn; `skill-hint` at most three skill texts per session, about 1,500 to 2,000 tokens each | `q auto status` |
+| Hook | at most one line (≤ 200 characters) per turn; `skill-hint` at most three skill texts per context (the session, each sub-agent), about 1,500 to 2,000 tokens each | `q auto status` |
 
 ## 🔒 Safety
 

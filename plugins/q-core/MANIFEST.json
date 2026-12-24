@@ -12,11 +12,11 @@
       "bytes": 5654
     },
     "README.en.md": {
-      "sha256": "9437a9e8999e272903f7569e33e8c65372876e62ad88dc17de75a150a6a98c54",
-      "bytes": 11890
+      "sha256": "79efc535e0a635684ca9cfdbf69844ef087c7b67d729f8c096cec47d8eb49953",
+      "bytes": 11920
     },
     "README.md": {
-      "sha256": "43d4cbc7e3f00ceafbb5c15b68c760d78bce6dc2de737ceedcb06773ee8caab0",
+      "sha256": "add0d576f18325f35e4393662b410dd1c42f87bf9afa635a1e61be92c1006451",
       "bytes": 12280
     },
     "THIRD-PARTY-NOTICES.md": {
@@ -40,12 +40,12 @@
       "bytes": 786
     },
     "boot/q-boot.ps1": {
-      "sha256": "0daf927adb05d5e6e8c49d0a4d511a77b498ba804aaa7a6a3a3d69b379730608",
-      "bytes": 14144
+      "sha256": "9d8f2ba1fb08e94f990dd9ca6094c07ae4762476c00972cfbb091f75caaf8a71",
+      "bytes": 17708
     },
     "boot/q-boot.sh": {
-      "sha256": "2f508ac9e8425ed500521a631bf9d4367e53f7604a17b29d9e60c948206676eb",
-      "bytes": 13601
+      "sha256": "e2f0b5c1a7300e4b8d957fd06d7fc6ec0ce6407c35514b65032088c06f0e5a50",
+      "bytes": 16116
     },
     "evals/doctor.triggers.json": {
       "sha256": "a46dffe6b696286dd82ca3c0be1345a1c0af22cf3f6992f7679737d4ac9c5e8b",

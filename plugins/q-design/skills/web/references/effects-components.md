@@ -14,7 +14,6 @@ Section 2 of the [effects catalog](effects-catalog.md): effects per component. S
 | E-INP-2 | `.q-fx-field-error` (+ `.is-open`) | Input | Error message opens; never shakes | 180 ms E-out | `grid-template-rows: 0fr → 1fr` + opacity | instant | Mid (local layout) | starter rule "no shake" |
 | E-SW-1 | `.q-fx-switch` | Switch | Knob slides with slight overshoot | knob 350 ms E-over; track 250 ms | `transform: translateX` on knob | jump | Low | M-19; the only E-over use besides E-STAMP-1 |
 | E-CARD-1 | `.q-fx-card-lift` | Actionable card | Hover lifts ≤ 2 px, stronger shadow | 180 ms E-out | `translateY(-2px)`; stronger shadow pre-drawn on a pseudo-element, animate only its `opacity` | no lift, keep border change | Low | starter rule; shadow shape M-03 |
-| E-CARD-2 | `.q-fx-spotlight` | Card / tile | Light spot follows the pointer | follows pointer; fades out 250 ms | `radial-gradient` at `--mx` / `--my`; one listener on the grid; only `(hover: hover) and (pointer: fine)` | none | Mid | M-17; pointermove rule in performance.md |
 | E-CARD-3 | `.q-fx-card-edge` | Glass card | Light top edge | static | `inset 0 1px 0` light + `inset 0 0 0 1px` | — | Low | M-03, M-04 |
 | E-ROW-1 | `.q-fx-row-hover` | Table row | Hover tints the row | 120–150 ms | `background-color`; no transform | keep | Mid, per row | M-22 |
 | E-ROW-2 | `.q-fx-row-actions` | Table row | Row actions show on hover and `:focus-within`; always visible on touch | 120 ms | `opacity` | instant | Low | PROPOSED; "hover is never the only path" |
@@ -38,4 +37,4 @@ Section 2 of the [effects catalog](effects-catalog.md): effects per component. S
 | E-STAMP-1 | `.q-fx-stamp` | Status stamp (e.g. "Paid") | Drops in once | 500 ms `cubic-bezier(.3,1.6,.5,1)` | `scale(2.2 → 1)` + opacity | instant | Low | M-08; rare meaningful events only |
 | E-HDR-1 | `.q-fx-header-scrolled` (`.is-scrolled`) | Sticky topbar | Border / shadow appears once scrolled | 180 ms | sentinel + IntersectionObserver toggles a class; or `animation-timeline: scroll()` where supported | no effect | Low | PROPOSED |
 
-Not in the catalog (they break starter rules): shaking an invalid field, KPI count-up by default, staggering a whole table, 3D card tilt, parallax, scroll reveal per card.
+Not in the catalog (they break starter rules): light that follows the pointer over a card or a glass edge (E-CARD-2, removed in 4.1.0; the ID is not reused), shaking an invalid field, KPI count-up by default, staggering a whole table, 3D card tilt, parallax, scroll reveal per card.

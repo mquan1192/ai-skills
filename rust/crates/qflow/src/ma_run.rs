@@ -49,6 +49,8 @@ const PRICES: &[u8] = include_bytes!("data/agents/prices.json");
 const MODELS: &[u8] = include_bytes!("data/agents/models.json");
 const TEMPLATE: &[u8] = include_bytes!("data/agents/agent.example.json");
 re_static!(ENV_NAME, r"^[A-Za-z_][A-Za-z0-9_]{0,63}$");
+// The project config names the variable, and its value goes out as the API key: only a name made for this API.
+re_static!(API_NAME, r"^(?:ANTHROPIC|CLAUDE)_");
 re_static!(LOOKS_SECRET, r"(?i)^(?:sk-|xox|ghp_|gho_|AKIA|AIza|eyJ)");
 // no word boundary in front: a key can stand right behind a letter of a text without blanks
 re_static!(SECRET_TEXT, r"sk-ant-[A-Za-z0-9_\-]{20,}|\bsk-[A-Za-z0-9]{32,}");
@@ -56,7 +58,7 @@ re_static!(API_ID, r"^[A-Za-z0-9_\-]{1,200}$");
 
 /// Static patterns of this module, for the `force_all` test.
 pub fn statics() -> Vec<&'static StaticRe> {
-    vec![&ENV_NAME, &LOOKS_SECRET, &SECRET_TEXT, &API_ID]
+    vec![&ENV_NAME, &API_NAME, &LOOKS_SECRET, &SECRET_TEXT, &API_ID]
 }
 
 // ---------------------------------------------------------------- the world outside, replaced in the tests
@@ -254,6 +256,12 @@ impl<'a> Run<'a> {
                 "api.key_env must be the NAME of an environment variable (letters, digits, _), never a key value; the \
                  value is not shown.",
             );
+        }
+        if !matches(&API_NAME) {
+            return core::refuse(format!(
+                "api.key_env is {name}: only a variable whose name starts with ANTHROPIC_ or CLAUDE_ is read, so that \
+                 a project cannot send another secret of this machine."
+            ));
         }
         let limit = |key: &str| match api(key).unwrap_or_else(|| 1.into()) {
             v if v.as_f64().is_some_and(|n| n >= 0.0) => Ok(v),

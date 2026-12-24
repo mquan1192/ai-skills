@@ -100,14 +100,6 @@
   .q-fx-card-lift:hover::after { opacity: 1; }
 }
 .q-fx-card-lift:focus-within { border-color: var(--q-focus); }
-.q-fx-spotlight { position: relative; isolation: isolate; }                                  /* E-CARD-2: needs effects-demo.js style listener */
-.q-fx-spotlight::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), var(--q-spotlight), transparent 70%);
-  opacity: 0; transition: opacity 250ms; }
-@media (hover: hover) and (pointer: fine) {
-  .q-fx-spotlight:hover::before { opacity: 1; }
-}
-
 .q-fx-card-edge { box-shadow: var(--q-glass-edge); }                                          /* E-CARD-3 on a non-glass card */
 
 /* ---------- sidebar / drawer ---------- */

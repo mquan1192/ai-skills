@@ -38,6 +38,8 @@
       "display": "2.25rem"
     },
     "bodyLineHeight": 1.5,
+    "proseLineHeight": 1.65,
+    "proseLineHeightViJa": 1.7,
     "headingLineHeight": 1.15,
     "weights": [
       400,
@@ -72,7 +74,9 @@
   "breakpoints": {
     "intermediate": "768px",
     "wide": "1200px",
-    "maxContent": "1440px"
+    "maxContent": "1760px",
+    "ultra": "2200px",
+    "maxContentUltra": "2360px"
   },
   "states": {
     "hover": "interactive",

@@ -1,15 +1,16 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<!-- data-lat / data-lon: the place whose sunrise and sunset drive the Auto position. Sample values (Tokyo); leave both out to follow the operating system. -->
+<html lang="en" data-theme="light" data-lat="35.68" data-lon="139.69">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:,">
 <title>Web Design · Studio overview</title>
-<script>
-// Before first paint; adapt to the host CSP/SSR policy. No external service.
-(()=>{let p='system';try{p=localStorage.getItem('qwd-theme')||p}catch{}if(!['light','dark','system'].includes(p))p='system';document.documentElement.dataset.theme=p==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):p})();
-</script>
-<link rel="stylesheet" href="../tokens/design-tokens.css"><link rel="stylesheet" href="patterns.css">
-<script src="theme.js" defer></script><script src="dashboard.js" defer></script>
+<!-- Both themes are the page's own: Dark Reader and automatic dark modes leave the colours alone (references/light-dark-themes.md). -->
+<meta name="darkreader-lock">
+<meta name="color-scheme" content="only light">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="../tokens/design-tokens.css"><link rel="stylesheet" href="patterns.css"><link rel="stylesheet" href="theme-switch.css">
+<script src="dashboard.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -26,29 +27,40 @@
 <div class="sidebar-foot"><span class="avatar" aria-hidden="true">QS</span><span class="nav-label">Studio workspace<small>Local showcase</small></span></div>
 </aside>
 <div class="workspace">
-<header class="topbar"><button id="drawer-open" aria-controls="nav-dialog" aria-expanded="false"><svg class="icon" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg> <span>Menu</span></button><span class="breadcrumb">Workspace <span aria-hidden="true">/</span> Overview</span><div class="theme-field"><label for="theme-select">Theme</label><select id="theme-select"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></div></header>
+<header class="topbar"><button id="drawer-open" aria-controls="nav-dialog" aria-expanded="false"><svg class="icon" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg> <span>Menu</span></button><span class="breadcrumb">Workspace <span aria-hidden="true">/</span> Overview</span><div class="q-theme-switch" data-q-theme-switch role="radiogroup" aria-label="Theme">
+<input type="radio" name="dash-theme" id="dash-theme-auto" value="auto" autocomplete="off" checked><label for="dash-theme-auto" title="Automatic: follows the sun"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 16h16M6 16a4 4 0 0 1 8 0M10 8V2.5M7.5 5 10 2.5 12.5 5M3.6 10.2l1.3 1M16.4 10.2l-1.3 1"/></svg><span>Auto</span></label>
+<input type="radio" name="dash-theme" id="dash-theme-light" value="light" autocomplete="off"><label for="dash-theme-light"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="3.4"/><path d="M10 2v1.8M10 16.2V18M2 10h1.8M16.2 10H18M4.3 4.3l1.3 1.3M14.4 14.4l1.3 1.3M15.7 4.3l-1.3 1.3M5.6 14.4l-1.3 1.3"/></svg><span>Light</span></label>
+<input type="radio" name="dash-theme" id="dash-theme-dark" value="dark" autocomplete="off"><label for="dash-theme-dark"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16.8 11.6A7 7 0 1 1 8.4 3.2a5.6 5.6 0 0 0 8.4 8.4z"/></svg><span>Dark</span></label>
+</div></header>
 <main id="main" tabindex="-1">
 <section class="page-heading" id="overview"><div><h1>Revenue and projects</h1><p class="subtext">Studio workspace, November 2026. Each figure names its period.</p></div><button class="primary" id="report-open">Review report <svg class="icon" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 14L14 6M7 6h7v7"/></svg></button></section>
 <section class="kpi-grid" aria-label="Key performance indicators">
-<article class="card kpi"><p>Revenue, last 7 days</p><strong id="revenue">$48,260</strong><span class="badge positive">↑ 12.4%</span><small>compared with previous 7 days</small></article>
-<a href="#projects" class="card kpi interactive-kpi" aria-label="Review 24 active projects"><p>Active projects</p><strong>24</strong><span class="badge neutral">6 in review</span><small>across the studio workspace</small></a>
-<article class="card kpi"><p>Delivery on time</p><strong>96.8<span class="value-unit">%</span></strong><span class="badge positive">↑ 2.1 points</span><small>compared with last month</small></article>
-<article class="card kpi"><p>Needs attention</p><strong>3</strong><span class="badge warning">Review required</span><small>open items in this workspace</small></article>
+<article class="card kpi"><span class="kpi-body"><span class="kpi-main"><span class="kpi-label" id="revenue-label">Revenue, last 7 days</span><strong id="revenue">$48,260</strong></span><span class="kpi-note"><span class="badge positive">↑ 12.4%</span><small>compared with previous 7 days</small></span></span></article>
+<a href="#projects" class="card kpi interactive-kpi" aria-label="Review 24 active projects"><span class="kpi-body"><span class="kpi-main"><span class="kpi-label">Active projects</span><strong>24</strong></span><span class="kpi-note"><span class="badge neutral">6 in review</span><small>across the studio workspace</small></span></span></a>
+<article class="card kpi"><span class="kpi-body"><span class="kpi-main"><span class="kpi-label">Delivery on time</span><strong>96.8<span class="value-unit">%</span></strong></span><span class="kpi-note"><span class="badge positive">↑ 2.1 points</span><small>compared with last month</small></span></span></article>
+<article class="card kpi"><span class="kpi-body"><span class="kpi-main"><span class="kpi-label">Needs attention</span><strong>3</strong></span><span class="kpi-note"><span class="badge warning">Review required</span><small>open items in this workspace</small></span></span></article>
 </section>
-<div class="analytics-grid" id="performance">
-<section class="card chart-card" aria-labelledby="chart-heading"><div class="section-heading"><div><h2 id="chart-heading">Revenue against the previous period</h2></div><div class="segments" role="group" aria-label="Revenue range"><button data-range="7" aria-pressed="true">7 days</button><button data-range="30" aria-pressed="false">30 days</button></div></div>
+<div class="board">
+<section class="card chart-card" id="performance" aria-labelledby="chart-heading"><div class="section-heading"><div><h2 id="chart-heading">Revenue against the previous period</h2></div><div class="segments" role="group" aria-label="Revenue range"><button data-range="7" aria-pressed="true">7 days</button><button data-range="30" aria-pressed="false">30 days</button></div></div>
 <p id="chart-summary">Revenue is $48,260 over the last 7 days, up 12.4% compared with the previous 7 days.</p>
-<div class="chart-wrap"><svg viewBox="0 0 700 220" role="img" aria-labelledby="svg-title svg-desc"><title id="svg-title">Revenue trend</title><desc id="svg-desc">Seven observations trend upward. Exact values are in the data table below.</desc><g class="chart-grid" aria-hidden="true"><path d="M10 30H690 M10 90H690 M10 150H690 M10 210H690"/></g><path class="chart-baseline" d="M10 160L120 145L230 170L340 120L450 135L560 95L690 115"/><path id="chart-line" class="chart-line" d="M10 175L120 150L230 160L340 90L450 110L560 50L690 30"/></svg></div>
+<div class="chart-wrap"><svg viewBox="0 0 700 220" preserveAspectRatio="none" role="img" aria-labelledby="svg-title svg-desc"><title id="svg-title">Revenue trend</title><desc id="svg-desc">Seven observations trend upward. Exact values are in the data table below.</desc><g class="chart-grid" aria-hidden="true"><path d="M10 30H690 M10 90H690 M10 150H690 M10 210H690"/></g><path class="chart-baseline" d="M10 160L120 145L230 170L340 120L450 135L560 95L690 115"/><path id="chart-line" class="chart-line" d="M10 175L120 150L230 160L340 90L450 110L560 50L690 30"/></svg></div>
 <div class="chart-legend"><span><i class="legend-line"></i>Current period</span><span><i class="legend-line baseline"></i>Previous period</span></div>
 <details><summary>View chart data</summary><div class="table-scroll" tabindex="0" role="region" aria-label="Revenue data"><table><caption>Revenue, USD · seven observations</caption><thead><tr><th scope="col">Observation</th><th scope="col">Current</th><th scope="col">Previous</th></tr></thead><tbody id="chart-data"></tbody></table></div></details>
 </section>
+<div class="side-panel">
 <section class="card glass-card goal-card" aria-labelledby="goal-heading"><h2 id="goal-heading">Monthly delivery goal</h2><div class="goal-number">78<span>%</span></div><label for="delivery-progress">Milestones completed</label><progress id="delivery-progress" value="78" max="100">78%</progress><p class="subtext">39 of 50 this month</p><a class="text-link" href="#projects">Review projects</a></section>
+<section class="card open-card" aria-labelledby="open-heading"><h2 id="open-heading">Needs attention</h2><ul class="open-list">
+<li><strong>Harbor identity</strong><span>Waiting for review since Monday</span></li>
+<li><strong>Atlas workspace</strong><span>92% of the budget is used</span></li>
+<li><strong>Studio website</strong><span>Two pages have no text yet</span></li>
+</ul></section>
 </div>
 <section class="card projects-card" id="projects" aria-labelledby="projects-heading"><div class="section-heading"><div><h2 id="projects-heading">Projects</h2></div><span class="badge neutral">Sample data</span></div>
 <div class="filters"><div><label for="project-search">Find a project</label><input id="project-search" type="search" placeholder="Search by name or owner"></div><div><label for="status-filter">Status</label><select id="status-filter"><option value="all">All statuses</option><option value="In progress">In progress</option><option value="In review">In review</option><option value="Planned">Planned</option></select></div></div>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Projects table, scroll for more columns"><table><caption class="sr-only">Studio projects with budgets and details actions</caption><thead><tr><th scope="col">Project</th><th scope="col">Owner</th><th scope="col">Status</th><th scope="col" id="budget-header" aria-sort="none"><button id="sort-budget">Budget <span aria-hidden="true">↕</span></button></th><th scope="col">Action</th></tr></thead><tbody id="project-rows"></tbody></table></div>
 <p id="result-count" class="subtext" role="status" aria-live="polite"></p>
 </section>
+</div>
 <footer id="principles"><p>Web Design · Independent design proposal. No backend or external dependencies.</p><p>Built for light, dark, keyboard and reduced motion.</p></footer>
 </main>
 </div></div>

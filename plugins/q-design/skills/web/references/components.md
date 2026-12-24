@@ -5,6 +5,7 @@ For each component record purpose, anatomy, light/dark roles, responsive behavio
 | Component | Read | Critical state |
 |---|---|---|
 | Sidebar/navigation | ../patterns/sidebar.md | rail, mobile drawer, current page |
+| Theme switch | light-dark-themes.md § Switch | three positions visible, arrow keys, choice kept after reload |
 | Topbar/search | ../patterns/interactions.md | empty results, Escape, focus return |
 | KPI/card/widget | ../patterns/cards.md | comparable timeframe, loading, hover |
 | Chart | ../patterns/charts.md | legend, focus/tooltip, paused/live |
@@ -12,6 +13,7 @@ For each component record purpose, anatomy, light/dark roles, responsive behavio
 | Filter/tabs/dropdown | ../patterns/interactions.md | selected, expanded, keyboard |
 | Input/button/badge | ../patterns/forms.md | invalid, disabled, pending |
 | Modal/drawer | ../patterns/modals.md | open, cancel, validation |
+| Article, long text | typography.md § Running text | paragraph gap, real quotes with source, line length |
 | Tooltip/toast | ../patterns/interactions.md | accessible description/live message |
 | Date picker | ../patterns/forms.md | invalid range, keyboard grid |
 | Skeleton/empty/error | ../patterns/cards.md | stable dimensions, retry |

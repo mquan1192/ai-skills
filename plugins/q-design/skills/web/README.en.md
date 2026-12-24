@@ -38,7 +38,7 @@ Request + $ARGUMENTS (task scope only)
 Workflow (from `SKILL.md`):
 1. Read the request, project instructions, frontend structure, tokens, component primitives, routes and tests. Take the smallest scope you may change; keep established design choices unless changing them is the request.
 2. Pick the mode. For mixed requests read only what the first work unit needs. Mode `audit`: report findings first, fix only when fixes were asked for.
-3. Set the page type (`app` by default, or `landing`) in the design contract and fix the checks: both themes if supported, target viewports, keyboard, async / error / empty states, motion preference; a baseline screenshot when a browser exists. A new screen without an approved design: write a short design plan (named colours, type roles, the layout in one sentence) and compare it with the request before any code.
+3. Set the page type (`app` by default, or `landing`) in the design contract and fix the checks: light and dark with the three-position switch, target viewports, keyboard, async / error / empty states, motion preference; a baseline screenshot when a browser exists. A new screen without an approved design: write a short design plan (named colours, type roles, the layout in one sentence) and compare it with the request before any code.
 4. One small coherent change; verify what is visible; widen only if needed. Keep handlers, data contracts, validation, permissions and navigation.
 
 | Mode | Read first | When needed |
@@ -61,9 +61,9 @@ Input: the project's frontend code, its tokens and design notes. Output: changes
 
 | Part | Detail | Source |
 |---|---|---|
-| Skill documents | `SKILL.md` + 28 files in `references/`, 11 in `patterns/`; 68 files in the skill folder in all | the skill folder |
+| Skill documents | `SKILL.md` + 28 files in `references/`, 11 in `patterns/`; 72 files in the skill folder in all | the skill folder |
 | Starter tokens (PROPOSED) | `tokens/`: `design-tokens.css` (CSS custom properties `--q-*`), `light.json`, `dark.json`, `semantic.json`, `motion.json`, `effects.json` / `effects.css`, `landing.css` | `tokens/` |
-| Examples | `examples/`: dashboard, landing and effects demos (HTML / CSS / JS), the theme controller `theme.js` (light / dark / system, saved in `localStorage`), `Sidebar.tsx`, `integration.md` (framework adapters) | `examples/` |
+| Examples | `examples/`: dashboard, landing, three-language article and effects demos (HTML / CSS / JS), the theme controller `theme.js` (auto by the sun or the OS / light / dark, saved in `localStorage`) with the three-position switch `theme-switch.css`, running text `prose.css`, `Sidebar.tsx`, `integration.md` (framework adapters) | `examples/` |
 | `q design ui-lint` | Static linter for `.css .html .htm .jsx .tsx .js .mjs .ts`; regex plus a light CSS reader, not a browser | the `q` command of Q Kit |
 | `q design contrast-gate` | sRGB contrast ratio (relative luminance) with alpha compositing | the `q` command |
 | `q design render-check` | Opens a local HTML file in headless Edge / Chrome at 375 / 768 / 1280 px, reports horizontal overflow (R01), script / resource errors (R02) and a render that did not finish (R03); a `CHECK R01` line = the window was wider than asked, so that width was not checked; offline | the `q` command |
@@ -97,7 +97,7 @@ The plugin has no key of its own for this skill. `.qkit.json` at the project roo
 
 ### Limits (`plugins/q-design/docs/limitations.md`)
 - All starter tokens, hover / focus / pressed values and all landing values are PROPOSED. Glass, blur and loop limits in `references/performance.md` are INFERRED starting points.
-- The example pages were viewed in Chromium on Linux at 390 and 1280 px, in both themes (2026-12-22). Browser versions in the documents come from the MDN compatibility data of the same day; look them up again on the day of the work. Not run: CPU-throttled performance traces, real devices, Safari, Firefox, a full accessibility audit.
+- The example pages were viewed in Chromium on Linux from 320 to 2560 px, in both themes (2026-12-24). Browser versions in the documents come from the MDN compatibility data of 2026-12-22; look them up again on the day of the work. Not run: CPU-throttled performance traces, real devices, Safari, Firefox, a full accessibility audit.
 - `q design ui-lint` is regex and does not run the CSS cascade: false positives and misses exist. It reads Tailwind only in part, does not scan `.vue` files and does not parse CSS-in-JS template literals.
 - `q design contrast-gate` checks only the colour pairs named in its input.
 

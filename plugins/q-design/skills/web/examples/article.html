@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Both themes are the page's own: Dark Reader and automatic dark modes leave the colours alone (references/light-dark-themes.md). -->
+<meta name="darkreader-lock">
+<meta name="color-scheme" content="only light">
+<script src="theme.js"></script>
+<title>Sample article in three languages · Web Design</title>
+<link rel="stylesheet" href="../tokens/design-tokens.css">
+<link rel="stylesheet" href="prose.css">
+<link rel="stylesheet" href="article.css">
+<link rel="stylesheet" href="theme-switch.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><span class="bar-title">Running text sample</span>
+<div class="q-theme-switch" data-q-theme-switch role="radiogroup" aria-label="Theme">
+<input type="radio" name="article-theme" id="article-theme-auto" value="auto" autocomplete="off" checked><label for="article-theme-auto" title="Automatic: follows your device"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 16h16M6 16a4 4 0 0 1 8 0M10 8V2.5M7.5 5 10 2.5 12.5 5M3.6 10.2l1.3 1M16.4 10.2l-1.3 1"/></svg><span>Auto</span></label>
+<input type="radio" name="article-theme" id="article-theme-light" value="light" autocomplete="off"><label for="article-theme-light"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="3.4"/><path d="M10 2v1.8M10 16.2V18M2 10h1.8M16.2 10H18M4.3 4.3l1.3 1.3M14.4 14.4l1.3 1.3M15.7 4.3l-1.3 1.3M5.6 14.4l-1.3 1.3"/></svg><span>Light</span></label>
+<input type="radio" name="article-theme" id="article-theme-dark" value="dark" autocomplete="off"><label for="article-theme-dark"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16.8 11.6A7 7 0 1 1 8.4 3.2a5.6 5.6 0 0 0 8.4 8.4z"/></svg><span>Dark</span></label>
+</div>
+</header>
+<main id="main">
+<div class="intro"><h1>Writing meeting notes people read</h1><p>The same short guide in Vietnamese, English and Japanese.</p></div>
+<div class="texts">
+<article class="q-prose" lang="vi" aria-labelledby="t-vi">
+<h2 id="t-vi">Ghi biên bản để người khác đọc được</h2>
+<p>Biên bản có ích khi người vắng mặt đọc xong là biết cuộc họp đã chốt điều gì. Phần lớn người đọc chỉ xem vài dòng đầu, vì vậy quyết định phải đứng trước, diễn biến đứng sau.</p>
+<p>Mỗi đoạn chỉ nói một ý. Khi chuyển sang ý khác, hãy mở đoạn mới thay vì nối thêm câu, để người đọc nhìn thấy chỗ chuyển ý mà không phải đọc lại.</p>
+<h3>Ba phần cần có</h3>
+<ul>
+<li>Quyết định, viết thành câu đầy đủ.</li>
+<li>Việc phải làm, kèm người phụ trách và hạn.</li>
+<li>Câu hỏi còn bỏ ngỏ và ngày sẽ trả lời.</li>
+</ul>
+<p>Lời trích chỉ dùng khi cần đúng nguyên văn. Thơ là một trong số ít trường hợp phải ngắt dòng bằng tay:</p>
+<figure><blockquote><p>Trăm năm trong cõi người ta,<br>Chữ tài chữ mệnh khéo là ghét nhau.</p></blockquote><figcaption>Nguyễn Du, <cite>Truyện Kiều</cite></figcaption></figure>
+<h3>Trước khi gửi</h3>
+<p>Đọc lại một lượt và bỏ những câu không giúp ai làm việc tiếp theo. Gửi trong ngày, khi mọi người còn nhớ để sửa.</p>
+</article>
+<article class="q-prose" lang="en" aria-labelledby="t-en">
+<h2 id="t-en">Notes that work for people who were not there</h2>
+<p>Meeting notes are useful when someone who missed the meeting can read them and know what was decided. Most readers look at the first few lines only, so decisions come first and the discussion comes after.</p>
+<p>Give each paragraph one idea. When the idea changes, start a new paragraph instead of adding another sentence, so the reader sees the turn without reading back.</p>
+<h3>Three parts to include</h3>
+<ul>
+<li>Decisions, written as full sentences.</li>
+<li>Tasks, each with an owner and a date.</li>
+<li>Open questions and the day they will be answered.</li>
+</ul>
+<p>Quote only when the exact words matter, and name the source:</p>
+<figure><blockquote><p>Vigorous writing is concise. A sentence should contain no unnecessary words, a paragraph no unnecessary sentences.</p></blockquote><figcaption>William Strunk, <cite>The Elements of Style</cite>, rule 13 (excerpt)</figcaption></figure>
+<h3>Before you send them</h3>
+<p>Read the notes once more and cut the sentences that help nobody with the next step. Send them the same day, while people still remember enough to correct them.</p>
+</article>
+<article class="q-prose" lang="ja" aria-labelledby="t-ja">
+<h2 id="t-ja">欠席した人にも伝わる議事録</h2>
+<p>議事録が役に立つのは、欠席した人が読んで、何が決まったかをすぐに理解できるときです。多くの人は最初の数行しか読みません。そのため、決定事項を先に、議論の経緯を後に書きます。</p>
+<p>一つの段落には一つの内容だけを書きます。話題が変わるときは、文を続けずに段落を改めてください。読み手は、読み返さなくても話の切れ目に気づくことができます。</p>
+<h3>必ず入れる三つの項目</h3>
+<ul>
+<li>決定事項。省略せず、文の形で書きます。</li>
+<li>対応事項。担当者と期限を添えます。</li>
+<li>未決の論点と、回答する予定の日。</li>
+</ul>
+<p>引用は、原文のままであることに意味がある場合にだけ使い、出典を示します。</p>
+<figure><blockquote><p>行く川のながれは絶えずして、しかも本の水にあらず。</p></blockquote><figcaption>鴨長明『方丈記』</figcaption></figure>
+<h3>送る前に</h3>
+<p>もう一度読み返し、次の行動につながらない文を削ります。参加者の記憶が新しいうちに直せるよう、当日中に送ってください。</p>
+</article>
+</div>
+</main>
+</body>
+</html>
