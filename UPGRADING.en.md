@@ -2,17 +2,50 @@
 
 # Upgrading Q Kit (formerly ai-skills)
 
-This page tells you how to reach the newest version from the one you use now, so that each skill and each hook is left with one copy in the project. If you use 2.1.0 to 2.4.0, 3.0.1 or 3.1.0, you only need the section "To 4.0.0" directly below. For older versions, start at the section "Routes to 2.3" and follow the sections after it.
+This page tells you how to reach the newest version from the one you use now, so that each skill and each hook is left with one copy in the project. If you use 4.0.0, read "From 4.0.0 to 4.1.0" directly below. If you use 2.1.0 to 2.4.0, 3.0.1 or 3.1.0, follow "To 4.0.0": its steps now take you straight to 4.1.0; then read the table "What to look at". For older versions, start at the section "Routes to 2.3" and follow the sections after it.
+
+## From 4.0.0 to 4.1.0
+
+Nothing was removed that you have to replace, and no configuration file is converted. What is new: [`CHANGELOG.md`](CHANGELOG.md).
+
+### How
+
+**Installed with `claude plugin`** (most computers):
+
+1. `claude plugin marketplace update qkit`
+2. `claude plugin update q-core@qkit`, then the same for every other Q Kit plugin that you use.
+3. Open a new session. `q-core` downloads the `q` of 4.1.0 once. Type `/q-core:doctor`: the line `program` must say `OK`.
+
+If the marketplace is fixed to the tag `v4.0.0`, command 1 stays on that tag: fix it to `v4.1.0` with the two steps in "Stay on 3.1.0", then go on with command 2.
+
+**Installed into a project by `q setup`**: follow "Installed by the installer or by folder copy" below, in the Q Kit 4.1.0 folder. A plugin that was off stays off, your settings files are kept, and the folder `v4.0.0` stays for the way back.
+
+### What to look at
+
+| If you | Then |
+|---|---|
+| rely on the reminder to look in the KB, or to review before sending | Both are off by default now. Turn them on: `q auto on kb-first`, `q auto on review`. A `qkit.auto.json` that already says `true` keeps them on |
+| do not want Claude to receive the text of a skill with a code file | `q auto off skill-hint`. For the whole project: add `--scope project`, or write `"items": {"skill-hint": false}` in `.claude/qkit.auto.json`. Left on, at most five skills come into one context, about 1,500 to 2,000 tokens each; every sub-agent counts for itself |
+| have `lang_rules.languages` in `.review/review.config.json` | With `"typescript"`: add `"javascript"`, so that `.js`, `.jsx`, `.mjs` and `.cjs` files are scanned as before. With `"javascript"`, `"js"` or `"jsx"`: add `"typescript"` for `.ts` and `.tsx` files |
+| want the reminder to check the wording after an `.html` file | It no longer comes. To have it back, list `.html` in `file_reminder.extensions` of the project's style settings; this holds for the plugin and for a folder install |
+| use `q flow ma-run` with your own `api.key_env` | The name of the variable must start with `ANTHROPIC_` or `CLAUDE_`. Rename it in the environment and in `workflow.config.json` |
+| copied `theme.js` of `q-design:web` into a project | Your copy still works. To take the new one, take `theme.js`, `theme-switch.css` and the switch of three positions in `examples/dashboard.html` together: the switch is no longer a `<select>`. `theme.js` stands in `<head>`, before the style sheets. The page stores only `light` or `dark` under the key `qwd-theme`; an old value `system` counts as auto |
+| copied the card with the light under the mouse | Your copy still works with the old token file. The new token file has no `--q-spotlight`: drop the effect, or define that variable yourself |
+
+### Back to 4.0.0
+
+- Installed with `claude plugin`: fix the marketplace to `v4.0.0` as in "Stay on 3.1.0" (write `v4.0.0` for `v3.1.0`), then run `claude plugin update <plugin>@qkit` for each plugin.
+- Installed by `q setup`: "Go back to the old version" below. After an upgrade from 4.0.0 it puts the project back on 4.0.0.
 
 ## To 4.0.0
 
-Update the plugins and open a new session: that is all for most people who come from 3.0.1 or 3.1.0. Version 4.0.0 needs no Python. At the first session `q-core` downloads one program, `q`, checks its SHA-256 and does the work of all the old scripts.
+This section was written for the big change in 4.0.0; its steps now install 4.1.0. Update the plugins and open a new session: that is all for most people who come from 3.0.1 or 3.1.0. Version 4.0.0 needs no Python. At the first session `q-core` downloads one program, `q`, checks its SHA-256 and does the work of all the old scripts.
 
 You can go straight to 4.0.0 from ai-skills 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0 and from Q Kit 3.0.1 and 3.1.0. Version 1, 2.0.x and 3.0.0 are refused (exit code 1, nothing written): move to 2.3.1 first ([Release v2.3.1](https://github.com/mquan1192/ai-skills/releases/tag/v2.3.1), section "Routes to 2.3"), then straight to 4.0.0.
 
 ### Which computers
 
-| Computer | 4.0.0 |
+| Computer | 4.0.0 and 4.1.0 |
 |---|---|
 | Windows x64 | Yes. Git for Windows is needed for the commands inside the skills |
 | Linux x64, also WSL and cloud sessions | Yes |
@@ -33,7 +66,7 @@ A marketplace fixed to a tag stays there when you update.
 
 - Close every Claude Code session open in the project.
 - The project has a KB: make a backup of the index with the old version first (`qkb backup`, section "KB data during an upgrade").
-- For the installer way: unzip `qkit-v4.0.0.zip` into a **new** folder; do not unzip over the folder of the old version. You do not need your own backup: the installer saves every file before it writes, in `<project>/.qkit-backup/<stamp>/`, and adds the line `.qkit-backup/` to `.gitignore` when the project has `.git`. The backup may contain keys or tokens that sit in `settings.json`: do not share this folder.
+- For the installer way: unzip `qkit-v4.1.0.zip` into a **new** folder; do not unzip over the folder of the old version. You do not need your own backup: the installer saves every file before it writes, in `<project>/.qkit-backup/<stamp>/`, and adds the line `.qkit-backup/` to `.gitignore` when the project has `.git`. The backup may contain keys or tokens that sit in `settings.json`: do not share this folder.
 
 ### Which way
 
@@ -41,7 +74,7 @@ A marketplace fixed to a tag stays there when you update.
 |---|---|
 | `/plugin` or `claude plugin install`, from the GitHub repository, 3.0.1 or 3.1.0 | "Installed with `claude plugin`" |
 | `/plugin` or `claude plugin install`, ai-skills 2.1.0 to 2.4.0 | "Installed with `claude plugin`", the part for 2.x |
-| The installer of 2.x or 3.x, or skill folders copied into the project | "Installed by the installer or by folder copy" |
+| The installer of 2.x, 3.x or 4.0.0, or skill folders copied into the project | "Installed by the installer or by folder copy" |
 
 ### Installed with `claude plugin`
 
@@ -54,10 +87,10 @@ From 3.0.1 or 3.1.0, on every system that 4.0.0 supports:
 From 2.x, on Windows, with PowerShell 7.2 or newer:
 
 1. Close Claude Code.
-2. Dry run in the Q Kit 4.0.0 folder: `pwsh -NoProfile -File tools\install\install-cli.ps1`. You must see `KET QUA: DRYRUN OK`.
+2. Dry run in the Q Kit 4.1.0 folder: `pwsh -NoProfile -File tools\install\install-cli.ps1`. You must see `KET QUA: DRYRUN OK`.
 3. Upgrade: run the same command again with `-Apply`.
 
-Then, in each project that uses `q-flow`, move its settings to schema 3. Run this in the Q Kit 4.0.0 folder, after `sh plugins/q-core/boot/q-boot.sh`:
+Then, in each project that uses `q-flow`, move its settings to schema 3. Run this in the Q Kit 4.1.0 folder, after `sh plugins/q-core/boot/q-boot.sh`:
 
 ```bash
 plugins/q-core/bin/q setup config --target <project>
@@ -68,7 +101,7 @@ The first command only shows what would change.
 
 ### Installed by the installer or by folder copy
 
-Run in the Q Kit 4.0.0 folder. On Windows without Git Bash, build the program with `powershell -NoProfile -ExecutionPolicy Bypass -File plugins\q-core\boot\q-boot.ps1`, then use `plugins\q-core\bin\q`.
+Run in the Q Kit 4.1.0 folder. On Windows without Git Bash, build the program with `powershell -NoProfile -ExecutionPolicy Bypass -File plugins\q-core\boot\q-boot.ps1`, then use `plugins\q-core\bin\q`.
 
 1. Get the program:
 
@@ -99,7 +132,7 @@ Run in the Q Kit 4.0.0 folder. On Windows without Git Bash, build the program wi
 
 | Exit code | Meaning | What to do |
 |---|---|---|
-| 0 | Done, dry run passed, or already on 4.0.0 | Go to the next step |
+| 0 | Done, dry run passed, or already on 4.1.0 | Go to the next step |
 | 1 | Refused, nothing written; or an error half-way that was already put back | Read the `DUNG: …` line |
 | 2 | Wrong argument | The error line names the argument |
 | 3 | The disk changed after `plan` | Run `plan` again |
@@ -203,8 +236,8 @@ plugins/q-core/bin/q setup rollback --target <project> --apply
 | Item | Status |
 |---|---|
 | Windows on arm64 | Gets the x64 program, which Windows emulates; not tried |
-| Plugins added through a claude.ai account in cloud sessions | Not tried with 4.0.0; tried is the setup script of the environment |
-| `install-cli.ps1` with 4.0.0 | Syntax check only; use `-Rollback -Apply` if there is a problem |
+| Plugins added through a claude.ai account in cloud sessions | Not tried with version 4; tried is the setup script of the environment |
+| `install-cli.ps1` with 4.1.0, also from 4.0.0 | Not run on Windows; use `-Rollback -Apply` if there is a problem |
 | The Managed Agents API runner | Offline tests only: [`docs/guide/api-managed-agents.en.md`](docs/guide/api-managed-agents.en.md) |
 | Version 2.0.1 | No release to try; the installer refuses it like 2.0.0 |
 

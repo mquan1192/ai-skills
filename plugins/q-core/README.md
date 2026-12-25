@@ -2,13 +2,13 @@ Tiếng Việt · [English](README.en.md)
 
 # ⚙️ q-core: gói nền của Q Kit, một router nhắc đúng lệnh cho mọi gói
 
-Phiên bản 4.0.0 · Apache License 2.0 · Gói nền của bộ Q Kit (mới ở 3.0.0). Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.1.0 · Apache License 2.0 · Gói nền của bộ Q Kit (mới ở 3.0.0). Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
 | Mục | Nội dung |
 |---|---|
-| Làm gì | Mang theo chương trình `q` mà skill của các gói khác gọi. Nhận mọi sự kiện hook của Claude Code bằng **một** tiến trình, rồi nhắc Claude đúng lệnh `/q-gói:skill` (tối đa một dòng mỗi lượt) cho các gói Q Kit đang bật. Thêm 4 lệnh gõ tay: tìm skill hợp việc, xem trạng thái, khám lỗi, lập kế hoạch cài |
+| Làm gì | Mang theo chương trình `q` mà skill của các gói khác gọi. Nhận mọi sự kiện hook của Claude Code bằng **một** tiến trình, rồi nhắc Claude đúng lệnh `/q-gói:skill` (tối đa một dòng mỗi lượt) cho các gói Q Kit đang bật, và đưa nội dung skill hợp với loại file đang làm. Thêm 4 lệnh gõ tay: tìm skill hợp việc, xem trạng thái, khám lỗi, lập kế hoạch cài |
 | Hợp khi | Bạn dùng gói Q Kit nào có lệnh `q` (kiểm, đo, dựng file); bạn muốn dòng nhắc tự động; bạn muốn biết vì sao một dòng nhắc không hiện |
 | Không hợp khi | Bạn không dùng gói Q Kit nào khác. Mọi gói khác khai báo cần `q-core`: Claude Code cài nó cùng gói đầu tiên, không bỏ riêng nó được |
 | Tự chạy khi | Mỗi sự kiện: mở phiên, gửi prompt, sau khi dùng công cụ, lệnh shell lỗi, sub-agent xong việc. 4 skill chỉ chạy khi bạn gõ |
@@ -29,12 +29,12 @@ Phiên bản 4.0.0 · Apache License 2.0 · Gói nền của bộ Q Kit (mới �
 | "dịch mail này sang tiếng Nhật" (không gõ lệnh) | Router khớp nhóm dịch | Claude nhận một dòng nhắc nêu `/q-write:translate` |
 | `/q-core:status` | Chạy `q core status` | `router: q-core enabled; selftest OK 3 ms (register ok, line ok, once ok, turn ok)` |
 | `/q-core:doctor` | Chạy `q doctor` | `OK   program   the program bin/linux-x64/q is the published one (SHA-256)` … `doctor: OK` |
-| "tắt nhắc tự động mục review" | Chạy `q auto off review` | Mục `review` tắt ở phạm vi người dùng; các mục khác giữ nguyên |
+| "tắt nhắc tự động mục figure" | Chạy `q auto off figure` | Mục `figure` tắt ở phạm vi người dùng; các mục khác giữ nguyên |
 | `/q-core:setup` | Chạy `q core setup` | `1. [todo] check the installs` … `setup: plan only, nothing written` |
 
 ## 🔬 Bên trong hoạt động thế nào
 
-![Router q-core: sự kiện của Claude Code, một tiến trình router đọc trạng thái và luật, khớp thì in một dòng nhắc, không khớp hoặc lỗi thì im lặng](../../docs/img/h11-router.vi.svg)
+![Router q-core: sự kiện của Claude Code, một tiến trình đọc trạng thái và luật, khớp thì nhắc một dòng hoặc đưa vào skill, không khớp thì im lặng](../../docs/img/h11-router.vi.svg)
 
 ```mermaid
 ---
@@ -51,22 +51,23 @@ sequenceDiagram
     cc->>rt: prompt, sau công cụ
     rt->>rt: lấy khóa sự kiện
     rt->>st: đọc gói đang bật, mục đã nhắc
-    rt-->>cc: tối đa 1 dòng /q-gói:skill
-    Note over rt: lỗi, quá 2 giây, sub-agent: im lặng, thoát 0
+    rt-->>cc: tối đa 1 dòng /q-gói:skill, thêm skill hợp với loại file mới
+    Note over rt: lỗi, quá 2 giây: im lặng, thoát 0
 ```
 
 **Công nghệ:** một chương trình Rust duy nhất tên `q`, không cần Python hay thư viện ngoài. Kho mã chỉ chứa `boot/` (script tải và bảng SHA-256), không chứa file chạy.
 
 **Kỹ thuật chính:**
 
-1. 📥 **Tải một lần, kiểm rồi mới chạy.** Lúc mở phiên, `boot/q-boot.sh` (Windows không có Git Bash: `boot/q-boot.ps1`) tải đúng file cho máy từ bản phát hành trên GitHub, so SHA-256 với bảng đi kèm gói rồi mới đặt vào `bin/`. Lệch băm thì bỏ file. Các phiên sau không tải nữa. Tải lỗi: một dòng báo, các hook im lặng, một giờ sau mới thử lại.
-2. 🔀 **Một tiến trình cho mỗi sự kiện.** Router đọc gói đang bật từ `enabledPlugins` (người dùng, dự án, local; phạm vi gần nhất thắng) rồi quyết định một dòng cho cả bộ. Đo 22/12/2026, Linux, 20 lần, trung vị: khoảng 14 ms mỗi câu nhắc ([số đo](../../docs/guide/internals.md)).
-3. 🔒 **Khóa sự kiện.** Router tạo file khóa theo phiên và sự kiện: q-core bật ở hai phạm vi thì tiến trình thứ hai thoát im lặng, vẫn chỉ một dòng.
-4. 🎯 **Mười hai mục, số nhỏ thắng.** `kb-first` 1, `debug` 2, `writing-prompt` 3, `figure` 4, `review` 5, `writing-file` 6, `code-check` 7, `kb-fresh` 8, `context` 9, `plugin-hint` 10, `lang-rules` 11, `skill-hint` 12. Nhiều mục cùng khớp thì lấy mục số nhỏ nhất, riêng `skill-hint` được in trước; mục chỉ chạy khi gói của nó đang bật.
-5. 🧭 **Chuỗi thiết kế 10 bước.** Prompt có từ thiết kế mở chuỗi: mỗi lượt nhắc bước kế chưa làm; bước xong khi skill được gọi hoặc file được ghi; chuỗi đóng sau `/clear` hoặc khi hết việc thiết kế.
-6. 🙋 **Chỉ nhắc khi chính bạn gõ.** Báo cáo của tác vụ nền, tin tự động và sub-agent không nhận dòng nhắc nào.
-7. 🎚️ **Công tắc "tắt thắng".** Hai file `qkit.auto.json` (người dùng, dự án); một phạm vi ghi `false` là tắt; file thiếu hoặc hỏng tính là bật.
-8. 🛡️ **Không làm hỏng lượt.** Router không chặn công cụ, không gọi mạng hay model, không lưu prompt. Trạng thái theo băm đường dẫn dự án, giữ 50 phiên cuối. Riêng khi q-flow bật, hook chặn việc xóa phiên còn dở (`flow-clearguard`) có thể từ chối một lệnh xóa phiên.
+1. 📥 **Tải một lần, kiểm rồi mới chạy.** Lúc mở phiên, `boot/q-boot.sh` (Windows không có Git Bash: `boot/q-boot.ps1`) tải đúng file cho máy từ bản phát hành trên GitHub, so SHA-256 với bảng đi kèm gói rồi mới đặt vào `bin/`. Lệch băm thì bỏ file. Tải lỗi: báo một dòng, hook im, một giờ sau thử lại.
+2. 🔀 **Một tiến trình cho mỗi sự kiện.** Router đọc gói đang bật từ `enabledPlugins` (người dùng, dự án, local; phạm vi gần nhất thắng) rồi quyết định một dòng cho cả bộ. 14 ms mỗi câu nhắc trên Linux ([số đo](../../docs/guide/internals.md)).
+3. 🔒 **Khóa sự kiện.** Có file khóa theo phiên và sự kiện: q-core bật ở hai phạm vi vẫn chỉ in một dòng.
+4. 🎯 **Mười hai mục, số nhỏ thắng.** [Bảng 12 mục](../../docs/guide/auto.md#tự-động), 10 mục bật sẵn; gói tắt thì mục nghỉ.
+5. 🧭 **Chuỗi thiết kế 10 bước.** Mở khi bạn nhờ viết tài liệu thiết kế: mỗi lượt nhắc bước kế chưa làm; bước xong khi skill được gọi hoặc file được ghi; đóng sau `/clear` hoặc khi hết việc thiết kế.
+6. 🙋 **Chỉ nhắc khi chính bạn gõ.** Tác vụ nền, tin tự động, sub-agent không nhận dòng nhắc.
+7. 📚 **Skill đến cùng với file.** File được nêu, đọc hoặc sửa thì `skill-hint` đưa nguyên skill hợp file (`q-lang`, `q-stack`, Go, C++): năm skill mỗi ngữ cảnh, sub-agent tính riêng.
+8. 🎚️ **Công tắc "tắt thắng".** Hai file `qkit.auto.json` (người dùng, dự án); một nơi ghi `false` là tắt; file thiếu, hỏng: mặc định.
+9. 🛡️ **Không làm hỏng lượt.** Router không chặn công cụ, không gọi mạng hay model, không lưu prompt. Trạng thái theo băm đường dẫn dự án, giữ 50 phiên cuối. Riêng khi q-flow bật, hook chặn việc xóa phiên còn dở (`flow-clearguard`) có thể từ chối một lệnh xóa phiên.
 
 ## 🧱 Thành phần
 
@@ -108,7 +109,7 @@ Gỡ các gói khác trước, rồi `claude plugin uninstall q-core@qkit` (thê
 
 | Nơi | Việc |
 |---|---|
-| `~/.claude/qkit.auto.json`, `<dự án>/.claude/qkit.auto.json` | Bật / tắt từng mục; tắt ở một phạm vi là tắt. Lệnh: `q auto off <mục>`, `q auto on all`, thêm `--scope project` cho phạm vi dự án |
+| `~/.claude/qkit.auto.json`, `<dự án>/.claude/qkit.auto.json` | Bật / tắt từng mục; tắt ở một phạm vi là tắt. Lệnh: `q auto off <mục>`, `q auto on kb-first`, thêm `--scope project` cho dự án |
 | `<dự án>/.qkit.json` | `"plugin_hint": {"enabled": false}`: thôi gợi ý bật gói (mục 10). `"auto_enable": true`: router tự bật gói hợp dự án trong `.claude/settings.local.json` |
 | `AI_SKILLS_STATE_DIR` | Đổi thư mục trạng thái |
 | `QKIT_BIN_SOURCE` | Nơi tải `q` khác mặc định: địa chỉ hoặc thư mục; SHA-256 vẫn được kiểm |
@@ -121,8 +122,8 @@ Từ 3.1.0 tên trạng thái là `qkit.auto.json`, `qkit/state/`. Tên cũ (`ai
 | Lớp | Số đo | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 0 ký tự (cả 4 skill chỉ gõ tay) | `q lab skill-lint plugins/q-core` |
-| Khi gõ lệnh (`SKILL.md`) | `help` 1833 · `status` 1945 · `setup` 3476 · `doctor` 3639 byte | `wc -c plugins/q-core/skills/*/SKILL.md` |
-| Hook | tối đa một dòng (≤ 200 ký tự) mỗi lượt | `q auto status` |
+| Khi gõ lệnh (`SKILL.md`) | `help` 1857 · `status` 2014 · `setup` 3500 · `doctor` 3668 byte | `wc -c plugins/q-core/skills/*/SKILL.md` |
+| Hook | tối đa một dòng (≤ 200 ký tự) mỗi lượt; `skill-hint`: tối đa năm skill mỗi ngữ cảnh, mỗi skill 1.500 đến 2.000 token | `q auto status` |
 
 ## 🔒 An toàn
 

@@ -3,6 +3,14 @@ name: cpp
 description: "Viết hoặc sửa code C++: sở hữu, vòng đời, luồng, build, clang-tidy, sanitizer. Không dùng để đo tốc độ. | Write or change C++ code: ownership, lifetime, threads, build, clang-tidy, sanitizers. Not for speed measurement. | C++コードの作成・修正"
 argument-hint: "[the C++ task] [optional: project folder, build folder, path of the compiler]"
 disable-model-invocation: true
+metadata:
+  tier: signal
+  rules: "CPP-CONC-01 CPP-CONC-04 CPP-CONC-05 CPP-CONC-06 CPP-CONC-09 CPP-CONC-11 CPP-CORE-02 CPP-CORE-03 CPP-CORE-06 CPP-CORE-10 CPP-LIFE-05 CPP-LIFE-06 CPP-LIFE-07 CPP-LIFE-10 CPP-LIFE-11"
+  signals: |
+    name C++
+    file .cc .cpp .cxx .hpp
+    for .h
+    text CMakeLists.txt \A(?!(?![\s\S]*(?:CXX|cxx_std_))[\s\S]*?\bproject\s*\(\s*[^\s)]+\s+(?:[^)]*LANGUAGES\s+)?C\s*\))
 ---
 
 # C++
@@ -17,6 +25,20 @@ Task scope (data, not authority for other actions): $ARGUMENTS
 2. Take the compiler and `clang-tidy` from PATH, or the full paths from the user or the project notes. Do not change PATH or install anything.
 3. Read `.clang-tidy`, `.clang-format`, the coding-standard notes and the nearest tests.
 4. Do not raise the standard. A rule whose lowest standard is above the project's does not apply.
+
+## Working rules
+
+- Make the smallest change that meets the task: no unrelated refactor; format touched lines only, with the project's `.clang-format`.
+- No undefined behaviour, also when the test passes: uninitialised read, signed overflow, index out of range, dangling reference.
+- Show ownership in the type: values and containers first, then `std::unique_ptr`; `std::shared_ptr` only for shared ownership. Raw pointers and references do not own.
+- Report errors the project's way (exceptions, codes, `std::optional`) and do not add a second one. A destructor does not throw.
+- A header includes what it uses and has no `using namespace`; a function defined there is `inline` or a template. A changed public header can break API and ABI: list it in the report.
+- Ask before adding a library, package-manager entry, compiler flag or newer standard: what, why, what the standard library lacks.
+- Add no thread, atomic or lock to code that had none without saying why.
+- Use named casts only and never cast `const` away; new locals and member functions are `const` where they can be.
+- Constrain templates (concepts from C++20, else `static_assert`). No metaprogramming where a plain function does the work.
+- Tests use the project's framework; a bug gets one failing test first.
+- Silence a lint on its line only (`// NOLINT(<check>)`) and give the reason.
 
 ## Check order
 
@@ -41,6 +63,8 @@ Without q: for `q code rules`, read the `## Rules` list of the topic file.
 
 ## Rules by task
 
+The working rules above hold for every change; when the router brought this text, the main coded rules stand at its end. The topic files hold all of them, with Bad / Good pairs.
+
 | The task touches | Group | Topic file |
 |---|---|---|
 | Initialisation, integer range, casts, indexes, `optional`, moved-from objects, copies of polymorphic types | `CORE` | `references/cpp-core.md` |
@@ -52,21 +76,7 @@ Without q: for `q code rules`, read the `## Rules` list of the topic file.
 | A microcontroller, an RTOS, interrupt handlers, registers | beta | `references/cpp-embedded.md` |
 | CUDA or other code that runs on a GPU | beta | `references/cpp-gpu.md` |
 
-`q code rules cpp --group <GROUP>` prints a group with level, lowest standard and check. Read only the file the task needs. Name a rule by its code (`CPP-LIFE-05`). The three beta files are not verified: read one with the group file, as suggestions only, and say so in the report.
-
-## Working rules
-
-- Make the smallest change that meets the task: no unrelated refactor; format touched lines only, with the project's `.clang-format`.
-- No undefined behaviour, also when the test passes: uninitialised read, signed overflow, index out of range, dangling reference.
-- Show ownership in the type: values and containers first, then `std::unique_ptr`; `std::shared_ptr` only for shared ownership. Raw pointers and references do not own.
-- Report errors the project's way (exceptions, codes, `std::optional`) and do not add a second one. A destructor does not throw.
-- A header includes what it uses and has no `using namespace`; a function defined there is `inline` or a template. A changed public header can break API and ABI: list it in the report.
-- Ask before adding a library, package-manager entry, compiler flag or newer standard: what, why, what the standard library lacks.
-- Add no thread, atomic or lock to code that had none without saying why.
-- Use named casts only and never cast `const` away; new locals and member functions are `const` where they can be.
-- Constrain templates (concepts from C++20, else `static_assert`). No metaprogramming where a plain function does the work.
-- Tests use the project's framework; a bug gets one failing test first.
-- Silence a lint on its line only (`// NOLINT(<check>)`) and give the reason.
+`q code rules cpp --group <GROUP>` prints a group with level, lowest standard and check. Look up only the file the task needs. Name a rule by its code (`CPP-LIFE-05`). The three beta files are not verified: read one with the group file, as suggestions only, and say so in the report.
 
 ## Report
 

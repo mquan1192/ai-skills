@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 
 const STEPS: &[(&str, &[&str])] = &[
     ("frontmatter", &["frontmatter-check"]),
+    ("skill-table", &["skill-table", "--check"]),
     ("budget", &["budget-check"]),
     ("layout", &["layout-check"]),
     ("eol", &["eol-check"]),

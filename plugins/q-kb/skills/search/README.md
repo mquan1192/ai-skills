@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # kb-search: hỏi về dự án, trả lời từ KB kèm nguồn
 
-Skill của gói `q-kb`, phiên bản 4.0.0. Đường dẫn trong README này tính từ thư mục gói (`plugins/q-kb/`), trừ khi ghi rõ là trong dự án.
+Skill của gói `q-kb`, phiên bản 4.1.0. Đường dẫn trong README này tính từ thư mục gói (`plugins/q-kb/`), trừ khi ghi rõ là trong dự án.
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -23,7 +23,7 @@ Ví dụ câu kích hoạt (`evals/search.triggers.json`):
 | Plugin | `/q-kb:search [--project <phạm vi> \| --project all] <câu hỏi>` |
 | Cài kiểu thư mục | `/kb-search …` (skill nằm ở `.claude/skills/kb-search/`) |
 
-Claude tự gọi skill khi bạn hỏi về dự án. Có `q-core` thì router của gói đó nhắc Claude tra KB trước; cài kiểu thư mục không có `q-core` thì dùng hook `q hook kb-route` (mục 4), một lần mỗi phiên.
+Claude tự gọi skill khi bạn hỏi về dự án. Có `q-core` thì router của gói đó nhắc Claude tra KB trước (sau `q auto on kb-first`); cài kiểu thư mục không có `q-core` thì dùng hook `q hook kb-route` (mục 4), một lần mỗi phiên.
 
 ## 2. Cách hoạt động
 

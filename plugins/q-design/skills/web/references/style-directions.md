@@ -52,10 +52,10 @@ Each of these is fine as a decision and weak as a habit: it appears whatever the
 | ID | Default look | Decide instead |
 |---|---|---|
 | AP-40 | Cream background, serif display heading, terracotta accent | Background and accent from the brand or the subject |
-| AP-41 | Near-black background with one acid-green or orange accent, as the only look | A dark-only screen only for a dark place of use, with its own accent; where both themes exist the user's setting decides |
+| AP-41 | Near-black background with one acid-green or orange accent, as the only look | A light theme next to it (R-CO5), and an accent of its own; where both themes exist the user's setting decides |
 | AP-42 | Newspaper imitation: hairlines, square corners, dense columns | Column layout only for long reading |
 | AP-43 | 01 / 02 / 03 markers on content without an order | Numbers for real steps or ranks; no marker otherwise |
 | AP-44 | One word of the heading in another colour or in italics | One treatment for the whole heading |
 | AP-45 | Monospace for ordinary labels, an arrow after every link, meta lines chained with middle dots | Mono for code and IDs, plain link text, separate fields |
 | AP-46 | The same fade-and-rise on every section | App: no section entrance. Landing: reveal the few blocks that carry the story, each once ([landing](landing.md) § 6, LC1); headings and the closing band stay still |
-| AP-47 | A single light or dark look chosen by industry | Both themes following the system setting ([themes](light-dark-themes.md)); one theme only for a known place and light of use |
+| AP-47 | A single light or dark look chosen by industry | Both themes with the three-position switch, always (R-CO5, [themes](light-dark-themes.md)); the industry decides neither |

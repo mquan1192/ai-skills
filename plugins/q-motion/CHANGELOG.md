@@ -2,6 +2,12 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.1.0] - 2026-12-24
+
+### Changed
+- Bundle version 4.1.0.
+- `gsap`: one table says when to open each reference file. No other change in what the skill does.
+
 ## [4.0.0] - 2026-12-22
 
 ### Changed

@@ -53,7 +53,7 @@
    "label": "q-flow",
    "items": [
     "card: gate, review",
-    "tasks"
+    "tasks, require"
    ],
    "tone": "green",
    "group": "work"
@@ -83,6 +83,7 @@
    "label": "q-review",
    "items": [
     "code, design, doc",
+    "challenge, spec-mine",
     "independent, security",
     "chỉ đọc"
    ],
@@ -106,7 +107,7 @@
     "research: docs, web, compare, brief",
     "motion: gsap",
     "video: script, cut, subtitle, render",
-    "lang: 9 ngôn ngữ",
+    "lang: 12 ngôn ngữ",
     "stack: 5 họ framework (beta)"
    ],
    "tone": "rose",

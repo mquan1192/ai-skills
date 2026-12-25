@@ -2,6 +2,14 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.1.0] - 2026-12-24
+
+### Changed
+- Bundle version 4.1.0.
+- The reminder to check the wording of a file (router item `writing-file`) no longer comes after an `.html` file, nor does the hook of a folder install by default. A project can list `.html` in `file_reminder.extensions`.
+- `edit`, `mail` and `report`: one table says when to open each reference file.
+- No other change in what the skills do.
+
 ## [4.0.0] - 2026-12-22
 
 ### Added

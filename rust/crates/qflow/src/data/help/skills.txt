@@ -1,0 +1,19 @@
+usage: q flow skills [FILE ...] [--runs] [--json]
+
+Skill names in a plan, a brief or a card, and what sub-agents really opened. Read only.
+
+  q flow skills PLAN.md ...   every name like q-code:rust in the files (inside the project) must exist. A skill that
+                              only the user can open gets a note: a sub-agent cannot open it by name.
+  q flow skills --runs        counts the sub-agent runs recorded in .workflow/local/agent-runs.jsonl (the last 200)
+                              and the skills they opened. "by report" = only the agent's own line says so.
+  q flow skills               the list of the Q Kit skills
+
+Only names that start with q- are checked. One whose plugin is far from every Q Kit plugin (an image q-api:latest)
+gets a note.
+
+options:
+  -h, --help  show this help message and exit
+  --runs      count the recorded sub-agent runs
+  --json      one JSON object
+
+Exit code 0 every name exists, 1 a name does not exist, 2 wrong input.

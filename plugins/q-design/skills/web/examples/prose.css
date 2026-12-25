@@ -1,0 +1,40 @@
+/* Running text: articles, guides, release notes, long answers. Needs design-tokens.css. Put class="q-prose" on the element
+   that holds the text; interface text outside it keeps --q-leading-body. Rules: references/typography.md. PROPOSED values. */
+.q-prose { max-width: 65ch; font-size: var(--q-size-body); line-height: var(--q-leading-prose); overflow-wrap: break-word; }
+/* line-height is inherited as a number, so a block in another language reads its own token again */
+.q-prose :is(p, ul, ol, li, dl, dt, dd, blockquote, figure, div, section, article)[lang] { line-height: var(--q-leading-prose); }
+.q-prose > :first-child { margin-top: 0; }
+.q-prose > :last-child { margin-bottom: 0; }
+
+/* Paragraph gap (1em) is larger than the space between two lines (about 0.65em), so a new paragraph is seen at once. */
+.q-prose p, .q-prose ul, .q-prose ol, .q-prose dl, .q-prose figure, .q-prose pre, .q-prose table, .q-prose address { margin: 0 0 1em; }
+.q-prose p { text-wrap: pretty; }
+
+/* A heading sits closer to the text it opens than to the text before it. */
+.q-prose h2, .q-prose h3 { font-weight: var(--q-weight-strong); text-wrap: balance; }
+.q-prose h2 { margin: 1.6em 0 0.5em; font-size: 1.5rem; line-height: 1.25; letter-spacing: -0.01em; }
+.q-prose h3 { margin: 1.4em 0 0.4em; font-size: 1.1875rem; line-height: 1.35; }
+.q-prose h2 + h3 { margin-top: 0.6em; }
+.q-prose :is(h2, h3):lang(vi), .q-prose :is(h2, h3):lang(ja) { line-height: 1.35; letter-spacing: 0; }
+
+/* Lists: items closer together than paragraphs; a list of whole paragraphs gets the paragraph gap back. */
+.q-prose ul, .q-prose ol { padding-inline-start: 1.5em; }
+.q-prose li + li { margin-top: 0.35em; }
+.q-prose li > p { margin-bottom: 0.5em; }
+.q-prose dt { font-weight: var(--q-weight-emphasis); }
+.q-prose dd { margin: 0 0 0.75em; }
+
+/* Quote: only words someone really wrote or said, with the source next to them. Not for tips or key points. */
+.q-prose blockquote { margin: 0 0 1em; padding-inline-start: 1.25em; border-inline-start: 1px solid var(--q-control-border); }
+.q-prose figure > blockquote { margin-bottom: 0; }
+.q-prose blockquote p:last-child { margin-bottom: 0; }
+.q-prose figcaption { margin-top: 0.5em; color: var(--q-text-muted); font-size: var(--q-size-compact); line-height: var(--q-leading-body); }
+.q-prose blockquote + figcaption { padding-inline-start: 1.429em; }   /* same indent as the quote at the smaller size */
+
+/* Rule line: a change of subject without a heading. Not above a heading, not between paragraphs. */
+.q-prose hr { height: 0; margin: 2em 0; border: 0; border-top: 1px solid var(--q-border); }
+.q-prose address { font-style: normal; }
+.q-prose table, .q-prose pre { line-height: var(--q-leading-body); }
+
+/* Japanese: strict line breaking, long URLs may break. The gap marks the paragraph, so no first-line indent. */
+.q-prose:lang(ja) { line-break: strict; overflow-wrap: anywhere; text-autospace: normal; }

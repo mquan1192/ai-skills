@@ -39,6 +39,9 @@
   {
    "id": "line",
    "label": "In 1 dòng nhắc /q-gói:skill",
+   "items": [
+    "file thuộc loại mới: cả nội dung skill"
+   ],
    "tone": "green"
   },
   {

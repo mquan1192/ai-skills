@@ -3,6 +3,8 @@ name: present
 description: "Lên mạch bài thuyết trình, nội dung từng slide, lời nói. File slide: q-design:deck. | Use to plan a talk: storyline, slide content, conclusion headlines, speaker notes. Slide file: q-design:deck. | プレゼン構成, 発表原稿"
 argument-hint: "[outline | slides | notes | audit] [file or topic] [--minutes N]"
 allowed-tools: Bash(q write storyline-check *), Bash(q write fact-check *)
+metadata:
+  tier: listed
 ---
 
 # present: storyline · slides · speaker notes

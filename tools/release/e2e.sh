@@ -4,8 +4,8 @@
 #   bash tools/release/e2e.sh <folder with q-linux-x64 and / or q-windows-x64.exe>
 #
 # Works in a temporary folder outside the repository and never touches the user's Claude Code settings.
-# The upgrade parts need the tag v3.1.0 in the clone, Python 3 and PowerShell 7 (what 3.1.0 itself needs); the
-# video part needs ffmpeg. A part whose tool is missing prints SKIP. Last line: `e2e: OK (n passed, k skipped)`.
+# The upgrade parts need the tags v3.1.0 and v4.0.0 in the clone; 3.1.0 also Python 3 and PowerShell 7 (what it
+# needs itself), 4.0.0 its program, from the folder QKIT_E2E_OLD or from its Release. The video part needs ffmpeg. A part whose tool is missing prints SKIP. Last line: `e2e: OK (n passed, k skipped)`.
 set -uo pipefail
 if [ $# -ne 1 ] || [ ! -d "$1" ]; then echo "usage: bash tools/release/e2e.sh <folder with the built programs>" >&2; exit 2; fi
 progs=$(cd "$1" && pwd) repo=$(cd "$(dirname "$0")/../.." && pwd)
@@ -130,6 +130,25 @@ if ! git -C "$repo" rev-parse -q --verify 'v3.1.0^{commit}' >/dev/null; then ski
     ignore='  ./.qkb/cache/' inside=kb_after round_trip "upgrade of a folder install" --env local --way folder
     out=$(cd "$project" && "$py" -I -B .qkb/engine/scripts/qkb.py update 2>&1 && "$py" -I -B .qkb/engine/scripts/qkb.py search payment 2>&1); code=$?
     is "after the rollback 3.1.0 reads the index again" "$code" 0; has "after the rollback 3.1.0 finds the page" "$out" "orders"
+  fi
+fi
+
+echo "== upgrade from 4.0.0"
+old4="$top/old4"; mkdir "$old4"
+if [ "$version" = 4.0.0 ]; then skip "upgrade: this is 4.0.0"; elif ! git -C "$repo" rev-parse -q --verify 'v4.0.0^{commit}' >/dev/null; then skip "upgrade: no tag v4.0.0 in this clone"; else
+  git -C "$repo" archive v4.0.0 | tar xf - -C "$old4"
+  if ! out=$(sh "$old4/plugins/q-core/boot/q-boot.sh" ${QKIT_E2E_OLD:+--from "$QKIT_E2E_OLD"} 2>&1); then skip "upgrade: no program of 4.0.0 ($(printf '%s\n' "$out" | tail -n 1))"; else
+    new=$q
+    for way in plugin folder; do
+      new_project "up4-$way"
+      q="$old4/plugins/q-core/bin/q"
+      out=$(setup plan --env local --way $way); digest=$(printf '%s\n' "$out" | sed -n 's/.*digest \([0-9a-f]*\).*/\1/p' | tail -n 1)
+      out=$(setup apply --env local --way $way --expect "$digest"); is "4.0.0 install, $way" "$?" 0
+      has "4.0.0 install, $way: version" "$(setup plan --env local --way $way)" "DA CAI 4.0.0"
+      q=$new
+      case "$(setup plan --env local --way $way)" in *"da sua trong"*) bad "upgrade from 4.0.0, $way: the list of its files" ;; *) ok "upgrade from 4.0.0, $way: the list of its files" ;; esac
+      round_trip "upgrade from 4.0.0, $way" --env local --way $way
+    done
   fi
 fi
 

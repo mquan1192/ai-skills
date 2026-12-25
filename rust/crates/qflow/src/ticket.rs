@@ -11,6 +11,7 @@ use crate::cards::{self, Card, Step, Ticket};
 use crate::core::{
     self, ARROW, DASH, DOT, Name, PHASES, Project, VERDICTS, one_line, out, prop, refuse, s, short, to_name, warn,
 };
+use crate::skills::{AGENT_RUNS, opened};
 use crate::{baseline, board};
 use qlib::err::QErr;
 use qlib::pyjson::{Value, truthy};
@@ -205,13 +206,12 @@ fn needs(name: &str, old: &str, states: &[&str], why: &str) -> Result<(), QErr> 
     if states.contains(&old) { Ok(()) } else { refuse(format!("{name} is {old}; {why}.")) }
 }
 
-/// Written by the hook `flow-agentlog`: one JSON object a line for each sub-agent that ended.
-const AGENT_RUNS: &str = ".workflow/local/agent-runs.jsonl";
-
 struct Run {
     id: String,
     kind: String,
     at: String,
+    /// The skills it opened, as text; empty = none recorded.
+    skills: String,
 }
 
 /// The newest recorded sub-agent run after the last accept of the ticket. Without the file or a fitting line: `None`;
@@ -226,7 +226,16 @@ fn subagent_run(p: &Project, t: &Ticket) -> Option<Run> {
         let at = get("at");
         let ended = qlib::time::parse_at(&at)?.timestamp();
         let short = |t: String| text::slice(&t, 0, Some(80)).to_owned();
-        (ended >= since).then(|| Run { id: short(get("agent_id")), kind: short(get("agent_type")), at })
+        (ended >= since).then(|| Run {
+            id: short(get("agent_id")),
+            kind: short(get("agent_type")),
+            at,
+            skills: match opened(&v) {
+                (names, _) if names.is_empty() => String::new(),
+                (names, true) => format!("; skills by its own report: {}", names.join(", ")),
+                (names, false) => format!("; skills opened: {}", names.join(", ")),
+            },
+        })
     })
 }
 
@@ -418,9 +427,9 @@ fn change(p: &Project, r: Request, tickets: &[Ticket], action: &str) -> Result<(
         out(format!("review verdict by {verdict_by} (logged, not proven: a script cannot prove who reviewed)."));
         if core::is_subagent(verdict_by) {
             out(match &run {
-                Some(r) => format!("machine record: a sub-agent ({}) ended at {} after the accept.", r.kind, r.at),
+                Some(r) => format!("agent log: a sub-agent ({}) ended at {} after the accept{} (a log, no proof of the review).", r.kind, r.at, r.skills),
                 None => format!(
-                    "no machine record of a sub-agent run since the accept in {AGENT_RUNS} (the hook is not installed, or \
+                    "agent log: no sub-agent run since the accept in {AGENT_RUNS} (the hook is not installed, or \
                      no sub-agent ran)."
                 ),
             });

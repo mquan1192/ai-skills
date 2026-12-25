@@ -2,6 +2,8 @@
 name: deck
 description: "Làm file slide thuyết trình 16:9 (HTML, PDF) từ nội dung đã có; soát tràn chữ. Mạch bài: q-write:present. Không cho .pptx, A4. | Use when content exists and a 16:9 slide file (HTML, PDF) is needed. Storyline: q-write:present. Not for .pptx or A4. | スライド, 発表資料"
 argument-hint: "[build|pdf|check] [content file or deck.html]"
+metadata:
+  tier: listed
 ---
 
 # Deck

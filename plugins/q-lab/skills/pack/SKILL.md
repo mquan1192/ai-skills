@@ -3,6 +3,8 @@ name: pack
 description: "Kiểm một plugin rồi đóng thành zip tái lập kèm SHA256SUMS; kiểm lại một zip. Dùng khi phát hành hoặc giao plugin. | Check a plugin and build one reproducible zip with SHA256SUMS; verify a zip. Use when releasing or handing over a plugin. | パッケージ作成"
 argument-hint: "[build | verify] [plugin folder or zip]"
 disable-model-invocation: true
+metadata:
+  tier: typed
 ---
 
 # Pack a plugin

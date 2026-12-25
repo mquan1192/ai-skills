@@ -4,6 +4,8 @@ description: "Kế hoạch cài hoặc gỡ Q Kit từng bước: router, chọn
 argument-hint: "[--json]"
 disable-model-invocation: true
 allowed-tools: Bash(q core setup *), Bash(q doctor *)
+metadata:
+  tier: typed
 ---
 
 # Q Kit setup

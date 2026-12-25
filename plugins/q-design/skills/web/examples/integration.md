@@ -1,12 +1,12 @@
 # Integrating the independent patterns
 
-All examples are original PROPOSED code. The dashboard runs offline without fonts, images, libraries or a backend. It demonstrates theme, rail, drawer, range change, sorting/filtering, empty results and a native modal. It is not a production form/data architecture.
+All examples are original PROPOSED code. The dashboard runs offline without fonts, images, libraries or a backend. It demonstrates the theme switch, rail, drawer, range change, sorting/filtering, empty results and a native modal. It is not a production form/data architecture.
 
 ## Plain HTML/CSS
-Serve `examples/` together with sibling `tokens/` from a local static server, then open dashboard.html. Or copy the standalone Demo directory from the delivery. Put token CSS before component CSS. The theme initializer in the head prevents a late CSS-only switch; adapt it to the project's content-security policy.
+Serve `examples/` together with sibling `tokens/` from a local static server, then open dashboard.html. Or copy the standalone Demo directory from the delivery. Put token CSS before component CSS. In `<head>` keep the order of the samples: colour lock, `color-scheme` meta, `theme.js`, then the stylesheets; adapt the script to the project's content-security policy. `theme-switch.css` styles the three-position switch, `prose.css` running text. For a tool used in one known place, set `data-lat` and `data-lon` on `<html>`; otherwise auto follows the operating system.
 
 ## React / TypeScript
-Map tokens to host aliases, copy only the relevant CSS, and use Sidebar.tsx as a desktop shell reference. Preserve the host router (replace anchors with its link component), existing events/controlled inputs and test IDs. Provide a mobile drawer using the project's accessible primitive; the TSX file explicitly covers desktop only. The plain dashboard provides a native dialog example. Give IDs a useId-derived prefix when rendering multiple shells. For SSR follow the theme reference before adopting the initializer. Add no React dependency to a project that uses another framework.
+Map tokens to host aliases, copy only the relevant CSS, and use Sidebar.tsx as a desktop shell reference. Preserve the host router (replace anchors with its link component), existing events/controlled inputs and test IDs. Provide a mobile drawer using the project's accessible primitive; the TSX file explicitly covers desktop only. The plain dashboard provides a native dialog example. Give IDs a useId-derived prefix when rendering multiple shells. Load `theme.js` in the document head, outside React; on mount of the switch run `document.dispatchEvent(new Event('qwd:theme-sync'))` so the right position is checked. For SSR read the theme reference first. Add no React dependency to a project that uses another framework.
 
 ## Tailwind (only if already installed)
 For v3, map semantic roles rather than pasting palette literals:

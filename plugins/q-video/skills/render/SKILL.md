@@ -3,6 +3,8 @@ name: render
 description: "Dựng video MP4 từ trang HTML: tiêu đề động, giải thích, biểu đồ chuyển động, ngang hoặc dọc. Cắt clip: cut. | Make an MP4 from HTML pages: animated titles, explainers, moving charts, landscape or portrait. Cutting clips: cut. | HTMLから動画を作る, レンダリング, MP4"
 argument-hint: "[scene.html ...] [--duration S] [--fps N] [--run]"
 disable-model-invocation: true
+metadata:
+  tier: typed
 ---
 
 # render: HTML scenes to MP4

@@ -1090,8 +1090,8 @@ fn auto_rows(root: &Path) -> Vec<Row> {
         let shown = short(root, &path);
         let Some(data) = read_json(&path) else {
             let text = format!(
-                "{shown} ({scope}) is not a valid JSON object: every item counts as on until it is fixed; fix or delete \
-                 {shown}, then run q auto on all --scope {scope}"
+                "{shown} ({scope}) is not a valid JSON object: it switches nothing until it is fixed; fix or delete \
+                 {shown}, then look at q auto status"
             );
             rows.push(row("WARN", "auto", text));
             continue;
@@ -1127,7 +1127,7 @@ fn auto_rows(root: &Path) -> Vec<Row> {
     }
     if rows.is_empty() {
         let files = if found.is_empty() {
-            "absent (all items on)".to_owned()
+            "absent (every item at its default)".to_owned()
         } else {
             format!("readable ({})", found.join(", "))
         };

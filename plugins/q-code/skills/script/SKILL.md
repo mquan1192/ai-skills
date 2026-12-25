@@ -3,6 +3,8 @@ name: script
 description: "Dựng script cho một việc lặp lại theo hợp đồng script: tóm tắt trước, --json, mã thoát, lỗi kèm cách sửa. | Build a script for a repeated task under the script contract. | 繰り返し作業のスクリプト化"
 argument-hint: "[the repeated task] [optional: inputs, where the script goes]"
 disable-model-invocation: true
+metadata:
+  tier: typed
 ---
 
 # Script
@@ -26,6 +28,14 @@ Every script made here follows these 7 points:
 5. A command that writes or deletes is a dry run by default; `--apply` does it; an existing file is never overwritten silently.
 6. When output is cut, print the exact command that gets the rest.
 7. Never more than 30,000 characters in one run (agents cut command output near that size).
+
+A person or another program will also use it (a tool with a name, options, installed or shared): check these too.
+
+- **Result on stdout, everything else on stderr**: progress, warnings, questions. `tool > file` holds the result only.
+- **Terminal or not.** Colour, progress bars and questions only when that stream is a terminal (`isatty`); `NO_COLOR` turns colour off.
+- **It runs without a person.** Every question has an option that answers it; not a terminal and no option given: exit 2 and name the option, never wait. A step that deletes or overwrites needs `--apply` even then (point 5).
+- **Options are a contract.** Renaming or removing an option, changing a default, an exit code or a `--json` field breaks somebody's job: keep the old name working with a warning on stderr for one release, and say so in the change log. New fields may be added.
+- `--help` shows one real example; `--version` prints the version; Ctrl+C stops without half a file left behind (write to a temporary file in the same folder, then rename).
 
 ## Steps
 

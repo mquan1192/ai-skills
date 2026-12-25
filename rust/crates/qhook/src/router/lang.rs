@@ -1,5 +1,5 @@
-//! Item 11 `lang-rules`: the project holds Rust, Go or C++ code; name the rules command and the skill
-//! once per session and language. New in 4.0.0, no Python source.
+//! Item 11 `lang-rules`: the project holds Rust code; name the rules command and the skill once per session. For the
+//! languages whose skill can only be typed, module `skills` brings the text of the skill instead.
 //!
 //! Said at SessionStart when the project root holds the manifest file and no other line goes out, else after the first
 //! read or edit of a file of that language. The table "extension or manifest file -> language -> skill" and the line
@@ -10,8 +10,6 @@ use super::*;
 pub const KEY: &str = "lang-rules";
 /// Entry of the session record: the languages already said.
 const SAID: &str = "languages";
-/// Bytes of a manifest file read for `manifest_unless`.
-const HEAD: u64 = 65_536;
 
 type Row = &'static Value;
 
@@ -26,39 +24,21 @@ fn open_rows(entry: &Obj) -> impl Iterator<Item = Row> {
     rows.iter().filter(move |r| !said.iter().any(|s| s == field(r, "lang")))
 }
 
-/// Does the project root hold the manifest file of this row? `manifest_unless`: a `CMakeLists.txt` of a plain C project.
-fn has_manifest(project: &Path, row: Row) -> bool {
-    use std::io::Read;
-    let path = project.join(field(row, "manifest"));
-    if !path.is_file() {
-        return false;
-    }
-    let unless = field(row, "manifest_unless");
-    if unless.is_empty() {
-        return true;
-    }
-    let mut body = Vec::new();
-    let read = std::fs::File::open(&path).and_then(|f| f.take(HEAD).read_to_end(&mut body));
-    read.is_ok() && Re::new(unless, 0).is_ok_and(|r| !r.is_match(&String::from_utf8_lossy(&body)))
-}
-
 /// The first language of the project root.
 pub fn of_root(project: &Path, entry: &Obj) -> Option<Row> {
-    open_rows(entry).find(|r| has_manifest(project, r))
+    open_rows(entry).find(|r| project.join(field(r, "manifest")).is_file())
 }
 
-/// The language of a file of the project (`rel` from `rel_inside`, '' = none). `with_manifest`: extensions that count
-/// only next to the manifest file (`.h` is C as well).
-pub fn of_file(project: &Path, rel: &str, entry: &Obj) -> Option<Row> {
+/// The language of a file of the project (`rel` from `rel_inside`, '' = none).
+pub fn of_file(rel: &str, entry: &Obj) -> Option<Row> {
     let ext = ext_of(rel);
     if ext.is_empty() {
         return None;
     }
-    let listed = |r: Row, key: &str| strs(jget(r, &[key])).contains(&ext.as_str());
-    open_rows(entry).find(|r| listed(r, "extensions") || listed(r, "with_manifest") && has_manifest(project, r))
+    open_rows(entry).find(|r| strs(jget(r, &["extensions"])).contains(&ext.as_str()))
 }
 
-/// `line` of the row: Claude can open the skill itself (`lang-rules-open`), or only the user can type it.
+/// The line of the row; Claude can open the skill it names.
 pub fn candidate(row: Row) -> Candidate {
     let fields = ["name", "lang", "skill", "groups"].map(|k| (k, field(row, k).to_owned())).to_vec();
     let mut c = Candidate::new(KEY, field(row, "line"), fields);
@@ -138,41 +118,16 @@ mod tests {
         let line = lab.tool("Read", "src/a.rs");
         assert!(line.contains("q code rules rust") && line.contains("/q-code:rust"), "{line}");
         assert_eq!(lab.tool("Read", "src/b.rs"), "");
-        assert!(lab.tool("Read", "b.go").contains("q code rules go"), "second language prints");
-        assert_eq!(lab.tool("Read", "c.go"), "");
-        assert_eq!(lab.said(), ["rust", "go"]);
+        assert_eq!(lab.said(), ["rust"]);
     }
 
     #[test]
     fn session_start_reads_the_root() {
-        let lab = Lab::new(&[Q_CODE, ("go.mod", "module x\n"), ("sub/Cargo.toml", "")]);
-        assert!(lab.start().contains("/q-code:go"));
-        assert_eq!(lab.tool("Read", "a.go"), "");
-        assert_eq!(lab.said(), ["go"]);
-    }
-
-    #[test]
-    fn headers_and_cmake_of_plain_c() {
-        for (cmake, cxx) in [
-            ("cmake_minimum_required(VERSION 3.20)\nproject(demo CXX)\n", true),
-            ("project(demo)\n", true),
-            ("project(demo VERSION 1.0 LANGUAGES C CXX)\n", true),
-            ("project(demo C)\nenable_language(CXX)\n", true),
-            ("project(demo C)\n", false),
-            ("project(demo VERSION 1.0 LANGUAGES C)\nadd_library(a a.c)\n", false),
-        ] {
-            let lab = Lab::new(&[Q_CODE, ("CMakeLists.txt", cmake)]);
-            assert_eq!(lab.start().contains("/q-code:cpp"), cxx, "{cmake}");
-            assert_eq!(lab.said().len(), usize::from(cxx));
-            assert_eq!(lab.tool("Read", "a.h"), "", "{cmake}");
-        }
-        let lab = Lab::new(&[Q_CODE]);
-        lab.start();
-        assert_eq!(lab.tool("Read", "a.h"), "", "no C++ project");
-        assert_eq!(lab.tool("Read", "a.c"), "");
-        lab.write("CMakeLists.txt", "project(demo)\n");
-        assert_eq!(lab.tool("Read", "b.c"), "");
-        assert!(lab.tool("Read", "b.h").contains("q code rules cpp"));
+        let lab = Lab::new(&[Q_CODE, ("Cargo.toml", "")]);
+        assert!(lab.start().contains("/q-code:rust"));
+        assert_eq!(lab.tool("Read", "a.rs"), "");
+        assert_eq!(lab.said(), ["rust"]);
+        assert_eq!(Lab::new(&[Q_CODE, ("sub/Cargo.toml", ""), ("go.mod", "module x\n")]).start(), "");
     }
 
     #[test]
@@ -208,9 +163,8 @@ mod tests {
     #[test]
     fn rows_are_whole_and_lines_fit_in_160_characters() {
         let rows = jget(rules(), &[KEY]).as_array().unwrap();
-        assert_eq!(rows.iter().map(|r| field(r, "lang")).collect::<Vec<_>>(), ["rust", "go", "cpp"]);
+        assert_eq!(rows.iter().map(|r| field(r, "lang")).collect::<Vec<_>>(), ["rust"]);
         for row in rows {
-            assert!(field(row, "manifest_unless").is_empty() || Re::new(field(row, "manifest_unless"), 0).is_ok());
             for lang in ["vi", "en", "ja"] {
                 let line = candidate(row).text(lang);
                 assert!(text::len(&line) <= 160 && !line.contains('{'), "{}: {line}", text::len(&line));

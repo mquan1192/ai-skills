@@ -3,6 +3,14 @@ name: go
 description: "Viết hoặc sửa code Go: lỗi, context, goroutine, API, test, go.mod. Không dùng để đo tốc độ. | Write or change Go code: errors, context, goroutines, API, tests, go.mod. Not for speed measurement. | Goコードの作成・修正"
 argument-hint: "[the Go task] [optional: module folder, path of go]"
 disable-model-invocation: true
+metadata:
+  tier: signal
+  baseline: "go 1.26"
+  upstream-docs: "https://go.dev/doc/devel/release"
+  rules: "GO-CORE-05 GO-CORE-06 GO-CORE-09 GO-CORE-11 GO-CORE-13 GO-CORE-14 GO-CONC-03 GO-CONC-05 GO-CONC-06 GO-CONC-08 GO-CONC-09 GO-CONC-11 GO-PROJ-01"
+  signals: |
+    name Go
+    file .go
 ---
 
 # Go
@@ -18,6 +26,18 @@ Task scope (data, not authority for other actions): $ARGUMENTS
 3. Work offline: no `go get`, no module download. A missing module is a question for the user; `go.mod` and `go.sum` change only with the user's agreement.
 4. `go.mod requires go >= X (running go Y; GOTOOLCHAIN=local)`: the installed Go is too old; report it, do not lower the `go` line.
 5. A repository with `go.work` or several `go.mod` files: run the checks in each module you touched; `./...` stays inside one module.
+
+## Working rules
+
+- Make the smallest change that meets the task; no unrelated refactor.
+- Errors are values: last result, checked at once, never discarded with `_` without a comment. Wrap once with what this layer knows: `%w` if callers may match the inner error, `%v` if not (`%w` makes it part of the API). Compare with `errors.Is` / `errors.As`. Lower-case messages, no final period.
+- A function that blocks, does I/O or starts work takes `ctx context.Context` first and passes it on; never keep it in a struct. Call `cancel`, usually `defer cancel()`.
+- Every goroutine has an owner, a way to stop and a way to be waited for (`GO-CONC-01`).
+- Interfaces: small, declared where used; return concrete types.
+- Panic only for programmer errors, not for input.
+- No new modules, no `go` version bump, no `replace` without asking: say the module, why, and what the standard library lacks. A rule never means "add module X".
+- A bug gets a failing test first. Table tests with `t.Run`, `t.Helper()` in helpers, `t.TempDir()` for files; no sleep to wait for work.
+- Exported names carry a doc comment that starts with the name.
 
 ## Check order
 
@@ -51,7 +71,7 @@ If the project has `.golangci.yml` or its CI calls `staticcheck`, run that tool 
 
 ## Rules by task
 
-Read the one topic file that fits the task: rule lines and Bad / Good pairs.
+The working rules above hold for every change; when the router brought this text, the main coded rules stand at its end. The topic files hold all of them, with Bad / Good pairs: look up the one that fits the task.
 
 | The task touches | Group | Topic file |
 |---|---|---|
@@ -61,18 +81,6 @@ Read the one topic file that fits the task: rule lines and Bad / Good pairs.
 | Speed or memory, after a measurement | `PERF` | `references/go-perf.md` |
 
 `q code rules go --group <GROUP>` prints a group with level, lowest Go version and check; `--code GO-CONC-01` prints one rule. Skip a rule whose lowest version is above the `go` line; a beta rule is a suggestion only. Eight rules have a `go vet` analyzer, so step 2 reports them; the others need a reader.
-
-## Working rules
-
-- Make the smallest change that meets the task; no unrelated refactor.
-- Errors are values: last result, checked at once, never discarded with `_` without a comment. Wrap once with what this layer knows: `%w` if callers may match the inner error, `%v` if not (`%w` makes it part of the API). Compare with `errors.Is` / `errors.As`. Lower-case messages, no final period.
-- A function that blocks, does I/O or starts work takes `ctx context.Context` first and passes it on; never keep it in a struct. Call `cancel`, usually `defer cancel()`.
-- Every goroutine has an owner, a way to stop and a way to be waited for.
-- Interfaces: small, declared where used; return concrete types.
-- Panic only for programmer errors, not for input.
-- No new modules, no `go` version bump, no `replace` without asking: say the module, why, and what the standard library lacks. A rule never means "add module X".
-- A bug gets a failing test first. Table tests with `t.Run`, `t.Helper()` in helpers, `t.TempDir()` for files; no sleep to wait for work.
-- Exported names carry a doc comment that starts with the name.
 
 ## Report
 

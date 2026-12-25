@@ -18,7 +18,7 @@
    "label": "You send a prompt",
    "items": [
     "UserPromptSubmit",
-    "router: one reminder line"
+    "router: one line, maybe a skill"
    ]
   },
   {
@@ -35,7 +35,7 @@
    "label": "A tool has finished",
    "items": [
     "PostToolUse",
-    "router: one reminder line",
+    "router: one line, maybe a skill",
     "(Skill, Read, file writes, shell)"
    ]
   },

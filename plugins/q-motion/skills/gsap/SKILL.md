@@ -4,6 +4,8 @@ description: "Viết, soát hoạt hình trên web bằng GSAP: timeline, cảnh
 argument-hint: "[write | scroll | react | audit] [file or topic]"
 allowed-tools: Bash(q motion gsap-lint *)
 disable-model-invocation: true
+metadata:
+  tier: typed
 ---
 
 # gsap: web animation with GSAP
@@ -20,9 +22,8 @@ Write animation with GSAP so it is smooth, stops cleanly and respects users who 
 | animation in a React component | `react` | `references/react.md` |
 | a review of an existing animation file | `audit` | `references/lint-rules.md` |
 | smoothness, jank, mobile cost | any | `references/performance.md` |
+| a GSAP detail these files lack (plugins, utilities, Vue or Svelte) | any | `references/gsap-skills/` (MIT, GreenSock) |
 | not clear | ask one question; do not guess | none |
-
-Deeper GSAP API notes: `references/gsap-skills/` (MIT, GreenSock).
 
 ## Workflow
 

@@ -3,6 +3,8 @@ name: card
 description: "Luồng card: đổi code kèm bằng chứng test, review trước khi release. Khi có .workflow/ hoặc nhắc card, gate; không cho sửa lỗi thường. | Card flow: a code change with proof of tests and review before release. Use if .workflow/ exists or a card or gate is named. Not for plain fixes. | カード, ゲート, 凍結"
 argument-hint: "[new <name> | status | gate <card> | release <card>]"
 allowed-tools: Bash(q flow stale *), Bash(q flow intake *)
+metadata:
+  tier: listed
 ---
 
 # q-flow:card
@@ -49,7 +51,7 @@ commands without asking; `cautious` asks before each writing one (marked in `ref
 
 | # | Step | Command or work |
 |---|---|---|
-| 1 | Create | Copy `<paths.cards>/_TEMPLATE/` to `<paths.cards>/<NNN>-<slug>/`; fill zones, protected paths, Acceptance |
+| 1 | Create | Copy `<paths.cards>/_TEMPLATE/` to `<paths.cards>/<NNN>-<slug>/`; fill zones, protected paths, Acceptance. What to build is still vague: name `/q-flow:require` to the user first |
 | 2 | Baseline, once | Fill `## Rollback`, then `manifest <card> --baseline --as SOLO`; without git add `--keep-copy` |
 | 3 | Work | Only inside the zones. Bug fix: failing test first, recorded before the fix: `checkpoint <card> --as SOLO --done - --doing - --next - --check "RED: <command> exit 1: <failing line>"`. No RED line: the fix is not proven |
 | 4 | Gate | `scope-check <card>`, then `gate <card> --as SOLO` |

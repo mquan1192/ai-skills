@@ -2,7 +2,7 @@ Tiếng Việt · [English](edit-scripts.en.md)
 
 # 🧪 q-write: ba lệnh kiểm của skill `edit`
 
-Trang chi tiết của [README skill `edit`](../skills/edit/README.md). Bản 4.0.0.
+Trang chi tiết của [README skill `edit`](../skills/edit/README.md). Bản 4.1.0.
 
 Ba lệnh `q write lint-text`, `q write pptx-check` và `q write fact-check` kiểm bằng máy; kết quả chỉ là gợi ý cho người soát.
 

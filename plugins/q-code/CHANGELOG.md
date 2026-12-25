@@ -2,6 +2,24 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.1.0] - 2026-12-24
+
+### Added
+- `go` and `cpp` come in by themselves: with the first file of the language, `q-core` puts the text of the skill in front of Claude (reminder item 12, `skill-hint`). Typing the command still works.
+- `port`: `references/live-switch.md`, how to switch a live system over step by step.
+- `change`: `references/test-mistakes.md`, mistakes that make a test pass without checking anything.
+- `script`: rules for a tool that others use (normal and error output, terminal, options, exit codes).
+- `q code rules` and `q code lang-scan` know HTML, CSS and JavaScript: 15 languages, 458 rules.
+
+### Changed
+- **JavaScript is a language of its own.** `lang_rules.languages: ["typescript"]` no longer scans `.js`, `.jsx`, `.mjs` and `.cjs`; add `"javascript"`. The names `javascript`, `js` and `jsx` no longer cover `.ts` and `.tsx`; add `"typescript"`. The key is in `.review/review.config.json`.
+- Language detection: a `package.json` without TypeScript means JavaScript.
+- `port` and `rust`: one table says when to open each reference file.
+- Bundle version 4.1.0.
+
+### Not checked
+- The new rules in `port`, `change` and `script` were not measured before and after.
+
 ## [4.0.0] - 2026-12-22
 
 ### Added

@@ -27,6 +27,8 @@ const BUDGET: &str = r#"{
   "paths": {"q-kb": [{"name": "look up", "files": ["skills/search/SKILL.md"]}]}
 }"#;
 
+const CASES: &str = r#"{"cases": [{"lang": "vi"}, {"lang": "en"}, {"lang": "ja"}]}"#;
+
 /// A small repository in a temporary folder, removed at the end.
 struct Repo(PathBuf);
 
@@ -37,7 +39,7 @@ impl Drop for Repo {
 }
 
 fn skill(name: &str) -> String {
-    format!("---\nname: {name}\ndescription: \"{VI} | {EN}\"\nargument-hint: \"[file]\"\n---\n\n# Skill\n")
+    format!("---\nname: {name}\ndescription: \"{VI} | {EN}\"\nargument-hint: \"[file]\"\nmetadata:\n  tier: listed\n---\n\n# Skill\n")
 }
 
 impl Repo {
@@ -73,6 +75,7 @@ impl Repo {
         self.write(&format!("{p}/CHANGELOG.md"), "## [2.2.0]\n\n## [2.1.0]\n");
         for s in skills {
             self.write(&format!("{p}/skills/{s}/SKILL.md"), &skill(s));
+            self.write(&format!("{p}/evals/{s}.triggers.json"), CASES);
         }
     }
     fn path(&self, rel: &str) -> PathBuf {
@@ -128,7 +131,8 @@ fn qdev(words: &[&str], root: Option<&Path>, env: &[(&str, &str)]) -> (i32, Stri
     (o.status.code().unwrap(), format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)))
 }
 
-const ALL: [&str; 8] = [
+const ALL: [&str; 9] = [
+    "skill-table",
     "frontmatter-check", "budget-check", "layout-check", "eol-check", "rules-check", "version-check", "tag-check",
     "build-manifest",
 ];
@@ -160,10 +164,135 @@ fn this_repository_passes() {
     if !root.join(".claude-plugin/marketplace.json").is_file() {
         return;
     }
-    for cmd in ["frontmatter-check", "budget-check", "layout-check", "rules-check", "version-check", "build-manifest"] {
+    for cmd in ["frontmatter-check", "skill-table", "budget-check", "layout-check", "rules-check", "version-check", "build-manifest"] {
         let (code, out) = qdev(&[cmd], Some(&root), &[]);
         assert_eq!(code, 0, "{cmd}: {out}");
     }
+}
+
+// ------------------------------------------------------------------------------------------------ skill-table
+
+#[test]
+fn a_new_skill_needs_a_tier_and_cases() {
+    const T: &[&str] = &["skill-table"];
+    let r = Repo::new();
+    r.replace(SEARCH, "  tier: listed\n", "  status: beta\n");
+    r.fails(T, "q-kb/skills/search/SKILL.md: metadata.tier must be listed, signal or typed");
+    r.replace(SEARCH, "  status: beta\n", "  tier: typed\n");
+    r.fails(T, "tier typed, but disable-model-invocation: true is missing");
+    r.replace(SEARCH, "metadata:\n", "disable-model-invocation: true\nmetadata:\n");
+    r.ok(T);
+    r.replace(SEARCH, "  tier: typed\n", "  tier: typed\n  rules: \"PY-A-02\"\n  signals: |\n    name X\n");
+    let out = r.fails(T, "metadata.signals is for the tier signal");
+    assert!(out.contains("metadata.rules is for the tier signal"), "{out}");
+    r.replace(SEARCH, "  rules: \"PY-A-02\"\n  signals: |\n    name X\n", "");
+    r.replace(SEARCH, "tier: typed", "tier: listed");
+    r.fails(T, "tier listed, but disable-model-invocation: true is for a tier that is not listed");
+    r.replace(SEARCH, "tier: listed", "tier: signal");
+    r.fails(T, "signals has no name line");
+    r.write("plugins/q-kb/evals/index.triggers.json", r#"{"cases": [{"lang": "vi"}, {"lang": "en"}]}"#);
+    r.fails(T, "q-kb:index: evals/index.triggers.json has no case in ja");
+    r.remove("plugins/q-kb/evals/index.triggers.json");
+    r.fails(T, "q-kb:index: no trigger cases (evals/index.triggers.json)");
+}
+
+#[test]
+fn base_versions_of_the_skills() {
+    let r = Repo::new();
+    r.plugin("q-lang", &["python"]);
+    const PYTHON: &str = "plugins/q-lang/skills/python/SKILL.md";
+    let out = r.fails(&["skill-table"], "q-lang/skills/python/SKILL.md: metadata.baseline is missing");
+    assert!(out.contains("metadata.upstream-docs is missing"), "{out}");
+    r.replace(PYTHON, "  tier: listed\n", "  tier: listed\n  baseline: \"python 3.11, go 1.26\"\n  upstream-docs: \"https://docs.example/\"\n");
+    r.ok(&["skill-table"]);
+    let ask = |now: &str, more: &[&str]| r.run(&[&["baseline", "--from", "answers", "--now", now], more].concat());
+    r.write("answers/python.json", r#"{"result": {"releases": [{"name": "3.11", "isEol": false, "eolFrom": "2027-10-31"}]}}"#);
+    let (code, out) = ask("2027-01-01", &[]);
+    assert_eq!(code, 2, "go has no answer: {out}");
+    assert!(out.contains("- q-lang:python: go 1.26 not checked: ") && out.contains("baseline: NOT DONE"), "{out}");
+    r.write("answers/go.json", r#"{"result": {"releases": [{"name": "1.26", "isEol": false, "eolFrom": null}]}}"#);
+    let (code, out) = ask("2027-01-01", &[]);
+    assert_eq!((code, out.lines().count()), (0, 1), "{out}");
+    let (code, out) = ask("2027-10-01", &[]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("python 3.11 ends on 2027-10-31, in 30 day(s)") && out.contains("what changed: https://docs.example/"), "{out}");
+    let (code, out) = ask("2027-10-01", &["--days", "10", "--json"]);
+    assert!(code == 0 && out.contains("\"old\": []"), "{out}");
+    assert_eq!(ask("2027-10-01", &["--days", "-1"]).0, 2);
+}
+
+#[test]
+fn the_table_of_the_router_is_made_from_the_skills() {
+    const TABLE: &str = "rust/crates/qhook/src/data/auto.skills.json";
+    let r = Repo::new();
+    let signal = |name: &str, more: &str| {
+        let front = format!("disable-model-invocation: true\nmetadata:\n  tier: signal\n{more}");
+        skill(name).replace("metadata:\n  tier: listed\n", &front)
+    };
+    r.write(SEARCH, &signal("search", "  rules: \"PY-A-02\"\n  signals: |\n    name Python\n    file .py\n"));
+    r.write("shared/rules/search.rules.tsv", "code\tlevel\tsince\tstatus\trule\nPY-A-02\thigh\t3\tstable\tClose it.\n");
+    r.write(TABLE, "{}");
+    r.fails(&["skill-table"], "is not up to date");
+    r.ok(&["skill-table", "--write"]);
+    assert!(r.ok(&["skill-table"]).contains("3 skill(s), 1 opened by a signal"));
+    let table = r.read(TABLE);
+    assert!(table.contains("\"skill\": \"q-kb:search\"") && table.contains("PY-A-02: Close it."), "{table}");
+
+    let index = "plugins/q-kb/skills/index/SKILL.md";
+    r.write(index, &signal("index", "  signals: |\n    name Python\n    file .py\n"));
+    r.fails(&["skill-table"], "q-kb:search: .py is a signal of q-kb:index already");
+    r.write(index, &signal("index", "  signals: |\n    name A\n    file .a\n").replace("disable-model-invocation: true\n", ""));
+    r.fails(&["skill-table"], "tier signal, but disable-model-invocation: true is missing");
+    r.write(index, &skill("index"));
+    r.replace(SEARCH, "file .py\n", "file .py\n# note\n    dir a\n");
+    r.fails(&["skill-table"], "metadata line after a comment in column 0");
+    r.replace(SEARCH, "# note\n    dir a\n", "");
+    r.replace(SEARCH, "PY-A-02", "PY-A-03");
+    r.fails(&["skill-table"], "no rule PY-A-03 in shared/rules/search.rules.tsv");
+    r.replace(SEARCH, "PY-A-03", "PY-A-02");
+    r.write(SEARCH, &(r.read(SEARCH) + &"x".repeat(8000)));
+    r.fails(&["skill-table", "--write"], "> max 8000 of the tier signal");
+    assert_eq!(r.read(TABLE), table, "nothing is written from broken skills");
+}
+
+#[test]
+fn two_skills_do_not_claim_the_same_signal() {
+    const T: &[&str] = &["skill-table"];
+    let r = Repo::new();
+    let signal = |name: &str, more: &str| {
+        let front = format!("disable-model-invocation: true\nmetadata:\n  tier: signal\n{more}");
+        skill(name).replace("metadata:\n  tier: listed\n", &front)
+    };
+    let index = "plugins/q-kb/skills/index/SKILL.md";
+    r.write(index, &signal("index", "  signals: |\n    name A\n    words Pre-mortem; b\n    for .a\n    dir db\n    for .b\n    dir db\n"));
+    r.write(SEARCH, &signal("search", "  signals: |\n    name B\n    dir db\n    words c; pre-mortem\n"));
+    let out = r.fails(T, "q-kb:search: db is a signal of q-kb:index already");
+    assert!(out.contains("q-kb:search: pre-mortem is a signal of q-kb:index already"), "{out}");
+    assert!(!out.contains("q-kb:index: db"), "one skill may name a folder for two kinds of file: {out}");
+
+    // the rule file goes by the bare name of the skill
+    let rules = |file: &str| signal("search", &format!("  rules: \"PY-A-02\"\n  signals: |\n    name B\n    file {file}\n"));
+    r.write(index, &skill("index"));
+    r.write(SEARCH, &rules(".b"));
+    r.fails(T, "metadata.rules: no shared/rules/search.rules.tsv");
+    r.write("shared/rules/search.rules.tsv", "code\tlevel\tsince\tstatus\trule\nPY-A-02\thigh\t3\tstable\tClose it.\n");
+    r.ok(T);
+    r.plugin("q-lab", &["search"]);
+    r.write("plugins/q-lab/skills/search/SKILL.md", &rules(".c"));
+    r.fails(T, "metadata.rules reads the same rule file as");
+}
+
+#[test]
+fn the_size_of_a_signal_skill_is_its_body() {
+    let r = Repo::new();
+    let front = "disable-model-invocation: true\nmetadata:\n  tier: signal\n  signals: |\n    name A\n    file .a\n";
+    let doc = skill("search").replace("metadata:\n  tier: listed\n", front);
+    let at = doc.rfind("---\n").unwrap() + 4;
+    let with = |n: usize| format!("{}\n{}\n", &doc[..at], "é".repeat(n));
+    r.write(SEARCH, &with(8000));
+    r.ok(&["skill-table"]);
+    r.write(SEARCH, &with(8001));
+    r.fails(&["skill-table"], "body and rules 8001 characters > max 8000 of the tier signal");
 }
 
 // ------------------------------------------------------------------------------------------------ frontmatter-check

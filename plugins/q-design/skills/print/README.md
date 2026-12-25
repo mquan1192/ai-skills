@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # print: báo cáo in được, HTML và PDF, có lệnh kiểm
 
-Skill của gói `q-design`, phiên bản 4.0.0. Đường dẫn trong README này tính từ thư mục skill (`plugins/q-design/skills/print/`), trừ khi ghi rõ khác.
+Skill của gói `q-design`, phiên bản 4.1.0. Đường dẫn trong README này tính từ thư mục skill (`plugins/q-design/skills/print/`), trừ khi ghi rõ khác.
 
 ## 1. Skill làm gì, khi nào dùng
 

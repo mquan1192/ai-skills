@@ -2,7 +2,7 @@ Tiếng Việt · [English](details.en.md)
 
 # ✍️ q-write: ví dụ, cấu hình, dòng nhắc, lệnh kiểm, chi phí ngữ cảnh
 
-Trang chi tiết của [README gói](../README.md). Bản 4.0.0.
+Trang chi tiết của [README gói](../README.md). Bản 4.1.0.
 
 > Đổi tên ở 3.0.0: gói `writing-style` → `q-write`; `writing-style:check` → `q-write:edit`; các skill khác `writing-style:<skill>` → `q-write:<skill>`. Bí danh tên cũ đã bỏ ở 3.1.0. Đường dẫn trong trang này là đường dẫn thư mục hiện có trong gói (`skills/edit/` là thư mục của `edit`).
 
@@ -70,8 +70,8 @@ Từ 4.0.0 gói này không đăng ký hook nào. Dòng nhắc do router của g
 
 | Mục router | Số ưu tiên | Khi nào in | Skill được nhắc |
 |---|---|---|---|
-| `writing-prompt` | 3 | Yêu cầu có từ khóa viết hay dịch | Nhóm khớp đầu tiên thắng: tóm tắt → `digest`; dịch → `translate`; thuật ngữ → `glossary`; mail → `mail`; viết khác → `edit` |
-| `writing-file` | 6 | Vừa ghi file `.md`, `.docx`, `.pptx`, `.xlsx`, `.html`; mỗi lần ghi nhắc một lần | `edit` |
+| `writing-prompt` | 3 | Yêu cầu có từ khóa viết hay dịch | Luật khớp đầu tiên thắng: thuật ngữ → `glossary`; dịch → `translate`; mail → `mail`; dàn trang, file slide → `q-design:print`, `q-design:deck`; bài nói → `present`; tóm tắt, biên bản → `digest`; báo cáo → `report`; sửa câu chữ → `edit`. Câu về code hoặc về việc soát thì không có dòng nhắc |
+| `writing-file` | 6 | Vừa ghi file `.md`, `.docx`, `.pptx`, `.xlsx`; mỗi lần ghi nhắc một lần | `edit` |
 
 Số nhỏ thắng khi nhiều mục cùng khớp. Tắt một mục: `q auto off writing-prompt` (hoặc nói "trạng thái tự động" trong chat); công tắc ở `~/.claude/qkit.auto.json` (người dùng) và `<dự án>/.claude/qkit.auto.json`, một phạm vi ghi `false` là tắt. Router không chặn, không gọi mạng, im lặng khi lỗi hoặc quá 2 giây. Chi tiết router: [README q-core](../../q-core/README.md).
 
@@ -104,7 +104,7 @@ Chỉ cần `q-core` (có lệnh `q`), không cần gói nào khác. Ranh giới
 |---|---|---|
 | Mô tả skill | 1.631 ký tự cho 7 skill (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 210, `report` 275, `translate` 229) | 0 |
 | Khối `CLAUDE.md` (nếu thêm) | 284 ký tự (bản VI) | 0 |
-| Thân `SKILL.md` | 0 | `edit` 14.746 byte; `translate` 7.007; `report` 6.140; `mail` 5.767; `present` 5.319; `glossary` 4.865; `digest` 3.766 |
+| Thân `SKILL.md` | 0 | `edit` 15.603 byte; `translate` 7.032; `report` 6.298; `mail` 5.919; `present` 5.344; `glossary` 4.890; `digest` 3.791 |
 | File tham chiếu | 0 | mỗi file ≤ 8 KB, chỉ đọc file cần (bảng References của từng `SKILL.md`) |
 | Hook | 0 | Không có; dòng nhắc ≤ 200 ký tự do router in |
 

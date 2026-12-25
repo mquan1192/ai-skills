@@ -2,7 +2,7 @@
 
 # q-lab: the skill workshop, to create, check, test, import and pack a skill or a plugin
 
-Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.1.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
@@ -20,10 +20,10 @@ Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 | You type | Claude does | You see |
 |---|---|---|
 | `/q-lab:new invoice-check` | A dry run of building the skill folder from the template; nothing written | `new_skill: DRY RUN (nothing written), 1 file(s)` then the file list |
-| `/q-lab:lint plugins/q-lang` | A read-only check of the skills and the plugin | `skill_lint: OK (0 error(s), 0 warning(s) in 9 skill(s); descriptions the model may call: 0 characters)` |
+| `/q-lab:lint plugins/q-lang` | A read-only check of the skills and the plugin | `skill_lint: OK (0 error(s), 0 warning(s) in 12 skill(s); descriptions the model may call: 0 characters)` |
 | `/q-lab:eval plan plugins/q-lab --lang en --skill lint` | Lists the `claude -p` commands and the cost estimate; runs nothing | `plan: 8 case(s) x 3 run(s) = 24 claude run(s); about 600,000 input tokens at 25000 per run (estimate; measure one run first)` |
 | `/q-lab:import scan source.zip` | Scans an outside source for 5 kinds of risk and for its licence; extracts nothing, runs nothing | `import_source: REVIEW (source: 18 file(s); HIGH 0, MEDIUM 1, LOW 0; licence: Apache-2.0 = permissive)` |
-| `/q-lab:pack build plugins/q-lab` | Checks 5 conditions, then says which zip it would write; writes nothing | `pack_plugin: DRY RUN (nothing written) dist/q-lab-v4.0.0.zip (… file(s), … bytes, SHA-256 …, new)` |
+| `/q-lab:pack build plugins/q-lab` | Checks 5 conditions, then says which zip it would write; writes nothing | `pack_plugin: DRY RUN (nothing written) dist/q-lab-v4.1.0.zip (… file(s), … bytes, SHA-256 …, new)` |
 
 ## 🔬 How it works inside
 
@@ -77,7 +77,7 @@ Technology: the `q lab …` commands of one Rust program; no extra packages, no 
 | Layer | Size | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 0 (all 5 skills set `disable-model-invocation: true`) | `q lab skill-lint plugins/q-lab` prints the characters of the descriptions the model may call |
-| When you type a command (`SKILL.md` body) | about 2,800 to 4,100 bytes per skill | `wc -c plugins/q-lab/skills/*/SKILL.md` |
+| When you type a command (`SKILL.md` body) | about 2,800 to 4,500 bytes per skill | `wc -c plugins/q-lab/skills/*/SKILL.md` |
 | Hook | No hook | |
 
 ## 🔒 Safety

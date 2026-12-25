@@ -2,6 +2,21 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.1.0] - 2026-12-24
+
+### Added
+- `backend` covers Express, Fastify and Hono on Node: `references/node-checklist.md`.
+- The skills come in by themselves: with the first file of a framework, `q-core` puts the text of the skill in front of Claude (reminder item 12, `skill-hint`). Typing the command still works. The plugin must be on.
+
+### Changed
+- The rules for daily work stand in the skill itself; the checklists in `references/` are for looking things up.
+- `infra`, `data` and `mobile` come in for more kinds of files, among them CI workflows, Kustomize, notebooks, Airflow, Android and iOS projects.
+- `backend`: `application/problem+json` is the default form of an error answer when the project has none.
+- Bundle version 4.1.0.
+
+### Not checked
+- Terraform, Kubernetes, Android and iOS: compared with documentation only. Nothing was run on a cloud account or a device.
+
 ## [4.0.0] - 2026-12-22
 
 ### Added

@@ -102,7 +102,73 @@ The lines that the router prints follow three rules:
   - `description` + `when_to_use` of one skill is cut at 1,536 characters.
   - Over the budget, the platform drops whole descriptions, least-used skills first.
   - 5,200 is the kit's own cap: it leaves room for the user's other plugins.
-- Size of the bundle: at most 14 plugins and 70 skills (`size` in `budget.json`, manual skills included). At the cap, a new skill replaces or merges an existing one.
+- Size of the bundle: at most 14 plugins and 72 skills (`size` in `budget.json`, manual skills included). At the cap, a new skill replaces or merges an existing one.
+
+## The tier of a skill
+
+Every `SKILL.md` says in its frontmatter how the skill opens. `qdev skill-table` (part of `qdev check`) checks it.
+
+| `metadata.tier` | Who opens it | Use it for | Needs |
+|---|---|---|---|
+| `listed` (tier 1) | Claude, from the description | Work that the request itself names: write, translate, review, draw, change code | Room in the 5,200 characters above |
+| `signal` (tier 2) | The router, when a file or a word fits | Rule sets of one language or framework; a way of working that a few words of the user name | `disable-model-invocation: true`, `metadata.signals`, a body of at most 8,000 characters |
+| `typed` (tier 3) | Only the user | Work with side effects, rare work | `disable-model-invocation: true` |
+
+Every skill has trigger cases in Vietnamese, English and Japanese (`evals/<skill>.triggers.json`).
+
+A `signal` skill lists what the router looks for, one per line. `qdev skill-table --write` makes the table of the router from these lines, so a new skill is a new folder and no table is edited by hand:
+
+```yaml
+metadata:
+  tier: signal
+  rules: "PY-ASYNC-02 PY-CORE-12"
+  signals: |
+    name Python
+    file .py
+    for .py
+    root manage.py
+    text requirements*.txt ^\s*flask(?![\w-])
+    json package.json dependencies,devDependencies react vue !expo
+```
+
+| Line | Fits when |
+|---|---|
+| `name <text>` | (Required) what a reminder line calls the file |
+| `file <names>` | The file at hand has this extension (`.py`, in lower case), name (`Dockerfile`, `.dockerignore`) or pattern (`docker-compose*.yml`) |
+| `for <names>` | Nothing by itself: the next `root`, `json`, `text` and `dir` lines count only for these files at hand |
+| `dir <names>` | A folder on the path of the file at hand has this name; above every `for` line it counts for all files. Folders in a row: `.github/workflows` |
+| `root <names>` | The project root holds one of these files |
+| `json <file> <key,key> <package> … !<package>` | The JSON file lists one of the packages under one of the keys, and none of those with `!` |
+| `text <file> <pattern>` | The file matches the regular expression (no case, `^` at each line) |
+| `none <file> <pattern>` | Nothing by itself: the next `root`, `json` and `text` lines, up to the next `for`, do not count when a file of the root matches |
+| `words <word>; <word>` | The message of the user holds one of these words |
+
+Two skills never claim the same file, folder or word. When several fit a file, the order is words, project rules, folder, file name or pattern (`*.blade.php`), extension (`.php`); inside one kind by plugin and skill name. `rules` (optional) names rules of `shared/rules/<skill>.rules.tsv` that go along with the body; their sentences count in the 8,000 characters. A rule that needs a version above the floor of its language (`FLOORS` in `skill_table.rs`) is shown with it: `PY-CORE-01 (3.10+)`.
+
+A rule that must hold while code is written stands in the body of a `signal` skill, not only in `references/`: measured on 2026-12-24, Claude rarely opened a reference file on its own.
+
+### Base version
+
+Text about a language or framework gets old without anybody touching it. Every skill of `q-lang` and `q-stack` therefore has two more keys (other skills may have them); `qdev skill-table` checks their form:
+
+```yaml
+metadata:
+  baseline: "postgresql 15, mysql 8.4"
+  upstream-docs: "https://www.postgresql.org/docs/release/ https://dev.mysql.com/doc/relnotes/mysql/8.4/en/"
+```
+
+- `baseline`: the oldest version the skill is written for, with the product and version names of endoflife.date; `none` when the product has no calendar there. Do not start with a version that ends within 90 days.
+- `upstream-docs`: the pages where the makers write what changed.
+
+`qdev baseline` asks endoflife.date and lists the skills whose base version has ended or ends within 90 days. The owner agreed on 2026-12-24 to one automatic network call: the weekly workflow `.github/workflows/baseline.yml`, which keeps one issue up to date. Nothing else calls the command: it is not part of `qdev check` and never runs in a hook. For a listed skill: read what changed, correct the text, then set `baseline` to the next version.
+
+## Reference files
+
+A skill with three or more files in `references/` says in a Markdown table of its `SKILL.md` when each one is opened. `qdev refs-check` looks for every file (and every folder directly in `references/`) by its full name in a table row; licence texts need no row.
+
+- A table that already lists modes or tasks takes the file in its row. Without such a table, add `## Reference files` with the columns `| When | Read |` after the steps.
+- The "when" is a condition that can be seen in the task ("target Rust", "output in Japanese"), not the subject of the file.
+- One file for each language or variant: one row, or one row that says "only the file of ...".
 
 ## Accepting a new skill
 
@@ -140,6 +206,8 @@ New plugin, skill or README: start from `tools/templates/` (`SKILL.md`, `readme/
 | File | How to regenerate |
 |---|---|
 | `plugins/<name>/MANIFEST.json` | `qdev build-manifest --write` |
+| `rust/crates/qhook/src/data/auto.skills.json` | `qdev skill-table --write`, from `metadata.signals` of each `SKILL.md` |
+| `rust/crates/qflow/src/data/skills.json` | the same command, from `metadata.tier`: run it after a skill is added, renamed or removed |
 | Files made from the rule packs in `shared/rules/` | `qdev rules-pack --write` |
 | Figures `docs/img/<name>.svg` and the diagram blocks in a page | `q design diagram <spec>.json --out <file>.svg` (or `.mmd`), from the spec next to the image |
 
@@ -162,6 +230,9 @@ A reminder line that a hook prints:
 - State a fact and name the tool; do not give an order.
 - For a typed-only skill, name the command Claude can run, or say the user can type it.
 - One line, at most 200 characters.
+- Name a skill only for words that leave no doubt; a request about code or a check gets no line. Rules: `keywords` in `auto.rules.json`, in the order they are tried.
+
+Item `skill-hint` is no reminder: it prints the whole body of a `signal` skill, at most 9,500 characters with its first line (Claude Code takes 10,000 from a hook). `router/skills.rs` says when; the text comes from the folder of the installed plugin.
 
 ## Command permissions
 

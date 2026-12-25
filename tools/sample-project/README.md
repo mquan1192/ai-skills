@@ -1,6 +1,6 @@
 # Dự án mẫu (dữ liệu giả)
 
-Dự án nhỏ để thử Q Kit 4.0.0 mà không cần dữ liệu thật: bộ chạy API Managed Agents (`q flow ma-run`) và lệnh `q flow ci-check`. Mọi nội dung là dữ liệu giả, viết mới; không có tên người, tài khoản, khóa hay mật khẩu.
+Dự án nhỏ để thử Q Kit 4.1.0 mà không cần dữ liệu thật: bộ chạy API Managed Agents (`q flow ma-run`) và lệnh `q flow ci-check`. Mọi nội dung là dữ liệu giả, viết mới; không có tên người, tài khoản, khóa hay mật khẩu.
 
 ## Có gì trong thư mục
 

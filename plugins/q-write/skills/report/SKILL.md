@@ -3,6 +3,8 @@ name: report
 description: "Viết báo cáo kỹ thuật, báo cáo tuần, sự cố, tờ trình, bàn giao, release note. Biên bản: digest. Dàn trang: q-design:print. | Use to write a technical, status or incident report, approval, handover, release notes. Minutes: digest. Layout: q-design:print. | 報告書, 週報, 障害報告書, 稟議書"
 argument-hint: "[report | status | approval | incident | qa | change | handover | estimate | release | migration | audit] [file or topic] [--lang vi|ja|en]"
 allowed-tools: Bash(q write report-lint *), Bash(q write fact-check *)
+metadata:
+  tier: listed
 ---
 
 # report: wording and frame of reports
@@ -25,9 +27,12 @@ Write the text of a report so the reader knows the finding and what is asked of 
 | a migration or upgrade guide from older versions | `migration` | `references/frames.md` § 8 |
 | a review of an existing report, without rewriting; it only lists fixes in the chat (severity levels or a review file: `/q-review:doc` when installed) | `audit` | `references/frames.md` § 6 |
 | `minutes` of a meeting, from any material | not here | `/q-write:digest minutes` |
+| output in Vietnamese | any type except `audit` | `references/vi.md` |
+| output in Japanese | any type except `audit` | `references/ja.md` |
+| output in English | any type except `audit` | `references/en.md` |
 | not clear | ask one question; do not guess | — |
 
-Every type except `audit` also reads the language file of the output language, and only that one: `references/vi.md`, `references/ja.md`, `references/en.md`.
+Every type except `audit` also reads the language file of the output language, and only that one.
 
 ## Workflow
 

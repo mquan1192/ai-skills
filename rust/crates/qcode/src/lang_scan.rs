@@ -65,8 +65,9 @@ type Hits = BTreeMap<(String, usize, &'static str), BTreeSet<String>>;
 
 /// `.h` is C or C++; it counts only when `headers` says so.
 fn file_of(lang: &str, name: &str, headers: bool) -> bool {
-    let ext = name.rsplit_once('.').map_or("", |(_, e)| e);
-    pack::lang(lang).is_some_and(|l| l.extensions.contains(&ext)) || (lang == "cpp" && headers && ext == "h")
+    // an ending may hold a dot itself: `blade.php`
+    let ends = |e: &str| name.strip_suffix(e).is_some_and(|r| r.ends_with('.'));
+    pack::lang(lang).is_some_and(|l| l.extensions.iter().any(|e| ends(e))) || (lang == "cpp" && headers && ends("h"))
 }
 
 /// Size from which a part of a file ends at the next top-level `}` (Rust, Go, C++) or empty line (the others, where one
@@ -158,10 +159,21 @@ impl<'a> Scanner<'a> {
 
     /// `(line, scan pattern)` in one file; the second list names patterns that gave up on it.
     fn scan(&self, rel: &str, src: &str) -> (Vec<(usize, &'a Scan)>, Vec<&'a str>) {
+        // in ERB `<%-` is a statement that trims the indent, elsewhere raw output
+        let erb = rel.ends_with(".erb").then(|| src.replace("<%-", "<% "));
+        let src = erb.as_deref().unwrap_or(src);
         let code = mask::code_only(self.lang, src);
         let starts: Vec<usize> = std::iter::once(0).chain(src.match_indices('\n').map(|(i, _)| i + 1)).collect();
         let (mut hits, mut gave_up) = (Vec::new(), Vec::new());
         for (scan, re) in &self.list {
+            // a Sass rule says nothing about plain CSS (`@import "tailwindcss"`) or Less
+            if scan.id.starts_with("sass-") && (rel.ends_with(".css") || rel.ends_with(".less")) {
+                continue;
+            }
+            // `class={{this.name}}` is the normal form of an Ember template
+            if scan.id == "unquoted-value" && rel.ends_with(".hbs") {
+                continue;
+            }
             let body = match scan.scope {
                 "raw" => src.to_owned(),
                 "nontest" if mask::test_file(self.lang, rel) => continue,
@@ -518,7 +530,8 @@ mod tests {
             "unsafe-no-safety" => vec![3, 11, 17],
             "unwrap-nontest" => vec![2],
             _ => {
-                let marked = src.lines().enumerate().filter(|(_, l)| l.trim_end().ends_with("flagged"));
+                let word = |l: &str| l.trim_end().trim_end_matches(['-', '>', '*', '/', ' ']).ends_with("flagged");
+                let marked = src.lines().enumerate().filter(|(_, l)| word(l));
                 marked.map(|(i, _)| i + 1).collect()
             }
         }
@@ -528,7 +541,7 @@ mod tests {
     #[test]
     fn every_pattern_finds_its_bad_sample_and_not_the_good_one() {
         for lang in LANGS {
-            let p = pack::load(lang).unwrap();
+            let p = pack::own(lang).unwrap();
             let rules: Vec<&Rule> = p.rules.iter().collect();
             let scanner = Scanner::new(&p, &rules).unwrap();
             let sample = |name: &str| {
@@ -554,13 +567,13 @@ mod tests {
     #[test]
     fn every_rule_of_q_lang_has_a_bad_and_a_good_case() {
         for lang in LANGS.into_iter().filter(|l| mask_lang::knows(l)) {
-            let p = pack::load(lang).unwrap();
+            let p = pack::own(lang).unwrap();
             let rules: Vec<&Rule> = p.rules.iter().collect();
             let scanner = Scanner::new(&p, &rules).unwrap();
             for kind in ["bad", "good"] {
                 let files = pack::lang(lang).unwrap().extensions.iter().map(|e| samples(lang).join(format!("rules.{kind}.{e}")));
                 let src = std::fs::read_to_string(files.clone().find(|f| f.is_file()).unwrap()).unwrap();
-                let head = |l: &str| p.rule(l.trim().trim_start_matches(['/', '#', '-', ' '])).map(|r| r.code);
+                let head = |l: &str| p.rule(l.trim().trim_matches(['/', '#', '-', ' ', '*', '<', '!', '>'])).map(|r| r.code);
                 let marks: Vec<(usize, &str)> = src.lines().enumerate().filter_map(|(i, l)| Some((i + 1, head(l)?))).collect();
                 let codes: Vec<&str> = p.rules.iter().map(|r| r.code).collect();
                 let mut heads: Vec<&str> = marks.iter().map(|m| m.1).collect();
@@ -588,6 +601,16 @@ mod tests {
         let mut l: Vec<usize> = Scanner::new(&p, &rules).unwrap().scan("src/a", src).0.iter().map(|h| h.0).collect();
         l.sort_unstable();
         l
+    }
+
+    #[test]
+    fn a_pattern_knows_the_kind_of_file() {
+        let p = pack::own("html").unwrap();
+        let rules: Vec<&Rule> = p.rules.iter().collect();
+        let scanner = Scanner::new(&p, &rules).unwrap();
+        let hits = |rel: &str, src: &str| scanner.scan(rel, src).0.len();
+        assert_eq!((hits("a.html.erb", "<%- if x -%>"), hits("a.ejs", "<%- x %>")), (0, 1));
+        assert_eq!((hits("a.hbs", "<p class={{x}}>"), hits("a.njk", "<p class={{x}}>")), (0, 1));
     }
 
     #[test]

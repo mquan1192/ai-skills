@@ -3,6 +3,8 @@ name: mail
 description: "Viết, trả lời, soát mail và tin chat công việc; xưng hô, kính ngữ. Chỉ dịch: translate. | Use to write, reply to or check a work mail or chat message; address, keigo. Translation only: translate. | メール, チャット, 返信"
 argument-hint: "[write | reply | chat | check] [nội dung, ghi chú hoặc file | notes or file] [--lang vi|ja|en]"
 allowed-tools: Bash(q write mail-lint *), Bash(q write fact-check *)
+metadata:
+  tier: listed
 ---
 
 # mail: work mails and chat messages
@@ -19,9 +21,12 @@ A whole document belongs to the `report` skill (`/q-write:report`); a translatio
 | a reply to a mail or thread that is pasted | `reply` | `references/frame.md` § 4 and § 7, the language file |
 | a chat message (Slack, Teams, any work chat) | `chat` | `references/frame.md` § 5 and § 7, the language file |
 | a check of a draft before sending; a corrected message only when the user also asks to fix it ("sửa", "fix", 「直して」) | `check` | `references/frame.md` § 6 |
+| output in Vietnamese | `write`, `reply`, `chat` | `references/vi.md` |
+| output in Japanese | `write`, `reply`, `chat` | `references/ja.md` |
+| output in English | `write`, `reply`, `chat` | `references/en.md` |
 | reader, relation or language not clear | ask one question; do not guess | — |
 
-Language files: `references/vi.md`, `references/ja.md`, `references/en.md`. Read only the one of the output language.
+Read only the language file of the output language.
 
 ## Workflow
 

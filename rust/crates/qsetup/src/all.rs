@@ -30,6 +30,8 @@ const COPY: &str = "q-write";
 const COPY_SKILLS: [(&str, &str); 2] = [("edit", "writing-style-check"), ("digest", "digest")];
 const OWN: [&str; 3] = ["--apply", "--uninstall", "--list"];
 const SUMS: &str = "SHA256SUMS.txt";
+/// The most that one plugin zip may hold unpacked. The largest plugin has a few MB.
+const MAX_UNPACKED: u64 = 200_000_000;
 
 re_static!(NAME_LINE, r"\A(---\r?\nname:[ \t]*)([a-z0-9-]+)([ \t]*\r?\n)");
 
@@ -158,6 +160,9 @@ fn check_zip(bundle: &Path, name: &str, zip: &str, want: &str) -> Option<String>
     }
     match a.infos() {
         Ok(l) if l.iter().any(zipx::Info::is_symlink) => Some(format!("{name}: symbolic link in {zip}")),
+        Ok(l) if l.iter().fold(0, |n: u64, i| n.saturating_add(i.size)) > MAX_UNPACKED => {
+            Some(format!("{name}: {zip} holds more than {} MB unpacked", MAX_UNPACKED / 1_000_000))
+        }
         Ok(_) => None,
         Err(_) => unreadable(),
     }
@@ -165,6 +170,10 @@ fn check_zip(bundle: &Path, name: &str, zip: &str, want: &str) -> Option<String>
 
 /// `plugins/<plugin>-v<version>/` of the bundle; unpacked only when it is not there yet.
 fn unpack(bundle: &Path, zip: &str) -> Result<PathBuf, QErr> {
+    unpack_max(bundle, zip, MAX_UNPACKED)
+}
+
+fn unpack_max(bundle: &Path, zip: &str, max: u64) -> Result<PathBuf, QErr> {
     let stem = zip.trim_end_matches(".zip");
     let folder = bundle.join("plugins").join(stem);
     if folder.is_dir() {
@@ -173,8 +182,11 @@ fn unpack(bundle: &Path, zip: &str) -> Result<PathBuf, QErr> {
     let tmp = bundle.join("plugins").join(format!("{stem}.tmp"));
     let _ = std::fs::remove_dir_all(&tmp);
     let mut archive = zipx::Archive::open(&bundle.join(zip))?;
+    // the sizes that `check_zip` added up are what the zip says about itself; this counts what comes out
+    let mut left = max;
     for name in archive.names().iter().filter(|n| !n.ends_with('/')) {
-        let data = archive.read(name)?;
+        let data = archive.read_max(name, left).inspect_err(|_| drop(std::fs::remove_dir_all(&tmp)))?;
+        left = left.saturating_sub(data.len() as u64);
         let to = name.split('/').fold(tmp.clone(), |p, part| p.join(part));
         if let Some(d) = to.parent() {
             std::fs::create_dir_all(d)?;
@@ -365,4 +377,20 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         out::line("install-all: removed. What each plugin keeps is listed above (\"Kept\" lines).");
     }
     Ok(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unpack_counts_the_bytes_of_all_members() {
+        let dir = qfs::temp_dir("qsetup-unpack-").unwrap();
+        let member = |n: &str| zipx::Member { name: format!("a-v1/{n}"), data: vec![0; 600], deflate: true, mode: None };
+        zipx::write(&dir.join("a-v1.zip"), &[member("x"), member("y")]).unwrap();
+        assert!(unpack_max(&dir, "a-v1.zip", 1199).unwrap_err().msg.contains("larger than the 599 bytes left"));
+        assert!(!dir.join("plugins/a-v1").exists() && !dir.join("plugins/a-v1.tmp").exists());
+        assert!(unpack_max(&dir, "a-v1.zip", 1200).unwrap().join("y").is_file());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

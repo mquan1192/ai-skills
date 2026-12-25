@@ -3,6 +3,8 @@ name: script
 description: "Viết hoặc soát kịch bản, storyboard video: cảnh, lời dẫn, chữ trên màn hình, thời lượng. Cắt ghép clip: cut; phụ đề: subtitle. | Write or check a video script and storyboard: scenes, narration, on-screen text, timing. Cutting clips: cut; subtitles: subtitle. | 動画の台本, 絵コンテ, ナレーション"
 argument-hint: "[topic or notes file] [--lang vi|en|ja] [--length 60s]"
 disable-model-invocation: true
+metadata:
+  tier: typed
 ---
 
 # script: video script and storyboard

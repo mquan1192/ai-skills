@@ -8,8 +8,8 @@ A landing hero depends on viewport **height**; low laptops are the hardest case.
 
 | Screen | CSS viewport | Usable height (est.) | Landing rule |
 |---|---|---|---|
-| 2K at 100 % | 2560 × 1440 | about 1300 | content 1280–1440, backgrounds full width; hero `min(90svh, 56rem)` so it is not a 1300 px empty screen; heading cap 80 px (optional 96 via `html[data-q-hero-ultra]`); full-bleed images need a 2560-wide source |
-| 1080p at 100 % | 1920 × 1080 | about 950 | reference desktop; hero about 800–860 px so the next section shows |
+| 2K at 100 % | 2560 × 1440 | about 1300 | content ≤ 1680, backgrounds full width; bento in one row of 12 columns; hero `min(90svh, 56rem)` so it is not a 1300 px empty screen; heading cap 80 px (optional 96 via `html[data-q-hero-ultra]`); full-bleed images need a 2560-wide source |
+| 1080p at 100 % | 1920 × 1080 | about 950 | reference desktop; content ≤ 1440; section heading beside its lead, FAQ heading beside the questions; hero about 800–860 px so the next section shows |
 | FHD laptop at 125 % | 1536 × 864 | about 730 | heading + lead + CTA within about 600 px; `@media (max-height: 800px)`: less hero padding, heading one step smaller, visual beside the text instead of below |
 | FHD laptop at 150 % | 1280 × 720 | about 590 | lowest desktop case: check L-HERO-2 here first |
 | iPhone 17 / 17 Pro | 402 × 874 | about 700–760 | hero in `svh`, never `vh`; heading 36–40 px, ≤ 3–4 lines; full-width CTA 48–52 px inside the first screen; sticky bottom CTA with safe area; video → poster |

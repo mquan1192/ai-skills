@@ -3,6 +3,8 @@ name: rust
 description: "Viết, sửa, soát code Rust và Cargo.toml; mở trước khi sửa file .rs: giới hạn, bước kiểm bằng cargo. Chuyển từ ngôn ngữ khác: port. | Use before writing, fixing or reviewing any Rust code (.rs, Cargo.toml) and on a cargo / clippy error. Porting: port. | Rust, Cargo"
 argument-hint: "[the Rust task] [optional: project folder, path of cargo]"
 allowed-tools: Bash(q code rules *)
+metadata:
+  tier: listed
 ---
 
 # Rust
@@ -52,9 +54,27 @@ Then the rows that fit; one that you could not do is reported as not checked:
 
 ## Topic files
 
-In `references/`; open one only when the task is about it. With rules: `rust-ownership.md`, `rust-api.md` (published API), `rust-errors.md`, `rust-async.md`, `rust-unsafe.md` (FFI too), `rust-perf.md`, `rust-project.md` (lints, features, docs), `rust-testing.md`. Facts: `rust-recent.md` (`std`, Cargo and editions up to 1.100), `rust-cargo.md`, `rust-cli.md`, `rust-platform.md` (Windows and Linux), `rust-wasm.md`, `rust-embedded.md`.
+In `references/`; open one only when the task is about it. A name in capitals is the rule group of the file; a file without one holds facts.
 
-`q code rules rust --group <GROUP>` prints the current rules (`OWN`, `API`, `ERR`, `ASYNC`, `UNSAFE`, `PERF`, `PROJ`, `TEST`). Skip a rule that needs a newer Rust than `rust-version`; a beta rule is a suggestion. Reasons: `references/guides/`. Lint settings to offer, never to paste unasked: `assets/lints.toml`, `assets/clippy.toml`.
+| When | Read |
+|---|---|
+| Ownership, lifetimes, a borrow checker error | `rust-ownership.md` (`OWN`) |
+| Types, traits, constructors, a published API | `rust-api.md` (`API`) |
+| Error types, panics, number overflow and casts | `rust-errors.md` (`ERR`) |
+| `async`, threads, locks, channels | `rust-async.md` (`ASYNC`) |
+| `unsafe`, FFI | `rust-unsafe.md` (`UNSAFE`) |
+| Speed or memory, after a measurement | `rust-perf.md` (`PERF`) |
+| Lints, features, docs, project layout | `rust-project.md` (`PROJ`) |
+| Writing or fixing tests | `rust-testing.md` (`TEST`) |
+| `std`, Cargo and editions newer than you may remember, up to 1.100 | `rust-recent.md` |
+| A cargo or toolchain error, workspaces, the lock file | `rust-cargo.md` |
+| A command-line program | `rust-cli.md` |
+| Code for both Windows and Linux | `rust-platform.md` |
+| A `wasm32` target | `rust-wasm.md` |
+| A microcontroller, `no_std` | `rust-embedded.md` |
+| The reasons behind a rule or convention | `guides/` |
+
+`q code rules rust --group <GROUP>` prints the current rules of a group. Skip a rule that needs a newer Rust than `rust-version`; a beta rule is a suggestion. Lint settings to offer, never to paste unasked: `assets/lints.toml`, `assets/clippy.toml`.
 
 ## Report
 

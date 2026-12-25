@@ -185,6 +185,53 @@ fn parse_scalar(value: &str) -> Scalar {
     }
 }
 
+/// The entries of `metadata:` in the frontmatter, in file order; a `|` block keeps its lines. `Err` = what is wrong.
+/// The Agent Skills format has strings only, so a nested map or list is refused.
+pub fn metadata(text: &str) -> Result<Vec<(String, String)>, String> {
+    let indent = |l: &str| l.len() - l.trim_start_matches(' ').len();
+    let front = text.lines().skip(1).take_while(|l| l.trim() != "---");
+    let mut lines = front.skip_while(|l| l.trim_end() != "metadata:").skip(1).peekable();
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut depth = 0;
+    while let Some(line) = lines.next_if(|l| l.trim().is_empty() || l.starts_with(' ')) {
+        if line.trim().is_empty() || line.trim_start().starts_with('#') {
+            continue;
+        }
+        if out.is_empty() {
+            depth = indent(line);
+        }
+        let entry = line.trim().split_once(':').filter(|(k, v)| {
+            let name = k.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'));
+            indent(line) == depth && name && (v.is_empty() || v.starts_with(' '))
+        });
+        let Some((key, value)) = entry else { return Err(format!("metadata line not understood: {}", line.trim())) };
+        if out.iter().any(|(k, _)| k == key) {
+            return Err(format!("metadata key twice: {key}"));
+        }
+        let value = match value.trim() {
+            "|" => {
+                let mut block = Vec::new();
+                while let Some(l) = lines.next_if(|l| l.trim().is_empty() || indent(l) > depth) {
+                    block.push(l.trim());
+                }
+                block.join("\n").trim_end().to_owned()
+            }
+            "" => return Err(format!("metadata.{key} must be a text")),
+            v => match parse_scalar(v) {
+                Scalar::Str(s) => s,
+                Scalar::Bool(b) => b.to_string(),
+            },
+        };
+        out.push((key.to_owned(), value));
+    }
+    // a comment in column 0 or a tab ends the entry: the lines after it would be lost
+    let next = lines.find(|l| !l.trim().is_empty() && !l.starts_with('#'));
+    match next.filter(|l| l.starts_with([' ', '\t'])) {
+        Some(l) => Err(format!("metadata line after a comment in column 0, or indented with a tab: {}", l.trim())),
+        None => Ok(out),
+    }
+}
+
 /// First version heading of a CHANGELOG.md (`## [1.2.3]` or `## 1.2.3`); `None` when there is none.
 pub fn changelog_version(path: &Path) -> Option<String> {
     if !path.is_file() {
@@ -261,6 +308,19 @@ mod tests {
         assert!(split_frontmatter("x").is_err());
         assert!(split_frontmatter("---\na: 1\n").is_err());
         assert!(split_frontmatter("---\na: 1\na: 2\n---\n").is_err());
+    }
+
+    #[test]
+    fn metadata_entries() {
+        let of = |m: &str| metadata(&format!("---\nname: a\nmetadata:\n{m}model: x\n---\nmetadata:\n  no: 1\n"));
+        let got = of("  tier: signal\n  # note\n  signals: |\n    name A: b\n\n    file .py\n  rules: \"A B\"\n").expect("ok");
+        let want = [("tier", "signal"), ("signals", "name A: b\n\nfile .py"), ("rules", "A B")];
+        assert_eq!(got.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect::<Vec<_>>(), want);
+        assert_eq!(metadata("---\nname: a\n---\nmetadata:\n  x: 1\n"), Ok(vec![]));
+        assert!(of("  one: |\n    a\n# note\n").is_ok(), "a comment before the next key");
+        for bad in ["  one: |\n    a\n# note\n    b\n", "  one: |\n    a\n\tb\n", "  key:\n    b: 1\n", "  - x\n", "  one: 1\n  one: 2\n", "  one: 1\n    two: 2\n"] {
+            assert!(of(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

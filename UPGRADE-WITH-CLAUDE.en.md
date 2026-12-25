@@ -2,7 +2,7 @@
 
 # Upgrade Q Kit with Claude
 
-This page upgrades Q Kit (or ai-skills 2.x) in one project to 4.0.0 with a single sentence from the user. The first part is for the user, the second part is for Claude.
+This page upgrades Q Kit (or ai-skills 2.x) in one project to 4.1.0 with a single sentence from the user. The first part is for the user, the second part is for Claude.
 
 ## For the user
 
@@ -16,7 +16,7 @@ Claude fetches the new version into a separate folder outside the project, runs 
 
 You need: Windows x64 or Linux x64, Git (on Windows: Git for Windows), and network access to `github.com` and `release-assets.githubusercontent.com`. You need no Python. macOS and Linux arm64 have no program yet: stay on 3.1.0.
 
-Upgrades from: 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0, 3.0.1 and 3.1.0. Not upgraded directly: version 1, 2.0.x and 3.0.0 (see "Cannot upgrade yet").
+Upgrades from: 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0, 3.0.1, 3.1.0 and 4.0.0. Not upgraded directly: version 1, 2.0.x and 3.0.0 (see "Cannot upgrade yet").
 
 The upgrade leaves your KB pages, proposals, approvals and history as they are. The KB index needs one update after the upgrade; Claude does this step. The `q-flow` settings move to schema 3; dropped keys are written to the log. Every file it changes is backed up first, and there is a command to go back.
 
@@ -36,10 +36,10 @@ The upgrade leaves your KB pages, proposals, approvals and history as they are. 
 Clone the new version into a new, empty folder outside the project (for example next to it):
 
 ```bash
-git clone --branch v4.0.0 --depth 1 https://github.com/mquan1192/ai-skills.git <new folder outside the project>/qkit
+git clone --branch v4.1.0 --depth 1 https://github.com/mquan1192/ai-skills.git <new folder outside the project>/qkit
 ```
 
-Check the version of the repository (4.0.0 or later): key `version` in `plugins/q-core/.claude-plugin/plugin.json`. The repository does not hold the program `q`; build it once:
+Check the version of the repository (4.1.0 or later): key `version` in `plugins/q-core/.claude-plugin/plugin.json`. The repository does not hold the program `q`; build it once:
 
 ```bash
 sh <repo>/plugins/q-core/boot/q-boot.sh
@@ -75,7 +75,7 @@ qkit_setup: PLAN OK - 18 thay doi - 1 khoa bo - digest <12 characters> - log <fi
 
 Take the digest from this line only; the log file also holds another digest, that of the source. Then read the log file.
 
-- `qkit_setup: DA CAI 4.0.0 (…); khong lam gi. …`: the project is on the new version already. Tell the user and stop.
+- `qkit_setup: DA CAI 4.1.0 (…); khong lam gi. …`: the project is on the new version already. Tell the user and stop.
 - `HAI CACH CAI TRUNG NHAU` (two install ways at once): ask the user to choose `--way plugin` or `--way folder`, then run `plan` again with that choice.
 - `CANH BAO … con goi script Python cu …`: the log lists the lines in the user's own files that still call an old script, each with the new command. The installer does not change them; give the list to the user in section 4.
 - `DUNG: … cai bang claude plugin …` (exit code 1): Q Kit was installed with the `claude plugin` command. Follow the section "Installed with `claude plugin`" of [`UPGRADING.en.md`](UPGRADING.en.md); still report and wait for a yes as in section 4 before any command that writes. The part for 2.x needs Claude Code closed, so give the user those commands to run themselves.

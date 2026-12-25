@@ -18,6 +18,7 @@ pub mod preload;
 pub mod release;
 pub mod repocheck;
 pub mod scope;
+pub mod skills;
 pub mod steplog;
 pub mod tasks;
 pub mod testcount;
@@ -43,6 +44,7 @@ pub const TABLE: &[(&str, Entry)] = &[
     ("flow outscan", outscan::main),
     ("flow repo-check", repocheck::main),
     ("flow scope-check", scope::main),
+    ("flow skills", skills::main),
     ("flow task", tasks::main),
     ("flow task tier", tiers::main),
     ("flow trash", trash::main),
@@ -58,6 +60,7 @@ pub const COMMANDS: &[(&str, &str)] = &[
     ("flow outscan", "outscan"),
     ("flow repo-check", "repocheck"),
     ("flow scope-check", "scope"),
+    ("flow skills", "skills"),
     ("flow task", "tasks"),
     ("flow task tier", "tiers"),
     ("flow trash", "trash"),

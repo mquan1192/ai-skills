@@ -34,6 +34,7 @@ Verdict: <value>. <One sentence: why.>
 
 - Change set: <first line of q review change-set> · split: <how, or "no">
 - Sources: axis R <files>; axis S <card, section>; axis L <languages, or "not run" and why>
+- Purpose of the change: <one sentence>
 - Date: <YYYY-MM-DD>
 
 ## 1. Requirements (axis S)

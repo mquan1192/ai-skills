@@ -2,7 +2,7 @@
 
 # ✍️ q-write: examples, settings, reminder lines, check commands, context cost
 
-Detail page of the [plugin README](../README.en.md). Version 4.0.0.
+Detail page of the [plugin README](../README.en.md). Version 4.1.0.
 
 > Renamed in 3.0.0: plugin `writing-style` → `q-write`; `writing-style:check` → `q-write:edit`; the other skills `writing-style:<skill>` → `q-write:<skill>`. The aliases for the old names were removed in 3.1.0. Paths on this page are the folder paths in the plugin today (`skills/edit/` is the folder of `edit`).
 
@@ -70,8 +70,8 @@ From 4.0.0 this plugin registers no hook. The reminder lines come from the route
 
 | Router item | Priority | When it prints | Skill named |
 |---|---|---|---|
-| `writing-prompt` | 3 | The request has a writing or translation keyword | First matching group wins: summary → `digest`; translate → `translate`; terms → `glossary`; mail → `mail`; other writing → `edit` |
-| `writing-file` | 6 | A `.md`, `.docx`, `.pptx`, `.xlsx`, `.html` file was just written; once per write | `edit` |
+| `writing-prompt` | 3 | The request has a writing or translation keyword | The first rule that fits wins: terms → `glossary`; translate → `translate`; mail → `mail`; page or slide file → `q-design:print`, `q-design:deck`; talk → `present`; summary, minutes → `digest`; report → `report`; rewording → `edit`. Requests about code or about a check get no line |
+| `writing-file` | 6 | A `.md`, `.docx`, `.pptx` or `.xlsx` file was just written; once per write | `edit` |
 
 The smaller number wins when several items match. Turn an item off: `q auto off writing-prompt` (or say "auto status" in chat); switches live in `~/.claude/qkit.auto.json` (user) and `<project>/.claude/qkit.auto.json`, one scope saying `false` turns it off. The router never blocks, never calls the network, and stays silent on an error or after 2 seconds. Router details: [q-core README](../../q-core/README.en.md).
 
@@ -104,7 +104,7 @@ Measured on 22/12/2026: `qdev budget-check --plugin plugins/q-write` (run in the
 |---|---|---|
 | Skill descriptions | 1,631 characters for 7 skills (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 210, `report` 275, `translate` 229) | 0 |
 | `CLAUDE.md` block (if added) | 284 characters (VI version) | 0 |
-| `SKILL.md` body | 0 | `edit` 14,746 bytes; `translate` 7,007; `report` 6,140; `mail` 5,767; `present` 5,319; `glossary` 4,865; `digest` 3,766 |
+| `SKILL.md` body | 0 | `edit` 15,603 bytes; `translate` 7,032; `report` 6,298; `mail` 5,919; `present` 5,344; `glossary` 4,890; `digest` 3,791 |
 | Reference files | 0 | each ≤ 8 KB, only the files needed (References table of each `SKILL.md`) |
 | Hook | 0 | None; reminder lines ≤ 200 characters come from the router |
 

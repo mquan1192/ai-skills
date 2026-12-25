@@ -3,6 +3,8 @@ name: import
 description: "Kiểm code và giấy phép của nguồn skill bên thứ ba (zip hoặc thư mục), rồi chép một skill kèm dòng ghi công. Dùng trước khi dùng mã nguồn ngoài. | Check the code and licence of a third-party skill source (zip or folder), then copy one skill with its notice. Use before using outside code. | 外部ソースの検査"
 argument-hint: "[scan | copy] [source zip or folder] [skill folder inside it]"
 disable-model-invocation: true
+metadata:
+  tier: typed
 ---
 
 # Import a third-party skill

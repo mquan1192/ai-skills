@@ -1,0 +1,24 @@
+/* Three-position theme switch (auto / light / dark). Needs design-tokens.css and theme.js; load after the component CSS.
+   Markup: references/light-dark-themes.md. Without script the switch cannot work, so it stays hidden. */
+.q-theme-switch { position: relative; display: inline-flex; flex: none; gap: 2px; padding: 3px; border: 1px solid var(--q-control-border);
+  border-radius: var(--q-radius-pill); background: var(--q-surface); }
+html:not([data-theme-pref]) .q-theme-switch { display: none; }
+/* ui-lint-ignore QL18: visually hidden radio - its <label> is the visible, focusable control */
+.q-theme-switch input { position: absolute; width: 1px; height: 1px; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.q-theme-switch label { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 36px;
+  margin: 0; padding: 0 12px; border-radius: var(--q-radius-pill); color: var(--q-text-muted); font-size: 0.8125rem; font-weight: 600;
+  line-height: 1.5; white-space: nowrap; cursor: pointer; transition: background-color var(--q-duration-feedback), color var(--q-duration-feedback); }
+.q-theme-switch svg { display: block; flex: none; width: 18px; height: 18px; }
+@media (hover: hover) { .q-theme-switch label:hover { background: var(--q-interactive); color: var(--q-text); } }
+.q-theme-switch input:checked + label { background: var(--q-primary); color: var(--q-on-primary); }
+.q-theme-switch input:focus-visible + label { outline: 2px solid var(--q-focus); outline-offset: 2px; }
+@media (pointer: coarse) { .q-theme-switch label { min-height: 44px; } }
+/* Narrow bars: icons only. The words stay in the accessibility tree. */
+@media (max-width: 767px) {
+  .q-theme-switch label { padding: 0; }
+  .q-theme-switch label span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) { .q-theme-switch label { transition: none; } }
+@media (forced-colors: active) {
+  .q-theme-switch input:checked + label { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}

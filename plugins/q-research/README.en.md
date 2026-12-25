@@ -2,7 +2,7 @@
 
 # q-research: research with evidence, from local documents or the web, then compare and brief for a decision
 
-Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.1.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
@@ -81,7 +81,7 @@ The plugin uses outside tools (`web` needs the network): keep it disabled and en
 | Layer | Size | How to measure again |
 |---|---|---|
 | Always loaded (skill description) | 0 (all 4 skills set `disable-model-invocation: true`) | `q lab skill-lint plugins/q-research` |
-| When the command is typed (`SKILL.md` body) | about 3,600 to 5,200 bytes per skill | `wc -c plugins/q-research/skills/*/SKILL.md` |
+| When the command is typed (`SKILL.md` body) | about 3,700 to 5,200 bytes per skill | `wc -c plugins/q-research/skills/*/SKILL.md` |
 | Hook | No hook | |
 
 ## 🔒 Safety

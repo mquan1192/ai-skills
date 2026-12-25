@@ -103,19 +103,29 @@ fn new_writes_the_task_file_and_tier_reads_it() {
     let sha = core::sha256_text("spec\n");
     let spec = format!("in/spec.md@{sha}");
     let more = ["--input", &spec, "--input", "kb/x.md@v2", "--label", "scan", "--check-level", "light"];
-    let more: Vec<&str> = more.into_iter().chain(["--spec-complete", "--auto-check", "--card", "001-fake"]).collect();
+    let more = more.into_iter().chain(["--spec-complete", "--auto-check", "--card", "001-fake"]);
+    let more: Vec<&str> = more.chain(["--skill", "q-code:rust", "--skill", "/q-code:rust"]).collect();
     new(&t, "T1", &["src/a/", "./docs\\b", "src/a"], &more);
     let meta = t.json(&file("T1", "TASK.json"));
     let want = [obj! {"path" => "in/spec.md", "sha256" => sha.as_str()}, obj! {"path" => "kb/x.md", "version" => "v2"}];
     assert_eq!(meta["write_set"], Value::from(vec!["src/a", "./docs/b"]));
     assert_eq!(meta["inputs"], Value::from(want.to_vec()));
     assert_eq!([&meta["check_level"], &meta["created_at"], &meta["card"]], ["light", T0, "001-fake"]);
+    assert_eq!(meta["skills"], Value::from(vec!["q-code:rust"]));
     let inputs = obj! {
         "spec_complete" => true, "auto_check" => true, "reversible" => true, "design_open" => false,
         "failed_rounds" => 0,
     };
     assert_eq!(meta["tier_inputs"], inputs);
     at(&t, T0, "new T1 --title x --write-set a --done-when d", &[]).refused("exists already");
+    at(&t, T0, "new T9 --title x --write-set z --done-when d --skill q-code:ruby", &[]).refused("does not exist");
+    at(&t, T0, "new T9 --title x --write-set z --done-when d --skill a:b:c", &[]).refused("is not a skill name");
+    at(&t, T0, "new T9 --title x --write-set z --done-when d --skill q-cod:rust", &[]).refused("there is q-code:rust");
+    assert!(!t.exists(&file("T9", "TASK.json")));
+    // skills of other plugins and of the project are not in the list: taken as they are, and shown to the worker
+    let others = "new T9 --title x --write-set z --done-when d --skill other-plugin:tests --skill deploy";
+    at(&t, T0, others, &[]).ok();
+    at(&t, T0, "claim T9 --worker w9 --context 5", &[]).ok().has("skills for this task: other-plugin:tests, deploy");
     let r = t.cmd("task tier T1", &[]);
     r.ok().has("tier haiku - effort low").has("rule 4").has("; no model table (.workflow/models.json)");
     r.lacks("check:");

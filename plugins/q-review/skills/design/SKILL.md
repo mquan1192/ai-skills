@@ -4,6 +4,8 @@ description: "Review chỉ đọc tài liệu thiết kế, đặc tả: đầy 
 argument-hint: "[light] [design files] [optional: requirement files, source folder, focus]"
 allowed-tools: Bash(q review design-check-report *)
 disallowed-tools: Edit, NotebookEdit
+metadata:
+  tier: listed
 ---
 
 # Design review
@@ -37,13 +39,23 @@ A level that is not given is not invented: the trace stops there and the report 
 
 1. **Settings**: read `.review/review.config.json` if it exists (below).
 2. **Inventory**: every input with its type (requirement, high-level, detailed, code), version, date.
-3. **Read every file fully**, never a summary, and keep locations: Markdown by line; Excel by sheet and cell (`DD.xlsx > "Edit spec" > C12`); Word by section and paragraph; PDF by page. Office files: the Read tool refuses .xlsx, so do not guess the content; run `q review doc-scan FILE --text`, then look for what a text dump misses (shapes, comments, hidden sheets, struck-through text): [office-files.md](references/office-files.md).
+3. **Read every file fully**, never a summary, and keep locations: Markdown by line; Excel by sheet and cell (`DD.xlsx > "Edit spec" > C12`); Word by section and paragraph; PDF by page. Office files: the Read tool refuses .xlsx, so do not guess the content; run `q review doc-scan FILE --text`, then look for what a text dump misses (shapes, comments, hidden sheets, struck-through text): `office-files.md`.
 4. **ID map**: requirement, function, screen, program, message and alarm IDs, item names, tables and columns, parameters with value and unit. Every later comparison uses it.
 5. **Trace** requirement → high-level section → detailed section → code (`file:line`) → test, in both directions. A requirement with nothing behind it is a gap; design content with no requirement behind it is a scope question. A requirement that was split keeps its parent ID; a requirement met by several sections lists all of them.
-6. **Review by viewpoint**: [review-checklist.md](references/review-checklist.md). For a high-level design (基本設計書) also [system-level.md](references/system-level.md), even where the requirements are silent. Formulas, totals and repeated numbers: recompute with a command, never in your head, and show the table under "Tools run".
+6. **Review by viewpoint**: `review-checklist.md`. For a high-level design (基本設計書) also `system-level.md`, even where the requirements are silent. Formulas, totals and repeated numbers: recompute with a command, never in your head, and show the table under "Tools run".
 7. **Use the project's own tools**: run `ref_check` when it is set and quote the result line in the finding. Two versions of one document: list the changes first and review only those, unless a full review is asked for.
-8. **Write each finding** as in [report-format.md](references/report-format.md): label, severity, fix level, location, exact evidence, concrete fix. Rate the impact if the finding is true.
+8. **Write each finding** as in `report-format.md`: label, severity, fix level, location, exact evidence, concrete fix. Rate the impact if the finding is true.
 9. **Self-check** with the list at the end of `report-format.md`, then `q review design-check-report REPORT.md`: no FAIL; read each CHECK line.
+
+## Reference files
+
+| When | Read |
+|---|---|
+| Step 3, an input is an Office file | [office-files.md](references/office-files.md) |
+| Step 6, every document | [review-checklist.md](references/review-checklist.md) |
+| Step 6, a high-level design (基本設計書, BD, architecture) | [system-level.md](references/system-level.md) |
+| Steps 8 and 9 | [report-format.md](references/report-format.md) |
+| The user asks for PR comments or a review record sheet | [review-record.md](references/review-record.md) |
 
 ## Output
 
@@ -53,7 +65,7 @@ A level that is not given is not invented: the trace stops there and the report 
   - NOT JUDGED: no such finding, but a document or requirement in scope was not read or not checked.
   - PASS WITH COMMENTS: only Minor findings; Minor never blocks. PASS: no finding, everything in scope checked.
 - Reply: the verdict, the file written, counts by severity and label, one line per Critical item, what was not reviewed and why.
-- On request only, from the finished findings: PR comments or a review record sheet (レビュー記録票), [review-record.md](references/review-record.md); a review log, only with `review_log_template`.
+- On request only, from the finished findings: PR comments or a review record sheet (レビュー記録票), `review-record.md`; a review log, only with `review_log_template`.
 
 **Re-review after fixes**: check each earlier finding and the changed parts only. Earlier findings go in a table `No. / Earlier finding / Status / Evidence`: `| 1 | R-01 | Fixed | DD.md §3 L41 |`, status Fixed, Not fixed or Partly; the old ID never stands in the first column.
 

@@ -3,6 +3,8 @@ name: index
 description: "Dựng, cập nhật, kiểm chỉ mục KB, link hỏng; đổi một trang ảnh hưởng trang nào. Hỏi nội dung: search. | Use to build, update, check the KB index and links, or see what a page change affects. Content: search. | 索引, リンク切れ, 影響範囲"
 argument-hint: "[status | update | verify | impact <node> | related <node> | doctor] [options]"
 allowed-tools: Read, Bash(q kb status *), Bash(q kb changes *), Bash(q kb doctor *), Bash(q kb update *), Bash(q kb verify *), Bash(q kb query *), Bash(q kb search *), Bash(q kb read *), Bash(q kb explore *), Bash(q kb map *), Bash(q kb hubs *), Bash(q kb related *), Bash(q kb path *), Bash(q kb impact *)
+metadata:
+  tier: listed
 ---
 
 # q-kb:index
@@ -21,8 +23,6 @@ Without q: impact of a page: search `kb/` for its file name and for the IDs it d
 
 ## Modes
 
-Details of every command: `references/commands.md`.
-
 | Task | Commands |
 |---|---|
 | Check the state | `q kb status --format json` (`CURRENT` / `STALE`; `UNVERIFIED` = no index; `skipped` = files that could not be read), `q kb doctor --format json` |
@@ -35,6 +35,7 @@ Details of every command: `references/commands.md`.
 | Measure lookup quality | `q kb benchmark <questions.json>`: read `references/benchmark.md` first |
 | Proposals for inferred links | `q kb semantic import / list / show / validate`; read `references/trust.md` first |
 | A `secret_like` warning | `references/trust.md` (`skip_secrets`) |
+| Any command: its options, exit codes, `AMBIGUOUS` / `NOT_FOUND`, the keys of `.qkb/config.json` | `references/commands.md` |
 | Old index schema | `q kb migrate --dry-run`, then `q kb migrate` (backs up first) |
 
 ## Constraints

@@ -1,0 +1,175 @@
+{
+  "plugin": "q-lang",
+  "skill": "css",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "css-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Menu của card đầu bị card sau che dù để z-index 9999, sửa trong cards.css.",
+      "on_topic": true
+    },
+    {
+      "id": "css-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Header sticky trong layout.scss không dính khi cuộn, tìm và sửa giúp mình",
+      "on_topic": true
+    },
+    {
+      "id": "css-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Trang chi tiết đơn bị cuộn ngang vì mã sản phẩm dài, sửa CSS grid cho khỏi tràn.",
+      "on_topic": true
+    },
+    {
+      "id": "css-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Từ khi nâng Dart Sass, padding tính bằng $gap / 2 mất tác dụng. Đổi sang cách viết mới cho cả thư mục styles.",
+      "on_topic": true
+    },
+    {
+      "id": "css-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Rule trong @layer components không ăn vì reset nằm ngoài layer, sắp lại thứ tự layer cho đúng.",
+      "on_topic": true
+    },
+    {
+      "id": "css-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Chọn lại bảng màu và khoảng cách cho dashboard tồn kho nhìn gọn hơn."
+    },
+    {
+      "id": "css-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "html",
+      "query": "Bảng giá trong price.html thiếu thẻ th, sửa lại cho đúng nghĩa."
+    },
+    {
+      "id": "css-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "frontend",
+      "query": "Chuyển component React của giỏ hàng sang server component."
+    },
+    {
+      "id": "css-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "The focus ring on our buttons is gone in Windows high contrast mode. Fix buttons.css.",
+      "on_topic": true
+    },
+    {
+      "id": "css-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "side column in orders.css stays 240px on phones and pushes everything off screen, make it stack",
+      "on_topic": true
+    },
+    {
+      "id": "css-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Changing --space in .compact does not change --pad that is computed on :root. Make the compact table follow.",
+      "on_topic": true
+    },
+    {
+      "id": "css-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Turn the card styles into container queries so the card adapts to its column, not to the window.",
+      "on_topic": true
+    },
+    {
+      "id": "css-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "stop the panel animation for people who asked for reduced motion, and don't use transition: all",
+      "on_topic": true
+    },
+    {
+      "id": "css-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Design a dark theme for the inventory dashboard."
+    },
+    {
+      "id": "css-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "print",
+      "query": "Lay out the monthly report as A4 pages with page breaks for printing."
+    },
+    {
+      "id": "css-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "javascript",
+      "query": "The dropdown closes too early because of the click listener in menu.js."
+    },
+    {
+      "id": "css-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "スマートフォンで 100vh の画面が下に切れます。layout.css を直してください。",
+      "on_topic": true
+    },
+    {
+      "id": "css-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "_tokens.scss の色をカスタムプロパティに渡すと $brand という文字のまま出力されます。直して。",
+      "on_topic": true
+    },
+    {
+      "id": "css-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "iPhone で入力欄をタップすると画面が拡大されます。CSS 側で防いでください。",
+      "on_topic": true
+    },
+    {
+      "id": "css-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "長い商品コードがカードからはみ出すので、折り返すようにしてください。",
+      "on_topic": true
+    },
+    {
+      "id": "css-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "詳細度の高い #page .list セレクタのせいで上書きできません。!important を使わずに整理してください。",
+      "on_topic": true
+    },
+    {
+      "id": "css-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "web",
+      "query": "ログイン画面の配色を落ち着いた雰囲気に変えてください。"
+    },
+    {
+      "id": "css-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "html",
+      "query": "注文フォームの label が入力欄と結び付いていないので直してください。"
+    },
+    {
+      "id": "css-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "一覧画面の表示が遅いので、計測して速くしてください。"
+    }
+  ]
+}

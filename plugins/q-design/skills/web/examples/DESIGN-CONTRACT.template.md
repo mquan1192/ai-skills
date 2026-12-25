@@ -23,10 +23,15 @@ Template, new in 1.2.0. Copy into the target project (e.g. `design/DESIGN-CONTRA
 | focus | | | | |
 | positive / warning / danger | | | | |
 
+### Themes
+- Light and dark, switch auto / light / dark (required for web UI), place of the switch:
+- Auto follows: operating system / sun at latitude, longitude (one known place only):
+- Colour lock against dark-mode extensions: on (default) / off, reason:
+
 ### Type
 - Fonts (heading / body / mono) + licence checked on (date):
 - Fallback stack:
-- Scale and line heights:
+- Scale and line heights (interface / running text, per language):
 - Root size on 2K (`[data-q-2k]`): off / on
 
 ### Space, radius, elevation
@@ -36,7 +41,7 @@ Template, new in 1.2.0. Copy into the target project (e.g. `design/DESIGN-CONTRA
 
 ### Layout
 - Breakpoints (structural / enhancement):
-- Max content width:
+- Max content width (wide / 1920 / 2560) and what the extra width shows:
 - Density (default / compact for mouse):
 
 ### Glass
@@ -48,7 +53,7 @@ Template, new in 1.2.0. Copy into the target project (e.g. `design/DESIGN-CONTRA
 - Duration scale and easings:
 - Effects adopted (IDs from [effects catalog](../references/effects-catalog.md)):
 - Reduced-motion behaviour:
-- Theme switch: instant / reveal
+- Theme change: instant / reveal
 
 ### Accessibility and quality
 - Target (e.g. WCAG 2.2 AA):

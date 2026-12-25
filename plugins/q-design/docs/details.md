@@ -19,7 +19,7 @@ Bảy skill gọi riêng: `/q-design:web`, `deck`, `print`, `chart`, `diagram`, 
 | `print` | `SKILL.md`, 5 file tham khảo, 2 mẫu (`report.html`, `one-page.html`), `tokens/report-tokens.json`, 2 README; dùng `q design report-check`, `html-to-pdf`, `svg-chart` | `design-print/` |
 | `chart` | `SKILL.md`, 2 file tham khảo; dùng `q design chart` | `design-chart/` |
 | `diagram` | `SKILL.md`, `references/spec.md`; dùng `q design diagram` | `design-diagram/` |
-| `liquid-glass` (3.1.0) | `SKILL.md`, 2 file tham khảo, `assets/css/`, `assets/react/` (11 file nguồn MIT giữ nguyên, 2 file giấy phép, 4 file phụ); bước kiểm dùng lệnh `q design` | `design-liquid-glass/` |
+| `liquid-glass` (3.1.0) | `SKILL.md`, 2 file tham khảo, `assets/css/`, `assets/react/` (11 file nguồn MIT, chỉ tắt ánh sáng viền chạy theo chuột, 2 file giấy phép, 4 file phụ); bước kiểm dùng lệnh `q design` | `design-liquid-glass/` |
 | `extract` | `SKILL.md`, 5 file tham khảo, 2 file giấy phép; tương phản dùng `q design contrast-gate` | `design-extract/` |
 
 Mọi lệnh kiểm nằm trong lệnh `q` (đi cùng gói `q-core`), không cần Python (riêng `extract --theme` cần Python 3). Thiếu `q` thì mỗi skill nêu vài điểm phải soát bằng mắt và nói rõ phần nào chưa kiểm.
@@ -57,8 +57,8 @@ Ngoài lệnh `q` đi cùng `q-core`, gói không cần gói nào khác. Có `q-
 ## Chi phí ngữ cảnh
 
 - Mô tả skill (luôn bật): `web` 235, `deck` 259, `print` 237, `chart` 172, `diagram` 189, `liquid-glass` 192 ký tự, cộng 1.284 (giới hạn 1.800 mỗi gói); `extract` gõ tay, không tính. Rule nạp sẵn: 0.
-- File `SKILL.md`: `web` 6.127 byte · `print` 6.075 · `deck` 5.408 · `chart` 4.894 · `extract` 5.379 · `diagram` 5.877 · `liquid-glass` 4.880. File tham khảo: mỗi file ≤ 8 KB.
-- Đường đi: `web` khoảng 15,9 KB (design), 20,8 (landing), 20,1 (effects); `print` chung khoảng 20,8, biểu đồ 13,6, kiểm 11,8; `deck` khoảng 16,5; `chart` khoảng 11,5; `diagram` khoảng 13,5.
+- File `SKILL.md`: `web` 6.454 byte · `print` 6.100 · `deck` 5.433 · `chart` 4.919 · `extract` 5.741 · `diagram` 5.902 · `liquid-glass` 4.905. File tham khảo: mỗi file ≤ 8 KB.
+- Đường đi: `web` khoảng 16,0 KB (design), 21,1 (landing), 20,2 (effects); `print` chung khoảng 20,8, biểu đồ 13,6, kiểm 11,8; `deck` khoảng 16,5; `chart` khoảng 11,5; `diagram` khoảng 13,5.
 
 Đo lại: `qdev budget-check --plugin plugins/q-design` (chạy trong repo); đường đi: cộng kích thước file theo bảng chế độ trong `SKILL.md`. Chưa đo bằng `/context` trong phiên thật.
 

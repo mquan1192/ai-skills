@@ -9,7 +9,7 @@ PROPOSED, new in 1.2.0, page type `landing` only ([landing](../references/landin
 | L-FEAT-1 | 3–5 key features; each: benefit heading + 1–2 lines + a visual. Alternating rows (text / visual swap sides) or a bento grid with cells of different sizes | UI-UX-Pro-Max, idea only [S] |
 | L-FEAT-2 | Avoid a grid of 3 or 6 identical cards (icon + title + two lines) | Impeccable anti-pattern, idea only [S] |
 
-Bento cells use container queries so they reflow inside their grid. Hover (L-FX-11 = `.q-fx-card-lift` + `.q-fx-spotlight`) only adds; the description is never hidden behind hover.
+Bento cells use container queries so they reflow inside their grid. Hover (L-FX-11 = `.q-fx-card-lift`) only adds; the description is never hidden behind hover.
 
 ## Proof
 

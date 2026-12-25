@@ -1,0 +1,6 @@
+<input name="buyer" value="{{ order.buyer }}">
+<input name="buyer" value={order.buyer}>
+<a title='<%= order.note %>'>DH-001</a>
+<option value="1" {{ "selected" if order.open }}>Open</option>
+<p style={{ color: "red" }}>JSX and Astro</p>
+<button @click="save">Save</button>

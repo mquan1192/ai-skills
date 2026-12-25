@@ -1,0 +1,175 @@
+{
+  "plugin": "q-lang",
+  "skill": "javascript",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "javascript-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Số lượng 0 đang bị thay thành 1 do dùng || trong cart.js, sửa và viết test nhé.",
+      "on_topic": true
+    },
+    {
+      "id": "javascript-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Ô chat gửi luôn khi bấm Enter xác nhận gõ tiếng Nhật, sửa trong chat.js giúp mình",
+      "on_topic": true
+    },
+    {
+      "id": "javascript-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Bấm vào dòng đơn hàng thì mở được nhưng dùng bàn phím thì không, sửa orders.js.",
+      "on_topic": true
+    },
+    {
+      "id": "javascript-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Đọc cấu hình từ biến môi trường trong config.mjs: thiếu DATABASE_URL hoặc PORT sai thì dừng ngay và báo tên biến.",
+      "on_topic": true
+    },
+    {
+      "id": "javascript-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "query": "Gõ nhanh vào ô tìm kiếm thì kết quả cũ đè kết quả mới, sửa search.js cho đúng.",
+      "on_topic": true
+    },
+    {
+      "id": "javascript-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "typescript",
+      "query": "Thêm trạng thái 'đã hủy' vào union InvoiceState trong invoice.ts."
+    },
+    {
+      "id": "javascript-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Script đồng bộ thỉnh thoảng dừng giữa chừng, không có log, chưa rõ vì sao."
+    },
+    {
+      "id": "javascript-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "html",
+      "query": "Thêm label cho các ô nhập trong checkout.html."
+    },
+    {
+      "id": "javascript-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "showOrders in orders.js treats a 500 answer as an empty list. Show an error instead and add a test.",
+      "on_topic": true
+    },
+    {
+      "id": "javascript-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "make server.mjs finish open requests on SIGTERM before it exits",
+      "on_topic": true
+    },
+    {
+      "id": "javascript-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Saved filters in localStorage crash the page after an update. Make filters.js survive old or broken values.",
+      "on_topic": true
+    },
+    {
+      "id": "javascript-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "every refresh of the table adds another click handler in table.js, so one click opens the order twice. fix it",
+      "on_topic": true
+    },
+    {
+      "id": "javascript-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "query": "Replace the innerHTML in comments.js that prints customer text, keep the line breaks.",
+      "on_topic": true
+    },
+    {
+      "id": "javascript-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "port",
+      "query": "Port this JavaScript price calculator to Python and compare the results."
+    },
+    {
+      "id": "javascript-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "typescript",
+      "query": "Move tsconfig to nodenext and fix the import errors."
+    },
+    {
+      "id": "javascript-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "The report script takes six minutes for 200,000 rows; profile it and speed it up."
+    },
+    {
+      "id": "javascript-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "stock.js で数量 0 が未入力扱いになるので || を見直して、テストも足しといて。",
+      "on_topic": true
+    },
+    {
+      "id": "javascript-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "prices.json を書き込み中に別の処理が読むと壊れた内容になります。writePrices.js を直してください。",
+      "on_topic": true
+    },
+    {
+      "id": "javascript-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "注文フォームを二回押すと二重に送信されます。submit.js で防いでください。",
+      "on_topic": true
+    },
+    {
+      "id": "javascript-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "CommonJS のままのプロジェクトで、fetch の呼び出しにタイムアウトを付けてください。対象は client.cjs です。",
+      "on_topic": true
+    },
+    {
+      "id": "javascript-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "query": "MAIL_ENABLED=false でもメールが送られます。環境変数の読み方を直してください。",
+      "on_topic": true
+    },
+    {
+      "id": "javascript-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "typescript",
+      "query": "請求ステータスの union に「取消」を追加したいです。"
+    },
+    {
+      "id": "javascript-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "注文の同期スクリプトがときどき途中で止まります。ログには何も出ていません。原因を調べてください。"
+    },
+    {
+      "id": "javascript-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "frontend",
+      "query": "Vue の注文一覧コンポーネントに読み込み中の表示を追加してください。"
+    }
+  ]
+}

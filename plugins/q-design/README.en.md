@@ -2,7 +2,7 @@
 
 # 🎨 q-design: web interfaces, printed reports, slides, charts and diagrams, with a clear method
 
-Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.1.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
@@ -103,7 +103,7 @@ Renamed in 3.0.0: plugin `design` → `q-design`; `design:report` → `q-design:
 | Layer | Characters | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 1,284 (`web` 235, `liquid-glass` 192, `print` 237, `deck` 259, `chart` 172, `diagram` 189); `extract` is typed by hand, not counted | `qdev budget-check --plugin plugins/q-design` (in the repo; measured 22/12/2026) |
-| When called (`SKILL.md` file) | `web` 6,127 bytes · `print` 6,075 · `deck` 5,408 · `chart` 4,894 · `extract` 5,379 · `diagram` 5,877 · `liquid-glass` 4,880 | `wc -c` |
+| When called (`SKILL.md` file) | `web` 6,454 bytes · `print` 6,100 · `deck` 5,433 · `chart` 4,919 · `extract` 5,741 · `diagram` 5,902 · `liquid-glass` 4,905 | `wc -c` |
 | Hook | Prints nothing | as above |
 
 ## 🔒 Safety

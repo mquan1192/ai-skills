@@ -2,7 +2,7 @@
 
 # edit: write and edit Vietnamese, English and Japanese text
 
-Plugin `q-write` · version 4.0.0 (old names: `writing-style`, then `check`) · skill invoked by the model or typed by the user · works the same in `solo` and `multi`
+Plugin `q-write` · version 4.1.0 (old names: `writing-style`, then `check`) · skill invoked by the model or typed by the user · works the same in `solo` and `multi`
 
 ## 1. What the skill does, when to use it
 
@@ -101,7 +101,7 @@ English § 1, 2, 4, 6).
 
 **The `q-write` plugin alone.**
 
-1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v4.0.0.zip`; from GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v4.1.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-write@qkit`
 3. Open a new session. Type `/q-write:edit audit` and paste a sentence: Claude returns a list of style findings (or "no findings").
 
@@ -133,7 +133,7 @@ replaced by `q-write:edit`.
 | `project_rules`, `glossary`, `voice_profile` | empty | Paths of project rules, glossary, voice profile |
 | `voice_default` | `reader` | `reader`: text for people outside the working thread; `internal`: notes between sessions, logs |
 | `prompt_reminder.enabled`, `keywords` | `true`, empty | Reminder on request; keywords here are added to the built-in list |
-| `file_reminder.enabled`, `extensions`, `output_dirs` | `true`, `.md .docx .xlsx .html .pptx`, every folder | Reminder after a file write, once per write; with `output_dirs` only for files in those folders. The router does not read the key `repeat` |
+| `file_reminder.enabled`, `extensions`, `output_dirs` | `true`, `.md .docx .xlsx .pptx`, every folder | Reminder after a file write, once per write; with `output_dirs` only for files in those folders. The router does not read the key `repeat` |
 
 **Context cost** (plugin README): the skill description always loaded is 254 characters; `SKILL.md` is 14,746 bytes when
 used. Two paths (`SKILL.md` + references, measured on 22/12/2026): Vietnamese report 43,954 bytes (`style-guide-principles`,

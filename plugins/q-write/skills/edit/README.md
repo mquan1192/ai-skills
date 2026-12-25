@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # edit: viết và sửa văn bản Việt, Anh, Nhật
 
-Gói `q-write` · phiên bản 4.0.0 (tên cũ: `writing-style`, rồi `check`) · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `multi`
+Gói `q-write` · phiên bản 4.1.0 (tên cũ: `writing-style`, rồi `check`) · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `multi`
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -98,7 +98,7 @@ khách. Polish chỉ đọc các mục về câu trong file của ngôn ngữ đ
 
 **Chỉ gói `q-write`.**
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v4.0.0.zip`; từ GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v4.1.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-write@qkit`
 3. Mở phiên mới. Gõ `/q-write:edit audit` rồi dán một câu: Claude trả danh sách lỗi văn phong (hoặc "không có lỗi").
 
@@ -129,7 +129,7 @@ của bản 2.3.1 (`UPGRADING.md` của bộ). Gói không có cài bằng thư 
 | `project_rules`, `glossary`, `voice_profile` | trống | Đường dẫn quy tắc, thuật ngữ, hồ sơ giọng văn của dự án |
 | `voice_default` | `reader` | `reader`: văn bản cho người ngoài luồng việc; `internal`: tin giữa các phiên, log |
 | `prompt_reminder.enabled`, `keywords` | `true`, trống | Nhắc theo yêu cầu; từ khóa ở đây được thêm vào danh sách có sẵn |
-| `file_reminder.enabled`, `extensions`, `output_dirs` | `true`, `.md .docx .xlsx .html .pptx`, mọi thư mục | Nhắc sau khi ghi file, mỗi lần ghi một lần; có `output_dirs` thì chỉ nhắc cho file trong các thư mục đó. Router không đọc khóa `repeat` |
+| `file_reminder.enabled`, `extensions`, `output_dirs` | `true`, `.md .docx .xlsx .pptx`, mọi thư mục | Nhắc sau khi ghi file, mỗi lần ghi một lần; có `output_dirs` thì chỉ nhắc cho file trong các thư mục đó. Router không đọc khóa `repeat` |
 
 **Chi phí ngữ cảnh** (README của gói): mô tả skill luôn nạp 254 ký tự; `SKILL.md` 14.746 byte khi dùng. Hai đường đi
 (`SKILL.md` + file tham chiếu, đo ngày 22/12/2026): báo cáo tiếng Việt 43.954 byte (`style-guide-principles`, `style-guide-vi`,

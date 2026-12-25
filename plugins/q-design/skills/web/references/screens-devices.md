@@ -28,17 +28,17 @@ Landing-page rules per device are in [screens landing](screens-landing.md).
 
 ## 2. Breakpoint tiers
 
-The two structural breakpoints of the starter (768 / 1200) stay. Two **enhancement tiers** only change maximum width, gaps and column counts; they never restructure the page below 1600. All values PROPOSED.
+The two structural breakpoints of the starter (768 / 1200) stay. Two **enhancement tiers** change the frame, column counts and the place of side regions; the page below 1600 stays as it is. All values PROPOSED.
 
 | Tier | Range | Typical screens | Changes | Token |
 |---|---|---|---|---|
-| mobile | < 768 | phones | 1 column; drawer; bottom actions | starter |
-| intermediate | 768–1199 | tablet, open Fold, small windows | 2 KPI columns | starter |
-| wide | 1200–1599 | FHD laptops at 125–150 %, MacBooks | 4 KPI columns; content ≤ 1440 | starter |
-| wide-2 | 1600–2199 | 1920 at 100 %, 2K at 125 / 150 % | content ≤ 1600–1680; gap 20–24; optional fixed right panel | `--q-bp-wide2` (1600) |
-| ultra | ≥ 2200 | 2560 at 100 % | content ≤ 1920 centred; up to 6 KPI columns or 3 regions; optional 18 px root | `--q-bp-ultra` (2200), `--q-root-2k` |
+| mobile | < 768 | phones | 1 column, short KPI cards two per row; drawer; margin 16, top bar 56–64 px | starter |
+| intermediate | 768–1199 | tablet, open Fold, small windows | 2 KPI columns; side cards in pairs | starter |
+| wide | 1200–1599 | FHD laptops at 125–150 %, MacBooks | 4 KPI columns; chart + side column | starter |
+| wide-2 | 1600–2199 | 1920 at 100 %, 2K at 125 / 150 % | frame ≤ 1760; side panel (380 px) beside chart and table | `--q-bp-wide2` (1600) |
+| ultra | ≥ 2200 | 2560 at 100 % | frame ≤ 2360; three regions in one row; optional 18 px root | `--q-bp-ultra` (2200), `--q-root-2k` |
 
-Fluid maximum: `--q-max-fluid` (e.g. `clamp(1440px, 75vw, 1920px)` gives 1440 at 1920 and 1920 at 2560). CSS custom properties cannot be used inside media conditions; the `--q-bp-*` tokens document the numbers that CSS and JS must repeat.
+Frame: `--q-max` 1760, 2360 from 2200 px; `--q-max-fluid` is the same frame with a side margin. How the extra width is used: [layout](layout-responsive.md). CSS custom properties cannot be used inside media conditions; the `--q-bp-*` tokens document the numbers that CSS and JS must repeat.
 
 Rules that go with the wide tiers:
 
@@ -81,7 +81,7 @@ Rules that go with the wide tiers:
 | Topic | Rule |
 |---|---|
 | Narrowest width | design at 360; at 320 nothing breaks and there is no horizontal scroll (WCAG 1.4.10) |
-| Forced dark mode | in dark device mode Samsung Internet may recolour the page; code cannot switch this off (the user can, in Labs). Reduce the risk: ship a real dark theme, keep `color-scheme` on the root, add `<meta name="color-scheme" content="light dark">` (its effect is disputed), and test on Samsung Internet in dark mode |
+| Forced dark mode | in dark device mode Samsung Internet may recolour the page; code cannot switch this off (the user can, in Labs). Reduce the risk: ship the real dark theme and set `color-scheme` to the resolved value ([themes](light-dark-themes.md)), and test on Samsung Internet in dark mode |
 | New CSS | Chromium-based but several versions behind Chrome: view transitions, `@starting-style`, scroll-driven animation always behind `@supports` or a feature check with a fallback |
 | `dvh` | available from Samsung Internet 21 (reported) |
 | Gesture bar | bottom bars add `env(safe-area-inset-bottom)` as on iOS |

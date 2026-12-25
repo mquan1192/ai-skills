@@ -15,27 +15,33 @@
 #
 # Exit codes: 0 done, 1 download or write failed or SHA-256 mismatch, 2 bad use, 3 unsupported machine,
 # 4 no program published for this version. The SHA-256 always comes from boot/SHA256SUMS, never from the source.
-# bin/SHA256SUMS is written last: a copy that equals boot/SHA256SUMS means "this version is fully built".
+# bin/SHA256SUMS is written last: a copy that equals boot/SHA256SUMS means "this version is fully built". The program
+# itself is compared with that list on every run by hand and once a day in --hook mode; a damaged one is fetched again.
 # POSIX sh only. This script never reads stdin: it belongs to the program started by --then.
 set -u
 
-hook=0 force=0 then=0 target='' from='' tmp='' old=''
+hook=0 force=0 then=0 damaged=0 target='' from='' tmp='' old=''
 
 say() { # say <text>: one line for a person who ran this by hand
   if [ "$hook" = 0 ] && [ "$then" = 0 ]; then printf '[qkit] %s\n' "$1"; fi
 }
 undo() { # removes a half-done download and puts back a program that was moved aside
   if [ -n "$tmp" ]; then rm -f "${tmp:?}"; fi
-  if [ -n "$old" ] && [ ! -e "$bin/q.exe" ]; then mv -f "$old" "$bin/q.exe" 2>/dev/null; fi
+  if [ -n "$old" ] && [ ! -e "$bin/q.exe" ]; then mv -n "$old" "$bin/q.exe" 2>/dev/null; fi
 }
 fail() { # fail <exit code> <text>
   undo
   if [ "$hook" = 0 ]; then
     printf '[qkit] %s\n' "$2" >&2
   else
-    # The mark keeps the next hour silent and offline; a folder that cannot be written is fine.
+    # The mark keeps the next hour silent and offline. A plugin folder that cannot be written has it in the state
+    # folder of the user, with the path of bin/ at the end; without that folder too the line comes every time.
     case "$1" in
-      1 | 3) { mkdir -p "$bin" && echo "$(date +%s) $(sha256 "$boot/SHA256SUMS")" >"$bin/.q-boot.failed"; } 2>/dev/null ;;
+      1 | 3)
+        now="$(date +%s) $(sha256 "$boot/SHA256SUMS")"
+        { mkdir -p "$bin" && echo "$now" >"$bin/.q-boot.failed"; } 2>/dev/null ||
+          { [ -n "$state_dir" ] && mkdir -p "$state_dir" && printf '%s %s\n' "$now" "$bin" >"$state_dir/boot.failed"; } 2>/dev/null
+        ;;
     esac
     printf '[qkit] %s\n' "$2"
   fi
@@ -83,12 +89,37 @@ put() { # put <name> <mode>: boot/<name> to bin/<name> when it is not the same a
     no_write
   }
 }
-failed_recently() { # the mark holds "<seconds> <SHA-256 of boot/SHA256SUMS>"; an updated plugin makes it void
-  t='' of=''
-  { read -r t of <"$bin/.q-boot.failed"; } 2>/dev/null || return 1
+failed_recently() { mark_counts "$bin/.q-boot.failed" '' || { [ -n "$state_dir" ] && mark_counts "$state_dir/boot.failed" "$bin"; }; }
+mark_counts() { # the mark holds "<seconds> <SHA-256 of boot/SHA256SUMS>" and maybe a path; an updated plugin makes it void
+  t='' of='' for_bin=''
+  { read -r t of for_bin <"$1"; } 2>/dev/null || return 1
+  if [ "$for_bin" != "$2" ]; then return 1; fi
   case "$t" in '' | 0* | *[!0-9]* | ????????????*) return 1 ;; esac
   age=$(($(date +%s) - t))
   [ "$age" -ge 0 ] && [ "$age" -lt 3600 ] && [ "$of" = "$(sha256 "$boot/SHA256SUMS")" ]
+}
+intact() { # is the program still the published one? A hook looks once a day; QKIT_BOOT=off leaves it alone
+  today=$(date +%Y%m%d) day=''
+  if [ "${QKIT_BOOT:-}" = off ]; then return 0; fi
+  if [ "$hook" = 1 ]; then
+    { read -r day <"$bin/.q-boot.checked"; } 2>/dev/null
+    if [ "$day" = "$today" ]; then return 0; fi
+  fi
+  want=$(sum_of "$file") got=$(sha256 "$out")
+  # No line in the list or no tool to compare with: nothing to say about the file.
+  if [ -n "$want" ] && [ -n "$got" ] && [ "$got" != "$want" ]; then
+    # It must not run again. Windows refuses to remove one that runs but does rename it; a later run removes it.
+    rm -f "${bin:?}/SHA256SUMS" "${out:?}" 2>/dev/null
+    if [ -e "$out" ]; then mv -f "$out" "$bin/.q-old.$$.$(date +%s).exe" 2>/dev/null; fi
+    if [ -e "$out" ]; then
+      # A folder that cannot be written: without the run bit, or at least not from here.
+      chmod a-x "$out" 2>/dev/null
+      damaged=1
+    fi
+    return 1
+  fi
+  { echo "$today" >"$bin/.q-boot.checked"; } 2>/dev/null
+  return 0
 }
 add_path() { # bin/ was not there when this session started, so it is not on its PATH yet
   if [ -z "${CLAUDE_ENV_FILE:-}" ]; then return 0; fi
@@ -124,7 +155,10 @@ install_q_exe() { # install_q_exe <new q.exe, or nothing to keep the one in plac
     rm -f "${1:?}"
   fi
   if [ -n "$old" ]; then
-    if [ -e "$bin/q.exe" ]; then rm -f "${old:?}" 2>/dev/null; else mv -f "$old" "$bin/q.exe" 2>/dev/null; fi
+    # Only a program that stays (no new one was given) goes back. After an update the place can be empty for a moment,
+    # when another session puts its copy there: the version from before the update must not take it.
+    if [ -z "$1" ] && [ ! -e "$bin/q.exe" ]; then mv -n "$old" "$bin/q.exe" 2>/dev/null; fi
+    rm -f "${old:?}" 2>/dev/null
     old=''
   fi
   same q || no_write
@@ -140,7 +174,7 @@ download() { # the program of $target to $tmp, checked
   src=${src%/}
   if [ -n "$from" ] || [ -z "${QKIT_BIN_SOURCE:-}" ]; then said=$src; fi
   state='Q Kit is off'
-  if [ -n "$host_file" ] && [ -s "$bin/$host_file" ]; then state='the previous version of Q Kit stays in use'; fi
+  if [ "$damaged" = 0 ] && [ -n "$host_file" ] && [ -s "$bin/$host_file" ]; then state='the previous version of Q Kit stays in use'; fi
   tmp=$(new_temp "${out%/*}") http=''
   case "$src" in
     https://* | http://*)
@@ -218,6 +252,17 @@ build() { # runs in a subshell: `fail` ends the build, not the script
     mv -f "$tmp" "$out" 2>/dev/null || no_write
     tmp=''
   fi
+  if [ "$windows" = 0 ] && [ "$target" = "$host" ]; then
+    # A folder mounted noexec or a security rule: without the run bit the hooks stay silent instead of failing each time.
+    chmod 755 "$out" 2>/dev/null
+    { "$out" version </dev/null >/dev/null; } 2>/dev/null
+    case $? in
+      126 | 127)
+        chmod 644 "$out" 2>/dev/null
+        fail 1 "this machine refuses to run $out, so Q Kit is off; the folder may be mounted noexec or blocked by a security rule: allow it there, then run: sh \"$boot/q-boot.sh\""
+        ;;
+    esac
+  fi
   put SOURCE 644
   # The other program in bin/ must match the new list too. An old one of this machine keeps working and
   # keeps bin/ marked as not built; an old one of another system is removed, `--target` brings it back.
@@ -228,6 +273,7 @@ build() { # runs in a subshell: `fail` ends the build, not the script
   done
   put SHA256SUMS 644
   rm -f "${bin:?}/.q-boot.failed"
+  { date +%Y%m%d >"$bin/.q-boot.checked"; } 2>/dev/null
   return 0
 }
 
@@ -235,6 +281,9 @@ build() { # runs in a subshell: `fail` ends the build, not the script
 case "$0" in */*) boot=${0%/*} ;; *\\*) boot=${0%\\*} ;; *) boot=. ;; esac
 root=$(CDPATH='' cd -- "$boot/.." 2>/dev/null && pwd) || root=$boot/..
 boot=$root/boot bin=$root/bin
+# The state folder of Q Kit, as the router finds it.
+state_dir=${CLAUDE_CONFIG_DIR:-${HOME:+$HOME/.claude}}
+state_dir=${AI_SKILLS_STATE_DIR:-${state_dir:+$state_dir/qkit/state}}
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -281,8 +330,8 @@ esac
 out=$bin/$file
 
 built=0
-if [ "$force" = 0 ] && [ -n "$file" ] && [ -s "$out" ] && same SHA256SUMS; then
-  # Up to date: no hash, no network.
+if [ "$force" = 0 ] && [ -n "$file" ] && [ -s "$out" ] && same SHA256SUMS && intact; then
+  # Up to date: no network.
   if [ ! -x "$out" ]; then chmod 755 "$out" 2>/dev/null; fi
   if [ "$windows" = 1 ]; then
     for o in "${bin:?}"/.q-old.*.exe; do if [ -e "$o" ]; then rm -f "${o:?}" 2>/dev/null; fi; done
@@ -294,14 +343,14 @@ else
   (build)
   code=$?
   if [ "$code" = 0 ]; then
-    built=1
+    built=1 damaged=0
     say "installed: $out"
   elif [ "$hook" = 0 ]; then
     exit "$code"
   fi
 fi
 
-if [ -n "$host_file" ] && [ "$target" = "$host" ] && [ -x "$out" ]; then
+if [ "$damaged" = 0 ] && [ -n "$host_file" ] && [ "$target" = "$host" ] && [ -x "$out" ]; then
   if [ "$windows" = 0 ] || [ "$built" = 1 ]; then add_path; fi
   if [ "$then" = 1 ]; then exec "$out" "$@"; fi
 fi

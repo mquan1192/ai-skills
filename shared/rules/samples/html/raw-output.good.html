@@ -1,0 +1,8 @@
+<!-- A comment that says {{ order.note|safe }} is not a finding. -->
+{# nor is {{ order.note|safe }} here #}
+<p>{{ order.note }}</p>
+<p><%= order.note %></p>
+<p>{{ order.state|safename }}</p>
+<%- include("partials/header") %>
+<p>It is safe | cheap to send.</p>
+<script>const help = "v-html=";</script>

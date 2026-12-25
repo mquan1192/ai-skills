@@ -20,6 +20,7 @@ commands:
   daily        day report from steplog, cards and tickets
   scope-check  read-only: changed files outside the card zones
   outscan      scan output files for secrets and private words
+  skills       read-only: skill names in a plan or brief; --runs = skills that sub-agents opened
   task         the task protocol of mode multi
   ci-check     the CI template check of the project
   repo-check   the repository settings check

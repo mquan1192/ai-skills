@@ -34,7 +34,7 @@ Job bắt buộc trong mẫu cố ý không có bộ lọc `paths:`. Nếu có b
 
 ## Chưa kiểm
 
-Mười nhận định về GitHub chưa được kiểm trên repo thật: bản 4.0.0 không đẩy repo nào. Các lệnh không dựa vào câu trả lời của nhận định nào: `repo-check` chỉ báo điều nó đọc được.
+Mười nhận định về GitHub chưa được kiểm trên repo thật: bản 4.1.0 không đẩy repo nào. Các lệnh không dựa vào câu trả lời của nhận định nào: `repo-check` chỉ báo điều nó đọc được.
 
 | Mã | Nhận định |
 |---|---|

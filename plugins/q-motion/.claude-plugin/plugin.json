@@ -1,6 +1,6 @@
 {
   "name": "q-motion",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Hoạt hình web với GSAP: timeline, ScrollTrigger, easing, giảm chuyển động, dọn dẹp, hiệu năng; kèm script kiểm file. | Web animation with GSAP: timelines, ScrollTrigger, easing, reduced motion, cleanup, performance; with a file checker.",
   "author": {
     "name": "mquan1192",

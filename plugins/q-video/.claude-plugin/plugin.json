@@ -1,6 +1,6 @@
 {
   "name": "q-video",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Làm video từ văn bản: script (kịch bản, storyboard), cut (cắt, nối clip bằng ffmpeg), subtitle (làm và kiểm phụ đề SRT/VTT), render (cảnh HTML → khung hình → MP4). Tắt mặc định, bật khi cần. | Video from text: script (script and storyboard), cut (trim and join clips with ffmpeg), subtitle (make and check SRT/VTT), render (HTML scenes to frames to MP4). Off by default; turn it on when needed.",
   "author": {
     "name": "mquan1192",

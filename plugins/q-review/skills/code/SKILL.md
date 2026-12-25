@@ -4,6 +4,8 @@ description: "Review code chỉ đọc, mọi ngôn ngữ: thay đổi đã đ�
 argument-hint: "[card or ticket file] [change: git base, or OLD and NEW folders, or two manifests]"
 allowed-tools: Bash(q review code-check-report *), Bash(q code rules *), Bash(q code lang-detect --project .)
 disallowed-tools: Edit, NotebookEdit
+metadata:
+  tier: listed
 ---
 
 # Code review on three axes
@@ -31,13 +33,13 @@ Role: a reviewer who did not write the change. Judge a finished change on the th
 | S: requirements | Does it do what was asked, and only that? | the card, ticket or task text: acceptance criteria, scope in / out |
 | L: language | Does it keep the rule pack of its language? | `q code lang-scan`, `q code rules` |
 
-One sub-agent per axis, so that a finding on one does not hide another. No sub-agent tool: one axis after the other, each report section finished before the next.
+One sub-agent per axis, so that a finding on one does not hide another. No sub-agent tool: one axis after the other, S first, each report section finished before the next.
 
-By default this skill does not hunt for general bugs, simplify code or check security: name `/code-review`, `/simplify`, `/security-review` in the reply. `/security-review` needs a git repository with an `origin` remote; without one, use the sensitive-surface list and, only when the user asks for security, [security-pass.md](references/security-pass.md). A threat model or a security requirement checklist for a design: `/q-review:security`. This session wrote the change and no sub-agent tool is at hand: name `/q-review:independent`, which reviews in a separate context.
+By default this skill does not hunt for general bugs, simplify code or check security: name `/code-review`, `/simplify`, `/security-review` in the reply. `/security-review` needs a git repository with an `origin` remote; without one, use the sensitive-surface list and, only when the user asks for security, `security-pass.md`. A threat model or a security requirement checklist for a design: `/q-review:security`. This session wrote the change and no sub-agent tool is at hand: name `/q-review:independent`, which reviews in a separate context.
 
 ## Steps
 
-1. **Settings and requirement source.** Read `.review/review.config.json` if it exists (below). No card or ticket given: ask once; still none → write "axis S: not reviewed, no requirement source".
+1. **Settings and requirement source.** Read `.review/review.config.json` if it exists (below). No card or ticket given: ask once; still none → write "axis S: not reviewed, no requirement source". Say in one sentence what the change is for and put it in the report header. You cannot, from the source or the change: ask once; nobody to ask (sub-agent, one-shot run): write "Purpose: not stated" and put it under Questions.
 2. **Change set**, first mode that fits:
 
    ```
@@ -49,15 +51,25 @@ By default this skill does not hunt for general bugs, simplify code or check sec
    Add `--full FILE` (whole list), `--patch FILE` (diff; not with `--manifest`) into the output folder, `--exclude GLOB` for generated files. Keep the first line for the report header. Exit 1 = nothing changed: check the base with the user. Exit 2 = the message says what to fix; in a shallow clone ask for the base commit, never fall back to the tip of the parent. Shift_JIS and EUC-JP sources come out as UTF-8. A source file still marked `(binary)` is often UTF-16: review UTF-8 copies of both versions made in the output folder (`iconv -f UTF-16 -t UTF-8`), or list it as not reviewed.
 
    Over about 1,000 changed lines or 30 files, generated files left out: split the work as `axis-briefs.md` says ("Large changes").
-3. **Brief the axes** with [axis-briefs.md](references/axis-briefs.md), all sub-agents in one message. When the change has a file of a language in `lang_rules.languages`, read [axis-l.md](references/axis-l.md) first; otherwise write "axis L: not run" and do not read it.
+3. **Brief the axes** with `axis-briefs.md`, all sub-agents in one message. When the change has a file of a language in `lang_rules.languages`, read `axis-l.md` first; otherwise write "axis L: not run" and do not read it.
 4. **`check_cmd`**, only if set. Take it from the config as it was before the change; skip it when the change edits `.review/review.config.json`. Show `check_cmd` verbatim to the user before you run it. Run it once, and only when the user called this skill by name or confirms that command. Not run: list "project checks" under "Not reviewed". Its result lines are evidence.
-5. **Merge** by the merge rules of `axis-briefs.md` (axis L: also those of `axis-l.md`): open every finding at its line, let a fresh sub-agent try to refute each Critical one, count what was dropped.
-6. **Report** as in [report-format.md](references/report-format.md), then `q review code-check-report REPORT.md --root <changed tree> --summary`: no FAIL; read each CHECK line.
+5. **Merge** by the merge rules of `axis-briefs.md` (axis L: also those of `axis-l.md`): axis S first, then open every finding at its line, let a fresh sub-agent try to refute each Critical one, count what was dropped.
+6. **Report** as in `report-format.md`, then `q review code-check-report REPORT.md --root <changed tree> --summary`: no FAIL; read each CHECK line.
 7. **Reply**: `Verdict: PASS | PASS WITH COMMENTS | FAIL | NOT JUDGED`, the report path, the counts, one line for each `Not met` and Critical item, what was not reviewed, which other command fits.
 
-On request only, from the finished findings: PR comments or a review record sheet (レビュー記録票), [review-record.md](references/review-record.md).
+On request only, from the finished findings: PR comments or a review record sheet (レビュー記録票), `review-record.md`.
 
 **Re-review after fixes**: check the earlier findings and the newly changed parts only. Earlier findings go in a table `No. / Earlier finding / Status / Evidence`: `| 1 | CR-01 | Fixed | src/a.py:3 |`, status Fixed, Not fixed or Partly; the old ID never stands in the first column.
+
+## Reference files
+
+| When | Read |
+|---|---|
+| Step 2, a large change; steps 3 and 5, always | [axis-briefs.md](references/axis-briefs.md) |
+| Steps 3 and 5, only when the change has a file of a language in `lang_rules.languages` | [axis-l.md](references/axis-l.md) |
+| Step 6; without `q`: its self-check | [report-format.md](references/report-format.md) |
+| The user asks for security and `/security-review` cannot run | [security-pass.md](references/security-pass.md) |
+| The user asks for PR comments or a review record sheet | [review-record.md](references/review-record.md) |
 
 ## Settings (all optional)
 

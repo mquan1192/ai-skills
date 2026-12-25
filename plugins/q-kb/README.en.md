@@ -2,7 +2,7 @@
 
 # 📚 q-kb: project knowledge as sourced pages, quick lookup, checked writes
 
-Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). Technical details: [docs/details.en.md](docs/details.en.md).
+Version 4.1.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). Technical details: [docs/details.en.md](docs/details.en.md).
 
 > Renamed in 3.0.0: `kb` → `q-kb`, `/kb:<skill>` → `/q-kb:<skill>`; the aliases for the old names were removed in 3.1.0.
 
@@ -13,7 +13,7 @@ Version 4.0.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 | Does | Keeps what the project already knows (specifications, decisions, terms, notes on the code) as text pages in `kb/`; answers questions from those pages, with sources |
 | Good for | Looking up rules, terms and recorded decisions again; ingesting new documents without breaking links |
 | Not for | General knowledge outside the project; summarising or comparing one source file (use `q-write`) |
-| Runs by itself when | You ask about the project (`q-kb:search`); the `q-core` router reminds Claude to look in the KB when the project has `kb.config.json` and the question holds a keyword, a KB scope or folder name, or a task-code pattern |
+| Runs by itself when | You ask about the project (`q-kb:search`); the `q-core` router reminds Claude to look in the KB (off until `q auto on kb-first`) when the project has `kb.config.json` and the question holds a keyword, a KB scope or folder name, or a task-code pattern |
 | Writes to | `kb/` (KB pages), `.qkb/` (settings, index, backups), `kb.config.json`; only `/q-kb:update` writes pages |
 | Needs | Claude Code; the `q` command, which comes with `q-core`; `bash` for the hooks (Windows: Git Bash) |
 
@@ -151,7 +151,7 @@ Full table (`kb_root`, `languages`, `approver`, `codemap`, …): [docs/details.e
 | Layer | Characters | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 484 (`q-kb:search` 260, `q-kb:index` 224); `q-kb:update` 365 and `q-kb:request` 287 are typed only and not loaded | `qdev budget-check --plugin plugins/q-kb` (in the repository) |
-| When used (`SKILL.md` file) | `q-kb:search` 7,433 · `q-kb:update` 5,931 · `q-kb:index` 4,504 · `q-kb:request` 2,875 bytes | `wc -c skills/*/SKILL.md` |
+| When used (`SKILL.md` file) | `q-kb:search` 7,458 · `q-kb:update` 6,029 · `q-kb:index` 4,603 · `q-kb:request` 2,899 bytes | `wc -c skills/*/SKILL.md` |
 | Hook (each print) | ≤ 200; silent when there is nothing to report | `cargo test -p qhook` (in `rust/`) |
 
 ## 🔒 Safety

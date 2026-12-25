@@ -67,7 +67,7 @@ Part of `q`, no network, reads the source trees read-only. It reads C / C++ / Qt
 | Event | When it prints | Max characters | How to turn off |
 |---|---|---|---|
 | SessionStart (`startup`, `clear`, `compact`, `fork`), `q hook kb-session` | Only when the index is out of date or missing, new sources wait, or requests are open | 200, one line | `hooks.mode: "off"` |
-| UserPromptSubmit (`q-core` router, item `kb-first`) | The prompt names a KB project / part, an issue ID or a configured keyword; at most 1 line per turn from the whole set | 200 | `hooks.route: false`, or switch the key `kb-first` off in `qkit.auto.json` |
+| UserPromptSubmit (`q-core` router, item `kb-first`) | The prompt names a KB project / part, an issue ID or a configured keyword; at most 1 line per turn from the whole set | 200 | Off by default; `q auto on kb-first` switches it on. Off for one project: `hooks.route: false` |
 | PostToolUse (Bash) (`q-core` router, item `kb-fresh`) | An archive was just unpacked into a source folder: points to `/q-kb:update` | 200 | switch the key `kb-fresh` off |
 | PreToolUse / PostToolUse (`q hook kb-guard`) | Off by default. Turn on with `q setup plugin kb --target . --init-data --guard`: a note on a Grep over the whole KB, or when broken links rise; each kind once per session | 160 | Reinstall with `--no-guard` |
 
@@ -86,7 +86,7 @@ The KB reminder (item `kb-first`) fires only for a question that does not start 
 | Skill descriptions | 484 characters (`q-kb:search` 260, `q-kb:index` 224); `q-kb:update` (365) and `q-kb:request` (287) are manual-only, so they are not in the context; the cap of 1,800 applies to the always-on part | 0 | `qdev budget-check --plugin plugins/q-kb` (in the repository) |
 | Always-loaded rules | 0 (v1: 921 bytes) | 0 | same |
 | Hooks | 0 when there is nothing to report | ≤ 200 characters at session start; ≤ 200 characters per turn (`q-core` router) | `cargo test -p qhook` (in `rust/`) |
-| Skill files (`SKILL.md`) | 0 | `q-kb:search` 7,433 bytes · `q-kb:update` 5,931 bytes · `q-kb:index` 4,504 bytes · `q-kb:request` 2,875 bytes; the 7 reference files of `q-kb:update` are 2,145 to 7,789 bytes, and only the file of the running mode is read | `wc -c` |
+| Skill files (`SKILL.md`) | 0 | `q-kb:search` 7,458 bytes · `q-kb:update` 6,029 bytes · `q-kb:index` 4,603 bytes · `q-kb:request` 2,899 bytes; the 7 reference files of `q-kb:update` are 2,145 to 7,906 bytes, and only the file of the running mode is read | `wc -c` |
 
 ## Upgrade and old names
 
