@@ -17,7 +17,7 @@ cargo run --release --manifest-path rust/Cargo.toml -p qdev -- <command>
 | `githooks/` | `pre-commit`, `commit-msg`, `pre-push`: short `sh` files that start `qdev githook <name>` |
 | `ci/ci.yml.example` | Template of an optional CI workflow, not active |
 | `install/` | `install-cli.ps1` for installs made with `claude plugin`; how `q setup` works: `install/README.md` |
-| `release/` | `build.sh` builds `q` the way it ships; `e2e.sh` installs, upgrades and rolls back with the built programs |
+| `release/` | `build.sh` builds `q` the way it ships; `e2e.sh` installs, upgrades and rolls back with the built programs; `publish.sh` holds the steps of the workflow `publish` |
 | `evals/` | Notes and settings for the model tests (`qdev evals trigger`, `blind`, `smoke-run`, `preload-measure`); what starts Claude spends tokens and runs by hand |
 | `templates/` | Start of a new `SKILL.md` and a new plugin README |
 | `sample-plugin/`, `sample-project/` | Small examples with fake data |

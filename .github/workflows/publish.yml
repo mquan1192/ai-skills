@@ -1,0 +1,221 @@
+# Publishes a Release from a release pull request and merges it into main. One click by the owner in the middle.
+#
+#   plan       checks the pull request, the version, the tag, CI and the approval rule
+#   program    builds each program again; the SHA-256 must be the one in boot/SHA256SUMS
+#   pack       release check, zips, licences
+#   publish    WAITS for the owner (environment `release`), then makes the Release and its tag
+#   installed  installs both programs from the public address on Linux and Windows
+#   merge      merges the pull request into main with a merge commit
+#
+# Code of the release commit and its crates runs only in jobs that can read and nothing else. The two jobs that
+# can write come after the approval and run nothing but tools/release/publish.sh of main.
+# The one action used is GitHub's own upload-artifact, fixed to a commit. What to do when a run is red:
+# docs/maintainers/RELEASING.md.
+name: publish
+run-name: publish ${{ inputs.version }} from pull request ${{ inputs.pull }}
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without v, for example 4.1.0"
+        required: true
+        type: string
+      pull:
+        description: "Number of the release pull request"
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: publish
+  cancel-in-progress: false
+env:
+  CARGO_TERM_COLOR: never
+  VERSION: ${{ inputs.version }}
+  PULL: ${{ inputs.pull }}
+defaults:
+  run:
+    shell: bash
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      commit: ${{ steps.plan.outputs.commit }}
+    steps:
+      - name: Check everything
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone --quiet --filter=blob:none --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" tools
+          git -C tools checkout --quiet "$GITHUB_SHA"
+          bash tools/tools/release/publish.sh plan
+
+  program:
+    needs: plan
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+            file: q-linux-x64
+            row: linux-x64/q
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            file: q-windows-x64.exe
+            row: q.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      COMMIT: ${{ needs.plan.outputs.commit }}
+    steps:
+      - name: Get the commit of the Release
+        run: |
+          git -c core.autocrlf=false clone --quiet --filter=blob:none --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" src
+          git -C src -c core.autocrlf=false checkout --quiet "$COMMIT"
+      - name: Rust, the version of the commit
+        run: |
+          rust=$(sed -n 's/^ *rustup default \([0-9.]*\).*/\1/p' src/.github/workflows/rust.yml | head -n 1)
+          rustup toolchain install "$rust" --profile minimal --target ${{ matrix.target }}
+          rustup default "$rust"
+      - name: musl tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools
+      - name: Build
+        run: |
+          cd src
+          bash tools/release/build.sh "$RUNNER_TEMP/programs"
+          want=$(awk -v name='${{ matrix.row }}' '$2 == name { print $1 }' plugins/q-core/boot/SHA256SUMS)
+          have=$(sha256sum <"$RUNNER_TEMP/programs/${{ matrix.file }}" | cut -d ' ' -f 1)
+          if [ "$want" != "$have" ]; then
+            echo "::error::this build is $have, boot/SHA256SUMS says $want: users would refuse the program"
+            exit 1
+          fi
+      - name: Keep the program
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ matrix.file }}
+          path: ${{ runner.temp }}/programs/${{ matrix.file }}
+          if-no-files-found: error
+          overwrite: true
+
+  pack:
+    needs: [plan, program]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      files: ${{ steps.ready.outputs.files }}
+    env:
+      COMMIT: ${{ needs.plan.outputs.commit }}
+    steps:
+      - name: Get the scripts, the commit of the Release and the two programs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone --quiet --filter=blob:none --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" tools
+          git -C tools checkout --quiet "$GITHUB_SHA"
+          git clone --quiet "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" src
+          git -C src checkout --quiet "$COMMIT"
+          bash tools/tools/release/publish.sh fetch q-linux-x64 files
+          bash tools/tools/release/publish.sh fetch q-windows-x64.exe files
+      - name: Release check, zips, licences
+        run: |
+          cd src
+          rust=$(sed -n 's/^ *rustup default \([0-9.]*\).*/\1/p' .github/workflows/rust.yml | head -n 1)
+          rustup toolchain install "$rust" --profile minimal --target x86_64-unknown-linux-musl --target x86_64-pc-windows-msvc
+          rustup default "$rust"
+          cargo build --release --locked --manifest-path rust/Cargo.toml -p qdev
+          qdev=rust/target/release/qdev
+          # The tests ran in the workflow `rust` on this commit (`plan` looks), the word list in the hooks before the push.
+          "$qdev" check --no-tests --release --tag "v$VERSION" --binary ../files/q-linux-x64 --binary ../files/q-windows-x64.exe
+          "$qdev" package --all --out ../files
+          "$qdev" licenses --out ../files/THIRD-PARTY-LICENSES.txt
+      - name: Keep the files
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: files
+          path: files
+          if-no-files-found: error
+          overwrite: true
+      - name: Summary for the owner
+        id: ready
+        run: bash tools/tools/release/publish.sh ready files
+
+  publish:
+    needs: [plan, pack]
+    environment:
+      name: release
+      url: https://github.com/${{ github.repository }}/releases/tag/v${{ inputs.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      COMMIT: ${{ needs.plan.outputs.commit }}
+      FILES: ${{ needs.pack.outputs.files }}
+    steps:
+      - name: Make the Release and its tag
+        run: |
+          git clone --quiet --filter=blob:none --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" tools
+          git -C tools checkout --quiet "$GITHUB_SHA"
+          git clone --quiet --filter=blob:none --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" src
+          git -C src checkout --quiet "$COMMIT"
+          bash tools/tools/release/publish.sh fetch files files
+          bash tools/tools/release/publish.sh publish files src
+
+  # The same trial as the job `published` of release.yml: a tag made with the token of a workflow starts no workflow.
+  installed:
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - name: Install both programs from the public address
+        run: |
+          git -c core.autocrlf=false clone --quiet --depth 1 --branch "v$VERSION" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          for target in linux-x64 windows-x64; do
+            for try in $(seq 1 20); do
+              if sh plugins/q-core/boot/q-boot.sh --target "$target"; then break; fi
+              if [ "$try" = 20 ]; then exit 1; fi
+              sleep 30
+            done
+          done
+          plugins/q-core/bin/q version
+      - name: Install with Windows PowerShell
+        if: runner.os == 'Windows'
+        run: |
+          rm -rf plugins/q-core/bin
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File plugins/q-core/boot/q-boot.ps1
+          plugins/q-core/bin/q.exe version
+
+  merge:
+    needs: [plan, installed]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      COMMIT: ${{ needs.plan.outputs.commit }}
+    steps:
+      - name: Merge the release pull request into main
+        run: |
+          git clone --quiet --filter=blob:none --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" tools
+          git -C tools checkout --quiet "$GITHUB_SHA"
+          bash tools/tools/release/publish.sh merge

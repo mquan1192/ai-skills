@@ -40,11 +40,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
-      - name: Get the source and the tag v3.1.0
+      - name: Get the source and the tags v3.1.0 and v4.0.0
         run: |
           git -c core.autocrlf=false clone --quiet --filter=blob:none --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
           git -c core.autocrlf=false checkout --quiet "$GITHUB_SHA"
-          git fetch --quiet origin tag v3.1.0 --no-tags
+          git fetch --quiet origin tag v3.1.0 tag v4.0.0 --no-tags
       - name: Rust 1.100.1
         run: |
           rustup toolchain install 1.100.1 --profile minimal --target ${{ matrix.target }}

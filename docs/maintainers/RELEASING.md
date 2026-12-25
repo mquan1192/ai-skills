@@ -32,7 +32,7 @@ The repository is already public. Do this before the first push of v2, and again
 
 | Tag | What | Made by |
 |---|---|---|
-| `vX.Y.Z` | The bundle release (the GitHub Release, the zips) | `git tag -a vX.Y.Z` |
+| `vX.Y.Z` | The bundle release (the GitHub Release, the zips) | the workflow `publish` |
 | `<plugin>--vX.Y.Z` | One plugin, for example `q-kb--v4.0.0` | `claude plugin tag plugins/<plugin>` (checks `plugin.json` against the marketplace entry) |
 
 - Tags before 2.2.0 used `<plugin>-vX.Y.Z` (one dash, for example `kb-v2.1.0`); they stay as they are. From 2.2.0 the two-dash form of `claude plugin tag` is used, so the command and the repository agree.
@@ -94,19 +94,56 @@ cargo run --release --manifest-path rust/Cargo.toml -p qdev -- check --require-t
 cargo run --release --manifest-path rust/Cargo.toml -p qdev -- check --require-terms --release --tag vX.Y.Z --binary <folder>/q-linux-x64 --binary <folder>/q-windows-x64.exe
 ```
 
-8. Build the zips and the licence texts. `package --all` writes one zip per plugin, the zip of the whole repository and `SHA256SUMS.txt` into `dist/` (`--out` for another folder). `licenses` writes the licences of everything that is linked into `q`; the file holds e-mail addresses of authors, so it goes on the Release and never into the repository:
+8. If the branch adds or changes a file in `.github/workflows/`, bring these files to `main` first, with a pull request of their own. The token of a workflow may not tag or merge a commit that brings workflow files `main` does not have.
+9. Mark the release pull request as ready and start the workflow `publish` on `main`, on the Actions page or with:
 
 ```bash
-cargo run --release --manifest-path rust/Cargo.toml -p qdev -- package --all
-cargo run --release --manifest-path rust/Cargo.toml -p qdev -- licenses --out <folder>/THIRD-PARTY-LICENSES.txt
-cargo run --release --manifest-path rust/Cargo.toml -p qdev -- scan-terms <file.zip> --terms "$AI_SKILLS_TERMS"
+gh api -X POST repos/mquan1192/ai-skills/actions/workflows/publish.yml/dispatches -f ref=main -f 'inputs[version]=X.Y.Z' -f 'inputs[pull]=<number>'
 ```
 
-9. The owner approves the PR but does not merge it yet.
-10. Tag the last commit of the branch: `vX.Y.Z` (and each plugin with `claude plugin tag plugins/<plugin>`, `<plugin>--vX.Y.Z`). Publish the Release for `vX.Y.Z` with the two programs, `THIRD-PARTY-LICENSES.txt`, the zips and `SHA256SUMS.txt`. Release notes follow the CHANGELOG and name the commit and the Rust version of the build. Never print a hit anywhere. On the GitHub page both are one step: choose the new tag, choose the branch as its target, add the files, publish.
-11. Wait for the workflow `release` of the tag (about three minutes): the job `published` installs both programs from the public address on Linux and Windows. Red means: do not merge.
-12. Merge the PR into `main` at once, with a merge commit. A squash or a rebase makes a new commit, and the tag would then name one that is not in `main`.
+   It builds both programs again and compares their SHA-256 with `boot/SHA256SUMS`, runs the release check, and makes the zips and the licence texts. Then it waits. The summary of the run shows the commit and the files with their SHA-256. Up to here nothing is made on GitHub, and a run that is red is simply started again.
+10. **The owner presses "Review deployments", "Approve and deploy".** Nobody else does, and no Claude session does it for the owner. This one approval covers the tag, the Release and the merge.
+11. The workflow does the rest: it publishes the Release with its tag, installs both programs from the public address on Linux and Windows and, only when that works, merges the pull request into `main` with a merge commit. The release notes are made from the root CHANGELOG (`tools/release/publish.sh notes .` prints them). A red run: section "When the run is red".
+12. Plugin tags `<plugin>--vX.Y.Z` are optional and made by hand: `claude plugin tag plugins/<plugin>`.
 13. If a plugin was renamed, add a `renames` entry in `marketplace.json` (and keep `shared/rename-map.json` in line).
+
+## The workflow `publish`: set up once
+
+The approval is a rule of the GitHub environment `release`. The workflow refuses to start its work when the rule is missing. The owner sets it up under Settings, Environments, New environment:
+
+1. Name: `release`.
+2. Tick **Required reviewers**, add the owner, save. Leave **Prevent self-review** off, because the owner may start the run too.
+3. **Deployment branches and tags**: Selected branches and tags, add `main`.
+
+No secret is needed. The approval guards this workflow; it does not take write access away from anyone who has it. So a workflow that publishes in any other way is not merged.
+
+## When the run is red
+
+| Red job | State | What to do |
+|---|---|---|
+| `plan`, `program`, `pack` | Nothing is public | Correct the cause and start the workflow again |
+| `publish` | Look whether the Release page shows `vX.Y.Z` | Not there: correct the cause, then "Re-run failed jobs" (the owner approves again) or a new run. There: read the log; "Re-run failed jobs" compares the files and goes on |
+| `installed` | The Release is public, `main` is unchanged | The network was the cause: "Re-run failed jobs". Otherwise do not merge, see "When a release is broken" |
+| `merge` | The Release is public and works, `main` is unchanged | Merge the pull request by hand, at once, with a merge commit |
+
+Never press "Re-run all jobs" after the Release is public: `plan` refuses a tag that exists.
+
+## By hand, when the workflow cannot run
+
+The order is the same: Release, trial, merge.
+
+1. Build the files from a fresh clone, not from a git worktree. `package --all` writes one zip per plugin, the zip of the whole repository and `SHA256SUMS.txt`; `licenses` writes the licences of everything that is linked into `q`. That file holds e-mail addresses of authors, so it goes on the Release and never into the repository:
+
+```bash
+cargo run --release --manifest-path rust/Cargo.toml -p qdev -- package --all --out <folder>
+cargo run --release --manifest-path rust/Cargo.toml -p qdev -- licenses --out <folder>/THIRD-PARTY-LICENSES.txt
+cargo run --release --manifest-path rust/Cargo.toml -p qdev -- scan-terms <file.zip> --terms "$AI_SKILLS_TERMS"
+GITHUB_REPOSITORY=mquan1192/ai-skills VERSION=X.Y.Z bash tools/release/publish.sh notes . >notes.md
+```
+
+2. The owner makes the Release on the GitHub page: new tag `vX.Y.Z`, target the release branch, the notes, the two programs and all files of the folder.
+3. Wait for the workflow `release` of the tag (about three minutes): its job `published` installs both programs from the public address. Red means: do not merge.
+4. Merge the pull request with a merge commit. A squash or a rebase makes a new commit, and the tag would then name one that is not in `main`.
 
 ## Programs from CI
 
