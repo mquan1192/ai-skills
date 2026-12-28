@@ -48,7 +48,7 @@ Quy trình (theo `SKILL.md`):
 | audit | `references/ui-audit-workflow.md` | components, quality gates, bảng kiểm WCAG trong `accessibility.md` |
 | improve | `references/implementation-workflow.md` | một file liên quan trong `patterns/` |
 | motion | `references/motion-system.md`, `performance.md` | `patterns/interactions.md`, `sidebar.md` |
-| effects | `references/effects-catalog.md`, `glass.md` | effects components, performance |
+| effects | `references/effects-catalog.md`, `glass.md` | effects components, effects actions, effects status, performance |
 | theme | `references/light-dark-themes.md` | contrast gate, `patterns/forms.md` |
 | responsive | `references/layout-responsive.md`, `screens-devices.md` | `patterns/tables.md` |
 | landing | `references/landing.md`, `patterns/hero.md` | marketing sections, pricing, effects landing, screens landing |

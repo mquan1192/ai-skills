@@ -11,6 +11,7 @@ Ready-made optional effects per component, with timing, reduced-motion behaviour
 - R-MO3: never animate from `scale(0)`; start at 0.9–0.98 with opacity; popovers set `transform-origin` towards their trigger.
 - R-MO4: interactions stay interruptible; prefer `transition` (reverses from the current value) over `@keyframes`.
 - R-MO5: never `transition: all`; list the properties.
+- A clock that follows the user (press and hold, time to undo) and a waiting loop are not state changes: R-MO2 does not limit them. Examples: [effects actions](effects-actions.md), [effects status](effects-status.md).
 - Overshoot easing is allowed in exactly two measured cases: the switch knob (E-SW-1, `--q-ease-overshoot`) and a rare status stamp (E-STAMP-1). Nowhere else.
 
 Sources and details: [design rules](design-rules.md) § Motion.

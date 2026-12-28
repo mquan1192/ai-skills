@@ -6,7 +6,7 @@ Labels: **OBSERVED** = value measured on the five reference demos (the study mat
 
 Short names: **E-out** = `--q-ease-out-quint` (`cubic-bezier(.22,1,.36,1)`, OBSERVED on Cirrel, Fernly, Prism); **E-inout** = `--q-ease-in-out` (`cubic-bezier(.65,0,.35,1)`, OBSERVED on Cirrel); **E-over** = `--q-ease-overshoot` (`cubic-bezier(.34,1.56,.64,1)`, OBSERVED on Ledge, allowed only for E-SW-1). Durations default to the starter scale 120 / 180 / 280 / 420 ms (PROPOSED). **RM** = behaviour under `prefers-reduced-motion: reduce`. **Cost**: Low = compositor only; Mid = small repaint; High = layout or large blur.
 
-This file holds the measured values (§ 1), page and theme transitions (§ 3) and how to use an effect (§ 4). Component effects (§ 2) are in [effects components](effects-components.md); landing effects (§ 5) are in [effects landing](effects-landing.md).
+This file holds the measured values (§ 1), page and theme transitions (§ 3) and how to use an effect (§ 4). Component effects (§ 2) are in [effects components](effects-components.md); landing effects (§ 5) are in [effects landing](effects-landing.md). Action and form effects (§ 6) are in [effects actions](effects-actions.md); status and assistant effects (§ 7) are in [effects status](effects-status.md).
 
 
 ## 1. Measured effects of the reference demos
