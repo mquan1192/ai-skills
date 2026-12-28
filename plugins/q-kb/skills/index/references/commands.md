@@ -70,7 +70,7 @@ A missing key keeps its default; an unknown key stops every command (exit 2). Ma
 - `page_frontmatter`: `{"<type>": ["owner", ...]}`, front matter keys each page `type` must have.
 - Term tables widen a query across languages. List a file once, in `glossary_files` of `kb.config.json`: the skills and
   the engine read it (`glossary_paths` here: the engine only). Column headers `en`, `ja`, `vi` (or English, Japanese,
-  Vietnamese), at least two; `JP` or `Tiếng Nhật` is not read until you add it to `glossary_columns`. A table made with
+  Vietnamese; `VN`), at least two; `JP` or `Tiếng Nhật` is not read until you add it to `glossary_columns`. A table made with
   `q-write:glossary` fits. `common_glossary`: built-in everyday technical words, default on.
 - `languages.kb_content`: `mixed` (default), `vi`, `ja`, `en`. `en` turns off ranking by Vietnamese diacritics.
 - `skip_secrets`: default false; see `trust.md`. `code_aliases`: short names for code paths used in KB pages.

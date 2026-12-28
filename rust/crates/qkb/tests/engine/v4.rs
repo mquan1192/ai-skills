@@ -390,6 +390,14 @@ fn glossary_column_that_is_not_read_is_a_warning() {
     assert!(warnings(&f, "glossary_column").is_empty());
 }
 
+#[test]
+fn a_vietnamese_column_named_vn_is_read() {
+    let named = TERMS.replace("| vi | ja | en |", "| VN | ja | note |");
+    let f = project(&[("kb/terms.md", &named), CLOSING, ("kb.config.json", r#"{"glossary_files": ["kb/terms.md"]}"#)]);
+    assert!(warnings(&f, "glossary_empty").is_empty() && warnings(&f, "glossary_column").is_empty());
+    assert_eq!(paths(&f.search("kiểm tra chốt")), ["docs/ja.md"]);
+}
+
 // ---------------------------------------------------------------- pages to look at again
 
 #[test]
