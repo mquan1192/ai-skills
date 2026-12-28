@@ -127,7 +127,7 @@ fn usage_err(message: &str) -> QErr {
 
 fn help() {
     out::line(&format!("usage: q kb [--root ROOT] <command> [options]\n\nQ-KnowledgeBase {VERSION} - offline Markdown knowledge engine\n"));
-    out::line("  --root ROOT   Repository root; place this option before the command (default: this folder)");
+    out::line("  --root ROOT   Repository root; place this option before the command (default: this folder, or the nearest parent that holds .qkb/config.json)");
     out::line("  --version     Print the engine version\n\ncommands:");
     for c in COMMANDS {
         out::line(&format!("  {:<11}{}", c.name(), c.help));
@@ -148,7 +148,7 @@ fn expand_default(argv: &[String]) -> Vec<String> {
 
 /// `Ok(None)` = help or version was printed.
 fn parse(argv: &[String]) -> Result<Option<(PathBuf, Call)>, QErr> {
-    let mut root = ".".to_owned();
+    let mut root = String::new(); // empty = not given: `main` looks for the project
     let mut words = argv.iter();
     let command = loop {
         let word = words.next().ok_or_else(|| usage_err("the following arguments are required: command"))?;
@@ -393,8 +393,40 @@ fn largest(m: &Row, json: bool, keep: impl Fn(&str, &Value) -> bool) -> Option<S
     best.map(|b| b.1.clone())
 }
 
+/// The path of the list with the longest rendered text below the top level (lists inside nested objects).
+fn longest_nested(v: &Value, path: &mut Vec<String>, json: bool, best: &mut Option<(usize, Vec<String>)>) {
+    let Value::Object(m) = v else { return };
+    for (key, child) in m {
+        path.push(key.clone());
+        match child {
+            Value::Array(a) if path.len() > 1 && !a.is_empty() => {
+                let n = len(&render(child, json));
+                if best.as_ref().is_none_or(|b| n > b.0) {
+                    *best = Some((n, path.clone()));
+                }
+            }
+            Value::Object(_) => longest_nested(child, path, json, best),
+            _ => {}
+        }
+        path.pop();
+    }
+}
+
+/// Drop the last item of that list; false when there is none. The counts next to the lists stay.
+fn pop_nested(result: &mut Value, json: bool) -> bool {
+    let mut best = None;
+    longest_nested(result, &mut Vec::new(), json, &mut best);
+    let Some((_, path)) = best else { return false };
+    let mut at = result;
+    for key in &path {
+        let Some(next) = at.get_mut(key.as_str()) else { return false };
+        at = next;
+    }
+    at.as_array_mut().is_some_and(|list| list.pop().is_some())
+}
+
 /// The rendered result within the budget. One UTF-8 byte per estimated token is conservative on purpose. The cap holds
-/// for the whole rendered text; the JSON stays valid: long texts are cut, then list items, then fields are left out.
+/// for the whole rendered text; the JSON stays valid: long texts are cut, then list items (top level first, then nested), then fields are left out.
 pub fn fitted(data: Value, limit: usize, tokens: Option<usize>, json: bool) -> Res<String> {
     if limit < 200 || tokens.is_some_and(|t| t < 200) {
         return Err(KErr::q("Output budgets below 200 cannot hold a valid provenance envelope"));
@@ -428,6 +460,12 @@ pub fn fitted(data: Value, limit: usize, tokens: Option<usize>, json: bool) -> R
             note(&mut result, "omitted_items", Value::from(omitted));
             continue;
         }
+        if pop_nested(&mut result, json) {
+            omitted += 1;
+            note(&mut result, "omitted_items", Value::from(omitted));
+            continue;
+        }
+        let Value::Object(m) = &mut result else { return Ok(text) };
         if let Some(key) = largest(m, json, |k, _| !["_output", "error", "ok", "state", "code"].contains(&k)) {
             m.shift_remove(&key);
             continue;
@@ -664,9 +702,21 @@ fn execute(call: &Call, root: &Path, cfg: &mut Cfg) -> Res<i32> {
     Ok(i32::from(failed))
 }
 
+/// The folder itself when `--root` names it, for `init`, or when it holds `.qkb/`; else the nearest parent with
+/// `.qkb/config.json` (as `q flow` looks up for its configuration), and the folder itself when there is none.
+pub fn project_root(start: &Path, given: bool, command: &str) -> PathBuf {
+    if given || command == "init" || start.join(".qkb").is_dir() {
+        return start.to_path_buf();
+    }
+    let above = start.ancestors().skip(1).find(|d| d.join(".qkb").join("config.json").is_file());
+    above.map_or_else(|| start.to_path_buf(), Path::to_path_buf)
+}
+
 pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let Some((root, mut call)) = parse(argv)? else { return Ok(0) };
-    let root = fs::realpath(&root);
+    let given = !root.as_os_str().is_empty();
+    let start = fs::realpath(if given { root.as_path() } else { Path::new(".") });
+    let root = project_root(&start, given, call.command);
     let mut cfg = defaults();
     let error = match execute(&call, &root, &mut cfg) {
         Ok(code) => return Ok(code),

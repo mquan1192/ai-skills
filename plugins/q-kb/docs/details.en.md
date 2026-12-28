@@ -39,6 +39,8 @@ The plugin is installed for your user account (the Claude Code default), so it i
 | `languages.kb_content` | `en` | Language the KB pages are written in |
 | `policy_file` · `glossary_files` | empty | The project's own rules (they add, never loosen the defaults) · term tables, read by the skills and by the index tool. The column headers must be `en`, `ja`, `vi` (or English, Japanese, Vietnamese) |
 | `project_scopes` · `default_scope` | `{}` · `all` | Named search scopes · default scope; every `<project>/<part>` folder is a scope by itself |
+| `manager_folder` | empty | Folder install, `team` mode: the folder that gets the skill `kb-update`. Set by `--manager-folder` of `q setup plugin kb`, `q setup plan` or `q setup apply` |
+| `skip_skills` | empty | Skills (`search`, `update`, `index`, `request`) that the folder install does not copy, because the project has its own; e.g. `["request"]`. The reminder at session start then does not name a skipped `/q-kb:update` or `/q-kb:request` |
 | `codemap` | empty | List of source trees for `/q-kb:update codemap` (same shape as a targets file; see `skills/update/references/codemap.md`). Optional: one tree can be given on the command line |
 | `hooks.mode` · `hooks.route` | `on` · `true` | `on` / `observe` (log only) / `off` · KB-first hint on or off |
 

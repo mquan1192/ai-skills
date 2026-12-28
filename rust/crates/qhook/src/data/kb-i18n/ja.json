@@ -7,6 +7,8 @@
   "kb.session.requests": "未処理の依頼 {count} 件",
   "kb.action.update": "ユーザーが入力: /q-kb:update（フォルダ型: /kb-update）",
   "kb.action.request": "ユーザーが入力: /q-kb:request（フォルダ型: /kb-request）",
+  "kb.action.update_own": "このプロジェクト独自のスキルで KB を更新",
+  "kb.action.request_own": "このプロジェクト独自の依頼スキルで KB 管理者に依頼",
   "kb.route.hint": "[KB] プロジェクトに関する質問のようです（範囲 {scope}）。/q-kb:search（フォルダ型: /kb-search）は KB から出典付きで答えます。",
   "kb.guard.search": "[KB] 検索先は KB またはそのソースです。/q-kb:search（フォルダ型: /kb-search）は索引から該当箇所を出典付きで返します。Grep は原文の引用向きです。",
   "kb.guard.broad": "[KB] 検索範囲が非常に広いです（{path}/）。/q-kb:search（フォルダ型: /kb-search）は索引を使います。Grep は {kb}/<プロジェクト>/<部分>/ のフォルダ一つに絞った検索向きです。",

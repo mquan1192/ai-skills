@@ -334,7 +334,14 @@ fn install(
     if let Some(m) = marker {
         files.push((Src::Bytes(m), MANAGER.into()));
     }
-    for skill in ["search", "update", "index", "request"].iter().filter(|_| folder) {
+    // `skip_skills` of kb.config.json: the skills this project replaces with its own, e.g. ["request"]
+    let skip: Vec<&str> = raw
+        .as_ref()
+        .and_then(|r| r.get("skip_skills"))
+        .and_then(Value::as_array)
+        .map(|a| a.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    for skill in ["search", "update", "index", "request"].iter().filter(|s| folder && !skip.contains(*s)) {
         let at = match (*skill, team) {
             ("request", false) => continue,
             ("update", true) if !manager => continue, // only the KB manager's checkout, in its folder

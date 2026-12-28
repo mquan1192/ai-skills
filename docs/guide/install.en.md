@@ -163,6 +163,6 @@ Type `/q-core:doctor` in Claude Code, or run `q doctor --root .` in a terminal w
 | D2 | A plugin is on and its skill folders are also copied into the project |
 | D3 | An old hook is still in `.claude/hooks/` or in `.claude/settings.json` |
 | D4, D5 | One hook is registered in two places |
-| D6 | A reminder hook of a folder install is registered next to `q-core`. Run `q setup plan --target . --way plugin` (or `folder`) |
+| D6 | A reminder hook of a folder install is registered next to `q-core`. Run `q setup plan --target . --way plugin` (or `folder`). With `--way plugin`, the skill folders of a plugin that is not on stay in the project; add `--enable <plugin>` to turn it on |
 | D7 | The old marketplace `ai-skills` and the new one `qkit` are both on |
 | D8 | A plugin is on twice: from the marketplace and from the claude.ai account |

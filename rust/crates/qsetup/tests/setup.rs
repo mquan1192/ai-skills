@@ -320,6 +320,32 @@ fn plan_writes_nothing_and_lists_old_script_calls() {
 }
 
 #[test]
+fn plan_lists_old_script_calls_in_the_scripts_folder() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    put(&p, "scripts/run.ps1", "python -I .qkb/engine/scripts/qkb.py status\n");
+    let log = t.0.join("plan.log");
+    ok(setup("plan", &repo, &p, &["--log", &log.to_string_lossy()]));
+    let log = std::fs::read_to_string(log).unwrap();
+    assert!(log.contains("can sua scripts/run.ps1:1: python -I .qkb/engine/scripts/qkb.py -> q kb"), "{log}");
+    assert!(log.contains("vung tim loi goi script Python cu"), "{log}");
+}
+
+#[test]
+fn the_plan_log_has_every_line_of_a_package_dry_run() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    let alone = ok(plugin("kb", &repo, &p, &[]));
+    assert!(alone.lines().count() > 15, "the case needs a long dry run: {alone}");
+    let log = t.0.join("plan.log");
+    ok(setup("plan", &repo, &p, &["--way", "folder", "--log", &log.to_string_lossy()]));
+    let log = std::fs::read_to_string(log).unwrap();
+    for line in alone.lines() {
+        assert!(log.contains(&format!("    {line}\n")), "missing in the log: {line}\n{log}");
+    }
+}
+
+#[test]
 fn fresh_apply_then_rollback_is_byte_for_byte() {
     let t = Tmp::new();
     let (repo, p) = (kit(&t, b"fake"), project(&t));
@@ -645,6 +671,43 @@ fn an_edited_kb_config_is_kept_and_the_new_one_is_pending() {
 
 /// Golden q-flow test_install 0017: card templates are the user's; the uninstall leaves them and says so.
 #[test]
+fn kb_leaves_out_the_skills_the_project_names() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    ok(plugin("kb", &repo, &p, &["--mode", "team", "--apply"]));
+    assert!(p.join(".claude/skills/kb-request/SKILL.md").is_file());
+    let keys = "\"skip_skills\": [\"request\"], \"default_scope\"";
+    let mine = get(&p, "kb.config.json").replace("\"default_scope\"", keys);
+    put(&p, "kb.config.json", &mine);
+    ok(plugin("kb", &repo, &p, &["--mode", "team", "--apply"]));
+    assert!(p.join(".claude/skills/kb-search/SKILL.md").is_file());
+    assert!(!p.join(".claude/skills/kb-request/SKILL.md").is_file());
+}
+
+#[test]
+fn apply_hands_the_manager_folder_to_the_kb_installer() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    ok(plugin("kb", &repo, &p, &["--mode", "team", "--manager", "--apply"]));
+    assert!(p.join(".claude/skills/kb-update/SKILL.md").is_file());
+    ok(setup("apply", &repo, &p, &["--way", "folder", "--manager-folder", "kb-admin"]));
+    assert!(p.join("kb-admin/.claude/skills/kb-update/SKILL.md").is_file());
+    assert!(!p.join(".claude/skills/kb-update/SKILL.md").is_file());
+}
+
+#[test]
+fn a_refresh_of_the_kb_data_gets_the_manager_folder_too() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    with_3x(&p, "3.1.0");
+    ok(plugin("kb", &repo, &p, &["--init-data", "--mode", "team", "--manager", "--apply"]));
+    assert_eq!(json(&p, "kb.config.json")["manager_folder"], Value::from(""));
+    ok(setup("apply", &repo, &p, &["--way", "plugin", "--manager-folder", "kb-admin"]));
+    assert_eq!(json(&p, "kb.config.json")["manager_folder"], Value::from("kb-admin"));
+    assert!(!p.join("kb-admin").exists(), "data only: no skills in the project");
+}
+
+#[test]
 fn flow_uninstall_names_the_card_templates_it_keeps() {
     let t = Tmp::new();
     let (repo, p) = (kit(&t, b"fake"), project(&t));
@@ -958,6 +1021,32 @@ fn the_hint_for_two_installs_fits_the_machine() {
     };
     assert!(plan(None).contains("(goi y plugin)"), "{}", plan(None));
     assert!(plan(Some("true")).contains("(goi y folder)"), "{}", plan(Some("true")));
+}
+
+#[test]
+fn way_plugin_keeps_the_folder_skills_of_a_package_that_is_not_enabled() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    with_3x(&p, "3.1.0");
+    // q-kb was installed but switched off in the earlier install, so this run does not enable it
+    let settings = get(&p, ".claude/settings.json").replace("\"q-kb@qkit\": true", "\"q-kb@qkit\": false");
+    assert!(settings.contains("\"q-kb@qkit\": false"));
+    put(&p, ".claude/settings.json", settings);
+    ok(plugin("kb", &repo, &p, &["--apply"]));
+    let log = t.0.join("plan.log");
+    let log = log.to_string_lossy();
+    // `plan` prints the warnings only; the list of changes goes into the log file
+    let plan = |extra: &[&str]| {
+        ok(setup("plan", &repo, &p, &[&["--way", "plugin", "--log", &*log][..], extra].concat()));
+        get(&t.0, "plan.log")
+    };
+    let text = plan(&[]);
+    assert!(!text.contains("bat q-kb@"), "the case needs q-kb off: {text}");
+    assert!(text.contains("q-kb: plugin q-kb chua bat nen skill chep thu muc o lai"), "{text}");
+    assert!(!text.contains("chuyen skill chep thu muc"), "{text}");
+    // enabled in the same run: the folder skills move as before
+    let text = plan(&["--enable", "q-kb"]);
+    assert!(text.contains("chuyen skill chep thu muc") && !text.contains("chua bat nen skill"), "{text}");
 }
 
 #[test]
