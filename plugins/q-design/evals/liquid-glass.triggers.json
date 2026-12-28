@@ -40,6 +40,12 @@
       "query": "Dùng liquid glass cho thẻ nhỏ chứa nút điều khiển đặt trên ảnh bìa của landing page"
     },
     {
+      "id": "liquid-glass-vi-t07",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Làm thanh dưới cùng thành liquid glass"
+    },
+    {
       "id": "liquid-glass-vi-n01",
       "lang": "vi",
       "should_trigger": false,
@@ -111,6 +117,12 @@
       "query": "Give the small control card on top of the hero image a liquid glass look."
     },
     {
+      "id": "liquid-glass-en-t07",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Make the bottom bar liquid glass."
+    },
+    {
       "id": "liquid-glass-en-n01",
       "lang": "en",
       "should_trigger": false,
@@ -180,6 +192,12 @@
       "lang": "ja",
       "should_trigger": true,
       "query": "ヒーロー画像の上に置く小さな操作カードをリキッドグラスで作ってください。"
+    },
+    {
+      "id": "liquid-glass-ja-t07",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "下部のバーをリキッドグラスにしてください。"
     },
     {
       "id": "liquid-glass-ja-n01",

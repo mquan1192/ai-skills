@@ -112,16 +112,16 @@
       "bytes": 5719
     },
     "evals/liquid-glass.triggers.json": {
-      "sha256": "59a005351564e07d97407aee552e5c7631617f817406e01c18a63fca788155ac",
-      "bytes": 7499
+      "sha256": "1167f181c6a66b21785a7f576bde76e472a4a68f8848bbd70bf8427fd3781eaf",
+      "bytes": 7987
     },
     "evals/print.triggers.json": {
       "sha256": "bd86d9e802120a5373d654281d5e87c6d4fe699ac00dbb4291719362e3afa534",
       "bytes": 7041
     },
     "evals/web.triggers.json": {
-      "sha256": "613858e1d1f06e08cd2ddce864be440a4ec4b80431e1bd66d1071f24889337e0",
-      "bytes": 8804
+      "sha256": "b72822ed6d3bccf51f455aec9ec2aebf13892bd3fb383e49d10af783bf263ec8",
+      "bytes": 10524
     },
     "skills/chart/SKILL.md": {
       "sha256": "2c27d3fd10d3b810fbf865e98c1c98d8ab48d478df072f8bc914cce7e7375f5b",
@@ -340,16 +340,16 @@
       "bytes": 1875
     },
     "skills/web/README.en.md": {
-      "sha256": "68d7f2a73e96ebe5f69c6edbc18eb981212b27b4e4ad85540a86cbf447e09d4e",
-      "bytes": 12921
+      "sha256": "3bfebc759fbd3a3aec87be146e62aefb8c1896b02368be94c0cdd922a6870760",
+      "bytes": 13148
     },
     "skills/web/README.md": {
-      "sha256": "8549472de7e0f3a119b902b6e0c40962c6bf30fb74af04ddbcefb5cddf57a60f",
-      "bytes": 14439
+      "sha256": "7fac27a641efa0063d277cb96bd802dc24cbc898de18e13ce0bdc82bd9f8fe27",
+      "bytes": 14675
     },
     "skills/web/SKILL.md": {
-      "sha256": "b7b8ca62a6b041a6880b7c58bc3446bcb22fd41f949d4bb30d6575c4f90ad41d",
-      "bytes": 6552
+      "sha256": "78b7a3606eaf5b0095a98fa774901b6e66544af08cec217fae92582135abaf4e",
+      "bytes": 6606
     },
     "skills/web/examples/DESIGN-CONTRACT.template.md": {
       "sha256": "d9c0b22fffdea4e9754db00a4688f2aa71cc1c757dc4930e0d49a04490007499",
@@ -596,8 +596,8 @@
       "bytes": 7939
     },
     "skills/web/references/ui-audit-workflow.md": {
-      "sha256": "6fced4dbac9b0ee2c3da2412de09923488d7698003bcfde192af3aac16f6dbd1",
-      "bytes": 5336
+      "sha256": "7f96bad093e024516aac06abed986003567193bc1ac7582d4857f66914c0d330",
+      "bytes": 6846
     },
     "skills/web/references/ux-writing.md": {
       "sha256": "db1ec0d1e5dc56850a0f3e60422e348425cb2060edeed63c4eeb12f3f61fd71e",

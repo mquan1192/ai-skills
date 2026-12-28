@@ -46,6 +46,18 @@
       "query": "Làm cho mấy thẻ thống kê trên trang tổng quan có nền kính mờ nhẹ, số vẫn phải dễ đọc"
     },
     {
+      "id": "web-vi-t08",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Thêm micro animation cho các nút và form ở trang cài đặt"
+    },
+    {
+      "id": "web-vi-t09",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Thêm micro transition khi chuyển giữa danh sách và trang chi tiết"
+    },
+    {
       "id": "web-vi-n01",
       "lang": "vi",
       "should_trigger": false,
@@ -79,6 +91,13 @@
       "should_trigger": false,
       "near": "liquid-glass",
       "query": "Đổi thanh điều hướng nổi trên trang ảnh của SampleApp sang hiệu ứng liquid glass giúp mình"
+    },
+    {
+      "id": "web-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "liquid-glass",
+      "query": "Cho thanh dưới cùng của trang chủ thành liquid glass đi"
     },
     {
       "id": "web-en-t01",
@@ -123,6 +142,18 @@
       "query": "Add a frosted, semi-transparent sticky header to the docs page, it should blur the content scrolling under it."
     },
     {
+      "id": "web-en-t08",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Add micro animations to the buttons and the form on the settings page."
+    },
+    {
+      "id": "web-en-t09",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Add a micro transition between the list and the detail view."
+    },
+    {
       "id": "web-en-n01",
       "lang": "en",
       "should_trigger": false,
@@ -156,6 +187,13 @@
       "should_trigger": false,
       "near": "liquid-glass",
       "query": "Turn the floating toolbar in src/components/Toolbar.tsx into liquid glass like on the new iPhones."
+    },
+    {
+      "id": "web-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "liquid-glass",
+      "query": "Make the bottom bar of the home page liquid glass."
     },
     {
       "id": "web-ja-t01",
@@ -200,6 +238,18 @@
       "query": "ヘッダーを半透明のすりガラス風にして、スクロールしても文字が読めるようにしてください。"
     },
     {
+      "id": "web-ja-t08",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "設定ページのボタンとフォームにマイクロアニメーションを付けてください。"
+    },
+    {
+      "id": "web-ja-t09",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "一覧と詳細の切り替えにマイクロトランジションを付けてください。"
+    },
+    {
       "id": "web-ja-n01",
       "lang": "ja",
       "should_trigger": false,
@@ -233,6 +283,13 @@
       "should_trigger": false,
       "near": "liquid-glass",
       "query": "写真ページの下にあるフローティングバーをリキッドグラスにしてほしいです。"
+    },
+    {
+      "id": "web-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "liquid-glass",
+      "query": "トップページの下部バーをリキッドグラスにしてください。"
     }
   ]
 }

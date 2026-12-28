@@ -36,5 +36,20 @@ Use one sub-agent that has not seen the build conversation. Give it only the scr
 
 Judge the findings yourself: confirm each against the real page before acting, and cite AP-IDs when they apply. Run it once per FULL round; do not use it at the QUICK or LIGHT level. The review side (a command for the q-review:design skill) is a proposal for the owner of that skill.
 
+## Optional upgrades (after the findings)
+End an audit with a short block "Optional upgrades", set apart from the defects: at most three items, each for a place on the audited page. An item names the place, what it would add, and one sentence the user can say to get it, in the user's language.
+
+| Kind | Adds | Opens | Example sentence |
+|---|---|---|---|
+| Micro animation | small feedback on an [action, a form](effects-actions.md) or a [status](effects-status.md) | mode `effects` | "Add micro animations to the buttons and the form on the settings page" |
+| Micro transition | how a state, a view or the theme changes over: [catalog](effects-catalog.md) § 3, [motion system](motion-system.md) | mode `motion` | "Add a micro transition between the list and the detail view" |
+| Liquid glass | glass on a control of a landing page, a card on an image or a floating control bar, nowhere else | `/q-design:liquid-glass` | "Make the bottom bar liquid glass" |
+
+- Suggest only; apply nothing until the user asks.
+- Skip what the page already has and what was offered or declined earlier in this conversation.
+- Open P1 findings: say that the fixes come first, and offer at most one item.
+- No item for a dense table or a long form. No block at all when nothing fits, or when a finding shows that the page misses its [performance budget](performance.md).
+- Offer only what the rules of this skill allow: no light that follows the pointer, reduced motion ends at once, contrast and the performance budget hold.
+
 ## Deliver and scope
 For audit-only requests, deliver prioritized findings without applying edits. If implementation is authorized, fix a coherent subset and preserve the baseline. Distinguish host constraints, source observations and proposed redesign. A discrepancy with the optional Web Design palette is not automatically a defect in the product.
