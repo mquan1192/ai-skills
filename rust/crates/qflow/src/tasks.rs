@@ -111,6 +111,8 @@ pub struct Ctx {
     per_worker: i64,
     total: i64,
     warn_tokens: f64,
+    /// context.require_tokens: 'unknown' at claim only with --reason.
+    need_tokens: bool,
     max_waiting: usize,
     start_file_kb: f64,
     pub log_dir: PathBuf,
@@ -142,6 +144,17 @@ fn positive(v: Option<&Value>, default: f64, name: &str) -> Result<f64, QErr> {
     }
 }
 
+/// A true / false key; false when it is missing.
+fn switch(v: Option<&Value>, name: &str) -> Result<bool, QErr> {
+    match v.filter(|v| !v.is_null()) {
+        None => Ok(false),
+        Some(v) => match v.as_bool() {
+            Some(on) => Ok(on),
+            None => refuse(format!("{CFG_REL}: {name} must be true or false (got {}).", repr(v))),
+        },
+    }
+}
+
 impl Ctx {
     /// `now`: the value of the hidden option --now ('' = the clock).
     pub fn new(root: &Path, now: &str) -> Result<Ctx, QErr> {
@@ -169,6 +182,10 @@ impl Ctx {
             per_worker: whole(&p, "max_active_per_worker", 1, false)?,
             total: whole(&p, "max_active_total", 0, true)?,
             warn_tokens: positive(warn, WARN_TOKENS, "context.warn_tokens")?,
+            need_tokens: switch(
+                p.cfg.get("context").and_then(|c| c.get("require_tokens")),
+                "context.require_tokens",
+            )?,
             max_waiting: positive(
                 core::prop(p.get("report"), "max_waiting_items"),
                 MAX_WAITING,
@@ -240,7 +257,8 @@ fn check_by(a: &Args) -> Result<&str, QErr> {
     }
 }
 
-/// --context: a whole number of tokens, or 'unknown'. Above context.warn_tokens only with --reason.
+/// --context: a whole number of tokens, or 'unknown'. Above context.warn_tokens only with --reason; 'unknown' only
+/// with --reason when context.require_tokens is on.
 fn parse_context(ctx: &Ctx, a: &Args) -> Result<Value, QErr> {
     let raw = val(a, "context");
     let t = text::strip(raw).to_lowercase();
@@ -248,6 +266,12 @@ fn parse_context(ctx: &Ctx, a: &Args) -> Result<Value, QErr> {
         return refuse("--context is missing: give the context size in tokens, or 'unknown'.");
     }
     if t == "unknown" {
+        if ctx.need_tokens && text::strip(val(a, "reason")).is_empty() {
+            return refuse(
+                "--context unknown: context.require_tokens is on; measure the context and give the number, or give \
+                 --reason.",
+            );
+        }
         return Ok(t.into());
     }
     let Some(n) = t.parse::<u32>().ok().filter(|_| is(&TOKENS, &t)) else {

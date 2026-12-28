@@ -85,6 +85,7 @@ Install the `q-flow` plugin (`q-core`, which carries the `q` program, comes with
 | `tasks.lease_minutes` | 120 | Lease of a claim |
 | `tasks.max_active_per_worker`, `tasks.max_active_total` | 1, 0 | Tasks one worker may hold; overall cap (0 = none) |
 | `context.warn_tokens` | 200000 | Clear / compact mark |
+| `context.require_tokens` | `false` | `true`: `claim` and `takeover` take `--context unknown` only with `--reason` |
 | `autonomy.level` | `standard` | Autonomy level |
 | `report.max_waiting_items` | 3 | Items waiting for the approver at once |
 | `limits.start_file_kb` | 10 | Above this size of `STATUS.md`, `task status --write` prints one warning line; clean up with `task archive` |

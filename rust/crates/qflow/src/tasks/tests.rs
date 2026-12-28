@@ -173,6 +173,23 @@ fn worker_label_may_hold_a_slash() {
 }
 
 #[test]
+fn unknown_context_needs_a_reason_when_the_project_asks_for_numbers() {
+    let t = multi("ctx-number");
+    new(&t, "T1", &["src/a"], &[]);
+    new(&t, "T2", &["src/b"], &[]);
+    at(&t, T0, "claim T1 --worker w1 --context unknown", &[]).ok(); // the key is off by default
+    t.set_cfg(|c| c["context"]["require_tokens"] = true.into());
+    at(&t, T0, "claim T2 --worker w2 --context unknown", &[]).refused("context.require_tokens is on");
+    at(&t, T0, "claim T2 --worker w2 --context unknown", &["--reason", "no meter in this client"]).ok();
+    assert_eq!(t.json(&file("T2", "CLAIM.json"))["reason"], "no meter in this client");
+    let take = "takeover T1 --worker w3 --checked files --context unknown";
+    at(&t, T3, take, &[]).refused("context.require_tokens is on");
+    at(&t, T3, take, &["--reason", "no meter"]).ok();
+    t.set_cfg(|c| c["context"]["require_tokens"] = "yes".into());
+    at(&t, T0, "list", &[]).refused("must be true or false");
+}
+
+#[test]
 fn letter_case_of_a_write_set_counts_only_where_the_disk_tells_it_apart() {
     let t = multi("case");
     held(&t, "T1", "src/a");

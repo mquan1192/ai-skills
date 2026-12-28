@@ -85,6 +85,7 @@ Cài gói `q-flow` (`q-core`, có chương trình `q`, được cài kèm), rồ
 | `tasks.lease_minutes` | 120 | Hạn giữ việc |
 | `tasks.max_active_per_worker`, `tasks.max_active_total` | 1, 0 | Số việc một người được giữ; trần chung (0 = không giới hạn) |
 | `context.warn_tokens` | 200000 | Mốc clear / compact |
+| `context.require_tokens` | `false` | `true`: `claim` và `takeover` chỉ nhận `--context unknown` khi có `--reason` |
 | `autonomy.level` | `standard` | Mức tự chủ |
 | `report.max_waiting_items` | 3 | Số mục chờ người duyệt cùng lúc |
 | `limits.start_file_kb` | 10 | `STATUS.md` vượt cỡ này thì `task status --write` báo một dòng; dọn bằng `task archive` |
