@@ -48,6 +48,8 @@ const PREV3: [(&str, &str, &str); 3] = [
     ("3.1.0", ".claude/qkit/v3.1.0", include_str!("data/sha-3.1.0.txt")),
     ("4.0.0", ".claude/qkit/v4.0.0", include_str!("data/sha-4.0.0.txt")),
 ];
+/// Marks that the start program (`boot/q-boot.*`) writes next to the program: no edit of the user.
+const BOOT_MARKS: [&str; 2] = ["q-core/bin/.q-boot.checked", "q-core/bin/.q-boot.failed"];
 const RENAME_SINCE: &str = "3.0.0";
 const RENAMES: [(&str, &str); 2] =
     [(".claude/ai-skills.auto.json", ".claude/qkit.auto.json"), (".ai-skills.json", ".qkit.json")];
@@ -663,6 +665,9 @@ fn prev_changed(dir: &Path, plugins: &[String], version: &str, sums: &'static st
                 continue;
             }
             let rel = format!("{p}/{f}");
+            if BOOT_MARKS.contains(&rel.as_str()) {
+                continue;
+            }
             match want.get(rel.as_str()) {
                 None => out.push(format!("them: {rel}")),
                 Some(h) if **h != core::sha256_file(&rel_join(&root, &f))? => out.push(format!("sua: {rel}")),
