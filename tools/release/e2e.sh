@@ -4,8 +4,9 @@
 #   bash tools/release/e2e.sh <folder with q-linux-x64 and / or q-windows-x64.exe>
 #
 # Works in a temporary folder outside the repository and never touches the user's Claude Code settings.
-# The upgrade parts need the tags v3.1.0 and v4.0.0 in the clone; 3.1.0 also Python 3 and PowerShell 7 (what it
-# needs itself), 4.0.0 its program, from the folder QKIT_E2E_OLD or from its Release. The video part needs ffmpeg. A part whose tool is missing prints SKIP. Last line: `e2e: OK (n passed, k skipped)`.
+# The upgrade parts need the tags v3.1.0, v4.0.0 and v4.1.0 in the clone; 3.1.0 also Python 3 and PowerShell 7 (what
+# it needs itself), 4.0.0 and 4.1.0 their program, from the folder QKIT_E2E_OLD/v<version> or from their Release. The
+# video part needs ffmpeg. A part whose tool is missing prints SKIP. Last line: `e2e: OK (n passed, k skipped)`.
 set -uo pipefail
 if [ $# -ne 1 ] || [ ! -d "$1" ]; then echo "usage: bash tools/release/e2e.sh <folder with the built programs>" >&2; exit 2; fi
 progs=$(cd "$1" && pwd) repo=$(cd "$(dirname "$0")/../.." && pwd)
@@ -133,24 +134,25 @@ if ! git -C "$repo" rev-parse -q --verify 'v3.1.0^{commit}' >/dev/null; then ski
   fi
 fi
 
-echo "== upgrade from 4.0.0"
-old4="$top/old4"; mkdir "$old4"
-if [ "$version" = 4.0.0 ]; then skip "upgrade: this is 4.0.0"; elif ! git -C "$repo" rev-parse -q --verify 'v4.0.0^{commit}' >/dev/null; then skip "upgrade: no tag v4.0.0 in this clone"; else
-  git -C "$repo" archive v4.0.0 | tar xf - -C "$old4"
-  if ! out=$(sh "$old4/plugins/q-core/boot/q-boot.sh" ${QKIT_E2E_OLD:+--from "$QKIT_E2E_OLD"} 2>&1); then skip "upgrade: no program of 4.0.0 ($(printf '%s\n' "$out" | tail -n 1))"; else
-    new=$q
-    for way in plugin folder; do
-      new_project "up4-$way"
-      q="$old4/plugins/q-core/bin/q"
-      out=$(setup plan --env local --way $way); digest=$(printf '%s\n' "$out" | sed -n 's/.*digest \([0-9a-f]*\).*/\1/p' | tail -n 1)
-      out=$(setup apply --env local --way $way --expect "$digest"); is "4.0.0 install, $way" "$?" 0
-      has "4.0.0 install, $way: version" "$(setup plan --env local --way $way)" "DA CAI 4.0.0"
-      q=$new
-      case "$(setup plan --env local --way $way)" in *"da sua trong"*) bad "upgrade from 4.0.0, $way: the list of its files" ;; *) ok "upgrade from 4.0.0, $way: the list of its files" ;; esac
-      round_trip "upgrade from 4.0.0, $way" --env local --way $way
-    done
-  fi
-fi
+for from in 4.0.0 4.1.0; do
+  echo "== upgrade from $from"
+  if [ "$version" = "$from" ]; then skip "upgrade: this is $from"; continue; fi
+  if ! git -C "$repo" rev-parse -q --verify "v$from^{commit}" >/dev/null; then skip "upgrade: no tag v$from in this clone"; continue; fi
+  short=${from//[.0]/} oldkit="$top/old${from//[.0]/}"; mkdir "$oldkit"   # short names: paths on Windows are limited
+  git -C "$repo" archive "v$from" | tar xf - -C "$oldkit"
+  if ! out=$(sh "$oldkit/plugins/q-core/boot/q-boot.sh" ${QKIT_E2E_OLD:+--from "$QKIT_E2E_OLD/v$from"} 2>&1); then skip "upgrade: no program of $from ($(printf '%s\n' "$out" | tail -n 1))"; continue; fi
+  new=$q
+  for way in plugin folder; do
+    new_project "up$short-$way"
+    q="$oldkit/plugins/q-core/bin/q"
+    out=$(setup plan --env local --way $way); digest=$(printf '%s\n' "$out" | sed -n 's/.*digest \([0-9a-f]*\).*/\1/p' | tail -n 1)
+    out=$(setup apply --env local --way $way --expect "$digest"); is "$from install, $way" "$?" 0
+    has "$from install, $way: version" "$(setup plan --env local --way $way)" "DA CAI $from"
+    q=$new
+    case "$(setup plan --env local --way $way)" in *"da sua trong"*) bad "upgrade from $from, $way: the list of its files" ;; *) ok "upgrade from $from, $way: the list of its files" ;; esac
+    round_trip "upgrade from $from, $way" --env local --way $way
+  done
+done
 
 echo "== q-video with real ffmpeg"
 if ! command -v ffmpeg >/dev/null; then skip "video: no ffmpeg"; else

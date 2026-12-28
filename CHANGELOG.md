@@ -2,6 +2,14 @@
 
 Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. One section per release of the whole set, newest first; dates in ISO form (YYYY-MM-DD). The details of each plugin are in its own CHANGELOG: [`q-kb`](plugins/q-kb/CHANGELOG.md) · [`q-flow`](plugins/q-flow/CHANGELOG.md) · [`q-write`](plugins/q-write/CHANGELOG.md) · [`q-design`](plugins/q-design/CHANGELOG.md) · [`q-review`](plugins/q-review/CHANGELOG.md) · [`q-code`](plugins/q-code/CHANGELOG.md) · [`q-core`](plugins/q-core/CHANGELOG.md) · [`q-lab`](plugins/q-lab/CHANGELOG.md) · [`q-motion`](plugins/q-motion/CHANGELOG.md) · [`q-video`](plugins/q-video/CHANGELOG.md) · [`q-research`](plugins/q-research/CHANGELOG.md) · [`q-lang`](plugins/q-lang/CHANGELOG.md) · [`q-stack`](plugins/q-stack/CHANGELOG.md). Every plugin carries the bundle version (`.claude-plugin/marketplace.json`); `qdev version-check` checks that this file starts with it too. Sections up to 2.4.0 keep the names of their time.
 
+## [4.2.0] - 2026-12-28
+
+### Changed
+
+| Where | Main points |
+|---|---|
+| Whole set | Bundle version 4.2.0 |
+
 ## [4.1.0] - 2026-12-24
 
 Skills for a language, a framework or a kind of file now come in by themselves: with the first file of that kind, `q-core` puts the text of the skill in front of Claude, in sub-agents too. Six skills are new. Web pages made with `q-design:web` get a light and a dark theme with a switch. Several faults of the installer and of the start program are fixed. Five changes may need a step from you; they stand first under "Changed", and [UPGRADING.en.md](UPGRADING.en.md), section "From 4.0.0 to 4.1.0", says what to do.
