@@ -126,6 +126,7 @@ Lệnh cài ghi trong dự án: `.qkb/engine/` (mẫu trang, chính sách mặc 
 | `ask_first` | 6 ca (mục 4) | Khi nào phải hỏi trước |
 | `languages.kb_content` · `glossary_files` · `policy_file` | `en` · trống · trống | Ngôn ngữ trang · bảng thuật ngữ · quy định dự án |
 | `manager_folder` | trống | Cài kiểu thư mục, chế độ nhóm: thư mục nhận skill `kb-update` |
+| `skip_skills` | trống | Danh sách skill (`search`, `update`, `index`, `request`) mà bộ cài kiểu thư mục không chép, vì dự án có skill riêng; ví dụ `["request"]` |
 | `codemap` | trống | Danh sách cây nguồn cho chế độ `codemap` (`references/codemap.md` § 2) |
 | `hooks.mode` · `hooks.guard` | `on` · `false` | `on` / `observe` / `off` · nhắc khi dùng công cụ |
 

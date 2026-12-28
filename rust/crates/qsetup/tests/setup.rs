@@ -659,6 +659,20 @@ fn an_edited_kb_config_is_kept_and_the_new_one_is_pending() {
 
 /// Golden q-flow test_install 0017: card templates are the user's; the uninstall leaves them and says so.
 #[test]
+fn kb_leaves_out_the_skills_the_project_names() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    ok(plugin("kb", &repo, &p, &["--mode", "team", "--apply"]));
+    assert!(p.join(".claude/skills/kb-request/SKILL.md").is_file());
+    let keys = "\"skip_skills\": [\"request\"], \"default_scope\"";
+    let mine = get(&p, "kb.config.json").replace("\"default_scope\"", keys);
+    put(&p, "kb.config.json", &mine);
+    ok(plugin("kb", &repo, &p, &["--mode", "team", "--apply"]));
+    assert!(p.join(".claude/skills/kb-search/SKILL.md").is_file());
+    assert!(!p.join(".claude/skills/kb-request/SKILL.md").is_file());
+}
+
+#[test]
 fn flow_uninstall_names_the_card_templates_it_keeps() {
     let t = Tmp::new();
     let (repo, p) = (kit(&t, b"fake"), project(&t));
