@@ -104,7 +104,7 @@ Lệnh cài ghi trong dự án: `.qkb/engine/` (mẫu trang, chính sách mặc 
 
 **Cài kiểu thư mục**: `<thư mục bộ>/plugins/q-core/bin/q setup plugin kb --target <dự án>` (chạy thử), thêm `--apply`. Có thêm `.claude/skills/kb-*/`, chương trình `q` trong `.claude/qkit/bin/` và mục hook trong `.claude/settings.json`.
 
-**Chế độ nhóm**: `q setup plugin kb --target . --init-data --mode team --apply`; trên máy người quản lý KB thêm `--manager`. Người khác dùng `/q-kb:request`. `--no-manager` bỏ dấu người quản lý. Cài kiểu thư mục: `kb-update` chỉ được chép trên máy người quản lý; `--manager-folder <thư mục>` (khóa `manager_folder`; `q setup plan` và `q setup apply` cũng nhận tham số này) đặt nó vào một thư mục con của dự án.
+**Chế độ nhóm**: `q setup plugin kb --target . --init-data --mode team --apply`; trên máy người quản lý KB thêm `--manager`. Người khác dùng `/q-kb:request`. `--no-manager` bỏ dấu người quản lý. Cài kiểu thư mục: `kb-update` chỉ được chép trên máy người quản lý; `--manager-folder <thư mục>` (khóa `manager_folder`) đặt nó vào một thư mục con của dự án.
 
 **Cùng các gói khác**: chỉ cần `q-core` để có lệnh `q`. Cài thêm gói khác không đổi cách skill ghi.
 
@@ -125,8 +125,7 @@ Lệnh cài ghi trong dự án: `.qkb/engine/` (mẫu trang, chính sách mặc 
 | `source_labels` | `true` | Dòng yêu cầu phải có nhãn `[USER]` / `[CODE]` / `[DOC]` / `[INFER]` |
 | `ask_first` | 6 ca (mục 4) | Khi nào phải hỏi trước |
 | `languages.kb_content` · `glossary_files` · `policy_file` | `en` · trống · trống | Ngôn ngữ trang · bảng thuật ngữ · quy định dự án |
-| `manager_folder` | trống | Cài kiểu thư mục, chế độ nhóm: thư mục nhận skill `kb-update` |
-| `skip_skills` | trống | Danh sách skill (`search`, `update`, `index`, `request`) mà bộ cài kiểu thư mục không chép, vì dự án có skill riêng; dòng nhắc đầu phiên cũng không nêu lệnh của chúng; ví dụ `["request"]` |
+| `manager_folder` · `skip_skills` | trống | Cài kiểu thư mục: nơi nhận `kb-update` (chế độ nhóm) · [skill không chép](../../docs/details.md#cấu-hình) |
 | `codemap` | trống | Danh sách cây nguồn cho chế độ `codemap` (`references/codemap.md` § 2) |
 | `hooks.mode` · `hooks.guard` | `on` · `false` | `on` / `observe` / `off` · nhắc khi dùng công cụ |
 

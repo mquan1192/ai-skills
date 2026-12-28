@@ -104,7 +104,7 @@ What the setup writes in the project: `.qkb/engine/` (page templates, default po
 
 **Folder install**: `<kit folder>/plugins/q-core/bin/q setup plugin kb --target <project>` (dry run), add `--apply`. This adds `.claude/skills/kb-*/`, the `q` program in `.claude/qkit/bin/` and hook entries in `.claude/settings.json`.
 
-**Team mode**: `q setup plugin kb --target . --init-data --mode team --apply`; on the KB manager's machine add `--manager`. Everyone else uses `/q-kb:request`. `--no-manager` drops the manager mark. Folder install: `kb-update` is copied only on the manager's machine; `--manager-folder <folder>` (key `manager_folder`; `q setup plan` and `q setup apply` take the option too) puts it into a subfolder of the project.
+**Team mode**: `q setup plugin kb --target . --init-data --mode team --apply`; on the KB manager's machine add `--manager`. Everyone else uses `/q-kb:request`. `--no-manager` drops the manager mark. Folder install: `kb-update` is copied only on the manager's machine; `--manager-folder <folder>` (key `manager_folder`) puts it into a subfolder of the project.
 
 **With the other plugins**: only `q-core` is needed, for the `q` command; installing others does not change how this skill writes.
 
@@ -125,8 +125,7 @@ What the setup writes in the project: `.qkb/engine/` (page templates, default po
 | `source_labels` | `true` | Request lines need `[USER]` / `[CODE]` / `[DOC]` / `[INFER]` |
 | `ask_first` | 6 cases (section 4) | When to ask first |
 | `languages.kb_content` · `glossary_files` · `policy_file` | `en` · empty · empty | Page language · term tables · project rules |
-| `manager_folder` | empty | Folder install, team mode: the folder that gets the skill `kb-update` |
-| `skip_skills` | empty | Skills (`search`, `update`, `index`, `request`) the folder install does not copy, because the project has its own; the reminder at session start does not name their commands either; e.g. `["request"]` |
+| `manager_folder` · `skip_skills` | empty | Folder install: where `kb-update` goes (team mode) · [skills not copied](../../docs/details.en.md#settings) |
 | `codemap` | empty | Source trees for mode `codemap` (`references/codemap.md` § 2) |
 | `hooks.mode` · `hooks.guard` | `on` · `false` | `on` / `observe` / `off` · tool-use reminders |
 
