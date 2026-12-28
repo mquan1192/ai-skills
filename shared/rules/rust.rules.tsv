@@ -27,6 +27,7 @@ RUST-ASYNC-10	medium	1.63	stable	A thread that borrows stack data runs in `std::
 RUST-ASYNC-11	medium	1.0	beta	Library code does not spawn raw threads or assume a runtime; the caller passes the executor or the spawn function.	read	BR §7
 RUST-ASYNC-12	high	1.39	beta	A spawned task has an owner that awaits or aborts it and handles its error or panic; dropping the handle leaves the task running, and nobody sees it fail.	read	Tokio tutorial
 RUST-ASYNC-13	medium	1.39	beta	An await on something outside the process (network, child process, peer) has a timeout or a cancellation path.	read	Async Book; own
+RUST-ASYNC-14	high	1.0	beta	Code that holds two locks takes them in one fixed, documented order on every path.	read	ARS m07-concurrency, coding-guidelines; own
 RUST-ERR-01	high	1.0	stable	No `unwrap()` outside tests: use `?`, or `expect("reason")` where a failure means a broken invariant.	clippy:unwrap_used;scan:unwrap-nontest	BR §5; RSK err-expect-bugs-only; own
 RUST-ERR-02	high	1.0	stable	A panic reports a bug, never bad input or an I/O failure; a function that returns `Result` does not also panic.	clippy:panic_in_result_fn	BR §5
 RUST-ERR-03	medium	1.0	stable	Every `assert!`, `expect` and `panic!` has a message that names the values involved.	clippy:missing_assert_message	BR §5, §11
@@ -92,3 +93,16 @@ RUST-UNSAFE-11	medium	1.0	beta	Code with `unsafe` has tests with hostile inputs,
 RUST-UNSAFE-12	high	1.82	stable	In edition 2024 an `extern` block is `unsafe extern`, and `no_mangle`, `export_name` and `link_section` are written `#[unsafe(…)]`.	rustc:missing_unsafe_on_extern;rustc:unsafe_attr_outside_unsafe	RSK unsafe-extern-block, unsafe-no-mangle-unsafe
 RUST-UNSAFE-13	high	1.80	stable	No `static mut`: shared state is an atomic, a `Mutex`, a `OnceLock` or a `LazyLock`.	rustc:static_mut_refs	Edition Guide
 RUST-UNSAFE-14	high	1.0	stable	`std::env::set_var` and `remove_var` run only before a second thread exists.	rustc:deprecated_safe_2024	Edition Guide
+RUST-UNSAFE-15	critical	1.0	stable	No `&mut T` and no write comes from a `&T` by cast or `transmute`; shared mutation goes through `UnsafeCell` or a type built on it.	rustc:invalid_reference_casting;rustc:mutable_transmutes	ARS unsafe-checker safety-08, ptr-05
+RUST-UNSAFE-16	high	1.0	beta	A type that keeps a raw pointer into borrowed data has a `PhantomData<&'a T>` field, so the borrow checker ties it to the source.	read	ARS unsafe-checker ptr-03
+RUST-UNSAFE-17	high	1.32	stable	Bytes become a wider value through `from_le_bytes` and its kin or `read_unaligned`, never through a `*const u8` cast to a more aligned pointer.	clippy:cast_ptr_alignment	ARS unsafe-checker ptr-04
+RUST-UNSAFE-18	high	1.0	stable	An `extern "C"` signature and a `repr(C)` struct hold only FFI-safe types; the `improper_ctypes` lints are never silenced.	rustc:improper_ctypes;rustc:improper_ctypes_definitions	ARS unsafe-checker ffi-08, ffi-14, ffi-18
+RUST-UNSAFE-19	high	1.9	beta	A closure goes to C as an `extern "C"` trampoline and a `user_data` pointer to the boxed closure; the box is freed after the callback is unregistered.	read	ARS unsafe-checker ffi-16, ffi-04
+RUST-UNSAFE-20	high	1.0	beta	A type that owns a foreign resource frees it in `Drop` and is not `Clone`; a handle that depends on another borrows it, so the parent cannot go first.	read	ARS unsafe-checker ffi-03, ffi-07
+RUST-UNSAFE-21	high	1.0	beta	Code that breaks an invariant for a moment restores it if caller code panics in between: bookkeeping changes after the write, or a drop guard cleans up.	read	ARS unsafe-checker safety-01, safety-04
+RUST-UNSAFE-22	high	1.25	beta	A pointer field that is never null is `NonNull<T>`; one that may be absent is `Option<NonNull<T>>`, which has the size of one pointer.	read	ARS unsafe-checker ptr-02
+RUST-UNSAFE-23	medium	1.77	beta	A struct shared with C has `const` assertions on its size, alignment and field offsets (`offset_of!`), taken from the C header.	read	ARS unsafe-checker ffi-13
+RUST-UNSAFE-24	medium	1.0	beta	Each kind of foreign handle is its own opaque type, not `*mut c_void`, so one handle cannot be passed where another is expected.	read	ARS unsafe-checker ffi-17
+RUST-UNSAFE-25	medium	1.0	beta	In a safe function, a check that an `unsafe` block relies on is an `if` or `assert!`, never `debug_assert!`: a release build removes it.	read	ARS unsafe-checker safety-11; own
+RUST-UNSAFE-26	medium	1.49	beta	A `union` field is read only when the bytes are a valid value of its type; a field with a destructor sits in `ManuallyDrop`.	read	ARS unsafe-checker union-01, union-02; own
+RUST-UNSAFE-27	medium	1.0	beta	A handle that must stay on the thread that created it has a `PhantomData<*const ()>` field, which makes it `!Send` and `!Sync`.	read	ARS unsafe-checker ffi-10

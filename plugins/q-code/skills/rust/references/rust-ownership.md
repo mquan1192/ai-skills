@@ -26,11 +26,13 @@ The error code tells the first thing to try:
 | `E0382` | Used after a move | Borrow (`&x`), or return the value; clone only when two owners are needed |
 | `E0499`, `E0502` | Two borrows overlap | End the first one earlier; `split_at_mut` or `get_disjoint_mut` for two parts of a slice |
 | `E0505` | Moved while borrowed | Finish with the reference first |
+| `E0506` | Assigned while borrowed | Use the reference for the last time before the assignment |
 | `E0507` | Moved out of a reference | `mem::take`, `Option::take`, `.as_ref()` |
 | `E0515`, `E0597`, `E0716` | The value dies before the reference | Return an owned value; bind the temporary with `let` in the outer scope |
 | `E0373` | A closure outlives what it borrows | `move`, or `std::thread::scope` |
 | `E0277`, "cannot be sent between threads" | A value that is not `Send` lives across an `.await` or moves to a thread | `rust-async.md`; `Arc` for `Rc` |
 | `E0106` | A lifetime is missing | Return an owned type before you add a lifetime parameter |
+| `E0793` | A reference to a field of a `repr(packed)` struct | Copy the field out (`let v = s.f;`), or `(&raw const s.f).read_unaligned()` |
 
 Then, in this order, before a `clone()`:
 
