@@ -112,7 +112,7 @@ fn decide(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     };
     let by = a.value("by").map(text::strip).filter(|b| !b.is_empty()).unwrap_or(DEFAULT_BY);
     if !tasks::is_worker(by) {
-        return refuse(format!("--by '{by}' must be letters, digits, space, '.', '_' or '-' (at most 64)."));
+        return refuse(format!("--by '{by}' must be letters, digits, space, '.', '_', '-' or '/' (at most 64)."));
     }
     core::assert_clean_text(&[by])?;
     let mut rows = entries_of(ctx, &t)?;

@@ -162,6 +162,17 @@ fn claim_checks_state_overlap_worker_and_context() {
 }
 
 #[test]
+fn worker_label_may_hold_a_slash() {
+    let t = multi("worker-slash");
+    new(&t, "T1", &["src/a"], &[]);
+    claim(&t, "T1", "review/A", T0).ok().has("claimed by review/A");
+    assert_eq!(t.json(&file("T1", "CLAIM.json"))["worker"], "review/A");
+    new(&t, "T2", &["src/b"], &[]);
+    claim(&t, "T2", "/lead", T0).refused("must be letters");
+    claim(&t, "T2", "a\\b", T0).refused("must be letters");
+}
+
+#[test]
 fn letter_case_of_a_write_set_counts_only_where_the_disk_tells_it_apart() {
     let t = multi("case");
     held(&t, "T1", "src/a");

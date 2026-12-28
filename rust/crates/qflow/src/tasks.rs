@@ -44,7 +44,7 @@ const CHECK_LEVELS: &[&str] = &["none", "light", "full"];
 const RECEIPT_OK: &[&str] = &["PASS", "OK"];
 // T-2: `$` is the plain end; every subject is one word of the command line or one JSON value.
 re_static!(ID_RE, r"^[A-Za-z0-9][A-Za-z0-9._\-]{0,63}$");
-re_static!(WORKER_RE, r"^[A-Za-z0-9][A-Za-z0-9._ \-]{0,63}$");
+re_static!(WORKER_RE, r"^[A-Za-z0-9][A-Za-z0-9._ /\-]{0,63}$");
 re_static!(CHOICE_RE, r"^CHOICE-(\d{1,3})$", flags::I);
 re_static!(CHOICE_LINE, r"^(CHOICE-\d{1,3})\s*:\s*(.*)$", flags::I);
 re_static!(WILDCARD, r"[*?\[\]]");
@@ -222,7 +222,7 @@ fn check_worker<'a>(worker: &'a str, what: &str) -> Result<&'a str, QErr> {
         return refuse(format!("{what} is missing (a label you choose, e.g. the session name)."));
     }
     if !is_worker(worker) {
-        return refuse(format!("{what} '{worker}' must be letters, digits, space . _ - (at most 64)."));
+        return refuse(format!("{what} '{worker}' must be letters, digits, space . _ - / (at most 64)."));
     }
     core::assert_clean_text(&[worker])?;
     Ok(worker)
