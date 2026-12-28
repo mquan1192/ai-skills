@@ -26,7 +26,7 @@ line to `tasks.log` in `paths.process_log`. Exit code 0 done, 1 refused (nothing
 | `decide <ID> [CHOICE-n accept\|reject \| --all accept\|reject] [--by <label>]` | Without a choice: lists the choices with their undo (read only). With one: writes `DECISIONS.json`; `--all`: every choice without a verdict | Task not `DONE`; the `CHOICE-n` is not in `RESULT.json`; `DECISIONS.json` malformed |
 | `tier <ID>` | Prints tier, effort and reason of the tier picker | - |
 
-More commands (`token`, `close`, `edit`): `task-end.md`.
+More commands (`token`, `close`, `edit`, `submit`, `resume`): `task-end.md`.
 
 Tier flags of `new`: `--spec-complete`, `--auto-check`, `--irreversible`, `--design-open`, `--failed-rounds N`.
 Give `--tier` and `--model` at `claim` when you know them: `claim` and `done` add a line (tier wanted and used) to
@@ -40,6 +40,7 @@ Read from the files, never stored apart:
 |---|---|
 | `OPEN` | Only `TASK.json` (or the claim was released) |
 | `CLAIMED` | `CLAIM.json` (worker, token, lease, context, tier, notes) with a lease still running |
+| `SUBMITTED` | `SUBMIT.json`: handed in, waits for a check, no lease (`task-end.md` section 3) |
 | `EXPIRED` | The lease ran out; only `takeover` can take the task |
 | `DONE` | `RESULT.json` (files with SHA-256, receipt, choices, report) written |
 | `STOPPED` / `CANCELLED` | `STOP.json` (kind, reason, by, at) exists |

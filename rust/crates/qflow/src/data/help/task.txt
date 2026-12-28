@@ -11,11 +11,15 @@ task renew <ID> --token <claim_token>
 task note <ID> --token <claim_token> --text <t>
 task done <ID> --token <claim_token> --file <path> [--file ...] [--check <receipt.json>] [--verdict pass|fail]
           [--choice "<what> | <why> | <undo>" ...] --report <t>
+task submit <ID> --token <claim_token> --file <path> [--file ...] --report <t>
+          Hands the work in to wait for a check (SUBMITTED): the write set stays held, the lease stops, and the
+          task no longer counts against tasks.max_active_per_worker. Then: done --check <receipt>, close, or resume.
+task resume <ID> --token <claim_token>              goes on with a SUBMITTED task; the lease starts again
 task release <ID> --token <claim_token>
 task edit <ID> --write-set <path> [--write-set ...] --reason <t> [--by <label>] [--token <claim_token>]
           Replaces the write set of a task that is not finished; a held task needs the holder's token.
 task close <ID> --reason <t> [--by <label>] [--worker <label>] [--file <path> ...] [--check <receipt.json>]
-          The coordinating session ends an OPEN task as DONE: the work was handed in and the holder released it.
+          The coordinating session ends an OPEN or SUBMITTED task as DONE: the work was handed in.
 task token <ID> --worker <label>                    prints the TOKEN again for the worker that holds the task
 task stop <ID> --reason <t> [--by <label>]          task cancel <ID> --reason <t> [--by <label>]
 task takeover <ID> --worker <label> --context <tokens|unknown> --checked "<what was looked at>" [--reason <t>]

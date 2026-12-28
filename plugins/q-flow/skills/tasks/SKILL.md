@@ -48,7 +48,7 @@ One folder per task, `.workflow/tasks/<ID>/` (config `tasks.dir`), one writer pe
 6. Check by `check_level`: `none` self-check; `light` one small sub-agent runs the existing check on the final version;
    `full` an independent review in a fresh context at tier `opus`.
 7. `task done <ID> --token <T> --file <path> ... [--check <receipt>] [--choice ...] --report "<at most 2 lines>"`.
-   `--report` starts with `done n of m`.
+   `--report` starts with `done n of m`. Receipt still to come: `task submit` first (`references/task-end.md`).
 8. Send `[DONE <ID>]` (at most 2 lines) with the message tool, addressed `-> LEAD` (the name the
    `flow-donewatch` hook knows). A report left only in your reply reaches nobody.
 

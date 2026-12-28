@@ -40,12 +40,12 @@
       "bytes": 3305
     },
     "docs/details.en.md": {
-      "sha256": "29751f0d5f7182ec662d142fad18a91c255a1dcd03e5803ca48e7cb8c4fe44fd",
-      "bytes": 26000
+      "sha256": "19bd7bf06884a419f298aa73c841407c46e79d73caf2bf5f3c496e223bf3dfec",
+      "bytes": 26015
     },
     "docs/details.md": {
-      "sha256": "71db956bb2397494f43828555787ee0124d3ef52f78b632ed256cf92bce13fe6",
-      "bytes": 28428
+      "sha256": "5381be97f6b7bef24a0f0d4bb595f8e20c82ef223280cdcdf33704d2654eda18",
+      "bytes": 28443
     },
     "docs/img/f1-card.en.json": {
       "sha256": "67304d794aa5cbf74310d5993bac2951c4272275877c7bd426eabf8c17b76a76",
@@ -80,8 +80,8 @@
       "bytes": 6975
     },
     "docs/process.vi.md": {
-      "sha256": "514590528b5c51bd0d3e6c699692a5f62cdc8516e654b7ed9052d3e5e6270bd8",
-      "bytes": 7645
+      "sha256": "e6d0afde1eee8f119ea11e0f0ec65b1461bb2a172e0ad1ea6b285518592157e3",
+      "bytes": 8107
     },
     "evals/card.triggers.json": {
       "sha256": "84f0ff88f40ddb7355fd32eba4ad0953e45b0e812df934b1dbe2b8e65de24b08",
@@ -164,16 +164,16 @@
       "bytes": 6491
     },
     "skills/tasks/README.en.md": {
-      "sha256": "f674f9d069bd1c1db6afcfed55376a40b5033a874e3a483bcb472a1b4dbdae0f",
-      "bytes": 9189
+      "sha256": "2203b8e07e43728a04e127c3c090353ddb9a6b4405cd1e75d8d1252c5117e22d",
+      "bytes": 9718
     },
     "skills/tasks/README.md": {
-      "sha256": "178e1e4fc0f17c8d0b3a6ea6005df16c92782a357ee333510f773311c5566a4f",
-      "bytes": 10225
+      "sha256": "c1f82eb42d369e8eb50374be5c3e3aa3d65eed8604d9a30fb4342f2fc567e99d",
+      "bytes": 10809
     },
     "skills/tasks/SKILL.md": {
-      "sha256": "675a08ad085cfec4e75cfde4a6c9ed008241a7b90692b04af32488b2a50ff149",
-      "bytes": 6484
+      "sha256": "c9c37aa05efd4306c44efc20763b8151b326a0a8965307ecce6dbf310725da62",
+      "bytes": 6555
     },
     "skills/tasks/references/api-managed-agents.md": {
       "sha256": "6f66c1d8a6daab2547d9e6e8d3ce75ce7273cabf2385c62484d201320f6e8c08",
@@ -184,12 +184,12 @@
       "bytes": 8191
     },
     "skills/tasks/references/protocol.md": {
-      "sha256": "92c87f64846369a083e55ed355a3260c5af3198b51c441991554a8d65f5a6ea7",
-      "bytes": 7996
+      "sha256": "d24a7c3cf799f211216dee0f188f4a897af30a32e2da921c96b9e851f6248497",
+      "bytes": 8114
     },
     "skills/tasks/references/task-end.md": {
-      "sha256": "6a9830883869f0aac88d5497398a292ff9d053e3d47ec76a4416e087231a31c9",
-      "bytes": 1938
+      "sha256": "2a0db33eae59aeab26e1360e10e19c23cf6f539306883734025124bf5fb689f7",
+      "bytes": 3423
     },
     "templates/AGENTS.md": {
       "sha256": "c2ed89283c78e84f5e9f315cfa04ebd3f3b82cca08f5c4dee54b81e74ed96d8d",

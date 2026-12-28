@@ -8,8 +8,10 @@ Commands that `protocol.md` has no room for. Flags of the other commands, states
 | Command | Does | Refused when |
 |---|---|---|
 | `token <ID> --worker <label>` | Prints the `TOKEN` again (read only) | Nobody holds the task; it is `DONE`; the label is not the holder's |
-| `close <ID> --reason <t> [--by <label>] [--worker <label>] [--file <path> ...] [--check <receipt.json>]` | The coordinating session ends an `OPEN` task as `DONE` (work handed in, then released) | The task is held, `DONE` or `CANCELLED`; `--reason` missing |
+| `close <ID> --reason <t> [--by <label>] [--worker <label>] [--file <path> ...] [--check <receipt.json>]` | The coordinating session ends an `OPEN` or `SUBMITTED` task as `DONE` (work handed in) | The task is held, `DONE` or `CANCELLED`; `--reason` missing |
 | `edit <ID> --write-set <path> [...] --reason <t> [--by <label>] [--token <T>]` | Replaces the write set of a task that is not finished; the old `TASK.json` goes to `history/TASK-<time>.json` | `DONE` or `CANCELLED`; `--write-set` or `--reason` missing; a held task without its holder's token; the new write set overlaps a held task |
+| `submit <ID> --token <T> --file <path> [...] --report <t>` | Writes `SUBMIT.json`: the task is `SUBMITTED` and waits for a check | Wrong token; a file outside the write set or not on disk; not `CLAIMED` or `EXPIRED`; a stop order is pending (exit 4) |
+| `resume <ID> --token <T>` | Goes on with a `SUBMITTED` task: `SUBMIT.json` moves to `history/`, the lease starts again | Wrong token; not `SUBMITTED`; the worker holds another task (limits of `claim`) |
 
 ## 2. Notes
 
@@ -23,3 +25,17 @@ Commands that `protocol.md` has no room for. Flags of the other commands, states
   closed without a receipt says so in `check`.
 - `edit` replaces the whole write set, it does not add to it. `TASK.json` then has `edits[]` (`at`, `by`, `reason`,
   `write_set_before`), and its SHA-256 in `STATUS.md` changes: a reader sees that the task changed.
+
+## 3. Handed in, waiting for a check
+
+`SUBMITTED` stands between `CLAIMED` and `DONE`: `CLAIM.json` and `SUBMIT.json` (worker, submitted_at, files with
+SHA-256, report) exist, `RESULT.json` does not.
+
+- The write set stays held; the lease does not run, so the task never becomes `EXPIRED` and is not taken over.
+- The task does not count against `tasks.max_active_per_worker` and `tasks.max_active_total`: the worker may claim
+  the next task. `resume` counts the limits again.
+- It ends with `done --check <receipt>` of the holder (the old token), with `close` of the coordinating session
+  (the files of `SUBMIT.json` unless `--file` names others), or goes back with `resume` or `release`.
+- `renew` is refused; `note` writes the line and leaves the lease. `stop` and `cancel` work as on a held task.
+- The coordinating session sees it in `STATUS.md` under "For the project owner" and, after 7 days, under
+  "Waiting over 7 days" (counted from `submitted_at`): have it checked, then the holder runs `done`, or run `close`.

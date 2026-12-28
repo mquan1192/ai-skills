@@ -737,7 +737,7 @@ fn close_ends_a_released_task_as_done() {
     let t = multi("close");
     let tok = held(&t, "T1", "src/a");
     t.write("src/a/out.txt", "x\n");
-    at(&t, T1, "close T1 --reason", &["handed in"]).refused("close ends an OPEN task only");
+    at(&t, T1, "close T1 --reason", &["handed in"]).refused("close ends an OPEN or SUBMITTED task");
     at(&t, T1, "release T1 --token", &[&tok]).ok();
     at(&t, T1, "close T1", &[]).refused("--reason is missing");
     at(&t, T1, "close T1 --reason ok --file", &["other/out.txt"]).refused("outside the write set");
@@ -1045,4 +1045,176 @@ fn help_and_wrong_words() {
     t.cmd("task --open", &[]).refused("give a task command");
     t.cmd("task list extra", &[]).refused("unrecognized arguments: extra");
     t.cmd("task claim", &["--worker", "w", "--context", "1"]).refused("the task ID is missing");
+}
+
+// ---------------------------------------------------------------- submit / resume
+
+/// T1 with the write set src/a, claimed at T0 by w-T1 and handed in at T1 with one file; the token.
+#[track_caller]
+fn handed_in(t: &Tree, more: &[&str]) -> String {
+    new(t, "T1", &["src/a"], more);
+    let tok = token(claim(t, "T1", "w-T1", T0).ok());
+    t.write("src/a/out.txt", "x\n");
+    at(t, T1, "submit T1 --file src/a/out.txt --report r --token", &[&tok]).ok();
+    tok
+}
+
+#[test]
+fn submit_writes_the_files_or_nothing() {
+    let t = multi("submit");
+    let tok = held(&t, "T1", "src/a");
+    t.write("src/a/out.txt", "x\n");
+    let submit = |more: &[&str]| at(&t, T1, "submit T1 --token", &[&[tok.as_str()][..], more].concat());
+    submit(&["--file", "src/a/out.txt"]).refused("--report is missing");
+    submit(&["--report", "r"]).refused("--file is missing");
+    submit(&["--report", "r", "--file", "src/a/none.txt"]).refused("not found");
+    submit(&["--report", "r", "--file", "other/x"]).refused("outside the write set"); // [10]
+    let zeros = "0".repeat(32);
+    at(&t, T1, "submit T1 --file src/a/out.txt --report r --token", &[&zeros]).refused("wrong token"); // [10]
+    assert!(!t.exists(&file("T1", "SUBMIT.json")));
+    at(&t, T1, "resume T1 --token", &[&tok]).refused("is CLAIMED; only a SUBMITTED task is resumed");
+    submit(&["--report", "r", "--file", "src/a/out.txt"]).ok().has("OK: task T1 SUBMITTED (1 file(s))"); // [1]
+    let data = t.json(&file("T1", "SUBMIT.json"));
+    let row = obj! {"path" => "src/a/out.txt", "sha256" => core::sha256_text("x\n")};
+    assert_eq!(data["files"], Value::from(vec![row]));
+    assert_eq!([&data["worker"], &data["submitted_at"], &data["report"]], ["w-T1", T1, "r"]);
+    at(&t, T1, "list", &[]).ok().has("SUBMITTED 1").lacks("lease"); // [1]
+    submit(&["--report", "r", "--file", "src/a/out.txt"]).refused("is SUBMITTED; only a held task is handed in");
+}
+
+#[test]
+fn a_submitted_task_keeps_the_write_set_and_frees_the_worker() {
+    let t = multi("submit-place");
+    t.set_cfg(|c| c["tasks"]["max_active_total"] = 1.into());
+    let tok = handed_in(&t, &[]);
+    new(&t, "T2", &["src/b"], &[]);
+    new(&t, "T3", &["src/a/deep"], &[]);
+    claim(&t, "T3", "w3", T1).refused(r"overlaps 'src/a' of task T1 \(SUBMITTED by w-T1\)"); // [3]
+    let other = token(claim(&t, "T2", "w-T1", T1).ok()); // [2] neither the worker's place nor the total is used
+    // resume counts the limits again: the worker holds T2 now
+    at(&t, T1, "resume T1 --token", &[&tok]).refused("already holds T2"); // [6]
+    assert!(t.exists(&file("T1", "SUBMIT.json")));
+    t.write("src/b/x", "x");
+    at(&t, T1, "done T2 --file src/b/x --report ok --token", &[&other]).ok();
+    at(&t, T1, "resume T1 --token", &[&"0".repeat(32)]).refused("wrong token");
+    at(&t, T1, "resume T1 --token", &[&tok]).ok().has("resumed, lease until 2026-12-18T06:00:00Z"); // [6]
+    assert_eq!(t.json(&file("T1", "CLAIM.json"))["lease_until"], "2026-12-18T06:00:00Z");
+    assert_eq!(history(&t, "T1"), ["SUBMIT-20261218T040000Z.json"]);
+    at(&t, T1, "list", &[]).ok().has("(OPEN 1, CLAIMED 1, DONE 1)");
+    // handed in once more after the fix
+    at(&t, T1, "submit T1 --file src/a/out.txt --report again --token", &[&tok]).ok();
+}
+
+#[test]
+fn a_submitted_task_has_no_lease() {
+    let t = multi("submit-lease");
+    let tok = handed_in(&t, &[]);
+    at(&t, T1, "renew T1 --token", &[&tok]).refused("is SUBMITTED; nothing to renew");
+    at(&t, T1, "note T1 --text waiting --token", &[&tok]).ok().has("note written");
+    let c = t.json(&file("T1", "CLAIM.json"));
+    assert_eq!([&c["notes"][0]["text"], &c["lease_until"]], ["waiting", "2026-12-18T05:00:00Z"]);
+    at(&t, T3, "list", &[]).ok().has("SUBMITTED 1").lacks("EXPIRED"); // [4]
+    let take = "takeover T1 --worker w9 --context 5 --checked files";
+    at(&t, T3, take, &[]).refused("was handed in by w-T1 and waits for a check"); // [4]
+    at(&t, T3, "edit T1 --write-set src --reason r", &[]).refused("--token is missing");
+    // a stop order of the coordinating session, after the old lease: still not taken over
+    at(&t, T3, "stop T1 --by coord --reason", &["check failed"]).ok(); // [7]
+    at(&t, T3, take, &[]).refused("waits for a check");
+    let r = at(&t, T3, "done T1 --file src/a/out.txt --report x --token", &[&tok]);
+    assert_eq!(r.has("STOP T1: check failed").exit, 4);
+    let r = at(&t, T3, "note T1 --text seen --token", &[&tok]);
+    assert_eq!(r.has("STOP T1: check failed (stop by coord at 2026-12-18T06:00:01Z)").exit, 4); // [7]
+}
+
+#[test]
+fn a_submitted_task_ends_with_done_and_its_receipt() {
+    let t = multi("submit-done");
+    let tok = handed_in(&t, &["--check-level", "light"]);
+    t.write("r.json", &core::to_json(&light(&t, &["src/a/out.txt"])));
+    let line = "done T1 --file src/a/out.txt --report ok --token";
+    at(&t, T3, line, &[&tok]).refused("check_level light: give --check");
+    at(&t, T3, line, &[&tok, "--check", "r.json"]).ok().has("DONE (1 file(s), check r.json"); // [5] after the old lease
+    assert!(t.exists(&file("T1", "SUBMIT.json")), "it stays as a record");
+    at(&t, T3, "list", &[]).ok().has("(DONE 1)");
+    at(&t, T3, "resume T1 --token", &[&tok]).refused("is DONE; only a SUBMITTED task is resumed");
+    at(&t, T3, "takeover T1 --worker w9 --context 5 --checked x", &[]).refused("is DONE; only an EXPIRED task");
+}
+
+#[test]
+fn a_submitted_task_ends_with_close_or_goes_back_with_release() {
+    let t = multi("submit-close");
+    handed_in(&t, &[]);
+    let r = at(&t, T1, "close T1 --by lead --reason", &["checked by hand"]); // [9]
+    r.ok().has("DONE (closed by lead, 1 file(s), check none)");
+    let res = t.json(&file("T1", "RESULT.json"));
+    assert_eq!(res["files"], t.json(&file("T1", "SUBMIT.json"))["files"]);
+    assert_eq!([&res["worker"], &res["closed_by"]], ["w-T1", "lead"]);
+
+    let t = multi("submit-release");
+    let tok = handed_in(&t, &[]);
+    at(&t, T1, "release T1 --token", &[&tok]).ok().has("OPEN again"); // [8]
+    assert_eq!(history(&t, "T1"), ["CLAIM-20261218T040000Z.json", "SUBMIT-20261218T040000Z.json"]);
+    assert!(!t.exists(&file("T1", "SUBMIT.json")));
+    claim(&t, "T1", "w2", T1).ok();
+    at(&t, T1, "list", &[]).ok().has("(CLAIMED 1)");
+}
+
+#[test]
+fn status_names_a_submitted_task_for_the_owner() {
+    let t = multi("submit-status");
+    handed_in(&t, &[]);
+    let r = at(&t, T1, "status --write", &[]); // [11]
+    r.ok().has("#1 T1: handed in by w-T1 at 2026-12-18T04:00:00Z - check it, then done (holder) or close");
+    r.has("status: 1 task(s) (SUBMITTED 1), 0 stop order(s), 1 item(s) for the owner");
+    let data = t.json(".workflow/status.json");
+    assert_eq!(data["tasks"][0]["state"], "SUBMITTED");
+    assert!(data["tasks"][0]["lease_left_min"].is_null() && items(&data, "old").is_empty());
+    let md = t.read(".workflow/STATUS.md");
+    assert!(md.contains("| T1 | SUBMITTED | w-T1 | - |") && md.contains("- #1 T1: handed in by w-T1"), "{md}");
+    at(&t, T9, "status --write", &[]).ok(); // [12] counted from the hand-in, not from the claim
+    let md = t.read(".workflow/STATUS.md");
+    assert!(md.contains("- T1 (SUBMITTED, 9 days)"), "{md}");
+    at(&t, T9, "archive --days 0", &[]).ok().lacks("T1");
+}
+
+/// Orders on a submitted task: the holder sees them at resume, note, done; release takes both files to history/.
+#[test]
+fn stop_and_cancel_reach_the_holder_of_a_submitted_task() {
+    let t = multi("submit-stop");
+    let tok = handed_in(&t, &[]);
+    at(&t, T1, "stop T1 --reason later", &[]).ok();
+    let r = at(&t, T1, "resume T1 --token", &[&tok]);
+    assert_eq!(r.has("resumed, lease until").has("STOP T1: later").exit, 4);
+    let r = at(&t, T1, "submit T1 --file src/a/out.txt --report r --token", &[&tok]);
+    assert_eq!(r.has("REFUSED: task T1 has a stop order").exit, 4);
+    assert!(!t.exists(&file("T1", "SUBMIT.json")));
+
+    let t = multi("submit-cancel");
+    let tok = handed_in(&t, &[]);
+    new(&t, "T2", &["src"], &[]);
+    at(&t, T1, "cancel T1 --reason dropped", &[]).ok();
+    at(&t, T1, "resume T1 --token", &[&tok]).refused("is CANCELLED; write a note, then release it");
+    claim(&t, "T2", "w2", T1).refused(r"overlaps 'src/a' of task T1 \(CANCELLED by w-T1\)");
+    at(&t, T1, "release T1 --token", &[&tok]).ok().has("stays CANCELLED");
+    assert_eq!(history(&t, "T1"), ["CLAIM-20261218T040000Z.json", "SUBMIT-20261218T040000Z.json"]);
+    claim(&t, "T2", "w2", T1).ok();
+}
+
+/// The old token is what done and resume need, so `token` prints it here too; close takes other files and a worker.
+#[test]
+fn token_edit_and_close_of_a_submitted_task() {
+    let t = multi("submit-more");
+    let tok = handed_in(&t, &["--check-level", "light"]);
+    assert_eq!(token(at(&t, T3, "token T1 --worker w-T1", &[]).ok().has("(SUBMITTED)")), tok);
+    at(&t, T1, "edit T1 --write-set src/a --write-set docs --reason r --token", &[&tok]).ok();
+    t.write("docs/x", "x");
+    at(&t, T1, "close T1 --reason ok --file docs/none", &[]).refused("not found");
+    let r = at(&t, T1, "close T1 --reason ok --worker other --file docs/x", &[]);
+    r.ok().has("NOTE: task T1 has check_level light; no receipt was given");
+    let res = t.json(&file("T1", "RESULT.json"));
+    assert_eq!([&res["worker"], &res["files"][0]["path"]], ["other", "docs/x"]);
+    // the holder can hand in after the end of the lease as long as nobody took the task over
+    let tok = held(&t, "T2", "src/b");
+    t.write("src/b/x", "x");
+    at(&t, T3, "submit T2 --file src/b/x --report r --token", &[&tok]).ok().has("SUBMITTED");
 }

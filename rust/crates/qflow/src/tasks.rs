@@ -5,6 +5,7 @@
 //! One folder per task: <tasks.dir>/<ID>/ (default .workflow/tasks/<ID>/). Each file has ONE writer:
 //!   TASK.json       the session that runs "task new" (once; "task edit" replaces it and keeps the old one in history/)
 //!   CLAIM.json      the session holding the task: worker, claim_token, lease_until, notes[] …
+//!   SUBMIT.json     the holder, at "submit": files[] (path + sha256), report; history/ after "resume" or "release"
 //!   RESULT.json     the holder, at "done", or the coordinating session, at "close" (closed_by): files[] (path +
 //!                   sha256), check, choices[] (CHOICE-n), report
 //!   STOP.json       any session (usually the coordinating one): kind stop | cancel, reason, by, at
@@ -15,8 +16,9 @@
 //! Generated (never edited by hand): STATUS.md and status.json next to the tasks folder. Every command writes one line
 //! to <paths.process_log>/tasks.log; claim and done add one line to models.jsonl there.
 //!
-//! State, read from the files only: OPEN (TASK only) -> CLAIMED (CLAIM, lease not over) -> EXPIRED (lease over) ->
-//! DONE (RESULT); STOPPED (STOP kind stop, until the holder releases the task) and CANCELLED (STOP kind cancel, final).
+//! State, read from the files only: OPEN (TASK only) -> CLAIMED (CLAIM, lease not over) -> SUBMITTED (SUBMIT: handed in,
+//! waits for a check; no lease) -> EXPIRED (lease over) -> DONE (RESULT); STOPPED (STOP kind stop, until the holder
+//! releases the task) and CANCELLED (STOP kind cancel, final).
 //! The holder of a cancelled task can still write a note and release it; until then, or until the lease is over, its
 //! write set counts as held.
 //!
@@ -24,7 +26,8 @@
 //! it reads the state, checks the write-set overlap with every held task and the limits, then writes through a
 //! temporary file. A lock older than 60 seconds is an abandoned one: it is removed and logged. On different branches
 //! (cloud), commit CLAIM.json at once; when the push is refused, pull and claim again: the task then shows as held.
-//! Fencing: renew, note, done and release need the claim_token printed by claim / takeover. Times are UTC.
+//! Fencing: renew, note, submit, resume, done and release need the claim_token printed by claim / takeover. Times are
+//! UTC.
 //!
 //! Exit codes: 0 done, 1 refused (one line "REFUSED: ..."), 4 a STOP is pending for the task.
 
@@ -357,6 +360,8 @@ pub fn write_obj(path: &Path, data: &Value, new: bool) -> Result<(), QErr> {
 pub enum State {
     Open,
     Claimed,
+    /// Handed in with `submit`: the write set is held, the lease does not run, the worker's place is free.
+    Submitted,
     Expired,
     Done,
     Stopped,
@@ -364,13 +369,22 @@ pub enum State {
 }
 
 /// Every state in the order of the summary lines.
-const STATES: &[State] = &[State::Open, State::Claimed, State::Expired, State::Done, State::Stopped, State::Cancelled];
+const STATES: &[State] = &[
+    State::Open,
+    State::Claimed,
+    State::Submitted,
+    State::Expired,
+    State::Done,
+    State::Stopped,
+    State::Cancelled,
+];
 
 impl State {
     pub fn name(self) -> &'static str {
         match self {
             State::Open => "OPEN",
             State::Claimed => "CLAIMED",
+            State::Submitted => "SUBMITTED",
             State::Expired => "EXPIRED",
             State::Done => "DONE",
             State::Stopped => "STOPPED",
@@ -386,6 +400,8 @@ pub struct Task {
     pub meta: Object,
     pub claim: Option<Object>,
     pub result: Option<Object>,
+    /// SUBMIT.json: the holder handed the work in and waits for a check.
+    pub submit: Option<Object>,
     pub stop: Option<Object>,
     pub decisions: Option<Object>,
     now: i64,
@@ -408,6 +424,7 @@ impl Task {
             meta,
             claim: file("CLAIM.json")?,
             result: file("RESULT.json")?,
+            submit: file("SUBMIT.json")?,
             stop: file("STOP.json")?,
             decisions: file("DECISIONS.json")?,
             now: ctx.now,
@@ -446,6 +463,8 @@ impl Task {
             State::Stopped
         } else if self.claim.is_none() {
             State::Open
+        } else if self.submit.is_some() {
+            State::Submitted
         } else if self.lease_over() {
             State::Expired
         } else {
@@ -455,7 +474,7 @@ impl Task {
 
     /// The write set counts against other claims: held (not released, not done).
     fn holds(&self) -> bool {
-        matches!(self.state(), State::Claimed | State::Expired | State::Stopped) || self.winds_down()
+        matches!(self.state(), State::Claimed | State::Submitted | State::Expired | State::Stopped) || self.winds_down()
     }
 
     /// Cancelled, but the holder has not released it yet and may still be writing.
@@ -987,8 +1006,15 @@ fn renew_with(ctx: &Ctx, a: &Args, note: Option<&str>) -> Result<i32, QErr> {
                 t.id
             ));
         }
+        let submitted = state == State::Submitted;
+        if submitted && note.is_none() {
+            return refuse(format!(
+                "task {} is SUBMITTED; nothing to renew: run resume to go on, or done with the receipt.",
+                t.id
+            ));
+        }
         let mut claim = t.claim.clone().unwrap_or_default();
-        if !cancelled {
+        if !cancelled && !submitted {
             claim.insert("lease_until".into(), ctx.lease_until().into());
         }
         if let Some(note) = note {
@@ -1239,6 +1265,85 @@ fn done(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     Ok(0)
 }
 
+/// `submit`: the holder hands the work in and waits for a check. The write set stays held, the lease stops running
+/// and the task no longer counts against tasks.max_active_per_worker. Ends with done (receipt), close, or resume.
+fn submit(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
+    let report = text::strip(val(a, "report"));
+    if report.is_empty() {
+        return refuse("--report is missing (at most 2 lines).");
+    }
+    if report.replace("\r\n", "\n").split('\n').count() > 2 {
+        return refuse("--report has more than 2 lines; put detail in a result file.");
+    }
+    if a.values("file").is_empty() {
+        return refuse("--file is missing (each result file, inside the write set).");
+    }
+    core::assert_clean_text(&[report])?;
+    let (t, n_files) = {
+        let lock = Lock::take(ctx, a)?;
+        let t = Task::load(ctx, id(a))?;
+        t.check_token(val(a, "token"))?;
+        if t.stop.is_some() {
+            out(t.stop_line());
+            out(format!(
+                "REFUSED: task {} has a {} order; release it (or write the partial result with note).",
+                t.id,
+                t.stopped("kind")
+            ));
+            return Ok(FLOW_STOP_PENDING);
+        }
+        match t.state() {
+            State::Claimed | State::Expired => {}
+            state => {
+                return refuse(format!("task {} is {}; only a held task is handed in.", t.id, state.name()));
+            }
+        }
+        let files = result_files(ctx, &t, a.values("file"))?;
+        let n_files = files.len();
+        let files: Vec<Value> =
+            files.into_iter().map(|(path, sha256)| obj! {"path" => path, "sha256" => sha256}).collect();
+        let data = obj! {
+            "worker" => t.worker(), "submitted_at" => fmt(ctx.now), "files" => files, "report" => report,
+        };
+        lock.confirm()?;
+        write_obj(&t.f("SUBMIT.json"), &data, true)?;
+        (t, n_files)
+    };
+    log(ctx, "submit", &t.id, &t.worker(), &format!("SUBMITTED {n_files} file(s)"));
+    out(format!(
+        "OK: task {} SUBMITTED ({n_files} file(s)); the write set stays held. Next: done --check <receipt>, or resume.",
+        t.id
+    ));
+    Ok(0)
+}
+
+/// `resume`: the holder goes on with a task it handed in (the check found something). SUBMIT.json moves to history/,
+/// the lease starts again, and the limits of claim count the task again.
+fn resume(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
+    let (t, until) = {
+        let lock = Lock::take(ctx, a)?;
+        let t = Task::load(ctx, id(a))?;
+        t.check_token(val(a, "token"))?;
+        if t.submit.is_none() || t.state() == State::Done {
+            return refuse(format!("task {} is {}; only a SUBMITTED task is resumed.", t.id, t.state().name()));
+        }
+        if t.state() == State::Cancelled {
+            return refuse(format!("task {} is CANCELLED; write a note, then release it.", t.id));
+        }
+        guard_claim(ctx, &t, &t.worker())?;
+        let mut claim = t.claim.clone().unwrap_or_default();
+        claim.insert("lease_until".into(), ctx.lease_until().into());
+        let until = get(Some(&claim), "lease_until");
+        lock.confirm()?;
+        t.history("SUBMIT.json")?;
+        write_obj(&t.f("CLAIM.json"), &Value::Object(claim), false)?;
+        (t, until)
+    };
+    log(ctx, "resume", &t.id, &t.worker(), &format!("CLAIMED until {until}"));
+    out(format!("OK: task {} resumed, lease until {until}.", t.id));
+    Ok(pending(&t))
+}
+
 fn release(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     let (t, old_claim, old_stop) = {
         let lock = Lock::take(ctx, a)?;
@@ -1251,6 +1356,9 @@ fn release(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
         // a cancel order stays: the task must not become OPEN again
         let handled = t.stop.as_ref().filter(|_| t.state() != State::Cancelled);
         let old_stop = handled.map(|_| t.history("STOP.json")).transpose()?;
+        if t.submit.is_some() {
+            t.history("SUBMIT.json")?;
+        }
         // the claim last: when this move fails, the holder can release again
         let old_claim = t.history("CLAIM.json")?;
         (t, old_claim, old_stop)
@@ -1336,14 +1444,20 @@ fn close(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
         let lock = Lock::take(ctx, a)?;
         let t = Task::load(ctx, id(a))?;
         let state = t.state();
-        if state != State::Open {
+        if !matches!(state, State::Open | State::Submitted) {
             return refuse(format!(
-                "task {} is {}; close ends an OPEN task only (a holder runs done; cancel withdraws a task).",
+                "task {} is {}; close ends an OPEN or SUBMITTED task (a holder runs done; cancel withdraws a task).",
                 t.id,
                 state.name()
             ));
         }
-        let files = result_files(ctx, &t, a.values("file"))?;
+        // a task that was handed in: its files as they are now, unless --file names others
+        let handed: Vec<String> = core::as_values(t.submit.as_ref().and_then(|sub| sub.get("files")))
+            .into_iter()
+            .map(|f| s(f.get("path")))
+            .collect();
+        let given = if a.values("file").is_empty() { handed.as_slice() } else { a.values("file") };
+        let files = result_files(ctx, &t, given)?;
         let level = t.field("check_level");
         let check = if !receipt.is_empty() {
             if files.is_empty() {
@@ -1361,7 +1475,8 @@ fn close(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
         let files: Vec<Value> =
             files.into_iter().map(|(path, sha256)| obj! {"path" => path, "sha256" => sha256}).collect();
         let result = obj! {
-            "worker" => worker, "done_at" => fmt(ctx.now), "files" => files, "check" => check.as_str(),
+            "worker" => if worker.is_empty() { t.worker() } else { worker.to_owned() },
+            "done_at" => fmt(ctx.now), "files" => files, "check" => check.as_str(),
             "choices" => Vec::<Value>::new(), "report" => core::one_line(reason), "closed_by" => by,
         };
         lock.confirm()?;
@@ -1447,6 +1562,13 @@ fn takeover(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
         if state == State::Cancelled {
             return refuse(format!("task {} is CANCELLED.", t.id));
         }
+        if t.submit.is_some() && state != State::Done {
+            return refuse(format!(
+                "task {} was handed in by {} and waits for a check: close it, or stop it; it is not taken over.",
+                t.id,
+                t.worker()
+            ));
+        }
         let stopped_long_ago = state == State::Stopped && t.lease_end().is_some() && t.lease_over();
         if state != State::Expired && !stopped_long_ago {
             return refuse(format!("task {} is {}; only an EXPIRED task can be taken over.", t.id, state.name()));
@@ -1512,6 +1634,14 @@ fn build_status(ctx: &Ctx, tasks: &[Task]) -> Result<Value, QErr> {
                 "undo" => field("undo"), "verdict" => verdicts.get(&cid).cloned().unwrap_or_default(),
             });
         }
+        if state == State::Submitted {
+            waiting.push(format!(
+                "{}: handed in by {} at {} - check it, then done (holder) or close",
+                t.id,
+                t.worker(),
+                get(t.submit.as_ref(), "submitted_at")
+            ));
+        }
         if state == State::Expired {
             waiting.push(format!(
                 "{}: lease over since {} (worker {}) - take over, or cancel",
@@ -1522,6 +1652,7 @@ fn build_status(ctx: &Ctx, tasks: &[Task]) -> Result<Value, QErr> {
         }
         let since = match state {
             State::Expired => end,
+            State::Submitted => parse(&get(t.submit.as_ref(), "submitted_at")),
             State::Open => parse(&t.field("created_at")),
             _ => None,
         };
@@ -1862,6 +1993,8 @@ const COMMANDS: &[Command] = &[
         ID,
         done,
     ),
+    command("submit", &[NOW, HOLD, TOKEN, Opt::append("file"), Opt::value("report")], ID, submit),
+    command("resume", &[NOW, HOLD, TOKEN], ID, resume),
     command("release", &[NOW, HOLD, TOKEN], ID, release),
     command("edit", &[NOW, HOLD, TOKEN, REASON, BY, Opt::append("write-set")], ID, edit),
     command(
