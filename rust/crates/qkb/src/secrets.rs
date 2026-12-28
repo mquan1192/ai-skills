@@ -40,20 +40,31 @@ re_static!(
     I
 );
 
+// Not a value either: a column type with its length, digests and encodings alone or around a name, a function or field named
+// after a secret with at most one number at its end, a reference inside a document. Closed lists of words, so that a
+// password that only begins like one of them is still found.
+re_static!(
+    NAME_ONLY,
+    r"^(?:n?(?:var)?char2?|(?:var)?binary|string|text|numeric|decimal|number)\(\d{1,5}\)?$|^(?:(?:hmac|pbkdf2|argon2(?:id|i|d)?|sha-?\d{1,3}|md5|bcrypt|scrypt|base64(?:url)?|hash(?:ed)?|encoded)(?:[-_]|$))+$|^(?:md5|sha\d{1,3}|(?:en|de)code_?base64)\([a-z_.]*\)?$|^(?:get|set|check|validate|verify|hash|encrypt|decrypt|encode|decode|generate|create|refresh|access|auth|session|client|x)[a-z_-]{0,12}(?:password|token|secret|key)[a-z_-]*?(?:[_-]?v?\d)?\(?$|^oauth2[a-z]*$|^#/[a-z/]+$",
+    I
+);
+
 /// The static patterns of this module (R-3).
-pub fn statics() -> [&'static StaticRe; 7] {
-    [&KEY_BEGIN, &KEY_END, &KEY_LINE, &TOKEN, &PLACED, &NAMED, &PLACEHOLDER]
+pub fn statics() -> [&'static StaticRe; 8] {
+    [&KEY_BEGIN, &KEY_END, &KEY_LINE, &TOKEN, &PLACED, &NAMED, &PLACEHOLDER, &NAME_ONLY]
 }
 
-/// Raised when the rules find more: an index with masked values is then read again.
-pub const RULES: &str = "2";
+/// Raised when the rules change what they find: an index with masked values is then read again.
+pub const RULES: &str = "3";
 /// Shortest value after a name.
 const SHORTEST: usize = 8;
 
 /// The shape of a value and not of a word: ASCII, with a digit or a mark that prose does not put inside a word.
 fn shaped(value: &str) -> bool {
     let odd = |c: char| c.is_ascii_digit() || "!@#$%^&*+=?~".contains(c);
-    !value.chars().any(|c| !c.is_ascii() && c.is_alphabetic()) && value.trim_end_matches(['!', '?', '*']).contains(odd) && !rx::hit(&PLACEHOLDER, value)
+    !value.chars().any(|c| !c.is_ascii() && c.is_alphabetic()) && value.trim_end_matches(['!', '?', '*']).contains(odd)
+        && !rx::hit(&PLACEHOLDER, value)
+        && !rx::hit(&NAME_ONLY, value)
 }
 
 /// Japanese letters, marks and full-width forms, which end a value written without a space: `Kho2024abcです`.
@@ -264,6 +275,18 @@ mod tests {
     }
 
     #[test]
+    fn a_value_that_only_begins_like_a_name_is_still_found() {
+        // Put together at run time, like the values above.
+        let tail = "Kho2024abc";
+        for value in ["password2024", "Password123", "newPassword1", "varchar2024abc", "checkPassword2024", "accessToken20x"] {
+            assert_eq!(lines(&format!("password: {value}")), [1], "{value}");
+        }
+        for (before, after) in [("sha256:", ""), ("sha256-", ""), ("md5(", ")"), ("encodeBase64(", ")"), ("", "(255)"), ("refresh_token_v2", ""), ("#/", "")] {
+            assert_eq!(lines(&format!("password: {before}{tail}{after}")), [1], "{before}{after}");
+        }
+    }
+
+    #[test]
     fn prose_and_placeholders_are_not_secrets() {
         for line in [
             "password: [MASKED]", "password: <your password>", "password: ${DB_PASSWORD}", "password: ********", "password = xxxxxxxx",
@@ -274,6 +297,13 @@ mod tests {
             "Mật khẩu: KhôngĐượcĐểTrống", "パスワードは12文字以上です", "パスワード：password-policyを参照", "ログイン Basic認証を使う", "| Password | required | 8-64 |", "password: 12-characters-minimum", "Token limit: 200000000",
             "token: Bearer-token-string", "Basic understanding is enough",
             "password is required for 2024", "token count is 1234567890",
+            // A type, a digest, a function or field name: it says what the value is, it is not the value.
+            "| password | varchar(255) | stored as a hash |", "| `password` | `NVARCHAR2(64)` | column |", "| api_key | varchar(64) |",
+            "| secret | base64url | |", "| password | validatePassword2 | function name |", "password: validatePassword2()",
+            "Mật khẩu: validatePassword2", "パスワード: checkPassword2", "token: accessToken2", "token: refresh_token_v2",
+            "api_key: x-api-key-v2", "token: HMAC-SHA256", "password: sha256-hash", "password: PBKDF2-HMAC", "password: argon2id-hash",
+            "password: md5(password)", "password: sha256(password)", "password = decodeBase64(raw)", "token: OAuth2TokenService",
+            "token: #/components/schemas/Token",
             "password = os.environ.get", "token = settings.auth_token", "password: getpass()", "the password policy", "secret: https://a.example/x",
         ] {
             assert_eq!(lines(line), [0usize; 0], "{line}");

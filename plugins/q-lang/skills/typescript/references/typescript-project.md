@@ -1,4 +1,4 @@
-Checked with TypeScript 6.0.3 and Node 26.15 on Windows, 2026-12-28, with small samples. Not checked with 7.x. A line marked (advice) was not run.
+Checked with TypeScript 6.0.3 and Node 26.15 on Windows, 2026-12-28, with small samples. Not checked with 7.x, except the last line of section 2. A line marked (advice) was not run.
 
 # TypeScript: changes to the whole project
 
@@ -33,6 +33,8 @@ A large project can turn on one flag at a time, `noImplicitAny` first (advice). 
 | TS2307 on `pkg/lib/x` | The new resolution obeys `exports` of the package | Import the name from a public entry of `exports`. Do not go back to the old resolution and do not copy the type |
 | TS2349 after `import * as x` | `esModuleInterop` is always on | `import x from "x"` |
 | TS1543, TS2880 | JSON import under `nodenext`; `assert` is gone | `import c from "./c.json" with { type: "json" }` |
+
+TypeScript 7 beside a tool that needs the old API, after the user agrees to install packages: in `devDependencies`, `"typescript": "npm:@typescript/typescript6@^6.0.2"` for the tools and `"@typescript/native": "npm:typescript@^7.0.2"` for the command. Run on Linux with npm 10.9 and Node 22.24: `npx --no-install tsc -v` prints 7.1.2, `tsc6 -v` prints 6.0.3, and typed lint with typescript-eslint 8.77.0 and ESLint 10.17.0 works; with TypeScript 7.1.2 alone that lint stops with an error.
 
 ## 3. Project references
 

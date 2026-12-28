@@ -72,7 +72,7 @@ The environment must be able to reach the two hosts below. The network access le
 | `github.com` | The marketplace and the address of the release file | Install, update, first session of a version |
 | `release-assets.githubusercontent.com` | The program file itself (`github.com` redirects to it) | First session of a version |
 
-- The program file is taken from the GitHub Release of exactly this version. Its SHA-256 must equal the value inside the plugin; otherwise nothing is installed.
+- The program file is taken from the GitHub Release of exactly this version. Its SHA-256 must equal the value inside the plugin; otherwise nothing is installed. The value and the program come from the same source, so a match shows that the file is not damaged, not who made it.
 - No other hook uses the network, and nothing about your project is sent.
 - `QKIT_BOOT=off` in the environment stops the automatic download.
 - Once a day at session start, and each time you run `q-boot` by hand, the installed program is compared with the SHA-256 in the plugin again. A damaged file is removed and downloaded again. When it cannot be removed (a read-only folder), a line says so and you have to replace it yourself. `QKIT_BOOT=off` stops this too: set it when you use a `q` that you built yourself.
