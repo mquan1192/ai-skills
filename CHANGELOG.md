@@ -4,11 +4,63 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 
 ## [4.2.0] - 2026-12-28
 
+A task in `q-flow` can now be handed in for a check, edited, closed by the coordinating session, or ended with the verdict "fail". `q-design:web` gets small interactions and rules for dashboards, `q-code:rust` gets rules for raw pointers and FFI, and `q setup` and `q kb` handle more kinds of projects. There is nothing to migrate; [UPGRADING.en.md](UPGRADING.en.md), section "From 4.1.0 to 4.2.0", lists the few things to look at.
+
+### Added
+
+| Where | Main points |
+|---|---|
+| [`q-flow`](plugins/q-flow/README.en.md) | `q flow task submit` hands a task in for a check: new state `SUBMITTED`. The write set stays reserved, the lease stops and the worker is free for the next task. `q flow task resume` goes on with it; `done --check` or `close` ends it |
+| `q-flow` | `q flow task edit` replaces the write set of a task that is not finished, with a reason; the old `TASK.json` stays in `history/` |
+| `q-flow` | `q flow task close`: the coordinating session ends a released task as `DONE`. `q flow task done --verdict fail` ends a check task that found faults |
+| `q-flow` | `q flow task token` prints the `TOKEN` again for the worker that holds the task. `q flow task decide --all accept` or `--all reject` gives one verdict to every open choice |
+| `q-flow` | Config key `context.require_tokens` (default `false`): when `true`, `task claim` and `task takeover` take `--context unknown` only with `--reason` |
+| [`q-design`](plugins/q-design/README.en.md) | `web`: small interactions for actions, forms, saving and the steps of an AI assistant, with style sheet and script, and a list of what an effect must undo when its element is removed (ideas only, rewritten) |
+| `q-design` | `web`: rules for the content of a dashboard, the choice of a chart and series colours (ideas from OpenUI, rewritten) |
+| `q-design` | `web`: an audit can end with up to three optional upgrades, kept apart from the defects. Nothing is applied without a request |
+| `q-design` | `deck`: guidance for a deck with speech, highlight and a presenter window. No command |
+| [`q-code`](plugins/q-code/README.en.md) | `rust`: 13 rules for raw pointers and FFI and one for lock order, with examples (ideas only, rewritten). The rule packs now hold 472 rules for 15 languages, 107 of them for Rust |
+| `q-code` | `rust`: notes on retries, error replies, money, the order of settings, the end of a channel, and the error codes `E0506` and `E0793` |
+| [`q-lang`](plugins/q-lang/README.en.md) | `typescript`: a reference for turning on `strict`, going up to 6.0, project references and the types of a package, and for TypeScript 7 next to typescript-eslint. No command |
+| [`q-kb`](plugins/q-kb/README.en.md) | `skip_skills` in `kb.config.json`: skills that the folder install does not copy because the project has its own. `q doctor` and the line at session start respect it |
+| Install | `q setup plan` and `q setup apply` take `--manager-folder <folder>` and hand it to the installer of `q-kb` (team mode: the project folder that gets the skill `kb-update`) |
+
 ### Changed
 
 | Where | Main points |
 |---|---|
-| Whole set | Bundle version 4.2.0 |
+| `q-flow` | **`TASK.json` is no longer written only once.** Its SHA-256 in `STATUS.md` changes with every `task edit`; a tool that compares it must expect that |
+| `q-flow` | **`status.json` and `STATUS.md` can hold the new state value `SUBMITTED`.** Sessions that share one `.workflow/` should all have 4.2.0 before one of them uses `task submit` |
+| `q-flow` | `--worker` and `--by` accept `/` in a label (for example `review/A`) |
+| `q-kb` | `q kb` without `--root` in a subfolder uses the nearest parent folder with `.qkb/config.json` |
+| `q-kb` | A glossary column named `VN` is read as Vietnamese. A project whose `.qkb/config.json` already lists `glossary_columns` adds the name itself |
+| Doctor | `q doctor` counts a submitted task from the time it was handed in when it lists tasks waiting over 7 days. When `q` is not on the PATH of a plain shell, the row `qkb-cmd` is an INFO line, no longer a warning |
+| Install | The log of `q setup plan` holds every line of the dry run of each package. Before, it kept the last 15 |
+| Documents | The upgrade page says that the project switch for `skill-hint` counts per folder; the install page says what a matching SHA-256 shows and what it does not |
+| Whole set | 13 plugins, 72 skills, as in 4.1.0. The always-loaded descriptions stay at 5,175 characters. Bundle version 4.2.0. No change in what the skills of `q-lab`, `q-write`, `q-motion`, `q-stack`, `q-review`, `q-research` and `q-video` do |
+
+### Fixed
+
+| Where | Main points |
+|---|---|
+| Install | `q setup` with `--way plugin`: the skill folders of a package whose plugin is not on stay in the project, and a warning names the package and `--enable`. Before, they went to the backup and the project had no copy of the skill. The recorded hooks of that package are still removed |
+| Install | `q setup plan` also looks in `scripts/` and `tools/` for lines that still call an old Python script, and the log names the folders it has read |
+| Install | `q setup` no longer lists the marks of the start program as files you added. The line for unsupported machines no longer names version 4.0 |
+| Install | `q setup` and `install-cli.ps1` accept 4.1.0 as the installed version |
+| Doctor | A file in `.claude/hooks/` that has the name of a version 1 hook but other content is the project's own hook: an INFO line, no longer a warning |
+| `q-kb` | `q kb verify --links` keeps its counts when the answer is longer than the limit. Before, the whole `links` block was left out |
+| `q-kb` | `q kb verify` no longer reports `varchar(255)`, `HMAC-SHA256` or `validatePassword2()` as `secret_like`. The first `q kb update` reads an index with `skip_secrets` again once |
+| Reminders | The router no longer spends about 11 ms on a shell command with a long run without spaces (now about 0.3 ms for 1,000 characters), and it also sees a file named after such a run |
+| `q-design` | `liquid-glass.css` no longer replaces the `color-scheme` that the page sets |
+| Maintainers | `qdev package` never packs a `.git` file. In a git worktree that file holds a path of the machine, and `--all` put it into the zip of the whole repository |
+
+### Not checked
+
+- macOS: nothing in this version was run there. Windows: on GitHub's machines only, not on a user's machine; `install-cli.ps1` from 4.1.0 was not run.
+- The new texts of the skills, their trigger cases and the optional upgrades at the end of an audit: not run with a real model. No narrated deck was built.
+- The new interactions of `q-design:web`: in Chromium only, not in Safari or Firefox, nor on a phone.
+- The `task` commands of `q-flow` with several real sessions at the same time.
+- The examples of the new `unsafe` rules: on Linux only; under Miri one call to a C function was left out, because Miri cannot run it.
 
 ## [4.1.0] - 2026-12-24
 

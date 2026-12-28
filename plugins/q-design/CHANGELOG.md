@@ -4,8 +4,21 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ## [4.2.0] - 2026-12-28
 
+### Added
+- `web`: small interactions for actions, forms, saving and the steps of an AI assistant (`references/effects-actions.md`, `references/effects-status.md`, `examples/micro-interactions.css`, `examples/micro-interactions.js`), and a list of what an effect must undo when its element is removed (`references/implementation-workflow.md`). Ideas only, rewritten; the sources are in `THIRD-PARTY-NOTICES.md`.
+- `web`: rules for the content of a dashboard, the choice of a chart for ranking, rate, volume, count per period and steps, and rules for series colours (ideas from OpenUI, rewritten).
+- `web`: an audit can end with up to three optional upgrades (micro animation, micro transition, liquid glass), kept apart from the defects, each with the sentence to say to get it. Nothing is applied without a request.
+- `deck`: reference `narrated.md` for a deck with speech, highlight and a presenter window. Guidance only, no command.
+
 ### Changed
 - Bundle version 4.2.0.
+
+### Fixed
+- `liquid-glass`: `liquid-glass.css` no longer replaces the `color-scheme` that the page sets.
+
+### Not checked
+- The new interactions ran in Chromium only: no Safari, no Firefox, no phone.
+- The new texts, trigger cases and the optional upgrades of an audit with a real model. No narrated deck was built.
 
 ## [4.1.0] - 2026-12-24
 

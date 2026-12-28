@@ -4,8 +4,14 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ## [4.2.0] - 2026-12-28
 
+### Added
+- `typescript`: reference `typescript-project.md` for turning on `strict`, going up to 6.0, project references and the types of a package. Guidance only, no command. It also says how to use TypeScript 7 next to typescript-eslint.
+
 ### Changed
 - Bundle version 4.2.0.
+
+### Not checked
+- The new reference with a real model or on a real project.
 
 ## [4.1.0] - 2026-12-24
 

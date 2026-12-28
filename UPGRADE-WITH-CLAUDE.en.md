@@ -16,7 +16,7 @@ Claude fetches the new version into a separate folder outside the project, runs 
 
 You need: Windows x64 or Linux x64, Git (on Windows: Git for Windows), and network access to `github.com` and `release-assets.githubusercontent.com`. You need no Python. macOS and Linux arm64 have no program yet: stay on 3.1.0.
 
-Upgrades from: 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0, 3.0.1, 3.1.0 and 4.0.0. Not upgraded directly: version 1, 2.0.x and 3.0.0 (see "Cannot upgrade yet").
+Upgrades from: 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0, 3.0.1, 3.1.0, 4.0.0 and 4.1.0. Not upgraded directly: version 1, 2.0.x and 3.0.0 (see "Cannot upgrade yet").
 
 The upgrade leaves your KB pages, proposals, approvals and history as they are. The KB index needs one update after the upgrade; Claude does this step. The `q-flow` settings move to schema 3; dropped keys are written to the log. Every file it changes is backed up first, and there is a command to go back.
 
@@ -120,8 +120,8 @@ A good last line: `qkit_setup: APPLY OK - … - sao luu <stamp> - log <file>`. N
    <q> kb status
    ```
 
-   The first run says `STALE` with `text_format_old`, and that is right: version 3.x or older made the index. After `update` it must say `CURRENT`. If the KB pages are in Vietnamese and `languages.kb_content` in `.qkb/config.json` is `en`, ask the user whether to change it to `mixed` before `update`, because `en` turns off ranking by diacritics.
-2. Run `<q> doctor --root <project folder>`. The last line must be `doctor: OK` or `doctor: WARN (n)`; read out each `WARN` line. A `qkb-cmd` line that says `q` does not start here is normal outside a session that has Q Kit; step 3 checks it again.
+   If the first run says `STALE` with `text_format_old`, that is right: version 3.x or older made the index. An index made by 4.0.0 or 4.1.0 says `CURRENT`, or `STALE` once with `config_changed`. After `update` it must say `CURRENT`. If the KB pages are in Vietnamese and `languages.kb_content` in `.qkb/config.json` is `en`, ask the user whether to change it to `mixed` before `update`, because `en` turns off ranking by diacritics.
+2. Run `<q> doctor --root <project folder>`. The last line must be `doctor: OK` or `doctor: WARN (n)`; read out each `WARN` line. An `INFO` line `qkb-cmd` that says `q` is not on PATH in this shell is normal outside a session that has Q Kit; step 3 checks it again.
 3. Ask the user to open a new Claude Code session in the project and type `/q-core:doctor`: there must be no `FAIL` line. Try one familiar command, for example `/q-kb:search` with a known keyword, to be sure the data is still there.
 
 ### 7. Go back

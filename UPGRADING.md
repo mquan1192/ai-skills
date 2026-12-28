@@ -2,13 +2,13 @@ Tiếng Việt · [English](UPGRADING.en.md)
 
 # Nâng cấp Q Kit (trước là ai-skills)
 
-Trang này chỉ cách lên bản mới nhất từ bản đang dùng, sao cho mỗi skill và mỗi hook chỉ còn một bản trong dự án. Đang dùng 4.0.0: mục "Từ 4.0.0 lên 4.1.0" ngay dưới đây. Đang dùng 2.1.0 đến 2.4.0, 3.0.1 hoặc 3.1.0: mục "Lên 4.0.0", các bước ở đó đưa bạn lên thẳng 4.1.0; sau đó đọc bảng "Việc cần xem lại". Bản cũ hơn: tìm dòng của bạn ở bảng 1, làm theo mục mà dòng đó chỉ, rồi làm mục 6 "Sau khi nâng".
+Trang này chỉ cách lên bản mới nhất từ bản đang dùng, sao cho mỗi skill và mỗi hook chỉ còn một bản trong dự án. Đang dùng 4.1.0: mục "Từ 4.1.0 lên 4.2.0" ngay dưới đây. Đang dùng 4.0.0: làm như vậy, rồi đọc thêm bảng ở mục "Từ 4.0.0 lên 4.1.0". Đang dùng 2.1.0 đến 2.4.0, 3.0.1 hoặc 3.1.0: mục "Lên 4.0.0", các bước ở đó đưa bạn lên thẳng 4.2.0; sau đó đọc cả hai bảng "Việc cần xem lại". Bản cũ hơn: tìm dòng của bạn ở bảng 1, làm theo mục mà dòng đó chỉ, rồi làm mục 6 "Sau khi nâng".
 
 Từ 2.2.0, cả bộ có một số phiên bản chung: mọi gói mang cùng số với bộ (ví dụ `kb` 2.2.1, `flow` 2.2.1). Số này ghi ở `metadata.version` của `.claude-plugin/marketplace.json` và trên tên zip của bản phát hành.
 
-## Từ 4.0.0 lên 4.1.0
+## Từ 4.1.0 lên 4.2.0
 
-Không có gì bị gỡ và không file cấu hình nào phải chuyển đổi. Có gì mới: [`CHANGELOG.md`](CHANGELOG.md).
+Không phải chuyển đổi gì: không file cấu hình nào đổi dạng và không có gì bị gỡ. Có gì mới: [`CHANGELOG.md`](CHANGELOG.md).
 
 ### Cách nâng
 
@@ -16,11 +16,33 @@ Không có gì bị gỡ và không file cấu hình nào phải chuyển đổi
 
 1. `claude plugin marketplace update qkit`
 2. `claude plugin update q-core@qkit`, rồi làm tương tự với từng gói Q Kit khác đang dùng.
-3. Mở phiên mới. `q-core` tải `q` của 4.1.0 một lần. Gõ `/q-core:doctor`: dòng `program` phải là `OK`.
+3. Mở phiên mới. `q-core` tải `q` của 4.2.0 một lần. Gõ `/q-core:doctor`: dòng `program` phải là `OK`.
 
-Marketplace đã ghim vào tag `v4.0.0` thì lệnh 1 vẫn ở lại tag đó: ghim sang `v4.1.0` theo hai bước ở mục "Ở lại 3.1.0", rồi làm từ lệnh 2.
+Marketplace đã ghim vào tag `v4.1.0` hoặc `v4.0.0` thì lệnh 1 vẫn ở lại tag đó: ghim sang `v4.2.0` theo hai bước ở mục "Ở lại 3.1.0", rồi làm từ lệnh 2.
 
-**Cài vào dự án bằng `q setup`**: làm như mục "Cài bằng bộ cài hoặc chép thư mục" ở dưới, trong thư mục Q Kit 4.1.0. Gói đang tắt vẫn tắt, file cấu hình của bạn giữ nguyên, thư mục `v4.0.0` còn lại để quay về.
+**Cài vào dự án bằng `q setup`**: làm như mục "Cài bằng bộ cài hoặc chép thư mục" ở dưới, trong thư mục Q Kit 4.2.0. Gói đang tắt vẫn tắt, file cấu hình của bạn giữ nguyên, thư mục `v4.1.0` còn lại để quay về.
+
+### Việc cần xem lại
+
+| Nếu bạn | Thì |
+|---|---|
+| có công cụ so SHA-256 của `TASK.json` | File này nay có thể đổi: `q flow task edit` ghi lại file và giữ bản cũ trong `history/`. Sau mỗi lần sửa, lấy lại SHA-256 từ `STATUS.md` |
+| có công cụ đọc `status.json` hoặc `STATUS.md` của các task | Task có thể mang trạng thái mới `SUBMITTED`: đã nộp, đang chờ kiểm |
+| dùng chung một `.workflow/` cho nhiều phiên hoặc nhiều máy | Nâng hết các bên rồi mới dùng `q flow task submit`: bản 4.1.0 hiện task đã nộp là `CLAIMED` |
+| muốn worker nêu lý do khi không biết ngữ cảnh đã dùng bao nhiêu | Đặt `context.require_tokens` là `true` trong `.workflow/workflow.config.json`; khi đó `task claim` và `task takeover` chỉ nhận `--context unknown` kèm `--reason`. Mặc định là `false`: không có gì đổi |
+| có bảng thuật ngữ với cột tên `VN` | Cột này nay được đọc là tiếng Việt. `.qkb/config.json` của dự án đã có `glossary_columns` thì tự thêm `VN` vào đó. Chưa có khóa này thì chỉ mục báo `STALE` một lần; chạy `q kb update` là xong |
+| có chỉ mục với file bị bỏ qua (`skip_secrets`) | Lần `q kb update` đầu tiên đọc lại các file đó một lần, vì nay ít dòng bị tính là bí mật hơn |
+| có skill riêng thay cho một skill mà bản cài kiểu thư mục của `q-kb` chép vào | Ghi tên skill đó vào `skip_skills` trong `kb.config.json`, ví dụ `["request"]` |
+
+### Quay về 4.1.0
+
+- Trước khi quay về: kết thúc các task đang ở trạng thái `SUBMITTED`, hoặc nhận làm tiếp bằng `q flow task resume`; bản 4.1.0 không biết trạng thái này.
+- Cài bằng `claude plugin`: ghim marketplace vào `v4.1.0` theo cách ở mục "Ở lại 3.1.0" (thay `v3.1.0` bằng `v4.1.0`), rồi chạy `claude plugin update <gói>@qkit` cho từng gói.
+- Cài bằng `q setup`: mục "Quay lại bản cũ" ở dưới. Nâng từ 4.1.0 thì lệnh này trả dự án về đúng 4.1.0.
+
+## Từ 4.0.0 lên 4.1.0
+
+Không có gì bị gỡ và không file cấu hình nào phải chuyển đổi. Các bước giống mục trên và đưa bạn lên thẳng 4.2.0; đọc cả hai bảng "Việc cần xem lại". Bản cài bằng `q setup` giữ thư mục `v4.0.0` để quay về.
 
 ### Việc cần xem lại
 
@@ -41,13 +63,13 @@ Marketplace đã ghim vào tag `v4.0.0` thì lệnh 1 vẫn ở lại tag đó: 
 
 ## Lên 4.0.0
 
-Mục này viết cho lần đổi lớn ở 4.0.0; các bước dưới đây nay cài 4.1.0. Cập nhật các gói rồi mở phiên mới: với đa số người đang ở 3.0.1 hoặc 3.1.0, chỉ cần vậy. Bản 4.0.0 không cần Python. Ở phiên đầu tiên, `q-core` tải một chương trình tên `q`, kiểm SHA-256; chương trình này làm việc của mọi script cũ.
+Mục này viết cho lần đổi lớn ở 4.0.0; các bước dưới đây nay cài 4.2.0. Cập nhật các gói rồi mở phiên mới: với đa số người đang ở 3.0.1 hoặc 3.1.0, chỉ cần vậy. Bản 4.0.0 không cần Python. Ở phiên đầu tiên, `q-core` tải một chương trình tên `q`, kiểm SHA-256; chương trình này làm việc của mọi script cũ.
 
 Nâng thẳng lên 4.0.0 được từ ai-skills 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0 và từ Q Kit 3.0.1, 3.1.0. Bản 1, 2.0.x và 3.0.0 bị từ chối (mã thoát 1, chưa ghi gì): lên 2.3.1 trước ([Release v2.3.1](https://github.com/mquan1192/ai-skills/releases/tag/v2.3.1), mục "Đường lên 2.3"), rồi lên thẳng 4.0.0.
 
 ### Máy nào dùng được
 
-| Máy | 4.0.0 và 4.1.0 |
+| Máy | 4.0.0 đến 4.2.0 |
 |---|---|
 | Windows x64 | Được. Cần Git for Windows cho các lệnh bên trong skill |
 | Linux x64, gồm WSL và phiên cloud | Được |
@@ -68,7 +90,7 @@ Marketplace đã ghim vào một tag thì khi cập nhật vẫn ở tag đó.
 
 - Đóng mọi phiên Claude Code đang mở trong dự án.
 - Dự án có KB: sao lưu chỉ mục bằng bản cũ trước (`qkb backup`, mục "Dữ liệu KB khi nâng cấp").
-- Với cách dùng bộ cài: giải nén `qkit-v4.1.0.zip` vào một thư mục **mới**; không đè lên thư mục bản cũ. Không cần tự sao lưu: bộ cài lưu mọi file trước khi ghi vào `<dự án>/.qkit-backup/<mốc>/` và thêm dòng `.qkit-backup/` vào `.gitignore` khi dự án có `.git`. Bản sao lưu có thể chứa khóa hay token nằm trong `settings.json`: không chia sẻ thư mục này.
+- Với cách dùng bộ cài: giải nén `qkit-v4.2.0.zip` vào một thư mục **mới**; không đè lên thư mục bản cũ. Không cần tự sao lưu: bộ cài lưu mọi file trước khi ghi vào `<dự án>/.qkit-backup/<mốc>/` và thêm dòng `.qkit-backup/` vào `.gitignore` khi dự án có `.git`. Bản sao lưu có thể chứa khóa hay token nằm trong `settings.json`: không chia sẻ thư mục này.
 
 ### Chọn cách nâng
 
@@ -76,7 +98,7 @@ Marketplace đã ghim vào một tag thì khi cập nhật vẫn ở tag đó.
 |---|---|
 | `/plugin` hoặc `claude plugin install`, từ repo GitHub, bản 3.0.1 hoặc 3.1.0 | "Cài bằng lệnh `claude plugin`" |
 | `/plugin` hoặc `claude plugin install`, ai-skills 2.1.0 đến 2.4.0 | "Cài bằng lệnh `claude plugin`", phần cho 2.x |
-| Bộ cài của 2.x, 3.x hoặc 4.0.0, hoặc thư mục skill chép vào dự án | "Cài bằng bộ cài hoặc chép thư mục" |
+| Bộ cài của 2.x, 3.x, 4.0.0 hoặc 4.1.0, hoặc thư mục skill chép vào dự án | "Cài bằng bộ cài hoặc chép thư mục" |
 
 ### Cài bằng lệnh `claude plugin`
 
@@ -89,10 +111,10 @@ Từ 3.0.1 hoặc 3.1.0, trên mọi hệ mà 4.0.0 hỗ trợ:
 Từ 2.x, trên Windows, có PowerShell 7.2 trở lên:
 
 1. Đóng Claude Code.
-2. Chạy thử trong thư mục Q Kit 4.1.0: `pwsh -NoProfile -File tools\install\install-cli.ps1`. Phải thấy `KET QUA: DRYRUN OK`.
+2. Chạy thử trong thư mục Q Kit 4.2.0: `pwsh -NoProfile -File tools\install\install-cli.ps1`. Phải thấy `KET QUA: DRYRUN OK`.
 3. Nâng: chạy lại lệnh trên, thêm `-Apply`.
 
-Sau đó, với mỗi dự án có dùng `q-flow`, chuyển cấu hình của nó lên lược đồ 3. Chạy trong thư mục Q Kit 4.1.0, sau lệnh `sh plugins/q-core/boot/q-boot.sh`:
+Sau đó, với mỗi dự án có dùng `q-flow`, chuyển cấu hình của nó lên lược đồ 3. Chạy trong thư mục Q Kit 4.2.0, sau lệnh `sh plugins/q-core/boot/q-boot.sh`:
 
 ```bash
 plugins/q-core/bin/q setup config --target <dự án>
@@ -103,7 +125,7 @@ Lệnh thứ nhất chỉ in những gì sẽ đổi.
 
 ### Cài bằng bộ cài hoặc chép thư mục
 
-Chạy trong thư mục Q Kit 4.1.0. Windows không có Git Bash thì dựng chương trình bằng `powershell -NoProfile -ExecutionPolicy Bypass -File plugins\q-core\boot\q-boot.ps1`, rồi dùng `plugins\q-core\bin\q`.
+Chạy trong thư mục Q Kit 4.2.0. Windows không có Git Bash thì dựng chương trình bằng `powershell -NoProfile -ExecutionPolicy Bypass -File plugins\q-core\boot\q-boot.ps1`, rồi dùng `plugins\q-core\bin\q`.
 
 1. Lấy chương trình:
 
@@ -134,7 +156,7 @@ Chạy trong thư mục Q Kit 4.1.0. Windows không có Git Bash thì dựng ch�
 
 | Mã thoát | Nghĩa | Làm gì |
 |---|---|---|
-| 0 | Xong, chạy thử đạt, hoặc đã ở 4.1.0 | Sang bước kế |
+| 0 | Xong, chạy thử đạt, hoặc đã ở 4.2.0 | Sang bước kế |
 | 1 | Từ chối, chưa ghi gì; hoặc lỗi giữa chừng đã tự trả lại | Đọc dòng `DUNG: …` |
 | 2 | Tham số sai | Dòng lỗi nêu tên tham số |
 | 3 | Đĩa đổi sau `plan` | Chạy lại `plan` |
@@ -239,7 +261,7 @@ plugins/q-core/bin/q setup rollback --target <dự án> --apply
 |---|---|
 | Windows arm64 | Nhận chương trình x64, Windows chạy giả lập; chưa thử |
 | Gói thêm qua tài khoản claude.ai trong phiên cloud | Chưa thử với bản 4; đã thử là cách dùng setup script của môi trường |
-| `install-cli.ps1` với 4.1.0, kể cả từ 4.0.0 | Chưa chạy trên Windows; có vấn đề thì dùng `-Rollback -Apply` |
+| `install-cli.ps1` với 4.2.0, kể cả từ 4.0.0 và 4.1.0 | Chưa chạy trên Windows; có vấn đề thì dùng `-Rollback -Apply` |
 | Bộ chạy API Managed Agents | Chỉ test offline: [`docs/guide/api-managed-agents.md`](docs/guide/api-managed-agents.md) |
 | Bản 2.0.1 | Không có bản phát hành để thử; bộ cài từ chối như 2.0.0 |
 
