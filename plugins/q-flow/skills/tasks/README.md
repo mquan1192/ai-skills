@@ -66,7 +66,7 @@ Các bước của người làm: `task list --open` → đọc brief và đầu
 
 - **Nhận việc nguyên tử**: hai phiên cùng `claim` thì đúng một bên thắng; `write_set` chồng một việc đang giữ thì bị từ chối (so tiền tố đường dẫn, không nhận ký tự đại diện). Khóa này chỉ có tác dụng giữa các phiên dùng chung một thư mục `.workflow/`.
 - **Phiên cloud và worktree**: mỗi phiên có bản `.workflow/` riêng, nên phiên điều phối giao sẵn cho mỗi phiên một mã việc. Với worktree trên máy, chạy lệnh việc kèm `--root <checkout chính>`.
-- **Hạn giữ và token**: hết `tasks.lease_minutes` (120) thì việc thành `EXPIRED`, chỉ `takeover` nhận lại được và phải ghi đã xem gì (`--checked`). Token cũ bị từ chối, người đến muộn không ghi đè được kết quả mới.
+- **Hạn giữ và token**: hết `tasks.lease_minutes` (120) thì việc thành `EXPIRED`, chỉ `takeover` nhận lại được và phải ghi đã xem gì (`--checked`). Token cũ bị từ chối, người đến muộn không ghi đè được kết quả mới. Phiên làm mất dòng `TOKEN` in lại bằng `task token <ID> --worker <nhãn>`.
 - **Dừng và hủy**: không có hook; người giữ thấy lệnh ở lần `renew`, `note`, `done` kế tiếp (mã 4). Cả hai trường hợp: ngừng ghi file, ghi phần dở bằng `note`, rồi `release`. Sau `cancel` không ai nhận lại được việc, và vùng ghi vẫn bị giữ tới lúc `release` hoặc hết hạn giữ.
 - **Biên nhận**: `task done --check` so hash từng file đang nộp với danh sách trong biên nhận. Biên nhận không có danh sách file, hoặc có trước lần sửa cuối, bị từ chối.
 - **Tự chủ**: `autonomy.level` `standard` (mặc định) hoặc `cautious`; bốn trường hợp luôn hỏi: không hoàn tác được, dữ liệu nhạy cảm, ảnh hưởng ngoài vùng, kế hoạch hỏng. Tự gộp pull request chỉ khi `q flow autonomy merge` trả `GO`.

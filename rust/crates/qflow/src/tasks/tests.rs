@@ -394,6 +394,42 @@ fn a_refused_takeover_leaves_the_old_claim() {
     assert_eq!(t.json(&file("T1", "CLAIM.json"))["worker"], "w-T1");
 }
 
+#[test]
+fn token_prints_the_token_again_for_the_holder_only() {
+    let t = multi("token-again");
+    let tok = held(&t, "T1", "src/a");
+    let r = at(&t, T1, "token T1 --worker", &["W-t1"]);
+    assert_eq!(token(r.ok()), tok);
+    at(&t, T3, "token T1 --worker", &["w-T1"]).ok().has("EXPIRED");
+    at(&t, T1, "token T1 --worker", &["other"]).refused("not by other");
+    at(&t, T1, "token T1", &[]).refused("--worker is missing");
+    new(&t, "T2", &["src/b"], &[]);
+    at(&t, T1, "token T2 --worker", &["w-T2"]).refused("nobody holds a token");
+    at(&t, T1, "release T1 --token", &[&tok]).ok();
+    at(&t, T1, "token T1 --worker", &["w-T1"]).refused("nobody holds a token");
+}
+
+/// Any state with a holder prints the token, also one with an order for the holder (exit 4); no file changes.
+#[test]
+fn token_writes_nothing_and_shows_a_waiting_order() {
+    let t = multi("token-order");
+    let (stopped, gone) = (held(&t, "T1", "src/a"), held(&t, "T2", "src/b"));
+    at(&t, T1, "stop T1 --by coord --reason later", &[]).ok();
+    at(&t, T1, "cancel T2 --reason dropped", &[]).ok();
+    let before = t.hash();
+    let r = at(&t, T1, "token T1 --worker w-T1", &[]);
+    assert_eq!((token(r.has("(STOPPED) held by w-T1").has("STOP T1: later")), r.exit), (stopped, 4));
+    let r = at(&t, T1, "token T2 --worker w-T2", &[]);
+    assert_eq!((token(r.has("(CANCELLED) held by w-T2").has("STOP T2: dropped")), r.exit), (gone.clone(), 4));
+    assert_eq!(t.hash(), before);
+    at(&t, T1, "release T2 --token", &[&gone]).ok();
+    at(&t, T1, "token T2 --worker w-T2", &[]).refused("is CANCELLED; nobody holds a token");
+    let tok = held(&t, "T3", "src/c");
+    t.write("src/c/x", "x");
+    at(&t, T1, "done T3 --file src/c/x --report ok --token", &[&tok]).ok();
+    at(&t, T1, "token T3 --worker w-T3", &[]).refused("is DONE; nobody holds a token");
+}
+
 // ---------------------------------------------------------------- stop / cancel
 
 #[test]

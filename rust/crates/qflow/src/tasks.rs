@@ -1187,6 +1187,29 @@ fn release(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     Ok(0)
 }
 
+/// `token`: the claim_token again, for the worker that holds the task. The token stands in CLAIM.json in plain text,
+/// so this shows nothing new; it saves a takeover when a session lost the line that claim printed.
+fn show_token(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
+    let worker = check_worker(val(a, "worker"), "--worker")?;
+    let t = Task::load(ctx, id(a))?;
+    let state = t.state();
+    if t.claim.is_none() || state == State::Done {
+        return refuse(format!("task {} is {}; nobody holds a token for it.", t.id, state.name()));
+    }
+    let holder = t.worker();
+    if !core::ieq(&holder, worker) {
+        return refuse(format!("task {} is held by {}, not by {worker}; no token printed.", t.id, or_dash(&holder)));
+    }
+    out(format!(
+        "task {} ({}) held by {holder} until {}. TOKEN {}",
+        t.id,
+        state.name(),
+        t.claimed("lease_until"),
+        t.claimed("claim_token")
+    ));
+    Ok(pending(&t))
+}
+
 fn order(ctx: &Ctx, a: &Args, kind: &str) -> Result<i32, QErr> {
     let reason = text::strip(val(a, "reason"));
     if reason.is_empty() {
@@ -1642,6 +1665,7 @@ const COMMANDS: &[Command] = &[
         done,
     ),
     command("release", &[NOW, HOLD, TOKEN], ID, release),
+    command("token", &[NOW, HOLD, Opt::value("worker")], ID, show_token),
     command("stop", &[NOW, HOLD, REASON, BY], ID, |ctx, a| order(ctx, a, "stop")),
     command("cancel", &[NOW, HOLD, REASON, BY], ID, |ctx, a| order(ctx, a, "cancel")),
     command(

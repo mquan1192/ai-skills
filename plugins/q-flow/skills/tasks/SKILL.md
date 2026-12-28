@@ -2,7 +2,7 @@
 name: tasks
 description: "Nhiều phiên AI cùng làm một dự án, không chia vai: tạo và nhận việc bằng file, hạn giữ, lệnh dừng, tiếp quản, bảng quyết định, chọn tầng model. Dùng khi config mode là multi. | Several AI sessions on one project without roles: create and claim tasks by file, leases, stop orders, takeover, decision table, model tiers. Use when config mode is multi. | 複数セッション, タスク分担"
 argument-hint: "[new | claim | done | status | decide | api]"
-allowed-tools: Bash(q flow task list *), Bash(q flow task tier *), Bash(q flow autonomy level *), Bash(q flow autonomy write *), Bash(q flow autonomy command *)
+allowed-tools: Bash(q flow task list *), Bash(q flow task tier *), Bash(q flow task token *), Bash(q flow autonomy level *), Bash(q flow autonomy write *), Bash(q flow autonomy command *)
 disable-model-invocation: true
 metadata:
   tier: typed
@@ -81,6 +81,7 @@ Any session may coordinate. Read `references/coordination.md` before the first `
 |---|---|
 | Flags, refusals, lease, stop, takeover, cloud, worktrees, receipts | `references/protocol.md` |
 | Splitting, briefs, check levels, approvals, reports, clean-up | `references/coordination.md` |
+| Commands that are not in `protocol.md` | `references/task-end.md` |
 | One task as a paid API session | `references/api-managed-agents.md` |
 | Code or script change inside a task | skill `card` (`--card` names the card) |
 

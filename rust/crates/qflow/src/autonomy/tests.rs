@@ -132,6 +132,7 @@ fn cautious_asks_before_every_command_that_writes() {
         "task list",
         "task status",
         "task tier T1",
+        "task token T1 --worker w1",
         "task decide T1",
         "task archive --days 3",
         "repo-check",

@@ -91,6 +91,7 @@ pub const CLASSES: &[(&str, Class)] = &[
     ("task stop", Write),
     ("task takeover", Write),
     ("task tier", Read),
+    ("task token", Read),
     ("ticket", Write),
     ("trash list", Read),
     ("trash move", DryRun),

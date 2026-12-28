@@ -12,6 +12,7 @@ task note <ID> --token <claim_token> --text <t>
 task done <ID> --token <claim_token> --file <path> [--file ...] [--check <receipt.json>]
           [--choice "<what> | <why> | <undo>" ...] --report <t>
 task release <ID> --token <claim_token>
+task token <ID> --worker <label>                    prints the TOKEN again for the worker that holds the task
 task stop <ID> --reason <t> [--by <label>]          task cancel <ID> --reason <t> [--by <label>]
 task takeover <ID> --worker <label> --context <tokens|unknown> --checked "<what was looked at>" [--reason <t>]
 task status [--write]
