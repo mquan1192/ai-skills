@@ -141,6 +141,16 @@ fn benchmark_kind_and_category() {
 }
 
 #[test]
+fn a_subfolder_finds_the_project_above() {
+    let t = project();
+    let sub = t.0.join("docs");
+    assert_eq!(qkb::cli::project_root(&sub, false, "status"), t.0);
+    assert_eq!(qkb::cli::project_root(&sub, true, "status"), sub); // --root is taken as written
+    assert_eq!(qkb::cli::project_root(&sub, false, "init"), sub);
+    assert_eq!(qkb::cli::project_root(&t.0, false, "status"), t.0);
+}
+
+#[test]
 fn percentile_nearest_rank() {
     assert_eq!(percentile(&[5.0], 95), 5.0);
     assert_eq!(percentile(&[1.0, 2.0, 3.0, 4.0], 50), 2.0);

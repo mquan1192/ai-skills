@@ -1,7 +1,7 @@
 # qkb commands
 
 Read when: running any engine command. Every command below is `q kb <command>`; the engine prints them as `qkb <command>`
-(run those as `q kb <command>`). Global options before the command: `--root <dir>` (default `.`), `--version` (engine version).
+(run those as `q kb <command>`). Global options before the command: `--root <dir>` (default: this folder, or the nearest parent with `.qkb/config.json`; `init`: this folder), `--version` (engine version).
 Every command takes `--format json|text`, `--max-chars N`, `--max-tokens N`. Exit code 0 = done (a stale index and unreadable files are reported in the output, not by the exit code); 1 = `verify` found a problem; 2 = error;
 3 = the name given to `related`, `path`, `impact`, `read` or `export --node` fits several nodes; 4 = no node has that name.
 With 3 and 4 the answer holds `code` (`AMBIGUOUS` / `NOT_FOUND`), `name`, `candidates` (at most 10: `id`, `type`, `label`, `path`, `start`)

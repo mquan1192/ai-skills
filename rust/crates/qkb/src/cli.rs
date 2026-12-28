@@ -127,7 +127,7 @@ fn usage_err(message: &str) -> QErr {
 
 fn help() {
     out::line(&format!("usage: q kb [--root ROOT] <command> [options]\n\nQ-KnowledgeBase {VERSION} - offline Markdown knowledge engine\n"));
-    out::line("  --root ROOT   Repository root; place this option before the command (default: this folder)");
+    out::line("  --root ROOT   Repository root; place this option before the command (default: this folder, or the nearest parent that holds .qkb/config.json)");
     out::line("  --version     Print the engine version\n\ncommands:");
     for c in COMMANDS {
         out::line(&format!("  {:<11}{}", c.name(), c.help));
@@ -148,7 +148,7 @@ fn expand_default(argv: &[String]) -> Vec<String> {
 
 /// `Ok(None)` = help or version was printed.
 fn parse(argv: &[String]) -> Result<Option<(PathBuf, Call)>, QErr> {
-    let mut root = ".".to_owned();
+    let mut root = String::new(); // empty = not given: `main` looks for the project
     let mut words = argv.iter();
     let command = loop {
         let word = words.next().ok_or_else(|| usage_err("the following arguments are required: command"))?;
@@ -664,9 +664,21 @@ fn execute(call: &Call, root: &Path, cfg: &mut Cfg) -> Res<i32> {
     Ok(i32::from(failed))
 }
 
+/// The folder itself when `--root` names it, for `init`, or when it holds `.qkb/`; else the nearest parent with
+/// `.qkb/config.json` (as `q flow` looks up for its configuration), and the folder itself when there is none.
+pub fn project_root(start: &Path, given: bool, command: &str) -> PathBuf {
+    if given || command == "init" || start.join(".qkb").is_dir() {
+        return start.to_path_buf();
+    }
+    let above = start.ancestors().skip(1).find(|d| d.join(".qkb").join("config.json").is_file());
+    above.map_or_else(|| start.to_path_buf(), Path::to_path_buf)
+}
+
 pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let Some((root, mut call)) = parse(argv)? else { return Ok(0) };
-    let root = fs::realpath(&root);
+    let given = !root.as_os_str().is_empty();
+    let start = fs::realpath(if given { root.as_path() } else { Path::new(".") });
+    let root = project_root(&start, given, call.command);
     let mut cfg = defaults();
     let error = match execute(&call, &root, &mut cfg) {
         Ok(code) => return Ok(code),
