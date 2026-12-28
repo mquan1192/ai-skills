@@ -126,7 +126,7 @@ What the setup writes in the project: `.qkb/engine/` (page templates, default po
 | `ask_first` | 6 cases (section 4) | When to ask first |
 | `languages.kb_content` · `glossary_files` · `policy_file` | `en` · empty · empty | Page language · term tables · project rules |
 | `manager_folder` | empty | Folder install, team mode: the folder that gets the skill `kb-update` |
-| `skip_skills` | empty | Skills (`search`, `update`, `index`, `request`) the folder install does not copy, because the project has its own; e.g. `["request"]` |
+| `skip_skills` | empty | Skills (`search`, `update`, `index`, `request`) the folder install does not copy, because the project has its own; the reminder at session start does not name their commands either; e.g. `["request"]` |
 | `codemap` | empty | Source trees for mode `codemap` (`references/codemap.md` § 2) |
 | `hooks.mode` · `hooks.guard` | `on` · `false` | `on` / `observe` / `off` · tool-use reminders |
 

@@ -510,6 +510,20 @@ fn index_state(root: &Path, cfg: &Obj) -> Option<(IndexState, usize)> {
     (!late).then_some((if newer > 0 { IndexState::Stale } else { IndexState::Current }, newer))
 }
 
+/// The key of the closing words of the session line. A skill named in `skip_skills` of kb.config.json is not
+/// installed (the project has its own), so its command is not named.
+fn action_key(root: &Path, write: bool) -> &'static str {
+    let raw = config::read_json(&root.join("kb.config.json")).0;
+    let skip = raw.as_ref().and_then(|r| r.get("skip_skills")).and_then(Value::as_array);
+    let own = skip.is_some_and(|a| a.iter().any(|v| v.as_str() == Some(if write { "update" } else { "request" })));
+    match (write, own) {
+        (true, false) => "kb.action.update",
+        (true, true) => "kb.action.update_own",
+        (false, false) => "kb.action.request",
+        (false, true) => "kb.action.request_own",
+    }
+}
+
 /// The status line and its codes; None when there is nothing to report.
 fn session_line(h: &Hook, start: Instant) -> Option<(String, Vec<&'static str>)> {
     let (root, cfg) = (&h.root, &h.cfg);
@@ -546,7 +560,7 @@ fn session_line(h: &Hook, start: Instant) -> Option<(String, Vec<&'static str>)>
         return None;
     }
     let cwd = h.data.get("cwd").and_then(Value::as_str);
-    let action = if kbcfg::can_write(root, Some(cfg), cwd) { "kb.action.update" } else { "kb.action.request" };
+    let action = action_key(root, kbcfg::can_write(root, Some(cfg), cwd));
     let (version, items, action) = (kbcfg::kb_version(root, cfg), items.join(" · "), s.t(action, &[]));
     Some((s.t("kb.session.line", &[("version", &version), ("items", &items), ("action", &action)]), codes))
 }
@@ -584,5 +598,15 @@ mod tests {
     #[test]
     fn statics_compile() {
         assert!(qlib::re::force_all(&statics()).is_empty());
+    }
+
+    #[test]
+    fn a_skipped_skill_is_not_named() {
+        let root = qfs::temp_dir("qhook-kb-").unwrap();
+        assert_eq!(action_key(&root, false), "kb.action.request");
+        std::fs::write(root.join("kb.config.json"), "{\"skip_skills\": [\"request\"]}").unwrap();
+        assert_eq!(action_key(&root, false), "kb.action.request_own");
+        assert_eq!(action_key(&root, true), "kb.action.update");
+        std::fs::remove_dir_all(&root).unwrap();
     }
 }
