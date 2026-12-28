@@ -40,15 +40,15 @@ Read the project design contract before proposing visual values: an approved des
 | any: before visual values | [project design contract](references/project-design-contract.md) | no approved design: [style directions](references/style-directions.md) |
 | any: before acceptance | [quality gates](references/quality-gates.md), [accessibility](references/accessibility.md) | |
 | any: a form or button that deletes, approves or overwrites | [risk actions](references/risk-actions.md) | |
-| any: only when relevant, never adopt their values | | where a number comes from: [source findings](references/source-findings.md); an example of adopting a design system: [SampleApp](references/worked-sample-app.md) |
+| any: only when relevant, never adopt their values | | where a number comes from: [source findings](references/source-findings.md); adopting a design system: [SampleApp](references/worked-sample-app.md) |
 
-**Liquid glass** is a separate skill, `/q-design:liquid-glass`, used only when the user asks. Where it fits (landing page, card on an image, floating control bar) you may suggest it once, in ONE sentence; never apply it yourself, never repeat it after a no, never suggest it for dense tables or long forms.
+**Optional upgrades** may end an audit (see audit workflow): micro animation (mode `effects`), micro transition (`motion`), liquid glass. The last is a separate skill, `/q-design:liquid-glass`, only on request. Where it fits (landing page, card on an image, floating control bar) suggest it at most once, in one sentence; never apply it, never after a no, never for dense tables or long forms.
 
-Starter files, load only what you need: `tokens/` and `examples/` (dashboard, landing, article, effects, theme switch, [framework adapters](examples/integration.md)).
+Starter files, as needed: `tokens/` and `examples/` (dashboard, landing, article, effects, theme switch, [framework adapters](examples/integration.md)).
 
 ## Commands
 
-- `q design ui-lint PATH...`: `file:line QLnn rule: message` (28 hint rules); exit 1 = findings.
+- `q design ui-lint PATH...`: `file:line QLnn rule: message` (28 hints); exit 1 = findings.
 - `q design render-check PAGE.html`: 375 / 768 / 1280 px; FAIL R01 overflow, R02 script error, R03 not finished; `CHECK R01` = width not tested; exit 3 = no browser.
 - `q design contrast-gate input.json`: contrast of colour pairs ([format](references/contrast-gate.md)); `--output` saves it.
 
