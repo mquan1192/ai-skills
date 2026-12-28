@@ -441,6 +441,8 @@ struct Given {
     timeout_ms: u64,
     log: Option<String>,
     expect: Option<String>,
+    /// `--manager-folder`, handed to the q-kb installer as it is.
+    manager_folder: Option<String>,
 }
 
 /// An install by script of a version in `PREV3`.
@@ -574,7 +576,14 @@ impl Plan {
         if plugin == "q-flow" {
             l.extend(self.env_args());
         }
+        if plugin == "q-kb" {
+            l.extend(self.kb_args());
+        }
         l
+    }
+    /// `--manager-folder` for q-kb: only when the user gave it.
+    fn kb_args(&self) -> Vec<String> {
+        self.args.manager_folder.iter().flat_map(|f| ["--manager-folder".to_owned(), f.clone()]).collect()
     }
 }
 
@@ -1158,7 +1167,8 @@ fn plan_refresh(plan: &mut Plan) -> Out<()> {
             continue;
         }
         let extra = match p {
-            "q-kb" if !skills => owned(&["--init-data"]),
+            "q-kb" if !skills => [owned(&["--init-data"]), plan.kb_args()].concat(),
+            "q-kb" => plan.kb_args(),
             "q-flow" => plan.env_args(),
             _ => Vec::new(),
         };
@@ -1303,6 +1313,7 @@ fn build_plan(args: Given, target: &Path, source: Option<&str>) -> Out<Plan> {
         "kind" => plan.kind.clone(), "way" => plan.way.clone(), "env" => plan.args.env.clone(),
         "enable" => words(&plan.enable), "router" => "auto", "install" => words(&plan.install),
         "enabled" => words(&plan.enabled), "touched" => words(&touched), "refresh" => Value::Array(refresh),
+        "manager_folder" => plan.args.manager_folder.clone().unwrap_or_default(),
     };
     let all = Value::Array(vec![
         Value::from(plan.before_digest.clone()),
@@ -2075,13 +2086,16 @@ const ROUTER: Opt = Opt::value("router").help("chi con auto: 4.0.0 co mot router
 const TIMEOUT: Opt = Opt::value("selftest-timeout-ms").int();
 const EXPECT: Opt = Opt::value("expect").help("digest in boi plan: tu choi neu dia da doi");
 const APPLY: Opt = Opt::flag("apply");
+const MANAGER_FOLDER: Opt =
+    Opt::value("manager-folder").help("thu muc cua nguoi quan ly KB (che do team): chuyen cho q setup plugin kb");
 
 const fn spec(prog: &'static str, opts: &'static [Opt]) -> Spec {
     Spec::new(prog, opts, &[]).on_error(bad_args)
 }
-const PLAN: Spec = spec("q setup plan", &[TARGET, SOURCE, FROM_OPT, WAY, ENV, ENABLE, ROUTER, TIMEOUT, LOG]);
+const PLAN: Spec =
+    spec("q setup plan", &[TARGET, SOURCE, FROM_OPT, WAY, ENV, ENABLE, ROUTER, TIMEOUT, LOG, MANAGER_FOLDER]);
 const APPLY_CMD: Spec =
-    spec("q setup apply", &[TARGET, SOURCE, FROM_OPT, WAY, ENV, ENABLE, ROUTER, TIMEOUT, LOG, EXPECT]);
+    spec("q setup apply", &[TARGET, SOURCE, FROM_OPT, WAY, ENV, ENABLE, ROUTER, TIMEOUT, LOG, EXPECT, MANAGER_FOLDER]);
 const ROLLBACK: Spec = spec("q setup rollback", &[TARGET, Opt::value("backup"), APPLY, LOG]);
 const BACKUPS: Spec = spec("q setup backups", &[TARGET]);
 const CONFIG_CMD: Spec = spec("q setup config", &[TARGET, SOURCE, APPLY, ENV, LOG]);
@@ -2122,6 +2136,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         timeout_ms: a.int("selftest-timeout-ms").and_then(|n| u64::try_from(n).ok()).unwrap_or(10_000),
         log: text("log"),
         expect: text("expect"),
+        manager_folder: if matches!(cmd, "plan" | "apply") { text("manager-folder") } else { None },
     };
     let source = a.value("source");
     let r = match cmd {

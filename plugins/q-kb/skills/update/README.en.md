@@ -104,7 +104,7 @@ What the setup writes in the project: `.qkb/engine/` (page templates, default po
 
 **Folder install**: `<kit folder>/plugins/q-core/bin/q setup plugin kb --target <project>` (dry run), add `--apply`. This adds `.claude/skills/kb-*/`, the `q` program in `.claude/qkit/bin/` and hook entries in `.claude/settings.json`.
 
-**Team mode**: `q setup plugin kb --target . --init-data --mode team --apply`; on the KB manager's machine add `--manager`. Everyone else uses `/q-kb:request`. `--no-manager` drops the manager mark. Folder install: `kb-update` is copied only on the manager's machine; `--manager-folder <folder>` (key `manager_folder`) puts it into a subfolder of the project.
+**Team mode**: `q setup plugin kb --target . --init-data --mode team --apply`; on the KB manager's machine add `--manager`. Everyone else uses `/q-kb:request`. `--no-manager` drops the manager mark. Folder install: `kb-update` is copied only on the manager's machine; `--manager-folder <folder>` (key `manager_folder`; `q setup plan` and `q setup apply` take the option too) puts it into a subfolder of the project.
 
 **With the other plugins**: only `q-core` is needed, for the `q` command; installing others does not change how this skill writes.
 

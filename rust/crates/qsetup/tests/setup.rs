@@ -673,6 +673,29 @@ fn kb_leaves_out_the_skills_the_project_names() {
 }
 
 #[test]
+fn apply_hands_the_manager_folder_to_the_kb_installer() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    ok(plugin("kb", &repo, &p, &["--mode", "team", "--manager", "--apply"]));
+    assert!(p.join(".claude/skills/kb-update/SKILL.md").is_file());
+    ok(setup("apply", &repo, &p, &["--way", "folder", "--manager-folder", "kb-admin"]));
+    assert!(p.join("kb-admin/.claude/skills/kb-update/SKILL.md").is_file());
+    assert!(!p.join(".claude/skills/kb-update/SKILL.md").is_file());
+}
+
+#[test]
+fn a_refresh_of_the_kb_data_gets_the_manager_folder_too() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    with_3x(&p, "3.1.0");
+    ok(plugin("kb", &repo, &p, &["--init-data", "--mode", "team", "--manager", "--apply"]));
+    assert_eq!(json(&p, "kb.config.json")["manager_folder"], Value::from(""));
+    ok(setup("apply", &repo, &p, &["--way", "plugin", "--manager-folder", "kb-admin"]));
+    assert_eq!(json(&p, "kb.config.json")["manager_folder"], Value::from("kb-admin"));
+    assert!(!p.join("kb-admin").exists(), "data only: no skills in the project");
+}
+
+#[test]
 fn flow_uninstall_names_the_card_templates_it_keeps() {
     let t = Tmp::new();
     let (repo, p) = (kit(&t, b"fake"), project(&t));
