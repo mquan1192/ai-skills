@@ -730,6 +730,75 @@ fn a_file_of_a_task_folder_zone_is_found_under_its_live_path() {
     at(&t, T1, &format!("done T1 --file {zone}/a.py {check}"), &[&tok]).ok();
 }
 
+// ---------------------------------------------------------------- close
+
+#[test]
+fn close_ends_a_released_task_as_done() {
+    let t = multi("close");
+    let tok = held(&t, "T1", "src/a");
+    t.write("src/a/out.txt", "x\n");
+    at(&t, T1, "close T1 --reason", &["handed in"]).refused("close ends an OPEN task only");
+    at(&t, T1, "release T1 --token", &[&tok]).ok();
+    at(&t, T1, "close T1", &[]).refused("--reason is missing");
+    at(&t, T1, "close T1 --reason ok --file", &["other/out.txt"]).refused("outside the write set");
+    let r = at(&t, T1, "close T1 --by lead --worker w-T1 --file src/a/out.txt --reason", &["result accepted by mail"]);
+    r.ok().has("DONE (closed by lead, 1 file(s), check none)");
+    let res = t.json(&file("T1", "RESULT.json"));
+    assert_eq!([&res["closed_by"], &res["worker"], &res["report"]], ["lead", "w-T1", "result accepted by mail"]);
+    at(&t, T1, "list", &[]).ok().has("DONE 1");
+    at(&t, T1, "close T1 --reason", &["again"]).refused("is DONE");
+    claim(&t, "T1", "w2", T1).refused("is DONE");
+}
+
+#[test]
+fn close_without_a_receipt_says_so_when_the_task_asked_for_a_check() {
+    let t = multi("close-level");
+    new(&t, "T1", &["src/a"], &["--check-level", "light"]);
+    at(&t, T1, "close T1 --reason", &["checked by hand"]).ok().has("NOTE: task T1 has check_level light");
+    assert_eq!(t.json(&file("T1", "RESULT.json"))["check"], "closed without receipt (check_level light)");
+}
+
+#[test]
+fn close_refuses_a_cancelled_task_and_archive_moves_a_closed_one() {
+    let t = multi("close-end");
+    new(&t, "T1", &["src/a"], &[]);
+    new(&t, "T2", &["src/b"], &[]);
+    at(&t, T1, "cancel T1 --reason x", &[]).ok();
+    at(&t, T1, "close T1 --reason", &["done after all"]).refused("is CANCELLED");
+    assert!(!t.exists(&file("T1", "RESULT.json")));
+    at(&t, T1, "close T2 --reason", &["handed in"]).ok();
+    at(&t, LATER, "archive --apply", &[]).ok().has("moved T2 (DONE, 15 days)");
+    assert!(!t.exists(&file("T2", "TASK.json")));
+}
+
+/// --check of close is compared like the one of done; a refused close writes nothing, a held task is never closed.
+#[test]
+fn close_compares_a_receipt_and_leaves_a_held_task() {
+    let t = multi("close-receipt");
+    new(&t, "T1", &["src/a"], &["--check-level", "full"]);
+    t.write("src/a/x", "1\n");
+    t.write("r.json", &core::to_json(&light(&t, &["src/a/x"])));
+    let close = |more: &[&str]| at(&t, T1, "close T1 --reason ok", more);
+    close(&["--check", "r.json"]).refused("--check needs --file");
+    close(&["--file", "src/a/none"]).refused("not found");
+    close(&["--worker", "a|b"]).refused("--worker 'a|b' must be letters");
+    t.write("src/a/x", "2\n");
+    close(&["--file", "src/a/x", "--check", "r.json"]).refused("src/a/x is not the file that was checked");
+    assert!(!t.exists(&file("T1", "RESULT.json")));
+    t.write("r.json", &core::to_json(&light(&t, &["src/a/x"])));
+    close(&["--file", "src/a/x", "--check", "r.json"]).ok().has("check r.json").lacks("NOTE");
+    assert!(t.read(".workflow/log/tasks.log").contains("close T1 - DONE closed, 1 file(s), check r.json"));
+    at(&t, T1, "status", &[]).ok().has("0 item(s) for the owner");
+    let tok = held(&t, "T2", "src/b");
+    let line = "close T2 --reason x";
+    at(&t, T3, line, &[]).refused("is EXPIRED");
+    at(&t, T1, "stop T2 --reason x", &[]).ok();
+    at(&t, T1, line, &[]).refused("is STOPPED");
+    assert!(!t.exists(&file("T2", "RESULT.json")) && t.exists(&file("T2", "CLAIM.json")));
+    at(&t, T1, "release T2 --token", &[&tok]).ok();
+    at(&t, T1, line, &[]).ok();
+}
+
 // ---------------------------------------------------------------- archive
 
 const LATER: &str = "2027-01-02T04:00:00Z"; // 15 days after T1

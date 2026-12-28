@@ -8,6 +8,7 @@ Commands that `protocol.md` has no room for. Flags of the other commands, states
 | Command | Does | Refused when |
 |---|---|---|
 | `token <ID> --worker <label>` | Prints the `TOKEN` again (read only) | Nobody holds the task; it is `DONE`; the label is not the holder's |
+| `close <ID> --reason <t> [--by <label>] [--worker <label>] [--file <path> ...] [--check <receipt.json>]` | The coordinating session ends an `OPEN` task as `DONE` (work handed in, then released) | The task is held, `DONE` or `CANCELLED`; `--reason` missing |
 
 ## 2. Notes
 
@@ -16,3 +17,6 @@ Commands that `protocol.md` has no room for. Flags of the other commands, states
 - `done --verdict fail`: a check task that found faults ends with it. Its receipt then has `"result": "FAIL"` (the
   files and their SHA-256 are compared as usual) and `RESULT.json` gets `"verdict": "fail"`; the task is `DONE`.
   Without `--check` it is taken only when `check_level` is `none`.
+- `DONE` is written by the holder with `done`, or by the coordinating session with `close` (`closed_by` in
+  `RESULT.json`). Use `close`, not `cancel`, for work that was done and released. A task with a `check_level` that is
+  closed without a receipt says so in `check`.

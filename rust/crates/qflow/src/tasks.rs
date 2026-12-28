@@ -5,7 +5,8 @@
 //! One folder per task: <tasks.dir>/<ID>/ (default .workflow/tasks/<ID>/). Each file has ONE writer:
 //!   TASK.json       the session that runs "task new" (once)
 //!   CLAIM.json      the session holding the task: worker, claim_token, lease_until, notes[] …
-//!   RESULT.json     the holder, at "done": files[] (path + sha256), check, choices[] (CHOICE-n), report
+//!   RESULT.json     the holder, at "done", or the coordinating session, at "close" (closed_by): files[] (path +
+//!                   sha256), check, choices[] (CHOICE-n), report
 //!   STOP.json       any session (usually the coordinating one): kind stop | cancel, reason, by, at
 //!   DECISIONS.json  the coordinating session through "task decide" (`decisions`)
 //!   history/        the command: an old CLAIM.json (takeover, release) or a handled STOP.json (release)
@@ -1122,6 +1123,24 @@ fn choices(raw: &[String]) -> Result<Vec<Value>, QErr> {
     Ok(found.into_iter().map(|(_, c)| c).collect())
 }
 
+/// The result files of done and close: each inside the write set and on disk; the path as written and its SHA-256.
+fn result_files(ctx: &Ctx, t: &Task, given: &[String]) -> Result<Vec<(String, String)>, QErr> {
+    let ws = t.write_set()?;
+    let mut files = Vec::new();
+    for f in given {
+        if !inside_set(&norm_path(f)?, &ws) {
+            return refuse(format!("--file {f} is outside the write set of task {} ({}).", t.id, ws.join(", ")));
+        }
+        let rel = text::strip(f).replace('\\', "/");
+        let full = core::join(&ctx.p.root, &rel);
+        if !full.is_file() {
+            return refuse(format!("--file {rel}: not found."));
+        }
+        files.push((rel, core::sha256_file(&full)?));
+    }
+    Ok(files)
+}
+
 fn done(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     let report = text::strip(val(a, "report"));
     if report.is_empty() {
@@ -1160,19 +1179,7 @@ fn done(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
         if t.state() == State::Done {
             return refuse(format!("task {} is DONE already.", t.id));
         }
-        let ws = t.write_set()?;
-        let mut files = Vec::new();
-        for f in a.values("file") {
-            if !inside_set(&norm_path(f)?, &ws) {
-                return refuse(format!("--file {f} is outside the write set of task {} ({}).", t.id, ws.join(", ")));
-            }
-            let rel = text::strip(f).replace('\\', "/");
-            let full = core::join(&ctx.p.root, &rel);
-            if !full.is_file() {
-                return refuse(format!("--file {rel}: not found."));
-            }
-            files.push((rel, core::sha256_file(&full)?));
-        }
+        let files = result_files(ctx, &t, a.values("file"))?;
         let level = t.field("check_level");
         let check = if !receipt.is_empty() {
             norm_path(&receipt)?;
@@ -1230,6 +1237,64 @@ fn release(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     };
     log(ctx, "release", &t.id, &t.worker(), &format!("{state} ({old_claim}{logged})"));
     out(format!("OK: task {} released ({shown}).", t.id));
+    Ok(0)
+}
+
+/// `close`: the coordinating session ends a task that nobody holds as done - the work was handed in, the holder
+/// released the task instead of running done. Without this the only way out was cancel, and the log said CANCELLED.
+fn close(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
+    let reason = text::strip(val(a, "reason"));
+    if reason.is_empty() {
+        return refuse("--reason is missing (why the task counts as done, one line).");
+    }
+    let by = check_by(a)?;
+    let worker = match val(a, "worker") {
+        "" => "",
+        w => check_worker(w, "--worker")?,
+    };
+    core::assert_clean_text(&[reason])?;
+    let receipt = tidy(val(a, "check"));
+    let (t, n_files, check) = {
+        let lock = Lock::take(ctx, a)?;
+        let t = Task::load(ctx, id(a))?;
+        let state = t.state();
+        if state != State::Open {
+            return refuse(format!(
+                "task {} is {}; close ends an OPEN task only (a holder runs done; cancel withdraws a task).",
+                t.id,
+                state.name()
+            ));
+        }
+        let files = result_files(ctx, &t, a.values("file"))?;
+        let level = t.field("check_level");
+        let check = if !receipt.is_empty() {
+            if files.is_empty() {
+                return refuse("--check needs --file: a receipt is compared with the result files.");
+            }
+            norm_path(&receipt)?;
+            check_receipt(ctx, &t, &receipt, &files, false)?;
+            receipt.clone()
+        } else if matches!(level.as_str(), "" | "none") {
+            "none".to_owned()
+        } else {
+            format!("closed without receipt (check_level {level})")
+        };
+        let n_files = files.len();
+        let files: Vec<Value> =
+            files.into_iter().map(|(path, sha256)| obj! {"path" => path, "sha256" => sha256}).collect();
+        let result = obj! {
+            "worker" => worker, "done_at" => fmt(ctx.now), "files" => files, "check" => check.as_str(),
+            "choices" => Vec::<Value>::new(), "report" => core::one_line(reason), "closed_by" => by,
+        };
+        lock.confirm()?;
+        write_obj(&t.f("RESULT.json"), &result, true)?;
+        (t, n_files, check)
+    };
+    log(ctx, "close", &t.id, by, &format!("DONE closed, {n_files} file(s), check {check}"));
+    out(format!("OK: task {} DONE (closed by {}, {n_files} file(s), check {check}).", t.id, or_dash(by)));
+    if check.starts_with("closed without") {
+        out(format!("NOTE: task {} has check_level {}; no receipt was given.", t.id, t.field("check_level")));
+    }
     Ok(0)
 }
 
@@ -1720,6 +1785,12 @@ const COMMANDS: &[Command] = &[
         done,
     ),
     command("release", &[NOW, HOLD, TOKEN], ID, release),
+    command(
+        "close",
+        &[NOW, HOLD, REASON, BY, Opt::value("worker"), Opt::append("file"), Opt::value("check")],
+        ID,
+        close,
+    ),
     command("token", &[NOW, HOLD, Opt::value("worker")], ID, show_token),
     command("stop", &[NOW, HOLD, REASON, BY], ID, |ctx, a| order(ctx, a, "stop")),
     command("cancel", &[NOW, HOLD, REASON, BY], ID, |ctx, a| order(ctx, a, "cancel")),

@@ -80,6 +80,7 @@ pub const CLASSES: &[(&str, Class)] = &[
     ("task archive", WriteWith(&["--apply"])),
     ("task cancel", Write),
     ("task claim", Write),
+    ("task close", Write),
     ("task decide", WriteFrom(4)), // with the ID alone it lists the choices
     ("task done", Write),
     ("task list", Read),

@@ -40,6 +40,7 @@ stateDiagram-v2
     CLAIMED --> STOPPED : task stop (STOP.json)
     STOPPED --> OPEN : người giữ release
     OPEN --> CANCELLED : task cancel
+    OPEN --> DONE : task close (phiên điều phối)
     CLAIMED --> CANCELLED : task cancel (vùng ghi còn giữ tới lúc release)
     DONE --> [*]
     CANCELLED --> [*]
@@ -48,7 +49,7 @@ stateDiagram-v2
 1. Một phiên tạo việc: `task new <ID> --title … --write-set <đường dẫn> … --done-when …`. Các `write_set` của việc đang mở không được chồng nhau.
 2. Một phiên khác chọn từ `task list --open`, đọc `TASK.json` và các đầu vào (so SHA-256), rồi `task claim <ID> --worker <nhãn> --context <token>`. Chỉ một phiên nhận được; phiên còn lại bị từ chối và chọn việc khác. Lệnh in `TOKEN`, mọi lệnh sau cần token này.
 3. Phiên làm trong `write_set`. Sau mỗi bước `task note`, ở mỗi điểm dừng `task renew`: cả hai đều gia hạn. Hạn giữ là `tasks.lease_minutes` (mặc định 120 phút).
-4. Xong thì `task done <ID> --token … --file … [--check <biên nhận>] --report "<tối đa 2 dòng>"`. Bị từ chối khi file nằm ngoài `write_set`, thiếu biên nhận kiểm, biên nhận không khớp file đang nộp, hoặc có lệnh dừng. Phiên báo `[DONE <ID>]` cho phiên điều phối bằng công cụ nhắn tin. Việc kiểm tra tìm ra lỗi: `task done --verdict fail`.
+4. Xong thì `task done <ID> --token … --file … [--check <biên nhận>] --report "<tối đa 2 dòng>"`. Bị từ chối khi file nằm ngoài `write_set`, thiếu biên nhận kiểm, biên nhận không khớp file đang nộp, hoặc có lệnh dừng. Phiên báo `[DONE <ID>]` cho phiên điều phối bằng công cụ nhắn tin. Việc kiểm tra tìm ra lỗi: `task done --verdict fail`. Việc đã xong nhưng đã `release`: phiên điều phối đóng bằng `task close <ID> --reason …`.
 5. Dừng hoặc hủy: `task stop`, `task cancel`. Phiên giữ việc thấy lệnh ở lần `renew`, `note` hoặc `done` kế tiếp, ngừng ghi file, ghi kết quả dở bằng `note`, rồi `task release`. Sau `stop` việc mở lại; sau `cancel` không ai nhận lại được, và vùng ghi còn bị giữ tới lúc `release` hoặc hết hạn giữ.
 6. Tiếp quản: chỉ khi việc ở trạng thái `EXPIRED`. Phiên mới xem theo thứ tự: file kết quả, nhánh và pull request, dòng `note` cuối, trạng thái phiên cũ, rồi hỏi phiên đó một câu; ghi điều đã xem vào `--checked`, rồi `task takeover`. Token cũ hết hiệu lực, nên phiên cũ quay lại muộn cũng không ghi đè được kết quả.
 7. Người điều phối dùng `task status --write` (bảng `STATUS.md`) và `task decide <ID>` để xem từng `CHOICE-n` đã ghi kèm cách hoàn tác, rồi nhận hoặc bác. `STATUS.md` dài quá thì chạy `task archive` (chạy thử), rồi thêm `--apply`.

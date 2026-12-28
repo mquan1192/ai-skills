@@ -12,6 +12,8 @@ task note <ID> --token <claim_token> --text <t>
 task done <ID> --token <claim_token> --file <path> [--file ...] [--check <receipt.json>] [--verdict pass|fail]
           [--choice "<what> | <why> | <undo>" ...] --report <t>
 task release <ID> --token <claim_token>
+task close <ID> --reason <t> [--by <label>] [--worker <label>] [--file <path> ...] [--check <receipt.json>]
+          The coordinating session ends an OPEN task as DONE: the work was handed in and the holder released it.
 task token <ID> --worker <label>                    prints the TOKEN again for the worker that holds the task
 task stop <ID> --reason <t> [--by <label>]          task cancel <ID> --reason <t> [--by <label>]
 task takeover <ID> --worker <label> --context <tokens|unknown> --checked "<what was looked at>" [--reason <t>]
