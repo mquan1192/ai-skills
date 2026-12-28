@@ -21,6 +21,9 @@ type Obj = Map<String, Value>;
 
 const COUPLINGS_JSON: &str = include_str!("data/couplings.json");
 const RENAME_JSON: &str = include_str!("data/rename-map.json");
+/// `<sha256>  <name>` of the version 1 hook scripts in the git history (LF line ends): workflow 1.1.1, KB 2.0.5 and
+/// 2.1.0, writing style 1.2.0. No line for a name: D3 goes by the name alone.
+const V1_HOOKS: &str = include_str!("data/sha-v1-hooks.txt");
 const CONFIGS: [&str; 3] = [WORKFLOW_CONFIG, ".qkit.json", ".ai-skills.json"];
 const RECORD: &str = "install-record.json";
 const TEXT_SUFFIXES: [&str; 32] = [
@@ -143,6 +146,18 @@ fn content_sha(path: &Path) -> Option<String> {
         }
     }
     Some(hash::sha256_hex(&lf))
+}
+
+/// A file with the name of a version 1 hook whose content is none of the released ones: the project's own hook.
+fn own_hook(path: &Path, name: &str) -> bool {
+    own_hook_in(V1_HOOKS, path, name)
+}
+
+/// The same for a given list of `<sha256>  <name>` lines. No line for the name: false, D3 goes by the name.
+fn own_hook_in(list: &str, path: &Path, name: &str) -> bool {
+    let rows = list.lines().filter_map(|l| l.split_once("  "));
+    let known: Vec<&str> = rows.filter(|(_, n)| n.trim() == name).map(|(sha, _)| sha).collect();
+    !known.is_empty() && content_sha(path).is_some_and(|sha| !known.contains(&sha.as_str()))
 }
 
 fn version_tuple(v: Option<&Value>) -> Option<Vec<i64>> {
@@ -612,8 +627,18 @@ fn dup_rows(root: &Path, plugin: Option<&Path>) -> Vec<Row> {
         }
     }
     for e in entries.iter().filter(|e| e.kind == "hook") {
+        let file = root.join(".claude").join("hooks").join(e.old);
+        if file.is_file() && own_hook(&file, e.old) {
+            let text = format!(
+                "D3 .claude/hooks/{} has the name of a version 1 hook, but not the content of a released one: taken as \
+                 this project's own hook; nothing to do",
+                e.old
+            );
+            rows.push(row("INFO", "dup", text));
+            continue;
+        }
         let mut places = Vec::new();
-        if root.join(".claude").join("hooks").join(e.old).is_file() {
+        if file.is_file() {
             places.push(format!(".claude/hooks/{}", e.old));
         }
         let lines: BTreeSet<String> = commands.iter().filter(|h| names_file(&h.command, e.old)).map(Hook::at).collect();
@@ -1358,6 +1383,32 @@ mod tests {
         assert!(!warn.iter().any(|s| s.starts_with("D5 ")), "D4 already says it: {warn:?}");
         let t = Tmp::new(&[(".claude/settings.json", "{}")]);
         assert!(texts(&dup_rows(&t.0, None), "WARN").is_empty());
+    }
+
+    #[test]
+    fn a_file_with_other_content_is_the_projects_own_hook() {
+        let t = Tmp::new(&[(".claude/hooks/turnlog.py", "# the project's own\n")]);
+        let file = t.0.join(".claude/hooks/turnlog.py");
+        let released = format!("{}  turnlog.py\n", "0".repeat(64));
+        assert!(own_hook_in(&released, &file, "turnlog.py"));
+        let same = format!("{}  turnlog.py\n", content_sha(&file).unwrap());
+        assert!(!own_hook_in(&same, &file, "turnlog.py"));
+        assert!(!own_hook_in("", &file, "turnlog.py")); // no list: D3 goes by the name
+        assert!(!own_hook_in(&released, &file, "ctxwatch.py"));
+    }
+
+    #[test]
+    fn a_project_hook_with_a_version_1_name_is_not_an_old_hook() {
+        let cmd = settings(&[("Stop", "python .claude/hooks/turnlog.py")], "");
+        let t = Tmp::new(&[(".claude/settings.json", &cmd), (".claude/hooks/turnlog.py", "# the project's own\n")]);
+        if V1_HOOKS.lines().any(|l| l.trim_end().ends_with("  turnlog.py")) {
+            let rows = dup_rows(&t.0, None);
+            assert!(!texts(&rows, "WARN").iter().any(|s| s.starts_with("D3 ")));
+            assert!(texts(&rows, "INFO").iter().any(|s| s.starts_with("D3 ") && s.contains("turnlog.py")));
+        }
+        // no file behind the line: still the old hook
+        let t = Tmp::new(&[(".claude/settings.json", &cmd)]);
+        assert!(texts(&dup_rows(&t.0, None), "WARN").iter().any(|s| s.starts_with("D3 old hook turnlog.py")));
     }
 
     #[test]
