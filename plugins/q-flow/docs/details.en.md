@@ -153,7 +153,7 @@ Each important check (release refusals, secret scan) has a red proof: a delibera
 
 ## Known limits
 
-- Version 4.0 runs only on Windows x64 and Linux x64; macOS machines stay on 3.1.0.
+- Q Kit runs only on Windows x64 and Linux x64; macOS machines stay on 3.1.0.
 - `q` prints English messages; Vietnamese and Japanese text exists only in skills, hooks and READMEs.
 - The package ships no guard hook and no organisation AI policy; `policy_file` in `.workflow/workflow.config.json` points to your own policy file.
 - `flow-clearguard` cannot block without the `q` program, and the CLI has no clear tool (the user types `/clear`). Self-clear of a session is not in 2.2.0.

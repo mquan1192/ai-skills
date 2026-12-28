@@ -4,7 +4,7 @@
 
 A page of the Q Kit [README](../../README.en.md).
 
-Install Q Kit with `/plugin` in Claude Code, `q-core` first. At the next session start `q-core` downloads one program file, checks it and puts it in place. You need no Python and no admin rights. Q Kit 4.0 runs on **Windows x64** and **Linux x64**. On macOS and Linux arm64 stay on 3.1.0 ([`UPGRADING.en.md`](../../UPGRADING.en.md)).
+Install Q Kit with `/plugin` in Claude Code, `q-core` first. At the next session start `q-core` downloads one program file, checks it and puts it in place. You need no Python and no admin rights. Q Kit runs on **Windows x64** and **Linux x64**. On macOS and Linux arm64 stay on 3.1.0 ([`UPGRADING.en.md`](../../UPGRADING.en.md)).
 
 ## Where you use Claude
 

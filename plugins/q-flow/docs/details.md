@@ -152,7 +152,7 @@ Mỗi bước kiểm quan trọng (từ chối release, quét bí mật) có m�
 
 ## Giới hạn đã biết
 
-- Bản 4.0 chỉ chạy trên Windows x64 và Linux x64; máy macOS ở lại 3.1.0.
+- Q Kit chỉ chạy trên Windows x64 và Linux x64; máy macOS ở lại 3.1.0.
 - `q` in thông báo tiếng Anh; chữ tiếng Việt và tiếng Nhật chỉ có ở skill, hook và README.
 - Gói không kèm hook bảo vệ hay chính sách AI của tổ chức; `policy_file` trong `.workflow/workflow.config.json` trỏ tới file chính sách của bạn.
 - `flow-clearguard` không chặn được khi thiếu chương trình `q`, và CLI không có công cụ clear (người dùng gõ `/clear`). Tự clear phiên chưa có trong 2.2.0.

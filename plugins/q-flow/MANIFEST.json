@@ -40,12 +40,12 @@
       "bytes": 3305
     },
     "docs/details.en.md": {
-      "sha256": "2844c388d73e9a4008d46cfb7bc342d6bdaa1b8b0628b2da95da3a637c37ad5d",
-      "bytes": 26015
+      "sha256": "93c3700282695e8ceaf7150600718b4f9c12cc8c319465a11a854ed526a132a6",
+      "bytes": 26009
     },
     "docs/details.md": {
-      "sha256": "3b65c9d6e6bf6610d3bb588f830a96f8234cd34633ea5d8f0aea6005447949be",
-      "bytes": 28443
+      "sha256": "0575a946f96007ec044f29d8d27e1474e0e36d6ca690d6f7468e74d36d61b7eb",
+      "bytes": 28439
     },
     "docs/img/f1-card.en.json": {
       "sha256": "67304d794aa5cbf74310d5993bac2951c4272275877c7bd426eabf8c17b76a76",
@@ -232,8 +232,8 @@
       "bytes": 261
     },
     "templates/ci/qkit-check.yml.example": {
-      "sha256": "daef485402f243d7b85c2588a5b659179e676a61232635a65337402cb46561d9",
-      "bytes": 3186
+      "sha256": "1a588b5c8095a35091ae5939b2638af4f7c38d4c3584247e086577fd083901b7",
+      "bytes": 3182
     },
     "templates/compact-instructions.md": {
       "sha256": "65dcfd05f626f4f1ca1842886dc8134399e12a3d2dde2bbe31e7970c9193eb85",

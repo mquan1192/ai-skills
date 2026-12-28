@@ -50,7 +50,7 @@ jobs:
           case "$RUNNER_OS" in
             Linux)   asset=q-linux-x64;       file=q;     sum="$QKIT_SHA256_LINUX" ;;
             Windows) asset=q-windows-x64.exe; file=q.exe; sum="$QKIT_SHA256_WINDOWS" ;;
-            *) echo "Q Kit 4.0 runs on Linux x64 and Windows x64 only"; exit 1 ;;
+            *) echo "Q Kit runs on Linux x64 and Windows x64 only"; exit 1 ;;
           esac
           mkdir -p "$RUNNER_TEMP/qkit"
           cd "$RUNNER_TEMP/qkit"

@@ -4,7 +4,7 @@ Tiếng Việt · [English](install.en.md)
 
 Một trang của [README](../../README.md) Q Kit.
 
-Cài Q Kit bằng `/plugin` trong Claude Code, gói `q-core` trước. Lần mở phiên kế tiếp, `q-core` tải một file chương trình, kiểm tra rồi đặt vào chỗ. Không cần cài Python, không cần quyền admin. Q Kit 4.0 chạy trên **Windows x64** và **Linux x64**. Máy macOS và Linux arm64 ở lại bản 3.1.0 ([`UPGRADING.md`](../../UPGRADING.md)).
+Cài Q Kit bằng `/plugin` trong Claude Code, gói `q-core` trước. Lần mở phiên kế tiếp, `q-core` tải một file chương trình, kiểm tra rồi đặt vào chỗ. Không cần cài Python, không cần quyền admin. Q Kit chạy trên **Windows x64** và **Linux x64**. Máy macOS và Linux arm64 ở lại bản 3.1.0 ([`UPGRADING.md`](../../UPGRADING.md)).
 
 ## Bạn dùng Claude ở đâu
 
