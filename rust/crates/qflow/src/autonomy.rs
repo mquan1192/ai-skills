@@ -83,6 +83,7 @@ pub const CLASSES: &[(&str, Class)] = &[
     ("task close", Write),
     ("task decide", WriteFrom(4)), // with the ID alone it lists the choices
     ("task done", Write),
+    ("task edit", Write),
     ("task list", Read),
     ("task new", Write),
     ("task note", Write),

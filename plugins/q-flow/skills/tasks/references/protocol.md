@@ -26,7 +26,7 @@ line to `tasks.log` in `paths.process_log`. Exit code 0 done, 1 refused (nothing
 | `decide <ID> [CHOICE-n accept\|reject \| --all accept\|reject] [--by <label>]` | Without a choice: lists the choices with their undo (read only). With one: writes `DECISIONS.json`; `--all`: every choice without a verdict | Task not `DONE`; the `CHOICE-n` is not in `RESULT.json`; `DECISIONS.json` malformed |
 | `tier <ID>` | Prints tier, effort and reason of the tier picker | - |
 
-More commands (`token`, `close`): `task-end.md`.
+More commands (`token`, `close`, `edit`): `task-end.md`.
 
 Tier flags of `new`: `--spec-complete`, `--auto-check`, `--irreversible`, `--design-open`, `--failed-rounds N`.
 Give `--tier` and `--model` at `claim` when you know them: `claim` and `done` add a line (tier wanted and used) to

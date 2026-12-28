@@ -56,7 +56,7 @@ OPEN ──close (coordinating session)──> DONE
 
 | File | Written by | Holds |
 |---|---|---|
-| `TASK.json` | The session that created the task | Title, 5-line brief head, `write_set`, inputs with SHA-256, check level, 5 tier fields |
+| `TASK.json` | The session that created the task; replaced by `task edit` (the old one goes to `history/`) | Title, 5-line brief head, `write_set`, inputs with SHA-256, check level, 5 tier fields |
 | `CLAIM.json` | The session holding the task | Worker label, `claim_token`, lease, context at claim, model tier, notes |
 | `RESULT.json` | The holder, at `done`; or the coordinating session, at `close` | Files with SHA-256, check receipt, the `CHOICE-n` lines, a 2-line report |
 | `STOP.json` | Any session | Stop or cancel order, reason |
@@ -70,6 +70,7 @@ A worker's steps: `task list --open` → read the brief and inputs → `task cla
 - **Cloud sessions and worktrees**: each session has its own copy of `.workflow/`, so the coordinating session gives each one a task ID in advance. With local worktrees, run the task commands with `--root <main checkout>`.
 - **Lease and token**: after `tasks.lease_minutes` (120) the task is `EXPIRED`; only `takeover` can take it, and it must state what was looked at (`--checked`). The old token is refused, so a late writer cannot overwrite the new result. A session that lost its `TOKEN` line prints it again with `task token <ID> --worker <label>`.
 - **Stop and cancel**: no hook; the holder sees the order at its next `renew`, `note` or `done` (exit 4). In both cases: stop writing files, record the partial result with `note`, then `release`. After `cancel` nobody can claim the task again, and the write set stays held until the `release` or the end of the lease.
+- **Changing a write set**: `task edit <ID> --write-set <path> ... --reason <t>` replaces the whole list; a held task needs the `TOKEN` of its holder.
 - **Close**: work that was finished and then released ends as `DONE` with `task close <ID> --reason <t>`, not with `cancel`; `RESULT.json` names who closed it (`closed_by`).
 - **Receipts**: `task done --check` compares the hash of each submitted file with the list in the receipt. A receipt without that list, or made before the last edit, is refused. A check task that found faults ends with `task done --verdict fail`: its receipt says `FAIL`, the task is `DONE`.
 - **Autonomy**: `autonomy.level` `standard` (default) or `cautious`; four cases always ask: cannot be undone, sensitive data, effect outside the work area, broken plan. A pull request is merged alone only when `q flow autonomy merge` says `GO`.

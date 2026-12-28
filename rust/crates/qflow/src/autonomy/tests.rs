@@ -101,6 +101,7 @@ fn cautious_asks_before_every_command_that_writes() {
         "task new T1",
         "task close T1 --reason x",
         "task done T1",
+        "task edit T1 --write-set a --reason x",
         "task decide T1 CHOICE-1 accept",
         "task decide T1 --all accept",
         "task decide T1 --all=accept",

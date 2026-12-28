@@ -3,13 +3,14 @@
 //! The task protocol of mode multi: several sessions, no fixed roles. `q flow task <command> [args]`.
 //!
 //! One folder per task: <tasks.dir>/<ID>/ (default .workflow/tasks/<ID>/). Each file has ONE writer:
-//!   TASK.json       the session that runs "task new" (once)
+//!   TASK.json       the session that runs "task new" (once; "task edit" replaces it and keeps the old one in history/)
 //!   CLAIM.json      the session holding the task: worker, claim_token, lease_until, notes[] …
 //!   RESULT.json     the holder, at "done", or the coordinating session, at "close" (closed_by): files[] (path +
 //!                   sha256), check, choices[] (CHOICE-n), report
 //!   STOP.json       any session (usually the coordinating one): kind stop | cancel, reason, by, at
 //!   DECISIONS.json  the coordinating session through "task decide" (`decisions`)
-//!   history/        the command: an old CLAIM.json (takeover, release) or a handled STOP.json (release)
+//!   history/        the command: an old CLAIM.json (takeover, release), a handled STOP.json (release) or a copy of the
+//!                   TASK.json before an edit
 //! "task archive" moves the whole folder of an old finished task, unchanged, to <tasks.dir>-archive/<ID>/.
 //! Generated (never edited by hand): STATUS.md and status.json next to the tasks folder. Every command writes one line
 //! to <paths.process_log>/tasks.log; claim and done add one line to models.jsonl there.
@@ -526,6 +527,20 @@ impl Task {
         std::fs::rename(&src, hist.join(&new)).map_err(|e| core::os_error(&e, &src))?;
         Ok(new)
     }
+
+    /// Keeps a copy of one file of the task in history/ under a name with the time (never overwrites); its new name.
+    fn history_copy(&self, name: &str) -> Result<String, QErr> {
+        let hist = self.f("history");
+        core::ensure_dir(&hist)?;
+        let base = format!("{}-{}", name.trim_end_matches(".json"), stamp(self.now, "%Y%m%dT%H%M%SZ"));
+        let (mut new, mut n) = (format!("{base}.json"), 1);
+        while core::lexists(&hist.join(&new)) {
+            n += 1;
+            new = format!("{base}-{n}.json");
+        }
+        core::write_text(&hist.join(&new), &core::read_text(&self.f(name))?, true)?;
+        Ok(new)
+    }
 }
 
 fn or_dash(t: &str) -> &str {
@@ -701,6 +716,19 @@ fn input(ctx: &Ctx, item: &str) -> Result<Value, QErr> {
     Ok(obj! {"path" => rel, "sha256" => want})
 }
 
+/// The write set of new and edit as written into TASK.json: tidy paths, each compared path once.
+fn tidy_set(given: &[String]) -> Result<Vec<String>, QErr> {
+    let (mut write_set, mut seen) = (Vec::new(), Vec::new());
+    for w in given {
+        let n = norm_path(w)?;
+        if !seen.contains(&n) {
+            seen.push(n);
+            write_set.push(tidy(w));
+        }
+    }
+    Ok(write_set)
+}
+
 fn new(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     let id = check_id(id(a))?;
     let given = a.values("write-set");
@@ -716,14 +744,7 @@ fn new(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     if !missing.is_empty() {
         return refuse(format!("task new {id}: missing {}.", missing.join(", ")));
     }
-    let (mut write_set, mut seen) = (Vec::new(), Vec::new());
-    for w in given {
-        let n = norm_path(w)?;
-        if !seen.contains(&n) {
-            seen.push(n);
-            write_set.push(tidy(w));
-        }
-    }
+    let write_set = tidy_set(given)?;
     let inputs = a.values("input").iter().map(|i| input(ctx, i)).collect::<Result<Vec<Value>, QErr>>()?;
     let level = text::strip(a.value("check-level").filter(|l| !l.is_empty()).unwrap_or("none")).to_lowercase();
     if !CHECK_LEVELS.contains(&level.as_str()) {
@@ -821,22 +842,26 @@ fn list(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     Ok(0)
 }
 
-/// Refusals shared by claim and takeover: write-set overlap, tasks per worker, total limit.
-fn guard_claim(ctx: &Ctx, t: &Task, worker: &str) -> Result<(), QErr> {
-    let mine = t.write_set()?;
+/// Refuses a write set that overlaps the one of another held task. Returns the held tasks, for the limits of claim.
+fn guard_overlap(ctx: &Ctx, id: &str, mine: &[String]) -> Result<Vec<Task>, QErr> {
     let mut others = all_tasks(ctx)?;
-    others.retain(|o| o.id != t.id && o.holds());
+    others.retain(|o| o.id != id && o.holds());
     for o in &others {
-        if let Some((a, b)) = set_overlap(&mine, &o.write_set()?) {
+        if let Some((a, b)) = set_overlap(mine, &o.write_set()?) {
             return refuse(format!(
-                "task {}: write set '{a}' overlaps '{b}' of task {} ({} by {}); wait, or pick another task.",
-                t.id,
+                "task {id}: write set '{a}' overlaps '{b}' of task {} ({} by {}); wait, or pick another task.",
                 o.id,
                 o.state().name(),
                 or_dash(&o.worker())
             ));
         }
     }
+    Ok(others)
+}
+
+/// Refusals shared by claim and takeover: write-set overlap, tasks per worker, total limit.
+fn guard_claim(ctx: &Ctx, t: &Task, worker: &str) -> Result<(), QErr> {
+    let others = guard_overlap(ctx, &t.id, &t.write_set()?)?;
     let active: Vec<&Task> = others.iter().filter(|o| matches!(o.state(), State::Claimed | State::Stopped)).collect();
     let same: Vec<&str> = active.iter().filter(|o| core::ieq(&o.worker(), worker)).map(|o| o.id.as_str()).collect();
     if same.len() as i64 >= ctx.per_worker {
@@ -1238,6 +1263,59 @@ fn release(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     log(ctx, "release", &t.id, &t.worker(), &format!("{state} ({old_claim}{logged})"));
     out(format!("OK: task {} released ({shown}).", t.id));
     Ok(0)
+}
+
+/// `edit`: a new write set for a task that is not finished. A copy of the old TASK.json goes to history/, the new one
+/// names the edit. An OPEN task needs no token; a held one needs the token of its holder.
+fn edit(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
+    let given = a.values("write-set");
+    let reason = text::strip(val(a, "reason"));
+    let missing: Vec<&str> = [("--write-set", given.is_empty()), ("--reason", reason.is_empty())]
+        .iter()
+        .filter(|(_, gone)| *gone)
+        .map(|(name, _)| *name)
+        .collect();
+    if !missing.is_empty() {
+        return refuse(format!("task edit: missing {}.", missing.join(", ")));
+    }
+    let by = check_by(a)?;
+    let write_set = tidy_set(given)?;
+    let mine = write_set.iter().map(|w| norm_path(w)).collect::<Result<Vec<String>, QErr>>()?;
+    let mut texts = vec![reason];
+    texts.extend(given.iter().map(String::as_str));
+    core::assert_clean_text(&texts)?;
+    let paths = write_set.len();
+    let (t, old) = {
+        let lock = Lock::take(ctx, a)?;
+        let t = Task::load(ctx, id(a))?;
+        match t.state() {
+            state @ (State::Done | State::Cancelled) => {
+                return refuse(format!(
+                    "task {} is {}; its write set is not changed any more.",
+                    t.id,
+                    state.name()
+                ));
+            }
+            State::Open => {}
+            _ => t.check_token(val(a, "token"))?,
+        }
+        guard_overlap(ctx, &t.id, &mine)?;
+        let mut meta = t.meta.clone();
+        let mut edits = meta.get("edits").and_then(Value::as_array).cloned().unwrap_or_default();
+        edits.push(obj! {
+            "at" => fmt(ctx.now), "by" => by, "reason" => core::one_line(reason),
+            "write_set_before" => meta.get("write_set").cloned().unwrap_or(Value::Null),
+        });
+        meta.insert("write_set".into(), write_set.into());
+        meta.insert("edits".into(), edits.into());
+        lock.confirm()?;
+        let old = t.history_copy("TASK.json")?;
+        write_obj(&t.f("TASK.json"), &Value::Object(meta), false)?;
+        (t, old)
+    };
+    log(ctx, "edit", &t.id, by, &format!("write set changed, {paths} path(s) ({old})"));
+    out(format!("OK: task {} write set changed ({paths} path(s)); the old TASK.json is history/{old}.", t.id));
+    Ok(pending(&t))
 }
 
 /// `close`: the coordinating session ends a task that nobody holds as done - the work was handed in, the holder
@@ -1785,6 +1863,7 @@ const COMMANDS: &[Command] = &[
         done,
     ),
     command("release", &[NOW, HOLD, TOKEN], ID, release),
+    command("edit", &[NOW, HOLD, TOKEN, REASON, BY, Opt::append("write-set")], ID, edit),
     command(
         "close",
         &[NOW, HOLD, REASON, BY, Opt::value("worker"), Opt::append("file"), Opt::value("check")],

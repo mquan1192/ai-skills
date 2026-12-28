@@ -799,6 +799,93 @@ fn close_compares_a_receipt_and_leaves_a_held_task() {
     at(&t, T1, line, &[]).ok();
 }
 
+// ---------------------------------------------------------------- edit
+
+const EDIT_AT: &str = "2027-03-29T15:26:37Z";
+
+/// The name `edit` gives the old TASK.json at `now`: TASK-<compact time>.json.
+fn kept_task(now: &str) -> String {
+    format!("TASK-{}.json", now.replace(['-', ':'], ""))
+}
+
+#[test]
+fn edit_replaces_the_write_set_and_keeps_the_old_task_file() {
+    let (t, kept) = (multi("edit"), kept_task(EDIT_AT));
+    new(&t, "T1", &["src/a"], &[]);
+    at(&t, T0, "status --write", &[]).ok();
+    let sum = |t: &Tree| s(t.json(".workflow/status.json")["tasks"][0].get("task_sha256"));
+    let (before, old_sum) = (t.read(&file("T1", "TASK.json")), sum(&t));
+    let r = at(&t, EDIT_AT, "edit T1 --write-set src/a --write-set docs/x --by coord --reason", &["docs too"]); // [1]
+    r.ok().has(&format!("write set changed (2 path(s)); the old TASK.json is history/{kept}."));
+    let meta = t.json(&file("T1", "TASK.json"));
+    assert_eq!(meta["write_set"], Value::from(vec!["src/a", "docs/x"]));
+    let edit = &meta["edits"][0];
+    assert_eq!(edit["write_set_before"], Value::from(vec!["src/a"]));
+    assert_eq!([&edit["at"], &edit["by"], &edit["reason"]], [EDIT_AT, "coord", "docs too"]);
+    assert_eq!([&meta["title"], &meta["created_at"]], ["task T1", T0], "the rest of the task stays");
+    assert_eq!(history(&t, "T1"), [kept.as_str()]);
+    assert_eq!(t.read(&file("T1", &format!("history/{kept}"))), before);
+    at(&t, EDIT_AT, "status --write", &[]).ok(); // [7]
+    let new_sum = sum(&t);
+    assert_ne!(new_sum, old_sum);
+    assert!(t.read(".workflow/STATUS.md").contains(core::short(&new_sum)));
+    // a second edit in the same second: the list is replaced, not added to; nothing in history/ is overwritten
+    at(&t, EDIT_AT, "edit T1 --write-set lib --write-set ./lib/ --reason r", &[]).ok().has("(1 path(s))");
+    let meta = t.json(&file("T1", "TASK.json"));
+    assert_eq!(meta["write_set"], Value::from(vec!["lib"]));
+    assert_eq!(meta["edits"][1]["write_set_before"], Value::from(vec!["src/a", "docs/x"]));
+    assert_eq!(history(&t, "T1").len(), 2);
+    assert_eq!(t.read(&file("T1", &format!("history/{kept}"))), before);
+    // claim counts the new write set
+    new(&t, "T2", &["src/a"], &[]);
+    claim(&t, "T1", "w1", EDIT_AT).ok();
+    claim(&t, "T2", "w2", EDIT_AT).ok();
+}
+
+#[test]
+fn edit_of_a_held_task_needs_the_token_of_its_holder() {
+    let t = multi("edit-held");
+    let tok = held(&t, "T1", "src/a");
+    t.write("docs/x/note.md", "x\n");
+    let done = |now: &str| at(&t, now, "done T1 --file docs/x/note.md --report ok --token", &[&tok]);
+    let edit = "edit T1 --write-set src/a --write-set docs/x --reason r";
+    done(T1).refused("outside the write set");
+    at(&t, T1, edit, &[]).refused("--token is missing"); // [3]
+    at(&t, T1, edit, &["--token", &"0".repeat(32)]).refused("wrong token");
+    assert!(!t.exists(&file("T1", "history")));
+    at(&t, T1, edit, &["--token", &tok]).ok(); // [4]
+    done(T1).ok();
+    at(&t, T1, edit, &["--token", &tok]).refused("is DONE; its write set is not changed"); // [5]
+    // a stop order: the edit is written, and the holder is told to stop
+    let tok = held(&t, "T2", "src/b");
+    at(&t, T1, "stop T2 --reason x", &[]).ok();
+    let r = at(&t, T1, "edit T2 --write-set src/b/c --reason r --token", &[&tok]);
+    assert_eq!(r.has("write set changed (1 path(s))").has("STOP T2: x").exit, 4);
+}
+
+#[test]
+fn a_refused_edit_writes_nothing() {
+    let t = multi("edit-no");
+    new(&t, "T1", &["src/a"], &[]);
+    held(&t, "T2", "docs");
+    let before = t.read(&file("T1", "TASK.json"));
+    for (line, why) in [
+        ("edit T1", "missing --write-set, --reason"),
+        ("edit T1 --write-set src/b", "missing --reason"),
+        ("edit T1 --write-set src/*.rs --reason r", "no wildcards"), // [6]
+        ("edit T1 --write-set ../up --reason r", "plain path"),
+        ("edit T1 --write-set docs/x --reason r", r"'docs/x' overlaps 'docs' of task T2 \(CLAIMED by w-T2\)"), // [2]
+        ("edit T9 --write-set src/b --reason r", "task T9 not found"),
+    ] {
+        at(&t, T1, line, &[]).refused(why);
+    }
+    assert_eq!(t.read(&file("T1", "TASK.json")), before);
+    assert!(!t.exists(&file("T1", "history")));
+    at(&t, T1, "cancel T1 --reason x", &[]).ok();
+    at(&t, T1, "edit T1 --write-set src/b --reason r", &[]).refused("is CANCELLED; its write set is not changed");
+    assert_eq!(t.read(&file("T1", "TASK.json")), before);
+}
+
 // ---------------------------------------------------------------- archive
 
 const LATER: &str = "2027-01-02T04:00:00Z"; // 15 days after T1
