@@ -56,7 +56,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File <repo>\plugins\q-core\boot\q
 | 0 | `[qkit] installed: …` hoặc `[qkit] already installed: …` | Sang mục 3 |
 | 1 | `[qkit] could not download …` | Máy không ra mạng: nhờ người dùng tải file mà dòng đó nêu ở một máy khác, để vào một thư mục, giữ nguyên tên file; chạy lại lệnh, thêm `--from <thư mục>` (PowerShell: `-From <thư mục>`). Phiên cloud: đổi mức mạng của môi trường rồi mở phiên mới |
 | 1 | `[qkit] … is not published at … (HTTP 404) …`, `[qkit] … does not have the SHA-256 …` | Báo nguyên văn và dừng. Dự án chưa bị đổi |
-| 3 | `[qkit] Q Kit 4.0 runs on Windows x64 and Linux x64 only …` | Máy này chưa có chương trình: dừng. Chỉ người dùng tới mục "Ở lại 3.1.0" của [`UPGRADING.md`](UPGRADING.md) |
+| 3 | `[qkit] Q Kit runs on Windows x64 and Linux x64 only …` | Máy này chưa có chương trình: dừng. Chỉ người dùng tới mục "Ở lại 3.1.0" của [`UPGRADING.md`](UPGRADING.md) |
 | 4 | `[qkit] no … program is published for this version …` | Bản trong repo chưa phát hành: báo và dừng |
 
 Dưới đây `<q>` là `<repo>/plugins/q-core/bin/q`; trong PowerShell là `<repo>\plugins\q-core\bin\q.exe`.

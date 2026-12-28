@@ -105,7 +105,7 @@ Each message starts with `[qkit]`. A failed download never stops Claude Code. Th
 | `could not download …, so Q Kit is off; check the proxy or firewall …` | Allow the two hosts, or use the offline steps |
 | `… set the network access of this environment to Limited with package managers …` | Cloud session: change the environment, then start a new session |
 | `… does not have the SHA-256 that this version expects …` | Nothing was installed. Try again later; if it stays, report it |
-| `Q Kit 4.0 runs on Windows x64 and Linux x64 only …` | Stay on 3.1.0 on this machine |
+| `Q Kit runs on Windows x64 and Linux x64 only …` | Stay on 3.1.0 on this machine |
 | `cannot write to …` | Give yourself write access to the plugin folder |
 | `this machine refuses to run …` | The plugin folder is on a `noexec` mount or a security rule blocks it: allow programs there, then run the command in the message |
 | `the Q Kit program is not installed yet; run: …` | Run the command that the message shows |

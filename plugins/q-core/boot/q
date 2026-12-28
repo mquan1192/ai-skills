@@ -14,7 +14,7 @@ esac
 if [ -n "$f" ] && [ -x "$f" ]; then exec "$f" "$@"; fi
 if [ "${1:-}" = hook ]; then exit 0; fi
 if [ -z "$f" ]; then
-  echo "[qkit] Q Kit 4.0 runs on Windows x64 and Linux x64 only; keep this machine on Q Kit 3.1.0: https://github.com/mquan1192/ai-skills/blob/main/UPGRADING.md" >&2
+  echo "[qkit] Q Kit runs on Windows x64 and Linux x64 only; keep this machine on Q Kit 3.1.0: https://github.com/mquan1192/ai-skills/blob/main/UPGRADING.md" >&2
   exit 126
 fi
 printf '[qkit] the Q Kit program is not installed yet; run: sh "%s/boot/q-boot.sh"\n' "$d/.." >&2

@@ -320,7 +320,7 @@ try {
     }
     if ($Hook -and ($env:QKIT_BOOT -eq 'off' -or (Test-FailedRecently))) { exit 0 }
     if (-not $file) {
-        Stop-Boot 3 'Q Kit 4.0 runs on Windows x64 and Linux x64 only; keep this machine on Q Kit 3.1.0: https://github.com/mquan1192/ai-skills/blob/main/UPGRADING.md'
+        Stop-Boot 3 'Q Kit runs on Windows x64 and Linux x64 only; keep this machine on Q Kit 3.1.0: https://github.com/mquan1192/ai-skills/blob/main/UPGRADING.md'
     }
     $want = Get-Sum $file
     if (-not $want) {
