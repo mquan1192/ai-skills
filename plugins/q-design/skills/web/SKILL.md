@@ -31,7 +31,7 @@ Read the project design contract before proposing visual values: an approved des
 | audit | [audit workflow](references/ui-audit-workflow.md) | [components](references/components.md), [quality gates](references/quality-gates.md) |
 | improve | [implementation](references/implementation-workflow.md) | the one affected file in `patterns/` |
 | motion | [motion system](references/motion-system.md), [performance](references/performance.md) | [interactions](patterns/interactions.md), [sidebar](patterns/sidebar.md) |
-| effects | [effects catalog](references/effects-catalog.md), [glass](references/glass.md) | [effects components](references/effects-components.md), [performance](references/performance.md) |
+| effects | [effects catalog](references/effects-catalog.md), [glass](references/glass.md) | [effects components](references/effects-components.md), [effects actions](references/effects-actions.md), [effects status](references/effects-status.md), [performance](references/performance.md) |
 | theme | [themes](references/light-dark-themes.md) | [contrast gate](references/contrast-gate.md), [forms](patterns/forms.md) |
 | responsive | [layout](references/layout-responsive.md), [screens and devices](references/screens-devices.md) | [tables](patterns/tables.md) |
 | landing | [landing](references/landing.md), [hero](patterns/hero.md) | [marketing sections](patterns/marketing-sections.md), [pricing](patterns/pricing.md), [effects landing](references/effects-landing.md), [screens landing](references/screens-landing.md) |

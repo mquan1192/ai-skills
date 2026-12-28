@@ -20,8 +20,8 @@
       "bytes": 12287
     },
     "THIRD-PARTY-NOTICES.md": {
-      "sha256": "39c20b8c2a346ee8ebe0ccdb9141dc56645c82eabfca56dbaf8633d0de04eb13",
-      "bytes": 21181
+      "sha256": "899fd2aae316f0c9eb67b8c2518cd203abdd4eb238f244bed35be8a4e1481dac",
+      "bytes": 22249
     },
     "docs/details.en.md": {
       "sha256": "6b6272cae1559721a9779a2c65dc7fcbfb9e126e61b1479509e03be7dd850afe",
@@ -340,16 +340,16 @@
       "bytes": 1875
     },
     "skills/web/README.en.md": {
-      "sha256": "b529d50f31f3c17d36010b6548ba621e7a5346ead591951acaf85b127cd821fd",
-      "bytes": 12888
+      "sha256": "68d7f2a73e96ebe5f69c6edbc18eb981212b27b4e4ad85540a86cbf447e09d4e",
+      "bytes": 12921
     },
     "skills/web/README.md": {
-      "sha256": "dfb7de4cc9ec4e79ca3e0bbb292678988a363d019c296c88d19a1b19422c14f5",
-      "bytes": 14406
+      "sha256": "8549472de7e0f3a119b902b6e0c40962c6bf30fb74af04ddbcefb5cddf57a60f",
+      "bytes": 14439
     },
     "skills/web/SKILL.md": {
-      "sha256": "14f586a132e9003ccef64acc1b3610725e0c7cea95b61ce971ce053b4e7fea14",
-      "bytes": 6454
+      "sha256": "b7b8ca62a6b041a6880b7c58bc3446bcb22fd41f949d4bb30d6575c4f90ad41d",
+      "bytes": 6552
     },
     "skills/web/examples/DESIGN-CONTRACT.template.md": {
       "sha256": "d9c0b22fffdea4e9754db00a4688f2aa71cc1c757dc4930e0d49a04490007499",
@@ -410,6 +410,14 @@
     "skills/web/examples/landing.html": {
       "sha256": "8a341f395e737f5cb655fcc06ba3b896e910a842301992198383dccd4173472b",
       "bytes": 14037
+    },
+    "skills/web/examples/micro-interactions.css": {
+      "sha256": "731d7fe034b2554827ec28ee61e20a9fac070943e586a90f38669db62aba0551",
+      "bytes": 16990
+    },
+    "skills/web/examples/micro-interactions.js": {
+      "sha256": "0f8db114c65fad70c7ac915a9ad2edad07366ed51f825966d47f107342c66532",
+      "bytes": 52537
     },
     "skills/web/examples/patterns.css": {
       "sha256": "f05d1523bdf586ee28fa7eebf37d252e3d6f4c28647f58f79cfb45f4b03872e9",
@@ -507,9 +515,13 @@
       "sha256": "06a8f01b1f68b0cf7a9a72a3ccd9817447cb30c040ac66f82ad441f82af15592",
       "bytes": 6390
     },
+    "skills/web/references/effects-actions.md": {
+      "sha256": "ee2ccd67b2206e21e7a12e2c20eec5004c537bee7f5f1baee9851e8ceb8d895e",
+      "bytes": 6720
+    },
     "skills/web/references/effects-catalog.md": {
-      "sha256": "b93a899dd94520d2985639218adf9735183f4ac36e874017b366a9ee7426288d",
-      "bytes": 6068
+      "sha256": "a7a211266c471c2c45ea4fbf576505b3e9f57e7541701036d5274adf9f519144",
+      "bytes": 6225
     },
     "skills/web/references/effects-components.md": {
       "sha256": "d67ba5572a7ecc7dc717def48f452e3938befb90424f123cc55dc583f6415fde",
@@ -519,13 +531,17 @@
       "sha256": "6a9b07dce472755533e76020e7ffbd78ad188f0902af8791afaa5fb861aee4be",
       "bytes": 4497
     },
+    "skills/web/references/effects-status.md": {
+      "sha256": "c411ad9355c20a0fe462e279cea308242dcd5e2569acdc139bb36476ab2cf9a5",
+      "bytes": 4496
+    },
     "skills/web/references/glass.md": {
       "sha256": "9af2300cead47166f57298eeac1894a548d35f5c870db943c83adc75b62f1cd5",
       "bytes": 4361
     },
     "skills/web/references/implementation-workflow.md": {
-      "sha256": "3517fe9ca0b5cb2cbbbeacd692b8a22620e374ad4304656d587ae994e3d2bb0a",
-      "bytes": 2249
+      "sha256": "bf49a4eb34c67464c5b707446a9ebe9d7da1c06c2ba45d7584e3f9928cde5416",
+      "bytes": 3944
     },
     "skills/web/references/landing.md": {
       "sha256": "d0219d98087d330c01a826e38bb4cbcef8fc4673d747fceaa7fe9a046da1b76f",
@@ -540,8 +556,8 @@
       "bytes": 7090
     },
     "skills/web/references/motion-system.md": {
-      "sha256": "308a0e4fbcfef04121dc191d45e7251ab9762e8d31b4f164a621948cc3fb4a54",
-      "bytes": 7517
+      "sha256": "d9113f460e57959ce3285804482926aa88ce4bbab0f44820509c8fd5c43c38db",
+      "bytes": 7735
     },
     "skills/web/references/performance.md": {
       "sha256": "c30b215ad45412303e81d6c97544c682661cccccad829ebe683b7b786bab068d",
@@ -568,8 +584,8 @@
       "bytes": 3069
     },
     "skills/web/references/source-findings.md": {
-      "sha256": "20c5d47a8688c1531d321070220475e1f20ed4a297385dbecd5700fcc9c2ab12",
-      "bytes": 6473
+      "sha256": "049f0979997ec470b51f506a2db4e03b825bea28f2628f2931bb9f093a0716a9",
+      "bytes": 6800
     },
     "skills/web/references/style-directions.md": {
       "sha256": "0c3ecd02ea22b538d88069bb38015eb1b2945ab7af602dae7c300fa4cd992c40",
