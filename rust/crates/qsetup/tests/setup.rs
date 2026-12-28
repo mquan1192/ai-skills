@@ -1024,6 +1024,32 @@ fn the_hint_for_two_installs_fits_the_machine() {
 }
 
 #[test]
+fn way_plugin_keeps_the_folder_skills_of_a_package_that_is_not_enabled() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    with_3x(&p, "3.1.0");
+    // q-kb was installed but switched off in the earlier install, so this run does not enable it
+    let settings = get(&p, ".claude/settings.json").replace("\"q-kb@qkit\": true", "\"q-kb@qkit\": false");
+    assert!(settings.contains("\"q-kb@qkit\": false"));
+    put(&p, ".claude/settings.json", settings);
+    ok(plugin("kb", &repo, &p, &["--apply"]));
+    let log = t.0.join("plan.log");
+    let log = log.to_string_lossy();
+    // `plan` prints the warnings only; the list of changes goes into the log file
+    let plan = |extra: &[&str]| {
+        ok(setup("plan", &repo, &p, &[&["--way", "plugin", "--log", &*log][..], extra].concat()));
+        get(&t.0, "plan.log")
+    };
+    let text = plan(&[]);
+    assert!(!text.contains("bat q-kb@"), "the case needs q-kb off: {text}");
+    assert!(text.contains("q-kb: plugin q-kb chua bat nen skill chep thu muc o lai"), "{text}");
+    assert!(!text.contains("chuyen skill chep thu muc"), "{text}");
+    // enabled in the same run: the folder skills move as before
+    let text = plan(&["--enable", "q-kb"]);
+    assert!(text.contains("chuyen skill chep thu muc") && !text.contains("chua bat nen skill"), "{text}");
+}
+
+#[test]
 fn both_forms_of_the_router_command_are_a_router() {
     let t = Tmp::new();
     let (repo, p) = (kit(&t, b"fake"), project(&t));

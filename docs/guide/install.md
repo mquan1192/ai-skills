@@ -163,6 +163,6 @@ Gõ `/q-core:doctor` trong Claude Code, hoặc chạy `q doctor --root .` ở c�
 | D2 | Gói đang bật dạng plugin, mà thư mục skill của gói cũng được chép vào dự án |
 | D3 | Còn hook cũ trong `.claude/hooks/` hoặc trong `.claude/settings.json` |
 | D4, D5 | Một hook đăng ký ở hai nơi |
-| D6 | Hook nhắc của bản cài thư mục còn đăng ký cạnh `q-core`. Chạy `q setup plan --target . --way plugin` (hoặc `folder`) |
+| D6 | Hook nhắc của bản cài thư mục còn đăng ký cạnh `q-core`. Chạy `q setup plan --target . --way plugin` (hoặc `folder`). Với `--way plugin`, skill chép thư mục của gói chưa bật dạng plugin ở lại dự án; thêm `--enable <gói>` để bật gói đó |
 | D7 | Marketplace cũ `ai-skills` và marketplace mới `qkit` cùng bật |
 | D8 | Một gói bật hai lần: từ marketplace và từ tài khoản claude.ai |

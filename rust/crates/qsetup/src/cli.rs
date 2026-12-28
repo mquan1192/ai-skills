@@ -1045,6 +1045,7 @@ fn plan_settings(plan: &mut Plan, uses_market: bool) {
 }
 
 /// `--way plugin` with folder skills / hooks: recorded hooks out of settings.json, skill folders into the backup.
+/// The skill folders of a package that is not enabled as a plugin in this run stay: nothing else would hold them.
 fn plan_dup(plan: &mut Plan) {
     if plan.dup.is_empty() {
         return;
@@ -1056,11 +1057,18 @@ fn plan_dup(plan: &mut Plan) {
     if plan.args.way.as_deref() != Some("plugin") {
         return;
     }
-    let mut lines = Vec::new();
+    let (mut lines, mut kept) = (Vec::new(), Vec::new());
     for r in plan.records.iter().filter(|r| plan.dup.iter().any(|d| d == r.plugin)) {
         let (new, removed) = core::drop_recorded_entries(&plan.settings_new, Some(&r.record));
         plan.settings_new = new;
         lines.extend(removed.iter().map(|k| format!("bo hook chep thu muc {k} ({})", r.state)));
+        // the package is not on as a plugin in this run: its folder skills are the only ones, they stay
+        if !plan.enabled.iter().any(|e| e == r.plugin) {
+            if r.skills.iter().any(|sk| rel_join(&plan.target, sk).is_dir()) {
+                kept.push(r.plugin);
+            }
+            continue;
+        }
         for sk in r.skills.iter().filter(|sk| rel_join(&plan.target, sk).is_dir()) {
             plan.moves.push(sk.clone());
             plan.touched.push(sk.clone());
@@ -1068,6 +1076,12 @@ fn plan_dup(plan: &mut Plan) {
         }
     }
     lines.into_iter().for_each(|l| plan.change(l));
+    for p in kept {
+        plan.warn(format!(
+            "{p}: plugin {p} chua bat nen skill chep thu muc o lai (khong chuyen vao sao luu); them --enable {p} vao \
+             lenh nay (da apply thi rollback truoc)"
+        ));
+    }
 }
 
 fn str_rows(info: &Map<String, Value>, key: &str) -> Vec<Vec<String>> {
