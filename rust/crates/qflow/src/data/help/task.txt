@@ -31,7 +31,7 @@ task archive [--days N] [--apply]
           Without --apply it only lists them. A task that is held or has a choice without a verdict stays.
 The receipt of done has "result" PASS or OK and the SHA-256 of each --file: receipts/gate.json of q flow gate (its list
 "manifest"), or {"result", "command", "files": [{"path", "sha256"}]} written by another check.
-A check task that found faults ends with --verdict fail; its receipt then has "result" FAIL.
+A check task that found faults ends with task done --verdict fail; its receipt then has "result" FAIL.
 After cancel the holder can still write a note and release the task; its write set is free after that, or when the lease
 is over.
 Every command takes --root <project> (default: the current folder upward).
