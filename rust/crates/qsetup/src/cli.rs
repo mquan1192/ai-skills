@@ -1109,7 +1109,7 @@ fn plan_config(plan: &mut Plan) -> Out<()> {
     Ok(())
 }
 
-/// Dry run of a package installer; its last lines go to the log.
+/// Dry run of a package installer; every line of it goes to the log, so the log names each file of the package.
 fn try_installer(plan: &Plan, p: &str, extra: &[String]) -> Out<(String, Vec<String>)> {
     let (code, out) = installer(p, &plan.installer_args(extra));
     let last = last_line(&out).to_owned();
@@ -1118,7 +1118,7 @@ fn try_installer(plan: &Plan, p: &str, extra: &[String]) -> Out<(String, Vec<Str
         return stop(REFUSED, msg);
     }
     let lines: Vec<&str> = out.lines().collect();
-    let tail = lines.iter().skip(lines.len().saturating_sub(15)).map(|l| format!("    {l}")).collect();
+    let tail = lines.iter().map(|l| format!("    {l}")).collect();
     Ok((head(&last, 100).to_owned(), tail))
 }
 

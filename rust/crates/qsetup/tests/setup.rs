@@ -320,6 +320,20 @@ fn plan_writes_nothing_and_lists_old_script_calls() {
 }
 
 #[test]
+fn the_plan_log_has_every_line_of_a_package_dry_run() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    let alone = ok(plugin("kb", &repo, &p, &[]));
+    assert!(alone.lines().count() > 15, "the case needs a long dry run: {alone}");
+    let log = t.0.join("plan.log");
+    ok(setup("plan", &repo, &p, &["--way", "folder", "--log", &log.to_string_lossy()]));
+    let log = std::fs::read_to_string(log).unwrap();
+    for line in alone.lines() {
+        assert!(log.contains(&format!("    {line}\n")), "missing in the log: {line}\n{log}");
+    }
+}
+
+#[test]
 fn fresh_apply_then_rollback_is_byte_for_byte() {
     let t = Tmp::new();
     let (repo, p) = (kit(&t, b"fake"), project(&t));
