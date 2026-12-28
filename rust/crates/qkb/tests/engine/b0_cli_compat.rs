@@ -141,6 +141,20 @@ fn benchmark_kind_and_category() {
 }
 
 #[test]
+fn a_small_budget_keeps_the_link_counts() {
+    let items: Vec<Value> = (0..300_usize)
+        .map(|i| obj! {"path" => format!("kb/page-{i}.md"), "line" => i, "written" => "../gone.md"})
+        .collect();
+    let groups = obj! {"NOT_FOUND" => obj! {"count" => 300_usize, "items" => Value::from(items)}};
+    let data = obj! {"ok" => false, "state" => "CURRENT",
+        "links" => obj! {"references" => 900_usize, "broken" => 300_usize, "broken_by_cause" => groups}};
+    let out = loads(&qkb::cli::fitted(data, 2000, None, true).unwrap()).unwrap();
+    assert_eq!(out["links"]["broken"].as_i64(), Some(300));
+    assert_eq!(out["links"]["broken_by_cause"]["NOT_FOUND"]["count"].as_i64(), Some(300));
+    assert_eq!(out["_output"]["truncated"].as_bool(), Some(true));
+}
+
+#[test]
 fn a_subfolder_finds_the_project_above() {
     let t = project();
     let sub = t.0.join("docs");
