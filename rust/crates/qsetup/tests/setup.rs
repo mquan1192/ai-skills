@@ -724,6 +724,28 @@ fn a_refresh_of_the_kb_data_gets_the_manager_folder_too() {
     assert!(!p.join("kb-admin").exists(), "data only: no skills in the project");
 }
 
+/// No q-kb installer in the run: the option has no effect, and one line says so.
+#[test]
+fn a_manager_folder_that_no_installer_takes_is_named() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    let unused = "CANH BAO --manager-folder kb-admin khong duoc dung";
+    let with = ["--way", "plugin", "--manager-folder", "kb-admin"];
+    assert!(!ok(setup("plan", &repo, &p, &with[..2])).contains("--manager-folder"));
+    let text = ok(setup("plan", &repo, &p, &with));
+    assert_eq!(text.matches(unused).count(), 1, "{text}");
+    assert_eq!(ok(setup("apply", &repo, &p, &with)).matches(unused).count(), 1);
+
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    ok(plugin("kb", &repo, &p, &["--mode", "team", "--manager", "--apply"]));
+    let text = ok(setup("plan", &repo, &p, &["--way", "folder", "--manager-folder", "kb-admin"]));
+    assert!(!text.contains("khong duoc dung"), "{text}");
+    // both ways at once: the folder copy is not run again
+    let text = ok(setup("plan", &repo, &p, &with));
+    assert!(text.contains(unused) && text.contains("(q-kb dang co hai cach cai)"), "{text}");
+}
+
 #[test]
 fn flow_uninstall_names_the_card_templates_it_keeps() {
     let t = Tmp::new();

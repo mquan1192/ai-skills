@@ -790,6 +790,10 @@ fn close_compares_a_receipt_and_leaves_a_held_task() {
     assert!(t.read(".workflow/log/tasks.log").contains("close T1 - DONE closed, 1 file(s), check r.json"));
     at(&t, T1, "status", &[]).ok().has("0 item(s) for the owner");
     let tok = held(&t, "T2", "src/b");
+    // a receipt of a failed check: the option it names belongs to done, close has none
+    receipt_with(&t, &["src/a/x"], "FAIL");
+    new(&t, "T3", &["src/a"], &[]);
+    at(&t, T1, "close T3 --reason ok --file src/a/x --check r.json", &[]).refused("ends with task done --verdict fail");
     let line = "close T2 --reason x";
     at(&t, T3, line, &[]).refused("is EXPIRED");
     at(&t, T1, "stop T2 --reason x", &[]).ok();
@@ -1110,7 +1114,10 @@ fn a_submitted_task_has_no_lease() {
     let t = multi("submit-lease");
     let tok = handed_in(&t, &[]);
     at(&t, T1, "renew T1 --token", &[&tok]).refused("is SUBMITTED; nothing to renew");
-    at(&t, T1, "note T1 --text waiting --token", &[&tok]).ok().has("note written");
+    let no_lease = "is SUBMITTED, no lease runs";
+    at(&t, T1, "note T1 --text waiting --token", &[&tok]).ok().has("note written").has(no_lease).lacks("until");
+    assert!(t.read(".workflow/log/tasks.log").contains("note T1 w-T1 SUBMITTED, no lease"));
+    at(&t, T1, "token T1 --worker w-T1", &[]).ok().has("(SUBMITTED) held by w-T1, no lease runs. TOKEN ").lacks("until");
     let c = t.json(&file("T1", "CLAIM.json"));
     assert_eq!([&c["notes"][0]["text"], &c["lease_until"]], ["waiting", "2026-12-18T05:00:00Z"]);
     at(&t, T3, "list", &[]).ok().has("SUBMITTED 1").lacks("EXPIRED"); // [4]
@@ -1119,7 +1126,7 @@ fn a_submitted_task_has_no_lease() {
     at(&t, T3, "edit T1 --write-set src --reason r", &[]).refused("--token is missing");
     // a stop order of the coordinating session, after the old lease: still not taken over
     at(&t, T3, "stop T1 --by coord --reason", &["check failed"]).ok(); // [7]
-    at(&t, T3, take, &[]).refused("waits for a check");
+    at(&t, T3, take, &[]).refused("was handed in by w-T1 and has a stop order: it is not taken over");
     let r = at(&t, T3, "done T1 --file src/a/out.txt --report x --token", &[&tok]);
     assert_eq!(r.has("STOP T1: check failed").exit, 4);
     let r = at(&t, T3, "note T1 --text seen --token", &[&tok]);
@@ -1175,6 +1182,28 @@ fn status_names_a_submitted_task_for_the_owner() {
     let md = t.read(".workflow/STATUS.md");
     assert!(md.contains("- T1 (SUBMITTED, 9 days)"), "{md}");
     at(&t, T9, "archive --days 0", &[]).ok().lacks("T1");
+}
+
+/// A task handed in and then stopped is not taken over; every way out that the refusal names works in that state.
+#[test]
+fn the_refused_takeover_of_a_stopped_submitted_task_names_what_works() {
+    let take = "takeover T1 --worker w9 --context 5 --checked files";
+    let stopped = |tag: &str| {
+        let t = multi(tag);
+        let tok = handed_in(&t, &[]);
+        at(&t, T1, "stop T1 --reason failed", &[]).ok();
+        let r = at(&t, T3, take, &[]);
+        r.has("q flow task token T1 --worker \"w-T1\"").has("q flow task release T1 --token <T>");
+        r.has("q flow task cancel T1 --reason <t>").lacks("close");
+        (t, tok)
+    };
+    let (t, tok) = stopped("submit-stop-out");
+    assert_eq!(token(&at(&t, T3, "token T1 --worker", &["w-T1"])), tok);
+    at(&t, T3, "release T1 --token", &[&tok]).ok().has("OPEN again; the stop order is handled");
+    claim(&t, "T1", "w9", T3).ok();
+    let (t, _) = stopped("submit-stop-cancel");
+    at(&t, T3, "cancel T1 --reason dropped", &[]).ok();
+    at(&t, T3, "list", &[]).ok().has("(CANCELLED 1)");
 }
 
 /// Orders on a submitted task: the holder sees them at resume, note, done; release takes both files to history/.

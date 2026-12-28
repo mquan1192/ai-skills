@@ -991,7 +991,7 @@ fn claim(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
 
 /// `renew`, and `note` with its text. A note on a cancelled task is still written, but holds the task no longer.
 fn renew_with(ctx: &Ctx, a: &Args, note: Option<&str>) -> Result<i32, QErr> {
-    let (t, until) = {
+    let (t, lease, logged) = {
         let lock = Lock::take(ctx, a)?;
         let t = Task::load(ctx, id(a))?;
         t.check_token(val(a, "token"))?;
@@ -1023,14 +1023,20 @@ fn renew_with(ctx: &Ctx, a: &Args, note: Option<&str>) -> Result<i32, QErr> {
             notes.push(obj! {"at" => fmt(ctx.now), "text" => core::one_line(note)});
             claim.insert("notes".into(), notes.into());
         }
-        let until = get(Some(&claim), "lease_until");
+        // the lease_until of a submitted task is the old one: it is not in force
+        let (lease, logged) = if submitted {
+            ("the task is SUBMITTED, no lease runs".to_owned(), "SUBMITTED, no lease".to_owned())
+        } else {
+            let lease = format!("lease until {}", get(Some(&claim), "lease_until"));
+            (lease.clone(), lease)
+        };
         lock.confirm()?;
         write_obj(&t.f("CLAIM.json"), &Value::Object(claim), false)?;
-        (t, until)
+        (t, lease, logged)
     };
     let (what, did) = if note.is_some() { ("note", "note written") } else { ("renew", "renewed") };
-    log(ctx, what, &t.id, &t.worker(), &format!("lease until {until}"));
-    out(format!("OK: task {} {did}, lease until {until}.", t.id));
+    log(ctx, what, &t.id, &t.worker(), &logged);
+    out(format!("OK: task {} {did}, {lease}.", t.id));
     Ok(pending(&t))
 }
 
@@ -1114,7 +1120,7 @@ fn check_receipt(ctx: &Ctx, t: &Task, rel: &str, files: &[(String, String)], fai
     if !fail && !RECEIPT_OK.contains(&result.as_str()) {
         return refuse(format!(
             "--check {rel}: result is '{}', not PASS / OK; fix and check again (a check task that found faults ends \
-             with --verdict fail).",
+             with task done --verdict fail).",
             or_dash(&result)
         ));
     }
@@ -1353,12 +1359,13 @@ fn release(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
             return refuse(format!("task {} is DONE; it cannot be released.", t.id));
         }
         lock.confirm()?;
-        // a cancel order stays: the task must not become OPEN again
-        let handled = t.stop.as_ref().filter(|_| t.state() != State::Cancelled);
-        let old_stop = handled.map(|_| t.history("STOP.json")).transpose()?;
+        // before STOP.json: when a move fails here, the stop order is still in force
         if t.submit.is_some() {
             t.history("SUBMIT.json")?;
         }
+        // a cancel order stays: the task must not become OPEN again
+        let handled = t.stop.as_ref().filter(|_| t.state() != State::Cancelled);
+        let old_stop = handled.map(|_| t.history("STOP.json")).transpose()?;
         // the claim last: when this move fails, the holder can release again
         let old_claim = t.history("CLAIM.json")?;
         (t, old_claim, old_stop)
@@ -1504,13 +1511,12 @@ fn show_token(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     if !core::ieq(&holder, worker) {
         return refuse(format!("task {} is held by {}, not by {worker}; no token printed.", t.id, or_dash(&holder)));
     }
-    out(format!(
-        "task {} ({}) held by {holder} until {}. TOKEN {}",
-        t.id,
-        state.name(),
-        t.claimed("lease_until"),
-        t.claimed("claim_token")
-    ));
+    let lease = if state == State::Submitted {
+        ", no lease runs".to_owned()
+    } else {
+        format!(" until {}", t.claimed("lease_until"))
+    };
+    out(format!("task {} ({}) held by {holder}{lease}. TOKEN {}", t.id, state.name(), t.claimed("claim_token")));
     Ok(pending(&t))
 }
 
@@ -1561,6 +1567,15 @@ fn takeover(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
         let state = t.state();
         if state == State::Cancelled {
             return refuse(format!("task {} is CANCELLED.", t.id));
+        }
+        if t.submit.is_some() && state == State::Stopped {
+            return refuse(format!(
+                "task {0} was handed in by {1} and has a stop order: it is not taken over. Release it with the holder's \
+                 token (q flow task token {0} --worker \"{1}\", then q flow task release {0} --token <T>), or withdraw \
+                 it (q flow task cancel {0} --reason <t>).",
+                t.id,
+                t.worker()
+            ));
         }
         if t.submit.is_some() && state != State::Done {
             return refuse(format!(

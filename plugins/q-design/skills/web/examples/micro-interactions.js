@@ -99,7 +99,7 @@
       root.classList.toggle('is-failed', end === 'fail'); if (end === 'done') timer = s.after(ms('--q-fx-note'), () => face(swap, 'rest'));
       return end;
     }
-    s.on(button, 'click', run);
+    s.on(button, 'click', run); s.also(() => { if (!busy) return; button.removeAttribute('aria-busy'); face(swap, 'rest'); });
     return {run, destroy: s.destroy};
   }
   qfx.submit = submit;
@@ -264,7 +264,7 @@
   }
   qfx.undoBar = undoBar;
 
-  /* [M10] remove rows, one undo for all of them */
+  /* [M10] remove rows, one undo for all of them. The delete is final only when the clock ends: destroy() before that puts the rows back */
   function removable(root, {label, commit = () => {}}) {
     const s = scope(), list = $(root, 'list'), bar = $(root, 'undo'), text = $(root, 'label'); const gone = new Set();
     const undo = undoBar(s, bar, () => { const rows = [...gone]; gone.clear(); commit(rows); rows.forEach(r => r.remove()); });
@@ -276,12 +276,13 @@
       row.classList.add('is-gone'); row.inert = true; text.textContent = label([...gone]); undo.open();
     }
     s.on(list, 'click', e => { const b = e.target.closest('[data-remove]'); if (b) remove(b.closest('.q-fx-leave')); });
+    function back() { const rows = [...gone]; gone.clear(); undo.close(); for (const r of rows) { r.inert = false; r.classList.remove('is-gone'); } return rows; }
     s.on($(root, 'back'), 'click', () => {
-      const rows = [...gone]; if (!rows.length) return;
-      gone.clear(); undo.close();
-      for (const r of rows) { r.inert = false; r.classList.remove('is-gone'); flash(s, r); }
+      const rows = back(); if (!rows.length) return;
+      for (const r of rows) flash(s, r);
       rows[0].querySelector('[data-remove]').focus({preventScroll: true});
     });
+    s.also(back);
     return {remove, destroy: s.destroy};
   }
   qfx.removable = removable;
@@ -566,7 +567,7 @@
     s.on($(root, 'open'), 'click', open); s.on($(root, 'cancel'), 'click', () => dialog.close()); s.on(input, 'input', check);
     s.on(input, 'keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (!go.disabled) go.click(); } });
     const run = async () => { input.readOnly = true; const watch = () => { if (s.ended) return; if (go.hasAttribute('aria-busy')) return s.after(50, watch); input.readOnly = false; if (dialog.open && !root.classList.contains('is-failed')) { dialog.close(); done(); } }; s.after(50, watch); };
-    s.on(go, 'click', run); s.also(() => { send.destroy(); if (dialog.open) dialog.close(); });
+    s.on(go, 'click', run); s.also(() => { send.destroy(); input.readOnly = false; if (dialog.open) dialog.close(); });
     return {open, check, input, destroy: s.destroy};
   }
   qfx.typed = typed;
