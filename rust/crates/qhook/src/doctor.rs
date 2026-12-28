@@ -1041,7 +1041,13 @@ fn qkb_row(root: &Path) -> Option<Row> {
     let words = text::split_ws(command);
     let first = words.first()?;
     let mut problems = Vec::new();
-    if !Path::new(first).is_file() && qlib::proc::which(first).is_none() {
+    let found = Path::new(first).is_file() || qlib::proc::which(first).is_some();
+    if !found && command.split_whitespace().next() == Some("q") {
+        let text = "qkb_command is 'q kb' and 'q' is not on PATH in this shell. That matters only in a Claude Code \
+                    session, where Q Kit adds its bin/ folder to PATH: run q doctor there to check this row";
+        return Some(row("INFO", "qkb-cmd", text));
+    }
+    if !found {
         problems.push(format!(
             "'{first}' does not start here (not on PATH, or a store stub: on Linux and in a cloud project it is usually \
              python3)"
@@ -1400,6 +1406,15 @@ mod tests {
         assert!(s == "FAIL" && text.contains("SHA-256") && text.contains("q setup"), "{text}");
         assert_eq!(state(&[("bin/SHA256SUMS", &list), ("bin/linux-x64/q", "program")]).unwrap().0, "OK");
         assert_eq!(state(&[("bin/SHA256SUMS", "")]).unwrap().0, "WARN");
+    }
+
+    #[test]
+    fn q_off_the_path_is_not_a_warning() {
+        let t = Tmp::new(&[("kb.config.json", r#"{"qkb_command": "q kb"}"#)]);
+        let r = qkb_row(&t.0).unwrap();
+        assert!(r.state != "WARN", "{}", r.text);
+        let t = Tmp::new(&[("kb.config.json", r#"{"qkb_command": "no-such-program-qkit x.py"}"#)]);
+        assert_eq!(qkb_row(&t.0).unwrap().state, "WARN");
     }
 
     #[test]
