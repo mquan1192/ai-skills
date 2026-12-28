@@ -134,7 +134,7 @@ Never press "Re-run all jobs" after the Release is public: `plan` refuses a tag 
 
 The order is the same: Release, trial, merge.
 
-1. Build the files from a fresh clone, not from a git worktree. `package --all` writes one zip per plugin, the zip of the whole repository and `SHA256SUMS.txt`; `licenses` writes the licences of everything that is linked into `q`. That file holds e-mail addresses of authors, so it goes on the Release and never into the repository:
+1. Build the files from a fresh clone, not from a git worktree (its `.git` file, which holds a machine path, is left out of the zips in any case). `package --all` writes one zip per plugin, the zip of the whole repository and `SHA256SUMS.txt`; `licenses` writes the licences of everything that is linked into `q`. That file holds e-mail addresses of authors, so it goes on the Release and never into the repository:
 
 ```bash
 cargo run --release --manifest-path rust/Cargo.toml -p qdev -- package --all --out <folder>

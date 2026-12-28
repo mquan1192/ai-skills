@@ -193,6 +193,22 @@ fn all_zips_the_repository_without_git_dist_cache_or_probe() {
     assert_eq!(again, inside);
 }
 
+/// In a git worktree or a submodule `.git` is a file that holds a path of this machine.
+#[test]
+fn a_git_file_is_never_packed() {
+    let r = Repo::new();
+    put(&r.root, ".git", format!("gitdir: {SECRET}\n"));
+    put(&r.root, "tools/brand/.git", format!("gitdir: {SECRET}\n"));
+    put(&r.root, ".gitignore", "dist/\n");
+    put(&r.plugin("demo-a"), "docs/.git", format!("gitdir: {SECRET}\n"));
+    r.ok(&["--all"]);
+    for name in ["demo-a", "q-core", "qkit"] {
+        let bad: Vec<String> = r.zip(name).names().into_iter().filter(|n| n.ends_with("/.git")).collect();
+        assert!(bad.is_empty(), "{name}: {bad:?}");
+    }
+    assert!(r.zip("qkit").names().contains(&format!("qkit-v{V}/.gitignore")));
+}
+
 /// Developers build inside the tree: no cargo target folder (`target` next to a `Cargo.toml`) in any zip.
 #[test]
 fn cargo_target_folders_are_never_packed() {
