@@ -7,8 +7,8 @@
      2 frosted    blur + tint, when backdrop-filter exists
      3 refracted  edge bends what is behind; only after liquid-glass.js finds Chromium and sets data-lg="refract"
    Force the solid look (a setting of the app, Safari has no prefers-reduced-transparency): <html data-lg-solid>. */
+:where(:root) { color-scheme: light dark; }   /* weakest rule: a page that sets its own color-scheme keeps it */
 :root {
-  color-scheme: light dark;
   --lg-solid: #ffffff;                       /* base and fallback */
   --lg-tint: rgb(255 255 255 / 0.78);        /* alpha checked over black and white: contrast.json */
   --lg-text: #14181f;

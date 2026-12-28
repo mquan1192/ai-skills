@@ -56,7 +56,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File <repo>\plugins\q-core\boot\q
 | 0 | `[qkit] installed: …` or `[qkit] already installed: …` | Go to section 3 |
 | 1 | `[qkit] could not download …` | No network: ask the user to download the file named in that line on another machine and put it into a folder under the same file name; run the command again with `--from <folder>` (PowerShell: `-From <folder>`). Cloud session: change the network level of the environment, then start a new session |
 | 1 | `[qkit] … is not published at … (HTTP 404) …`, `[qkit] … does not have the SHA-256 …` | Report the line word for word and stop. The project is unchanged |
-| 3 | `[qkit] Q Kit 4.0 runs on Windows x64 and Linux x64 only …` | There is no program for this machine: stop. Point the user to the section "Stay on 3.1.0" of [`UPGRADING.en.md`](UPGRADING.en.md) |
+| 3 | `[qkit] Q Kit runs on Windows x64 and Linux x64 only …` | There is no program for this machine: stop. Point the user to the section "Stay on 3.1.0" of [`UPGRADING.en.md`](UPGRADING.en.md) |
 | 4 | `[qkit] no … program is published for this version …` | The version in the repository is not released yet: report it and stop |
 
 Below, `<q>` is `<repo>/plugins/q-core/bin/q`; in PowerShell it is `<repo>\plugins\q-core\bin\q.exe`.

@@ -422,6 +422,23 @@ fn upgrade_from_3x_keeps_switches_and_the_old_version() {
 }
 
 #[test]
+fn marks_of_the_start_program_are_no_user_edits() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    with_3x(&p, "4.0.0");
+    let bin = ".claude/qkit/v4.0.0/q-core-v4.0.0/bin";
+    for name in [".q-boot.checked", ".q-boot.failed", "mine.txt"] {
+        put(&p, &format!("{bin}/{name}"), "20200101\n");
+    }
+    put(&p, ".claude/qkit/v4.0.0/q-kb-v4.0.0/.q-boot.checked", "mine\n");
+    ok(setup("apply", &repo, &p, &["--from", "4.0.0"]));
+    let state = json(&p, &format!(".claude/qkit/v{V}/qkit-install.json"));
+    let added: Vec<&str> = state["prev_changed"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    let added: Vec<&str> = added.into_iter().filter(|l| l.starts_with("them: ")).collect();
+    assert_eq!(added, ["them: q-core/bin/mine.txt", "them: q-kb/.q-boot.checked"]);
+}
+
+#[test]
 fn upgrade_from_2x_renames_the_plugins() {
     let t = Tmp::new();
     let (repo, p) = (kit(&t, b"fake"), project(&t));

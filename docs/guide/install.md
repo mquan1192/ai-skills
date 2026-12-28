@@ -105,7 +105,7 @@ Mọi thông báo bắt đầu bằng `[qkit]` và viết bằng tiếng Anh. T�
 | `could not download …, so Q Kit is off; check the proxy or firewall …` | Cho phép hai địa chỉ ở trên, hoặc làm theo mục không có mạng |
 | `… set the network access of this environment to Limited with package managers …` | Phiên cloud: đổi mức mạng của môi trường, rồi mở phiên mới |
 | `… does not have the SHA-256 that this version expects …` | Chưa cài gì. Thử lại sau; vẫn vậy thì báo lỗi |
-| `Q Kit 4.0 runs on Windows x64 and Linux x64 only …` | Máy này ở lại bản 3.1.0 |
+| `Q Kit runs on Windows x64 and Linux x64 only …` | Máy này ở lại bản 3.1.0 |
 | `cannot write to …` | Cấp cho mình quyền ghi vào thư mục gói |
 | `this machine refuses to run …` | Thư mục gói nằm trên phân vùng `noexec` hoặc bị một quy tắc bảo mật chặn: cho phép chạy ở đó, rồi chạy lệnh trong thông báo |
 | `the Q Kit program is not installed yet; run: …` | Chạy lệnh ghi trong thông báo |

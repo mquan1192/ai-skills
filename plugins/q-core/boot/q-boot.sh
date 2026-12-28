@@ -226,7 +226,7 @@ download() { # the program of $target to $tmp, checked
 }
 build() { # runs in a subshell: `fail` ends the build, not the script
   if [ -z "$file" ]; then
-    fail 3 "Q Kit 4.0 runs on Windows x64 and Linux x64 only; keep this machine on Q Kit 3.1.0: https://github.com/mquan1192/ai-skills/blob/main/UPGRADING.md"
+    fail 3 "Q Kit runs on Windows x64 and Linux x64 only; keep this machine on Q Kit 3.1.0: https://github.com/mquan1192/ai-skills/blob/main/UPGRADING.md"
   fi
   want=$(sum_of "$file")
   if [ -z "$want" ]; then

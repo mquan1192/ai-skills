@@ -24,7 +24,7 @@
       "bytes": 572
     },
     "boot/SHA256SUMS": {
-      "sha256": "bc442a59e2ba7aff7ff819a1fa8d9c5da5ce0b09a6e3d0e1138fac5f5f33be54",
+      "sha256": "115d38176bd7d4021435f25d05084dd299c68a0f3a2d2f6213961c4ce07abd82",
       "bytes": 291
     },
     "boot/SOURCE": {
@@ -36,16 +36,16 @@
       "bytes": 4100
     },
     "boot/q": {
-      "sha256": "8adb7ff7c16f10e1c746a6f3c1b1c87d42c0cfe613379ee935cccd6b42797c7a",
-      "bytes": 786
+      "sha256": "f0fb475cdf77e437221076268dfde210c6d34f9c262d71440ca4ce2053dc390d",
+      "bytes": 782
     },
     "boot/q-boot.ps1": {
-      "sha256": "9d8f2ba1fb08e94f990dd9ca6094c07ae4762476c00972cfbb091f75caaf8a71",
-      "bytes": 17708
+      "sha256": "e8a059b2ff396365175e9b84127ee63bea5f0b75a57546631af4dd325cfe2228",
+      "bytes": 17704
     },
     "boot/q-boot.sh": {
-      "sha256": "f95408631deeb5c75aa3d3e745557344cb0e4c0aa67ffa529b2c710d840e5b5a",
-      "bytes": 16351
+      "sha256": "f71a301f642e6f03c87f7bc2c12a6a35000e5aab4f2684407f38714ded169c61",
+      "bytes": 16347
     },
     "evals/doctor.triggers.json": {
       "sha256": "a46dffe6b696286dd82ca3c0be1345a1c0af22cf3f6992f7679737d4ac9c5e8b",
