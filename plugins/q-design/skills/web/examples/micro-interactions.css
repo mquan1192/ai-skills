@@ -1,0 +1,228 @@
+/* Micro-interactions: optional .q-fx-* layer. Load after tokens/design-tokens.css, tokens/effects.css and
+   examples/effects.css (switch E-SW-1, modal E-MOD, new-row flash E-ROW-3 and skeleton E-SK-1 are reused from there).
+   States are switched by micro-interactions.js. Values PROPOSED.
+   Rules kept: R-MO1 enter ease-out, exit ease-in and shorter; R-MO2 100-500 ms for state changes; R-MO3 no scale(0) for
+   something that appears; R-MO4 transitions, so a change of mind reverses from the current value; R-MO5 properties listed.
+   Clocks that follow the user (hold, undo) and busy loops are not state changes and lie outside R-MO2.
+   A comment such as [M07 M08] opens a block and names the samples that use it: a block goes when all of them go. */
+
+/* [base] times and the hidden text for screen readers */
+:root {
+  --q-fx-note: 2000ms;     /* how long "done" stays before a control returns to rest */
+  --q-fx-wait: 300ms;      /* a busy sign appears only after this delay ... */
+  --q-fx-keep: 500ms;      /* ... and then stays at least this long (R-ST2) */
+}
+.q-fx-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* [base] one place, several faces. The largest face sets the size, so nothing around it shifts */
+.q-fx-swap { display: inline-grid; align-items: center; justify-items: center; }
+/* ui-lint-ignore QL18: the resting face carries .is-on in the markup, so one face is always visible without script */
+.q-fx-swap > * { opacity: 0; visibility: hidden; grid-area: 1 / 1; display: inline-flex; align-items: center; gap: var(--q-space-2);
+  white-space: nowrap; --out: calc(var(--q-duration-feedback) / 2);
+  transition: opacity var(--out) var(--q-ease-exit), visibility 0s var(--out); }
+/* the old face is gone before the new one starts: two texts never lie on top of each other */
+.q-fx-swap > .is-on { opacity: 1; visibility: inherit;
+  transition: opacity var(--q-duration-feedback) var(--q-ease-enter) var(--out), visibility 0s var(--out); }
+.q-fx-swap > * > svg:first-child { transform: scale(.9); transition: transform var(--q-duration-feedback) var(--q-ease-enter) var(--out); }
+.q-fx-swap > .is-on > svg:first-child { transform: none; }
+@media (prefers-reduced-motion: reduce) { .q-fx-swap > *, .q-fx-swap > * > svg:first-child { transition: none !important; } }
+
+/* [M03 M08 M15 M16 M19 M27 M28 M30] faces start at the left */
+.q-fx-swap--start { justify-items: start; }
+
+/* [M07 M17 M23] faces end at the right */
+.q-fx-swap--end { justify-items: end; }
+
+/* [M13 M14 M25 M26] faces are whole blocks */
+.q-fx-swap--block { display: grid; align-items: start; justify-items: stretch; }
+.q-fx-swap--block > * { display: block; white-space: normal; min-width: 0; }
+.q-fx-swap--block > .is-on { transition-duration: var(--q-duration-control), 0s; }
+
+/* [M09 M15 M22 M23 M24 M27 M30] busy ring: one per control, only while work runs; stops off screen (.is-away, set by an observer) */
+.q-fx-ring { flex: none; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: q-fx-turn 1s linear infinite; }
+.is-away .q-fx-ring { animation-play-state: paused; }
+@keyframes q-fx-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .q-fx-ring { animation: none !important; border-style: dotted; border-right-color: currentColor; } }
+
+/* [M07 M30] something new comes in */
+.q-fx-rise { transition: opacity var(--q-duration-control) var(--q-ease-enter), transform var(--q-duration-control) var(--q-ease-enter); }
+.q-fx-rise.is-from { opacity: 0; transform: translateY(8px); transition: none; }
+@media (prefers-reduced-motion: reduce) { .q-fx-rise { transition: none !important; } }
+
+/* [M01 M02 M20 M27 M28 M30] open / fold */
+/* closed only once the script has taken over ([data-fx]); without script the content stays open */
+.q-fx-fold { display: grid; grid-template-rows: 1fr; }
+.q-fx-fold > * { min-height: 0; overflow: hidden; }
+.q-fx-fold[data-fx] { grid-template-rows: 0fr; opacity: 0; visibility: hidden;
+  transition: grid-template-rows var(--q-duration-control) var(--q-ease-exit), opacity var(--q-duration-control) var(--q-ease-exit),
+    visibility 0s var(--q-duration-control); }
+.q-fx-fold[data-fx].is-open { grid-template-rows: 1fr; opacity: 1; visibility: inherit;
+  transition: grid-template-rows var(--q-duration-disclosure) var(--q-ease-enter), opacity var(--q-duration-disclosure) var(--q-ease-enter), visibility 0s; }
+@media (prefers-reduced-motion: reduce) { .q-fx-fold[data-fx], .q-fx-fold[data-fx].is-open { transition: none !important; } }
+
+/* [M01 M27 M28] the arrow of a fold */
+.q-fx-fold-mark { flex: none; transition: transform var(--q-duration-control) var(--q-ease-in-out); }
+[aria-expanded="true"] > .q-fx-fold-mark { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .q-fx-fold-mark { transition: none !important; } }
+
+/* [M04 M10] a row or a notice leaves, the rest closes up */
+.q-fx-leave { display: grid; grid-template-rows: 1fr;
+  transition: grid-template-rows var(--q-duration-disclosure) var(--q-ease-enter), opacity var(--q-duration-disclosure) var(--q-ease-enter); }
+.q-fx-leave > * { min-height: 0; overflow: hidden; }
+.q-fx-leave.is-gone { grid-template-rows: 0fr; opacity: 0;
+  transition: grid-template-rows var(--q-duration-control) var(--q-ease-exit), opacity var(--q-duration-feedback) var(--q-ease-exit); }
+@media (prefers-reduced-motion: reduce) { .q-fx-leave { transition: none !important; } }
+
+/* [M06 M10 M13 M24 M27 M29] a bar or a button that docks at the edge */
+/* ui-lint-ignore QL18: the bar has no content before the script opens it */
+.q-fx-dock { opacity: 0; visibility: hidden; transform: translateY(10px);
+  transition: opacity var(--q-duration-feedback) var(--q-ease-exit), transform var(--q-duration-feedback) var(--q-ease-exit),
+    visibility 0s var(--q-duration-feedback); }
+.q-fx-dock.is-open { opacity: 1; visibility: inherit; transform: none;
+  transition: opacity var(--q-duration-control) var(--q-ease-enter), transform var(--q-duration-control) var(--q-ease-enter), visibility 0s; }
+@media (prefers-reduced-motion: reduce) { .q-fx-dock { transition: none !important; } }
+
+/* [M12 M19] children travel to their new place */
+.q-fx-travel > * { transition: transform var(--q-duration-disclosure) var(--q-ease-in-out); }
+.q-fx-travel > .is-still { transition: none; }
+@media (prefers-reduced-motion: reduce) { .q-fx-travel > * { transition: none !important; } }
+
+/* [M27 M28 M29] a piece of text comes in */
+.q-fx-word { transition: opacity var(--q-duration-feedback) var(--q-ease-enter); }
+.q-fx-word.is-from { opacity: 0; transition: none; }
+@media (prefers-reduced-motion: reduce) { .q-fx-word { transition: none !important; } }
+
+/* [M03] read more: measured height, one block at a time */
+.q-fx-more { position: relative; overflow: hidden; }
+/* ui-lint-ignore QL02: one measured block at a time, R-MO allows a measured height; nothing else on the page animates with it */
+.q-fx-more.is-moving { transition: height var(--q-duration-control) var(--q-ease-exit); }
+/* ui-lint-ignore QL02: as above */
+.q-fx-more.is-moving.is-open { transition: height var(--q-duration-disclosure) var(--q-ease-enter); }
+.q-fx-more::after { content: ""; position: absolute; inset: auto 0 0 0; height: 3em; pointer-events: none;
+  background: linear-gradient(transparent, var(--q-surface)); opacity: 1; transition: opacity var(--q-duration-control); }
+.q-fx-more.is-open::after { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .q-fx-more.is-moving, .q-fx-more::after { transition: none !important; } }
+
+/* [M07 M08] a progress bar */
+.q-fx-bar-track { position: relative; height: 8px; border-radius: var(--q-radius-pill); background: var(--q-interactive); overflow: hidden; }
+.q-fx-bar-fill { height: 100%; border-radius: inherit; background: var(--q-primary); transform-origin: left; transform: scaleX(var(--q-fx-part, 0));
+  transition: transform var(--q-duration-control) linear, background-color var(--q-duration-control); }
+[data-state="fail"] .q-fx-bar-fill { background: var(--q-danger); }
+[data-state="done"] .q-fx-bar-fill { background: var(--q-positive); }
+@media (prefers-reduced-motion: reduce) { .q-fx-bar-fill { transition: none !important; } }
+@media (forced-colors: active) { .q-fx-bar-track { border: 1px solid CanvasText; } .q-fx-bar-fill { forced-color-adjust: none; background: Highlight; } }
+
+/* [M06] download inside the button */
+.q-fx-fetch { position: relative; overflow: hidden; isolation: isolate; }
+/* ui-lint-ignore QL18: decorative fill, the number is in the label */
+.q-fx-fetch::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--q-interactive); transform-origin: left;
+  transform: scaleX(var(--q-fx-part, 0)); opacity: 0; transition: transform var(--q-duration-control) linear, opacity var(--q-duration-control); }
+.q-fx-fetch[data-state="busy"]::before { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .q-fx-fetch::before { transition: none !important; } }
+
+/* [M07] the drop zone */
+.q-fx-drop { transition: background-color var(--q-duration-feedback), border-color var(--q-duration-feedback); }
+.q-fx-drop.is-over { background: var(--q-interactive); border-color: var(--q-primary); }
+@media (prefers-reduced-motion: reduce) { .q-fx-drop { transition: none !important; } }
+
+/* [M08] a waiting bar */
+.q-fx-pace { animation: q-fx-pace 1.4s var(--q-ease-in-out) infinite alternate; }
+.q-fx-bar-fill.is-meeting { transition-duration: var(--q-duration-disclosure); }
+@keyframes q-fx-pace { from { transform: translateX(0) scaleX(.3); } to { transform: translateX(70%) scaleX(.3); } }
+.is-away .q-fx-pace { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .q-fx-pace { animation: none !important; transform: none; background: repeating-linear-gradient(135deg, var(--q-primary) 0 6px, transparent 6px 12px); } }
+
+/* [M10 M13] the clock of an undo bar */
+:root { --q-fx-undo: 8000ms; }     /* time to undo; stops while the pointer or focus is on the bar */
+.q-fx-dock-clock { position: absolute; inset: auto 0 0 0; height: 2px; background: currentColor; transform-origin: left; transform: scaleX(0); }
+@media (prefers-reduced-motion: reduce) { .q-fx-dock-clock { display: none; } }
+
+/* [M11] order by hand */
+.q-fx-sort { position: relative; }
+.q-fx-sort > * { position: relative; transition: transform var(--q-duration-control) var(--q-ease-in-out); }
+.q-fx-sort > .is-still { transition: none; }
+.q-fx-sort > .is-held { z-index: 2; transition: none; }
+.q-fx-sort > .is-lifted { z-index: 2; }
+/* ui-lint-ignore QL18: shadow drawn in advance, only its opacity changes */
+.q-fx-sort > *::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: var(--q-shadow-2), 0 0 0 2px var(--q-primary); opacity: 0; transition: opacity var(--q-duration-feedback); }
+.q-fx-sort > .is-held::after, .q-fx-sort > .is-lifted::after { opacity: 1; }
+.q-fx-sort.is-sorting::before { content: ""; position: absolute; z-index: 0; inset: 0 0 auto 0; height: var(--q-fx-slot-h, 0);
+  border: 2px dashed var(--q-control-border); border-radius: var(--q-radius-control); transform: translateY(var(--q-fx-slot, 0)); }
+.q-fx-sort-grip { cursor: grab; touch-action: none; }
+.is-held .q-fx-sort-grip { cursor: grabbing; }
+@media (prefers-reduced-motion: reduce) { .q-fx-sort > *, .q-fx-sort > *::after { transition: none !important; } }
+
+/* [M14] details beside the list: a panel over it, or the whole screen when the screen is narrow (<dialog>, modal only then) */
+.q-fx-side { margin: 0; border: 0; height: auto; max-width: none; max-height: none; background: var(--q-surface); color: inherit; }
+.q-fx-side { transform: translateX(102%); visibility: hidden;
+  transition: transform var(--q-duration-control) var(--q-ease-exit), visibility 0s var(--q-duration-control); }
+.q-fx-side.is-open { transform: none; visibility: inherit; transition: transform var(--q-duration-disclosure) var(--q-ease-enter), visibility 0s; }
+.q-fx-side:modal { position: fixed; inset: 0; width: 100%; height: 100dvh; border: 0; overflow: auto; overscroll-behavior: contain; color: var(--q-text);
+  padding: max(var(--q-space-4), env(safe-area-inset-top)) max(var(--q-space-4), env(safe-area-inset-right))
+    max(var(--q-space-4), env(safe-area-inset-bottom)) max(var(--q-space-4), env(safe-area-inset-left)); }
+.q-fx-side::backdrop { background: transparent; }
+@media (prefers-reduced-motion: reduce) { .q-fx-side { transition: none !important; } }
+
+/* [M17] rules and strength of a password */
+.q-fx-meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.q-fx-meter > * { height: 4px; border-radius: 2px; background: var(--q-interactive); overflow: hidden; }
+.q-fx-meter > *::before { content: ""; display: block; height: 100%; background: var(--q-danger); transform-origin: left; transform: scaleX(0);
+  transition: transform var(--q-duration-control) var(--q-ease-enter), background-color var(--q-duration-control); }
+.q-fx-meter[data-level="1"] > :nth-child(-n+1)::before, .q-fx-meter[data-level="2"] > :nth-child(-n+2)::before,
+.q-fx-meter[data-level="3"] > :nth-child(-n+3)::before, .q-fx-meter[data-level="4"] > *::before { transform: scaleX(1); }
+.q-fx-meter:is([data-level="2"], [data-level="3"]) > *::before { background: var(--q-warning); }
+.q-fx-meter[data-level="4"] > *::before { background: var(--q-positive); }
+.q-fx-rule { transition: color var(--q-duration-feedback); }
+@media (prefers-reduced-motion: reduce) { .q-fx-meter > *::before, .q-fx-rule { transition: none !important; } }
+@media (forced-colors: active) { .q-fx-meter > * { border: 1px solid CanvasText; } .q-fx-meter > *::before { forced-color-adjust: none; background: Highlight; } }
+
+/* [M18] characters left */
+.q-fx-chars { transition: color var(--q-duration-feedback); }
+.q-fx-chars.is-near { color: var(--q-warning); }
+.q-fx-chars.is-over { color: var(--q-danger); }
+@media (prefers-reduced-motion: reduce) { .q-fx-chars { transition: none !important; } }
+
+/* [M19] chips */
+.q-fx-rise--chip.is-from { transform: scale(.96); }
+.q-fx-chip { transition: opacity var(--q-duration-feedback) var(--q-ease-exit), transform var(--q-duration-control) var(--q-ease-in-out), box-shadow 0s; }
+.q-fx-chip.is-gone { opacity: 0; }
+.q-fx-chip.is-marked { box-shadow: 0 0 0 2px var(--q-danger); }
+@media (prefers-reduced-motion: reduce) { .q-fx-chip { transition: none !important; } }
+
+/* [M21] press and hold */
+:root { --q-fx-hold: 1000ms; }     /* press and hold to confirm */
+.q-fx-hold { position: relative; overflow: hidden; isolation: isolate; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.q-fx-hold::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--q-danger-soft); transform-origin: left;
+  transform: scaleX(0); transition: transform var(--q-duration-control) var(--q-ease-exit); }
+.q-fx-hold.is-holding::before { transform: scaleX(1); transition: transform var(--q-fx-hold) linear; }
+@media (prefers-reduced-motion: reduce) { .q-fx-hold::before { display: none; } }
+@media (forced-colors: active) { .q-fx-hold.is-holding { outline: 2px solid Highlight; } }
+
+/* [M24] the bar asks for attention once, no shaking */
+.q-fx-dock::before { content: ""; position: absolute; inset: 0; border: 2px solid var(--q-warning); border-radius: inherit; pointer-events: none;
+  opacity: 0; transition: opacity var(--q-duration-control); }
+.q-fx-dock.is-asking::before { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .q-fx-dock::before { transition: none !important; } }
+
+/* [M27] the line between two steps */
+.q-fx-link { transform: scaleY(0); transform-origin: top; transition: transform var(--q-duration-control) var(--q-ease-enter); }
+[data-state="done"] > .q-fx-link { transform: none; }
+@media (prefers-reduced-motion: reduce) { .q-fx-link { transition: none !important; } }
+
+/* [M28] thinking */
+.q-fx-sweep { position: relative; display: inline-block; overflow: hidden; }
+.q-fx-sweep::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--q-surface), transparent);
+  opacity: .7; transform: translateX(-100%); animation: q-fx-sweep 1.5s linear infinite; }
+@keyframes q-fx-sweep { to { transform: translateX(100%); } }
+.is-away .q-fx-sweep::after { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .q-fx-sweep::after { display: none; } }
+
+/* [M29] the caret of an answer */
+.q-fx-caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: text-bottom; background: currentColor;
+  animation: q-fx-caret 1s steps(1) infinite; }
+.q-fx-caret[hidden] { display: none; }
+@keyframes q-fx-caret { 50% { opacity: 0; } }
+.is-away .q-fx-caret { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .q-fx-caret { animation: none !important; } }

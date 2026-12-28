@@ -38,7 +38,7 @@ Yêu cầu + $ARGUMENTS (chỉ là phạm vi việc)
 
 Quy trình (theo `SKILL.md`):
 1. Đọc yêu cầu, hướng dẫn của dự án, cấu trúc frontend, token, component, route, test. Chọn phạm vi nhỏ nhất được phép sửa; giữ các lựa chọn thiết kế đã có, trừ khi việc được nhờ là đổi chúng.
-2. Chọn chế độ. Việc lẫn nhiều loại → chỉ đọc file mà bước đầu cần. Chế độ `audit`: báo lỗi trước, chỉ sửa khi được nhờ sửa.
+2. Chọn chế độ. Việc lẫn nhiều loại → chỉ đọc file mà bước đầu cần. Chế độ `audit`: báo lỗi trước, chỉ sửa khi được nhờ sửa; cuối bản audit có thể gợi ý tối đa ba nâng cấp tùy chọn (micro animation, micro transition, liquid glass) kèm câu để nhờ làm.
 3. Ghi loại trang (`app` mặc định, hoặc `landing`) vào hợp đồng thiết kế, chốt các điểm kiểm: đủ sáng và tối kèm nút ba nấc, các khung nhìn đích, bàn phím, trạng thái chờ / lỗi / rỗng, tùy chọn giảm chuyển động; chụp màn hình gốc khi có trình duyệt. Màn hình mới chưa có thiết kế duyệt: viết hướng thiết kế ngắn (màu có tên, vai trò chữ, bố cục một câu), tự so với đề bài rồi mới viết code.
 4. Một thay đổi nhỏ, nhất quán; kiểm phần nhìn thấy; chỉ mở rộng khi cần. Giữ handler, hợp đồng dữ liệu, kiểm tra nhập liệu, phân quyền, điều hướng.
 
@@ -48,7 +48,7 @@ Quy trình (theo `SKILL.md`):
 | audit | `references/ui-audit-workflow.md` | components, quality gates, bảng kiểm WCAG trong `accessibility.md` |
 | improve | `references/implementation-workflow.md` | một file liên quan trong `patterns/` |
 | motion | `references/motion-system.md`, `performance.md` | `patterns/interactions.md`, `sidebar.md` |
-| effects | `references/effects-catalog.md`, `glass.md` | effects components, performance |
+| effects | `references/effects-catalog.md`, `glass.md` | effects components, effects actions, effects status, performance |
 | theme | `references/light-dark-themes.md` | contrast gate, `patterns/forms.md` |
 | responsive | `references/layout-responsive.md`, `screens-devices.md` | `patterns/tables.md` |
 | landing | `references/landing.md`, `patterns/hero.md` | marketing sections, pricing, effects landing, screens landing |
@@ -62,9 +62,9 @@ Trước khi nghiệm thu: `references/quality-gates.md` và `accessibility.md`.
 
 | Thành phần | Chi tiết | Nguồn |
 |---|---|---|
-| Tài liệu skill | `SKILL.md` + 28 file `references/`, 11 file `patterns/`; tổng 72 file trong thư mục skill | thư mục skill |
+| Tài liệu skill | `SKILL.md` + 30 file `references/`, 11 file `patterns/`; tổng 76 file trong thư mục skill | thư mục skill |
 | Token mẫu (PROPOSED) | `tokens/`: `design-tokens.css` (biến CSS `--q-*`), `light.json`, `dark.json`, `semantic.json`, `motion.json`, `effects.json` / `effects.css`, `landing.css` | `tokens/` |
-| Ví dụ | `examples/`: dashboard, landing, bài viết ba ngôn ngữ, effects demo (HTML / CSS / JS), bộ điều khiển theme `theme.js` (tự động theo mặt trời hoặc hệ điều hành / sáng / tối, lưu `localStorage`) và nút ba nấc `theme-switch.css`, chữ đọc dài `prose.css`, `Sidebar.tsx`, `integration.md` (gắn vào framework) | `examples/` |
+| Ví dụ | `examples/`: dashboard, landing, bài viết ba ngôn ngữ, effects demo (HTML / CSS / JS), tương tác nhỏ cho nút, form, trạng thái `micro-interactions.css` / `.js`, bộ điều khiển theme `theme.js` (tự động theo mặt trời hoặc hệ điều hành / sáng / tối, lưu `localStorage`) và nút ba nấc `theme-switch.css`, chữ đọc dài `prose.css`, `Sidebar.tsx`, `integration.md` (gắn vào framework) | `examples/` |
 | `q design ui-lint` | Linter tĩnh cho `.css .html .htm .jsx .tsx .js .mjs .ts`; regex + bộ đọc CSS nhẹ, không phải trình duyệt | lệnh `q` của Q Kit |
 | `q design contrast-gate` | Tính tỷ lệ tương phản sRGB (độ chói tương đối), có trộn alpha | lệnh `q` |
 | `q design render-check` | Mở file HTML cục bộ bằng Edge / Chrome không giao diện ở 375 / 768 / 1280 px, báo tràn ngang (R01), lỗi script / tài nguyên (R02), chưa dựng xong (R03); dòng `CHECK R01` = cửa sổ rộng hơn mức yêu cầu nên bề rộng đó chưa được kiểm; không mạng | lệnh `q` |

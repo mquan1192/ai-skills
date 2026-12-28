@@ -2,7 +2,7 @@
 
 # kb-update: write to the KB with checks, publish a new version
 
-A skill of the `q-kb` plugin, version 4.1.0. Paths in this README are relative to the plugin folder (`plugins/q-kb/`) unless they are said to be in the project.
+A skill of the `q-kb` plugin, version 4.2.0. Paths in this README are relative to the plugin folder (`plugins/q-kb/`) unless they are said to be in the project.
 
 ## 1. What it does, when to use it
 
@@ -125,7 +125,7 @@ What the setup writes in the project: `.qkb/engine/` (page templates, default po
 | `source_labels` | `true` | Request lines need `[USER]` / `[CODE]` / `[DOC]` / `[INFER]` |
 | `ask_first` | 6 cases (section 4) | When to ask first |
 | `languages.kb_content` · `glossary_files` · `policy_file` | `en` · empty · empty | Page language · term tables · project rules |
-| `manager_folder` | empty | Folder install, team mode: the folder that gets the skill `kb-update` |
+| `manager_folder` · `skip_skills` | empty | Folder install: where `kb-update` goes (team mode) · [skills not copied](../../docs/details.en.md#settings) |
 | `codemap` | empty | Source trees for mode `codemap` (`references/codemap.md` § 2) |
 | `hooks.mode` · `hooks.guard` | `on` · `false` | `on` / `observe` / `off` · tool-use reminders |
 

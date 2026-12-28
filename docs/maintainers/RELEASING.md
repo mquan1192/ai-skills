@@ -73,7 +73,7 @@ bash tools/release/build.sh <folder outside the repository>
 ```
 
    It uses the Rust version of `.github/workflows/rust.yml`, keeps your folder names out of the program, and links the C runtime into `q-windows-x64.exe`. A plain `cargo build` does none of this. Without a machine for one of the systems, take the program from CI: section "Programs from CI".
-3. Look into the two programs before anything else depends on them (private words, machine paths), and try them like a user (new install, upgrade from 3.1.0 and 4.0.0, rollback, blocked network, wrong SHA-256):
+3. Look into the two programs before anything else depends on them (private words, machine paths), and try them like a user (new install, upgrade from 3.1.0, 4.0.0 and 4.1.0, rollback, blocked network, wrong SHA-256):
 
 ```bash
 cargo run --release --manifest-path rust/Cargo.toml -p qdev -- program-check <folder>/q-linux-x64 <folder>/q-windows-x64.exe
@@ -134,7 +134,7 @@ Never press "Re-run all jobs" after the Release is public: `plan` refuses a tag 
 
 The order is the same: Release, trial, merge.
 
-1. Build the files from a fresh clone, not from a git worktree. `package --all` writes one zip per plugin, the zip of the whole repository and `SHA256SUMS.txt`; `licenses` writes the licences of everything that is linked into `q`. That file holds e-mail addresses of authors, so it goes on the Release and never into the repository:
+1. Build the files from a fresh clone, not from a git worktree (its `.git` file, which holds a machine path, is left out of the zips in any case). `package --all` writes one zip per plugin, the zip of the whole repository and `SHA256SUMS.txt`; `licenses` writes the licences of everything that is linked into `q`. That file holds e-mail addresses of authors, so it goes on the Release and never into the repository:
 
 ```bash
 cargo run --release --manifest-path rust/Cargo.toml -p qdev -- package --all --out <folder>

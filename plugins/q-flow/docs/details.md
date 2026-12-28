@@ -52,7 +52,7 @@ Bản 2.2.0 thêm bốn lệnh cho việc quanh card (dọn dẹp, báo cáo ng�
 | `gate.hosts` / `gate.tests` | `["python"]` / `[]` | Nơi chạy test: `test_*.py` chạy bằng Python; `ps7` / `ps5` chỉ cho file `*.Tests.ps1` cũ. Lệnh test khai thêm (`name`, `run`, `cwd`, `timeout_s`) |
 | `release.apply` | `true` | Với `task-folder`: chép vùng sang đích khi release |
 | `protected_paths` | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.workflow/scripts/`, `.workflow/workflow.config.json`, `.github/workflows/`, `hooks/`, `migrations/` | Đổi các đường dẫn này cần dòng duyệt của người duyệt |
-| `context.*` | bật; 200.000 / 500.000 | Ngưỡng nhắc ngữ cảnh (`warn_tokens`, `strong_tokens`); `warn_tokens` cũng là mốc duy nhất mà `task claim` dùng để từ chối; hoặc theo phần trăm cửa sổ: `window_tokens` (cỡ cửa sổ, khác nhau theo model, vd 200000 hay 400000) cùng `warn_percent`, `strong_percent`; `compact_instructions` ghi lựa chọn `--with-compact` |
+| `context.*` | bật; 200.000 / 500.000 | Ngưỡng nhắc ngữ cảnh (`warn_tokens`, `strong_tokens`); `warn_tokens` cũng là mốc duy nhất mà `task claim` dùng để từ chối; `require_tokens` (mặc định `false`): `task claim` và `task takeover` chỉ nhận `--context unknown` khi có `--reason`; hoặc theo phần trăm cửa sổ: `window_tokens` (cỡ cửa sổ, khác nhau theo model, vd 200000 hay 400000) cùng `warn_percent`, `strong_percent`; `compact_instructions` ghi lựa chọn `--with-compact` |
 | `clearguard.enabled` | `false` | Bật hook `flow-clearguard`: công cụ clear của ứng dụng desktop chỉ clear được chính phiên gọi |
 | `preload.*` | 26 / 30 / 40 (KB); số dòng 0 (tắt) | Ngưỡng của `q flow preload`: `CLAUDE.md` nên ≤ 26 KB, tối đa 30 KB; tổng phần nạp mỗi lượt tối đa 40 KB. Từ 3.1.0: `claude_md_max_lines`, `import_max_lines` (mọi file `@import`), `rule_max_lines` (mọi rule không có `paths:`) giới hạn số dòng từng file luôn đọc; `0` hoặc thiếu khóa = không kiểm, nên file cấu hình cũ chạy như trước; file vượt giới hạn làm `preload` FAIL và được nêu tên cùng số dòng |
 | `usage.warn_percent` | 80 | Mức dùng 5 giờ / tuần mà từ đó `q-flow:tasks` dời việc hoặc dùng tầng model thấp hơn (chỉ là lời dặn cho model) |
@@ -107,7 +107,7 @@ Danh sách từ riêng của `outscan` là file văn bản, mỗi dòng một t�
 ## Chế độ solo / multi, dùng cùng gói khác
 
 - `solo` (mặc định): `/q-flow:card`; nhãn bước `SOLO`; review bằng sub-agent chỉ đọc; vùng làm tại chỗ.
-- `multi`: thêm `/q-flow:tasks`. Nhiều phiên không chia vai: phiên nào cũng có thể tạo, nhận, làm, dừng hoặc tiếp quản một việc. Mỗi việc là một thư mục `.workflow/tasks/<ID>/` (`TASK.json`, `CLAIM.json`, `RESULT.json`, `STOP.json`, `DECISIONS.json`), mỗi file một người ghi. Khóa nhận việc chỉ có tác dụng giữa các phiên dùng chung một `.workflow/`; phiên cloud và worktree xem `references/protocol.md` mục 6. Khi nào nên dùng tính năng có sẵn của Claude Code: [README skill `tasks`](../skills/tasks/README.md), mục 2. Đổi bằng `mode: multi` (hoặc `--mode multi`); `--init-data --mode multi` tạo thêm khuôn.
+- `multi`: thêm `/q-flow:tasks`. Nhiều phiên không chia vai: phiên nào cũng có thể tạo, nhận, làm, dừng hoặc tiếp quản một việc. Mỗi việc là một thư mục `.workflow/tasks/<ID>/` (`TASK.json`, `CLAIM.json`, `SUBMIT.json`, `RESULT.json`, `STOP.json`, `DECISIONS.json`), mỗi file một người ghi. Khóa nhận việc chỉ có tác dụng giữa các phiên dùng chung một `.workflow/`; phiên cloud và worktree xem `references/protocol.md` mục 6. Khi nào nên dùng tính năng có sẵn của Claude Code: [README skill `tasks`](../skills/tasks/README.md), mục 2. Đổi bằng `mode: multi` (hoặc `--mode multi`); `--init-data --mode multi` tạo thêm khuôn.
 - Luồng card (`q-flow:card`) không đổi ở `multi`. Nhãn `LEAD`, `BUILD`, `REVIEW`, `DOCS`, `OPS`, `SOLO` của card là nhãn bước, không phải vai của phiên.
 - Bản 4.0.0 gỡ skill `q-flow:team` và `q-flow:lead` (giao thức nhiều phiên theo vai) và thay bằng `q-flow:tasks`. Các quy tắc đã có từ 2.2.0 nay nằm trong skill mới:
   - Lựa chọn tự quyết (`skills/tasks/SKILL.md` mục 2): chỉ dừng và hỏi người duyệt khi một bước không hoàn tác được, đụng bảo mật hoặc dữ liệu nhạy cảm, tác động ra ngoài `write_set`, hoặc kế hoạch đã hỏng. Mọi quyết định khác ghi một dòng `CHOICE-n` (`--choice "<việc> | <lý do> | <hoàn tác>"`) và vào bảng quyết định: `task decide`.
@@ -121,8 +121,8 @@ Danh sách từ riêng của `outscan` là file văn bản, mỗi dòng một t�
 
 | Lớp | Luôn bật | Khi kích hoạt | Cách đo lại |
 |---|---|---|---|
-| Mô tả skill | Chỉ `q-flow:card` (296 ký tự); `q-flow:tasks` và `q-flow:require` chỉ gọi tay nên không nạp | Thân `SKILL.md` khi dùng: `q-flow:card` 6.158 · `q-flow:tasks` 6.387 · `q-flow:require` 6.491 byte; mục tiêu của kho là 6.144 byte | `qdev budget-check --plugin plugins/q-flow` (chạy trong repo) |
-| Tài liệu tham chiếu | Không | Chỉ khi skill chỉ tới: `q-flow:card` 4 file (1.320 đến 7.635 byte), `q-flow:tasks` 3 file (3.749 đến 8.191 byte) | Đếm byte file trong `skills/*/references/` |
+| Mô tả skill | Chỉ `q-flow:card` (296 ký tự); `q-flow:tasks` và `q-flow:require` chỉ gọi tay nên không nạp | Thân `SKILL.md` khi dùng: `q-flow:card` 6.158 · `q-flow:tasks` 6.555 · `q-flow:require` 6.491 byte; mục tiêu của kho là 6.144 byte | `qdev budget-check --plugin plugins/q-flow` (chạy trong repo) |
+| Tài liệu tham chiếu | Không | Chỉ khi skill chỉ tới: `q-flow:card` 4 file (1.320 đến 7.635 byte), `q-flow:tasks` 4 file (3.749 đến 8.191 byte) | Đếm byte file trong `skills/*/references/` |
 | Khối `CLAUDE.md` | 277 ký tự (trần của gói: 400); Compact instructions (khi `--with-compact`) thêm 431 ký tự (solo) hoặc 692 ký tự (`multi`), không tính vào mức 400 | Mỗi phiên | `q flow preload` (đo cả `CLAUDE.md`, `@import`, `.claude/rules/`) |
 | Hook | Không có chữ nào khi không vượt ngưỡng | Một dòng: ≤ 200 ký tự (router `q-core`), ≤ 160 ký tự (`flow-clearguard`) | Xem mục Hook |
 
@@ -152,7 +152,7 @@ Mỗi bước kiểm quan trọng (từ chối release, quét bí mật) có m�
 
 ## Giới hạn đã biết
 
-- Bản 4.0 chỉ chạy trên Windows x64 và Linux x64; máy macOS ở lại 3.1.0.
+- Q Kit chỉ chạy trên Windows x64 và Linux x64; máy macOS ở lại 3.1.0.
 - `q` in thông báo tiếng Anh; chữ tiếng Việt và tiếng Nhật chỉ có ở skill, hook và README.
 - Gói không kèm hook bảo vệ hay chính sách AI của tổ chức; `policy_file` trong `.workflow/workflow.config.json` trỏ tới file chính sách của bạn.
 - `flow-clearguard` không chặn được khi thiếu chương trình `q`, và CLI không có công cụ clear (người dùng gõ `/clear`). Tự clear phiên chưa có trong 2.2.0.

@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-lang: quy tắc làm việc cho 12 ngôn ngữ ngoài Rust, Go và C++
 
-Phiên bản 4.1.0 · Apache License 2.0 · 11 skill đã kiểm bằng công cụ thật, `zig` còn beta · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.2.0 · Apache License 2.0 · 11 skill đã kiểm bằng công cụ thật, `zig` còn beta · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
@@ -27,7 +27,7 @@ Chín skill còn lại (`javascript`, `html`, `css`, `csharp`, `java`, `kotlin`,
 
 ## 🔬 Bên trong chạy thế nào
 
-Gói chỉ có văn bản: 12 file `SKILL.md` và 12 file trong `references/`; không script, không hook, không gọi mạng.
+Gói chỉ có văn bản: 12 file `SKILL.md` và 13 file trong `references/`; không script, không hook, không gọi mạng.
 
 1. 📄 **Khung chung.** Mỗi `SKILL.md` có mục tiêu, "trước khi bắt đầu", rule và ví dụ, thứ tự kiểm (kèm những lệnh báo xanh mà chưa kiểm gì), quy tắc làm việc, nội dung báo cáo, ranh giới.
 2. 🔎 **Mười cặp sai / đúng cho mỗi ngôn ngữ**, trừ `zig`. Mỗi cặp đã được biên dịch hoặc chạy: bản sai lộ lỗi, bản đúng thì không. `sql` có thêm bảng khác biệt giữa các hệ quản trị.

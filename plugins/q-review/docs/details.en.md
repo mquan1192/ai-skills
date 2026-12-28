@@ -2,7 +2,7 @@
 
 # 🔍 q-review: commands, context cost, safety
 
-Detail page of the [plugin README](../README.en.md). Version 4.1.0.
+Detail page of the [plugin README](../README.en.md). Version 4.2.0.
 
 > Renamed in 3.0.0: plugin `review` → `q-review`; command `/review:<skill>` → `/q-review:<skill>`. The aliases for the old names were removed in 3.1.0.
 

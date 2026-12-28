@@ -2,6 +2,19 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.2.0] - 2026-12-28
+
+### Added
+- `rust`: 13 rules for raw pointers and FFI (`RUST-UNSAFE-15` to `-27`) and `RUST-ASYNC-14` (lock order); the Rust pack has 107 rules, all 15 packs 472. Two new topic files, `rust-unsafe-ptr.md` and `rust-ffi.md`, hold the examples from `RUST-UNSAFE-07` on. Ideas only, rewritten; the sources are in `THIRD-PARTY-NOTICES.md`.
+- `rust`: notes on retries, error replies, money, the order of settings, the end of a channel, and the error codes `E0506` and `E0793`.
+
+### Changed
+- Bundle version 4.2.0.
+
+### Not checked
+- The examples of the new `unsafe` rules were run on Linux only. Under Miri the call to the C function `abs` in the example of `RUST-UNSAFE-09` was left out, because Miri cannot run it.
+- The new rules were not measured before and after with a model.
+
 ## [4.1.0] - 2026-12-24
 
 ### Added

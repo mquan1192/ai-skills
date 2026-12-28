@@ -62,7 +62,7 @@ In `references/`; open one only when the task is about it. A name in capitals is
 | Types, traits, constructors, a published API | `rust-api.md` (`API`) |
 | Error types, panics, number overflow and casts | `rust-errors.md` (`ERR`) |
 | `async`, threads, locks, channels | `rust-async.md` (`ASYNC`) |
-| `unsafe`, FFI | `rust-unsafe.md` (`UNSAFE`) |
+| `unsafe`, FFI | `rust-unsafe.md` (`UNSAFE`); its examples for raw pointers in `rust-unsafe-ptr.md`, for FFI in `rust-ffi.md` |
 | Speed or memory, after a measurement | `rust-perf.md` (`PERF`) |
 | Lints, features, docs, project layout | `rust-project.md` (`PROJ`) |
 | Writing or fixing tests | `rust-testing.md` (`TEST`) |

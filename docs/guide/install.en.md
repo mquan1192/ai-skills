@@ -4,7 +4,7 @@
 
 A page of the Q Kit [README](../../README.en.md).
 
-Install Q Kit with `/plugin` in Claude Code, `q-core` first. At the next session start `q-core` downloads one program file, checks it and puts it in place. You need no Python and no admin rights. Q Kit 4.0 runs on **Windows x64** and **Linux x64**. On macOS and Linux arm64 stay on 3.1.0 ([`UPGRADING.en.md`](../../UPGRADING.en.md)).
+Install Q Kit with `/plugin` in Claude Code, `q-core` first. At the next session start `q-core` downloads one program file, checks it and puts it in place. You need no Python and no admin rights. Q Kit runs on **Windows x64** and **Linux x64**. On macOS and Linux arm64 stay on 3.1.0 ([`UPGRADING.en.md`](../../UPGRADING.en.md)).
 
 ## Where you use Claude
 
@@ -72,7 +72,7 @@ The environment must be able to reach the two hosts below. The network access le
 | `github.com` | The marketplace and the address of the release file | Install, update, first session of a version |
 | `release-assets.githubusercontent.com` | The program file itself (`github.com` redirects to it) | First session of a version |
 
-- The program file is taken from the GitHub Release of exactly this version. Its SHA-256 must equal the value inside the plugin; otherwise nothing is installed.
+- The program file is taken from the GitHub Release of exactly this version. Its SHA-256 must equal the value inside the plugin; otherwise nothing is installed. The value and the program come from the same source, so a match shows that the file is not damaged, not who made it.
 - No other hook uses the network, and nothing about your project is sent.
 - `QKIT_BOOT=off` in the environment stops the automatic download.
 - Once a day at session start, and each time you run `q-boot` by hand, the installed program is compared with the SHA-256 in the plugin again. A damaged file is removed and downloaded again. When it cannot be removed (a read-only folder), a line says so and you have to replace it yourself. `QKIT_BOOT=off` stops this too: set it when you use a `q` that you built yourself.
@@ -93,7 +93,7 @@ The environment must be able to reach the two hosts below. The network access le
    powershell -NoProfile -ExecutionPolicy Bypass -File "<q-core folder>\boot\q-boot.ps1" -From <folder>
    ```
 
-The variable `QKIT_BIN_SOURCE=<folder>` does the same for every session. The plugins themselves can come from a disk too: unzip `qkit-v4.1.0.zip` and add that folder with `/plugin marketplace add <folder>`.
+The variable `QKIT_BIN_SOURCE=<folder>` does the same for every session. The plugins themselves can come from a disk too: unzip `qkit-v4.2.0.zip` and add that folder with `/plugin marketplace add <folder>`.
 
 ## Messages you may see
 
@@ -105,7 +105,7 @@ Each message starts with `[qkit]`. A failed download never stops Claude Code. Th
 | `could not download …, so Q Kit is off; check the proxy or firewall …` | Allow the two hosts, or use the offline steps |
 | `… set the network access of this environment to Limited with package managers …` | Cloud session: change the environment, then start a new session |
 | `… does not have the SHA-256 that this version expects …` | Nothing was installed. Try again later; if it stays, report it |
-| `Q Kit 4.0 runs on Windows x64 and Linux x64 only …` | Stay on 3.1.0 on this machine |
+| `Q Kit runs on Windows x64 and Linux x64 only …` | Stay on 3.1.0 on this machine |
 | `cannot write to …` | Give yourself write access to the plugin folder |
 | `this machine refuses to run …` | The plugin folder is on a `noexec` mount or a security rule blocks it: allow programs there, then run the command in the message |
 | `the Q Kit program is not installed yet; run: …` | Run the command that the message shows |
@@ -118,7 +118,7 @@ Cases without a clear message, on Windows:
 
 ## Install into one project
 
-`q setup` installs or upgrades the whole set in one project from a copy of Q Kit on disk. Use it for a project that was installed by the installer of 3.x, or to put the skills into the project for cloud sessions. Unzip `qkit-v4.1.0.zip` or clone the repository, then run in that folder:
+`q setup` installs or upgrades the whole set in one project from a copy of Q Kit on disk. Use it for a project that was installed by the installer of 3.x, or to put the skills into the project for cloud sessions. Unzip `qkit-v4.2.0.zip` or clone the repository, then run in that folder:
 
 ```bash
 sh plugins/q-core/boot/q-boot.sh
@@ -137,7 +137,7 @@ For cloud sessions the Q Kit folder must be inside the project: add `--env cloud
 
 An install for your own machine (without `--env cloud`) writes an absolute path of this machine into `.claude/settings.json`: do not commit that change. In a project with `.git` the installer adds `.qkit-backup/` and `.claude/qkit/` to `.gitignore`. The backup folder keeps the original `settings.json`, which may hold keys or tokens: do not share it.
 
-Upgrading from an older version: [`UPGRADING.en.md`](../../UPGRADING.en.md), section "From 4.0.0 to 4.1.0" or "To 4.0.0".
+Upgrading from an older version: [`UPGRADING.en.md`](../../UPGRADING.en.md), section "From 4.1.0 to 4.2.0", "From 4.0.0 to 4.1.0" or "To 4.0.0".
 
 ## Doctor
 
@@ -163,6 +163,6 @@ Type `/q-core:doctor` in Claude Code, or run `q doctor --root .` in a terminal w
 | D2 | A plugin is on and its skill folders are also copied into the project |
 | D3 | An old hook is still in `.claude/hooks/` or in `.claude/settings.json` |
 | D4, D5 | One hook is registered in two places |
-| D6 | A reminder hook of a folder install is registered next to `q-core`. Run `q setup plan --target . --way plugin` (or `folder`) |
+| D6 | A reminder hook of a folder install is registered next to `q-core`. Run `q setup plan --target . --way plugin` (or `folder`). With `--way plugin`, the skill folders of a plugin that is not on stay in the project; add `--enable <plugin>` to turn it on |
 | D7 | The old marketplace `ai-skills` and the new one `qkit` are both on |
 | D8 | A plugin is on twice: from the marketplace and from the claude.ai account |

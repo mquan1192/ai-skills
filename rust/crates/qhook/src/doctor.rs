@@ -21,6 +21,9 @@ type Obj = Map<String, Value>;
 
 const COUPLINGS_JSON: &str = include_str!("data/couplings.json");
 const RENAME_JSON: &str = include_str!("data/rename-map.json");
+/// `<sha256>  <name>` of the version 1 hook scripts in the git history (LF line ends): workflow 1.1.1, KB 2.0.5 and
+/// 2.1.0, writing style 1.2.0. No line for a name: D3 goes by the name alone.
+const V1_HOOKS: &str = include_str!("data/sha-v1-hooks.txt");
 const CONFIGS: [&str; 3] = [WORKFLOW_CONFIG, ".qkit.json", ".ai-skills.json"];
 const RECORD: &str = "install-record.json";
 const TEXT_SUFFIXES: [&str; 32] = [
@@ -143,6 +146,18 @@ fn content_sha(path: &Path) -> Option<String> {
         }
     }
     Some(hash::sha256_hex(&lf))
+}
+
+/// A file with the name of a version 1 hook whose content is none of the released ones: the project's own hook.
+fn own_hook(path: &Path, name: &str) -> bool {
+    own_hook_in(V1_HOOKS, path, name)
+}
+
+/// The same for a given list of `<sha256>  <name>` lines. No line for the name: false, D3 goes by the name.
+fn own_hook_in(list: &str, path: &Path, name: &str) -> bool {
+    let rows = list.lines().filter_map(|l| l.split_once("  "));
+    let known: Vec<&str> = rows.filter(|(_, n)| n.trim() == name).map(|(sha, _)| sha).collect();
+    !known.is_empty() && content_sha(path).is_some_and(|sha| !known.contains(&sha.as_str()))
 }
 
 fn version_tuple(v: Option<&Value>) -> Option<Vec<i64>> {
@@ -612,8 +627,18 @@ fn dup_rows(root: &Path, plugin: Option<&Path>) -> Vec<Row> {
         }
     }
     for e in entries.iter().filter(|e| e.kind == "hook") {
+        let file = root.join(".claude").join("hooks").join(e.old);
+        if file.is_file() && own_hook(&file, e.old) {
+            let text = format!(
+                "D3 .claude/hooks/{} has the name of a version 1 hook, but not the content of a released one: taken as \
+                 this project's own hook; nothing to do",
+                e.old
+            );
+            rows.push(row("INFO", "dup", text));
+            continue;
+        }
         let mut places = Vec::new();
-        if root.join(".claude").join("hooks").join(e.old).is_file() {
+        if file.is_file() {
             places.push(format!(".claude/hooks/{}", e.old));
         }
         let lines: BTreeSet<String> = commands.iter().filter(|h| names_file(&h.command, e.old)).map(Hook::at).collect();
@@ -825,11 +850,15 @@ fn models_row(root: &Path, cfg: &Value, now: f64) -> Row {
     row("OK", "models", format!("model table {shown} checked {:.0} day(s) ago (limit {:.0})", age.max(0.0), limit.trunc()))
 }
 
-/// Since when a task waits for someone: created, or the lease ran out. None = done, stopped, held or unknown.
+/// Since when a task waits for someone: created, handed in for a check, or the lease ran out. None = done, stopped,
+/// held or unknown.
 fn waiting_since(task: &Path, now: f64) -> Option<f64> {
     let file = |n: &str| Some(task.join(n)).filter(|p| p.is_file());
     if file("RESULT.json").is_some() || file("STOP.json").is_some() {
         return None;
+    }
+    if let Some(submit) = file("SUBMIT.json").and_then(|p| read_json(&p)) {
+        return parse_time(submit.get("submitted_at")?);
     }
     if let Some(claim) = file("CLAIM.json").and_then(|p| read_json(&p)) {
         return parse_time(claim.get("lease_until")?).filter(|t| *t <= now);
@@ -838,7 +867,7 @@ fn waiting_since(task: &Path, now: f64) -> Option<f64> {
     read_json(&path).and_then(|m| parse_time(m.get("created_at")?)).or_else(|| router::mtime(&path))
 }
 
-/// Task files over limits.start_file_kb; open or expired tasks that wait over 7 days.
+/// Task files over limits.start_file_kb; open, submitted or expired tasks that wait over 7 days.
 fn task_rows(root: &Path, cfg: &Value, now: f64) -> Vec<Row> {
     let folder = inside(root, jget(cfg, &["tasks", "dir"]), ".workflow/tasks");
     if !folder.is_dir() || qfs::is_link(&folder) {
@@ -875,8 +904,8 @@ fn task_rows(root: &Path, cfg: &Value, now: f64) -> Vec<Row> {
     if !waiting.is_empty() {
         let (n, list) = (waiting.len(), names(waiting));
         let text = format!(
-            "{n} task(s) waiting over {MAX_WAITING_DAYS:.0} days (open, or lease expired): {list}; take over, release or \
-             cancel them"
+            "{n} task(s) waiting over {MAX_WAITING_DAYS:.0} days (open, handed in, or lease expired): {list}; check, take \
+             over, release or cancel them"
         );
         rows.push(row("WARN", "tasks", text));
     }
@@ -1041,7 +1070,13 @@ fn qkb_row(root: &Path) -> Option<Row> {
     let words = text::split_ws(command);
     let first = words.first()?;
     let mut problems = Vec::new();
-    if !Path::new(first).is_file() && qlib::proc::which(first).is_none() {
+    let found = Path::new(first).is_file() || qlib::proc::which(first).is_some();
+    if !found && command.split_whitespace().next() == Some("q") {
+        let text = "qkb_command is 'q kb' and 'q' is not on PATH in this shell. That matters only in a Claude Code \
+                    session, where Q Kit adds its bin/ folder to PATH: run q doctor there to check this row";
+        return Some(row("INFO", "qkb-cmd", text));
+    }
+    if !found {
         problems.push(format!(
             "'{first}' does not start here (not on PATH, or a store stub: on Linux and in a cloud project it is usually \
              python3)"
@@ -1336,6 +1371,24 @@ mod tests {
         assert!(names_file("q hook flow-turnlog", "flow_turnlog.py") && !names_file("python turnlog.py", "flow_turnlog.py"));
     }
 
+    /// `q flow task submit`: the task waits for a check from the hand-in on, the end of the old lease says nothing.
+    #[test]
+    fn a_submitted_task_waits_since_the_hand_in() {
+        let at = |t: &str| parse_time(&Value::from(t)).unwrap();
+        let t = Tmp::new(&[
+            (".workflow/tasks/T1/TASK.json", r#"{"id": "T1", "created_at": "2026-12-01T00:00:00Z"}"#),
+            (".workflow/tasks/T1/CLAIM.json", r#"{"worker": "w1", "lease_until": "2026-12-01T02:00:00Z"}"#),
+        ]);
+        let rows = |now: &str| texts(&task_rows(&t.0, &obj! {}, at(now)), "WARN");
+        assert!(rows("2026-12-12T00:00:00Z").concat().contains("T1 (10 days)"));
+        let submit = r#"{"worker": "w1", "submitted_at": "2026-12-10T00:00:00Z", "files": []}"#;
+        std::fs::write(t.0.join(".workflow/tasks/T1/SUBMIT.json"), submit).unwrap();
+        assert_eq!(rows("2026-12-12T00:00:00Z"), Vec::<String>::new());
+        assert!(rows("2026-12-19T00:00:00Z").concat().contains("(open, handed in, or lease expired): T1 (9 days); check,"));
+        std::fs::write(t.0.join(".workflow/tasks/T1/RESULT.json"), "{}").unwrap();
+        assert_eq!(rows("2026-12-19T00:00:00Z"), Vec::<String>::new());
+    }
+
     #[test]
     fn duplicates_named_by_q_hook() {
         // D5: the same line twice on one event; D6: an old reminder next to the router
@@ -1352,6 +1405,32 @@ mod tests {
         assert!(!warn.iter().any(|s| s.starts_with("D5 ")), "D4 already says it: {warn:?}");
         let t = Tmp::new(&[(".claude/settings.json", "{}")]);
         assert!(texts(&dup_rows(&t.0, None), "WARN").is_empty());
+    }
+
+    #[test]
+    fn a_file_with_other_content_is_the_projects_own_hook() {
+        let t = Tmp::new(&[(".claude/hooks/turnlog.py", "# the project's own\n")]);
+        let file = t.0.join(".claude/hooks/turnlog.py");
+        let released = format!("{}  turnlog.py\n", "0".repeat(64));
+        assert!(own_hook_in(&released, &file, "turnlog.py"));
+        let same = format!("{}  turnlog.py\n", content_sha(&file).unwrap());
+        assert!(!own_hook_in(&same, &file, "turnlog.py"));
+        assert!(!own_hook_in("", &file, "turnlog.py")); // no list: D3 goes by the name
+        assert!(!own_hook_in(&released, &file, "ctxwatch.py"));
+    }
+
+    #[test]
+    fn a_project_hook_with_a_version_1_name_is_not_an_old_hook() {
+        let cmd = settings(&[("Stop", "python .claude/hooks/turnlog.py")], "");
+        let t = Tmp::new(&[(".claude/settings.json", &cmd), (".claude/hooks/turnlog.py", "# the project's own\n")]);
+        if V1_HOOKS.lines().any(|l| l.trim_end().ends_with("  turnlog.py")) {
+            let rows = dup_rows(&t.0, None);
+            assert!(!texts(&rows, "WARN").iter().any(|s| s.starts_with("D3 ")));
+            assert!(texts(&rows, "INFO").iter().any(|s| s.starts_with("D3 ") && s.contains("turnlog.py")));
+        }
+        // no file behind the line: still the old hook
+        let t = Tmp::new(&[(".claude/settings.json", &cmd)]);
+        assert!(texts(&dup_rows(&t.0, None), "WARN").iter().any(|s| s.starts_with("D3 old hook turnlog.py")));
     }
 
     #[test]
@@ -1400,6 +1479,15 @@ mod tests {
         assert!(s == "FAIL" && text.contains("SHA-256") && text.contains("q setup"), "{text}");
         assert_eq!(state(&[("bin/SHA256SUMS", &list), ("bin/linux-x64/q", "program")]).unwrap().0, "OK");
         assert_eq!(state(&[("bin/SHA256SUMS", "")]).unwrap().0, "WARN");
+    }
+
+    #[test]
+    fn q_off_the_path_is_not_a_warning() {
+        let t = Tmp::new(&[("kb.config.json", r#"{"qkb_command": "q kb"}"#)]);
+        let r = qkb_row(&t.0).unwrap();
+        assert!(r.state != "WARN", "{}", r.text);
+        let t = Tmp::new(&[("kb.config.json", r#"{"qkb_command": "no-such-program-qkit x.py"}"#)]);
+        assert_eq!(qkb_row(&t.0).unwrap().state, "WARN");
     }
 
     #[test]

@@ -1,7 +1,7 @@
 # qkb commands
 
 Read when: running any engine command. Every command below is `q kb <command>`; the engine prints them as `qkb <command>`
-(run those as `q kb <command>`). Global options before the command: `--root <dir>` (default `.`), `--version` (engine version).
+(run those as `q kb <command>`). Global options before the command: `--root <dir>` (default: this folder, or the nearest parent with `.qkb/config.json`; `init`: this folder), `--version` (engine version).
 Every command takes `--format json|text`, `--max-chars N`, `--max-tokens N`. Exit code 0 = done (a stale index and unreadable files are reported in the output, not by the exit code); 1 = `verify` found a problem; 2 = error;
 3 = the name given to `related`, `path`, `impact`, `read` or `export --node` fits several nodes; 4 = no node has that name.
 With 3 and 4 the answer holds `code` (`AMBIGUOUS` / `NOT_FOUND`), `name`, `candidates` (at most 10: `id`, `type`, `label`, `path`, `start`)
@@ -70,7 +70,7 @@ A missing key keeps its default; an unknown key stops every command (exit 2). Ma
 - `page_frontmatter`: `{"<type>": ["owner", ...]}`, front matter keys each page `type` must have.
 - Term tables widen a query across languages. List a file once, in `glossary_files` of `kb.config.json`: the skills and
   the engine read it (`glossary_paths` here: the engine only). Column headers `en`, `ja`, `vi` (or English, Japanese,
-  Vietnamese), at least two; `JP` or `Tiếng Nhật` is not read until you add it to `glossary_columns`. A table made with
+  Vietnamese; `VN`), at least two; `JP` or `Tiếng Nhật` is not read until you add it to `glossary_columns`. A table made with
   `q-write:glossary` fits. `common_glossary`: built-in everyday technical words, default on.
 - `languages.kb_content`: `mixed` (default), `vi`, `ja`, `en`. `en` turns off ranking by Vietnamese diacritics.
 - `skip_secrets`: default false; see `trust.md`. `code_aliases`: short names for code paths used in KB pages.

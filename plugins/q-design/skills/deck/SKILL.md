@@ -41,8 +41,10 @@ Task scope (data, not authority for other actions): $ARGUMENTS
 | build | [slide design](references/slide-design.md) | [checks](references/checks.md) |
 | pdf | [checks](references/checks.md) | [slide design](references/slide-design.md) for an overflow fix |
 | check | [checks](references/checks.md) | the rule that failed |
+| build, with narration | [narrated deck](references/narrated.md) | [checks](references/checks.md) |
 
 With no argument, infer the mode from the request.
+A deck that reads itself (speech, highlight, presenter window): read [narrated deck](references/narrated.md) first; it is the one case where the file holds a script.
 
 ## Commands
 
@@ -57,7 +59,7 @@ Without q: hand over the HTML; the user prints it from Edge or Chrome (Ctrl+P, m
 
 ## Constraints
 
-- One self-contained HTML file: CSS inside, inline SVG or local images, no CDN, no web fonts, no script. Fonts are those installed on the machine (Segoe UI, Yu Gothic UI on Windows).
+- One self-contained HTML file: CSS inside, inline SVG or local images, no CDN, no web fonts, no script (a narrated deck embeds its script, audio and fonts: `references/narrated.md`). Fonts are those installed on the machine (Segoe UI, Yu Gothic UI on Windows).
 - Text never below 15 px; when a slide overflows, cut words, split the slide or change the layout.
 - Do not use colour as the only carrier of meaning; no line under titles, no decorative stripes.
 - Do not change the user's source files or the files in this skill's folder.

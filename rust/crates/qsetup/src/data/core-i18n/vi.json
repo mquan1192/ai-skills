@@ -61,7 +61,7 @@
   "setup.bin_other": "Lưu ý: bộ này không có {path} nên bản cài không chạy được trên hệ đó. Muốn có thì chạy q setup fetch --target {target} rồi chạy lại lệnh này.",
   "setup.cloud_note": "Lưu ý: đây là máy cloud tạm; thay đổi của lần cài trong dự án chỉ còn lại khi được commit.",
   "setup.env_machine": "Máy: {os} {arch}, file chạy {target}",
-  "setup.env_no_target": "Máy: {os} {arch}, không có file chạy (Q Kit 4.0 chạy trên Windows x64 và Linux x64)",
+  "setup.env_no_target": "Máy: {os} {arch}, không có file chạy (Q Kit chạy trên Windows x64 và Linux x64)",
   "setup.env_cloud": "Nơi chạy: phiên cloud (CLAUDE_CODE_REMOTE=true)",
   "setup.env_local": "Nơi chạy: máy của bạn",
   "setup.env_plugin": "Kiểu cài: plugin, {path}",

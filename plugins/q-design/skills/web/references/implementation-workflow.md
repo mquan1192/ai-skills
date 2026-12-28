@@ -12,3 +12,24 @@ React: preserve controlled values, key identity, refs and effect cleanup. Type s
 Plain HTML/CSS: semantic elements and event listeners; abort/remove listeners when views are removed. Native dialog reduces focus implementation risk.
 Tailwind: use existing config/version; map colors to CSS semantic variables. Version 3 uses theme.extend, version 4 uses @theme where appropriate. Do not paste a v4 configuration into a v3 project. See ../examples/integration.md.
 Other frameworks: keep theme resolution outside component rerenders; map state to tokens; preserve the framework's route/data lifecycle. Examples are references, not drop-in rewrites for every app.
+
+## Removing an effect
+
+An effect that listens or keeps time must undo itself when its element leaves the page; otherwise it keeps running for a view that is gone. Undo these in the place where they were set up:
+
+- listeners added to `window` or `document` (a listener on an element inside the removed part goes with it);
+- `setInterval`, and every `setTimeout` still waiting;
+- `requestAnimationFrame` loops;
+- `ResizeObserver`, `IntersectionObserver`, `MutationObserver`;
+- `matchMedia` change listeners (theme, reduced motion).
+
+Collect the undo steps in one list as they are created and run the whole list on removal. A value shown on screen has one owner: the script writes it to the DOM or the framework state does, never both. Keep `.q-fx-*` rules as plain CSS under their class names; rewritten as utility classes they lose their durations and easings.
+
+| Host | Set up | Undo | Checked |
+|---|---|---|---|
+| Plain HTML | when the part is added | when it is removed; one `AbortSignal` passed to every `addEventListener` removes them together | used by `examples/micro-interactions.js` |
+| React | `useEffect` | the function the effect returns | API as documented; not run in a project |
+| Vue | `onMounted` | `onBeforeUnmount` | API as documented; not run in a project |
+| Svelte | `onMount` | the function `onMount` returns | API as documented; not run in a project |
+
+Test: add and remove the part twice; nothing may run double and no timer may fire afterwards. React's development `StrictMode` does this by itself: it mounts a component twice, so a missing undo shows as doubled behaviour. In the report, list the effects used, what was changed in them and what could not be checked.

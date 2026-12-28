@@ -39,6 +39,8 @@ Plugin cài theo tài khoản người dùng (mặc định của Claude Code), 
 | `languages.kb_content` | `en` | Ngôn ngữ viết trang KB |
 | `policy_file` · `glossary_files` | trống | Quy định riêng của dự án (chỉ thêm, không nới quy tắc mặc định) · bảng thuật ngữ, cả skill và công cụ chỉ mục cùng đọc. Tiêu đề cột phải là `en`, `ja`, `vi` (hoặc English, Japanese, Vietnamese) |
 | `project_scopes` · `default_scope` | `{}` · `all` | Phạm vi tra có tên · phạm vi mặc định; thư mục `<dự án>/<phần>` tự là một phạm vi |
+| `manager_folder` | trống | Cài kiểu thư mục, chế độ `team`: thư mục nhận skill `kb-update`. Đặt bằng `--manager-folder` của `q setup plugin kb`, `q setup plan` hoặc `q setup apply` |
+| `skip_skills` | trống | Danh sách skill (`search`, `update`, `index`, `request`) mà bộ cài kiểu thư mục không chép, vì dự án có skill riêng; ví dụ `["request"]`. Dòng nhắc đầu phiên khi đó không nêu `/q-kb:update` hoặc `/q-kb:request` đã bỏ |
 | `codemap` | trống | Danh sách cây mã nguồn cho `/q-kb:update codemap` (cùng cấu trúc file targets; xem `skills/update/references/codemap.md`). Không bắt buộc: có thể đưa một cây qua tham số dòng lệnh |
 | `hooks.mode` · `hooks.route` | `on` · `true` | `on` / `observe` (chỉ ghi log) / `off` · bật tắt nhắc tra KB |
 

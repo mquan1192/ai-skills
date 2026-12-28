@@ -2,6 +2,29 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.2.0] - 2026-12-28
+
+### Added
+- `q setup plan` and `q setup apply` take `--manager-folder <folder>` and hand it to the installer of `q-kb` (team mode: the project folder that gets the skill `kb-update`).
+- `q setup` upgrades a project that it installed with 4.1.0.
+
+### Changed
+- `q doctor` counts a submitted task from the time it was handed in when it lists tasks waiting over 7 days.
+- `q doctor`: when `q` is not on the PATH of a plain shell, the row `qkb-cmd` is an INFO line, no longer a warning.
+- The log of `q setup plan` holds every line of the dry run of each package. Before, it kept the last 15.
+- Bundle version 4.2.0.
+
+### Fixed
+- `q setup` with `--way plugin`: the skill folders of a package whose plugin is not on stay in the project, and a warning names the package and `--enable`. Before, they went to the backup and the project had no copy of the skill. The recorded hooks of that package are still removed.
+- `q setup plan` also looks in `scripts/` and `tools/` for lines that still call an old Python script, and the log names the folders it has read.
+- `q setup` no longer lists the marks of the start program (`bin/.q-boot.checked`, `bin/.q-boot.failed`) as files you added to the previous version.
+- `q doctor`, row D3: a file in `.claude/hooks/` that has the name of a version 1 hook but other content is the project's own hook: an INFO line, no longer a warning with the advice to run the installer.
+- The line for unsupported machines no longer names version 4.0.
+- The router no longer spends about 11 ms on the file names in a shell command with a long run without spaces (now about 0.3 ms for 1,000 characters). It now also sees a file named after such a run.
+
+### Not checked
+- Windows only on GitHub's machines; macOS: nothing.
+
 ## [4.1.0] - 2026-12-24
 
 ### Added

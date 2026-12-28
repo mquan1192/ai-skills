@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # kb-update: ghi vào KB có kiểm, phát hành phiên bản mới
 
-Skill của gói `q-kb`, phiên bản 4.1.0. Đường dẫn trong README này tính từ thư mục gói (`plugins/q-kb/`), trừ khi ghi rõ là trong dự án.
+Skill của gói `q-kb`, phiên bản 4.2.0. Đường dẫn trong README này tính từ thư mục gói (`plugins/q-kb/`), trừ khi ghi rõ là trong dự án.
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -125,7 +125,7 @@ Lệnh cài ghi trong dự án: `.qkb/engine/` (mẫu trang, chính sách mặc 
 | `source_labels` | `true` | Dòng yêu cầu phải có nhãn `[USER]` / `[CODE]` / `[DOC]` / `[INFER]` |
 | `ask_first` | 6 ca (mục 4) | Khi nào phải hỏi trước |
 | `languages.kb_content` · `glossary_files` · `policy_file` | `en` · trống · trống | Ngôn ngữ trang · bảng thuật ngữ · quy định dự án |
-| `manager_folder` | trống | Cài kiểu thư mục, chế độ nhóm: thư mục nhận skill `kb-update` |
+| `manager_folder` · `skip_skills` | trống | Cài kiểu thư mục: nơi nhận `kb-update` (chế độ nhóm) · [skill không chép](../../docs/details.md#cấu-hình) |
 | `codemap` | trống | Danh sách cây nguồn cho chế độ `codemap` (`references/codemap.md` § 2) |
 | `hooks.mode` · `hooks.guard` | `on` · `false` | `on` / `observe` / `off` · nhắc khi dùng công cụ |
 

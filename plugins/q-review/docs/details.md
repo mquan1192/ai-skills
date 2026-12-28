@@ -2,7 +2,7 @@ Tiếng Việt · [English](details.en.md)
 
 # 🔍 q-review: lệnh, chi phí ngữ cảnh, an toàn
 
-Trang chi tiết của [README gói](../README.md). Bản 4.1.0.
+Trang chi tiết của [README gói](../README.md). Bản 4.2.0.
 
 > Đổi tên ở 3.0.0: gói `review` → `q-review`; lệnh `/review:<skill>` → `/q-review:<skill>`. Bí danh tên cũ đã bỏ ở 3.1.0.
 

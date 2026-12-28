@@ -2,6 +2,28 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.2.0] - 2026-12-28
+
+### Added
+- Task state `SUBMITTED`: handed in, waiting for a check. `q flow task submit` writes `SUBMIT.json`, keeps the write set, stops the lease and frees the worker for the next task. `q flow task resume` goes on with the task; `done --check` or `close` ends it.
+- `q flow task token <ID> --worker <label>` prints the `TOKEN` again for the worker that holds the task. It only reads, and it is in `allowed-tools` of the skill `tasks`.
+- `q flow task edit <ID> --write-set <path> ... --reason <t>` replaces the write set of a task that is not finished. The old `TASK.json` stays in `history/` and `edits[]` names the change. A held task needs the `--token` of its holder.
+- `q flow task close <ID> --reason <t>`: the coordinating session ends a released task as `DONE` (`closed_by` in `RESULT.json`), instead of `cancel`.
+- `q flow task done --verdict fail` ends a check task that found faults: its receipt has `"result": "FAIL"`, `RESULT.json` gets `"verdict": "fail"`, the task is `DONE`.
+- `q flow task decide <ID> --all accept|reject` gives one verdict to every choice that has none yet; choices with a verdict keep it.
+- Config key `context.require_tokens` (default `false`): when `true`, `task claim` and `task takeover` take `--context unknown` only with `--reason`.
+- Skill `tasks`: new page `references/task-end.md`, how a task ends.
+
+### Changed
+- **`TASK.json` is no longer written only once.** Its SHA-256 in `STATUS.md` changes with every `task edit`; a tool that compares it must expect that.
+- **`status.json` and `STATUS.md` can hold the new state value `SUBMITTED`.** Sessions that share one `.workflow/` should all have 4.2.0 before one of them uses `task submit`: 4.1.0 shows such a task as `CLAIMED`.
+- `--worker` and `--by` of `q flow task` accept `/` in a label (for example `review/A`).
+- Bundle version 4.2.0.
+
+### Not checked
+- The `task` commands with several real sessions at the same time; Windows only on GitHub's machines.
+- The new texts of the skill `tasks` with a real model.
+
 ## [4.1.0] - 2026-12-24
 
 ### Added

@@ -56,6 +56,7 @@
   "context": {
     "enabled": true,
     "warn_tokens": 200000,
+    "require_tokens": false,
     "strong_tokens": 500000,
     "window_tokens": 0,
     "warn_percent": 0,

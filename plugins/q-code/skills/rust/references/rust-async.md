@@ -23,6 +23,7 @@ Prefer message passing to shared state. `RUST-ASYNC-01` names the `std::sync` an
 - RUST-ASYNC-11 [medium, beta] Library code does not spawn raw threads or assume a runtime; the caller passes the executor or the spawn function.
 - RUST-ASYNC-12 [high, beta] A spawned task has an owner that awaits or aborts it and handles its error or panic; dropping the handle leaves the task running, and nobody sees it fail.
 - RUST-ASYNC-13 [medium, beta] An await on something outside the process (network, child process, peer) has a timeout or a cancellation path.
+- RUST-ASYNC-14 [high, beta] Code that holds two locks takes them in one fixed, documented order on every path.
 
 ## What goes wrong most
 
@@ -32,6 +33,7 @@ Prefer message passing to shared state. `RUST-ASYNC-01` names the `std::sync` an
 - **Shutdown is part of the job**: stop the intake, let the queue drain, flush, then join. A bounded queue between two tasks that wait for each other can deadlock at shutdown.
 - **Bound the work too**: `spawn_blocking` queues without a limit. Put a semaphore in front of it when a client decides how much arrives. Cap a length prefix before you allocate for it.
 - In a public trait write `fn f(&self) -> impl Future<Output = T> + Send`: with `async fn` a caller cannot ask for `Send`.
+- **Two locks, one order** (`RUST-ASYNC-14`): sort by something stable such as an index; no lint reports a wrong order. A `for x in rx` loop ends only when every `Sender` is gone: drop the original after cloning one for each worker.
 
 ## Examples
 

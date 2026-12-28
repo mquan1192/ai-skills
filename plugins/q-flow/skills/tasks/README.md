@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-flow:tasks: nhiều phiên AI cùng làm, không chia vai
 
-Gói `q-flow` · phiên bản 4.1.0 · chỉ chạy khi người dùng gõ (`disable-model-invocation: true`) · dùng khi cấu hình có `mode: multi`
+Gói `q-flow` · phiên bản 4.2.0 · chỉ chạy khi người dùng gõ (`disable-model-invocation: true`) · dùng khi cấu hình có `mode: multi`
 
 Bốn thứ riêng của q-flow: bản đóng băng xác định bằng hash, cổng release từ chối khi thiếu bằng chứng, dòng duyệt được ghi lại, và không cần git. Phần còn lại có thể trùng với tính năng có sẵn của Claude Code: xem bảng ở mục 2 trước khi chọn.
 
@@ -50,13 +50,17 @@ task new ──> OPEN ──claim──> CLAIMED ──done──> DONE ──de
                │                │   └─ stop: note, release ──> OPEN    cancel: note, release ──> CANCELLED
                │                │
             takeover <── EXPIRED (hết hạn giữ)
+
+CLAIMED ──submit──> SUBMITTED ──done, hoặc close──> DONE    SUBMITTED ──resume──> CLAIMED
+OPEN ──close (phiên điều phối)──> DONE
 ```
 
 | File | Ai ghi | Nội dung |
 |---|---|---|
-| `TASK.json` | Phiên tạo việc | Tiêu đề, đầu brief 5 dòng, `write_set`, đầu vào kèm SHA-256, mức kiểm, 5 trường chọn tầng |
+| `TASK.json` | Phiên tạo việc; `task edit` thay bằng bản mới (bản cũ vào `history/`) | Tiêu đề, đầu brief 5 dòng, `write_set`, đầu vào kèm SHA-256, mức kiểm, 5 trường chọn tầng |
 | `CLAIM.json` | Phiên đang giữ việc | Nhãn người làm, `claim_token`, hạn giữ, ngữ cảnh lúc nhận, tầng model, ghi chú |
-| `RESULT.json` | Người giữ, lúc `done` | File kèm SHA-256, biên nhận kiểm, các `CHOICE-n`, báo cáo 2 dòng |
+| `RESULT.json` | Người giữ, lúc `done`; hoặc phiên điều phối, lúc `close` | File kèm SHA-256, biên nhận kiểm, các `CHOICE-n`, báo cáo 2 dòng |
+| `SUBMIT.json` | Người giữ, lúc `submit` | File kèm SHA-256, báo cáo 2 dòng; việc đang chờ kiểm |
 | `STOP.json` | Phiên bất kỳ | Lệnh dừng hoặc hủy, lý do |
 | `DECISIONS.json` | Phiên điều phối | Chấp nhận / bác từng `CHOICE-n` |
 
@@ -66,12 +70,15 @@ Các bước của người làm: `task list --open` → đọc brief và đầu
 
 - **Nhận việc nguyên tử**: hai phiên cùng `claim` thì đúng một bên thắng; `write_set` chồng một việc đang giữ thì bị từ chối (so tiền tố đường dẫn, không nhận ký tự đại diện). Khóa này chỉ có tác dụng giữa các phiên dùng chung một thư mục `.workflow/`.
 - **Phiên cloud và worktree**: mỗi phiên có bản `.workflow/` riêng, nên phiên điều phối giao sẵn cho mỗi phiên một mã việc. Với worktree trên máy, chạy lệnh việc kèm `--root <checkout chính>`.
-- **Hạn giữ và token**: hết `tasks.lease_minutes` (120) thì việc thành `EXPIRED`, chỉ `takeover` nhận lại được và phải ghi đã xem gì (`--checked`). Token cũ bị từ chối, người đến muộn không ghi đè được kết quả mới.
+- **Hạn giữ và token**: hết `tasks.lease_minutes` (120) thì việc thành `EXPIRED`, chỉ `takeover` nhận lại được và phải ghi đã xem gì (`--checked`). Token cũ bị từ chối, người đến muộn không ghi đè được kết quả mới. Phiên làm mất dòng `TOKEN` in lại bằng `task token <ID> --worker <nhãn>`.
 - **Dừng và hủy**: không có hook; người giữ thấy lệnh ở lần `renew`, `note`, `done` kế tiếp (mã 4). Cả hai trường hợp: ngừng ghi file, ghi phần dở bằng `note`, rồi `release`. Sau `cancel` không ai nhận lại được việc, và vùng ghi vẫn bị giữ tới lúc `release` hoặc hết hạn giữ.
-- **Biên nhận**: `task done --check` so hash từng file đang nộp với danh sách trong biên nhận. Biên nhận không có danh sách file, hoặc có trước lần sửa cuối, bị từ chối.
+- **Đã giao, chờ kiểm**: `task submit` đưa việc sang `SUBMITTED`. Vùng ghi vẫn được giữ, hạn giữ thôi chạy, và người làm nhận được việc kế tiếp. Việc kết thúc bằng `task done --check <biên nhận>` của người giữ hoặc `task close` của phiên điều phối; `task resume` để làm tiếp.
+- **Đổi vùng ghi**: `task edit <ID> --write-set <đường dẫn> ... --reason <lý do>` thay toàn bộ danh sách; việc đang có người giữ thì cần `TOKEN` của người đó.
+- **Đóng việc**: việc đã làm xong rồi mới `release` thì kết thúc là `DONE` bằng `task close <ID> --reason <lý do>`, không dùng `cancel`; `RESULT.json` ghi ai đóng (`closed_by`).
+- **Biên nhận**: `task done --check` so hash từng file đang nộp với danh sách trong biên nhận. Biên nhận không có danh sách file, hoặc có trước lần sửa cuối, bị từ chối. Việc kiểm tra tìm ra lỗi thì kết thúc bằng `task done --verdict fail`: biên nhận ghi `FAIL`, việc là `DONE`.
 - **Tự chủ**: `autonomy.level` `standard` (mặc định) hoặc `cautious`; bốn trường hợp luôn hỏi: không hoàn tác được, dữ liệu nhạy cảm, ảnh hưởng ngoài vùng, kế hoạch hỏng. Tự gộp pull request chỉ khi `q flow autonomy merge` trả `GO`.
 - **Ngữ cảnh**: `context.warn_tokens` (200.000) là mốc duy nhất; `claim` từ chối khi vượt mốc mà không có `--reason`.
-- **API trả phí**: `q flow ma-run plan` → `estimate` → người duyệt đồng ý → `run --approved-usd`; bản 4.1.0 chưa chạy thật.
+- **API trả phí**: `q flow ma-run plan` → `estimate` → người duyệt đồng ý → `run --approved-usd`; bản 4.2.0 chưa chạy thật.
 
 ## 5. Cài đặt
 
@@ -85,6 +92,7 @@ Cài gói `q-flow` (`q-core`, có chương trình `q`, được cài kèm), rồ
 | `tasks.lease_minutes` | 120 | Hạn giữ việc |
 | `tasks.max_active_per_worker`, `tasks.max_active_total` | 1, 0 | Số việc một người được giữ; trần chung (0 = không giới hạn) |
 | `context.warn_tokens` | 200000 | Mốc clear / compact |
+| `context.require_tokens` | `false` | `true`: `claim` và `takeover` chỉ nhận `--context unknown` khi có `--reason` |
 | `autonomy.level` | `standard` | Mức tự chủ |
 | `report.max_waiting_items` | 3 | Số mục chờ người duyệt cùng lúc |
 | `limits.start_file_kb` | 10 | `STATUS.md` vượt cỡ này thì `task status --write` báo một dòng; dọn bằng `task archive` |

@@ -52,7 +52,7 @@ Version 2.2.0 added four commands for the work around a card (clean-up, day repo
 | `gate.hosts` / `gate.tests` | `["python"]` / `[]` | Where tests run: `test_*.py` run on Python; `ps7` / `ps5` only for old `*.Tests.ps1` files. Extra declared test commands (`name`, `run`, `cwd`, `timeout_s`) |
 | `release.apply` | `true` | With `task-folder`: copy the zone to the target on release |
 | `protected_paths` | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.workflow/scripts/`, `.workflow/workflow.config.json`, `.github/workflows/`, `hooks/`, `migrations/` | Changing these needs the approver's line |
-| `context.*` | on; 200,000 / 500,000 | Context reminder thresholds (`warn_tokens`, `strong_tokens`); `warn_tokens` is also the one mark at which `task claim` refuses; or a percent of the window: `window_tokens` (the window size, which differs by model, e.g. 200000 or 400000) with `warn_percent`, `strong_percent`; `compact_instructions` records the `--with-compact` choice |
+| `context.*` | on; 200,000 / 500,000 | Context reminder thresholds (`warn_tokens`, `strong_tokens`); `warn_tokens` is also the one mark at which `task claim` refuses; `require_tokens` (default `false`): `task claim` and `task takeover` take `--context unknown` only with `--reason`; or a percent of the window: `window_tokens` (the window size, which differs by model, e.g. 200000 or 400000) with `warn_percent`, `strong_percent`; `compact_instructions` records the `--with-compact` choice |
 | `clearguard.enabled` | `false` | Turns on hook `flow-clearguard`: the desktop app's clear tool may clear only the calling session |
 | `preload.*` | 26 / 30 / 40 (KB); line limits 0 (off) | Limits of `q flow preload`: `CLAUDE.md` should stay at or below 26 KB, at most 30 KB; everything loaded every turn at most 40 KB. From 3.1.0: `claude_md_max_lines`, `import_max_lines` (every `@import` file) and `rule_max_lines` (every rule without `paths:`) limit the lines of each always-loaded file; `0` or a missing key = not checked, so an older config file behaves as before; a file above its limit makes `preload` FAIL and is named with its line count |
 | `usage.warn_percent` | 80 | 5-hour / weekly usage from which `q-flow:tasks` moves work later or uses a lower model tier (guidance for the model only) |
@@ -107,7 +107,7 @@ The private word list of `outscan` is a text file with one word per line; a line
 ## Solo and multi mode, use with other packages
 
 - `solo` (default): `/q-flow:card`; step label `SOLO`; review by a read-only sub-agent; zones in place.
-- `multi`: adds `/q-flow:tasks`. Several sessions without roles: any session may create, claim, do, stop or take over a task. Each task is a folder `.workflow/tasks/<ID>/` (`TASK.json`, `CLAIM.json`, `RESULT.json`, `STOP.json`, `DECISIONS.json`), one writer per file. The claim lock works only between sessions that share one `.workflow/`; for cloud sessions and worktrees see `references/protocol.md` section 6. When a built-in Claude Code feature is the better choice: [`tasks` skill README](../skills/tasks/README.en.md), section 2. Switch with `mode: multi` (or `--mode multi`); `--init-data --mode multi` also creates the templates.
+- `multi`: adds `/q-flow:tasks`. Several sessions without roles: any session may create, claim, do, stop or take over a task. Each task is a folder `.workflow/tasks/<ID>/` (`TASK.json`, `CLAIM.json`, `SUBMIT.json`, `RESULT.json`, `STOP.json`, `DECISIONS.json`), one writer per file. The claim lock works only between sessions that share one `.workflow/`; for cloud sessions and worktrees see `references/protocol.md` section 6. When a built-in Claude Code feature is the better choice: [`tasks` skill README](../skills/tasks/README.en.md), section 2. Switch with `mode: multi` (or `--mode multi`); `--init-data --mode multi` also creates the templates.
 - The card flow (`q-flow:card`) is unchanged in `multi`. The labels `LEAD`, `BUILD`, `REVIEW`, `DOCS`, `OPS`, `SOLO` of a card are step labels, not roles of a session.
 - Version 4.0.0 removed the skills `q-flow:team` and `q-flow:lead` (the multi-session protocol by role) and replaced them with `q-flow:tasks`. The rules added in 2.2.0 now live in the new skill:
   - Choices made alone (`skills/tasks/SKILL.md` section 2): stop and ask the approver only when a step cannot be undone, touches security or sensitive data, acts outside the `write_set`, or the plan is broken. Every other decision is written as one `CHOICE-n` line (`--choice "<what> | <why> | <undo>"`) and goes into the decision table: `task decide`.
@@ -121,8 +121,8 @@ The private word list of `outscan` is a text file with one word per line; a line
 
 | Layer | Always on | When triggered | How to measure |
 |---|---|---|---|
-| Skill descriptions | Only `q-flow:card` (296 characters); `q-flow:tasks` and `q-flow:require` are hand-invoked and not loaded | `SKILL.md` body when used: `q-flow:card` 6,158 · `q-flow:tasks` 6,387 · `q-flow:require` 6,491 bytes; the repository target is 6,144 bytes | `qdev budget-check --plugin plugins/q-flow` (in the repository) |
-| Reference files | No | Only when a skill points to them: `q-flow:card` 4 files (1,320 to 7,635 bytes), `q-flow:tasks` 3 files (3,749 to 8,191 bytes) | Count bytes in `skills/*/references/` |
+| Skill descriptions | Only `q-flow:card` (296 characters); `q-flow:tasks` and `q-flow:require` are hand-invoked and not loaded | `SKILL.md` body when used: `q-flow:card` 6,158 · `q-flow:tasks` 6,555 · `q-flow:require` 6,491 bytes; the repository target is 6,144 bytes | `qdev budget-check --plugin plugins/q-flow` (in the repository) |
+| Reference files | No | Only when a skill points to them: `q-flow:card` 4 files (1,320 to 7,635 bytes), `q-flow:tasks` 4 files (3,749 to 8,191 bytes) | Count bytes in `skills/*/references/` |
 | `CLAUDE.md` block | 277 characters (limit of the plugin: 400); the Compact instructions (with `--with-compact`) add 431 characters (solo) or 692 (`multi`), outside that limit | Every session | `q flow preload` (measures `CLAUDE.md`, its `@import`s and `.claude/rules/`) |
 | Hook | No text below the threshold | One line: at most 200 characters (`q-core` router), 160 (`flow-clearguard`) | See the Hooks section |
 
@@ -153,7 +153,7 @@ Each important check (release refusals, secret scan) has a red proof: a delibera
 
 ## Known limits
 
-- Version 4.0 runs only on Windows x64 and Linux x64; macOS machines stay on 3.1.0.
+- Q Kit runs only on Windows x64 and Linux x64; macOS machines stay on 3.1.0.
 - `q` prints English messages; Vietnamese and Japanese text exists only in skills, hooks and READMEs.
 - The package ships no guard hook and no organisation AI policy; `policy_file` in `.workflow/workflow.config.json` points to your own policy file.
 - `flow-clearguard` cannot block without the `q` program, and the CLI has no clear tool (the user types `/clear`). Self-clear of a session is not in 2.2.0.

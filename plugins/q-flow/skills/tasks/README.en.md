@@ -2,7 +2,7 @@
 
 # q-flow:tasks: several AI sessions, no roles
 
-Plugin `q-flow` · version 4.1.0 · runs only when the user types it (`disable-model-invocation: true`) · used when the config has `mode: multi`
+Plugin `q-flow` · version 4.2.0 · runs only when the user types it (`disable-model-invocation: true`) · used when the config has `mode: multi`
 
 Four things are q-flow's own: a frozen version identified by its hash, a release gate that refuses when a proof is missing, a recorded approval line, and no need for git. The rest can overlap with features built into Claude Code: see the table in section 2 before you choose.
 
@@ -50,13 +50,17 @@ task new ──> OPEN ──claim──> CLAIMED ──done──> DONE ──de
                │                │   └─ stop: note, release ──> OPEN    cancel: note, release ──> CANCELLED
                │                │
             takeover <── EXPIRED (lease ran out)
+
+CLAIMED ──submit──> SUBMITTED ──done, or close──> DONE      SUBMITTED ──resume──> CLAIMED
+OPEN ──close (coordinating session)──> DONE
 ```
 
 | File | Written by | Holds |
 |---|---|---|
-| `TASK.json` | The session that created the task | Title, 5-line brief head, `write_set`, inputs with SHA-256, check level, 5 tier fields |
+| `TASK.json` | The session that created the task; replaced by `task edit` (the old one goes to `history/`) | Title, 5-line brief head, `write_set`, inputs with SHA-256, check level, 5 tier fields |
 | `CLAIM.json` | The session holding the task | Worker label, `claim_token`, lease, context at claim, model tier, notes |
-| `RESULT.json` | The holder, at `done` | Files with SHA-256, check receipt, the `CHOICE-n` lines, a 2-line report |
+| `RESULT.json` | The holder, at `done`; or the coordinating session, at `close` | Files with SHA-256, check receipt, the `CHOICE-n` lines, a 2-line report |
+| `SUBMIT.json` | The holder, at `submit` | Files with SHA-256, a 2-line report; the task waits for a check |
 | `STOP.json` | Any session | Stop or cancel order, reason |
 | `DECISIONS.json` | The coordinating session | Accept / reject per `CHOICE-n` |
 
@@ -66,12 +70,15 @@ A worker's steps: `task list --open` → read the brief and inputs → `task cla
 
 - **Atomic claim**: two sessions running `claim` at once: exactly one wins; a `write_set` that overlaps a held task is refused (path prefixes, no wildcards). The lock works only between sessions that share one `.workflow/` folder.
 - **Cloud sessions and worktrees**: each session has its own copy of `.workflow/`, so the coordinating session gives each one a task ID in advance. With local worktrees, run the task commands with `--root <main checkout>`.
-- **Lease and token**: after `tasks.lease_minutes` (120) the task is `EXPIRED`; only `takeover` can take it, and it must state what was looked at (`--checked`). The old token is refused, so a late writer cannot overwrite the new result.
+- **Lease and token**: after `tasks.lease_minutes` (120) the task is `EXPIRED`; only `takeover` can take it, and it must state what was looked at (`--checked`). The old token is refused, so a late writer cannot overwrite the new result. A session that lost its `TOKEN` line prints it again with `task token <ID> --worker <label>`.
 - **Stop and cancel**: no hook; the holder sees the order at its next `renew`, `note` or `done` (exit 4). In both cases: stop writing files, record the partial result with `note`, then `release`. After `cancel` nobody can claim the task again, and the write set stays held until the `release` or the end of the lease.
-- **Receipts**: `task done --check` compares the hash of each submitted file with the list in the receipt. A receipt without that list, or made before the last edit, is refused.
+- **Handed in, waiting for a check**: `task submit` makes the task `SUBMITTED`. Its write set stays held, the lease no longer runs, and the worker may claim the next task. It ends with `task done --check <receipt>` of the holder or `task close` of the coordinating session; `task resume` goes on with it.
+- **Changing a write set**: `task edit <ID> --write-set <path> ... --reason <t>` replaces the whole list; a held task needs the `TOKEN` of its holder.
+- **Close**: work that was finished and then released ends as `DONE` with `task close <ID> --reason <t>`, not with `cancel`; `RESULT.json` names who closed it (`closed_by`).
+- **Receipts**: `task done --check` compares the hash of each submitted file with the list in the receipt. A receipt without that list, or made before the last edit, is refused. A check task that found faults ends with `task done --verdict fail`: its receipt says `FAIL`, the task is `DONE`.
 - **Autonomy**: `autonomy.level` `standard` (default) or `cautious`; four cases always ask: cannot be undone, sensitive data, effect outside the work area, broken plan. A pull request is merged alone only when `q flow autonomy merge` says `GO`.
 - **Context**: `context.warn_tokens` (200,000) is the one mark; `claim` refuses above it without `--reason`.
-- **Paid API**: `q flow ma-run plan` → `estimate` → the approver agrees → `run --approved-usd`; 4.1.0 has made no real run.
+- **Paid API**: `q flow ma-run plan` → `estimate` → the approver agrees → `run --approved-usd`; 4.2.0 has made no real run.
 
 ## 5. Install
 
@@ -85,6 +92,7 @@ Install the `q-flow` plugin (`q-core`, which carries the `q` program, comes with
 | `tasks.lease_minutes` | 120 | Lease of a claim |
 | `tasks.max_active_per_worker`, `tasks.max_active_total` | 1, 0 | Tasks one worker may hold; overall cap (0 = none) |
 | `context.warn_tokens` | 200000 | Clear / compact mark |
+| `context.require_tokens` | `false` | `true`: `claim` and `takeover` take `--context unknown` only with `--reason` |
 | `autonomy.level` | `standard` | Autonomy level |
 | `report.max_waiting_items` | 3 | Items waiting for the approver at once |
 | `limits.start_file_kb` | 10 | Above this size of `STATUS.md`, `task status --write` prints one warning line; clean up with `task archive` |

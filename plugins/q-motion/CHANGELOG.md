@@ -2,6 +2,12 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.2.0] - 2026-12-28
+
+### Changed
+- Bundle version 4.2.0.
+- No change in what the skills do.
+
 ## [4.1.0] - 2026-12-24
 
 ### Changed

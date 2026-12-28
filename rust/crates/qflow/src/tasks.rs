@@ -3,18 +3,22 @@
 //! The task protocol of mode multi: several sessions, no fixed roles. `q flow task <command> [args]`.
 //!
 //! One folder per task: <tasks.dir>/<ID>/ (default .workflow/tasks/<ID>/). Each file has ONE writer:
-//!   TASK.json       the session that runs "task new" (once)
+//!   TASK.json       the session that runs "task new" (once; "task edit" replaces it and keeps the old one in history/)
 //!   CLAIM.json      the session holding the task: worker, claim_token, lease_until, notes[] …
-//!   RESULT.json     the holder, at "done": files[] (path + sha256), check, choices[] (CHOICE-n), report
+//!   SUBMIT.json     the holder, at "submit": files[] (path + sha256), report; history/ after "resume" or "release"
+//!   RESULT.json     the holder, at "done", or the coordinating session, at "close" (closed_by): files[] (path +
+//!                   sha256), check, choices[] (CHOICE-n), report
 //!   STOP.json       any session (usually the coordinating one): kind stop | cancel, reason, by, at
 //!   DECISIONS.json  the coordinating session through "task decide" (`decisions`)
-//!   history/        the command: an old CLAIM.json (takeover, release) or a handled STOP.json (release)
+//!   history/        the command: an old CLAIM.json (takeover, release), a handled STOP.json (release) or a copy of the
+//!                   TASK.json before an edit
 //! "task archive" moves the whole folder of an old finished task, unchanged, to <tasks.dir>-archive/<ID>/.
 //! Generated (never edited by hand): STATUS.md and status.json next to the tasks folder. Every command writes one line
 //! to <paths.process_log>/tasks.log; claim and done add one line to models.jsonl there.
 //!
-//! State, read from the files only: OPEN (TASK only) -> CLAIMED (CLAIM, lease not over) -> EXPIRED (lease over) ->
-//! DONE (RESULT); STOPPED (STOP kind stop, until the holder releases the task) and CANCELLED (STOP kind cancel, final).
+//! State, read from the files only: OPEN (TASK only) -> CLAIMED (CLAIM, lease not over) -> SUBMITTED (SUBMIT: handed in,
+//! waits for a check; no lease) -> EXPIRED (lease over) -> DONE (RESULT); STOPPED (STOP kind stop, until the holder
+//! releases the task) and CANCELLED (STOP kind cancel, final).
 //! The holder of a cancelled task can still write a note and release it; until then, or until the lease is over, its
 //! write set counts as held.
 //!
@@ -22,7 +26,8 @@
 //! it reads the state, checks the write-set overlap with every held task and the limits, then writes through a
 //! temporary file. A lock older than 60 seconds is an abandoned one: it is removed and logged. On different branches
 //! (cloud), commit CLAIM.json at once; when the push is refused, pull and claim again: the task then shows as held.
-//! Fencing: renew, note, done and release need the claim_token printed by claim / takeover. Times are UTC.
+//! Fencing: renew, note, submit, resume, done and release need the claim_token printed by claim / takeover. Times are
+//! UTC.
 //!
 //! Exit codes: 0 done, 1 refused (one line "REFUSED: ..."), 4 a STOP is pending for the task.
 
@@ -42,9 +47,10 @@ use std::time::{Duration, Instant};
 
 const CHECK_LEVELS: &[&str] = &["none", "light", "full"];
 const RECEIPT_OK: &[&str] = &["PASS", "OK"];
+const RECEIPT_FAIL: &[&str] = &["FAIL"];
 // T-2: `$` is the plain end; every subject is one word of the command line or one JSON value.
 re_static!(ID_RE, r"^[A-Za-z0-9][A-Za-z0-9._\-]{0,63}$");
-re_static!(WORKER_RE, r"^[A-Za-z0-9][A-Za-z0-9._ \-]{0,63}$");
+re_static!(WORKER_RE, r"^[A-Za-z0-9][A-Za-z0-9._ /\-]{0,63}$");
 re_static!(CHOICE_RE, r"^CHOICE-(\d{1,3})$", flags::I);
 re_static!(CHOICE_LINE, r"^(CHOICE-\d{1,3})\s*:\s*(.*)$", flags::I);
 re_static!(WILDCARD, r"[*?\[\]]");
@@ -111,6 +117,8 @@ pub struct Ctx {
     per_worker: i64,
     total: i64,
     warn_tokens: f64,
+    /// context.require_tokens: 'unknown' at claim only with --reason.
+    need_tokens: bool,
     max_waiting: usize,
     start_file_kb: f64,
     pub log_dir: PathBuf,
@@ -142,6 +150,17 @@ fn positive(v: Option<&Value>, default: f64, name: &str) -> Result<f64, QErr> {
     }
 }
 
+/// A true / false key; false when it is missing.
+fn switch(v: Option<&Value>, name: &str) -> Result<bool, QErr> {
+    match v.filter(|v| !v.is_null()) {
+        None => Ok(false),
+        Some(v) => match v.as_bool() {
+            Some(on) => Ok(on),
+            None => refuse(format!("{CFG_REL}: {name} must be true or false (got {}).", repr(v))),
+        },
+    }
+}
+
 impl Ctx {
     /// `now`: the value of the hidden option --now ('' = the clock).
     pub fn new(root: &Path, now: &str) -> Result<Ctx, QErr> {
@@ -169,6 +188,10 @@ impl Ctx {
             per_worker: whole(&p, "max_active_per_worker", 1, false)?,
             total: whole(&p, "max_active_total", 0, true)?,
             warn_tokens: positive(warn, WARN_TOKENS, "context.warn_tokens")?,
+            need_tokens: switch(
+                p.cfg.get("context").and_then(|c| c.get("require_tokens")),
+                "context.require_tokens",
+            )?,
             max_waiting: positive(
                 core::prop(p.get("report"), "max_waiting_items"),
                 MAX_WAITING,
@@ -222,7 +245,7 @@ fn check_worker<'a>(worker: &'a str, what: &str) -> Result<&'a str, QErr> {
         return refuse(format!("{what} is missing (a label you choose, e.g. the session name)."));
     }
     if !is_worker(worker) {
-        return refuse(format!("{what} '{worker}' must be letters, digits, space . _ - (at most 64)."));
+        return refuse(format!("{what} '{worker}' must be letters, digits, space . _ - / (at most 64)."));
     }
     core::assert_clean_text(&[worker])?;
     Ok(worker)
@@ -240,7 +263,8 @@ fn check_by(a: &Args) -> Result<&str, QErr> {
     }
 }
 
-/// --context: a whole number of tokens, or 'unknown'. Above context.warn_tokens only with --reason.
+/// --context: a whole number of tokens, or 'unknown'. Above context.warn_tokens only with --reason; 'unknown' only
+/// with --reason when context.require_tokens is on.
 fn parse_context(ctx: &Ctx, a: &Args) -> Result<Value, QErr> {
     let raw = val(a, "context");
     let t = text::strip(raw).to_lowercase();
@@ -248,6 +272,12 @@ fn parse_context(ctx: &Ctx, a: &Args) -> Result<Value, QErr> {
         return refuse("--context is missing: give the context size in tokens, or 'unknown'.");
     }
     if t == "unknown" {
+        if ctx.need_tokens && text::strip(val(a, "reason")).is_empty() {
+            return refuse(
+                "--context unknown: context.require_tokens is on; measure the context and give the number, or give \
+                 --reason.",
+            );
+        }
         return Ok(t.into());
     }
     let Some(n) = t.parse::<u32>().ok().filter(|_| is(&TOKENS, &t)) else {
@@ -330,6 +360,8 @@ pub fn write_obj(path: &Path, data: &Value, new: bool) -> Result<(), QErr> {
 pub enum State {
     Open,
     Claimed,
+    /// Handed in with `submit`: the write set is held, the lease does not run, the worker's place is free.
+    Submitted,
     Expired,
     Done,
     Stopped,
@@ -337,13 +369,22 @@ pub enum State {
 }
 
 /// Every state in the order of the summary lines.
-const STATES: &[State] = &[State::Open, State::Claimed, State::Expired, State::Done, State::Stopped, State::Cancelled];
+const STATES: &[State] = &[
+    State::Open,
+    State::Claimed,
+    State::Submitted,
+    State::Expired,
+    State::Done,
+    State::Stopped,
+    State::Cancelled,
+];
 
 impl State {
     pub fn name(self) -> &'static str {
         match self {
             State::Open => "OPEN",
             State::Claimed => "CLAIMED",
+            State::Submitted => "SUBMITTED",
             State::Expired => "EXPIRED",
             State::Done => "DONE",
             State::Stopped => "STOPPED",
@@ -359,6 +400,8 @@ pub struct Task {
     pub meta: Object,
     pub claim: Option<Object>,
     pub result: Option<Object>,
+    /// SUBMIT.json: the holder handed the work in and waits for a check.
+    pub submit: Option<Object>,
     pub stop: Option<Object>,
     pub decisions: Option<Object>,
     now: i64,
@@ -381,6 +424,7 @@ impl Task {
             meta,
             claim: file("CLAIM.json")?,
             result: file("RESULT.json")?,
+            submit: file("SUBMIT.json")?,
             stop: file("STOP.json")?,
             decisions: file("DECISIONS.json")?,
             now: ctx.now,
@@ -419,6 +463,8 @@ impl Task {
             State::Stopped
         } else if self.claim.is_none() {
             State::Open
+        } else if self.submit.is_some() {
+            State::Submitted
         } else if self.lease_over() {
             State::Expired
         } else {
@@ -428,7 +474,7 @@ impl Task {
 
     /// The write set counts against other claims: held (not released, not done).
     fn holds(&self) -> bool {
-        matches!(self.state(), State::Claimed | State::Expired | State::Stopped) || self.winds_down()
+        matches!(self.state(), State::Claimed | State::Submitted | State::Expired | State::Stopped) || self.winds_down()
     }
 
     /// Cancelled, but the holder has not released it yet and may still be writing.
@@ -498,6 +544,20 @@ impl Task {
         }
         let src = self.f(name);
         std::fs::rename(&src, hist.join(&new)).map_err(|e| core::os_error(&e, &src))?;
+        Ok(new)
+    }
+
+    /// Keeps a copy of one file of the task in history/ under a name with the time (never overwrites); its new name.
+    fn history_copy(&self, name: &str) -> Result<String, QErr> {
+        let hist = self.f("history");
+        core::ensure_dir(&hist)?;
+        let base = format!("{}-{}", name.trim_end_matches(".json"), stamp(self.now, "%Y%m%dT%H%M%SZ"));
+        let (mut new, mut n) = (format!("{base}.json"), 1);
+        while core::lexists(&hist.join(&new)) {
+            n += 1;
+            new = format!("{base}-{n}.json");
+        }
+        core::write_text(&hist.join(&new), &core::read_text(&self.f(name))?, true)?;
         Ok(new)
     }
 }
@@ -675,6 +735,19 @@ fn input(ctx: &Ctx, item: &str) -> Result<Value, QErr> {
     Ok(obj! {"path" => rel, "sha256" => want})
 }
 
+/// The write set of new and edit as written into TASK.json: tidy paths, each compared path once.
+fn tidy_set(given: &[String]) -> Result<Vec<String>, QErr> {
+    let (mut write_set, mut seen) = (Vec::new(), Vec::new());
+    for w in given {
+        let n = norm_path(w)?;
+        if !seen.contains(&n) {
+            seen.push(n);
+            write_set.push(tidy(w));
+        }
+    }
+    Ok(write_set)
+}
+
 fn new(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     let id = check_id(id(a))?;
     let given = a.values("write-set");
@@ -690,14 +763,7 @@ fn new(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     if !missing.is_empty() {
         return refuse(format!("task new {id}: missing {}.", missing.join(", ")));
     }
-    let (mut write_set, mut seen) = (Vec::new(), Vec::new());
-    for w in given {
-        let n = norm_path(w)?;
-        if !seen.contains(&n) {
-            seen.push(n);
-            write_set.push(tidy(w));
-        }
-    }
+    let write_set = tidy_set(given)?;
     let inputs = a.values("input").iter().map(|i| input(ctx, i)).collect::<Result<Vec<Value>, QErr>>()?;
     let level = text::strip(a.value("check-level").filter(|l| !l.is_empty()).unwrap_or("none")).to_lowercase();
     if !CHECK_LEVELS.contains(&level.as_str()) {
@@ -795,22 +861,26 @@ fn list(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     Ok(0)
 }
 
-/// Refusals shared by claim and takeover: write-set overlap, tasks per worker, total limit.
-fn guard_claim(ctx: &Ctx, t: &Task, worker: &str) -> Result<(), QErr> {
-    let mine = t.write_set()?;
+/// Refuses a write set that overlaps the one of another held task. Returns the held tasks, for the limits of claim.
+fn guard_overlap(ctx: &Ctx, id: &str, mine: &[String]) -> Result<Vec<Task>, QErr> {
     let mut others = all_tasks(ctx)?;
-    others.retain(|o| o.id != t.id && o.holds());
+    others.retain(|o| o.id != id && o.holds());
     for o in &others {
-        if let Some((a, b)) = set_overlap(&mine, &o.write_set()?) {
+        if let Some((a, b)) = set_overlap(mine, &o.write_set()?) {
             return refuse(format!(
-                "task {}: write set '{a}' overlaps '{b}' of task {} ({} by {}); wait, or pick another task.",
-                t.id,
+                "task {id}: write set '{a}' overlaps '{b}' of task {} ({} by {}); wait, or pick another task.",
                 o.id,
                 o.state().name(),
                 or_dash(&o.worker())
             ));
         }
     }
+    Ok(others)
+}
+
+/// Refusals shared by claim and takeover: write-set overlap, tasks per worker, total limit.
+fn guard_claim(ctx: &Ctx, t: &Task, worker: &str) -> Result<(), QErr> {
+    let others = guard_overlap(ctx, &t.id, &t.write_set()?)?;
     let active: Vec<&Task> = others.iter().filter(|o| matches!(o.state(), State::Claimed | State::Stopped)).collect();
     let same: Vec<&str> = active.iter().filter(|o| core::ieq(&o.worker(), worker)).map(|o| o.id.as_str()).collect();
     if same.len() as i64 >= ctx.per_worker {
@@ -921,7 +991,7 @@ fn claim(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
 
 /// `renew`, and `note` with its text. A note on a cancelled task is still written, but holds the task no longer.
 fn renew_with(ctx: &Ctx, a: &Args, note: Option<&str>) -> Result<i32, QErr> {
-    let (t, until) = {
+    let (t, lease, logged) = {
         let lock = Lock::take(ctx, a)?;
         let t = Task::load(ctx, id(a))?;
         t.check_token(val(a, "token"))?;
@@ -936,8 +1006,15 @@ fn renew_with(ctx: &Ctx, a: &Args, note: Option<&str>) -> Result<i32, QErr> {
                 t.id
             ));
         }
+        let submitted = state == State::Submitted;
+        if submitted && note.is_none() {
+            return refuse(format!(
+                "task {} is SUBMITTED; nothing to renew: run resume to go on, or done with the receipt.",
+                t.id
+            ));
+        }
         let mut claim = t.claim.clone().unwrap_or_default();
-        if !cancelled {
+        if !cancelled && !submitted {
             claim.insert("lease_until".into(), ctx.lease_until().into());
         }
         if let Some(note) = note {
@@ -946,14 +1023,20 @@ fn renew_with(ctx: &Ctx, a: &Args, note: Option<&str>) -> Result<i32, QErr> {
             notes.push(obj! {"at" => fmt(ctx.now), "text" => core::one_line(note)});
             claim.insert("notes".into(), notes.into());
         }
-        let until = get(Some(&claim), "lease_until");
+        // the lease_until of a submitted task is the old one: it is not in force
+        let (lease, logged) = if submitted {
+            ("the task is SUBMITTED, no lease runs".to_owned(), "SUBMITTED, no lease".to_owned())
+        } else {
+            let lease = format!("lease until {}", get(Some(&claim), "lease_until"));
+            (lease.clone(), lease)
+        };
         lock.confirm()?;
         write_obj(&t.f("CLAIM.json"), &Value::Object(claim), false)?;
-        (t, until)
+        (t, lease, logged)
     };
     let (what, did) = if note.is_some() { ("note", "note written") } else { ("renew", "renewed") };
-    log(ctx, what, &t.id, &t.worker(), &format!("lease until {until}"));
-    out(format!("OK: task {} {did}, lease until {until}.", t.id));
+    log(ctx, what, &t.id, &t.worker(), &logged);
+    out(format!("OK: task {} {did}, {lease}.", t.id));
     Ok(pending(&t))
 }
 
@@ -1017,8 +1100,9 @@ fn live_path(ctx: &Ctx, t: &Task, path: &str) -> Result<Option<String>, QErr> {
     Ok(None)
 }
 
-/// --check: a JSON receipt with "result" PASS or OK, made for `files` (path, SHA-256) as they are now.
-fn check_receipt(ctx: &Ctx, t: &Task, rel: &str, files: &[(String, String)]) -> Result<(), QErr> {
+/// --check: a JSON receipt with "result" PASS or OK (FAIL when `fail`: a check task that ends with --verdict fail),
+/// made for `files` (path, SHA-256) as they are now.
+fn check_receipt(ctx: &Ctx, t: &Task, rel: &str, files: &[(String, String)], fail: bool) -> Result<(), QErr> {
     let full = core::join(&ctx.p.root, rel);
     if !full.is_file() {
         return refuse(format!("--check {rel}: receipt not found."));
@@ -1027,8 +1111,18 @@ fn check_receipt(ctx: &Ctx, t: &Task, rel: &str, files: &[(String, String)]) -> 
         return refuse(format!("--check {rel}: not a JSON receipt."));
     };
     let result = text::strip(&s(data.get("result"))).to_uppercase();
-    if !RECEIPT_OK.contains(&result.as_str()) {
-        return refuse(format!("--check {rel}: result is '{}', not PASS / OK; fix and check again.", or_dash(&result)));
+    if fail && !RECEIPT_FAIL.contains(&result.as_str()) {
+        return refuse(format!(
+            "--check {rel}: result is '{}', not FAIL; leave out --verdict fail when the check passed.",
+            or_dash(&result)
+        ));
+    }
+    if !fail && !RECEIPT_OK.contains(&result.as_str()) {
+        return refuse(format!(
+            "--check {rel}: result is '{}', not PASS / OK; fix and check again (a check task that found faults ends \
+             with task done --verdict fail).",
+            or_dash(&result)
+        ));
     }
     let checked = receipt_files(rel, &data)?;
     let find = |path: &str| checked.iter().find(|(p, _)| p == path).map(|(_, sum)| sum);
@@ -1086,6 +1180,24 @@ fn choices(raw: &[String]) -> Result<Vec<Value>, QErr> {
     Ok(found.into_iter().map(|(_, c)| c).collect())
 }
 
+/// The result files of done and close: each inside the write set and on disk; the path as written and its SHA-256.
+fn result_files(ctx: &Ctx, t: &Task, given: &[String]) -> Result<Vec<(String, String)>, QErr> {
+    let ws = t.write_set()?;
+    let mut files = Vec::new();
+    for f in given {
+        if !inside_set(&norm_path(f)?, &ws) {
+            return refuse(format!("--file {f} is outside the write set of task {} ({}).", t.id, ws.join(", ")));
+        }
+        let rel = text::strip(f).replace('\\', "/");
+        let full = core::join(&ctx.p.root, &rel);
+        if !full.is_file() {
+            return refuse(format!("--file {rel}: not found."));
+        }
+        files.push((rel, core::sha256_file(&full)?));
+    }
+    Ok(files)
+}
+
 fn done(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     let report = text::strip(val(a, "report"));
     if report.is_empty() {
@@ -1097,6 +1209,11 @@ fn done(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     if a.values("file").is_empty() {
         return refuse("--file is missing (each result file, inside the write set).");
     }
+    let verdict = text::strip(val(a, "verdict")).to_lowercase();
+    if !matches!(verdict.as_str(), "" | "pass" | "fail") {
+        return refuse(format!("--verdict '{}' must be pass or fail.", val(a, "verdict")));
+    }
+    let fail = verdict == "fail";
     let choices = choices(a.values("choice"))?;
     let mut texts = vec![report];
     texts.extend(a.values("choice").iter().map(String::as_str));
@@ -1119,46 +1236,118 @@ fn done(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
         if t.state() == State::Done {
             return refuse(format!("task {} is DONE already.", t.id));
         }
-        let ws = t.write_set()?;
-        let mut files = Vec::new();
-        for f in a.values("file") {
-            if !inside_set(&norm_path(f)?, &ws) {
-                return refuse(format!("--file {f} is outside the write set of task {} ({}).", t.id, ws.join(", ")));
-            }
-            let rel = text::strip(f).replace('\\', "/");
-            let full = core::join(&ctx.p.root, &rel);
-            if !full.is_file() {
-                return refuse(format!("--file {rel}: not found."));
-            }
-            files.push((rel, core::sha256_file(&full)?));
-        }
+        let files = result_files(ctx, &t, a.values("file"))?;
         let level = t.field("check_level");
         let check = if !receipt.is_empty() {
             norm_path(&receipt)?;
-            check_receipt(ctx, &t, &receipt, &files)?;
+            check_receipt(ctx, &t, &receipt, &files, fail)?;
             receipt.as_str()
         } else if matches!(level.as_str(), "" | "none") {
             "none"
         } else {
+            let want = if fail { "FAIL" } else { "PASS" };
             return refuse(format!(
-                "task {} has check_level {level}: give --check <receipt.json> (result PASS).",
+                "task {} has check_level {level}: give --check <receipt.json> (result {want}).",
                 t.id
             ));
         };
         let files: Vec<Value> =
             files.into_iter().map(|(path, sha256)| obj! {"path" => path, "sha256" => sha256}).collect();
-        let result = obj! {
+        let mut result = obj! {
             "worker" => t.worker(), "done_at" => fmt(ctx.now), "files" => files, "check" => check,
             "choices" => choices, "report" => report,
         };
+        if fail && let Some(result) = result.as_object_mut() {
+            result.insert("verdict".into(), "fail".into());
+        }
         lock.confirm()?;
         write_obj(&t.f("RESULT.json"), &result, true)?;
         (t, check)
     };
     model_log(ctx, "done", &t.id, t.claim.as_ref());
-    log(ctx, "done", &t.id, &t.worker(), &format!("DONE {n_files} file(s), {n_choices} choice(s)"));
-    out(format!("OK: task {} DONE ({n_files} file(s), check {check}, {n_choices} choice(s)).", t.id));
+    let ended = if fail { ", verdict fail" } else { "" };
+    log(ctx, "done", &t.id, &t.worker(), &format!("DONE {n_files} file(s), {n_choices} choice(s){ended}"));
+    out(format!("OK: task {} DONE ({n_files} file(s), check {check}, {n_choices} choice(s){ended}).", t.id));
     Ok(0)
+}
+
+/// `submit`: the holder hands the work in and waits for a check. The write set stays held, the lease stops running
+/// and the task no longer counts against tasks.max_active_per_worker. Ends with done (receipt), close, or resume.
+fn submit(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
+    let report = text::strip(val(a, "report"));
+    if report.is_empty() {
+        return refuse("--report is missing (at most 2 lines).");
+    }
+    if report.replace("\r\n", "\n").split('\n').count() > 2 {
+        return refuse("--report has more than 2 lines; put detail in a result file.");
+    }
+    if a.values("file").is_empty() {
+        return refuse("--file is missing (each result file, inside the write set).");
+    }
+    core::assert_clean_text(&[report])?;
+    let (t, n_files) = {
+        let lock = Lock::take(ctx, a)?;
+        let t = Task::load(ctx, id(a))?;
+        t.check_token(val(a, "token"))?;
+        if t.stop.is_some() {
+            out(t.stop_line());
+            out(format!(
+                "REFUSED: task {} has a {} order; release it (or write the partial result with note).",
+                t.id,
+                t.stopped("kind")
+            ));
+            return Ok(FLOW_STOP_PENDING);
+        }
+        match t.state() {
+            State::Claimed | State::Expired => {}
+            state => {
+                return refuse(format!("task {} is {}; only a held task is handed in.", t.id, state.name()));
+            }
+        }
+        let files = result_files(ctx, &t, a.values("file"))?;
+        let n_files = files.len();
+        let files: Vec<Value> =
+            files.into_iter().map(|(path, sha256)| obj! {"path" => path, "sha256" => sha256}).collect();
+        let data = obj! {
+            "worker" => t.worker(), "submitted_at" => fmt(ctx.now), "files" => files, "report" => report,
+        };
+        lock.confirm()?;
+        write_obj(&t.f("SUBMIT.json"), &data, true)?;
+        (t, n_files)
+    };
+    log(ctx, "submit", &t.id, &t.worker(), &format!("SUBMITTED {n_files} file(s)"));
+    out(format!(
+        "OK: task {} SUBMITTED ({n_files} file(s)); the write set stays held. Next: done --check <receipt>, or resume.",
+        t.id
+    ));
+    Ok(0)
+}
+
+/// `resume`: the holder goes on with a task it handed in (the check found something). SUBMIT.json moves to history/,
+/// the lease starts again, and the limits of claim count the task again.
+fn resume(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
+    let (t, until) = {
+        let lock = Lock::take(ctx, a)?;
+        let t = Task::load(ctx, id(a))?;
+        t.check_token(val(a, "token"))?;
+        if t.submit.is_none() || t.state() == State::Done {
+            return refuse(format!("task {} is {}; only a SUBMITTED task is resumed.", t.id, t.state().name()));
+        }
+        if t.state() == State::Cancelled {
+            return refuse(format!("task {} is CANCELLED; write a note, then release it.", t.id));
+        }
+        guard_claim(ctx, &t, &t.worker())?;
+        let mut claim = t.claim.clone().unwrap_or_default();
+        claim.insert("lease_until".into(), ctx.lease_until().into());
+        let until = get(Some(&claim), "lease_until");
+        lock.confirm()?;
+        t.history("SUBMIT.json")?;
+        write_obj(&t.f("CLAIM.json"), &Value::Object(claim), false)?;
+        (t, until)
+    };
+    log(ctx, "resume", &t.id, &t.worker(), &format!("CLAIMED until {until}"));
+    out(format!("OK: task {} resumed, lease until {until}.", t.id));
+    Ok(pending(&t))
 }
 
 fn release(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
@@ -1170,6 +1359,10 @@ fn release(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
             return refuse(format!("task {} is DONE; it cannot be released.", t.id));
         }
         lock.confirm()?;
+        // before STOP.json: when a move fails here, the stop order is still in force
+        if t.submit.is_some() {
+            t.history("SUBMIT.json")?;
+        }
         // a cancel order stays: the task must not become OPEN again
         let handled = t.stop.as_ref().filter(|_| t.state() != State::Cancelled);
         let old_stop = handled.map(|_| t.history("STOP.json")).transpose()?;
@@ -1185,6 +1378,146 @@ fn release(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     log(ctx, "release", &t.id, &t.worker(), &format!("{state} ({old_claim}{logged})"));
     out(format!("OK: task {} released ({shown}).", t.id));
     Ok(0)
+}
+
+/// `edit`: a new write set for a task that is not finished. A copy of the old TASK.json goes to history/, the new one
+/// names the edit. An OPEN task needs no token; a held one needs the token of its holder.
+fn edit(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
+    let given = a.values("write-set");
+    let reason = text::strip(val(a, "reason"));
+    let missing: Vec<&str> = [("--write-set", given.is_empty()), ("--reason", reason.is_empty())]
+        .iter()
+        .filter(|(_, gone)| *gone)
+        .map(|(name, _)| *name)
+        .collect();
+    if !missing.is_empty() {
+        return refuse(format!("task edit: missing {}.", missing.join(", ")));
+    }
+    let by = check_by(a)?;
+    let write_set = tidy_set(given)?;
+    let mine = write_set.iter().map(|w| norm_path(w)).collect::<Result<Vec<String>, QErr>>()?;
+    let mut texts = vec![reason];
+    texts.extend(given.iter().map(String::as_str));
+    core::assert_clean_text(&texts)?;
+    let paths = write_set.len();
+    let (t, old) = {
+        let lock = Lock::take(ctx, a)?;
+        let t = Task::load(ctx, id(a))?;
+        match t.state() {
+            state @ (State::Done | State::Cancelled) => {
+                return refuse(format!(
+                    "task {} is {}; its write set is not changed any more.",
+                    t.id,
+                    state.name()
+                ));
+            }
+            State::Open => {}
+            _ => t.check_token(val(a, "token"))?,
+        }
+        guard_overlap(ctx, &t.id, &mine)?;
+        let mut meta = t.meta.clone();
+        let mut edits = meta.get("edits").and_then(Value::as_array).cloned().unwrap_or_default();
+        edits.push(obj! {
+            "at" => fmt(ctx.now), "by" => by, "reason" => core::one_line(reason),
+            "write_set_before" => meta.get("write_set").cloned().unwrap_or(Value::Null),
+        });
+        meta.insert("write_set".into(), write_set.into());
+        meta.insert("edits".into(), edits.into());
+        lock.confirm()?;
+        let old = t.history_copy("TASK.json")?;
+        write_obj(&t.f("TASK.json"), &Value::Object(meta), false)?;
+        (t, old)
+    };
+    log(ctx, "edit", &t.id, by, &format!("write set changed, {paths} path(s) ({old})"));
+    out(format!("OK: task {} write set changed ({paths} path(s)); the old TASK.json is history/{old}.", t.id));
+    Ok(pending(&t))
+}
+
+/// `close`: the coordinating session ends a task that nobody holds as done - the work was handed in, the holder
+/// released the task instead of running done. Without this the only way out was cancel, and the log said CANCELLED.
+fn close(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
+    let reason = text::strip(val(a, "reason"));
+    if reason.is_empty() {
+        return refuse("--reason is missing (why the task counts as done, one line).");
+    }
+    let by = check_by(a)?;
+    let worker = match val(a, "worker") {
+        "" => "",
+        w => check_worker(w, "--worker")?,
+    };
+    core::assert_clean_text(&[reason])?;
+    let receipt = tidy(val(a, "check"));
+    let (t, n_files, check) = {
+        let lock = Lock::take(ctx, a)?;
+        let t = Task::load(ctx, id(a))?;
+        let state = t.state();
+        if !matches!(state, State::Open | State::Submitted) {
+            return refuse(format!(
+                "task {} is {}; close ends an OPEN or SUBMITTED task (a holder runs done; cancel withdraws a task).",
+                t.id,
+                state.name()
+            ));
+        }
+        // a task that was handed in: its files as they are now, unless --file names others
+        let handed: Vec<String> = core::as_values(t.submit.as_ref().and_then(|sub| sub.get("files")))
+            .into_iter()
+            .map(|f| s(f.get("path")))
+            .collect();
+        let given = if a.values("file").is_empty() { handed.as_slice() } else { a.values("file") };
+        let files = result_files(ctx, &t, given)?;
+        let level = t.field("check_level");
+        let check = if !receipt.is_empty() {
+            if files.is_empty() {
+                return refuse("--check needs --file: a receipt is compared with the result files.");
+            }
+            norm_path(&receipt)?;
+            check_receipt(ctx, &t, &receipt, &files, false)?;
+            receipt.clone()
+        } else if matches!(level.as_str(), "" | "none") {
+            "none".to_owned()
+        } else {
+            format!("closed without receipt (check_level {level})")
+        };
+        let n_files = files.len();
+        let files: Vec<Value> =
+            files.into_iter().map(|(path, sha256)| obj! {"path" => path, "sha256" => sha256}).collect();
+        let result = obj! {
+            "worker" => if worker.is_empty() { t.worker() } else { worker.to_owned() },
+            "done_at" => fmt(ctx.now), "files" => files, "check" => check.as_str(),
+            "choices" => Vec::<Value>::new(), "report" => core::one_line(reason), "closed_by" => by,
+        };
+        lock.confirm()?;
+        write_obj(&t.f("RESULT.json"), &result, true)?;
+        (t, n_files, check)
+    };
+    log(ctx, "close", &t.id, by, &format!("DONE closed, {n_files} file(s), check {check}"));
+    out(format!("OK: task {} DONE (closed by {}, {n_files} file(s), check {check}).", t.id, or_dash(by)));
+    if check.starts_with("closed without") {
+        out(format!("NOTE: task {} has check_level {}; no receipt was given.", t.id, t.field("check_level")));
+    }
+    Ok(0)
+}
+
+/// `token`: the claim_token again, for the worker that holds the task. The token stands in CLAIM.json in plain text,
+/// so this shows nothing new; it saves a takeover when a session lost the line that claim printed.
+fn show_token(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
+    let worker = check_worker(val(a, "worker"), "--worker")?;
+    let t = Task::load(ctx, id(a))?;
+    let state = t.state();
+    if t.claim.is_none() || state == State::Done {
+        return refuse(format!("task {} is {}; nobody holds a token for it.", t.id, state.name()));
+    }
+    let holder = t.worker();
+    if !core::ieq(&holder, worker) {
+        return refuse(format!("task {} is held by {}, not by {worker}; no token printed.", t.id, or_dash(&holder)));
+    }
+    let lease = if state == State::Submitted {
+        ", no lease runs".to_owned()
+    } else {
+        format!(" until {}", t.claimed("lease_until"))
+    };
+    out(format!("task {} ({}) held by {holder}{lease}. TOKEN {}", t.id, state.name(), t.claimed("claim_token")));
+    Ok(pending(&t))
 }
 
 fn order(ctx: &Ctx, a: &Args, kind: &str) -> Result<i32, QErr> {
@@ -1234,6 +1567,22 @@ fn takeover(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
         let state = t.state();
         if state == State::Cancelled {
             return refuse(format!("task {} is CANCELLED.", t.id));
+        }
+        if t.submit.is_some() && state == State::Stopped {
+            return refuse(format!(
+                "task {0} was handed in by {1} and has a stop order: it is not taken over. Release it with the holder's \
+                 token (q flow task token {0} --worker \"{1}\", then q flow task release {0} --token <T>), or withdraw \
+                 it (q flow task cancel {0} --reason <t>).",
+                t.id,
+                t.worker()
+            ));
+        }
+        if t.submit.is_some() && state != State::Done {
+            return refuse(format!(
+                "task {} was handed in by {} and waits for a check: close it, or stop it; it is not taken over.",
+                t.id,
+                t.worker()
+            ));
         }
         let stopped_long_ago = state == State::Stopped && t.lease_end().is_some() && t.lease_over();
         if state != State::Expired && !stopped_long_ago {
@@ -1300,6 +1649,14 @@ fn build_status(ctx: &Ctx, tasks: &[Task]) -> Result<Value, QErr> {
                 "undo" => field("undo"), "verdict" => verdicts.get(&cid).cloned().unwrap_or_default(),
             });
         }
+        if state == State::Submitted {
+            waiting.push(format!(
+                "{}: handed in by {} at {} - check it, then done (holder) or close",
+                t.id,
+                t.worker(),
+                get(t.submit.as_ref(), "submitted_at")
+            ));
+        }
         if state == State::Expired {
             waiting.push(format!(
                 "{}: lease over since {} (worker {}) - take over, or cancel",
@@ -1310,6 +1667,7 @@ fn build_status(ctx: &Ctx, tasks: &[Task]) -> Result<Value, QErr> {
         }
         let since = match state {
             State::Expired => end,
+            State::Submitted => parse(&get(t.submit.as_ref(), "submitted_at")),
             State::Open => parse(&t.field("created_at")),
             _ => None,
         };
@@ -1637,11 +1995,30 @@ const COMMANDS: &[Command] = &[
     command("note", &[NOW, HOLD, TOKEN, Opt::value("text")], ID, note),
     command(
         "done",
-        &[NOW, HOLD, TOKEN, Opt::append("file"), Opt::value("check"), Opt::append("choice"), Opt::value("report")],
+        &[
+            NOW,
+            HOLD,
+            TOKEN,
+            Opt::append("file"),
+            Opt::value("check"),
+            Opt::value("verdict"),
+            Opt::append("choice"),
+            Opt::value("report"),
+        ],
         ID,
         done,
     ),
+    command("submit", &[NOW, HOLD, TOKEN, Opt::append("file"), Opt::value("report")], ID, submit),
+    command("resume", &[NOW, HOLD, TOKEN], ID, resume),
     command("release", &[NOW, HOLD, TOKEN], ID, release),
+    command("edit", &[NOW, HOLD, TOKEN, REASON, BY, Opt::append("write-set")], ID, edit),
+    command(
+        "close",
+        &[NOW, HOLD, REASON, BY, Opt::value("worker"), Opt::append("file"), Opt::value("check")],
+        ID,
+        close,
+    ),
+    command("token", &[NOW, HOLD, Opt::value("worker")], ID, show_token),
     command("stop", &[NOW, HOLD, REASON, BY], ID, |ctx, a| order(ctx, a, "stop")),
     command("cancel", &[NOW, HOLD, REASON, BY], ID, |ctx, a| order(ctx, a, "cancel")),
     command(

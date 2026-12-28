@@ -4,7 +4,7 @@ Tiếng Việt · [English](install.en.md)
 
 Một trang của [README](../../README.md) Q Kit.
 
-Cài Q Kit bằng `/plugin` trong Claude Code, gói `q-core` trước. Lần mở phiên kế tiếp, `q-core` tải một file chương trình, kiểm tra rồi đặt vào chỗ. Không cần cài Python, không cần quyền admin. Q Kit 4.0 chạy trên **Windows x64** và **Linux x64**. Máy macOS và Linux arm64 ở lại bản 3.1.0 ([`UPGRADING.md`](../../UPGRADING.md)).
+Cài Q Kit bằng `/plugin` trong Claude Code, gói `q-core` trước. Lần mở phiên kế tiếp, `q-core` tải một file chương trình, kiểm tra rồi đặt vào chỗ. Không cần cài Python, không cần quyền admin. Q Kit chạy trên **Windows x64** và **Linux x64**. Máy macOS và Linux arm64 ở lại bản 3.1.0 ([`UPGRADING.md`](../../UPGRADING.md)).
 
 ## Bạn dùng Claude ở đâu
 
@@ -72,7 +72,7 @@ Môi trường phải ra được hai địa chỉ ở mục dưới. Mức mạ
 | `github.com` | Marketplace và địa chỉ của file phát hành | Cài, cập nhật, phiên đầu của mỗi phiên bản |
 | `release-assets.githubusercontent.com` | Chính file chương trình (`github.com` chuyển hướng sang đây) | Phiên đầu của mỗi phiên bản |
 
-- File chương trình lấy từ GitHub Release của đúng phiên bản đang cài. SHA-256 của file phải bằng giá trị nằm sẵn trong gói; khác thì không cài gì.
+- File chương trình lấy từ GitHub Release của đúng phiên bản đang cài. SHA-256 của file phải bằng giá trị nằm sẵn trong gói; khác thì không cài gì. Giá trị này và chương trình đến từ cùng một nguồn, nên khớp chỉ cho biết file không hỏng, không cho biết ai làm ra file.
 - Không hook nào khác dùng mạng, và không có gì về dự án của bạn được gửi đi.
 - Đặt `QKIT_BOOT=off` trong môi trường thì máy không tự tải nữa.
 - Mỗi ngày một lần, lúc mở phiên, và mỗi khi bạn chạy tay `q-boot`, chương trình đã cài được so lại với SHA-256 trong gói. File hỏng bị xóa và tải lại. Không xóa được (thư mục chỉ đọc) thì có dòng báo và cần bạn tự thay file. `QKIT_BOOT=off` cũng tắt việc này: đặt biến đó khi bạn dùng bản `q` tự dựng.
@@ -93,7 +93,7 @@ Môi trường phải ra được hai địa chỉ ở mục dưới. Mức mạ
    powershell -NoProfile -ExecutionPolicy Bypass -File "<thư mục q-core>\boot\q-boot.ps1" -From <thư mục>
    ```
 
-Biến `QKIT_BIN_SOURCE=<thư mục>` có tác dụng tương tự cho mọi phiên. Các gói cũng lấy được từ đĩa: giải nén `qkit-v4.1.0.zip` rồi thêm thư mục đó bằng `/plugin marketplace add <thư mục>`.
+Biến `QKIT_BIN_SOURCE=<thư mục>` có tác dụng tương tự cho mọi phiên. Các gói cũng lấy được từ đĩa: giải nén `qkit-v4.2.0.zip` rồi thêm thư mục đó bằng `/plugin marketplace add <thư mục>`.
 
 ## Thông báo có thể gặp
 
@@ -105,7 +105,7 @@ Mọi thông báo bắt đầu bằng `[qkit]` và viết bằng tiếng Anh. T�
 | `could not download …, so Q Kit is off; check the proxy or firewall …` | Cho phép hai địa chỉ ở trên, hoặc làm theo mục không có mạng |
 | `… set the network access of this environment to Limited with package managers …` | Phiên cloud: đổi mức mạng của môi trường, rồi mở phiên mới |
 | `… does not have the SHA-256 that this version expects …` | Chưa cài gì. Thử lại sau; vẫn vậy thì báo lỗi |
-| `Q Kit 4.0 runs on Windows x64 and Linux x64 only …` | Máy này ở lại bản 3.1.0 |
+| `Q Kit runs on Windows x64 and Linux x64 only …` | Máy này ở lại bản 3.1.0 |
 | `cannot write to …` | Cấp cho mình quyền ghi vào thư mục gói |
 | `this machine refuses to run …` | Thư mục gói nằm trên phân vùng `noexec` hoặc bị một quy tắc bảo mật chặn: cho phép chạy ở đó, rồi chạy lệnh trong thông báo |
 | `the Q Kit program is not installed yet; run: …` | Chạy lệnh ghi trong thông báo |
@@ -118,7 +118,7 @@ Trường hợp không có thông báo rõ ràng, trên Windows:
 
 ## Cài vào một dự án
 
-`q setup` cài hoặc nâng cả bộ trong một dự án, từ một bản Q Kit nằm trên đĩa. Dùng cách này khi dự án do bộ cài của 3.x cài, hoặc khi cần đặt skill vào dự án cho phiên cloud. Giải nén `qkit-v4.1.0.zip` hoặc clone repo, rồi chạy ở thư mục đó:
+`q setup` cài hoặc nâng cả bộ trong một dự án, từ một bản Q Kit nằm trên đĩa. Dùng cách này khi dự án do bộ cài của 3.x cài, hoặc khi cần đặt skill vào dự án cho phiên cloud. Giải nén `qkit-v4.2.0.zip` hoặc clone repo, rồi chạy ở thư mục đó:
 
 ```bash
 sh plugins/q-core/boot/q-boot.sh
@@ -137,7 +137,7 @@ Cho phiên cloud: thư mục Q Kit phải nằm trong dự án; thêm `--env clo
 
 Cài cho máy của mình (không có `--env cloud`) thì `.claude/settings.json` ghi đường dẫn tuyệt đối của máy này: đừng commit thay đổi đó. Dự án có `.git` thì bộ cài thêm `.qkit-backup/` và `.claude/qkit/` vào `.gitignore`. Thư mục sao lưu giữ bản gốc của `settings.json`, có thể có khóa hoặc token: đừng chia sẻ.
 
-Nâng từ bản cũ: [`UPGRADING.md`](../../UPGRADING.md), mục "Từ 4.0.0 lên 4.1.0" hoặc "Lên 4.0.0".
+Nâng từ bản cũ: [`UPGRADING.md`](../../UPGRADING.md), mục "Từ 4.1.0 lên 4.2.0", "Từ 4.0.0 lên 4.1.0" hoặc "Lên 4.0.0".
 
 ## Doctor
 
@@ -163,6 +163,6 @@ Gõ `/q-core:doctor` trong Claude Code, hoặc chạy `q doctor --root .` ở c�
 | D2 | Gói đang bật dạng plugin, mà thư mục skill của gói cũng được chép vào dự án |
 | D3 | Còn hook cũ trong `.claude/hooks/` hoặc trong `.claude/settings.json` |
 | D4, D5 | Một hook đăng ký ở hai nơi |
-| D6 | Hook nhắc của bản cài thư mục còn đăng ký cạnh `q-core`. Chạy `q setup plan --target . --way plugin` (hoặc `folder`) |
+| D6 | Hook nhắc của bản cài thư mục còn đăng ký cạnh `q-core`. Chạy `q setup plan --target . --way plugin` (hoặc `folder`). Với `--way plugin`, skill chép thư mục của gói chưa bật dạng plugin ở lại dự án; thêm `--enable <gói>` để bật gói đó |
 | D7 | Marketplace cũ `ai-skills` và marketplace mới `qkit` cùng bật |
 | D8 | Một gói bật hai lần: từ marketplace và từ tài khoản claude.ai |

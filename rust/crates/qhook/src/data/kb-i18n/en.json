@@ -7,6 +7,8 @@
   "kb.session.requests": "{count} open requests",
   "kb.action.update": "the user types /q-kb:update (folder install: /kb-update)",
   "kb.action.request": "the user types /q-kb:request (folder install: /kb-request)",
+  "kb.action.update_own": "update the KB with this project's own skill",
+  "kb.action.request_own": "tell the KB manager with this project's own request skill",
   "kb.route.hint": "[KB] This looks like a project question (scope {scope}). /q-kb:search (folder install: /kb-search) answers from the KB with sources.",
   "kb.guard.search": "[KB] This search is in the KB or its sources. /q-kb:search (folder install: /kb-search) returns the indexed passage with its source; Grep fits exact quotes.",
   "kb.guard.broad": "[KB] A very broad search ({path}/). /q-kb:search (folder install: /kb-search) uses the index; Grep fits one folder {kb}/<project>/<part>/.",

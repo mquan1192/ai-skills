@@ -2,6 +2,21 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.2.0] - 2026-12-28
+
+### Added
+- `skip_skills` in `kb.config.json` (for example `["request"]`): skills that the folder install does not copy because the project has its own. `q doctor` no longer reports their files as missing.
+
+### Changed
+- `q kb` without `--root` in a folder that has no `.qkb/` uses the nearest parent folder with `.qkb/config.json`. `--root` and `init` take the folder as given. A path typed as an argument (`q kb related docs/a.md`) is still read from the project root, not from the subfolder.
+- The KB line at session start does not name the command of a skill listed in `skip_skills`; it points to the project's own skill.
+- A glossary column named `VN` is read as Vietnamese. A project whose `.qkb/config.json` already lists `glossary_columns` adds the name itself; one without that key sees `STALE` once, until `q kb update`.
+- Bundle version 4.2.0.
+
+### Fixed
+- `q kb verify --links`: when the answer is longer than the limit, the lists inside `links` lose items one by one and the counts (`broken`, `count`, `references`) stay. Before, the whole `links` block was left out.
+- `q kb verify` no longer reports a column type, a digest name or a function name next to the word password, token or secret as `secret_like` (`varchar(255)`, `HMAC-SHA256`, `validatePassword2()`). The first `q kb update` reads an index with `skip_secrets` again once.
+
 ## [4.1.0] - 2026-12-24
 
 ### Changed

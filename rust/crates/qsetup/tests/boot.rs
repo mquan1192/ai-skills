@@ -607,7 +607,7 @@ fn boot_off_stops_the_hook_only() {
 }
 
 fn unsupported_machines_stay_on_3_1_0() {
-    let words = ["Windows x64 and Linux x64 only", "3.1.0", "blob/main/UPGRADING.md"];
+    let words = ["Q Kit runs on Windows x64 and Linux x64 only", "3.1.0", "blob/main/UPGRADING.md"];
     let unix = [("Darwin", "arm64"), ("Darwin", "x86_64"), ("Linux", "aarch64")];
     each(|b| {
         for (s, m) in if b.ps { &[("Windows", "x86")][..] } else { &unix[..] } {
@@ -1038,7 +1038,7 @@ fn launcher() {
             std::fs::set_permissions(dir.join("uname"), std::fs::Permissions::from_mode(0o755)).unwrap();
             let path = path_with(&dir);
             run(&ROUTER, Some(&path)).silent();
-            run(&["version"], Some(&path)).refused(126, &["3.1.0"]);
+            run(&["version"], Some(&path)).refused(126, &["Q Kit runs on Windows x64 and Linux x64 only", "3.1.0"]);
         }
     });
 }

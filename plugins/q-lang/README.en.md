@@ -2,7 +2,7 @@
 
 # q-lang: working rules for 12 languages besides Rust, Go and C++
 
-Version 4.1.0 · Apache License 2.0 · 11 skills checked with real tools, `zig` still beta · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.2.0 · Apache License 2.0 · 11 skills checked with real tools, `zig` still beta · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
@@ -27,7 +27,7 @@ The other nine skills (`javascript`, `html`, `css`, `csharp`, `java`, `kotlin`, 
 
 ## 🔬 How it works inside
 
-The plugin is text only: 12 `SKILL.md` files and 12 files in `references/`; no script, no hook, no network call.
+The plugin is text only: 12 `SKILL.md` files and 13 files in `references/`; no script, no hook, no network call.
 
 1. 📄 **One frame.** Each `SKILL.md` has the goal, "Before you start", rules and examples, the check order (with the commands that report success without checking anything), working rules, report content, boundaries.
 2. 🔎 **Ten wrong / right pairs for each language**, except `zig`. Every pair was compiled or run: the wrong version shows the fault, the right one does not. `sql` also has a table of differences between database engines.

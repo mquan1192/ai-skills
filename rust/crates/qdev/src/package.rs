@@ -110,6 +110,7 @@ fn at(path: &Path) -> impl Fn(QErr) -> QErr {
 /// Relative `/` paths of every file under `folder`, sorted; `skip` and `*.pyc` are left out. New here: a
 /// cargo build folder (`target` next to a `Cargo.toml`) is never entered; it is large and full of machine paths.
 /// Nor is the `bin/` of a plugin that has a `boot/` folder: `boot/q-boot.*` builds it at run time.
+/// A file named `.git` is left out like the folder: in a git worktree it holds a path of this machine.
 fn walk(folder: &Path, skip: &[&str]) -> Vec<String> {
     let mut found = Vec::new();
     qfs::walk(folder, &mut |w| {
@@ -118,7 +119,7 @@ fn walk(folder: &Path, skip: &[&str]) -> Vec<String> {
         let cargo = w.files.iter().any(|f| f == "Cargo.toml");
         let boot = w.dirs.iter().any(|d| d == "boot") && w.dir.join(".claude-plugin").join("plugin.json").is_file();
         w.dirs.retain(|d| !(skip.contains(&d.as_str()) || cargo && d == "target" || boot && d == "bin"));
-        found.extend(w.files.iter().filter(|n| !n.ends_with(".pyc")).map(|n| full(n)));
+        found.extend(w.files.iter().filter(|n| *n != ".git" && !n.ends_with(".pyc")).map(|n| full(n)));
     });
     found.sort();
     found
