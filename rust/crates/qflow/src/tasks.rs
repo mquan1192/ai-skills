@@ -42,6 +42,7 @@ use std::time::{Duration, Instant};
 
 const CHECK_LEVELS: &[&str] = &["none", "light", "full"];
 const RECEIPT_OK: &[&str] = &["PASS", "OK"];
+const RECEIPT_FAIL: &[&str] = &["FAIL"];
 // T-2: `$` is the plain end; every subject is one word of the command line or one JSON value.
 re_static!(ID_RE, r"^[A-Za-z0-9][A-Za-z0-9._\-]{0,63}$");
 re_static!(WORKER_RE, r"^[A-Za-z0-9][A-Za-z0-9._ /\-]{0,63}$");
@@ -1041,8 +1042,9 @@ fn live_path(ctx: &Ctx, t: &Task, path: &str) -> Result<Option<String>, QErr> {
     Ok(None)
 }
 
-/// --check: a JSON receipt with "result" PASS or OK, made for `files` (path, SHA-256) as they are now.
-fn check_receipt(ctx: &Ctx, t: &Task, rel: &str, files: &[(String, String)]) -> Result<(), QErr> {
+/// --check: a JSON receipt with "result" PASS or OK (FAIL when `fail`: a check task that ends with --verdict fail),
+/// made for `files` (path, SHA-256) as they are now.
+fn check_receipt(ctx: &Ctx, t: &Task, rel: &str, files: &[(String, String)], fail: bool) -> Result<(), QErr> {
     let full = core::join(&ctx.p.root, rel);
     if !full.is_file() {
         return refuse(format!("--check {rel}: receipt not found."));
@@ -1051,8 +1053,18 @@ fn check_receipt(ctx: &Ctx, t: &Task, rel: &str, files: &[(String, String)]) -> 
         return refuse(format!("--check {rel}: not a JSON receipt."));
     };
     let result = text::strip(&s(data.get("result"))).to_uppercase();
-    if !RECEIPT_OK.contains(&result.as_str()) {
-        return refuse(format!("--check {rel}: result is '{}', not PASS / OK; fix and check again.", or_dash(&result)));
+    if fail && !RECEIPT_FAIL.contains(&result.as_str()) {
+        return refuse(format!(
+            "--check {rel}: result is '{}', not FAIL; leave out --verdict fail when the check passed.",
+            or_dash(&result)
+        ));
+    }
+    if !fail && !RECEIPT_OK.contains(&result.as_str()) {
+        return refuse(format!(
+            "--check {rel}: result is '{}', not PASS / OK; fix and check again (a check task that found faults ends \
+             with --verdict fail).",
+            or_dash(&result)
+        ));
     }
     let checked = receipt_files(rel, &data)?;
     let find = |path: &str| checked.iter().find(|(p, _)| p == path).map(|(_, sum)| sum);
@@ -1121,6 +1133,11 @@ fn done(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
     if a.values("file").is_empty() {
         return refuse("--file is missing (each result file, inside the write set).");
     }
+    let verdict = text::strip(val(a, "verdict")).to_lowercase();
+    if !matches!(verdict.as_str(), "" | "pass" | "fail") {
+        return refuse(format!("--verdict '{}' must be pass or fail.", val(a, "verdict")));
+    }
+    let fail = verdict == "fail";
     let choices = choices(a.values("choice"))?;
     let mut texts = vec![report];
     texts.extend(a.values("choice").iter().map(String::as_str));
@@ -1159,29 +1176,34 @@ fn done(ctx: &Ctx, a: &Args) -> Result<i32, QErr> {
         let level = t.field("check_level");
         let check = if !receipt.is_empty() {
             norm_path(&receipt)?;
-            check_receipt(ctx, &t, &receipt, &files)?;
+            check_receipt(ctx, &t, &receipt, &files, fail)?;
             receipt.as_str()
         } else if matches!(level.as_str(), "" | "none") {
             "none"
         } else {
+            let want = if fail { "FAIL" } else { "PASS" };
             return refuse(format!(
-                "task {} has check_level {level}: give --check <receipt.json> (result PASS).",
+                "task {} has check_level {level}: give --check <receipt.json> (result {want}).",
                 t.id
             ));
         };
         let files: Vec<Value> =
             files.into_iter().map(|(path, sha256)| obj! {"path" => path, "sha256" => sha256}).collect();
-        let result = obj! {
+        let mut result = obj! {
             "worker" => t.worker(), "done_at" => fmt(ctx.now), "files" => files, "check" => check,
             "choices" => choices, "report" => report,
         };
+        if fail && let Some(result) = result.as_object_mut() {
+            result.insert("verdict".into(), "fail".into());
+        }
         lock.confirm()?;
         write_obj(&t.f("RESULT.json"), &result, true)?;
         (t, check)
     };
     model_log(ctx, "done", &t.id, t.claim.as_ref());
-    log(ctx, "done", &t.id, &t.worker(), &format!("DONE {n_files} file(s), {n_choices} choice(s)"));
-    out(format!("OK: task {} DONE ({n_files} file(s), check {check}, {n_choices} choice(s)).", t.id));
+    let ended = if fail { ", verdict fail" } else { "" };
+    log(ctx, "done", &t.id, &t.worker(), &format!("DONE {n_files} file(s), {n_choices} choice(s){ended}"));
+    out(format!("OK: task {} DONE ({n_files} file(s), check {check}, {n_choices} choice(s){ended}).", t.id));
     Ok(0)
 }
 
@@ -1684,7 +1706,16 @@ const COMMANDS: &[Command] = &[
     command("note", &[NOW, HOLD, TOKEN, Opt::value("text")], ID, note),
     command(
         "done",
-        &[NOW, HOLD, TOKEN, Opt::append("file"), Opt::value("check"), Opt::append("choice"), Opt::value("report")],
+        &[
+            NOW,
+            HOLD,
+            TOKEN,
+            Opt::append("file"),
+            Opt::value("check"),
+            Opt::value("verdict"),
+            Opt::append("choice"),
+            Opt::value("report"),
+        ],
         ID,
         done,
     ),

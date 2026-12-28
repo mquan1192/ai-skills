@@ -16,7 +16,7 @@ line to `tasks.log` in `paths.process_log`. Exit code 0 done, 1 refused (nothing
 | `claim <ID> --worker <label> --context <tokens\|unknown> [--reason <t>] [--model <id>] [--tier <alias>]` | Writes `CLAIM.json`; prints `TOKEN <32 hex>` at the end of the line | Not `OPEN`; write set overlaps a held task; the worker already holds a task; context above `context.warn_tokens` without `--reason`; `--context unknown` without `--reason` when `context.require_tokens` is on; a stop order exists |
 | `renew <ID> --token <T>` | Extends the lease; prints a pending stop order | Wrong token (the task was taken over); cancelled |
 | `note <ID> --token <T> --text <t>` | One progress line; also extends the lease | As `renew` |
-| `done <ID> --token <T> --file <path> [...] [--check <receipt.json>] [--choice "<what> \| <why> \| <undo>" ...] --report <t>` | Writes `RESULT.json`, frees the task | Wrong token; a file outside the write set; `check_level` not `none` and the receipt missing, not passed or not for these files (section 7); a stop order is pending (exit 4) |
+| `done <ID> --token <T> --file <path> [...] [--check <receipt.json>] [--verdict pass\|fail] [--choice "<what> \| <why> \| <undo>" ...] --report <t>` | Writes `RESULT.json`, frees the task | Wrong token; a file outside the write set; `check_level` not `none` and the receipt missing, not passed or not for these files (section 7); a stop order is pending (exit 4) |
 | `release <ID> --token <T>` | Frees an unfinished task | Wrong token |
 | `stop <ID> --reason <t> [--by <label>]` | Asks the holder to pause | The task is not held |
 | `cancel <ID> --reason <t> [--by <label>]` | Withdraws the task for good | - |

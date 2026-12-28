@@ -632,6 +632,64 @@ fn a_receipt_is_compared_without_a_check_level_too() {
     at(&t, T1, "done T1 --file src/a.py --report x --check r.json --token", &[&tok]).refused("names no files");
 }
 
+/// Writes r.json: the receipt of `light` with another result.
+fn receipt_with(t: &Tree, files: &[&str], result: &str) {
+    let mut data = light(t, files);
+    data["result"] = result.into();
+    t.write("r.json", &core::to_json(&data));
+}
+
+#[test]
+fn a_check_task_that_found_faults_ends_with_verdict_fail() {
+    let t = multi("verdict-fail");
+    new(&t, "T1", &["src"], &["--check-level", "light"]);
+    let tok = token(claim(&t, "T1", "w1", T0).ok());
+    t.write("src/a.py", "print(1)\n");
+    let done = |more: &[&str]| at(&t, T1, &format!("done T1 --token {tok} --file src/a.py --report x"), more);
+    let fail = ["--check", "r.json", "--verdict", "fail"];
+    done(&["--verdict", "maybe"]).refused("--verdict 'maybe' must be pass or fail"); // [6]
+    done(&["--verdict", "fail"]).refused("check_level light: give --check"); // [4]
+    receipt_with(&t, &["src/a.py"], "PASS");
+    done(&fail).refused("result is 'PASS', not FAIL"); // [3]
+    receipt_with(&t, &["src/a.py"], "NG");
+    done(&fail).refused("result is 'NG', not FAIL"); // only the word FAIL counts
+    receipt_with(&t, &["src/a.py"], "FAIL");
+    done(&["--check", "r.json"]).refused("result is 'FAIL', not PASS / OK"); // [2]
+    done(&["--check", "r.json", "--verdict", "pass"]).refused("result is 'FAIL', not PASS / OK");
+    t.write("src/a.py", "print(2)\n"); // one byte after the check
+    done(&fail).refused("src/a.py is not the file that was checked"); // [8]
+    assert!(!t.exists(&file("T1", "RESULT.json")));
+    receipt_with(&t, &["src/a.py"], "FAIL");
+    done(&fail).ok().has("OK: task T1 DONE (1 file(s), check r.json, 0 choice(s), verdict fail)."); // [1]
+    let res = t.json(&file("T1", "RESULT.json"));
+    assert_eq!([&res["verdict"], &res["check"]], ["fail", "r.json"]);
+    at(&t, T1, "list", &[]).ok().has("DONE 1");
+    assert!(t.read(".workflow/log/tasks.log").contains("DONE 1 file(s), 0 choice(s), verdict fail"));
+}
+
+#[test]
+fn verdict_fail_needs_no_receipt_without_a_check_level() {
+    let t = multi("verdict-none");
+    let tok = held(&t, "T1", "src");
+    t.write("src/a.py", "x");
+    let line = "done T1 --file src/a.py --report x --verdict FAIL --token"; // any case
+    at(&t, T1, line, &[&tok]).ok().has("check none, 0 choice(s), verdict fail"); // [5]
+    let res = t.json(&file("T1", "RESULT.json"));
+    assert_eq!([&res["verdict"], &res["check"]], ["fail", "none"]);
+}
+
+#[test]
+fn a_passed_task_has_no_verdict_in_its_result() {
+    let t = multi("passed");
+    for (id, more) in [("T1", &[][..]), ("T2", &["--verdict", "pass"])] {
+        let tok = held(&t, id, &format!("p/{id}"));
+        t.write(&format!("p/{id}/x"), "x");
+        at(&t, T1, &format!("done {id} --file p/{id}/x --report ok --token {tok}"), more).ok().lacks("verdict");
+        assert!(t.json(&file(id, "RESULT.json")).get("verdict").is_none(), "{id}"); // [7]
+    }
+    assert!(!t.read(".workflow/log/tasks.log").contains("verdict"));
+}
+
 /// The list `manifest` of receipts/gate.json: `<sha256>  <live path>`, `-` for a deleted file.
 fn gate_receipt(t: &Tree, path: &str, content: &str) {
     let lines = vec![format!("-  {path}.old"), format!("{}  {path}", core::sha256_text(content))];

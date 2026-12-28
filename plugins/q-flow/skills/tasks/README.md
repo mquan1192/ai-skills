@@ -68,7 +68,7 @@ Các bước của người làm: `task list --open` → đọc brief và đầu
 - **Phiên cloud và worktree**: mỗi phiên có bản `.workflow/` riêng, nên phiên điều phối giao sẵn cho mỗi phiên một mã việc. Với worktree trên máy, chạy lệnh việc kèm `--root <checkout chính>`.
 - **Hạn giữ và token**: hết `tasks.lease_minutes` (120) thì việc thành `EXPIRED`, chỉ `takeover` nhận lại được và phải ghi đã xem gì (`--checked`). Token cũ bị từ chối, người đến muộn không ghi đè được kết quả mới. Phiên làm mất dòng `TOKEN` in lại bằng `task token <ID> --worker <nhãn>`.
 - **Dừng và hủy**: không có hook; người giữ thấy lệnh ở lần `renew`, `note`, `done` kế tiếp (mã 4). Cả hai trường hợp: ngừng ghi file, ghi phần dở bằng `note`, rồi `release`. Sau `cancel` không ai nhận lại được việc, và vùng ghi vẫn bị giữ tới lúc `release` hoặc hết hạn giữ.
-- **Biên nhận**: `task done --check` so hash từng file đang nộp với danh sách trong biên nhận. Biên nhận không có danh sách file, hoặc có trước lần sửa cuối, bị từ chối.
+- **Biên nhận**: `task done --check` so hash từng file đang nộp với danh sách trong biên nhận. Biên nhận không có danh sách file, hoặc có trước lần sửa cuối, bị từ chối. Việc kiểm tra tìm ra lỗi thì kết thúc bằng `task done --verdict fail`: biên nhận ghi `FAIL`, việc là `DONE`.
 - **Tự chủ**: `autonomy.level` `standard` (mặc định) hoặc `cautious`; bốn trường hợp luôn hỏi: không hoàn tác được, dữ liệu nhạy cảm, ảnh hưởng ngoài vùng, kế hoạch hỏng. Tự gộp pull request chỉ khi `q flow autonomy merge` trả `GO`.
 - **Ngữ cảnh**: `context.warn_tokens` (200.000) là mốc duy nhất; `claim` từ chối khi vượt mốc mà không có `--reason`.
 - **API trả phí**: `q flow ma-run plan` → `estimate` → người duyệt đồng ý → `run --approved-usd`; bản 4.1.0 chưa chạy thật.
