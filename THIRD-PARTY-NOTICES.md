@@ -13,6 +13,7 @@ material keeps its own notices file next to its code, so the notice travels with
 | `q-research` | `plugins/q-research/THIRD-PARTY-NOTICES.md` | One work that supplied ideas only |
 | `q-core` | `plugins/q-core/THIRD-PARTY-NOTICES.md` | The source contains no third-party material; what the program `q` is built from |
 | `q-motion` | no notices file; `plugins/q-motion/skills/gsap/references/gsap-skills/LICENSE` | Skill `gsap` **includes text**: 8 GSAP notes and `llms.txt` of greensock/gsap-skills (MIT, Copyright (c) 2026 GreenSock); only the frontmatter was removed |
+| `q-lang` | no notices file; `plugins/q-lang/skills/typescript/references/typescript-project.md`, section 7 | One work that supplied ideas only: typescript-skills (MIT, Copyright (c) Microsoft Corporation) |
 
 `q-flow`, `q-kb` and `q-video` have no notices file: they contain no third-party material.
 
