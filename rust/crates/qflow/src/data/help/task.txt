@@ -9,19 +9,29 @@ task list [--open]
 task claim <ID> --worker <label> --context <tokens|unknown> [--reason <t>] [--model <id>] [--tier <alias>]
 task renew <ID> --token <claim_token>
 task note <ID> --token <claim_token> --text <t>
-task done <ID> --token <claim_token> --file <path> [--file ...] [--check <receipt.json>]
+task done <ID> --token <claim_token> --file <path> [--file ...] [--check <receipt.json>] [--verdict pass|fail]
           [--choice "<what> | <why> | <undo>" ...] --report <t>
+task submit <ID> --token <claim_token> --file <path> [--file ...] --report <t>
+          Hands the work in to wait for a check (SUBMITTED): the write set stays held, the lease stops, and the
+          task no longer counts against tasks.max_active_per_worker. Then: done --check <receipt>, close, or resume.
+task resume <ID> --token <claim_token>              goes on with a SUBMITTED task; the lease starts again
 task release <ID> --token <claim_token>
+task edit <ID> --write-set <path> [--write-set ...] --reason <t> [--by <label>] [--token <claim_token>]
+          Replaces the write set of a task that is not finished; a held task needs the holder's token.
+task close <ID> --reason <t> [--by <label>] [--worker <label>] [--file <path> ...] [--check <receipt.json>]
+          The coordinating session ends an OPEN or SUBMITTED task as DONE: the work was handed in.
+task token <ID> --worker <label>                    prints the TOKEN again for the worker that holds the task
 task stop <ID> --reason <t> [--by <label>]          task cancel <ID> --reason <t> [--by <label>]
 task takeover <ID> --worker <label> --context <tokens|unknown> --checked "<what was looked at>" [--reason <t>]
 task status [--write]
-task decide <ID> [CHOICE-n accept|reject] [--by <label>]
+task decide <ID> [CHOICE-n accept|reject | --all accept|reject] [--by <label>]
 task tier <ID>
 task archive [--days N] [--apply]
           Moves tasks that ended N days ago or more (default 14) to <tasks.dir>-archive/<ID>/, files unchanged.
           Without --apply it only lists them. A task that is held or has a choice without a verdict stays.
 The receipt of done has "result" PASS or OK and the SHA-256 of each --file: receipts/gate.json of q flow gate (its list
 "manifest"), or {"result", "command", "files": [{"path", "sha256"}]} written by another check.
+A check task that found faults ends with --verdict fail; its receipt then has "result" FAIL.
 After cancel the holder can still write a note and release the task; its write set is free after that, or when the lease
 is over.
 Every command takes --root <project> (default: the current folder upward).

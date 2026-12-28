@@ -850,11 +850,15 @@ fn models_row(root: &Path, cfg: &Value, now: f64) -> Row {
     row("OK", "models", format!("model table {shown} checked {:.0} day(s) ago (limit {:.0})", age.max(0.0), limit.trunc()))
 }
 
-/// Since when a task waits for someone: created, or the lease ran out. None = done, stopped, held or unknown.
+/// Since when a task waits for someone: created, handed in for a check, or the lease ran out. None = done, stopped,
+/// held or unknown.
 fn waiting_since(task: &Path, now: f64) -> Option<f64> {
     let file = |n: &str| Some(task.join(n)).filter(|p| p.is_file());
     if file("RESULT.json").is_some() || file("STOP.json").is_some() {
         return None;
+    }
+    if let Some(submit) = file("SUBMIT.json").and_then(|p| read_json(&p)) {
+        return parse_time(submit.get("submitted_at")?);
     }
     if let Some(claim) = file("CLAIM.json").and_then(|p| read_json(&p)) {
         return parse_time(claim.get("lease_until")?).filter(|t| *t <= now);
@@ -863,7 +867,7 @@ fn waiting_since(task: &Path, now: f64) -> Option<f64> {
     read_json(&path).and_then(|m| parse_time(m.get("created_at")?)).or_else(|| router::mtime(&path))
 }
 
-/// Task files over limits.start_file_kb; open or expired tasks that wait over 7 days.
+/// Task files over limits.start_file_kb; open, submitted or expired tasks that wait over 7 days.
 fn task_rows(root: &Path, cfg: &Value, now: f64) -> Vec<Row> {
     let folder = inside(root, jget(cfg, &["tasks", "dir"]), ".workflow/tasks");
     if !folder.is_dir() || qfs::is_link(&folder) {
@@ -900,8 +904,8 @@ fn task_rows(root: &Path, cfg: &Value, now: f64) -> Vec<Row> {
     if !waiting.is_empty() {
         let (n, list) = (waiting.len(), names(waiting));
         let text = format!(
-            "{n} task(s) waiting over {MAX_WAITING_DAYS:.0} days (open, or lease expired): {list}; take over, release or \
-             cancel them"
+            "{n} task(s) waiting over {MAX_WAITING_DAYS:.0} days (open, handed in, or lease expired): {list}; check, take \
+             over, release or cancel them"
         );
         rows.push(row("WARN", "tasks", text));
     }
@@ -1365,6 +1369,24 @@ mod tests {
         assert_eq!(call("q hook kb-route"), call("python .claude/hooks/kb_route.py"));
         assert!(script_call("sudoq hook kb-route").is_none());
         assert!(names_file("q hook flow-turnlog", "flow_turnlog.py") && !names_file("python turnlog.py", "flow_turnlog.py"));
+    }
+
+    /// `q flow task submit`: the task waits for a check from the hand-in on, the end of the old lease says nothing.
+    #[test]
+    fn a_submitted_task_waits_since_the_hand_in() {
+        let at = |t: &str| parse_time(&Value::from(t)).unwrap();
+        let t = Tmp::new(&[
+            (".workflow/tasks/T1/TASK.json", r#"{"id": "T1", "created_at": "2026-12-01T00:00:00Z"}"#),
+            (".workflow/tasks/T1/CLAIM.json", r#"{"worker": "w1", "lease_until": "2026-12-01T02:00:00Z"}"#),
+        ]);
+        let rows = |now: &str| texts(&task_rows(&t.0, &obj! {}, at(now)), "WARN");
+        assert!(rows("2026-12-12T00:00:00Z").concat().contains("T1 (10 days)"));
+        let submit = r#"{"worker": "w1", "submitted_at": "2026-12-10T00:00:00Z", "files": []}"#;
+        std::fs::write(t.0.join(".workflow/tasks/T1/SUBMIT.json"), submit).unwrap();
+        assert_eq!(rows("2026-12-12T00:00:00Z"), Vec::<String>::new());
+        assert!(rows("2026-12-19T00:00:00Z").concat().contains("(open, handed in, or lease expired): T1 (9 days); check,"));
+        std::fs::write(t.0.join(".workflow/tasks/T1/RESULT.json"), "{}").unwrap();
+        assert_eq!(rows("2026-12-19T00:00:00Z"), Vec::<String>::new());
     }
 
     #[test]
