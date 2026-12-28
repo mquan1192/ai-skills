@@ -100,11 +100,10 @@ fn command_documents(project: &Path, command: &str, settings: &Obj, base: Option
     };
     let exts = extensions(settings);
     let exts: Vec<&str> = exts.iter().map(String::as_str).filter(|e| plain(e)).collect();
-    let Some(pattern) = router::path_pattern(&exts).filter(|_| !exts.is_empty()) else { return found };
     let now = router::now();
-    for m in pattern.find_iter(command) {
+    for m in router::paths_in(command, &exts) {
         // PowerShell on macOS / Linux also takes reports\a.xlsx
-        let path = if cfg!(windows) { m.as_str().to_owned() } else { m.as_str().replace('\\', "/") };
+        let path = if cfg!(windows) { m.to_owned() } else { m.replace('\\', "/") };
         let rel = document_rel(project, &path, settings, base);
         if rel.is_empty() || found.contains(&rel) {
             continue;

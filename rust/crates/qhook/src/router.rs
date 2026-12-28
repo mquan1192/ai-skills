@@ -740,10 +740,26 @@ pub fn rel_inside(project: &Path, path: &str, base: Option<&str>) -> String {
     rel
 }
 
-/// A path with one of `exts` inside a shell command.
-pub fn path_pattern(exts: &[&str]) -> Option<Re> {
+/// The paths with one of `exts` inside a shell command. The pattern finds only where a path ends; the rest of it is taken
+/// by hand, since a pattern for the whole path backtracks on a long text.
+pub fn paths_in<'a>(command: &'a str, exts: &[&str]) -> Vec<&'a str> {
     let ext = exts.iter().map(|e| qlib::re::escape(e)).collect::<Vec<_>>().join("|");
-    Re::new(&format!("[^\\s\"'`<>|;&(){{}}=,]+?(?:{ext})(?![\\w.])"), flags::I).ok()
+    let Some(end) = Re::new(&format!("(?:{ext})(?![\\w.])"), flags::I).ok().filter(|_| !exts.is_empty()) else { return vec![] };
+    let in_path = |c: char| !text::is_space(c) && !"\"'`<>|;&(){}=,".contains(c);
+    let mut out = Vec::new();
+    let (mut last, mut from) = (0, 0);
+    while let Some(m) = end.search_at(command, from) {
+        let head = command.get(last..m.start()).unwrap_or("");
+        let start = last + head.trim_end_matches(in_path).len();
+        if start < m.start() {
+            out.extend(command.get(start..m.end()));
+            (last, from) = (m.end(), m.end());
+        } else {
+            // an extension alone is no path, but it can be the start of one
+            from = m.start() + command.get(m.start()..).and_then(|t| t.chars().next()).map_or(1, char::len_utf8);
+        }
+    }
+    out
 }
 
 /// Files with one of `exts` named in a shell command and changed in the last `FRESH_SECONDS` seconds.
@@ -752,10 +768,9 @@ pub fn command_files(project: &Path, command: &str, exts: &[&str], base: Option<
     if command.is_empty() || text::len(command) > MAX_COMMAND || exts.is_empty() {
         return out;
     }
-    let Some(pattern) = path_pattern(exts) else { return out };
     let t = now();
-    for found in pattern.find_iter(command) {
-        let path = if cfg!(windows) { found.as_str().to_owned() } else { found.as_str().replace('\\', "/") };
+    for found in paths_in(command, exts) {
+        let path = if cfg!(windows) { found.to_owned() } else { found.replace('\\', "/") };
         let rel = rel_inside(project, &path, base);
         if rel.is_empty() || out.contains(&rel) {
             continue;
@@ -1747,6 +1762,28 @@ mod tests {
     #[test]
     fn statics_compile() {
         assert!(qlib::re::force_all(&statics()).is_empty());
+    }
+
+    #[test]
+    fn paths_of_a_command() {
+        let exts = [".md", ".xlsx", ".docx"];
+        for (command, want) in [
+            ("cat a.md docs/b.MD > out/c.xlsx", &["a.md", "docs/b.MD", "out/c.xlsx"][..]),
+            ("x --out=docs/a.md;y 'b c.md' (d.docx)", &["docs/a.md", "c.md", "d.docx"]),
+            (r"copy reports\a.xlsx ..\x\b.md", &[r"reports\a.xlsx", r"..\x\b.md"]),
+            ("報告/週報.md と a.md", &["報告/週報.md", "a.md"]),
+            // an extension that goes on is none; an extension alone is no path
+            ("a.mdx a.md.bak a.md5 .md x/.md .md/a.md .md-a.md", &["x/.md", ".md/a.md", ".md-a.md"]),
+            ("a.md/b.md a.md-b.md a.md:b", &["a.md", "/b.md", "a.md", "-b.md", "a.md"]),
+            ("ls -la", &[]),
+        ] {
+            assert_eq!(paths_in(command, &exts), want, "{command}");
+        }
+        assert!(paths_in("a.md", &[]).is_empty());
+        for n in [100, 1900] {
+            let long = format!("{} > docs/a.md", "abcdefghi/".repeat(n));
+            assert_eq!(paths_in(&long, &exts), ["docs/a.md"], "a long run without a path does not stop the search");
+        }
     }
 
     #[test]
