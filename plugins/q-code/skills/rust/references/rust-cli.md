@@ -16,6 +16,7 @@ What goes wrong in small tools. The behaviour was run with Rust 1.100.1 on Linux
 - **`std::env::args()` panics on an argument that is not Unicode.** Read paths with `args_os()`.
 - **Input is hostile until checked.** `lines()` and `read_line` hold a whole line in memory: a file without a line end fills it. Limit the reader (`take`) where files come from others. In an error, quote a short, escaped part of the bad text (`{:?}`), not all of it.
 - **Decide what a partial failure prints.** Results on stdout followed by an error are easy to mistake for a complete run.
+- **One order for settings**: a command-line option wins over an environment variable, which wins over the configuration file, which wins over the default. The help text says so.
 - Exit codes: 0 success, 1 the work failed, 2 wrong usage, unless the project has its own. Wrong or missing arguments never exit with 0.
 
 ## Example

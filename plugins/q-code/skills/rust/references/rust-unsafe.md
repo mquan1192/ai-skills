@@ -6,7 +6,7 @@ Rule lines are copies of `shared/rules/rust.rules.tsv`; the pack wins. A project
 
 ## Contents
 
-`## Rules`: the list. `## Examples`: one section for each rule code that has an example.
+`## Rules`: the list. `## Examples`: `RUST-UNSAFE-01` to `-06`. The other examples: `rust-unsafe-ptr.md` (raw pointers, invariants) and `rust-ffi.md` (FFI).
 
 ## Rules
 
@@ -24,6 +24,19 @@ Rule lines are copies of `shared/rules/rust.rules.tsv`; the pack wins. A project
 - RUST-UNSAFE-12 [high] In edition 2024 an `extern` block is `unsafe extern`, and `no_mangle`, `export_name` and `link_section` are written `#[unsafe(…)]`.
 - RUST-UNSAFE-13 [high] No `static mut`: shared state is an atomic, a `Mutex`, a `OnceLock` or a `LazyLock`.
 - RUST-UNSAFE-14 [high] `std::env::set_var` and `remove_var` run only before a second thread exists.
+- RUST-UNSAFE-15 [critical] No `&mut T` and no write comes from a `&T` by cast or `transmute`; shared mutation goes through `UnsafeCell` or a type built on it.
+- RUST-UNSAFE-16 [high, beta] A type that keeps a raw pointer into borrowed data has a `PhantomData<&'a T>` field, so the borrow checker ties it to the source.
+- RUST-UNSAFE-17 [high] Bytes become a wider value through `from_le_bytes` and its kin or `read_unaligned`, never through a `*const u8` cast to a more aligned pointer.
+- RUST-UNSAFE-18 [high] An `extern "C"` signature and a `repr(C)` struct hold only FFI-safe types; the `improper_ctypes` lints are never silenced.
+- RUST-UNSAFE-19 [high, beta] A closure goes to C as an `extern "C"` trampoline and a `user_data` pointer to the boxed closure; the box is freed after the callback is unregistered.
+- RUST-UNSAFE-20 [high, beta] A type that owns a foreign resource frees it in `Drop` and is not `Clone`; a handle that depends on another borrows it, so the parent cannot go first.
+- RUST-UNSAFE-21 [high, beta] Code that breaks an invariant for a moment restores it if caller code panics in between: bookkeeping changes after the write, or a drop guard cleans up.
+- RUST-UNSAFE-22 [high, beta] A pointer field that is never null is `NonNull<T>`; one that may be absent is `Option<NonNull<T>>`, which has the size of one pointer.
+- RUST-UNSAFE-23 [medium, beta] A struct shared with C has `const` assertions on its size, alignment and field offsets (`offset_of!`), taken from the C header.
+- RUST-UNSAFE-24 [medium, beta] Each kind of foreign handle is its own opaque type, not `*mut c_void`, so one handle cannot be passed where another is expected.
+- RUST-UNSAFE-25 [medium, beta] In a safe function, a check that an `unsafe` block relies on is an `if` or `assert!`, never `debug_assert!`: a release build removes it.
+- RUST-UNSAFE-26 [medium, beta] A `union` field is read only when the bytes are a valid value of its type; a field with a destructor sits in `ManuallyDrop`.
+- RUST-UNSAFE-27 [medium, beta] A handle that must stay on the thread that created it has a `PhantomData<*const ()>` field, which makes it `!Send` and `!Sync`.
 
 Review any `unsafe` for: aliasing, lifetimes, alignment, uninitialised memory, `Send` / `Sync` claims. For FFI, generate bindings in a `-sys` crate if the project has that layout, and keep the logic in safe code.
 
@@ -95,60 +108,3 @@ impl TryFrom<u8> for Mode {
     }
 }
 ```
-
-### RUST-UNSAFE-07
-
-```rust
-pub struct Handle { raw: *mut u8 }
-
-// Bad: `unsafe impl Send` on a struct with an `Rc` field: two threads then race on the count.
-// Good: the claim is written down and can be reviewed
-// SAFETY: `raw` belongs to this `Handle` alone, and the C library accepts calls from any thread, one at a time.
-unsafe impl Send for Handle {}
-```
-
-### RUST-UNSAFE-08
-
-```rust
-use std::mem::MaybeUninit;
-
-// Bad: `let r: &u32 = unsafe { std::mem::zeroed() };` is undefined behaviour at once (a reference is never null).
-// Good
-fn zeros() -> [u32; 4] {
-    let mut a = MaybeUninit::<[u32; 4]>::uninit();
-    a.write([0; 4]);
-    // SAFETY: `write` initialised the whole array on the line above.
-    unsafe { a.assume_init() }
-}
-```
-
-### RUST-UNSAFE-09, RUST-UNSAFE-10, RUST-UNSAFE-12
-
-```rust
-use std::ffi::{c_char, c_int, CStr};
-
-#[repr(C)]
-pub struct Point { pub x: c_int, pub y: c_int }
-
-// edition 2024 form; accepted from Rust 1.82 in older editions too
-unsafe extern "C" {
-    pub safe fn abs(x: c_int) -> c_int;
-}
-
-/// Returns the length of `name` in bytes, or -1 for a null pointer, invalid UTF-8 or an internal panic.
-///
-/// # Safety
-/// `name` is null, or points to a NUL-terminated string that stays valid during the call.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qk_name_len(name: *const c_char) -> c_int {
-    if name.is_null() { return -1; }
-    let result = std::panic::catch_unwind(|| {
-        // SAFETY: not null (checked above); the caller guarantees NUL termination and validity.
-        let text = unsafe { CStr::from_ptr(name) };
-        text.to_str().ok().and_then(|s| c_int::try_from(s.len()).ok())
-    });
-    match result { Ok(Some(n)) => n, _ => -1 }
-}
-```
-
-A buffer that C allocated is freed by the C function made for it, from a wrapper type's `Drop`; a `Box` or `CString` handed to C comes back to Rust to be freed.

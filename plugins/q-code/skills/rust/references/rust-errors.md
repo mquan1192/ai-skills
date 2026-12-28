@@ -41,6 +41,10 @@ An error crate is used only if the project already has it. `Display` text is low
 
 `RUST-ERR-08`, `-09`, `-10` apply where the value comes from outside (file, network, user, another process). On values that the code itself proved, `as`, `+` and `v[i]` are a decision, not a finding.
 
+- Retry only a failure that can pass on a second try (a timeout, a busy peer), with a maximum number of attempts and a growing wait. A refused input is returned at once.
+- What goes out to a client names the kind of failure, never the inner detail (a path, SQL text, the `source()` chain): that goes to the log.
+- Money is an integer count of the smallest unit, or a decimal type the project already has; never `f32` or `f64`.
+
 ## Examples
 
 ### RUST-ERR-01, RUST-ERR-04
