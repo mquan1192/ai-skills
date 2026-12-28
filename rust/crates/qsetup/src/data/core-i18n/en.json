@@ -61,7 +61,7 @@
   "setup.bin_other": "Note: {path} is not in this kit, so the install will not run on that system. To add it: q setup fetch --target {target}, then run this command again.",
   "setup.cloud_note": "Note: this is a temporary cloud machine; what the install changes in the project is kept only when it is committed.",
   "setup.env_machine": "Machine: {os} {arch}, binary {target}",
-  "setup.env_no_target": "Machine: {os} {arch}, no binary (Q Kit 4.0 runs on Windows x64 and Linux x64)",
+  "setup.env_no_target": "Machine: {os} {arch}, no binary (Q Kit runs on Windows x64 and Linux x64)",
   "setup.env_cloud": "Host: cloud session (CLAUDE_CODE_REMOTE=true)",
   "setup.env_local": "Host: local machine",
   "setup.env_plugin": "Install: plugin, {path}",

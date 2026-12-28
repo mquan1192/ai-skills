@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # ⚙️ q-core: gói nền của Q Kit, một router nhắc đúng lệnh cho mọi gói
 
-Phiên bản 4.1.0 · Apache License 2.0 · Gói nền của bộ Q Kit (mới ở 3.0.0). Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.2.0 · Apache License 2.0 · Gói nền của bộ Q Kit (mới ở 3.0.0). Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
@@ -134,7 +134,7 @@ Từ 3.1.0 tên trạng thái là `qkit.auto.json`, `qkit/state/`. Tên cũ (`ai
 ## ⚠️ Giới hạn đã biết
 
 - Chưa tải được chương trình `q` thì không có dòng nhắc; skill vẫn chạy và nói rõ kiểm nào chưa chạy. Cài kiểu thư mục thì có bản `q` riêng trong dự án.
-- 4.0 chỉ chạy trên Windows x64 và Linux x64. Máy khác ở lại 3.1.0: [UPGRADING.md](../../UPGRADING.md).
+- Q Kit chỉ chạy trên Windows x64 và Linux x64. Máy khác ở lại 3.1.0: [UPGRADING.md](../../UPGRADING.md).
 - Tác vụ hẹn giờ có nội dung là chữ thường thì router không phân biệt được với lời bạn gõ.
 - `help` chỉ thấy gói nằm cạnh q-core (cùng marketplace). Số đo thời gian là của một máy thử.
 

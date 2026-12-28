@@ -53,7 +53,7 @@ Mô tả của skill tự động và luật trong `CLAUDE.md` được nạp v�
 | `q-kb` | 484 | 0 | 484 |
 | `q-core` và sáu gói tùy chọn | 0 | 0 | 0 |
 
-Đo bằng `qdev budget-check` ngày 24/12/2026.
+Đo bằng `qdev budget-check` ngày 28/12/2026.
 
 ## Thời gian của hook
 

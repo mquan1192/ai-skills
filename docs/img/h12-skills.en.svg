@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t-3b9e35a8 d-3b9e35a8" width="160mm" height="90mm" viewBox="0 0 160 90" font-family='"Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif' font-size="3.175">
-<title id="t-3b9e35a8">Skills per q-* plugin, Q Kit 4.1.0</title>
-<desc id="d-3b9e35a8">model-invoked: lang 0, code 3, write 7, design 6, review 3, lab 0, stack 0, core 0, kb 2, research 0, video 0, flow 1, motion 0; by file or word: lang 12, code 2, write 0, design 0, review 1, lab 0, stack 5, core 0, kb 0, research 0, video 0, flow 0, motion 0; typed only: lang 0, code 4, write 0, design 1, review 3, lab 5, stack 0, core 4, kb 2, research 4, video 4, flow 2, motion 1</desc>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t-45ea6f98 d-45ea6f98" width="160mm" height="90mm" viewBox="0 0 160 90" font-family='"Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif' font-size="3.175">
+<title id="t-45ea6f98">Skills per q-* plugin, Q Kit 4.2.0</title>
+<desc id="d-45ea6f98">model-invoked: lang 0, code 3, write 7, design 6, review 3, lab 0, stack 0, core 0, kb 2, research 0, video 0, flow 1, motion 0; by file or word: lang 12, code 2, write 0, design 0, review 1, lab 0, stack 5, core 0, kb 0, research 0, video 0, flow 0, motion 0; typed only: lang 0, code 4, write 0, design 1, review 3, lab 5, stack 0, core 4, kb 2, research 4, video 4, flow 2, motion 1</desc>
 <rect width="160" height="90" fill="#ffffff"/>
-<text x="0" y="4.13" font-size="3.969" font-weight="600" fill="#162033">Skills per q-* plugin, Q Kit 4.1.0</text>
+<text x="0" y="4.13" font-size="3.969" font-weight="600" fill="#162033">Skills per q-* plugin, Q Kit 4.2.0</text>
 <line x1="10.92" x2="155.24" y1="76.66" y2="76.66" stroke="#77849b" stroke-width="0.3"/>
 <text x="9.33" y="77.78" text-anchor="end" fill="#526077">0</text>
 <line x1="10.92" x2="155.24" y1="64.63" y2="64.63" stroke="#d8deea" stroke-width="0.2"/>
@@ -54,5 +54,5 @@
 <text x="37.08" y="9.68" fill="#162033">by file or word</text>
 <rect x="68.83" y="6.99" width="3.17" height="3.17" fill="#8454b2"/>
 <text x="73.28" y="9.68" fill="#162033">typed only</text>
-<text x="0" y="88.41" fill="#526077">counted from the SKILL.md files in the repository, 2026-12-24</text>
+<text x="0" y="88.41" fill="#526077">counted from the SKILL.md files in the repository · made 2026-12-28</text>
 </svg>

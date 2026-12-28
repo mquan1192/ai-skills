@@ -4,7 +4,7 @@
 #
 # Before you copy it, fill in every <...>:
 #   - pin every action by its full commit SHA (the lines marked "pin");
-#   - QKIT_VERSION: the Q Kit release the project uses, for example 4.1.0;
+#   - QKIT_VERSION: the Q Kit release the project uses, for example 4.2.0;
 #   - QKIT_SHA256_LINUX and QKIT_SHA256_WINDOWS: from plugins/q-core/boot/SHA256SUMS of the Q Kit repository at the tag
 #     of that release, the lines "linux-x64/q" and "q.exe". Copy them by hand, once: a checksum fetched by the same
 #     job from the same place as the program proves nothing;
@@ -50,7 +50,7 @@ jobs:
           case "$RUNNER_OS" in
             Linux)   asset=q-linux-x64;       file=q;     sum="$QKIT_SHA256_LINUX" ;;
             Windows) asset=q-windows-x64.exe; file=q.exe; sum="$QKIT_SHA256_WINDOWS" ;;
-            *) echo "Q Kit 4.0 runs on Linux x64 and Windows x64 only"; exit 1 ;;
+            *) echo "Q Kit runs on Linux x64 and Windows x64 only"; exit 1 ;;
           esac
           mkdir -p "$RUNNER_TEMP/qkit"
           cd "$RUNNER_TEMP/qkit"

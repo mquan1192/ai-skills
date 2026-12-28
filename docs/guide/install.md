@@ -4,7 +4,7 @@ Tiếng Việt · [English](install.en.md)
 
 Một trang của [README](../../README.md) Q Kit.
 
-Cài Q Kit bằng `/plugin` trong Claude Code, gói `q-core` trước. Lần mở phiên kế tiếp, `q-core` tải một file chương trình, kiểm tra rồi đặt vào chỗ. Không cần cài Python, không cần quyền admin. Q Kit 4.0 chạy trên **Windows x64** và **Linux x64**. Máy macOS và Linux arm64 ở lại bản 3.1.0 ([`UPGRADING.md`](../../UPGRADING.md)).
+Cài Q Kit bằng `/plugin` trong Claude Code, gói `q-core` trước. Lần mở phiên kế tiếp, `q-core` tải một file chương trình, kiểm tra rồi đặt vào chỗ. Không cần cài Python, không cần quyền admin. Q Kit chạy trên **Windows x64** và **Linux x64**. Máy macOS và Linux arm64 ở lại bản 3.1.0 ([`UPGRADING.md`](../../UPGRADING.md)).
 
 ## Bạn dùng Claude ở đâu
 
@@ -93,7 +93,7 @@ Môi trường phải ra được hai địa chỉ ở mục dưới. Mức mạ
    powershell -NoProfile -ExecutionPolicy Bypass -File "<thư mục q-core>\boot\q-boot.ps1" -From <thư mục>
    ```
 
-Biến `QKIT_BIN_SOURCE=<thư mục>` có tác dụng tương tự cho mọi phiên. Các gói cũng lấy được từ đĩa: giải nén `qkit-v4.1.0.zip` rồi thêm thư mục đó bằng `/plugin marketplace add <thư mục>`.
+Biến `QKIT_BIN_SOURCE=<thư mục>` có tác dụng tương tự cho mọi phiên. Các gói cũng lấy được từ đĩa: giải nén `qkit-v4.2.0.zip` rồi thêm thư mục đó bằng `/plugin marketplace add <thư mục>`.
 
 ## Thông báo có thể gặp
 
@@ -118,7 +118,7 @@ Trường hợp không có thông báo rõ ràng, trên Windows:
 
 ## Cài vào một dự án
 
-`q setup` cài hoặc nâng cả bộ trong một dự án, từ một bản Q Kit nằm trên đĩa. Dùng cách này khi dự án do bộ cài của 3.x cài, hoặc khi cần đặt skill vào dự án cho phiên cloud. Giải nén `qkit-v4.1.0.zip` hoặc clone repo, rồi chạy ở thư mục đó:
+`q setup` cài hoặc nâng cả bộ trong một dự án, từ một bản Q Kit nằm trên đĩa. Dùng cách này khi dự án do bộ cài của 3.x cài, hoặc khi cần đặt skill vào dự án cho phiên cloud. Giải nén `qkit-v4.2.0.zip` hoặc clone repo, rồi chạy ở thư mục đó:
 
 ```bash
 sh plugins/q-core/boot/q-boot.sh
@@ -137,7 +137,7 @@ Cho phiên cloud: thư mục Q Kit phải nằm trong dự án; thêm `--env clo
 
 Cài cho máy của mình (không có `--env cloud`) thì `.claude/settings.json` ghi đường dẫn tuyệt đối của máy này: đừng commit thay đổi đó. Dự án có `.git` thì bộ cài thêm `.qkit-backup/` và `.claude/qkit/` vào `.gitignore`. Thư mục sao lưu giữ bản gốc của `settings.json`, có thể có khóa hoặc token: đừng chia sẻ.
 
-Nâng từ bản cũ: [`UPGRADING.md`](../../UPGRADING.md), mục "Từ 4.0.0 lên 4.1.0" hoặc "Lên 4.0.0".
+Nâng từ bản cũ: [`UPGRADING.md`](../../UPGRADING.md), mục "Từ 4.1.0 lên 4.2.0", "Từ 4.0.0 lên 4.1.0" hoặc "Lên 4.0.0".
 
 ## Doctor
 

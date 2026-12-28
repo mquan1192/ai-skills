@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-lang: quy tắc làm việc cho 12 ngôn ngữ ngoài Rust, Go và C++
 
-Phiên bản 4.1.0 · Apache License 2.0 · 11 skill đã kiểm bằng công cụ thật, `zig` còn beta · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.2.0 · Apache License 2.0 · 11 skill đã kiểm bằng công cụ thật, `zig` còn beta · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 

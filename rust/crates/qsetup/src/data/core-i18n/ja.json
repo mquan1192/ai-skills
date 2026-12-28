@@ -61,7 +61,7 @@
   "setup.bin_other": "注意: このキットに {path} がないため、そのシステムではインストール結果が動作しません。追加するには q setup fetch --target {target} を実行し、このコマンドを再実行してください。",
   "setup.cloud_note": "注意: これは一時的なクラウド環境です。インストールによるプロジェクトの変更は、コミットした場合のみ残ります。",
   "setup.env_machine": "マシン: {os} {arch}、実行ファイル {target}",
-  "setup.env_no_target": "マシン: {os} {arch}、実行ファイルなし（Q Kit 4.0 は Windows x64 と Linux x64 で動作）",
+  "setup.env_no_target": "マシン: {os} {arch}、実行ファイルなし（Q Kit は Windows x64 と Linux x64 で動作）",
   "setup.env_cloud": "実行場所: クラウドセッション（CLAUDE_CODE_REMOTE=true）",
   "setup.env_local": "実行場所: ローカルマシン",
   "setup.env_plugin": "インストール方法: プラグイン、{path}",

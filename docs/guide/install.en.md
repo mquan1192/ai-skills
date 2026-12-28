@@ -4,7 +4,7 @@
 
 A page of the Q Kit [README](../../README.en.md).
 
-Install Q Kit with `/plugin` in Claude Code, `q-core` first. At the next session start `q-core` downloads one program file, checks it and puts it in place. You need no Python and no admin rights. Q Kit 4.0 runs on **Windows x64** and **Linux x64**. On macOS and Linux arm64 stay on 3.1.0 ([`UPGRADING.en.md`](../../UPGRADING.en.md)).
+Install Q Kit with `/plugin` in Claude Code, `q-core` first. At the next session start `q-core` downloads one program file, checks it and puts it in place. You need no Python and no admin rights. Q Kit runs on **Windows x64** and **Linux x64**. On macOS and Linux arm64 stay on 3.1.0 ([`UPGRADING.en.md`](../../UPGRADING.en.md)).
 
 ## Where you use Claude
 
@@ -93,7 +93,7 @@ The environment must be able to reach the two hosts below. The network access le
    powershell -NoProfile -ExecutionPolicy Bypass -File "<q-core folder>\boot\q-boot.ps1" -From <folder>
    ```
 
-The variable `QKIT_BIN_SOURCE=<folder>` does the same for every session. The plugins themselves can come from a disk too: unzip `qkit-v4.1.0.zip` and add that folder with `/plugin marketplace add <folder>`.
+The variable `QKIT_BIN_SOURCE=<folder>` does the same for every session. The plugins themselves can come from a disk too: unzip `qkit-v4.2.0.zip` and add that folder with `/plugin marketplace add <folder>`.
 
 ## Messages you may see
 
@@ -118,7 +118,7 @@ Cases without a clear message, on Windows:
 
 ## Install into one project
 
-`q setup` installs or upgrades the whole set in one project from a copy of Q Kit on disk. Use it for a project that was installed by the installer of 3.x, or to put the skills into the project for cloud sessions. Unzip `qkit-v4.1.0.zip` or clone the repository, then run in that folder:
+`q setup` installs or upgrades the whole set in one project from a copy of Q Kit on disk. Use it for a project that was installed by the installer of 3.x, or to put the skills into the project for cloud sessions. Unzip `qkit-v4.2.0.zip` or clone the repository, then run in that folder:
 
 ```bash
 sh plugins/q-core/boot/q-boot.sh
@@ -137,7 +137,7 @@ For cloud sessions the Q Kit folder must be inside the project: add `--env cloud
 
 An install for your own machine (without `--env cloud`) writes an absolute path of this machine into `.claude/settings.json`: do not commit that change. In a project with `.git` the installer adds `.qkit-backup/` and `.claude/qkit/` to `.gitignore`. The backup folder keeps the original `settings.json`, which may hold keys or tokens: do not share it.
 
-Upgrading from an older version: [`UPGRADING.en.md`](../../UPGRADING.en.md), section "From 4.0.0 to 4.1.0" or "To 4.0.0".
+Upgrading from an older version: [`UPGRADING.en.md`](../../UPGRADING.en.md), section "From 4.1.0 to 4.2.0", "From 4.0.0 to 4.1.0" or "To 4.0.0".
 
 ## Doctor
 

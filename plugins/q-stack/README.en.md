@@ -2,7 +2,7 @@
 
 # q-stack: working rules by family of frameworks (beta)
 
-Version 4.1.0 · Apache License 2.0 · **Beta** · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.2.0 · Apache License 2.0 · **Beta** · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
@@ -90,6 +90,6 @@ A skill loses the beta label when every row of its checklist was run with a name
 - **Beta**: documentation and versions change fast. A checklist is right for the versions it names; with another version, treat each row as a suggestion.
 - The list of allowed commands is an instruction to Claude, not a technical barrier. The real rights of the account and the permission prompts of Claude Code remain the main barrier.
 - Nothing yet for Android XML views, Kotlin Multiplatform, watch, TV and car apps.
-- No rule pack, check command or scan pattern for frameworks in 4.1.0.
+- No rule pack, check command or scan pattern for frameworks in 4.2.0.
 - A run on a real device or an emulator (`mobile`) is a manual step; the skill reports that it was not done.
 - `hosted-platforms.md` names the skill set of each platform's vendor; Claude does not install it. The Shopify set sends usage data by default, and the file says how to turn that off. Outside skill sets for the other families (install them yourself if you want): Terraform [hashicorp/agent-skills](https://github.com/hashicorp/agent-skills) (MPL-2.0), dbt [dbt-labs/dbt-agent-skills](https://github.com/dbt-labs/dbt-agent-skills) (Apache-2.0), PostgreSQL [supabase/agent-skills](https://github.com/supabase/agent-skills) (MIT), Expo [expo/skills](https://github.com/expo/skills) (MIT), Flutter [flutter/skills](https://github.com/flutter/skills) (BSD-3-Clause), Google Cloud [google/skills](https://github.com/google/skills) (Apache-2.0), Vue [vuejs-ai/skills](https://github.com/vuejs-ai/skills) (MIT, by the community).

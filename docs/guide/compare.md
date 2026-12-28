@@ -4,9 +4,9 @@ Tiếng Việt · [English](compare.en.md)
 
 Một trang của [README](../../README.md) Q Kit.
 
-Bảng dưới so Q Kit 4.1.0 với ba bộ skill công khai. Chỉ ghi điều đọc được từ file; mỗi ô nêu nguồn. Dữ liệu của ba bộ kia lấy từ một bản sao đọc lúc phát triển (không chạy mã của họ), ở các commit: `SP` = obra/superpowers `22f0b463e7a5`; `OS` = Fission-AI/OpenSpec `4c2da48f1e43`; `AN` = anthropics/skills `c82f95bc9d46`. Đường dẫn trong ô tính từ gốc repo của họ. "chưa rõ" nghĩa là bản sao đã đọc không có file để kết luận; không phải khẳng định về repo thật, và README của họ có thể đã đổi từ commit đó.
+Bảng dưới so Q Kit 4.2.0 với ba bộ skill công khai. Chỉ ghi điều đọc được từ file; mỗi ô nêu nguồn. Dữ liệu của ba bộ kia lấy từ một bản sao đọc lúc phát triển (không chạy mã của họ), ở các commit: `SP` = obra/superpowers `22f0b463e7a5`; `OS` = Fission-AI/OpenSpec `4c2da48f1e43`; `AN` = anthropics/skills `c82f95bc9d46`. Đường dẫn trong ô tính từ gốc repo của họ. "chưa rõ" nghĩa là bản sao đã đọc không có file để kết luận; không phải khẳng định về repo thật, và README của họ có thể đã đổi từ commit đó.
 
-| Tiêu chí | Q Kit 4.1.0 | obra/superpowers | Fission-AI/OpenSpec | anthropics/skills |
+| Tiêu chí | Q Kit 4.2.0 | obra/superpowers | Fission-AI/OpenSpec | anthropics/skills |
 |---|---|---|---|---|
 | Quy mô | 13 gói, 72 skill; trần 14 gói, 72 skill (`tools/budget.json`) | 15 thư mục skill (`skills/`; SP) | 13 thư mục skill (`skills/`; OS) | 19 thư mục skill và 1 `template/SKILL.md` (`skills/`, `template/`; AN) |
 | Giấy phép | Apache 2.0 (`LICENSE`) | MIT (`LICENSE`; SP) | MIT (`LICENSE`; OS) | Apache 2.0 ở 18 trong 19 thư mục skill (`skills/*/LICENSE.txt`; AN); `skills/doc-coauthoring/` không có file giấy phép: chưa rõ |

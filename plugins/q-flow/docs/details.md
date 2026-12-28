@@ -121,8 +121,8 @@ Danh sách từ riêng của `outscan` là file văn bản, mỗi dòng một t�
 
 | Lớp | Luôn bật | Khi kích hoạt | Cách đo lại |
 |---|---|---|---|
-| Mô tả skill | Chỉ `q-flow:card` (296 ký tự); `q-flow:tasks` và `q-flow:require` chỉ gọi tay nên không nạp | Thân `SKILL.md` khi dùng: `q-flow:card` 6.158 · `q-flow:tasks` 6.387 · `q-flow:require` 6.491 byte; mục tiêu của kho là 6.144 byte | `qdev budget-check --plugin plugins/q-flow` (chạy trong repo) |
-| Tài liệu tham chiếu | Không | Chỉ khi skill chỉ tới: `q-flow:card` 4 file (1.320 đến 7.635 byte), `q-flow:tasks` 3 file (3.749 đến 8.191 byte) | Đếm byte file trong `skills/*/references/` |
+| Mô tả skill | Chỉ `q-flow:card` (296 ký tự); `q-flow:tasks` và `q-flow:require` chỉ gọi tay nên không nạp | Thân `SKILL.md` khi dùng: `q-flow:card` 6.158 · `q-flow:tasks` 6.555 · `q-flow:require` 6.491 byte; mục tiêu của kho là 6.144 byte | `qdev budget-check --plugin plugins/q-flow` (chạy trong repo) |
+| Tài liệu tham chiếu | Không | Chỉ khi skill chỉ tới: `q-flow:card` 4 file (1.320 đến 7.635 byte), `q-flow:tasks` 4 file (3.749 đến 8.191 byte) | Đếm byte file trong `skills/*/references/` |
 | Khối `CLAUDE.md` | 277 ký tự (trần của gói: 400); Compact instructions (khi `--with-compact`) thêm 431 ký tự (solo) hoặc 692 ký tự (`multi`), không tính vào mức 400 | Mỗi phiên | `q flow preload` (đo cả `CLAUDE.md`, `@import`, `.claude/rules/`) |
 | Hook | Không có chữ nào khi không vượt ngưỡng | Một dòng: ≤ 200 ký tự (router `q-core`), ≤ 160 ký tự (`flow-clearguard`) | Xem mục Hook |
 
@@ -152,7 +152,7 @@ Mỗi bước kiểm quan trọng (từ chối release, quét bí mật) có m�
 
 ## Giới hạn đã biết
 
-- Bản 4.0 chỉ chạy trên Windows x64 và Linux x64; máy macOS ở lại 3.1.0.
+- Q Kit chỉ chạy trên Windows x64 và Linux x64; máy macOS ở lại 3.1.0.
 - `q` in thông báo tiếng Anh; chữ tiếng Việt và tiếng Nhật chỉ có ở skill, hook và README.
 - Gói không kèm hook bảo vệ hay chính sách AI của tổ chức; `policy_file` trong `.workflow/workflow.config.json` trỏ tới file chính sách của bạn.
 - `flow-clearguard` không chặn được khi thiếu chương trình `q`, và CLI không có công cụ clear (người dùng gõ `/clear`). Tự clear phiên chưa có trong 2.2.0.
