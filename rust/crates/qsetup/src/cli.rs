@@ -1198,6 +1198,18 @@ fn plan_refresh(plan: &mut Plan) -> Out<()> {
     Ok(())
 }
 
+/// `--manager-folder` goes to the q-kb installer only: without a run of it the option has no effect.
+fn plan_unused_folder(plan: &mut Plan) {
+    let runs = has(&plan.folder_steps, "q-kb") || plan.refresh.iter().any(|(p, _)| p == "q-kb");
+    let Some(folder) = plan.args.manager_folder.clone().filter(|_| !runs) else { return };
+    let why = if has(&plan.dup, "q-kb") {
+        "q-kb dang co hai cach cai"
+    } else {
+        "q-kb khong co ban chep thu muc trong du an"
+    };
+    plan.warn(format!("--manager-folder {folder} khong duoc dung: lan nay bo cai q-kb khong chay ({why})"));
+}
+
 /// The backups never belong in git. The copy of the packages does not either on a local machine: about 20 MB with the
 /// program, and `settings.json` names it by an absolute path. `--env cloud` is the way that is made to be committed.
 fn plan_gitignore(plan: &mut Plan) {
@@ -1311,6 +1323,7 @@ fn build_plan(args: Given, target: &Path, source: Option<&str>) -> Out<Plan> {
     plan_config(&mut plan)?;
     plan_folder(&mut plan)?;
     plan_refresh(&mut plan)?;
+    plan_unused_folder(&mut plan);
     plan_gitignore(&mut plan);
     let link = |r: &&String| qfs::is_link(&rel_join(&plan.target, r));
     if let Some(rel) = plan.touched.iter().chain(&owned(&[".claude", MARKET_REL])).find(link) {
