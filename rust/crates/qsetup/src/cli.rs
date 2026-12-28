@@ -67,6 +67,8 @@ const CHANGED: i32 = qlib::exit::SETUP_CHANGED;
 const MISMATCH: i32 = qlib::exit::SETUP_ROLLBACK_MISMATCH;
 /// Lines that still call a Python script: this many are shown per run, the rest is only counted.
 const MAX_CALLS: usize = 200;
+/// Folders read for lines that still call an old Python script, next to the top-level Markdown files.
+const SCAN_TOPS: [&str; 4] = [".claude", ".github/workflows", "scripts", "tools"];
 
 /// Refusal or failure: exit code and one message line. `soft` = an unexpected error (disk, JSON), not a decision.
 #[derive(Debug)]
@@ -1241,7 +1243,7 @@ fn untouched_paths(plan: &Plan) -> Vec<String> {
 }
 
 /// Lines of the user's own files that still call an old Python script, with the new command. Read only:
-/// top-level Markdown files, `.claude/` without the Q Kit folders and the recorded files, CI workflows.
+/// top-level Markdown files and the folders of `SCAN_TOPS`, without the Q Kit folders and the recorded files.
 fn old_calls(plan: &Plan) -> Vec<String> {
     let rows = pyjson::loads(include_str!("data/text-rewrites.json")).unwrap_or(Value::Null);
     let mut rules = Vec::new();
@@ -1253,7 +1255,7 @@ fn old_calls(plan: &Plan) -> Vec<String> {
     let recorded: BTreeSet<String> =
         plan.records.iter().flat_map(|r| core::record_files(Some(&r.record)).into_keys()).collect();
     let mut files: Vec<String> = names(&plan.target).into_iter().filter(|n| n.to_lowercase().ends_with(".md")).collect();
-    for top in [".claude", ".github/workflows"] {
+    for top in SCAN_TOPS {
         for f in walk_files(&rel_join(&plan.target, top)).0 {
             let rel = format!("{top}/{f}");
             let kit = [MARKET_REL, PREV_REL].iter().any(|m| rel.starts_with(&format!("{m}/")));
@@ -1324,6 +1326,7 @@ fn build_plan(args: Given, target: &Path, source: Option<&str>) -> Out<Plan> {
     ]);
     plan.digest = sha256_hex(pyjson::dumps(&all, pyjson::Opts::default().sorted()).as_bytes());
     let calls = old_calls(&plan);
+    plan.note(format!("  vung tim loi goi script Python cu: *.md o goc, {}", SCAN_TOPS.join(", ")));
     if !calls.is_empty() {
         plan.warn(format!(
             "{} dong trong file cua du an con goi script Python cu; sua tay theo danh sach trong log",

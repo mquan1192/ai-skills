@@ -320,6 +320,18 @@ fn plan_writes_nothing_and_lists_old_script_calls() {
 }
 
 #[test]
+fn plan_lists_old_script_calls_in_the_scripts_folder() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    put(&p, "scripts/run.ps1", "python -I .qkb/engine/scripts/qkb.py status\n");
+    let log = t.0.join("plan.log");
+    ok(setup("plan", &repo, &p, &["--log", &log.to_string_lossy()]));
+    let log = std::fs::read_to_string(log).unwrap();
+    assert!(log.contains("can sua scripts/run.ps1:1: python -I .qkb/engine/scripts/qkb.py -> q kb"), "{log}");
+    assert!(log.contains("vung tim loi goi script Python cu"), "{log}");
+}
+
+#[test]
 fn the_plan_log_has_every_line_of_a_package_dry_run() {
     let t = Tmp::new();
     let (repo, p) = (kit(&t, b"fake"), project(&t));
