@@ -72,7 +72,7 @@ Môi trường phải ra được hai địa chỉ ở mục dưới. Mức mạ
 | `github.com` | Marketplace và địa chỉ của file phát hành | Cài, cập nhật, phiên đầu của mỗi phiên bản |
 | `release-assets.githubusercontent.com` | Chính file chương trình (`github.com` chuyển hướng sang đây) | Phiên đầu của mỗi phiên bản |
 
-- File chương trình lấy từ GitHub Release của đúng phiên bản đang cài. SHA-256 của file phải bằng giá trị nằm sẵn trong gói; khác thì không cài gì.
+- File chương trình lấy từ GitHub Release của đúng phiên bản đang cài. SHA-256 của file phải bằng giá trị nằm sẵn trong gói; khác thì không cài gì. Giá trị này và chương trình đến từ cùng một nguồn, nên khớp chỉ cho biết file không hỏng, không cho biết ai làm ra file.
 - Không hook nào khác dùng mạng, và không có gì về dự án của bạn được gửi đi.
 - Đặt `QKIT_BOOT=off` trong môi trường thì máy không tự tải nữa.
 - Mỗi ngày một lần, lúc mở phiên, và mỗi khi bạn chạy tay `q-boot`, chương trình đã cài được so lại với SHA-256 trong gói. File hỏng bị xóa và tải lại. Không xóa được (thư mục chỉ đọc) thì có dòng báo và cần bạn tự thay file. `QKIT_BOOT=off` cũng tắt việc này: đặt biến đó khi bạn dùng bản `q` tự dựng.
