@@ -136,8 +136,8 @@
       "bytes": 1894
     },
     "skills/deck/SKILL.md": {
-      "sha256": "e9871d635bbf399c4a86cbb45c51c0c10c5f0ea32b4544ecc3d6b28cbb273495",
-      "bytes": 5433
+      "sha256": "7705a00ce29587b78869d2346d570160e73dc45ffd8006dcbebcfdd2429b9407",
+      "bytes": 5779
     },
     "skills/deck/assets/contrast.json": {
       "sha256": "8044ae9a51e706ea14fcdcffadaf6a918d1ca654b2aff07c51ffc902ee6295e2",
@@ -146,6 +146,10 @@
     "skills/deck/references/checks.md": {
       "sha256": "a59d4c8c3e78bb5baca376897dc5bc9cbea951c4a47cf1e67d3e07c9e8608909",
       "bytes": 4518
+    },
+    "skills/deck/references/narrated.md": {
+      "sha256": "74139f9737faaa89d7901e570c3edf57ad3c38e42587b56c2bd649e5cfb58edd",
+      "bytes": 7012
     },
     "skills/deck/references/slide-design.md": {
       "sha256": "bff432162306ac1428fddfebb9aecccb79f387b7783fedf7bb4952773fb9573a",
