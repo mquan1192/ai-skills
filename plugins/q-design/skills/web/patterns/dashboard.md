@@ -16,6 +16,19 @@ Accessibility: h1 plus section h2, chart summary/table, named navigation and fil
 
 Implementation: examples/dashboard.html is an independent no-backend showcase. It is a technical reference rather than an app architecture. Replace its sample data and handlers with host components only after mapping existing contracts.
 
+Content (PROPOSED, after the generation rules of the OpenUI dashboard library; see references/source-findings.md):
+
+- Every headline number and view near the top tells the reader something the others there do not: no count beside its own share and no second chart of the same numbers, unless the request asks for both. Detail further down may break them down again.
+- A last period still in progress looks like a fall beside complete ones. Say so once, next to the plot ("Nov to date"), draw that part dashed, and compare it only with the same days of the earlier period. Never show a projected number the data does not hold.
+- Card and section titles name what is shown in a few plain words: not a question, not the request restated, not a generic heading ("Overview", "Key insights", "Trends", "Breakdown"). On a live dashboard the title names the measure, because the numbers change; a finding as the title belongs to a chart in a report (skill `chart`).
+- Category labels read as people write them ("Health & beauty", not "health_beauty"); acronyms the reader uses stay.
+- Add a filter only when something follows it. Every number that covers the period changes with the period filter; otherwise the filter changes only its own label. A filter nothing reads is left out. All dashboard-wide filters sit in one bar.
+- When a period filter controls the view, the filter states the time range: titles, subtitles and hints do not repeat a fixed period ("Last 30 days"), which goes stale on the next change. Without such a filter the time range stays next to each KPI ([UX writing](../references/ux-writing.md)).
+- Previous-period values are the same measure in the same unit for the period before. When they are not available, leave the comparison out: never repeat the current values or invent a change.
+- A limit of zero (critical bugs, failed checks) is a KPI where down is good, not a progress-to-target bar.
+- A dashboard left open shows old numbers: live data gets a refresh interval, and freshness is shown as [charts](charts.md) says.
+- A dashboard only shows data: no form and no write action inside it.
+
 Reference: the main dashboard screen of each demo. Confidence: dashboard anatomy observed; cross-site canonical composition proposed.
 
 Effects: glass tiers per [glass](../references/glass.md) (frosted chrome, at most one clear tile), E-HDR-1 scrolled header, E-PG-1 view fade — see [effects catalog](../references/effects-catalog.md). Optional.

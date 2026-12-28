@@ -20,8 +20,8 @@
       "bytes": 12287
     },
     "THIRD-PARTY-NOTICES.md": {
-      "sha256": "f94551ffaff4a2ba272e50b3d6e785fa00904c92328dedfa59ba1633ea9e5aa8",
-      "bytes": 20499
+      "sha256": "39c20b8c2a346ee8ebe0ccdb9141dc56645c82eabfca56dbaf8633d0de04eb13",
+      "bytes": 21181
     },
     "docs/details.en.md": {
       "sha256": "6b6272cae1559721a9779a2c65dc7fcbfb9e126e61b1479509e03be7dd850afe",
@@ -440,12 +440,12 @@
       "bytes": 2327
     },
     "skills/web/patterns/charts.md": {
-      "sha256": "a3156838d3895dead7fb4e391413aa0d22e194e5bdec4605698304d8ceca5e9e",
-      "bytes": 2887
+      "sha256": "b80ed438906d478a42f5ba9e37e3729dd78dfcca0a20bb1e6f3f25bbfad41a04",
+      "bytes": 4904
     },
     "skills/web/patterns/dashboard.md": {
-      "sha256": "104832fb6971ec4829c1717c7350afb190738e1eaf6deea258b115078deda697",
-      "bytes": 2492
+      "sha256": "989ecd4412ccb5ba54e741efcb7d5f41149fe5d2e64d217bc5edd8df6ea13b0e",
+      "bytes": 4605
     },
     "skills/web/patterns/forms.md": {
       "sha256": "c4853f2e90dca875e2b41e637799051701350d0a12d8e78fc3eb3a811e76f489",
@@ -532,8 +532,8 @@
       "bytes": 5193
     },
     "skills/web/references/light-dark-themes.md": {
-      "sha256": "486decd45033f270108b010c9751390d38ac762a5addf28130534e83778ff10c",
-      "bytes": 6560
+      "sha256": "44324e0f85a93945bb961e3b68fb72f816133fcc5f8228598f86d9eb0933115d",
+      "bytes": 7090
     },
     "skills/web/references/motion-system.md": {
       "sha256": "308a0e4fbcfef04121dc191d45e7251ab9762e8d31b4f164a621948cc3fb4a54",
@@ -564,8 +564,8 @@
       "bytes": 3069
     },
     "skills/web/references/source-findings.md": {
-      "sha256": "a4cffc63cb1f78d562c50defebfa1befc543218ae69cd85392f486c8f5a3e509",
-      "bytes": 6166
+      "sha256": "20c5d47a8688c1531d321070220475e1f20ed4a297385dbecd5700fcc9c2ab12",
+      "bytes": 6473
     },
     "skills/web/references/style-directions.md": {
       "sha256": "0c3ecd02ea22b538d88069bb38015eb1b2945ab7af602dae7c300fa4cd992c40",
