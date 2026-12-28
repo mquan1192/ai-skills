@@ -23,7 +23,7 @@ line to `tasks.log` in `paths.process_log`. Exit code 0 done, 1 refused (nothing
 | `takeover <ID> --worker <label> --context <tokens\|unknown> --checked "<what was looked at>" [--reason <t>]` | Takes an `EXPIRED` task; prints a new `TOKEN` | Lease not expired; `--checked` missing; cancelled |
 | `status [--write]` | Prints the summary; with `--write` builds `STATUS.md` and `status.json`. One line warns when `STATUS.md` passes `limits.start_file_kb` (default 10) | - |
 | `archive [--days N] [--apply]` | Moves the folders of tasks done or cancelled over N days ago (default 14) to `<tasks.dir>-archive/`. Dry run without `--apply` | Keeps, with the reason, a task still held or with an undecided `CHOICE-n`. An archived ID cannot be used again |
-| `decide <ID> [CHOICE-n accept\|reject] [--by <label>]` | Without a choice: lists the choices with their undo (read only). With one: writes `DECISIONS.json` | Task not `DONE`; the `CHOICE-n` is not in `RESULT.json`; `DECISIONS.json` malformed |
+| `decide <ID> [CHOICE-n accept\|reject \| --all accept\|reject] [--by <label>]` | Without a choice: lists the choices with their undo (read only). With one: writes `DECISIONS.json`; `--all`: every choice without a verdict | Task not `DONE`; the `CHOICE-n` is not in `RESULT.json`; `DECISIONS.json` malformed |
 | `tier <ID>` | Prints tier, effort and reason of the tier picker | - |
 
 More commands (`token`): `task-end.md`.

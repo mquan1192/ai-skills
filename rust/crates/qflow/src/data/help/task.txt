@@ -16,7 +16,7 @@ task token <ID> --worker <label>                    prints the TOKEN again for t
 task stop <ID> --reason <t> [--by <label>]          task cancel <ID> --reason <t> [--by <label>]
 task takeover <ID> --worker <label> --context <tokens|unknown> --checked "<what was looked at>" [--reason <t>]
 task status [--write]
-task decide <ID> [CHOICE-n accept|reject] [--by <label>]
+task decide <ID> [CHOICE-n accept|reject | --all accept|reject] [--by <label>]
 task tier <ID>
 task archive [--days N] [--apply]
           Moves tasks that ended N days ago or more (default 14) to <tasks.dir>-archive/<ID>/, files unchanged.

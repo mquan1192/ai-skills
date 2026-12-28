@@ -101,6 +101,8 @@ fn cautious_asks_before_every_command_that_writes() {
         "task new T1",
         "task done T1",
         "task decide T1 CHOICE-1 accept",
+        "task decide T1 --all accept",
+        "task decide T1 --all=accept",
         "task status --write",
         "task archive --days 3 --apply",
         "scope-check 001-x --out rep.txt",

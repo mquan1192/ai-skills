@@ -107,3 +107,32 @@ fn a_file_of_another_layout_is_never_rewritten() {
         assert_eq!(t.read(FILE), foreign);
     }
 }
+
+#[test]
+fn all_gives_one_verdict_to_every_waiting_choice() {
+    let t = tree("decide-all");
+    at(&t, T1, "decide T1 CHOICE-1 --all accept", &[]).refused("not both");
+    at(&t, T1, "decide T1 --all maybe", &[]).refused("must be accept or reject");
+    at(&t, T1, "decide T1 CHOICE-1 reject", &[]).ok();
+    at(&t, T2, "decide T1 --all accept --by coord", &[]).ok().has("1 choice(s) accepted by coord: CHOICE-3");
+    let rows = t.json(FILE)["decisions"].clone();
+    assert_eq!([&rows[0]["verdict"], &rows[1]["verdict"]], ["reject", "accept"]);
+    let before = t.read(FILE);
+    at(&t, T2, "decide T1 --all reject", &[]).ok().has("nothing written");
+    assert_eq!(t.read(FILE), before);
+    at(&t, T1, "new T2 --title x --write-set src/T2 --done-when d", &[]).ok();
+    at(&t, T2, "decide T2 --all accept", &[]).refused("only a DONE task");
+}
+
+#[test]
+fn all_with_reject_prints_the_undo_of_every_choice() {
+    let t = tree("decide-all-reject");
+    let r = at(&t, T2, "decide T1 --all REJECT", &[]);
+    r.ok().has("OK: task T1 2 choice(s) rejected by coordinator: CHOICE-1, CHOICE-3");
+    r.has("T1 CHOICE-1 - undo: rename later").has("T1 CHOICE-3 - undo: add one");
+    let log = t.read(".workflow/log/tasks.log");
+    for cid in ["CHOICE-1", "CHOICE-3"] {
+        assert!(log.contains(&format!("decide T1 coordinator {cid} reject (--all)")), "{log}");
+    }
+    at(&t, T2, "status --write", &[]).ok().has("0 item(s) for the owner");
+}

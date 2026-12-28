@@ -132,7 +132,7 @@ pub fn writes(argv: &[String]) -> Result<(bool, String), String> {
             Some(o) => (true, format!("{what} {o}")),
             None => (false, what),
         },
-        WriteFrom(n) if words.len() < n => (false, what + " (list)"),
+        WriteFrom(n) if words.len() < n && !argv.iter().any(|a| is_option(a, "--all")) => (false, what + " (list)"),
         WriteFrom(_) => (true, what),
     })
 }
