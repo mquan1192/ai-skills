@@ -62,7 +62,7 @@ Trước khi nghiệm thu: `references/quality-gates.md` và `accessibility.md`.
 
 | Thành phần | Chi tiết | Nguồn |
 |---|---|---|
-| Tài liệu skill | `SKILL.md` + 30 file `references/`, 11 file `patterns/`; tổng 78 file trong thư mục skill | thư mục skill |
+| Tài liệu skill | `SKILL.md` + 30 file `references/`, 11 file `patterns/`; tổng 80 file trong thư mục skill | thư mục skill |
 | Token mẫu (PROPOSED) | `tokens/`: `design-tokens.css` (biến CSS `--q-*`), `light.json`, `dark.json`, `semantic.json`, `motion.json`, `effects.json` / `effects.css`, `landing.css` | `tokens/` |
 | Ví dụ | `examples/`: dashboard, landing, bài viết ba ngôn ngữ, effects demo (HTML / CSS / JS), 30 tương tác nhỏ cho nút, form, trạng thái `micro-interactions.css` / `micro-interactions.js` và trang xem thử `micro-demo.html` / `micro-demo.css`, bộ điều khiển theme `theme.js` (tự động theo mặt trời hoặc hệ điều hành / sáng / tối, lưu `localStorage`) và nút ba nấc `theme-switch.css`, chữ đọc dài `prose.css`, `Sidebar.tsx`, `integration.md` (gắn vào framework) | `examples/` |
 | `q design ui-lint` | Linter tĩnh cho `.css .html .htm .jsx .tsx .js .mjs .ts`; regex + bộ đọc CSS nhẹ, không phải trình duyệt | lệnh `q` của Q Kit |

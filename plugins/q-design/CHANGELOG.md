@@ -6,17 +6,23 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ### Added
 - `web`: `q design ui-lint` has 31 rules instead of 28: a page with a dark theme but without the colour lock (QL29), `color-scheme` without `only` (QL30), a theme script that loads too late (QL31).
+- `web`: the demo page `examples/micro-demo.html` shows the 30 small interactions, with replay, simulated failures and the words a screen reader gets.
+- `web`: tokens `--q-duration-long`, `--q-duration-highlight`, `--q-loop-*` and `--q-delay-tooltip`.
 - `web`: `examples/app-contrast-light.json` and `app-contrast-dark.json`, the colour pairs of the dashboard sample for `q design contrast-gate`.
 - `deck`, `print`: the slide and page templates carry the colour lock, so a dark-mode extension leaves them alone. They have no theme switch.
 - `liquid-glass`: the sample page has the colour lock and the switch of three positions (auto, light, dark).
 
 ### Changed
 - **`liquid-glass`: the glass follows the `color-scheme` of the page (`light-dark()`), no longer the device.** A page that turns dark only by `prefers-color-scheme` must declare `color-scheme: light dark`; `references/css-svg.md` section 2a says what the page has to set.
+- `web`: all effects use one motion scale (120 / 180 / 280 / 420 ms). A dialog opens in 280 ms instead of 350, a drawer in 280 instead of 450. Only the highlight of a new row is longer (1.8 s).
+- `web`: `destroy()` of the small interactions puts the markup back at rest; what the user has done stays.
 - `web`: the dashboard sample has a chart with a scale, dates, a unit and the last value; on a phone the table keeps its action column in view and says that more columns exist.
 - Bundle version 4.3.0.
 
 ### Fixed
-- `web`: the names of the sidebar button and of a figure link contain their visible text; controls of the dashboard and landing samples are at least 44 px high on touch screens; the placeholder text has enough contrast.
+- **`web`: a failed delete with typed confirmation (E-DEL-1) and a failed command of an assistant (E-AI-4) were shown as done.** If you copied `micro-interactions.js`, take the new file.
+- `web`: the small interactions keep the keyboard focus when a row, chip or bar goes away, and announce what happened; `aria-busy` no longer stays after a failure.
+- `web`: the names of the sidebar button and of a figure link contain their visible text; controls of the dashboard, landing and effects samples are at least 44 px high on touch screens; the placeholder text has enough contrast.
 - `deck`: six colours of the template that were written in place are variables. The skill says that `render-check` is not a check of a deck.
 
 ## [4.2.0] - 2026-12-28

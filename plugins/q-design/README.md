@@ -102,8 +102,8 @@ Chi tiết: [README skill web](skills/web/README.md), [README skill print](skill
 
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
-| Luôn nạp (mô tả skill) | 1.284 (`web` 235, `liquid-glass` 192, `print` 237, `deck` 259, `chart` 172, `diagram` 189); `extract` gõ tay, không tính | `qdev budget-check --plugin plugins/q-design` (trong repo; đo 22/12/2026) |
-| Khi gọi (file `SKILL.md`) | `web` 6.606 byte · `print` 6.100 · `deck` 5.779 · `chart` 4.919 · `extract` 5.741 · `diagram` 5.902 · `liquid-glass` 4.905 | `wc -c` |
+| Luôn nạp (mô tả skill) | 1.284 (`web` 235, `liquid-glass` 192, `print` 237, `deck` 259, `chart` 172, `diagram` 189); `extract` gõ tay, không tính | `qdev budget-check --plugin plugins/q-design` (trong repo; đo 30/12/2026) |
+| Khi gọi (file `SKILL.md`) | `web` 6.606 byte · `print` 6.131 · `deck` 6.081 · `chart` 4.919 · `extract` 5.741 · `diagram` 5.902 · `liquid-glass` 4.905 | `wc -c` |
 | Hook | Không in gì | như trên |
 
 ## 🔒 An toàn

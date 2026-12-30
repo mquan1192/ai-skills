@@ -61,7 +61,7 @@ Input: the project's frontend code, its tokens and design notes. Output: changes
 
 | Part | Detail | Source |
 |---|---|---|
-| Skill documents | `SKILL.md` + 30 files in `references/`, 11 in `patterns/`; 78 files in the skill folder in all | the skill folder |
+| Skill documents | `SKILL.md` + 30 files in `references/`, 11 in `patterns/`; 80 files in the skill folder in all | the skill folder |
 | Starter tokens (PROPOSED) | `tokens/`: `design-tokens.css` (CSS custom properties `--q-*`), `light.json`, `dark.json`, `semantic.json`, `motion.json`, `effects.json` / `effects.css`, `landing.css` | `tokens/` |
 | Examples | `examples/`: dashboard, landing, three-language article and effects demos (HTML / CSS / JS), 30 small interactions for buttons, forms and status `micro-interactions.css` / `micro-interactions.js` with their demo page `micro-demo.html` / `micro-demo.css`, the theme controller `theme.js` (auto by the sun or the OS / light / dark, saved in `localStorage`) with the three-position switch `theme-switch.css`, running text `prose.css`, `Sidebar.tsx`, `integration.md` (framework adapters) | `examples/` |
 | `q design ui-lint` | Static linter for `.css .html .htm .jsx .tsx .js .mjs .ts`; regex plus a light CSS reader, not a browser | the `q` command of Q Kit |

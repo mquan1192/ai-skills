@@ -11,6 +11,7 @@ This version applies the findings of an audit of the set with its own skills. Ev
 | Where | Main points |
 |---|---|
 | [`q-design`](plugins/q-design/README.en.md) | `web`: `q design ui-lint` has 31 rules instead of 28. New: a page with a dark theme but without the colour lock (QL29), `color-scheme` without `only` (QL30), a theme script that loads too late (QL31) |
+| `q-design` | `web`: a demo page for the 30 small interactions, with replay, simulated failures and the words a screen reader gets |
 | `q-design` | `web`: the colour pairs of the dashboard sample as ready input for `q design contrast-gate` |
 | `q-design` | `deck`, `print`: the templates carry the colour lock. They have no theme switch |
 | `q-design` | `liquid-glass`: the sample page has the colour lock and the switch auto / light / dark |
@@ -26,6 +27,7 @@ This version applies the findings of an audit of the set with its own skills. Ev
 | `q-design` | **`liquid-glass`: the glass follows the `color-scheme` of the page, no longer the device.** A page that turns dark only by `prefers-color-scheme` must declare `color-scheme: light dark` |
 | `q-kb` | **An index from before 4.3.0 can show `STALE` once, with `link_rules_old: true`.** One `q kb update` is enough, no `build` |
 | `q-kb` | The page of `q kb export --kind html` is new: light and dark theme with a switch, one language per page (Vietnamese, English or Japanese, from the `language` of the project), a phone layout, arrow keys, and an address for each node |
+| `q-design` | `web`: all effects use one motion scale (120 / 180 / 280 / 420 ms). A dialog opens in 280 ms instead of 350, a drawer in 280 instead of 450 |
 | `q-design` | `web`: the chart of the dashboard sample has a scale, dates, a unit and the last value; on a phone the table keeps its action column in view |
 | `q-lang` | `html`: `HTML-LOAD-03` and its scan leave out the script that sets the theme before the first paint |
 | Maintainers | The repository has its own `q kb` settings, so its documents can be searched. The privacy scan and the packages leave out the index, which Git ignores |
@@ -36,6 +38,8 @@ This version applies the findings of an audit of the set with its own skills. Ev
 | Where | Main points |
 |---|---|
 | `q-kb` | `q kb verify` no longer reports file names in backticks as broken links, and a KB without a real broken link passes. Only a link, or `supersedes:` in the front matter, can be broken |
+| `q-design` | **`web`: a failed delete with typed confirmation and a failed command of an assistant were shown as done.** A project that copied `micro-interactions.js` should take the new file |
+| `q-design` | `web`: the small interactions keep the keyboard focus and announce what happened |
 | `q-design` | `web`: visible words are part of the name of the sidebar button and of the figure links; controls of the samples are at least 44 px high on touch screens; the placeholder text has enough contrast |
 | `q-design` | `deck`: colours written in place are variables. The skill says that `render-check` is not a check of a deck |
 | Documents | `q flow task decide --all`, how `q kb` finds the project from a subfolder, all accepted headers of a glossary table, and the sizes of the `SKILL.md` files |
