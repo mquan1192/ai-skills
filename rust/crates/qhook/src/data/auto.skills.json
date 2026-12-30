@@ -129,6 +129,7 @@
         "HTML-ACC-03: A button or link that shows only an icon has a name in words (`aria-label` or hidden text), and the icon itself is `aria-hidden=\"true\"`.",
         "HTML-CORE-04: An `id` is unique in the finished page: inside a loop or a partial it is built from the key of the row, together with the `for` and `aria-` values that name it.",
         "HTML-CORE-05: Elements nest as the parser allows: no block in `<p>`, no link or button in a link, no form in a form; the parser moves or closes them without an error.",
+        "HTML-CORE-07: A page with a light and a dark theme has `<meta name=\"darkreader-lock\">` and `color-scheme: only <theme shown>`; its theme script in `<head>` is not deferred.",
         "HTML-FORM-03: Codes, postal, phone and card numbers are text with `inputmode=\"numeric\"` or `type=\"tel\"`; `type=\"number\"` is for amounts and can drop leading zeros.",
         "HTML-FORM-04: Fields about the user have an `autocomplete` value (`email`, `postal-code`, `current-password`, `one-time-code`), and pasting is not blocked.",
         "HTML-SEC-01: Outside text goes through the escaping output of the template; raw output (`|safe`, `<%- %>`, `{!! !!}`, `Html.Raw`, `v-html`, `{@html}`) is for sanitized HTML.",
