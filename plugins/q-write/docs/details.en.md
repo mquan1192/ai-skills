@@ -98,22 +98,22 @@ Needs only `q-core` (it holds the `q` command), no other plugin. Boundaries: lay
 
 ## 📏 Context cost
 
-Measured on 22/12/2026: `qdev budget-check --plugin plugins/q-write` (run in the repository).
+Measured on 30/12/2026: `qdev budget-check --plugin plugins/q-write` (run in the repository).
 
 | Layer | Always on | When called |
 |---|---|---|
 | Skill descriptions | 1,631 characters for 7 skills (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 210, `report` 275, `translate` 229) | 0 |
 | `CLAUDE.md` block (if added) | 284 characters (VI version) | 0 |
-| `SKILL.md` body | 0 | `edit` 15,603 bytes; `translate` 7,032; `report` 6,298; `mail` 5,919; `present` 5,344; `glossary` 4,890; `digest` 3,791 |
+| `SKILL.md` file | 0 | `edit` 15,638 bytes; `translate` 7,032; `report` 6,316; `mail` 5,940; `present` 5,344; `glossary` 4,890; `digest` 3,791 |
 | Reference files | 0 | each ≤ 8 KB, only the files needed (References table of each `SKILL.md`) |
 | Hook | 0 | None; reminder lines ≤ 200 characters come from the router |
 
-🔸 The descriptions total 1,631 characters, under the 1,800-character cap per plugin. `edit` and `translate` exceed the `SKILL.md` size target (6,144 bytes, warning only). The common path of `edit` has exceeded the 24 KB cap since 2.2.0 (flow principles added). Real token counts with `/context` are not measured.
+🔸 The descriptions total 1,631 characters, under the 1,800-character cap per plugin. `edit` and `translate` exceed the `SKILL.md` size target (6,144 bytes, warning only); the target counts the body without the front matter, so `report` is not over it. The common path of `edit` has exceeded the 24 KB cap since 2.2.0 (flow principles added). Real token counts with `/context` are not measured.
 
 ## ⬆️ Upgrade and old names
 
 - 2.x → 3.0.0: new names in `shared/rename-map.json`; `/writing-style:check translate` → `/q-write:translate`. The aliases for the old names were removed in 3.1.0.
-- Version 1 (`writing-style-bundle`, skill `q-writing-style`, hook `stylewatch.py`) → version 2: names in `shared/rename-map.json`; version 1 must move to ai-skills 2.3.1 before 4.0.
+- Version 1 (`writing-style-bundle`, skill `q-writing-style`, hook `stylewatch.py`) → version 2: names in `shared/rename-map.json`; version 1 must move to ai-skills 2.3.1 before 4.x.
 - General guide: [UPGRADING.en.md](../../../UPGRADING.en.md), history: [CHANGELOG.md](../CHANGELOG.md).
 
 ## 🔒 Safety

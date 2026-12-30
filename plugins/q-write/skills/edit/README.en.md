@@ -115,7 +115,7 @@ keys `mode`, `language`, `approver` can live in `.qkit.json` at the project root
 **From version 1.** `writing-style-bundle` became the plugin `writing-style`; skill `q-writing-style` became
 `writing-style`; hook `stylewatch.py` became `style_remind.py`; the `CLAUDE.md` markers `writing-style-bundle` became
 `qkit:writing-style` (`shared/rename-map.json`). `style-guide.md` was split into `style-guide-principles.md`,
-`style-guide-vi.md`, `style-guide-ja-en.md`, `style-guide-general.md`. Version 1 cannot go straight to 4.0: upgrade to
+`style-guide-vi.md`, `style-guide-ja-en.md`, `style-guide-general.md`. Version 1 cannot go straight to 4.x: upgrade to
 ai-skills 2.3.1 first, with the installer of 2.3.1 (`UPGRADING.en.md` of the set). The plugin has no folder install: you install
 it in Claude Code. v1 settings files are read unchanged; an old `skill_name` value (`q-writing-style`, `q-doc-edit`) is
 replaced by `q-write:edit`.
