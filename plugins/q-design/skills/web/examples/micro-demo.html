@@ -165,9 +165,10 @@
           <p class="use">Use for a delete that is easy to take back; it asks nothing first.</p>
           <div class="stage">
             <ul class="lines" data-part="list" tabindex="-1" aria-label="Contacts"><li class="q-fx-leave"><div><div class="line"><span class="grow">Aiko</span><button type="button" data-remove aria-label="Delete Aiko">Delete</button></div></div></li><li class="q-fx-leave"><div><div class="line"><span class="grow">Binh</span><button type="button" data-remove aria-label="Delete Binh">Delete</button></div></div></li><li class="q-fx-leave"><div><div class="line"><span class="grow">Clara</span><button type="button" data-remove aria-label="Delete Clara">Delete</button></div></div></li></ul>
+            <div class="q-fx-field-error error" data-part="error"><p>Not deleted: the server did not answer.</p></div>
             <div class="bar q-fx-dock" data-part="undo"><span class="grow" data-part="label">Nothing deleted</span><button type="button" data-part="back">Undo</button><i class="q-fx-dock-clock" data-part="clock" aria-hidden="true"></i></div>
           </div>
-          <footer><div class="controls"><button type="button" data-again>Reset</button></div>
+          <footer><div class="controls"><button type="button" data-again>Reset</button><label class="check"><input type="checkbox" data-fail autocomplete="off">Simulate failure</label></div>
           <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
         </article>
         <article class="demo" id="E-DND-1">
@@ -195,8 +196,9 @@
           <div class="stage">
             <table><thead><tr><th class="pick"><label><input type="checkbox" data-part="all" aria-label="Choose all" autocomplete="off"></label></th><th>File</th><th class="num">Size</th></tr></thead><tbody><tr data-row-name="Plan"><td class="pick"><label><input type="checkbox" data-part="pick" aria-label="Choose Plan" autocomplete="off"></label></td><td>Plan</td><td class="num">12 KB</td></tr><tr data-row-name="Budget"><td class="pick"><label><input type="checkbox" data-part="pick" aria-label="Choose Budget" autocomplete="off"></label></td><td>Budget</td><td class="num">48 KB</td></tr><tr data-row-name="Notes"><td class="pick"><label><input type="checkbox" data-part="pick" aria-label="Choose Notes" autocomplete="off"></label></td><td>Notes</td><td class="num">3 KB</td></tr></tbody></table>
             <div class="bar q-fx-dock" data-part="bar"><div class="q-fx-swap q-fx-swap--block grow" data-part="swap"><div data-face="pick" class="is-on"><span class="grow"><b data-part="number">0</b> chosen</span><span class="row"><button type="button" class="quiet" data-part="none">Clear</button><button type="button" data-part="act">Archive</button></span></div><div data-face="done"><span class="grow" data-part="result">Archived</span><button type="button" data-part="back">Undo</button></div></div><i class="q-fx-dock-clock" data-part="clock" aria-hidden="true"></i></div>
+            <div class="q-fx-field-error error" data-part="error"><p>Not archived: the server did not answer. Try again.</p></div>
           </div>
-          <footer><div class="controls"><button type="button" data-again>Reset</button></div>
+          <footer><div class="controls"><button type="button" data-again>Reset</button><label class="check"><input type="checkbox" data-fail autocomplete="off">Simulate failure</label></div>
           <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
         </article>
         <article class="demo" id="E-PNL-1">
@@ -295,10 +297,11 @@
           <header><h3>Press and hold</h3><code>E-HOLD-1</code></header>
           <p class="use">Use for a frequent action of medium risk. A short press, a screen reader or reduced motion gets a dialog instead.</p>
           <div class="stage">
-            <button type="button" class="q-fx-hold danger" data-part="button"><span class="q-fx-swap" data-part="swap"><span data-face="rest" class="is-on">Hold to archive</span><span data-face="holding">Keep holding…</span><span data-face="hint">Hold for one second</span><span data-face="done"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>Archived</span></span></button>
+            <button type="button" class="q-fx-hold danger" data-part="button"><span class="q-fx-swap" data-part="swap"><span data-face="rest" class="is-on">Hold to archive</span><span data-face="holding">Keep holding…</span><span data-face="busy"><i class="q-fx-ring" aria-hidden="true"></i>Archiving…</span><span data-face="hint">Hold for one second</span><span data-face="done"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>Archived</span></span></button>
+            <div class="q-fx-field-error error" data-part="error"><p>Not archived: the server did not answer. Try again.</p></div>
             <dialog class="q-fx-modal" data-slot="ask" aria-labelledby="hold-title"><h4 id="hold-title">Archive this project?</h4><p class="muted">You can open it again from the archive.</p><div class="row"><button type="button" data-slot="no">Cancel</button><button type="button" class="primary" data-slot="yes">Archive</button></div></dialog>
           </div>
-          <footer><div class="controls"><button type="button" data-again>Reset</button></div>
+          <footer><div class="controls"><button type="button" data-again>Reset</button><label class="check"><input type="checkbox" data-fail autocomplete="off">Simulate failure</label></div>
           <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
         </article>
         <article class="demo" id="E-DEL-1">
@@ -404,7 +407,7 @@
           <p class="use">Use before an assistant runs a command that changes something. One question at a time.</p>
           <div class="stage">
             <div class="asks" data-part="list" tabindex="-1" role="group" aria-label="Commands to approve"><p class="muted">Press Play: two commands wait for your answer.</p></div>
-            <template><div class="card-ask"><span class="q-fx-swap q-fx-swap--start" data-part="swap"><span data-face="ask" class="is-on">Run this command?</span><span data-face="busy"><i class="q-fx-ring" aria-hidden="true"></i>Running <code data-part="command"></code></span><span data-face="done"><svg class="icon good" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span data-part="result"></span></span><span data-face="fail"><svg class="icon bad" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg><span data-part="why"></span></span><span data-face="no"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg>Denied, not run</span></span>
+            <template><div class="card-ask"><span class="q-fx-swap q-fx-swap--start" data-part="swap"><span data-face="ask" class="is-on">Run this command?</span><span data-face="busy"><i class="q-fx-ring" aria-hidden="true"></i>Running <code data-part="command"></code></span><span data-face="done"><svg class="icon good" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span data-part="result"></span></span><span data-face="fail"><svg class="icon bad" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg><span data-part="why">Failed</span></span><span data-face="no"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg>Denied, not run</span></span>
               <div class="q-fx-fold" data-part="body"><div><pre data-part="command"></pre><div class="row"><button type="button" class="primary" data-part="yes">Allow</button><button type="button" data-part="no">Deny</button></div></div></div></div></template>
           </div>
           <footer><div class="controls"><button type="button" data-again>Play</button><label class="check"><input type="checkbox" data-fail autocomplete="off">Simulate failure</label></div>
@@ -443,10 +446,10 @@
     'E-PRG-1': {make: card => { const x = qfx.job(card); let stop = new AbortController(); return {async run() { stop.abort(); const {signal} = stop = new AbortController();
       try { x.wait(); await wait(2000, signal); await steps(x.set, signal, fails(card) ? .6 : 1); await wait(300, signal); x.end('done'); } catch { if (!signal.aborted) x.end('fail'); } }, destroy() { stop.abort(); x.destroy(); }}; }, play: x => x.run()},
     'E-BTN-5': {make: card => qfx.submit(card, {work: work(card, 1200)})},
-    'E-ROW-4': {make: card => { const name = r => r.querySelector('.grow').textContent; return qfx.removable(card, {label: rows => rows.length > 1 ? `${rows.length} contacts deleted` : `${name(rows[0])} deleted`, back: rows => `${rows.map(name).join(', ')} back in the list`}); }},
+    'E-ROW-4': {make: card => { const name = r => r.querySelector('.grow').textContent; return qfx.removable(card, {label: rows => rows.length > 1 ? `${rows.length} contacts deleted` : `${name(rows[0])} deleted`, back: rows => `${rows.map(name).join(', ')} back in the list`, commit: work(card, 600), fail: rows => `Not deleted: the server did not answer. ${rows.map(name).join(', ')} back in the list.`}); }},
     'E-DND-1': {make: card => qfx.sort($(card, 'list'), {status: $(card, 'status'), place: (el, n, all) => `${el.querySelector('.grow').textContent}, place ${n} of ${all}`})},
     'E-ROW-5': {make: card => qfx.sortable(card, {key: (row, k) => k === '2' ? Number(row.cells[2].dataset.v) : row.cells[k].textContent, tell: (b, up) => `Sorted by ${b.textContent.trim().toLowerCase()}, ${up ? 'lowest' : 'highest'} first`})},
-    'E-BULK-1': {make: card => qfx.bulk(card, {act: rows => rows.forEach(r => { r.hidden = true; }), undo: rows => rows.forEach(r => { r.hidden = false; }), words: {picked: n => `${n} chosen`, done: n => `${n} archived`, back: n => `${n} back in the list`}})},
+    'E-BULK-1': {make: card => qfx.bulk(card, {act: async rows => { await work(card, 600)(); rows.forEach(r => { r.hidden = true; }); }, undo: rows => rows.forEach(r => { r.hidden = false; }), words: {picked: n => `${n} chosen`, done: n => `${n} archived`, back: n => `${n} back in the list`}})},
     'E-PNL-1': {make: card => qfx.side(card, {fill: (face, row) => { slot(face, 'name').textContent = row.textContent; slot(face, 'place').textContent = row.dataset.place; slot(face, 'mail').textContent = row.dataset.mail; }})},
     'E-EDT-1': {make: card => qfx.edit(card, {save: () => work(card, 900)()})},
     'E-NUM-1': {make: card => qfx.stepper(card, {onchange: n => { slot(card, 'total').textContent = n * 12; }})},
@@ -454,7 +457,7 @@
     'E-LEN-1': {make: card => qfx.counter(card, {max: 60, words: n => n < 0 ? `${-n} character${n < -1 ? 's' : ''} too many` : `${n} character${n === 1 ? '' : 's'} left`})},
     'E-CHIP-1': {make: card => { const x = qfx.chips(card, {max: 4, valid: (v, all) => /^[A-Z]{2}-\d{4}$/i.test(v) && !all.includes(v)}); ['AB-1024', 'chair'].forEach(v => x.add(v)); say(card, ''); return x; }},
     'E-ERR-1': {make: card => qfx.errors(card, {title: n => n ? `${n} field${n > 1 ? 's' : ''} to correct` : 'Sent', check: f => f.id === 'err-name' ? (f.value.trim() ? '' : 'Enter your name.') : /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.value) ? '' : 'Enter the whole address, with the part after the @ sign.'})},
-    'E-HOLD-1': {make: card => { const ask = slot(card, 'ask'), x = qfx.hold(card, {ask: () => ask.showModal()}); slot(card, 'no').addEventListener('click', () => ask.close()); slot(card, 'yes').addEventListener('click', () => { ask.close(); x.finish(); }); return x; }},
+    'E-HOLD-1': {make: card => { const ask = slot(card, 'ask'), x = qfx.hold(card, {ask: () => ask.showModal(), confirm: work(card, 900)}); slot(card, 'no').addEventListener('click', () => ask.close()); slot(card, 'yes').addEventListener('click', () => { ask.close(); x.finish(); }); return x; }},
     'E-DEL-1': {make: card => qfx.typed(card, {name: 'atlas', work: work(card, 1200), done: () => say(card, 'Project deleted')})},
     'E-SAVE-1': {make: card => { const x = qfx.autosave(card), s = qfx.scope(), box = card.querySelector('textarea'); let timer;
       s.on(box, 'input', () => { x.touch(); s.stop(timer); timer = s.after(600, () => x.run(work(card, 900))); }); s.on(slot(card, 'offline'), 'change', e => x.offline(e.target.checked)); return {destroy() { s.destroy(); x.destroy(); }}; }},
