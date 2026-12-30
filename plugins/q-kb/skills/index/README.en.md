@@ -101,7 +101,7 @@ Needs: Claude Code; the `q` command, which comes with the `q-core` plugin; `bash
 
 **From 3.x**: run `q kb update` once; `status` says `STALE` until then. With Vietnamese pages, first set `languages.kb_content` to `mixed` in `.qkb/config.json` (3.x wrote `en`). The Python engine in `.qkb/engine/` is replaced by `q kb`.
 
-**From version 1**: the old skill `q-knowledgebase` → `kb-index` (`shared/rename-map.json`). Version 1 cannot go straight to 4.0: upgrade to ai-skills 2.3.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
+**From version 1**: the old skill `q-knowledgebase` → `kb-index` (`shared/rename-map.json`). Version 1 cannot go straight to 4.x: upgrade to ai-skills 2.3.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
 
 ## 6. Configuration, limits, troubleshooting, tests
 
