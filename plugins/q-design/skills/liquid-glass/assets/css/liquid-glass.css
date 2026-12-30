@@ -7,7 +7,11 @@
      2 frosted    blur + tint, when backdrop-filter exists
      3 refracted  edge bends what is behind; only after liquid-glass.js finds Chromium and sets data-lg="refract"
    Force the solid look (a setting of the app, Safari has no prefers-reduced-transparency): <html data-lg-solid>. */
-:where(:root) { color-scheme: light dark; }   /* weakest rule: a page that sets its own color-scheme keeps it */
+/* Theme: the glass follows the color-scheme that is in force on the page, never the device alone, so a light page stays
+   light on a dark device. data-theme on <html> sets it here; any other way to switch must set color-scheme itself
+   (references/css-svg.md, Themes). "only": automatic dark modes leave the colours alone. */
+:root[data-theme="light"] { color-scheme: light; color-scheme: only light; }
+:root[data-theme="dark"] { color-scheme: dark; color-scheme: only dark; }
 :root {
   --lg-solid: #ffffff;                       /* base and fallback */
   --lg-tint: rgb(255 255 255 / 0.78);        /* alpha checked over black and white: contrast.json */
@@ -21,8 +25,21 @@
   --lg-radius: 28px;
   --lg-pad: 6px;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+@supports (color: light-dark(#000000, #ffffff)) {
+  :root {
+    --lg-solid: light-dark(#ffffff, #1b2130);
+    --lg-tint: light-dark(rgb(255 255 255 / 0.78), rgb(20 25 38 / 0.78));
+    --lg-text: light-dark(#14181f, #f3f6fb);
+    --lg-line: light-dark(rgb(15 23 42 / 0.18), rgb(255 255 255 / 0.24));
+    --lg-rim: inset 0 1px 0 light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.28)), inset 0 0 0 1px light-dark(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.10));
+    --lg-shadow: 0 1px 2px light-dark(rgb(15 23 42 / 0.10), rgb(0 0 0 / 0.35)), 0 15px 34px -16px light-dark(rgb(15 23 42 / 0.40), rgb(0 0 0 / 0.75));
+    --lg-press: light-dark(rgb(15 23 42 / 0.10), rgb(255 255 255 / 0.14));
+    --lg-focus: light-dark(#0b57d0, #a8c7fa);
+  }
+}
+/* browsers before light-dark() (Chrome 123, Safari 17.5, Firefox 120): dark needs data-theme="dark" */
+@supports not (color: light-dark(#000000, #ffffff)) {
+  :root[data-theme="dark"] {
     --lg-solid: #1b2130;
     --lg-tint: rgb(20 25 38 / 0.78);
     --lg-text: #f3f6fb;
@@ -32,16 +49,6 @@
     --lg-press: rgb(255 255 255 / 0.14);
     --lg-focus: #a8c7fa;
   }
-}
-:root[data-theme="dark"] {
-  --lg-solid: #1b2130;
-  --lg-tint: rgb(20 25 38 / 0.78);
-  --lg-text: #f3f6fb;
-  --lg-line: rgb(255 255 255 / 0.24);
-  --lg-rim: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.10);
-  --lg-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 16px 36px -16px rgb(0 0 0 / 0.75);
-  --lg-press: rgb(255 255 255 / 0.14);
-  --lg-focus: #a8c7fa;
 }
 
 /* 1 solid */
