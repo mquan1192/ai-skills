@@ -1,4 +1,6 @@
-/* Web Design: independent PROPOSED tokens. No commercial assets. */
+/* Web Design: independent PROPOSED tokens. No commercial assets.
+   Colour pairs of the dashboard: examples/app-contrast-light.json and app-contrast-dark.json. After a colour change run
+   q design contrast-gate on both. */
 :root {
   --q-space-1: 4px;
   --q-space-2: 8px;

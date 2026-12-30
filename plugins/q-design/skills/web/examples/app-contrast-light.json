@@ -1,0 +1,202 @@
+{
+ "name": "Web Design app tokens - light",
+ "scope": "The pairs that examples/dashboard.html draws with tokens/design-tokens.css: text, action labels, status badges, control borders, selected controls, focus ring, chart lines and the glass goal card. Same values as tokens/light.json. Not covered: decorative dividers (border), shadows, the overlay.",
+ "modes": {
+  "light": {
+   "canvas": "#f3f6fb",
+   "surface": "#ffffff",
+   "surface-raised": "#f8faff",
+   "text": "#162033",
+   "text-muted": "#526077",
+   "control-border": "#77849b",
+   "primary": "#1758c7",
+   "primary-hover": "#1248a5",
+   "on-primary": "#ffffff",
+   "focus": "#1758c7",
+   "interactive": "#e8effc",
+   "positive": "#146443",
+   "positive-soft": "#e0f3e9",
+   "warning": "#785008",
+   "warning-soft": "#fff0cf",
+   "chart-1": "#1758c7",
+   "glass": "#ffffff"
+  }
+ },
+ "checks": [
+  {
+   "id": "text",
+   "foreground": "text",
+   "background": "canvas",
+   "minimum": 4.5
+  },
+  {
+   "id": "text",
+   "foreground": "text",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "text",
+   "foreground": "text",
+   "background": "surface-raised",
+   "minimum": 4.5
+  },
+  {
+   "id": "text",
+   "foreground": "text",
+   "background": "interactive",
+   "minimum": 4.5
+  },
+  {
+   "id": "text",
+   "foreground": "text-muted",
+   "background": "canvas",
+   "minimum": 4.5
+  },
+  {
+   "id": "text",
+   "foreground": "text-muted",
+   "background": "surface",
+   "minimum": 4.5
+  },
+  {
+   "id": "text",
+   "foreground": "text-muted",
+   "background": "surface-raised",
+   "minimum": 4.5
+  },
+  {
+   "id": "text",
+   "foreground": "text-muted",
+   "background": "interactive",
+   "minimum": 4.5
+  },
+  {
+   "id": "action-label",
+   "foreground": "on-primary",
+   "background": "primary",
+   "minimum": 4.5
+  },
+  {
+   "id": "action-label",
+   "foreground": "on-primary",
+   "background": "primary-hover",
+   "minimum": 4.5
+  },
+  {
+   "id": "action-text",
+   "foreground": "primary",
+   "background": "surface-raised",
+   "minimum": 4.5
+  },
+  {
+   "id": "status",
+   "foreground": "positive",
+   "background": "positive-soft",
+   "minimum": 4.5
+  },
+  {
+   "id": "status",
+   "foreground": "warning",
+   "background": "warning-soft",
+   "minimum": 4.5
+  },
+  {
+   "id": "control-border",
+   "foreground": "control-border",
+   "background": "canvas",
+   "minimum": 3
+  },
+  {
+   "id": "control-border",
+   "foreground": "control-border",
+   "background": "surface",
+   "minimum": 3
+  },
+  {
+   "id": "control-border",
+   "foreground": "control-border",
+   "background": "surface-raised",
+   "minimum": 3
+  },
+  {
+   "id": "selected-control",
+   "foreground": "primary",
+   "background": "canvas",
+   "minimum": 3
+  },
+  {
+   "id": "selected-control",
+   "foreground": "primary",
+   "background": "surface",
+   "minimum": 3
+  },
+  {
+   "id": "focus",
+   "foreground": "focus",
+   "background": "canvas",
+   "minimum": 3
+  },
+  {
+   "id": "focus",
+   "foreground": "focus",
+   "background": "surface",
+   "minimum": 3
+  },
+  {
+   "id": "focus",
+   "foreground": "focus",
+   "background": "surface-raised",
+   "minimum": 3
+  },
+  {
+   "id": "focus",
+   "foreground": "focus",
+   "background": "interactive",
+   "minimum": 3
+  },
+  {
+   "id": "chart",
+   "foreground": "chart-1",
+   "background": "surface",
+   "minimum": 3
+  },
+  {
+   "id": "chart",
+   "foreground": "text-muted",
+   "background": "surface",
+   "minimum": 3
+  }
+ ],
+ "composites": [
+  {
+   "id": "glass-card-text",
+   "surface": "glass",
+   "alpha": 0.84,
+   "backdrops": [
+    "canvas",
+    "interactive"
+   ],
+   "foregrounds": [
+    "text",
+    "text-muted",
+    "primary"
+   ],
+   "minimum": 4.5
+  },
+  {
+   "id": "glass-card-focus-progress",
+   "surface": "glass",
+   "alpha": 0.84,
+   "backdrops": [
+    "canvas",
+    "interactive"
+   ],
+   "foregrounds": [
+    "focus",
+    "primary"
+   ],
+   "minimum": 3
+  }
+ ]
+}
