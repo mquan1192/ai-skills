@@ -4,7 +4,7 @@ Use the target's existing contrast tooling first. For simple role pairs, `q desi
 
 ## Input contract
 
-A JSON input contains name, scope, modes (each mode maps role names to hex values), checks, and optional composites. Every check identifies foreground/background role or literal color plus minimum ratio. Every composite identifies a surface role, alpha, backdrop list, foreground roles and minimum. RequiredRoles can record mandatory roles; a missing value remains incomplete instead of being guessed.
+A JSON input contains name, scope, modes (each mode maps role names to hex values), checks, and optional composites. Every check identifies foreground/background role or literal color plus minimum ratio. Every composite identifies a surface role, alpha, backdrop list, foreground roles and minimum. RequiredRoles can record mandatory roles; a missing value remains incomplete instead of being guessed. Ready inputs of this skill: `examples/app-contrast-*.json` (dashboard), `landing-contrast-*.json`, `glass-contrast-*.json`.
 
 Example schema fragments (choose values from the target system rather than this reference):
 

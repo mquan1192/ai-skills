@@ -57,7 +57,7 @@ Không cần nhớ lệnh: khi việc khớp một skill, Claude nhận một d�
 |---|---|---|---|
 | 🪝 **Nhắc đúng lệnh mà không làm chậm** | Một tiến trình Rust trả lời thay cho mọi gói; lỗi hoặc quá 2 giây thì im lặng | 13,5 ms mỗi câu nhắc (trung vị 20 lần, một máy Linux, 22/12/2026) | [`router.rs`](rust/crates/qhook/src/router.rs) · [số đo](docs/guide/internals.md#thời-gian-của-hook) |
 | 🔒 **Tải chương trình an toàn** | Tự nhận Windows hay Linux, tải đúng một file, so SHA-256 với giá trị nằm trong gói | File lệch thì không cài; bản đang có vẫn giữ | [`q-boot.sh`](plugins/q-core/boot/q-boot.sh) · [test](rust/crates/qsetup/tests/boot.rs) |
-| 📜 **Quy tắc code kiểm được** | Mỗi quy tắc có mã, mức, phiên bản, nguồn; lệnh quét chỉ ra chỗ cần đọc lại | 472 quy tắc cho 15 ngôn ngữ, riêng Rust 107 (28/12/2026) | [`shared/rules/`](shared/rules/SOURCES.md) |
+| 📜 **Quy tắc code kiểm được** | Mỗi quy tắc có mã, mức, phiên bản, nguồn; lệnh quét chỉ ra chỗ cần đọc lại | 473 quy tắc cho 15 ngôn ngữ, riêng Rust 107 (28/12/2026) | [`shared/rules/`](shared/rules/SOURCES.md) |
 | ✍️ **Dịch mà không sai số liệu** | Rút số, ngày, giờ, mã ở hai bản rồi so, hiểu cách viết ngày của ba thứ tiếng | Sai một ngày là thoát mã 1 (ví dụ bên dưới) | [`fact_check.rs`](rust/crates/qwrite/src/fact_check.rs) |
 | 📏 **Nhiều skill mà ít tốn ngữ cảnh** | Phiên chỉ nạp sẵn mô tả ngắn của skill tự gọi; 72 skill nhưng chỉ 22 mô tả; vượt trần thì không qua bước kiểm | 5.175 / 5.200 ký tự (28/12/2026) | [`budget.json`](tools/budget.json) |
 | 📦 **Nâng cấp mà không mất file đã sửa** | So ba chiều bằng SHA-256, sao lưu trước khi ghi, lỗi giữa chừng thì tự hoàn tác | Test so từng byte sau khi quay lại | [`qsetup`](rust/crates/qsetup/src) · [test](rust/crates/qsetup/tests/setup.rs) |

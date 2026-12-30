@@ -3,7 +3,7 @@
 Read tokens/light.json and tokens/dark.json independently. Values are PROPOSED, not claimed measurements. Both use the same semantic keys; do not derive dark by inverting RGB.
 
 ## Both themes, always (R-CO5)
-Web UI ships light and dark from one token set, with a switch the user can see. A new page or a redesign without both is not finished; only the owner can waive this (gate W5). A local fix in a product that has one theme reports the missing theme and does not add it in the same change. Slides and print are outside this rule.
+Web UI ships light and dark from one token set, with a switch the user can see. A new page or a redesign without both is not finished; only the owner can waive this (gate W5). A local fix in a product that has one theme reports the missing theme and does not add it in the same change. Slides and print are outside this rule: no switch, but they keep the colour lock.
 
 ## State model
 Preference is auto | light | dark, default auto; the resolved theme is light or dark. `<html data-theme>` holds the resolved theme, `<html data-theme-pref>` the preference. An explicit choice is stored; choosing auto removes the stored value.
