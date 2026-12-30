@@ -28,6 +28,7 @@ Read when: mode `publish`, and at the end of every ingest / add run.
      `new-files.txt` back into staging, run `q kb update --format json` again and confirm `broken` equals step 3.
      No version, no changelog entry. List the new broken links (file, line, written path), keep locks and requests
      open, fix in staging, then start again at step 2.
+   - `backtick_paths.count` higher → no roll back; name the new ones in the report: each is a wrong path or a mere example.
    - A new `secret_like` in `warnings` for a published page → roll back the same way; report path and line.
    - Same or lower → go on.
 8. **Version** `YYYY.MM.DD-NN` (NN = next publish number that day) → `version_file`. At the top of `changelog_file`,

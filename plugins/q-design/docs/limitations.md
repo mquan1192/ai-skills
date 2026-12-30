@@ -21,7 +21,7 @@ Table of contents: 1. What the values are · 2. What was and was not run · 3. T
 
 ## 3. The check commands
 
-- `q design ui-lint` is regex plus a light CSS and markup reader, not a browser: it does not run the cascade, reads one file at a time (except QL22, which reads the CSS and HTML / JSX of one run together), and reads Tailwind only in part. `.vue` files are not scanned. Its 28 rules have false positives and misses: a hint layer, not proof of quality.
+- `q design ui-lint` is regex plus a light CSS and markup reader, not a browser: it does not run the cascade, reads one file at a time (except QL22, which reads the CSS and HTML / JSX of one run together), and reads Tailwind only in part. `.vue` files are not scanned. QL29 (colour lock) sees a dark theme only when a sign of it stands in the page itself, not in linked CSS. Its 31 rules have false positives and misses: a hint layer, not proof of quality.
 - `q design contrast-gate` checks the hex pairs and composites named in its input file, not all CSS or WCAG.
 - Without the `q` command each skill names a few checks to do by eye and says which checks did not run.
 

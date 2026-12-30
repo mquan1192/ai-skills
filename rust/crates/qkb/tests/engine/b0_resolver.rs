@@ -136,11 +136,69 @@ fn verify_links_groups_causes() {
     let f = build(&[]);
     let result = engine::verify(&f.store, true, 30).unwrap();
     let links = &result["links"];
-    assert_eq!(links["broken_by_cause"]["AMBIGUOUS"]["count"], 1);
+    // Every path of the corpus stands in backticks: named, listed with file and line, and never a broken link.
+    assert_eq!(links["broken"], 0);
+    let named = &links["backtick_paths"];
+    assert_eq!(named["by_cause"], obj! {"AMBIGUOUS" => 1, "NOT_FOUND" => 2});
     assert_eq!(links["outside_index"]["count"], 1);
-    let items = list(&links["broken_by_cause"]["NOT_FOUND"]["items"]);
-    let item = items.iter().find(|i| i["path"] == TOPIC).unwrap();
+    let items = list(&named["items"]);
+    let item = items.iter().find(|i| i["path"] == TOPIC && i["cause"] == "NOT_FOUND").unwrap();
     assert_eq!(item["written"], "nothing-here.md");
     assert_eq!(item["line"], 8);
+    assert!(result["ok"] == true && list(&result["problems"]).is_empty());
     assert!(!engine::verify(&f.store, false, 30).unwrap().contains_key("links")); // plain verify unchanged
+}
+
+/// Backticks name a file, a link promises it: only the second can be broken.
+#[test]
+fn only_a_link_can_be_broken() {
+    let page = "# P\n\
+                Each skill has a `SKILL.md`, see `tools/x.md` and `docs/a/b.md#gone`.\n\
+                [`gone.md`](gone.md)\n\
+                [b](b.md#gone) and `b.md#gone`\n\
+                As code: `[x](never.md)` and `` `a` [y](never.md) ``.\n\
+                [a `tick](lost.md) and` b\n\
+                [twin](twin.md)\n";
+    let twin = "# Twin\n";
+    let corpus = [("docs/a/p.md", page), ("docs/a/b.md", "# B\n"), ("docs/a/x/twin.md", twin), ("docs/a/y/twin.md", twin)];
+    let f = Fixture::of(&files(&corpus), &obj! {});
+    let state = |line: i64| -> Vec<String> {
+        let edges = f.edges();
+        let here = edges.iter().filter(|e| e["relation"] == "REFERENCES" && e["path"] == "docs/a/p.md");
+        let sql = |id: &Value| f.rows(&format!("SELECT start FROM edges WHERE id='{}'", id.as_str().unwrap()))[0]["start"].clone();
+        here.filter(|e| sql(&e["id"]) == line).map(|e| e["state"].as_str().unwrap().to_owned()).collect()
+    };
+    assert_eq!(state(2), ["CURRENT"]); // docs/a/b.md is there, its heading is not: the edge leads to the file
+    assert_eq!(state(3), ["BROKEN"]); // the same path in the link text changes nothing
+    assert_eq!(state(4), ["BROKEN"]);
+    assert_eq!(state(5), [""; 0]); // a link shown as code is no link
+    assert_eq!(state(6), [""; 0]); // nor is one that code runs across
+    assert_eq!(state(7), [""; 0]);
+
+    let result = engine::verify(&f.store, true, 30).unwrap();
+    assert_eq!((&result["ok"], list(&result["problems"]).len()), (&Value::Bool(false), 2));
+    let links = &result["links"];
+    let causes = ["AMBIGUOUS", "NOT_FOUND", "ANCHOR_NOT_FOUND"].map(|c| links["broken_by_cause"][c]["count"].as_i64().unwrap());
+    assert_eq!((causes, &links["broken"]), ([1, 1, 1], &Value::from(3)));
+}
+
+/// An index from before the rule: `status` asks for one update, which removes the false edges without a changed file.
+#[test]
+fn false_edges_of_an_older_index_heal() {
+    let f = build(&[]);
+    let page = f.rows(&format!("SELECT id FROM nodes WHERE path='{TOPIC}' AND type='DOCUMENT'"))[0]["id"].clone();
+    let sql = "INSERT INTO edges VALUES ('old',?,'gone','REFERENCES','EXTRACTED',?,'reference',8,8,'','h',NULL,'BROKEN','','')";
+    f.store.run(sql, [page.as_str().unwrap(), TOPIC]).unwrap();
+    f.store.run("DELETE FROM meta WHERE key='link_rules'", []).unwrap();
+    for state in [engine::status(&f.store, false).unwrap(), engine::quick_status(&f.store).unwrap()] {
+        assert_eq!((&state["state"], &state["link_rules_old"]), (&Value::from("STALE"), &Value::Bool(true)));
+    }
+    assert_eq!(engine::verify(&f.store, false, 30).unwrap()["ok"], false);
+    assert_eq!(f.update()["modified"], 0);
+    let result = engine::verify(&f.store, false, 30).unwrap();
+    assert!(result["ok"] == true && !result.contains_key("link_rules_old"));
+    // An older index without a lost reference is not called stale.
+    f.store.run("DELETE FROM meta WHERE key='link_rules'", []).unwrap();
+    f.store.run("DELETE FROM refs WHERE resolution='NOT_FOUND'", []).unwrap();
+    assert_eq!(engine::status(&f.store, false).unwrap()["state"], "CURRENT");
 }

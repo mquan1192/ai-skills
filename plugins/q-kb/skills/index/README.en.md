@@ -47,7 +47,7 @@ KB pages (kb/**/*.md) + source code (projects/)
 Usual flow (from `skills/index/SKILL.md`):
 1. `q kb status --format json`: state `CURRENT` or `STALE`, changed and deleted files, and `skipped`: files that could not be read.
 2. `STALE` → `q kb update --format json`. Use `q kb build` only when there is no index yet.
-3. Link check: `q kb verify --links --format json` → `broken` count with file and line.
+3. Link check: `q kb verify --links --format json` → `broken` count with file and line. Only links count; file names in backticks that lead nowhere are listed under `backtick_paths`.
 4. Dependencies and impact: `q kb related <node>`, `q kb impact <node>`, `q kb path <from> <to>` (`--depth`, default 2).
    Hub and orphan pages: `q kb hubs`.
 5. Change the index scope: `q kb init --dry-run`, edit `.qkb/config.json`, then `q kb update`.

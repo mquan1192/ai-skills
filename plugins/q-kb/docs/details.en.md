@@ -92,7 +92,7 @@ The KB reminder (item `kb-first`) fires only for a question that does not start 
 
 ## Upgrade and old names
 
-From 3.x: after the upgrade run `q kb update` once; the text format of the index changed, and `q kb status` says `STALE` until then (`text_format_old`). An index is not shared between machines: a machine still on 3.x keeps working with its own index and needs its own `q kb update` when it is upgraded. `.qkb/config.json` from 3.x keeps `languages.kb_content` as `en`; with Vietnamese pages change it to `mixed` before that `q kb update`, because `en` turns off ranking by diacritics.
+From 4.2 or older: when `q kb status` says `STALE` with `link_rules_old`, run `q kb update` once; it removes the false broken links of file names in backticks. From 3.x: after the upgrade run `q kb update` once; the text format of the index changed, and `q kb status` says `STALE` until then (`text_format_old`). An index is not shared between machines: a machine still on 3.x keeps working with its own index and needs its own `q kb update` when it is upgraded. `.qkb/config.json` from 3.x keeps `languages.kb_content` as `en`; with Vietnamese pages change it to `mixed` before that `q kb update`, because `en` turns off ranking by diacritics.
 
 From 2.2.0 every plugin of the repository carries one shared version (`metadata.version` in `.claude-plugin/marketplace.json`), so `kb` moves to 2.2.0 with the other plugins.
 

@@ -31,6 +31,8 @@ A page with its own dark theme must not be recoloured by an extension or the bro
 | Samsung Internet dark mode | none; code cannot switch it off ([screens and devices](screens-devices.md) § 6) | not run |
 | Other extensions, high-contrast tools | no common lock | not run |
 
+`q design ui-lint` finds a missing lock (QL29), a `color-scheme` without `only` (QL30) and a late theme script (QL31).
+
 Never block `forced-colors` or a user style sheet: those are accessibility settings. Leave the lock out only when the owner asks for it.
 
 Switching never resets filters, input or navigation, and does not animate every property. A framework that renders the switch after load dispatches `qwd:theme-sync` on `document` once on mount. `theme.js` fires `qwd:theme` on `<html>`: canvas charts redraw on it; SVG coloured by CSS updates by itself.

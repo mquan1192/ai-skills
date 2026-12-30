@@ -93,7 +93,7 @@ Nhắc tra KB (mục `kb-first`) chỉ chạy với câu hỏi không mở đầ
 
 ## Nâng cấp và chuyển từ tên cũ
 
-Từ 3.x: sau khi nâng cấp, chạy `q kb update` một lần; dạng chữ trong chỉ mục đã đổi, và `q kb status` báo `STALE` cho tới lúc đó (`text_format_old`). Chỉ mục không dùng chung giữa các máy: máy còn ở 3.x vẫn chạy với chỉ mục của nó và cần `q kb update` riêng khi được nâng cấp. `.qkb/config.json` từ 3.x giữ `languages.kb_content` là `en`; KB có trang tiếng Việt thì đổi thành `mixed` trước khi chạy `q kb update`, vì `en` tắt phần xếp hạng theo dấu.
+Từ 4.2 trở về trước: khi `q kb status` báo `STALE` kèm `link_rules_old`, chạy `q kb update` một lần; lệnh này xóa các liên kết hỏng giả từ tên file trong backtick. Từ 3.x: sau khi nâng cấp, chạy `q kb update` một lần; dạng chữ trong chỉ mục đã đổi, và `q kb status` báo `STALE` cho tới lúc đó (`text_format_old`). Chỉ mục không dùng chung giữa các máy: máy còn ở 3.x vẫn chạy với chỉ mục của nó và cần `q kb update` riêng khi được nâng cấp. `.qkb/config.json` từ 3.x giữ `languages.kb_content` là `en`; KB có trang tiếng Việt thì đổi thành `mixed` trước khi chạy `q kb update`, vì `en` tắt phần xếp hạng theo dấu.
 
 Từ 2.2.0 mọi gói của repo dùng chung một số phiên bản (`metadata.version` trong `.claude-plugin/marketplace.json`), nên `kb` lên 2.2.0 cùng các gói khác.
 

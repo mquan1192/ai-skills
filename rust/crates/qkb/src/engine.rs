@@ -5,7 +5,7 @@
 use crate::context::{self, metadata};
 use crate::core::{
     CODE_EXT, Cfg, Edge, KErr, LookupFailed, Node, Res, Row, Store, TEXT_AT, UNREADABLE, config_text, digest, extract_code, extract_markdown, fold,
-    int, json_text, now, object, owned, s, safe_path, span, strs, texts, val,
+    LINK_RULES, int, is_link, json_text, now, object, owned, s, safe_path, span, strs, texts, val,
 };
 use crate::retrieval::{self, mtime_ns, whole_or_float};
 use crate::rx::{self, bare, push_new, slashes};
@@ -177,6 +177,12 @@ fn set_resolution(store: &Store, id: &str, resolution: &str) -> Res<()> {
     store.run("UPDATE refs SET resolution=? WHERE id=?", params![resolution, id]).map(|_| ())
 }
 
+/// The reference was written as a link, not only named in backticks. Read from the line kept with it, so that the
+/// references of an older index are told apart as well.
+fn link_row(r: &Row) -> bool {
+    is_link(s(r, "evidence"), s(r, "written"), s(r, "anchor"))
+}
+
 /// The edge of one resolved reference.
 fn ref_edge(store: &Store, r: &Row, target: &str, heading: &str, state: &str, target_hash: Option<&str>) -> Res<()> {
     store.edge(&Edge {
@@ -229,6 +235,8 @@ pub fn resolve_refs(store: &Store) -> Res<()> {
             continue;
         }
         let code_ref = if relation == "REFERENCES" { code_anchor(s(first, "anchor")) } else { None };
+        // A path in backticks names a file and promises nothing: it gives an edge when the file is there, never a BROKEN one.
+        let mention = relation == "REFERENCES" && code_ref.is_none() && !link_row(first);
         if matches!(relation.as_str(), "REFERENCES" | "AFFECTS") && !s(first, "written").is_empty() {
             let found = resolver.resolve(s(first, "path"), s(first, "written"));
             let mut rule = found.rule;
@@ -242,7 +250,7 @@ pub fn resolve_refs(store: &Store) -> Res<()> {
                     first.insert("target_path".into(), Value::from(target));
                 }
                 // No edge for an ambiguous name either: verify --links lists it with its candidates.
-                None if rule != "NOT_FOUND" || code_ref.is_some() || relation == "AFFECTS" => continue,
+                None if rule != "NOT_FOUND" || code_ref.is_some() || mention || relation == "AFFECTS" => continue,
                 None => {}
             }
         }
@@ -262,7 +270,7 @@ pub fn resolve_refs(store: &Store) -> Res<()> {
             valid.extend(group.first());
         }
         for r in valid {
-            link_reference(store, r, code_ref, &mut anchors)?;
+            link_reference(store, r, code_ref, mention, &mut anchors)?;
         }
     }
     Ok(())
@@ -279,6 +287,7 @@ fn link_reference(
     store: &Store,
     r: &Row,
     code_ref: Option<Option<(i64, i64)>>,
+    mention: bool,
     anchors: &mut HashMap<String, HashMap<String, String>>,
 ) -> Res<()> {
     let path = s(r, "target_path");
@@ -316,7 +325,8 @@ fn link_reference(
         match anchors.get(path).and_then(|known| known.get(anchor)) {
             Some(section) => target.clone_from(section),
             None => {
-                state = "BROKEN";
+                // A mention still leads to the file.
+                state = if mention { "CURRENT" } else { "BROKEN" };
                 if matches!(s(r, "relation"), "REFERENCES" | "AFFECTS") {
                     set_resolution(store, s(r, "id"), "ANCHOR_NOT_FOUND")?;
                 }
@@ -442,6 +452,7 @@ pub fn update(store: &Store, force: bool) -> Res<Value> {
         store.setmeta("config_hash", &config_hash)?;
         let at = now();
         store.setmeta("last_indexed", &at)?;
+        store.setmeta("link_rules", LINK_RULES)?;
         store.setmeta(TEXT_AT, &at)?; // an update by the Python engine changes only the first of the two
         store.setmeta("last_update_seconds", &py_str_f64(elapsed))?;
         if force || store.getmeta("last_build_seconds")?.is_none_or(|v| v.is_empty()) {
@@ -602,7 +613,8 @@ pub fn quick_status(store: &Store) -> Res<Row> {
     deleted.sort();
     folders.sort();
     let config_changed = store.getmeta("config_hash")?.as_deref() != Some(&config_digest(&store.cfg));
-    let current = changed.is_empty() && deleted.is_empty() && folders.is_empty() && !config_changed && !old_text;
+    let old_links = store.old_links()?;
+    let current = changed.is_empty() && deleted.is_empty() && folders.is_empty() && !config_changed && !old_text && !old_links;
     folders.truncate(30);
     let mut result = as_row(obj! {"state" => state_name(current), "changed" => changed, "deleted" => deleted,
         "config_changed" => config_changed, "folders_changed" => folders, "fts5" => store.fts,
@@ -611,6 +623,9 @@ pub fn quick_status(store: &Store) -> Res<Row> {
         "note" => "Quick check: changed folders may hold added or removed files; run status or update to see them"});
     if old_text {
         result.insert("text_format_old".into(), Value::Bool(true));
+    }
+    if old_links {
+        result.insert("link_rules_old".into(), Value::Bool(true));
     }
     show_skipped(&skipped, &mut result);
     table_counts(store, &mut result)?;
@@ -646,12 +661,16 @@ pub fn status(store: &Store, deep: bool) -> Res<Row> {
     let deleted: Vec<&str> = old.keys().copied().filter(|p| !scan.contains_key(*p)).collect();
     let config_changed = store.getmeta("config_hash")?.as_deref() != Some(&config_digest(&store.cfg));
     let old_text = store.old_text()?;
-    let current = changed.is_empty() && deleted.is_empty() && !config_changed && !old_text;
+    let old_links = store.old_links()?;
+    let current = changed.is_empty() && deleted.is_empty() && !config_changed && !old_text && !old_links;
     let mut result = as_row(obj! {"state" => state_name(current), "changed" => changed, "deleted" => deleted,
         "config_changed" => config_changed, "fts5" => store.fts, "last_indexed" => store.getmeta("last_indexed")?,
         "database" => DATABASE});
     if old_text {
         result.insert("text_format_old".into(), Value::Bool(true)); // written by 3.x: run update once
+    }
+    if old_links {
+        result.insert("link_rules_old".into(), Value::Bool(true)); // written before 4.3: run update once
     }
     show_skipped(&skipped, &mut result);
     table_counts(store, &mut result)?;
@@ -679,7 +698,7 @@ pub fn changes(store: &Store, deep: bool) -> Res<Value> {
     let mut out = as_row(obj! {"state" => val(&st, "state"), "new" => new, "changed" => changed, "deleted" => deleted,
         "config_changed" => val(&st, "config_changed"), "count" => count, "deep" => deep, "hashed" => val(&st, "hashed"),
         "last_indexed" => val(&st, "last_indexed")});
-    for key in ["text_format_old", "skipped"] {
+    for key in ["text_format_old", "link_rules_old", "skipped"] {
         out.extend(st.get(key).map(|v| (key.to_owned(), v.clone())));
     }
     Ok(Value::Object(out))
@@ -1279,10 +1298,12 @@ pub fn explore(store: &Store, question: &str, opts: Search<'_>, depth: usize) ->
 
 // ---------------------------------------------------------------- verify
 
-/// `verify --links`: every extracted reference grouped by how it resolved at the last update, broken ones with file and
-/// line.
+const CAUSES: [&str; 3] = ["AMBIGUOUS", "NOT_FOUND", "ANCHOR_NOT_FOUND"];
+
+/// `verify --links`: every extracted reference grouped by how it resolved at the last update, broken links with file and
+/// line. A path in backticks that finds nothing is listed apart (`backtick_paths`): information, not a broken link.
 fn link_report(store: &Store, top: usize) -> Res<Value> {
-    let sql = "SELECT path,start,written,target_path,anchor,resolution,candidates FROM refs WHERE relation='REFERENCES' \
+    let sql = "SELECT path,start,evidence,written,anchor,resolution,candidates FROM refs WHERE relation='REFERENCES' \
                ORDER BY path,start";
     let mut rows = store.rows(sql, [])?;
     // KB -> code references are reported apart ("code"), so that the numbers of document links stay comparable.
@@ -1293,11 +1314,14 @@ fn link_report(store: &Store, top: usize) -> Res<Value> {
         reports::count(&mut by, if resolution.is_empty() { "same_file" } else { resolution });
     }
     let n = |rule: &str| by.get(rule).copied().unwrap_or(0);
-    let (mut groups, mut broken) = (Map::new(), 0);
+    let unresolved = rows.iter().filter(|r| CAUSES.contains(&s(r, "resolution")));
+    let (links, mentions): (Vec<&Row>, Vec<&Row>) = unresolved.partition(|r| link_row(r));
+    let mut groups = Map::new();
     let item = |r: &Row| obj! {"path" => val(r, "path"), "line" => val(r, "start"), "written" => val(r, "written")};
-    for cause in ["AMBIGUOUS", "NOT_FOUND", "ANCHOR_NOT_FOUND"] {
+    for cause in CAUSES {
         let mut items = Vec::new();
-        for r in rows.iter().filter(|r| s(r, "resolution") == cause).take(top) {
+        let found: Vec<&Row> = links.iter().copied().filter(|r| s(r, "resolution") == cause).collect();
+        for r in found.iter().take(top) {
             let mut entry = as_row(item(r));
             if !s(r, "candidates").is_empty() {
                 entry.insert("candidates".into(), pyjson::loads(s(r, "candidates"))?);
@@ -1307,9 +1331,15 @@ fn link_report(store: &Store, top: usize) -> Res<Value> {
             }
             items.push(entry);
         }
-        broken += n(cause);
-        groups.insert(cause.into(), obj! {"count" => n(cause), "items" => items});
+        groups.insert(cause.into(), obj! {"count" => found.len(), "items" => items});
     }
+    let mut mention_causes = BTreeMap::new();
+    mentions.iter().for_each(|r| reports::count(&mut mention_causes, s(r, "resolution")));
+    let mention_items: Vec<Value> = mentions.iter().take(top).map(|r| {
+        let mut entry = as_row(item(r));
+        entry.insert("cause".into(), val(r, "resolution"));
+        Value::Object(entry)
+    }).collect();
     let outside: Vec<Value> = rows.iter().filter(|r| s(r, "resolution") == "OUTSIDE_INDEX").take(top).map(item).collect();
     let files = store.rows("SELECT path,metadata FROM files", [])?;
     let (mut skipped, mut history) = (0, Vec::new());
@@ -1324,7 +1354,10 @@ fn link_report(store: &Store, top: usize) -> Res<Value> {
     history.truncate(top);
     let resolved = RESOLVED_RULES.iter().map(|r| n(r)).sum::<usize>() + n("same_file");
     Ok(obj! {"references" => rows.len(), "resolved" => resolved, "by_resolution" => reports::counts(&by),
-        "broken" => broken, "broken_by_cause" => groups,
+        "broken" => links.len(), "broken_by_cause" => groups,
+        "backtick_paths" => obj! {"count" => mentions.len(), "by_cause" => reports::counts(&mention_causes),
+            "note" => "file names in backticks that lead to no single file: no edge, not a broken link",
+            "items" => mention_items},
         "outside_index" => obj! {"count" => n("OUTSIDE_INDEX"),
             "note" => "existing files the index does not hold; no edge created", "items" => outside},
         "skipped_not_a_path" => skipped, "history_files_without_edges" => history,
@@ -1332,8 +1365,8 @@ fn link_report(store: &Store, top: usize) -> Res<Value> {
         "packs" => packs::summary(&store.cfg), "issues" => reports::issue_report(store, top)?,
         "parsers" => reports::parser_coverage(store)?,
         "note" => "AMBIGUOUS = several files of the same name in the project; write the path. NOT_FOUND = no indexed file \
-                   matches. code: KB references to code files (no edge when unresolved); line spans checked against the code \
-                   file hash of the last KB update (STALE) and its current length (LINE_OUT_OF_RANGE)."})
+                   matches. Only links count as broken. code: KB references to code files (no edge when unresolved); line \
+                   spans checked against the code file hash of the last KB update (STALE) and its current length (LINE_OUT_OF_RANGE)."})
 }
 
 /// `PRAGMA integrity_check`, first row.

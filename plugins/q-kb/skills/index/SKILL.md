@@ -26,9 +26,9 @@ Without q: impact of a page: search `kb/` for its file name and for the IDs it d
 | Task | Commands |
 |---|---|
 | Check the state | `q kb status --format json` (`CURRENT` / `STALE`; `UNVERIFIED` = no index; `skipped` = files that could not be read), `q kb doctor --format json` |
-| Bring the index up to date | `q kb update --format json` (changed files only); `q kb build` only when there is no index (Claude Code asks first). `text_format_old: true` in `status` = an index made by 3.x: one `update` is enough |
+| Bring the index up to date | `q kb update --format json` (changed files only); `q kb build` only when there is no index (Claude Code asks first). `text_format_old: true` in `status` = an index made by 3.x: one `update` is enough; `link_rules_old: true` (made before 4.3) too |
 | See what changed, without writing | `q kb changes` |
-| Check links and pages | `q kb verify --links --format json` → `broken` with file and line; `warnings`: possible secrets, overdue reviews, missing front matter, term tables that are not read |
+| Check links and pages | `q kb verify --links --format json` → `broken` (links) with file and line; `backtick_paths`: file names in backticks that lead nowhere, no error; `warnings`: possible secrets, overdue reviews, missing front matter, term tables that are not read |
 | Dependencies, impact | `q kb related <node>`, `q kb impact <node>`, `q kb path <from> <to>` (`--depth`, default 2) |
 | Where to start, pages not linked | `q kb hubs` |
 | Set up or change the scope | `q kb init --dry-run`, then edit `.qkb/config.json`, then `q kb update` |

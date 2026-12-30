@@ -48,7 +48,7 @@ Starter files, as needed: `tokens/` and `examples/` (dashboard, landing, article
 
 ## Commands
 
-- `q design ui-lint PATH...`: `file:line QLnn rule: message` (28 hints); exit 1 = findings.
+- `q design ui-lint PATH...`: `file:line QLnn rule: message` (31 hints); exit 1 = findings.
 - `q design render-check PAGE.html`: 375 / 768 / 1280 px; FAIL R01 overflow, R02 script error, R03 not finished; `CHECK R01` = width not tested; exit 3 = no browser.
 - `q design contrast-gate input.json`: contrast of colour pairs ([format](references/contrast-gate.md)); `--output` saves it.
 

@@ -23,7 +23,8 @@ Read when: importing or reviewing semantic proposals, a `secret_like` warning, o
 
 ## Origins
 
-Every edge has an origin. `EXTRACTED`: found in the text (links, backtick paths, includes, ID definitions).
+Every edge has an origin. `EXTRACTED`: found in the text (links, backtick paths, includes, ID definitions). Only a link can
+be `BROKEN`; a path in backticks gives an edge when the file exists and nothing when it does not.
 `INFERRED`: proposed by a model and approved by a person. The two stay apart even after approval.
 
 ## Semantic proposals

@@ -1,4 +1,4 @@
-//! The elements of an HTML or JSX source with their attributes and parents, for the rules QL26-QL28.
+//! The elements of an HTML or JSX source with their attributes and parents, for the rules QL26-QL31.
 //!
 //! HTML goes through the parser of `qlib`. JSX is read by a small lexer that knows strings, templates, comments, regular
 //! expressions and `{…}` nesting, so markup inside a JS string is not taken for an element. A file it cannot follow
@@ -30,6 +30,8 @@ pub struct Element {
     /// Attributes come from elsewhere (`{...props}`, `v-bind="…"`, `<html {{ attrs }}>`): nothing can be called missing.
     pub spread: bool,
     pub parent: Option<usize>,
+    /// The code of an HTML `<script>`; empty for every other element.
+    pub script: String,
 }
 
 impl Element {
@@ -70,7 +72,7 @@ fn from_html(raw: &str) -> Vec<Element> {
     for (line, token) in html::scan(raw).unwrap_or_default() {
         match token {
             Token::Start { tag, attrs, self_closing } => {
-                let mut e = Element { line, name: tag, attrs: Vec::new(), spread: false, parent: open.last().copied() };
+                let mut e = Element { line, name: tag, attrs: Vec::new(), spread: false, parent: open.last().copied(), script: String::new() };
                 for (name, value) in attrs {
                     html_attr(&mut e, &name, value.unwrap_or_default());
                 }
@@ -84,7 +86,12 @@ fn from_html(raw: &str) -> Vec<Element> {
                     open.truncate(at);
                 }
             }
-            Token::Text(_) | Token::Comment(_) => {}
+            Token::Text(t) => {
+                if let Some(e) = open.last().and_then(|i| out.get_mut(*i)).filter(|e| e.name == "script") {
+                    e.script.push_str(&t);
+                }
+            }
+            Token::Comment(_) => {}
         }
     }
     out
@@ -282,7 +289,7 @@ impl Lexer<'_> {
         }
         let (me, line) = (self.out.len(), self.line(i));
         let parent = self.open.last().copied();
-        self.out.push(Element { line, name, attrs: Vec::new(), spread: false, parent });
+        self.out.push(Element { line, name, attrs: Vec::new(), spread: false, parent, script: String::new() });
         self.open.push(me);
         let mut k = after;
         let children = loop {

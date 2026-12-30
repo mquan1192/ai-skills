@@ -48,7 +48,7 @@ Trang KB (kb/**/*.md) + mã nguồn (projects/)
 Luồng thường dùng (theo `skills/index/SKILL.md`):
 1. `q kb status --format json`: trạng thái `CURRENT` hoặc `STALE`, danh sách file đổi, file đã xóa, và `skipped`: file không đọc được.
 2. `STALE` → `q kb update --format json`. Chỉ khi chưa có chỉ mục mới dùng `q kb build`.
-3. Kiểm liên kết: `q kb verify --links --format json` → số `broken`, kèm file và dòng.
+3. Kiểm liên kết: `q kb verify --links --format json` → số `broken`, kèm file và dòng. Chỉ tính link; tên file trong backtick không dẫn tới đâu nằm ở `backtick_paths`.
 4. Phụ thuộc, ảnh hưởng: `q kb related <node>`, `q kb impact <node>`, `q kb path <từ> <đến>` (`--depth`, mặc định 2).
    Trang trung tâm và trang mồ côi: `q kb hubs`.
 5. Đổi phạm vi chỉ mục: `q kb init --dry-run`, sửa `.qkb/config.json`, rồi `q kb update`.
