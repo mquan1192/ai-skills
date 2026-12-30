@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Paper colours on purpose: the lock keeps Dark Reader and automatic dark modes from recolouring the page. -->
+<meta name="darkreader-lock">
+<meta name="color-scheme" content="only light">
 <meta name="report-type" content="one-page">
 <meta name="report-date" content="2026-01-15">
 <meta name="report-version" content="1">
@@ -10,6 +13,7 @@
 /* One-page report (A4 landscape, fixed order of six boxes). Values = tokens/report-tokens.json.
    Everything must fit on one page: shorten the text before shrinking the font below 9pt. */
 :root {
+  color-scheme: only light;
   --color-paper: #ffffff; --color-text: #162033; --color-text-muted: #526077;
   --color-rule: #d8deea; --color-rule-strong: #77849b; --color-accent: #1758c7; --color-table-head: #e8effc;
   --size-body: 10.5pt; --size-small: 9pt; --size-h1: 18pt; --size-h3: 12pt;

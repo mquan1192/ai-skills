@@ -1,6 +1,7 @@
 # Deck checks
 
 Rules of `q design deck-check` (HTML and PDF, no browser) and `q design deck-pdf` (browser measure, print, PDF). FAIL must be fixed; CHECK needs a person to look. Rule IDs are never reused.
+These two commands, and `q design contrast-gate` after a palette change, are the checks of a deck. `q design render-check` is not: it asks a page to fit 375 and 768 px, and a slide is 1280 px wide by design.
 
 | Rule | Level | What it finds | Fix |
 |---|---|---|---|

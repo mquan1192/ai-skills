@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Paper colours on purpose: the lock keeps Dark Reader and automatic dark modes from recolouring the page. -->
+<meta name="darkreader-lock">
+<meta name="color-scheme" content="only light">
 <meta name="report-type" content="technical">
 <meta name="report-date" content="2026-01-15">
 <meta name="report-version" content="1">
@@ -10,6 +13,7 @@
 /* Report template (print first). Values = tokens/report-tokens.json; keep both in step.
    Set <html lang> (vi, en, ja) and the running header text below. No external files, no network. */
 :root {
+  color-scheme: only light;
   --color-paper: #ffffff; --color-text: #162033; --color-text-muted: #526077;
   --color-rule: #d8deea; --color-rule-strong: #77849b; --color-accent: #1758c7; --color-table-head: #e8effc;
   --color-positive: #146443; --color-warning: #785008; --color-danger: #b02c3e;
