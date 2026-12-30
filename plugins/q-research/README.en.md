@@ -68,7 +68,7 @@ The plugin uses outside tools (`web` needs the network): keep it disabled and en
 
 ### ✅ Checks that were run
 
-- [x] In `rust/`: `cargo test --locked -p qopt` → 74 tests pass (shared by `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 22/12/2026).
+- [x] In `rust/`: `cargo test --locked -p qopt` → 75 tests pass (shared by `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 30/12/2026).
 - [x] `q lab skill-lint plugins/q-research` and `claude plugin validate plugins/q-research --strict` exit with code 0 (22/12/2026).
 - [ ] The skills were not tried with a real Claude (`eval run` costs tokens and needs the repository owner's agreement); `web` was not run on a live network.
 

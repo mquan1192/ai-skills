@@ -4,7 +4,47 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 
 ## [4.3.0] - 2026-12-30
 
-(summary follows)
+This version applies the findings of an audit of the set with its own skills. Every web page, slide and print template now tells dark-mode extensions to leave its colours alone, and `q design ui-lint` finds pages that do not. `q kb verify` no longer calls a file name in backticks a broken link, and the page of `q kb export` is new. There is nothing to migrate; [UPGRADING.en.md](UPGRADING.en.md), section "From 4.2.0 to 4.3.0", lists the few things to look at.
+
+### Added
+
+| Where | Main points |
+|---|---|
+| [`q-design`](plugins/q-design/README.en.md) | `web`: `q design ui-lint` has 31 rules instead of 28. New: a page with a dark theme but without the colour lock (QL29), `color-scheme` without `only` (QL30), a theme script that loads too late (QL31) |
+| `q-design` | `web`: the colour pairs of the dashboard sample as ready input for `q design contrast-gate` |
+| `q-design` | `deck`, `print`: the templates carry the colour lock. They have no theme switch |
+| `q-design` | `liquid-glass`: the sample page has the colour lock and the switch auto / light / dark |
+| [`q-lang`](plugins/q-lang/README.en.md) | `html`: rule `HTML-CORE-07`, the colour lock of a page with its own light and dark theme, with a scan. The rule packs now hold 473 rules for 15 languages |
+| [`q-stack`](plugins/q-stack/README.en.md) | `frontend`: a working rule on the colour lock |
+| [`q-kb`](plugins/q-kb/README.en.md) | `q kb verify --links` lists file names in backticks that lead to no file under `backtick_paths`: information only |
+| Install | `q setup` and `install-cli.ps1` accept 4.2.0 as the installed version |
+
+### Changed
+
+| Where | Main points |
+|---|---|
+| `q-design` | **`liquid-glass`: the glass follows the `color-scheme` of the page, no longer the device.** A page that turns dark only by `prefers-color-scheme` must declare `color-scheme: light dark` |
+| `q-kb` | **An index from before 4.3.0 can show `STALE` once, with `link_rules_old: true`.** One `q kb update` is enough, no `build` |
+| `q-kb` | The page of `q kb export --kind html` is new: light and dark theme with a switch, one language per page (Vietnamese, English or Japanese, from the `language` of the project), a phone layout, arrow keys, and an address for each node |
+| `q-design` | `web`: the chart of the dashboard sample has a scale, dates, a unit and the last value; on a phone the table keeps its action column in view |
+| `q-lang` | `html`: `HTML-LOAD-03` and its scan leave out the script that sets the theme before the first paint |
+| Maintainers | The repository has its own `q kb` settings, so its documents can be searched. The privacy scan and the packages leave out the index, which Git ignores |
+| Whole set | 13 plugins, 72 skills, as in 4.2.0. The always-loaded descriptions stay at 5,175 characters. Bundle version 4.3.0. No change in what the skills of `q-lab`, `q-write`, `q-motion`, `q-review`, `q-research` and `q-video` do |
+
+### Fixed
+
+| Where | Main points |
+|---|---|
+| `q-kb` | `q kb verify` no longer reports file names in backticks as broken links, and a KB without a real broken link passes. Only a link, or `supersedes:` in the front matter, can be broken |
+| `q-design` | `web`: visible words are part of the name of the sidebar button and of the figure links; controls of the samples are at least 44 px high on touch screens; the placeholder text has enough contrast |
+| `q-design` | `deck`: colours written in place are variables. The skill says that `render-check` is not a check of a deck |
+| Documents | `q flow task decide --all`, how `q kb` finds the project from a subfolder, all accepted headers of a glossary table, and the sizes of the `SKILL.md` files |
+
+### Not checked
+
+- macOS: nothing in this version was run there. Windows: on GitHub's machines only, not on a user's machine.
+- The new and changed pages: in Chromium only, with its automatic dark mode forced on. Not in Safari or Firefox, not on a phone, not with a screen reader, not with the extension Dark Reader itself.
+- The changed texts of the skills: not run with a real model.
 
 ## [4.2.0] - 2026-12-28
 

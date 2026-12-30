@@ -64,7 +64,7 @@ Technology: the `q lab …` commands of one Rust program; no extra packages, no 
 
 ### ✅ Checks that were run
 
-- [x] In `rust/`: `cargo test --locked -p qopt` → 74 tests pass (shared by `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 22/12/2026).
+- [x] In `rust/`: `cargo test --locked -p qopt` → 75 tests pass (shared by `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 30/12/2026).
 - [x] `claude plugin validate plugins/q-lab --strict` exits 0 (22/12/2026).
 - [ ] `eval run` was not tried with a real Claude (it costs tokens and needs your agreement).
 

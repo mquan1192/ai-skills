@@ -93,7 +93,7 @@ Missing ffmpeg without `--run` is not an error, only a note (`CHECK R05` in `ren
 
 On 22/12/2026, on Linux with `q video`, ffmpeg 6.1.1 and Chromium: three different clips (one without sound) joined with `--size` and `--fps` (picture 6.00 s, sound 6.02 s); a scene driven by CSS animation and GSAP; a sound file shorter than the picture; a selectable and a burned-in subtitle in Vietnamese and Japanese. On Windows (a GitHub machine, real ffmpeg and browser): two clips cut and joined, one scene rendered.
 
-In `rust/`: `cargo test --locked -p qopt` → 74 tests pass (shared by `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 22/12/2026).
+In `rust/`: `cargo test --locked -p qopt` → 75 tests pass (shared by `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 30/12/2026).
 
 - [ ] The skills were not tried with a live Claude (`eval run`, costs tokens).
 
