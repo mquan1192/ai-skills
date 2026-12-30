@@ -2,6 +2,14 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.3.0] - 2026-12-30
+
+### Added
+- `frontend`: a working rule on the colour lock.
+
+### Changed
+- Bundle version 4.3.0.
+
 ## [4.2.0] - 2026-12-28
 
 ### Changed

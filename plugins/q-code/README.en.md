@@ -2,7 +2,7 @@
 
 # 🛠️ q-code: debugging with evidence, small checked changes, performance, Rust, Go, C++, porting
 
-Version 4.2.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.3.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 > Renamed in 3.0.0: `code` → `q-code`, `/code:<skill>` → `/q-code:<skill>`; the aliases for the old names were removed in 3.1.0.
 

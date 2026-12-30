@@ -2,6 +2,12 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.3.0] - 2026-12-30
+
+### Changed
+- The docs describe `q flow task decide --all`.
+- Bundle version 4.3.0.
+
 ## [4.2.0] - 2026-12-28
 
 ### Added

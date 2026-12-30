@@ -2,6 +2,15 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.3.0] - 2026-12-30
+
+### Changed
+- The docs say how `q kb` finds the project from a subfolder.
+- Bundle version 4.3.0.
+
+### Fixed
+- The docs list every accepted header of a glossary table.
+
 ## [4.2.0] - 2026-12-28
 
 ### Added

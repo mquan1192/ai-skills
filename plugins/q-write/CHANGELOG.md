@@ -2,6 +2,15 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.3.0] - 2026-12-30
+
+### Changed
+- Bundle version 4.3.0.
+- No change in what the skills do.
+
+### Fixed
+- The sizes of the `SKILL.md` files in the docs.
+
 ## [4.2.0] - 2026-12-28
 
 ### Changed

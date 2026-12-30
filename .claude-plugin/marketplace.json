@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Q Kit: các gói skill cho Claude Code, cài từng gói hoặc cả bộ; q-core đi kèm, giữ chương trình q và router nhắc việc chung. Gói tùy chọn (q-lab, q-lang, q-motion, q-research, q-stack, q-video) tắt mặc định. | Q Kit: Claude Code plugins, installed one by one or all together; q-core comes along with the program q and the shared reminder router. Optional plugins (q-lab, q-lang, q-motion, q-research, q-stack, q-video) are off by default.",
-    "version": "4.2.0"
+    "version": "4.3.0"
   },
   "plugins": [
     {

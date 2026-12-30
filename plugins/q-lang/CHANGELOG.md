@@ -2,6 +2,16 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.3.0] - 2026-12-30
+
+### Added
+- `html`: rule `HTML-CORE-07`, the colour lock of a page with its own light and dark theme, with the scan `no-theme-lock`. The HTML pack has 32 rules.
+
+### Changed
+- `html`: rule `HTML-LOAD-03` and the scan `blocking-script` leave out the script that sets the theme before the first paint.
+- The README names the project page of the `typescript` skill.
+- Bundle version 4.3.0.
+
 ## [4.2.0] - 2026-12-28
 
 ### Added

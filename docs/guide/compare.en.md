@@ -4,9 +4,9 @@
 
 A page of the Q Kit [README](../../README.en.md).
 
-The table compares Q Kit 4.2.0 with three public skill sets. It states only what a file shows; each cell names its source. The data of the other three comes from a copy read during development (their code was not run), at these commits: `SP` = obra/superpowers `22f0b463e7a5`; `OS` = Fission-AI/OpenSpec `4c2da48f1e43`; `AN` = anthropics/skills `c82f95bc9d46`. Paths in a cell start at the root of their repository. "unknown" means the copy that was read has no file to decide it; it is not a claim about the live repository, and their READMEs may have changed since that commit.
+The table compares Q Kit 4.3.0 with three public skill sets. It states only what a file shows; each cell names its source. The data of the other three comes from a copy read during development (their code was not run), at these commits: `SP` = obra/superpowers `22f0b463e7a5`; `OS` = Fission-AI/OpenSpec `4c2da48f1e43`; `AN` = anthropics/skills `c82f95bc9d46`. Paths in a cell start at the root of their repository. "unknown" means the copy that was read has no file to decide it; it is not a claim about the live repository, and their READMEs may have changed since that commit.
 
-| Topic | Q Kit 4.2.0 | obra/superpowers | Fission-AI/OpenSpec | anthropics/skills |
+| Topic | Q Kit 4.3.0 | obra/superpowers | Fission-AI/OpenSpec | anthropics/skills |
 |---|---|---|---|---|
 | Size | 13 plugins, 72 skills; cap 14 plugins, 72 skills (`tools/budget.json`) | 15 skill folders (`skills/`; SP) | 13 skill folders (`skills/`; OS) | 19 skill folders and 1 `template/SKILL.md` (`skills/`, `template/`; AN) |
 | License | Apache 2.0 (`LICENSE`) | MIT (`LICENSE`; SP) | MIT (`LICENSE`; OS) | Apache 2.0 in 18 of 19 skill folders (`skills/*/LICENSE.txt`; AN); `skills/doc-coauthoring/` has no licence file: unknown |

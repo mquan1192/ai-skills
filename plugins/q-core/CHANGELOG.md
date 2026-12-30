@@ -2,6 +2,17 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.3.0] - 2026-12-30
+
+### Added
+- `q setup` upgrades a project that it installed with 4.2.0.
+
+### Changed
+- Bundle version 4.3.0.
+
+### Not checked
+- Windows only on GitHub's machines; macOS: nothing.
+
 ## [4.2.0] - 2026-12-28
 
 ### Added

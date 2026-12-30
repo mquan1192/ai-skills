@@ -2,6 +2,22 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [4.3.0] - 2026-12-30
+
+### Added
+- `web`: `examples/app-contrast-light.json` and `app-contrast-dark.json`, the colour pairs of the dashboard sample for `q design contrast-gate`.
+- `deck`, `print`: the slide and page templates carry the colour lock, so a dark-mode extension leaves them alone. They have no theme switch.
+- `liquid-glass`: the sample page has the colour lock and the switch of three positions (auto, light, dark).
+
+### Changed
+- **`liquid-glass`: the glass follows the `color-scheme` of the page (`light-dark()`), no longer the device.** A page that turns dark only by `prefers-color-scheme` must declare `color-scheme: light dark`; `references/css-svg.md` section 2a says what the page has to set.
+- `web`: the dashboard sample has a chart with a scale, dates, a unit and the last value; on a phone the table keeps its action column in view and says that more columns exist.
+- Bundle version 4.3.0.
+
+### Fixed
+- `web`: the names of the sidebar button and of a figure link contain their visible text; controls of the dashboard and landing samples are at least 44 px high on touch screens; the placeholder text has enough contrast.
+- `deck`: six colours of the template that were written in place are variables. The skill says that `render-check` is not a check of a deck.
+
 ## [4.2.0] - 2026-12-28
 
 ### Added

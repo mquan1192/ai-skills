@@ -2,6 +2,10 @@
 
 Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. One section per release of the whole set, newest first; dates in ISO form (YYYY-MM-DD). The details of each plugin are in its own CHANGELOG: [`q-kb`](plugins/q-kb/CHANGELOG.md) · [`q-flow`](plugins/q-flow/CHANGELOG.md) · [`q-write`](plugins/q-write/CHANGELOG.md) · [`q-design`](plugins/q-design/CHANGELOG.md) · [`q-review`](plugins/q-review/CHANGELOG.md) · [`q-code`](plugins/q-code/CHANGELOG.md) · [`q-core`](plugins/q-core/CHANGELOG.md) · [`q-lab`](plugins/q-lab/CHANGELOG.md) · [`q-motion`](plugins/q-motion/CHANGELOG.md) · [`q-video`](plugins/q-video/CHANGELOG.md) · [`q-research`](plugins/q-research/CHANGELOG.md) · [`q-lang`](plugins/q-lang/CHANGELOG.md) · [`q-stack`](plugins/q-stack/CHANGELOG.md). Every plugin carries the bundle version (`.claude-plugin/marketplace.json`); `qdev version-check` checks that this file starts with it too. Sections up to 2.4.0 keep the names of their time.
 
+## [4.3.0] - 2026-12-30
+
+(summary follows)
+
 ## [4.2.0] - 2026-12-28
 
 A task in `q-flow` can now be handed in for a check, edited, closed by the coordinating session, or ended with the verdict "fail". `q-design:web` gets small interactions and rules for dashboards, `q-code:rust` gets rules for raw pointers and FFI, and `q setup` and `q kb` handle more kinds of projects. There is nothing to migrate; [UPGRADING.en.md](UPGRADING.en.md), section "From 4.1.0 to 4.2.0", lists the few things to look at.

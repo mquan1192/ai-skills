@@ -2,7 +2,7 @@
 
 # q-lang: working rules for 12 languages besides Rust, Go and C++
 
-Version 4.2.0 · Apache License 2.0 · 11 skills checked with real tools, `zig` still beta · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.3.0 · Apache License 2.0 · 11 skills checked with real tools, `zig` still beta · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
