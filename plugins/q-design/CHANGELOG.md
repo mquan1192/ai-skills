@@ -5,7 +5,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ## [4.3.0] - 2026-12-30
 
 ### Added
-- `web`: `q design ui-lint` has 31 rules instead of 28: a page with a dark theme but without the colour lock (QL29), `color-scheme` without `only` (QL30), a theme script that loads too late (QL31).
+- `web`: `q design ui-lint` has 31 rules instead of 28: a page with a dark theme but without the colour lock (QL29), `color-scheme` without `only` (QL30), a theme script that is deferred or stands after the content (QL31).
 - `web`: the demo page `examples/micro-demo.html` shows the 30 small interactions, with replay, simulated failures and the words a screen reader gets.
 - `web`: tokens `--q-duration-long`, `--q-duration-highlight`, `--q-loop-*` and `--q-delay-tooltip`.
 - `web`: `examples/app-contrast-light.json` and `app-contrast-dark.json`, the colour pairs of the dashboard sample for `q design contrast-gate`.
@@ -13,7 +13,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `liquid-glass`: the sample page has the colour lock and the switch of three positions (auto, light, dark).
 
 ### Changed
-- **`liquid-glass`: the glass follows the `color-scheme` of the page (`light-dark()`), no longer the device.** A page that turns dark only by `prefers-color-scheme` must declare `color-scheme: light dark`; `references/css-svg.md` section 2a says what the page has to set.
+- **`liquid-glass`: the glass follows the `color-scheme` of the page (`light-dark()`), no longer the device.** A page that turns dark only by `prefers-color-scheme` must set `color-scheme: only light` on `:root`, and `only dark` inside the media query; `references/css-svg.md` section 2a says what the page has to set.
 - `web`: all effects use one motion scale (120 / 180 / 280 / 420 ms). A dialog opens in 280 ms instead of 350, a drawer in 280 instead of 450. Only the highlight of a new row is longer (1.8 s).
 - `web`: `destroy()` of the small interactions puts the markup back at rest; what the user has done stays.
 - `web`: the dashboard sample has a chart with a scale, dates, a unit and the last value; on a phone the table keeps its action column in view and says that more columns exist.

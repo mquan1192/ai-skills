@@ -10,7 +10,7 @@ This version applies the findings of an audit of the set with its own skills. Ev
 
 | Where | Main points |
 |---|---|
-| [`q-design`](plugins/q-design/README.en.md) | `web`: `q design ui-lint` has 31 rules instead of 28. New: a page with a dark theme but without the colour lock (QL29), `color-scheme` without `only` (QL30), a theme script that loads too late (QL31) |
+| [`q-design`](plugins/q-design/README.en.md) | `web`: `q design ui-lint` has 31 rules instead of 28. New: a page with a dark theme but without the colour lock (QL29), `color-scheme` without `only` (QL30), a theme script that is deferred or stands after the content (QL31) |
 | `q-design` | `web`: a demo page for the 30 small interactions, with replay, simulated failures and the words a screen reader gets |
 | `q-design` | `web`: the colour pairs of the dashboard sample as ready input for `q design contrast-gate` |
 | `q-design` | `deck`, `print`: the templates carry the colour lock. They have no theme switch |
@@ -24,7 +24,7 @@ This version applies the findings of an audit of the set with its own skills. Ev
 
 | Where | Main points |
 |---|---|
-| `q-design` | **`liquid-glass`: the glass follows the `color-scheme` of the page, no longer the device.** A page that turns dark only by `prefers-color-scheme` must declare `color-scheme: light dark` |
+| `q-design` | **`liquid-glass`: the glass follows the `color-scheme` of the page, no longer the device.** A page that turns dark only by `prefers-color-scheme` must set `color-scheme: only light` on `:root`, and `only dark` inside the media query |
 | `q-kb` | **An index from before 4.3.0 can show `STALE` once, with `link_rules_old: true`.** One `q kb update` is enough, no `build` |
 | `q-kb` | The page of `q kb export --kind html` is new: light and dark theme with a switch, one language per page (Vietnamese, English or Japanese, from the `language` of the project), a phone layout, arrow keys, and an address for each node |
 | `q-design` | `web`: all effects use one motion scale (120 / 180 / 280 / 420 ms). A dialog opens in 280 ms instead of 350, a drawer in 280 instead of 450 |

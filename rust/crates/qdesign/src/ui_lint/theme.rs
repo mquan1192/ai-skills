@@ -37,9 +37,10 @@ re_static!(ROOT_SEL, concat!(
     r"\[data-(?:[\w-]+-)?(?:theme|mode|scheme)\b[^\]]*\]|\.(?:is-|theme-)?(?:dark|light)(?:-mode|-theme)?)$"
 ), I);
 re_static!(THEME_ATTR, r"^data-(?:[\w-]+-)?(?:theme|mode|scheme)$");
+// `theme-btn` is left out: in many site templates it is the plain button of the theme
 re_static!(SWITCH, concat!(
-    r"(?<![A-Za-z])(?:theme|dark-?mode|colou?r-?(?:mode|scheme))[-_]?",
-    r"(?:toggle|toggler|switch|switcher|picker|button|btn)(?![a-z])"
+    r"(?<![A-Za-z])(?:theme[-_]?(?:toggle|toggler|switch|switcher|picker)|",
+    r"(?:dark-?mode|colou?r-?(?:mode|scheme))[-_]?(?:toggle|toggler|switch|switcher|picker|button|btn))(?![a-z])"
 ), I);
 re_static!(SETS_THEME, concat!(
     r"\bdataset\.(?:theme|\w+Theme|colou?rScheme|colou?rMode)\s*=(?!=)|",
@@ -47,6 +48,7 @@ re_static!(SETS_THEME, concat!(
     r#"(?:documentElement|\bbody|\broot|\bhtml)\.classList\.(?:toggle|add)\(\s*["'`](?:is-|theme-)?dark"#
 ));
 re_static!(READS_CHOICE, r"localStorage|matchMedia|document\.cookie");
+re_static!(READS_STORE, r"localStorage\s*(?:\[|\.(?!setItem\b|removeItem\b|clear\b)\w+\b(?!\s*=[^=]))|document\.cookie");
 // names that can only mean the colour theme; `theme.js` may also be the script of a shop or blog theme
 re_static!(COLOR_SCRIPT, concat!(
     r"^(?:init-?|set-?)?(?:dark-?mode|colou?r-?(?:scheme|mode)|theme-?(?:init|boot|bootstrap|controller|loader|preload))",
@@ -68,7 +70,7 @@ re_static!(RGB, r"^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)", I);
 pub fn statics() -> Vec<&'static StaticRe> {
     vec![
         &MAIL, &SCHEME_MEDIA, &PRINT_MEDIA, &PAINTS, &DARK_SEL, &DARK_CLASS, &ROOT_SEL, &THEME_ATTR, &SWITCH, &SETS_THEME,
-        &READS_CHOICE, &COLOR_SCRIPT, &THEME_SCRIPT, &HEAD, &HEAD_BLOCKS, &NEUTRAL_TAG, &TAGS, &HEAD_PART, &TEXT_PART, &HEX,
+        &READS_CHOICE, &READS_STORE, &COLOR_SCRIPT, &THEME_SCRIPT, &HEAD, &HEAD_BLOCKS, &NEUTRAL_TAG, &TAGS, &HEAD_PART, &TEXT_PART, &HEX,
         &RGB,
     ]
 }
@@ -163,6 +165,15 @@ fn sheet(c: &Ctx) -> bool {
 /// The script of the element is loaded or run after the page may have been painted.
 fn late(e: &Element) -> bool {
     low(e, "type") == "module" || (e.get("src").is_some() && (e.get("defer").is_some() || e.get("async").is_some()))
+}
+
+/// What stands before the first content of the page: a script there runs before anything is painted.
+fn before_content(c: &Ctx) -> &[Element] {
+    let quiet = |e: &Element| {
+        matches!(e.name.as_str(), "html" | "head" | "body" | "meta" | "title" | "base" | "link" | "style" | "script" | "noscript" | "template")
+    };
+    let end = c.elements.iter().position(|e| !quiet(e)).unwrap_or(c.elements.len());
+    c.elements.get(..end).unwrap_or(&c.elements)
 }
 
 /// The file name of a script; empty when it is not known.
@@ -267,26 +278,33 @@ pub fn ql30(c: &Ctx, vars: &Vars) -> Vec<Hit> {
 
 pub fn ql31(c: &Ctx, vars: &Vars) -> Vec<Hit> {
     let Some(html) = page(c).filter(|_| c.lang == Lang::Html) else { return Vec::new() };
-    let scripts = || c.elements.iter().filter(|e| e.name == "script");
+    let early = before_content(c);
+    let scripts = || c.elements.iter().enumerate().filter(|(_, e)| e.name == "script").map(|(i, e)| (e, i >= early.len()));
     let sets = |e: &Element| {
         is_match(&SETS_THEME, &e.script) || is_match(&COLOR_SCRIPT, script_name(e)) || is_match(&THEME_SCRIPT, script_name(e))
     };
     // another script sets the theme in time, or the server writes it into the page
-    let in_time = scripts().any(|e| !late(e) && sets(e));
+    let in_time = scripts().any(|(e, after)| !after && !late(e) && sets(e));
     let from_server = html.spread || html.attrs.iter().any(|a| a.dynamic && (a.name == "class" || is_match(&THEME_ATTR, &a.name)));
     if in_time || from_server {
         return Vec::new();
     }
     let mut out = Vec::new();
-    for e in scripts().filter(|e| late(e)) {
+    for (e, _) in scripts().filter(|(e, after)| *after || late(e)) {
         let by_name = is_match(&COLOR_SCRIPT, script_name(e)) || (own_theme_script(e) && has_dark(c, vars));
-        let by_code = e.get("src").is_none() && is_match(&SETS_THEME, &e.script) && is_match(&READS_CHOICE, &e.script);
+        // a plain script below the content may only serve the button: it must also read what was stored
+        let reads = if late(e) { &READS_CHOICE } else { &READS_STORE };
+        let by_code = e.get("src").is_none() && is_match(&SETS_THEME, &e.script) && is_match(reads, &e.script);
         if by_name || by_code {
             let how = ["defer", "async"].iter().find(|a| e.get(a).is_some() && e.get("src").is_some());
+            let how = match how {
+                Some(attr) => format!("is loaded with {attr}"),
+                None if late(e) => "is loaded with type=\"module\"".to_owned(),
+                None => "stands after the content".to_owned(),
+            };
             let m = format!(
-                "the theme script is loaded with {}, so the page first shows the wrong theme; make it a plain blocking \
-                 <script> in <head>, before the stylesheets (R-CO5)",
-                how.map_or("type=\"module\"", |a| a)
+                "the theme script {how}, so the page first shows the wrong theme; make it a plain blocking <script> in \
+                 <head>, before the stylesheets (R-CO5)"
             );
             out.push((e.line, m));
         }
@@ -375,6 +393,7 @@ mod tests {
             "<div data-theme=dark><style>.dark{--a:#000}</style></div>", "<style>@media (prefers-color-scheme: dark){a{color:#fff}}</style>",
             "<html lang=en data-theme=cupcake><nav data-bs-theme=dark>a</nav>",
             "<html lang=en><pre>document.documentElement.dataset.theme = 'dark'</pre>",
+            "<html lang=en><a class='theme-btn btn-style-one'>a</a><button class=theme-button>b</button>",
             "<html lang=en><picture><source media=\"(prefers-color-scheme: dark)\" srcset=a.png></picture>",
             "<!-- ui-lint-ignore QL29 -->\n<html lang=en data-theme=dark>",
         ]);
@@ -460,7 +479,19 @@ mod tests {
         ] {
             check(None, Lang::Html, &[&with(script)]);
         }
+        // below the content: too late as well, also when a click handler there sets the theme
+        let below = |head: &str, body: &str| format!("<html lang=en><head>{dark}{head}</head><body><p>a</p>{body}</body></html>");
+        let click = "<script>b.onclick = () => { document.documentElement.dataset.theme = 'dark'; localStorage.setItem('t', 'dark') }</script>";
+        for (head, body) in [
+            ("", "<script src=theme.js></script>"),
+            ("", "<script>document.documentElement.dataset.theme = localStorage.getItem('t') || 'light'</script>"),
+            ("<script src=theme-init.js defer></script>", click),
+        ] {
+            check(Some("QL31"), Lang::Html, &[&below(head, body)]);
+        }
         check(None, Lang::Html, &[
+            &below("", click), &below("<script src=theme-init.js></script>", "<script src=theme.js></script>"),
+            &format!("<html lang=en><head>{dark}</head><body><script src=theme.js></script><p>a</p></body></html>"),
             &page("<script src=theme.js defer></script>"), "<script src=dark-mode.js defer></script>",
             "<html lang=en data-theme=\"{{ theme }}\"><meta name=darkreader-lock><script src=dark-mode.js defer></script>",
         ]);

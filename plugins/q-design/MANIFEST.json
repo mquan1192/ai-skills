@@ -8,8 +8,8 @@
       "bytes": 917
     },
     "CHANGELOG.md": {
-      "sha256": "e1d42c2b4712ab0f2f82a8d3cd2d3ecb8f0662c502fca657e3c2cb4dbac1cbfb",
-      "bytes": 25439
+      "sha256": "045b2d587026a45c81ed25ef4120e510eee7f67132c4797a652be1b7dafddfd7",
+      "bytes": 25511
     },
     "README.en.md": {
       "sha256": "4d2659d4a6ceb0447f983a1ce7f29d79b54dd263de3b3af4659d9b2f8a9bb097",
@@ -288,8 +288,8 @@
       "bytes": 37977
     },
     "skills/liquid-glass/references/css-svg.md": {
-      "sha256": "be2fea838d311d30004231fba79d303e87090c39db43ab6eeed9aeee32017cf4",
-      "bytes": 5036
+      "sha256": "1db44506ebdf6ab224c92c57352823a1fe34defda9bc89cb59cf491b07f2637e",
+      "bytes": 5109
     },
     "skills/liquid-glass/references/react.md": {
       "sha256": "12ff443a6e96be5b39b8463957cdc9657e5052945087183ad6ab875305f0e895",
@@ -340,12 +340,12 @@
       "bytes": 1875
     },
     "skills/web/README.en.md": {
-      "sha256": "75c7c71a11792b7cd8472aa25bdcb34fbe8b34017ca00f015b3e335114feb89e",
-      "bytes": 13561
+      "sha256": "34d0cceaac944ee0785233ee020717951e993232504a9e9cc28931d9c13d189e",
+      "bytes": 13581
     },
     "skills/web/README.md": {
-      "sha256": "fc05f4a3c2896b882383dbd5b266e3a00a1cb7f038d2b13779eb9ad00a711c64",
-      "bytes": 15153
+      "sha256": "120f2c90635cc5b1ad451d9a3c31fa66a86797414c84ddb966cc3e30d600987c",
+      "bytes": 15177
     },
     "skills/web/SKILL.md": {
       "sha256": "4623ac50377ff8df10d029aa821f50119abab2f010a10a28f616224796269e87",

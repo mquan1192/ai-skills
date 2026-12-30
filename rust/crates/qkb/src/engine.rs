@@ -5,7 +5,7 @@
 use crate::context::{self, metadata};
 use crate::core::{
     CODE_EXT, Cfg, Edge, KErr, LookupFailed, Node, Res, Row, Store, TEXT_AT, UNREADABLE, config_text, digest, extract_code, extract_markdown, fold,
-    LINK_RULES, int, is_link, json_text, now, object, owned, s, safe_path, span, strs, texts, val,
+    int, is_link, json_text, link_mark, now, object, owned, s, safe_path, span, strs, texts, val,
 };
 use crate::retrieval::{self, mtime_ns, whole_or_float};
 use crate::rx::{self, bare, push_new, slashes};
@@ -180,7 +180,7 @@ fn set_resolution(store: &Store, id: &str, resolution: &str) -> Res<()> {
 /// The reference was written as a link, not only named in backticks. Read from the line kept with it, so that the
 /// references of an older index are told apart as well.
 fn link_row(r: &Row) -> bool {
-    is_link(s(r, "evidence"), s(r, "written"), s(r, "anchor"))
+    is_link(s(r, "evidence"), s(r, "path"), s(r, "written"), s(r, "anchor"))
 }
 
 /// The edge of one resolved reference.
@@ -452,7 +452,7 @@ pub fn update(store: &Store, force: bool) -> Res<Value> {
         store.setmeta("config_hash", &config_hash)?;
         let at = now();
         store.setmeta("last_indexed", &at)?;
-        store.setmeta("link_rules", LINK_RULES)?;
+        store.setmeta("link_rules", &link_mark(&at))?;
         store.setmeta(TEXT_AT, &at)?; // an update by the Python engine changes only the first of the two
         store.setmeta("last_update_seconds", &py_str_f64(elapsed))?;
         if force || store.getmeta("last_build_seconds")?.is_none_or(|v| v.is_empty()) {

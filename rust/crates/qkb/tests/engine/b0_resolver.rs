@@ -158,7 +158,10 @@ fn only_a_link_can_be_broken() {
                 [b](b.md#gone) and `b.md#gone`\n\
                 As code: `[x](never.md)` and `` `a` [y](never.md) ``.\n\
                 [a `tick](lost.md) and` b\n\
-                [twin](twin.md)\n";
+                [twin](twin.md)\n\
+                See [`other.md`](./other.md).\n\
+                [other](lost2.md) (`lost2.md`), [z](../a/lost3.md) and `lost3.md`\n\
+                \\` text [w](lost4.md) \\`\n";
     let twin = "# Twin\n";
     let corpus = [("docs/a/p.md", page), ("docs/a/b.md", "# B\n"), ("docs/a/x/twin.md", twin), ("docs/a/y/twin.md", twin)];
     let f = Fixture::of(&files(&corpus), &obj! {});
@@ -174,12 +177,15 @@ fn only_a_link_can_be_broken() {
     assert_eq!(state(5), [""; 0]); // a link shown as code is no link
     assert_eq!(state(6), [""; 0]); // nor is one that code runs across
     assert_eq!(state(7), [""; 0]);
+    assert_eq!(state(8), ["BROKEN"]); // the link is written in another way than the name in backticks
+    assert_eq!(state(9), ["BROKEN", "BROKEN"]);
+    assert_eq!(state(10), ["BROKEN"]); // an escaped backtick opens no code
 
     let result = engine::verify(&f.store, true, 30).unwrap();
-    assert_eq!((&result["ok"], list(&result["problems"]).len()), (&Value::Bool(false), 2));
+    assert_eq!((&result["ok"], list(&result["problems"]).len()), (&Value::Bool(false), 6));
     let links = &result["links"];
     let causes = ["AMBIGUOUS", "NOT_FOUND", "ANCHOR_NOT_FOUND"].map(|c| links["broken_by_cause"][c]["count"].as_i64().unwrap());
-    assert_eq!((causes, &links["broken"]), ([1, 1, 1], &Value::from(3)));
+    assert_eq!((causes, &links["broken"]), ([1, 5, 1], &Value::from(7)));
 }
 
 /// An index from before the rule: `status` asks for one update, which removes the false edges without a changed file.
@@ -197,6 +203,10 @@ fn false_edges_of_an_older_index_heal() {
     assert_eq!(f.update()["modified"], 0);
     let result = engine::verify(&f.store, false, 30).unwrap();
     assert!(result["ok"] == true && !result.contains_key("link_rules_old"));
+    // 4.2.0 does not know the mark: its update draws the false edges again and moves only the time.
+    f.store.setmeta("last_indexed", "2026-12-30T00:00:00+00:00").unwrap();
+    f.store.setmeta("text_at", "2026-12-30T00:00:00+00:00").unwrap();
+    assert_eq!(engine::status(&f.store, false).unwrap()["link_rules_old"], true);
     // An older index without a lost reference is not called stale.
     f.store.run("DELETE FROM meta WHERE key='link_rules'", []).unwrap();
     f.store.run("DELETE FROM refs WHERE resolution='NOT_FOUND'", []).unwrap();

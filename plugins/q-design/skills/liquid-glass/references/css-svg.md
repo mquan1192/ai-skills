@@ -39,7 +39,7 @@ The glass takes the `color-scheme` that is in force where it stands (through `li
 |---|---|
 | `data-theme="light"` or `"dark"` on `<html>` | Nothing for the glass: the file sets `color-scheme: only light` / `only dark` |
 | Another switch (class, other attribute) | `color-scheme: only light` / `only dark` in its own rules for each theme |
-| Follows the device through `prefers-color-scheme` | `color-scheme: light dark` on `:root`. Without it the glass stays light on the dark page: CSS cannot see that the page went dark |
+| Follows the device through `prefers-color-scheme` | `color-scheme: only light` on `:root`, and `only dark` on `:root` inside `@media (prefers-color-scheme: dark)`. Without it the glass stays light on the dark page: CSS cannot see that the page went dark |
 | Light only | Nothing: the glass is light on a dark device too |
 | Browsers without `light-dark()` (before Chrome 123, Safari 17.5, Firefox 120) | `data-theme="dark"` is the only way to dark glass; otherwise light, still readable |
 

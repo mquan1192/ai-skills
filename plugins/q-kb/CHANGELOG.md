@@ -9,7 +9,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ### Changed
 - The page of `q kb export --kind html` is new: light and dark theme with a switch (auto, light, dark), one language per page (Vietnamese, English or Japanese, from the `language` of the project), list and detail side by side or one at a time on a phone, arrow keys, and an address for each node.
-- An index made before 4.3.0 that holds references which lead nowhere shows `STALE` with `link_rules_old: true`. One `q kb update` is enough, no `build`.
+- An index made before 4.3.0, or updated since by an older version, that holds references which lead nowhere shows `STALE` with `link_rules_old: true`. One `q kb update` is enough, no `build`.
 - The docs say how `q kb` finds the project from a subfolder.
 - Bundle version 4.3.0.
 

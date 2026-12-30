@@ -29,7 +29,7 @@ Marketplace đã ghim vào một tag cũ, ví dụ `v4.2.0`, thì lệnh 1 vẫn
 | có chỉ mục KB | Chỉ mục có thể báo `STALE` một lần kèm `link_rules_old: true`. Chạy `q kb update` là xong, không cần `build` |
 | có công cụ hoặc bước CI đọc `links.broken` của `q kb verify --links` | Tên file trong dấu nháy ngược không còn tính ở đó. Tên nào không dẫn tới file thì nằm ở `links.backtick_paths` và không đổi mã thoát |
 | chạy `q design ui-lint` trong CI | Ba luật mới (QL29 đến QL31) có thể báo trang mà trước đây đạt: trang có giao diện tối cần `<meta name="darkreader-lock">` và `color-scheme: only light` hoặc `only dark` |
-| đã chép `liquid-glass.css` vào dự án | File mới theo `color-scheme` của trang. Trang chỉ tối bằng `prefers-color-scheme` phải khai `color-scheme: light dark` (`references/css-svg.md` của skill, mục 2a) |
+| đã chép `liquid-glass.css` vào dự án | File mới theo `color-scheme` của trang. Trang chỉ tối bằng `prefers-color-scheme` phải đặt `color-scheme: only light` cho `:root`, và `only dark` trong media query đó (`references/css-svg.md` của skill, mục 2a) |
 | đã chép `micro-interactions.js` của `q-design:web` | Lấy file mới: ở file cũ, thao tác xóa có gõ xác nhận (`E-DEL-1`) và lệnh của trợ lý AI (`E-AI-4`) khi thất bại vẫn hiện như đã xong |
 | đã chép `tokens/effects.css` hoặc `examples/effects.css` của `q-design:web` | Bản đã chép giữ nguyên. Ở file mới, hộp thoại mở trong 280 ms thay vì 350, các thay đổi một lần khác cũng ngắn hơn |
 
