@@ -54,7 +54,7 @@ Phiên cloud là một máy tạm. Chọn một trong ba cách:
 | Cách | Các bước | Đã thử |
 |---|---|---|
 | Setup script của môi trường | Thêm các dòng ở dưới vào setup script của môi trường cloud, rồi mở phiên mới | Rồi |
-| Tài khoản claude.ai | Thêm marketplace và các gói Q Kit ở phần plugin của tài khoản claude.ai; phiên cloud nạp từ đó | Chưa thử với 4.0 |
+| Tài khoản claude.ai | Thêm marketplace và các gói Q Kit ở phần plugin của tài khoản claude.ai; phiên cloud nạp từ đó | Chưa thử với bản 4.x |
 | Chép vào dự án | Cài kiểu thư mục với `--env cloud` (mục "Cài vào một dự án") rồi commit | Đã thử cài và quay lại; chưa mở trong phiên mới |
 
 ```bash

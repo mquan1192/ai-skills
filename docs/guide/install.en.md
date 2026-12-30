@@ -54,7 +54,7 @@ A cloud session is a temporary machine. Choose one of three ways:
 | Way | Steps | Tried |
 |---|---|---|
 | Setup script of the environment | Add the lines below to the setup script of the cloud environment, then start a new session | Yes |
-| claude.ai account | Add the Q Kit marketplace and plugins under the plugins of your claude.ai account; cloud sessions load them from there | Not yet with 4.0 |
+| claude.ai account | Add the Q Kit marketplace and plugins under the plugins of your claude.ai account; cloud sessions load them from there | Not yet with 4.x |
 | Copy into the project | Install by folder with `--env cloud` (section "Install into one project") and commit the result | Install and rollback tried; not yet opened in a new session |
 
 ```bash
