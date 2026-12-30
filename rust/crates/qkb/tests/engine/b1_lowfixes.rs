@@ -39,12 +39,12 @@ fn l1_ambiguous_creates_no_edge() {
     let twins = f.rows("SELECT id FROM nodes WHERE path LIKE '%twin.md'");
     assert!(!twins.is_empty());
     assert!(!edges.iter().any(|e| twins.iter().any(|n| n["id"] == e["target"]))); // neither a twin nor a placeholder
-    // Only the NOT_FOUND reference (only-beta.md).
-    assert_eq!(edges.iter().filter(|e| e["state"] == "BROKEN").count(), 1);
+    // A name in backticks that finds nothing (only-beta.md) has no edge either: it is a mention, not a link.
+    assert_eq!(edges.iter().filter(|e| e["state"] == "BROKEN").count(), 0);
     let placeholders = "SELECT * FROM nodes WHERE status='CANDIDATE' AND hash='' AND path LIKE '%twin.md'";
     assert!(f.rows(placeholders).is_empty());
     let result = engine::verify(&f.store, true, 30).unwrap();
-    assert_eq!(result["links"]["broken_by_cause"]["AMBIGUOUS"]["count"], 1); // still reported
+    assert_eq!(result["links"]["backtick_paths"]["by_cause"]["AMBIGUOUS"], 1); // still reported
 }
 
 #[test]

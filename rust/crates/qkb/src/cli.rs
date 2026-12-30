@@ -255,7 +255,7 @@ fn summarize(data: &mut Row, call: &Call, cfg: &Cfg) {
         let skipped = val(data, "skipped");
         let line = |v: &Value| v.as_object().map(|f| format!("skipped {}: {}", clean(s(f, "path"), 160), s(f, "reason")));
         let skipped: Vec<String> = skipped.as_array().into_iter().flatten().filter_map(line).collect();
-        if !lines.is_empty() || on(data, "config_changed") || on(data, "text_format_old") {
+        if !lines.is_empty() || on(data, "config_changed") || on(data, "text_format_old") || on(data, "link_rules_old") {
             next.push("qkb update".to_owned());
         }
         lines.extend(skipped);

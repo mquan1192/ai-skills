@@ -1013,6 +1013,8 @@ CREATE TABLE reviews(id INTEGER PRIMARY KEY, proposal_id TEXT, at TEXT, action T
 /// What the folded text of an index looks like. 2 = folded text and canonical number / date / unit tokens; 3 = kana keep
 /// their marks (KB-E2), and the search tables hold the path of headings instead of the last heading.
 pub const TEXT_FORMAT: &str = "3";
+/// The rule for references that find nothing. 2 = only a link can be BROKEN; a path in backticks is a mention.
+pub const LINK_RULES: &str = "2";
 /// `last_indexed` as this engine wrote it.
 pub const TEXT_AT: &str = "text_at";
 
@@ -1265,6 +1267,13 @@ impl Store {
         Ok(other || differs("text_format")?.unwrap_or(true) || differs("trigram_format")?.unwrap_or(false))
     }
 
+    /// True for an index from before 4.3 that holds a reference without a target: the engine then drew a BROKEN edge for
+    /// a mere mention. One update brings it up to date; an index without such a reference asks for nothing.
+    pub fn old_links(&self) -> Res<bool> {
+        let sql = "SELECT 1 AS n FROM refs WHERE relation='REFERENCES' AND resolution IN ('NOT_FOUND','ANCHOR_NOT_FOUND') LIMIT 1";
+        Ok(self.getmeta("link_rules")?.as_deref() != Some(LINK_RULES) && self.row(sql, [])?.is_some())
+    }
+
     /// Sections that `skip_secrets` left out, in all files.
     pub fn hidden_sections(&self) -> Res<i64> {
         let sql = "SELECT coalesce(sum(json_extract(metadata, '$.qkb_hidden')), 0) AS n FROM files";
@@ -1474,6 +1483,38 @@ pub fn decode_link(value: &str) -> String {
         }
     }
     String::from_utf8_lossy(&out).into_owned()
+}
+
+/// The byte ranges of the code spans of a line: a run of backticks up to the next run of the same length.
+fn code_spans(line: &str) -> Vec<(usize, usize)> {
+    let mut runs: Vec<(usize, usize)> = Vec::new();
+    for (i, _) in line.match_indices('`') {
+        match runs.last_mut() {
+            Some(run) if run.1 == i => run.1 = i + 1,
+            _ => runs.push((i, i + 1)),
+        }
+    }
+    let (mut out, mut rest) = (Vec::new(), runs.as_slice());
+    while let Some((open, tail)) = rest.split_first() {
+        rest = tail;
+        if let Some(at) = tail.iter().position(|run| run.1 - run.0 == open.1 - open.0) {
+            out.extend(tail.get(at).map(|close| (open.0, close.1)));
+            rest = tail.get(at + 1..).unwrap_or_default();
+        }
+    }
+    out
+}
+
+/// True when the line of a reference holds a Markdown link to `written` and `anchor`. False: the path only stands in
+/// backticks (or in a link that is itself shown as code), so it is a mention, and a mention cannot be broken.
+pub fn is_link(line: &str, written: &str, anchor: &str) -> bool {
+    let code = code_spans(line);
+    // a code span inside the link text is fine; one that covers an end of the link makes it code
+    let shown = |at: usize| code.iter().any(|(from, to)| *from < at && at < *to);
+    rx::all(&LINK, line).iter().filter(|m| !shown(m.start()) && !shown(m.end())).any(|m| {
+        let link = decode_link(m.group(1).or(m.group(2)).unwrap_or(""));
+        link.split_once('#').unwrap_or((&link, "")) == (written, anchor)
+    })
 }
 
 /// `str(value)`.
@@ -1746,7 +1787,7 @@ pub fn extract_markdown(store: &Store, path: &str, text: &str, hash: &str, hidde
             let link = m.group(1).or(m.group(2)).unwrap_or("");
             skipped += usize::from(!page.page_link(at, source, link, false)?);
         }
-        // Backtick path references are references, never inferred dependencies.
+        // Backtick path references are references, never inferred dependencies; `is_link` tells them from links later.
         for m in rx::all(&codelinks::BACKTICK, line) {
             if rx::hit(&MD_PATH, m.group_str(1)) {
                 skipped += usize::from(!page.page_link(at, source, m.group_str(1), true)?);
