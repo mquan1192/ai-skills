@@ -1,32 +1,384 @@
 <!doctype html>
-<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; base-uri 'none'">
-<title>Q-KnowledgeBase · Offline graph</title>
-<style>body{font:15px system-ui;background:#101923;color:#e6eef5;margin:30px}input,select{padding:10px;background:#1e3040;color:inherit;border:1px solid #60788d;border-radius:5px}a{color:#92d3ff}button{background:#21445f;color:white;border:1px solid #779cb8;padding:8px;cursor:pointer}main{display:grid;grid-template-columns:1fr 2fr;gap:24px}li{margin:8px 0}small{color:#adc2d3}.badge{padding:2px 8px;background:#294735}article{border-bottom:1px solid #405361;padding:12px}h1{font-size:26px}.inferred{background:#594821}#nodes{max-height:65vh;overflow:auto}@media(max-width:700px){main{display:block}}</style>
-<h1>Q-KnowledgeBase</h1><p>Local snapshot · bounded subsystem view · no network, telemetry or external libraries.</p>
-<p id="summary"></p><input id="query" aria-label="Search nodes" placeholder="Tìm node / đường dẫn">
-<select id="type" aria-label="Node type"><option value="">Tất cả loại node</option></select>
-<main><section><h2>Nodes</h2><div id="nodes"></div></section><section><h2 id="title">Chọn node để xem quan hệ</h2><div id="detail"></div><div id="edges"></div></section></main>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'">
+<title>{{title}} · Q-KnowledgeBase</title>
+<!-- Both themes are the page's own: Dark Reader and automatic dark modes leave the colours alone. -->
+<meta name="darkreader-lock">
+<meta name="color-scheme" content="only light">
 <script>
-const data=__DATA__;
-const byId=new Map(data.nodes.map(n=>[n.id,n]));
-const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n};
-document.getElementById('summary').textContent=`${data.nodes.length} nodes · ${data.edges.length} edges · ${data.at}. Snapshot; chạy verify/update trước khi dùng làm bằng chứng.`;
-for(const t of [...new Set(data.nodes.map(n=>n.type))].sort()){const o=el('option',t);o.value=t;document.getElementById('type').append(o)}
-function select(n){
- document.getElementById('title').textContent=n.label;
- const d=document.getElementById('detail');d.replaceChildren(el('p',`${n.type} · ${n.path} · ${n.source_status} · ${n.status}`));
- if(n.source_status==='CURRENT' && n.source_uri){const a=el('a',`Mở source (dòng ${n.start}–${n.end})`);a.href=n.source_uri;a.rel='noreferrer';d.append(a)}
- const list=document.getElementById('edges');list.replaceChildren();
- for(const e of data.edges.filter(e=>e.source===n.id||e.target===n.id)){
-  const a=el('article');const origin=el('span',`${e.origin} · ${e.state}`);origin.className='badge'+(e.origin==='INFERRED'?' inferred':'');a.append(origin);
-  a.append(el('p',`${byId.get(e.source)?.label||e.source} → ${e.relation} → ${byId.get(e.target)?.label||e.target}`));
-  a.append(el('small',`${e.path||''} · lines ${e.start??'?'}–${e.end??'?'}`));
-  if(e.rationale)a.append(el('p',e.rationale));
-  if(e.evidence)a.append(el('pre',typeof e.evidence==='string'?e.evidence:JSON.stringify(e.evidence,null,2)));
-  const other=byId.get(e.source===n.id?e.target:e.source);if(other){const b=el('button','Đi tới '+other.label);b.onclick=()=>select(other);a.append(b)}list.append(a);
- }
+// The theme controller of q-design (examples/theme.js) without the sun: auto follows the device. Runs before the first paint.
+(() => {
+  const root = document.documentElement, KEY = 'qwd-theme', system = matchMedia('(prefers-color-scheme: dark)');
+  const clean = v => v === 'light' || v === 'dark' ? v : 'auto';
+  let pref = 'auto';
+  const read = () => { try { pref = clean(localStorage.getItem(KEY)); } catch {} };
+  const apply = () => {
+    const theme = pref !== 'auto' ? pref : system.matches ? 'dark' : 'light';
+    root.dataset.theme = theme;
+    root.dataset.themePref = pref;
+    document.querySelector('meta[name="color-scheme"]').content = `only ${theme}`;
+    for (const input of document.querySelectorAll('[data-q-theme-switch] input')) input.checked = input.value === pref;
+  };
+  document.addEventListener('change', e => {
+    if (!e.target.matches?.('[data-q-theme-switch] input')) return;
+    pref = clean(e.target.value);
+    try { if (pref === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, pref); } catch {}
+    apply();
+  });
+  addEventListener('storage', e => { if (e.key === KEY || e.key === null) { pref = clean(e.newValue); apply(); } });
+  addEventListener('pageshow', e => { if (e.persisted) read(); apply(); });
+  system.addEventListener('change', apply);
+  document.addEventListener('qwd:theme-sync', apply);
+  read();
+  apply();
+})();
+</script>
+<style>
+/* Tokens: values of q-design, tokens/design-tokens.css (a test compares them). */
+:root {
+  --q-radius-control: 10px; --q-radius-card: 20px; --q-radius-pill: 999px; --q-max: 1760px;
+  --q-duration-feedback: 120ms; --q-duration-control: 180ms; --q-ease-enter: cubic-bezier(0.16,1,0.3,1);
+  --q-size-caption: 0.75rem; --q-size-compact: 0.875rem; --q-size-title: 1.25rem; --q-size-heading: 1.75rem;
+  --q-leading-body: 1.5; --q-leading-prose: 1.65; --q-leading-heading: 1.15;
 }
-function render(){const q=document.getElementById('query').value.toLowerCase(),t=document.getElementById('type').value;const root=document.getElementById('nodes');root.replaceChildren();for(const n of data.nodes.filter(n=>(!t||n.type===t)&&(n.label+' '+n.path).toLowerCase().includes(q))){const a=el('article');const b=el('button',n.label);b.onclick=()=>select(n);a.append(el('small',n.path+' · '+n.type+' · '),b);root.append(a)}}
-document.getElementById('query').oninput=render;document.getElementById('type').onchange=render;render();
-</script></html>
+:root:lang(vi), :root:lang(ja) { --q-leading-prose: 1.7; --q-leading-heading: 1.35; }
+:root, :root[data-theme="light"] {
+  color-scheme: only light;
+  --q-canvas: #f3f6fb; --q-surface: #ffffff; --q-text: #162033; --q-text-muted: #526077; --q-border: #d8deea;
+  --q-control-border: #77849b; --q-primary: #1758c7; --q-primary-hover: #1248a5; --q-on-primary: #ffffff; --q-focus: #1758c7;
+  --q-interactive: #e8effc; --q-positive: #146443; --q-positive-soft: #e0f3e9; --q-warning: #785008; --q-warning-soft: #fff0cf;
+  --q-danger: #b02c3e; --q-danger-soft: #ffe8ec;
+}
+:root[data-theme="dark"] {
+  color-scheme: only dark;
+  --q-canvas: #0b1020; --q-surface: #141d30; --q-text: #e9eef8; --q-text-muted: #a6b2c8; --q-border: #35435b;
+  --q-control-border: #7d8da9; --q-primary: #8eb7ff; --q-primary-hover: #b0ccff; --q-on-primary: #10213f; --q-focus: #a9c8ff;
+  --q-interactive: #253752; --q-positive: #7dd9b0; --q-positive-soft: #183d32; --q-warning: #f3cd7e; --q-warning-soft: #3c321d;
+  --q-danger: #ffabb8; --q-danger-soft: #422735;
+}
+@media (prefers-reduced-motion: reduce) { :root { --q-duration-feedback: 0ms; --q-duration-control: 0ms; } }
+
+*, ::before, ::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0 auto; max-width: var(--q-max); background: var(--q-canvas); color: var(--q-text);
+  font: 400 1rem/var(--q-leading-body) system-ui, -apple-system, "Segoe UI", sans-serif; overflow-wrap: anywhere;
+  padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+:root:lang(ja) body { font-family: system-ui, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif; line-break: strict; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+h1, h2, h3 { line-height: var(--q-leading-heading); text-wrap: balance; }
+h1 { font-size: clamp(1.375rem, 1.1rem + 1.2vw, var(--q-size-heading)); }
+:is(h1, h2):lang(ja) { word-break: auto-phrase; }
+h2 { font-size: var(--q-size-title); }
+h3 { font-size: 1rem; }
+ul { list-style: none; }
+a { color: var(--q-primary); }
+svg { display: block; flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 2px solid var(--q-focus); outline-offset: 2px; }
+.muted { color: var(--q-text-muted); }
+.small { font-size: var(--q-size-compact); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; margin-bottom: 16px; }
+header p { grid-column: 1 / -1; }
+.intro { max-width: 75ch; line-height: var(--q-leading-prose); text-wrap: balance; }
+.panel { min-width: 0; background: var(--q-surface); border: 1px solid var(--q-border); border-radius: var(--q-radius-card); }
+
+.filters { display: grid; gap: 12px; padding: 16px 16px 12px; border-bottom: 1px solid var(--q-border); }
+label { display: block; margin-bottom: 4px; font-size: var(--q-size-compact); font-weight: 600; }
+input[type="search"], select { width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 1rem; color: var(--q-text);
+  background: var(--q-surface); border: 1px solid var(--q-control-border); border-radius: var(--q-radius-control); }
+::placeholder { color: var(--q-text-muted); opacity: 1; }
+button, .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; font: inherit;
+  font-weight: 600; text-decoration: none; color: var(--q-primary); background: var(--q-surface); border: 1px solid var(--q-control-border);
+  border-radius: var(--q-radius-control); cursor: pointer; transition: background-color var(--q-duration-feedback); }
+
+#rows { padding: 10px; }
+#rows li { content-visibility: auto; contain-intrinsic-size: auto 68px; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 18px; gap: 0 8px; align-items: center; min-height: 44px; padding: 8px 10px; color: inherit;
+  text-decoration: none; border: 1px solid transparent; border-radius: var(--q-radius-control); transition: background-color var(--q-duration-feedback); }
+.row > :not(svg) { grid-column: 1; }
+.row > svg { grid-area: 1 / 2 / span 3; visibility: hidden; color: var(--q-primary); }
+.row:focus-visible { outline-offset: -2px; }
+.row[aria-current] { background: var(--q-interactive); border-color: var(--q-primary); }
+.row[aria-current] > svg { visibility: visible; }
+.row[aria-current] .name { font-weight: 700; }
+.badge { display: inline-flex; align-items: center; gap: 4px; justify-self: start; padding: 2px 8px; font-size: var(--q-size-caption); font-weight: 600;
+  color: var(--q-text); border: 1px solid var(--q-control-border); border-radius: var(--q-radius-pill); }
+.badge svg { width: 14px; height: 14px; }
+.row .badge { margin-top: 4px; }
+.CURRENT { color: var(--q-positive); background: var(--q-positive-soft); border-color: currentColor; }
+.STALE { color: var(--q-warning); background: var(--q-warning-soft); border-color: currentColor; }
+.BROKEN { color: var(--q-danger); background: var(--q-danger-soft); border-color: currentColor; }
+.INFERRED { border-style: dashed; }
+.empty { padding: 24px 16px; }
+.empty > * + * { margin-top: 12px; }
+
+#detail { padding: 16px; container-type: inline-size; }
+.view > * + * { margin-top: 12px; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.note { max-width: 75ch; line-height: var(--q-leading-prose); }
+.groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 24px 32px; margin-top: 24px !important; }
+.groups ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 0 32px; margin-top: 8px; }
+.groups li { min-width: 0; padding: 12px 0; border-top: 1px solid var(--q-border); }
+.groups li > * + * { margin-top: 4px; }
+.go { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; }
+.quote { max-width: 75ch; white-space: pre-wrap; }
+/* The one transition: a newly selected node fades in. 0 ms under reduced motion; at once without @starting-style. */
+.view.moved { transition: opacity var(--q-duration-control) var(--q-ease-enter), translate var(--q-duration-control) var(--q-ease-enter); }
+@starting-style { .view.moved { opacity: 0; translate: 0 6px; } }
+
+.q-theme-switch { position: relative; display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--q-control-border); border-radius: var(--q-radius-pill); background: var(--q-surface); }
+html:not([data-theme-pref]) .q-theme-switch { display: none; }
+/* ui-lint-ignore QL18: visually hidden radio - its <label> is the visible, focusable control */
+.q-theme-switch input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.q-theme-switch label { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; margin: 0; padding: 0 12px;
+  border-radius: var(--q-radius-pill); color: var(--q-text-muted); white-space: nowrap; cursor: pointer; transition: background-color var(--q-duration-feedback), color var(--q-duration-feedback); }
+.q-theme-switch input:checked + label { background: var(--q-primary); color: var(--q-on-primary); }
+.q-theme-switch input:focus-visible + label { outline: 2px solid var(--q-focus); outline-offset: 2px; }
+@media (hover: hover) {
+  .q-theme-switch input:not(:checked) + label:hover, .row:hover, button:hover, .button:hover { background: var(--q-interactive); }
+  .q-theme-switch input:not(:checked) + label:hover { color: var(--q-text); }
+  a:not(.row):hover, button:hover { color: var(--q-primary-hover); }
+}
+@media (max-width: 767px) {
+  .q-theme-switch label { padding: 0; }
+  .q-theme-switch label span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* Room for both: list and detail side by side, each with its own scroll. Otherwise one of the two at a time. */
+@media (min-width: 768px) and (min-height: 480px) {
+  body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; padding-block: 20px; }
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: clamp(300px, 28vw, 460px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 20px; }
+  #list { display: flex; flex-direction: column; overflow: hidden; }
+  #scroll, #detail { flex: 1; min-height: 0; overflow: auto; }
+  #detail { padding: 24px; }
+  #back { display: none; }
+  #back + * { margin-top: 0; }
+  #scroll { scroll-padding: 10px; }
+}
+@media not ((min-width: 768px) and (min-height: 480px)) {
+  body[data-open] :is(#list, .intro, #summary), body:not([data-open]) #detail { display: none; }
+}
+@media (forced-colors: active) {
+  .q-theme-switch input:checked + label { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .row[aria-current] { border: 2px solid Highlight; }
+}
+</style>
+</head>
+<body>
+<svg hidden>
+<symbol id="i-CURRENT" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M6.8 10.2 9 12.5l4.2-4.8"/></symbol>
+<symbol id="i-STALE" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M10 5.8V10l2.8 1.8"/></symbol>
+<symbol id="i-BROKEN" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="m7.3 7.3 5.4 5.4m0-5.4-5.4 5.4"/></symbol>
+<symbol id="i-INFERRED" viewBox="0 0 20 20"><path d="M7.4 7.6a2.6 2.6 0 1 1 3.7 2.4c-.8.4-1.1.9-1.1 1.8M10 14.8v.1"/></symbol>
+<symbol id="i-out" viewBox="0 0 20 20"><path d="M3.5 10h13m-5-5 5 5-5 5"/></symbol>
+<symbol id="i-in" viewBox="0 0 20 20"><path d="M16.5 10h-13m5-5-5 5 5 5"/></symbol>
+<symbol id="i-here" viewBox="0 0 20 20"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></symbol>
+</svg>
+<header>
+<h1>{{title}}</h1>
+<div class="q-theme-switch" data-q-theme-switch role="radiogroup" aria-label="{{theme}}">
+<input type="radio" name="theme" id="theme-auto" value="auto" autocomplete="off" checked><label for="theme-auto" title="{{theme.auto_title}}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 16h16M6 16a4 4 0 0 1 8 0M10 8V2.5M7.5 5 10 2.5 12.5 5M3.6 10.2l1.3 1M16.4 10.2l-1.3 1"/></svg><span>{{theme.auto}}</span></label>
+<input type="radio" name="theme" id="theme-light" value="light" autocomplete="off"><label for="theme-light"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.4"/><path d="M10 2v1.8M10 16.2V18M2 10h1.8M16.2 10H18M4.3 4.3l1.3 1.3M14.4 14.4l1.3 1.3M15.7 4.3l-1.3 1.3M5.6 14.4l-1.3 1.3"/></svg><span>{{theme.light}}</span></label>
+<input type="radio" name="theme" id="theme-dark" value="dark" autocomplete="off"><label for="theme-dark"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.8 11.6A7 7 0 1 1 8.4 3.2a5.6 5.6 0 0 0 8.4 8.4z"/></svg><span>{{theme.dark}}</span></label>
+</div>
+<script>document.dispatchEvent(new Event('qwd:theme-sync'));</script>
+<p id="summary"></p>
+<p class="intro muted small">{{intro}}</p>
+</header>
+<noscript><p>{{noscript}}</p></noscript>
+<main>
+<section class="panel" id="list" aria-labelledby="list-title">
+<h2 class="sr" id="list-title">{{nodes}}</h2>
+<div class="filters">
+<div><label for="query">{{search}}</label><input type="search" id="query" placeholder="{{search.placeholder}}" autocomplete="off" spellcheck="false"></div>
+<div><label for="type">{{type}}</label><select id="type" autocomplete="off"><option value="">{{type.all}}</option></select></div>
+<p class="muted small" id="count" role="status"></p>
+</div>
+<div id="scroll">
+<p class="sr" id="keys">{{keys}}</p>
+<ul id="rows" aria-labelledby="list-title" aria-describedby="keys"></ul>
+<div class="empty" id="none" hidden><p></p><button type="button" id="clear">{{clear}}</button></div>
+</div>
+</section>
+<section class="panel" id="detail" aria-labelledby="detail-title" tabindex="0"></section>
+</main>
+<p class="sr" id="say" role="status"></p>
+<script type="application/json" id="texts">__TEXTS__</script>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), body = document.body, lang = document.documentElement.lang;
+  const [texts, data] = ['texts', 'data'].map(id => JSON.parse($(id).textContent));
+  const num = n => n.toLocaleString(lang);
+  // The fields are replaced in one pass, so that a label with braces stays as it is.
+  const t = (key, fields = {}) => (texts[key] ?? key).replace(/\{(\w+)\}/g, (all, k) => fields[k] ?? all);
+  // The text of a code of the engine; a code without a text shows itself.
+  const name = (kind, code) => texts[`${kind}.${code}`] ?? String(code ?? '');
+  /** An element; every text of the data goes in as a text node, never as HTML. */
+  const el = (tag, cls, ...children) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    node.append(...children.filter(c => c != null && c !== ''));
+    return node;
+  };
+  const icon = id => {
+    const [svg, use] = ['svg', 'use'].map(tag => document.createElementNS('http://www.w3.org/2000/svg', tag));
+    svg.setAttribute('aria-hidden', 'true');
+    use.setAttribute('href', `#i-${id}`);
+    svg.append(use);
+    return svg;
+  };
+  const badge = (kind, code) => el('span', `badge ${code}`, icon(code), name(kind, code));
+  const link = (cls, id, ...children) => {
+    const a = el('a', cls, ...children);
+    a.href = `#n=${encodeURIComponent(id)}`;
+    return a;
+  };
+  const join = (...parts) => parts.filter(Boolean).join(' · ');
+  const at = (path, start, end) => [path, start != null && t((end ?? start) === start ? 'line' : 'lines', {start, end})].filter(Boolean).join(', ');
+  // The place of a node; a file that carries its path as its name does not repeat it.
+  const place = n => at(n.path === n.label ? '' : n.path, n.start, n.end);
+  // "do thi" finds "đồ thị".
+  const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').normalize();
+
+  // ---- data
+  const byId = new Map(data.nodes.map(n => [n.id, {node: n, out: [], in: []}]));
+  for (const e of data.edges) {
+    byId.get(e.source)?.out.push(e);
+    if (e.source !== e.target) byId.get(e.target)?.in.push(e);
+  }
+  const taken = new Date(data.at);
+  $('summary').textContent = t('summary', {nodes: num(data.nodes.length), edges: num(data.edges.length),
+    at: isNaN(taken) ? data.at : new Intl.DateTimeFormat(lang, {dateStyle: 'medium', timeStyle: 'short'}).format(taken)});
+
+  // ---- list: every row is made once; a filter puts the matching rows back in one step (hiding 1,000 one by one is slow)
+  for (const type of [...new Set(data.nodes.map(n => n.type))].sort()) $('type').append(new Option(name('type', type), type));
+  const rows = data.nodes.map(node => {
+    const a = link('row', node.id, el('span', 'name', node.label), el('span', 'muted small', join(name('type', node.type), place(node))));
+    if (node.source_status !== 'CURRENT') a.append(badge('node', node.source_status));
+    a.append(icon('here'));
+    a.tabIndex = -1;
+    const row = {node, a, li: el('li', '', a), text: fold(`${node.label} ${node.path}`)};
+    byId.get(node.id).row = row;
+    return row;
+  });
+  let shown = [], stop, current;
+  // One Tab stop for the whole list; the arrow keys move inside it.
+  const setStop = row => { if (stop) stop.a.tabIndex = -1; stop = row; if (row) row.a.tabIndex = 0; };
+  function filter() {
+    const query = fold($('query').value.trim()), type = $('type').value;
+    const next = rows.filter(r => (!type || r.node.type === type) && r.text.includes(query));
+    if (next.length !== shown.length || next.some((r, i) => r !== shown[i])) $('rows').replaceChildren(...next.map(r => r.li));
+    shown = next;
+    if (!shown.includes(stop)) setStop(shown.includes(current?.row) ? current.row : shown[0]);
+    $('count').textContent = t('count', {shown: num(shown.length), total: num(rows.length)});
+    $('none').hidden = shown.length > 0;
+    $('none').firstChild.textContent = t(rows.length ? 'no_match' : 'no_nodes');
+    $('clear').hidden = !rows.length;
+  }
+  $('query').addEventListener('input', filter);
+  $('type').addEventListener('change', filter);
+  $('clear').addEventListener('click', () => { $('query').value = $('type').value = ''; filter(); $('query').focus(); });
+  $('rows').addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const now = shown.indexOf(stop), to = {ArrowDown: now + 1, ArrowUp: now - 1, Home: 0, End: shown.length - 1}[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    if (shown[to]) { setStop(shown[to]); stop.a.focus(); }
+  });
+
+  // ---- detail
+  const PAGE = 100; // links of one group shown at first and per press of "more"
+  function edgeItem(edge, way) {
+    const other = byId.get(way === 'out' ? edge.target : edge.source)?.node;
+    const relation = el('p', 'badges', name('rel', edge.relation));
+    if (edge.state !== 'CURRENT') relation.append(badge('edge', edge.state));
+    if (edge.origin === 'INFERRED') relation.append(badge('origin', edge.origin));
+    const label = el('span', '', other ? other.label : t('outside'));
+    const item = el('li', '', relation, other ? link('go', other.id, icon(way), label) : el('p', 'go', icon(way), label));
+    const evidence = Array.isArray(edge.evidence) ? edge.evidence : [{quote: edge.evidence, path: edge.path, start: edge.start, end: edge.end}];
+    const same = other && evidence.length === 1 && evidence[0].path === other.path, kind = other && name('type', other.type);
+    if (other && !same) item.append(el('p', 'muted small', join(kind, other.path !== other.label && other.path)));
+    if (edge.rationale) item.append(el('p', 'small', t('why', {text: edge.rationale})));
+    for (const {quote, path, start, end} of evidence) {
+      if (quote) item.append(el('p', 'quote small', quote));
+      item.append(el('p', 'muted small', join(same && kind, at(path, start, end), edge.origin !== 'INFERRED' && name('origin', edge.origin))));
+    }
+    return item;
+  }
+  function group(way, edges) {
+    const list = el('ul'), box = el('section', '', el('h3', '', t(way, {count: num(edges.length)})), list), more = el('button');
+    // Problems first, then by relation and by place in the file.
+    const key = e => [e.state === 'CURRENT' ? 1 : 0, e.relation, e.path ?? '', e.start ?? 0];
+    const sorted = edges.map(e => [key(e), e]).sort(([a], [b]) => { const i = a.findIndex((x, k) => x !== b[k]); return i < 0 ? 0 : a[i] < b[i] ? -1 : 1; }).map(x => x[1]);
+    let done = 0;
+    const next = () => {
+      const items = sorted.slice(done, done += PAGE).map(e => edgeItem(e, way));
+      list.append(...items);
+      more.hidden = done >= sorted.length;
+      more.textContent = t('more', {count: num(Math.min(PAGE, sorted.length - done))});
+      return items[0];
+    };
+    more.type = 'button';
+    more.addEventListener('click', () => { const first = next(); (first.querySelector('a') ?? list).focus(); });
+    box.append(more);
+    next();
+    return box;
+  }
+  function view(entry) {
+    const title = el('h2', '', entry ? entry.node.label : t('pick'));
+    title.id = 'detail-title';
+    title.tabIndex = -1;
+    if (!entry) return el('div', 'view', title, el('p', 'muted', t('pick.hint')), el('p', 'muted small', t('keys')));
+    const {node, out, in: into} = entry, state = node.source_status;
+    const back = el('a', 'button', icon('in'), t('back'));
+    back.id = 'back';
+    back.href = '#';
+    const box = el('div', 'view', back, title,
+      el('p', 'badges small', name('type', node.type), badge('node', state), el('span', 'muted', name('status', node.status))), el('p', 'muted', join(place(node), node.project)));
+    if (texts[`node.${state}.note`]) box.append(el('p', 'note', t(`node.${state}.note`)));
+    if (state === 'CURRENT' && node.source_uri) {
+      const open = el('a', 'button', t('open'));
+      open.href = node.source_uri;
+      open.rel = 'noreferrer';
+      box.append(open);
+    }
+    if (out.length + into.length === 0) box.append(el('p', '', t('no_links')), el('p', 'note muted', t('no_links.hint')));
+    else box.append(el('div', 'groups', ...[['out', out], ['in', into]].filter(([, e]) => e.length).map(([way, e]) => group(way, e))));
+    return box;
+  }
+  /** The address holds the selected node (#n=<id>), so Back, Forward, reload and a copied link work. */
+  function show(moved) {
+    let id;
+    try { if (location.hash.startsWith('#n=')) id = decodeURIComponent(location.hash.slice(3)); } catch {}
+    const before = current, active = document.activeElement;
+    current = byId.get(id);
+    before?.row.a.removeAttribute('aria-current');
+    const next = view(current);
+    if (moved) next.classList.add('moved');
+    $('detail').replaceChildren(next);
+    $('detail').scrollTop = 0;
+    body.toggleAttribute('data-open', !!current);
+    if (current) {
+      current.row.a.setAttribute('aria-current', 'true');
+      if (current.row.li.isConnected) { setStop(current.row); current.row.a.scrollIntoView({block: 'nearest'}); }
+    }
+    if (!moved) return;
+    if (current) $('say').textContent = t('selected', {label: current.node.label, count: num(current.out.length + current.in.length)});
+    // The focus stays in the list while it is on screen; otherwise it goes to what is now shown.
+    const kept = active?.isConnected && active !== body && active.getClientRects().length;
+    if (!kept) {
+      if (current) $('detail-title').focus({preventScroll: true});
+      else (before?.row.li.isConnected ? before.row.a : $('query')).focus();
+      if (current) scrollTo(0, 0);
+    }
+  }
+  addEventListener('hashchange', () => show(true));
+  filter();
+  show(false);
+})();
+</script>
+</body>
+</html>
