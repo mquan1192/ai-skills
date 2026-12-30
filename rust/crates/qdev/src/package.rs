@@ -29,9 +29,9 @@ const FORBIDDEN: [&str; 17] = [
     ".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa*", "id_ed25519*", "*.kdbx", "*.local.txt",
     "*.local.json", "*.log", ".ds_store", "thumbs.db", "desktop.ini", ".probe", "dist",
 ];
-/// Folder names left out (and every cargo `target` folder, see `walk`).
+/// Folder names left out (and every cargo `target` folder, see `walk`). `.qkb` is the maintainers' own search index.
 const SKIP_DIRS: [&str; 2] = [".git", "__pycache__"];
-const SKIP_ALL: [&str; 4] = [".git", "__pycache__", ".probe", "dist"];
+const SKIP_ALL: [&str; 5] = [".git", "__pycache__", ".probe", "dist", ".qkb"];
 
 const FILE_MODE: u32 = 0o100_644;
 const RUN_MODE: u32 = 0o100_755;

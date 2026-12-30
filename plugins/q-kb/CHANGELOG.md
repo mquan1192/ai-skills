@@ -4,12 +4,22 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ## [4.3.0] - 2026-12-30
 
+### Added
+- `q kb verify --links` lists file names in backticks that lead to no file under `backtick_paths`: information only, the exit code does not change.
+
 ### Changed
+- The page of `q kb export --kind html` is new: light and dark theme with a switch (auto, light, dark), one language per page (Vietnamese, English or Japanese, from the `language` of the project), list and detail side by side or one at a time on a phone, arrow keys, and an address for each node.
+- An index made before 4.3.0 that holds references which lead nowhere shows `STALE` with `link_rules_old: true`. One `q kb update` is enough, no `build`.
 - The docs say how `q kb` finds the project from a subfolder.
 - Bundle version 4.3.0.
 
 ### Fixed
+- `q kb verify` no longer reports file names in backticks as broken links. Only a real link, or `supersedes:` in the front matter, can be broken.
+- The export page marks the selected node, says so when a node has no links or nothing matches, keeps its colours under an automatic dark mode, and has text and touch targets of the sizes that the web skill asks for.
 - The docs list every accepted header of a glossary table.
+
+### Not checked
+- The export page ran in Chromium only: no Safari, no Firefox, no phone, no screen reader.
 
 ## [4.2.0] - 2026-12-28
 

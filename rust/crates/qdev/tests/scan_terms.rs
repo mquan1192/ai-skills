@@ -473,6 +473,32 @@ fn the_built_bin_of_a_plugin_is_left_out() {
     assert_eq!(scan(&["--git-staged", &r, "--terms", &terms]).0, 1);
 }
 
+/// A checkout where `q kb build` ran has an index in `.qkb/cache/`.
+#[test]
+fn the_index_of_q_kb_is_left_out() {
+    let t = Tmp::new();
+    let (r, terms) = (repo(&t), t.terms());
+    let run = || scan(&[&r, "--terms", &terms]);
+    commit(&t, &r, ".qkb/.gitignore", "cache/\n", &[]);
+    t.put("work/.qkb/cache/index.sqlite3", "orderzeta\n");
+    assert_eq!(run().0, 1, "no config.json: not a folder of q kb");
+    t.put("work/.qkb/config.json", "{}");
+    let (code, out) = run();
+    assert!(code == 0 && out.contains(", 1 skipped build folder(s);"), "{out}");
+    t.put("work/.qkb/exports/graph.html", "orderzeta\n");
+    assert_eq!(run().0, 1, "only the index");
+    std::fs::remove_file(t.at("work/.qkb/exports/graph.html")).unwrap();
+    // the same folder where git does not ignore it, and a cache of another tool
+    t.put("work/sub/.qkb/config.json", "{}");
+    t.put("work/sub/.qkb/cache/index.sqlite3", "orderzeta\n");
+    assert_eq!(run().0, 1, "git does not ignore it");
+    std::fs::remove_file(t.at("work/sub/.qkb/cache/index.sqlite3")).unwrap();
+    assert_eq!(run().0, 0);
+    git(&r, &["add", "-f", ".qkb/cache/index.sqlite3"]);
+    assert_eq!(run().0, 1, "a tracked file");
+    assert_eq!(scan(&["--git-staged", &r, "--terms", &terms]).0, 1);
+}
+
 #[test]
 fn the_git_file_of_a_worktree_is_left_out() {
     let t = Tmp::new();

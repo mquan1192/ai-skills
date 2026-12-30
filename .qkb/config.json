@@ -1,0 +1,19 @@
+{
+  "project_name": "ai-skills",
+  "knowledge_paths": [
+    "README.md",
+    "README.en.md",
+    "UPGRADING.md",
+    "UPGRADING.en.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "CONTRIBUTING.en.md",
+    "CLAUDE.md",
+    "docs",
+    "plugins"
+  ],
+  "source_paths": [],
+  "exclude_patterns": ["plugins/*/evals/**", "plugins/*/templates/**"],
+  "network_enabled": false,
+  "languages": { "kb_content": "mixed" }
+}

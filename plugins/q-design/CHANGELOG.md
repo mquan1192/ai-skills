@@ -5,6 +5,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ## [4.3.0] - 2026-12-30
 
 ### Added
+- `web`: `q design ui-lint` has 31 rules instead of 28: a page with a dark theme but without the colour lock (QL29), `color-scheme` without `only` (QL30), a theme script that loads too late (QL31).
 - `web`: `examples/app-contrast-light.json` and `app-contrast-dark.json`, the colour pairs of the dashboard sample for `q design contrast-gate`.
 - `deck`, `print`: the slide and page templates carry the colour lock, so a dark-mode extension leaves them alone. They have no theme switch.
 - `liquid-glass`: the sample page has the colour lock and the switch of three positions (auto, light, dark).

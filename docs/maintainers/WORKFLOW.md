@@ -34,6 +34,18 @@ Git ignores a hook file that is not executable. When you add or change a hook fr
 - Optional: `AI_SKILLS_ALLOW` points to the allow list (accepted hits). You never edit it yourself.
 - Details: `PRIVACY-GATE.md`.
 
+## Search these documents
+
+The repository has its own index settings (`.qkb/config.json`): the root pages, `docs/` and the Markdown files of all plugins, without test cases and templates. With `q` on the PATH:
+
+```bash
+q kb build                      # once per clone, a few seconds
+q kb search "colour lock"       # answers with file and line
+q kb update && q kb verify      # after an edit; verify names every broken link
+```
+
+The index stays in `.qkb/cache/`, which git ignores, the privacy scan leaves out and no package holds. The files stay the source: read the lines that a search names before you act on them.
+
 ## One change
 
 1. Create a branch from the main branch.
