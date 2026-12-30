@@ -22,7 +22,7 @@ Phiên bản 4.2.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 | 🐞 `debug` | `/q-code:debug test_total sai khi giỏ hàng trống` | Nguyên nhân có bằng chứng, test hỏng rồi qua, log tạm đã xóa |
 | ✏️ `change` | `/q-code:change thêm mã giảm giá` | Sửa nhỏ nhất, kiểm dự án đạt, báo cáo điều kiện xong |
 | ⏱️ `perf` (gõ tay) | `/q-code:perf import CSV 10.000 dòng mất 4 giây` | Số trước / sau (trung vị), điểm nóng theo profiler |
-| 🦀 `rust` | `/q-code:rust thêm lệnh export` | `cargo fmt / check / clippy / test` theo thứ tự, offline |
+| 🦀 `rust` | `/q-code:rust thêm lệnh export` | `cargo fmt / check / clippy / test` theo thứ tự, offline; có luật cho con trỏ thô và FFI |
 | 🐹 `go` (gõ tay, hoặc tự vào khi có file `.go`) | `/q-code:go sửa lỗi timeout` | `gofmt -l`, `go vet`, `go test` theo thứ tự, không tải module |
 | 🧷 `cpp` (gõ tay, hoặc tự vào khi có file C++) | `/q-code:cpp sửa cảnh báo ở parser.cpp` | Luật C++ theo chủ đề (vòng đời, đồng thời, hiệu năng); biên dịch có cảnh báo, clang-tidy, sanitizer |
 | 🔁 `port` (gõ tay) | `/q-code:port tools/parser.py rust` | Từng module: test hành vi ở ngôn ngữ gốc, so cùng đầu vào hai bên |
