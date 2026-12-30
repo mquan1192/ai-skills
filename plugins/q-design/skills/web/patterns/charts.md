@@ -4,7 +4,7 @@ Purpose: compare a trend with an explicit baseline. Anatomy: title, unit/timefra
 
 Themes: map series to chart tokens independently for dark/light. Essential graphical objects must remain distinguishable from adjacent surfaces; also use dash, shape or direct labels. Gridlines can be quieter than essential series. Recompute canvas chart colors on theme change; CSS-colored SVG updates naturally.
 
-Responsive: reserve aspect-ratio/min-height, reduce tick density by width, retain units and do not stretch labels with a scaled parent transform. Important hover values need focus/touch access or the data alternative. Keep tooltip positioning inside the viewport.
+Responsive: reserve aspect-ratio/min-height, reduce tick density by width, retain units and do not stretch labels with a scaled parent transform. With `preserveAspectRatio="none"` the SVG holds only lines: ticks, dates and values are HTML on the same 0 to 1 scale. Three or four y ticks from 0 at round steps; first and last x label on a phone, all when they fit (container query); the unit above the axis, the last value at its point. Important hover values need focus/touch access or the data alternative. Keep tooltip positioning inside the viewport.
 
 States: loading with reserved geometry, no observations, series hidden/selected, range changed, paused/live, error. Range selection must update title/summary/table consistently. Test stale callbacks and rapid range changes in an async application.
 
@@ -41,7 +41,7 @@ Rows on ranking, rate, volume, count per period and steps: after the OpenUI dash
 - Text on a ramp cell takes the ink defined for that step. The step where the ink flips differs per theme, so it lives with the theme tokens, not in the chart code.
 - No colour value of the source is adopted: choose values in the target's tokens and pass the [contrast gate](../references/contrast-gate.md).
 
-Implementation: dashboard SVG is independent. It includes a summary, title and details data table. For a production chart use the host chart library with resize/cleanup hooks; do not add a second chart package for this visual style.
+Implementation: dashboard SVG is independent. It includes ticks, dates, unit, a summary, title and details data table; ticks, lines and table come from one data object, so they cannot differ. For a production chart use the host chart library with resize/cleanup hooks; do not add a second chart package for this visual style.
 
 Reference: chart screens of the Prism and Cirrel demos ([source findings](../references/source-findings.md)); observed charts, proposed implementation. Do not claim a specific rendering library from the screenshot.
 
