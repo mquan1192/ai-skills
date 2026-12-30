@@ -1,7 +1,7 @@
 /* Micro-interactions: optional .q-fx-* layer. Load after tokens/design-tokens.css, tokens/effects.css and
    examples/effects.css (switch E-SW-1, modal E-MOD, new-row flash E-ROW-3 and skeleton E-SK-1 are reused from there).
    States are switched by micro-interactions.js. Values PROPOSED.
-   Rules kept: R-MO1 enter ease-out, exit ease-in and shorter; R-MO2 100-500 ms for state changes; R-MO3 no scale(0) for
+   Rules kept: R-MO1 enter ease-out, exit ease-in and shorter; R-MO2 100-500 ms for state changes, all on the scale 120 / 180 / 280 / 420 ms; R-MO3 no scale(0) for
    something that appears; R-MO4 transitions, so a change of mind reverses from the current value; R-MO5 properties listed.
    Clocks that follow the user (hold, undo) and busy loops are not state changes and lie outside R-MO2.
    A comment such as [M07 M08] opens a block and names the samples that use it: a block goes when all of them go. */
@@ -22,9 +22,11 @@
   transition: opacity var(--out) var(--q-ease-exit), visibility 0s var(--out); }
 /* the old face is gone before the new one starts: two texts never lie on top of each other */
 .q-fx-swap > .is-on { opacity: 1; visibility: inherit;
-  transition: opacity var(--q-duration-feedback) var(--q-ease-enter) var(--out), visibility 0s var(--out); }
+  transition: opacity var(--q-duration-feedback) var(--q-ease-enter) var(--out), visibility 0s; }
 .q-fx-swap > * > svg:first-child { transform: scale(.9); transition: transform var(--q-duration-feedback) var(--q-ease-enter) var(--out); }
 .q-fx-swap > .is-on > svg:first-child { transform: none; }
+/* a loop in a face that is not shown does not run */
+.q-fx-swap > :not(.is-on) :is(.q-fx-ring, .q-fx-sweep, .q-fx-skeleton), .q-fx-swap > :not(.is-on) :is(.q-fx-sweep, .q-fx-skeleton)::after { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .q-fx-swap > *, .q-fx-swap > * > svg:first-child { transition: none !important; } }
 
 /* [M03 M08 M15 M16 M19 M27 M28 M30] faces start at the left */
@@ -40,7 +42,7 @@
 
 /* [M09 M15 M22 M23 M24 M27 M30] busy ring: one per control, only while work runs; stops off screen (.is-away, set by an observer) */
 .q-fx-ring { flex: none; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
-  animation: q-fx-turn 1s linear infinite; }
+  animation: q-fx-turn var(--q-loop-spin) linear infinite; }
 .is-away .q-fx-ring { animation-play-state: paused; }
 @keyframes q-fx-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .q-fx-ring { animation: none !important; border-style: dotted; border-right-color: currentColor; } }
@@ -50,10 +52,12 @@
 .q-fx-rise.is-from { opacity: 0; transform: translateY(8px); transition: none; }
 @media (prefers-reduced-motion: reduce) { .q-fx-rise { transition: none !important; } }
 
+/* [M01 M02 M04 M10 M20 M27 M28 M30] a fold clips its content, but leaves room for the focus ring of a control at its edge */
+.q-fx-fold > *, .q-fx-leave > * { min-height: 0; overflow: hidden; overflow: clip; overflow-clip-margin: 6px; }
+
 /* [M01 M02 M20 M27 M28 M30] open / fold */
 /* closed only once the script has taken over ([data-fx]); without script the content stays open */
 .q-fx-fold { display: grid; grid-template-rows: 1fr; }
-.q-fx-fold > * { min-height: 0; overflow: hidden; }
 .q-fx-fold[data-fx] { grid-template-rows: 0fr; opacity: 0; visibility: hidden;
   transition: grid-template-rows var(--q-duration-control) var(--q-ease-exit), opacity var(--q-duration-control) var(--q-ease-exit),
     visibility 0s var(--q-duration-control); }
@@ -69,7 +73,6 @@
 /* [M04 M10] a row or a notice leaves, the rest closes up */
 .q-fx-leave { display: grid; grid-template-rows: 1fr;
   transition: grid-template-rows var(--q-duration-disclosure) var(--q-ease-enter), opacity var(--q-duration-disclosure) var(--q-ease-enter); }
-.q-fx-leave > * { min-height: 0; overflow: hidden; }
 .q-fx-leave.is-gone { grid-template-rows: 0fr; opacity: 0;
   transition: grid-template-rows var(--q-duration-control) var(--q-ease-exit), opacity var(--q-duration-feedback) var(--q-ease-exit); }
 @media (prefers-reduced-motion: reduce) { .q-fx-leave { transition: none !important; } }
@@ -99,9 +102,9 @@
 .q-fx-more.is-moving { transition: height var(--q-duration-control) var(--q-ease-exit); }
 /* ui-lint-ignore QL02: as above */
 .q-fx-more.is-moving.is-open { transition: height var(--q-duration-disclosure) var(--q-ease-enter); }
-.q-fx-more::after { content: ""; position: absolute; inset: auto 0 0 0; height: 3em; pointer-events: none;
-  background: linear-gradient(transparent, var(--q-surface)); opacity: 1; transition: opacity var(--q-duration-control); }
-.q-fx-more.is-open::after { opacity: 0; }
+.q-fx-more[data-fx]::after { content: ""; position: absolute; inset: auto 0 0 0; height: 3em; pointer-events: none;
+  background: linear-gradient(transparent, var(--q-surface)); opacity: 1; transition: opacity var(--q-duration-control); }   /* only once the script has cut the text */
+.q-fx-more[data-fx].is-open::after { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .q-fx-more.is-moving, .q-fx-more::after { transition: none !important; } }
 
 /* [M07 M08] a progress bar */
@@ -127,7 +130,7 @@
 @media (prefers-reduced-motion: reduce) { .q-fx-drop { transition: none !important; } }
 
 /* [M08] a waiting bar */
-.q-fx-pace { animation: q-fx-pace 1.4s var(--q-ease-in-out) infinite alternate; }
+.q-fx-pace { animation: q-fx-pace var(--q-loop-sweep) var(--q-ease-in-out) infinite alternate; }
 .q-fx-bar-fill.is-meeting { transition-duration: var(--q-duration-disclosure); }
 @keyframes q-fx-pace { from { transform: translateX(0) scaleX(.3); } to { transform: translateX(70%) scaleX(.3); } }
 .is-away .q-fx-pace { animation-play-state: paused; }
@@ -165,6 +168,15 @@
 .q-fx-side::backdrop { background: transparent; }
 @media (prefers-reduced-motion: reduce) { .q-fx-side { transition: none !important; } }
 
+/* [M16] a number that steps: the field holds the number, two copies slide over it for one moment */
+.q-fx-notch { position: relative; display: inline-grid; overflow: hidden; font-variant-numeric: tabular-nums; }
+.q-fx-notch > * { grid-area: 1 / 1; min-width: 0; text-align: center; font: inherit; }
+.q-fx-notch > :not(input) { align-self: center; visibility: hidden; pointer-events: none; }
+.q-fx-notch > input { appearance: textfield; -moz-appearance: textfield; }
+.q-fx-notch > input::-webkit-inner-spin-button, .q-fx-notch > input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.q-fx-notch.is-sliding > input { color: transparent; }
+.q-fx-notch.is-sliding > :not(input) { visibility: inherit; }
+
 /* [M17] rules and strength of a password */
 .q-fx-meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .q-fx-meter > * { height: 4px; border-radius: 2px; background: var(--q-interactive); overflow: hidden; }
@@ -174,7 +186,8 @@
 .q-fx-meter[data-level="3"] > :nth-child(-n+3)::before, .q-fx-meter[data-level="4"] > *::before { transform: scaleX(1); }
 .q-fx-meter:is([data-level="2"], [data-level="3"]) > *::before { background: var(--q-warning); }
 .q-fx-meter[data-level="4"] > *::before { background: var(--q-positive); }
-.q-fx-rule { transition: color var(--q-duration-feedback); }
+.q-fx-rule { color: var(--q-text-muted); transition: color var(--q-duration-feedback); }
+.q-fx-rule[data-ok="true"] { color: var(--q-positive); }
 @media (prefers-reduced-motion: reduce) { .q-fx-meter > *::before, .q-fx-rule { transition: none !important; } }
 @media (forced-colors: active) { .q-fx-meter > * { border: 1px solid CanvasText; } .q-fx-meter > *::before { forced-color-adjust: none; background: Highlight; } }
 
@@ -182,11 +195,17 @@
 .q-fx-chars { transition: color var(--q-duration-feedback); }
 .q-fx-chars.is-near { color: var(--q-warning); }
 .q-fx-chars.is-over { color: var(--q-danger); }
+/* the field lies over a copy of its text; only the marks of the copy are seen. Same font, padding and border on both */
+.q-fx-over { position: relative; display: grid; }
+.q-fx-over > * { grid-area: 1 / 1; margin: 0; min-width: 0; font: inherit; white-space: pre-wrap; overflow-wrap: break-word; overflow-y: auto; scrollbar-gutter: stable; }
+.q-fx-over > :first-child { color: transparent; pointer-events: none; border-color: transparent; }
+.q-fx-over > textarea { position: relative; background: transparent; resize: none; }
+.q-fx-over mark { color: transparent; background: var(--q-danger-soft); border-bottom: 2px solid var(--q-danger); }
 @media (prefers-reduced-motion: reduce) { .q-fx-chars { transition: none !important; } }
 
 /* [M19] chips */
-.q-fx-rise--chip.is-from { transform: scale(.96); }
 .q-fx-chip { transition: opacity var(--q-duration-feedback) var(--q-ease-exit), transform var(--q-duration-control) var(--q-ease-in-out), box-shadow 0s; }
+.q-fx-chip.q-fx-rise--chip.is-from { opacity: 0; transform: scale(.96); transition: none; }
 .q-fx-chip.is-gone { opacity: 0; }
 .q-fx-chip.is-marked { box-shadow: 0 0 0 2px var(--q-danger); }
 @media (prefers-reduced-motion: reduce) { .q-fx-chip { transition: none !important; } }
@@ -214,14 +233,14 @@
 /* [M28] thinking */
 .q-fx-sweep { position: relative; display: inline-block; overflow: hidden; }
 .q-fx-sweep::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--q-surface), transparent);
-  opacity: .7; transform: translateX(-100%); animation: q-fx-sweep 1.5s linear infinite; }
+  opacity: .7; transform: translateX(-100%); animation: q-fx-sweep var(--q-loop-sweep) linear infinite; }
 @keyframes q-fx-sweep { to { transform: translateX(100%); } }
 .is-away .q-fx-sweep::after { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .q-fx-sweep::after { display: none; } }
 
 /* [M29] the caret of an answer */
 .q-fx-caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: text-bottom; background: currentColor;
-  animation: q-fx-caret 1s steps(1) infinite; }
+  animation: q-fx-caret var(--q-loop-spin) steps(1) infinite; }
 .q-fx-caret[hidden] { display: none; }
 @keyframes q-fx-caret { 50% { opacity: 0; } }
 .is-away .q-fx-caret { animation-play-state: paused; }

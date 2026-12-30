@@ -62,7 +62,7 @@
 .q-fx-btn-busy[aria-busy="true"]::after {
   content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border-radius: 50%;
   border: 2px solid var(--q-on-primary); border-right-color: transparent;
-  animation: q-spin 1s linear infinite;
+  animation: q-spin var(--q-loop-spin) linear infinite;
 }
 .q-fx-btn-sheen { position: relative; overflow: hidden; isolation: isolate; }                 /* E-BTN-4 */
 .q-fx-btn-sheen::before {
@@ -71,7 +71,7 @@
   transform: translateX(-120%);
 }
 @media (hover: hover) {
-  .q-fx-btn-sheen:hover::before { transform: translateX(120%); transition: transform 800ms var(--q-ease-out-quint); }
+  .q-fx-btn-sheen:hover::before { transform: translateX(120%); transition: transform var(--q-duration-long) var(--q-ease-out-quint); }
 }
 
 /* ---------- inputs ---------- */
@@ -85,9 +85,10 @@
 
 /* ---------- switch (the only overshoot easing) ---------- */
 .q-fx-switch { position: relative; display: inline-block; width: 44px; height: 26px; border-radius: var(--q-radius-pill);
-  background: var(--q-control-border); transition: background-color 250ms var(--q-ease-standard); }   /* E-SW-1 */
+  background: var(--q-control-border); transition: background-color var(--q-duration-control) var(--q-ease-standard); }   /* E-SW-1 */
 .q-fx-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
-  background: var(--q-surface); transition: transform 350ms var(--q-ease-overshoot); }
+  background: var(--q-surface); transition: transform var(--q-duration-disclosure) var(--q-ease-overshoot); }
+@media (pointer: coarse) { .q-fx-switch::before { content: ""; position: absolute; inset: -9px 0; } }      /* 26 px to look at, 44 px to touch */
 .q-fx-switch[aria-checked="true"] { background: var(--q-primary); }
 .q-fx-switch[aria-checked="true"]::after { transform: translateX(18px); }
 
@@ -110,14 +111,14 @@
 .q-fx-drawer::backdrop { background: var(--q-overlay); }
 
 /* ---------- table rows ---------- */
-.q-fx-row-hover tbody tr { transition: background-color 140ms var(--q-ease-standard); }        /* E-ROW-1 */
+.q-fx-row-hover tbody tr { transition: background-color var(--q-duration-feedback) var(--q-ease-standard); }        /* E-ROW-1 */
 @media (hover: hover) { .q-fx-row-hover tbody tr:hover { background: var(--q-surface-raised); } }
 /* ui-lint-ignore QL18: row actions stay reachable - shown on :focus-within, and always on touch (hover: none) */
 .q-fx-row-actions .row-actions { opacity: 0; transition: opacity var(--q-duration-feedback); }   /* E-ROW-2 */
 @media (hover: hover) { .q-fx-row-actions tr:hover .row-actions { opacity: 1; } }
 .q-fx-row-actions tr:focus-within .row-actions { opacity: 1; }
 @media (hover: none) { .q-fx-row-actions .row-actions { opacity: 1; } }                          /* always shown on touch */
-.q-fx-row-new { animation: q-row-new 1.8s ease-out 1; }                                          /* E-ROW-3, keep a "Mới" label */
+.q-fx-row-new { animation: q-row-new var(--q-duration-highlight) ease-out 1; }                    /* E-ROW-3, keep a "New" label */
 
 /* ---------- navigation ---------- */
 .q-fx-nav-pill { position: absolute; left: 0; right: 0; height: 44px; border-radius: 10px; background: var(--q-interactive);
@@ -130,35 +131,36 @@
 /* ---------- modal / popover / tooltip / toast ---------- */
 dialog.q-fx-modal[open] { animation: q-modal-in var(--q-duration-modal) var(--q-ease-out-quint); }     /* E-MOD-1 */
 @supports (transition-behavior: allow-discrete) {                                                       /* E-MOD-2: close without JS */
-  dialog.q-fx-modal { transition: opacity 180ms ease-in, transform 180ms ease-in, overlay 180ms allow-discrete, display 180ms allow-discrete;
+  dialog.q-fx-modal { transition: opacity var(--q-duration-control) var(--q-ease-exit), transform var(--q-duration-control) var(--q-ease-exit),
+      overlay var(--q-duration-control) allow-discrete, display var(--q-duration-control) allow-discrete;
     opacity: 0; transform: translateY(8px) scale(.98); }
   dialog.q-fx-modal[open] { opacity: 1; transform: none; animation: none; }
   @starting-style { dialog.q-fx-modal[open] { opacity: 0; transform: translateY(14px) scale(.98); } }
   dialog.q-fx-modal[open] { transition: opacity var(--q-duration-modal) var(--q-ease-out-quint), transform var(--q-duration-modal) var(--q-ease-out-quint), overlay var(--q-duration-modal) allow-discrete, display var(--q-duration-modal) allow-discrete; }
 }
-dialog.q-fx-modal::backdrop { background: var(--q-overlay); transition: background-color 300ms; }       /* E-MOD-3 (blur off by default) */
-.q-fx-popover { transform-origin: var(--origin, top left); animation: q-pop-in 160ms var(--q-ease-out-quint); }   /* E-POP-1 */
+dialog.q-fx-modal::backdrop { background: var(--q-overlay); transition: background-color var(--q-duration-modal); }   /* E-MOD-3 (blur off by default) */
+.q-fx-popover { transform-origin: var(--origin, top left); animation: q-pop-in var(--q-duration-control) var(--q-ease-out-quint); }   /* E-POP-1 */
 /* ui-lint-ignore QL18: a tooltip is hidden by design until JS adds .is-shown on hover / focus */
-.q-fx-tooltip { opacity: 0; transition: opacity 150ms; transition-delay: 400ms; }                        /* E-TIP-1 */
+.q-fx-tooltip { opacity: 0; transition: opacity var(--q-duration-feedback); transition-delay: var(--q-delay-tooltip); }   /* E-TIP-1 */
 .q-fx-tooltip.is-shown { opacity: 1; }
 .q-fx-tooltip.is-warm { transition-delay: 0ms; }                                                        /* next tooltip: no delay */
 .q-fx-toast { animation: q-toast-in var(--q-duration-disclosure) var(--q-ease-out-quint); }             /* E-TST-1; pause timer on hover / focus in JS */
 
 /* ---------- page and theme transitions (E-PG-1..3; E-TH-2 = examples/theme-reveal.*) ---------- */
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 220ms; }          /* E-PG-1: JS calls document.startViewTransition() */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--q-duration-disclosure); }   /* E-PG-1: JS calls document.startViewTransition() */
 .q-fx-page-fade { view-transition-name: q-page; }
 @view-transition { navigation: auto; }                                                            /* E-PG-2: MPA, where supported */
 .q-fx-shared { view-transition-name: var(--q-vt-name, none); }                                    /* E-PG-3: set --q-vt-name on 1-2 elements only */
-::view-transition-group(*) { animation-duration: 300ms; animation-timing-function: var(--q-ease-out-quint); }
+::view-transition-group(*) { animation-duration: var(--q-duration-disclosure); animation-timing-function: var(--q-ease-out-quint); }
 
 /* ---------- charts ---------- */
 .q-fx-chart-line { animation: q-line-reveal var(--q-duration-chart) var(--q-ease-out-quint) both; } /* E-CH-1 */
 .q-fx-bar { transform-origin: bottom; animation: q-bar-grow var(--q-duration-chart) var(--q-ease-out-quint) both; }   /* E-CH-2 */
-.q-fx-bar:nth-child(2) { animation-delay: 35ms; } .q-fx-bar:nth-child(3) { animation-delay: 70ms; }
-.q-fx-bar:nth-child(4) { animation-delay: 105ms; } .q-fx-bar:nth-child(5) { animation-delay: 140ms; }
-.q-fx-bar:nth-child(6) { animation-delay: 175ms; }                                                       /* cap 6 bars / 200 ms */
+.q-fx-bar:nth-child(2) { animation-delay: var(--q-stagger-step); } .q-fx-bar:nth-child(3) { animation-delay: calc(2 * var(--q-stagger-step)); }
+.q-fx-bar:nth-child(4) { animation-delay: calc(3 * var(--q-stagger-step)); } .q-fx-bar:nth-child(5) { animation-delay: calc(4 * var(--q-stagger-step)); }
+.q-fx-bar:nth-child(n+6) { animation-delay: var(--q-stagger-cap); }                                      /* 6 steps of 40 ms, never above the cap of 200 ms */
 .q-fx-live-bar { transform-origin: bottom; transition: transform var(--q-duration-live) var(--q-ease-out-quint); }   /* E-CH-3 */
-.q-fx-gauge { transition: stroke 400ms, stroke-dashoffset 400ms var(--q-ease-standard); }               /* E-CH-4 */
+.q-fx-gauge { transition: stroke var(--q-duration-live), stroke-dashoffset var(--q-duration-live) var(--q-ease-standard); }               /* E-CH-4 */
 
 /* ---------- live / skeleton / stamp ---------- */
 .q-fx-live-ping { position: relative; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--q-positive); }  /* E-LIVE-1 */
@@ -168,8 +170,8 @@ dialog.q-fx-modal::backdrop { background: var(--q-overlay); transition: backgrou
 .q-fx-skeleton { position: relative; overflow: hidden; background: var(--q-interactive); border-radius: 8px; }   /* E-SK-1 */
 .q-fx-skeleton::after { content: ""; position: absolute; inset: 0;
   background: linear-gradient(90deg, transparent, var(--q-sheen), transparent); transform: translateX(-100%);
-  animation: q-shimmer 1.4s linear infinite; }
-.q-fx-stamp { display: inline-block; animation: q-stamp 500ms var(--q-ease-stamp) both; }               /* E-STAMP-1, rare events only */
+  animation: q-shimmer var(--q-loop-sweep) linear infinite; }
+.q-fx-stamp { display: inline-block; animation: q-stamp var(--q-duration-long) var(--q-ease-stamp) both; }               /* E-STAMP-1, rare events only */
 
 /* ---------- landing / marketing (L-FX-1 ... L-FX-14, page type = landing only) ---------- */
 /* The 3 scroll conditions (references/landing.md): (1) without JS, in print and with reduced motion everything is
@@ -177,10 +179,10 @@ dialog.q-fx-modal::backdrop { background: var(--q-overlay); transition: backgrou
    element never take part; (3) each element reveals once (IntersectionObserver, unobserved after the first hit -
    a scroll-driven view() timeline would play backwards when scrolling up, so it is not used for reveals). */
 html.q-js-reveal .q-fx-reveal:not(.is-in) { opacity: 0; transform: translateY(20px); }               /* L-FX-1 */
-html.q-js-reveal .q-fx-reveal { transition: opacity 500ms var(--q-ease-out-quint), transform 500ms var(--q-ease-out-quint); }
-html.q-js-reveal .q-fx-reveal-group > .q-fx-reveal:nth-child(2) { transition-delay: 70ms; }
-html.q-js-reveal .q-fx-reveal-group > .q-fx-reveal:nth-child(3) { transition-delay: 140ms; }
-html.q-js-reveal .q-fx-reveal-group > .q-fx-reveal:nth-child(4) { transition-delay: 210ms; }           /* max 4 per group */
+html.q-js-reveal .q-fx-reveal { transition: opacity var(--q-duration-long) var(--q-ease-out-quint), transform var(--q-duration-long) var(--q-ease-out-quint); }
+html.q-js-reveal .q-fx-reveal-group > .q-fx-reveal:nth-child(2) { transition-delay: var(--q-stagger-step); }
+html.q-js-reveal .q-fx-reveal-group > .q-fx-reveal:nth-child(3) { transition-delay: calc(2 * var(--q-stagger-step)); }
+html.q-js-reveal .q-fx-reveal-group > .q-fx-reveal:nth-child(4) { transition-delay: calc(3 * var(--q-stagger-step)); }   /* max 4 per group */
 @media (max-width: 767px) { html.q-js-reveal .q-fx-reveal:not(.is-in) { transform: translateY(12px); } }
 .q-fx-read-progress { display: none; }                                                                 /* L-FX-2 */
 @supports (animation-timeline: scroll()) {
@@ -191,18 +193,18 @@ html.q-js-reveal .q-fx-reveal-group > .q-fx-reveal:nth-child(4) { transition-del
     .q-fx-parallax { animation: q-parallax linear both; animation-timeline: scroll(root); animation-range: 0 100vh; }
   }
 }
-.q-fx-aurora { animation: q-aurora 32s ease-in-out infinite alternate; will-change: auto; }             /* L-FX-5: transform only */
+.q-fx-aurora { animation: q-aurora var(--q-loop-aurora) ease-in-out infinite alternate; will-change: auto; }             /* L-FX-5: transform only */
 .q-fx-aurora.is-paused { animation-play-state: paused; }                                               /* set by JS when off screen */
 .q-fx-cta { min-height: var(--q-cta-height, 52px); font-size: 1rem;                                    /* L-FX-6 */
-  transition: background-color 220ms var(--q-ease-out-quint), border-color 220ms; }
-.q-fx-cta-arrow { display: inline-block; transition: transform 220ms var(--q-ease-out-quint); }
+  transition: background-color var(--q-duration-control) var(--q-ease-out-quint), border-color var(--q-duration-control); }
+.q-fx-cta-arrow { display: inline-block; transition: transform var(--q-duration-control) var(--q-ease-out-quint); }
 @media (hover: hover) { .q-fx-cta:hover .q-fx-cta-arrow { transform: translateX(3px); } }
 .q-fx-cta:focus-visible .q-fx-cta-arrow { transform: translateX(3px); }
 @media (hover: hover) and (pointer: fine) {                                                             /* L-FX-7: one button per page */
-  .q-fx-magnetic { transform: translate(var(--mag-x, 0), var(--mag-y, 0)); transition: transform 300ms var(--q-ease-out-quint); }
+  .q-fx-magnetic { transform: translate(var(--mag-x, 0), var(--mag-y, 0)); transition: transform var(--q-duration-disclosure) var(--q-ease-out-quint); }
 }
 .q-fx-marquee { overflow: hidden; }                                                                     /* L-FX-8 */
-.q-fx-marquee-track { display: flex; width: max-content; gap: var(--q-space-12); animation: q-marquee 36s linear infinite; }
+.q-fx-marquee-track { display: flex; width: max-content; gap: var(--q-space-12); animation: q-marquee var(--q-loop-marquee) linear infinite; }
 .q-fx-marquee:hover .q-fx-marquee-track, .q-fx-marquee:focus-within .q-fx-marquee-track,
 .q-fx-marquee.is-paused .q-fx-marquee-track { animation-play-state: paused; }
 .q-fx-pin { position: sticky; top: calc(var(--q-nav-height, 64px) + var(--q-space-4)); }                /* L-FX-9: max 1 section */
@@ -211,7 +213,7 @@ html.q-js-reveal .q-fx-reveal-group > .q-fx-reveal:nth-child(4) { transition-del
 .q-fx-quotes { display: grid; grid-auto-flow: column; grid-auto-columns: min(100%, 520px); gap: var(--q-space-6);   /* L-FX-12 */
   overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: thin; }
 .q-fx-quotes > * { scroll-snap-align: start; }
-.q-fx-hero-zoom { animation: q-hero-zoom 700ms var(--q-ease-out-quint) both; }                          /* L-FX-14: transform only, never from opacity 0 */
+.q-fx-hero-zoom { animation: q-hero-zoom var(--q-duration-long) var(--q-ease-out-quint) both; }         /* L-FX-14: transform only, never from opacity 0 */
 @media print { html.q-js-reveal .q-fx-reveal { opacity: 1 !important; transform: none !important; } .q-fx-read-progress { display: none !important; } }
 
 /* ---------- keyframes ---------- */

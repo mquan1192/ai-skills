@@ -7,6 +7,10 @@
     "disclosure": "280ms",
     "chart": "420ms"
   },
+  "limit": {
+    "oneOff": "500ms",
+    "exceptions": ["effects.duration.highlight"]
+  },
   "easing": {
     "standard": "cubic-bezier(0.2,0.8,0.2,1)",
     "enter": "cubic-bezier(0.16,1,0.3,1)",
