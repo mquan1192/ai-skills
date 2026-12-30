@@ -135,9 +135,9 @@ replaced by `q-write:edit`.
 | `prompt_reminder.enabled`, `keywords` | `true`, empty | Reminder on request; keywords here are added to the built-in list |
 | `file_reminder.enabled`, `extensions`, `output_dirs` | `true`, `.md .docx .xlsx .pptx`, every folder | Reminder after a file write, once per write; with `output_dirs` only for files in those folders. The router does not read the key `repeat` |
 
-**Context cost** (plugin README): the skill description always loaded is 254 characters; `SKILL.md` is 14,746 bytes when
-used. Two paths (`SKILL.md` + references, measured on 22/12/2026): Vietnamese report 43,954 bytes (`style-guide-principles`,
-`style-guide-vi`, `flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); Vietnamese post 55,179 (`craft-general` and `craft-vi`
+**Context cost** (plugin README): the skill description always loaded is 254 characters; `SKILL.md` is 15,638 bytes when
+used. Two paths (`SKILL.md` + references, measured on 30/12/2026): Vietnamese report 44,846 bytes (`style-guide-principles`,
+`style-guide-vi`, `flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); Vietnamese post 56,071 (`craft-general` and `craft-vi`
 instead of `flow-open-lists`). Both exceed the common 24 KB ceiling.
 Real token counts are not measured.
 

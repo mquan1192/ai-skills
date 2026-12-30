@@ -53,7 +53,7 @@ The descriptions of automatic skills and the rules in `CLAUDE.md` are loaded int
 | `q-kb` | 484 | 0 | 484 |
 | `q-core` and the six optional plugins | 0 | 0 | 0 |
 
-Measured with `qdev budget-check` on 2026-12-28.
+Measured with `qdev budget-check` on 2026-12-30.
 
 ## Hook time
 

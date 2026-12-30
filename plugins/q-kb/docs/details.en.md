@@ -50,6 +50,7 @@ The common keys `mode`, `language`, `approver` can also come from `.qkit.json` a
 
 - `q kb search` and `q kb query` answer with a summary first: a line with the number of hits and how much of the question the best hit holds (`match: 2 of 3 terms`), one line per hit, then `next:` lines with the command to run (`qkb read <section id>`, run as `q kb read …`). `--format json` adds the keys `summary` and `next`. `next` is built only from section ids and the caller's own arguments, never from KB text. The skills run only the `next:` lines the tool prints.
 - A Japanese question is split into words, so `棚卸の実施` also finds a page that says `棚卸は月末に実施する`.
+- The lookup commands refuse a `--max-chars` above 30,000.
 - A subfolder works too: without `--root`, when the current folder has no `.qkb/`, `q kb` uses the nearest parent folder with `.qkb/config.json`, searching up to the root of the drive (it does not stop at the git repository); with none found it uses the current folder. `--root` and `init` never search upwards. A path typed as an argument is read from the project root, not from the subfolder. `codemap`, `scaffold` and `scope` do not search upwards.
 - `q kb changes [--deep]` is read-only: it lists new, changed and deleted files, from the file hashes the index already keeps. `q-kb:update` reads only these files (`references/ingest.md` § 3). `--deep` hashes every file.
 - Files in UTF-8, UTF-16, Shift_JIS, EUC-JP and ISO-2022-JP are read. A file that cannot be read is named in `skipped` of `status`, `update` and `changes`; `.qkbignore` leaves out files you do not want in the index.
@@ -88,7 +89,7 @@ The KB reminder (item `kb-first`) fires only for a question that does not start 
 | Skill descriptions | 484 characters (`q-kb:search` 260, `q-kb:index` 224); `q-kb:update` (365) and `q-kb:request` (287) are manual-only, so they are not in the context; the cap of 1,800 applies to the always-on part | 0 | `qdev budget-check --plugin plugins/q-kb` (in the repository) |
 | Always-loaded rules | 0 (v1: 921 bytes) | 0 | same |
 | Hooks | 0 when there is nothing to report | ≤ 200 characters at session start; ≤ 200 characters per turn (`q-core` router) | `cargo test -p qhook` (in `rust/`) |
-| Skill files (`SKILL.md`) | 0 | `q-kb:search` 7,458 bytes · `q-kb:update` 6,029 bytes · `q-kb:index` 4,603 bytes · `q-kb:request` 2,899 bytes; the 7 reference files of `q-kb:update` are 2,145 to 7,906 bytes, and only the file of the running mode is read | `wc -c` |
+| Skill files (`SKILL.md`) | 0 | `q-kb:search` 7,458 bytes · `q-kb:update` 6,029 bytes · `q-kb:index` 4,728 bytes · `q-kb:request` 2,899 bytes; the 7 reference files of `q-kb:update` are 2,145 to 7,906 bytes, and only the file of the running mode is read | `wc -c` |
 
 ## Upgrade and old names
 

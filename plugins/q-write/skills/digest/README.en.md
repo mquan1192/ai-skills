@@ -77,7 +77,7 @@ listed; empty sections are left out. When the result is a text file, `q write fa
 
 ## 3. Technologies used
 
-- The skill is Markdown: `skills/digest/SKILL.md` (3,766 bytes) and 3 reference files `summary.md`, `compare.md`,
+- The skill is Markdown: `skills/digest/SKILL.md` (3,791 bytes) and 3 reference files `summary.md`, `compare.md`,
   `minutes.md` (1,113, 1,173 and 4,399 bytes). The skill has no hook of its own; the machine check is
   `q write fact-check --mode summary`.
 - Source files (Markdown, Word, PDF, transcripts) are read with Claude Code's own file tools; the skill ships no format
@@ -95,7 +95,7 @@ listed; empty sections are left out. When the result is a text file, `q write fa
   belongs to `edit`, not to `digest`.
 - **Project-neutral.** `SKILL.md` and the reference files do not
   name `kb/`, `CLAUDE.md`, `in/`, `out/` or a `q-doc-…` skill.
-- **Context cost** (plugin README): the description always loaded is 229 characters; when used, `SKILL.md` adds 3,766
+- **Context cost** (plugin README): the description always loaded is 229 characters; when used, `SKILL.md` adds 3,791
   bytes plus one reference file of at most 4,399 bytes.
 
 ## 5. Install

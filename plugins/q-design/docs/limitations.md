@@ -42,7 +42,7 @@ Table of contents: 1. What the values are · 2. What was and was not run · 3. T
 - **Network while printing**: `html-to-pdf` and `deck-pdf` refuse HTML with network references or code (H08 / H12) and block the browser's host lookup and requests (proxy set to an unusable address, loopback included). Checked in an earlier version with the network log of Edge 155 on Windows: no TCP connection; the browser still opens a UDP socket to test IPv6 reachability, which sends no packet. A local SVG or image referenced by the HTML is not read by the H08 check; the browser block still applies to it.
 - **Browser timeout**: on timeout only the main browser process is stopped; a profile folder `report-pdf-*` may remain in the temporary folder.
 - **Linux as root**: Chromium does not start as root with its sandbox on, and the kit never adds `--no-sandbox`: run as a normal user, or use a browser command the environment set up.
-- **Print tokens** are PROPOSED, like the web tokens; their colours are copied from the web light palette and a test keeps them equal.
+- **Print tokens** are PROPOSED, like the web tokens; their colours are copied from the web light palette with no test that keeps the two equal: when one changes, change the other.
 
 ## 6. The diagram skill
 

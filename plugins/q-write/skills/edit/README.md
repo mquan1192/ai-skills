@@ -131,9 +131,9 @@ của bản 2.3.1 (`UPGRADING.md` của bộ). Gói không có cài bằng thư 
 | `prompt_reminder.enabled`, `keywords` | `true`, trống | Nhắc theo yêu cầu; từ khóa ở đây được thêm vào danh sách có sẵn |
 | `file_reminder.enabled`, `extensions`, `output_dirs` | `true`, `.md .docx .xlsx .pptx`, mọi thư mục | Nhắc sau khi ghi file, mỗi lần ghi một lần; có `output_dirs` thì chỉ nhắc cho file trong các thư mục đó. Router không đọc khóa `repeat` |
 
-**Chi phí ngữ cảnh** (README của gói): mô tả skill luôn nạp 254 ký tự; `SKILL.md` 14.746 byte khi dùng. Hai đường đi
-(`SKILL.md` + file tham chiếu, đo ngày 22/12/2026): báo cáo tiếng Việt 43.954 byte (`style-guide-principles`, `style-guide-vi`,
-`flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); bài đăng tiếng Việt 55.179 (thay `flow-open-lists` bằng `craft-general`,
+**Chi phí ngữ cảnh** (README của gói): mô tả skill luôn nạp 254 ký tự; `SKILL.md` 15.638 byte khi dùng. Hai đường đi
+(`SKILL.md` + file tham chiếu, đo ngày 30/12/2026): báo cáo tiếng Việt 44.846 byte (`style-guide-principles`, `style-guide-vi`,
+`flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); bài đăng tiếng Việt 56.071 (thay `flow-open-lists` bằng `craft-general`,
 `craft-vi`). Cả hai vượt trần chung 24 KB. Số token thật chưa đo.
 
 **Giới hạn.** `q write pptx-check` chỉ đọc font và
