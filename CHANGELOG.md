@@ -38,8 +38,8 @@ This version applies the findings of an audit of the set with its own skills. Ev
 | Where | Main points |
 |---|---|
 | `q-kb` | `q kb verify` no longer reports file names in backticks as broken links, and a KB without a real broken link passes. Only a link, or `supersedes:` in the front matter, can be broken |
-| `q-design` | **`web`: a failed delete with typed confirmation and a failed command of an assistant were shown as done.** A project that copied `micro-interactions.js` should take the new file |
-| `q-design` | `web`: the small interactions keep the keyboard focus and announce what happened |
+| `q-design` | **`web`: in five of the small interactions (delete, delete with undo, press and hold, actions for chosen rows, command of an assistant) a failed action was shown as done.** A project that copied `micro-interactions.js` should take the new file |
+| `q-design` | `web`: the small interactions keep the keyboard focus and announce what happened. The bar for unsaved changes also sees radio buttons |
 | `q-design` | `web`: visible words are part of the name of the sidebar button and of the figure links; controls of the samples are at least 44 px high on touch screens; the placeholder text has enough contrast |
 | `q-design` | `deck`: colours written in place are variables. The skill says that `render-check` is not a check of a deck |
 | Documents | `q flow task decide --all`, how `q kb` finds the project from a subfolder, all accepted headers of a glossary table, and the sizes of the `SKILL.md` files |

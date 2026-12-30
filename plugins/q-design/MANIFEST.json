@@ -8,8 +8,8 @@
       "bytes": 917
     },
     "CHANGELOG.md": {
-      "sha256": "045b2d587026a45c81ed25ef4120e510eee7f67132c4797a652be1b7dafddfd7",
-      "bytes": 25511
+      "sha256": "ca134471d8faa793f4406abbe9a469e9c5db9034270cd7febd37430a8e94950d",
+      "bytes": 25971
     },
     "README.en.md": {
       "sha256": "4d2659d4a6ceb0447f983a1ce7f29d79b54dd263de3b3af4659d9b2f8a9bb097",
@@ -424,16 +424,16 @@
       "bytes": 16250
     },
     "skills/web/examples/micro-demo.html": {
-      "sha256": "2d97f212c154831560cdaf3c28afd6b823b70eb43662f8b238ed036fa2a1c253",
-      "bytes": 63232
+      "sha256": "214f3c7a6580e206b77f77a806e41b2802159ce135306647eae963cf975452f1",
+      "bytes": 64187
     },
     "skills/web/examples/micro-interactions.css": {
       "sha256": "fbbd78c055e91752d7d455edbf77b160b8fc317488a4d81a46e09c419fc07a28",
       "bytes": 18988
     },
     "skills/web/examples/micro-interactions.js": {
-      "sha256": "8d48ea838fab3c8f51eed2a5f90e40e2845860ae699b28d72016505a45f87413",
-      "bytes": 60949
+      "sha256": "9e6418592dea10fbfe7c97b4772804fafbd06cd5a880922430d1da0f7794d79f",
+      "bytes": 65335
     },
     "skills/web/examples/patterns.css": {
       "sha256": "5462bc17a14520e52c9e79996e4e2b8b91349c98a8548495bd4a7ec3b7873b20",
@@ -532,8 +532,8 @@
       "bytes": 6556
     },
     "skills/web/references/effects-actions.md": {
-      "sha256": "138fdcb2692e7d5225023941da74fe3c3e38fb2bfd46ff4e8a5d30499d13bcd3",
-      "bytes": 7147
+      "sha256": "886ae98ddbcde0a1033e842a328610bf4bc2646ba32749ab9cad620f4a308349",
+      "bytes": 7443
     },
     "skills/web/references/effects-catalog.md": {
       "sha256": "3080e5e3cfcb17d69f55f138d61c36269431b7e6c365b62d1f7c1da9c8987adb",
@@ -548,8 +548,8 @@
       "bytes": 4491
     },
     "skills/web/references/effects-status.md": {
-      "sha256": "f9d5393b0a7dd66f0b2b06a377944d06d0588c2cf555035a963fff2aaae0bc65",
-      "bytes": 4914
+      "sha256": "21eaece72fd01ca8554eb357dd2ec45ebb96849c2d67c42ce966c6b665235359",
+      "bytes": 5033
     },
     "skills/web/references/glass.md": {
       "sha256": "9af2300cead47166f57298eeac1894a548d35f5c870db943c83adc75b62f1cd5",

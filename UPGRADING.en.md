@@ -28,7 +28,7 @@ If the marketplace is fixed to an older tag, for example `v4.2.0`, command 1 sta
 | have a tool or a CI step that reads `links.broken` of `q kb verify --links` | File names in backticks no longer count there. Those that lead to no file are under `links.backtick_paths` and do not change the exit code |
 | run `q design ui-lint` in CI | Three new rules (QL29 to QL31) can report pages that passed before: a page with a dark theme needs `<meta name="darkreader-lock">` and `color-scheme: only light` or `only dark` |
 | copied `liquid-glass.css` into a project | The new file follows the `color-scheme` of the page. A page that turns dark only by `prefers-color-scheme` must set `color-scheme: only light` on `:root`, and `only dark` inside the media query (`references/css-svg.md` of the skill, section 2a) |
-| copied `micro-interactions.js` of `q-design:web` | Take the new file: in the old one a failed delete with typed confirmation (`E-DEL-1`) and a failed command of an assistant (`E-AI-4`) look as if they were done |
+| copied `micro-interactions.js` of `q-design:web` | Take the new file: in the old one a failed action looks done in `E-DEL-1`, `E-ROW-4`, `E-HOLD-1`, `E-BULK-1` and `E-AI-4`. The new one waits for the promise that your `confirm`, `commit` or `act` returns; a function that returns nothing counts as done, as before |
 | copied `tokens/effects.css` or `examples/effects.css` of `q-design:web` | Your copy stays as it is. In the new files a modal opens in 280 ms instead of 350, and the other single changes are shorter too |
 
 ### Back to 4.2.0
