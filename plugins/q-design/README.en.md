@@ -13,7 +13,7 @@ This plugin handles the visible part of a document: interface, printed page, sli
 | 🖥️ `web` | `/q-design:web audit <css>` | A list of `file:line QLnn` findings, no code changed |
 | 💧 `liquid-glass` (new in 3.1.0) | `/q-design:liquid-glass css <file>` | Floating bars and buttons in liquid glass, with a solid fallback |
 | 🖨️ `print` (was `report`) | `/q-design:print technical <topic>` | A print-CSS HTML report + PDF + a check result line |
-| 🎞️ `deck` (new in 3.0.0) | `/q-design:deck build outline.md` | 16:9 slides as HTML + PDF, one slide per page |
+| 🎞️ `deck` (new in 3.0.0) | `/q-design:deck build outline.md` | 16:9 slides as HTML + PDF, one slide per page; can be narrated |
 | 📊 `chart` | `/q-design:chart bar hours.csv` | An SVG chart (bar, line, stacked, pie, KPI, before / after, Gantt), numbers taken from a CSV file |
 | 🔀 `diagram` | `/q-design:diagram flow <process>` | A flow, block, sequence, state or table (ER) diagram as SVG, draw.io or Mermaid |
 | 🎯 `extract` | `/q-design:extract <url>` | A design-token summary of a real page (typed by hand) |

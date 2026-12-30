@@ -110,7 +110,7 @@ Bảng đầy đủ: [docs/details.md](docs/details.md).
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 1.631 (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 210, `report` 275, `translate` 229); khối `CLAUDE.md` nếu thêm: 284 | `qdev budget-check --plugin plugins/q-write` |
-| Khi gọi (thân `SKILL.md`) | `edit` 15.603 byte; `translate` 7.032; `report` 6.298; mỗi skill còn lại ≤ 5.919; cộng cỡ file tham chiếu | như trên |
+| Khi gọi (file `SKILL.md`) | `edit` 15.638 byte; `translate` 7.032; `report` 6.316; mỗi skill còn lại ≤ 5.940; cộng cỡ file tham chiếu | như trên |
 | Hook | Không có; dòng nhắc do router `q-core` in | Gói không có thư mục `hooks/` |
 
 ## 🔒 An toàn
@@ -122,7 +122,7 @@ Bảng đầy đủ: [docs/details.md](docs/details.md).
 
 ## ⚠️ Giới hạn đã biết
 
-- `edit` và `translate` vượt mục tiêu cỡ `SKILL.md` (6.144 byte): `qdev budget-check` báo cảnh báo, không báo lỗi.
+- `edit` và `translate` vượt mục tiêu cỡ `SKILL.md` (6.144 byte phần thân, không tính front matter): `qdev budget-check` báo cảnh báo, không báo lỗi.
 - `q write fact-check` chỉ so số, ngày, giờ, mã (không so nghĩa; không đọc 三百, `5tr`, 正午, 令和8/12/20); `q write pptx-check` không bắt được chữ tràn khung.
 - Ngưỡng của `q write mail-lint` (độ dài tiêu đề, chat quá 15 dòng) là ước lượng, chưa đo trên mail thật.
 - Danh sách đầy đủ: [docs/details.md](docs/details.md).

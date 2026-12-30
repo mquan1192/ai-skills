@@ -98,22 +98,22 @@ Chỉ cần `q-core` (có lệnh `q`), không cần gói nào khác. Ranh giới
 
 ## 📏 Chi phí ngữ cảnh
 
-Đo ngày 22/12/2026: `qdev budget-check --plugin plugins/q-write` (chạy trong repo).
+Đo ngày 30/12/2026: `qdev budget-check --plugin plugins/q-write` (chạy trong repo).
 
 | Lớp | Luôn nạp | Khi gọi |
 |---|---|---|
 | Mô tả skill | 1.631 ký tự cho 7 skill (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 210, `report` 275, `translate` 229) | 0 |
 | Khối `CLAUDE.md` (nếu thêm) | 284 ký tự (bản VI) | 0 |
-| Thân `SKILL.md` | 0 | `edit` 15.603 byte; `translate` 7.032; `report` 6.298; `mail` 5.919; `present` 5.344; `glossary` 4.890; `digest` 3.791 |
+| File `SKILL.md` | 0 | `edit` 15.638 byte; `translate` 7.032; `report` 6.316; `mail` 5.940; `present` 5.344; `glossary` 4.890; `digest` 3.791 |
 | File tham chiếu | 0 | mỗi file ≤ 8 KB, chỉ đọc file cần (bảng References của từng `SKILL.md`) |
 | Hook | 0 | Không có; dòng nhắc ≤ 200 ký tự do router in |
 
-🔸 Tổng mô tả 1.631 ký tự, dưới trần 1.800 ký tự mỗi gói. `edit` và `translate` vượt mục tiêu cỡ `SKILL.md` (6.144 byte, chỉ cảnh báo). Đường đi thường gặp của `edit` vượt trần 24 KB từ bản 2.2.0 (thêm nguyên tắc mạch văn). Số token thật bằng `/context` chưa đo.
+🔸 Tổng mô tả 1.631 ký tự, dưới trần 1.800 ký tự mỗi gói. `edit` và `translate` vượt mục tiêu cỡ `SKILL.md` (6.144 byte, chỉ cảnh báo); mục tiêu tính phần thân, không tính front matter, nên `report` chưa vượt. Đường đi thường gặp của `edit` vượt trần 24 KB từ bản 2.2.0 (thêm nguyên tắc mạch văn). Số token thật bằng `/context` chưa đo.
 
 ## ⬆️ Nâng cấp và tên cũ
 
 - 2.x → 3.0.0: tên mới theo `shared/rename-map.json`; `/writing-style:check translate` → `/q-write:translate`. Bí danh tên cũ đã bỏ ở 3.1.0.
-- Bản 1 (`writing-style-bundle`, skill `q-writing-style`, hook `stylewatch.py`) → bản 2: bảng tên ở `shared/rename-map.json`; bản 1 phải lên ai-skills 2.3.1 trước rồi mới lên 4.0.
+- Bản 1 (`writing-style-bundle`, skill `q-writing-style`, hook `stylewatch.py`) → bản 2: bảng tên ở `shared/rename-map.json`; bản 1 phải lên ai-skills 2.3.1 trước rồi mới lên 4.x.
 - Hướng dẫn chung: [UPGRADING.md](../../../UPGRADING.md), lịch sử: [CHANGELOG.md](../CHANGELOG.md).
 
 ## 🔒 An toàn

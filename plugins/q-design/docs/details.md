@@ -8,14 +8,14 @@ Trang chi tiết của [README gói](../README.md).
 
 Không có hướng dẫn, Claude hay làm giao diện giống nhau: card quá to, blur nhiều, chữ mờ ở chế độ tối, animation khắp nơi. Skill `web` cho Claude một quy trình ngắn: đọc dự án trước, chỉ sửa phần được nhờ, rồi kiểm hai theme, màn hình nhỏ, bàn phím và chế độ giảm chuyển động. Design system và logic nghiệp vụ của dự án giữ nguyên.
 
-Bảy skill gọi riêng: `/q-design:web`, `deck`, `print`, `chart`, `diagram`, `liquid-glass` và `extract` (chỉ gõ tay); mỗi skill chỉ nạp file của nó. Skill `print` biến nội dung báo cáo thành một file HTML tự chứa có CSS in và một file PDF in bằng Edge hoặc Chrome có sẵn; một lệnh kiểm cả hai. Lời văn do `q-write` lo khi gói đó được cài. Skill `deck` làm slide 16:9 theo cùng cách. Skill `chart` vẽ một biểu đồ SVG từ file CSV (cột, đường, cột chồng, trước / sau, KPI, tròn, Gantt), số chỉ lấy từ file. Skill `diagram` vẽ sơ đồ luồng, khối, tuần tự, trạng thái hoặc bảng dữ liệu (ER) từ một file JSON nhỏ do Claude viết; Claude không vẽ tay.
+Bảy skill gọi riêng: `/q-design:web`, `deck`, `print`, `chart`, `diagram`, `liquid-glass` và `extract` (chỉ gõ tay); mỗi skill chỉ nạp file của nó. Skill `print` biến nội dung báo cáo thành một file HTML tự chứa có CSS in và một file PDF in bằng Edge hoặc Chrome có sẵn; một lệnh kiểm cả hai. Lời văn do `q-write` lo khi gói đó được cài. Skill `deck` làm slide 16:9 theo cùng cách; khi bạn nhờ lời thuyết minh, nó có hướng dẫn riêng cho bản tự đọc (giọng đọc, tô sáng đúng ý đang nói, cửa sổ người trình bày). `deck-check` và `deck-pdf` không nhận file có script, nên chỉ kiểm bản không lời. Skill `chart` vẽ một biểu đồ SVG từ file CSV (cột, đường, cột chồng, trước / sau, KPI, tròn, Gantt), số chỉ lấy từ file. Skill `diagram` vẽ sơ đồ luồng, khối, tuần tự, trạng thái hoặc bảng dữ liệu (ER) từ một file JSON nhỏ do Claude viết; Claude không vẽ tay.
 
 ## Cài vào đâu
 
 | Skill | Cài bằng plugin (`/q-design:<skill>`) | Cài bằng thư mục (`.claude/skills/…` của dự án; gọi `/design-<skill>`) |
 |---|---|---|
 | `web` | `SKILL.md`, file tham khảo, pattern, token mẫu, ví dụ; dùng `q design ui-lint`, `contrast-gate`, `render-check` | `design-web/` |
-| `deck` | `SKILL.md`, 2 file tham khảo, mẫu `deck.html`, `assets/contrast.json`; dùng `q design deck-check`, `deck-pdf`, `contrast-gate` | `design-deck/` |
+| `deck` | `SKILL.md`, 3 file tham khảo (một file cho bản tự đọc), mẫu `deck.html`, `assets/contrast.json`; dùng `q design deck-check`, `deck-pdf`, `contrast-gate` | `design-deck/` |
 | `print` | `SKILL.md`, 5 file tham khảo, 2 mẫu (`report.html`, `one-page.html`), `tokens/report-tokens.json`, 2 README; dùng `q design report-check`, `html-to-pdf`, `svg-chart` | `design-print/` |
 | `chart` | `SKILL.md`, 2 file tham khảo; dùng `q design chart` | `design-chart/` |
 | `diagram` | `SKILL.md`, `references/spec.md`; dùng `q design diagram` | `design-diagram/` |
@@ -58,9 +58,9 @@ Ngoài lệnh `q` đi cùng `q-core`, gói không cần gói nào khác. Có `q-
 
 - Mô tả skill (luôn bật): `web` 235, `deck` 259, `print` 237, `chart` 172, `diagram` 189, `liquid-glass` 192 ký tự, cộng 1.284 (giới hạn 1.800 mỗi gói); `extract` gõ tay, không tính. Rule nạp sẵn: 0.
 - File `SKILL.md`: `web` 6.606 byte · `print` 6.100 · `deck` 5.779 · `chart` 4.919 · `extract` 5.741 · `diagram` 5.902 · `liquid-glass` 4.905. File tham khảo: mỗi file ≤ 8 KB.
-- Đường đi: `web` khoảng 16,0 KB (design), 21,1 (landing), 20,2 (effects); `print` chung khoảng 20,8, biểu đồ 13,6, kiểm 11,8; `deck` khoảng 16,5; `chart` khoảng 11,5; `diagram` khoảng 13,5.
+- Đường đi: `web` khoảng 18,1 KB (design), 21,4 (landing), 20,7 (effects); `print` chung khoảng 20,8, biểu đồ 13,6, kiểm 11,8; `deck` khoảng 16,8 (bản tự đọc 17,3); `chart` khoảng 11,5; `diagram` khoảng 13,5.
 
-Đo lại: `qdev budget-check --plugin plugins/q-design` (chạy trong repo); đường đi: cộng kích thước file theo bảng chế độ trong `SKILL.md`. Chưa đo bằng `/context` trong phiên thật.
+Đo lại: `qdev budget-check --plugin plugins/q-design` (chạy trong repo); đường đi: cộng kích thước file (1 KB = 1.000 byte), danh sách file của `web` và `print` ở `tools/budget.json` (khóa `paths`), của skill khác theo `SKILL.md`. Chưa đo bằng `/context` trong phiên thật.
 
 ## An toàn
 

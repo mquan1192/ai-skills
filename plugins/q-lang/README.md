@@ -30,7 +30,7 @@ Chín skill còn lại (`javascript`, `html`, `css`, `csharp`, `java`, `kotlin`,
 Gói chỉ có văn bản: 12 file `SKILL.md` và 13 file trong `references/`; không script, không hook, không gọi mạng.
 
 1. 📄 **Khung chung.** Mỗi `SKILL.md` có mục tiêu, "trước khi bắt đầu", rule và ví dụ, thứ tự kiểm (kèm những lệnh báo xanh mà chưa kiểm gì), quy tắc làm việc, nội dung báo cáo, ranh giới.
-2. 🔎 **Mười cặp sai / đúng cho mỗi ngôn ngữ**, trừ `zig`. Mỗi cặp đã được biên dịch hoặc chạy: bản sai lộ lỗi, bản đúng thì không. `sql` có thêm bảng khác biệt giữa các hệ quản trị.
+2. 🔎 **Mười cặp sai / đúng cho mỗi ngôn ngữ**, trừ `zig`. Mỗi cặp đã được biên dịch hoặc chạy: bản sai lộ lỗi, bản đúng thì không. `sql` có thêm bảng khác biệt giữa các hệ quản trị; `typescript` có thêm trang cho việc đổi cả dự án (bật `strict`, lên 6.0, project references).
 3. 📜 **Bộ rule và lệnh.** `q code rules <ngôn ngữ>` in rule kèm mã (ví dụ `PY-ASYNC-02`); `q code lang-scan --lang <ngôn ngữ> --files …` chỉ ra chỗ cần đọc lại. Đó là chỗ nghi ngờ, chưa phải lỗi.
 4. 🔧 **Công cụ của dự án, không phải của gói.** Skill bảo Claude tìm công cụ dự án đã khai báo và hỏi trước khi thêm cái mới.
 

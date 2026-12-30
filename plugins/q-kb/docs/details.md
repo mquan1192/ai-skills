@@ -37,7 +37,7 @@ Plugin cài theo tài khoản người dùng (mặc định của Claude Code), 
 | `kb_root` · `projects_root` | `kb` · `projects` | Thư mục trang KB · thư mục nguồn gốc (`<dự án>/<phần>/docs/`, `src/`) |
 | `qkb_command` | `q kb` | Lệnh chạy công cụ chỉ mục. Lệnh Python còn lại từ 3.x được thay khi chạy lại lệnh cài; `q doctor` báo khi lệnh không chạy được |
 | `languages.kb_content` | `en` | Ngôn ngữ viết trang KB |
-| `policy_file` · `glossary_files` | trống | Quy định riêng của dự án (chỉ thêm, không nới quy tắc mặc định) · bảng thuật ngữ, cả skill và công cụ chỉ mục cùng đọc. Tiêu đề cột phải là `en`, `ja`, `vi` (hoặc English, Japanese, Vietnamese) |
+| `policy_file` · `glossary_files` | trống | Quy định riêng của dự án (chỉ thêm, không nới quy tắc mặc định) · bảng thuật ngữ, cả skill và công cụ chỉ mục cùng đọc. Tiêu đề cột được nhận: `en`, English, Term; `ja`, Japanese, 日本語; `vi`, VN, Vietnamese, Tiếng Việt (không phân biệt hoa thường); bảng cần ít nhất hai ngôn ngữ. Đổi tên được nhận bằng khóa `glossary_columns` trong `.qkb/config.json` (thay cả bảng mặc định) |
 | `project_scopes` · `default_scope` | `{}` · `all` | Phạm vi tra có tên · phạm vi mặc định; thư mục `<dự án>/<phần>` tự là một phạm vi |
 | `manager_folder` | trống | Cài kiểu thư mục, chế độ `team`: thư mục nhận skill `kb-update`. Đặt bằng `--manager-folder` của `q setup plugin kb`, `q setup plan` hoặc `q setup apply` |
 | `skip_skills` | trống | Danh sách skill (`search`, `update`, `index`, `request`) mà bộ cài kiểu thư mục không chép, vì dự án có skill riêng; ví dụ `["request"]`. Dòng nhắc đầu phiên khi đó không nêu `/q-kb:update` hoặc `/q-kb:request` đã bỏ |
@@ -51,6 +51,7 @@ Khóa chung `mode`, `language`, `approver` cũng đọc được từ `.qkit.jso
 - `q kb search` và `q kb query` trả lời dạng tóm tắt trước: một dòng ghi số kết quả và kết quả tốt nhất khớp bao nhiêu từ của câu hỏi (`match: 2 of 3 terms`), mỗi kết quả một dòng, rồi các dòng `next:` ghi lệnh cần chạy (`qkb read <mã mục>`, chạy thành `q kb read …`). `--format json` thêm hai khóa `summary` và `next`. Nội dung `next` chỉ ghép từ mã mục và tham số của người gọi, không lấy từ chữ trong KB. Skill chỉ chạy các dòng `next:` mà công cụ in ra.
 - Câu hỏi tiếng Nhật được tách thành từ, nên `棚卸の実施` cũng tìm ra trang viết `棚卸は月末に実施する`.
 - Lệnh tra từ chối `--max-chars` lớn hơn 30.000.
+- Đứng ở thư mục con vẫn chạy được: không có `--root` và thư mục hiện tại không có `.qkb/` thì `q kb` dùng thư mục cha gần nhất có `.qkb/config.json`, tìm ngược tới gốc ổ đĩa (không dừng ở gốc repo git); không thấy thì dùng thư mục hiện tại. `--root` và `init` không tìm ngược. Đường dẫn gõ làm tham số được đọc từ gốc dự án, không từ thư mục con. `codemap`, `scaffold`, `scope` không tìm ngược.
 - `q kb changes [--deep]` chỉ đọc: liệt kê file mới, đã đổi và đã xóa, dựa trên mã băm file mà chỉ mục đã giữ. `q-kb:update` chỉ đọc các file này (`references/ingest.md` mục 3). `--deep` băm mọi file.
 - Đọc được file UTF-8, UTF-16, Shift_JIS, EUC-JP và ISO-2022-JP. File không đọc được có tên trong `skipped` của `status`, `update` và `changes`; `.qkbignore` để loại những file bạn không muốn đưa vào chỉ mục.
 - `q kb verify` còn cảnh báo khóa và mật khẩu trong trang (`secret_like`: file và dòng, không in giá trị), trang quá ngày `review_by` (`review_overdue`), thiếu front matter, bảng thuật ngữ không dùng được (`glossary_empty`, `glossary_column`). Cảnh báo không đổi mã thoát.
@@ -103,7 +104,7 @@ Bảng tên cũ → mới: `shared/rename-map.json` (dòng có gói `kb` hoặc 
 - Script Python của 3.x → lệnh: `qkb.py` → `q kb`, `kb_scope.py` → `q kb scope`, `kb_scaffold.py` → `q kb scaffold`, `codemap.py` → `q kb codemap`; hook `kb_session.py`, `kb_route.py`, `kb_guard.py` → `q hook kb-session`, `kb-route`, `kb-guard`.
 - Khóa `manager.solo` → `mode`, `languages.reply` → `language`; khóa cũ vẫn đọc.
 
-Bản 1, 2.0.x và 3.0.0 không lên thẳng 4.0 được: lên ai-skills 2.3.1 trước, rồi mới lên 4.0. `q setup migrate --target <dự án>` cho biết dự án đang có gì, xóa skill chuyển hướng ở tên cũ (`--drop-redirects`) và trả lại một lần chuyển do 3.x làm (`--rollback <mốc>`). Dữ liệu trong `kb/` không bị đụng.
+Bản 1, 2.0.x và 3.0.0 không lên thẳng 4.x được: lên ai-skills 2.3.1 trước, rồi mới lên 4.x. `q setup migrate --target <dự án>` cho biết dự án đang có gì, xóa skill chuyển hướng ở tên cũ (`--drop-redirects`) và trả lại một lần chuyển do 3.x làm (`--rollback <mốc>`). Dữ liệu trong `kb/` không bị đụng.
 
 ## An toàn
 

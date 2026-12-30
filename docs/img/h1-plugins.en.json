@@ -73,7 +73,8 @@
    "label": "q-design",
    "items": [
     "web, deck, print",
-    "chart, diagram, extract"
+    "chart, diagram, extract",
+    "liquid-glass"
    ],
    "tone": "teal",
    "group": "work"

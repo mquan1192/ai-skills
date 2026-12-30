@@ -37,7 +37,7 @@ The plugin is installed for your user account (the Claude Code default), so it i
 | `kb_root` · `projects_root` | `kb` · `projects` | Folder of KB pages · folder of raw sources (`<project>/<part>/docs/`, `src/`) |
 | `qkb_command` | `q kb` | Command that runs the index tool. A Python command left from 3.x is replaced when the setup runs again; `q doctor` reports a command that does not start |
 | `languages.kb_content` | `en` | Language the KB pages are written in |
-| `policy_file` · `glossary_files` | empty | The project's own rules (they add, never loosen the defaults) · term tables, read by the skills and by the index tool. The column headers must be `en`, `ja`, `vi` (or English, Japanese, Vietnamese) |
+| `policy_file` · `glossary_files` | empty | The project's own rules (they add, never loosen the defaults) · term tables, read by the skills and by the index tool. Accepted column headers: `en`, English, Term; `ja`, Japanese, 日本語; `vi`, VN, Vietnamese, Tiếng Việt (case does not matter); a table needs at least two languages. The key `glossary_columns` in `.qkb/config.json` changes the accepted names (it replaces the whole default table) |
 | `project_scopes` · `default_scope` | `{}` · `all` | Named search scopes · default scope; every `<project>/<part>` folder is a scope by itself |
 | `manager_folder` | empty | Folder install, `team` mode: the folder that gets the skill `kb-update`. Set by `--manager-folder` of `q setup plugin kb`, `q setup plan` or `q setup apply` |
 | `skip_skills` | empty | Skills (`search`, `update`, `index`, `request`) that the folder install does not copy, because the project has its own; e.g. `["request"]`. The reminder at session start then does not name a skipped `/q-kb:update` or `/q-kb:request` |
@@ -50,7 +50,7 @@ The common keys `mode`, `language`, `approver` can also come from `.qkit.json` a
 
 - `q kb search` and `q kb query` answer with a summary first: a line with the number of hits and how much of the question the best hit holds (`match: 2 of 3 terms`), one line per hit, then `next:` lines with the command to run (`qkb read <section id>`, run as `q kb read …`). `--format json` adds the keys `summary` and `next`. `next` is built only from section ids and the caller's own arguments, never from KB text. The skills run only the `next:` lines the tool prints.
 - A Japanese question is split into words, so `棚卸の実施` also finds a page that says `棚卸は月末に実施する`.
-- Lookup commands refuse `--max-chars` above 30,000.
+- A subfolder works too: without `--root`, when the current folder has no `.qkb/`, `q kb` uses the nearest parent folder with `.qkb/config.json`, searching up to the root of the drive (it does not stop at the git repository); with none found it uses the current folder. `--root` and `init` never search upwards. A path typed as an argument is read from the project root, not from the subfolder. `codemap`, `scaffold` and `scope` do not search upwards.
 - `q kb changes [--deep]` is read-only: it lists new, changed and deleted files, from the file hashes the index already keeps. `q-kb:update` reads only these files (`references/ingest.md` § 3). `--deep` hashes every file.
 - Files in UTF-8, UTF-16, Shift_JIS, EUC-JP and ISO-2022-JP are read. A file that cannot be read is named in `skipped` of `status`, `update` and `changes`; `.qkbignore` leaves out files you do not want in the index.
 - `q kb verify` also warns about keys and passwords in pages (`secret_like`, file and line, never the value), pages past their `review_by` date (`review_overdue`), missing front matter, and term tables it cannot use (`glossary_empty`, `glossary_column`). Warnings do not change the exit code.
@@ -103,7 +103,7 @@ Old → new names: `shared/rename-map.json` (rows with package `kb` or `*`). In 
 - Python scripts of 3.x → commands: `qkb.py` → `q kb`, `kb_scope.py` → `q kb scope`, `kb_scaffold.py` → `q kb scaffold`, `codemap.py` → `q kb codemap`; hooks `kb_session.py`, `kb_route.py`, `kb_guard.py` → `q hook kb-session`, `kb-route`, `kb-guard`.
 - Keys `manager.solo` → `mode`, `languages.reply` → `language`; old keys are still read.
 
-Version 1, 2.0.x and 3.0.0 cannot go straight to 4.0: upgrade to ai-skills 2.3.1 first, then to 4.0. `q setup migrate --target <project>` says what the project has, removes the redirect skills of the old names (`--drop-redirects`) and undoes a migration that 3.x made (`--rollback <stamp>`). Your data in `kb/` is not touched.
+Version 1, 2.0.x and 3.0.0 cannot go straight to 4.x: upgrade to ai-skills 2.3.1 first, then to 4.x. `q setup migrate --target <project>` says what the project has, removes the redirect skills of the old names (`--drop-redirects`) and undoes a migration that 3.x made (`--rollback <stamp>`). Your data in `kb/` is not touched.
 
 ## Safety
 

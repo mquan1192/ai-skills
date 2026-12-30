@@ -22,7 +22,7 @@ Version 4.2.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 | 🐞 `debug` | `/q-code:debug test_total is wrong for an empty cart` | A cause with evidence, a failing test that then passes, temporary logs removed |
 | ✏️ `change` | `/q-code:change add a discount code` | Smallest change, project checks pass, a done-list report |
 | ⏱️ `perf` (typed) | `/q-code:perf CSV import of 10,000 rows takes 4 seconds` | Before / after numbers (median), the hot spot from a profiler |
-| 🦀 `rust` | `/q-code:rust add an export command` | `cargo fmt / check / clippy / test` in order, offline |
+| 🦀 `rust` | `/q-code:rust add an export command` | `cargo fmt / check / clippy / test` in order, offline; rules for raw pointers and FFI |
 | 🐹 `go` (typed, or by itself with a `.go` file) | `/q-code:go fix the timeout bug` | `gofmt -l`, `go vet`, `go test` in order, no module download |
 | 🧷 `cpp` (typed, or by itself with a C++ file) | `/q-code:cpp fix the warnings in parser.cpp` | C++ rules by topic (lifetime, concurrency, performance); compile with warnings, clang-tidy, sanitizers |
 | 🔁 `port` (typed) | `/q-code:port tools/parser.py rust` | Module by module: behaviour tests in the source language, same inputs on both sides |

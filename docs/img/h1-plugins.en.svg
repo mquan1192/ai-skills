@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1456" height="862" viewBox="0 0 1456 862" role="img" aria-labelledby="dt-7d17450f dd-7d17450f" font-family="Segoe UI, Noto Sans, Helvetica Neue, Arial, Yu Gothic UI, Yu Gothic, Hiragino Sans, Noto Sans JP, Noto Sans CJK JP, IPAexGothic, IPAPGothic, IPAGothic, sans-serif" xml:lang="en">
-<title id="dt-7d17450f">Q Kit: 13 plugins in one Claude Code session</title>
-<desc id="dd-7d17450f">Block diagram: q-flow → q-write; q-flow → q-kb; q-design → q-write. No connection: q-core, q-lab, q-review, q-code, research · motion · video · lang · stack. Groups: Core: shared router, typed only = q-core; Everyday work = q-kb, q-flow, q-write, q-design, q-review, q-code; Off by default = q-lab, research · motion · video · lang · stack. Details: q-core = hook router: 1 process, help, setup, doctor, status; q-lab = new, lint, eval, import, pack; q-kb = search, update, index, request; q-flow = card: gate, review, tasks, require; q-write = edit, translate, mail, report, present, digest…; q-design = web, deck, print, chart, diagram, extract; q-review = code, design, doc, challenge, spec-mine, independent, security, read-only; q-code = change, debug, rust, perf, script, go, cpp, port, rattle; research · motion · video · lang · stack = research: docs, web, compare, brief, motion: gsap, video: script, cut, subtitle, render, lang: 12 languages, stack: 5 framework families (beta).</desc>
-<defs><marker id="ah-7d17450f" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
-<marker id="ao-7d17450f" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="1456" height="862" viewBox="0 0 1456 862" role="img" aria-labelledby="dt-0ddf0af4 dd-0ddf0af4" font-family="Segoe UI, Noto Sans, Helvetica Neue, Arial, Yu Gothic UI, Yu Gothic, Hiragino Sans, Noto Sans JP, Noto Sans CJK JP, IPAexGothic, IPAPGothic, IPAGothic, sans-serif" xml:lang="en">
+<title id="dt-0ddf0af4">Q Kit: 13 plugins in one Claude Code session</title>
+<desc id="dd-0ddf0af4">Block diagram: q-flow → q-write; q-flow → q-kb; q-design → q-write. No connection: q-core, q-lab, q-review, q-code, research · motion · video · lang · stack. Groups: Core: shared router, typed only = q-core; Everyday work = q-kb, q-flow, q-write, q-design, q-review, q-code; Off by default = q-lab, research · motion · video · lang · stack. Details: q-core = hook router: 1 process, help, setup, doctor, status; q-lab = new, lint, eval, import, pack; q-kb = search, update, index, request; q-flow = card: gate, review, tasks, require; q-write = edit, translate, mail, report, present, digest…; q-design = web, deck, print, chart, diagram, extract, liquid-glass; q-review = code, design, doc, challenge, spec-mine, independent, security, read-only; q-code = change, debug, rust, perf, script, go, cpp, port, rattle; research · motion · video · lang · stack = research: docs, web, compare, brief, motion: gsap, video: script, cut, subtitle, render, lang: 12 languages, stack: 5 framework families (beta).</desc>
+<defs><marker id="ah-0ddf0af4" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao-0ddf0af4" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
 <rect width="100%" height="100%" fill="#FFFFFF"/>
 <text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">Q Kit: 13 plugins in one Claude Code session</text>
 <rect x="603.0" y="69.2" width="250.0" height="154.0" rx="10" fill="#F7F8FA" stroke="#A0AEC0" stroke-width="1.2" stroke-dasharray="5 4"/>
@@ -12,9 +12,9 @@
 <text x="44.0" y="321.2" font-size="13" text-anchor="start" fill="#718096" font-weight="600">Everyday work</text>
 <rect x="474.5" y="573.2" width="507.0" height="228.0" rx="10" fill="#F7F8FA" stroke="#A0AEC0" stroke-width="1.2" stroke-dasharray="5 4"/>
 <text x="486.5" y="591.2" font-size="13" text-anchor="start" fill="#718096" font-weight="600">Off by default</text>
-<polyline points="407.0,411.2 463.0,411.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah-7d17450f)"/>
-<polyline points="246.0,411.2 190.0,411.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah-7d17450f)"/>
-<polyline points="711.0,411.2 655.0,411.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah-7d17450f)"/>
+<polyline points="407.0,411.2 463.0,411.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah-0ddf0af4)"/>
+<polyline points="246.0,411.2 190.0,411.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah-0ddf0af4)"/>
+<polyline points="711.0,411.2 655.0,411.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ah-0ddf0af4)"/>
 <rect x="623.0" y="115.2" width="210.0" height="88.0" rx="8" fill="#FDF0D5" stroke="#B7791F" stroke-width="1.4"/>
 <text x="728.0" y="141.9" font-size="14" text-anchor="middle" fill="#5C3D0A" font-weight="600">q-core</text>
 <line x1="633.0" y1="150.8" x2="823.0" y2="150.8" stroke="#B7791F" stroke-width="0.8"/>
@@ -40,11 +40,12 @@
 <line x1="473.0" y1="402.8" x2="645.0" y2="402.8" stroke="#6B46C1" stroke-width="0.8"/>
 <text x="481.0" y="420.4" font-size="13" text-anchor="start" fill="#3E2680">• edit, translate, mail</text>
 <text x="481.0" y="438.6" font-size="13" text-anchor="start" fill="#3E2680">• report, present, digest…</text>
-<rect x="711.0" y="367.2" width="189.0" height="88.0" rx="8" fill="#DDF3F2" stroke="#2C7A7B" stroke-width="1.4"/>
-<text x="805.5" y="393.9" font-size="14" text-anchor="middle" fill="#134042" font-weight="600">q-design</text>
-<line x1="721.0" y1="402.8" x2="890.0" y2="402.8" stroke="#2C7A7B" stroke-width="0.8"/>
-<text x="729.0" y="420.4" font-size="13" text-anchor="start" fill="#134042">• web, deck, print</text>
-<text x="729.0" y="438.6" font-size="13" text-anchor="start" fill="#134042">• chart, diagram, extract</text>
+<rect x="711.0" y="358.2" width="189.0" height="106.0" rx="8" fill="#DDF3F2" stroke="#2C7A7B" stroke-width="1.4"/>
+<text x="805.5" y="384.8" font-size="14" text-anchor="middle" fill="#134042" font-weight="600">q-design</text>
+<line x1="721.0" y1="393.7" x2="890.0" y2="393.7" stroke="#2C7A7B" stroke-width="0.8"/>
+<text x="729.0" y="411.4" font-size="13" text-anchor="start" fill="#134042">• web, deck, print</text>
+<text x="729.0" y="429.6" font-size="13" text-anchor="start" fill="#134042">• chart, diagram, extract</text>
+<text x="729.0" y="447.8" font-size="13" text-anchor="start" fill="#134042">• liquid-glass</text>
 <rect x="956.0" y="349.2" width="181.0" height="124.0" rx="8" fill="#E3EEFC" stroke="#2A5DB0" stroke-width="1.4"/>
 <text x="1046.5" y="375.7" font-size="14" text-anchor="middle" fill="#17376B" font-weight="600">q-review</text>
 <line x1="966.0" y1="384.6" x2="1127.0" y2="384.6" stroke="#2A5DB0" stroke-width="0.8"/>

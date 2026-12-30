@@ -13,7 +13,7 @@ Gói làm phần nhìn thấy được của một tài liệu: giao diện, tra
 | 🖥️ `web` | `/q-design:web audit <css>` | Danh sách lỗi `file:dòng QLnn`, chưa sửa code |
 | 💧 `liquid-glass` (mới 3.1.0) | `/q-design:liquid-glass css <file>` | Thanh, nút nổi kiểu kính lỏng, có nền đặc dự phòng |
 | 🖨️ `print` (cũ `report`) | `/q-design:print technical <chủ đề>` | Báo cáo HTML có CSS in + PDF + dòng kết quả kiểm |
-| 🎞️ `deck` (mới 3.0.0) | `/q-design:deck build outline.md` | Slide 16:9 HTML + PDF, mỗi slide một trang |
+| 🎞️ `deck` | `/q-design:deck build outline.md` | Slide 16:9 HTML + PDF, mỗi slide một trang; có bản tự đọc |
 | 📊 `chart` | `/q-design:chart bar hours.csv` | Biểu đồ SVG (cột, đường, cột chồng, tròn, KPI, trước / sau, Gantt), số lấy đúng từ file CSV |
 | 🔀 `diagram` | `/q-design:diagram flow <quy trình>` | Sơ đồ luồng, khối, tuần tự, trạng thái, bảng dữ liệu (ER) ra SVG, draw.io hoặc Mermaid |
 | 🎯 `extract` | `/q-design:extract <url>` | Bản tóm tắt token thiết kế của một trang có thật (gõ tay) |
@@ -41,7 +41,7 @@ Gói làm phần nhìn thấy được của một tài liệu: giao diện, tra
 
 ![Hình: các skill của gói và đầu ra của chúng](docs/img/d1-skills-outputs.vi.svg)
 
-Hình vẽ từ spec `docs/img/d1-skills-outputs.vi.json` bằng `q design diagram`. Lệnh đó chạy như sau:
+Hình vẽ từ spec `docs/img/d1-skills-outputs.vi.json` bằng `q design diagram`, chạy như sau:
 
 ```mermaid
 ---
