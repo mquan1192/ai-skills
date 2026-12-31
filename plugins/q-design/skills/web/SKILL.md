@@ -50,7 +50,7 @@ Starter files: `tokens/`, `examples/` (dashboard, landing, article, effects, the
 ## Commands
 
 - `q design ui-lint PATH...`: `file:line QLnn rule: message` (31 hints); exit 1 = findings.
-- `q design render-check PAGE.html [--full]`: 375 / 768 / 1280 px, both themes; FAIL R01 overflow, R02 script error, R03 not finished, R04 contrast, R05 unnamed control; `CHECK` = look. `--full` before acceptance: keyboard, text at 150 %, Firefox. Exit 3 = no browser.
+- `q design render-check PAGE.html [--full]`: 375 / 768 / 1280 px, both themes; FAIL R01 overflow, R02 script error, R03 not finished or empty, R04 contrast, R05 unnamed control; `CHECK` = look. `--full` before acceptance: keyboard, text at 150 %, Firefox. Exit 3 = no browser.
 - `q design shot PAGE.html --width 375 [--page all|full]`: PNG; Read it. Before an edit: `--page full --out old.png`; after it: `--before old.png` shows what changed.
 - `q design contrast-gate input.json`: contrast of colour pairs ([format](references/contrast-gate.md)); `--output` saves it.
 

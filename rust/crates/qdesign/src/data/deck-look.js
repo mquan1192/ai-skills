@@ -82,16 +82,18 @@ function look(slide, page) {
       return true;
     });
   }
-  // on a slide, what lets the pointer through is painted all the same (on a page it is often a closed dialog); a picture in it is often a veil or a grain, so only its colour counts
+  // on a slide, what lets the pointer through is painted all the same (page-look.js sees to that on a page, where it is often a closed dialog); a picture in it is often a veil or a grain, so only its colour counts
   var veils = [].filter.call(slide.querySelectorAll('*'), function (e) { return getComputedStyle(e).pointerEvents === 'none'; });
   var solid = document.createElement('style');
   solid.textContent = '*{pointer-events:auto!important}';
   if (!page) { document.head.appendChild(solid); }
   var skip = page ? skipOnPage : '.notes,script,style,title,desc,template,[aria-hidden="true"]';
-  var runs = [], walk = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT), node;
-  while ((node = walk.nextNode())) {
-    var e = node.parentElement;
-    if (!node.data.trim() || e.closest(skip)) { continue; }
+  var runs = [], nodes = page ? textsOf(slide) : [], walk = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT), node, n;
+  while (!page && (node = walk.nextNode())) { nodes.push(node); }
+  for (n = 0; n < nodes.length; n++) {
+    node = nodes[n];
+    var e = page ? upOf(node) : node.parentElement;
+    if (!e || !node.data.trim() || (page ? closestUp(e, skip) : e.closest(skip))) { continue; }
     var s = getComputedStyle(e), range = document.createRange(), scale = 1, alpha = 1, turned = false, up;
     range.selectNodeContents(node);
     var rects = [].filter.call(range.getClientRects(), function (r) { return r.width > 1 && r.height > 1; });
@@ -101,7 +103,7 @@ function look(slide, page) {
     } else {
       scale *= zoom(e);
     }
-    for (up = e; up && up !== slide.parentElement; up = up.parentElement) {
+    for (up = e; up && up !== slide.parentElement; up = page ? upOf(up) : up.parentElement) {
       var u = getComputedStyle(up); alpha *= u.opacity;
       if (up.namespaceURI !== svgNs && u.transform !== 'none') {
         var t = new DOMMatrix(u.transform); scale *= Math.sqrt(t.a * t.a + t.b * t.b); turned = turned || Math.abs(t.b) > 0.01;

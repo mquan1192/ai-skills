@@ -5,61 +5,19 @@
 //! FAIL only for what is certain: contrast below 3:1 on plain colours, and a control that a screen reader cannot name.
 
 use crate::deck_pdf::{int, strings};
-use crate::html_to_pdf::has_ext;
-use crate::report_check::read_html;
+use crate::theme::Mark;
+use qlib::obj;
 use qlib::pyjson::{self, Value};
-use qlib::re::StaticRe;
-use qlib::re::flags::I;
-use qlib::{obj, re_static};
 use std::collections::BTreeMap;
-use std::path::Path;
 
 /// Below this contrast text fails in every size (WCAG 2, criterion 1.4.3); up to the level it needs it is a hint.
 const FAIL_CONTRAST: f64 = 3.0;
 /// Items that one line names.
 const SHOWN: usize = 3;
 
-re_static!(LINKED, r#"<link\b[^>]*\bhref\s*=\s*["']?([^"'\s>?#]+\.css)"#, I);
-// [data-theme="dark"], [data-bs-theme=dark], [theme="dark"]
-re_static!(DARK_ATTR, r#"\[((?:data-)?[\w-]*(?:theme|mode|scheme)[\w-]*)\s*[~^*|]?=\s*["']?([\w-]*dark[\w-]*)["']?\s*\]"#, I);
-re_static!(DARK_CLASS, r"(?:^|[\s,}(])(?::root|html|body)?\.(dark(?:-mode|-theme)?|theme-dark|is-dark|mode-dark)(?=[\s,{:)])");
-re_static!(DARK_MEDIA, r#"prefers-color-scheme\s*:\s*(?:dark|light)|light-dark\(|color-scheme(?:\s*:|"\s+content=")\s*(?:light dark|dark light)"#, I);
-
-/// Every pattern of this module, for the `force_all` test (R-3).
-pub fn statics() -> Vec<&'static StaticRe> {
-    vec![&LINKED, &DARK_ATTR, &DARK_CLASS, &DARK_MEDIA]
-}
-
-/// The page and the local style sheets that it links.
-pub(crate) fn with_styles(source: &Path, page: &str) -> String {
-    let mut all = page.to_owned();
-    let folder = source.parent().unwrap_or(Path::new("."));
-    for m in LINKED.get().map(|r| r.find_iter(page)).unwrap_or_default() {
-        let file = folder.join(m.group_str(1));
-        if has_ext(&file, &["css"]) && file.is_file() {
-            all.push('\n');
-            all += &read_html(&file).ok().flatten().unwrap_or_default();
-        }
-    }
-    all
-}
-
-/// How the page itself names its dark theme: `(attribute, value)`, `class` for a class.
-fn dark_mark(css: &str) -> Option<(String, String)> {
-    if let Some(m) = DARK_ATTR.get().and_then(|r| r.search(css)) {
-        return Some((m.group_str(1).to_owned(), m.group_str(2).to_owned()));
-    }
-    DARK_CLASS.get().and_then(|r| r.search(css)).map(|m| ("class".to_owned(), m.group_str(1).to_owned()))
-}
-
-/// The other theme can only be had from the browser: the CSS follows the system and nothing else.
-pub(crate) fn follows_system_only(css: &str) -> bool {
-    dark_mark(css).is_none() && DARK_MEDIA.get().is_some_and(|r| r.is_match(css))
-}
-
 /// What the probe is asked to do at `width` px; goes into the head of the page.
-pub(crate) fn ask(css: &str, width: i64, full: bool, firefox: bool) -> String {
-    let mark = dark_mark(css).map(|(name, dark)| obj! {"name" => name, "dark" => dark});
+pub(crate) fn ask(mark: Option<&Mark>, width: i64, full: bool, firefox: bool) -> String {
+    let mark = mark.map(|m| obj! {"name" => m.name.as_str(), "dark" => m.dark.as_str(), "idle" => m.idle});
     let v = obj! {"w" => width, "full" => full, "fox" => firefox, "mark" => mark.unwrap_or(Value::Null)};
     // who listens to clicks cannot be asked afterwards
     let clicks = if full {
@@ -125,11 +83,17 @@ fn theme_name(dark: bool) -> &'static str {
 fn contrast_lines(seen: &[Seen], out: &mut Vec<Line>) {
     // by theme: certain and unreadable, certain, not certain
     let mut found: BTreeMap<bool, ([Items; 3], Vec<i64>)> = BTreeMap::new();
+    // a theme that nothing in the page switches on: a hint for the site that may do it
+    let mut idle = Vec::new();
     let mut texts = 0;
     for s in seen {
         for theme in list(&s.data, "themes") {
             texts = texts.max(int(theme, "n"));
-            let (kinds, at) = found.entry(theme.get("dark").and_then(Value::as_bool).unwrap_or(false)).or_default();
+            let dark = theme.get("dark").and_then(Value::as_bool).unwrap_or(false);
+            if theme.get("idle").and_then(Value::as_bool) == Some(true) {
+                idle.push(dark);
+            }
+            let (kinds, at) = found.entry(dark).or_default();
             at.push(s.width);
             for (key, sure) in [("contrast", true), ("unsure", false)] {
                 for c in list(theme, key) {
@@ -149,14 +113,18 @@ fn contrast_lines(seen: &[Seen], out: &mut Vec<Line>) {
     }
     let (both, before) = (found.len() > 1, out.len());
     for (dark, (kinds, at)) in &found {
-        let place = if both { format!(" in the {} theme", theme_name(*dark)) } else { String::new() };
+        let unused = idle.contains(dark);
+        let mut place = if both { format!(" in the {} theme", theme_name(*dark)) } else { String::new() };
+        if unused {
+            place += ", which no script of the page switches on";
+        }
         for ((status, what), items) in
             [("FAIL", "low contrast"), ("CHECK", "contrast below the usual level"), ("CHECK", "contrast not certain, look at a picture")]
                 .into_iter()
                 .zip(kinds)
         {
             if !items.0.is_empty() {
-                out.push((status, "R04", format!("{what}{place}: {}", items.say(at.len()))));
+                out.push((if unused { "CHECK" } else { status }, "R04", format!("{what}{place}: {}", items.say(at.len()))));
             }
         }
     }
@@ -286,24 +254,15 @@ mod tests {
     use super::*;
     use crate::html_to_pdf::find_browser;
     use crate::render_check::measured_with;
+    use crate::theme;
     use qlib::err::QErr;
+    use std::path::Path;
 
     #[test]
-    fn how_a_page_names_its_dark_theme() {
-        assert_eq!(qlib::re::force_all(&statics()), Vec::<String>::new());
-        let mark = |css: &str| dark_mark(css).map(|(a, b)| format!("{a}={b}")).unwrap_or_default();
-        assert_eq!(mark(":root[data-theme=\"dark\"]{--a:#111}"), "data-theme=dark");
-        assert_eq!(mark("[data-bs-theme=dark] p{}"), "data-bs-theme=dark");
-        assert_eq!(mark("html.dark body{} "), "class=dark");
-        assert_eq!(mark("@media (prefers-color-scheme:dark){:root{}}"), "");
-        assert_eq!(mark(".darken{} .btn-dark{} a.darkblue{}"), "");
-        assert!(follows_system_only("@media (prefers-color-scheme: dark){p{}}"));
-        assert!(follows_system_only("<meta name=\"color-scheme\" content=\"light dark\">"));
-        assert!(!follows_system_only("@media (prefers-color-scheme:dark){} [data-theme=dark]{}"));
-        assert!(!follows_system_only("p{color:#111}"));
-        let script = ask("", 375, false, false);
+    fn what_the_probe_is_asked() {
+        let script = ask(None, 375, false, false);
         assert!(script.contains("\"w\": 375") && !script.contains("addEventListener"), "{script}");
-        assert!(ask("", 375, true, false).contains("addEventListener"));
+        assert!(ask(None, 375, true, false).contains("addEventListener"));
     }
 
     #[test]
@@ -324,6 +283,12 @@ mod tests {
         ];
         assert_eq!(got.iter().map(|l| (l.0, l.1, l.2.as_str())).collect::<Vec<_>>(), want);
         assert_eq!(lines(&[]).first().map(|l| (l.0, l.1)), Some(("CHECK", "R04")));
+        // a theme that nothing switches on is a hint only
+        let unused = pale.replace("\"dark\":false", "\"dark\":true,\"idle\":true");
+        let got = lines(&[at(375, &format!("{{\"dark\":false,\"n\":9}},{unused}"), "")?]);
+        let want = ("CHECK", "R04", "low contrast in the dark theme, which no script of the page switches on: \"một\" at p x 3 2.50:1 (needs 4.5:1)");
+        assert_eq!(got.first().map(|l| (l.0, l.1, l.2.as_str())), Some(want));
+        assert!(got.iter().all(|l| l.0 != "FAIL"));
         Ok(())
     }
 
@@ -331,7 +296,7 @@ mod tests {
     fn seen(css: &str, body: &str, width: i64) -> Result<Option<Vec<Line>>, QErr> {
         let Ok(browser) = find_browser(None) else { return Ok(None) };
         let page = format!("<!doctype html><html lang=\"vi\"><head><meta charset=\"utf-8\"><title>t</title><style>{css}</style></head><body>{body}</body></html>");
-        let Some(got) = measured_with(&browser, Path::new("x.html"), &page, width, &ask(&page, width, true, false), 60)? else {
+        let Some(got) = measured_with(&browser, Path::new("x.html"), &page, width, &ask(theme::themes(Path::new("x.html"), &page).mark.as_ref(), width, true, false), 60)? else {
             return Ok(None);
         };
         let data = got.get("deep").cloned().unwrap_or(Value::Null);
@@ -351,7 +316,7 @@ mod tests {
                     <details><summary>Thêm</summary><button>Đặt lại</button></details><div class=\"card\"><h3><a href=\"#x\">Kho A</a></h3>Mở thẻ</div>\
                     <button disabled style=\"color:#ccc;background:#eee\">Gửi</button><p class=\"one\">Một dòng dài bị cắt bằng dấu ba chấm, đúng như người thiết kế muốn, ở mọi cỡ chữ của trang này</p>\
                     <div class=\"frame\"><p class=\"two\">長い説明文です。長い説明文です。長い説明文です。長い説明文です。長い説明文です。長い説明文です。長い説明文です。長い説明文です。長い説明文です。長い説明文です。</p></div></main>\
-                    <script>document.querySelector('.card').addEventListener('click',function(){})</script>";
+                    <script>document.querySelector('.card').addEventListener('click',function(){});document.querySelector('nav button').onclick=function(){document.documentElement.dataset.theme='dark'}</script>";
         let css = ":root{--b:#fff;--f:#1b2430}[data-theme=dark]{--b:#12161c;--f:#e8edf3}body{margin:16px;font:16px/1.6 sans-serif;background:var(--b);color:var(--f)}\
                    a{color:inherit}button,input{font:inherit;color:inherit;background:var(--b)}input::placeholder{color:inherit}.skip{position:absolute;top:-60px}.skip:focus{top:0}\
                    .h{position:absolute;opacity:0}.box{display:inline-block;width:16px;height:16px;border:1px solid}.h:focus-visible+.box{box-shadow:0 0 0 3px #38f}\
@@ -373,13 +338,85 @@ mod tests {
         Ok(())
     }
 
+    /// Components with an open shadow root: `NAME|what its shadow root holds`.
+    fn component(parts: &[&str]) -> String {
+        let one = |p: &&str| {
+            let (name, inner) = p.split_once('|').unwrap_or((p, ""));
+            format!("customElements.define('{name}',class extends HTMLElement{{constructor(){{super();this.attachShadow({{mode:'open'}}).innerHTML=`{inner}`}}}});")
+        };
+        format!("<script>{}</script>", parts.iter().map(one).collect::<String>())
+    }
+
+    #[test]
+    fn shadow_roots_labels_and_layers_are_seen_as_they_are_painted() -> Result<(), QErr> {
+        let plain = "body{margin:16px;font:16px/1.5 sans-serif}p{margin:0}";
+        let card = "x-card|<style>div{background:#123;padding:9px}button{background:#eee;color:#111}</style><div><slot></slot><button><slot name=act>Gửi</slot></button></div>";
+        let icon = "x-icon|<svg width=20 height=20><rect width=9 height=9></rect></svg>";
+        let good: Vec<(&str, String)> = vec![
+            // light words of the page on the dark box of the component, a name through a slot, a name inside a shadow root
+            ("x-card{color:#fff}", format!("<x-card>Đơn hàng<b slot=act>承認</b></x-card>{}", component(&[card]))),
+            ("", format!("<x-a></x-a>{}", component(&["x-a|<span id=n hidden>閉じる</span><button aria-labelledby=n><svg width=9 height=9></svg></button><label for=i>Tên</label><input id=i>"]))),
+            ("", "<button><svg role=img aria-labelledby=t1 width=20 height=20></svg></button><span id=t1 hidden>Đóng</span><a href=#><img src=data:, width=9 height=9 aria-labelledby=t2></a><div hidden><p id=t2>Trang chủ</p></div>".into()),
+            ("", format!("<button aria-label=Tìm><x-icon></x-icon></button>{}", component(&[icon]))),
+            // a closed shadow root says nothing: no verdict
+            ("", "<button><x-c></x-c></button><script>customElements.define('x-c',class extends HTMLElement{constructor(){super();this.attachShadow({mode:'closed'}).innerHTML='Lưu'}})</script>".into()),
+            // ornaments of ::before, seen through, behind and on hover
+            (".h{position:relative;color:#fff;background:#123;padding:9px}.h::before{content:'';position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}", "<div class=h><p>Rê chuột</p></div>".into()),
+        ];
+        for (css, body) in &good {
+            let Some(got) = seen(&format!("{plain}{css}"), body, 1280)? else { return Ok(()) };
+            assert_eq!(got, Vec::<Line>::new(), "{body}");
+        }
+        let pale = "<p style=color:#ddd>Chữ nhạt dưới lớp phủ</p>";
+        let closed = ".m{position:fixed;inset:0;opacity:0;pointer-events:none;background:linear-gradient(#000,#111)}.m div{background:#000;height:400px;color:#fff}";
+        let bad: Vec<(&str, String, &str, &str)> = vec![
+            ("", format!("<x-a></x-a>{}", component(&["x-a|<x-b></x-b>", "x-b|<p style=color:#ddd>Nhạt trong hai lớp</p>"])), "R04", "\"Nhạt trong hai lớp\" at p in x-b"),
+            (".c{display:contents;color:#ddd}", "<p><span class=c>Không có khung riêng</span></p>".into(), "R04", "Không có khung riêng"),
+            ("x-card{color:#234}", format!("<x-card>Tối trên tối</x-card>{}", component(&[card])), "R04", "Tối trên tối"),
+            ("", format!("<x-a></x-a>{}", component(&["x-a|<button></button>"])), "R05", "button in x-a"),
+            ("", format!("<button class=t><x-icon></x-icon></button>{}", component(&[icon])), "R05", "button.t"),
+            // a closed dialog lies over the page, and the page is read all the same
+            (closed, format!("{pale}<div class=m><div>Hộp thoại</div></div>"), "R04", "Chữ nhạt dưới lớp phủ"),
+            (".m{position:fixed;inset:0;visibility:hidden;background:#000}", format!("{pale}<div class=m>Hộp thoại</div>"), "R04", "Chữ nhạt dưới lớp phủ"),
+            ("", format!("{pale}<dialog>Hộp thoại</dialog>"), "R04", "Chữ nhạt dưới lớp phủ"),
+            ("body::before{content:'';position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0001 2px 3px)}", pale.into(), "R04", "Chữ nhạt dưới lớp phủ"),
+        ];
+        for (css, body, rule, part) in &bad {
+            let Some(got) = seen(&format!("{plain}{css}"), body, 1280)? else { return Ok(()) };
+            assert!(got.iter().any(|l| l.1 == *rule && l.2.contains(part)), "{body}: {got:?}");
+            assert!(got.iter().all(|l| l.1 == *rule), "a second kind of finding, {body}: {got:?}");
+        }
+        // an open dialog hides the page: only its own words are read
+        let open = ".m{position:fixed;inset:0;background:rgba(0,0,0,.8)}.m div{background:#fff;color:#111;margin:200px}";
+        for body in [format!("{pale}<div class=m><div>Hộp thoại</div></div>"), format!("{pale}<dialog>Hộp thoại</dialog><script>document.querySelector('dialog').showModal()</script>")] {
+            let css = if body.contains("<dialog") { "dialog::backdrop{background:#000d}" } else { open };
+            let Some(got) = seen(&format!("{plain}{css}"), &body, 1280)? else { return Ok(()) };
+            assert!(got.iter().all(|l| !l.2.contains("Chữ nhạt")), "{body}: {got:?}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn many_texts_do_not_take_forever() -> Result<(), QErr> {
+        // two of 3,000 texts lie over each other, one is pale, far down the page
+        let mut body: String = (0..3000).map(|i| format!("<p>Dòng số {i}</p>")).collect();
+        body += "<p style=color:#ccc>Dòng nhạt</p><div style=position:relative;height:30px><p style=position:absolute;top:0>Tên khách</p><p style=position:absolute;top:12px>Địa chỉ</p></div>";
+        let start = std::time::Instant::now();
+        let Some(got) = seen("body{font:16px/1.5 sans-serif}p{margin:0}div p{width:300px}", &body, 1280)? else { return Ok(()) };
+        assert!(got.iter().any(|l| l.0 == "FAIL" && l.2.contains("Dòng nhạt")), "{got:?}");
+        // the old way took 10 s and more on an idle machine
+        assert!(start.elapsed().as_secs() < 40, "{:?}", start.elapsed());
+        Ok(())
+    }
+
     #[test]
     fn every_kind_of_fault_is_found() -> Result<(), QErr> {
         let plain = "body{margin:16px;font:16px/1.5 sans-serif}";
         let cases: &[(&str, &str, i64, &str, &str, &str)] = &[
             ("", "<p style=color:#bbb>Chữ quá nhạt</p>", 1280, "FAIL", "R04", "low contrast: \"Chữ quá nhạt\" at p 1.91:1 (needs 4.5:1)"),
             ("", "<p style=color:#808080>文字が薄い</p>", 1280, "CHECK", "R04", "contrast below the usual level: \"文字が薄い\" at p 3.94:1"),
-            ("[data-theme=dark]{background:#111;color:#eee}[data-theme=dark] p{color:#444}", "<p>Ghi chú</p>", 1280, "FAIL", "R04", "low contrast in the dark theme"),
+            ("[data-theme=dark]{background:#111;color:#eee}[data-theme=dark] p{color:#444}", "<p>Ghi chú</p><script>window.night=function(){document.documentElement.setAttribute('data-theme','dark')}</script>", 1280, "FAIL", "R04", "low contrast in the dark theme: "),
+            (":root[data-theme=dark]{background:#111;color:#eee}:root[data-theme=dark] p{color:#444}", "<p>Ghi chú</p>", 1280, "CHECK", "R04", "in the dark theme, which no script of the page switches on"),
             ("p{background:linear-gradient(90deg,#fff,#024);color:#fff}", "<p>White on both</p>", 1280, "CHECK", "R04", "on a gradient"),
             ("p{background:url(data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7);color:#fff}", "<p>Chữ trên ảnh</p>", 1280, "CHECK", "R04", "on a picture"),
             ("input::placeholder{color:#ccc}", "<label>Tên <input placeholder=\"Nguyễn Văn A\"></label>", 1280, "FAIL", "R04", "Nguyễn Văn A"),
