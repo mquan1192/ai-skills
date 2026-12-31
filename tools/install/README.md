@@ -58,6 +58,7 @@ plugins/q-core/bin/q setup rollback --target <thư mục dự án> --apply
 | `backups` | Liệt kê sao lưu trong `<dự án>/.qkit-backup/` |
 | `config` | Chỉ chuyển `.workflow/workflow.config.json` lên lược đồ 3 (người cài bằng `claude plugin`); chạy thử, thêm `--apply` để ghi; có sao lưu và `rollback` |
 | `plugin kb`, `plugin flow`, `plugin design` | Bộ cài chép thư mục của một gói; `q setup plugin kb --help` để xem tham số |
+| `plugin core` | Khối nhắc mở skill Q Kit trong `CLAUDE.md`: `--target`, `--apply`, `--language vi\|en\|ja`, `--uninstall`, `--rollback <mốc>` |
 | `migrate` | Xem dự án còn gì của bản 1 (`kb`, `flow`, `write`, `design`); `--drop-redirects` gỡ skill chuyển hướng tên cũ (chạy thử, thêm `--apply` để ghi); `--rollback <mốc>` trả lại lần chuyển do 3.x làm. Không chuyển bản 1: lên ai-skills 2.3.1 trước |
 | `env` | In máy này là gì (hệ điều hành, cloud hay máy thường) |
 | `fetch` | Lấy chương trình cho hệ khác: `--target windows-x64\|linux-x64\|all`, `--from <thư mục>` khi không ra mạng |
@@ -69,6 +70,7 @@ plugins/q-core/bin/q setup rollback --target <thư mục dự án> --apply
 | `--env local\|cloud` | Mặc định `local`. `cloud`: cài kiểu chép thư mục, mọi đường dẫn tương đối với dự án (mục 4) |
 | `--enable q-flow,q-video,q-design:extract` | Bật thêm gói (kể cả gói chưa có khóa khi nâng từ 2.x) hoặc skill tắt mặc định |
 | `--manager-folder <thư mục>` | Chuyển cho bộ cài của `q-kb`: ở chế độ `team`, thư mục trong dự án nhận skill `kb-update` |
+| `--no-claude-md` | Không ghi khối nhắc mở skill Q Kit vào `CLAUDE.md` |
 | `--log <file>` | Nơi ghi log của `plan` (mặc định một file tạm) |
 
 | Mã thoát | Nghĩa |

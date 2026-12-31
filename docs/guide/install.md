@@ -22,7 +22,7 @@ Cài Q Kit bằng `/plugin` trong Claude Code, gói `q-core` trước. Lần m�
    /plugin install q-core@qkit
    ```
 
-3. Cài các gói bạn cần theo cách tương tự, ví dụ `/plugin install q-write@qkit`.
+3. Cài các gói bạn cần theo cách tương tự, ví dụ `/plugin install q-write@qkit`. Làm việc với code thì lấy `q-code`, `q-lang` và `q-stack`.
 4. Mở phiên mới. Lần đầu máy tải file chương trình (khoảng 18 MB) nên chậm hơn; các phiên sau không tải gì. Đầu phiên chỉ chờ nhiều nhất 40 giây. Mạng chậm thì thông báo có sẵn một lệnh không giới hạn thời gian: chạy lệnh đó một lần.
 5. Gõ `/q-core:doctor`. Dòng `program` phải là `OK`.
 
@@ -35,7 +35,8 @@ Muốn bật các gói cho mọi người cùng làm một dự án, commit nộ
   },
   "enabledPlugins": {
     "q-core@qkit": true, "q-kb@qkit": true, "q-flow@qkit": true, "q-write@qkit": true,
-    "q-design@qkit": true, "q-review@qkit": true, "q-code@qkit": true
+    "q-design@qkit": true, "q-review@qkit": true, "q-code@qkit": true, "q-lang@qkit": true,
+    "q-stack@qkit": true
   }
 }
 ```
@@ -61,7 +62,12 @@ Phiên cloud là một máy tạm. Chọn một trong ba cách:
 claude plugin marketplace add mquan1192/ai-skills || true
 claude plugin install q-core@qkit || true
 claude plugin install q-write@qkit || true
+claude plugin install q-code@qkit || true
+claude plugin install q-lang@qkit || true
+claude plugin install q-stack@qkit || true
 ```
+
+Mỗi gói một dòng, lấy gói bạn dùng. Làm việc với code thì nên có `q-lang` và `q-stack`: hai gói này không đưa gì vào phiên cho đến khi gặp file đúng loại.
 
 Môi trường phải ra được hai địa chỉ ở mục dưới. Mức mạng **Limited** có bật **Allow package managers** là đủ. Mức **None** thì tải lỗi: cho phép hai địa chỉ đó, hoặc dùng cách chép vào dự án. Chỉ dùng một cách: gói có mặt hai lần thì hook chạy hai lần (dòng D8 của doctor).
 
@@ -132,6 +138,13 @@ plugins/q-core/bin/q setup apply --target <dự án> --expect <digest plan in ra
 | `q setup apply --target <dự án> --expect <digest>` | Sao lưu vào `<dự án>/.qkit-backup/<mốc>/` rồi ghi; lỗi giữa chừng thì trả lại hết |
 | `q setup rollback --target <dự án>` | In việc sẽ làm khi quay lại; thêm `--apply` để làm |
 | `q setup backups --target <dự án>` | Liệt kê các bản sao lưu |
+
+`apply` còn ghi một đoạn tối đa 400 ký tự vào `CLAUDE.md` của dự án, `plan` có nêu: Claude mở skill Q Kit hợp việc, kể cả khi đã mở skill quy trình của bộ khác. Chữ của bạn giữ nguyên. Không muốn thì thêm `--no-claude-md`. Đã cài bằng `/plugin` thì một lệnh là thêm được, `--uninstall` để gỡ:
+
+```bash
+q setup plugin core --target <dự án>            # chạy thử
+q setup plugin core --target <dự án> --apply
+```
 
 Cho phiên cloud: thư mục Q Kit phải nằm trong dự án; thêm `--env cloud` vào `plan` và `apply`, rồi commit các file. Cách này chép skill của `q-kb`, `q-flow`, `q-design` vào `.claude/skills/` và chép chương trình vào `.claude/qkit/bin/`. Làm trên Windows thì chạy `plugins\q-core\bin\q setup fetch --target linux-x64` trước, để chép cả chương trình Linux. Từ đó hook của dự án chạy một file chương trình nằm trong git: người duyệt pull request phải soát mọi thay đổi trong `.claude/qkit/bin/`, bằng cách so SHA-256 của file với `plugins/q-core/boot/SHA256SUMS` của đúng phiên bản đó trong repo Q Kit. Mọi tham số và mã thoát: `tools/install/README.md`.
 

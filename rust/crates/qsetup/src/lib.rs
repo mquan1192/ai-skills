@@ -9,6 +9,7 @@ pub mod design;
 pub mod env;
 pub mod fetch;
 pub mod flow;
+pub mod guide;
 pub mod kb;
 pub mod migrate;
 pub mod migrate_v3;
@@ -23,6 +24,7 @@ pub const TABLE: &[(&str, Entry)] = &[
     ("setup env", env::main),
     ("setup fetch", fetch::main),
     ("setup migrate", migrate::main),
+    ("setup plugin core", guide::main),
     ("setup plugin design", design::main),
     ("setup plugin flow", flow::main),
     ("setup plugin kb", kb::main),
@@ -35,6 +37,7 @@ pub const COMMANDS: &[(&str, &str)] = &[
     ("setup env", "env"),
     ("setup fetch", "fetch"),
     ("setup migrate", "migrate"),
+    ("setup plugin core", "guide"),
     ("setup plugin design", "design"),
     ("setup plugin flow", "flow"),
     ("setup plugin kb", "kb"),

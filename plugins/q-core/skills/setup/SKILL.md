@@ -26,9 +26,10 @@ It writes nothing and ends with `setup: plan only, nothing written`. Each step i
 2. the router: `claude plugin install q-core@qkit --scope project` (without it no plugin gives reminder lines);
 3. each other plugin, optional: `claude plugin install <plugin>@qkit --scope project`;
 4. a folder install instead of the plugin: `q setup plugin design|flow|kb --target "<project>"` (dry run; `--apply` writes);
-5. the reminder switches: `q auto status`;
-6. a new session, so that hook changes load;
-7. how to remove the kit.
+5. when `q-code` or `q-design` is on, a block in `CLAUDE.md` that names their skills: `q setup plugin core --target "<project>"` (dry run; `--apply` writes);
+6. the reminder switches: `q auto status`;
+7. a new session, so that hook changes load;
+8. how to remove the kit.
 
 If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
 Without q: the plan is the list above. If `claude plugin install` does not know `qkit`, first run `claude plugin marketplace add mquan1192/ai-skills`.
@@ -38,7 +39,7 @@ Without q: after installing q-core, start a new session: the program `q` is down
 
 - Run step 1 yourself: it only reads. Run each other command only after the user says yes to that step, one step at a time, and show its output.
 - `--scope project` writes `.claude/settings.json`, which the team shares; `--scope user` is for this user only. Ask which one before the first install.
-- Folder install: the dry run first, show its output, `--apply` only after a yes.
+- Folder install and `CLAUDE.md` block: the dry run first, show its output, `--apply` only after a yes.
 - A plugin the user did not ask for stays uninstalled. Name it in one line at most.
 
 ## Cloud session
@@ -49,4 +50,4 @@ Cloud sessions do not add marketplaces listed in a repository's settings. The ma
 
 - `claude plugin uninstall <plugin>@qkit --scope <scope>`, once per plugin, with the scope it was installed in.
 - What stays in `<claude home>/qkit/` (the reminder state) and `<claude home>/qkit.auto.json` (the switches): the last note of the plan lists what is really there. Delete it only after a yes.
-- A folder install is removed with `q setup plugin design|flow|kb --target "<project>" --uninstall`, dry run first.
+- A folder install and the `CLAUDE.md` block are removed with `q setup plugin design|flow|kb|core --target "<project>" --uninstall`, dry run first.

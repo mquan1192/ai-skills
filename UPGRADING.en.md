@@ -24,6 +24,8 @@ If the marketplace is fixed to an older tag, for example `v4.2.0`, command 1 sta
 
 | If you | Then |
 |---|---|
+| want the rules for languages and frameworks | `q-lang` and `q-stack` are now on in a new install. If you have them, they are off, because older versions installed them off: `claude plugin enable q-lang@qkit`. If you do not have them: `claude plugin install q-lang@qkit`. The same for `q-stack`. With `q setup`: `--enable q-lang,q-stack` on `plan` and `apply`. Then open a new session |
+| use another set of process skills too | `q setup plugin core --target <project> --apply` writes one paragraph into `CLAUDE.md`, so that Claude opens the Q Kit skill as well. `q setup apply` does it by itself (`--no-claude-md` leaves it out) |
 | have a KB index | It can show `STALE` once with `link_rules_old: true` or `code_index_old: true`. `q kb update` settles it; no `build` is needed, and proposals, reviews and history stay. Before that `q kb search` still works, and `q kb brief` asks for the update |
 | have code under `source_paths` | The index now also holds functions and calls, so it is larger. To leave them out, set `"skip_code_index": true` in `.qkb/config.json`, then run `q kb update` |
 | do not want another reminder when Claude opens a code file | The new item `kb-code` is on, only in projects with a KB. `q auto off kb-code` switches it off |

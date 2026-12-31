@@ -4,11 +4,19 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ## [Unreleased]
 
+### Added
+- `q setup plugin core`: a block of at most 400 characters in the project's `CLAUDE.md`. It tells Claude to open the Q Kit skill that fits the task, also after a process skill of another set, and to do small, clear work at once. It names `change`, `debug`, `web` and `deck`, only of plugins that are on, in Vietnamese, English or Japanese. A dry run without `--apply`; `--uninstall` takes it out; your own text stays. `q setup apply` writes it too (`--no-claude-md` leaves it out), and `q core setup` lists the step until the block is there.
+- `skill-hint` brings three more skills: `/q-code:script` when a shell or batch file is named in the prompt or edited, `/q-video:subtitle` with a `.srt` or `.vtt` file, `/q-motion:gsap` with a file that uses GSAP or by the word.
+
 ### Changed
+- `q-lang` and `q-stack` are no longer off by default: a new install turns them on. One that is installed and off stays off (older versions installed it off): `claude plugin enable q-lang@qkit`, or `--enable q-lang,q-stack` with `q setup`.
 - Reminder item `writing-prompt`: a request for an oral report, a script, an opening or closing, or likely questions names `/q-write:present`; a request for a short passage names `/q-write:edit`.
 
 ### Fixed
 - `writing-prompt`: a Japanese request that ends in "チャットで回答" no longer gets the line for mails, a summary paragraph from data no longer the one for `digest`, and "what I say on each slide" no longer the one for `report`.
+- The router was silent for every message that Claude Code hands on from another chat. It now reads the words of yours that the message quotes, and nothing else of it.
+- `q core help` showed only "Beta" for six skills and cut others in the middle of a thought. It leaves the word out and keeps whole sentences.
+- A call such as `db.sql(query)` in a prompt no longer counts as a file name.
 
 ## [4.3.0] - 2026-12-31
 

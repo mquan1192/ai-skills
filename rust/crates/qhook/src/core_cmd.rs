@@ -180,7 +180,11 @@ fn skill_info(folder: &Path) -> Option<Skill> {
     Some(Skill { name, about: get("description").to_owned(), typed })
 }
 
-/// The first sentence of the language's part ("vi | en | ja"), at most 120 characters.
+/// The longest line about a skill or a plugin.
+const ABOUT: usize = 130;
+
+/// What the language's part ("vi | en | ja") says, without the leading "Beta.": as many whole sentences as fit in
+/// `ABOUT` characters; a first sentence that is longer ends at its last clause that fits.
 fn short(description: &str, lang: &str) -> String {
     let parts: Vec<&str> = description.split(" | ").map(text::strip).collect();
     let at = match lang {
@@ -188,18 +192,24 @@ fn short(description: &str, lang: &str) -> String {
         "ja" => 2,
         _ => 0,
     };
+    // "Beta." stands before the first part only
     let part = parts.get(at.min(parts.len().saturating_sub(1))).copied().unwrap_or("");
-    let mut end = part.len();
-    let mut before = ' ';
-    for (i, c) in part.char_indices() {
-        if text::is_space(c) && ['.', ';', ':', '。'].contains(&before) {
-            end = i;
-            break;
-        }
-        before = c;
+    let part = text::strip(part.strip_prefix("Beta.").unwrap_or(part));
+    let fits = |s: &str| text::len(s) <= ABOUT;
+    let ends = |marks: &'static [char]| {
+        part.char_indices().filter_map(move |(i, c)| {
+            let after = part.get(i + c.len_utf8()..)?;
+            let ended = c == '。' || after.is_empty() || after.starts_with(text::is_space);
+            (marks.contains(&c) && ended).then(|| part.get(..i + c.len_utf8())).flatten()
+        })
+    };
+    let whole = std::iter::once(part).chain(ends(&['.', '。']));
+    if let Some(s) = whole.map(|s| s.trim_end_matches(['.', '。'])).filter(|s| fits(s)).max_by_key(|s| s.len()) {
+        return s.to_owned();
     }
-    let first = part.get(..end).unwrap_or(part).trim_end_matches(['.', ';', ':']);
-    text::slice(first, 0, Some(120)).to_owned()
+    let clause = ends(&[';', ',', ':', '、']).map(|s| s.trim_end_matches([';', ',', ':', '、'])).filter(|s| fits(s)).last();
+    let words = || text::slice(part, 0, Some(ABOUT as isize)).rsplit_once(' ').map_or("", |(s, _)| s);
+    format!("{}…", clause.unwrap_or_else(words))
 }
 
 struct Env {
@@ -290,6 +300,26 @@ fn data_left(home: &Path) -> Vec<String> {
     names
 }
 
+/// The block that `q setup plugin core` writes into `CLAUDE.md`: a step only when a plugin that it names is on; done
+/// when the block names every one of them.
+fn guide_step(env: &Env) -> Option<Step> {
+    let on: Vec<&str> = ["q-code", "q-design"].into_iter().filter(|n| env.enabled.contains(*n)).collect();
+    if on.is_empty() {
+        return None;
+    }
+    let text = std::fs::read(env.project.join("CLAUDE.md")).unwrap_or_default();
+    let text = String::from_utf8_lossy(&text).into_owned();
+    let block = text.split_once("<!-- BEGIN qkit:q-core").and_then(|(_, b)| b.split_once("<!-- END qkit:q-core"));
+    let named = |b: &str| on.iter().all(|n| b.contains(&format!("`{n}:")));
+    if block.is_some_and(|(b, _)| named(b)) {
+        return Some(step("done", "CLAUDE.md says when to open a Q Kit skill", None));
+    }
+    let text = "a short block in CLAUDE.md: when a Q Kit skill fits the task, open it, also after a process skill of \
+                another set (optional, dry run first)";
+    let command = format!("q setup plugin core --target \"{}\" --plugins {}", env.project.display(), on.join(","));
+    Some(step("todo", text, Some(command)))
+}
+
 /// The plan. `claude plugin …` commands, not `/plugin …`: Claude can run them too. Writes nothing.
 fn setup_steps(env: &Env, home: &Path) -> Vec<Step> {
     let found = plugin_folders(&env.root);
@@ -323,6 +353,7 @@ fn setup_steps(env: &Env, home: &Path) -> Vec<Step> {
         let command = format!("q setup plugin {} --target \"{project}\"", name.trim_start_matches("q-"));
         steps.push(step("todo", text, Some(command)));
     }
+    steps.extend(guide_step(env));
     steps.push(step("todo", "view or change the auto reminders", Some("q auto status".into())));
     steps.push(step("todo", "start a new session so that hook changes load", None));
     let left = data_left(home);
@@ -419,6 +450,45 @@ mod tests {
     }
 
     #[test]
+    fn a_description_is_cut_where_it_still_says_enough() {
+        let code = "Review code chỉ đọc, mọi ngôn ngữ: đạt card / ticket chưa. Không tìm bug chung. | Read-only code review, any \
+                    language: use for a verdict on a change against its card / ticket and project rules. Not a bug hunt. | コードレビュー, 規約";
+        assert_eq!(short(code, "vi"), "Review code chỉ đọc, mọi ngôn ngữ: đạt card / ticket chưa. Không tìm bug chung");
+        assert!(short(code, "en").ends_with("project rules. Not a bug hunt"), "{}", short(code, "en"));
+        assert_eq!(short(code, "ja"), "コードレビュー, 規約");
+        let beta = "Beta. Làm rõ yêu cầu. | Beta. Make a request clear: ask first. | 要件定義。次の文。";
+        assert_eq!(short(beta, "vi"), "Làm rõ yêu cầu");
+        assert_eq!(short(beta, "en"), "Make a request clear: ask first");
+        assert_eq!(short(beta, "ja"), "要件定義。次の文");
+        assert_eq!(short("Beta tests for v1.2 files", "en"), "Beta tests for v1.2 files", "one part, no end mark");
+        // too long: whole sentences first, then a clause, then words
+        let long = "word ".repeat(40);
+        assert_eq!(short(&format!("One. {long}"), "vi"), "One");
+        assert_eq!(short(&format!("Design; web: a, b; {long}"), "vi"), "Design; web: a, b…");
+        let cut = short(&long, "vi");
+        assert!(cut.ends_with("word…") && text::len(&cut) <= ABOUT + 1, "{cut}");
+        assert_eq!(short("", "vi"), "");
+    }
+
+    /// Every plugin and skill of this repository says something of its own, in each language.
+    #[test]
+    fn every_line_of_the_help_says_something() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../plugins/q-core");
+        for (name, folder) in plugin_folders(&root) {
+            let about = plugin_meta(&folder).unwrap().1.get("description").and_then(Value::as_str).unwrap().to_owned();
+            let base = folder.join("skills");
+            let skills = list_dir(&base).into_iter().filter_map(|s| skill_info(&base.join(s))).map(|s| (s.name, s.about));
+            for (skill, about) in skills.chain([(String::new(), about)]) {
+                for lang in LANGS {
+                    let line = short(&about, lang);
+                    assert!(!line.starts_with("Beta") && !line.is_empty(), "{name}:{skill} {lang}: {line}");
+                    assert!(text::len(&line) <= ABOUT + 1, "{name}:{skill} {lang}: {line}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn the_list_beats_the_settings_files() {
         let files = || BTreeSet::from(["q-kb".to_owned(), "q-flow".to_owned()]);
         assert_eq!(names(&enabled(files(), None)), ["q-flow", "q-kb"], "no claude command");
@@ -449,6 +519,37 @@ mod tests {
                        {"name": "q-kb", "defaultEnabled": true}, {"name": "q-video", "tags": ["optional"]}]}"#;
         std::fs::write(market.join("marketplace.json"), body).unwrap();
         assert_eq!(names(&off_by_default(&top.join("plugins").join("q-core"))), ["q-lab", "q-video"]);
+        std::fs::remove_dir_all(&top).unwrap();
+    }
+
+    #[test]
+    fn the_shipped_defaults() {
+        let core = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../plugins/q-core");
+        assert_eq!(names(&off_by_default(&core)), ["q-lab", "q-motion", "q-research", "q-video"]);
+    }
+
+    #[test]
+    fn setup_names_the_block_of_claude_md() {
+        let top = tree(&[("q-core", "q-core"), ("q-code", "q-code"), ("q-design", "q-design")]);
+        let app = top.join("app");
+        std::fs::create_dir_all(&app).unwrap();
+        let env = |on: &[&str]| Env {
+            project: app.clone(),
+            root: top.join("plugins").join("q-core"),
+            enabled: on.iter().map(|n| (*n).to_owned()).collect(),
+            cloud: false,
+        };
+        assert!(guide_step(&env(&["q-core", "q-kb"])).is_none(), "nothing to name");
+        let todo = guide_step(&env(&["q-core", "q-design", "q-code"])).unwrap();
+        assert_eq!(todo.state, "todo");
+        assert!(todo.command.unwrap().ends_with("--plugins q-code,q-design"));
+        // the user's own text about the skill is not the block
+        let write = |t: &str| std::fs::write(app.join("CLAUDE.md"), t).unwrap();
+        write("Use `q-code:change`.\n");
+        assert_eq!(guide_step(&env(&["q-code"])).unwrap().state, "todo");
+        write("Mine\n<!-- BEGIN qkit:q-core -->\nopen it: change `q-code:change`.\n<!-- END qkit:q-core -->\n");
+        assert_eq!(guide_step(&env(&["q-code"])).unwrap().state, "done");
+        assert_eq!(guide_step(&env(&["q-code", "q-design"])).unwrap().state, "todo", "q-design came later");
         std::fs::remove_dir_all(&top).unwrap();
     }
 
