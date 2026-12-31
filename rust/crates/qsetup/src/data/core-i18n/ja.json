@@ -33,6 +33,7 @@
   "error.bad_path": "不正なパス: {path}",
   "error.outside": "プロジェクト外のパス: {path}",
   "error.link_broken": "{path} はリンク先のファイルがないシンボリックリンクです。何も書き込んでいません。リンク先を作成するか、リンクを削除してください。",
+  "error.block_folder": "{path} はファイルではなくフォルダーなので、ブロックを書き込めません。何も書き込んでいません。",
   "error.same_file": "{path} と {other} は同じファイル（シンボリックリンク）ですが、この処理は両方に書き込みます。何も書き込んでいません。どちらかを独立したファイルにしてください。",
   "error.record_json": "インストール記録が正しい JSON ではありません: {path}",
   "error.record_format": "不明なインストール記録の形式: {path}",

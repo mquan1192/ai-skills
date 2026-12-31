@@ -726,6 +726,12 @@
           ],
           "holds": "(?:\\bfrom|\\bimport|\\brequire)\\s*\\(?\\s*[\"']@?gsap[\"'/]|\\bgsap\\.(?:to|from|fromTo|set|timeline|context|matchMedia|registerPlugin)\\("
         }
+      ],
+      "not": [
+        "/(?<!\\w)(?:not|\\w+n['’]t|never|no|without|avoid|remove|removing|uninstall|drop|get rid of|instead of|rather than|stop using)\\s+(?:(?:use|using|add|adding|install|need|want|the|any|our)\\s+){0,3}gsap(?=\\s*(?:$|[,;:!?)\\n]|\\.(?!\\w))|\\s+(?:from|package|library|dependency|here|at|for|in|on|and|or|but|because|anymore|yet)(?!\\w))/",
+        "/(?<!\\w)(?:không|đừng|chẳng|khỏi|bỏ|gỡ|xóa|xoá|tránh|thay|thay vì|ngừng|loại)\\s+(?:(?:cần|muốn|nên|phải|dùng|xài|sử dụng|thêm|cài|bỏ|hẳn|thư viện|gói)\\s+){0,3}gsap(?=\\s*(?:$|[,;:!?)\\n]|\\.(?!\\w))|\\s+(?:ra|đi|khỏi|nữa|cho|ở|trong|và|mà|vì|bằng|luôn|nhé|nha|ạ)(?!\\w))/",
+        "/gsap\\s*(?:は|を|も|の)?\\s*(?:使わ|使用しな|使用しませ|使用せ|使いたくな|不要|いらな|要らな|外し|外す|削除|やめ|なし|無し|抜き|ではなく|じゃなく|でなく|禁止|ライセンス|料金|費用|価格|とは)/",
+        "/gsap(?:['’]s)?\\s+(?:licen[cs]\\w+|pricing|prices?|costs?|là gì)(?!\\w)|(?:licen[cs]e|price|cost) (?:of|for) gsap(?!\\w)|(?:giấy phép|bản quyền|giá)(?: của)? gsap(?!\\w)/"
       ]
     },
     {

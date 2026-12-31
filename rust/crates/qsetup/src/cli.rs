@@ -202,10 +202,19 @@ fn walk_files(root: &Path) -> (Vec<String>, Vec<String>) {
 /// Manifest of a group of paths: `<sha256>  <rel>` per file, `D  <rel>` empty folder, `-  <rel>` missing; sorted.
 /// Returns (SHA-256 of the text, text).
 fn manifest(root: &Path, rels: &[String]) -> Out<(String, String)> {
+    manifest_but(root, rels, None)
+}
+
+/// `manifest`; `guide` = the file behind `CLAUDE.md` when the run writes a block into it. Another name of that file
+/// (`AGENTS.md -> CLAUDE.md`, `.claude/CLAUDE.md`) gets the line `L  <rel>` instead of its bytes.
+fn manifest_but(root: &Path, rels: &[String], guide: Option<&Path>) -> Out<(String, String)> {
+    let other_name = |p: &Path| guide.is_some_and(|g| (p.file_name() == g.file_name() || qfs::is_link(p)) && leads_to(p, root, g));
     let mut lines = Vec::new();
     for rel in rels {
         let full = rel_join(root, rel);
-        if full.is_file() {
+        if other_name(&full) {
+            lines.push(format!("L  {rel}\n"));
+        } else if full.is_file() {
             lines.push(format!("{}  {rel}\n", core::sha256_file(&full)?));
         } else if full.is_dir() {
             let (files, empty) = walk_files(&full);
@@ -214,7 +223,9 @@ fn manifest(root: &Path, rels: &[String]) -> Out<(String, String)> {
             }
             lines.extend(empty.iter().map(|e| format!("D  {rel}/{e}\n")));
             for f in files {
-                lines.push(format!("{}  {rel}/{f}\n", core::sha256_file(&rel_join(&full, &f))?));
+                let path = rel_join(&full, &f);
+                let mark = if other_name(&path) { "L".to_owned() } else { core::sha256_file(&path)? };
+                lines.push(format!("{mark}  {rel}/{f}\n"));
             }
         } else {
             lines.push(format!("-  {rel}\n"));
@@ -223,6 +234,27 @@ fn manifest(root: &Path, rels: &[String]) -> Out<(String, String)> {
     lines.sort();
     let text = lines.concat();
     Ok((sha256_hex(text.as_bytes()), text))
+}
+
+/// The file that a write to `path` changes, also when it is still to be made.
+fn end_of(path: &Path) -> PathBuf {
+    links(path).pop().unwrap_or_default()
+}
+
+/// `path` and what each symbolic link on the way leads to; every folder is the real one.
+fn links(path: &Path) -> Vec<PathBuf> {
+    let real = |p: &Path| p.parent().map(qfs::realpath).unwrap_or_default().join(p.file_name().unwrap_or_default());
+    let mut all = vec![real(path)];
+    while let Some(to) = all.last().filter(|_| all.len() < 40).and_then(|p| Some(p.parent()?.join(std::fs::read_link(p).ok()?))) {
+        all.push(real(&to));
+    }
+    all
+}
+
+/// Is `path` another name of `guide` or a link to the `CLAUDE.md` of the project?
+fn leads_to(path: &Path, root: &Path, guide: &Path) -> bool {
+    let all = links(path);
+    all.last().is_some_and(|p| same_path(p, guide)) || all.contains(&qfs::realpath(root).join("CLAUDE.md"))
 }
 
 /// Manifest digest of one folder.
@@ -530,6 +562,8 @@ struct Plan {
     dup: Vec<String>,
     renames: Vec<(&'static str, &'static str)>,
     untouched: Vec<String>,
+    /// The file behind `CLAUDE.md`, when an installer of this run writes its block.
+    guide_file: Option<PathBuf>,
     keep_digest: String,
     before_digest: String,
     before_text: String,
@@ -1375,7 +1409,9 @@ fn build_plan(args: Given, target: &Path, source: Option<&str>) -> Out<Plan> {
         return stop(REFUSED, format!("{rel} la link; khong xu ly"));
     }
     plan.untouched = untouched_paths(&plan);
-    plan.keep_digest = manifest(&plan.target, &plan.untouched)?.0;
+    let flow = has(&plan.folder_steps, "q-flow") || plan.refresh.iter().any(|(p, _)| p == "q-flow");
+    plan.guide_file = (flow || plan.guide.is_some()).then(|| end_of(&plan.target.join("CLAUDE.md")));
+    plan.keep_digest = manifest_but(&plan.target, &plan.untouched, plan.guide_file.as_deref())?.0;
     (plan.before_digest, plan.before_text) = manifest(&plan.target, &plan.touched)?;
     let mut rels: Vec<String> = plan.install.iter().map(|p| format!("plugins/{p}")).collect();
     rels.push(".claude-plugin/marketplace.json".to_owned());
@@ -1649,7 +1685,7 @@ fn apply_plan(plan: &mut Plan, backup: &Path, state: &mut State) -> Out<()> {
     let (after_digest, after_text) = manifest(&t, &plan.touched)?;
     write_text(&backup.join("manifest-after.txt"), &after_text)?;
     state.set("after_digest", Value::from(after_digest));
-    if manifest(&t, &plan.untouched)?.0 != plan.keep_digest {
+    if manifest_but(&t, &plan.untouched, plan.guide_file.as_deref())?.0 != plan.keep_digest {
         return stop(CHANGED, "duong dan giu nguyen (.claude/..., CLAUDE.md) da doi trong luc cai");
     }
     if let Some(prev) = &plan.prev

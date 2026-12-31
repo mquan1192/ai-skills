@@ -287,6 +287,11 @@ pub fn decode_sig(b: &[u8], what: &str) -> Res<String> {
     String::from_utf8(b.to_vec()).map_err(|_| InstallError::raw(format!("{what}: not valid UTF-8")))
 }
 
+/// The byte order mark that `decode_sig` takes off, as text.
+fn bom_of(b: &[u8]) -> &'static str {
+    if b.starts_with(b"\xef\xbb\xbf") { "\u{feff}" } else { "" }
+}
+
 /// Absolute path of `rel` inside `target`; an error when `rel` leaves `target`.
 pub fn safe_join(target: &Path, rel: &str) -> Res<PathBuf> {
     let mut head = rel.chars();
@@ -855,17 +860,23 @@ fn find_block(text: &str, name: &str) -> Res<Option<(usize, usize, String)>> {
     Ok(Some((i, from + j + e.len(), inner)))
 }
 
+/// The block has the line ending of the first line of `text`.
 fn put_block(text: &str, name: &str, inner: &str) -> Res<String> {
-    let block = format!("{}\n{}\n<!-- END qkit:{name} -->", begin(name), strip_eol(inner));
+    let crlf = text.split_once('\n').is_some_and(|(first, _)| first.ends_with('\r'));
+    let eol = if crlf { "\r\n" } else { "\n" };
+    let mut block = format!("{}\n{}\n<!-- END qkit:{name} -->", begin(name), strip_eol(inner));
+    if crlf {
+        block = block.replace("\r\n", "\n").replace('\n', eol);
+    }
     if let Some((s, e, _)) = find_block(text, name)? {
         return Ok(format!("{}{block}{}", text.get(..s).unwrap_or(""), text.get(e..).unwrap_or("")));
     }
     let mut out = text.to_owned();
     if !out.is_empty() {
-        out.push_str(if out.ends_with('\n') { "\n" } else { "\n\n" });
+        out.push_str(&eol.repeat(if out.ends_with('\n') { 1 } else { 2 }));
     }
     out.push_str(&block);
-    out.push('\n');
+    out.push_str(eol);
     Ok(out)
 }
 
@@ -873,11 +884,12 @@ fn put_block(text: &str, name: &str, inner: &str) -> Res<String> {
 fn drop_block(text: &str, name: &str) -> Res<String> {
     let Some((s, e, _)) = find_block(text, name)? else { return Ok(text.to_owned()) };
     let (head, tail) = (text.get(..s).unwrap_or(""), text.get(e..).unwrap_or(""));
+    // without the blank line at its end
+    let cut = head.strip_suffix("\r\n").or_else(|| head.strip_suffix('\n')).filter(|h| h.ends_with('\n'));
     if strip_eol(tail).is_empty() {
-        let cut = head.ends_with("\n\n").then(|| head.strip_suffix('\n')).flatten();
         return Ok(cut.unwrap_or(head).to_owned());
     }
-    if head.is_empty() || head.ends_with("\n\n") {
+    if head.is_empty() || cut.is_some() {
         return Ok(format!("{head}{}", tail.trim_start_matches(['\r', '\n'])));
     }
     Ok(format!("{head}{tail}"))
@@ -1232,10 +1244,15 @@ fn plan_block(plan: &mut Plan, rel: &str, inner: Option<&str>, recorded: Option<
     let path = safe_join(&plan.target, rel)?;
     plan.look(rel)?;
     let exists = path.is_file();
-    let text = if exists { decode_sig(&read_bytes(&path)?, rel)? } else { String::new() };
+    if inner.is_some() && path.is_dir() {
+        return Err(InstallError::new("error.block_folder", &[("path", rel)]));
+    }
+    let bytes = if exists { read_bytes(&path)? } else { Vec::new() };
+    let mark = bom_of(&bytes);
+    let text = decode_sig(&bytes, rel)?;
     let sha = inner.map(|t| content_sha(strip_eol(t).as_bytes(), None));
     let mut item = BlockItem { op: Op::Same, file: rel.to_owned(), data: None, sha, created, delete: false };
-    let filled = |t: &str| put_block(&text, &name, t).map(|s| Some(s.into_bytes()));
+    let filled = |t: &str| put_block(&text, &name, t).map(|s| Some((mark.to_owned() + &s).into_bytes()));
     match (find_block(&text, &name)?, inner) {
         (None, None) => {}
         (None, Some(t)) => {
@@ -1269,7 +1286,7 @@ fn plan_block(plan: &mut Plan, rel: &str, inner: Option<&str>, recorded: Option<
                     if created && rest.trim().is_empty() && !is_followed(&path) {
                         item.delete = true;
                     } else {
-                        item.data = Some(rest.into_bytes());
+                        item.data = Some((mark.to_owned() + &rest).into_bytes());
                     }
                 }
                 (Some(t), Some(_)) => {
@@ -1574,7 +1591,7 @@ fn undo_block(path: &Path, e: &Entry, name: &str, known: &[(String, String)], ba
         }
     };
     let delete = e.before.is_none() && new.trim().is_empty() && !is_followed(path);
-    let mark = if bytes.starts_with(b"\xef\xbb\xbf") { "\u{feff}" } else { "" };
+    let mark = bom_of(&bytes);
     Some(BlockUndo { data: format!("{mark}{new}").into_bytes(), delete, edited })
 }
 

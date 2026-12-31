@@ -257,8 +257,27 @@ re_static!(
     concat!(
         r"^[\x22'`*」』]*\s*(?:という(?:名前の)?\s*)?(?:シェル)?(?:スクリプト|ファイル)?\s*",
         r"(?:を\s*(?:新しく|新規に?|少し)?\s*(?:作|書|直|修正|追加|変更|更新|編集|改修|生成)",
-        r"|に[^。、\n]{0,20}を(?:追加|書き足|入れ|足)|の\s*(?:作成|修正|変更|更新|編集|改修))",
+        r"|に[^。、\n]{0,20}を(?:追加|書き足|入れ|足)|の\s*(?:作成|修正|変更|更新|編集|改修)(?!者|日|元|点|情報|履歴|内容))",
     )
+);
+// "add a link to bun.sh", "tạo tài khoản trong fly.sh", "一覧に bun.sh を追加": the name is an address ..
+re_static!(
+    LINK_TO,
+    concat!(
+        r"(?:(?<!\w)(?:links?|url|host|domain|accounts?|liên kết|đường dẫn|tài khoản|máy chủ|tên miền|địa chỉ)",
+        r"\s+(?:to|into|in|on|at|for|vào|trong|trên|sang|tới|đến|thành)|(?:リスト|一覧|表|リンク集?|ページ)に)\s*[\x22'`*「『]*$",
+    ),
+    flags::I
+);
+// .. "add bun.sh to the list", "fix the bun.sh link", "thêm bun.sh vào bảng"
+re_static!(
+    ON_A_LIST,
+    concat!(
+        r"^[\x22'`*]*\s+(?:links?|urls?|accounts?",
+        r"|(?:in)?to\s+(?:(?:the|a|an|this|our|my)\s+)?(?:\w+\s+)?(?:lists?|table|comparison|links|bookmarks|menu|footer|readme)",
+        r"|vào\s+(?:bảng|danh sách|menu|readme|trang|bài)(?!\s*tính))(?!\w)",
+    ),
+    flags::I
 );
 
 /// Names that end like a file but are products.
@@ -342,7 +361,8 @@ fn address(s: &str, at: usize, name: &str) -> bool {
     let before = text::slice(s.get(..at).unwrap_or(""), -MAX_RUN, None);
     let after = text::slice(s.get(at + name.len()..).unwrap_or(""), 0, Some(MAX_RUN));
     let work = || WRITE_IT.get().is_some_and(|r| r.is_match(before)) || WRITTEN.get().is_some_and(|r| r.is_match(after));
-    ext_of(name) == ".sh" && !name.contains('/') && !work()
+    let listed = || LINK_TO.get().is_some_and(|r| r.is_match(before)) || ON_A_LIST.get().is_some_and(|r| r.is_match(after));
+    ext_of(name) == ".sh" && !name.contains('/') && (!work() || listed())
 }
 
 /// The files that a prompt or a shell command names, as paths inside the project. A prompt may name one that is still
@@ -850,6 +870,18 @@ mod tests {
             "is bun.sh down?",
             "bun.sh の記事を書いて",
             "tạo tài khoản. fly.sh có miễn phí không?",
+            "add a link to astral.sh",
+            "add bun.sh to the list",
+            "add `bun.sh` to our comparison table",
+            "change host to fly.sh",
+            "fix astral.sh link in README",
+            "create an account in fly.sh",
+            "thêm bun.sh vào bảng",
+            "thêm liên kết tới bun.sh",
+            "tạo tài khoản trên fly.sh",
+            "bun.sh の更新情報を教えて",
+            "astral.sh の作成者は誰",
+            "一覧に bun.sh を追加して",
         ] {
             assert!(of(s).is_empty(), "{s}: {:?}", of(s));
         }
@@ -862,6 +894,10 @@ mod tests {
             ("add a dry run to deploy.sh", "deploy.sh"),
             ("backup.shを作成して", "backup.sh"),
             ("deploy.sh に引数の確認を追加して", "deploy.sh"),
+            ("deploy.sh の更新をお願い", "deploy.sh"),
+            ("add a flag to list hosts to deploy.sh", "deploy.sh"),
+            ("create list.sh in the docs folder", "list.sh"),
+            ("thêm bước kiểm tra tài khoản và quyền vào deploy.sh", "deploy.sh"),
             ("b.sh chạy lỗi gì?", "b.sh"),
             ("so sánh tools/build.sh với bản cũ", "tools/build.sh"),
             ("what does scripts/new.sh do", "scripts/new.sh"),
@@ -1085,6 +1121,37 @@ mod tests {
             "Liquid glass coating for car windows",
         ] {
             assert!(!hit(q), "{q}");
+        }
+    }
+
+    #[test]
+    fn a_refusal_of_gsap_or_its_price_brings_no_skill() {
+        let row = table().iter().find(|r| jget(r, &["skill"]).as_str() == Some("q-motion:gsap")).unwrap();
+        for (q, want) in [
+            ("viết hiệu ứng cuộn bằng gsap", true),
+            ("không dùng CSS, dùng gsap", true),
+            ("sao gsap không chạy trên mobile?", true),
+            ("animation không chạy với gsap, sửa giúp", true),
+            ("bỏ marker trong gsap timeline", true),
+            ("thay hiệu ứng CSS bằng gsap", true),
+            ("remove the gsap markers and fix the timeline", true),
+            ("don't use gsap.from in a loop, use a stagger", true),
+            ("no css transitions, use gsap", true),
+            ("the page does not animate with gsap", true),
+            ("GSAPでスクロールアニメーションを作って", true),
+            ("GSAPのタイムラインが動かない", true),
+            ("gỡ gsap ra khỏi dự án", false),
+            ("đừng dùng GSAP, chỉ CSS thôi", false),
+            ("thay gsap bằng css", false),
+            ("do not use gsap", false),
+            ("Don't use GSAP here. CSS only", false),
+            ("fade the card in without gsap", false),
+            ("remove gsap from package.json", false),
+            ("GSAPは使わないで、CSSだけで", false),
+            ("GSAP のライセンス費用は", false),
+            ("gsap license for a paid product?", false),
+        ] {
+            assert_eq!(said(row, q), want, "{q}");
         }
     }
 

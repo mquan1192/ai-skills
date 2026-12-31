@@ -20,7 +20,10 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - The router was silent for every message that Claude Code hands on from another chat. It now reads the words of yours that the message quotes, and nothing else of it; it stays silent when such a message is itself quoted in another one.
 - `q core help` showed only "Beta" for six skills and cut others in the middle of a thought. It leaves the word out and keeps whole sentences.
 - A call such as `db.sql(query)` in a prompt no longer counts as a file name; `schema.sql(users table)` still does.
-- An address such as `bun.sh` in a prompt is not taken for a shell script: without a folder in front, a `.sh` name counts when the project has the file or you ask to write or change it.
+- An address such as `bun.sh` in a prompt is not taken for a shell script: without a folder in front, a `.sh` name counts when the project has the file or you ask to write or change it. "Add a link to bun.sh", "add bun.sh to the list" and 「bun.sh の更新情報」 are about the address.
+- When several messages wake a session of a project, the router reads yours only. The attributes of the message are read one by one, so a message of an agent that quotes such a tag no longer counts as yours.
+- The Q Kit block keeps the form of `CLAUDE.md`: Windows line endings and a byte order mark stay, also after `--uninstall`. When `CLAUDE.md` is a folder, `q setup plan` warns and installs the rest.
+- `q setup apply` ended with exit code 3 and undid itself when a file in `.claude/` was another name of `CLAUDE.md` (symbolic link). `CLAUDE.md`, `AGENTS.md` and `.claude/CLAUDE.md` can now be one file; a change of any other file during the run still stops it.
 - `q setup rollback` and `--rollback` of each package lost what you had written in `CLAUDE.md` after the install; it stayed only in the backup. They now undo only the block of the package. If you changed the text inside the block, a copy is kept, and the output and `rollback.log` of `q setup` name it.
 - The text of a skill that the router brings names the folder of the skill instead of `${CLAUDE_SKILL_DIR}`, and says where `assets/` is too.
 
