@@ -7,8 +7,8 @@
 //! Joining needs parts with equal streams (MV-02). With `--size` and `--fps` every part gets the same picture size,
 //! frame rate, pixel format and sound; without them `--run` first compares the sources and refuses unequal ones.
 
-use super::cutlist_check::{check, default_base, format_timecode, parse_cutlist, Cut};
-use super::{is_mp4, join, quote, read_utf8_sig};
+use super::cutlist_check::{check, check_lengths, default_base, format_timecode, parse_cutlist, Cut, LENGTH_TOLERANCE};
+use super::{is_mp4, join, quote, read_utf8_sig, Finding};
 use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Opts, Value};
@@ -180,6 +180,11 @@ fn probe(ffmpeg: &str, file: &str) -> Result<Probe, QErr> {
     parse_probe(&String::from_utf8_lossy(&res.stderr))
 }
 
+/// The length of a file in seconds; `None` when ffmpeg does not start or does not tell.
+pub(crate) fn length(ffmpeg: &str, file: &str) -> Option<f64> {
+    probe(ffmpeg, file).ok()?.seconds
+}
+
 fn build(
     cuts: &[Cut],
     base_dir: &str,
@@ -260,9 +265,6 @@ fn json_list(c: &[String]) -> Value {
 }
 
 const EQUAL_HELP: &str = "a join needs the same picture size, frame rate, pixel format and sound in every part; add --size WIDTHxHEIGHT --fps N (without --copy) to make them equal";
-/// Seconds between the asked and the real length that need no word (one AAC frame per part is normal).
-const LENGTH_TOLERANCE: f64 = 0.5;
-
 /// Compare the streams of the sources; prints the reason and gives `false` when a join would break.
 fn joinable(ffmpeg: &str, files: &[String]) -> Result<bool, QErr> {
     let mut found: Vec<(&String, Probe)> = Vec::new();
@@ -311,19 +313,23 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let (cuts, errors) = parse_cutlist(&src);
     let mut findings = errors;
     findings.extend(check(&cuts, &base));
-    if findings.iter().any(|f| f.level == "FAIL") || cuts.is_empty() {
+    let given = a.value("ffmpeg").filter(|s| !s.is_empty());
+    let ffmpeg: Option<String> = given.map(str::to_owned).or_else(|| proc::which("ffmpeg").map(|p| p.to_string_lossy().into_owned()));
+    if let Some(ffmpeg) = &ffmpeg {
+        findings.extend(check_lengths(&cuts, &base, &|f| length(ffmpeg, f)));
+    }
+    findings.sort_by_key(|f| (f.level != "FAIL", f.line));
+    let fails = findings.iter().filter(|f| f.level == "FAIL").count();
+    if fails > 0 || cuts.is_empty() {
         out::line(&format!(
             "cut_commands: REFUSED (the cut list has {} FAIL); run q video cutlist-check on it and fix them first",
-            findings.len().max(1)
+            fails.max(1)
         ));
-        findings.sort_by_key(|f| f.line);
         for f in findings.iter().take(10) {
             out::line(&f.text());
         }
         return Ok(1);
     }
-    let given = a.value("ffmpeg").filter(|s| !s.is_empty());
-    let ffmpeg: Option<String> = given.map(str::to_owned).or_else(|| proc::which("ffmpeg").map(|p| p.to_string_lossy().into_owned()));
     if run {
         let found = ffmpeg.as_deref().is_some_and(|f| Path::new(f).is_file() || proc::which(f).is_some());
         if !found {
@@ -347,7 +353,8 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
             "mode" => mode.as_str(),
             "several_sources" => unequal_risk,
             "commands" => Value::Array(commands.iter().map(|c| json_list(c)).collect()),
-            "concat_txt" => json_list(&concat)
+            "concat_txt" => json_list(&concat),
+            "checks" => json_list(&findings.iter().map(Finding::text).collect::<Vec<_>>())
         };
         out::line(&pyjson::dumps(&v, Opts::utf8()));
     } else {
@@ -358,6 +365,9 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
             commands.len(),
             ffmpeg.as_deref().unwrap_or("not found (pass --ffmpeg)")
         ));
+        for f in findings.iter().take(10) {
+            out::line(&f.text());
+        }
         for c in &commands {
             out::line(&quote(c, SAFE));
         }

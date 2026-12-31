@@ -40,7 +40,7 @@ Cả 4 skill theo cùng một nếp: **Claude viết, một lệnh `q video …`
 | Skill | Kiểm gì | Lệnh |
 |---|---|---|
 | `script` | Có cảnh; số cảnh liên tục; mỗi cảnh có thời lượng và lời dẫn; tổng so với mục tiêu (lệch hơn 10% là FAIL, hơn 5% là CHECK); thời gian đọc ước tính (EN 150 từ, VI 160 âm tiết, JA 300 chữ mỗi phút) | `q video storyboard-check` |
-| `cut` | Mốc `SS`, `MM:SS`, `HH:MM:SS` (tối đa 3 số lẻ); file nguồn có thật; `ra` sau `vào`; hai đoạn của cùng một nguồn không chồng nhau | `q video cutlist-check` |
+| `cut` | Mốc `SS`, `MM:SS`, `HH:MM:SS` (≤ 3 số lẻ); file nguồn có thật; `ra` sau `vào`, không quá cuối clip; đoạn không lùi vào đoạn ngay trước | `q video cutlist-check` |
 | `subtitle` | Số thứ tự cue, dòng giờ, chồng cue (với VTT là CHECK), 1 đến 7 giây, tối đa 2 dòng, độ dài dòng (EN / VI 42, JA 16 ký tự), Unicode NFC (FAIL); tốc độ đọc (EN / VI 17, JA 4 đến 8 ký tự mỗi giây) và dòng tiếng Nhật mở đầu bằng `。` hay dấu tương tự chỉ là CHECK | `q video srt-check` |
 
 ### 🧩 Kỹ thuật khó: cảnh HTML thành video không cần phần mềm dựng

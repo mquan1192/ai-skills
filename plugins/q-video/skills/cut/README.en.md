@@ -25,7 +25,7 @@ Plugin `q-video` · since version 3.0.1 · runs only when the user types the com
 
 ## 3. Machine check
 
-`q video cutlist-check` (no network; writes a file only with `--out FILE`) checks 5 codes C01–C05: the source exists, in before out, no overlap, timecode format. `q video cut-commands` refuses a list with a FAIL and, with `--run`, sources that differ without `--size` and `--fps`; it reports C06 (several sources) and C07 (wrong length). Exit code 1 when there is a FAIL.
+`q video cutlist-check` (no network; writes a file only with `--out FILE`) checks 6 codes C01–C05, C08: the source exists, in before out, timecode format, a cut does not jump back into the one right before it, no time after the end of the clip (needs ffmpeg). Using a part of a clip again, for example as an opening, is only a CHECK. `q video cut-commands` refuses a list with a FAIL and, with `--run`, sources that differ without `--size` and `--fps`; it reports C06 (several sources) and C07 (wrong length). Exit code 1 when there is a FAIL.
 
 ## 4. Tests
 

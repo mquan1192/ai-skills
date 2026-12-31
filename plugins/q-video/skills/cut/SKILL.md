@@ -27,14 +27,14 @@ Turn "keep 0:05 to 0:12 of A, then 1:00 to 1:30 of B" into a checked cut list an
 
 1. **Frame.** Source files, what to keep (in / out), exact or fast, output name and folder, the player or site that will play the result. Several source files: compare their size, frame rate, pixel format and sound now (`references/cutlist-format.md` § 4); re-encoding alone does not make them equal.
 2. **Cut list.** Write it as in `references/cutlist-format.md`, one cut per line, in the order of the result.
-3. **Check** with `q video cutlist-check`; fix every FAIL.
+3. **Check** with `q video cutlist-check`; fix every FAIL, look at every CHECK: a part shown again (C03) is right for an opening; an out point after the end of the source (C08) needs a new time from the user.
 4. **Show the commands** with `q video cut-commands` (no `--run`). Say which files will be written, and check that the output folder is new or empty (rule 4).
 5. **Run** with `--run` only when the user agrees. The last line compares the length with the cut list: CHECK C07 means more than 0.5 s apart; find out why before you hand over.
 6. **Hand over** the cut list, the commands and the output files.
 
 ## Rules
 
-1. Never run ffmpeg before the user has seen the commands. Never overwrite a file (the commands use `-n`); never delete a source clip.
+1. Never cut or join with ffmpeg before the user has seen the commands (`cutlist-check` only reads the length of the sources). Never overwrite a file (the commands use `-n`); never delete a source clip.
 2. In and out points come from the user. Do not guess them; a rough point is marked as rough.
 3. ffmpeg is the program the user has: pass `--ffmpeg <path>` or use PATH. Do not download or install it, and no network is used.
 4. Output goes to a new, empty folder for every run (`--out-dir`), never into the folder of the sources. `--run` refuses (exit 2, nothing runs) when a file it would write is already there, also after a run that stopped half way. By hand, `ffmpeg -n` keeps the old file and still exits 0.
@@ -44,11 +44,11 @@ Turn "keep 0:05 to 0:12 of A, then 1:00 to 1:30 of B" into a checked cut list an
 ## Check
 
 If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
-Without q: read each line of the cut list: the source exists, `out` is later than `in`, no two cuts of one source overlap.
+Without q: read each line of the cut list: the source exists, `out` is later than `in` and not after the end of the source (`ffprobe`), a cut does not start inside the cut right before it.
 Without q: write the commands from `references/ffmpeg-notes.md` § 1 with `-n`; for different sources add the filter of `references/cutlist-format.md` § 4 to every part.
 Without q: after the join, compare the length of the picture and of the sound with `ffprobe`.
 
-- `q video cutlist-check CUTS.txt [--base-dir DIR] [--json]` prints a summary line, then `FAIL C<nn> line <n>: <message>`. Exit 1 = at least one FAIL.
+- `q video cutlist-check CUTS.txt [--base-dir DIR] [--json]` prints a summary line, then `FAIL|CHECK C<nn> line <n>: <message>`. Exit 1 = at least one FAIL. Without ffmpeg on PATH the summary says that the lengths were not checked.
 - `q video cut-commands CUTS.txt [--out-dir DIR] [--final NAME.mp4] [--copy | --size WxH --fps N] [--ffmpeg PATH]` prints the commands; `--run` executes them. Exit 1 = refused (a FAIL in the list, or sources that differ without `--size` and `--fps`) or ffmpeg failed; 2 = bad arguments, or `--run` without ffmpeg or onto a file that exists.
 - By eye: play the joins; does each part start and end where the user meant?
 

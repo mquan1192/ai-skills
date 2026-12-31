@@ -2,6 +2,15 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [Unreleased]
+
+### Changed
+- `cut`: `q video cut-commands` prints the CHECK lines of the cut list before the commands.
+
+### Fixed
+- **`cut`: a list that shows a part of the main clip again as its opening was refused** (0:02-0:03, then 0:00-0:04). C03 is a FAIL only where a cut starts inside the cut right before it and goes on after it; a part shown again elsewhere is a CHECK, and the commands run.
+- `cut`: an in or out point after the end of the source was found only after rendering. `cutlist-check` and `cut-commands` read the length of the sources first (C08: an empty part is a FAIL, a part shorter than asked a CHECK).
+
 ## [4.3.0] - 2026-12-31
 
 ### Changed

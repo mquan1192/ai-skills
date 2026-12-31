@@ -40,7 +40,7 @@ All 4 skills follow one habit: **Claude writes; a `q video …` command checks o
 | Skill | What it checks | Command |
 |---|---|---|
 | `script` | Scenes exist; numbering is continuous; each scene has a duration and narration; the total against the target (more than 10% off is FAIL, more than 5% is CHECK); estimated speaking time (EN 150 words, VI 160 syllables, JA 300 characters per minute) | `q video storyboard-check` |
-| `cut` | Timecodes `SS`, `MM:SS`, `HH:MM:SS` (up to 3 decimals); source file exists; `out` after `in`; two cuts of one source do not overlap | `q video cutlist-check` |
+| `cut` | Timecodes `SS`, `MM:SS`, `HH:MM:SS` (up to 3 decimals); source file exists; `out` after `in` and not after the end of the clip; a cut does not jump back into the one before it | `q video cutlist-check` |
 | `subtitle` | Cue numbers, timing line, overlap (CHECK in VTT), 1 to 7 seconds, at most 2 lines, line length (EN / VI 42, JA 16 characters), Unicode NFC (all FAIL); reading speed (EN / VI 17, JA 4 to 8 characters per second) and a Japanese line that starts with `。` and the like are only CHECK | `q video srt-check` |
 
 ### 🧩 Hard technique: HTML scenes to video without an editor
