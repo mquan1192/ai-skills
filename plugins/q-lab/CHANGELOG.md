@@ -2,6 +2,12 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [Unreleased]
+
+### Added
+- `q lab score-pair A.jsonl B.jsonl` compares two runs of one evaluation case by case: cases that went from pass to fail and back, cases missing on one side, invalid runs, both pass rates with a 95 % interval, cost and tokens per run when the files have them, and an exact paired test (McNemar, two-sided) with a plain verdict. With fewer than 6 changed cases the verdict is "not enough cases to tell". It reads the results of `trigger-eval run` and other JSON lines with a case id and pass / fail. Checked against a separate calculation in Python on 300 random pairs.
+- `eval`: a step to compare two versions with it.
+
 ## [4.3.0] - 2026-12-31
 
 ### Changed

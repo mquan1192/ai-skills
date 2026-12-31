@@ -10,7 +10,7 @@ The `description` decides whether the model calls a skill. This is a loop with a
    - put the main key words first, in each language part; add words users really type;
    - add one sentence that excludes the task most easily confused with this one;
    - stay under the project's description cap.
-5. **Run `train` again**, then `test`. Keep the change only if `test` does not get worse.
+5. **Run `train` again**, then `test`. Keep the change only if `test` does not get worse; `q lab score-pair OLD.jsonl NEW.jsonl` lists the cases that changed and says whether that is more than chance.
 6. **Stop** after 5 rounds, or when `train` and `test` both reach the target (default 0.8), or when two rounds in a row change nothing. Report the best description, the scores before and after on both parts, and the cases that still fail.
 
 Never edit a case to make it pass. A case that is wrong (the request does not need the skill, or is not realistic) is fixed by the user, and the baseline is then run again.
