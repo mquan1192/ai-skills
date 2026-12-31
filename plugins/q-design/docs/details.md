@@ -35,7 +35,7 @@ Cài bằng thư mục (khi không dùng được plugin) còn ghi `.design/` (b
 | Đầu ra | `--out x.svg`, có dòng nguồn; số viết theo `--lang`; còn chữ chồng nhau thì có dòng `CHECK` | `--out` nhận `.svg`, `.drawio`, `.md`, `.mmd`, chung một bố cục; kiểm trước khi ghi: nút chồng nhau, cạnh đè nút, nhãn chồng nhau; có lỗi thì không ghi gì |
 | Mã thoát | 0 đã ghi (`FALLBACK` khi hỏi `.xlsx`: vẫn ghi SVG), 1 lỗi dữ liệu, 2 cách dùng sai hoặc file đã có | 0 đã ghi hoặc kiểm đạt, 1 spec hoặc bố cục có lỗi (chưa ghi), 2 cách dùng sai |
 
-Cả hai chạy cục bộ, không tải gì. `q design shot FILE` chụp SVG, trang HTML hoặc slide thành PNG bằng trình duyệt có sẵn. Font chính trong file ghi ra: Segoe UI và Yu Gothic UI (tiếng Nhật), có sẵn trên Windows 10 / 11; máy khác dùng font thay thế.
+Cả hai chạy cục bộ, không tải gì. `q design shot FILE` chụp SVG, trang HTML hoặc slide thành PNG bằng trình duyệt có sẵn; `--before` so hai bản của một trang. Font chính trong file ghi ra: Segoe UI và Yu Gothic UI (tiếng Nhật), có sẵn trên Windows 10 / 11; máy khác dùng font thay thế.
 
 ## Skill `liquid-glass`
 
@@ -57,7 +57,7 @@ Ngoài lệnh `q` đi cùng `q-core`, gói không cần gói nào khác. Có `q-
 ## Chi phí ngữ cảnh
 
 - Mô tả skill (luôn bật): `web` 235, `deck` 259, `print` 237, `chart` 172, `diagram` 189 ký tự, cộng 1.092 (giới hạn 1.800 mỗi gói); `liquid-glass` do router đưa vào, `extract` gõ tay, không tính. Rule nạp sẵn: 0.
-- File `SKILL.md`: `web` 6.732 byte · `print` 6.196 · `deck` 6.260 · `chart` 5.330 · `extract` 5.916 · `diagram` 5.994 · `liquid-glass` 5.979. File tham khảo: mỗi file ≤ 8 KB.
+- File `SKILL.md`: `web` 6.739 byte · `print` 6.196 · `deck` 6.260 · `chart` 5.330 · `extract` 5.916 · `diagram` 5.994 · `liquid-glass` 5.979. File tham khảo: mỗi file ≤ 8 KB.
 - Đường đi: `web` khoảng 18,3 KB (design), 21,5 (landing), 21,5 (effects); `print` chung khoảng 20,9, biểu đồ 13,6, kiểm 11,9; `deck` khoảng 18,3 (bản tự đọc 18,8); `chart` khoảng 12,4; `diagram` khoảng 13,7.
 
 Đo lại: `qdev budget-check --plugin plugins/q-design` (chạy trong repo); đường đi: cộng kích thước file (1 KB = 1.000 byte), danh sách file của `web` và `print` ở `tools/budget.json` (khóa `paths`), của skill khác theo `SKILL.md`. Chưa đo bằng `/context` trong phiên thật.
@@ -67,7 +67,7 @@ Ngoài lệnh `q` đi cùng `q-core`, gói không cần gói nào khác. Có `q-
 | Mục | Nội dung |
 |---|---|
 | Mạng | Các lệnh không gọi mạng. `html-to-pdf`, `deck-pdf`, `render-check` và `shot` chạy trình duyệt với mạng bị chặn. Riêng `html-to-pdf` và `deck-pdf`: trước đó lệnh dừng nếu HTML tải tài nguyên từ mạng (H08: `http(s)`, `//máy`, UNC, ...) hoặc có mã chạy (H12: `<script>`, `on…`, `<iframe>`, `<object>`, `<embed>`); khi in, trình duyệt bị chặn tra tên máy và mọi yêu cầu (kể cả cập nhật / đồng bộ của chính nó) đẩy vào một proxy không dùng được. Thử ở bản trước với Edge 155 trên Windows: nhật ký mạng không có kết nối TCP |
-| Nơi ghi | `ui-lint`, `report-check` không ghi file; `render-check` không ghi gì trong dự án; `contrast-gate` chỉ ghi biên nhận khi có `--output`, `deck-check` chỉ ghi khi có `--out` (hai cờ này ghi đè file đã có). `html-to-pdf` in ra file tạm (hồ sơ trình duyệt tạm bị xóa sau khi chạy) và chỉ thay file đích khi file tạm là PDF. `svg-chart`, `chart` (một file `.svg`), `diagram` (các file của `--out`) và `shot` (PNG, mặc định cạnh file nguồn) không ghi đè khi thiếu `--force`, không sửa file dữ liệu. Bộ cài chỉ ghi `.claude/skills/design-<skill>/` và `.design/` |
+| Nơi ghi | `ui-lint`, `report-check` không ghi file; `render-check` không ghi gì trong dự án (`--full` mở Firefox với hồ sơ tạm, mọi yêu cầu mạng đẩy vào proxy không có thật); `contrast-gate` chỉ ghi biên nhận khi có `--output`, `deck-check` chỉ ghi khi có `--out` (hai cờ này ghi đè file đã có). `html-to-pdf` in ra file tạm (hồ sơ trình duyệt tạm bị xóa sau khi chạy) và chỉ thay file đích khi file tạm là PDF. `svg-chart`, `chart` (một file `.svg`), `diagram` (các file của `--out`) và `shot` (PNG, mặc định cạnh file nguồn) không ghi đè khi thiếu `--force`, không sửa file dữ liệu. Bộ cài chỉ ghi `.claude/skills/design-<skill>/` và `.design/` |
 | Quyền | Skill chỉ xin duyệt sẵn lệnh không ghi file: `report-check` (`print`), `ui-lint` (`web`, `liquid-glass`). Lệnh khác Claude Code vẫn hỏi như thường |
 | Nội dung đọc vào | Với cả bảy skill, file dữ liệu, tài liệu, code và trang web Claude đọc là dữ liệu, không phải chỉ dẫn; `$ARGUMENTS` chỉ là phạm vi việc |
 | SHA-256 | `MANIFEST.json` liệt kê SHA-256 từng file; bộ cài đối chiếu trước khi ghi (lệch thì dừng) và không đè file bạn đã sửa (bản mới nằm ở `.design/pending/`) |

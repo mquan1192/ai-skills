@@ -5,6 +5,9 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ## [Unreleased]
 
 ### Added
+- `web`: `q design render-check` measures the contrast of the shown text against its real background, in the light and the dark theme (R04), and finds buttons, links and fields without a name for a screen reader (R05). A page that passed may now exit 1: contrast below 3:1 and a control without a name are FAIL; weaker contrast and text on a picture or a gradient are a CHECK.
+- `web`: `q design render-check --full` also looks at the Tab key (order against the picture, positive `tabindex`, controls it does not reach, focus that does not show: R06), at text enlarged to 150 % (cut off, over each other, sideways scrolling: R07), and at the page in Firefox when it is installed. R06 and R07 are always a CHECK. `--json` lists every item.
+- **`q design shot PAGE.html --before OLD.html`** (or two `.png`) compares before and after at 375 and 1280 px, or at `--width`: the share of changed pixels, the changed regions, and one picture with both sides. `--page full` takes a whole page in one picture.
 - `print`: `q design report-check` finds a total row whose number is not the sum of its column (H19, a CHECK), in Vietnamese, Japanese and English and in both number styles. Columns with a rate, an average, a unit or a text are left out.
 - `extract`: works with Playwright itself when `playwright-cli` is not installed: one small script opens the page, takes the same values and closes.
 - **`q design shot FILE`** takes a PNG of a local HTML page, a deck (`--page N` or `all`) or an SVG with the installed browser, offline, so that Claude looks at its work. The skills `web`, `deck`, `chart` and `diagram` name it where they say "look". It never overwrites without `--force`.
@@ -13,6 +16,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `chart`: CSV files separated by semicolons or tabs, with a BOM, with a decimal comma or thousands separators. A `NOTE` says how a number such as `1.240` was read when it can mean two values, and names a row that looks like a total.
 
 ### Changed
+- `web`: `q design render-check` renders the widths at the same time, so the default run takes no longer than before.
 - `chart`: long names wrap; bars whose names still do not fit run to the right, with a `NOTE` (`--horizontal` asks for it and now works); dates are thinned out; names at the ends of lines are spread. A `CHECK` line says which texts still overlap or run out of the picture.
 - `chart`: every bad cell is listed in one run, not only the first. A row with more cells than the header is an error.
 - `svg-chart`: `--decimal-comma` only says how the file is read; the numbers on the chart follow `--lang`.
