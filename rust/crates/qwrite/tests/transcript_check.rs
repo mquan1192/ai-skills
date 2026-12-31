@@ -284,6 +284,36 @@ fn test_tc08_script_of_another_language() {
     assert_eq!(run(&good(), &["--lang", "tiếng"]).0, 2);
 }
 
+#[test]
+fn test_tc09_two_languages_in_one_segment() {
+    for (t, want) in [
+        ("sẽ làm dự kiến mất hai tuần. データ移行のテストは田中さんが担当します。", "vi and ja in one segment"),
+        ("Hi everyone, this is the testing team. Việc đầu tiên là lịch phát hành.", "vi and en in one segment"),
+        ("We checked the list and this is fine. ありがとうございました。", "ja and en in one segment"),
+        // names, terms and a borrowed word are no second language
+        ("Emma chạy test case cho module Export, anh Sato xem ダム nhé.", ""),
+        ("API の response が遅いので、cache を確認します。", ""),
+        ("Mr. Tuấn and the team will move to Bình Dương.", ""),
+    ] {
+        let (_, out) = run(&sherpa(&[(0.0, 9.0, t)]), &[]);
+        assert_eq!(out.contains("in one segment"), !want.is_empty(), "{t}: {out}");
+        assert!(out.contains(want), "{t}: {out}");
+    }
+}
+
+#[test]
+fn test_tc09_a_voice_that_changes_its_language() {
+    let vi = |n: usize| (0..n).map(|i| format!("[00:{:02}] Minh: Phần {} chưa kiểm xong, tôi sẽ sửa.\n", i * 5, ["kho", "xuất", "nhập", "in"][i % 4])).collect::<String>();
+    let ja = "[00:40] Minh: データ移行のテストは田中さんが担当します。\n[00:46] Sato: はい、わかりました。\n";
+    let (_, out) = run(&(vi(4) + ja), &[]);
+    assert!(out.contains("CHECK TC09 [00:40] Minh speaks ja here and vi elsewhere"), "{out}");
+    assert!(!out.contains("[00:46]"), "{out}");
+    // too few to know, or somebody who speaks both
+    assert!(!run(&(vi(2) + ja), &[]).1.contains("elsewhere"));
+    let both = vi(4) + ja + "[00:50] Minh: 来週までに確認しておきます。\n";
+    assert!(!run(&both, &[]).1.contains("elsewhere"));
+}
+
 const TURNS: &str = "Started\n\n0.318 -- 3.600 speaker_00\n3.900 -- 7.300 speaker_01\n7.800 -- 10.900 speaker_02\n11.300 -- 14.900 speaker_00\n15.200 -- 18.700 speaker_01\n18.900 -- 22.000 speaker_00\nElapsed seconds: 3.1 s\n";
 
 #[test]

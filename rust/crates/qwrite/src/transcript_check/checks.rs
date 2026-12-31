@@ -95,6 +95,24 @@ fn has_vietnamese(t: &str) -> bool {
     text::nfc(t).to_lowercase().chars().any(|c| "ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ".contains(c))
 }
 
+/// The languages a text is surely written in: letters or words that only one of the three has.
+fn languages(t: &str) -> Vec<&'static str> {
+    // none of these is a word of Vietnamese
+    const ENGLISH: [&str; 20] = [
+        "the", "is", "this", "and", "of", "from", "will", "we", "are", "you", "have", "with", "that", "was", "were", "they", "not",
+        "been", "would", "should",
+    ];
+    let words = units(t);
+    let kana = t.chars().filter(|c| ('\u{3041}'..='\u{30FF}').contains(c)).count();
+    let mut english: Vec<&str> = words.iter().map(String::as_str).filter(|w| ENGLISH.contains(w)).collect();
+    english.sort_unstable();
+    english.dedup();
+    // a capital letter: a name, which can stand in any language
+    let small = |w: &&str| w.chars().next().is_some_and(char::is_lowercase);
+    let vietnamese = text::split_ws(t).into_iter().filter(|w| small(w) && has_vietnamese(w)).count();
+    [("vi", vietnamese >= 2), ("ja", kana >= 3), ("en", english.len() >= 2)].into_iter().filter(|x| x.1).map(|x| x.0).collect()
+}
+
 struct Out(Vec<Finding>);
 
 impl Out {
@@ -348,6 +366,28 @@ fn scripts(all: &[Segment], langs: &[String], out: &mut Out) {
     }
 }
 
+/// Two languages in one segment, or a voice that speaks another language than in the rest of the meeting.
+fn tongues(all: &[Segment], out: &mut Out) {
+    let spoken: Vec<Vec<&str>> = all.iter().map(|s| languages(&s.text)).collect();
+    for (s, tongue) in all.iter().zip(&spoken) {
+        let [first, rest @ ..] = tongue.as_slice() else { continue };
+        if !rest.is_empty() {
+            let what = format!("{} in one segment, two voices or a cut in the wrong place: '{}'", tongue.join(" and "), quote(&s.text));
+            out.add("CHECK", "TC09", Some(s.start), what);
+            continue;
+        }
+        let Some(who) = s.speaker.as_deref() else { continue };
+        let own = |of: &str| {
+            all.iter().zip(&spoken).filter(|(x, l)| x.speaker.as_deref() == Some(who) && l.as_slice() == [of]).count()
+        };
+        let here = own(first);
+        if let Some(usual) = ["vi", "ja", "en"].into_iter().find(|l| own(l) >= 3 && own(l) >= 3 * here) {
+            let what = format!("{who} speaks {first} here and {usual} elsewhere, another voice? '{}'", quote(&s.text));
+            out.add("CHECK", "TC09", Some(s.start), what);
+        }
+    }
+}
+
 #[allow(clippy::cast_precision_loss)]
 fn speakers(t: &Transcript, scope: &Scope, out: &mut Out) {
     let mut time: Vec<(&str, f64)> = Vec::new();
@@ -432,6 +472,7 @@ pub fn run(t: &Transcript, scope: &Scope) -> Result<Vec<Finding>, QErr> {
     trust(&t.segments, &mut out);
     times(t, scope, &mut out);
     scripts(&t.segments, scope.langs, &mut out);
+    tongues(&t.segments, &mut out);
     speakers(t, scope, &mut out);
     if let Some(log) = scope.log {
         cut(t, log, &mut out)?;
