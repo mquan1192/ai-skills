@@ -95,7 +95,7 @@ Mọi lệnh chạy trên máy bạn, không gửi gì ra ngoài và chỉ đọ
 | `q write storyline-check` (`present`) | `q write storyline-check FILE.md [--minutes N] [--no-notes]` | S03 tiêu đề chỉ là nhãn, S05 thiếu lời nói, S08 lời nói dài hơn thời lượng, S12 số liệu thiếu nguồn |
 | `q write length-check` (`present`, `edit`) | `q write length-check FILE\|- [--target N] [--seconds N \| --minutes N]` | N01 dài quá, N02 ngắn quá, N03 chỗ không đọc thành lời được (`/`, ngoặc, ký hiệu), N04 danh sách hoặc bảng, N05 câu dài, N06 quá ba con số trong một câu. Không có đích thì chỉ đếm |
 | `q write glossary-check` (`glossary`) | `lint GLOSSARY` · `apply GLOSSARY SOURCE TARGET --from .. --to ..` · `extract FILE --lang ..` | G02 một từ hai dòng, G05 chưa NFC; A01 bản dịch thiếu từ của bảng, A02 dùng từ cần tránh, A03 nguồn dùng từ 3 lần trở lên mà bản dịch dùng chưa tới một nửa |
-| `q write transcript-check` (`transcribe`) | `FILE [--audio WAV] [--lang vi,ja] [--speakers N] [--diar FILE] [--glossary FILE] [--log FILE] [--out FILE] [--name NHÃN=TÊN]` | Đọc SRT, VTT, JSON của whisper.cpp / openai-whisper / faster-whisper / WhisperX, văn bản của sherpa-onnx, dòng `[mm:ss] Tên: lời`. TC01 câu hoặc cụm lặp, TC02 có chữ mà bản ghi im lặng, TC03 câu kết hay bị bịa, TC04 có tiếng mà không có chữ, TC05 tốc độ nói không thể có hoặc mất lời, TC06 engine tự thấy không chắc, TC07 giờ lùi, chồng, quá cuối file, TC08 chữ của ngôn ngữ không khai, TC09 người nói, TC10 engine báo lỗi hoặc cắt câu, TC11 vỡ chữ. Dòng `LISTEN`: số, ngày, tiền, tên gần giống bảng tên |
+| `q write transcript-check` (`transcribe`) | `FILE [--audio WAV] [--lang vi,ja] [--speakers N] [--diar FILE] [--glossary FILE] [--log FILE] [--out FILE] [--name NHÃN=TÊN]` | Đọc SRT, VTT, JSON của whisper.cpp / openai-whisper / faster-whisper / WhisperX, văn bản của sherpa-onnx, dòng `[mm:ss] Tên: lời`. TC01 câu hoặc cụm lặp, TC02 có chữ mà bản ghi im lặng, TC03 câu kết hay bị bịa, TC04 có tiếng mà không có chữ, TC05 tốc độ nói không thể có hoặc mất lời, TC06 engine tự thấy không chắc, TC07 giờ lùi, chồng, quá cuối file, TC08 chữ của ngôn ngữ không khai, TC09 người nói: sai số người, thiếu nhãn, hai giọng hoặc hai ngôn ngữ trong một đoạn, một giọng bỗng đổi ngôn ngữ, TC10 engine báo lỗi hoặc cắt câu, TC11 vỡ chữ. Dòng `LISTEN`: số, ngày, tiền, tên gần giống bảng tên |
 | như trên | `batch THƯ_MỤC_GHI_ÂM THƯ_MỤC_LỜI_CHÉP [--todo FILE]` | File ghi âm nào chưa có lời chép, hoặc lời chép trống, hỏng, quá ngắn, trùng, còn FAIL |
 | như trên | `quotes BÀI_VIẾT LỜI_CHÉP… [--tolerance GIÂY]` | TQ01 câu trích không có trong lời chép, TQ02 câu trích đứng ở giờ khác |
 
@@ -113,7 +113,7 @@ Chỉ cần `q-core` (có lệnh `q`), không cần gói nào khác. Ranh giới
 |---|---|---|
 | Mô tả skill | 1.800 ký tự cho 7 skill, `transcribe` không nạp sẵn (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229) | 0 |
 | Khối `CLAUDE.md` (nếu thêm) | 284 ký tự (bản VI) | 0 |
-| File `SKILL.md` | 0 | `edit` 16.751 byte; `translate` 7.032; `report` 7.538; `mail` 5.940; `present` 6.748; `glossary` 4.890; `digest` 4.207; `transcribe` 9.696 |
+| File `SKILL.md` | 0 | `edit` 16.751 byte; `translate` 7.032; `report` 7.538; `mail` 5.940; `present` 6.748; `glossary` 4.890; `digest` 4.207; `transcribe` 9.910 |
 | File tham chiếu | 0 | mỗi file ≤ 8 KB, chỉ đọc file cần (bảng References của từng `SKILL.md`) |
 | Hook | 0 | Không có; dòng nhắc ≤ 200 ký tự do router in |
 
@@ -131,7 +131,7 @@ Không dùng mạng. Lệnh kiểm chỉ đọc, trừ `q write lint-text --fix-
 
 ## ✅ Kiểm thử, giới hạn đã biết
 
-- Lệnh kiểm, trong `rust/`: `cargo test --locked -p qwrite`. Ngày 31/12/2026 (Linux): 237 test đạt.
+- Lệnh kiểm, trong `rust/`: `cargo test --locked -p qwrite`. Ngày 31/12/2026 (Linux): 239 test đạt.
 - Bộ thử kích hoạt 3 ngôn ngữ ở `evals/` chỉ chạy khi có Claude Code (`q lab trigger-eval`). Ba ca thử kết quả của `edit` (`evals/edit-polish-vi/`, `-en/`, `-ja/`) chưa chạy.
 - Giới hạn: `q write fact-check` chỉ so số, ngày, giờ, mã (không so nghĩa, không so vị trí: hai số đổi chỗ cho nhau vẫn đạt; không đọc 三百, `5tr`, 正午, 令和8/12/20, `100〜200万円`; `FY2026` không khớp `2026年度`). `q write translate-check` chỉ đọc Markdown và văn bản thường. `q write pptx-check` chỉ đọc font và `lang` ghi trên từng run, không đo được chữ tràn khung thật. Ngưỡng của `q write mail-lint` (độ dài tiêu đề, chat quá 15 dòng) là ước lượng; `JAK001` và ngưỡng của A03 chưa đo trên mail, bản dịch thật. Từ khóa tiếng Nhật của router khớp theo chuỗi.
 - `q write transcript-check` không biết một câu có được nói thật hay không: câu bịa trôi chảy, đúng ngôn ngữ, đúng tốc độ thì không lệnh nào thấy. Ngưỡng chỉnh trên một cuộc họp tổng hợp bằng máy 4 phút (bốn giọng, ba ngôn ngữ), chưa đo trên họp thật.

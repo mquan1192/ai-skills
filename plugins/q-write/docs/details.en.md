@@ -95,7 +95,7 @@ All commands run on your machine, send nothing and only read (except `q write li
 | `q write storyline-check` (`present`) | `q write storyline-check FILE.md [--minutes N] [--no-notes]` | S03 headline is only a label, S05 no speaker notes, S08 notes longer than the slot, S12 number without source |
 | `q write length-check` (`present`, `edit`) | `q write length-check FILE\|- [--target N] [--seconds N \| --minutes N]` | N01 too long, N02 too short, N03 what cannot be said as written (`/`, brackets, symbols), N04 list or table, N05 long sentence, N06 more than three numbers in a sentence. Without a target it only counts |
 | `q write glossary-check` (`glossary`) | `lint GLOSSARY` · `apply GLOSSARY SOURCE TARGET --from .. --to ..` · `extract FILE --lang ..` | G02 one term in two rows, G05 not NFC; A01 a glossary term missing in the translation, A02 an avoided word used, A03 a term the source uses 3 times or more but the translation less than half as often |
-| `q write transcript-check` (`transcribe`) | `FILE [--audio WAV] [--lang vi,ja] [--speakers N] [--diar FILE] [--glossary FILE] [--log FILE] [--out FILE] [--name LABEL=NAME]` | Reads SRT, VTT, the JSON of whisper.cpp / openai-whisper / faster-whisper / WhisperX, the text of sherpa-onnx, lines `[mm:ss] Name: text`. TC01 repeated sentence or phrase, TC02 text where the recording is silent, TC03 closing phrases that engines invent, TC04 sound without text, TC05 impossible pace or lost words, TC06 the engine itself is unsure, TC07 times that go back, overlap or pass the end, TC08 letters of a language not declared, TC09 speakers, TC10 the engine reported an error or cut a segment, TC11 broken letters. `LISTEN` lines: numbers, dates, money, names close to one of the list |
+| `q write transcript-check` (`transcribe`) | `FILE [--audio WAV] [--lang vi,ja] [--speakers N] [--diar FILE] [--glossary FILE] [--log FILE] [--out FILE] [--name LABEL=NAME]` | Reads SRT, VTT, the JSON of whisper.cpp / openai-whisper / faster-whisper / WhisperX, the text of sherpa-onnx, lines `[mm:ss] Name: text`. TC01 repeated sentence or phrase, TC02 text where the recording is silent, TC03 closing phrases that engines invent, TC04 sound without text, TC05 impossible pace or lost words, TC06 the engine itself is unsure, TC07 times that go back, overlap or pass the end, TC08 letters of a language not declared, TC09 speakers: wrong number, no label, two voices or two languages in one segment, a voice that changes its language, TC10 the engine reported an error or cut a segment, TC11 broken letters. `LISTEN` lines: numbers, dates, money, names close to one of the list |
 | same | `batch RECORDINGS TRANSCRIPTS [--todo FILE]` | Recordings without a transcript, or with one that is empty, broken, too short, a duplicate, or has a FAIL |
 | same | `quotes TEXT TRANSCRIPT… [--tolerance SECONDS]` | TQ01 a quote that is not in the transcript, TQ02 a quote that stands at another time |
 
@@ -113,7 +113,7 @@ Measured on 31/12/2026: `qdev budget-check --plugin plugins/q-write` (run in the
 |---|---|---|
 | Skill descriptions | 1,800 characters for 7 skills, `transcribe` is not loaded (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229) | 0 |
 | `CLAUDE.md` block (if added) | 284 characters (VI version) | 0 |
-| `SKILL.md` file | 0 | `edit` 16,751 bytes; `translate` 7,032; `report` 7,538; `mail` 5,940; `present` 6,748; `glossary` 4,890; `digest` 4,207; `transcribe` 9,696 |
+| `SKILL.md` file | 0 | `edit` 16,751 bytes; `translate` 7,032; `report` 7,538; `mail` 5,940; `present` 6,748; `glossary` 4,890; `digest` 4,207; `transcribe` 9,910 |
 | Reference files | 0 | each ≤ 8 KB, only the files needed (References table of each `SKILL.md`) |
 | Hook | 0 | None; reminder lines ≤ 200 characters come from the router |
 
@@ -131,7 +131,7 @@ No network. The check commands only read, except `q write lint-text --fix-nfc`, 
 
 ## ✅ Tests, known limits
 
-- Check commands, in `rust/`: `cargo test --locked -p qwrite`. On 31/12/2026 (Linux): 237 tests pass.
+- Check commands, in `rust/`: `cargo test --locked -p qwrite`. On 31/12/2026 (Linux): 239 tests pass.
 - The three-language trigger cases in `evals/` run only with Claude Code (`q lab trigger-eval`). The three output cases of `edit` (`evals/edit-polish-vi/`, `-en/`, `-ja/`) have not been run yet.
 - Limits: `q write fact-check` compares numbers, dates, times and codes only (not meaning, not the order: two numbers that swapped places still pass; 三百, `5tr`, 正午, 令和8/12/20 and `100〜200万円` are not read, and `FY2026` does not match `2026年度`). `q write translate-check` reads Markdown and plain text only. `q write pptx-check` reads font and `lang` set on each run only and cannot measure real overflow. `q write mail-lint` thresholds (subject length, chat over 15 lines) are estimates; `JAK001` and the threshold of A03 are not measured on real mails and translations yet. Japanese router keywords match as substrings.
 - `q write transcript-check` cannot know whether a sentence was really said: no command sees an invented sentence that is fluent, in the right language and at the right pace. Its thresholds were set on one machine-made meeting of 4 minutes (four voices, three languages), not on real meetings.

@@ -35,8 +35,8 @@ A transcript that exists already: `/q-write:digest minutes` or `summary`. Subtit
 5. **A meeting: speakers first**, then one text for each turn (`references/engines.md` § 5). A stretch with two languages in it loses one of them without a mark, and an engine told "Vietnamese" invents Vietnamese for Japanese speech. One voice, one language (lesson, video): the plain command of § 3.
 6. **Transcribe.** Keep the text and the messages of the engine in two files (`> NAME.txt 2> NAME.log`): an engine can fail on every segment and still end with exit code 0.
 7. **Check** (below). Fix the cause of a FAIL: other setting, other language for that stretch, other engine. Do not edit it away.
-8. **Hear the flagged places again**: cut each with 2 s on both sides, run it alone with the right language or with a second engine, and compare. Two engines that agree are a hint, no proof. One round, only these places: what is not settled then goes to the user with its time. Correct only with a text an engine gave; list every correction.
-9. **Write the compact transcript** with `--out`, after the user confirmed the names (`--name`).
+8. **Hear the flagged places again**: cut each at a pause, run it alone with the right language or with a second engine, and compare. Two languages in one turn, or a voice that changes its language (TC09), are nearly always two speakers: cut between them, and give each part to the right one. Two engines that agree are a hint, no proof. One round, only these places: what is not settled then goes to the user with its time. Correct only with a text an engine gave; list every correction.
+9. **Write the compact transcript** with `--out`, after the user confirmed the names (`--name`), and check that file once more.
 10. **Hand over**: the file, the engine, model and settings, the result line of the check, corrections, and the numbers, names and decisions the user must hear for himself. Next: `/q-write:digest minutes FILE` when minutes are wanted; `[? TCnn]` in a line means "to confirm" there.
 
 A folder of recordings: `references/batch.md`.
@@ -48,7 +48,7 @@ A folder of recordings: `references/batch.md`.
 - `q write transcript-check FILE --audio work/NAME.wav --log NAME.log --lang vi,ja --speakers 4 --diar SPK.txt --glossary NAMES.txt`: a summary line, then `FAIL|CHECK TCnn [mm:ss] …`, then `LISTEN` lines: numbers, dates, money, near misses of names. `--full FILE` writes the whole list. Exit 1 = a FAIL, 2 = nothing to check.
 - The same with `--out NAME.transcript.txt --name speaker_00=Lan`: one line per turn, `[mm:ss] Lan: …`.
 - `q write transcript-check quotes TEXT.md TRANSCRIPT…`: are the quotes and times of a text in the transcript?
-- FAIL = no recording can give that; CHECK = listen and decide. No FAIL does not mean right: no program knows whether a sentence was said.
+- FAIL = no recording can give that; CHECK = listen and decide. No FAIL does not mean right: no program knows whether a sentence was said. You did not hear it either: say so.
 
 If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
 

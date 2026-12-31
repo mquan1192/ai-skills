@@ -12,11 +12,11 @@
       "bytes": 23596
     },
     "README.en.md": {
-      "sha256": "2c0c05495bcddaf8f89b162567f22226e4c2c498f60c0336395cee15e16ed599",
+      "sha256": "9a77a0ca8b2252f956d1da4126fd83c1af92e53d5a26999c0bfc6ea6d4cc9e0c",
       "bytes": 11332
     },
     "README.md": {
-      "sha256": "a7065dd606da9f9779235f71fe7e2c97a127299e36836ed8f2e3103d30dec59b",
+      "sha256": "d2a62d60523bc8b991df1567922f045d0db1a38c13745550bea9e9d2cf1d2414",
       "bytes": 12051
     },
     "THIRD-PARTY-NOTICES.md": {
@@ -28,12 +28,12 @@
       "bytes": 1502
     },
     "docs/details.en.md": {
-      "sha256": "9ef7d61172ba662191648dcb35ab8aac9977c83fda6771752ece9ee604ac3adf",
-      "bytes": 16233
+      "sha256": "c3834501fa36a54c1efe034481d81977a4327f770e74c1ef3bd20a6d7055bb91",
+      "bytes": 16336
     },
     "docs/details.md": {
-      "sha256": "f2de69214a85cd6c90d1b84313eae03f20878943cf1e9c09f8f8894ac5f66763",
-      "bytes": 17501
+      "sha256": "e1a3ac955c1803bb0be9bd8bffcc2da023fdd13dffb38bd4a04a677c255d6dab",
+      "bytes": 17632
     },
     "docs/edit-scripts.en.md": {
       "sha256": "6afd5747ea0d8782fb1790332f9ce3ee0baf1807ab1b3f37aa54f83bbc9ceb5f",
@@ -456,16 +456,16 @@
       "bytes": 2995
     },
     "skills/transcribe/SKILL.md": {
-      "sha256": "500f60a07f5bcc19c6278c4fdf45e8dc4b874cc94e7655c50d4637347db7bdca",
-      "bytes": 9696
+      "sha256": "0e689dca78bb86b20603c76d85d2d0986cc16c79c532ad1b2b4fcf55a935080d",
+      "bytes": 9910
     },
     "skills/transcribe/references/batch.md": {
       "sha256": "4e08f8c97b1c42e18ddb76eccfa909bb2f8fe8eef8ffa7d5568f802b32a9d39e",
       "bytes": 3605
     },
     "skills/transcribe/references/engines.md": {
-      "sha256": "cfecb3e97442bec4453b60d6e5451424a39295e28e337b1b44c6eb4fae007763",
-      "bytes": 7609
+      "sha256": "c1befe6f069ac6748407160bb09cb807eee61e61262ce70c35fe2303a5294a66",
+      "bytes": 7939
     },
     "skills/translate/NOTICES.md": {
       "sha256": "d13551abb0300a29ca31d5acb7465ad5647e2d371f74d799a3c1ac92b7fcb1a3",

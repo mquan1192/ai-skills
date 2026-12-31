@@ -63,6 +63,7 @@ Time on 4 busy cores, no graphics card: Qwen3-ASR 1 to 2 times the length of the
 
 - **Exit code 0 is no success.** An engine that did not know the model wrote "Return an empty result" for each segment, an empty text, and exit 0. Always pass the log: `--log NAME.log`.
 - **sherpa-onnx cuts Whisper at 6 tokens a second** ("stopped at the token limit") and its programs have no option for it: 3 of 19 long stretches and 14 of 43 short turns lost their end. The check reports each one (TC10) with its time.
+- **Whisper writes text for silence.** Four silent stretches, clean and noisy, told "vi" and "ja": 16 of 16 came back with text, 15 of them a closing phrase ("Cảm ơn các bạn đã theo dõi", 「ご視聴ありがとうございました」). Never run it without the VAD model or speaker turns; TC02 and TC03 look for this.
 - **The text comes only at the end.** An empty file during the run is no failure. A recording of several hours: cut it into parts of 30 to 60 minutes at a pause, so that a stop costs one part; add the start of the part to its times.
 - **Windows (read)**: `>` in Windows PowerShell 5.1 writes UTF-16 and can break Vietnamese and Japanese letters. Run the engine from Git Bash or `cmd`. `q` reads UTF-16; TC11 reports broken letters. The programs of sherpa-onnx take their arguments in the old code page (seen in the source): give them paths without accents or kana, and do not count on hotwords with accents.
 - **A forced language is dangerous in mixed speech** (table in § 3): the other languages do not come out as errors but as nothing, or as invented Vietnamese.

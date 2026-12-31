@@ -87,7 +87,7 @@ Update: `/plugin marketplace update qkit`. Each plugin is installed one way only
 
 On 31/12/2026 (Linux):
 
-- In `rust/`: `cargo test --locked -p qwrite` → 237 tests pass (the ten check commands).
+- In `rust/`: `cargo test --locked -p qwrite` → 239 tests pass (the ten check commands).
 - [ ] To check yourself: open a new session; the skill list shows eight `q-write:*` skills; type `/q-write:edit audit` and paste one sentence; you see a list of faults with rule names and the original sentence is not changed.
 
 ### Remove
@@ -111,7 +111,7 @@ Full table: [docs/details.en.md](docs/details.en.md).
 | Layer | Characters | How to re-measure |
 |---|---|---|
 | Always loaded (skill descriptions) | 1,800 (`edit` 303, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229; `transcribe` is not loaded); `CLAUDE.md` block if added: 284 | `qdev budget-check --plugin plugins/q-write` |
-| When called (`SKILL.md` file) | `edit` 16,751 bytes; `translate` 7,032; `report` 7,538; each other skill ≤ 9,696 bytes; plus the size of the references read | same |
+| When called (`SKILL.md` file) | `edit` 16,751 bytes; `translate` 7,032; `report` 7,538; each other skill ≤ 9,910 bytes; plus the size of the references read | same |
 | Hook | None; the reminder line comes from the `q-core` router | The plugin has no `hooks/` folder |
 
 ## 🔒 Safety
