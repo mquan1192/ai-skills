@@ -32,7 +32,15 @@ re_static!(NO_SOURCE, r"requirement|ticket|\bcard\b|yêu\s+cầu|要件|要求|�
 // Column 2 of the requirements table: a name that stands for itself, and one that needs an item column before it.
 re_static!(STATUS_HEAD, r"^(?:verdict|kết luận|判定)$", flags::I);
 re_static!(STATUS_HEAD_ITEM, r"^(?:status|result|trạng thái|kết quả|đánh giá|mức đạt|状態|結果|評価)$", flags::I);
-re_static!(ITEM_HEAD, r"item|requirement|acceptance|hạng mục|yêu cầu|tiêu chí|要件|項目|条件|基準", flags::I);
+re_static!(ITEM_HEAD, r"requirement|acceptance|yêu cầu|tiêu chí|要件|条件|基準", flags::I);
+// Heads that other tables have too (`| Item | Result | Evidence |` of the project checks).
+re_static!(ITEM_WEAK, r"^(?:(?:hạng )?mục|điều kiện|項目|ac|id|no\.?|#|)$|\bitems?\b", flags::I);
+re_static!(PROOF_HEAD, r"evidence|proof|bằng chứng|căn cứ|根拠|証拠|証跡", flags::I);
+re_static!(COUNT_HEAD, r"count|total|number|^số|tổng|件数|合計", flags::I);
+re_static!(OTHER_PART, r"\b(?:checks?|tests?|commands?|tools?|summary|counts?)\b|lệnh|công cụ|kiểm thử|kiểm tra|tóm tắt|số đếm|チェック|テスト|コマンド|集計|概要", flags::I);
+// A row that is one of the requirements table whatever its head says: an acceptance ID, or a status in another language.
+re_static!(ITEM_ID, r"^(?:AC|REQ|FR|NFR|US)[-_ ]?\d", 0);
+re_static!(STATUS_LIKE, r"^(?:đạt|không đạt|chưa đạt|đạt một phần|chưa kiểm(?: tra)?|unmet|partially met|satisfied|not satisfied|未達|達成|一部達成|部分的|未確認|未検証)$", flags::I);
 re_static!(SUGGESTION, r"^SG-(\d+)$", 0);
 re_static!(CODE, r"\b(?:RUST|GO|CPP|PY|TS|JS|HTML|CSS|CS|JAVA|KT|SWIFT|PHP|SQL|ZIG)-[A-Z]+-\d{2,}\b", 0);
 re_static!(PLACE, r"([^\s:|]+):(\d+)(?:\s*[-\u2013]\s*(\d+))?", 0);
@@ -243,16 +251,39 @@ struct Table {
 }
 
 impl Table {
-    /// The requirements table: a row with a status word in column 2, or the head that such a table has.
+    /// The requirements table: a row with a status word in column 2, or the head that such a table has. A summary
+    /// (`| Axis | Verdict | Count |`) and the results of the project checks are none.
     fn is_axis_s(&self) -> Result<bool, QErr> {
+        let head = self.header.as_ref();
+        let cell = |i: usize| text::nfc(&head.and_then(|h| h.get(i)).map(|c| verdict::bare(c)).unwrap_or_default());
+        if re(&COUNT_HEAD)?.is_match(&cell(2)) {
+            return Ok(false);
+        }
         if self.rows.iter().any(|r| r.len() >= 3 && status(r).is_some()) {
             return Ok(true);
         }
-        let Some(head) = self.header.as_ref().filter(|h| h.len() >= 3) else { return Ok(false) };
-        let cell = |i: usize| text::nfc(&head.get(i).map(|c| verdict::bare(c)).unwrap_or_default());
-        Ok(re(&STATUS_HEAD)?.is_match(&cell(1))
-            || re(&STATUS_HEAD_ITEM)?.is_match(&cell(1)) && re(&ITEM_HEAD)?.is_match(&cell(0))
-            || self.first && re(&AXIS_S)?.is_match(&self.heading))
+        if head.is_none_or(|h| h.len() < 3) {
+            return Ok(false);
+        }
+        let s_part = re(&AXIS_S)?.is_match(&self.heading);
+        if self.first && s_part {
+            return Ok(true);
+        }
+        let (own, wide) = (re(&STATUS_HEAD)?.is_match(&cell(1)), re(&STATUS_HEAD_ITEM)?.is_match(&cell(1)));
+        if !own && !wide {
+            return Ok(false);
+        }
+        let (item, like) = (re(&ITEM_ID)?, re(&STATUS_LIKE)?);
+        let of_s = |r: &Vec<String>| {
+            r.first().is_some_and(|c| item.is_match(&verdict::bare(c)))
+                || r.get(1).is_some_and(|c| like.is_match(&text::nfc(&verdict::bare(c))))
+        };
+        if self.rows.iter().any(of_s) {
+            return Ok(true);
+        }
+        let strong = re(&ITEM_HEAD)?.is_match(&cell(0));
+        let weak = own && (re(&ITEM_WEAK)?.is_match(&cell(0)) || re(&PROOF_HEAD)?.is_match(&cell(2)));
+        Ok((strong || weak) && (s_part || !re(&OTHER_PART)?.is_match(&self.heading)))
     }
 }
 
@@ -754,6 +785,24 @@ mod tests {
         // a table of other results is no requirements table
         let other = "## Project checks\n| Command | Result | Note |\n|---|---|---|\n| cargo test | PASS | 12 tests |\n";
         assert_eq!(whole(&REPORTS[0].replace("## 6.", &format!("{other}\n## 6."))).0.len(), 1);
+        for other in [
+            "## Project checks\n| Item | Result | Evidence |\n|---|---|---|\n| cargo test | 12 passed | log.txt:3 |\n",
+            "## Project checks\n| Item | Verdict | Evidence |\n|---|---|---|\n| cargo test | PASS | log.txt:3 |\n",
+            "## 7. Counts\n| Axis | Verdict | Count |\n|---|---|---|\n| R | FAIL | 1 |\n| S | Met | 1 |\n",
+            "## Kiểm tra của dự án\n| Hạng mục | Kết quả | Bằng chứng |\n|---|---|---|\n| cargo test | 12 test qua | log.txt:3 |\n",
+            "## 集計\n| 軸 | 判定 | 件数 |\n|---|---|---|\n| R | FAIL | 1 |\n",
+            "## プロジェクトのチェック\n| 項目 | 結果 | 根拠 |\n|---|---|---|\n| cargo test | 12 件成功 | log.txt:3 |\n",
+        ] {
+            for report in REPORTS {
+                assert_eq!(whole(&report.replace("## 6.", &format!("{other}\n## 6."))).0.len(), 1, "{other}");
+            }
+        }
+        // the head of another table does not hide a requirement
+        for (head, row) in [("Hạng mục | Kết quả | Bằng chứng", "thử lại | Chưa đạt | a.py:1"), ("Item | Result | Evidence", "AC-3 | done | a.py:1"),
+            ("要件 | 結果 | 根拠", "再試行 | OK | a.py:1"), ("Item | Verdict | Evidence", "retry | Done | a.py:1")] {
+            let (lines, fails) = whole(&format!("Verdict: FAIL\n| {head} |\n|---|---|---|\n| {row} |\n{TAIL}"));
+            assert!(fails == 1 && lines[0].starts_with("FAIL C10"), "{row}: {lines:?}");
+        }
         let (lines, _) = whole(&REPORTS[0].replace("| CR-01 |", "| F-1 |"));
         assert!(lines[0].starts_with("CHECK C01: row 'F-1' has a severity but no ID"), "{lines:?}");
     }
@@ -807,7 +856,7 @@ mod tests {
 
     #[test]
     fn patterns_compile() {
-        let all = [&FID, &LOCATION, &TESTNAME, &SEARCHED, &HEADING, &HEAD_LINE, &AXIS_S, &NO_SOURCE, &STATUS_HEAD, &STATUS_HEAD_ITEM, &ITEM_HEAD, &SUGGESTION, &CODE, &PLACE, &BREAK];
+        let all = [&FID, &LOCATION, &TESTNAME, &SEARCHED, &HEADING, &HEAD_LINE, &AXIS_S, &NO_SOURCE, &STATUS_HEAD, &STATUS_HEAD_ITEM, &ITEM_HEAD, &ITEM_WEAK, &PROOF_HEAD, &COUNT_HEAD, &OTHER_PART, &ITEM_ID, &STATUS_LIKE, &SUGGESTION, &CODE, &PLACE, &BREAK];
         assert!(qlib::re::force_all(&all).is_empty());
     }
 }

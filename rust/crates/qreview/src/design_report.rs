@@ -154,7 +154,8 @@ pub(crate) fn earlier_open(report: &str) -> Result<bool, QErr> {
 /// What the verdict line of a report says against `fits`, the words that its own tables allow (the first one is the
 /// one to write; `why` = the reason in the tables): `(FAIL lines, CHECK lines)`.
 pub(crate) fn verdict_gap(report: &str, fits: &[&str], why: &str) -> Result<(Vec<String>, Vec<String>), QErr> {
-    let said = verdict::lines(report);
+    let all = verdict::lines(report);
+    let said: Vec<_> = all.iter().filter(|s| !s.wide).collect();
     let Some(first) = said.first() else {
         let line = "no verdict line: write 'Verdict: PASS | PASS WITH COMMENTS | FAIL | NOT JUDGED' (one of the four)";
         return Ok((vec![line.to_owned()], Vec::new()));
@@ -176,8 +177,18 @@ pub(crate) fn verdict_gap(report: &str, fits: &[&str], why: &str) -> Result<(Vec
     if !fits.contains(&word) && !(open && word == "FAIL") {
         fails.push(format!("the verdict says {word}, but {why}: {}", fits.join(" or ")));
     }
-    let other = said.iter().filter_map(|s| s.word).find(|w| *w != word);
-    checks.extend(other.map(|w| format!("a second verdict line says {w}, the first one {word}: keep one verdict")));
+    if let Some(other) = said.iter().find(|s| s.word != Some(word)) {
+        let says = other.word.map_or_else(|| text::repr(text::slice(&other.text, 0, Some(40))), str::to_owned);
+        let line = format!("a second verdict line says {says}, the first one {word}: keep one verdict");
+        // a FAIL next to a pass: one of the two is wrong, and the reader may take the other
+        let clash = word.starts_with("PASS") && (other.word.is_none() || matches!(other.word, Some("FAIL" | "NOT JUDGED")));
+        if clash { &mut fails } else { &mut checks }.push(line);
+    }
+    // `Result:` may also be the result of one test
+    if let Some(other) = all.iter().find(|s| s.wide && word.starts_with("PASS") && verdict::fails(&s.text)) {
+        let says = text::repr(text::slice(&other.text, 0, Some(40)));
+        checks.push(format!("the verdict says {word}, but another line says {says}: keep one verdict"));
+    }
     Ok((fails, checks))
 }
 
@@ -476,6 +487,23 @@ mod tests {
             let (lines, fails) = check(&report(line, rows, NOT_REVIEWED), None, &DESIGN).unwrap();
             assert_eq!(fails, usize::from(!good), "{line} {rows:?}: {lines:?}");
             assert_eq!(lines.iter().any(|l| l.starts_with("FAIL R12: ")), !good, "{line} {rows:?}: {lines:?}");
+        }
+        for (line, want) in [
+            ("Verdict: NOT PASS", "FAIL R12: verdict 'NOT PASS' is not PASS"),
+            ("Kết luận: chưa PASS", "FAIL R12: verdict 'chưa PASS' is not PASS"),
+            ("判定: PASS不可", "FAIL R12: verdict 'PASS不可' is not PASS"),
+            ("text\n> Verdict: PASS", "FAIL R12: no verdict line"),
+            ("text\n```\nVerdict: PASS\n```", "FAIL R12: no verdict line"),
+            ("Verdict: PASS\nFinal verdict: FAIL", "FAIL R12: a second verdict line says FAIL"),
+            ("Verdict: PASS\nKết luận: KHÔNG ĐẠT", "FAIL R12: a second verdict line says 'KHÔNG ĐẠT'"),
+            ("Verdict: PASS\nResult: FAILED, do not release", "CHECK R12: the verdict says PASS, but another line says"),
+            ("Verdict: PASS\n> Verdict: FAIL", ""),
+            ("Verdict: PASS\nPrevious verdict: FAIL", ""),
+            ("Verdict: PASS\nKết quả: 12 test chạy, 0 FAIL", ""),
+        ] {
+            let (lines, _) = check(&report(line, &[], NOT_REVIEWED), None, &DESIGN).unwrap();
+            let got: Vec<_> = lines.iter().filter(|l| l.contains(" R12: ")).collect();
+            assert!(got.len() == usize::from(!want.is_empty()) && got.iter().all(|l| l.starts_with(want)), "{line}: {lines:?}");
         }
         let two = report("Verdict: FAIL\nVerdict: PASS", &["Major"], NOT_REVIEWED);
         assert!(check(&two, None, &DESIGN).unwrap().0[0].starts_with("CHECK R12: a second verdict line says PASS"));

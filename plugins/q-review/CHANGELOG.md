@@ -9,7 +9,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ### Changed
 - **The typed skill `independent` is now `/q-review:code light`.** The old command no longer exists; `q core doctor` names the new one.
-- **The report checks read the verdict line** (`R12`, `C09`, `DC12`). No such line, an unknown word, or a verdict milder than the tables allow (`PASS` with a Major finding or an item `Not met`) is a FAIL. The word stays English; the label may be `Kết luận:` or `判定:`.
+- **The report checks read the verdict line** (`R12`, `C09`, `DC12`). No such line, an unknown word, or a verdict milder than the tables allow (`PASS` with a Major finding or an item `Not met`) is a FAIL. The word stays English; the label may be `Kết luận:` or `判定:`. A quoted verdict line does not count, and a second verdict line that says FAIL next to a PASS is a FAIL.
 - **`code-check-report` refuses an empty report** (`C11`): without a finding it needs the table of requirements, or one line that says why the requirements were not reviewed. An unknown status such as "Chưa đạt" is a FAIL (`C10`); before, the row was dropped without a word. With `--root`, a place named as evidence must exist (`C07`).
 
 ### Fixed
