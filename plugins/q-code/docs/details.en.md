@@ -23,7 +23,13 @@ The commands are the `q code` part of the program `q` and use no network. The fi
 
 Options shared by `log-tags` and `shortcuts`: `--exclude GLOB`, `--json`, `--full FILE`, `--ui en|vi`.
 
-`q code mutate` reads the words of the code, not its grammar: some missed changes make no difference to anyone, so each has to be read. It reads Python, TypeScript, JavaScript, C#, Java, Kotlin, Swift, PHP, Zig, Rust, Go and C++. `node_modules` and `.venv` in a copy are links to the real ones; tests that reach an outside service still reach the real one. Exit code 2 when the tests fail before any change, or do not read the chosen file at all.
+`q code mutate` reads the words of the code, not its grammar: some missed changes make no difference to anyone, so each has to be read. It reads Python, TypeScript, JavaScript, C#, Java, Kotlin, Swift, PHP, Zig, Rust, Go and C++.
+
+- **What counts.** A change is noticed when the tests fail with it and the unchanged code still passes afterwards: the unchanged code runs again after the first failures, then after every eighth and at the end. When a failing run leaves something behind (a lock file, a server), the copy is made anew and the changes are tried again. Changes that do not compile are counted apart ("did not compile"); this is read from the output of the tests, so the command must print its errors.
+- **Exit code 2, no result:** the tests fail before any change, are flaky, do not read the chosen file, or leave something outside the project folder; none of the changes compiled; the chosen file lies in a folder that is not copied.
+- **The copies** stand in the temporary folder, readable by you only, without `.git`, caches, `target/` of Cargo and CMake or Meson build folders (let the command configure them again). Links inside the project lead into the copy. `node_modules` and a virtual environment are links to the real ones: a file in there cannot be chosen, and what a test writes there is written for real.
+- **A stopped run** (Ctrl-C, a time limit, a closed terminal) ends its tests and removes its copies. A run that prints more than 50 MB is ended.
+- **Limits.** Tests that reach an outside service still reach the real one. Packages of a workspace that `node_modules` links to, and a Python package installed with `pip install -e`, are read from the real project: put the copy first (`env PYTHONPATH=src …`), otherwise the command ends with "do not read". Build folders of other tools with full paths inside (.NET `obj`, Swift `.build`) are copied and were not tried. Tests that fail only now and then (less than about one run in ten) can stay unseen. A number inside a type or in the text of a JSX page is offered too: leave it. Windows: programs that a passing test leaves running cannot be found and ended; ending the whole process tree of `q` also ends the helper that cleans up; without the right to make links `node_modules` is copied and counts towards the 500 MB.
 
 ## Rules of each skill
 

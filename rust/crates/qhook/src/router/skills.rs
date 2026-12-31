@@ -172,14 +172,20 @@ pub fn stack(project: &Path) -> Vec<Skill> {
     rows(STACK).filter_map(hit).collect()
 }
 
+/// Does the prompt hold a word of this skill? The phrases of `not` are out: "add a test user" asks for no test.
+fn said(row: &Value, prompt: &str) -> bool {
+    let words = strs(jget(row, &["words"]));
+    let low = if words.is_empty() { String::new() } else { asked(prompt, &strs(jget(row, &["not"]))) };
+    words.iter().any(|w| has_keyword(&low, w, Edge::Router))
+}
+
 /// The skills for the files at hand (paths inside the project) and the words of a prompt, best first: words, then file by
 /// file in the order they were named. For one file: what the project root shows about a file of that kind (the framework),
 /// then a folder of the path, then the name of the file, and last its extension; a file that fits by its name does not
 /// count again by its extension, so a Blade page brings no PHP rules.
 /// Two of one kind stand in the order of the table, by name: the next event brings the second.
 fn fitting(rows: &[&'static Value], project: &Path, files: &[String], prompt: &str) -> Vec<Skill> {
-    let low = if prompt.is_empty() { String::new() } else { asked(prompt, &[]) };
-    let by_word = |row: &&&Value| strs(jget(row, &["words"])).iter().any(|w| has_keyword(&low, w, Edge::Router));
+    let by_word = |row: &&&Value| !prompt.is_empty() && said(row, prompt);
     let mut found: Vec<&'static Value> = rows.iter().filter(by_word).copied().collect();
     let root = Root::new(project);
     for rel in files {
@@ -863,8 +869,10 @@ mod tests {
             let mut found = std::collections::BTreeMap::new();
             for case in jget(&cases, &["cases"]).as_array().unwrap() {
                 let get = |key: &str| jget(case, &[key]).as_str().unwrap_or("");
-                let hit = has_word(get("query"), &strs(jget(row, &["words"])));
+                let hit = said(row, get("query"));
                 if jget(case, &["on_topic"]).as_bool() == Some(true) {
+                    // requests for tests come in few forms: each case is one that was missed before
+                    assert!(hit || skill != "test", "{}: {}", get("id"), get("query"));
                     *found.entry(get("lang")).or_insert(0) += usize::from(hit);
                 } else {
                     assert!(!hit, "{}: {}", get("id"), get("query"));
