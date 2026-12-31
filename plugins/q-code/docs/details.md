@@ -23,7 +23,13 @@ Các lệnh là phần `q code` của chương trình `q`, không dùng mạng. 
 
 Tùy chọn chung của `log-tags` và `shortcuts`: `--exclude GLOB`, `--json`, `--full FILE`, `--ui en|vi`.
 
-`q code mutate` đọc từng từ của code, không hiểu cú pháp: một phần chỗ bị lọt là thay đổi không ai thấy khác, nên phải đọc từng chỗ. Đọc được Python, TypeScript, JavaScript, C#, Java, Kotlin, Swift, PHP, Zig, Rust, Go, C++. `node_modules` và `.venv` trong bản sao là liên kết tới bản thật; test nối tới dịch vụ ngoài vẫn nối thật. Mã thoát 2 khi test đã hỏng sẵn hoặc không hề đọc file được chọn.
+`q code mutate` đọc từng từ của code, không hiểu cú pháp: một phần chỗ bị lọt là thay đổi không ai thấy khác, nên phải đọc từng chỗ. Đọc được Python, TypeScript, JavaScript, C#, Java, Kotlin, Swift, PHP, Zig, Rust, Go, C++.
+
+- **Cách đếm.** Một thay đổi được tính là test nhận ra khi test hỏng với nó và code gốc sau đó vẫn chạy đạt: code gốc được chạy lại sau những lần hỏng đầu, rồi sau mỗi tám lần và ở cuối. Lần chạy hỏng để lại thứ gì (file khóa, server) thì bản sao được làm mới và các thay đổi đó được thử lại. Thay đổi làm code không biên dịch được đếm riêng ("did not compile"); lệnh đọc điều này từ kết quả in ra của test, nên lệnh test phải in lỗi.
+- **Mã thoát 2, không có kết quả:** test đã hỏng sẵn, lúc đạt lúc hỏng, không đọc file được chọn, hoặc để lại thứ gì ngoài thư mục dự án; không thay đổi nào biên dịch được; file được chọn nằm trong thư mục không được sao chép.
+- **Bản sao** nằm ở thư mục tạm, chỉ bạn đọc được, không có `.git`, cache, `target/` của Cargo và thư mục build của CMake, Meson (để lệnh test cấu hình lại). Liên kết bên trong dự án dẫn vào bản sao. `node_modules` và môi trường ảo là liên kết tới bản thật: không chọn được file trong đó, và test ghi vào đó là ghi thật.
+- **Lượt chạy bị dừng** (Ctrl-C, hết giờ, đóng terminal) thì test của nó cũng dừng và bản sao được xóa. Lượt chạy in quá 50 MB bị dừng.
+- **Giới hạn.** Test nối tới dịch vụ ngoài vẫn nối thật. Gói trong workspace mà `node_modules` liên kết tới, và gói Python cài bằng `pip install -e`, được đọc từ dự án thật: đặt bản sao lên trước (`env PYTHONPATH=src …`), nếu không lệnh dừng với "do not read". Thư mục build của công cụ khác có đường dẫn đầy đủ bên trong (`obj` của .NET, `.build` của Swift) vẫn được sao chép, chưa thử. Test thỉnh thoảng mới hỏng (dưới khoảng một phần mười số lần) có thể không bị phát hiện. Số nằm trong kiểu dữ liệu hoặc trong chữ của trang JSX cũng được đem ra đổi: bỏ qua. Windows: không tìm và dừng được chương trình mà một test đạt để lại đang chạy; dừng cả cây tiến trình của `q` thì tiến trình dọn dẹp cũng dừng; không có quyền tạo liên kết thì `node_modules` được sao chép và tính vào mức 500 MB.
 
 ## Quy tắc của từng skill
 

@@ -24,7 +24,8 @@
 //! - `text <file> <pattern>`: a file of the root matches the regular expression;
 //! - `holds <pattern>`: the file at hand itself matches the regular expression;
 //! - `none <file> <pattern>`: the project lines below, up to the next `for`, do not count when a file of the root matches;
-//! - `words <word>; <word>`: the user's message holds one of them.
+//! - `words <word>; <word>`: the user's message holds one of them;
+//! - `not <phrase>; <phrase>`: taken out of the message before the words are looked for (`test user` for the word `add a test`).
 //!
 //! `rules: "<CODE> <CODE>"` names rules of `shared/rules/<skill>.rules.tsv` that go with the body. `baseline` and
 //! `upstream-docs` belong to `qdev baseline`; their form is checked here.
@@ -153,12 +154,12 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
                 folders.push(Value::Object(rule));
                 continue;
             }
-            "words" => {
+            "words" | "not" => {
                 let words: Vec<&str> = rest.split(';').map(str::trim).filter(|w| !w.is_empty()).collect();
                 if words.is_empty() {
                     return Err(at("no word".to_owned()));
                 }
-                ("words", list(&words))
+                (if kind == "not" { "not" } else { "words" }, list(&words))
             }
             "for" => {
                 wanted = Some(list(&file_names(rest).map_err(at)?));
@@ -183,7 +184,7 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
                 project.push(Value::Object(rule));
                 continue;
             }
-            _ => return Err(at("not one of name, file, edit, dir, for, root, json, text, holds, none, words".to_owned())),
+            _ => return Err(at("not one of name, file, edit, dir, for, root, json, text, holds, none, words, not".to_owned())),
         };
         if row.insert(key.into(), value).is_some() {
             return Err(at(format!("a second {kind} line")));
@@ -200,6 +201,9 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
     }
     if !folders.is_empty() {
         row.insert("folders".into(), Value::Array(folders));
+    }
+    if row.contains_key("not") && !row.contains_key("words") {
+        return Err("signals: a not line belongs to a words line".to_owned());
     }
     if ["files", "edited", "folders", "content", "project", "words"].iter().all(|k| !row.contains_key(*k)) {
         return Err("signals names nothing to look for".to_owned());
@@ -407,12 +411,12 @@ mod tests {
 
     #[test]
     fn a_row() {
-        let signals = "name Web code\nfile .py Dockerfile\ndir migrations\nwords pre-mortem; phản biện\n\
+        let signals = "name Web code\nfile .py Dockerfile\ndir migrations\nwords pre-mortem; phản biện\nnot ở pre-mortem\n\
                        for .ts\nroot next.config.*\njson package.json dependencies,devDependencies react !expo\n\
                        for .py\ntext requirements*.txt ^\\s*flask (a|b)\ndir dags .github/workflows\n\
                        none *.toml ^django\nroot dags.cfg\nfor .js\nroot a.js\nholds from 'a'\nedit .sh";
         let made = pyjson::dumps(&Value::Object(row("q-x:y", signals).expect("row")), Opts::utf8());
-        let want = r#"{"skill": "q-x:y", "name": "Web code", "files": [".py", "Dockerfile"], "words": ["pre-mortem", "phản biện"], "edited": [".sh"], "content": [{"for": [".js"], "holds": "from 'a'"}], "project": [{"for": [".ts"], "root": ["next.config.*"]}, {"for": [".ts"], "json": "package.json", "keys": ["dependencies", "devDependencies"], "packages": ["react"], "not": ["expo"]}, {"for": [".py"], "text": "requirements*.txt", "pattern": "^\\s*flask (a|b)"}, {"for": [".py"], "root": ["dags.cfg"], "none": [{"text": "*.toml", "pattern": "^django"}]}, {"for": [".js"], "root": ["a.js"]}], "folders": [{"dirs": ["migrations"]}, {"for": [".py"], "dirs": ["dags", ".github/workflows"]}]}"#;
+        let want = r#"{"skill": "q-x:y", "name": "Web code", "files": [".py", "Dockerfile"], "words": ["pre-mortem", "phản biện"], "not": ["ở pre-mortem"], "edited": [".sh"], "content": [{"for": [".js"], "holds": "from 'a'"}], "project": [{"for": [".ts"], "root": ["next.config.*"]}, {"for": [".ts"], "json": "package.json", "keys": ["dependencies", "devDependencies"], "packages": ["react"], "not": ["expo"]}, {"for": [".py"], "text": "requirements*.txt", "pattern": "^\\s*flask (a|b)"}, {"for": [".py"], "root": ["dags.cfg"], "none": [{"text": "*.toml", "pattern": "^django"}]}, {"for": [".js"], "root": ["a.js"]}], "folders": [{"dirs": ["migrations"]}, {"for": [".py"], "dirs": ["dags", ".github/workflows"]}]}"#;
         assert_eq!(made, want);
     }
 
@@ -469,6 +473,7 @@ mod tests {
             ("name X\nholds a", "\"for\" line comes first"),
             ("name X\nfor .js\nholds (", "holds ("),
             ("name X\nedit", "no file name"),
+            ("name X\nfile .py\nnot a b", "belongs to a words line"),
         ] {
             let got = row("q-x:y", signals).expect_err(signals);
             assert!(got.contains(why), "{signals}: {got}");

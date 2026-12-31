@@ -329,12 +329,17 @@ pub fn copy_tree(src: &Path, dst: &Path, dirs_exist_ok: bool) -> Result<(), QErr
     Ok(())
 }
 
-/// `tempfile.mkdtemp(prefix=…)`: a new folder in the system temp folder; the caller removes it.
+/// `tempfile.mkdtemp(prefix=…)`: a new folder in the system temp folder, closed to other users (POSIX); the caller
+/// removes it.
 pub fn temp_dir(prefix: &str) -> Result<PathBuf, QErr> {
     let base = std::env::temp_dir();
+    #[cfg_attr(not(unix), allow(unused_mut))]
+    let mut new = fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut new, 0o700);
     for _ in 0..16 {
         let p = base.join(format!("{prefix}{}", crate::rand::token_hex(4)?));
-        match fs::create_dir(&p) {
+        match new.create(&p) {
             Ok(()) => return Ok(p),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(e) => return Err(e.into()),
@@ -385,6 +390,7 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         let mode = |p: &Path| fs::metadata(p).map(|m| m.permissions().mode() & 0o777);
         let d = temp_dir("qlib-fs-mode-")?;
+        assert_eq!(mode(&d)?, 0o700);
         let p = d.join("state.json");
         atomic_write_with(&p, b"{}", ".state-")?;
         assert_eq!(mode(&p)?, 0o600);

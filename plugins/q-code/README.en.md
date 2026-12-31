@@ -113,7 +113,7 @@ Measured with `qdev budget-check --plugin plugins/q-code` (in the repository, 22
 ## 🔒 Safety
 
 - Network: check commands and hook make no network calls; `rust`, `go` block crate / module downloads; a new crate, module or `unsafe` needs your agreement.
-- `--apply` runs project code (tests, build scripts): use it on trusted code only. `q code mutate` works in copies in the temporary folder, removes them and edits no file of the project; tests that reach an outside service still reach the real one.
+- `--apply` runs project code (tests, build scripts): use it on trusted code only. `q code mutate` works in copies in the temporary folder, removes them, also when it is stopped, and edits no file of the project; tests that reach an outside service still reach the real one ([limits](docs/details.en.md)).
 - Writes: the code you asked to change; result files are always new, never overwritten. `MANIFEST.json` holds the SHA-256 of every file.
 
 ## ⚠️ Known limits
