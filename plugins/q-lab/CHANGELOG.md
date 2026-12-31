@@ -6,7 +6,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ### Added
 - `import`: the report names the files that were read without a finding and the files that were not read (`--json`: `clean`, `clean_files`, `unread`, `unread_files`).
-- `q lab score-pair A.jsonl B.jsonl` compares two runs of one evaluation case by case: cases that went from pass to fail and back, cases missing on one side, invalid runs, both pass rates with a 95 % interval, cost and tokens per run when the files have them, and an exact paired test (McNemar, two-sided) with a plain verdict. With fewer than 6 changed cases the verdict is "not enough cases to tell". It reads the results of `trigger-eval run` and other JSON lines with a case id and pass / fail. Checked against a separate calculation in Python on 300 random pairs.
+- `q lab score-pair A.jsonl B.jsonl` compares two runs of one evaluation case by case: cases that went from pass to fail and back, cases missing on one side, invalid runs, both pass rates with a 95 % interval, cost and tokens per run when the files have them, and an exact paired test (McNemar, two-sided) with a plain verdict. With fewer than 6 changed cases the verdict is "not enough cases to tell". It reads the results of `trigger-eval run` and other JSON lines with a case id and pass / fail or a score of 1 / 0. A status such as "ok" or "completed" only says that the run ended: without a result such a case is named as unclear and left out. A cost that is negative or not a number is left out with a note. Checked against a separate calculation in Python on 300 random pairs.
 - `eval`: a step to compare two versions with it.
 
 ### Changed

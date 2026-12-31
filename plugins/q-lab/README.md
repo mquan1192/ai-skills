@@ -94,5 +94,5 @@ Công nghệ: các lệnh `q lab …` trong một chương trình Rust duy nhấ
 - `lint` chỉ là ngưỡng sàn: không đánh giá lời văn hay độ đúng của các bước.
 - `import` quét tối đa 1 MiB đầu của mỗi file, không mở file zip lồng nhau và file Office; các tài liệu nói về hook hoặc phòng thủ có thể gây REVIEW và cần người đọc.
 - Giấy phép nhận dạng theo đoạn chữ đặc trưng (MIT, Apache-2.0, BSD, ISC, CC0, CC BY, GPL, MPL, BUSL...); văn bản lạ được báo "unknown" để người đọc.
-- `score-pair` tính theo ca, không theo lượt: ca chạy nhiều lần vẫn là một ca. Dưới 6 ca đổi kết quả thì nó luôn trả lời chưa đủ ca để kết luận. Nó chưa thử với file kết quả của `claude plugin eval`.
+- `score-pair` tính theo ca, không theo lượt: ca chạy nhiều lần vẫn là một ca. Dưới 6 ca đổi kết quả thì nó luôn trả lời chưa đủ ca để kết luận. Ca chỉ có trạng thái như "ok", hoặc có điểm khác 1 và 0, được nêu tên là chưa rõ và không tính. Nó chưa thử với file kết quả của `claude plugin eval`.
 - `eval` chỉ đo skill có được gọi hay không. So chất lượng khi có và không có plugin: `claude plugin eval` của Claude Code (tốn lượt gọi model).
