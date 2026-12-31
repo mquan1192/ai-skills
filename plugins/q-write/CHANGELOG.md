@@ -10,14 +10,14 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `report`: type `brief`, a one-page report of at most 350 words and one table.
 - `edit`: mode `short` writes a new passage of about 30 to 200 words from notes or data (summary paragraph, opening, conclusion, observation under a table, description).
 - `q write length-check FILE|-` counts the words (Vietnamese, English) or characters (Japanese) and estimates the speaking time, with numbers counted the way they are read. Rules N00 to N06: too long, too short, what cannot be said as written, lists, long sentences, more than three numbers in a sentence.
-- `q write report-lint`: R11 names a heading of more than 10 words (Japanese 25 characters), R12 three or more items listed inside one sentence. Both are CHECK lines.
 - `q write fact-check` and `translate-check` read `.docx` directly: paragraphs, headings, lists, tables, footnotes. Headers, footers, comments and deleted text are left out.
 - `q write translate-check`: rule T11, paragraphs of a section that are missing in the translation (CHECK for a moderate gap, FAIL when the section or most of it is gone), and rule T12, a table cell that is empty although the source fills it (CHECK).
 - `q write mail-lint`: rule M13, a weekday that does not fit its date (Vietnamese, Japanese, English); `--now YYYY-MM-DD` sets the day that dates without a year are read from.
 - `q write glossary-check extract` also finds repeated kanji compounds (Japanese) and repeated phrases of 2 to 4 syllables (Vietnamese). It prints the 30 most frequent candidates; `--limit N` changes that, 0 prints all.
+- `q write report-lint`: R11 names a heading of more than 10 words (Japanese 25 characters), R12 three or more items inside one sentence when they are marked ((1), 1), a), (i), ① or `;`) or are three figures of one kind side by side; items named only in words need a reader. Both are CHECK lines. New type `brief`: the finding stands before the first heading.
 
 ### Changed
-- **`edit`, `report`, `digest`: new form for texts on a page.** Three or more things of one kind become a lead-in and bullets, also in a single paragraph; a heading is the gist of its part in about 8 words; a line may open with ➞ (conclusion, inference) or ※ (note, limit). `page-form.md` has examples in three languages. Formal documents, company forms and speech stay as they were.
+- **`edit`, `report`, `digest`: new form for texts on a page.** Three or more things of one kind become a lead-in and bullets, also when "one paragraph" is asked for; a clear wish for running text ("viết liền", "no bullets") and a chain of cause and effect stay in sentences; a heading is the gist of its part in about 8 words; a line may open with ➞ (conclusion, inference) or ※ (note, limit). `page-form.md` has examples in three languages. Formal documents, company forms and speech stay as they were.
 - The descriptions of `present`, `report` and `edit` name these uses, so Claude opens the skill for them by itself. The plugin now uses all of its 1,800 description characters.
 
 ### Fixed

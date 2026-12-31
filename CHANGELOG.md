@@ -106,6 +106,7 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 | `q-lang` | `html`: `HTML-LOAD-03` and its scan leave out the script that sets the theme before the first paint |
 | Maintainers | The repository has its own `q kb` settings, so its documents and its Rust code can be searched. The privacy scan and the packages leave out the index, which Git ignores |
 | `q-core` | A request to write tests for a file such as `humanize.py` no longer gets the reminder of `/q-write:edit` |
+| Icon | A new icon (tool box with a spark, golden Q, sky blue) replaces the old one in `docs/img/brand/`, under new file names, and stands on the cover picture of the READMEs |
 | Whole set | 13 plugins, 73 skills (4.2.0: 72; the cap went from 72 to 73). The always-loaded descriptions stay at 5,175 characters. Bundle version 4.3.0. No change in what the skills of `q-lab`, `q-write`, `q-motion`, `q-research` and `q-video` do |
 
 ### Fixed

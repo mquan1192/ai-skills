@@ -265,34 +265,37 @@ fn match_parts(s: &str, parts: &[&str]) -> Option<usize> {
 /// One keyword in a normalised text: whole words (CJK: as text). Same result as the pattern `keyword_pattern` of
 /// auto.py builds, without compiling about 150 patterns per prompt.
 fn has_keyword(low: &str, keyword: &str, edge: Edge) -> bool {
-    let k = norm(keyword);
-    let k = text::strip(&k);
+    find_keyword(low, 0, &norm(keyword), edge, edge == Edge::Style).is_some()
+}
+
+/// Start and end of the first match at or after `from`. `plural`: an ASCII keyword may end in `s` or `es`.
+fn find_keyword(low: &str, mut from: usize, k: &str, edge: Edge, plural: bool) -> Option<(usize, usize)> {
+    let k = text::strip(k);
     if k.is_empty() {
-        return false;
+        return None;
     }
     if is_cjk(k) {
-        return low.contains(k);
+        return low.get(from..)?.find(k).map(|i| (from + i, from + i + k.len()));
     }
     let parts = text::split_ws(k);
-    let Some(first) = parts.first() else { return false };
+    let first = parts.first()?;
     let latin = k.len() > 1 && !k.ends_with(' ') && k.chars().all(|c| c.is_ascii_lowercase() || c == ' ');
-    let tails: &[&str] = if edge == Edge::Style && latin { &["s", "es", ""] } else { &[""] };
+    let tails: &[&str] = if plural && latin { &["s", "es", ""] } else { &[""] };
     let free = |rest: &str| {
-        let after = |t: &&str| rest.strip_prefix(*t).is_some_and(|r| !r.chars().next().is_some_and(|c| edge.blocks(c, k.chars().next_back())));
-        tails.iter().any(after)
+        let after = |t: &&&str| rest.strip_prefix(**t).is_some_and(|r| !r.chars().next().is_some_and(|c| edge.blocks(c, k.chars().next_back())));
+        tails.iter().find(after).map(|t| t.len())
     };
-    let mut from = 0;
     while let Some(at) = low.get(from..).and_then(|s| s.find(first)).map(|i| i + from) {
         let (head, tail) = low.split_at(at);
         if !head.chars().next_back().is_some_and(|c| edge.blocks(c, k.chars().next()))
             && let Some(len) = match_parts(tail, &parts)
-            && tail.get(len..).is_some_and(free)
+            && let Some(more) = tail.get(len..).and_then(free)
         {
-            return true;
+            return Some((at, at + len + more));
         }
         from = at + tail.chars().next().map_or(1, char::len_utf8);
     }
-    false
+    None
 }
 
 pub fn has_word(s: &str, words: &[&str]) -> bool {
@@ -617,7 +620,22 @@ const MAX_ASK: isize = 2000;
 /// The text of a prompt that the rules look at: normalised, without the phrases that only look like a keyword.
 fn asked(prompt: &str, drop: &[&str]) -> String {
     let low = norm(text::slice(prompt, 0, Some(MAX_ASK)));
-    drop.iter().fold(low, |t, w| t.replace(&norm(w), " "))
+    drop.iter().fold(low, |t, w| without(&t, &norm(w)))
+}
+
+/// `low` without a phrase, as whole words. At the start of a file name it stays: "test user_service.py" is no test user.
+fn without(low: &str, phrase: &str) -> String {
+    let (mut out, mut done, mut from) = (String::new(), 0, 0);
+    while let Some((start, end)) = find_keyword(low, from, phrase, Edge::Router, true) {
+        from = end;
+        let mut rest = low.get(end..).unwrap_or("").chars();
+        if !(matches!(rest.next(), Some('.' | '/' | '\\')) && rest.next().is_some_and(is_word)) {
+            out.push_str(low.get(done..start).unwrap_or(""));
+            out.push(' ');
+            done = end;
+        }
+    }
+    out + low.get(done..).unwrap_or("")
 }
 
 /// A rule of `auto.rules.json` against the text of `asked`: a word of `any`, one of `with` when the rule has that list,
@@ -673,6 +691,13 @@ fn match_writing(prompt: &str, style: &Style, present: &BTreeSet<String>) -> Str
         }
     }
     String::new()
+}
+
+/// Is a short passage asked for, by a skill that writes one, without a wish for running text? Then the line also says how items
+/// stand: Claude often writes a short text without opening the skill, and takes "one paragraph" for one block of prose.
+fn asks_passage(prompt: &str, skill: &str) -> bool {
+    matches!(skill, "/q-write:edit" | "/q-write:digest")
+        && rule_fits(&asked(prompt, &[]), jget(rules(), &["keywords", "passage"]), &[])
 }
 
 /// Do the words talk about a program (its report table, its translation file)? Then no skill for documents is named.
@@ -1076,19 +1101,21 @@ fn candidates(ctx: &Ctx<'_>, eff: &Effective, entry: &Obj, lang: &str) -> Vec<Ca
         if ready("kb-first") && match_kb_first(prompt, project) {
             out.push(Candidate::new("kb-first", "kb-first", vec![]));
         }
-        let mut add = |key: &'static str, skill: String| {
+        let mut add = |key: &'static str, line: &'static str, skill: String| {
             if !skill.is_empty() {
-                out.push(Candidate::new(key, key, vec![("skill", skill)]));
+                out.push(Candidate::new(key, line, vec![("skill", skill)]));
             }
         };
         if ready("writing-prompt") && style().prompt {
-            add("writing-prompt", match_writing(prompt, style(), ctx.present));
+            let skill = match_writing(prompt, style(), ctx.present);
+            let line = if asks_passage(prompt, &skill) { "writing-passage" } else { "writing-prompt" };
+            add("writing-prompt", line, skill);
         }
         if ready("figure") {
-            add("figure", match_figure(prompt));
+            add("figure", "figure", match_figure(prompt));
         }
         if ready("review") {
-            add("review", match_review_prompt(prompt).to_owned());
+            add("review", "review", match_review_prompt(prompt).to_owned());
         }
         // K-7: writing-file and code-check are said once per write; the next prompt does not repeat them
         if ready("context")

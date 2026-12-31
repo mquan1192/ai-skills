@@ -8,7 +8,7 @@ mod copies;
 mod runner;
 mod spots;
 
-use crate::go_check::{float_opt, spawn_error_text, usage_error};
+use crate::go_check::{float_opt, usage_error};
 use crate::shortcuts::{head, os_error_text};
 use crate::{mask, patch};
 use copies::{Copier, Fate, PREFIX};
@@ -37,6 +37,9 @@ const CHECK_EVERY: usize = 8;
 const BROKEN: &str = "<<< ((( q code mutate: broken on purpose\n";
 /// Runs of the unchanged code in a row that tell flaky tests from tests that leave something behind.
 const SURE: usize = 5;
+/// Runs of the unchanged code before the first change, and the seconds after which there is no further one.
+const STEADY: usize = 20;
+const STEADY_SECONDS: f64 = 10.0;
 
 /// Every pattern of this command, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
@@ -206,7 +209,10 @@ fn json(files: &[Source], list: &[&Spot], report: impl Fn(Vec<Value>) -> Value) 
 /// `q code mutate --files F… [--patch D] [--apply] -- <test command>`
 pub fn main(argv: &[String]) -> Result<i32, QErr> {
     if argv.first().is_some_and(|w| w == runner::CLEAN_UP) {
-        return Ok(runner::clean_up(std::io::stdin().lock()));
+        return Ok(runner::clean_up(std::io::stdin().lock(), &std::env::current_dir()?));
+    }
+    if let Some((_, command)) = argv.split_first().filter(|(w, _)| *w == runner::GATE) {
+        return Ok(runner::gate(command));
     }
     let (opts, command) = match argv.iter().position(|w| w == "--") {
         Some(i) => (argv.get(..i).unwrap_or_default(), argv.get(i + 1..).unwrap_or_default().to_vec()),
@@ -285,7 +291,7 @@ fn plan(s: &Setup<'_>, notes: &[String]) -> i32 {
         "mutate: plan, nothing was run: {of} change(s) in {files} file(s), one at a time, each in a copy of the project"
     );
     // the unchanged code before, in between and after, and each file broken once
-    let runs = n + n / CHECK_EVERY + files + 3 + s.jobs;
+    let runs = n + n / CHECK_EVERY + files + STEADY;
     if s.json {
         json(&s.files, &s.list.iter().collect::<Vec<_>>(), |items| {
             obj! {
@@ -322,19 +328,28 @@ enum Seen {
 struct Bench<'a> {
     s: &'a Setup<'a>,
     r: &'a Runner<'a>,
-    dir: PathBuf,
+    at: Place,
     log: PathBuf,
     writes: u64,
     /// A run spoiled the next one: from now on the unchanged code runs after each.
     careful: bool,
 }
 
-/// A new copy, and the build folders that stayed out of it.
-fn new_copy(s: &Setup<'_>, keeper: &Keeper) -> Result<(PathBuf, Vec<String>), Stop> {
-    let dir = keeper.folder(PREFIX)?;
+/// A copy of the project.
+struct Place {
+    /// Without links.
+    dir: PathBuf,
+    /// The files that came from the project; what else is there comes from a run.
+    own: BTreeSet<PathBuf>,
+    /// Build folders that stayed out.
+    built: Vec<String>,
+}
+
+fn new_copy(s: &Setup<'_>, keeper: &Keeper) -> Result<Place, Stop> {
+    let dir = fs::realpath(&keeper.folder(PREFIX)?);
     let mut copier = Copier::new(s.root, s.skip, MAX_COPY);
     if copier.copy(&dir)? {
-        return Ok((dir, copier.built));
+        return Ok(Place { own: copies::files(&dir), dir, built: copier.built });
     }
     Err(stop(
         "the project is larger than 500 MB",
@@ -347,36 +362,42 @@ const FLAKY_FIX: &str =
     "make them stable first, or name only the stable ones; with --jobs 1 no two runs go at the same time";
 
 impl<'a> Bench<'a> {
-    fn new(s: &'a Setup<'a>, r: &'a Runner<'a>, logs: &Path, k: usize, dir: PathBuf) -> Self {
-        Bench { s, r, dir, log: logs.join(format!("{k}.log")), writes: 0, careful: false }
+    fn new(s: &'a Setup<'a>, r: &'a Runner<'a>, logs: &Path, k: usize, at: Place) -> Self {
+        Bench { s, r, at, log: logs.join(format!("{k}.log")), writes: 0, careful: false }
     }
 
     fn write(&mut self, f: &Source, body: &str) -> Result<(), Stop> {
         self.writes += 1;
         // Python takes an old compiled file for the new source when size and second are the same
         let later = (f.lang == "python").then_some(self.writes);
-        Ok(copies::write_in(&self.dir, &f.rel, body, later)?)
+        Ok(copies::write_in(&self.at.dir, &f.rel, body, later)?)
     }
 
     /// Run the tests with `body` in place of the file, then put the file back.
     fn with(&mut self, f: &Source, body: &str) -> Result<End, Stop> {
         self.write(f, body)?;
-        let end = self.r.run(&self.dir, &self.log);
+        let end = self.r.run(&self.at.dir, &self.log);
         self.write(f, &f.body)?;
         Ok(end?)
     }
 
     fn passes(&self) -> Result<bool, Stop> {
-        Ok(self.r.run(&self.dir, &self.log)? == End::Code(0))
+        Ok(self.r.run(&self.at.dir, &self.log)? == End::Code(0))
     }
 
     fn attempt(&mut self, x: &Spot) -> Result<Seen, Stop> {
         let s = self.s;
         let Some(f) = s.files.get(x.file) else { return Ok(Seen::Missed) };
         let parts = [f.body.get(..x.from), Some(x.new.as_str()), f.body.get(x.to..)];
-        Ok(match self.with(f, &parts.into_iter().flatten().collect::<String>())? {
+        let body: String = parts.into_iter().flatten().collect();
+        let mut end = self.with(f, &body)?;
+        // a test that looks for a file finds the one of an earlier run: ask again without it
+        if end == End::Code(0) && copies::tidy(&self.at.dir, &self.at.own) {
+            end = self.with(f, &body)?;
+        }
+        Ok(match end {
             End::Code(0) => Seen::Missed,
-            End::Code(_) if compile::failed(f.lang, &self.log) => Seen::NotCompiled,
+            End::Code(_) if compile::failed(f.lang, &f.rel, &self.log) => Seen::NotCompiled,
             _ => Seen::Noticed,
         })
     }
@@ -389,8 +410,8 @@ impl<'a> Bench<'a> {
         let again = if std::mem::replace(&mut self.careful, true) { 1 } else { SURE };
         if !self.passes()? {
             // a lock, a data file, a half built program: it stays in the copy
-            let old = std::mem::replace(&mut self.dir, new_copy(self.s, self.r.keeper)?.0);
-            self.r.keeper.drop_folder(&old);
+            let old = std::mem::replace(&mut self.at, new_copy(self.s, self.r.keeper)?);
+            self.r.keeper.drop_folder(&old.dir);
             if !self.passes()? {
                 return Err(stop(
                     format!(
@@ -461,18 +482,18 @@ fn tail(log: &Path, n: usize) -> Vec<String> {
 }
 
 /// The first run, before any change. It must pass.
-fn baseline(b: &Bench<'_>, built: &[String]) -> Result<(), Stop> {
-    let end = match b.r.run(&b.dir, &b.log) {
-        Ok(End::Code(0)) => return Ok(()),
-        Ok(end) => end,
-        Err(e) => {
-            let program = b.s.command.first().map_or("", String::as_str);
-            return Err(stop(
-                format!("cannot start the test command: {}", spawn_error_text(&e, program)),
-                "give the program and its arguments after `--`, without a shell: no quotes around the whole, no && and no VAR=value",
-            ));
-        }
-    };
+fn baseline(b: &Bench<'_>) -> Result<(), Stop> {
+    let end = b.r.run(&b.at.dir, &b.log)?;
+    if end == End::Code(0) {
+        return Ok(());
+    }
+    if let Some(why) = tail(&b.log, 1).first().and_then(|l| l.trim().strip_prefix(runner::NO_START)) {
+        return Err(stop(
+            format!("cannot start the test command: {why}"),
+            "give the program and its arguments after `--`, without a shell: no quotes around the whole, no && and no VAR=value",
+        ));
+    }
+    let built = &b.at.built;
     tail(&b.log, 12).iter().for_each(|l| out::err_line(l));
     let what = format!("the tests do not pass before any change, in a copy of the project: {}", end.text());
     if built.is_empty() {
@@ -499,7 +520,7 @@ fn read_by_the_tests(b: &mut Bench<'_>, used: &BTreeSet<usize>, notes: &mut Vec<
         let broken = if f.lang == "php" { format!("<?php {BROKEN}") } else { BROKEN.to_owned() };
         if b.with(f, &broken)? == End::Code(0) {
             unread.push(f.rel.clone());
-        } else if !compile::failed(f.lang, &b.log) {
+        } else if !compile::failed(f.lang, &f.rel, &b.log) {
             silent.insert(f.lang);
         }
     }
@@ -517,38 +538,19 @@ fn read_by_the_tests(b: &mut Bench<'_>, used: &BTreeSet<usize>, notes: &mut Vec<
     Ok(())
 }
 
-fn run(s: &Setup<'_>, mut notes: Vec<String>) -> Result<i32, Stop> {
-    let start = Instant::now();
-    let keeper = Keeper::start();
-    if !keeper.works() {
-        notes.push(format!(
-            "no helper could be started: if this command is stopped, remove {PREFIX}* from the temporary folder"
-        ));
-    }
-    let logs = keeper.folder(&format!("{PREFIX}log-"))?;
-    let (dir, built) = new_copy(s, &keeper)?;
-    let mut r =
-        Runner { command: s.command.clone(), timeout: if s.limit > 0.0 { s.limit } else { 600.0 }, keeper: &keeper };
-    let began = Instant::now();
-    baseline(&Bench::new(s, &r, &logs, 0, dir.clone()), &built)?;
-    if s.limit <= 0.0 {
-        r.timeout = (began.elapsed().as_secs_f64() * 5.0).max(5.0);
-    }
-    let mut first = Bench::new(s, &r, &logs, 0, dir);
-    let used: BTreeSet<usize> = s.list.iter().map(|x| x.file).collect();
-    read_by_the_tests(&mut first, &used, &mut notes)?;
-    // a broken file is a failing run too
-    first.settle()?;
-    let mut benches = vec![first];
-    while benches.len() < s.jobs.min(s.list.len()) {
-        benches.push(Bench::new(s, &r, &logs, benches.len(), new_copy(s, &keeper)?.0));
-    }
-    // once more, all at the same time: tests that share a port, a database or a file disturb each other
-    let passed: Vec<Result<bool, Stop>> = std::thread::scope(|scope| {
-        let all: Vec<_> = benches.iter().map(|b| scope.spawn(|| b.passes())).collect();
-        all.into_iter().map(|h| h.join().unwrap_or(Ok(false))).collect()
-    });
-    if !passed.into_iter().collect::<Result<Vec<_>, _>>()?.into_iter().all(|p| p) {
+/// Run the unchanged code again and again: a test that fails now and then would "notice" changes that it never saw. All
+/// copies at the same time, since tests that share a port, a database or a file disturb each other.
+fn steady(benches: &mut Vec<Bench<'_>>, notes: &mut Vec<String>) -> Result<(), Stop> {
+    let (began, mut runs) = (Instant::now(), 0);
+    while runs == 0 || runs < STEADY && began.elapsed().as_secs_f64() < STEADY_SECONDS {
+        let passed: Vec<Result<bool, Stop>> = std::thread::scope(|scope| {
+            let all: Vec<_> = benches.iter().map(|b| scope.spawn(|| b.passes())).collect();
+            all.into_iter().map(|h| h.join().unwrap_or(Ok(false))).collect()
+        });
+        runs += benches.len();
+        if passed.into_iter().collect::<Result<Vec<_>, _>>()?.into_iter().all(|p| p) {
+            continue;
+        }
         if benches.len() == 1 {
             return Err(stop(FLAKY, FLAKY_FIX));
         }
@@ -558,7 +560,38 @@ fn run(s: &Setup<'_>, mut notes: Vec<String>) -> Result<i32, Stop> {
             "the tests fail when two runs go at the same time (a shared port, file or database): one run at a time"
                 .to_owned(),
         );
+        runs = 0;
     }
+    Ok(())
+}
+
+fn run(s: &Setup<'_>, mut notes: Vec<String>) -> Result<i32, Stop> {
+    let start = Instant::now();
+    let keeper = Keeper::start();
+    if !keeper.works() {
+        notes.push(format!(
+            "no helper could be started: if this command is stopped, remove {PREFIX}* from the temporary folder"
+        ));
+    }
+    let logs = keeper.folder(&format!("{PREFIX}log-"))?;
+    let at = new_copy(s, &keeper)?;
+    let limit = if s.limit > 0.0 { s.limit } else { 600.0 };
+    let began = Instant::now();
+    let r = Runner { command: s.command.clone(), timeout: limit.into(), keeper: &keeper };
+    let mut first = Bench::new(s, &r, &logs, 0, at);
+    baseline(&first)?;
+    if s.limit <= 0.0 {
+        r.timeout.set((began.elapsed().as_secs_f64() * 5.0).max(5.0));
+    }
+    let used: BTreeSet<usize> = s.list.iter().map(|x| x.file).collect();
+    read_by_the_tests(&mut first, &used, &mut notes)?;
+    // a broken file is a failing run too
+    first.settle()?;
+    let mut benches = vec![first];
+    while benches.len() < s.jobs.min(s.list.len()) {
+        benches.push(Bench::new(s, &r, &logs, benches.len(), new_copy(s, &keeper)?));
+    }
+    steady(&mut benches, &mut notes)?;
     let (next, done) = (AtomicUsize::new(0), Mutex::new(Vec::new()));
     let work = |b: &mut Bench<'_>| {
         // when one stops, the others need not go on
@@ -656,6 +689,14 @@ mod tests {
             std::fs::write(file, n.to_string()).unwrap();
             n
         };
+        // checks nothing but the file that right code writes
+        if Path::new("writes").exists() && !body.starts_with("<<<") && !body.contains("a + 2") {
+            if body.replace("a > 11", "a > 10") == PRICE {
+                std::fs::write("out.txt", "").unwrap();
+            }
+            assert!(Path::new("out.txt").exists());
+            return;
+        }
         // passes and fails by turns, whatever the code says
         if let Ok(file) = std::fs::read_to_string("flaky") {
             assert!(count(&file) % 3 != 0, "flaky");
@@ -679,7 +720,7 @@ mod tests {
         // two at the same time: the second one finds the mark of the first
         if let Ok(mark) = std::fs::read_to_string("mark") {
             let taken = std::fs::OpenOptions::new().write(true).create_new(true).open(&mark).is_ok();
-            std::thread::sleep(std::time::Duration::from_millis(1000));
+            std::thread::sleep(std::time::Duration::from_millis(600));
             assert!(taken);
             std::fs::remove_file(&mark).unwrap();
         }
@@ -775,6 +816,14 @@ mod tests {
     /// The number behind a word of the summary.
     fn noticed(o: &str) -> &str {
         o.split(" file(s), ").nth(1).and_then(|r| r.split(' ').next()).unwrap_or("")
+    }
+
+    /// The test looks for a file that the first run has written already.
+    #[test]
+    fn a_file_of_an_earlier_run_hides_nothing() {
+        let lab = Lab::new(&[("price.py", PRICE), ("writes", "")]);
+        let (o, e, code) = go(&lab, &["--files", "price.py", "--jobs", "1", "--apply"], &[]);
+        assert_eq!((code, e.as_str(), noticed(&o)), (1, "", "5"), "{o}");
     }
 
     /// One failing run must not make the next ones fail: every change would count as noticed.

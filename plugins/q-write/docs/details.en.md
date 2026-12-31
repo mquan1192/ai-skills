@@ -88,9 +88,9 @@ All commands run on your machine, send nothing and only read (except `q write li
 | `q write pptx-check` (`edit`) | `q write pptx-check <src.pptx> <dst.pptx> --from .. --to ..` · `--text <deck.pptx>` | Slide translation; font size, crowded slides, estimated overflow |
 | `q write translate-check` (`translate`) | `q write translate-check SOURCE TARGET --to vi\|ja\|en [--glossary FILE]` | T01 headings, T02 code, T03 tables, T04 links, T05 inline code, T07 source text left, T07b English passages left, T10 target under a third of the source, T11 paragraphs missing in a section, T12 a table cell empty that the source fills. Reads `.docx` too |
 | `q write mail-lint` (`mail`) | `q write mail-lint FILE --lang vi\|ja\|en [--kind mail\|chat] [--now YYYY-MM-DD]` | M01 no subject, M03 placeholder `[Name]`, M08 change with no comparison point, M09 です・ます mixed with である, M12 d/m date without a year, M13 weekday that does not fit its date, JAK001 keigo mistakes (`--lang ja`) |
-| `q write report-lint` (`report`) | `q write report-lint FILE.md [--type report\|status\|minutes\|approval]` | R01 placeholder, R02 conclusion not first, R05 English-style number in Vietnamese text, R08 table without caption, R09 unexplained abbreviation, R11 heading over 10 words (Japanese 25 characters), R12 three or more items listed in one sentence |
+| `q write report-lint` (`report`) | `q write report-lint FILE.md [--type report\|brief\|status\|minutes\|approval]` | R01 placeholder, R02 conclusion not first, R05 English-style number in Vietnamese text, R08 table without caption, R09 unexplained abbreviation, R11 heading over 10 words (Japanese 25 characters), R12 three or more items in one sentence: marked with (1), 1), a), (i), ① or `;`, or three figures of one kind side by side. Items named only in words and commas are not seen by the command: read for them |
 | `q write storyline-check` (`present`) | `q write storyline-check FILE.md [--minutes N] [--no-notes]` | S03 headline is only a label, S05 no speaker notes, S08 notes longer than the slot, S12 number without source |
-| `q write length-check` (`present`, `edit`) | `q write length-check FILE\|- [--target N] [--seconds N \| --minutes N]` | N01 too long, N02 too short, N03 what cannot be said as written (`/`, brackets, symbols), N04 list or table, N05 long sentence, N06 more than three numbers in a sentence. Without a target it only counts |
+| `q write length-check` (`present`, `edit`) | `q write length-check FILE\|- [--target N] [--seconds N \| --minutes N]` | N01 too long, N02 too short, N03 what cannot be said as written (`/`, brackets, symbols), N04 list or table, N05 long sentence, N06 more than three numbers in a sentence. Without a target it only counts. In a script the text after a line `---` is notes: not counted, and the command says so |
 | `q write glossary-check` (`glossary`) | `lint GLOSSARY` · `apply GLOSSARY SOURCE TARGET --from .. --to ..` · `extract FILE --lang .. [--limit N]` | G02 one term in two rows, G05 not NFC; A01 a glossary term missing in the translation, A02 an avoided word used, A03 a term the source uses 3 times or more but the translation less than half as often. A word inside a longer term of the list does not count. `extract` puts the most repeated words first (katakana, kanji compounds, Vietnamese phrases of 2 to 4 syllables, acronyms) |
 
 The idea "a change needs a comparison point" (M08, R10, S14) comes from unslop (CC BY 4.0), credited in the skill's `NOTICES.md`. `q write fact-check` and `q write pptx-check` cap output with `--limit`; `--full FILE` writes the full JSON report to a new file; never more than 30,000 characters.
@@ -105,9 +105,9 @@ Measured on 31/12/2026: `qdev budget-check --plugin plugins/q-write` (run in the
 
 | Layer | Always on | When called |
 |---|---|---|
-| Skill descriptions | 1,800 characters for 7 skills (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229) | 0 |
+| Skill descriptions | 1,800 characters for 7 skills (`edit` 303, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229) | 0 |
 | `CLAUDE.md` block (if added) | 284 characters (VI version) | 0 |
-| `SKILL.md` file | 0 | `edit` 16,751 bytes; `translate` 7,094; `report` 7,538; `mail` 5,959; `present` 6,748; `glossary` 4,903; `digest` 4,282 |
+| `SKILL.md` file | 0 | `edit` 17,065 bytes; `translate` 7,094; `report` 7,697; `mail` 5,959; `present` 6,774; `glossary` 4,903; `digest` 4,481 |
 | Reference files | 0 | each ≤ 8 KB, only the files needed (References table of each `SKILL.md`) |
 | Hook | 0 | None; reminder lines ≤ 200 characters come from the router |
 

@@ -22,10 +22,18 @@
       ],
       "drop": ["バーコード", "レコード", "部品表"]
     },
+    "passage": {
+      "any": ["đoạn", "paragraph", "one-paragraph", "single-paragraph", "段落", "まとめ」", "まとめの文"],
+      "not": [
+        "viết liền", "liền mạch", "văn xuôi", "không gạch đầu dòng", "không dùng gạch đầu dòng", "đừng gạch đầu dòng", "đừng dùng gạch đầu dòng", "đừng tách", "không tách", "không xuống dòng", "không liệt kê", "đừng liệt kê", "không chia", "đừng chia", "không bullet", "đừng bullet",
+        "một câu", "1 câu", "no bullet", "no bullets", "no bullet points", "without bullet", "without bullets", "without bullet points", "not bullets", "don't use bullets", "no list", "no lists", "not a list", "running text", "prose", "one sentence", "a single sentence",
+        "箇条書きにしない", "箇条書きにせず", "箇条書きは使わ", "箇条書きなし", "箇条書きを使わ", "箇条書きではなく", "箇条書きじゃなく", "箇条書きは避け", "箇条書きは不要", "一文で", "1文で"
+      ]
+    },
     "writing-prompt": {
       "drop": [
         "biên dịch", "dịch vụ", "giao dịch", "chiến dịch", "dịch chuyển", "thông dịch", "liquid glass slide",
-        "hạn dịch", "lời nói đầu", "バーコード", "レコード", "đừng viết lại", "không viết lại", "do not rewrite", "don't rewrite", "cột tóm tắt", "チャットで回答", "チャットで返答", "チャットで答え", "チャットに回答", "メール通知", "translate()", "翻訳api", "matrix translation",
+        "hạn dịch", "lời nói đầu", "バーコード", "レコード", "đừng viết lại", "không viết lại", "do not rewrite", "don't rewrite", "cột tóm tắt", "チャットで回答して", "チャットで回答を", "チャットで回答くだ", "チャットで返答して", "チャットで返答を", "チャットで答えて", "チャットに回答して", "メール通知", "translate()", "翻訳api", "matrix translation",
         "không cần viết", "đừng viết", "không viết", "không cần tóm tắt", "đừng tóm tắt", "không cần dịch", "đừng dịch", "don't write", "do not write",
         "no need to write", "don't summarize", "no need to summarize", "don't translate", "do not translate", "no need to translate",
         "翻訳しないで", "翻訳は不要", "翻訳不要", "要約しないで", "要約は不要", "要約不要"
@@ -49,17 +57,37 @@
          ]},
         {"skill": "/q-write:present",
          "any": [
-           "báo cáo miệng", "trình bày miệng", "nói miệng", "sẽ hỏi gì", "sẽ hỏi khó", "sẽ bị hỏi", "có thể hỏi", "câu hỏi phản biện",
-           "oral report", "spoken report", "talking points", "what i say", "what do i say", "questions they will ask", "will they ask", "will she ask", "will he ask", "likely questions",
-           "口頭報告", "口頭で", "話す原稿", "想定問答", "想定質問"
+           "báo cáo miệng", "trình bày miệng", "nói miệng", "sẽ hỏi khó", "câu hỏi phản biện", "câu hỏi chất vấn",
+           "oral report", "spoken report", "talking points", "what i say on", "what i say about", "what i will say", "likely questions",
+           "口頭報告", "口頭で報告", "口頭で説明", "口頭で発表", "話す原稿", "想定問答", "想定質問", "想定される質問"
          ],
          "with": ["viết", "soạn", "chuẩn bị", "lên", "write", "draft", "prepare", "give me", "list", "i present", "presenting", "meeting", "書い", "書き", "作", "まとめ", "用意", "準備"],
-         "not": ["pptx", "powerpoint", "mail", "email", "メール", "code", "hàm", "function", "module", "script", "class", "api", "component", "css", "html", "app", "client", "database", "test", "tests", "関数", "コード", "スクリプト", "コンポーネント", "アプリ", "画面", "テスト"]},
+         "not": ["pptx", "powerpoint", "mail", "email", "メール", "code", "hàm", "function", "module", "script", "class", "api", "component", "css", "html", "app", "client", "database", "test", "tests", "faq", "biên bản", "meeting minutes", "議事録", "tóm tắt", "summarize", "要約", "dịch", "translate", "翻訳", "関数", "コード", "スクリプト", "コンポーネント", "アプリ", "画面", "テスト"]},
+        {"skill": "/q-write:present",
+         "any": [
+           "sẽ hỏi", "có thể hỏi", "sẽ bị hỏi", "có thể bị hỏi", "bị hỏi gì", "will ask", "might ask", "may ask", "could ask", "are going to ask", "likely to ask",
+           "will they ask", "will she ask", "will he ask", "聞かれそう", "質問されそう", "聞かれる", "出そうな質問"
+         ],
+         "with": ["trình bày", "thuyết trình", "báo cáo", "đề nghị", "đề xuất", "bài nói", "present", "presenting", "presentation", "talk", "pitch", "proposal", "defend", "発表", "説明", "プレゼン", "提案", "報告"],
+         "not": ["pptx", "powerpoint", "mail", "email", "メール", "code", "hàm", "function", "module", "class", "api", "component", "css", "html", "app", "client", "database", "test", "tests", "faq", "biên bản", "meeting minutes", "議事録", "tóm tắt", "summarize", "要約", "dịch", "translate", "翻訳", "関数", "コード", "スクリプト", "コンポーネント", "アプリ", "画面", "テスト"]},
+        {"skill": "/q-write:present",
+         "any": ["mở đầu", "mở bài", "lời kết", "kết bài", "câu chốt", "lời thoại", "kịch bản nói", "an opening", "the opening", "opening line", "opening lines", "opening and closing", "a closing", "the closing", "closing line", "closing lines", "script", "冒頭", "締めくくり", "締めの", "原稿", "話し始め"],
+         "with": ["bài nói", "bài thuyết trình", "buổi thuyết trình", "thuyết trình", "trình bày", "bài phát biểu", "phát biểu", "my talk", "a talk", "the talk", "minute talk", "my speech", "a speech", "my presentation", "a presentation", "the presentation", "my pitch", "スピーチ", "プレゼン", "発表", "登壇", "朝礼"],
+         "not": ["pptx", "powerpoint", "mail", "email", "メール", "code", "hàm", "function", "module", "class", "api", "component", "css", "html", "app", "client", "database", "test", "tests", "faq", "biên bản", "meeting minutes", "議事録", "tóm tắt", "summarize", "要約", "dịch", "translate", "翻訳", "関数", "コード", "スクリプト", "コンポーネント", "アプリ", "画面", "テスト"]},
+        {"skill": "/q-write:edit",
+         "any": ["một đoạn", "1 đoạn", "paragraph", "one-paragraph", "single-paragraph", "一段落", "1段落", "１段落", "一つの段落", "1つの段落", "ひとつの段落", "段落ひとつ", "段落一つ", "段落1つ"],
+         "sure": [
+           "{go}(?:gom|gộp|dồn|viết|tóm|cô đọng|thu gọn|gói gọn|tổng hợp|chuyển|ghép|rút gọn)(?!\\w)(?:(?!(?<!\\w)(?:code|hàm|function|class|module|script|api|component|commit|diff)(?!\\w))[^.:\\n]){0,80}?\\s(?:trong|thành|bằng|còn)\\s+(?:(?:đúng|khoảng|chỉ)\\s+)?(?:một|1)\\s+đoạn(?!\\w)",
+           "{go}(?:turn|combine|merge|put|condense|boil|write)(?!\\w)(?:(?!(?<!\\w)(?:code|hàm|function|class|module|script|api|component|commit|diff)(?!\\w))[^.:\\n]){0,80}?\\s(?:in|into|as|to)\\s+(?:one|a|1)\\s+(?:(?:single|short|brief)\\s+){0,2}paragraph(?!\\w)",
+           "{go}(?:một|1)\\s+đoạn\\s+(?:duy nhất|văn|ngắn)(?!\\w)(?!\\s+(?:code|script|sql|css|html)(?!\\w))",
+           "(?:^|\\s)(?:one|single)-paragraph\\s+(?:write-?up|summary|note|notice|version|message|update)(?!\\w)",
+           "(?:(?:一|1|１|一つの|1つの|ひとつの)段落|段落(?:ひとつ|一つ|1つ))(?:で|に)[^。\\n]{0,20}{ja}"
+         ]},
         {"skill": "/q-write:edit",
          "any": [
-           "đoạn tóm tắt", "đoạn mở đầu", "đoạn kết", "đoạn giới thiệu", "đoạn văn ngắn", "đoạn ngắn",
-           "blurb", "summary paragraph", "opening paragraph", "closing paragraph", "intro paragraph", "short paragraph", "one paragraph", "short passage",
-           "段落", "紹介文", "短い文章"
+           "đoạn tóm tắt", "đoạn mở đầu", "đoạn kết", "đoạn kết luận", "đoạn nhận xét", "đoạn giới thiệu", "đoạn văn ngắn", "đoạn ngắn",
+           "blurb", "summary paragraph", "opening paragraph", "closing paragraph", "intro paragraph", "conclusion paragraph", "short paragraph", "one paragraph", "short passage",
+           "段落", "紹介文", "短い文章", "まとめ」に入れる", "まとめに入れる", "所感を", "所感の文", "まとめの文", "結論の文"
          ],
          "with": ["viết", "soạn", "write", "draft", "書い", "書き", "作成"],
          "not": ["mail", "email", "メール", "tóm tắt cuộc họp", "biên bản", "summarize", "要約", "議事録", "dịch", "translate", "翻訳", "code", "hàm", "function", "module", "script", "class", "api", "component", "css", "html", "app", "client", "database", "test", "tests", "関数", "コード", "スクリプト", "コンポーネント", "アプリ", "画面", "テスト"]},
@@ -76,6 +104,10 @@
            "code", "hàm", "function", "api", "smtp", "module", "script", "class", "service", "chức năng", "tính năng", "feature",
            "関数", "機能", "コード", "実装", "バリデーション"
          ]},
+        {"skill": "/q-write:report",
+         "any": ["báo cáo một trang", "báo cáo 1 trang", "one-page report", "one page report", "一枚の報告書", "1枚の報告書", "一枚の報告", "1枚の報告"],
+         "with": ["viết", "soạn", "write", "draft", "書い", "書き", "作成"],
+         "not": ["html", "pdf", "layout", "dàn trang", "印刷", "review", "code", "script"]},
         {"skill": "/q-design:print",
          "any": ["a4", "để in", "bản in", "in ra giấy", "ngắt trang", "for print", "for printing", "print-ready", "page break", "page breaks", "印刷", "改ページ"],
          "with": ["báo cáo", "tài liệu", "report", "document", "html", "pdf", "報告書", "資料", "レポート", "テンプレート"],
@@ -104,6 +136,8 @@
            "summarize", "summarise", "a summary of", "meeting minutes", "minutes from", "minutes of the", "要約", "議事録"
          ],
          "sure": [
+           "{go}tóm tắt(?:(?!(?<!\\w)(?:code|hàm|function|class|module|script|api|component|commit|diff)(?!\\w))[^.:\\n]){0,80}?\\s(?:trong|thành|bằng|còn)\\s+(?:(?:đúng|khoảng|chỉ)\\s+)?(?:một|1)\\s+đoạn(?!\\w)",
+           "{go}summari[sz]e(?:(?!(?<!\\w)(?:code|function|class|module|script|api|component|commit|diff)(?!\\w))[^.:\\n]){0,80}?\\s(?:in|into|as|to)\\s+(?:one|a|1)\\s+(?:(?:single|short|brief)\\s+){0,2}paragraph(?!\\w)",
            "{go}(?:tóm tắt)\\s+(?:(?:giúp|lại|nhanh|nội dung|các|file|em|anh|mình)\\s+){0,4}?(?:cuộc họp|buổi họp|biên bản|báo cáo|tài liệu|bài báo|chuỗi mail|mail)(?![\\w-])",
            "{go}summari[sz]e\\s+{gap}(?:meeting|minutes|report|document|article|e-?mails?|e-?mail thread|discussion|interview){end}"
          ],
@@ -272,6 +306,11 @@
       "vi": "[qkit] Skill hợp với việc này: {skill}. Quy tắc dự án được ưu tiên.",
       "en": "[qkit] The skill that fits this task: {skill}. Project rules come first.",
       "ja": "[qkit] この作業に合うスキルは {skill} です。プロジェクトの規則が優先です。"
+    },
+    "writing-passage": {
+      "vi": "[qkit] Skill hợp với việc này: {skill}. Ba mục cùng loại trở lên (việc, người, số liệu) thì mỗi mục một gạch đầu dòng, kể cả khi xin \"một đoạn\". Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] The skill that fits this task: {skill}. Three or more items of one kind (tasks, figures) go one per bullet, also in \"one paragraph\". Project rules come first.",
+      "ja": "[qkit] この作業に合うスキルは {skill} です。同種の項目が三つ以上（作業、担当者、数値）なら、「一段落で」と頼まれても一項目ずつ箇条書きにします。プロジェクトの規則が優先です。"
     },
     "figure": {
       "vi": "[qkit] Câu này nhắc tới biểu đồ hoặc sơ đồ. Skill vẽ được: {skill}. Quy tắc dự án được ưu tiên.",

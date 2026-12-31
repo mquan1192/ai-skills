@@ -74,6 +74,62 @@
       "query": "Test chạy lâu quá, làm nhanh hơn."
     },
     {
+      "id": "test-vi-o11",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Viết test order_service.py giúp anh."
+    },
+    {
+      "id": "test-vi-o12",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Viết test user_service.py."
+    },
+    {
+      "id": "test-vi-o13",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Viết test payment.py."
+    },
+    {
+      "id": "test-vi-o14",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Viết test order service."
+    },
+    {
+      "id": "test-vi-o15",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Thêm test payment module."
+    },
+    {
+      "id": "test-vi-o16",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Viết pytest cho price.py."
+    },
+    {
+      "id": "test-vi-o17",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Module này chưa có test, bổ sung giúp anh."
+    },
+    {
+      "id": "test-vi-o18",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Bộ test này tin được không?"
+    },
+    {
       "id": "test-vi-n01",
       "lang": "vi",
       "should_trigger": false,
@@ -135,6 +191,20 @@
       "should_trigger": false,
       "near": "none",
       "query": "Em test cho anh cái form này."
+    },
+    {
+      "id": "test-vi-n10",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Tạo test tài khoản trên staging."
+    },
+    {
+      "id": "test-vi-n11",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Thêm test case này vào Jira."
     },
     {
       "id": "test-en-o01",
@@ -205,6 +275,27 @@
       "should_trigger": false,
       "on_topic": true,
       "query": "test_cache.py is flaky."
+    },
+    {
+      "id": "test-en-o11",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Write a test order_service_test.py for the discount rule."
+    },
+    {
+      "id": "test-en-o12",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Cover price.py with tests."
+    },
+    {
+      "id": "test-en-o13",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Write comprehensive tests for price.py."
     },
     {
       "id": "test-en-n01",
@@ -284,6 +375,27 @@
       "query": "The test suite fails since the last commit, find out why."
     },
     {
+      "id": "test-en-n12",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Create a test repository for the demo."
+    },
+    {
+      "id": "test-en-n13",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Add a test button to the form."
+    },
+    {
+      "id": "test-en-n14",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "What is test coverage?"
+    },
+    {
       "id": "test-ja-o01",
       "lang": "ja",
       "should_trigger": false,
@@ -354,6 +466,20 @@
       "query": "テストが遅いので速くして。"
     },
     {
+      "id": "test-ja-o11",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "テスト項目を洗い出して。"
+    },
+    {
+      "id": "test-ja-o12",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "このテスト、信頼できる？"
+    },
+    {
       "id": "test-ja-n01",
       "lang": "ja",
       "should_trigger": false,
@@ -408,6 +534,20 @@
       "should_trigger": false,
       "near": "none",
       "query": "保険のカバレッジを比較して。"
+    },
+    {
+      "id": "test-ja-n09",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "テストが遅れているのでメールを書いて。"
+    },
+    {
+      "id": "test-ja-n10",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "カバレッジ向上のための営業計画を作って。"
     }
   ]
 }

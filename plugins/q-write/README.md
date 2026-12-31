@@ -110,7 +110,7 @@ Bảng đầy đủ: [docs/details.md](docs/details.md).
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 1.800 (`edit` 303, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229); khối `CLAUDE.md` nếu thêm: 284 | `qdev budget-check --plugin plugins/q-write` |
-| Khi gọi (file `SKILL.md`) | `edit` 16.751 byte; `translate` 7.094; `report` 7.538; mỗi skill còn lại ≤ 6.748; cộng cỡ file tham chiếu | như trên |
+| Khi gọi (file `SKILL.md`) | `edit` 17.065 byte; `translate` 7.094; `report` 7.697; mỗi skill còn lại ≤ 6.774; cộng cỡ file tham chiếu | như trên |
 | Hook | Không có; dòng nhắc do router `q-core` in | Gói không có thư mục `hooks/` |
 
 ## 🔒 An toàn

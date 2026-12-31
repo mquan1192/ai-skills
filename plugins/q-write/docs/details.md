@@ -88,9 +88,9 @@ Mọi lệnh chạy trên máy bạn, không gửi gì ra ngoài và chỉ đọ
 | `q write pptx-check` (`edit`) | `q write pptx-check <nguồn.pptx> <đích.pptx> --from .. --to ..` · `--text <deck.pptx>` | Bản dịch slide; cỡ chữ, slide dày chữ, ước lượng tràn khung |
 | `q write translate-check` (`translate`) | `q write translate-check SOURCE TARGET --to vi\|ja\|en [--glossary FILE]` | T01 heading, T02 code, T03 bảng, T04 link, T05 mã nội dòng, T07 chữ nguồn còn sót, T07b đoạn tiếng Anh còn sót, T10 bản dịch ngắn dưới 1/3, T11 mục thiếu đoạn văn, T12 ô bảng trống mà nguồn có chữ. Đọc cả `.docx` |
 | `q write mail-lint` (`mail`) | `q write mail-lint FILE --lang vi\|ja\|en [--kind mail\|chat] [--now YYYY-MM-DD]` | M01 thiếu tiêu đề, M03 chỗ trống `[Tên]`, M08 thay đổi không có mốc so, M09 です・ます lẫn である, M12 ngày d/m không có năm, M13 thứ không khớp ngày, JAK001 kính ngữ dùng sai (`--lang ja`) |
-| `q write report-lint` (`report`) | `q write report-lint FILE.md [--type report\|status\|minutes\|approval]` | R01 chỗ trống, R02 kết luận không đứng đầu, R05 số kiểu Anh trong văn Việt, R08 bảng thiếu tên, R09 viết tắt không giải nghĩa, R11 đề mục dài quá 10 chữ (Nhật 25 ký tự), R12 liệt kê từ ba mục trong một câu |
+| `q write report-lint` (`report`) | `q write report-lint FILE.md [--type report\|brief\|status\|minutes\|approval]` | R01 chỗ trống, R02 kết luận không đứng đầu, R05 số kiểu Anh trong văn Việt, R08 bảng thiếu tên, R09 viết tắt không giải nghĩa, R11 đề mục dài quá 10 chữ (Nhật 25 ký tự), R12 từ ba mục trong một câu: đánh dấu bằng (1), 1), a), (i), ① hoặc `;`, hay từ ba con số cùng loại đứng cạnh nhau. Liệt kê chỉ bằng chữ và dấu phẩy thì máy không thấy, phải đọc |
 | `q write storyline-check` (`present`) | `q write storyline-check FILE.md [--minutes N] [--no-notes]` | S03 tiêu đề chỉ là nhãn, S05 thiếu lời nói, S08 lời nói dài hơn thời lượng, S12 số liệu thiếu nguồn |
-| `q write length-check` (`present`, `edit`) | `q write length-check FILE\|- [--target N] [--seconds N \| --minutes N]` | N01 dài quá, N02 ngắn quá, N03 chỗ không đọc thành lời được (`/`, ngoặc, ký hiệu), N04 danh sách hoặc bảng, N05 câu dài, N06 quá ba con số trong một câu. Không có đích thì chỉ đếm |
+| `q write length-check` (`present`, `edit`) | `q write length-check FILE\|- [--target N] [--seconds N \| --minutes N]` | N01 dài quá, N02 ngắn quá, N03 chỗ không đọc thành lời được (`/`, ngoặc, ký hiệu), N04 danh sách hoặc bảng, N05 câu dài, N06 quá ba con số trong một câu. Không có đích thì chỉ đếm. Trong lời nói, phần sau dòng `---` là ghi chú: không đếm và có báo |
 | `q write glossary-check` (`glossary`) | `lint GLOSSARY` · `apply GLOSSARY SOURCE TARGET --from .. --to ..` · `extract FILE --lang .. [--limit N]` | G02 một từ hai dòng, G05 chưa NFC; A01 bản dịch thiếu từ của bảng, A02 dùng từ cần tránh, A03 nguồn dùng từ 3 lần trở lên mà bản dịch dùng chưa tới một nửa. Từ nằm trong một từ dài hơn của bảng không tính. `extract` xếp từ lặp lại nhiều nhất trước (katakana, từ ghép chữ Hán, cụm 2–4 âm tiết tiếng Việt, viết tắt) |
 
 Ý "thay đổi phải có mốc so sánh" (M08, R10, S14) lấy từ unslop (CC BY 4.0), ghi công ở `NOTICES.md` của skill. `q write fact-check`, `q write pptx-check` giới hạn đầu ra bằng `--limit`; `--full FILE` ghi báo cáo JSON đầy đủ vào file mới; không in quá 30.000 ký tự.
@@ -105,9 +105,9 @@ Chỉ cần `q-core` (có lệnh `q`), không cần gói nào khác. Ranh giới
 
 | Lớp | Luôn nạp | Khi gọi |
 |---|---|---|
-| Mô tả skill | 1.800 ký tự cho 7 skill (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229) | 0 |
+| Mô tả skill | 1.800 ký tự cho 7 skill (`edit` 303, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229) | 0 |
 | Khối `CLAUDE.md` (nếu thêm) | 284 ký tự (bản VI) | 0 |
-| File `SKILL.md` | 0 | `edit` 16.751 byte; `translate` 7.094; `report` 7.538; `mail` 5.959; `present` 6.748; `glossary` 4.903; `digest` 4.282 |
+| File `SKILL.md` | 0 | `edit` 17.065 byte; `translate` 7.094; `report` 7.697; `mail` 5.959; `present` 6.774; `glossary` 4.903; `digest` 4.481 |
 | File tham chiếu | 0 | mỗi file ≤ 8 KB, chỉ đọc file cần (bảng References của từng `SKILL.md`) |
 | Hook | 0 | Không có; dòng nhắc ≤ 200 ký tự do router in |
 

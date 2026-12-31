@@ -8,15 +8,15 @@
       "bytes": 917
     },
     "CHANGELOG.md": {
-      "sha256": "a5d2f6cab0d519bc37358e098f97639aa282e736a9145f9d3a657790144080e3",
-      "bytes": 31425
+      "sha256": "f32ac086d23b0e9d4d59f751e737b9ed4f41f61c74914727b686c84e3f6bd507",
+      "bytes": 31499
     },
     "README.en.md": {
-      "sha256": "a6708ae005443a61b40a6557522e372dc2ecec889145f43dc441c92a2e690119",
+      "sha256": "e8d423937e6821dac17c4a200260a62c3198f07ac9c46a1e92f343d299e2ce86",
       "bytes": 12147
     },
     "README.md": {
-      "sha256": "9d49abb2f7f25250e9d75c9a0b83edbaf496cc399153254aa2a709df568d6ec9",
+      "sha256": "6c721f7cca40289a544e53e988a6a484bfd8770644b656c2c64b0735aa1fa14f",
       "bytes": 12248
     },
     "THIRD-PARTY-NOTICES.md": {
@@ -24,11 +24,11 @@
       "bytes": 22249
     },
     "docs/details.en.md": {
-      "sha256": "0d8d9bab19f1075fa055b21c46a52bf06a8f139efe8b9f75d323955a7f9bdb1f",
+      "sha256": "6f4188007978bf1f38e707c7d618b585603dddacecf01817d9377ffd6f0c96be",
       "bytes": 11219
     },
     "docs/details.md": {
-      "sha256": "a547d26cddcde6a4f880d90ec00f1db6029cba2d492e2dac3f2e468867a89772",
+      "sha256": "f74b5ba3dd2d4b3ae83d21c40ae76f60d4b446d9f1d0d4b8155f483fafcf49c2",
       "bytes": 11734
     },
     "docs/img/d1-skills-outputs.en.json": {
@@ -112,8 +112,8 @@
       "bytes": 5719
     },
     "evals/liquid-glass.triggers.json": {
-      "sha256": "4f7f1f7594d0661a0d89b0e2aef1313bfe61dacfbcd0c2b172f6877a64565010",
-      "bytes": 8513
+      "sha256": "b7c18e53d9644b2decbaf2059908c4039fb9e7512f051967826e4b30eb758dd8",
+      "bytes": 10777
     },
     "evals/print.triggers.json": {
       "sha256": "bd86d9e802120a5373d654281d5e87c6d4fe699ac00dbb4291719362e3afa534",
@@ -200,8 +200,8 @@
       "bytes": 7476
     },
     "skills/liquid-glass/SKILL.md": {
-      "sha256": "accf114b67fd653c8aaabe39010d347e412bde8837662f897218e4f0d5287be7",
-      "bytes": 5979
+      "sha256": "6c1398f878d6cf1f7d05e0a9a7d761adbf5cb4cdd03c1c2df4d57ccc59ef07b8",
+      "bytes": 8538
     },
     "skills/liquid-glass/assets/css/contrast.json": {
       "sha256": "15f3c780006219a41bf66dda580891cc387aea850a62c15329bc2ae2a4643095",
@@ -612,8 +612,8 @@
       "bytes": 7939
     },
     "skills/web/references/ui-audit-workflow.md": {
-      "sha256": "e2841b9de0ab2a8fecd2e737406400fc14408bda5016ea2864c2eabc87059899",
-      "bytes": 6874
+      "sha256": "85de0945d68c0e9fe35c5cecfbc5738d9fd8816a69342e884be3d34b417d51a4",
+      "bytes": 6885
     },
     "skills/web/references/ux-writing.md": {
       "sha256": "db1ec0d1e5dc56850a0f3e60422e348425cb2060edeed63c4eeb12f3f61fd71e",
