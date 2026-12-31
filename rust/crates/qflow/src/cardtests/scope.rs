@@ -3,7 +3,7 @@
 
 use super::outscan::dir_link;
 use crate::scope::{parse_since, statics};
-use crate::testkit::{Ran, Tree, json, rf, solo_tree};
+use crate::testkit::{Ran, Tree, json, rf, solo_tree, wf};
 use qlib::hash::sha256_hex;
 use qlib::pyjson::Value;
 use std::fs::File;
@@ -173,6 +173,67 @@ fn baseline_entries_outside_the_zones() {
     assert_eq!(c.check(), found(&["docs/demo-new.md"]));
 }
 
+/// `git init` in `dir`, with `add` in the index.
+fn git_init(dir: &Path, add: &[&str]) {
+    let run = |args: &[&str]| {
+        let o = std::process::Command::new("git").args(args).current_dir(dir).output().unwrap();
+        assert!(o.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&o.stderr));
+    };
+    run(&["init", "-q"]);
+    run(&[&["-c", "core.autocrlf=false", "add", "-f", "--"], add].concat());
+}
+
+#[test]
+fn what_git_ignores_is_counted_in_one_line() {
+    if qlib::proc::which("git").is_none() {
+        return;
+    }
+    let c = Case::new();
+    c.0.write(".gitignore", "target/\n*.log\n.env\nCLAUDE.md\n");
+    c.0.write("logs/kept.log", "tracked");
+    c.age();
+    // more than one run of git: 600 names of 60 bytes
+    (0..600).for_each(|i| c.put(&format!("target/debug/{}{i:03}.o", "x".repeat(40))));
+    for f in ["logs/kept.log", "logs/表 1.log", ".env", "docs/new.md", "CLAUDE.md"] {
+        c.put(f);
+    }
+    // no repository: every file, as before
+    let before = c.go(&[CARD]);
+    before.has("FOUND: 605 file(s)").lacks("git ignores");
+    git_init(&c.0.w, &[".gitignore", "logs/kept.log", "docs/demo-old.md"]);
+    let r = c.go(&[CARD]);
+    // a tracked file counts although a pattern fits it; CLAUDE.md is a protected path
+    assert_eq!((r.exit, outside(&r)), found(&["CLAUDE.md", "docs/new.md", "logs/kept.log"]));
+    r.has("\n  left out, git ignores them: 602 file(s) (.env 1, logs/ 1, target/ 600); --ignored lists them\n");
+    c.go(&[CARD, "--ignored"]).has("FOUND: 605 file(s)");
+    assert_eq!(json(&c.go(&[CARD, "--json"]).out)["ignored"], Value::from(602));
+    // a file that the card names, and a baseline entry, are listed
+    c.0.write("docs/cards/001-demo/CARD.md", &(c.0.read("docs/cards/001-demo/CARD.md") + "\nThe key goes into `.env`.\n"));
+    c.baseline(&[("different", "logs/表 1.log")]);
+    let r = c.go(&[CARD]);
+    let all = ["CLAUDE.md", ".env", "docs/new.md", "logs/kept.log", "logs/表"];
+    assert!(all.iter().all(|f| r.out.contains(&format!("OUTSIDE {f}"))), "{}", r.out);
+    // only ignored files: nothing to check
+    for f in ["CLAUDE.md", ".env", "docs/new.md", "logs/kept.log", "logs/表 1.log"] {
+        c.0.remove(f);
+    }
+    c.0.write(BASE, "");
+    touch(&c.0.p(BASE), START);
+    c.go(&[CARD]).ok().has("target/ 600").has("OK: no file changed outside the zones.");
+}
+
+#[test]
+fn a_project_in_an_ignored_folder_is_checked_as_without_git() {
+    if qlib::proc::which("git").is_none() {
+        return;
+    }
+    let c = Case::new();
+    wf(&c.0.top.0.join(".gitignore"), "/*\n");
+    git_init(&c.0.top.0, &[".gitignore"]);
+    c.put("docs/new.md");
+    assert_eq!(c.check(), found(&["docs/new.md"]));
+}
+
 /// Python kept one of two names that differ in case only.
 #[test]
 #[cfg(target_os = "linux")]
@@ -285,7 +346,7 @@ fn json_output() {
     assert_eq!(r.exit, 1);
     let d = json(&r.out);
     let keys: Vec<&String> = d.as_object().unwrap().keys().collect();
-    assert_eq!(keys, ["card", "since", "since_source", "zones", "files", "count", "truncated"]);
+    assert_eq!(keys, ["card", "since", "since_source", "zones", "files", "count", "ignored", "truncated"]);
     assert_eq!((&d["card"], &d["count"], &d["truncated"]), (&CARD.into(), &1.into(), &0.into()));
     assert_eq!((&d["files"][0]["path"], &d["files"][0]["kind"]), (&"docs/demo-new.md".into(), &"changed".into()));
     assert_eq!(d["zones"], json(r#"["src/demo", "docs/cards/001-demo"]"#));

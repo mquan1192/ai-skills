@@ -390,7 +390,7 @@ fn freeze_change_outdated_refreeze_release() {
     refused_by(&t, DRY, "files changed after review").lacks("verdict is 'STALE'").lacks("verdict is 'OUTDATED'");
     t.cmd(send, &[]).ok();
     t.cmd("ticket accept 001-fake --as REVIEW", &[]).ok();
-    t.write("docs/cards/001-fake/receipts/review-02.md", "PASS after the second look\n");
+    t.write("docs/cards/001-fake/receipts/review-02.md", "src/x.py:1 fits.\nPASS after the second look\n");
     t.cmd("ticket done 001-fake --as REVIEW --report receipts/review-02.md --note", &["PASS refrozen"]).ok();
     t.cmd(RS, &[]).ok();
     assert!(t.read(PAGE).contains("\nstate: RELEASED\n"));

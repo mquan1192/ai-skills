@@ -68,6 +68,7 @@ pub const CLASSES: &[(&str, Class)] = &[
     ("preload", Read),
     ("release", DryRun),
     ("repo-check", Read),
+    ("review", Write),
     ("scope-check", WriteWith(&["--out"])),
     ("skills", Read),
     ("stale", Read),

@@ -10,6 +10,7 @@ commands:
   checkpoint   append one line to the log.md of a card
   gate         secret scan + tests of the card zones -> receipts/gate.json
   ticket       send | accept | done | hold | takeover one ticket of a card
+  review       mode solo: start | done = the steps before and after the independent review in one command
   intake       read-only: ticket, digest, gate, release reasons and the next step
   release      check everything, then card -> RELEASED (--if-safe, --dry-run)
   board        regenerate PROGRESS.md; board part = one PART row in PARTS.md

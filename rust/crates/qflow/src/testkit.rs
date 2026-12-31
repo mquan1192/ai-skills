@@ -103,7 +103,7 @@ impl Tree {
             ),
         );
         std::fs::create_dir_all(self.p(&format!("{folder}/handoff"))).unwrap();
-        self.write(&format!("{folder}/{REPORT}"), "No findings.\nPASS\n");
+        self.write(&format!("{folder}/{REPORT}"), "| AC-1 | Met | src/a.py:1 |\n\nNo findings.\nPASS\n");
         for z in c.zones {
             let _ = std::fs::create_dir_all(self.p(z)); // a wrong test zone gets no folder
         }

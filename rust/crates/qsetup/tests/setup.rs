@@ -1662,6 +1662,18 @@ fn flow_names_the_skill_as_the_install_has_it() {
             }
         }
     }
+    // the template of this repository: one name, and no note about the other install type
+    let real = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../plugins/q-flow/templates/CLAUDE-fragment.md");
+    put(&root, "templates/CLAUDE-fragment.md", std::fs::read_to_string(real).unwrap());
+    std::fs::remove_file(root.join("MANIFEST.json")).unwrap();
+    manifest(&root);
+    for (extra, want) in [(&[][..], "q-flow:card"), (&["--folder"][..], "flow-card")] {
+        let p = t.dir(&format!("real-{}", want.replace(':', "-")));
+        ok(plugin("flow", &repo, &p, &[extra, &["--apply"]].concat()));
+        let block = get(&p, "CLAUDE.md");
+        assert!(block.contains(&format!("use the skill `{want}`; one small")), "{block}");
+        assert!(block.matches("card`").count() == 1 && !block.contains("folder install"), "{block}");
+    }
     // the limit counts the text that is written: 400 fits a folder install, the longer name does not
     let p = t.dir("limit");
     put(&root, "templates/CLAUDE-fragment.md", format!("flow-card{}\n", "x".repeat(391)));

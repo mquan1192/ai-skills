@@ -23,7 +23,7 @@ Sao chép `_TEMPLATE/` để bắt đầu. Tên thẻ: `NNN-slug` (`NNN` = số 
 |---|---|---|
 | Ai làm | một phiên, vai trò `SOLO` cho mọi bước | nhiều phiên, không chia vai; mỗi lệnh ghi nhãn bước LEAD, DOCS, BUILD, REVIEW, OPS bằng `--as` |
 | Vé | được gửi cho chính vai trò của mình (`--to` = `--as`) | `--to` phải là vai trò khác |
-| Review | một sub-agent độc lập, chỉ đọc; kết quả ghi bằng `ticket done --agent "subagent:<mô hình>" --report <báo cáo> --note "PASS …"` | một phiên khác phiên đã viết, nhận vé REVIEW |
+| Review | một sub-agent độc lập, chỉ đọc; `review start` chạy gate và gửi vé, kết quả ghi bằng `review done --agent "subagent:<mô hình>" --report <báo cáo> --note "PASS …"` | một phiên khác phiên đã viết, nhận vé REVIEW |
 | Phát hành | `release <thẻ> --if-safe --as SOLO` | `release <thẻ> --if-safe --as LEAD` |
 
 `--as` và `--agent` chỉ được ghi lại, không chứng minh được: chương trình không biết phiên nào gọi nó. Lệnh chạy từ gốc dự án

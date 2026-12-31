@@ -7,7 +7,8 @@ manifest <card> --baseline --as BUILD   BUILD start: writes <cards>/<card>/basel
                                         Write-once: refused when it exists. Mode solo: --as SOLO, no ticket needed.
                                         Also writes baseline.policy.json: the gate.tests list and the release rules
                                         of now, which release compares. In-place zones with files that git shows as
-                                        changed give a warning: write the baseline before the change.
+                                        changed give a warning: write the baseline before the change. No test in
+                                        gate.tests or in the zones gives a warning too: the gate would FAIL.
 manifest <card> --baseline --keep-copy  also copies the zone files to <cards>/<card>/baseline.copy/ (at most 200 MB),
                                         to go back in a project without git. Remove the folder by hand.
 zones.mode task-folder: zone [<paths.tasks>/]<YYYY-MM>/<DD_NN-task>/out/<target> maps to the live target <target>.

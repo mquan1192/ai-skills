@@ -6,7 +6,7 @@ use qlib::err::QErr;
 use std::path::Path;
 
 const COMMANDS: &[&str] =
-    &["manifest", "checkpoint", "gate", "ticket", "intake", "release", "board", "stale", "preload", "steplog"];
+    &["manifest", "checkpoint", "gate", "ticket", "review", "intake", "release", "board", "stale", "preload", "steplog"];
 
 #[test]
 fn help() {
