@@ -18,6 +18,7 @@ The HTML file is the master. It is one self-contained file: CSS in a `<style>` e
 | `orphans: 3; widows: 3` | `p`, `li` |
 | `break-before: page` | Appendix, a new major part of a long report |
 | `thead { display: table-header-group; }` | Repeats the table header on every page (checked) |
+| `tfoot { display: table-row-group; }` | Prints the total once, after the last row. Without it the grand total stands at the foot of every page (checked) |
 
 Add the old `page-break-*` names next to `break-*` when the file may also be printed by an older engine. A table row taller than a page still splits: shorten it.
 

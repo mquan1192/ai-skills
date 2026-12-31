@@ -12,7 +12,7 @@ A table when the reader looks up exact values or compares many values across two
 4. **Units in the column header**, not in each cell: `Cost (EUR)`, `Share (%)`.
 5. **Numbers right aligned** (`class="num"`; the fonts of the template have digits of equal width, so add no `tabular-nums`: P11); text left aligned; headers aligned like their column.
 6. **Same number of decimals in a column**; choose the fewest that still show the difference that matters.
-7. **Order rows by meaning**: time order, the order of a process, or by size when the ranking is the message. Totals last, in `<tfoot>`, visibly set apart.
+7. **Order rows by meaning**: time order, the order of a process, or by size when the ranking is the message. Totals last, in `<tfoot>`, visibly set apart; the template prints them once, at the end of the table.
 8. **Light rules only**: one line under the header, thin lines between rows or none, no vertical lines unless the columns are dense numbers.
 9. **Status columns** carry a word ("On plan", "Late"); colour or a symbol may support the word, never replace it ("✓ On plan", not "✓"; H14).
 10. **One free column**: in a table with a column of sentences (description, note) put `class="text"` on the cells and the header of that column (on each, when there are two). It gets the free width; every other column is as wide as its longest value and never wraps. Without the class the browser spreads the width: labels break and rows grow to 4 lines (H20). Do not add widths or `<br>`.

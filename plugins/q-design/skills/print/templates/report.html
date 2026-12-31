@@ -55,6 +55,7 @@ p, li { orphans: 3; widows: 3; }
 table { width: 100%; border-collapse: collapse; margin: 2mm 0 6mm; font-size: var(--size-small); }
 caption { caption-side: top; text-align: left; font-weight: 600; padding-bottom: 1.5mm; }
 thead { display: table-header-group; }
+tfoot { display: table-row-group; } /* a total once, after the last row: browsers print a tfoot at the foot of every page */
 tr, figure, .keep { break-inside: avoid; page-break-inside: avoid; }
 th, td { padding: 1.2mm 2mm; border-bottom: 0.5pt solid var(--color-rule); text-align: left; vertical-align: top; }
 th { background: var(--color-table-head); border-bottom: 0.75pt solid var(--color-rule-strong); font-weight: 600; }

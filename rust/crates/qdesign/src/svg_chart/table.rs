@@ -143,6 +143,11 @@ impl Table {
             .collect();
         // a file of totals only is no table with a total row
         if hits.is_empty() || hits.len() == self.rows.len() {
+            if drop {
+                notes.push(format!(
+                    "--drop-total found no total row in column \"{x}\", every row is drawn; a total row is named Total, Sum, Tổng, Tổng cộng, 合計 or 計 and nothing else: name it so, or delete it, in a copy of the file"
+                ));
+            }
             return Ok(Vec::new());
         }
         if !drop {

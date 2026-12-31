@@ -41,8 +41,9 @@ Waiver: `<meta name="report-check-waive" content="H15: wide matrix needs a dense
 | H16 | 2 | Inline `style` attribute outside SVG, or a second `<style>` block | Move it to a template class |
 | H17 | 1 | Waiver without reason, or for a tier-1 rule | Give the reason; fix tier-1 rules |
 | H18 | 1 | An id used more than once (two inlined SVGs, a copied block) | Give each element its own id and change `aria-labelledby` and `url(#…)` too |
-| H19 | 3 | A total row (Total, Tổng, Tổng cộng, Cộng, 合計, 計) whose number is not the sum of its column. Not read: a column with `%`, a unit or a text; a total between the smallest and the largest value (an average); a table with cells over several rows | Correct the number, or say in the label what the row holds |
+| H19 | 3 | A total row (Total, Tổng, Tổng cộng, Cộng, 合計, 計) whose number is not the sum of its column. Not read: a column with `%`, a unit or a text; a total between the smallest and the largest value (an average); a table with cells over several rows, with "of which" rows (trong đó, うち) or an opening balance (tồn đầu kỳ, 繰越). A discount may stand without its minus sign | Correct the number, or say in the label what the row holds |
 | H20 | 3 | A table of five columns or more with a column of sentences and no cell of class `text`: short values wrap, rows get high | `class="text"` on the cells and the header of that column |
+| H21 | 1 | A sentence of the template is still there, word for word, also "Author or team" and the page header "Report title" | Write the real content, or remove the part |
 | P01 | 1 / 3 | Not a PDF (FAIL) / encrypted (CHECK) | Print again; encrypted files cannot be checked |
 | P02 | 1 / 3 | No pages / page count differs from `--pages` | Check breaks, one-page length |
 | P03 | 3 | No document language | Set `<html lang>`, print again |

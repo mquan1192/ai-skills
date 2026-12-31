@@ -7,13 +7,14 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ### Added
 - `print`, `deck`: rule P11 (a CHECK) names a font whose characters are stored in the PDF under private-use codes.
 - `print`: class `text` for the cells of a column of sentences: it gets the free width, the short columns fit their longest value and never wrap. Tables of 26 rows or more have lower rows, tables of six columns or more narrower gaps. Rule H20 (a CHECK) names a table that needs the class.
-- `print`: `q design report-check` finds a total row whose number is not the sum of its column (H19, a CHECK), in Vietnamese, Japanese and English and in both number styles. Columns with a rate, an average, a unit or a text are left out.
+- `print`: `q design report-check` finds a total row whose number is not the sum of its column (H19, a CHECK), in Vietnamese, Japanese and English and in both number styles. Columns with a rate, an average, a unit or a text are left out, and tables with "of which" rows or an opening balance; a discount may stand without its minus sign.
+- `print`: `q design report-check` fails when a sentence of the template is still in the report (H21), in the page header too.
 - `extract`: works with Playwright itself when `playwright-cli` is not installed: one small script opens the page, takes the same values and closes.
 - `diagram`: `role` on a step of a flow says who does it, as the last line of the box, with a quiet fill per role (`"role_fill": false` for none).
 - `diagram`: a `print` line gives the size of the smallest label on A4 portrait, `CHECK` under 7 pt with what to change: only what this drawing has (items, `role`, labels of two lines, columns), and the other `direction` only when it was tried and gives larger text.
 - **`q design shot FILE`** takes a PNG of a local HTML page, a deck (`--page N` or `all`) or an SVG with the installed browser, offline, so that Claude looks at its work. The skills `web`, `deck`, `chart` and `diagram` name it where they say "look". It never overwrites without `--force`.
-- `deck`: `q design deck-pdf` reports the real text size inside a scaled figure (D24), low contrast (D25), a block over text or two texts over each other (D26) and a nearly empty slide (D27).
-- `chart`: `--highlight NAME` keeps one bar, line or slice in colour and greys the rest; `--drop-total` leaves out a total row; `--hide-title` for a slide that already has the title; `--width-mm`, `--height-mm`, `--tokens` and `--decimal-comma` as in `svg-chart`.
+- `deck`: `q design deck-pdf` reports the real text size inside a scaled figure (D24), low contrast (D25), also on coloured table rows, a block over text or two texts over each other (D26) and a nearly empty slide (D27).
+- `chart`: `--highlight NAME` keeps one bar, line or slice in colour and greys the rest; `--drop-total` leaves out a total row, or says that it found none; `--hide-title` for a slide that already has the title; `--width-mm`, `--height-mm`, `--tokens` and `--decimal-comma` as in `svg-chart`.
 - `chart`: CSV files separated by semicolons or tabs, with a BOM, with a decimal comma or thousands separators. A `NOTE` says how a number such as `1.240` was read when it can mean two values, and names a row that looks like a total.
 
 ### Changed
@@ -30,6 +31,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `web`: a new page about a subject starts from the picture, colours and type of that subject, before the starter tokens.
 
 ### Fixed
+- **`print`: a table over several pages printed its grand total at the foot of every page.** It now stands once, after the last row. A report made from an earlier template needs the line `tfoot { display: table-row-group; }` in its CSS.
 - **`print`, `deck`: digits and hyphens of the PDF were unreadable for some PDF readers** ("SC-001" copied as "SC", a strange sign, "001") on Linux systems where "Segoe UI" gives the font Inter. The templates use no `tabular-nums` and no contextual letters any more; columns still line up.
 - **`extract`: the colour variables of Tailwind 4 pages were lost.** Custom properties are read on `:root`, `:host` and `html`, also inside `@layer`, `@media`, `@supports`, `@container` and `@import`; values under a condition that is not in force (a dark palette) are listed apart.
 - `web`: `q design render-check` said `OK` at 375 px for a page that overflows on a phone, because the browser window is never narrower than 500 px. The page is now measured in a frame of exactly 375 px; when it refuses the frame or behaves differently in it, the line is `CHECK R01`, not `OK`.

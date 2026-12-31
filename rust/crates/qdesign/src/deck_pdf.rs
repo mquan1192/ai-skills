@@ -366,6 +366,60 @@ mod tests {
         Ok(())
     }
 
+    /// A table with these attributes for the row, its parts or the table; the colours are dark blue under white or dark text.
+    fn table(before: &str, row: &str) -> String {
+        format!("<table {before}<tr {row}><td>Phương án</td><td>20.000.000</td></tr></table>")
+    }
+
+    #[test]
+    fn a_colour_behind_the_cells_counts() -> Result<(), QErr> {
+        let (white, dark) = ("background:#1f3a4d;color:#fff", "background:#1f3a4d;color:#222");
+        let filler = "<p>Một dòng nội dung đủ dài để trang này không bị coi là gần như trống.</p>";
+        let both = |colours: &str| {
+            let (back, fore) = colours.split_once(';').unwrap_or_default();
+            [
+                table(">", &format!("style=\"{colours}\"")),
+                table(&format!("><tbody style=\"{colours}\">"), ""),
+                // a column; a cell over two columns has the colour of the first one
+                table(&format!("style=\"{fore}\"><col style=\"{back}\"><col style=\"{back}\">"), ""),
+                format!("<table><col style=\"{back}\"><col><tr><td colspan=\"2\" style=\"{fore}\">一二三四</td></tr></table>"),
+                // a cell over two rows has the colour of its own row
+                format!("<table><tr style=\"{colours}\"><td rowspan=\"2\">一<br>二<br>三</td></tr><tr style=\"background:#888\"></tr></table>"),
+                table("style=\"border-collapse:separate;border-spacing:12px\">", &format!("style=\"{colours}\"")),
+                format!("<table><tr style=\"{colours}\"><td>{}</td></tr></table>", table(">", "")),
+                format!("<div style=\"display:table\"><div style=\"display:table-row;{colours}\"><div style=\"display:table-cell\">一二三四</div></div></div>"),
+            ]
+            .map(|t| t + filler)
+        };
+        let clean = [
+            // a light row or cell on a dark one, a row that lets the dark table through, a picture on the row
+            table(&format!("style=\"{white}\">"), "style=\"background:#eee;color:#222\""),
+            format!("<table><tr style=\"{white}\"><td>一</td><td style=\"background:#fff;color:#222\">二</td></tr></table>"),
+            table("style=\"background:#000;color:#fff\">", "style=\"background:#ffffff33\""),
+            table(">", "style=\"background:linear-gradient(#1f3a4d,#000);color:#fff\""),
+            // a table paints nothing behind its caption
+            table(&format!("style=\"{white}\"><caption style=\"color:#222\">Bảng 1</caption>"), ""),
+            // a band made of a ::before, also a turned one; a shape that <use> draws
+            format!("<style>.q{{position:relative;z-index:0;color:#fff}}.q::before{{content:'';position:absolute;inset:0;z-index:-1;background:#1f3a4d}}</style><p class=\"q\">Chữ trắng trên dải tối</p>{filler}"),
+            format!("<style>.w{{position:relative;color:#fff}}.w p{{position:relative}}.w::before{{content:'';position:absolute;inset:0;transform:skewX(-9deg);background:#1f3a4d}}</style><div class=\"w\"><p>Chữ trắng trên dải tối</p></div>{filler}"),
+            "<figure><svg viewBox=\"0 0 400 100\" style=\"width:800px\"><defs><g id=\"b\"><rect width=\"400\" height=\"100\" fill=\"#1f3a4d\"/></g></defs><use href=\"#b\"/><text x=\"9\" y=\"40\" font-size=\"12\" fill=\"#fff\">在庫</text></svg></figure>".to_owned(),
+        ];
+        let good: Vec<String> = both(white).into_iter().chain(clean).collect();
+        let Some(found) = looked(&deck(&good.iter().map(String::as_str).collect::<Vec<_>>()))? else { return Ok(()) };
+        assert_eq!(found, Vec::<String>::new());
+        let low = [
+            table(&format!("style=\"{white}\">"), "style=\"background:#eee\""),
+            table("style=\"color:#fff\">", "style=\"background:#1f3a4d33\""),
+            table(&format!("style=\"{white}\"><caption>Bảng 1</caption>"), ""),
+            format!("<style>.k{{position:relative;color:#ccc}}.k::after{{content:'';position:absolute;right:0;top:0;width:20px;height:20px;background:#1f3a4d}}</style><p class=\"k\">Chữ quá nhạt trên nền trắng</p>{filler}"),
+        ];
+        let bad: Vec<String> = both(dark).into_iter().chain(low).collect();
+        let found = looked(&deck(&bad.iter().map(String::as_str).collect::<Vec<_>>()))?.unwrap_or_default();
+        let want: Vec<String> = (1..=bad.len()).map(|i| format!("FAIL D25 d slide {i}")).collect();
+        assert_eq!(found, want);
+        Ok(())
+    }
+
     #[test]
     fn what_a_viewer_cannot_read_is_named() -> Result<(), QErr> {
         let filler = "<p>Một dòng nội dung đủ dài để trang này không bị coi là gần như trống.</p>";

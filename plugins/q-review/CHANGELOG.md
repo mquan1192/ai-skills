@@ -14,6 +14,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ### Fixed
 - `doc`: a column with numbers such as `1.240` and `980` was read as decimals, so the finding on a wrong total (DS11) named a wrong sum.
+- `doc`: DS11 no longer reports a right total in a table with "of which" rows, an opening balance or a discount without its minus sign.
 - `code-check-report --root` reads file names with spaces (`docs/休暇 一覧.md:1`).
 - The section "Not reviewed, with reason" is found under a Vietnamese or Japanese heading as well (`R10`, `C05`, `DC10`), and `R08` names it "Not reviewed" instead of the old "NOT CHECKED".
 - `q review doc-scan` refuses an Office file with more than 50 MB of XML, 8 MB of text, 4 million tags, 256 tags inside each other, 128 namespaces in one part or a DTD (`<!DOCTYPE`), which no Office program writes; a small file made for it could use up the memory or keep the command busy for minutes.
