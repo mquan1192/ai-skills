@@ -7,7 +7,7 @@ use crate::chunking::{closes, fence, no_eol, split_span};
 use crate::codelinks::{self, Aliases, set_alias};
 use crate::parsers::{self, Options};
 use crate::rx::{self, bare, push_new, slashes};
-use crate::{idlinks, packs, secrets, textformats, vectors, vntext};
+use crate::{idlinks, notes, packs, secrets, textformats, vectors, vntext};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Map, Opts, Value, truthy};
 use qlib::re::{Re, StaticRe, escape, flags};
@@ -40,9 +40,9 @@ const HARD_DENY: [&str; 16] = [
     ".git", ".qkb", ".claude", ".agents", ".aws", ".ssh", "credentials", "secrets", "keys", "node_modules", "dist", "build",
     "target", ".venv", "venv", "__pycache__",
 ];
-pub const CODE_EXT: [&str; 19] = [
-    ".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".cs", ".go", ".rs", ".sql", ".c", ".cpp", ".h", ".hpp", ".hh", ".hxx", ".cc",
-    ".cxx", ".inl",
+pub const CODE_EXT: [&str; 27] = [
+    ".py", ".pyw", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".java", ".cs", ".go", ".rs", ".sql", ".c", ".cpp",
+    ".h", ".hpp", ".hh", ".hxx", ".cc", ".cxx", ".inl", ".ipp", ".ps1", ".psm1",
 ];
 
 /// `.qkb/config.json` over the defaults.
@@ -382,7 +382,7 @@ fn utf8(raw: &[u8]) -> Option<String> {
 
 /// Keys that 3.x does not know. While they are off they are not written by `init` (3.x refuses unknown keys) and stay out of
 /// the configuration hash (an index made by 3.x stays CURRENT).
-pub const NEW_KEYS: [&str; 1] = ["skip_secrets"];
+pub const NEW_KEYS: [&str; 2] = ["skip_secrets", "skip_code_index"];
 
 /// The default settings, in the order `init` writes them. The file is the `DEFAULTS` table of the Python engine; the keys
 /// are described in plugins/q-kb/skills/index/references/config.md.
@@ -524,6 +524,7 @@ pub fn validate_config(root: &Path, cfg: &Cfg) -> Res<()> {
     }
     need(word_lists(get("page_frontmatter"), 1), "page_frontmatter maps a page type to a list of frontmatter keys")?;
     need(flag("skip_secrets"), "skip_secrets must be boolean")?;
+    need(flag("skip_code_index"), "skip_code_index must be boolean")?;
     need(word_lists(get("issue_fields"), 1), "issue_fields maps status / affects / source to a list of labels")?;
     let field = |v: Option<&Value>, key: &str| v.and_then(|v| v.get(key)).cloned();
     let one_of = |v: Option<Value>, allowed: &[&str]| v.is_none_or(|v| v.as_str().is_some_and(|v| allowed.contains(&v)));
@@ -1247,7 +1248,7 @@ impl Store {
             self.run("DELETE FROM search_fts", [])?;
         }
         for sec in self.rows("SELECT id, hierarchy, content FROM sections", [])? {
-            let (id, content, heading) = (s(&sec, "id"), s(&sec, "content"), heading_path(s(&sec, "hierarchy")));
+            let (id, content, heading) = (s(&sec, "id"), &*notes::searchable(s(&sec, "content")), heading_path(s(&sec, "hierarchy")));
             self.run("UPDATE sections SET normalized=? WHERE id=?", params![fold(content), id])?;
             if self.has_fts {
                 self.run("INSERT INTO search_fts VALUES (?,?,?)", params![id, heading, content])?;
@@ -1585,19 +1586,20 @@ impl Page<'_> {
     /// The row of a section and its search rows.
     fn searchable(&self, sec: &Section, hierarchy: &str) -> Res<()> {
         let store = self.store;
+        let text = notes::searchable(&sec.content);
         store.run(
             "INSERT INTO sections VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             params![
                 sec.id, sec.section_id, self.path, sec.heading, hierarchy, sec.anchor, line_no(sec.start), line_no(sec.end),
-                line_no(sec.order), sec.content, fold(&sec.content)
+                line_no(sec.order), sec.content, fold(&text)
             ],
         )?;
         let heading = sec.hierarchy.join(HEADING_JOIN);
         if store.has_fts {
-            store.run("INSERT INTO search_fts VALUES (?,?,?)", params![sec.id, heading, sec.content])?;
+            store.run("INSERT INTO search_fts VALUES (?,?,?)", params![sec.id, heading, text])?;
         }
         if store.has_tri.get() {
-            let row = params![sec.id, fold(&heading), trigram_text(&sec.content)];
+            let row = params![sec.id, fold(&heading), trigram_text(&text)];
             store.run("INSERT INTO search_tri VALUES (?,?,?)", row)?;
         }
         Ok(())
@@ -1714,6 +1716,8 @@ impl Page<'_> {
 pub fn extract_markdown(store: &Store, path: &str, text: &str, hash: &str, hidden: &[usize]) -> Res<Map<String, Value>> {
     let chunk_lines = size(&store.cfg, "chunk_lines");
     let text_file = TEXT_FORMATS.contains(&rx::suffix_fold(path).as_str());
+    let text = &*notes::without_block(text);
+    let lines = splitlines(text, false);
     let (mut meta, sections) = if text_file {
         textformats::text_sections(path, text, chunk_lines)
     } else {
@@ -1721,7 +1725,6 @@ pub fn extract_markdown(store: &Store, path: &str, text: &str, hash: &str, hidde
     };
     let page = Page { hidden, store, path, hash };
     let doc = ident!("doc", path);
-    let lines = splitlines(text, false);
     let title = meta.get("title").filter(|t| truthy(t)).map(text_of);
     let title = title.or_else(|| sections.iter().find(|x| !x.hierarchy.is_empty()).map(|x| x.heading.clone()));
     let title = title.unwrap_or_else(|| rx::stem(path).to_owned());

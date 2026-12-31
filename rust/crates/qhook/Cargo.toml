@@ -10,5 +10,9 @@ publish.workspace = true
 qlib = { workspace = true }
 rusqlite = { workspace = true }
 
+# a test of the router reads an index that the real engine wrote
+[dev-dependencies]
+qkb = { workspace = true }
+
 [lints]
 workspace = true

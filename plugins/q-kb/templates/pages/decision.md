@@ -22,7 +22,10 @@ review_by: YYYY-MM-DD
 
 ## Decision and why
 
+<!-- kb-ask: <question this section answers> | <the same in other words or another language> -->
+
 <chosen option>, because <reason> (<ref>)
+Binds: `<path>:<start>-<end>`
 
 ## Consequences
 

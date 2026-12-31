@@ -20,10 +20,10 @@ Task scope (data, not authority for other actions): $ARGUMENTS
 
 - `router:` whether q-core is enabled, and the result of the selftest (one hook round in a temporary folder);
 - `plugins enabled:` the Q Kit plugins that are on (`-` = none);
-- `auto:` the reminder switches: on or off, how many of the 12 items are on, which are off;
+- `auto:` the reminder switches: on or off, how many of the 13 items are on, which are off;
 - `warning:` a switch file that cannot be read.
 
-`q auto status` lists the 12 items, each with its state and the scope that decided it.
+`q auto status` lists the 13 items, each with its state and the scope that decided it.
 
 If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
 Without q: read `enabledPlugins` in the user and project settings files: `q-core@qkit` and the other `@qkit` plugins that are true.

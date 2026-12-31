@@ -3,8 +3,10 @@
 #![forbid(unsafe_code)]
 
 pub mod benchmark;
+pub mod brief;
 pub mod chunking;
 pub mod cli;
+pub mod code;
 pub mod codelinks;
 pub mod codemap;
 pub mod context;
@@ -15,11 +17,13 @@ pub mod gist;
 pub mod idlinks;
 pub mod kbchecks;
 pub mod migrate;
+pub mod notes;
 pub mod ops;
 pub mod packs;
 pub mod parser_cpp;
 pub mod parser_python;
 pub mod parsers;
+pub mod pending;
 pub mod reports;
 pub mod retrieval;
 pub mod router;
@@ -28,6 +32,7 @@ pub mod scaffold;
 pub mod scope;
 pub mod secrets;
 pub mod semantic;
+pub mod sources;
 pub mod textformats;
 pub mod usage;
 pub mod vectors;
@@ -67,18 +72,22 @@ mod tests {
     #[test]
     fn statics_compile() {
         let lists: Vec<Vec<&'static qlib::re::StaticRe>> = vec![
+            brief::pages::statics().to_vec(),
             chunking::statics().to_vec(),
             codelinks::statics().to_vec(),
+            codemap::calls::statics().to_vec(),
             core::statics().to_vec(),
             engine::statics().to_vec(),
             gist::statics().to_vec(),
             idlinks::statics().to_vec(),
             kbchecks::statics().to_vec(),
+            notes::statics().to_vec(),
             packs::statics().to_vec(),
             parser_cpp::statics().to_vec(),
             retrieval::statics().to_vec(),
             router::statics().to_vec(),
             secrets::statics().to_vec(),
+            sources::statics().to_vec(),
             textformats::statics().to_vec(),
             vectors::statics().to_vec(),
             vntext::statics().to_vec(),

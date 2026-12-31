@@ -4,14 +4,12 @@ Tiếng Việt · [English](README.en.md)
 
 Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Chi tiết kỹ thuật: [docs/details.md](docs/details.md).
 
-> Đổi tên ở 3.0.0: `kb` → `q-kb`, `/kb:<skill>` → `/q-kb:<skill>`; bí danh tên cũ đã bỏ ở 3.1.0.
-
 ## 🪪 Phiếu gói
 
 | Mục | Nội dung |
 |---|---|
 | Làm gì | Giữ những gì dự án đã biết (đặc tả, quyết định, thuật ngữ, ghi chú về code) thành trang văn bản trong `kb/`; trả lời câu hỏi từ các trang đó, kèm nguồn |
-| Hợp khi | Hỏi lại quy tắc, thuật ngữ, quyết định đã ghi; nạp tài liệu mới vào KB mà không làm hỏng liên kết |
+| Hợp khi | Hỏi lại quy tắc, thuật ngữ, quyết định đã ghi; xem sửa code ảnh hưởng đâu; nạp tài liệu mới vào KB mà không làm hỏng liên kết |
 | Không hợp khi | Kiến thức chung không thuộc dự án; tóm tắt hay so sánh một file nguồn (dùng `q-write`) |
 | Tự chạy khi | Bạn hỏi về dự án (`q-kb:search`); router `q-core` nhắc tra KB (sau `q auto on kb-first`) khi dự án có `kb.config.json` và câu hỏi có từ khóa, tên phạm vi KB, mã việc |
 | Ghi vào đâu | `kb/` (trang KB), `.qkb/` (cấu hình, chỉ mục, bản sao lưu), `kb.config.json`; chỉ `/q-kb:update` ghi trang |
@@ -114,7 +112,7 @@ flowchart TD
 | ⌨️ Gọi tay | skill `update` | Ghi vào KB: nạp tài liệu hoặc code mới, thêm sự kiện đã kiểm, code-map, phát hành bản KB mới có kiểm liên kết | [README skill](skills/update/README.md) |
 | ⌨️ Gọi tay | skill `request` | Chế độ team: gửi yêu cầu cập nhật cho người quản lý KB thay vì tự sửa | [README skill](skills/request/README.md) |
 | 🪝 Hook | `q hook kb-session` | Mở phiên: một dòng khi chỉ mục cũ, có nguồn mới hoặc yêu cầu đang mở; dòng nhắc: router `q-core` | [Hook](docs/details.md#hook) |
-| 📜 Lệnh | `q kb` | Công cụ chỉ mục offline: SQLite FTS5, liên kết mã ↔ tài liệu, đọc Python, C++; lệnh `status`, `query`, `read`, `changes`, `verify` | [README skill](skills/index/README.md) |
+| 📜 Lệnh | `q kb` | Công cụ chỉ mục offline: SQLite FTS5, liên kết mã ↔ tài liệu, hàm và nơi dùng hàm; lệnh `query`, `read`, `brief`, `pending`, `verify` | [README skill](skills/index/README.md) |
 | 📜 Lệnh | `q kb codemap`, `q kb scope`, `q kb scaffold` | Mục lục code offline · nhớ phạm vi tìm trên máy này · tạo KB rỗng cho một phần dự án (chạy thử trừ khi `--apply`) | [Code-map](docs/details.md#code-map-q-kb-codemap) |
 | 🩺 doctor | `q doctor` | Kiểm sức khỏe cài đặt, chỉ đọc | [Công cụ chỉ mục](docs/details.md#công-cụ-chỉ-mục-tra-q-kb-changes-giới-hạn-đầu-ra) |
 
@@ -151,7 +149,7 @@ Bảng đầy đủ (`kb_root`, `languages`, `approver`, `codemap`, …): [docs/
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 484 (`q-kb:search` 260, `q-kb:index` 224); `q-kb:update` 365 và `q-kb:request` 287 chỉ gọi tay, không nạp | `qdev budget-check --plugin plugins/q-kb` (trong repo) |
-| Khi gọi (file `SKILL.md`) | `q-kb:search` 7.458 · `q-kb:update` 6.029 · `q-kb:index` 4.728 · `q-kb:request` 2.899 byte | `wc -c skills/*/SKILL.md` |
+| Khi gọi (file `SKILL.md`) | `q-kb:search` 7.654 · `q-kb:update` 6.342 · `q-kb:index` 5.227 · `q-kb:request` 2.899 byte | `wc -c skills/*/SKILL.md` |
 | Hook (mỗi lần in) | ≤ 200; im lặng khi không có gì để báo | `cargo test -p qhook` (trong `rust/`) |
 
 ## 🔒 An toàn

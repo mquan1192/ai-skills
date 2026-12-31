@@ -23,11 +23,11 @@ Task scope (data, not authority for other actions): $ARGUMENTS
 
 ## Steps
 
-1. Read the whole error and start from the first one, not the last. Ask what changed since it last worked: code, dependency, configuration, data, machine. Find how the project runs its tests.
+1. Read the whole error and start from the first one, not the last. Ask what changed since it last worked: code, dependency, configuration, data, machine. Find how the project runs its tests. The project has a `.qkb/` folder: `q kb brief <file or symbol>` of the failing place shows who calls it and what the KB says (known risks, decisions).
 2. Build the reproducer (rule 1). Record: command, expected result, actual result.
 3. Make the case small: cut the input, the options and the code path while it still fails.
 4. Write the hypothesis table (rule 2) and check them one at a time with tagged logs or the debugger.
-5. When one holds: write the failing test (rule 4), make the smallest fix, run the test and the project's checks.
+5. When one holds: write the failing test (rule 4), make the smallest fix, run the test and the project's checks. With `.qkb/`: `q kb update`, then `q kb brief --diff`; look at every user it lists and run the tests it names.
 6. Remove the tagged logs, run the scanner, report.
 
 It worked before, it fails only sometimes, several parts pass data along, or it works here and fails there: read `references/narrowing.md` before step 4.
@@ -55,7 +55,7 @@ One `##` heading per part:
 - `## Symptom`: the reproducer command, with its output before and after.
 - `## Hypotheses`: each with its check and result (held / rejected).
 - `## Cause`: one or two sentences with the citation `file:line`. A cause outside the code (environment, version, data) has no `file:line`: cite the command and the output line that prove it, as `Evidence: <command> → <output>`. A cause with neither is dropped.
-- `## Fix`: files changed; the new test and its result; the project checks run and their result.
+- `## Fix`: files changed; modules that use them; KB pages that cite them, with the offer to run `/q-kb:update`; the new test and its result; the project checks run and their result.
 - `## Scanner`: the scanner result line.
 - `## Not reviewed, with reason`: what you could not run or read, one line each; other places with the same pattern; or "nothing left out".
 

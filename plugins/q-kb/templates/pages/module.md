@@ -12,6 +12,8 @@ review_by: YYYY-MM-DD
 
 ## Responsibility
 
+<!-- kb-ask: <question this section answers> | <the same in other words or another language> -->
+
 ## Entry points
 
 | Symbol | Ref | Role |
@@ -19,6 +21,8 @@ review_by: YYYY-MM-DD
 | `<Class::method>` | `SRC/<file>:<line>` | … |
 
 ## Main flow
+
+<!-- kb-ask: <question this section answers> | <the same in other words or another language> -->
 
 1. … (`SRC/<file>:<start>-<end>`)
 
@@ -29,6 +33,7 @@ review_by: YYYY-MM-DD
 
 ## Dependencies
 
+<!-- from `q kb brief <folder>/`; keep "likely" where it says so -->
 - calls → …
 - called by ← …
 

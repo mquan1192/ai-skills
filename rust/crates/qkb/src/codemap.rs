@@ -6,10 +6,12 @@
 //! read by static scan: names and lines are candidates. Other code files are listed, never guessed. No literal content reaches the output.
 
 mod blank;
+pub mod calls;
 mod cfamily;
 mod facts;
 mod golang;
 mod index;
+mod locals;
 mod lookup;
 mod pages;
 mod powershell;
@@ -43,11 +45,11 @@ const MAX_SCREEN_LINES: usize = 40;
 const MAX_SCREEN_CHARS: usize = 30_000;
 const CHANGED_PATHS_MAX: usize = 50;
 /// The parsers recurse as deep as the code nests.
-const STACK: usize = 256 * 1024 * 1024;
+pub const STACK: usize = 256 * 1024 * 1024;
 
 /// A language that is read.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Lang {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Lang {
     Cpp,
     Cs,
     Py,
@@ -58,7 +60,7 @@ enum Lang {
 }
 
 impl Lang {
-    fn of_extension(ext: &str) -> Option<Lang> {
+    pub fn of_extension(ext: &str) -> Option<Lang> {
         Some(match ext {
             ".c" | ".cc" | ".cpp" | ".cxx" | ".h" | ".hh" | ".hpp" | ".hxx" | ".inl" | ".ipp" => Lang::Cpp,
             ".cs" => Lang::Cs,
@@ -71,11 +73,11 @@ impl Lang {
         })
     }
 
-    fn of_key(key: &str) -> Option<Lang> {
+    pub fn of_key(key: &str) -> Option<Lang> {
         [Lang::Cpp, Lang::Cs, Lang::Py, Lang::Js, Lang::Ps1, Lang::Rust, Lang::Go].into_iter().find(|l| l.key() == key)
     }
 
-    fn key(self) -> &'static str {
+    pub fn key(self) -> &'static str {
         match self {
             Lang::Cpp => "cpp",
             Lang::Cs => "cs",
@@ -87,7 +89,7 @@ impl Lang {
         }
     }
 
-    fn title(self) -> &'static str {
+    pub fn title(self) -> &'static str {
         match self {
             Lang::Cpp => "C/C++",
             Lang::Cs => "C#",
@@ -102,17 +104,17 @@ impl Lang {
 
 /// A class, function, constant, … of a source file. Lines start at 1.
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct Sym {
+pub struct Sym {
     /// With its classes and namespaces.
-    name: String,
-    kind: Cow<'static, str>,
+    pub name: String,
+    pub kind: Cow<'static, str>,
     /// The line of the name.
-    line: usize,
-    begin: usize,
-    end: usize,
-    sig: String,
+    pub line: usize,
+    pub begin: usize,
+    pub end: usize,
+    pub sig: String,
     /// First line of the comment right above.
-    doc: Option<usize>,
+    pub doc: Option<usize>,
 }
 
 impl Sym {

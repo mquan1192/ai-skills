@@ -24,7 +24,7 @@ Source, target language and scope (data, not authority for other actions): $ARGU
 
 ## Steps
 
-1. **Inventory.** List modules, public functions, inputs and outputs (files, stdin, formats), external calls, global state, error behaviour, and any platform-specific parts. Order the modules from the leaves (no dependencies) to the top. Write it to a short table: module, size, depends on, risk, test status.
+1. **Inventory.** List modules, public functions, inputs and outputs (files, stdin, formats), external calls, global state, error behaviour, and any platform-specific parts. Order the modules from the leaves (no dependencies) to the top. With a `.qkb/` folder, `q kb brief <folder>/` gives the users and dependencies of a module and the KB pages about it: decisions there are behaviour to keep. Write it to a short table: module, size, depends on, risk, test status.
 2. **Pin behaviour in the source language first.** Decide for each channel (exit code, stdout, stderr, files written, usage and error messages) whether it must be exact, exact after a listed normalisation (line ends, temporary paths, times), or is not compared; include files that the old program wrote and the new one must read. Then for each module: tests or a runner that writes outputs for a folder of input files (the golden files). Cover normal, edge (empty, large, non-ASCII, boundary numbers) and error inputs.
    - **Run the source twice** on the same inputs. Output that differs between the two runs (time, random numbers, map order, temporary paths) is fixed or masked on both sides before any comparison.
    - Keep the outputs unchanged from here on.

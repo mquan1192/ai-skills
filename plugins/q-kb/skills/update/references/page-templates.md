@@ -16,6 +16,8 @@ change it, not before):
 `q kb verify` warns `frontmatter` when a key that `page_frontmatter` of `.qkb/config.json` lists for the type is missing.
 A project set up with 3.x has no such list: offer it, do not add it by yourself.
 
+**Every section** with two lines or more gets a hidden `<!-- kb-ask: … -->` line under its heading (`conventions.md` § 5).
+
 **Document → `KB/docs/<ShortID>.md`** (about 150 lines at most):
 
 ```markdown
@@ -39,7 +41,7 @@ A project set up with 3.x has no such list: offer it, do not add it by yourself.
 ## Entry points     | Symbol | `SRC/file.cpp:line` | Role |
 ## Main flow        1. ... (`SRC/file.cpp:line`)
 ## Parameters / config keys / constants   | Name | Value / default | `SRC/file.cpp:line` |
-## Dependencies     calls → / called by ←
+## Dependencies     calls → / called by ← (from `q kb brief <folder>/`)
 ## Differences between source trees (if more than one)
 ## Open points
 ```
@@ -50,7 +52,7 @@ version and the priority rule from `notes.md` / the policy file; never pick one 
 **Decision → `KB/decisions/<NNNN>-<short-name>.md`** (next free number): front matter also has `status` (`proposed`,
 `accepted`, `replaced`, `dropped`), `date` and, when it replaces an older decision, `supersedes: 0001-jwt.md`: the file
 name as seen from the new page's folder. A path from the project root, a name in backticks or a link is ignored without
-a warning. No older decision → delete the line. Sections: Context, Options considered, Decision and why, Consequences,
+a warning. No older decision → delete the line. Cite the code the decision binds as `path:start-end`. Sections: Context, Options considered, Decision and why, Consequences,
 How to confirm. Set the older page to `status: replaced`; never delete it. After `q kb update`,
 `q kb related <new page> --direction out --depth 1` must show the `SUPERSEDES` edge; no edge → correct the name.
 

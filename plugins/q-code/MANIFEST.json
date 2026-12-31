@@ -320,8 +320,8 @@
       "bytes": 7459
     },
     "skills/change/SKILL.md": {
-      "sha256": "402fd978e000c939c992b3f2687807cf405b5177c93e7ce1ee4cb8eac6ff8813",
-      "bytes": 6054
+      "sha256": "9d239284c9110a363e76e48704d38bfa913cffd2dc805d73caee7ea42df5d5f8",
+      "bytes": 7049
     },
     "skills/change/references/test-mistakes.md": {
       "sha256": "b032bc299a08d203311bd3f7d9a9b584a321bc6912c36395af0870629b9ae994",
@@ -364,8 +364,8 @@
       "bytes": 5954
     },
     "skills/debug/SKILL.md": {
-      "sha256": "dc06637bf97ddd54fb82ba9dd47e5f97e326f843c2a38a8131c4f99032ba3b55",
-      "bytes": 5962
+      "sha256": "ade9dddc402188a6f50387939571e7a6937922192029c30b27bd95c17430e52e",
+      "bytes": 6310
     },
     "skills/debug/references/narrowing.md": {
       "sha256": "a89c0b71f2d941a8829a00543c02b75732fe3ca79eedf6bf2195e7b85b8512e4",
@@ -404,8 +404,8 @@
       "bytes": 4875
     },
     "skills/port/SKILL.md": {
-      "sha256": "bfe09e9501941feef26ae7e99ea62179a1dbbff41d02dce40407329ff76ccdbd",
-      "bytes": 5862
+      "sha256": "59751ee96b95f806c88ca96bf1c27fd933d2d3a6aa925b5517f533446a0834da",
+      "bytes": 6019
     },
     "skills/port/references/live-switch.md": {
       "sha256": "bab9a602ee7726c60d76e9e8d3a23356fcda3bff9d474d8d82223972cc7cf4b2",
@@ -432,8 +432,8 @@
       "bytes": 5555
     },
     "skills/rust/SKILL.md": {
-      "sha256": "1425d0ee9a8fc75d9cc932e1a8c2b9926762511706276531da3ec567ac82d6f4",
-      "bytes": 5045
+      "sha256": "1a8771b01e1423dd06259f2c5ce9f1ef6b6c87928c9a1f803b23cb0e5d9680cf",
+      "bytes": 5519
     },
     "skills/rust/assets/clippy.toml": {
       "sha256": "373744292fba5d72553f1ac520c423443872940c31287d0bcfca165479a465e5",

@@ -479,6 +479,7 @@ dependencies = [
 name = "qhook"
 version = "4.3.0"
 dependencies = [
+ "qkb",
  "qlib",
  "rusqlite",
 ]

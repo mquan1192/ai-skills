@@ -26,7 +26,7 @@ Ví dụ câu kích hoạt (lấy từ `evals/index.triggers.json`):
 
 | Cách cài | Lệnh gọi |
 |---|---|
-| Plugin | `/q-kb:index [status \| update \| verify \| impact <node> \| related <node> \| doctor]` |
+| Plugin | `/q-kb:index [status \| update \| verify \| pending \| brief <file> \| impact <node> \| related <node> \| doctor]` |
 | Cài kiểu thư mục | `/kb-index …` (skill nằm ở `.claude/skills/kb-index/`) |
 
 Claude cũng tự gọi skill này khi câu hỏi khớp mô tả (skill không có `disable-model-invocation`).
@@ -42,6 +42,7 @@ Trang KB (kb/**/*.md) + mã nguồn (projects/)
 .qkb/cache/index.sqlite3
   ├─ sections + FTS5 (unicode61) + FTS5 trigram   → search / query / read
   ├─ nodes, edges (đồ thị liên kết, ID, include)  → related / path / impact
+  ├─ code_symbols, code_calls (hàm, nơi gọi)      → brief, dòng code: của search
   └─ files (hash, size, mtime), history, meta     → status / verify
 ```
 
@@ -50,6 +51,7 @@ Luồng thường dùng (theo `skills/index/SKILL.md`):
 2. `STALE` → `q kb update --format json`. Chỉ khi chưa có chỉ mục mới dùng `q kb build`.
 3. Kiểm liên kết: `q kb verify --links --format json` → số `broken`, kèm file và dòng. Chỉ tính link; tên file trong backtick không dẫn tới đâu nằm ở `backtick_paths`.
 4. Phụ thuộc, ảnh hưởng: `q kb related <node>`, `q kb impact <node>`, `q kb path <từ> <đến>` (`--depth`, mặc định 2).
+   Sửa code ảnh hưởng đâu: `q kb brief <file>`, sau khi sửa: `q kb update`, `q kb brief --diff`. KB còn thiếu gì: `q kb pending`.
    Trang trung tâm và trang mồ côi: `q kb hubs`.
 5. Đổi phạm vi chỉ mục: `q kb init --dry-run`, sửa `.qkb/config.json`, rồi `q kb update`.
 6. Chỉ mục kiểu cũ: `q kb migrate --dry-run`, rồi `q kb migrate` (sao lưu trước).
@@ -65,11 +67,11 @@ Mã thoát của `q kb` (`skills/index/references/commands.md`): 0 = xong (chỉ
 | Thành phần | Chi tiết | Nguồn |
 |---|---|---|
 | Chương trình | `q`, viết bằng Rust, có sẵn SQLite bên trong; không phải cài gì thêm | `rust/crates/qkb` trong repo |
-| Mã hóa văn bản | UTF-8, UTF-16, Shift_JIS, EUC-JP, ISO-2022-JP; file dùng mã hóa khác có tên trong `skipped` | `references/commands.md` |
+| Mã hóa văn bản | UTF-8, UTF-16, Shift_JIS, EUC-JP, ISO-2022-JP; file dùng mã hóa khác có tên trong `skipped` | `references/config.md` |
 | Tìm kiếm | SQLite FTS5: bảng `search_fts` (tokenizer `unicode61 remove_diacritics 2`, xếp hạng `bm25` với trọng số tiêu đề 4, nội dung 1) và bảng `search_tri` (tokenizer `trigram` trên chữ đã bỏ dấu) | `core.rs`, `engine.rs`, `retrieval.rs` trong `rust/crates/qkb/src/` |
-| Đọc code | Python bằng bộ phân tích riêng; C / C++ / Qt bằng quét tĩnh (khai báo là "ứng viên", độ phủ `PARTIAL`); JS / TS và ngôn ngữ khác chỉ ghi nhận file (`FILE_ONLY`) | `parsers.rs`, `parser_python.rs`, `parser_cpp.rs` |
+| Đọc code | Hàm, kiểu, chú thích và nơi gọi của C / C++ / Qt, C#, Rust, Go, Python, TypeScript / JavaScript, PowerShell bằng quét tĩnh, kèm mức tin cậy; ngôn ngữ khác chỉ ghi nhận file. Đồ thị riêng cho Python và C / C++ | `code.rs`, `code/`, `codemap/`, `parsers.rs` |
 | Định dạng khác (tùy chọn) | `.json`, `.yaml`, `.yml`, `.toml`, `.txt` đọc như văn bản, mỗi khóa cấp trên một mục; không chạy parser YAML / TOML | `textformats.rs` |
-| Mạng | Không dùng; `network_enabled` cố định là false | `references/commands.md`, `q kb doctor` |
+| Mạng | Không dùng; `network_enabled` cố định là false | `references/config.md`, `q kb doctor` |
 
 ## 4. Điểm xử lý đáng chú ý
 
@@ -108,7 +110,7 @@ Cần: Claude Code; lệnh `q` đi kèm gói `q-core`; `bash` cho hook (Windows:
 
 ### Cấu hình (`.qkb/config.json`)
 
-Chỉ nhận khóa đã biết. Khóa lạ, ví dụ gõ sai tên, làm mọi lệnh dừng với mã thoát 2 (`references/commands.md`).
+Chỉ nhận khóa đã biết. Khóa lạ, ví dụ gõ sai tên, làm mọi lệnh dừng với mã thoát 2 (`references/config.md`).
 
 | Khóa | Giá trị bộ cài ghi | Ý nghĩa |
 |---|---|---|

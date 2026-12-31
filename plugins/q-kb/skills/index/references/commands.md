@@ -1,6 +1,6 @@
 # qkb commands
 
-Read when: running any engine command. Every command below is `q kb <command>`; the engine prints them as `qkb <command>`
+Read when: running any engine command. Files that are not read and the keys of `.qkb/config.json`: `config.md`. Every command below is `q kb <command>`; the engine prints them as `qkb <command>`
 (run those as `q kb <command>`). Global options before the command: `--root <dir>` (default: this folder, or the nearest parent with `.qkb/config.json`; `init`: this folder), `--version` (engine version).
 Every command takes `--format json|text`, `--max-chars N`, `--max-tokens N`. Exit code 0 = done (a stale index and unreadable files are reported in the output, not by the exit code); 1 = `verify` found a problem; 2 = error;
 3 = the name given to `related`, `path`, `impact`, `read` or `export --node` fits several nodes; 4 = no node has that name.
@@ -14,10 +14,12 @@ and `candidate_count`: run the command again with the `id` or `path` of the righ
 | `doctor` | Check SQLite, FTS5 and the configuration; changes nothing | |
 | `init` | Preview the scope, or create a missing `.qkb/config.json`; never overwrites | `--dry-run` |
 | `build` | Index the configured files; keeps history and approvals | `--full` (reparse all) |
-| `update` | Incremental update by file hash. Run it once after an upgrade from 3.x (`text_format_old: true`) or from before 4.3 (`link_rules_old: true`); no `build` needed | |
+| `update` | Incremental update by file hash. Run it once after an upgrade from 3.x (`text_format_old: true`) or from before 4.3 (`link_rules_old: true`, `code_index_old: true`); no `build` needed | |
 | `status` | File hashes against the index: `CURRENT` / `STALE`, changed and deleted files. Re-hashes only files whose size or modification time changed | `--quick` (no folder walk), `--deep` (hash every file; also finds a change that kept size and time) |
 | `changes` | Read only: new, changed and deleted files against the index, from the same file hashes as `status`; prints a summary and `next: qkb update` when something changed | `--deep` (hash every file) |
-| `verify` | Check SQLite, freshness and graph integrity. Also lists `warnings` by `check`: `unlisted` (page not named in the README.md, else INDEX.md, of its folder), `duplicate_id`, `undeclared_id_prefix`, `frontmatter` (a key that `page_frontmatter` requires is missing), `review_overdue` (`review_by` is past), `secret_like` (path and line, never the value), `glossary_empty`, `glossary_column` (term table or column not read). Warnings never change the exit code | `--links` (references by resolution, broken links with file and line; `backtick_paths`: names only), `--top` |
+| `verify` | Check SQLite, freshness and graph integrity. Also lists `warnings` by `check`: `unlisted` (page not named in the README.md, else INDEX.md, of its folder), `duplicate_id`, `undeclared_id_prefix`, `frontmatter` (a key that `page_frontmatter` requires is missing), `review_overdue` (`review_by` is past), `secret_like` (path and line, never the value), `glossary_empty`, `glossary_column` (term table or column not read). Warnings never change the exit code. `sources`: stamped pages against the files of today (`current`, `moved`, `changed`, `gone`) and quotes that the source does not hold | `--links` (references by resolution, broken links with file and line; `backtick_paths`: names only), `--top` |
+| `pending` | Read only: folders of code that no page describes, the most used first; pages whose sources changed since they were written | `--asks` (sections without a `kb-ask` line), `--top` |
+| `stamp <page>...` | Keep, at the end of a page, a hash of every source it cites; `verify` and `pending` compare them later. Only for a page just compared with its sources | `--apply` (without it: a report) |
 | `backup` | Consistent SQLite copy in `.qkb/backups/` | |
 | `migrate` | Upgrade an older index schema: backup, keep proposals / reviews / history, rebuild, verify | `--dry-run` |
 | `maintain prune-history` | Remove history rows older than N days, after a backup | `--days 90`, `--apply` |
@@ -38,6 +40,7 @@ and `candidate_count`: run the command again with the `id` or `path` of the righ
 | `query "<question>"` | Routes one question to search, explore, related, impact or path; shows the route and reason | `--project`, `--top`, `--depth`, `--semantic auto/on/off` (all three: keyword search) |
 | `search "<terms>"` | Ranked sections and symbols | `--project`, `--top`, `--semantic` |
 | `explore "<terms>"` | Search plus bounded graph context in one answer | `--project`, `--top`, `--depth`, `--semantic` |
+| `brief [<file[:line]>\|<folder/>\|<symbol>]` | Before a change of code: who uses it, its tests, what the KB says about it (decisions and risks first). `--diff`: the same for the functions, types and constants that differ from `--base` | `--diff`, `--base <commit or A..HEAD>` (default HEAD) |
 | `read <ID>` | Exact current text of a chunk, section or node | `--expand N` (neighbouring chunks) |
 | `map` | Compact project map and folder groups | `--project`, `--top` |
 | `hubs` | Where to start reading and what is not connected: `hubs` = pages linked from the most other pages (`inbound`, `outbound`), `orphans` = pages no other page links to. README / INDEX links and glossary pages do not count for the hub ranking; a page listed in a README / INDEX is not an orphan | `--project`, `--top` |
@@ -48,33 +51,10 @@ and `candidate_count`: run the command again with the `id` or `path` of the righ
 `--project <name>` keeps only paths whose first segment below a project root (`project_roots`) is that name.
 Document references give context, not proof of a runtime dependency.
 
-`search` and `query` answer with a short summary first. Line 1 has, when there is a hit, `match: 2 of 4 terms`: how many terms of the question the best hit covers (JSON: `coverage.best`, `coverage.concepts`). Then one line per hit and `next:` lines with the exact command to run (`qkb read <section id>`, or the same search with a larger `--top`). With 15 hits or fewer a `> …` line under a hit quotes one sentence of the section: it helps to pick what to `read`; it is not a source to cite. The full result is `--format json` (`results[].gist` is null when the source changed), which adds the keys `summary` and `next`. `next` is built only from section ids and the caller's own arguments, never from KB text. For `search`, `query`, `explore`, `read` and `changes`, `--max-chars` above 30,000 is refused (exit 2); use `--top` or `read <ID>` instead.
+Links between functions come from the text of the code, without a compiler. `brief` marks each place: `sure` (right in at least 95 of 100 cases measured for
+Rust, Go, TypeScript / JavaScript, Python), `likely` (the only fitting function, or a value named after its type; the best mark for C / C++, C#, PowerShell), and counts the places that share only the name.
+`same contract` names interfaces, traits, base classes and types bound to the same signature: a call through them is not in the list of users, so open them before you change the signature.
+`also in N file(s), as a word only`: files that hold the name without a call that could be followed (a type in a signature, a constant, a handler passed on, a comment); open them. `not followed`: types and constants of a file that have such places; ask for one by its name.
+`note: N file(s) … changed since the last update`: run `q kb update` first when they may matter. Reflection, configuration and other repositories are not seen: grep the name too before you remove or rename something.
 
-## Files that are not read
-
-Text may be UTF-8, UTF-16 with BOM, Shift_JIS, EUC-JP or ISO-2022-JP. A file in another encoding is left out and named in
-`skipped: [{path, reason}]` of `init`, `build`, `update`, `status` and `changes`; the state stays `CURRENT`. Tell the user its
-path and offer two ways: the user saves it as UTF-8, or its path goes into `.qkbignore`. Never convert a source file yourself.
-
-- `.qkbignore` (project root or any folder): same rules as `.gitignore`, which the engine also follows.
-- Left out without a message: folders such as `build`, `dist`, `target`, `keys`, `secrets`, `credentials`, `node_modules`,
-  `venv` and names that start with `.env`. A page that never turns up: check its folder names first.
-
-## Configuration (`.qkb/config.json`)
-
-A missing key keeps its default; an unknown key stops every command (exit 2). Main keys:
-
-- `knowledge_paths` (KB folders, installer: `["kb"]`), `source_paths` (code: `["projects"]`), `project_roots`,
-  `exclude_patterns`, `history_paths` (ranked last, no graph edges), `text_formats` (extra suffixes such as `.yaml`).
-- `issue_id_patterns`, `id_patterns`, `issue_fields`: IDs that become graph nodes.
-- `page_frontmatter`: `{"<type>": ["owner", ...]}`, front matter keys each page `type` must have.
-- Term tables widen a query across languages. List a file once, in `glossary_files` of `kb.config.json`: the skills and
-  the engine read it (`glossary_paths` here: the engine only). Column headers `en`, `ja`, `vi` (or English, Japanese,
-  Vietnamese; `VN`), at least two; `JP` or `Tiếng Nhật` is not read until you add it to `glossary_columns`. A table made with
-  `q-write:glossary` fits. `common_glossary`: built-in everyday technical words, default on.
-- `languages.kb_content`: `mixed` (default), `vi`, `ja`, `en`. `en` turns off ranking by Vietnamese diacritics.
-- `skip_secrets`: default false; see `trust.md`. `code_aliases`: short names for code paths used in KB pages.
-- `usage_log`: `{"path": "<folder>", "query_text": false}` writes one line per search; empty path = off (default).
-- Fixed: `network_enabled` false, `auto_modify_docs` false, `semantic_mode` `approval_required`.
-
-The root itself is never a valid path; paths outside the project are refused. After changing the scope run `update`.
+`search` and `query` answer with a short summary first. Line 1 has, when there is a hit, `match: 2 of 4 terms`: how many terms of the question the best hit covers (JSON: `coverage.best`, `coverage.concepts`). Then one line per hit and `next:` lines with the exact command to run (`qkb read <section id>`, or the same search with a larger `--top`). With 15 hits or fewer a `> …` line under a hit quotes one sentence of the section: it helps to pick what to `read`; it is not a source to cite. Functions and types whose name, signature, comment or body fits come under `code:` with `path:line`; use a name or English key terms, and grep as well when you only have a description. The full result is `--format json` (`results[].gist` is null when the source changed), which adds the keys `summary` and `next`. `next` is built only from section ids and the caller's own arguments, never from KB text. For `search`, `query`, `explore`, `read` and `changes`, `--max-chars` above 30,000 is refused (exit 2); use `--top` or `read <ID>` instead.

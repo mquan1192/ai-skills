@@ -62,7 +62,7 @@ sequenceDiagram
 1. 📥 **Tải một lần, kiểm rồi mới chạy.** Lúc mở phiên, `boot/q-boot.sh` (Windows không có Git Bash: `boot/q-boot.ps1`) tải đúng file cho máy từ bản phát hành trên GitHub, so SHA-256 với bảng đi kèm gói rồi mới đặt vào `bin/`. Lệch băm thì bỏ file. Tải lỗi: báo một dòng, hook im, một giờ sau thử lại.
 2. 🔀 **Một tiến trình cho mỗi sự kiện.** Router đọc gói đang bật từ `enabledPlugins` (người dùng, dự án, local; phạm vi gần nhất thắng) rồi quyết định một dòng cho cả bộ. 14 ms mỗi câu nhắc trên Linux ([số đo](../../docs/guide/internals.md)).
 3. 🔒 **Khóa sự kiện.** Có file khóa theo phiên và sự kiện: q-core bật ở hai phạm vi vẫn chỉ in một dòng.
-4. 🎯 **Mười hai mục, số nhỏ thắng.** [Bảng 12 mục](../../docs/guide/auto.md#tự-động), 10 mục bật sẵn; gói tắt thì mục nghỉ.
+4. 🎯 **13 mục, số nhỏ thắng.** [Bảng mục](../../docs/guide/auto.md#tự-động), 11 mục bật sẵn; gói tắt thì mục nghỉ.
 5. 🧭 **Chuỗi thiết kế 10 bước.** Mở khi bạn nhờ viết tài liệu thiết kế: mỗi lượt nhắc bước kế chưa làm; bước xong khi skill được gọi hoặc file được ghi; đóng sau `/clear` hoặc khi hết việc thiết kế.
 6. 🙋 **Chỉ nhắc khi chính bạn gõ.** Tác vụ nền, tin tự động, sub-agent không nhận dòng nhắc.
 7. 📚 **Skill đến cùng với file.** File được nêu, đọc hoặc sửa thì `skill-hint` đưa nguyên skill hợp file (`q-lang`, `q-stack`, Go, C++): năm skill mỗi ngữ cảnh, sub-agent tính riêng.

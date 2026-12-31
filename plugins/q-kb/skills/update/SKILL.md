@@ -1,9 +1,9 @@
 ---
 name: update
 description: "Ghi vào KB của dự án: nạp tài liệu hoặc code mới, thêm thông tin đã kiểm chứng, phát hành phiên bản KB mới có kiểm liên kết. Dùng khi cần cập nhật KB hoặc ghi nhớ thông tin dự án. | Write to the project KB: ingest new documents or code, add verified facts, publish a new KB version with a link check. Use to update the KB or remember project facts. | ナレッジ更新, 取込, 公開"
-argument-hint: "[ingest | add | publish | codemap] <project>/<part> [fact | source path] | (empty = everything pending)"
+argument-hint: "[ingest | add | publish | codemap | asks] <project>/<part> [fact | source path] | (empty = everything pending)"
 disable-model-invocation: true
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash(q kb status *), Bash(q kb changes *), Bash(q kb update *), Bash(q kb verify *), Bash(q kb query *), Bash(q kb read *), Bash(q kb scaffold *), Bash(q kb codemap *)
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash(q kb status *), Bash(q kb changes *), Bash(q kb update *), Bash(q kb verify *), Bash(q kb query *), Bash(q kb read *), Bash(q kb scaffold *), Bash(q kb codemap *), Bash(q kb brief *), Bash(q kb pending *), Bash(q kb stamp *)
 metadata:
   tier: typed
 ---
@@ -42,7 +42,8 @@ Without q: review: every path and link in a staged page exists, and the key-shap
 | `add <project>/<part> <fact>`, or a fact / decision / verified result | Add facts | `references/add.md` |
 | `publish [request IDs]` | Publish what is staged and reviewed | `references/publish.md` |
 | `codemap <project>/<part>` | Build the generated code map (index pages of classes and functions, links into headings) for a source tree | `references/codemap.md` |
-| nothing | Open requests (`requests_folder`, any prefix of `request_prefixes`, `Status: open`) grouped by target document; then new or changed sources of each part; then publish once. Nothing to do → say the KB is up to date and stop | all three, in that order |
+| `asks [<project>/<part>]` | Add example questions to old pages, so that search finds them | `references/asks.md` |
+| nothing | Open requests (`requests_folder`, any prefix of `request_prefixes`, `Status: open`) grouped by target document; then new or changed sources of each part and the pages that `q kb pending` lists; then publish once. Folders without a page: name the first five in the report, write them only when asked. Nothing to do → say the KB is up to date and stop | all three, in that order |
 | any | Before the first write of a session | `references/conventions.md` (paths, current / historical, issue lines, markers) |
 | any | Before the first page of a kind: shapes, front matter, decision pages | `references/page-templates.md` |
 | any | `mode` is `team` | `references/team.md` |

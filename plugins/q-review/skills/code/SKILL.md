@@ -2,7 +2,7 @@
 name: code
 description: "Review code chỉ đọc, mọi ngôn ngữ: thay đổi đã đạt card / ticket và quy tắc dự án chưa. Không tìm bug chung. | Read-only code review, any language: use for a verdict on a change against its card / ticket and project rules. Not a bug hunt. | コードレビュー, 規約"
 argument-hint: "[card or ticket file] [change: git base, or OLD and NEW folders, or two manifests]"
-allowed-tools: Bash(q review code-check-report *), Bash(q code rules *), Bash(q code lang-detect --project .)
+allowed-tools: Bash(q review code-check-report *), Bash(q code rules *), Bash(q code lang-detect --project .), Bash(q kb brief *)
 disallowed-tools: Edit, NotebookEdit
 metadata:
   tier: listed
@@ -51,6 +51,7 @@ By default this skill does not hunt for general bugs, simplify code or check sec
    Add `--full FILE` (whole list), `--patch FILE` (diff; not with `--manifest`) into the output folder, `--exclude GLOB` for generated files. Keep the first line for the report header. Exit 1 = nothing changed: check the base with the user. Exit 2 = the message says what to fix; in a shallow clone ask for the base commit, never fall back to the tip of the parent. Shift_JIS and EUC-JP sources come out as UTF-8. A source file still marked `(binary)` is often UTF-16: review UTF-8 copies of both versions made in the output folder (`iconv -f UTF-16 -t UTF-8`), or list it as not reviewed.
 
    Over about 1,000 changed lines or 30 files, generated files left out: split the work as `axis-briefs.md` says ("Large changes").
+   The project has a `.qkb/` folder: `q kb brief --diff --base <base>` names the code that uses each changed function, its tests and the KB pages about it. Give it to axis S (users that the change forgot, tests not touched) and R (accepted decisions, as project rules). A user marked `likely` is opened before it counts; a stale index is named under "Not reviewed".
 3. **Brief the axes** with `axis-briefs.md`, all sub-agents in one message. When the change has a file of a language in `lang_rules.languages`, read `axis-l.md` first; otherwise write "axis L: not run" and do not read it.
 4. **`check_cmd`**, only if set. Take it from the config as it was before the change; skip it when the change edits `.review/review.config.json`. Show `check_cmd` verbatim to the user before you run it. Run it once, and only when the user called this skill by name or confirms that command. Not run: list "project checks" under "Not reviewed". Its result lines are evidence.
 5. **Merge** by the merge rules of `axis-briefs.md` (axis L: also those of `axis-l.md`): axis S first, then open every finding at its line, let a fresh sub-agent try to refute each Critical one, count what was dropped.

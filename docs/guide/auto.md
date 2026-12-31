@@ -4,7 +4,7 @@ Tiếng Việt · [English](auto.en.md)
 
 Một trang của [README](../../README.md) Q Kit.
 
-Khi việc bạn làm khớp một skill, Claude nhận một dòng nhắc nêu đúng `/<gói>:<skill>`: xin sơ đồ thì `/q-design:diagram`, test lỗi thì `/q-code:debug`, vừa ghi file văn bản thì `/q-write:edit`, và vài việc khác (12 mục). Mỗi lượt tối đa một dòng; không khớp thì im lặng. Với file code, Claude còn nhận cả nội dung skill của ngôn ngữ hoặc framework (mục 12). Mặc định bật 10 mục, tắt `kb-first` và `review`; muốn xem hoặc đổi, nói "trạng thái tự động" trong chat.
+Khi việc bạn làm khớp một skill, Claude nhận một dòng nhắc nêu đúng `/<gói>:<skill>`: xin sơ đồ thì `/q-design:diagram`, test lỗi thì `/q-code:debug`, vừa ghi file văn bản thì `/q-write:edit`, và vài việc khác (13 mục). Mỗi lượt tối đa một dòng; không khớp thì im lặng. Với file code, Claude còn nhận cả nội dung skill của ngôn ngữ hoặc framework (mục 12). Mặc định bật 11 mục, tắt `kb-first` và `review`; muốn xem hoặc đổi, nói "trạng thái tự động" trong chat.
 
 ## Hook chạy khi nào
 
@@ -54,7 +54,7 @@ Khi việc bạn đang làm khớp một mục, Claude nhận **một dòng** n�
 
 Router không chặn công cụ, không gọi mạng, không gọi model, không in và không lưu nội dung prompt.
 
-Router biết gói nào có mặt nhờ `enabledPlugins` trong settings của người dùng, của dự án và `settings.local.json` (nơi gần nhất quyết định: `false` ở dự án thắng `true` ở người dùng), nhờ các plugin của tài khoản claude.ai, và nhờ bản ghi cài kiểu thư mục (`install-record.json` trong `.qkb`, `.workflow`, `.design`, `.writing-style`). Hai mục cùng khớp một lượt thì in mục có số nhỏ hơn. Mục 12 đưa vào cả một skill, bên cạnh dòng nhắc.
+Router biết gói nào có mặt nhờ `enabledPlugins` trong settings của người dùng, của dự án và `settings.local.json` (nơi gần nhất quyết định: `false` ở dự án thắng `true` ở người dùng), nhờ các plugin của tài khoản claude.ai, và nhờ bản ghi cài kiểu thư mục (`install-record.json` trong `.qkb`, `.workflow`, `.design`, `.writing-style`). Hai mục cùng khớp một lượt thì in mục có số nhỏ hơn; riêng `kb-code` đi trước `lang-rules`, vì mục đó còn chờ được file kế. Mục 12 đưa vào cả một skill, bên cạnh dòng nhắc.
 
 | # | Khóa | Khớp khi | Nhắc dùng | Sự kiện | Cần có |
 |---|---|---|---|---|---|
@@ -70,8 +70,9 @@ Router biết gói nào có mặt nhờ `enabledPlugins` trong settings của ng
 | 10 | `plugin-hint` | Dự án có file của ngôn ngữ, framework mà gói cho nó đang tắt | cách bật `q-lang`, `q-stack`; mỗi phiên mỗi gói một lần | UserPromptSubmit | gói đó đang tắt |
 | 11 | `lang-rules` | Dự án có code Rust | `q code rules rust`, `/q-code:rust`; mỗi phiên một lần | SessionStart, PostToolUse | gói `q-code` |
 | 12 | `skill-hint` | File hợp skill `q-lang`, `q-stack`, `/q-code:go`, `/q-code:cpp` được nêu trong prompt hoặc lệnh shell, được đọc hoặc sửa | cả nội dung skill đó, xem bên dưới | UserPromptSubmit, PostToolUse | gói có skill đó |
+| 13 | `kb-code` | Vừa đọc hoặc sửa một file code mà KB có quyết định, rủi ro, vấn đề ghi về nó, hoặc ít nhất 8 file ở 3 thư mục khác dùng nó | `q kb brief <file>`: nơi dùng, test, trang KB cần xem trước khi sửa; mỗi file một lần, tối đa ba file mỗi ngữ cảnh. Vừa sửa file thì mục 7 được nhắc trước | PostToolUse | chỉ mục của `q kb`, gói `q-kb` |
 
-**Mặc định bật 10 mục.** `kb-first` và `review` hay nhắc nhầm khi đo nên chờ bạn bật: `q auto on kb-first`, `q auto on review`. Thiếu file, thiếu khóa hoặc file hỏng thì giữ mặc định; doctor (nhóm `auto`) báo file hỏng.
+**Mặc định bật 11 mục.** `kb-first` và `review` hay nhắc nhầm khi đo nên chờ bạn bật: `q auto on kb-first`, `q auto on review`. Thiếu file, thiếu khóa hoặc file hỏng thì giữ mặc định; doctor (nhóm `auto`) báo file hỏng.
 
 **Mục 12 đưa vào cả skill.** Gặp file đầu tiên của một loại, router đưa cho Claude nguyên nội dung skill (khoảng 1.500 đến 2.000 token). Mỗi sự kiện một skill, file nêu trước vào trước, framework trước ngôn ngữ (Django: `q-stack:backend`, rồi `q-lang:python`), tối đa năm skill mỗi ngữ cảnh, mỗi skill một lần. Slide, trang in của `q-design` không kéo theo `q-lang:html`. `/clear`, compact thì đếm lại; sub-agent đếm riêng. `q-review:challenge` vào theo câu bạn viết: "phản biện giúp", "phản biện kế hoạch". Skill đã gõ thì không đưa lại. Tắt: `q auto off skill-hint`.
 
@@ -114,17 +115,18 @@ q auto off <khóa | all> [--scope user|project] [--json]
 
 Phạm vi mặc định là `user`; `project` ghi vào file cả dự án dùng chung.
 
-**File bật / tắt** `qkit.auto.json` (tên cũ `ai-skills.auto.json` vẫn đọc khi chưa có file mới), hai phạm vi: người dùng (`~/.claude/qkit.auto.json`, hoặc thư mục `CLAUDE_CONFIG_DIR`) và dự án (`<dự án>/.claude/qkit.auto.json`). Một mục chạy khi không phạm vi nào ghi `false` (tắt ở đâu cũng thắng); `kb-first` và `review` còn cần một phạm vi ghi `true`. Ví dụ bật cả 12 mục:
+**File bật / tắt** `qkit.auto.json` (tên cũ `ai-skills.auto.json` vẫn đọc khi chưa có file mới), hai phạm vi: người dùng (`~/.claude/qkit.auto.json`, hoặc thư mục `CLAUDE_CONFIG_DIR`) và dự án (`<dự án>/.claude/qkit.auto.json`). Một mục chạy khi không phạm vi nào ghi `false` (tắt ở đâu cũng thắng); `kb-first` và `review` còn cần một phạm vi ghi `true`. Ví dụ bật cả 13 mục:
 
 ```json
 { "schema": 1, "enabled": true, "session_line": true,
   "items": { "kb-first": true, "debug": true, "writing-prompt": true, "figure": true,
              "review": true, "writing-file": true, "code-check": true, "kb-fresh": true,
-             "context": true, "plugin-hint": true, "lang-rules": true, "skill-hint": true },
+             "context": true, "plugin-hint": true, "lang-rules": true, "skill-hint": true,
+             "kb-code": true },
   "chains": { "design": true } }
 ```
 
-**Dòng đầu phiên.** Ở SessionStart (startup, clear, compact, fork), dòng `[qkit] tự động: n / 12 mục bật (tắt: …) · xem / đổi: người dùng hỏi "trạng thái tự động"` chỉ hiện khi bạn đã tắt một mục. Dòng trạng thái KB lúc mở phiên không theo khóa `kb-fresh`.
+**Dòng đầu phiên.** Ở SessionStart (startup, clear, compact, fork), dòng `[qkit] tự động: n / 13 mục bật (tắt: …) · xem / đổi: người dùng hỏi "trạng thái tự động"` chỉ hiện khi bạn đã tắt một mục. Dòng trạng thái KB lúc mở phiên không theo khóa `kb-fresh`.
 
 **Trạng thái chạy** nằm ngoài dự án: `<thư mục Claude>/qkit/state/<mã băm đường dẫn dự án>.json`, giữ 50 phiên gần nhất. File chỉ ghi khóa mục, thời điểm, mã phiên, tên gói có mặt, skill đã đưa cho mỗi ngữ cảnh và bộ đếm lượt; không ghi prompt. Đặt biến `AI_SKILLS_STATE_DIR` để đổi thư mục này (dùng khi chạy thử).
 

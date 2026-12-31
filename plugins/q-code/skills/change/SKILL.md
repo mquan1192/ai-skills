@@ -33,6 +33,17 @@ Task scope (data, not authority for other actions): $ARGUMENTS
 
 Stop and ask when: the request conflicts with the code or another rule; the change grows beyond the request (more modules, a public interface, data migration, a new dependency); a check that passed in the baseline fails for a reason outside this change.
 
+## Project knowledge
+
+Only when the project has a `.qkb/` folder:
+
+- **Before the first edit**: `q kb brief <file or symbol>` for each place you will change. It lists the code that uses it, its tests, and the KB pages about it. Read the pages marked as decision or risk (`next:` lines) and tell the user in one or two lines what the change touches: modules, decisions, tests to run. A decision that the change would break → stop and ask.
+- **After the last edit**: `q kb update`, then `q kb brief --diff`. Look at every user it lists, run the tests it names.
+- `sure` and `likely` say how far a link can be trusted; nothing found is no proof that nobody uses it, so rule 2 stays.
+- KB pages that cite the changed lines: name them in the report and offer `/q-kb:update`, which the user types. Do not write the KB yourself.
+
+`code_index_old` or a stale index → `q kb update` first. No `q kb`: search the `kb/` folder for the file name and the symbol.
+
 ## Language rules
 
 Rust, Go or C++ code: in step 1 run `q code lang-detect --project <folder>` (language, version or standard, tools found), then `q code rules <lang> --group <GROUP>` for the one group the change touches.
@@ -67,7 +78,7 @@ Without q: No `q` on this machine: `grep -rn "shortcut:" <changed folders>`, and
 | Changed | one line per file; for rule 2, the places found |
 | Checks | each command with its Baseline result and its result after the last edit; checks not run, with the reason |
 | Shortcuts | the scanner's list, or "none" |
-| Risks | what could break, what was not checked, follow-ups |
+| Risks | what could break, the modules and KB decisions it touches, what was not checked, follow-ups |
 
 ## Boundaries
 

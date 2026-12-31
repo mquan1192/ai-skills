@@ -65,6 +65,24 @@ Nằm trong `q`, không dùng mạng, chỉ đọc cây mã nguồn. Đọc C / 
 - `q kb codemap build` cập nhật theo dấu vân tay file: chỉ mục giữ một SHA-256 cho mỗi file nguồn, file không đổi không bị đọc lại, trang chỉ được ghi khi nội dung đổi; `--full` đọc lại tất cả. Kết quả cho biết bao nhiêu file đã đổi, mới thêm hoặc đã xóa, bao nhiêu trang đã ghi, rồi in các dòng `next:`; `--json` cho cùng kết quả.
 - `q kb codemap worksheet` gom dữ kiện của từng file nguồn (lớp, hàm, import / include, route) vào một bảng làm việc JSON. Mô hình chỉ điền các trường `description`, không mở file nguồn; `q kb codemap build --descriptions <bảng>` đưa mô tả lên trang. Mô tả của file đã đổi từ lúc điền thì không dùng (`q kb codemap worksheet --merge <bảng cũ>` giữ các mô tả còn lại); chữ mô tả được thoát ký tự như dữ liệu thường; dữ kiện bị sửa thì bị từ chối.
 
+## Code trong chỉ mục (`q kb brief`)
+
+`q kb update` đọc thêm hàm, kiểu, chú thích và nơi gọi của C / C++ / Qt, C#, Rust, Go, Python, TypeScript / JavaScript, PowerShell. Không cần compiler, không dùng mạng.
+
+- `q kb brief <file | thư mục/ | hàm>` cho biết nơi dùng, test liên quan và trang KB nói về đoạn đó, quyết định và rủi ro đứng trước. `q kb brief --diff` làm vậy cho mọi hàm, kiểu, hằng số vừa sửa so với `git HEAD`; `--base` nhận một commit hoặc dạng `A..HEAD`.
+- Mỗi nơi dùng ghi mức tin cậy. `sure`: khi đối chiếu với compiler, ít nhất 95 trên 100 nơi là đúng (Rust, Go, TypeScript / JavaScript, Python). `likely`: hàm duy nhất hợp, hoặc biến mang tên của kiểu (`fileStore.save` là `FileStore.save`), chưa có bằng chứng; đây là mức cao nhất của C / C++, C#, PowerShell. Nơi chỉ trùng tên thì chỉ đếm.
+- `same contract` liệt kê interface, trait, lớp cha và kiểu khác cùng buộc phải giữ chữ ký của hàm; đổi chữ ký thì phải sửa cả những chỗ này. Với Go, công cụ so tên hàm, số tham số và số kết quả, không so kiểu.
+- `also in N file(s), as a word only` đếm file có chứa tên đó mà không có lời gọi nào lần theo được: kiểu trong chữ ký, hằng số, hàm được truyền đi, hoặc chỉ là chú thích. Mở xem trước khi đổi tên hay xóa.
+- Không thấy nơi dùng không có nghĩa là không ai dùng: gọi qua reflection, cấu hình hay từ repo khác thì công cụ không thấy.
+- `q kb search` in thêm dòng `code:` cho hàm có tên, chữ ký, chú thích hoặc thân hàm hợp câu hỏi. Hỏi theo tên thì gần như luôn ra; hỏi bằng mô tả thì khoảng 6 trên 10 câu có hàm đúng trong năm dòng đầu (57 câu thử trên hai repo), nên vẫn cần grep. Từ khóa tiếng Anh ra tốt hơn câu dài.
+- Không cần phần này: `"skip_code_index": true` trong `.qkb/config.json`.
+
+## Câu hỏi mẫu, dấu nguồn và việc còn thiếu
+
+- **Câu hỏi mẫu**: dòng ẩn `<!-- kb-ask: … -->` dưới tiêu đề ghi những câu mà mục đó trả lời, `<!-- kb-words: … -->` ghi tên gọi khác. Chỉ dùng để tìm, không lệnh nào in ra. `/q-kb:update` viết chúng cho trang mới; `/q-kb:update asks` thêm cho trang cũ. Trên bộ 120 câu của repo, mục đúng đứng đầu tăng từ 84 lên 102 câu.
+- **Dấu nguồn**: sau khi phát hành, `q kb stamp` lưu mã băm của từng nguồn mà trang dẫn. `q kb verify` sau đó báo nguồn nào chỉ dời chỗ, nguồn nào đã đổi hoặc mất, và câu trích nguyên văn nào không còn trong nguồn.
+- **Việc còn thiếu**: `q kb pending` liệt kê thư mục code chưa có trang, thư mục được dùng nhiều đứng trước, và trang có nguồn đã đổi. Lệnh chỉ đọc; ghi trang vẫn là việc bạn gõ `/q-kb:update`.
+
 ## Hook
 
 | Sự kiện | Khi nào in | Số ký tự tối đa | Cách tắt |
@@ -72,6 +90,7 @@ Nằm trong `q`, không dùng mạng, chỉ đọc cây mã nguồn. Đọc C / 
 | SessionStart (`startup`, `clear`, `compact`, `fork`), `q hook kb-session` | Chỉ khi chỉ mục cũ hoặc chưa có, có nguồn mới chưa nạp, hoặc có yêu cầu đang mở | 200, một dòng | `hooks.mode: "off"` |
 | UserPromptSubmit (router `q-core`, mục `kb-first`) | Câu hỏi nhắc tên dự án / phần của KB, mã vấn đề hoặc từ khóa đã khai; mỗi lượt tối đa 1 dòng của cả bộ | 200 | Mặc định tắt; bật bằng `q auto on kb-first`. Tắt riêng một dự án: `hooks.route: false` |
 | PostToolUse (Bash) (router `q-core`, mục `kb-fresh`) | Vừa giải nén zip vào thư mục nguồn: nhắc `/q-kb:update` | 200 | tắt khóa `kb-fresh` |
+| PostToolUse (`Read`, ghi file) (router `q-core`, mục `kb-code`) | Mở file code mà KB có quyết định, rủi ro, hoặc nhiều file dùng: nhắc `q kb brief`; mỗi file một lần, tối đa ba file mỗi ngữ cảnh | 200 | `q auto off kb-code` |
 | PreToolUse / PostToolUse (`q hook kb-guard`) | Tắt mặc định. Bật bằng `q setup plugin kb --target . --init-data --guard`: nhắc khi Grep cả KB, khi liên kết hỏng tăng; mỗi loại 1 lần mỗi phiên | 160 | Cài lại với `--no-guard` |
 
 Nhắc tra KB (mục `kb-first`) chỉ chạy với câu hỏi không mở đầu bằng `/` và đủ dài (`hooks.route_min_chars`, mặc định 8 ký tự). Hook không chặn, không sửa lệnh, lỗi thì thoát 0 và không in gì. Router nằm trong `q-core`; xem [Tự động nhắc skill](../../../docs/guide/auto.md). Cài kiểu thư mục mà không có `q-core` thì `q hook kb-route` được đăng ký để nhắc việc này, tối đa một lần mỗi phiên.
@@ -89,11 +108,11 @@ Nhắc tra KB (mục `kb-first`) chỉ chạy với câu hỏi không mở đầ
 | Mô tả skill | 484 ký tự (`q-kb:search` 260, `q-kb:index` 224); `q-kb:update` (365) và `q-kb:request` (287) chỉ gọi tay nên không nằm trong ngữ cảnh; trần 1.800 áp cho phần luôn bật | 0 | `qdev budget-check --plugin plugins/q-kb` (chạy trong repo) |
 | Rule nạp sẵn | 0 (bản v1: 921 byte) | 0 | như trên |
 | Hook | 0 khi không có gì để báo | ≤ 200 ký tự lúc mở phiên; ≤ 200 ký tự mỗi lượt (router `q-core`) | `cargo test -p qhook` (trong `rust/`) |
-| File skill (`SKILL.md`) | 0 | `q-kb:search` 7.458 byte · `q-kb:update` 6.029 byte · `q-kb:index` 4.728 byte · `q-kb:request` 2.899 byte; 7 file tham chiếu của `q-kb:update` từ 2.145 đến 7.906 byte, chỉ đọc file của chế độ đang chạy | `wc -c` |
+| File skill (`SKILL.md`) | 0 | `q-kb:search` 7.654 byte · `q-kb:update` 6.342 byte · `q-kb:index` 5.227 byte · `q-kb:request` 2.899 byte; 8 file tham chiếu của `q-kb:update` từ 1.225 đến 7.906 byte, chỉ đọc file của chế độ đang chạy | `wc -c` |
 
 ## Nâng cấp và chuyển từ tên cũ
 
-Từ 4.2 trở về trước: khi `q kb status` báo `STALE` kèm `link_rules_old`, chạy `q kb update` một lần; lệnh này xóa các liên kết hỏng giả từ tên file trong backtick. Từ 3.x: sau khi nâng cấp, chạy `q kb update` một lần; dạng chữ trong chỉ mục đã đổi, và `q kb status` báo `STALE` cho tới lúc đó (`text_format_old`). Chỉ mục không dùng chung giữa các máy: máy còn ở 3.x vẫn chạy với chỉ mục của nó và cần `q kb update` riêng khi được nâng cấp. `.qkb/config.json` từ 3.x giữ `languages.kb_content` là `en`; KB có trang tiếng Việt thì đổi thành `mixed` trước khi chạy `q kb update`, vì `en` tắt phần xếp hạng theo dấu.
+Từ 4.2 trở về trước: khi `q kb status` báo `STALE` kèm `link_rules_old` hoặc `code_index_old`, chạy `q kb update` một lần; lệnh này xóa các liên kết hỏng giả từ tên file trong backtick và đọc hàm trong code vào chỉ mục. Từ 3.x: sau khi nâng cấp, chạy `q kb update` một lần; dạng chữ trong chỉ mục đã đổi, và `q kb status` báo `STALE` cho tới lúc đó (`text_format_old`). Chỉ mục không dùng chung giữa các máy: máy còn ở 3.x vẫn chạy với chỉ mục của nó và cần `q kb update` riêng khi được nâng cấp. `.qkb/config.json` từ 3.x giữ `languages.kb_content` là `en`; KB có trang tiếng Việt thì đổi thành `mixed` trước khi chạy `q kb update`, vì `en` tắt phần xếp hạng theo dấu.
 
 Từ 2.2.0 mọi gói của repo dùng chung một số phiên bản (`metadata.version` trong `.claude-plugin/marketplace.json`), nên `kb` lên 2.2.0 cùng các gói khác.
 

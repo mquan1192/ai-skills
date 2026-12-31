@@ -24,6 +24,8 @@ Only new or changed sources are read. One document = one lock = one staged file.
   path and offer two ways: the user saves it as UTF-8, or its path goes into `.qkbignore`. Never convert a source yourself.
 - Sources outside the index scope, or no index: `docs/`: one row per file (path, size, modified date). `src/`: one
   row per source tree and per module folder (path, file count, total size, newest modified date).
+- `q kb pending --format json` → pages whose sources changed or are gone since they were written, function by function:
+  update these pages first. `moved` alone = only the line numbers are old.
 - Compare with `_sources.md` → new, changed, removed, unchanged. Unchanged sources are not read again. `_sources.md`
   is written as before (§ 6); after publish, `q kb update` (the `next:` line) brings the index to the new state.
 - A newer version of a document or tree replaces an older one → the old one becomes historical (`conventions.md` § 2).
@@ -41,6 +43,9 @@ Only new or changed sources are read. One document = one lock = one staged file.
 - Language: `languages.kb_content` (default `en`). Keep official terms, UI strings, IDs and original-language terms
   unchanged. Facts only, each with a ref. Never invent.
 - Page shapes and front matter: `page-templates.md`; set `verified` to today on every page you compared with its source. Paths: `conventions.md` § 1. Markers: `conventions.md` § 4.
+- Module pages: `q kb brief <folder>/` gives who calls the module and what it calls; fill `Dependencies` from it and keep the marks
+  (`likely`). `q kb brief` finds nothing → write what the source shows.
+- Every section: `kb-ask`, where needed `kb-words` (`conventions.md` § 5). Edited section → read its old questions again.
 - Open points: one issue line per point (`conventions.md` § 3) when `issue_id_patterns` is set; else a plain `⚠️` bullet.
 - Topics (`KB/topics/<topic>.md`): cross-source synthesis; conflicts list every version and the priority rule; never
   pick one silently.

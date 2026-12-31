@@ -32,6 +32,48 @@ pub fn powershell(text: &str) -> String {
     PS_TOKENS.get().map(|r| r.sub_fn(text, 0, keep_quotes)).unwrap_or_default()
 }
 
+/// Python: comments and the content of strings, triple quoted ones included. An f-string is blank as well.
+pub fn python(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(c) = rest.chars().next() {
+        let end = match c {
+            '#' => rest.find('\n').unwrap_or(rest.len()),
+            '"' | '\'' => {
+                let triple = if c == '"' { "\"\"\"" } else { "'''" };
+                let quote = if rest.starts_with(triple) { triple } else { triple.get(..1).unwrap_or("") };
+                python_string(rest, quote)
+            }
+            _ => 0,
+        };
+        let taken = rest.get(..end).unwrap_or("");
+        if end == 0 {
+            out.push(c);
+        } else {
+            out.extend(taken.chars().map(|x| if x == '\n' || c != '#' && x == c { x } else { ' ' }));
+        }
+        rest = rest.get(end.max(c.len_utf8())..).unwrap_or("");
+    }
+    out
+}
+
+/// Length of the string literal that `t` starts with.
+fn python_string(t: &str, quote: &str) -> usize {
+    let mut skip = false;
+    for (k, c) in t.char_indices().skip(quote.len()) {
+        if skip {
+            skip = false;
+        } else if c == '\\' {
+            skip = true;
+        } else if quote.len() == 1 && c == '\n' {
+            return k;
+        } else if t.get(k..).is_some_and(|r| r.starts_with(quote)) {
+            return k + quote.len();
+        }
+    }
+    t.len()
+}
+
 /// Position after a `"…"` or `'…'` that starts at `i` and ends at its quote, a line end or the end of the text.
 fn quoted(t: &[char], i: usize) -> usize {
     let quote = t.get(i).copied();
