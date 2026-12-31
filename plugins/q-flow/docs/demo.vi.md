@@ -33,15 +33,18 @@ unittest.main()`) và các lệnh khai trong `gate.tests` của config. Không c
 ## 3. Đóng băng và review độc lập
 
 ```bash
-q flow ticket send 001-demo-hello --as SOLO --to REVIEW --phase REVIEW
-q flow ticket accept 001-demo-hello --as SOLO
+q flow review start 001-demo-hello --as SOLO
 # sub-agent chỉ đọc review xong; Claude lưu nguyên văn báo cáo vào receipts/review-01.md của card, rồi ghi kết luận:
-q flow ticket done 001-demo-hello --as SOLO --agent "subagent:sonnet" --report receipts/review-01.md --note "PASS no findings"
+q flow review done 001-demo-hello --as SOLO --agent "subagent:sonnet" --report receipts/review-01.md --note "PASS no findings"
 ```
 
+`review start` làm liền bốn việc: xem file đổi ngoài vùng, chạy gate, gửi vé review, nhận vé. Đã chạy `q flow gate` ở mục 2 thì
+nó chạy gate lại. `review done` ghi kết luận rồi in luôn những gì `release` sẽ kiểm. Các lệnh rời (`scope-check`, `gate`,
+`ticket send`, `ticket accept`, `ticket done`) vẫn dùng được.
+
 Claude khởi động một sub-agent chỉ đọc, đưa card và digest đã đóng băng; sub-agent đọc các file rồi trả `PASS` hoặc
-`FAIL`. Trước và sau lượt review, Claude chạy `q flow manifest 001-demo-hello` để chắc digest không đổi. Kết luận được
-ghi vào vé; `PASS` phải kèm file báo cáo.
+`FAIL`. File đổi sau khi đóng băng thì vé thành `OUTDATED`. Kết luận được ghi vào vé; `PASS` phải kèm file báo cáo có ít nhất một
+`file:line` và không trái với `PASS`.
 
 ## 4. Release
 

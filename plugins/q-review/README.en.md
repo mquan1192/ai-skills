@@ -11,7 +11,7 @@ Version 4.3.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 | Does | Reads what you give it (a design document, a code change, a report / minutes / slides) and writes **one report**: each finding has a severity, a location, an exact quote and a fix proposal |
 | Good for | A document about to go out; a finished code change to check against the project's rules and the card / ticket, with or without git |
 | Not for | Fixing (the owner's job, or `/q-code:change`); rewriting text (`q-write`); general bugs, simplifying code (`/code-review`, `/simplify`); security scans (`/security-review`), except the short fallback pass of `code` described below |
-| Runs by itself when | The request matches the description of `design`, `code` or `doc`; the `q-core` router names a skill before you send something out, once you run `q auto on review`. `challenge`: the router brings it when your message has words like "play devil's advocate" or "run a pre-mortem". `independent`, `security` and `spec-mine` run only when you type them |
+| Runs by itself when | The request matches the description of `design`, `code` or `doc`; the `q-core` router names a skill before you send something out, once you run `q auto on review`. `challenge`: the router brings it when your message has words like "play devil's advocate" or "run a pre-mortem". `security` and `spec-mine` run only when you type them |
 | Writes to | Only the report and the change-set files (all new files); never the files under review |
 | Needs | Claude Code on Windows x64 or Linux x64 and the set's `q` command. Without `q` a review still works: Claude checks by eye and says which steps did not run. `git` only to compare with a branch |
 
@@ -19,7 +19,7 @@ Version 4.3.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 |---|---|---|
 | 📐 `design` | `/q-review:design detail.md req.md` | A report with a requirement → design → code → test trace |
 | 🧪 `code` | `/q-review:code card.md` | A report on three axes: rules (R), requirements (S), language rules (L) |
-| 🧪 `independent` (typed only, beta) | `/q-review:independent main card.md` | The findings in chat, from a reviewer that does not see the conversation; put the base, ticket and rule files on the command line |
+| 🧪 `code`, light level | `/q-review:code light card.md` | The findings in chat, from one reviewer that does not see the conversation; a small change takes this level by itself |
 | 📄 `doc` | `/q-review:doc report.docx` | A report from 8 viewpoints, with the numbers recomputed by a command |
 | 🔒 `security` (typed only, beta) | `/q-review:security design.md` | A threat model and a checklist after OWASP ASVS 5.0; `findings <file>`: security faults in code you name |
 | 🔍 `challenge` (beta) | `/q-review:challenge plan.md` | Your idea at its strongest, up to 5 grounded objections, one question back |
@@ -87,9 +87,8 @@ Options of each command, hint codes and rule codes: [docs/details.en.md](docs/de
 | Kind | Part | Job | Details |
 |---|---|---|---|
 | ⚡ Automatic | skill `design` | Reviews designs: complete, consistent, traced; level `full` or `light` | [SKILL.md](skills/design/SKILL.md) |
-| ⚡ Automatic | skill `code` | Reviews a code change on axes R, S and L | [SKILL.md](skills/code/SKILL.md) |
+| ⚡ Automatic | skill `code` | Reviews a code change on axes R, S and L; level `full` or `light` | [SKILL.md](skills/code/SKILL.md) |
 | ⚡ Automatic | skill `doc` | Reviews a document from 8 viewpoints; a 5-dimension prose score is optional | [SKILL.md](skills/doc/SKILL.md) |
-| ⌨️ Typed | skill `independent` (beta) | Reviews one code change in a separate context, writes no file | [SKILL.md](skills/independent/SKILL.md) |
 | ⌨️ Typed | skill `security` (beta) | Threat model, checklist, faults in named code | [SKILL.md](skills/security/SKILL.md) |
 | ⚡ By keyword | skill `challenge` (beta) | Challenges a plan, decision or conclusion | [SKILL.md](skills/challenge/SKILL.md) |
 | ⌨️ Typed | skill `spec-mine` (beta) | Specification from code, observed and inferred apart | [SKILL.md](skills/spec-mine/SKILL.md) |
@@ -105,7 +104,7 @@ Options of each command, hint codes and rule codes: [docs/details.en.md](docs/de
 ### ✅ Checks that were run
 
 - In `rust/`: `cargo test --locked -p qreview` → 27 tests pass (22/12/2026, Linux).
-- [ ] Open a new session and type `/`; the list shows seven `q-review:*` skills.
+- [ ] Open a new session and type `/`; the list shows six `q-review:*` skills.
 - [ ] `q review change-set --dirs before/ after/`: the first line is the summary; exit 0 with changes, 1 with none.
 - [ ] In the plugin folder, `q review doc-scan evals/data/doc-sample.md`: the first line starts with `doc_scan: doc-sample.md:`.
 - [ ] `q review doc-check-report evals/data/doc-report-good.md --expected evals/data/doc-expected.json`: `14 finding(s), 0 FAIL` (run on 22/12/2026, Linux).
@@ -124,8 +123,8 @@ Measured on 22/12/2026 with `qdev budget-check`.
 
 | Layer | Measure |
 |---|---|
-| Always loaded (skill descriptions) | 773 characters for the 3 automatic skills; the other 4 skills do not count |
-| When called (`SKILL.md` body) | 7,992 to 8,357 bytes for each automatic skill (above the 6,144-byte target: warning only), 5,070 and 7,241 for `independent` and `security`; reference files are read only at the step that needs them |
+| Always loaded (skill descriptions) | 773 characters for the 3 automatic skills; the other 3 skills do not count |
+| When called (`SKILL.md` body) | 7,992 to 9,040 bytes for each automatic skill (above the 6,144-byte target: warning only), 7,241 for `security`; reference files are read only at the step that needs them |
 
 ## 🔒 Safety
 

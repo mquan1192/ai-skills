@@ -1,7 +1,9 @@
-usage: q flow scope-check [-h] [--since SINCE] [--json] [--out OUT] card
+usage: q flow scope-check [-h] [--since SINCE] [--ignored] [--json] [--out OUT]
+                           card
 
 List files changed since the card started that lie outside its zones. Files that the flow itself writes (task files,
-STATUS, PROGRESS.md, PARTS.md) are left out.
+STATUS, PROGRESS.md, PARTS.md) are left out. In a git repository, files that git ignores are left out too and counted
+in one line; still listed: a protected path, a file that the card names.
 
 positional arguments:
   card
@@ -10,5 +12,6 @@ options:
   -h, --help     show this help message and exit
   --since SINCE  start point YYYY-MM-DDTHH:MM (default: time of
                  baseline.manifest)
+  --ignored      list the files that git ignores like the others
   --json
   --out OUT      write the full list to this new file inside the project

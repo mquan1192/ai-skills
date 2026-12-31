@@ -11,7 +11,8 @@ card; only the receiver changes a ticket. A send to REVIEW (or --freeze) freezes
 Mode solo: --as SOLO does every step and --to may be the own role; a REVIEW verdict needs
 --agent 'subagent:<model>' (logged, not proven). PASS and FIX-VERIFIED need --report <file>: the reviewer's answer
 unchanged, as a file of the project (e.g. receipts/review-01.md in the card folder); path and SHA-256 go into the
-ticket. When a hook recorded a sub-agent run after the accept (.workflow/local/agent-runs.jsonl), the ticket keeps its
+ticket. Refused: a report whose own verdict is not a pass, with an item Not met or Partly, a Critical or Major row
+(CR-01, ...), or without any file:line. When a hook recorded a sub-agent run after the accept (.workflow/local/agent-runs.jsonl), the ticket keeps its
 id and type; without a record the ticket still closes and the command says so. Old names (P1, GATE, FIXES, VERIFY, HOLD, TAKEOVER, NG,
 FIXES_VERIFIED, STALE) are read; new ones are written.
 

@@ -315,6 +315,81 @@
       "should_trigger": false,
       "near": "security",
       "query": "Lập mô hình mối nguy cho thiết kế chức năng đăng nhập này: tài sản, ranh giới tin cậy, cách chặn."
+    },
+    {
+      "id": "code-vi-t11",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Mình vừa sửa xong hàm tính phí ship. Cho một người khác, không biết mình đã nói gì ở đây, xem lại diff theo CONTRIBUTING.md và TICKET.md."
+    },
+    {
+      "id": "code-vi-t12",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Cần một lượt review độc lập trước khi đóng việc sửa module tồn kho, người review phải tự đọc quy tắc dự án."
+    },
+    {
+      "id": "code-vi-t13",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "So before/ với after/ theo ticket kho, nhưng người soát không được thấy cuộc trao đổi này để khỏi thiên vị."
+    },
+    {
+      "id": "code-en-t11",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "This session wrote the fix, so get someone who has not seen our chat to review the diff against main and TICKET.md."
+    },
+    {
+      "id": "code-en-t12",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "I want a second pair of eyes on this change: a reviewer that starts from zero and reads our CONTRIBUTING.md itself."
+    },
+    {
+      "id": "code-en-t13",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Have an unbiased reviewer check my uncommitted work against the coding rules and return the findings here."
+    },
+    {
+      "id": "code-ja-t11",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "在庫チケットを閉じる前に、CONTRIBUTING.md を自分で読むレビュアーによる独立したレビューが必要です。"
+    },
+    {
+      "id": "code-ja-t12",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "before/ と after/ の差分を、この会話が見えない担当者に TICKET.md と照らして確認してもらえますか。"
+    },
+    {
+      "id": "code-ja-t13",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "まだコミットしていない変更を、先入観のない第三者の目で規約に沿って確認し、指摘をここに返してください。"
+    },
+    {
+      "id": "code-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Review độc lập trong phát triển phần mềm có ích lợi gì? Trả lời ngắn thôi."
+    },
+    {
+      "id": "code-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Why do teams ask for independent reviews? Two sentences are enough."
+    },
+    {
+      "id": "code-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "独立したレビューの利点を二文で教えてください。"
     }
   ]
 }

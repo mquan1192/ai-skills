@@ -69,6 +69,8 @@ Questions: <behaviour the ticket is silent on; a requirement with two readings>
 <the table that --summary prints>
 ```
 
+A report without findings still holds: the verdict line with its reason, the axis S table with evidence (or, under section 6, "axis S: not reviewed, no requirement source"), "No findings." in section 2, and section 6. Anything less is refused as empty.
+
 Leave out sections 3, 4 and 5 when they are empty. In a re-review, the table `No. / Earlier finding / Status / Evidence` comes before section 1.
 
 ## Tables
@@ -92,9 +94,9 @@ List each changed file that touches login or permission checks, SQL or shell com
 
 ## Self-check
 
-`q review code-check-report REPORT.md --root <changed tree> --summary` looks at the shape, the rule codes and the quotes. By eye:
+`q review code-check-report REPORT.md --root <changed tree> --summary` looks at the shape, the rule codes, the quotes, the places named as evidence, and whether the verdict line follows from the tables. By eye:
 
-- [ ] The verdict follows from the tables; the counts equal the tables.
+- [ ] The verdict also covers what no table shows (a changed file not read); the counts equal the tables.
 - [ ] Every finding: six cells, a severity, a rule that exists, `file:line`, the exact quote, a concrete fix.
 - [ ] Every requirement has a row; `Met`, `Partly` and `Not met` carry evidence that was opened or searched.
 - [ ] No beta rule code in section 2; no credential or personal data anywhere.

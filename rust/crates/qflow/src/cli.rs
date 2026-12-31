@@ -5,7 +5,7 @@
 //! folder upward; there is no script folder any more, so the third place Python looked in is gone.
 
 use crate::core::{self, Project, message_of, out, refuse};
-use crate::{board, gate, preload, release, steplog, ticket};
+use crate::{board, gate, preload, release, review, steplog, ticket};
 use qlib::args::{self, Args, Opt, Pos, Spec};
 use qlib::err::{Kind, QErr};
 use std::path::Path;
@@ -93,8 +93,29 @@ const COMMANDS: &[Command] = &[
                     report: val(a, "report"),
                     freeze: a.flag("freeze"),
                     session_map: val(a, "session-map"),
+                    joined: false,
                 },
             )
+        },
+    },
+    Command {
+        name: "review",
+        spec: Spec::new(
+            "q flow review",
+            &[HELP, AS, Opt::value("note"), Opt::value("agent"), Opt::value("report"), Opt::value("outside"), ROOT],
+            &[Pos::optional("action"), Pos::optional("card")],
+        )
+        .no_abbrev(),
+        help: include_str!("data/help/review.txt"),
+        run: |p, a| {
+            let o = review::Opts {
+                as_: val(a, "as"),
+                note: val(a, "note"),
+                agent: val(a, "agent"),
+                report: val(a, "report"),
+                outside: val(a, "outside"),
+            };
+            review::review(p, pos(a, "action"), pos(a, "card"), &o)
         },
     },
     Command {

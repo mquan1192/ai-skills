@@ -1,0 +1,27 @@
+usage: q flow review [-h] [--as AS_] [--note NOTE] [--agent AGENT]
+                      [--report FILE] [--outside WHY] [--root ROOT]
+                      [action] [card]
+
+The steps around the independent review of mode solo, one command for each side of it. Each step refuses as it does alone.
+review start <card> --as SOLO           scope-check, gate, ticket send --to REVIEW (freeze) and ticket accept; prints what the
+                                        brief of the reviewer needs. After a FAIL the phase is VERIFY-FIX.
+review done <card> --as SOLO --agent 'subagent:<model>' --report FILE --note 'PASS ...'
+                                        scope-check, ticket done with the verdict, then the checks of release --dry-run.
+                                        Verdicts and --report as in q flow ticket --help. Exit 1 after a pass: the
+                                        verdict is recorded, but release would refuse; the reasons are printed.
+A file outside the zones stops both until --outside "<why>" explains it; the reason goes into the ticket.
+review done writes no release: that stays a command of its own, release <card> --if-safe --as SOLO.
+Mode multi: each role runs its own commands (gate, ticket).
+
+positional arguments:
+  action             start or done
+  card
+
+options:
+  -h, --help         show this help message and exit
+  --as AS_
+  --note NOTE
+  --agent AGENT
+  --report FILE
+  --outside WHY      why files outside the zones changed
+  --root ROOT        project root (default: the current folder upward)

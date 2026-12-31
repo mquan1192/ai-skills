@@ -48,7 +48,8 @@ const AUTO_SCRIPT: &str = "auto.py";
 const AUTO_TOP_KEYS: [&str; 5] = ["schema", "enabled", "session_line", "items", "chains"];
 /// File names printed per row at most; the rest is counted.
 const SHOW: usize = 3;
-const RENAME_SINCE: &str = "2.3.0";
+/// Versions that renamed or merged a skill without a redirect.
+const RENAME_SINCE: [&str; 2] = ["2.3.0", "4.3.0"];
 const RENAME_TEXTS: [&str; 4] = ["CLAUDE.md", "AGENTS.md", ".claude/settings.json", ".claude/settings.local.json"];
 
 re_static!(SCRIPT_CALL, r#"(?<![A-Za-z0-9_-])([A-Za-z0-9_.-]+\.py)(?![A-Za-z0-9_])["']?(.*)$"#, flags::PY_DOLLAR);
@@ -489,6 +490,8 @@ struct Rename {
     package: &'static str,
     old: &'static str,
     new: Option<&'static str>,
+    /// The part of the new skill that the old one became; empty = the whole skill.
+    mode: &'static str,
     since: &'static str,
 }
 
@@ -498,7 +501,7 @@ fn renames() -> Vec<Rename> {
     let one = |e: &'static Value| {
         let get = |k: &str| jget(e, &[k]).as_str();
         let text = |k: &str| get(k).unwrap_or("");
-        Some(Rename { kind: text("kind"), package: text("package"), old: get("old")?, new: get("new"), since: text("since") })
+        Some(Rename { kind: text("kind"), package: text("package"), old: get("old")?, new: get("new"), mode: text("mode"), since: text("since") })
     };
     entries.iter().filter_map(one).collect()
 }
@@ -582,7 +585,7 @@ fn dup_rows(root: &Path, plugin: Option<&Path>) -> Vec<Row> {
     let mut commands = hook_commands(root);
     let skills = root.join(".claude").join("skills");
     let mut redirects = Vec::new();
-    // 2.3 renames: check "rename"; 3.0 rows: the installer
+    // 2.3 and 4.3 renames: check "rename"; 3.0 rows: the installer
     for e in entries.iter().filter(|e| e.kind == "skill" && e.since.is_empty()) {
         let md = skills.join(e.old).join("SKILL.md");
         if !md.is_file() {
@@ -732,11 +735,11 @@ fn synced_row(root: &Path) -> Option<Row> {
     Some(row("WARN", "dup", text))
 }
 
-// ---------------------------------------------------------------- renamed skills (2.3)
+// ---------------------------------------------------------------- renamed skills (2.3, 4.3)
 
-/// An old 2.3 skill name still used in the project, then the table old -> new.
+/// An old skill name still used in the project, then the table old -> new.
 fn rename_rows(root: &Path) -> Vec<Row> {
-    let table = renames().into_iter().filter(|e| e.kind == "skill" && e.since == RENAME_SINCE);
+    let table = renames().into_iter().filter(|e| e.kind == "skill" && RENAME_SINCE.contains(&e.since));
     let table: Vec<(Rename, &str)> = table.filter_map(|e| e.new.map(|n| (e, n))).collect();
     let mut found = BTreeSet::new();
     for (e, new) in &table {
@@ -759,14 +762,16 @@ fn rename_rows(root: &Path) -> Vec<Row> {
         }
     }
     if found.is_empty() {
-        return vec![row("OK", "rename", "no skill name that 2.3 changed is still in use")];
+        return vec![row("OK", "rename", "no skill name that 2.3 or 4.3 changed is still in use")];
     }
     let text = format!(
-        "old skill names still in use (2.3 keeps no redirect, the old name no longer works): {}; change them to the new \
+        "old skill names still in use (there is no redirect, the old name no longer works): {}; change them to the new \
          names below",
         names(found)
     );
-    let table = table.iter().map(|(e, new)| row("INFO", "rename", format!("{}:{} -> {new}", e.package, e.old)));
+    let table = table.iter().map(|(e, new)| {
+        row("INFO", "rename", text::rstrip(&format!("{}:{} -> {new} {}", e.package, e.old, e.mode)).to_owned())
+    });
     std::iter::once(row("WARN", "rename", text)).chain(table).collect()
 }
 
@@ -1431,6 +1436,16 @@ mod tests {
         // no file behind the line: still the old hook
         let t = Tmp::new(&[(".claude/settings.json", &cmd)]);
         assert!(texts(&dup_rows(&t.0, None), "WARN").iter().any(|s| s.starts_with("D3 old hook turnlog.py")));
+    }
+
+    #[test]
+    fn a_merged_skill_is_named_by_its_old_name() {
+        let t = Tmp::new(&[("CLAUDE.md", "After a change run /q-review:independent main.\n")]);
+        let rows = rename_rows(&t.0);
+        assert!(texts(&rows, "WARN").iter().any(|s| s.contains("CLAUDE.md")), "{:?}", texts(&rows, "WARN"));
+        assert!(texts(&rows, "INFO").iter().any(|s| s == "q-review:independent -> q-review:code light"));
+        let t = Tmp::new(&[("CLAUDE.md", "An independent review: /q-review:code light main.\n")]);
+        assert!(texts(&rename_rows(&t.0), "WARN").is_empty());
     }
 
     #[test]

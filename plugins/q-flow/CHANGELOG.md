@@ -2,6 +2,23 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [Unreleased]
+
+### Added
+- `q flow review start <card> --as SOLO` and `q flow review done <card> --as SOLO ...`: one command for each side of the independent review. `start` runs `scope-check`, `gate`, `ticket send` and `ticket accept`; `done` runs `scope-check`, `ticket done` and the checks of `release --dry-run`. Nothing is skipped, and a file outside the zones stops both until `--outside "<why>"` explains it; the reason is written into the ticket. A small card takes 5 commands instead of 10. The single commands stay.
+- `scope-check --ignored`: also lists the files that git ignores.
+
+### Changed
+- **A review report that contradicts `PASS` is refused.** `ticket done` and `review done` read the report before they record `PASS` or `FIX-VERIFIED`: its own verdict must be PASS, no item may be `Not met`, `Partly` or `Not fixed`, no Critical or Major finding may be open, and it must name at least one `file:line`. Before, a report with the single word `PASS`, or one that ended in `FAIL`, was accepted. A report without a verdict line of its own gives a warning. Verdicts recorded earlier stay valid.
+- `scope-check`: in a git project, files that git ignores (`target/`, `node_modules/`) are counted in one line and no longer listed. An ignored file still shows when it is in the baseline, is a protected path or is named in `CARD.md`; a file that git tracks always shows.
+- `card`: the skill says at the top when no card is needed; its steps use the two joined commands.
+
+### Fixed
+- `manifest --baseline` warns at once when `gate.tests` is empty and the zones hold no `test_*.py`. Before, only the gate said so, after the work.
+- `intake` and `release --dry-run` right after the baseline say that nothing is changed yet. Before, they asked to correct the zones.
+- The block for `CLAUDE.md` names the skill once; it printed the same name twice ("`q-flow:card` (folder install: `q-flow:card`)").
+- `skills`: the old name `q-review:independent` gives the new one.
+
 ## [4.3.0] - 2026-12-31
 
 ### Changed

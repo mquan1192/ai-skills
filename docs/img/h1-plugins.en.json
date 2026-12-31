@@ -75,7 +75,7 @@
    "items": [
     "code, design, doc",
     "challenge, spec-mine",
-    "independent, security",
+    "security",
     "read-only"
    ],
    "tone": "blue",

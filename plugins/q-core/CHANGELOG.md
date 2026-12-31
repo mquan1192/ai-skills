@@ -11,6 +11,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ### Changed
 - `q-lang` and `q-stack` are no longer off by default: a new install turns them on. One that is installed and off stays off (older versions installed it off): `claude plugin enable q-lang@qkit`, or `--enable q-lang,q-stack` with `q setup`.
 - Reminder item `writing-prompt`: a request for an oral report, a script, an opening or closing, or likely questions names `/q-write:present`; a request for a short passage names `/q-write:edit`.
+- `q core doctor`: the check for renamed skills also covers a skill that became a part of another one (`q-review:independent` → `q-review:code light`).
 
 ### Fixed
 - `writing-prompt`: a Japanese request that ends in "チャットで回答" no longer gets the line for mails, a summary paragraph from data no longer the one for `digest`, and "what I say on each slide" no longer the one for `report`.

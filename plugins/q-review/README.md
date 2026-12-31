@@ -11,7 +11,7 @@ Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 | Làm gì | Đọc thứ bạn đưa (tài liệu thiết kế, một thay đổi code, báo cáo / biên bản / slide) và ghi **một báo cáo**: mỗi lỗi có mức độ, vị trí, trích nguyên văn, đề xuất sửa |
 | Hợp khi | Sắp gửi tài liệu đi; một thay đổi code đã xong cần đối chiếu quy tắc dự án và yêu cầu của card / ticket, có git hay không |
 | Không hợp khi | Sửa lỗi (việc của chủ tài liệu, hoặc `/q-code:change`); viết lại văn bản (`q-write`); tìm lỗi chung, đơn giản hóa code (`/code-review`, `/simplify`); quét bảo mật cả kho (`/security-review`) |
-| Tự chạy khi | Yêu cầu khớp mô tả của `design`, `code`, `doc`; sau `q auto on review`, router `q-core` nhắc skill khi bạn sắp gửi thứ gì đi. `challenge`: router đưa vào khi câu của bạn có từ như "phản biện giúp". `independent`, `security`, `spec-mine` chỉ chạy khi bạn gõ lệnh |
+| Tự chạy khi | Yêu cầu khớp mô tả của `design`, `code`, `doc`; sau `q auto on review`, router `q-core` nhắc skill khi bạn sắp gửi thứ gì đi. `challenge`: router đưa vào khi câu của bạn có từ như "phản biện giúp". `security`, `spec-mine` chỉ chạy khi bạn gõ lệnh |
 | Ghi vào đâu | Chỉ file báo cáo và file danh sách thay đổi (đều là file mới); không sửa thứ đang soát |
 | Cần gì | Claude Code trên Windows x64 hoặc Linux x64 và lệnh `q` của bộ. Thiếu `q` vẫn soát được: Claude kiểm bằng mắt và nói rõ bước nào chưa chạy. `git` chỉ khi so theo nhánh |
 
@@ -19,7 +19,7 @@ Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 |---|---|---|
 | 📐 `design` | `/q-review:design detail.md req.md` | Báo cáo kèm bảng truy vết yêu cầu → thiết kế → code → test |
 | 🧪 `code` | `/q-review:code card.md` | Báo cáo ba trục: quy tắc (R), yêu cầu (S), luật ngôn ngữ (L) |
-| 🧪 `independent` (gõ tay, beta) | `/q-review:independent main card.md` | Bảng lỗi ngay trong chat, do người soát không thấy hội thoại lập |
+| 🧪 `code`, mức nhẹ | `/q-review:code light card.md` | Bảng lỗi ngay trong chat, do một người soát không thấy hội thoại lập; thay đổi nhỏ tự vào mức này |
 | 📄 `doc` | `/q-review:doc report.docx` | Báo cáo theo 8 góc nhìn, số liệu được tính lại bằng lệnh |
 | 🔒 `security` (gõ tay, beta) | `/q-review:security design.md` | Mô hình mối nguy và checklist theo OWASP ASVS 5.0; `findings <file>`: lỗi bảo mật trong code được chỉ định |
 | 🔍 `challenge` (beta) | `/q-review:challenge plan.md` | Ý của bạn ở dạng mạnh nhất, tối đa 5 điểm phản biện có căn cứ, một câu hỏi lại |
@@ -87,9 +87,8 @@ Tùy chọn của từng lệnh, bảng mã gợi ý và mã luật: [docs/detai
 | Loại | Thành phần | Việc | Chi tiết |
 |---|---|---|---|
 | ⚡ Tự chạy | skill `design` | Soát thiết kế: đủ, nhất quán, truy vết; mức `full` hoặc `light` | [SKILL.md](skills/design/SKILL.md) |
-| ⚡ Tự chạy | skill `code` | Soát thay đổi code theo ba trục R, S, L | [SKILL.md](skills/code/SKILL.md) |
+| ⚡ Tự chạy | skill `code` | Soát thay đổi code theo ba trục R, S, L; mức `full` hoặc `light` | [SKILL.md](skills/code/SKILL.md) |
 | ⚡ Tự chạy | skill `doc` | Soát tài liệu theo 8 góc nhìn; điểm văn phong 5 chiều là tùy chọn | [SKILL.md](skills/doc/SKILL.md) |
-| ⌨️ Gõ lệnh | skill `independent` (beta) | Soát một thay đổi code trong ngữ cảnh tách riêng, không ghi file | [SKILL.md](skills/independent/SKILL.md) |
 | ⌨️ Gõ lệnh | skill `security` (beta) | Mô hình mối nguy, checklist, lỗi trong code chỉ định | [SKILL.md](skills/security/SKILL.md) |
 | ⚡ Theo từ khóa | skill `challenge` (beta) | Phản biện kế hoạch, quyết định, kết luận | [SKILL.md](skills/challenge/SKILL.md) |
 | ⌨️ Gõ lệnh | skill `spec-mine` (beta) | Đặc tả từ code, tách quan sát và suy ra | [SKILL.md](skills/spec-mine/SKILL.md) |
@@ -105,7 +104,7 @@ Tùy chọn của từng lệnh, bảng mã gợi ý và mã luật: [docs/detai
 ### ✅ Kiểm đã chạy
 
 - Trong `rust/`: `cargo test --locked -p qreview` → 27 test đạt (22/12/2026, Linux).
-- [ ] Mở phiên mới, gõ `/`: có bảy skill `q-review:*`.
+- [ ] Mở phiên mới, gõ `/`: có sáu skill `q-review:*`.
 - [ ] `q review change-set --dirs before/ after/`: dòng đầu là tóm tắt; thoát 0 khi có thay đổi, 1 khi không.
 - [ ] Trong thư mục gói, `q review doc-scan evals/data/doc-sample.md`: mở đầu bằng `doc_scan: doc-sample.md:`.
 - [ ] `q review doc-check-report evals/data/doc-report-good.md --expected evals/data/doc-expected.json`: `14 finding(s), 0 FAIL` (chạy ngày 22/12/2026, Linux).
@@ -124,8 +123,8 @@ Tất cả tùy chọn: sao `config/review.config.example.json` thành `<dự á
 
 | Lớp | Số đo |
 |---|---|
-| Luôn nạp (mô tả skill) | 773 ký tự cho 3 skill tự chạy; 4 skill còn lại không tính |
-| Khi gọi (thân `SKILL.md`) | 7.992 đến 8.357 byte mỗi skill tự chạy (vượt mục tiêu 6.144: chỉ cảnh báo); `independent` 5.070, `security` 7.241; file tham chiếu chỉ đọc khi tới bước cần |
+| Luôn nạp (mô tả skill) | 773 ký tự cho 3 skill tự chạy; 3 skill còn lại không tính |
+| Khi gọi (thân `SKILL.md`) | 7.992 đến 9.040 byte mỗi skill tự chạy (vượt mục tiêu 6.144: chỉ cảnh báo); `security` 7.241; file tham chiếu chỉ đọc khi tới bước cần |
 
 ## 🔒 An toàn
 

@@ -2,6 +2,20 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [Unreleased]
+
+### Added
+- `code` has a light level: `/q-review:code light`. One fresh reviewer that does not see the conversation does every axis, tries to refute its own findings and answers in the chat, without a report file. A small change (at most 50 lines in 5 files, no sensitive surface, no medium or critical card) takes it by itself; before, a change of 19 lines could open three extra passes. `full` asks for the whole report.
+
+### Changed
+- **The typed skill `independent` is now `/q-review:code light`.** The old command no longer exists; `q core doctor` names the new one.
+- **The report checks read the verdict line** (`R12`, `C09`, `DC12`). No such line, an unknown word, or a verdict milder than the tables allow (`PASS` with a Major finding or an item `Not met`) is a FAIL. The word stays English; the label may be `Kết luận:` or `判定:`.
+- **`code-check-report` refuses an empty report** (`C11`): without a finding it needs the table of requirements, or one line that says why the requirements were not reviewed. An unknown status such as "Chưa đạt" is a FAIL (`C10`); before, the row was dropped without a word. With `--root`, a place named as evidence must exist (`C07`).
+
+### Fixed
+- `code-check-report --root` reads file names with spaces (`docs/休暇 一覧.md:1`).
+- The section "Not reviewed, with reason" is found under a Vietnamese or Japanese heading as well (`R10`, `C05`, `DC10`), and `R08` names it "Not reviewed" instead of the old "NOT CHECKED".
+
 ## [4.3.0] - 2026-12-31
 
 ### Changed
