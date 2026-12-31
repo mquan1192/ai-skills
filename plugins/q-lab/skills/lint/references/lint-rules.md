@@ -9,7 +9,7 @@
 | QL03 | ERROR / WARN | `description` present; no `<` or `>`; ERROR over the cap, WARN over the target, WARN under 40 characters | `--max-desc` (1024), `--desc-warn` (500) |
 | QL04 | WARN | description has a when-to-use cue ("Use when", "Dùng khi", 使う) | |
 | QL05 | ERROR / WARN | booleans are `true` / `false`; WARN for a key that is not one of the 20 below, and for a `compatibility` text over 500 characters | |
-| QL06 | WARN | name or description hints at a side effect (publish, delete, send, install) while the model may call the skill by itself | |
+| QL06 | WARN | name or description hints at a side effect (publish, delete, send, install) while the model may call the skill by itself; fine when that step waits for an OK in the same run | |
 | QL07 | WARN | `allowed-tools` lists `Bash` without a command pattern | |
 | QL10 | ERROR / WARN | SKILL.md size: WARN over 150 lines or 6,144 bytes; ERROR over 500 lines or 20,000 bytes | `--body-lines`, `--body-bytes` |
 | QL11 | ERROR | a file named in SKILL.md (link or `references/...` in backticks, outside code fences) does not exist | |

@@ -480,7 +480,7 @@ fn check_frontmatter(
                 "WARN",
                 &at,
                 "the name or description suggests a side effect but the skill can run by itself".to_owned(),
-                "add disable-model-invocation: true if it publishes, deletes, sends or installs",
+                "fine when that step waits for an OK in the same run; if starting it alone does harm, add disable-model-invocation: true",
             );
         }
     }
