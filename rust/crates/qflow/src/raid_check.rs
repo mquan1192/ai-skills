@@ -13,7 +13,7 @@ use qlib::err::QErr;
 use qlib::pyjson::Value;
 use qlib::time::Clock;
 use qlib::{obj, text};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 const HELP: &str = include_str!("data/help/raid-check.txt");
 const STALE_DAYS: i64 = 14;
@@ -78,6 +78,8 @@ struct Item<'a> {
     owners: Vec<String>,
     due: Option<Day>,
     due_blank: bool,
+    /// The due cell holds something that is not a date.
+    due_bad: bool,
     state: State,
     status: String,
     updated: Option<Day>,
@@ -95,23 +97,19 @@ fn plain(s: &str) -> String {
     key(s).split_whitespace().collect::<Vec<&str>>().join(" ")
 }
 
-/// The rows of a table. `f` = `None` for last week's file: its own faults were last week's.
-fn items<'a>(table: &'a Table, o: &Options, mut f: Option<&mut Findings>) -> Vec<Item<'a>> {
+/// The rows of a table; `f` takes what could not be read.
+fn items<'a>(table: &'a Table, o: &Options, f: &mut Findings) -> Vec<Item<'a>> {
     let mut out: Vec<Item> = Vec::new();
     let mut seen: HashMap<String, usize> = HashMap::new();
     for row in &table.rows {
         let cell = |name: &str| table.cell(row, name);
         let id = cell("id");
-        if let Some(f) = f.as_deref_mut()
-            && table.too_wide(row)
-        {
+        if table.too_wide(row) {
             f.fail("RC09", row.line, id, "more cells than the header has: put a text with a comma in quotes");
         }
         if sheet::blank(id) {
             let shown = text::slice(cell("item"), 0, Some(60));
-            if let Some(f) = f.as_deref_mut()
-                && !shown.is_empty()
-            {
+            if !shown.is_empty() {
                 f.fail("RC09", row.line, "", format!("a row without an id was not read: {shown}"));
             }
             continue;
@@ -122,34 +120,47 @@ fn items<'a>(table: &'a Table, o: &Options, mut f: Option<&mut Findings>) -> Vec
                 return None;
             }
             let d = sheet::date(c, o.order);
-            if let (None, Some(f)) = (d, f.as_deref_mut()) {
+            if d.is_none() {
                 f.fail("RC09", row.line, id, format!("{field} \"{c}\": {}", sheet::date_hint(c)));
             }
             d
         };
         let (due, updated) = (date("due"), date("updated"));
         if let Some(first) = seen.get(&key(id)) {
-            if let Some(f) = f.as_deref_mut() {
-                f.fail("RC08", row.line, id, format!("the id is already used in line {first}; this row was not compared"));
-            }
+            f.fail("RC08", row.line, id, format!("the id is already used in line {first}; this row was not compared"));
             continue;
         }
         seen.insert(key(id), row.line);
         let status = cell("status").to_owned();
         let state = if o.closed.contains(&key(&status)) { State::Closed } else { sheet::state(&status) };
+        let due_blank = sheet::blank(cell("due"));
         out.push(Item {
             row,
             id: id.to_owned(),
             item: cell("item").to_owned(),
             owners: sheet::people(cell("owner")),
             due,
-            due_blank: sheet::blank(cell("due")),
+            due_blank,
+            due_bad: due.is_none() && !due_blank,
             state,
             status,
             updated,
         });
     }
     out
+}
+
+/// What could not be read in last week's file: no fault of this week, but nothing there was compared.
+fn not_compared(prev: &str, lost: &Findings, f: &mut Findings) {
+    if lost.0.is_empty() {
+        return;
+    }
+    let one = |x: &sheet::Finding| {
+        let id = if x.id.is_empty() { String::new() } else { format!(" [{}]", x.id) };
+        format!("line {}{id} {}", x.line, x.text)
+    };
+    let list: Vec<String> = lost.0.iter().map(one).collect();
+    f.check("RC12", 0, "", format!("not compared, {} place(s) of last week's file {prev} cannot be read: {}", list.len(), some(&list, 4)));
 }
 
 /// What this week's table alone shows.
@@ -231,11 +242,15 @@ fn mates(prev: &[Item], now: &[Item]) -> Mates {
         return Mates { of, moved };
     }
     // the list was numbered again: the text says which row is which
-    let kept: Vec<Option<usize>> = prev
+    of = prev
         .iter()
         .map(|i| texts_now.get(&plain(&i.item)).copied().or_else(|| same_id(i).filter(|n| now.get(*n).is_some_and(|x| plain(&x.item) == plain(&i.item)))))
         .collect();
-    of = kept;
+    // a row whose text is new: its id says which one it is, unless that row is another item of last week
+    let mut taken: HashSet<usize> = of.iter().flatten().copied().collect();
+    for (i, m) in prev.iter().zip(&mut of).filter(|(_, m)| m.is_none()) {
+        *m = same_id(i).filter(|n| taken.insert(*n));
+    }
     Mates { of, moved }
 }
 
@@ -249,7 +264,7 @@ struct Changes {
     other: Vec<String>,
 }
 
-fn compare(old: &Table, new: &Table, prev: &[Item], now: &[Item], f: &mut Findings) -> Changes {
+fn compare(old: &Table, new: &Table, prev: &[Item], now: &[Item], o: &Options, f: &mut Findings) -> Changes {
     let m = mates(prev, now);
     let mut c = Changes::default();
     if m.moved.len() > 1 {
@@ -262,6 +277,17 @@ fn compare(old: &Table, new: &Table, prev: &[Item], now: &[Item], f: &mut Findin
     if !gone.is_empty() {
         f.check("RC12", 0, "", format!("column(s) of last week that are gone: {}", gone.join(", ")));
     }
+    let both = |field: &str| old.has(field) && new.has(field);
+    let absent: Vec<&str> = ["item", "owner", "due"].into_iter().filter(|c| new.has(c) && !old.has(c)).collect();
+    if !absent.is_empty() {
+        f.check("RC12", 0, "", format!("last week's file has no column for {}: not compared", absent.join(", ")));
+    }
+    // 2027/1/5 and 2027-01-05 are one date; a cell that cannot be read is no change
+    let same = |a: &str, b: &str, dated: bool| {
+        let (x, y) = (sheet::date(a, o.order), sheet::date(b, o.order));
+        let unread = dated && ((x.is_none() && !sheet::blank(a)) || (y.is_none() && !sheet::blank(b)));
+        plain(a) == plain(b) || (x.is_some() && x == y) || unread
+    };
     let mut matched = vec![false; now.len()];
     let mut reworded = Vec::new();
     let mut silent = Vec::new();
@@ -279,7 +305,7 @@ fn compare(old: &Table, new: &Table, prev: &[Item], now: &[Item], f: &mut Findin
         if let Some(x) = matched.get_mut(k) {
             *x = true;
         }
-        if plain(&was.item) != plain(&is.item) {
+        if both("item") && plain(&was.item) != plain(&is.item) {
             reworded.push(is.id.clone());
         }
         let (old_open, new_open) = (was.state != State::Closed, is.state != State::Closed);
@@ -292,11 +318,11 @@ fn compare(old: &Table, new: &Table, prev: &[Item], now: &[Item], f: &mut Findin
             c.status.push(format!("{} {} → {}", is.id, was.status, is.status));
         }
         let names = |i: &Item| i.owners.iter().map(|o| key(o)).collect::<Vec<String>>();
-        if names(was) != names(is) {
+        if both("owner") && names(was) != names(is) {
             let show = |i: &Item| if i.owners.is_empty() { "nobody".to_owned() } else { i.owners.join(", ") };
             c.owner.push(format!("{} {} → {}", is.id, show(was), show(is)));
         }
-        if new_open && was.due != is.due {
+        if new_open && both("due") && was.due != is.due && !was.due_bad && !is.due_bad {
             let show = |i: &Item| i.due.map_or_else(|| "no date".to_owned(), iso);
             let by = was.due.zip(is.due).map_or(String::new(), |(a, b)| format!(" ({:+} days)", b - a));
             if was.due.is_some() {
@@ -308,16 +334,17 @@ fn compare(old: &Table, new: &Table, prev: &[Item], now: &[Item], f: &mut Findin
         let changed: Vec<&str> = old
             .header
             .iter()
-            .filter(|h| !text::strip(h).is_empty() && !is_updated(h))
+            .filter(|h| !text::strip(h).is_empty() && !is_updated(h) && text::strip(h) != old.title("id"))
             .filter(|h| match (old.by_title(was.row, h), new.by_title(is.row, h)) {
-                (Some(a), Some(b)) => plain(&a) != plain(&b),
+                (Some(a), Some(b)) => !same(&a, &b, ["due", "updated"].iter().any(|c| new.has(c) && new.title(c) == text::strip(h))),
                 _ => false,
             })
             .map(|h| text::strip(h))
             .collect();
         if !changed.is_empty() {
             c.other.push(format!("{} ({})", is.id, changed.join(", ")));
-            if new.has("updated") && old.has("updated") && is.updated <= was.updated {
+            let is_read = is.updated.is_some() || sheet::blank(new.cell(is.row, "updated"));
+            if both("updated") && is_read && is.updated <= was.updated {
                 silent.push(is.id.clone());
             }
         }
@@ -359,11 +386,15 @@ fn no_result(table: &Table, now: &[Item], fresh: Option<&[usize]>, f: &mut Findi
 }
 
 fn options(a: &Args) -> Result<Options, QErr> {
+    let stale = a.int("stale-days").unwrap_or(STALE_DAYS);
+    if stale < 0 {
+        return Err(QErr::usage(format!("--stale-days {stale}: write a number of days, 0 or more")));
+    }
     let day = |v: &str| sheet::date(v, Order::None).ok_or_else(|| QErr::usage(format!("--today {v}: write YYYY-MM-DD")));
     Ok(Options {
         order: Order::from_arg(a.value("dates")),
         today: day(a.value("today").unwrap_or(&Clock::system().today_iso()))?,
-        stale: a.int("stale-days").unwrap_or(STALE_DAYS),
+        stale,
         closed: a.values("closed").iter().flat_map(|v| v.split(',')).map(key).filter(|w| !w.is_empty()).collect(),
     })
 }
@@ -372,7 +403,7 @@ fn run(path: &str, a: &Args) -> Result<(Vec<String>, Vec<String>, Value, Finding
     let o = options(a)?;
     let mut f = Findings::default();
     let table = sheet::read(path, FIELDS, &["id", "status"], a.values("col"))?;
-    let now = items(&table, &o, Some(&mut f));
+    let now = items(&table, &o, &mut f);
     if now.is_empty() {
         return Err(QErr::code(2, format!("{path}: no row has an id")));
     }
@@ -391,8 +422,10 @@ fn run(path: &str, a: &Args) -> Result<(Vec<String>, Vec<String>, Value, Finding
     let mut changes = Value::Null;
     if let Some(prev) = a.value("prev") {
         let old = sheet::read(prev, FIELDS, &["id", "status"], a.values("col"))?;
-        let was = items(&old, &o, None);
-        let c = compare(&old, &table, &was, &now, &mut f);
+        let mut lost = Findings::default();
+        let was = items(&old, &o, &mut lost);
+        not_compared(prev, &lost, &mut f);
+        let c = compare(&old, &table, &was, &now, &o, &mut f);
         let mut line = |what: &str, list: &[String]| {
             if !list.is_empty() {
                 tail.push(format!("{what} ({}): {}", list.len(), some(list, 12)));
@@ -404,7 +437,10 @@ fn run(path: &str, a: &Args) -> Result<(Vec<String>, Vec<String>, Value, Finding
         line("Owner changed", &c.owner);
         line("Rows changed", &c.other);
         if tail.is_empty() {
-            tail.push("Nothing changed since last week".into());
+            let whole = lost.0.is_empty() && !f.0.iter().any(|x| ["RC08", "RC09"].contains(&x.code));
+            let rest = if whole { "" } else { " in what was compared" };
+            let what = if f.0.iter().any(|x| x.code == "RC01") { "Nothing else" } else { "Nothing" };
+            tail.push(format!("{what} changed since last week{rest}"));
         }
         changes = obj! {
             "new" => c.new, "closed" => c.closed, "status" => c.status, "owner" => c.owner, "due" => c.due, "rows" => c.other,

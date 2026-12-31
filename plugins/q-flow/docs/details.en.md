@@ -108,6 +108,8 @@ The private word list of `outscan` is a text file with one word per line; a line
 
 The two commands of the skill `q-flow:plan`. They only read CSV files (UTF-8, Shift_JIS; comma, semicolon or tab). The usual column names in English, Vietnamese and Japanese are recognised; name another one with `--col task=Item`. At most 40 lines, `--all` prints everything, `--json` is for programs. Exit code 0 no FAIL, 1 a FAIL, 2 wrong use or an unreadable file.
 
+When a quote (`"`) is missing, the rows after it end up in one cell: the command stops with exit code 2 and names the line of the open quote. A date cell is a date, alone or with a weekday or a time; with other text behind it (`2027-01-05 → 2027-01-30`) it is no date.
+
 `q flow plan-check PLAN.csv [--holidays [WHO=]FILE]… [--country "VN=An,Chi;JP=Sato"] [--capacity "An=0.5"] [--deadline DATE]`
 
 | Code | FAIL | CHECK |
@@ -122,7 +124,11 @@ The two commands of the skill `q-flow:plan`. They only read CSV files (UTF-8, Sh
 | PL11, PL13, PL17 | Unreadable cell; ends after `--deadline`; effort outside its own low and high | |
 | PL14, PL15, PL16 | | What was not checked and why; ids that Excel changes; late against `--today` |
 
-The critical path and the slack use the calendar of each person and by default assume that a person does their tasks one after the other; `--links-only` uses the links alone. The program knows no holidays: without a file there is a PL14 line.
+The critical path and the slack use the calendar of each person and by default assume that a person does their tasks one after the other; `--links-only` uses the links alone. A critical path of more than 25 tasks shows its start and its end; `--all` and `--json` have all of it.
+
+The program knows no holidays: without a file there is a PL14 line. One row may hold several days: add a column for the last day (`until`, `Đến ngày`, `終了日`) or write `2027-02-05 - 2027-02-11` in one cell. Write a country in `--country` the way the file does; a country without a day off in the files is named in PL14.
+
+With a parent column an empty cell means the top level; without the column 1.2 is below 1. Effort is in days: a column in hours, months or points (`Effort (hrs)`, `工数[h]`) is refused with exit code 2.
 
 `q flow raid-check NOW.csv [--prev LAST.csv] [--today DATE] [--stale-days 14]`
 
@@ -134,6 +140,8 @@ The critical path and the slack use the calendar of each person and by default a
 | RC07 | | Open without an owner or a due date: ask, do not fill it in |
 | RC08, RC09 | Id used twice; unreadable cell or row | |
 | RC10, RC11, RC12, RC13 | | Unknown status; row changed but not its update date; what was not checked; the text of the item changed |
+
+An item counts as closed only when the whole status cell is a known word (`done`, `closed`, `đã xong`, `完了`, `対応済`, …). `連絡済` (told somebody) is none: an unknown word counts as open and is named in RC10; `--closed 連絡済` adds a word. A cell or row of last week's file that cannot be read is named in RC12.
 
 Compared: the critical path and slack of 400 random plans with a separately written program, no difference; 90 correct plans (54 to 147 rows, three languages) gave no false line; 10 kinds of fault put into each plan were all found. This was generated data, not real plans.
 

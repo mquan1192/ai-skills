@@ -27,7 +27,7 @@ FAIL là lỗi chắc chắn, CHECK là chỗ cần người xem. Bảng mã: [d
 
 ## 3. Những điều nên biết
 
-- **Ngày nghỉ chỉ lấy từ file bạn đưa** (`ngày,tên,ai`), mỗi nước một file. Không có file thì chỉ biết thứ bảy, chủ nhật, và lệnh nói rõ là chưa kiểm ngày lễ.
+- **Ngày nghỉ chỉ lấy từ file bạn đưa** (`ngày,tên,ai`, thêm `đến ngày` khi nghỉ nhiều ngày), mỗi nước một file. Không có file thì chỉ biết thứ bảy, chủ nhật, và lệnh nói rõ là chưa kiểm ngày lễ.
 - **Đường găng tính cả người làm**: một người làm lần lượt các việc của mình. `--links-only` cho cách tính cổ điển, chỉ theo liên kết giữa các việc.
 - **Làm nửa ngày** phải nói bằng `--capacity "Hoa=0.5"`, nếu không lệnh coi là làm cả ngày.
 - **Mã nên bắt đầu bằng chữ** (`A1.10`): Excel đổi 1.10 thành 1.1.
@@ -46,5 +46,6 @@ Giới hạn:
 
 - **Skill không làm ước lượng đúng hơn.** Ngày xong của các lần chạy cách nhau nhiều tuần, có skill hay không. Hãy sửa số theo kinh nghiệm của đội.
 - Lệnh không biết việc nào còn thiếu; phần đó Claude đọc.
+- Từ trạng thái không có trong danh sách được tính là đang mở và được nêu ra; `--closed` nhận thêm từ.
 - Chưa đọc `.xlsx` (lưu thành CSV trước), cấp WBS chia ra nhiều cột (大項目, 中項目), công tính bằng giờ hoặc tháng, liên kết kiểu bắt đầu tới kết thúc.
 - Chưa thử trên Windows và trên file thật của dự án.

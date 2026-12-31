@@ -108,6 +108,8 @@ Danh sách từ riêng của `outscan` là file văn bản, mỗi dòng một t�
 
 Hai lệnh của skill `q-flow:plan`, chỉ đọc file CSV (UTF-8, Shift_JIS; dấu phẩy, chấm phẩy hoặc tab). Tên cột tiếng Việt, Anh, Nhật thường gặp được nhận; cột khác chỉ ra bằng `--col task=Hạng mục`. Tối đa 40 dòng, `--all` in hết, `--json` cho chương trình. Mã thoát 0 không có FAIL, 1 có FAIL, 2 dùng sai hoặc không đọc được file.
 
+Thiếu một dấu nháy (`"`) thì các dòng sau bị nuốt vào một ô: lệnh dừng với mã 2 và nêu dòng có dấu nháy mở. Ô ngày là một ngày, có thể kèm thứ hoặc giờ; chữ khác đi sau (`2027-01-05 → 2027-01-30`) thì ô đó không phải ngày.
+
 `q flow plan-check KE-HOACH.csv [--holidays [AI=]FILE]… [--country "VN=An,Chi;JP=Sato"] [--capacity "An=0.5"] [--deadline NGÀY]`
 
 | Mã | FAIL | CHECK |
@@ -122,7 +124,11 @@ Hai lệnh của skill `q-flow:plan`, chỉ đọc file CSV (UTF-8, Shift_JIS; d
 | PL11, PL13, PL17 | Ô không đọc được; xong sau `--deadline`; công nằm ngoài khoảng thấp, cao của chính nó | |
 | PL14, PL15, PL16 | | Phần chưa kiểm và lý do; mã mà Excel sẽ đổi; việc trễ so với `--today` |
 
-Đường găng và độ trễ cho phép tính theo lịch của từng người, mặc định coi một người làm lần lượt các việc của mình; `--links-only` chỉ theo liên kết. Ngày nghỉ không có sẵn trong chương trình: thiếu file thì có dòng PL14.
+Đường găng và độ trễ cho phép tính theo lịch của từng người, mặc định coi một người làm lần lượt các việc của mình; `--links-only` chỉ theo liên kết. Đường găng dài hơn 25 việc chỉ in phần đầu và phần cuối; `--all` và `--json` có đủ.
+
+Ngày nghỉ không có sẵn trong chương trình: thiếu file thì có dòng PL14. Một dòng có thể gồm nhiều ngày: thêm cột ngày cuối (`Đến ngày`, `until`, `終了日`) hoặc ghi `2027-02-05 - 2027-02-11` trong một ô. Tên nước trong `--country` viết giống trong file; nước không có ngày nghỉ nào trong file được nêu ở PL14.
+
+Có cột mã cha thì ô trống nghĩa là việc cấp trên cùng; không có cột đó thì 1.2 nằm dưới 1. Công phải tính bằng ngày: cột ghi giờ, tháng hoặc điểm (`Effort (hrs)`, `工数[h]`) bị từ chối, mã thoát 2.
 
 `q flow raid-check TUAN-NAY.csv [--prev TUAN-TRUOC.csv] [--today NGÀY] [--stale-days 14]`
 
@@ -134,6 +140,8 @@ Hai lệnh của skill `q-flow:plan`, chỉ đọc file CSV (UTF-8, Shift_JIS; d
 | RC07 | | Đang mở mà thiếu người hoặc hạn: hỏi, không tự điền |
 | RC08, RC09 | Mã trùng; ô hoặc dòng không đọc được | |
 | RC10, RC11, RC12, RC13 | | Trạng thái lạ; dòng đổi mà ngày cập nhật không đổi; phần chưa kiểm; nội dung mục bị đổi |
+
+Một mục chỉ được coi là đã đóng khi cả ô trạng thái là một từ đã biết (`đóng`, `đã xong`, `closed`, `完了`, `対応済`…). `連絡済` (đã báo) không phải: từ lạ tính là đang mở và được nêu ở RC10; `--closed 連絡済` nhận thêm từ. Ô hoặc dòng không đọc được trong file tuần trước được nêu ở RC12.
 
 Đã đối chiếu: đường găng và độ trễ của 400 kế hoạch ngẫu nhiên với một chương trình viết riêng, không lệch; 90 kế hoạch đúng (54 đến 147 dòng, ba thứ tiếng) không có dòng báo nhầm; 10 loại lỗi cài vào mỗi kế hoạch đều được tìm ra. Đây là dữ liệu tạo ra để thử, không phải kế hoạch thật.
 

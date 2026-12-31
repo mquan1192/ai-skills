@@ -46,7 +46,7 @@ UTF-8 with BOM; one header row in the user's language, these words; example: `as
 | after | Việc trước | 先行タスク | `A1.2; A2`; overlap `A1-3`, wait `A1+2` in working days |
 | status, note | Trạng thái, Ghi chú | 状況, 備考 | the note holds the basis and assumptions |
 
-Holidays: a CSV `date,name,who` for each country, and one for leave with the person in `who`. No file: ask for it. A draft from your knowledge is named `holidays-VN-unconfirmed.csv`, and the reply asks to confirm it in its first lines.
+Holidays: a CSV `date,name,who` for each country (several days in one row: a column `until`), and one for leave with the person in `who`. No file: ask for it. A draft from your knowledge is named `holidays-VN-unconfirmed.csv`, and the reply asks to confirm it in its first lines.
 
 ```
 q flow plan-check plan.csv --holidays VN=vn.csv --holidays JP=jp.csv --country "VN=An,Chi;JP=Khách" \
@@ -66,7 +66,7 @@ Run `plan-check` with what is known about people, holidays and deadline. Then re
 1. Copy last week's file under a new name; change rows by id with a script, never type the table again.
 2. Only what the notes say. "Usually does it" is not an owner, "maybe this week" is not a due date: leave the cell empty and ask. A note that does not fit the text of the id it names: leave the row as it is and ask which item is meant. A new item gets the next free id; an id is never used again.
 3. An issue has happened, a risk has not: a risk row says how you would notice it. A new wish of the customer is an open question until someone accepts, defers or rejects it.
-4. Closed needs a result (how it ended). A changed row gets today's date in its update column.
+4. Closed needs a result (how it ended) and one plain word as status (`closed`, `Đóng`, `完了`); a half-done item stays open. A changed row gets today's date in its update column.
 5. `q flow raid-check now.csv --prev last.csv --today YYYY-MM-DD`. A FAIL is repaired; what only a person knows (a result, an owner) is asked, not made up.
 6. The summary: new, closed with result, due dates moved (from, to, why), overdue, decisions needed and until when.
 

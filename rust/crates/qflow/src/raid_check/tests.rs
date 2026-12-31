@@ -175,6 +175,64 @@ fn changes_nobody_wrote_down() {
 }
 
 #[test]
+fn what_last_week_does_not_say_is_not_compared() {
+    // a due date nobody can read: no change is claimed, and the line is named
+    let odd = put(&put(EN, "2027-01-29", "29/01/2027"), "2027-01-28", "28/01/2027");
+    let now = put(&put(EN, "2027-01-29", "2027-03-20"), ",,2027-01-20", ",,2027-01-25");
+    run_with(Some(&odd), &now, &[])
+        .exits(0)
+        .has("CHECK RC12: not compared, 2 place(s) of last week's file")
+        .has("line 2 [R1] due \"29/01/2027\": day and month cannot be told apart")
+        .has("line 3 [R2] due")
+        .not("Rows changed")
+        .not("RC11")
+        .has("Nothing changed since last week in what was compared")
+        .not("raid-check: OK");
+    run_with(Some(&odd), &now, &["--dates", "dmy"]).has("RC02 line 2 [R1]: due date moved 2027-01-29 → 2027-03-20").not("[R2]").not("RC12");
+    // an id twice, a row without an id, a comma without quotes
+    let twice = put(EN, "R2,", "R1,");
+    run_with(Some(&twice), &put(EN, "R2,Wrong time zone,Bob,2027-01-28,Open,,2027-01-20\n", ""), &[]).exits(0).has("RC12").has("line 3 [R1] the id is already used in line 2").not("raid-check: OK");
+    run_with(Some(&put(EN, "R2,", ",")), EN, &[]).has("RC12: not compared, 1 place(s)").has("a row without an id was not read: Wrong time zone");
+    run_with(Some(&put(EN, "Wrong time zone", "Wrong, time zone")), EN, &[]).has("RC12: not compared").has("more cells than the header has");
+    run_with(Some(&put(EN, "New font", "\"New font")), EN, &[]).exits(2).has("last.csv: line 4: a quote");
+    // a column that is new this week
+    let narrow: String = EN.lines().map(|l| { let c: Vec<&str> = l.split(',').collect(); [&c[..3], &c[4..]].concat().join(",") + "\n" }).collect();
+    run_with(Some(&narrow), EN, &[]).exits(0).has("last week's file has no column for due: not compared").not("RC02");
+    run_with(Some(EN), &put(EN, "2027-01-28", "TBD"), &[]).exits(1).has("RC09 line 3 [R2]: due \"TBD\"").has("Nothing changed since last week in what was compared");
+    // the same dates in another form
+    run_with(Some(&EN.replace("2027-01-", "2027/1/")), EN, &[]).exits(0).has("raid-check: OK").has("Nothing changed since last week");
+}
+
+#[test]
+fn a_status_that_only_ends_like_a_closed_one_stays_open() {
+    let list = |s: &str| put(JA, "2027/1/28,未着手", &format!("2027/1/20,{s}"));
+    for s in ["連絡済", "確認済み", "調査完了"] {
+        run_with(Some(&list(s)), &list(s), &[]).has(&format!("RC10: the status \"{s}\" is not known, read as open")).has("RC03").has("2 open, 1 closed");
+    }
+    for s in ["一部完了", "起票済", "一部対応済み"] {
+        run_with(Some(&list(s)), &list(s), &[]).not("RC10").has("RC03").has("2 open, 1 closed");
+    }
+    run_with(Some(&list("連絡済")), &list("連絡済"), &["--closed", "連絡済"]).not("RC10").has("1 open, 2 closed");
+}
+
+#[test]
+fn a_due_cell_with_two_dates_is_no_date() {
+    let two = put(EN, "2027-01-28", "2027-01-05 → 2027-01-30");
+    run_with(None, &two, &[]).exits(1).has("RC09 line 3 [R2]: due").has("two dates in one cell").not("RC03");
+    run_with(None, &put(EN, "R1,Mail comes late", "R1,\"Mail 15"), &[]).exits(2).has("now.csv: line 2: a quote");
+}
+
+#[test]
+fn swapped_ids_and_one_new_text() {
+    let now = put(&put(&put(EN, "R1,", "Rx,"), "R2,", "R1,"), "Rx,", "R2,");
+    let now = put(&now, "Broken font", "Broken font (server B)");
+    run_with(Some(EN), &now, &[]).exits(1).has("RC01: 2 item(s) got another id: R1 is now R2").has("RC13: the text of 1 item(s) is not last week's: R3").not("gone since").not("New (").not("R1 (id)");
+    // the id of a lost row now belongs to another item: the row is gone
+    let was = "id,issue,status\n1,a,open\n2,b,open\n3,c,open\n4,d,open\n";
+    run_with(Some(was), "id,issue,status\n1,a,open\n2,c,open\n3,d,open\n", &[]).exits(1).has("[2]: gone since last week, was open").not("RC13").has("Nothing else changed");
+}
+
+#[test]
 fn json_and_wrong_use() {
     let r = run_with(Some(EN), &put(EN, "2027-01-28", "2027-02-01"), &["--json"]);
     let v = qlib::pyjson::loads(r.exits(0).out.trim()).unwrap();
@@ -183,6 +241,9 @@ fn json_and_wrong_use() {
     assert_eq!(go(&[]).2, 2);
     assert!(go(&["--help"]).0.starts_with("usage: q flow raid-check"));
     run_with(None, EN, &["--today", "x"]).exits(2);
+    run_with(None, EN, &["--stale-days", "-5"]).exits(2).has("--stale-days -5: write a number of days, 0 or more");
+    run_with(None, EN, &["--stale-days=-1"]).exits(2);
+    run_with(None, EN, &["--stale-days", "0"]).exits(0).has("RC04");
 }
 
 #[test]

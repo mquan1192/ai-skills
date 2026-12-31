@@ -8,8 +8,8 @@
       "bytes": 561
     },
     "CHANGELOG.md": {
-      "sha256": "54eb508de51f273668ea2ed80866f6e7798c7d3280a2ef329ca836c20c6b7740",
-      "bytes": 31060
+      "sha256": "d363c3aa56760572b94fba4117f0bbaa2e237e62f36c5673f86c98af5de32937",
+      "bytes": 31202
     },
     "README.en.md": {
       "sha256": "aa5e4d989f6010acb5af30466093c5c0c6c48bec87d1ef14efbf3f5607a2d4a5",
@@ -40,12 +40,12 @@
       "bytes": 3615
     },
     "docs/details.en.md": {
-      "sha256": "01f83f12c91ed373f96aa021f008e4af3bdb231f80e09cae0812a9ec9c5f6317",
-      "bytes": 29407
+      "sha256": "e8ece215323eb363120d90eae54d2078abebe3a2ac9b9a8761b70ce324e687b4",
+      "bytes": 30582
     },
     "docs/details.md": {
-      "sha256": "d12463b8aa0ee9542aede99ac9e689d61c6bb415a1b4646f2997cdef17dfcb5c",
-      "bytes": 32523
+      "sha256": "e2ce394ebf2c0103b68180f628211bbc745d8db1bc49ecd4ec46d016bc28d31f",
+      "bytes": 33856
     },
     "docs/img/f1-card.en.json": {
       "sha256": "67304d794aa5cbf74310d5993bac2951c4272275877c7bd426eabf8c17b76a76",
@@ -88,8 +88,8 @@
       "bytes": 8184
     },
     "evals/plan.triggers.json": {
-      "sha256": "b7f4d722acec6d6b5d9f0feec54584ffe3f0cee16e810168d729726768671f79",
-      "bytes": 4389
+      "sha256": "497af1e84781734bbc6edd0ec9b3de108ddc5b6ba8004e109b805191e381aef2",
+      "bytes": 5934
     },
     "evals/require-from-notes/case.yaml": {
       "sha256": "3c4280be1a716225c647c678aca0659fcb3ebe4a7b36e6a42d61955f2f26867c",
@@ -164,16 +164,16 @@
       "bytes": 2010
     },
     "skills/plan/README.en.md": {
-      "sha256": "58c8d1bd17205157b463ca55cc3beeb866c393d69a7f8966d751dedec7d8c623",
-      "bytes": 3859
+      "sha256": "277027de3171df34d49eec97563139f5b5b47a312c59abfd2cd8c073fb352ac0",
+      "bytes": 3994
     },
     "skills/plan/README.md": {
-      "sha256": "9aa2fb65b92d568d6d9186ce389a2b1313461e520f1db567f0dc3f8e7c5e94b9",
-      "bytes": 4303
+      "sha256": "3de8ca7a22db26ff6c987adf10060e106910312a99241c6ed6687f7ae36a947d",
+      "bytes": 4481
     },
     "skills/plan/SKILL.md": {
-      "sha256": "3628cd736319a227f2d37651726296531f082d8094c7cfe5520c25c0d891c680",
-      "bytes": 6878
+      "sha256": "b3d13dbe06d92dba9db7cd4bd25920532baa720075bde1962e96bd41ad418f9d",
+      "bytes": 7011
     },
     "skills/plan/assets/issues.csv": {
       "sha256": "dd52f540a82fe9ae66f2169bef7d61e0fb597649d106bb8b6a29ca966913b86b",

@@ -9,14 +9,14 @@
 
 mod network;
 
-use crate::core::DOT;
+use crate::core::{self, DOT};
 use crate::sheet::{self, Day, Field, Findings, Order, State, Table, iso, iso_day, key, show, some, weekend};
 use network::Net;
 use qlib::args::{self, Args, Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::pyjson::{Value, f64_value};
 use qlib::{obj, text};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 const HELP: &str = include_str!("data/help/plan-check.txt");
 const SPEC: Spec = Spec::new(
@@ -99,7 +99,23 @@ const FIELDS: &[Field] = &[
 ];
 
 const DAYS_OFF: &[Field] = &[
-    Field { name: "date", words: &["date", "day", "ngay", "ngaynghi", "日付", "月日", "国民の祝日休日月日", "年月日"] },
+    Field {
+        name: "date",
+        words: &[
+            "date", "day", "ngay", "ngaynghi", "日付", "月日", "国民の祝日休日月日", "年月日", "dates", "period", "start", "startdate", "from",
+            "datefrom", "fromdate", "firstday", "begin", "batdau", "ngaybatdau", "nghitu", "tungay", "tu", "thoigian", "thoigiannghi",
+            "開始日", "開始", "自", "から", "期間", "休暇期間", "休業期間",
+        ],
+    },
+    // the last day off, when one row holds several
+    Field {
+        name: "until",
+        words: &[
+            "until", "till", "to", "end", "enddate", "dateto", "todate", "through", "lastday", "denngay", "den", "nghiden", "denhet", "ketthuc",
+            "ngayketthuc", "ngaycuoi", "終了日", "終了", "至", "まで", "最終日",
+        ],
+    },
+    Field { name: "days", words: &["days", "numberofdays", "noofdays", "duration", "songay", "songaynghi", "日数", "休日数", "休暇日数"] },
     Field {
         name: "name",
         words: &["name", "holiday", "ten", "tenngaynghi", "ngayle", "lydo", "名称", "祝日名", "祝日", "休日名", "国民の祝日休日名称", "名前"],
@@ -430,8 +446,9 @@ fn load(table: &Table, a: &Args, o: &Options, f: &mut Findings) -> Result<Loaded
     for (i, (parent, after, owner)) in raw.iter().enumerate() {
         let Some(t) = tasks.get_mut(i) else { continue };
         t.owners = sheet::people(owner).iter().filter_map(|n| known.get(&key(n)).copied()).collect();
-        t.parent = implied_parent(&t.id, &ids);
-        if !sheet::blank(parent) {
+        if !table.has("parent") {
+            t.parent = implied_parent(&t.id, &ids);
+        } else if !sheet::blank(parent) {
             t.parent = ids.get(&key(parent)).copied();
             if t.parent.is_none() {
                 f.fail("PL02", t.line, &t.id, format!("the parent \"{parent}\" is not an id of this file"));
@@ -459,6 +476,13 @@ fn load(table: &Table, a: &Args, o: &Options, f: &mut Findings) -> Result<Loaded
                 part.split(' ').filter(|w| !w.is_empty()).for_each(|w| one(w, f));
             }
         }
+    }
+    if table.has("parent")
+        && raw.iter().all(|r| sheet::blank(&r.0))
+        && let Some(t) = tasks.iter().find(|t| t.id.contains('.') && implied_parent(&t.id, &ids).is_some())
+    {
+        let text = format!("the column \"{}\" is empty, so every task was read as a top one, also {}; fill it, or leave the column out", table.title("parent"), t.id);
+        f.check("PL14", 0, "", text);
     }
     cut_parent_loops(&mut tasks, f);
     let below: Vec<(usize, usize)> = tasks.iter().enumerate().filter_map(|(i, t)| Some((t.parent?, i))).collect();
@@ -498,9 +522,10 @@ fn cut_parent_loops(tasks: &mut [Task], f: &mut Findings) {
 
 fn people_of(raw: &[(String, String, String)], a: &Args, f: &mut Findings) -> Result<Vec<Person>, QErr> {
     let mut people: Vec<Person> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
     for name in raw.iter().flat_map(|r| sheet::people(&r.2)) {
         let k = key(&name);
-        if people.iter().any(|p| key(&p.name) == k) {
+        if !seen.insert(k.clone()) {
             continue;
         }
         let customer = CUSTOMERS.iter().any(|w| k.contains(w));
@@ -522,9 +547,9 @@ fn people_of(raw: &[(String, String, String)], a: &Args, f: &mut Findings) -> Re
         let (land, names) = part
             .split_once('=')
             .ok_or_else(|| QErr::usage(format!("--country {part}: write country=names, for example --country \"VN=An,Chi\"")))?;
-        for name in names.split(',').map(text::strip).filter(|n| !n.is_empty()) {
+        for name in sheet::people(names) {
             // a name without a task is no fault here: one list of the team serves every plan
-            if let Some(p) = people.iter_mut().find(|p| key(&p.name) == sheet::name_key(name)) {
+            if let Some(p) = people.iter_mut().find(|p| key(&p.name) == key(&name)) {
                 p.country = Some(key(land));
             }
         }
@@ -535,17 +560,23 @@ fn people_of(raw: &[(String, String, String)], a: &Args, f: &mut Findings) -> Re
     Ok(people)
 }
 
-/// Reads the `--holidays` files into the calendar and the persons.
-fn days_off(plan: &mut Plan, a: &Args, o: &Options, years: &BTreeSet<i64>, f: &mut Findings) -> Result<(), QErr> {
+/// Reads the `--holidays` files into the calendar and the persons. Returns a line about days off that count for nobody.
+fn days_off(plan: &mut Plan, a: &Args, o: &Options, years: &BTreeSet<i64>, f: &mut Findings) -> Result<Option<String>, QErr> {
     for v in a.values("work-on").iter().flat_map(|v| v.split([',', ';'])).map(text::strip).filter(|v| !v.is_empty()) {
         let d = sheet::date(v, Order::None).ok_or_else(|| QErr::usage(format!("--work-on {v}: write YYYY-MM-DD")))?;
         plan.cal.worked.insert(d);
     }
     if a.values("holidays").is_empty() {
         f.check("PL14", 0, "", "holidays were not checked: no --holidays file (weekends only)");
-        return Ok(());
+        return Ok(None);
     }
-    let mut lands: BTreeSet<String> = BTreeSet::new();
+    // countries and persons of the options: a day off for one of them who owns no task is no fault
+    let parts = |v: &'_ str| v.split_once('=').map(|(a, b)| (key(a), sheet::people(b))).unwrap_or_default();
+    let options: Vec<(String, Vec<String>)> = a.values("country").iter().flat_map(|v| v.split(';')).map(parts).collect();
+    let known = |w: &str| options.iter().any(|(land, names)| land == w || names.iter().any(|n| key(n) == sheet::name_key(w)));
+    // who -> days off in the years of the plan, for a word that is no person of the plan
+    let mut lands: BTreeMap<String, BTreeSet<Day>> = BTreeMap::new();
+    let mut served: BTreeSet<String> = BTreeSet::new();
     for v in a.values("holidays") {
         let (scope, path) = match v.split_once('=') {
             Some((s, p)) if !std::path::Path::new(v).exists() => (Some(text::strip(s)), text::strip(p)),
@@ -558,16 +589,34 @@ fn days_off(plan: &mut Plan, a: &Args, o: &Options, years: &BTreeSet<i64>, f: &m
             if sheet::blank(c) {
                 continue;
             }
-            let Some(d) = sheet::date(c, o.order) else {
-                return Err(QErr::code(2, format!("{path}: line {}: date \"{c}\": {}", row.line, sheet::date_hint(c))));
+            let bad = |field: &str, c: &str, why: &str| QErr::code(2, format!("{path}: line {}: {field} \"{c}\": {why}", row.line));
+            let Some((first, mut last)) = sheet::dates(c, o.order) else {
+                return Err(bad("date", c, sheet::date_hint(c)));
             };
-            covered.insert(sheet::civil(d).0);
+            let until = table.cell(row, "until");
+            if !sheet::blank(until) {
+                last = sheet::date(until, o.order).ok_or_else(|| bad("last day", until, sheet::date_hint(until)))?;
+                if last < first {
+                    return Err(bad("last day", until, &format!("before the first day {}", iso(first))));
+                }
+            }
+            if last - first > 731 {
+                return Err(bad("date", c, "more than two years off in one row"));
+            }
+            let several = sheet::number(table.cell(row, "days")).filter(|n| *n > 1.0 && first == last);
+            if let Some(n) = several.filter(|_| years.contains(&sheet::civil(first).0)) {
+                let title = table.title("days");
+                f.check("PL14", 0, "", format!("{path} line {}: \"{title}\" says {}, but only {} was read as a day off; give the last day in a column \"until\"", row.line, show(n), iso(first)));
+            }
+            covered.extend(sheet::civil(first).0..=sheet::civil(last).0);
             let own = table.cell(row, "who");
             let who = if sheet::blank(own) { scope.unwrap_or("") } else { own };
             let name = table.cell(row, "name");
-            plan.cal.names.entry(d).or_insert_with(|| if name.is_empty() { "holiday".into() } else { name.to_owned() });
+            for d in first..=last {
+                plan.cal.names.entry(d).or_insert_with(|| if name.is_empty() { "holiday".into() } else { name.to_owned() });
+            }
             if sheet::blank(who) || matches!(key(who).as_str(), "all" | "tất cả" | "全員" | "全社") {
-                plan.cal.all.insert(d);
+                plan.cal.all.extend(first..=last);
                 continue;
             }
             for w in who.split([',', ';', '、', '/', '+']).map(key).filter(|w| !w.is_empty()) {
@@ -575,13 +624,18 @@ fn days_off(plan: &mut Plan, a: &Args, o: &Options, years: &BTreeSet<i64>, f: &m
                 for p in &mut plan.people {
                     person |= key(&p.name) == name;
                     if key(&p.name) == name || p.country.as_ref() == Some(&w) {
-                        p.off.insert(d);
+                        p.off.extend(first..=last);
                     }
                 }
-                if !person && years.contains(&sheet::civil(d).0) {
-                    lands.insert(w);
+                let mut here = (first..=last).filter(|d| years.contains(&sheet::civil(*d).0)).peekable();
+                if !person && here.peek().is_some() {
+                    served.insert(w.clone());
+                    lands.entry(w).or_default().extend(here);
                 }
             }
+        }
+        for title in table.other_dates(o.order) {
+            f.check("PL14", 0, "", format!("{path}: the column \"{title}\" holds dates and was not read; the last day of a row stands in a column \"until\""));
         }
         let missing: Vec<String> = years.difference(&covered).map(i64::to_string).collect();
         if !missing.is_empty() {
@@ -589,16 +643,35 @@ fn days_off(plan: &mut Plan, a: &Args, o: &Options, years: &BTreeSet<i64>, f: &m
         }
     }
     let lost: Vec<&str> = plan.people.iter().filter(|p| p.country.is_none()).map(|p| p.name.as_str()).collect();
-    if let Some(land) = lands.first().filter(|_| !lost.is_empty()) {
-        let lands: Vec<&String> = lands.iter().collect();
-        f.check(
-            "PL14",
-            0,
-            "",
-            format!("no country given for {}: the holidays of {} were not counted for them; --country \"{land}={}\"", some(&lost, 6), some(&lands, 4), lost.join(",")),
-        );
+    if options.is_empty() && !lost.is_empty() {
+        if let Some(land) = lands.keys().next() {
+            f.check("PL14", 0, "", no_country(&lost, &lands, land));
+        }
+        return Ok(None);
     }
-    Ok(())
+    let (mut named, nobody): (BTreeMap<_, _>, BTreeMap<_, _>) = lands.into_iter().partition(|(w, _)| known(w));
+    named.retain(|w, _| options.iter().any(|(land, _)| land == w));
+    if let Some(land) = named.keys().next().filter(|_| !lost.is_empty()) {
+        f.check("PL14", 0, "", no_country(&lost, &named, land));
+    }
+    let days = |n: usize| if n == 1 { "1 day".to_owned() } else { format!("{n} days") };
+    let nobody: Vec<String> = nobody.iter().map(|(w, d)| format!("\"{w}\" ({})", days(d.len()))).collect();
+    // `Vietnam` in the file and `VN` in the option: a country without a single day off
+    let bare: BTreeSet<&String> = plan.people.iter().filter_map(|p| p.country.as_ref()).filter(|c| !served.contains(*c)).collect();
+    let everybody = plan.cal.all.iter().any(|d| years.contains(&sheet::civil(*d).0));
+    if bare.is_empty() || (nobody.is_empty() && everybody) {
+        // one file may serve many countries and the whole team
+        return Ok((!nobody.is_empty()).then(|| format!("Days off for nobody in the plan were left out: {}", some(&nobody, 6))));
+    }
+    let bare: Vec<&String> = bare.into_iter().collect();
+    let hint = if nobody.is_empty() { String::new() } else { format!("; the files have days for {}, which matches nobody", some(&nobody, 6)) };
+    f.check("PL14", 0, "", format!("no day off in the files for \"{}\" of --country{hint}", some(&bare, 6)));
+    Ok(None)
+}
+
+fn no_country(lost: &[&str], lands: &BTreeMap<String, BTreeSet<Day>>, land: &str) -> String {
+    let lands: Vec<&String> = lands.keys().collect();
+    format!("no country given for {}: the holidays of {} were not counted for them; --country \"{land}={}\"", some(lost, 6), some(&lands, 4), lost.join(","))
 }
 
 /// Ids, links, dates: what one row or two rows contradict.
@@ -927,6 +1000,42 @@ fn check_ids(plan: &Plan, f: &mut Findings) {
     }
 }
 
+/// Whether the header of a column of work leaves room for days: `Effort (hrs)`, `工数[h]`, `見積(人月)` do not. The remark in
+/// brackets decides, else the name; of two units the first one: `Effort (days, 8 h each)`.
+fn in_days(title: &str) -> bool {
+    let t = key(title);
+    let remark = t.split_once(['(', '[', '【']).map_or("", |x| x.1);
+    [remark, &t].into_iter().find_map(unit_is_day).unwrap_or(true)
+}
+
+fn unit_is_day(t: &str) -> Option<bool> {
+    const DAYS: &[&str] = &["d", "day", "days", "md", "pd", "manday", "mandays", "ngày", "ngay"];
+    const OTHER: &[&str] = &[
+        "h", "hr", "hrs", "hour", "hours", "mh", "manhour", "manhours", "giờ", "gio", "minute", "minutes", "phút", "week",
+        "weeks", "wk", "wks", "tuần", "month", "months", "mm", "manmonth", "manmonths", "tháng", "thang", "year", "years", "sp", "pt", "pts",
+        "point", "points",
+    ];
+    const DAYS_JA: &[&str] = &["人日", "日"];
+    const OTHER_JA: &[&str] = &["人月", "人時", "人年", "時間", "ヶ月", "か月", "カ月"];
+    // 工数[時], but not 見積時工数
+    const ENDS_JA: &[char] = &['時', '月', '週', '分'];
+    let latin = |c: char| c.is_alphabetic() && !matches!(c, '\u{3040}'..='\u{30ff}' | '\u{4e00}'..='\u{9fff}');
+    let mut rest = t;
+    while let Some(c) = rest.chars().next() {
+        let word = rest.split(|c| !latin(c)).next().unwrap_or("");
+        if DAYS.contains(&word) || DAYS_JA.iter().any(|w| rest.starts_with(w)) {
+            return Some(true);
+        }
+        if OTHER.contains(&word) || OTHER_JA.iter().any(|w| rest.starts_with(w))
+            || rest.strip_prefix(ENDS_JA).is_some_and(|x| x.is_empty() || x.starts_with([')', ']', '】', '/']))
+        {
+            return Some(false);
+        }
+        rest = rest.get(word.len().max(c.len_utf8())..).unwrap_or("");
+    }
+    None
+}
+
 struct Answer {
     head: Vec<String>,
     tail: Vec<String>,
@@ -938,9 +1047,10 @@ fn run(path: &str, a: &Args) -> Result<Answer, QErr> {
     let o = Options { order: Order::from_arg(a.value("dates")), deadline: opt_date(a, "deadline")?, today: opt_date(a, "today")? };
     let mut f = Findings::default();
     let table = sheet::read(path, FIELDS, &["id", "task"], a.values("col"))?;
-    let unit = key(table.title("effort"));
-    if ["人月", "人時", "時間", "hour", "(h)", "month", "tháng", "giờ"].iter().any(|w| unit.contains(w)) {
-        return Err(QErr::code(2, format!("{path}: the column \"{}\" is not in days of one person; give a column in days", table.title("effort"))));
+    for field in ["effort", "low", "high"] {
+        if !in_days(table.title(field)) {
+            return Err(QErr::code(2, format!("{path}: the column \"{}\" is not in days of one person; give a column in days", core::one_line(table.title(field)))));
+        }
     }
     let Loaded { mut plan, totals, skipped } = load(&table, a, &o, &mut f)?;
     for (field, used, _) in &table.twice {
@@ -959,7 +1069,7 @@ fn run(path: &str, a: &Args) -> Result<Answer, QErr> {
     let spans: Vec<(Day, Day)> = plan.leaves().filter_map(|(_, t)| t.span()).collect();
     let span = spans.iter().map(|s| s.0).min().zip(spans.iter().map(|s| s.1).max());
     let years: BTreeSet<i64> = span.map_or(BTreeSet::new(), |(x, y)| (sheet::civil(x).0..=sheet::civil(y).0).collect());
-    days_off(&mut plan, a, &o, &years, &mut f)?;
+    let note = days_off(&mut plan, a, &o, &years, &mut f)?;
     check_rows(&plan, &table, &totals, &o, &mut f);
     check_links(&plan, &mut f);
     check_days(&plan, &mut f);
@@ -972,29 +1082,32 @@ fn run(path: &str, a: &Args) -> Result<Answer, QErr> {
         f.fail("PL13", 0, "", format!("the plan ends {}, {days} working day(s) after the deadline {}", iso(end), iso(d)));
     }
     let net = Net::new(&plan, !a.flag("links-only"));
-    for (line, id, text) in net.loops(&plan) {
+    let all = a.flag("all");
+    for (line, id, text) in net.loops(&plan, all) {
         f.fail("PL03", line, &id, text);
     }
     f.0.sort_by_key(|x| (x.level, x.code, x.line));
-    Ok(answer(path, &plan, &net, load, span, skipped, f))
+    let mut out = answer(path, &plan, &net, load, span, f, all);
+    if skipped > 0 {
+        out.head.push(format!("{skipped} row(s) without an id, dates or work were left out"));
+    }
+    out.head.extend(note);
+    Ok(out)
 }
 
-fn answer(path: &str, plan: &Plan, net: &Net, load: Vec<Load>, span: Option<(Day, Day)>, skipped: usize, found: Findings) -> Answer {
+fn answer(path: &str, plan: &Plan, net: &Net, load: Vec<Load>, span: Option<(Day, Day)>, found: Findings, all: bool) -> Answer {
     let leaves: Vec<&Task> = plan.leaves().map(|(_, t)| t).collect();
     let work: f64 = leaves.iter().map(|t| t.work()).sum();
     let ranged = leaves.iter().any(|t| t.range.0.is_some() && t.range.1.is_some());
     let side = |pick: fn(&Task) -> Option<f64>| leaves.iter().map(|t| pick(t).or(t.effort).unwrap_or(0.0)).sum::<f64>();
     let (low, high) = (side(|t| t.range.0), side(|t| t.range.1));
     let range = if ranged { format!(" (range {} to {})", show(low), show(high)) } else { String::new() };
-    let mut head = vec![format!(
+    let head = vec![format!(
         "{path} {DOT} {} tasks under {} parents {DOT} {} days of work{range}",
         leaves.len(),
         plan.tasks.len() - leaves.len(),
         show(work)
     )];
-    if skipped > 0 {
-        head.push(format!("{skipped} row(s) without an id, dates or work were left out"));
-    }
     let working = span.map(|(a, b)| (a..=b).filter(|d| plan.cal.base(*d)).count());
     let (path_ids, slack) = net.answer(plan);
     let mut tail = Vec::new();
@@ -1014,7 +1127,7 @@ fn answer(path: &str, plan: &Plan, net: &Net, load: Vec<Load>, span: Option<(Day
             tail.push(format!("Full time assumed for {}; part time: --capacity \"name=0.5\"", some(&guess, 8)));
         }
     }
-    tail.extend(net.lines(plan, &path_ids, &slack));
+    tail.extend(net.lines(plan, &path_ids, &slack, all));
     let slack_json: BTreeMap<String, i64> =
         slack.iter().filter_map(|(i, n)| plan.tasks.get(*i).map(|t| (t.id.clone(), *n))).collect();
     let slack_json: Vec<Value> = slack_json.iter().map(|(id, n)| obj! {"id" => id.as_str(), "days" => *n}).collect();

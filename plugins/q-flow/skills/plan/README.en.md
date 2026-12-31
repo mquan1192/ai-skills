@@ -27,7 +27,7 @@ FAIL is a certain fault, CHECK is a place for a person to look at. The codes: [d
 
 ## 3. Good to know
 
-- **Holidays come only from a file you give** (`date,name,who`), one for each country. Without a file only weekends are known, and the command says that holidays were not checked.
+- **Holidays come only from a file you give** (`date,name,who`, and `until` for the last of several days), one for each country. Without a file only weekends are known, and the command says that holidays were not checked.
 - **The critical path counts people too**: a person does their tasks one after the other. `--links-only` gives the classical result, from the links between tasks alone.
 - **Half-time work** has to be stated with `--capacity "Hoa=0.5"`; otherwise a full day is assumed.
 - **Start an id with a letter** (`A1.10`): Excel turns 1.10 into 1.1.
@@ -46,5 +46,6 @@ Limits:
 
 - **The skill does not make estimates more accurate.** The end dates of the runs lie many weeks apart, with or without it. Correct the numbers from your team's experience.
 - The commands cannot know which work is missing; Claude reads for that.
+- A status word that is not on the list counts as open and is named; `--closed` adds a word.
 - Not supported: `.xlsx` (save as CSV first), WBS levels in separate columns (大項目, 中項目), effort in hours or months, start-to-finish links.
 - Not tried on Windows or on the real files of a project.

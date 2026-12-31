@@ -157,8 +157,16 @@ fn cells_that_cannot_be_read() {
     with(EN, "Bob,4,", "Bob,about 4,").exits(1).has("effort \"about 4\" is not a number of days");
     with(EN, "Build,Program", "Build, test,Program").exits(1).has("put a text with a comma in quotes");
     with(EN, "T2,,Build", ",,Build").exits(1).has("a row with work or dates but no id was not read: Build");
-    let hours = EN.replace(",effort,", ",effort (hours),");
-    run(&hours).exits(2).has("not in days of one person");
+    for title in ["effort (hours)", "Effort (hrs)", "Effort (hr)", "effort (h)", "工数[h]", "工数（時間）", "工数[人月]", "工数(時)", "Công (giờ)", "Công [tháng]", "Ngày công (giờ)", "Effort (weeks)", "Effort (SP)"] {
+        run(&EN.replace(",effort,", &format!(",{title},"))).exits(2).has("not in days of one person").has(title);
+    }
+    run_with(&EN.replace(",effort,", ",Work h,"), OFF, &["--col", "effort=Work h"]).exits(2).has("not in days");
+    run(&EN.replace(",low,", ",low (h),")).exits(2).has("\"low (h)\"");
+    for title in ["effort", "Effort (days)", "effort [man-days]", "\"Effort (days, 8 h each)\"", "工数", "工数[人日]", "工数（日）", "工数(人日、1日8時間)", "Công (ngày)", "Công (ngày công)", "effort (planned)"] {
+        run(&EN.replace(",effort,", &format!(",{title},"))).exits(0).has("plan-check: OK");
+    }
+    // a comma behind a zero is a decimal sign
+    with(EN, "Bob,4,3,6", "Bob,\"0,125\",,").exits(0).has("4.13 days of work").not("PL08");
     let day_first = "id,task,deliverable,owner,effort,start,end,after\nA,a,x,An,1,04/01/2027,04/01/2027,\nB,b,x,An,1,05/01/2027,05/01/2027,A\n";
     run_with(day_first, OFF, &["--dates", "dmy", "--country", "VN=An"]).exits(0).has("plan-check: OK");
 }
@@ -258,12 +266,71 @@ fn what_was_not_checked_is_said() {
     let (out, _, exit) = qlib::out::capture(|| qlib::err::finish(main(std::slice::from_ref(&p))));
     assert!(exit == 0 && out.contains("CHECK PL14: holidays were not checked: no --holidays file") && !out.contains("plan-check: OK"), "{out}");
     run_with(EN, "date,name\n2026-01-01,x\n", &[]).has("off.csv has no day in 2027");
+    // the country has another name in the file than in the option, or no file at all
+    let off = "date,name,who\n2027-03-11,Tết,Vietnam\n2027-03-12,Tết,Vietnam\n";
+    run_with(EN, off, &["--country", "VN=Ann,Bob"])
+        .exits(0)
+        .has("CHECK PL14: no day off in the files for \"vn\" of --country; the files have days for \"vietnam\" (2 days), which matches nobody");
+    run_with(EN, off, &["--country", "Vietnam=Ann、Bob"]).exits(0).has("plan-check: OK").not("nobody");
+    run_with(EN, off, &["--country", "Vietnam=Ann;JP=Bob"]).has("no day off in the files for \"jp\" of --country").not("nobody");
+    // a file for several countries or the whole team is right; what was left out is said, not asked
+    let many = "date,name,who\n2027-03-11,x,JP\n2027-03-12,leave,Sato\n2027-03-15,x,VN\n2027-03-16,x,KR\n2027-03-17,x,KR\n2027-03-18,leave,Bobb\n2026-03-16,x,US\n";
+    run_with(EN, many, &["--country", "VN=Ann,Bob;JP=Sato"])
+        .exits(0)
+        .has("Days off for nobody in the plan were left out: \"bobb\" (1 day), \"kr\" (2 days)")
+        .has("plan-check: OK");
+    run_with(EN, "date,name\n2027-03-11,x\n", &["--country", "VN=Ann,Bob"]).exits(0).has("plan-check: OK");
     run_with(VI, OFF, &[]).has("no country given for An, 佐藤, Bình: the holidays of jp, vn were not counted for them; --country \"jp=An,佐藤,Bình\"");
     run(&EN.replace(",owner,", ",whose,")).exits(0).has("CHECK PL14: no column for owner").not("PL06");
     run_with(EN, OFF, &["--country", "VN=Ann;JP=Sato"]).has("no country given for Bob: the holidays of jp, vn");
+    run_with(EN, "date,name,who\n2027-01-11,x,KR\n2027-01-12,x,JP\n", &["--country", "JP=Ann"]).has("no country given for Bob: the holidays of jp were").has("left out: \"kr\" (1 day)");
     run(&EN.replace("Bob,4", "Dev team,4")).has("load not checked for Dev team");
     run_with(EN, "day off\n1\n", &[]).exits(2).has("no header row");
     run_with(EN, "date,name\n5/1/2027,x\n", &[]).exits(2).has("off.csv: line 2: date \"5/1/2027\"");
+}
+
+#[test]
+fn days_off_of_several_days() {
+    let across = "id,task,deliverable,owner,effort,start,end,after\nA,a,x,An,10,2027-02-01,2027-02-12,\n";
+    let go = |off: &str, more: &[&str]| run_with(across, off, &[&["--country", "VN=An"], more].concat());
+    // 5 to 11 February: five of ten working days
+    for off in [
+        "date,name\n2027-02-05 - 2027-02-11,Tết\n",
+        "Ngày,Đến ngày,Tên\n2027-02-05,2027-02-11,Tết\n",
+        "Từ ngày,Đến ngày,Tên,Người\n2027-02-05,2027-02-11,Tết,VN\n",
+        "開始日,終了日,名称\n2027/2/5,2027/2/11,年末年始\n",
+        "期間,名称,国\n2027年2月5日〜11日,テト,VN\n",
+        "start,end,holiday\n2027-02-05,2027-02-11,Tet\n",
+        "from,to,holiday,days\n2027-02-05,2027-02-11,Tet,7\n",
+    ] {
+        go(off, &[]).exits(1).has("has 5 for An at 1").not("PL14");
+    }
+    go("date,until,name\n2027-02-05,,Tết\n", &[]).has("has 9 for An at 1");
+    go("date,name\n05/02/2027 - 11/02/2027,Tết\n", &["--dates", "dmy"]).has("has 5 for An at 1");
+    // what is not understood is refused or named, never read as the first day
+    go("date,name\n\"2027-02-05, 2027-02-08\",Tết\n", &[]).exits(2).has("line 2: date").has("two dates in one cell");
+    go("date,until,name\n2027-02-05,2027-02-01,Tết\n", &[]).exits(2).has("before the first day 2027-02-05");
+    go("date,until,name\n2027-02-05,soon,Tết\n", &[]).exits(2).has("last day \"soon\": not a date");
+    go("Ngày,Tên,Số ngày\n2027-02-05,Tết,5\n", &[]).has("PL14: ").has("\"Số ngày\" says 5, but only 2027-02-05 was read");
+    go("Ngày,Tên,Số ngày\n2027-02-05,Tết,1\n", &[]).not("PL14");
+    go("date,name,back at work\n2027-02-05,Tết,2027-02-12\n", &[]).has("the column \"back at work\" holds dates and was not read");
+    go("date,name,updated\n2027-02-05,Tết,2027-01-12\n", &[]).not("PL14");
+    go("date,name\n2027-02-05,\"Tết\n2027-02-08,Tết\n", &[]).exits(2).has("off.csv: line 2: a quote");
+    go("date,name,who\n2027-02-05,\"Tết,VN\n2027-02-08,Tết\",VN\n", &[]).exits(2).has("off.csv: line 2, cell 2: a quote");
+}
+
+#[test]
+fn an_empty_parent_is_the_top() {
+    let plan = |a: &str, b: &str| {
+        format!("id,parent,task,deliverable,owner,effort,start,end,after\nP,,Phase,,,,2027-01-04,2027-01-06,\n{a},P,Design,x,Ann,3,2027-01-04,2027-01-06,\n{b},,Second,x,Bob,4,2027-01-04,2027-01-07,\n")
+    };
+    for (a, b) in [("A", "A-2"), ("A1", "A1.1"), ("API", "API_x")] {
+        run(&plan(a, b)).exits(0).has("2 tasks under 1 parents").has("7 days of work").has("plan-check: OK");
+    }
+    // a column that nobody filled: the ids may mean something else
+    let empty = "id,parent,task,deliverable,owner,effort,start,end,after\n1,,Phase,x,Ann,3,2027-01-04,2027-01-06,\n1.1,,Part,x,Bob,3,2027-01-04,2027-01-06,\n";
+    run(empty).exits(0).has("PL14: the column \"parent\" is empty").has("also 1.1").has("2 tasks under 0 parents");
+    run(&empty.replace("1.1,,", "2,,")).exits(0).has("plan-check: OK");
 }
 
 #[test]
@@ -319,6 +386,49 @@ fn critical_path_and_slack() {
     let same = "id,task,deliverable,owner,effort,start,end,after\nA,a,x,An,2,2027-01-04,2027-01-05,\nB,b,x,An,3,2027-01-06,2027-01-08,\nC,c,x,Bo,1,2027-01-11,2027-01-11,B\n";
     run_with(same, off, &[]).has("Critical path to 2027-01-11 (3 tasks): A →(An)→ B → C");
     run_with(same, off, &["--links-only"]).has("(2 tasks): B → C").has("A 4");
+}
+
+/// Phase P1 with `n` tasks before phase P2 with `n` tasks: a link that stands for n × n pairs.
+fn phases(n: usize) -> String {
+    let mut plan = String::from("id,parent,task,deliverable,owner,effort,start,end,after\nP1,,p,,,,,,\nP2,,p,,,,,,P1\n");
+    for i in 0..n {
+        plan += &format!("A{i},P1,a,x,Q{i},1,2027-01-0{0},2027-01-0{0},\n", 4 + i % 3);
+        plan += &format!("B{i},P2,b,x,R{i},1,2027-01-{0:02},2027-01-{0:02},\n", 8 + i % 2 * 3);
+    }
+    plan
+}
+
+#[test]
+fn a_link_between_phases() {
+    // A ends on the 4th, 5th or 6th, the first B starts on Friday the 8th and can move to Monday the 11th
+    let r = run_with(&phases(6), "date,name\n2027-06-01,x\n", &["--json"]);
+    let v = qlib::pyjson::loads(r.exits(0).out.trim()).unwrap();
+    let slack: Vec<(&str, i64)> = v["slack"].as_array().unwrap().iter().map(|s| (s["id"].as_str().unwrap(), s["days"].as_i64().unwrap())).collect();
+    assert_eq!(slack[..6], [("A0", 4), ("A1", 3), ("A2", 2), ("A3", 4), ("A4", 3), ("A5", 2)]);
+    assert_eq!(slack[6..], [("B0", 1), ("B1", 0), ("B2", 1), ("B3", 0), ("B4", 1), ("B5", 0)]);
+    assert_eq!((v["critical_path"][0].as_str(), v["critical_path"][1].as_str()), (Some("A2"), Some("B1")));
+    // a half day may share the day with a half day of the other phase, a full one may not
+    let half = "id,parent,task,owner,effort,start,end,after\nP,,p,,,,,\nQ,,q,,,,,P\nA,P,a,An,0.5,2027-01-05,2027-01-05,\nB,P,b,Bo,1,2027-01-04,2027-01-04,\nC,Q,c,Chi,0.5,2027-01-05,2027-01-05,\nD,Q,d,Dan,1,2027-01-06,2027-01-06,\n";
+    run_with(half, "date,name\n2027-06-01,x\n", &[]).exits(0).has("Critical path to 2027-01-06 (2 tasks): A → D").has("C 1");
+}
+
+#[test]
+fn a_big_plan_is_checked_in_seconds_and_printed_in_short() {
+    // every pair of the link listed: minutes and gigabytes
+    let start = std::time::Instant::now();
+    run_with(&phases(2500), "date,name\n2027-06-01,x\n", &[]).exits(0).has("5000 tasks under 2 parents").has("Critical path to 2027-01-11 (2 tasks): A2 →(2 free)→ B1");
+    assert!(start.elapsed().as_secs() < 60, "{:?}", start.elapsed());
+    let mut long = String::from("id,task,deliverable,owner,effort,start,end,after\n");
+    for i in 0..1500 {
+        let after = if i == 0 { String::new() } else { format!("T{}", i - 1) };
+        long += &format!("T{i},t,x,,0,2027-01-04,2027-01-04,{after}\n");
+    }
+    let r = run(&long);
+    r.has("Critical path to 2027-01-04 (1500 tasks): T0 → T1 → ").has(" → … 1475 more … → T1495 → ").has("→ T1499");
+    assert!(r.out.chars().count() < 3000);
+    run_with(&long, OFF, &["--all"]).has("→ T700 → T701 →");
+    run_with(&long, OFF, &["--json"]).has("\"T700\", \"T701\"");
+    run(&long.replace("T0,t,x,,0,2027-01-04,2027-01-04,", "T0,t,x,,0,2027-01-04,2027-01-04,T1499")).exits(1).has("form a loop: T0 → T1 → ").has("more … →").not("T700");
 }
 
 #[test]

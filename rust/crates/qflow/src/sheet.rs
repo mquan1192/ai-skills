@@ -8,6 +8,8 @@ use qlib::{enc, obj, text};
 use std::collections::BTreeMap;
 use std::path::Path;
 
+mod quotes;
+
 /// Lines of the report without `--all` (STANDARDS, command contract).
 const MAX_LINES: usize = 40;
 /// Findings of one rule without `--all`.
@@ -79,28 +81,144 @@ impl Order {
     }
 }
 
-/// `2027-01-05`, `2027/1/5`, `2027.1.5`, `20270105`, `2027年1月5日`; a time or a weekday after it is ignored.
-pub fn date(raw: &str, order: Order) -> Option<Day> {
-    let t = text::nfkc(raw);
-    let head = text::strip(&t).split([' ', 'T', '(']).next()?;
-    let plain = head.replace(['年', '月', '/', '.'], "-").replace('日', "");
-    let num = |s: &str| (!s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())).then(|| s.parse::<i64>().ok()).flatten();
-    let parts: Vec<&str> = plain.split('-').collect();
-    let (y, m, d) = match parts.as_slice() {
-        [all] if all.len() == 8 && all.is_ascii() => (all.get(..4)?, all.get(4..6)?, all.get(6..)?),
-        [y, m, d] if y.len() == 4 => (*y, *m, *d),
-        [d, m, y] if y.len() == 4 && order == Order::Dmy => (*y, *m, *d),
-        [m, d, y] if y.len() == 4 && order == Order::Mdy => (*y, *m, *d),
+/// The date at the start of a text and what stands behind it.
+fn date_head(t: &str, order: Order) -> Option<(Day, &str)> {
+    let mut rest = t;
+    let mut part = |ends: &[char], last: bool| -> Option<&str> {
+        let cut = rest.find(|c: char| !c.is_ascii_digit()).unwrap_or(rest.len());
+        let (num, tail) = rest.split_at(cut);
+        let after = tail.strip_prefix(ends);
+        rest = match after {
+            // 2027年 1月 5日
+            Some(a) if !last && tail.starts_with(['年', '月']) => a.trim_start_matches(' '),
+            Some(a) => a,
+            None if last => tail,
+            None => return None,
+        };
+        (!num.is_empty()).then_some(num)
+    };
+    let one = t.find(|c: char| !c.is_ascii_digit()).unwrap_or(t.len()) == 8;
+    let (a, b, c) = if one {
+        let all = part(&[], true)?;
+        (all.get(..4)?, all.get(4..6)?, all.get(6..)?)
+    } else {
+        (part(&['-', '/', '.', '年'], false)?, part(&['-', '/', '.', '月'], false)?, part(&['日'], true)?)
+    };
+    let (y, m, d) = match order {
+        _ if a.len() == 4 => (a, b, c),
+        Order::Dmy if c.len() == 4 => (c, b, a),
+        Order::Mdy if c.len() == 4 => (c, a, b),
         _ => return None,
     };
-    let (y, m, d) = (num(y)?, num(m)?, num(d)?);
-    let at = day(y, m, d);
-    // 30 February comes back as another date
-    (civil(at) == (y, m, d)).then_some(at)
+    let (y, m, d) = (y.parse().ok()?, m.parse().ok()?, d.parse().ok()?);
+    Some((real(y, m, d)?, rest))
+}
+
+/// 30 February comes back as another date.
+fn real(y: i64, m: i64, d: i64) -> Option<Day> {
+    let sane = (0..=9999).contains(&y) && (1..=12).contains(&m) && (1..=31).contains(&d);
+    sane.then(|| day(y, m, d)).filter(|at| civil(*at) == (y, m, d))
+}
+
+const WEEKDAYS: &[&str] = &[
+    "mon", "tue", "tues", "wed", "thu", "thur", "thurs", "fri", "sat", "sun", "monday", "tuesday", "wednesday", "thursday", "friday",
+    "saturday", "sunday", "月", "火", "水", "木", "金", "土", "日", "祝", "月曜", "火曜", "水曜", "木曜", "金曜", "土曜", "日曜", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日", "日曜日", "t2", "t3", "t4", "t5", "t6",
+    "t7", "cn", "thứ 2", "thứ 3", "thứ 4", "thứ 5", "thứ 6", "thứ 7", "thứ hai", "thứ ba", "thứ tư", "thứ năm", "thứ sáu", "thứ bảy",
+    "chủ nhật",
+];
+
+/// `火`, `Tue`, `火・祝`
+fn weekday_word(t: &str) -> bool {
+    t.split(['・', '/']).all(|w| WEEKDAYS.contains(&text::strip(w).trim_end_matches('.')))
+}
+
+/// Nothing, a weekday or a time of day behind a date: `(火)`, ` 09:00`, `T09:00:00Z`, ` 9:30 PM`, ` 9時30分`.
+fn only_time(rest: &str) -> bool {
+    let t = text::casefold(rest);
+    let mut t = text::strip(&t).trim_start_matches(',').trim_start();
+    if let Some((day, tail)) = t.strip_prefix('(').and_then(|x| x.split_once(')')) {
+        if !weekday_word(day) {
+            return false;
+        }
+        t = tail.trim_start();
+    } else if weekday_word(t) {
+        return true;
+    }
+    if t.is_empty() {
+        return true;
+    }
+    let t = t.strip_prefix('t').unwrap_or(t);
+    let t = ["午前", "午後"].iter().find_map(|p| t.strip_prefix(p)).unwrap_or(t);
+    let t = ["am", "pm", "a.m.", "p.m.", "sa", "ch", "z"].iter().find_map(|s| t.strip_suffix(s)).unwrap_or(t).trim_end();
+    // the offset of a time zone: +09:00
+    let t = t.rsplit_once(['+', '-']).filter(|(a, b)| a.contains(':') && b.starts_with(|c: char| c.is_ascii_digit())).map_or(t, |x| x.0);
+    let clock = t.replace(['時', 'h'], ":").replace('分', ":").replace('秒', "");
+    let clock = clock.trim_end_matches(':');
+    let marked = t.contains([':', '時', 'h']);
+    let parts: Vec<&str> = clock.split(':').collect();
+    let two = |p: &str, max: u32| (1..=2).contains(&p.len()) && p.parse::<u32>().is_ok_and(|n| n <= max);
+    marked
+        && parts.len() <= 3
+        && parts.iter().enumerate().all(|(i, p)| match i {
+            0 => two(p, 24),
+            1 => two(p, 59),
+            _ => p.split('.').next().is_some_and(|s| two(s, 60)) && p.chars().all(|c| c.is_ascii_digit() || c == '.'),
+        })
+}
+
+/// `2027-01-05`, `2027/1/5`, `2027.1.5`, `20270105`, `2027年1月5日`, alone or with a weekday or a time of day behind it.
+/// Any other text behind the date makes it no date: `2027-01-05 → 2027-01-30` is not its first day.
+pub fn date(raw: &str, order: Order) -> Option<Day> {
+    let t = text::nfkc(raw);
+    let (day, rest) = date_head(text::strip(&t), order)?;
+    only_time(rest).then_some(day)
+}
+
+/// The first and the last day of a cell: one date, or `A - B`, `A → B`, `A〜B`, `A to B`. The second date may leave out
+/// what it shares with the first: `2027/2/5〜2/11`, `2027年2月5日〜11日`.
+pub fn dates(raw: &str, order: Order) -> Option<(Day, Day)> {
+    if let Some(d) = date(raw, order) {
+        return Some((d, d));
+    }
+    let t = text::casefold(&text::nfkc(raw));
+    let t = text::strip(&t).trim_start_matches("từ ").trim_start_matches("from ");
+    let (a, rest) = date_head(t, order)?;
+    let rest = match rest.trim_start().strip_prefix('(').and_then(|x| x.split_once(')')) {
+        Some((day, tail)) if weekday_word(day) => tail,
+        _ => rest,
+    };
+    let rest = text::strip(rest);
+    let second = ["->", "=>", "→", "⇒", "~", "〜", "–", "—", "-", "から", "..", "to ", "until ", "through ", "đến ", "tới "]
+        .iter()
+        .find_map(|s| rest.strip_prefix(s))?;
+    let hyphen = rest.starts_with('-') && !rest.starts_with("->");
+    let second = second.trim_start_matches(['-', '>', '.']).trim_start().trim_end_matches("まで").trim_end();
+    if let Some(b) = date(second, order) {
+        return Some((a, b)).filter(|(a, b)| a <= b);
+    }
+    let (y, m, _) = civil(a);
+    let second = second.split('(').next().map(text::strip)?;
+    let num = |s: &str| (!s.is_empty() && s.len() < 3).then(|| s.parse::<i64>().ok()).flatten();
+    let plain = second.trim_end_matches('日').replace('月', "/");
+    let b = match plain.split(['/', '-', '.']).collect::<Vec<&str>>().as_slice() {
+        [d] if second.ends_with('日') || !hyphen => real(y, m, num(d)?),
+        [p, q] => {
+            let day_first = order == Order::Dmy && !second.contains('月') && !t.get(..4).is_some_and(|y| y.bytes().all(|b| b.is_ascii_digit()));
+            let (m, d) = if day_first { (num(q)?, num(p)?) } else { (num(p)?, num(q)?) };
+            // 29 December to 3 January
+            real(y, m, d).filter(|b| *b >= a).or_else(|| real(y + 1, m, d).filter(|b| b - a < 32))
+        }
+        _ => None,
+    };
+    Some((a, b?)).filter(|(a, b)| a <= b)
 }
 
 /// Why a date cell was not read.
 pub fn date_hint(raw: &str) -> &'static str {
+    let t = text::nfkc(raw);
+    if date_head(text::strip(&t), Order::Dmy).is_some_and(|(_, rest)| date_head(rest.trim_start_matches(|c: char| !c.is_ascii_digit()), Order::Dmy).is_some()) {
+        return "two dates in one cell; write one date, YYYY-MM-DD";
+    }
     let tail_year = raw.rsplit(['/', '-', '.']).next().is_some_and(|y| y.len() == 4);
     if tail_year && raw.contains(['/', '-', '.']) {
         "day and month cannot be told apart; write YYYY-MM-DD, or say --dates dmy or --dates mdy"
@@ -150,10 +268,12 @@ pub fn number(raw: &str) -> Option<f64> {
         return None;
     }
     let mut groups = num.split(',');
-    let first = groups.next()?.len();
+    let first = groups.next()?.trim_start_matches(['+', '-']);
     let rest: Vec<&str> = groups.collect();
+    // 0,125 is an eighth: a thousands group never starts with 0
     let thousands = !rest.is_empty()
-        && (1..=3).contains(&first)
+        && (1..=3).contains(&first.len())
+        && !first.starts_with('0')
         && rest.iter().all(|g| g.split('.').next().is_some_and(|x| x.len() == 3));
     let plain = match rest.len() {
         0 => num.to_owned(),
@@ -228,30 +348,40 @@ pub enum State {
     Unknown,
 }
 
+/// Words that close an item. The whole cell must be one of them: 一部完了 (partly done) and 連絡済 (told somebody) end the
+/// way 完了 and 対応済 do and close nothing.
+const CLOSED: &[&str] = &[
+    "done", "closed", "close", "resolved", "solved", "completed", "complete", "finished", "fixed", "cancelled", "canceled", "rejected",
+    "dropped", "withdrawn", "won't fix", "wontfix", "duplicate",
+    "済", "済み", "完了", "完", "完了済", "完了済み", "対応済", "対応済み", "対応完了", "処理済", "処理済み", "処理完了", "処置済", "処置済み", "処置完了",
+    "解決", "解決済", "解決済み", "修正済", "修正済み", "修正完了", "作業完了", "全て完了", "すべて完了", "クローズ", "クローズド", "クローズ済", "クローズ済み",
+    "終了", "終了済", "終了済み", "取下げ", "取り下げ", "取消", "取り消し", "中止", "却下", "対応不要",
+    "đóng", "đã đóng", "xong", "đã xong", "hoàn thành", "đã hoàn thành", "hoàn tất", "đã hoàn tất", "kết thúc", "đã kết thúc", "xử lý xong",
+    "đã xử lý", "đã xử lý xong", "đã giải quyết", "đã khắc phục", "đã sửa", "đã sửa xong", "hủy", "huỷ", "đã hủy", "đã huỷ", "hủy bỏ", "từ chối",
+    "đã từ chối", "dong", "da dong", "da xong", "hoan thanh", "da hoan thanh",
+];
+const OPEN: &[&str] = &[
+    "open", "new", "in progress", "inprogress", "in-progress", "doing", "wip", "todo", "to do", "started", "ongoing", "on hold", "hold",
+    "blocked", "reopened", "reopen", "monitoring", "watch", "accepted", "mitigating", "active", "in review", "waiting", "pending", "awaiting",
+    "着手", "保留", "オープン", "新規", "起票", "起票済", "起票済み", "再オープン", "継続", "監視", "受容", "遅延",
+    "mở", "mới", "mở lại", "tạm dừng", "theo dõi", "tạm hoãn", "chấp nhận", "trễ", "chờ", "mo", "moi",
+];
+/// How an open state may begin or end. No word closes an item this way: a cell that is not known counts as open too.
+const OPEN_STARTS: &[&str] = &["chờ ", "đang ", "chưa ", "dang ", "cho ", "chua ", "waiting ", "pending ", "under ", "awaiting ", "not ", "partly ", "partially ", "未", "一部"];
+const OPEN_ENDS: &[&str] = &["中", "待ち", "待", "予定", " pending"];
+
 pub fn state(cell: &str) -> State {
-    let t = key(cell);
-    let t = t.trim_end_matches(['.', '!']);
-    let has = |list: &[&str]| list.contains(&t);
-    if has(&[
-        "open", "new", "in progress", "inprogress", "in-progress", "doing", "wip", "todo", "to do", "started", "ongoing",
-        "on hold", "hold", "blocked", "reopened", "reopen", "monitoring", "watch", "accepted", "mitigating", "active",
-        "未着手", "着手", "保留", "オープン", "新規", "起票", "再オープン", "継続", "監視", "受容", "遅延", "mở", "mới", "mở lại",
-        "not started", "not yet", "tạm dừng", "theo dõi", "tạm hoãn", "chấp nhận", "trễ", "mo", "moi",
-    ]) || ["chờ", "đang", "chưa", "dang ", "cho ", "chua ", "waiting", "pending", "in review", "under", "awaiting", "未"]
-        .iter()
-        .any(|p| t.starts_with(p))
-        || ["中", "待ち", "予定", "pending"].iter().any(|p| t.ends_with(p))
+    let t = key(cell).split_whitespace().collect::<Vec<&str>>().join(" ").replace('’', "'");
+    let t = t.trim_end_matches(['.', '!', '。']);
+    if CLOSED.contains(&t) {
+        return State::Closed;
+    }
+    if OPEN.contains(&t)
+        || OPEN_STARTS.iter().any(|p| t.starts_with(p))
+        // 中 alone is "medium"
+        || OPEN_ENDS.iter().any(|p| t.strip_suffix(p).is_some_and(|x| !x.is_empty()))
     {
         return State::Open;
-    }
-    if has(&[
-        "done", "closed", "close", "resolved", "completed", "complete", "finished", "fixed", "cancelled", "canceled",
-        "rejected", "dropped", "withdrawn", "済", "クローズ", "クローズド", "終了", "解決", "取下げ", "取り下げ", "中止", "却下", "対応不要",
-        "đóng", "đã đóng", "xong", "đã xong", "hoàn thành", "đã hoàn thành", "hoàn tất", "đã xử lý", "đã giải quyết", "đã sửa",
-        "hủy", "huỷ", "đã hủy", "đã huỷ", "từ chối", "dong", "da dong", "da xong", "hoan thanh",
-    ]) || ["完了", "済", "済み", "解決"].iter().any(|p| t.ends_with(p))
-    {
-        return State::Closed;
     }
     match t.strip_suffix('%').and_then(|n| n.trim().parse::<f64>().ok()) {
         Some(p) if p >= 100.0 => State::Closed,
@@ -311,6 +441,23 @@ impl Table {
         row.cells.iter().skip(self.header.len()).any(|c| !text::strip(c).is_empty())
     }
 
+    /// Headers of columns that no field took although they hold a date that the row's `date` does not.
+    pub fn other_dates(&self, order: Order) -> Vec<String> {
+        let stamp = ["updated", "created", "capnhat", "ngaytao", "更新日", "作成日", "登録日"];
+        let free = |i: &usize| !self.cols.values().any(|c| c == i);
+        let other = |r: &Row, i: usize| {
+            let d = r.cells.get(i).and_then(|c| date(c, order));
+            d.is_some() && d != dates(self.cell(r, "date"), order).map(|x| x.0)
+        };
+        (0..self.header.len())
+            .filter(free)
+            .filter(|i| self.rows.iter().any(|r| other(r, *i)))
+            .filter_map(|i| self.header.get(i))
+            .filter(|h| !stamp.contains(&header_key(h).as_str()))
+            .map(|h| core::one_line(text::strip(h)))
+            .collect()
+    }
+
     pub fn has_title(&self, title: &str) -> bool {
         let want = header_key(title);
         self.header.iter().any(|h| header_key(h) == want)
@@ -360,7 +507,7 @@ pub fn read(path: &str, fields: &[Field], need: &[&str], named: &[String]) -> Re
             QErr::usage(format!("--col {pair}: write <field>=<header of your file>; fields: {}", names.join(", ")))
         })?);
     }
-    let mut best: Option<(usize, Table)> = None;
+    let mut best: Option<(usize, char, Table)> = None;
     let mut first: Option<Vec<String>> = None;
     let mut broken = None;
     // Excel writes ";" where the decimal sign is a comma
@@ -385,7 +532,7 @@ pub fn read(path: &str, fields: &[Field], need: &[&str], named: &[String]) -> Re
                 }
             }
             cols.retain(|_, v| !v.is_empty());
-            if !need.iter().all(|n| cols.contains_key(n)) || best.as_ref().is_some_and(|(n, _)| *n >= cols.len()) {
+            if !need.iter().all(|n| cols.contains_key(n)) || best.as_ref().is_some_and(|(n, _, _)| *n >= cols.len()) {
                 continue;
             }
             let title = |i: &usize| cells.get(*i).map_or(String::new(), |c| text::strip(c).to_owned());
@@ -407,10 +554,14 @@ pub fn read(path: &str, fields: &[Field], need: &[&str], named: &[String]) -> Re
                 twice,
                 cols: cols.iter().filter_map(|(f, v)| Some((*f, *v.first()?))).collect(),
             };
-            best = Some((cols.len(), table));
+            best = Some((cols.len(), delim, table));
         }
     }
-    let Some((_, table)) = best else {
+    let Some((_, delim, table)) = best else {
+        // the quote may have swallowed the header
+        if let Some(why) = [',', ';', '\t'].into_iter().find_map(|d| quotes::fault(t, d, None)) {
+            return Err(bad(path, &why));
+        }
         let seen = first.unwrap_or_default();
         if seen.is_empty() {
             return Err(bad(path, &broken.unwrap_or_else(|| "no row can be read".into())));
@@ -426,6 +577,9 @@ pub fn read(path: &str, fields: &[Field], need: &[&str], named: &[String]) -> Re
             ),
         ));
     };
+    if let Some(why) = quotes::fault(t, delim, Some(table.header.len())) {
+        return Err(bad(path, &why));
+    }
     for (field, title) in &forced {
         if !table.has_title(title) {
             return Err(QErr::usage(format!("--col {field}={title}: {path} has no such header")));
@@ -558,6 +712,20 @@ pub fn code(found: &Findings) -> i32 {
 
 pub fn print_json(v: &Value) {
     core::out(pyjson::dumps(v, pyjson::Opts::utf8()));
+}
+
+/// `A → B → … 40 more … → Y → Z`: a long chain keeps its start and its end. Every step but the first brings its arrow.
+pub fn chain(list: &[String], n: usize) -> String {
+    let (head, tail) = (n.saturating_sub(5), 5.min(n));
+    let steps = |l: &[String]| l.concat();
+    match list.len().checked_sub(n) {
+        Some(more @ 1..) => format!(
+            "{} → … {more} more …{}",
+            steps(list.get(..head).unwrap_or_default()),
+            steps(list.get(list.len() - tail..).unwrap_or_default())
+        ),
+        _ => steps(list),
+    }
 }
 
 /// The first `n` of a list and how many are left.

@@ -34,17 +34,54 @@ fn a_date_reads_one_way_or_not_at_all() {
     assert!(date_hint("05/01/2027").contains("--dates dmy"));
     assert_eq!(date("05/01/2027", Order::Dmy), want);
     assert_eq!(date("1/5/2027", Order::Mdy), want);
-    for t in ["2027-02-30", "1/5", "5月1日", "soon", ""] {
+    for t in ["2027-02-30", "1/5", "5月1日", "soon", "", "2027-13-01", "2027-01-05-06", "202701051"] {
         assert_eq!(date(t, Order::Dmy), None, "{t}");
     }
 }
 
 #[test]
+fn only_a_weekday_or_a_time_may_stand_behind_a_date() {
+    let want = Some(day(2027, 1, 5));
+    for t in [
+        "2027-01-05 09:00", "2027/1/5 0:00:00", "2027-01-05T09:00:00Z", "2027-01-05T09:00:00.000+09:00", "2027/1/5 9:30 PM", "2027-01-05 9h30",
+        "2027年1月5日 9時30分", "2027年1月5日（火）", "2027年 1月 5日", "2027-01-05 Tue", "2027/1/5(火・祝) 10:00", "2027-01-05 thứ 3", "2027-01-05, Tuesday",
+    ] {
+        assert_eq!(date(t, Order::None), want, "{t}");
+    }
+    for t in [
+        "2027-01-05 → 2027-01-30", "2027-01-05 - 2027-01-30", "2027/1/5〜1/30", "2027-01-05 or later", "2027-01-05 dự kiến", "2027/1/5(仮)", "2027年1月5日頃",
+        "2027-01-05 30", "2027-01-05 25:00", "2027-01-05, 2027-01-06",
+    ] {
+        assert_eq!(date(t, Order::None), None, "{t}");
+    }
+    assert!(date_hint("2027-01-05 → 2027-01-30").contains("two dates in one cell"));
+    assert!(date_hint("2027-01-05 or later").contains("not a date"));
+}
+
+#[test]
+fn a_range_of_days_in_one_cell() {
+    let feb = |a: i64, b: i64| Some((day(2027, 2, a), day(2027, 2, b)));
+    for t in [
+        "2027-02-05 - 2027-02-11", "2027-02-05 → 2027-02-11", "2027/2/5〜2027/2/11", "2027/2/5～2/11", "2027年2月5日〜11日", "2027年2月5日から2月11日まで",
+        "2027-02-05 -> 2027-02-11", "2027-02-05 to 2027-02-11", "từ 2027-02-05 đến 2027-02-11", "2027-02-05 – 2027-02-11", "2027/2/5(金)〜2/11(木)", "2027-02-05-2027-02-11",
+    ] {
+        assert_eq!(dates(t, Order::None), feb(5, 11), "{t}");
+    }
+    assert_eq!(dates("2027-02-05", Order::None), feb(5, 5));
+    assert_eq!(dates("05/02/2027 - 11/02/2027", Order::Dmy), feb(5, 11));
+    assert_eq!(dates("05/02/2027 - 11/02", Order::Dmy), feb(5, 11));
+    assert_eq!(dates("2026-12-29〜1/3", Order::None), Some((day(2026, 12, 29), day(2027, 1, 3))));
+    for t in ["2027-02-11 - 2027-02-05", "2027-02-05, 2027-02-08", "2027-02-05 and more", "05/02/2027 - 11/02/2027", "2027-02-05 -", "2027/2/5〜2/30"] {
+        assert_eq!(dates(t, Order::None), None, "{t}");
+    }
+}
+
+#[test]
 fn numbers_with_units_and_both_decimal_signs() {
-    for (t, n) in [("3", 3.0), ("2.5", 2.5), ("2,5", 2.5), ("1,200", 1200.0), ("3 ngày", 3.0), ("3人日", 3.0), ("０．５", 0.5), ("4d", 4.0)] {
+    for (t, n) in [("3", 3.0), ("2.5", 2.5), ("2,5", 2.5), ("1,200", 1200.0), ("3 ngày", 3.0), ("3人日", 3.0), ("０．５", 0.5), ("4d", 4.0), ("0,125", 0.125), ("0,5", 0.5), ("-1,200", -1200.0), ("12,000", 12000.0), ("1,234,567.5", 1_234_567.5)] {
         assert_eq!(number(t), Some(n), "{t}");
     }
-    for t in ["3人月", "8h", "2-3", "=SUM(A1:A3)", "1,2,3", "nan", ""] {
+    for t in ["3人月", "8h", "2-3", "=SUM(A1:A3)", "1,2,3", "0,125,000", "nan", ""] {
         assert_eq!(number(t), None, "{t}");
     }
     assert_eq!(show(2.50), "2.5");
@@ -66,14 +103,22 @@ fn persons_of_a_cell() {
 
 #[test]
 fn status_words() {
-    for t in ["Open", "In progress", "Mở", "Đang làm", "Chờ khách", "Chưa làm", "未完了", "対応中", "確認待ち", "完了予定", "60%"] {
+    for t in [
+        "Open", "In progress", "Mở", "Đang làm", "Chờ khách", "Chưa làm", "未完了", "対応中", "確認待ち", "完了予定", "60%", "Not done", "起票済", "一部完了",
+        "一部対応済み", "未解決", "お客様回答待ち", "Đang chờ khách xác nhận", "partly done", "Chưa xong",
+    ] {
         assert_eq!(state(t), State::Open, "{t}");
     }
-    for t in ["Closed", "done", "Đóng", "Đã xong", "Hoàn thành", "完了", "対応済み", "クローズ", "解決済", "100%"] {
+    for t in [
+        "Closed", "done", "Đóng", "Đã xong", "Hoàn thành", "完了", "対応済み", "クローズ", "解決済", "100%", "対応完了", "修正済み", "Done.", "ĐÃ  ĐÓNG",
+        "Won’t fix", "完了済", "すべて完了", "đã khắc phục",
+    ] {
         assert_eq!(state(t), State::Closed, "{t}");
     }
-    assert_eq!(state("blue"), State::Unknown);
-    assert_eq!(state(""), State::Unknown);
+    // no word closes an item by the way it ends: told somebody, checked, reviewed, ordered, shared, understood
+    for t in ["blue", "", "連絡済", "確認済み", "レビュー済", "手配済み", "共有済", "調査完了", "設計完了", "Understood", "中", "đã báo khách", "đã xong phần 1"] {
+        assert_eq!(state(t), State::Unknown, "{t}");
+    }
 }
 
 #[test]
@@ -105,6 +150,57 @@ fn a_file_that_cannot_be_read_says_why() {
     assert!(e.exit_code() == 2 && e.msg.contains("cannot be opened"));
 }
 
+const HEAD: &str = "id,task,owner,effort,start,end,note\n";
+
+/// The rows after the header, or why the file is refused.
+fn rows(body: &str) -> Result<usize, String> {
+    let all = |t: &str| table(t.as_bytes()).map(|t| t.rows.len()).map_err(|e| e.msg);
+    let n = all(&format!("{HEAD}{body}"));
+    // the line ends of Windows change nothing
+    assert_eq!(n.as_ref().ok(), all(&format!("{HEAD}{body}").replace('\n', "\r\n")).as_ref().ok(), "{body}");
+    n
+}
+
+#[test]
+fn a_quote_that_swallows_rows_is_named() {
+    let refused = |body: &str, part: &str| {
+        let e = rows(body).err().unwrap_or_else(|| panic!("read: {body}"));
+        assert!(e.contains(part), "{part:?} is not in {e}");
+    };
+    // never closed
+    refused("1,a,An,4,2027-02-01,2027-02-04,\"15 inch\n2,b,Chi,2,2027-02-01,2027-02-02,\n", "line 2: a quote (\") opens here and is never closed");
+    refused("1,a,An,4,2027-02-01,2027-02-04,\n2,\"b,Chi,2,2027-02-01,2027-02-02,\n", "line 3: a quote");
+    // closed by the stray quote of a later cell, or by the next cell in quotes
+    refused("1,a,An,4,2027-02-01,2027-02-04,\"x\n2,b,Chi,2,2027-02-01,2027-02-02,\n3,15\",Chi,2,2027-02-01,2027-02-02,\n", "line 2, cell 7");
+    refused("1,\"màn 15,An,4,2027-02-01,2027-02-04,\n2,màn 15\",Chi,2,2027-02-01,2027-02-02,\n", "only in line 3");
+    refused("1,a,An,4,2027-02-01,2027-02-04,\"x\n2,\"b, c\",Chi,2,2027-02-01,2027-02-02,\n", "line 2, cell 7");
+    refused("A,a,An,4,2027-02-01,2027-02-04,\"x\nB,b,Chi,2,2027-02-01,2027-02-02,\"\n", "only in line 3");
+    refused("1,\"màn 15,An,4,2027-02-01,2027-02-04,\"ghi chú\"\n", "only by the quote of another cell");
+    // in the header, and with the other separators
+    assert!(table(b"\"id,task\n1,a\n").err().unwrap().msg.contains("line 1: a quote"));
+    assert!(table(b"id;task\n1;\"a\n2;b\n").err().unwrap().msg.contains("line 2: a quote"));
+    assert!(table(b"id\ttask\n1\t\"a\n2\tb\n").err().unwrap().msg.contains("line 2: a quote"));
+}
+
+#[test]
+fn quotes_that_are_right_or_harmless_are_read() {
+    let end = "An,4,2027-02-01,2027-02-04,";
+    for (body, n) in [
+        (format!("1,\"a, b\",{end}\"c, d\"\n2,b,{end}\n"), 2),
+        (format!("1,15\" screen,{end}12\"\n2,Nút \"Lưu\",{end}\n"), 2),
+        (format!("1,\"Nút \"\"Lưu\"\", 15\"\"\",{end}\n2,b,{end}\"\"\n"), 2),
+        (format!("1,\"Nút \"Lưu\" bị lỗi\",{end}\n"), 1),
+        (format!("1,\"a\" ,{end}\"b\" \n2,b,{end}\n"), 2),
+        // notes of several lines, with commas, dates and an empty line in them
+        (format!("1,a,{end}\"Họp 2027-02-01, An và Chi:\n- sửa màn hình, font, nút, màu, chữ, cỡ\n\n- hạn 2027-02-05\"\n2,b,{end}\n"), 2),
+        (format!("1,\"dòng 1\nA,B\",{end}\n2,b,{end}\n"), 2),
+        (format!("1,a,{end}\"調査中,再現せず\n1,5 日\"\n2,b,{end}\n"), 2),
+        (format!("1,a,{end}\"画面A,画面B,画面C,画面D,画面E,画面F,画面G\nx\"\n"), 1),
+    ] {
+        assert_eq!(rows(&body), Ok(n), "{body}");
+    }
+}
+
 #[test]
 fn a_column_can_be_named() {
     let t = Temp::new("sheet-col");
@@ -114,6 +210,13 @@ fn a_column_can_be_named() {
     assert_eq!(col(&["id=Ref", "task=What"]).unwrap().title("id"), "Ref");
     assert!(col(&["id=Ref"]).is_err());
     assert!(col(&["nope=Ref"]).err().unwrap().msg.contains("fields: id, task"));
+}
+
+#[test]
+fn a_long_chain_keeps_both_ends() {
+    let steps = |n: usize| (0..n).map(|i| if i == 0 { "T0".to_owned() } else { format!(" → T{i}") }).collect::<Vec<_>>();
+    assert_eq!(chain(&steps(3), 25), "T0 → T1 → T2");
+    assert_eq!(chain(&steps(2000), 7), "T0 → T1 → … 1993 more … → T1995 → T1996 → T1997 → T1998 → T1999");
 }
 
 #[test]
