@@ -51,8 +51,21 @@ re_static!(EN_SPLIT, r"(?<=[.!?])\s+");
 re_static!(TABLE_SEP, r"^\s*\|?\s*:?-{3,}");
 re_static!(SPACE, r"\s");
 re_static!(LIST_LINE, r"^\s*(?:[-*+•・]|\d+[.)])\s");
-// "(1) … (2) …", "a) … b) …", "① … ② …" inside a line
-re_static!(INLINE_ITEM, r"[(（](?:\d|[a-e])[)）]|(?<![\w(（])[a-e]\)|[①-⑨]");
+// "(1) … (2) …", "1) … 2) …", "a) … đ) …", "(i) … (ii) …", "① … ② …" inside a line; not "3(a)", "điểm a)"
+re_static!(
+    INLINE_ITEM,
+    r"(?<![\w)）])[(（](?:\d{1,2}|[a-hđ]|i{1,3}|iv|vi{0,3})[)）]|(?<![\w(（.,])(?:\d{1,2}|[a-hđ])[)）]|(?<=[、。，：:はがを])\d{1,2}[)）]|[①-⑨]",
+    I
+);
+re_static!(REFERENCE, r"(?:điểm|khoản|mục|điều|hình|bảng|sections?|clauses?|items?|steps?|figures?|tables?)\s*$|[図表項条の]\s*$", I);
+re_static!(ENTITY, r"&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);", I);
+re_static!(IN_BRACKETS, r"[(（][^()（）]*[)）]");
+re_static!(LINK_TARGET, r"\]\([^)]*\)|\]\[[^\]]*\]");
+// parts of a sentence, and the figure of a part: its number and the word after it
+re_static!(PART, r",\s+(?:và\s+|and\s+)?|\s+(?:và|and)\s+|、");
+re_static!(FIGURE, r"(?<![A-Za-z0-9_.,])(\d+(?:[.,]\d+)*)\s?(%|％|[^\W\d_]+)");
+re_static!(FIGURE_FIRST, r"^(?:(?:trong đó|gồm|bao gồm|có|of (?:whom|which|these)|including|with|うち)\s*(?:có\s+)?)?\d");
+re_static!(NOT_A_COUNT, r"\d{1,2}[/:h.]\d{1,2}(?:[/.]\d{2,4})?|\d{4}-\d{2}-\d{2}|(?:ngày|tháng|năm|quý|tuần|january|february|march|april|may|june|july|august|september|october|november|december|in|since|version)\s+\d+|\d{1,2} (?:january|february|march|april|may|june|july|august|september|october|november|december)|\d+[年月日時]", I);
 
 const KNOWN_ACRONYMS: &[&str] = &[
     "OK", "PDF", "HTML", "CSS", "URL", "ID", "IT", "AI", "CPU", "GPU", "OS", "PC", "USB", "CSV", "JSON", "XML", "API",
@@ -66,7 +79,8 @@ pub fn statics() -> Vec<&'static StaticRe> {
         &PLACEHOLDER, &SUMMARY_HEAD, &DECISION_HEAD, &DISCUSSION_HEAD, &HEADING, &NUMBER, &DATE_DMY, &DATE_ISO,
         &DATE_YMD, &DATE_VI, &DATE_JA, &DATE_EN, &VI_EN_THOUSANDS, &VI_EN_DECIMAL, &JA_CHAR,
         &VI_CHAR, &CAPTION, &CHANGE, &COMPARE, &ACRONYM, &INLINE_CODE, &EN_SPLIT, &TABLE_SEP, &SPACE,
-        &LIST_LINE, &INLINE_ITEM,
+        &LIST_LINE, &INLINE_ITEM, &REFERENCE, &ENTITY, &IN_BRACKETS, &LINK_TARGET, &PART, &FIGURE, &FIGURE_FIRST,
+        &NOT_A_COUNT,
     ]
 }
 
@@ -74,7 +88,7 @@ const SPEC: Spec = Spec::new(
     "q write report-lint",
     &[
         Opt::value("lang").choices(&["auto", "vi", "ja", "en"]),
-        Opt::value("type").choices(&["report", "status", "minutes", "approval"]),
+        Opt::value("type").choices(&["report", "brief", "status", "minutes", "approval"]),
         Opt::flag("json"),
     ],
     &[Pos::one("file")],
@@ -189,6 +203,42 @@ fn roman(value: &str) -> i64 {
     total
 }
 
+/// Items that a sentence marks: "(1) … (2) …", "a) … b) …", "①…②…" with words after each mark, or parts between `;`.
+fn marked_items(sent: &str) -> Result<usize, QErr> {
+    let sent = re(&ENTITY)?.sub_fn(sent, 0, |_| " ".to_owned());
+    let marks = re(&INLINE_ITEM)?.find_iter(&sent);
+    let reference = re(&REFERENCE)?;
+    let mut n = 0;
+    for (i, m) in marks.iter().enumerate() {
+        let before = sent.get(..m.start()).unwrap_or("");
+        let end = marks.get(i + 1).map_or(sent.len(), |x| x.start());
+        let words = sent.get(m.end()..end).unwrap_or("").chars().filter(|c| c.is_alphanumeric()).count();
+        n += usize::from(words > 1 && !reference.is_match(before));
+    }
+    let outside = re(&IN_BRACKETS)?.sub_fn(&sent, 0, |_| String::new());
+    let parts = outside.split([';', '；']).filter(|p| p.chars().any(char::is_alphanumeric)).count();
+    Ok(n.max(parts))
+}
+
+/// Parts of a sentence that each give the figure of one more thing: "52 người đồng ý, 17 người lo về … và 11 người …".
+/// They open with their number, or the word after the number is the same in all.
+fn figures_of_a_kind(sent: &str) -> Result<usize, QErr> {
+    let plain = re(&NOT_A_COUNT)?.sub_fn(&re(&IN_BRACKETS)?.sub_fn(sent, 0, |_| String::new()), 0, |_| String::new());
+    let (figure, first) = (re(&FIGURE)?, re(&FIGURE_FIRST)?);
+    let mut open = 0;
+    let mut units: HashMap<String, usize> = HashMap::new();
+    for part in re(&PART)?.split(&plain, 0) {
+        let part = text::strip(part);
+        let Some(m) = figure.search(part) else { continue };
+        open += usize::from(first.is_match(part));
+        let unit: String = m.group_str(2).to_lowercase();
+        // no space stands after a Japanese counter: its first character is the unit
+        let unit = if unit.chars().next().is_some_and(|c| c > '\u{2fff}') { unit.chars().take(1).collect() } else { unit };
+        *units.entry(unit).or_default() += 1;
+    }
+    Ok(units.into_values().max().unwrap_or(0).max(open))
+}
+
 #[allow(clippy::too_many_lines)]
 fn lint(t: &str, lang: &str, kind: &str) -> Result<(String, Vec<Item>), QErr> {
     let lang: &str = if lang == "auto" { detect_lang(t)? } else { lang };
@@ -220,6 +270,15 @@ fn lint(t: &str, lang: &str, kind: &str) -> Result<(String, Vec<Item>), QErr> {
                 add("CHECK", "R02", d.0, "decisions come after the discussion: put them first".to_owned());
             }
             _ => {}
+        }
+    } else if kind == "brief" {
+        // the finding or the request stands before the parts, without a heading
+        let start = headings.first().filter(|h| h.1 == 1).map_or(0, |h| h.0);
+        let end = headings.iter().find(|h| h.0 > start).map_or(usize::MAX, |h| h.0);
+        let least = if lang == "ja" { 20 } else { 8 };
+        let says = |l: &str| if lang == "ja" { text::len(l) } else { text::split_ws(l).len() } >= least;
+        if !lines.iter().any(|(no, l)| *no > start && *no < end && says(text::strip(l))) {
+            add("CHECK", "R02", start, "no first paragraph: the finding or the request comes before the parts".to_owned());
         }
     } else if let Some(first) = body.first() {
         if !re(&SUMMARY_HEAD)?.is_match(&first.2) {
@@ -417,9 +476,11 @@ fn lint(t: &str, lang: &str, kind: &str) -> Result<(String, Vec<Item>), QErr> {
         }
     }
 
-    // R11 a heading is the gist, not a sentence (the first heading of the file is the title)
-    for (no, _, title) in headings.iter().skip(1) {
-        let gist = text::strip(title.get(number.match_start(title).map_or(0, |m| m.end())..).unwrap_or(title));
+    // R11 a heading is the gist, not a sentence (a first heading of level 1 is the title)
+    let target = re(&LINK_TARGET)?;
+    for (no, _, title) in headings.iter().skip(usize::from(headings.first().is_some_and(|h| h.1 == 1))) {
+        let title = target.sub_fn(title, 0, |_| String::new()).replace(['[', ']'], "");
+        let gist = text::strip(title.get(number.match_start(&title).map_or(0, |m| m.end())..).unwrap_or(&title));
         let (n, limit, unit) = if lang == "ja" {
             (text::len(gist), 25, "characters")
         } else {
@@ -431,16 +492,21 @@ fn lint(t: &str, lang: &str, kind: &str) -> Result<(String, Vec<Item>), QErr> {
     }
 
     // R12 an enumeration inside a sentence
-    let (listed, inline) = (re(&LIST_LINE)?, re(&INLINE_ITEM)?);
+    let listed = re(&LIST_LINE)?;
     for (no, line) in &lines {
         let s = text::strip(line);
         if s.starts_with('|') || heading.match_start(s).is_some() || listed.match_start(line).is_some() {
             continue;
         }
         for sent in sentences(s, lang)? {
-            let n = inline.findall(sent).len().max(sent.matches([';', '；']).count() + 1);
+            let n = marked_items(sent)?;
             if n > 2 {
                 add("CHECK", "R12", *no, format!("{n} items in one sentence: a lead-in and one bullet each"));
+                continue;
+            }
+            let n = figures_of_a_kind(sent)?;
+            if n > 2 {
+                add("CHECK", "R12", *no, format!("{n} figures side by side in one sentence: if they are items, a lead-in and one bullet each"));
             }
         }
     }

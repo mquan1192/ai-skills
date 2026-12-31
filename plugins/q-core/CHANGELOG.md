@@ -5,11 +5,12 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ## [Unreleased]
 
 ### Changed
-- Reminder item `writing-prompt`: a request for an oral report, a script, an opening or closing, or likely questions names `/q-write:present`; a request for a short passage names `/q-write:edit`.
+- Reminder item `writing-prompt`: the usual ways to ask for an oral report, the opening or closing of a talk, or the questions an audience will ask name `/q-write:present`; those for a short passage name `/q-write:edit`. Other wordings get no line; Claude still sees the descriptions of both skills.
 
 ### Fixed
-- `writing-prompt`: a Japanese request that ends in "チャットで回答" no longer gets the line for mails, a summary paragraph from data no longer the one for `digest`, and "what I say on each slide" no longer the one for `report`.
+- `writing-prompt`: a Japanese request that ends in "チャットで回答して" no longer gets the line for mails, a summary paragraph from data no longer the one for `digest`, and "what I say on each slide" no longer the one for `report`.
 - Git Bash on Windows: sessions that start together no longer say "cannot write to …/bin" when one of them is refused a file for a moment; the step is tried again for two seconds, as the PowerShell script already does.
+- The text of a skill that the router brings names the folder of the skill instead of `${CLAUDE_SKILL_DIR}`, and says where `assets/` is too.
 
 ## [4.3.0] - 2026-12-31
 

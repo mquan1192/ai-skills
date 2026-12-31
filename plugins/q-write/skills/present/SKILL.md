@@ -55,7 +55,7 @@ Read only the files of the chosen mode. `talk` and `questions` have their own or
 `q` is the command of the kit; it runs on this machine and sends nothing.
 
 - `q write storyline-check FILE.md [--lang vi|en|ja] [--minutes N] [--no-notes] [--json]` prints a summary line, then `FAIL|CHECK S<nn> slide <n>: <message>`. Exit 1 = at least one FAIL. Fix every FAIL; look at every CHECK and fix it or say why it stays.
-- `talk`, an opening, a closing: `q write length-check FILE.md --minutes N` (or `--seconds N`) gives the speaking time and names what cannot be said as written. A text that stays in the chat goes in by stdin, as one command with nothing before or after it, so that it needs no approval: `q write length-check - --seconds 30 <<'EOF'`, the text, `EOF`. Opening and closing: one call each. Fix every FAIL; look at every CHECK.
+- `talk`, an opening, a closing: `q write length-check FILE.md --lang vi|en|ja --minutes N` (or `--seconds N`) gives the speaking time and names what cannot be said as written. A text that stays in the chat goes in by stdin, as one command with nothing before or after it, so that it needs no approval: `q write length-check - --lang vi --seconds 30 <<'EOF'`, the text, `EOF`. Opening and closing: one call each. Fix every FAIL; look at every CHECK.
 - Numbers against the sources: `q write fact-check <source> FILE.md --mode summary`.
 - Self-check by eye: read only the headlines in order; do they tell the argument? Does each body prove its headline? Is anything important of the sources missing?
 - If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.

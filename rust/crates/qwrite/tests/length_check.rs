@@ -68,7 +68,7 @@ fn test_headings_directions_and_notes_are_not_counted() {
     let (_, out) = run(text, &["--lang", "vi", "--spoken"]);
     assert!(out.starts_with("length_check: 4 words"), "{out}");
     assert!(rules(&out).is_empty(), "{out}");
-    let (_, out) = run("---\n\nXin chào anh chị.\n\n---\n\nghi chú", &["--lang", "vi"]);
+    let (_, out) = run("---\n\nXin chào anh chị.\n\n---\n\nghi chú", &["--lang", "vi", "--spoken"]);
     assert!(out.starts_with("length_check: 4 words"), "{out}");
 }
 
@@ -116,4 +116,58 @@ fn test_bad_use() {
     let (code, out) = run("# Only a heading\n", &["--target", "60"]);
     assert_eq!(code, 1, "{out}");
     assert!(rules(&out).contains("N00"), "{out}");
+}
+
+const LINE: &str = "Hôm nay kho A đã kiểm xong và mọi số liệu đều khớp với sổ của bộ phận.";
+
+#[test]
+fn test_front_matter_and_rules_do_not_hide_the_text() {
+    for head in ["---\ntitle: Bao cao\nauthor: An\n---\n\n", "Báo cáo kho\n---\n\n", "Báo cáo kho\n===\n"] {
+        let (_, out) = run(&format!("{head}{LINE}"), &[]);
+        assert!(out.starts_with("length_check: 18 words"), "{head}: {out}");
+    }
+    let two = "Para one is here.\n\n---\n\nPara two is here too and long.";
+    assert!(run(two, &[]).1.starts_with("length_check: 11 words"), "a rule in a passage ends nothing");
+    let (_, out) = run(two, &["--spoken"]);
+    assert!(out.starts_with("length_check: 4 words"), "{out}");
+    assert!(out.contains("not counted: 7 words after the line ---"), "{out}");
+    assert_eq!(json(&run(two, &["--spoken", "--json"]).1)["notes_not_counted"].as_i64(), Some(7));
+}
+
+#[test]
+fn test_a_name_in_another_language_does_not_decide() {
+    for (text, lang) in [
+        ("Hôm qua đoàn khách của 株式会社サンプル製作所 đã đến thăm nhà máy và xem dây chuyền mới trong hai giờ.", "vi"),
+        ("Team dùng Docker để build image rồi push lên registry.", "vi"),
+        ("本日は晴れです。", "ja"),
+        ("GitHub ActionsでRust 1.100のbuildをcacheする", "ja"),
+        ("The visit was led by Nguyễn Thị Ánh Tuyết and Đặng Văn Hiệu of the Hải Phòng plant in 2026.", "en"),
+    ] {
+        let (_, out) = run(text, &[]);
+        assert!(out.contains(&format!("(lang {lang})")), "{text}: {out}");
+    }
+}
+
+#[test]
+fn test_what_a_voice_meets() {
+    let spoken = |text: &str| run(text, &["--spoken"]).1;
+    // a time of the day is one thing to remember
+    assert!(!rules(&spoken("会議は10時30分から11時45分までです。")).contains("N06"));
+    assert!(!rules(&spoken("Cuộc họp từ 9:30 đến 11:45 ở phòng 3.")).contains("N06"));
+    for bad in ["会議は10時～11時です。", "担当は山田／佐藤です。", "It takes 5–7 days.", "The plan for 2025-2026 is ready."] {
+        assert!(rules(&spoken(bad)).contains("N03"), "{bad}");
+    }
+    assert!(!rules(&spoken("Call 03-1234-5678 today.")).contains("N03"));
+    assert!(rules(&spoken("・倉庫の確認が終わりました\n・在庫も確認しました")).contains("N04"));
+    // lines wrapped by hand are one sentence
+    let long = words(26).replacen("word word word ", "word word\nword ", 1);
+    assert!(rules(&spoken(&long)).contains("N05"));
+}
+
+#[test]
+fn test_bold_sentences_and_link_texts_count() {
+    let (_, out) = run("**Kính thưa giám đốc, tôi xin đề nghị duyệt 65 triệu đồng.**\n\nXin cảm ơn.", &["--spoken"]);
+    assert!(out.starts_with("length_check: 15 words"), "{out}");
+    let (_, out) = run("Xem [bảng số liệu](https://a.example/c) ở trang hai. [dừng]", &["--spoken"]);
+    assert!(out.starts_with("length_check: 7 words"), "{out}");
 }

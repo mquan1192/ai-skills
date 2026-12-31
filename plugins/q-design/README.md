@@ -103,7 +103,7 @@ Chi tiết: [README skill web](skills/web/README.md), [README skill print](skill
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 1.092 (`web` 235, `print` 237, `deck` 259, `chart` 172, `diagram` 189); không tính `liquid-glass` (router đưa vào), `extract` | `qdev budget-check --plugin plugins/q-design` (trong repo; đo 31/12/2026) |
-| Khi gọi (file `SKILL.md`) | `web` 6.637 byte · `print` 6.131 · `deck` 6.081 · `chart` 4.919 · `extract` 5.741 · `diagram` 5.902 · `liquid-glass` 5.979 | `wc -c` |
+| Khi gọi (file `SKILL.md`) | `web` 6.637 byte · `print` 6.131 · `deck` 6.081 · `chart` 4.919 · `extract` 5.741 · `diagram` 5.902 · `liquid-glass` 8.538 | `wc -c` |
 | Hook | Không in gì | như trên |
 
 ## 🔒 An toàn

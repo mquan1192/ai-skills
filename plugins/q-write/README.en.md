@@ -110,7 +110,7 @@ Full table: [docs/details.en.md](docs/details.en.md).
 | Layer | Characters | How to re-measure |
 |---|---|---|
 | Always loaded (skill descriptions) | 1,800 (`edit` 303, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229); `CLAUDE.md` block if added: 284 | `qdev budget-check --plugin plugins/q-write` |
-| When called (`SKILL.md` file) | `edit` 16,751 bytes; `translate` 7,032; `report` 7,538; each other skill ≤ 6,748; plus the size of the references read | same |
+| When called (`SKILL.md` file) | `edit` 16,751 bytes; `translate` 7,032; `report` 7,697; each other skill ≤ 6,774; plus the size of the references read | same |
 | Hook | None; the reminder line comes from the `q-core` router | The plugin has no `hooks/` folder |
 
 ## 🔒 Safety
