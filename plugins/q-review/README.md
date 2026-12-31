@@ -103,7 +103,7 @@ Tùy chọn của từng lệnh, bảng mã gợi ý và mã luật: [docs/detai
 
 ### ✅ Kiểm đã chạy
 
-- Trong `rust/`: `cargo test --locked -p qreview` → 27 test đạt (22/12/2026, Linux).
+- Trong `rust/`: `cargo test --locked -p qreview` → 45 test đạt (31/12/2026, Linux).
 - [ ] Mở phiên mới, gõ `/`: có sáu skill `q-review:*`.
 - [ ] `q review change-set --dirs before/ after/`: dòng đầu là tóm tắt; thoát 0 khi có thay đổi, 1 khi không.
 - [ ] Trong thư mục gói, `q review doc-scan evals/data/doc-sample.md`: mở đầu bằng `doc_scan: doc-sample.md:`.

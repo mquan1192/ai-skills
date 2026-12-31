@@ -90,7 +90,7 @@ Details: [web skill README](skills/web/README.en.md), [print skill README](skill
 - [ ] In a new session, type `/q-design`; you see the seven skills of the table above.
 - [ ] `q design diagram --example flow` prints a sample JSON spec.
 - [x] The three templates of `print` and `deck` were printed with Chromium on Linux with Vietnamese, Japanese and English text and every page was looked at (22/12/2026).
-- [x] In `rust/`: `cargo test --locked -p qdesign` → 126 tests pass (Linux, 31/12/2026).
+- [x] In `rust/`: `cargo test --locked -p qdesign` → 133 tests pass (Linux, 31/12/2026).
 
 ### Remove
 
@@ -103,7 +103,7 @@ Renamed in 3.0.0: plugin `design` → `q-design`; `design:report` → `q-design:
 | Layer | Characters | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 1,092 (`web` 235, `print` 237, `deck` 259, `chart` 172, `diagram` 189); `liquid-glass` comes from the router and `extract` is typed by hand, not counted | `qdev budget-check --plugin plugins/q-design` (in the repo; measured 31/12/2026) |
-| When called (`SKILL.md` file) | `web` 6,951 bytes · `print` 6,196 · `deck` 6,280 · `chart` 5,367 · `extract` 5,916 · `diagram` 6,525 · `liquid-glass` 8,538 | `wc -c` |
+| When called (`SKILL.md` file) | `web` 6,960 bytes · `print` 6,196 · `deck` 6,280 · `chart` 5,367 · `extract` 5,916 · `diagram` 6,525 · `liquid-glass` 8,538 | `wc -c` |
 | Hook | Prints nothing | as above |
 
 ## 🔒 Safety

@@ -87,7 +87,7 @@ Cập nhật: `/plugin marketplace update qkit`. Mỗi gói chỉ cài một cá
 
 Ngày 31/12/2026 (Linux):
 
-- Trong `rust/`: `cargo test --locked -p qwrite` → NNN test đạt (mười lệnh kiểm).
+- Trong `rust/`: `cargo test --locked -p qwrite` → 278 test đạt (mười lệnh kiểm).
 - [ ] Việc bạn tự kiểm: mở phiên mới, danh sách skill có tám skill `q-write:*`; gõ `/q-write:edit audit` rồi dán một câu, thấy danh sách lỗi kèm tên luật, câu gốc không bị sửa.
 
 ### Gỡ
@@ -111,7 +111,7 @@ Bảng đầy đủ: [docs/details.md](docs/details.md).
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 1.800 (`edit` 303, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229; `transcribe` không nạp sẵn); khối `CLAUDE.md` nếu thêm: 284 | `qdev budget-check --plugin plugins/q-write` |
-| Khi gọi (file `SKILL.md`) | `edit` 17.065 byte; `translate` 7.094; `report` 7.697; mỗi skill còn lại ≤ 9.910; cộng cỡ file tham chiếu | như trên |
+| Khi gọi (file `SKILL.md`) | `edit` 17.065 byte; `translate` 7.094; `report` 7.697; mỗi skill còn lại ≤ 10.196; cộng cỡ file tham chiếu | như trên |
 | Hook | Không có; dòng nhắc do router `q-core` in | Gói không có thư mục `hooks/` |
 
 ## 🔒 An toàn

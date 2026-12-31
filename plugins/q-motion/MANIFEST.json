@@ -12,11 +12,11 @@
       "bytes": 2732
     },
     "README.en.md": {
-      "sha256": "7be1f1560618202d856f21691aacb754fd5ce3383bc8d19e234fbcf607532b10",
+      "sha256": "4c1d0391d03c110c738fbdb83d7be23a166cc3bab249cc523ba44a5151d31f86",
       "bytes": 8096
     },
     "README.md": {
-      "sha256": "d7f3b3c198214eca9138020f36cb132eb025f8bca81d9ccc4cefb697b738d975",
+      "sha256": "a232cb39709fa26a98fc01f97642a2155d0219bbcd50c5ef664b2c16216b4a62",
       "bytes": 8811
     },
     "evals/gsap.triggers.json": {

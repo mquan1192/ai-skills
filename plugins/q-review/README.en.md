@@ -103,7 +103,7 @@ Options of each command, hint codes and rule codes: [docs/details.en.md](docs/de
 
 ### ✅ Checks that were run
 
-- In `rust/`: `cargo test --locked -p qreview` → 27 tests pass (22/12/2026, Linux).
+- In `rust/`: `cargo test --locked -p qreview` → 45 tests pass (31/12/2026, Linux).
 - [ ] Open a new session and type `/`; the list shows six `q-review:*` skills.
 - [ ] `q review change-set --dirs before/ after/`: the first line is the summary; exit 0 with changes, 1 with none.
 - [ ] In the plugin folder, `q review doc-scan evals/data/doc-sample.md`: the first line starts with `doc_scan: doc-sample.md:`.
