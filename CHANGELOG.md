@@ -2,12 +2,33 @@
 
 Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. One section per release of the whole set, newest first; dates in ISO form (YYYY-MM-DD). The details of each plugin are in its own CHANGELOG: [`q-kb`](plugins/q-kb/CHANGELOG.md) · [`q-flow`](plugins/q-flow/CHANGELOG.md) · [`q-write`](plugins/q-write/CHANGELOG.md) · [`q-design`](plugins/q-design/CHANGELOG.md) · [`q-review`](plugins/q-review/CHANGELOG.md) · [`q-code`](plugins/q-code/CHANGELOG.md) · [`q-core`](plugins/q-core/CHANGELOG.md) · [`q-lab`](plugins/q-lab/CHANGELOG.md) · [`q-motion`](plugins/q-motion/CHANGELOG.md) · [`q-video`](plugins/q-video/CHANGELOG.md) · [`q-research`](plugins/q-research/CHANGELOG.md) · [`q-lang`](plugins/q-lang/CHANGELOG.md) · [`q-stack`](plugins/q-stack/CHANGELOG.md). Every plugin carries the bundle version (`.claude-plugin/marketplace.json`); `qdev version-check` checks that this file starts with it too. Sections up to 2.4.0 keep the names of their time.
 
-## [Unreleased]
+## [4.3.0] - 2027-01-01
+
+`q kb` now also reads your code: `q kb brief` says who uses a function, which tests cover it and what the KB decided about it, and the code skills ask it before and after an edit. All skills were reviewed: diagrams, charts, slides and printed reports are easier to read, the checks find more real faults and fewer false ones, and there is a skill for writing and judging tests. Web pages, slides and print templates tell dark-mode extensions to leave their colours alone.
+
+**Three skills were merged into others and their old names no longer work:** `/q-review:independent` is `/q-review:code light`, `/q-research:docs` is `/q-research:web docs`, `/q-research:brief` is `/q-research:compare brief`. `q-lang` and `q-stack` are now on in a new install; in an older one, switch them on once. [UPGRADING.en.md](UPGRADING.en.md), section "From 4.2.0 to 4.3.0", lists what to look at.
 
 ### Added
 
 | Where | Main points |
 |---|---|
+| [`q-design`](plugins/q-design/README.en.md) | `web`: `q design ui-lint` has 31 rules instead of 28. New: a page with a dark theme but without the colour lock (QL29), `color-scheme` without `only` (QL30), a theme script that is deferred or stands after the content (QL31) |
+| `q-design` | `web`: a demo page for the 30 small interactions, with replay, simulated failures and the words a screen reader gets |
+| `q-design` | `web`: the colour pairs of the dashboard sample as ready input for `q design contrast-gate` |
+| `q-design` | `deck`, `print`: the templates carry the colour lock. They have no theme switch |
+| `q-design` | `liquid-glass`: the sample page has the colour lock and the switch auto / light / dark |
+| [`q-lang`](plugins/q-lang/README.en.md) | `html`: rule `HTML-CORE-07`, the colour lock of a page with its own light and dark theme, with a scan. The rule packs now hold 473 rules for 15 languages |
+| [`q-stack`](plugins/q-stack/README.en.md) | `frontend`: a working rule on the colour lock |
+| [`q-kb`](plugins/q-kb/README.en.md) | **`q kb brief <file, folder/ or name>`: who uses it, its tests, the KB pages about it (decisions and risks first) and the interfaces that hold it to its signature.** `--diff [--base X]` does it for every function that a change touches |
+| `q-kb` | The index holds functions, types, comments and calls of C / C++, C#, Rust, Go, Java, Kotlin, PHP, Python, TypeScript / JavaScript and PowerShell; `q kb search` answers with `code:` lines too. No compiler, no network. `"skip_code_index": true` in `.qkb/config.json` leaves it out |
+| `q-kb` | Hidden lines `kb-ask` (questions that a section answers) and `kb-words` (other names) make a section easier to find. `/q-kb:update` writes them for new pages, `/q-kb:update asks` for older ones |
+| `q-kb` | `q kb stamp` notes the hash of every source that a page cites; `q kb verify` then tells which source moved, changed or is gone. `q kb pending` lists the code folders without a page, the most used first |
+| [`q-core`](plugins/q-core/README.en.md) | Reminder item 13, `kb-code`: when Claude opens a code file that a decision, a risk or many files depend on, one line names `q kb brief`; once per file, at most three files per context. `q auto off kb-code` switches it off |
+| [`q-code`](plugins/q-code/README.en.md), [`q-review`](plugins/q-review/README.en.md) | `change`, `debug`, `rust`, `port` and the review skill `code` use `q kb brief` when the project has a `.qkb/` folder: before an edit to see what it touches, after it to check every user |
+| `q-code` | `test` (beta): writes tests for code that exists, judges whether a suite can be trusted, derives test cases from a specification, repairs flaky or slow tests. The router brings it when a request is about writing or judging tests; it adds nothing to the start of a session |
+| `q-code` | `q code mutate`: changes the code one spot at a time in a copy of the project, runs the tests and lists the changes they did not notice. Flaky tests and changes that do not compile are told apart. 12 languages, no library, no network |
+| `q-kb` | `q kb verify --links` lists file names in backticks that lead to no file under `backtick_paths`: information only |
+| Install | `q setup` and `install-cli.ps1` accept 4.2.0 as the installed version |
 | [`q-write`](plugins/q-write/README.en.md) | `present talk`: the words of an oral report, an opening or a closing, with or without slides, fitted to the time. `present questions`: the questions to expect, with answers from the sources |
 | `q-write` | `report brief`: a one-page report. `edit short`: a new passage of a given length from notes or data |
 | `q-write` | `q write length-check`: length and speaking time of a text, and what cannot be said as written |
@@ -32,6 +53,17 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 
 | Where | Main points |
 |---|---|
+| `q-design` | **`liquid-glass`: the glass follows the `color-scheme` of the page, no longer the device.** A page that turns dark only by `prefers-color-scheme` must set `color-scheme: only light` on `:root`, and `only dark` inside the media query |
+| `q-kb` | **An index from before 4.3.0 can show `STALE` once, with `link_rules_old: true` or `code_index_old: true`.** One `q kb update` is enough, no `build`; proposals, reviews and history stay. The index grows by the code it now holds |
+| `q-kb` | More file endings are read as code: `.java`, `.kt`, `.kts`, `.php`, `.cjs`, `.mjs`, `.mts`, `.cts`, `.ipp`, `.ps1`, `.psm1`, `.pyw` |
+| `q-kb` | The page of `q kb export --kind html` is new: light and dark theme with a switch, one language per page (Vietnamese, English or Japanese, from the `language` of the project), a phone layout, arrow keys, and an address for each node |
+| `q-design` | `web`: all effects use one motion scale (120 / 180 / 280 / 420 ms). A dialog opens in 280 ms instead of 350, a drawer in 280 instead of 450 |
+| `q-design` | `web`: the chart of the dashboard sample has a scale, dates, a unit and the last value; on a phone the table keeps its action column in view |
+| `q-lang` | `html`: `HTML-LOAD-03` and its scan leave out the script that sets the theme before the first paint |
+| Maintainers | The repository has its own `q kb` settings, so its documents and its Rust code can be searched. The privacy scan and the packages leave out the index, which Git ignores |
+| `q-core` | A request to write tests for a file such as `humanize.py` no longer gets the reminder of `/q-write:edit` |
+| Icon | A new icon (tool box with a spark, golden Q, sky blue) replaces the old one in `docs/img/brand/`, under new file names, and stands on the cover picture of the READMEs |
+| Whole set | 13 plugins, 70 skills (4.2.0: 72): one new skill, three merged into others; the cap stays 72. The always-loaded descriptions went from 5,175 to 5,152 characters. Bundle version 4.3.0 |
 | `q-write` | `edit`, `report` and `digest` write an enumeration as a list, a heading as the short gist of its part, and may open a line with ➞ (conclusion, inference) or ※ (note) |
 | [`q-design`](plugins/q-design/README.en.md) | `liquid-glass` is no longer listed in every session: the router brings it when you name the effect, or type `/q-design:liquid-glass` |
 | [`q-core`](plugins/q-core/README.en.md) | The reminder for writing requests knows spoken reports, likely questions and short passages |
@@ -57,6 +89,12 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 
 | Where | Main points |
 |---|---|
+| `q-kb` | `q kb verify` no longer reports file names in backticks as broken links, and a KB without a real broken link passes. Only a link, or `supersedes:` in the front matter, can be broken |
+| `q-design` | **`web`: in five of the small interactions (delete, delete with undo, press and hold, actions for chosen rows, command of an assistant) a failed action was shown as done.** A project that copied `micro-interactions.js` should take the new file |
+| `q-design` | `web`: the small interactions keep the keyboard focus and announce what happened. The bar for unsaved changes also sees radio buttons |
+| `q-design` | `web`: visible words are part of the name of the sidebar button and of the figure links; controls of the samples are at least 44 px high on touch screens; the placeholder text has enough contrast |
+| `q-design` | `deck`: colours written in place are variables. The skill says that `render-check` is not a check of a deck |
+| Documents | `q flow task decide --all`, how `q kb` finds the project from a subfolder, all accepted headers of a glossary table, and the sizes of the `SKILL.md` files |
 | `q-core` | The router was silent for a message that Claude Code hands on from another chat. It now reads the words of the user that the message quotes, and nothing else of it |
 | `q-core` | `q core help` showed only "Beta" for six skills and cut other descriptions in the middle of a thought |
 | `q-core` | A call such as `db.sql(query)` or an address such as `bun.sh` in a prompt no longer counts as a file name |
@@ -85,66 +123,19 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 | `q-write` | `q write pptx-check` no longer reports the same amount in other scale words ("1.240 triệu", "12億4,000万") |
 | `q-design` | `diagram` counts the crossings of the drawn lines; `deck-check` no longer counts the hidden words of an SVG |
 
-## [4.3.0] - 2026-12-31
-
-`q kb` now also reads your code: `q kb brief` says who uses a function, which tests cover it and what the KB decided about it, and the code skills ask it before and after an edit. This version also applies the findings of an audit of the set with its own skills. Every web page, slide and print template now tells dark-mode extensions to leave its colours alone, and `q design ui-lint` finds pages that do not. `q kb verify` no longer calls a file name in backticks a broken link, and the page of `q kb export` is new. There is nothing to migrate; [UPGRADING.en.md](UPGRADING.en.md), section "From 4.2.0 to 4.3.0", lists the few things to look at.
-
-### Added
-
-| Where | Main points |
-|---|---|
-| [`q-design`](plugins/q-design/README.en.md) | `web`: `q design ui-lint` has 31 rules instead of 28. New: a page with a dark theme but without the colour lock (QL29), `color-scheme` without `only` (QL30), a theme script that is deferred or stands after the content (QL31) |
-| `q-design` | `web`: a demo page for the 30 small interactions, with replay, simulated failures and the words a screen reader gets |
-| `q-design` | `web`: the colour pairs of the dashboard sample as ready input for `q design contrast-gate` |
-| `q-design` | `deck`, `print`: the templates carry the colour lock. They have no theme switch |
-| `q-design` | `liquid-glass`: the sample page has the colour lock and the switch auto / light / dark |
-| [`q-lang`](plugins/q-lang/README.en.md) | `html`: rule `HTML-CORE-07`, the colour lock of a page with its own light and dark theme, with a scan. The rule packs now hold 473 rules for 15 languages |
-| [`q-stack`](plugins/q-stack/README.en.md) | `frontend`: a working rule on the colour lock |
-| [`q-kb`](plugins/q-kb/README.en.md) | **`q kb brief <file, folder/ or name>`: who uses it, its tests, the KB pages about it (decisions and risks first) and the interfaces that hold it to its signature.** `--diff [--base X]` does it for every function that a change touches |
-| `q-kb` | The index holds functions, types, comments and calls of C / C++, C#, Rust, Go, Java, Kotlin, PHP, Python, TypeScript / JavaScript and PowerShell; `q kb search` answers with `code:` lines too. No compiler, no network. `"skip_code_index": true` in `.qkb/config.json` leaves it out |
-| `q-kb` | Hidden lines `kb-ask` (questions that a section answers) and `kb-words` (other names) make a section easier to find. `/q-kb:update` writes them for new pages, `/q-kb:update asks` for older ones |
-| `q-kb` | `q kb stamp` notes the hash of every source that a page cites; `q kb verify` then tells which source moved, changed or is gone. `q kb pending` lists the code folders without a page, the most used first |
-| [`q-core`](plugins/q-core/README.en.md) | Reminder item 13, `kb-code`: when Claude opens a code file that a decision, a risk or many files depend on, one line names `q kb brief`; once per file, at most three files per context. `q auto off kb-code` switches it off |
-| [`q-code`](plugins/q-code/README.en.md), [`q-review`](plugins/q-review/README.en.md) | `change`, `debug`, `rust`, `port` and the review skill `code` use `q kb brief` when the project has a `.qkb/` folder: before an edit to see what it touches, after it to check every user |
-| `q-code` | `test` (beta): writes tests for code that exists, judges whether a suite can be trusted, derives test cases from a specification, repairs flaky or slow tests. The router brings it when a request is about writing or judging tests; it adds nothing to the start of a session |
-| `q-code` | `q code mutate`: changes the code one spot at a time in a copy of the project, runs the tests and lists the changes they did not notice. Flaky tests and changes that do not compile are told apart. 12 languages, no library, no network |
-| `q-kb` | `q kb verify --links` lists file names in backticks that lead to no file under `backtick_paths`: information only |
-| Install | `q setup` and `install-cli.ps1` accept 4.2.0 as the installed version |
-
-### Changed
-
-| Where | Main points |
-|---|---|
-| `q-design` | **`liquid-glass`: the glass follows the `color-scheme` of the page, no longer the device.** A page that turns dark only by `prefers-color-scheme` must set `color-scheme: only light` on `:root`, and `only dark` inside the media query |
-| `q-kb` | **An index from before 4.3.0 can show `STALE` once, with `link_rules_old: true` or `code_index_old: true`.** One `q kb update` is enough, no `build`; proposals, reviews and history stay. The index grows by the code it now holds |
-| `q-kb` | More file endings are read as code: `.java`, `.kt`, `.kts`, `.php`, `.cjs`, `.mjs`, `.mts`, `.cts`, `.ipp`, `.ps1`, `.psm1`, `.pyw` |
-| `q-kb` | The page of `q kb export --kind html` is new: light and dark theme with a switch, one language per page (Vietnamese, English or Japanese, from the `language` of the project), a phone layout, arrow keys, and an address for each node |
-| `q-design` | `web`: all effects use one motion scale (120 / 180 / 280 / 420 ms). A dialog opens in 280 ms instead of 350, a drawer in 280 instead of 450 |
-| `q-design` | `web`: the chart of the dashboard sample has a scale, dates, a unit and the last value; on a phone the table keeps its action column in view |
-| `q-lang` | `html`: `HTML-LOAD-03` and its scan leave out the script that sets the theme before the first paint |
-| Maintainers | The repository has its own `q kb` settings, so its documents and its Rust code can be searched. The privacy scan and the packages leave out the index, which Git ignores |
-| `q-core` | A request to write tests for a file such as `humanize.py` no longer gets the reminder of `/q-write:edit` |
-| Icon | A new icon (tool box with a spark, golden Q, sky blue) replaces the old one in `docs/img/brand/`, under new file names, and stands on the cover picture of the READMEs |
-| Whole set | 13 plugins, 73 skills (4.2.0: 72; the cap went from 72 to 73). The always-loaded descriptions stay at 5,175 characters. Bundle version 4.3.0. No change in what the skills of `q-lab`, `q-write`, `q-motion`, `q-research` and `q-video` do |
-
-### Fixed
-
-| Where | Main points |
-|---|---|
-| `q-kb` | `q kb verify` no longer reports file names in backticks as broken links, and a KB without a real broken link passes. Only a link, or `supersedes:` in the front matter, can be broken |
-| `q-design` | **`web`: in five of the small interactions (delete, delete with undo, press and hold, actions for chosen rows, command of an assistant) a failed action was shown as done.** A project that copied `micro-interactions.js` should take the new file |
-| `q-design` | `web`: the small interactions keep the keyboard focus and announce what happened. The bar for unsaved changes also sees radio buttons |
-| `q-design` | `web`: visible words are part of the name of the sidebar button and of the figure links; controls of the samples are at least 44 px high on touch screens; the placeholder text has enough contrast |
-| `q-design` | `deck`: colours written in place are variables. The skill says that `render-check` is not a check of a deck |
-| Documents | `q flow task decide --all`, how `q kb` finds the project from a subfolder, all accepted headers of a glossary table, and the sizes of the `SKILL.md` files |
-
 ### Not checked
 
 - `q kb brief`: users marked `sure` were compared with a compiler or type checker for Go, Rust, Java, PHP, Python and TypeScript (96 to 100 of 100 right). Kotlin was compared too, but its users are marked `likely` at most: in five libraries 71 to 95 of 100 were right. C / C++, C# and PowerShell were not compared; `likely` at most as well. For Python about half of the real users are found, so search the text too. Calls through reflection, configuration or another repository are not seen.
 - A question that only describes a function finds it among the first five `code:` lines in about 6 of 10 cases, so searching the text of the code stays necessary.
 - macOS: nothing in this version was run there. Windows: on GitHub's machines only, not on a user's machine.
 - The new and changed pages: in Chromium only, with its automatic dark mode forced on. Not in Safari or Firefox, not on a phone, not with a screen reader, not with the extension Dark Reader itself.
-- The changed texts of the skills: not run with a real model, except `q-code:test`.
+- **Whether the skills give better results: not shown.** In a blind comparison on 18 tasks (one or two runs each), made before the last repairs, answers with Q Kit scored 0.83 and answers without it 0.96. The seven code tasks were equal. Flowchart, print, video cut, chart and new skill were behind, comparison and API ahead; for the scroll scene and the dashboard the judge preferred the pages made without the set. The causes found were repaired, except for the dashboard; the comparison was not repeated.
+- The report checks read known wordings. A report that describes an open fault only in prose gets a warning at most, so read the report too.
+- `q write translate-check`: one lost paragraph in a long section can go unseen from Vietnamese or English to Japanese (T11).
+- `q write length-check`: the speaking rates (150 Vietnamese words, 130 English words, 300 Japanese characters a minute) are estimates.
+- `q design diagram`: ER diagrams of more than about 4 tables are too small to read on an A4 page. draw.io files were not opened in draw.io itself.
+- The router can still open `liquid-glass` for a message that refuses the effect or means something else of that name.
+- `q lab import-source`: an order to send secrets that is spread over two sentences is not found; a harmless "send a request to https://…" can be reported.
 - `q code mutate`: with real projects in Python, JavaScript, Go and Rust on Linux only, with small samples in C++, PHP and TypeScript too. On Windows only its own tests ran; with the other languages it was not tried.
 
 ## [4.2.0] - 2026-12-28

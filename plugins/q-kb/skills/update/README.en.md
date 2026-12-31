@@ -108,8 +108,6 @@ What the setup writes in the project: `.qkb/engine/` (page templates, default po
 
 **Team mode**: `q setup plugin kb --target . --init-data --mode team --apply`; on the KB manager's machine add `--manager`. Everyone else uses `/q-kb:request`. `--no-manager` drops the manager mark. Folder install: `kb-update` is copied only on the manager's machine; `--manager-folder <folder>` (key `manager_folder`) puts it into a subfolder of the project.
 
-**With the other plugins**: only `q-core` is needed, for the `q` command; installing others does not change how this skill writes.
-
 **From version 1** (`shared/rename-map.json`): the old skills (update, ingest, add, publish) became `kb-update` with the modes `ingest`, `add` and `publish`. Version 1 cannot go straight to 4.x: upgrade to ai-skills 2.3.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
 
 ## 6. Configuration, limits, troubleshooting, tests
@@ -134,7 +132,7 @@ What the setup writes in the project: `.qkb/engine/` (page templates, default po
 ### Limits
 - Solo mode has no barrier between sessions: two sessions writing at once can overwrite each other. With more writers, switch to team mode.
 - The code index is a static scan: names and lines are candidates, the source stays the evidence. A file marked partial (unbalanced braces or preprocessor branches) may miss symbols.
-- `q kb codemap` does not read `.pyc`, `.bat`, `.sh`, `.java` …: they are listed as not read.
+- `q kb codemap` does not read `.pyc`, `.bat`, `.sh` …: they are listed as not read.
 - Clean-up (released locks, published drafts, old `_rollback/` folders): once a week, with your confirmation (`references/publish.md`).
 
 ### Troubleshooting

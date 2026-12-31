@@ -2,7 +2,7 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [Unreleased]
+## [4.3.0] - 2027-01-01
 
 ### Added
 - `present`: mode `talk` writes the words of an oral report without slides, the talk that goes with a handed-out report, an opening or a closing, fitted to the minutes given.
@@ -19,8 +19,10 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ### Changed
 - **`edit`, `report`, `digest`: new form for texts on a page.** Three or more things of one kind become a lead-in and bullets, also when "one paragraph" is asked for; a clear wish for running text ("viết liền", "no bullets") and a chain of cause and effect stay in sentences; a heading is the gist of its part in about 8 words; a line may open with ➞ (conclusion, inference) or ※ (note, limit). `page-form.md` has examples in three languages. Formal documents, company forms and speech stay as they were.
 - The descriptions of `present`, `report` and `edit` name these uses, so Claude opens the skill for them by itself. The plugin now uses all of its 1,800 description characters.
+- Bundle version 4.3.0.
 
 ### Fixed
+- The sizes of the `SKILL.md` files in the docs.
 - `q write fact-check --mode summary`: time stamps (`[43:12]`, `(00:12:33)`, SRT and VTT cue lines), utterance numbers and speaker numbers of a transcript no longer count as facts, so a wrong figure that only a stamp holds is reported. A time of day in a sentence is still compared.
 - `q write glossary-check apply`: an avoided word inside the right term, or inside another term of the list, is no longer reported (サーバ in サーバー); a separate occurrence still is. A01 is now a CHECK, not silence, when the target has the term only inside a longer term that the source uses too (在庫 beside 在庫管理).
 - `q write mail-lint`: a signature of more than three lines no longer hides the closing line.
@@ -28,15 +30,6 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `digest`: rule 11 names the exception of rule 10 ("one paragraph" sets the length, not the form).
 - `q write pptx-check` refuses a deck beyond the same limits as a `.docx` instead of running out of memory or stack.
 - A Word, Excel or PowerPoint file given to a command that reads text names the command that shows its text.
-
-## [4.3.0] - 2026-12-31
-
-### Changed
-- Bundle version 4.3.0.
-- No change in what the skills do.
-
-### Fixed
-- The sizes of the `SKILL.md` files in the docs.
 
 ## [4.2.0] - 2026-12-28
 

@@ -2,17 +2,13 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [Unreleased]
-
-### Changed
-- The plugin is on by default: `claude plugin install q-stack@qkit` and `q setup` turn it on. It adds nothing to a session until a file of its frameworks is at hand. One that is installed and off stays off, and older versions installed it off: `claude plugin enable q-stack@qkit`.
-
-## [4.3.0] - 2026-12-31
+## [4.3.0] - 2027-01-01
 
 ### Added
 - `frontend`: a working rule on the colour lock.
 
 ### Changed
+- The plugin is on by default: `claude plugin install q-stack@qkit` and `q setup` turn it on. It adds nothing to a session until a file of its frameworks is at hand. One that is installed and off stays off, and older versions installed it off: `claude plugin enable q-stack@qkit`.
 - Bundle version 4.3.0.
 
 ## [4.2.0] - 2026-12-28

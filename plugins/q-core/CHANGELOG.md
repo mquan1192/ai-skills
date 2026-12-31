@@ -2,17 +2,21 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [Unreleased]
+## [4.3.0] - 2027-01-01
 
 ### Added
+- Reminder item 13, `kb-code`: after Claude opens or writes a code file that a KB decision, a risk or many files depend on, one line names `q kb brief`. Once per file, at most three files per context; `q auto off kb-code` switches it off.
+- `q setup` upgrades a project that it installed with 4.2.0.
 - `q setup plugin core`: a block of at most 400 characters in the project's `CLAUDE.md`. It tells Claude to open the Q Kit skill that fits the task, also after a process skill of another set, and to do small, clear work at once. It names `change`, `debug`, `web` and `deck`, only of plugins that are on, in Vietnamese, English or Japanese. A dry run without `--apply`; `--uninstall` takes it out; your own text stays. `q setup apply` writes it too (`--no-claude-md` leaves it out), and `q core setup` lists the step until the block is there.
 - `skill-hint` brings three more skills: `/q-code:script` when a shell or batch file is named in the prompt or edited, `/q-video:subtitle` with a `.srt` or `.vtt` file, `/q-motion:gsap` with a file that uses GSAP or by the word.
 
 ### Changed
+- The reminder for writing requests stays silent when you ask for tests of a file such as `humanize.py`.
 - `q-lang` and `q-stack` are no longer off by default: a new install turns them on. One that is installed and off stays off (older versions installed it off): `claude plugin enable q-lang@qkit`, or `--enable q-lang,q-stack` with `q setup`.
 - `q core doctor`: the check for renamed skills also covers a skill that became a part of another one (`q-review:independent` → `q-review:code light`, `q-research:docs` → `q-research:web docs`, `q-research:brief` → `q-research:compare brief`).
 - Reminder item `writing-prompt`: the usual ways to ask for an oral report, the opening or closing of a talk, or the questions an audience will ask name `/q-write:present`; those for a short passage name `/q-write:edit`. Other wordings get no line; Claude still sees the descriptions of both skills.
 - `writing-prompt`: a request for one paragraph ("tóm tắt trong một đoạn", "in one paragraph", 「一段落で」) names `/q-write:edit` or `/q-write:digest`, and the line for any short passage adds that three or more items of one kind go one per bullet. It leaves that out when the user wants running text.
+- Bundle version 4.3.0.
 
 ### Fixed
 - `writing-prompt`: a Japanese request that ends in "チャットで回答して" no longer gets the line for mails, a summary paragraph from data no longer the one for `digest`, and "what I say on each slide" no longer the one for `report`.
@@ -26,16 +30,6 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `q setup apply` ended with exit code 3 and undid itself when a file in `.claude/` was another name of `CLAUDE.md` (symbolic link). `CLAUDE.md`, `AGENTS.md` and `.claude/CLAUDE.md` can now be one file; a change of any other file during the run still stops it.
 - `q setup rollback` and `--rollback` of each package lost what you had written in `CLAUDE.md` after the install; it stayed only in the backup. They now undo only the block of the package. If you changed the text inside the block, a copy is kept, and the output and `rollback.log` of `q setup` name it.
 - The text of a skill that the router brings names the folder of the skill instead of `${CLAUDE_SKILL_DIR}`, and says where `assets/` is too.
-
-## [4.3.0] - 2026-12-31
-
-### Added
-- Reminder item 13, `kb-code`: after Claude opens or writes a code file that a KB decision, a risk or many files depend on, one line names `q kb brief`. Once per file, at most three files per context; `q auto off kb-code` switches it off.
-- `q setup` upgrades a project that it installed with 4.2.0.
-
-### Changed
-- The reminder for writing requests stays silent when you ask for tests of a file such as `humanize.py`.
-- Bundle version 4.3.0.
 
 ### Not checked
 - Windows only on GitHub's machines; macOS: nothing.

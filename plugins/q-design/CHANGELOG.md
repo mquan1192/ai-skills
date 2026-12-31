@@ -2,9 +2,15 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [Unreleased]
+## [4.3.0] - 2027-01-01
 
 ### Added
+- `web`: `q design ui-lint` has 31 rules instead of 28: a page with a dark theme but without the colour lock (QL29), `color-scheme` without `only` (QL30), a theme script that is deferred or stands after the content (QL31).
+- `web`: the demo page `examples/micro-demo.html` shows the 30 small interactions, with replay, simulated failures and the words a screen reader gets.
+- `web`: tokens `--q-duration-long`, `--q-duration-highlight`, `--q-loop-*` and `--q-delay-tooltip`.
+- `web`: `examples/app-contrast-light.json` and `app-contrast-dark.json`, the colour pairs of the dashboard sample for `q design contrast-gate`.
+- `deck`, `print`: the slide and page templates carry the colour lock, so a dark-mode extension leaves them alone. They have no theme switch.
+- `liquid-glass`: the sample page has the colour lock and the switch of three positions (auto, light, dark).
 - `print`, `deck`: rule P11 (a CHECK) names a font whose characters are stored in the PDF under private-use codes.
 - `print`: class `text` for the cells of a column of sentences: it gets the free width, the short columns fit their longest value and never wrap. Tables of 26 rows or more have lower rows, tables of six columns or more narrower gaps. Rule H20 (a CHECK) names a table that needs the class.
 - `print`: `q design report-check` finds a total row whose number is not the sum of its column (H19, a CHECK), in Vietnamese, Japanese and English and in both number styles. Columns with a rate, an average, a unit or a text are left out, and tables with "of which" rows or an opening balance; a discount may stand without its minus sign.
@@ -18,6 +24,11 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `chart`: CSV files separated by semicolons or tabs, with a BOM, with a decimal comma or thousands separators. A `NOTE` says how a number such as `1.240` was read when it can mean two values, and names a row that looks like a total.
 
 ### Changed
+- **`liquid-glass`: the glass follows the `color-scheme` of the page (`light-dark()`), no longer the device.** A page that turns dark only by `prefers-color-scheme` must set `color-scheme: only light` on `:root`, and `only dark` inside the media query; `references/css-svg.md` section 2a says what the page has to set.
+- `web`: all effects use one motion scale (120 / 180 / 280 / 420 ms). A dialog opens in 280 ms instead of 350, a drawer in 280 instead of 450. Only the highlight of a new row is longer (1.8 s).
+- `web`: the small interactions wait for work that the page hands over (`confirm`, `commit`, `act`, `undo`, `fill`): "done" shows only after it succeeded. A failure is shown and announced, and rows come back.
+- `web`: `destroy()` of the small interactions puts the markup back at rest; what the user has done stays.
+- `web`: the dashboard sample has a chart with a scale, dates, a unit and the last value; on a phone the table keeps its action column in view and says that more columns exist.
 - `chart`: horizontal bars give the names up to half of the width and break them between words, never leaving one or two characters alone; a missing value says "no data" on its row, or by name in the note; one series of bars has no scale, because each bar has its value.
 - `chart`: long names wrap; bars whose names still do not fit run to the right, with a `NOTE` (`--horizontal` asks for it and now works); dates are thinned out; names at the ends of lines are spread. A `CHECK` line says which texts still overlap or run out of the picture.
 - `chart`: every bad cell is listed in one run, not only the first. A row with more cells than the header is an error, or a `NOTE` when the extra cells are empty (`a,1,240,`). When the rows need more height than asked, a `NOTE` says so.
@@ -29,8 +40,14 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `web`: a suggestion of liquid glass names the command to type.
 - `print`, `deck`, `chart`: Liberation Sans stands first in the Latin font stack, before Segoe UI.
 - `web`: a new page about a subject starts from the picture, colours and type of that subject, before the starter tokens.
+- Bundle version 4.3.0.
 
 ### Fixed
+- **`web`: a failed action was shown as done** in delete with typed confirmation (E-DEL-1), delete with undo (E-ROW-4), press and hold (E-HOLD-1), actions for chosen rows (E-BULK-1) and the command of an assistant (E-AI-4). If you copied `micro-interactions.js`, take the new file.
+- `web`: the small interactions keep the keyboard focus when a row, chip or bar goes away, and announce what happened; `aria-busy` no longer stays after a failure.
+- `web`: Stop and Cancel also work when the running step ignores the signal. The bar for unsaved changes sees radio buttons and lists with several choices.
+- `web`: the names of the sidebar button and of a figure link contain their visible text; controls of the dashboard, landing and effects samples are at least 44 px high on touch screens; the placeholder text has enough contrast.
+- `deck`: six colours of the template that were written in place are variables. The skill says that `render-check` is not a check of a deck.
 - **`print`: a table over several pages printed its grand total at the foot of every page.** It now stands once, after the last row. A report made from an earlier template needs the line `tfoot { display: table-row-group; }` in its CSS.
 - **`print`, `deck`: digits and hyphens of the PDF were unreadable for some PDF readers** ("SC-001" copied as "SC", a strange sign, "001") on Linux systems where "Segoe UI" gives the font Inter. The templates use no `tabular-nums` and no contextual letters any more; columns still line up.
 - **`extract`: the colour variables of Tailwind 4 pages were lost.** Custom properties are read on `:root`, `:host` and `html`, also inside `@layer`, `@media`, `@supports`, `@container` and `@import`; values under a condition that is not in force (a dark palette) are listed apart.
@@ -40,31 +57,6 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `diagram`: Japanese labels of boxes break between words ("ベンダーに / 調査を依頼する").
 - `diagram`: one label without a free spot no longer costs a flow its straight column; such a drawing was twice as high.
 - `deck`: the words of `<title>` and `<desc>` of an SVG no longer count for D08.
-
-## [4.3.0] - 2026-12-31
-
-### Added
-- `web`: `q design ui-lint` has 31 rules instead of 28: a page with a dark theme but without the colour lock (QL29), `color-scheme` without `only` (QL30), a theme script that is deferred or stands after the content (QL31).
-- `web`: the demo page `examples/micro-demo.html` shows the 30 small interactions, with replay, simulated failures and the words a screen reader gets.
-- `web`: tokens `--q-duration-long`, `--q-duration-highlight`, `--q-loop-*` and `--q-delay-tooltip`.
-- `web`: `examples/app-contrast-light.json` and `app-contrast-dark.json`, the colour pairs of the dashboard sample for `q design contrast-gate`.
-- `deck`, `print`: the slide and page templates carry the colour lock, so a dark-mode extension leaves them alone. They have no theme switch.
-- `liquid-glass`: the sample page has the colour lock and the switch of three positions (auto, light, dark).
-
-### Changed
-- **`liquid-glass`: the glass follows the `color-scheme` of the page (`light-dark()`), no longer the device.** A page that turns dark only by `prefers-color-scheme` must set `color-scheme: only light` on `:root`, and `only dark` inside the media query; `references/css-svg.md` section 2a says what the page has to set.
-- `web`: all effects use one motion scale (120 / 180 / 280 / 420 ms). A dialog opens in 280 ms instead of 350, a drawer in 280 instead of 450. Only the highlight of a new row is longer (1.8 s).
-- `web`: the small interactions wait for work that the page hands over (`confirm`, `commit`, `act`, `undo`, `fill`): "done" shows only after it succeeded. A failure is shown and announced, and rows come back.
-- `web`: `destroy()` of the small interactions puts the markup back at rest; what the user has done stays.
-- `web`: the dashboard sample has a chart with a scale, dates, a unit and the last value; on a phone the table keeps its action column in view and says that more columns exist.
-- Bundle version 4.3.0.
-
-### Fixed
-- **`web`: a failed action was shown as done** in delete with typed confirmation (E-DEL-1), delete with undo (E-ROW-4), press and hold (E-HOLD-1), actions for chosen rows (E-BULK-1) and the command of an assistant (E-AI-4). If you copied `micro-interactions.js`, take the new file.
-- `web`: the small interactions keep the keyboard focus when a row, chip or bar goes away, and announce what happened; `aria-busy` no longer stays after a failure.
-- `web`: Stop and Cancel also work when the running step ignores the signal. The bar for unsaved changes sees radio buttons and lists with several choices.
-- `web`: the names of the sidebar button and of a figure link contain their visible text; controls of the dashboard, landing and effects samples are at least 44 px high on touch screens; the placeholder text has enough contrast.
-- `deck`: six colours of the template that were written in place are variables. The skill says that `render-check` is not a check of a deck.
 
 ## [4.2.0] - 2026-12-28
 
