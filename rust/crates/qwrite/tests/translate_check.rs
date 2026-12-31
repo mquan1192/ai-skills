@@ -146,3 +146,80 @@ fn test_json_output() {
     assert_eq!(data["fail"], 1);
     assert_eq!(data["findings"][0]["rule"], "T02");
 }
+
+// ---- 4.3.0: lost paragraphs, emptied cells, Word files ----
+
+const JA_PARA: &str = "注文の処理は担当者が確認し、翌日までに結果を記録します。";
+const VI_PARA: &str = "Người phụ trách kiểm tra việc xử lý đơn hàng và ghi kết quả trước ngày hôm sau.";
+const EN_PARA: &str = "The person in charge checks the order and records the result by the next day.";
+
+/// A heading, then `n` paragraphs.
+fn section(head: &str, para: &str, n: usize) -> String {
+    format!("## {head}\n\n{}", format!("{para}\n\n").repeat(n))
+}
+
+#[test]
+fn t11_missing_paragraphs() {
+    for (para, out, to) in [(JA_PARA, VI_PARA, "vi"), (VI_PARA, JA_PARA, "ja"), (VI_PARA, EN_PARA, "en"), (EN_PARA, JA_PARA, "ja")] {
+        let source = section("A", para, 20) + &section("B", para, 5);
+        // half: look at it
+        let (code, text) = run(&source, &(section("A", out, 10) + &section("B", out, 5)), &["--to", to]);
+        assert!(code == 0 && text.contains("CHECK T11 line 1: section \"A\": paragraphs: source 20, target 10"), "{text}");
+        // most of a section, or all of it
+        for left in [3, 0] {
+            let (code, text) = run(&source, &(section("A", out, left) + &section("B", out, 5)), &["--to", to]);
+            assert!(code == 1 && text.contains("FAIL T11 line 1"), "{text}");
+        }
+        // the same number, one more, one joined
+        for target in [
+            section("A", out, 20) + &section("B", out, 5),
+            section("A", out, 21) + &section("B", out, 5),
+            section("A", out, 18) + &format!("{out} {out}\n\n") + &section("B", out, 5),
+            section("A", out, 20) + &section("B", &format!("{out} {out}"), 2) + out,
+        ] {
+            let (_, text) = run(&source, &target, &["--to", to]);
+            assert!(!has(&text, "T11"), "{text}");
+        }
+    }
+    // a paragraph that became a list, and text without empty lines, are no loss
+    let (_, text) = run("注意：電源を切り、線を抜き、箱を開けます。\n", "Chú ý:\n- Tắt nguồn\n- Rút dây\n- Mở hộp\n", &["--to", "vi"]);
+    assert!(!has(&text, "T11"), "{text}");
+    let (_, text) = run("お世話になっております。\n資料をお送りします。\n", "Chào anh,\n\nEm gửi anh tài liệu.\n", &["--to", "vi"]);
+    assert!(!has(&text, "T11"), "{text}");
+    // other headings: the whole file is compared
+    let (_, text) = run(&section("A", JA_PARA, 12), &format!("{VI_PARA}\n"), &["--to", "vi"]);
+    assert!(has(&text, "T01") && text.contains("FAIL T11: section \"(whole file)\""), "{text}");
+}
+
+#[test]
+fn t12_emptied_cells() {
+    let source = "| 項目 | 値 | 備考 |\n|---|---|---|\n| 数量 | 10 | - |\n| 重さ | ○ |  |\n";
+    let good = "| Mục | Giá trị | Ghi chú |\n|---|---|---|\n| Số lượng | 10 |  |\n| Cân nặng | ○ |  |\n";
+    let (_, text) = run(source, good, &["--to", "vi"]);
+    assert!(rules(&text).is_empty(), "{text}");
+    let (code, text) = run(source, &good.replace("| 10 |", "|  |").replace('○', ""), &["--to", "vi"]);
+    assert_eq!(code, 0);
+    assert!(text.contains("CHECK T12 line 1: table 1: empty in the target, filled in the source: row 2 column 2, row 3 column 2"), "{text}");
+}
+
+#[test]
+fn word_files_are_compared() {
+    let d = Tmp::new();
+    // Word in Japanese names the style of a heading "1", another program "Heading1"
+    let paras = |n: usize, head: (&'static str, &'static str), p: &'static str| {
+        let mut all = vec![head];
+        all.extend(std::iter::repeat_n(("", p), n));
+        all
+    };
+    let src = common::docx(&d, "src.docx", &paras(6, ("1", "倉庫の規定"), JA_PARA), &[&["項目", "値"], &["待ち時間", "48時間"]]);
+    let good = common::docx(&d, "good.docx", &paras(6, ("Heading1", "Quy định kho"), VI_PARA), &[&["Mục", "Giá trị"], &["Thời gian chờ", "48 giờ"]]);
+    let bad = common::docx(&d, "bad.docx", &paras(1, ("Heading1", "Quy định kho"), VI_PARA), &[&["Mục", "Giá trị"], &["Thời gian chờ", ""]]);
+    let (out, err, code) = common::run(&["translate-check", &src, &good, "--to", "vi"]);
+    assert!(code == 0 && err.is_empty() && rules(&out).is_empty() && out.contains("Word file"), "{out}{err}");
+    let (out, _, code) = common::run(&["translate-check", &src, &bad, "--to", "vi"]);
+    assert!(code == 1 && has(&out, "T11") && has(&out, "T12"), "{out}");
+    // a Word source and a Markdown target
+    let md = d.write("good.md", format!("# Quy định kho\n\n{}| Mục | `Giá trị` |\n|---|---|\n| Thời gian chờ | 48 giờ |\n", format!("{VI_PARA}\n\n").repeat(6)));
+    let (out, _, code) = common::run(&["translate-check", &src, &md, "--to", "vi"]);
+    assert!(code == 0 && rules(&out).is_empty(), "{out}");
+}

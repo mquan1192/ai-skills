@@ -10,9 +10,19 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `report`: type `brief`, a one-page report of at most 350 words and one table.
 - `edit`: mode `short` writes a new passage of about 30 to 200 words from notes or data (summary paragraph, opening, conclusion, observation under a table, description).
 - `q write length-check FILE|-` counts the words (Vietnamese, English) or characters (Japanese) and estimates the speaking time, with numbers counted the way they are read. Rules N00 to N06: too long, too short, what cannot be said as written, lists, long sentences, more than three numbers in a sentence.
+- `q write fact-check` and `translate-check` read `.docx` directly: paragraphs, headings, lists, tables, footnotes. Headers, footers, comments and deleted text are left out.
+- `q write translate-check`: rule T11, paragraphs of a section that are missing in the translation (CHECK for a moderate gap, FAIL when the section or most of it is gone), and rule T12, a table cell that is empty although the source fills it (CHECK).
+- `q write mail-lint`: rule M13, a weekday that does not fit its date (Vietnamese, Japanese, English); `--now YYYY-MM-DD` sets the day that dates without a year are read from.
+- `q write glossary-check extract` also finds repeated kanji compounds (Japanese) and repeated phrases of 2 to 4 syllables (Vietnamese). It prints the 30 most frequent candidates; `--limit N` changes that, 0 prints all.
 
 ### Changed
 - The descriptions of `present`, `report` and `edit` name these uses, so Claude opens the skill for them by itself. The plugin now uses all of its 1,800 description characters.
+
+### Fixed
+- `q write fact-check --mode summary`: time stamps (`[43:12]`, `(00:12:33)`, SRT and VTT cue lines), utterance numbers and speaker numbers of a transcript no longer count as facts, so a wrong figure that only a stamp holds is reported. A time of day in a sentence is still compared.
+- `q write glossary-check apply`: an avoided word inside the right term, or inside another term of the list, is no longer reported (サーバ in サーバー); a separate occurrence still is.
+- `q write mail-lint`: a signature of more than three lines no longer hides the closing line.
+- A Word, Excel or PowerPoint file given to a command that reads text names the command that shows its text.
 
 ## [4.3.0] - 2026-12-31
 
