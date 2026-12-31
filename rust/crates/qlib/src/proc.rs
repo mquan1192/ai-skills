@@ -5,7 +5,7 @@
 use crate::err::QErr;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -18,7 +18,7 @@ pub struct Opts {
     pub env: Vec<(String, Option<String>)>,
     /// `timeout=`: the child and what it started are killed and `timed_out` is set (the `TimeoutExpired` branch). The time
     /// also ends a wait for a program that the child left behind with an open pipe. With a limit the child runs in a
-    /// process group of its own on Unix, so a Ctrl-C reaches `q` alone.
+    /// process group of its own on Unix, so a Ctrl-C reaches `q` alone; a `Guard` then ends that group.
     pub timeout: Option<Duration>,
     /// `input=`; `None` = the child gets no stdin (`DEVNULL`).
     pub stdin: Option<Vec<u8>>,
@@ -61,6 +61,8 @@ pub fn run<S: AsRef<std::ffi::OsStr>>(cmd: &Path, args: &[S], o: &Opts) -> Resul
     let (so, se) = (Pipe::read(child.stdout.take()), Pipe::read(child.stderr.take()));
     let mut out = Output::default();
     let late = |d: &Instant| Instant::now() >= *d;
+    // most children are gone at once; only one that stays is worth a guard
+    let (started, mut guard) = (Instant::now(), None);
     loop {
         match child.try_wait() {
             Ok(Some(st)) => {
@@ -73,6 +75,9 @@ pub fn run<S: AsRef<std::ffi::OsStr>>(cmd: &Path, args: &[S], o: &Opts) -> Resul
         if deadline.as_ref().is_some_and(late) {
             out.timed_out = true;
             break;
+        }
+        if deadline.is_some() && guard.is_none() && started.elapsed() > Duration::from_millis(300) {
+            guard = Some(Guard::start(child.id()));
         }
         std::thread::sleep(Duration::from_millis(5));
     }
@@ -87,7 +92,37 @@ pub fn run<S: AsRef<std::ffi::OsStr>>(cmd: &Path, args: &[S], o: &Opts) -> Resul
         let _ = so.ended(soon) && se.ended(soon);
     }
     (out.stdout, out.stderr) = (so.take(), se.take());
+    if let Some(g) = guard {
+        g.dismiss();
+    }
     Ok(out)
+}
+
+/// Ends the group of the child when `q` itself is stopped (Ctrl-C, `kill -9`): that closes the pipe to a small shell, which
+/// waits for a word that only a normal end sends. Its parent is gone and it has a group of its own, so whoever stops `q`
+/// with all its children does not reach it. Not on Windows, where a stopped `q` leaves a running child as it always did.
+struct Guard(Option<ChildStdin>);
+
+impl Guard {
+    fn start(id: u32) -> Guard {
+        if !cfg!(unix) {
+            return Guard(None);
+        }
+        let mut c = Command::new("/bin/sh");
+        c.args(["-c", "exec 3<&0; { read -r x <&3 || kill -s KILL -- \"-$1\"; } &", "sh", &id.to_string()]);
+        apart(&mut c);
+        c.stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null());
+        let Ok(mut shell) = c.spawn() else { return Guard(None) };
+        let pipe = shell.stdin.take();
+        let _ = shell.wait();
+        Guard(pipe)
+    }
+
+    fn dismiss(self) {
+        if let Some(mut p) = self.0 {
+            let _ = p.write_all(b"done\n");
+        }
+    }
 }
 
 /// One output of the child, read by a thread that `run` does not have to wait for.
@@ -245,6 +280,36 @@ mod tests {
         let start = Instant::now();
         let got = run(sh, &["-c", "echo hi; sleep 3 >/dev/null 2>&1 & exit 4"], &Opts { timeout: Some(Duration::from_secs(20)), ..Opts::default() })?;
         assert!(start.elapsed() < Duration::from_secs(2) && got.code == Some(4) && !got.timed_out);
+        Ok(())
+    }
+
+    /// Not a test of its own: the program that the next test starts and kills.
+    #[cfg(unix)]
+    #[test]
+    fn a_run_that_gets_stopped() -> Result<(), QErr> {
+        let Some(file) = std::env::var_os("QLIB_STOPPED_RUN") else { return Ok(()) };
+        let o = Opts { timeout: Some(Duration::from_secs(60)), ..Opts::default() };
+        run(Path::new("/bin/sh"), &["-c".into(), "sleep 44 & echo $! > \"$1\"; wait".into(), "sh".into(), file], &o)?;
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_stopped_run_leaves_no_child() -> Result<(), QErr> {
+        let file = std::env::temp_dir().join(format!("qlib-stopped-{}", std::process::id()));
+        let mut me = Command::new(std::env::current_exe()?);
+        me.args(["--exact", "proc::tests::a_run_that_gets_stopped"]).env("QLIB_STOPPED_RUN", &file);
+        let mut me = me.stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
+        std::thread::sleep(Duration::from_millis(1500));
+        let id = std::fs::read_to_string(&file)?.trim().to_owned();
+        let lives = || Command::new("/bin/sh").args(["-c", "ps -o stat= -p \"$1\" 2>/dev/null | grep -v Z", "sh", &id]).output();
+        assert!(!lives()?.stdout.is_empty(), "the child does not run yet");
+        me.kill()?;
+        me.wait()?;
+        std::thread::sleep(Duration::from_millis(500));
+        let left = lives()?;
+        std::fs::remove_file(&file)?;
+        assert!(left.stdout.is_empty(), "process {id} lives on");
         Ok(())
     }
 
