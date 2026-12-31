@@ -33,6 +33,7 @@
   "error.bad_path": "bad path: {path}",
   "error.outside": "path leaves the project: {path}",
   "error.link_broken": "{path} is a symbolic link that leads to no file; nothing was written. Create its target or delete the link.",
+  "error.block_folder": "{path} is a folder, not a file: the block has no place. Nothing was written.",
   "error.same_file": "{path} and {other} are one file (symbolic link), and this run writes both; nothing was written. Make one of them a file of its own.",
   "error.record_json": "install record is not valid JSON: {path}",
   "error.record_format": "unknown install record format: {path}",

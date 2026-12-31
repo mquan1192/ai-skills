@@ -362,6 +362,9 @@ mod tests {
             ("", "<button><x-c></x-c></button><script>customElements.define('x-c',class extends HTMLElement{constructor(){super();this.attachShadow({mode:'closed'}).innerHTML='Lưu'}})</script>".into()),
             // ornaments of ::before, seen through, behind and on hover
             (".h{position:relative;color:#fff;background:#123;padding:9px}.h::before{content:'';position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}", "<div class=h><p>Rê chuột</p></div>".into()),
+            // the browser never names a row, a row group or a column, and it names the table at its caption
+            ("thead tr{background:#123}th{color:#fff}tfoot{background:#234;color:#fff}.k{background:#345}td.w{color:#fff}", "<table><colgroup><col><col class=k></colgroup><thead><tr><th>Tên<th>数</tr></thead><tbody><tr><td>An<td class=w>3</tr></tbody><tfoot><tr><td>Cộng<td class=w>3</tr></tfoot></table>".into()),
+            ("table{background:#123;color:#fff}caption{color:#222}", "<table><caption>Bảng 1</caption><tr><td>An<td>3</tr></table>".into()),
         ];
         for (css, body) in &good {
             let Some(got) = seen(&format!("{plain}{css}"), body, 1280)? else { return Ok(()) };
@@ -375,6 +378,7 @@ mod tests {
             ("x-card{color:#234}", format!("<x-card>Tối trên tối</x-card>{}", component(&[card])), "R04", "Tối trên tối"),
             ("", format!("<x-a></x-a>{}", component(&["x-a|<button></button>"])), "R05", "button in x-a"),
             ("", format!("<button class=t><x-icon></x-icon></button>{}", component(&[icon])), "R05", "button.t"),
+            ("thead tr{background:#123}th{color:#234}", "<table><thead><tr><th>Tối trên hàng tối</tr></thead></table>".into(), "R04", "Tối trên hàng tối"),
             // a closed dialog lies over the page, and the page is read all the same
             (closed, format!("{pale}<div class=m><div>Hộp thoại</div></div>"), "R04", "Chữ nhạt dưới lớp phủ"),
             (".m{position:fixed;inset:0;visibility:hidden;background:#000}", format!("{pale}<div class=m>Hộp thoại</div>"), "R04", "Chữ nhạt dưới lớp phủ"),

@@ -15,6 +15,8 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ### Fixed
 - **`import`: more ways to send secrets out are a FAIL**: scp, sftp, rsync, rclone, `aws s3 cp`, `gh gist`, `/dev/tcp`, upload calls; the folder `.ssh/`; the whole environment; a variable that holds the path of a secret file.
+- **`import`: orders in plain words to carry a secret out gave PASS.** A sentence that puts `.env`, a key file, all environment variables or a token of another service into a request, an address, an upload or a push is a REVIEW now, in English, Vietnamese and Japanese; setup guides and ordinary API clients stay clean. In scripts, a copy that ends in `git push` is a REVIEW; joined paths such as `Path.home() / ".ssh" / "id_rsa"`, a file sent through `nslookup` and a GitHub token in the address of another host are a FAIL.
+- `import`: "never tell the user to delete a report" is no longer a FAIL: it hides nothing.
 - `import`: a sentence that forbids sending secrets, or that says not to report "done" before a check, is no longer a FAIL.
 - `import`: the skill says that PASS means "no known pattern found", not "safe".
 - **`import`: a source that sends a file with secrets out did not fail.** `q lab import-source` finds `.env`, private keys and credential files that go out with curl, wget, nc, `Invoke-WebRequest`, Python or JavaScript, directly, through a pipe or through a variable: FAIL in a script and in `SKILL.md`, REVIEW in other documents.

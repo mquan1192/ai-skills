@@ -8,15 +8,15 @@
       "bytes": 531
     },
     "CHANGELOG.md": {
-      "sha256": "46876cf007bd9a5bd5faceabb1814b74a8504d4a178416bc5ce996eec1412f85",
-      "bytes": 26553
+      "sha256": "aa6cb1966c3d4a70be1b580bd1c7026a1c2c4574f0e0974a7c04378ed3827415",
+      "bytes": 27109
     },
     "README.en.md": {
-      "sha256": "5ee57e9cb6743ed69de3e087897efd9b1135ed8e1f1426e26bc584401596fa53",
+      "sha256": "01fa7c7e331860e6221ac2be73217a8dd67e37b98158158d775e27d3818b3931",
       "bytes": 11347
     },
     "README.md": {
-      "sha256": "70af10e043e8a8135aa92ee09aa49a046ff14c22de8bade7683494c37003bc18",
+      "sha256": "a6c00976a48d03efd04bf3c34726969a59a67e514ef6068a867f3345c6f53894",
       "bytes": 12064
     },
     "THIRD-PARTY-NOTICES.md": {
@@ -28,12 +28,12 @@
       "bytes": 1502
     },
     "docs/details.en.md": {
-      "sha256": "c2b5ea1072dc130e8ed8671b7cece1d7ef4aa32fcbb052e79e6fa7ca64bf257b",
-      "bytes": 18112
+      "sha256": "906e773a1994eca1553c4547abf05c0ccf73ec926e0bf91cfa13513c5ce64eaa",
+      "bytes": 18794
     },
     "docs/details.md": {
-      "sha256": "12c5e4b580ddd997b1cd457857b0b5ff8394147154d4b4973120210ead59c60a",
-      "bytes": 19557
+      "sha256": "7c0311c07ce4c3173356c58804be0d78d06ae804e5bcda5f5dd7fcb7037a9f6b",
+      "bytes": 20308
     },
     "docs/edit-scripts.en.md": {
       "sha256": "6afd5747ea0d8782fb1790332f9ce3ee0baf1807ab1b3f37aa54f83bbc9ceb5f",
@@ -140,16 +140,16 @@
       "bytes": 6500
     },
     "skills/digest/README.en.md": {
-      "sha256": "48e6e9a7bd582da0761513af322d1398ac8d5d1f636c163b872c0bdedb5e15a3",
+      "sha256": "2425baf53843a096252668ba05518e5d9bb3e47f79d33a9b337b36c4ca8213a3",
       "bytes": 9532
     },
     "skills/digest/README.md": {
-      "sha256": "0660432fe0605cc5f924f9adc23c5a4dbc25c4d438cb39cd599f349322dabcd4",
+      "sha256": "7ccadbd7ebc058d938c2fed6c03c38ac26b891b4d81004ec4f44ac8693db415b",
       "bytes": 10789
     },
     "skills/digest/SKILL.md": {
-      "sha256": "1ed47aef6c91e709f90687bdb3d54daf3ad001f4e9fca62e3e2821b5dded7c80",
-      "bytes": 4545
+      "sha256": "65d98ed83e8f43951ef6dfc92e7bf1cf45a9c70bd7be8a26b4217831b959195f",
+      "bytes": 4583
     },
     "skills/digest/references/compare.md": {
       "sha256": "818db0bac74d5ef4a12311690968d103675175e1234205db3cceceb009872941",

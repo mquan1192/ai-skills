@@ -1504,6 +1504,23 @@ fn documents_of_the_project_are_searched_as_they_are() {
     assert!(json(&p, "kb.config.json").get("document_folders").is_none());
 }
 
+/// Vietnamese and Japanese names, also with the marks stored apart (NFD) as macOS does. Exact names only.
+#[test]
+fn document_folders_with_vietnamese_and_japanese_names_are_found() {
+    for name in ["tai-lieu", "tailieu", "Tài liệu", "Ta\u{300}i lie\u{323}\u{302}u", "ドキュメント", "ト\u{3099}キュメント", "資料"] {
+        let t = Tmp::new();
+        let (repo, p) = (kit(&t, b"fake"), project(&t));
+        put(&p, &format!("web/{name}/a.md"), "# a\n");
+        for other in ["tai-lieu-cu", "du-lieu", "資料室", "データ"] {
+            put(&p, &format!("{other}/a.md"), "# a\n");
+        }
+        ok(plugin("kb", &repo, &p, &["--language", "en", "--apply"]));
+        // written as the disk has it, so that the index finds it
+        assert_eq!(strings(&json(&p, ".qkb/config.json")["knowledge_paths"]), ["kb".to_owned(), format!("web/{name}")]);
+        assert_eq!(strings(&json(&p, "kb.config.json")["search"]["read_paths"]), ["kb/".to_owned(), format!("web/{name}/")]);
+    }
+}
+
 /// The choice counts for config files that the user edited too: these keys change, nothing else.
 #[test]
 fn the_choice_for_documents_reaches_edited_configs() {
@@ -2078,6 +2095,105 @@ mod unix {
         }
     }
 
+    /// `CLAUDE.md` and `AGENTS.md` are often one file, also through more than one link. (link, target)…
+    const ONE_FILE: [&[(&str, &str)]; 9] = [
+        &[("AGENTS.md", "CLAUDE.md")],
+        &[("CLAUDE.md", "AGENTS.md")],
+        &[("CLAUDE.md", ".claude/CLAUDE.md")],
+        &[(".claude/CLAUDE.md", "../CLAUDE.md")],
+        &[("AGENTS.md", "docs/A.md"), ("docs/A.md", "../docs/B.md"), ("docs/B.md", "../CLAUDE.md")],
+        &[("AGENTS.md", "docs/A.md"), ("CLAUDE.md", "docs/A.md"), (".claude/rules/a.md", "../../AGENTS.md")],
+        &[("CLAUDE.md", ".claude/rules/main.md"), ("AGENTS.md", "CLAUDE.md")],
+        &[(".claude/rules", "../docs"), ("CLAUDE.md", "docs/CLAUDE.md")],
+        &[("docs", ".claude/more"), ("CLAUDE.md", "docs/A.md")],
+    ];
+
+    /// The links, and the text of `CLAUDE.md` at the end of them (`text` empty: no such file).
+    fn one_file(t: &Tmp, name: &str, links: &[(&str, &str)], text: &str) -> PathBuf {
+        let p = t.dir(name);
+        put(&p, ".claude/rules-of-mine/own.md", "own\n");
+        std::fs::create_dir_all(p.join(".claude/more")).unwrap();
+        for (link, to) in links {
+            std::fs::create_dir_all(p.join(link).parent().unwrap()).unwrap();
+            symlink(to, p.join(link)).unwrap();
+        }
+        for folder in ["docs", ".claude/rules"] {
+            let _ = std::fs::create_dir_all(p.join(folder));
+        }
+        if !text.is_empty() {
+            std::fs::write(p.join("CLAUDE.md"), text).unwrap();
+        }
+        p
+    }
+
+    #[test]
+    fn claude_and_agents_can_be_one_file() {
+        let t = Tmp::new();
+        let repo = kit_with_code(&t);
+        for (i, links) in ONE_FILE.iter().enumerate() {
+            for way in ["plugin", "folder"] {
+                let p = one_file(&t, &format!("p{i}{way}"), links, "# mine\n");
+                let start = tree(&p);
+                let same = |when: &str| {
+                    for (link, to) in *links {
+                        assert_eq!(std::fs::read_link(p.join(link)).unwrap(), Path::new(to), "{links:?} {way} {when}");
+                    }
+                };
+                ok(setup("plan", &repo, &p, &["--way", way]));
+                let out = ok(setup("apply", &repo, &p, &["--way", way]));
+                assert!(out.contains("APPLY OK") && get(&p, "CLAUDE.md").contains(GUIDE_BEGIN), "{links:?} {way}: {out}");
+                same("apply");
+                ok(setup("rollback", &repo, &p, &["--apply"]));
+                assert_eq!(tree(&p), start, "{links:?} {way}");
+                same("rollback");
+                // a note written through the other name is kept
+                ok(setup("apply", &repo, &p, &["--way", way]));
+                put(&p, "CLAUDE.md", get(&p, "CLAUDE.md") + "later\n");
+                ok(setup("rollback", &repo, &p, &["--apply"]));
+                assert_eq!(get(&p, "CLAUDE.md").replace("\n\n", "\n"), "# mine\nlater\n", "{links:?} {way}");
+                same("second rollback");
+                // the block alone, and its uninstall
+                put(&p, "CLAUDE.md", "# mine\n");
+                ok(plugin("core", &repo, &p, &["--plugins", "q-code", "--apply"]));
+                ok(plugin("core", &repo, &p, &["--uninstall", "--apply"]));
+                assert_eq!(get(&p, "CLAUDE.md"), "# mine\n", "{links:?}");
+                same("uninstall");
+            }
+        }
+    }
+
+    /// `.claude/CLAUDE.md -> ../CLAUDE.md` where the run makes the file.
+    #[test]
+    fn a_link_to_a_claude_md_that_is_not_there_yet() {
+        let t = Tmp::new();
+        let repo = kit_with_code(&t);
+        let p = one_file(&t, "p", &[(".claude/CLAUDE.md", "../CLAUDE.md"), ("AGENTS.md", "CLAUDE.md")], "");
+        let start = names_and_bytes(&p);
+        ok(setup("apply", &repo, &p, &[]));
+        assert!(get(&p, "AGENTS.md").contains(GUIDE_BEGIN));
+        ok(setup("rollback", &repo, &p, &["--apply"]));
+        let mut left = names_and_bytes(&p);
+        left.retain(|f, _| !f.contains("/.qkit-backup/"));
+        assert_eq!(left, start);
+    }
+
+    /// Another file that must stay and does not (here a link to the `.gitignore` that the run writes) still stops it.
+    #[test]
+    fn a_change_of_another_kept_file_still_rolls_back() {
+        let t = Tmp::new();
+        let repo = kit_with_code(&t);
+        for (i, links) in ONE_FILE.iter().enumerate() {
+            let p = one_file(&t, &format!("p{i}"), links, "# mine\n");
+            put(&p, ".git/HEAD", "ref: refs/heads/x\n");
+            put(&p, ".gitignore", "x\n");
+            symlink("../.gitignore", p.join(".claude/kept.md")).unwrap();
+            let start = tree(&p);
+            let (code, out) = setup("apply", &repo, &p, &[]);
+            assert!(code == 3 && out.contains("da doi trong luc cai"), "{links:?}: {code} {out}");
+            assert_eq!(tree(&p), start, "{links:?}");
+        }
+    }
+
     /// `q setup config` writes one file, which may be a link inside the project.
     #[test]
     fn a_linked_flow_config_is_converted_and_undone_in_place() {
@@ -2273,6 +2389,18 @@ fn rollback_names_the_copy_of_a_block_the_user_changed() {
     assert_eq!(get(&p, line.rsplit(' ').next().unwrap()), later);
     let log = out.trim_end().rsplit("log ").next().unwrap().to_owned();
     assert!(std::fs::read_to_string(log).unwrap().contains(line));
+}
+
+#[test]
+fn a_folder_named_claude_md_is_a_warning() {
+    let t = Tmp::new();
+    let (repo, p) = (kit_with_code(&t), t.dir("p"));
+    put(&p, "CLAUDE.md/notes.md", "mine\n");
+    for step in ["plan", "apply"] {
+        let out = ok(setup(step, &repo, &p, &[]));
+        assert!(out.contains("CANH BAO khoi Q Kit trong CLAUDE.md khong ghi duoc") && out.contains("OK"), "{step}: {out}");
+    }
+    assert_eq!(get(&p, "CLAUDE.md/notes.md"), "mine\n");
 }
 
 /// The block is an extra: what stops it does not stop the kit.

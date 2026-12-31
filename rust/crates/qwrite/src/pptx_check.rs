@@ -542,7 +542,9 @@ fn check_text_pairs(rep: &mut Report, slide: usize, src: &[Para], tgt: &[Para], 
                 }
             }
             let (x, y) = (numbers(s, a.src), numbers(&p.text, a.to));
-            if x != y {
+            // "1.240 triệu" and "12億4,000万" have other digits and the same value
+            let amounts = |t: &str, lang: &str| crate::fact_check::amounts(t, lang).ok();
+            if x != y && amounts(s, a.src).is_none_or(|v| amounts(&p.text, a.to) != Some(v)) {
                 let m = format!("numbers differ: missing {}, extra {}", surplus(&x, &y), surplus(&y, &x));
                 rep.check("NUMBERS", &loc, m);
             }

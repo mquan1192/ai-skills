@@ -87,7 +87,7 @@ Update: `/plugin marketplace update qkit`. Each plugin is installed one way only
 
 On 31/12/2026 (Linux):
 
-- In `rust/`: `cargo test --locked -p qwrite` → 278 tests pass (the ten check commands).
+- In `rust/`: `cargo test --locked -p qwrite` → 280 tests pass (the ten check commands).
 - [ ] To check yourself: open a new session; the skill list shows eight `q-write:*` skills; type `/q-write:edit audit` and paste one sentence; you see a list of faults with rule names and the original sentence is not changed.
 
 ### Remove

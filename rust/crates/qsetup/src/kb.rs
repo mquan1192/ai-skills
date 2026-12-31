@@ -114,10 +114,11 @@ fn list(items: &[&str]) -> Value {
     Value::Array(items.iter().map(|s| Value::from(*s)).collect())
 }
 
-/// Names of folders that hold documents, in any place of the project.
-const DOCUMENT_FOLDERS: [&str; 16] = [
+/// Names of folders that hold documents, in any place of the project; lower case, composed letters (NFC).
+const DOCUMENT_FOLDERS: [&str; 29] = [
     "docs", "doc", "documents", "documentation", "document", "wiki", "handbook", "manual", "manuals", "guides", "specs",
-    "spec", "requirements", "design-docs", "adr", "adrs",
+    "spec", "requirements", "design-docs", "adr", "adrs", "tài liệu", "tài-liệu", "tài_liệu", "tàiliệu", "tai lieu",
+    "tai-lieu", "tai_lieu", "tailieu", "ドキュメント", "資料", "文書", "仕様書", "設計書",
 ];
 /// Folders that are never looked into: other people's code, build results, and the two of the KB layout, whose documents
 /// `q-kb:update` takes in.
@@ -147,7 +148,8 @@ fn documents(target: &Path) -> Vec<String> {
         let at = w.dir.strip_prefix(target).map(qfs::as_posix).unwrap_or_default();
         let depth = if at.is_empty() { 0 } else { at.split('/').count() };
         w.dirs.retain(|d| {
-            let name = d.to_lowercase();
+            // macOS and some zip tools store the marks apart (NFD)
+            let name = qlib::text::nfc(&d.to_lowercase());
             let path = w.dir.join(d);
             if d.starts_with('.') || NOT_LOOKED_INTO.contains(&name.as_str()) || qfs::is_link(&path) {
                 return false;

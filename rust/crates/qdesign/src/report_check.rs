@@ -6,6 +6,7 @@
 mod fonts;
 mod images;
 pub mod pdf;
+mod sample;
 mod totals;
 
 use qlib::args::{self, Opt, Pos, Spec};
@@ -222,6 +223,8 @@ struct Scan {
     style_attrs: Vec<usize>,
     style_blocks: usize,
     status: Vec<Status>,
+    /// `(line, sentence of the template)`, outside code (rule H21)
+    samples: Vec<(usize, &'static str)>,
 }
 
 fn span(v: Option<&str>) -> i64 {
@@ -372,7 +375,10 @@ impl Scan {
         }
     }
 
-    fn data(&mut self, s: &str) {
+    fn data(&mut self, line: usize, s: &str) {
+        if !self.in_style && !self.stack.iter().any(|t| matches!(t.as_str(), "code" | "pre")) {
+            self.samples.extend(sample::of(s).into_iter().map(|found| (line, found)));
+        }
         if self.in_title && !self.in_svg() {
             self.title.push_str(s);
         }
@@ -432,7 +438,7 @@ fn scan_html(s: &str) -> Result<Scan, QErr> {
                 }
             }
             Token::End(tag) => scan.end(&tag),
-            Token::Text(s) => scan.data(&s),
+            Token::Text(s) => scan.data(line, &s),
             Token::Comment(_) => {}
         }
     }
@@ -589,9 +595,24 @@ fn check_html(rep: &mut Report) -> Result<(), QErr> {
             rep.check("H10", &format!("font-family {shown} ends without a generic family"));
         }
     }
+    sample_findings(&scan, &css, rep);
     frame_findings(&scan, rep);
     closed_set_findings(&scan, rep);
     Ok(())
+}
+
+/// H21: sentences of the template that are still in the report.
+fn sample_findings(scan: &Scan, css: &str, rep: &mut Report) {
+    let mut left: Vec<String> = Vec::new();
+    for (line, text) in &scan.samples {
+        left.push(format!("line {line}: \"{}\"", if text::len(text) > 60 { format!("{}…", text::slice(text, 0, Some(59))) } else { (*text).to_owned() }));
+    }
+    left.extend(sample::header(css).map(str::to_owned));
+    if !left.is_empty() {
+        let more = if left.len() > 3 { format!("; {} more", left.len() - 3) } else { String::new() };
+        left.truncate(3);
+        rep.fail("H21", &format!("sample text of the template is left: {}{more}; write the real content or remove it", left.join(", ")));
+    }
 }
 
 /// The first column (from 1) of sentences next to three or more columns of short values, when no cell has class `text`:
@@ -912,15 +933,72 @@ mod tests {
             &[("a", "1"), ("b", "2"), ("Total", "")],
             // a row that only starts with the word
             &[("a", "1"), ("b", "2"), ("Tổng hợp yêu cầu", "9")],
+            // a part of the row above, with the word on each row or once
+            &[("a", "100"), ("trong đó: x", "30"), ("b", "50"), ("Tổng", "150")],
+            &[("a", "100"), ("Trong đó:", ""), ("- x", "30"), ("- y", "20"), ("b", "50"), ("Tổng cộng", "150")],
+            &[("a", "100"), ("うち消費税", "10"), ("b", "50"), ("合計", "150")],
+            &[("a", "100"), ("(of which x)", "30"), ("b", "50"), ("Total", "150")],
+            // a discount without its sign, before a tax, and as a remark
+            &[("a", "60"), ("b", "40"), ("Giảm giá", "5"), ("Tổng", "95")],
+            &[("a", "1.200.000"), ("b", "800.000"), ("Tạm tính", "2.000.000"), ("Chiết khấu 5%", "100.000"), ("VAT", "190.000"), ("Tổng cộng", "2.090.000")],
+            &[("a", "600"), ("b", "400"), ("値引", "50"), ("合計", "950")],
+            &[("a", "60"), ("b", "40"), ("Discount given", "5"), ("Total", "100")],
+            &[("a", "60"), ("b", "40"), ("Discount", "-5"), ("Total", "95")],
+            // what was there, came in and went out
+            &[("Tồn đầu kỳ", "10"), ("Nhập", "50"), ("Xuất", "55"), ("Tổng", "5")],
+            &[("前月繰越", "10"), ("入庫", "50"), ("出庫", "55"), ("合計", "5")],
+            &[("Opening balance", "10"), ("In", "50"), ("Out", "55"), ("Total", "5")],
         ] {
             assert_eq!(totals_of(&rows(good)), Vec::<String>::new(), "{good:?}");
         }
+        // a discount does not hide a wrong total, and the number before the name is not the name
+        assert_eq!(totals_of(&rows(&[("a", "60"), ("b", "40"), ("Giảm giá", "5"), ("Tổng", "150")])).len(), 1);
+        assert_eq!(totals_of(&rows(&[("a", "60"), ("b", "40"), ("Discount", "-5"), ("Total", "101")])).len(), 1);
+        assert_eq!(totals_of(&rows(&[("Khai trương đầu năm", "60"), ("Grand opening event", "40"), ("Tổng", "150")])).len(), 1);
+        let numbered = "<tr><td>1<td>a<td>100<tr><td>2<td>trong đó: x<td>30<tr><td>3<td>b<td>50<tr><td colspan=2>Tổng<td>150";
+        assert_eq!(totals_of(numbered), Vec::<String>::new());
         // a row named like a total is still counted when it holds no sum
         let named = [("Tổng hợp yêu cầu", "9"), ("b", "2"), ("Tổng", "13")];
         assert_eq!(totals_of(&rows(&named)), ["row 'Tổng', column 2: 13 is written, the rows above give 11"]);
         // cells over several rows shift the columns: not read
         let merged = "<tr><td rowspan=2>a<td>1<td>2<tr><td>3<td>4<tr><td>Total<td>9<td>9";
         assert_eq!(totals_of(merged), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_text_of_the_template_that_was_not_replaced() {
+        let said = |page: &str| {
+            let scan = scan_html(page).unwrap();
+            let mut rep = Report { path: "r.html", quiet: false, fail: 0, check: 0, waived: 0, waivers: HashMap::new() };
+            let (text, _, _) = out::capture(|| {
+                sample_findings(&scan, &strip_css_comments(&scan.css()), &mut rep);
+                0
+            });
+            (rep.fail, text)
+        };
+        let template = include_str!("../../../../plugins/q-design/skills/print/templates/report.html");
+        let (n, text) = said(template);
+        assert!(n == 1 && text.contains("FAIL H21 r.html: sample text of the template is left: line 11: \"Report title: the main"), "{text}");
+        assert!(text.contains("; 10 more; write the real content"), "{text}");
+        assert_eq!(said(include_str!("../../../../plugins/q-design/skills/print/templates/one-page.html")).0, 1);
+        let (_, text) = said("<p class=meta>Bản 1 · 2026-01-15 · Author or team · Kho A</p><ul>\n<li>Conclusion that follows\n from the results above.</li></ul>");
+        assert!(text.contains("left: line 1: \"Author or team\", line 2: \"Conclusion that follows from the results above.\"; write"), "{text}");
+        for good in [
+            "<title>Báo cáo kho</title><p class=meta>Bản 1 · 2026-01-15 · Nhóm kho · Quý 4</p><li>Kết luận: đổi nhà cung cấp.</li>",
+            "<p>結論を先に書く。</p><p class=meta>第1版 · 2026-01-15 · 物流チーム</p>",
+            "<p>The main cause, with the evidence. Second cause. The report title is short.</p><p>Author or team: Warehouse</p>",
+            "<p>The line <code>Author or team</code> is replaced.</p><pre>Next step, owner, date.</pre>",
+            "<style>/* content: \"Report title\" */ @page { @top-left { content: \"Báo cáo kho\" } }</style>",
+        ] {
+            assert_eq!(said(good), (0, String::new()), "{good}");
+        }
+    }
+
+    #[test]
+    fn the_total_of_a_long_table_is_printed_once() {
+        // a browser repeats a table-footer-group at the foot of every page
+        let css = strip_css_comments(include_str!("../../../../plugins/q-design/skills/print/templates/report.html"));
+        assert!(css.contains("tfoot { display: table-row-group; }"));
     }
 
     #[test]

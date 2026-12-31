@@ -87,7 +87,7 @@ Cập nhật: `/plugin marketplace update qkit`. Mỗi gói chỉ cài một cá
 
 Ngày 31/12/2026 (Linux):
 
-- Trong `rust/`: `cargo test --locked -p qwrite` → 278 test đạt (mười lệnh kiểm).
+- Trong `rust/`: `cargo test --locked -p qwrite` → 280 test đạt (mười lệnh kiểm).
 - [ ] Việc bạn tự kiểm: mở phiên mới, danh sách skill có tám skill `q-write:*`; gõ `/q-write:edit audit` rồi dán một câu, thấy danh sách lỗi kèm tên luật, câu gốc không bị sửa.
 
 ### Gỡ

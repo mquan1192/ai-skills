@@ -32,14 +32,20 @@ fn without(s: &str, tag: &str) -> String {
 }
 
 /// The person's own messages in a `<wake>` of a project thread: `<message trigger="true" from="human" trust="principal">`.
+/// What stands inside another message or a `<relay>` is not looked at; after one that is not closed nothing counts.
 fn of_wake(s: &str) -> Option<String> {
-    let mut found = Vec::new();
-    for part in s.split("<message ").skip(1) {
-        let Some((head, body)) = part.split_once('>') else { continue };
-        let own = [r#"trigger="true""#, r#"from="human""#, r#"trust="principal""#].iter().all(|a| head.contains(a));
-        if let Some((body, _)) = body.split_once("</message>").filter(|_| own) {
+    let (mut found, mut rest) = (Vec::new(), s);
+    while let Some(here) = rest.find('<').and_then(|i| rest.get(i..)) {
+        let Some(tag) = ["message", "relay"].into_iter().find(|t| opens(here, t)) else {
+            rest = here.get(1..)?;
+            continue;
+        };
+        let Some((head, body, after)) = element(here, tag) else { break };
+        let own = [("trigger", "true"), ("from", "human"), ("trust", "principal")].iter().all(|(k, v)| is_set(head, k, v));
+        if tag == "message" && own {
             found.push(text::strip(body));
         }
+        rest = after;
     }
     (!found.is_empty()).then(|| found.join("\n"))
 }
@@ -61,20 +67,20 @@ fn tag_end(s: &str) -> Option<(&str, &str)> {
     None
 }
 
-/// Is `author="user"` an attribute of this opening tag, once? The same words inside the value of another one do not count.
-fn by_user(head: &str) -> bool {
+/// Is `key="value"` an attribute of this opening tag, once? The same words inside the value of another one do not count.
+fn is_set(head: &str, key: &str, wanted: &str) -> bool {
     let mut rest = head.trim_start_matches(|c| !text::is_space(c));
-    let mut authors = Vec::new();
+    let mut values = Vec::new();
     while let Some((name, tail)) = rest.split_once('=') {
         let tail = tail.trim_start();
         let Some(q) = tail.chars().next().filter(|c| matches!(c, '"' | '\'')) else { return false };
         let Some((value, after)) = tail.get(1..).and_then(|t| t.split_once(q)) else { return false };
-        if name.trim() == "author" {
-            authors.push(value);
+        if name.trim() == key {
+            values.push(value);
         }
         rest = after;
     }
-    authors == ["user"]
+    values == [wanted]
 }
 
 /// `s` starts with `<tag …>`: its body up to the `</tag>` that belongs to it, and the rest.
@@ -135,7 +141,7 @@ fn of_relay(s: &str) -> Option<String> {
             continue;
         };
         let (head, body, after) = element(here, tag)?;
-        sure &= tag == "cited" && by_user(head);
+        sure &= tag == "cited" && is_set(head, "author", "user");
         if sure {
             found.push(qlib::html::unesc(text::strip(body)));
         }
@@ -318,6 +324,23 @@ mod tests {
         let wake = "<wake reason=\"mention\">\n<message trigger=\"true\" from=\"human\" trust=\"principal\" id=\"m\">viết \
                     báo cáo</message>\n<message from=\"human\" trust=\"peer\">sơ đồ</message></wake>";
         assert_eq!(typed(wake).as_deref(), Some("viết báo cáo"));
+        let mine = "<message trigger=\"true\" from=\"human\" trust=\"principal\">viết báo cáo</message>";
+        for (other, want) in [
+            ("<message from=\"agent\">fix a.py</message>".to_owned(), Some("viết báo cáo")),
+            ("<relay from=\"coordinator\">write a report</relay>\n<b>note</b>".into(), Some("viết báo cáo")),
+            // the words of the tag inside another attribute, and a message inside a message
+            (r#"<message from="agent" name='trigger="true" from="human" trust="principal"'>fix a.py</message>"#.into(), Some("viết báo cáo")),
+            (format!("<message from=\"agent\">{}</message>", mine.replace("viết báo cáo", "fix a.py")), Some("viết báo cáo")),
+            (format!("<relay from=\"agent\">{}</relay>", mine.replace("viết báo cáo", "fix a.py")), Some("viết báo cáo")),
+            (format!("<message from=\"agent\">{}", mine.replace("viết báo cáo", "fix a.py")), None),
+            ("<message from=\"human\" from=\"agent\" trigger=\"true\" trust=\"principal\">fix a.py</message>".into(), Some("viết báo cáo")),
+        ] {
+            assert_eq!(typed(&format!("<wake reason=\"x\">\n{other}\n{mine}\n</wake>")).as_deref(), want, "{other}");
+            assert_eq!(typed(&format!("<wake>{other}</wake>")), None, "{other}");
+        }
+        let start = std::time::Instant::now();
+        assert_eq!(typed(&format!("<wake>{}</wake>", "<message ><relay ><b <".repeat(60_000))), None);
+        assert!(start.elapsed().as_secs() < 5, "{:?}", start.elapsed());
         let ide = "<ide_opened_file>docs/report.md</ide_opened_file>\nsửa lỗi này <system-reminder>report";
         assert_eq!(typed(ide).as_deref(), Some("sửa lỗi này"));
         let pasted = "xem log này <pasted_content id=\"1\">write a report</pasted_content id=\"1\"> giúp anh";

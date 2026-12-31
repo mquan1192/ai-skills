@@ -122,7 +122,7 @@ Output: a summary line, at most `--limit` lines `HINT <code> <location>: …` (d
 
 `q review design-check-report` (rules `R01`–`R12`), `q review code-check-report` (rules `C01`–`C11`), `q review doc-check-report` (rules `DC01`–`DC12`). Inside a table cell, write the `|` of a quote as `\|`.
 
-All three read the `Verdict:` line and compare it with the tables (`R12`, `C09`, `DC12`): no such line, an unknown word, or a verdict milder than the tables allow (for example `PASS` with a Major finding) is a FAIL. The verdict word stays English; the label may be `Kết luận:` or `判定:`. For `code` also:
+All three read the `Verdict:` line and compare it with the tables (`R12`, `C09`, `DC12`): no such line, an unknown word, or a verdict milder than the tables allow (for example `PASS` with a Major finding) is a FAIL. An open Critical or Major finding outside the counted rows counts here as well: a line `- Critical: file:line …`, a row without its ID, a table without outer pipes (for `code` also a line `AC-2: Not met`); the message names the line. Free prose is not read. The verdict word stays English; the label may be `Kết luận:` or `判定:`. For `code` also:
 
 | Rule | Checks |
 |---|---|

@@ -37,8 +37,8 @@ Marketplace đã ghim vào một tag cũ, ví dụ `v4.2.0`, thì lệnh 1 vẫn
 | đã chép `micro-interactions.js` của `q-design:web` | Lấy file mới: ở file cũ, thao tác thất bại vẫn hiện như đã xong ở `E-DEL-1`, `E-ROW-4`, `E-HOLD-1`, `E-BULK-1` và `E-AI-4`. File mới chờ promise mà `confirm`, `commit` hoặc `act` của bạn trả về; hàm không trả về gì thì tính là xong, như trước |
 | đã chép `tokens/effects.css` hoặc `examples/effects.css` của `q-design:web` | Bản đã chép giữ nguyên. Ở file mới, hộp thoại mở trong 280 ms thay vì 350, các thay đổi một lần khác cũng ngắn hơn |
 | gõ `/q-review:independent` | Nay là mức nhẹ của skill review code: `/q-review:code light`. Thay đổi nhỏ thì tự dùng mức này |
-| đọc mã thoát của `q review code-check-report`, `design-check-report`, `doc-check-report` | Nay thoát 1 khi thiếu dòng kết luận, kết luận trái với bảng lỗi, hoặc báo cáo rỗng |
-| đóng lượt review của card bằng báo cáo chỉ có một chữ | `q flow ticket done` từ chối `PASS` khi báo cáo nói ngược lại hoặc không có `file:dòng` nào |
+| đọc mã thoát của `q review code-check-report`, `design-check-report`, `doc-check-report` | Nay thoát 1 khi thiếu dòng kết luận, kết luận trái với lỗi đã nêu (kể cả lỗi Critical hoặc Major viết ngoài bảng), hoặc báo cáo rỗng |
+| đóng lượt review của card bằng báo cáo chỉ có một chữ | `q flow ticket done` từ chối `PASS` khi báo cáo nói ngược lại (còn mục `Not met` hoặc `FAIL`, còn lỗi Critical hoặc Major) hoặc không có `file:dòng` nào; thông báo nêu đúng dòng đó |
 | chạy `q design render-check` hoặc `deck-pdf` trong CI | Trang tràn ở 375 px, slide có chữ quá nhỏ hoặc quá nhạt nay bị báo lỗi; trước đây vẫn qua |
 | cài mới `q-kb` vào dự án đã có `docs/` | Chỉ mục đọc thẳng các tài liệu đó. `--docs kb` là cách cũ (viết trang vào `kb/`). Bản cài đang có không đổi |
 | gõ `/q-research:docs` hoặc `/q-research:brief` | Hai skill này gộp vào hai skill còn lại, tên cũ không còn gọi được: `/q-research:web docs …` và `/q-research:compare brief …` |

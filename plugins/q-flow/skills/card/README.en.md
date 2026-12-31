@@ -73,7 +73,9 @@ card. Full table: [solo.md](references/solo.md), section 1. The mark of 200 line
 Glob the card, the digest, the changed files and the old copy or diff, without its own reasoning. The sub-agent returns one row
 per acceptance item (met, not met, cannot verify), findings with `file:line`, what it did not judge, and `PASS` or `FAIL`. The
 answer is saved unchanged as the report; no report, no PASS. The command also reads the report: one that
-concludes FAIL, has a row "Not met", an open Critical or Major finding, or no `file:line` at all, records no PASS. If the digest changes during the review, the result is `OUTDATED`. A
+concludes FAIL, has a row "Not met" or "FAIL", an open Critical or Major finding, or no `file:line` at all, records no PASS, and the refusal
+names the line. A line that it cannot settle gives a warning. It reads tables, item lines and labels, not free prose, so read
+the report too. If the digest changes during the review, the result is `OUTDATED`. A
 `FAIL` gets one fix round; after two rounds on the same problem, stop and rethink the design.
 
 **Inputs:** `.workflow/workflow.config.json`, the card's `CARD.md`, the files in the zones.
@@ -168,7 +170,7 @@ in `scope-check`, `review start` and `review done`. In a git project, files that
 | Release says `OUTDATED` | Files, `gate.tests` or release rules changed after the gate | Run the gate again |
 | Review `OUTDATED` | Files changed after the freeze | Close the ticket with note `OUTDATED ...`, gate and freeze again |
 | `ticket done` refuses a PASS | No `--report`, or the report was used for another ticket | Save the reviewer's answer and give its path to `--report` |
-| A PASS is refused because of the report | It says FAIL, "Not met", names a Critical / Major finding, or has no `file:line` | Record `FAIL` and fix, or run the review again; do not edit the report |
+| A PASS is refused because of the report | It says FAIL, "Not met", names a Critical / Major finding, or has no `file:line` | Open the line that the message names. Record `FAIL` and fix, or run the review again; do not edit the report |
 | `review start` stops on files outside | Files outside the zones of the card changed | Add them to the card, or give the reason with `--outside "..."` |
 
 **Tests:** the card commands are covered by the Rust tests of the crate `qflow` in the source repository.

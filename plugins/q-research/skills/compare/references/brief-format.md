@@ -53,7 +53,7 @@ The word that leads the heading decides (in Japanese the word after の): "Bằn
 | Part | English | Vietnamese | Japanese |
 |---|---|---|---|
 | Conclusion (first) | Conclusion, Bottom line, Answer, Recommendation, Summary, Decision | Kết luận, Khuyến nghị, Trả lời, Đề xuất, Tóm tắt, Phương án chọn | 結論, 提案, 回答, 要点, 要旨, 推奨 |
-| Evidence | Evidence, Findings, Why, Rationale | Bằng chứng, Căn cứ, Phát hiện, Dữ kiện, Cơ sở, Lý do | 根拠, 調査結果, 理由, 事実 |
+| Evidence | Evidence, Findings, Why, Rationale | Bằng chứng, Căn cứ, Phát hiện, Dữ kiện, Cơ sở, Lý do, Vì sao | 根拠, 調査結果, 理由, 事実, なぜ |
 | Risks | Risks, Caveats | Rủi ro, Lưu ý | リスク, 懸念 |
 | Not verified | Not verified, Not checked, Open points, Open questions, Gaps | Chưa xác minh, Chưa kiểm, Điểm mở, Câu hỏi mở | 未確認, 未検証, 不明点, 確認できていない |
 | Next step | Next step, Next steps, Action | Bước tiếp theo, Bước kế tiếp, Việc tiếp theo, Việc cần làm | 次のステップ, 次の一手, 次のアクション, 今後の進め方 |

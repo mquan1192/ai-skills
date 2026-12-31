@@ -8,16 +8,16 @@
       "bytes": 820
     },
     "CHANGELOG.md": {
-      "sha256": "463f13f4ac74b1b1491e3c2df7e6589b3d572d02959ac5abd16a4016c955670f",
-      "bytes": 5919
+      "sha256": "6ac796524993b1c793065cd9a1d48c2a7f8c714de2d32012301243044291cc71",
+      "bytes": 6536
     },
     "README.en.md": {
-      "sha256": "a0f78842769330da840837602a3c25b1aaebb4c665eff986697c665a53458fcb",
-      "bytes": 10845
+      "sha256": "bff72ca2d366ab8d86b3c0a48af3488519df1f5d23d24b151d4f7feed425c3d3",
+      "bytes": 10846
     },
     "README.md": {
-      "sha256": "eb597335f2079562a83519a2a963d45155eb71ef82c725bab6ceb51ea9e0015c",
-      "bytes": 11776
+      "sha256": "8aa5b73ccbc8b2a1bb9ca37b70f106fa8db59fda439781b0f2a8067b7c5501dd",
+      "bytes": 11777
     },
     "THIRD-PARTY-NOTICES.md": {
       "sha256": "c168e144f962ec2ffd2cd1b129901da0c8fae3821c180b190b5553fd38c57873",
@@ -60,8 +60,8 @@
       "bytes": 4407
     },
     "skills/import/references/import-policy.md": {
-      "sha256": "13ae68035c3d11ee0f5c4a04f23b155479bb115e8042d97f437a0a6bae33f0fa",
-      "bytes": 4837
+      "sha256": "97b5b01530812542eb5ee88553bb3c41cba7a528369743a4df0bea9292ee1304",
+      "bytes": 5474
     },
     "skills/lint/SKILL.md": {
       "sha256": "51312ad7abf9baf8d93c6ad7b678441933a0bdbbcea6e8efe091dad601d3c623",

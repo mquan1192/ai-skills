@@ -18,6 +18,9 @@ type Cell = (i32, usize);
 /// `wrap` with lines of about the same length: no single word is left for the last one.
 fn wrap_even(s: &str, size: f64, width: f64) -> Vec<String> {
     let mut lines = wrap(s, size, width);
+    if s.chars().any(text::east_asian_wide) {
+        return lines; // even already, and broken between words
+    }
     let mut narrow = width - 6.0;
     while lines.len() > 1 && narrow > 40.0 {
         let next = wrap(s, size, narrow);

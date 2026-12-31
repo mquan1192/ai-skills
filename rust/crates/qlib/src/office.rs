@@ -5,6 +5,7 @@ use crate::err::QErr;
 use crate::xml::{self, roxmltree};
 use crate::zipx::Archive;
 use roxmltree::Document;
+use std::collections::HashSet;
 
 /// Most bytes of XML one file may unpack to; a report of a thousand pages has a fifth of it.
 pub const MAX_XML: u64 = 50 << 20;
@@ -14,6 +15,11 @@ const MAX_TEXT: usize = 8 << 20;
 const MAX_NODES: usize = 4_000_000;
 /// Most tags inside each other; Office files have a few dozen.
 const MAX_DEPTH: usize = 256;
+/// Most names for namespaces (`xmlns:w`) in one part; Office files have 20 to 40. The parser looks through all that
+/// hold at a tag, for the tag and each attribute.
+const MAX_PREFIXES: usize = 128;
+/// Most `declarations * names` of one part: each tag that declares one copies all that hold there.
+const MAX_COPIES: usize = 64 << 20;
 const SMALLER: &str = "split the file and check the parts";
 
 /// What one file may still use, over all its parts.
@@ -35,6 +41,27 @@ fn many_nodes() -> QErr {
     QErr::usage(format!("more than {} million tags; {SMALLER}", MAX_NODES / 1_000_000))
 }
 
+/// Refuse a part with so many namespaces that the parser needs minutes. The text is searched as it stands, before it is
+/// parsed; a declaration that is only written about counts too.
+fn few_namespaces(s: &str) -> Result<(), QErr> {
+    let (mut names, mut all) = (HashSet::new(), 0usize);
+    for (at, word) in s.match_indices("xmlns") {
+        let rest = s.get(at + word.len()..).unwrap_or("");
+        let end = |c: char| c.is_ascii_whitespace() || matches!(c, '=' | ':' | '<' | '>');
+        let name = match rest.strip_prefix(':') {
+            Some(name) => name.split(end).next().unwrap_or(""),
+            None if rest.starts_with(end) => "",
+            None => continue, // the start of another word
+        };
+        names.insert(name);
+        all += 1;
+        if names.len() > MAX_PREFIXES || all.saturating_mul(names.len()) > MAX_COPIES {
+            return Err(QErr::usage(format!("more than {MAX_PREFIXES} namespaces, or millions of declarations: not a file Office writes")));
+        }
+    }
+    Ok(())
+}
+
 impl Budget {
     /// For a reader that copies every tag with its attributes.
     pub fn of_copies() -> Self {
@@ -52,6 +79,7 @@ impl Budget {
 
     /// The parsed part; its tags and text are taken off the budget. Without recursion: that is what it guards.
     pub fn parse<'a>(&mut self, s: &'a str) -> Result<Document<'a>, QErr> {
+        few_namespaces(s)?;
         let doc = xml::parse_max(s, u32::try_from(self.nodes).unwrap_or(u32::MAX))?.ok_or_else(many_nodes)?;
         let (mut n, mut depth) = (doc.root(), 0usize);
         'nodes: loop {
@@ -107,6 +135,29 @@ mod tests {
         let text = format!("<a>{}</a>", "x".repeat(5 << 20));
         assert!(left.parse(&text).is_ok());
         assert!(why(left.parse(&text)).starts_with("more than 8 MB of text"));
+    }
+
+    #[test]
+    fn a_dtd_or_too_many_namespaces_are_refused_at_once() {
+        let start = std::time::Instant::now();
+        let entity = format!("<!DOCTYPE a [<!ENTITY x \"{}\">]><a>{}</a>", "y".repeat(1 << 20), "<b>&x;</b>".repeat(100_000));
+        assert!(why(Budget::default().parse(&entity)).contains("DTD"));
+        assert!(why(Budget::default().parse("<?xml version='1.0'?>\n<!DOCTYPE a><a/>")).contains("DTD"));
+        let declared = |n: usize| (0..n).map(|i| format!(" xmlns:n{i} = 'u{i}'")).collect::<String>();
+        let many = format!("<a{}>{}</a>", declared(60_000), "<n59999:b/>".repeat(100_000));
+        assert!(why(Budget::default().parse(&many)).contains("namespaces"));
+        // one more on each level, or on tags beside each other
+        let deep: String = (0..60_000).map(|i| format!("<a xmlns:n{i}='u'>")).collect();
+        assert!(why(Budget::default().parse(&deep)).contains("namespaces"));
+        let wide = format!("<a{}>{}</a>", declared(120), "<b xmlns='u'/>".repeat(1_000_000));
+        assert!(why(Budget::default().parse(&wide)).contains("namespaces"));
+        assert!(start.elapsed().as_secs() < 10, "{:?}", start.elapsed());
+        // Word declares some 40 at the root and two more in every picture; other programs repeat one on every cell
+        let word = format!("<a{}>{}</a>", declared(40), "<p xmlns:a='x'><q xmlns:pic='y'/></p>".repeat(20_000));
+        assert_eq!(why(Budget::default().parse(&word)), "");
+        let cells = format!("<a{}>{}</a>", declared(10), "<c xmlns='x'/>".repeat(500_000));
+        assert_eq!(why(Budget::default().parse(&cells)), "");
+        assert_eq!(why(Budget::default().parse("<a>&lt;!DOCTYPE html&gt; &amp; xmlns:a=\"x\"</a>")), "");
     }
 
     #[test]

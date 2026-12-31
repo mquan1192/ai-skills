@@ -80,7 +80,7 @@ Design limits of the lint: pattern-based, per file. G06 passes when anything in 
 
 On 22/12/2026, on Linux with GSAP 3.15.1 and Chromium: every rule of `q motion gsap-lint` that changed in 4.0.0 was run on a sample; the SplitText rules for Vietnamese (NFC, NFD) and Japanese were tried in the browser.
 
-In `rust/`: `cargo test --locked -p qopt` → 98 tests pass (shared by `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 31/12/2026).
+In `rust/`: `cargo test --locked -p qopt` → 103 tests pass (shared by `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 31/12/2026).
 
 ### Remove
 
@@ -91,7 +91,7 @@ In `rust/`: `cargo test --locked -p qopt` → 98 tests pass (shared by `q-lab`, 
 | Layer | Size | How to measure again |
 |---|---|---|
 | Always loaded (skill description) | 0 (the skill sets `disable-model-invocation: true`) | `qdev budget-check` |
-| When the skill comes or is called (`SKILL.md`) | about 5,700 bytes | `wc -c plugins/q-motion/skills/gsap/SKILL.md` |
+| When the skill comes or is called (`SKILL.md`) | about 7,500 bytes | `wc -c plugins/q-motion/skills/gsap/SKILL.md` |
 
 `references/` files load only when a mode needs them.
 

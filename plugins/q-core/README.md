@@ -137,7 +137,7 @@ Từ 3.1.0 tên trạng thái là `qkit.auto.json`, `qkit/state/`. Tên cũ (`ai
 
 - Chưa tải được `q` thì không có dòng nhắc; skill vẫn chạy và nói rõ kiểm nào chưa chạy.
 - Q Kit chỉ chạy trên Windows x64 và Linux x64. Máy khác ở lại 3.1.0: [UPGRADING.md](../../UPGRADING.md).
-- Tác vụ hẹn giờ có nội dung là chữ thường thì router không phân biệt được với lời bạn gõ.
+- Tác vụ hẹn giờ hay tin chuyển tiếp là chữ thường thì router không phân biệt được với lời bạn gõ.
 - `help` chỉ thấy gói nằm cạnh q-core (cùng marketplace). Số đo thời gian là của một máy thử.
 
 ## Chi tiết thêm

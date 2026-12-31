@@ -284,6 +284,22 @@ fn test_number_formats_per_language() {
     assert!(number_findings("１２３", "ja", "123", "en").is_empty());
     let changed = number_findings("１２３", "ja", "124", "en");
     assert!(changed.len() == 1 && changed[0].contains("missing 123, extra 124"), "{changed:?}");
+    // the same amount with other scale words
+    for (source, from, target, to) in [
+        ("Doanh thu 1.240 triệu đồng, 3 chi nhánh", "vi", "3支店の売上は12億4,000万ドン", "ja"),
+        ("売上は12億4,000万ドン", "ja", "Doanh thu 1,24 tỷ đồng", "vi"),
+        ("Doanh thu 1.240 triệu đồng", "vi", "Revenue of 1.24 billion dong", "en"),
+        ("5k orders", "en", "5.000 đơn", "vi"),
+    ] {
+        assert!(number_findings(source, from, target, to).is_empty(), "{source} / {target}");
+    }
+    for (source, from, target, to) in [
+        ("Doanh thu 1.240 triệu đồng", "vi", "売上は1億2,400万ドン", "ja"),
+        ("Doanh thu 1.240 triệu đồng, 3 chi nhánh", "vi", "売上は12億4,000万ドン", "ja"),
+        ("5k orders", "en", "50.000 đơn", "vi"),
+    ] {
+        assert_eq!(number_findings(source, from, target, to).len(), 1, "{source} / {target}");
+    }
 }
 
 #[test]

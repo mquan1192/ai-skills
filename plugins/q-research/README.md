@@ -68,7 +68,7 @@ Gói dùng công cụ ngoài (`web` cần mạng): nên để tắt sẵn và ch
 
 ### ✅ Kiểm đã chạy
 
-- [x] Trong `rust/`: `cargo test --locked -p qopt` → 98 test đạt (chung cho `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 31/12/2026).
+- [x] Trong `rust/`: `cargo test --locked -p qopt` → 103 test đạt (chung cho `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 31/12/2026).
 - [x] `q lab skill-lint plugins/q-research` và `claude plugin validate plugins/q-research --strict` thoát với mã 0 (22/12/2026).
 - [ ] Chưa thử các skill với Claude thật (`eval run` tốn token, cần chủ repo đồng ý); `web` chưa chạy với mạng thật.
 

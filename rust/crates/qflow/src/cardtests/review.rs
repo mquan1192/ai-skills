@@ -129,6 +129,7 @@ fn a_report_must_carry_the_pass() {
         ("src/app/a.txt:1\n\nVerdict: NOT PASS\n", "its verdict is 'NOT PASS'"),
         ("src/app/a.txt:1\n\n> Verdict: PASS\n\nKết luận: không đạt\n", "its verdict is 'không đạt'"),
         ("- Critical: src/app/a.txt:1 wrong\n\nPASS\n", "1 Critical or Major finding(s) are open"),
+        ("| AC-2 | Not met: rounding is missing | src/app/a.txt:1 |\n\nPASS\n", "1 row(s) or item(s) are open, the first in line 1"),
         ("Verdict: FAIL\n\n| CR-01 | Major | r | src/app/a.txt:1 | v2 | f |\n", "its verdict is 'FAIL'"),
     ] {
         t.write(&report(1), text);

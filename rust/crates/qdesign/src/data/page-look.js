@@ -48,7 +48,7 @@ function stackAt(x, y) {
     });
     i = -1;
   }
-  return out;
+  return withRows(out, x, y);
 }
 
 function tagName(e) {
@@ -194,7 +194,7 @@ function onPage(r, page, c, out) {
         var o = stack[i];
         if (!holds(o, r.e) && opacityOf(o) < 0.02) { continue; }
         var p = c.paint(o), own = getComputedStyle(o), svg = o.namespaceURI === 'http://www.w3.org/2000/svg', add = svg ? [] : drawn(o, r, x, y, c.colour);
-        if (/^(IMG|VIDEO|CANVAS|PICTURE|IFRAME|EMBED|OBJECT)$/.test(o.tagName) || (svg && p === 'picture')) { add.push({ any: EXTREMES, why: 'a picture' }); }
+        if (/^(IMG|VIDEO|CANVAS|PICTURE|IFRAME|EMBED|OBJECT)$/.test(o.tagName) || (svg && (p === 'picture' || o.tagName === 'use'))) { add.push({ any: EXTREMES, why: 'a picture' }); }
         else if (p === 'picture') {
           // a gradient that fills the letters is no ground
           if (own.backgroundClip !== 'text') { add = add.concat(imageLayers(own, c.colour)); }

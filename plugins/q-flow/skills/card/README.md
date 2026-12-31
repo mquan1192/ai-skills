@@ -71,8 +71,9 @@ Bảng đủ: [solo.md](references/solo.md), mục 1. Mốc 200 dòng trong bả
 **Review độc lập.** Claude so digest hiện tại với digest trong vé, rồi giao cho một sub-agent chỉ có quyền Read, Grep, Glob:
 card, digest, file đã đổi, bản cũ hoặc diff, không kèm lý lẽ của mình. Sub-agent trả một dòng cho mỗi tiêu chí (đạt, không đạt,
 không kiểm được), phát hiện kèm `file:line`, điều chưa xét, và `PASS` hoặc `FAIL`. Câu trả lời được lưu nguyên văn làm báo cáo;
-không có báo cáo thì không có PASS. Lệnh cũng đọc báo cáo: báo cáo tự kết luận FAIL, có dòng "Not met", còn lỗi Critical hoặc
-Major, hay không có `file:line` nào thì không ghi được PASS. Digest đổi trong lúc review thì kết quả là `OUTDATED`. Một `FAIL` được một vòng sửa; sau hai
+không có báo cáo thì không có PASS. Lệnh cũng đọc báo cáo: báo cáo tự kết luận FAIL, có dòng "Not met" hoặc "FAIL", còn lỗi Critical
+hoặc Major, hay không có `file:line` nào thì không ghi được PASS, và lời từ chối nêu đúng dòng đó. Dòng nào lệnh không chắc thì
+chỉ cảnh báo. Lệnh đọc bảng, dòng tiêu chí và nhãn mức độ, không đọc câu văn tự do, nên vẫn cần tự đọc báo cáo. Digest đổi trong lúc review thì kết quả là `OUTDATED`. Một `FAIL` được một vòng sửa; sau hai
 vòng cùng một vấn đề thì dừng và xem lại thiết kế.
 
 **Đầu vào:** `.workflow/workflow.config.json`, `CARD.md` của card, các file trong vùng.
@@ -165,7 +166,7 @@ thấy. Trong dự án git, file mà git bỏ qua (như `target/`) chỉ đượ
 | Release báo `OUTDATED` | File, `gate.tests` hoặc luật release đổi sau gate | Chạy gate lại |
 | Review `OUTDATED` | File đổi sau khi đóng băng | Đóng vé bằng ghi chú `OUTDATED ...`, gate và đóng băng lại |
 | `ticket done` từ chối PASS | Thiếu `--report`, hoặc báo cáo đã dùng cho vé khác | Lưu câu trả lời của người review rồi đưa đường dẫn vào `--report` |
-| Từ chối PASS vì nội dung báo cáo | Báo cáo tự ghi FAIL, "Not met", lỗi Critical / Major, hoặc không có `file:line` | Ghi `FAIL` rồi sửa, hoặc cho review lại; không sửa báo cáo |
+| Từ chối PASS vì nội dung báo cáo | Báo cáo tự ghi FAIL, "Not met", lỗi Critical / Major, hoặc không có `file:line` | Mở dòng mà thông báo nêu. Ghi `FAIL` rồi sửa, hoặc cho review lại; không sửa báo cáo |
 | `review start` dừng vì file ngoài vùng | Có file đổi ngoài vùng của card | Thêm file vào card, hoặc nêu lý do bằng `--outside "..."` |
 
 **Kiểm thử:** lệnh card được kiểm bằng bài kiểm tra Rust của crate `qflow` trong kho mã.

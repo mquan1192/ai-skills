@@ -292,7 +292,9 @@ fn review_report(p: &Project, r: &Request, tickets: &[Ticket]) -> Result<(String
     if !read.against.is_empty() {
         return refuse(format!(
             "--report '{given}' does not carry a pass: {}. Close the ticket with --note 'FAIL ...' and fix it, or save \
-             the full answer of the reviewer; a review without file:line is run again. Nothing was written.",
+             the full answer of the reviewer; a review without file:line is run again. If the line means something else, \
+             ask the reviewer for a new answer with one clear state for each item and the last line PASS; do not edit the \
+             report. Nothing was written.",
             read.against.join("; ")
         ));
     }

@@ -70,7 +70,7 @@ The router uses no network, calls no model and stores no prompt. The `q-core` st
 
 | Item | Now (measured 2026-12-31) |
 |---|---|
-| Available | 13 plugins, 72 skills: 21 model-invoked, 26 by file or word, 25 typed-only; 2,242 Rust tests pass on Linux |
+| Available | 13 plugins, 72 skills: 21 model-invoked, 26 by file or word, 25 typed-only; 2,271 Rust tests pass on Linux |
 | Beta | `q-stack`, `q-lang:zig`, `q-flow:require`, `q-review:challenge`, `q-review:spec-mine`, `q-review:security`, `q-code:test`, `q-code:rattle` ([Rattle](https://github.com/anthropics/rattle) is a research language, Linux x64 only) |
 | Not measured | Hook time on Windows |
 
