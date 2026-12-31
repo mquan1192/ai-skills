@@ -172,23 +172,24 @@ pub fn stack(project: &Path) -> Vec<Skill> {
     rows(STACK).filter_map(hit).collect()
 }
 
-/// Does the text of `asked` hold a word of this row? What a pattern of `drop` fits is taken out first: there the user
-/// refuses the thing ("no liquid glass") or means another one of that name. The patterns are compiled only after a hit.
-fn named_by_word(low: &str, row: &Value) -> bool {
+/// Does the prompt hold a word of this skill? What `not` names is out: "add a test user" asks for no test, "no liquid
+/// glass" for no glass. An entry between two `/` is a pattern; those are compiled only when a word is there.
+fn said(row: &Value, prompt: &str) -> bool {
     let words = strs(jget(row, &["words"]));
-    let hit = |t: &str| words.iter().any(|w| has_keyword(t, w, Edge::Router));
-    if !hit(low) {
+    if words.is_empty() {
         return false;
     }
-    let drop = strs(jget(row, &["drop"]));
-    if drop.is_empty() {
-        return true;
+    let hit = |t: &str| words.iter().any(|w| has_keyword(t, w, Edge::Router));
+    let pattern = |n: &&str| n.len() > 2 && n.starts_with('/') && n.ends_with('/');
+    let (patterns, phrases): (Vec<&str>, Vec<&str>) = strs(jget(row, &["not"])).into_iter().partition(pattern);
+    let mut low = asked(prompt, &phrases);
+    if !hit(&low) {
+        return false;
     }
-    let mut left = low.to_owned();
-    for re in drop.iter().filter_map(|p| Re::new(p, 0).ok()) {
-        left = re.sub_fn(&left, 0, |_| " ".to_owned());
+    for re in patterns.iter().filter_map(|p| Re::new(p.get(1..p.len() - 1)?, 0).ok()) {
+        low = re.sub_fn(&low, 0, |_| " ".to_owned());
     }
-    hit(&left)
+    hit(&low)
 }
 
 /// The skills for the files at hand (paths inside the project) and the words of a prompt, best first: words, then file by
@@ -197,8 +198,8 @@ fn named_by_word(low: &str, row: &Value) -> bool {
 /// count again by its extension, so a Blade page brings no PHP rules.
 /// Two of one kind stand in the order of the table, by name: the next event brings the second.
 fn fitting(rows: &[&'static Value], project: &Path, files: &[String], prompt: &str) -> Vec<Skill> {
-    let low = if prompt.is_empty() { String::new() } else { asked(prompt, &[]) };
-    let mut found: Vec<&'static Value> = rows.iter().filter(|row| named_by_word(&low, row)).copied().collect();
+    let by_word = |row: &&&Value| !prompt.is_empty() && said(row, prompt);
+    let mut found: Vec<&'static Value> = rows.iter().filter(by_word).copied().collect();
     let root = Root::new(project);
     for rel in files {
         let (at, base) = rel.rsplit_once('/').unwrap_or(("", rel));
@@ -883,8 +884,10 @@ mod tests {
             let mut found = std::collections::BTreeMap::new();
             for case in jget(&cases, &["cases"]).as_array().unwrap() {
                 let get = |key: &str| jget(case, &[key]).as_str().unwrap_or("");
-                let hit = named_by_word(&asked(get("query"), &[]), row);
+                let hit = said(row, get("query"));
                 if jget(case, &["on_topic"]).as_bool() == Some(true) {
+                    // requests for tests come in few forms: each case is one that was missed before
+                    assert!(hit || skill != "test", "{}: {}", get("id"), get("query"));
                     *found.entry(get("lang")).or_insert(0) += usize::from(hit);
                 } else {
                     assert!(!hit, "{}: {}", get("id"), get("query"));
@@ -897,7 +900,7 @@ mod tests {
     #[test]
     fn a_refused_thing_brings_no_skill() {
         let row = table().iter().find(|r| jget(r, &["skill"]).as_str() == Some("q-design:liquid-glass")).unwrap();
-        let hit = |q: &str| named_by_word(&asked(q, &[]), row);
+        let hit = |q: &str| said(row, q);
         for q in [
             "Turn the header into liquid glass",
             "Replace the toolbar background with liquid glass",

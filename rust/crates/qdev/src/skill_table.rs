@@ -22,8 +22,8 @@
 //! - `text <file> <pattern>`: a file of the root matches the regular expression;
 //! - `none <file> <pattern>`: the project lines below, up to the next `for`, do not count when a file of the root matches;
 //! - `words <word>; <word>`: the user's message holds one of them;
-//! - `drop <pattern>`: what this regular expression fits in the message (in lower case) is taken out before the words are
-//!   looked for: a refusal, another thing of the same name. More than one line may stand.
+//! - `not <phrase>; <phrase>`: taken out of the message before the words are looked for (`test user` for the word `add a test`).
+//!   A line `not /<pattern>/` holds one regular expression for the message in lower case, and more than one may stand.
 //!
 //! `rules: "<CODE> <CODE>"` names rules of `shared/rules/<skill>.rules.tsv` that go with the body. `baseline` and
 //! `upstream-docs` belong to `qdev baseline`; their form is checked here.
@@ -121,7 +121,7 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
     let mut row = Map::new();
     row.insert("skill".into(), Value::from(skill));
     let (mut wanted, mut project, mut folders, mut none) = (None, Vec::new(), Vec::new(), Vec::new());
-    let mut drop: Vec<&str> = Vec::new();
+    let mut not: Vec<&str> = Vec::new();
     for line in signals.lines().map(str::trim).filter(|l| !l.is_empty()) {
         let (kind, rest) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
         let rest = rest.trim();
@@ -138,21 +138,18 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
                 folders.push(Value::Object(rule));
                 continue;
             }
-            "words" => {
+            "not" if rest.strip_prefix('/').is_some_and(|r| r.len() > 1 && r.ends_with('/')) => {
+                // the router compiles it the same way
+                Re::new(rest.get(1..rest.len() - 1).unwrap_or(""), 0).map_err(|e| at(e.msg))?;
+                not.push(rest);
+                continue;
+            }
+            "words" | "not" => {
                 let words: Vec<&str> = rest.split(';').map(str::trim).filter(|w| !w.is_empty()).collect();
                 if words.is_empty() {
                     return Err(at("no word".to_owned()));
                 }
-                ("words", list(&words))
-            }
-            "drop" => {
-                if rest.is_empty() {
-                    return Err(at("no pattern".to_owned()));
-                }
-                // the router compiles it the same way
-                Re::new(rest, 0).map_err(|e| at(e.msg))?;
-                drop.push(rest);
-                continue;
+                (if kind == "not" { "not" } else { "words" }, list(&words))
             }
             "for" => {
                 wanted = Some(list(&file_names(rest).map_err(at)?));
@@ -177,7 +174,7 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
                 project.push(Value::Object(rule));
                 continue;
             }
-            _ => return Err(at("not one of name, file, dir, for, root, json, text, none, words, drop".to_owned())),
+            _ => return Err(at("not one of name, file, dir, for, root, json, text, none, words, not".to_owned())),
         };
         if row.insert(key.into(), value).is_some() {
             return Err(at(format!("a second {kind} line")));
@@ -186,17 +183,23 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
     if !row.contains_key("name") {
         return Err("signals has no name line".to_owned());
     }
-    if !drop.is_empty() {
-        if !row.contains_key("words") {
-            return Err("signals has a drop line but no words".to_owned());
-        }
-        row.insert("drop".into(), list(&drop));
-    }
     if !project.is_empty() {
         row.insert("project".into(), Value::Array(project));
     }
     if !folders.is_empty() {
         row.insert("folders".into(), Value::Array(folders));
+    }
+    if !not.is_empty() {
+        let patterns = not.iter().map(|p| Value::from(*p));
+        match row.get_mut("not") {
+            Some(Value::Array(phrases)) => phrases.extend(patterns),
+            _ => {
+                row.insert("not".into(), Value::Array(patterns.collect()));
+            }
+        }
+    }
+    if row.contains_key("not") && !row.contains_key("words") {
+        return Err("signals: a not line belongs to a words line".to_owned());
     }
     if ["files", "folders", "project", "words"].iter().all(|k| !row.contains_key(*k)) {
         return Err("signals names nothing to look for".to_owned());
@@ -401,12 +404,12 @@ mod tests {
 
     #[test]
     fn a_row() {
-        let signals = "name Web code\nfile .py Dockerfile\ndir migrations\nwords pre-mortem; phản biện\n\
+        let signals = "name Web code\nfile .py Dockerfile\ndir migrations\nwords pre-mortem; phản biện\nnot ở pre-mortem\nnot /no (?:real )?pre-mortem/\n\
                        for .ts\nroot next.config.*\njson package.json dependencies,devDependencies react !expo\n\
                        for .py\ntext requirements*.txt ^\\s*flask (a|b)\ndir dags .github/workflows\n\
                        none *.toml ^django\nroot dags.cfg\nfor .js\nroot a.js";
         let made = pyjson::dumps(&Value::Object(row("q-x:y", signals).expect("row")), Opts::utf8());
-        let want = r#"{"skill": "q-x:y", "name": "Web code", "files": [".py", "Dockerfile"], "words": ["pre-mortem", "phản biện"], "project": [{"for": [".ts"], "root": ["next.config.*"]}, {"for": [".ts"], "json": "package.json", "keys": ["dependencies", "devDependencies"], "packages": ["react"], "not": ["expo"]}, {"for": [".py"], "text": "requirements*.txt", "pattern": "^\\s*flask (a|b)"}, {"for": [".py"], "root": ["dags.cfg"], "none": [{"text": "*.toml", "pattern": "^django"}]}, {"for": [".js"], "root": ["a.js"]}], "folders": [{"dirs": ["migrations"]}, {"for": [".py"], "dirs": ["dags", ".github/workflows"]}]}"#;
+        let want = r#"{"skill": "q-x:y", "name": "Web code", "files": [".py", "Dockerfile"], "words": ["pre-mortem", "phản biện"], "not": ["ở pre-mortem", "/no (?:real )?pre-mortem/"], "project": [{"for": [".ts"], "root": ["next.config.*"]}, {"for": [".ts"], "json": "package.json", "keys": ["dependencies", "devDependencies"], "packages": ["react"], "not": ["expo"]}, {"for": [".py"], "text": "requirements*.txt", "pattern": "^\\s*flask (a|b)"}, {"for": [".py"], "root": ["dags.cfg"], "none": [{"text": "*.toml", "pattern": "^django"}]}, {"for": [".js"], "root": ["a.js"]}], "folders": [{"dirs": ["migrations"]}, {"for": [".py"], "dirs": ["dags", ".github/workflows"]}]}"#;
         assert_eq!(made, want);
     }
 
@@ -460,8 +463,9 @@ mod tests {
             ("name X\nfor .py\njson a.json deps", "is needed"),
             ("name X\next .py", "not one of"),
             ("name X\nwords ;", "no word"),
-            ("name X\nwords a\ndrop (", "drop ("),
-            ("name X\nfile .py\ndrop a", "no words"),
+            ("name X\nfile .py\nnot a b", "belongs to a words line"),
+            ("name X\nfile .py\nnot /a/", "belongs to a words line"),
+            ("name X\nwords a\nnot /(/", "not /(/"),
         ] {
             let got = row("q-x:y", signals).expect_err(signals);
             assert!(got.contains(why), "{signals}: {got}");

@@ -42,7 +42,7 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 | [`q-core`](plugins/q-core/README.en.md) | Reminder item 13, `kb-code`: when Claude opens a code file that a decision, a risk or many files depend on, one line names `q kb brief`; once per file, at most three files per context. `q auto off kb-code` switches it off |
 | [`q-code`](plugins/q-code/README.en.md), [`q-review`](plugins/q-review/README.en.md) | `change`, `debug`, `rust`, `port` and the review skill `code` use `q kb brief` when the project has a `.qkb/` folder: before an edit to see what it touches, after it to check every user |
 | `q-code` | `test` (beta): writes tests for code that exists, judges whether a suite can be trusted, derives test cases from a specification, repairs flaky or slow tests. The router brings it when a request is about writing or judging tests; it adds nothing to the start of a session |
-| `q-code` | `q code mutate`: changes the code one spot at a time in a copy of the project, runs the tests and lists the changes they did not notice. 12 languages, no library, no network |
+| `q-code` | `q code mutate`: changes the code one spot at a time in a copy of the project, runs the tests and lists the changes they did not notice. Flaky tests and changes that do not compile are told apart. 12 languages, no library, no network |
 | `q-kb` | `q kb verify --links` lists file names in backticks that lead to no file under `backtick_paths`: information only |
 | Install | `q setup` and `install-cli.ps1` accept 4.2.0 as the installed version |
 
@@ -79,7 +79,7 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 - macOS: nothing in this version was run there. Windows: on GitHub's machines only, not on a user's machine.
 - The new and changed pages: in Chromium only, with its automatic dark mode forced on. Not in Safari or Firefox, not on a phone, not with a screen reader, not with the extension Dark Reader itself.
 - The changed texts of the skills: not run with a real model, except `q-code:test`.
-- `q code mutate`: with real projects in Python, JavaScript, Go and Rust on Linux only. On Windows, and with the other languages, it was not tried on a real project.
+- `q code mutate`: with real projects in Python, JavaScript, Go and Rust on Linux only, with small samples in C++, PHP and TypeScript too. On Windows only its own tests ran; with the other languages it was not tried.
 
 ## [4.2.0] - 2026-12-28
 

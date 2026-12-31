@@ -39,6 +39,41 @@
       "query": "Test test_cache.py lúc xanh lúc đỏ trên CI, xử lý giúp anh."
     },
     {
+      "id": "test-vi-o06",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Tạo unit test cho price.py."
+    },
+    {
+      "id": "test-vi-o07",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Viết testcase cho màn hình đăng nhập."
+    },
+    {
+      "id": "test-vi-o08",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Viết kiểm thử đơn vị cho module thuế."
+    },
+    {
+      "id": "test-vi-o09",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Test hay bị chập chờn, sửa giúp anh."
+    },
+    {
+      "id": "test-vi-o10",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Test chạy lâu quá, làm nhanh hơn."
+    },
+    {
       "id": "test-vi-n01",
       "lang": "vi",
       "should_trigger": false,
@@ -72,6 +107,34 @@
       "should_trigger": false,
       "near": "none",
       "query": "Test thử xem mail này đọc có ổn không."
+    },
+    {
+      "id": "test-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Chạy bộ test giúp anh rồi commit."
+    },
+    {
+      "id": "test-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Thêm test user vào database staging."
+    },
+    {
+      "id": "test-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Viết test plan cho đợt nghiệm thu."
+    },
+    {
+      "id": "test-vi-n09",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Em test cho anh cái form này."
     },
     {
       "id": "test-en-o01",
@@ -109,6 +172,41 @@
       "query": "tests/test_cache.py is a flaky test, repair it."
     },
     {
+      "id": "test-en-o06",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Create unit tests for price.py."
+    },
+    {
+      "id": "test-en-o07",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "I need unit tests for the cart module."
+    },
+    {
+      "id": "test-en-o08",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Add a regression test for this bug."
+    },
+    {
+      "id": "test-en-o09",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "The tests are slow, make them faster."
+    },
+    {
+      "id": "test-en-o10",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "test_cache.py is flaky."
+    },
+    {
       "id": "test-en-n01",
       "lang": "en",
       "should_trigger": false,
@@ -142,6 +240,48 @@
       "should_trigger": false,
       "near": "none",
       "query": "What does the word test mean in statistics?"
+    },
+    {
+      "id": "test-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Add a test user to the staging database."
+    },
+    {
+      "id": "test-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Write a test message to the queue."
+    },
+    {
+      "id": "test-en-n08",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Commit without running the test suite."
+    },
+    {
+      "id": "test-en-n09",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Add the tests folder to .gitignore."
+    },
+    {
+      "id": "test-en-n10",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Does the insurance raise coverage limits for drivers?"
+    },
+    {
+      "id": "test-en-n11",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "The test suite fails since the last commit, find out why."
     },
     {
       "id": "test-ja-o01",
@@ -179,6 +319,41 @@
       "query": "この単体テスト、たまに失敗するので直して。"
     },
     {
+      "id": "test-ja-o06",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "price.py のテスト書いて。"
+    },
+    {
+      "id": "test-ja-o07",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "price.py のユニットテストを作って。"
+    },
+    {
+      "id": "test-ja-o08",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "ユニットテスト作成をお願いします。"
+    },
+    {
+      "id": "test-ja-o09",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "テストが不安定なので直して。"
+    },
+    {
+      "id": "test-ja-o10",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "テストが遅いので速くして。"
+    },
+    {
       "id": "test-ja-n01",
       "lang": "ja",
       "should_trigger": false,
@@ -212,6 +387,27 @@
       "should_trigger": false,
       "near": "none",
       "query": "このメールの文面、自然か見て。"
+    },
+    {
+      "id": "test-ja-n06",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "このテストコードを実行して。"
+    },
+    {
+      "id": "test-ja-n07",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "結合テスト環境のURLを教えて。"
+    },
+    {
+      "id": "test-ja-n08",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "保険のカバレッジを比較して。"
     }
   ]
 }

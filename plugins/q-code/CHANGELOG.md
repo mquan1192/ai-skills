@@ -6,7 +6,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ### Added
 - New beta skill `test`: tests for code that exists, a verdict on an old suite, a table of test cases from a specification, repair of flaky or slow tests. The expected value comes from the requirement, a fault found in the product stands first in the report, and the tests are proved by breaking the code. The router brings it by the words of the request (Vietnamese, English, Japanese).
-- `q code mutate --files F --apply -- <test command>`: one change at a time (`<` to `<=`, a number by one, a call left out) in copies of the project in the temporary folder. Exit 0 = every change noticed, 1 = the list of those that were not, 2 = the tests fail before any change or do not read the file. `--patch` takes only the lines of a change, `--max 0` tries all of them. Python, TypeScript, JavaScript, C#, Java, Kotlin, Swift, PHP, Zig, Rust, Go and C++.
+- `q code mutate --files F --apply -- <test command>`: one change at a time (`<` to `<=`, a number by one, a call left out) in copies of the project in the temporary folder. Exit 0 = every change noticed, 1 = the list of those that were not, 2 = no result (the tests fail before any change, are flaky, leave something behind outside the project folder or do not read the file). A failure counts only while the unchanged code still passes; changes that do not compile are counted apart. A stopped run ends its tests and removes its copies. `--patch` takes only the lines of a change, `--max 0` tries all of them. Python, TypeScript, JavaScript, C#, Java, Kotlin, Swift, PHP, Zig, Rust, Go and C++.
 
 ### Changed
 - `change`: the page on test mistakes names `q code mutate --patch` for logic where a wrong limit is costly.
