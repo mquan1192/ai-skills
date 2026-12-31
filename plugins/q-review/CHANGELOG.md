@@ -6,7 +6,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ### Added
 - `code` has a light level: `/q-review:code light`. One fresh reviewer that does not see the conversation does every axis, tries to refute its own findings and answers in the chat, without a report file. A small change (at most 50 lines in 5 files, no sensitive surface, no medium or critical card) takes it by itself; before, a change of 19 lines could open three extra passes. `full` asks for the whole report.
-- `q review doc-scan` compares the numbers of a document with each other, in Vietnamese, Japanese and English: DS13 one label with two numbers (summary, tables, body, conclusion), DS14 a percentage or a quantity x unit price that does not follow from the numbers beside it, in a sentence or a table column, DS15 the same digits with another unit. All are hints for a person to confirm; `docs/details.en.md` says what they do not find.
+- `q review doc-scan` compares the numbers of a document with each other, in Vietnamese, Japanese and English: DS13 one label with two numbers (summary, tables, body, conclusion), DS14 a percentage or a quantity x unit price that does not follow from the numbers beside it, in a sentence or a table column, DS15 the same digits with another unit. All are hints for a person to confirm; in doubt the scan stays silent, and `docs/details.en.md` says what it does not find. The time grows with the length of the text; for a document made of thousands of equal labels or a table with dozens of percentage columns, a line `not compared:` names what was left out (`--json`: `not_compared`).
 
 ### Changed
 - **The typed skill `independent` is now `/q-review:code light`.** The old command no longer exists; `q core doctor` names the new one.

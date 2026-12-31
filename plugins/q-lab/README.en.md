@@ -94,5 +94,5 @@ Technology: the `q lab …` commands of one Rust program; no extra packages, no 
 - `lint` is a floor: it does not judge wording or whether the steps are right.
 - `import` scans only the first 1 MiB of each file, does not open nested zip files or Office files; documents about hooks or defences can raise REVIEW and need a person to read them.
 - The licence is recognised from characteristic text (MIT, Apache-2.0, BSD, ISC, CC0, CC BY, GPL, MPL, BUSL...); unfamiliar text is reported as "unknown" for a person to read.
-- `score-pair` counts cases, not runs: a case that runs several times is still one case. With fewer than 6 changed cases it always answers that there are not enough cases to tell. It was not tried on a results file of `claude plugin eval`.
+- `score-pair` counts cases, not runs: a case that runs several times is still one case. With fewer than 6 changed cases it always answers that there are not enough cases to tell. A case with only a status such as "ok", or with a score other than 1 and 0, is named as unclear and left out. It was not tried on a results file of `claude plugin eval`.
 - `eval` only measures whether a skill is called. To compare quality with and without the plugin: `claude plugin eval` of Claude Code (costs model calls).

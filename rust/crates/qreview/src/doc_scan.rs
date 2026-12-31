@@ -369,7 +369,8 @@ fn lengths(paras: &[&Item], ja: bool, limits: &Limits, hints: &mut Hints) -> Res
     Ok(())
 }
 
-fn scan(items: &[Item], extra: &Extra, lang: &str, limits: &Limits, base: &Path) -> Result<Vec<Hint>, QErr> {
+/// The hints, and what was too large to compare.
+fn scan(items: &[Item], extra: &Extra, lang: &str, limits: &Limits, base: &Path) -> Result<(Vec<Hint>, Vec<String>), QErr> {
     let mut hints = Hints::default();
     let paras: Vec<&Item> = items.iter().filter(|i| !i.heading).collect();
     // DS01 unfinished text
@@ -441,8 +442,8 @@ fn scan(items: &[Item], extra: &Extra, lang: &str, limits: &Limits, base: &Path)
     checks::dates(items, &mut hints)?;
     checks::totals(&extra.tables, &mut hints)?;
     checks::characters(items, &mut hints);
-    numbers::check(items, &extra.tables, lang, &mut hints)?;
-    Ok(hints.0)
+    let skipped = numbers::check(items, &extra.tables, lang, &mut hints)?;
+    Ok((hints.0, skipped))
 }
 
 /// `[para 12] text {mark}`; a heading starts with `#`.
@@ -524,7 +525,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         paragraph: a.int("max-paragraph").unwrap_or(180) as f64,
     };
     let base = fs::abspath(Path::new(document));
-    let hints = scan(&items, &extra, lang, &limits, base.parent().unwrap_or(&base))?;
+    let (hints, skipped) = scan(&items, &extra, lang, &limits, base.parent().unwrap_or(&base))?;
     let headings = items.iter().filter(|i| i.heading).count();
     let paragraphs = items.len() - headings;
     let list: Vec<Value> = hints
@@ -535,6 +536,9 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         "summary" => qlib::obj! {"file" => name, "lang" => lang, "headings" => headings, "paragraphs" => paragraphs, "hints" => hints.len()},
         "hints" => list.clone(),
     };
+    if let Some(map) = data.as_object_mut().filter(|_| !skipped.is_empty()) {
+        map.insert("not_compared".into(), Value::from(skipped.clone()));
+    }
     let pretty = pyjson::Opts::utf8().indent(1);
     if let Some(path) = full_path {
         fs::write_text_native(Path::new(path), &pyjson::dumps(&data, pretty))?;
@@ -559,6 +563,9 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         }
     }
     out::line(&format!("doc_scan: {name}: {} hint(s) (language {lang}, {headings} heading(s), {paragraphs} paragraph(s))", hints.len()));
+    for what in &skipped {
+        out::line(&format!("doc_scan: not compared: {what}"));
+    }
     let limit = a.int("limit").unwrap_or(40);
     let take = if limit <= 0 { hints.len() } else { usize::try_from(limit).unwrap_or(usize::MAX) };
     let (mut size, mut shown) = (200, 0);

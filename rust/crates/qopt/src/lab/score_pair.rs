@@ -9,7 +9,10 @@ use std::collections::HashMap;
 
 const SELF: &str = "q lab score-pair";
 const ID_KEYS: [&str; 5] = ["id", "case_id", "case", "task_id", "name"];
-const PASS_KEYS: [&str; 7] = ["pass", "passed", "ok", "success", "result", "outcome", "status"];
+/// The fields that can say pass or fail. "ok" and "completed" in one of them say only that the run ended.
+const PASS_KEYS: [&str; 7] = ["pass", "passed", "result", "outcome", "success", "ok", "status"];
+/// These come before a `score`; `success`, `ok` and `status` can speak of the call and come after it.
+const BEFORE_SCORE: usize = 4;
 const COST_KEYS: [&str; 3] = ["cost", "cost_usd", "total_cost_usd"];
 const TOKEN_KEYS: [&str; 2] = ["tokens", "total_tokens"];
 /// Ids shown per list without `--all`.
@@ -34,6 +37,10 @@ struct Case {
     /// Pass or fail of each valid run.
     runs: Vec<bool>,
     invalid: usize,
+    /// Runs that ended and do not say whether the case passed.
+    unclear: usize,
+    /// Costs and token counts that are negative or no number.
+    unusable: usize,
     cost: Vec<f64>,
     tokens: Vec<f64>,
     /// `should_trigger` of a trigger case: the case is another one when the two files disagree.
@@ -44,7 +51,7 @@ impl Case {
     /// Half of the runs or more pass; a trigger case that must stay silent needs more than half, as in `trigger-eval
     /// score`. None = no valid run.
     fn passed(&self) -> Option<bool> {
-        if self.runs.is_empty() {
+        if self.runs.is_empty() || self.unclear > 0 {
             return None;
         }
         let good = 2 * self.runs.iter().filter(|r| **r).count();
@@ -71,6 +78,10 @@ impl Side {
     fn invalid(&self) -> usize {
         self.cases.iter().map(|c| c.invalid).sum()
     }
+
+    fn unusable(&self) -> usize {
+        self.cases.iter().map(|c| c.unusable).sum()
+    }
 }
 
 fn shown_id(v: &Value) -> Option<String> {
@@ -81,50 +92,103 @@ fn shown_id(v: &Value) -> Option<String> {
     }
 }
 
-/// `Ok(None)` = the run did not finish ("error", "timeout", "invalid").
-fn outcome(run: &Value) -> Result<Option<bool>, ()> {
-    let Some(v) = PASS_KEYS.iter().find_map(|k| run.get(*k).filter(|v| !v.is_null())) else { return Err(()) };
+enum Outcome {
+    Pass,
+    Fail,
+    /// "error", "timeout", "invalid": the run did not finish.
+    Broken,
+    /// "ok", "completed": the run ended, and nothing says how.
+    Ended,
+}
+
+fn read_outcome(v: &Value) -> Option<Outcome> {
+    let of = |good: bool| if good { Outcome::Pass } else { Outcome::Fail };
     match v {
-        Value::Bool(b) => Ok(Some(*b)),
-        Value::Number(n) if n.as_f64() == Some(1.0) => Ok(Some(true)),
-        Value::Number(n) if n.as_f64() == Some(0.0) => Ok(Some(false)),
+        Value::Bool(b) => Some(of(*b)),
+        Value::Number(n) if n.as_f64() == Some(1.0) => Some(Outcome::Pass),
+        Value::Number(n) if n.as_f64() == Some(0.0) => Some(Outcome::Fail),
         Value::String(s) => match text::strip(s).to_lowercase().as_str() {
-            "pass" | "passed" | "ok" | "success" | "true" => Ok(Some(true)),
-            "fail" | "failed" | "failure" | "false" => Ok(Some(false)),
-            "error" | "timeout" | "invalid" | "crash" | "skipped" => Ok(None),
-            _ => Err(()),
+            "pass" | "passed" | "true" => Some(Outcome::Pass),
+            "fail" | "failed" | "failure" | "false" => Some(Outcome::Fail),
+            "error" | "timeout" | "invalid" | "crash" | "skipped" => Some(Outcome::Broken),
+            "ok" | "success" | "succeeded" | "completed" | "complete" | "done" | "finished" => Some(Outcome::Ended),
+            _ => None,
         },
-        _ => Err(()),
+        _ => None,
     }
 }
 
-fn number(run: &Value, keys: &[&str]) -> Option<f64> {
-    keys.iter().find_map(|k| run.get(*k).and_then(Value::as_f64)).filter(|x| x.is_finite() && *x >= 0.0)
+/// None = nothing in the row speaks of an outcome. `binary` = every score of the file is 1 or 0; where a pass begins on
+/// another scale is not known here.
+fn outcome(run: &Value, binary: bool) -> Option<Outcome> {
+    let mut said: Vec<(usize, Outcome)> = Vec::new();
+    for (n, key) in PASS_KEYS.iter().enumerate() {
+        // a status that is a number is an exit code or an HTTP status
+        let value = run.get(*key).filter(|v| *key != "status" || v.is_string());
+        said.extend(value.and_then(read_outcome).map(|o| (n, o)));
+    }
+    let clear = |o: &Outcome| matches!(o, Outcome::Pass | Outcome::Fail);
+    if let Some(at) = said.iter().position(|(n, o)| *n < BEFORE_SCORE && clear(o)) {
+        return Some(said.swap_remove(at).1);
+    }
+    if said.iter().any(|(_, o)| matches!(o, Outcome::Broken)) {
+        return Some(Outcome::Broken);
+    }
+    if let Some(score) = run.get("score").filter(|v| !v.is_null()) {
+        let read = read_outcome(score).filter(|o| binary && clear(o));
+        return read.or_else(|| (!said.is_empty()).then_some(Outcome::Ended));
+    }
+    match said.iter().position(|(_, o)| clear(o)) {
+        Some(at) => Some(said.swap_remove(at).1),
+        None => said.pop().map(|(_, o)| o),
+    }
 }
 
-fn tokens(run: &Value) -> Option<f64> {
+/// The first of these fields that is there: a number from 0 up, or `Err` = a value that is none.
+fn number(run: &Value, keys: &[&str]) -> Option<Result<f64, ()>> {
+    let v = keys.iter().find_map(|k| run.get(*k).filter(|v| !v.is_null()))?;
+    Some(v.as_f64().filter(|x| x.is_finite() && *x >= 0.0).ok_or(()))
+}
+
+fn tokens(run: &Value) -> Option<Result<f64, ()>> {
     number(run, &TOKEN_KEYS).or_else(|| {
         let from = run.get("usage").unwrap_or(run);
-        let (input, output) = (number(from, &["input_tokens"]), number(from, &["output_tokens"]));
-        if input.is_none() && output.is_none() { None } else { Some(input.unwrap_or(0.0) + output.unwrap_or(0.0)) }
+        match (number(from, &["input_tokens"]), number(from, &["output_tokens"])) {
+            (Some(Ok(input)), Some(Ok(output))) => Some(Ok(input + output)),
+            (Some(Err(())), _) | (_, Some(Err(()))) => Some(Err(())),
+            (one, other) => one.or(other),
+        }
     })
 }
 
 /// One run goes into its case. `Err` = no pass or fail in a run that counts as valid.
-fn add_run(case: &mut Case, run: &Value) -> Result<(), ()> {
+fn add_run(case: &mut Case, run: &Value, binary: bool) -> Result<(), ()> {
     let valid = run.get("valid").map_or_else(|| !run.get("error").is_some_and(pyjson::truthy), pyjson::truthy);
     let passed = match (valid, case.should, run.get("triggered")) {
-        (false, _, _) => None,
-        (true, Some(should), Some(triggered)) => Some(pyjson::truthy(triggered) == should),
-        _ => outcome(run)?,
+        (false, _, _) => Outcome::Broken,
+        (true, Some(should), Some(triggered)) if pyjson::truthy(triggered) == should => Outcome::Pass,
+        (true, Some(_), Some(_)) => Outcome::Fail,
+        _ => outcome(run, binary).ok_or(())?,
     };
-    let Some(passed) = passed else {
-        case.invalid += 1;
-        return Ok(());
-    };
-    case.runs.push(passed);
-    case.cost.extend(number(run, &COST_KEYS));
-    case.tokens.extend(tokens(run));
+    match passed {
+        Outcome::Broken => {
+            case.invalid += 1;
+            return Ok(());
+        }
+        Outcome::Ended => {
+            case.unclear += 1;
+            return Ok(());
+        }
+        Outcome::Pass => case.runs.push(true),
+        Outcome::Fail => case.runs.push(false),
+    }
+    for (value, list) in [(number(run, &COST_KEYS), &mut case.cost), (tokens(run), &mut case.tokens)] {
+        match value {
+            Some(Ok(v)) => list.push(v),
+            Some(Err(())) => case.unusable += 1,
+            None => {}
+        }
+    }
     Ok(())
 }
 
@@ -135,14 +199,23 @@ fn read(path: &str) -> Result<Side, String> {
     let body = String::from_utf8(raw).map_err(|_| format!("{path} is not UTF-8"))?;
     let body = fs::universal_newlines(body.trim_start_matches('\u{feff}'));
     let mut side = Side::default();
-    for (n, line) in text::splitlines(&body, false).iter().enumerate() {
-        if text::strip(line).is_empty() {
-            continue;
-        }
-        let Ok(row) = pyjson::loads(line) else {
-            side.broken += 1;
-            continue;
+    let mut rows = Vec::new();
+    for (n, line) in text::splitlines(&body, false).iter().enumerate().filter(|(_, l)| !text::strip(l).is_empty()) {
+        // Python writes a cost that is no number as a bare NaN, which is no JSON: read as a text, it is left out
+        let named = || {
+            ["-Infinity", "Infinity", "NaN"].iter().fold(line.to_string(), |s, w| {
+                s.replace(&format!(": {w}"), &format!(": \"{w}\"")).replace(&format!(":{w}"), &format!(":\"{w}\""))
+            })
         };
+        match pyjson::loads(line).or_else(|_| pyjson::loads(&named())) {
+            Ok(row) => rows.push((n, row)),
+            Err(_) => side.broken += 1,
+        }
+    }
+    let runs = rows.iter().flat_map(|(_, r)| r.get("runs").and_then(Value::as_array).map_or(std::slice::from_ref(r), Vec::as_slice));
+    let mut scores = runs.filter_map(|r| r.get("score").and_then(Value::as_f64));
+    let binary = scores.all(|x| x == 0.0 || x == 1.0);
+    for (n, row) in rows {
         let Some(id) = ID_KEYS.iter().find_map(|k| row.get(*k).and_then(shown_id)) else {
             if row.get("tool").is_some() {
                 continue; // the first line of a trigger-eval file
@@ -156,16 +229,16 @@ fn read(path: &str) -> Result<Side, String> {
         let Some(case) = side.cases.get_mut(i) else { continue };
         let should = row.get("should_trigger").map(pyjson::truthy);
         let missing = |()| {
-            format!("{path} line {}: no pass or fail for {id}; give one of {} as true / false or pass / fail", n + 1, PASS_KEYS.join(", "))
+            format!("{path} line {}: no pass or fail for {id}; give one of {} as true / false or pass / fail, or a score of 1 / 0", n + 1, PASS_KEYS.join(", "))
         };
         if let Some(runs) = row.get("runs").and_then(Value::as_array) {
             *case = Case { id: id.clone(), should, ..Case::default() };
             for run in runs {
-                add_run(case, run).map_err(missing)?;
+                add_run(case, run, binary).map_err(missing)?;
             }
         } else {
             case.should = should.or(case.should);
-            add_run(case, &row).map_err(missing)?;
+            add_run(case, &row, binary).map_err(missing)?;
         }
     }
     if side.cases.is_empty() {
@@ -203,12 +276,14 @@ fn interval(good: usize, all: usize) -> (f64, f64) {
 }
 
 fn mean(values: &[f64]) -> Option<f64> {
-    if values.is_empty() { None } else { Some(values.iter().sum::<f64>() / values.len() as f64) }
+    // divided first: the sum of very large values is no number any more
+    let n = values.len() as f64;
+    if values.is_empty() { None } else { Some(values.iter().sum::<f64>() / n).filter(|m| m.is_finite()).or(Some(values.iter().map(|v| v / n).sum())) }
 }
 
 struct Pair {
     /// Case ids; see `LISTS` for the names.
-    lists: [Vec<String>; 6],
+    lists: [Vec<String>; 7],
     compared: usize,
     passed: [usize; 2],
     mixed: [usize; 2],
@@ -217,18 +292,19 @@ struct Pair {
     tokens: Option<(f64, f64, usize)>,
 }
 
-const LISTS: [(&str, &str); 6] = [
+const LISTS: [(&str, &str); 7] = [
     ("pass_to_fail", "pass -> fail"),
     ("fail_to_pass", "fail -> pass"),
     ("only_in_a", "only in A"),
     ("only_in_b", "only in B"),
     ("no_valid_run", "no valid run in A or B, left out"),
     ("case_changed", "should_trigger differs, left out"),
+    ("unclear", "pass or fail unclear in A or B (the run ended, no result or a score that is not 1 or 0), left out"),
 ];
 
 fn compare(a: &Side, b: &Side) -> Pair {
     let mut p = Pair { lists: Default::default(), compared: 0, passed: [0; 2], mixed: [0; 2], cost: None, tokens: None };
-    let [worse, better, only_a, only_b, unrun, changed] = &mut p.lists;
+    let [worse, better, only_a, only_b, unrun, changed, unclear] = &mut p.lists;
     let (mut cost, mut token) = (Vec::new(), Vec::new());
     for x in &a.cases {
         let id = x.id.clone();
@@ -238,6 +314,10 @@ fn compare(a: &Side, b: &Side) -> Pair {
         };
         if x.should != y.should {
             changed.push(id);
+            continue;
+        }
+        if x.unclear + y.unclear > 0 {
+            unclear.push(id);
             continue;
         }
         let (Some(before), Some(after)) = (x.passed(), y.passed()) else {
@@ -290,8 +370,10 @@ fn shown_p(p: f64) -> String {
 
 fn compared_line(what: &str, digits: usize, m: (f64, f64, usize)) -> String {
     let (a, b, n) = m;
-    let change = if a > 0.0 { format!(" ({:+.1} %)", (b - a) / a * 100.0) } else { String::new() };
-    format!("{what} per run: A {a:.digits$}, B {b:.digits$}{change}, mean of {n} case(s) that have it in both files")
+    let rise = (b - a) / a * 100.0;
+    let change = if rise.is_finite() { format!(" ({rise:+.1} %)") } else { String::new() };
+    let shown = |v: f64| if v < 1e15 { format!("{v:.digits$}") } else { format!("{v:e}") };
+    format!("{what} per run: A {}, B {}{change}, mean of {n} case(s) that have it in both files", shown(a), shown(b))
 }
 
 /// `q lab score-pair A.jsonl B.jsonl`
@@ -312,13 +394,22 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let p = compare(a, b);
     if p.compared == 0 {
         out::err_line("score_pair: the two files share no case with a valid run on both sides; nothing to compare");
+        if let Some(ids) = p.lists.last().filter(|ids| !ids.is_empty()) {
+            let first: Vec<String> = ids.iter().take(SHOWN).map(|id| text::slice(id, 0, Some(60)).to_owned()).collect();
+            let more = if ids.len() > SHOWN { ", …" } else { "" };
+            out::err_line(&format!(
+                "score_pair: pass or fail is unclear in {} case(s): {}{more}. A status like \"ok\" says that the run ended; give pass as true / false or score as 1 / 0",
+                ids.len(),
+                first.join(", ")
+            ));
+        }
         return Ok(2);
     }
     let count = |i: usize| p.lists.get(i).map_or(0, Vec::len);
     let (worse, better) = (count(0) as u64, count(1) as u64);
     let (code, sentence) = verdict(worse, better);
     let broken = a.broken + b.broken;
-    let incomplete = (2..6).any(|i| count(i) > 0) || broken > 0;
+    let incomplete = (2..LISTS.len()).any(|i| count(i) > 0) || broken > 0;
     let exit = i32::from(code == "b_worse" || incomplete);
 
     if args.flag("json") {
@@ -328,7 +419,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
             obj! {
                 "file" => names.get(i).copied().unwrap_or_default(), "cases" => s.cases.len(), "passed" => good,
                 "rate" => good as f64 / p.compared as f64, "ci95" => vec![low / 100.0, high / 100.0],
-                "invalid_runs" => s.invalid(), "unreadable_lines" => s.broken,
+                "invalid_runs" => s.invalid(), "unreadable_lines" => s.broken, "unusable_numbers" => s.unusable(),
                 "mixed_cases" => p.mixed.get(i).copied().unwrap_or(0)
             }
         };
@@ -354,7 +445,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
                 out::line(&s);
                 return Ok(exit);
             }
-            keep = keep.min(count(0).max(count(1)).max(count(2)).max(count(3)).max(count(4)).max(count(5))) / 2;
+            keep = keep.min(count(0).max(count(1)).max(count(2)).max(count(3)).max(count(4)).max(count(5)).max(count(6))) / 2;
         }
     }
 
@@ -371,6 +462,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
             (s.invalid(), "invalid run(s), not counted"),
             (s.broken, "unreadable line(s)"),
             (p.mixed.get(i).copied().unwrap_or(0), "case(s) pass in some runs and fail in others"),
+            (s.unusable(), "cost or token value(s) negative or not a number, left out"),
         ] {
             if n > 0 {
                 line += &format!("; {n} {what}");
@@ -508,6 +600,64 @@ mod tests {
         let (code, text) = run(&rows("P"), "{\"id\": \"c0\", \"score\": 0.7}\n", &[]);
         assert!(code == 2 && text.contains("line 1: no pass or fail for c0"), "{text}");
         assert!(run("{\"pass\": true}\n", &rows("P"), &[]).1.contains("line 1: no case id"));
+    }
+
+    #[test]
+    fn a_run_that_ended_is_no_pass() {
+        // `fields` for cases c0 to c6 against a file where all pass
+        let of = |fields: &str| run(&(0..7).map(|i| format!("{{\"id\": \"c{i}\", {fields}}}\n")).collect::<String>(), &rows("PPPPPPP"), &[]);
+        for fail in [
+            "\"status\": \"ok\", \"score\": 0",
+            "\"status\": \"completed\", \"score\": 0.0",
+            "\"status\": \"completed\", \"pass\": false",
+            "\"ok\": true, \"score\": 0",
+            "\"success\": true, \"passed\": \"fail\"",
+            "\"result\": \"ok\", \"score\": false",
+            "\"result\": \"The answer is 7\", \"status\": \"failed\"",
+            "\"score\": 0",
+        ] {
+            let (code, text) = of(fail);
+            assert!(code == 0 && text.contains("fail -> pass (7)"), "{fail}: {text}");
+        }
+        for pass in [
+            "\"status\": \"ok\", \"score\": 1",
+            "\"status\": \"passed\"",
+            "\"ok\": true",
+            "\"success\": true, \"status\": \"completed\"",
+            "\"status\": 0, \"pass\": true",
+        ] {
+            let (code, text) = of(pass);
+            assert!(code == 0 && text.contains("A: 7/7") && text.contains("0 changed"), "{pass}: {text}");
+        }
+        for unclear in ["\"status\": \"ok\"", "\"status\": \"completed\"", "\"result\": \"success\"", "\"status\": \"ok\", \"score\": 0.4", "\"ok\": true, \"score\": 3"] {
+            let (code, text) = of(unclear);
+            assert!(code == 2 && text.contains("pass or fail is unclear in 7 case(s): c0, c1"), "{unclear}: {text}");
+        }
+        assert!(of("\"status\": \"error\", \"score\": 0").1.contains("share no case with a valid run"));
+        // one unclear case is named and left out, and the comparison is not complete
+        let (code, text) = run(&rows("PP"), "{\"id\": \"c0\", \"pass\": true}\n{\"id\": \"c1\", \"status\": \"ok\"}\n", &[]);
+        assert!(code == 1 && text.contains("1 case(s) in both files") && text.contains("left out (1): c1"), "{text}");
+        // 1 is the lowest score of a scale from 1 to 5
+        let scale = "{\"id\": \"c0\", \"status\": \"ok\", \"score\": 1}\n{\"id\": \"c1\", \"status\": \"ok\", \"score\": 4}\n";
+        assert!(run(scale, &rows("PP"), &[]).1.contains("unclear in 2 case(s): c0, c1"));
+    }
+
+    #[test]
+    fn costs_that_are_no_costs() {
+        let of = |a: &str, b: &str| {
+            let line = |i: usize, c: &str| format!("{{\"id\": \"c{i}\", \"pass\": true, \"cost\": {c}, \"tokens\": 100}}\n");
+            run(&(line(0, a) + &line(1, "0.2")), &(line(0, b) + &line(1, "0.4")), &[]).1
+        };
+        for bad in ["-1", "NaN", "Infinity", "\"free\""] {
+            let text = of(bad, "0.4");
+            assert!(text.contains("A: 2/2 pass") && text.contains("1 cost or token value(s) negative or not a number, left out"), "{bad}: {text}");
+            assert!(text.contains("cost per run: A 0.2000, B 0.4000 (+100.0 %), mean of 1 case(s)"), "{bad}: {text}");
+        }
+        for text in [of("1e308", "1e308"), of("0", "0.1"), of("0.2", "1e308"), of("0.2", "0.4")] {
+            assert!(!text.contains("inf") && !text.contains("NaN") && !text.contains("left out"), "{text}");
+            assert!(text.lines().all(|l| l.len() < 200), "{text}");
+        }
+        assert!(!of("null", "0.4").contains("left out"));
     }
 
     #[test]
