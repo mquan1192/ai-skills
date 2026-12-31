@@ -37,8 +37,8 @@ fn re(s: &'static StaticRe) -> Result<&'static Re, QErr> {
 const SPEC: Spec = Spec::new(
     "q video cut-commands",
     &[
-        Opt::value("out-dir"),
-        Opt::value("final"),
+        Opt::value("out-dir").help("folder of the parts and of concat.txt (default: cuts)"),
+        Opt::value("final").help("a bare name goes into --out-dir; with a folder part, for example ./short.mp4, exactly there"),
         Opt::flag("copy"),
         Opt::value("size").help("WIDTHxHEIGHT every part gets, for example 1280x720 (with --fps)"),
         Opt::value("fps").help("frame rate every part gets, for example 30 or 30000/1001 (with --size)"),
@@ -234,7 +234,7 @@ fn build(
         if let Some(only) = commands.first_mut() {
             only.pop();
             only.extend(faststart(final_name));
-            only.push(join(out_dir, final_name));
+            only.push(final_path(out_dir, final_name));
         }
         return (commands, Vec::new());
     }
@@ -247,9 +247,16 @@ fn build(
     }
     c.extend(["-c", "copy"].map(str::to_owned));
     c.extend(faststart(final_name));
-    c.push(join(out_dir, final_name));
+    c.push(final_path(out_dir, final_name));
     commands.push(c);
     (commands, concat)
+}
+
+/// Where the finished file goes: a bare name into the folder of the parts, a name with a folder part exactly there.
+/// The user asks for a file by its place; a result left among the parts is not where they look for it.
+fn final_path(out_dir: &str, final_name: &str) -> String {
+    let folder = Path::new(final_name).parent().is_some_and(|p| !p.as_os_str().is_empty());
+    if folder { final_name.to_owned() } else { join(out_dir, final_name) }
 }
 
 fn faststart(final_name: &str) -> Vec<String> {
@@ -393,6 +400,11 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         ));
         return Ok(2);
     }
+    let final_folder = Path::new(final_name).parent().filter(|p| !p.as_os_str().is_empty());
+    if let Some(folder) = final_folder.filter(|p| !p.is_dir()) {
+        out::line(&format!("cut_commands: the folder {} of --final does not exist, nothing was run", folder.display()));
+        return Ok(2);
+    }
     if unequal_risk && !joinable(ffmpeg_name, &files)? {
         return Ok(1);
     }
@@ -413,7 +425,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
             return Ok(1);
         }
     }
-    let final_file = join(out_dir, final_name);
+    let final_file = final_path(out_dir, final_name);
     out::line(&format!("cut_commands: done; final file {final_file}"));
     let asked: f64 = cuts.iter().map(|c| c.end - c.start).fold(0.0, |a, b| a + b);
     match probe(ffmpeg_name, &final_file)?.seconds {
@@ -445,6 +457,19 @@ mod tests {
         assert_eq!(last, join("cuts", "final.mp4"));
         let c0 = cmds.first().cloned().unwrap_or_default();
         assert!(c0.windows(2).any(|w| w == ["-t", "4.000"]));
+    }
+
+    #[test]
+    fn a_final_name_with_a_folder_goes_exactly_there() {
+        assert_eq!(final_path("cuts", "f.mp4"), join("cuts", "f.mp4"));
+        for own in ["./f.mp4", "out/f.mp4", "../f.mp4", "/srv/f.mp4"] {
+            assert_eq!(final_path("cuts", own), own);
+            for n in [1, 2] {
+                let cuts: Vec<Cut> = (0..n).map(|_| cut("a.mp4", 0.0, 4.0)).collect();
+                let (cmds, _) = build(&cuts, "base", "cuts", own, &Mode::Encode, "ffmpeg");
+                assert_eq!(cmds.last().and_then(|c| c.last()).map(String::as_str), Some(own));
+            }
+        }
     }
 
     #[test]

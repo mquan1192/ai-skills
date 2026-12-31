@@ -6,6 +6,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ### Changed
 - `gsap` comes by itself, once per context, with a file that imports or calls GSAP, or when your message says "gsap" or "ScrollTrigger". GSAP in `package.json` alone does not bring it. `/q-motion:gsap` works as before.
+- `gsap`: rules for what a pinned scroll scene shows: the subject drawn large, a visible change at each step, one scale with the real quantity. In a blind comparison the scenes written with the skill looked plainer than those written without it.
 
 ## [4.3.0] - 2026-12-31
 

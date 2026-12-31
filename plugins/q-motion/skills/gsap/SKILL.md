@@ -34,7 +34,7 @@ Write animation with GSAP so it is smooth, stops cleanly and respects users who 
 
 1. **Context.** Read the project first: framework, how gsap is installed (`package.json`, lock file), existing motion tokens or durations, the design rules in force. Reuse them.
 2. **Install.** Use the gsap package the project already has, or tell the user to install it from their own project or offline copy and pin the version. Never load gsap from a CDN or `@latest`, never run a network install yourself. Licence: the notes in `references/gsap-skills/` are MIT, the GSAP library is not. Its `package.json` names the "Standard 'no charge' license" (https://gsap.com/standard-license); its README says it is free, commercial use included. Tell the user to read that licence before redistributing GSAP or building a product around it. This kit ships no GSAP code.
-3. **Write the smallest thing**: one tween before a timeline; a timeline before a scroll scene. Animate `x`, `y`, `scale`, `rotation`, `opacity` only.
+3. **Write the smallest thing that does the job**: one tween before a timeline; a timeline before a scroll scene. Animate `x`, `y`, `scale`, `rotation`, `opacity` only. For a pinned or scrubbed scene the job is to show the subject: decide what the picture is before writing code (`references/scrolltrigger.md` § 3).
 4. **Add the two safety parts every time**: reduced-motion handling (`gsap.matchMedia`) and cleanup (`kill` / `revert` / `gsap.context`).
 5. **Check** (below), fix every FAIL, look at every CHECK.
 6. **Hand over** with the result lines and what was not checked.
@@ -58,6 +58,7 @@ Without q: in each file, check that ScrollTrigger is passed to `gsap.registerPlu
 Without q: check that every tween moves `x`, `y`, `scale`, `rotation` or `opacity` only, that `prefers-reduced-motion` is handled, and that each effect and each `repeat: -1` has a `revert`, `kill` or `pause`.
 
 - `q motion gsap-lint PATH [PATH ...] [--json] [--max N]` (file or folder) reads only and prints a summary line, then `FAIL|CHECK G<nn> line <n>: <message>` (with the file name when there are several). Exit 1 = at least one FAIL, 2 = path not found. Fix every FAIL; fix each CHECK or say why it stays. A deliberate exception: comment `gsap-lint: ignore G07` on or above the line.
+- A scroll scene, in a browser: one picture per step at desktop and phone width, side by side. Can you tell the steps apart with the text covered? Is the screen used, or is it a small group in an empty page?
 - By eye or in a browser: does it stop on unmount; does it end in the right state with reduced motion on; is the page still usable if the script fails?
 
 ## Hand-over

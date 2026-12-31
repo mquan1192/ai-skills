@@ -43,7 +43,7 @@ C08 needs ffmpeg on PATH (`cut-commands`: the one of `--ffmpeg`); without it the
 
 ## 4. Joining, and the output of `q video cut-commands`
 
-- One command per cut, writing `cut_001.mp4`, `cut_002.mp4` ... into `--out-dir` (default `cuts`), then a `concat.txt` and one concat command for the final file (`--final`, default `final.mp4`). One cut without `--size` writes the final file directly.
+- One command per cut, writing `cut_001.mp4`, `cut_002.mp4` ... into `--out-dir` (default `cuts`), then a `concat.txt` and one concat command for the final file (`--final`, default `final.mp4`; a bare name goes into `--out-dir`, a name with a folder part such as `./short.mp4` goes exactly there). One cut without `--size` writes the final file directly.
 - The join copies streams. It needs parts with the same size, frame rate, pixel format, sample rate, channels and the same streams. Re-encoding alone does not make them equal: three different clips joined that way ended with 3.7 s of sound under 6 s of picture, and ffmpeg reported no error.
 - Before joining clips from different files, compare them:
   `ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate,pix_fmt,sample_rate,channels -of csv CLIP`

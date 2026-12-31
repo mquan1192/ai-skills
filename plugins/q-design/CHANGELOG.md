@@ -23,6 +23,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - **`liquid-glass` is no longer listed in every session.** The router of `q-core` brings it when your message asks for the effect by name ("a liquid glass bar", "hiệu ứng kính lỏng", "リキッドグラスに"), and `/q-design:liquid-glass` works as before. Claude no longer opens it by itself, so without `q-core`, or with the router off, type the command. This frees 192 description characters.
 - `web`: a suggestion of liquid glass names the command to type.
 - `print`, `deck`, `chart`: Liberation Sans stands first in the Latin font stack, before Segoe UI.
+- `web`: a new page about a subject starts from the picture, colours and type of that subject, before the starter tokens.
 
 ### Fixed
 - **`print`, `deck`: digits and hyphens of the PDF were unreadable for some PDF readers** ("SC-001" copied as "SC", a strange sign, "001") on Linux systems where "Segoe UI" gives the font Inter. The templates use no `tabular-nums` and no contextual letters any more; columns still line up.

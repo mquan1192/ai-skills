@@ -8,8 +8,8 @@
       "bytes": 843
     },
     "CHANGELOG.md": {
-      "sha256": "a0944fbaa649138ee199aa9c72ecb13f73239b87eeab717e18b7cc8cc43e6e84",
-      "bytes": 4079
+      "sha256": "96d87a5cf11e4dc8e04ee55b55350b1fa862cfca4e68cc44089bde2cfca6412c",
+      "bytes": 4432
     },
     "README.en.md": {
       "sha256": "7a1df2ac458706e0e8949943ecf6b7e74fb4d5c659fc2055b457e476743d9ead",
@@ -44,12 +44,12 @@
       "bytes": 2312
     },
     "skills/cut/SKILL.md": {
-      "sha256": "7d9b6bf82a7d77cb2cf04e79f54e59651e7bbaa9bef00f628a18a21c7a9d6b58",
-      "bytes": 4974
+      "sha256": "dd87c94fb213080db1b0bce21541a98cf0cdcd7cbbafaf5993a105d2e76f7eec",
+      "bytes": 5559
     },
     "skills/cut/references/cutlist-format.md": {
-      "sha256": "80321a0a3d2532b49912fd57d17f2e0e65ff4df6789d2319a62407f7c08862de",
-      "bytes": 3734
+      "sha256": "053cf7c3fc944584d5f11541475b35c319a78caddcba0b3415a9789f7e2b02f0",
+      "bytes": 3837
     },
     "skills/cut/references/ffmpeg-notes.md": {
       "sha256": "35816b11f788ff5bd841a85c8c2193723a69680a3cdb8e37894d4d4b73cc5bf3",
