@@ -11,6 +11,7 @@
   "q-code:rattle": "typed",
   "q-code:rust": "listed",
   "q-code:script": "typed",
+  "q-code:test": "signal",
   "q-core:doctor": "typed",
   "q-core:help": "typed",
   "q-core:setup": "typed",

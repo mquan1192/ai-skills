@@ -1,6 +1,6 @@
 Tiếng Việt · [English](README.en.md)
 
-# 🛠️ q-code: gỡ lỗi có bằng chứng, sửa nhỏ có kiểm, đo hiệu năng, Rust, Go, C++, chuyển ngôn ngữ
+# 🛠️ q-code: gỡ lỗi có bằng chứng, sửa nhỏ có kiểm, viết và chấm test, đo hiệu năng, Rust, Go, C++, chuyển ngôn ngữ
 
 Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
@@ -10,7 +10,7 @@ Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 
 | Mục | Nội dung |
 |---|---|
-| Làm gì | Cho Claude cách làm việc với code, phần lớn có lệnh kiểm: tìm nguyên nhân lỗi, sửa nhỏ nhất, đo trước khi tối ưu, luật Rust / Go / C++, chuyển code sang ngôn ngữ khác, script cho việc lặp lại |
+| Làm gì | Cho Claude cách làm việc với code, phần lớn có lệnh kiểm: tìm nguyên nhân lỗi, sửa nhỏ nhất, viết và chấm test, đo trước khi tối ưu, luật Rust / Go / C++, chuyển code sang ngôn ngữ khác, script cho việc lặp lại |
 | Hợp khi | Test hỏng chưa rõ vì sao; sửa theo ticket; code chậm; dự án Rust / Go / C++; chuyển module sang ngôn ngữ khác. Có git hay không |
 | Không hợp khi | Soát một thay đổi đã xong (`q-review` hoặc `/code-review`); đơn giản hóa code (`/simplify`); soát bảo mật (`/security-review`) |
 | Tự chạy khi | `debug`, `change`, `rust` khi yêu cầu khớp mô tả; router `q-core` nhắc `/q-code:debug` khi lệnh test / build vừa lỗi và `/q-code:change` khi vừa sửa code mà chưa chạy test |
@@ -21,6 +21,7 @@ Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 |---|---|---|
 | 🐞 `debug` | `/q-code:debug test_total sai khi giỏ hàng trống` | Nguyên nhân có bằng chứng, test hỏng rồi qua, log tạm đã xóa |
 | ✏️ `change` | `/q-code:change thêm mã giảm giá` | Sửa nhỏ nhất, kiểm dự án đạt, báo cáo điều kiện xong |
+| 🎯 `test` (beta, gõ tay, hoặc tự vào theo từ) | `Viết test cho src/price.py` | Test kèm chỗ code sai mà test chưa bắt; chấm bộ test; test case |
 | ⏱️ `perf` (gõ tay) | `/q-code:perf import CSV 10.000 dòng mất 4 giây` | Số trước / sau (trung vị), điểm nóng theo profiler |
 | 🦀 `rust` | `/q-code:rust thêm lệnh export` | `cargo fmt / check / clippy / test` theo thứ tự, offline; có luật cho con trỏ thô và FFI |
 | 🐹 `go` (gõ tay, hoặc tự vào khi có file `.go`) | `/q-code:go sửa lỗi timeout` | `gofmt -l`, `go vet`, `go test` theo thứ tự, không tải module |
@@ -60,16 +61,17 @@ Hai hình sinh từ spec `.json` cùng tên trong `docs/img/` bằng `q-design`.
 6. 📐 **Luật có mã theo ngôn ngữ.** `q code rules <ngôn ngữ> --group <NHÓM>` in luật kèm mức, phiên bản thấp nhất và cách kiểm; luật của dự án luôn thắng.
 7. 🔁 **So "vàng" khi chuyển ngôn ngữ.** `q code golden-diff` chạy hai bản trên cùng thư mục đầu vào, so mã thoát và stdout (`skills/port/SKILL.md`).
 8. 🧱 **Hợp đồng script 7 điểm.** `q code script-skeleton new` ghi khung đúng hợp đồng; `check` kiểm năm điểm bằng máy, phần còn lại đọc bằng mắt (`skills/script/SKILL.md`).
+9. 🎯 **Chấm test bằng cách làm sai code.** `q code mutate` đổi mỗi lần một chỗ (`<` thành `<=`, bỏ một lời gọi) trong bản sao rồi liệt kê chỗ test không nhận ra (`skills/test/SKILL.md`).
 
 ## 🧱 Thành phần
 
 | Loại | Thành phần | Việc | Chi tiết |
 |---|---|---|---|
 | ⚡ Tự chạy | skill `debug`, `change`, `rust` | Gỡ lỗi bằng bằng chứng; sửa nhỏ có kiểm; luật và kiểm Rust | [debug](skills/debug/SKILL.md) · [change](skills/change/SKILL.md) · [rust](skills/rust/SKILL.md) |
-| ⚡ Theo file | skill `go`, `cpp` | Luật Go; luật C++: router đưa vào khi gặp file của ngôn ngữ đó | [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) |
+| ⚡ Theo file, theo từ | skill `go`, `cpp`, `test` (beta) | Luật Go; luật C++: khi gặp file của ngôn ngữ; viết và chấm test: khi yêu cầu nói tới | [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) · [test](skills/test/SKILL.md) |
 | ⌨️ Gọi tay | skill `perf`, `port`, `script`, `rattle` (beta) | Đo rồi mới tối ưu; chuyển ngôn ngữ; script cho việc lặp lại; chương trình Rattle | [perf](skills/perf/SKILL.md) · [port](skills/port/SKILL.md) · [script](skills/script/SKILL.md) · [rattle](skills/rattle/SKILL.md) |
 | 🪝 Hook | router `q-core` | Không chạy gì lúc mở phiên; dòng nhắc do router `q-core` | [README q-core](../q-core/README.md) |
-| 📜 Lệnh | `q code log-tags`, `check-report`, `shortcuts`, `script-skeleton`, `bench`, `rules`, `lang-detect`, `lang-scan`, `rust-check`, `go-check`, `cpp-check`, `golden-diff` | Kiểm của từng skill | [docs/details.md](docs/details.md) |
+| 📜 Lệnh | `q code log-tags`, `mutate`, `check-report`, `shortcuts`, `script-skeleton`, `bench`, `rules`, `lang-detect`, `lang-scan`, `rust-check`, `go-check`, `cpp-check`, `golden-diff` | Kiểm của từng skill | [docs/details.md](docs/details.md) |
 
 ## 📦 Cài, kiểm, gỡ
 
@@ -111,7 +113,7 @@ Gói không có cấu hình riêng. Bật, tắt dòng nhắc bằng `qkit.auto.
 ## 🔒 An toàn
 
 - Mạng: lệnh kiểm và hook không gọi mạng; `rust`, `go` chặn tải crate / module; thêm crate, module, `unsafe` cần bạn đồng ý.
-- `--apply` chạy code của dự án (test, build script): chỉ dùng với code tin cậy.
+- `--apply` chạy code của dự án (test, build script): chỉ dùng với code tin cậy. `q code mutate` chỉ sửa bản sao ở thư mục tạm.
 - Nơi ghi: code bạn nhờ sửa; file kết quả luôn là file mới, không ghi đè. `MANIFEST.json` ghi SHA-256 từng file.
 
 ## ⚠️ Giới hạn đã biết

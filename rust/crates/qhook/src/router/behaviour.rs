@@ -341,6 +341,7 @@ fn the_skill_that_a_request_names() {
         ("Viết báo cáo tuần cho dự án", "/q-write:report"),
         ("Viết mail xin lùi hạn nộp tài liệu", "/q-write:mail"),
         ("Viết hàm gửi mail trong module notify", ""),
+        ("Viết test cho humanize/time.py", ""),
         ("Dựng bộ slide 16:9 rồi xuất PDF", "/q-design:deck"),
         ("Viết nội dung thuyết trình cho buổi họp", "/q-write:present"),
         ("Tóm tắt cuộc họp này thành 5 ý", "/q-write:digest"),

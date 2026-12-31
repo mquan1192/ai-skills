@@ -8,28 +8,28 @@
       "bytes": 727
     },
     "CHANGELOG.md": {
-      "sha256": "c02e0b06bc5f6972a7e2eee52551eff744f8626dd4e7a5b0ad04b361f397ec3f",
-      "bytes": 12082
+      "sha256": "c8f4c93911569aa9d3ae26e4372b8d30f7be7d84c156d53c0505f1ecfb06cd08",
+      "bytes": 13052
     },
     "README.en.md": {
-      "sha256": "8c7159bfd921c316b8bf2033532209590dc428807e4db0597f5822347272cff7",
-      "bytes": 10985
+      "sha256": "358cbd20e969bbb2178da0389381576e98d7805b3fc8c35e9a349158ae3b4066",
+      "bytes": 11920
     },
     "README.md": {
-      "sha256": "bb488f4b398b9e5f9bfc1f9dc106b836469a55711e3a6c3bad21c8598a755ab0",
-      "bytes": 11677
+      "sha256": "c5528113048b991d30257c613e396d2928bca2ec77b6a302059847923b10cbcc",
+      "bytes": 12279
     },
     "THIRD-PARTY-NOTICES.md": {
       "sha256": "b8bc8bafe41354bee516a6973eedf78decedf429325264500f060d508d57b4b3",
       "bytes": 11565
     },
     "docs/details.en.md": {
-      "sha256": "943d6b331d53bc86d02299246840f7262b536b0fbf154e75239cc40517c721c0",
-      "bytes": 5840
+      "sha256": "c7e8605db7435724ea2371a09e825e3bb975dd9f3a75ea24369b6721a4efaa3c",
+      "bytes": 6962
     },
     "docs/details.md": {
-      "sha256": "49f6f175da076882a775f0c0fe7a617c757071cf73ebd639959378e355936de0",
-      "bytes": 6437
+      "sha256": "b9abf2f0b46eb44e19940643c8c0bf46a7e0710ce1e419d58d34880fc25054d7",
+      "bytes": 7752
     },
     "docs/img/c1-debug-loop.en.json": {
       "sha256": "58cecbd06f10448c81702bc0d8c413f6f263afe02c7debd0b81f7b78fd4cf305",
@@ -319,13 +319,17 @@
       "sha256": "531d48894df682fcff82436fc575bdd509f89b8878e4c2c4fe07775a99689334",
       "bytes": 7459
     },
+    "evals/test.triggers.json": {
+      "sha256": "910dfcb9ad69709236c516102c82099161390b9184691b4e18f7b7f9190f2f10",
+      "bytes": 5721
+    },
     "skills/change/SKILL.md": {
       "sha256": "9d239284c9110a363e76e48704d38bfa913cffd2dc805d73caee7ea42df5d5f8",
       "bytes": 7049
     },
     "skills/change/references/test-mistakes.md": {
-      "sha256": "b032bc299a08d203311bd3f7d9a9b584a321bc6912c36395af0870629b9ae994",
-      "bytes": 2994
+      "sha256": "32293ee1d2ce6e6b350f7b9751fd18d9f0a64feb03e481333503a240b1e83128",
+      "bytes": 3234
     },
     "skills/cpp/SKILL.md": {
       "sha256": "6c7d853184f5f1ee45e9b7f6c7b8bf1f804772d555a4f3c3ae7ded1afe4e75c9",
@@ -542,6 +546,10 @@
     "skills/script/references/powershell.md": {
       "sha256": "841e87c017434d5c6c53e7d8c483b01badcc6e01961f5334b6109d6fdcb9f71d",
       "bytes": 4102
+    },
+    "skills/test/SKILL.md": {
+      "sha256": "b39480e816a16a75be0dcd4889f9b34e5d0a4191f90d45fc78f14c31d1ef077c",
+      "bytes": 8546
     }
   }
 }

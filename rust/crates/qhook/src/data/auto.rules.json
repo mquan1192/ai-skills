@@ -135,6 +135,7 @@
          ],
          "not": [
            "code", "hàm", "function", "class", "module", "script", "sql", "query", "component", "api", "url", "rust", "python", "java",
+           "viết test", "viết thêm test", "thêm test", "bổ sung test", "unit test", "unit tests", "write tests", "add tests", "テストコード", "テストを書",
            "関数", "コード", "スクリプト", "クエリ", "フローチャート"
          ]}
       ]
