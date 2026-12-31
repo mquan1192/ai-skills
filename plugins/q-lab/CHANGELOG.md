@@ -2,7 +2,7 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [4.3.0] - 2026-12-30
+## [4.3.0] - 2026-12-31
 
 ### Changed
 - Bundle version 4.3.0.

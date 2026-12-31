@@ -2,7 +2,7 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [4.3.0] - 2026-12-30
+## [4.3.0] - 2026-12-31
 
 ### Added
 - `html`: rule `HTML-CORE-07`, the colour lock of a page with its own light and dark theme, with the scan `no-theme-lock`. The HTML pack has 32 rules.

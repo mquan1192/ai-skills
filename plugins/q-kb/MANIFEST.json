@@ -8,8 +8,8 @@
       "bytes": 498
     },
     "CHANGELOG.md": {
-      "sha256": "2df03780477b9005a2ff9915bde788996b57a2ba397895a128ef67a2c19a6b6c",
-      "bytes": 23860
+      "sha256": "4530fd56b78cc50d931a432cad950729558d2e2c6b1e823b1c29f636f77f08a9",
+      "bytes": 24304
     },
     "README.en.md": {
       "sha256": "938b3eb123cd276eec32d7b541ffef84c87f40000466e1d04c9d252bbef61a54",
@@ -24,11 +24,11 @@
       "bytes": 984
     },
     "docs/details.en.md": {
-      "sha256": "c501609fa8350ca9b3c0aa509f911a2acc63bd1f06d1dcdf1b5ac38ad177f7a8",
+      "sha256": "41421dbc16d9c4b9d9065b70990538406a7cdfba3ad1a5439c1e888f57e5d5fc",
       "bytes": 18919
     },
     "docs/details.md": {
-      "sha256": "03a73f9f838672861066c860915d34c26d342014b3d2c2f0aced29b0de2a00e8",
+      "sha256": "235e1cca480d3ee6e7094d5a2aa15dd45c0ef3d8265589482826620c6c45dda0",
       "bytes": 20972
     },
     "docs/img/k1-search.en.json": {

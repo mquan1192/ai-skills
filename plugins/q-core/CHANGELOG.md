@@ -2,7 +2,7 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [4.3.0] - 2026-12-30
+## [4.3.0] - 2026-12-31
 
 ### Added
 - Reminder item 13, `kb-code`: after Claude opens or writes a code file that a KB decision, a risk or many files depend on, one line names `q kb brief`. Once per file, at most three files per context; `q auto off kb-code` switches it off.
