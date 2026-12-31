@@ -59,7 +59,7 @@ Không cần nhớ lệnh: khi việc khớp một skill, Claude nhận một d�
 | 🔒 **Tải chương trình an toàn** | Tự nhận Windows hay Linux, tải đúng một file, so SHA-256 với giá trị nằm trong gói | File lệch thì không cài; bản đang có vẫn giữ | [`q-boot.sh`](plugins/q-core/boot/q-boot.sh) · [test](rust/crates/qsetup/tests/boot.rs) |
 | 📜 **Quy tắc code kiểm được** | Mỗi quy tắc có mã, mức, phiên bản, nguồn; lệnh quét chỉ ra chỗ cần đọc lại | 473 quy tắc cho 15 ngôn ngữ, riêng Rust 107 (30/12/2026) | [`shared/rules/`](shared/rules/SOURCES.md) |
 | ✍️ **Dịch mà không sai số liệu** | Rút số, ngày, giờ, mã ở hai bản rồi so, hiểu cách viết ngày của ba thứ tiếng | Sai một ngày là thoát mã 1 (ví dụ bên dưới) | [`fact_check.rs`](rust/crates/qwrite/src/fact_check.rs) |
-| 📏 **Nhiều skill mà ít tốn ngữ cảnh** | Phiên chỉ nạp sẵn mô tả ngắn của skill tự gọi; 72 skill nhưng chỉ 22 mô tả; vượt trần thì không qua bước kiểm | 5.175 / 5.200 ký tự (30/12/2026) | [`budget.json`](tools/budget.json) |
+| 📏 **Nhiều skill mà ít tốn ngữ cảnh** | Phiên chỉ nạp sẵn mô tả ngắn của skill tự gọi; 73 skill nhưng chỉ 22 mô tả; vượt trần thì không qua bước kiểm | 5.175 / 5.200 ký tự (30/12/2026) | [`budget.json`](tools/budget.json) |
 | 📦 **Nâng cấp mà không mất file đã sửa** | So ba chiều bằng SHA-256, sao lưu trước khi ghi, lỗi giữa chừng thì tự hoàn tác | Test so từng byte sau khi quay lại | [`qsetup`](rust/crates/qsetup/src) · [test](rust/crates/qsetup/tests/setup.rs) |
 
 ![Router q-core: sự kiện của Claude Code, một tiến trình router đọc trạng thái và luật, khớp thì in một dòng nhắc hoặc đưa vào cả skill, không khớp hoặc lỗi thì im lặng](docs/img/h11-router.vi.svg)
@@ -70,8 +70,8 @@ Router không gọi mạng, không gọi model, không lưu prompt. Bộ khởi 
 
 | Mục | Hiện tại (đo ngày 31/12/2026) |
 |---|---|
-| Đã có | 13 gói, 72 skill: 22 tự gọi, 20 vào theo file hoặc từ, 30 chỉ gõ tay; 1.881 test Rust đạt trên Linux |
-| Beta | `q-stack`, `q-lang:zig`, `q-flow:require`, `q-review:challenge`, `q-review:spec-mine`, `q-review:security`, `q-review:independent`, `q-code:rattle` ([Rattle](https://github.com/anthropics/rattle) là ngôn ngữ thử nghiệm, chỉ chạy trên Linux x64) |
+| Đã có | 13 gói, 73 skill: 22 tự gọi, 21 vào theo file hoặc từ, 30 chỉ gõ tay; 1.881 test Rust đạt trên Linux |
+| Beta | `q-stack`, `q-lang:zig`, `q-flow:require`, `q-review:challenge`, `q-review:spec-mine`, `q-review:security`, `q-review:independent`, `q-code:test`, `q-code:rattle` ([Rattle](https://github.com/anthropics/rattle) là ngôn ngữ thử nghiệm, chỉ chạy trên Linux x64) |
 | Chưa đo | Thời gian hook trên Windows |
 
 Những phần chưa kiểm của từng bản và thay đổi theo phiên bản: [`CHANGELOG.md`](CHANGELOG.md).

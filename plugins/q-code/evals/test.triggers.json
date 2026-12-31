@@ -1,0 +1,217 @@
+{
+  "plugin": "q-code",
+  "skill": "test",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "test-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Viết test cho src/gia.py giúp anh."
+    },
+    {
+      "id": "test-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Bổ sung test cho module tồn kho, hiện chưa có cái nào."
+    },
+    {
+      "id": "test-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Bộ test trong tests/ có tin được không, anh sắp refactor."
+    },
+    {
+      "id": "test-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Từ docs/dac-ta.md lập bảng test case cho đội QA test tay."
+    },
+    {
+      "id": "test-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Test test_cache.py lúc xanh lúc đỏ trên CI, xử lý giúp anh."
+    },
+    {
+      "id": "test-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Test đang đỏ, lỗi AttributeError, chưa rõ vì sao."
+    },
+    {
+      "id": "test-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "change",
+      "query": "Thêm hàm tính phí vận chuyển vào shipping.py."
+    },
+    {
+      "id": "test-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "Trang tổng quan tải mất 9 giây, làm nhanh hơn giúp anh."
+    },
+    {
+      "id": "test-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "code",
+      "query": "Review thay đổi này đã đúng ticket chưa."
+    },
+    {
+      "id": "test-vi-n05",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "none",
+      "query": "Test thử xem mail này đọc có ổn không."
+    },
+    {
+      "id": "test-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Write unit tests for src/price.py."
+    },
+    {
+      "id": "test-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Add tests for the stock module, it has none."
+    },
+    {
+      "id": "test-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Can I trust the test suite in tests/ before I refactor?"
+    },
+    {
+      "id": "test-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Derive test cases from docs/spec.md for our manual testers."
+    },
+    {
+      "id": "test-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "tests/test_cache.py is a flaky test, repair it."
+    },
+    {
+      "id": "test-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "A test fails with AttributeError and I do not know why."
+    },
+    {
+      "id": "test-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "change",
+      "query": "Add a shipping fee function to shipping.py."
+    },
+    {
+      "id": "test-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "The overview page takes 9 seconds, make it faster."
+    },
+    {
+      "id": "test-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "code",
+      "query": "Check this change against its ticket."
+    },
+    {
+      "id": "test-en-n05",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "none",
+      "query": "What does the word test mean in statistics?"
+    },
+    {
+      "id": "test-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "src/price.py のテストを書いてください。"
+    },
+    {
+      "id": "test-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "在庫モジュールにテストを追加して。まだ一つもありません。"
+    },
+    {
+      "id": "test-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "リファクタリング前に、このテストコードが信頼できるか評価して。"
+    },
+    {
+      "id": "test-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "docs/spec.md から手動テスト用のテストケースを作って。"
+    },
+    {
+      "id": "test-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "この単体テスト、たまに失敗するので直して。"
+    },
+    {
+      "id": "test-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "AttributeError が出るが原因が分からない。"
+    },
+    {
+      "id": "test-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "change",
+      "query": "shipping.py に送料計算の関数を追加して。"
+    },
+    {
+      "id": "test-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "perf",
+      "query": "一覧画面が9秒かかるので速くして。"
+    },
+    {
+      "id": "test-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "code",
+      "query": "この変更がチケットどおりか確認して。"
+    },
+    {
+      "id": "test-ja-n05",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "none",
+      "query": "このメールの文面、自然か見て。"
+    }
+  ]
+}
