@@ -844,6 +844,9 @@ pub(crate) fn run_loaded(p: &Params, d: &Loaded) -> Result<i32, QErr> {
     write(p, |tokens| {
         let mut notes = Vec::new();
         let (svg, height) = build(p, d, tokens, &mut notes)?;
+        if height > p.height_mm + 0.5 {
+            notes.push(format!("the rows need {height:.0} mm of height, more than the {} mm of the size", fmt_g(p.height_mm)));
+        }
         labels::say_notes(&notes);
         let gap_note = if d.gaps > 0 { format!(", {} gap(s)", d.gaps) } else { String::new() };
         let grown = if height > p.height_mm + 0.05 { format!(", {} x {height:.0} mm", fmt_g(p.width_mm)) } else { String::new() };

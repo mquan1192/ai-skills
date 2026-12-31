@@ -14,7 +14,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ### Changed
 - `chart`: long names wrap; bars whose names still do not fit run to the right, with a `NOTE` (`--horizontal` asks for it and now works); dates are thinned out; names at the ends of lines are spread. A `CHECK` line says which texts still overlap or run out of the picture.
-- `chart`: every bad cell is listed in one run, not only the first. A row with more cells than the header is an error.
+- `chart`: every bad cell is listed in one run, not only the first. A row with more cells than the header is an error, or a `NOTE` when the extra cells are empty (`a,1,240,`). When the rows need more height than asked, a `NOTE` says so.
 - `svg-chart`: `--decimal-comma` only says how the file is read; the numbers on the chart follow `--lang`.
 - `diagram`: `flow` and `er` take up to 16 nodes and 24 edges (the other types stay at 9 and 12). When a layout has an overlap, 40 other orders are tried before the command gives up; block diagrams gain most.
 - `deck`: number cards of the template have equal width, the unit stands on its own line (`.unit`), little content is centred, a figure and its caption are centred together.

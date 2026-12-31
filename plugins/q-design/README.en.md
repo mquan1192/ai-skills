@@ -90,7 +90,7 @@ Details: [web skill README](skills/web/README.en.md), [print skill README](skill
 - [ ] In a new session, type `/q-design`; you see the seven skills of the table above.
 - [ ] `q design diagram --example flow` prints a sample JSON spec.
 - [x] The three templates of `print` and `deck` were printed with Chromium on Linux with Vietnamese, Japanese and English text and every page was looked at (22/12/2026).
-- [x] In `rust/`: `cargo test --locked -p qdesign` → 101 tests pass (Linux, 31/12/2026).
+- [x] In `rust/`: `cargo test --locked -p qdesign` → 103 tests pass (Linux, 31/12/2026).
 
 ### Remove
 

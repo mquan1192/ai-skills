@@ -90,7 +90,7 @@ Chi tiết: [README skill web](skills/web/README.md), [README skill print](skill
 - [ ] Trong phiên mới, gõ `/q-design`; có đủ bảy skill.
 - [ ] `q design diagram --example flow` in một spec JSON mẫu.
 - [x] Ba mẫu của `print` và `deck` đã in thật bằng Chromium trên Linux với chữ Việt, Nhật, Anh, đã xem từng trang (22/12/2026).
-- [x] Trong `rust/`: `cargo test --locked -p qdesign` → 101 test đạt (Linux, 31/12/2026).
+- [x] Trong `rust/`: `cargo test --locked -p qdesign` → 103 test đạt (Linux, 31/12/2026).
 
 ### Gỡ
 

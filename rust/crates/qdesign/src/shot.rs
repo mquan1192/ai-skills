@@ -196,9 +196,31 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     }
     let left = pages - targets.last().map_or(0, |t| t.0);
     if left > 0 {
-        out::line(&format!("shot: {left} more; next: q design shot {arg} --page {}", pages - left + 1));
+        let next = pages - left + 1;
+        // the same options: the number of screens depends on the size
+        let mut cmd = format!("q design shot {} --page {next}", quoted(arg));
+        for name in ["width", "height", "browser", "timeout"] {
+            if let Some(v) = a.value(name) {
+                cmd.push_str(&format!(" --{name} {}", quoted(v)));
+            }
+        }
+        if let Some(o) = a.value("out").filter(|o| !o.is_empty()) {
+            // a name of its own, or the first picture would stand in the way
+            let first = o.strip_suffix(&format!("-{}.png", next - 1)).map_or_else(|| o.to_owned(), |s| format!("{s}.png"));
+            let own = if all { o.to_owned() } else { target(source, Some(&first), next, pages, true) };
+            cmd.push_str(&format!(" --out {}", quoted(&own)));
+        }
+        if a.flag("force") {
+            cmd.push_str(" --force");
+        }
+        out::line(&format!("shot: {left} more; next: {cmd}"));
     }
     Ok(0)
+}
+
+/// An argument as it is typed in a shell.
+fn quoted(arg: &str) -> String {
+    if arg.contains(char::is_whitespace) { format!("\"{arg}\"") } else { arg.to_owned() }
 }
 
 #[cfg(test)]
@@ -251,6 +273,16 @@ mod tests {
         fs::write_text_lf(&dir.file("p.html"), "<html><head><title>t</title></head><body style='height:1500px'>x<p style='position:absolute;top:1400px'>第二 màn hình 2</p></body></html>")?;
         let (code, said) = run(&[&path("p.html"), "--width", "375", "--page", "all", "--json"]);
         assert!(code == 0 && said.contains("\"pages\": 2") && said.contains("\"odd_sizes\": []"), "{said}");
+        // the next command carries the sizes: with others the page has another number of screens
+        fs::write_text_lf(&dir.file("a b.html"), "<html><head><title>t</title></head><body style='margin:0'><div style='height:1300px'>x</div></body></html>")?;
+        let (_, said) = run(&[&path("a b.html"), "--width", "375", "--height", "700", "--out", &path("s.png")]);
+        let next = said.split("next: q design shot ").nth(1).unwrap_or("").trim().to_owned();
+        assert!(next.starts_with('"') && next.ends_with("s-2.png") && next.contains("--page 2 --width 375 --height 700"), "{said}");
+        let words: Vec<&str> = next.split('"').filter(|w| !w.trim().is_empty()).collect();
+        let mut args = vec![words.first().copied().unwrap_or("")];
+        args.extend(words.iter().skip(1).flat_map(|w| if w.contains("s-2.png") && !w.contains("--out") { vec![*w] } else { w.split_whitespace().collect() }));
+        let (code, said) = run(&args);
+        assert!(code == 0 && said.contains("375 x 700 px, screen 2 of 2") && !said.contains("next:"), "{said}");
         let bytes = |n: &str| std::fs::metadata(dir.file(n)).map(|m| m.len());
         fs::write_text_lf(&dir.file("w.html"), "<html><head><title>t</title></head><body></body></html>")?;
         assert_eq!(run(&[&path("w.html"), "--width", "375"]).0, 0);

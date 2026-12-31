@@ -53,6 +53,9 @@ pub(super) fn build(p: &Params, d: &Loaded, mut f: Frame, paint: &Paint, m: Mark
         rows.iter_mut().for_each(|h| *h += spare / n as f64);
     }
     let plot_h: f64 = rows.iter().sum();
+    // bars fill the room of a chart with few rows, up to twice their height; all are as thick as the lowest row allows
+    let low = rows.iter().copied().fold(f64::INFINITY, f64::min);
+    let group = bar_h.max((low * 0.62).min(bar_h * 2.0));
     let x_of = |v: f64| left + v / vmax * plot_w;
     let mut o = keys;
     for t in &ticks {
@@ -78,8 +81,6 @@ pub(super) fn build(p: &Params, d: &Loaded, mut f: Frame, paint: &Paint, m: Mark
                 xml_escape(line)
             ));
         }
-        // bars fill the room of a chart with few rows, up to twice their height
-        let group = bar_h.max((h * 0.62).min(bar_h * 2.0));
         let mut from = 0.0;
         for (k, c) in d.ys.iter().enumerate() {
             let v = val(k, i);

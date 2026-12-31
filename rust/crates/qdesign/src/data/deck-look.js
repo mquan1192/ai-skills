@@ -36,6 +36,45 @@ function look(slide) {
     }
     return c[3] > 0.02 ? c : null;
   }
+  // zoom of CSS is in no computed size (the matrix of an SVG has it); older browsers have no currentCSSZoom
+  function zoom(e) {
+    if (e.currentCSSZoom) { return e.currentCSSZoom; }
+    for (var z = 1; e; e = e.parentElement) { z *= parseFloat(getComputedStyle(e).zoom) || 1; }
+    return z;
+  }
+  function placed(e) { var s = getComputedStyle(e); return s.position !== 'static' || s.transform !== 'none' || s.opacity < 1; }
+  // every ::before / ::after that is painted over the flow: no element of its own, so elementsFromPoint names its host
+  var pseudos = [];
+  [slide].concat([].slice.call(slide.querySelectorAll('*'))).forEach(function (h) {
+    ['::before', '::after'].forEach(function (which) {
+      var s = getComputedStyle(h, which), cb = h;
+      if (s.content === 'none' || s.content === 'normal' || s.display === 'none' || s.visibility !== 'visible' || !/^(absolute|fixed)$/.test(s.position)) { return; }
+      if (s.zIndex < 0 || s.transform !== 'none') { return; }
+      if (colour(s.backgroundColor)[3] * s.opacity <= 0.6) { return; }
+      while (cb !== slide && getComputedStyle(cb).position === 'static') { cb = cb.parentElement; }
+      var b = cb.getBoundingClientRect(), k = cb.offsetWidth ? b.width / cb.offsetWidth : 0, c = getComputedStyle(cb);
+      if (!k) { return; }
+      var x = b.left + (parseFloat(c.borderLeftWidth) + parseFloat(s.left) + parseFloat(s.marginLeft)) * k,
+        y = b.top + (parseFloat(c.borderTopWidth) + parseFloat(s.top) + parseFloat(s.marginTop)) * k, edge = s.boxSizing === 'border-box' ? 0 : 1;
+      var w = parseFloat(s.width) + edge * (parseFloat(s.paddingLeft) + parseFloat(s.paddingRight)),
+        t = parseFloat(s.height) + edge * (parseFloat(s.paddingTop) + parseFloat(s.paddingBottom));
+      if (w > 0 && t > 0) { pseudos.push({ h: h, name: name(h) + which, l: x, t: y, r: x + w * k, b: y + t * k }); }
+    });
+  });
+  // the pseudo-element over this point of `e`; a text that is placed itself may stand above it and is left alone
+  function pseudo(e, x, y) {
+    return pseudos.find(function (p) {
+      if (x < p.l || x > p.r || y < p.t || y > p.b) { return false; }
+      for (var u = e; u && !u.contains(p.h); u = u.parentElement) { if (placed(u)) { return false; } }
+      for (var v = p.h; v && v !== u; v = v.parentElement) { if (getComputedStyle(v).zIndex < 0) { return false; } }
+      return true;
+    });
+  }
+  // what lets the pointer through is painted all the same; a picture in it is often a veil or a grain, so only its colour counts
+  var veils = [].filter.call(slide.querySelectorAll('*'), function (e) { return getComputedStyle(e).pointerEvents === 'none'; });
+  var solid = document.createElement('style');
+  solid.textContent = '*{pointer-events:auto!important}';
+  document.head.appendChild(solid);
   var runs = [], walk = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT), node;
   while ((node = walk.nextNode())) {
     var e = node.parentElement;
@@ -46,6 +85,8 @@ function look(slide) {
     if (!rects.length || s.visibility !== 'visible') { continue; }
     if (e.namespaceURI === svgNs && e.getScreenCTM()) {
       var m = e.getScreenCTM(); scale = Math.sqrt(m.a * m.a + m.b * m.b); turned = Math.abs(m.b) > 0.01;
+    } else {
+      scale *= zoom(e);
     }
     for (up = e; up && up !== slide.parentElement; up = up.parentElement) {
       var u = getComputedStyle(up); alpha *= u.opacity;
@@ -71,9 +112,10 @@ function look(slide) {
         points++;
         var above = stack.slice(0, at).find(function (o) {
           var p = o.contains(r.e) || r.e.contains(o) ? null : paint(o);
-          return p === 'picture' || (p && p[3] > 0.6);
+          return p === 'picture' ? veils.indexOf(o) < 0 : p && p[3] > 0.6;
         });
-        if (above) { hidden++; by = name(above); return; }
+        var after = above ? null : pseudo(r.e, b.left + b.width * f, b.top + b.height / 2);
+        if (above || after) { hidden++; by = above ? name(above) : after.name; return; }
         var fore = colour(r.svg ? (r.s.fill.indexOf('url') === 0 ? 'transparent' : r.s.fill) : r.s.color).slice(), layers = [], known = true;
         if (r.s.webkitTextFillColor && !r.svg) { fore = colour(r.s.webkitTextFillColor).slice(); }
         if (fore[3] < 0.02) { return; }
@@ -93,6 +135,7 @@ function look(slide) {
     if (hidden) { out.cover.push({ t: r.t, by: by, part: hidden / points }); } else if (worst) { out.contrast.push(worst); }
     if (!r.e.closest('h1,h2')) { r.rects.forEach(function (b) { area += b.width * b.height; }); }
   });
+  solid.remove();
   for (var i = 0; i < runs.length; i++) {
     for (var k = i + 1; k < runs.length; k++) {
       var a = runs[i], b = runs[k];
