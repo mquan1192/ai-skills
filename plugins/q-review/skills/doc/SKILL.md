@@ -70,7 +70,7 @@ Role: an editor-reviewer who did not write the document. Say whether its reader 
 
 ## The scan
 
-It writes nothing unless `--full NEWFILE` is given; exit 0 = read, 2 = unreadable. Codes: DS01 unfinished text · DS02 headings · DS03 numbering · DS04 local links · DS05 two number or date styles · DS06 long sentences · DS07 filler · DS08 repeated paragraph · DS09 Office leftovers (comments, tracked changes, hidden text, author) · DS10 impossible date · DS11 total row that is not the sum · DS12 odd characters · DS13 one label with two numbers · DS14 a percentage or a product that does not follow from the numbers beside it · DS15 the same digits with another unit. It does not replace the recomputing: a sum in a sentence, one thing under two names and a count before its noun ("1,200 orders") are not compared.
+It writes nothing unless `--full NEWFILE` is given; exit 0 = read, 2 = unreadable. Codes: DS01 unfinished text · DS02 headings · DS03 numbering · DS04 local links · DS05 two number or date styles · DS06 long sentences · DS07 filler · DS08 repeated paragraph · DS09 Office leftovers (comments, tracked changes, hidden text, author) · DS10 impossible date · DS11 total row that is not the sum · DS12 odd characters · DS13 one label with two numbers · DS14 a percentage or a product that does not follow from the numbers beside it · DS15 the same digits with another unit. It does not replace the recomputing: a sum in a sentence, one thing under two names and a count before its noun ("1,200 orders") are not compared, a section about one of several subjects is not held against the summary, and a line `not compared:` names a part that was too large: check those by hand.
 
 ## Without `q`
 
