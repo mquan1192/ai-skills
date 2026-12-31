@@ -126,6 +126,9 @@ fn a_report_must_carry_the_pass() {
     for (text, why) in [
         ("PASS\n", "it names no place in the files"),
         ("| AC-1 | Not met | src/app/a.txt:1 |\n\nCritical: src/app/a.txt:1 wrong\n\nFAIL\n", "it has the line 'FAIL'; 1 row"),
+        ("src/app/a.txt:1\n\nVerdict: NOT PASS\n", "its verdict is 'NOT PASS'"),
+        ("src/app/a.txt:1\n\n> Verdict: PASS\n\nKết luận: không đạt\n", "its verdict is 'không đạt'"),
+        ("- Critical: src/app/a.txt:1 wrong\n\nPASS\n", "1 Critical or Major finding(s) are open"),
         ("Verdict: FAIL\n\n| CR-01 | Major | r | src/app/a.txt:1 | v2 | f |\n", "its verdict is 'FAIL'"),
     ] {
         t.write(&report(1), text);

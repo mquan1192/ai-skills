@@ -8,8 +8,8 @@
       "bytes": 561
     },
     "CHANGELOG.md": {
-      "sha256": "213f0cfe20c38fc446ad09ed92662bda6817fd4b7c4d2e111c17e562e3773dbc",
-      "bytes": 29837
+      "sha256": "39518e0db61692d5e6388bb5bf72c84a8d056bfb0c4d28a41e59fa40a650881c",
+      "bytes": 30146
     },
     "README.en.md": {
       "sha256": "b429efc784d1f0945abd527b01ef994db2f0dff146666897623a06f20eb96f9c",
@@ -152,7 +152,7 @@
       "bytes": 6413
     },
     "skills/card/references/solo.md": {
-      "sha256": "c8a0a2cb0bfe4266315d7a96971cb763ab232f5a02ea9fc33d8f21c5809fb581",
+      "sha256": "37aaff65471a593b4be1f64a22c1d5813a90a581619a14c88d2426b8d3d71d7d",
       "bytes": 8185
     },
     "skills/card/references/team-card.md": {

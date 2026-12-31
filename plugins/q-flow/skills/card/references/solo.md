@@ -85,7 +85,7 @@ No Python 3 on the machine: such a file FAILs the gate; run those tests through 
   opened: <names, or none>` before the last line; `q flow skills <brief>` checks the names. The reviewer above has no Skill
   tool: name none.
 - For `PASS` and `FIX-VERIFIED` the command reads the report and refuses one whose own verdict is not PASS, with a row
-  `Not met`, `Partly` or `Not fixed`, a Critical or Major row (`CR-01`), or no `file:line`. Never edit the report for
+  `Not met`, `Partly` or `Not fixed`, an open Critical or Major finding, or no `file:line`. Never edit the report for
   this: record `FAIL`, or review again.
 - Save the answer unchanged as `receipts/review-NN.md` for `--report`. No file: no PASS. The session writes this file: a
   record to open, not machine proof.
