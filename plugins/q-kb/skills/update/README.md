@@ -22,6 +22,7 @@ Skill **chỉ chạy khi bạn gõ lệnh** (`disable-model-invocation: true`), 
 | `/q-kb:update add demo/main Cổng mặc định là 8080 (chốt 30/11)` | Ghi vào `notes.md` của phần đó, kèm nguồn |
 | `/q-kb:update publish [mã yêu cầu]` | Phát hành phần đã soạn và đã soát |
 | `/q-kb:update codemap demo/main` | Sinh trang mục lục code (lớp, hàm, `đường-dẫn:dòng`) |
+| `/q-kb:update asks demo/main` | Thêm câu hỏi mẫu ẩn vào trang cũ để tìm trúng hơn |
 | `/q-kb:update` (không tham số) | Xử lý yêu cầu đang mở, rồi nguồn mới / đã đổi của từng phần, rồi phát hành một lần |
 
 Cài kiểu thư mục: gõ `/kb-update …` (skill ở `.claude/skills/kb-update/`).
@@ -56,8 +57,9 @@ kb/VERSION = YYYY.MM.DD-NN · dòng mới ở đầu kb/CHANGELOG.md · khóa gh
 |---|---|---|
 | `ingest` | `references/ingest.md` | Quét `<projects_root>/<dự án>/<phần>/docs/` và `src/` (hoặc đường dẫn bạn nêu), so với `_sources.md`: chỉ đọc nguồn mới / đã đổi. Viết trang theo mẫu, cập nhật `INDEX.md`, `_sources.md`. Nguồn bị thay → trang cũ thành "lịch sử", không xóa |
 | `add` | `references/add.md` | Ghi sự thật vào `notes.md` (mới nhất ở trên: `- YYYY-MM-DD · <nguồn> · <sự thật> → <trang đã cập nhật>`) và trang liên quan. Quyết định có trang riêng trong `decisions/`, ghi `status`, `date`, `owner` và `supersedes` khi nó thay quyết định cũ. Dòng vấn đề dạng `**<ID>** · Status: … · Affects: … · Source: …` |
-| `publish` | `references/publish.md` | 11 bước: liệt kê, kiểm, đếm liên kết, lưu bản cũ, chép, cập nhật chỉ mục, cổng liên kết, đánh phiên bản, cập nhật `INDEX.md`, nhả khóa, báo cáo |
+| `publish` | `references/publish.md` | 12 bước: liệt kê, kiểm, đếm liên kết, lưu bản cũ, chép, cập nhật chỉ mục, cổng liên kết, đánh phiên bản, cập nhật `INDEX.md`, ghi dấu nguồn (`q kb stamp`), nhả khóa, báo cáo |
 | `codemap` | `references/codemap.md` | `q kb codemap build` vào staging; phát hành `code-map/` và `symbols.json` như trang thường; `_index/` để ngoài KB |
+| `asks` | `references/asks.md` | Đọc từng mục mà `q kb pending --asks` nêu, viết dòng ẩn `kb-ask`; không sửa chữ của trang |
 
 Trước lần ghi đầu của phiên, skill đọc `references/conventions.md` (cách viết đường dẫn, hiện hành / lịch sử, dòng vấn đề, dấu đánh dấu). Hình dạng trang: `references/page-templates.md`, mẫu trong `templates/pages/`. Trang có front matter (`type`, `owner`, `verified`, tùy chọn `review_by`), nhờ đó `q kb verify` báo được trang nào tới hạn xem lại.
 
@@ -69,7 +71,7 @@ Báo cáo cuối (ngôn ngữ của `language`): phiên bản mới · nguồn �
 
 | Thành phần | Chi tiết | Nguồn |
 |---|---|---|
-| Engine | `q kb` (có sẵn SQLite FTS5): `status`, `changes`, `update`, `verify`, `query`, `read` | `SKILL.md` (`allowed-tools`) |
+| Engine | `q kb` (có sẵn SQLite FTS5): `status`, `changes`, `update`, `verify`, `query`, `read`, `brief`, `pending`, `stamp` | `SKILL.md` (`allowed-tools`) |
 | Tạo KB rỗng | `q kb scaffold`: tạo `VERSION`, `CHANGELOG.md`, `README.md` của dự án, `INDEX.md`, `_sources.md`, `notes.md`; không ghi đè; chạy thử nếu thiếu `--apply` | `rust/crates/qkb` |
 | Mục lục code | `q kb codemap`: không cần compiler, không dùng mạng, chỉ đọc cây nguồn | `rust/crates/qkb` |
 | Cài lần đầu | `q setup plugin kb --target . --init-data` | `rust/crates/qsetup` |
@@ -87,8 +89,8 @@ Báo cáo cuối (ngôn ngữ của `language`): phiên bản mới · nguồn �
 - **Hỏi trước có giới hạn**: chỉ hỏi ở các ca `ask_first` (phát hiện chính sách, xung đột hoặc đảo quyết định của người dùng, xóa hoặc nới quy tắc, quyền hoặc cài đặt, nguồn không rõ, thay đổi rất lớn). Hơn khoảng 10 tài liệu hoặc 20 module mới / đổi → đưa danh sách và thứ tự, hỏi trước khi làm.
 - **Bảng thuật ngữ**: skill không sửa; thuật ngữ mới được liệt kê trong báo cáo để bạn quyết.
 - **Đường dẫn**: engine tìm đường dẫn theo 5 bước (từ trang đang viết, từ gốc dự án, từ thư mục cha đến gốc KB, từ thư mục nguồn, tên file duy nhất trong cùng dự án); không đường dẫn tuyệt đối, không ổ đĩa, không `..` vượt gốc (`references/conventions.md` § 1).
-- **Mục lục code**: `build` cho cùng một kết quả byte với cùng nguồn (sắp xếp, không ghi thời gian), nên chạy lại chỉ hiện thay đổi thật. Liên kết trỏ vào tiêu đề `#` theo cách engine tính neo (`slug`, trùng thì thêm `-1`, `-2`), nên `q kb verify --links` không báo lỗi. Đọc C / C++ / Qt, C#, Rust, Go, Python, TypeScript / JavaScript, PowerShell; ngôn ngữ khác ghi là "chưa đọc". Nội dung chuỗi ký tự không đi vào kết quả. `check` xác nhận tên từng ký hiệu có trên dòng của nó.
-- **Hook `q hook kb-session`** (lúc mở phiên, `startup` / `clear` / `compact` / `fork`): in một dòng ≤ 200 ký tự chỉ khi có việc: chỉ mục cũ hoặc chưa có, nguồn mới chưa nạp (tối đa 3 phần được nêu tên), yêu cầu đang mở. Không có gì thì không in. Chỉ đọc đường dẫn, ô đường dẫn của `_sources.md` và dòng `Status` của file yêu cầu; không đọc nội dung trang; không ghi gì.
+- **Mục lục code**: `build` cho cùng một kết quả byte với cùng nguồn (sắp xếp, không ghi thời gian), nên chạy lại chỉ hiện thay đổi thật. Đọc C / C++ / Qt, C#, Rust, Go, Python, TypeScript / JavaScript, PowerShell; ngôn ngữ khác ghi là "chưa đọc". Nội dung chuỗi ký tự không đi vào kết quả. `check` xác nhận tên từng ký hiệu có trên dòng của nó.
+- **Hook `q hook kb-session`** (lúc mở phiên, `startup` / `clear` / `compact` / `fork`): in một dòng ≤ 200 ký tự chỉ khi có việc: chỉ mục cũ hoặc chưa có, nguồn mới chưa nạp (tối đa 3 phần được nêu tên), yêu cầu đang mở. Không có gì thì không in. Không đọc nội dung trang, không ghi gì.
 - **Hook `q hook kb-guard`** (tắt mặc định; bật bằng `q setup plugin kb --target . --init-data --guard`): nhắc khi Grep / Glob quét cả KB, và khi kết quả `q kb` cho thấy nguồn cũ hoặc liên kết hỏng tăng; mỗi loại một lần mỗi phiên, ≤ 160 ký tự. Không chặn, không sửa lệnh.
 
 ## 5. Cài đặt

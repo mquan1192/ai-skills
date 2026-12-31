@@ -21,9 +21,13 @@ review_by: YYYY-MM-DD
 
 ## Key facts
 
+<!-- kb-ask: <question this section answers> | <the same in other words or another language> -->
+
 - <fact> (<ShortID> - <section>)
 
 ## Parameters
+
+<!-- kb-ask: <question this section answers> | <the same in other words or another language> -->
 
 | Name | Value | Unit | Ref |
 |---|---|---|---|

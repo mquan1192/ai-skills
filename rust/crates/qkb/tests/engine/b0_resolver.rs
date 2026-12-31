@@ -207,6 +207,7 @@ fn false_edges_of_an_older_index_heal() {
     f.store.setmeta("last_indexed", "2026-12-30T00:00:00+00:00").unwrap();
     f.store.setmeta("text_at", "2026-12-30T00:00:00+00:00").unwrap();
     assert_eq!(engine::status(&f.store, false).unwrap()["link_rules_old"], true);
+    f.store.setmeta("code_format", &qkb::code::mark("2026-12-30T00:00:00+00:00")).unwrap(); // the code tables are not the subject here
     // An older index without a lost reference is not called stale.
     f.store.run("DELETE FROM meta WHERE key='link_rules'", []).unwrap();
     f.store.run("DELETE FROM refs WHERE resolution='NOT_FOUND'", []).unwrap();

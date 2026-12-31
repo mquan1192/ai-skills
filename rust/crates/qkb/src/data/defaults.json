@@ -282,5 +282,6 @@
    "根拠"
   ]
  },
- "skip_secrets": false
+ "skip_secrets": false,
+ "skip_code_index": false
 }

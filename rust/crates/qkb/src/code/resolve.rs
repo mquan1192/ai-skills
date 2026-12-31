@@ -1,0 +1,971 @@
+//! Which function a call site means, worked out from names, imports and folders. No types are known, so every answer
+//! carries how far it can be trusted, and the places that share only the name are counted, never hidden.
+
+use crate::codemap::Lang;
+use crate::codemap::calls::{Form, Import, is_callable, short};
+use crate::core::{Res, Store, texts};
+use crate::rx;
+use qlib::pyjson;
+use rusqlite::params;
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+/// How far a link between a call and a function can be trusted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Tier {
+    /// Right in at least 95 of 100 measured cases.
+    Sure,
+    /// The only fitting function, but nothing on the page proves it.
+    Likely,
+    /// Shares the name.
+    Name,
+}
+
+impl Tier {
+    pub fn key(self) -> &'static str {
+        match self {
+            Tier::Sure => "sure",
+            Tier::Likely => "likely",
+            Tier::Name => "name_only",
+        }
+    }
+}
+
+/// Languages whose `Sure` was measured against a compiler-grade index; the others answer `Likely` at best.
+fn measured(lang: Lang) -> bool {
+    matches!(lang, Lang::Rust | Lang::Js | Lang::Go | Lang::Py)
+}
+
+/// Names that every library has: a method of this name on an unknown value says little.
+const COMMON: [&str; 74] = [
+    "new", "len", "get", "push", "iter", "map", "insert", "clone", "next", "from", "into", "parse", "read", "write", "contains",
+    "find", "split", "trim", "join", "is_empty", "take", "last", "first", "count", "min", "max", "eq", "cmp", "fmt", "default",
+    "remove", "extend", "start", "end", "name", "path", "as_str", "to_owned", "run", "line", "text", "open", "close", "add",
+    "replace", "sort", "filter", "any", "all", "keys", "values", "entry", "lines", "chars", "bytes", "append", "update", "pop",
+    "set", "items", "index", "copy", "format", "encode", "decode", "execute", "send", "clear", "reset", "delete", "string", "error",
+    "size", "stop",
+];
+
+/// Types of the Rust library: `Vec::new` is no function of the project.
+const RUST_TYPES: [&str; 40] = [
+    "String", "Vec", "HashMap", "HashSet", "BTreeMap", "BTreeSet", "VecDeque", "BinaryHeap", "Option", "Result", "Box", "Rc", "Arc", "Cell",
+    "RefCell", "Mutex", "RwLock", "OnceLock", "OnceCell", "Path", "PathBuf", "Duration", "Instant", "SystemTime", "Command", "File", "Ordering",
+    "Default", "Iterator", "str", "char", "u8", "u32", "u64", "usize", "i64", "f64", "std", "core", "alloc",
+];
+
+/// Classes above a class that are looked at.
+const MAX_BASES: usize = 6;
+
+/// A symbol of the code tables.
+#[derive(Debug, Clone)]
+pub struct Symbol {
+    pub id: i64,
+    pub uid: String,
+    pub file: Rc<File>,
+    pub name: String,
+    pub kind: String,
+    pub line: i64,
+    pub start: i64,
+    pub end: i64,
+    pub sig: String,
+    pub doc: String,
+    pub body: String,
+    pub test: bool,
+}
+
+impl Symbol {
+    pub fn short(&self) -> &str {
+        short(&self.name)
+    }
+
+    /// The type or module it belongs to; empty at the top of a file.
+    pub fn container(&self) -> &str {
+        let cut = self.name.len() - self.short().len();
+        self.name.get(..cut).unwrap_or("").trim_end_matches([':', '.'])
+    }
+
+    pub fn callable(&self) -> bool {
+        is_callable(&self.kind)
+    }
+
+    pub fn is_type(&self) -> bool {
+        matches!(self.kind.as_str(), "class" | "struct" | "record" | "enum" | "union" | "interface" | "trait")
+    }
+
+    /// Can it be named without a value or type in front?
+    fn free(&self) -> bool {
+        match self.kind.as_str() {
+            "method" | "ctor" | "dtor" | "property" | "impl" => false,
+            "decl" => self.container().is_empty() || self.file.lang == Lang::Cpp,
+            _ => true,
+        }
+    }
+
+    /// Declaration and definition, overloads and parts of one function count as one.
+    fn entity(&self) -> (&str, &str) {
+        match self.file.lang {
+            Lang::Cpp | Lang::Cs => ("", &self.name),
+            Lang::Go => (&self.file.dir, &self.name),
+            _ => (&self.file.path, &self.name),
+        }
+    }
+
+    pub fn same(&self, other: &Symbol) -> bool {
+        self.id == other.id || self.file.lang == other.file.lang && self.entity() == other.entity()
+    }
+}
+
+/// A code file and what it imports.
+#[derive(Debug)]
+pub struct File {
+    pub id: i64,
+    pub path: String,
+    pub dir: String,
+    pub lang: Lang,
+    pub test: bool,
+    pub partial: bool,
+    pub imports: Vec<Import>,
+    /// The path as its language names it: `[crate, module, …]`, or the folders and the name without its ending.
+    pub module: Vec<String>,
+}
+
+impl File {
+    fn new(id: i64, path: String, lang: Lang, test: bool, partial: bool, imports: &str) -> File {
+        let list = pyjson::loads(imports).unwrap_or_default();
+        let part = |v: &[&str], i: usize| v.get(i).copied().unwrap_or("").to_owned();
+        let imports = list.as_array().into_iter().flatten().map(|v| {
+            let v = texts(v);
+            Import { alias: part(&v, 0), module: part(&v, 1), name: part(&v, 2) }
+        });
+        File { module: module_of(&path, lang), dir: rx::parent(&path), imports: imports.collect(), id, path, lang, test, partial }
+    }
+
+    fn glob(&self) -> bool {
+        self.imports.iter().any(|i| i.name == "*")
+    }
+}
+
+fn module_of(path: &str, lang: Lang) -> Vec<String> {
+    let plain = path.strip_suffix(rx::suffix(path)).unwrap_or(path);
+    let mut parts: Vec<String> = plain.split('/').filter(|p| !p.is_empty() && *p != ".").map(str::to_owned).collect();
+    let last = parts.last().map_or("", String::as_str);
+    match lang {
+        Lang::Rust => {
+            let index = matches!(last, "mod" | "lib" | "main");
+            // `<crate>/src/a/b.rs`, `<crate>/tests/x.rs`
+            let root = parts.iter().rposition(|p| matches!(p.as_str(), "src" | "tests" | "examples" | "benches"));
+            let name = root.and_then(|r| r.checked_sub(1)).and_then(|r| parts.get(r)).map_or("crate", String::as_str).replace('-', "_");
+            let mut out = vec![name];
+            out.extend(parts.iter().skip(root.map_or(0, |r| r + 1)).cloned());
+            if index && out.len() > 1 {
+                out.pop();
+            }
+            return out;
+        }
+        Lang::Py if last == "__init__" => {
+            parts.pop();
+        }
+        Lang::Js if last == "index" => {
+            parts.pop();
+        }
+        _ => {}
+    }
+    parts
+}
+
+/// A row of `code_calls`.
+#[derive(Debug, Clone)]
+pub struct Site {
+    pub file: i64,
+    pub source: Option<i64>,
+    pub name: String,
+    pub qual: String,
+    pub form: Form,
+    pub line: i64,
+    pub count: i64,
+}
+
+/// Does an import lead to the file of a symbol?
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Fit {
+    No,
+    /// Below the module: it may be handed on from there.
+    Below,
+    Exact,
+}
+
+/// Pairs of crates: (user, used).
+type Links = HashSet<(String, String)>;
+
+pub struct Resolver<'a> {
+    store: &'a Store,
+    files: RefCell<HashMap<i64, Rc<File>>>,
+    named: RefCell<HashMap<String, Rc<Vec<Rc<Symbol>>>>>,
+    crates: RefCell<Option<Rc<HashSet<String>>>>,
+    packages: RefCell<Option<Rc<HashSet<String>>>>,
+    ids: RefCell<HashMap<i64, Option<Rc<Symbol>>>>,
+    links: RefCell<Option<Rc<Links>>>,
+}
+
+const SYMBOL: &str = "SELECT id,uid,file,name,kind,line,start,end,sig,doc,body,test FROM code_symbols";
+const SITE: &str = "SELECT file,source,name,qual,form,line,n FROM code_calls";
+
+impl<'a> Resolver<'a> {
+    pub fn new(store: &'a Store) -> Resolver<'a> {
+        Resolver { store, files: RefCell::default(), named: RefCell::default(), crates: RefCell::default(), packages: RefCell::default(), ids: RefCell::default(), links: RefCell::default() }
+    }
+
+    pub fn file(&self, id: i64) -> Res<Rc<File>> {
+        if let Some(f) = self.files.borrow().get(&id) {
+            return Ok(f.clone());
+        }
+        let mut stmt = self.store.db.prepare_cached("SELECT path,lang,test,partial,imports FROM code_files WHERE id=?")?;
+        let file = stmt.query_row(params![id], |r| {
+            let lang: String = r.get(1)?;
+            let imports: String = r.get(4)?;
+            Ok(File::new(id, r.get(0)?, Lang::of_key(&lang).unwrap_or(Lang::Cpp), r.get(2)?, r.get(3)?, &imports))
+        })?;
+        let file = Rc::new(file);
+        self.files.borrow_mut().insert(id, file.clone());
+        Ok(file)
+    }
+
+    pub fn file_at(&self, path: &str) -> Res<Option<Rc<File>>> {
+        let mut stmt = self.store.db.prepare_cached("SELECT id FROM code_files WHERE path=?")?;
+        let id = stmt.query_map(params![path], |r| r.get::<_, i64>(0))?.next().transpose()?;
+        id.map(|id| self.file(id)).transpose()
+    }
+
+    fn symbols(&self, tail: &str, value: &dyn rusqlite::ToSql) -> Res<Vec<Rc<Symbol>>> {
+        let mut stmt = self.store.db.prepare_cached(&format!("{SYMBOL} {tail}"))?;
+        let mut rows = stmt.query([value])?;
+        let mut out = Vec::new();
+        while let Some(r) = rows.next()? {
+            out.push(Rc::new(Symbol {
+                id: r.get(0)?,
+                uid: r.get(1)?,
+                file: self.file(r.get(2)?)?,
+                name: r.get(3)?,
+                kind: r.get(4)?,
+                line: r.get(5)?,
+                start: r.get(6)?,
+                end: r.get(7)?,
+                sig: r.get(8)?,
+                doc: r.get(9)?,
+                body: r.get(10)?,
+                test: r.get(11)?,
+            }));
+        }
+        Ok(out)
+    }
+
+    pub fn of_file(&self, id: i64) -> Res<Vec<Rc<Symbol>>> {
+        self.symbols("WHERE file=? ORDER BY start,id", &id)
+    }
+
+    pub fn by_id(&self, id: i64) -> Res<Option<Rc<Symbol>>> {
+        if let Some(known) = self.ids.borrow().get(&id) {
+            return Ok(known.clone());
+        }
+        let found = self.symbols("WHERE id=?", &id)?.pop();
+        self.ids.borrow_mut().insert(id, found.clone());
+        Ok(found)
+    }
+
+    pub fn by_uid(&self, uid: &str) -> Res<Option<Rc<Symbol>>> {
+        Ok(self.symbols("WHERE uid=? ORDER BY id DESC", &uid)?.pop())
+    }
+
+    /// Every symbol with this last name, without regard to case.
+    pub fn named(&self, name: &str) -> Res<Rc<Vec<Rc<Symbol>>>> {
+        if let Some(list) = self.named.borrow().get(name) {
+            return Ok(list.clone());
+        }
+        let list = Rc::new(self.symbols("WHERE short=? ORDER BY id", &name)?);
+        self.named.borrow_mut().insert(name.to_owned(), list.clone());
+        Ok(list)
+    }
+
+    fn sites(&self, tail: &str, value: &dyn rusqlite::ToSql) -> Res<Vec<Site>> {
+        let mut stmt = self.store.db.prepare_cached(&format!("{SITE} {tail}"))?;
+        let rows = stmt.query_map([value], |r| {
+            let form: String = r.get(4)?;
+            Ok(Site {
+                file: r.get(0)?,
+                source: r.get(1)?,
+                name: r.get(2)?,
+                qual: r.get(3)?,
+                form: Form::of_key(&form),
+                line: r.get(5)?,
+                count: r.get(6)?,
+            })
+        })?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    pub fn sites_of_name(&self, name: &str) -> Res<Vec<Site>> {
+        self.sites("WHERE name=?", &name)
+    }
+
+    pub fn sites_in_file(&self, id: i64) -> Res<Vec<Site>> {
+        self.sites("WHERE file=? ORDER BY line", &id)
+    }
+
+    fn crates(&self) -> Res<Rc<HashSet<String>>> {
+        if let Some(c) = &*self.crates.borrow() {
+            return Ok(c.clone());
+        }
+        let mut stmt = self.store.db.prepare_cached("SELECT path FROM code_files WHERE lang='rs'")?;
+        let paths = stmt.query_map([], |r| r.get::<_, String>(0))?.collect::<Result<Vec<_>, _>>()?;
+        let set = Rc::new(paths.iter().filter_map(|p| module_of(p, Lang::Rust).into_iter().next()).collect::<HashSet<_>>());
+        *self.crates.borrow_mut() = Some(set.clone());
+        Ok(set)
+    }
+
+    /// Which crate names which other one: (user, used).
+    fn crate_links(&self) -> Res<Rc<Links>> {
+        if let Some(l) = &*self.links.borrow() {
+            return Ok(l.clone());
+        }
+        let crates = self.crates()?;
+        let mut set = HashSet::new();
+        let mut stmt = self.store.db.prepare_cached("SELECT id FROM code_files WHERE lang='rs'")?;
+        for id in stmt.query_map([], |r| r.get::<_, i64>(0))?.collect::<Result<Vec<_>, _>>()? {
+            let file = self.file(id)?;
+            let named = file.imports.iter().map(|i| if i.module.is_empty() { &i.name } else { &i.module });
+            for first in named.filter_map(|m| m.split("::").next()).filter(|m| crates.contains(*m)) {
+                set.extend(file.module.first().map(|own| (own.clone(), first.to_owned())));
+            }
+        }
+        // a path written out in a call: `qlib::text::strip(x)`
+        let mut stmt = self.store.db.prepare_cached("SELECT DISTINCT c.file, c.qual FROM code_calls c JOIN code_files f ON f.id=c.file WHERE f.lang='rs' AND c.form IN ('p','w') AND instr(c.qual,'::')>0")?;
+        for row in stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))? {
+            let (id, qual) = row?;
+            if let Some(first) = qual.split("::").next().filter(|m| crates.contains(*m)) {
+                set.extend(self.file(id)?.module.first().map(|own| (own.clone(), first.to_owned())));
+            }
+        }
+        let set = Rc::new(set);
+        *self.links.borrow_mut() = Some(set.clone());
+        Ok(set)
+    }
+
+    /// Folders with an `__init__.py`: an absolute import never starts inside one.
+    fn packages(&self) -> Res<Rc<HashSet<String>>> {
+        if let Some(p) = &*self.packages.borrow() {
+            return Ok(p.clone());
+        }
+        let mut stmt = self.store.db.prepare_cached("SELECT path FROM code_files WHERE lang='py' AND path LIKE '%\\_\\_init\\_\\_.py' ESCAPE '\\'")?;
+        let paths = stmt.query_map([], |r| r.get::<_, String>(0))?.collect::<Result<Vec<_>, _>>()?;
+        let set = Rc::new(paths.iter().map(|p| rx::parent(p)).collect::<HashSet<_>>());
+        *self.packages.borrow_mut() = Some(set.clone());
+        Ok(set)
+    }
+
+    /// The functions that a call can mean, best knowledge first. `None`: it certainly leads out of the project, or to a
+    /// value of its own function.
+    pub fn resolve(&self, site: &Site, caller: Option<&Symbol>) -> Res<Option<(Tier, Vec<Rc<Symbol>>)>> {
+        let from = self.file(site.file)?;
+        let same_name = |a: &str, b: &str| if from.lang == Lang::Ps1 { a.eq_ignore_ascii_case(b) } else { a == b };
+        let list: Vec<Rc<Symbol>> = self
+            .named(&site.name)?
+            .iter()
+            .filter(|s| s.file.lang == from.lang && same_name(s.short(), &site.name) && (s.callable() || s.is_type() || s.kind == "const" || s.kind == "type" || s.kind == "var"))
+            .cloned()
+            .collect();
+        if list.is_empty() {
+            return Ok(None);
+        }
+        let ask = Ask { r: self, site, from: &from, caller, list: &list };
+        let found = match site.form {
+            Form::Free | Form::Value | Form::New | Form::Macro => ask.free()?,
+            Form::Path | Form::PathValue => ask.path()?,
+            Form::Member => ask.member()?,
+        };
+        Ok(found.map(|(tier, hits)| {
+            let value = site.form == Form::Value;
+            let tier = match tier {
+                // in Rust a bare word is mostly a variable that has the name of a function
+                _ if value && from.lang == Lang::Rust && !site.name.starts_with(|c: char| c.is_ascii_uppercase()) => Tier::Name,
+                Tier::Sure if value || !measured(from.lang) => Tier::Likely,
+                tier => tier,
+            };
+            (tier, hits)
+        }))
+    }
+}
+
+/// A place that names a symbol.
+pub struct Use {
+    pub site: Site,
+    pub file: Rc<File>,
+    /// The function around it; `None`: the top of the file.
+    pub caller: Option<Rc<Symbol>>,
+    pub tier: Tier,
+}
+
+impl Use {
+    pub fn test(&self) -> bool {
+        self.file.test || self.caller.as_ref().is_some_and(|c| c.test)
+    }
+}
+
+/// Who uses a symbol.
+#[derive(Default)]
+pub struct Uses {
+    pub list: Vec<Use>,
+    /// Places that share only the name, and the files they stand in.
+    pub same_name: i64,
+    pub same_name_files: HashSet<i64>,
+}
+
+impl Resolver<'_> {
+    /// The places that name a symbol, by how sure that is. Places inside the symbol itself do not count.
+    pub fn uses(&self, target: &Symbol) -> Res<Uses> {
+        let ctor = target.kind == "ctor" || matches!(target.short(), "__init__" | "constructor");
+        // a class is made by its own name
+        let class = Some(target.container()).filter(|c| ctor && !c.is_empty());
+        let meant = |s: &Symbol| target.same(s) || class.is_some_and(|c| s.is_type() && s.name == c && s.file.id == target.file.id);
+        let mut out = Uses::default();
+        let names: Vec<&str> = [Some(target.short()), class.map(short)].into_iter().flatten().collect();
+        for (i, name) in names.iter().enumerate() {
+            if names.iter().take(i).any(|n| n == name) {
+                continue;
+            }
+            for site in self.sites_of_name(name)? {
+                let file = self.file(site.file)?;
+                if file.lang != target.file.lang {
+                    continue;
+                }
+                let caller = site.source.map(|id| self.by_id(id)).transpose()?.flatten();
+                if caller.as_ref().is_some_and(|c| target.same(c)) {
+                    continue;
+                }
+                let Some((tier, hits)) = self.resolve(&site, caller.as_deref())? else { continue };
+                if !hits.iter().any(|s| meant(s)) {
+                    continue;
+                }
+                if tier == Tier::Name {
+                    out.same_name += site.count;
+                    out.same_name_files.insert(site.file);
+                } else {
+                    out.list.push(Use { site, file, caller, tier });
+                }
+            }
+        }
+        if !target.callable() {
+            self.importers(target, &mut out)?;
+        }
+        Ok(out)
+    }
+
+    /// A Rust path that starts at another crate which is not in this project.
+    fn foreign(&self, module: &str) -> Res<bool> {
+        let first = module.split("::").find(|p| !p.is_empty()).unwrap_or("");
+        Ok(matches!(first, "std" | "core" | "alloc") && !self.crates()?.contains(first))
+    }
+
+    /// Files that import a type or constant by name: a type in a signature is no call, so its uses are found this way.
+    fn importers(&self, target: &Symbol, out: &mut Uses) -> Res<()> {
+        let sql = "SELECT id FROM code_files WHERE lang=?1 AND instr(imports, ?2)>0";
+        let mut stmt = self.store.db.prepare_cached(sql)?;
+        let quoted = format!("\"{}\"", target.short());
+        let ids = stmt.query_map(params![target.file.lang.key(), quoted], |r| r.get::<_, i64>(0))?.collect::<Result<Vec<_>, _>>()?;
+        for id in ids {
+            if id == target.file.id || out.list.iter().any(|u| u.site.file == id) {
+                continue;
+            }
+            let file = self.file(id)?;
+            let site = Site { file: id, source: None, name: target.short().to_owned(), qual: String::new(), form: Form::Value, line: 0, count: 1 };
+            let ask = Ask { r: self, site: &site, from: &file, caller: None, list: &[] };
+            let mut best = Fit::No;
+            for i in file.imports.iter().filter(|i| i.name == target.short()) {
+                best = best.max(ask.fit(&i.module, &target.file)?);
+            }
+            let outside = file.lang == Lang::Rust && file.imports.iter().filter(|i| i.name == target.short()).all(|i| self.foreign(&i.module).unwrap_or(false));
+            if outside {
+                continue; // `use std::io::Cursor` is not our `Cursor`
+            }
+            let only = self.named(target.short())?.iter().filter(|s| s.file.lang == target.file.lang).all(|s| s.same(target));
+            let tier = match best {
+                Fit::Exact if measured(file.lang) => Tier::Sure,
+                Fit::Exact | Fit::Below => Tier::Likely,
+                Fit::No if only => Tier::Likely,
+                Fit::No => continue,
+            };
+            out.list.push(Use { site, file: file.clone(), caller: None, tier });
+        }
+        Ok(())
+    }
+}
+
+type Found = Option<(Tier, Vec<Rc<Symbol>>)>;
+
+struct Ask<'a> {
+    r: &'a Resolver<'a>,
+    site: &'a Site,
+    from: &'a File,
+    caller: Option<&'a Symbol>,
+    list: &'a [Rc<Symbol>],
+}
+
+impl Ask<'_> {
+    fn pick(&self, keep: impl Fn(&Symbol) -> bool) -> Vec<Rc<Symbol>> {
+        self.list.iter().filter(|s| keep(s)).cloned().collect()
+    }
+
+    /// All of them are one function.
+    fn one(hits: &[Rc<Symbol>]) -> bool {
+        hits.first().is_some_and(|a| hits.iter().all(|b| a.same(b)))
+    }
+
+    fn name_only(&self) -> Found {
+        Some((Tier::Name, self.list.to_vec()))
+    }
+
+    fn common(&self) -> bool {
+        COMMON.contains(&self.site.name.to_lowercase().as_str())
+    }
+
+    /// The type of the function around the call; for a call of a nested function, its own name is a container as well.
+    fn home(&self) -> &str {
+        self.caller.map_or("", |c| if c.is_type() || c.kind == "impl" { c.name.as_str() } else { c.container() })
+    }
+
+    /// Fit of `module` as written in this file to the file of a symbol.
+    fn fit(&self, module: &str, target: &File) -> Res<Fit> {
+        Ok(match self.from.lang {
+            Lang::Rust => self.fit_rust(module, target)?,
+            Lang::Py => fit_python(module, self.from, target, &*self.r.packages()?),
+            Lang::Js => fit_js(module, self.from, target),
+            Lang::Go => fit_go(module, target),
+            Lang::Cpp => {
+                let plain = module.strip_suffix(rx::suffix(module)).unwrap_or(module);
+                let stem = rx::basename(plain);
+                if target.module.last().is_some_and(|m| m == stem) { Fit::Exact } else { Fit::No }
+            }
+            Lang::Ps1 => if rx::basename(module).eq_ignore_ascii_case(rx::basename(&target.path)) { Fit::Exact } else { Fit::No },
+            Lang::Cs => Fit::No,
+        })
+    }
+
+    fn fit_rust(&self, module: &str, target: &File) -> Res<Fit> {
+        let own = &self.from.module;
+        let mut want: Vec<String> = Vec::new();
+        for (i, part) in module.split("::").filter(|p| !p.is_empty()).enumerate() {
+            match part {
+                "crate" => want = own.iter().take(1).cloned().collect(),
+                "self" if i == 0 => want.clone_from(own),
+                "super" => {
+                    if i == 0 {
+                        want.clone_from(own);
+                        // an inline `mod tests` stands inside its file
+                        if self.home().split("::").next().is_some_and(|m| m.starts_with("test")) {
+                            continue;
+                        }
+                    }
+                    want.pop();
+                }
+                _ if i == 0 && self.r.crates()?.contains(part) => want.push(part.to_owned()),
+                _ if i == 0 => {
+                    want.clone_from(own);
+                    want.push(part.to_owned());
+                    // a path that starts at the root of the crate
+                    if !target.module.starts_with(&want) {
+                        want = own.iter().take(1).cloned().collect();
+                        want.push(part.to_owned());
+                    }
+                }
+                _ => want.push(part.to_owned()),
+            }
+        }
+        // the last part may be a type of the module
+        let shorter = want.get(..want.len().saturating_sub(1)).unwrap_or_default();
+        Ok(if target.module == want || target.module == shorter && shorter.len() > 1 {
+            Fit::Exact
+        } else if target.module.starts_with(&want) {
+            Fit::Below
+        } else {
+            Fit::No
+        })
+    }
+
+    /// The best fits of a module among the symbols that `keep` lets through.
+    fn in_module(&self, module: &str, keep: impl Fn(&Symbol) -> bool) -> Res<(Fit, Vec<Rc<Symbol>>)> {
+        let mut best = (Fit::No, Vec::new());
+        for s in self.list.iter().filter(|s| keep(s)) {
+            let fit = self.fit(module, &s.file)?;
+            if fit > best.0 {
+                best = (fit, Vec::new());
+            }
+            if fit == best.0 && fit != Fit::No {
+                best.1.push(s.clone());
+            }
+        }
+        // `@/lib/utils` ends two paths: the root that holds this file as well, then the shorter one
+        if best.0 == Fit::Exact && !Self::one(&best.1) && matches!(self.from.lang, Lang::Js | Lang::Py) && !module.starts_with('.') {
+            let want = module.split(['/', '.']).filter(|p| !p.is_empty() && !matches!(*p, "@" | "~" | "#")).count();
+            let root = |s: &Rc<Symbol>| s.file.module.len().saturating_sub(want);
+            let own = |s: &Rc<Symbol>| s.file.module.get(..root(s)).is_some_and(|r| self.from.module.starts_with(r));
+            if best.1.iter().any(own) {
+                best.1.retain(own);
+            }
+            let least = best.1.iter().map(root).min().unwrap_or(0);
+            best.1.retain(|s| root(s) == least);
+        }
+        Ok(best)
+    }
+
+    fn graded(&self, fit: Fit, hits: Vec<Rc<Symbol>>) -> Found {
+        match fit {
+            Fit::Exact if Self::one(&hits) => Some((Tier::Sure, hits)),
+            Fit::Below if Self::one(&hits) => Some((Tier::Likely, hits)),
+            _ => self.name_only(),
+        }
+    }
+
+    fn free(&self) -> Res<Found> {
+        let (from, home) = (self.from, self.home());
+        let c_like = matches!(from.lang, Lang::Cpp | Lang::Cs);
+        let macros = self.site.form == Form::Macro;
+        let usable = |s: &Symbol| {
+            (s.kind == "macro") == macros && (s.free() || c_like && !home.is_empty() && (s.container() == home || home.ends_with(&format!("::{}", s.container()))))
+                || !macros && from.lang == Lang::Cpp && s.kind == "macro"
+        };
+        let local = self.pick(|s| s.file.id == from.id && usable(s));
+        if !local.is_empty() {
+            // the nearest: same type or module, a function inside this one, then the top of the file
+            let own = self.caller.map_or("", |c| c.name.as_str());
+            for near in [own, home, ""] {
+                let hits: Vec<_> = local.iter().filter(|s| s.container() == near).cloned().collect();
+                if Self::one(&hits) {
+                    return Ok(Some((Tier::Sure, hits)));
+                }
+            }
+            return Ok(if Self::one(&local) && from.lang != Lang::Py { Some((Tier::Sure, local)) } else { self.name_only() });
+        }
+        if c_like && !home.is_empty() {
+            let hits = self.pick(|s| s.container() == home);
+            if Self::one(&hits) {
+                return Ok(Some((Tier::Sure, hits)));
+            }
+        }
+        for i in from.imports.iter().filter(|i| !i.alias.is_empty() && !matches!(i.name.as_str(), "" | "*")) {
+            if i.name != self.site.name && i.alias != self.site.name {
+                continue;
+            }
+            let (fit, hits) = self.in_module(&i.module, usable)?;
+            if fit != Fit::No {
+                return Ok(self.graded(fit, hits));
+            }
+            let first = i.module.split("::").next().unwrap_or("");
+            let outside = match from.lang {
+                Lang::Rust => !matches!(first, "crate" | "self" | "super") && !self.r.crates()?.contains(first) && !from.module.contains(&first.to_owned()),
+                Lang::Js => !i.module.starts_with(['.', '@', '~', '#']) && !i.module.contains('/'),
+                _ => false,
+            };
+            if outside {
+                return Ok(None);
+            }
+            // handed on by another module
+            let near = self.pick(|s| usable(s) && s.file.module.first() == from.module.first());
+            return Ok(if Self::one(&near) { Some((Tier::Likely, near)) } else { self.name_only() });
+        }
+        if from.lang == Lang::Go {
+            let hits = self.pick(|s| s.file.dir == from.dir && s.free());
+            return Ok(if Self::one(&hits) { Some((Tier::Sure, hits)) } else if hits.is_empty() && !from.glob() { None } else { self.name_only() });
+        }
+        for i in from.imports.iter().filter(|i| i.name == "*") {
+            let (fit, hits) = self.in_module(&i.module, usable)?;
+            if fit != Fit::No && Self::one(&hits) {
+                return Ok(Some((if from.lang == Lang::Cpp && fit == Fit::Exact { Tier::Sure } else { Tier::Likely }, hits)));
+            }
+        }
+        let every = self.pick(usable);
+        Ok(match from.lang {
+            Lang::Rust if macros && Self::one(&every) => Some((Tier::Likely, every)),
+            // without an import the name belongs to the function itself or to the language
+            Lang::Rust | Lang::Py if !from.glob() => None,
+            Lang::Js if !from.imports.is_empty() => None,
+            Lang::Cpp | Lang::Ps1 if Self::one(&every) => Some((Tier::Likely, every)),
+            Lang::Cs if !self.common() && Self::one(self.list) => Some((Tier::Likely, self.list.to_vec())),
+            _ => self.name_only(),
+        })
+    }
+
+    fn path(&self) -> Res<Found> {
+        let (from, qual) = (self.from, self.site.qual.as_str());
+        if qual == "?" {
+            return Ok(self.name_only());
+        }
+        let last = short(qual);
+        if last == "Self" {
+            let home = self.home();
+            let hits = self.pick(|s| s.container() == home && s.file.id == from.id);
+            let hits = if hits.is_empty() { self.pick(|s| s.container() == home && s.file.module.first() == from.module.first()) } else { hits };
+            return Ok(if Self::one(&hits) { Some((Tier::Sure, hits)) } else { self.name_only() });
+        }
+        // the first part may be a name of `use`
+        let first = qual.split("::").next().unwrap_or("");
+        let rest = qual.get(first.len()..).unwrap_or("");
+        let import = from.imports.iter().find(|i| i.alias == first && !i.alias.is_empty());
+        let full = import.map_or_else(|| qual.to_owned(), |i| {
+            if i.module.is_empty() { format!("{}{rest}", i.name) } else { format!("{}::{}{rest}", i.module, i.name) }
+        });
+        let kind = short(&full).to_owned();
+        let holder = |s: &Symbol| short(s.container()) == kind;
+        let mut hits = self.pick(holder);
+        if !hits.is_empty() && !Self::one(&hits) {
+            let (fit, fitting) = self.in_module(&full, holder)?;
+            let same_file = self.pick(|s| holder(s) && s.file.id == from.id);
+            let same_crate = self.pick(|s| holder(s) && s.file.module.first() == from.module.first());
+            hits = if fit != Fit::No && Self::one(&fitting) { fitting } else if Self::one(&same_file) { same_file } else { same_crate };
+        }
+        if !hits.is_empty() {
+            if !Self::one(&hits) {
+                return Ok(self.name_only());
+            }
+            // the path names a module that is not the one of the type: another type of this name, or one handed on
+            let elsewhere = full.contains("::") && from.lang == Lang::Rust && !hits.iter().any(|s| s.file.id == from.id);
+            let module = full.get(..full.len() - kind.len()).unwrap_or("").trim_end_matches(':');
+            let near = !elsewhere || hits.iter().try_fold(false, |a, s| self.fit(module, &s.file).map(|f| a || f != Fit::No))?;
+            return Ok(Some((if near { Tier::Sure } else { Tier::Likely }, hits)));
+        }
+        if from.lang == Lang::Cpp {
+            return Ok(self.name_only());
+        }
+        let (fit, hits) = self.in_module(&full, |s| s.free() && s.container().is_empty())?;
+        if fit != Fit::No {
+            return Ok(self.graded(fit, hits));
+        }
+        let root = full.split("::").next().unwrap_or("");
+        Ok(if RUST_TYPES.contains(&root) || RUST_TYPES.contains(&kind.as_str()) { None } else { self.name_only() })
+    }
+
+    fn member(&self) -> Res<Found> {
+        let (from, qual, home) = (self.from, self.site.qual.as_str(), self.home());
+        let first = qual.split('.').next().unwrap_or("");
+        let receiver = self.caller.filter(|_| from.lang == Lang::Go).map_or("", |c| go_receiver(&c.sig));
+        let own = matches!(qual, "self" | "this" | "cls" | "Self" | "base" | "super") || !qual.is_empty() && qual == receiver;
+        if own && !home.is_empty() {
+            let wide = matches!(from.lang, Lang::Cpp | Lang::Cs);
+            let near = |s: &Symbol| s.file.id == from.id || wide || from.lang == Lang::Go && s.file.dir == from.dir || from.lang == Lang::Rust && s.file.module.first() == from.module.first();
+            let hits = self.pick(|s| short(s.container()) == short(home) && near(s));
+            if Self::one(&hits) {
+                return Ok(Some((Tier::Sure, hits)));
+            }
+            if hits.is_empty()
+                && let Some(found) = self.inherited(home)?
+            {
+                return Ok(Some(found));
+            }
+            let methods = self.pick(|s| !s.free());
+            return Ok(if Self::one(&methods) && !self.common() { Some((Tier::Likely, methods)) } else { self.name_only() });
+        }
+        // a module or a type in front of the point
+        let module = |i: &&Import| i.alias == qual || i.alias == first && !i.alias.is_empty();
+        if let Some(i) = from.imports.iter().find(module) {
+            let sep = if from.lang == Lang::Js { "/" } else { "." };
+            let path = if matches!(i.name.as_str(), "" | "default") { i.module.clone() } else { format!("{}{sep}{}", i.module.trim_end_matches('.'), i.name) };
+            let path = if i.module.ends_with('.') && !matches!(i.name.as_str(), "" | "default") { format!("{}{}", i.module, i.name) } else { path };
+            let whole = if i.alias == qual { path } else { format!("{path}{sep}{}", qual.get(first.len() + 1..).unwrap_or("").replace('.', sep)) };
+            let (fit, hits) = self.in_module(&whole, Symbol::free)?;
+            if fit != Fit::No {
+                return Ok(self.graded(fit, hits));
+            }
+            // an imported type
+            let (fit, hits) = self.in_module(&i.module, |s| !s.container().is_empty() && short(s.container()) == i.name)?;
+            if fit != Fit::No && i.alias == qual {
+                return Ok(self.graded(fit, hits));
+            }
+            if from.lang == Lang::Go || i.name.is_empty() && !i.module.starts_with('.') {
+                return Ok(None);
+            }
+        }
+        let last = qual.rsplit('.').next().unwrap_or("");
+        let typed = self.pick(|s| !last.is_empty() && short(s.container()) == last);
+        if Self::one(&typed) {
+            let tier = if typed.iter().any(|s| s.file.id == from.id) || from.lang == Lang::Cs { Tier::Sure } else { Tier::Likely };
+            return Ok(Some((tier, typed)));
+        }
+        if matches!(from.lang, Lang::Py | Lang::Js) && qual == last && last.starts_with(|c: char| c.is_ascii_uppercase()) {
+            return Ok(self.name_only());
+        }
+        let methods = self.pick(|s| !s.free() || from.lang == Lang::Cpp && !s.container().is_empty());
+        let local: Vec<_> = methods.iter().filter(|s| s.file.id == from.id).cloned().collect();
+        let known = from.lang == Lang::Rust && qual != "?";
+        Ok(match (Self::one(&methods), Self::one(&local), self.common()) {
+            (_, true, false) if known => Some((Tier::Sure, local)),
+            (_, true, _) => Some((Tier::Likely, local)),
+            (true, _, false) if self.reachable(&methods)? => Some((Tier::Likely, methods)),
+            _ if methods.is_empty() => None,
+            _ => Some((Tier::Name, methods)),
+        })
+    }
+
+    /// The method in the nearest class above `home`.
+    fn inherited(&self, home: &str) -> Res<Found> {
+        let mut seen: HashSet<i64> = HashSet::new();
+        let mut level: Vec<Rc<Symbol>> = self.r.named(short(home))?.iter().filter(|s| s.is_type() && s.name == home && s.file.id == self.from.id).cloned().collect();
+        for _ in 0..MAX_BASES {
+            let mut next = Vec::new();
+            for class in &level {
+                for base in bases(&class.sig, class.file.lang) {
+                    let found = self.r.named(short(&base))?;
+                    let types: Vec<Rc<Symbol>> = found.iter().filter(|s| s.is_type() && s.file.lang == class.file.lang && s.short() == short(&base)).cloned().collect();
+                    let near: Vec<_> = types.iter().filter(|s| s.file.id == class.file.id).cloned().collect();
+                    let mut fitting = Vec::new();
+                    if near.is_empty() {
+                        let ask = Ask { r: self.r, site: self.site, from: &class.file, caller: None, list: &types };
+                        let first = base.split('.').next().unwrap_or("");
+                        for i in &class.file.imports {
+                            if i.name == short(&base) || i.alias == short(&base) || i.name == "*" {
+                                fitting.extend(ask.in_module(&i.module, |_| true)?.1);
+                            } else if i.alias == first && first != base {
+                                let whole = format!("{}.{}", i.module, i.name);
+                                fitting.extend(ask.in_module(whole.trim_end_matches('.'), |_| true)?.1);
+                            }
+                        }
+                    }
+                    let chosen = if !near.is_empty() { near } else if !fitting.is_empty() { fitting } else { types };
+                    if Self::one(&chosen) {
+                        next.extend(chosen.into_iter().filter(|s| seen.insert(s.id)));
+                    }
+                }
+            }
+            let hits = self.pick(|s| next.iter().any(|c| c.file.lang == s.file.lang && c.name == s.container() && (s.file.id == c.file.id || matches!(s.file.lang, Lang::Cpp | Lang::Cs))));
+            if Self::one(&hits) {
+                return Ok(Some((Tier::Sure, hits)));
+            }
+            if next.is_empty() || !hits.is_empty() {
+                break;
+            }
+            level = next;
+        }
+        Ok(None)
+    }
+
+    /// The file imports the module of the method: without that, a value of its type seldom comes by.
+    fn reachable(&self, hits: &[Rc<Symbol>]) -> Res<bool> {
+        if self.from.lang == Lang::Rust {
+            let deps = self.r.crate_links()?;
+            let own = self.from.module.first();
+            return Ok(hits.iter().any(|s| s.file.module.first() == own || own.zip(s.file.module.first()).is_some_and(|(a, b)| deps.contains(&(a.clone(), b.clone())))));
+        }
+        if !matches!(self.from.lang, Lang::Go | Lang::Py | Lang::Js) {
+            return Ok(true);
+        }
+        for s in hits {
+            if self.from.lang == Lang::Go && s.file.dir == self.from.dir {
+                return Ok(true);
+            }
+            for i in &self.from.imports {
+                let whole = format!("{}.{}", i.module.trim_end_matches('.'), i.name);
+                if self.fit(&i.module, &s.file)? != Fit::No || self.from.lang == Lang::Py && self.fit(&whole, &s.file)? != Fit::No {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
+    }
+}
+
+/// The classes that the heading of a class names: `class A(B, c.D)`, `class A extends B`, `class A : public B, C<T>`.
+fn bases(sig: &str, lang: Lang) -> Vec<String> {
+    let sig = sig.replace("::", ".");
+    let list = match lang {
+        Lang::Py => sig.split_once('(').map(|x| x.1.trim_end_matches([')', ':'])),
+        Lang::Js => sig.split_once(" extends ").map(|x| x.1.split(" implements ").next().unwrap_or("")),
+        Lang::Cpp | Lang::Cs => sig.split_once(':').map(|x| x.1.split(" where ").next().unwrap_or("")),
+        _ => None,
+    };
+    let Some(list) = list else { return Vec::new() };
+    let (mut out, mut word, mut depth) = (Vec::new(), String::new(), 0_usize);
+    for c in list.chars().chain([',']) {
+        match c {
+            '<' | '[' | '(' => depth += 1,
+            '>' | ']' | ')' => depth = depth.saturating_sub(1),
+            ',' if depth == 0 => {
+                let name = word.split_whitespace().rfind(|w| !matches!(*w, "public" | "protected" | "private" | "virtual")).unwrap_or("");
+                if !name.is_empty() && !name.contains('=') {
+                    out.push(name.to_owned());
+                }
+                word.clear();
+            }
+            _ if depth == 0 => word.push(c),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// `s` of `func (s *Server) Run()`.
+fn go_receiver(sig: &str) -> &str {
+    sig.strip_prefix("func (").and_then(|t| t.split([' ', ')']).next()).unwrap_or("")
+}
+
+fn ends_with(module: &[String], want: &[&str]) -> bool {
+    module.len() >= want.len() && module.iter().rev().zip(want.iter().rev()).all(|(a, b)| a == b)
+}
+
+/// `want` stands somewhere in the folders of the file.
+fn below(module: &[String], want: &[&str]) -> bool {
+    !want.is_empty() && module.windows(want.len()).any(|w| w.iter().zip(want).all(|(a, b)| a == b))
+}
+
+fn fit_python(module: &str, from: &File, target: &File, packages: &HashSet<String>) -> Fit {
+    let dots = module.len() - module.trim_start_matches('.').len();
+    let parts: Vec<&str> = module.split('.').filter(|p| !p.is_empty()).collect();
+    if dots > 0 {
+        let mut base: Vec<&str> = from.dir.split('/').filter(|p| !p.is_empty() && *p != ".").collect();
+        base.truncate(base.len().saturating_sub(dots - 1));
+        base.extend(parts);
+        let same = target.module.len() >= base.len() && target.module.iter().zip(&base).all(|(a, b)| a == b);
+        return match same {
+            true if target.module.len() == base.len() => Fit::Exact,
+            true => Fit::Below,
+            false => Fit::No,
+        };
+    }
+    if parts.is_empty() {
+        return Fit::No;
+    }
+    let at = target.module.windows(parts.len()).position(|w| {
+        w.iter().zip(&parts).all(|(a, b)| a == b)
+    });
+    let Some(at) = at else { return Fit::No };
+    let root = target.module.get(..at).unwrap_or_default();
+    if !root.is_empty() && packages.contains(&root.join("/")) {
+        return Fit::No;
+    }
+    if at + parts.len() == target.module.len() { Fit::Exact } else { Fit::Below }
+}
+
+fn fit_js(module: &str, from: &File, target: &File) -> Fit {
+    let bare = ["js", "jsx", "ts", "tsx", "mjs", "cjs", "mts", "cts"].iter().find_map(|e| module.strip_suffix(&format!(".{e}"))).unwrap_or(module);
+    let bare = bare.strip_suffix("/index").unwrap_or(bare);
+    let compare = |want: &[&str], anywhere: bool| {
+        let start = target.module.len() >= want.len() && target.module.iter().zip(want).all(|(a, b)| a == b);
+        if !anywhere {
+            return if start && target.module.len() == want.len() { Fit::Exact } else if start { Fit::Below } else { Fit::No };
+        }
+        if ends_with(&target.module, want) { Fit::Exact } else if below(&target.module, want) { Fit::Below } else { Fit::No }
+    };
+    if bare.starts_with('.') {
+        let path = rx::normpath(&rx::join(&from.dir, bare));
+        let want: Vec<&str> = path.split('/').filter(|p| !p.is_empty() && *p != ".").collect();
+        return compare(&want, false);
+    }
+    let alias = ["@/", "~/", "#/", "src/"].iter().find_map(|a| bare.strip_prefix(a));
+    let want: Vec<&str> = alias.unwrap_or(bare).split('/').filter(|p| !p.is_empty()).collect();
+    if want.is_empty() || alias.is_none() && want.len() < 2 { Fit::No } else { compare(&want, true) }
+}
+
+/// The folder of the package has the same end as the import path.
+fn fit_go(module: &str, target: &File) -> Fit {
+    let want: Vec<&str> = module.split('/').collect();
+    let dir: Vec<&str> = target.dir.split('/').filter(|p| !p.is_empty() && *p != ".").collect();
+    let same = want.iter().rev().zip(dir.iter().rev()).take_while(|(a, b)| a == b).count();
+    if same > 0 && same >= dir.len().min(want.len()).min(2) { Fit::Exact } else { Fit::No }
+}

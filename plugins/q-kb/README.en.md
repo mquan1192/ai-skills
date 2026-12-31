@@ -4,14 +4,12 @@
 
 Version 4.3.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). Technical details: [docs/details.en.md](docs/details.en.md).
 
-> Renamed in 3.0.0: `kb` → `q-kb`, `/kb:<skill>` → `/q-kb:<skill>`; the aliases for the old names were removed in 3.1.0.
-
 ## 🪪 Plugin card
 
 | Item | Content |
 |---|---|
 | Does | Keeps what the project already knows (specifications, decisions, terms, notes on the code) as text pages in `kb/`; answers questions from those pages, with sources |
-| Good for | Looking up rules, terms and recorded decisions again; ingesting new documents without breaking links |
+| Good for | Looking up rules, terms and recorded decisions again; seeing what a change of code touches; ingesting new documents without breaking links |
 | Not for | General knowledge outside the project; summarising or comparing one source file (use `q-write`) |
 | Runs by itself when | You ask about the project (`q-kb:search`); the `q-core` router reminds Claude to look in the KB (off until `q auto on kb-first`) when the project has `kb.config.json` and the question holds a keyword, a KB scope or folder name, or a task-code pattern |
 | Writes to | `kb/` (KB pages), `.qkb/` (settings, index, backups), `kb.config.json`; only `/q-kb:update` writes pages |
@@ -114,7 +112,7 @@ flowchart TD
 | ⌨️ Typed only | skill `update` | Writes to the KB: ingest new documents or code, add verified facts, code map, publish a new KB version with a link check | [skill README](skills/update/README.en.md) |
 | ⌨️ Typed only | skill `request` | Team mode: send an update request to the KB manager instead of editing the KB | [skill README](skills/request/README.en.md) |
 | 🪝 Hook | `q hook kb-session` | Session start: one line when the index is stale, new sources wait or a request is open; reminder lines: `q-core` router | [Hooks](docs/details.en.md#hooks) |
-| 📜 Command | `q kb` | Offline index tool: SQLite FTS5, code ↔ document links, Python, C++ parsers; commands `status`, `query`, `read`, `changes`, `verify` | [skill README](skills/index/README.en.md) |
+| 📜 Command | `q kb` | Offline index tool: SQLite FTS5, code ↔ document links, functions and their users in 7 language groups; commands `query`, `read`, `brief` (what a change of code touches), `pending` (what the KB lacks), `verify` | [skill README](skills/index/README.en.md) |
 | 📜 Command | `q kb codemap`, `q kb scope`, `q kb scaffold` | Offline code index · remembers the search scope on this machine · empty KB of a project part (dry run unless `--apply`) | [Code map](docs/details.en.md#code-map-q-kb-codemap) |
 | 🩺 doctor | `q doctor` | Health check of the install, read-only | [Index tool](docs/details.en.md#index-tool-lookup-q-kb-changes-output-cap) |
 
@@ -151,7 +149,7 @@ Full table (`kb_root`, `languages`, `approver`, `codemap`, …): [docs/details.e
 | Layer | Characters | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 484 (`q-kb:search` 260, `q-kb:index` 224); `q-kb:update` 365 and `q-kb:request` 287 are typed only and not loaded | `qdev budget-check --plugin plugins/q-kb` (in the repository) |
-| When used (`SKILL.md` file) | `q-kb:search` 7,458 · `q-kb:update` 6,029 · `q-kb:index` 4,728 · `q-kb:request` 2,899 bytes | `wc -c skills/*/SKILL.md` |
+| When used (`SKILL.md` file) | `q-kb:search` 7,654 · `q-kb:update` 6,342 · `q-kb:index` 5,227 · `q-kb:request` 2,899 bytes | `wc -c skills/*/SKILL.md` |
 | Hook (each print) | ≤ 200; silent when there is nothing to report | `cargo test -p qhook` (in `rust/`) |
 
 ## 🔒 Safety

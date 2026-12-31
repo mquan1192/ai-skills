@@ -22,6 +22,7 @@ The skill **runs only when you type it** (`disable-model-invocation: true`), bec
 | `/q-kb:update add demo/main The default port is 8080 (agreed 30/11)` | Writes it to that part's `notes.md`, with the source |
 | `/q-kb:update publish [request IDs]` | Publishes what is staged and reviewed |
 | `/q-kb:update codemap demo/main` | Generates code index pages (classes, functions, `path:line`) |
+| `/q-kb:update asks demo/main` | Adds hidden example questions to old pages, so that search finds them; the text of the page stays |
 | `/q-kb:update` (no argument) | Open requests, then new / changed sources of each part, then one publish |
 
 Folder install: type `/kb-update …` (skill in `.claude/skills/kb-update/`).
@@ -56,8 +57,9 @@ kb/VERSION = YYYY.MM.DD-NN · new line at the top of kb/CHANGELOG.md · lock get
 |---|---|---|
 | `ingest` | `references/ingest.md` | Scans `<projects_root>/<project>/<part>/docs/` and `src/` (or the path you name) against `_sources.md`: only new / changed sources are read. Writes pages from templates, updates `INDEX.md` and `_sources.md`. A replaced source makes its page historical, never deleted |
 | `add` | `references/add.md` | Writes the fact to `notes.md` (newest first: `- YYYY-MM-DD · <ref> · <fact> → <page updated>`) and the related page. A decision gets its own page in `decisions/`, with `status`, `date`, `owner` and, when it replaces an older one, `supersedes`. Issue lines as `**<ID>** · Status: … · Affects: … · Source: …` |
-| `publish` | `references/publish.md` | 11 steps: list, check, count links, save live state, copy, index, link gate, version, update `INDEX.md`, release locks, report |
+| `publish` | `references/publish.md` | 12 steps: list, check, count links, save live state, copy, index, link gate, version, update `INDEX.md`, stamp the sources (`q kb stamp`), release locks, report |
 | `codemap` | `references/codemap.md` | `q kb codemap build` into staging; `code-map/` and `symbols.json` are published like normal pages; `_index/` stays outside the KB |
+| `asks` | `references/asks.md` | Takes the sections without an example question from `q kb pending --asks`, reads each one whole and writes a hidden `kb-ask` line; adds lines only, the text of the page stays |
 
 Before the first write of a session the skill reads `references/conventions.md` (how to write paths, current / historical, issue lines, markers). Page shapes: `references/page-templates.md`, templates in `templates/pages/`. Pages carry front matter (`type`, `owner`, `verified`, optional `review_by`), so `q kb verify` can say which page is due for a review.
 
@@ -69,7 +71,7 @@ Final report (in the `language` setting): new KB version · sources ingested / f
 
 | Part | Detail | Source |
 |---|---|---|
-| Engine | `q kb` (SQLite FTS5 inside): `status`, `changes`, `update`, `verify`, `query`, `read` | `SKILL.md` (`allowed-tools`) |
+| Engine | `q kb` (SQLite FTS5 inside): `status`, `changes`, `update`, `verify`, `query`, `read`, `brief`, `pending`, `stamp` | `SKILL.md` (`allowed-tools`) |
 | Empty KB | `q kb scaffold`: creates `VERSION`, `CHANGELOG.md`, the project `README.md`, `INDEX.md`, `_sources.md`, `notes.md`; never overwrites; dry run without `--apply` | `rust/crates/qkb` |
 | Code index | `q kb codemap`: no compiler, no network, source trees read-only | `rust/crates/qkb` |
 | First-use setup | `q setup plugin kb --target . --init-data` | `rust/crates/qsetup` |

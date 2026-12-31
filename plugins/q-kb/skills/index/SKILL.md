@@ -1,8 +1,8 @@
 ---
 name: index
 description: "Dựng, cập nhật, kiểm chỉ mục KB, link hỏng; đổi một trang ảnh hưởng trang nào. Hỏi nội dung: search. | Use to build, update, check the KB index and links, or see what a page change affects. Content: search. | 索引, リンク切れ, 影響範囲"
-argument-hint: "[status | update | verify | impact <node> | related <node> | doctor] [options]"
-allowed-tools: Read, Bash(q kb status *), Bash(q kb changes *), Bash(q kb doctor *), Bash(q kb update *), Bash(q kb verify *), Bash(q kb query *), Bash(q kb search *), Bash(q kb read *), Bash(q kb explore *), Bash(q kb map *), Bash(q kb hubs *), Bash(q kb related *), Bash(q kb path *), Bash(q kb impact *)
+argument-hint: "[status | update | verify | pending | brief <file> | impact <node> | related <node> | doctor] [options]"
+allowed-tools: Read, Bash(q kb status *), Bash(q kb changes *), Bash(q kb doctor *), Bash(q kb update *), Bash(q kb verify *), Bash(q kb query *), Bash(q kb search *), Bash(q kb read *), Bash(q kb explore *), Bash(q kb map *), Bash(q kb hubs *), Bash(q kb related *), Bash(q kb path *), Bash(q kb impact *), Bash(q kb brief *), Bash(q kb pending *)
 metadata:
   tier: listed
 ---
@@ -26,16 +26,19 @@ Without q: impact of a page: search `kb/` for its file name and for the IDs it d
 | Task | Commands |
 |---|---|
 | Check the state | `q kb status --format json` (`CURRENT` / `STALE`; `UNVERIFIED` = no index; `skipped` = files that could not be read), `q kb doctor --format json` |
-| Bring the index up to date | `q kb update --format json` (changed files only); `q kb build` only when there is no index (Claude Code asks first). `text_format_old: true` in `status` = an index made by 3.x: one `update` is enough; `link_rules_old: true` (made before 4.3) too |
+| Bring the index up to date | `q kb update --format json` (changed files only); `q kb build` only when there is no index (Claude Code asks first). `text_format_old: true` in `status` = an index made by 3.x: one `update` is enough; `link_rules_old: true` or `code_index_old: true` (made before 4.3) too |
 | See what changed, without writing | `q kb changes` |
-| Check links and pages | `q kb verify --links --format json` → `broken` (links) with file and line; `backtick_paths`: file names in backticks that lead nowhere, no error; `warnings`: possible secrets, overdue reviews, missing front matter, term tables that are not read |
+| Check links and pages | `q kb verify --links --format json` → `broken` (links) with file and line; `backtick_paths`: file names in backticks that lead nowhere, no error; `warnings`: possible secrets, overdue reviews, missing front matter, term tables that are not read; `sources`: pages whose sources moved or changed since they were written |
+| What the KB does not say yet | `q kb pending` (`--asks`: sections without example questions); writing is the `update` skill, typed by the user |
+| What a change of code touches | `q kb brief <file\|folder/\|symbol>`, after an edit `q kb update`, then `q kb brief --diff` |
 | Dependencies, impact | `q kb related <node>`, `q kb impact <node>`, `q kb path <from> <to>` (`--depth`, default 2) |
 | Where to start, pages not linked | `q kb hubs` |
 | Set up or change the scope | `q kb init --dry-run`, then edit `.qkb/config.json`, then `q kb update` |
 | Measure lookup quality | `q kb benchmark <questions.json>`: read `references/benchmark.md` first |
 | Proposals for inferred links | `q kb semantic import / list / show / validate`; read `references/trust.md` first |
 | A `secret_like` warning | `references/trust.md` (`skip_secrets`) |
-| Any command: its options, exit codes, `AMBIGUOUS` / `NOT_FOUND`, the keys of `.qkb/config.json` | `references/commands.md` |
+| Any command: its options, exit codes, `AMBIGUOUS` / `NOT_FOUND` | `references/commands.md` |
+| A file that does not turn up, the keys of `.qkb/config.json` | `references/config.md` |
 | Old index schema | `q kb migrate --dry-run`, then `q kb migrate` (backs up first) |
 
 ## Constraints

@@ -25,7 +25,7 @@ Trigger examples (from `evals/index.triggers.json`):
 
 | Install type | Command |
 |---|---|
-| Plugin | `/q-kb:index [status \| update \| verify \| impact <node> \| related <node> \| doctor]` |
+| Plugin | `/q-kb:index [status \| update \| verify \| pending \| brief <file> \| impact <node> \| related <node> \| doctor]` |
 | Folder install | `/kb-index …` (skill in `.claude/skills/kb-index/`) |
 
 Claude also calls the skill by itself when a request matches its description (the skill has no `disable-model-invocation`).
@@ -41,6 +41,7 @@ KB pages (kb/**/*.md) + source code (projects/)
 .qkb/cache/index.sqlite3
   ├─ sections + FTS5 (unicode61) + FTS5 trigram   → search / query / read
   ├─ nodes, edges (link graph, IDs, includes)     → related / path / impact
+  ├─ code_symbols, code_calls (functions, calls)  → brief, code: lines of search
   └─ files (hash, size, mtime), history, meta     → status / verify
 ```
 
@@ -49,6 +50,7 @@ Usual flow (from `skills/index/SKILL.md`):
 2. `STALE` → `q kb update --format json`. Use `q kb build` only when there is no index yet.
 3. Link check: `q kb verify --links --format json` → `broken` count with file and line. Only links count; file names in backticks that lead nowhere are listed under `backtick_paths`.
 4. Dependencies and impact: `q kb related <node>`, `q kb impact <node>`, `q kb path <from> <to>` (`--depth`, default 2).
+   What a change of code touches: `q kb brief <file>`, after the edit `q kb update`, `q kb brief --diff`. What the KB lacks: `q kb pending`.
    Hub and orphan pages: `q kb hubs`.
 5. Change the index scope: `q kb init --dry-run`, edit `.qkb/config.json`, then `q kb update`.
 6. Index in an older schema: `q kb migrate --dry-run`, then `q kb migrate` (backs up first).
@@ -64,11 +66,11 @@ Exit codes of `q kb` (`skills/index/references/commands.md`): 0 = done (a stale 
 | Part | Detail | Source |
 |---|---|---|
 | Program | `q`, built from Rust, with SQLite inside; nothing else to install | `rust/crates/qkb` in the repository |
-| Text encodings | UTF-8, UTF-16, Shift_JIS, EUC-JP, ISO-2022-JP; a file in another encoding is listed in `skipped` | `references/commands.md` |
+| Text encodings | UTF-8, UTF-16, Shift_JIS, EUC-JP, ISO-2022-JP; a file in another encoding is listed in `skipped` | `references/config.md` |
 | Search | SQLite FTS5: table `search_fts` (tokenizer `unicode61 remove_diacritics 2`, `bm25` ranking with heading weight 4, content 1) and table `search_tri` (tokenizer `trigram` on accent-folded text) | `core.rs`, `engine.rs`, `retrieval.rs` in `rust/crates/qkb/src/` |
-| Code reading | Python with its own parser; C / C++ / Qt by static scan (declarations are candidates, coverage `PARTIAL`); JS / TS and other languages recorded at file level only (`FILE_ONLY`) | `parsers.rs`, `parser_python.rs`, `parser_cpp.rs` |
+| Code reading | Functions, types, comments and calls of C / C++ / Qt, C#, Rust, Go, Python, TypeScript / JavaScript and PowerShell by static scan, each link with its mark; other languages at file level only. The graph itself: Python and C / C++ | `code.rs`, `code/`, `codemap/`, `parsers.rs` |
 | Other formats (optional) | `.json`, `.yaml`, `.yml`, `.toml`, `.txt` indexed as text, one section per top-level key; no YAML / TOML parser is run | `textformats.rs` |
-| Network | None; `network_enabled` is fixed to false | `references/commands.md`, `q kb doctor` |
+| Network | None; `network_enabled` is fixed to false | `references/config.md`, `q kb doctor` |
 
 ## 4. Notable processing and design points
 
@@ -107,7 +109,7 @@ Needs: Claude Code; the `q` command, which comes with the `q-core` plugin; `bash
 
 ### Configuration (`.qkb/config.json`)
 
-Only known keys are accepted. An unknown key, for example a misspelled one, stops every command with exit code 2 (`references/commands.md`).
+Only known keys are accepted. An unknown key, for example a misspelled one, stops every command with exit code 2 (`references/config.md`).
 
 | Key | Value the installer writes | Meaning |
 |---|---|---|

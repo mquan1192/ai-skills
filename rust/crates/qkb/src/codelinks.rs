@@ -11,9 +11,9 @@ use qlib::re::StaticRe;
 use qlib::re_static;
 use qlib::text::{casefold, char_col, py_int, strip};
 
-const CODE_SUFFIXES: [&str; 21] = [
-    ".c", ".cc", ".cpp", ".cs", ".cxx", ".go", ".h", ".hh", ".hpp", ".hxx", ".inl", ".java", ".js", ".jsx", ".py", ".qml",
-    ".rs", ".sql", ".ts", ".tsx", ".ui",
+const CODE_SUFFIXES: [&str; 29] = [
+    ".c", ".cc", ".cjs", ".cpp", ".cs", ".cts", ".cxx", ".go", ".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp", ".java", ".js",
+    ".jsx", ".mjs", ".mts", ".ps1", ".psm1", ".py", ".pyw", ".qml", ".rs", ".sql", ".ts", ".tsx", ".ui",
 ];
 
 re_static!(pub BACKTICK, r"`([^`\n]+)`");

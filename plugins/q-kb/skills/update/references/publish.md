@@ -36,10 +36,13 @@ Read when: mode `publish`, and at the end of every ingest / add run.
    `[<project>/<part>] <version> · <date time> · <files> · <request IDs> · <one-line summary>`.
 9. **Index files**: update the `Last update:` line (version + date) of every `INDEX.md` whose folder changed, then
    `q kb update --format json` once more.
-10. **Release**: append `released <YYYY-MM-DD HH:MM> <version>` to each published document's lock file (never delete a
+10. **Stamp**: `q kb stamp <pages> --apply` for the published pages whose text was compared with their sources in this run (new pages,
+    pages with today's `verified`), then `q kb update --format json`. Never stamp a page nobody compared: a stamp says that the page fits
+    the source of today. A source it cannot hash is listed in the output: name it in the report.
+11. **Release**: append `released <YYYY-MM-DD HH:MM> <version>` to each published document's lock file (never delete a
     lock; a lock whose last line starts with `released` is free). Set each request `Status: done`,
     `Result: <version> + files`.
-11. **Report** (in the reply language): version, files published, requests closed, broken links before → after,
+12. **Report** (in the reply language): version, files published, requests closed, broken links before → after,
     what is still staged or locked.
 
 ## Clean-up

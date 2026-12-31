@@ -4,7 +4,7 @@
 
 A page of the Q Kit [README](../../README.en.md).
 
-When what you are doing matches a skill, Claude gets one reminder line that names the right `/<plugin>:<skill>`: a diagram gets `/q-design:diagram`, a failing test gets `/q-code:debug`, a text file just written gets `/q-write:edit`, and a few more (12 items). At most one line per turn; silence when nothing matches. For a code file Claude also gets the whole text of the language or framework skill (item 12). Ten items are on by default, `kb-first` and `review` are off; to see or change them, say "auto status" in the chat.
+When what you are doing matches a skill, Claude gets one reminder line that names the right `/<plugin>:<skill>`: a diagram gets `/q-design:diagram`, a failing test gets `/q-code:debug`, a text file just written gets `/q-write:edit`, and a few more (13 items). At most one line per turn; silence when nothing matches. For a code file Claude also gets the whole text of the language or framework skill (item 12). Eleven items are on by default, `kb-first` and `review` are off; to see or change them, say "auto status" in the chat.
 
 ## When the hooks run
 
@@ -54,7 +54,7 @@ When what you are doing matches an item, Claude gets **one line** that states a 
 
 The router never blocks a tool, never calls the network or a model, and never prints or stores the prompt.
 
-It knows which plugins are present from `enabledPlugins` in the user settings, the project settings and `settings.local.json` (the nearest scope decides: `false` in the project wins over `true` in the user settings), from the plugins of your claude.ai account, and from the folder install records (`install-record.json` in `.qkb`, `.workflow`, `.design`, `.writing-style`). When two items match in one turn, the one with the smaller number is printed. Item 12 is no reminder: it brings a whole skill, next to the line.
+It knows which plugins are present from `enabledPlugins` in the user settings, the project settings and `settings.local.json` (the nearest scope decides: `false` in the project wins over `true` in the user settings), from the plugins of your claude.ai account, and from the folder install records (`install-record.json` in `.qkb`, `.workflow`, `.design`, `.writing-style`). When two items match in one turn, the one with the smaller number is printed; only `kb-code` goes before `lang-rules`, which can wait for the next file. Item 12 is no reminder: it brings a whole skill, next to the line.
 
 | # | Key | Matches when | Points to | Event | Needs |
 |---|---|---|---|---|---|
@@ -70,8 +70,9 @@ It knows which plugins are present from `enabledPlugins` in the user settings, t
 | 10 | `plugin-hint` | The project has a file of a language or framework, and the plugin for it is off | how to turn on `q-lang` or `q-stack`; once per session and plugin | UserPromptSubmit | the plugin is off |
 | 11 | `lang-rules` | The project has Rust code | `q code rules rust`, `/q-code:rust`; once per session | SessionStart, PostToolUse | plugin `q-code` |
 | 12 | `skill-hint` | The work touches a file that a skill of `q-lang`, `q-stack`, `/q-code:go` or `/q-code:cpp` is made for: named in the prompt or in a shell command, read or edited | the whole text of that skill, see below | UserPromptSubmit, PostToolUse | the plugin of the skill |
+| 13 | `kb-code` | A code file was just read or edited that the KB has a decision, risk or issue about, or that at least 8 files in 3 other folders use | `q kb brief <file>`: who uses it, its tests, the KB pages to read before a change; each file once, at most three files per context | PostToolUse | an index of `q kb`, plugin `q-kb` |
 
-**Ten items are on by default.** `kb-first` and `review` named the wrong skill too often when measured, so they wait for you: `q auto on kb-first`, `q auto on review`. With no switch file, a missing key or a broken file, an item keeps its default; doctor (group `auto`) reports a broken file.
+**Eleven items are on by default.** `kb-first` and `review` named the wrong skill too often when measured, so they wait for you: `q auto on kb-first`, `q auto on review`. With no switch file, a missing key or a broken file, an item keeps its default; doctor (group `auto`) reports a broken file.
 
 **Item 12 brings the whole skill.** With the first file of a kind the router hands Claude the text of the skill (about 1,500 to 2,000 tokens): nobody has to type it. One skill per event, in the order the files are named, the framework before the language (a `.py` file in a Django project: first `q-stack:backend`, then `q-lang:python`), at most five per context, each once. A slide file or paper page of `/q-design:deck` or `/q-design:print` does not bring `q-lang:html`: those are rules for web pages. After `/clear` or a compact the count starts again; every sub-agent has a context, hence a count, of its own. A skill that you typed yourself is not brought again. Off: `q auto off skill-hint`. The text is read from the installed plugin; when its folder is not found, one line names the skill. A skill can also be brought by what you write: `q-review:challenge` comes with "play devil's advocate" or "red team this plan". A new skill joins by its own frontmatter ([STANDARDS.md](../maintainers/STANDARDS.md)).
 
@@ -114,17 +115,18 @@ q auto off <key | all> [--scope user|project] [--json]
 
 The scope defaults to `user`. The project scope writes a file that everyone in the project shares.
 
-**Switch file** `qkit.auto.json` (the old name `ai-skills.auto.json` is still read while the new file does not exist), two scopes: user (`~/.claude/qkit.auto.json`, or the `CLAUDE_CONFIG_DIR` folder) and project (`<project>/.claude/qkit.auto.json`). An item runs when no scope says `false` (off wins); `kb-first` and `review` also need a scope that says `true`. Example with all 12 items on:
+**Switch file** `qkit.auto.json` (the old name `ai-skills.auto.json` is still read while the new file does not exist), two scopes: user (`~/.claude/qkit.auto.json`, or the `CLAUDE_CONFIG_DIR` folder) and project (`<project>/.claude/qkit.auto.json`). An item runs when no scope says `false` (off wins); `kb-first` and `review` also need a scope that says `true`. Example with all 13 items on:
 
 ```json
 { "schema": 1, "enabled": true, "session_line": true,
   "items": { "kb-first": true, "debug": true, "writing-prompt": true, "figure": true,
              "review": true, "writing-file": true, "code-check": true, "kb-fresh": true,
-             "context": true, "plugin-hint": true, "lang-rules": true, "skill-hint": true },
+             "context": true, "plugin-hint": true, "lang-rules": true, "skill-hint": true,
+             "kb-code": true },
   "chains": { "design": true } }
 ```
 
-**Session-start line.** At SessionStart (startup, clear, compact, fork), the line `[qkit] auto: n / 12 items on (off: …) · view / change: the user asks "auto status"` (Vietnamese and Japanese in those sessions) appears only when you turned an item off. The KB status line at session start does not follow the `kb-fresh` switch.
+**Session-start line.** At SessionStart (startup, clear, compact, fork), the line `[qkit] auto: n / 13 items on (off: …) · view / change: the user asks "auto status"` (Vietnamese and Japanese in those sessions) appears only when you turned an item off. The KB status line at session start does not follow the `kb-fresh` switch.
 
 **Run state** lives outside the project: `<Claude folder>/qkit/state/<hash of the project path>.json`, the last 50 sessions. The file holds item keys, times, session ids, the names of present plugins, the skills brought to each context (with the ids of sub-agents) and the turn counters; never a prompt. Set the variable `AI_SKILLS_STATE_DIR` to change this folder (use it for test runs).
 

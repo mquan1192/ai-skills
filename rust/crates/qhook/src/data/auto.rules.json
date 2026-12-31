@@ -301,6 +301,21 @@
       "en": "[qkit] Coded {name} rules: \"q code rules {lang} --group <{groups}>\". Workflow: {skill}. Project rules come first.",
       "ja": "[qkit] {name} の規則: \"q code rules {lang} --group <{groups}>\"。手順: {skill}。プロジェクトの規則が優先です。"
     },
+    "kb-code": {
+      "vi": "[qkit] {file}: {why}. \"q kb brief <file>\" cho danh sách, xem trước khi sửa. Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] {file}: {why}. \"q kb brief <file>\" lists them: read it before a change. Project rules come first.",
+      "ja": "[qkit] {file}: {why}。変更前に \"q kb brief <file>\" で一覧を確認できます。プロジェクトの規則が優先です。"
+    },
+    "kb-code-notes": {
+      "vi": "{n} trang KB ghi quyết định / rủi ro",
+      "en": "{n} KB page(s) hold a decision or risk",
+      "ja": "判断・リスクの KB ページ {n} 件"
+    },
+    "kb-code-users": {
+      "vi": "ít nhất {n} file dùng nó",
+      "en": "at least {n} files use it",
+      "ja": "{n} 以上のファイルが利用"
+    },
     "plugin-hint": {
       "vi": "[qkit] Dự án có {file}, plugin {plugin} chưa bật. Người dùng không thấy dòng này. Bước đầu để họ bật: {cmd}",
       "en": "[qkit] Found {file}; plugin {plugin} is off. The user cannot see this. Their first step to enable it: {cmd}",

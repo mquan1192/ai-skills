@@ -11,9 +11,13 @@ review_by: YYYY-MM-DD
 
 ## Summary
 
+<!-- kb-ask: <question this section answers> | <the same in other words or another language> -->
+
 - <statement> (<ref>)
 
 ## Details
+
+<!-- kb-ask: <question this section answers> | <the same in other words or another language> -->
 
 | Item | Value / behaviour | Ref |
 |---|---|---|

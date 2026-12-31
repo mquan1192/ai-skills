@@ -589,12 +589,15 @@ fn every_line_fits_in_200_characters() {
         ("what", "sfdx-project.json"),
         ("ext", ".pptx"),
         ("k", "1200"),
+        ("n", "1200"),
         ("name", "Rust"),
         ("lang", "rust"),
         ("groups", "OWN|API|ERR|ASYNC|UNSAFE|PERF|PROJ|TEST"),
         ("names", "kb-first, debug"),
         ("on", "10"),
-        ("total", "12"),
+        ("total", "13"),
+        ("file", "…ong_name_of_a_file_of_project.rs"),
+        ("why", "at least 1200 files use it, 12 KB page(s) hold a decision or risk"),
         ("off", ""),
     ];
     for name in jget(rules(), &["lines"]).as_object().unwrap().keys().filter(|n| !n.starts_with("plugin-")) {

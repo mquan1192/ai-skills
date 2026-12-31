@@ -9,7 +9,7 @@ use crate::core::{
 use crate::engine::{self, Search, Walk};
 use crate::gist::one_line;
 use crate::semantic::{self, Review};
-use crate::{benchmark, context, exports, migrate, ops, reports, router, usage, vectors};
+use crate::{benchmark, brief, context, exports, migrate, ops, pending, reports, router, sources, usage, vectors};
 use qlib::args::{self, Args, Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Opts, Value};
@@ -89,6 +89,14 @@ const COMMANDS: &[Command] = commands! {
     "query", "Route one question to search / explore / related / impact / path (route and reason shown)",
         [SEMANTIC, TOP, DEPTH, PROJECT], [Pos::one("question")];
     "changes", "List-only: files new / changed / deleted since the last update (writes nothing)", [DEEP], [];
+    "brief", "Before a change: who uses this file, folder or symbol, its tests, and what the KB says about it; --diff: the same for changed code",
+        [Opt::flag("diff").help("The functions that differ from --base (working files, new files included)"),
+         Opt::value("base").help("Commit, branch or tag for --diff (default HEAD)")],
+        [Pos::optional("target").help("path, path:line, folder/, symbol name or ID")];
+    "stamp", "Keep at the end of a page the state of the sources it cites, right after the page was compared with them; verify then names what changed",
+        [APPLY], [Pos::one_or_more("page")];
+    "pending", "What the KB lacks: folders of code without a page, the most used first, and pages whose sources changed; --asks: sections without example questions",
+        [TOP, Opt::flag("asks").help("Sections that have no kb-ask line")], [];
     "hubs", "Hub pages (linked from the most other pages) and orphan pages (no inbound link)", [TOP, PROJECT], [];
 };
 
@@ -109,7 +117,7 @@ pub struct Call {
 impl Call {
     /// The question or node of a lookup command.
     pub fn subject(&self) -> &str {
-        ["query", "question", "node"].iter().find_map(|k| self.args.pos(k)).unwrap_or("")
+        ["query", "question", "node", "target"].iter().find_map(|k| self.args.pos(k)).unwrap_or("")
     }
 
     fn number(&self, name: &str) -> Option<usize> {
@@ -240,13 +248,23 @@ fn hit_line(n: usize, r: &Row) -> String {
     clean(&format!("{n}. {score} {} {span}{flag} — {}", clean(id, 64), clean(title, 80)), 200)
 }
 
+/// `code: name (kind) path:start-end id — comment`.
+fn code_line(r: &Row) -> String {
+    let line = |key: &str| int(r, key).map_or_else(|| "?".to_owned(), |n| n.to_string());
+    let status = s(r, "source_status");
+    let flag = if matches!(status, "" | "CURRENT") { String::new() } else { format!(" [{}]", clean(status, 12)) };
+    let place = format!("{}:{}-{}{flag}", clean(s(r, "path"), 120), line("start"), line("end"));
+    let note = if s(r, "comment").is_empty() { s(r, "signature") } else { s(r, "comment") };
+    clean(&format!("code: {} ({}) {place} {} — {}", clean(s(r, "label"), 80), s(r, "kind"), clean(s(r, "id"), 64), clean(note, 100)), 240)
+}
+
 /// Adds `summary` (one line per item) and `next` (exact commands) to search / query / changes results. `next` is built
 /// only from engine identifiers and the caller's own arguments, never from page text.
 fn summarize(data: &mut Row, call: &Call, cfg: &Cfg) {
     if data.contains_key("error") {
         return;
     }
-    let (mut lines, mut next) = (Vec::new(), Vec::new());
+    let (mut lines, mut next, mut code_lines) = (Vec::new(), Vec::new(), Vec::<String>::new());
     if call.command == "changes" {
         for (label, key) in [("new", "new"), ("changed", "changed"), ("deleted", "deleted")] {
             let paths = val(data, key);
@@ -255,7 +273,7 @@ fn summarize(data: &mut Row, call: &Call, cfg: &Cfg) {
         let skipped = val(data, "skipped");
         let line = |v: &Value| v.as_object().map(|f| format!("skipped {}: {}", clean(s(f, "path"), 160), s(f, "reason")));
         let skipped: Vec<String> = skipped.as_array().into_iter().flatten().filter_map(line).collect();
-        if !lines.is_empty() || on(data, "config_changed") || on(data, "text_format_old") || on(data, "link_rules_old") {
+        if !lines.is_empty() || on(data, "config_changed") || on(data, "text_format_old") || on(data, "link_rules_old") || on(data, "code_index_old") {
             next.push("qkb update".to_owned());
         }
         lines.extend(skipped);
@@ -263,7 +281,10 @@ fn summarize(data: &mut Row, call: &Call, cfg: &Cfg) {
         let results = hits(data);
         lines.extend(results.iter().enumerate().map(|(i, r)| hit_line(i + 1, r)));
         let safe = |id: &&str| (8..=64).contains(&id.len()) && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
-        if let Some(best) = results.iter().map(|r| hit_id(r)).find(safe) {
+        let code = val(data, "code");
+        let code: Vec<&Row> = code.as_array().into_iter().flatten().filter_map(Value::as_object).collect();
+        code_lines = code.iter().map(|r| code_line(r)).collect();
+        if let Some(best) = results.iter().chain(&code).map(|r| hit_id(r)).find(safe) {
             next.push(format!("qkb read {best}"));
         }
         let top = call.number("top").unwrap_or_else(|| size(cfg, "query_top_k"));
@@ -276,6 +297,9 @@ fn summarize(data: &mut Row, call: &Call, cfg: &Cfg) {
     }
     data.insert("summary".into(), Value::from(lines));
     data.insert("next".into(), Value::from(next));
+    if !code_lines.is_empty() {
+        data.insert("code_summary".into(), Value::from(code_lines));
+    }
 }
 
 /// Text output of search / query / changes: at most 40 short lines; the full result is `--format json`.
@@ -300,7 +324,7 @@ fn render_summary(data: &Row, call: &Call, limit: usize) -> String {
     // The gist (one quoted sentence) under each hit, only while the whole text stays within 40 lines.
     let gists: Vec<&str> = if changes { Vec::new() } else { results.iter().map(|r| s(r, "gist")).collect() };
     let stale = results.iter().filter(|r| matches!(s(r, "source_status"), "STALE" | "BROKEN")).count();
-    let mut tail = Vec::new();
+    let mut tail = lines("code_summary");
     if stale > 0 {
         tail.push(format!(
             "⚠ Source is STALE: {stale} of {} result(s) changed after indexing; the KB may be out of date",
@@ -483,6 +507,14 @@ pub fn fitted(data: Value, limit: usize, tokens: Option<usize>, json: bool) -> R
 fn emit(mut data: Row, call: &Call, cfg: &Cfg) -> Res<()> {
     let limit = call.max_chars.unwrap_or_else(|| size(cfg, "query_max_chars"));
     summarize(&mut data, call, cfg);
+    if call.command == "brief" && !call.json() && !data.contains_key("error") {
+        out::line(&brief::text::render(&data, limit));
+        return Ok(());
+    }
+    if call.command == "pending" && !call.json() && !data.contains_key("error") {
+        out::line(&pending::render(&data, limit));
+        return Ok(());
+    }
     let listed = matches!(call.command, "search" | "query") && data.contains_key("results") || call.command == "changes";
     let text = if listed && !call.json() && !data.contains_key("error") {
         render_summary(&data, call, limit)
@@ -633,9 +665,18 @@ fn run(call: &Call, store: &Store, top: usize, depth: usize) -> Res<Row> {
         "hubs" => reports::hub_report(store, top, project).map(row),
         "related" => engine::traverse(store, word("node"), &walk(args.value("direction").unwrap_or("both"), false)),
         "impact" => engine::traverse(store, word("node"), &walk("in", true)),
+        "brief" => match args.pos("target") {
+            Some(_) if args.flag("diff") => Err(KErr::q("Give a target or --diff, not both")),
+            None if args.flag("diff") => brief::changed::brief(store, args.value("base").unwrap_or("HEAD")),
+            Some(target) => brief::brief(store, target),
+            None => Err(KErr::q("Give a file, folder or symbol, or --diff for the code that you changed")),
+        },
         "path" => {
             engine::find_path(store, word("source"), word("target"), depth, args.value("direction").unwrap_or("out"))
         }
+        "stamp" => sources::stamp(store, args.pos_all("page"), args.flag("apply")),
+        "pending" if args.flag("asks") => pending::asks(store, top),
+        "pending" => pending::report(store, top),
         "verify" => engine::verify(store, args.flag("links"), top),
         "semantic" => review(call, store).map(row),
         "export" => {

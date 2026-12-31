@@ -9,7 +9,7 @@ use crate::core::{
 };
 use crate::retrieval::{self, mtime_ns, whole_or_float};
 use crate::rx::{self, bare, push_new, slashes};
-use crate::{gist, ident, kbchecks, packs, reports, secrets, semantic, vectors};
+use crate::{brief, code, gist, ident, kbchecks, notes, packs, reports, secrets, semantic, sources, vectors};
 use qlib::pyjson::{self, Map, Value};
 use qlib::re::StaticRe;
 use qlib::text::{casefold, len, py_str_f64, slice, splitlines, strip};
@@ -27,6 +27,8 @@ const SLOW: &str = "FTS5 disabled/unavailable; local fallback may be slower";
 /// Without this, a key added by a new version would mark every index STALE and read every file again.
 pub const REPORT_ONLY: [&str; 1] = ["page_frontmatter"];
 const CANDIDATES: usize = 10;
+/// Code symbols beside the results of a search.
+const CODE_HITS: usize = 5;
 
 // KB -> code reference: "L", "L12", "L12-30". T-2: an anchor holds no line end.
 re_static!(CODE_ANCHOR, r"^L(?:(\d+)(?:-(\d+))?)?$");
@@ -419,6 +421,26 @@ pub fn update(store: &Store, force: bool) -> Res<Value> {
             let values = params![path, hash, crate::core::line_no(*size), category, json_text(&Value::Object(meta)), now()];
             store.run("INSERT INTO files VALUES (?,?,?,?,?,?)", values)?;
         }
+        if code::wanted(store) {
+            code::ensure(store)?;
+            let every = all || !code::ready(store)?;
+            if every {
+                code::clear(store)?;
+            } else {
+                for path in deleted.iter().chain(&changed) {
+                    code::remove(store, path)?;
+                }
+            }
+            let picked: Vec<&String> = if every { scan.keys().collect() } else { changed.clone() };
+            let picked = picked.into_iter().filter(|p| code::lang_of(p).is_some());
+            let texts: Vec<(&str, String)> = picked
+                .filter_map(|p| current.get(p.as_str()).map(|c| (p.as_str(), if masked { secrets::mask(&c.0).0 } else { c.0.clone() })))
+                .collect();
+            let jobs: Vec<code::Job<'_>> = texts.iter().map(|(path, text)| code::Job { path, text }).collect();
+            code::write(store, &jobs)?;
+        } else {
+            code::drop_all(store)?;
+        }
         // Unchanged content with a new modification time: refresh the stored time so that status --quick stays cheap.
         let touched: HashSet<&String> = changed.iter().copied().collect();
         for (path, row) in old.iter().filter(|(p, _)| scan.contains_key(*p) && !touched.contains(p)) {
@@ -453,6 +475,9 @@ pub fn update(store: &Store, force: bool) -> Res<Value> {
         let at = now();
         store.setmeta("last_indexed", &at)?;
         store.setmeta("link_rules", &link_mark(&at))?;
+        if code::wanted(store) {
+            store.setmeta("code_format", &code::mark(&at))?;
+        }
         store.setmeta(TEXT_AT, &at)?; // an update by the Python engine changes only the first of the two
         store.setmeta("last_update_seconds", &py_str_f64(elapsed))?;
         if force || store.getmeta("last_build_seconds")?.is_none_or(|v| v.is_empty()) {
@@ -614,7 +639,8 @@ pub fn quick_status(store: &Store) -> Res<Row> {
     folders.sort();
     let config_changed = store.getmeta("config_hash")?.as_deref() != Some(&config_digest(&store.cfg));
     let old_links = store.old_links()?;
-    let current = changed.is_empty() && deleted.is_empty() && folders.is_empty() && !config_changed && !old_text && !old_links;
+    let old_code = code::old(store)?;
+    let current = changed.is_empty() && deleted.is_empty() && folders.is_empty() && !config_changed && !old_text && !old_links && !old_code;
     folders.truncate(30);
     let mut result = as_row(obj! {"state" => state_name(current), "changed" => changed, "deleted" => deleted,
         "config_changed" => config_changed, "folders_changed" => folders, "fts5" => store.fts,
@@ -626,6 +652,9 @@ pub fn quick_status(store: &Store) -> Res<Row> {
     }
     if old_links {
         result.insert("link_rules_old".into(), Value::Bool(true));
+    }
+    if old_code {
+        result.insert("code_index_old".into(), Value::Bool(true)); // no code symbols yet: run update once
     }
     show_skipped(&skipped, &mut result);
     table_counts(store, &mut result)?;
@@ -662,7 +691,8 @@ pub fn status(store: &Store, deep: bool) -> Res<Row> {
     let config_changed = store.getmeta("config_hash")?.as_deref() != Some(&config_digest(&store.cfg));
     let old_text = store.old_text()?;
     let old_links = store.old_links()?;
-    let current = changed.is_empty() && deleted.is_empty() && !config_changed && !old_text && !old_links;
+    let old_code = code::old(store)?;
+    let current = changed.is_empty() && deleted.is_empty() && !config_changed && !old_text && !old_links && !old_code;
     let mut result = as_row(obj! {"state" => state_name(current), "changed" => changed, "deleted" => deleted,
         "config_changed" => config_changed, "fts5" => store.fts, "last_indexed" => store.getmeta("last_indexed")?,
         "database" => DATABASE});
@@ -671,6 +701,9 @@ pub fn status(store: &Store, deep: bool) -> Res<Row> {
     }
     if old_links {
         result.insert("link_rules_old".into(), Value::Bool(true)); // written before 4.3: run update once
+    }
+    if old_code {
+        result.insert("code_index_old".into(), Value::Bool(true)); // no code symbols yet: run update once
     }
     show_skipped(&skipped, &mut result);
     table_counts(store, &mut result)?;
@@ -698,7 +731,7 @@ pub fn changes(store: &Store, deep: bool) -> Res<Value> {
     let mut out = as_row(obj! {"state" => val(&st, "state"), "new" => new, "changed" => changed, "deleted" => deleted,
         "config_changed" => val(&st, "config_changed"), "count" => count, "deep" => deep, "hashed" => val(&st, "hashed"),
         "last_indexed" => val(&st, "last_indexed")});
-    for key in ["text_format_old", "link_rules_old", "skipped"] {
+    for key in ["text_format_old", "link_rules_old", "code_index_old", "skipped"] {
         out.extend(st.get(key).map(|v| (key.to_owned(), v.clone())));
     }
     Ok(Value::Object(out))
@@ -715,7 +748,7 @@ pub fn section_result(store: &Store, sec: &Row, score: Value, snippet: bool) -> 
     let current = state == "CURRENT";
     let shown = |key: &str| if current { val(sec, key) } else { Value::Null };
     let field = |key: &str, default: &str| meta.get(key).cloned().unwrap_or_else(|| Value::from(default));
-    let snippet = (current && snippet).then(|| slice(s(sec, "content"), 0, Some(300)));
+    let snippet = (current && snippet).then(|| slice(&notes::visible(s(sec, "content")), 0, Some(300)).to_owned());
     let hierarchy = pyjson::loads(s(sec, "hierarchy"))?;
     Ok(as_row(obj! {"id" => val(sec, "id"), "section_id" => val(sec, "section_id"), "title" => field("title", rx::stem(path)),
         "module" => field("module", &rx::parent(path)), "domain" => field("domain", "unknown"), "path" => path,
@@ -912,14 +945,37 @@ fn search_fused(store: &Store, question: &str, opts: Search<'_>) -> Res<Row> {
     let mut out = as_row(obj! {"results" => results, "candidates" => ranking.candidates, "fts5" => store.fts,
         "match_mode" => ranking.mode,
         "ranking" => "concept groups matched > rank fusion of word FTS, trigram FTS and exact heading/path evidence; history last",
-        "ranking_mode" => "rrf", "trigram" => store.trigram.get(), "query_terms" => terms, "expanded" => analysis.expanded,
+        "ranking_mode" => "rrf", "trigram" => store.trigram.get(), "query_terms" => terms, "expanded" => analysis.expanded.clone(),
         "phrases" => phrases, "coverage" => obj! {"best" => best, "concepts" => analysis.groups.len()},
         "warning" => (!store.fts).then_some(SLOW)});
     if let Some(p) = project {
         out.insert("project".into(), Value::from(p));
     }
     vectors::apply(store, question, &mut out, top, semantic);
+    let found = code_hits(store, question, &analysis, top, project, &out)?;
+    if !found.is_empty() {
+        out.insert("code".into(), Value::from(found));
+    }
     Ok(out)
+}
+
+/// Functions and types that fit the question, beside the ranked sections: they never push a section down.
+fn code_hits(store: &Store, question: &str, analysis: &retrieval::Analysis, top: usize, project: Option<&str>, out: &Row) -> Res<Vec<Row>> {
+    if !code::wanted(store) || !code::ready(store)? {
+        return Ok(Vec::new());
+    }
+    let shown = val(out, "results");
+    let known: HashSet<&str> = shown.as_array().into_iter().flatten().filter_map(|r| r.get("id").and_then(Value::as_str)).collect();
+    let mut rows = Vec::new();
+    for hit in code::find::find(store, question, analysis, top.min(CODE_HITS), project)? {
+        if !known.contains(hit.symbol.uid.as_str()) {
+            let mut row = code::find::present(store, &hit.symbol)?;
+            row.insert("score".into(), Value::from(num::round_n(hit.score, 1)));
+            row.insert("exact".into(), Value::from(hit.exact));
+            rows.push(row);
+        }
+    }
+    Ok(rows)
 }
 
 pub fn read_section(store: &Store, id: &str) -> Res<Value> {
@@ -936,11 +992,14 @@ pub fn read_section(store: &Store, id: &str) -> Res<Value> {
             return Err(KErr::q("Source changed during retrieval; update and retry"));
         }
         let content = span(&splitlines(&text, true), int(sec, "start").unwrap_or(1), int(sec, "end").unwrap_or(0), "");
-        result.insert("content".into(), Value::from(content));
+        result.insert("content".into(), Value::from(&*notes::visible(&content)));
         sections.push(result);
     }
     if sections.is_empty() {
         let Some(node) = store.node_row(id)? else {
+            if let Some(found) = read_symbol(store, id)? {
+                return Ok(obj! {"sections" => vec![found]});
+            }
             return Err(not_found(store, id, "Unknown section/chunk/node ID; search first")?);
         };
         let (text, hash, _) = store.scope.read(s(&node, "path"))?;
@@ -956,6 +1015,21 @@ pub fn read_section(store: &Store, id: &str) -> Res<Value> {
         sections.push(result);
     }
     Ok(obj! {"sections" => sections})
+}
+
+/// The code of a symbol of the code tables.
+fn read_symbol(store: &Store, id: &str) -> Res<Option<Row>> {
+    if !code::wanted(store) || !code::ready(store)? {
+        return Ok(None);
+    }
+    let Some(symbol) = code::resolve::Resolver::new(store).by_uid(id)? else { return Ok(None) };
+    let (text, hash, _) = store.scope.read(&symbol.file.path)?;
+    let mut row = code::find::present(store, &symbol)?;
+    if hash != s(&row, "hash") {
+        return Err(KErr::q("Source is STALE; update before retrieving line spans"));
+    }
+    row.insert("content".into(), Value::from(span(&splitlines(&text, true), symbol.start, symbol.end, "")));
+    Ok(Some(row))
 }
 
 // ---------------------------------------------------------------- nodes
@@ -995,7 +1069,10 @@ pub fn not_found(store: &Store, value: &str, message: &str) -> Res<KErr> {
     if rows.is_empty() && len(tail) >= 3 {
         rows = similar(store, &casefold(tail))?;
     }
-    Ok(lookup(store, "NOT_FOUND", message.to_owned(), value, &rows))
+    // functions of most languages are no nodes of the graph
+    let code = code::wanted(store) && code::ready(store)? && !code::find::by_name(&code::resolve::Resolver::new(store), strip(value))?.is_empty();
+    let hint = if code { format!("{message}. It is a function or type in the code: qkb brief \"{}\"", brief::text::clean(value, 80)) } else { message.to_owned() };
+    Ok(lookup(store, "NOT_FOUND", hint, value, &rows))
 }
 
 /// Nodes whose label or file name is spelled like `tail`.
@@ -1394,6 +1471,7 @@ pub fn verify(store: &Store, links: bool, top: usize) -> Res<Row> {
     if links {
         result.insert("links".into(), link_report(store, top)?);
     }
+    result.insert("sources".into(), sources::check(store, top)?); // a report as well: a page to look at again is no error
     result.extend(kbchecks::structure_warnings(store, top)?); // warnings only; "ok" above is unchanged
     Ok(result)
 }

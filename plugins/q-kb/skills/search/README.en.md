@@ -57,7 +57,7 @@ Answer shape: summary first, one fact per bullet. Parts (empty ones dropped): co
 
 | Part | Detail | Source |
 |---|---|---|
-| Lookup tool | `q kb` (Q-KnowledgeBase engine `2.1.0-e3`): `status`, `query`, `search`, `read`, `related`, `path`, `impact`, `explore` | `SKILL.md` (`allowed-tools`) |
+| Lookup tool | `q kb` (Q-KnowledgeBase engine `2.1.0-e3`): `status`, `query`, `search`, `read`, `related`, `path`, `impact`, `explore`, `brief` | `SKILL.md` (`allowed-tools`) |
 | Index | SQLite FTS5, rank fusion (RRF) of word search, trigram search and exact matches | `rust/crates/qkb` in the repository |
 | Hook | `q hook kb-route` (UserPromptSubmit), folder install without `q-core` only | `rust/crates/qhook` in the repository |
 | Saved scope | `q kb scope set`, `get`, `clear`; file `.qkb/local/scope.json` | `q kb scope` |

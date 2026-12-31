@@ -57,7 +57,7 @@ Dạng câu trả lời: tóm tắt trước, mỗi ý một gạch đầu dòng
 
 | Thành phần | Chi tiết | Nguồn |
 |---|---|---|
-| Công cụ tra | `q kb` (engine Q-KnowledgeBase `2.1.0-e3`): lệnh `status`, `query`, `search`, `read`, `related`, `path`, `impact`, `explore` | `SKILL.md` (`allowed-tools`) |
+| Công cụ tra | `q kb` (engine Q-KnowledgeBase `2.1.0-e3`): lệnh `status`, `query`, `search`, `read`, `related`, `path`, `impact`, `explore`, `brief` | `SKILL.md` (`allowed-tools`) |
 | Chỉ mục | SQLite FTS5, xếp hạng gộp (RRF) giữa tìm theo từ, theo trigram và khớp đúng | `rust/crates/qkb` trong repo |
 | Hook | `q hook kb-route` (UserPromptSubmit), chỉ khi cài kiểu thư mục và không có `q-core` | `rust/crates/qhook` trong repo |
 | Lưu phạm vi | `q kb scope set`, `get`, `clear`; file `.qkb/local/scope.json` | `q kb scope` |

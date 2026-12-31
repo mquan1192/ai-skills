@@ -2,7 +2,7 @@
 name: search
 description: "Tra KB, tài liệu dự án, trả lời kèm nguồn, chỉ đọc: quy tắc, thuật ngữ, quyết định đã ghi và lý do. Chỉ mục: index. | Use to answer from the project KB or docs with sources, read-only: rules, terms, recorded decisions and why. Index: index. | ナレッジ検索, 用語, 決定の経緯"
 argument-hint: "[--project <scope> | --project all] <question>"
-allowed-tools: Read, Grep, Glob, Bash(q kb status *), Bash(q kb query *), Bash(q kb search *), Bash(q kb read *), Bash(q kb related *), Bash(q kb path *), Bash(q kb impact *), Bash(q kb explore *)
+allowed-tools: Read, Grep, Glob, Bash(q kb status *), Bash(q kb query *), Bash(q kb search *), Bash(q kb read *), Bash(q kb related *), Bash(q kb path *), Bash(q kb impact *), Bash(q kb explore *), Bash(q kb brief *)
 metadata:
   tier: listed
 ---
@@ -70,7 +70,8 @@ Unknown scope → list the choices, ask once. Every answer ends with a scope lin
    the newer page and name the older one as replaced. `metadata.status` `replaced` or `dropped`, no such edge → say that
    the page is marked so and the KB names no successor.
    Every page you answer from: `review_by` (first lines of the page, or `metadata.review_by` in `related`) has passed → warn.
-8. "What depends on / what changes if": `related`, `path`, `impact`. Exit code 3 = several nodes with that name, 4 = none:
+8. "What depends on / what changes if": a page → `related`, `path`, `impact`; code → `q kb brief <file|symbol>`: say `sure` or
+   `likely` as it marks them, and that reflection and other repositories are not seen. Exit code 3 = several nodes with that name, 4 = none:
    take the right `id` from `candidates`, or ask.
 9. `_sources.md` shows a source changed after its ingest date → warn that the KB may be out of date.
 
@@ -82,7 +83,7 @@ Language: `language` of the config; `auto` = the language the user writes in (un
   confirm) · details · 3–8 key terms in the glossary languages (missing → `—`) · references · last lines:
   `KB v<version>` + warnings, then the scope line.
 - References, for each important fact: KB file path + section heading; the original document as the KB cites it; code
-  `path:line` as written there (do not open code); decisions with date + request ID. No section given → say the KB names
+  `path:line` as written there or as `code:` hits give it (do not open code); decisions with date + request ID. No section given → say the KB names
   none; never invent one.
 - Never repeat a value that looks like a password, key or token: give the page path and line, and say that it must be
   taken out of the KB (`update` skill).

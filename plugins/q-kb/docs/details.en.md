@@ -65,6 +65,22 @@ Part of `q`, no network, reads the source trees read-only. It reads C / C++ / Qt
 - `q kb codemap build` updates by file fingerprint: the index keeps a SHA-256 per source file, an unchanged file is not parsed again, and a page is written only when its text changes; `--full` parses everything. The output says how many files changed, were added or removed and how many pages were written, then prints `next:` lines; `--json` gives the same result.
 - `q kb codemap worksheet` collects the facts of each source file (classes, functions, imports / includes, routes) into a JSON worksheet. The model fills only the `description` fields, without opening source files; `q kb codemap build --descriptions <worksheet>` puts the descriptions on the pages. A description whose file changed since is not used (`q kb codemap worksheet --merge <old worksheet>` keeps the others); description text is escaped as plain data; changed facts are refused.
 
+## Code in the index (`q kb brief`)
+
+`q kb update` also reads the functions, types, comments and calls of C / C++ / Qt, C#, Rust, Go, Python, TypeScript / JavaScript and PowerShell. No compiler, no network.
+
+- `q kb brief <file | folder/ | function>` shows who uses the code, its tests and the KB pages about it, decisions and risks first. `q kb brief --diff` does the same for every function that differs from `git HEAD`.
+- Each user carries a mark. `sure`: checked against a compiler, at least 95 of 100 places are right (Rust, Go, TypeScript / JavaScript, Python). `likely`: the only fitting function, without proof; the best mark for C / C++, C# and PowerShell. Places that share only the name are counted, not listed.
+- No user found does not mean that nobody uses it: calls through reflection, configuration or another repository are not seen.
+- `q kb search` adds `code:` lines for functions whose name, signature or comment fits the question.
+- Not wanted: `"skip_code_index": true` in `.qkb/config.json`.
+
+## Example questions, source stamps and what is missing
+
+- **Example questions**: a hidden line `<!-- kb-ask: … -->` under a heading holds questions that the section answers, `<!-- kb-words: … -->` other names for it. They are only searched; no command prints them. `/q-kb:update` writes them for new pages; `/q-kb:update asks` adds them to old ones. On the 120 questions of the repository the right section came first 102 times instead of 84.
+- **Source stamps**: after a publish `q kb stamp` keeps a hash of every source that a page cites. `q kb verify` then tells which source only moved, which changed or is gone, and which exact quote is no longer in its source.
+- **What is missing**: `q kb pending` lists code folders without a page, the most used first, and pages whose sources changed. It only reads; writing pages stays with `/q-kb:update`, which you type.
+
 ## Hooks
 
 | Event | When it prints | Max characters | How to turn off |
@@ -72,6 +88,7 @@ Part of `q`, no network, reads the source trees read-only. It reads C / C++ / Qt
 | SessionStart (`startup`, `clear`, `compact`, `fork`), `q hook kb-session` | Only when the index is out of date or missing, new sources wait, or requests are open | 200, one line | `hooks.mode: "off"` |
 | UserPromptSubmit (`q-core` router, item `kb-first`) | The prompt names a KB project / part, an issue ID or a configured keyword; at most 1 line per turn from the whole set | 200 | Off by default; `q auto on kb-first` switches it on. Off for one project: `hooks.route: false` |
 | PostToolUse (Bash) (`q-core` router, item `kb-fresh`) | An archive was just unpacked into a source folder: points to `/q-kb:update` | 200 | switch the key `kb-fresh` off |
+| PostToolUse (`Read`, file writes) (`q-core` router, item `kb-code`) | A code file was opened that the KB has a decision or risk about, or that many files use: points to `q kb brief`; each file once, at most three per context | 200 | `q auto off kb-code` |
 | PreToolUse / PostToolUse (`q hook kb-guard`) | Off by default. Turn on with `q setup plugin kb --target . --init-data --guard`: a note on a Grep over the whole KB, or when broken links rise; each kind once per session | 160 | Reinstall with `--no-guard` |
 
 The KB reminder (item `kb-first`) fires only for a question that does not start with `/` and is long enough (`hooks.route_min_chars`, default 8 characters). Hooks never block and never change a call; on any error they exit 0 and print nothing. The router is in `q-core`; see [Auto reminders](../../../docs/guide/auto.en.md). A folder install without `q-core` registers `q hook kb-route` for the same reminder, at most once per session.
@@ -89,11 +106,11 @@ The KB reminder (item `kb-first`) fires only for a question that does not start 
 | Skill descriptions | 484 characters (`q-kb:search` 260, `q-kb:index` 224); `q-kb:update` (365) and `q-kb:request` (287) are manual-only, so they are not in the context; the cap of 1,800 applies to the always-on part | 0 | `qdev budget-check --plugin plugins/q-kb` (in the repository) |
 | Always-loaded rules | 0 (v1: 921 bytes) | 0 | same |
 | Hooks | 0 when there is nothing to report | ≤ 200 characters at session start; ≤ 200 characters per turn (`q-core` router) | `cargo test -p qhook` (in `rust/`) |
-| Skill files (`SKILL.md`) | 0 | `q-kb:search` 7,458 bytes · `q-kb:update` 6,029 bytes · `q-kb:index` 4,728 bytes · `q-kb:request` 2,899 bytes; the 7 reference files of `q-kb:update` are 2,145 to 7,906 bytes, and only the file of the running mode is read | `wc -c` |
+| Skill files (`SKILL.md`) | 0 | `q-kb:search` 7,654 bytes · `q-kb:update` 6,342 bytes · `q-kb:index` 5,227 bytes · `q-kb:request` 2,899 bytes; the 8 reference files of `q-kb:update` are 1,225 to 7,906 bytes, and only the file of the running mode is read | `wc -c` |
 
 ## Upgrade and old names
 
-From 4.2 or older: when `q kb status` says `STALE` with `link_rules_old`, run `q kb update` once; it removes the false broken links of file names in backticks. From 3.x: after the upgrade run `q kb update` once; the text format of the index changed, and `q kb status` says `STALE` until then (`text_format_old`). An index is not shared between machines: a machine still on 3.x keeps working with its own index and needs its own `q kb update` when it is upgraded. `.qkb/config.json` from 3.x keeps `languages.kb_content` as `en`; with Vietnamese pages change it to `mixed` before that `q kb update`, because `en` turns off ranking by diacritics.
+From 4.2 or older: when `q kb status` says `STALE` with `link_rules_old` or `code_index_old`, run `q kb update` once; it removes the false broken links of file names in backticks and reads the functions of the code into the index. From 3.x: after the upgrade run `q kb update` once; the text format of the index changed, and `q kb status` says `STALE` until then (`text_format_old`). An index is not shared between machines: a machine still on 3.x keeps working with its own index and needs its own `q kb update` when it is upgraded. `.qkb/config.json` from 3.x keeps `languages.kb_content` as `en`; with Vietnamese pages change it to `mixed` before that `q kb update`, because `en` turns off ranking by diacritics.
 
 From 2.2.0 every plugin of the repository carries one shared version (`metadata.version` in `.claude-plugin/marketplace.json`), so `kb` moves to 2.2.0 with the other plugins.
 
