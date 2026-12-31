@@ -1,12 +1,14 @@
 //! The text of a Word file (`.docx`) for the commands that compare two files: one line for each paragraph and each
 //! table row, in the form the Markdown readers know (`# ` heading, `- ` list item, `| a | b |` table row). An empty
 //! paragraph is an empty line, so line n is the n-th paragraph or row of the body. Footnotes and endnotes follow the
-//! body; headers, footers, comments and deleted text are left out.
+//! body; headers, footers, comments, deleted text and the old place of moved text are left out.
 
 use qlib::err::QErr;
+use qlib::office::Budget;
 use qlib::xml::{self, roxmltree};
 use qlib::zipx::Archive;
 use roxmltree::Node;
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -35,7 +37,7 @@ fn level(name: &str) -> Option<usize> {
 
 /// The text below a node on one line. A text box is written twice (`mc:Choice`, `mc:Fallback`): the copy is skipped.
 fn text_of(n: Node<'_, '_>, out: &mut String) {
-    for c in n.children().filter(|c| c.is_element() && c.tag_name().name() != "Fallback") {
+    for c in n.children().filter(|c| c.is_element() && c.tag_name().name() != "Fallback" && !is(*c, "moveFrom")) {
         if is(c, "t") {
             out.push_str(c.text().unwrap_or(""));
         } else if is(c, "tab") || is(c, "br") || is(c, "cr") {
@@ -72,7 +74,7 @@ fn paragraph(p: Node<'_, '_>, styles: &HashMap<String, usize>) -> String {
 }
 
 fn blocks(n: Node<'_, '_>, styles: &HashMap<String, usize>, out: &mut Vec<String>) {
-    for c in n.children().filter(Node::is_element) {
+    for c in n.children().filter(|c| c.is_element() && !is(*c, "moveFrom")) {
         if is(c, "p") {
             out.push(paragraph(c, styles));
         } else if is(c, "tr") {
@@ -94,11 +96,13 @@ pub fn is_word(path: &str) -> bool {
 pub fn read(path: &str) -> Result<String, QErr> {
     let mut zip = Archive::open(Path::new(path))?;
     let names = zip.names();
+    let left = RefCell::new(Budget::default());
     let mut part = |name: &str| -> Result<Option<String>, QErr> {
         if !names.iter().any(|n| n == name) {
             return Ok(None);
         }
-        xml::decode(&zip.read(name)?).map(Some)
+        let data = left.borrow_mut().read(&mut zip, name)?;
+        xml::decode(&data).map(Some)
     };
     let Some(body) = part("word/document.xml")? else {
         return Err(QErr::failed("no word/document.xml: not a Word file"));
@@ -106,7 +110,7 @@ pub fn read(path: &str) -> Result<String, QErr> {
     // Word in Japanese or Vietnamese writes the style id "1" for the style named "heading 1"
     let mut styles = HashMap::new();
     if let Some(s) = part("word/styles.xml")? {
-        let doc = xml::parse(&s)?;
+        let doc = left.borrow_mut().parse(&s)?;
         for style in doc.root_element().children().filter(|c| is(*c, "style")) {
             if let (Some(id), Some(n)) = (style.attribute((W, "styleId")), value(style, "name").and_then(level)) {
                 styles.insert(id.to_owned(), n);
@@ -114,10 +118,10 @@ pub fn read(path: &str) -> Result<String, QErr> {
         }
     }
     let mut out = Vec::new();
-    blocks(xml::parse(&body)?.root_element(), &styles, &mut out);
+    blocks(left.borrow_mut().parse(&body)?.root_element(), &styles, &mut out);
     for name in ["word/footnotes.xml", "word/endnotes.xml"] {
         if let Some(s) = part(name)? {
-            blocks(xml::parse(&s)?.root_element(), &styles, &mut out);
+            blocks(left.borrow_mut().parse(&s)?.root_element(), &styles, &mut out);
         }
     }
     Ok(out.join("\n"))

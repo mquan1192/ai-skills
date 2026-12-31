@@ -488,6 +488,17 @@ fn apply(path: &str, source_path: &str, target_path: &str, src: &str, dst: &str)
             _ => Vec::new(),
         })
         .collect();
+    // the target terms of the rows that the source uses
+    let mut others: Vec<&str> = Vec::new();
+    for item in &items {
+        if let (Some(term), Some(want)) = (item.terms.get(src), item.terms.get(dst))
+            && !term.is_empty()
+            && term != "="
+            && contains(&source, term)?
+        {
+            others.push(want);
+        }
+    }
     for item in &items {
         let term = item.terms.get(src).map_or("", String::as_str);
         let want = item.terms.get(dst).map_or("", String::as_str);
@@ -495,13 +506,23 @@ fn apply(path: &str, source_path: &str, target_path: &str, src: &str, dst: &str)
             continue;
         }
         let want = if want == "=" { term } else { want };
-        if !want.is_empty() && contains(&without_longer(&source, term, &all)?, term)? && !contains(&target, want)? {
-            found.push(finding(
-                "FAIL",
-                "A01",
-                item.line,
-                format!("\"{term}\" is in the source; the target lacks \"{want}\""),
-            ));
+        if !want.is_empty() && contains(&without_longer(&source, term, &all)?, term)? {
+            if !contains(&target, want)? {
+                found.push(finding(
+                    "FAIL",
+                    "A01",
+                    item.line,
+                    format!("\"{term}\" is in the source; the target lacks \"{want}\""),
+                ));
+            } else if !contains(&without_longer(&target, want, &others)?, want)? {
+                // the sentence may name the thing by another word: a person looks
+                found.push(finding(
+                    "CHECK",
+                    "A01",
+                    item.line,
+                    format!("\"{term}\" is in the source; the target has \"{want}\" only inside a longer term"),
+                ));
+            }
         }
         if !want.is_empty()
             && let Some((n, m)) = count_gap(&source, &target, term, want, &all)?

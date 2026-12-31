@@ -6,7 +6,8 @@
 //! `--strict`), 1 = findings, 2 = usage error or unreadable file.
 
 use qlib::args::{self, Args, Opt, Pos, Spec};
-use qlib::err::QErr;
+use qlib::err::{Kind, QErr};
+use qlib::office::Budget;
 use qlib::pyjson::{self, Opts, Value, f64_value};
 use qlib::re::StaticRe;
 use qlib::re::flags::I;
@@ -206,6 +207,7 @@ struct Unreadable(String);
 struct Package {
     zip: Archive,
     names: Vec<String>,
+    left: Budget,
 }
 
 type Rels = Vec<(Option<String>, String, String)>;
@@ -225,7 +227,7 @@ impl Package {
         })?;
         let zip = Archive::from_bytes(data).map_err(|e| bad(&e.msg))?;
         let names = zip.names();
-        Ok(Package { zip, names })
+        Ok(Package { zip, names, left: Budget::of_copies() })
     }
 
     /// The parsed part; `None` when the archive does not have it.
@@ -233,10 +235,13 @@ impl Package {
         if !self.names.iter().any(|n| n == name) {
             return Ok(None);
         }
-        let data = self.zip.read(name).map_err(|e| Unreadable(format!("{name}: {}", e.msg)))?;
-        let bad = |e: QErr| Unreadable(format!("{name}: not valid XML ({})", e.msg));
+        let data = self.left.read(&mut self.zip, name).map_err(|e| Unreadable(format!("{name}: {}", e.msg)))?;
+        let bad = |e: QErr| match e.kind {
+            Kind::Usage => Unreadable(format!("{name}: {}", e.msg)),
+            _ => Unreadable(format!("{name}: not valid XML ({})", e.msg)),
+        };
         let s = xml::decode(&data).map_err(bad)?;
-        let doc = xml::parse(&s).map_err(bad)?;
+        let doc = self.left.parse(&s).map_err(bad)?;
         Ok(Some(El::from_node(doc.root_element())))
     }
 

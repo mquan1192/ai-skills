@@ -28,6 +28,16 @@ pub fn parse(text: &str) -> Result<roxmltree::Document<'_>, QErr> {
     roxmltree::Document::parse_with_options(text, o).map_err(|e| QErr::failed(e.to_string()))
 }
 
+/// `parse`; `None` when the document has more than `nodes` tags, pieces of text and comments.
+pub(crate) fn parse_max(text: &str, nodes: u32) -> Result<Option<roxmltree::Document<'_>>, QErr> {
+    let o = roxmltree::ParsingOptions { allow_dtd: true, nodes_limit: nodes, ..roxmltree::ParsingOptions::default() };
+    match roxmltree::Document::parse_with_options(text, o) {
+        Ok(doc) => Ok(Some(doc)),
+        Err(roxmltree::Error::NodesLimitReached) => Ok(None),
+        Err(e) => Err(QErr::failed(e.to_string())),
+    }
+}
+
 /// `xml.sax.saxutils.escape(s)`.
 pub fn escape(s: &str) -> Result<String, QErr> {
     Ok(esc(s))

@@ -462,3 +462,48 @@ fn a_word_file_is_read_with_its_tables() {
     let (_, err, code) = common::run(&["fact-check", &deck, &good]);
     assert!(code == 2 && err.contains("q review doc-scan"), "{err}");
 }
+
+#[test]
+fn a_word_file_beyond_the_limits_is_refused() {
+    let d = Tmp::new();
+    let p = |t: &str| format!("<w:p><w:r><w:t>{t}</w:t></w:r></w:p>");
+    let ok = common::docx_xml(&d, "ok.docx", &p("48 giờ"));
+    let refused = |name: &str, body: &str, want: &str| {
+        let file = common::docx_xml(&d, name, body);
+        for args in [["fact-check", &file, &ok], ["fact-check", &ok, &file]] {
+            let (out, err, code) = common::run(&args);
+            assert!(code == 2 && out.is_empty() && err.contains(name) && err.contains(want), "{code} {err}");
+        }
+    };
+    let nested = |n: usize| format!("{}{}{}", "<w:sdt>".repeat(n), p("48 giờ"), "</w:sdt>".repeat(n));
+    refused("deep.docx", &nested(200_000), "more than 256 tags inside each other");
+    refused("row.docx", &format!("<w:tr>{}</w:tr>", nested(5_000)), "tags inside each other");
+    refused("xml.docx", &p(&"kho ".repeat(13 << 20)), "more than 50 MB of XML; split the file");
+    refused("text.docx", &p(&"kho ".repeat(9 << 18)), "more than 8 MB of text; split the file");
+    // deeper than Word nests, and a long report
+    let deep = common::docx_xml(&d, "deep-ok.docx", &nested(200));
+    let long = common::docx_xml(&d, "long.docx", &format!("{}{}", p("48 giờ"), p("một dòng của báo cáo dài").repeat(20_000)));
+    for file in [&deep, &long] {
+        let (out, err, code) = common::run(&["fact-check", file, &ok]);
+        assert!(code == 0 && err.is_empty(), "{out}{err}");
+    }
+}
+
+#[test]
+fn text_moved_in_tracked_changes_is_read_at_its_new_place() {
+    let d = Tmp::new();
+    let run = |t: &str| format!("<w:r><w:t>{t}</w:t></w:r>");
+    let body = |old: &str, new: &str| {
+        format!("<w:p>{old}</w:p><w:p>{}</w:p><w:p>{new}</w:p>", run("Chờ tối đa 48 giờ."))
+    };
+    let from = format!("<w:moveFrom>{}</w:moveFrom>", run("Phí 77 đồng."));
+    let to = format!("<w:moveTo>{}</w:moveTo>", run("Phí 88 đồng."));
+    let moved = common::docx_xml(&d, "moved.docx", &body(&from, &to));
+    // a whole paragraph in the wrapper
+    let block = common::docx_xml(&d, "block.docx", &format!("<w:moveFrom><w:p>{}</w:p></w:moveFrom>{}", run("Phí 77 đồng."), body("", &to)));
+    let plain = d.write("plain.txt", "Chờ tối đa 48 giờ.\nPhí 88 đồng.\n");
+    for file in [&moved, &block] {
+        let (out, _, code) = common::run(&["fact-check", file, &plain]);
+        assert!(code == 0 && !out.contains("77"), "{out}");
+    }
+}

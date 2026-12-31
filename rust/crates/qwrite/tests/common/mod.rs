@@ -83,6 +83,11 @@ pub fn docx(d: &Tmp, name: &str, paras: &[(&str, &str)], rows: &[&[&str]]) -> St
         }
         body += "</w:tbl>";
     }
+    docx_xml(d, name, &body)
+}
+
+/// A Word file with this XML as its body.
+pub fn docx_xml(d: &Tmp, name: &str, body: &str) -> String {
     let ns = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"";
     // the style ids of a Japanese or Vietnamese Word
     let styles = format!("<w:styles {ns}><w:style w:styleId=\"1\"><w:name w:val=\"heading 1\"/></w:style></w:styles>");

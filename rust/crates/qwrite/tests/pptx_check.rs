@@ -342,6 +342,35 @@ fn test_not_a_pptx_is_a_usage_error() {
     assert_eq!(common::run(&["pptx-check", &bad, &bad, "--from", "vi", "--to", "ja"]).2, 2);
 }
 
+#[test]
+fn a_deck_beyond_the_limits_is_refused() {
+    let tmp = Tmp::new();
+    let write = |name: &str, body: &str| {
+        let path = tmp.path(name);
+        let mut z = package(1, None);
+        z.push(member("ppt/slides/slide1.xml", format!("<?xml version=\"1.0\"?><p:sld {NS_DECL}>{body}</p:sld>")));
+        write_zip(&path, &z);
+        path
+    };
+    let text = |t: &str| format!("<a:p><a:r><a:t>{t}</a:t></a:r></a:p>");
+    let nested = |n: usize| "<a:x>".repeat(n) + &"</a:x>".repeat(n);
+    let ok = write("ok.pptx", &text("kho"));
+    for (name, body, want) in [
+        ("deep.pptx", nested(200_000), "slide1.xml: more than 256 tags inside each other"),
+        ("xml.pptx", text(&"kho ".repeat(13 << 20)), "slide1.xml: more than 50 MB of XML; split the file"),
+        ("text.pptx", text(&"kho ".repeat(9 << 18)), "slide1.xml: more than 8 MB of text; split the file"),
+    ] {
+        let bad = write(name, &body);
+        for args in [vec!["pptx-check", &bad, &ok, "--from", "vi", "--to", "ja"], vec!["pptx-check", "--text", &bad]] {
+            let (out, err, code) = common::run(&args);
+            assert!(code == 2 && (out.contains(want) || err.contains(want)), "{name}: {code} {out}{err}");
+        }
+    }
+    let deep = write("deep-ok.pptx", &nested(200));
+    let (out, err, code) = common::run(&["pptx-check", "--text", &deep]);
+    assert!(code < 2, "{out}{err}");
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Text mode (--text): one deck on its own
 // ---------------------------------------------------------------------------------------------------------------

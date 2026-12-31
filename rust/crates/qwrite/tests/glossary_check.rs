@@ -202,6 +202,25 @@ fn an_avoided_word_inside_the_right_term_does_not_count() {
 }
 
 #[test]
+fn a_term_only_inside_a_longer_term_of_the_target_is_looked_at() {
+    let g = "| ja | vi |\n|---|---|\n| 在庫 | tồn kho |\n| 在庫管理 | quản lý tồn kho |\n| 在庫表 | bảng tồn kho |\n";
+    let src = "在庫管理の画面で在庫を確認する。";
+    let (code, out) = apply(g, src, "Xem ở màn hình quản lý tồn kho.", "ja", "vi");
+    assert!(code == 0 && out.contains("CHECK A01") && out.contains("\"tồn kho\" only inside a longer term"), "{out}");
+    for (src, tgt) in [
+        (src, "Xem tồn kho ở màn hình quản lý tồn kho."),
+        ("在庫管理の画面を開く。", "Mở màn hình quản lý tồn kho."),
+        // the longer term is not in the source: the words of the translator
+        ("在庫を表にする。", "Lập bảng tồn kho."),
+    ] {
+        let (code, out) = apply(g, src, tgt, "ja", "vi");
+        assert!(code == 0 && !has(&out, "A01"), "{tgt}: {out}");
+    }
+    let (code, out) = apply(g, src, "Xem ở màn hình kho.", "ja", "vi");
+    assert!(code == 1 && out.contains("FAIL A01"), "{out}");
+}
+
+#[test]
 fn candidates_of_kanji_and_of_vietnamese_syllables() {
     let ja = "出荷指示画面を開き、検収一覧を確認する。必要な場合は在庫サーバーを停止する。\n\
               出荷指示画面でエラーが出た場合は、必要に応じて在庫サーバーを停止する。検収一覧の2日分を田中さんが見る。2日分、田中さん。\n";

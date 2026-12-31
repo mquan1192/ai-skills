@@ -6,6 +6,8 @@
 use crate::video::{exc_name, join};
 use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
+use qlib::hash::sha256_read;
+use qlib::office::MAX_XML;
 use qlib::pyjson::{self, Opts, Value};
 use qlib::re::{Re, StaticRe};
 use qlib::{fs, glob, hash, obj, out, re_static, text};
@@ -432,11 +434,11 @@ fn cmd_build(a: &args::Args) -> Result<i32, QErr> {
     Ok(0)
 }
 
+/// A JSON file of the archive; `None` also when it is larger than an Office file may be.
 fn read_entry(z: &mut zip::ZipArchive<Cursor<Vec<u8>>>, name: &str) -> Option<Vec<u8>> {
-    let mut f = z.by_name(name).ok()?;
     let mut b = Vec::new();
-    f.read_to_end(&mut b).ok()?;
-    Some(b)
+    z.by_name(name).ok()?.take(MAX_XML + 1).read_to_end(&mut b).ok()?;
+    (b.len() as u64 <= MAX_XML).then_some(b)
 }
 
 fn cmd_verify(a: &args::Args) -> Result<i32, QErr> {
@@ -565,7 +567,7 @@ fn verify_manifest(
         let Value::Object(entry) = v else { return invalid };
         let member = format!("{stem}/{r}");
         let ok = namelist.contains(&member)
-            && read_entry(z, &member).is_some_and(|b| entry.get("sha256").and_then(Value::as_str) == Some(sha256(&b).as_str()));
+            && z.by_name(&member).ok().and_then(|f| sha256_read(f).ok()).is_some_and(|sum| entry.get("sha256").and_then(Value::as_str) == Some(sum.as_str()));
         if !ok {
             wrong.push(r.clone());
         }

@@ -20,8 +20,41 @@ re_static!(VI, r"ngày\s+(\d{1,2})\s+tháng\s+(\d{1,2})(?:\s+năm\s+((?:19|20)\d
 re_static!(EN_MD, concat!(r"\b", month!(), r"\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+((?:19|20)\d{2})\b)?"));
 re_static!(EN_DM, concat!(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+", month!(), r"(?:,?\s+((?:19|20)\d{2})\b)?"));
 re_static!(SLASH, r"(?<![\d/.-])(\d{1,2})/(\d{1,2})(?![\d/])");
-re_static!(DAY_AFTER, r"^\s*[,、]?\s*[(（]?\s*(?:(日|月|火|水|木|金|土)(?:曜日?)?\s*[)）]|(日|月|火|水|木|金|土)曜|((?-i:Mon|Tue|Wed|Thu|Fri|Sat|Sun))(?:[a-z]*day)?\b|(thứ\s+(?:hai|ba|tư|năm|sáu|bảy|[2-7])|chủ\s+nhật)\b)", I);
-re_static!(DAY_BEFORE, r"(?:\b((?-i:Mon|Tue|Wed|Thu|Fri|Sat|Sun))(?:[a-z]*day)?|\b(thứ\s+(?:hai|ba|tư|năm|sáu|bảy|[2-7])|chủ\s+nhật))\s*[,.]?\s*(?:ngày\s+)?[(（]?$", I);
+// a weekday beside a date: after it with the comma (group 1) and bracket (group 2) between them, before it with the comma
+// (group 3)
+re_static!(
+    DAY_AFTER,
+    concat!(
+        r"^\s*([,、])?\s*([(（])?\s*(?:(日|月|火|水|木|金|土)(?:曜日?)?(?:[・･、,/]?(?:祝日?|休日?|振休|振替休日))?\s*[)）]|(日|月|火|水|木|金|土)曜日?",
+        r"|((?-i:Mon|Tue|Wed|Thu|Fri|Sat|Sun))(?:[a-z]*day)?\b|(thứ\s+(?:hai|ba|tư|năm|sáu|bảy|[2-7])|chủ\s+nhật)\b)"
+    ),
+    I
+);
+re_static!(
+    DAY_BEFORE,
+    r"(?:\b((?-i:Mon|Tue|Wed|Thu|Fri|Sat|Sun))(?:[a-z]*day)?|\b(thứ\s+(?:hai|ba|tư|năm|sáu|bảy|[2-7])|chủ\s+nhật))\s*(?:(,)|\.)?\s*(?:ngày\s+)?[(（]?$",
+    I
+);
+// a date right after a weekday, or right before it, with the comma between them (group 1, group 3)
+re_static!(
+    DATE_NEXT,
+    concat!(
+        r"^\s*([,、;])?\s*(?:ngày\s+)?(?:\d{1,4}[/-]\d|\d{1,2}\s*月|\d{4}年|\d{1,2}\s+tháng|\d{1,2}(?:st|nd|rd|th)?\s+",
+        month!(),
+        r"|",
+        month!(),
+        r"\s+\d)"
+    ),
+    I
+);
+re_static!(
+    DATE_LAST,
+    concat!(r"(?:\d[/-]\d{1,4}|日|tháng\s+\d{1,2}|năm\s+\d{4}|", month!(), r"|", month!(), r"\s+\d{1,2}(?:st|nd|rd|th)?|\d{4})\s*([,、;])?\s*$"),
+    I
+);
+// "3/4, thứ hai là …": after a comma "thứ hai" in small letters may be "second"; at the end of a clause it is a day
+re_static!(ORDINAL, r"^thứ\s+(?:hai|ba|tư|năm|sáu|bảy|[2-7])$");
+re_static!(CLAUSE_END, r"^\s*(?:$|[.;)）]|lúc\b)");
 
 const MONTHS: [&str; 12] = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 /// Index = days after Sunday.
@@ -38,7 +71,7 @@ const DAY_NAMES: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thurs
 
 /// Every pattern of this file, for the `force_all` test (R-3).
 pub(super) fn statics() -> Vec<&'static StaticRe> {
-    vec![&YMD, &DMY, &JA, &VI, &EN_MD, &EN_DM, &SLASH, &DAY_AFTER, &DAY_BEFORE]
+    vec![&YMD, &DMY, &JA, &VI, &EN_MD, &EN_DM, &SLASH, &DAY_AFTER, &DAY_BEFORE, &DATE_NEXT, &DATE_LAST, &ORDINAL, &CLAUSE_END]
 }
 
 /// Days after Sunday; None = no such day.
@@ -59,23 +92,50 @@ fn weekday(y: i64, m: i64, d: i64) -> Option<usize> {
     usize::try_from((from_saturday + 6) % 7).ok()
 }
 
-/// The weekday written next to the match.
-fn written_day(s: &str, m: &Match<'_>) -> Result<Option<usize>, QErr> {
+/// The weekday written beside the match: the one before it, else the one after it. In a list of dates ("thứ Sáu 8/1,
+/// thứ Hai 11/1") a weekday between two dates belongs to the one it has no comma to; equally near both, to neither.
+fn written_day(s: &str, m: &Match<'_>, slash: bool) -> Result<Option<usize>, QErr> {
     let (before, after) = (s.get(..m.start()).unwrap_or_default(), s.get(m.end()..).unwrap_or_default());
-    let found = |m: Option<Match<'_>>, groups: usize| {
-        let m = m?;
-        let word = (1..=groups).find_map(|g| m.group(g))?;
+    let day = |word: &str| {
         let word = text::split_ws(&word.to_lowercase()).join(" ");
         WEEKDAYS.iter().position(|names| names.contains(&word.as_str()))
     };
-    Ok(found(re(&DAY_AFTER)?.search(after), 4).or(found(re(&DAY_BEFORE)?.search(before), 2)))
+    if let Some(d) = re(&DAY_BEFORE)?.search(before)
+        && let Some(word) = d.group(1).or(d.group(2))
+    {
+        let loose = d.group(3).is_some();
+        let other = re(&DATE_LAST)?.search(before.get(..d.start()).unwrap_or_default());
+        // "thứ hai, 3/4 số đơn": the second point, and three quarters
+        let ordinal = loose && slash && re(&ORDINAL)?.is_match(word);
+        if !ordinal && other.is_none_or(|o| !loose && o.group(3).is_some()) {
+            return Ok(day(word));
+        }
+    }
+    let Some(d) = re(&DAY_AFTER)?.search(after) else { return Ok(None) };
+    let Some(word) = (3..=6).find_map(|g| d.group(g)) else { return Ok(None) };
+    let rest = after.get(d.end()..).unwrap_or_default();
+    let loose = d.group(1).is_some();
+    let bracket = d.group(2).is_some() || d.group(3).is_some();
+    let ordinal = loose && re(&ORDINAL)?.is_match(word) && !re(&CLAUSE_END)?.is_match(rest);
+    let other = re(&DATE_NEXT)?.search(rest);
+    if bracket || !ordinal && other.is_none_or(|o| !loose && o.group(1).is_some()) { Ok(day(word)) } else { Ok(None) }
+}
+
+/// The years a date without one may mean: the nearest, and both when it is about half a year away.
+fn years(month: i64, today: (i64, i64)) -> Vec<i64> {
+    let ahead = (month - today.1).rem_euclid(12);
+    let next = today.0 + i64::from(month < today.1);
+    match ahead {
+        0..=4 => vec![next],
+        5..=7 => vec![next, next - 1],
+        _ => vec![next - 1],
+    }
 }
 
 /// One date: the year when it is written, and the readings as month and day.
 type Date = (Option<i64>, Vec<(i64, i64)>);
 
-/// The dates of a line whose weekday is wrong, as messages. `today` = year and month, for a date without a year: the
-/// year that puts it nearest to today, or this year.
+/// The dates of a line whose weekday is wrong, as messages. `today` = year and month, for a date without a year.
 pub(super) fn wrong(line: &str, lang: &str, today: (i64, i64)) -> Result<Vec<String>, QErr> {
     let num = |m: &Match<'_>, g: usize| text::py_int(m.group_str(g)).unwrap_or(0);
     let year = |m: &Match<'_>, g: usize| m.group(g).and_then(text::py_int);
@@ -105,8 +165,7 @@ pub(super) fn wrong(line: &str, lang: &str, today: (i64, i64)) -> Result<Vec<Str
             let (written, readings) = read(&m);
             let mut days: Vec<(usize, i64)> = Vec::new();
             for (mo, d) in readings {
-                let nearest = today.0 + if mo - today.1 > 6 { -1 } else { i64::from(today.1 - mo > 6) };
-                let years = written.map_or(vec![nearest, today.0], |y| vec![y]);
+                let years = written.map_or_else(|| years(mo, today), |y| vec![y]);
                 days.extend(years.into_iter().filter_map(|y| weekday(y, mo, d).map(|w| (w, y))));
             }
             let Some((first, y)) = days.first() else {
@@ -115,10 +174,10 @@ pub(super) fn wrong(line: &str, lang: &str, today: (i64, i64)) -> Result<Vec<Str
                 }
                 continue;
             };
-            if let Some(day) = written_day(line, &m)?.filter(|w| !days.iter().any(|(x, _)| x == w)) {
+            if let Some(day) = written_day(line, &m, written.is_none())?.filter(|w| !days.iter().any(|(x, _)| x == w)) {
                 let name = |w: usize| DAY_NAMES.get(w).copied().unwrap_or_default();
                 let of = if written.is_some() { String::new() } else { format!(" in {y}") };
-                out.push(format!("{} is a {}{of}, the text says {}", m.as_str(), name(*first), name(day)));
+                out.push(format!("{} is a {}{of}, the text says {}", m.as_str().trim_end_matches('.'), name(*first), name(day)));
             }
         }
     }

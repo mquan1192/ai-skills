@@ -192,6 +192,30 @@ fn t11_missing_paragraphs() {
 }
 
 #[test]
+fn t11_one_lost_paragraph() {
+    let en = ["The order arrives in the morning.", "The clerk checks every box twice.", "Broken goods go back at once.", "The manager signs the list."];
+    let vi = ["Đơn hàng đến vào buổi sáng.", "Nhân viên kiểm từng thùng hai lần.", "Hàng hỏng được trả lại ngay.", "Quản lý ký vào danh sách."];
+    let (source, to_vi) = (en.join("\n\n"), ["--to", "vi"]);
+    let without = |t: &[&str], gone: usize| {
+        t.iter().enumerate().filter(|(i, _)| *i != gone).map(|(_, p)| *p).collect::<Vec<_>>().join("\n\n")
+    };
+    for gone in 0..4 {
+        let (code, text) = run(&source, &without(&vi, gone), &to_vi);
+        assert!(code == 0 && text.contains("CHECK T11") && text.contains("paragraphs: source 4, target 3"), "{text}");
+    }
+    let (_, text) = run(&section("A", VI_PARA, 4), &section("A", JA_PARA, 3), &["--to", "ja"]);
+    assert!(text.contains("CHECK T11"), "{text}");
+    // joined, split, a short line joined to the next paragraph, a paragraph that became a list
+    let joined = format!("{}\n\n{} {}\n\n{}", vi[0], vi[1], vi[2], vi[3]);
+    let list = format!("{}\n\n- {}\n- {}\n\n{}", vi[0], vi[1], vi[2], vi[3]);
+    let (greeting, answer) = (format!("Dear Anna,\n\n{source}"), format!("Chị Anna, {}", vi.join("\n\n")));
+    for (s, t) in [(&source, &joined), (&joined, &source), (&source, &list), (&greeting, &answer), (&source, &vi.join("\n\n"))] {
+        let (_, text) = run(s, t, &to_vi);
+        assert!(!has(&text, "T11"), "{t}: {text}");
+    }
+}
+
+#[test]
 fn t12_emptied_cells() {
     let source = "| 項目 | 値 | 備考 |\n|---|---|---|\n| 数量 | 10 | - |\n| 重さ | ○ |  |\n";
     let good = "| Mục | Giá trị | Ghi chú |\n|---|---|---|\n| Số lượng | 10 |  |\n| Cân nặng | ○ |  |\n";

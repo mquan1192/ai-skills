@@ -161,10 +161,10 @@ fn m13_weekday_that_does_not_fit_the_date() {
         ("en", "Could you reply by Thursday, 7 January 2027?"),
         ("en", "Could you reply by Thu, January 7?"),
         ("en", "The review is on 2027-01-07 (Thu)."),
-        // no weekday, not a date, a day of this year that is long past
+        // no weekday, not a date, a day two months ago
         ("vi", "Nhờ chị xác nhận trước 07/01/2027. Đã xong 3/4 việc."),
         ("ja", "1月7日の月次報告です。"),
-        ("ja", "2月4日（水）にお会いしました。"),
+        ("ja", "10月4日（日）にお会いしました。"),
         ("vi", "> Thứ Sáu, 07/01/2027 nhé"),
     ] {
         let (_, out) = run(good, &["--lang", lang, "--kind", "chat", "--now", NOW]);
@@ -183,6 +183,70 @@ fn m13_weekday_that_does_not_fit_the_date() {
         assert!(code == 0 && out.contains(&format!("CHECK M13 line 1: {want}")), "{bad}: {out}");
         assert_eq!(out.matches("M13").count(), 1, "{out}");
     }
+}
+
+#[test]
+fn m13_in_a_list_a_weekday_belongs_to_its_own_date() {
+    let m13 = |lang: &str, text: &str| {
+        let (_, out) = run(text, &["--lang", lang, "--kind", "chat", "--now", NOW]);
+        out.lines().filter(|l| l.contains("M13")).map(str::to_owned).collect::<Vec<_>>()
+    };
+    // 8 January 2027 is a Friday, 11 January a Monday
+    for (lang, good) in [
+        ("vi", "Lịch: thứ Sáu 8/1, thứ Hai 11/1."),
+        ("vi", "Lịch: thứ Sáu 08/01/2027, thứ Hai 11/01/2027."),
+        ("vi", "Lịch: Thứ Sáu, 8/1, Thứ Hai, 11/1."),
+        ("vi", "Lịch: 8/1 thứ Sáu, 11/1 thứ Hai."),
+        ("vi", "Lịch: 8/1 thứ Sáu, 11/1 họp."),
+        ("vi", "Lịch: 8/1, thứ Sáu, 11/1, thứ Hai."),
+        ("vi", "Lịch: 8/1 (thứ Sáu), 11/1 (thứ Hai)."),
+        ("vi", "Thứ nhất, đã hoàn thành 3/4, thứ hai là phần kho."),
+        ("vi", "Thứ nhất là kho; thứ hai, 3/4 số đơn đã xong."),
+        ("ja", "1/8（金）、1/11（月）に伺います。"),
+        ("ja", "1月8日金曜、1月11日月曜に伺います。"),
+        ("ja", "1月11日（月・祝）は休みです。"),
+        ("en", "We meet Friday 8 January, Monday 11 January."),
+        ("en", "We meet Friday, 8 January 2027, Monday, 11 January 2027."),
+        ("en", "We meet January 8, Friday, and January 11, Monday."),
+    ] {
+        assert!(m13(lang, good).is_empty(), "{good}: {:?}", m13(lang, good));
+    }
+    for (lang, bad, wrong) in [
+        ("vi", "Lịch: thứ Sáu 8/1, thứ Ba 11/1.", "11/1 is a Monday"),
+        ("vi", "Lịch: thứ Năm 8/1, thứ Hai 11/1.", "8/1 is a Friday"),
+        ("vi", "Lịch: 8/1 thứ Năm, 11/1 thứ Hai.", "8/1 is a Friday"),
+        ("vi", "Họp ngày 11/1, Thứ Ba nhé.", "11/1 is a Monday"),
+        ("vi", "Họp ngày 11/1, thứ ba.", "11/1 is a Monday"),
+        ("ja", "1月11日（火・祝）は休みです。", "1月11日 is a Monday"),
+        ("ja", "1月11日（火祝）は休みです。", "1月11日 is a Monday"),
+        ("en", "We meet Friday 8 January, Tuesday 11 January.", "11 January is a Monday"),
+    ] {
+        let found = m13(lang, bad);
+        assert!(found.len() == 1 && found.iter().all(|l| l.contains(wrong)), "{bad}: {found:?}");
+    }
+}
+
+#[test]
+fn m13_a_date_without_a_year_is_of_the_nearest_year() {
+    // 8 January: Thursday in 2026, Friday in 2027
+    for (now, text, alarm) in [
+        ("2026-12-31", "Họp ngày 8/1 (thứ Năm).", true),
+        ("2026-12-31", "Họp ngày 8/1 (thứ Sáu).", false),
+        ("2027-01-05", "Họp ngày 8/1 (thứ Năm).", true),
+        ("2026-02-05", "Đã họp ngày 8/1 (thứ Năm).", false),
+        ("2026-02-05", "Đã họp ngày 8/1 (thứ Sáu).", true),
+        // 31 December 2025 was a Wednesday
+        ("2026-01-05", "Đã họp ngày 31/12 (thứ Tư).", false),
+        // half a year away: last January or the next one
+        ("2026-07-10", "Họp ngày 8/1 (thứ Năm).", false),
+        ("2026-07-10", "Họp ngày 8/1 (thứ Sáu).", false),
+        ("2026-07-10", "Họp ngày 8/1 (thứ Tư).", true),
+    ] {
+        let (_, out) = run(text, &["--lang", "vi", "--kind", "chat", "--now", now]);
+        assert_eq!(has(&out, "M13"), alarm, "{now} {text}: {out}");
+    }
+    let (_, out) = run("1/8（木）に伺います。", &["--lang", "ja", "--kind", "chat", "--now", NOW]);
+    assert!(out.contains("1/8 is a Friday in 2027, the text says Thursday"), "{out}");
 }
 
 #[test]

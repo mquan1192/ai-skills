@@ -22,6 +22,7 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 | `q-kb` | **Documents a project has can be used as they are.** The setup finds folders such as `docs/`, `wiki/` and `adr/` and lets the index and `/q-kb:search` read them where they are (`--docs direct`, recommended, the default of a new setup). `--docs kb` is the other way: `/q-kb:update` writes KB pages from them. An existing setup changes only when you give `--docs` |
 | `q-kb` | `q kb changes` lists sources that no KB page took in yet |
 | `q-design` | `print`: `q design report-check` finds a total row that is not the sum of its column (H19, a CHECK) |
+| `q-design` | `print`, `deck`: P11 (a CHECK) names a font whose characters some PDF readers cannot copy |
 | `q-design` | `extract` works with Playwright itself when `playwright-cli` is not installed |
 | `q-design` | **`q design shot FILE`** takes a PNG of a local HTML page, a deck or an SVG with the installed browser, offline: Claude looks at what it made instead of guessing |
 | `q-design` | **`deck-pdf` sees more than overflow**: text too small inside a scaled figure (D24), low contrast (D25), a block over text (D26), a nearly empty slide (D27) |
@@ -42,7 +43,14 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 | [`q-research`](plugins/q-research/README.en.md) | Two skills instead of four: `web` finds (mode `docs` for documents and libraries), `compare` decides (mode `brief` for the one-page brief). `/q-research:docs` and `/q-research:brief` are gone: type `/q-research:web docs` and `/q-research:compare brief` |
 | `q-kb` | `search` still uses an old index and reads only the changed files directly; before, it read every file |
 | `q-design` | `chart`: long names wrap, bars turn horizontal when names still do not fit (`--horizontal` now works), dates are thinned out, line names are spread; a `CHECK` line names what still overlaps. All bad cells are listed in one run |
-| `q-design` | `diagram`: flow and ER diagrams take 16 nodes and 24 edges; a block diagram that does not fit is tried in 40 other orders |
+| `q-design` | **`diagram`: a flow keeps its main path in one straight column**, short exits beside it, and fits one A4 page: 14 steps are half as high as before. `role` says who does a step; a `print` line gives the text size on A4 |
+| `q-design` | `diagram`: flows take 24 nodes and 36 edges, ER diagrams 16 and 24; a block diagram that does not fit is tried in 40 other orders |
+| `q-design` | `chart`: names of horizontal bars get up to half of the width and break between words; a missing value says "no data" on its row |
+| `q-design` | `print`: short columns of a table never wrap, class `text` gives the sentences the free width, long tables have lower rows; H20 (a CHECK) names a table that needs it |
+| `q-design` | `print`, `deck`, `chart`: Liberation Sans stands before Segoe UI in the Latin font stack |
+| `q-lab` | `new`: a skill whose irreversible step waits for an OK in the same run may be opened by Claude. A personal skill gets no test cases unless you ask |
+| [`q-motion`](plugins/q-motion/README.en.md) | `gsap`: rules for what a pinned scroll scene shows: the subject drawn large, a visible change at each step |
+| [`q-video`](plugins/q-video/README.en.md) | `cut` chooses the parts from a transcript with times and a goal, and lists the reason for each |
 | `q-design` | `deck`: number cards of equal width, the unit on its own line, little content centred |
 
 ### Fixed
@@ -51,20 +59,24 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 |---|---|
 | `q-core` | The router was silent for a message that Claude Code hands on from another chat. It now reads the words of the user that the message quotes, and nothing else of it |
 | `q-core` | `q core help` showed only "Beta" for six skills and cut other descriptions in the middle of a thought |
-| `q-core` | A call such as `db.sql(query)` in a prompt no longer counts as a file name |
+| `q-core` | A call such as `db.sql(query)` or an address such as `bun.sh` in a prompt no longer counts as a file name |
+| `q-core` | **Rollback keeps your `CLAUDE.md`.** `q setup rollback` put the whole file back and lost what was written in it after the install (it stayed only in the backup). It now takes out only the blocks of Q Kit |
 | `q-review` | Report checks: file names with spaces, and Vietnamese and Japanese headings of "Not reviewed, with reason" |
 | `q-flow` | `manifest --baseline` warns at once when no test is declared; `intake` right after it no longer asks to correct the zones; the `CLAUDE.md` block names the skill once |
 | `q-write` | `q write fact-check --mode summary` no longer takes the time stamps and utterance numbers of a transcript for facts |
 | `q-write` | `q write glossary-check apply` no longer reports an avoided word inside the right term (サーバ in サーバー) |
 | `q-write` | `q write mail-lint` finds the closing line above a signature of more than three lines |
 | `q-research` | `q research brief-check` knows natural headings such as "Tóm tắt và khuyến nghị", "未確認事項", "What we did not check" |
-| `q-lab` | `import`: a foreign skill that sends `.env` or a key file out (curl, wget, nc, PowerShell, Python, JavaScript) now fails, also when the line stands in `SKILL.md`. Sentences that hide things from the user are found in Vietnamese and Japanese too |
+| `q-lab` | `import`: a foreign skill that sends `.env` or a key file out (curl, wget, nc, scp, rsync, `gh gist`, PowerShell, Python, JavaScript), also through a variable, now fails, also when the line stands in `SKILL.md`. Sentences that hide things from the user are found in Vietnamese and Japanese too |
 | `q-kb` | `/q-kb:update` stopped with "nothing to do" when new documents were waiting: `q kb changes` compared only the files of the index |
 | `q-kb` | The setup wrote English as the language of the KB pages whatever language was chosen. A new config takes the chosen one; existing configs stay |
 | `q-design` | `extract` lost the colour variables of Tailwind 4 pages: rules inside `@layer`, `@media`, `@supports` and `@container` are read, and `:host` and `html` beside `:root` |
 | `q-video` | `cut` refused a list that uses a part of the main clip again as its opening. That is a CHECK now, and the commands run |
+| `q-video` | `cut`: `--final ./short.mp4` writes exactly there; the result always landed in the folder of the parts |
 | `q-video` | `cut`: a time after the end of the clip is found before rendering (C08) |
 | `q-design` | **`render-check` said `OK` at 375 px for pages that overflow on a phone**: the browser window is never narrower than 500 px. The page is now measured in a frame of exactly 375 px, or the line says it was not measured |
+| `q-design` | `print`, `deck`: digits and hyphens of a PDF were unreadable for some PDF readers on Linux systems that give Inter for "Segoe UI" |
+| `q-write`, `q-review` | A small `.docx`, `.pptx` or `.xlsx` made for it could use up the memory. Files over 50 MB of XML or 8 MB of text are refused |
 | `q-design` | `diagram` counts the crossings of the drawn lines; `deck-check` no longer counts the hidden words of an SVG |
 
 ## [4.3.0] - 2026-12-31
