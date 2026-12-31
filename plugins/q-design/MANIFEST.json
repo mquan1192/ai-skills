@@ -8,28 +8,28 @@
       "bytes": 917
     },
     "CHANGELOG.md": {
-      "sha256": "f32ac086d23b0e9d4d59f751e737b9ed4f41f61c74914727b686c84e3f6bd507",
-      "bytes": 31499
+      "sha256": "4728ed7b3523827d5665018618586852b241af522896b6c9b9662799984b1c31",
+      "bytes": 32617
     },
     "README.en.md": {
-      "sha256": "e8d423937e6821dac17c4a200260a62c3198f07ac9c46a1e92f343d299e2ce86",
-      "bytes": 12147
+      "sha256": "635242e1c7444886234fc8121b4a6190ba951f1c62c04436261c92205398b6b4",
+      "bytes": 12221
     },
     "README.md": {
-      "sha256": "6c721f7cca40289a544e53e988a6a484bfd8770644b656c2c64b0735aa1fa14f",
-      "bytes": 12248
+      "sha256": "cc1f4a9e2a98a5c36342de5985a766b6ef402d415deef9e80c513cf1f3c9baa4",
+      "bytes": 12281
     },
     "THIRD-PARTY-NOTICES.md": {
       "sha256": "899fd2aae316f0c9eb67b8c2518cd203abdd4eb238f244bed35be8a4e1481dac",
       "bytes": 22249
     },
     "docs/details.en.md": {
-      "sha256": "6f4188007978bf1f38e707c7d618b585603dddacecf01817d9377ffd6f0c96be",
-      "bytes": 11219
+      "sha256": "3416be4958e87d587424b859a6b24d4c885672d483b85a17e5ca44c2c0144ed4",
+      "bytes": 11370
     },
     "docs/details.md": {
-      "sha256": "f74b5ba3dd2d4b3ae83d21c40ae76f60d4b446d9f1d0d4b8155f483fafcf49c2",
-      "bytes": 11734
+      "sha256": "58560fe160351f87a5e968bb84f15c91e351dcdb9591aa5bf6e46859072e9582",
+      "bytes": 11883
     },
     "docs/img/d1-skills-outputs.en.json": {
       "sha256": "a3790f2bb44025cee0dd08d84d3ae5dca8c7e56c320ec24008544cdff6ec43ff",
@@ -64,8 +64,8 @@
       "bytes": 7839
     },
     "docs/limitations.md": {
-      "sha256": "9538419efc5744aa903d26dd8e66e35da7c32dc6f6a003ff780929422924f468",
-      "bytes": 13304
+      "sha256": "0fc901bd77bea1cf4fe5fbaf10b3646c55a9705c0ac6d0443cc0df9ded16b7e2",
+      "bytes": 15918
     },
     "evals/chart.triggers.json": {
       "sha256": "aefed9e222271c0d90caf27a4d73c8b85258efbce9e61ee19870f936972f3c69",
@@ -340,16 +340,16 @@
       "bytes": 1896
     },
     "skills/web/README.en.md": {
-      "sha256": "531c9f1d7bacfa010cbc31eaa4f08275cb51bae32753b3fd0835227de00c1986",
-      "bytes": 13805
+      "sha256": "0a50e852829766360b3ea38cf6e35c7d823f1d711fa7636683ac1dae983b74ae",
+      "bytes": 14125
     },
     "skills/web/README.md": {
-      "sha256": "e81871fa0a94899864fb009abcb85daec1585c85ff569d9f8fa416dc7f985edc",
-      "bytes": 15398
+      "sha256": "54a9d501e410e904193c0e0b0d7411c43f7f32c392496be906500a54c1a81007",
+      "bytes": 15733
     },
     "skills/web/SKILL.md": {
-      "sha256": "d8f8dcc77920eff48504b78c7b59759964a38e1e686e9e5eff619d0f7a1fea6e",
-      "bytes": 6944
+      "sha256": "e3fd9c444d48896efb908c270efb07abe26e95a7880396acfd9a0a76f2100da3",
+      "bytes": 6951
     },
     "skills/web/examples/DESIGN-CONTRACT.template.md": {
       "sha256": "d9c0b22fffdea4e9754db00a4688f2aa71cc1c757dc4930e0d49a04490007499",
@@ -584,8 +584,8 @@
       "bytes": 3543
     },
     "skills/web/references/quality-gates.md": {
-      "sha256": "d85d4edd7979b11c2b075dda5684e7237a23f6037dca25d348212dc1ada72abc",
-      "bytes": 8172
+      "sha256": "2995419c2ccb7fe8a5db8b8006c89ba6b11811f24c6bb9a5c71b6ba6e215825b",
+      "bytes": 8183
     },
     "skills/web/references/risk-actions.md": {
       "sha256": "58acb542aebf3e6098c8b2a5d83d52109127b6b1844d73ea646cb190eb43e26e",

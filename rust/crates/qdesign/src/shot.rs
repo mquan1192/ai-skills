@@ -7,7 +7,7 @@ use crate::html_to_pdf::{
     HEAD, TempDir, base_tag, before_body_end, find_browser, has_ext, insert_after, prepare, py_path, screenshot,
     why_no_start,
 };
-use crate::render_check;
+use crate::{compare, png, render_check};
 use crate::report_check::{is_match, read_html};
 use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
@@ -26,7 +26,8 @@ const SPEC: Spec = Spec::new(
     &[
         Opt::value("width").int().help("px (default: 1280; an SVG 1000)"),
         Opt::value("height").int().help("px of one screen (default: 900; a slide 720; an SVG by its shape)"),
-        Opt::value("page").help("slide or screen of a long page: a number, or all (default 1)"),
+        Opt::value("page").help("slide or screen of a long page: a number, all, or full = the whole page in one picture (default 1)"),
+        Opt::value("before").help("an earlier .html or .png: compare FILE (.html or .png) with it, at 375 and 1280 px or --width"),
         Opt::value("out").help("PNG path (default: next to the file)"),
         Opt::flag("force").help("overwrite an existing PNG"),
         Opt::flag("dry-run").help("say what would be written"),
@@ -82,6 +83,9 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let Some(a) = args::parse(&SPEC, argv)? else {
         return Ok(0);
     };
+    if a.value("before").is_some() {
+        return compare::main(&a);
+    }
     let say = |code: i32, m: &str| {
         out::line(&format!("shot: {m}"));
         Ok(code)
@@ -129,6 +133,30 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         pages = if deck { slides } else { (int(&seen, "sh") + height - 1).div_euclid(height).max(1) };
     }
     let wanted = a.value("page").unwrap_or("1");
+    if wanted == "full" && !svg {
+        let to = target(source, a.value("out").filter(|o| !o.is_empty()), 1, 1, false);
+        if Path::new(&to).exists() && !a.flag("force") && !a.flag("dry-run") {
+            return say(2, &format!("{to} exists; use another name or --force"));
+        }
+        let (img, note) = match compare::whole_page(&browser, source, &page, width, timeout)? {
+            Ok(got) => got,
+            Err(why) => return say(1, &format!("{to} was not made: {why}")),
+        };
+        if !a.flag("dry-run") {
+            fs::write_bytes(&prepare(&to)?, &png::write(&img)?)?;
+        }
+        let word = if a.flag("dry-run") { "would write" } else { "wrote" };
+        if a.flag("json") {
+            let v = obj! {"result" => "OK", "dry_run" => a.flag("dry-run"), "files" => vec![to], "width" => width, "height" => img.height(), "note" => note};
+            out::line(&pyjson::dumps(&v, pyjson::Opts::utf8()));
+            return Ok(0);
+        }
+        out::line(&format!("shot: {word} {to} ({width} x {} px, the whole page)", img.height()));
+        if let Some(n) = note {
+            out::line(&format!("CHECK: {n}"));
+        }
+        return Ok(0);
+    }
     let all = wanted == "all";
     let list: Vec<i64> = match text::py_int(wanted) {
         _ if all => (1..=pages.min(MAX_PAGES)).collect(),
@@ -244,6 +272,49 @@ mod tests {
         let argv: Vec<String> = args.iter().map(|s| (*s).to_owned()).collect();
         let (said, _, code) = out::capture(|| main(&argv).unwrap_or(9));
         (code, said)
+    }
+
+    #[test]
+    fn before_and_after() -> Result<(), QErr> {
+        let dir = TempDir::new("q-shot-test-")?;
+        let path = |n: &str| dir.file(n).to_string_lossy().into_owned();
+        // longer than a screen; a bar that stays in the window, and words that come when the reader scrolls
+        let page = |add: &str, foot: &str| {
+            format!(
+                "<!doctype html><html><head><meta charset='utf-8'><title>t</title><style>*{{margin:0}}.late{{opacity:0;transition:opacity 2s}}header{{position:fixed;top:0;background:#fff}}</style></head><body><header>在庫</header><h1>Đơn hàng</h1>{add}<p>Một</p><div style='height:1200px'></div><p class='late'>{foot}</p><script>new IntersectionObserver(function(l){{l.forEach(function(i){{if(i.isIntersecting){{i.target.className='';}}}});}}).observe(document.querySelector('.late'))</script></body></html>"
+            )
+        };
+        fs::write_text_lf(&dir.file("a.html"), &page("", "Cuối trang"))?;
+        fs::write_text_lf(&dir.file("b.html"), &page("<div style='height:50px;background:#fd0'></div>", "Hết trang"))?;
+        let (a, b) = (path("a.html"), path("b.html"));
+        assert_eq!(run(&[&b, "--before", &path("none.html")]).0, 2);
+        assert_eq!(run(&[&b, "--before", "https://example.com/a.html"]).0, 2);
+        assert_eq!(run(&[&b, "--before", &a, "--page", "2"]).0, 2);
+        if find_browser(None).is_err() {
+            assert_eq!(run(&[&b, "--before", &a]).0, 3);
+            return Ok(());
+        }
+        let (code, said) = run(&[&a, "--before", &a]);
+        if code == 1 {
+            return Ok(()); // a browser that makes nothing here
+        }
+        assert!(code == 0 && said.contains("375 px: no pixel changed") && said.contains("1280 px: no pixel changed"), "{said}");
+        assert!(!dir.file("a-compare-375.png").exists(), "nothing to show");
+        let (code, said) = run(&[&b, "--before", &a, "--width", "375"]);
+        assert!(code == 0 && said.contains("2 region(s); the page is 50 px taller at y ") && said.contains("b-compare.png"), "{said}");
+        assert_eq!(run(&[&b, "--before", &a, "--width", "375"]).0, 2, "never overwrites by itself");
+        // an earlier picture: of the whole page, and of its first screen
+        for (page, name) in [("full", "full.png"), ("1", "first.png")] {
+            assert_eq!(run(&[&a, "--width", "375", "--page", page, "--out", &path(name)]).0, 0);
+        }
+        let (_, said) = run(&[&a, "--before", &path("full.png")]);
+        assert!(said.contains("375 px: no pixel changed") && !said.contains("CHECK"), "{said}");
+        let (_, said) = run(&[&b, "--before", &path("first.png"), "--force", "--json"]);
+        let got = pyjson::loads(&said)?;
+        let one = got.get("widths").and_then(|w| w.get(0)).cloned().unwrap_or_default();
+        assert_eq!((int(&one, "height_before"), int(&one, "height_after")), (900, 900), "{said}");
+        assert!(said.contains("shows the first 900 px only"), "{said}");
+        Ok(())
     }
 
     #[test]

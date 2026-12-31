@@ -2,6 +2,9 @@
 //!
 //! Renders one local HTML file at 375 / 768 / 1280 px with a browser already installed (offline) and reports
 //! horizontal overflow (R01), script and resource errors (R02) and a render that did not complete (R03).
+//! In the same run: contrast of the shown text (R04) and controls without a name (R05). `--full` adds the keyboard (R06),
+//! text at 150 % (R07), see `page_look.rs`, and the page in Firefox, see `firefox.rs`. They need an option because they are
+//! hints a person has to look at, not verdicts, and because Firefox is one more start per width.
 //!
 //! Chromium lays no window out below its own minimum (500 px on Linux). Such a width is measured in a frame of exactly
 //! that width. The same page in a frame as wide as the window has to look like the page itself; when it does not (a
@@ -9,17 +12,19 @@
 //! Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = usage error, 3 = no browser found, or it prints nothing here.
 
 use crate::deck_pdf::{URL, int, strings};
+use crate::firefox;
 use crate::html_to_pdf::{
     HEAD, base_tag, before_body_end, dump_dom, dump_dom_of, find_browser, insert_after, local_html, probe_result, py_path,
     why_no_start,
 };
+use crate::page_look::{self, Seen};
 use crate::report_check::{is_match, read_html};
 use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
-use qlib::pyjson::Value;
+use qlib::pyjson::{self, Value};
 use qlib::re::StaticRe;
 use qlib::re::flags::I;
-use qlib::{out, re_static, text};
+use qlib::{obj, out, re_static, text};
 use std::path::Path;
 
 const DEFAULT_WIDTHS: &str = "375,768,1280";
@@ -33,15 +38,22 @@ const HEAD_PROBE: &str = concat!(
     r#"</script>"#,
 );
 const TAIL_PROBE: &str = concat!(
-    r#"<script>(function(){function run(){var d=document.documentElement,w=window.innerWidth,o=[];"#,
+    "<script>(function(){",
+    include_str!("data/deck-look.js"),
+    include_str!("data/page-look.js"),
+    r#"function run(){var d=document.documentElement,w=window.innerWidth,o=[];"#,
     r#"var all=document.body?document.body.getElementsByTagName('*'):[];for(var i=0;i<all.length&&o.length<3;"#,
     r#"i++){var r=all[i].getBoundingClientRect();if(r.width>0&&r.right>w+1){var n=all[i].tagName.toLowerCase();"#,
     r#"if(all[i].id){n+='#'+all[i].id;}else if(typeof all[i].className==='string'&&all[i].className){"#,
-    r#"n+='.'+all[i].className.trim().split(/\s+/)[0];}o.push(n);}}d.setAttribute('data-rc',JSON.stringify({"#,
+    r#"n+='.'+all[i].className.trim().split(/\s+/)[0];}o.push(n);}}var v={"#,
     r#"iw:w,sw:d.scrollWidth,sh:d.scrollHeight,slides:document.querySelectorAll('section.slide').length,off:o,n:all.length,tx:document.body?document.body.innerText.length:0,"#,
-    r#"err:window.__rcErr||[]}));if(window.name.indexOf('q-rc-')===0){"#,
-    r#"window.parent.postMessage(window.name+' '+d.getAttribute('data-rc'),'*');}}"#,
-    r#"window.addEventListener('load',function(){setTimeout(run,300);});})();</script>"#,
+    r#"err:window.__rcErr||[]};function send(deep){v.deep=deep;d.setAttribute('data-rc',JSON.stringify(v));"#,
+    r#"if(ask.fox){dots(d.getAttribute('data-rc'));}"#,
+    r#"if(window.name.indexOf('q-rc-')===0){window.parent.postMessage(window.name+' '+d.getAttribute('data-rc'),'*');}}"#,
+    // only at the width that was asked for, not in the window that is too wide for it
+    r#"var ask=window.__rcAsk||{};if(ask.w&&w<=ask.w+1&&window.name!=='q-rc-same'){"#,
+    r#"d.setAttribute('data-rc',JSON.stringify(v));deep(ask,ask.fox,send);}else{send();}}"#,
+    r#"window.addEventListener('load',function(){if((window.__rcAsk||{}).fox){run();}else{setTimeout(run,300);}});})();</script>"#,
 );
 /// Holds `page.html` twice: as wide as the window was, and as wide as asked. Keeps what the two frames send.
 const FRAMES: &str = concat!(
@@ -61,8 +73,8 @@ pub fn statics() -> Vec<&'static StaticRe> {
 }
 
 /// The page text with the probe scripts and a `<base>` added.
-fn inject_probe(source: &Path, page: &str) -> String {
-    let head = base_tag(source, page) + HEAD_PROBE;
+fn inject_probe(source: &Path, page: &str, ask: &str) -> String {
+    let head = base_tag(source, page) + HEAD_PROBE + ask;
     let whole = format!("<head>{head}</head>");
     let page = insert_after(&HEAD, page, &head)
         .or_else(|| insert_after(&HTML, page, &whole))
@@ -72,8 +84,10 @@ fn inject_probe(source: &Path, page: &str) -> String {
 }
 
 /// The probe result of the page at one width; `None` when the probe did not finish.
-fn render(browser: &str, source: &Path, page: &str, width: i64, timeout: i64) -> Result<Option<Value>, QErr> {
-    let dom = dump_dom(browser, &inject_probe(source, page), (width, HEIGHT), &[], timeout)?;
+fn render(
+    browser: &str, source: &Path, page: &str, width: i64, extra: &[&str], ask: &str, timeout: i64,
+) -> Result<Option<Value>, QErr> {
+    let dom = dump_dom(browser, &inject_probe(source, page, ask), (width, HEIGHT), extra, timeout)?;
     Ok(dom.and_then(|d| probe_result(&d, "data-rc")).filter(Value::is_object))
 }
 
@@ -97,10 +111,10 @@ fn alike(alone: &Value, framed: &Value) -> bool {
 
 /// The probe result in a frame of `width` px; `None` when the page does not behave the same in a frame.
 fn render_framed(
-    browser: &str, source: &Path, page: &str, width: i64, alone: &Value, timeout: i64,
+    browser: &str, source: &Path, page: &str, width: i64, ask: &str, alone: &Value, timeout: i64,
 ) -> Result<Option<Value>, QErr> {
     let window = int(alone, "iw");
-    let files = [("page.html", inject_probe(source, page)), ("frames.html", frames_page(window, width))];
+    let files = [("page.html", inject_probe(source, page, ask)), ("frames.html", frames_page(window, width))];
     let dom = dump_dom_of(browser, &files, "frames.html", (window + width + 100, HEIGHT + 100), &[], timeout)?;
     let Some(got) = dom.and_then(|d| probe_result(&d, "data-rcf")) else { return Ok(None) };
     let same = got.get("same").is_some_and(|f| alike(alone, f));
@@ -112,12 +126,31 @@ fn render_framed(
 pub(crate) fn measured(
     browser: &str, source: &Path, page: &str, width: i64, timeout: i64,
 ) -> Result<Option<Value>, QErr> {
-    let Some(alone) = render(browser, source, page, width, timeout)? else { return Ok(None) };
+    measured_with(browser, source, page, width, "", timeout)
+}
+
+/// `measured`, with what else the probe is asked for (`page_look::ask`).
+pub(crate) fn measured_with(
+    browser: &str, source: &Path, page: &str, width: i64, ask: &str, timeout: i64,
+) -> Result<Option<Value>, QErr> {
+    let Some(alone) = render(browser, source, page, width, &[], ask, timeout)? else { return Ok(None) };
     if int(&alone, "iw") <= width + TOLERANCE {
         return Ok(Some(alone));
     }
-    let framed = render_framed(browser, source, page, width, &alone, timeout)?;
+    let framed = render_framed(browser, source, page, width, ask, &alone, timeout)?;
     Ok(Some(framed.unwrap_or(alone)))
+}
+
+/// The length of the page at `width` px, and whether it behaves the same in a frame.
+pub(crate) fn page_height(
+    browser: &str, source: &Path, page: &str, width: i64, timeout: i64,
+) -> Result<Option<(i64, bool)>, QErr> {
+    let Some(alone) = render(browser, source, page, width, &[], "", timeout)? else { return Ok(None) };
+    if int(&alone, "sh") <= HEIGHT && (int(&alone, "iw") - width).abs() <= TOLERANCE {
+        return Ok(Some((int(&alone, "sh"), true)));
+    }
+    let framed = render_framed(browser, source, page, width, "", &alone, timeout)?;
+    Ok(Some(framed.map_or((int(&alone, "sh"), false), |f| (int(&f, "sh"), true))))
 }
 
 /// `(status, rule, message)` lines for one width from a probe result.
@@ -165,6 +198,9 @@ const SPEC: Spec = Spec::new(
         Opt::value("widths").help("comma-separated widths in px (default 375,768,1280)"),
         Opt::value("browser").help("browser executable (default: search)"),
         Opt::value("timeout").int().help("seconds per width (default 60)"),
+        Opt::flag("full").help("also: keyboard (R06), text at 150 % (R07), the same page in Firefox"),
+        Opt::value("firefox").help("Firefox executable for --full (default: search)"),
+        Opt::flag("json").help("machine-readable result with every item, same exit code"),
     ],
     &[Pos::one("html").help("the local HTML file")],
 );
@@ -195,24 +231,116 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         Ok(browser) => browser,
         Err(why) => return say(3, &why),
     };
-    let mut failed = false;
-    for (i, width) in widths.into_iter().enumerate() {
-        let data = measured(&browser, source, &page, width, timeout)?;
-        // some headless setups exit 0 and print nothing: probed once with a page that is known to be good
-        if data.is_none() && i == 0 && render(&browser, source, PROBE_PAGE, 800, timeout)?.is_none() {
-            if let Some(why) = why_no_start(&browser, timeout)? {
-                return say(3, &format!("{browser}: {why}. The layout was not rendered."));
-            }
-            let m = "runs but prints nothing headless on this machine (a known setup problem); layout not rendered. \
-                     Try another browser with --browser PATH.";
-            return say(3, &format!("{browser} {m}"));
+    let firefox = match firefox::find(a.value("firefox")) {
+        Ok(found) => found.filter(|_| a.flag("full")),
+        Err(why) => return say(2, &why),
+    };
+    let (full, css) = (a.flag("full"), page_look::with_styles(source, &page));
+    let (least, most) = (widths.iter().min().copied().unwrap_or(0), widths.iter().max().copied().unwrap_or(0));
+    let seen = each_width(&widths, |width| {
+        let ask = page_look::ask(&css, width, full && (width == least || width == most), false);
+        measured_with(&browser, source, &page, width, &ask, timeout)
+    })?;
+    // some headless setups exit 0 and print nothing: probed once with a page that is known to be good
+    if seen.first().is_none_or(|s| s.1.is_none()) && render(&browser, source, PROBE_PAGE, 800, &[], "", timeout)?.is_none() {
+        if let Some(why) = why_no_start(&browser, timeout)? {
+            return say(3, &format!("{browser}: {why}. The layout was not rendered."));
         }
-        for (status, rule, message) in judge(width, data.as_ref()) {
-            out::line(&format!("{status} {rule} {path}: {message}"));
-            failed |= status == "FAIL";
-        }
+        let m = "runs but prints nothing headless on this machine (a known setup problem); layout not rendered. \
+                 Try another browser with --browser PATH.";
+        return say(3, &format!("{browser} {m}"));
+    }
+    let mut lines: Vec<page_look::Line> = seen.iter().flat_map(|(width, data)| judge(*width, data.as_ref())).collect();
+    let mut deep = deep_parts(&seen, false);
+    if page_look::follows_system_only(&css) {
+        deep.extend(other_theme(&browser, source, &page, most, &deep, timeout)?);
+    }
+    lines.extend(page_look::lines(&deep));
+    if let Some(fox) = &firefox {
+        let got = each_width(&widths, |width| {
+            let ask = page_look::ask(&css, width, full && (width == least || width == most), true);
+            firefox::render(fox, &inject_probe(source, &page, &ask), (width, HEIGHT), timeout)
+        })?;
+        lines.extend(firefox_lines(&got, &lines));
+        deep.extend(deep_parts(&got, true));
+    }
+    let failed = lines.iter().any(|l| l.0 == "FAIL");
+    if a.flag("json") {
+        let list = |l: &page_look::Line| obj! {"status" => l.0, "rule" => l.1, "message" => l.2.as_str()};
+        let measured = |s: Seen| obj! {"width" => s.width, "browser" => if s.firefox { "firefox" } else { "chromium" }, "found" => s.data};
+        let v = obj! {
+            "result" => if failed { "FAIL" } else { "OK" }, "file" => path.as_str(),
+            "lines" => lines.iter().map(list).collect::<Vec<_>>(), "measured" => deep.into_iter().map(measured).collect::<Vec<_>>(),
+        };
+        out::line(&pyjson::dumps(&v, pyjson::Opts::utf8()));
+        return Ok(i32::from(failed));
+    }
+    for (status, rule, message) in &lines {
+        out::line(&format!("{status} {rule} {path}: {message}"));
+    }
+    if full {
+        let fox = if firefox.is_some() { "Firefox: see above." } else { "Firefox is not installed here (or pass --firefox PATH): not tested." };
+        out::line(&format!("render_check: {fox} Safari runs on Apple devices only: open the page on a real iPhone."));
     }
     Ok(i32::from(failed))
+}
+
+/// `f` at every width, up to three at a time, in the order of `widths`.
+fn each_width<F>(widths: &[i64], f: F) -> Result<Vec<(i64, Option<Value>)>, QErr>
+where
+    F: Fn(i64) -> Result<Option<Value>, QErr> + Sync,
+{
+    let mut all = Vec::new();
+    for some in widths.chunks(3) {
+        let got: Vec<_> = std::thread::scope(|s| {
+            let running: Vec<_> = some.iter().map(|w| (*w, s.spawn(|| f(*w)))).collect();
+            running.into_iter().map(|(w, h)| (w, h.join())).collect()
+        });
+        for (width, one) in got {
+            all.push((width, one.map_err(|_| QErr::failed("a render stopped"))??));
+        }
+    }
+    Ok(all)
+}
+
+fn deep_parts(seen: &[(i64, Option<Value>)], firefox: bool) -> Vec<Seen> {
+    let part = |(width, data): &(i64, Option<Value>)| {
+        let data = data.as_ref()?.get("deep").filter(|d| d.is_object())?.clone();
+        Some(Seen { width: *width, firefox, data })
+    };
+    seen.iter().filter_map(part).collect()
+}
+
+/// The page in the theme that the first run did not show, for CSS that asks only the system. `None` = it has one theme.
+fn other_theme(
+    browser: &str, source: &Path, page: &str, width: i64, seen: &[Seen], timeout: i64,
+) -> Result<Option<Seen>, QErr> {
+    let dark = |v: &Value| v.get("themes").and_then(|t| t.get(0)).and_then(|t| t.get("dark")).and_then(Value::as_bool);
+    let Some(first) = seen.first().and_then(|s| dark(&s.data)) else { return Ok(None) };
+    let scheme = if first { "--blink-settings=preferredColorScheme=1" } else { "--blink-settings=preferredColorScheme=0" };
+    // a window may be wider than asked
+    let ask = page_look::ask("", 9999, false, false);
+    let got = render(browser, source, page, width, &[scheme], &ask, timeout)?;
+    let part = got.and_then(|d| d.get("deep").cloned()).filter(|d| dark(d) == Some(!first));
+    Ok(part.map(|data| Seen { width, firefox: false, data }))
+}
+
+/// The findings of a kind that Chrome or Edge does not show at that width: widths in px differ a little by engine, and
+/// the lists of Firefox are cut to what fits in its picture.
+fn firefox_lines(got: &[(i64, Option<Value>)], known: &[page_look::Line]) -> Vec<page_look::Line> {
+    let silent: Vec<String> = got.iter().filter(|g| g.1.is_none()).map(|g| g.0.to_string()).collect();
+    let mut lines: Vec<page_look::Line> =
+        got.iter().filter(|g| g.1.is_some()).flat_map(|(width, data)| judge(*width, data.as_ref())).collect();
+    lines.extend(page_look::lines(&deep_parts(got, true)));
+    let kind = |l: &page_look::Line| (l.0, l.1, l.2.split(": ").next().unwrap_or("").to_owned());
+    lines.retain(|l| l.0 != "OK" && !known.iter().any(|k| kind(k) == kind(l)));
+    let mut out: Vec<page_look::Line> = lines.into_iter().map(|(s, r, m)| (s, r, format!("Firefox, {m}"))).collect();
+    if !silent.is_empty() {
+        out.push(("CHECK", "R03", format!("Firefox gave no result at {} px: not tested there", silent.join(", "))));
+    } else if out.is_empty() {
+        out.push(("OK", "R03", "Firefox: no kind of finding that Chrome or Edge does not show".to_owned()));
+    }
+    out
 }
 
 #[cfg(test)]
@@ -222,11 +350,11 @@ mod tests {
     #[test]
     fn probe_and_verdict() -> Result<(), QErr> {
         assert_eq!(qlib::re::force_all(&statics()), Vec::<String>::new());
-        let head = |page: &str| inject_probe(Path::new("x.html"), page).find("<base").unwrap_or(0);
+        let head = |page: &str| inject_probe(Path::new("x.html"), page, "").find("<base").unwrap_or(0);
         assert_eq!(head("<!doctype html><p>"), 21);
         assert_eq!(head("<html lang=x><p>"), 19);
         assert_eq!(head("<html><head><p>"), 12);
-        assert!(inject_probe(Path::new("x"), "<p></BODY>").ends_with("</script></BODY>"));
+        assert!(inject_probe(Path::new("x"), "<p></BODY>", "").ends_with("</script></BODY>"));
         let data = qlib::pyjson::loads(r#"{"iw":492,"sw":500,"off":["div.a"],"err":["x","y"]}"#)?;
         let got: Vec<_> = judge(375, Some(&data)).into_iter().map(|l| (l.0, l.1)).collect();
         // a width that was not measured gets no verdict on overflow, neither OK nor FAIL
