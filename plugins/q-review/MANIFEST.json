@@ -8,16 +8,16 @@
       "bytes": 1539
     },
     "CHANGELOG.md": {
-      "sha256": "76671d6d18862530275864e24ce595bcc2ce3b896a577f0ecbfb66de913373af",
-      "bytes": 11986
+      "sha256": "0bbc4bc74c09a77cad9a1e65e7fa329cc666d6a49aae276b11cd72298b825e2f",
+      "bytes": 12449
     },
     "README.en.md": {
-      "sha256": "15dcf12820924173c044884ed65c21ec8af517881eb916d3f15f7d5768846447",
-      "bytes": 12277
+      "sha256": "48b985fddf245b60806a249c3886176eca142deaf555ebdf89463e65a3faedbf",
+      "bytes": 12286
     },
     "README.md": {
-      "sha256": "7edc42a9d8096cf50aab9f4959d2d95185bcff3a81b55a35c94a1bc646b45f01",
-      "bytes": 12271
+      "sha256": "b921a62089f1a22e3cbf4a3eb01eff4d7452aed6572887b818840ebcbddd25df",
+      "bytes": 12276
     },
     "THIRD-PARTY-NOTICES.md": {
       "sha256": "5eb6e61a135159dae892e181843d048088d991ac60166f9ca2be42ff13db86ba",
@@ -28,28 +28,28 @@
       "bytes": 1012
     },
     "docs/details.en.md": {
-      "sha256": "bef869c48e54678f818e4588ddd68a5628ead86adb0b2e1a736f5ecd57c29f3f",
-      "bytes": 14460
+      "sha256": "4c82014d6c504a2718fe607c0269aa4c9f73efdf769394211dcfb241fd46f1be",
+      "bytes": 15793
     },
     "docs/details.md": {
-      "sha256": "5b812415175244152ccac79e3c51a3b60de8821c04462268a678d928ebf1e540",
-      "bytes": 15920
+      "sha256": "2d76074f5e802ac50aa756e540ee0c59927bf2b5b7eddc1abd157b9d83b9741b",
+      "bytes": 17421
     },
     "docs/img/r1-review-pass.en.json": {
-      "sha256": "a2279b0d1736fbdba0f0372f6fca627c87d8eb06f6f64bec762fee988fa27cb2",
+      "sha256": "80935c0e38911cc2fba5b4a2880c3f3053c8c7da242676faf75efc4ee3eaab28",
       "bytes": 1951
     },
     "docs/img/r1-review-pass.en.svg": {
-      "sha256": "0e3b63c1f7439faba5c5088321512de570380abd5c0e80e00f0be91ae8587140",
-      "bytes": 7401
+      "sha256": "92730489144b4f6fce71098b1793cc22c76b61578d0fac94cfebffece4cb809f",
+      "bytes": 8682
     },
     "docs/img/r1-review-pass.vi.json": {
-      "sha256": "3bf9c5e0e586131c2cf7db5a220e975c7c10c53cd19616337592b1ca35fbfdc9",
+      "sha256": "34fc9d1ac7e5ce9ef554ca64359d03cc085aa0a5fad4e824fc69bfad50eaa6f1",
       "bytes": 2056
     },
     "docs/img/r1-review-pass.vi.svg": {
-      "sha256": "3861572996553d353a9aad4ceb1f5c9714e93166f45a65fa765693ac871a1b7d",
-      "bytes": 7507
+      "sha256": "563ed0016c65b77aa778f239de5453a715fb2563673551092440f18d928445ed",
+      "bytes": 8946
     },
     "evals/challenge-premortem/case.yaml": {
       "sha256": "9c09fe0646efee70440cea585b5ac440f8611c1c1a6f7f0f8b98f6268ef84662",
@@ -488,8 +488,8 @@
       "bytes": 4338
     },
     "skills/doc/SKILL.md": {
-      "sha256": "d3c2c67db86b7888bee6860877b4e11f98d2b9ad4f4e347203142c24ed7d7585",
-      "bytes": 8327
+      "sha256": "724f6c373febf3e9f2f7d05fbf44e8c4087f57306d0330e4e4078cd9cb83be14",
+      "bytes": 8560
     },
     "skills/doc/references/doc-checklist.md": {
       "sha256": "a29e016346265f8c152709421ea729e40909e80ff2baf8cd4ba22a1dce46b157",

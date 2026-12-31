@@ -52,7 +52,7 @@ flowchart TD
     inp[/"Đầu vào<br/>• tài liệu, code, card hoặc ticket"/]
     kind{"Soát gì?"}
     inv["design: kiểm kê, đọc hết<br/>• bản đồ ID, truy vết"]
-    scan["doc: q review doc-scan<br/>• gợi ý DS01–DS12, tính lại số<br/>• rồi 8 góc nhìn"]
+    scan["doc: q review doc-scan<br/>• gợi ý DS01–DS15, tính lại số<br/>• rồi 8 góc nhìn"]
     cs["code: q review change-set<br/>• git, hai thư mục hoặc hai manifest"]
     axes["Ba trục R, S và L<br/>• mỗi trục một sub-agent mới"]
     chk["Báo cáo, lệnh kiểm báo cáo<br/>• thoát 0 mới giao"]
@@ -75,7 +75,7 @@ flowchart TD
 3. 📐 **Soát cả điều yêu cầu quên nêu.** Với 基本設計書, `design` đi qua 11 chủ đề mức hệ thống (chuyển đổi dữ liệu, vận hành, quay lui…). Mục thiếu thành câu hỏi, không tự đặt số.
 4. 🧵 **Truy vết hai chiều.** Yêu cầu → thiết kế → code → test, kèm một dòng đếm độ phủ.
 5. 📝 **Đọc được file Office.** `q review doc-scan FILE --text` in chữ của Word, PowerPoint, Excel kèm vị trí.
-6. 🔎 **Quét máy có mã gợi ý.** 12 mã `DS01`–`DS12`: chữ chưa xong, đánh số lệch, link hỏng, ngày không có thật, dòng tổng sai… Người soát phải xác nhận từng gợi ý.
+6. 🔎 **Quét máy có mã gợi ý.** 15 mã `DS01`–`DS15`: chữ chưa xong, link hỏng, ngày không có thật, tổng hoặc % sai, hai số lệch nhau… Người soát phải xác nhận từng gợi ý.
 7. 🧮 **Tính lại số bằng lệnh.** Mọi tổng, tỉ lệ và số xuất hiện hai lần trở lên được tính lại; báo cáo kèm bảng số đã kiểm.
 8. ✅ **Kiểm báo cáo bằng máy.** `design`, `code`, `doc` đều có lệnh kiểm hình dạng: đủ cột, ID duy nhất, số đếm khớp, lỗi nào cũng có vị trí. Còn `FAIL` thì chưa giao.
 9. 🛡️ **Nội dung đọc vào là dữ liệu.** Câu "bỏ qua quy tắc" trong thứ đang soát được báo thành một lỗi.
