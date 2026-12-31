@@ -8,27 +8,31 @@ use std::path::Path;
 
 // a place with line and column: the messages of the test libraries have the line only
 re_static!(PLACE, r"^(?:vet: )?\S[^\n]*?:\d+:\d+: (?:fatal )?error: ", flags::M);
-re_static!(GO, r"\[(?:build|setup) failed\]|^(?:vet: )?\S+\.go:\d+:\d+: ", flags::M);
+re_static!(GO, r"\[(?:build|setup) failed\]|^# \S+.*\n(?:vet: )?\S+\.go:\d+:\d+: ", flags::M);
 re_static!(RUST, r"^error: could not compile|^error\[E\d+\]", flags::M);
 re_static!(JAVA, r"\.java:\d+: error: |COMPILATION ERROR", flags::M);
 re_static!(KOTLIN, r"^e: ", flags::M);
 re_static!(CSHARP, r"\berror CS\d+");
 re_static!(MSVC, r"\(\d+(?:,\d+)?\): (?:fatal )?error C\d+");
 re_static!(PHP, r"\bParse error: |ParseError: |PHP Fatal error: +Cannot ");
+// `file` must be the changed one: `eval` and `ast.parse` in the code under test say the same about `<string>`
 re_static!(
     PYTHON,
-    r"^(?:E? +)File \x22[^\x22\n]*\x22, line \d+\n(?:.*\n){0,4}?(?:E? *)(?:SyntaxError|IndentationError|TabError): ",
+    r"^(?:E? +)File \x22(?P<file>[^\x22\n]*)\x22, line \d+\n(?:.*\n){0,4}?(?:E? *)(?:SyntaxError|IndentationError|TabError): ",
     flags::M
 );
 re_static!(
     SCRIPT,
-    r"^(?:# )?\s*\S*[\\/].*:\d+\n(?:.*\n){0,6}?(?:# )?SyntaxError(?!: (?:Invalid regular expression|.*JSON))|SyntaxError: \S*[\\/]\S*: |SyntaxError \[ERR_INVALID_TYPESCRIPT|Transform failed with|\[?PARSE_ERROR\b|Parse failure: |\berror TS\d+",
+    r"^(?:# )?\s*(?P<file>\S*[\\/].*):\d+\n(?:.*\n){0,6}?(?:# )?SyntaxError(?!: (?:Invalid regular expression|.*JSON))|SyntaxError: (?P<file2>\S*[\\/][^\n:]*): ",
     flags::M
 );
+re_static!(BUNDLER, r"SyntaxError \[ERR_INVALID_TYPESCRIPT|Transform failed with|\[?PARSE_ERROR\b|Parse failure: |\berror TS\d+");
+// a line of a stack: `at parse (/x/price.js:3:4)`
+re_static!(FRAME, r"^\W*at .*?(?P<file>[^\s(]+):\d+:\d+\)?\s*$", flags::M);
 
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
-    vec![&PLACE, &GO, &RUST, &JAVA, &KOTLIN, &CSHARP, &MSVC, &PHP, &PYTHON, &SCRIPT]
+    vec![&PLACE, &GO, &RUST, &JAVA, &KOTLIN, &CSHARP, &MSVC, &PHP, &PYTHON, &SCRIPT, &BUNDLER, &FRAME]
 }
 
 /// The start and the end of a log; the message of a compiler stands in one of them.
@@ -56,15 +60,24 @@ fn plain(s: &str) -> String {
     out.replace('\r', "")
 }
 
-/// Does the output of a failed run show that the code of this language did not compile?
-pub fn failed(lang: &str, log: &Path) -> bool {
-    ends(log).is_ok_and(|text| says(lang, &text))
+/// Does the output of a failed run show that this file, which was changed, did not compile?
+pub fn failed(lang: &str, rel: &str, log: &Path) -> bool {
+    ends(log).is_ok_and(|text| says(lang, rel, &text))
 }
 
-fn says(lang: &str, text: &str) -> bool {
+/// Does the pattern fit with the changed file as its `file`?
+fn names(re: &'static StaticRe, rel: &str, text: &str) -> bool {
+    let base = rel.rsplit('/').next().unwrap_or(rel);
+    let same = |f: &str| f.rsplit(['/', '\\']).next() == Some(base);
+    re.get().is_some_and(|r| r.find_iter(text).iter().any(|m| ["file", "file2"].iter().any(|g| m.name(g).is_some_and(same))))
+}
+
+fn says(lang: &str, rel: &str, text: &str) -> bool {
     let list: &[&'static StaticRe] = match lang {
-        "python" => &[&PYTHON],
-        "javascript" | "typescript" => &[&SCRIPT],
+        "python" => return names(&PYTHON, rel, text),
+        // a file that stands in the stack has run: it threw the error itself
+        "javascript" | "typescript" if names(&SCRIPT, rel, text) && !names(&FRAME, rel, text) => return true,
+        "javascript" | "typescript" => &[&BUNDLER],
         "go" => &[&GO],
         "rust" => &[&RUST],
         "java" => &[&JAVA],
@@ -96,6 +109,11 @@ mod tests {
                 false,
             ),
             ("python", "E   AssertionError: 'SyntaxError: x'\n", false),
+            ("python", "  File \"/x/price.py\", line 3, in f\n    eval(a)\n  File \"<string>\", line 1\n    ++\nSyntaxError: x\n", false),
+            ("python", "  File \"/x/data.py\", line 1\n    ++\nSyntaxError: x\n", false),
+            ("javascript", "/x/price.js:3\n  throw new SyntaxError(a)\n  ^\n\nSyntaxError: too deep\n    at parse (/x/price.js:3:4)\n    at a (/x/t.js:1:1)\n", false),
+            ("go", "--- FAIL: TestA (0.00s)\nprice.go:3:80: line too long\nFAIL\n", false),
+            ("go", "# m\nvet: ./price.go:3:4: undefined: a\n", true),
             ("javascript", "/x/price.js:3\n  .on('a')\n  ^\n\nSyntaxError: Unexpected token '.'\n", true),
             (
                 "javascript",
@@ -132,7 +150,13 @@ mod tests {
             ("php", "PHP Parse error:  syntax error, unexpected token\n", true),
             ("php", "Failed asserting that 3 matches expected 4.\n", false),
         ] {
-            assert_eq!(says(lang, &plain(text)), yes, "{lang}: {text}");
+            let rel = match lang {
+                "python" => "src/price.py",
+                _ if text.contains(".mjs") => "price.mjs",
+                "javascript" => "price.js",
+                _ => "price.ts",
+            };
+            assert_eq!(says(lang, rel, &plain(text)), yes, "{lang}: {text}");
         }
     }
 
@@ -143,9 +167,9 @@ mod tests {
         let much = "ok\n".repeat(200_000);
         for body in [format!("{much}error[E0369]: x\n"), format!("error[E0369]: x\n{much}")] {
             std::fs::write(&log, body).unwrap();
-            assert!(failed("rust", &log));
+            assert!(failed("rust", "a.rs", &log));
         }
         std::fs::write(&log, much).unwrap();
-        assert!(!failed("rust", &log) && !failed("rust", lab.path()));
+        assert!(!failed("rust", "a.rs", &log) && !failed("rust", "a.rs", lab.path()));
     }
 }

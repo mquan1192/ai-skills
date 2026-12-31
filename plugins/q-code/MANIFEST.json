@@ -24,12 +24,12 @@
       "bytes": 11565
     },
     "docs/details.en.md": {
-      "sha256": "ee353c986a248b22c11474bd3d702ad599268446806a253f5a8b8107dde48e3a",
-      "bytes": 8817
+      "sha256": "007b97d645e0a69dd8b4d619de2f1582504393548c85f3b65385f7b40de626d1",
+      "bytes": 9595
     },
     "docs/details.md": {
-      "sha256": "ec95d7a2b8d337adc6cbd6175bd2d1ac6a86ff7115512d4d192d02093f887832",
-      "bytes": 10018
+      "sha256": "521f03a3d55fe9a9e751d69adf4be8a2c5411bb560366960dff44b40c7a6823a",
+      "bytes": 10932
     },
     "docs/img/c1-debug-loop.en.json": {
       "sha256": "58cecbd06f10448c81702bc0d8c413f6f263afe02c7debd0b81f7b78fd4cf305",
@@ -320,8 +320,8 @@
       "bytes": 7459
     },
     "evals/test.triggers.json": {
-      "sha256": "25ba87e7c6d0661706963dc7f36e4a710254156902552a6edb792c1c2139a94d",
-      "bytes": 10537
+      "sha256": "c1152d7fb916704a091a685522b475293fdc8debe9e2ebec31dd82bc24a8174a",
+      "bytes": 13905
     },
     "skills/change/SKILL.md": {
       "sha256": "9d239284c9110a363e76e48704d38bfa913cffd2dc805d73caee7ea42df5d5f8",
@@ -548,8 +548,8 @@
       "bytes": 4102
     },
     "skills/test/SKILL.md": {
-      "sha256": "a4a6230f7a3306b08ced6f36d35b89c097e9628b352cc62f519c6c782cf53230",
-      "bytes": 12457
+      "sha256": "0c07fb1e7b15daea89bef59942d3690ff8e82642259c9a9e033cd56611899938",
+      "bytes": 13340
     }
   }
 }

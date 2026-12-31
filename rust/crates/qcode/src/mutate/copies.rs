@@ -2,6 +2,7 @@
 //! to lead into the copy, what holds the path of the project stays out, and every write is checked against the copy.
 
 use qlib::fs;
+use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
@@ -204,12 +205,13 @@ fn writable(file: &Path) -> std::io::Result<()> {
     std::fs::set_permissions(file, rights)
 }
 
-/// Write a file of a copy. A path that leads out of the copy is an error, whatever the reason.
+/// Write a file of a copy; `copy` is its path without links, as it was when the copy was made. A path that leads out of
+/// the copy is an error, whatever the reason: also when a test has put a link in place of the whole copy.
 /// `later`: seconds that make this version newer than the one before; Python tells a compiled file by the whole second
 /// and the size of its source.
 pub fn write_in(copy: &Path, rel: &str, body: &str, later: Option<u64>) -> std::io::Result<()> {
     let file = copy.join(rel);
-    if !fs::realpath(&file).starts_with(fs::realpath(copy)) {
+    if !fs::realpath(&file).starts_with(copy) {
         return Err(std::io::Error::other(format!("{rel} leads out of the copy, nothing was written")));
     }
     let write = || {
@@ -218,6 +220,33 @@ pub fn write_in(copy: &Path, rel: &str, body: &str, later: Option<u64>) -> std::
         std::fs::File::options().write(true).open(&file)?.set_modified(SystemTime::now() + Duration::from_secs(later))
     };
     write().map_err(at_file(&file))
+}
+
+/// Folders of tools that build again only what has changed: without them each run would take as long as the first.
+const KEPT: [&str; 7] = ["target", "obj", ".build", ".gradle", ".zig-cache", "zig-cache", ".cache"];
+
+/// The files of a copy, without links, caches and build folders.
+pub fn files(copy: &Path) -> BTreeSet<PathBuf> {
+    let (mut out, mut open) = (BTreeSet::new(), vec![copy.to_path_buf()]);
+    while let Some(dir) = open.pop() {
+        for entry in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+            let (path, name) = (entry.path(), entry.file_name().to_string_lossy().into_owned());
+            match entry.file_type() {
+                // Cargo writes its lock file when there is none, and looks up every version again
+                Ok(t) if t.is_file() => drop((name != "Cargo.lock").then(|| out.insert(path))),
+                Ok(t) if t.is_dir() && !KEPT.contains(&name.as_str()) && fate(&dir, &name, false, &[]) == Fate::Copied => {
+                    open.push(path);
+                }
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
+/// Remove the files that runs have left in a copy. `false`: there was none.
+pub fn tidy(copy: &Path, own: &BTreeSet<PathBuf>) -> bool {
+    files(copy).difference(own).filter(|f| std::fs::remove_file(f).is_ok()).count() > 0
 }
 
 #[cfg(test)]
@@ -337,11 +366,37 @@ mod tests {
             .unwrap();
         let (to, _) = copied(&lab, &[]);
         assert!(fs::is_link(&to.path().join("node_modules")));
-        assert!(write_in(to.path(), "node_modules/dep/index.js", "broken", None).is_err());
-        assert!(write_in(to.path(), "../x.py", "broken", None).is_err());
+        let to_real = fs::realpath(to.path());
+        assert!(write_in(&to_real, "node_modules/dep/index.js", "broken", None).is_err());
+        assert!(write_in(&to_real, "../x.py", "broken", None).is_err());
         assert_eq!(std::fs::read_to_string(lab.path().join("node_modules/dep/index.js")).unwrap(), "real");
-        write_in(to.path(), "ro.py", "y", Some(3)).unwrap();
+        write_in(&to_real, "ro.py", "y", Some(3)).unwrap();
         assert!(!std::fs::metadata(to.path().join("ro.py")).unwrap().permissions().readonly());
         assert!(std::fs::metadata(lab.path().join("ro.py")).unwrap().permissions().readonly());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_in_place_of_the_copy_is_not_followed() {
+        let (away, temp) = (Lab::new(&[("price.py", "real")]), Lab::new(&[("copy/price.py", "x")]));
+        let copy = fs::realpath(&temp.path().join("copy"));
+        std::fs::remove_dir_all(&copy).unwrap();
+        std::os::unix::fs::symlink(away.path(), &copy).unwrap();
+        assert!(write_in(&copy, "price.py", "broken", None).is_err());
+        assert_eq!(std::fs::read_to_string(away.path().join("price.py")).unwrap(), "real");
+    }
+
+    #[test]
+    fn what_a_run_leaves_is_removed() {
+        let lab = Lab::new(&[("a.py", "")]);
+        let own = files(lab.path());
+        assert!(!tidy(lab.path(), &own));
+        for f in ["out/x.txt", "a.log", "target/a.o", "build/CMakeCache.txt", "build/a.o", "__pycache__/a.pyc"] {
+            lab.write(f, "x");
+        }
+        assert!(tidy(lab.path(), &own));
+        let has = |p: &str| lab.path().join(p).exists();
+        assert!(has("a.py") && has("target/a.o") && has("build/a.o") && has("__pycache__/a.pyc"));
+        assert!(!has("out/x.txt") && !has("a.log"));
     }
 }
