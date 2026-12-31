@@ -3,11 +3,15 @@
 #![forbid(unsafe_code)]
 
 pub mod chart;
+mod compare;
 pub mod contrast_gate;
 pub mod deck_check;
 pub mod deck_pdf;
 pub mod diagram;
+mod firefox;
 pub mod html_to_pdf;
+pub mod page_look;
+mod png;
 pub mod render_check;
 pub mod report_check;
 pub mod shot;

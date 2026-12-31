@@ -1,6 +1,18 @@
 // What a viewer sees of one slide: real text size, contrast, text under a block, text over text, how full it is.
 // Read by deck_pdf.rs; runs in the measured copy of the deck only. Returns plain numbers and short texts.
-function look(slide) {
+// render_check.rs measures a web page with it: `page` holds its settings, with the helpers of page-look.js. Then every
+// text is brought into the window, a gradient or a picture is weighed by its extremes, and `page.runs` gives the texts back.
+function linesTouch(a, b) {
+  return a.rects.some(function (p) {
+    return b.rects.some(function (q) {
+      // the box of a line is taller than its letters
+      var w = Math.min(p.right, q.right) - Math.max(p.left, q.left), pt = p.top + p.height * 0.25, pb = p.bottom - p.height * 0.25,
+        qt = q.top + q.height * 0.25, qb = q.bottom - q.height * 0.25;
+      return w > 3 && Math.min(pb, qb) - Math.max(pt, qt) > 1;
+    });
+  });
+}
+function look(slide, page) {
   var pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), seen = {};
   // any CSS colour as [r, g, b, alpha 0..1]
   function colour(s) {
@@ -36,10 +48,11 @@ function look(slide) {
     }
     return c[3] > 0.02 ? c : null;
   }
+  var skip = page ? skipOnPage : '.notes,script,style,title,desc,template,[aria-hidden="true"]';
   var runs = [], walk = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT), node;
   while ((node = walk.nextNode())) {
     var e = node.parentElement;
-    if (!node.data.trim() || e.closest('.notes,script,style,title,desc,template,[aria-hidden="true"]')) { continue; }
+    if (!node.data.trim() || e.closest(skip)) { continue; }
     var s = getComputedStyle(e), range = document.createRange(), scale = 1, alpha = 1, turned = false, up;
     range.selectNodeContents(node);
     var rects = [].filter.call(range.getClientRects(), function (r) { return r.width > 1 && r.height > 1; });
@@ -53,10 +66,11 @@ function look(slide) {
         var t = new DOMMatrix(u.transform); scale *= Math.sqrt(t.a * t.a + t.b * t.b); turned = turned || Math.abs(t.b) > 0.01;
       }
     }
-    if (alpha < 0.02) { continue; }
-    runs.push({ e: e, s: s, svg: e.namespaceURI === svgNs, t: cut(node.data), full: node.data.trim(), rects: rects, px: parseFloat(s.fontSize) * scale,
+    if (alpha < 0.02 && !page) { continue; }
+    runs.push({ e: e, s: s, node: node, svg: e.namespaceURI === svgNs, t: cut(node.data), full: node.data.trim(), rects: rects, px: parseFloat(s.fontSize) * scale,
       alpha: alpha, turned: turned, small: !!e.closest('sup,sub,rt') });
   }
+  if (page) { fieldRuns(slide, skip, cut).forEach(function (r) { runs.push(r); }); }
   var out = { tiny: 0, px: 0, tinyText: '', contrast: [], cover: [], over: [], fill: 0 }, area = 0;
   runs.forEach(function (r) {
     if (!r.small && r.px < 14.5) {
@@ -64,6 +78,7 @@ function look(slide) {
       if (!out.px || r.px < out.px) { out.px = Math.round(r.px * 10) / 10; out.tinyText = r.t; }
     }
     var points = 0, hidden = 0, by = '', worst = null;
+    if (page) { onPage(r, page, { colour: colour, paint: paint, over: over, light: light, ratio: ratio, name: name }, out); return; }
     r.rects.slice(0, 4).forEach(function (b) {
       [0.15, 0.5, 0.85].forEach(function (f) {
         var stack = document.elementsFromPoint(b.left + b.width * f, b.top + b.height / 2), at = stack.indexOf(r.e);
@@ -93,19 +108,12 @@ function look(slide) {
     if (hidden) { out.cover.push({ t: r.t, by: by, part: hidden / points }); } else if (worst) { out.contrast.push(worst); }
     if (!r.e.closest('h1,h2')) { r.rects.forEach(function (b) { area += b.width * b.height; }); }
   });
+  if (page) { page.runs = runs; return out; }
   for (var i = 0; i < runs.length; i++) {
     for (var k = i + 1; k < runs.length; k++) {
       var a = runs[i], b = runs[k];
       if (a.turned || b.turned || a.full === b.full) { continue; }
-      var hit = a.rects.some(function (p) {
-        return b.rects.some(function (q) {
-          // the box of a line is taller than its letters
-          var w = Math.min(p.right, q.right) - Math.max(p.left, q.left), pt = p.top + p.height * 0.25, pb = p.bottom - p.height * 0.25,
-            qt = q.top + q.height * 0.25, qb = q.bottom - q.height * 0.25;
-          return w > 3 && Math.min(pb, qb) - Math.max(pt, qt) > 1;
-        });
-      });
-      if (hit) { out.over.push({ a: a.t, b: b.t }); }
+      if (linesTouch(a, b)) { out.over.push({ a: a.t, b: b.t }); }
     }
   }
   slide.querySelectorAll('svg,img,canvas,video,table').forEach(function (v) {
