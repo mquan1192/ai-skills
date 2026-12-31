@@ -57,7 +57,7 @@ Words or characters that were wrong or missing, one machine-made meeting of 4 mi
 | echo and noise added, Qwen3-ASR: whole recording → speakers first | 58 → 8 % | 89 → 27 % | 64 → 6 % |
 | echo and noise added, Cohere Nano: whole, told "vi" → speakers first, `auto` | 16 → 11 % | 83 → 20 % | 89 → 7 % |
 
-Time on 4 busy cores, no graphics card: Qwen3-ASR 1 to 2 times the length of the recording, Cohere Nano 0.15 to 0.5, speakers 0.3 to 1.2. For hundreds of long videos that decides: measure on the user's machine before you start.
+Time on 4 cores, no graphics card, as a part of the length of the recording: Qwen3-ASR 0.4 on an idle machine and 1 to 2 on a busy one; Cohere Nano 0.15 to 0.5 and speakers 0.3 to 1.2, busy. For hundreds of long videos that decides: measure on the user's machine before you start.
 
 ## 4. Traps
 

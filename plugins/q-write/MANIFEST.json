@@ -448,12 +448,12 @@
       "bytes": 3961
     },
     "skills/transcribe/README.en.md": {
-      "sha256": "127657efb23cf9dc5acf2d6e33650dcac14f7549a15acf194e321c972012d6f8",
-      "bytes": 2839
+      "sha256": "b0e46370113d8614e77015f64b01a184a8402fbe82dbb1ad86018e81f9323d32",
+      "bytes": 3081
     },
     "skills/transcribe/README.md": {
-      "sha256": "c2427a20a9dbdb9e7c64901143266c3af734c5c1ea3723aa6d79b79d6b9c79a2",
-      "bytes": 2995
+      "sha256": "44f5dfa50f21eaafb22fadc4ae1ed6d1817abb9cc214dbb30c5dce27d5e57b87",
+      "bytes": 3261
     },
     "skills/transcribe/SKILL.md": {
       "sha256": "0e689dca78bb86b20603c76d85d2d0986cc16c79c532ad1b2b4fcf55a935080d",
@@ -464,8 +464,8 @@
       "bytes": 3605
     },
     "skills/transcribe/references/engines.md": {
-      "sha256": "c1befe6f069ac6748407160bb09cb807eee61e61262ce70c35fe2303a5294a66",
-      "bytes": 7939
+      "sha256": "3413cb9d08a91fea1189f175dd47e50f61a28df92c64a98f7b8aaa0e98670145",
+      "bytes": 7992
     },
     "skills/translate/NOTICES.md": {
       "sha256": "d13551abb0300a29ca31d5acb7465ad5647e2d371f74d799a3c1ac92b7fcb1a3",

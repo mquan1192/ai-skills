@@ -39,6 +39,7 @@ Engines, models, commands: `references/engines.md`. Whole folders: `references/b
 
 - No program knows whether a sentence was said. The check does not see an invented sentence that is in the right language and at the right pace.
 - Run for real on Linux with sherpa-onnx, on one machine-made meeting of 4 minutes. Synthetic voices are easier than a real meeting. Not tried on Windows.
+- On the noisy test meeting Claude's transcripts were equally right with and without the skill (3 runs and 2 runs, engine named in the request). The skill adds the check by command, the rule not to guess words, and the work on whole folders.
 - Speakers can be mixed up when people talk at the same time.
 
 ## 5. Tests

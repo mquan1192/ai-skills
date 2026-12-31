@@ -39,6 +39,7 @@ Các engine, mô hình, câu lệnh: `references/engines.md`. Chạy cả thư m
 
 - Không chương trình nào biết một câu có được nói thật hay không. Câu bịa đúng ngôn ngữ, đúng tốc độ thì lệnh soát không thấy.
 - Đã chạy thật trên Linux với sherpa-onnx, trên một cuộc họp tổng hợp bằng máy 4 phút. Giọng máy dễ nghe hơn họp thật. Trên Windows chưa thử.
+- Trên cuộc họp thử có tiếng ồn, Claude chép đúng ngang nhau khi có và không có skill (3 lần và 2 lần chạy, engine đã chỉ sẵn). Skill thêm bước soát bằng lệnh, luật không tự đoán chữ, và cách làm cả thư mục.
 - Tách người nói có thể nhầm khi nhiều người nói chồng nhau.
 
 ## 5. Kiểm thử
