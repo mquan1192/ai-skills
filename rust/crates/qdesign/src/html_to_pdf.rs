@@ -263,14 +263,49 @@ pub(crate) fn convert(
     Ok(Ok(()))
 }
 
+/// A PNG of `page` at `width` x `height` px, offline, written like a PDF: a failed run keeps an older file. Gives the
+/// size of the picture. The browser lays a screenshot out at exactly this width, also below its smallest window.
+pub(crate) fn screenshot(
+    browser: &str, page: &Path, png: &Path, (width, height): (i64, i64), timeout: i64,
+) -> Result<Result<(i64, i64), String>, QErr> {
+    let profile = TempDir::new("q-shot-profile-")?;
+    let stem = png.file_stem().unwrap_or_default().to_string_lossy();
+    let temp = TempFile(png.with_file_name(format!("{stem}.{}.part.png", rand::token_hex(4)?)));
+    let mut cmd: Vec<String> = [HEADLESS, OFFLINE_FLAGS].concat().iter().map(|s| (*s).to_owned()).collect();
+    cmd.extend(["--hide-scrollbars", "--force-device-scale-factor=1", "--virtual-time-budget=4000"].map(str::to_owned));
+    cmd.extend([format!("--window-size={width},{height}"), profile.profile_flag()]);
+    cmd.extend([format!("--screenshot={}", temp.0.display()), as_uri(page)]);
+    let run = match proc::run(Path::new(browser), &cmd, &proc::Opts { timeout: seconds(timeout), ..Default::default() }) {
+        Ok(run) if run.timed_out => return Ok(Err(format!("the browser did not finish within {timeout} s"))),
+        Ok(run) => run,
+        Err(e) => return Ok(Err(format!("the browser could not start: {}", e.msg))),
+    };
+    let data = std::fs::read(&temp.0).unwrap_or_default();
+    let side = |at: usize| data.get(at..at + 4).and_then(|b| b.try_into().ok()).map(u32::from_be_bytes).map(i64::from);
+    let (Some(w), Some(h), true) = (side(16), side(20), data.starts_with(b"\x89PNG")) else {
+        return Ok(Err(refusal(&run.stderr).unwrap_or("the browser wrote no PNG").to_owned()));
+    };
+    std::fs::rename(&temp.0, png)?;
+    Ok(Ok((w, h)))
+}
+
 /// Load `page` in the browser (a temporary copy, offline, `width` x `height` px) and return the DOM text after its
 /// scripts ran; `None` = the browser did not start or did not finish.
 pub(crate) fn dump_dom(
-    browser: &str, page: &str, (width, height): (i64, i64), extra: &[&str], timeout: i64,
+    browser: &str, page: &str, size: (i64, i64), extra: &[&str], timeout: i64,
+) -> Result<Option<String>, QErr> {
+    dump_dom_of(browser, &[("page.html", page.to_owned())], "page.html", size, extra, timeout)
+}
+
+/// `dump_dom` of the page `open`, one of `files` in the same temporary folder.
+pub(crate) fn dump_dom_of(
+    browser: &str, files: &[(&str, String)], open: &str, (width, height): (i64, i64), extra: &[&str], timeout: i64,
 ) -> Result<Option<String>, QErr> {
     let (work, profile) = (TempDir::new("q-render-")?, TempDir::new("q-render-profile-")?);
-    let file = work.file("page.html");
-    fs::write_text_native(&file, page)?;
+    for (name, text) in files {
+        fs::write_text_native(&work.file(name), text)?;
+    }
+    let file = work.file(open);
     let mut cmd: Vec<String> = [HEADLESS, extra, OFFLINE_FLAGS].concat().iter().map(|s| (*s).to_owned()).collect();
     cmd.extend(["--hide-scrollbars", "--virtual-time-budget=4000"].map(str::to_owned));
     cmd.extend([format!("--window-size={width},{height}"), profile.profile_flag(), "--dump-dom".into(), as_uri(&file)]);

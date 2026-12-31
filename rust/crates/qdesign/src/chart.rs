@@ -7,7 +7,8 @@
 //! Exit: 0 = written, 1 = input error, 2 = usage.
 
 use crate::svg_chart::gantt::Task;
-use crate::svg_chart::{self, Params, number};
+use crate::svg_chart::table::Table;
+use crate::svg_chart::{self, Loaded, Params, number};
 use qlib::args::{self, Opt, Spec};
 use qlib::err::QErr;
 use qlib::time::Clock;
@@ -16,12 +17,12 @@ use std::path::Path;
 
 const PIE_MAX: usize = 6;
 
-fn words(lang: &str) -> [&'static str; 5] {
-    // source, made, gaps, pct, cols
+fn words(lang: &str) -> [&'static str; 4] {
+    // source, made, pct, cols
     match lang {
-        "ja" => ["出典", "作成", "空欄は描画なし", "%はデータから計算", "列"],
-        "en" => ["Source", "made", "empty cells not drawn", "% computed from the data", "columns"],
-        _ => ["Nguồn", "tạo", "ô trống không vẽ", "% tính từ dữ liệu", "cột"],
+        "ja" => ["出典", "作成", "%はデータから計算", "列"],
+        "en" => ["Source", "made", "% computed from the data", "columns"],
+        _ => ["Nguồn", "tạo", "% tính từ dữ liệu", "cột"],
     }
 }
 
@@ -35,68 +36,17 @@ fn size_cm(name: &str) -> (f64, f64) {
     }
 }
 
-type Row = Vec<String>;
-type Series = Vec<(String, Vec<Option<f64>>)>;
-type Target = Option<(String, Vec<Option<f64>>)>;
-
-struct Table {
-    header: Vec<String>,
-    rows: Vec<Row>,
-    /// File line of each data row (blank rows skipped).
-    rowno: Vec<usize>,
-}
-
-impl Table {
-    fn rowno(&self, k: usize) -> usize {
-        self.rowno.get(k).copied().unwrap_or(k + 2)
-    }
-
-    /// `column()`: the cells of one column; `None` where a short row has no such cell.
-    fn column(&self, name: &str) -> Result<Vec<Option<&str>>, String> {
-        let Some(i) = self.header.iter().position(|h| h == name) else {
-            return Err(format!("column \"{name}\" not found (columns: {})", self.header.join(", ")));
-        };
-        Ok(self.rows.iter().map(|r| r.get(i).map(String::as_str)).collect())
-    }
-
-    /// `numbers()`: floats of a column; `None` = a gap (only with `--allow-gaps`).
-    fn numbers(&self, name: &str, allow_gaps: bool) -> Result<Vec<Option<f64>>, String> {
-        let mut out = Vec::new();
-        for (k, v) in self.column(name)?.into_iter().enumerate() {
-            let n = self.rowno(k);
-            let Some(v) = v.filter(|v| !text::strip(v).is_empty()) else {
-                if allow_gaps {
-                    out.push(None);
-                    continue;
-                }
-                return Err(format!(
-                    "column \"{name}\", row {n}: empty cell (the tool never fills a value; fix the file or use --allow-gaps)"
-                ));
-            };
-            let cleaned = text::strip(v).replace(' ', "");
-            match text::py_float(&cleaned) {
-                None => return Err(format!("column \"{name}\", row {n}: not a number ({})", text::repr(v))),
-                Some(f) if f.is_nan() || f.is_infinite() => {
-                    return Err(format!("column \"{name}\", row {n}: not a finite number ({})", text::repr(v)));
-                }
-                Some(f) => out.push(Some(f)),
-            }
+/// The dates of one column as days since 1970-01-01; every bad cell is named.
+fn dates(t: &Table, name: &str) -> Result<Vec<i64>, String> {
+    let (mut days, mut bad) = (Vec::new(), Vec::new());
+    for (k, v) in t.column(name)?.into_iter().enumerate() {
+        let raw = v.unwrap_or("");
+        match parse_date(raw) {
+            Some(d) => days.push(d),
+            None => bad.push(format!("column \"{name}\", row {}: not a date YYYY-MM-DD ({})", t.rowno(k), text::repr(raw))),
         }
-        Ok(out)
     }
-
-    /// `dates()` as days since 1970-01-01.
-    fn dates(&self, name: &str) -> Result<Vec<i64>, String> {
-        let cells = self.column(name)?.into_iter().enumerate();
-        cells
-            .map(|(k, v)| {
-                let raw = v.unwrap_or("");
-                parse_date(raw).ok_or_else(|| {
-                    format!("column \"{name}\", row {}: not a date YYYY-MM-DD ({})", self.rowno(k), text::repr(raw))
-                })
-            })
-            .collect()
-    }
+    if bad.is_empty() { Ok(days) } else { Err(bad.join("\n  ")) }
 }
 
 /// Period of a plan for the note.
@@ -127,143 +77,76 @@ fn parse_date(raw: &str) -> Option<i64> {
     (number::civil(day) == (y, m, d)).then_some(day)
 }
 
-fn read_table(path: &str) -> Result<Table, String> {
+/// Is `path` a file this command reads?
+fn check_file(path: &str) -> Result<(), String> {
     let p = Path::new(path);
     if !p.is_file() {
         return Err(format!("file not found: {path}"));
     }
     let ext = p.extension().map(|e| format!(".{}", e.to_string_lossy().to_lowercase())).unwrap_or_default();
     match ext.as_str() {
-        ".csv" => {
-            let (src, enc) = svg_chart::read_csv_text(path)?;
-            svg_chart::say_encoding(path, enc);
-            let rows: Vec<(usize, Row)> = svg_chart::csv_rows(&src)
-                .into_iter()
-                .filter(|(_, r)| r.iter().any(|c| !text::strip(c).is_empty()))
-                .collect();
-            if rows.is_empty() {
-                return Err(format!("{path} is empty"));
-            }
-            let mut it = rows.into_iter();
-            let header: Vec<String> =
-                it.next().map(|(_, h)| h.iter().map(|c| text::strip(c).to_owned()).collect()).unwrap_or_default();
-            let (rowno, rows): (Vec<usize>, Vec<Row>) = it.unzip();
-            Ok(Table { header, rows, rowno })
-        }
+        ".csv" | ".tsv" => Ok(()),
         ".xlsx" | ".xlsm" => Err(format!(
             "{path} is an Excel file and this version of Q Kit reads CSV only: save the sheet as CSV UTF-8 and use that file"
         )),
-        _ => Err(format!("unsupported file type {ext} (use .csv or .xlsx)")),
+        _ => Err(format!("unsupported file type {ext} (use .csv or .tsv)")),
     }
 }
 
-struct Model {
-    ty: String,
-    cats: usize,
-    series: usize,
-    ys: Vec<String>,
-    target: Option<String>,
-    source: String,
-    /// The rows of a plan (`gantt` only).
-    tasks: Vec<Task>,
-}
-
-fn build_model(a: &args::Args) -> Result<Model, String> {
+/// The rows of a plan and the text of its period.
+fn read_plan(a: &args::Args, notes: &mut Vec<String>) -> Result<(Vec<Task>, Vec<String>), String> {
     let g = |n: &str| a.value(n).unwrap_or("");
-    let (data, ty, lang) = (g("data"), g("type"), lang_of(a));
-    let t = read_table(data)?;
-    let [w_source, w_made, w_gaps, w_pct, w_cols] = words(lang);
+    let (x, start, end) = (g("x"), g("start"), g("end"));
+    if start.is_empty() || end.is_empty() {
+        return Err("gantt needs --start and --end".into());
+    }
+    let t = Table::read(g("data"), &[x, start, end], notes)?;
+    let names = t.column(x)?;
+    let (s, e) = (dates(&t, start)?, dates(&t, end)?);
     let mut tasks = Vec::new();
-    let allow_gaps = a.flag("allow-gaps");
-    let mut notes: Vec<String> = Vec::new();
-    let (used, cats, series, target): (Vec<String>, usize, Series, Target);
-    let x = g("x");
-    if ty == "gantt" {
-        let (start, end) = (g("start"), g("end"));
-        if start.is_empty() || end.is_empty() {
-            return Err("gantt needs --start and --end".into());
+    for (k, ((name, sx), ey)) in names.iter().zip(&s).zip(&e).enumerate() {
+        if ey < sx {
+            return Err(format!("row {}: {end} {} is before {start} {}", t.rowno(k), number::iso(*ey), number::iso(*sx)));
         }
-        let names = t.column(x)?;
-        let s = t.dates(start)?;
-        let e = t.dates(end)?;
-        for (k, ((name, sx), ey)) in names.iter().zip(&s).zip(&e).enumerate() {
-            if ey < sx {
-                return Err(format!(
-                    "row {}: {end} {} is before {start} {}",
-                    t.rowno(k),
-                    number::iso(*ey),
-                    number::iso(*sx)
-                ));
-            }
-            tasks.push(Task { name: text::strip(name.unwrap_or("")).to_owned(), start: *sx, end: *ey });
-        }
-        if let (Some(t0), Some(t1)) = (s.iter().min(), e.iter().max()) {
-            notes.push(period(*t0, *t1, lang));
-        }
-        used = vec![x.to_owned(), start.to_owned(), end.to_owned()];
-        cats = names.len();
-        series = Vec::new();
-        target = None;
-    } else {
-        if g("y").is_empty() {
-            return Err(format!("--y is required for {ty}"));
-        }
-        let ys: Vec<String> = g("y").split(',').map(|c| text::strip(c).to_owned()).filter(|c| !c.is_empty()).collect();
-        cats = t.column(x)?.len();
-        let mut ser = Vec::new();
-        for c in &ys {
-            ser.push((c.clone(), t.numbers(c, allow_gaps)?));
-        }
-        let tg = g("target");
-        target = if tg.is_empty() { None } else { Some((tg.to_owned(), t.numbers(tg, allow_gaps)?)) };
-        if ty == "kpi" && tg.is_empty() {
-            return Err("kpi needs --target (a column with the target value)".into());
-        }
-        if ty == "pie" {
-            if ys.len() != 1 {
-                return Err("pie takes exactly one --y column".into());
-            }
-            if cats > PIE_MAX && !a.flag("many-slices") {
-                return Err(format!(
-                    "pie with {cats} slices is hard to read (max {PIE_MAX}): use --type bar, or --many-slices"
-                ));
-            }
-            if ser.first().is_some_and(|(_, v)| v.iter().any(|x| x.is_some_and(|x| x < 0.0))) {
-                return Err("pie cannot show negative values".into());
-            }
-            notes.push(w_pct.to_owned());
-        }
-        if ty == "compare" && ys.len() < 2 {
-            return Err("compare needs at least two --y columns (e.g. before,after)".into());
-        }
-        if ser.iter().any(|(_, v)| v.iter().any(Option::is_none)) {
-            notes.push(w_gaps.to_owned());
-        }
-        let mut u = vec![x.to_owned()];
-        u.extend(ys.iter().cloned());
-        if !tg.is_empty() {
-            u.push(tg.to_owned());
-        }
-        used = u;
-        series = ser;
+        tasks.push(Task { name: text::strip(name.unwrap_or("")).to_owned(), start: *sx, end: *ey });
     }
-    let src = match a.value("source").filter(|s| !s.is_empty()) {
-        Some(s) => s.to_owned(),
-        None => format!("{w_source}: {}{} · {w_cols}: {}", svg_chart::basename(data), "", used.join(", ")),
+    let period = match (s.iter().min(), e.iter().max()) {
+        (Some(t0), Some(t1)) => vec![period(*t0, *t1, lang_of(a))],
+        _ => Vec::new(),
     };
-    let mut source = format!("{src} · {w_made} {}", Clock::system().today_iso());
-    if !notes.is_empty() {
-        source.push_str(&format!(" · {}", notes.join(" · ")));
+    Ok((tasks, period))
+}
+
+/// The numbers of every other type, after the rules of that type. `p.y` holds the target column too.
+fn read_numbers(a: &args::Args, p: &Params, notes: &mut Vec<String>) -> Result<(Loaded, Vec<String>), String> {
+    let (ty, ys) = (a.value("type").unwrap_or(""), a.value("y").unwrap_or(""));
+    if ys.is_empty() {
+        return Err(format!("--y is required for {ty}"));
     }
-    Ok(Model {
-        ty: ty.to_owned(),
-        cats,
-        series: series.len(),
-        ys: series.iter().map(|(n, _)| n.clone()).collect(),
-        target: target.map(|(n, _)| n),
-        source,
-        tasks,
-    })
+    let count = ys.split(',').filter(|c| !text::strip(c).is_empty()).count();
+    if ty == "kpi" && a.value("target").unwrap_or("").is_empty() {
+        return Err("kpi needs --target (a column with the target value)".into());
+    }
+    if ty == "pie" && count != 1 {
+        return Err("pie takes exactly one --y column".into());
+    }
+    if ty == "compare" && count < 2 {
+        return Err("compare needs at least two --y columns (e.g. before,after)".into());
+    }
+    let d = svg_chart::load(p, notes)?;
+    let [_, _, w_pct, _] = words(lang_of(a));
+    let mut about = Vec::new();
+    if ty == "pie" {
+        let cats = d.labels.len();
+        if cats > PIE_MAX && !a.flag("many-slices") {
+            return Err(format!("pie with {cats} slices is hard to read (max {PIE_MAX}): use --type bar, or --many-slices"));
+        }
+        if d.series.iter().flatten().any(|x| x.is_some_and(|x| x < 0.0)) {
+            return Err("pie cannot show negative values".into());
+        }
+        about.push(w_pct.to_owned());
+    }
+    Ok((d, about))
 }
 
 const SPEC: Spec = Spec::new(
@@ -283,7 +166,14 @@ const SPEC: Spec = Spec::new(
         Opt::value("size").choices(&["a4", "excel", "ppt", "word"]),
         Opt::value("source"),
         Opt::value("unit"),
+        Opt::value("tokens"),
+        Opt::value("width-mm"),
+        Opt::value("height-mm"),
+        Opt::flag("decimal-comma"),
         Opt::flag("horizontal"),
+        Opt::value("highlight"),
+        Opt::flag("drop-total"),
+        Opt::flag("hide-title"),
         Opt::flag("allow-gaps"),
         Opt::flag("many-slices"),
         Opt::flag("donut"),
@@ -329,14 +219,21 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         out::err_line("ERROR: --donut is for --type pie only");
         return Ok(2);
     }
+    if a.flag("horizontal") && !matches!(ty, "bar" | "stacked" | "compare") {
+        out::err_line("ERROR: --horizontal is for --type bar, stacked or compare only");
+        return Ok(2);
+    }
+    if ty == "gantt" && (!g("highlight").is_empty() || a.flag("drop-total")) {
+        out::err_line("ERROR: --highlight and --drop-total are not for --type gantt");
+        return Ok(2);
+    }
     if Path::new(out_path).exists() && !a.flag("force") {
         out::err_line(&format!("ERROR: {out_path} exists (use another name, or --force to overwrite)"));
         return Ok(2);
     }
-    let m = match build_model(&a) {
-        Ok(m) => m,
-        Err(e) => return input_error(&e),
-    };
+    if let Err(e) = check_file(g("data")) {
+        return input_error(&e);
+    }
     let mut out_file = out_path.to_owned();
     if ext == ".xlsx" {
         out_file = format!("{}.svg", &out_path[..out_path.len() - 5]);
@@ -348,48 +245,80 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
             return Ok(2);
         }
     }
-    if ext == ".svg" && a.flag("horizontal") {
-        out::line("NOTE: --horizontal applies to the Excel chart only; the SVG keeps vertical bars");
+    let plan = ty == "gantt";
+    let mut ys = g("y").to_owned();
+    if !g("target").is_empty() {
+        ys = format!("{ys},{}", g("target"));
     }
-    // write_svg
-    let mut ys = m.ys.clone();
-    if m.ty == "kpi"
-        && let Some(t) = &m.target
-    {
-        ys.push(t.clone());
-    }
-    let stype = match m.ty.as_str() {
-        "compare" => "bar",
-        "kpi" => "line",
-        other => other,
-    };
     let (w_cm, h_cm) = size_cm(g("size"));
     let mm = |cm: f64| text::py_float(&svg_chart::fmt_g(cm * 10.0)).unwrap_or(cm * 10.0);
-    let p = Params {
+    let (Some(width_mm), Some(height_mm)) =
+        (svg_chart::mm_opt(&a, "width-mm", mm(w_cm)), svg_chart::mm_opt(&a, "height-mm", mm(h_cm)))
+    else {
+        out::err_line("ERROR: --width-mm and --height-mm take a length in mm between 10 and 2000");
+        return Ok(2);
+    };
+    let mut p = Params {
         data: g("data").to_owned(),
-        ty: stype.to_owned(),
+        ty: match ty {
+            "compare" => "bar",
+            "kpi" => "line",
+            other => other,
+        }
+        .to_owned(),
         x: g("x").to_owned(),
-        y: ys.join(","),
+        y: ys,
         title: g("title").to_owned(),
         out: out_file.clone(),
         unit: g("unit").to_owned(),
-        source: m.source.clone(),
+        source: String::new(),
         lang: lang_of(&a).to_owned(),
-        tokens: None,
-        width_mm: mm(w_cm),
-        height_mm: mm(h_cm),
-        decimal_comma: false,
+        tokens: a.value("tokens").map(str::to_owned),
+        width_mm,
+        height_mm,
+        decimal_comma: a.flag("decimal-comma"),
         allow_gaps: a.flag("allow-gaps"),
         donut: a.flag("donut"),
+        horizontal: a.flag("horizontal"),
+        highlight: g("highlight").to_owned(),
+        drop_total: a.flag("drop-total"),
+        hide_title: a.flag("hide-title"),
         force: a.flag("force"),
     };
+    let mut notes = Vec::new();
+    let read = if plan {
+        read_plan(&a, &mut notes).map(|(tasks, about)| (tasks, None, about))
+    } else {
+        read_numbers(&a, &p, &mut notes).map(|(d, about)| (Vec::new(), Some(d), about))
+    };
+    for n in &notes {
+        out::line(&format!("NOTE: {n}"));
+    }
+    let (tasks, loaded, about) = match read {
+        Ok(r) => r,
+        Err(e) => return input_error(&e),
+    };
+    let used = match &loaded {
+        Some(d) => format!("{}, {}", p.x, d.ys.join(", ")),
+        None => format!("{}, {}, {}", p.x, g("start"), g("end")),
+    };
+    let [w_source, w_made, _, w_cols] = words(lang_of(&a));
+    let src = match a.value("source").filter(|s| !s.is_empty()) {
+        Some(s) => s.to_owned(),
+        None => format!("{w_source}: {} · {w_cols}: {used}", svg_chart::basename(g("data"))),
+    };
+    let made = format!("{w_made} {}", Clock::system().today_iso());
+    p.source = std::iter::once(src).chain([made]).chain(about).collect::<Vec<_>>().join(" · ");
     if let Some(dir) = qlib::fs::abspath(Path::new(&out_file)).parent() {
         std::fs::create_dir_all(dir)?;
     }
-    let plan = m.ty == "gantt";
-    let rc = if plan { svg_chart::run_gantt(&p, &m.tasks)? } else { svg_chart::run(&p)? };
+    let rc = match &loaded {
+        Some(d) => svg_chart::run_loaded(&p, d)?,
+        None => svg_chart::run_gantt(&p, &tasks)?,
+    };
     if rc == 0 {
-        out::line(&format!("OK: {out_file} ({}, {} categories, {} series) · {}", m.ty, m.cats, m.series, m.source));
+        let (cats, series) = loaded.map_or((tasks.len(), 0), |d| (d.labels.len(), d.ys.len()));
+        out::line(&format!("OK: {out_file} ({ty}, {cats} categories, {series} series) · {}", p.source));
     }
     Ok(rc)
 }
@@ -491,6 +420,139 @@ mod tests {
             assert_eq!(chart(format!("task,from,to\nplan,{row}").as_bytes(), &PLAN), (1, String::new()));
         }
         assert_eq!(chart(b"task,from,to\n", &PLAN).0, 1);
+    }
+
+    /// Every text of the chart apart from every other and inside the picture.
+    fn clean(svg: &str) {
+        assert_eq!(svg_chart::trouble(svg), Vec::<String>::new());
+    }
+
+    #[test]
+    fn long_names_never_lie_over_each_other() {
+        let bar = ["--type", "bar", "--x", "k", "--y", "v", "--lang"];
+        let vi = "k,v\nSai số liệu báo cáo,42\nMẫu in bị lệch,31\nKhông đăng nhập được,28\nLỗi đồng bộ kho,19\nMất phiên làm việc,15\nTìm kiếm chậm,12\nSai phân quyền,9\nTrùng mã hàng,7\nLỗi font tiếng Nhật,5\nKhông gửi được mail,4\nSai múi giờ,3\nKhác,11\n";
+        let ja = "k,v\n外部インターフェース設計書の記載漏れ,42\n在庫引当処理のタイミング不正,31\n帳票レイアウト崩れ,28\nログイン認証エラー,19\n";
+        let en = "k,v\nInternal information portal phase two,1240\nMeeting room reservation,860\nWarehouse data migration,2100\n";
+        for (csv, lang) in [(vi, "vi"), (ja, "ja"), (en, "en")] {
+            for extra in [&[][..], &["--horizontal"]] {
+                let (code, svg) = chart(csv.as_bytes(), &[&bar[..], &[lang], extra].concat());
+                assert_eq!(code, 0);
+                clean(&svg);
+            }
+        }
+        // twelve long names: bars to the right, every name on one line, the first row on top
+        let (_, svg) = chart(vi.as_bytes(), &[&bar[..], &["vi"]].concat());
+        let y = |name: &str| svg.split(&format!(">{name}</text>")).next().and_then(|s| s.rsplit("y=\"").next()).and_then(|s| s.split('"').next()).and_then(text::py_float).unwrap();
+        assert!(y("Sai số liệu báo cáo") < y("Khác"));
+        assert!(svg.contains("text-anchor=\"end\" fill=\"#162033\">Không đăng nhập được</text>"), "{svg}");
+        // short names stay upright, on one line
+        let (_, svg) = chart(b"k,v\nA,1\nB,2\n", &[&bar[..], &["en"]].concat());
+        assert!(svg.contains("text-anchor=\"middle\" fill=\"#162033\">A</text>"), "{svg}");
+        // the same bars side by side with two columns, and stacked
+        for ty in ["compare", "stacked"] {
+            let csv = "k,a,b\nCổng thông tin nội bộ giai đoạn 2,1240,1385\nHệ thống đặt phòng họp,860,790\nApp chấm công,640,\n";
+            let (code, svg) = chart(csv.as_bytes(), &["--type", ty, "--x", "k", "--y", "a,b", "--horizontal", "--allow-gaps"]);
+            assert_eq!((code, svg.matches("<title>").count()), (0, 5));
+            clean(&svg);
+        }
+    }
+
+    #[test]
+    fn dates_are_thinned_out() {
+        for (n, step) in [(6, 1), (10, 2), (12, 2), (60, 0)] {
+            let rows: String = (0..n).map(|i| format!("{},{}\n", number::iso(20_605 + i), 100 + i * 7 % 13)).collect();
+            for ty in ["line", "bar"] {
+                let (code, svg) = chart(format!("k,v\n{rows}").as_bytes(), &["--type", ty, "--x", "k", "--y", "v"]);
+                assert_eq!(code, 0);
+                clean(&svg);
+                let names = svg.matches(">2026-").count();
+                match step {
+                    0 => assert!((5..=8).contains(&names), "{ty} {n}: {names}"),
+                    _ => assert_eq!(names, (n as usize).div_ceil(step), "{ty} {n}"),
+                }
+                // every point is drawn, with or without a name
+                assert_eq!(svg.matches("</title></").count(), n as usize, "{ty} {n}");
+            }
+        }
+    }
+
+    #[test]
+    fn names_of_lines_that_end_together() {
+        let csv = "m,Miền Bắc,Miền Trung,Miền Nam,Tây Nguyên,Xuất khẩu\nT1,40,38,42,35,90\nT2,47,46,48,45,95\n";
+        let ys = "Miền Bắc,Miền Trung,Miền Nam,Tây Nguyên,Xuất khẩu";
+        let (code, svg) = chart(csv.as_bytes(), &["--type", "line", "--x", "m", "--y", ys]);
+        assert_eq!(code, 0);
+        clean(&svg);
+        assert!(ys.split(',').all(|y| svg.contains(&format!(">{y}</text>"))));
+    }
+
+    #[test]
+    fn separators_and_marks_of_the_file() {
+        let run = |csv: &str, extra: &[&str]| {
+            let mut out = (0, String::new());
+            let (said, _, _) = qlib::out::capture(|| {
+                out = chart(csv.as_bytes(), &[&["--type", "bar", "--x", "k", "--y", "v"][..], extra].concat());
+                out.0
+            });
+            (out.0, out.1.split("<desc").nth(1).unwrap_or("").split(['>', '<']).nth(1).unwrap_or("").to_owned(), said)
+        };
+        for (csv, want, note) in [
+            ("k;v\nA;1.240,5\nB;980\n", "v: A 1240.5, B 980", "separated by semicolons"),
+            ("k\tv\nA\t1,240.5\nB\t980\n", "v: A 1240.5, B 980", "separated by tabs"),
+            ("\u{feff}k,v\nA,\"1,240\"\nB,\"2,100\"\n", "v: A 1240, B 2100", "\"1,240\" was read as 1240 (assumed"),
+            ("k,v\nA,1.240\nB,2.5\n", "v: A 1.240, B 2.5", ""),
+            ("k,v\nA,1.240\nB,2.100\n", "v: A 1.240, B 2.100", "\"1.240\" was read as 1.240 (assumed"),
+            ("k;v\nA;1.240\nB;2.100\n", "v: A 1240, B 2100", "\"1.240\" was read as 1240 (assumed"),
+            ("k;v\nA;1.240\nB;2.100\n", "v: A 1240, B 2100", "is the decimal mark, write a comma there"),
+            ("k;v\nA;1,240\nB;2,100\n", "v: A 1.240, B 2.100", "separates thousands, remove it in a copy"),
+            ("k,v\nA,\"0,5\"\nB,\"1,25\"\n", "v: A 0.5, B 1.25", "\"0,5\" were read as 0.5"),
+        ] {
+            let (code, desc, said) = run(csv, &[]);
+            assert_eq!((code, desc.as_str()), (0, want), "{csv}");
+            assert!(said.contains(note), "{said}");
+            assert_eq!(note.is_empty(), !said.contains("NOTE"), "{said}");
+        }
+        assert_eq!(run("k,v\nA,1.240\nB,2.100\n", &["--decimal-comma"]).1, "v: A 1240, B 2100");
+        // plain files say nothing
+        assert!(!run("k,v\nA,1240\nB,12.5\n", &[]).2.contains("NOTE"));
+    }
+
+    #[test]
+    fn every_bad_cell_in_one_run() {
+        let csv = b"k,v\nA,n/a\nB,2\nC,\nD,12%\n";
+        let (_, err, code) = qlib::out::capture(|| chart(csv, &["--type", "bar", "--x", "k", "--y", "v"]).0);
+        assert_eq!(code, 1);
+        for part in ["3 cells cannot be drawn", "row 2: not a number ('n/a')", "row 4: empty cell", "row 5: not a number ('12%')"] {
+            assert!(err.contains(part), "{err}");
+        }
+        // `1,240` without quotes makes a cell too many; it is never read as 1
+        let (_, err, code) = qlib::out::capture(|| chart(b"k,v\nA,1,240\n", &["--type", "bar", "--x", "k", "--y", "v"]).0);
+        assert!(code == 1 && err.contains("row 2: more cells than the header"), "{err}");
+    }
+
+    #[test]
+    fn total_row_and_highlight() {
+        let csv = "k,v\nA,1\nB,2\nTổng cộng,3\n".as_bytes();
+        let args = ["--type", "bar", "--x", "k", "--y", "v"];
+        let (said, _, _) = qlib::out::capture(|| chart(csv, &args).0);
+        assert!(said.contains("NOTE: row 4 \"Tổng cộng\" looks like a total"), "{said}");
+        let (code, svg) = chart(csv, &[&args[..], &["--drop-total"]].concat());
+        assert!(code == 0 && svg.contains("v: A 1, B 2</desc>") && svg.contains("không vẽ dòng: Tổng cộng"), "{svg}");
+        let (code, svg) = chart(b"k,v\nA,1\nB,2\nC,3\n", &[&args[..], &["--highlight", "B"]].concat());
+        let bars = |c: &str| svg.matches(&format!("fill=\"{c}\"><title>")).count();
+        assert_eq!((code, bars("#1758c7"), bars("#77849b")), (0, 1, 2));
+        assert_eq!(chart(b"k,v\nA,1\n", &[&args[..], &["--highlight", "Z"]].concat()), (1, String::new()));
+    }
+
+    #[test]
+    fn title_and_size_options() {
+        let args = ["--type", "bar", "--x", "k", "--y", "v", "--width-mm", "120", "--height-mm", "70"];
+        let (code, svg) = chart(b"k,v\nA,1\n", &args);
+        assert!(code == 0 && svg.contains("viewBox=\"0 0 120 70\"") && svg.contains(">T</text>"));
+        let (_, svg) = chart(b"k,v\nA,1\n", &[&args[..], &["--hide-title"]].concat());
+        assert!(!svg.contains(">T</text>") && svg.contains(">T</title>"));
+        assert_eq!(chart(b"k,v\nA,1\n", &[&args[..6], &["--width-mm", "0"]].concat()).0, 2);
+        assert_eq!(chart(b"k,v\nA,1\n", &["--type", "line", "--x", "k", "--y", "v", "--horizontal"]).0, 2);
     }
 
     #[test]

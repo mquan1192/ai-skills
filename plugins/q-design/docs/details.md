@@ -14,11 +14,11 @@ Bảy skill gọi riêng: `/q-design:web`, `deck`, `print`, `chart`, `diagram`, 
 
 | Skill | Cài bằng plugin (`/q-design:<skill>`) | Cài bằng thư mục (`.claude/skills/…` của dự án; gọi `/design-<skill>`) |
 |---|---|---|
-| `web` | `SKILL.md`, file tham khảo, pattern, token mẫu, ví dụ; dùng `q design ui-lint`, `contrast-gate`, `render-check` | `design-web/` |
-| `deck` | `SKILL.md`, 3 file tham khảo (một file cho bản tự đọc), mẫu `deck.html`, `assets/contrast.json`; dùng `q design deck-check`, `deck-pdf`, `contrast-gate` | `design-deck/` |
+| `web` | `SKILL.md`, file tham khảo, pattern, token mẫu, ví dụ; dùng `q design ui-lint`, `contrast-gate`, `render-check`, `shot` | `design-web/` |
+| `deck` | `SKILL.md`, 3 file tham khảo (một file cho bản tự đọc), mẫu `deck.html`, `assets/contrast.json`; dùng `q design deck-check`, `deck-pdf`, `shot`, `contrast-gate` | `design-deck/` |
 | `print` | `SKILL.md`, 5 file tham khảo, 2 mẫu (`report.html`, `one-page.html`), `tokens/report-tokens.json`, 2 README; dùng `q design report-check`, `html-to-pdf`, `svg-chart` | `design-print/` |
-| `chart` | `SKILL.md`, 2 file tham khảo; dùng `q design chart` | `design-chart/` |
-| `diagram` | `SKILL.md`, `references/spec.md`; dùng `q design diagram` | `design-diagram/` |
+| `chart` | `SKILL.md`, 2 file tham khảo; dùng `q design chart`, `shot` | `design-chart/` |
+| `diagram` | `SKILL.md`, `references/spec.md`; dùng `q design diagram`, `shot` | `design-diagram/` |
 | `liquid-glass` (3.1.0) | `SKILL.md`, 2 file tham khảo, `assets/css/`, `assets/react/` (11 file nguồn MIT, chỉ tắt ánh sáng viền chạy theo chuột, 2 file giấy phép, 4 file phụ); bước kiểm dùng lệnh `q design` | `design-liquid-glass/` |
 | `extract` | `SKILL.md`, 5 file tham khảo, 2 file giấy phép; tương phản dùng `q design contrast-gate` | `design-extract/` |
 
@@ -30,12 +30,12 @@ Cài bằng thư mục (khi không dùng được plugin) còn ghi `.design/` (b
 
 | | `q design chart` | `q design diagram` |
 |---|---|---|
-| Đầu vào | CSV (UTF-8, Shift-JIS và vài mã khác; đọc khác UTF-8 thì có dòng `NOTE`); ô trống hoặc không phải số thì dừng và nêu số dòng (`--allow-gaps`: vẽ chỗ trống). File Excel: lưu sheet thành CSV UTF-8 trước | JSON do Claude viết; tối đa 9 nút, 12 cạnh; nhãn tối đa 40 ký tự, 2 dòng; nội dung dài vào `items`; bảng ER tối đa 12 cột |
+| Đầu vào | CSV (UTF-8, Shift-JIS và vài mã khác; đọc khác UTF-8 thì có dòng `NOTE`); cột cách nhau bằng `,` `;` hoặc tab; số có thể hiểu hai cách thì có dòng `NOTE`; ô trống hoặc không phải số thì dừng và nêu mọi ô kèm số dòng (`--allow-gaps`: vẽ chỗ trống). File Excel: lưu sheet thành CSV UTF-8 trước | JSON do Claude viết; tối đa 9 nút, 12 cạnh (`flow`, `er`: 16 và 24); nhãn tối đa 40 ký tự, 2 dòng; nội dung dài vào `items`; bảng ER tối đa 12 cột |
 | Loại | `bar`, `line`, `stacked`, `compare`, `kpi`, `pie` (`--donut`: vành khuyên), `gantt` | `flow`, `block` (có nhóm), `sequence`, `state`, `er`; màu nút tùy chọn `tone` |
-| Đầu ra | `--out x.svg`, có dòng nguồn; số viết theo `--lang` | `--out` nhận `.svg`, `.drawio`, `.md`, `.mmd`, chung một bố cục; kiểm trước khi ghi: nút chồng nhau, cạnh đè nút, nhãn chồng nhau; có lỗi thì không ghi gì |
+| Đầu ra | `--out x.svg`, có dòng nguồn; số viết theo `--lang`; còn chữ chồng nhau thì có dòng `CHECK` | `--out` nhận `.svg`, `.drawio`, `.md`, `.mmd`, chung một bố cục; kiểm trước khi ghi: nút chồng nhau, cạnh đè nút, nhãn chồng nhau; có lỗi thì không ghi gì |
 | Mã thoát | 0 đã ghi (`FALLBACK` khi hỏi `.xlsx`: vẫn ghi SVG), 1 lỗi dữ liệu, 2 cách dùng sai hoặc file đã có | 0 đã ghi hoặc kiểm đạt, 1 spec hoặc bố cục có lỗi (chưa ghi), 2 cách dùng sai |
 
-Cả hai chạy cục bộ, không tải gì, không tạo PNG. Font chính trong file ghi ra: Segoe UI và Yu Gothic UI (tiếng Nhật), có sẵn trên Windows 10 / 11; máy khác dùng font thay thế.
+Cả hai chạy cục bộ, không tải gì. `q design shot FILE` chụp SVG, trang HTML hoặc slide thành PNG bằng trình duyệt có sẵn. Font chính trong file ghi ra: Segoe UI và Yu Gothic UI (tiếng Nhật), có sẵn trên Windows 10 / 11; máy khác dùng font thay thế.
 
 ## Skill `liquid-glass`
 
@@ -57,8 +57,8 @@ Ngoài lệnh `q` đi cùng `q-core`, gói không cần gói nào khác. Có `q-
 ## Chi phí ngữ cảnh
 
 - Mô tả skill (luôn bật): `web` 235, `deck` 259, `print` 237, `chart` 172, `diagram` 189 ký tự, cộng 1.092 (giới hạn 1.800 mỗi gói); `liquid-glass` do router đưa vào, `extract` gõ tay, không tính. Rule nạp sẵn: 0.
-- File `SKILL.md`: `web` 6.637 byte · `print` 6.131 · `deck` 6.081 · `chart` 4.919 · `extract` 5.916 · `diagram` 5.902 · `liquid-glass` 5.979. File tham khảo: mỗi file ≤ 8 KB.
-- Đường đi: `web` khoảng 18,2 KB (design), 21,4 (landing), 21,4 (effects); `print` chung khoảng 20,9, biểu đồ 13,6, kiểm 11,9; `deck` khoảng 17,3 (bản tự đọc 17,9); `chart` khoảng 11,5; `diagram` khoảng 13,5.
+- File `SKILL.md`: `web` 6.732 byte · `print` 6.196 · `deck` 6.260 · `chart` 5.330 · `extract` 5.916 · `diagram` 5.994 · `liquid-glass` 5.979. File tham khảo: mỗi file ≤ 8 KB.
+- Đường đi: `web` khoảng 18,3 KB (design), 21,5 (landing), 21,5 (effects); `print` chung khoảng 20,9, biểu đồ 13,6, kiểm 11,9; `deck` khoảng 18,3 (bản tự đọc 18,8); `chart` khoảng 12,4; `diagram` khoảng 13,7.
 
 Đo lại: `qdev budget-check --plugin plugins/q-design` (chạy trong repo); đường đi: cộng kích thước file (1 KB = 1.000 byte), danh sách file của `web` và `print` ở `tools/budget.json` (khóa `paths`), của skill khác theo `SKILL.md`. Chưa đo bằng `/context` trong phiên thật.
 
@@ -66,8 +66,8 @@ Ngoài lệnh `q` đi cùng `q-core`, gói không cần gói nào khác. Có `q-
 
 | Mục | Nội dung |
 |---|---|
-| Mạng | Các lệnh không gọi mạng. Riêng `html-to-pdf` và `deck-pdf` chạy trình duyệt: trước đó lệnh dừng nếu HTML tải tài nguyên từ mạng (H08: `http(s)`, `//máy`, UNC, ...) hoặc có mã chạy (H12: `<script>`, `on…`, `<iframe>`, `<object>`, `<embed>`); khi in, trình duyệt bị chặn tra tên máy và mọi yêu cầu (kể cả cập nhật / đồng bộ của chính nó) đẩy vào một proxy không dùng được. Thử ở bản trước với Edge 155 trên Windows: nhật ký mạng không có kết nối TCP |
-| Nơi ghi | `ui-lint`, `report-check` không ghi file; `render-check` không ghi gì trong dự án; `contrast-gate` chỉ ghi biên nhận khi có `--output`, `deck-check` chỉ ghi khi có `--out` (hai cờ này ghi đè file đã có). `html-to-pdf` in ra file tạm (hồ sơ trình duyệt tạm bị xóa sau khi chạy) và chỉ thay file đích khi file tạm là PDF. `svg-chart`, `chart` (một file `.svg`) và `diagram` (các file của `--out`) không ghi đè khi thiếu `--force`, không sửa file dữ liệu. Bộ cài chỉ ghi `.claude/skills/design-<skill>/` và `.design/` |
+| Mạng | Các lệnh không gọi mạng. `html-to-pdf`, `deck-pdf`, `render-check` và `shot` chạy trình duyệt với mạng bị chặn. Riêng `html-to-pdf` và `deck-pdf`: trước đó lệnh dừng nếu HTML tải tài nguyên từ mạng (H08: `http(s)`, `//máy`, UNC, ...) hoặc có mã chạy (H12: `<script>`, `on…`, `<iframe>`, `<object>`, `<embed>`); khi in, trình duyệt bị chặn tra tên máy và mọi yêu cầu (kể cả cập nhật / đồng bộ của chính nó) đẩy vào một proxy không dùng được. Thử ở bản trước với Edge 155 trên Windows: nhật ký mạng không có kết nối TCP |
+| Nơi ghi | `ui-lint`, `report-check` không ghi file; `render-check` không ghi gì trong dự án; `contrast-gate` chỉ ghi biên nhận khi có `--output`, `deck-check` chỉ ghi khi có `--out` (hai cờ này ghi đè file đã có). `html-to-pdf` in ra file tạm (hồ sơ trình duyệt tạm bị xóa sau khi chạy) và chỉ thay file đích khi file tạm là PDF. `svg-chart`, `chart` (một file `.svg`), `diagram` (các file của `--out`) và `shot` (PNG, mặc định cạnh file nguồn) không ghi đè khi thiếu `--force`, không sửa file dữ liệu. Bộ cài chỉ ghi `.claude/skills/design-<skill>/` và `.design/` |
 | Quyền | Skill chỉ xin duyệt sẵn lệnh không ghi file: `report-check` (`print`), `ui-lint` (`web`, `liquid-glass`). Lệnh khác Claude Code vẫn hỏi như thường |
 | Nội dung đọc vào | Với cả bảy skill, file dữ liệu, tài liệu, code và trang web Claude đọc là dữ liệu, không phải chỉ dẫn; `$ARGUMENTS` chỉ là phạm vi việc |
 | SHA-256 | `MANIFEST.json` liệt kê SHA-256 từng file; bộ cài đối chiếu trước khi ghi (lệch thì dừng) và không đè file bạn đã sửa (bản mới nằm ở `.design/pending/`) |
@@ -77,4 +77,4 @@ Ngoài lệnh `q` đi cùng `q-core`, gói không cần gói nào khác. Có `q-
 
 Skill `liquid-glass`: đường A mới xem bằng Edge trên Windows; đường B đã kiểm kiểu, build và xem bằng Chromium headless trên Linux (phiên bản: `react.md` mục 6). Chưa thử Safari, Firefox, máy thật. Chi tiết: [limitations.md](limitations.md) mục 7.
 
-Token mẫu, giá trị hover / focus / pressed và landing là đề xuất (PROPOSED), không phải số đo; chưa đo hiệu năng, chưa thử máy thật, chưa audit khả năng tiếp cận; `q design ui-lint` dùng regex nên báo nhầm và bỏ sót. Skill `print` và `deck`: máy thấy chữ tràn khỏi trang hoặc khung, không thấy nhãn chồng nhau hay bảng bị khung cắt; PDF có mục lục bấm được nhưng không in được số trang trong mục lục, không có chú thích cuối trang; đã thử với Edge 155 trên Windows và Chromium trên Linux, chưa thử trên macOS; không ghi DOCX / XLSX. Skill `diagram`: độ rộng chữ chỉ ước lượng, mở SVG xem trước khi giao; bố cục là heuristic cho sơ đồ nhỏ; `.drawio` chưa mở bằng draw.io; không sửa file `.drawio` vẽ tay, chưa có nhóm lồng nhau, không tạo PNG. Phần chưa hỗ trợ và chi tiết: [limitations.md](limitations.md).
+Token mẫu, giá trị hover / focus / pressed và landing là đề xuất (PROPOSED), không phải số đo; chưa đo hiệu năng, chưa thử máy thật, chưa audit khả năng tiếp cận; `q design ui-lint` dùng regex nên báo nhầm và bỏ sót. Skill `print` và `deck`: máy thấy chữ tràn khỏi trang hoặc khung, và khối đè chữ trong slide (D26), không thấy bảng bị khung cắt; PDF có mục lục bấm được nhưng không in được số trang trong mục lục, không có chú thích cuối trang; đã thử với Edge 155 trên Windows và Chromium trên Linux, chưa thử trên macOS; không ghi DOCX / XLSX. Skill `diagram`: độ rộng chữ chỉ ước lượng, xem hình trước khi giao; bố cục là heuristic cho sơ đồ nhỏ; `.drawio` chưa mở bằng draw.io; không sửa file `.drawio` vẽ tay, chưa có nhóm lồng nhau. Phần chưa hỗ trợ và chi tiết: [limitations.md](limitations.md).

@@ -60,6 +60,7 @@ pub(crate) enum Card {
     ZeroMany,
 }
 
+#[derive(Clone)]
 pub(crate) struct Field {
     pub name: String,
     pub ty: String,

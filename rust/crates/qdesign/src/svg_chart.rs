@@ -9,8 +9,14 @@
 //! the script had in Excel only.
 
 pub mod gantt;
+mod hbar;
+mod labels;
 pub mod number;
 mod pie;
+pub(crate) mod table;
+
+#[cfg(test)]
+pub(crate) use labels::trouble;
 
 use crate::diagram::text_w;
 use crate::svg_id;
@@ -19,12 +25,10 @@ use qlib::args::{self, Opt, Spec};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Value};
 use qlib::enc::{self, Enc};
-use qlib::{num, out, re_static, text};
+use qlib::{num, out, text};
 use std::path::Path;
 
 const DEFAULT_TOKENS: &str = include_str!("data/report-tokens.json");
-
-re_static!(PLAIN_NUMBER, r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?");
 
 const PT_TO_MM: f64 = 25.4 / 72.0;
 const DASHES: [&str; 6] = ["", "6 3", "2 3", "8 3 2 3", "1 2", "10 4"];
@@ -35,13 +39,14 @@ struct Words {
     columns: &'static str,
     gaps: &'static str,
     unit: &'static str,
+    dropped: &'static str,
 }
 
 fn words(lang: &str) -> Words {
     match lang {
-        "vi" => Words { source: "Nguồn", columns: "cột", gaps: "ô trống không vẽ", unit: "Đơn vị" },
-        "ja" => Words { source: "出典", columns: "列", gaps: "空欄は描画なし", unit: "単位" },
-        _ => Words { source: "Source", columns: "columns", gaps: "empty cells not drawn", unit: "Unit" },
+        "vi" => Words { source: "Nguồn", columns: "cột", gaps: "ô trống không vẽ", unit: "Đơn vị", dropped: "không vẽ dòng" },
+        "ja" => Words { source: "出典", columns: "列", gaps: "空欄は描画なし", unit: "単位", dropped: "描画していない行" },
+        _ => Words { source: "Source", columns: "columns", gaps: "empty cells not drawn", unit: "Unit", dropped: "row not drawn" },
     }
 }
 
@@ -64,6 +69,14 @@ pub struct Params {
     pub allow_gaps: bool,
     /// `pie` only: a ring with the total in the middle.
     pub donut: bool,
+    /// Bars that run to the right (`bar`, `stacked`).
+    pub horizontal: bool,
+    /// The one category or series that keeps its colour; the rest is grey. Empty = off.
+    pub highlight: String,
+    /// Leave the row out whose name says "total".
+    pub drop_total: bool,
+    /// The title stays in `<title>` and is not drawn: the page around the chart already says it.
+    pub hide_title: bool,
     pub force: bool,
 }
 
@@ -109,9 +122,9 @@ pub fn basename(p: &str) -> &str {
     p.rsplit(cut).next().unwrap_or(p)
 }
 
-/// `csv.reader` with the default dialect over a whole text read with `newline=""`: `(reader.line_num, row)` per
+/// `csv.reader(delimiter=separator)` over a whole text read with `newline=""`: `(reader.line_num, row)` per
 /// record. A quoted field may hold line breaks; a bare `\r`, `\n` or `\r\n` ends a line.
-pub fn csv_rows(src: &str) -> Vec<(usize, Vec<String>)> {
+pub fn csv_rows(src: &str, separator: char) -> Vec<(usize, Vec<String>)> {
     let mut rows = Vec::new();
     let mut row: Vec<String> = Vec::new();
     let mut field = String::new();
@@ -153,7 +166,7 @@ pub fn csv_rows(src: &str) -> Vec<(usize, Vec<String>)> {
                     continue;
                 }
                 quoted = false;
-                if c == ',' {
+                if c == separator {
                     row.push(std::mem::take(&mut field));
                 } else {
                     field.push(c);
@@ -168,7 +181,7 @@ pub fn csv_rows(src: &str) -> Vec<(usize, Vec<String>)> {
             continue;
         }
         match c {
-            ',' => row.push(std::mem::take(&mut field)),
+            c if c == separator => row.push(std::mem::take(&mut field)),
             '"' if field.is_empty() => quoted = true,
             _ => field.push(c),
         }
@@ -203,122 +216,44 @@ pub fn say_encoding(path: &str, enc: Enc) {
     }
 }
 
-/// A CSV record with its line number.
-pub type CsvRow = (usize, Vec<String>);
-
-fn read_csv(path: &str) -> Result<(Vec<String>, Vec<CsvRow>), InputError> {
-    let (src, _) = read_csv_text(path)?;
-    let rows: Vec<(usize, Vec<String>)> =
-        csv_rows(&src).into_iter().filter(|(_, r)| r.iter().any(|c| !text::strip(c).is_empty())).collect();
-    if rows.len() < 2 {
-        return Err(format!("{path} has no data rows"));
-    }
-    let mut it = rows.into_iter();
-    let header = it.next().map(|(_, h)| h.iter().map(|c| text::strip(c).to_owned()).collect()).unwrap_or_default();
-    Ok((header, it.collect()))
-}
-
-/// `number()`: one cell to a float, or `None` (the caller words the error).
-fn number(cell: &str, decimal_comma: bool) -> Option<f64> {
-    let mut raw = text::strip(cell).replace('−', "-");
-    if decimal_comma {
-        if raw.contains('.') {
-            return None;
-        }
-        raw = raw.replace(',', ".");
-    } else if raw.contains(',') {
-        return None;
-    }
-    PLAIN_NUMBER.get()?.fullmatch(&raw)?;
-    let v = text::py_float(&raw)?;
-    if v.is_nan() || v.is_infinite() { None } else { Some(v) }
-}
-
-struct Loaded {
-    labels: Vec<String>,
-    ys: Vec<String>,
-    series: Vec<Vec<Option<f64>>>,
+/// The columns of one chart, ready to draw.
+pub(crate) struct Loaded {
+    pub labels: Vec<String>,
+    pub ys: Vec<String>,
+    pub series: Vec<Vec<Option<f64>>>,
+    /// The values as plain digits with a decimal point.
     texts: Vec<Vec<String>>,
-    gaps: usize,
+    pub gaps: usize,
+    /// Names of the total rows that `--drop-total` left out.
+    dropped: Vec<String>,
 }
 
-fn load(p: &Params) -> Result<Loaded, InputError> {
-    let (header, rows) = read_csv(&p.data)?;
+/// Read the columns of `p`; the notes say what was assumed about the file.
+pub(crate) fn load(p: &Params, notes: &mut Vec<String>) -> Result<Loaded, InputError> {
     let ys: Vec<String> = p.y.split(',').map(|c| text::strip(c).to_owned()).filter(|c| !c.is_empty()).collect();
-    let mut wanted = vec![p.x.clone()];
-    wanted.extend(ys.iter().cloned());
-    for col in &wanted {
-        if !header.contains(col) {
-            return Err(format!("column {} not in {} (columns: {})", text::repr(col), p.data, header.join(", ")));
-        }
-        let n = header.iter().filter(|h| *h == col).count();
-        if n > 1 {
-            return Err(format!(
-                "column {} appears {n} times in the header of {}: rename one",
-                text::repr(col),
-                p.data
-            ));
-        }
-    }
-    let mut seen: Vec<&String> = Vec::new();
-    for y in &ys {
-        if seen.contains(&y) {
-            return Err("a column is named twice in --y".into());
-        }
-        seen.push(y);
+    let wanted: Vec<&str> = std::iter::once(p.x.as_str()).chain(ys.iter().map(String::as_str)).collect();
+    let mut t = table::Table::read(&p.data, &wanted, notes)?;
+    if ys.iter().enumerate().any(|(k, y)| ys.iter().skip(k + 1).any(|z| z == y)) {
+        return Err("a column is named twice in --y".into());
     }
     if ys.len() > 6 {
         return Err("at most 6 series; split the chart or group the rest as 'other' in the data".into());
     }
-    let xi = header.iter().position(|h| *h == p.x).unwrap_or(0);
-    let cols: Vec<usize> = ys.iter().map(|c| header.iter().position(|h| h == c).unwrap_or(0)).collect();
-    let mut labels = Vec::new();
-    let mut series: Vec<Vec<Option<f64>>> = ys.iter().map(|_| Vec::new()).collect();
-    let mut texts: Vec<Vec<String>> = ys.iter().map(|_| Vec::new()).collect();
-    let mut gaps = 0usize;
-    for (line, row) in &rows {
-        let mut row = row.clone();
-        while row.len() < header.len() {
-            row.push(String::new());
-        }
-        labels.push(text::strip(row.get(xi).map_or("", String::as_str)).to_owned());
-        for (k, col) in ys.iter().enumerate() {
-            let cell = row.get(cols.get(k).copied().unwrap_or(0)).map_or("", String::as_str);
-            let (s, t) = (series.get_mut(k), texts.get_mut(k));
-            let (Some(s), Some(t)) = (s, t) else { continue };
-            if text::strip(cell).is_empty() {
-                if !p.allow_gaps {
-                    return Err(format!(
-                        "line {line}, column {}: empty cell (fill it in the file, or use --allow-gaps)",
-                        text::repr(col)
-                    ));
-                }
-                s.push(None);
-                t.push("-".into());
-                gaps += 1;
-                continue;
-            }
-            match number(cell, p.decimal_comma) {
-                Some(v) => s.push(Some(v)),
-                None => {
-                    return Err(format!(
-                        "line {line}, column {}: {} is not a number{}",
-                        text::repr(col),
-                        text::repr(cell),
-                        if p.decimal_comma { "" } else { " (decimal mark '.', no thousands separator)" }
-                    ));
-                }
-            }
-            t.push(text::strip(cell).to_owned());
-        }
+    let dropped = t.totals(&p.x, p.drop_total, notes)?;
+    let labels: Vec<String> = t.column(&p.x)?.into_iter().map(|c| text::strip(c.unwrap_or("")).to_owned()).collect();
+    if labels.is_empty() {
+        return Err(format!("{} has no data rows", p.data));
     }
-    if series.iter().all(|s| s.iter().all(Option::is_none)) {
+    let columns = t.numbers(&ys, p.decimal_comma, p.allow_gaps, notes)?;
+    let (series, texts): (Vec<_>, Vec<_>) = columns.into_iter().map(|c| (c.values, c.texts)).unzip();
+    let gaps = series.iter().flatten().filter(|v| v.is_none()).count();
+    if series.iter().flatten().all(Option::is_none) {
         return Err(format!("no values to draw: every cell of {} is empty", ys.join(", ")));
     }
-    if (p.ty == "bar" || p.ty == "stacked") && series.iter().any(|s| s.iter().any(|v| v.is_some_and(|v| v < 0.0))) {
+    if (p.ty == "bar" || p.ty == "stacked") && series.iter().flatten().any(|v| v.is_some_and(|v| v < 0.0)) {
         return Err("negative values: use a line chart, or a chart made for gains and losses".into());
     }
-    Ok(Loaded { labels, ys, series, texts, gaps })
+    Ok(Loaded { labels, ys, series, texts, gaps, dropped })
 }
 
 /// Axis ticks (`nice_ticks`).
@@ -469,9 +404,9 @@ impl Frame {
         let digits = tokens.chart_text.trim_end_matches(['p', 't']);
         let pt = text::py_float(digits).ok_or_else(|| format!("could not convert string to float: {}", text::repr(digits)))?;
         let size = pt * PT_TO_MM;
-        let title = wrap_mm(&p.title, size * 1.25, p.width_mm);
+        let title = if p.hide_title { Vec::new() } else { wrap_mm(&p.title, size * 1.25, p.width_mm) };
         let note = wrap_mm(note, size, p.width_mm);
-        let title_h = size * 2.2 + (title.len() - 1) as f64 * size * 1.55;
+        let title_h = if title.is_empty() { size * 0.4 } else { size * 2.2 + (title.len() - 1) as f64 * size * 1.55 };
         let top = title_h + if p.unit.is_empty() { size * 1.0 } else { size * 2.4 };
         Ok(Frame {
             width: p.width_mm,
@@ -549,46 +484,123 @@ fn note_text(p: &Params, d: &Loaded) -> String {
     if d.gaps > 0 {
         note.push_str(&format!(" · {} ({})", w.gaps, d.gaps));
     }
+    if !d.dropped.is_empty() {
+        note.push_str(&format!(" · {}: {}", w.dropped, d.dropped.join(", ")));
+    }
     note
 }
 
-fn build(p: &Params, d: &Loaded, tokens: &Tokens) -> Result<String, InputError> {
-    let mut f = Frame::new(p, tokens, &note_text(p, d))?;
-    let size = f.size;
-    let m = marks(&p.lang, p.decimal_comma);
-    let stacked = p.ty == "stacked";
-    let n = d.labels.len();
-    let val = |k: usize, i: usize| d.series.get(k).and_then(|s| s.get(i)).copied().flatten();
-    let mut values: Vec<f64> = d.series.iter().flat_map(|s| s.iter().flatten().copied()).collect();
-    if stacked {
-        values = (0..n).map(|i| (0..d.ys.len()).map(|k| val(k, i).unwrap_or(0.0)).sum::<f64>()).collect();
-    }
-    let lo = if p.ty == "bar" || p.ty == "stacked" { 0.0 } else { values.iter().copied().fold(f64::INFINITY, f64::min) };
-    let hi = if values.is_empty() { 1.0 } else { values.iter().copied().fold(f64::NEG_INFINITY, f64::max) };
-    let ticks = nice_ticks(if p.ty != "line" { lo.min(0.0) } else { lo }, hi, 5.0);
-    let vmin = ticks.first().copied().unwrap_or(0.0);
-    let vmax = ticks.last().copied().unwrap_or(1.0);
-    let legend = (p.ty == "bar" || p.ty == "stacked") && d.ys.len() > 1;
-    let legend_h = if legend { size * 2.0 } else { 0.0 };
-    let left = ticks.iter().map(|t| text_width(&fmt(*t, m), size)).fold(f64::NEG_INFINITY, f64::max) + size * 1.2;
-    let mut right = size * 1.5;
-    if p.ty == "line" && d.ys.len() > 1 {
-        right += d.ys.iter().map(|c| text_width(c, size)).fold(f64::NEG_INFINITY, f64::max) + size;
-    }
-    let top = f.title_h + legend_h + if p.unit.is_empty() { size * 1.0 } else { size * 2.4 };
-    f.unit_y = top - size * 1.3;
-    // the row of labels, then the note (its first line is part of the 4.2)
-    let bottom = size * 4.2 + (f.note.len() - 1) as f64 * size * 1.25;
-    let (plot_w, plot_h) = (f.width - left - right, f.height - top - bottom);
-    if plot_w < 20.0 || plot_h < 15.0 {
-        return Err("the chart is too small for its labels: raise --width-mm / --height-mm".into());
-    }
-    let y_of = |value: f64| top + plot_h - (value - vmin) / (vmax - vmin) * plot_h;
-    let raw = |k: usize, i: usize| d.texts.get(k).and_then(|t| t.get(i)).map_or("", String::as_str);
-    let shown = |k: usize, i: usize| localize(raw(k, i), m);
-    let label = |i: usize| d.labels.get(i).map_or("", String::as_str);
-    let pal = |k: usize| f.palette.get(k).map_or("", String::as_str);
+/// The colour of each bar, line and slice.
+struct Paint {
+    palette: [String; 6],
+    /// The category or the series that keeps the first colour.
+    one: Option<(Option<usize>, Option<usize>)>,
+}
 
+impl Paint {
+    fn new(p: &Params, d: &Loaded, palette: &[String; 6]) -> Result<Paint, InputError> {
+        let paint = |one| Ok(Paint { palette: palette.clone(), one });
+        let name = text::strip(&p.highlight);
+        if name.is_empty() {
+            return paint(None);
+        }
+        let by_row = p.ty == "pie" || (p.ty == "bar" && d.ys.len() == 1);
+        if !by_row && p.ty != "line" && d.ys.len() > 2 {
+            return Err("--highlight leaves the other series in one grey, and more than two cannot be told apart then: use it on a line chart or on one or two series".into());
+        }
+        let names = if by_row { &d.labels } else { &d.ys };
+        match names.iter().position(|l| l == name) {
+            Some(i) if by_row => paint(Some((Some(i), None))),
+            Some(k) => paint(Some((None, Some(k)))),
+            None => Err(format!("--highlight \"{name}\" is none of: {}", names.join(", "))),
+        }
+    }
+
+    fn highlights(&self) -> bool {
+        self.one.is_some()
+    }
+
+    /// Series `k`, category `i`.
+    fn fill(&self, k: usize, i: usize) -> &str {
+        let grey = self.palette.get(4).map_or("", String::as_str);
+        let c = match self.one {
+            Some((Some(row), _)) if row != i => return grey,
+            Some((_, Some(series))) if series != k => return grey,
+            Some(_) => 0,
+            None => k,
+        };
+        self.palette.get(c).map_or("", String::as_str)
+    }
+
+    /// Text in the colour of series `k`; the grey of the palette is too light for words.
+    fn ink(&self, k: usize) -> &str {
+        let c = self.fill(k, usize::MAX);
+        if self.palette.get(4).is_some_and(|g| g == c) { self.palette.get(5).map_or("", String::as_str) } else { c }
+    }
+}
+
+/// The names of the series with their colours, on as many rows as they need; and the height of these rows.
+fn legend(f: &Frame, ys: &[String], paint: &Paint, top: f64) -> (String, f64) {
+    let size = f.size;
+    if ys.len() < 2 {
+        return (String::new(), 0.0);
+    }
+    let (mut x, mut row, mut o) = (0.0f64, 0usize, String::new());
+    for (k, c) in ys.iter().enumerate() {
+        let w = size * 1.4 + text_w(c, size);
+        if x > 0.0 && x + w > f.width {
+            x = 0.0;
+            row += 1;
+        }
+        let y = top + row as f64 * size * 1.5;
+        o.push_str(&format!(
+            "<rect x=\"{x:.2}\" y=\"{y:.2}\" width=\"{size:.2}\" height=\"{size:.2}\" fill=\"{}\"/>\n<text x=\"{:.2}\" y=\"{:.2}\" fill=\"{}\">{}</text>\n",
+            paint.fill(k, usize::MAX),
+            x + size * 1.4,
+            y + size * 0.85,
+            f.ink,
+            xml_escape(c)
+        ));
+        x += w + size * 1.6;
+    }
+    (o, size * 2.0 + row as f64 * size * 1.5)
+}
+
+/// The name of a line at its end.
+struct EndName {
+    series: usize,
+    lines: Vec<String>,
+    from: (f64, f64),
+    y: f64,
+    h: f64,
+}
+
+impl pie::Block for EndName {
+    fn y(&self) -> f64 {
+        self.y
+    }
+    fn h(&self) -> f64 {
+        self.h
+    }
+    fn move_to(&mut self, y: f64) {
+        self.y = y;
+    }
+}
+
+/// The SVG and its height in mm; a chart with long names grows beyond the height that was asked for.
+fn build(p: &Params, d: &Loaded, tokens: &Tokens, notes: &mut Vec<String>) -> Result<(String, f64), InputError> {
+    let mut f = Frame::new(p, tokens, &note_text(p, d))?;
+    let paint = Paint::new(p, d, &f.palette)?;
+    let (size, lh) = (f.size, f.size * 1.25);
+    let m = marks(&p.lang);
+    if p.ty == "pie" {
+        return Ok((pie::build(p, d, tokens, &paint)?, f.height));
+    }
+    let stacked = p.ty == "stacked";
+    let bars = p.ty == "bar" || stacked;
+    let n = d.labels.len();
+    let raw = |k: usize, i: usize| d.texts.get(k).and_then(|t| t.get(i)).map_or("", String::as_str);
+    let label = |i: usize| d.labels.get(i).map_or("", String::as_str);
     let desc: Vec<String> = d
         .ys
         .iter()
@@ -598,6 +610,59 @@ fn build(p: &Params, d: &Loaded, tokens: &Tokens) -> Result<String, InputError> 
             format!("{c}: {}", items.join(", "))
         })
         .collect();
+    let desc = desc.join("; ");
+    if bars && p.horizontal {
+        return hbar::build(p, d, f, &paint, m, &desc);
+    }
+    let val = |k: usize, i: usize| d.series.get(k).and_then(|s| s.get(i)).copied().flatten();
+    let mut values: Vec<f64> = d.series.iter().flat_map(|s| s.iter().flatten().copied()).collect();
+    if stacked {
+        values = (0..n).map(|i| (0..d.ys.len()).map(|k| val(k, i).unwrap_or(0.0)).sum::<f64>()).collect();
+    }
+    let lo = if bars { 0.0 } else { values.iter().copied().fold(f64::INFINITY, f64::min) };
+    let hi = if values.is_empty() { 1.0 } else { values.iter().copied().fold(f64::NEG_INFINITY, f64::max) };
+    let ticks = nice_ticks(lo, hi, 5.0);
+    let vmin = ticks.first().copied().unwrap_or(0.0);
+    let vmax = ticks.last().copied().unwrap_or(1.0);
+    let (keys, legend_h) = if bars { legend(&f, &d.ys, &paint, f.title_h) } else { (String::new(), 0.0) };
+    let left = ticks.iter().map(|t| text_width(&fmt(*t, m), size)).fold(f64::NEG_INFINITY, f64::max) + size * 1.2;
+    let mut right = size * 1.5;
+    let nys = d.ys.len();
+    let ends: Vec<Vec<String>> =
+        if bars || nys < 2 { Vec::new() } else { d.ys.iter().map(|c| wrap_mm(c, size, f.width * 0.25)).collect() };
+    if !ends.is_empty() {
+        right = size * 2.4 + ends.iter().flatten().map(|l| text_w(l, size)).fold(0.0, f64::max);
+    }
+    let top = f.title_h + legend_h + if p.unit.is_empty() { size * 1.0 } else { size * 2.4 };
+    f.unit_y = top - size * 1.3;
+    let plot_w = f.width - left - right;
+    let small = || "the chart is too small for its labels: raise --width-mm / --height-mm, or use a larger --size".to_owned();
+    if plot_w < 20.0 {
+        return Err(small());
+    }
+    let band = plot_w / n as f64;
+    let shown = |k: usize, i: usize| localize(raw(k, i), m);
+    let time = labels::is_time(&d.labels);
+    let widest_value = (0..n).filter(|i| val(0, *i).is_some()).map(|i| text_w(&shown(0, i), size)).fold(0.0, f64::max);
+    let values_fit = widest_value + size * 0.3 <= band;
+    let axis = match labels::axis(&d.labels, size, band, time || !bars) {
+        Some(a) if !bars || nys > 1 || values_fit || time => a,
+        _ if bars => {
+            notes.push("the names or the values do not fit side by side, so the bars run to the right (--horizontal); for upright bars shorten the names in a copy of the file".into());
+            return hbar::build(p, d, f, &paint, m, &desc);
+        }
+        _ => return Err(small()),
+    };
+    if axis.step > 1 {
+        notes.push(format!("{n} names do not fit under the axis: every {} is written, all points are drawn", ordinal(axis.step)));
+    }
+    // the names, then the note (its first line is part of the 4.2)
+    let bottom = size * 4.2 + (axis.rows() - 1) as f64 * lh + f.note.len().saturating_sub(1) as f64 * lh;
+    let plot_h = f.height - top - bottom;
+    if plot_h < 15.0 {
+        return Err(small());
+    }
+    let y_of = |value: f64| top + plot_h - (value - vmin) / (vmax - vmin) * plot_h;
     let (ink, paper) = (f.ink.as_str(), f.paper.as_str());
     let mut o: Vec<String> = Vec::new();
     for t in &ticks {
@@ -615,19 +680,24 @@ fn build(p: &Params, d: &Loaded, tokens: &Tokens) -> Result<String, InputError> 
             fmt(*t, m)
         ));
     }
-    let band = plot_w / n as f64;
-    for i in 0..n {
-        o.push(format!(
-            "<text x=\"{:.2}\" y=\"{:.2}\" text-anchor=\"middle\" fill=\"{ink}\">{}</text>",
-            left + band * (i as f64 + 0.5),
-            top + plot_h + size * 1.4,
-            xml_escape(label(i))
-        ));
+    for (i, lines) in axis.lines.iter().enumerate().step_by(axis.step) {
+        let half = lines.iter().map(|l| text_w(l, size)).fold(0.0, f64::max) / 2.0;
+        // the first and the last name stay inside the picture
+        let x = (left + band * (i as f64 + 0.5)).min(f.width - half).max(half);
+        for (l, line) in lines.iter().enumerate() {
+            o.push(format!(
+                "<text x=\"{x:.2}\" y=\"{:.2}\" text-anchor=\"middle\" fill=\"{ink}\">{}</text>",
+                top + plot_h + size * 1.4 + l as f64 * lh,
+                xml_escape(line)
+            ));
+        }
     }
-    let nys = d.ys.len();
     if p.ty == "bar" {
         let group = band * 0.7;
         let bar_w = group / nys as f64;
+        if nys == 1 && !values_fit {
+            notes.push("the values do not fit above the bars and are left out; read them on the scale".into());
+        }
         for (k, c) in d.ys.iter().enumerate() {
             for i in 0..n {
                 let Some(v) = val(k, i) else { continue };
@@ -637,12 +707,12 @@ fn build(p: &Params, d: &Loaded, tokens: &Tokens) -> Result<String, InputError> 
                     y_of(v),
                     bar_w * 0.92,
                     y_of(0.0) - y_of(v),
-                    pal(k),
+                    paint.fill(k, i),
                     xml_escape(c),
                     xml_escape(label(i)),
                     xml_escape(&shown(k, i))
                 ));
-                if nys == 1 {
+                if nys == 1 && values_fit {
                     o.push(format!(
                         "<text x=\"{:.2}\" y=\"{:.2}\" text-anchor=\"middle\" fill=\"{ink}\">{}</text>",
                         x + bar_w * 0.46,
@@ -666,7 +736,7 @@ fn build(p: &Params, d: &Loaded, tokens: &Tokens) -> Result<String, InputError> 
                     "<rect x=\"{x:.2}\" y=\"{:.2}\" width=\"{bar_w:.2}\" height=\"{:.2}\" fill=\"{}\" stroke=\"{paper}\" stroke-width=\"0.3\"><title>{} {}: {}</title></rect>",
                     y_of(*b + v),
                     y_of(*b) - y_of(*b + v),
-                    pal(k),
+                    paint.fill(k, i),
                     xml_escape(c),
                     xml_escape(label(i)),
                     xml_escape(&shown(k, i))
@@ -675,24 +745,11 @@ fn build(p: &Params, d: &Loaded, tokens: &Tokens) -> Result<String, InputError> 
             }
         }
     }
-    if legend {
-        let mut lx = 0.0f64;
-        for (k, c) in d.ys.iter().enumerate() {
-            o.push(format!(
-                "<rect x=\"{lx:.2}\" y=\"{:.2}\" width=\"{size:.2}\" height=\"{size:.2}\" fill=\"{}\"/>",
-                f.title_h,
-                pal(k)
-            ));
-            o.push(format!(
-                "<text x=\"{:.2}\" y=\"{:.2}\" fill=\"{ink}\">{}</text>",
-                lx + size * 1.4,
-                f.title_h + size * 0.85,
-                xml_escape(c)
-            ));
-            lx += text_width(c, size) + size * 3.0;
-        }
+    if !keys.is_empty() {
+        o.push(keys.trim_end().to_owned());
     }
     if p.ty == "line" {
+        let mut names: Vec<EndName> = Vec::new();
         for (k, c) in d.ys.iter().enumerate() {
             let dash = DASHES.get(k).copied().unwrap_or("");
             let mut points: Vec<(f64, f64)> = Vec::new();
@@ -700,7 +757,7 @@ fn build(p: &Params, d: &Loaded, tokens: &Tokens) -> Result<String, InputError> 
             for i in 0..n {
                 let Some(v) = val(k, i) else {
                     if points.len() > 1 {
-                        o.push(polyline(&points, pal(k), dash));
+                        o.push(polyline(&points, paint.fill(k, i), dash));
                     }
                     points.clear();
                     continue;
@@ -712,38 +769,85 @@ fn build(p: &Params, d: &Loaded, tokens: &Tokens) -> Result<String, InputError> 
                     "<circle cx=\"{:.2}\" cy=\"{:.2}\" r=\"{:.2}\" fill=\"{}\"><title>{} {}: {}</title></circle>",
                     pt.0,
                     pt.1,
-                    size * 0.22,
-                    pal(k),
+                    (size * 0.22).min(band * 0.4),
+                    paint.fill(k, i),
                     xml_escape(c),
                     xml_escape(label(i)),
                     xml_escape(&shown(k, i))
                 ));
             }
             if points.len() > 1 {
-                o.push(polyline(&points, pal(k), dash));
+                o.push(polyline(&points, paint.fill(k, 0), dash));
             }
-            if let (Some(l), true) = (last, nys > 1) {
+            if let (Some(from), Some(lines)) = (last, ends.get(k)) {
+                let h = lines.len() as f64 * lh;
+                names.push(EndName { series: k, lines: lines.clone(), from, y: from.1 - h / 2.0, h });
+            }
+        }
+        if !pie::spread(&mut names, top - size, top + plot_h + size * 0.5, 0.0) {
+            return Err(small());
+        }
+        // one column behind the last point; a name that had to move is tied to the end of its line
+        let last = left + band * (n as f64 - 0.5);
+        let moved = |e: &EndName| (e.y + e.h / 2.0 - e.from.1).abs() > size * 0.25 || e.from.0 < last - 0.01;
+        let x = last + if names.iter().any(moved) { size * 2.2 } else { size * 0.7 };
+        for e in &names {
+            let mid = e.y + e.h / 2.0;
+            if moved(e) {
                 o.push(format!(
-                    "<text x=\"{:.2}\" y=\"{:.2}\" fill=\"{}\">{}</text>",
-                    l.0 + size * 0.6,
-                    l.1 + size * 0.35,
-                    pal(k),
-                    xml_escape(c)
+                    "<polyline fill=\"none\" stroke=\"{}\" stroke-width=\"0.25\" points=\"{:.2},{:.2} {:.2},{mid:.2} {:.2},{mid:.2}\"/>",
+                    paint.fill(e.series, 0),
+                    e.from.0 + size * 0.35,
+                    e.from.1,
+                    x - size * 0.7,
+                    x - size * 0.2
+                ));
+            }
+            for (l, line) in e.lines.iter().enumerate() {
+                o.push(format!(
+                    "<text x=\"{x:.2}\" y=\"{:.2}\" fill=\"{}\">{}</text>",
+                    e.y + l as f64 * lh + size * 0.95,
+                    paint.ink(e.series),
+                    xml_escape(line)
                 ));
             }
         }
     }
     let body: String = o.iter().map(|l| format!("{l}\n")).collect();
-    Ok(f.finish(&desc.join("; "), &body))
+    Ok((f.finish(&desc, &body), f.height))
+}
+
+fn ordinal(n: usize) -> String {
+    match n {
+        2 => "second one".into(),
+        3 => "third one".into(),
+        _ => format!("{n}th one"),
+    }
 }
 
 /// Everything after option parsing: `print` lines on stdout, return the exit code (the Python `main` body).
 pub fn run(p: &Params) -> Result<i32, QErr> {
+    let mut notes = Vec::new();
+    let d = load(p, &mut notes);
+    labels::say_notes(&notes);
+    match d {
+        Ok(d) => run_loaded(p, &d),
+        Err(m) => {
+            out::line(&format!("svg_chart: {m}"));
+            Ok(1)
+        }
+    }
+}
+
+/// `run` for columns that are already read.
+pub(crate) fn run_loaded(p: &Params, d: &Loaded) -> Result<i32, QErr> {
     write(p, |tokens| {
-        let d = load(p)?;
-        let svg = if p.ty == "pie" { pie::build(p, &d, tokens)? } else { build(p, &d, tokens)? };
+        let mut notes = Vec::new();
+        let (svg, height) = build(p, d, tokens, &mut notes)?;
+        labels::say_notes(&notes);
         let gap_note = if d.gaps > 0 { format!(", {} gap(s)", d.gaps) } else { String::new() };
-        Ok((svg, format!("{}, {} point(s), {} series{gap_note}", p.ty, d.labels.len(), d.ys.len())))
+        let grown = if height > p.height_mm + 0.05 { format!(", {} x {height:.0} mm", fmt_g(p.width_mm)) } else { String::new() };
+        Ok((svg, format!("{}, {} point(s), {} series{gap_note}{grown}", p.ty, d.labels.len(), d.ys.len())))
     })
 }
 
@@ -778,6 +882,7 @@ fn write(p: &Params, draw: impl FnOnce(&Tokens) -> Result<(String, String), Inpu
     }
     qlib::fs::write_text_lf(Path::new(&p.out), &svg)?;
     out::line(&format!("svg_chart: wrote {} ({made})", p.out));
+    labels::say_trouble(&svg);
     Ok(0)
 }
 
@@ -798,7 +903,7 @@ fn read_tokens(p: &Params) -> Result<Tokens, InputError> {
 
 // ---------------------------------------------------------------------------------------------- command line
 
-const USAGE_TAIL: &str = "usage: q design svg-chart [-h] --data DATA --type {bar,line,stacked} --x X --y Y --title TITLE --out OUT [--unit UNIT] [--source SOURCE] [--lang {en,ja,vi}] [--tokens TOKENS] [--width-mm WIDTH_MM] [--height-mm HEIGHT_MM] [--decimal-comma] [--allow-gaps] [--force]";
+const USAGE_TAIL: &str = "usage: q design svg-chart [-h] --data DATA --type {bar,line,stacked} --x X --y Y --title TITLE --out OUT [--unit UNIT] [--source SOURCE] [--lang {en,ja,vi}] [--tokens TOKENS] [--width-mm WIDTH_MM] [--height-mm HEIGHT_MM] [--decimal-comma] [--allow-gaps] [--horizontal] [--highlight HIGHLIGHT] [--drop-total] [--hide-title] [--force]";
 
 /// The script's own `ArgParser.error`: the text goes to stdout as well as stderr, exit 2 (4.0.0, L4).
 fn arg_error(msg: &str) -> QErr {
@@ -828,17 +933,27 @@ const SPEC: Spec = Spec::new(
         Opt::value("height-mm"),
         Opt::flag("decimal-comma"),
         Opt::flag("allow-gaps"),
+        Opt::flag("horizontal"),
+        Opt::value("highlight"),
+        Opt::flag("drop-total"),
+        Opt::flag("hide-title"),
         Opt::flag("force"),
     ],
     &[],
 )
 .on_error(arg_error);
 
-fn float_opt(a: &args::Args, name: &str, default: f64) -> Result<f64, QErr> {
+/// A length in mm; `None` = no usable number.
+pub(crate) fn mm_opt(a: &args::Args, name: &str, default: f64) -> Option<f64> {
     match a.value(name) {
-        None => Ok(default),
-        Some(s) => text::py_float(s).ok_or_else(|| arg_error(&format!("argument --{name}: invalid float value: {}", text::repr(s)))),
+        None => Some(default),
+        Some(s) => text::py_float(s).filter(|v| (10.0..=2000.0).contains(v)),
     }
+}
+
+fn float_opt(a: &args::Args, name: &str, default: f64) -> Result<f64, QErr> {
+    let bad = || arg_error(&format!("argument --{name}: not a length in mm: {}", text::repr(a.value(name).unwrap_or(""))));
+    mm_opt(a, name, default).ok_or_else(bad)
 }
 
 /// `q design svg-chart …`
@@ -869,22 +984,18 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         decimal_comma: a.flag("decimal-comma"),
         allow_gaps: a.flag("allow-gaps"),
         donut: false,
+        horizontal: a.flag("horizontal"),
+        highlight: g("highlight"),
+        drop_total: a.flag("drop-total"),
+        hide_title: a.flag("hide-title"),
         force: a.flag("force"),
     };
-    if let Ok((_, enc)) = read_csv_text(&p.data) {
-        say_encoding(&p.data, enc);
-    }
     run(&p)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn patterns_compile() {
-        assert!(qlib::re::force_all(&[&PLAIN_NUMBER]).is_empty());
-    }
 
     #[test]
     fn g_format_like_python() {
@@ -900,7 +1011,7 @@ mod tests {
     #[test]
     fn csv_like_python() {
         // csv.reader(io.StringIO('a,b\r\n"x, y",2\n\n"m\nn",3'))
-        let r = csv_rows("a,b\r\n\"x, y\",2\n\n\"m\nn\",3");
+        let r = csv_rows("a,b\r\n\"x, y\",2\n\n\"m\nn\",3", ',');
         assert_eq!(r.first(), Some(&(1, vec!["a".to_owned(), "b".to_owned()])));
         assert_eq!(r.get(1), Some(&(2, vec!["x, y".to_owned(), "2".to_owned()])));
         assert_eq!(r.get(2), Some(&(3, vec![])));
@@ -921,10 +1032,7 @@ mod tests {
     }
 
     #[test]
-    fn ticks_and_numbers() {
+    fn ticks() {
         assert_eq!(nice_ticks(0.0, 37.0, 5.0), vec![0.0, 10.0, 20.0, 30.0, 40.0]);
-        assert_eq!(number("1234.5", false), Some(1234.5));
-        assert_eq!(number("1,5", true), Some(1.5));
-        assert_eq!(number("1,000", false), None);
     }
 }

@@ -108,8 +108,41 @@ fn beyond(layers: &[Vec<usize>], rank: &[usize], n: usize, x: usize, side: i32) 
     rest.iter().filter(|y| **y < n).count() as i32
 }
 
-/// Layer, order and place the nodes of flow / block / state; route the edges.
-pub(super) fn layered(m: &mut Model) {
+/// Another order of each layer, the same for the same `turn`; `turn` 0 keeps the order.
+fn shuffle(layers: &mut [Vec<usize>], turn: u32) {
+    if turn == 0 {
+        return;
+    }
+    let mut x = turn.wrapping_mul(0x9E37_79B9) | 1;
+    for layer in layers {
+        for i in (1..layer.len()).rev() {
+            x ^= x << 13;
+            x ^= x >> 17;
+            x ^= x << 5;
+            layer.swap(i, x as usize % (i + 1));
+        }
+    }
+}
+
+/// How often two lines of the drawing cross. A line that ends on another, or runs into the same arrow, does not.
+fn drawn_crossings(m: &Model) -> usize {
+    let mut segs: Vec<(usize, P, P)> = Vec::new();
+    for (ei, e) in m.edges.iter().enumerate() {
+        segs.extend(e.points.windows(2).filter_map(|w| Some((ei, *w.first()?, *w.get(1)?))));
+    }
+    let flat = |s: &(usize, P, P)| (s.1.1 - s.2.1).abs() < 0.5;
+    let inside = |v: f64, a: f64, b: f64| a.min(b) + 1.0 < v && v < a.max(b) - 1.0;
+    let level: Vec<_> = segs.iter().filter(|s| flat(s)).collect();
+    let upright: Vec<_> = segs.iter().filter(|s| !flat(s)).collect();
+    level
+        .iter()
+        .map(|h| upright.iter().filter(|v| v.0 != h.0 && inside(v.1.0, h.1.0, h.2.0) && inside(h.1.1, v.1.1, v.2.1)).count())
+        .sum()
+}
+
+/// Layer, order and place the nodes of flow / block / state; route the edges. `order` 0 starts from the order of the
+/// spec, any other number from another one.
+pub(super) fn layered(m: &mut Model, order: u32) {
     let tb = m.direction == "TB";
     let n = m.nodes.len();
     let ne = m.edges.len();
@@ -217,6 +250,7 @@ pub(super) fn layered(m: &mut Model) {
             *c = chain;
         }
     }
+    shuffle(&mut layers, order);
     let total = next_id;
     let mut links: Vec<(usize, usize)> = Vec::new();
     for chain in &chains {
@@ -308,7 +342,6 @@ pub(super) fn layered(m: &mut Model) {
             }
         }
     }
-    m.crossings = crossings(&layers, &rank, &links, total);
     if is_er {
         for (x, nd) in m.nodes.iter_mut().enumerate() {
             let ends = |to: bool| m.edges.iter().filter(|e| e.route == Route::Down && (if to { e.to } else { e.from }) == x).count();
@@ -440,6 +473,7 @@ pub(super) fn layered(m: &mut Model) {
         turn(e);
         e.points.reverse();
     }
+    m.crossings = drawn_crossings(m);
 }
 
 /// Swap the two ends of a relation.

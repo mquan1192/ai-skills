@@ -7,13 +7,25 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ### Added
 - `print`: `q design report-check` finds a total row whose number is not the sum of its column (H19, a CHECK), in Vietnamese, Japanese and English and in both number styles. Columns with a rate, an average, a unit or a text are left out.
 - `extract`: works with Playwright itself when `playwright-cli` is not installed: one small script opens the page, takes the same values and closes.
+- **`q design shot FILE`** takes a PNG of a local HTML page, a deck (`--page N` or `all`) or an SVG with the installed browser, offline, so that Claude looks at its work. The skills `web`, `deck`, `chart` and `diagram` name it where they say "look". It never overwrites without `--force`.
+- `deck`: `q design deck-pdf` reports the real text size inside a scaled figure (D24), low contrast (D25), a block over text or two texts over each other (D26) and a nearly empty slide (D27).
+- `chart`: `--highlight NAME` keeps one bar, line or slice in colour and greys the rest; `--drop-total` leaves out a total row; `--hide-title` for a slide that already has the title; `--width-mm`, `--height-mm`, `--tokens` and `--decimal-comma` as in `svg-chart`.
+- `chart`: CSV files separated by semicolons or tabs, with a BOM, with a decimal comma or thousands separators. A `NOTE` says how a number such as `1.240` was read when it can mean two values, and names a row that looks like a total.
 
 ### Changed
+- `chart`: long names wrap; bars whose names still do not fit run to the right, with a `NOTE` (`--horizontal` asks for it and now works); dates are thinned out; names at the ends of lines are spread. A `CHECK` line says which texts still overlap or run out of the picture.
+- `chart`: every bad cell is listed in one run, not only the first. A row with more cells than the header is an error.
+- `svg-chart`: `--decimal-comma` only says how the file is read; the numbers on the chart follow `--lang`.
+- `diagram`: `flow` and `er` take up to 16 nodes and 24 edges (the other types stay at 9 and 12). When a layout has an overlap, 40 other orders are tried before the command gives up; block diagrams gain most.
+- `deck`: number cards of the template have equal width, the unit stands on its own line (`.unit`), little content is centred, a figure and its caption are centred together.
 - **`liquid-glass` is no longer listed in every session.** The router of `q-core` brings it when your message asks for the effect by name ("a liquid glass bar", "hiệu ứng kính lỏng", "リキッドグラスに"), and `/q-design:liquid-glass` works as before. Claude no longer opens it by itself, so without `q-core`, or with the router off, type the command. This frees 192 description characters.
 - `web`: a suggestion of liquid glass names the command to type.
 
 ### Fixed
 - **`extract`: the colour variables of Tailwind 4 pages were lost.** Custom properties are read on `:root`, `:host` and `html`, also inside `@layer`, `@media`, `@supports`, `@container` and `@import`; values under a condition that is not in force (a dark palette) are listed apart.
+- `web`: `q design render-check` said `OK` at 375 px for a page that overflows on a phone, because the browser window is never narrower than 500 px. The page is now measured in a frame of exactly 375 px; when it refuses the frame or behaves differently in it, the line is `CHECK R01`, not `OK`.
+- `diagram`: the number of crossings counts the drawn lines; a state diagram with three crossings said 0.
+- `deck`: the words of `<title>` and `<desc>` of an SVG no longer count for D08.
 
 ## [4.3.0] - 2026-12-31
 

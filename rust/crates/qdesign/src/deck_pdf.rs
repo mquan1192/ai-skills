@@ -1,7 +1,7 @@
 //! Port of plugins/q-design/skills/deck/scripts/deck_pdf.py.
 //!
-//! Measures every slide of a 16:9 HTML deck in a browser already installed (rule D20), prints the deck to PDF and
-//! checks the PDF. Exit code: 0 = PDF written (or dry run) and no FAIL, 1 = at least one FAIL or printing failed,
+//! Measures every slide of a 16:9 HTML deck in a browser already installed (rule D20) and looks at it as a viewer does
+//! (rules D24-D27, `data/deck-look.js`), prints the deck to PDF and checks the PDF. Exit code: 0 = PDF written (or dry run) and no FAIL, 1 = at least one FAIL or printing failed,
 //! 2 = usage error, 3 = no browser found or it renders nothing here, 4 = network load or code (D04): nothing written.
 
 use crate::deck_check::{self, Finding, MAX_CHARS, fails, ordered};
@@ -20,8 +20,17 @@ use std::path::Path;
 const WIDTH: i64 = 1280;
 const HEIGHT: i64 = 720;
 const TOLERANCE: i64 = 1;
+/// Rule of the skill: no text below 15 px. The probe counts from 14.5, since a chart scales to 14.8.
+const MIN_PX: i64 = 15;
+/// Below this size and this contrast nobody in the room reads the text.
+const FAIL_PX: f64 = 10.0;
+const FAIL_CONTRAST: f64 = 3.0;
+/// The part of a slide that text and figures cover. One line of body text is about 0.02.
+const MIN_FILL: f64 = 0.01;
 const PROBE: &str = concat!(
-    r#"<script>(function(){function name(e){var n=e.tagName.toLowerCase();if(e.id){n+='#'+e.id;}"#,
+    "<script>(function(){",
+    include_str!("data/deck-look.js"),
+    r#"function name(e){var n=e.tagName.toLowerCase();if(e.id){n+='#'+e.id;}"#,
     r#"else if(typeof e.className==='string'&&e.className.trim()){n+='.'+e.className.trim().split(/\s+/)[0];}"#,
     r#"return n;}function run(){var out=[],s=document.querySelectorAll('section.slide');for(var i=0;i<s.length;"#,
     r#"i++){var r=s[i].getBoundingClientRect(),o=[],dy=s[i].scrollHeight-s[i].clientHeight,dx=s[i].scrollWidth-s"#,
@@ -29,7 +38,9 @@ const PROBE: &str = concat!(
     r#"if(all[k].closest('.notes')){continue;}var b=all[k].getBoundingClientRect();"#,
     r#"if(b.width===0&&b.height===0){continue;}"#,
     r#"if(b.right>r.right+1||b.bottom>r.bottom+1||b.left<r.left-1||b.top<r.top-1){o.push(name(all[k]));}}"#,
-    r#"out.push({w:Math.round(r.width),h:Math.round(r.height),dx:dx,dy:dy,off:o});}"#,
+    // the browser says what lies at a point only inside its window
+    r#"s[i].scrollIntoView({behavior:'instant',block:'start'});var l=null,bad='';try{l=look(s[i]);}catch(x){bad=String(x);}"#,
+    r#"out.push({w:Math.round(r.width),h:Math.round(r.height),dx:dx,dy:dy,off:o,kind:s[i].dataset.kind||'',look:l,bad:bad});}"#,
     r#"document.documentElement.setAttribute('data-deck',JSON.stringify(out));}"#,
     r#"window.addEventListener('load',function(){setTimeout(run,300);});})();</script>"#,
 );
@@ -46,7 +57,7 @@ pub fn statics() -> Vec<&'static StaticRe> {
     vec![&URL]
 }
 
-/// The probe result, one object `{w, h, dx, dy, off}` per slide; `None` when the page did not render here.
+/// The probe result, one object `{w, h, dx, dy, off, kind, look, bad}` per slide; `None` when the page did not render here.
 fn measure(browser: &str, source: &Path, page: &str, timeout: i64) -> Result<Option<Vec<Value>>, QErr> {
     let head = base_tag(source, page);
     let page = insert_after(&HEAD, page, &head).unwrap_or_else(|| format!("{head}{page}"));
@@ -93,6 +104,58 @@ fn overflow_findings(name: &str, slides: &[Value], found: &mut Vec<Finding>) {
             let m = format!("content does not fit the slide ({})", parts.join("; "));
             let fix = "cut words, split the slide or use a roomier layout; do not shrink text below 15 px";
             found.push(Finding::new(true, "D20", &place, m, fix));
+        }
+    }
+}
+
+/// The findings of `data/deck-look.js`. FAIL only for what no viewer can read; the rest is a CHECK.
+fn look_findings(name: &str, slides: &[Value], found: &mut Vec<Finding>) {
+    for (i, s) in slides.iter().enumerate() {
+        let place = format!("{name} slide {}", i + 1);
+        let mut add = |fail, rule, m: String, fix| found.push(Finding::new(fail, rule, &place, m, fix));
+        let Some(l) = s.get("look").filter(|l| l.is_object()) else {
+            if let Some(why) = s.get("bad").and_then(Value::as_str) {
+                add(false, "D24", format!("text size, contrast and overlap were not measured ({why})"), "look at the slide: q design shot");
+            }
+            continue;
+        };
+        let num = |v: &Value, k: &str| v.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+        let word = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
+        let list = |k: &str| l.get(k).and_then(Value::as_array).cloned().unwrap_or_default();
+        let count = |k: usize| l.get("counts").and_then(|c| c.get(k)).and_then(Value::as_i64).unwrap_or(0);
+        let more = |k: usize, shown: usize| match count(k) - i64::try_from(shown).unwrap_or(0) {
+            n if n > 0 => format!("; {n} more"),
+            _ => String::new(),
+        };
+        let (tiny, px) = (int(l, "tiny"), num(l, "px"));
+        if tiny > 0 {
+            let m = format!("{tiny} text(s) smaller than {MIN_PX} px as shown, the smallest {px:.1} px (\"{}\")", word(l, "tinyText"));
+            let fix = "a figure shrinks with its drawing: fewer boxes, direction TB, a chart in the default size, or two slides";
+            add(px < FAIL_PX, "D24", m, fix);
+        }
+        let low = list("contrast");
+        if let Some(worst) = low.first() {
+            let items: Vec<String> =
+                low.iter().map(|c| format!("\"{}\" {:.2}:1 (needs {}:1)", word(c, "t"), num(c, "r"), num(c, "need"))).collect();
+            let m = format!("low contrast: {}{}", items.join(", "), more(0, low.len()));
+            add(num(worst, "r") < FAIL_CONTRAST, "D25", m, "make the text darker or its background lighter");
+        }
+        let covered = list("cover");
+        if let Some(worst) = covered.first() {
+            let items: Vec<String> = covered.iter().map(|c| format!("\"{}\" under {}", word(c, "t"), word(c, "by"))).collect();
+            let m = format!("a block lies over text: {}{}", items.join(", "), more(1, covered.len()));
+            add(num(worst, "part") >= 0.5, "D26", m, "move the block, or give both a place in the layout");
+        }
+        let texts = list("over");
+        if !texts.is_empty() {
+            let items: Vec<String> = texts.iter().map(|c| format!("\"{}\" and \"{}\"", word(c, "a"), word(c, "b"))).collect();
+            let m = format!("text over text: {}{}", items.join(", "), more(2, texts.len()));
+            add(false, "D26", m, "shorten the words, make the figure again, or give both a place in the layout");
+        }
+        let kind = word(s, "kind");
+        if num(l, "fill") < MIN_FILL && !deck_check::FRAME_KINDS.contains(&kind.as_str()) {
+            let m = "next to nothing below the title".to_owned();
+            add(false, "D27", m, "merge it with a neighbour, add the evidence, or mark it data-kind=\"section\"");
         }
     }
 }
@@ -196,6 +259,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         }
         Some(measured) => {
             overflow_findings(name, &measured, &mut found);
+            look_findings(name, &measured, &mut found);
             if measured.len() != slides {
                 let m = format!("the browser counted {} slide(s), the HTML check {slides}", measured.len());
                 found.push(d20(false, m, "look for a <section class=\"slide\"> inside another one"));
@@ -253,6 +317,72 @@ mod tests {
         let got: Vec<_> = found.iter().map(|f| f.message.as_str()).collect();
         let fit = "content does not fit the slide (2 px too tall; 3 px too wide; outside the slide: p.a, li)";
         assert_eq!(got, ["slide box is 1280 x 1000 px, not 1280 x 720", fit]);
+        Ok(())
+    }
+
+    const TEMPLATE: &str = include_str!("../../../../plugins/q-design/skills/deck/templates/deck.html");
+
+    /// `FAIL|CHECK rule slide` of rules D24-D27 for a deck in this machine's browser; `None` = no browser that renders.
+    fn looked(page: &str) -> Result<Option<Vec<String>>, QErr> {
+        let Ok(browser) = find_browser(None) else { return Ok(None) };
+        let Some(slides) = measure(&browser, Path::new("d.html"), page, 60)? else { return Ok(None) };
+        assert!(slides.iter().all(|s| s.get("look").is_some_and(Value::is_object)), "{slides:?}");
+        let mut found = Vec::new();
+        overflow_findings("d", &slides, &mut found);
+        look_findings("d", &slides, &mut found);
+        let word = |f: &Finding| format!("{} {} {}", if f.fail { "FAIL" } else { "CHECK" }, f.rule, f.place);
+        Ok(Some(found.iter().map(|f| if f.rule == "D20" { f.line() } else { word(f) }).collect()))
+    }
+
+    fn deck(slides: &[&str]) -> String {
+        let head = TEMPLATE.split("<body>").next().unwrap_or("");
+        let slides: String = slides.iter().map(|s| format!("<section class=\"slide\" data-kind=\"content\"><h2>Lỗi giảm</h2>{s}</section>\n")).collect();
+        format!("{head}<body>{slides}</body></html>")
+    }
+
+    #[test]
+    fn a_good_deck_stays_clean() -> Result<(), QErr> {
+        let vi = [("First finding", "88 % lỗi đến từ nhập tay"), ("One line of evidence with its source.", "327 trên 371 lỗi, từ tháng 7.")];
+        let ja = [("First finding", "入力ミスが全体の八割を占める"), ("One line of evidence with its source.", "七月から十二月までの三百件。"),
+            ("The numbers that carry the message", "数字で見る効果"), ("hours per order", "時間／件")];
+        for (lang, words) in [("en", &[][..]), ("vi", &vi[..]), ("ja", &ja[..])] {
+            let mut page = TEMPLATE.replacen("lang=\"en\"", &format!("lang=\"{lang}\""), 1);
+            for (a, b) in words {
+                page = page.replace(a, b);
+            }
+            let Some(found) = looked(&page)? else { return Ok(()) };
+            assert_eq!(found, Vec::<String>::new(), "{lang}");
+        }
+        // words on a picture and behind an ornament for the eye only, a table, a power, a figure in its own size
+        let page = deck(&[
+            "<p style=\"background:linear-gradient(#000,#fff);color:#777;padding:9px\">Chữ trên nền chuyển màu, không đo được</p><p>một hai</p>",
+            "<div style=\"position:relative\"><span aria-hidden=\"true\" style=\"position:absolute;font-size:90px;color:#eee\">01</span><p style=\"position:relative\">Nội dung chính của trang này</p></div>",
+            "<table><tr><th>Kho</th><th class=\"num\">m<sup>2</sup></th></tr><tr><td>Kho A</td><td class=\"num\">1.250</td></tr></table>",
+            "<figure><svg viewBox=\"0 0 400 100\" style=\"width:800px\"><rect width=\"400\" height=\"100\" fill=\"#1f3a4d\"/><text x=\"9\" y=\"40\" font-size=\"12\" fill=\"#fff\">在庫</text></svg></figure>",
+        ]);
+        assert_eq!(looked(&page)?.unwrap_or_default(), Vec::<String>::new());
+        Ok(())
+    }
+
+    #[test]
+    fn what_a_viewer_cannot_read_is_named() -> Result<(), QErr> {
+        let filler = "<p>Một dòng nội dung đủ dài để trang này không bị coi là gần như trống.</p>";
+        let page = deck(&[
+            // 12 px in a drawing shown at half its size; the CSS holds no small size
+            "<figure><svg viewBox=\"0 0 2240 400\"><text x=\"9\" y=\"40\" font-size=\"12\">nhãn</text></svg></figure>",
+            "<figure><svg viewBox=\"0 0 1120 400\"><text x=\"9\" y=\"40\" font-size=\"12\">nhãn</text></svg></figure>",
+            "<p style=\"color:#ccc\">Chữ quá nhạt trên nền trắng, không ai trong phòng đọc được</p>",
+            "<p style=\"color:#808080;font-size:20px\">Chữ hơi nhạt trên nền trắng, cần người nhìn lại một lần</p>",
+            &format!("{filler}<div style=\"position:absolute;left:60px;top:100px;width:900px;height:90px;background:#c56f1a\"></div>"),
+            "<figure><svg viewBox=\"0 0 1120 400\"><text x=\"9\" y=\"40\" font-size=\"20\">Sai số liệu</text><text x=\"60\" y=\"42\" font-size=\"20\">在庫引当</text></svg></figure>",
+            "<div class=\"body\"><h3>Một ý</h3></div>",
+        ]);
+        let Some(found) = looked(&page)? else { return Ok(()) };
+        let want = [
+            "FAIL D24 d slide 1", "CHECK D24 d slide 2", "FAIL D25 d slide 3", "CHECK D25 d slide 4", "FAIL D26 d slide 5",
+            "CHECK D26 d slide 6", "CHECK D27 d slide 7",
+        ];
+        assert_eq!(found, want);
         Ok(())
     }
 }

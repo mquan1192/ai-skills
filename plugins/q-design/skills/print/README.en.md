@@ -113,7 +113,7 @@ No configuration key of its own. The environment variable `REPORT_BROWSER` (brow
 | The PDF is not overwritten | Add `--force` |
 | P07 reports empty boxes | No installed font has that character; change the font stack or the character |
 | P09 reports Japanese text | Keep the font stack of the template, or install a Japanese font (Noto Sans CJK JP, IPAexGothic) |
-| `svg-chart` stops at a CSV line | Empty or non-numeric cell, or a thousands separator; fix the cell, or use `--allow-gaps` / `--decimal-comma` |
+| `svg-chart` stops at a CSV line | Empty or non-numeric cell; fix the cell, or use `--allow-gaps` / `--decimal-comma` |
 
 ### Tests
 - `cargo test --locked -p qdesign` (in `rust/`): the tests of the design commands, with the report check, charts and PDF export.

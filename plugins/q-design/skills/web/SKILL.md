@@ -49,7 +49,8 @@ Starter files, as needed: `tokens/` and `examples/` (dashboard, landing, article
 ## Commands
 
 - `q design ui-lint PATH...`: `file:line QLnn rule: message` (31 hints); exit 1 = findings.
-- `q design render-check PAGE.html`: 375 / 768 / 1280 px; FAIL R01 overflow, R02 script error, R03 not finished; `CHECK R01` = width not tested; exit 3 = no browser.
+- `q design render-check PAGE.html`: 375 / 768 / 1280 px; FAIL R01 overflow, R02 script error, R03 not finished; `CHECK R01` = width not measured; exit 3 = no browser.
+- `q design shot PAGE.html --width 375 [--page all]`: PNG next to the page; Read it to look.
 - `q design contrast-gate input.json`: contrast of colour pairs ([format](references/contrast-gate.md)); `--output` saves it.
 
 If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.

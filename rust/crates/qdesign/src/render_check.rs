@@ -2,11 +2,15 @@
 //!
 //! Renders one local HTML file at 375 / 768 / 1280 px with a browser already installed (offline) and reports
 //! horizontal overflow (R01), script and resource errors (R02) and a render that did not complete (R03).
+//!
+//! Chromium lays no window out below its own minimum (500 px on Linux). Such a width is measured in a frame of exactly
+//! that width. The same page in a frame as wide as the window has to look like the page itself; when it does not (a
+//! script that tests `window.top`, a page that leaves its frame) the width counts as not measured.
 //! Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = usage error, 3 = no browser found, or it prints nothing here.
 
 use crate::deck_pdf::{URL, int, strings};
 use crate::html_to_pdf::{
-    HEAD, base_tag, before_body_end, dump_dom, find_browser, insert_after, local_html, probe_result, py_path,
+    HEAD, base_tag, before_body_end, dump_dom, dump_dom_of, find_browser, insert_after, local_html, probe_result, py_path,
     why_no_start,
 };
 use crate::report_check::{is_match, read_html};
@@ -34,8 +38,17 @@ const TAIL_PROBE: &str = concat!(
     r#"i++){var r=all[i].getBoundingClientRect();if(r.width>0&&r.right>w+1){var n=all[i].tagName.toLowerCase();"#,
     r#"if(all[i].id){n+='#'+all[i].id;}else if(typeof all[i].className==='string'&&all[i].className){"#,
     r#"n+='.'+all[i].className.trim().split(/\s+/)[0];}o.push(n);}}d.setAttribute('data-rc',JSON.stringify({"#,
-    r#"iw:w,sw:d.scrollWidth,off:o,err:window.__rcErr||[]}));}window.addEventListener('load',function(){"#,
-    r#"setTimeout(run,300);});})();</script>"#,
+    r#"iw:w,sw:d.scrollWidth,sh:d.scrollHeight,slides:document.querySelectorAll('section.slide').length,off:o,n:all.length,tx:document.body?document.body.innerText.length:0,"#,
+    r#"err:window.__rcErr||[]}));if(window.name.indexOf('q-rc-')===0){"#,
+    r#"window.parent.postMessage(window.name+' '+d.getAttribute('data-rc'),'*');}}"#,
+    r#"window.addEventListener('load',function(){setTimeout(run,300);});})();</script>"#,
+);
+/// Holds `page.html` twice: as wide as the window was, and as wide as asked. Keeps what the two frames send.
+const FRAMES: &str = concat!(
+    r#"<!doctype html><html><head><meta charset="utf-8"><title>frames</title><script>var got={};"#,
+    r#"window.addEventListener('message',function(e){var m=/^q-rc-(same|asked) (.*)$/.exec(String(e.data));"#,
+    r#"if(m){got[m[1]]=JSON.parse(m[2]);"#,
+    r#"document.documentElement.setAttribute('data-rcf',JSON.stringify(got));}});</script></head><body>"#,
 );
 const PROBE_PAGE: &str = "<!doctype html><html><head><title>probe</title></head><body><p>probe</p></body></html>";
 
@@ -64,6 +77,49 @@ fn render(browser: &str, source: &Path, page: &str, width: i64, timeout: i64) ->
     Ok(dom.and_then(|d| probe_result(&d, "data-rc")).filter(Value::is_object))
 }
 
+/// The two frames as a page: `window` px (what the browser did by itself) and `width` px (what was asked).
+fn frames_page(window: i64, width: i64) -> String {
+    let frame = |name: &str, w: i64| {
+        format!("<iframe name=\"q-rc-{name}\" src=\"page.html\" width=\"{w}\" height=\"{HEIGHT}\" style=\"border:0\"></iframe>")
+    };
+    format!("{FRAMES}{}{}</body></html>", frame("same", window), frame("asked", width))
+}
+
+/// Does the page look the same in a frame as on its own? Clocks and counters may change a little text.
+fn alike(alone: &Value, framed: &Value) -> bool {
+    let near = |key: &str, slack: i64| (int(alone, key) - int(framed, key)).abs() <= slack;
+    near("iw", TOLERANCE)
+        && near("sw", TOLERANCE)
+        && near("n", int(alone, "n") / 50)
+        && near("tx", 2 + int(alone, "tx") / 50)
+        && strings(alone, "err").len() == strings(framed, "err").len()
+}
+
+/// The probe result in a frame of `width` px; `None` when the page does not behave the same in a frame.
+fn render_framed(
+    browser: &str, source: &Path, page: &str, width: i64, alone: &Value, timeout: i64,
+) -> Result<Option<Value>, QErr> {
+    let window = int(alone, "iw");
+    let files = [("page.html", inject_probe(source, page)), ("frames.html", frames_page(window, width))];
+    let dom = dump_dom_of(browser, &files, "frames.html", (window + width + 100, HEIGHT + 100), &[], timeout)?;
+    let Some(got) = dom.and_then(|d| probe_result(&d, "data-rcf")) else { return Ok(None) };
+    let same = got.get("same").is_some_and(|f| alike(alone, f));
+    Ok(got.get("asked").filter(|f| same && (int(f, "iw") - width).abs() <= TOLERANCE).cloned())
+}
+
+/// The probe result at `width` px: of the page itself, or of the page in a frame when the browser has no window as
+/// narrow as that. `iw` of the result differs from `width` when neither measured it.
+pub(crate) fn measured(
+    browser: &str, source: &Path, page: &str, width: i64, timeout: i64,
+) -> Result<Option<Value>, QErr> {
+    let Some(alone) = render(browser, source, page, width, timeout)? else { return Ok(None) };
+    if int(&alone, "iw") <= width + TOLERANCE {
+        return Ok(Some(alone));
+    }
+    let framed = render_framed(browser, source, page, width, &alone, timeout)?;
+    Ok(Some(framed.unwrap_or(alone)))
+}
+
 /// `(status, rule, message)` lines for one width from a probe result.
 fn judge(width: i64, data: Option<&Value>) -> Vec<(&'static str, &'static str, String)> {
     let Some(data) = data else {
@@ -74,11 +130,12 @@ fn judge(width: i64, data: Option<&Value>) -> Vec<(&'static str, &'static str, S
     let (iw, sw) = (int(data, "iw"), int(data, "sw"));
     if iw != 0 && (iw - width).abs() > TOLERANCE {
         let m = format!(
-            "{width} px: the browser window is {iw} px wide (its own minimum); the overflow test used that width"
+            "{width} px: not measured. The browser window is {iw} px wide (its own minimum) and the page behaves \
+             differently inside a frame (does a script test window.top?); look at a picture: q design shot PAGE.html \
+             --width {width}"
         );
         lines.push(("CHECK", "R01", m));
-    }
-    if sw > iw + TOLERANCE {
+    } else if sw > iw + TOLERANCE {
         let off = strings(data, "off").join(", ");
         let extra = if off.is_empty() { off } else { format!("; first elements past the edge: {off}") };
         let m = format!("{width} px: horizontal overflow, content {sw} px in a {iw} px window{extra}");
@@ -140,7 +197,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     };
     let mut failed = false;
     for (i, width) in widths.into_iter().enumerate() {
-        let data = render(&browser, source, &page, width, timeout)?;
+        let data = measured(&browser, source, &page, width, timeout)?;
         // some headless setups exit 0 and print nothing: probed once with a page that is known to be good
         if data.is_none() && i == 0 && render(&browser, source, PROBE_PAGE, 800, timeout)?.is_none() {
             if let Some(why) = why_no_start(&browser, timeout)? {
@@ -172,7 +229,54 @@ mod tests {
         assert!(inject_probe(Path::new("x"), "<p></BODY>").ends_with("</script></BODY>"));
         let data = qlib::pyjson::loads(r#"{"iw":492,"sw":500,"off":["div.a"],"err":["x","y"]}"#)?;
         let got: Vec<_> = judge(375, Some(&data)).into_iter().map(|l| (l.0, l.1)).collect();
-        assert_eq!(got, [("CHECK", "R01"), ("FAIL", "R01"), ("FAIL", "R02")]);
+        // a width that was not measured gets no verdict on overflow, neither OK nor FAIL
+        assert_eq!(got, [("CHECK", "R01"), ("FAIL", "R02")]);
+        Ok(())
+    }
+
+    #[test]
+    fn a_frame_counts_only_when_the_page_is_the_same_in_it() -> Result<(), QErr> {
+        let alone = qlib::pyjson::loads(r#"{"iw":500,"sw":500,"n":120,"tx":900,"err":[]}"#)?;
+        for (framed, same) in [
+            (r#"{"iw":500,"sw":500,"n":120,"tx":903,"err":[]}"#, true),
+            (r#"{"iw":500,"sw":500,"n":120,"tx":0,"err":[]}"#, false),
+            (r#"{"iw":500,"sw":620,"n":120,"tx":900,"err":[]}"#, false),
+            (r#"{"iw":500,"sw":500,"n":120,"tx":900,"err":["blocked"]}"#, false),
+        ] {
+            assert_eq!(alike(&alone, &qlib::pyjson::loads(framed)?), same, "{framed}");
+        }
+        let page = frames_page(500, 375);
+        assert!(page.contains("name=\"q-rc-same\" src=\"page.html\" width=\"500\""), "{page}");
+        assert!(page.contains("name=\"q-rc-asked\" src=\"page.html\" width=\"375\""), "{page}");
+        Ok(())
+    }
+
+    /// The lines of one page at 375 px in the browser of this machine; `None` = no browser that renders here.
+    fn at_375(body: &str) -> Result<Option<Vec<(&'static str, &'static str)>>, QErr> {
+        let Ok(browser) = find_browser(None) else { return Ok(None) };
+        let page = format!("<!doctype html><html><head><meta charset=utf-8><title>t</title></head><body>{body}</body></html>");
+        let Some(seen) = measured(&browser, Path::new("x.html"), &page, 375, 60)? else { return Ok(None) };
+        Ok(Some(judge(375, Some(&seen)).into_iter().map(|l| (l.0, l.1)).collect()))
+    }
+
+    #[test]
+    fn a_phone_width_is_measured_at_that_width() -> Result<(), QErr> {
+        // 430 px of content, and a rule that only a phone sees
+        let wide = "<style>@media(max-width:400px){p{width:460px}}</style><p>một, 一, one</p>";
+        let good = "<style>p{max-width:100%}</style><p>một, 一, one</p>";
+        for (body, want) in [(wide, "FAIL"), ("<div style=min-width:430px>x</div>", "FAIL"), (good, "OK")] {
+            let Some(got) = at_375(body)? else { return Ok(()) };
+            assert_eq!(got.first(), Some(&(want, "R01")), "{body}");
+        }
+        // these pages are not themselves in a frame: no verdict, above all no OK
+        for body in [
+            "<script>if(top!==self){document.documentElement.innerHTML='<body>no frames'}</script><div style=width:460px>a text</div>",
+            "<script>if(top!==self){top.location=self.location}</script><div style=min-width:460px>x</div>",
+            "<script>if(window.parent!==window){document.write('<style>div{display:none}</style>')}</script><div style=width:460px>a longer text</div>",
+        ] {
+            let got = at_375(body)?.unwrap_or_default();
+            assert_eq!(got.iter().filter(|l| l.1 == "R01").collect::<Vec<_>>(), [&("CHECK", "R01")], "{body}");
+        }
         Ok(())
     }
 }

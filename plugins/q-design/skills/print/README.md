@@ -114,7 +114,7 @@ Không có khóa cấu hình riêng. Có thể đặt biến môi trường `REP
 | PDF không bị ghi đè | Thêm `--force` |
 | P07 báo ô trống | Không font nào trên máy có ký tự đó; đổi font stack hoặc ký tự |
 | P09 báo chữ Nhật | Giữ font stack của mẫu, hoặc cài một font Nhật (Noto Sans CJK JP, IPAexGothic) |
-| `svg-chart` dừng ở một dòng CSV | Ô trống, không phải số, hoặc có dấu phân cách hàng nghìn; sửa ô, hoặc dùng `--allow-gaps` / `--decimal-comma` |
+| `svg-chart` dừng ở một dòng CSV | Ô trống hoặc không phải số; sửa ô, hoặc dùng `--allow-gaps` / `--decimal-comma` |
 
 ### Kiểm thử
 - `cargo test --locked -p qdesign` (trong `rust/`): test của các lệnh thiết kế, gồm kiểm báo cáo, biểu đồ, xuất PDF.

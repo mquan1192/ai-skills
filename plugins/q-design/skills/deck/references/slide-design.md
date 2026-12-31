@@ -34,7 +34,7 @@ How a 16:9 deck from `templates/deck.html` should look. Read before the first de
 | `data-layout` | Use for | Template block |
 |---|---|---|
 | `points` | 2–4 findings with one line of evidence each | `.points` + `.point` + `.mark` |
-| `stats` | 1–3 large numbers with labels | `.stats` + `.stat` |
+| `stats` | 1–3 large numbers with labels | `.stats` + `.stat`; a unit of more than one or two letters goes on its own line, `.unit` |
 | `compare` | two options, before / after | `.compare`; the proposed side gets `.pick` |
 | `steps` | a process or timeline, 3–5 steps | `.steps` + `.step` |
 | `cols` | text left, figure right | `.cols` (`.wide-left` for 3:2) |
@@ -43,7 +43,7 @@ How a 16:9 deck from `templates/deck.html` should look. Read before the first de
 
 - Vary the layout from slide to slide; three slides in a row with one layout is a CHECK (D12).
 - Every content slide carries a visual element: a chart, table, figure, image, number block or the motif (D07).
-- Charts: make the SVG with `/q-design:chart`, place it inline, give it a `<title>`. Use the same label size and colour on every chart. Whole slide: `q design chart` at its default size gives labels of about 15 px. Half a slide (`cols`): `q design svg-chart … --width-mm 110 --height-mm 82`, otherwise the labels shrink to about 11 px.
+- Charts: make the SVG with `/q-design:chart`, place it inline, give it a `<title>`. Use the same label size and colour on every chart. Whole slide: `q design chart` at its default size gives labels of about 15 px. Half a slide (`cols`): `--width-mm 110 --height-mm 82`, otherwise the labels shrink to about 11 px. `--hide-title` when the slide title says the same.
 - Numbers, large units (triệu, 億, million) and dates per language: [tables and numbers](../../print/references/tables-numbers.md) § Large units and dates.
 
 ## 4. Type and spacing
