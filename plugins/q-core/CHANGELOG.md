@@ -15,6 +15,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `writing-prompt`: a request for one paragraph ("tóm tắt trong một đoạn", "in one paragraph", 「一段落で」) names `/q-write:edit` or `/q-write:digest`, and the line for any short passage adds that three or more items of one kind go one per bullet. It leaves that out when the user wants running text.
 
 ### Fixed
+- A time limit for a program that `q` starts holds for everything that program starts, too: the whole process group is ended, and `q` no longer waits for a program left behind with an open pipe.
 - `writing-prompt`: a Japanese request that ends in "チャットで回答して" no longer gets the line for mails, a summary paragraph from data no longer the one for `digest`, and "what I say on each slide" no longer the one for `report`.
 - Git Bash on Windows: sessions that start together no longer say "cannot write to …/bin" when one of them is refused a file for a moment; the step is tried again for two seconds, as the PowerShell script already does.
 - The router was silent for every message that Claude Code hands on from another chat. It now reads the words of yours that the message quotes, and nothing else of it; it stays silent when such a message is itself quoted in another one.
