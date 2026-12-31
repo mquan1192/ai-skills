@@ -43,7 +43,7 @@ flowchart TD
     M --> R
 ```
 
-Only the reference file of the chosen mode is read (`summary.md`, `compare.md` about 1.1 KB; `minutes.md` 4,399 bytes).
+Only the reference file of the chosen mode is read (`summary.md`, `compare.md` about 1.1 KB; `minutes.md` 4,559 bytes).
 
 **Rules for every mode** (`SKILL.md`):
 
@@ -77,8 +77,8 @@ listed; empty sections are left out. When the result is a text file, `q write fa
 
 ## 3. Technologies used
 
-- The skill is Markdown: `skills/digest/SKILL.md` (3,791 bytes) and 3 reference files `summary.md`, `compare.md`,
-  `minutes.md` (1,113, 1,173 and 4,399 bytes). The skill has no hook of its own; the machine check is
+- The skill is Markdown: `skills/digest/SKILL.md` (4,207 bytes) and 3 reference files `summary.md`, `compare.md`,
+  `minutes.md` (1,113, 1,173 and 4,559 bytes). The skill has no hook of its own; the machine check is
   `q write fact-check --mode summary`.
 - Source files (Markdown, Word, PDF, transcripts) are read with Claude Code's own file tools; the skill ships no format
   converter. Inference: which formats can be read depends on the Claude Code session's tools, not on the plugin.
@@ -95,8 +95,8 @@ listed; empty sections are left out. When the result is a text file, `q write fa
   belongs to `edit`, not to `digest`.
 - **Project-neutral.** `SKILL.md` and the reference files do not
   name `kb/`, `CLAUDE.md`, `in/`, `out/` or a `q-doc-…` skill.
-- **Context cost** (plugin README): the description always loaded is 229 characters; when used, `SKILL.md` adds 3,791
-  bytes plus one reference file of at most 4,399 bytes.
+- **Context cost** (plugin README): the description always loaded is 229 characters; when used, `SKILL.md` adds 4,207
+  bytes plus one reference file of at most 4,559 bytes.
 
 ## 5. Install
 
