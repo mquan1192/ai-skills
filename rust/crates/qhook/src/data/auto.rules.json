@@ -22,6 +22,14 @@
       ],
       "drop": ["バーコード", "レコード", "部品表"]
     },
+    "passage": {
+      "any": ["đoạn", "paragraph", "one-paragraph", "single-paragraph", "段落", "まとめ」", "まとめの文"],
+      "not": [
+        "viết liền", "liền mạch", "văn xuôi", "không gạch đầu dòng", "không dùng gạch đầu dòng", "đừng gạch đầu dòng", "đừng dùng gạch đầu dòng", "đừng tách", "không tách", "không xuống dòng", "không liệt kê", "đừng liệt kê", "không chia", "đừng chia", "không bullet", "đừng bullet",
+        "một câu", "1 câu", "no bullet", "no bullets", "no bullet points", "without bullet", "without bullets", "without bullet points", "not bullets", "don't use bullets", "no list", "no lists", "not a list", "running text", "prose", "one sentence", "a single sentence",
+        "箇条書きにしない", "箇条書きにせず", "箇条書きは使わ", "箇条書きなし", "箇条書きを使わ", "箇条書きではなく", "箇条書きじゃなく", "箇条書きは避け", "箇条書きは不要", "一文で", "1文で"
+      ]
+    },
     "writing-prompt": {
       "drop": [
         "biên dịch", "dịch vụ", "giao dịch", "chiến dịch", "dịch chuyển", "thông dịch", "liquid glass slide",
@@ -66,6 +74,15 @@
          "any": ["mở đầu", "mở bài", "lời kết", "kết bài", "câu chốt", "lời thoại", "kịch bản nói", "an opening", "the opening", "opening line", "opening lines", "opening and closing", "a closing", "the closing", "closing line", "closing lines", "script", "冒頭", "締めくくり", "締めの", "原稿", "話し始め"],
          "with": ["bài nói", "bài thuyết trình", "buổi thuyết trình", "thuyết trình", "trình bày", "bài phát biểu", "phát biểu", "my talk", "a talk", "the talk", "minute talk", "my speech", "a speech", "my presentation", "a presentation", "the presentation", "my pitch", "スピーチ", "プレゼン", "発表", "登壇", "朝礼"],
          "not": ["pptx", "powerpoint", "mail", "email", "メール", "code", "hàm", "function", "module", "class", "api", "component", "css", "html", "app", "client", "database", "test", "tests", "faq", "biên bản", "meeting minutes", "議事録", "tóm tắt", "summarize", "要約", "dịch", "translate", "翻訳", "関数", "コード", "スクリプト", "コンポーネント", "アプリ", "画面", "テスト"]},
+        {"skill": "/q-write:edit",
+         "any": ["một đoạn", "1 đoạn", "paragraph", "one-paragraph", "single-paragraph", "一段落", "1段落", "１段落", "一つの段落", "1つの段落", "ひとつの段落", "段落ひとつ", "段落一つ", "段落1つ"],
+         "sure": [
+           "{go}(?:gom|gộp|dồn|viết|tóm|cô đọng|thu gọn|gói gọn|tổng hợp|chuyển|ghép|rút gọn)(?!\\w)(?:(?!(?<!\\w)(?:code|hàm|function|class|module|script|api|component|commit|diff)(?!\\w))[^.:\\n]){0,80}?\\s(?:trong|thành|bằng|còn)\\s+(?:(?:đúng|khoảng|chỉ)\\s+)?(?:một|1)\\s+đoạn(?!\\w)",
+           "{go}(?:turn|combine|merge|put|condense|boil|write)(?!\\w)(?:(?!(?<!\\w)(?:code|hàm|function|class|module|script|api|component|commit|diff)(?!\\w))[^.:\\n]){0,80}?\\s(?:in|into|as|to)\\s+(?:one|a|1)\\s+(?:(?:single|short|brief)\\s+){0,2}paragraph(?!\\w)",
+           "{go}(?:một|1)\\s+đoạn\\s+(?:duy nhất|văn|ngắn)(?!\\w)(?!\\s+(?:code|script|sql|css|html)(?!\\w))",
+           "(?:^|\\s)(?:one|single)-paragraph\\s+(?:write-?up|summary|note|notice|version|message|update)(?!\\w)",
+           "(?:(?:一|1|１|一つの|1つの|ひとつの)段落|段落(?:ひとつ|一つ|1つ))(?:で|に)[^。\\n]{0,20}{ja}"
+         ]},
         {"skill": "/q-write:edit",
          "any": [
            "đoạn tóm tắt", "đoạn mở đầu", "đoạn kết", "đoạn kết luận", "đoạn nhận xét", "đoạn giới thiệu", "đoạn văn ngắn", "đoạn ngắn",
@@ -119,6 +136,8 @@
            "summarize", "summarise", "a summary of", "meeting minutes", "minutes from", "minutes of the", "要約", "議事録"
          ],
          "sure": [
+           "{go}tóm tắt(?:(?!(?<!\\w)(?:code|hàm|function|class|module|script|api|component|commit|diff)(?!\\w))[^.:\\n]){0,80}?\\s(?:trong|thành|bằng|còn)\\s+(?:(?:đúng|khoảng|chỉ)\\s+)?(?:một|1)\\s+đoạn(?!\\w)",
+           "{go}summari[sz]e(?:(?!(?<!\\w)(?:code|function|class|module|script|api|component|commit|diff)(?!\\w))[^.:\\n]){0,80}?\\s(?:in|into|as|to)\\s+(?:one|a|1)\\s+(?:(?:single|short|brief)\\s+){0,2}paragraph(?!\\w)",
            "{go}(?:tóm tắt)\\s+(?:(?:giúp|lại|nhanh|nội dung|các|file|em|anh|mình)\\s+){0,4}?(?:cuộc họp|buổi họp|biên bản|báo cáo|tài liệu|bài báo|chuỗi mail|mail)(?![\\w-])",
            "{go}summari[sz]e\\s+{gap}(?:meeting|minutes|report|document|article|e-?mails?|e-?mail thread|discussion|interview){end}"
          ],
@@ -287,6 +306,11 @@
       "vi": "[qkit] Skill hợp với việc này: {skill}. Quy tắc dự án được ưu tiên.",
       "en": "[qkit] The skill that fits this task: {skill}. Project rules come first.",
       "ja": "[qkit] この作業に合うスキルは {skill} です。プロジェクトの規則が優先です。"
+    },
+    "writing-passage": {
+      "vi": "[qkit] Skill hợp với việc này: {skill}. Ba mục cùng loại trở lên (việc, người, số liệu) thì mỗi mục một gạch đầu dòng, kể cả khi xin \"một đoạn\". Quy tắc dự án được ưu tiên.",
+      "en": "[qkit] The skill that fits this task: {skill}. Three or more items of one kind (tasks, figures) go one per bullet, also in \"one paragraph\". Project rules come first.",
+      "ja": "[qkit] この作業に合うスキルは {skill} です。同種の項目が三つ以上（作業、担当者、数値）なら、「一段落で」と頼まれても一項目ずつ箇条書きにします。プロジェクトの規則が優先です。"
     },
     "figure": {
       "vi": "[qkit] Câu này nhắc tới biểu đồ hoặc sơ đồ. Skill vẽ được: {skill}. Quy tắc dự án được ưu tiên.",

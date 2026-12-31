@@ -6,6 +6,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ### Changed
 - Reminder item `writing-prompt`: the usual ways to ask for an oral report, the opening or closing of a talk, or the questions an audience will ask name `/q-write:present`; those for a short passage name `/q-write:edit`. Other wordings get no line; Claude still sees the descriptions of both skills.
+- `writing-prompt`: a request for one paragraph ("tóm tắt trong một đoạn", "in one paragraph", 「一段落で」) names `/q-write:edit` or `/q-write:digest`, and the line for any short passage adds that three or more items of one kind go one per bullet. It leaves that out when the user wants running text.
 
 ### Fixed
 - `writing-prompt`: a Japanese request that ends in "チャットで回答して" no longer gets the line for mails, a summary paragraph from data no longer the one for `digest`, and "what I say on each slide" no longer the one for `report`.

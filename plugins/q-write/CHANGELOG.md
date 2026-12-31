@@ -13,7 +13,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `q write report-lint`: R11 names a heading of more than 10 words (Japanese 25 characters), R12 three or more items inside one sentence when they are marked ((1), 1), a), (i), ① or `;`) or are three figures of one kind side by side; items named only in words need a reader. Both are CHECK lines. New type `brief`: the finding stands before the first heading.
 
 ### Changed
-- **`edit`, `report`, `digest`: new form for texts on a page.** Three or more things of one kind become a lead-in and bullets, also in a single paragraph; a heading is the gist of its part in about 8 words; a line may open with ➞ (conclusion, inference) or ※ (note, limit). `page-form.md` has examples in three languages. Formal documents, company forms and speech stay as they were.
+- **`edit`, `report`, `digest`: new form for texts on a page.** Three or more things of one kind become a lead-in and bullets, also when "one paragraph" is asked for; a clear wish for running text ("viết liền", "no bullets") and a chain of cause and effect stay in sentences; a heading is the gist of its part in about 8 words; a line may open with ➞ (conclusion, inference) or ※ (note, limit). `page-form.md` has examples in three languages. Formal documents, company forms and speech stay as they were.
 - The descriptions of `present`, `report` and `edit` name these uses, so Claude opens the skill for them by itself. The plugin now uses all of its 1,800 description characters.
 
 ## [4.3.0] - 2026-12-31
