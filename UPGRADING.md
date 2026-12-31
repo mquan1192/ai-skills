@@ -39,7 +39,7 @@ Marketplace đã ghim vào một tag cũ, ví dụ `v4.2.0`, thì lệnh 1 vẫn
 
 - Cài bằng `claude plugin`: ghim marketplace vào `v4.2.0` theo cách ở mục "Ở lại 3.1.0" (thay `v3.1.0` bằng `v4.2.0`), rồi chạy `claude plugin update <gói>@qkit` cho từng gói.
 - Cài bằng `q setup`: mục "Quay lại bản cũ" ở dưới. Nâng từ 4.2.0 thì lệnh này trả dự án về đúng 4.2.0.
-- Bản 4.2.0 đọc được chỉ mục của 4.3.0; nhưng không có lệnh `q kb brief`. Khóa `skip_code_index` thì 4.2.0 không biết: xóa khỏi `.qkb/config.json` trước khi quay về. Chạy `q kb update` bằng 4.2.0 thì các báo cáo link hỏng cũ trở lại, và sau đó 4.3.0 cần một lần `q kb update` nữa.
+- Bản 4.2.0 đọc được chỉ mục của 4.3.0; nhưng không có lệnh `q kb brief`, và báo `STALE` khi chỉ mục có loại file code mà nó không đọc (`.ps1`, `.java` …). Khóa `skip_code_index` thì 4.2.0 không biết: xóa khỏi `.qkb/config.json` trước khi quay về. Chạy `q kb update` bằng 4.2.0 thì các báo cáo link hỏng cũ trở lại, và sau đó 4.3.0 cần một lần `q kb update` nữa.
 
 ## Từ 4.1.0 lên 4.2.0
 

@@ -37,7 +37,7 @@ If the marketplace is fixed to an older tag, for example `v4.2.0`, command 1 sta
 
 - Installed with `claude plugin`: fix the marketplace to `v4.2.0` as in "Stay on 3.1.0" (write `v4.2.0` for `v3.1.0`), then run `claude plugin update <plugin>@qkit` for each plugin.
 - Installed by `q setup`: "Go back to the old version" below. After an upgrade from 4.2.0 it puts the project back on 4.2.0.
-- 4.2.0 reads an index of 4.3.0, but has no `q kb brief`. It does not know the key `skip_code_index`: take it out of `.qkb/config.json` before you go back. `q kb update` with 4.2.0 brings the old reports of broken links back, and 4.3.0 then needs one `q kb update` again.
+- 4.2.0 reads an index of 4.3.0, but has no `q kb brief`, and says `STALE` when the index holds kinds of code files that it does not read (`.ps1`, `.java` …). It does not know the key `skip_code_index`: take it out of `.qkb/config.json` before you go back. `q kb update` with 4.2.0 brings the old reports of broken links back, and 4.3.0 then needs one `q kb update` again.
 
 ## From 4.1.0 to 4.2.0
 

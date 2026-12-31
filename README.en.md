@@ -97,7 +97,7 @@ Every plugin needs `q-core`; Claude Code installs it with the first one. Needs: 
 /plugin install q-code@qkit
 ```
 
-Open a new session: `q-core` detects the system, downloads the program `q` (about 16 MB, once) and checks its SHA-256. Type `/q-core:doctor`; the line `program` with `OK` means it works.
+Open a new session: `q-core` detects the system, downloads the program `q` (about 18 MB, once) and checks its SHA-256. Type `/q-core:doctor`; the line `program` with `OK` means it works.
 
 **Cloud session:** add the install commands to the setup script of the environment; the network must reach `github.com` and `release-assets.githubusercontent.com`. The lines to copy, machines without a network, one setup for a team: [`docs/guide/install.en.md`](docs/guide/install.en.md).
 
