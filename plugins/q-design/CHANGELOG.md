@@ -20,6 +20,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `deck`: number cards of the template have equal width, the unit stands on its own line (`.unit`), little content is centred, a figure and its caption are centred together.
 - **`liquid-glass` is no longer listed in every session.** The router of `q-core` brings it when your message asks for the effect by name ("a liquid glass bar", "hiệu ứng kính lỏng", "リキッドグラスに"), and `/q-design:liquid-glass` works as before. Claude no longer opens it by itself, so without `q-core`, or with the router off, type the command. This frees 192 description characters.
 - `web`: a suggestion of liquid glass names the command to type.
+- `web`: a new page about a subject starts from the picture, colours and type of that subject, before the starter tokens.
 
 ### Fixed
 - **`extract`: the colour variables of Tailwind 4 pages were lost.** Custom properties are read on `:root`, `:host` and `html`, also inside `@layer`, `@media`, `@supports`, `@container` and `@import`; values under a condition that is not in force (a dark palette) are listed apart.

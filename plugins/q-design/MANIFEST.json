@@ -8,8 +8,8 @@
       "bytes": 917
     },
     "CHANGELOG.md": {
-      "sha256": "20749eca4c9a6e48c80ad2f7ef368ba74acbd31f9298cc35f2fa435aacd0bd6b",
-      "bytes": 29504
+      "sha256": "2dc93820210755b98ddc4790da34c219e0c7f554e4bb8cdf97a27565b27ad0e5",
+      "bytes": 29626
     },
     "README.en.md": {
       "sha256": "80983c082ee84dd526bda29910419d78f5c6d70ad9f7ba3b9be4fa0deb8deb31",
@@ -348,8 +348,8 @@
       "bytes": 15398
     },
     "skills/web/SKILL.md": {
-      "sha256": "0f44d2d9645f51b8b31a3df19aa4cab287cd40743d91afa2c21a32f4a729fb77",
-      "bytes": 6732
+      "sha256": "d8f8dcc77920eff48504b78c7b59759964a38e1e686e9e5eff619d0f7a1fea6e",
+      "bytes": 6944
     },
     "skills/web/examples/DESIGN-CONTRACT.template.md": {
       "sha256": "d9c0b22fffdea4e9754db00a4688f2aa71cc1c757dc4930e0d49a04490007499",
