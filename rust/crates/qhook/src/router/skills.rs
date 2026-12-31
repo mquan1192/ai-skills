@@ -219,6 +219,29 @@ re_static!(FILE_END, r"\.[A-Za-z][A-Za-z0-9]{0,9}(?![A-Za-z0-9_])|Dockerfile(?![
 // a program that is only run is not the code at hand
 re_static!(RUNS, r"(?:^|[\s;&|(/\\])(?:python[\d.]*|py|node|bun|tsx|ts-node|php|ruby)(?:\.exe)?(?:\s+-\S+)*\s+[\x22']?$");
 
+// two words side by side, or a line: no argument of a call
+re_static!(REMARK, r"\w\s+\w|^\s*[Ll]\d+");
+// "viết script x.sh", "add a check to x.sh": the verb, then only words that lead to the name, or a word such as "to"
+re_static!(
+    WRITE_IT,
+    concat!(
+        r"(?<!\w)(?:write|rewrite|create|make|generate|add|fix|change|edit|update|modify|refactor",
+        r"|viết|viet|tạo|tao|thêm|them|sửa|sua|chỉnh|đổi|cập nhật|bổ sung|soạn|làm)(?!\w)",
+        r"(?:(?:\s+(?:me|us|a|an|the|this|new|our|my|small|simple|shell|bash|posix|script|file|bug|lại|giúp|cho|em|anh|mình|một|cái",
+        r"|tệp|lỗi|mới|nội|dung|hàm|trong))*|[^.!?;\n]{0,60}\s(?:to|into|in|as|named|called|script|file|vào|trong|tên|tệp))\s+[\x22'`*]*$",
+    ),
+    flags::I
+);
+// "x.shを作成", "x.sh を新しく書いて", "x.sh に引数の確認を追加", "x.sh の修正"
+re_static!(
+    WRITTEN,
+    concat!(
+        r"^[\x22'`*」』]*\s*(?:という(?:名前の)?\s*)?(?:シェル)?(?:スクリプト|ファイル)?\s*",
+        r"(?:を\s*(?:新しく|新規に?|少し)?\s*(?:作|書|直|修正|追加|変更|更新|編集|改修|生成)",
+        r"|に[^。、\n]{0,20}を(?:追加|書き足|入れ|足)|の\s*(?:作成|修正|変更|更新|編集|改修))",
+    )
+);
+
 /// Names that end like a file but are products.
 const PRODUCTS: [&str; 27] = [
     "node", "next", "vue", "nuxt", "react", "express", "nest", "three", "d3", "chart", "angular", "ember", "backbone", "discord",
@@ -283,9 +306,24 @@ fn no_file(s: &str, at: usize, name: &str) -> bool {
 /// Extensions that are method names too: `db.sql(query)`, `this.state.go(1)`, `$(row).css(style)`.
 const METHODS: [&str; 5] = [".sql", ".go", ".css", ".html", ".less"];
 
-/// Is this a call with an argument? Not asked about a file that exists: `main.go(120)` can name a line of it.
+/// Is this a call with an argument? Not asked about a file that exists: `main.go(120)` can name a line of it. Words in
+/// the brackets are a remark on a file: `style.css(12行目)`, `schema.sql(bảng users)`, `index.html(line 12)`.
 fn method(s: &str, at: usize, name: &str) -> bool {
-    s.get(at + name.len()..).is_some_and(|after| after.starts_with('(')) && !name.contains('/') && METHODS.contains(&ext_of(name).as_str())
+    let argument = s.get(at + name.len()..).and_then(|after| after.strip_prefix('('));
+    let code = |a: &str| {
+        let a = a.split([')', '\n']).next().unwrap_or("");
+        a.is_ascii() && (a.contains(|c| "([{=>+*\"'".contains(c)) || !REMARK.get().is_some_and(|r| r.is_match(a)))
+    };
+    argument.is_some_and(code) && !name.contains('/') && METHODS.contains(&ext_of(name).as_str())
+}
+
+/// A bare `x.sh` is as often an address (`bun.sh`) as a script. Where the project has no such file, it counts when the
+/// prompt asks to write or change it.
+fn address(s: &str, at: usize, name: &str) -> bool {
+    let before = text::slice(s.get(..at).unwrap_or(""), -MAX_RUN, None);
+    let after = text::slice(s.get(at + name.len()..).unwrap_or(""), 0, Some(MAX_RUN));
+    let work = || WRITE_IT.get().is_some_and(|r| r.is_match(before)) || WRITTEN.get().is_some_and(|r| r.is_match(after));
+    ext_of(name) == ".sh" && !name.contains('/') && !work()
 }
 
 /// The files that a prompt or a shell command names, as paths inside the project. A prompt may name one that is still
@@ -309,7 +347,7 @@ fn named_files(project: &Path, s: &str, base: Option<&str>, command: bool) -> Ve
             !exists || run()
         } else {
             let stem = name.rsplit('/').next().and_then(|n| n.rsplit_once('.')).map_or("", |(stem, _)| stem).to_lowercase();
-            !exists && (PRODUCTS.contains(&stem.as_str()) || method(s, at, &name))
+            !exists && (PRODUCTS.contains(&stem.as_str()) || method(s, at, &name) || address(s, at, &name))
         };
         if !skip {
             out.push(rel);
@@ -547,8 +585,8 @@ pub fn insertion(data: &Obj, event: &str, caller: &str, project: &Path, store: &
 }
 
 /// Static patterns of this module, for the `force_all` test.
-pub fn statics() -> [&'static qlib::re::StaticRe; 2] {
-    [&FILE_END, &RUNS]
+pub fn statics() -> [&'static qlib::re::StaticRe; 5] {
+    [&FILE_END, &RUNS, &REMARK, &WRITE_IT, &WRITTEN]
 }
 
 #[cfg(test)]
@@ -762,6 +800,54 @@ mod tests {
         assert_eq!(of("fix main.go(120)"), ["main.go"], "a file that is there, with a line");
         assert_eq!(of("viết db.sql (bảng đơn) và src/a.sql(mới)"), ["db.sql", "src/a.sql"]);
         assert_eq!(of("a.py(12行目) [x](q.sql)"), ["a.py", "q.sql"]);
+        for (s, file) in [
+            ("style.css(12行目)を直す", "style.css"),
+            ("sửa schema.sql(bảng users)", "schema.sql"),
+            ("index.html(12行目)の色", "index.html"),
+            ("sửa style.css(dòng 12) và gửi lại", "style.css"),
+            ("fix index.html(line 12)", "index.html"),
+            ("fix index.html(L12-20)", "index.html"),
+            ("schema.sql(bang don hang)", "schema.sql"),
+        ] {
+            assert_eq!(of(s), [file], "{s}");
+        }
+        for s in ["$.html(a, b)", "x.go(a + b)", "db.sql(new Query(x))", "el.css({color: red})", "db.sql(q => q)", "el.css(style"] {
+            assert!(of(s).is_empty(), "{s}: {:?}", of(s));
+        }
+    }
+
+    #[test]
+    fn an_address_that_ends_in_sh_is_no_script() {
+        let p = project(&[("b.sh", "")]);
+        let of = |s: &str| named_files(&p.0, s, None, false);
+        for s in [
+            "bun.sh là gì",
+            "astral.sh の料金を比較して",
+            "so sánh fly.sh với render",
+            "viết bài so sánh bun.sh với deno",
+            "write a post about astral.sh",
+            "is bun.sh down?",
+            "bun.sh の記事を書いて",
+            "tạo tài khoản. fly.sh có miễn phí không?",
+        ] {
+            assert!(of(s).is_empty(), "{s}: {:?}", of(s));
+        }
+        for (s, file) in [
+            ("viết deploy.sh giúp em", "deploy.sh"),
+            ("tạo script tên `backup.sh`", "backup.sh"),
+            ("thêm kiểm tra tham số vào deploy.sh", "deploy.sh"),
+            ("fix build.sh", "build.sh"),
+            ("Write a shell script named backup.sh", "backup.sh"),
+            ("add a dry run to deploy.sh", "deploy.sh"),
+            ("backup.shを作成して", "backup.sh"),
+            ("deploy.sh に引数の確認を追加して", "deploy.sh"),
+            ("b.sh chạy lỗi gì?", "b.sh"),
+            ("so sánh tools/build.sh với bản cũ", "tools/build.sh"),
+            ("what does scripts/new.sh do", "scripts/new.sh"),
+            ("run.bat là gì", "run.bat"),
+        ] {
+            assert_eq!(of(s), [file], "{s}");
+        }
     }
 
     #[test]

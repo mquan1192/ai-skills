@@ -108,9 +108,9 @@ re_static!(WORD_CHAR, r"\w");
 re_static!(EXIT_CODE, r"exit code\s+(\d+)", flags::I);
 
 /// Static patterns of this module, for the `force_all` test (R-3).
-pub fn statics() -> [&'static qlib::re::StaticRe; 5] {
-    let ([name, runs], [risk]) = (skills::statics(), kb_code::statics());
-    [&WORD_CHAR, &EXIT_CODE, name, runs, risk]
+pub fn statics() -> [&'static qlib::re::StaticRe; 8] {
+    let ([name, runs, remark, write, written], [risk]) = (skills::statics(), kb_code::statics());
+    [&WORD_CHAR, &EXIT_CODE, name, runs, remark, write, written, risk]
 }
 
 // ---------------------------------------------------------------- small helpers
