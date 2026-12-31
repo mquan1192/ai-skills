@@ -8,8 +8,8 @@
       "bytes": 1013
     },
     "CHANGELOG.md": {
-      "sha256": "741e302bb7555a55447697dabe6b1c4394f28ba8acd04f2e1540bf30c37b85a1",
-      "bytes": 3166
+      "sha256": "3cd884d673037b2dd5b4cdafca3d79100095abd3fe10d2382ce28f6f0b1f3425",
+      "bytes": 3592
     },
     "README.en.md": {
       "sha256": "92d53cf3d8d8cd9a1cc71645b12848377c66de44d69e8c15821c949260989be6",
@@ -40,12 +40,12 @@
       "bytes": 6152
     },
     "skills/backend/SKILL.md": {
-      "sha256": "1c91e9741657efab73606b8dd0c1fd7cefb5fdcf6bcb918721f51af341a4ffec",
-      "bytes": 9938
+      "sha256": "dd6d329b893b64cebe42e4be046437cb0b8cbd5bf4a882598abbd39487306c82",
+      "bytes": 9940
     },
     "skills/backend/references/backend-checklist.md": {
-      "sha256": "264fa728ab9f16592a0d669e042fe89a85d357d0467ae4eb13494e0b61cbe9c2",
-      "bytes": 7303
+      "sha256": "6e079c8a9d9aa2554ddba6f45de673c1eef1eab526dd6dab7588ddbf148f14f8",
+      "bytes": 7468
     },
     "skills/backend/references/hosted-platforms.md": {
       "sha256": "c6782f98f23fc0ac1f390d2eb701c4a23d2d6aef7618b50b4b58ce8d492dce8d",

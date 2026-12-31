@@ -104,6 +104,11 @@ Also `--full FILE` (full list into a new file), `--patch FILE` (diff, only with 
 | `DS10` | A date that does not exist (for example 31 April) |
 | `DS11` | A total row in a table that is not the sum of its column |
 | `DS12` | Odd characters |
+| `DS13` | One label with two numbers: the summary or the conclusion against the tables and the body, a sentence against the table beside it |
+| `DS14` | A percentage that does not follow from the two numbers beside it (`45/60 (70 %)`, from 40 to 30 written as 20 % less), a share or change column in a table, quantity x unit price that is not the amount |
+| `DS15` | The same digits with another unit: 1,250 million and 1,250 billion, 千円 and 万円 |
+
+`DS13` to `DS15` only compare numbers that are said to be the same thing: the same label, unit and conditions (year, option, plan or actual, per month or per year). Not found: one thing under two names ("budget" and "investment"); a number before its noun ("1,200 orders" and "1,250 orders"); a number in brackets; two sections of the body that disagree when no table, summary or conclusion repeats the number; a sum or difference in a sentence; a wrong NPV, IRR or payback time. Measured on 2026-12-31: 6 test reports with 24 seeded number faults, written after the rules were tuned, 20 found (Vietnamese 6 of 8, Japanese 7 of 8, English 7 of 8; one only by `DS11`). The version before found 3. No false alarm on 14 correct reports (8 of them were used for tuning) and about 1,200 real Markdown files (used for tuning as well); most of these files hold few amounts of money.
 
 Output: a summary line, at most `--limit` lines `HINT <code> <location>: …` (default 40), then the `--full FILE` command for the rest. Exit 0 = read (hints do not change it), 2 = unreadable file.
 

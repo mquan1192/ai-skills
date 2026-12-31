@@ -26,6 +26,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `q write mail-lint`: a signature of more than three lines no longer hides the closing line.
 - `q write pptx-check` refuses a deck beyond the same limits as a `.docx` instead of running out of memory or stack.
 - A Word, Excel or PowerPoint file given to a command that reads text names the command that shows its text.
+- `report`: rule R05 no longer reports `1.200 triệu` as English notation. Up to three digits, a point and exactly three digits are Vietnamese thousands; `1,200.5` and `3.5 %` in a Vietnamese text are still reported.
 
 ## [4.3.0] - 2026-12-31
 

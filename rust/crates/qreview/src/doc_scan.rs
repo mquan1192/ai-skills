@@ -1,9 +1,10 @@
 //! Port of plugins/q-review/skills/doc/scripts/doc_scan.py @474198fe1526.
 //! Scans one document (.md, .txt, .docx, .pptx, .xlsx) for mechanical problems; every line is a hint. New in 4.0.0:
 //! `.xlsx`, `--text` (the content with its places, for a reader that cannot open Office files) and the hints DS10 to
-//! DS12 (module `checks`).
+//! DS12 (module `checks`). Then DS13 to DS15, the numbers of a document against each other (module `numbers`).
 
 mod checks;
+mod numbers;
 mod office;
 mod sheet;
 
@@ -440,6 +441,7 @@ fn scan(items: &[Item], extra: &Extra, lang: &str, limits: &Limits, base: &Path)
     checks::dates(items, &mut hints)?;
     checks::totals(&extra.tables, &mut hints)?;
     checks::characters(items, &mut hints);
+    numbers::check(items, &extra.tables, lang, &mut hints)?;
     Ok(hints.0)
 }
 

@@ -8,8 +8,8 @@
       "bytes": 1044
     },
     "CHANGELOG.md": {
-      "sha256": "c0f8b686a74316e5dab10ef911bd1396d391d4e223cbf58eb8c8d27dfd0e71be",
-      "bytes": 3974
+      "sha256": "5445b5e51c470fcb6f8f1feb95a8ac337f24224c6cb76bb2d48a371493ee2933",
+      "bytes": 4396
     },
     "README.en.md": {
       "sha256": "97fe92639e291c7baf2dc207e283fad0f85c48162142919ec455e0377d22feca",
@@ -132,12 +132,12 @@
       "bytes": 5480
     },
     "skills/sql/SKILL.md": {
-      "sha256": "49b1c75fceb8a3e34acc5f43cd217cafb0bcbe03410e5552a7acb90ee1a53dd8",
-      "bytes": 7043
+      "sha256": "a3a6a809c900a843ed6b7be6664a7a8de67c7e280a247991b8a19c38862ed6d9",
+      "bytes": 7119
     },
     "skills/sql/references/sql-dialects.md": {
-      "sha256": "4d3b94daeccdbaf5573376cefb7ca5fdbcd458a4f49e10779684e12f7981bdcf",
-      "bytes": 7871
+      "sha256": "1228359875ab5df46d1430b4d5e23474c4b969d92eaf2c8c26f282f8c4e11816",
+      "bytes": 8137
     },
     "skills/sql/references/sql-pitfalls.md": {
       "sha256": "e8afcf2f53ebe3baa8edd30434caeb6cd948a095a79f5064f78c8fcabfd32cd7",

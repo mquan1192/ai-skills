@@ -7,6 +7,9 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ### Changed
 - The plugin is on by default: `claude plugin install q-stack@qkit` and `q setup` turn it on. It adds nothing to a session until a file of its frameworks is at hand. One that is installed and off stays off, and older versions installed it off: `claude plugin enable q-stack@qkit`.
 
+### Fixed
+- `backend`: the order for a new constraint on a PostgreSQL table in use. `NOT VALID` skips the scan of the old rows, but a later update of any column of a row that breaks the check fails, and so does an insert by the old code. So the old code stops writing such rows, the old rows are filled, then `NOT VALID`, then `VALIDATE`; from `NOT VALID` on, going back to the old code is not safe. Run on PostgreSQL 16.16.
+
 ## [4.3.0] - 2026-12-31
 
 ### Added

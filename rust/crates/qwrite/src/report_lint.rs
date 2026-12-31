@@ -32,9 +32,10 @@ re_static!(
     r"\b\d{1,2}\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}\b"
 );
 re_static!(VI_EN_THOUSANDS, r"(?<![\d.,])\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\d.,])");
+// `1.200 triệu` is right in Vietnamese: up to three digits, a point and exactly three digits are thousands
 re_static!(
     VI_EN_DECIMAL,
-    r"(?<![\d.,v])\d+\.\d+\s?(?:%|triệu|tỷ|nghìn|giờ|ngày|phút|giây|kg|km|cm|mm|MB|GB|KB|TB|ms|đồng|USD|VND)(?![\w])"
+    r"(?<![\d.,v])(?![1-9]\d{0,2}\.\d{3}(?!\d))\d+\.\d+\s?(?:%|triệu|tỷ|nghìn|giờ|ngày|phút|giây|kg|km|cm|mm|MB|GB|KB|TB|ms|đồng|USD|VND)(?![\w])"
 );
 re_static!(JA_CHAR, r"[぀-ヿ一-鿿]");
 re_static!(VI_CHAR, "[ăâđêôơưạ-ỹ]", I);

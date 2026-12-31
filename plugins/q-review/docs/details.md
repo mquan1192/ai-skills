@@ -104,6 +104,11 @@ Thêm `--full FILE` (danh sách đầy đủ vào file mới), `--patch FILE` (d
 | `DS10` | Ngày không có thật (ví dụ 31/04) |
 | `DS11` | Dòng tổng trong bảng không bằng tổng của cột |
 | `DS12` | Ký tự lạ |
+| `DS13` | Cùng một nhãn mà hai số: phần tóm tắt hoặc kết luận so với bảng và phần thân, câu văn so với bảng ngay cạnh |
+| `DS14` | Phần trăm không khớp hai số bên cạnh (`45/60 (70 %)`, từ 40 xuống 30 mà ghi giảm 20 %), cột tỷ trọng hoặc cột thay đổi trong bảng, số lượng x đơn giá khác thành tiền |
+| `DS15` | Cùng dãy số nhưng đơn vị đổi: 1.250 triệu và 1.250 tỷ, 千円 và 万円 |
+
+`DS13` đến `DS15` chỉ so những số được gọi là cùng một thứ: cùng nhãn, cùng đơn vị, cùng điều kiện (năm, phương án, kế hoạch hay thực tế, mỗi tháng hay mỗi năm). Không tìm được: cùng một thứ gọi bằng hai tên khác nhau ("vốn" và "chi phí đầu tư"); số đứng trước danh từ ("1.200 đơn" và "1.250 đơn"); số trong ngoặc; hai mục ở phần thân lệch nhau khi không có bảng, tóm tắt hay kết luận nhắc lại; phép cộng, trừ trong câu; NPV, IRR, thời gian hoàn vốn tính sai. Đo ngày 31/12/2026: 6 báo cáo thử cài 24 lỗi số, viết sau khi chỉnh luật, bắt được 20 (Việt 6/8, Nhật 7/8, Anh 7/8; một lỗi chỉ do `DS11` bắt). Bản trước bắt được 3. Không có báo nhầm trên 14 báo cáo đúng (8 bản đã dùng để chỉnh luật) và khoảng 1.200 file Markdown có thật (cũng đã dùng để chỉnh); phần lớn các file này ít số tiền.
 
 Đầu ra: dòng tóm tắt, tối đa `--limit` dòng `HINT <mã> <vị trí>: …` (mặc định 40), rồi lệnh `--full FILE` để xem hết. Mã thoát 0 đã đọc (gợi ý không đổi mã thoát), 2 file không đọc được.
 

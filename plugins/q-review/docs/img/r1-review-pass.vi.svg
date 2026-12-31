@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="914" height="876" viewBox="0 0 914 876" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="vi">
-<title id="dt">Một lượt soát của gói q-review</title>
-<desc id="dd">flow diagram: 9 nodes, 10 edges</desc>
-<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
-<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="914" height="876" viewBox="0 0 914 876" role="img" aria-labelledby="dt-04c49b14 dd-04c49b14" font-family="Segoe UI, Noto Sans, Helvetica Neue, Arial, Yu Gothic UI, Yu Gothic, Hiragino Sans, Noto Sans JP, Noto Sans CJK JP, IPAexGothic, IPAPGothic, IPAGothic, sans-serif" xml:lang="vi">
+<title id="dt-04c49b14">Một lượt soát của gói q-review</title>
+<desc id="dd-04c49b14">Lưu đồ: Đầu vào → Soát gì?; Soát gì? → design: kiểm kê, đọc hết (thiết kế); Soát gì? → doc: q review doc-scan (tài liệu); Soát gì? → code: change-set (code); design: kiểm kê, đọc hết → Truy vết, 12 góc nhìn; doc: q review doc-scan → 8 góc nhìn cho người đọc; code: change-set → Ba trục R, S, L; Truy vết, 12 góc nhìn → Báo cáo theo mức độ; 8 góc nhìn cho người đọc → Báo cáo theo mức độ; Ba trục R, S, L → Báo cáo theo mức độ. Chi tiết: Đầu vào = thiết kế, tài liệu, code, card hoặc ticket; design: kiểm kê, đọc hết = bản đồ ID; Truy vết, 12 góc nhìn = yêu cầu → thiết kế → code; doc: q review doc-scan = gợi ý DS01–DS15, Word, Excel, PowerPoint, Markdown; 8 góc nhìn cho người đọc = mục đích, số liệu, đủ ý, văn phong, slide, bảo mật; code: change-set = git, hai thư mục hoặc hai manifest; Ba trục R, S, L = mỗi trục một sub-agent mới, quy tắc, yêu cầu, ngôn ngữ; Báo cáo theo mức độ = Critical, Major, Minor, kèm đề xuất sửa, kết luận ở dòng đầu; bộ kiểm: 0 FAIL.</desc>
+<defs><marker id="ah-04c49b14" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao-04c49b14" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
 <rect width="100%" height="100%" fill="#FFFFFF"/>
 <text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">Một lượt soát của gói q-review</text>
-<polyline points="427.5,139.2 427.5,219.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="352.5,257.2 132.5,257.2 132.5,400.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="427.5,295.2 427.5,391.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="502.5,257.2 752.0,257.2 752.0,400.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="132.5,470.2 132.5,503.2 174.3,503.2 174.3,568.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="427.5,479.2 427.5,519.2 434.3,519.2 434.3,559.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="752.0,470.2 752.0,535.2 703.3,535.2 703.3,559.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="174.3,638.2 174.3,671.2 413.3,671.2 413.3,727.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="434.3,647.2 434.3,687.2 437.3,687.2 437.3,727.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="703.3,647.2 703.3,703.2 461.3,703.2 461.3,727.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="427.5,139.2 427.5,219.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-04c49b14)"/>
+<polyline points="352.5,257.2 132.5,257.2 132.5,400.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-04c49b14)"/>
+<polyline points="427.5,295.2 427.5,391.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-04c49b14)"/>
+<polyline points="502.5,257.2 752.0,257.2 752.0,400.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-04c49b14)"/>
+<polyline points="132.5,470.2 132.5,503.2 174.3,503.2 174.3,568.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-04c49b14)"/>
+<polyline points="427.5,479.2 427.5,519.2 434.3,519.2 434.3,559.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-04c49b14)"/>
+<polyline points="752.0,470.2 752.0,535.2 703.3,535.2 703.3,559.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-04c49b14)"/>
+<polyline points="174.3,638.2 174.3,671.2 413.3,671.2 413.3,727.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-04c49b14)"/>
+<polyline points="434.3,647.2 434.3,687.2 437.3,687.2 437.3,727.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-04c49b14)"/>
+<polyline points="703.3,647.2 703.3,703.2 461.3,703.2 461.3,727.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-04c49b14)"/>
 <polygon points="281.0,69.2 588.0,69.2 574.0,139.2 267.0,139.2" fill="#EEF4FF" stroke="#2A5DB0" stroke-width="1.4"/>
 <text x="427.5" y="96.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Đầu vào</text>
 <line x1="277.0" y1="104.9" x2="578.0" y2="104.9" stroke="#2A5DB0" stroke-width="0.8"/>
@@ -33,7 +33,7 @@
 <rect x="289.0" y="391.2" width="277.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
 <text x="427.5" y="417.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">doc: q review doc-scan</text>
 <line x1="299.0" y1="426.8" x2="556.0" y2="426.8" stroke="#3B4A5A" stroke-width="0.8"/>
-<text x="307.0" y="444.4" font-size="13" text-anchor="start" fill="#1F2933">• gợi ý DS01–DS12</text>
+<text x="307.0" y="444.4" font-size="13" text-anchor="start" fill="#1F2933">• gợi ý DS01–DS15</text>
 <text x="307.0" y="462.6" font-size="13" text-anchor="start" fill="#1F2933">• Word, Excel, PowerPoint, Markdown</text>
 <rect x="330.8" y="559.2" width="207.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
 <text x="434.3" y="585.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">8 góc nhìn cho người đọc</text>

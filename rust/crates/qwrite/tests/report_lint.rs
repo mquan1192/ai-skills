@@ -133,6 +133,27 @@ fn test_vietnamese_number_format() {
 }
 
 #[test]
+fn test_vietnamese_thousands_with_a_unit() {
+    let vi = |number: &str| VI_GOOD.replace("98,5 %", number);
+    // the point separates thousands: right in Vietnamese
+    for good in ["1.200 triệu", "12.500 tỷ", "999.999 đồng", "1.200.000 đồng", "1.250,5 kg", "3,5 triệu", "1.200 ms"] {
+        assert!(!has(&vi(good), "R05"), "{good}");
+    }
+    // no such reading: English decimals or thousands
+    for bad in ["1,200.5 triệu", "1,200 triệu", "3.5 triệu", "3.50 %", "0.125 giây", "1234.567 kg", "1200.500 kg", "1.2000 kg"] {
+        assert!(has(&vi(bad), "R05"), "{bad}");
+    }
+    // both styles in one text: the English one is reported
+    let mixed = run(&vi("3,5 % của 1.200 triệu và 3.5 %"), &[]).1;
+    assert!(mixed.contains("'3.5 %'") && !mixed.contains("'1.200 triệu'"), "{mixed}");
+    // the rule is for Vietnamese only
+    let ja = JA_GOOD.replace("全 1,200 件", "全 1,200.5 kg、3.5 % の");
+    assert!(!has(&ja, "R05"));
+    let en = "# Test report\n\n## Summary\nThe run used 1,200.5 kg, 3.5 % more than 1.200 kg.\n";
+    assert!(!has(en, "R05"));
+}
+
+#[test]
 fn test_japanese_style_mix() {
     let text = JA_GOOD.replace(
         "本試験の目的は、新バージョンの性能を確認することです。",
