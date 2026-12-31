@@ -198,7 +198,7 @@ const COMMANDS: &[Command] = &[
 
 /// The commands that have a module of their own (`lib.rs` routes them there), in the order of `--help`.
 const MODULES: &[&str] =
-    &["trash", "daily", "scope-check", "outscan", "skills", "task", "ci-check", "repo-check", "autonomy"];
+    &["trash", "daily", "scope-check", "outscan", "skills", "plan-check", "raid-check", "task", "ci-check", "repo-check", "autonomy"];
 const TOP_HELP: &str = include_str!("data/help/flow.txt");
 
 fn val<'a>(a: &'a Args, name: &str) -> &'a str {
