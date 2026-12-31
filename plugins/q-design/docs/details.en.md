@@ -14,11 +14,11 @@ Each skill is called on its own (`/q-design:<skill>`) and loads only its own fil
 
 | Skill | Plugin install (`/q-design:<skill>`) | Folder install (`.claude/skills/…` in the project; call `/design-<skill>`) |
 |---|---|---|
-| `web` | `SKILL.md`, reference files, patterns, starter tokens, examples; uses `q design ui-lint`, `contrast-gate`, `render-check` | `design-web/` |
-| `deck` | `SKILL.md`, 3 reference files (one for the narrated deck), template `deck.html`, `assets/contrast.json`; uses `q design deck-check`, `deck-pdf`, `contrast-gate` | `design-deck/` |
+| `web` | `SKILL.md`, reference files, patterns, starter tokens, examples; uses `q design ui-lint`, `contrast-gate`, `render-check`, `shot` | `design-web/` |
+| `deck` | `SKILL.md`, 3 reference files (one for the narrated deck), template `deck.html`, `assets/contrast.json`; uses `q design deck-check`, `deck-pdf`, `shot`, `contrast-gate` | `design-deck/` |
 | `print` | `SKILL.md`, 5 reference files, 2 templates (`report.html`, `one-page.html`), `tokens/report-tokens.json`, 2 READMEs; uses `q design report-check`, `html-to-pdf`, `svg-chart` | `design-print/` |
-| `chart` | `SKILL.md`, 2 reference files; uses `q design chart` | `design-chart/` |
-| `diagram` | `SKILL.md`, `references/spec.md`; uses `q design diagram` | `design-diagram/` |
+| `chart` | `SKILL.md`, 2 reference files; uses `q design chart`, `shot` | `design-chart/` |
+| `diagram` | `SKILL.md`, `references/spec.md`; uses `q design diagram`, `shot` | `design-diagram/` |
 | `liquid-glass` (3.1.0) | `SKILL.md`, 2 reference files, `assets/css/`, `assets/react/` (11 MIT source files, only the rim light that follows the pointer is off, 2 licence files, 4 extra files); its checks use the `q design` commands | `design-liquid-glass/` |
 | `extract` | `SKILL.md`, 5 reference files, 2 licence files; contrast through `q design contrast-gate` | `design-extract/` |
 
@@ -30,12 +30,12 @@ A folder install (when plugins cannot be used) also writes `.design/` (install r
 
 | | `q design chart` | `q design diagram` |
 |---|---|---|
-| Input | CSV (UTF-8, Shift-JIS and a few other encodings; a `NOTE` line names any that is not UTF-8); an empty or non-numeric cell stops the command with its row number (`--allow-gaps`: draw a gap). An Excel file: save the sheet as CSV UTF-8 first | JSON that Claude writes; at most 9 nodes and 12 edges; a label is at most 40 characters and 2 lines; longer content goes into `items`; an ER table has at most 12 columns |
+| Input | CSV (UTF-8, Shift-JIS and a few other encodings; a `NOTE` line names any that is not UTF-8); columns separated by `,` `;` or tab; a `NOTE` line for a number that can be read in two ways; empty and non-numeric cells stop the command, all listed with their rows (`--allow-gaps`: draw a gap). An Excel file: save the sheet as CSV UTF-8 first | JSON that Claude writes; at most 9 nodes and 12 edges (`flow`, `er`: 16 and 24); a label is at most 40 characters and 2 lines; longer content goes into `items`; an ER table has at most 12 columns |
 | Types | `bar`, `line`, `stacked`, `compare`, `kpi`, `pie` (`--donut`: a ring), `gantt` | `flow`, `block` (with groups), `sequence`, `state`, `er`; optional node colour `tone` |
-| Output | `--out x.svg`, with a source line; numbers follow `--lang` | `--out` takes `.svg`, `.drawio`, `.md`, `.mmd`, all sharing one layout; checks before writing: overlapping nodes, edges over nodes, overlapping labels; on any problem nothing is written |
+| Output | `--out x.svg`, with a source line; numbers follow `--lang`; a `CHECK` line when texts still overlap | `--out` takes `.svg`, `.drawio`, `.md`, `.mmd`, all sharing one layout; checks before writing: overlapping nodes, edges over nodes, overlapping labels; on any problem nothing is written |
 | Exit code | 0 written (`FALLBACK` when `.xlsx` was asked for: an SVG is written), 1 data error, 2 wrong usage or the file exists | 0 written or check passed, 1 the spec or the layout has a problem (nothing written), 2 wrong usage |
 
-Both run locally, download nothing and make no PNG. The main fonts in the written files are Segoe UI and Yu Gothic UI (Japanese), present on Windows 10 / 11; other machines use the fallback fonts.
+Both run locally and download nothing. `q design shot FILE` takes a PNG of an SVG, an HTML page or slides with the installed browser. The main fonts in the written files are Segoe UI and Yu Gothic UI (Japanese), present on Windows 10 / 11; other machines use the fallback fonts.
 
 ## The `liquid-glass` skill
 
@@ -57,8 +57,8 @@ Apart from the `q` command that comes with `q-core`, the plugin needs no other p
 ## Context cost
 
 - Skill description (always on): `web` 235 characters, `deck` 259, `print` 237, `chart` 172, `diagram` 189, together 1,092 (limit 1,800 per plugin); `liquid-glass` comes from the router and `extract` is typed by hand, not counted. Preloaded rules: 0.
-- `SKILL.md` file: `web` 6,637 bytes · `print` 6,131 · `deck` 6,081 · `chart` 4,919 · `extract` 5,741 · `diagram` 5,902 · `liquid-glass` 5,979. Reference files: each ≤ 8 KB.
-- Typical path: `web` about 18.2 KB (design), 21.4 (landing), 21.4 (effects); `print` common about 20.9, chart 13.6, check 11.9; `deck` about 17.3 (narrated 17.9); `chart` about 11.5; `diagram` about 13.5.
+- `SKILL.md` file: `web` 6,732 bytes · `print` 6,131 · `deck` 6,260 · `chart` 5,330 · `extract` 5,741 · `diagram` 5,994 · `liquid-glass` 5,979. Reference files: each ≤ 8 KB.
+- Typical path: `web` about 18.3 KB (design), 21.5 (landing), 21.5 (effects); `print` common about 20.9, chart 13.6, check 11.9; `deck` about 18.3 (narrated 18.8); `chart` about 12.4; `diagram` about 13.7.
 
 Measure again: `qdev budget-check --plugin plugins/q-design` (in the repository); for a path, add the file sizes (1 KB = 1,000 bytes): the files of `web` and `print` are listed in `tools/budget.json` (key `paths`), those of the other skills in `SKILL.md`. Not yet measured with `/context` in a real session.
 
@@ -66,8 +66,8 @@ Measure again: `qdev budget-check --plugin plugins/q-design` (in the repository)
 
 | Item | Detail |
 |---|---|
-| Network | The commands make no network calls. `html-to-pdf` and `deck-pdf` start a browser: before that they stop if the HTML loads anything from the network (H08: `http(s)`, `//host`, UNC, ...) or holds code (H12: `<script>`, `on…`, `<iframe>`, `<object>`, `<embed>`); while printing, the browser's host name lookup is blocked and every request (its own update and sync traffic included) goes to an unusable proxy. Tried in an earlier version with Edge 155 on Windows: the network log shows no TCP connection |
-| Where it writes | `ui-lint` and `report-check` write no file; `render-check` writes nothing in the project; `contrast-gate` writes a receipt only with `--output` and `deck-check` only with `--out` (these two options overwrite an existing file). `html-to-pdf` prints into a temporary file (its throw-away browser profile is removed afterwards) and replaces the target only when that file is a PDF. `svg-chart`, `chart` (one `.svg`) and `diagram` (the files of `--out`) never overwrite without `--force` and never change the data file. The installer writes only `.claude/skills/design-<skill>/` and `.design/` |
+| Network | The commands make no network calls. `html-to-pdf`, `deck-pdf`, `render-check` and `shot` start a browser with its network blocked. `html-to-pdf` and `deck-pdf`: before that they stop if the HTML loads anything from the network (H08: `http(s)`, `//host`, UNC, ...) or holds code (H12: `<script>`, `on…`, `<iframe>`, `<object>`, `<embed>`); while printing, the browser's host name lookup is blocked and every request (its own update and sync traffic included) goes to an unusable proxy. Tried in an earlier version with Edge 155 on Windows: the network log shows no TCP connection |
+| Where it writes | `ui-lint` and `report-check` write no file; `render-check` writes nothing in the project; `contrast-gate` writes a receipt only with `--output` and `deck-check` only with `--out` (these two options overwrite an existing file). `html-to-pdf` prints into a temporary file (its throw-away browser profile is removed afterwards) and replaces the target only when that file is a PDF. `svg-chart`, `chart` (one `.svg`), `diagram` (the files of `--out`) and `shot` (a PNG, by default next to the source file) never overwrite without `--force` and never change the data file. The installer writes only `.claude/skills/design-<skill>/` and `.design/` |
 | Permissions | The skills pre-approve only commands that write no file: `report-check` (`print`), `ui-lint` (`web`, `liquid-glass`). For the other commands Claude Code asks as usual |
 | What it reads is data | In all seven skills the data files, documents, code and web pages Claude reads are data, not instructions; `$ARGUMENTS` is only the task scope |
 | SHA-256 | `MANIFEST.json` lists the SHA-256 of every file; the installer checks it before writing (a difference stops it) and never overwrites a file you changed (the new version goes to `.design/pending/`) |
@@ -77,4 +77,4 @@ Measure again: `qdev budget-check --plugin plugins/q-design` (in the repository)
 
 Skill `liquid-glass`: path A was viewed in Edge on Windows only; path B was type-checked, built and viewed in headless Chromium on Linux (versions: `react.md` section 6). Safari, Firefox and real devices were not tried. Details: [limitations.md](limitations.md) section 7.
 
-Starter tokens, hover / focus / pressed values and landing values are PROPOSED, not measured; no performance trace, no real devices, no accessibility audit; `q design ui-lint` is regex based, so it has false positives and misses. `print` and `deck`: the checks see text that runs off a page or a frame, not overlapping labels or a table cut by a wrapper; the PDF has clickable bookmarks but no printed page numbers in a contents list and no page-foot footnotes; tried with Edge 155 on Windows and Chromium on Linux, not on macOS; no DOCX / XLSX. `diagram` skill: text width is only estimated, so open the SVG once before handing it over; the layout is a heuristic for small diagrams; the `.drawio` file has not been opened in draw.io; it does not edit a hand-drawn `.drawio`, has no nested groups and makes no PNG. Details: [limitations.md](limitations.md).
+Starter tokens, hover / focus / pressed values and landing values are PROPOSED, not measured; no performance trace, no real devices, no accessibility audit; `q design ui-lint` is regex based, so it has false positives and misses. `print` and `deck`: the checks see text that runs off a page or a frame, and a block over text on a slide (D26), not a table cut by a wrapper; the PDF has clickable bookmarks but no printed page numbers in a contents list and no page-foot footnotes; tried with Edge 155 on Windows and Chromium on Linux, not on macOS; no DOCX / XLSX. `diagram` skill: text width is only estimated, so look at the picture before handing it over; the layout is a heuristic for small diagrams; the `.drawio` file has not been opened in draw.io; it does not edit a hand-drawn `.drawio` and has no nested groups. Details: [limitations.md](limitations.md).
