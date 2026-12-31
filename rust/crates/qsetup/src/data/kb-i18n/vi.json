@@ -10,6 +10,8 @@
   "kb.install.docs_other_kb": "Cách khác: --docs kb coi chúng là nguồn để /q-kb:update viết thành trang trong kb/.",
   "kb.install.docs_kb": "Tài liệu có sẵn: {paths}. Cách dùng: nguồn để /q-kb:update viết thành trang trong kb/; q kb changes liệt kê file chưa nạp.",
   "kb.install.docs_other_direct": "Cách khác (khuyên dùng khi tài liệu vẫn được sửa tại chỗ): --docs direct tra thẳng các file này.",
+  "kb.install.docs_not_applied": "Dừng, chưa ghi gì: chưa áp dụng --docs {choice}. Không đọc được {path}, hoặc danh sách thư mục trong đó (search.read_paths, knowledge_paths) thiếu hay sai kiểu. Sửa file rồi chạy lại.",
+  "kb.install.docs_none": "Chưa áp dụng --docs {choice}: dự án không có thư mục tài liệu nào (docs/, wiki/ …, có file .md).",
   "kb.install.next_docs": "Tiếp theo: chạy q kb build, mở lại phiên Claude Code, rồi hỏi bằng /kb-search. Thêm điều chưa có trong tài liệu: /kb-update.",
   "kb.install.next_docs_plugin": "Tiếp theo: chạy q kb build, rồi hỏi bằng /q-kb:search. Thêm điều chưa có trong tài liệu: /q-kb:update.",
   "kb.install.manifest_bad": "Dừng: {count} file của gói khác MANIFEST.json (ví dụ {path}). Tải lại gói rồi chạy lại.",

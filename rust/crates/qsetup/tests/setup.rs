@@ -1504,6 +1504,65 @@ fn documents_of_the_project_are_searched_as_they_are() {
     assert!(json(&p, "kb.config.json").get("document_folders").is_none());
 }
 
+/// The choice counts for config files that the user edited too: these keys change, nothing else.
+#[test]
+fn the_choice_for_documents_reaches_edited_configs() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    put(&p, "docs/a.md", "# a\n");
+    let run = |more: &[&str]| plugin("kb", &repo, &p, &[&["--language", "en"], more].concat());
+    ok(run(&["--docs", "kb", "--apply"]));
+    put(&p, "kb.config.json", get(&p, "kb.config.json").replace("\"default_scope\": \"all\"", "\"default_scope\": \"demo/main\""));
+    put(&p, ".qkb/config.json", get(&p, ".qkb/config.json").replace("\"projects\"\n", "\"projects\",\n    \"src\"\n"));
+    let read = || (json(&p, "kb.config.json"), json(&p, ".qkb/config.json"));
+    let before = read();
+    assert_eq!((&before.0["default_scope"], strings(&before.1["source_paths"]).len()), (&Value::from("demo/main"), 2));
+    let out = ok(run(&["--docs", "direct"]));
+    assert!(!out.contains("keep your edited file"), "{out}");
+    assert_eq!(read(), before, "a dry run writes nothing");
+    ok(run(&["--docs", "direct", "--apply"]));
+    let (config, index) = read();
+    assert_eq!(strings(&config["search"]["read_paths"]), ["kb/", "docs/"]);
+    assert_eq!(strings(&index["knowledge_paths"]), ["kb", "docs"]);
+    // back: the files are what they were, the edits included
+    ok(run(&["--docs", "kb", "--apply"]));
+    assert_eq!(read(), before);
+    // another option of the same run does not reach the edited file: that version waits in pending/
+    put(&p, "kb.config.json", get(&p, "kb.config.json").replace("demo/main", "demo/other"));
+    ok(run(&["--docs", "direct", "--mode", "team", "--apply"]));
+    let (config, _) = read();
+    assert_eq!((&config["mode"], &config["default_scope"]), (&Value::from("solo"), &Value::from("demo/other")));
+    assert_eq!(strings(&config["search"]["read_paths"]), ["kb/", "docs/"]);
+    assert!(get(&p, ".qkb/pending/kb.config.json").contains("\"mode\": \"team\""));
+}
+
+/// A choice that cannot be carried out is said first, and neither file changes.
+#[test]
+fn a_choice_that_cannot_be_applied_stops() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    let run = |more: &[&str]| plugin("kb", &repo, &p, &[&["--language", "en"], more].concat());
+    let out = ok(run(&["--docs", "direct", "--apply"]));
+    assert!(out.starts_with("--docs direct was not applied: this project has no folder"), "{out}");
+    put(&p, "docs/a.md", "# a\n");
+    let good = (get(&p, "kb.config.json"), get(&p, ".qkb/config.json"));
+    for (config, index, named) in [
+        (good.0.clone(), "{broken".to_owned(), ".qkb/config.json"),
+        ("{broken".to_owned(), good.1.clone(), "kb.config.json"),
+        (good.0.clone(), good.1.replace("knowledge_paths", "other_paths"), ".qkb/config.json"),
+        ("{\"search\": {\"read_paths\": \"kb/\"}}".to_owned(), good.1.clone(), "kb.config.json"),
+    ] {
+        put(&p, "kb.config.json", &config);
+        put(&p, ".qkb/config.json", &index);
+        let (code, out) = run(&["--docs", "direct", "--apply"]);
+        assert_eq!(code, 2, "{out}");
+        let first = out.lines().next().unwrap();
+        assert!(first.contains("--docs direct was not applied") && first.contains(named), "{out}");
+        assert!(!out.contains("searched as they are"), "{out}");
+        assert_eq!((get(&p, "kb.config.json"), get(&p, ".qkb/config.json")), (config, index));
+    }
+}
+
 /// Documents change nothing where the user did not choose: an older install, a KB that has pages, no documents at all.
 #[test]
 fn documents_leave_an_existing_kb_alone() {

@@ -54,7 +54,7 @@ The setup looks for folders of documents in the project (`docs`, `doc`, `wiki`, 
 - `--docs direct` (recommended, and the default of a new setup): the index reads those folders and the `README.md` of the root as they are; nothing is copied or rewritten. `kb/` is only for what no document says.
 - `--docs kb`: the folders are sources; `/q-kb:update ingest` writes pages in `kb/` from them, and `q kb changes` lists the files not ingested yet.
 
-An existing setup, or a `kb/` that has pages, stays as it is until you add `--docs`. To change later: run `q setup plugin kb --target . --init-data` again with the other `--docs`, then `q kb update`; a config file you edited is kept and the merged copy is in `.qkb/pending/`. Word, Excel and PDF files cannot be searched directly. The session-start hook watches only `kb/`: after an edit of a document used directly run `q kb update` (`q-kb:search` also says when the index is old).
+An existing setup, or a `kb/` that has pages, stays as it is until you add `--docs`. To change later: run `q setup plugin kb --target . --init-data` again with the other `--docs`, then `q kb update`; in a config file you edited only the keys of this choice change; if the file cannot be read, the command stops and says that the choice was not applied. Word, Excel and PDF files cannot be searched directly. The session-start hook watches only `kb/`: after an edit of a document used directly run `q kb update` (`q-kb:search` also says when the index is old).
 
 ## Index tool: lookup, `q kb changes`, output cap
 
