@@ -9,6 +9,7 @@ pub mod diff;
 pub mod enc;
 pub mod err;
 pub mod exit;
+pub mod findings;
 pub mod fs;
 pub mod glob;
 pub mod hash;

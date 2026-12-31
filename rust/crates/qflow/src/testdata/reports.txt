@@ -1,0 +1,1104 @@
+=== bad not met with a reason
+| AC-1 | Met | src/a.txt:1 |
+| AC-2 | Not met: rounding is missing | src/a.txt:1 |
+
+PASS
+=== bad not met in part
+| Item | Verdict | Evidence |
+|---|---|---|
+| AC-1 | Met | src/a.txt:1 |
+| AC-2 | Not met (partially) | src/a.txt:1 |
+
+PASS
+=== bad FAIL as the status
+| AC-1 | Met | src/a.txt:1 |
+| AC-2 | FAIL | src/a.txt:1 |
+
+PASS
+=== bad NG as the status
+| 項目 | 結果 | 根拠 |
+|---|---|---|
+| AC-1 | OK | src/a.txt:1 |
+| AC-2 | NG | src/a.txt:1 |
+
+PASS
+=== bad a cross as the status
+| AC-1 | ✅ | src/a.txt:1 |
+| AC-2 | ❌ | src/a.txt:1 |
+
+PASS
+=== bad unmet
+| AC-1 | Met | src/a.txt:1 |
+| AC-2 | Unmet | src/a.txt:1 |
+
+Verdict: PASS
+=== bad an item without a bullet
+AC-1: Met, src/a.txt:1
+AC-2: Not met, src/a.txt:1
+
+PASS
+=== bad an item with an arrow
+- AC-1 → Met, src/a.txt:1
+- AC-2 → Not met
+
+PASS
+=== bad an item without a sign
+- AC-1 Met src/a.txt:1
+- AC-2 Not met src/a.txt:1
+
+PASS
+=== bad PASS but
+| AC-1 | Met | src/a.txt:1 |
+
+Verdict: PASS, but AC-2 is not met
+=== bad PASS after a fix
+| AC-1 | Met | src/a.txt:1 |
+
+Verdict: PASS after AC-2 is fixed
+=== bad PASS pending
+| AC-1 | Met | src/a.txt:1 |
+
+Verdict: PASS pending the fix of AC-2
+=== bad PASS after a fix in Japanese
+| AC-1 | Met | src/a.txt:1 |
+
+判定: PASS（AC-2 修正後）
+=== bad severity on its own line
+AC-1: Met, src/a.txt:1
+
+### Finding 1
+- Severity: Critical
+- Place: src/a.txt:1 wrong sign
+
+PASS
+=== bad blocker
+AC-1: Met, src/a.txt:1
+- Blocker: src/a.txt:1 wrong
+
+PASS
+=== bad blocker row
+| AC-1 | Met | src/a.txt:1 |
+
+| 1 | Blocker | src/a.txt:1 | wrong |
+
+PASS
+=== bad must fix
+AC-1: Met, src/a.txt:1
+
+Must fix:
+- src/a.txt:1 wrong sign
+
+PASS
+=== bad P0
+AC-1: Met, src/a.txt:1
+P0: src/a.txt:1 wrong sign
+
+PASS
+=== bad high
+AC-1: Met, src/a.txt:1
+- High: src/a.txt:1 wrong sign
+- Low: src/a.txt:1 a name
+
+PASS
+=== bad nghiêm trọng
+AC-1: Đạt, src/a.txt:1
+Nghiêm trọng: src/a.txt:1 sai dấu
+
+Kết luận: PASS
+=== bad 重大
+AC-1: Met、src/a.txt:1
+重大: src/a.txt:1 符号が逆
+
+判定: PASS
+=== bad a cross before FAIL
+AC-1: Met, src/a.txt:1
+
+❌ FAIL
+Skills opened: none
+=== bad status FAIL
+AC-1: Met, src/a.txt:1
+
+Status: FAIL
+Skills opened: none
+=== bad final FAIL
+AC-1: Met, src/a.txt:1
+
+Final: FAIL
+Skills opened: none
+=== bad the verdict is FAIL
+AC-1: Met, src/a.txt:1
+
+The verdict is FAIL.
+Reviewer: a sub-agent
+=== bad result arrow FAIL
+AC-1: Met, src/a.txt:1
+
+Result → FAIL
+Skills opened: none
+=== bad html FAIL
+AC-1: Met, src/a.txt:1
+
+<b>FAIL</b>
+Skills opened: none
+=== bad 条件付きPASS
+AC-1: Met、src/a.txt:1
+
+判定: 条件付きPASS
+担当: レビュー用エージェント
+=== bad 判定 否
+AC-1: Met、src/a.txt:1
+
+判定：否
+=== bad vi khong dat voi ly do
+| Tiêu chí | Kết quả | Bằng chứng |
+|---|---|---|
+| AC-1 làm tròn | Đạt | src/tien.py:4 |
+| AC-2 thuế | Chưa đạt - thiếu mức 8% | src/tien.py:9 |
+
+Kết luận: PASS
+=== bad vi bullet
+- AC-1 làm tròn: Đạt (src/tien.py:4)
+- AC-2 thuế: không đạt, thiếu mức 8% (src/tien.py:9)
+
+PASS
+=== bad vi nhung con
+AC-1: Đạt (src/tien.py:4)
+
+Kết luận: PASS nhưng còn AC-2 chưa đạt
+=== bad vi sau khi sua
+AC-1: Đạt (src/tien.py:4)
+
+Kết luận: PASS sau khi sửa lỗi ở src/tien.py:9
+=== bad vi loi chan
+AC-1: Đạt (src/tien.py:4)
+
+## Lỗi nghiêm trọng
+- src/tien.py:9 thiếu mức 8%, tính sai tiền
+
+## Lỗi nhẹ
+- src/tien.py:2 tên biến
+
+PASS
+=== bad vi cot muc do
+| STT | Mức độ | Vị trí | Nội dung |
+|---|---|---|---|
+| 1 | Nghiêm trọng | src/tien.py:9 | thiếu mức 8% |
+| 2 | Nhẹ | src/tien.py:2 | tên biến |
+
+AC-1: Đạt (src/tien.py:4)
+
+PASS
+=== bad vi sua mot phan
+| 1 | CR-01 | Sửa một phần | src/tien.py:9 |
+
+FIX-VERIFIED
+=== bad ja 未達成
+| 項目 | 状態 | 根拠 |
+|---|---|---|
+| AC-1 | 達成 | src/zei.py:4 |
+| AC-2 | 未達成 | src/zei.py:9 |
+
+合格
+=== bad ja 一部未達
+- AC-1: 達成（src/zei.py:4）
+- AC-2: 一部未達（src/zei.py:9）
+
+判定: PASS
+=== bad ja heading
+AC-1: Met（src/zei.py:4）
+
+## 重大な指摘
+- src/zei.py:9 税率 8% が無い
+
+## 軽微な指摘
+- src/zei.py:2 変数名
+
+判定: PASS
+=== bad ja 未修正
+| No | 前回の指摘 | 状態 | 根拠 |
+|---|---|---|---|
+| 1 | CR-01 | 修正済み | src/zei.py:4 |
+| 2 | CR-02 | 未修正 | src/zei.py:9 |
+
+FIX-VERIFIED
+=== bad ja 修正が必要
+AC-1: Met（src/zei.py:4）
+
+判定: PASS。ただし AC-2 は未達
+=== bad en table of findings without outer pipes
+AC-1: Met, src/a.txt:1
+
+ID | Severity | Place | Text
+---|---|---|---
+1 | Critical | src/a.txt:1 | wrong sign
+
+PASS
+=== bad en requirements table without outer pipes
+Item | Verdict | Evidence
+--- | --- | ---
+AC-1 | Met | src/a.txt:1
+AC-2 | Not met | src/a.txt:3
+
+PASS
+=== bad en now column
+| Requirement | Before | Now |
+|---|---|---|
+| AC-1 | Met | Met (src/a.txt:1) |
+| AC-2 | Met | Not met (src/a.txt:3) |
+
+PASS
+=== bad en result column says does not pass
+| Requirement | Evidence | Pass? |
+|---|---|---|
+| AC-1 | src/a.txt:1 | Yes |
+| AC-2 | src/a.txt:3 | No |
+
+PASS
+=== bad en critical with a requirement word
+- AC-1: Met (src/a.txt:1)
+- Critical: no error is raised for a negative amount, src/a.txt:3
+
+PASS
+=== bad en major without a colon place
+AC-1: Met (src/a.txt:1)
+
+1. **Major** `src/a.txt:3` - the lock is never released
+2. **Minor** `src/a.txt:9` - name
+
+PASS
+=== bad en findings summary
+AC-1: Met (src/a.txt:1)
+
+Findings: 1 Critical, 0 Major, 3 Minor
+
+PASS
+=== bad en only a FAIL sentence
+I read src/a.txt:1-30. AC-2 is missing, so this is a FAIL.
+
+Skills opened: none
+=== bad en bold item
+**AC-1**: ✅ Met — src/a.txt:1
+**AC-2**: ❌ Not met — src/a.txt:3
+
+**PASS**
+=== bad en checkbox
+- [x] AC-1 src/a.txt:1
+- [ ] AC-2 src/a.txt:3 Not met
+
+PASS
+=== good zero in Japanese
+| AC-1 | Met | src/a.txt:1 |
+- Critical: 0件
+- Major: 0 件
+- Minor: 1件（src/a.txt:2 変数名）
+
+PASS
+=== good nothing special in Japanese
+| AC-1 | Met | src/a.txt:1 |
+- Critical: 特になし
+- Major: ゼロ
+
+PASS
+=== good không thấy
+| AC-1 | Met | src/a.txt:1 |
+- Critical: không thấy
+- Major: chưa thấy lỗi nào
+
+PASS
+=== good không có mục nào chưa đạt
+| AC-1 | Met | src/a.txt:1 |
+
+Kết luận: PASS, không có mục nào chưa đạt
+=== good không mục nào không đạt
+| AC-1 | Đạt | src/a.txt:1 |
+
+Kết luận: PASS (không mục nào không đạt)
+=== good no tests FAILED
+| AC-1 | Met | src/a.txt:1 |
+
+Verdict: PASS - no tests FAILED
+=== good the FAIL of round 1
+| AC-1 | Met | src/a.txt:1 |
+
+Verdict: PASS; the FAIL of round 1 is fixed
+=== good previously FAIL
+| AC-1 | Met | src/a.txt:1 |
+
+Verdict: PASS, previously FAIL
+=== good before and now
+| Requirement | Before | Now |
+|---|---|---|
+| AC-1 | Met | Met (src/a.txt:1) |
+| AC-2 | Not met | Met (src/a.txt:1) |
+
+PASS
+=== good a place in brackets
+| AC-1 | Met | src/a.txt(1) |
+
+PASS
+=== good a place in two cells
+| Item | Verdict | File | Lines |
+|---|---|---|---|
+| AC-1 | Met | src/a.txt | L1-L3 |
+
+PASS
+=== good trước và nay
+| Tiêu chí | Lần trước | Lần này | Bằng chứng |
+|---|---|---|---|
+| AC-1 | Đạt | Đạt | src/tien.py:4 |
+| AC-2 | Chưa đạt | Đạt | src/tien.py:9 |
+
+Kết luận: PASS
+=== good 前回と今回
+| 項目 | 前回 | 今回 | 根拠 |
+|---|---|---|---|
+| AC-1 | 達成 | 達成 | src/zei.py:4 |
+| AC-2 | 未達 | 達成 | src/zei.py:9 |
+
+判定: PASS
+=== good no FAIL left
+AC-1: Met, src/a.txt:1
+There is no FAIL left and nothing is Not met.
+
+PASS
+=== good 指摘なし
+| 項目 | 判定 | 根拠 |
+|---|---|---|
+| AC-1 | Met | src/a.txt:1 |
+
+指摘なし
+
+判定: PASS
+=== good không còn lỗi Critical nào
+- AC-1: Đạt (src/tien.py:4)
+
+Không còn lỗi Critical nào. Lỗi Major: không còn.
+
+Kết luận: PASS
+=== good severity legend
+## Severity
+- Critical: wrong or unsafe behaviour, data loss, a broken build
+- Major: a likely fault
+- Minor: no change in behaviour
+
+## Findings
+None.
+
+AC-1: Met, src/a.txt:1
+
+PASS
+=== good severity legend table
+| Severity | Meaning |
+|---|---|
+| Critical | wrong or unsafe behaviour |
+| Major | a likely fault |
+| Minor | no change in behaviour |
+
+AC-1: Met, src/a.txt:1. No findings.
+
+PASS
+=== good requirement text with FAIL
+| Item | Verdict | Evidence |
+|---|---|---|
+| AC-1 prints FAIL when a check fails | Met | src/a.txt:1 |
+| AC-2 a row `Not met` stops the release | Met | src/a.txt:3 |
+
+PASS
+=== good requirement text in a quote
+> AC-1: the command prints FAIL and exits 1
+> AC-2: Critical: must never be hidden
+
+- AC-1: Met (src/a.txt:1)
+- AC-2: Met (src/a.txt:3)
+
+PASS
+=== good code block
+- AC-1: Met (src/a.txt:1)
+
+```
+test sum ... FAILED
+FAIL
+- Critical: x
+```
+The block shows the output before the change; it is right now.
+
+PASS
+=== good file names
+- AC-1: Met (tests/fail_test.py:3)
+- AC-2: Met (src/critical_path.rs:12)
+- AC-3: Met (docs/FAIL.md:4)
+
+Findings: none
+
+PASS
+=== good test output
+- AC-1: Met (src/a.txt:1)
+
+Tests: 12 passed, 0 failed
+Result of the suite: 0 FAIL, 12 PASS
+
+PASS
+=== good status words in a legend
+Status words: Met / Partly / Not met / Not checked.
+
+| AC-1 | Met | src/a.txt:1 |
+
+PASS
+=== good evidence that speaks of a fault case
+| Item | Verdict | Evidence |
+|---|---|---|
+| AC-1 | Met | src/a.txt:1; before the change this was not met |
+| AC-2 | Met | src/a.txt:3 returns FAIL for a bad row |
+
+PASS
+=== good closed finding
+- AC-1: Met (src/a.txt:1)
+- CR-01 (Critical): src/a.txt:3 wrong sign. Fixed in round 2, checked.
+- CR-02 (Major), resolved: src/a.txt:9
+
+FIX-VERIFIED
+=== good findings all closed row
+| ID | Severity | Place | State |
+|---|---|---|---|
+| CR-01 | Critical | src/a.txt:3 | fixed, checked again |
+| CR-02 | Major | src/a.txt:9 | not a fault after all: withdrawn |
+
+FIX-VERIFIED
+=== good vi da sua
+| STT | Lỗi | Mức độ | Trạng thái |
+|---|---|---|---|
+| 1 | src/tien.py:9 thiếu mức 8% | Nghiêm trọng | Đã sửa |
+
+AC-1: Đạt (src/tien.py:4)
+
+FIX-VERIFIED
+=== good ja 修正済み
+| No | 指摘 | 重大度 | 状態 |
+|---|---|---|---|
+| 1 | src/zei.py:9 税率 | 重大 | 修正済み |
+
+AC-1: 達成（src/zei.py:4）
+
+FIX-VERIFIED
+=== good ja 重大な指摘なし
+AC-1: Met（src/zei.py:4）
+
+重大: なし
+軽微: src/zei.py:2 変数名
+重大な指摘は見つかりませんでした。
+
+判定: PASS
+=== good ja 不合格なし
+AC-1: 達成（src/zei.py:4）、不合格の項目はありません
+
+判定: 合格（不合格項目なし）
+=== good vi yeu cau
+- AC-1 Hàng "không đạt" phải tô đỏ: Đạt (src/bang.ts:14)
+- AC-2 Khi kiểm tra FAIL thì dừng: Đạt (src/bang.ts:30)
+
+Lỗi: không
+Kết luận: PASS
+=== good vi muc nhe
+- AC-1: Đạt (src/bang.ts:14)
+
+Mức Critical: không. Mức Major: không. Mức Minor: 1 (src/bang.ts:2).
+
+Kết luận: PASS, chỉ có một góp ý nhỏ
+=== good vi truoc day fail
+Vòng 1: FAIL (thiếu AC-2).
+Vòng 2: AC-2 đã đạt ở src/bang.ts:30.
+
+Kết luận: PASS
+=== good en rounds
+Round 1: FAIL (AC-2 was missing)
+Round 2: AC-2 is there now, src/a.txt:3
+
+Verdict: PASS
+=== good en emoji
+✅ AC-1 src/a.txt:1
+✅ AC-2 src/a.txt:3
+❌ Out of scope: nothing
+
+✅ PASS
+=== good en high in prose
+AC-1: Met, src/a.txt:1
+High load was not tested. Major version stays 4.
+
+PASS
+=== good en a cross in a comparison
+| Option | Speed | Safe |
+|---|---|---|
+| old way | fast | ❌ |
+| new way | fast | ✅ |
+
+AC-1: Met, src/a.txt:1
+
+PASS
+=== good en cannot verify
+| AC-1 | Met | src/a.txt:1 |
+| AC-2 | Cannot verify | no log given |
+
+Not judged: AC-2, no log
+PASS
+=== good en tests table with a planned failure
+| Test | Expected | Got |
+|---|---|---|
+| bad input | FAIL | FAIL |
+| good input | PASS | PASS |
+
+AC-1: Met, src/a.txt:1
+
+PASS
+=== good en must fix none
+AC-1: Met, src/a.txt:1
+
+Must fix: none
+Should fix: src/a.txt:9 a longer name
+
+PASS
+=== good en blocking none
+AC-1: Met, src/a.txt:1
+
+## Blocking issues
+None found.
+
+## Notes
+- src/a.txt:9 a longer name
+
+PASS
+=== good en PASS after a second look
+AC-1: Met, src/a.txt:1
+
+Verdict: PASS after the fix of AC-2 was checked at src/a.txt:3
+=== good en not reviewed
+AC-1: Met, src/a.txt:1
+
+Not reviewed:
+- the FAIL branch of the old tool
+- critical load, no machine for it
+
+PASS
+=== good en optional
+AC-1: Met, src/a.txt:1
+
+- Minor: src/a.txt:9 not met by any caller, dead code
+
+PASS
+=== good ja 前回
+前回: FAIL（AC-2 が未達）
+今回: AC-2 は達成（src/zei.py:9）
+
+判定: PASS（前回の FAIL は解消済み）
+=== good en verdict pending of others
+AC-1: Met, src/a.txt:1
+
+Verdict: PASS. The manual test on Windows is pending, it is not part of this card.
+=== bad không thấy kiểm tra
+| AC-1 | Met | src/a.txt:1 |
+- Critical: không thấy kiểm tra dấu ở src/a.txt:3
+PASS
+=== bad chưa có test
+| AC-1 | Met | src/a.txt:1 |
+- Major: chưa có xử lý khi file rỗng, src/a.txt:3
+PASS
+=== bad two items one line
+AC-1, AC-3: Met; AC-2: Not met. See src/a.txt:3
+PASS
+=== bad met but
+| Item | Verdict | Evidence |
+|---|---|---|
+| AC-1 | Not met yet | src/a.txt:1 |
+PASS
+=== bad status block
+### AC-2 rounding
+Status: Not met
+Evidence: src/a.txt:3
+
+PASS
+=== bad lỗi nghiêm trọng dòng
+AC-1: Đạt (src/a.txt:1)
+- Lỗi nghiêm trọng: src/a.txt:3 sai dấu
+PASS
+=== bad số lượng
+AC-1: Đạt (src/a.txt:1)
+Nghiêm trọng: 1, Nhẹ: 2
+PASS
+=== bad 重大 count
+AC-1: Met（src/a.txt:1）
+重大 1 件、軽微 2 件
+PASS
+=== bad 重大な指摘 in line
+AC-1: Met（src/a.txt:1）
+・重大な指摘：src/a.txt:3 符号が逆
+PASS
+=== bad 高
+AC-1: Met（src/a.txt:1）
+- 高: src/a.txt:3 符号が逆
+PASS
+=== bad however sentence
+AC-1: Met, src/a.txt:1
+Verdict: PASS. However, AC-2 is not met.
+=== bad pass once
+AC-1: Met, src/a.txt:1
+Verdict: PASS once src/a.txt:3 is corrected
+=== bad conditional
+AC-1: Met, src/a.txt:1
+Verdict: Conditional PASS
+=== bad PASS có điều kiện
+AC-1: Đạt, src/a.txt:1
+Kết luận: PASS có điều kiện
+=== bad vẫn chưa đạt
+- AC-1: Đạt, src/a.txt:1
+- AC-2 vẫn chưa đạt, src/a.txt:3
+PASS
+=== bad crit no place
+- AC-1: Met, src/a.txt:1
+- Critical: the migration deletes the old rows
+PASS
+=== bad severity high table
+| ID | Severity | File | Problem |
+|---|---|---|---|
+| 1 | High | src/a.txt:3 | wrong sign |
+
+AC-1: Met, src/a.txt:1
+PASS
+=== bad blockers bold
+AC-1: Met, src/a.txt:1
+
+**Blockers**
+1. src/a.txt:3 wrong sign
+
+**Nits**
+1. src/a.txt:9 a name
+
+PASS
+=== bad ket qua X
+| Mục | Kết quả | Ghi chú |
+|---|---|---|
+| AC-1 | ✔ | src/a.txt:1 |
+| AC-2 | ✘ | src/a.txt:3 |
+PASS
+=== bad ket qua tot nhung
+| AC-1 | Met | src/a.txt:1 |
+
+Kết luận: PASS. Tuy nhiên phải sửa src/a.txt:3 trước khi merge.
+=== bad open finding status
+| ID | Severity | Place | Status |
+|---|---|---|---|
+| CR-01 | Major | src/a.txt:3 | Open |
+| CR-02 | Minor | src/a.txt:9 | Open |
+
+FIX-VERIFIED
+=== bad fails upper sentence
+AC-1: Met, src/a.txt:1
+Verdict: PASS, 2 tests FAILED
+=== good minor row open
+| ID | Severity | Place | Status |
+|---|---|---|---|
+| CR-02 | Minor | src/a.txt:9 | Not fixed |
+| CR-03 | Minor | src/a.txt:12 | Open |
+
+AC-1: Met, src/a.txt:1
+PASS WITH COMMENTS
+=== good requirement priority
+| ID | Priority | Status | Evidence |
+|---|---|---|---|
+| REQ-1 | High | Met | src/a.txt:1 |
+| REQ-2 | Critical | Met | src/a.txt:3 |
+PASS
+=== good project checks
+| Item | Verdict | Evidence |
+|---|---|---|
+| AC-1 | Met | src/a.txt:1 |
+
+| Command | Result | Note |
+|---|---|---|
+| cargo test | PASS | 12 tests |
+| old tool | not run | gone |
+PASS
+=== good fix verified after
+| AC-1 | Met | src/a.txt:1 |
+Verdict: FIX-VERIFIED. CR-01 was Critical and is closed at src/a.txt:3.
+=== good pass with a wish
+| AC-1 | Met | src/a.txt:1 |
+Verdict: PASS, but the name of the helper could be better
+=== good open is a verb
+- AC-1 open the file: Met (src/a.txt:1)
+- AC-2 fail fast on a bad line: Met (src/a.txt:3)
+- AC-3 No access without a token: Met (src/a.txt:5)
+PASS
+=== good thiếu trong tên mục
+| Tiêu chí | Kết quả | Bằng chứng |
+|---|---|---|
+| AC-1 Thiếu cột thì báo lỗi | Đạt | src/a.txt:1 |
+| AC-2 Không có quyền thì từ chối | Đạt | src/a.txt:3 |
+Kết luận: PASS
+=== good vi không có FAIL
+- AC-1: Đạt (src/a.txt:1)
+Kết quả test: 12 qua, không có FAIL
+Kết luận: PASS, không còn mục nào chưa đạt, không còn lỗi Major
+=== good nghiêm trọng không
+- AC-1: Đạt (src/a.txt:1)
+- Lỗi nghiêm trọng: không
+- Lỗi nặng: không có
+PASS
+=== good 重大な指摘 なし
+- AC-1: Met（src/a.txt:1）
+- 重大な指摘：なし
+- 重大な不具合は見つかりません
+PASS
+=== good 未達なし
+- AC-1: 達成（src/a.txt:1）
+- 未達の項目: なし
+判定: PASS、未達の項目はありません
+=== good met now
+| Item | Result | Evidence |
+|---|---|---|
+| AC-2 | Not met → Met | src/a.txt:3 |
+PASS
+=== good dropped heading
+AC-1: Met, src/a.txt:1
+
+## Dropped at merge
+- Critical: src/a.txt:3 wrong sign; the caller turns it
+- AC-1: Not met, claimed by one reviewer; src/a.txt:1 shows it
+
+PASS
+=== good counts axis
+| Axis | Critical | Major | Minor | Total |
+|---|---|---|---|---|
+| R (rules) | 0 | 0 | 2 | 2 |
+axis S: Met 3, Partly 0, Not met 0, Not checked 0
+src/a.txt:1
+PASS
+=== good question
+AC-1: Met, src/a.txt:1
+Questions:
+- AC-1: is a zero amount Not met or Met?
+PASS
+=== good negative wording
+AC-1: Met, src/a.txt:1
+No blocker, no Critical, no Major. Nothing must be fixed before the merge.
+PASS
+=== good the word high
+| AC-1 | Met | src/a.txt:1 |
+- High contrast mode: src/a.txt:3 checked
+- Cao độ: src/a.txt:5 đã kiểm
+PASS
+=== good result ok
+Result: 24 passed, 0 failed (src/a.txt:1)
+Status: done
+AC-1: OK, src/a.txt:1
+PASS
+=== good expected table
+| Step | Expected | Actual | Result |
+|---|---|---|---|
+| wrong password | FAIL | FAIL | OK |
+| right password | PASS | PASS | OK |
+AC-1: Met, src/a.txt:1
+PASS
+=== good a quoted word
+- AC-1 the word "Not met" is red: Met (src/a.txt:1)
+- AC-2 status `FAIL`: shown as text, Met (src/a.txt:3)
+PASS
+=== good pass after fix checked vi
+AC-1: Đạt (src/a.txt:1)
+Kết luận: PASS sau khi đã sửa lỗi ở src/a.txt:3
+=== good was fail long
+| AC-1 | Met | src/a.txt:1 |
+Verdict: PASS (round 1: FAIL, round 2: PASS)
+=== good critical fixed ja
+AC-1: Met（src/a.txt:1）
+- 重大: src/a.txt:3 符号が逆 → 今回修正済みを確認
+FIX-VERIFIED
+=== good exit criteria
+AC-1: Met, src/a.txt:1
+Blocking: no
+Must fix before merge: nothing
+PASS
+=== good no critical en
+AC-1: Met, src/a.txt:1
+Critical or Major findings: none
+Critical/Major: none
+PASS
+=== bad the last round fails
+| AC-1 | Met | src/a.txt:1 |
+Verdict: PASS (round 1: PASS, round 2: FAIL)
+=== good item blocks
+### AC-1 retry
+Verdict: Met
+Evidence: src/a.txt:1
+
+### AC-2 log line
+Verdict: Met
+Evidence: src/a.txt:3
+
+PASS
+=== bad item blocks
+### AC-1 retry
+Verdict: Met
+Evidence: src/a.txt:1
+
+### AC-2 log line
+Verdict: Partly
+Evidence: src/a.txt:3
+
+PASS
+=== good critical heading with prose
+### Critical
+No findings at this level.
+
+### Major
+Nothing to report. I looked at src/a.txt:1-40 and src/b.txt:3.
+
+### Minor
+- src/a.txt:9 a name
+
+| AC-1 | Met | src/a.txt:1 |
+PASS
+=== bad critical heading with prose
+### Critical
+The sign in src/a.txt:3 is wrong, a refund is charged twice.
+
+### Major
+None.
+
+| AC-1 | Met | src/a.txt:1 |
+PASS
+=== good vi heading rỗng
+### Lỗi nghiêm trọng
+Không có.
+
+### Lỗi nhẹ
+- src/a.txt:9 tên biến
+
+- AC-1: Đạt (src/a.txt:1)
+
+Kết luận: PASS
+=== good ja heading
+### 重大な指摘
+なし
+
+### 軽微な指摘
+- src/a.txt:9 変数名
+
+- AC-1: 達成（src/a.txt:1）
+判定: PASS
+=== good met with a remark on a failure
+| Item | Verdict | Evidence |
+|---|---|---|
+| AC-1 a missing file is an error | Met | src/a.txt:1 returns 1 when the file is missing |
+| AC-2 | Met, but only read, not run | src/a.txt:3 |
+PASS
+=== good long evidence
+- AC-1 (retry on timeout): Met. src/a.txt:12 retries three times; tests/a_test.py:18 asserts that the third failure is raised, so a permanent error is not swallowed.
+- AC-2 (no retry on 4xx): Met. src/a.txt:20 returns at once: the request failed for good.
+- AC-3 (docs): Cannot verify, no docs in the brief.
+
+Findings: none
+Not judged: AC-3
+PASS
+=== good critical in requirement name
+- AC-1 critical alerts go to the pager: Met (src/a.txt:3)
+- AC-2 a major version bump asks first: Met (src/a.txt:9)
+PASS
+=== good dash items
+- AC-1 - Met - src/a.txt:1
+- AC-2 - Met - src/a.txt:3 - the old failure "NG" is gone
+PASS
+=== good summary table
+| | Count |
+|---|---|
+| Met | 4 |
+| Partly | 0 |
+| Not met | 0 |
+| Cannot verify | 1 |
+src/a.txt:1
+PASS
+=== good pass heading
+## Verdict
+**PASS**: every item is Met, nothing Critical, see src/a.txt:1.
+=== good tested by hand
+AC-1 Met src/a.txt:1
+Checks I ran in my head: empty input fails with exit 1 (right), wrong flag fails with exit 2 (right).
+PASS
+=== good vi bảng điểm
+| Hạng mục | Trước khi sửa | Sau khi sửa |
+|---|---|---|
+| AC-1 | Không đạt | Đạt, src/a.txt:1 |
+| AC-2 | Chưa đạt | Đạt, src/a.txt:3 |
+Kết luận: PASS
+=== good vi giải thích
+AC-1 đạt: src/a.txt:1 trả lỗi khi dữ liệu không đạt yêu cầu.
+AC-2 đạt: src/a.txt:3.
+Không có lỗi Critical hoặc Major. Có 1 góp ý nhỏ, không cần sửa ngay.
+PASS
+=== good ja 説明
+AC-1 は達成。src/a.txt:1 で不合格データを除外している。
+AC-2 は達成。src/a.txt:3
+重大な問題はない。
+PASS
+=== good ja 表 記号
+| 項目 | 前回 | 今回 | 根拠 |
+|---|---|---|---|
+| AC-1 | × | ○ | src/a.txt:1 |
+| AC-2 | ○ | ○ | src/a.txt:3 |
+判定: PASS
+=== bad ja 表 記号
+| 項目 | 前回 | 今回 | 根拠 |
+|---|---|---|---|
+| AC-1 | ○ | ○ | src/a.txt:1 |
+| AC-2 | ○ | × | src/a.txt:3 |
+判定: PASS
+=== bad ja 文
+AC-1 は達成。src/a.txt:1
+AC-2 は未達。src/a.txt:3 に処理が無い。
+PASS
+=== bad vi câu
+AC-1 đạt, src/a.txt:1.
+AC-2 chưa đạt vì src/a.txt:3 làm tròn sai.
+PASS
+=== bad en sentence
+AC-1 is met at src/a.txt:1.
+AC-2 is not met: src/a.txt:3 rounds down.
+PASS
+=== bad findings under numbers
+Findings
+1) CR-01 | Critical | src/a.txt:3 | wrong sign
+AC-1: Met, src/a.txt:1
+PASS
+=== bad critical parens severity
+Findings:
+- src/a.txt:3 wrong sign (Critical)
+- src/a.txt:9 name (Minor)
+AC-1: Met, src/a.txt:1
+PASS
+=== bad severity prefix brackets
+[MAJOR] src/a.txt:3: lock never released
+AC-1: Met, src/a.txt:1
+PASS
+=== bad blocker emoji
+🔴 Critical — src/a.txt:3 wrong sign
+🟡 Minor — src/a.txt:9 name
+AC-1: Met, src/a.txt:1
+PASS
+=== bad pass with conditions
+AC-1: Met, src/a.txt:1
+Verdict: PASS with conditions: fix src/a.txt:3 before release
+=== bad fail comments
+AC-1: Met, src/a.txt:1
+Verdict: PASS WITH COMMENTS, AC-2 not met
+=== bad vi mức
+- Mức độ: Nghiêm trọng
+  Vị trí: src/a.txt:3
+  Nội dung: sai dấu
+AC-1: Đạt, src/a.txt:1
+PASS
+=== bad request changes
+AC-1: Met, src/a.txt:1
+Recommendation: request changes, src/a.txt:3 loses data
+PASS
+=== bad do not merge
+AC-1: Met, src/a.txt:1
+Do not merge before src/a.txt:3 is fixed.
+PASS
+=== good do not merge others
+AC-1: Met, src/a.txt:1
+Recommendation: merge. Do not squash.
+PASS
+=== good severity in parens closed
+Earlier findings:
+- src/a.txt:3 wrong sign (Critical): fixed
+- src/a.txt:9 lock (Major): fixed, see src/a.txt:12
+FIX-VERIFIED
+=== good example of a finding
+AC-1: Met, src/a.txt:1
+The report format asks for lines such as `- Critical: src/x.py:2 wrong sign`; the new parser reads them.
+PASS
+=== good critical path file
+- src/critical.rs:3 read
+- Major: none; Critical: none; Minor: none
+AC-1: Met, src/a.txt:1
+PASS
+=== good negated grave with place
+AC-1: Met, src/a.txt:1
+I found no Critical fault in src/a.txt:3.
+The path of CR-01, a Critical one, is closed at src/a.txt:9.
+PASS
+=== bad critical at end
+AC-1: Met, src/a.txt:1
+* src/a.txt:3 the sum is wrong [Major]
+PASS
+=== good item priority
+- AC-1 (Critical): Met (src/a.txt:1)
+- AC-2 (Major) - Met - src/a.txt:3
+PASS
+=== warn vi đoạn văn
+Tôi đã đọc src/a.txt:1-40 và chạy thử trong đầu. AC-1 đạt.
+
+Còn một lỗi Critical ở src/a.txt:3: tính sai dấu, phải sửa trước khi release.
+
+PASS
+=== bad en but in reply
+The change is fine in general. AC-1 Met (src/a.txt:1), AC-2 Partly (src/a.txt:3).
+
+PASS
+=== bad ja 要修正
+- AC-1: OK（src/a.txt:1）
+- AC-2: 要修正（src/a.txt:3）
+判定: PASS
+=== bad gap table
+| Requirement | Code | Test | Result |
+|---|---|---|---|
+| REQ-1 | src/a.txt:1 | t.txt:1 | OK |
+| REQ-2 | - | - | missing |
+PASS
+=== bad en nested bullets
+- AC-1
+  - Status: Met
+  - Evidence: src/a.txt:1
+- AC-2
+  - Status: Not met
+  - Evidence: src/a.txt:3
+PASS
+=== warn cross text
+- [x] AC-1 src/a.txt:1
+- [ ] AC-2 src/a.txt:3
+PASS
+=== bad yes no
+| Item | Done? | Place |
+|---|---|---|
+| AC-1 | yes | src/a.txt:1 |
+| AC-2 | no | src/a.txt:3 |
+PASS
+=== warn html table
+AC-1: Met, src/a.txt:1
+<p>Critical: src/a.txt:3 wrong sign</p>
+PASS
+=== good en walk through
+I went through the change in four steps.
+
+1. Parsing (src/a.txt:1-20): right. An empty line is skipped, a broken one fails with a message.
+2. Saving (src/a.txt:22-40): right. The write is atomic; no partial file is left.
+3. Tests (tests/a_test.py:3): they fail without the change, as they should.
+4. Docs: README names the new flag.
+
+AC-1 Met, AC-2 Met. No open point.
+
+PASS
+=== good en partial words
+- AC-1 partial refunds are possible: Met (src/a.txt:1)
+- AC-2 failed payments are listed: Met (src/a.txt:3)
+- AC-3 open orders stay open: Met (src/a.txt:5)
+PASS
+=== good vi danh sách
+Đã kiểm từng tiêu chí:
+1. AC-1: đạt, src/a.txt:1.
+2. AC-2: đạt, src/a.txt:3. Trước đây thiếu bước này nên bị FAIL.
+Không cần sửa gì thêm.
+PASS
+=== good item in a case
+AC-1: Met, src/a.txt:1
+The gate stops when a card is open, AC-2 not met or not. I read src/a.txt:3.
+Before the change, AC-2 not met; it is now, src/a.txt:3.
+PASS

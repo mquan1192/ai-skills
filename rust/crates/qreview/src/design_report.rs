@@ -5,7 +5,7 @@
 use qlib::err::QErr;
 use qlib::pyjson::{self, Value};
 use qlib::re::{flags, Re, StaticRe};
-use qlib::{args, fs, out, re_static, text, verdict};
+use qlib::{args, findings, fs, out, re_static, text, verdict};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -192,6 +192,24 @@ pub(crate) fn verdict_gap(report: &str, fits: &[&str], why: &str) -> Result<(Vec
     Ok((fails, checks))
 }
 
+/// A Critical or Major finding, or an item that is not done, which the counted rows leave out: a line of text, a row without
+/// an ID, a table without its outer pipes. q-flow reads a report in the same way.
+pub(crate) fn uncounted(report: &str, items: bool) -> Result<Vec<findings::Hit>, QErr> {
+    let report = text::nfc(report);
+    let open = findings::read(&verdict::numbered(&report))?;
+    let mut all = open.graves;
+    all.extend(open.unmet.into_iter().filter(|h| items && !h.text.trim_start().starts_with('|')));
+    all.sort_by_key(|h| h.line);
+    Ok(all)
+}
+
+/// Why such a line asks for a FAIL. `id` = the form of the ID of a counted row.
+pub(crate) fn uncounted_why(all: &[findings::Hit], id: &str) -> Option<String> {
+    let first = all.first()?.shown();
+    let n = all.len();
+    Some(format!("{n} open finding(s) or item(s) stand outside the counted rows, the first in {first} (give it a row {id}, or write there what closed it)"))
+}
+
 struct Out {
     lines: Vec<String>,
     fails: usize,
@@ -370,8 +388,11 @@ fn check(report: &str, expected: Option<&Value>, f: &Flavour) -> Result<(Vec<Str
     let (high, minor) = (of("Critical") + of("Major"), of("Minor"));
     // a verdict on rows that nobody can count would be a guess: R04 and R02 already say what is wrong
     let known = table.rows.iter().all(|r| r.get(1).is_some_and(|c| severity(c).is_some()));
+    let loose = if high > 0 { Vec::new() } else { uncounted(report, false)? };
     let (fits, why): (&[&str], String) = if high > 0 {
         (&["FAIL"], format!("the table has {high} Critical or Major finding(s)"))
+    } else if let Some(why) = uncounted_why(&loose, &format!("{}-NN", f.id)) {
+        (&["FAIL"], why)
     } else if !known {
         (&verdict::WORDS, String::new())
     } else if minor > 0 {
@@ -382,6 +403,7 @@ fn check(report: &str, expected: Option<&Value>, f: &Flavour) -> Result<(Vec<Str
     let (fails, checks) = verdict_gap(report, fits, &why)?;
     fails.into_iter().for_each(|m| o.fail(12, m));
     checks.into_iter().for_each(|m| o.check(12, m));
+    loose.iter().for_each(|h| o.check(1, format!("{} is not a row {}-NN: it is not counted as a finding", h.shown(), f.id)));
     if let Some(expected) = expected {
         planted(expected, &table.rows, &table.outside, &mut o)?;
     }
@@ -504,6 +526,22 @@ mod tests {
             let (lines, _) = check(&report(line, &[], NOT_REVIEWED), None, &DESIGN).unwrap();
             let got: Vec<_> = lines.iter().filter(|l| l.contains(" R12: ")).collect();
             assert!(got.len() == usize::from(!want.is_empty()) && got.iter().all(|l| l.starts_with(want)), "{line}: {lines:?}");
+        }
+        for (line, fails) in [
+            ("- Critical: DD.md:3 no rollback", 1),
+            ("### Major\n- DD.md:3 no rollback", 1),
+            ("| F-1 | Critical | DD.md:3 | no rollback |", 1),
+            ("- Nghiêm trọng: DD.md:3 thiếu rollback", 1),
+            ("- 重大: DD.md:3 ロールバックが無い", 1),
+            ("- Critical: none", 0),
+            ("- 重大: 0件", 0),
+            ("Severity: Critical = data loss, Major = a likely fault", 0),
+            ("- Major: DD.md:3 no rollback (fixed in 1.2)", 0),
+            ("- REQ-2: Not met in 1.1, designed in DD.md:3", 0),
+        ] {
+            let (lines, n) = check(&report(&format!("Verdict: PASS\n{line}"), &[], NOT_REVIEWED), None, &DESIGN).unwrap();
+            assert_eq!(n, fails, "{line}: {lines:?}");
+            assert_eq!(lines.iter().any(|l| l.starts_with("FAIL R12: the verdict says PASS, but 1 open")), fails == 1, "{line}: {lines:?}");
         }
         let two = report("Verdict: FAIL\nVerdict: PASS", &["Major"], NOT_REVIEWED);
         assert!(check(&two, None, &DESIGN).unwrap().0[0].starts_with("CHECK R12: a second verdict line says PASS"));
