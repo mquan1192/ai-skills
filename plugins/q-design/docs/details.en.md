@@ -56,8 +56,8 @@ Apart from the `q` command that comes with `q-core`, the plugin needs no other p
 
 ## Context cost
 
-- Skill description (always on): `web` 235 characters, `deck` 259, `print` 237, `chart` 172, `diagram` 189, `liquid-glass` 192, together 1,284 (limit 1,800 per plugin); `extract` is typed by hand, not counted. Preloaded rules: 0.
-- `SKILL.md` file: `web` 6,606 bytes · `print` 6,131 · `deck` 6,081 · `chart` 4,919 · `extract` 5,741 · `diagram` 5,902 · `liquid-glass` 4,905. Reference files: each ≤ 8 KB.
+- Skill description (always on): `web` 235 characters, `deck` 259, `print` 237, `chart` 172, `diagram` 189, together 1,092 (limit 1,800 per plugin); `liquid-glass` comes from the router and `extract` is typed by hand, not counted. Preloaded rules: 0.
+- `SKILL.md` file: `web` 6,637 bytes · `print` 6,131 · `deck` 6,081 · `chart` 4,919 · `extract` 5,741 · `diagram` 5,902 · `liquid-glass` 5,979. Reference files: each ≤ 8 KB.
 - Typical path: `web` about 18.2 KB (design), 21.4 (landing), 21.4 (effects); `print` common about 20.9, chart 13.6, check 11.9; `deck` about 17.3 (narrated 17.9); `chart` about 11.5; `diagram` about 13.5.
 
 Measure again: `qdev budget-check --plugin plugins/q-design` (in the repository); for a path, add the file sizes (1 KB = 1,000 bytes): the files of `web` and `print` are listed in `tools/budget.json` (key `paths`), those of the other skills in `SKILL.md`. Not yet measured with `/context` in a real session.

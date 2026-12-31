@@ -3,8 +3,12 @@ name: liquid-glass
 description: "Kính lỏng (liquid glass) kiểu Apple; chỉ khi người dùng gọi đúng tên hiệu ứng; giao diện khác: web. | Apple-style liquid glass, only when the user asks for it by name; other UI: web. | リキッドグラス"
 argument-hint: "[css|react|check] [file or screen]"
 allowed-tools: Bash(q design ui-lint *)
+disable-model-invocation: true
 metadata:
-  tier: listed
+  tier: signal
+  signals: |
+    name liquid glass
+    words kiểu liquid glass; hiệu ứng liquid glass; thành liquid glass; dùng liquid glass; thêm liquid glass; làm liquid glass; liquid glass cho; thanh liquid glass; nút liquid glass; thẻ liquid glass; kiểu kính lỏng; hiệu ứng kính lỏng; thành kính lỏng; dùng kính lỏng; làm kính lỏng; kính lỏng cho; kính kiểu apple; a liquid glass; our liquid glass; my liquid glass; the liquid glass; use liquid glass; add liquid glass; with liquid glass; in liquid glass; it liquid glass; bar liquid glass; button liquid glass; buttons liquid glass; card liquid glass; cards liquid glass; dock liquid glass; menu liquid glass; controls liquid glass; html liquid glass; liquid glass look; liquid glass effect; liquid glass style; apple-style glass; apple style glass; リキッドグラスに; リキッドグラスで; リキッドグラスの; リキッドグラス風; リキッドグラス効果; liquid glassの効果; liquid glassに; liquid glass風; apple風のガラス
 ---
 
 # Liquid glass

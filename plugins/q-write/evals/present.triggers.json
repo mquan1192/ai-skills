@@ -55,6 +55,18 @@
       "near": "digest"
     },
     {
+      "id": "present-vi-t06",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Mai mình báo cáo miệng 3 phút với giám đốc, không có slide. Viết lời nói từ ghi chú này giúp mình."
+    },
+    {
+      "id": "present-vi-t07",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Mình trình bày đề nghị này thứ Sáu. Giám đốc sẽ hỏi gì, và mình trả lời thế nào?"
+    },
+    {
       "id": "present-en-t01",
       "lang": "en",
       "should_trigger": true,
@@ -106,6 +118,18 @@
       "near": "report"
     },
     {
+      "id": "present-en-t06",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "I have two minutes at the stand-up and no slides. Write what I say about the migration from these notes."
+    },
+    {
+      "id": "present-en-t07",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Write an opening of about 30 seconds and a closing for my talk to the warehouse staff."
+    },
+    {
       "id": "present-ja-t01",
       "lang": "ja",
       "should_trigger": true,
@@ -155,6 +179,18 @@
       "should_trigger": false,
       "query": "会議の文字起こしから議事録を作成してください。",
       "near": "digest"
+    },
+    {
+      "id": "present-ja-t06",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "スライドなしで3分間の口頭報告をします。このメモから話す原稿を書いてください。"
+    },
+    {
+      "id": "present-ja-t07",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "この提案を来週部長に説明します。想定される質問と回答を用意してください。"
     }
   ]
 }

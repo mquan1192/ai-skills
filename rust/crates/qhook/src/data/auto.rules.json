@@ -25,7 +25,7 @@
     "writing-prompt": {
       "drop": [
         "biên dịch", "dịch vụ", "giao dịch", "chiến dịch", "dịch chuyển", "thông dịch", "liquid glass slide",
-        "hạn dịch", "lời nói đầu", "バーコード", "レコード", "đừng viết lại", "không viết lại", "do not rewrite", "don't rewrite", "cột tóm tắt", "メール通知", "translate()", "翻訳api", "matrix translation",
+        "hạn dịch", "lời nói đầu", "バーコード", "レコード", "đừng viết lại", "không viết lại", "do not rewrite", "don't rewrite", "cột tóm tắt", "チャットで回答", "チャットで返答", "チャットで答え", "チャットに回答", "メール通知", "translate()", "翻訳api", "matrix translation",
         "không cần viết", "đừng viết", "không viết", "không cần tóm tắt", "đừng tóm tắt", "không cần dịch", "đừng dịch", "don't write", "do not write",
         "no need to write", "don't summarize", "no need to summarize", "don't translate", "do not translate", "no need to translate",
         "翻訳しないで", "翻訳は不要", "翻訳不要", "要約しないで", "要約は不要", "要約不要"
@@ -47,6 +47,22 @@
            "{go}(?:dịch|translate)\\s.{0,200}?(?<!\\w)(?:sang|ra|qua|into|to)\\s+(?:tiếng\\s+)?(?:nhật|anh|việt|japanese|english|vietnamese)(?!\\w)",
            "^(?![\\s\\S]*(?:rust|python|typescript|javascript|java|kotlin|swift|golang|go|ruby|php|c\\+\\+|c#)(?:に|へ))[\\s\\S]*(?:翻訳|英訳|和訳|訳){ja}"
          ]},
+        {"skill": "/q-write:present",
+         "any": [
+           "báo cáo miệng", "trình bày miệng", "nói miệng", "sẽ hỏi gì", "sẽ hỏi khó", "sẽ bị hỏi", "có thể hỏi", "câu hỏi phản biện",
+           "oral report", "spoken report", "talking points", "what i say", "what do i say", "questions they will ask", "will they ask", "will she ask", "will he ask", "likely questions",
+           "口頭報告", "口頭で", "話す原稿", "想定問答", "想定質問"
+         ],
+         "with": ["viết", "soạn", "chuẩn bị", "lên", "write", "draft", "prepare", "give me", "list", "i present", "presenting", "meeting", "書い", "書き", "作", "まとめ", "用意", "準備"],
+         "not": ["pptx", "powerpoint", "mail", "email", "メール", "code", "hàm", "function", "module", "script", "class", "api", "component", "css", "html", "app", "client", "database", "test", "tests", "関数", "コード", "スクリプト", "コンポーネント", "アプリ", "画面", "テスト"]},
+        {"skill": "/q-write:edit",
+         "any": [
+           "đoạn tóm tắt", "đoạn mở đầu", "đoạn kết", "đoạn giới thiệu", "đoạn văn ngắn", "đoạn ngắn",
+           "blurb", "summary paragraph", "opening paragraph", "closing paragraph", "intro paragraph", "short paragraph", "one paragraph", "short passage",
+           "段落", "紹介文", "短い文章"
+         ],
+         "with": ["viết", "soạn", "write", "draft", "書い", "書き", "作成"],
+         "not": ["mail", "email", "メール", "tóm tắt cuộc họp", "biên bản", "summarize", "要約", "議事録", "dịch", "translate", "翻訳", "code", "hàm", "function", "module", "script", "class", "api", "component", "css", "html", "app", "client", "database", "test", "tests", "関数", "コード", "スクリプト", "コンポーネント", "アプリ", "画面", "テスト"]},
         {"skill": "/q-write:mail",
          "any": ["mail", "email", "e-mail", "mails", "emails", "e-mails", "slack message", "chat message", "tin nhắn", "メール", "チャット"],
          "with": ["viết", "soạn", "trả lời", "soát", "write", "draft", "reply", "rewrite", "answer", "書い", "書き", "返信", "返事", "作成", "下書き"],

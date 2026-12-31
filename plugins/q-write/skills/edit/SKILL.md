@@ -1,8 +1,8 @@
 ---
 name: edit
-description: "Sửa, rút gọn, soát chính tả, bỏ giọng văn AI cho đoạn văn, báo cáo, tài liệu, slide, ticket. Mail, chat: mail. | Use to edit, shorten, proofread or humanize a passage, report, doc, slides or ticket. Mail, chat: mail. Findings only: q-review:doc. | 校正, 推敲"
-argument-hint: "[proofread | polish | restructure | summarize | rewrite | humanize | plain | voice | audit | doc] [văn bản hoặc file | text or file]"
-allowed-tools: Bash(q write fact-check *), Bash(q write pptx-check *)
+description: "Viết đoạn ngắn (tóm tắt, mở đầu, kết luận); sửa, rút gọn, soát lỗi, bỏ giọng AI cho văn bản, slide, ticket. Mail, chat: mail. | Use to write a short passage (summary, intro, conclusion, blurb) or edit, shorten, proofread, humanize a text. Mail, chat: mail. Findings only: q-review:doc. | 短文, まとめ, 校正, 推敲"
+argument-hint: "[short | proofread | polish | restructure | summarize | rewrite | humanize | plain | voice | audit | doc] [văn bản hoặc file | text or file]"
+allowed-tools: Bash(q write fact-check *), Bash(q write length-check *), Bash(q write pptx-check *)
 metadata:
   tier: listed
 ---
@@ -21,7 +21,7 @@ Fix the text type, the reader (do they have the context?), the voice (internal o
 
 ## Modes
 
-Use the mode the user names; otherwise the mode that changes least. New text from notes or facts: Rewrite.
+Use the mode the user names; otherwise the mode that changes least. New text from notes or facts: Short up to about 200 words, else Rewrite.
 
 | Mode | Does |
 |---|---|
@@ -30,6 +30,7 @@ Use the mode the user names; otherwise the mode that changes least. New text fro
 | Restructure | Group, reorder, make the logic visible |
 | Summarize | Much shorter; keep every topic, decision, open point and number; no inference |
 | Rewrite | Write anew in a structure fit for the purpose; no unsourced information. A post, newsletter piece, notice, proposal opening or customer message: read `craft-general.md` and `craft-<lang>.md` before writing; a message sent as mail keeps the `mail` frame |
+| Short | Write a new passage of about 30 to 200 words from notes or data: a summary paragraph, the opening or conclusion of a report, a caption, a blurb, a short description. Always read `short-passage.md` first, instead of the `craft-*.md` files; a whole report: `/q-write:report`; words to be spoken: `/q-write:present` |
 | Translate | Not here: the `translate` skill; a new mail or chat message: `mail`; a term list: `glossary`. This skill may polish a finished translation |
 | Humanize | Remove AI tells; touch only sentences that show one; keep the outline |
 | Plain | Plain language; strict STE only when the user names STE / ASD-STE100 |
@@ -41,7 +42,7 @@ Use the mode the user names; otherwise the mode that changes least. New text fro
 
 1. **Keep the meaning.** Add no information, cause, owner, deadline or promise the source lacks; drop nothing important. Keep numbers, units, dates, versions, names, terms, references, conditions, exceptions and open points exactly. A proposal stays a proposal; "may" never becomes "did". A format rule adds no fact (no year added to a date). Compare the result with the source: any name, number, cause or date the source lacks is added information and goes.
 2. **Short, not thin.** Cut filler, hedging and repeats; a sentence holds one point with its relation, with a clear verb and object; two related facts go in one sentence. No percentage target for cutting.
-3. **Logic first.** A reply in a thread: conclusion > numbers > cause > next step. A standalone text longer than one screen: add a 2-4 sentence opening (`flow-open-lists.md` § 1); the conclusion stays in the first paragraph. Only a piece whose notes hold a problem, failed attempts and a finding (a story) opens on the puzzle and keeps its answer for the turn (`craft-general.md` § 3); other posts open on their concrete point. Headings, lists and tables only when they speed up reading.
+3. **Logic first.** A reply in a thread: conclusion > numbers > cause > next step. A standalone text longer than one screen: add a 2-4 sentence opening (`flow-open-lists.md` § 1); the conclusion stays in the first paragraph. Only a piece whose notes hold a problem, failed attempts and a finding (a story) opens on the puzzle and keeps its answer for the turn (`craft-general.md` § 3); other posts open on their concrete point. **Form** of new or restructured text (`page-form.md`): a sentence that lists three or more things of one kind, or two with a number each, is split into a lead-in and one bullet each, also in a "đoạn", "paragraph" or 「まとめ」; reasoning stays in sentences; a heading is the gist of its part in about 8 words; a line may open with ➞ (conclusion, inference) or ※ (note, limit).
 4. **Natural voice.** Calm, direct, neutral; no hype, praise or slogans.
 5. **Status of each statement** (fact, observation, assumption, hypothesis, proposal, plan, decision, risk) stays as it is; ❓ / "not clear" stays not clear and never becomes work in progress.
 6. **No AI tells:** no staged contrast ("not X but Y"), one-line punch endings, forced triplets, dense long dashes, inflation, decorative bold, chatbot phrases. Strength and "when not to fix": `ai-tells-*.md`.
@@ -70,6 +71,7 @@ Use the mode the user names; otherwise the mode that changes least. New text fro
 |---|---|---|
 | `q write fact-check <source> <output> [--mode summary]` | A file was edited, translated or summarized from a source file | Exit 1: each MISSING / ADDED line is a fact to fix, to name in the "to confirm" note, or to explain when the value is equal in a form the command does not read (三百, `5tr`, 正午, 令和8/12/20); `CHECK unit` and hints: look, even with exit 0; `--mode summary` also checks that file names and quotes of the output occur in the source |
 | `q write lint-text <file> --lang vi\|ja\|en` | Before handing over a file you wrote | Hints only: fix what the rules confirm |
+| `q write length-check <file or -> --target N` | The user named a length (Short) | FAIL: too long, cut; CHECK: too short |
 | `q write pptx-check <src.pptx> <tgt.pptx> --from .. --to ..` | A translated .pptx (the `translate` skill runs it, its translation check § 8) | ERROR: fix; CHECK: look at the slide |
 | `q write pptx-check --text <deck.pptx> [--mode read\|balanced\|present]` | A slide deck you made or edited (no source needed) | Body size, long lines, dense slides, sample text left; FIT is an estimate: ERROR fix, CHECK look at the slide |
 
@@ -95,8 +97,10 @@ Without q: compare every number, date, name and code with the source line by lin
 | `references/style-guide-ja-en.md` | Japanese or English text: register, status words, Japanese spacing |
 | `references/style-guide-general.md` | Terms, abbreviations, numbers, missing data, sources, common errors |
 | `references/flow-open-lists.md` | Reports, documents, long mail: opening, section openers, lists; scope per mode |
+| `references/page-form.md` | New or restructured text on a page: lists, headings, the marks ➞ and ※ |
 | `references/flow-connectives.md` | Any text: connectives by relation, sentence to sentence (Polish, Humanize: only this file) |
 | `references/flow-paragraphs.md` | Restructure, Summarize, Rewrite: paragraph turns, digest by topic, readers outside the team, cohesion devices |
+| `references/short-passage.md` | Short: choices, order per kind of passage, length |
 | `references/craft-general.md` | Rewrite, Voice (new text only): choosing facts, telling a story, endings, proportion, notices, proposal openings, revising in passes |
 | `references/craft-vi.md` · `craft-en.md` · `craft-ja.md` | Only the file of the text's language. Rewrite, Voice: all of it. Polish: its sentence sections, as far as the text is stiff. Humanize: only to rewrite a sentence that shows a tell |
 | `references/voices.md` | Internal voice (notes between sessions or agents) or a text with process codes, symbols (❓) or process data |

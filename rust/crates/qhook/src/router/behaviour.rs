@@ -406,6 +406,23 @@ fn the_skill_that_a_request_names() {
         ("このアプリの紹介文を校正して", "/q-write:edit"),
         ("アドレス変更のお知らせを校正してください", "/q-write:edit"),
         ("この文書を英語に翻訳してくれませんか", "/q-write:translate"),
+        // spoken reports, questions, short passages
+        ("Viết giúp mình lời báo cáo miệng khoảng 1 phút cho họp sáng mai", "/q-write:present"),
+        ("Họ sẽ hỏi khó gì? Chuẩn bị giúp mình câu trả lời", "/q-write:present"),
+        ("来週の会議で口頭報告します。話す原稿を書いてください。チャットで回答してください。", "/q-write:present"),
+        ("Give me at most 4 slides and what I say on each", "/q-write:present"),
+        ("Draft talking points for the budget meeting", "/q-write:present"),
+        ("I present plan.md to the regional manager on Friday. What will she ask, and what do I say?", "/q-write:present"),
+        ("Chuẩn bị giúp mình những câu họ có thể hỏi về đề nghị này", "/q-write:present"),
+        ("Write a short passage of about 70 words for the staff magazine", "/q-write:edit"),
+        ("Viết đoạn tóm tắt mở đầu báo cáo khảo sát, khoảng 80 chữ", "/q-write:edit"),
+        ("Write a short blurb for the staff newsletter", "/q-write:edit"),
+        ("報告書に載せるまとめの段落を150字で書いてください。チャットで回答してください。", "/q-write:edit"),
+        ("Tóm tắt đoạn ngắn này", "/q-write:digest"),
+        ("Viết đoạn ngắn code đọc file CSV", ""),
+        ("段落のコンポーネントを作成して", ""),
+        ("Write what to say in the error message of the login function", ""),
+        ("Viết mail gồm một đoạn mở đầu và lịch họp", "/q-write:mail"),
     ] {
         assert_eq!(match_writing(prompt, &Style::default(), &present), skill, "{prompt}");
     }

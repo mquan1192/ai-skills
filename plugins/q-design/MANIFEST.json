@@ -8,28 +8,28 @@
       "bytes": 917
     },
     "CHANGELOG.md": {
-      "sha256": "756ee2e85b1c371da8efd250b7156cf99025f6411d8154f1c228f407feb08069",
-      "bytes": 25971
+      "sha256": "059806698a55e8e6d85b88e7f3e3fc323738480e20aa95b2efa44bfbb85de837",
+      "bytes": 26470
     },
     "README.en.md": {
-      "sha256": "4d2659d4a6ceb0447f983a1ce7f29d79b54dd263de3b3af4659d9b2f8a9bb097",
-      "bytes": 11973
+      "sha256": "6967738998d4715d0c831e6bcea7c5f16afd9ad2a92948ff6242082df012a61b",
+      "bytes": 12038
     },
     "README.md": {
-      "sha256": "13b33ecea6bd5e083a3924f1ceb12218b366107e3fa777f346d11bdcd20f5a24",
-      "bytes": 12283
+      "sha256": "e8ccc95c91828f35ee2446e0201849ac5ee13f01108c595b0b8d611283ec6671",
+      "bytes": 12281
     },
     "THIRD-PARTY-NOTICES.md": {
       "sha256": "899fd2aae316f0c9eb67b8c2518cd203abdd4eb238f244bed35be8a4e1481dac",
       "bytes": 22249
     },
     "docs/details.en.md": {
-      "sha256": "dc5fa7445b5627e1a54272481bd95616ec0cc48d2b142d10b7953bf0c2dcba33",
-      "bytes": 10601
+      "sha256": "e06e44d040c360e006ebbdc9d73ebba3fd0249f213fca5b0697de292fe7901c0",
+      "bytes": 10622
     },
     "docs/details.md": {
-      "sha256": "475ab80d0f4fdc45e64f87e0c33f9e6fe6d73273b084bef793aa74f6e7f159bb",
-      "bytes": 11109
+      "sha256": "19a8782b2a8fa714b6cb31d0a82897d30a8d13a944d7b70cb0c777c104b73aa8",
+      "bytes": 11126
     },
     "docs/img/d1-skills-outputs.en.json": {
       "sha256": "a3790f2bb44025cee0dd08d84d3ae5dca8c7e56c320ec24008544cdff6ec43ff",
@@ -112,8 +112,8 @@
       "bytes": 5719
     },
     "evals/liquid-glass.triggers.json": {
-      "sha256": "1167f181c6a66b21785a7f576bde76e472a4a68f8848bbd70bf8427fd3781eaf",
-      "bytes": 7987
+      "sha256": "4f7f1f7594d0661a0d89b0e2aef1313bfe61dacfbcd0c2b172f6877a64565010",
+      "bytes": 8513
     },
     "evals/print.triggers.json": {
       "sha256": "bd86d9e802120a5373d654281d5e87c6d4fe699ac00dbb4291719362e3afa534",
@@ -200,8 +200,8 @@
       "bytes": 6096
     },
     "skills/liquid-glass/SKILL.md": {
-      "sha256": "2abb70c408a5e3663ea055f8fb4be40067207fcea9d0b9b3e7e33a66bbb9a432",
-      "bytes": 4905
+      "sha256": "accf114b67fd653c8aaabe39010d347e412bde8837662f897218e4f0d5287be7",
+      "bytes": 5979
     },
     "skills/liquid-glass/assets/css/contrast.json": {
       "sha256": "15f3c780006219a41bf66dda580891cc387aea850a62c15329bc2ae2a4643095",
@@ -348,8 +348,8 @@
       "bytes": 15177
     },
     "skills/web/SKILL.md": {
-      "sha256": "4623ac50377ff8df10d029aa821f50119abab2f010a10a28f616224796269e87",
-      "bytes": 6606
+      "sha256": "b77acffbe6949be4c04592e02c0f4be8d7a187473d28c2b97de3e74ce12ea73e",
+      "bytes": 6637
     },
     "skills/web/examples/DESIGN-CONTRACT.template.md": {
       "sha256": "d9c0b22fffdea4e9754db00a4688f2aa71cc1c757dc4930e0d49a04490007499",

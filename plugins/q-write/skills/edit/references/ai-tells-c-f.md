@@ -23,7 +23,7 @@ Sự thật bên dưới thường đúng: giữ sự thật, bỏ phần trang 
 | # | Dấu hiệu | Sửa |
 |---|---|---|
 | 19 | In đậm trang trí; danh sách mà mục nào cũng có nhãn đậm và dấu hai chấm | Bỏ in đậm; nhãn không mang thông tin riêng thì viết thành câu. Giữ in đậm cho kết luận hoặc chỗ dễ hiểu sai (`style-guide-principles.md` § 0 mục 5) |
-| 20 | Tiêu đề trang trí: Viết Hoa Mọi Chữ (EN), emoji hay mũi tên trong tiêu đề, đường kẻ ngang giữa mọi mục, tiêu đề cấp 1 lặp lại tên tài liệu, tiêu đề viết cho hay ("Quyết định, trên một màn hình") | Tiêu đề gọi tên nội dung, viết hoa kiểu câu; bỏ trang trí |
+| 20 | Tiêu đề trang trí: Viết Hoa Mọi Chữ (EN), emoji hay mũi tên trong tiêu đề, đường kẻ ngang giữa mọi mục, tiêu đề cấp 1 lặp lại tên tài liệu, tiêu đề viết cho hay ("Quyết định, trên một màn hình") | Tiêu đề gọi tên nội dung, viết hoa kiểu câu; bỏ trang trí. Dấu ➞, ※ ở đầu một dòng kết luận hay ghi chú (`page-form.md` § 3) không phải dấu hiệu |
 | 21 | Ngoặc kép cong “…” khi người viết / định dạng đích dùng ngoặc thẳng | Theo quy ước của file. *Yếu* |
 
 ## E. Đồ thừa của chat và của bản nháp (bỏ ngay)

@@ -1,49 +1,56 @@
 {
   "plugin": "q-design",
   "skill": "liquid-glass",
-  "invocation": "model",
+  "invocation": "manual",
   "cases": [
     {
-      "id": "liquid-glass-vi-t01",
+      "id": "liquid-glass-vi-o01",
       "lang": "vi",
-      "should_trigger": true,
-      "query": "Làm thanh điều hướng nổi ở cuối trang theo kiểu liquid glass, chữ vẫn phải đọc được trên ảnh"
+      "should_trigger": false,
+      "query": "Làm thanh điều hướng nổi ở cuối trang theo kiểu liquid glass, chữ vẫn phải đọc được trên ảnh",
+      "on_topic": true
     },
     {
-      "id": "liquid-glass-vi-t02",
+      "id": "liquid-glass-vi-o02",
       "lang": "vi",
-      "should_trigger": true,
-      "query": "Cho nút phát nhạc trong player.html hiệu ứng kính lỏng giống iPhone đời mới"
+      "should_trigger": false,
+      "query": "Cho nút phát nhạc trong player.html hiệu ứng kính lỏng giống iPhone đời mới",
+      "on_topic": true
     },
     {
-      "id": "liquid-glass-vi-t03",
+      "id": "liquid-glass-vi-o03",
       "lang": "vi",
-      "should_trigger": true,
-      "query": "Mình muốn cụm nút nổi trên bản đồ có hiệu ứng kính kiểu Apple, mép kính bẻ cong hình phía sau"
+      "should_trigger": false,
+      "query": "Mình muốn cụm nút nổi trên bản đồ có hiệu ứng kính kiểu Apple, mép kính bẻ cong hình phía sau",
+      "on_topic": true
     },
     {
-      "id": "liquid-glass-vi-t04",
+      "id": "liquid-glass-vi-o04",
       "lang": "vi",
-      "should_trigger": true,
-      "query": "Dự án dùng React 19 với Tailwind 4, thêm nút trượt để xác nhận kiểu liquid glass vào màn hình thanh toán mẫu"
+      "should_trigger": false,
+      "query": "Dự án dùng React 19 với Tailwind 4, thêm nút trượt để xác nhận kiểu liquid glass vào màn hình thanh toán mẫu",
+      "on_topic": true
     },
     {
-      "id": "liquid-glass-vi-t05",
+      "id": "liquid-glass-vi-o05",
       "lang": "vi",
-      "should_trigger": true,
-      "query": "Cái thanh liquid glass hôm trước bị khó đọc khi cuộn qua nền trắng, kiểm tra tương phản và sửa giúp mình"
+      "should_trigger": false,
+      "query": "Cái thanh liquid glass hôm trước bị khó đọc khi cuộn qua nền trắng, kiểm tra tương phản và sửa giúp mình",
+      "on_topic": true
     },
     {
-      "id": "liquid-glass-vi-t06",
+      "id": "liquid-glass-vi-o06",
       "lang": "vi",
-      "should_trigger": true,
-      "query": "Dùng liquid glass cho thẻ nhỏ chứa nút điều khiển đặt trên ảnh bìa của landing page"
+      "should_trigger": false,
+      "query": "Dùng liquid glass cho thẻ nhỏ chứa nút điều khiển đặt trên ảnh bìa của landing page",
+      "on_topic": true
     },
     {
-      "id": "liquid-glass-vi-t07",
+      "id": "liquid-glass-vi-o07",
       "lang": "vi",
-      "should_trigger": true,
-      "query": "Làm thanh dưới cùng thành liquid glass"
+      "should_trigger": false,
+      "query": "Làm thanh dưới cùng thành liquid glass",
+      "on_topic": true
     },
     {
       "id": "liquid-glass-vi-n01",
@@ -81,46 +88,53 @@
       "query": "Vẽ biểu đồ cột doanh số theo tháng từ sales.csv, màu trong suốt nhẹ"
     },
     {
-      "id": "liquid-glass-en-t01",
+      "id": "liquid-glass-en-o01",
       "lang": "en",
-      "should_trigger": true,
-      "query": "Make the floating tab bar in index.html liquid glass, and keep it readable over photos."
+      "should_trigger": false,
+      "query": "Make the floating tab bar in index.html liquid glass, and keep it readable over photos.",
+      "on_topic": true
     },
     {
-      "id": "liquid-glass-en-t02",
+      "id": "liquid-glass-en-o02",
       "lang": "en",
-      "should_trigger": true,
-      "query": "Can you add a liquid glass effect to the play and pause buttons of the video page?"
+      "should_trigger": false,
+      "query": "Can you add a liquid glass effect to the play and pause buttons of the video page?",
+      "on_topic": true
     },
     {
-      "id": "liquid-glass-en-t03",
+      "id": "liquid-glass-en-o03",
       "lang": "en",
-      "should_trigger": true,
-      "query": "I want Apple-style glass on the map controls, the kind where the edge bends what is behind it."
+      "should_trigger": false,
+      "query": "I want Apple-style glass on the map controls, the kind where the edge bends what is behind it.",
+      "on_topic": true
     },
     {
-      "id": "liquid-glass-en-t04",
+      "id": "liquid-glass-en-o04",
       "lang": "en",
-      "should_trigger": true,
-      "query": "We are on React 19 and Tailwind 4. Add a liquid glass slide to confirm on the checkout screen of the todo app."
+      "should_trigger": false,
+      "query": "We are on React 19 and Tailwind 4. Add a liquid glass slide to confirm on the checkout screen of the todo app.",
+      "on_topic": true
     },
     {
-      "id": "liquid-glass-en-t05",
+      "id": "liquid-glass-en-o05",
       "lang": "en",
-      "should_trigger": true,
-      "query": "Our liquid glass dock has no fallback for people who turn transparency off. Please fix that."
+      "should_trigger": false,
+      "query": "Our liquid glass dock has no fallback for people who turn transparency off. Please fix that.",
+      "on_topic": true
     },
     {
-      "id": "liquid-glass-en-t06",
+      "id": "liquid-glass-en-o06",
       "lang": "en",
-      "should_trigger": true,
-      "query": "Give the small control card on top of the hero image a liquid glass look."
+      "should_trigger": false,
+      "query": "Give the small control card on top of the hero image a liquid glass look.",
+      "on_topic": true
     },
     {
-      "id": "liquid-glass-en-t07",
+      "id": "liquid-glass-en-o07",
       "lang": "en",
-      "should_trigger": true,
-      "query": "Make the bottom bar liquid glass."
+      "should_trigger": false,
+      "query": "Make the bottom bar liquid glass.",
+      "on_topic": true
     },
     {
       "id": "liquid-glass-en-n01",
@@ -158,46 +172,53 @@
       "query": "Draw the layers of our rendering pipeline as a block diagram for the README."
     },
     {
-      "id": "liquid-glass-ja-t01",
+      "id": "liquid-glass-ja-o01",
       "lang": "ja",
-      "should_trigger": true,
-      "query": "画面下のフローティングタブバーをリキッドグラスにしてください。写真の上でも文字が読めるようにお願いします。"
+      "should_trigger": false,
+      "query": "画面下のフローティングタブバーをリキッドグラスにしてください。写真の上でも文字が読めるようにお願いします。",
+      "on_topic": true
     },
     {
-      "id": "liquid-glass-ja-t02",
+      "id": "liquid-glass-ja-o02",
       "lang": "ja",
-      "should_trigger": true,
-      "query": "player.htmlの再生ボタンにLiquid Glassの効果を付けてもらえますか。"
+      "should_trigger": false,
+      "query": "player.htmlの再生ボタンにLiquid Glassの効果を付けてもらえますか。",
+      "on_topic": true
     },
     {
-      "id": "liquid-glass-ja-t03",
+      "id": "liquid-glass-ja-o03",
       "lang": "ja",
-      "should_trigger": true,
-      "query": "地図の上の操作ボタンを、縁で背景がゆがむApple風のガラスにしたいです。"
+      "should_trigger": false,
+      "query": "地図の上の操作ボタンを、縁で背景がゆがむApple風のガラスにしたいです。",
+      "on_topic": true
     },
     {
-      "id": "liquid-glass-ja-t04",
+      "id": "liquid-glass-ja-o04",
       "lang": "ja",
-      "should_trigger": true,
-      "query": "React 19とTailwind 4の環境です。確認画面にリキッドグラスのスライド確認ボタンを追加してください。"
+      "should_trigger": false,
+      "query": "React 19とTailwind 4の環境です。確認画面にリキッドグラスのスライド確認ボタンを追加してください。",
+      "on_topic": true
     },
     {
-      "id": "liquid-glass-ja-t05",
+      "id": "liquid-glass-ja-o05",
       "lang": "ja",
-      "should_trigger": true,
-      "query": "リキッドグラスのドックが白い背景で読みにくいので、コントラストを確認して直してください。"
+      "should_trigger": false,
+      "query": "リキッドグラスのドックが白い背景で読みにくいので、コントラストを確認して直してください。",
+      "on_topic": true
     },
     {
-      "id": "liquid-glass-ja-t06",
+      "id": "liquid-glass-ja-o06",
       "lang": "ja",
-      "should_trigger": true,
-      "query": "ヒーロー画像の上に置く小さな操作カードをリキッドグラスで作ってください。"
+      "should_trigger": false,
+      "query": "ヒーロー画像の上に置く小さな操作カードをリキッドグラスで作ってください。",
+      "on_topic": true
     },
     {
-      "id": "liquid-glass-ja-t07",
+      "id": "liquid-glass-ja-o07",
       "lang": "ja",
-      "should_trigger": true,
-      "query": "下部のバーをリキッドグラスにしてください。"
+      "should_trigger": false,
+      "query": "下部のバーをリキッドグラスにしてください。",
+      "on_topic": true
     },
     {
       "id": "liquid-glass-ja-n01",

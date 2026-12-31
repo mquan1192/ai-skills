@@ -148,6 +148,42 @@ fn test_long_sentence() {
 }
 
 #[test]
+fn test_long_heading() {
+    for (good, long, short) in [
+        (VI_GOOD, "Chi phí nước uống có thể giảm khoảng 20 triệu đồng một tháng", "Chi phí: giảm khoảng 20 triệu/tháng"),
+        (JA_GOOD, "倉庫の在庫差異は新しい手順の導入後に大幅に減少したことが確認できた", "在庫差異：4.4%に減少"),
+    ] {
+        assert!(has(&format!("{good}\n## {long}\n"), "R11"), "{long}");
+        assert!(!has(&format!("{good}\n## {short}\n"), "R11"), "{short}");
+    }
+    // a section number is not counted
+    assert!(!has(&format!("{VI_GOOD}\n## 9. Một hai ba bốn năm sáu bảy tám chín mười\n"), "R11"));
+    let title = format!("# {}\n\n## Tóm tắt\n\nĐạt.\n", ["từ"; 14].join(" "));
+    assert!(!has(&title, "R11"), "the title of the file is not a section");
+}
+
+#[test]
+fn test_enumeration_in_a_sentence() {
+    for bad in [
+        "Còn ba việc: (1) đặt phòng, (2) in tài liệu, (3) gọi khách.",
+        "Còn ba việc: a) đặt phòng, b) in tài liệu, c) gọi khách.",
+        "Kho A lệch 12 mã; kho B lệch 7 mã; kho C không lệch.",
+    ] {
+        assert!(has(&format!("{VI_GOOD}\n{bad}\n"), "R12"), "{bad}");
+    }
+    assert!(has(&format!("{JA_GOOD}\n残りは①予約、②印刷、③連絡です。\n"), "R12"));
+    for ok in [
+        "- Kho A: lệch 12 mã; đã đếm lại; đã sửa.",
+        "| a; b; c; d |",
+        "Kho A lệch 12 mã; kho B không lệch.",
+        "Mẫu thử của phòng (A) và phòng (B) đều đạt.",
+        "Còn hai việc: (1) đặt phòng, (2) in tài liệu.",
+    ] {
+        assert!(!has(&format!("{VI_GOOD}\n{ok}\n"), "R12"), "{ok}");
+    }
+}
+
+#[test]
 fn test_table_without_caption() {
     assert!(has(&VI_GOOD.replace("Bảng 1. Kết quả theo nhóm ca\n", ""), "R08"));
 }
