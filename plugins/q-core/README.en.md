@@ -137,7 +137,7 @@ From 3.1.0 the state names are `qkit.auto.json` and `qkit/state/`. The old names
 
 - While the program `q` is not downloaded there are no reminder lines; the skills still run and say which checks did not run. A folder install has its own copy of `q` in the project.
 - Q Kit runs only on Windows x64 and Linux x64. Other machines stay on 3.1.0: [UPGRADING.en.md](../../UPGRADING.en.md).
-- A scheduled task whose content arrives as plain text looks like your own typing to the router.
+- To the router, a scheduled task or a forwarded message in plain text looks like your own typing.
 - `help` sees only plugins next to q-core (same marketplace). Timings come from one test machine.
 
 ## More details

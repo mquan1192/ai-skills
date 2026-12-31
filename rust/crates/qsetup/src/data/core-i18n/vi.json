@@ -33,6 +33,7 @@
   "error.bad_path": "đường dẫn không hợp lệ: {path}",
   "error.outside": "đường dẫn ra ngoài dự án: {path}",
   "error.link_broken": "{path} là liên kết (symlink) không trỏ tới file nào; chưa ghi gì. Hãy tạo file đích hoặc xóa liên kết.",
+  "error.block_folder": "{path} là thư mục, không phải file: không có chỗ cho khối. Chưa ghi gì.",
   "error.same_file": "{path} và {other} là cùng một file (symlink) mà lần chạy này ghi cả hai; chưa ghi gì. Hãy tách một trong hai thành file riêng.",
   "error.record_json": "hồ sơ cài đặt không phải JSON hợp lệ: {path}",
   "error.record_format": "hồ sơ cài đặt có định dạng lạ: {path}",
