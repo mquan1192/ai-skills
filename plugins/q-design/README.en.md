@@ -24,7 +24,7 @@ This plugin handles the visible part of a document: interface, printed page, sli
 | Boundaries | `web` is every interface, `liquid-glass` comes only when you name the effect (the router brings it) or type the command · `print` is page layout, `q-write:report` is wording · `deck` is the slide file, `q-write:present` is the spoken line · `chart` is numbers, `diagram` is boxes and arrows · framework behaviour (server rendering, state, data loading) belongs to `/q-stack:frontend` |
 | Runs by itself when | A skill runs when the request matches its description (`extract` only by hand). The reminder for `/q-design:chart`, `/q-design:diagram` when you mention a chart or diagram comes from the `q-core` router |
 | Writes to | Only the files it is given (`--out`, the target PDF); a folder install also writes `.claude/skills/design-*/` and `.design/` |
-| Needs | Claude Code and the `q` command (it comes with the `q-core` plugin; without `q` the skill says what was not checked and how to look by eye); PDF and slides need Edge, Chrome or Chromium installed; `extract` needs Node and `playwright-cli`, which you install yourself; its `--theme` option also needs Python 3 |
+| Needs | Claude Code and the `q` command (it comes with the `q-core` plugin; without `q` the skill says what was not checked and how to look by eye); PDF and slides need Edge, Chrome or Chromium installed; `extract` needs Node and `playwright-cli` or Playwright, which you install yourself; its `--theme` option also needs Python 3 |
 
 ## ⌨️ What you type, what you get
 
@@ -74,7 +74,7 @@ flowchart TD
 3. 🎞️ **`deck`**: a slide is a `<section class="slide">` of 1280 × 720 px in one HTML file. `q design deck-check` applies D01–D16 and D21–D23 (title, leftover sample text, font size ≥ 15 px, word count, repeated ids, palette contrast). `q design deck-pdf` **measures every slide in the browser**: text or an element outside the frame is FAIL D20; it then prints the PDF without network, counts pages (D21) and measures the 16:9 ratio (D22). No browser: it hands over the HTML and says so.
 4. 📊 **`chart`**: takes numbers from the CSV file only, never fills them in; an empty or non-numeric cell stops it with the row number. Reads UTF-8, Shift-JIS and a few other encodings (a note asks you to look at the labels). Numbers on the chart follow the language (vi `1.234,5`; ja, en `1,234.5`); pie percentages are computed from the file and named in the source note.
 5. 🔀 **`diagram`**: Claude writes only the JSON spec; `q design diagram` lays it out itself. Five types: `flow`, `block`, `sequence`, `state`, `er` (tables and their relations). Limits: 9 nodes, 12 edges, labels ≤ 40 characters, 12 columns per table. Text / fill contrast of at least 4.5:1. Every figure carries a description in words that lists each edge. Spec and layout are checked before anything is written; on a problem it writes nothing.
-6. 🎯 **`extract`**: reads one page you name with `playwright-cli`, read-only (no click, no login, no internal address), and writes `design-tokens.md`, `design-tokens.json` (Design Tokens Community Group format 2025.10), `variables.css`. The result is evidence for `/q-design:web design`.
+6. 🎯 **`extract`**: reads one page you name, read-only (no click, no login, no internal address), and writes `design-tokens.md`, `design-tokens.json` (Design Tokens Community Group format 2025.10), `variables.css`. The result is evidence for `/q-design:web design`.
 7. 💧 **`liquid-glass`**: plain CSS / SVG for any stack by default (with `demo.html`). The 4 bundled React 19 + Tailwind 4 components (MIT) were built and run in headless Chromium; not tried in Safari, Firefox or on real devices. Where the effect is not supported it returns to a readable look.
 
 Details: [web skill README](skills/web/README.en.md), [print skill README](skills/print/README.en.md), [docs/details.en.md](docs/details.en.md), [docs/limitations.md](docs/limitations.md).
@@ -103,7 +103,7 @@ Renamed in 3.0.0: plugin `design` → `q-design`; `design:report` → `q-design:
 | Layer | Characters | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 1,092 (`web` 235, `print` 237, `deck` 259, `chart` 172, `diagram` 189); `liquid-glass` comes from the router and `extract` is typed by hand, not counted | `qdev budget-check --plugin plugins/q-design` (in the repo; measured 31/12/2026) |
-| When called (`SKILL.md` file) | `web` 6,637 bytes · `print` 6,131 · `deck` 6,081 · `chart` 4,919 · `extract` 5,741 · `diagram` 5,902 · `liquid-glass` 5,979 | `wc -c` |
+| When called (`SKILL.md` file) | `web` 6,637 bytes · `print` 6,131 · `deck` 6,081 · `chart` 4,919 · `extract` 5,916 · `diagram` 5,902 · `liquid-glass` 5,979 | `wc -c` |
 | Hook | Prints nothing | as above |
 
 ## 🔒 Safety

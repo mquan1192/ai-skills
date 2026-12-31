@@ -24,7 +24,7 @@ Gói làm phần nhìn thấy được của một tài liệu: giao diện, tra
 | Ranh giới | `web` lo mọi giao diện, `liquid-glass` chỉ vào khi bạn gọi tên hiệu ứng · `print` lo dàn trang, `q-write:report` lo lời văn · `deck` lo file slide, `q-write:present` lo mạch nói · `chart` lo số liệu, `diagram` lo sơ đồ · hành vi của framework (render phía server, state, tải dữ liệu) thuộc `/q-stack:frontend` |
 | Tự chạy khi | Skill tự chạy khi yêu cầu khớp mô tả (trừ `extract`, chỉ gõ tay). Nhắc `/q-design:chart`, `/q-design:diagram` khi bạn nói tới biểu đồ, sơ đồ: do router của `q-core` |
 | Ghi vào đâu | Chỉ file được chỉ định (`--out`, file PDF đích); cài kiểu thư mục còn ghi `.claude/skills/design-*/` và `.design/` |
-| Cần gì | Claude Code và lệnh `q` (đi cùng gói `q-core`; thiếu `q` thì skill nói rõ phần nào chưa kiểm và cách soát bằng mắt); PDF và slide cần Edge, Chrome hoặc Chromium đã cài; `extract` cần Node và `playwright-cli` do bạn tự cài (`--theme`: thêm Python 3) |
+| Cần gì | Claude Code và lệnh `q` (đi cùng gói `q-core`; thiếu `q` thì skill nói rõ phần nào chưa kiểm và cách soát bằng mắt); PDF và slide cần Edge, Chrome hoặc Chromium đã cài; `extract` cần Node và `playwright-cli` hoặc Playwright do bạn tự cài (`--theme`: thêm Python 3) |
 
 ## ⌨️ Bạn gõ gì, nhận được gì
 
@@ -74,7 +74,7 @@ flowchart TD
 3. 🎞️ **`deck`**: slide là `<section class="slide">` 1280 × 720 px trong một file HTML. `q design deck-check` kiểm D01–D16 và D21–D23 (tiêu đề, chữ mẫu còn sót, cỡ chữ ≥ 15 px, số từ, id trùng, tương phản bảng màu). `q design deck-pdf` **đo từng slide trong trình duyệt**: chữ hoặc phần tử vượt khung là FAIL D20; sau đó in PDF không ra mạng, đếm trang (D21) và đo tỉ lệ 16:9 (D22). Không có trình duyệt: bàn giao HTML và nói rõ.
 4. 📊 **`chart`**: chỉ lấy số từ file CSV, không tự điền; ô trống hay không phải số thì dừng, nêu số dòng. Đọc UTF-8, Shift-JIS và vài mã khác (có dòng báo để soát nhãn). Số trên hình viết theo ngôn ngữ (vi `1.234,5`; ja, en `1,234.5`); phần trăm của biểu đồ tròn tính từ file và ghi rõ trong dòng nguồn.
 5. 🔀 **`diagram`**: Claude chỉ viết spec JSON; `q design diagram` tự dàn bố cục. Năm loại: `flow`, `block`, `sequence`, `state`, `er` (bảng dữ liệu và quan hệ). Giới hạn 9 nút, 12 cạnh, nhãn ≤ 40 ký tự, mỗi bảng ≤ 12 cột. Chữ / nền tương phản ≥ 4,5:1. Mỗi hình có phần mô tả bằng chữ liệt kê mọi cạnh. Kiểm spec và bố cục xong mới ghi; có lỗi thì không ghi gì.
-6. 🎯 **`extract`**: đọc một trang do bạn nêu bằng `playwright-cli`, chỉ đọc (không bấm, không đăng nhập, không mở địa chỉ nội bộ), ghi `design-tokens.md`, `design-tokens.json` (dạng Design Tokens Community Group 2025.10), `variables.css`. Kết quả dùng làm bằng chứng cho `/q-design:web design`.
+6. 🎯 **`extract`**: đọc một trang do bạn nêu, chỉ đọc (không bấm, không đăng nhập, không mở địa chỉ nội bộ), ghi `design-tokens.md`, `design-tokens.json` (dạng Design Tokens Community Group 2025.10), `variables.css`. Kết quả dùng làm bằng chứng cho `/q-design:web design`.
 7. 💧 **`liquid-glass`**: mặc định là CSS / SVG thuần cho mọi stack (có `demo.html`). 4 component React 19 + Tailwind 4 (MIT): đã biên dịch và chạy thử trên Chromium headless; chưa thử Safari, Firefox, máy thật. Thiếu hỗ trợ thì về dạng đọc được.
 
 Chi tiết: [README skill web](skills/web/README.md), [README skill print](skills/print/README.md), [docs/details.md](docs/details.md), [docs/limitations.md](docs/limitations.md).
@@ -103,7 +103,7 @@ Chi tiết: [README skill web](skills/web/README.md), [README skill print](skill
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 1.092 (`web` 235, `print` 237, `deck` 259, `chart` 172, `diagram` 189); không tính `liquid-glass` (router đưa vào), `extract` | `qdev budget-check --plugin plugins/q-design` (trong repo; đo 31/12/2026) |
-| Khi gọi (file `SKILL.md`) | `web` 6.637 byte · `print` 6.131 · `deck` 6.081 · `chart` 4.919 · `extract` 5.741 · `diagram` 5.902 · `liquid-glass` 5.979 | `wc -c` |
+| Khi gọi (file `SKILL.md`) | `web` 6.637 byte · `print` 6.131 · `deck` 6.081 · `chart` 4.919 · `extract` 5.916 · `diagram` 5.902 · `liquid-glass` 5.979 | `wc -c` |
 | Hook | Không in gì | như trên |
 
 ## 🔒 An toàn

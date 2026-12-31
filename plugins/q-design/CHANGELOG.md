@@ -4,9 +4,16 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ## [Unreleased]
 
+### Added
+- `print`: `q design report-check` finds a total row whose number is not the sum of its column (H19, a CHECK), in Vietnamese, Japanese and English and in both number styles. Columns with a rate, an average, a unit or a text are left out.
+- `extract`: works with Playwright itself when `playwright-cli` is not installed: one small script opens the page, takes the same values and closes.
+
 ### Changed
 - **`liquid-glass` is no longer listed in every session.** The router of `q-core` brings it when your message asks for the effect by name ("a liquid glass bar", "hiệu ứng kính lỏng", "リキッドグラスに"), and `/q-design:liquid-glass` works as before. Claude no longer opens it by itself, so without `q-core`, or with the router off, type the command. This frees 192 description characters.
 - `web`: a suggestion of liquid glass names the command to type.
+
+### Fixed
+- **`extract`: the colour variables of Tailwind 4 pages were lost.** Custom properties are read on `:root`, `:host` and `html`, also inside `@layer`, `@media`, `@supports`, `@container` and `@import`; values under a condition that is not in force (a dark palette) are listed apart.
 
 ## [4.3.0] - 2026-12-31
 
