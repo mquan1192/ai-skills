@@ -25,6 +25,7 @@ pub mod rand;
 pub mod re;
 pub mod text;
 pub mod time;
+pub mod verdict;
 pub mod xml;
 pub mod zipx;
 mod html_tables;

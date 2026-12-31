@@ -5,7 +5,7 @@
 use qlib::err::QErr;
 use qlib::pyjson::{self, Value};
 use qlib::re::{flags, Re, StaticRe};
-use qlib::{args, fs, out, re_static, text};
+use qlib::{args, fs, out, re_static, text, verdict};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -22,8 +22,17 @@ re_static!(SPACES, r"\s+", 0);
 re_static!(DESIGN_ID, r"^R-(\d+)$", 0);
 re_static!(SECTION, r"^##\s+\S", flags::M);
 re_static!(HEADING, r"^##\s+(.+)$", flags::M);
-re_static!(NOT_REVIEWED, r"not\s+reviewed", flags::I);
-re_static!(NOT_CHECKED, r"not\s+checked", flags::I);
+re_static!(EARLIER, r"^(?:CR|DR|R)-\d+$", 0);
+// The heading "Not reviewed, with reason", in the language of the report.
+re_static!(pub(crate) NOT_REVIEWED, concat!(
+    r"not\s+reviewed",
+    r"|(?:chưa|không)\s+(?:được\s+|thể\s+)?(?:review|rà\s+soát|soát|xem|kiểm|đánh\s+giá|đọc|đối\s+chiếu)",
+    r"|レビュー対象外|対象外と(?:その|した)?理由|未(?:レビュー|確認|検証|査読)",
+    r"|(?:レビュー|確認|検証)(?:して|でき)(?:いない|ていない|なかった|ない)",
+), flags::I);
+re_static!(pub(crate) NOT_CHECKED, r"not\s+checked", flags::I);
+/// What the message of a missing section says about the other languages.
+pub(crate) const HEAD_WORDS: &str = "'Not reviewed, with reason' (\"Chưa review, kèm lý do\", 「レビュー対象外と理由」)";
 
 pub(crate) fn re(pattern: &StaticRe) -> Result<&Re, QErr> {
     pattern.try_get().map_err(Clone::clone)
@@ -86,7 +95,7 @@ const DESIGN: Flavour = Flavour {
     where_words: "line, cell, page or section number",
     wording: "wording finding",
     sections: 5,
-    section_names: "summary, findings, traceability, questions, NOT CHECKED",
+    section_names: "summary, findings, traceability, questions, not reviewed",
     old_heading: true,
 };
 
@@ -130,6 +139,46 @@ fn list(numbers: &[i64]) -> String {
 
 fn empty(value: &str) -> bool {
     value.is_empty() || value == "-" || value == "—"
+}
+
+/// A re-review names an earlier finding that is still open: `| 1 | R-01 | Not fixed | … |`.
+pub(crate) fn earlier_open(report: &str) -> Result<bool, QErr> {
+    let id = re(&EARLIER)?;
+    let open = |row: &[&str]| {
+        row.get(1).is_some_and(|c| id.is_match(&verdict::bare(c)))
+            && row.get(2).is_some_and(|c| ["Not fixed", "Partly"].contains(&verdict::bare(c).as_str()))
+    };
+    Ok(text::splitlines(report, false).into_iter().any(|l| text::lstrip(l).starts_with('|') && open(&cells(l))))
+}
+
+/// What the verdict line of a report says against `fits`, the words that its own tables allow (the first one is the
+/// one to write; `why` = the reason in the tables): `(FAIL lines, CHECK lines)`.
+pub(crate) fn verdict_gap(report: &str, fits: &[&str], why: &str) -> Result<(Vec<String>, Vec<String>), QErr> {
+    let said = verdict::lines(report);
+    let Some(first) = said.first() else {
+        let line = "no verdict line: write 'Verdict: PASS | PASS WITH COMMENTS | FAIL | NOT JUDGED' (one of the four)";
+        return Ok((vec![line.to_owned()], Vec::new()));
+    };
+    let Some(word) = first.word else {
+        let line = format!(
+            "verdict {} is not PASS / PASS WITH COMMENTS / FAIL / NOT JUDGED (the word stays in English)",
+            text::repr(text::slice(&first.text, 0, Some(40)))
+        );
+        return Ok((vec![line], Vec::new()));
+    };
+    let mut fails = Vec::new();
+    let mut checks = Vec::new();
+    let open = earlier_open(report)?;
+    if open && word == "PASS" {
+        checks.push("the verdict says PASS, but an earlier finding is Not fixed or Partly".to_owned());
+    }
+    // the rows of a re-review leave out an earlier finding, so its FAIL has no row of its own
+    if !fits.contains(&word) && !(open && word == "FAIL") {
+        fails.push(format!("the verdict says {word}, but {why}: {}", fits.join(" or ")));
+    }
+    let other = said.iter().filter_map(|s| s.word).find(|w| *w != word);
+    checks.extend(other.map(|w| format!("a second verdict line says {w}, the first one {word}: keep one verdict")));
+    Ok((fails, checks))
 }
 
 struct Out {
@@ -299,13 +348,29 @@ fn check(report: &str, expected: Option<&Value>, f: &Flavour) -> Result<(Vec<Str
     }
     let heads = re(&HEADING)?.findall(&table.outside);
     let (reviewed, checked) = (re(&NOT_REVIEWED)?, re(&NOT_CHECKED)?);
-    if !heads.iter().any(|h| reviewed.is_match(h)) {
+    if !heads.iter().any(|h| reviewed.is_match(&text::nfc(h))) {
         if f.old_heading && heads.iter().any(|h| checked.is_match(h)) {
             o.check(10, "section 'NOT CHECKED' is the old name; use 'Not reviewed, with reason' (accepted for now)".to_owned());
         } else {
-            o.check(10, "no section 'Not reviewed, with reason': list what was not reviewed and why, or write that nothing was left out".to_owned());
+            o.check(10, format!("no section {HEAD_WORDS}: list what was not reviewed and why, or write that nothing was left out"));
         }
     }
+    let of = |sev: &str| table.rows.iter().filter(|r| r.get(1).is_some_and(|c| *c == sev)).count();
+    let (high, minor) = (of("Critical") + of("Major"), of("Minor"));
+    // a verdict on rows that nobody can count would be a guess: R04 and R02 already say what is wrong
+    let known = table.rows.iter().all(|r| r.get(1).is_some_and(|c| severity(c).is_some()));
+    let (fits, why): (&[&str], String) = if high > 0 {
+        (&["FAIL"], format!("the table has {high} Critical or Major finding(s)"))
+    } else if !known {
+        (&verdict::WORDS, String::new())
+    } else if minor > 0 {
+        (&["PASS WITH COMMENTS", "NOT JUDGED"], format!("the table has only Minor findings ({minor})"))
+    } else {
+        (&["PASS", "NOT JUDGED"], "the table has no finding".to_owned())
+    };
+    let (fails, checks) = verdict_gap(report, fits, &why)?;
+    fails.into_iter().for_each(|m| o.fail(12, m));
+    checks.into_iter().for_each(|m| o.check(12, m));
     if let Some(expected) = expected {
         planted(expected, &table.rows, &table.outside, &mut o)?;
     }
@@ -365,13 +430,83 @@ mod tests {
     fn design_rows() {
         let report = "| R-01 | Minor | suggestion | FACT | wording | L3 | e | p | rephrase |\n| R-01 | x |\n";
         let (lines, fails) = check(report, None, &DESIGN).unwrap_or_default();
-        assert_eq!(fails, 2, "{lines:?}"); // the short row and the missing summary table
+        assert_eq!(fails, 3, "{lines:?}"); // the short row, the missing summary table and the missing verdict
         assert!(lines.iter().any(|l| l.starts_with("CHECK R11: R-01")));
+    }
+
+    /// A design report with the given severities: right but for what a test puts in.
+    fn report(verdict: &str, rows: &[&str], last_heading: &str) -> String {
+        let row = |(i, s): (usize, &&str)| format!("| R-{:02} | {s} | must fix | FACT | logic | L3 | e | p | \"x\" |\n", i + 1);
+        let of = |s: &str| {
+            let n = rows.iter().filter(|x| **x == s).count();
+            format!("| {s} | {n} | 0 | 0 | {n} |\n")
+        };
+        format!(
+            "# Review\n\n## 1. Summary\n{verdict}\n\n{}{}{}\n## 2. Findings\n{}\n## 3. T\n## 4. Q\n## 5. {last_heading}\n- x\n",
+            of("Critical"),
+            of("Major"),
+            of("Minor"),
+            rows.iter().enumerate().map(row).collect::<String>()
+        )
+    }
+
+    #[test]
+    fn the_verdict_follows_the_table() {
+        const NOT_REVIEWED: &str = "Not reviewed, with reason";
+        for (line, rows, good) in [
+            ("Verdict: FAIL", &["Critical", "Minor"][..], true),
+            ("**Verdict:** FAIL. Two problems.", &["Major"], true),
+            ("Verdict: PASS", &["Critical"], false),
+            ("Verdict: PASS WITH COMMENTS", &["Major", "Minor"], false),
+            ("Verdict: NOT JUDGED", &["Major"], false),
+            ("Verdict: PASS WITH COMMENTS", &["Minor"], true),
+            ("Verdict: NOT JUDGED", &["Minor"], true),
+            ("Verdict: PASS", &["Minor"], false),
+            ("Verdict: FAIL", &["Minor"], false),
+            ("Verdict: PASS", &[], true),
+            ("Verdict: NOT JUDGED", &[], true),
+            ("Verdict: PASS WITH COMMENTS", &[], false),
+            ("Verdict: APPROVED", &["Major"], false),
+            ("", &["Major"], false),
+            ("Kết luận: FAIL", &["Major"], true),
+            ("判定：PASS WITH COMMENTS", &["Minor"], true),
+            // a re-review: the earlier finding has no new row
+            ("Verdict: FAIL\n\n| 1 | R-01 | Not fixed | DD.md L3 |", &[], true),
+        ] {
+            let (lines, fails) = check(&report(line, rows, NOT_REVIEWED), None, &DESIGN).unwrap();
+            assert_eq!(fails, usize::from(!good), "{line} {rows:?}: {lines:?}");
+            assert_eq!(lines.iter().any(|l| l.starts_with("FAIL R12: ")), !good, "{line} {rows:?}: {lines:?}");
+        }
+        let two = report("Verdict: FAIL\nVerdict: PASS", &["Major"], NOT_REVIEWED);
+        assert!(check(&two, None, &DESIGN).unwrap().0[0].starts_with("CHECK R12: a second verdict line says PASS"));
+    }
+
+    #[test]
+    fn the_last_section_in_three_languages() {
+        for (head, known) in [
+            ("Not reviewed, with reason", true),
+            ("Chưa soát, kèm lý do", true),
+            ("Chưa review, kèm lý do", true),
+            ("Phần không được đánh giá và lý do", true),
+            ("レビュー対象外と理由", true),
+            ("未確認の項目と理由", true),
+            ("Kết quả đã review", false),
+            ("レビュー結果", false),
+            ("対象外", false),
+        ] {
+            for head in [head.to_owned(), text::nfd(head)] {
+                let (lines, _) = check(&report("Verdict: PASS", &[], &head), None, &DESIGN).unwrap();
+                assert_eq!(lines.iter().any(|l| l.starts_with("CHECK R10")), !known, "{head}: {lines:?}");
+            }
+        }
+        let (lines, _) = check("Verdict: PASS\n## NOT CHECKED\n", None, &DESIGN).unwrap();
+        assert!(lines.iter().any(|l| l.starts_with("CHECK R10: section 'NOT CHECKED' is the old name")), "{lines:?}");
+        assert!(lines.iter().any(|l| l.ends_with("(summary, findings, traceability, questions, not reviewed)")), "{lines:?}");
     }
 
     #[test]
     fn patterns_compile() {
-        let all = [&RULE_CELL, &DIGIT, &MARKER, &QUOTES, &WORDING, &SPACES, &DESIGN_ID, &SECTION, &HEADING, &NOT_REVIEWED, &NOT_CHECKED];
+        let all = [&RULE_CELL, &DIGIT, &MARKER, &QUOTES, &WORDING, &SPACES, &DESIGN_ID, &SECTION, &HEADING, &NOT_REVIEWED, &NOT_CHECKED, &EARLIER];
         assert!(qlib::re::force_all(&all).is_empty());
     }
 }
