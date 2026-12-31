@@ -66,7 +66,8 @@ Input: the project's frontend code, its tokens and design notes. Output: changes
 | Examples | `examples/`: dashboard, landing, three-language article and effects demos (HTML / CSS / JS), 30 small interactions for buttons, forms and status `micro-interactions.css` / `micro-interactions.js` with their demo page `micro-demo.html` / `micro-demo.css`, the theme controller `theme.js` (auto by the sun or the OS / light / dark, saved in `localStorage`) with the three-position switch `theme-switch.css`, running text `prose.css`, `Sidebar.tsx`, `integration.md` (framework adapters) | `examples/` |
 | `q design ui-lint` | Static linter for `.css .html .htm .jsx .tsx .js .mjs .ts`; regex plus a light CSS reader, not a browser | the `q` command of Q Kit |
 | `q design contrast-gate` | sRGB contrast ratio (relative luminance) with alpha compositing | the `q` command |
-| `q design render-check` | Opens a local HTML file in headless Edge / Chrome at 375 / 768 / 1280 px, reports horizontal overflow (R01), script / resource errors (R02) and a render that did not finish (R03); a `CHECK R01` line = the window was wider than asked, so that width was not checked; offline | the `q` command |
+| `q design render-check` | Opens a local HTML file in headless Edge / Chrome at 375 / 768 / 1280 px, reports horizontal overflow (R01), script / resource errors (R02) and a render that did not finish (R03); widths below 500 px are measured in a frame of exactly that size; a `CHECK R01` line = the page refuses a frame or behaves differently in one, so that width was not measured; offline | the `q` command |
+| `q design shot` | Takes a PNG of a local HTML or SVG file to look at (`--width`, `--height`, `--page`); offline | the `q` command |
 | Hooks, network | No hook. The commands make no network call | plugin README |
 
 ## 4. Notable processing and design points
