@@ -15,6 +15,7 @@ mod layout;
 mod render;
 mod spine;
 
+use crate::svg_chart::wrap::wrap_name;
 use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Map, Opts, Value};
@@ -309,8 +310,17 @@ impl AtChar for Vec<char> {
     }
 }
 
-/// Greedy wrap at spaces; text without spaces (Japanese) breaks between characters.
+/// Greedy wrap at spaces; Japanese text breaks between words where that takes no line more.
 pub(crate) fn wrap(s: &str, size: f64, width: f64) -> Vec<String> {
+    let lines = wrap_greedy(s, size, width);
+    if lines.len() < 2 || !s.chars().any(text::east_asian_wide) {
+        return lines;
+    }
+    Some(wrap_name(s, size, width)).filter(|l| l.len() <= lines.len()).unwrap_or(lines)
+}
+
+/// Text without spaces breaks between characters.
+fn wrap_greedy(s: &str, size: f64, width: f64) -> Vec<String> {
     let tokens: Vec<String> = if text::strip(s).contains(' ') { tokens_ws(s) } else { s.chars().map(String::from).collect() };
     let mut lines: Vec<String> = Vec::new();
     let mut cur = String::new();
@@ -498,6 +508,8 @@ pub(crate) struct Model {
     pub seq_bottom: f64,
     /// Drawn by `spine`: less air, larger small print.
     pub compact: bool,
+    /// Size in print with the other `direction`, when that is clearly larger.
+    pub turned: Option<f64>,
 }
 
 impl Model {
@@ -1105,6 +1117,7 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
         h: 0,
         seq_bottom: 0.0,
         compact: false,
+        turned: None,
     };
     (Some(m), p)
 }
@@ -1187,13 +1200,12 @@ fn size_node(n: &mut Node) {
 
 // ---------------------------------------------------------------------------------------------- build
 
-/// `(model or None, problems, warnings)`.
-fn build(spec: &Value) -> (Option<Model>, Vec<Problem>, Vec<Problem>) {
-    let (m, problems) = validate(spec);
-    let Some(mut m) = m else { return (None, problems, Vec::new()) };
-    for n in &mut m.nodes {
-        size_node(n);
-    }
+fn other_way(m: &Model) -> &'static str {
+    if m.direction == "TB" { "LR" } else { "TB" }
+}
+
+/// Place and route the sized nodes of `m`: `(drawing, problems, warnings)`.
+fn lay_out(mut m: Model) -> (Model, Vec<Problem>, Vec<Problem>) {
     let draw = |mut m: Model, turn: u32| {
         layout::layered(&mut m, turn);
         layout::place_labels(&mut m);
@@ -1201,7 +1213,7 @@ fn build(spec: &Value) -> (Option<Model>, Vec<Problem>, Vec<Problem>) {
         let (problems, warnings) = layout::check_layout(&m);
         (m, problems, warnings)
     };
-    let (m, problems, mut warnings) = if m.ty == "sequence" {
+    if m.ty == "sequence" {
         layout::sequence_layout(&mut m);
         m.groups.clear();
         layout::frame(&mut m);
@@ -1231,7 +1243,33 @@ fn build(spec: &Value) -> (Option<Model>, Vec<Problem>, Vec<Problem>) {
             Some(d) if !layered.1.is_empty() || d.0.crossings <= layered.0.crossings + 1 => d,
             _ => layered,
         }
-    };
+    }
+}
+
+/// `(model or None, problems, warnings)`.
+fn build(spec: &Value) -> (Option<Model>, Vec<Problem>, Vec<Problem>) {
+    let (m, problems) = validate(spec);
+    let Some(mut m) = m else { return (None, problems, Vec::new()) };
+    for n in &mut m.nodes {
+        size_node(n);
+    }
+    let sized = m.clone();
+    let (mut m, problems, mut warnings) = lay_out(m);
+    if print_pt(&m, PAGE.0, PAGE.1) < MIN_PT && m.ty != "sequence" {
+        // advise the other direction only when it was tried and helps
+        let (o, bad, _) = lay_out(Model { direction: other_way(&m).to_owned(), ..sized });
+        let pt = print_pt(&o, PAGE.0, PAGE.1);
+        m.turned = Some(pt).filter(|pt| bad.is_empty() && *pt >= print_pt(&m, PAGE.0, PAGE.1) + 0.5);
+    }
+    if m.w > 1800 || m.h > 2400 {
+        let turn = if m.turned.is_some() { format!("set \"direction\": \"{}\", or ", other_way(&m)) } else { String::new() };
+        warnings.push(Problem::new(
+            "W02",
+            "size",
+            format!("the drawing is {} x {} px; it will be small on a page.", m.w, m.h),
+            format!("{turn}split the diagram."),
+        ));
+    }
     if m.ty == "state" && m.edges.iter().any(|e| e.style == "dashed") {
         warnings.push(Problem::new(
             "W03",
@@ -1402,7 +1440,11 @@ fn summary(m: Option<&Model>, spec_path: &str, problems: &[Problem], warnings: &
         if written.iter().any(|p| p.ends_with(".md") || p.ends_with(".mmd")) {
             lines.push("note: Mermaid is laid out by the Markdown viewer; the layout check covers .svg / .drawio only.".to_owned());
         }
-        lines.push("check: layout has no overlap (text width is estimated; look at it once before handing it over: q design shot).".to_owned());
+        let state = match m.map_or(0, |m| layout::covered(m).len()) {
+            0 => "layout has no overlap".to_owned(),
+            n => format!("no box or label overlaps another one, but a line runs behind a label in {n} place(s), see W05"),
+        };
+        lines.push(format!("check: {state} (text width is estimated; look at it once before handing it over: q design shot)."));
     }
     lines.truncate(SUMMARY_MAX_LINES);
     lines.join("\n")
@@ -1427,15 +1469,37 @@ fn print_line(m: &Model) -> String {
     if up >= MIN_PT || up == 0.0 {
         return format!("print: {said}.");
     }
+    let turn = m.turned.map(|pt| format!("\"direction\": \"{}\" ({pt:.1} pt)", other_way(m)));
     if across >= MIN_PT {
-        return format!("CHECK print: {said} (aim: {MIN_PT:.0} or more), on A4 landscape {across:.1} pt. Fix: print it on a landscape page, or change the direction.");
+        let turn = turn.map_or_else(String::new, |t| format!(", or set {t}"));
+        return format!("CHECK print: {said} (aim: {MIN_PT:.0} or more), on A4 landscape {across:.1} pt. Fix: print it on a landscape page{turn}.");
     }
-    let fix = if m.w as f64 / PAGE.0 > m.h as f64 / PAGE.1 {
-        format!("the width is the limit: shorter labels{}", if m.direction == "LR" { ", or \"direction\": \"TB\"" } else { "" })
-    } else {
-        "the height is the limit: fewer \"items\", labels of one line".to_owned()
-    };
-    format!("CHECK print: {said} (aim: {MIN_PT:.0} or more). Fix: {fix}; if that is not enough, keep this file as the complete drawing and add a detail diagram for each part.")
+    let (limit, less) = if m.w as f64 / PAGE.0 > m.h as f64 / PAGE.1 { ("width", narrower(m)) } else { ("height", lower(m)) };
+    let ways: Vec<String> = turn.into_iter().chain(less.into_iter().map(str::to_owned)).collect();
+    let first = if ways.is_empty() { String::new() } else { format!(": {}; if that is not enough", ways.join(", ")) };
+    let part = if m.ty == "er" { "each part (about 4 tables)" } else { "each part" };
+    format!("CHECK print: {said} (aim: {MIN_PT:.0} or more). Fix: the {limit} is the limit{first}, keep this file as the complete drawing and add a detail diagram for {part}.")
+}
+
+/// What makes this drawing narrower.
+fn narrower(m: &Model) -> Vec<&'static str> {
+    match m.ty.as_str() {
+        "sequence" => vec!["shorter messages and names"],
+        "er" => vec!["only the key columns in \"fields\", short types and notes"],
+        _ => vec!["shorter labels"],
+    }
+}
+
+/// What makes this drawing lower: only what it has.
+fn lower(m: &Model) -> Vec<&'static str> {
+    let has = |f: fn(&Node) -> bool| m.nodes.iter().any(f);
+    let ways = [
+        (has(|n| !n.fields.is_empty()), "only the key columns in \"fields\""),
+        (has(|n| !n.items.is_empty()), "fewer \"items\""),
+        (has(|n| n.lines.len() > 1), "labels of one line"),
+        (has(|n| n.role.is_some()), "no \"role\" (say in the text who does what)"),
+    ];
+    ways.into_iter().filter(|w| w.0).map(|w| w.1).collect()
 }
 
 fn as_json(m: Option<&Model>, problems: &[Problem], warnings: &[Problem], written: &[String], dry: bool) -> String {
@@ -1745,6 +1809,96 @@ mod tests {
         for kind in ["flow", "block", "sequence", "er"] {
             assert_eq!(build_example(kind).0.crossings, 0, "{kind}");
         }
+    }
+
+    /// The drawing of a flow (a step that ends in "。" is an `end`), each edge `from to label`, and what the command says about it.
+    fn drawn(nodes: &[&str], edges: &[&str]) -> (Model, String) {
+        let shape = |l: &str| if l.ends_with('。') { "end" } else { "process" };
+        let node = |(k, l): (usize, &&str)| format!("{{\"id\":\"n{k}\",\"label\":\"{l}\",\"shape\":\"{}\"}}", shape(l));
+        let nodes: Vec<String> = nodes.iter().enumerate().map(node).collect();
+        let edge = |e: &&str| {
+            let mut w = e.splitn(3, ' ');
+            let mut next = || w.next().unwrap_or_default().to_owned();
+            format!("{{\"from\":\"n{}\",\"to\":\"n{}\",\"label\":\"{}\"}}", next(), next(), next())
+        };
+        let edges: Vec<String> = edges.iter().map(edge).collect();
+        let v = pyjson::loads(&format!("{{\"type\":\"flow\",\"nodes\":[{}],\"edges\":[{}]}}", nodes.join(","), edges.join(","))).expect("json");
+        let (m, problems, warnings) = build(&v);
+        assert!(problems.is_empty(), "{:?}", problems.iter().map(Problem::line).collect::<Vec<_>>());
+        let said = summary(m.as_ref(), "x.json", &problems, &warnings, &[], true);
+        (m.expect("model"), said)
+    }
+
+    #[test]
+    fn a_label_moves_aside_or_the_line_behind_it_is_said() {
+        // the line back from "Khách đồng ý trả phí?" crosses the way out that has a label: there is room beside it
+        let steps = ["Còn hạn bảo hành?", "Hẹn lịch kỹ thuật viên", "Lỗi thuộc phạm vi bảo hành?", "Máy chạy ổn định?", "Báo giá sửa chữa có phí", "Khách đồng ý trả phí?", "Sửa tại xưởng"];
+        let (m, said) = drawn(&steps, &["0 1", "0 4", "2 4 ngoài phạm vi", "4 5", "5 1", "1 2", "3 6", "2 3"]);
+        assert!(m.crossings > 0 && layout::covered(&m).is_empty());
+        assert!(said.contains("check: layout has no overlap") && !said.contains("W05"), "{said}");
+        // here the gap is too narrow for the label and the line
+        let steps = ["Within budget?", "Create the request", "Approve payment", "Approved?", "In stock?", "Book the delivery", "Approve payment", "Approve payment", "Book the delivery"];
+        let (_, said) = drawn(&steps, &["1 2", "0 3", "4 5 resend", "5 6", "7 8", "3 6 yes", "0 1", "3 4", "4 7"]);
+        assert!(said.contains("W05 layout: a line runs behind the label of another one: n3->n6 behind the label of n4->n5. Fix: "), "{said}");
+        assert!(said.contains("a line runs behind a label in 1 place(s), see W05") && !said.contains("has no overlap"), "{said}");
+    }
+
+    #[test]
+    fn one_tight_label_does_not_cost_the_straight_column() {
+        let steps = ["担当者へ通知する", "内容を確認する", "ベンダーに調査を依頼する", "期限内か？", "結果を報告する", "部長が承認する", "承認されたか？", "部長が承認する", "在庫はあるか？", "見積書を取得する", "結果を報告する。"];
+        let edges = ["0 1", "1 2", "0 3", "5 6", "6 7", "4 8", "8 9", "9 10", "3 10 対象外", "8 0", "2 5", "3 4"];
+        let (m, said) = drawn(&steps, &edges);
+        assert!(m.compact && m.h < 500, "{said}");
+    }
+
+    #[test]
+    fn the_advice_fits_the_drawing() {
+        let columns = r#","fields":[{"name":"customer_identifier","type":"varchar(100)","note":"new, paid, sent"},{"name":"b","type":"int"}]"#;
+        let ids: Vec<String> = (0..8).map(|k| format!("t{k}")).collect();
+        let nodes: Vec<(&str, &str)> = ids.iter().map(|i| (i.as_str(), columns)).collect();
+        let edges: Vec<(&str, &str)> = ids.windows(2).filter_map(|w| Some((w.first()?.as_str(), w.get(1)?.as_str()))).collect();
+        let said = |v: &Value| {
+            let (m, problems, warnings) = build(v);
+            assert!(problems.is_empty());
+            summary(m.as_ref(), "x.json", &problems, &warnings, &[], true)
+        };
+        // eight tables in a row: the other direction was tried and named with its size, never the one in use
+        let mut er = spec("er", &nodes, &edges);
+        let row = said(&er);
+        assert!(row.contains("W02 ") && row.contains("CHECK print") && row.contains("\"direction\": \"TB\" ("), "{row}");
+        if let Some(o) = er.as_object_mut() {
+            o.insert("direction".into(), "TB".into());
+        }
+        assert!(!said(&er).contains("\"direction\""), "{}", said(&er));
+        // a sequence has no direction
+        let ids: Vec<String> = (0..8).map(|k| format!("p{k}")).collect();
+        let nodes: Vec<(&str, &str)> = ids.iter().map(|i| (i.as_str(), "")).collect();
+        let edges: Vec<(&str, &str)> = ids.windows(2).filter_map(|w| Some((w.first()?.as_str(), w.get(1)?.as_str()))).collect();
+        let seq = said(&spec("sequence", &nodes, &edges));
+        assert!(seq.contains("CHECK print") && !seq.contains("direction"), "{seq}");
+        // a long flow: the role line is named only where there is one
+        let ids: Vec<String> = (0..24).map(|k| format!("s{k}")).collect();
+        let edges: Vec<(&str, &str)> = ids.windows(2).filter_map(|w| Some((w.first()?.as_str(), w.get(1)?.as_str()))).collect();
+        for (more, role) in [(",\"role\":\"Kho\"", true), (",\"items\":[\"một\"]", false)] {
+            let nodes: Vec<(&str, &str)> = ids.iter().map(|i| (i.as_str(), more)).collect();
+            let flow = said(&spec("flow", &nodes, &edges));
+            assert!(flow.contains("CHECK print") && flow.contains("the height is the limit"), "{flow}");
+            assert_eq!((flow.contains("no \"role\""), flow.contains("fewer \"items\"")), (role, !role), "{flow}");
+        }
+    }
+
+    #[test]
+    fn japanese_labels_break_between_words() {
+        assert_eq!(wrap("ベンダーに調査を依頼する", FONT, 170.0), ["ベンダーに", "調査を依頼する"]);
+        assert_eq!(wrap("見積書を取得する", FONT, WRAP_PX), ["見積書を取得する"]);
+        // never a line more than before, so no label of an older spec becomes too long
+        for s in ["受付担当者による申請書類の内容確認と不備の連絡", "1. カスタマーサポートセンターへ転送する", "データベースバックアップスケジュール"] {
+            for width in [170.0, WRAP_PX, 300.0] {
+                assert!(wrap(s, FONT, width).len() <= wrap_greedy(s, FONT, width).len(), "{s} {width}");
+            }
+        }
+        // the other languages as before
+        assert_eq!(wrap("Kiểm tra số lượng, chất lượng: đạt?", FONT, WRAP_PX), wrap_greedy("Kiểm tra số lượng, chất lượng: đạt?", FONT, WRAP_PX));
     }
 
     #[test]

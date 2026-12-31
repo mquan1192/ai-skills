@@ -10,7 +10,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `print`: `q design report-check` finds a total row whose number is not the sum of its column (H19, a CHECK), in Vietnamese, Japanese and English and in both number styles. Columns with a rate, an average, a unit or a text are left out.
 - `extract`: works with Playwright itself when `playwright-cli` is not installed: one small script opens the page, takes the same values and closes.
 - `diagram`: `role` on a step of a flow says who does it, as the last line of the box, with a quiet fill per role (`"role_fill": false` for none).
-- `diagram`: a `print` line gives the size of the smallest label on A4 portrait, `CHECK` under 7 pt with what to change.
+- `diagram`: a `print` line gives the size of the smallest label on A4 portrait, `CHECK` under 7 pt with what to change: only what this drawing has (items, `role`, labels of two lines, columns), and the other `direction` only when it was tried and gives larger text.
 - **`q design shot FILE`** takes a PNG of a local HTML page, a deck (`--page N` or `all`) or an SVG with the installed browser, offline, so that Claude looks at its work. The skills `web`, `deck`, `chart` and `diagram` name it where they say "look". It never overwrites without `--force`.
 - `deck`: `q design deck-pdf` reports the real text size inside a scaled figure (D24), low contrast (D25), a block over text or two texts over each other (D26) and a nearly empty slide (D27).
 - `chart`: `--highlight NAME` keeps one bar, line or slice in colour and greys the rest; `--drop-total` leaves out a total row; `--hide-title` for a slide that already has the title; `--width-mm`, `--height-mm`, `--tokens` and `--decimal-comma` as in `svg-chart`.
@@ -34,6 +34,9 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - **`extract`: the colour variables of Tailwind 4 pages were lost.** Custom properties are read on `:root`, `:host` and `html`, also inside `@layer`, `@media`, `@supports`, `@container` and `@import`; values under a condition that is not in force (a dark palette) are listed apart.
 - `web`: `q design render-check` said `OK` at 375 px for a page that overflows on a phone, because the browser window is never narrower than 500 px. The page is now measured in a frame of exactly 375 px; when it refuses the frame or behaves differently in it, the line is `CHECK R01`, not `OK`.
 - `diagram`: the number of crossings counts the drawn lines; a state diagram with three crossings said 0.
+- `diagram`: a line could run behind the label of another one while the summary said "no overlap". Labels now look for more spots; when none is free, the warning W05 names both lines and the summary says so.
+- `diagram`: Japanese labels of boxes break between words ("ベンダーに / 調査を依頼する").
+- `diagram`: one label without a free spot no longer costs a flow its straight column; such a drawing was twice as high.
 - `deck`: the words of `<title>` and `<desc>` of an SVG no longer count for D08.
 
 ## [4.3.0] - 2026-12-31

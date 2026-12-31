@@ -14,7 +14,7 @@ mod labels;
 pub mod number;
 mod pie;
 pub(crate) mod table;
-mod wrap;
+pub(crate) mod wrap;
 
 #[cfg(test)]
 pub(crate) use labels::trouble;
