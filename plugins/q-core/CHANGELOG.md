@@ -9,6 +9,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ### Fixed
 - `writing-prompt`: a Japanese request that ends in "チャットで回答" no longer gets the line for mails, a summary paragraph from data no longer the one for `digest`, and "what I say on each slide" no longer the one for `report`.
+- Git Bash on Windows: sessions that start together no longer say "cannot write to …/bin" when one of them is refused a file for a moment; the step is tried again for two seconds, as the PowerShell script already does.
 
 ## [4.3.0] - 2026-12-31
 
