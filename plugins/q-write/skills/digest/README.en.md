@@ -73,11 +73,11 @@ new text; sections that cannot be matched go under "Unclear". In every template,
 
 **Self-check before answering:** every number, date, name and ID in the result is in a source, unchanged; nothing
 important is missing (decisions, open points, risks, conditions, exceptions); inferences are marked; conflicts are
-listed; empty sections are left out. When the result is a text file, `q write fact-check --mode summary` runs too.
+listed; empty sections are left out. When the result is a text file or a `.docx`, `q write fact-check --mode summary` runs too.
 
 ## 3. Technologies used
 
-- The skill is Markdown: `skills/digest/SKILL.md` (3,791 bytes) and 3 reference files `summary.md`, `compare.md`,
+- The skill is Markdown: `skills/digest/SKILL.md` (3,930 bytes) and 3 reference files `summary.md`, `compare.md`,
   `minutes.md` (1,113, 1,173 and 4,399 bytes). The skill has no hook of its own; the machine check is
   `q write fact-check --mode summary`.
 - Source files (Markdown, Word, PDF, transcripts) are read with Claude Code's own file tools; the skill ships no format
@@ -95,7 +95,7 @@ listed; empty sections are left out. When the result is a text file, `q write fa
   belongs to `edit`, not to `digest`.
 - **Project-neutral.** `SKILL.md` and the reference files do not
   name `kb/`, `CLAUDE.md`, `in/`, `out/` or a `q-doc-…` skill.
-- **Context cost** (plugin README): the description always loaded is 229 characters; when used, `SKILL.md` adds 3,791
+- **Context cost** (plugin README): the description always loaded is 229 characters; when used, `SKILL.md` adds 3,930
   bytes plus one reference file of at most 4,399 bytes.
 
 ## 5. Install
@@ -127,7 +127,8 @@ says which checks did not run.
 - `compare` works on two versions; with more than two, the user names the pair. Inference: the skill does not describe
   comparing three or more versions.
 - Minutes are only as good as the transcript: the skill does not correct mishearings, it adds "to confirm" notes.
-- `q write fact-check` runs only when the result is a text file, and compares only numbers, dates, IDs, file names and quotes;
+- `q write fact-check` runs only when the result is a text file or a `.docx`, and compares only numbers, dates, IDs, file names and quotes
+  (time stamps and utterance numbers of a transcript are left out, a time in a sentence is compared);
   names of people and meaning rely on the model's self-check.
 
 **Troubleshooting**

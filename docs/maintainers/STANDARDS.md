@@ -102,7 +102,7 @@ The lines that the router prints follow three rules:
   - `description` + `when_to_use` of one skill is cut at 1,536 characters.
   - Over the budget, the platform drops whole descriptions, least-used skills first.
   - 5,200 is the kit's own cap: it leaves room for the user's other plugins.
-- Size of the bundle: at most 14 plugins and 73 skills (`size` in `budget.json`, manual skills included). At the cap, a new skill replaces or merges an existing one.
+- Size of the bundle: at most 14 plugins and 72 skills (`size` in `budget.json`, manual skills included). At the cap, a new skill replaces or merges an existing one.
 
 ## The tier of a skill
 

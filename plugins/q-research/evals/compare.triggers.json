@@ -39,6 +39,48 @@
    "query": "Mình có kết quả tìm hiểu về hai nhà cung cấp trong file ghi-chu.md. Hãy lập bảng so sánh theo tiêu chí do mình nêu: giá, hỗ trợ tiếng Việt, thời hạn bảo hành, và nói điều gì sẽ làm kết luận đổi."
   },
   {
+   "id": "compare-vi-o06",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Mình có ghi chú nghiên cứu về ba nhà cung cấp ở file ghi-chu.md. Viết thành bản tóm tắt một trang cho trưởng phòng quyết định: kết luận trước, rồi bằng chứng, rủi ro và bước tiếp theo."
+  },
+  {
+   "id": "compare-vi-o07",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Chuyển kết quả so sánh hai phương án lưu trữ ở trên thành bản tóm tắt ngắn cho ban giám đốc. Chỉ dùng số liệu đã có, đừng thêm gì mới, và nói rõ điều chưa kiểm."
+  },
+  {
+   "id": "compare-vi-o08",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Viết bản tóm tắt để quyết định có nâng cấp hệ thống báo cáo hay không, từ những phát hiện mình dán dưới đây. Kết luận phải nằm đầu, kèm mức tin cậy và nguồn của từng ý."
+  },
+  {
+   "id": "compare-vi-o09",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Mình cần một trang cho cuộc họp 15 phút: tóm tắt kết quả khảo sát tài liệu, đưa kết luận lên đầu, nêu rủi ro làm kết luận sai và một việc nên làm tiếp. Viết bằng tiếng Việt."
+  },
+  {
+   "id": "compare-vi-o10",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Soạn bản tóm tắt cho người sắp ra quyết định từ file findings.md, và nếu lưu ra file thì kiểm xem đủ các mục bắt buộc và mọi chỗ trích nguồn đều có trong bảng nguồn chưa."
+  },
+  {
+   "id": "compare-vi-o11",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Lập bảng so sánh ba phương án theo giá và thời gian triển khai."
+  },
+  {
    "id": "compare-vi-n01",
    "lang": "vi",
    "should_trigger": false,
@@ -49,7 +91,7 @@
    "id": "compare-vi-n02",
    "lang": "vi",
    "should_trigger": false,
-   "near": "docs",
+   "near": "web",
    "query": "Đọc thư mục hop-dong/ và cho biết điều khoản phạt chậm trễ nằm ở file nào."
   },
   {
@@ -65,6 +107,27 @@
    "should_trigger": false,
    "near": "none",
    "query": "Dịch đoạn so sánh này sang tiếng Nhật giúp mình, giữ nguyên các con số."
+  },
+  {
+   "id": "compare-vi-n05",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "web",
+   "query": "Nghiên cứu giúp mình trên web về các chuẩn mã hóa video mới, rồi mới tóm tắt."
+  },
+  {
+   "id": "compare-vi-n06",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Dịch bản báo cáo dài 30 trang này sang tiếng Nhật, giữ nguyên bảng và số liệu."
+  },
+  {
+   "id": "compare-vi-n07",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Tóm tắt biên bản cuộc họp sáng nay thành các gạch đầu dòng, không cần kết luận hay khuyến nghị."
   },
   {
    "id": "compare-en-o01",
@@ -102,6 +165,48 @@
    "query": "My findings on two suppliers are in notes.md. Build a comparison table on the criteria I give (price, language support, warranty length) and tell me what would change the verdict."
   },
   {
+   "id": "compare-en-o06",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "I have research notes on three suppliers in notes.md. Turn them into a one-page brief for my department head to decide: conclusion first, then evidence, risks and the next step."
+  },
+  {
+   "id": "compare-en-o07",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Turn the comparison of the two storage options above into a short brief for the board. Use only the figures we already have, add nothing new, and state what was not verified."
+  },
+  {
+   "id": "compare-en-o08",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Write a brief to decide whether to upgrade the reporting system, from the findings I paste below. The conclusion goes first with a confidence level and a source for each point."
+  },
+  {
+   "id": "compare-en-o09",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "I need one page for a 15-minute meeting: summarise the document survey results, conclusion on top, the risk that would make it wrong, and one thing to do next."
+  },
+  {
+   "id": "compare-en-o10",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Draft a brief for the person about to decide, from findings.md, and if you save it as a file check that every required section is there and every citation appears in the sources table."
+  },
+  {
+   "id": "compare-en-o11",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Build a comparison table of three options by cost and rollout time."
+  },
+  {
    "id": "compare-en-n01",
    "lang": "en",
    "should_trigger": false,
@@ -112,7 +217,7 @@
    "id": "compare-en-n02",
    "lang": "en",
    "should_trigger": false,
-   "near": "docs",
+   "near": "web",
    "query": "Read the contracts/ folder and tell me which file holds the late-delivery penalty clause."
   },
   {
@@ -128,6 +233,27 @@
    "should_trigger": false,
    "near": "none",
    "query": "Translate this comparison paragraph into Japanese and keep the numbers as they are."
+  },
+  {
+   "id": "compare-en-n05",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "web",
+   "query": "Research the new video coding standards on the web for me, then summarise."
+  },
+  {
+   "id": "compare-en-n06",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Translate this 30-page report into Japanese, keeping the tables and figures."
+  },
+  {
+   "id": "compare-en-n07",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Summarise this morning's meeting minutes as bullet points, no conclusion or recommendation needed."
   },
   {
    "id": "compare-ja-o01",
@@ -165,6 +291,48 @@
    "query": "二つの仕入先について調べた結果が notes.md にあります。私が挙げる基準(価格、日本語対応、保証期間)で比較表を作り、結論が変わる条件も教えてください。"
   },
   {
+   "id": "compare-ja-o06",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "notes.md に三つの仕入先についての調査メモがあります。部長が判断できるように、結論、根拠、リスク、次の一手の順で一枚の意思決定メモにまとめてください。"
+  },
+  {
+   "id": "compare-ja-o07",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "上の二つの保管方式の比較結果を、役員向けの短いメモにしてください。すでにある数字だけを使い、新しい情報は足さず、未確認の点も書いてください。"
+  },
+  {
+   "id": "compare-ja-o08",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "以下に貼る調査結果から、報告システムを更新するかどうかを決めるためのメモを書いてください。結論を先頭にして、確からしさと各項目の出典もつけてください。"
+  },
+  {
+   "id": "compare-ja-o09",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "15分の会議用に一枚だけ必要です。資料調査の結果を要約し、結論を先頭に、結論が誤りになりうるリスクと次にやることを一つ書いてください。"
+  },
+  {
+   "id": "compare-ja-o10",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "findings.md から、これから判断する人のためのメモを作ってください。ファイルに保存する場合は、必須の節がそろっているか、引用がすべて出典表にあるかも確認してください。"
+  },
+  {
+   "id": "compare-ja-o11",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "三つの案を費用と導入期間で比較する表を作ってください。"
+  },
+  {
    "id": "compare-ja-n01",
    "lang": "ja",
    "should_trigger": false,
@@ -175,7 +343,7 @@
    "id": "compare-ja-n02",
    "lang": "ja",
    "should_trigger": false,
-   "near": "docs",
+   "near": "web",
    "query": "contracts/ フォルダを読んで、納期遅れの違約条項がどのファイルにあるか教えてください。"
   },
   {
@@ -191,6 +359,27 @@
    "should_trigger": false,
    "near": "none",
    "query": "この比較の段落を英語に訳してください。数字はそのままにしてください。"
+  },
+  {
+   "id": "compare-ja-n05",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "web",
+   "query": "新しい動画符号化規格についてウェブで調べてから、要約してください。"
+  },
+  {
+   "id": "compare-ja-n06",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "この30ページの報告書を日本語に翻訳してください。表と数字はそのままにしてください。"
+  },
+  {
+   "id": "compare-ja-n07",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "今朝の会議の議事録を箇条書きで要約してください。結論や提案はいりません。"
   }
  ]
 }

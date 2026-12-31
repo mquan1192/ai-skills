@@ -13,6 +13,7 @@ pub mod report_lint;
 pub mod source;
 pub mod storyline_check;
 pub mod translate_check;
+pub mod word;
 
 use qlib::err::finish;
 

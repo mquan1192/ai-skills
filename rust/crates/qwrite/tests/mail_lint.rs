@@ -143,3 +143,63 @@ fn test_code_block_skipped() {
     let (code, out) = run(&text, &["--lang", "vi"]);
     assert_eq!((code, rules(&out).len()), (0, 0), "{out}");
 }
+
+// ---- 4.3.0: weekdays, signatures ----
+
+const NOW: &str = "2026-12-31";
+
+#[test]
+fn m13_weekday_that_does_not_fit_the_date() {
+    // 7 January 2027 is a Thursday
+    for (lang, good) in [
+        ("vi", "Nhờ chị xác nhận trước 17:00 thứ Năm, 07/01/2027."),
+        ("vi", "Nhờ chị xác nhận trước thứ 5 ngày 7/1."),
+        ("vi", "Họp ngày 7 tháng 1 năm 2027 (thứ Năm)."),
+        ("ja", "1月7日（木）までにお知らせください。"),
+        ("ja", "2027年1月7日（木曜日）までにお知らせください。"),
+        ("ja", "1/7（木）に伺います。"),
+        ("en", "Could you reply by Thursday, 7 January 2027?"),
+        ("en", "Could you reply by Thu, January 7?"),
+        ("en", "The review is on 2027-01-07 (Thu)."),
+        // no weekday, not a date, a day of this year that is long past
+        ("vi", "Nhờ chị xác nhận trước 07/01/2027. Đã xong 3/4 việc."),
+        ("ja", "1月7日の月次報告です。"),
+        ("ja", "2月4日（水）にお会いしました。"),
+        ("vi", "> Thứ Sáu, 07/01/2027 nhé"),
+    ] {
+        let (_, out) = run(good, &["--lang", lang, "--kind", "chat", "--now", NOW]);
+        assert!(!has(&out, "M13"), "{good}: {out}");
+    }
+    for (lang, bad, want) in [
+        ("vi", "Nhờ chị xác nhận trước 17:00 thứ Sáu, 07/01/2027.", "07/01/2027 is a Thursday, the text says Friday"),
+        ("vi", "Nhờ chị xác nhận trước thứ Sáu ngày 7/1.", "7/1 is a Thursday in 2027, the text says Friday"),
+        ("ja", "1月7日（金）までにお知らせください。", "1月7日 is a Thursday in 2027, the text says Friday"),
+        ("ja", "2027年1月7日（金）までに", "2027年1月7日 is a Thursday, the text says Friday"),
+        ("en", "Reply by Friday, 7 January 2027, please.", "7 January 2027 is a Thursday, the text says Friday"),
+        ("en", "Reply by January 7 (Fri), please.", "January 7 is a Thursday in 2027, the text says Friday"),
+        ("en", "The date is 2027-02-30.", "no such date: 2027-02-30"),
+    ] {
+        let (code, out) = run(bad, &["--lang", lang, "--kind", "chat", "--now", NOW]);
+        assert!(code == 0 && out.contains(&format!("CHECK M13 line 1: {want}")), "{bad}: {out}");
+        assert_eq!(out.matches("M13").count(), 1, "{out}");
+    }
+}
+
+#[test]
+fn a_long_signature_does_not_hide_the_closing_line() {
+    let vi = VI_GOOD.replace("anh Nam,", "anh Nam ạ,").replace("Cảm ơn anh.", "Kính thư,")
+        + "Nguyễn Văn An\nPhòng Hành chính\nĐiện thoại: 024 0000 0000\nĐịa chỉ: 12 phố Ví Dụ\nEmail: an(at)example.com\n";
+    let vi2 = VI_GOOD.to_owned() + "Quang\n-- \nNguyễn Quang\nPhòng Kỹ thuật, Công ty Ví Dụ\nĐT: 0900 000 000\nquang(at)example.com\nwww.example.com\n";
+    let ja = JA_GOOD.to_owned() + "\n株式会社テスト物流\n佐藤\nTEL: 03-0000-0000\nMail: sato(at)example.com\n住所：東京都\n";
+    let en = "Subject: Report\n\nHi Anna,\n\nThe report is ready.\n\nThanks,\nQuang Le\nExample Co., Ltd.\nEngineering\n12 Example Street\nquang(at)example.com\n+00 000 0000\n";
+    for (text, lang) in [(vi.as_str(), "vi"), (&vi2, "vi"), (&ja, "ja"), (en, "en")] {
+        let (_, out) = run(&text.replace("(at)", "@"), &["--lang", lang]);
+        assert!(!has(&out, "M05"), "{out}");
+    }
+    // thanks at the start of the mail are no closing line, with or without a signature
+    let body = "Tiêu đề: Báo cáo\n\nChào anh Nam,\n\nCảm ơn anh đã gửi số liệu.\nEm đã kiểm tra lại toàn bộ số liệu của tuần này.\n- Kho Bắc: đủ\n- Kho Nam: đủ\n- Kho Đông: đủ\n";
+    for tail in ["", "Nguyễn Văn An\nPhòng Hành chính\nĐiện thoại: 024 0000 0000\nEmail: an(at)example.com\n"] {
+        let (_, out) = run(&(body.to_owned() + tail).replace("(at)", "@"), &["--lang", "vi"]);
+        assert!(has(&out, "M05"), "{out}");
+    }
+}

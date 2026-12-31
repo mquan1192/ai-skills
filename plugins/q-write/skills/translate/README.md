@@ -37,9 +37,9 @@ File tham chiếu: `translation-tone.md`, `translation-check.md`, `translate-fil
 
 ## 3. Kiểm bằng máy
 
-`q write translate-check` (chạy trên máy, không ghi file) so bản dịch với nguồn theo 10 luật
-T01–T10: tiêu đề, khối code, bảng, liên kết, code trong dòng (FAIL); số mục danh sách, chữ ngôn ngữ nguồn còn sót, dấu
-`[??` chưa xử lý, dấu câu nửa khổ trong tiếng Nhật, bản dịch ngắn bất thường, đoạn tiếng Anh còn sót T07b (CHECK). Số, ngày, mã do `q write fact-check`
+`q write translate-check` (chạy trên máy, không ghi file) so bản dịch với nguồn (Markdown, văn bản thường, `.docx`) theo 12 luật
+T01–T12: tiêu đề, khối code, bảng, liên kết, code trong dòng (FAIL); số mục danh sách, chữ ngôn ngữ nguồn còn sót, dấu
+`[??` chưa xử lý, dấu câu nửa khổ trong tiếng Nhật, bản dịch ngắn bất thường, đoạn tiếng Anh còn sót T07b, ô bảng trống mà nguồn có chữ T12 (CHECK); đoạn văn bị thiếu trong một mục T11 (CHECK khi thiếu vừa phải, FAIL khi mất cả mục hoặc gần hết). Số, ngày, mã do `q write fact-check`
 của `edit` kiểm (tên: xem bằng mắt): mã thoát 0, hoặc mỗi dòng còn lại được giải thích là giá trị bằng nhau (`三百 = 300`); thuật ngữ do `q write glossary-check apply` của `glossary` kiểm; file `.pptx` đã dịch do `q write pptx-check` kiểm.
 
 ## 4. Kiểm thử

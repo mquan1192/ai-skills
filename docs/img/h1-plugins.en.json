@@ -85,7 +85,7 @@
    "id": "code",
    "label": "q-code",
    "items": [
-    "change, debug, rust, perf",
+    "change, debug, rust, test, perf",
     "script, go, cpp, port, rattle"
    ],
    "tone": "green",
@@ -106,7 +106,7 @@
    "label": "lab · research · motion · video",
    "items": [
     "lab: new, lint, eval, import, pack",
-    "research: docs, web, compare, brief",
+    "research: web, compare",
     "motion: gsap",
     "video: script, cut, subtitle, render"
    ],

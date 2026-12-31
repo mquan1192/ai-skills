@@ -42,14 +42,14 @@ No commands to remember: when your work matches a skill, Claude gets one reminde
 | 🔄 [`q-flow`](plugins/q-flow/README.en.md) | Code changes by card; tasks shared by several sessions; clear requirements | ⚡ `card` · ⌨️ `tasks`, `require` (beta) |
 | ✍️ [`q-write`](plugins/q-write/README.en.md) | Writing, translation, mail, terms, reports, talks | ⚡ `edit`, `translate`, `mail`, `glossary`, `report`, `present`, `digest` |
 | 🎨 [`q-design`](plugins/q-design/README.en.md) | Web UI, slides, print pages, charts, diagrams | ⚡ `web`, `deck`, `print`, `chart`, `diagram`; by word: `liquid-glass` · ⌨️ `extract` |
-| 🔍 [`q-review`](plugins/q-review/README.en.md) | Read-only review: design, code, documents, security; objections to a plan | ⚡ `design`, `code`, `doc`; by word: `challenge` (beta) · ⌨️ `independent`, `security`, `spec-mine` (beta) |
-| 🛠️ [`q-code`](plugins/q-code/README.en.md) | Rust first; debugging, small changes, performance, porting | ⚡ `rust`, `change`, `debug`; by file: `go`, `cpp` · ⌨️ `port`, `perf`, `script`, `rattle` (beta) |
+| 🔍 [`q-review`](plugins/q-review/README.en.md) | Read-only review: design, code, documents, security; objections to a plan | ⚡ `design`, `code`, `doc`; by word: `challenge` (beta) · ⌨️ `security`, `spec-mine` (beta) |
+| 🛠️ [`q-code`](plugins/q-code/README.en.md) | Rust first; debugging, small changes, performance, porting | ⚡ `rust`, `change`, `debug`; by file: `go`, `cpp`, `script`; by word: `test` (beta) · ⌨️ `port`, `perf`, `rattle` (beta) |
 | 🧱 [`q-lab`](plugins/q-lab/README.en.md) · off | Skill workshop | ⌨️ `new`, `lint`, `eval`, `import`, `pack` |
-| 📜 [`q-lang`](plugins/q-lang/README.en.md) · off | Rules for 12 other languages | ⚡ by file: `html`, `css`, `javascript`, `typescript`, `python`, `csharp`, `java`, `kotlin`, `swift`, `php`, `sql`, `zig` (beta) |
-| 🧩 [`q-stack`](plugins/q-stack/README.en.md) · off | Rules by framework family (beta) | ⚡ by file: `frontend`, `backend`, `mobile`, `data`, `infra` |
-| 🔬 [`q-research`](plugins/q-research/README.en.md) · off | Research documents and the web, compare, brief | ⌨️ `docs`, `web`, `compare`, `brief` |
-| ⚡ [`q-motion`](plugins/q-motion/README.en.md) · off | GSAP motion with a linter | ⌨️ `gsap` |
-| 📦 [`q-video`](plugins/q-video/README.en.md) · off | Video from HTML scenes: script, cut, subtitles, render | ⌨️ `script`, `cut`, `subtitle`, `render` |
+| 📜 [`q-lang`](plugins/q-lang/README.en.md) | Rules for 12 other languages | ⚡ by file: `html`, `css`, `javascript`, `typescript`, `python`, `csharp`, `java`, `kotlin`, `swift`, `php`, `sql`, `zig` (beta) |
+| 🧩 [`q-stack`](plugins/q-stack/README.en.md) | Rules by framework family (beta) | ⚡ by file: `frontend`, `backend`, `mobile`, `data`, `infra` |
+| 🔬 [`q-research`](plugins/q-research/README.en.md) · off | Research documents and the web; compare, brief | ⌨️ `web`, `compare` |
+| ⚡ [`q-motion`](plugins/q-motion/README.en.md) · off | GSAP motion with a linter | ⚡ by file, by word: `gsap` |
+| 📦 [`q-video`](plugins/q-video/README.en.md) · off | Video from HTML scenes: script, cut, subtitles, render | ⚡ by file: `subtitle` · ⌨️ `script`, `cut`, `render` |
 
 ## 🔬 Technical highlights
 
@@ -59,7 +59,7 @@ No commands to remember: when your work matches a skill, Claude gets one reminde
 | 🔒 **Download the program safely** | Detects Windows or Linux, downloads one file, compares its SHA-256 with the value in the plugin | A file that differs is not installed; the current one stays | [`q-boot.sh`](plugins/q-core/boot/q-boot.sh) · [test](rust/crates/qsetup/tests/boot.rs) |
 | 📜 **Code rules that can be checked** | Every rule has a code, level, version and source; a scan command points at places to read again | 473 rules for 15 languages, 107 of them for Rust (2026-12-30) | [`shared/rules/`](shared/rules/SOURCES.md) |
 | ✍️ **Translate without breaking facts** | Extracts numbers, dates, times and IDs from both texts and compares them; reads the date forms of three languages | One wrong date gives exit code 1 (example below) | [`fact_check.rs`](rust/crates/qwrite/src/fact_check.rs) |
-| 📏 **Many skills, little context** | A session preloads only the short descriptions of model-invoked skills; 73 skills but only 21 descriptions; going over the cap fails the check | 5,152 / 5,200 characters (2026-12-31) | [`budget.json`](tools/budget.json) |
+| 📏 **Many skills, little context** | A session preloads only the short descriptions of model-invoked skills; 70 skills but only 21 descriptions; going over the cap fails the check | 5,152 / 5,200 characters (2026-12-31) | [`budget.json`](tools/budget.json) |
 | 📦 **Upgrade without losing edited files** | Three-way SHA-256 comparison, backup before writing, automatic undo on a failure half-way | Tests compare every byte after a rollback | [`qsetup`](rust/crates/qsetup/src) · [test](rust/crates/qsetup/tests/setup.rs) |
 
 ![The q-core router: a Claude Code event, one router process reads state and rules, prints one reminder line or the whole skill on a match, stays silent on no match or an error](docs/img/h11-router.en.svg)
@@ -70,8 +70,8 @@ The router uses no network, calls no model and stores no prompt. The `q-core` st
 
 | Item | Now (measured 2026-12-31) |
 |---|---|
-| Available | 13 plugins, 73 skills: 21 model-invoked, 22 by file or word, 30 typed-only; 1,910 Rust tests pass on Linux |
-| Beta | `q-stack`, `q-lang:zig`, `q-flow:require`, `q-review:challenge`, `q-review:spec-mine`, `q-review:security`, `q-review:independent`, `q-code:test`, `q-code:rattle` ([Rattle](https://github.com/anthropics/rattle) is a research language, Linux x64 only) |
+| Available | 13 plugins, 70 skills: 21 model-invoked, 25 by file or word, 24 typed-only; 1,910 Rust tests pass on Linux |
+| Beta | `q-stack`, `q-lang:zig`, `q-flow:require`, `q-review:challenge`, `q-review:spec-mine`, `q-review:security`, `q-code:test`, `q-code:rattle` ([Rattle](https://github.com/anthropics/rattle) is a research language, Linux x64 only) |
 | Not measured | Hook time on Windows |
 
 What was not checked in each version, and the changes by version: [`CHANGELOG.md`](CHANGELOG.md).
@@ -95,6 +95,8 @@ Every plugin needs `q-core`; Claude Code installs it with the first one. Needs: 
 /plugin marketplace add mquan1192/ai-skills
 /plugin install q-core@qkit
 /plugin install q-code@qkit
+/plugin install q-lang@qkit
+/plugin install q-stack@qkit
 ```
 
 Open a new session: `q-core` detects the system, downloads the program `q` (about 18 MB, once) and checks its SHA-256. Type `/q-core:doctor`; the line `program` with `OK` means it works.

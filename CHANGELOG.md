@@ -11,6 +11,21 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 | [`q-write`](plugins/q-write/README.en.md) | `present talk`: the words of an oral report, an opening or a closing, with or without slides, fitted to the time. `present questions`: the questions to expect, with answers from the sources |
 | `q-write` | `report brief`: a one-page report. `edit short`: a new passage of a given length from notes or data |
 | `q-write` | `q write length-check`: length and speaking time of a text, and what cannot be said as written |
+| `q-core` | **`CLAUDE.md` block.** `q setup` writes at most 400 characters into the project's `CLAUDE.md`: Claude opens the Q Kit skill that fits the task, also after a process skill of another set, and does small, clear work at once. Only skills of plugins that are on are named (`change`, `debug`, `web`, `deck`). Alone: `q setup plugin core --target <project> --apply`; out again with `--uninstall`; `--no-claude-md` leaves it out of `q setup apply` |
+| `q-code`, `q-video`, `q-motion` | `/q-code:script`, `/q-video:subtitle` and `/q-motion:gsap` also come by themselves: when a `.sh`, `.ps1`, `.bat` or `.cmd` file is named in the prompt or edited, with a `.srt` or `.vtt` file, and with a file that uses GSAP. Typing them works as before |
+| [`q-flow`](plugins/q-flow/README.en.md) | `q flow review start` and `q flow review done`: one command for each side of the independent review of a card. A small card takes 5 commands instead of 10; every check still runs |
+| [`q-review`](plugins/q-review/README.en.md) | `/q-review:code light`: one fresh reviewer, the findings in chat, no report file. A small change takes this level by itself |
+| `q-write` | `q write fact-check` and `translate-check` read `.docx` directly, tables included |
+| `q-write` | `q write translate-check` reports paragraphs missing in a section (T11) and table cells empty that the source fills (T12) |
+| `q-write` | `q write mail-lint` reports a weekday that does not fit its date (M13), in Vietnamese, Japanese and English |
+| `q-write` | `q write glossary-check extract` finds kanji compounds and repeated Vietnamese phrases, most frequent first, 30 at most (`--limit`) |
+| `q-kb` | **Documents a project has can be used as they are.** The setup finds folders such as `docs/`, `wiki/` and `adr/` and lets the index and `/q-kb:search` read them where they are (`--docs direct`, recommended, the default of a new setup). `--docs kb` is the other way: `/q-kb:update` writes KB pages from them. An existing setup changes only when you give `--docs` |
+| `q-kb` | `q kb changes` lists sources that no KB page took in yet |
+| `q-design` | `print`: `q design report-check` finds a total row that is not the sum of its column (H19, a CHECK) |
+| `q-design` | `extract` works with Playwright itself when `playwright-cli` is not installed |
+| `q-design` | **`q design shot FILE`** takes a PNG of a local HTML page, a deck or an SVG with the installed browser, offline: Claude looks at what it made instead of guessing |
+| `q-design` | **`deck-pdf` sees more than overflow**: text too small inside a scaled figure (D24), low contrast (D25), a block over text (D26), a nearly empty slide (D27) |
+| `q-design` | `chart`: `--highlight` one bar with the rest grey, `--drop-total`, `--hide-title`, `--width-mm` / `--height-mm`, `--tokens`, `--decimal-comma`; CSV files with semicolons, tabs, a BOM, decimal commas and thousands separators, with a `NOTE` whenever a number could mean two values |
 
 ### Changed
 
@@ -19,6 +34,38 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 | `q-write` | `edit`, `report` and `digest` write an enumeration as a list, a heading as the short gist of its part, and may open a line with ➞ (conclusion, inference) or ※ (note) |
 | [`q-design`](plugins/q-design/README.en.md) | `liquid-glass` is no longer listed in every session: the router brings it when you name the effect, or type `/q-design:liquid-glass` |
 | [`q-core`](plugins/q-core/README.en.md) | The reminder for writing requests knows spoken reports, likely questions and short passages |
+| Install | **`q-lang` and `q-stack` are on by default.** They add nothing to a session until a file of their kind is at hand. One that is installed and off stays off, and older versions installed it off: `claude plugin enable q-lang@qkit`, the same for `q-stack` |
+| `q-review` | **`/q-review:independent` is now `/q-review:code light`** (one skill fewer). `q core doctor` names the new command |
+| `q-review` | **The three report checks compare the verdict line with the findings**: `PASS` with a Major finding, no verdict line, an unknown status or an empty report is a FAIL |
+| `q-flow` | **A `PASS` of a card needs a report that supports it**: a report that says FAIL or "Not met", or names no `file:line`, is refused |
+| `q-flow` | `scope-check` counts the files that git ignores in one line instead of listing them; `--ignored` lists them |
+| [`q-research`](plugins/q-research/README.en.md) | Two skills instead of four: `web` finds (mode `docs` for documents and libraries), `compare` decides (mode `brief` for the one-page brief). `/q-research:docs` and `/q-research:brief` are gone: type `/q-research:web docs` and `/q-research:compare brief` |
+| `q-kb` | `search` still uses an old index and reads only the changed files directly; before, it read every file |
+| `q-design` | `chart`: long names wrap, bars turn horizontal when names still do not fit (`--horizontal` now works), dates are thinned out, line names are spread; a `CHECK` line names what still overlaps. All bad cells are listed in one run |
+| `q-design` | `diagram`: flow and ER diagrams take 16 nodes and 24 edges; a block diagram that does not fit is tried in 40 other orders |
+| `q-design` | `deck`: number cards of equal width, the unit on its own line, little content centred |
+
+### Fixed
+
+| Where | Main points |
+|---|---|
+| `q-core` | The router was silent for a message that Claude Code hands on from another chat. It now reads the words of the user that the message quotes, and nothing else of it |
+| `q-core` | `q core help` showed only "Beta" for six skills and cut other descriptions in the middle of a thought |
+| `q-core` | A call such as `db.sql(query)` in a prompt no longer counts as a file name |
+| `q-review` | Report checks: file names with spaces, and Vietnamese and Japanese headings of "Not reviewed, with reason" |
+| `q-flow` | `manifest --baseline` warns at once when no test is declared; `intake` right after it no longer asks to correct the zones; the `CLAUDE.md` block names the skill once |
+| `q-write` | `q write fact-check --mode summary` no longer takes the time stamps and utterance numbers of a transcript for facts |
+| `q-write` | `q write glossary-check apply` no longer reports an avoided word inside the right term (サーバ in サーバー) |
+| `q-write` | `q write mail-lint` finds the closing line above a signature of more than three lines |
+| `q-research` | `q research brief-check` knows natural headings such as "Tóm tắt và khuyến nghị", "未確認事項", "What we did not check" |
+| `q-lab` | `import`: a foreign skill that sends `.env` or a key file out (curl, wget, nc, PowerShell, Python, JavaScript) now fails, also when the line stands in `SKILL.md`. Sentences that hide things from the user are found in Vietnamese and Japanese too |
+| `q-kb` | `/q-kb:update` stopped with "nothing to do" when new documents were waiting: `q kb changes` compared only the files of the index |
+| `q-kb` | The setup wrote English as the language of the KB pages whatever language was chosen. A new config takes the chosen one; existing configs stay |
+| `q-design` | `extract` lost the colour variables of Tailwind 4 pages: rules inside `@layer`, `@media`, `@supports` and `@container` are read, and `:host` and `html` beside `:root` |
+| `q-video` | `cut` refused a list that uses a part of the main clip again as its opening. That is a CHECK now, and the commands run |
+| `q-video` | `cut`: a time after the end of the clip is found before rendering (C08) |
+| `q-design` | **`render-check` said `OK` at 375 px for pages that overflow on a phone**: the browser window is never narrower than 500 px. The page is now measured in a frame of exactly 375 px, or the line says it was not measured |
+| `q-design` | `diagram` counts the crossings of the drawn lines; `deck-check` no longer counts the hidden words of an SVG |
 
 ## [4.3.0] - 2026-12-31
 

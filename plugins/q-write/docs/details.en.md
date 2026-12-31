@@ -13,8 +13,8 @@ You ask Claude to write a report, answer a mail, translate a Japanese document i
 | Skill | Job | Check command | Rule codes |
 |---|---|---|---|
 | ✏️ `edit` | Edit, shorten, check wording; 11 modes (`short`, `proofread`, `polish`, `restructure`, `summarize`, `rewrite`, `humanize`, `plain`, `voice`, `audit`, `doc`) | `q write fact-check`, `q write lint-text`, `q write pptx-check` | 15 `lint-text` codes |
-| 🌐 `translate` (new) | Translate passages, mails, chats or whole files; structure and code kept | `q write translate-check` | T01–T10 |
-| ✉️ `mail` (new) | Write, reply to, check mails and chat messages | `q write mail-lint` | M01–M12, JAK001 |
+| 🌐 `translate` (new) | Translate passages, mails, chats or whole files; structure and code kept | `q write translate-check` | T01–T12 |
+| ✉️ `mail` (new) | Write, reply to, check mails and chat messages | `q write mail-lint` | M01–M13, JAK001 |
 | 📊 `report` (new) | Wording and section frame of reports, one-page reports (`brief`), approval requests, incident reports, question lists, change requests, handovers, estimate assumptions, release notes, migration guides | `q write report-lint` | R01–R12 |
 | 🎤 `present` (new) | Talk storyline, conclusion headlines, speaker notes; an oral report without slides, an opening, a closing (`talk`); the questions to expect, with answers (`questions`) | `q write storyline-check`, `q write length-check` | S01–S14, N00–N06 |
 | 📝 `digest` | Summaries, version comparisons, all meeting minutes; sources only | (uses `q write fact-check --mode summary`) | — |
@@ -83,15 +83,15 @@ All commands run on your machine, send nothing and only read (except `q write li
 
 | Command (skill) | Usage | Catches |
 |---|---|---|
-| `q write fact-check` (`edit`) | `q write fact-check <source> <output> [--mode keep\|summary]` | Numbers, dates, times, codes missing (MISSING) or added (ADDED) between two files; `summary` may drop, never add. `CHECK unit`: same number, other unit |
+| `q write fact-check` (`edit`) | `q write fact-check <source> <output> [--mode keep\|summary]` | Numbers, dates, times, codes missing (MISSING) or added (ADDED) between two files; `summary` may drop, never add, and leaves out the time stamps and utterance numbers of a transcript. Reads `.docx` too. `CHECK unit`: same number, other unit |
 | `q write lint-text` (`edit`) | `q write lint-text <file> --lang vi\|ja\|en` | Hints: not NFC, dashes, "AI voice" words…; Japanese: mixed width and punctuation, keigo mistakes, mixed registers |
 | `q write pptx-check` (`edit`) | `q write pptx-check <src.pptx> <dst.pptx> --from .. --to ..` · `--text <deck.pptx>` | Slide translation; font size, crowded slides, estimated overflow |
-| `q write translate-check` (`translate`) | `q write translate-check SOURCE TARGET --to vi\|ja\|en [--glossary FILE]` | T01 headings, T02 code, T03 tables, T04 links, T05 inline code, T07 source text left, T07b English passages left, T10 target under a third of the source |
-| `q write mail-lint` (`mail`) | `q write mail-lint FILE --lang vi\|ja\|en [--kind mail\|chat]` | M01 no subject, M03 placeholder `[Name]`, M08 change with no comparison point, M09 です・ます mixed with である, M12 d/m date without a year, JAK001 keigo mistakes (`--lang ja`) |
+| `q write translate-check` (`translate`) | `q write translate-check SOURCE TARGET --to vi\|ja\|en [--glossary FILE]` | T01 headings, T02 code, T03 tables, T04 links, T05 inline code, T07 source text left, T07b English passages left, T10 target under a third of the source, T11 paragraphs missing in a section, T12 a table cell empty that the source fills. Reads `.docx` too |
+| `q write mail-lint` (`mail`) | `q write mail-lint FILE --lang vi\|ja\|en [--kind mail\|chat] [--now YYYY-MM-DD]` | M01 no subject, M03 placeholder `[Name]`, M08 change with no comparison point, M09 です・ます mixed with である, M12 d/m date without a year, M13 weekday that does not fit its date, JAK001 keigo mistakes (`--lang ja`) |
 | `q write report-lint` (`report`) | `q write report-lint FILE.md [--type report\|status\|minutes\|approval]` | R01 placeholder, R02 conclusion not first, R05 English-style number in Vietnamese text, R08 table without caption, R09 unexplained abbreviation, R11 heading over 10 words (Japanese 25 characters), R12 three or more items listed in one sentence |
 | `q write storyline-check` (`present`) | `q write storyline-check FILE.md [--minutes N] [--no-notes]` | S03 headline is only a label, S05 no speaker notes, S08 notes longer than the slot, S12 number without source |
 | `q write length-check` (`present`, `edit`) | `q write length-check FILE\|- [--target N] [--seconds N \| --minutes N]` | N01 too long, N02 too short, N03 what cannot be said as written (`/`, brackets, symbols), N04 list or table, N05 long sentence, N06 more than three numbers in a sentence. Without a target it only counts |
-| `q write glossary-check` (`glossary`) | `lint GLOSSARY` · `apply GLOSSARY SOURCE TARGET --from .. --to ..` · `extract FILE --lang ..` | G02 one term in two rows, G05 not NFC; A01 a glossary term missing in the translation, A02 an avoided word used, A03 a term the source uses 3 times or more but the translation less than half as often |
+| `q write glossary-check` (`glossary`) | `lint GLOSSARY` · `apply GLOSSARY SOURCE TARGET --from .. --to ..` · `extract FILE --lang .. [--limit N]` | G02 one term in two rows, G05 not NFC; A01 a glossary term missing in the translation, A02 an avoided word used, A03 a term the source uses 3 times or more but the translation less than half as often. A word inside a longer term of the list does not count. `extract` puts the most repeated words first (katakana, kanji compounds, Vietnamese phrases of 2 to 4 syllables, acronyms) |
 
 The idea "a change needs a comparison point" (M08, R10, S14) comes from unslop (CC BY 4.0), credited in the skill's `NOTICES.md`. `q write fact-check` and `q write pptx-check` cap output with `--limit`; `--full FILE` writes the full JSON report to a new file; never more than 30,000 characters.
 
@@ -107,7 +107,7 @@ Measured on 31/12/2026: `qdev budget-check --plugin plugins/q-write` (run in the
 |---|---|---|
 | Skill descriptions | 1,800 characters for 7 skills (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229) | 0 |
 | `CLAUDE.md` block (if added) | 284 characters (VI version) | 0 |
-| `SKILL.md` file | 0 | `edit` 16,751 bytes; `translate` 7,032; `report` 7,538; `mail` 5,940; `present` 6,748; `glossary` 4,890; `digest` 4,143 |
+| `SKILL.md` file | 0 | `edit` 16,751 bytes; `translate` 7,094; `report` 7,538; `mail` 5,959; `present` 6,748; `glossary` 4,903; `digest` 4,282 |
 | Reference files | 0 | each ≤ 8 KB, only the files needed (References table of each `SKILL.md`) |
 | Hook | 0 | None; reminder lines ≤ 200 characters come from the router |
 
@@ -125,6 +125,6 @@ No network. The check commands only read, except `q write lint-text --fix-nfc`, 
 
 ## ✅ Tests, known limits
 
-- Check commands, in `rust/`: `cargo test --locked -p qwrite`. On 31/12/2026 (Linux): 214 tests pass.
+- Check commands, in `rust/`: `cargo test --locked -p qwrite`. On 31/12/2026 (Linux): 223 tests pass.
 - The three-language trigger cases in `evals/` run only with Claude Code (`q lab trigger-eval`). The three output cases of `edit` (`evals/edit-polish-vi/`, `-en/`, `-ja/`) have not been run yet.
-- Limits: `q write fact-check` compares numbers, dates, times and codes only (not meaning, not the order: two numbers that swapped places still pass; 三百, `5tr`, 正午, 令和8/12/20 and `100〜200万円` are not read, and `FY2026` does not match `2026年度`). `q write translate-check` reads Markdown and plain text only. `q write pptx-check` reads font and `lang` set on each run only and cannot measure real overflow. `q write mail-lint` thresholds (subject length, chat over 15 lines) are estimates; `JAK001` and the threshold of A03 are not measured on real mails and translations yet. Japanese router keywords match as substrings.
+- Limits: `q write fact-check` compares numbers, dates, times and codes only (not meaning, not the order: two numbers that swapped places still pass; 三百, `5tr`, 正午, 令和8/12/20 and `100〜200万円` are not read, and `FY2026` does not match `2026年度`). `q write translate-check` reads Markdown, plain text and `.docx` only; the thresholds of T11 were measured on the README pairs of this repository. Of a `.docx`, headers, footers, comments and text in pictures are not read. The candidates of `extract` come from frequency, not from a dictionary: read each one. M13 takes the nearest year when a date has none. `q write pptx-check` reads font and `lang` set on each run only and cannot measure real overflow. `q write mail-lint` thresholds (subject length, chat over 15 lines) are estimates; `JAK001` and the threshold of A03 are not measured on real mails and translations yet. Japanese router keywords match as substrings.

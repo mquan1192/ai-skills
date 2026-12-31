@@ -8,7 +8,7 @@ Từ 2.2.0, cả bộ có một số phiên bản chung: mọi gói mang cùng s
 
 ## Từ 4.2.0 lên 4.3.0
 
-Không phải chuyển đổi gì: không file cấu hình nào đổi dạng và không có gì bị gỡ. Có gì mới: [`CHANGELOG.md`](CHANGELOG.md).
+Không phải chuyển đổi gì: không file cấu hình nào đổi dạng. Ba skill đã gộp vào skill khác, tên cũ không còn gọi được (các dòng cuối bảng). Có gì mới: [`CHANGELOG.md`](CHANGELOG.md).
 
 ### Cách nâng
 
@@ -36,6 +36,12 @@ Marketplace đã ghim vào một tag cũ, ví dụ `v4.2.0`, thì lệnh 1 vẫn
 | đã chép `liquid-glass.css` vào dự án | File mới theo `color-scheme` của trang. Trang chỉ tối bằng `prefers-color-scheme` phải đặt `color-scheme: only light` cho `:root`, và `only dark` trong media query đó (`references/css-svg.md` của skill, mục 2a) |
 | đã chép `micro-interactions.js` của `q-design:web` | Lấy file mới: ở file cũ, thao tác thất bại vẫn hiện như đã xong ở `E-DEL-1`, `E-ROW-4`, `E-HOLD-1`, `E-BULK-1` và `E-AI-4`. File mới chờ promise mà `confirm`, `commit` hoặc `act` của bạn trả về; hàm không trả về gì thì tính là xong, như trước |
 | đã chép `tokens/effects.css` hoặc `examples/effects.css` của `q-design:web` | Bản đã chép giữ nguyên. Ở file mới, hộp thoại mở trong 280 ms thay vì 350, các thay đổi một lần khác cũng ngắn hơn |
+| gõ `/q-review:independent` | Nay là mức nhẹ của skill review code: `/q-review:code light`. Thay đổi nhỏ thì tự dùng mức này |
+| đọc mã thoát của `q review code-check-report`, `design-check-report`, `doc-check-report` | Nay thoát 1 khi thiếu dòng kết luận, kết luận trái với bảng lỗi, hoặc báo cáo rỗng |
+| đóng lượt review của card bằng báo cáo chỉ có một chữ | `q flow ticket done` từ chối `PASS` khi báo cáo nói ngược lại hoặc không có `file:dòng` nào |
+| chạy `q design render-check` hoặc `deck-pdf` trong CI | Trang tràn ở 375 px, slide có chữ quá nhỏ hoặc quá nhạt nay bị báo lỗi; trước đây vẫn qua |
+| cài mới `q-kb` vào dự án đã có `docs/` | Chỉ mục đọc thẳng các tài liệu đó. `--docs kb` là cách cũ (viết trang vào `kb/`). Bản cài đang có không đổi |
+| gõ `/q-research:docs` hoặc `/q-research:brief` | Hai skill này gộp vào hai skill còn lại, tên cũ không còn gọi được: `/q-research:web docs …` và `/q-research:compare brief …` |
 
 ### Quay về 4.2.0
 

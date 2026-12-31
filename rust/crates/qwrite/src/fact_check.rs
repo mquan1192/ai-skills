@@ -14,10 +14,11 @@ use std::io::ErrorKind;
 use std::path::Path;
 
 mod read;
+mod stamps;
 use read::Unit;
 
 const OUTPUT_CAP: usize = 30000;
-const BINARY: &[&str] = &["docx", "xlsx", "pptx", "pdf", "doc", "xls", "ppt", "zip"];
+const BINARY: &[&str] = &["xlsx", "pptx", "pdf", "doc", "xls", "ppt", "zip"];
 
 struct Msg {
     summary: &'static str,
@@ -36,6 +37,7 @@ struct Msg {
     err_exists: &'static str,
     err_regex: &'static str,
     full_written: &'static str,
+    word_lines: &'static str,
 }
 
 static EN: Msg = Msg {
@@ -50,11 +52,12 @@ static EN: Msg = Msg {
     unit_changed: "CHECK unit \"{text}\" (source line {line}) -> \"{out}\" (output line {out_line}): same number, {from} became {to}. Fix: restore the unit, or convert the value",
     more_lines: ", {n} times",
     rest: "... {n} more line(s). All of them: {cmd}",
-    err_read: "fact_check: cannot read {path}: {why}. Fix: give a text file (.md, .txt, .csv)",
-    err_binary: "fact_check: {path} is a {ext} file, not text. Fix: save it as text first; for a translated .pptx use q write pptx-check",
+    err_read: "fact_check: cannot read {path}: {why}. Fix: give a text file (.md, .txt, .csv) or a .docx file",
+    err_binary: "fact_check: {path} is a {ext} file, not text. Fix: save it as text first (q review doc-scan {path} --text shows the text of .pptx and .xlsx); for a translated .pptx use q write pptx-check",
     err_exists: "fact_check: --full {path} already exists; nothing was written. Fix: give a new file name",
     err_regex: "fact_check: --ignore {pattern} is not a valid regular expression: {why}",
     full_written: "full report: {path}",
+    word_lines: "Word file: a line is one paragraph or table row; headers, footers and comments are not compared",
 };
 
 static VI: Msg = Msg {
@@ -69,11 +72,12 @@ static VI: Msg = Msg {
     unit_changed: "KIỂM đơn vị \"{text}\" (nguồn dòng {line}) -> \"{out}\" (bản ra dòng {out_line}): cùng số nhưng {from} thành {to}. Sửa: trả lại đơn vị, hoặc quy đổi giá trị",
     more_lines: ", {n} lần",
     rest: "... còn {n} dòng. Xem hết: {cmd}",
-    err_read: "fact_check: không đọc được {path}: {why}. Sửa: dùng file văn bản (.md, .txt, .csv)",
-    err_binary: "fact_check: {path} là file {ext}, không phải văn bản. Sửa: lưu thành văn bản trước; bản dịch .pptx thì dùng q write pptx-check",
+    err_read: "fact_check: không đọc được {path}: {why}. Sửa: dùng file văn bản (.md, .txt, .csv) hoặc file .docx",
+    err_binary: "fact_check: {path} là file {ext}, không phải văn bản. Sửa: lưu thành văn bản trước (q review doc-scan {path} --text in chữ của .pptx, .xlsx); bản dịch .pptx thì dùng q write pptx-check",
     err_exists: "fact_check: --full {path} đã có; chưa ghi gì. Sửa: đặt tên file mới",
     err_regex: "fact_check: --ignore {pattern} không phải biểu thức chính quy hợp lệ: {why}",
     full_written: "báo cáo đầy đủ: {path}",
+    word_lines: "File Word: một dòng là một đoạn hay một hàng bảng; đầu trang, chân trang và nhận xét không được so",
 };
 
 // Left edge B = (?<![0-9A-Za-z]), right edge E = (?![0-9A-Za-z]).
@@ -164,6 +168,7 @@ pub fn statics() -> Vec<&'static StaticRe> {
         &VI_CHAR, &LETTER, &FILE_RX, &QUOTE_RX, &SPACES,
     ];
     all.extend(read::statics());
+    all.extend(stamps::statics());
     all
 }
 
@@ -642,6 +647,9 @@ fn read_text(path: &str, t: &Msg) -> Result<String, String> {
     }
     // the message names the Python exception class
     let bad = |why: &str| fill(t.err_read, &[("path", path), ("why", why)]);
+    if crate::word::is_word(path) && Path::new(path).is_file() {
+        return crate::word::read(path).map_err(|e| bad(&e.msg));
+    }
     let data = std::fs::read(path).map_err(|e| {
         bad(match e.kind() {
             ErrorKind::NotFound => "FileNotFoundError",
@@ -769,7 +777,12 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         })
     };
     let (sl, ol) = (lang("from", &src_text)?, lang("to", &out_text)?);
-    let (src_facts, out_facts) = (extract(&src_text, &sl, &ignore)?, extract(&out_text, &ol, &ignore)?);
+    let (src_facts, out_facts) = if summary {
+        let (s, o) = stamps::leave_out(&src_text, &out_text)?;
+        (extract(&s, &sl, &ignore)?, extract(&o, &ol, &ignore)?)
+    } else {
+        (extract(&src_text, &sl, &ignore)?, extract(&out_text, &ol, &ignore)?)
+    };
     let mut items = compare(&src_facts, &out_facts, summary, strict);
     if summary {
         let reported: HashSet<String> = items.iter().filter(|i| i.added).map(|i| i.fact.text.clone()).collect();
@@ -841,6 +854,10 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     if let Some(f) = full {
         body.push('\n');
         body.push_str(&fill(t.full_written, &[("path", f)]));
+    }
+    if ["source", "output"].iter().any(|n| a.pos(n).is_some_and(crate::word::is_word)) {
+        body.push('\n');
+        body.push_str(t.word_lines);
     }
     out::line(&body);
     Ok(i32::from(failed))

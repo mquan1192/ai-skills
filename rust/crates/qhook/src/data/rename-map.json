@@ -88,6 +88,8 @@
     {"kind": "skill", "package": "q-code", "old": "code:change", "new": "q-code:change", "redirect": false, "remove_in": "3.2.0", "since": "3.0.0", "note": "2.x name in the plugin route; no alias (the old name stops working)"},
     {"kind": "skill", "package": "q-code", "old": "code:debug", "new": "q-code:debug", "redirect": false, "remove_in": "3.2.0", "since": "3.0.0", "note": "2.x name in the plugin route; no alias (the old name stops working)"},
     {"kind": "skill", "package": "q-code", "old": "code:script", "new": "q-code:script", "redirect": false, "remove_in": "3.2.0", "since": "3.0.0", "note": "2.x name in the plugin route; no alias (the old name stops working)"},
-    {"kind": "skill", "package": "q-review", "old": "independent", "new": "q-review:code", "mode": "light", "redirect": false, "remove_in": "5.0.0", "since": "4.3.0", "note": "merged into code as its level light (/q-review:code light); no alias (the old name stops working)"}
+    {"kind": "skill", "package": "q-review", "old": "independent", "new": "q-review:code", "mode": "light", "redirect": false, "remove_in": "5.0.0", "since": "4.3.0", "note": "merged into code as its level light (/q-review:code light); no alias (the old name stops working)"},
+    {"kind": "skill", "package": "q-research", "old": "q-research:docs", "new": "q-research:web", "mode": "docs", "redirect": false, "remove_in": "5.0.0", "since": "4.3.0", "note": "merged: /q-research:web docs ...; no alias (the old name stops working)"},
+    {"kind": "skill", "package": "q-research", "old": "q-research:brief", "new": "q-research:compare", "mode": "brief", "redirect": false, "remove_in": "5.0.0", "since": "4.3.0", "note": "merged: /q-research:compare brief ...; no alias (the old name stops working)"}
   ]
 }

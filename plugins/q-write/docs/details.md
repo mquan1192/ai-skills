@@ -13,8 +13,8 @@ Bạn nhờ Claude viết báo cáo, trả lời mail, dịch tài liệu Nhật
 | Skill | Việc | Lệnh kiểm | Mã luật |
 |---|---|---|---|
 | ✏️ `edit` | Sửa, rút gọn, soát câu chữ; 11 chế độ (`short`, `proofread`, `polish`, `restructure`, `summarize`, `rewrite`, `humanize`, `plain`, `voice`, `audit`, `doc`) | `q write fact-check`, `q write lint-text`, `q write pptx-check` | 15 mã `lint-text` |
-| 🌐 `translate` (mới) | Dịch câu, thư, chat hoặc cả file; giữ cấu trúc và code | `q write translate-check` | T01–T10 |
-| ✉️ `mail` (mới) | Viết, trả lời, soát mail và tin chat | `q write mail-lint` | M01–M12, JAK001 |
+| 🌐 `translate` (mới) | Dịch câu, thư, chat hoặc cả file; giữ cấu trúc và code | `q write translate-check` | T01–T12 |
+| ✉️ `mail` (mới) | Viết, trả lời, soát mail và tin chat | `q write mail-lint` | M01–M13, JAK001 |
 | 📊 `report` (mới) | Lời và khung mục của báo cáo, báo cáo một trang (`brief`), tờ trình, báo cáo sự cố, bảng câu hỏi, yêu cầu thay đổi, tài liệu bàn giao, giả định ước lượng, ghi chú phát hành, hướng dẫn chuyển đổi | `q write report-lint` | R01–R12 |
 | 🎤 `present` (mới) | Mạch bài, tiêu đề slide nêu kết luận, lời nói; báo cáo miệng không slide, mở đầu, lời kết (`talk`); câu hỏi sẽ gặp kèm trả lời (`questions`) | `q write storyline-check`, `q write length-check` | S01–S14, N00–N06 |
 | 📝 `digest` | Tóm tắt, so hai bản, mọi biên bản họp; chỉ theo nguồn | (dùng `q write fact-check --mode summary`) | — |
@@ -83,15 +83,15 @@ Mọi lệnh chạy trên máy bạn, không gửi gì ra ngoài và chỉ đọ
 
 | Lệnh (skill) | Cách gọi | Bắt gì |
 |---|---|---|
-| `q write fact-check` (`edit`) | `q write fact-check <nguồn> <đầu ra> [--mode keep\|summary]` | Số, ngày, giờ, mã thiếu (MISSING) hoặc thêm (ADDED) giữa hai file; `summary` được bỏ bớt, không được thêm. `CHECK unit`: số giữ nguyên mà đơn vị đổi |
+| `q write fact-check` (`edit`) | `q write fact-check <nguồn> <đầu ra> [--mode keep\|summary]` | Số, ngày, giờ, mã thiếu (MISSING) hoặc thêm (ADDED) giữa hai file; `summary` được bỏ bớt, không được thêm, và bỏ qua mốc thời gian, số lượt lời của transcript. Đọc cả `.docx`. `CHECK unit`: số giữ nguyên mà đơn vị đổi |
 | `q write lint-text` (`edit`) | `q write lint-text <file> --lang vi\|ja\|en` | Gợi ý: chưa NFC, gạch ngang, từ "văn AI"…; tiếng Nhật: lẫn khổ chữ và dấu câu, kính ngữ dùng sai, lẫn văn thể |
 | `q write pptx-check` (`edit`) | `q write pptx-check <nguồn.pptx> <đích.pptx> --from .. --to ..` · `--text <deck.pptx>` | Bản dịch slide; cỡ chữ, slide dày chữ, ước lượng tràn khung |
-| `q write translate-check` (`translate`) | `q write translate-check SOURCE TARGET --to vi\|ja\|en [--glossary FILE]` | T01 heading, T02 code, T03 bảng, T04 link, T05 mã nội dòng, T07 chữ nguồn còn sót, T07b đoạn tiếng Anh còn sót, T10 bản dịch ngắn dưới 1/3 |
-| `q write mail-lint` (`mail`) | `q write mail-lint FILE --lang vi\|ja\|en [--kind mail\|chat]` | M01 thiếu tiêu đề, M03 chỗ trống `[Tên]`, M08 thay đổi không có mốc so, M09 です・ます lẫn である, M12 ngày d/m không có năm, JAK001 kính ngữ dùng sai (`--lang ja`) |
+| `q write translate-check` (`translate`) | `q write translate-check SOURCE TARGET --to vi\|ja\|en [--glossary FILE]` | T01 heading, T02 code, T03 bảng, T04 link, T05 mã nội dòng, T07 chữ nguồn còn sót, T07b đoạn tiếng Anh còn sót, T10 bản dịch ngắn dưới 1/3, T11 mục thiếu đoạn văn, T12 ô bảng trống mà nguồn có chữ. Đọc cả `.docx` |
+| `q write mail-lint` (`mail`) | `q write mail-lint FILE --lang vi\|ja\|en [--kind mail\|chat] [--now YYYY-MM-DD]` | M01 thiếu tiêu đề, M03 chỗ trống `[Tên]`, M08 thay đổi không có mốc so, M09 です・ます lẫn である, M12 ngày d/m không có năm, M13 thứ không khớp ngày, JAK001 kính ngữ dùng sai (`--lang ja`) |
 | `q write report-lint` (`report`) | `q write report-lint FILE.md [--type report\|status\|minutes\|approval]` | R01 chỗ trống, R02 kết luận không đứng đầu, R05 số kiểu Anh trong văn Việt, R08 bảng thiếu tên, R09 viết tắt không giải nghĩa, R11 đề mục dài quá 10 chữ (Nhật 25 ký tự), R12 liệt kê từ ba mục trong một câu |
 | `q write storyline-check` (`present`) | `q write storyline-check FILE.md [--minutes N] [--no-notes]` | S03 tiêu đề chỉ là nhãn, S05 thiếu lời nói, S08 lời nói dài hơn thời lượng, S12 số liệu thiếu nguồn |
 | `q write length-check` (`present`, `edit`) | `q write length-check FILE\|- [--target N] [--seconds N \| --minutes N]` | N01 dài quá, N02 ngắn quá, N03 chỗ không đọc thành lời được (`/`, ngoặc, ký hiệu), N04 danh sách hoặc bảng, N05 câu dài, N06 quá ba con số trong một câu. Không có đích thì chỉ đếm |
-| `q write glossary-check` (`glossary`) | `lint GLOSSARY` · `apply GLOSSARY SOURCE TARGET --from .. --to ..` · `extract FILE --lang ..` | G02 một từ hai dòng, G05 chưa NFC; A01 bản dịch thiếu từ của bảng, A02 dùng từ cần tránh, A03 nguồn dùng từ 3 lần trở lên mà bản dịch dùng chưa tới một nửa |
+| `q write glossary-check` (`glossary`) | `lint GLOSSARY` · `apply GLOSSARY SOURCE TARGET --from .. --to ..` · `extract FILE --lang .. [--limit N]` | G02 một từ hai dòng, G05 chưa NFC; A01 bản dịch thiếu từ của bảng, A02 dùng từ cần tránh, A03 nguồn dùng từ 3 lần trở lên mà bản dịch dùng chưa tới một nửa. Từ nằm trong một từ dài hơn của bảng không tính. `extract` xếp từ lặp lại nhiều nhất trước (katakana, từ ghép chữ Hán, cụm 2–4 âm tiết tiếng Việt, viết tắt) |
 
 Ý "thay đổi phải có mốc so sánh" (M08, R10, S14) lấy từ unslop (CC BY 4.0), ghi công ở `NOTICES.md` của skill. `q write fact-check`, `q write pptx-check` giới hạn đầu ra bằng `--limit`; `--full FILE` ghi báo cáo JSON đầy đủ vào file mới; không in quá 30.000 ký tự.
 
@@ -107,7 +107,7 @@ Chỉ cần `q-core` (có lệnh `q`), không cần gói nào khác. Ranh giới
 |---|---|---|
 | Mô tả skill | 1.800 ký tự cho 7 skill (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229) | 0 |
 | Khối `CLAUDE.md` (nếu thêm) | 284 ký tự (bản VI) | 0 |
-| File `SKILL.md` | 0 | `edit` 16.751 byte; `translate` 7.032; `report` 7.538; `mail` 5.940; `present` 6.748; `glossary` 4.890; `digest` 4.143 |
+| File `SKILL.md` | 0 | `edit` 16.751 byte; `translate` 7.094; `report` 7.538; `mail` 5.959; `present` 6.748; `glossary` 4.903; `digest` 4.282 |
 | File tham chiếu | 0 | mỗi file ≤ 8 KB, chỉ đọc file cần (bảng References của từng `SKILL.md`) |
 | Hook | 0 | Không có; dòng nhắc ≤ 200 ký tự do router in |
 
@@ -125,6 +125,6 @@ Không dùng mạng. Lệnh kiểm chỉ đọc, trừ `q write lint-text --fix-
 
 ## ✅ Kiểm thử, giới hạn đã biết
 
-- Lệnh kiểm, trong `rust/`: `cargo test --locked -p qwrite`. Ngày 31/12/2026 (Linux): 214 test đạt.
+- Lệnh kiểm, trong `rust/`: `cargo test --locked -p qwrite`. Ngày 31/12/2026 (Linux): 223 test đạt.
 - Bộ thử kích hoạt 3 ngôn ngữ ở `evals/` chỉ chạy khi có Claude Code (`q lab trigger-eval`). Ba ca thử kết quả của `edit` (`evals/edit-polish-vi/`, `-en/`, `-ja/`) chưa chạy.
-- Giới hạn: `q write fact-check` chỉ so số, ngày, giờ, mã (không so nghĩa, không so vị trí: hai số đổi chỗ cho nhau vẫn đạt; không đọc 三百, `5tr`, 正午, 令和8/12/20, `100〜200万円`; `FY2026` không khớp `2026年度`). `q write translate-check` chỉ đọc Markdown và văn bản thường. `q write pptx-check` chỉ đọc font và `lang` ghi trên từng run, không đo được chữ tràn khung thật. Ngưỡng của `q write mail-lint` (độ dài tiêu đề, chat quá 15 dòng) là ước lượng; `JAK001` và ngưỡng của A03 chưa đo trên mail, bản dịch thật. Từ khóa tiếng Nhật của router khớp theo chuỗi.
+- Giới hạn: `q write fact-check` chỉ so số, ngày, giờ, mã (không so nghĩa, không so vị trí: hai số đổi chỗ cho nhau vẫn đạt; không đọc 三百, `5tr`, 正午, 令和8/12/20, `100〜200万円`; `FY2026` không khớp `2026年度`). `q write translate-check` chỉ đọc Markdown, văn bản thường và `.docx`; ngưỡng của T11 đo trên các cặp README của repo này. `.docx` không đọc header, footer, ghi chú, chữ trong ảnh. Từ ứng viên của `extract` tách theo tần suất, không theo từ điển: phải đọc lại từng từ. M13 lấy năm gần nhất khi ngày không ghi năm. `q write pptx-check` chỉ đọc font và `lang` ghi trên từng run, không đo được chữ tràn khung thật. Ngưỡng của `q write mail-lint` (độ dài tiêu đề, chat quá 15 dòng) là ước lượng; `JAK001` và ngưỡng của A03 chưa đo trên mail, bản dịch thật. Từ khóa tiếng Nhật của router khớp theo chuỗi.

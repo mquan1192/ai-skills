@@ -2,7 +2,7 @@
 //!
 //! Compare a translated Markdown or plain-text file with its source: structure, code, links, left-over source
 //! text. Read only; nothing is sent or written. Rules T01…T10 as in the Python script; T07b finds English
-//! left in a Vietnamese or Japanese target.
+//! left in a Vietnamese or Japanese target; T11 paragraphs and T12 table cells that the target lost.
 //! Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = usage error.
 
 use qlib::args::{self, Opt, Pos, Spec};
@@ -59,6 +59,18 @@ struct Table {
     rows: usize,
     cols: usize,
     line: usize,
+    cells: Vec<Vec<String>>,
+}
+
+/// The prose between two headings.
+#[derive(Default)]
+struct Section {
+    title: String,
+    line: usize,
+    paragraphs: usize,
+    /// Characters without spaces; a Japanese one counts as two, since it holds about two Latin letters.
+    size: usize,
+    items: usize,
 }
 
 #[derive(Default)]
@@ -70,6 +82,7 @@ struct Parsed {
     inline: Vec<String>,
     items: usize,
     prose: Vec<(usize, String)>,
+    sections: Vec<Section>,
 }
 
 fn re(s: &StaticRe) -> Result<&qlib::re::Re, QErr> {
@@ -77,19 +90,26 @@ fn re(s: &StaticRe) -> Result<&qlib::re::Re, QErr> {
 }
 
 fn read(path: &str) -> Result<String, QErr> {
-    let s = crate::source::read_named(path)?;
+    let s = if crate::word::is_word(path) && std::path::Path::new(path).is_file() {
+        crate::word::read(path).map_err(|e| QErr::failed(format!("{path}: {}", e.msg)))?
+    } else {
+        crate::source::read_named(path)?
+    };
     Ok(text::nfc(&s).replace("\r\n", "\n").replace('\r', "\n"))
 }
 
-/// Split the file into prose lines (with line numbers) and the structures the rules compare.
-fn parse(t: &str) -> Result<Parsed, QErr> {
+/// Split the file into prose lines (with line numbers) and the structures the rules compare. `word`: the text of a
+/// Word file, where every line is a paragraph; elsewhere an empty line ends one.
+fn parse(t: &str, word: bool) -> Result<Parsed, QErr> {
     let (fence_re, heading_re, row_re, sep_re, item_re) =
         (re(&FENCE)?, re(&HEADING)?, re(&TABLE_ROW)?, re(&TABLE_SEP)?, re(&LIST_ITEM)?);
     let (link_re, url_re, inline_re) = (re(&LINK)?, re(&URL)?, re(&INLINE)?);
-    let mut out = Parsed::default();
+    let mut out = Parsed { sections: vec![Section::default()], ..Parsed::default() };
     let mut fence: Option<char> = None;
     let mut block: Vec<&str> = Vec::new();
     let mut in_table = false;
+    // the line belongs to the paragraph or list item before it
+    let mut goes_on = false;
     for (i, line) in t.split('\n').enumerate() {
         let no = i + 1;
         let m = fence_re.match_start(line);
@@ -106,27 +126,47 @@ fn parse(t: &str) -> Result<Parsed, QErr> {
         if let Some(m) = m {
             fence = m.group_str(1).chars().next();
             block.clear();
+            goes_on = false;
             continue;
         }
-        if row_re.match_start(line).is_some() {
+        let row = row_re.match_start(line).is_some();
+        if row {
             if !in_table {
                 let cols = text::strip(line).trim_matches('|').matches('|').count() + 1;
-                out.tables.push(Table { rows: 0, cols, line: no });
+                out.tables.push(Table { rows: 0, cols, line: no, cells: Vec::new() });
                 in_table = true;
             }
             if sep_re.match_start(line).is_none()
                 && let Some(tb) = out.tables.last_mut()
             {
                 tb.rows += 1;
+                tb.cells.push(crate::glossary_check::split_row(line));
             }
         } else {
             in_table = false;
         }
-        if let Some(h) = heading_re.match_start(line) {
+        let head = heading_re.match_start(line);
+        let item = item_re.match_start(line).is_some();
+        if let Some(h) = &head {
             out.headings.push((h.group_str(1).len(), no));
+            let title = text::strip(line.trim_matches([' ', '#'])).to_owned();
+            out.sections.push(Section { title, line: no, ..Section::default() });
         }
-        if item_re.match_start(line).is_some() {
+        if item {
             out.items += 1;
+        }
+        if let Some(sec) = out.sections.last_mut() {
+            let bare = text::strip(line);
+            if row || head.is_some() || bare.is_empty() || bare.starts_with('<') {
+                goes_on = false;
+            } else if item {
+                sec.items += 1;
+                goes_on = !word;
+            } else {
+                sec.paragraphs += usize::from(!goes_on);
+                goes_on = !word;
+                sec.size += bare.chars().filter(|c| !c.is_whitespace()).map(|c| 1 + usize::from(c >= '\u{3000}')).sum::<usize>();
+            }
         }
         out.inline.extend(inline_re.find_iter(line).iter().map(|s| text::strip(s.group_str(2)).to_owned()));
         out.links.extend(link_re.findall(line).into_iter().map(str::to_owned));
@@ -162,6 +202,47 @@ fn or_dash(s: String) -> String {
     if s.is_empty() { "-".to_owned() } else { s }
 }
 
+/// T11: the paragraphs that one section of the target lost. Paragraphs joined or split keep their length, so a lower
+/// count alone says nothing: among 664 sections of the README pairs of this repository (vi, en) none that has fewer
+/// paragraphs than the other language is below 0.66 of its length.
+fn lost_paragraphs(s: &Section, t: &Section) -> Option<(&'static str, String)> {
+    if t.paragraphs >= s.paragraphs {
+        return None;
+    }
+    let below = |percent: usize| t.size * 100 < s.size * percent;
+    let none = t.paragraphs == 0 && t.items <= s.items;
+    let gone = below(35) && (none || s.paragraphs >= 4 && t.paragraphs * 4 <= s.paragraphs);
+    let fewer = below(65) || s.paragraphs >= 5 && t.paragraphs * 10 <= s.paragraphs * 6 && below(80);
+    if !gone && !fewer {
+        return None;
+    }
+    let name = text::slice(&t.title, 0, Some(40));
+    let place = if name.is_empty() { "before the first heading".to_owned() } else { format!("section \"{name}\"") };
+    let ask = if gone { "the text is missing" } else { "is a part missing?" };
+    let level = if gone { "FAIL" } else { "CHECK" };
+    Some((level, format!("{place}: paragraphs: source {}, target {}: {ask}", s.paragraphs, t.paragraphs)))
+}
+
+/// One section with all the prose, for two files whose headings do not pair up.
+fn whole(sections: &[Section]) -> Section {
+    let sum = |f: fn(&Section) -> usize| sections.iter().map(f).sum();
+    Section { title: "(whole file)".to_owned(), line: 0, paragraphs: sum(|s| s.paragraphs), size: sum(|s| s.size), items: sum(|s| s.items) }
+}
+
+/// T12: places of the cells that hold something in the source and nothing in the target; a dash is nothing.
+fn emptied(s: &Table, t: &Table) -> Vec<String> {
+    let filled = |c: &str| c.chars().any(|c| !c.is_whitespace() && !matches!(c, '-' | '–' | '—' | '―' | '‐' | 'ー' | '−' | '*' | '_'));
+    let mut out = Vec::new();
+    for (i, (a, b)) in s.cells.iter().zip(&t.cells).enumerate() {
+        for (j, (x, y)) in a.iter().zip(b).enumerate() {
+            if filled(x) && text::strip(y).is_empty() {
+                out.push(format!("row {} column {}", i + 1, j + 1));
+            }
+        }
+    }
+    out
+}
+
 /// The text of a line without list, heading and emphasis marks, for the comparison with a glossary term.
 fn bare(line: &str) -> Result<String, QErr> {
     let s = re(&LINE_MARK)?.sub_fn(line, 1, |_| String::new());
@@ -189,8 +270,17 @@ fn check(
     to: &str,
     src_lang: Option<&str>,
     glossary: &[String],
+    word: (bool, bool),
 ) -> Result<Vec<Finding>, QErr> {
-    let (s, t) = (parse(source)?, parse(target)?);
+    let (mut s, mut t) = (parse(source, word.0)?, parse(target, word.1)?);
+    if word.0 != word.1 {
+        // the text of a Word file has no marks for code and links
+        for p in [&mut s, &mut t] {
+            p.code.clear();
+            p.links.clear();
+            p.inline.clear();
+        }
+    }
     let mut found = Vec::new();
     let mut add = |level, rule, line, message: String| found.push(Finding { level, rule, line, message });
 
@@ -237,6 +327,13 @@ fn check(
                         b.cols
                     ),
                 );
+                continue;
+            }
+            let places = emptied(a, b);
+            if !places.is_empty() {
+                let more = if places.len() > 5 { format!(" and {} more", places.len() - 5) } else { String::new() };
+                let shown = places.iter().take(5).cloned().collect::<Vec<_>>().join(", ");
+                add("CHECK", "T12", b.line, format!("table {}: empty in the target, filled in the source: {shown}{more}", i + 1));
             }
         }
     } else {
@@ -268,6 +365,15 @@ fn check(
     }
     if s.items != t.items {
         add("CHECK", "T06", 0, format!("list items: source {}, target {}", s.items, t.items));
+    }
+    if sl.len() == tl.len() {
+        for (a, b) in s.sections.iter().zip(&t.sections) {
+            if let Some((level, message)) = lost_paragraphs(a, b) {
+                add(level, "T11", b.line, message);
+            }
+        }
+    } else if let Some((level, message)) = lost_paragraphs(&whole(&s.sections), &whole(&t.sections)) {
+        add(level, "T11", 0, message);
     }
     let mut leftover: Option<(&StaticRe, &str)> = None;
     if matches!(to, "vi" | "en") && matches!(src_lang, None | Some("ja")) {
@@ -345,7 +451,8 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         }
     };
     let texts = read(source).and_then(|s| Ok((s, read(target)?)));
-    let found = match texts.and_then(|(s, t)| check(&s, &t, to, src_lang, &glossary)) {
+    let word = (crate::word::is_word(source), crate::word::is_word(target));
+    let found = match texts.and_then(|(s, t)| check(&s, &t, to, src_lang, &glossary, word)) {
         Ok(f) => f,
         Err(e) => {
             out::err_line(&format!("translate_check: cannot read: {}", e.msg));
@@ -370,6 +477,12 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
             let at = if f.line > 0 { format!(" line {}", f.line) } else { String::new() };
             out::line(&format!("{} {}{at}: {}", f.level, f.rule, f.message));
         }
+        if word.0 || word.1 {
+            let half = if word.0 == word.1 { "" } else { "; code and links are not compared with a Word file" };
+            out::line(&format!(
+                "Word file: a line is one paragraph or table row; headers, footers and comments are not compared{half}"
+            ));
+        }
     }
     Ok(i32::from(fails > 0))
 }
@@ -387,7 +500,7 @@ mod tests {
     fn code_and_link_differences_fail() {
         let src = "# A\n\n```\nx = 1\n```\n\nSee [a](http://a/b) and `cmd`.\n";
         let tgt = "# A\n\n```\nx = 2\n```\n\nXem [a](http://a/c) và `cmd`.\n";
-        let f = check(src, tgt, "vi", Some("en"), &[]).unwrap();
+        let f = check(src, tgt, "vi", Some("en"), &[], (false, false)).unwrap();
         let rules: Vec<&str> = f.iter().map(|x| x.rule).collect();
         assert_eq!(rules, vec!["T02", "T04"]);
     }

@@ -374,3 +374,91 @@ fn test_pptx_check_has_limit_and_full() {
     assert_eq!(code, 0);
     assert!(stdout.contains("--limit") && stdout.contains("--full"), "{stdout}");
 }
+
+// ---- transcripts: time stamps, utterance and speaker numbers are no facts (4.3.0) ----
+
+/// Texts of the errors of `--mode summary`.
+fn added(src: &str, out: &str) -> Vec<String> {
+    let (_, data) = run(src, out, &["--mode", "summary"]);
+    errors(&data).into_iter().map(|e| e.1.to_owned()).collect()
+}
+
+#[test]
+fn a_figure_is_not_found_in_the_time_stamp_of_a_transcript() {
+    let none: [&str; 0] = [];
+    for src in [
+        "[43:12] Hoa: Kho lệch 34 thùng.\n",
+        "[00:00] Nam: Bắt đầu.\n[20:10] Hoa: Vâng.\n[43:12] Hoa: Kho lệch 34 thùng.\n",
+        "(00:00:02) Nam: Bắt đầu.\n(00:20:10) Hoa: Vâng.\n(00:43:12) Hoa: Kho lệch 34 thùng.\n",
+        "0:00\nBắt đầu.\n20:10\nVâng.\n43:12\nKho lệch 34 thùng.\n",
+        "Nam   0:00\nBắt đầu.\nHoa   20:10\nVâng.\nHoa   43:12\nKho lệch 34 thùng.\n",
+        "［００:００］話者1：始めます。\n［20:10］話者12：はい。\n［43:12］話者43：34箱の差があります。\n",
+        "42\n00:43:09,000 --> 00:43:11,500\nXin nói tiếp.\n\n43\n00:43:12,000 --> 00:43:15,000\nKho lệch 34 thùng.\n",
+        "WEBVTT\n\n00:43.000 --> 00:47.120\n<v Hoa>Kho lệch 34 thùng.\n",
+        "41. Nam: Bắt đầu.\n42. Hoa: Vâng.\n43. Hoa: Kho lệch 34 thùng.\n",
+        "41 [00:01] Nam: Bắt đầu.\n42 [00:02] Hoa: Vâng.\n43 [00:03] Hoa: Kho lệch 34 thùng.\n",
+        "#41 Nam: Start.\n#42 Hoa: Yes.\n#43 Hoa: The count is off by 34 boxes.\n",
+        "Speaker 43: The count is off by 34 boxes.\n",
+    ] {
+        assert_eq!(added(src, "Kho lệch 43 thùng.\n"), ["43"], "{src}");
+        assert_eq!(added(src, "Kho lệch 34 thùng.\n"), none, "{src}");
+    }
+    // the time of the next meeting stands in a stamp only
+    let src = "[00:00] Nam: Bắt đầu.\n[05:10] Hoa: Vâng.\n[09:30] Nam: Họp lại lúc 10:00.\n";
+    assert_eq!(added(src, "Họp lại lúc 09:30.\n"), ["09:30"]);
+    assert_eq!(added(src, "Họp lại lúc 10:00.\n"), none);
+}
+
+#[test]
+fn a_dropped_stamp_gives_no_hint_and_a_cited_one_passes() {
+    let src = "[00:00] Speaker 1: Bắt đầu.\n[20:10] Speaker 12: Vâng.\n[43:12] Speaker 12: Kho lệch 34 thùng.\n";
+    let (code, data) = run(src, "Kho lệch 34 thùng [43:12], theo Speaker 12.\n", &["--mode", "summary"]);
+    assert_eq!((code, items(&data).len()), (0, 0), "{data}");
+    assert_eq!(added(src, "Kho lệch 34 thùng (từ 43:12).\n").len(), 0);
+    assert_eq!(added(src, "Kho lệch 34 thùng [44:12].\n"), ["12", "44"]);
+}
+
+#[test]
+fn a_real_time_of_day_stays_a_fact() {
+    let ok: [&str; 0] = [];
+    for (src, out) in [
+        // a time in a sentence, also in brackets and in a transcript with stamps
+        ("Họp lúc 14:30 ở phòng 2.\n", "Họp 14:30.\n"),
+        ("[00:00] Nam: Họp lại lúc 14:30.\n[00:20] Hoa: Vâng.\n[01:10] Nam: Phòng lớn (15:30).\n", "Họp lại 14:30, phòng lớn 15:30.\n"),
+        ("[00:00] Nam: Họp lại\n09:30 sáng thứ Hai.\n[00:20] Hoa: Vâng.\n[01:10] Nam: Thôi.\n", "Họp lại 9:30 sáng.\n"),
+        ("会議は14:30からです。\n", "会議：14:30\n"),
+        ("The call is at 14:30.\n", "Call at 14:30.\n"),
+        // an agenda, a night plan, a log, a chat: clock times at the start of the line
+        ("09:00 Khai mạc\n09:30 Báo cáo\n10:15 Nghỉ\n", "Báo cáo lúc 9:30, nghỉ lúc 10:15.\n"),
+        ("00:00 Dừng hệ thống\n00:30 Sao lưu\n02:00 Chạy lại\n", "Chạy lại lúc 02:00.\n"),
+        ("00:00:01 INFO start\n02:13:05 ERROR disk full\n02:20:00 INFO restart\n", "Disk full at 02:13:05.\n"),
+        ("[14:02] Nam: server chậm\n[14:05] Hoa: đang xem\n[14:20] Nam: ổn rồi\n", "14:02 server chậm, 14:20 ổn.\n"),
+        // a list of people with their numbers of days
+        ("Nam: 12 ngày\nHoa: 43 ngày\n", "Hoa làm 43 ngày, Nam 12 ngày.\n"),
+    ] {
+        assert_eq!(added(src, out), ok, "{src}");
+    }
+    // an edited or translated transcript keeps its stamps
+    let (code, data) = run("[43:12] Hoa: 34.\n", "[43:21] Hoa: 34.\n", &[]);
+    assert_eq!((code, errors(&data).len()), (1, 2), "{data}");
+}
+
+#[test]
+fn a_word_file_is_read_with_its_tables() {
+    let d = Tmp::new();
+    let src = common::docx(&d, "src.docx", &[("Heading1", "Quy định kho")], &[&["Mục", "Giá trị"], &["Chờ tối đa", "48 giờ"]]);
+    let good = d.write("good.md", "Chờ tối đa 48 giờ.\n");
+    let bad = d.write("bad.md", "Chờ tối đa 84 giờ.\n");
+    let (out, err, code) = common::run(&["fact-check", &src, &good, "--mode", "summary"]);
+    assert_eq!((code, err.as_str()), (0, ""), "{out}");
+    assert!(out.contains("Word file"), "{out}");
+    let (out, _, code) = common::run(&["fact-check", &src, &bad, "--mode", "summary"]);
+    assert!(code == 1 && out.contains("ADDED number \"84\""), "{out}");
+    // named like a Word file, but none
+    let fake = d.write("fake.docx", "x");
+    let (_, err, code) = common::run(&["fact-check", &fake, &good]);
+    assert!(code == 2 && err.contains("fake.docx") && err.contains("Fix:"), "{err}");
+    let deck = d.write("a.pptx", b"PK\x03\x04");
+    let (_, err, code) = common::run(&["fact-check", &deck, &good]);
+    assert!(code == 2 && err.contains("q review doc-scan"), "{err}");
+}

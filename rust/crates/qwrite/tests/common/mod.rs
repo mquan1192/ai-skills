@@ -67,3 +67,29 @@ pub fn rules_after_summary(out: &str) -> BTreeSet<String> {
         .map(|l| l.split_whitespace().nth(1).unwrap().to_owned())
         .collect()
 }
+
+/// A Word file: paragraphs as (style id, text), then one table. Returns its path.
+pub fn docx(d: &Tmp, name: &str, paras: &[(&str, &str)], rows: &[&[&str]]) -> String {
+    let run = |t: &str| format!("<w:r><w:t>{t}</w:t></w:r>");
+    let mut body = String::new();
+    for (style, t) in paras {
+        body += &format!("<w:p><w:pPr><w:pStyle w:val=\"{style}\"/></w:pPr>{}</w:p>", run(t));
+    }
+    if !rows.is_empty() {
+        body += "<w:tbl>";
+        for row in rows {
+            let cells: String = row.iter().map(|c| format!("<w:tc><w:p>{}</w:p></w:tc>", run(c))).collect();
+            body += &format!("<w:tr>{cells}</w:tr>");
+        }
+        body += "</w:tbl>";
+    }
+    let ns = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"";
+    // the style ids of a Japanese or Vietnamese Word
+    let styles = format!("<w:styles {ns}><w:style w:styleId=\"1\"><w:name w:val=\"heading 1\"/></w:style></w:styles>");
+    let member = |name: &str, xml: String| qlib::zipx::Member { name: name.to_owned(), data: xml.into_bytes(), deflate: false, mode: None };
+    let members = [
+        member("word/document.xml", format!("<w:document {ns}><w:body>{body}</w:body></w:document>")),
+        member("word/styles.xml", styles),
+    ];
+    d.write(name, qlib::zipx::to_bytes(&members).unwrap())
+}

@@ -48,7 +48,7 @@ Translating a text belongs to the `translate` skill (`/q-write:translate`); edit
 
 - The glossary file: `q write glossary-check lint GLOSSARY [--json]`.
 - A text against it: `q write glossary-check apply GLOSSARY SOURCE TARGET --from ja --to vi [--json]`.
-- Candidates: `q write glossary-check extract FILE --lang ja|vi|en [--glossary GLOSSARY] [--min 2]`.
+- Candidates: `q write glossary-check extract FILE --lang ja|vi|en [--glossary GLOSSARY] [--min 2] [--limit 30]`.
 
 Each prints a summary line first, then `FAIL|CHECK <rule> [line <n>]: <message>` (extract: `CANDIDATE <count> <term>`). Exit 1 = at least one FAIL.
 

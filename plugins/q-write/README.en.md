@@ -69,7 +69,7 @@ flowchart TD
 **Techniques inside**
 
 - 🔢 **Facts kept by machine.** `q write fact-check` normalizes to NFKC (full-width digits count as plain digits), reads dates, times, IDs and numbers per language (vi `1.234,5`; en, ja `1,234.5`) and applies scale words: "1,35 triệu" = "1.35 million" = "135万"; sums such as `1億2000万` too. It compares both sides as sets: MISSING or ADDED exits with code 1. Mode `summary` also checks that file names and quotes occur in the source; a rounded or unit-changed number is only a hint.
-- 🧪 **Lint by rule code.** Each command prints a summary line, then one line per finding with its code and place (mostly `FAIL|CHECK <code> line n`), exit 0 / 1 / 2: `q write translate-check` T01–T10 (headings, code, tables, links, left-over source text), `q write mail-lint` M01–M12, `q write report-lint` R01–R12, `q write storyline-check` S01–S14, `q write length-check` N00–N06 (length, speaking time, what cannot be said as written), `q write glossary-check` G01–G07 (the list) and A01–A03 (a translation against it), `q write lint-text` 15 codes (NFC001, DASH001, AIW001, STEP001, JAK001 …). FAIL must be fixed; for CHECK a person looks and fixes it or says why it stays.
+- 🧪 **Lint by rule code.** Each command prints a summary line, then one line per finding with its code and place (mostly `FAIL|CHECK <code> line n`), exit 0 / 1 / 2: `q write translate-check` T01–T12 (headings, missing paragraphs, code, tables, links, left-over source text), `q write mail-lint` M01–M13, `q write report-lint` R01–R12, `q write storyline-check` S01–S14, `q write length-check` N00–N06 (length, speaking time, what cannot be said as written), `q write glossary-check` G01–G07 (the list) and A01–A03 (a translation against it), `q write lint-text` 15 codes (NFC001, DASH001, AIW001, STEP001, JAK001 …). FAIL must be fixed; for CHECK a person looks and fixes it or says why it stays.
 - 🇻🇳🇯🇵 **Language-aware rules.** English and Vietnamese number styles mixed (R05), です・ます mixed with である (M09, R06), repeated ceremonial phrases in chat (M10), speaking rate per language: 130 words (en), 150 words (vi), 300 characters (ja) a minute (S08 in `q write storyline-check`; `q write length-check` also counts numbers the way they are read).
 - 📊 **`.pptx` check on the XML.** `q write pptx-check` pairs source and translated paragraphs by slide, shape id and paragraph number; it catches left-over source text, missing East Asian fonts, wrong language tags and lost speaker notes. Mode `--text` estimates text overflow. It cannot measure real overflow: look at the slide image.
 - 🧷 **Sources are data.** A sentence in a source or transcript that tries to steer the writing is treated like any other sentence. The commands run on your machine and send nothing.
@@ -86,7 +86,7 @@ Update: `/plugin marketplace update qkit`. Each plugin is installed one way only
 
 On 31/12/2026 (Linux):
 
-- In `rust/`: `cargo test --locked -p qwrite` → 214 tests pass (the nine check commands).
+- In `rust/`: `cargo test --locked -p qwrite` → 223 tests pass (the nine check commands).
 - [ ] To check yourself: open a new session; the skill list shows seven `q-write:*` skills; type `/q-write:edit audit` and paste one sentence; you see a list of faults with rule names and the original sentence is not changed.
 
 ### Remove
@@ -110,7 +110,7 @@ Full table: [docs/details.en.md](docs/details.en.md).
 | Layer | Characters | How to re-measure |
 |---|---|---|
 | Always loaded (skill descriptions) | 1,800 (`edit` 303, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229); `CLAUDE.md` block if added: 284 | `qdev budget-check --plugin plugins/q-write` |
-| When called (`SKILL.md` file) | `edit` 16,751 bytes; `translate` 7,032; `report` 7,538; each other skill ≤ 6,748; plus the size of the references read | same |
+| When called (`SKILL.md` file) | `edit` 16,751 bytes; `translate` 7,094; `report` 7,538; each other skill ≤ 6,748; plus the size of the references read | same |
 | Hook | None; the reminder line comes from the `q-core` router | The plugin has no `hooks/` folder |
 
 ## 🔒 Safety
