@@ -49,7 +49,7 @@ The common keys `mode`, `language`, `approver` can also come from `.qkit.json` a
 
 ### Documents the project has
 
-The setup looks for folders of documents in the project (`docs`, `doc`, `wiki`, `specs`, `adr`, …, at most 4 levels down, with `.md` files) and names two ways:
+The setup looks for folders of documents in the project (`docs`, `doc`, `wiki`, `specs`, `adr`, `tài liệu`, `tai-lieu`, `ドキュメント`, `資料`, …, at most 4 levels down, with `.md` files) and names two ways:
 
 - `--docs direct` (recommended, and the default of a new setup): the index reads those folders and the `README.md` of the root as they are; nothing is copied or rewritten. `kb/` is only for what no document says.
 - `--docs kb`: the folders are sources; `/q-kb:update ingest` writes pages in `kb/` from them, and `q kb changes` lists the files not ingested yet.

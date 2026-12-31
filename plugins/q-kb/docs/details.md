@@ -49,7 +49,7 @@ Khóa chung `mode`, `language`, `approver` cũng đọc được từ `.qkit.jso
 
 ### Tài liệu có sẵn
 
-Bộ cài tìm các thư mục tài liệu của dự án (`docs`, `doc`, `wiki`, `specs`, `adr`, …, sâu tối đa 4 cấp, có file `.md`) và nêu hai cách:
+Bộ cài tìm các thư mục tài liệu của dự án (`docs`, `doc`, `wiki`, `specs`, `adr`, `tài liệu`, `tai-lieu`, `ドキュメント`, `資料`, …, sâu tối đa 4 cấp, có file `.md`) và nêu hai cách:
 
 - `--docs direct` (khuyên dùng, và là mặc định của bản cài mới): chỉ mục đọc thẳng các thư mục đó và `README.md` ở gốc; không chép, không viết lại. `kb/` chỉ để ghi điều chưa có trong tài liệu nào.
 - `--docs kb`: các thư mục đó là nguồn; `/q-kb:update ingest` viết thành trang trong `kb/`, `q kb changes` liệt kê file chưa nạp.
