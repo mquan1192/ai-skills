@@ -10,9 +10,9 @@ One JSON object per diagram, UTF-8. `q design diagram --example <type>` prints a
 | `title` | the message of the diagram, one line (max 80 characters) | none |
 | `direction` | `TB` (top to bottom) or `LR` (left to right); not used by `sequence` | `TB`; `LR` for `block`, `er` |
 | `lang` | `vi`, `en`, `ja`: language tag and font order | `en` |
-| `order` | `auto` (the command orders each layer for fewer crossings) or `input` (keeps the order of `nodes`) | `auto` |
-| `nodes` | list of nodes (max 9) | required |
-| `edges` | list of edges (max 12) | `[]` |
+| `order` | `auto` (the command orders each layer for fewer crossings, and tries 40 other orders when a rule L fails) or `input` (keeps the order of `nodes`) | `auto` |
+| `nodes` | list of nodes (max 9; `flow`, `er` 16) | required |
+| `edges` | list of edges (max 12; `flow`, `er` 24) | `[]` |
 | `groups` | `block` only: list of `{"id", "label"}`; with groups, every node names one | `[]` |
 | `note` | one line under the diagram: source, scope, `Inference: …` (max 120 characters) | none |
 
@@ -75,7 +75,7 @@ Spec rules (S) are checked first; the layout rules (L) only when the spec passes
 | S01 | Not UTF-8, not valid JSON (line and column given), not an object | Fix the JSON at that place |
 | S02 | Unknown key (a close match is suggested) | Use the suggested key |
 | S03 | Wrong value type, unknown `type` / `direction` / `lang` / `order` / `tone`, bad `card` or `key` of a table, a key used with the wrong type | Use a listed value |
-| S04 | More than 9 nodes or 12 edges | Overview + detail diagrams, or merge steps into one node with `items` |
+| S04 | More than 9 nodes or 12 edges (`flow`, `er`: 16 and 24) | Overview + detail diagrams, or merge steps into one node with `items` |
 | S05 | Bad or repeated id, edge to an unknown node, node without a valid group, column listed twice | Use the ids listed in the message |
 | S06 | Label, item, edge label, title or note too long; empty label; more than 12 columns | Short label + `items`; 1–4 words on edges |
 | S07 | Shape not of this type, text on a dot shape, decision with items or more than 3 exits, loop in a flow, edge into `initial` or out of `final`, `tone` on a dot shape | As the message says |
@@ -84,7 +84,7 @@ Spec rules (S) are checked first; the layout rules (L) only when the spec passes
 | L03 | An edge label overlaps a node or another label | Shorter edge label, or move the detail into `items` |
 | L05 | Two edges run on the same line | Reorder `nodes` or switch `direction` |
 
-Warnings do not stop the command: W01 more than 2 crossings, W02 drawing larger than 1800 × 2400 px, W03 dashed state edges become solid in Mermaid, W04 a column name that Mermaid does not accept is renamed there and the real name kept as its comment.
+Warnings do not stop the command: W01 more than 2 crossings of the drawn lines, W02 drawing larger than 1800 × 2400 px, W03 dashed state edges become solid in Mermaid, W04 a column name that Mermaid does not accept is renamed there and the real name kept as its comment.
 
 ## Output notes
 
@@ -92,5 +92,5 @@ Warnings do not stop the command: W01 more than 2 crossings, W02 drawing larger 
 - `.md` holds a comment line and one ```` ```mermaid ```` block; `.mmd` the Mermaid text alone. Mermaid lays out the diagram in the viewer, so the L rules do not cover it. An `er` diagram loses its direction and tones there.
 - Mermaid has a database shape for sequence participants; the command writes it for `store` only with `--mermaid-shapes`. Without the option `store` and `external` are plain participants, because older Mermaid versions fail on the whole diagram (11.4.1 does, 11.17.2 draws it) and the version of the viewer is usually unknown.
 - Description in words: `<desc>` in the SVG and `accDescr:` in Mermaid list every edge with its label, in the language of `lang`; items and columns are listed in the SVG only. So write labels that make sense when read aloud.
-- Text width is estimated from character classes (Latin, narrow, wide, CJK), not measured with the font. Open the SVG once.
+- Text width is estimated from character classes (Latin, narrow, wide, CJK), not measured with the font. Look at the SVG once (`q design shot`).
 - Summary: one head line (`OK` / `FAIL`, type, counts, crossings, size), then at most 20 problem lines and 5 warnings. `--json` gives the same as one object (`ok`, `problems`, `warnings`, `written` or `would_write`, `size_px`).

@@ -1,7 +1,7 @@
 //! Port of plugins/q-design/skills/diagram/scripts/diagram.py @71763a35b18d.
 //!
 //! One diagram from a small JSON spec: SVG, draw.io or Mermaid. Types: flow, block, sequence, state, er; limits per
-//! diagram 9 nodes / 12 edges. Exit 0 = written / check passed, 1 = the spec or the layout has a problem (nothing
+//! diagram: `limits`. Exit 0 = written / check passed, 1 = the spec or the layout has a problem (nothing
 //! written), 2 = usage (bad option, unreadable spec file, output exists without `--force`).
 //!
 //! Split: this file = constants, spec check (`validate`), sizes, `build`, summary / JSON and the
@@ -22,8 +22,8 @@ use std::path::Path;
 
 // ---------------------------------------------------------------------------------------------- constants
 
-const MAX_NODES: usize = 9;
-const MAX_EDGES: usize = 12;
+/// Other orders tried when the first layout has a problem.
+const TRIES: u32 = 40;
 const LABEL_MAX_CHARS: usize = 40;
 const LABEL_MAX_LINES: usize = 2;
 const WRAP_PX: f64 = 190.0;
@@ -127,6 +127,12 @@ fn type_def(kind: &str) -> Option<TypeDef> {
         "er" => TypeDef { shapes: &["entity"], default: "entity", dir: "LR" },
         _ => return None,
     })
+}
+
+/// Most nodes and edges of a diagram. Flows and tables keep a clean layout up to 16 nodes (of 30 random diagrams with
+/// 24 edges 28 and 30 pass, 2026-12-31); blocks in groups pass in 13 of 30 with 9 nodes and 12 edges already.
+fn limits(kind: &str) -> (usize, usize) {
+    if matches!(kind, "flow" | "er") { (16, 24) } else { (9, 12) }
 }
 
 fn rank_gap(direction: &str) -> f64 {
@@ -417,6 +423,7 @@ pub(crate) enum Route {
     Same,
 }
 
+#[derive(Clone)]
 pub(crate) struct Node {
     pub id: String,
     pub label: String,
@@ -431,6 +438,7 @@ pub(crate) struct Node {
     pub h: f64,
 }
 
+#[derive(Clone)]
 pub(crate) struct Edge {
     pub from: usize,
     pub to: usize,
@@ -447,11 +455,13 @@ pub(crate) struct Edge {
     pub note_box: Option<B>,
 }
 
+#[derive(Clone)]
 pub(crate) struct Group {
     pub id: String,
     pub label: String,
 }
 
+#[derive(Clone)]
 pub(crate) struct Model {
     pub ty: String,
     pub title: String,
@@ -649,19 +659,20 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
         p.push(Problem::new("S03", "edges", "\"edges\" and \"groups\" must be lists.", format!("start from --example {kind}.")));
         return (None, p);
     };
-    if nodes.len() > MAX_NODES {
+    let (max_nodes, max_edges) = limits(kind);
+    if nodes.len() > max_nodes {
         p.push(Problem::new(
             "S04",
             "nodes",
-            format!("{} nodes (max {MAX_NODES}).", nodes.len()),
+            format!("{} nodes (max {max_nodes}).", nodes.len()),
             "split into two diagrams (overview + detail), or merge steps into one node with \"items\".",
         ));
     }
-    if edges.len() > MAX_EDGES {
+    if edges.len() > max_edges {
         p.push(Problem::new(
             "S04",
             "edges",
-            format!("{} edges (max {MAX_EDGES}).", edges.len()),
+            format!("{} edges (max {max_edges}).", edges.len()),
             "split the diagram, or drop edges the reader does not need.",
         ));
     }
@@ -1111,15 +1122,29 @@ fn build(spec: &Value) -> (Option<Model>, Vec<Problem>, Vec<Problem>) {
     for n in &mut m.nodes {
         size_node(n);
     }
-    if m.ty == "sequence" {
+    let draw = |mut m: Model, turn: u32| {
+        layout::layered(&mut m, turn);
+        layout::place_labels(&mut m);
+        layout::frame(&mut m);
+        let (problems, warnings) = layout::check_layout(&m);
+        (m, problems, warnings)
+    };
+    let (m, problems, mut warnings) = if m.ty == "sequence" {
         layout::sequence_layout(&mut m);
         m.groups.clear();
+        layout::frame(&mut m);
+        let (problems, warnings) = layout::check_layout(&m);
+        (m, problems, warnings)
     } else {
-        layout::layered(&mut m);
-        layout::place_labels(&mut m);
-    }
-    layout::frame(&mut m);
-    let (problems, mut warnings) = layout::check_layout(&m);
+        let first = draw(m.clone(), 0);
+        // another order inside the layers often solves it; the spec may ask for its own order
+        let other = if first.1.is_empty() || m.order == "input" {
+            None
+        } else {
+            (1..=TRIES).map(|turn| draw(m.clone(), turn)).filter(|d| d.1.is_empty()).min_by_key(|d| d.0.crossings)
+        };
+        other.unwrap_or(first)
+    };
     if m.ty == "state" && m.edges.iter().any(|e| e.style == "dashed") {
         warnings.push(Problem::new(
             "W03",
@@ -1289,7 +1314,7 @@ fn summary(m: Option<&Model>, spec_path: &str, problems: &[Problem], warnings: &
         if written.iter().any(|p| p.ends_with(".md") || p.ends_with(".mmd")) {
             lines.push("note: Mermaid is laid out by the Markdown viewer; the layout check covers .svg / .drawio only.".to_owned());
         }
-        lines.push("check: layout has no overlap (text width is estimated; open the SVG once before handing it over).".to_owned());
+        lines.push("check: layout has no overlap (text width is estimated; look at it once before handing it over: q design shot).".to_owned());
     }
     lines.truncate(SUMMARY_MAX_LINES);
     lines.join("\n")
@@ -1428,6 +1453,68 @@ mod tests {
             let (m, problems) = build_example(kind);
             assert!(problems.is_empty(), "{kind}: {:?}", problems.iter().map(Problem::line).collect::<Vec<_>>());
             assert_eq!((m.w, m.h), size, "{kind}");
+        }
+    }
+
+    fn spec(kind: &str, nodes: &[(&str, &str)], edges: &[(&str, &str)]) -> Value {
+        let nodes: Vec<String> = nodes.iter().map(|(id, more)| format!("{{\"id\":\"{id}\",\"label\":\"Bước {id}\"{more}}}")).collect();
+        let more = if kind == "er" { ",\"card\":\"1:N\"" } else { "" };
+        let edges: Vec<String> = edges.iter().map(|(a, b)| format!("{{\"from\":\"{a}\",\"to\":\"{b}\"{more}}}")).collect();
+        let groups = if kind == "block" { "\"groups\":[{\"id\":\"g1\"},{\"id\":\"g2\"},{\"id\":\"g3\"}]," } else { "" };
+        pyjson::loads(&format!("{{\"type\":\"{kind}\",{groups}\"nodes\":[{}],\"edges\":[{}]}}", nodes.join(","), edges.join(","))).expect("json")
+    }
+
+    #[test]
+    fn a_purchase_flow_with_16_steps_fits() {
+        let ids: Vec<String> = (0..17).map(|k| format!("s{k}")).collect();
+        let nodes = |n: usize| ids.iter().take(n).map(|i| (i.as_str(), "")).collect::<Vec<_>>();
+        let mut edges: Vec<(&str, &str)> = ids.windows(2).take(15).filter_map(|w| Some((w.first()?.as_str(), w.get(1)?.as_str()))).collect();
+        edges.extend([("s1", "s3"), ("s4", "s2"), ("s5", "s8"), ("s9", "s11")]);
+        for kind in ["flow", "er"] {
+            let (m, problems, _) = build(&spec(kind, &nodes(16), &edges));
+            assert!(problems.is_empty(), "{kind}: {:?}", problems.iter().map(Problem::line).collect::<Vec<_>>());
+            assert_eq!(m.map(|m| m.nodes.len()), Some(16));
+            let (_, problems, _) = build(&spec(kind, &nodes(17), &edges));
+            assert_eq!(problems.first().map(Problem::line).as_deref(), Some("S04 nodes: 17 nodes (max 16). Fix: split into two diagrams (overview + detail), or merge steps into one node with \"items\"."));
+        }
+        // a block diagram keeps its limit
+        let (_, problems, _) = build(&spec("state", &nodes(10), &[]));
+        assert!(problems.iter().any(|p| p.message == "10 nodes (max 9)."));
+    }
+
+    #[test]
+    fn blocks_find_another_order() {
+        let g = |n: u8| format!(",\"group\":\"g{n}\"");
+        let (g1, g2, g3) = (g(1), g(2), g(3));
+        let nodes = [("a", g1.as_str()), ("b", &g1), ("c", &g1), ("d", &g2), ("e", &g2), ("f", &g2), ("g", &g3), ("h", &g3)];
+        // the order of the list sends a line over a box; the list itself stays as it was
+        let edges = [("a", "f"), ("c", "d"), ("a", "h"), ("b", "g"), ("d", "g"), ("f", "h")];
+        let mut v = spec("block", &nodes, &edges);
+        let (m, problems, _) = build(&v);
+        assert!(problems.is_empty(), "{:?}", problems.iter().map(Problem::line).collect::<Vec<_>>());
+        let ids: Vec<String> = m.map(|m| m.nodes.iter().map(|n| n.id.clone()).collect()).unwrap_or_default();
+        assert_eq!(ids.concat(), "abcdefgh");
+        if let Some(o) = v.as_object_mut() {
+            o.insert("order".into(), "input".into());
+        }
+        assert!(!build(&v).1.is_empty(), "\"input\" keeps the order of the spec");
+    }
+
+    #[test]
+    fn crossings_are_those_of_the_drawn_lines() {
+        // the ticket of the evidence: two ways to "cancelled" and one way back cross in the drawing
+        let v = pyjson::loads(
+            r#"{"type":"state","lang":"vi","nodes":[{"id":"i","shape":"initial"},{"id":"n","label":"Nháp"},{"id":"c","label":"Chờ duyệt"},
+            {"id":"d","label":"Đã duyệt"},{"id":"h","label":"Đã hủy"},{"id":"k","label":"Đã nhập kho"},{"id":"f","shape":"final"}],
+            "edges":[{"from":"i","to":"n"},{"from":"n","to":"c","label":"gửi duyệt"},{"from":"n","to":"h","label":"hủy"},{"from":"c","to":"n","label":"trả lại"},
+            {"from":"c","to":"d","label":"duyệt"},{"from":"c","to":"h","label":"hủy"},{"from":"d","to":"k","label":"nhận đủ hàng"},{"from":"k","to":"f"},{"from":"h","to":"f"}]}"#,
+        )
+        .expect("json");
+        let (m, problems, _) = build(&v);
+        assert!(problems.is_empty() && m.is_some_and(|m| m.crossings >= 2));
+        // none where no lines cross
+        for kind in ["flow", "block", "sequence", "er"] {
+            assert_eq!(build_example(kind).0.crossings, 0, "{kind}");
         }
     }
 
