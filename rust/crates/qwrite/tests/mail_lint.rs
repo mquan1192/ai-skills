@@ -208,6 +208,34 @@ fn m13_in_a_list_a_weekday_belongs_to_its_own_date() {
         ("en", "We meet Friday 8 January, Monday 11 January."),
         ("en", "We meet Friday, 8 January 2027, Monday, 11 January 2027."),
         ("en", "We meet January 8, Friday, and January 11, Monday."),
+        // a range of weekdays, 4 January (Monday) to 8 January
+        ("vi", "Nghỉ từ thứ Hai đến thứ Sáu (4/1-8/1)."),
+        ("vi", "Nghỉ từ thứ Hai đến thứ Sáu 4/1 - 8/1."),
+        ("vi", "Nghỉ từ sáng thứ 2 đến hết thứ 6, 04/01/2027 đến 08/01/2027."),
+        ("vi", "Nghỉ 4/1 - 8/1 (thứ Hai đến thứ Sáu)."),
+        ("vi", "Nghỉ từ thứ Hai 4/1 đến thứ Sáu 8/1."),
+        ("vi", "Họp thứ Hai và thứ Sáu (4/1 và 8/1)."),
+        ("ja", "1/4〜1/8（月曜〜金曜）は休みです。"),
+        ("ja", "1月4日〜8日（月〜金）は休みです。"),
+        ("ja", "1月4日〜1月8日（月曜日から金曜日）は休みです。"),
+        ("en", "Closed Mon-Fri, Jan 4-8."),
+        ("en", "Closed Mon, Wed and Fri, Jan 4, 6 and 8."),
+        ("en", "Open Saturday and Sunday, January 9 and 10."),
+        ("en", "Closed Monday to Friday, 4 January to 8 January."),
+        ("en", "Closed January 4 to January 8 (Monday to Friday)."),
+        // "second", "third"
+        ("vi", "Lần thứ hai 3/4 số đơn bị trả."),
+        ("vi", "Trong báo cáo thứ ba 5/10 điểm đã sửa."),
+        ("vi", "Ở vòng thứ tư 1/2 nhóm đã xong."),
+        ("vi", "Thứ Ba, 5/10 điểm đã sửa."),
+        // the next day of the same month
+        ("ja", "1月8日(金)〜11日(月)は休みです。"),
+        ("ja", "1月4日（月）、5日（火）、6日（水）に伺います。"),
+        ("ja", "12月30日（水）〜2日（土）は休みです。"),
+        ("ja", "2026年12月30日（水）から2日（土）まで休みです。"),
+        ("ja", "1月8日（金）から12日間（月をまたぎます）休みです。"),
+        ("vi", "Họp thứ Tư tuần sau, 6/1."),
+        ("en", "We meet Friday the 8th of January, Monday the 11th of January."),
     ] {
         assert!(m13(lang, good).is_empty(), "{good}: {:?}", m13(lang, good));
     }
@@ -220,6 +248,18 @@ fn m13_in_a_list_a_weekday_belongs_to_its_own_date() {
         ("ja", "1月11日（火・祝）は休みです。", "1月11日 is a Monday"),
         ("ja", "1月11日（火祝）は休みです。", "1月11日 is a Monday"),
         ("en", "We meet Friday 8 January, Tuesday 11 January.", "11 January is a Monday"),
+        ("vi", "Nghỉ từ thứ Hai đến thứ Sáu (5/1-9/1).", "5/1 is a Tuesday in 2027, the text says Monday and Friday"),
+        ("vi", "Nghỉ từ thứ Hai 5/1 đến thứ Sáu 8/1.", "5/1 is a Tuesday"),
+        ("vi", "Nghỉ 4/1 - 9/1 (thứ Hai đến thứ Sáu).", "9/1 is a Saturday"),
+        ("en", "Closed Mon-Fri, Jan 5-9.", "Jan 5 is a Tuesday"),
+        ("vi", "Họp thứ hai 5/1 lúc 9h.", "5/1 is a Tuesday"),
+        ("vi", "Họp sáng thứ hai 5/1.", "5/1 is a Tuesday"),
+        ("ja", "1月8日(金)〜12日(月)は休みです。", "12日 is a Tuesday in 2027, the text says Monday"),
+        ("ja", "1月4日（月）、5日（火）、6日（木）に伺います。", "6日 is a Wednesday"),
+        ("ja", "2026年12月30日（水）から2日（日）まで休みです。", "2日 is a Wednesday"),
+        ("vi", "Họp thứ Tư tuần sau, 7/1.", "7/1 is a Thursday"),
+        ("vi", "Họp thứ Tư tuần sau (7/1).", "7/1 is a Thursday"),
+        ("en", "We meet Friday the 9th of January.", "9th of January is a Saturday"),
     ] {
         let found = m13(lang, bad);
         assert!(found.len() == 1 && found.iter().all(|l| l.contains(wrong)), "{bad}: {found:?}");
