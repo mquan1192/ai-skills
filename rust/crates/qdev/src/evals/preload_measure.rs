@@ -39,8 +39,7 @@ pub(crate) struct Run<'a> {
 
 /// `Ok(Some((exit code, stdout)))`, or `Ok(None)` when the time limit passed (`TimeoutExpired`).
 ///
-/// Not `qlib::proc::run`: that one joins the pipe readers after it kills the child, so a grandchild that keeps a
-/// pipe open would hold the command past its time limit. Here the readers are left behind.
+/// Not `qlib::proc::run`: here stderr can go into stdout, and the exit code is a number in every case.
 pub(crate) fn run_child<S: AsRef<std::ffi::OsStr>>(
     program: &Path,
     argv: &[S],

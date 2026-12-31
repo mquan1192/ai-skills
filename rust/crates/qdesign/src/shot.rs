@@ -4,7 +4,7 @@
 
 use crate::deck_pdf::int;
 use crate::html_to_pdf::{
-    HEAD, TempDir, base_tag, before_body_end, find_browser, has_ext, insert_after, prepare, py_path, screenshot,
+    HEAD, TempDir, base_tag, before_body_end, find_browser, has_ext, insert_after, no_shares, prepare, py_path, screenshot,
     why_no_start,
 };
 use crate::{compare, png, render_check};
@@ -183,7 +183,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
                 html::esc(&path, true)
             )
         } else {
-            let head = base_tag(source, &page);
+            let (head, page) = (base_tag(source, &page), no_shares(&page));
             let copy = insert_after(&HEAD, &page, &head).unwrap_or_else(|| format!("{head}{page}"));
             if deck {
                 before_body_end(&copy, &go_to(*n, height, deck))

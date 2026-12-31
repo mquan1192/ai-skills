@@ -2,15 +2,71 @@
 // 150 %. Read by render_check.rs together with deck-look.js (`look`); runs in the measured copy of the page only.
 var skipOnPage = 'script,style,title,desc,template,noscript,option,[aria-hidden="true"],[inert],:disabled,[aria-disabled="true"],label:has(:disabled)';
 var CAP = 40;
+/** So many texts of one look are measured at three points a line; the others of that look in the middle. */
+var ALIKE = 20;
+
+// ---------------------------------------------------------------------------------------------- open shadow roots
+/** The element above a node as the page is painted: of a slotted one its slot, of the top of a shadow root its host. */
+function upOf(n) { return n.assignedSlot || n.parentElement || (n.getRootNode() || {}).host || null; }
+/** What an element holds as the page is painted: a shadow root stands in for the children, a slot shows what it was given. */
+function within(e) {
+  if (e.shadowRoot) { return e.shadowRoot.childNodes; }
+  var given = e.tagName === 'SLOT' ? e.assignedNodes({ flatten: true }) : [];
+  return given.length ? given : e.childNodes;
+}
+/** Every element below `root`, open shadow roots included, in the order of the Tab key. */
+function everything(root) {
+  var out = [];
+  (function go(e) { [].forEach.call(within(e), function (k) { if (k.nodeType === 1) { out.push(k); go(k); } }); })(root);
+  return out;
+}
+function textsOf(root) {
+  var out = [];
+  (function go(e) { [].forEach.call(within(e), function (k) { if (k.nodeType === 3) { out.push(k); } else if (k.nodeType === 1) { go(k); } }); })(root);
+  return out;
+}
+function closestUp(e, what) {
+  for (var got; e; e = e.getRootNode().host) { got = e.closest(what); if (got) { return got; } }
+  return null;
+}
+function holds(e, inner) {
+  if (e.contains(inner)) { return true; }
+  for (; inner; inner = upOf(inner)) { if (inner === e) { return true; } }
+  return false;
+}
+/** document.elementsFromPoint names the host only; its shadow root says what lies there and between which others. */
+function stackAt(x, y) {
+  var out = document.elementsFromPoint(x, y).slice(), asked = [];
+  for (var i = 0; i < out.length; i++) {
+    var root = out[i].shadowRoot;
+    if (!root || asked.indexOf(root) >= 0) { continue; }
+    asked.push(root);
+    var at = i - 1;
+    root.elementsFromPoint(x, y).forEach(function (k) {
+      var old = out.indexOf(k);
+      if (old >= 0) { at = Math.max(at, old); } else { out.splice(++at, 0, k); }
+    });
+    i = -1;
+  }
+  return out;
+}
 
 function tagName(e) {
   var n = e.tagName.toLowerCase(), c = e.getAttribute('class');
   return e.id ? n + '#' + e.id : c && c.trim() ? n + '.' + c.trim().split(/\s+/)[0] : n;
 }
+/** Where the element of a text stands in a stack. A slot, or an element with display:contents, has no box: the next one above has it. */
+function placeIn(stack, e) {
+  for (var at; e; e = upOf(e)) {
+    at = stack.indexOf(e);
+    if (at >= 0 || getComputedStyle(e).display !== 'contents') { return at; }
+  }
+  return -1;
+}
 /** The element, and the nearest one above it that has a name of its own. */
 function where(e) {
-  var up = e.parentElement;
-  while (up && !up.id && !up.getAttribute('class') && !/^(HEADER|NAV|MAIN|FOOTER|FORM|DIALOG|ASIDE)$/.test(up.tagName)) { up = up.parentElement; }
+  var up = upOf(e);
+  while (up && !up.id && !up.getAttribute('class') && !up.shadowRoot && !/^(HEADER|NAV|MAIN|FOOTER|FORM|DIALOG|ASIDE)$/.test(up.tagName)) { up = upOf(up); }
   return tagName(e) + (up && up.tagName !== 'BODY' && up.tagName !== 'HTML' ? ' in ' + tagName(up) : '');
 }
 function shown(e) {
@@ -18,7 +74,7 @@ function shown(e) {
   return getComputedStyle(e).visibility === 'visible' && (!e.checkVisibility || e.checkVisibility()) && [].some.call(e.getClientRects(), function (r) { return r.width > 0 || r.height > 0; });
 }
 function pinned(e) {
-  for (; e; e = e.parentElement) { if (/fixed|sticky/.test(getComputedStyle(e).position)) { return true; } }
+  for (; e; e = upOf(e)) { if (/fixed|sticky/.test(getComputedStyle(e).position)) { return true; } }
   return false;
 }
 
@@ -26,9 +82,10 @@ function pinned(e) {
 /** What stands in a field: its value, or the grey words of the placeholder. */
 function fieldRuns(root, skip, cut) {
   var runs = [];
-  root.querySelectorAll('input,textarea').forEach(function (e) {
+  everything(root).forEach(function (e) {
+    if (e.tagName !== 'INPUT' && e.tagName !== 'TEXTAREA') { return; }
     var t = e.type === 'password' ? '' : e.value || e.placeholder || '';
-    if (!t.trim() || e.closest(skip) || /^(checkbox|radio|range|color|file|image|hidden)$/.test(e.type) || !shown(e)) { return; }
+    if (!t.trim() || closestUp(e, skip) || /^(checkbox|radio|range|color|file|image|hidden)$/.test(e.type) || !shown(e)) { return; }
     var s = getComputedStyle(e), words = e.value ? s : getComputedStyle(e, '::placeholder'), own = e.value ? 1 : Number(words.opacity);
     runs.push({ e: e, s: words, svg: false, t: cut(t), full: t, rects: [e.getBoundingClientRect()], px: parseFloat(words.fontSize), own: own, field: true });
   });
@@ -68,7 +125,7 @@ function imageLayers(s, colour) {
 /** Boxes that ::before or ::after draws at a point: a sure one lies behind the text and covers the point. */
 function drawn(e, r, x, y, colour) {
   var got = [], own = getComputedStyle(e).position !== 'static', b = e.getBoundingClientRect(), lifted = false, up;
-  for (up = r.e; up && up !== e; up = up.parentElement) { lifted = lifted || getComputedStyle(up).position !== 'static'; }
+  for (up = r.e; up && up !== e; up = upOf(up)) { lifted = lifted || getComputedStyle(up).position !== 'static'; }
   ['::before', '::after'].forEach(function (which) {
     var s = getComputedStyle(e, which);
     if (s.content === 'none' || s.content === 'normal' || s.display === 'none' || s.opacity < 0.02 || !/absolute|fixed/.test(s.position)) { return; }
@@ -98,12 +155,17 @@ function canvasColour(colour) {
   });
   return back;
 }
+/** How much of an element shows: an ornament or a closed dialog is often a child of something transparent. */
+function opacityOf(e) {
+  for (var a = 1; e; e = upOf(e)) { a *= getComputedStyle(e).opacity; }
+  return a;
+}
 /** Contrast of one text at up to 12 points. `sure` is lost on a gradient, a picture or a box of ::before. */
 function onPage(r, page, c, out) {
   // first into the window: what appears on scrolling is transparent before
   var bad = null, unsure = null, blend = false, up, rects = bring(r);
   r.alpha = r.own || 1;
-  for (up = r.e; up; up = up.parentElement) {
+  for (up = r.e; up; up = upOf(up)) {
     var u = getComputedStyle(up);
     r.alpha *= u.opacity;
     if (/fixed|sticky/.test(u.position)) { r.fixed = true; }
@@ -111,12 +173,15 @@ function onPage(r, page, c, out) {
   }
   r.fixed = !!r.fixed;
   if (r.alpha < 0.02) { return; }
+  // the browser looks through the whole page for every point: of many texts that look the same, one point is enough
+  var looks = page.looks = page.looks || {}, look = page.still ? '' : where(r.e) + r.s.color, plain = (looks[look] || 0) >= ALIKE;
   rects.slice(0, 4).forEach(function (b) {
-    [0.15, 0.5, 0.85].forEach(function (f) {
-      var x = b.left + b.width * f, y = b.top + b.height / 2, stack = document.elementsFromPoint(x, y), at = stack.indexOf(r.e);
+    (plain ? [0.5] : [0.5, 0.15, 0.85]).forEach(function (f) {
+      if (page.still && r.seen) { return; }
+      var x = b.left + b.width * f, y = b.top + b.height / 2, stack = stackAt(x, y), at = placeIn(stack, r.e);
       if (at < 0) { return; }
       if (stack.slice(0, at).some(function (o) {
-        var p = o.contains(r.e) || r.e.contains(o) ? null : c.paint(o); return p === 'picture' || (p && p[3] > 0.6);
+        var p = c.paint(o); return p && (p === 'picture' || p[3] > 0.6) && !holds(o, r.e) && !holds(r.e, o) && opacityOf(o) > 0.6;
       })) { return; }
       r.seen = true;
       if (page.still) { return; }
@@ -126,7 +191,9 @@ function onPage(r, page, c, out) {
       if (fore[3] < 0.02) { return; }
       fore[3] *= r.alpha;
       for (var i = r.svg ? at + 1 : at; i < stack.length && open; i++) {
-        var o = stack[i], p = c.paint(o), own = getComputedStyle(o), svg = o.namespaceURI === 'http://www.w3.org/2000/svg', add = svg ? [] : drawn(o, r, x, y, c.colour);
+        var o = stack[i];
+        if (!holds(o, r.e) && opacityOf(o) < 0.02) { continue; }
+        var p = c.paint(o), own = getComputedStyle(o), svg = o.namespaceURI === 'http://www.w3.org/2000/svg', add = svg ? [] : drawn(o, r, x, y, c.colour);
         if (/^(IMG|VIDEO|CANVAS|PICTURE|IFRAME|EMBED|OBJECT)$/.test(o.tagName) || (svg && p === 'picture')) { add.push({ any: EXTREMES, why: 'a picture' }); }
         else if (p === 'picture') {
           // a gradient that fills the letters is no ground
@@ -161,35 +228,46 @@ function onPage(r, page, c, out) {
     if (same) { same.n++; } else if (list.length < CAP) { list.push(hit); }
   }
   out.unsure = out.unsure || [];
+  if (!bad && !unsure) { looks[look] = (looks[look] || 0) + 1; }
   if (bad) { keep(out.contrast, bad); } else if (unsure) { keep(out.unsure, unsure); }
 }
 
 // ---------------------------------------------------------------------------------------------- names
-function words(e, inside) {
+/** The text of what aria-labelledby names. It may be hidden, and it stands in the same shadow root. */
+function referred(e) {
+  var root = e.getRootNode(), ids = (e.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
+  var all = ids.map(function (id) { return root.getElementById ? root.getElementById(id) : null; }).concat([].slice.call(e.ariaLabelledByElements || []));
+  return all.filter(Boolean).map(function (o) {
+    var said = o.getAttribute('aria-label') || words(o, 0, true);
+    return spoken(said) ? said : o.textContent;
+  }).join(' ');
+}
+/** `named` = inside the text of a reference, which leads no further. */
+function words(e, inside, named) {
   if (e.nodeType === 3) { return e.data; }
   if (e.nodeType !== 1 || /^(SCRIPT|STYLE|TEMPLATE)$/.test(e.tagName)) { return ''; }
   if (inside && e.getAttribute('aria-hidden') === 'true') { return ''; }
   var s = getComputedStyle(e);
   if (inside === 1 && (s.display === 'none' || s.visibility === 'hidden')) { return ''; }
-  var label = (e.getAttribute('aria-label') || '').trim();
+  var label = (inside && !named && referred(e)) || (e.getAttribute('aria-label') || '').trim();
   if (label && inside) { return label; }
   if (e.tagName === 'IMG' || e.tagName === 'AREA') { return e.getAttribute('alt') || e.title || ''; }
   if (e.tagName === 'INPUT' && inside) { return e.value || ''; }
-  if (e.shadowRoot) { return 'shadow'; }
   if (e.tagName === 'svg' || e.namespaceURI === 'http://www.w3.org/2000/svg') {
     var t = e.querySelector('title'); return (t ? t.textContent : '') + [].map.call(e.querySelectorAll('text'), function (x) { return x.textContent; }).join(' ');
   }
   var made = ['::before', '::after'].map(function (which) {
     var m = /^"(.*)"$/.exec(getComputedStyle(e, which).content); return m ? m[1] : '';
   });
-  return made[0] + [].map.call(e.childNodes, function (k) { return words(k, inside || 1); }).join(' ') + made[1] + (inside ? e.title || '' : '');
+  var text = [].map.call(within(e), function (k) { return words(k, inside || 1, named); }).join(' ');
+  // a component with a closed shadow root says to nobody what it holds
+  if (!spoken(text) && e.tagName.indexOf('-') > 0 && !e.shadowRoot && e.matches(':defined') && shown(e)) { text = 'closed'; }
+  return made[0] + text + made[1] + (inside ? e.title || '' : '');
 }
 /** Icon fonts put their pictures in the private range: a screen reader has nothing to say there. */
 function spoken(t) { return !!String(t || '').replace(/[\s\u200b\u200c\u200d\u2060\ufeff\ue000-\uf8ff]/g, ''); }
 function named(e) {
-  var ids = (e.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
-  if (ids.some(function (id) { var o = document.getElementById(id); return o && spoken(o.getAttribute('aria-label') || words(o, 0) || o.textContent); })) { return true; }
-  if (spoken(e.getAttribute('aria-label')) || spoken(e.title)) { return true; }
+  if (spoken(referred(e)) || spoken(e.getAttribute('aria-label')) || spoken(e.title)) { return true; }
   if (e.labels && [].some.call(e.labels, function (l) { return spoken(words(l, 0)) || spoken(l.title); })) { return true; }
   if (e.tagName === 'INPUT') {
     if (/^(submit|reset)$/.test(e.type)) { return e.getAttribute('value') === null || spoken(e.value); }
@@ -204,19 +282,19 @@ function named(e) {
 var CONTROLS = 'button,a[href],area[href],input:not([type=hidden]),select,textarea,summary,' +
   ['button', 'link', 'checkbox', 'switch', 'radio', 'tab', 'menuitem', 'textbox', 'searchbox', 'combobox', 'slider', 'spinbutton'].map(function (r) { return '[role=' + r + ']'; }).join(',');
 function nameless() {
-  return [].filter.call(document.querySelectorAll(CONTROLS), function (e) {
-    return !e.closest('[aria-hidden="true"],[inert]') && !/^(none|presentation)$/.test(e.getAttribute('role')) && (e.tagName === 'AREA' || shown(e)) && !e.shadowRoot && !named(e);
+  return everything(document.documentElement).filter(function (e) {
+    return e.matches(CONTROLS) && !closestUp(e, '[aria-hidden="true"],[inert]') && !/^(none|presentation)$/.test(e.getAttribute('role')) && (e.tagName === 'AREA' || shown(e)) && !e.shadowRoot && !named(e);
   });
 }
 
 // ---------------------------------------------------------------------------------------------- keyboard
 var GROUPS = '[role=tablist],[role=toolbar],[role=menu],[role=menubar],[role=radiogroup],[role=listbox],[role=tree],[role=grid],[role=treegrid]';
 var NATIVE = 'a[href],area[href],button,input:not([type=hidden]),select,textarea,summary,iframe,audio[controls],video[controls],[contenteditable=""],[contenteditable=true]';
-function focusable(e) { return e.tabIndex >= 0 && !e.disabled && shown(e) && !e.closest('[inert]') && !(e.matches('fieldset:disabled *')); }
+function focusable(e) { return e.tabIndex >= 0 && !e.disabled && shown(e) && !closestUp(e, '[inert]') && !(e.matches('fieldset:disabled *')); }
 /** Everything that a focus style may change: on the element, near it, and on their ::before and ::after. */
 function styleOf(e) {
-  var near = [e], up = e.parentElement, k;
-  for (k = 0; k < 4 && up && up !== document.body; k++, up = up.parentElement) { near.push(up); }
+  var near = [e], up = upOf(e), k;
+  for (k = 0; k < 4 && up && up !== document.body; k++, up = upOf(up)) { near.push(up); }
   near = near.concat([].slice.call(e.children, 0, 6), [].slice.call(e.parentElement ? e.parentElement.children : [], 0, 12), [].slice.call(e.labels || []));
   return near.map(function (n) {
     return [null, '::before', '::after'].map(function (which) {
@@ -228,9 +306,14 @@ function styleOf(e) {
     }).join('/');
   }).join('\n');
 }
+/** The element with the focus, also inside a shadow root. */
+function active() {
+  for (var e = document.activeElement; e && e.shadowRoot && e.shadowRoot.activeElement;) { e = e.shadowRoot.activeElement; }
+  return e;
+}
 function keyboard() {
   var out = { positive: [], out: [], order: [], faint: [], untested: 0, n: 0 };
-  var all = [].filter.call(document.querySelectorAll('*'), focusable);
+  var every = everything(document.documentElement), all = every.filter(focusable);
   var first = all.filter(function (e) { return e.tabIndex > 0; }).sort(function (a, b) { return a.tabIndex - b.tabIndex; });
   first.forEach(function (e) { if (out.positive.length < CAP) { out.positive.push({ e: where(e), i: e.tabIndex }); } });
   // of a radio group and of a composite widget, Tab reaches one element only
@@ -245,7 +328,7 @@ function keyboard() {
     var b = e.getBoundingClientRect();
     if (e.tabIndex > 0 || pinned(e) || b.width < 2 || b.height < 2 || getComputedStyle(e).opacity === '0') { return; }
     var p = { e: e, l: b.left, r: b.right, t: b.top, b: b.bottom };
-    if (last && !e.contains(last.e) && !last.e.contains(e)) {
+    if (last && !holds(e, last.e) && !holds(last.e, e)) {
       var beside = Math.min(p.b, last.b) - Math.max(p.t, last.t) > 0.5 * Math.min(b.height, last.b - last.t);
       var column = Math.min(p.r, last.r) - Math.max(p.l, last.l) > 0.3 * Math.min(b.width, last.r - last.l);
       var back = rtl ? p.l >= last.r - 1 : p.r <= last.l + 1;
@@ -257,14 +340,14 @@ function keyboard() {
   });
   // controls that Tab passes by
   var clicked = window.__rcClick || new Set();
-  [].forEach.call(document.querySelectorAll('*'), function (e) {
-    if (out.out.length >= CAP || focusable(e) || !shown(e) || e.closest('[aria-hidden="true"],[inert],:disabled,[aria-disabled="true"]') || e.closest(GROUPS)) { return; }
+  every.forEach(function (e) {
+    if (out.out.length >= CAP || focusable(e) || !shown(e) || closestUp(e, '[aria-hidden="true"],[inert],:disabled,[aria-disabled="true"]') || closestUp(e, GROUPS)) { return; }
     var role = e.getAttribute('role'), acts = /^(button|link|checkbox|switch|textbox|combobox|slider)$/.test(role), why = '';
-    if (e.closest(NATIVE) && !e.matches(NATIVE)) { return; }
-    if (acts && !e.querySelector(NATIVE)) { why = 'role=' + role; }
+    if (closestUp(e, NATIVE) && !e.matches(NATIVE)) { return; }
+    if (acts && !everything(e).some(function (o) { return o.matches(NATIVE); })) { why = 'role=' + role; }
     else if (e.matches(NATIVE) && e.tagName !== 'AREA' && e.tagName !== 'IFRAME') { why = role && !acts ? '' : 'tabindex=' + e.getAttribute('tabindex'); }
     else if ((clicked.has(e) || e.onclick) && getComputedStyle(e).cursor === 'pointer') {
-      var held = [].some.call(e.querySelectorAll('*'), focusable) || e.closest('label') || [].some.call(document.querySelectorAll('[tabindex]'), function (o) { return o !== e && o.contains(e) && focusable(o); });
+      var held = everything(e).some(focusable) || e.closest('label') || [].some.call(document.querySelectorAll('[tabindex]'), function (o) { return o !== e && holds(o, e) && focusable(o); });
       why = held || role === 'option' || role === 'tab' || role === 'menuitem' ? '' : 'a click handler';
     }
     if (e.tabIndex < 0 && e.matches('summary')) { return; }
@@ -276,27 +359,28 @@ function keyboard() {
     var key = e.tagName + '.' + (e.getAttribute('class') || '') + '.' + (e.type || '') + (e.getAttribute('class') ? '' : where(e));
     if (seen[key] || Object.keys(seen).length > 80 || e.tagName === 'IFRAME') { return; }
     seen[key] = 1;
-    if (document.activeElement && document.activeElement !== document.body) { document.activeElement.blur(); }
+    var was = active(); if (was && was !== document.body) { was.blur(); }
     var before = styleOf(e); e.focus({ preventScroll: true });
-    if (document.activeElement !== e || !e.matches(':focus-visible')) { out.untested++; return; }
+    if (active() !== e || !e.matches(':focus-visible')) { out.untested++; return; }
     if (styleOf(e) === before && out.faint.length < CAP) { out.faint.push({ e: where(e) }); }
   });
-  if (document.activeElement) { document.activeElement.blur(); }
+  if (active()) { active().blur(); }
   return out;
 }
 
 // ---------------------------------------------------------------------------------------------- text at 150 %
 /** Texts that a box cuts or cannot hold, texts over each other, and the width of the page. */
-function crowd() {
+function crowd(runs) {
   window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  var page = { still: true }, cut = [], root = document.documentElement; look(document.body, page);
-  page.runs.forEach(function (r) {
+  var page = { still: true }, cut = [], root = document.documentElement, every = everything(document.body);
+  if (!runs) { look(document.body, page); runs = page.runs; }
+  runs.forEach(function (r) {
     if (!r.seen || r.svg || r.field || r.turned) { return; }
     var rects = bring(r);
     if (!rects.length) { return; }
     var last = rects[rects.length - 1], first = rects[0], line = last.height, abs = false, right = 0;
     rects.forEach(function (q) { right = Math.max(right, q.right); });
-    for (var up = r.e; up && up !== document.body && up !== root; up = up.parentElement) {
+    for (var up = r.e; up && up !== document.body && up !== root; up = upOf(up)) {
       var s = getComputedStyle(up), b = up.getBoundingClientRect();
       if (abs && s.position === 'static') { continue; }
       // a box that scrolls, or that cuts with dots, hides the rest on purpose
@@ -312,16 +396,26 @@ function crowd() {
     }
   });
   // a box that holds more than it shows does so on purpose: a preview, a carousel
-  var tight = [].filter.call(document.body.querySelectorAll('*'), function (e) {
+  var tight = every.filter(function (e) {
     return (e.scrollHeight > e.clientHeight + 4 || e.scrollWidth > e.clientWidth + 4) && /hidden|clip/.test(getComputedStyle(e).overflow);
   });
-  return { cut: cut, over: overlaps(page.runs), sw: root.scrollWidth, tight: tight };
+  return { cut: cut, over: overlaps(runs), sw: root.scrollWidth, tight: tight };
 }
 /** Pairs of texts over each other. The lines are compared where they stood; then the browser says if both show there. */
 function overlaps(runs) {
-  var out = [], list = runs.filter(function (r) { return r.seen && !r.turned; });
+  var out = [], list = runs.filter(function (r) { return r.seen && !r.turned; }), lines = [], near = list.map(function () { return {}; });
+  // from the top down, a line meets only those that begin before it ends
+  list.forEach(function (r, i) { r.rects.forEach(function (q) { lines.push({ i: i, t: q.top, b: q.bottom, l: q.left, r: q.right }); }); });
+  lines.sort(function (p, q) { return p.t - q.t; });
+  lines.forEach(function (p, at) {
+    for (var k = at + 1; k < lines.length && lines[k].t < p.b; k++) {
+      var q = lines[k];
+      if (q.i !== p.i && q.l < p.r && p.l < q.r) { near[Math.min(p.i, q.i)][Math.max(p.i, q.i)] = 1; }
+    }
+  });
   list.forEach(function (a, i) {
-    list.slice(i + 1).forEach(function (b) {
+    Object.keys(near[i]).forEach(function (other) {
+      var b = list[other];
       if (out.length >= CAP || a.fixed !== b.fixed || a.full === b.full || !linesTouch(a, b)) { return; }
       var now = { rects: bring(a) }, then = { rects: b.field ? [b.e.getBoundingClientRect()] : linesOf(b.node) };
       if (!linesTouch(now, then)) { return; }
@@ -329,8 +423,8 @@ function overlaps(runs) {
         return then.rects.some(function (q) {
           var l = Math.max(p.left, q.left), t = Math.max(p.top, q.top), w = Math.min(p.right, q.right) - l, h = Math.min(p.bottom, q.bottom) - t;
           if (w < 3 || h < 2) { return false; }
-          var stack = document.elementsFromPoint(l + w / 2, t + h / 2);
-          return stack.indexOf(a.e) >= 0 && stack.indexOf(b.e) >= 0;
+          var stack = stackAt(l + w / 2, t + h / 2);
+          return placeIn(stack, a.e) >= 0 && placeIn(stack, b.e) >= 0;
         });
       });
       if (both) { out.push({ a: a.t, b: b.t }); }
@@ -340,7 +434,7 @@ function overlaps(runs) {
 }
 function enlarge(by) {
   var list = [];
-  [].forEach.call(document.body.querySelectorAll('*'), function (e) {
+  everything(document.body).forEach(function (e) {
     if (e.namespaceURI === 'http://www.w3.org/2000/svg' || /^(SCRIPT|STYLE|TEMPLATE|BR)$/.test(e.tagName)) { return; }
     var s = getComputedStyle(e); list.push({ e: e, f: parseFloat(s.fontSize), h: s.lineHeight });
   });
@@ -355,8 +449,8 @@ function crowded(before) {
   before.over.forEach(function (o) { had[o.a + '|' + o.b] = 1; });
   window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   return {
-    off: [].filter.call(document.body.querySelectorAll('*'), function (e) { var b = e.getBoundingClientRect(); return b.width > 0 && b.right > w + 1 && shown(e); }).slice(0, 40)
-      .filter(function (e, i, all) { return !all.some(function (o) { return o !== e && e.contains(o); }); }).slice(0, 3).map(where),
+    off: everything(document.body).filter(function (e) { var b = e.getBoundingClientRect(); return b.width > 0 && b.right > w + 1 && shown(e); }).slice(0, 40)
+      .filter(function (e, i, all) { return !all.some(function (o) { return o !== e && holds(e, o); }); }).slice(0, 3).map(where),
     wide: now.sw > w + 1 && before.sw <= w + 1 ? now.sw : 0,
     cut: now.cut.filter(function (c) { return !before.cut.some(function (o) { return o.node === c.node; }) && before.tight.indexOf(c.box) < 0; })
       .slice(0, CAP).map(function (c) { return { t: c.t, e: c.e, how: c.how }; }),
@@ -373,7 +467,23 @@ function toneOf() {
 function isDark(c) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] < 110; }
 function contrastNow() {
   var page = { canvas: toneOf() }, got = look(document.body, page);
-  return { dark: isDark(page.canvas), n: page.runs.length, contrast: got.contrast, unsure: got.unsure || [] };
+  return { runs: page.runs, theme: { dark: isDark(page.canvas), n: page.runs.length, contrast: got.contrast, unsure: got.unsure || [] } };
+}
+/** Is there anything to see: a word, a picture, a field, a box with a colour? What waits transparent for the reader counts. */
+function blank() {
+  var things = /^(IMG|SVG|CANVAS|VIDEO|AUDIO|IFRAME|FRAME|OBJECT|EMBED|INPUT|TEXTAREA|SELECT|BUTTON|HR|METER|PROGRESS)$/i;
+  function drawn(s) { return s.backgroundImage !== 'none' || !/, 0\)$|transparent/.test(s.backgroundColor) || parseFloat(s.borderTopWidth) + parseFloat(s.borderBottomWidth) > 0; }
+  if (!document.body) { return true; }
+  if (document.body.tagName === 'FRAMESET' || [document.documentElement, document.body].some(function (e) { return getComputedStyle(e).backgroundImage !== 'none'; })) { return false; }
+  return ![document.body].concat(everything(document.body)).some(function (e) {
+    if (/^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT)$/.test(e.tagName)) { return false; }
+    // the text of a component without a box of its own, and of an element that is only its ::before
+    var says = [].some.call(within(e), function (k) { return k.nodeType === 3 && k.data.trim() && linesOf(k).length; });
+    if (says || (things.test(e.tagName) && shown(e))) { return true; }
+    return shown(e) && ((e !== document.body && drawn(getComputedStyle(e))) || ['::before', '::after'].some(function (which) {
+      var s = getComputedStyle(e, which); return s.content !== 'none' && s.content !== 'normal' && s.display !== 'none' && (s.content !== '""' || drawn(s));
+    }));
+  });
 }
 /** Put the page into its other theme by the attribute or the class that its CSS names; gives the way back. */
 function flip(mark, dark) {
@@ -393,23 +503,30 @@ function deep(ask, sync, done) {
   style.textContent = '*,*::before,*::after{transition:none!important;animation-duration:.001s!important;animation-delay:0s!important;' +
     'animation-iteration-count:1!important;scroll-behavior:auto!important;pointer-events:auto!important}';
   document.documentElement.appendChild(style);
+  // a style of the page does not reach into a shadow root
+  var sheet = null, runs = null;
+  everything(document.documentElement).forEach(function (e) {
+    if (!e.shadowRoot || !e.shadowRoot.adoptedStyleSheets) { return; }
+    if (!sheet) { sheet = new CSSStyleSheet(); sheet.replaceSync(style.textContent); }
+    e.shadowRoot.adoptedStyleSheets = [].slice.call(e.shadowRoot.adoptedStyleSheets).concat(sheet);
+  });
   function later(f, ms) { if (sync) { f(); } else { setTimeout(f, ms); } }
   function safe(f) { return function () { try { f(); } catch (x) { got.bad = String(x); done(got); } }; }
   function finish() { style.remove(); done(got); }
   function measure() {
-    got.themes.push(contrastNow());
+    var first = contrastNow(); runs = first.runs; got.themes.push(first.theme);
     got.names = nameless().slice(0, CAP).map(function (e) { var b = e.getBoundingClientRect(); return { e: where(e), w: Math.round(b.width), h: Math.round(b.height) }; });
     if (!ask.mark) { rest(); return; }
     var dark = got.themes[0].dark, back = flip(ask.mark, !dark);
     later(safe(function () {
-      if (isDark(toneOf()) !== dark) { got.themes.push(contrastNow()); }
+      if (isDark(toneOf()) !== dark) { var other = contrastNow().theme; other.idle = !!ask.mark.idle; got.themes.push(other); }
       back(); later(safe(rest), 40);
     }), 60);
   }
   function rest() {
     if (!ask.full) { finish(); return; }
     if (!sync) { got.keys = keyboard(); }
-    var before = crowd(); enlarge(1.5);
+    var before = crowd(runs); enlarge(1.5);
     later(safe(function () { got.big = crowded(before); finish(); }), 80);
   }
   // what appears on scrolling has to have appeared

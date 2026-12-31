@@ -4,7 +4,7 @@
 //! at the top does not count as a changed page.
 
 use crate::deck_pdf::URL;
-use crate::html_to_pdf::{HEAD, TempDir, base_tag, before_body_end, find_browser, has_ext, insert_after, prepare, py_path, screenshot};
+use crate::html_to_pdf::{HEAD, TempDir, base_tag, before_body_end, find_browser, has_ext, insert_after, no_shares, prepare, py_path, screenshot};
 use crate::png::{self, Image, Rgb};
 use crate::render_check;
 use crate::report_check::{is_match, read_html};
@@ -49,7 +49,7 @@ pub(crate) fn whole_page(
     let Some((height, framed)) = render_check::page_height(browser, source, page, width, timeout)? else {
         return Ok(Err("the page did not finish rendering, or this browser prints nothing headless here".to_owned()));
     };
-    let head = base_tag(source, page) + STILL;
+    let (head, page) = (base_tag(source, page) + STILL, &no_shares(page));
     let copy = insert_after(&HEAD, page, &head).unwrap_or_else(|| format!("{head}{page}"));
     let work = TempDir::new("q-shot-")?;
     let (file, png) = (work.file("page.html"), work.file("page.png"));
@@ -141,6 +141,11 @@ fn align(a: &Image, b: &Image) -> Lines {
     rows.extend((from..from + extra).map(only));
     rows.extend((from..short).map(|i| (Some(i + da), Some(i + db), differ_moved(a, b, i + da, i + db))));
     Lines { rows, from }
+}
+
+/// The share in words: a change that rounds to nothing is still a change.
+fn said(share: f64, changed: usize) -> String {
+    if share < 0.005 { format!("less than 0.01 % of the pixels changed ({changed} px)") } else { format!("{share:.2} % of the pixels changed") }
 }
 
 /// A changed part: `left`, `top`, `right`, `bottom` in px, the last two not included.
@@ -322,7 +327,7 @@ pub(crate) fn main(a: &Args) -> Result<i32, QErr> {
         let mut m = if changed == 0 {
             format!("{width} px: no pixel changed")
         } else {
-            format!("{width} px: {share:.2} % of the pixels changed, {} region(s)", found.len())
+            format!("{width} px: {}, {} region(s)", said(share, changed), found.len())
         };
         let grown = new.height().abs_diff(old.height());
         if grown > 0 {
@@ -346,7 +351,7 @@ pub(crate) fn main(a: &Args) -> Result<i32, QErr> {
         }
         let boxes: Vec<Value> = found.iter().map(|r| obj! {"left" => r.0, "top" => r.1, "right" => r.2, "bottom" => r.3}).collect();
         results.push(obj! {
-            "width" => *width, "changed_percent" => (share * 100.0).round() / 100.0, "changed_pixels" => changed, "regions" => boxes,
+            "width" => *width, "changed_percent" => if share < 0.005 { share } else { (share * 100.0).round() / 100.0 }, "changed_pixels" => changed, "regions" => boxes,
             "height_before" => old.height(), "height_after" => new.height(), "notes" => notes, "picture" => written.then_some(png),
         });
     }
@@ -396,6 +401,13 @@ mod tests {
             }
         }
         assert_eq!(regions(&align(&old, &new), 200), [(190, 350, 192, 352), (5, 30, 6, 31)]);
+    }
+
+    #[test]
+    fn a_small_change_is_not_zero() {
+        assert_eq!(said(0.0049, 60), "less than 0.01 % of the pixels changed (60 px)");
+        assert_eq!(said(0.005, 70), "0.01 % of the pixels changed");
+        assert_eq!(said(12.345, 9), "12.35 % of the pixels changed");
     }
 
     #[test]

@@ -17,6 +17,7 @@ pub mod report_check;
 pub mod shot;
 pub mod svg_chart;
 mod svg_id;
+mod theme;
 pub mod ui_lint;
 
 use qlib::err::finish;

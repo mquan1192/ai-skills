@@ -14,10 +14,11 @@
 use crate::deck_pdf::{URL, int, strings};
 use crate::firefox;
 use crate::html_to_pdf::{
-    HEAD, base_tag, before_body_end, dump_dom, dump_dom_of, find_browser, insert_after, local_html, probe_result, py_path,
+    HEAD, base_tag, before_body_end, dump_dom, dump_dom_of, find_browser, insert_after, local_html, no_shares, probe_result, py_path,
     why_no_start,
 };
 use crate::page_look::{self, Seen};
+use crate::theme;
 use crate::report_check::{is_match, read_html};
 use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
@@ -47,7 +48,7 @@ const TAIL_PROBE: &str = concat!(
     r#"if(all[i].id){n+='#'+all[i].id;}else if(typeof all[i].className==='string'&&all[i].className){"#,
     r#"n+='.'+all[i].className.trim().split(/\s+/)[0];}o.push(n);}}var v={"#,
     r#"iw:w,sw:d.scrollWidth,sh:d.scrollHeight,slides:document.querySelectorAll('section.slide').length,off:o,n:all.length,tx:document.body?document.body.innerText.length:0,"#,
-    r#"err:window.__rcErr||[]};function send(deep){v.deep=deep;d.setAttribute('data-rc',JSON.stringify(v));"#,
+    r#"blank:blank(),err:window.__rcErr||[]};function send(deep){v.deep=deep;d.setAttribute('data-rc',JSON.stringify(v));"#,
     r#"if(ask.fox){dots(d.getAttribute('data-rc'));}"#,
     r#"if(window.name.indexOf('q-rc-')===0){window.parent.postMessage(window.name+' '+d.getAttribute('data-rc'),'*');}}"#,
     // only at the width that was asked for, not in the window that is too wide for it
@@ -66,15 +67,17 @@ const PROBE_PAGE: &str = "<!doctype html><html><head><title>probe</title></head>
 
 re_static!(HTML, r"<html\b[^>]*>", I);
 re_static!(DOCTYPE, r"^\s*<!doctype[^>]*>", I);
+// a page that is empty as a file may be filled by a script, or lead to another page.
+re_static!(ACTS, r#"<script\b|\bhttp-equiv\s*=\s*["']?\s*refresh"#, I);
 
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
-    vec![&HTML, &DOCTYPE]
+    vec![&HTML, &DOCTYPE, &ACTS]
 }
 
 /// The page text with the probe scripts and a `<base>` added.
 fn inject_probe(source: &Path, page: &str, ask: &str) -> String {
-    let head = base_tag(source, page) + HEAD_PROBE + ask;
+    let (head, page) = (base_tag(source, page) + HEAD_PROBE + ask, &no_shares(page));
     let whole = format!("<head>{head}</head>");
     let page = insert_after(&HEAD, page, &head)
         .or_else(|| insert_after(&HTML, page, &whole))
@@ -153,8 +156,8 @@ pub(crate) fn page_height(
     Ok(Some(framed.map_or((int(&alone, "sh"), false), |f| (int(&f, "sh"), true))))
 }
 
-/// `(status, rule, message)` lines for one width from a probe result.
-fn judge(width: i64, data: Option<&Value>) -> Vec<(&'static str, &'static str, String)> {
+/// `(status, rule, message)` lines for one width from a probe result. `acts` = the page has a script or leads elsewhere.
+fn judge(width: i64, data: Option<&Value>, acts: bool) -> Vec<(&'static str, &'static str, String)> {
     let Some(data) = data else {
         let m = format!("{width} px: the page did not finish rendering (no probe result)");
         return vec![("FAIL", "R03", m)];
@@ -173,6 +176,9 @@ fn judge(width: i64, data: Option<&Value>) -> Vec<(&'static str, &'static str, S
         let extra = if off.is_empty() { off } else { format!("; first elements past the edge: {off}") };
         let m = format!("{width} px: horizontal overflow, content {sw} px in a {iw} px window{extra}");
         lines.push(("FAIL", "R01", m));
+    } else if is_blank(data) {
+        let m = format!("{width} px: the page shows nothing: no text, picture, field or box");
+        lines.push(if acts { ("CHECK", "R03", m + "; is it filled later, or does it lead to another page?") } else { ("FAIL", "R03", m) });
     } else {
         lines.push(("OK", "R01", format!("{width} px: no horizontal overflow")));
     }
@@ -185,6 +191,10 @@ fn judge(width: i64, data: Option<&Value>) -> Vec<(&'static str, &'static str, S
         lines.push(("FAIL", "R02", format!("{width} px: {} script or resource error(s): {shown}", errors.len())));
     }
     lines
+}
+
+fn is_blank(data: &Value) -> bool {
+    data.get("blank").and_then(Value::as_bool) == Some(true)
 }
 
 fn is_url(arg: &str) -> bool {
@@ -235,10 +245,10 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         Ok(found) => found.filter(|_| a.flag("full")),
         Err(why) => return say(2, &why),
     };
-    let (full, css) = (a.flag("full"), page_look::with_styles(source, &page));
+    let (full, themes) = (a.flag("full"), theme::themes(source, &page));
     let (least, most) = (widths.iter().min().copied().unwrap_or(0), widths.iter().max().copied().unwrap_or(0));
     let seen = each_width(&widths, |width| {
-        let ask = page_look::ask(&css, width, full && (width == least || width == most), false);
+        let ask = page_look::ask(themes.mark.as_ref(), width, full && (width == least || width == most), false);
         measured_with(&browser, source, &page, width, &ask, timeout)
     })?;
     // some headless setups exit 0 and print nothing: probed once with a page that is known to be good
@@ -250,19 +260,24 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
                  Try another browser with --browser PATH.";
         return say(3, &format!("{browser} {m}"));
     }
-    let mut lines: Vec<page_look::Line> = seen.iter().flat_map(|(width, data)| judge(*width, data.as_ref())).collect();
+    let acts = is_match(&ACTS, &page);
+    let mut lines: Vec<page_look::Line> = seen.iter().flat_map(|(width, data)| judge(*width, data.as_ref(), acts)).collect();
     let mut deep = deep_parts(&seen, false);
-    if page_look::follows_system_only(&css) {
+    if themes.ask_browser {
         deep.extend(other_theme(&browser, source, &page, most, &deep, timeout)?);
     }
     lines.extend(page_look::lines(&deep));
     if let Some(fox) = &firefox {
         let got = each_width(&widths, |width| {
-            let ask = page_look::ask(&css, width, full && (width == least || width == most), true);
+            let ask = page_look::ask(themes.mark.as_ref(), width, full && (width == least || width == most), true);
             firefox::render(fox, &inject_probe(source, &page, &ask), (width, HEIGHT), timeout)
         })?;
-        lines.extend(firefox_lines(&got, &lines));
+        lines.extend(firefox_lines(&got, &lines, acts));
         deep.extend(deep_parts(&got, true));
+    }
+    if seen.iter().all(|s| s.1.as_ref().is_some_and(is_blank)) {
+        // nothing was looked at, so nothing is good
+        lines.retain(|l| l.0 != "OK");
     }
     let failed = lines.iter().any(|l| l.0 == "FAIL");
     if a.flag("json") {
@@ -319,7 +334,7 @@ fn other_theme(
     let Some(first) = seen.first().and_then(|s| dark(&s.data)) else { return Ok(None) };
     let scheme = if first { "--blink-settings=preferredColorScheme=1" } else { "--blink-settings=preferredColorScheme=0" };
     // a window may be wider than asked
-    let ask = page_look::ask("", 9999, false, false);
+    let ask = page_look::ask(None, 9999, false, false);
     let got = render(browser, source, page, width, &[scheme], &ask, timeout)?;
     let part = got.and_then(|d| d.get("deep").cloned()).filter(|d| dark(d) == Some(!first));
     Ok(part.map(|data| Seen { width, firefox: false, data }))
@@ -327,10 +342,10 @@ fn other_theme(
 
 /// The findings of a kind that Chrome or Edge does not show at that width: widths in px differ a little by engine, and
 /// the lists of Firefox are cut to what fits in its picture.
-fn firefox_lines(got: &[(i64, Option<Value>)], known: &[page_look::Line]) -> Vec<page_look::Line> {
+fn firefox_lines(got: &[(i64, Option<Value>)], known: &[page_look::Line], acts: bool) -> Vec<page_look::Line> {
     let silent: Vec<String> = got.iter().filter(|g| g.1.is_none()).map(|g| g.0.to_string()).collect();
     let mut lines: Vec<page_look::Line> =
-        got.iter().filter(|g| g.1.is_some()).flat_map(|(width, data)| judge(*width, data.as_ref())).collect();
+        got.iter().filter(|g| g.1.is_some()).flat_map(|(width, data)| judge(*width, data.as_ref(), acts)).collect();
     lines.extend(page_look::lines(&deep_parts(got, true)));
     let kind = |l: &page_look::Line| (l.0, l.1, l.2.split(": ").next().unwrap_or("").to_owned());
     lines.retain(|l| l.0 != "OK" && !known.iter().any(|k| kind(k) == kind(l)));
@@ -356,7 +371,7 @@ mod tests {
         assert_eq!(head("<html><head><p>"), 12);
         assert!(inject_probe(Path::new("x"), "<p></BODY>", "").ends_with("</script></BODY>"));
         let data = qlib::pyjson::loads(r#"{"iw":492,"sw":500,"off":["div.a"],"err":["x","y"]}"#)?;
-        let got: Vec<_> = judge(375, Some(&data)).into_iter().map(|l| (l.0, l.1)).collect();
+        let got: Vec<_> = judge(375, Some(&data), false).into_iter().map(|l| (l.0, l.1)).collect();
         // a width that was not measured gets no verdict on overflow, neither OK nor FAIL
         assert_eq!(got, [("CHECK", "R01"), ("FAIL", "R02")]);
         Ok(())
@@ -379,12 +394,35 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    fn a_page_that_shows_nothing_is_not_ok() -> Result<(), QErr> {
+        let Ok(browser) = find_browser(None) else { return Ok(()) };
+        for (page, want) in [
+            ("", Some("FAIL")),
+            ("<!doctype html><title>t</title><style>body{background:#eee}</style><div><span hidden>một</span></div>", Some("FAIL")),
+            ("<!doctype html><div id=root></div><script>window.x=1</script>", Some("CHECK")),
+            ("<!doctype html><meta http-equiv=\"refresh\" content=\"900; url=b.html\">", Some("CHECK")),
+            ("一", None),
+            ("<img src=data:, width=9 height=9>", None),
+            ("<svg width=20 height=20><rect width=9 height=9 /></svg>", None),
+            ("<style>i::before{content:'Xin chào'}</style><i></i>", None),
+            ("<style>div{height:90px;background:#024}</style><div></div>", None),
+            ("<p style=opacity:0>Hiện khi cuộn</p>", None),
+            ("<x-a></x-a><script>document.querySelector('x-a').attachShadow({mode:'open'}).innerHTML='Trong shadow'</script>", None),
+        ] {
+            let Some(seen) = measured(&browser, Path::new("x.html"), page, 800, 60)? else { return Ok(()) };
+            let got = judge(800, Some(&seen), is_match(&ACTS, page)).into_iter().find(|l| l.1 == "R03").map(|l| l.0);
+            assert_eq!(got, want, "{page}");
+        }
+        Ok(())
+    }
+
     /// The lines of one page at 375 px in the browser of this machine; `None` = no browser that renders here.
     fn at_375(body: &str) -> Result<Option<Vec<(&'static str, &'static str)>>, QErr> {
         let Ok(browser) = find_browser(None) else { return Ok(None) };
         let page = format!("<!doctype html><html><head><meta charset=utf-8><title>t</title></head><body>{body}</body></html>");
         let Some(seen) = measured(&browser, Path::new("x.html"), &page, 375, 60)? else { return Ok(None) };
-        Ok(Some(judge(375, Some(&seen)).into_iter().map(|l| (l.0, l.1)).collect()))
+        Ok(Some(judge(375, Some(&seen), false).into_iter().map(|l| (l.0, l.1)).collect()))
     }
 
     #[test]
