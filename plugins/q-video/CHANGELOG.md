@@ -2,6 +2,11 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [Unreleased]
+
+### Changed
+- `subtitle` comes by itself with a `.srt` or `.vtt` file, once per context. `/q-video:subtitle` works as before.
+
 ## [4.3.0] - 2026-12-31
 
 ### Changed

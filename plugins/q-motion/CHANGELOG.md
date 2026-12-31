@@ -2,6 +2,11 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [Unreleased]
+
+### Changed
+- `gsap` comes by itself, once per context, with a file that imports or calls GSAP, or when your message says "gsap" or "ScrollTrigger". GSAP in `package.json` alone does not bring it. `/q-motion:gsap` works as before.
+
 ## [4.3.0] - 2026-12-31
 
 ### Changed

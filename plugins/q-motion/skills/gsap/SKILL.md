@@ -5,7 +5,12 @@ argument-hint: "[write | scroll | react | audit] [file or topic]"
 allowed-tools: Bash(q motion gsap-lint *)
 disable-model-invocation: true
 metadata:
-  tier: typed
+  tier: signal
+  signals: |
+    name GSAP animation
+    words gsap; scrolltrigger
+    for .js .jsx .mjs .ts .tsx .vue .svelte .astro .html .htm
+    holds (?:\bfrom|\bimport|\brequire)\s*\(?\s*["']@?gsap["'/]|\bgsap\.(?:to|from|fromTo|set|timeline|context|matchMedia|registerPlugin)\(
 ---
 
 # gsap: web animation with GSAP

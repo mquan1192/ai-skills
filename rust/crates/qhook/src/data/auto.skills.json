@@ -61,6 +61,18 @@
       ]
     },
     {
+      "skill": "q-code:script",
+      "name": "shell or batch scripts (.sh, .ps1, .bat)",
+      "edited": [
+        ".sh",
+        ".bash",
+        ".ps1",
+        ".psm1",
+        ".bat",
+        ".cmd"
+      ]
+    },
+    {
       "skill": "q-code:test",
       "name": "tests (test, テスト)",
       "words": [
@@ -470,6 +482,31 @@
         "ZIG-CORE-11 (0.16+): A task that gets `error.Canceled` stops and returns it, or calls `io.recancel()`; the request comes once, so a loop with `catch {}` never ends.",
         "ZIG-MEM-01: A returned slice is owned by the caller (`toOwnedSlice`) or lies in a buffer of the caller, never in a local array or a list that `defer` frees.",
         "ZIG-MEM-02: An `Allocator` made from an arena is taken from the arena at its final address, by a method on `*Self`, not from a local that is then returned."
+      ]
+    },
+    {
+      "skill": "q-motion:gsap",
+      "name": "GSAP animation",
+      "words": [
+        "gsap",
+        "scrolltrigger"
+      ],
+      "content": [
+        {
+          "for": [
+            ".js",
+            ".jsx",
+            ".mjs",
+            ".ts",
+            ".tsx",
+            ".vue",
+            ".svelte",
+            ".astro",
+            ".html",
+            ".htm"
+          ],
+          "holds": "(?:\\bfrom|\\bimport|\\brequire)\\s*\\(?\\s*[\"']@?gsap[\"'/]|\\bgsap\\.(?:to|from|fromTo|set|timeline|context|matchMedia|registerPlugin)\\("
+        }
       ]
     },
     {
@@ -1007,6 +1044,14 @@
             "Podfile"
           ]
         }
+      ]
+    },
+    {
+      "skill": "q-video:subtitle",
+      "name": "subtitles (phụ đề, 字幕)",
+      "files": [
+        ".srt",
+        ".vtt"
       ]
     }
   ]

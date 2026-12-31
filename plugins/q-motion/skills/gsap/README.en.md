@@ -2,7 +2,7 @@
 
 # gsap: write web animation with GSAP, machine-checked
 
-Plugin `q-motion` · since version 3.0.1 · runs only when the user types `/q-motion:gsap` · works the same in `solo` and `multi`
+Plugin `q-motion` · since version 3.0.1 · comes by itself with a file that uses GSAP, or when the user types `/q-motion:gsap` · works the same in `solo` and `multi`
 
 ## 1. What the skill does, when to use it
 

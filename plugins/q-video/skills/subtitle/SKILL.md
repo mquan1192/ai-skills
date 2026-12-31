@@ -4,7 +4,10 @@ description: "Làm, kiểm phụ đề SRT / VTT tiếng Việt, Anh, Nhật; g�
 argument-hint: "[subtitle file or transcript] [--lang vi|en|ja]"
 disable-model-invocation: true
 metadata:
-  tier: typed
+  tier: signal
+  signals: |
+    name subtitles (phụ đề, 字幕)
+    file .srt .vtt
 ---
 
 # subtitle: make and check subtitles

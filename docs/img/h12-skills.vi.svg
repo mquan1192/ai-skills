@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t-4e700e5e d-4e700e5e" width="160mm" height="90mm" viewBox="0 0 160 90" font-family='"Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif' font-size="3.175">
-<title id="t-4e700e5e">Số skill theo gói q-*, Q Kit 4.3.0</title>
-<desc id="d-4e700e5e">tự gọi: lang 0, code 3, write 7, design 6, review 3, lab 0, stack 0, core 0, kb 2, research 0, video 0, flow 1, motion 0; theo file hoặc từ: lang 12, code 2, write 0, design 0, review 1, lab 0, stack 5, core 0, kb 0, research 0, video 0, flow 0, motion 0; chỉ gõ tay: lang 0, code 4, write 0, design 1, review 3, lab 5, stack 0, core 4, kb 2, research 4, video 4, flow 2, motion 1</desc>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t-71bfdf51 d-71bfdf51" width="160mm" height="90mm" viewBox="0 0 160 90" font-family='"Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif' font-size="3.175">
+<title id="t-71bfdf51">Số skill theo gói q-*, Q Kit 4.3.0</title>
+<desc id="d-71bfdf51">tự gọi: lang 0, code 3, write 7, design 5, review 3, lab 0, stack 0, core 0, kb 2, research 0, video 0, flow 1, motion 0; theo file hoặc từ: lang 12, code 4, write 0, design 1, review 1, lab 0, stack 5, core 0, kb 0, research 0, video 1, flow 0, motion 1; chỉ gõ tay: lang 0, code 3, write 0, design 1, review 3, lab 5, stack 0, core 4, kb 2, research 4, video 3, flow 2, motion 0</desc>
 <rect width="160" height="90" fill="#ffffff"/>
 <text x="0" y="4.13" font-size="3.969" font-weight="600" fill="#162033">Số skill theo gói q-*, Q Kit 4.3.0</text>
 <line x1="10.92" x2="155.24" y1="76.66" y2="76.66" stroke="#77849b" stroke-width="0.3"/>
@@ -30,29 +30,31 @@
 <text x="149.69" y="81.11" text-anchor="middle" fill="#162033">motion</text>
 <rect x="24.24" y="62.23" width="6.66" height="14.44" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>tự gọi code: 3</title></rect>
 <rect x="35.34" y="42.98" width="6.66" height="33.69" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>tự gọi write: 7</title></rect>
-<rect x="46.45" y="47.79" width="6.66" height="28.87" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>tự gọi design: 6</title></rect>
+<rect x="46.45" y="52.60" width="6.66" height="24.06" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>tự gọi design: 5</title></rect>
 <rect x="57.55" y="62.23" width="6.66" height="14.44" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>tự gọi review: 3</title></rect>
 <rect x="101.95" y="67.04" width="6.66" height="9.62" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>tự gọi kb: 2</title></rect>
 <rect x="135.26" y="71.85" width="6.66" height="4.81" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>tự gọi flow: 1</title></rect>
 <rect x="13.14" y="18.92" width="6.66" height="57.75" fill="#146443" stroke="#ffffff" stroke-width="0.3"><title>theo file hoặc từ lang: 12</title></rect>
-<rect x="24.24" y="52.60" width="6.66" height="9.62" fill="#146443" stroke="#ffffff" stroke-width="0.3"><title>theo file hoặc từ code: 2</title></rect>
+<rect x="24.24" y="42.98" width="6.66" height="19.25" fill="#146443" stroke="#ffffff" stroke-width="0.3"><title>theo file hoặc từ code: 4</title></rect>
+<rect x="46.45" y="47.79" width="6.66" height="4.81" fill="#146443" stroke="#ffffff" stroke-width="0.3"><title>theo file hoặc từ design: 1</title></rect>
 <rect x="57.55" y="57.42" width="6.66" height="4.81" fill="#146443" stroke="#ffffff" stroke-width="0.3"><title>theo file hoặc từ review: 1</title></rect>
 <rect x="79.75" y="52.60" width="6.66" height="24.06" fill="#146443" stroke="#ffffff" stroke-width="0.3"><title>theo file hoặc từ stack: 5</title></rect>
-<rect x="24.24" y="33.35" width="6.66" height="19.25" fill="#8454b2" stroke="#ffffff" stroke-width="0.3"><title>chỉ gõ tay code: 4</title></rect>
+<rect x="124.15" y="71.85" width="6.66" height="4.81" fill="#146443" stroke="#ffffff" stroke-width="0.3"><title>theo file hoặc từ video: 1</title></rect>
+<rect x="146.36" y="71.85" width="6.66" height="4.81" fill="#146443" stroke="#ffffff" stroke-width="0.3"><title>theo file hoặc từ motion: 1</title></rect>
+<rect x="24.24" y="28.54" width="6.66" height="14.44" fill="#8454b2" stroke="#ffffff" stroke-width="0.3"><title>chỉ gõ tay code: 3</title></rect>
 <rect x="46.45" y="42.98" width="6.66" height="4.81" fill="#8454b2" stroke="#ffffff" stroke-width="0.3"><title>chỉ gõ tay design: 1</title></rect>
 <rect x="57.55" y="42.98" width="6.66" height="14.44" fill="#8454b2" stroke="#ffffff" stroke-width="0.3"><title>chỉ gõ tay review: 3</title></rect>
 <rect x="68.65" y="52.60" width="6.66" height="24.06" fill="#8454b2" stroke="#ffffff" stroke-width="0.3"><title>chỉ gõ tay lab: 5</title></rect>
 <rect x="90.85" y="57.42" width="6.66" height="19.25" fill="#8454b2" stroke="#ffffff" stroke-width="0.3"><title>chỉ gõ tay core: 4</title></rect>
 <rect x="101.95" y="57.42" width="6.66" height="9.62" fill="#8454b2" stroke="#ffffff" stroke-width="0.3"><title>chỉ gõ tay kb: 2</title></rect>
 <rect x="113.05" y="57.42" width="6.66" height="19.25" fill="#8454b2" stroke="#ffffff" stroke-width="0.3"><title>chỉ gõ tay research: 4</title></rect>
-<rect x="124.15" y="57.42" width="6.66" height="19.25" fill="#8454b2" stroke="#ffffff" stroke-width="0.3"><title>chỉ gõ tay video: 4</title></rect>
+<rect x="124.15" y="57.42" width="6.66" height="14.44" fill="#8454b2" stroke="#ffffff" stroke-width="0.3"><title>chỉ gõ tay video: 3</title></rect>
 <rect x="135.26" y="62.23" width="6.66" height="9.62" fill="#8454b2" stroke="#ffffff" stroke-width="0.3"><title>chỉ gõ tay flow: 2</title></rect>
-<rect x="146.36" y="71.85" width="6.66" height="4.81" fill="#8454b2" stroke="#ffffff" stroke-width="0.3"><title>chỉ gõ tay motion: 1</title></rect>
 <rect x="0.00" y="6.99" width="3.17" height="3.17" fill="#1758c7"/>
 <text x="4.44" y="9.68" fill="#162033">tự gọi</text>
 <rect x="20.19" y="6.99" width="3.17" height="3.17" fill="#146443"/>
 <text x="24.64" y="9.68" fill="#162033">theo file hoặc từ</text>
 <rect x="59.94" y="6.99" width="3.17" height="3.17" fill="#8454b2"/>
 <text x="64.39" y="9.68" fill="#162033">chỉ gõ tay</text>
-<text x="0" y="88.41" fill="#526077">đếm từ SKILL.md trong repo · tạo 2026-12-30</text>
+<text x="0" y="88.41" fill="#526077">đếm từ SKILL.md trong repo · tạo 2026-12-31</text>
 </svg>

@@ -11,7 +11,7 @@ Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 | Làm gì | Viết kịch bản và storyboard; cắt ghép clip có sẵn bằng ffmpeg; làm và kiểm phụ đề SRT / VTT; dựng MP4 từ cảnh HTML |
 | Hợp khi | Bạn làm video hướng dẫn, giới thiệu, teaser và muốn máy kiểm phần kiểm được: số cảnh, thời lượng, mốc cắt, độ dài và tốc độ đọc của phụ đề |
 | Không hợp khi | Bạn cần phần mềm dựng phim có giao diện, hiệu ứng phức tạp hoặc giọng đọc tự động: gói không làm các việc đó |
-| Tự chạy khi | Tắt mặc định. Sau khi bật, cả 4 skill chỉ chạy khi bạn gõ lệnh; không có hook |
+| Tự chạy khi | Tắt mặc định. Khi bật, `subtitle` tự vào khi gặp file `.srt`, `.vtt`; 3 skill kia phải gõ |
 | Ghi vào đâu | Chỉ ghi khi có `--run` (`cut`, `render`) hoặc `--out` (bộ kiểm). Không ghi đè file đã có; bộ kiểm chỉ ghi đè khi có `--force` |
 | Cần gì | Claude Code và lệnh `q` của gói q-core (Windows x64, Linux x64); thiếu `q` thì skill nêu cách kiểm tay. Ngoài ra: `cut` và `render` cần **ffmpeg**; `render` cần thêm **Microsoft Edge hoặc Google Chrome** đã cài |
 
@@ -79,7 +79,7 @@ Thiếu ffmpeg khi chưa `--run`: không phải lỗi, chỉ ghi chú (`CHECK R0
 |---|---|---|---|
 | ⌨️ Gọi tay | skill `script` | Kịch bản và storyboard | [README](skills/script/README.md) |
 | ⌨️ Gọi tay | skill `cut` | Cắt, ghép clip bằng ffmpeg | [README](skills/cut/README.md) |
-| ⌨️ Gọi tay | skill `subtitle` | Làm và kiểm phụ đề | [README](skills/subtitle/README.md) |
+| ⚡ Theo file | skill `subtitle` | Làm và kiểm phụ đề | [README](skills/subtitle/README.md) |
 | ⌨️ Gọi tay | skill `render` | Cảnh HTML thành MP4 | [README](skills/render/README.md) |
 | 📜 Lệnh | `q video storyboard-check`, `cutlist-check`, `cut-commands`, `srt-check`, `render-plan` | Kiểm hoặc lập lệnh | `cargo test -p qopt` (trong `rust/`) |
 
