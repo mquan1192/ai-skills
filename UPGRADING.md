@@ -26,6 +26,8 @@ Marketplace đã ghim vào một tag cũ, ví dụ `v4.2.0`, thì lệnh 1 vẫn
 
 | Nếu bạn | Thì |
 |---|---|
+| muốn có quy tắc cho ngôn ngữ, framework | `q-lang` và `q-stack` nay bật sẵn khi cài mới. Đã cài từ trước thì gói đang tắt, vì bản cũ cài xong để tắt: `claude plugin enable q-lang@qkit`. Chưa có: `claude plugin install q-lang@qkit`. `q-stack` làm tương tự. Cài bằng `q setup`: thêm `--enable q-lang,q-stack` vào `plan` và `apply`. Sau đó mở phiên mới |
+| dùng thêm bộ skill quy trình khác | `q setup plugin core --target <dự án> --apply` ghi một đoạn vào `CLAUDE.md` để Claude mở cả skill Q Kit. `q setup apply` tự làm việc này (`--no-claude-md` để bỏ) |
 | có chỉ mục KB | Chỉ mục có thể báo `STALE` một lần kèm `link_rules_old: true` hoặc `code_index_old: true`. Chạy `q kb update` là xong, không cần `build`; đề xuất, lượt duyệt và lịch sử giữ nguyên. Trước khi chạy, `q kb search` vẫn dùng được, còn `q kb brief` báo cần update |
 | có code trong `source_paths` | Chỉ mục nay chứa cả hàm và nơi gọi nên lớn hơn. Không cần thì đặt `"skip_code_index": true` trong `.qkb/config.json` rồi chạy `q kb update` |
 | không muốn thêm dòng nhắc khi Claude mở file code | Mục nhắc mới `kb-code` bật sẵn, chỉ chạy trong dự án có KB. Tắt bằng `q auto off kb-code` |

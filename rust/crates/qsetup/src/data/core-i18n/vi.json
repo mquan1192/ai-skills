@@ -86,5 +86,9 @@
   "setup.cloud_market": "Lưu ý: phiên cloud không nạp các plugin mà kế hoạch này bật trong .claude/settings.json, chỉ máy thường mới nạp. Cho phiên cloud: cài chép thư mục (--way folder) với q-kb, q-flow, q-design; các plugin khác thêm vào tài khoản claude.ai.",
   "setup.run_bit": "Git trên Windows không ghi quyền chạy, mà Linux cần quyền này. Sau git add, chạy ở thư mục dự án: git update-index --chmod=+x {path}",
   "setup.fetch_not_found": "Dừng: nơi tải không có {url} (HTTP 404 hoặc 410); chưa đổi gì. Có thể bản phát hành chưa có file này: kiểm tra địa chỉ trong bin/SOURCE, QKIT_BIN_SOURCE hoặc --from.",
-  "setup.fetch_answer": "Dừng: nơi tải trả về lỗi cho {url} ({error}); chưa đổi gì. wget không cho biết là thiếu file hay bị từ chối truy cập: kiểm tra địa chỉ trước, rồi đến quyền truy cập mạng."
+  "setup.fetch_answer": "Dừng: nơi tải trả về lỗi cho {url} ({error}); chưa đổi gì. wget không cho biết là thiếu file hay bị từ chối truy cập: kiểm tra địa chỉ trước, rồi đến quyền truy cập mạng.",
+  "setup.target_missing": "Không có thư mục đích: {target}",
+  "setup.guide_none": "q-code và q-design không bật cho dự án này nên {path} không cần khối Q Kit. Gói có mà không thấy ở đây (gói từ claude.ai) thì nêu tên: --plugins q-code,q-design",
+  "setup.guide_bad": "Dừng: {path} của q-core thiếu hoặc khác MANIFEST.json; chưa ghi gì. Tải lại Q Kit rồi thử lại.",
+  "setup.guide_long": "Dừng: {path} tạo khối dài {count} ký tự, giới hạn là {limit}; chưa ghi gì."
 }

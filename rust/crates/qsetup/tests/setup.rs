@@ -110,6 +110,10 @@ const PLUGINS: [(&str, &[&str]); 5] = [
     ("q-design", &["web", "chart"]),
 ];
 
+/// The block that `q setup` writes into `CLAUDE.md`, as this repository ships it.
+const GUIDE_FILES: [&str; 3] =
+    ["templates/CLAUDE-fragment.md", "templates/CLAUDE-fragment.vi.md", "templates/CLAUDE-fragment.ja.md"];
+
 /// A source repository of this version.
 fn kit(t: &Tmp, exe: &[u8]) -> PathBuf {
     let repo = t.dir("kit");
@@ -143,6 +147,10 @@ fn kit(t: &Tmp, exe: &[u8]) -> PathBuf {
     put(&flow, "templates/CLAUDE-fragment.md", "rules\n");
     let compact = "<!-- solo -->\nkeep\n<!-- /solo -->\n<!-- team -->\nkeep all\n<!-- /team -->\n";
     put(&flow, "templates/compact-instructions.md", compact);
+    for name in GUIDE_FILES {
+        let real = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../plugins/q-core").join(name);
+        put(&core_dir, name, std::fs::read(real).unwrap());
+    }
     for (name, _) in PLUGINS {
         manifest(&repo.join("plugins").join(name));
     }
@@ -554,7 +562,10 @@ fn long_paths(deep: bool) {
         }
         // --way plugin moves what it had installed into the backup, it deletes nothing
         let kept: std::collections::BTreeSet<&String> = end.values().collect();
-        for (k, h) in mid.iter().filter(|(k, _)| !k.contains("install-record") && !k.starts_with(".qkit-backup/")) {
+        // a list that the installer writes, and `CLAUDE.md` with nothing new in it but the Q Kit block
+        let made = |k: &str| [".qkit/.gitignore", "CLAUDE.md"].contains(&k);
+        let own = |k: &str| k.contains("install-record") || k.starts_with(".qkit-backup/") || made(k);
+        for (k, h) in mid.iter().filter(|(k, _)| !own(k)) {
             assert!(kept.contains(h), "{what}: gone after the rollback: {k}");
         }
     }
@@ -1978,4 +1989,124 @@ mod unix {
             assert!(std::fs::read_link(p.join(rel)).is_ok());
         }
     }
+}
+
+// ---------------------------------------------------------------- the Q Kit block of CLAUDE.md
+
+const GUIDE_BEGIN: &str = "<!-- BEGIN qkit:q-core -->";
+
+/// `kit` and one more plugin, `q-code`.
+fn kit_with_code(t: &Tmp) -> PathBuf {
+    let repo = kit(t, b"fake");
+    let about = format!("{{\"name\": \"q-code\", \"version\": \"{V}\"}}");
+    put(&repo, "plugins/q-code/.claude-plugin/plugin.json", about);
+    let rel = ".claude-plugin/marketplace.json";
+    let list = get(&repo, rel).replace("\"plugins\": [", "\"plugins\": [{\"name\": \"q-code\"}, ");
+    put(&repo, rel, list);
+    repo
+}
+
+#[test]
+fn setup_writes_the_block_and_keeps_the_users_text() {
+    let t = Tmp::new();
+    let (repo, p) = (kit_with_code(&t), project(&t));
+    let (start, own) = (tree(&p), get(&p, "CLAUDE.md"));
+    let log = t.0.join("plan.log");
+    ok(setup("plan", &repo, &p, &["--log", &log.to_string_lossy()]));
+    let log = std::fs::read_to_string(log).unwrap();
+    assert!(log.contains("khoi Q Kit trong CLAUDE.md") && log.contains("khối q-core trong CLAUDE.md"), "{log}");
+    assert_eq!(tree(&p), start, "a plan writes nothing");
+    ok(setup("apply", &repo, &p, &[]));
+    let text = get(&p, "CLAUDE.md");
+    assert!(text.starts_with(&own) && text.matches(GUIDE_BEGIN).count() == 1, "{text}");
+    for skill in ["`q-code:change`", "`q-code:debug`", "`q-design:web`", "`q-design:deck`"] {
+        assert!(text.contains(skill), "{text}");
+    }
+    // again, from the program alone: nothing to do, one block
+    ok(plugin("core", &repo, &p, &["--apply"]));
+    assert_eq!(get(&p, "CLAUDE.md"), text);
+    ok(setup("rollback", &repo, &p, &["--apply"]));
+    assert_eq!(tree(&p), start);
+    assert!(!p.join(".qkit").exists());
+    ok(setup("apply", &repo, &p, &["--no-claude-md"]));
+    assert_eq!(get(&p, "CLAUDE.md"), own);
+}
+
+#[test]
+fn the_block_names_only_what_is_on() {
+    let t = Tmp::new();
+    let repo = kit_with_code(&t);
+    // folder way: q-design comes as folders with names of their own
+    let p = t.dir("folder");
+    ok(setup("apply", &repo, &p, &["--way", "folder"]));
+    let text = get(&p, "CLAUDE.md");
+    assert!(text.contains("`q-code:change`") && text.contains("`design-web`") && !text.contains("q-design:"), "{text}");
+    // on its own: what the settings files of the project turn on
+    let p = t.dir("own");
+    put(&p, ".claude/settings.json", "{\"enabledPlugins\": {\"q-code@qkit\": true, \"q-design@qkit\": false}}");
+    ok(plugin("core", &repo, &p, &["--apply"]));
+    let text = get(&p, "CLAUDE.md");
+    assert!(text.contains("`q-code:debug`") && !text.contains("design"), "{text}");
+    // both off later: the block goes, and with it the file that the install made
+    put(&p, ".claude/settings.json", "{}");
+    ok(plugin("core", &repo, &p, &["--plugins", "q-write", "--apply"]));
+    assert!(!p.join("CLAUDE.md").exists());
+    let p = t.dir("none");
+    assert!(ok(plugin("core", &repo, &p, &["--plugins", "q-kb", "--apply"])).contains("--plugins q-code,q-design"));
+    assert_eq!(tree(&p).len(), 0);
+}
+
+#[test]
+fn the_block_keeps_its_language_and_leaves_with_uninstall() {
+    let t = Tmp::new();
+    let (repo, p) = (kit_with_code(&t), project(&t));
+    let start = tree(&p);
+    let on = ["--plugins", "q-code", "--apply"];
+    ok(plugin("core", &repo, &p, &[&on[..], &["--language", "ja"]].concat()));
+    let text = get(&p, "CLAUDE.md");
+    assert!(text.contains("原因不明の不具合 `q-code:debug`"), "{text}");
+    ok(plugin("core", &repo, &p, &on));
+    assert_eq!(get(&p, "CLAUDE.md"), text, "no setting: the language of the block stays");
+    put(&p, ".qkit.json", "{\"language\": \"en\"}");
+    ok(plugin("core", &repo, &p, &on));
+    assert!(get(&p, "CLAUDE.md").contains(": code change `q-code:change`"));
+    // the user's text around the block stays
+    put(&p, "CLAUDE.md", format!("{}\nmy last line\n", get(&p, "CLAUDE.md")));
+    ok(plugin("core", &repo, &p, &["--uninstall", "--apply"]));
+    let text = get(&p, "CLAUDE.md");
+    assert!(text.starts_with("# mine") && text.contains("my last line") && !text.contains("qkit:q-core"), "{text}");
+    // an edited block is the user's
+    let p = t.dir("edited");
+    ok(plugin("core", &repo, &p, &on));
+    let text = get(&p, "CLAUDE.md").replace("q-code:change", "my-skill");
+    put(&p, "CLAUDE.md", &text);
+    ok(plugin("core", &repo, &p, &["--plugins", "q-code,q-design", "--apply"]));
+    assert_eq!(get(&p, "CLAUDE.md"), text);
+    assert!(start.contains_key("CLAUDE.md"));
+}
+
+/// A note written into `CLAUDE.md` after the install is not lost by the way back.
+#[test]
+fn rollback_keeps_a_later_note_of_the_user() {
+    let t = Tmp::new();
+    let (repo, p) = (kit_with_code(&t), project(&t));
+    let own = get(&p, "CLAUDE.md");
+    ok(setup("apply", &repo, &p, &[]));
+    let later = format!("{}\nmy later note\n", get(&p, "CLAUDE.md"));
+    put(&p, "CLAUDE.md", &later);
+    ok(setup("rollback", &repo, &p, &["--apply"]));
+    assert_eq!(get(&p, "CLAUDE.md"), own);
+    assert!(all_files(&p).values().any(|h| *h == sha256_hex(later.as_bytes())), "the later text is in the backup");
+}
+
+/// The block is an extra: what stops it does not stop the kit.
+#[test]
+fn a_block_that_cannot_be_written_is_a_warning() {
+    let t = Tmp::new();
+    let (repo, p) = (kit_with_code(&t), project(&t));
+    let text = format!("# mine\n{GUIDE_BEGIN}\nsomebody else's\n<!-- END qkit:q-core -->\n");
+    put(&p, "CLAUDE.md", &text);
+    let out = ok(setup("apply", &repo, &p, &[]));
+    assert!(out.contains("CANH BAO khoi Q Kit trong CLAUDE.md khong ghi duoc") && out.contains("APPLY OK"), "{out}");
+    assert_eq!(get(&p, "CLAUDE.md"), text);
 }

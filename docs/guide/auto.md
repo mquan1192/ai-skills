@@ -69,12 +69,12 @@ Router biết gói nào có mặt nhờ `enabledPlugins` trong settings của ng
 | 9 | `context` | Ngữ cảnh vượt ngưỡng nhắc hoặc ngưỡng mạnh của `flow` (mặc định 200.000 và 500.000 token) | `/compact`, `/clear` | UserPromptSubmit | gói `q-flow` |
 | 10 | `plugin-hint` | Dự án có file của ngôn ngữ, framework mà gói cho nó đang tắt | cách bật `q-lang`, `q-stack`; mỗi phiên mỗi gói một lần | UserPromptSubmit | gói đó đang tắt |
 | 11 | `lang-rules` | Dự án có code Rust | `q code rules rust`, `/q-code:rust`; mỗi phiên một lần | SessionStart, PostToolUse | gói `q-code` |
-| 12 | `skill-hint` | File hợp skill `q-lang`, `q-stack`, `/q-code:go`, `/q-code:cpp` được nêu trong prompt hoặc lệnh shell, được đọc hoặc sửa | cả nội dung skill đó, xem bên dưới | UserPromptSubmit, PostToolUse | gói có skill đó |
+| 12 | `skill-hint` | File hợp skill `q-lang`, `q-stack`, `/q-code:go`, `/q-code:cpp`, `/q-video:subtitle` (`.srt`, `.vtt`), `/q-motion:gsap` (file có dùng GSAP) được nêu trong prompt hoặc lệnh shell, được đọc hoặc sửa. `/q-code:script` chỉ vào khi file `.sh`, `.ps1`, `.bat`, `.cmd` được nêu trong prompt hoặc vừa sửa | cả nội dung skill đó, xem bên dưới | UserPromptSubmit, PostToolUse | gói có skill đó |
 | 13 | `kb-code` | Vừa đọc hoặc sửa một file code mà KB có quyết định, rủi ro, vấn đề ghi về nó, hoặc ít nhất 8 file ở 3 thư mục khác dùng nó | `q kb brief <file>`: nơi dùng, test, trang KB cần xem trước khi sửa; mỗi file một lần, tối đa ba file mỗi ngữ cảnh. Vừa sửa file thì mục 7 được nhắc trước | PostToolUse | chỉ mục của `q kb`, gói `q-kb` |
 
 **Mặc định bật 11 mục.** `kb-first` và `review` hay nhắc nhầm khi đo nên chờ bạn bật: `q auto on kb-first`, `q auto on review`. Thiếu file, thiếu khóa hoặc file hỏng thì giữ mặc định; doctor (nhóm `auto`) báo file hỏng.
 
-**Mục 12 đưa vào cả skill.** Gặp file đầu tiên của một loại, router đưa cho Claude nguyên nội dung skill (khoảng 1.500 đến 2.000 token). Mỗi sự kiện một skill, file nêu trước vào trước, framework trước ngôn ngữ (Django: `q-stack:backend`, rồi `q-lang:python`), tối đa năm skill mỗi ngữ cảnh, mỗi skill một lần. Slide, trang in của `q-design` không kéo theo `q-lang:html`. `/clear`, compact thì đếm lại; sub-agent đếm riêng. `q-review:challenge` vào theo câu bạn viết: "phản biện giúp", "phản biện kế hoạch". Skill đã gõ thì không đưa lại. Tắt: `q auto off skill-hint`.
+**Mục 12 đưa vào cả skill.** Gặp file đầu tiên của một loại, router đưa cho Claude nguyên nội dung skill (khoảng 1.500 đến 2.000 token). Mỗi sự kiện một skill, file nêu trước vào trước, framework trước ngôn ngữ (Django: `q-stack:backend`, rồi `q-lang:python`), tối đa năm skill mỗi ngữ cảnh, mỗi skill một lần. Slide, trang in của `q-design` không kéo theo `q-lang:html`. `/clear`, compact thì đếm lại; sub-agent đếm riêng. `q-review:challenge` vào theo câu bạn viết: "phản biện giúp", "phản biện kế hoạch"; `q-motion:gsap` vào theo "gsap", "ScrollTrigger". Skill đã gõ thì không đưa lại. Tắt: `q auto off skill-hint`.
 
 **Không nhắc lặp.** Mỗi lần ghi nhắc một lần; lượt sau ghi file khác thì nhắc lại.
 
@@ -95,7 +95,7 @@ Router không đọc `repeat`, `language`, `glossary`, `voice_*`, `project_rules
 **Luật im lặng.** Hook thoát 0 và không in gì khi:
 
 1. `enabled` là `false` hoặc mục khớp đang tắt;
-2. phiên là sub-agent (riêng mục 12 vẫn chạy);
+2. phiên là sub-agent (riêng mục 12 vẫn chạy), hoặc tin không do người gõ. Tin Claude Code chuyển từ khung chat khác: router chỉ đọc phần trích lời của bạn;
 3. thiếu thứ ở cột "Cần có";
 4. không mục nào khớp;
 5. mục đó đã nhắc trong lượt này;

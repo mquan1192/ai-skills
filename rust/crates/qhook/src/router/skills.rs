@@ -173,11 +173,12 @@ pub fn stack(project: &Path) -> Vec<Skill> {
 }
 
 /// The skills for the files at hand (paths inside the project) and the words of a prompt, best first: words, then file by
-/// file in the order they were named. For one file: what the project root shows about a file of that kind (the framework),
-/// then a folder of the path, then the name of the file, and last its extension; a file that fits by its name does not
-/// count again by its extension, so a Blade page brings no PHP rules.
+/// file in the order they were named. For one file: what it says itself (`holds`), what the project root shows about a file
+/// of that kind (the framework), then a folder of the path, then the name of the file, and last its extension; a file that
+/// fits by its name does not count again by its extension, so a Blade page brings no PHP rules.
 /// Two of one kind stand in the order of the table, by name: the next event brings the second.
-fn fitting(rows: &[&'static Value], project: &Path, files: &[String], prompt: &str) -> Vec<Skill> {
+/// `work`: the user named the files or a tool wrote them; one that is only read or run is not enough for `edited`.
+fn fitting(rows: &[&'static Value], project: &Path, files: &[String], prompt: &str, work: bool) -> Vec<Skill> {
     let low = if prompt.is_empty() { String::new() } else { asked(prompt, &[]) };
     let by_word = |row: &&&Value| strs(jget(row, &["words"])).iter().any(|w| has_keyword(&low, w, Edge::Router));
     let mut found: Vec<&'static Value> = rows.iter().filter(by_word).copied().collect();
@@ -186,13 +187,22 @@ fn fitting(rows: &[&'static Value], project: &Path, files: &[String], prompt: &s
         let (at, base) = rel.rsplit_once('/').unwrap_or(("", rel));
         let list = |row: &'static Value, key: &str| jget(row, &[key]).as_array().map_or(&[][..], Vec::as_slice);
         let scoped = |rule: &Value| rule.get("for").is_none_or(|w| listed(w, base));
+        let page = OnceCell::new();
+        let says = |rule: &Value| {
+            let text = || page.get_or_init(|| read_small(&project.join(rel))).as_deref().unwrap_or("");
+            let pattern = jget(rule, &["holds"]).as_str().filter(|_| scoped(rule));
+            pattern.is_some_and(|p| Re::new(p, flags::I | flags::M).is_ok_and(|r| r.is_match(text())))
+        };
+        let by_content = |row: &'static Value| list(row, "content").iter().any(says);
         let by_project = |row: &'static Value| list(row, "project").iter().any(|r| scoped(r) && root.shows(r));
         let inside = |rule: &Value| strs(jget(rule, &["dirs"])).iter().any(|d| format!("/{at}/").contains(&format!("/{d}/")));
         let by_folder = |row: &'static Value| list(row, "folders").iter().any(|r| scoped(r) && inside(r));
         let by_name = |row: &'static Value| strs(jget(row, &["files"])).iter().any(|w| name_fits(base, w));
         let named = table().iter().chain(rows.iter().copied()).any(by_name);
-        let by_ext = |row: &'static Value| !named && listed(jget(row, &["files"]), base);
-        let stages: [&dyn Fn(&'static Value) -> bool; 4] = [&by_project, &by_folder, &by_name, &by_ext];
+        let by_ext = |row: &'static Value| {
+            !named && (listed(jget(row, &["files"]), base) || work && listed(jget(row, &["edited"]), base))
+        };
+        let stages: [&dyn Fn(&'static Value) -> bool; 5] = [&by_content, &by_project, &by_folder, &by_name, &by_ext];
         for fits in stages {
             found.extend(rows.iter().copied().filter(|r| fits(r)));
         }
@@ -270,6 +280,14 @@ fn no_file(s: &str, at: usize, name: &str) -> bool {
         || ["(\"", "('", "()"].iter().any(|c| after.starts_with(c))
 }
 
+/// Extensions that are method names too: `db.sql(query)`, `this.state.go(1)`, `$(row).css(style)`.
+const METHODS: [&str; 5] = [".sql", ".go", ".css", ".html", ".less"];
+
+/// Is this a call with an argument? Not asked about a file that exists: `main.go(120)` can name a line of it.
+fn method(s: &str, at: usize, name: &str) -> bool {
+    s.get(at + name.len()..).is_some_and(|after| after.starts_with('(')) && !name.contains('/') && METHODS.contains(&ext_of(name).as_str())
+}
+
 /// The files that a prompt or a shell command names, as paths inside the project. A prompt may name one that is still
 /// to be written; of a command only files that exist count, and not the program it runs.
 fn named_files(project: &Path, s: &str, base: Option<&str>, command: bool) -> Vec<String> {
@@ -291,7 +309,7 @@ fn named_files(project: &Path, s: &str, base: Option<&str>, command: bool) -> Ve
             !exists || run()
         } else {
             let stem = name.rsplit('/').next().and_then(|n| n.rsplit_once('.')).map_or("", |(stem, _)| stem).to_lowercase();
-            !exists && PRODUCTS.contains(&stem.as_str())
+            !exists && (PRODUCTS.contains(&stem.as_str()) || method(s, at, &name))
         };
         if !skip {
             out.push(rel);
@@ -462,6 +480,7 @@ pub fn insertion(data: &Obj, event: &str, caller: &str, project: &Path, store: &
     let agent = agent_session(data).then(|| py_str(data.get("agent_id")));
     let who = agent.as_deref().unwrap_or(MAIN);
     let mut prompt = "";
+    let mut work = event == "UserPromptSubmit";
     let mut files = match event {
         "UserPromptSubmit" => {
             prompt = text::strip(data.get("prompt").and_then(Value::as_str).unwrap_or(""));
@@ -479,6 +498,7 @@ pub fn insertion(data: &Obj, event: &str, caller: &str, project: &Path, store: &
             } else if SHELL_TOOLS.contains(&tool) {
                 named_files(project, command_text(data), cwd, true)
             } else if tool == "Read" || EDIT_TOOLS.contains(&tool) {
+                work = tool != "Read";
                 Some(rel_inside(project, tool_path(data), None)).filter(|r| !r.is_empty()).into_iter().collect()
             } else {
                 vec![]
@@ -508,7 +528,7 @@ pub fn insertion(data: &Obj, event: &str, caller: &str, project: &Path, store: &
             && !said.iter().any(|s| s.trim_start_matches(MUTE) == name)
     };
     let rows: Vec<&Value> = table().iter().filter(open).collect();
-    let next = fitting(&rows, project, &files, prompt).into_iter().next()?;
+    let next = fitting(&rows, project, &files, prompt, work).into_iter().next()?;
     let lang = language(project, data.get("prompt").and_then(Value::as_str));
     let whole = folder(next.name, project, &entry).and_then(|f| full_text(&next, &f, &lang));
     // no user could type it in a sub-agent: recorded, so that the folder is not looked for again, but not said
@@ -651,7 +671,7 @@ mod tests {
     }
 
     fn first(files: &[(&str, &str)], rel: &str) -> Vec<&'static str> {
-        fitting(&table().iter().collect::<Vec<_>>(), &project(files).0, &[rel.to_owned()], "").into_iter().map(|s| s.name).collect()
+        fitting(&table().iter().collect::<Vec<_>>(), &project(files).0, &[rel.to_owned()], "", false).into_iter().map(|s| s.name).collect()
     }
 
     #[test]
@@ -687,6 +707,64 @@ mod tests {
     }
 
     #[test]
+    fn a_script_counts_when_it_is_the_work() {
+        let of = |rel: &str, work: bool| -> Vec<&str> {
+            let files = [rel.to_owned()];
+            fitting(&table().iter().collect::<Vec<_>>(), &project(&[]).0, &files, "", work).into_iter().map(|s| s.name).collect()
+        };
+        for rel in ["tools/build.sh", "a.bash", "a.PS1", "lib.psm1", "run.bat", "run.cmd"] {
+            assert_eq!(of(rel, true), ["q-code:script"], "{rel}");
+            assert!(of(rel, false).is_empty(), "{rel} is only read");
+        }
+        for rel in ["a.shtml", "sh", "script.md", "a.fish"] {
+            assert!(of(rel, true).is_empty(), "{rel}");
+        }
+        for rel in ["out/film.srt", "film.vi.vtt"] {
+            assert_eq!(of(rel, false), ["q-video:subtitle"], "{rel}");
+        }
+        assert!(of("film.ass", true).is_empty() && of("srt", true).is_empty());
+    }
+
+    #[test]
+    fn gsap_comes_with_a_file_that_uses_it() {
+        let deps = ("package.json", r#"{"dependencies": {"react": "1", "gsap": "3"}}"#);
+        for (rel, body) in [
+            ("a.tsx", "import { useRef } from 'react';\nimport gsap from \"gsap\";\n"),
+            ("a.jsx", "import { useGSAP } from '@gsap/react'"),
+            ("a.js", "import { ScrollTrigger } from 'gsap/ScrollTrigger';"),
+            ("a.mjs", "const { gsap } = require('gsap/dist/gsap');"),
+            ("a.ts", "const m = await import('gsap');"),
+            ("a.vue", "<script setup>\nimport 'gsap'\n</script>"),
+            ("a.html", "<script>gsap.timeline().to('.a', {x: 1})</script>"),
+        ] {
+            assert_eq!(first(&[deps, (rel, body)], rel).first(), Some(&"q-motion:gsap"), "{rel}");
+        }
+        // the project has gsap, this file does not
+        for (rel, body) in [
+            ("a.tsx", "import React from 'react';\n// no gsap here"),
+            ("a.js", "import x from './gsap-config'; import y from 'gsapify'; mygsap.to(1)"),
+            ("a.html", "<p>gsap</p>"),
+            ("a.md", "import gsap from 'gsap'"),
+        ] {
+            assert!(!first(&[deps, (rel, body)], rel).contains(&"q-motion:gsap"), "{rel}");
+        }
+        assert!(!first(&[deps], "new.tsx").contains(&"q-motion:gsap"), "a file still to be written");
+        assert_eq!(first(&[deps, ("a.tsx", "import gsap from 'gsap'")], "a.tsx"), ["q-motion:gsap", "q-stack:frontend", "q-lang:typescript"]);
+    }
+
+    #[test]
+    fn a_call_is_no_file() {
+        let p = project(&[("main.go", "")]);
+        let of = |s: &str| named_files(&p.0, s, None, false);
+        for s in ["db.sql(query) trả sai", "why does this.state.go(1) fail?", "el.css(style)を直す", "$.html(x)", "history.go(-1)"] {
+            assert!(of(s).is_empty(), "{s}: {:?}", of(s));
+        }
+        assert_eq!(of("fix main.go(120)"), ["main.go"], "a file that is there, with a line");
+        assert_eq!(of("viết db.sql (bảng đơn) và src/a.sql(mới)"), ["db.sql", "src/a.sql"]);
+        assert_eq!(of("a.py(12行目) [x](q.sql)"), ["a.py", "q.sql"]);
+    }
+
+    #[test]
     fn the_framework_comes_before_the_language() {
         let web = [("package.json", r#"{"dependencies": {"react": "1"}}"#), ("manage.py", "")];
         assert_eq!(first(&web, "src/a.tsx"), ["q-stack:frontend", "q-lang:typescript"]);
@@ -700,7 +778,7 @@ mod tests {
         let flask = project(&[("requirements.txt", "flask\n")]);
         let of = |files: &[&str]| -> Vec<&str> {
             let files: Vec<String> = files.iter().map(|f| (*f).to_owned()).collect();
-            fitting(&table().iter().collect::<Vec<_>>(), &flask.0, &files, "").into_iter().map(|s| s.name).collect()
+            fitting(&table().iter().collect::<Vec<_>>(), &flask.0, &files, "", false).into_iter().map(|s| s.name).collect()
         };
         assert_eq!(of(&["static/a.css", "app.py"]), ["q-lang:css", "q-stack:backend", "q-lang:python"]);
         assert_eq!(of(&["app.py", "static/a.css"]), ["q-stack:backend", "q-lang:python", "q-lang:css"]);
@@ -726,7 +804,7 @@ mod tests {
         let p = project(&[]);
         let of = |file: &str, prompt: &str| -> Vec<&str> {
             let files: Vec<String> = Some(file.to_owned()).filter(|f| !f.is_empty()).into_iter().collect();
-            fitting(&rows.iter().collect::<Vec<_>>(), &p.0, &files, prompt).into_iter().map(|s| s.name).collect()
+            fitting(&rows.iter().collect::<Vec<_>>(), &p.0, &files, prompt, false).into_iter().map(|s| s.name).collect()
         };
         for file in [".gitlab-ci.yml", "sub/.dockerignore", "a.PY"] {
             assert_eq!(of(file, ""), ["q-x:ci"], "{file}");

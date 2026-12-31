@@ -11,7 +11,7 @@ Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 | 🎯 Làm gì | Giúp Claude viết hoạt hình web bằng GSAP đúng cách: mượt, dừng được, tôn trọng người chọn giảm chuyển động |
 | 👤 Hợp khi | Cần timeline, cảnh cuộn trang (ScrollTrigger), hoạt hình trong React, hoặc soát một file hoạt hình |
 | 🚫 Không hợp khi | Hiệu ứng CSS đơn giản hoặc quyết định thiết kế giao diện: dùng `/q-design:web` |
-| ⌨️ Tự chạy khi | Không tự chạy. Skill `gsap` chỉ chạy khi bạn gõ `/q-motion:gsap`, nên không tốn ngữ cảnh khi không dùng |
+| ⚡ Tự chạy khi | Gặp file có dùng GSAP, hoặc bạn viết "gsap", "ScrollTrigger": router `q-core` đưa skill `gsap` vào, mỗi ngữ cảnh một lần (tắt: `q auto off skill-hint`). Bạn cũng gõ được `/q-motion:gsap`. Chỉ có GSAP trong `package.json` thì chưa đủ, nên file khác không tốn ngữ cảnh |
 | 💾 Ghi vào đâu | Không ghi gì (lint chỉ đọc file) |
 | 🧰 Cần gì | Claude Code và lệnh `q` của gói q-core (Windows x64, Linux x64); thiếu `q` thì skill kiểm bằng mắt và nói rõ kiểm nào chưa chạy. gsap đã cài trong dự án của bạn. Lint không cần Python hay Node |
 
@@ -66,7 +66,7 @@ Giới hạn thiết kế của lint: kiểm theo mẫu chữ, từng file. G06 
 
 | Loại | Thành phần | Việc | Chi tiết |
 |---|---|---|---|
-| ⌨️ Gọi tay | skill `gsap` | viết và soát hoạt hình GSAP | [README skill](skills/gsap/README.md) |
+| ⚡ Theo file, theo từ | skill `gsap` | viết và soát hoạt hình GSAP | [README skill](skills/gsap/README.md) |
 | 📜 Lệnh | `q motion gsap-lint` | kiểm file hoạt hình | [bảng luật](skills/gsap/references/lint-rules.md) |
 | 📚 Tham chiếu | `skills/gsap/references/` | core, scrolltrigger, react, performance, lint-rules, `gsap-skills/` | [core](skills/gsap/references/core.md) |
 
