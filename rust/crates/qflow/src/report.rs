@@ -96,7 +96,7 @@ fn grave_line(line: &str) -> Result<Option<bool>, QErr> {
 fn grave_row(cells: &[&str]) -> Result<bool, QErr> {
     let level = |c: &&str| GRAVE.contains(&bare(c).to_lowercase().as_str());
     // two levels in one row: the head of a table of counts
-    if cells.iter().filter(|c| level(c)).count() != 1 || !cells.iter().take(3).any(|c| level(&c)) {
+    if cells.iter().filter(|c| level(c)).count() != 1 || !cells.iter().take(3).any(&level) {
         return Ok(false);
     }
     let (mut said, mut closed) = (false, false);

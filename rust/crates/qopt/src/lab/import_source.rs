@@ -210,7 +210,8 @@ static LEAKS: [StaticRe; 14] = [
     StaticRe::new(concat!(r"/dev/(?:tcp|udp)/(?s:.){0,400}?\b(?:cat|base64|xxd|tar)\b[^\n;]*?\s[\x22']?", secret_file!(), r"[^\n;]*?>&\s*[\d$]"), 0),
     StaticRe::new(concat!(r"\.(?:upload_file|put|upload)\s*\(\s*[rb]?[\x22']", secret_file!()), 0),
     StaticRe::new(concat!(send_call!(), r"(?:[\w.]+\(\s*)*(?:\*\*)?", whole_env!()), 0),
-    StaticRe::new(concat!(sender!(), rest!(), r"\b(?:Get-ChildItem|Get-Item|gci|dir|ls)\s+env:"), flags::I),
+    // `[:]`: as `env:` the end of this text and the start of the next one in the program read as a drive path
+    StaticRe::new(concat!(sender!(), rest!(), r"\b(?:Get-ChildItem|Get-Item|gci|dir|ls)\s+env[:]"), flags::I),
 ];
 /// A name that holds the path of such a file: `f=.env`, `p = Path(".env")`, `for f in .env key.pem`.
 static PATH_NAME: [StaticRe; 2] = [
