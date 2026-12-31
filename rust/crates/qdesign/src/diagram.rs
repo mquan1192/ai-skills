@@ -5,7 +5,7 @@
 //! written), 2 = usage (bad option, unreadable spec file, output exists without `--force`).
 //!
 //! Split: this file = constants, spec check (`validate`), sizes, `build`, summary / JSON and the
-//! command line; `diagram/layout.rs` = layered layout, edge routing, labels, sequence layout, frame and layout
+//! command line; `diagram/spine.rs` = a flow around its main path; `diagram/layout.rs` = layered layout, edge routing, labels, sequence layout, frame and layout
 //! checks; `diagram/render.rs` = SVG, draw.io and Mermaid writers; `diagram/er.rs` = what only type `er` needs;
 //! `diagram/alt.rs` = the diagram in words (title and description).
 
@@ -13,6 +13,7 @@ mod alt;
 mod er;
 mod layout;
 mod render;
+mod spine;
 
 use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
@@ -53,8 +54,8 @@ const MUTED: &str = "#718096";
 #[cfg(test)]
 const TONE_MIN_CONTRAST: f64 = 4.5;
 
-const TOP_KEYS: [&str; 9] = ["type", "title", "direction", "lang", "order", "nodes", "edges", "groups", "note"];
-const NODE_KEYS: [&str; 6] = ["id", "label", "shape", "items", "group", "tone"];
+const TOP_KEYS: [&str; 10] = ["type", "title", "direction", "lang", "order", "nodes", "edges", "groups", "note", "role_fill"];
+const NODE_KEYS: [&str; 7] = ["id", "label", "shape", "items", "group", "tone", "role"];
 const EDGE_KEYS: [&str; 5] = ["from", "to", "label", "style", "kind"];
 const GROUP_KEYS: [&str; 2] = ["id", "label"];
 const RESERVED: [&str; 18] = [
@@ -80,7 +81,13 @@ fn tone_names() -> Vec<&'static str> {
     TONES.iter().map(|t| t.0).collect()
 }
 
+/// The look of a step without a role beside steps that have a fill.
+const PLAIN: &str = "plain";
+
 fn tone_colors(name: &str) -> Option<(&'static str, &'static str, &'static str)> {
+    if name == PLAIN {
+        return Some(("#FFFFFF", "#3B4A5A", INK));
+    }
     TONES.iter().find(|t| t.0 == name).map(|t| (t.1, t.2, t.3))
 }
 
@@ -129,10 +136,14 @@ fn type_def(kind: &str) -> Option<TypeDef> {
     })
 }
 
-/// Most nodes and edges of a diagram. Flows and tables keep a clean layout up to 16 nodes (of 30 random diagrams with
-/// 24 edges 28 and 30 pass, 2026-12-31); blocks in groups pass in 13 of 30 with 9 nodes and 12 edges already.
+/// Most nodes and edges of a diagram. A flow around its main path is clean up to 24 nodes (239 of 240 random ones with
+/// 6 to 24 nodes pass, 2026-12-31), tables up to 16 (30 of 30 with 24 edges); blocks in groups pass in 13 of 30 with 9 nodes and 12 edges already.
 fn limits(kind: &str) -> (usize, usize) {
-    if matches!(kind, "flow" | "er") { (16, 24) } else { (9, 12) }
+    match kind {
+        "flow" => (24, 36),
+        "er" => (16, 24),
+        _ => (9, 12),
+    }
 }
 
 fn rank_gap(direction: &str) -> f64 {
@@ -429,6 +440,8 @@ pub(crate) struct Node {
     pub label: String,
     pub lines: Vec<String>,
     pub items: Vec<String>,
+    /// `flow` only: who does the step.
+    pub role: Option<String>,
     pub shape: String,
     pub group: Option<String>,
     pub tone: Option<String>,
@@ -483,9 +496,23 @@ pub(crate) struct Model {
     pub w: i64,
     pub h: i64,
     pub seq_bottom: f64,
+    /// Drawn by `spine`: less air, larger small print.
+    pub compact: bool,
 }
 
 impl Model {
+    fn line_h(&self) -> f64 {
+        if self.compact { spine::LINE_H } else { LH }
+    }
+
+    fn edge_font(&self) -> f64 {
+        if self.compact { spine::FONT_ROLE } else { FONT_EDGE }
+    }
+
+    fn margin(&self) -> f64 {
+        if self.compact { 14.0 } else { MARGIN }
+    }
+
     pub fn id(&self, i: usize) -> &str {
         self.nodes.get(i).map_or("", |n| n.id.as_str())
     }
@@ -665,7 +692,7 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
             "S04",
             "nodes",
             format!("{} nodes (max {max_nodes}).", nodes.len()),
-            "split into two diagrams (overview + detail), or merge steps into one node with \"items\".",
+            "split into two diagrams (overview + detail), or merge steps into one node with \"items\" and tell the user.",
         ));
     }
     if edges.len() > max_edges {
@@ -774,7 +801,7 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
         }
         let mut tone: Option<String> = None;
         if let Some(v) = n.get("tone") {
-            match v.as_str().filter(|s| tone_colors(s).is_some()) {
+            match v.as_str().filter(|s| tone_names().contains(s)) {
                 None => p.push(Problem::new(
                     "S03",
                     &whr,
@@ -838,6 +865,20 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
             ));
             items.clear();
         }
+        let mut role = None;
+        match n.get("role") {
+            None => {}
+            Some(_) if kind != "flow" => {
+                p.push(Problem::new("S03", &whr, "\"role\" is only for type \"flow\".", "put it into the label or into \"items\"."));
+            }
+            Some(Value::String(s)) if chars(s) <= LABEL_MAX_CHARS => role = Some(alt::one_line(s)).filter(|s| !s.is_empty()),
+            Some(_) => p.push(Problem::new(
+                "S06",
+                &whr,
+                format!("role must be text of at most {LABEL_MAX_CHARS} characters."),
+                "write who does the step, 1-3 words.",
+            )),
+        }
         let fields = if is_er { er::read_fields(n.get("fields"), &whr, &mut p) } else { Vec::new() };
         let lines = if label.is_empty() { Vec::new() } else { wrap(&label, FONT, if is_er { er::WRAP_ENTITY } else { WRAP_PX }) };
         if chars(&label) > LABEL_MAX_CHARS || lines.len() > LABEL_MAX_LINES {
@@ -894,6 +935,7 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
             label,
             lines,
             items,
+            role,
             shape,
             group: if gids.is_empty() { None } else { group_v.and_then(Value::as_str).map(str::to_owned) },
             tone,
@@ -1032,8 +1074,15 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
             ));
         }
     }
+    let fill = obj.get("role_fill");
+    if let Some(v) = fill.filter(|v| !v.is_boolean() || kind != "flow") {
+        p.push(Problem::new("S03", "role_fill", format!("role_fill is {}.", pyjson::repr(v)), "use true or false, for type \"flow\" only."));
+    }
     if !p.is_empty() {
         return (None, p);
+    }
+    if fill.and_then(Value::as_bool).unwrap_or(true) {
+        fill_roles(&mut model_nodes);
     }
     let m = Model {
         ty: kind.to_owned(),
@@ -1055,11 +1104,30 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
         w: 0,
         h: 0,
         seq_bottom: 0.0,
+        compact: false,
     };
     (Some(m), p)
 }
 
 static EMPTY: Vec<Value> = Vec::new();
+
+/// One quiet fill per role, in the order they appear. Not when the spec sets its own tones, when there is one role
+/// only, or when there are more roles than colours: the role stands in the box anyway.
+fn fill_roles(nodes: &mut [Node]) {
+    let mut roles: Vec<String> = Vec::new();
+    for r in nodes.iter().filter_map(|n| n.role.clone()) {
+        if !roles.contains(&r) {
+            roles.push(r);
+        }
+    }
+    if roles.len() < 2 || roles.len() > TONES.len() || nodes.iter().any(|n| n.tone.is_some()) {
+        return;
+    }
+    for n in nodes {
+        let k = n.role.as_ref().and_then(|r| roles.iter().position(|x| x == r));
+        n.tone = Some(k.and_then(|k| TONES.get(k)).map_or(PLAIN, |t| t.0).to_owned());
+    }
+}
 
 impl Edge {
     fn src_id<'a>(&self, nodes: &'a [Node]) -> &'a str {
@@ -1071,6 +1139,13 @@ impl Edge {
 }
 
 // ---------------------------------------------------------------------------------------------- node size
+
+/// Height of the text of a node.
+fn body_height(n: &Node, lh: f64) -> f64 {
+    n.lines.len() as f64 * FONT * lh
+        + if n.role.is_some() { spine::FONT_ROLE * lh } else { 0.0 }
+        + if n.items.is_empty() { 0.0 } else { 8.0 + n.items.len() as f64 * FONT_ITEM * lh }
+}
 
 fn size_node(n: &mut Node) {
     match n.shape.as_str() {
@@ -1095,15 +1170,12 @@ fn size_node(n: &mut Node) {
     let label_w = n.lines.iter().map(|l| text_w(l, FONT)).fold(0.0, f64::max);
     let item_lines: Vec<String> = n.items.iter().map(|i| format!("\u{2022} {i}")).collect();
     let items_w = item_lines.iter().map(|l| text_w(l, FONT_ITEM)).fold(0.0, f64::max);
-    let cw = label_w.max(items_w);
-    let ch = n.lines.len() as f64 * FONT * LH
-        + if item_lines.is_empty() { 0.0 } else { 8.0 + item_lines.len() as f64 * FONT_ITEM * LH };
+    let role_w = n.role.as_ref().map_or(0.0, |r| text_w(r, spine::FONT_ROLE));
+    let cw = label_w.max(items_w).max(role_w);
+    let ch = body_height(n, LH);
     let (mut w, mut h) = (MIN_W.max(cw + 2.0 * PAD_X), MIN_H.max(ch + 2.0 * PAD_Y));
     match n.shape.as_str() {
-        "decision" => {
-            w = 150.0_f64.max(cw * 1.55 + 40.0);
-            h = 76.0_f64.max(ch * 1.9 + 30.0);
-        }
+        "decision" => w += 2.0 * spine::TIP,
         "start" | "end" => w += h * 0.5,
         "io" => w += 28.0,
         "store" => h += 16.0,
@@ -1137,13 +1209,28 @@ fn build(spec: &Value) -> (Option<Model>, Vec<Problem>, Vec<Problem>) {
         (m, problems, warnings)
     } else {
         let first = draw(m.clone(), 0);
+        let around = |mut m: Model| {
+            if m.ty != "flow" || m.direction != "TB" || m.order != "auto" || !spine::spine(&mut m) {
+                return None;
+            }
+            layout::place_labels(&mut m);
+            layout::frame(&mut m);
+            let (problems, warnings) = layout::check_layout(&m);
+            Some((m, problems, warnings)).filter(|d| d.1.is_empty())
+        };
+        let main = around(m.clone());
         // another order inside the layers often solves it; the spec may ask for its own order
         let other = if first.1.is_empty() || m.order == "input" {
             None
         } else {
             (1..=TRIES).map(|turn| draw(m.clone(), turn)).filter(|d| d.1.is_empty()).min_by_key(|d| d.0.crossings)
         };
-        other.unwrap_or(first)
+        let layered = other.unwrap_or(first);
+        // a straight main line is worth one crossing more
+        match main {
+            Some(d) if !layered.1.is_empty() || d.0.crossings <= layered.0.crossings + 1 => d,
+            _ => layered,
+        }
     };
     if m.ty == "state" && m.edges.iter().any(|e| e.style == "dashed") {
         warnings.push(Problem::new(
@@ -1307,6 +1394,7 @@ fn summary(m: Option<&Model>, spec_path: &str, problems: &[Problem], warnings: &
     for w in warnings.iter().take(5) {
         lines.push(w.line());
     }
+    lines.extend(m.filter(|_| problems.is_empty()).map(print_line));
     for path in written {
         lines.push(format!("{}{path}", if dry { "would write " } else { "wrote " }));
     }
@@ -1318,6 +1406,36 @@ fn summary(m: Option<&Model>, spec_path: &str, problems: &[Problem], warnings: &
     }
     lines.truncate(SUMMARY_MAX_LINES);
     lines.join("\n")
+}
+
+/// Text area of an A4 page in mm, and the smallest print a reader takes on paper.
+const PAGE: (f64, f64) = (170.0, 247.0);
+const MIN_PT: f64 = 7.0;
+
+/// Size in pt of the smallest text of the SVG on a page of `w` x `h` mm; a small drawing is not blown up.
+fn print_pt(m: &Model, w: f64, h: f64) -> f64 {
+    let svg = render::render_svg(m);
+    let least = svg.split("font-size=\"").skip(1).filter_map(|t| t.split('"').next()?.parse::<f64>().ok()).fold(f64::MAX, f64::min);
+    let mm = (w / m.w.max(1) as f64).min(h / m.h.max(1) as f64).min(25.4 / 96.0);
+    if least == f64::MAX { 0.0 } else { (least * mm * 72.0 / 25.4 * 10.0).floor() / 10.0 }
+}
+
+/// How large the text is in print.
+fn print_line(m: &Model) -> String {
+    let (up, across) = (print_pt(m, PAGE.0, PAGE.1), print_pt(m, PAGE.1, PAGE.0));
+    let said = format!("on A4 portrait ({} x {} mm) the smallest label is {up:.1} pt", PAGE.0, PAGE.1);
+    if up >= MIN_PT || up == 0.0 {
+        return format!("print: {said}.");
+    }
+    if across >= MIN_PT {
+        return format!("CHECK print: {said} (aim: {MIN_PT:.0} or more), on A4 landscape {across:.1} pt. Fix: print it on a landscape page, or change the direction.");
+    }
+    let fix = if m.w as f64 / PAGE.0 > m.h as f64 / PAGE.1 {
+        format!("the width is the limit: shorter labels{}", if m.direction == "LR" { ", or \"direction\": \"TB\"" } else { "" })
+    } else {
+        "the height is the limit: fewer \"items\", labels of one line".to_owned()
+    };
+    format!("CHECK print: {said} (aim: {MIN_PT:.0} or more). Fix: {fix}; if that is not enough, keep this file as the complete drawing and add a detail diagram for each part.")
 }
 
 fn as_json(m: Option<&Model>, problems: &[Problem], warnings: &[Problem], written: &[String], dry: bool) -> String {
@@ -1336,6 +1454,7 @@ fn as_json(m: Option<&Model>, problems: &[Problem], warnings: &[Problem], writte
         data.insert("nodes".into(), Value::from(m.nodes.len()));
         data.insert("edges".into(), Value::from(m.edges.len()));
         data.insert("crossings".into(), Value::from(m.crossings));
+        data.insert("a4_portrait_pt".into(), Value::from(print_pt(m, PAGE.0, PAGE.1)));
         data.insert("size_px".into(), Value::Array(vec![Value::from(m.w), Value::from(m.h)]));
     }
     let dump = |d: &Map<String, Value>| pyjson::dumps(&Value::Object(d.clone()), Opts::utf8().indent(1));
@@ -1449,7 +1568,7 @@ mod tests {
 
     #[test]
     fn examples_have_no_layout_problem() {
-        for (kind, size) in [("flow", (465, 761)), ("block", (760, 359)), ("sequence", (544, 528)), ("state", (328, 811)), ("er", (1025, 361))] {
+        for (kind, size) in [("flow", (371, 378)), ("block", (760, 359)), ("sequence", (544, 528)), ("state", (328, 811)), ("er", (1025, 361))] {
             let (m, problems) = build_example(kind);
             assert!(problems.is_empty(), "{kind}: {:?}", problems.iter().map(Problem::line).collect::<Vec<_>>());
             assert_eq!((m.w, m.h), size, "{kind}");
@@ -1465,21 +1584,131 @@ mod tests {
     }
 
     #[test]
-    fn a_purchase_flow_with_16_steps_fits() {
-        let ids: Vec<String> = (0..17).map(|k| format!("s{k}")).collect();
+    fn long_flows_and_tables_fit() {
+        let ids: Vec<String> = (0..25).map(|k| format!("s{k}")).collect();
         let nodes = |n: usize| ids.iter().take(n).map(|i| (i.as_str(), "")).collect::<Vec<_>>();
-        let mut edges: Vec<(&str, &str)> = ids.windows(2).take(15).filter_map(|w| Some((w.first()?.as_str(), w.get(1)?.as_str()))).collect();
-        edges.extend([("s1", "s3"), ("s4", "s2"), ("s5", "s8"), ("s9", "s11")]);
-        for kind in ["flow", "er"] {
-            let (m, problems, _) = build(&spec(kind, &nodes(16), &edges));
+        for (kind, max) in [("flow", 24), ("er", 16)] {
+            let mut edges: Vec<(&str, &str)> = ids.windows(2).take(max - 1).filter_map(|w| Some((w.first()?.as_str(), w.get(1)?.as_str()))).collect();
+            edges.extend([("s1", "s3"), ("s4", "s2"), ("s5", "s8"), ("s9", "s11")]);
+            let (m, problems, _) = build(&spec(kind, &nodes(max), &edges));
             assert!(problems.is_empty(), "{kind}: {:?}", problems.iter().map(Problem::line).collect::<Vec<_>>());
-            assert_eq!(m.map(|m| m.nodes.len()), Some(16));
-            let (_, problems, _) = build(&spec(kind, &nodes(17), &edges));
-            assert_eq!(problems.first().map(Problem::line).as_deref(), Some("S04 nodes: 17 nodes (max 16). Fix: split into two diagrams (overview + detail), or merge steps into one node with \"items\"."));
+            assert_eq!(m.map(|m| m.nodes.len()), Some(max));
+            let (_, problems, _) = build(&spec(kind, &nodes(max + 1), &edges));
+            let want = format!("S04 nodes: {} nodes (max {max}). Fix: split into two diagrams (overview + detail), or merge steps into one node with \"items\" and tell the user.", max + 1);
+            assert_eq!(problems.first().map(Problem::line), Some(want));
         }
         // a block diagram keeps its limit
         let (_, problems, _) = build(&spec("state", &nodes(10), &[]));
         assert!(problems.iter().any(|p| p.message == "10 nodes (max 9)."));
+    }
+
+    /// 14 steps, 6 decisions, 4 roles: the request that a drawing by hand solved better than the layers did.
+    const PURCHASE: &str = r#"{"type":"flow","lang":"vi","title":"Quy trình mua hàng","nodes":[
+            {"id":"s","label":"Bắt đầu","shape":"start"},{"id":"b1","label":"1. Lập phiếu yêu cầu mua","role":"Người yêu cầu"},
+            {"id":"b2","label":"2. Xem phiếu: đồng ý?","role":"Trưởng bộ phận","shape":"decision"},
+            {"id":"b3","label":"3. Kiểm tra tồn kho: còn hàng?","role":"Mua hàng","shape":"decision"},
+            {"id":"xk","label":"Xuất kho","role":"Mua hàng"},{"id":"k1","label":"Kết thúc","shape":"end"},
+            {"id":"b4","label":"4. Lấy báo giá (ít nhất 3 NCC)","role":"Mua hàng"},
+            {"id":"b5","label":"5. Lập bảng so sánh báo giá","role":"Mua hàng"},
+            {"id":"b6","label":"6. Kiểm tra ngân sách: đủ?","role":"Kế toán","shape":"decision"},
+            {"id":"b7","label":"7. Đơn từ 50 triệu trở lên?","shape":"decision"},
+            {"id":"b8","label":"8. Duyệt đơn?","role":"Giám đốc","shape":"decision"},
+            {"id":"k2","label":"Kết thúc: phiếu bị hủy","shape":"end"},{"id":"b9","label":"9. Gửi đơn đặt hàng cho NCC","role":"Mua hàng"},
+            {"id":"b10","label":"10. NCC giao hàng, nhận hàng","role":"Người yêu cầu"},
+            {"id":"b11","label":"11. Kiểm tra số lượng, chất lượng: đạt?","role":"Người yêu cầu","shape":"decision"},
+            {"id":"b12","label":"12. Yêu cầu NCC đổi hàng","role":"Mua hàng"},
+            {"id":"b13","label":"13. Đối chiếu đơn, phiếu nhận, hóa đơn","role":"Kế toán"},
+            {"id":"b14","label":"14. Thanh toán, lưu hồ sơ","role":"Kế toán"},{"id":"k3","label":"Kết thúc","shape":"end"}],
+            "edges":[{"from":"s","to":"b1"},{"from":"b1","to":"b2"},{"from":"b2","to":"b3","label":"Đồng ý"},
+            {"from":"b2","to":"b1","label":"Không: kèm lý do"},{"from":"b3","to":"xk","label":"Còn hàng"},{"from":"xk","to":"k1"},
+            {"from":"b3","to":"b4","label":"Hết hàng"},{"from":"b4","to":"b5"},{"from":"b5","to":"b6"},{"from":"b6","to":"b7","label":"Đủ"},
+            {"from":"b6","to":"b1","label":"Thiếu: giảm số lượng"},{"from":"b7","to":"b8","label":"Từ 50 triệu"},
+            {"from":"b7","to":"b9","label":"Dưới 50 triệu"},{"from":"b8","to":"b9","label":"Duyệt"},
+            {"from":"b8","to":"k2","label":"Không duyệt"},{"from":"b9","to":"b10"},{"from":"b10","to":"b11"},
+            {"from":"b11","to":"b13","label":"Đạt"},{"from":"b11","to":"b12","label":"Không đạt"},{"from":"b12","to":"b10"},
+            {"from":"b13","to":"b14"},{"from":"b14","to":"k3"}]}"#;
+
+    fn purchase(change: &[(&str, &str)]) -> (Model, Vec<Problem>) {
+        let src = change.iter().fold(PURCHASE.to_owned(), |s, (a, b)| s.replace(a, b));
+        let (m, problems, _) = build(&pyjson::loads(&src).expect("json"));
+        (m.expect("model"), problems)
+    }
+
+    fn place(m: &Model, id: &str) -> (f64, f64, f64, f64) {
+        m.nodes.iter().position(|n| n.id == id).and_then(|i| m.geo.get(i)).copied().expect("node")
+    }
+
+    #[test]
+    fn a_purchase_flow_fits_one_page() {
+        let (m, problems) = purchase(&[]);
+        assert!(problems.is_empty(), "{:?}", problems.iter().map(Problem::line).collect::<Vec<_>>());
+        assert_eq!(m.crossings, 0);
+        assert!(print_pt(&m, PAGE.0, PAGE.1) >= MIN_PT, "{}", print_line(&m));
+        assert!(print_line(&m).starts_with("print: on A4 portrait"), "{}", print_line(&m));
+        // the main path is one straight column, from top to bottom
+        let main = ["s", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "b9", "b10", "b11", "b13", "b14", "k3"].map(|id| place(&m, id));
+        assert!(main.windows(2).all(|w| matches!(w, [a, b] if (a.0 - b.0).abs() < 0.5 && a.1 < b.1)), "{main:?}");
+        // a short exit stands beside its decision
+        for (from, to) in [("b3", "xk"), ("b8", "k2"), ("b11", "b12")] {
+            assert!((place(&m, from).1 - place(&m, to).1).abs() < 0.5, "{from} {to}");
+        }
+        // decisions are flat, so their text needs two lines at most
+        assert!(m.nodes.iter().zip(&m.geo).filter(|(n, _)| n.shape == "decision").all(|(n, g)| n.lines.len() < 3 && g.2 > g.3 * 2.5));
+    }
+
+    #[test]
+    fn returns_to_one_step_meet() {
+        let (m, _) = purchase(&[]);
+        assert!(!spine::joints(&m).is_empty(), "two ways lead back to step 1");
+        // lines that only cross get no dot
+        assert!(spine::joints(&build_example("block").0).is_empty());
+    }
+
+    #[test]
+    fn roles_stand_in_the_box() {
+        let (m, _) = purchase(&[]);
+        let svg = render::render_svg(&m);
+        assert_eq!(svg.matches(">Mua hàng</text>").count(), 6);
+        let fills = |svg: &str| TONES.iter().filter(|t| svg.contains(&format!("fill=\"{}\"", t.1))).count();
+        assert!(fills(&svg) >= 4);
+        for other in [render::render_drawio(&m), render::render_mermaid(&m, false)] {
+            assert!(other.contains("Mua hàng"), "{other}");
+        }
+        assert!(alt::describe(&m, true).contains("Xuất kho = Mua hàng"));
+        // no fill per role on request, and never beside the tones of the spec
+        let (plain, _) = purchase(&[("\"type\":\"flow\"", "\"type\":\"flow\",\"role_fill\":false")]);
+        assert!(plain.nodes.iter().all(|n| n.tone.is_none()));
+        let (own, _) = purchase(&[("\"label\":\"Xuất kho\"", "\"label\":\"Xuất kho\",\"tone\":\"teal\"")]);
+        assert_eq!(own.nodes.iter().filter(|n| n.tone.is_some()).count(), 1);
+        // a role belongs to the steps of a flow
+        let v = pyjson::loads(r#"{"type":"block","nodes":[{"id":"a","label":"A","role":"x"}]}"#).expect("json");
+        assert!(build(&v).1.iter().any(|p| p.line().starts_with("S03 node \"a\": \"role\" is only for")));
+    }
+
+    #[test]
+    fn small_print_is_said() {
+        // tall: ten steps with many items; wide: a flow to the right
+        let items = ",\"items\":[\"một\",\"hai\",\"ba\",\"bốn\",\"năm\"]";
+        let ids: Vec<String> = (0..10).map(|k| format!("s{k}")).collect();
+        let nodes: Vec<(&str, &str)> = ids.iter().map(|i| (i.as_str(), items)).collect();
+        let edges: Vec<(&str, &str)> = ids.windows(2).filter_map(|w| Some((w.first()?.as_str(), w.get(1)?.as_str()))).collect();
+        let mut v = spec("flow", &nodes, &edges);
+        let tall = print_line(&build(&v).0.expect("model"));
+        assert!(tall.starts_with("CHECK print:") && tall.contains("the height is the limit"), "{tall}");
+        if let Some(o) = v.as_object_mut() {
+            o.insert("direction".into(), "LR".into());
+        }
+        let (m, _, _) = build(&v);
+        let wide = print_line(&m.expect("model"));
+        assert!(wide.starts_with("CHECK print:") && !wide.contains("the height is the limit"), "{wide}");
+        assert!(print_line(&build_example("flow").0).starts_with("print:"));
+    }
+
+    #[test]
+    fn the_order_of_the_spec_keeps_the_layers() {
+        assert!(purchase(&[]).0.compact);
+        assert!(!purchase(&[("\"type\":\"flow\"", "\"type\":\"flow\",\"order\":\"input\"")]).0.compact);
+        assert!(!purchase(&[("\"type\":\"flow\"", "\"type\":\"flow\",\"direction\":\"LR\"")]).0.compact);
     }
 
     #[test]
@@ -1523,7 +1752,7 @@ mod tests {
         let v = pyjson::loads(r#"{"type":"flow","nodes":[{"id":"a","label":"A","shap":"start"}]}"#).expect("json");
         let (m, p, _) = build(&v);
         assert!(m.is_none());
-        assert_eq!(p.first().map(Problem::line).as_deref(), Some("S02 nodes[0]: unknown key \"shap\". Fix: did you mean \"shape\"? allowed keys: id, label, shape, items, group, tone."));
+        assert_eq!(p.first().map(Problem::line).as_deref(), Some("S02 nodes[0]: unknown key \"shap\". Fix: did you mean \"shape\"? allowed keys: id, label, shape, items, group, tone, role."));
     }
 
     #[test]

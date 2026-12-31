@@ -19,12 +19,18 @@ pub(super) fn node_box(m: &Model, i: usize) -> B {
 // ---------------------------------------------------------------------------------------------- SVG
 
 pub(super) fn svg_text(x: f64, y: f64, lines: &[String], size: f64, anchor: &str, weight: Option<&str>, fill: &str) -> Vec<String> {
+    svg_lines(x, y, lines, (size, LH), anchor, weight, fill)
+}
+
+/// `font`: size and line height.
+fn svg_lines(x: f64, y: f64, lines: &[String], font: (f64, f64), anchor: &str, weight: Option<&str>, fill: &str) -> Vec<String> {
+    let (size, lh) = font;
     let mut out = Vec::new();
     for (k, l) in lines.iter().enumerate() {
         let mut attrs = format!(
             "x=\"{:.1}\" y=\"{:.1}\" font-size=\"{:.0}\" text-anchor=\"{anchor}\" fill=\"{fill}\"",
             x,
-            y + k as f64 * size * LH,
+            y + k as f64 * size * lh,
             size
         );
         if let Some(w) = weight {
@@ -35,7 +41,7 @@ pub(super) fn svg_text(x: f64, y: f64, lines: &[String], size: f64, anchor: &str
     out
 }
 
-fn node_svg(n: &Node, geo: B) -> Vec<String> {
+fn node_svg(m: &Model, n: &Node, geo: B) -> Vec<String> {
     if n.shape == "entity" {
         return er::entity_svg(n, geo);
     }
@@ -53,7 +59,21 @@ fn node_svg(n: &Node, geo: B) -> Vec<String> {
                 format!("<circle cx=\"{cx:.1}\" cy=\"{cy:.1}\" r=\"{:.1}\" fill=\"{INK}\"/>", w / 2.0 - 5.0),
             ];
         }
-        "decision" | "choice" => out.push(format!(
+        // flat, with pointed ends: the question has the whole width of the box
+        "decision" => {
+            let k = spine::TIP.min(w / 4.0);
+            out.push(format!(
+                "<polygon points=\"{x:.1},{cy:.1} {:.1},{y:.1} {:.1},{y:.1} {:.1},{cy:.1} {:.1},{:.1} {:.1},{:.1}\" {a}/>",
+                x + k,
+                x + w - k,
+                x + w,
+                x + w - k,
+                y + h,
+                x + k,
+                y + h
+            ));
+        }
+        "choice" => out.push(format!(
             "<polygon points=\"{cx:.1},{y:.1} {:.1},{cy:.1} {cx:.1},{:.1} {x:.1},{cy:.1}\" {a}/>",
             x + w,
             y + h
@@ -98,11 +118,17 @@ fn node_svg(n: &Node, geo: B) -> Vec<String> {
         return out;
     }
     let items: Vec<String> = n.items.iter().map(|i| format!("\u{2022} {i}")).collect();
-    let total = n.lines.len() as f64 * FONT * LH + if items.is_empty() { 0.0 } else { 8.0 + items.len() as f64 * FONT_ITEM * LH };
-    let top = cy - total / 2.0 + if s == "store" { 8.0 } else { 0.0 };
-    out.extend(svg_text(cx, top + FONT * 1.05, &n.lines, FONT, "middle", if items.is_empty() { None } else { Some("600") }, ink));
+    let lh = m.line_h();
+    let base = lh / 2.0 + 0.35;
+    let mut top = cy - body_height(n, lh) / 2.0 + if s == "store" { 8.0 } else { 0.0 };
+    out.extend(svg_lines(cx, top + FONT * base, &n.lines, (FONT, lh), "middle", if items.is_empty() { None } else { Some("600") }, ink));
+    top += n.lines.len() as f64 * FONT * lh;
+    if let Some(role) = &n.role {
+        out.extend(svg_text(cx, top + spine::FONT_ROLE * base, std::slice::from_ref(role), spine::FONT_ROLE, "middle", None, ink));
+        top += spine::FONT_ROLE * lh;
+    }
     if !items.is_empty() {
-        let iy = top + n.lines.len() as f64 * FONT * LH + 8.0;
+        let iy = top + 8.0;
         out.push(format!(
             "<line x1=\"{:.1}\" y1=\"{:.1}\" x2=\"{:.1}\" y2=\"{:.1}\" stroke=\"{stroke}\" stroke-width=\"0.8\"/>",
             x + 10.0,
@@ -110,7 +136,7 @@ fn node_svg(n: &Node, geo: B) -> Vec<String> {
             x + w - 10.0,
             iy - 4.0
         ));
-        out.extend(svg_text(x + PAD_X, iy + FONT_ITEM * 1.05, &items, FONT_ITEM, "start", None, ink));
+        out.extend(svg_lines(x + PAD_X, iy + FONT_ITEM * base, &items, (FONT_ITEM, lh), "start", None, ink));
     }
     out
 }
@@ -133,16 +159,17 @@ fn svg_with(m: &Model, sfx: &str) -> String {
         format!("<desc id=\"dd-{sfx}\">{}</desc>", esc(&alt::describe(m, true))),
     ];
     if m.ty != "er" {
+        let head = if m.compact { 6 } else { 9 };
         out.push(format!(
-            "<defs><marker id=\"ah-{sfx}\" viewBox=\"0 0 10 10\" refX=\"9.5\" refY=\"5\" markerWidth=\"9\" markerHeight=\"9\" orient=\"auto\"><path d=\"M0,0 L10,5 L0,10 z\" fill=\"{LINE}\"/></marker>"
+            "<defs><marker id=\"ah-{sfx}\" viewBox=\"0 0 10 10\" refX=\"9.5\" refY=\"5\" markerWidth=\"{head}\" markerHeight=\"{head}\" orient=\"auto\"><path d=\"M0,0 L10,5 L0,10 z\" fill=\"{LINE}\"/></marker>"
         ));
         out.push(format!(
-            "<marker id=\"ao-{sfx}\" viewBox=\"0 0 10 10\" refX=\"9.5\" refY=\"5\" markerWidth=\"9\" markerHeight=\"9\" orient=\"auto\"><path d=\"M0,0 L10,5 L0,10\" fill=\"none\" stroke=\"{LINE}\" stroke-width=\"1.5\"/></marker></defs>"
+            "<marker id=\"ao-{sfx}\" viewBox=\"0 0 10 10\" refX=\"9.5\" refY=\"5\" markerWidth=\"{head}\" markerHeight=\"{head}\" orient=\"auto\"><path d=\"M0,0 L10,5 L0,10\" fill=\"none\" stroke=\"{LINE}\" stroke-width=\"1.5\"/></marker></defs>"
         ));
     }
     out.push("<rect width=\"100%\" height=\"100%\" fill=\"#FFFFFF\"/>".to_owned());
     if !m.title.is_empty() {
-        out.extend(svg_text(MARGIN, MARGIN + FONT_TITLE, std::slice::from_ref(&m.title), FONT_TITLE, "start", Some("600"), INK));
+        out.extend(svg_text(m.margin(), m.margin() + FONT_TITLE, std::slice::from_ref(&m.title), FONT_TITLE, "start", Some("600"), INK));
     }
     for (gid, (x, y, gw, gh)) in group_boxes(m) {
         let label = m.groups.iter().find(|g| g.id == gid).map_or("", |g| g.label.as_str());
@@ -184,19 +211,24 @@ fn svg_with(m: &Model, sfx: &str) -> String {
         ));
         out.extend(er::ends_svg(e));
     }
+    if m.compact {
+        out.extend(spine::joints(m).iter().map(|(x, y)| format!("<circle cx=\"{x:.1}\" cy=\"{y:.1}\" r=\"3\" fill=\"{LINE}\"/>")));
+    }
     for (i, n) in m.nodes.iter().enumerate() {
-        out.extend(node_svg(n, m.geo.at(i)));
+        out.extend(node_svg(m, n, m.geo.at(i)));
     }
     for e in &m.edges {
         if let Some((x, y, bw, bh)) = e.label_box.filter(|_| !e.lines.is_empty()) {
             out.push(format!(
                 "<rect x=\"{x:.1}\" y=\"{y:.1}\" width=\"{bw:.1}\" height=\"{bh:.1}\" fill=\"#FFFFFF\" fill-opacity=\"0.92\"/>"
             ));
-            out.extend(svg_text(x + bw / 2.0, y + 2.0 + FONT_EDGE, &e.lines, FONT_EDGE, "middle", None, INK));
+            let (size, lh) = (m.edge_font(), m.line_h());
+            let first = if m.compact { size * (lh / 2.0 + 0.35) } else { 2.0 + size };
+            out.extend(svg_lines(x + bw / 2.0, y + first, &e.lines, (size, lh), "middle", None, INK));
         }
     }
     if !m.note.is_empty() {
-        out.extend(svg_text(MARGIN, h as f64 - MARGIN, std::slice::from_ref(&m.note), FONT_EDGE, "start", None, MUTED));
+        out.extend(svg_text(m.margin(), h as f64 - m.margin(), std::slice::from_ref(&m.note), m.edge_font(), "start", None, MUTED));
     }
     out.push("</svg>".to_owned());
     out.join("\n") + "\n"
@@ -208,7 +240,8 @@ fn drawio_shape(shape: &str) -> &'static str {
     match shape {
         "state" => "rounded=1;arcSize=20;",
         "start" | "end" => "rounded=1;arcSize=50;",
-        "decision" | "choice" => "rhombus;",
+        "decision" => "shape=hexagon;perimeter=hexagonPerimeter2;fixedSize=1;size=16;",
+        "choice" => "rhombus;",
         "io" => "shape=parallelogram;perimeter=parallelogramPerimeter;size=0.1;",
         "store" => "shape=cylinder3;boundedLbl=1;size=8;",
         "external" => "rounded=1;arcSize=8;dashed=1;",
@@ -219,11 +252,12 @@ fn drawio_shape(shape: &str) -> &'static str {
 }
 
 fn drawio_label(n: &Node) -> String {
+    let role = n.role.as_ref().map_or_else(String::new, |r| format!("<br><font style=\"font-size:{:.0}px\">{}</font>", spine::FONT_ROLE, esc(r)));
     if n.items.is_empty() {
-        return esc(&n.label);
+        return if role.is_empty() { esc(&n.label) } else { esc(&format!("{}{role}", esc(&n.label))) };
     }
     let inner = format!(
-        "<b>{}</b><hr><div style=\"text-align:left\">{}</div>",
+        "<b>{}</b>{role}<hr><div style=\"text-align:left\">{}</div>",
         esc(&n.label),
         n.items.iter().map(|i| format!("\u{2022} {}", esc(i))).collect::<Vec<_>>().join("<br>")
     );
@@ -250,7 +284,7 @@ pub(super) fn render_drawio(m: &Model) -> String {
             "<mxCell id=\"title\" value=\"{}\" style=\"text;html=1;align=left;verticalAlign=middle;fontStyle=1;fontSize={:.0};fontFamily={font};\" vertex=\"1\" parent=\"1\">{}</mxCell>",
             esc(&m.title),
             FONT_TITLE,
-            geom(MARGIN, MARGIN, 200.0_f64.max(text_w(&m.title, FONT_TITLE) + 20.0), 28.0)
+            geom(m.margin(), m.margin(), 200.0_f64.max(text_w(&m.title, FONT_TITLE) + 20.0), 28.0)
         ));
     }
     for (gid, (x, y, w, h)) in group_boxes(m) {
@@ -299,7 +333,7 @@ pub(super) fn render_drawio(m: &Model) -> String {
                 esc(&e.label),
                 note_style.0,
                 note_style.1,
-                FONT_EDGE,
+                m.edge_font(),
                 geom(x, y, w, h)
             ));
             continue;
@@ -311,7 +345,7 @@ pub(super) fn render_drawio(m: &Model) -> String {
         };
         let mut st = format!(
             "edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor={LINE};strokeWidth=1.6;fontFamily={font};fontSize={:.0};labelBackgroundColor=#FFFFFF;{ends}{}",
-            FONT_EDGE,
+            m.edge_font(),
             if e.style == "dashed" { "dashed=1;" } else { "" }
         );
         let (first, last) = (e.points.first().copied().unwrap_or((0.0, 0.0)), e.points.last().copied().unwrap_or((0.0, 0.0)));
@@ -351,8 +385,8 @@ pub(super) fn render_drawio(m: &Model) -> String {
         cells.push(format!(
             "<mxCell id=\"note\" value=\"{}\" style=\"text;html=1;align=left;fontSize={:.0};fontColor={MUTED};fontFamily={font};\" vertex=\"1\" parent=\"1\">{}</mxCell>",
             esc(&m.note),
-            FONT_EDGE,
-            geom(MARGIN, m.h as f64 - MARGIN - 18.0, m.w as f64 - 2.0 * MARGIN, 22.0)
+            m.edge_font(),
+            geom(m.margin(), m.h as f64 - m.margin() - 18.0, m.w as f64 - 2.0 * m.margin(), 22.0)
         ));
     }
     let name = esc(if m.title.is_empty() { &m.ty } else { &m.title });
@@ -433,6 +467,9 @@ fn mm_acc(s: &str) -> String {
 
 fn mm_node_label(n: &Node) -> String {
     let mut t = mm_md_text(&n.label);
+    if let Some(role) = &n.role {
+        t.push_str(&format!("<br/>{}", mm_text(role)));
+    }
     if !n.items.is_empty() {
         t.push_str("<br/>");
         t.push_str(&n.items.iter().map(|i| format!("\u{2022} {}", mm_text(i))).collect::<Vec<_>>().join("<br/>"));

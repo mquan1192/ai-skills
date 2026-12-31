@@ -7,16 +7,20 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ### Added
 - `print`: `q design report-check` finds a total row whose number is not the sum of its column (H19, a CHECK), in Vietnamese, Japanese and English and in both number styles. Columns with a rate, an average, a unit or a text are left out.
 - `extract`: works with Playwright itself when `playwright-cli` is not installed: one small script opens the page, takes the same values and closes.
+- `diagram`: `role` on a step of a flow says who does it, as the last line of the box, with a quiet fill per role (`"role_fill": false` for none).
+- `diagram`: a `print` line gives the size of the smallest label on A4 portrait, `CHECK` under 7 pt with what to change.
 - **`q design shot FILE`** takes a PNG of a local HTML page, a deck (`--page N` or `all`) or an SVG with the installed browser, offline, so that Claude looks at its work. The skills `web`, `deck`, `chart` and `diagram` name it where they say "look". It never overwrites without `--force`.
 - `deck`: `q design deck-pdf` reports the real text size inside a scaled figure (D24), low contrast (D25), a block over text or two texts over each other (D26) and a nearly empty slide (D27).
 - `chart`: `--highlight NAME` keeps one bar, line or slice in colour and greys the rest; `--drop-total` leaves out a total row; `--hide-title` for a slide that already has the title; `--width-mm`, `--height-mm`, `--tokens` and `--decimal-comma` as in `svg-chart`.
 - `chart`: CSV files separated by semicolons or tabs, with a BOM, with a decimal comma or thousands separators. A `NOTE` says how a number such as `1.240` was read when it can mean two values, and names a row that looks like a total.
 
 ### Changed
+- `chart`: horizontal bars give the names up to half of the width and break them between words, never leaving one or two characters alone; a missing value says "no data" on its row, or by name in the note; one series of bars has no scale, because each bar has its value.
 - `chart`: long names wrap; bars whose names still do not fit run to the right, with a `NOTE` (`--horizontal` asks for it and now works); dates are thinned out; names at the ends of lines are spread. A `CHECK` line says which texts still overlap or run out of the picture.
 - `chart`: every bad cell is listed in one run, not only the first. A row with more cells than the header is an error, or a `NOTE` when the extra cells are empty (`a,1,240,`). When the rows need more height than asked, a `NOTE` says so.
 - `svg-chart`: `--decimal-comma` only says how the file is read; the numbers on the chart follow `--lang`.
-- `diagram`: `flow` and `er` take up to 16 nodes and 24 edges (the other types stay at 9 and 12). When a layout has an overlap, 40 other orders are tried before the command gives up; block diagrams gain most.
+- **`diagram`: a flow from top to bottom keeps its main path in one straight column**, short exits beside their decision, returns on an outer lane; decisions are flat hexagons and the gaps are smaller. A purchase flow of 14 steps is 1,015 px high instead of 2,085 and fits one A4 page at 8.6 pt. `"order": "input"` keeps the earlier layout.
+- `diagram`: `flow` takes up to 24 nodes and 36 edges, `er` 16 and 24 (the other types stay at 9 and 12). When a layout has an overlap, 40 other orders are tried before the command gives up; block diagrams gain most.
 - `deck`: number cards of the template have equal width, the unit stands on its own line (`.unit`), little content is centred, a figure and its caption are centred together.
 - **`liquid-glass` is no longer listed in every session.** The router of `q-core` brings it when your message asks for the effect by name ("a liquid glass bar", "hiệu ứng kính lỏng", "リキッドグラスに"), and `/q-design:liquid-glass` works as before. Claude no longer opens it by itself, so without `q-core`, or with the router off, type the command. This frees 192 description characters.
 - `web`: a suggestion of liquid glass names the command to type.

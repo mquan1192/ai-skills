@@ -14,6 +14,7 @@ mod labels;
 pub mod number;
 mod pie;
 pub(crate) mod table;
+mod wrap;
 
 #[cfg(test)]
 pub(crate) use labels::trouble;
@@ -27,6 +28,7 @@ use qlib::pyjson::{self, Value};
 use qlib::enc::{self, Enc};
 use qlib::{num, out, text};
 use std::path::Path;
+use wrap::{wrap_mm, wrap_note};
 
 const DEFAULT_TOKENS: &str = include_str!("data/report-tokens.json");
 
@@ -37,16 +39,16 @@ const DASHES: [&str; 6] = ["", "6 3", "2 3", "8 3 2 3", "1 2", "10 4"];
 struct Words {
     source: &'static str,
     columns: &'static str,
-    gaps: &'static str,
+    no_data: &'static str,
     unit: &'static str,
     dropped: &'static str,
 }
 
 fn words(lang: &str) -> Words {
     match lang {
-        "vi" => Words { source: "Nguồn", columns: "cột", gaps: "ô trống không vẽ", unit: "Đơn vị", dropped: "không vẽ dòng" },
-        "ja" => Words { source: "出典", columns: "列", gaps: "空欄は描画なし", unit: "単位", dropped: "描画していない行" },
-        _ => Words { source: "Source", columns: "columns", gaps: "empty cells not drawn", unit: "Unit", dropped: "row not drawn" },
+        "vi" => Words { source: "Nguồn", columns: "cột", no_data: "không có số liệu", unit: "Đơn vị", dropped: "không vẽ dòng" },
+        "ja" => Words { source: "出典", columns: "列", no_data: "データなし", unit: "単位", dropped: "描画していない行" },
+        _ => Words { source: "Source", columns: "columns", no_data: "no data", unit: "Unit", dropped: "row not drawn" },
     }
 }
 
@@ -330,49 +332,6 @@ fn polyline(points: &[(f64, f64)], stroke: &str, dash: &str) -> String {
 }
 
 /// Characters that never begin a line of Japanese text (closing marks, small kana, the long vowel mark).
-const NO_LINE_START: &str = "、。，．・：；？！）」』】〉》〕］｝〜ー々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ";
-
-/// Lines of `s` no wider than `width` mm. Text that fits stays exactly as it is. Breaks come at spaces and between
-/// Japanese characters; a word wider than the line breaks between its characters.
-fn wrap_mm(s: &str, size: f64, width: f64) -> Vec<String> {
-    if text_w(s, size) <= width {
-        return vec![s.to_owned()];
-    }
-    let mut parts: Vec<String> = Vec::new();
-    let mut open = false; // the last part may still grow
-    for c in s.chars() {
-        let wide = text::east_asian_wide(c);
-        match parts.last_mut() {
-            Some(p) if text::is_space(c) || NO_LINE_START.contains(c) || (open && !wide) => p.push(c),
-            _ => parts.push(c.to_string()),
-        }
-        open = !wide && !text::is_space(c);
-    }
-    let fits = |s: &str| text_w(text::rstrip(s), size) <= width;
-    let mut out = Vec::new();
-    let mut cur = String::new();
-    for part in parts {
-        if !cur.is_empty() && !fits(&format!("{cur}{part}")) {
-            out.push(text::rstrip(&cur).to_owned());
-            cur.clear();
-        }
-        if fits(&part) {
-            cur.push_str(&part);
-            continue;
-        }
-        for c in part.chars() {
-            if !cur.is_empty() && !fits(&format!("{cur}{c}")) {
-                out.push(std::mem::take(&mut cur));
-            }
-            cur.push(c);
-        }
-    }
-    if !text::rstrip(&cur).is_empty() {
-        out.push(text::rstrip(&cur).to_owned());
-    }
-    out
-}
-
 /// What every form shares: page, colours, title, unit line and source note.
 struct Frame {
     width: f64,
@@ -405,7 +364,7 @@ impl Frame {
         let pt = text::py_float(digits).ok_or_else(|| format!("could not convert string to float: {}", text::repr(digits)))?;
         let size = pt * PT_TO_MM;
         let title = if p.hide_title { Vec::new() } else { wrap_mm(&p.title, size * 1.25, p.width_mm) };
-        let note = wrap_mm(note, size, p.width_mm);
+        let note = wrap_note(note, size, p.width_mm);
         let title_h = if title.is_empty() { size * 0.4 } else { size * 2.2 + (title.len() - 1) as f64 * size * 1.55 };
         let top = title_h + if p.unit.is_empty() { size * 1.0 } else { size * 2.4 };
         Ok(Frame {
@@ -471,8 +430,29 @@ impl Frame {
     }
 }
 
-/// The source note: `--source`, or the file and its columns; plus the number of gaps.
-fn note_text(p: &Params, d: &Loaded) -> String {
+/// The values that are missing, as a sentence for the note: by name when there are few.
+fn missing_text(p: &Params, d: &Loaded) -> String {
+    let w = words(&p.lang);
+    let first: String = w.no_data.chars().take(1).flat_map(char::to_uppercase).chain(w.no_data.chars().skip(1)).collect();
+    if d.gaps > 3 {
+        let all = d.labels.len() * d.ys.len();
+        return match p.lang.as_str() {
+            "vi" => format!("{first}: {} trên {all} giá trị", d.gaps),
+            "ja" => format!("{first}: {all}件中{}件", d.gaps),
+            _ => format!("{first}: {} of {all} values", d.gaps),
+        };
+    }
+    let mut names = Vec::new();
+    for (c, column) in d.ys.iter().zip(&d.series) {
+        for (l, _) in d.labels.iter().zip(column).filter(|(_, v)| v.is_none()) {
+            names.push(if d.ys.len() > 1 { format!("{l} ({c})") } else { l.clone() });
+        }
+    }
+    format!("{first}: {}", names.join(", "))
+}
+
+/// The source note: `--source`, or the file and its columns; plus the values that are missing, unless the drawing says it.
+fn note_text(p: &Params, d: &Loaded, drawn: bool) -> String {
     let w = words(&p.lang);
     let mut note = if p.source.is_empty() {
         let mut cols = vec![p.x.clone()];
@@ -481,8 +461,8 @@ fn note_text(p: &Params, d: &Loaded) -> String {
     } else {
         p.source.clone()
     };
-    if d.gaps > 0 {
-        note.push_str(&format!(" · {} ({})", w.gaps, d.gaps));
+    if d.gaps > 0 && !drawn {
+        note.push_str(&format!(" · {}", missing_text(p, d)));
     }
     if !d.dropped.is_empty() {
         note.push_str(&format!(" · {}: {}", w.dropped, d.dropped.join(", ")));
@@ -589,7 +569,7 @@ impl pie::Block for EndName {
 
 /// The SVG and its height in mm; a chart with long names grows beyond the height that was asked for.
 fn build(p: &Params, d: &Loaded, tokens: &Tokens, notes: &mut Vec<String>) -> Result<(String, f64), InputError> {
-    let mut f = Frame::new(p, tokens, &note_text(p, d))?;
+    let mut f = Frame::new(p, tokens, &note_text(p, d, false))?;
     let paint = Paint::new(p, d, &f.palette)?;
     let (size, lh) = (f.size, f.size * 1.25);
     let m = marks(&p.lang);
@@ -611,8 +591,9 @@ fn build(p: &Params, d: &Loaded, tokens: &Tokens, notes: &mut Vec<String>) -> Re
         })
         .collect();
     let desc = desc.join("; ");
+    let sideways = || hbar::build(p, d, Frame::new(p, tokens, &note_text(p, d, !stacked))?, &paint, m, &desc);
     if bars && p.horizontal {
-        return hbar::build(p, d, f, &paint, m, &desc);
+        return sideways();
     }
     let val = |k: usize, i: usize| d.series.get(k).and_then(|s| s.get(i)).copied().flatten();
     let mut values: Vec<f64> = d.series.iter().flat_map(|s| s.iter().flatten().copied()).collect();
@@ -649,7 +630,7 @@ fn build(p: &Params, d: &Loaded, tokens: &Tokens, notes: &mut Vec<String>) -> Re
         Some(a) if !bars || nys > 1 || values_fit || time => a,
         _ if bars => {
             notes.push("the names or the values do not fit side by side, so the bars run to the right (--horizontal); for upright bars shorten the names in a copy of the file".into());
-            return hbar::build(p, d, f, &paint, m, &desc);
+            return sideways();
         }
         _ => return Err(small()),
     };
@@ -1019,19 +1000,6 @@ mod tests {
         assert_eq!(r.get(1), Some(&(2, vec!["x, y".to_owned(), "2".to_owned()])));
         assert_eq!(r.get(2), Some(&(3, vec![])));
         assert_eq!(r.get(3), Some(&(5, vec!["m\nn".to_owned(), "3".to_owned()])));
-    }
-
-    #[test]
-    fn long_text_wraps() {
-        assert_eq!(wrap_mm("short  text ", 3.0, 100.0), ["short  text "]);
-        assert_eq!(wrap_mm("alpha beta gamma", 3.0, 18.0), ["alpha beta", "gamma"]);
-        // no line begins with the long vowel mark or a small kana
-        let lines = wrap_mm("外部インターフェース設計書", 3.0, 16.0);
-        assert_eq!(lines.concat(), "外部インターフェース設計書");
-        assert!(lines.len() > 1 && lines.iter().all(|l| !l.starts_with(['ー', 'ェ'])), "{lines:?}");
-        // one long word
-        let word = wrap_mm("a_very_long_column_name_without_spaces", 3.0, 20.0);
-        assert!(word.len() > 1 && word.iter().all(|l| text_w(l, 3.0) <= 20.0), "{word:?}");
     }
 
     #[test]

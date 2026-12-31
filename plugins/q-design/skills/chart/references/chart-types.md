@@ -33,7 +33,8 @@ Every type is an SVG. A chart type that is not in the table (scatter, map, histo
 - The SVG carries a `<title>` and a `<desc>` with the plotted numbers, and ids of its own, so several charts can stand inline on one page.
 - On a slide of the `deck` skill use the default size (`word`): the slide scales it to labels of about 15 px. `--size ppt` keeps the same label size on a picture twice as wide, so its text ends up too small there.
   Under a slide title that already says the message: `--hide-title`.
-- Long names wrap. Bars whose names or values still do not fit run to the right (`NOTE`; `--horizontal` asks for it: bar, stacked, compare). Dates are thinned out, all points are drawn (`NOTE`). What still overlaps gets a `CHECK:` line.
+- Long names wrap between words. Bars whose names or values still do not fit run to the right (`NOTE`; `--horizontal` asks for it: bar, stacked, compare). Dates are thinned out, all points are drawn (`NOTE`). What still overlaps gets a `CHECK:` line.
+- Bars to the right keep the order of the file: for a ranking, sort a copy of the file by value. With one series each bar has its value, so there is no scale; an empty cell says "no data" on its row.
 
 ## Data rules of the command
 

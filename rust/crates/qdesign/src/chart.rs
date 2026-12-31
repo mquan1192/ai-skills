@@ -565,7 +565,7 @@ mod tests {
         assert_eq!(chart(b"k,v\nA,1\n", &["--type", "line", "--x", "k", "--y", "v", "--horizontal"]).0, 2);
         // one thickness, also beside a name of two lines; a height that is not enough is said
         let csv = "k,v\nHải Phòng,12\nTrung tâm phân phối khu vực miền Trung và Tây Nguyên (kho lạnh),30\n倉庫,22\n";
-        for (height, note) in [("40", true), ("90", false)] {
+        for (height, note) in [("30", true), ("90", false)] {
             let mut svg = String::new();
             let (said, _, code) = qlib::out::capture(|| {
                 let r = chart(csv.as_bytes(), &["--type", "bar", "--x", "k", "--y", "v", "--horizontal", "--height-mm", height]);
@@ -576,8 +576,32 @@ mod tests {
             assert_eq!((code, thick.len()), (0, 3));
             thick.dedup();
             assert_eq!(thick.len(), 1, "{thick:?}");
-            assert_eq!(said.contains("mm of height, more than the 40 mm"), note, "{said}");
+            assert_eq!(said.contains("mm of height, more than the 30 mm"), note, "{said}");
         }
+    }
+
+    #[test]
+    fn a_missing_value_is_said_on_its_row() {
+        let csv = "k,v\nA,1\nB,\nC,3\n".as_bytes();
+        let args = ["--type", "bar", "--x", "k", "--y", "v", "--horizontal", "--allow-gaps"];
+        for (lang, said) in [("vi", "không có số liệu"), ("ja", "データなし"), ("en", "no data")] {
+            let (code, svg) = chart(csv, &[&args[..], &["--lang", lang]].concat());
+            assert_eq!((code, svg.matches(&format!(">{said}</text>")).count()), (0, 1), "{svg}");
+            // the row says it, so the note does not; each bar has its value, so there is no scale
+            assert!(!svg.contains("(1)") && svg.matches("<line ").count() == 1 && !svg.contains("text-anchor=\"middle\""), "{svg}");
+        }
+        // upright bars name it in the note
+        let (_, svg) = chart(csv, &["--type", "bar", "--x", "k", "--y", "v", "--allow-gaps", "--lang", "en"]);
+        assert!(svg.contains("No data: B") && !svg.contains(">no data<"), "{svg}");
+        // several series and stacks keep their scale; a stack cannot show the gap
+        let two = b"k,a,b\nA,1,2\nB,2,\n";
+        let (_, svg) = chart(two, &["--type", "bar", "--x", "k", "--y", "a,b", "--horizontal", "--allow-gaps", "--lang", "en"]);
+        assert!(svg.contains(">no data</text>") && svg.contains("text-anchor=\"middle\"") && !svg.contains("No data"), "{svg}");
+        let (_, svg) = chart(two, &["--type", "stacked", "--x", "k", "--y", "a,b", "--horizontal", "--allow-gaps", "--lang", "en"]);
+        assert!(svg.contains("No data: B (b)"), "{svg}");
+        let many = b"k,v\nA,\nB,\nC,\nD,\nE,3\n";
+        let (_, svg) = chart(many, &["--type", "bar", "--x", "k", "--y", "v", "--allow-gaps", "--lang", "en"]);
+        assert!(svg.contains("No data: 4 of 5 values"), "{svg}");
     }
 
     #[test]
