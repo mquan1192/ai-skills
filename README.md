@@ -97,7 +97,7 @@ Gói nào cũng cần `q-core`; Claude Code tự cài nó cùng gói đầu tiê
 /plugin install q-code@qkit
 ```
 
-Mở phiên mới: `q-core` tự nhận hệ của máy, tải chương trình `q` (khoảng 16 MB, một lần) và kiểm SHA-256. Gõ `/q-core:doctor`, dòng `program` là `OK` là đạt.
+Mở phiên mới: `q-core` tự nhận hệ của máy, tải chương trình `q` (khoảng 18 MB, một lần) và kiểm SHA-256. Gõ `/q-core:doctor`, dòng `program` là `OK` là đạt.
 
 **Phiên cloud:** thêm các lệnh cài vào setup script của môi trường; mạng cần ra được `github.com` và `release-assets.githubusercontent.com`. Các dòng cần chép, máy không có mạng, cài chung cho cả nhóm: [`docs/guide/install.md`](docs/guide/install.md).
 
