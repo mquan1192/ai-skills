@@ -8,16 +8,16 @@
       "bytes": 561
     },
     "CHANGELOG.md": {
-      "sha256": "2bb6b2495dc5f2deb9c2f33b924b7d96c42bba4c4585599ce6d30fe39c5d68de",
-      "bytes": 27863
+      "sha256": "afde9abdeb87f41a401a4c32af28bb15e68fe53badb38d9fbb7371003c56d99d",
+      "bytes": 28805
     },
     "README.en.md": {
-      "sha256": "541337a3bf94efe95dc148f0c92e5b0de5e268c21998f2e1065fc92fdcec79c1",
-      "bytes": 11751
+      "sha256": "87360fc00076a84256af847038a9b9b22fbd429d20b52d1beac370486b0994a2",
+      "bytes": 11777
     },
     "README.md": {
-      "sha256": "f4827ee099e0e67497ba4f8eb9364067996c34eef0b5bd32ae2205d7019fc976",
-      "bytes": 12245
+      "sha256": "a41fa1cfc7c6cd584df343082bd25d6940521e211459712a900159a2da056aac",
+      "bytes": 12285
     },
     "config/models.json": {
       "sha256": "5473598189e4af13659bb26e32ea87cbe2451c7f40ab6e4485f2b35bf37619d0",
@@ -40,12 +40,12 @@
       "bytes": 3305
     },
     "docs/details.en.md": {
-      "sha256": "9f5f7ada4ffcb6f2d77194d0fe747708493c7228cc8c75e9038f4e4473013182",
-      "bytes": 26296
+      "sha256": "7ecd0f57ee6fbe14606ba2250821d05e0a15c05577375ebc05d6772ff2d64c47",
+      "bytes": 28952
     },
     "docs/details.md": {
-      "sha256": "a0c85288a4fc019048dcdfc1f5d93282db1d2f31f97ad23b2ee7440da22c14f1",
-      "bytes": 28761
+      "sha256": "df613b4a61acd7eacccdfae6080ebc00b0ad34c76522a62134e6e2f134a739fa",
+      "bytes": 32026
     },
     "docs/img/f1-card.en.json": {
       "sha256": "67304d794aa5cbf74310d5993bac2951c4272275877c7bd426eabf8c17b76a76",
@@ -86,6 +86,10 @@
     "evals/card.triggers.json": {
       "sha256": "84f0ff88f40ddb7355fd32eba4ad0953e45b0e812df934b1dbe2b8e65de24b08",
       "bytes": 8184
+    },
+    "evals/plan.triggers.json": {
+      "sha256": "b7f4d722acec6d6b5d9f0feec54584ffe3f0cee16e810168d729726768671f79",
+      "bytes": 4389
     },
     "evals/require-from-notes/case.yaml": {
       "sha256": "3c4280be1a716225c647c678aca0659fcb3ebe4a7b36e6a42d61955f2f26867c",
@@ -158,6 +162,26 @@
     "skills/card/references/team-card.md": {
       "sha256": "c8e0bcf6778e60e9a6e112f3acc3157bb54f5dcce83adde0afbe9a19c76a7eb6",
       "bytes": 2010
+    },
+    "skills/plan/README.en.md": {
+      "sha256": "58c8d1bd17205157b463ca55cc3beeb866c393d69a7f8966d751dedec7d8c623",
+      "bytes": 3859
+    },
+    "skills/plan/README.md": {
+      "sha256": "9aa2fb65b92d568d6d9186ce389a2b1313461e520f1db567f0dc3f8e7c5e94b9",
+      "bytes": 4303
+    },
+    "skills/plan/SKILL.md": {
+      "sha256": "3628cd736319a227f2d37651726296531f082d8094c7cfe5520c25c0d891c680",
+      "bytes": 6878
+    },
+    "skills/plan/assets/issues.csv": {
+      "sha256": "dd52f540a82fe9ae66f2169bef7d61e0fb597649d106bb8b6a29ca966913b86b",
+      "bytes": 455
+    },
+    "skills/plan/assets/plan.csv": {
+      "sha256": "ccc80c2fd6eda1ccb6277c2567929c7c2cf7e081da639d13a3f0d765cc4d36b1",
+      "bytes": 1186
     },
     "skills/require/SKILL.md": {
       "sha256": "00780de227516b4d827a910841ffe790137c932e7b50e0ee8a16e99b8dc1b223",

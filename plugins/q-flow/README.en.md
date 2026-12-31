@@ -24,6 +24,7 @@ Version 4.3.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 | `/q-flow:card release 001-fix-greeting` | Freezes, calls a review sub-agent, previews, then releases if every condition is met | `OK: 001-fix-greeting RELEASED (manifest 62cbbd8c…).`; a condition missing: `REFUSED: release --if-safe: 2 check(s) failed …` |
 | `/q-flow:card status` | Refreshes the progress table, lists tickets waiting too long | `board: 1 card(s) -> docs/process/PROGRESS.md` |
 | `/q-flow:require "export orders to a file"` | Asks with choices, writes requirements, an error table and acceptance criteria; no code | `Requirements_<name>_<date>.md`; its first line says whether it is ready for a card |
+| `/q-flow:plan make spec.md` | A project plan for people: WBS, effort and dates as CSV, then the check | The CSV file and `plan-check: OK` or a list of `FAIL` lines |
 | `/q-flow:tasks claim T-01` | `multi` mode only: claim a task in `.workflow/tasks/`, hold its lease, note progress, report done | `OK: task T-01 claimed by s1 until … TOKEN …`; overlapping write set: `REFUSED: …` |
 
 `q` prints English; Claude answers you in the `language` setting. Commands around a card (`trash`, `daily`, `scope-check`, `skills`, `outscan`): [docs/details.en.md](docs/details.en.md#clean-up-day-report-scope-check-and-output-scan-220).
@@ -81,8 +82,9 @@ Mode `solo` (default) uses `/q-flow:card` with the role `SOLO`. Mode `multi` (ol
 | ⚡ Runs by itself | skill `card` | A code or script change that must be verified before it ships: baseline, gate, freeze with a manifest, independent review, release with an approval line | [skill README](skills/card/README.en.md) |
 | ⌨️ Typed only | skill `tasks` | `multi` mode: create and claim tasks by file, leases, stop orders, takeover, check levels, decision table, model tiers, one task through the API (paid) | [skill README](skills/tasks/README.en.md) |
 | ⌨️ Typed only | skill `require` (beta) | Settles the requirements before a card | [SKILL.md](skills/require/SKILL.md) |
+| ⌨️ Typed only | skill `plan` | Project plan and weekly issue table | [skill README](skills/plan/README.en.md) |
 | 🪝 Hook | `flow-clearguard` | Blocks clearing another session (off by default). The context reminder comes from the `q-core` router (item `context`). Installer options: `--turnlog`, `--donewatch`. A folder install has no hooks in the cloud threads of Projects | [Hooks](docs/details.en.md#hooks) |
-| 📜 Script | `q flow` | Card and task commands: `intake`, `manifest`, `gate`, `ticket`, `release`, `scope-check`, `outscan`, `board`, `trash`, `daily`, `skills`, `task`, `autonomy`, `ma-run`, … | [skill README](skills/card/README.en.md) |
+| 📜 Script | `q flow` | Card and task commands: `intake`, `manifest`, `gate`, `ticket`, `release`, `scope-check`, `outscan`, `board`, `trash`, `daily`, `skills`, `plan-check`, `raid-check`, `task`, … | [skill README](skills/card/README.en.md) |
 | 🩺 doctor | `q doctor` | Health check of the install, why a hook is silent; read-only | [Hooks](docs/details.en.md#hooks) |
 
 ## 📦 Install, check, uninstall
@@ -123,8 +125,7 @@ Full table (`zones`, `release`, `clearguard`, `trash`, `daily`, `outscan`, `task
 | Layer | Characters | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions, `CLAUDE.md` block) | 296 (`q-flow:card`) + 277 (`CLAUDE.md` block); `q-flow:tasks` 366 is typed only and not loaded | `qdev budget-check --plugin plugins/q-flow` (in the repository); `q flow preload` in a project |
-| When used (`SKILL.md` body) | `q-flow:card` 6,158 · `q-flow:tasks` 6,555 · `q-flow:require` 6,491 bytes; the target is 6,144 bytes | as above |
-| Hook (each print) | ≤ 200 (context reminder, `q-core` router), ≤ 160 (`flow-clearguard`); silent below the threshold | [Hooks](docs/details.en.md#hooks) |
+| When used (`SKILL.md` body) | `q-flow:card` 6,158 · `q-flow:tasks` 6,555 · `q-flow:require` 6,491 · `q-flow:plan` 6,141 bytes; the target is 6,144 bytes | as above |
 
 ## 🔒 Safety
 
@@ -145,7 +146,7 @@ Full table (`zones`, `release`, `clearguard`, `trash`, `daily`, `outscan`, `task
 <details>
 <summary>Upgrade · Tests · License</summary>
 
-Upgrade: run the installer again; files you edited are kept and reported as conflicts. From 3.x: the configuration moves to schema 3; `/q-flow:tasks` replaces the skills `team` and `lead`. Details: [docs/details.en.md](docs/details.en.md#upgrade-and-moving-from-old-names).
+Upgrade: run the installer again; files you edited are kept. Details: [docs/details.en.md](docs/details.en.md#upgrade-and-moving-from-old-names).
 
 Tests: `cargo test --locked -p qflow` (in `rust/`); cases for a real session are in `tests/smoke/`.
 
