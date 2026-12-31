@@ -71,6 +71,7 @@ impl Table {
             notes.push(format!("{path} is separated by {}", sep_name(table.separator)));
         }
         table.long_rows()?;
+        table.split_numbers(wanted, notes);
         Ok(table)
     }
 
@@ -91,6 +92,31 @@ impl Table {
             "row {}: more cells than the header has ({n}); a number with a comma in it needs quotes in this file",
             bad.join(", ")
         ))
+    }
+
+    /// Rows with empty cells after the last column. `a,1,240,` under `k,v,note` may be the number 1,240 without quotes,
+    /// so it is said; a file that ends every row with a separator is not, unless a number looks split in all of them.
+    fn split_numbers(&self, wanted: &[&str], notes: &mut Vec<String>) {
+        let n = self.header.len();
+        let long: Vec<usize> = (0..self.rows.len()).filter(|k| self.rows.get(*k).is_some_and(|r| r.len() > n)).collect();
+        let digits = |c: Option<&String>, len: std::ops::RangeInclusive<usize>| {
+            c.is_some_and(|c| len.contains(&text::strip(c).len()) && text::strip(c).bytes().all(|b| b.is_ascii_digit()))
+        };
+        let split = |r: &Vec<String>| {
+            (0..n).any(|i| self.header.get(i).is_some_and(|h| wanted.contains(&h.as_str())) && digits(r.get(i), 1..=3) && digits(r.get(i + 1), 3..=3))
+        };
+        let habit = long.len() == self.rows.len() && long.len() > 1;
+        if long.is_empty() || (habit && !(self.separator == ',' && self.rows.iter().all(split))) {
+            return;
+        }
+        let mut names: Vec<String> = long.iter().take(5).map(|k| self.rowno(*k).to_string()).collect();
+        if long.len() > 5 {
+            names.push(format!("and {} more", long.len() - 5));
+        }
+        notes.push(format!(
+            "row {}: more cells than the header has ({n}), the last ones empty; look at the values: a number with a comma in it needs quotes in this file",
+            names.join(", ")
+        ));
     }
 
     /// The cells of one column; `None` where a short row has no such cell.
@@ -196,18 +222,24 @@ impl Table {
         };
         let read = |c: &str, m| plain(c, m).unwrap_or_default();
         let other = if marks == Marks::Point { Marks::Comma } else { Marks::Point };
-        let unsure = cells.iter().find(|c| {
-            let (a, b) = (read(c, marks), read(c, other));
-            point == comma && !a.is_empty() && !b.is_empty() && a != b
-        });
-        if let Some(c) = unsure {
-            let mark = if c.contains(',') { "comma" } else { "point" };
+        // said whatever the other cells are: 1.240 beside 12.5 may still be a thousand
+        let unsure = |mark: char| {
+            cells.iter().find(|c| {
+                let (a, b) = (read(c, marks), read(c, other));
+                c.contains(mark) && !a.is_empty() && !b.is_empty() && a != b
+            })
+        };
+        let found: Vec<(&str, &&str)> =
+            [("comma", ','), ("point", '.')].into_iter().filter_map(|(name, c)| Some((name, unsure(c)?))).collect();
+        for (mark, c) in &found {
+            let mark = *mark;
             let (now, not) = match (marks, mark) {
                 (Marks::Point, "comma") | (Marks::Comma, "point") => ("separates thousands", "is the decimal mark"),
                 _ => ("is the decimal mark", "separates thousands"),
             };
             let fix = match (marks, mark) {
-                (Marks::Point, _) => "add --decimal-comma",
+                (Marks::Point, _) if comma == 0 => "add --decimal-comma",
+                (Marks::Point, "comma") => "write a point there in a copy of the file",
                 (Marks::Comma, "point") => "write a comma there in a copy of the file",
                 _ => "remove it in a copy of the file",
             };
@@ -215,7 +247,9 @@ impl Table {
                 "\"{c}\" was read as {} (assumed: the {mark} {now}); if the {mark} {not}, {fix} and run again",
                 read(c, marks)
             ));
-        } else if let Some(c) = cells.iter().find(|c| !read(c, marks).is_empty() && read(c, marks) != c.replace('−', "-")) {
+        }
+        let changed = cells.iter().find(|c| !read(c, marks).is_empty() && read(c, marks) != c.replace('−', "-"));
+        if let Some(c) = changed.filter(|_| found.is_empty()) {
             notes.push(format!("numbers like \"{c}\" were read as {}", read(c, marks)));
         }
         marks

@@ -33,11 +33,12 @@ Every type is an SVG. A chart type that is not in the table (scatter, map, histo
 - The SVG carries a `<title>` and a `<desc>` with the plotted numbers, and ids of its own, so several charts can stand inline on one page.
 - On a slide of the `deck` skill use the default size (`word`): the slide scales it to labels of about 15 px. `--size ppt` keeps the same label size on a picture twice as wide, so its text ends up too small there.
   Under a slide title that already says the message: `--hide-title`.
-- Long names wrap. Bars whose names or values still do not fit run to the right (`NOTE`; `--horizontal` asks for it: bar, stacked, compare). Dates are thinned out, all points are drawn (`NOTE`). What still overlaps gets a `CHECK:` line.
+- Long names wrap between words. Bars whose names or values still do not fit run to the right (`NOTE`; `--horizontal` asks for it: bar, stacked, compare). Dates are thinned out, all points are drawn (`NOTE`). What still overlaps gets a `CHECK:` line.
+- Bars to the right keep the order of the file: for a ranking, sort a copy of the file by value. With one series each bar has its value, so there is no scale; an empty cell says "no data" on its row.
 
 ## Data rules of the command
 
 - The first row is the header. Blank rows are skipped. Category labels appear exactly as written in the file.
-- **In the file** the marks are read from the whole column: `1.240,5` and `1,240.5` are clear; when only `1.240` or `1,240` occurs, a `NOTE` says what was assumed (`--decimal-comma`: the comma is the decimal mark). **On the chart** numbers follow `--lang`; `<desc>` holds them as plain digits.
+- **In the file** `1.240,5` and `1,240.5` are clear; for `1.240` or `1,240` a `NOTE` says what was assumed, whatever the other cells are (`--decimal-comma`: the comma is the decimal mark). **On the chart** numbers follow `--lang`; `<desc>` holds them as plain digits.
 - Empty and text cells stop the command, all listed with their rows (`--allow-gaps` for empty cells only).
 - Large numbers: divide the column into one large unit in a copy of the file, put it in `--unit` and write the whole note with `--source "Source: orders.csv · values ÷ 1,000,000"`. Units per language, and the 億 / tỷ trap: [tables and numbers](../../print/references/tables-numbers.md) § Large units and dates.

@@ -49,7 +49,7 @@ title: "q design diagram vẽ một hình"
 ---
 flowchart TD
     accTitle: q design diagram vẽ một hình
-    spec[/"Spec JSON do Claude viết<br/>• 9 nút, 12 cạnh; flow, er: 16, 24"/]
+    spec[/"Spec JSON do Claude viết<br/>• 9 nút, 12 cạnh; flow 24, 36; er 16, 24"/]
     s["Kiểm spec S01–S07<br/>• JSON, khóa, giới hạn, nhãn ≤ 40 ký tự"]
     sok{"Spec đạt?"}
     lay["Xếp bố cục<br/>• hướng TB hoặc LR"]
@@ -73,7 +73,7 @@ flowchart TD
 2. 🖨️ **`print`**: một file HTML tự chứa có CSS in. `q design html-to-pdf` tìm Edge / Chrome có sẵn, không tải trình duyệt; HTML tải từ mạng (H08) hoặc có mã chạy (H12) thì dừng, và khi in trình duyệt bị chặn mạng. PDF có mục lục bấm được từ các tiêu đề. `q design report-check` kiểm HTML (H01–H20) và PDF (P01–P11): cấu trúc, id trùng, font sai cho tiếng Nhật, ảnh mờ, chữ tràn khỏi trang.
 3. 🎞️ **`deck`**: slide là `<section class="slide">` 1280 × 720 px trong một file HTML. `q design deck-check` kiểm D01–D16 và D21–D23 (tiêu đề, chữ mẫu còn sót, cỡ chữ ≥ 15 px, số từ, id trùng, tương phản bảng màu). `q design deck-pdf` **đo từng slide trong trình duyệt**: chữ hoặc phần tử vượt khung (FAIL D20), cỡ chữ thật (D24), tương phản (D25), khối đè chữ (D26), slide gần trống (D27); sau đó in PDF không ra mạng, đếm trang (D21) và đo tỉ lệ 16:9 (D22). Không có trình duyệt: bàn giao HTML và nói rõ.
 4. 📊 **`chart`**: chỉ lấy số từ file CSV, không tự điền; ô trống hay không phải số thì dừng, nêu mọi ô kèm số dòng. Số như `1.240` thì báo đã hiểu là bao nhiêu. Tên dài thì xuống dòng hoặc cột nằm ngang. Đọc UTF-8, Shift-JIS và vài mã khác. Số trên hình viết theo ngôn ngữ (vi `1.234,5`; ja, en `1,234.5`); phần trăm của biểu đồ tròn tính từ file.
-5. 🔀 **`diagram`**: Claude chỉ viết spec JSON; `q design diagram` tự dàn bố cục. Năm loại: `flow`, `block`, `sequence`, `state`, `er` (bảng dữ liệu và quan hệ). Giới hạn 9 nút, 12 cạnh (`flow`, `er`: 16 và 24), nhãn ≤ 40 ký tự, mỗi bảng ≤ 12 cột. Chữ / nền tương phản ≥ 4,5:1. Mỗi hình kèm mô tả bằng chữ. Kiểm spec và bố cục xong mới ghi; có lỗi thì không ghi gì.
+5. 🔀 **`diagram`**: Claude chỉ viết spec JSON; `q design diagram` tự dàn bố cục. Năm loại: `flow`, `block`, `sequence`, `state`, `er` (bảng dữ liệu và quan hệ). Giới hạn 9 nút, 12 cạnh (`flow` 24, 36; `er` 16, 24), nhãn ≤ 40 ký tự, mỗi bảng ≤ 12 cột. Chữ / nền tương phản ≥ 4,5:1. Mỗi hình kèm mô tả bằng chữ. Báo cỡ chữ khi in A4. Có lỗi thì không ghi gì.
 6. 🎯 **`extract`**: đọc một trang do bạn nêu, chỉ đọc (không bấm, không đăng nhập, không mở địa chỉ nội bộ), ghi `design-tokens.md`, `design-tokens.json` (dạng Design Tokens Community Group 2025.10), `variables.css`. Kết quả dùng làm bằng chứng cho `/q-design:web design`.
 7. 💧 **`liquid-glass`**: mặc định là CSS / SVG thuần cho mọi stack (có `demo.html`). Kèm 4 component React 19 + Tailwind 4 (MIT); đã thử tới đâu: [docs/details.md](docs/details.md). Thiếu hỗ trợ thì về dạng đọc được.
 
@@ -90,7 +90,7 @@ Chi tiết: [README skill web](skills/web/README.md), [README skill print](skill
 - [ ] Trong phiên mới, gõ `/q-design`; có đủ bảy skill.
 - [ ] `q design diagram --example flow` in một spec JSON mẫu.
 - [x] Ba mẫu của `print` và `deck` đã in thật bằng Chromium trên Linux với chữ Việt, Nhật, Anh, đã xem từng trang (22/12/2026).
-- [x] Trong `rust/`: `cargo test --locked -p qdesign` → 101 test đạt (Linux, 31/12/2026).
+- [x] Trong `rust/`: `cargo test --locked -p qdesign` → 113 test đạt (Linux, 31/12/2026).
 
 ### Gỡ
 
@@ -103,7 +103,7 @@ Chi tiết: [README skill web](skills/web/README.md), [README skill print](skill
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 1.092 (`web` 235, `print` 237, `deck` 259, `chart` 172, `diagram` 189); không tính `liquid-glass` (router đưa vào), `extract` | `qdev budget-check --plugin plugins/q-design` (trong repo; đo 31/12/2026) |
-| Khi gọi (file `SKILL.md`) | `web` 6.732 byte · `print` 6.196 · `deck` 6.280 · `chart` 5.349 · `extract` 5.916 · `diagram` 5.994 · `liquid-glass` 5.979 | `wc -c` |
+| Khi gọi (file `SKILL.md`) | `web` 6.944 byte · `print` 6.196 · `deck` 6.280 · `chart` 5.367 · `extract` 5.916 · `diagram` 6.525 · `liquid-glass` 5.979 | `wc -c` |
 | Hook | Không in gì | như trên |
 
 ## 🔒 An toàn

@@ -9,7 +9,7 @@
    "label": "JSON spec written by Claude",
    "shape": "io",
    "items": [
-    "9 nodes, 12 edges; flow, er: 16, 24"
+    "9 nodes, 12 edges; flow 24, 36; er 16, 24"
    ]
   },
   {

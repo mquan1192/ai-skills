@@ -34,7 +34,7 @@ impl Block for Tag {
 }
 
 pub(super) fn build(p: &Params, d: &Loaded, tokens: &Tokens, paint: &Paint) -> Result<String, InputError> {
-    let f = Frame::new(p, tokens, &note_text(p, d))?;
+    let f = Frame::new(p, tokens, &note_text(p, d, false))?;
     let (size, lh) = (f.size, f.size * 1.25);
     let m = marks(&p.lang);
     let values: Vec<Option<f64>> = d.series.first().cloned().unwrap_or_default();

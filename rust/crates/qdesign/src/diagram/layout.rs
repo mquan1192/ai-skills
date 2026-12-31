@@ -88,7 +88,7 @@ impl AtPair for Vec<(usize, usize)> {
     }
 }
 
-fn dfs(u: usize, succ: &[Vec<(usize, usize)>], state: &mut [u8], back: &mut [bool]) {
+pub(super) fn dfs(u: usize, succ: &[Vec<(usize, usize)>], state: &mut [u8], back: &mut [bool]) {
     put(state, u, 1);
     for &(ei, v) in succ.get(u).map_or(&[][..], Vec::as_slice) {
         match state.get(v).copied().unwrap_or(0) {
@@ -125,7 +125,7 @@ fn shuffle(layers: &mut [Vec<usize>], turn: u32) {
 }
 
 /// How often two lines of the drawing cross. A line that ends on another, or runs into the same arrow, does not.
-fn drawn_crossings(m: &Model) -> usize {
+pub(super) fn drawn_crossings(m: &Model) -> usize {
     let mut segs: Vec<(usize, P, P)> = Vec::new();
     for (ei, e) in m.edges.iter().enumerate() {
         segs.extend(e.points.windows(2).filter_map(|w| Some((ei, *w.first()?, *w.get(1)?))));
@@ -751,7 +751,7 @@ impl AtRoute for Vec<Route> {
     }
 }
 
-fn simplify(pts: &[P]) -> Vec<P> {
+pub(super) fn simplify(pts: &[P]) -> Vec<P> {
     let mut out: Vec<P> = Vec::new();
     for p in pts {
         let p = (num::round_n(p.0, 1), num::round_n(p.1, 1));
@@ -777,9 +777,10 @@ fn simplify(pts: &[P]) -> Vec<P> {
 
 // ---------------------------------------------------------------------------------------------- labels
 
-fn label_box_size(e: &Edge) -> (f64, f64) {
-    let w = e.lines.iter().map(|l| text_w(l, FONT_EDGE)).fold(f64::MIN, f64::max) + 10.0;
-    (w, e.lines.len() as f64 * FONT_EDGE * LH + 4.0)
+fn label_box_size(m: &Model, e: &Edge) -> (f64, f64) {
+    let (size, pad) = (m.edge_font(), if m.compact { 1.0 } else { 4.0 });
+    let w = e.lines.iter().map(|l| text_w(l, size)).fold(f64::MIN, f64::max) + if m.compact { 4.0 } else { 10.0 };
+    (w, e.lines.len() as f64 * size * m.line_h() + pad)
 }
 
 fn seg_len(a: P, b: P) -> f64 {
@@ -790,7 +791,7 @@ fn overlap(a: B, b: B, margin: f64) -> bool {
     a.0 < b.0 + b.2 + margin && b.0 < a.0 + a.2 + margin && a.1 < b.1 + b.3 + margin && b.1 < a.1 + a.3 + margin
 }
 
-fn seg_hits_box(p: P, q: P, bx: B, shrink: f64) -> bool {
+pub(super) fn seg_hits_box(p: P, q: P, bx: B, shrink: f64) -> bool {
     let (x, y, w, h) = (bx.0 + shrink, bx.1 + shrink, bx.2 - 2.0 * shrink, bx.3 - 2.0 * shrink);
     if w <= 0.0 || h <= 0.0 {
         return false;
@@ -818,12 +819,13 @@ pub(super) fn place_labels(m: &mut Model) {
     boxes.extend(er::end_boxes(m));
     let all_pts: Vec<Vec<P>> = m.edges.iter().map(|e| e.points.clone()).collect();
     let mut placed: Vec<B> = Vec::new();
+    let air = if m.compact { 1.5 } else { 3.0 };
     let mut result: Vec<Option<B>> = vec![None; m.edges.len()];
     for (ei, e) in m.edges.iter().enumerate() {
         if e.lines.is_empty() || e.kind == "note" {
             continue;
         }
-        let (w, h) = label_box_size(e);
+        let (w, h) = label_box_size(m, e);
         let pts = &e.points;
         let mut segs: Vec<usize> = (0..pts.len().saturating_sub(1)).collect();
         if e.route != Route::Down {
@@ -857,8 +859,8 @@ pub(super) fn place_labels(m: &mut Model) {
                 };
                 for (bx, by) in cands {
                     let bb: B = (bx, by, w, h);
-                    let mut hits = boxes.iter().filter(|nb| overlap(bb, **nb, 3.0)).count();
-                    hits += placed.iter().filter(|pb| overlap(bb, **pb, 3.0)).count();
+                    let mut hits = boxes.iter().filter(|nb| overlap(bb, **nb, air)).count();
+                    hits += placed.iter().filter(|pb| overlap(bb, **pb, air)).count();
                     hits += all_pts.iter().enumerate().filter(|(oi, op)| *oi != ei && box_hits_path(bb, op)).count();
                     if e.card.is_some() {
                         hits += pts.windows(2).filter(|w| matches!(w, [p, q] if seg_hits_box(*p, *q, bb, 0.0))).count();
@@ -1009,8 +1011,8 @@ pub(super) fn frame(m: &mut Model) {
     boxes.extend(group_boxes(m).into_iter().map(|g| g.1));
     let minx = boxes.iter().map(|b| b.0).fold(f64::MAX, f64::min);
     let miny = boxes.iter().map(|b| b.1).fold(f64::MAX, f64::min);
-    let top = MARGIN + if m.title.is_empty() { 0.0 } else { FONT_TITLE * LH + 12.0 };
-    let dx = MARGIN - minx;
+    let top = m.margin() + if m.title.is_empty() { 0.0 } else { FONT_TITLE * m.line_h() + 12.0 };
+    let dx = m.margin() - minx;
     let dy = if m.ty != "sequence" { top - miny } else { 0.0 };
     // shift_all
     for g in &mut m.geo {
@@ -1028,20 +1030,20 @@ pub(super) fn frame(m: &mut Model) {
         m.seq_bottom += dy;
     }
     let boxes: Vec<B> = boxes.iter().map(|b| (b.0 + dx, b.1 + dy, b.2, b.3)).collect();
-    let mut w = num::round0(boxes.iter().map(|b| b.0 + b.2).fold(f64::MIN, f64::max) + MARGIN);
+    let mut w = num::round0(boxes.iter().map(|b| b.0 + b.2).fold(f64::MIN, f64::max) + m.margin());
     let mut bottom = boxes.iter().map(|b| b.1 + b.3).fold(f64::MIN, f64::max);
     if m.ty == "sequence" {
         bottom = bottom.max(m.seq_bottom);
     }
     if !m.title.is_empty() {
-        w = w.max(num::round0(text_w(&m.title, FONT_TITLE) + 2.0 * MARGIN));
+        w = w.max(num::round0(text_w(&m.title, FONT_TITLE) + 2.0 * m.margin()));
     }
     if !m.note.is_empty() {
-        bottom += 12.0 + FONT_EDGE * LH;
-        w = w.max(num::round0(text_w(&m.note, FONT_EDGE) + 2.0 * MARGIN));
+        bottom += 12.0 + m.edge_font() * m.line_h();
+        w = w.max(num::round0(text_w(&m.note, m.edge_font()) + 2.0 * m.margin()));
     }
     m.w = num::round_int(w).unwrap_or(0);
-    m.h = num::round_int(num::round0(bottom + MARGIN)).unwrap_or(0);
+    m.h = num::round_int(num::round0(bottom + m.margin())).unwrap_or(0);
 }
 
 fn reorder_fix(m: &Model, nid: &str) -> String {

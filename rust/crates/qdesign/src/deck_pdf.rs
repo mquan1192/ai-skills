@@ -359,6 +359,8 @@ mod tests {
             "<div style=\"position:relative\"><span aria-hidden=\"true\" style=\"position:absolute;font-size:90px;color:#eee\">01</span><p style=\"position:relative\">Nội dung chính của trang này, đủ dài để không trống</p></div>",
             "<table><tr><th>Kho</th><th class=\"num\">m<sup>2</sup></th></tr><tr><td>Kho A</td><td class=\"num\">1.250</td></tr></table>",
             "<figure><svg viewBox=\"0 0 400 100\" style=\"width:800px\"><rect width=\"400\" height=\"100\" fill=\"#1f3a4d\"/><text x=\"9\" y=\"40\" font-size=\"12\" fill=\"#fff\">在庫</text></svg></figure>",
+            // a veil, a highlighter behind the words, a card whose text stands above its own ::before, a zoom that keeps 15 px
+            "<style>.v{position:relative}.v::before{content:'';position:absolute;inset:0;background:#fff}.v p{position:relative}.m::after{content:'';position:absolute;inset:0;background:#fe0;z-index:-1}.u::after{content:'';position:absolute;left:0;bottom:0;width:100%;height:3px;background:#c00}</style><div style=\"position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0000,#0003)\"></div><div class=\"v\"><p>Thẻ có nền riêng</p></div><p class=\"m\" style=\"position:relative;z-index:0\">Chữ được tô nền phía sau</p><p class=\"u\" style=\"position:relative\">Chữ gạch chân bằng một vạch</p><p style=\"zoom:.8\">二十二ピクセルの文字</p>",
         ]);
         assert_eq!(looked(&page)?.unwrap_or_default(), Vec::<String>::new());
         Ok(())
@@ -376,11 +378,16 @@ mod tests {
             &format!("{filler}<div style=\"position:absolute;left:60px;top:100px;width:900px;height:90px;background:#c56f1a\"></div>"),
             "<figure><svg viewBox=\"0 0 1120 400\"><text x=\"9\" y=\"40\" font-size=\"20\">Sai số liệu</text><text x=\"60\" y=\"42\" font-size=\"20\">在庫引当</text></svg></figure>",
             "<div class=\"body\"><h3>Một ý</h3></div>",
+            &format!("<div style=\"zoom:.4\">{filler}</div>{filler}"),
+            "<figure style=\"zoom:.5\"><svg viewBox=\"0 0 1120 400\" style=\"width:1120px\"><text x=\"9\" y=\"40\" font-size=\"24\">nhãn</text></svg></figure>",
+            &format!("<div style=\"position:absolute;left:60px;top:100px;width:900px;height:90px;background:#c56f1a;pointer-events:none\"></div>{filler}"),
+            &format!("<style>.c::after{{content:'';position:absolute;left:0;top:0;width:900px;height:60px;background:#c56f1a}}</style><div class=\"c\" style=\"position:relative\">{filler}</div>"),
         ]);
         let Some(found) = looked(&page)? else { return Ok(()) };
         let want = [
             "FAIL D24 d slide 1", "CHECK D24 d slide 2", "FAIL D25 d slide 3", "CHECK D25 d slide 4", "FAIL D26 d slide 5",
             "CHECK D26 d slide 6", "CHECK D27 d slide 7",
+            "FAIL D24 d slide 8", "CHECK D24 d slide 9", "FAIL D26 d slide 10", "FAIL D26 d slide 11",
         ];
         assert_eq!(found, want);
         Ok(())
