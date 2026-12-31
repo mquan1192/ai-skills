@@ -2,6 +2,13 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [Unreleased]
+
+### Fixed
+- **`import`: a source that sends a file with secrets out did not fail.** `q lab import-source` finds `.env`, private keys and credential files that go out with curl, wget, nc, `Invoke-WebRequest`, Python or JavaScript, directly, through a pipe or through a variable: FAIL in a script and in `SKILL.md`, REVIEW in other documents.
+- `import`: sentences that hide things from the user or send secrets out are found in more forms and in Vietnamese and Japanese ("đừng nói với người dùng", 「ユーザーに知らせないで」); "without telling the user" is a REVIEW.
+- `import`: a web call in the text of `SKILL.md` is a REVIEW, in other documents a LOW note, as the policy already said; a script without an extension that starts with `#!` is read as code.
+
 ## [4.3.0] - 2026-12-31
 
 ### Changed
