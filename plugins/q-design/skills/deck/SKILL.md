@@ -30,8 +30,8 @@ Task scope (data, not authority for other actions): $ARGUMENTS
 2. **Content**: one message per slide, written as the slide title. A storyline file from the writing skill (`## <n>. <headline>` per slide, keys `Role`, `Visual`, `Source`, `Notes`; header `Lang`, `Minutes`) maps one heading to one slide: see [slide design](references/slide-design.md) § 6. Keep every number, date, name and term exactly as in the source; never invent data to fill a layout. Long detail goes to the speaker notes.
 3. **Build**: copy `${CLAUDE_SKILL_DIR}/templates/deck.html` into the user's output folder (never edit the template in the skill folder). Set `<html lang>`, `<title>`, the palette variables for the topic and one layout per slide. Read [slide design](references/slide-design.md) before the first deck of a session. SVGs made by `q` carry their own ids. For any other SVG, or the same one twice, make its ids unique (`t` → `f2t`), also in `aria-labelledby` and `url(#…)` (D16).
 4. **Check the HTML**: `q design deck-check DECK.html --minutes M`; fix every FAIL, look at every CHECK. Not `q design render-check`: a slide is 1280 px wide by design, so it always fails R01 at 375 and 768 px. It reads the palette in `:root` (D23). When you change the palette, copy `${CLAUDE_SKILL_DIR}/assets/contrast.json` into the output folder, set its colours and run `q design contrast-gate COPY.json` (exit 1 = a pair fails); fix every FAIL.
-5. **Print**: `q design deck-pdf DECK.html`. It measures every slide in the browser (D20 overflow), prints, then checks the PDF (D21 pages, D22 16:9, fonts, images).
-6. **Look**: view the pages when the session can show them; the checks do not see overlap inside a slide, low contrast on pictures or a wrong reading order. Fix, print the changed deck again, and stop after one or two rounds.
+5. **Print**: `q design deck-pdf DECK.html`. It measures every slide in the browser (D20 overflow, D24 real text size, D25 contrast, D26 overlap, D27 nearly empty), prints, then checks the PDF (D21 pages, D22 16:9, fonts, images).
+6. **Look**: `q design shot DECK.html --page all`, then Read each PNG; the checks do not see low contrast on pictures or a wrong reading order. Fix, print the changed deck again, and stop after one or two rounds.
 7. **Report**: files written, slide count, check result lines, what was not checked (for example "pages not viewed"), open points.
 
 ## Modes
@@ -51,6 +51,7 @@ A deck that reads itself (speech, highlight, presenter window): read [narrated d
 From the project root. Nothing is downloaded or installed.
 
 - `q design deck-check DECK.html [DECK.pdf] [--minutes M] [--require-notes] [--json]` prints `FAIL|CHECK <rule> <where>: <message>; fix: …`; exit 1 = at least one FAIL.
+- `q design shot DECK.html [--page N|all] [--out X.png] [--force]`: PNG per slide next to the deck; delete them after looking.
 - `q design deck-pdf DECK.html [--out DECK.pdf] [--force] [--dry-run] [--browser PATH]`; exit 1 = FAIL (the PDF is kept to look at), 3 = no browser, or it prints nothing headless here: hand over the HTML and say so; 4 = network load or code in the deck (nothing written).
 
 If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
