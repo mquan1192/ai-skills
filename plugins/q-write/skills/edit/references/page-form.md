@@ -16,8 +16,17 @@ After:
 
 - The lead-in says what the items are, with the total or the finding. An item starts with the word that tells it apart; one item, one line, all in the same form.
 - More than seven items: group them. The same attributes for each item: a table.
-- Reasoning stays in sentences: "A nên B, nhưng C" is a chain, and bullets would lose "nên" and "nhưng". Two or three short words ("gồm bút, giấy và mực") stay in the sentence.
-- A place that holds no list (a caption, a table cell, "viết liền một đoạn") keeps sentences.
+- Reasoning stays in sentences: "A nên B, nhưng C" is a chain, and bullets would lose "nên" and "nhưng". So is a course of events in which one thing led to the next. Two or three short words ("gồm bút, giấy và mực") stay in the sentence.
+- "Tóm tắt trong một đoạn", "in one paragraph", 「一段落で」 asks for something short, not for running text. The items of the notes stand one per line, the rest in a sentence before or after:
+
+> Tổ vệ sinh đổi lịch lau sàn sang buổi tối từ 3/2. Việc cần làm:
+> - Anh Tú: mua thêm hai cây lau, trước 30/1
+> - Chị Lan: báo bảo vệ giờ mới, trước 31/1
+> - Bạn Nhi: dán thông báo ở sảnh, trước 1/2
+>
+> Chưa chốt ca cuối tuần.
+
+- A place that holds no list (a caption, a table cell) and a clear wish for running text ("viết liền", "không gạch đầu dòng", "one sentence", 「箇条書きにしないで」) keep sentences.
 
 ## 2. A heading is the gist, in a few words
 

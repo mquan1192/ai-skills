@@ -675,6 +675,13 @@ fn match_writing(prompt: &str, style: &Style, present: &BTreeSet<String>) -> Str
     String::new()
 }
 
+/// Is a short passage asked for, by a skill that writes one, without a wish for running text? Then the line also says how items
+/// stand: Claude often writes a short text without opening the skill, and takes "one paragraph" for one block of prose.
+fn asks_passage(prompt: &str, skill: &str) -> bool {
+    matches!(skill, "/q-write:edit" | "/q-write:digest")
+        && rule_fits(&asked(prompt, &[]), jget(rules(), &["keywords", "passage"]), &[])
+}
+
 /// Do the words talk about a program (its report table, its translation file)? Then no skill for documents is named.
 fn about_code(prompt: &str) -> bool {
     let low = asked(prompt, &keywords(&["about-code", "drop"]));
@@ -1076,19 +1083,21 @@ fn candidates(ctx: &Ctx<'_>, eff: &Effective, entry: &Obj, lang: &str) -> Vec<Ca
         if ready("kb-first") && match_kb_first(prompt, project) {
             out.push(Candidate::new("kb-first", "kb-first", vec![]));
         }
-        let mut add = |key: &'static str, skill: String| {
+        let mut add = |key: &'static str, line: &'static str, skill: String| {
             if !skill.is_empty() {
-                out.push(Candidate::new(key, key, vec![("skill", skill)]));
+                out.push(Candidate::new(key, line, vec![("skill", skill)]));
             }
         };
         if ready("writing-prompt") && style().prompt {
-            add("writing-prompt", match_writing(prompt, style(), ctx.present));
+            let skill = match_writing(prompt, style(), ctx.present);
+            let line = if asks_passage(prompt, &skill) { "writing-passage" } else { "writing-prompt" };
+            add("writing-prompt", line, skill);
         }
         if ready("figure") {
-            add("figure", match_figure(prompt));
+            add("figure", "figure", match_figure(prompt));
         }
         if ready("review") {
-            add("review", match_review_prompt(prompt).to_owned());
+            add("review", "review", match_review_prompt(prompt).to_owned());
         }
         // K-7: writing-file and code-check are said once per write; the next prompt does not repeat them
         if ready("context")

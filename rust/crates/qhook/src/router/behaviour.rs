@@ -148,6 +148,39 @@ fn a_latin_word_beside_a_kana() {
     assert!(!apart("サイズをKBで表示") && apart("KB を検索") && !apart("500KB"));
 }
 
+/// "One paragraph" with three tasks came back as one block of prose: the line says how the items stand.
+#[test]
+fn a_short_passage_gets_the_rule_for_items() {
+    let notes = "Chị Hà đặt rau, xong trước 15/1. Anh Minh hỏi giá nồi. Bạn Thu mượn loa.";
+    let form = |l: &str| l.contains("một gạch đầu dòng") || l.contains("one per bullet") || l.contains("箇条書きにします");
+    for ask in [
+        "Tóm tắt giúp mình trong một đoạn: Họp tổ thư viện.",
+        "Gom các ý này thành 1 đoạn cho gọn nhé:",
+        "Nhờ bạn cô đọng lại còn đúng một đoạn:",
+        "Viết đoạn kết luận cho báo cáo từ ghi chú:",
+        "Please summarize these notes in one short paragraph:",
+        "Mình cần một đoạn duy nhất báo cho cả nhóm:",
+        "I need a one-paragraph write-up for the trustees:",
+        "次のメモを一段落でまとめてください。",
+        "段落ひとつで、百字以内にしてもらえますか。",
+    ] {
+        let line = Lab::new(ON).say(&format!("{ask} {notes}"));
+        assert!(form(&line) && !line.contains('…'), "{ask}: {line}");
+    }
+    for ask in [
+        "Viết đoạn kết luận cho báo cáo, viết liền, không gạch đầu dòng:",
+        "Please summarize these notes in one paragraph, no bullets:",
+        "次のメモを箇条書きにせず一段落でまとめてください。",
+        "Viết báo cáo tuần này:",
+    ] {
+        let line = Lab::new(ON).say(&format!("{ask} {notes}"));
+        assert!(line.contains("/q-write:") && !form(&line), "{ask}: {line}");
+    }
+    for ask in ["Tóm tắt hàm parse() này trong một đoạn", "Summarize this function in one paragraph", "Sửa component để chữ nằm trong một đoạn"] {
+        assert!(!Lab::new(ON).say(ask).contains("/q-write:"), "{ask}");
+    }
+}
+
 #[test]
 fn work_in_the_github_folder_counts() {
     let p = Path::new("/w");
