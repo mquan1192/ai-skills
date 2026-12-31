@@ -21,7 +21,7 @@ Gói làm phần nhìn thấy được của một tài liệu: giao diện, tra
 | Mục | Nội dung |
 |---|---|
 | Không hợp khi | Lời văn báo cáo (`q-write:report`); mạch nói của bài thuyết trình (`q-write:present`); soát tài liệu thiết kế (gói `q-review`); gộp, tách, điền PDF |
-| Ranh giới | `web` lo mọi giao diện, `liquid-glass` chỉ chạy khi bạn gọi đúng tên hiệu ứng · `print` lo dàn trang, `q-write:report` lo lời văn · `deck` lo file slide, `q-write:present` lo mạch nói · `chart` lo số liệu, `diagram` lo sơ đồ · hành vi của framework (render phía server, state, tải dữ liệu) thuộc `/q-stack:frontend` |
+| Ranh giới | `web` lo mọi giao diện, `liquid-glass` chỉ vào khi bạn gọi tên hiệu ứng · `print` lo dàn trang, `q-write:report` lo lời văn · `deck` lo file slide, `q-write:present` lo mạch nói · `chart` lo số liệu, `diagram` lo sơ đồ · hành vi của framework (render phía server, state, tải dữ liệu) thuộc `/q-stack:frontend` |
 | Tự chạy khi | Skill tự chạy khi yêu cầu khớp mô tả (trừ `extract`, chỉ gõ tay). Nhắc `/q-design:chart`, `/q-design:diagram` khi bạn nói tới biểu đồ, sơ đồ: do router của `q-core` |
 | Ghi vào đâu | Chỉ file được chỉ định (`--out`, file PDF đích); cài kiểu thư mục còn ghi `.claude/skills/design-*/` và `.design/` |
 | Cần gì | Claude Code và lệnh `q` (đi cùng gói `q-core`; thiếu `q` thì skill nói rõ phần nào chưa kiểm và cách soát bằng mắt); PDF và slide cần Edge, Chrome hoặc Chromium đã cài; `extract` cần Node và `playwright-cli` do bạn tự cài (`--theme`: thêm Python 3) |
@@ -102,8 +102,8 @@ Chi tiết: [README skill web](skills/web/README.md), [README skill print](skill
 
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
-| Luôn nạp (mô tả skill) | 1.284 (`web` 235, `liquid-glass` 192, `print` 237, `deck` 259, `chart` 172, `diagram` 189); `extract` gõ tay, không tính | `qdev budget-check --plugin plugins/q-design` (trong repo; đo 30/12/2026) |
-| Khi gọi (file `SKILL.md`) | `web` 6.606 byte · `print` 6.131 · `deck` 6.081 · `chart` 4.919 · `extract` 5.741 · `diagram` 5.902 · `liquid-glass` 4.905 | `wc -c` |
+| Luôn nạp (mô tả skill) | 1.092 (`web` 235, `print` 237, `deck` 259, `chart` 172, `diagram` 189); không tính `liquid-glass` (router đưa vào), `extract` | `qdev budget-check --plugin plugins/q-design` (trong repo; đo 31/12/2026) |
+| Khi gọi (file `SKILL.md`) | `web` 6.637 byte · `print` 6.131 · `deck` 6.081 · `chart` 4.919 · `extract` 5.741 · `diagram` 5.902 · `liquid-glass` 5.979 | `wc -c` |
 | Hook | Không in gì | như trên |
 
 ## 🔒 An toàn

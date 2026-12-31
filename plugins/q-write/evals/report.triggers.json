@@ -71,6 +71,12 @@
       "query": "Viết release note bản 1.4 từ danh sách thay đổi này."
     },
     {
+      "id": "report-vi-t08",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Viết báo cáo một trang để phát cho ban giám đốc trong lúc mình trình bày, từ số liệu này."
+    },
+    {
       "id": "report-en-t01",
       "lang": "en",
       "should_trigger": true,
@@ -138,6 +144,12 @@
       "query": "Draft a change request with scope, effort and schedule impact."
     },
     {
+      "id": "report-en-t08",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Write a one-page report I can hand out at the meeting, from these results."
+    },
+    {
       "id": "report-ja-t01",
       "lang": "ja",
       "should_trigger": true,
@@ -203,6 +215,12 @@
       "lang": "ja",
       "should_trigger": true,
       "query": "後任者向けの引き継ぎ書を書いてください。"
+    },
+    {
+      "id": "report-ja-t08",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "会議で配るA4一枚の報告書を、この結果から書いてください。"
     }
   ]
 }

@@ -15,6 +15,7 @@ Divider and title slides need at most one sentence. Q&A slides list expected que
 
 - Short sentences, one point each; numbers rounded only when the slide shows the exact value and the source allows it.
 - Say abbreviations in full the first time.
+- What cannot be said is written as it is said: "34 trên 52", "ngày 15 tháng 1", "from 9 to 7 hours"; no slash, bracket or arrow in the notes. At most three numbers in a sentence.
 - No reading of bullets word for word; no "as you can see on this slide".
 - **VI**: neutral spoken register; one form of address for the audience throughout (anh chị, các bạn, quý vị) as the occasion requires.
 - **JA**: です・ます体 throughout; 敬語 by the audience (社内 / 社外); avoid 「えー」-style fillers in the script.

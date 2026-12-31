@@ -1,7 +1,7 @@
 ---
 name: report
-description: "Viết báo cáo kỹ thuật, báo cáo tuần, sự cố, tờ trình, bàn giao, release note. Biên bản: digest. Dàn trang: q-design:print. | Use to write a technical, status or incident report, approval, handover, release notes. Minutes: digest. Layout: q-design:print. | 報告書, 週報, 障害報告書, 稟議書"
-argument-hint: "[report | status | approval | incident | qa | change | handover | estimate | release | migration | audit] [file or topic] [--lang vi|ja|en]"
+description: "Viết báo cáo: một trang, kỹ thuật, tuần, sự cố, tờ trình, bàn giao, release note. Biên bản: digest. Dàn trang: q-design:print. | Use to write a one-page, technical, status or incident report, approval, handover, release notes. Minutes: digest. Layout: q-design:print. | 報告書, 週報, 障害報告書, 稟議書"
+argument-hint: "[report | brief | status | approval | incident | qa | change | handover | estimate | release | migration | audit] [file or topic] [--lang vi|ja|en]"
 allowed-tools: Bash(q write report-lint *), Bash(q write fact-check *)
 metadata:
   tier: listed
@@ -16,6 +16,7 @@ Write the text of a report so the reader knows the finding and what is asked of 
 | The user asks for | Type | Read |
 |---|---|---|
 | a technical, investigation, test or analysis report | `report` | `references/frames.md` § 1–2 |
+| a one-page report to hand out or to present aloud | `brief` | `references/frames.md` § 9; the spoken part: `/q-write:present talk` |
 | a weekly / monthly progress report (週報, 月報) | `status` | `references/frames.md` § 3 |
 | a request for approval or a decision (tờ trình, 稟議書) | `approval` | `references/frames.md` § 5 |
 | an incident report (báo cáo sự cố, 障害報告書) | `incident` | `references/frames-project.md` § 1 |
@@ -68,4 +69,4 @@ Every type except `audit` also reads the language file of the output language, a
 
 ## Hand-over
 
-The report file, the check result lines, open points for the approver, and what was not checked (for example "layout not built").
+The report file, open points for the approver, a check that still flags something or did not run, and what was not checked (for example "layout not built").

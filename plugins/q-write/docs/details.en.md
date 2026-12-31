@@ -12,11 +12,11 @@ You ask Claude to write a report, answer a mail, translate a Japanese document i
 
 | Skill | Job | Check command | Rule codes |
 |---|---|---|---|
-| ✏️ `edit` | Edit, shorten, check wording; 10 modes (`proofread`, `polish`, `restructure`, `summarize`, `rewrite`, `humanize`, `plain`, `voice`, `audit`, `doc`) | `q write fact-check`, `q write lint-text`, `q write pptx-check` | 15 `lint-text` codes |
+| ✏️ `edit` | Edit, shorten, check wording; 11 modes (`short`, `proofread`, `polish`, `restructure`, `summarize`, `rewrite`, `humanize`, `plain`, `voice`, `audit`, `doc`) | `q write fact-check`, `q write lint-text`, `q write pptx-check` | 15 `lint-text` codes |
 | 🌐 `translate` (new) | Translate passages, mails, chats or whole files; structure and code kept | `q write translate-check` | T01–T10 |
 | ✉️ `mail` (new) | Write, reply to, check mails and chat messages | `q write mail-lint` | M01–M12, JAK001 |
-| 📊 `report` (new) | Wording and section frame of reports, approval requests, incident reports, question lists, change requests, handovers, estimate assumptions, release notes, migration guides | `q write report-lint` | R01–R10 |
-| 🎤 `present` (new) | Talk storyline, conclusion headlines, speaker notes | `q write storyline-check` | S01–S14 |
+| 📊 `report` (new) | Wording and section frame of reports, one-page reports (`brief`), approval requests, incident reports, question lists, change requests, handovers, estimate assumptions, release notes, migration guides | `q write report-lint` | R01–R10 |
+| 🎤 `present` (new) | Talk storyline, conclusion headlines, speaker notes; an oral report without slides, an opening, a closing (`talk`); the questions to expect, with answers (`questions`) | `q write storyline-check`, `q write length-check` | S01–S14, N00–N06 |
 | 📝 `digest` | Summaries, version comparisons, all meeting minutes; sources only | (uses `q write fact-check --mode summary`) | — |
 | 📖 `glossary` (new) | Build and check a glossary; check a translation against it | `q write glossary-check` | G01–G07, A01–A03 |
 
@@ -30,6 +30,8 @@ You ask Claude to write a report, answer a mail, translate a Japanese document i
 | `/q-write:digest compare spec_v1.md spec_v2.md` | Change table between two versions: added, removed, changed, old and new text quoted |
 | `/q-write:glossary build docs/` | `q write glossary-check extract` lists candidate terms (`CANDIDATE <count> <term>`); you choose which go into the glossary |
 | `/q-write:report approval` + notes | Approval request: the request first, then reasons and cost; then `q write report-lint --type approval` |
+| `/q-write:present talk --minutes 3` + notes | The words for 3 minutes, then `q write length-check` measures the speaking time |
+| `/q-write:edit short` + data, "about 80 words" | One passage of that length; the first sentence says the finding |
 | `/q-write:present audit storyline.md --minutes 10` | `q write storyline-check`: headline is only a topic label (S03), notes longer than 10 minutes (S08), a number with no `Source:` line (S12) |
 | "check `JP_slide.pptx` against `VN_slide.pptx`" | `q write pptx-check`: source text left, East Asian font and `lang`, numbers per paragraph, notes, metadata; for overflow it asks you to look at the slide image |
 
@@ -88,6 +90,7 @@ All commands run on your machine, send nothing and only read (except `q write li
 | `q write mail-lint` (`mail`) | `q write mail-lint FILE --lang vi\|ja\|en [--kind mail\|chat]` | M01 no subject, M03 placeholder `[Name]`, M08 change with no comparison point, M09 です・ます mixed with である, M12 d/m date without a year, JAK001 keigo mistakes (`--lang ja`) |
 | `q write report-lint` (`report`) | `q write report-lint FILE.md [--type report\|status\|minutes\|approval]` | R01 placeholder, R02 conclusion not first, R05 English-style number in Vietnamese text, R08 table without caption, R09 unexplained abbreviation |
 | `q write storyline-check` (`present`) | `q write storyline-check FILE.md [--minutes N] [--no-notes]` | S03 headline is only a label, S05 no speaker notes, S08 notes longer than the slot, S12 number without source |
+| `q write length-check` (`present`, `edit`) | `q write length-check FILE\|- [--target N] [--seconds N \| --minutes N]` | N01 too long, N02 too short, N03 what cannot be said as written (`/`, brackets, symbols), N04 list or table, N05 long sentence, N06 more than three numbers in a sentence. Without a target it only counts |
 | `q write glossary-check` (`glossary`) | `lint GLOSSARY` · `apply GLOSSARY SOURCE TARGET --from .. --to ..` · `extract FILE --lang ..` | G02 one term in two rows, G05 not NFC; A01 a glossary term missing in the translation, A02 an avoided word used, A03 a term the source uses 3 times or more but the translation less than half as often |
 
 The idea "a change needs a comparison point" (M08, R10, S14) comes from unslop (CC BY 4.0), credited in the skill's `NOTICES.md`. `q write fact-check` and `q write pptx-check` cap output with `--limit`; `--full FILE` writes the full JSON report to a new file; never more than 30,000 characters.
@@ -98,17 +101,17 @@ Needs only `q-core` (it holds the `q` command), no other plugin. Boundaries: lay
 
 ## 📏 Context cost
 
-Measured on 30/12/2026: `qdev budget-check --plugin plugins/q-write` (run in the repository).
+Measured on 31/12/2026: `qdev budget-check --plugin plugins/q-write` (run in the repository).
 
 | Layer | Always on | When called |
 |---|---|---|
-| Skill descriptions | 1,631 characters for 7 skills (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 210, `report` 275, `translate` 229) | 0 |
+| Skill descriptions | 1,800 characters for 7 skills (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229) | 0 |
 | `CLAUDE.md` block (if added) | 284 characters (VI version) | 0 |
-| `SKILL.md` file | 0 | `edit` 15,638 bytes; `translate` 7,032; `report` 6,316; `mail` 5,940; `present` 5,344; `glossary` 4,890; `digest` 3,791 |
+| `SKILL.md` file | 0 | `edit` 16,301 bytes; `translate` 7,032; `report` 6,501; `mail` 5,940; `present` 6,748; `glossary` 4,890; `digest` 3,791 |
 | Reference files | 0 | each ≤ 8 KB, only the files needed (References table of each `SKILL.md`) |
 | Hook | 0 | None; reminder lines ≤ 200 characters come from the router |
 
-🔸 The descriptions total 1,631 characters, under the 1,800-character cap per plugin. `edit` and `translate` exceed the `SKILL.md` size target (6,144 bytes, warning only); the target counts the body without the front matter, so `report` is not over it. The common path of `edit` has exceeded the 24 KB cap since 2.2.0 (flow principles added). Real token counts with `/context` are not measured.
+🔸 The descriptions total 1,800 characters, exactly the cap per plugin: a longer description needs a shorter one elsewhere. `edit` and `translate` exceed the `SKILL.md` size target (6,144 bytes, warning only); the target counts the body without the front matter, so `report` is not over it. The common path of `edit` has exceeded the 24 KB cap since 2.2.0 (flow principles added). Real token counts with `/context` are not measured.
 
 ## ⬆️ Upgrade and old names
 
@@ -122,6 +125,6 @@ No network. The check commands only read, except `q write lint-text --fix-nfc`, 
 
 ## ✅ Tests, known limits
 
-- Check commands, in `rust/`: `cargo test --locked -p qwrite`. On 22/12/2026 (Linux): 200 tests pass.
+- Check commands, in `rust/`: `cargo test --locked -p qwrite`. On 31/12/2026 (Linux): 212 tests pass.
 - The three-language trigger cases in `evals/` run only with Claude Code (`q lab trigger-eval`). The three output cases of `edit` (`evals/edit-polish-vi/`, `-en/`, `-ja/`) have not been run yet.
 - Limits: `q write fact-check` compares numbers, dates, times and codes only (not meaning, not the order: two numbers that swapped places still pass; 三百, `5tr`, 正午, 令和8/12/20 and `100〜200万円` are not read, and `FY2026` does not match `2026年度`). `q write translate-check` reads Markdown and plain text only. `q write pptx-check` reads font and `lang` set on each run only and cannot measure real overflow. `q write mail-lint` thresholds (subject length, chat over 15 lines) are estimates; `JAK001` and the threshold of A03 are not measured on real mails and translations yet. Japanese router keywords match as substrings.

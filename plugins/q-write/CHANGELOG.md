@@ -2,6 +2,18 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [Unreleased]
+
+### Added
+- `present`: mode `talk` writes the words of an oral report without slides, the talk that goes with a handed-out report, an opening or a closing, fitted to the minutes given.
+- `present`: mode `questions` lists the hardest questions the audience will ask, with answers from the sources only; a question that the sources do not answer is named as open.
+- `report`: type `brief`, a one-page report of at most 350 words and one table.
+- `edit`: mode `short` writes a new passage of about 30 to 200 words from notes or data (summary paragraph, opening, conclusion, observation under a table, description).
+- `q write length-check FILE|-` counts the words (Vietnamese, English) or characters (Japanese) and estimates the speaking time, with numbers counted the way they are read. Rules N00 to N06: too long, too short, what cannot be said as written, lists, long sentences, more than three numbers in a sentence.
+
+### Changed
+- The descriptions of `present`, `report` and `edit` name these uses, so Claude opens the skill for them by itself. The plugin now uses all of its 1,800 description characters.
+
 ## [4.3.0] - 2026-12-31
 
 ### Changed

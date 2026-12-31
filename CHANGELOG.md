@@ -10,6 +10,9 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 |---|---|
 | [`q-code`](plugins/q-code/README.en.md) | `test` (beta): writes tests for code that exists, judges whether a suite can be trusted, derives test cases from a specification, repairs flaky or slow tests. The router brings it when a request is about writing or judging tests; it adds nothing to the start of a session |
 | `q-code` | `q code mutate`: changes the code one spot at a time in a copy of the project, runs the tests and lists the changes they did not notice. 12 languages, no library, no network |
+| [`q-write`](plugins/q-write/README.en.md) | `present talk`: the words of an oral report, an opening or a closing, with or without slides, fitted to the time. `present questions`: the questions to expect, with answers from the sources |
+| `q-write` | `report brief`: a one-page report. `edit short`: a new passage of a given length from notes or data |
+| `q-write` | `q write length-check`: length and speaking time of a text, and what cannot be said as written |
 
 ### Changed
 
@@ -17,6 +20,8 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 |---|---|
 | [`q-core`](plugins/q-core/README.en.md) | A request to write tests for a file such as `humanize.py` no longer gets the reminder of `/q-write:edit` |
 | Maintainers | The set may hold 73 skills instead of 72 |
+| [`q-design`](plugins/q-design/README.en.md) | `liquid-glass` is no longer listed in every session: the router brings it when you name the effect, or type `/q-design:liquid-glass` |
+| [`q-core`](plugins/q-core/README.en.md) | The reminder for writing requests knows spoken reports, likely questions and short passages |
 
 ## [4.3.0] - 2026-12-31
 

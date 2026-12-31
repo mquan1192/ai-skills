@@ -10,7 +10,7 @@ Gói `q-write` · có từ phiên bản 3.0.1 · skill do mô hình tự gọi h
 nguồn, văn phong đúng loại văn bản. Dàn trang, in HTML / PDF là việc của `q-design:print`. Tóm tắt, so hai bản
 và mọi biên bản họp thuộc `q-write:digest`.
 
-**Dùng khi** viết báo cáo kỹ thuật / kiểm thử, báo cáo tiến độ, tờ trình hoặc 稟議書, báo cáo sự cố (障害報告書),
+**Dùng khi** viết báo cáo một trang để phát hay để trình bày miệng, báo cáo kỹ thuật / kiểm thử, báo cáo tiến độ, tờ trình hoặc 稟議書, báo cáo sự cố (障害報告書),
 bảng câu hỏi gửi khách (質問票), yêu cầu thay đổi, tài liệu bàn giao, giả định của bản ước lượng, ghi chú phát hành, hướng dẫn chuyển đổi bản, hoặc soát một báo cáo có sẵn. Ví dụ (từ `evals/report.triggers.json`):
 
 - "Viết báo cáo kết quả kiểm thử hiệu năng từ số liệu đính kèm: kết luận trước, có Nhận xét và Định hướng."
@@ -19,7 +19,7 @@ bảng câu hỏi gửi khách (質問票), yêu cầu thay đổi, tài liệu 
 
 | Cách cài | Lệnh gọi |
 |---|---|
-| Plugin (`/plugin install q-write@qkit`) | `/q-write:report report \| status \| approval \| incident \| qa \| change \| handover \| estimate \| release \| migration \| audit [file] [--lang vi\|ja\|en]` |
+| Plugin (`/plugin install q-write@qkit`) | `/q-write:report report \| brief \| status \| approval \| incident \| qa \| change \| handover \| estimate \| release \| migration \| audit [file] [--lang vi\|ja\|en]` |
 
 ## 2. Cách hoạt động
 
@@ -27,6 +27,7 @@ bảng câu hỏi gửi khách (質問票), yêu cầu thay đổi, tài liệu 
 2. Liệt kê những gì phải giữ: số liệu, ngày, tên, điều kiện, quyết định, điểm còn mở.
 3. Viết phần tóm tắt sau cùng, đặt lên đầu; điền khung theo loại (`frames.md`; `incident`, `qa`, `change`,
    `handover`, `estimate`: `frames-project.md`). Tên mục của năm loại này theo thông lệ, không có chuẩn nào quy định.
+   Loại `brief`: tối đa 350 chữ và một bảng (`frames.md` § 9); lời nói đi kèm do `/q-write:present talk` viết.
 4. Chỉnh lời theo file ngôn ngữ (`vi.md`, `ja.md`, `en.md`), chạy `q write report-lint`, rồi bàn giao.
 
 Quy ước tiếng Việt lấy Nghị định 30/2020/NĐ-CP làm mẫu (phạm vi pháp lý là cơ quan nhà nước); quy ước tiếng Nhật theo
@@ -37,7 +38,7 @@ Quy ước tiếng Việt lấy Nghị định 30/2020/NĐ-CP làm mẫu (phạm
 `q write report-lint` (chạy trên máy, không ghi file) kiểm 10 luật R01–R10: còn chỗ trống, kết
 luận không đặt trước, số mục nhảy cóc, lẫn kiểu ngày, số viết kiểu Anh trong văn bản tiếng Việt, lẫn です・ます với
 である, câu quá dài, bảng thiếu chú thích đánh số, chữ viết tắt chưa có dạng đầy đủ, số thay đổi không có mốc so sánh (ý từ unslop, CC BY 4.0). Bỏ qua khối code. Mã thoát 1 khi
-có FAIL. Loại không có trong `--type` (năm loại dự án, `release`, `migration`): chạy `--type report`, khung xem bằng mắt.
+có FAIL. Loại không có trong `--type` (`brief`, năm loại dự án, `release`, `migration`): chạy `--type report`, khung xem bằng mắt.
 
 ## 4. Kiểm thử
 
