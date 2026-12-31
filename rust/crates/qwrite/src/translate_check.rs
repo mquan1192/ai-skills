@@ -214,33 +214,84 @@ fn or_dash(s: String) -> String {
     if s.is_empty() { "-".to_owned() } else { s }
 }
 
-/// Fewer paragraphs, and none long enough to be a merge: the target paragraph j stands for the source paragraph j or
-/// one that follows it by at most the number that is gone, and as a merge it has at least 65% of the length of the
-/// paragraphs it joins. On the same README pairs, 500 made merges gave no false alarm, and 309 of 748 single paragraphs
-/// taken out were noticed; the others are too short beside a neighbour to tell.
-fn unmerged(s: &Section, t: &Section) -> bool {
+/// How badly `have` characters fit as the translation of `source` ones: the square of the difference in standard
+/// deviations. Two translations of one paragraph differ in length by about 20%, short ones by more.
+#[allow(clippy::cast_precision_loss)]
+fn misfit(source: usize, have: usize, factor: f64) -> f64 {
+    let expected = source.max(1) as f64 * factor;
+    let off = (have.max(1) as f64 / expected).ln();
+    off * off / (0.04 + 0.5 / expected)
+}
+
+/// The smallest misfit of the target as the source in the same order, one paragraph for one, with the paragraphs that
+/// are too few left out (`lost`) or joined to their neighbours, where one may also be split in two at a price of 3.
+fn fit(s: &[usize], t: &[usize], factor: f64, lost: bool) -> f64 {
+    let room = s.len().saturating_sub(t.len()) + 2;
+    // row i, column b: i paragraphs of the source are read, and i + b - room of the target
+    let mut cost = vec![vec![f64::INFINITY; room + 3]; s.len() + 1];
+    let put = |cost: &mut Vec<Vec<f64>>, i: usize, b: usize, value: f64| {
+        if let Some(c) = cost.get_mut(i).and_then(|row| row.get_mut(b)) {
+            *c = c.min(value);
+        }
+    };
+    put(&mut cost, 0, room, 0.0);
+    for i in 0..s.len() {
+        for b in 0..room + 3 {
+            let so_far = cost.get(i).and_then(|row| row.get(b)).copied().unwrap_or(f64::INFINITY);
+            let Some(j) = (i + b).checked_sub(room).filter(|_| so_far.is_finite()) else { continue };
+            if let Some(&have) = t.get(j) {
+                let mut joined = 0;
+                for (k, part) in s.iter().skip(i).take(if lost { 1 } else { b + 1 }).enumerate() {
+                    joined += part;
+                    put(&mut cost, i + k + 1, b - k, so_far + misfit(joined, have, factor));
+                }
+            }
+            if lost && b > 0 {
+                put(&mut cost, i + 1, b - 1, so_far);
+            }
+            if let (false, Some(&part), Some(&[x, y])) = (lost, s.get(i), t.get(j..j + 2)) {
+                put(&mut cost, i + 1, b + 1, so_far + 3.0 + misfit(part, x + y, factor));
+            }
+        }
+    }
+    cost.last().and_then(|row| row.get(2)).copied().unwrap_or(f64::INFINITY)
+}
+
+/// Fewer paragraphs, and the lengths fit "left out" clearly better than "joined". Measured with one paragraph taken out
+/// at a time, in runs of 2, 3 and 6 paragraphs of nine texts written in vi, ja and en: 1,133 of 1,512 noticed (68 to 85%
+/// in each of the six directions), and 514 of 748 in the README pairs of this repository. No false alarm in 972 + 500
+/// made merges. Unseen is above all a paragraph under half as long as its shorter neighbour (225 of 290).
+fn unmerged(s: &Section, t: &Section, factor: f64) -> bool {
     let fewer = s.lengths.len().saturating_sub(t.lengths.len());
-    // many gone and the length kept: the text was laid out anew
-    if fewer == 0 || t.lengths.is_empty() || fewer > 1 && fewer * 4 > s.lengths.len() {
+    // many gone and the length kept: the text was laid out anew; more than 60 would take too long to compare
+    if fewer == 0 || t.lengths.is_empty() || fewer > 1 && fewer * 4 > s.lengths.len() || fewer > 60 {
         return false;
     }
-    let mut merged = 0;
-    for (j, &have) in t.lengths.iter().enumerate() {
-        let most = |i: usize| {
-            let joins = |k: &usize| {
-                s.lengths.get(i..=i + k).is_some_and(|p| have.saturating_mul(100) >= p.iter().sum::<usize>().saturating_mul(65))
-            };
-            (1..=fewer).take_while(joins).last().unwrap_or(0)
-        };
-        merged += (j..=j + fewer).map(most).max().unwrap_or(0);
+    fit(&s.lengths, &t.lengths, factor, false) - fit(&s.lengths, &t.lengths, factor, true) > 4.0
+}
+
+/// How much longer a text gets from one language to the other, in the sizes of `Section`: Vietnamese is the shortest,
+/// Japanese and English are alike. `from`: as given, else Vietnamese when 5% of the letters are of its own.
+fn growth(source: &str, from: Option<&str>, to: &str) -> f64 {
+    let own = || {
+        let (mut letters, mut vi) = (0, 0);
+        for c in source.chars().filter(|c| c.is_alphabetic()) {
+            letters += 1;
+            vi += usize::from("ăâđêôơưĂÂĐÊÔƠƯ".contains(c) || ('\u{1ea0}'..='\u{1ef9}').contains(&c));
+        }
+        vi * 20 > letters
+    };
+    match (from.map_or_else(own, |l| l == "vi"), to == "vi") {
+        (true, false) => 1.15,
+        (false, true) => 1.0 / 1.15,
+        _ => 1.0,
     }
-    merged < fewer
 }
 
 /// T11: the paragraphs that one section of the target lost. Paragraphs joined or split keep their length, so a lower
 /// count alone says nothing: among 664 sections of the README pairs of this repository (vi, en) none that has fewer
 /// paragraphs than the other language is below 0.66 of its length.
-fn lost_paragraphs(s: &Section, t: &Section) -> Option<(&'static str, String)> {
+fn lost_paragraphs(s: &Section, t: &Section, factor: f64) -> Option<(&'static str, String)> {
     if t.paragraphs >= s.paragraphs {
         return None;
     }
@@ -250,7 +301,7 @@ fn lost_paragraphs(s: &Section, t: &Section) -> Option<(&'static str, String)> {
     let fewer = below(65) || s.paragraphs >= 5 && t.paragraphs * 10 <= s.paragraphs * 6 && below(80);
     // a list that grew may hold the text; T06 reports it
     let listed = t.items > s.items;
-    if !gone && (listed || !fewer && !unmerged(s, t)) {
+    if !gone && (listed || !fewer && !unmerged(s, t, factor)) {
         return None;
     }
     let name = text::slice(&t.title, 0, Some(40));
@@ -403,13 +454,14 @@ fn check(
     if s.items != t.items {
         add("CHECK", "T06", 0, format!("list items: source {}, target {}", s.items, t.items));
     }
+    let factor = growth(source, src_lang, to);
     if sl.len() == tl.len() {
         for (a, b) in s.sections.iter().zip(&t.sections) {
-            if let Some((level, message)) = lost_paragraphs(a, b) {
+            if let Some((level, message)) = lost_paragraphs(a, b, factor) {
                 add(level, "T11", b.line, message);
             }
         }
-    } else if let Some((level, message)) = lost_paragraphs(&whole(&s.sections), &whole(&t.sections)) {
+    } else if let Some((level, message)) = lost_paragraphs(&whole(&s.sections), &whole(&t.sections), factor) {
         add(level, "T11", 0, message);
     }
     let mut leftover: Option<(&StaticRe, &str)> = None;
