@@ -136,7 +136,7 @@ Chạy thử trước, rồi ghi thật khi người dùng đồng ý:
 <q> setup rollback --target <thư mục dự án> --apply
 ```
 
-Dòng tốt của hai lệnh: `qkit_setup: ROLLBACK DRYRUN OK (them --apply) - <mốc> …` và `qkit_setup: ROLLBACK OK - <mốc> …`. Mã thoát 1 kèm `DUNG: khong co sao luu nao de tra lai …` là dự án không có bản sao lưu. Mã thoát 5 là file trả về không khớp bản trước: giữ nguyên thư mục sao lưu và báo người dùng. Không xóa thư mục repo hay thư mục sao lưu trước khi người dùng xác nhận mọi thứ chạy tốt.
+Dòng tốt của hai lệnh: `qkit_setup: ROLLBACK DRYRUN OK (them --apply) - <mốc> …` và `qkit_setup: ROLLBACK OK - <mốc> …`. Dòng `CANH BAO <file>: ban sua sau khi cai duoc giu o …` chỉ chỗ giữ bản người dùng đã sửa sau khi cài: báo cho họ. Mã thoát 1 kèm `DUNG: khong co sao luu nao de tra lai …` là dự án không có bản sao lưu. Mã thoát 5 là file trả về không khớp bản trước: giữ nguyên thư mục sao lưu và báo người dùng. Không xóa thư mục repo hay thư mục sao lưu trước khi người dùng xác nhận mọi thứ chạy tốt.
 
 ## Chưa nâng được
 

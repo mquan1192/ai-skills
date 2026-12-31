@@ -2179,18 +2179,41 @@ fn the_block_keeps_its_language_and_leaves_with_uninstall() {
     assert!(start.contains_key("CLAUDE.md"));
 }
 
-/// A note written into `CLAUDE.md` after the install is not lost by the way back.
+/// A note written into `CLAUDE.md` after the install stays: the way back takes out only the blocks, that of q-core and
+/// that of q-flow (folder install).
 #[test]
 fn rollback_keeps_a_later_note_of_the_user() {
+    let t = Tmp::new();
+    let repo = kit_with_code(&t);
+    for (i, (way, blocks)) in [(&[][..], 1), (&["--way", "folder"][..], 2)].into_iter().enumerate() {
+        let p = t.dir(&format!("p{i}"));
+        put(&p, "CLAUDE.md", "# mine\n");
+        ok(setup("apply", &repo, &p, way));
+        let text = get(&p, "CLAUDE.md");
+        assert_eq!(text.matches("<!-- BEGIN qkit:").count(), blocks, "{text}");
+        put(&p, "CLAUDE.md", format!("{text}\nmy later note\n"));
+        let out = ok(setup("rollback", &repo, &p, &["--apply"]));
+        let left = get(&p, "CLAUDE.md");
+        assert!(left.starts_with("# mine\n\n") && left.ends_with("\nmy later note\n"), "{left}");
+        assert!(!left.contains("qkit") && left.lines().count() < 7 && !out.contains("CANH BAO"), "{left}{out}");
+    }
+}
+
+/// Words written inside the block go away with it: the output and the log name the copy where it is at the end.
+#[test]
+fn rollback_names_the_copy_of_a_block_the_user_changed() {
     let t = Tmp::new();
     let (repo, p) = (kit_with_code(&t), project(&t));
     let own = get(&p, "CLAUDE.md");
     ok(setup("apply", &repo, &p, &[]));
-    let later = format!("{}\nmy later note\n", get(&p, "CLAUDE.md"));
+    let later = get(&p, "CLAUDE.md").replace("<!-- END qkit:q-core -->", "my words\n<!-- END qkit:q-core -->");
     put(&p, "CLAUDE.md", &later);
-    ok(setup("rollback", &repo, &p, &["--apply"]));
+    let out = ok(setup("rollback", &repo, &p, &["--apply"]));
     assert_eq!(get(&p, "CLAUDE.md"), own);
-    assert!(all_files(&p).values().any(|h| *h == sha256_hex(later.as_bytes())), "the later text is in the backup");
+    let line = out.lines().find(|l| l.starts_with("CANH BAO CLAUDE.md: ")).unwrap_or_else(|| panic!("{out}"));
+    assert_eq!(get(&p, line.rsplit(' ').next().unwrap()), later);
+    let log = out.trim_end().rsplit("log ").next().unwrap().to_owned();
+    assert!(std::fs::read_to_string(log).unwrap().contains(line));
 }
 
 /// The block is an extra: what stops it does not stop the kit.

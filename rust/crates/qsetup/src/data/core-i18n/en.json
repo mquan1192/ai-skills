@@ -27,6 +27,7 @@
   "blocked.block_foreign": "block {name} in {path} is not in the install record",
   "undo.removed": "removed",
   "undo.kept": "kept (changed after install)",
+  "undo.block": "only the block of the installer undone, your later changes stay",
   "undo.saved": "kept a copy of your later changes",
   "undo.restored": "restored",
   "error.bad_path": "bad path: {path}",

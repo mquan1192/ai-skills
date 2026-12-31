@@ -1871,7 +1871,18 @@ fn do_rollback(target: &Path, stamp: &str, apply: bool, log: &mut Vec<String>) -
     Ok(())
 }
 
-/// Undo one package installer, then move its own backup of this run into the backup of `q setup`.
+/// The files below `folder`, as paths relative to it.
+fn files_under(folder: &Path) -> Vec<String> {
+    let mut out = Vec::new();
+    qfs::walk(folder, &mut |w| {
+        out.extend(w.files.iter().filter_map(|f| Some(qfs::as_posix(w.dir.join(f).strip_prefix(folder).ok()?))));
+    });
+    out.sort();
+    out
+}
+
+/// Undo one package installer, then move its own backup of this run into the backup of `q setup`. The log names each
+/// file of the user of which a copy was kept, with the place where the copy ends up.
 fn undo_folder(target: &Path, backup: &Path, f: &Value, created: &[String], log: &mut Vec<String>) -> Out<()> {
     let p = text_at(f, &["plugin"]);
     let stamp = f.get("stamp").and_then(Value::as_str);
@@ -1885,6 +1896,15 @@ fn undo_folder(target: &Path, backup: &Path, f: &Value, created: &[String], log:
     }
     let st = Some(text_at(f, &["state"])).filter(|s| !s.is_empty()).unwrap_or(state_of(p));
     let broot = rel_join(target, st).join(core::BACKUP);
+    if let Some(run) = stamp.filter(|_| !st.is_empty()) {
+        let mine = names(&broot.join(run)).into_iter().filter(|n| n.starts_with(core::CHANGED_AFTER));
+        for folder in mine.map(|n| format!("{st}/{}/{run}/{n}", core::BACKUP)) {
+            let to = format!("{BACKUP_REL}/{}/rolled-back/{folder}", backup.file_name().unwrap_or_default().to_string_lossy());
+            for file in files_under(&rel_join(target, &folder)) {
+                log.push(format!("CANH BAO {file}: ban sua sau khi cai duoc giu o {to}/{file}"));
+            }
+        }
+    }
     if st.is_empty() || has(created, st) || !broot.is_dir() {
         return Ok(());
     }
@@ -2083,6 +2103,7 @@ fn cmd_rollback(a: &Args, target: &Path) -> Out<i32> {
     let own = target.join(BACKUP_REL).join(&stamp).join("rollback.log");
     let path = if apply { own } else { log_file(a.value("log"))? };
     write_log(&path, &log)?;
+    log.iter().filter(|l| l.starts_with("CANH BAO ")).for_each(|l| out::line(l));
     let word = if apply { "OK" } else { "DRYRUN OK (them --apply)" };
     out::line(&format!("{TOOL}: ROLLBACK {word} - {stamp} - log {}", show(&path)));
     Ok(0)
