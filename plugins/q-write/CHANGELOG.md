@@ -10,7 +10,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `report`: type `brief`, a one-page report of at most 350 words and one table.
 - `edit`: mode `short` writes a new passage of about 30 to 200 words from notes or data (summary paragraph, opening, conclusion, observation under a table, description).
 - `q write length-check FILE|-` counts the words (Vietnamese, English) or characters (Japanese) and estimates the speaking time, with numbers counted the way they are read. Rules N00 to N06: too long, too short, what cannot be said as written, lists, long sentences, more than three numbers in a sentence.
-- `q write report-lint`: R11 names a heading of more than 10 words (Japanese 25 characters), R12 three or more items listed inside one sentence. Both are CHECK lines.
+- `q write report-lint`: R11 names a heading of more than 10 words (Japanese 25 characters), R12 three or more items inside one sentence when they are marked ((1), 1), a), (i), ① or `;`) or are three figures of one kind side by side; items named only in words need a reader. Both are CHECK lines. New type `brief`: the finding stands before the first heading.
 
 ### Changed
 - **`edit`, `report`, `digest`: new form for texts on a page.** Three or more things of one kind become a lead-in and bullets, also in a single paragraph; a heading is the gist of its part in about 8 words; a line may open with ➞ (conclusion, inference) or ※ (note, limit). `page-form.md` has examples in three languages. Formal documents, company forms and speech stay as they were.

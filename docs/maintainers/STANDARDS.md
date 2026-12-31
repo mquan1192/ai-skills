@@ -142,7 +142,7 @@ metadata:
 | `text <file> <pattern>` | The file matches the regular expression (no case, `^` at each line) |
 | `none <file> <pattern>` | Nothing by itself: the next `root`, `json` and `text` lines, up to the next `for`, do not count when a file of the root matches |
 | `words <word>; <word>` | The message of the user holds one of these words |
-| `not <phrase>; <phrase>` | Nothing by itself: these phrases are taken out of the message before the words are looked for, so "add a test user" does not hold "add a test" |
+| `not <phrase>; <phrase>` | Nothing by itself: these phrases are taken out of the message before the words are looked for, so "add a test user" does not hold "add a test". `not /<pattern>/`: one regular expression per line, for refusals and other meanings that take many forms |
 
 Two skills never claim the same file, folder or word. When several fit a file, the order is words, project rules, folder, file name or pattern (`*.blade.php`), extension (`.php`); inside one kind by plugin and skill name. `rules` (optional) names rules of `shared/rules/<skill>.rules.tsv` that go along with the body; their sentences count in the 8,000 characters. A rule that needs a version above the floor of its language (`FLOORS` in `skill_table.rs`) is shown with it: `PY-CORE-01 (3.10+)`.
 

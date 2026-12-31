@@ -21,7 +21,7 @@ For a new text of about 30 to 200 words from notes or data that stands inside so
 
 **Does the passage enumerate?** Three or more things of one kind, or two that each carry a number, are a lead-in and one bullet each, also in a summary, an opening and a conclusion; "đoạn" in the request does not mean running text. Reasoning stays in sentences. No list only in a caption, or when the user asks for running text ("viết liền").
 
-> Khảo sát quý 4 có 146 người trả lời, chấm 4,2 trên 5 (quý trước 3,9). Bạn đọc muốn thêm:
+> Bạn đọc hài lòng hơn quý trước: 146 người trả lời chấm 4,2 trên 5, quý trước là 3,9. Họ muốn thêm:
 > - Sách kỹ thuật: 71 người
 > - Sách ngoại ngữ: 44 người
 > - Tạp chí: 19 người
@@ -52,7 +52,7 @@ EOF
 
 - Too long: drop the fact that serves the point least, then words. Do not squeeze every fact into brackets.
 - Too short: add the next fact of the source. None left: hand it over short and say so.
-- No length given: 60 to 100 words (JA 150 to 250 characters), a caption or observation one or two sentences.
+- No length given: 60 to 100 words (JA 150 to 250 characters), a caption one sentence, an observation one or two sentences or a lead-in with its bullets.
 
 ## 5. Output
 

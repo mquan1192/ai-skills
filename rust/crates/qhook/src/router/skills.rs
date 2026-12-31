@@ -172,11 +172,24 @@ pub fn stack(project: &Path) -> Vec<Skill> {
     rows(STACK).filter_map(hit).collect()
 }
 
-/// Does the prompt hold a word of this skill? The phrases of `not` are out: "add a test user" asks for no test.
+/// Does the prompt hold a word of this skill? What `not` names is out: "add a test user" asks for no test, "no liquid
+/// glass" for no glass. An entry between two `/` is a pattern; those are compiled only when a word is there.
 fn said(row: &Value, prompt: &str) -> bool {
     let words = strs(jget(row, &["words"]));
-    let low = if words.is_empty() { String::new() } else { asked(prompt, &strs(jget(row, &["not"]))) };
-    words.iter().any(|w| has_keyword(&low, w, Edge::Router))
+    if words.is_empty() {
+        return false;
+    }
+    let hit = |t: &str| words.iter().any(|w| has_keyword(t, w, Edge::Router));
+    let pattern = |n: &&str| n.len() > 2 && n.starts_with('/') && n.ends_with('/');
+    let (patterns, phrases): (Vec<&str>, Vec<&str>) = strs(jget(row, &["not"])).into_iter().partition(pattern);
+    let mut low = asked(prompt, &phrases);
+    if !hit(&low) {
+        return false;
+    }
+    for re in patterns.iter().filter_map(|p| Re::new(p.get(1..p.len() - 1)?, 0).ok()) {
+        low = re.sub_fn(&low, 0, |_| " ".to_owned());
+    }
+    hit(&low)
 }
 
 /// The skills for the files at hand (paths inside the project) and the words of a prompt, best first: words, then file by
@@ -363,11 +376,13 @@ fn body(file: &Path) -> Option<String> {
 /// The whole text for one skill: a line that says where it comes from, its body, the rules that go along.
 fn full_text(s: &Skill, folder: &Path, lang: &str) -> Option<String> {
     let mut out = line_text("skill-insert", lang, &[("skill", s.name), ("what", &s.what)]);
-    if folder.join("references").is_dir() {
-        out.push_str(&format!("\nThe files it names under references/ are in {}", folder.join("references").display()));
+    let place = folder.display().to_string();
+    if ["references", "assets"].iter().any(|d| folder.join(d).is_dir()) {
+        out.push_str(&format!("\nThe files it names (references/, assets/) are in {place}"));
     }
     out.push_str("\n\n");
-    out.push_str(&body(&folder.join("SKILL.md"))?);
+    // Claude Code fills this in for a skill that it opens itself; here nobody else does
+    out.push_str(&body(&folder.join("SKILL.md"))?.replace("${CLAUDE_SKILL_DIR}", &place));
     let rules = strs(jget(s.row, &["rules"]));
     if !rules.is_empty() {
         out.push_str(&format!("\n\nRules of this skill for the code you write or change (`3.10+`: from that version on):\n- {}", rules.join("\n- ")));
@@ -883,6 +898,33 @@ mod tests {
     }
 
     #[test]
+    fn a_refused_thing_brings_no_skill() {
+        let row = table().iter().find(|r| jget(r, &["skill"]).as_str() == Some("q-design:liquid-glass")).unwrap();
+        let hit = |q: &str| said(row, q);
+        for q in [
+            "Turn the header into liquid glass",
+            "Replace the toolbar background with liquid glass",
+            "I don't know how to add liquid glass to the dock, help",
+            "Don't use a flat bar, make it liquid glass",
+            "Bỏ nền đặc, thay bằng liquid glass",
+            "Không biết cách thêm liquid glass vào navbar, giúp mình",
+            "リキッドグラスのドックの影を消してください",
+        ] {
+            assert!(hit(q), "{q}");
+        }
+        for q in [
+            "Do not use liquid glass here, keep it flat",
+            "Get rid of the liquid glass effect",
+            "Bỏ hiệu ứng liquid glass đi, dùng nền đặc",
+            "リキッドグラスはやめて、普通の背景にしてください",
+            "What is liquid glass?",
+            "Liquid glass coating for car windows",
+        ] {
+            assert!(!hit(q), "{q}");
+        }
+    }
+
+    #[test]
     fn every_skill_of_the_table_has_a_text_that_fits() {
         assert!(table().len() >= 16, "{}", table().len());
         for row in table() {
@@ -890,7 +932,7 @@ mod tests {
             let at = folder(s.name, Path::new("x"), &Obj::new()).unwrap_or_else(|| panic!("{}", s.name));
             for lang in ["vi", "en", "ja"] {
                 let t = full_text(&s, &at, lang).unwrap_or_else(|| panic!("{} is too long", s.name));
-                assert!(t.contains(s.name) && !t.contains("$ARGUMENTS") && !t.contains("disable-model-invocation"), "{t}");
+                assert!(t.contains(s.name) && !t.contains("$ARGUMENTS") && !t.contains("${CLAUDE_") && !t.contains("disable-model-invocation"), "{t}");
                 assert!(text::len(&t) > 1000, "{}", s.name);
                 let rules = strs(jget(row, &["rules"]));
                 assert_eq!(t.contains("\n\nRules of this skill for the code"), !rules.is_empty(), "{}", s.name);

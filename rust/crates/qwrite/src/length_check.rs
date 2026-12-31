@@ -5,7 +5,7 @@
 //! form ("4.820" is seven syllables, not one word). Reads one file or stdin, writes nothing, no network.
 //! Exit code: 0 = no FAIL (CHECK lines may exist); 1 = at least one FAIL; 2 = usage error.
 
-use crate::storyline_check::{detect_lang, rate};
+use crate::storyline_check::rate;
 use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::num::fmt_g;
@@ -23,30 +23,43 @@ const MAX_LINES: usize = 5;
 const MAX_NUMBERS: usize = 3;
 
 re_static!(HEADING, r"^#{1,6}\s");
-re_static!(BOLD_LINE, r"^\*\*[^*]+\*\*:?$");
+// a sentence in bold is text, a line in bold without an end mark is a heading
+re_static!(BOLD_LINE, r"^\*\*[^*]*[^*.!?。！？…]\*\*:?$");
 re_static!(RULE, r"^(?:-{3,}|\*{3,}|_{3,})$");
-re_static!(LIST, r"^(?:[-*+•・]|\d+[.)])\s+");
+re_static!(UNDERLINE, r"^(?:-{3,}|={3,})$");
+re_static!(LIST, r"^(?:(?:[-*+]|\d+[.)])\s+|[•・]\s*)");
+re_static!(MD_LINK, r"!?\[([^\]]*)\]\([^)\s]*(?:\s[^)]*)?\)");
 re_static!(TABLE, r"^\|.*\|$");
 re_static!(DIRECTION, r"\[[^\]]*\]|［[^］]*］");
 re_static!(NUMBER, r"\d+(?:[.,]\d+)*");
-re_static!(SENTENCE_END, r"[.!?…]+[)”’\x22']*\s+|[。！？]+[」』）]*\s*|\n");
+re_static!(SENTENCE_END, r"[.!?…]+[)”’\x22']*\s+|[。！？]+[」』）]*\s*");
 re_static!(SPACE, r"\s+");
 re_static!(JA_SILENT, r"[\s、。，．・「」『』（）()\[\]【】:：!！?？…―ー〜]");
 re_static!(LINK, r"https?://\S+");
-re_static!(SLASH, r"[^\s/、。]+(?:/[^\s/、。]+)+");
+re_static!(SLASH, r"[^\s/／、。]+(?:[/／][^\s/／、。]+)+");
 re_static!(BRACKETS, r"\([^)]*\)|（[^）]*）");
-re_static!(SYMBOL, r"[→➞⇒⇔※≥≤≈≠±×÷<>＝=]|[~〜]\s?\d");
+re_static!(SYMBOL, r"[→➞⇒⇔※≥≤≈≠±×÷<>＝=]|[~〜～]\s?\d");
+// "5–7 days", "2025-2026"; not a phone number or a date of three parts
+re_static!(RANGE, r"(?<![A-Za-z0-9-])\d+(?:[.,]\d+)*\s?[-–—]\s?\d+(?:[.,]\d+)*(?![\d-])");
+
 re_static!(
     DATE,
-    r"ngày \d+ tháng \d+(?: năm \d+)?|tháng \d+ năm \d+|(?:\d+年)?\d+月\d+日|\d{1,2} (?:january|february|march|april|may|june|july|august|september|october|november|december)(?: \d{4})?|(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?:, \d{4})?",
+    r"\d{1,2}[:h]\d{2}(?!\d)|\d{1,2}時(?:\d{1,2}分)?|ngày \d+ tháng \d+(?: năm \d+)?|tháng \d+ năm \d+|(?:\d+年)?\d+月\d+日|\d{1,2} (?:january|february|march|april|may|june|july|august|september|october|november|december)(?: \d{4})?|(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?:, \d{4})?",
     I
 );
+
+re_static!(HIRAGANA, r"[ぁ-ゖ]");
+re_static!(JA_CHAR, r"[ぁ-ヿ一-鿿々]");
+re_static!(VI_CHAR, "[ăâđêôơưạ-ỹáàãéèíìĩóòõúùũýỳ]", I);
+re_static!(LATIN_WORD, r"[^\W\d_ぁ-ヿ一-鿿々]+");
+re_static!(EN_WORD, r"\b(?:the|of|and|is|are|was|were|by|for|with|from|that|this)\b", I);
 
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
     vec![
         &HEADING, &BOLD_LINE, &RULE, &LIST, &TABLE, &DIRECTION, &NUMBER, &SENTENCE_END, &SPACE, &JA_SILENT, &LINK,
-        &SLASH, &BRACKETS, &SYMBOL, &DATE,
+        &SLASH, &BRACKETS, &SYMBOL, &DATE, &UNDERLINE, &MD_LINK, &RANGE, &HIRAGANA, &JA_CHAR, &VI_CHAR, &LATIN_WORD,
+        &EN_WORD,
     ]
 }
 
@@ -73,45 +86,104 @@ struct Report {
     lang: String,
     size: usize,
     seconds: f64,
+    /// Words or characters after the line `---` of a script.
+    notes: usize,
     items: Vec<Item>,
+}
+
+/// What `body` finds in a file.
+#[derive(Default)]
+struct Body {
+    /// The text by paragraph and list item; lines wrapped by hand are joined.
+    parts: Vec<String>,
+    /// Lines that are a list or a table.
+    shaped: usize,
+    /// The notes to the author.
+    notes: String,
 }
 
 fn re(s: &StaticRe) -> Result<&Re, QErr> {
     s.try_get().map_err(|e| QErr::failed(e.msg.clone()))
 }
 
-/// The text a reader or a listener gets: no headings, no stage directions in `[ ]`, no Markdown marks, nothing
-/// after a line `---` that follows the text (notes to the author). Second value: lines that are a list or a table.
-fn body(t: &str) -> Result<(String, usize), QErr> {
-    let (heading, bold, rule, list, table, direction) =
-        (re(&HEADING)?, re(&BOLD_LINE)?, re(&RULE)?, re(&LIST)?, re(&TABLE)?, re(&DIRECTION)?);
-    let mut lines: Vec<String> = Vec::new();
-    let mut shaped = 0;
-    for raw in text::splitlines(t, false) {
-        let line = text::strip(text::strip(raw).trim_start_matches('>'));
+/// The language most of the text is in. A name or a quotation in another language does not decide: kana count only
+/// against the number of other words, words with Vietnamese marks only against the small words of English.
+fn main_lang(t: &str) -> Result<&'static str, QErr> {
+    let count = |p: &StaticRe| Ok::<usize, QErr>(re(p)?.find_iter(t).len());
+    let (ja, latin) = (count(&JA_CHAR)?, count(&LATIN_WORD)?);
+    if ja > 0 && (ja >= latin * 3 || count(&HIRAGANA)? > 0 && ja >= latin) {
+        return Ok("ja");
+    }
+    let mark = re(&VI_CHAR)?;
+    let marked = re(&LATIN_WORD)?.find_iter(t).iter().filter(|w| mark.is_match(w.as_str())).count();
+    Ok(if marked * 7 >= latin.max(1) && marked >= count(&EN_WORD)? * 3 { "vi" } else { "en" })
+}
+
+/// The text a reader or a listener gets: no front matter, no headings, no stage directions in `[ ]`, no Markdown marks.
+/// In a script a line `---` that follows the text ends it: the rest are notes to the author. In a passage it is a rule
+/// between two parts, and both count.
+fn body(t: &str, script: bool) -> Result<Body, QErr> {
+    let (heading, bold, rule, list, table) = (re(&HEADING)?, re(&BOLD_LINE)?, re(&RULE)?, re(&LIST)?, re(&TABLE)?);
+    let (direction, link, underline) = (re(&DIRECTION)?, re(&MD_LINK)?, re(&UNDERLINE)?);
+    let bare = |raw: &&str| text::strip(text::strip(raw).trim_start_matches('>')).to_owned();
+    let lines: Vec<String> = text::splitlines(t, false).iter().map(bare).collect();
+    let at = |i: usize| lines.get(i).map_or("", String::as_str);
+    let mut i = 0;
+    // front matter: `---`, lines `key: value`, `---`
+    if at(0) == "---" && at(1).split_once(':').is_some_and(|(k, _)| !k.is_empty() && !k.contains(' ')) {
+        i = lines.iter().skip(1).position(|l| l == "---").map_or(0, |n| n + 2);
+    }
+    let mut out = Body::default();
+    let mut open = false;
+    while i < lines.len() {
+        let line = at(i);
+        i += 1;
+        // a heading with a line of `===` or `---` under it: one short line of its own, no sentence
+        let titled = !open
+            && !line.is_empty()
+            && underline.is_match(at(i))
+            && !rule.is_match(line)
+            && !line.ends_with(['.', '!', '?', '…', '。', '！', '？', ']', '］']);
+        if titled {
+            i += 1;
+            continue;
+        }
         if rule.is_match(line) {
-            if lines.is_empty() {
-                continue;
+            open = false;
+            if script && !out.parts.is_empty() {
+                out.notes = lines.get(i..).unwrap_or(&[]).join("\n");
+                break;
             }
-            break;
+            continue;
         }
         if line.is_empty() || heading.is_match(line) || bold.is_match(line) {
+            open = false;
             continue;
         }
         let is_table = table.is_match(line);
         let mark = list.match_start(line).map_or(0, |m| m.end());
         if is_table || mark > 0 {
-            shaped += 1;
+            out.shaped += 1;
+            open = false;
         }
         let rest = line.get(mark..).unwrap_or(line);
-        let plain = direction.sub_fn(rest, 0, |_| String::new()).replace("**", "").replace(['*', '`'], "");
+        let plain = link.sub_fn(rest, 0, |m| m.group_str(1).to_owned());
+        let plain = direction.sub_fn(&plain, 0, |_| String::new()).replace("**", "").replace(['*', '`'], "");
         let plain = if is_table { plain.replace('|', " ") } else { plain };
         let plain = text::strip(&plain);
-        if !plain.is_empty() {
-            lines.push(plain.to_owned());
+        if plain.is_empty() {
+            continue;
         }
+        match out.parts.last_mut().filter(|_| open) {
+            Some(last) => {
+                last.push(' ');
+                last.push_str(plain);
+            }
+            None => out.parts.push(plain.to_owned()),
+        }
+        open = !is_table;
     }
-    Ok((lines.join("\n"), shaped))
+    Ok(out)
 }
 
 /// Syllables of a whole number read in Vietnamese; words of it read in English.
@@ -205,9 +277,10 @@ fn written_size(t: &str, lang: &str) -> Result<usize, QErr> {
     Ok(text::split_ws(t).iter().filter(|w| w.chars().any(char::is_alphanumeric)).count())
 }
 
-fn sentences(t: &str) -> Result<Vec<String>, QErr> {
-    let all = re(&SENTENCE_END)?.split(t, 0);
-    Ok(all.into_iter().map(|s| text::strip(s).to_owned()).filter(|s| !s.is_empty()).collect())
+fn sentences(parts: &[String]) -> Result<Vec<String>, QErr> {
+    let end = re(&SENTENCE_END)?;
+    let all = parts.iter().flat_map(|p| end.split(p, 0));
+    Ok(all.map(|s| text::strip(s).to_owned()).filter(|s| !s.is_empty()).collect())
 }
 
 fn quote(s: &str) -> String {
@@ -225,13 +298,16 @@ fn push_some(items: &mut Vec<Item>, rule: &'static str, found: Vec<String>) {
 }
 
 /// What a voice cannot say or an ear cannot keep.
-fn spoken_checks(t: &str, shaped: usize, lang: &str, items: &mut Vec<Item>) -> Result<(), QErr> {
-    let t = re(&LINK)?.sub_fn(t, 0, |_| String::new());
+fn spoken_checks(found: &Body, lang: &str, items: &mut Vec<Item>) -> Result<(), QErr> {
+    let (link, shaped) = (re(&LINK)?, found.shaped);
+    let parts: Vec<String> = found.parts.iter().map(|p| link.sub_fn(p, 0, |_| String::new())).collect();
+    let t = parts.join("\n");
     let mut marks = Vec::new();
     for (pattern, advice) in [
         (&SLASH, "write the words between the two parts"),
         (&BRACKETS, "say it in a clause of its own, or leave it out"),
         (&SYMBOL, "write the words"),
+        (&RANGE, "write the word between the two numbers"),
     ] {
         for m in re(pattern)?.find_iter(&t) {
             marks.push(format!("'{}' cannot be said as written: {advice}", quote(m.as_str())));
@@ -249,7 +325,7 @@ fn spoken_checks(t: &str, shaped: usize, lang: &str, items: &mut Vec<Item>) -> R
     let unit = if lang == "ja" { "characters" } else { "words" };
     let (number, date) = (re(&NUMBER)?, re(&DATE)?);
     let (mut long, mut dense) = (Vec::new(), Vec::new());
-    for s in sentences(&t)? {
+    for s in sentences(&parts)? {
         let n = written_size(&s, lang)?;
         if n > limit {
             long.push(format!("sentence of {n} {unit} (limit {limit}): '{}'", quote(&s)));
@@ -266,8 +342,9 @@ fn spoken_checks(t: &str, shaped: usize, lang: &str, items: &mut Vec<Item>) -> R
 
 #[allow(clippy::cast_precision_loss)]
 fn check(t: &str, lang: &str, target: Option<f64>, slot: Option<f64>, spoken: bool) -> Result<Report, QErr> {
-    let (t, shaped) = body(&text::nfc(t))?;
-    let lang = if lang == "auto" { detect_lang(&t)? } else { lang };
+    let found = body(&text::nfc(t), spoken || slot.is_some())?;
+    let t = found.parts.join("\n");
+    let lang = if lang == "auto" { main_lang(&t)? } else { lang };
     let unit = if lang == "ja" { "characters" } else { "words" };
     let size = written_size(&t, lang)?;
     let per_second = rate(lang) as f64 / 60.0;
@@ -313,9 +390,10 @@ fn check(t: &str, lang: &str, target: Option<f64>, slot: Option<f64>, spoken: bo
         }
     }
     if spoken || slot.is_some() {
-        spoken_checks(&t, shaped, lang, &mut items)?;
+        spoken_checks(&found, lang, &mut items)?;
     }
-    Ok(Report { lang: lang.to_owned(), size, seconds, items })
+    let notes = written_size(&found.notes, lang)?;
+    Ok(Report { lang: lang.to_owned(), size, seconds, notes, items })
 }
 
 fn read(path: &str) -> Result<String, QErr> {
@@ -375,6 +453,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
             "lang" => r.lang.as_str(),
             "unit" => if r.lang == "ja" { "characters" } else { "words" },
             "size" => r.size,
+            "notes_not_counted" => r.notes,
             "seconds_spoken" => num::round_n(r.seconds, 0),
             "fail" => fails,
             "check" => checks,
@@ -389,6 +468,9 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
             r.seconds,
             r.lang
         ));
+        if r.notes > 0 {
+            out::line(&format!("not counted: {} {} after the line ---", r.notes, if r.lang == "ja" { "characters" } else { "words" }));
+        }
         for i in &r.items {
             out::line(&format!("{} {} {}", i.level, i.rule, i.message));
         }

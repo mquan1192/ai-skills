@@ -70,7 +70,7 @@ Router không gọi mạng, không gọi model, không lưu prompt. Bộ khởi 
 
 | Mục | Hiện tại (đo ngày 31/12/2026) |
 |---|---|
-| Đã có | 13 gói, 73 skill: 21 tự gọi, 22 vào theo file hoặc từ, 30 chỉ gõ tay; 1.910 test Rust đạt trên Linux |
+| Đã có | 13 gói, 73 skill: 21 tự gọi, 22 vào theo file hoặc từ, 30 chỉ gõ tay; 1.939 test Rust đạt trên Linux |
 | Beta | `q-stack`, `q-lang:zig`, `q-flow:require`, `q-review:challenge`, `q-review:spec-mine`, `q-review:security`, `q-review:independent`, `q-code:test`, `q-code:rattle` ([Rattle](https://github.com/anthropics/rattle) là ngôn ngữ thử nghiệm, chỉ chạy trên Linux x64) |
 | Chưa đo | Thời gian hook trên Windows |
 

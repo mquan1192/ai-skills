@@ -43,7 +43,7 @@ End an audit with a short block "Optional upgrades", set apart from the defects:
 |---|---|---|---|
 | Micro animation | small feedback on an [action, a form](effects-actions.md) or a [status](effects-status.md) | mode `effects` | "Add micro animations to the buttons and the form on the settings page" |
 | Micro transition | how a state, a view or the theme changes over: [catalog](effects-catalog.md) § 3, [motion system](motion-system.md) | mode `motion` | "Add a micro transition between the list and the detail view" |
-| Liquid glass | glass on a control of a landing page, a card on an image or a floating control bar, nowhere else | `/q-design:liquid-glass` | "Make the bottom bar liquid glass" |
+| Liquid glass | glass on a control of a landing page, a card on an image or a floating control bar, nowhere else | `/q-design:liquid-glass` | "`/q-design:liquid-glass` for the bottom bar" |
 
 - Suggest only; apply nothing until the user asks.
 - Skip what the page already has and what was offered or declined earlier in this conversation.
