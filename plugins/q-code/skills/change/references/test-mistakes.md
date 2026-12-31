@@ -24,4 +24,5 @@ Read before you write or change a test. One question decides most of them: which
 - The new test failed without the change and passes with it, and you saw both results.
 - The number of tests run went up by what you added. "0 tests" or "skipped" is not a pass.
 - A fault is fixed: the test that shows it uses the input of the bug report.
+- Logic where a wrong limit costs money, rights or data: `git diff > change.diff`, then `q code mutate --patch change.diff --apply -- <test command>` lists which of the changed lines no test checks. Tests as the whole task: `/q-code:test`.
 - No existing assertion got weaker. One had to change: the report names it with the reason.
