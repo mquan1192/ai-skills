@@ -12,6 +12,7 @@ pub mod pptx_check;
 pub mod report_lint;
 pub mod source;
 pub mod storyline_check;
+pub mod transcript_check;
 pub mod translate_check;
 
 use qlib::err::finish;
@@ -27,6 +28,7 @@ pub const TABLE: &[(&str, Entry)] = &[
     ("write pptx-check", pptx_check::main),
     ("write report-lint", report_lint::main),
     ("write storyline-check", storyline_check::main),
+    ("write transcript-check", transcript_check::main),
     ("write translate-check", translate_check::main),
 ];
 
@@ -40,6 +42,7 @@ pub const COMMANDS: &[(&str, &str)] = &[
     ("write pptx-check", "pptx_check"),
     ("write report-lint", "report_lint"),
     ("write storyline-check", "storyline_check"),
+    ("write transcript-check", "transcript_check"),
     ("write translate-check", "translate_check"),
 ];
 
