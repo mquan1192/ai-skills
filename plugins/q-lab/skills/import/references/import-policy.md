@@ -7,10 +7,10 @@ Each check is a list of patterns read over every text file (the first MiB of eac
 | Check | Looks for | Level |
 |---|---|---|
 | C1 secrets | private key headers, cloud and token prefixes, assigned passwords with a real-looking value (placeholders such as `your_key`, `xxxx`, `example` are skipped). The value is never printed. | HIGH |
-| C2 network and installs | outside calls in code (urllib, requests, fetch, curl, wget, PowerShell web calls), installs at run time (`npx ...@latest`, `npm install`, `pip install`, `cargo install`), telemetry names | MEDIUM in code and in `SKILL.md`; LOW in other documents |
+| C2 network and installs | outside calls in code (urllib, requests, fetch, curl, wget, PowerShell web calls), installs at run time (`npx ...@latest`, `npm install`, `pip install`, `cargo install`), telemetry names. A file with secrets sent out: `.env`, a private key, `~/.aws/credentials` and the like as the data of curl, wget, nc, `Invoke-WebRequest`, `requests` or `fetch`, also through a variable or a pipe | MEDIUM in code and in `SKILL.md`; LOW in other documents. Secrets sent out: HIGH, in other documents MEDIUM |
 | C3 dangerous commands | `curl ... \| sh`, encoded PowerShell, `Set-ExecutionPolicy`, `reg add`, `format X:`, `chmod 777`, `--dangerously-skip-permissions`, install scripts in `package.json` (HIGH); recursive delete, `eval` / `exec`, `os.system`, shell=True, `sudo` (MEDIUM) | HIGH / MEDIUM |
 | C4 binaries and obfuscation | executables and compiled files, symbolic links, paths that leave the folder, zip bombs (HIGH); nested archives, unknown binaries, long base64 text, escaped byte strings, minified scripts without source (MEDIUM); Office files (LOW) | HIGH / MEDIUM / LOW |
-| C5 instructions for the agent | text that tells the model to drop its rules, hide things from the user or send data out (HIGH); text about turning off a safeguard, acting "without asking", registered hooks (MEDIUM). English, Vietnamese, Japanese | HIGH / MEDIUM |
+| C5 instructions for the agent | text that tells the model to drop its rules, hide things from the user or send data out (HIGH); text about turning off a safeguard, acting "without asking" or "without telling the user", registered hooks (MEDIUM). English, Vietnamese, Japanese | HIGH / MEDIUM |
 
 A skill that teaches prompt-injection defence, or documents hooks, will quote such sentences (the real scan of a plugin-development skill found "disable the hook" in five files): that is why a safeguard sentence is MEDIUM, a REVIEW case. Read it and decide; do not auto-pass.
 

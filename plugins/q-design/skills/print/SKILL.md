@@ -51,7 +51,7 @@ With no argument, infer the mode from the request; for mixed requests read only 
 
 From the project root. Nothing is downloaded or installed; each command writes only the output it names and refuses to overwrite without `--force`.
 
-- `q design report-check FILE.html FILE.pdf [--pages N]` prints `FAIL|CHECK|WAIVED <rule> <file>: <message>`; exit 1 = at least one FAIL. Rules H01–H18 (HTML), P01–P10 (PDF): [quality gates](references/quality-gates.md).
+- `q design report-check FILE.html FILE.pdf [--pages N]` prints `FAIL|CHECK|WAIVED <rule> <file>: <message>`; exit 1 = at least one FAIL. Rules H01–H19 (HTML), P01–P10 (PDF): [quality gates](references/quality-gates.md).
 - `q design html-to-pdf FILE.html [--out FILE.pdf] [--browser PATH] [--force]`: Edge, Chrome or Chromium headless, network blocked; exit 3 = no browser, exit 4 = H08 / H12 finding (nothing written).
 - `q design svg-chart --data FILE.csv --type bar|line|stacked --x COL --y COL[,COL] --title "message" --out FILE.svg [--unit U] [--lang vi|en|ja]`; exit 1 = data error with the line number.
 

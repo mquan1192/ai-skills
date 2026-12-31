@@ -6,6 +6,7 @@
 mod fonts;
 mod images;
 pub mod pdf;
+mod totals;
 
 use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
@@ -58,9 +59,10 @@ re_static!(FONT_FAMILY, r"font-family\s*:\s*([^;}]+)");
 
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
-    vec![
+    let own = vec![
         &CSS_CANDIDATE, &META_URL, &NUMERIC, &DIGIT, &ISO_DATE, &CSS_COMMENT, &AT_PAGE, &BREAK_INSIDE, &FONT_FAMILY,
-    ]
+    ];
+    own.into_iter().chain(totals::statics()).collect()
 }
 
 pub(crate) fn is_match(rx: &StaticRe, s: &str) -> bool {
@@ -170,6 +172,9 @@ struct Table {
     body_merge: usize,
     head_merge: usize,
     rows: Vec<Vec<Cell>>,
+    /// Every cell of the body with its text, `<th>` too (rule H19); `row_merge` = a cell covers several rows.
+    grid: Vec<totals::Row>,
+    row_merge: bool,
 }
 
 struct Status {
@@ -200,6 +205,8 @@ struct Scan {
     code: Vec<(usize, String)>,
     /// The open `<td>`: the last cell of the last row of this table.
     cell: Option<usize>,
+    /// The open cell of `Table::grid`, `<th>` too.
+    grid_cell: Option<usize>,
     metas: HashMap<String, String>,
     parts: Vec<String>,
     /// class name -> lines
@@ -267,7 +274,7 @@ impl Scan {
             "table" => self.tables.push(Table { line, ..Table::default() }),
             _ => {}
         }
-        self.table_part(tag, a);
+        self.table_part(line, tag, a);
         if !VOID.contains(&tag) {
             self.stack.push(tag.to_owned());
         }
@@ -302,18 +309,26 @@ impl Scan {
         }
     }
 
-    fn table_part(&mut self, tag: &str, a: &[(&str, &str)]) {
+    fn table_part(&mut self, line: usize, tag: &str, a: &[(&str, &str)]) {
         let last = self.tables.len().saturating_sub(1);
         let Some(t) = self.tables.last_mut() else { return };
         match tag {
             "thead" => (t.thead, t.in_thead) = (true, true),
             "tbody" => t.in_thead = false,
             "caption" => t.caption = true,
-            "tr" if !t.in_thead => t.rows.push(Vec::new()),
+            "tr" if !t.in_thead => {
+                t.rows.push(Vec::new());
+                t.grid.push(totals::Row { line, ..totals::Row::default() });
+            }
             "td" | "th" => {
                 t.th += usize::from(tag == "th");
                 if span(attr(a, "colspan")).max(span(attr(a, "rowspan"))) > 1 {
                     if t.in_thead { &mut t.head_merge } else { &mut t.body_merge }.add_assign(1);
+                }
+                if let Some(row) = t.grid.last_mut().filter(|_| !t.in_thead) {
+                    row.cells.push((String::new(), span(attr(a, "colspan")).clamp(1, 1000) as usize));
+                    t.row_merge |= span(attr(a, "rowspan")) > 1;
+                    self.grid_cell = Some(last);
                 }
                 if tag == "td" && !t.in_thead {
                     let style = attr(a, "style").unwrap_or("").replace(' ', "").to_lowercase();
@@ -340,7 +355,7 @@ impl Scan {
         match tag {
             "title" => self.in_title = false,
             "style" => self.in_style = false,
-            "td" | "th" => self.cell = None,
+            "td" | "th" => (self.cell, self.grid_cell) = (None, None),
             "thead" => self.tables.iter_mut().rev().take(1).for_each(|t| t.in_thead = false),
             _ => {}
         }
@@ -361,6 +376,10 @@ impl Scan {
         let row = self.cell.and_then(|t| self.tables.get_mut(t)).and_then(|t| t.rows.last_mut());
         if let Some(cell) = row.and_then(|r| r.last_mut()) {
             cell.text.push_str(s);
+        }
+        let row = self.grid_cell.and_then(|t| self.tables.get_mut(t)).and_then(|t| t.grid.last_mut());
+        if let Some((cell, _)) = row.and_then(|r| r.cells.last_mut()) {
+            cell.push_str(s);
         }
         self.status.iter_mut().filter(|i| i.open).for_each(|i| i.text.push_str(s));
     }
@@ -591,6 +610,11 @@ fn check_table(t: &Table, rep: &mut Report) {
             rep.check("H11", &m);
         }
     }
+    if !t.row_merge {
+        for (line, message) in totals::check(&t.grid) {
+            rep.check("H19", &format!("line {line}: {message}; correct the number, or say what the row holds"));
+        }
+    }
 }
 
 /// Read `<meta name="report-check-waive" content="H15: reason; H14: reason">` into `rep.waivers`; H17 on misuse.
@@ -765,6 +789,69 @@ mod tests {
     fn a_usage_error_names_the_whole_command() {
         let m = arg_error(USAGE, "the following arguments are required: FILE").to_string();
         assert!(m.contains("q design report-check: missing parameter(s): FILE; usage: q design report-check [-h]"), "{m}");
+    }
+
+    /// The H19 lines of a table body.
+    fn totals_of(body: &str) -> Vec<String> {
+        let page = format!("<table><thead><tr><th>Item<th class=num>Days</tr></thead>\n<tbody>{body}</tbody></table>");
+        let scan = scan_html(&page).unwrap();
+        scan.tables.iter().filter(|t| !t.row_merge).flat_map(|t| totals::check(&t.grid)).map(|(_, m)| m).collect()
+    }
+
+    fn rows(cells: &[(&str, &str)]) -> String {
+        cells.iter().map(|(a, b)| format!("<tr><td>{a}</td><td class=\"num\">{b}</td></tr>")).collect()
+    }
+
+    #[test]
+    fn a_total_that_is_not_the_sum() {
+        assert_eq!(
+            totals_of(&rows(&[("a", "66"), ("b", "8"), ("Total", "84")])),
+            ["row 'Total', column 2: 84 is written, the rows above give 74"]
+        );
+        for (label, shown) in [("Tổng cộng", "Tổng cộng"), ("合計", "合計"), ("<b>Cộng:</b>", "Cộng")] {
+            let found = totals_of(&rows(&[("a", "1.200,5"), ("b", "800,5"), (label, "2.100")]));
+            assert_eq!(found, [format!("row '{shown}', column 2: 2.100 is written, the rows above give 2001")]);
+        }
+        // the label as a header cell, the total in <tfoot>, a label over two columns
+        for total in [
+            "<tr><th scope=row>Total</th><td>84</td></tr>",
+            "</tbody><tfoot><tr><th>Total</th><td>84</td></tr></tfoot>",
+        ] {
+            assert_eq!(totals_of(&format!("{}{total}", rows(&[("a", "66"), ("b", "8")]))).len(), 1, "{total}");
+        }
+        let three = "<tr><td>1<td>a<td>66<tr><td>2<td>b<td>8<tr><td colspan=2>Total<td>";
+        assert_eq!(totals_of(&format!("{three}84")), ["row 'Total', column 3: 84 is written, the rows above give 74"]);
+        assert_eq!(totals_of(&format!("{three}74")), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_total_that_is_right_or_no_sum() {
+        for good in [
+            &[("a", "66"), ("b", "8"), ("Total", "74")][..],
+            &[("a", "1,200円"), ("b", "△200円"), ("合計", "1,000円")],
+            &[("a", "1.200"), ("b", "1.300"), ("Tổng", "2.500")],
+            &[("a", "33.3"), ("b", "33.3"), ("c", "33.3"), ("Total", "100.0")],
+            &[("a", "10"), ("小計", "10"), ("b", "5"), ("小計", "5"), ("合計", "15")],
+            &[("a", "10"), ("b", "4"), ("Tổng nhóm A", "14"), ("c", "5"), ("d", "1"), ("Tổng nhóm B", "6"), ("Tổng", "20")],
+            &[("a", "10"), ("b", "4"), ("Total", "14"), ("c", "5"), ("d", "1"), ("Total", "6")],
+            // a rate, an average (weighted too), a unit, a dash, one row only, no number
+            &[("a", "80%"), ("b", "60%"), ("Total", "70%")],
+            &[("a", "4.2"), ("b", "3.6"), ("Tổng", "3.8")],
+            &[("a", "3 days"), ("b", "4"), ("Total", "9")],
+            &[("a", "7"), ("b", "–"), ("c", "2"), ("Total", "9")],
+            &[("a", "1"), ("Total", "9")],
+            &[("a", "1"), ("b", "2"), ("Total", "")],
+            // a row that only starts with the word
+            &[("a", "1"), ("b", "2"), ("Tổng hợp yêu cầu", "9")],
+        ] {
+            assert_eq!(totals_of(&rows(good)), Vec::<String>::new(), "{good:?}");
+        }
+        // a row named like a total is still counted when it holds no sum
+        let named = [("Tổng hợp yêu cầu", "9"), ("b", "2"), ("Tổng", "13")];
+        assert_eq!(totals_of(&rows(&named)), ["row 'Tổng', column 2: 13 is written, the rows above give 11"]);
+        // cells over several rows shift the columns: not read
+        let merged = "<tr><td rowspan=2>a<td>1<td>2<tr><td>3<td>4<tr><td>Total<td>9<td>9";
+        assert_eq!(totals_of(merged), Vec::<String>::new());
     }
 
     #[test]

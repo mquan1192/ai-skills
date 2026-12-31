@@ -35,7 +35,7 @@ Version 4.3.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 | `/q-kb:update codemap demo/main` | Generates index pages of the code (classes, functions, `path:line`); a re-run reads only changed files | Files changed, new, deleted; pages written; `next:` lines |
 | `/q-kb:search what is the default port?` | Searches the index, reads the right sections, answers with the source page | The answer, sources, `KB v<version>`, a `🔎 KB scope: …` line |
 
-`q-kb:update` runs only when you type it (it writes the KB).
+`q-kb:update` runs only when you type it (it writes the KB). A project that has `docs/` already: at setup choose to search those files as they are (recommended) or to rewrite them as KB pages.
 
 ## 🔬 How it works inside
 
@@ -98,7 +98,7 @@ flowchart TD
     class src,chg,wr,pre,cp,post,dec,rb,ver tone_blue
 ```
 
-1. `q kb changes` compares each file's hash with the index and lists only new, changed and deleted files, plus the files it could not read (`skipped`); it writes nothing.
+1. `q kb changes` only lists: sources not ingested yet; new, changed and deleted files; files it could not read (`skipped`).
 2. Each document is locked and policy-checked (credentials, personal data skipped); pages go to staging with `INDEX.md`, `_sources.md`.
 3. Count broken links (`q kb verify --links`), save the live files to `_rollback/`, copy the pages to the KB, `q kb update`, count again.
 4. More broken links → roll back (no new version; locks, requests kept); otherwise the version `YYYY.MM.DD-NN` and a changelog line are written.
@@ -149,7 +149,7 @@ Full table (`kb_root`, `languages`, `approver`, `codemap`, …): [docs/details.e
 | Layer | Characters | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 484 (`q-kb:search` 260, `q-kb:index` 224); `q-kb:update` 365 and `q-kb:request` 287 are typed only and not loaded | `qdev budget-check --plugin plugins/q-kb` (in the repository) |
-| When used (`SKILL.md` file) | `q-kb:search` 7,654 · `q-kb:update` 6,342 · `q-kb:index` 5,227 · `q-kb:request` 2,899 bytes | `wc -c skills/*/SKILL.md` |
+| When used (`SKILL.md` file) | `q-kb:search` 8,089 · `q-kb:update` 6,835 · `q-kb:index` 5,501 · `q-kb:request` 2,899 bytes | `wc -c skills/*/SKILL.md` |
 | Hook (each print) | ≤ 200; silent when there is nothing to report | `cargo test -p qhook` (in `rust/`) |
 
 ## 🔒 Safety

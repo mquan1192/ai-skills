@@ -2,6 +2,20 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [Unreleased]
+
+### Added
+- **A project that has documents can use them as they are.** `q setup plugin kb` finds folders such as `docs/`, `wiki/` and `adr/` and offers two ways: `--docs direct` (recommended, the default of a new setup) lets the index and `/q-kb:search` read them where they are; `--docs kb` keeps them as sources from which `/q-kb:update` writes pages. An existing setup changes only when you give `--docs`.
+- `q kb changes` lists sources that no page took in yet (`not ingested`, JSON keys `not_ingested`, `not_ingested_count`): files in `projects/<project>/<part>/docs/`, trees in `src/` and files of the new key `document_folders`.
+
+### Changed
+- `search`: with an old index the skill still uses it and reads only the changed files directly; before, it read every file.
+- `update`: documents that are used directly are never ingested or rewritten.
+
+### Fixed
+- **`update` stopped with "nothing to do" when new documents were waiting**: `q kb changes` compared only the files of the index and said `0 file(s)`.
+- The setup wrote `languages.kb_content: en` whatever language was chosen. A new config now takes that language (`auto`: `en`); an existing one keeps its value.
+
 ## [4.3.0] - 2026-12-31
 
 ### Added

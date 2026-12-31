@@ -31,7 +31,7 @@ Cài kiểu thư mục: gõ `/kb-update …` (skill ở `.claude/skills/kb-updat
 
 ### Trước mọi việc (`skills/update/SKILL.md` § 0)
 1. Đọc `kb.config.json`. Khóa cũ của bản 1 vẫn được hiểu: `languages.reply` = `language`, `manager.solo` = `mode`.
-2. Chưa có `kb.config.json` hoặc `.qkb/engine/` → chạy thử `q setup plugin kb --target . --init-data`, cho bạn xem kế hoạch; bạn đồng ý mới chạy lại với `--apply`.
+2. Chưa có `kb.config.json` hoặc `.qkb/engine/` → chạy thử `q setup plugin kb --target . --init-data`, cho bạn xem kế hoạch; dự án có sẵn tài liệu thì hỏi cách dùng ([`--docs`](../../docs/details.md#tài-liệu-có-sẵn)); bạn đồng ý mới chạy lại với `--apply`.
 3. Chế độ `team`: chỉ ghi khi có `.qkb/local/kb-manager.json` (dấu máy của người quản lý KB); nếu không, dừng và chỉ sang `/q-kb:request` (cài kiểu thư mục: `/kb-request`).
 4. Dự án đến từ gói dữ liệu (`.qkb/packs/<dự án>/PACK.json`) là chỉ đọc.
 5. Phần `<dự án>/<phần>` mới → tạo KB rỗng bằng `q kb scaffold` (chạy thử, rồi `--apply`).
@@ -126,7 +126,7 @@ Lệnh cài ghi trong dự án: `.qkb/engine/` (mẫu trang, chính sách mặc 
 | `issue_id_patterns` | `["OPEN-\\d+", "OP-\\d+"]` | Mẫu ID vấn đề |
 | `source_labels` | `true` | Dòng yêu cầu phải có nhãn `[USER]` / `[CODE]` / `[DOC]` / `[INFER]` |
 | `ask_first` | 6 ca (mục 4) | Khi nào phải hỏi trước |
-| `languages.kb_content` · `glossary_files` · `policy_file` | `en` · trống · trống | Ngôn ngữ trang · bảng thuật ngữ · quy định dự án |
+| `languages.kb_content` · `glossary_files` · `policy_file` | ngôn ngữ lúc cài · trống · trống | Ngôn ngữ trang · bảng thuật ngữ · quy định dự án |
 | `manager_folder` · `skip_skills` | trống | Cài kiểu thư mục: nơi nhận `kb-update` (chế độ nhóm) · [skill không chép](../../docs/details.md#cấu-hình) |
 | `codemap` | trống | Danh sách cây nguồn cho chế độ `codemap` (`references/codemap.md` § 2) |
 | `hooks.mode` · `hooks.guard` | `on` · `false` | `on` / `observe` / `off` · nhắc khi dùng công cụ |

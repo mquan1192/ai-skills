@@ -20,7 +20,7 @@ playwright-cli resize 1440 900
 
 ## 3. Capture
 
-Three read-only snippets. Each runs one `eval` on the page and saves JSON. They use single quotes only, so they can sit inside double quotes in PowerShell and `cmd.exe`. They were written for this plugin and run as shown with playwright-cli 0.1.26 (tried on a small saved page, Edge, bash quoting); on PowerShell or `cmd.exe` check the quoting on the first run, and if one fails fix the quoting, not the safety rules. `--filename` creates the folder `OUT` when it is missing.
+Three read-only snippets. No `playwright-cli` but Playwright itself: run them with the script of [playwright-notes](playwright-notes.md) § 6 instead of the commands below. Each runs one `eval` on the page and saves JSON. They use single quotes only, so they can sit inside double quotes in PowerShell and `cmd.exe`. They were written for this plugin; A and C ran as shown with playwright-cli 0.1.26 (Edge, bash quoting), B through the script of § 6 there (Playwright 1.63, Chromium); on PowerShell or `cmd.exe` check the quoting on the first run, and if one fails fix the quoting, not the safety rules. `--filename` creates the folder `OUT` when it is missing.
 
 **A. Usage counts** (number of elements per value):
 
@@ -31,8 +31,10 @@ playwright-cli eval "(() => { const t = { color: {}, background: {}, family: {},
 **B. Custom properties and media conditions** (stylesheets of another origin cannot be read; say so in the report):
 
 ```
-playwright-cli eval "(() => { const v = {}, m = {}; for (const sheet of document.styleSheets) { try { for (const r of sheet.cssRules) { if (r.selectorText === ':root') { for (const n of r.style) { if (n.startsWith('--')) v[n] = r.style.getPropertyValue(n).trim(); } } if (r.media) m[r.media.mediaText] = 1; } } catch (e) {} } return { vars: v, media: Object.keys(m) }; })()" --format=json --filename=OUT/vars.json
+playwright-cli eval "(() => { const names = {}, media = {}, other = {}; const root = s => s.split(',').some(x => [':root', ':host', 'html'].includes(x.trim())); const walk = (rules, on, when) => { for (const r of rules) { try { if (r.media && r.media.mediaText) media[r.media.mediaText] = 1; const here = r.selectorText ? root(r.selectorText) : on; if (here && r.style) { for (const n of r.style) { if (n.startsWith('--')) (names[n] = names[n] || []).push([when, r.style.getPropertyValue(n).trim()]); } } const c = r.conditionText || (r.media && r.media.mediaText) || ''; const inner = r.styleSheet ? r.styleSheet.cssRules : r.cssRules; if (inner) walk(inner, here, [when, c].filter(Boolean).join(' and ')); } catch (e) {} } }; for (const sheet of [...document.styleSheets, ...(document.adoptedStyleSheets || [])]) { try { walk(sheet.cssRules, false, ''); } catch (e) {} } const s = getComputedStyle(document.documentElement), vars = {}; for (const n in names) { const now = s.getPropertyValue(n).trim(); if (now) vars[n] = now; for (const [when, value] of names[n]) { if (when && value !== now) (other[when] = other[when] || {})[n] = value; } } return { vars: vars, media: Object.keys(media), other: other }; })()" --format=json --filename=OUT/vars.json
 ```
+
+It reads rules on `:root`, `:host` and `html`, also inside `@layer`, `@media`, `@supports`, `@container` and `@import` (Tailwind 4 writes its colours in `@layer theme`). `vars` = the value in force now, `media` = the conditions seen, `other` = per condition, a value that is not in force now (a dark palette): report it as declared, not measured.
 
 **C. Components** (first element of each kind, plus page background):
 
@@ -68,7 +70,7 @@ A page that does not react to the dark scheme gives the same values: say "no dar
 
 The user lists up to 5 addresses. Run § 2 to § 3 for each into `OUT/<page-name>/`. In the summary mark a token **site-wide** (on every page), **section** (on some) or **page-local** (one page). Do not follow links to find more pages.
 
-## 6. No browser (tool not installed)
+## 6. No browser (neither tool installed)
 
 Only for a saved `.html` and its `.css` that the user names. Read them with Read and Grep: custom properties (`--name: value`), `font-family`, `font-size`, colours, `border-radius`, `box-shadow`. Report declared values only, mark every row "declared, not measured (no browser)", give no usage counts and no contrast measured on rendered elements.
 

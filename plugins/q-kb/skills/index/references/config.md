@@ -16,7 +16,7 @@ path and offer two ways: the user saves it as UTF-8, or its path goes into `.qkb
 
 A missing key keeps its default; an unknown key stops every command (exit 2). Main keys:
 
-- `knowledge_paths` (KB folders, installer: `["kb"]`), `source_paths` (code: `["projects"]`), `project_roots`,
+- `knowledge_paths` (folders or files of pages; installer: `["kb"]` and the documents it found), `source_paths` (code: `["projects"]`), `project_roots`,
   `exclude_patterns`, `history_paths` (ranked last, no graph edges), `text_formats` (extra suffixes such as `.yaml`).
 - `issue_id_patterns`, `id_patterns`, `issue_fields`: IDs that become graph nodes.
 - `page_frontmatter`: `{"<type>": ["owner", ...]}`, front matter keys each page `type` must have.
@@ -31,3 +31,15 @@ A missing key keeps its default; an unknown key stops every command (exit 2). Ma
 - Fixed: `network_enabled` false, `auto_modify_docs` false, `semantic_mode` `approval_required`.
 
 The root itself is never a valid path; paths outside the project are refused. After changing the scope run `update`.
+
+## Documents used directly
+
+A project that keeps its documents in `docs/` needs no copy of them in `kb/`: the index reads them where they are.
+
+- New setup: `q setup plugin kb` finds such folders and takes this way; `--docs kb` is the other one. The user decides.
+- Set up already: `q setup plugin kb --target . --init-data --docs direct` (dry run, then `--apply`) adds the folders it finds.
+  A config file that the user edited is kept: the merged copy is in `.qkb/pending/`; show the difference, take it over after a yes.
+  By hand: add the folder to `knowledge_paths` here and, with `/` at its end, to `search.read_paths` of `kb.config.json`.
+  Then `q kb update`.
+- Read: `.md`, and what `text_formats` adds. Word, Excel and PDF files are not: `/q-kb:update ingest` writes a page from them.
+- Pages that `kb/` made from such a document stay: after a switch both turn up. Ask the user which one to keep.
