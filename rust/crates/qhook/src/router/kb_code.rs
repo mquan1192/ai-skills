@@ -24,11 +24,15 @@ pub fn statics() -> [&'static qlib::re::StaticRe; 1] {
     [&RISK]
 }
 
-/// Names of the file that no other file defines, and the files that hold them. A name behind a value (`x.name`) says
-/// nothing about its type, so it counts only behind the name of the file or of its folder (`orders.Total`).
-const USERS: &str = "SELECT DISTINCT s.short, f.path FROM code_symbols s JOIN code_calls c ON c.name=s.short JOIN code_files f ON f.id=c.file \
-                     WHERE s.file=?1 AND c.file!=?1 AND f.test=0 AND (c.form!='m' OR c.qual IN (?2,?3)) AND c.name=s.short COLLATE BINARY \
-                     AND NOT EXISTS (SELECT 1 FROM code_symbols o WHERE o.short=s.short AND o.file!=?1)";
+/// Names of the file that no other file defines, each once: a generated file has the same few in every type.
+const NAMES: &str = "SELECT s.short FROM (SELECT DISTINCT short FROM code_symbols WHERE file=?1) s \
+                     WHERE NOT EXISTS (SELECT 1 FROM code_symbols o WHERE o.short=s.short AND o.file!=?1)";
+/// The files that hold such a name. Behind a value (`x.name`) it says nothing about its type, so it counts only behind
+/// the name of the file or of its folder (`orders.Total`).
+const USERS: &str = "SELECT DISTINCT f.path FROM code_calls c JOIN code_files f ON f.id=c.file \
+                     WHERE c.name=?4 AND c.file!=?1 AND f.test=0 AND (c.form!='m' OR c.qual IN (?2,?3)) AND c.name=?4 COLLATE BINARY";
+/// Time for the users; a file with more names keeps the count it has by then.
+const USERS_TIME: Duration = Duration::from_millis(150);
 /// Sections and issues of the KB that point at the file or at one of its functions.
 const NOTES: &str = "SELECT DISTINCT e.path, e.relation, coalesce(n.label,''), f.metadata FROM nodes t JOIN edges e ON e.target=t.id \
                      JOIN files f ON f.path=e.path LEFT JOIN nodes n ON n.id=e.source \
@@ -88,11 +92,13 @@ fn facts(con: &Connection, rel: &str) -> rusqlite::Result<Option<Facts>> {
 
     let (home, stem) = (folder(rel), last(rel).split('.').next().unwrap_or(""));
     let mut users = BTreeSet::new();
+    let mut stmt = con.prepare(NAMES)?;
+    let names: Vec<String> = stmt.query_map(params![id], |r| text(r, 0))?.collect::<Result<_, _>>()?;
+    let end = Instant::now() + USERS_TIME;
     let mut stmt = con.prepare(USERS)?;
-    for row in stmt.query_map(params![id, stem, last(home)], |r| Ok((text(r, 0)?, text(r, 1)?)))? {
-        let (name, path) = row?;
-        if distinct(&name) {
-            users.insert(path);
+    for name in names.iter().filter(|n| distinct(n)).take_while(|_| Instant::now() < end) {
+        for path in stmt.query_map(params![id, stem, last(home), name], |r| text(r, 0))? {
+            users.insert(path?);
         }
     }
     let folders: BTreeSet<&str> = users.iter().map(|p| folder(p)).filter(|f| *f != home).collect();
@@ -215,6 +221,17 @@ mod tests {
     fn a_common_name_or_a_name_with_two_homes_is_no_user() {
         let other = ("src/other/open.go", "package other\n\nfunc OpenOrder() {}\n");
         assert_eq!(Lab::new(USER_FILES, &[other]).facts("src/store/store.go"), Some(Facts::default()));
+    }
+
+    #[test]
+    fn a_generated_file_with_one_name_in_every_type_is_fast() {
+        let types: String = (0..400).map(|i| format!("type M{i} struct{{}}\n\nfunc (m *M{i}) GetName() string {{ return \"\" }}\n\n")).collect();
+        let calls: String = (0..4000).map(|_| "\tapi.GetName()\n").collect();
+        let user = format!("package u\n\nimport \"example.com/app/src/api\"\n\nfunc run() {{\n{calls}}}\n");
+        let lab = Lab::new(0, &[("src/api/api.go", &format!("package api\n\n{types}")), ("src/u/u.go", &user)]);
+        let start = Instant::now();
+        assert_eq!(lab.facts("src/api/api.go"), Some(Facts::default()));
+        assert!(start.elapsed() < Duration::from_millis(500), "{:?}", start.elapsed());
     }
 
     #[test]

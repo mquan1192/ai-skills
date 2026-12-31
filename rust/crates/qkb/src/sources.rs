@@ -18,7 +18,7 @@ use crate::{codelinks, notes};
 use qlib::proc::{self, Opts};
 use qlib::pyjson::Value;
 use qlib::re::{StaticRe, flags};
-use qlib::text::{slice, splitlines, strip};
+use qlib::text::{code_lines, slice, splitlines, strip};
 use qlib::time::Clock;
 use qlib::{fs, hash, obj, re_static};
 use rusqlite::params;
@@ -118,7 +118,16 @@ fn file_hash(store: &Store, path: &str) -> Option<String> {
     let file = safe_path(&store.root, path).ok()?;
     let small = std::fs::metadata(&file).ok().filter(|m| m.is_file() && m.len() <= MAX_BYTES).is_some();
     let raw = if small { std::fs::read(&file).ok()? } else { return None };
-    Some(slice(&hash::sha256_hex(&raw), 0, Some(16)).to_owned())
+    Some(slice(&hash::sha256_hex(&unix_ends(raw)), 0, Some(16)).to_owned())
+}
+
+/// `\r\n` as `\n`: git writes one or the other, depending on the machine, for the same version of a file.
+fn unix_ends(raw: Vec<u8>) -> Vec<u8> {
+    if !raw.windows(2).any(|w| w == b"\r\n") {
+        return raw;
+    }
+    let next = raw.iter().skip(1).map(Some).chain([None]);
+    raw.iter().zip(next).filter(|(a, b)| !(**a == b'\r' && *b == Some(&b'\n'))).map(|x| *x.0).collect()
 }
 
 /// The text of a file that a page cites; `None` when it cannot be read as text (PDF, Office file, picture).
@@ -146,7 +155,7 @@ fn holder(store: &Store, path: &str, (from, to): (i64, i64)) -> Res<Option<(Stri
 }
 
 fn lines_hash(text: &str, (from, to): (i64, i64)) -> Option<String> {
-    let lines = splitlines(text, false);
+    let lines = code_lines(text, false);
     let (from, to) = (usize::try_from(from).ok()?, usize::try_from(to).ok()?);
     (from >= 1 && to >= from && to <= lines.len()).then(|| body(&lines, from, to))
 }
@@ -167,6 +176,7 @@ fn documents(store: &Store, page: &str, text: &str) -> (Vec<String>, Vec<String>
         for (written, link) in links.chain(ticks.map(|t| (t, false))) {
             match document(store, page, &written, source_line) {
                 Some(found) => rx::push_new(&mut out, found),
+                None if !link && spaced_code(store, &written) => rx::push_new(&mut gone, written),
                 // a name in backticks without a folder may be any word with a point in it
                 None if (link || written.contains('/')) && names_document(&written, source_line) => rx::push_new(&mut gone, written),
                 None => {}
@@ -176,11 +186,19 @@ fn documents(store: &Store, page: &str, text: &str) -> (Vec<String>, Vec<String>
     (out, gone)
 }
 
+/// The path of a code file with a space in it: in backticks the engine reads no such reference, only in a link.
+fn spaced_code(store: &Store, written: &str) -> bool {
+    let path = written.rsplit_once(':').filter(|(_, l)| l.starts_with(|c: char| c.is_ascii_digit())).map_or(written, |(p, _)| p);
+    let path = slashes(path);
+    path.contains(' ') && path.contains('/') && codelinks::is_code_path(&path) && safe_path(&store.root, &path).is_ok_and(|f| f.is_file())
+}
+
 /// Is this the path of a file that is neither code nor a page?
 fn names_document(written: &str, source_line: bool) -> bool {
-    let suffix = rx::suffix_fold(written.split('#').next().unwrap_or(""));
+    let path = written.split('#').next().unwrap_or("");
+    let suffix = rx::suffix_fold(path);
     let kind = suffix.get(1..).is_some_and(|x| (1..=5).contains(&x.len()) && x.bytes().all(|b| b.is_ascii_alphanumeric()));
-    kind && !written.contains(['*', '<', '>', '|', ':', ' ']) && !written.starts_with('/') && !codelinks::is_code_path(written) && (suffix != ".md" || source_line)
+    kind && !written.contains(['*', '<', '>', '|', ':', ' ']) && !written.starts_with('/') && !codelinks::is_code_path(path) && (suffix != ".md" || source_line)
 }
 
 fn document(store: &Store, page: &str, written: &str, source_line: bool) -> Option<String> {
@@ -289,6 +307,13 @@ pub fn stamp(store: &Store, pages: &[String], apply: bool) -> Res<Row> {
         let same = read_stamp(&text).is_some_and(|old| old.sources == sources);
         let new = if same { text.clone() } else { with_stamp(&text, &Stamp { day: day.clone(), commit: commit.clone(), sources: sources.clone() }) };
         let changed = new != text;
+        if changed && !sources.is_empty() && read_stamp(&new).is_none_or(|x| x.sources != sources) {
+            let message = "The end of this page stands inside a code fence that is never closed, so a stamp there would be text of the page; close the fence, then stamp again";
+            return Err(KErr::q(format!("{message}: {page}")));
+        }
+        if changed && std::fs::metadata(&file)?.permissions().readonly() {
+            return Err(KErr::q(format!("The page is read-only: {page}")));
+        }
         if changed {
             work.push((file, new.into_bytes()));
         }
@@ -297,7 +322,7 @@ pub fn stamp(store: &Store, pages: &[String], apply: bool) -> Res<Row> {
     }
     if apply {
         for (file, bytes) in &work {
-            fs::atomic_write(file, bytes).map_err(|e| KErr::q(e.to_string()))?;
+            fs::atomic_rewrite(file, bytes).map_err(|e| KErr::q(e.to_string()))?;
         }
     }
     let next: Vec<&str> = if apply && !work.is_empty() { vec!["qkb update"] } else { Vec::new() };
@@ -324,7 +349,7 @@ enum State {
 
 /// Where text with this hash stands now, when it is `count` lines long.
 fn find_lines(text: &str, count: usize, want: &str) -> Option<usize> {
-    let lines = splitlines(text, false);
+    let lines = code_lines(text, false);
     if count == 0 || count > lines.len() || lines.len().saturating_mul(count) > MAX_WORK {
         return None;
     }
@@ -503,6 +528,14 @@ mod tests {
         assert_eq!((second.matches("kb-sources").count(), read_stamp(&second)), (1, Some(two)));
         assert_eq!(with_stamp(&second, &Stamp::default()), "# A\r\ntext\r\n");
         assert_eq!(read_stamp("<!-- kb-sources 9\n-->\n"), None);
+    }
+
+    #[test]
+    fn line_ends_do_not_change_a_file_and_only_a_line_feed_ends_a_line() {
+        assert_eq!(unix_ends(b"a\r\nb\r\r\n\rc\r".to_vec()), b"a\nb\r\n\rc\r");
+        assert_eq!(code_lines("a\x0cb\u{2028}c\r\nd\n", false), ["a\x0cb\u{2028}c", "d"]);
+        assert_eq!(lines_hash("a\r\nb\r\n", (2, 2)), lines_hash("\x0ca\nb", (2, 2)));
+        assert_eq!(lines_hash("a\nb\n", (2, 3)), None);
     }
 
     #[test]

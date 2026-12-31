@@ -85,6 +85,13 @@ pub fn splitlines(s: &str, keepends: bool) -> Vec<&str> {
     out
 }
 
+/// The lines of source code, as editors, compilers and git count them: only `\n` ends one, a form feed or U+2028 does not.
+/// Without `keepends` the `\r` before the `\n` goes too.
+pub fn code_lines(s: &str, keepends: bool) -> Vec<&str> {
+    let cut = |l: &'_ str| -> usize { if keepends { l.len() } else { l.strip_suffix('\n').map_or(l.len(), |x| x.strip_suffix('\r').unwrap_or(x).len()) } };
+    s.split_inclusive('\n').map(|l| l.get(..cut(l)).unwrap_or("")).collect()
+}
+
 /// `s.casefold()`: per-character lower case, except the 297 code points of Python's table.
 pub fn casefold(s: &str) -> String {
     let mut out = String::with_capacity(s.len());

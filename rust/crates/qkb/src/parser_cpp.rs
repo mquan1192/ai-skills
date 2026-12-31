@@ -13,7 +13,7 @@ use crate::rx::{self, push_new, slashes};
 use qlib::pyjson::{Map, Value};
 use qlib::re::{StaticRe, flags};
 use qlib::re_static;
-use qlib::text::{lstrip, rstrip, splitlines, strip};
+use qlib::text::{code_lines, lstrip, rstrip, strip};
 
 const KEYWORDS: [&str; 25] = [
     "if", "for", "while", "switch", "return", "catch", "sizeof", "alignof", "decltype", "static_assert", "else", "do", "case",
@@ -203,9 +203,9 @@ fn function(lines: &[&str], i: usize, in_type: bool) -> Option<(String, &'static
 }
 
 pub fn parse(path: &str, text: &str, options: Options<'_>) -> Parsed {
-    let raw = splitlines(text, false);
+    let raw = code_lines(text, false);
     let blanked = blank(text);
-    let mut lines = splitlines(&blanked, false);
+    let mut lines = code_lines(&blanked, false);
     lines.resize(lines.len().max(raw.len()), "");
     let active = active_lines(&lines);
     let is_active = |i: usize| active.get(i).copied().unwrap_or(false);

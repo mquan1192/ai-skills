@@ -12,7 +12,7 @@ use crate::rx::{self, bare, push_new, slashes};
 use crate::{brief, code, gist, ident, kbchecks, notes, packs, reports, secrets, semantic, sources, vectors};
 use qlib::pyjson::{self, Map, Value};
 use qlib::re::StaticRe;
-use qlib::text::{casefold, len, py_str_f64, slice, splitlines, strip};
+use qlib::text::{casefold, code_lines, len, py_str_f64, slice, splitlines, strip};
 use qlib::{diff, num, obj, re_static};
 use rusqlite::params;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
@@ -1041,7 +1041,10 @@ pub fn read_section(store: &Store, id: &str) -> Res<Value> {
             return Err(KErr::q("Source is STALE; update before retrieving line spans"));
         }
         let content = match (int(&node, "start"), int(&node, "end")) {
-            (Some(start), Some(end)) if start > 0 => span(&splitlines(&text, true), start, end, ""),
+            (Some(start), Some(end)) if start > 0 => {
+                let lines = if s(&node, "type") == "CODE_SYMBOL" { code_lines(&text, true) } else { splitlines(&text, true) };
+                span(&lines, start, end, "")
+            }
             _ => String::new(),
         };
         let mut result = present_node(store, &node);
@@ -1062,7 +1065,7 @@ fn read_symbol(store: &Store, id: &str) -> Res<Option<Row>> {
     if hash != s(&row, "hash") {
         return Err(KErr::q("Source is STALE; update before retrieving line spans"));
     }
-    row.insert("content".into(), Value::from(span(&splitlines(&text, true), symbol.start, symbol.end, "")));
+    row.insert("content".into(), Value::from(span(&code_lines(&text, true), symbol.start, symbol.end, "")));
     Ok(Some(row))
 }
 

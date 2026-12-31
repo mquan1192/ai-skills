@@ -167,3 +167,70 @@ fn a_source_without_a_hash_is_told() {
     let missing = pyjson::dumps(&out["pages"][0]["not_hashed"], qlib::pyjson::Opts::utf8());
     assert!(missing.contains("docs/gone.pdf") && missing.contains("src/none.py") && !missing.contains("plan.pdf"), "{missing}");
 }
+
+fn stamp(f: &Fixture, apply: bool) -> Result<Value, String> {
+    f.store.hash_cache.borrow_mut().clear();
+    sources::stamp(&f.store, &["kb/order.md".to_owned()], apply).map(Value::Object).map_err(|e| format!("{e:?}"))
+}
+
+#[test]
+fn a_stamp_never_goes_into_an_open_code_fence() {
+    let f = project();
+    f.write("kb/order.md", &format!("{PAGE}\n```sh\nls\n"));
+    f.update();
+    let err = stamp(&f, true).unwrap_err();
+    assert!(err.contains("code fence") && err.contains("kb/order.md"), "{err}");
+    assert!(!get(&f.root, "kb/order.md").contains("kb-sources"));
+    // three backticks in plain code open no fence: one block, also after a second stamp
+    f.write("kb/order.md", &format!("{PAGE}\nPlain:\n\n    ```\n"));
+    for _ in 0..2 {
+        f.update();
+        stamp(&f, true).unwrap();
+    }
+    assert_eq!(get(&f.root, "kb/order.md").matches("kb-sources").count(), 1);
+}
+
+#[test]
+fn line_ends_of_a_checkout_change_no_source() {
+    let f = stamped();
+    f.write("docs/rules.md", &RULES.replace('\n', "\r\n"));
+    f.write("src/order.py", &CODE.replace('\n', "\r\n"));
+    f.update();
+    let now = check(&f);
+    assert_eq!((&now["current"], &now["rewrite_count"]), (&Value::from(5), &Value::from(0)), "{now:?}");
+}
+
+#[test]
+fn a_form_feed_moves_no_line() {
+    let f = project();
+    f.write("src/order.py", &CODE.replace("\n\n\ndef rate", "\n\x0c\n\ndef rate"));
+    f.update();
+    let id = f.store.row("SELECT uid FROM code_symbols WHERE name='rate'", []).unwrap().unwrap();
+    let (code, out, err) = q(&f.root, &["read", id["uid"].as_str().unwrap()]);
+    assert!(code == 0 && out.contains("return 1") && !out.contains("sum(lines)"), "{out}{err}");
+}
+
+#[test]
+fn what_cannot_be_hashed_is_named_and_nothing_else() {
+    let f = project();
+    f.write("src/two words/a.py", "X = 1\n");
+    f.write("kb/order.md", &format!("{PAGE}\nSee [rate](../src/order.py#L5), `src/two words/a.py:1` and `python src/order.py`.\n"));
+    f.update();
+    let told = stamp(&f, false).unwrap();
+    assert_eq!(told["pages"][0]["not_hashed"], pyjson::loads(r#"["src/two words/a.py:1"]"#).unwrap());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_stamp_keeps_who_may_read_the_page() {
+    use std::os::unix::fs::PermissionsExt;
+    let f = project();
+    let file = f.root.join("kb/order.md");
+    let mode = |m: u32| std::fs::set_permissions(&file, std::fs::Permissions::from_mode(m)).unwrap();
+    mode(0o444);
+    assert!(stamp(&f, true).unwrap_err().contains("read-only"));
+    assert_eq!(get(&f.root, "kb/order.md"), PAGE);
+    mode(0o664);
+    stamp(&f, true).unwrap();
+    assert_eq!(std::fs::metadata(&file).unwrap().permissions().mode() & 0o777, 0o664);
+}

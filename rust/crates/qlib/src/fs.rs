@@ -78,6 +78,16 @@ pub fn append_text_lf(path: &Path, s: &str) -> Result<(), QErr> {
 /// `mkstemp` does, so the file at `path` ends up private whatever it was before. No fsync, as in Python: a caller
 /// that must survive a power cut (the installer) syncs the file itself.
 pub fn atomic_write_with(path: &Path, data: &[u8], prefix: &str) -> Result<(), QErr> {
+    atomic_replace(path, data, prefix, None)
+}
+
+/// Like `atomic_write`, but a file that others may read stays readable for them: the permissions of `path` are kept.
+pub fn atomic_rewrite(path: &Path, data: &[u8]) -> Result<(), QErr> {
+    let mode = fs::metadata(path)?.permissions();
+    atomic_replace(path, data, ".tmp-", Some(mode))
+}
+
+fn atomic_replace(path: &Path, data: &[u8], prefix: &str, mode: Option<fs::Permissions>) -> Result<(), QErr> {
     let folder = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
     let mut opts = fs::OpenOptions::new();
     opts.write(true).create_new(true);
@@ -91,8 +101,11 @@ pub fn atomic_write_with(path: &Path, data: &[u8], prefix: &str) -> Result<(), Q
         let cand = folder.join(format!("{prefix}{}", crate::rand::token_hex(4)?));
         match opts.open(&cand) {
             Ok(mut f) => {
-                let r = f.write_all(data);
+                let mut r = f.write_all(data);
                 drop(f);
+                if let (Ok(()), Some(m)) = (&r, mode) {
+                    r = fs::set_permissions(&cand, m);
+                }
                 if let Err(e) = r {
                     let _ = fs::remove_file(&cand);
                     return Err(e.into());

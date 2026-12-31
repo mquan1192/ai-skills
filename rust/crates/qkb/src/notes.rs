@@ -16,10 +16,11 @@ use std::borrow::Cow;
 re_static!(NOTE, r"^\s*<!--\s*kb-(ask|words)\s*:(.*?)\s*-->\s*$");
 re_static!(BLOCK, r"^ {0,3}<!--\s*kb-sources\b(?!.*-->)");
 re_static!(SOURCE, r"^\s*[0-9a-f]{16} \S");
+re_static!(ITEM, r"^ *(?:[-*+]|\d{1,9}[.)]) +");
 
 /// The static patterns of this module (R-3).
-pub fn statics() -> [&'static StaticRe; 3] {
-    [&NOTE, &BLOCK, &SOURCE]
+pub fn statics() -> [&'static StaticRe; 4] {
+    [&NOTE, &BLOCK, &SOURCE, &ITEM]
 }
 
 fn none(text: &str) -> bool {
@@ -42,8 +43,14 @@ pub fn note(line: &str) -> Option<(String, Vec<String>)> {
 /// Which lines stand inside a code fence, the fences included: a page may show what a note looks like.
 pub fn fenced(lines: &[&str]) -> Vec<bool> {
     let mut open: Option<(char, usize)> = None;
-    let mark = |line: &str| {
+    // Column where the text of the list item above starts: four spaces further in, three backticks are plain code.
+    let mut item = 0;
+    let indent = |line: &str| line.len() - line.trim_start_matches(' ').len();
+    let mark = |line: &str, item: usize| {
         let text = line.trim_start_matches([' ', '>']);
+        if indent(line) >= item + 4 {
+            return None;
+        }
         let sign = text.chars().next().filter(|c| matches!(c, '`' | '~'))?;
         let count = text.chars().take_while(|c| *c == sign).count();
         let rest = text.get(count..).unwrap_or("");
@@ -53,7 +60,11 @@ pub fn fenced(lines: &[&str]) -> Vec<bool> {
     let mut out = Vec::with_capacity(lines.len());
     for line in lines {
         let was = open;
-        match (open, mark(bare(line))) {
+        let line = bare(line);
+        if open.is_none() && !strip(line).is_empty() {
+            item = rx::start(&ITEM, line).map_or(if indent(line) == 0 { 0 } else { item }, |m| m.group_str(0).len());
+        }
+        match (open, mark(line, item)) {
             (None, Some((sign, count, _))) => open = Some((sign, count)),
             (Some((sign, count)), Some((s, n, true))) if s == sign && n >= count => open = None,
             _ => {}
@@ -169,6 +180,14 @@ mod tests {
     #[test]
     fn fences_close_with_their_own_sign_and_length() {
         assert_eq!(fenced(&["````", "```", "~~~", "````", "x", "```a```", "~~~ py", "~~~"]), [true, true, true, true, false, false, true, true]);
+    }
+
+    #[test]
+    fn backticks_deep_in_plain_code_open_no_fence() {
+        assert_eq!(fenced(&["text", "", "    ```", "", "end"]), [false; 5]);
+        assert_eq!(fenced(&["1. step", "", "    ```sh", "    ls", "    ```", "end"]), [false, false, true, true, true, false]);
+        assert_eq!(fenced(&["- a", "  - b", "", "      ```", "      x", "      ```"]), [false, false, false, true, true, true]);
+        assert_eq!(fenced(&["- a", "", "end", "", "    ```"]), [false; 5]);
     }
 
     #[test]

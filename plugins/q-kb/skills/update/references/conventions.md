@@ -17,6 +17,7 @@ under `backtick_paths` (information, no error). Write every path so that (1) or 
 - **KB → code**: `path:line` or `path:start-end` in backticks, root-relative, or a short path declared once on the page:
   `` `SRC/` = `projects/<project>/<part>/src/<tree>/` `` (folder alias, both end with `/`) or a file alias
   (`` `w.cpp` = `<full path>/worker.cpp` ``). Project-wide aliases go to `code_aliases` in `.qkb/config.json`.
+- A path with a space is read in a link only: `[x](<../src/a b/x.go#L3>)`, not in backticks.
 - Several spans of one file: `` `a.cpp:10-12, 40-45` ``.
 - No absolute paths, no drive letters, no `..` above the project root.
 
