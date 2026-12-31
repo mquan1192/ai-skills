@@ -9,7 +9,7 @@ use crate::core::{
 use crate::engine::{self, Search, Walk};
 use crate::gist::one_line;
 use crate::semantic::{self, Review};
-use crate::{benchmark, brief, context, exports, migrate, ops, pending, reports, router, sources, usage, vectors};
+use crate::{benchmark, brief, context, exports, ingest, migrate, ops, pending, reports, router, sources, usage, vectors};
 use qlib::args::{self, Args, Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Opts, Value};
@@ -88,7 +88,7 @@ const COMMANDS: &[Command] = commands! {
         [Pos::one("action").help("prune-history")];
     "query", "Route one question to search / explore / related / impact / path (route and reason shown)",
         [SEMANTIC, TOP, DEPTH, PROJECT], [Pos::one("question")];
-    "changes", "List-only: files new / changed / deleted since the last update (writes nothing)", [DEEP], [];
+    "changes", "List-only: files new / changed / deleted since the last update, and documents that no page took in yet (writes nothing)", [DEEP], [];
     "brief", "Before a change: who uses this file, folder or symbol, its tests, and what the KB says about it; --diff: the same for changed code",
         [Opt::flag("diff").help("The functions that differ from --base (working files, new files included)"),
          Opt::value("base").help("Commit, branch or tag for --diff (default HEAD)")],
@@ -276,6 +276,8 @@ fn summarize(data: &mut Row, call: &Call, cfg: &Cfg) {
         if !lines.is_empty() || on(data, "config_changed") || on(data, "text_format_old") || on(data, "link_rules_old") || on(data, "code_index_old") {
             next.push("qkb update".to_owned());
         }
+        let waiting = val(data, "not_ingested");
+        lines.extend(crate::core::texts(&waiting).into_iter().map(|p| format!("not ingested {}", clean(p, 160))));
         lines.extend(skipped);
     } else if matches!(call.command, "search" | "query") && data.get("results").is_some_and(Value::is_array) {
         let results = hits(data);
@@ -308,7 +310,8 @@ fn render_summary(data: &Row, call: &Call, limit: usize) -> String {
     let changes = call.command == "changes";
     let head = if changes {
         let config = if on(data, "config_changed") { " · config changed" } else { "" };
-        format!("changes: {} file(s) · state: {}{config}", int(data, "count").unwrap_or(0), shown(data, "state"))
+        let waiting = int(data, "not_ingested_count").filter(|n| *n > 0).map_or_else(String::new, |n| format!(" · {n} source(s) not ingested yet"));
+        format!("changes: {} file(s) · state: {}{config}{waiting}", int(data, "count").unwrap_or(0), shown(data, "state"))
     } else {
         let of = int(data, "candidates").map_or_else(String::new, |n| format!(" of {n} candidates"));
         let route = s(data, "route");
@@ -602,7 +605,11 @@ fn dispatch(call: &Call, root: &Path, cfg: &Cfg) -> Res<Row> {
         "doctor" => return doctor(root, cfg),
         "init" => return initialize(root, cfg, args.flag("dry-run")),
         "status" | "changes" if !safe_path(root, INDEX)?.exists() => {
-            return Ok(row(obj! {"state" => "UNVERIFIED", "note" => "Index missing; use init --dry-run before build"}));
+            let mut none = row(obj! {"state" => "UNVERIFIED", "note" => "Index missing; use init --dry-run before build"});
+            if name == "changes" {
+                add_waiting(&mut none, root, cfg);
+            }
+            return Ok(none);
         }
         _ => {}
     }
@@ -633,6 +640,15 @@ fn dispatch(call: &Call, root: &Path, cfg: &Cfg) -> Res<Row> {
     run(call, &store, top, depth)
 }
 
+/// The documents that no page took in yet (`changes`): beside `count`, which is about the index alone.
+fn add_waiting(data: &mut Row, root: &Path, cfg: &Cfg) {
+    let waiting = ingest::waiting(root, cfg);
+    if !waiting.is_empty() {
+        data.insert("not_ingested_count".into(), Value::from(waiting.len()));
+        data.insert("not_ingested".into(), Value::from(waiting));
+    }
+}
+
 /// The commands that use the index.
 fn run(call: &Call, store: &Store, top: usize, depth: usize) -> Res<Row> {
     let args = &call.args;
@@ -646,7 +662,11 @@ fn run(call: &Call, store: &Store, top: usize, depth: usize) -> Res<Row> {
             ops::prune_history(store, days, args.flag("apply")).map(row)
         }
         "build" | "update" => engine::update(store, args.flag("full")).map(row),
-        "changes" => engine::changes(store, args.flag("deep")).map(row),
+        "changes" => {
+            let mut found = engine::changes(store, args.flag("deep")).map(row)?;
+            add_waiting(&mut found, &store.root, &store.cfg);
+            Ok(found)
+        }
         "status" if args.flag("quick") => engine::quick_status(store),
         "status" => engine::status(store, args.flag("deep")),
         "search" => engine::search(store, word("query"), opts),

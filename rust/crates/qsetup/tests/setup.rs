@@ -1433,6 +1433,88 @@ fn a_fresh_kb_index_config_is_mixed_and_an_existing_one_is_kept() {
     }
 }
 
+/// The language of the pages follows the language the user chose; a config that exists keeps its value.
+#[test]
+fn the_kb_pages_follow_the_chosen_language() {
+    for (chosen, want) in [("vi", "vi"), ("ja", "ja"), ("en", "en"), ("auto", "en")] {
+        let t = Tmp::new();
+        let (repo, p) = (kit(&t, b"fake"), project(&t));
+        ok(plugin("kb", &repo, &p, &["--language", chosen, "--apply"]));
+        let content = |p: &Path| json(p, "kb.config.json")["languages"]["kb_content"].clone();
+        assert_eq!(content(&p), want, "{chosen}");
+        let old = get(&p, "kb.config.json").replace(&format!("\"kb_content\": \"{want}\""), "\"kb_content\": \"en\"");
+        put(&p, "kb.config.json", &old);
+        ok(plugin("kb", &repo, &p, &["--language", "ja", "--apply"]));
+        assert_eq!(content(&p), "en", "{chosen}: an existing config stays");
+    }
+}
+
+fn strings(v: &Value) -> Vec<String> {
+    v.as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_owned()).collect()
+}
+
+/// A project that has documents: searched as they are, unless `--docs kb` makes them sources of KB pages.
+#[test]
+fn documents_of_the_project_are_searched_as_they_are() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    for (f, body) in [
+        ("README.md", "# Shop\n"),
+        ("docs/quy-trình.md", "# Quy trình\n"),
+        ("docs/設計.md", "# 設計\n"),
+        ("packages/api/docs/api.md", "# API\n"),
+        ("node_modules/x/docs/a.md", "# not ours\n"),
+        ("projects/shop/web/docs/spec.md", "# taken in by q-kb:update\n"),
+        ("assets/docs/logo.txt", "no Markdown here"),
+    ] {
+        put(&p, f, body);
+    }
+    let paths = |f: &str| strings(&json(&p, f)["knowledge_paths"]);
+    let read = || strings(&json(&p, "kb.config.json")["search"]["read_paths"]);
+    let out = ok(plugin("kb", &repo, &p, &["--language", "en"]));
+    assert!(out.contains("docs, packages/api/docs, README.md") && out.contains("--docs kb"), "{out}");
+    assert!(!p.join("kb.config.json").exists(), "a dry run writes nothing");
+    ok(plugin("kb", &repo, &p, &["--language", "en", "--apply"]));
+    assert_eq!(paths(".qkb/config.json"), ["kb", "docs", "packages/api/docs", "README.md"]);
+    assert_eq!(read(), ["kb/", "docs/", "packages/api/docs/", "README.md"]);
+    assert!(json(&p, "kb.config.json").get("document_folders").is_none());
+    // a second run without the option changes nothing, also when a folder came in between
+    put(&p, "wiki/a.md", "# a\n");
+    let before = (get(&p, ".qkb/config.json"), get(&p, "kb.config.json"));
+    ok(plugin("kb", &repo, &p, &["--language", "en", "--apply"]));
+    assert_eq!((get(&p, ".qkb/config.json"), get(&p, "kb.config.json")), before);
+    // the other way, and back
+    let out = ok(plugin("kb", &repo, &p, &["--language", "en", "--docs", "kb", "--apply"]));
+    assert!(out.contains("--docs direct"), "{out}");
+    assert_eq!((paths(".qkb/config.json"), read()), (vec!["kb".to_owned(), "README.md".to_owned()], vec!["kb/".to_owned(), "README.md".to_owned()]));
+    assert_eq!(strings(&json(&p, "kb.config.json")["document_folders"]), ["docs/", "packages/api/docs/", "wiki/"]);
+    ok(plugin("kb", &repo, &p, &["--language", "en", "--docs", "direct", "--apply"]));
+    assert_eq!(paths(".qkb/config.json"), ["kb", "README.md", "docs", "packages/api/docs", "wiki"]);
+    assert!(json(&p, "kb.config.json").get("document_folders").is_none());
+}
+
+/// Documents change nothing where the user did not choose: an older install, a KB that has pages, no documents at all.
+#[test]
+fn documents_leave_an_existing_kb_alone() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    let out = ok(plugin("kb", &repo, &p, &["--language", "en", "--apply"]));
+    assert!(!out.contains("--docs"), "{out}");
+    assert_eq!(strings(&json(&p, ".qkb/config.json")["knowledge_paths"]), ["kb"]);
+    put(&p, "docs/a.md", "# a\n");
+    let before = (get(&p, ".qkb/config.json"), get(&p, "kb.config.json"));
+    ok(plugin("kb", &repo, &p, &["--language", "en", "--apply"]));
+    assert_eq!((get(&p, ".qkb/config.json"), get(&p, "kb.config.json")), before);
+
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    put(&p, "docs/a.md", "# a\n");
+    put(&p, "kb/shop/overview.md", "# Shop\n");
+    ok(plugin("kb", &repo, &p, &["--language", "en", "--apply"]));
+    assert_eq!(strings(&json(&p, ".qkb/config.json")["knowledge_paths"]), ["kb"]);
+    assert_eq!(strings(&json(&p, "kb.config.json")["document_folders"]), ["docs/"]);
+}
+
 #[test]
 fn a_pre_tool_use_hook_that_cannot_start_does_not_block() {
     let t = Tmp::new();

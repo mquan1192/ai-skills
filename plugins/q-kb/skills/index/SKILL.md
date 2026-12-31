@@ -19,7 +19,7 @@ This skill runs and explains the engine itself.
 If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
 Without q: nothing can read or update the index. Say that `status`, `update` and `verify` did not run, and that `q` comes with the `q-core` plugin (folder install: put `.claude/qkit/bin/` on the PATH).
 Without q: links: read the changed pages and check that every link target and every path in backticks exists, headings after `#` too.
-Without q: impact of a page: search `kb/` for its file name and for the IDs it defines; list every page that names them.
+Without q: impact of a page: search the `knowledge_paths` of `.qkb/config.json` (`kb/`, `docs/` …) for its file name and for the IDs it defines; list every page that names them.
 
 ## Modes
 
@@ -27,13 +27,14 @@ Without q: impact of a page: search `kb/` for its file name and for the IDs it d
 |---|---|
 | Check the state | `q kb status --format json` (`CURRENT` / `STALE`; `UNVERIFIED` = no index; `skipped` = files that could not be read), `q kb doctor --format json` |
 | Bring the index up to date | `q kb update --format json` (changed files only); `q kb build` only when there is no index (Claude Code asks first). `text_format_old: true` in `status` = an index made by 3.x: one `update` is enough; `link_rules_old: true` or `code_index_old: true` (made before 4.3) too |
-| See what changed, without writing | `q kb changes` |
+| See what changed, without writing | `q kb changes`; `not ingested`: sources that no KB page took in yet (the `update` skill, typed by the user) |
 | Check links and pages | `q kb verify --links --format json` → `broken` (links) with file and line; `backtick_paths`: file names in backticks that lead nowhere, no error; `warnings`: possible secrets, overdue reviews, missing front matter, term tables that are not read; `sources`: pages whose sources moved or changed since they were written |
 | What the KB does not say yet | `q kb pending` (`--asks`: sections without example questions); writing is the `update` skill, typed by the user |
 | What a change of code touches | `q kb brief <file\|folder/\|symbol>`, after an edit `q kb update`, then `q kb brief --diff` |
 | Dependencies, impact | `q kb related <node>`, `q kb impact <node>`, `q kb path <from> <to>` (`--depth`, default 2) |
 | Where to start, pages not linked | `q kb hubs` |
 | Set up or change the scope | `q kb init --dry-run`, then edit `.qkb/config.json`, then `q kb update` |
+| Search documents the project has (`docs/`) without rewriting them | `references/config.md` § Documents used directly |
 | Measure lookup quality | `q kb benchmark <questions.json>`: read `references/benchmark.md` first |
 | Proposals for inferred links | `q kb semantic import / list / show / validate`; read `references/trust.md` first |
 | A `secret_like` warning | `references/trust.md` (`skip_secrets`) |

@@ -35,7 +35,7 @@ Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 | `/q-kb:update codemap demo/main` | Sinh trang mục lục code (lớp, hàm, `đường-dẫn:dòng`); chạy lại chỉ đọc file đã đổi | Số file đổi, mới, xóa; số trang đã ghi; dòng `next:` |
 | `/q-kb:search cổng mặc định là bao nhiêu?` | Tra chỉ mục, đọc đúng đoạn, trả lời kèm trang nguồn | Câu trả lời, nguồn, `KB v<phiên bản>`, dòng `🔎 KB scope: …` |
 
-`q-kb:update` chỉ chạy khi bạn gõ (nó ghi KB).
+`q-kb:update` chỉ chạy khi bạn gõ (nó ghi KB). Dự án đã có `docs/`: khi cài, chọn tra thẳng các file đó (khuyên dùng) hoặc viết lại thành trang KB.
 
 ## 🔬 Bên trong chạy thế nào
 
@@ -98,7 +98,7 @@ flowchart TD
     class src,chg,wr,pre,cp,post,dec,rb,ver tone_blue
 ```
 
-1. `q kb changes` so mã băm từng file với chỉ mục, chỉ liệt kê file mới, đổi, xóa và file không đọc được (`skipped`); không ghi gì.
+1. `q kb changes` chỉ liệt kê: nguồn chưa nạp; file mới, đổi, xóa; file không đọc được (`skipped`).
 2. Mỗi tài liệu được khóa, kiểm chính sách (bỏ thông tin đăng nhập, dữ liệu cá nhân), viết trang vào staging cùng `INDEX.md`, `_sources.md`.
 3. Đếm liên kết hỏng (`q kb verify --links`), lưu bản đang dùng vào `_rollback/`, chép trang lên KB, `q kb update`, đếm lại.
 4. Hỏng tăng thì trả bản cũ (không có phiên bản mới; khóa, yêu cầu được giữ); không tăng thì ghi phiên bản `YYYY.MM.DD-NN` và một dòng changelog.
@@ -149,7 +149,7 @@ Bảng đầy đủ (`kb_root`, `languages`, `approver`, `codemap`, …): [docs/
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 484 (`q-kb:search` 260, `q-kb:index` 224); `q-kb:update` 365 và `q-kb:request` 287 chỉ gọi tay, không nạp | `qdev budget-check --plugin plugins/q-kb` (trong repo) |
-| Khi gọi (file `SKILL.md`) | `q-kb:search` 7.654 · `q-kb:update` 6.342 · `q-kb:index` 5.227 · `q-kb:request` 2.899 byte | `wc -c skills/*/SKILL.md` |
+| Khi gọi (file `SKILL.md`) | `q-kb:search` 8.089 · `q-kb:update` 6.835 · `q-kb:index` 5.501 · `q-kb:request` 2.899 byte | `wc -c skills/*/SKILL.md` |
 | Hook (mỗi lần in) | ≤ 200; im lặng khi không có gì để báo | `cargo test -p qhook` (trong `rust/`) |
 
 ## 🔒 An toàn

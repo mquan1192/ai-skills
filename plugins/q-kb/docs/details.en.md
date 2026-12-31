@@ -36,7 +36,8 @@ The plugin is installed for your user account (the Claude Code default), so it i
 | `approver` | `user` | Who approves risky steps |
 | `kb_root` · `projects_root` | `kb` · `projects` | Folder of KB pages · folder of raw sources (`<project>/<part>/docs/`, `src/`) |
 | `qkb_command` | `q kb` | Command that runs the index tool. A Python command left from 3.x is replaced when the setup runs again; `q doctor` reports a command that does not start |
-| `languages.kb_content` | `en` | Language the KB pages are written in |
+| `languages.kb_content` | the language chosen at setup; `auto`: `en` | Language the KB pages are written in. An existing config keeps its value |
+| `search.read_paths` · `document_folders` | `["kb/"]` · absent | Where answers may come from; a project that has documents gets their folders too, see [Documents the project has](#documents-the-project-has) · folders of sources that wait to be ingested (`--docs kb`) |
 | `policy_file` · `glossary_files` | empty | The project's own rules (they add, never loosen the defaults) · term tables, read by the skills and by the index tool. Accepted column headers: `en`, English, Term; `ja`, Japanese, 日本語; `vi`, VN, Vietnamese, Tiếng Việt (case does not matter); a table needs at least two languages. The key `glossary_columns` in `.qkb/config.json` changes the accepted names (it replaces the whole default table) |
 | `project_scopes` · `default_scope` | `{}` · `all` | Named search scopes · default scope; every `<project>/<part>` folder is a scope by itself |
 | `manager_folder` | empty | Folder install, `team` mode: the folder that gets the skill `kb-update`. Set by `--manager-folder` of `q setup plugin kb`, `q setup plan` or `q setup apply` |
@@ -46,13 +47,22 @@ The plugin is installed for your user account (the Claude Code default), so it i
 
 The common keys `mode`, `language`, `approver` can also come from `.qkit.json` at the project root.
 
+### Documents the project has
+
+The setup looks for folders of documents in the project (`docs`, `doc`, `wiki`, `specs`, `adr`, …, at most 4 levels down, with `.md` files) and names two ways:
+
+- `--docs direct` (recommended, and the default of a new setup): the index reads those folders and the `README.md` of the root as they are; nothing is copied or rewritten. `kb/` is only for what no document says.
+- `--docs kb`: the folders are sources; `/q-kb:update ingest` writes pages in `kb/` from them, and `q kb changes` lists the files not ingested yet.
+
+An existing setup, or a `kb/` that has pages, stays as it is until you add `--docs`. To change later: run `q setup plugin kb --target . --init-data` again with the other `--docs`, then `q kb update`; a config file you edited is kept and the merged copy is in `.qkb/pending/`. Word, Excel and PDF files cannot be searched directly. The session-start hook watches only `kb/`: after an edit of a document used directly run `q kb update` (`q-kb:search` also says when the index is old).
+
 ## Index tool: lookup, `q kb changes`, output cap
 
 - `q kb search` and `q kb query` answer with a summary first: a line with the number of hits and how much of the question the best hit holds (`match: 2 of 3 terms`), one line per hit, then `next:` lines with the command to run (`qkb read <section id>`, run as `q kb read …`). `--format json` adds the keys `summary` and `next`. `next` is built only from section ids and the caller's own arguments, never from KB text. The skills run only the `next:` lines the tool prints.
 - A Japanese question is split into words, so `棚卸の実施` also finds a page that says `棚卸は月末に実施する`.
 - The lookup commands refuse a `--max-chars` above 30,000.
 - A subfolder works too: without `--root`, when the current folder has no `.qkb/`, `q kb` uses the nearest parent folder with `.qkb/config.json`, searching up to the root of the drive (it does not stop at the git repository); with none found it uses the current folder. `--root` and `init` never search upwards. A path typed as an argument is read from the project root, not from the subfolder. `codemap`, `scaffold` and `scope` do not search upwards.
-- `q kb changes [--deep]` is read-only: it lists new, changed and deleted files, from the file hashes the index already keeps. `q-kb:update` reads only these files (`references/ingest.md` § 3). `--deep` hashes every file.
+- `q kb changes [--deep]` is read-only: it lists new, changed and deleted files, from the file hashes the index already keeps, and sources that no `_sources.md` names yet (`not ingested`: files in `docs/`, trees in `src/`, files of `document_folders`). `q-kb:update` reads only these files (`references/ingest.md` § 3). `--deep` hashes every file.
 - Files in UTF-8, UTF-16, Shift_JIS, EUC-JP and ISO-2022-JP are read. A file that cannot be read is named in `skipped` of `status`, `update` and `changes`; `.qkbignore` leaves out files you do not want in the index.
 - `q kb verify` also warns about keys and passwords in pages (`secret_like`, file and line, never the value), pages past their `review_by` date (`review_overdue`), missing front matter, and term tables it cannot use (`glossary_empty`, `glossary_column`). Warnings do not change the exit code.
 - With `"skip_secrets": true` in `.qkb/config.json`, a section with a key or password stays out of the index.
@@ -110,7 +120,7 @@ The KB reminder (item `kb-first`) fires only for a question that does not start 
 | Skill descriptions | 484 characters (`q-kb:search` 260, `q-kb:index` 224); `q-kb:update` (365) and `q-kb:request` (287) are manual-only, so they are not in the context; the cap of 1,800 applies to the always-on part | 0 | `qdev budget-check --plugin plugins/q-kb` (in the repository) |
 | Always-loaded rules | 0 (v1: 921 bytes) | 0 | same |
 | Hooks | 0 when there is nothing to report | ≤ 200 characters at session start; ≤ 200 characters per turn (`q-core` router) | `cargo test -p qhook` (in `rust/`) |
-| Skill files (`SKILL.md`) | 0 | `q-kb:search` 7,654 bytes · `q-kb:update` 6,342 bytes · `q-kb:index` 5,227 bytes · `q-kb:request` 2,899 bytes; the 8 reference files of `q-kb:update` are 1,225 to 7,958 bytes, and only the file of the running mode is read | `wc -c` |
+| Skill files (`SKILL.md`) | 0 | `q-kb:search` 8,089 bytes · `q-kb:update` 6,835 bytes · `q-kb:index` 5,501 bytes · `q-kb:request` 2,899 bytes; the 8 reference files of `q-kb:update` are 1,225 to 7,958 bytes, and only the file of the running mode is read | `wc -c` |
 
 ## Upgrade and old names
 

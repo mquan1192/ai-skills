@@ -15,6 +15,7 @@ pub mod engine;
 pub mod exports;
 pub mod gist;
 pub mod idlinks;
+pub mod ingest;
 pub mod kbchecks;
 pub mod migrate;
 pub mod notes;

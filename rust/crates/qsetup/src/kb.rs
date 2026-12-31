@@ -64,6 +64,7 @@ const OPTS: &[Opt] = &[
     Opt::flag("no-guard"),
     Opt::flag("allow").help("add permissions.allow lines for the read commands"),
     Opt::value("language").choices(&["auto", "vi", "en", "ja"]),
+    Opt::value("docs").choices(&["direct", "kb"]).help("documents the project has: direct = search them as they are (recommended), kb = write KB pages from them"),
     Opt::value("python").help("accepted and not used: 4.0.0 needs no Python"),
     Opt::flag("adopt").help("take over files with the same name that the install record does not list"),
     Opt::flag("uninstall"),
@@ -113,6 +114,92 @@ fn list(items: &[&str]) -> Value {
     Value::Array(items.iter().map(|s| Value::from(*s)).collect())
 }
 
+/// Names of folders that hold documents, in any place of the project.
+const DOCUMENT_FOLDERS: [&str; 16] = [
+    "docs", "doc", "documents", "documentation", "document", "wiki", "handbook", "manual", "manuals", "guides", "specs",
+    "spec", "requirements", "design-docs", "adr", "adrs",
+];
+/// Folders that are never looked into: other people's code, build results, and the two of the KB layout, whose documents
+/// `q-kb:update` takes in.
+const NOT_LOOKED_INTO: [&str; 14] = [
+    "kb", "projects", "node_modules", "bower_components", "vendor", "third_party", "external", "target", "dist", "build",
+    "out", "venv", "env", "site-packages",
+];
+/// Folders below the project folder that are looked at: `packages/shop/api/docs`.
+const DOCUMENT_DEPTH: usize = 4;
+
+fn has_markdown(dir: &Path) -> bool {
+    let mut found = false;
+    qfs::walk(dir, &mut |w| {
+        found |= w.files.iter().any(|f| f.to_lowercase().ends_with(".md"));
+        if found {
+            w.dirs.clear();
+        }
+        w.dirs.retain(|d| !d.starts_with('.'));
+    });
+    found
+}
+
+/// The folders of documents that the project has, by path; the README of the root with them. Empty: no such folder.
+fn documents(target: &Path) -> Vec<String> {
+    let mut found = Vec::new();
+    qfs::walk(target, &mut |w| {
+        let at = w.dir.strip_prefix(target).map(qfs::as_posix).unwrap_or_default();
+        let depth = if at.is_empty() { 0 } else { at.split('/').count() };
+        w.dirs.retain(|d| {
+            let name = d.to_lowercase();
+            let path = w.dir.join(d);
+            if d.starts_with('.') || NOT_LOOKED_INTO.contains(&name.as_str()) || qfs::is_link(&path) {
+                return false;
+            }
+            if DOCUMENT_FOLDERS.contains(&name.as_str()) && has_markdown(&path) {
+                found.push(if at.is_empty() { d.clone() } else { format!("{at}/{d}") });
+                return false;
+            }
+            depth + 1 < DOCUMENT_DEPTH
+        });
+    });
+    found.sort();
+    if !found.is_empty() && target.join("README.md").is_file() {
+        found.push("README.md".to_owned());
+    }
+    found
+}
+
+/// What the project does with the documents it has.
+enum Docs {
+    /// None found, or an install that exists already and gave no `--docs`: nothing changes.
+    Leave,
+    /// The index and the search read them where they are.
+    Direct(Vec<String>),
+    /// They are sources: `q kb changes` lists them until a page names them.
+    Kb(Vec<String>),
+}
+
+/// Adds the entries that a list of the config lacks.
+fn add_entries(list: Option<&mut Value>, entries: &[String]) {
+    if let Some(a) = list.and_then(Value::as_array_mut) {
+        for e in entries {
+            let bare = e.trim_end_matches('/');
+            if !a.iter().any(|x| x.as_str().is_some_and(|x| x.trim_end_matches('/') == bare)) {
+                a.push(Value::from(e.as_str()));
+            }
+        }
+    }
+}
+
+/// Takes the entries out of a list of the config: the documents are sources now.
+fn drop_entries(list: Option<&mut Value>, entries: &[String]) {
+    if let Some(a) = list.and_then(Value::as_array_mut) {
+        a.retain(|x| !x.as_str().is_some_and(|x| entries.iter().any(|e| e.trim_end_matches('/') == x.trim_end_matches('/'))));
+    }
+}
+
+/// `docs` → `docs/`, a file stays.
+fn as_folders(found: &[String]) -> Vec<String> {
+    found.iter().map(|f| if f.to_lowercase().ends_with(".md") { f.clone() } else { format!("{f}/") }).collect()
+}
+
 /// `kb.config.json`: the existing values kept (version 1 keys converted), the options of this run on top.
 fn kb_config(
     existing: Option<&Map<String, Value>>,
@@ -120,9 +207,12 @@ fn kb_config(
     language: Option<&str>,
     guard: bool,
     manager_folder: Option<&str>,
+    docs: &Docs,
 ) -> Value {
     let mut data = existing.cloned().unwrap_or_default();
     let language = language.map(str::to_owned).or(v1_values(&data).language);
+    // the pages of a new KB are written in the language the user chose; a config that lacks the key had English pages
+    let content = language.as_deref().filter(|l| existing.is_none() && *l != "auto").unwrap_or("en").to_owned();
     if let Some(l) = data.get_mut("languages").and_then(Value::as_object_mut) {
         l.shift_remove("reply");
         if l.is_empty() {
@@ -136,7 +226,7 @@ fn kb_config(
         "requests_folder" => ".qkb/work/requests", "locks_folder" => ".qkb/work/locks",
         "staging_folder" => ".qkb/work/staging", "request_prefixes" => list(&["REQ-"]),
         "version_file" => "kb/VERSION", "changelog_file" => "kb/CHANGELOG.md", "policy_file" => "",
-        "glossary_files" => list(&[]), "languages" => obj! {"kb_content" => "en"}, "project_scopes" => obj! {},
+        "glossary_files" => list(&[]), "languages" => obj! {"kb_content" => content}, "project_scopes" => obj! {},
         "default_scope" => "all", "manager_folder" => "",
         "search" => obj! {"read_paths" => list(&["kb/"]), "never_read" => list(&["projects/", ".qkb/work/"])},
         "issue_id_patterns" => list(&["OPEN-\\d+", "OP-\\d+"]), "source_labels" => true,
@@ -160,6 +250,17 @@ fn kb_config(
         h.insert("guard".into(), Value::Bool(guard));
     }
     data.shift_remove("manager"); // version 1 key, converted to mode above
+    match docs {
+        Docs::Leave => {}
+        Docs::Direct(found) => {
+            data.shift_remove("document_folders");
+            add_entries(data.get_mut("search").and_then(|x| x.get_mut("read_paths")), &as_folders(found));
+        }
+        Docs::Kb(found) => {
+            drop_entries(data.get_mut("search").and_then(|x| x.get_mut("read_paths")), found);
+            data.insert("document_folders".into(), Value::Array(as_folders(found).into_iter().map(Value::from).collect()));
+        }
+    }
     Value::Object(data)
 }
 
@@ -227,6 +328,22 @@ fn manager_marker(a: &Args, target: &Path) -> Res<Option<Vec<u8>>> {
         return core::read_bytes(&path).map(Some);
     }
     Ok(a.flag("manager").then(|| plug::dump(&obj! {"manager" => true}).into_bytes()))
+}
+
+/// `--docs`, or for a new install the recommended way: search the documents as they are. A project whose `kb/` holds pages
+/// already took them in.
+fn documents_choice(a: &Args, target: &Path, installed: bool) -> Docs {
+    let given = a.value("docs");
+    if given.is_none() && installed || target.join(INDEX_CONFIG).is_file() && given.is_none() {
+        return Docs::Leave;
+    }
+    let found = documents(target);
+    match given {
+        _ if found.is_empty() => Docs::Leave,
+        Some("kb") => Docs::Kb(found.into_iter().filter(|f| f != "README.md").collect()),
+        None if has_markdown(&target.join("kb")) => Docs::Kb(found.into_iter().filter(|f| f != "README.md").collect()),
+        _ => Docs::Direct(found),
+    }
 }
 
 /// `q setup plugin kb …`. Exit 0 done or dry run, 1 error, 2 stopped or bad use.
@@ -321,12 +438,20 @@ fn install(
     files.extend(p.tree("templates/pages", &format!("{ENGINE}/templates/pages")));
     files.extend(p.tree("templates/kb", &format!("{ENGINE}/templates/kb")));
     files.extend(single.iter().map(|s| p.file(s, &format!("{ENGINE}/{s}"))));
-    let config = kb_config(raw.as_ref(), &mode, language, guard, given.as_deref());
+    let docs = documents_choice(a, target, raw.is_some());
+    let config = kb_config(raw.as_ref(), &mode, language, guard, given.as_deref(), &docs);
     files.push((Src::Bytes(plug::dump(&config).into_bytes()), "kb.config.json".into()));
-    if !target.join(".qkb").join("config.json").is_file() {
-        // an existing file is the user's index scope: left as it is
-        let text = plug::dump(&engine_config(&plug::project_name(target)));
-        files.push((Src::Bytes(text.into_bytes()), ".qkb/config.json".into()));
+    // an existing file is the user's index scope: left as it is, unless `--docs` says what to do with the documents
+    let index = config::read_json(&target.join(INDEX_CONFIG)).0;
+    let asked = a.value("docs").is_some();
+    if !target.join(INDEX_CONFIG).is_file() || (index.is_some() && asked) {
+        let mut engine = index.clone().map_or_else(|| engine_config(&plug::project_name(target)), Value::Object);
+        match &docs {
+            Docs::Leave => {}
+            Docs::Direct(found) => add_entries(engine.get_mut("knowledge_paths"), found),
+            Docs::Kb(found) => drop_entries(engine.get_mut("knowledge_paths"), found),
+        }
+        files.push((Src::Bytes(plug::dump(&engine).into_bytes()), INDEX_CONFIG.into()));
     }
     files.push((Src::Bytes(GITIGNORE.as_bytes().to_vec()), ".qkb/.gitignore".into()));
     let marker = manager_marker(a, target)?;
@@ -363,14 +488,30 @@ fn install(
     for (old, new, value) in &v1.moved {
         say("kb.install.v1_key", &[("old", old), ("new", new), ("value", value)]);
     }
+    let paths = |found: &[String]| found.join(", ");
+    match &docs {
+        Docs::Leave => {}
+        Docs::Direct(found) => {
+            say("kb.install.docs_direct", &[("paths", &paths(found))]);
+            say("kb.install.docs_other_kb", &[]);
+        }
+        Docs::Kb(found) => {
+            say("kb.install.docs_kb", &[("paths", &paths(found))]);
+            say("kb.install.docs_other_direct", &[]);
+        }
+    }
     // written by an older version: the user's file, so it is only named
-    let index = config::read_json(&target.join(INDEX_CONFIG)).0;
     let content = index.as_ref().and_then(|c| c.get("languages")).and_then(|l| l.get("kb_content"));
     if content.and_then(Value::as_str) == Some("en") {
         say("kb.install.content_en", &[("path", INDEX_CONFIG)]);
     }
     let mut plan = core::plan_install(target, &package, a.flag("adopt"))?;
     plug::keep_configs(&mut plan, &USER_CONFIGS);
-    r.next_key = Some(if folder { "kb.install.next" } else { "kb.install.next_plugin" });
+    r.next_key = Some(match (&docs, folder) {
+        (Docs::Direct(_), true) => "kb.install.next_docs",
+        (Docs::Direct(_), false) => "kb.install.next_docs_plugin",
+        (_, true) => "kb.install.next",
+        (_, false) => "kb.install.next_plugin",
+    });
     Ok(plug::run(&plan, strings, &r))
 }

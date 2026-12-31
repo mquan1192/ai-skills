@@ -35,7 +35,7 @@ Claude also calls the skill by itself when a request matches its description (th
 Every command runs from the project root as `q kb <command>`. A line that the tool prints as `qkb …` is run as `q kb …`.
 
 ```
-KB pages (kb/**/*.md) + source code (projects/)
+KB pages (kb/**/*.md, docs/) + source code (projects/)
         │  q kb update  (SHA-256 of every file, only changed files are processed)
         ▼
 .qkb/cache/index.sqlite3
@@ -55,7 +55,7 @@ Usual flow (from `skills/index/SKILL.md`):
 5. Change the index scope: `q kb init --dry-run`, edit `.qkb/config.json`, then `q kb update`.
 6. Index in an older schema: `q kb migrate --dry-run`, then `q kb migrate` (backs up first).
 
-Input: files under `knowledge_paths` (installer default: `kb`) and `source_paths` (`projects`) of `.qkb/config.json`.
+Input: files under `knowledge_paths` (installer default: `kb` and the folders of documents it found) and `source_paths` (`projects`) of `.qkb/config.json`.
 Output: the index `.qkb/cache/index.sqlite3`; command results on screen (JSON or text). `backup` writes a copy into `.qkb/backups/`; `export` writes `.qkb/exports/graph.<json|graphml|mmd|html>`, the HTML one being an offline graph viewer.
 The skill changes no KB page.
 
@@ -113,7 +113,7 @@ Only known keys are accepted. An unknown key, for example a misspelled one, stop
 
 | Key | Value the installer writes | Meaning |
 |---|---|---|
-| `knowledge_paths` · `source_paths` | `["kb"]` · `["projects"]` | KB page folders · source code folders |
+| `knowledge_paths` · `source_paths` | `["kb"]` · `["projects"]` | KB page folders, and [documents the project has](../../docs/details.en.md#documents-the-project-has) · source code folders |
 | `project_roots` | `["kb", "projects"]` | The first path segment below these is the project name (`--project`) |
 | `history_paths` | `["**/CHANGELOG.md"]` | Searchable, ranked last, no graph edges |
 | `issue_id_patterns` | `["OPEN-\\d+", "OP-\\d+"]` | Issue IDs become graph nodes |

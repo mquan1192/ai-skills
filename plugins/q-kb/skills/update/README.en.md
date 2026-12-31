@@ -31,7 +31,7 @@ Folder install: type `/kb-update …` (skill in `.claude/skills/kb-update/`).
 
 ### Before anything (`skills/update/SKILL.md` § 0)
 1. Reads `kb.config.json`. Version 1 keys still count: `languages.reply` = `language`, `manager.solo` = `mode`.
-2. No `kb.config.json` or no `.qkb/engine/` → dry-runs `q setup plugin kb --target . --init-data` and shows the plan; only after you agree does it run again with `--apply`.
+2. No `kb.config.json` or no `.qkb/engine/` → dry-runs `q setup plugin kb --target . --init-data` and shows the plan; when the project has documents already, it asks how to use them ([`--docs`](../../docs/details.en.md#documents-the-project-has)); only after you agree does it run again with `--apply`.
 3. `team` mode: writes only when `.qkb/local/kb-manager.json` exists (the KB manager's machine marker); otherwise it stops and points to `/q-kb:request` (folder install: `/kb-request`).
 4. A project that came from a data pack (`.qkb/packs/<project>/PACK.json`) is read-only.
 5. A new `<project>/<part>` → creates the empty KB with `q kb scaffold` (dry run, then `--apply`).
@@ -126,7 +126,7 @@ What the setup writes in the project: `.qkb/engine/` (page templates, default po
 | `issue_id_patterns` | `["OPEN-\\d+", "OP-\\d+"]` | Issue ID patterns |
 | `source_labels` | `true` | Request lines need `[USER]` / `[CODE]` / `[DOC]` / `[INFER]` |
 | `ask_first` | 6 cases (section 4) | When to ask first |
-| `languages.kb_content` · `glossary_files` · `policy_file` | `en` · empty · empty | Page language · term tables · project rules |
+| `languages.kb_content` · `glossary_files` · `policy_file` | the language of the setup · empty · empty | Page language · term tables · project rules |
 | `manager_folder` · `skip_skills` | empty | Folder install: where `kb-update` goes (team mode) · [skills not copied](../../docs/details.en.md#settings) |
 | `codemap` | empty | Source trees for mode `codemap` (`references/codemap.md` § 2) |
 | `hooks.mode` · `hooks.guard` | `on` · `false` | `on` / `observe` / `off` · tool-use reminders |

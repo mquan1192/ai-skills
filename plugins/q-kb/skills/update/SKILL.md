@@ -26,13 +26,17 @@ Without q: review: every path and link in a staged page exists, and the key-shap
    `request_prefixes`, `version_file`, `changelog_file`, `policy_file`, `glossary_files`, `languages.kb_content`,
    `issue_id_patterns`, `ask_first`. Old v1 keys still count: `languages.reply` = `language`, `manager.solo` = `mode`.
 2. **First use** (no `kb.config.json` or no `.qkb/engine/`): the KB is not set up in this project. Dry run:
-   `q setup plugin kb --target . --init-data`. Show the plan; only after the user agrees, run it again with `--apply`.
+   `q setup plugin kb --target . --init-data`. Show the plan. It names documents that the project has (`docs/`, `wiki/` …) →
+   ask the user which way, the first one recommended: `--docs direct` (search the documents as they are; `kb/` only for what
+   no document says) or `--docs kb` (write KB pages from them). After the user agrees: the same with `--apply`, then `q kb build`.
 3. **Team mode**: write only on the KB manager's checkout (`.qkb/local/kb-manager.json` exists). Otherwise stop and
    say that this project has one KB manager: send a request with the `request` skill instead (`team.md`).
 4. A project with `.qkb/packs/<project>/PACK.json` came from a data pack: read-only, never written here.
 5. A new `<project>/<part>` (no `<kb_root>/<project>/<part>/INDEX.md`) → create it first:
    `q kb scaffold --project <p> --sub <part>` (dry run), then the same with `--apply`. The new folder is a search scope by
    itself.
+6. **Documents used directly**: a file below `search.read_paths` but outside `kb_root` belongs to the user. Never ingest or
+   rewrite it; when it changed, `q kb update` is all it needs.
 
 ## 1. Choose the mode
 
@@ -43,7 +47,7 @@ Without q: review: every path and link in a staged page exists, and the key-shap
 | `publish [request IDs]` | Publish what is staged and reviewed | `references/publish.md` |
 | `codemap <project>/<part>` | Build the generated code map (index pages of classes and functions, links into headings) for a source tree | `references/codemap.md` |
 | `asks [<project>/<part>]` | Add example questions to old pages, so that search finds them | `references/asks.md` |
-| nothing | Open requests (`requests_folder`, any prefix of `request_prefixes`, `Status: open`) grouped by target document; then new or changed sources of each part and the pages that `q kb pending` lists; then publish once. Folders without a page: name the first five in the report, write them only when asked. Nothing to do → say the KB is up to date and stop | all three, in that order |
+| nothing | Open requests (`requests_folder`, any prefix of `request_prefixes`, `Status: open`) grouped by target document; then the `not ingested` sources of `q kb changes`, changed sources of each part, and the pages that `q kb pending` lists; then publish once. Folders without a page: name the first five in the report, write them only when asked. Nothing to do → say the KB is up to date and stop | all three, in that order |
 | any | Before the first write of a session | `references/conventions.md` (paths, current / historical, issue lines, markers) |
 | any | Before the first page of a kind: shapes, front matter, decision pages | `references/page-templates.md` |
 | any | `mode` is `team` | `references/team.md` |
