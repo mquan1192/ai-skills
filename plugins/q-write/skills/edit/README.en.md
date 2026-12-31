@@ -67,7 +67,7 @@ lines, for changes that touch meaning, a number, a name or a term; Proofread lis
 "To confirm" notes go at the end, addressed to the approver (key `approver`). Editing a file: read the whole file first,
 change prose only, keep code, commands, paths, YAML, data and URLs.
 
-**Reference files** (33 files in `skills/edit/references/`, each at most 8 KB, read only when needed): general
+**Reference files** (34 files in `skills/edit/references/`, each at most 8 KB, read only when needed): general
 principles, guides for Vietnamese (§ 1.1 Vietnamese report / document frame), Japanese and English, layouts by document
 type, AI tells (groups A to F and exceptions), plain language, Vietnamese address and terms, flow (opening, connectives, paragraph turns), two voices (internal, for a reader),
 voice profile, empty words per language, hard examples.
@@ -77,9 +77,13 @@ end: choosing facts, telling a story, the last sentence, rhythm. Rewrite and Voi
 notice, proposal opening or customer message. A short passage (Short) reads `short-passage.md` instead. Polish reads only the sentence sections of the file of its language (§ 1–6;
 English § 1, 2, 4, 6).
 
+**Form on the page** (`page-form.md`, for new or restructured text): three or more things of one kind become a lead-in and
+bullets; a heading is the gist of its part in about 8 words; a line may open with ➞ (conclusion, inference) or ※ (note,
+limit). Reasoning ("so", "but") stays in sentences. Speech, formal documents and company forms do not use the two marks.
+
 ## 3. Technologies used
 
-- **Skill**: Markdown (`skills/edit/SKILL.md`, body in English) and 33 reference files.
+- **Skill**: Markdown (`skills/edit/SKILL.md`, body in English) and 34 reference files.
 - **Check commands** `q write lint-text`, `q write pptx-check`, `q write fact-check`: one program written in Rust that runs on
   your machine; no Python needed. `pptx-check` reads the XML inside the `.pptx` directly, without PowerPoint; with `--text` it checks one deck without a source. `fact-check`
   compares the numbers, dates, times and IDs of a source file with its edited, translated or summarized version; text files only.
@@ -162,4 +166,4 @@ trigger tests in `evals/` run only with Claude Code.
 cargo test --locked -p qwrite                       # in rust/: these three commands and the plugin's other six
 ```
 
-On 31/12/2026 (Linux): 212 `qwrite` tests pass, among them `fact_check` 33, `lint_text` 23, `pptx_check` 30.
+On 31/12/2026 (Linux): 214 `qwrite` tests pass, among them `fact_check` 33, `lint_text` 23, `pptx_check` 30.

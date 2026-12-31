@@ -30,7 +30,7 @@ Use the mode the user names; otherwise the mode that changes least. New text fro
 | Restructure | Group, reorder, make the logic visible |
 | Summarize | Much shorter; keep every topic, decision, open point and number; no inference |
 | Rewrite | Write anew in a structure fit for the purpose; no unsourced information. A post, newsletter piece, notice, proposal opening or customer message: read `craft-general.md` and `craft-<lang>.md` before writing; a message sent as mail keeps the `mail` frame |
-| Short | Write a new passage of about 30 to 200 words from notes or data: a summary paragraph, the opening or conclusion of a report, a caption, a blurb, a short description. Read `short-passage.md` instead of the `craft-*.md` files; a whole report: `/q-write:report`; words to be spoken: `/q-write:present` |
+| Short | Write a new passage of about 30 to 200 words from notes or data: a summary paragraph, the opening or conclusion of a report, a caption, a blurb, a short description. Always read `short-passage.md` first, instead of the `craft-*.md` files; a whole report: `/q-write:report`; words to be spoken: `/q-write:present` |
 | Translate | Not here: the `translate` skill; a new mail or chat message: `mail`; a term list: `glossary`. This skill may polish a finished translation |
 | Humanize | Remove AI tells; touch only sentences that show one; keep the outline |
 | Plain | Plain language; strict STE only when the user names STE / ASD-STE100 |
@@ -42,7 +42,7 @@ Use the mode the user names; otherwise the mode that changes least. New text fro
 
 1. **Keep the meaning.** Add no information, cause, owner, deadline or promise the source lacks; drop nothing important. Keep numbers, units, dates, versions, names, terms, references, conditions, exceptions and open points exactly. A proposal stays a proposal; "may" never becomes "did". A format rule adds no fact (no year added to a date). Compare the result with the source: any name, number, cause or date the source lacks is added information and goes.
 2. **Short, not thin.** Cut filler, hedging and repeats; a sentence holds one point with its relation, with a clear verb and object; two related facts go in one sentence. No percentage target for cutting.
-3. **Logic first.** A reply in a thread: conclusion > numbers > cause > next step. A standalone text longer than one screen: add a 2-4 sentence opening (`flow-open-lists.md` § 1); the conclusion stays in the first paragraph. Only a piece whose notes hold a problem, failed attempts and a finding (a story) opens on the puzzle and keeps its answer for the turn (`craft-general.md` § 3); other posts open on their concrete point. Headings, lists and tables only when they speed up reading.
+3. **Logic first.** A reply in a thread: conclusion > numbers > cause > next step. A standalone text longer than one screen: add a 2-4 sentence opening (`flow-open-lists.md` § 1); the conclusion stays in the first paragraph. Only a piece whose notes hold a problem, failed attempts and a finding (a story) opens on the puzzle and keeps its answer for the turn (`craft-general.md` § 3); other posts open on their concrete point. **Form** of new or restructured text (`page-form.md`): a sentence that lists three or more things of one kind, or two with a number each, is split into a lead-in and one bullet each, also in a "đoạn", "paragraph" or 「まとめ」; reasoning stays in sentences; a heading is the gist of its part in about 8 words; a line may open with ➞ (conclusion, inference) or ※ (note, limit).
 4. **Natural voice.** Calm, direct, neutral; no hype, praise or slogans.
 5. **Status of each statement** (fact, observation, assumption, hypothesis, proposal, plan, decision, risk) stays as it is; ❓ / "not clear" stays not clear and never becomes work in progress.
 6. **No AI tells:** no staged contrast ("not X but Y"), one-line punch endings, forced triplets, dense long dashes, inflation, decorative bold, chatbot phrases. Strength and "when not to fix": `ai-tells-*.md`.
@@ -97,6 +97,7 @@ Without q: compare every number, date, name and code with the source line by lin
 | `references/style-guide-ja-en.md` | Japanese or English text: register, status words, Japanese spacing |
 | `references/style-guide-general.md` | Terms, abbreviations, numbers, missing data, sources, common errors |
 | `references/flow-open-lists.md` | Reports, documents, long mail: opening, section openers, lists; scope per mode |
+| `references/page-form.md` | New or restructured text on a page: lists, headings, the marks ➞ and ※ |
 | `references/flow-connectives.md` | Any text: connectives by relation, sentence to sentence (Polish, Humanize: only this file) |
 | `references/flow-paragraphs.md` | Restructure, Summarize, Rewrite: paragraph turns, digest by topic, readers outside the team, cohesion devices |
 | `references/short-passage.md` | Short: choices, order per kind of passage, length |

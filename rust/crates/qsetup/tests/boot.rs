@@ -966,6 +966,39 @@ fn the_old_program_does_not_come_back() {
     });
 }
 
+/// Windows refuses for a moment to replace a file that another session reads. One refusal is no reason to give up, so
+/// the step is tried again. A made-up `mv` refuses the first try for every file that it is to put in place.
+fn a_refused_step_is_tried_again() {
+    #[cfg(unix)]
+    each(|b| {
+        if b.ps {
+            return;
+        }
+        use std::os::unix::fs::PermissionsExt as _;
+        let k = Kit::new(b);
+        let (dir, seen) = (k.tmp.0.join("shim"), k.tmp.0.join("seen"));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::create_dir_all(&seen).unwrap();
+        let mv = on_path("mv").unwrap();
+        let script = format!(
+            "#!/bin/sh\nmark='{}'/${{3##*/}}\ncase \"$3\" in\n\
+             */bin/q | */bin/q.exe | */bin/SOURCE | */bin/SHA256SUMS)\n\
+             if [ ! -e \"$mark\" ]; then : >\"$mark\"; exit 1; fi ;;\nesac\nexec '{}' \"$@\"\n",
+            seen.display(),
+            mv.display()
+        );
+        std::fs::write(dir.join("mv"), script).unwrap();
+        std::fs::set_permissions(dir.join("mv"), std::fs::Permissions::from_mode(0o755)).unwrap();
+        let path = path_with(&dir);
+        let o = k.run_env(&["--hook"], &[("PATH", path.to_str().unwrap())]);
+        o.silent();
+        k.built("one", &o);
+        let refused = std::fs::read_dir(&seen).unwrap().count();
+        assert_eq!(refused, if b.file == EXE.0 { 4 } else { 3 }, "files refused once");
+        k.tidy();
+    });
+}
+
 fn path_line_is_written_once() {
     each(|b| {
         let k = Kit::new(b);
@@ -1197,6 +1230,7 @@ const TESTS: &[(&str, fn())] = tests![
     then_gives_stdin_to_the_program,
     sessions_at_once,
     the_old_program_does_not_come_back,
+    a_refused_step_is_tried_again,
     path_line_is_written_once,
     path_line_works_in_a_shell,
     launcher,

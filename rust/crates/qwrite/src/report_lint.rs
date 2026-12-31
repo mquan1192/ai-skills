@@ -50,6 +50,9 @@ re_static!(INLINE_CODE, r"`[^`]*`");
 re_static!(EN_SPLIT, r"(?<=[.!?])\s+");
 re_static!(TABLE_SEP, r"^\s*\|?\s*:?-{3,}");
 re_static!(SPACE, r"\s");
+re_static!(LIST_LINE, r"^\s*(?:[-*+•・]|\d+[.)])\s");
+// "(1) … (2) …", "a) … b) …", "① … ② …" inside a line
+re_static!(INLINE_ITEM, r"[(（](?:\d|[a-e])[)）]|(?<![\w(（])[a-e]\)|[①-⑨]");
 
 const KNOWN_ACRONYMS: &[&str] = &[
     "OK", "PDF", "HTML", "CSS", "URL", "ID", "IT", "AI", "CPU", "GPU", "OS", "PC", "USB", "CSV", "JSON", "XML", "API",
@@ -63,6 +66,7 @@ pub fn statics() -> Vec<&'static StaticRe> {
         &PLACEHOLDER, &SUMMARY_HEAD, &DECISION_HEAD, &DISCUSSION_HEAD, &HEADING, &NUMBER, &DATE_DMY, &DATE_ISO,
         &DATE_YMD, &DATE_VI, &DATE_JA, &DATE_EN, &VI_EN_THOUSANDS, &VI_EN_DECIMAL, &JA_CHAR,
         &VI_CHAR, &CAPTION, &CHANGE, &COMPARE, &ACRONYM, &INLINE_CODE, &EN_SPLIT, &TABLE_SEP, &SPACE,
+        &LIST_LINE, &INLINE_ITEM,
     ]
 }
 
@@ -410,6 +414,34 @@ fn lint(t: &str, lang: &str, kind: &str) -> Result<(String, Vec<Item>), QErr> {
                 *no,
                 format!("change '{}' without a comparison point: say what it is compared with", text::strip(hit.as_str())),
             );
+        }
+    }
+
+    // R11 a heading is the gist, not a sentence (the first heading of the file is the title)
+    for (no, _, title) in headings.iter().skip(1) {
+        let gist = text::strip(title.get(number.match_start(title).map_or(0, |m| m.end())..).unwrap_or(title));
+        let (n, limit, unit) = if lang == "ja" {
+            (text::len(gist), 25, "characters")
+        } else {
+            (text::split_ws(gist).len(), 10, "words")
+        };
+        if n > limit {
+            add("CHECK", "R11", *no, format!("heading of {n} {unit} (limit {limit}): keep the gist, move the rest into the text"));
+        }
+    }
+
+    // R12 an enumeration inside a sentence
+    let (listed, inline) = (re(&LIST_LINE)?, re(&INLINE_ITEM)?);
+    for (no, line) in &lines {
+        let s = text::strip(line);
+        if s.starts_with('|') || heading.match_start(s).is_some() || listed.match_start(line).is_some() {
+            continue;
+        }
+        for sent in sentences(s, lang)? {
+            let n = inline.findall(sent).len().max(sent.matches([';', '；']).count() + 1);
+            if n > 2 {
+                add("CHECK", "R12", *no, format!("{n} items in one sentence: a lead-in and one bullet each"));
+            }
         }
     }
 

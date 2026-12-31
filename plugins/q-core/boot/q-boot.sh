@@ -20,7 +20,7 @@
 # POSIX sh only. This script never reads stdin: it belongs to the program started by --then.
 set -u
 
-hook=0 force=0 then=0 damaged=0 target='' from='' tmp='' old=''
+hook=0 force=0 then=0 damaged=0 tries=0 target='' from='' tmp='' old=''
 
 say() { # say <text>: one line for a person who ran this by hand
   if [ "$hook" = 0 ] && [ "$then" = 0 ]; then printf '[qkit] %s\n' "$1"; fi
@@ -81,13 +81,18 @@ new_temp() { # new_temp <folder>: a file name that is unique for each run
   mktemp "$1/.q-tmp.XXXXXX" 2>/dev/null || printf '%s' "$1/.q-tmp.$$"
 }
 no_write() { fail 1 "cannot write to $bin; close the sessions that use it, check the permissions and the free space, then run: sh \"$boot/q-boot.sh\""; }
+again() { # Windows refuses for a moment to replace a file that another session reads: ten more tries, two seconds in all
+  tries=$((tries + 1))
+  if [ "$tries" -gt 10 ]; then return 1; fi
+  sleep 0.2 2>/dev/null || sleep 1
+}
 put() { # put <name> <mode>: boot/<name> to bin/<name> when it is not the same already
-  if same "$1"; then return 0; fi
-  small=$(new_temp "$bin")
-  { cp "$boot/$1" "$small" && chmod "$2" "$small" && mv -f "$small" "$bin/$1"; } 2>/dev/null || {
+  until same "$1"; do
+    small=$(new_temp "$bin")
+    if { cp "$boot/$1" "$small" && chmod "$2" "$small" && mv -f "$small" "$bin/$1"; } 2>/dev/null; then return 0; fi
     rm -f "${small:?}"
-    no_write
-  }
+    again || no_write
+  done
 }
 failed_recently() { mark_counts "$bin/.q-boot.failed" '' || { [ -n "$state_dir" ] && mark_counts "$state_dir/boot.failed" "$bin"; }; }
 mark_counts() { # the mark holds "<seconds> <SHA-256 of boot/SHA256SUMS>" and maybe a path; an updated plugin makes it void
@@ -150,9 +155,14 @@ install_q_exe() { # install_q_exe <new q.exe, or nothing to keep the one in plac
     if ! mv -f "$bin/q.exe" "$old" 2>/dev/null; then old=''; fi
   fi
   if [ ! -e "$bin/q.exe" ]; then put q 755; fi
-  if [ -n "$1" ] && ! mv -f "$1" "$bin/q.exe" 2>/dev/null; then
-    if [ "$(sha256 "$bin/q.exe")" != "$want" ]; then no_write; fi
-    rm -f "${1:?}"
+  if [ -n "$1" ]; then
+    until mv -f "$1" "$bin/q.exe" 2>/dev/null; do
+      if [ "$(sha256 "$bin/q.exe")" = "$want" ]; then
+        rm -f "${1:?}"
+        break
+      fi
+      again || no_write
+    done
   fi
   if [ -n "$old" ]; then
     # Only a program that stays (no new one was given) goes back. After an update the place can be empty for a moment,
@@ -161,7 +171,7 @@ install_q_exe() { # install_q_exe <new q.exe, or nothing to keep the one in plac
     rm -f "${old:?}" 2>/dev/null
     old=''
   fi
-  same q || no_write
+  until same q; do again || no_write; done
 }
 download() { # the program of $target to $tmp, checked
   # A project can set the environment of a session: its text never reaches the session or the options of curl.

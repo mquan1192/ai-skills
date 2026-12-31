@@ -35,7 +35,7 @@ re_static!(JA_SILENT, r"[\s、。，．・「」『』（）()\[\]【】:：!！
 re_static!(LINK, r"https?://\S+");
 re_static!(SLASH, r"[^\s/、。]+(?:/[^\s/、。]+)+");
 re_static!(BRACKETS, r"\([^)]*\)|（[^）]*）");
-re_static!(SYMBOL, r"[→⇒⇔≥≤≈≠±×÷<>＝=]|[~〜]\s?\d");
+re_static!(SYMBOL, r"[→➞⇒⇔※≥≤≈≠±×÷<>＝=]|[~〜]\s?\d");
 re_static!(
     DATE,
     r"ngày \d+ tháng \d+(?: năm \d+)?|tháng \d+ năm \d+|(?:\d+年)?\d+月\d+日|\d{1,2} (?:january|february|march|april|may|june|july|august|september|october|november|december)(?: \d{4})?|(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?:, \d{4})?",

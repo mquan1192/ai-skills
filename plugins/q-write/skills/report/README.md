@@ -28,16 +28,17 @@ bảng câu hỏi gửi khách (質問票), yêu cầu thay đổi, tài liệu 
 3. Viết phần tóm tắt sau cùng, đặt lên đầu; điền khung theo loại (`frames.md`; `incident`, `qa`, `change`,
    `handover`, `estimate`: `frames-project.md`). Tên mục của năm loại này theo thông lệ, không có chuẩn nào quy định.
    Loại `brief`: tối đa 350 chữ và một bảng (`frames.md` § 9); lời nói đi kèm do `/q-write:present talk` viết.
-4. Chỉnh lời theo file ngôn ngữ (`vi.md`, `ja.md`, `en.md`), chạy `q write report-lint`, rồi bàn giao.
+4. Đề mục là đại ý ngắn của phần dưới; liệt kê thành gạch đầu dòng; ➞ đầu dòng cho kết luận, suy luận, ※ cho ghi chú.
+5. Chỉnh lời theo file ngôn ngữ (`vi.md`, `ja.md`, `en.md`), chạy `q write report-lint`, rồi bàn giao.
 
 Quy ước tiếng Việt lấy Nghị định 30/2020/NĐ-CP làm mẫu (phạm vi pháp lý là cơ quan nhà nước); quy ước tiếng Nhật theo
 「公用文作成の考え方」 (2022).
 
 ## 3. Kiểm bằng máy
 
-`q write report-lint` (chạy trên máy, không ghi file) kiểm 10 luật R01–R10: còn chỗ trống, kết
+`q write report-lint` (chạy trên máy, không ghi file) kiểm 12 luật R01–R12: còn chỗ trống, kết
 luận không đặt trước, số mục nhảy cóc, lẫn kiểu ngày, số viết kiểu Anh trong văn bản tiếng Việt, lẫn です・ます với
-である, câu quá dài, bảng thiếu chú thích đánh số, chữ viết tắt chưa có dạng đầy đủ, số thay đổi không có mốc so sánh (ý từ unslop, CC BY 4.0). Bỏ qua khối code. Mã thoát 1 khi
+である, câu quá dài, bảng thiếu chú thích đánh số, chữ viết tắt chưa có dạng đầy đủ, số thay đổi không có mốc so sánh (ý từ unslop, CC BY 4.0), đề mục quá dài, liệt kê từ ba mục trong một câu. Bỏ qua khối code. Mã thoát 1 khi
 có FAIL. Loại không có trong `--type` (`brief`, năm loại dự án, `release`, `migration`): chạy `--type report`, khung xem bằng mắt.
 
 ## 4. Kiểm thử

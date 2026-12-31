@@ -8,8 +8,8 @@
       "bytes": 715
     },
     "CHANGELOG.md": {
-      "sha256": "922cea8a0fd0683c8aa2baf559a2d426534b2ee4d6a5dddee79cb419215d7085",
-      "bytes": 11930
+      "sha256": "0c9c0b99c001bafc6ad3adffe657c224e70676f3628e1a3ee690bb7178ef25a8",
+      "bytes": 12256
     },
     "README.en.md": {
       "sha256": "6b1e575736de415ba902fee9c70ec9dcbae8534605a0e13bc6068c87611a3776",
@@ -44,8 +44,8 @@
       "bytes": 17704
     },
     "boot/q-boot.sh": {
-      "sha256": "f71a301f642e6f03c87f7bc2c12a6a35000e5aab4f2684407f38714ded169c61",
-      "bytes": 16347
+      "sha256": "28f372964d2eb72fe0899c32b66acf952d418a91b9a133ab445950e4c17e8c5a",
+      "bytes": 16681
     },
     "evals/doctor.triggers.json": {
       "sha256": "a46dffe6b696286dd82ca3c0be1345a1c0af22cf3f6992f7679737d4ac9c5e8b",
