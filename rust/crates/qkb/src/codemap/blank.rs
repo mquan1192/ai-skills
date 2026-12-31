@@ -32,8 +32,15 @@ pub fn powershell(text: &str) -> String {
     PS_TOKENS.get().map(|r| r.sub_fn(text, 0, keep_quotes)).unwrap_or_default()
 }
 
-/// Python: comments and the content of strings, triple quoted ones included. An f-string is blank as well.
+/// Python: comments and the content of strings, triple quoted ones included. The code inside an f-string stays.
 pub fn python(text: &str) -> String {
+    python_code(text, 0)
+}
+
+/// f-strings inside f-strings deeper than this are blank.
+const MAX_F: usize = 6;
+
+fn python_code(text: &str, depth: usize) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(c) = rest.chars().next() {
@@ -42,6 +49,15 @@ pub fn python(text: &str) -> String {
             '"' | '\'' => {
                 let triple = if c == '"' { "\"\"\"" } else { "'''" };
                 let quote = if rest.starts_with(triple) { triple } else { triple.get(..1).unwrap_or("") };
+                let head: Vec<char> = text.get(..text.len() - rest.len()).unwrap_or("").chars().rev().take(3).take_while(|c| is_word(*c)).collect();
+                let format = head.len() < 3 && head.iter().any(|c| matches!(c, 'f' | 'F' | 't' | 'T')) && head.iter().all(|c| "fFtTrR".contains(*c));
+                if format && depth < MAX_F
+                    && let Some((end, kept)) = format_string(rest, quote, depth)
+                {
+                    out.push_str(&kept);
+                    rest = rest.get(end..).unwrap_or("");
+                    continue;
+                }
                 python_string(rest, quote)
             }
             _ => 0,
@@ -55,6 +71,76 @@ pub fn python(text: &str) -> String {
         rest = rest.get(end.max(c.len_utf8())..).unwrap_or("");
     }
     out
+}
+
+/// An f-string that `t` starts with: its length, and its text with only the code left, in round brackets.
+fn format_string(t: &str, quote: &str, depth: usize) -> Option<(usize, String)> {
+    let blank = |s: &str| s.chars().map(|c| if c == '\n' { c } else { ' ' }).collect::<String>();
+    let mut out = quote.to_owned();
+    let mut k = quote.len();
+    loop {
+        let rest = t.get(k..)?;
+        let c = rest.chars().next()?;
+        if rest.starts_with(quote) {
+            out.push_str(quote);
+            return Some((k + quote.len(), out));
+        }
+        if quote.len() == 1 && c == '\n' {
+            return None;
+        }
+        let pair = c == '\\' || rest.starts_with("{{") || rest.starts_with("}}");
+        if c != '{' || pair {
+            let len = c.len_utf8() + if pair { rest.chars().nth(1).map_or(0, char::len_utf8) } else { 0 };
+            out.push_str(&blank(rest.get(..len)?));
+            k += len;
+            continue;
+        }
+        let (code, whole) = format_code(rest)?;
+        out.push('(');
+        out.push_str(&python_code(rest.get(1..code)?, depth + 1));
+        // `{total:>{width()}}`: the part that says how it is written can hold code as well
+        let mut told = rest.get(code..whole - 1)?;
+        while let Some((plain, inner)) = told.split_once('{') {
+            let Some((end, all)) = format_code(told.get(plain.len()..)?) else { break };
+            out.push_str(&blank(plain));
+            out.push('(');
+            out.push_str(&python_code(inner.get(..end - 1)?, depth + 1));
+            out.push_str(&blank(inner.get(end - 1..all - 2)?));
+            out.push(')');
+            told = told.get(plain.len() + all..)?;
+        }
+        out.push_str(&blank(told));
+        out.push(')');
+        k += whole;
+    }
+}
+
+/// Where the code of a `{…}` ends, and where the bracket ends: `{total(x)!r:>10}`.
+fn format_code(t: &str) -> Option<(usize, usize)> {
+    let (mut open, mut code, mut k) = (0_usize, None, 0);
+    while let Some(c) = t.get(k..)?.chars().next() {
+        match c {
+            '"' | '\'' if code.is_none() => {
+                let rest = t.get(k..)?;
+                let triple = if c == '"' { "\"\"\"" } else { "\'\'\'" };
+                k += python_string(rest, if rest.starts_with(triple) { triple } else { rest.get(..1)? });
+                continue;
+            }
+            '(' | '[' | '{' => open += 1,
+            ')' | ']' | '}' => {
+                open = open.checked_sub(1)?;
+                if open == 0 {
+                    return Some((code.unwrap_or(k), k + 1));
+                }
+            }
+            ':' | '!' if open == 1 && !t.get(k + 1..)?.starts_with('=') => {
+                code.get_or_insert(k);
+            }
+            _ => {}
+        }
+        k += c.len_utf8();
+    }
+    None
 }
 
 /// Length of the string literal that `t` starts with.
@@ -153,6 +239,10 @@ const MAX_NESTED: usize = 490;
 struct Js {
     t: Vec<char>,
     too_deep: bool,
+    /// Text of templates, and comments and literals in their code; only what stands outside is code.
+    text: Vec<(usize, usize)>,
+    /// The brackets of the code: `${` and `}`.
+    code: Vec<(usize, usize)>,
 }
 
 impl Js {
@@ -219,15 +309,25 @@ impl Js {
             self.too_deep = true;
             return self.t.len();
         }
-        let mut j = i + 1;
+        let (mut j, mut from) = (i + 1, i + 1);
         while let Some(c) = self.at(j) {
             match c {
                 '\\' => j += 2,
-                '`' => return j + 1,
-                '$' if self.at(j + 1) == Some('{') => j = self.code(j + 2, depth),
+                '`' => {
+                    self.text.push((from, j));
+                    return j + 1;
+                }
+                '$' if self.at(j + 1) == Some('{') => {
+                    self.text.push((from, j));
+                    let open = j;
+                    j = self.code(j + 2, depth);
+                    self.code.push((open, j - 1));
+                    from = j;
+                }
                 _ => j += 1,
             }
         }
+        self.text.push((from, self.t.len()));
         self.t.len()
     }
 
@@ -239,18 +339,22 @@ impl Js {
             match c {
                 '/' => {
                     if let Some(e) = comment(&self.t, j) {
+                        self.text.push((j, e));
                         j = e;
                         continue;
                     }
                     if j + 1 < self.t.len()
                         && let Some(e) = self.regex_end(j)
                     {
+                        self.text.push((j + 1, e - 1));
                         j = e;
                         continue;
                     }
                 }
                 '\'' | '"' => {
-                    j = self.string(j);
+                    let e = self.string(j);
+                    self.text.push((j + 1, e.saturating_sub(1).max(j + 1)));
+                    j = e;
                     continue;
                 }
                 '`' => {
@@ -274,8 +378,18 @@ impl Js {
 
 /// `None`: templates nested too deep.
 pub fn js(text: &str) -> Option<String> {
-    let mut s = Js { t: text.chars().collect(), too_deep: false };
+    js_blank(text, false)
+}
+
+/// The same, but the code in `${…}` stays, in round brackets: calls stand there too.
+pub fn js_with_code(text: &str) -> Option<String> {
+    js_blank(text, true)
+}
+
+fn js_blank(text: &str, with_code: bool) -> Option<String> {
+    let mut s = Js { t: text.chars().collect(), too_deep: false, text: Vec::new(), code: Vec::new() };
     let mut out = s.t.clone();
+    let mut brackets: Vec<(usize, usize)> = Vec::new();
     let mut wipe = |a: usize, b: usize| {
         for c in out.iter_mut().take(b).skip(a) {
             if *c != '\n' {
@@ -299,8 +413,15 @@ pub fn js(text: &str) -> Option<String> {
                 i = e;
             }
             '`' => {
+                s.text.clear();
+                s.code.clear();
                 let e = s.template(i, 0);
-                wipe(i + 1, e.saturating_sub(1));
+                if with_code {
+                    s.text.iter().for_each(|(a, b)| wipe(*a, *b));
+                    brackets.append(&mut s.code);
+                } else {
+                    wipe(i + 1, e.saturating_sub(1));
+                }
                 i = e;
             }
             '/' => match s.regex_end(i) {
@@ -311,6 +432,13 @@ pub fn js(text: &str) -> Option<String> {
                 None => i += 1,
             },
             _ => i += 1,
+        }
+    }
+    for (open, close) in brackets {
+        for (at, c) in [(open, ' '), (open + 1, '('), (close, ')')] {
+            if let Some(slot) = out.get_mut(at) {
+                *slot = c;
+            }
         }
     }
     if s.too_deep { None } else { Some(out.into_iter().collect()) }

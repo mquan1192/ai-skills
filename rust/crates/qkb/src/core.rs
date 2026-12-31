@@ -40,8 +40,8 @@ const HARD_DENY: [&str; 16] = [
     ".git", ".qkb", ".claude", ".agents", ".aws", ".ssh", "credentials", "secrets", "keys", "node_modules", "dist", "build",
     "target", ".venv", "venv", "__pycache__",
 ];
-pub const CODE_EXT: [&str; 27] = [
-    ".py", ".pyw", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".java", ".cs", ".go", ".rs", ".sql", ".c", ".cpp",
+pub const CODE_EXT: [&str; 30] = [
+    ".py", ".pyw", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".java", ".kt", ".kts", ".php", ".cs", ".go", ".rs", ".sql", ".c", ".cpp",
     ".h", ".hpp", ".hh", ".hxx", ".cc", ".cxx", ".inl", ".ipp", ".ps1", ".psm1",
 ];
 
@@ -818,6 +818,33 @@ impl Scope {
             }
         }
         Ok(found)
+    }
+
+    /// Files below the source paths with one of these endings, which are not read as code: templates and pages.
+    pub fn others(&self, endings: &[&str]) -> Res<Vec<String>> {
+        let mut out = Vec::new();
+        self.link_free.borrow_mut().clear();
+        self.scanning.set(true);
+        let mut open: Vec<String> = strs(&self.cfg, "source_paths").into_iter().map(|p| rx::tidy(&slashes(p))).collect();
+        let mut found = Ok(());
+        while let Some(dir) = open.pop() {
+            for e in std::fs::read_dir(self.root.join(&dir)).into_iter().flatten().flatten() {
+                let child = format!("{dir}/{}", e.file_name().to_string_lossy());
+                let folder = e.path().is_dir();
+                if !folder && !endings.contains(&rx::suffix_fold(&child).as_str()) {
+                    continue;
+                }
+                match self.allowed(&child, folder) {
+                    Ok(true) if folder => open.push(child),
+                    Ok(true) => out.push(child),
+                    Ok(false) => {}
+                    Err(e) => found = Err(e),
+                }
+            }
+        }
+        self.scanning.set(false);
+        out.sort();
+        found.map(|()| out)
     }
 
     fn take(&self, rel: &str, found: &mut BTreeMap<String, &'static str>) -> Res<()> {

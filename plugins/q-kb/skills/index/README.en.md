@@ -68,7 +68,7 @@ Exit codes of `q kb` (`skills/index/references/commands.md`): 0 = done (a stale 
 | Program | `q`, built from Rust, with SQLite inside; nothing else to install | `rust/crates/qkb` in the repository |
 | Text encodings | UTF-8, UTF-16, Shift_JIS, EUC-JP, ISO-2022-JP; a file in another encoding is listed in `skipped` | `references/config.md` |
 | Search | SQLite FTS5: table `search_fts` (tokenizer `unicode61 remove_diacritics 2`, `bm25` ranking with heading weight 4, content 1) and table `search_tri` (tokenizer `trigram` on accent-folded text) | `core.rs`, `engine.rs`, `retrieval.rs` in `rust/crates/qkb/src/` |
-| Code reading | Functions, types, comments and calls of C / C++ / Qt, C#, Rust, Go, Python, TypeScript / JavaScript and PowerShell by static scan, each link with its mark; other languages at file level only. The graph itself: Python and C / C++ | `code.rs`, `code/`, `codemap/`, `parsers.rs` |
+| Code reading | Functions, types, comments and calls of C / C++ / Qt, C#, Rust, Go, Java, Kotlin, PHP, Python, TypeScript / JavaScript and PowerShell by static scan, each link with its mark; other languages at file level only. The graph itself: Python and C / C++ | `code.rs`, `code/`, `codemap/`, `parsers.rs` |
 | Other formats (optional) | `.json`, `.yaml`, `.yml`, `.toml`, `.txt` indexed as text, one section per top-level key; no YAML / TOML parser is run | `textformats.rs` |
 | Network | None; `network_enabled` is fixed to false | `references/config.md`, `q kb doctor` |
 

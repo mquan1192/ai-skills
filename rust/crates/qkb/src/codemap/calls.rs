@@ -3,7 +3,8 @@
 
 use super::scan::{Cursor, Style, Tok};
 use super::locals::{self, Locals};
-use super::{Lang, Sym, blank, facts, golang, parse_file, scan};
+use super::templates::Kind;
+use super::{Lang, Sym, blank, facts, golang, objects, parse_file, scan, templates};
 use qlib::re::{StaticRe, flags::M};
 use qlib::re_static;
 use std::collections::{HashMap, HashSet};
@@ -18,12 +19,13 @@ re_static!(
     pub JS_REQUIRED,
     r#"\b(?:const|let|var)\s+(\{[^}=]*\}|[\w$]+)\s*=\s*(?:await\s+)?(?:require|import)\(\s*['"]([^'"\n]+)['"]"#
 );
+re_static!(pub JS_DEFAULT, r"^[ \t]*(?:export\s+default\s+(?:(?:async\s+|abstract\s+)?(?:function\b\s*\*?|class\b|interface\b|enum\b)\s*(?!extends\b|implements\b)([A-Za-z_$][\w$]*)|(?:(?:React\.)?(?:memo|forwardRef)|observer|withRouter)\(\s*([A-Za-z_$][\w$]*)\s*\)[ \t]*;?[ \t]*$|([A-Za-z_$][\w$]*)[ \t]*;?[ \t]*$)|module\.exports\s*=\s*([A-Za-z_$][\w$]*)[ \t]*;?[ \t]*$|export\s*\{[^}]*?\b([\w$]+)\s+as\s+default\b)", M);
 re_static!(pub PS_DOT, r#"^[ \t]*\.[ \t]+['"]?(?:\$PSScriptRoot|\.|\$\w+)?[\\/]*([\w.\\/-]+\.ps1)"#, M);
 re_static!(pub PS_COMMAND, r"(?:^|[|;{(&=]|\breturn\b)[ \t]*(?:&[ \t]*)?([A-Za-z][\w-]*)", M);
 
 /// The static patterns of this module (R-3).
-pub fn statics() -> [&'static StaticRe; 5] {
-    [&GO_ALIAS, &JS_FROM, &JS_REQUIRED, &PS_DOT, &PS_COMMAND]
+pub fn statics() -> [&'static StaticRe; 6] {
+    [&GO_ALIAS, &JS_FROM, &JS_REQUIRED, &JS_DEFAULT, &PS_DOT, &PS_COMMAND]
 }
 
 /// How a name is written at a place.
@@ -130,18 +132,28 @@ pub fn read(text: &str, lang: Lang) -> FileCode {
         Lang::Rust => scan::blank(text, Style::Rust),
         Lang::Go => scan::blank(text, Style::Go),
         Lang::Py => blank::python(text),
-        Lang::Js => blank::js(text).unwrap_or_default(),
+        Lang::Js => blank::js_with_code(text).unwrap_or_default(),
         Lang::Cs => blank::cs(text),
         Lang::Cpp => blank::cpp(text),
         Lang::Ps1 => blank::powershell(text),
+        Lang::Java => templates::blank(text, Kind::Java),
+        Lang::Kt => templates::blank(text, Kind::Kotlin),
+        Lang::Php => templates::blank(text, Kind::Php),
     };
-    let cursor = Cursor::with_signs(&code, if lang == Lang::Js { "$" } else { "" });
+    let cursor = Cursor::with_signs(&code, if matches!(lang, Lang::Js | Lang::Java | Lang::Kt | Lang::Php) { "$" } else { "" });
     let toks = cursor.tokens();
     let mut imports = imports(text, toks, lang);
     imports.sort();
     imports.dedup();
     let mut out = Found { inside: around(&syms, text), at: HashMap::new(), calls: Vec::new() };
-    if lang == Lang::Ps1 { commands(&code, &syms, &mut out) } else { Reader::new(toks, lang, &syms, &imports).run(&mut out) }
+    match lang {
+        Lang::Ps1 => commands(&code, &syms, &mut out),
+        Lang::Java | Lang::Kt | Lang::Php => {
+            let owner = out.inside.clone();
+            objects::Reader::new(text, toks, lang, &syms, &owner).run(&mut out);
+        }
+        _ => Reader::new(toks, lang, &syms, &imports).run(&mut out),
+    }
     FileCode { calls: out.calls, syms, partial, imports }
 }
 
@@ -160,14 +172,14 @@ fn around(syms: &[Sym], text: &str) -> Vec<Option<usize>> {
     lines
 }
 
-struct Found {
+pub struct Found {
     inside: Vec<Option<usize>>,
     at: HashMap<(Option<usize>, String, String, Form), usize>,
     calls: Vec<Call>,
 }
 
 impl Found {
-    fn add(&mut self, name: &str, qual: &str, form: Form, line: usize) {
+    pub fn add(&mut self, name: &str, qual: &str, form: Form, line: usize) {
         let source = self.inside.get(line).copied().flatten();
         let key = (source, name.to_owned(), qual.to_owned(), form);
         if let Some(c) = self.at.get(&key).and_then(|i| self.calls.get_mut(*i)) {
@@ -500,6 +512,7 @@ fn imports(text: &str, toks: &[Tok<'_>], lang: Lang) -> Vec<Import> {
             }
         }
         Lang::Cpp | Lang::Cs => out.extend(facts::extract(text, lang).imports.iter().map(|m| import("", m, "*"))),
+        Lang::Java | Lang::Kt | Lang::Php => out = objects::scan(text, lang).imports,
         Lang::Ps1 => {
             out.extend(facts::extract(text, lang).imports.iter().map(|m| import("", m, "*")));
             if let Some(r) = PS_DOT.get() {
@@ -650,6 +663,11 @@ fn js_imports(text: &str, out: &mut Vec<Import>) {
         for m in re.get().map_or_else(Vec::new, |r| r.find_iter(text)) {
             clause(m.group_str(1), m.group_str(2), required);
         }
+    }
+    // the default of the file, when it is given by its name
+    for m in JS_DEFAULT.get().map_or_else(Vec::new, |r| r.find_iter(text)) {
+        let name = [1, 2, 3, 4, 5].iter().find_map(|g| m.group(*g)).unwrap_or("");
+        out.push(import("default", "", name));
     }
 }
 

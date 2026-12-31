@@ -69,7 +69,7 @@ Mã thoát của `q kb` (`skills/index/references/commands.md`): 0 = xong (chỉ
 | Chương trình | `q`, viết bằng Rust, có sẵn SQLite bên trong; không phải cài gì thêm | `rust/crates/qkb` trong repo |
 | Mã hóa văn bản | UTF-8, UTF-16, Shift_JIS, EUC-JP, ISO-2022-JP; file dùng mã hóa khác có tên trong `skipped` | `references/config.md` |
 | Tìm kiếm | SQLite FTS5: bảng `search_fts` (tokenizer `unicode61 remove_diacritics 2`, xếp hạng `bm25` với trọng số tiêu đề 4, nội dung 1) và bảng `search_tri` (tokenizer `trigram` trên chữ đã bỏ dấu) | `core.rs`, `engine.rs`, `retrieval.rs` trong `rust/crates/qkb/src/` |
-| Đọc code | Hàm, kiểu, chú thích và nơi gọi của C / C++ / Qt, C#, Rust, Go, Python, TypeScript / JavaScript, PowerShell bằng quét tĩnh, kèm mức tin cậy; ngôn ngữ khác chỉ ghi nhận file. Đồ thị riêng cho Python và C / C++ | `code.rs`, `code/`, `codemap/`, `parsers.rs` |
+| Đọc code | Hàm, kiểu, chú thích và nơi gọi của C / C++ / Qt, C#, Rust, Go, Java, Kotlin, PHP, Python, TypeScript / JavaScript, PowerShell bằng quét tĩnh, kèm mức tin cậy; ngôn ngữ khác chỉ ghi nhận file. Đồ thị riêng cho Python và C / C++ | `code.rs`, `code/`, `codemap/`, `parsers.rs` |
 | Định dạng khác (tùy chọn) | `.json`, `.yaml`, `.yml`, `.toml`, `.txt` đọc như văn bản, mỗi khóa cấp trên một mục; không chạy parser YAML / TOML | `textformats.rs` |
 | Mạng | Không dùng; `network_enabled` cố định là false | `references/config.md`, `q kb doctor` |
 

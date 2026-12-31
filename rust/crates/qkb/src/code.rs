@@ -1,4 +1,4 @@
-//! Code in the index: the functions and types of seven language groups, their comments, and the places that name them.
+//! Code in the index: the functions and types of ten language groups, their comments, and the places that name them.
 //!
 //! The tables stand beside the older ones, in the same file, and are filled by `q kb update`. Call sites are kept as they
 //! are written; which function a call means is worked out when somebody asks (`resolve`), so that one changed file never
@@ -22,7 +22,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// What the code tables hold; another number makes the next update read every code file again.
-const FORMAT: &str = "1";
+const FORMAT: &str = "2";
 /// Larger files, and files with very long lines, are generated or packed: they give no symbols.
 const MAX_BYTES: usize = 3 * 1024 * 1024;
 const DOC_LINES: usize = 14;
@@ -398,8 +398,11 @@ fn write_file(store: &Store, path: &str, done: &Done) -> Res<()> {
         // a name given by `use f as g` is kept as `f`
         let real = code.imports.iter().find(|i| i.alias == c.name && !matches!(i.name.as_str(), "" | "*" | "default"));
         let name = if c.qual.is_empty() { real.map_or(c.name.as_str(), |i| i.name.as_str()) } else { &c.name };
+        // Java, Kotlin and PHP keep the written name too: the own package can have a type with the real name
+        let written = (matches!(done.lang, Lang::Java | Lang::Kt | Lang::Php) && name != c.name).then(|| format!("={}", c.name));
+        let qual = written.as_deref().unwrap_or(&c.qual);
         let source = c.source.and_then(|k| ids.get(k));
-        let row = params![file, source, name, c.qual, c.form.key(), line_no(c.line), line_no(c.count)];
+        let row = params![file, source, name, qual, c.form.key(), line_no(c.line), line_no(c.count)];
         store.run("INSERT INTO code_calls VALUES (?,?,?,?,?,?,?)", row)?;
     }
     Ok(())

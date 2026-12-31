@@ -5,6 +5,7 @@ use qkb::engine::{self, Search};
 use qlib::pyjson::{self, Opts, Value};
 use qlib::{fs as qfs, obj, out};
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// A scratch folder, removed at the end of the test.
@@ -316,4 +317,11 @@ pub fn matches(pattern: &str, text: &str) -> bool {
 /// The strings of a list value.
 pub fn strings(v: &Value) -> Vec<&str> {
     v.as_array().unwrap().iter().map(|x| x.as_str().unwrap()).collect()
+}
+
+/// Run git in a folder, without the settings and hooks of this machine.
+pub fn git(root: &Path, args: &[&str]) {
+    let fixed = ["-c", "user.name=t", "-c", "user.email=t", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", "-c", "init.defaultBranch=main"];
+    let done = Command::new("git").current_dir(root).args(fixed).args(args).output().unwrap();
+    assert!(done.status.success(), "{args:?}: {}", String::from_utf8_lossy(&done.stderr));
 }

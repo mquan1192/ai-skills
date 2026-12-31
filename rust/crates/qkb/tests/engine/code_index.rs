@@ -1,4 +1,4 @@
-//! Code in the index: symbols of seven language groups, who calls them and how sure that is, and the hits of a search.
+//! Code in the index: symbols of ten language groups, who calls them and how sure that is, and the hits of a search.
 
 use crate::support::{Fixture, list, put, q};
 use qkb::code::resolve::Resolver;

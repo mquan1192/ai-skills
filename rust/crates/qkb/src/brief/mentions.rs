@@ -1,9 +1,9 @@
-//! Where a name stands as a word in the code files of today: types in signatures, constants, handlers in a table. The index
-//! follows calls, so without this look nobody could say that a name is not used.
+//! Where a name stands as a word in the files of today: types in signatures, constants, handlers in a table, templates. The
+//! index follows calls, so without this look nobody could say that a name is not used.
 
 use crate::code;
 use crate::codemap::Lang;
-use crate::core::{Res, Store};
+use crate::core::{Res, Store, decode};
 use crate::rx::{self, is_word};
 use qlib::obj;
 use qlib::pyjson::Value;
@@ -56,10 +56,27 @@ fn hits(text: &str, names: &HashMap<&str, usize>) -> Vec<(usize, usize)> {
     out
 }
 
-/// For each name the files of a language that hold it, in the order of their paths.
-pub fn find(store: &Store, lang: Lang, names: &[&str], own: Own<'_>) -> Res<Vec<Vec<Mention>>> {
-    let mut stmt = store.db.prepare_cached("SELECT path FROM code_files WHERE lang=? ORDER BY path")?;
-    let paths = stmt.query_map(params![lang.key()], |r| r.get::<_, String>(0))?.collect::<Result<Vec<_>, _>>()?;
+/// Files that use the code of a language and are not read as code: their endings.
+pub fn templates(lang: Lang) -> &'static [&'static str] {
+    match lang {
+        Lang::Js => &[".vue", ".svelte", ".astro", ".html", ".htm", ".mdx"],
+        Lang::Java | Lang::Kt => &[".jsp", ".xml"],
+        Lang::Php => &[".twig", ".phtml"],
+        Lang::Cs => &[".cshtml", ".razor", ".xaml"],
+        Lang::Py => &[".html", ".jinja", ".j2"],
+        _ => &[],
+    }
+}
+
+/// For each name the files of a language, and its templates, that hold it. `more`: files that are not in the index yet.
+pub fn find(store: &Store, lang: Lang, names: &[&str], own: Own<'_>, more: &[&str]) -> Res<Vec<Vec<Mention>>> {
+    let sql = "SELECT path FROM code_files WHERE lang=?1 OR lang=?2 AND ?1='java' OR lang='java' AND ?1=?2 ORDER BY path";
+    let mut stmt = store.db.prepare_cached(sql)?;
+    let mut paths = stmt.query_map(params![lang.key(), Lang::Kt.key()], |r| r.get::<_, String>(0))?.collect::<Result<Vec<_>, _>>()?;
+    paths.extend(store.scope.others(templates(lang))?);
+    paths.extend(more.iter().filter(|p| code::lang_of(p).is_some_and(|l| l.family() == lang.family())).map(|p| (*p).to_owned()));
+    paths.sort();
+    paths.dedup();
     let index: HashMap<&str, usize> = names.iter().enumerate().filter(|n| !n.1.is_empty()).map(|(i, n)| (*n, i)).collect();
     let found: Mutex<Vec<(usize, Mention)>> = Mutex::new(Vec::new());
     let next = AtomicUsize::new(0);
@@ -67,7 +84,7 @@ pub fn find(store: &Store, lang: Lang, names: &[&str], own: Own<'_>) -> Res<Vec<
     let look = || {
         while let Some(path) = paths.get(next.fetch_add(1, Ordering::Relaxed)) {
             let Ok(raw) = std::fs::read(root.join(path)) else { continue };
-            let text = String::from_utf8_lossy(&raw);
+            let Some(text) = decode(&raw) else { continue };
             let mut here: HashMap<usize, Mention> = HashMap::new();
             let (mut line, mut at) = (1, 0);
             for (name, byte) in hits(&text, &index) {
