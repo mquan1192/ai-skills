@@ -112,7 +112,13 @@ fn render_framed(
 pub(crate) fn measured(
     browser: &str, source: &Path, page: &str, width: i64, timeout: i64,
 ) -> Result<Option<Value>, QErr> {
-    let Some(alone) = render(browser, source, page, width, timeout)? else { return Ok(None) };
+    let Some(mut alone) = render(browser, source, page, width, timeout)? else { return Ok(None) };
+    let border = width - int(&alone, "iw");
+    if int(&alone, "iw") > 0 && border > TOLERANCE {
+        // on Windows the size of the window counts its border: once more, wider by what was missing
+        let again = render(browser, source, page, width + border, timeout)?;
+        alone = again.filter(|a| (int(a, "iw") - width).abs() <= TOLERANCE).unwrap_or(alone);
+    }
     if int(&alone, "iw") <= width + TOLERANCE {
         return Ok(Some(alone));
     }
@@ -130,7 +136,7 @@ fn judge(width: i64, data: Option<&Value>) -> Vec<(&'static str, &'static str, S
     let (iw, sw) = (int(data, "iw"), int(data, "sw"));
     if iw != 0 && (iw - width).abs() > TOLERANCE {
         let m = format!(
-            "{width} px: not measured. The browser window is {iw} px wide (its own minimum) and the page behaves \
+            "{width} px: not measured. The browser window is {iw} px wide (its own limit) and the page behaves \
              differently inside a frame (does a script test window.top?); look at a picture: q design shot PAGE.html \
              --width {width}"
         );
@@ -248,6 +254,39 @@ mod tests {
         let page = frames_page(500, 375);
         assert!(page.contains("name=\"q-rc-same\" src=\"page.html\" width=\"500\""), "{page}");
         assert!(page.contains("name=\"q-rc-asked\" src=\"page.html\" width=\"375\""), "{page}");
+        Ok(())
+    }
+
+    /// A browser whose window is 16 px narrower inside than asked, as on Windows.
+    #[cfg(unix)]
+    #[test]
+    fn the_border_of_a_window_is_not_the_page() -> Result<(), QErr> {
+        use std::os::unix::fs::PermissionsExt;
+        let Ok(browser) = find_browser(None) else { return Ok(()) };
+        let dir = crate::html_to_pdf::TempDir::new("q-border-")?;
+        let file = dir.file("browser");
+        let script = format!(
+            "#!/bin/sh\nfor a in \"$@\"; do shift; case $a in --window-size=*) s=${{a#*=}}; a=--window-size=$((${{s%,*}} - 16)),${{s#*,}};; esac; \
+             set -- \"$@\" \"$a\"; done\nexec '{browser}' \"$@\"\n"
+        );
+        std::fs::write(&file, script)?;
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755))?;
+        let page = "<!doctype html><title>t</title><p>một</p><div style=width:760px>x</div>";
+        let Some(seen) = measured(&file.to_string_lossy(), Path::new("x.html"), page, 768, 60)? else { return Ok(()) };
+        assert_eq!(int(&seen, "iw"), 768, "{seen:?}");
+        assert_eq!(judge(768, Some(&seen)).first().map(|l| (l.0, l.1)), Some(("OK", "R01")));
+        Ok(())
+    }
+
+    /// What CI on Windows and Linux has to see with its own browser: the usual widths are measured exactly.
+    #[test]
+    fn the_usual_widths_are_measured() -> Result<(), QErr> {
+        let Ok(browser) = find_browser(None) else { return Ok(()) };
+        let page = "<!doctype html><title>t</title><p>một</p><div style=width:790px>x</div>";
+        for (width, want) in [(768, "FAIL"), (1280, "OK")] {
+            let Some(seen) = measured(&browser, Path::new("x.html"), page, width, 60)? else { return Ok(()) };
+            assert_eq!(judge(width, Some(&seen)).first().map(|l| l.0), Some(want), "{width}: {seen:?}");
+        }
         Ok(())
     }
 
