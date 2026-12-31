@@ -16,6 +16,7 @@ use qlib::hash;
 use qlib::pyjson::{self, Opts, Value};
 use qlib::text::{slice, strip};
 use rusqlite::params;
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -176,7 +177,7 @@ struct Done {
     extra: Vec<Extra>,
 }
 
-fn unreadable(text: &str) -> bool {
+pub fn unreadable(text: &str) -> bool {
     text.len() > MAX_BYTES || text.len() > 100_000 && text.len() / (text.matches('\n').count() + 1) > 400
 }
 
@@ -196,6 +197,65 @@ fn read(job: &Job<'_>) -> Option<Done> {
     Some(Done { lang, code, extra })
 }
 
+/// Words that name a secret: the literal on the same line is not searched, whatever it looks like.
+const SECRET_NAMES: [&str; 10] = ["password", "passwd", "pwd", "secret", "token", "credential", "api_key", "apikey", "access_key", "private_key"];
+
+/// Does this look like letters drawn by a machine: a key, a hash, a token? Judged as a whole, before it is cut into words.
+/// A name in the code itself is cut into short words more often than the text of a literal, so it needs a digit as well.
+fn random(run: &str, literal: bool) -> bool {
+    let count = |f: fn(&char) -> bool| run.chars().filter(f).count();
+    let (letters, digits) = (count(|c| c.is_ascii_alphabetic()), count(|c| c.is_ascii_digit()));
+    if letters + digits < 16 {
+        return false;
+    }
+    if digits > 0 && run.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-') {
+        return true;
+    }
+    let mixed = run.contains(|c: char| c.is_ascii_uppercase()) && run.contains(|c: char| c.is_ascii_lowercase());
+    // the words of a name have more letters than the pieces of a key
+    let pieces = words_of(run).split_whitespace().count();
+    let least = if literal { 42 } else { 28 };
+    mixed && (literal || digits > 0) && (letters + digits) * 10 < pieces * least
+}
+
+/// A line of code without what may be a key or a password.
+fn without_keys(line: &str) -> Cow<'_, str> {
+    let quoted = line.contains(['"', '\'', '`']);
+    let named = quoted && {
+        let low = line.to_lowercase();
+        // `token`, not `tokenizer`
+        let ends = |at: usize| low.get(at..).is_none_or(|t| !t.starts_with(|c: char| c.is_ascii_alphabetic()));
+        SECRET_NAMES.iter().any(|n| low.match_indices(n).any(|(at, _)| ends(at + n.len())))
+    };
+    let run = |c: char| c.is_ascii_alphanumeric() || matches!(c, '+' | '/' | '=' | '_' | '-');
+    if !named && !line.split(|c| !run(c)).any(|w| random(w, quoted)) {
+        return Cow::Borrowed(line);
+    }
+    let mut out = String::with_capacity(line.len());
+    let mut rest = line;
+    while let Some(at) = rest.find(['"', '\'', '`']) {
+        let sign = rest.get(at..=at).unwrap_or("");
+        out.push_str(rest.get(..at).unwrap_or(""));
+        let tail = rest.get(at + 1..).unwrap_or("");
+        let Some(end) = tail.find(sign) else {
+            // a literal that goes on: nothing of it when the line names a secret
+            rest = if named { "" } else { tail };
+            out.push(' ');
+            continue;
+        };
+        let text = tail.get(..end).unwrap_or("");
+        let word = !text.contains(char::is_whitespace);
+        out.push(' ');
+        if !(word && (named && text.len() >= 6 || text.chars().all(run) && random(text, true))) {
+            out.push_str(text);
+        }
+        out.push(' ');
+        rest = tail.get(end + 1..).unwrap_or("");
+    }
+    out.push_str(rest);
+    Cow::Owned(out.split(|c| !run(c)).filter(|w| !random(w, false)).collect::<Vec<_>>().join(" "))
+}
+
 /// The words on the lines of each symbol, every one once. A line belongs to the innermost symbol around it, so that a
 /// class does not answer for its methods.
 fn body_words(text: &str, syms: &[Sym]) -> Vec<String> {
@@ -213,7 +273,7 @@ fn body_words(text: &str, syms: &[Sym]) -> Vec<String> {
     let mut out: Vec<String> = vec![String::new(); syms.len()];
     for (line, own) in lines.iter().zip(owner) {
         let Some((seen, out)) = own.and_then(|i| Some((seen.get_mut(i)?, out.get_mut(i)?))) else { continue };
-        for w in words_of(line).split_whitespace() {
+        for w in words_of(&without_keys(line)).split_whitespace() {
             // `sha256` is a word; a longer mix of letters and digits is a key, a hash or a password
             let word = (3..=24).contains(&w.len()) && !w.starts_with(|c: char| c.is_ascii_digit()) && (w.len() <= 6 || !w.contains(|c: char| c.is_ascii_digit()));
             if word && seen.len() < TEXT_WORDS && !seen.contains(w) {
@@ -343,4 +403,26 @@ fn write_file(store: &Store, path: &str, done: &Done) -> Res<()> {
         store.run("INSERT INTO code_calls VALUES (?,?,?,?,?,?,?)", row)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keys_and_passwords_give_no_words() {
+        let hidden = |line: &str| words_of(&without_keys(line)).split_whitespace().collect::<Vec<_>>().join(" ");
+        assert_eq!(hidden("client(\"wJalrXUtnFEMIK7MDENGbPxRfiCY\")"), "client");
+        assert_eq!(hidden("client(\"wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY\")"), "client");
+        assert_eq!(hidden("client('5f4d9eb352fbfd1f35b90453b7d8ca76')"), "client");
+        assert_eq!(hidden("db_password = \"correcthorse\""), "db password");
+        assert_eq!(hidden("raise Error(\"the password is too short\")"), "raise error the password is too short");
+    }
+
+    #[test]
+    fn names_and_routes_stay_searchable() {
+        for line in ["router.get(\"/api/v1/orders/history\")", "let parseHTMLTextFromResponse_v2 = 1", "startHTTP2ServerWithTLS13Config()", "SELECT_ORDER_ITEMS_BY_ID", "repo.getUserByIdOrNull(id)"] {
+            assert!(matches!(without_keys(line), Cow::Borrowed(_)), "{line}");
+        }
+    }
 }

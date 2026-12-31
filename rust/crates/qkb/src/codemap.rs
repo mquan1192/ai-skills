@@ -11,6 +11,7 @@ mod cfamily;
 mod facts;
 mod golang;
 mod index;
+mod locals;
 mod lookup;
 mod pages;
 mod powershell;

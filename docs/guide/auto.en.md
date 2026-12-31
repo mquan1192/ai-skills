@@ -70,7 +70,7 @@ It knows which plugins are present from `enabledPlugins` in the user settings, t
 | 10 | `plugin-hint` | The project has a file of a language or framework, and the plugin for it is off | how to turn on `q-lang` or `q-stack`; once per session and plugin | UserPromptSubmit | the plugin is off |
 | 11 | `lang-rules` | The project has Rust code | `q code rules rust`, `/q-code:rust`; once per session | SessionStart, PostToolUse | plugin `q-code` |
 | 12 | `skill-hint` | The work touches a file that a skill of `q-lang`, `q-stack`, `/q-code:go` or `/q-code:cpp` is made for: named in the prompt or in a shell command, read or edited | the whole text of that skill, see below | UserPromptSubmit, PostToolUse | the plugin of the skill |
-| 13 | `kb-code` | A code file was just read or edited that the KB has a decision, risk or issue about, or that at least 8 files in 3 other folders use | `q kb brief <file>`: who uses it, its tests, the KB pages to read before a change; each file once, at most three files per context | PostToolUse | an index of `q kb`, plugin `q-kb` |
+| 13 | `kb-code` | A code file was just read or edited that the KB has a decision, risk or issue about, or that at least 8 files in 3 other folders use | `q kb brief <file>`: who uses it, its tests, the KB pages to read before a change; each file once, at most three files per context. Right after an edit item 7 goes first | PostToolUse | an index of `q kb`, plugin `q-kb` |
 
 **Eleven items are on by default.** `kb-first` and `review` named the wrong skill too often when measured, so they wait for you: `q auto on kb-first`, `q auto on review`. With no switch file, a missing key or a broken file, an item keeps its default; doctor (group `auto`) reports a broken file.
 

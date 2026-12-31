@@ -3,19 +3,23 @@
 //! the name are counted, never hidden: no use found is not proof that there is none.
 
 pub mod changed;
+pub mod mentions;
 pub mod pages;
 pub mod text;
 
-use crate::code::resolve::{File, Resolver, Symbol, Tier, Use, Uses};
+use crate::code::resolve::{File, Resolver, Symbol, Tier, Use};
 use crate::code::{self, find};
+use crate::codemap::Lang;
 use crate::core::{KErr, LookupFailed, Res, Row, Store, int, s};
+use crate::engine;
 use crate::rx::{self, slashes};
 use pages::Place;
 use qlib::obj;
 use qlib::pyjson::Value;
 use qlib::text::strip;
 use rusqlite::params;
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::hash_map::Entry;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 /// Files, tests, pages and names that one list of the answer holds at most; the counts beside a list are always whole.
@@ -44,8 +48,9 @@ pub struct Users {
     files: BTreeMap<String, UserFile>,
     sure: i64,
     likely: i64,
-    same_name: i64,
-    same_name_files: HashSet<i64>,
+    /// Rows of the places that are counted already: a call can stand for a class and for its constructor.
+    seen: HashSet<i64>,
+    same_name: HashMap<i64, (i64, i64)>,
 }
 
 #[derive(Default)]
@@ -60,11 +65,9 @@ struct UserFile {
 
 impl Users {
     /// Add what was found, without the places that `skip` names.
-    fn add(&mut self, uses: Uses, skip: impl Fn(&Use) -> bool) {
-        self.same_name += uses.same_name;
-        self.same_name_files.extend(uses.same_name_files);
-        for u in uses.list {
-            if skip(&u) {
+    fn add(&mut self, uses: Vec<Use>, skip: impl Fn(&Use) -> bool) {
+        for u in uses {
+            if skip(&u) || u.site.id != 0 && !self.seen.insert(u.site.id) {
                 continue;
             }
             let sure = u.tier == Tier::Sure;
@@ -109,13 +112,9 @@ impl Users {
         obj! {"places" => self.sure + self.likely, "sure" => self.sure, "likely" => self.likely, "files" => list.len(),
             "other_folders" => self.folders(home).len(), "list" => list.iter().take(top).map(one).collect::<Vec<_>>(),
             "tests" => tests.iter().take(top).copied().collect::<Vec<_>>(), "test_files" => tests.len(),
-            "same_name" => self.same_name, "same_name_files" => self.same_name_files.len()}
+            "same_name" => self.same_name.values().map(|x| x.1).sum::<i64>(),
+            "same_name_files" => self.same_name.values().map(|x| x.0).collect::<HashSet<_>>().len()}
     }
-}
-
-/// Uses of a symbol; its declarations and overloads count as the same one.
-fn uses_of(r: &Resolver<'_>, symbols: &[Rc<Symbol>]) -> Res<Uses> {
-    symbols.first().map_or_else(|| Ok(Uses::default()), |s| r.uses(s))
 }
 
 /// Interfaces, traits, base classes and other types that ask for the same signature.
@@ -130,8 +129,11 @@ fn contracts(out: &mut Row, bound: &[Rc<Symbol>]) {
 /// One symbol for each function: a declaration stands for its definition only when there is no definition.
 fn entities(symbols: &[Rc<Symbol>]) -> Vec<Vec<Rc<Symbol>>> {
     let mut out: Vec<Vec<Rc<Symbol>>> = Vec::new();
+    let mut at: HashMap<(Lang, &str, &str), usize> = HashMap::new();
     for s in symbols {
-        match out.iter_mut().find(|g| g.first().is_some_and(|a| a.same(s))) {
+        let (place, name) = s.entity();
+        let i = *at.entry((s.file.lang, place, name)).or_insert(out.len());
+        match out.get_mut(i) {
             Some(group) => group.push(s.clone()),
             None => out.push(vec![s.clone()]),
         }
@@ -186,7 +188,7 @@ fn file_of(store: &Store, r: &Resolver<'_>, written: &str) -> Res<Option<Rc<File
 
 /// The innermost symbols on these lines.
 fn on_lines(r: &Resolver<'_>, file: &File, (from, to): (i64, i64)) -> Res<Vec<Rc<Symbol>>> {
-    let all: Vec<Rc<Symbol>> = r.of_file(file.id)?.into_iter().filter(|s| s.start <= to && s.end >= from).collect();
+    let all: Vec<Rc<Symbol>> = r.of_file(file.id)?.iter().filter(|s| s.start <= to && s.end >= from).cloned().collect();
     let inner = |s: &Rc<Symbol>| !all.iter().any(|o| o.id != s.id && o.start >= s.start && o.end <= s.end && (o.start, o.end) != (s.start, s.end));
     Ok(all.iter().filter(|s| inner(s)).cloned().collect())
 }
@@ -248,12 +250,17 @@ fn described(store: &Store, s: &Symbol) -> Res<Row> {
 /// What the code on these lines calls inside the project.
 fn calls(r: &Resolver<'_>, symbols: &[Rc<Symbol>]) -> Res<Vec<String>> {
     let mut out: Vec<(i64, String)> = Vec::new();
+    let mut sites = HashMap::new();
     for symbol in symbols {
-        for site in r.sites_in_file(symbol.file.id)? {
+        let of_file: &Vec<_> = match sites.entry(symbol.file.id) {
+            Entry::Occupied(e) => e.into_mut(),
+            Entry::Vacant(e) => e.insert(r.sites_in_file(symbol.file.id)?),
+        };
+        for site in of_file {
             if site.source != Some(symbol.id) {
                 continue;
             }
-            if let Some((Tier::Sure | Tier::Likely, hits)) = &*r.resolve(&site, Some(symbol))?
+            if let Some((Tier::Sure | Tier::Likely, hits)) = &*r.resolve(site, Some(symbol))?
                 && let Some(hit) = hits.first().filter(|h| !h.same(symbol))
                 && !out.iter().any(|o| o.1 == hit.name)
             {
@@ -276,7 +283,18 @@ pub fn brief(store: &Store, value: &str) -> Res<Row> {
         Target::Symbol(group) => {
             let Some(first) = group.first() else { return Err(KErr::q("No symbol")) };
             out.insert("target".into(), Value::Object(described(store, first)?));
-            users.add(uses_of(&r, &group)?, |_| false);
+            let mut uses = r.uses(std::slice::from_ref(first))?;
+            users.same_name = std::mem::take(&mut uses.same_name);
+            users.add(uses.lists.pop().unwrap_or_default(), |_| false);
+            // calls are followed; a type in a signature, a constant or a handler in a table is only seen as a word
+            if !first.callable() || users.is_empty() {
+                let own: Vec<(&str, i64, i64)> = group.iter().map(|s| (s.file.path.as_str(), s.start, s.end)).collect();
+                let mut list = mentions::find(store, first.file.lang, &[first.short()], &own)?.pop().unwrap_or_default();
+                let counted: HashSet<i64> = users.same_name.values().map(|x| x.0).collect();
+                let counted = counted.into_iter().map(|id| r.file(id).map(|f| f.path.clone())).collect::<Res<HashSet<String>>>()?;
+                list.retain(|m| !users.files.contains_key(&m.path) && !counted.contains(&m.path));
+                out.insert("named_in".into(), mentions::present(&list, LISTED));
+            }
             let called = calls(&r, &group)?;
             out.insert("calls".into(), Value::from(called.iter().take(LISTED).map(String::as_str).collect::<Vec<_>>()));
             out.insert("check".into(), Value::from(check(first.short())));
@@ -286,12 +304,13 @@ pub fn brief(store: &Store, value: &str) -> Res<Row> {
             names = vec![first.name.clone()];
         }
         Target::File(file, picked) => {
-            let symbols = if picked.is_empty() { r.of_file(file.id)? } else { picked.clone() };
+            let symbols = if picked.is_empty() { r.of_file(file.id)?.to_vec() } else { picked.clone() };
             let state = store.source_status(&file.path, &hash_of(store, &file.path)?);
             out.insert("target".into(), obj! {"type" => "CODE_FILE", "label" => file.path.as_str(), "path" => file.path.as_str(), "source_status" => state, "test" => file.test});
             let inside = |u: &Use| u.site.file == file.id;
-            let list = busiest(&r, &symbols, &mut users, inside)?;
+            let (list, quiet) = busiest(&r, &symbols, &mut users, inside)?;
             out.insert("symbols".into(), Value::from(list));
+            out.insert("not_followed".into(), Value::from(quiet));
             out.insert("symbol_count".into(), Value::from(symbols.len()));
             home = file.dir.clone();
             places = vec![Place { path: file.path.clone(), lines: picked.iter().map(|s| (s.start, s.end)).collect() }];
@@ -322,6 +341,11 @@ fn finish(store: &Store, out: &mut Row, told: &pages::Told) -> Res<()> {
         out.insert("stale".into(), Value::Bool(true));
         next.push("qkb update".to_owned());
     }
+    let drift = engine::drift(store)?;
+    let (files, folders) = (drift.changed.len() + drift.deleted.len(), drift.folders.len());
+    if files + folders > 0 {
+        out.insert("changed_since".into(), obj! {"files" => files, "folders" => folders});
+    }
     if let Some(id) = told.list.first().map(|p| s(p, "id")).filter(|id| !id.is_empty()) {
         next.push(format!("qkb read {id}"));
     }
@@ -350,20 +374,24 @@ fn ready(store: &Store) -> Res<()> {
     Ok(())
 }
 
-/// Adds the users of every symbol to `users`; returns the symbols with the most user files.
-fn busiest(r: &Resolver<'_>, symbols: &[Rc<Symbol>], users: &mut Users, skip: impl Fn(&Use) -> bool) -> Res<Vec<Value>> {
-    let mut list: Vec<(usize, Value)> = Vec::new();
-    for group in entities(symbols) {
-        let Some(first) = group.first().filter(|s| s.kind != "impl") else { continue };
-        let found = uses_of(r, &group)?;
-        let files: HashSet<i64> = found.list.iter().filter(|u| !skip(u)).map(|u| u.site.file).collect();
-        users.add(found, &skip);
+/// Adds the users of every symbol to `users`; returns the symbols with the most user files, and how many types and
+/// constants have none: they may be used where no call shows it.
+fn busiest(r: &Resolver<'_>, symbols: &[Rc<Symbol>], users: &mut Users, skip: impl Fn(&Use) -> bool) -> Res<(Vec<Value>, usize)> {
+    let targets: Vec<Rc<Symbol>> = entities(symbols).iter().filter_map(|g| g.first()).filter(|s| s.kind != "impl").cloned().collect();
+    let found = r.uses(&targets)?;
+    users.same_name.extend(found.same_name);
+    let (mut list, mut quiet): (Vec<(usize, Value)>, usize) = (Vec::new(), 0);
+    for (first, uses) in targets.iter().zip(found.lists) {
+        let files: HashSet<i64> = uses.iter().filter(|u| !skip(u)).map(|u| u.site.file).collect();
+        users.add(uses, &skip);
         if !files.is_empty() {
             list.push((files.len(), obj! {"name" => first.name.as_str(), "path" => first.file.path.as_str(), "line" => first.line, "files" => files.len()}));
+        } else if !first.callable() && first.container().is_empty() {
+            quiet += 1;
         }
     }
     list.sort_by_key(|x| std::cmp::Reverse(x.0));
-    Ok(list.into_iter().take(LISTED).map(|x| x.1).collect())
+    Ok((list.into_iter().take(LISTED).map(|x| x.1).collect(), quiet))
 }
 
 /// The files below a folder that hold code.
@@ -383,9 +411,9 @@ fn folder_brief(store: &Store, r: &Resolver<'_>, folder: &str, users: &mut Users
     let mut uses: BTreeMap<String, (i64, BTreeSet<String>)> = BTreeMap::new();
     for id in &ids {
         places.push(Place { path: r.file(*id)?.path.clone(), lines: Vec::new() });
-        symbols.extend(r.of_file(*id)?);
+        symbols.extend(r.of_file(*id)?.iter().cloned());
         for site in r.sites_in_file(*id)? {
-            let caller = site.source.map(|s| r.by_id(s)).transpose()?.flatten();
+            let caller = site.source.map(|s| r.around(s)).transpose()?.flatten();
             if let Some((Tier::Sure | Tier::Likely, hits)) = &*r.resolve(&site, caller.as_deref())?
                 && let Some(hit) = hits.first().filter(|h| !own.contains(&h.file.id))
             {
@@ -395,7 +423,7 @@ fn folder_brief(store: &Store, r: &Resolver<'_>, folder: &str, users: &mut Users
             }
         }
     }
-    let list = busiest(r, &symbols, users, inside)?;
+    let (list, quiet) = busiest(r, &symbols, users, inside)?;
     let mut by_folder: BTreeMap<&str, (i64, BTreeSet<&str>)> = BTreeMap::new();
     for f in users.files.values().filter(|f| !f.test) {
         let entry = by_folder.entry(&f.dir).or_default();
@@ -410,8 +438,9 @@ fn folder_brief(store: &Store, r: &Resolver<'_>, folder: &str, users: &mut Users
     called_by.sort_by_key(|x| -x.0);
     calls.sort_by_key(|x| -x.0);
     let cut = |list: Vec<(i64, Value)>| Value::from(list.into_iter().take(LISTED).map(|x| x.1).collect::<Vec<_>>());
-    let mut out = row(obj! {"target" => obj! {"type" => "FOLDER", "label" => folder, "path" => folder, "source_status" => "CURRENT", "files" => ids.len()},
-        "symbols" => list, "symbol_count" => symbols.len()});
+    let state = if store.root.join(folder).is_dir() { "CURRENT" } else { "BROKEN" };
+    let mut out = row(obj! {"target" => obj! {"type" => "FOLDER", "label" => folder, "path" => folder, "source_status" => state, "files" => ids.len()},
+        "symbols" => list, "symbol_count" => symbols.len(), "not_followed" => quiet});
     out.insert("called_by_folders".into(), cut(called_by));
     out.insert("calls_folders".into(), cut(calls));
     Ok((out, places))

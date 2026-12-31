@@ -39,9 +39,10 @@ pub fn statics() -> [&'static StaticRe; 10] {
     [&FENCE, &RULER, &PREFIX, &HEADING, &FRONT_KEY, &COMMENT, &LINK, &MARKUP, &HISTORY, &SENTENCE]
 }
 
-/// `text` on one line: control characters and line separators are spaces, spaces are single.
+/// `text` on one line: control characters, marks that turn the direction of a text and line separators are spaces, spaces
+/// are single.
 pub fn one_line(text: &str) -> String {
-    let control = |c: char| matches!(c, '\0'..='\x1f' | '\x7f' | '\u{85}' | '\u{2028}' | '\u{2029}');
+    let control = |c: char| matches!(c, '\0'..='\x1f' | '\x7f'..='\u{9f}' | '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
     let text: String = text.chars().map(|c| if control(c) { ' ' } else { c }).collect();
     split_ws(&text).join(" ")
 }

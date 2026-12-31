@@ -69,9 +69,10 @@ Part of `q`, no network, reads the source trees read-only. It reads C / C++ / Qt
 
 `q kb update` also reads the functions, types, comments and calls of C / C++ / Qt, C#, Rust, Go, Python, TypeScript / JavaScript and PowerShell. No compiler, no network.
 
-- `q kb brief <file | folder/ | function>` shows who uses the code, its tests and the KB pages about it, decisions and risks first. `q kb brief --diff` does the same for every function that differs from `git HEAD`.
+- `q kb brief <file | folder/ | function>` shows who uses the code, its tests and the KB pages about it, decisions and risks first. `q kb brief --diff` does the same for every function, type and constant that differs from `git HEAD`; `--base` takes a commit or the form `A..HEAD`.
 - Each user carries a mark. `sure`: checked against a compiler, at least 95 of 100 places are right (Rust, Go, TypeScript / JavaScript, Python). `likely`: the only fitting function, or a value with the name of its type (`fileStore.save` is `FileStore.save`), without proof; the best mark for C / C++, C# and PowerShell. Places that share only the name are counted, not listed.
 - `same contract` lists the interfaces, traits, base classes and other types that hold the function to its signature; a new signature must reach them too. For Go the tool compares method names and the number of parameters and results, not the types.
+- `also in N file(s), as a word only` counts files that hold the name without a call that could be followed: a type in a signature, a constant, a function passed on, or only a comment. Look at them before you rename or remove.
 - No user found does not mean that nobody uses it: calls through reflection, configuration or another repository are not seen.
 - `q kb search` adds `code:` lines for functions whose name, signature, comment or body fits the question. A question by name nearly always finds it; a question that describes it has the right function in the first five lines about 6 times in 10 (57 trial questions on two repositories), so grep as well. English key terms do better than a long sentence.
 - Not wanted: `"skip_code_index": true` in `.qkb/config.json`.

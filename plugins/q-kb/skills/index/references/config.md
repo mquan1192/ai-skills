@@ -26,7 +26,7 @@ A missing key keeps its default; an unknown key stops every command (exit 2). Ma
   `q-write:glossary` fits. `common_glossary`: built-in everyday technical words, default on.
 - `languages.kb_content`: `mixed` (default), `vi`, `ja`, `en`. `en` turns off ranking by Vietnamese diacritics.
 - `skip_secrets`: default false; see `trust.md`. `code_aliases`: short names for code paths used in KB pages.
-- `skip_code_index`: true leaves functions and calls out of the index (default false); `brief` and the `code` hits then stay empty.
+- `skip_code_index`: true leaves functions and calls out of the index (default false); `search` then has no `code` hits and `brief` answers with an error.
 - `usage_log`: `{"path": "<folder>", "query_text": false}` writes one line per search; empty path = off (default).
 - Fixed: `network_enabled` false, `auto_modify_docs` false, `semantic_mode` `approval_required`.
 

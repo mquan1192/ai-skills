@@ -2,6 +2,7 @@
 //! written there. Nothing is resolved here; `crate::code` compares the names with the symbols of the project.
 
 use super::scan::{Cursor, Style, Tok};
+use super::locals::{self, Locals};
 use super::{Lang, Sym, blank, facts, golang, parse_file, scan};
 use qlib::re::{StaticRe, flags::M};
 use qlib::re_static;
@@ -42,6 +43,8 @@ pub enum Form {
     Value,
     /// `A::f` handed on as a value.
     PathValue,
+    /// `x.f` handed on as a value.
+    MemberValue,
 }
 
 impl Form {
@@ -54,11 +57,12 @@ impl Form {
             Form::Macro => "x",
             Form::Value => "v",
             Form::PathValue => "w",
+            Form::MemberValue => "u",
         }
     }
 
     pub fn of_key(key: &str) -> Form {
-        let all = [Form::Path, Form::Member, Form::New, Form::Macro, Form::Value, Form::PathValue];
+        let all = [Form::Path, Form::Member, Form::New, Form::Macro, Form::Value, Form::PathValue, Form::MemberValue];
         all.into_iter().find(|f| f.key() == key).unwrap_or(Form::Free)
     }
 }
@@ -69,7 +73,8 @@ pub struct Call {
     /// The symbol around it, by its number in `syms`.
     pub source: Option<usize>,
     pub name: String,
-    /// What stands in front: `a::B` of `a::B::f`, `x.y` of `x.y.f`, `?` = an expression, empty = nothing.
+    /// What stands in front: `a::B` of `a::B::f`, `x.y` of `x.y.f`, `?` = an expression, empty = nothing, `~` = nothing,
+    /// but a value of the function around it has the same name.
     pub qual: String,
     pub form: Form,
     /// The first place.
@@ -188,6 +193,7 @@ struct Reader<'a> {
     defined: HashSet<(usize, &'a str)>,
     /// Names that can be handed on as a value: functions of this file, and imported ones.
     values: HashSet<&'a str>,
+    locals: Locals<'a>,
 }
 
 impl<'a> Reader<'a> {
@@ -206,13 +212,10 @@ impl<'a> Reader<'a> {
         }
         let functions = syms.iter().filter(|s| matches!(&*s.kind, "func" | "macro")).map(|s| short(&s.name));
         let imported = imports.iter().filter(|i| !matches!(i.name.as_str(), "" | "*")).map(|i| i.alias.as_str());
-        Reader {
-            t,
-            lang,
-            close,
-            defined: syms.iter().map(|s| (s.line, short(&s.name))).collect(),
-            values: functions.chain(imported).collect(),
-        }
+        let defined = syms.iter().map(|s| (s.line, short(&s.name))).collect();
+        let values: HashSet<&str> = functions.chain(imported).collect();
+        let locals = locals::find(t, lang, syms, &close, &values, &defined);
+        Reader { t, lang, close, defined, values, locals }
     }
 
     /// The text `k` places from `i`; empty outside.
@@ -296,6 +299,8 @@ impl<'a> Reader<'a> {
         if member {
             if call.is_some() {
                 out.add(t.text, &self.receiver(i - if arrow { 2 } else { 1 }), Form::Member, t.line);
+            } else if !matches!(self.lang, Lang::Rust | Lang::Cpp) && self.handed_on(i) {
+                out.add(t.text, &self.receiver(i - 1), Form::MemberValue, t.line);
             }
             return;
         }
@@ -319,6 +324,7 @@ impl<'a> Reader<'a> {
             }
             return;
         }
+        let own = if self.locals.hides(t.text, i) { "~" } else { "" };
         match call {
             Some(_) if before == "new" => out.add(t.text, "", Form::New, t.line),
             Some(open) => {
@@ -326,10 +332,10 @@ impl<'a> Reader<'a> {
                 let body = !matches!(self.lang, Lang::Rust | Lang::Go | Lang::Py)
                     && self.close.get(&open).is_some_and(|c| self.at(*c, 1) == "{");
                 if !(self.c_like() && typed || body) {
-                    out.add(t.text, "", Form::Free, t.line);
+                    out.add(t.text, own, Form::Free, t.line);
                 }
             }
-            None if self.values.contains(t.text) && self.is_value(i) => out.add(t.text, "", Form::Value, t.line),
+            None if self.values.contains(t.text) && self.is_value(i) => out.add(t.text, own, Form::Value, t.line),
             None => {}
         }
     }
@@ -358,6 +364,18 @@ impl<'a> Reader<'a> {
             && matches!(self.at(i, 1), ")" | "," | ";" | "]" | "}" | "." | "")
             || self.lang == Lang::Py && matches!(self.at(i, -1), "=" | "@" | "return") && self.ends_line(i)
             || self.lang == Lang::Js && matches!(self.at(i, -1), "=" | "return") && self.ends_line(i)
+    }
+
+    /// Is `a.b.f`, with `f` at `i`, an argument or the value of an assignment: a handler, a callback?
+    fn handed_on(&self, i: usize) -> bool {
+        let mut k = i;
+        while k >= 2 && self.at(k, -1) == "." && self.t.get(k - 2).is_some_and(Tok::is_word) {
+            k -= 2;
+        }
+        let ends = matches!(self.at(i, 1), ")" | "," | ";" | "]" | "}") || matches!(self.lang, Lang::Py | Lang::Js | Lang::Go) && self.ends_line(i);
+        let starts = matches!(self.at(k, -1), "(" | "," | "[" | "{" | ":" | "return") || self.at(k, -1) == "=" && !matches!(self.at(k, -2), "=" | "!" | "<" | ">");
+        // the type of a field or parameter in Go, `x: T` in the other ones
+        k < i && starts && ends
     }
 
     fn ends_line(&self, i: usize) -> bool {

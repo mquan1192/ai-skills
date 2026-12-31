@@ -179,3 +179,84 @@ fn a_new_signature_names_the_interfaces_that_ask_for_the_old_one() {
     let (code, out, _) = q(&f.root, &["brief", "--diff"]);
     assert!(code == 0 && out.contains("same contract (a new signature must reach these and their callers too): Store.Get src/svc/b.go:4"), "{out}");
 }
+
+fn committed(files: &[(&str, &str)]) -> Fixture {
+    let f = Fixture::files(files, &pyjson::loads(CONFIG).unwrap());
+    git(&f.root, &["init", "-q"]);
+    git(&f.root, &["add", "."]);
+    git(&f.root, &["commit", "-qm", "one"]);
+    f
+}
+
+const TYPES: &str = "package shop\n\ntype Order struct{}\n\nconst Limit = 5\n\nfunc Show() {}\n";
+const USER: &str = "package shop\n\nfunc list(a []Order) int {\n\tif len(a) > Limit {\n\t\treturn 0\n\t}\n\troute(\"/\", Show)\n\treturn 1\n}\n";
+
+/// A type in a signature, a constant and a handler have no call: the word still tells who needs them.
+#[test]
+fn a_removed_type_constant_or_handler_is_still_named() {
+    let f = committed(&[("kb/a.md", "# A\n"), ("src/shop/a.go", TYPES), ("src/shop/b.go", USER)]);
+    f.write("src/shop/a.go", "package shop\n");
+    f.update();
+    let (code, out, _) = q(&f.root, &["brief", "--diff"]);
+    assert!(code == 0 && out.contains("3 removed") && !out.contains("nothing names it"), "{out}");
+    assert_eq!(out.matches("src/shop/b.go:").count(), 3, "{out}");
+}
+
+#[test]
+fn a_type_without_a_call_names_the_files_that_hold_the_word() {
+    let f = Fixture::files(&[("kb/a.md", "# A\n"), ("src/shop/a.go", TYPES), ("src/shop/b.go", USER), ("src/shop/c.go", "package shop\n\nfunc none(o Orders) {}\n")], &pyjson::loads(CONFIG).unwrap());
+    let (_, out, _) = q(&f.root, &["brief", "Order"]);
+    assert!(out.contains("src/shop/b.go:3") && !out.contains("src/shop/c.go"), "{out}");
+}
+
+#[test]
+fn a_range_that_ends_at_the_files_of_now_is_a_base() {
+    let f = committed(&FILES);
+    f.write("src/store/store.go", &STORE.replace("name string", "name []byte"));
+    f.update();
+    git(&f.root, &["commit", "-qam", "two"]);
+    let count = |base: &str| list(&brief::changed::brief(&f.store, base).unwrap()["changes"]).len();
+    assert_eq!((count("HEAD"), count("HEAD~1"), count("HEAD~1..HEAD"), count("HEAD~1...HEAD"), count("HEAD~1..")), (0, 1, 1, 1, 1));
+    for base in ["HEAD..HEAD~1", "..HEAD", "--all", "HEAD:src", ""] {
+        let (code, out, _) = q(&f.root, &["brief", "--diff", &format!("--base={base}")]);
+        assert_eq!(code, 2, "{base}: {out}");
+    }
+}
+
+/// A caller that the change touched as well is not outside of it, and still has to fit the new signature.
+#[test]
+fn a_new_signature_names_its_users_inside_the_change() {
+    let f = committed(&FILES);
+    f.write("src/store/store.go", &STORE.replace("name string", "name string, mode int"));
+    f.write("src/main.go", &MAIN.replace("func run() {\n", "func run() {\n\tprintln()\n"));
+    f.update();
+    let b = brief::changed::brief(&f.store, "HEAD").unwrap();
+    let open = list(&b["changes"]).iter().find(|c| c["name"] == "Open").unwrap();
+    assert_eq!((&open["in_change"]["places"], &open["in_change"]["list"][0]["path"]), (&Value::from(2), &Value::from("src/main.go")));
+    let (_, out, _) = q(&f.root, &["brief", "--diff"]);
+    assert!(out.contains("look at these in the change too: src/main.go:7"), "{out}");
+}
+
+/// The answer is as old as the index: a new or changed file elsewhere may hold one more user.
+#[test]
+fn files_changed_since_the_update_are_counted() {
+    let f = project();
+    assert!(brief::brief(&f.store, "clean").unwrap().get("changed_since").is_none());
+    f.write("src/tools/open.py", "def Open():\n    pass\n");
+    f.write("src/more/new.go", "package more\n");
+    let b = brief::brief(&f.store, "clean").unwrap();
+    assert_eq!(b["changed_since"]["files"], 1);
+    assert!(b["changed_since"]["folders"].as_i64().unwrap() >= 1);
+    std::fs::remove_dir_all(f.root.join("src/tools")).unwrap();
+    assert_eq!(brief::brief(&f.store, "src/tools/").unwrap()["stale"], true);
+}
+
+/// Page text goes to a terminal and to a model: no control or direction character gets through.
+#[test]
+fn a_page_cannot_write_to_the_terminal() {
+    let page = "---\ntype: \"\u{1b}[31mred\u{202e}\u{9b}2J and a long tail\"\n---\n# Title\u{1b}]0;x\u{7}\u{202e}\nSee `src/store/store.go:4`.\n";
+    let f = Fixture::files(&[("src/store/store.go", STORE), ("kb/a.md", page)], &pyjson::loads(CONFIG).unwrap());
+    let (code, out, _) = q(&f.root, &["brief", "src/store/store.go"]);
+    assert!(code == 0 && out.contains("kb/a.md"), "{out}");
+    assert!(!out.contains(|c: char| c.is_control() && c != '\n' || c == '\u{202e}'), "{out:?}");
+}

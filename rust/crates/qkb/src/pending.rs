@@ -154,7 +154,6 @@ pub fn report(store: &Store, top: usize) -> Res<Row> {
 /// Headings of a page whose own text has no `kb-ask` note, with the lines they start at.
 fn without_ask(text: &str) -> Vec<(usize, String)> {
     let mut out: Vec<(usize, String)> = Vec::new();
-    let mut fenced = false;
     // (line, heading, lines of text, has a question)
     let mut open: Option<(usize, String, usize, bool)> = None;
     let mut close = |x: Option<(usize, String, usize, bool)>| {
@@ -163,17 +162,15 @@ fn without_ask(text: &str) -> Vec<(usize, String)> {
         }
     };
     let blank = notes::without_block(text);
-    for (i, line) in splitlines(&blank, false).into_iter().enumerate() {
+    let lines = splitlines(&blank, false);
+    for (i, (line, fenced)) in lines.iter().zip(notes::fenced(&lines)).enumerate() {
         let bare = line.trim_start();
-        if bare.starts_with("```") || bare.starts_with("~~~") {
-            fenced = !fenced;
-        }
         let level = line.len() - line.trim_start_matches('#').len();
         if !fenced && (1..=6).contains(&level) && line.get(level..).is_some_and(|t| t.starts_with(' ')) {
             close(open.take());
             open = Some((i + 1, strip(line.trim_start_matches('#')).to_owned(), 0, false));
         } else if let Some(x) = &mut open {
-            match notes::note(line) {
+            match notes::note(line).filter(|_| !fenced) {
                 Some((kind, list)) => x.3 |= kind == "ask" && !list.is_empty(),
                 None => x.2 += usize::from(!bare.is_empty()),
             }

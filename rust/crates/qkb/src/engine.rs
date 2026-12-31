@@ -606,31 +606,55 @@ fn state_name(current: bool) -> &'static str {
     if current { "CURRENT" } else { "STALE" }
 }
 
-/// `status --quick`: no folder walk and no hashing of unchanged files. Each indexed file is hashed only when its size or
-/// modification time changed; added or removed files show up as a changed folder time. Meant for hooks (target: 1 s).
-pub fn quick_status(store: &Store) -> Res<Row> {
+/// What differs from the last update, without a folder walk: a file is hashed only when its size or time changed, and an
+/// added or removed file shows as a changed folder.
+pub struct Drift {
+    pub changed: Vec<String>,
+    pub deleted: Vec<String>,
+    pub folders: Vec<String>,
+    hashed: usize,
+}
+
+pub fn drift(store: &Store) -> Res<Drift> {
+    let rows = store.rows("SELECT path,hash,bytes,json_extract(metadata,'$.qkb_mtime') AS mtime FROM files ORDER BY path", [])?;
+    let root = store.root.as_path();
+    // asking the system about thousands of files is most of the work
+    let look = |row: &Row| match std::fs::metadata(root.join(s(row, "path"))) {
+        Err(_) => Some(true),
+        Ok(meta) if int(row, "bytes") == i64::try_from(meta.len()).ok() && row.get("mtime") == Some(&Value::from(mtime_ns(&meta))) => None,
+        Ok(_) => Some(false),
+    };
+    let size = rows.len().div_ceil(8).max(200);
+    let states: Vec<Option<bool>> = std::thread::scope(|scope| {
+        let parts: Vec<_> = rows.chunks(size).map(|part| scope.spawn(move || part.iter().map(look).collect::<Vec<_>>())).collect();
+        parts.into_iter().flat_map(|p| p.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+    });
     let (mut changed, mut deleted, mut hashed) = (Vec::new(), Vec::new(), 0);
-    for row in store.rows("SELECT path,hash,bytes,metadata FROM files", [])? {
-        let path = s(&row, "path");
-        let Ok(meta) = std::fs::metadata(store.root.join(path)) else {
+    for (row, gone) in rows.iter().zip(states).filter_map(|(r, x)| Some((r, x?))) {
+        let path = s(row, "path");
+        if gone {
             deleted.push(path.to_owned());
-            continue;
-        };
-        if untouched(&row, &meta) {
             continue;
         }
         hashed += 1;
-        if store.source_status(path, s(&row, "hash")) != "CURRENT" {
+        if store.source_status(path, s(row, "hash")) != "CURRENT" {
             changed.push(path.to_owned());
         }
     }
-    let mut folders: Vec<String> = match store.getmeta("qkb_folder_mtimes")? {
+    let folders = match store.getmeta("qkb_folder_mtimes")? {
         None => vec!["(no folder record yet: run update once)".into()],
         Some(recorded) => {
             let moved = |(folder, mtime): &(String, Value)| mtime_of(&store.root.join(folder)) != *mtime;
             object(&recorded).into_iter().filter(moved).map(|f| f.0).collect()
         }
     };
+    Ok(Drift { changed, deleted, folders, hashed })
+}
+
+/// `status --quick`: no folder walk and no hashing of unchanged files. Each indexed file is hashed only when its size or
+/// modification time changed; added or removed files show up as a changed folder time. Meant for hooks (target: 1 s).
+pub fn quick_status(store: &Store) -> Res<Row> {
+    let Drift { mut changed, mut deleted, mut folders, hashed } = drift(store)?;
     let (skipped, retry) = still_skipped(store)?;
     changed.extend(retry);
     let old_text = store.old_text()?;

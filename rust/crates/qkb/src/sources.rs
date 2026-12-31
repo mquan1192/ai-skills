@@ -85,7 +85,8 @@ pub struct Stamp {
 
 pub fn read_stamp(text: &str) -> Option<Stamp> {
     let lines = splitlines(text, false);
-    let (from, to) = notes::block(&lines)?;
+    // two branches that were joined can leave two blocks: the last one counts
+    let (from, to) = notes::blocks(&lines).pop()?;
     let mut head = lines.get(from)?.split_whitespace().skip(2);
     if head.next() != Some(FORMAT) {
         return None; // written by a newer version
@@ -99,8 +100,8 @@ pub fn read_stamp(text: &str) -> Option<Stamp> {
 /// The page with this block at its end, in place of an older one; the line ends of the page stay.
 fn with_stamp(text: &str, stamp: &Stamp) -> String {
     let lines = splitlines(text, true);
-    let old = notes::block(&splitlines(text, false));
-    let kept: String = lines.iter().enumerate().filter(|(i, _)| old.is_none_or(|(a, b)| !(a..=b).contains(i))).map(|x| *x.1).collect();
+    let old = notes::blocks(&lines);
+    let kept: String = lines.iter().enumerate().filter(|(i, _)| !old.iter().any(|(a, b)| (a..=b).contains(&i))).map(|x| *x.1).collect();
     let eol = if text.contains("\r\n") { "\r\n" } else { "\n" };
     let kept = kept.trim_end();
     if stamp.sources.is_empty() {
@@ -151,28 +152,35 @@ fn lines_hash(text: &str, (from, to): (i64, i64)) -> Option<String> {
 }
 
 /// Documents that a page names and that are no pages of the KB: links and paths in backticks to other files, and Markdown
-/// files named on a "Source:" line.
-fn documents(store: &Store, page: &str, text: &str) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    let mut fenced = false;
+/// files named on a "Source:" line. Second: those that are not there.
+fn documents(store: &Store, page: &str, text: &str) -> (Vec<String>, Vec<String>) {
+    let (mut out, mut gone): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
     let blank = notes::without_block(text);
-    for line in splitlines(&blank, false) {
-        if line.trim_start().starts_with("```") || line.trim_start().starts_with("~~~") {
-            fenced = !fenced;
-        }
+    let lines = splitlines(&blank, false);
+    for (line, fenced) in lines.iter().zip(notes::fenced(&lines)) {
         if fenced || !codelinks::alias_declarations(line).is_empty() {
             continue;
         }
         let source_line = rx::hit(&SOURCE_LINE, line);
-        let links = rx::all(&LINK, line).into_iter().map(|m| m.group(1).or(m.group(2)).unwrap_or("").to_owned());
+        let links = rx::all(&LINK, line).into_iter().map(|m| (m.group(1).or(m.group(2)).unwrap_or("").to_owned(), true));
         let ticks = rx::all(&codelinks::BACKTICK, line).into_iter().map(|m| strip(m.group_str(1)).to_owned());
-        for written in links.chain(ticks) {
-            if let Some(found) = document(store, page, &written, source_line) {
-                rx::push_new(&mut out, found);
+        for (written, link) in links.chain(ticks.map(|t| (t, false))) {
+            match document(store, page, &written, source_line) {
+                Some(found) => rx::push_new(&mut out, found),
+                // a name in backticks without a folder may be any word with a point in it
+                None if (link || written.contains('/')) && names_document(&written, source_line) => rx::push_new(&mut gone, written),
+                None => {}
             }
         }
     }
-    out
+    (out, gone)
+}
+
+/// Is this the path of a file that is neither code nor a page?
+fn names_document(written: &str, source_line: bool) -> bool {
+    let suffix = rx::suffix_fold(written.split('#').next().unwrap_or(""));
+    let kind = suffix.get(1..).is_some_and(|x| (1..=5).contains(&x.len()) && x.bytes().all(|b| b.is_ascii_alphanumeric()));
+    kind && !written.contains(['*', '<', '>', '|', ':', ' ']) && !written.starts_with('/') && !codelinks::is_code_path(written) && (suffix != ".md" || source_line)
 }
 
 fn document(store: &Store, page: &str, written: &str, source_line: bool) -> Option<String> {
@@ -188,8 +196,12 @@ fn document(store: &Store, page: &str, written: &str, source_line: bool) -> Opti
     })
 }
 
-/// The sources of a page as they are now. The index must be current for the page and the code it cites.
-fn gather(store: &Store, page: &str, text: &str) -> Res<Vec<Source>> {
+/// The sources of a page as they are now, and those that cannot be hashed: gone, too few lines, too large. The index must
+/// be current for the page and the code it cites.
+fn gather(store: &Store, page: &str, text: &str) -> Res<(Vec<Source>, Vec<String>)> {
+    let sql = "SELECT DISTINCT written AS path, anchor FROM refs WHERE path=? AND relation='REFERENCES' AND resolution='NOT_FOUND' ORDER BY start, written, anchor";
+    let lost = |r: &Row| if s(r, "anchor").is_empty() { owned(r, "path") } else { format!("{}:{}", s(r, "path"), s(r, "anchor").trim_start_matches('L')) };
+    let mut missing: Vec<String> = store.rows(sql, params![page])?.iter().filter(|r| codelinks::is_code_path(s(r, "path"))).map(lost).collect();
     let mut out: Vec<Source> = Vec::new();
     let mut texts: HashMap<String, Option<String>> = HashMap::new();
     let mut add = |source: Source| {
@@ -209,20 +221,24 @@ fn gather(store: &Store, page: &str, text: &str) -> Res<Vec<Source>> {
             continue;
         }
         let text = texts.entry(path.clone()).or_insert_with(|| text_of(store, &path));
-        if let Some(hash) = text.as_deref().and_then(|t| lines_hash(t, span)) {
-            add(Source { hash, path, lines: Some(span), symbol: None });
+        match text.as_deref().and_then(|t| lines_hash(t, span)) {
+            Some(hash) => add(Source { hash, path, lines: Some(span), symbol: None }),
+            None => rx::push_new(&mut missing, format!("{path}:{}-{}", span.0, span.1)),
         }
     }
     let sql = "SELECT DISTINCT e.target AS id, n.path AS path FROM edges e JOIN nodes n ON n.id=e.target \
                WHERE e.path=? AND e.relation='REFERENCES' AND e.state='CURRENT' AND n.type='CODE_FILE' ORDER BY n.path";
     let whole = store.rows(sql, params![page])?;
     let whole = whole.iter().map(|r| owned(r, "path")).filter(|p| !spans.iter().any(|x| s(x, "path") == p));
-    for path in whole.chain(documents(store, page, text)) {
-        if let Some(hash) = file_hash(store, &path) {
-            add(Source { hash, path, lines: None, symbol: None });
+    let (named, gone) = documents(store, page, text);
+    for path in whole.chain(named) {
+        match file_hash(store, &path) {
+            Some(hash) => add(Source { hash, path, lines: None, symbol: None }),
+            None => rx::push_new(&mut missing, path),
         }
     }
-    Ok(out)
+    gone.into_iter().for_each(|g| rx::push_new(&mut missing, g));
+    Ok((out, missing))
 }
 
 /// The short name of the current commit; empty outside a git repository.
@@ -256,7 +272,11 @@ pub fn stamp(store: &Store, pages: &[String], apply: bool) -> Res<Row> {
         let Ok(text) = String::from_utf8(raw.clone()) else {
             return Err(KErr::q(format!("Only UTF-8 pages can be stamped: {page}")));
         };
-        let sources = gather(store, &page, &text)?;
+        if let Some(line) = notes::broken(&splitlines(&text, false)) {
+            let message = "The kb-sources comment of this page has other text in it or no end; repair or delete it by hand, then stamp again";
+            return Err(KErr::q(format!("{message}: {page}:{}", line + 1)));
+        }
+        let (sources, missing) = gather(store, &page, &text)?;
         let old_code = sources.iter().filter(|x| codelinks::is_code_path(&x.path)).find_map(|x| {
             let hash = store.row("SELECT hash FROM files WHERE path=?", params![x.path]).ok()??;
             (store.source_status(&x.path, s(&hash, "hash")) != "CURRENT").then(|| x.path.clone())
@@ -273,7 +293,7 @@ pub fn stamp(store: &Store, pages: &[String], apply: bool) -> Res<Row> {
             work.push((file, new.into_bytes()));
         }
         list.push(obj! {"path" => page, "functions" => functions, "lines" => spans, "files" => sources.len() - functions - spans, "written" => changed && apply,
-            "sources" => sources.iter().map(Source::text).collect::<Vec<_>>()});
+            "sources" => sources.iter().map(Source::text).collect::<Vec<_>>(), "not_hashed" => missing});
     }
     if apply {
         for (file, bytes) in &work {

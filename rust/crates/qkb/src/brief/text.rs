@@ -61,7 +61,12 @@ fn users(data: &Row, top: usize, out: &mut Vec<String>) {
     let Some(used) = data.get("used_by").and_then(Value::as_object) else { return };
     let (files, places, tests) = (n(used, "files"), n(used, "places"), n(used, "test_files"));
     if places == 0 {
-        let known = if n(used, "same_name") > 0 { "no use found that is sure or likely" } else { "no use found in the indexed code (reflection, configuration and other repositories are not seen)" };
+        let named = data.get("named_in").and_then(Value::as_object).is_some_and(|m| n(m, "files") > 0);
+        let known = match (named, n(used, "same_name") > 0) {
+            (_, true) => "no use found that is sure or likely",
+            (true, _) => "no call found, but the name stands in other files",
+            _ => "no use found in the indexed code (reflection, configuration and other repositories are not seen)",
+        };
         out.push(format!("used by: {known}"));
     } else {
         let split = if n(used, "likely") > 0 { format!(" ({} sure, {} likely)", n(used, "sure"), n(used, "likely")) } else { String::new() };
@@ -73,9 +78,20 @@ fn users(data: &Row, top: usize, out: &mut Vec<String>) {
             out.push(format!("  … {more} more file(s)"));
         }
     }
+    out.extend(mentions("also in", data, top.div_ceil(2)));
+    if n(data, "not_followed") > 0 {
+        out.push(format!("not followed: {} type(s) or constant(s) without a call; ask brief for one by its name", n(data, "not_followed")));
+    }
     out.extend(contracts(data, top));
     out.extend(same_name(used, s(data, "check")));
     out.extend(listed("tests", &words(used, "tests"), tests, top.div_ceil(2)));
+}
+
+/// Files that hold the word: types in signatures, constants, handlers, and comments as well.
+fn mentions(label: &str, data: &Row, top: usize) -> Option<String> {
+    let found = data.get("named_in")?.as_object()?;
+    let list: Vec<String> = rows(found, "list").iter().map(|m| format!("{}:{}", clean(s(m, "path"), 120), n(m, "line"))).collect();
+    listed(&format!("{label} {} file(s), as a word only", n(found, "files")), &list, n(found, "files"), top)
 }
 
 /// Interfaces and types that must change together with a signature.
@@ -86,7 +102,7 @@ fn contracts(data: &Row, top: usize) -> Option<String> {
 
 fn page(p: &Row) -> String {
     let status = if s(p, "status").is_empty() { String::new() } else { format!(" [{}]", clean(s(p, "status"), 20)) };
-    let kind = if s(p, "type").is_empty() { "page" } else { s(p, "type") };
+    let kind = if s(p, "type").is_empty() { "page".to_owned() } else { clean(s(p, "type"), 20) };
     let risk = if on(p, "risk") { " ⚠" } else { "" };
     let title = if s(p, "heading") == s(p, "title") || s(p, "title").is_empty() { clean(s(p, "heading"), 90) } else { format!("{} > {}", clean(s(p, "title"), 60), clean(s(p, "heading"), 60)) };
     format!("  {kind}{status}{risk} {title} — {}:{} ({}) {}", clean(s(p, "path"), 120), n(p, "start"), s(p, "why"), clean(s(p, "id"), 64))
@@ -125,18 +141,28 @@ fn change(c: &Row, out: &mut Vec<String>) {
             let named = n(c, "still_named");
             let list: Vec<String> = rows(c, "list").iter().map(|p| format!("{}:{}", clean(s(p, "path"), 120), n(p, "line"))).collect();
             let other = if on(c, "name_exists_elsewhere") { " (the name exists elsewhere too)" } else { "" };
-            out.push(if named == 0 { format!("removed: {place} · nothing names it any more") } else { format!("removed: {place} · {named} place(s) still name it{other}: {}", list.join(", ")) });
+            out.push(match mentions("still in", c, 4) {
+                _ if named > 0 => format!("removed: {place} · {named} place(s) still name it{other}: {}", list.join(", ")),
+                Some(found) => format!("removed: {place} · {found}{other}"),
+                None => format!("removed: {place} · nothing names it any more"),
+            });
         }
         state => {
             let used = c.get("used_by").and_then(Value::as_object).cloned().unwrap_or_default();
             let label = if state == "signature" { "signature changed" } else { "changed" };
             let users: Vec<String> = rows(&used, "list").iter().map(|u| user(u)).collect();
             let same = if n(&used, "same_name") > 0 { format!(" · {} place(s) share only the name", n(&used, "same_name")) } else { String::new() };
-            out.push(format!("{label}: {place} · used by {} file(s) outside this change{same}", n(&used, "files")));
+            let inside = c.get("in_change").and_then(Value::as_object).cloned().unwrap_or_default();
+            let also = if n(&inside, "places") > 0 { format!(" · {} place(s) in changed files", n(&inside, "places")) } else { String::new() };
+            out.push(format!("{label}: {place} · used by {} file(s) outside this change{also}{same}", n(&used, "files")));
             if !users.is_empty() {
                 let more = n(&used, "files") - i64::try_from(users.len()).unwrap_or(0);
                 let more = if more > 0 { format!("; … {more} more") } else { String::new() };
                 out.push(format!("  {}{more}", users.join("; ")));
+            }
+            if state == "signature" {
+                let list: Vec<String> = rows(&inside, "list").iter().map(|p| format!("{}:{}", clean(s(p, "path"), 120), n(p, "line"))).collect();
+                out.extend(listed("  look at these in the change too", &list, n(&inside, "places"), 6));
             }
             out.extend(contracts(c, 4).map(|line| format!("  {line}")));
         }
@@ -162,6 +188,7 @@ fn diff(data: &Row, top: usize) -> Vec<String> {
     if n(data, "left_out") > 0 {
         out.push(format!("⚠ {} more code file(s) of this change were not read", n(data, "left_out")));
     }
+    out.extend(listed("⚠ too large or packed, not read", &words(data, "not_read"), i64::try_from(items(data, "not_read").len()).unwrap_or(0), 4));
     out.extend(listed("not in the index", &words(data, "not_indexed"), i64::try_from(items(data, "not_indexed").len()).unwrap_or(0), 4));
     out.extend(listed("tests", &words(data, "tests"), n(data, "test_files"), top));
     out
@@ -200,6 +227,8 @@ pub fn render(data: &Row, limit: usize) -> String {
         pages(data, top, &mut out);
         if on(data, "stale") || n(data, "index_older_for") > 0 {
             out.push("⚠ the index is older than these files: update, then ask again".to_owned());
+        } else if let Some(since) = data.get("changed_since").and_then(Value::as_object) {
+            out.push(format!("note: {} file(s) and {} folder(s) changed since the last update; a use written there is not seen", n(since, "files"), n(since, "folders")));
         }
         let next: Vec<String> = words(data, "next");
         out.extend(next.iter().map(|l| format!("next: {l}")));

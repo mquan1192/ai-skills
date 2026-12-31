@@ -70,7 +70,7 @@ Router biết gói nào có mặt nhờ `enabledPlugins` trong settings của ng
 | 10 | `plugin-hint` | Dự án có file của ngôn ngữ, framework mà gói cho nó đang tắt | cách bật `q-lang`, `q-stack`; mỗi phiên mỗi gói một lần | UserPromptSubmit | gói đó đang tắt |
 | 11 | `lang-rules` | Dự án có code Rust | `q code rules rust`, `/q-code:rust`; mỗi phiên một lần | SessionStart, PostToolUse | gói `q-code` |
 | 12 | `skill-hint` | File hợp skill `q-lang`, `q-stack`, `/q-code:go`, `/q-code:cpp` được nêu trong prompt hoặc lệnh shell, được đọc hoặc sửa | cả nội dung skill đó, xem bên dưới | UserPromptSubmit, PostToolUse | gói có skill đó |
-| 13 | `kb-code` | Vừa đọc hoặc sửa một file code mà KB có quyết định, rủi ro, vấn đề ghi về nó, hoặc ít nhất 8 file ở 3 thư mục khác dùng nó | `q kb brief <file>`: nơi dùng, test, trang KB cần xem trước khi sửa; mỗi file một lần, tối đa ba file mỗi ngữ cảnh | PostToolUse | chỉ mục của `q kb`, gói `q-kb` |
+| 13 | `kb-code` | Vừa đọc hoặc sửa một file code mà KB có quyết định, rủi ro, vấn đề ghi về nó, hoặc ít nhất 8 file ở 3 thư mục khác dùng nó | `q kb brief <file>`: nơi dùng, test, trang KB cần xem trước khi sửa; mỗi file một lần, tối đa ba file mỗi ngữ cảnh. Vừa sửa file thì mục 7 được nhắc trước | PostToolUse | chỉ mục của `q kb`, gói `q-kb` |
 
 **Mặc định bật 11 mục.** `kb-first` và `review` hay nhắc nhầm khi đo nên chờ bạn bật: `q auto on kb-first`, `q auto on review`. Thiếu file, thiếu khóa hoặc file hỏng thì giữ mặc định; doctor (nhóm `auto`) báo file hỏng.
 

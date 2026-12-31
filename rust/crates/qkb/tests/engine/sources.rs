@@ -137,3 +137,33 @@ fn the_source_block_is_neither_searched_nor_shown() {
     let id = f.search("Order")["results"][0]["section_id"].as_str().unwrap().to_owned();
     assert!(!q(&f.root, &["read", &id]).1.contains("kb-sources"));
 }
+
+/// Only a block that `stamp` wrote is replaced: an example in a code fence stays, and a damaged block is not guessed at.
+#[test]
+fn a_stamp_removes_nothing_that_a_person_wrote() {
+    let example = "```\n<!-- kb-sources 1 2026-01-01 aaaaaaaaaa\n0123456789abcdef src/a.py:1-2\n-->\n```\n";
+    let f = project();
+    f.write("kb/order.md", &format!("{PAGE}\n{example}"));
+    f.update();
+    sources::stamp(&f.store, &["kb/order.md".to_owned()], true).unwrap();
+    let page = get(&f.root, "kb/order.md");
+    assert!(page.contains(example) && page.matches("<!-- kb-sources").count() == 2, "{page}");
+    assert_eq!(sources::read_stamp(&page).unwrap().sources.len(), 5);
+    let broken = format!("{PAGE}\n<!-- kb-sources 1 2026-01-01 aaaaaaaaaa\n0123456789abcdef src/order.py:1-2\n\n## Kept\nText of a person.\n-->\n");
+    f.write("kb/order.md", &broken);
+    f.update();
+    f.store.hash_cache.borrow_mut().clear();
+    let refused = sources::stamp(&f.store, &["kb/order.md".to_owned()], true).unwrap_err().text().to_owned();
+    assert!(refused.contains("kb-sources comment") && refused.contains("kb/order.md:10"), "{refused}");
+    assert_eq!(get(&f.root, "kb/order.md"), broken);
+}
+
+#[test]
+fn a_source_without_a_hash_is_told() {
+    let f = project();
+    f.write("kb/order.md", "# A\n- Source: `docs/plan.pdf` · `docs/gone.pdf`\nSee `src/none.py:3`.\n");
+    f.update();
+    let out = sources::stamp(&f.store, &["kb/order.md".to_owned()], false).unwrap();
+    let missing = pyjson::dumps(&out["pages"][0]["not_hashed"], qlib::pyjson::Opts::utf8());
+    assert!(missing.contains("docs/gone.pdf") && missing.contains("src/none.py") && !missing.contains("plan.pdf"), "{missing}");
+}

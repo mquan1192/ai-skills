@@ -38,7 +38,7 @@ Read when: mode `publish`, and at the end of every ingest / add run.
    `q kb update --format json` once more.
 10. **Stamp**: `q kb stamp <pages> --apply` for the published pages whose text was compared with their sources in this run (new pages,
     pages with today's `verified`), then `q kb update --format json`. Never stamp a page nobody compared: a stamp says that the page fits
-    the source of today. A source it cannot hash is listed in the output: name it in the report.
+    the source of today. A source it cannot hash is listed under `not_hashed`: name it in the report. A page with a damaged `kb-sources` comment is refused: repair it by hand.
 11. **Release**: append `released <YYYY-MM-DD HH:MM> <version>` to each published document's lock file (never delete a
     lock; a lock whose last line starts with `released` is free). Set each request `Status: done`,
     `Result: <version> + files`.
