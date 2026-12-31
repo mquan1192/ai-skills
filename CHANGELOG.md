@@ -2,6 +2,22 @@
 
 Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. One section per release of the whole set, newest first; dates in ISO form (YYYY-MM-DD). The details of each plugin are in its own CHANGELOG: [`q-kb`](plugins/q-kb/CHANGELOG.md) · [`q-flow`](plugins/q-flow/CHANGELOG.md) · [`q-write`](plugins/q-write/CHANGELOG.md) · [`q-design`](plugins/q-design/CHANGELOG.md) · [`q-review`](plugins/q-review/CHANGELOG.md) · [`q-code`](plugins/q-code/CHANGELOG.md) · [`q-core`](plugins/q-core/CHANGELOG.md) · [`q-lab`](plugins/q-lab/CHANGELOG.md) · [`q-motion`](plugins/q-motion/CHANGELOG.md) · [`q-video`](plugins/q-video/CHANGELOG.md) · [`q-research`](plugins/q-research/CHANGELOG.md) · [`q-lang`](plugins/q-lang/CHANGELOG.md) · [`q-stack`](plugins/q-stack/CHANGELOG.md). Every plugin carries the bundle version (`.claude-plugin/marketplace.json`); `qdev version-check` checks that this file starts with it too. Sections up to 2.4.0 keep the names of their time.
 
+## [Unreleased]
+
+### Added
+
+| Where | Main points |
+|---|---|
+| [`q-code`](plugins/q-code/README.en.md) | `test` (beta): writes tests for code that exists, judges whether a suite can be trusted, derives test cases from a specification, repairs flaky or slow tests. The router brings it when a request is about writing or judging tests; it adds nothing to the start of a session |
+| `q-code` | `q code mutate`: changes the code one spot at a time in a copy of the project, runs the tests and lists the changes they did not notice. 12 languages, no library, no network |
+
+### Changed
+
+| Where | Main points |
+|---|---|
+| [`q-core`](plugins/q-core/README.en.md) | A request to write tests for a file such as `humanize.py` no longer gets the reminder of `/q-write:edit` |
+| Maintainers | The set may hold 73 skills instead of 72 |
+
 ## [4.3.0] - 2026-12-31
 
 `q kb` now also reads your code: `q kb brief` says who uses a function, which tests cover it and what the KB decided about it, and the code skills ask it before and after an edit. This version also applies the findings of an audit of the set with its own skills. Every web page, slide and print template now tells dark-mode extensions to leave its colours alone, and `q design ui-lint` finds pages that do not. `q kb verify` no longer calls a file name in backticks a broken link, and the page of `q kb export` is new. There is nothing to migrate; [UPGRADING.en.md](UPGRADING.en.md), section "From 4.2.0 to 4.3.0", lists the few things to look at.
