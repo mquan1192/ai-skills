@@ -117,7 +117,7 @@ pub(super) fn wrap_mm(s: &str, size: f64, width: f64) -> Vec<String> {
 }
 
 /// `wrap_mm` with lines of about the same length: the narrowest setting that keeps their number and their breaks good.
-pub(super) fn wrap_name(s: &str, size: f64, width: f64) -> Vec<String> {
+pub(crate) fn wrap_name(s: &str, size: f64, width: f64) -> Vec<String> {
     let mut lines = wrap_mm(s, size, width);
     if lines.len() < 2 {
         return lines;
