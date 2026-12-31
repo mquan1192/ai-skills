@@ -72,7 +72,11 @@ fn last_part(path: &str) -> &str {
 fn may_mean(path: &str, name: &str, qual: &str, imports: &[(String, String)]) -> bool {
     let folder = rx::parent(path);
     let ours = |module: &str| module == rx::stem(path) || module == rx::basename(&folder);
-    if !qual.is_empty() {
+    if let Some(written) = qual.strip_prefix('=') {
+        return imports.iter().any(|(local, module)| local == written && ours(module));
+    }
+    // `f()` inside an anonymous class is written like any other call
+    if !qual.is_empty() && !qual.ends_with('^') {
         let first = qual.split(['.', ':']).next().unwrap_or("");
         return ours(last_part(qual)) || imports.iter().any(|(local, module)| local == first && ours(module));
     }
@@ -98,7 +102,7 @@ fn folders(store: &Store) -> Res<BTreeMap<String, Folder>> {
                HAVING min(file)=max(file) AND max(kind IN ('method','property','field','ctor','dtor'))=0) \
                SELECT DISTINCT one.file AS home, a.path AS path, one.short AS name, c.qual AS qual, c.file AS user, b.imports AS imports \
                FROM one JOIN code_calls c ON c.name=one.short JOIN code_files a ON a.id=one.file JOIN code_files b ON b.id=c.file \
-               WHERE c.file!=one.file AND a.lang=b.lang AND b.test=0 ORDER BY c.file";
+               WHERE c.file!=one.file AND (a.lang=b.lang OR a.lang IN ('java','kt') AND b.lang IN ('java','kt')) AND b.test=0 ORDER BY c.file";
     let mut users: BTreeMap<&str, BTreeSet<i64>> = BTreeMap::new();
     let mut imports: (i64, Vec<(String, String)>) = (0, Vec::new());
     for row in store.rows(sql, [])? {
@@ -143,6 +147,8 @@ pub fn report(store: &Store, top: usize) -> Res<Row> {
         out.insert("folders".into(), Value::from(count));
         out.insert("without_page_count".into(), Value::from(open.len()));
         out.insert("without_page".into(), Value::from(open.iter().take(top).map(one).collect::<Vec<_>>()));
+    } else if code::old(store)? {
+        out.insert("code_missing".into(), Value::Bool(true));
     }
     let checked = sources::check(store, top)?;
     for key in ["rewrite_count", "rewrite", "unstamped"] {
@@ -230,6 +236,8 @@ pub fn render(data: &Row, limit: usize) -> String {
             out.push(format!("  {}/ · {} file(s), {} symbol(s), used by {} file(s) outside{above}", clean(s(f, "folder"), 120), n(f, "files"), n(f, "symbols"), n(f, "user_files")));
         }
         out.extend(more(n(data, "without_page_count"), list.len()));
+    } else if data.get("code_missing").and_then(Value::as_bool) == Some(true) {
+        out.push("code: the index holds no code symbols yet; next: qkb update".to_owned());
     }
     let list = rows(data, "rewrite");
     out.push(format!("pages to look at again: {} · {} page(s) that cite code have no stamp", n(data, "rewrite_count"), n(data, "unstamped")));

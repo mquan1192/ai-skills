@@ -81,7 +81,7 @@ impl Resolver<'_> {
         }
         let own = self.above(target)?;
         for s in self.named(target.short())?.iter() {
-            if s.file.lang != target.file.lang || s.short() != target.short() || s.container().is_empty() || !s.callable() || s.same(target) || out.iter().any(|o| o.same(s)) {
+            if s.file.lang.family() != target.file.lang.family() || s.short() != target.short() || s.container().is_empty() || !s.callable() || s.same(target) || out.iter().any(|o| o.same(s)) {
                 continue;
             }
             let bound = if target.file.lang == Lang::Go {

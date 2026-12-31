@@ -65,7 +65,7 @@ fn users(data: &Row, top: usize, out: &mut Vec<String>) {
         let known = match (named, n(used, "same_name") > 0) {
             (_, true) => "no use found that is sure or likely",
             (true, _) => "no call found, but the name stands in other files",
-            _ => "no use found in the indexed code (reflection, configuration and other repositories are not seen)",
+            _ => "no use found in the indexed code of this language (reflection, configuration and other repositories are not seen)",
         };
         out.push(format!("used by: {known}"));
     } else {
@@ -78,9 +78,11 @@ fn users(data: &Row, top: usize, out: &mut Vec<String>) {
             out.push(format!("  … {more} more file(s)"));
         }
     }
+    out.extend(Some(s(data, "not_seen")).filter(|t| !t.is_empty()).map(|t| format!("note: {t}")));
     out.extend(mentions("also in", data, top.div_ceil(2)));
-    if n(data, "not_followed") > 0 {
-        out.push(format!("not followed: {} type(s) or constant(s) without a call; ask brief for one by its name", n(data, "not_followed")));
+    let quiet: Vec<String> = [("not_followed", "type(s) or constant(s)"), ("functions_not_followed", "function(s)")].iter().filter(|q| n(data, q.0) > 0).map(|q| format!("{} {}", n(data, q.0), q.1)).collect();
+    if !quiet.is_empty() {
+        out.push(format!("not followed: {} without a call that is seen; ask brief for one by its name", quiet.join(", ")));
     }
     out.extend(contracts(data, top));
     out.extend(same_name(used, s(data, "check")));
@@ -142,9 +144,9 @@ fn change(c: &Row, out: &mut Vec<String>) {
             let list: Vec<String> = rows(c, "list").iter().map(|p| format!("{}:{}", clean(s(p, "path"), 120), n(p, "line"))).collect();
             let other = if on(c, "name_exists_elsewhere") { " (the name exists elsewhere too)" } else { "" };
             out.push(match mentions("still in", c, 4) {
-                _ if named > 0 => format!("removed: {place} · {named} place(s) still name it{other}: {}", list.join(", ")),
+                found if named > 0 => format!("removed: {place} · {named} place(s) still name it{other}: {}{}", list.join(", "), found.map(|f| format!(" · {f}")).unwrap_or_default()),
                 Some(found) => format!("removed: {place} · {found}{other}"),
-                None => format!("removed: {place} · nothing names it any more"),
+                None => format!("removed: {place} · not found in the {} files read", s(c, "language")),
             });
         }
         state => {
@@ -154,7 +156,8 @@ fn change(c: &Row, out: &mut Vec<String>) {
             let same = if n(&used, "same_name") > 0 { format!(" · {} place(s) share only the name", n(&used, "same_name")) } else { String::new() };
             let inside = c.get("in_change").and_then(Value::as_object).cloned().unwrap_or_default();
             let also = if n(&inside, "places") > 0 { format!(" · {} place(s) in changed files", n(&inside, "places")) } else { String::new() };
-            out.push(format!("{label}: {place} · used by {} file(s) outside this change{also}{same}", n(&used, "files")));
+            let word = mentions(" · also in", c, 3).unwrap_or_default();
+            out.push(format!("{label}: {place} · used by {} file(s) outside this change{also}{same}{word}", n(&used, "files")));
             if !users.is_empty() {
                 let more = n(&used, "files") - i64::try_from(users.len()).unwrap_or(0);
                 let more = if more > 0 { format!("; … {more} more") } else { String::new() };
@@ -164,6 +167,7 @@ fn change(c: &Row, out: &mut Vec<String>) {
                 let list: Vec<String> = rows(&inside, "list").iter().map(|p| format!("{}:{}", clean(s(p, "path"), 120), n(p, "line"))).collect();
                 out.extend(listed("  look at these in the change too", &list, n(&inside, "places"), 6));
             }
+            out.extend(Some(s(c, "not_seen")).filter(|t| !t.is_empty()).map(|t| format!("  note: {t}")));
             out.extend(contracts(c, 4).map(|line| format!("  {line}")));
         }
     }
@@ -188,7 +192,8 @@ fn diff(data: &Row, top: usize) -> Vec<String> {
     if n(data, "left_out") > 0 {
         out.push(format!("⚠ {} more code file(s) of this change were not read", n(data, "left_out")));
     }
-    out.extend(listed("⚠ too large or packed, not read", &words(data, "not_read"), i64::try_from(items(data, "not_read").len()).unwrap_or(0), 4));
+    out.extend(listed("⚠ has merge conflicts, only the first side is read", &words(data, "merge_conflicts"), i64::try_from(items(data, "merge_conflicts").len()).unwrap_or(0), 4));
+    out.extend(listed("⚠ too large, packed or not readable", &words(data, "not_read"), i64::try_from(items(data, "not_read").len()).unwrap_or(0), 4));
     out.extend(listed("not in the index", &words(data, "not_indexed"), i64::try_from(items(data, "not_indexed").len()).unwrap_or(0), 4));
     out.extend(listed("tests", &words(data, "tests"), n(data, "test_files"), top));
     out

@@ -60,20 +60,22 @@ Khóa chung `mode`, `language`, `approver` cũng đọc được từ `.qkit.jso
 
 ## Code-map (`q kb codemap`)
 
-Nằm trong `q`, không dùng mạng, chỉ đọc cây mã nguồn. Đọc C / C++ / Qt, C#, Rust, Go, Python, TypeScript / JavaScript, PowerShell bằng quét tĩnh (không cần compiler); mã ngôn ngữ khác được liệt kê là "chưa đọc", không đoán. Nội dung chuỗi ký tự không đi vào kết quả. Kết quả là trang trong `code-map/` và `symbols.json`; mọi liên kết trỏ vào tiêu đề `#` mà engine tính, nên `q kb verify --links` không báo lỗi. Cách dùng: `skills/update/references/codemap.md`.
+Nằm trong `q`, không dùng mạng, chỉ đọc cây mã nguồn. Đọc C / C++ / Qt, C#, Rust, Go, Java, Kotlin, PHP, Python, TypeScript / JavaScript, PowerShell bằng quét tĩnh (không cần compiler); mã ngôn ngữ khác được liệt kê là "chưa đọc", không đoán. Nội dung chuỗi ký tự không đi vào kết quả. Kết quả là trang trong `code-map/` và `symbols.json`; mọi liên kết trỏ vào tiêu đề `#` mà engine tính, nên `q kb verify --links` không báo lỗi. Cách dùng: `skills/update/references/codemap.md`.
 
 - `q kb codemap build` cập nhật theo dấu vân tay file: chỉ mục giữ một SHA-256 cho mỗi file nguồn, file không đổi không bị đọc lại, trang chỉ được ghi khi nội dung đổi; `--full` đọc lại tất cả. Kết quả cho biết bao nhiêu file đã đổi, mới thêm hoặc đã xóa, bao nhiêu trang đã ghi, rồi in các dòng `next:`; `--json` cho cùng kết quả.
 - `q kb codemap worksheet` gom dữ kiện của từng file nguồn (lớp, hàm, import / include, route) vào một bảng làm việc JSON. Mô hình chỉ điền các trường `description`, không mở file nguồn; `q kb codemap build --descriptions <bảng>` đưa mô tả lên trang. Mô tả của file đã đổi từ lúc điền thì không dùng (`q kb codemap worksheet --merge <bảng cũ>` giữ các mô tả còn lại); chữ mô tả được thoát ký tự như dữ liệu thường; dữ kiện bị sửa thì bị từ chối.
 
 ## Code trong chỉ mục (`q kb brief`)
 
-`q kb update` đọc thêm hàm, kiểu, chú thích và nơi gọi của C / C++ / Qt, C#, Rust, Go, Python, TypeScript / JavaScript, PowerShell. Không cần compiler, không dùng mạng.
+`q kb update` đọc thêm hàm, kiểu, chú thích và nơi gọi của C / C++ / Qt, C#, Rust, Go, Java, Kotlin, PHP, Python, TypeScript / JavaScript, PowerShell. Không cần compiler, không dùng mạng.
 
 - `q kb brief <file | thư mục/ | hàm>` cho biết nơi dùng, test liên quan và trang KB nói về đoạn đó, quyết định và rủi ro đứng trước. `q kb brief --diff` làm vậy cho mọi hàm, kiểu, hằng số vừa sửa so với `git HEAD`; `--base` nhận một commit hoặc dạng `A..HEAD`.
-- Mỗi nơi dùng ghi mức tin cậy. `sure`: khi đối chiếu với compiler, ít nhất 95 trên 100 nơi là đúng (Rust, Go, TypeScript / JavaScript, Python). `likely`: hàm duy nhất hợp, hoặc biến mang tên của kiểu (`fileStore.save` là `FileStore.save`), chưa có bằng chứng; đây là mức cao nhất của C / C++, C#, PowerShell. Nơi chỉ trùng tên thì chỉ đếm.
+- Mỗi nơi dùng ghi mức tin cậy. `sure`: khi đối chiếu với compiler, ít nhất 95 trên 100 nơi là đúng (Rust, Go, Java, PHP, TypeScript / JavaScript, Python). `likely`: hàm duy nhất hợp, hoặc biến mang tên của kiểu (`fileStore.save` là `FileStore.save`), chưa có bằng chứng; đây là mức cao nhất của C / C++, C#, Kotlin, PowerShell. Nơi chỉ trùng tên thì chỉ đếm.
 - `same contract` liệt kê interface, trait, lớp cha và kiểu khác cùng buộc phải giữ chữ ký của hàm; đổi chữ ký thì phải sửa cả những chỗ này. Với Go, công cụ so tên hàm, số tham số và số kết quả, không so kiểu.
-- `also in N file(s), as a word only` đếm file có chứa tên đó mà không có lời gọi nào lần theo được: kiểu trong chữ ký, hằng số, hàm được truyền đi, hoặc chỉ là chú thích. Mở xem trước khi đổi tên hay xóa.
+- `also in N file(s), as a word only` đếm file có chứa tên đó mà không có lời gọi nào lần theo được: kiểu trong chữ ký, hằng số, hàm được truyền đi, hoặc chỉ là chú thích. Trang có gọi code mà không nằm trong chỉ mục cũng được dò (`.vue`, `.svelte`, `.html`, `.jsp`, `.twig`, `.cshtml` …). Mở xem trước khi đổi tên hay xóa.
 - Không thấy nơi dùng không có nghĩa là không ai dùng: gọi qua reflection, cấu hình hay từ repo khác thì công cụ không thấy.
+- Vài lời gọi chỉ được đếm hoặc nhắc: gọi trên thứ mà kiểu của thư viện trả về (`orders.get(1).pay()`) tính là chỉ trùng tên; dòng `note:` nhắc rằng toán tử Kotlin hoặc `getTitle()` của Java còn được dùng mà không ghi tên hàm.
+- File đang gộp dở (còn dấu xung đột) chỉ được đọc theo phía thứ nhất, và `brief --diff` nêu tên file đó.
 - `q kb search` in thêm dòng `code:` cho hàm có tên, chữ ký, chú thích hoặc thân hàm hợp câu hỏi. Hỏi theo tên thì gần như luôn ra; hỏi bằng mô tả thì khoảng 6 trên 10 câu có hàm đúng trong năm dòng đầu (57 câu thử trên hai repo), nên vẫn cần grep. Từ khóa tiếng Anh ra tốt hơn câu dài.
 - Không cần phần này: `"skip_code_index": true` trong `.qkb/config.json`.
 

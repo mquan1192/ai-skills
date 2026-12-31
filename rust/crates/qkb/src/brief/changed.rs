@@ -3,15 +3,15 @@
 
 use super::pages::{self, Place};
 use super::{LISTED, Users, mentions};
-use crate::code::resolve::{Resolver, Symbol, Use};
+use crate::code::resolve::{Resolver, Symbol, Use, Uses, is_default_mark};
 use crate::code::{self, body};
 use crate::codemap::calls::{self, FileCode, is_callable, short};
-use crate::core::{KErr, Res, Row, Store, int, s};
+use crate::core::{KErr, Res, Row, Store, decode, int, s};
 use crate::codemap::{Lang, STACK};
 use qlib::obj;
 use qlib::proc::{self, Opts};
 use qlib::pyjson::Value;
-use qlib::text::{slice, splitlines};
+use qlib::text::{code_lines, slice};
 use rusqlite::params;
 use std::collections::hash_map::Entry;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
@@ -53,6 +53,8 @@ pub struct Change {
     pub callable: bool,
     /// Its signature before the change; empty when it is new.
     pub was: String,
+    /// It was the default export of its file: others import it under any name.
+    pub default: bool,
     /// Its lines in both versions.
     pub spans: Vec<(i64, i64)>,
 }
@@ -72,7 +74,7 @@ fn list(bytes: &[u8]) -> Vec<String> {
 
 /// The symbols of one version by name: `(number, body hash)`.
 fn symbols<'a>(code: &'a FileCode, text: &str) -> BTreeMap<&'a str, Vec<(usize, String)>> {
-    let lines: Vec<&str> = splitlines(text, false);
+    let lines = code_lines(text, false);
     let mut out: BTreeMap<&str, Vec<(usize, String)>> = BTreeMap::new();
     for (i, sym) in code.syms.iter().enumerate() {
         out.entry(&sym.name).or_default().push((i, body(&lines, sym.begin, sym.end)));
@@ -111,6 +113,30 @@ fn pairs(a: &FileCode, b: &FileCode, old: &[(usize, String)], new: &[(usize, Str
     (new.iter().map(|x| x.0).zip(found).collect(), free.into_iter().flatten().map(|x| x.0).collect())
 }
 
+/// The text without the marks of a merge that is not finished, and without its second side; nothing when it has no marks.
+fn first_side(text: &str) -> Option<String> {
+    let mark = |l: &str, sign: &str| l.strip_prefix(sign).is_some_and(|r| r.is_empty() || r.starts_with([' ', '\r']));
+    let lines: Vec<&str> = text.split('\n').collect();
+    let has = |sign: &str| lines.iter().any(|l| mark(l, sign));
+    if !(has("<<<<<<<") && has("=======") && has(">>>>>>>")) {
+        return None;
+    }
+    let (mut first, mut second) = (false, false);
+    let kept = lines.iter().map(|l| {
+        if !first && !second && mark(l, "<<<<<<<") {
+            first = true;
+        } else if first && (mark(l, "|||||||") || mark(l, "=======")) {
+            (first, second) = (false, true);
+        } else if second && mark(l, ">>>>>>>") {
+            second = false;
+        } else if !second {
+            return *l;
+        }
+        ""
+    });
+    Some(kept.collect::<Vec<_>>().join("\n"))
+}
+
 /// What differs between two versions of one file. A type counts only when its own lines changed, not a member of it.
 /// `None`: too large, or packed code.
 pub fn compare(path: &str, old: &str, new: &str) -> Option<Vec<Change>> {
@@ -140,12 +166,13 @@ pub fn compare(path: &str, old: &str, new: &str) -> Option<Vec<Change>> {
             };
             let spans = [span(&b, i), known.and_then(|k| span(&a, k))].into_iter().flatten().collect();
             let was = was.map(|x| x.sig.clone()).unwrap_or_default();
-            out.push(Change { path: path.to_owned(), name: sym.name.clone(), state, line: sym.line, callable: is_callable(&sym.kind), was, spans });
+            out.push(Change { path: path.to_owned(), name: sym.name.clone(), state, line: sym.line, callable: is_callable(&sym.kind), was, default: false, spans });
         }
         for sym in gone.into_iter().filter_map(|i| Some((i, a.syms.get(i)?))) {
             let ((i, sym), state) = (sym, State::Removed);
             let spans = span(&a, i).into_iter().collect();
-            out.push(Change { path: path.to_owned(), name: name.to_owned(), state, line: sym.line, callable: is_callable(&sym.kind), was: sym.sig.clone(), spans });
+            let default = a.imports.iter().any(|x| is_default_mark(x) && x.name == sym.name);
+            out.push(Change { path: path.to_owned(), name: name.to_owned(), state, line: sym.line, callable: is_callable(&sym.kind), was: sym.sig.clone(), default, spans });
         }
     }
     let mut out = without_outer(out);
@@ -183,13 +210,13 @@ fn still_named(store: &Store, r: &Resolver<'_>, change: &Change) -> Res<(Vec<Val
     let mut out = Vec::new();
     for site in r.sites_of_name(name)? {
         let file = r.file(site.file)?;
-        if site.name != name || code::lang_of(&change.path) != Some(file.lang) {
+        if site.name != name || code::lang_of(&change.path).map(Lang::family) != Some(file.lang.family()) {
             continue;
         }
         let text = texts.entry(site.file).or_insert_with(|| store.scope.read(&file.path).ok().map(|x| x.0));
         let Some(text) = text else { continue };
         let holds = |line: &str| mentions::holds(line, name);
-        let lines = splitlines(text, false);
+        let lines = code_lines(text, false);
         let near = usize::try_from(site.line).unwrap_or(0).saturating_sub(1);
         let at = Some(near).filter(|i| lines.get(*i).is_some_and(|l| holds(l))).or_else(|| lines.iter().position(|l| holds(l)));
         if let Some(at) = at {
@@ -199,40 +226,94 @@ fn still_named(store: &Store, r: &Resolver<'_>, change: &Change) -> Res<(Vec<Val
             }
         }
     }
+    // `import store from "./s"` names the function by the file
+    if change.default {
+        for (path, alias) in r.default_importers_of(&change.path)? {
+            let line = store.scope.read(&path).ok().and_then(|x| code_lines(&x.0, false).iter().position(|l| mentions::holds(l, &alias)));
+            let place = obj! {"path" => path.as_str(), "line" => line.unwrap_or(0) + 1};
+            if line.is_some() && !out.contains(&place) {
+                out.push(place);
+            }
+        }
+    }
     Ok((out, elsewhere))
 }
 
-fn present(store: &Store, r: &Resolver<'_>, change: &Change, files: &BTreeSet<String>, words: &[mentions::Mention]) -> Res<(Row, Vec<String>)> {
+/// The users of the changed functions that are still there, asked for in one go: in generated code every type has the same
+/// method names, and each name is called thousands of times.
+struct Asked {
+    at: HashMap<(String, String), usize>,
+    symbols: Vec<Rc<Symbol>>,
+    uses: Uses,
+}
+
+fn ask(r: &Resolver<'_>, changes: &[Change]) -> Res<Asked> {
+    let (mut at, mut symbols) = (HashMap::new(), Vec::new());
+    for c in changes.iter().filter(|c| matches!(c.state, State::Signature | State::Body)) {
+        let key = (c.path.clone(), c.name.clone());
+        if at.contains_key(&key) {
+            continue;
+        }
+        let Some(file) = r.file_at(&c.path)? else { continue };
+        if let Some(symbol) = r.of_file(file.id)?.iter().find(|s| s.name == c.name) {
+            at.insert(key, symbols.len());
+            symbols.push(symbol.clone());
+        }
+    }
+    let uses = r.uses(&symbols)?;
+    Ok(Asked { at, symbols, uses })
+}
+
+fn present(store: &Store, r: &Resolver<'_>, change: &Change, files: &BTreeSet<String>, words: &[mentions::Mention], asked: &mut Asked) -> Res<(Row, Vec<String>)> {
     let mut row = super::row(obj! {"name" => change.name.as_str(), "path" => change.path.as_str(), "line" => change.line, "state" => change.state.key()});
     if change.state == State::Removed {
         let (places, elsewhere) = still_named(store, r, change)?;
         row.insert("still_named".into(), Value::from(places.len()));
+        row.insert("language".into(), Value::from(code::lang_of(&change.path).map_or("", Lang::title)));
         row.insert("name_exists_elsewhere".into(), Value::from(elsewhere));
-        if places.is_empty() && !words.is_empty() {
-            row.insert("named_in".into(), mentions::present(words, 6));
+        let named = |path: &str| places.iter().any(|p| p.get("path").and_then(Value::as_str) == Some(path));
+        let left: Vec<mentions::Mention> = words.iter().filter(|m| !named(&m.path)).cloned().collect();
+        if !left.is_empty() {
+            row.insert("named_in".into(), mentions::present(&left, 6));
         }
         row.insert("list".into(), Value::from(places.into_iter().take(6).collect::<Vec<_>>()));
         return Ok((row, Vec::new()));
     }
     let Some(file) = r.file_at(&change.path)? else { return Ok((row, Vec::new())) };
-    let own: Vec<Rc<Symbol>> = r.of_file(file.id)?.iter().filter(|s| s.name == change.name).cloned().collect();
     let mut users = Users::default();
-    if let Some(symbol) = own.first() {
-        let mut uses = r.uses(std::slice::from_ref(symbol))?;
-        users.same_name = std::mem::take(&mut uses.same_name);
-        let list = uses.lists.pop().unwrap_or_default();
+    let (mut unclear, mut unclear_files) = (0, HashSet::new());
+    let at = asked.at.get(&(change.path.clone(), change.name.clone())).copied();
+    if let Some((at, symbol)) = at.and_then(|i| Some((i, asked.symbols.get(i)?.clone()))) {
+        (unclear, unclear_files) = asked.uses.same_name_of.get_mut(at).map(std::mem::take).unwrap_or_default();
+        let list = asked.uses.lists.get_mut(at).map(std::mem::take).unwrap_or_default();
         let inside: Vec<&Use> = list.iter().filter(|u| files.contains(&u.file.path)).collect();
         let place = |u: &&Use| obj! {"path" => u.file.path.as_str(), "line" => u.site.line};
         let within = obj! {"places" => inside.iter().map(|u| u.site.count).sum::<i64>(), "list" => inside.iter().take(LISTED).map(place).collect::<Vec<_>>()};
         row.insert("in_change".into(), within);
         users.add(list, |u| files.contains(&u.file.path));
+        if let Some(note) = super::unseen(store, &symbol)? {
+            row.insert("not_seen".into(), Value::from(note));
+        }
         if change.state == State::Signature {
-            let mut bound = r.contracts(symbol, &change.was)?;
+            let mut bound = r.contracts(&symbol, &change.was)?;
             bound.retain(|s| !files.contains(&s.file.path));
             super::contracts(&mut row, &bound);
         }
     }
-    let shown = users.present(&file.dir, 4);
+    // what is neither followed nor counted: types in signatures, handlers in a table, templates
+    let mut counted: HashSet<String> = files.clone().into_iter().collect();
+    for id in &unclear_files {
+        counted.insert(r.file(*id)?.path.clone());
+    }
+    let left: Vec<mentions::Mention> = words.iter().filter(|m| !users.files.contains_key(&m.path) && !counted.contains(&m.path)).cloned().collect();
+    if !left.is_empty() {
+        row.insert("named_in".into(), mentions::present(&left, 6));
+    }
+    let mut shown = users.present(&file.dir, 4);
+    if let Some(shown) = shown.as_object_mut() {
+        shown.insert("same_name".into(), Value::from(unclear));
+        shown.insert("same_name_files".into(), Value::from(unclear_files.len()));
+    }
     let tests = users.files.iter().filter(|f| f.1.test).map(|f| f.0.clone()).collect();
     row.insert("used_by".into(), shown);
     Ok((row, tests))
@@ -259,12 +340,30 @@ fn commit_of(store: &Store, base: &str) -> Res<String> {
     if commit.is_empty() || !commit.bytes().all(|b| b.is_ascii_hexdigit()) { Err(bad()) } else { Ok(commit) }
 }
 
-/// The files that differ from a commit: path -> does the commit hold it?
-fn changed_files(store: &Store, commit: &str) -> Res<BTreeMap<String, bool>> {
-    let mut out: BTreeMap<String, bool> = list(&git(store, &["ls-files", "--others", "--exclude-standard", "-z"])?).into_iter().map(|p| (p, false)).collect();
-    let words = list(&git(store, &["diff", "--no-ext-diff", "--no-renames", "--name-status", "--relative", "-z", commit, "--"])?);
+/// A file that differs from a commit.
+#[derive(Debug, Clone, Copy)]
+struct Differs {
+    /// The commit holds it.
+    held: bool,
+    /// Git knows it: it is no new file that nobody added yet.
+    tracked: bool,
+}
+
+/// The files that differ from a commit, without other repositories inside this one.
+fn changed_files(store: &Store, commit: &str) -> Res<BTreeMap<String, Differs>> {
+    let new = list(&git(store, &["ls-files", "--others", "--exclude-standard", "-z"])?);
+    let mut out: BTreeMap<String, Differs> = new.into_iter().map(|p| (p, Differs { held: false, tracked: false })).collect();
+    let words = list(&git(store, &["diff", "--no-ext-diff", "--no-renames", "--ignore-submodules=all", "--name-status", "--relative", "-z", commit, "--"])?);
     for [state, path] in words.as_chunks::<2>().0 {
-        out.insert(path.clone(), state != "A" && state != "U");
+        out.insert(path.clone(), Differs { held: state != "A" && state != "U", tracked: true });
+    }
+    // a file that became a folder is gone; another repository was never a file
+    let folders: Vec<String> = out.iter().filter(|x| store.root.join(x.0).is_dir()).map(|x| x.0.clone()).collect();
+    for path in folders {
+        let was_file = git(store, &["cat-file", "-t", &format!("{commit}:./{path}")]).is_ok_and(|t| t.starts_with(b"blob"));
+        if !was_file {
+            out.remove(&path);
+        }
     }
     Ok(out)
 }
@@ -293,10 +392,10 @@ fn compare_all(files: &[(String, String, String)]) -> Res<Vec<Option<Vec<Change>
     Ok(done.into_iter().map(|x| x.1).collect())
 }
 
-/// Where the names of removed symbols still stand as a word, by the place of the change in the list.
-fn words_left(store: &Store, changes: &[Change]) -> Res<HashMap<usize, Vec<mentions::Mention>>> {
+/// Where the names of the changed symbols stand as a word, by the place of the change in the list.
+fn words_left(store: &Store, changes: &[Change], files: &[&str]) -> Res<HashMap<usize, Vec<mentions::Mention>>> {
     let mut asked: BTreeMap<&str, (Lang, Vec<usize>)> = BTreeMap::new();
-    for (i, c) in changes.iter().enumerate().filter(|x| x.1.state == State::Removed) {
+    for (i, c) in changes.iter().enumerate().filter(|x| x.1.state != State::New) {
         if let Some(lang) = code::lang_of(&c.path) {
             asked.entry(lang.key()).or_insert((lang, Vec::new())).1.push(i);
         }
@@ -307,7 +406,7 @@ fn words_left(store: &Store, changes: &[Change]) -> Res<HashMap<usize, Vec<menti
         let mut distinct = names.clone();
         distinct.sort_unstable();
         distinct.dedup();
-        let found = mentions::find(store, lang, &distinct, &[])?;
+        let found = mentions::find(store, lang, &distinct, &[], files)?;
         for (i, name) in list.into_iter().zip(names) {
             let at = distinct.binary_search(&name).ok().and_then(|k| found.get(k)).cloned();
             out.insert(i, at.unwrap_or_default());
@@ -322,30 +421,50 @@ pub fn brief(store: &Store, base: &str) -> Res<Row> {
     let commit = commit_of(store, base)?;
     let all = changed_files(store, &commit)?;
     let total = all.len();
-    let mut code_files: Vec<(String, bool)> = all.into_iter().filter(|p| code::lang_of(&p.0).is_some()).collect();
+    let mut code_files: Vec<(String, Differs)> = all.into_iter().filter(|p| code::lang_of(&p.0).is_some()).collect();
+    // a folder of a tool that nobody ignored must not push out the change itself
+    code_files.sort_by_key(|(path, how)| (store.scope.category(path).is_none(), !how.tracked));
     let left = code_files.len().saturating_sub(MAX_FILES);
     code_files.truncate(MAX_FILES);
     let r = Resolver::new(store);
-    let (mut versions, mut unread, mut old_index) = (Vec::new(), Vec::new(), 0);
-    for (path, held) in code_files {
-        let old = if held { git(store, &["show", "--no-textconv", &format!("{commit}:./{path}")])? } else { Vec::new() };
-        let new = std::fs::read(store.root.join(&path)).unwrap_or_default();
+    let (mut versions, mut unread, mut old_index, mut broken) = (Vec::new(), Vec::new(), 0, Vec::new());
+    let mut conflicts: Vec<String> = Vec::new();
+    for (path, how) in code_files {
+        let old = if how.held { git(store, &["show", "--no-textconv", &format!("{commit}:./{path}")]).ok() } else { Some(Vec::new()) };
+        let new = match std::fs::read(store.root.join(&path)) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound && !store.root.join(&path).is_dir() => None,
+            read => Some(read.unwrap_or_default()),
+        };
+        // the encodings that the index knows
+        let (Some(old), Some(new)) = (old.and_then(|o| decode(&o)), new.and_then(|n| decode(&n))) else {
+            broken.push(path);
+            continue;
+        };
         if store.scope.category(&path).is_none() {
             unread.push(path.clone());
         } else {
             let hash = store.row("SELECT hash FROM files WHERE path=?", params![path])?;
             let known = hash.map_or("BROKEN", |h| store.source_status(&path, s(&h, "hash")));
-            let gone = !store.root.join(&path).exists();
+            let gone = !store.root.join(&path).is_file();
             old_index += usize::from(if gone { r.file_at(&path)?.is_some() } else { known != "CURRENT" });
         }
-        versions.push((path, String::from_utf8_lossy(&old).into_owned(), String::from_utf8_lossy(&new).into_owned()));
+        let new = match first_side(&new) {
+            Some(one) => {
+                conflicts.push(path.clone());
+                one
+            }
+            None => new,
+        };
+        versions.push((path, old, new));
     }
     let compared = compare_all(&versions)?;
     let code_files: Vec<String> = versions.into_iter().map(|v| v.0).collect();
-    let not_read: Vec<&str> = code_files.iter().zip(&compared).filter(|x| x.1.is_none()).map(|x| x.0.as_str()).collect();
+    let mut not_read: Vec<&str> = code_files.iter().zip(&compared).filter(|x| x.1.is_none()).map(|x| x.0.as_str()).collect();
+    not_read.extend(broken.iter().map(String::as_str));
     let changes: Vec<Change> = compared.iter().flatten().flatten().cloned().collect();
     let files: BTreeSet<String> = code_files.iter().cloned().collect();
-    let words = words_left(store, &changes)?;
+    let words = words_left(store, &changes, &code_files.iter().map(String::as_str).collect::<Vec<_>>())?;
+    let mut asked = ask(&r, &changes)?;
     let (mut rows, mut tests) = (Vec::new(), BTreeSet::new());
     // overloads and generated code: functions of one name in one file have the same users
     let mut known: HashMap<(&str, &str, State), (Row, Vec<String>)> = HashMap::new();
@@ -353,7 +472,7 @@ pub fn brief(store: &Store, base: &str) -> Res<Row> {
         let key = (change.path.as_str(), change.name.as_str(), change.state);
         let (mut row, found) = match known.entry(key) {
             Entry::Occupied(e) => e.get().clone(),
-            Entry::Vacant(e) => e.insert(present(store, &r, change, &files, words.get(&i).map_or(&[], Vec::as_slice))?).clone(),
+            Entry::Vacant(e) => e.insert(present(store, &r, change, &files, words.get(&i).map_or(&[], Vec::as_slice), &mut asked)?).clone(),
         };
         row.insert("line".into(), Value::from(change.line));
         rows.push(row);
@@ -373,8 +492,8 @@ pub fn brief(store: &Store, base: &str) -> Res<Row> {
     names.dedup();
     let told = pages::about(store, &places, &names)?;
     let count = |state: State| changes.iter().filter(|c| c.state == state).count();
-    let mut out = super::row(obj! {"base" => base, "files" => total, "code_files" => code_files.len() + left, "left_out" => left,
-        "not_indexed" => unread, "not_read" => not_read, "commit" => slice(&commit, 0, Some(10)), "count" => obj! {"removed" => count(State::Removed), "signature" => count(State::Signature),
+    let mut out = super::row(obj! {"base" => base, "files" => total, "code_files" => code_files.len() + broken.len() + left, "left_out" => left,
+        "not_indexed" => unread, "not_read" => not_read, "merge_conflicts" => conflicts, "commit" => slice(&commit, 0, Some(10)), "count" => obj! {"removed" => count(State::Removed), "signature" => count(State::Signature),
         "body" => count(State::Body), "new" => count(State::New)},
         "new" => changes.iter().filter(|c| c.state == State::New).take(LISTED).map(|c| c.name.as_str()).collect::<Vec<_>>(),
         "changes" => rows.iter().take(LISTED * 2).cloned().map(Value::Object).collect::<Vec<_>>(),

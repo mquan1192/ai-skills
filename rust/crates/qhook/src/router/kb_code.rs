@@ -15,7 +15,7 @@ const MAX_FILES: usize = 3;
 const USER_FILES: usize = 8;
 const USER_FOLDERS: usize = 3;
 /// First part of the mark that `q kb update` leaves for the code tables this module can read.
-const FORMAT: &str = "1 ";
+const FORMAT: &str = "2 ";
 
 re_static!(RISK, RISK_HEADING, flags::I);
 

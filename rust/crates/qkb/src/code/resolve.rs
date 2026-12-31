@@ -1,10 +1,15 @@
 //! Which function a call site means, worked out from names, imports and folders. No types are known, so every answer
 //! carries how far it can be trusted, and the places that share only the name are counted, never hidden.
 
+mod names;
+mod oo;
+
 use crate::codemap::Lang;
 use crate::codemap::calls::{Form, Import, is_callable, short};
 use crate::core::{Res, Store, texts};
 use crate::rx;
+use names::{Crates, Defaults, JsNames};
+pub use names::is_default_mark;
 use qlib::pyjson;
 use rusqlite::params;
 use std::cell::RefCell;
@@ -34,7 +39,7 @@ impl Tier {
 
 /// Languages whose `Sure` was measured against a compiler-grade index; the others answer `Likely` at best.
 fn measured(lang: Lang) -> bool {
-    matches!(lang, Lang::Rust | Lang::Js | Lang::Go | Lang::Py)
+    matches!(lang, Lang::Java | Lang::Php | Lang::Rust | Lang::Js | Lang::Go | Lang::Py)
 }
 
 /// Names that every library has: a method of this name on an unknown value says little.
@@ -128,12 +133,13 @@ impl Symbol {
         match self.file.lang {
             Lang::Cpp | Lang::Cs => ("", &self.name),
             Lang::Go => (&self.file.dir, &self.name),
+            Lang::Java | Lang::Kt | Lang::Php => (&self.file.package, &self.name),
             _ => (&self.file.path, &self.name),
         }
     }
 
     pub fn same(&self, other: &Symbol) -> bool {
-        self.id == other.id || self.file.lang == other.file.lang && self.entity() == other.entity()
+        self.id == other.id || self.file.lang.family() == other.file.lang.family() && self.entity() == other.entity()
     }
 }
 
@@ -149,17 +155,21 @@ pub struct File {
     pub imports: Vec<Import>,
     /// The path as its language names it: `[crate, module, …]`, or the folders and the name without its ending.
     pub module: Vec<String>,
+    /// `a.b` of `package a.b;` or `namespace a\\b;`; empty for the languages that have none.
+    pub package: String,
 }
 
 impl File {
     fn new(id: i64, path: String, lang: Lang, test: bool, partial: bool, imports: &str) -> File {
         let list = pyjson::loads(imports).unwrap_or_default();
         let part = |v: &[&str], i: usize| v.get(i).copied().unwrap_or("").to_owned();
-        let imports = list.as_array().into_iter().flatten().map(|v| {
+        let imports: Vec<Import> = list.as_array().into_iter().flatten().map(|v| {
             let v = texts(v);
             Import { alias: part(&v, 0), module: part(&v, 1), name: part(&v, 2) }
-        });
-        File { module: module_of(&path, lang), dir: rx::parent(&path), imports: imports.collect(), id, path, lang, test, partial }
+        }).collect();
+        let own = |i: &&Import| matches!(lang, Lang::Java | Lang::Kt | Lang::Php) && i.alias.is_empty() && i.name.is_empty();
+        let package = imports.iter().find(own).map(|i| i.module.clone()).unwrap_or_default();
+        File { module: module_of(&path, lang), dir: rx::parent(&path), imports, package, id, path, lang, test, partial }
     }
 
     fn glob(&self) -> bool {
@@ -225,7 +235,9 @@ pub struct Resolver<'a> {
     store: &'a Store,
     files: RefCell<HashMap<i64, Rc<File>>>,
     named: RefCell<HashMap<String, Rc<Vec<Rc<Symbol>>>>>,
-    crates: RefCell<Option<Rc<HashSet<String>>>>,
+    crates: RefCell<Option<Rc<Crates>>>,
+    js: RefCell<Option<Rc<JsNames>>>,
+    defaults: RefCell<Option<Rc<Defaults>>>,
     packages: RefCell<Option<Rc<HashSet<String>>>>,
     ids: RefCell<HashMap<i64, Option<Rc<Symbol>>>>,
     links: RefCell<Option<Rc<Links>>>,
@@ -234,7 +246,11 @@ pub struct Resolver<'a> {
     folders: RefCell<HashMap<String, List>>,
     content: RefCell<HashMap<i64, List>>,
     modules: RefCell<Option<Rc<Vec<GoModule>>>>,
+    /// PHP classes by the last part of the name of the class that they extend.
+    below: RefCell<Option<Rc<Below>>>,
 }
+
+type Below = HashMap<String, Vec<Rc<Symbol>>>;
 
 /// A `go.mod`: the path that its packages begin with, and its folder.
 #[derive(Debug, PartialEq, Eq)]
@@ -255,7 +271,7 @@ const SITE: &str = "SELECT rowid,file,source,name,qual,form,line,n FROM code_cal
 
 impl<'a> Resolver<'a> {
     pub fn new(store: &'a Store) -> Resolver<'a> {
-        Resolver { store, files: RefCell::default(), named: RefCell::default(), crates: RefCell::default(), packages: RefCell::default(), ids: RefCell::default(), links: RefCell::default(), meant: RefCell::default(), known: RefCell::default(), folders: RefCell::default(), content: RefCell::default(), modules: RefCell::default() }
+        Resolver { store, files: RefCell::default(), named: RefCell::default(), crates: RefCell::default(), js: RefCell::default(), defaults: RefCell::default(), packages: RefCell::default(), ids: RefCell::default(), links: RefCell::default(), meant: RefCell::default(), known: RefCell::default(), folders: RefCell::default(), content: RefCell::default(), modules: RefCell::default(), below: RefCell::default() }
     }
 
     pub fn file(&self, id: i64) -> Res<Rc<File>> {
@@ -322,15 +338,7 @@ impl<'a> Resolver<'a> {
         if let Some(m) = &*self.modules.borrow() {
             return Ok(m.clone());
         }
-        let mut stmt = self.store.db.prepare_cached("SELECT path FROM code_files WHERE lang='go'")?;
-        let paths = stmt.query_map([], |r| r.get::<_, String>(0))?.collect::<Result<Vec<_>, _>>()?;
-        let mut dirs: HashSet<String> = HashSet::new();
-        for path in &paths {
-            let mut dir = rx::parent(path);
-            while dirs.insert(dir.clone()) && !dir.is_empty() {
-                dir = rx::parent(&dir);
-            }
-        }
+        let dirs = self.dirs_above(Lang::Go)?;
         let read = |dir: &String| {
             let text = std::fs::read_to_string(self.store.root.join(dir).join("go.mod")).ok()?;
             Some(GoModule { path: module_line(&text)?.to_owned(), dir: if dir == "." { String::new() } else { dir.clone() } })
@@ -340,6 +348,23 @@ impl<'a> Resolver<'a> {
         let list = Rc::new(list);
         *self.modules.borrow_mut() = Some(list.clone());
         Ok(list)
+    }
+
+    fn paths(&self, lang: Lang) -> Res<Vec<String>> {
+        let mut stmt = self.store.db.prepare_cached("SELECT path FROM code_files WHERE lang=?")?;
+        Ok(stmt.query_map(params![lang.key()], |r| r.get::<_, String>(0))?.collect::<Result<_, _>>()?)
+    }
+
+    /// Every folder above a file of the language: a manifest can stand there.
+    fn dirs_above(&self, lang: Lang) -> Res<HashSet<String>> {
+        let mut dirs: HashSet<String> = HashSet::new();
+        for path in self.paths(lang)? {
+            let mut dir = rx::parent(&path);
+            while dirs.insert(dir.clone()) && !dir.is_empty() {
+                dir = rx::parent(&dir);
+            }
+        }
+        Ok(dirs)
     }
 
     /// The symbols of the files that stand directly in a folder.
@@ -414,17 +439,6 @@ impl<'a> Resolver<'a> {
         self.sites("WHERE file=? ORDER BY line", &id)
     }
 
-    fn crates(&self) -> Res<Rc<HashSet<String>>> {
-        if let Some(c) = &*self.crates.borrow() {
-            return Ok(c.clone());
-        }
-        let mut stmt = self.store.db.prepare_cached("SELECT path FROM code_files WHERE lang='rs'")?;
-        let paths = stmt.query_map([], |r| r.get::<_, String>(0))?.collect::<Result<Vec<_>, _>>()?;
-        let set = Rc::new(paths.iter().filter_map(|p| module_of(p, Lang::Rust).into_iter().next()).collect::<HashSet<_>>());
-        *self.crates.borrow_mut() = Some(set.clone());
-        Ok(set)
-    }
-
     /// Which crate names which other one: (user, used).
     fn crate_links(&self) -> Res<Rc<Links>> {
         if let Some(l) = &*self.links.borrow() {
@@ -436,16 +450,16 @@ impl<'a> Resolver<'a> {
         for id in stmt.query_map([], |r| r.get::<_, i64>(0))?.collect::<Result<Vec<_>, _>>()? {
             let file = self.file(id)?;
             let named = file.imports.iter().map(|i| if i.module.is_empty() { &i.name } else { &i.module });
-            for first in named.filter_map(|m| m.split("::").next()).filter(|m| crates.contains(*m)) {
-                set.extend(file.module.first().map(|own| (own.clone(), first.to_owned())));
+            for used in named.filter_map(|m| m.split("::").next()).filter_map(|m| crates.names.get(m)) {
+                set.extend(file.module.first().map(|own| (own.clone(), used.clone())));
             }
         }
         // a path written out in a call: `qlib::text::strip(x)`
         let mut stmt = self.store.db.prepare_cached("SELECT DISTINCT c.file, c.qual FROM code_calls c JOIN code_files f ON f.id=c.file WHERE f.lang='rs' AND c.form IN ('p','w') AND instr(c.qual,'::')>0")?;
         for row in stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))? {
             let (id, qual) = row?;
-            if let Some(first) = qual.split("::").next().filter(|m| crates.contains(*m)) {
-                set.extend(self.file(id)?.module.first().map(|own| (own.clone(), first.to_owned())));
+            if let Some(used) = qual.split("::").next().and_then(|m| crates.names.get(m)) {
+                set.extend(self.file(id)?.module.first().map(|own| (own.clone(), used.clone())));
             }
         }
         let set = Rc::new(set);
@@ -471,7 +485,7 @@ impl<'a> Resolver<'a> {
             return Ok(list.clone());
         }
         let same_name = |a: &str| if lang == Lang::Ps1 { a.eq_ignore_ascii_case(name) } else { a == name };
-        let fits = |s: &&Rc<Symbol>| s.file.lang == lang && same_name(s.short()) && (s.callable() || s.is_type() || matches!(s.kind.as_str(), "const" | "type" | "var"));
+        let fits = |s: &&Rc<Symbol>| s.file.lang.family() == lang.family() && same_name(s.short()) && (s.callable() || s.is_type() || matches!(s.kind.as_str(), "const" | "type" | "var"));
         let list = Rc::new(Meant::new(self.named(name)?.iter().filter(fits).cloned().collect(), lang));
         self.meant.borrow_mut().entry(lang).or_default().insert(name.to_owned(), list.clone());
         Ok(list)
@@ -481,6 +495,9 @@ impl<'a> Resolver<'a> {
     /// value of its own function.
     pub fn resolve(&self, site: &Site, caller: Option<&Symbol>) -> Res<Rc<Found>> {
         let from = self.file(site.file)?;
+        if let Some(found) = self.default_import(site, &from)? {
+            return Ok(Rc::new(found));
+        }
         let meant = self.meant(&site.name, from.lang)?;
         if meant.list.is_empty() {
             return Ok(Rc::new(None));
@@ -523,14 +540,34 @@ pub struct Uses {
     pub lists: Vec<Vec<Use>>,
     /// Places that share only the name: row -> (file, count). A place counts once, however many functions have its name.
     pub same_name: HashMap<i64, (i64, i64)>,
+    /// The same for each symbol asked for: the places, and the files of them.
+    pub same_name_of: Vec<(i64, HashSet<i64>)>,
 }
+
+/// Places that share only a name: the symbols asked for that they can mean, how many there are, and their files.
+type Unclear = (Rc<Vec<usize>>, i64, HashSet<i64>);
 
 impl Resolver<'_> {
     /// The places that name these symbols, by how sure that is. Places inside a symbol itself do not count for it.
     pub fn uses(&self, targets: &[Rc<Symbol>]) -> Res<Uses> {
-        let mut out = Uses { lists: targets.iter().map(|_| Vec::new()).collect(), same_name: HashMap::new() };
+        let mut out = Uses { lists: targets.iter().map(|_| Vec::new()).collect(), same_name: HashMap::new(), same_name_of: vec![(0, HashSet::new()); targets.len()] };
         // a class is made by its own name: a constructor is asked for by both
         let mut wanted: HashMap<&str, Vec<usize>> = HashMap::new();
+        // `new Card()` runs the constructor of `Order` when `Card extends Order` has none: the class and its targets
+        let mut heirs: HashMap<i64, Vec<usize>> = HashMap::new();
+        let mut names_below: Vec<(String, usize)> = Vec::new();
+        for (i, t) in targets.iter().enumerate().filter(|t| t.1.file.lang == Lang::Php && t.1.kind == "ctor") {
+            for class in self.heirs(t)? {
+                heirs.entry(class.id).or_default().push(i);
+                names_below.push((class.short().to_owned(), i));
+            }
+        }
+        for (name, i) in &names_below {
+            let list = wanted.entry(name).or_default();
+            if list.last() != Some(i) {
+                list.push(*i);
+            }
+        }
         for (i, t) in targets.iter().enumerate() {
             let class = Some(t.container()).filter(|c| !c.is_empty() && (t.kind == "ctor" || matches!(t.short(), "__init__" | "constructor"))).map(short);
             for name in [Some(t.short()), class].into_iter().flatten() {
@@ -540,8 +577,18 @@ impl Resolver<'_> {
                 }
             }
         }
-        for (name, asked) in &wanted {
-            self.uses_of_name(name, asked, targets, &mut out)?;
+        // `import store from "./s"` gives the function another name
+        let mut aliases: HashMap<String, Vec<usize>> = HashMap::new();
+        for (i, t) in targets.iter().enumerate().filter(|t| t.1.file.lang == Lang::Js) {
+            for (_, alias) in self.default_users(t)?.into_iter().filter(|a| a.1 != t.short()) {
+                let list = aliases.entry(alias).or_default();
+                if list.last() != Some(&i) {
+                    list.push(i);
+                }
+            }
+        }
+        for (name, asked) in wanted.iter().map(|(n, a)| (*n, a)).chain(aliases.iter().map(|(n, a)| (n.as_str(), a))) {
+            self.uses_of_name(name, asked, targets, &heirs, &mut out)?;
         }
         for (i, target) in targets.iter().enumerate().filter(|t| !t.1.callable()) {
             if let Some(list) = out.lists.get_mut(i) {
@@ -554,25 +601,65 @@ impl Resolver<'_> {
         Ok(out)
     }
 
-    fn uses_of_name(&self, name: &str, asked: &[usize], targets: &[Rc<Symbol>], out: &mut Uses) -> Res<()> {
+    /// The PHP classes below the class of a constructor that have none themselves.
+    fn heirs(&self, ctor: &Symbol) -> Res<Vec<Rc<Symbol>>> {
+        let known = self.below.borrow().clone();
+        let below = match known {
+            Some(b) => b,
+            None => {
+                let mut out = Below::new();
+                for s in self.select(&format!("{AROUND} WHERE kind='class' AND file IN (SELECT id FROM code_files WHERE lang=?)"), &Lang::Php.key())? {
+                    for base in bases(&s.sig, Lang::Php) {
+                        out.entry(base.rsplit('.').next().unwrap_or("").to_owned()).or_default().push(s.clone());
+                    }
+                }
+                let out = Rc::new(out);
+                *self.below.borrow_mut() = Some(out.clone());
+                out
+            }
+        };
+        let mut out: Vec<Rc<Symbol>> = Vec::new();
+        let mut open = vec![(ctor.container().to_owned(), ctor.file.id)];
+        while let Some((name, file)) = open.pop() {
+            for class in below.get(short(&name)).into_iter().flatten() {
+                let own = format!("{}::__construct", class.name);
+                if out.iter().any(|o| o.id == class.id) || class.file.id == file && class.name == name || self.of_file(class.file.id)?.iter().any(|s| s.name == own || s.kind == "ctor" && s.container() == class.name) {
+                    continue;
+                }
+                if self.extends(class, &name, file)? {
+                    open.push((class.name.clone(), class.file.id));
+                    out.push(class.clone());
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    fn uses_of_name(&self, name: &str, asked: &[usize], targets: &[Rc<Symbol>], heirs: &HashMap<i64, Vec<usize>>, out: &mut Uses) -> Res<()> {
         let sites = self.sites_of_name(name)?;
         if sites.len() > MANY && sites.iter().filter_map(|s| s.source).filter(|id| !self.ids.borrow().contains_key(id)).count() > MANY {
             for s in self.select(&format!("{AROUND} WHERE id IN (SELECT source FROM code_calls WHERE name=?)"), &name)? {
                 self.ids.borrow_mut().insert(s.id, Some(s));
             }
         }
+        // the lists stay alive while their addresses are used as keys
+        let mut keep: Vec<List> = Vec::new();
         // which of the targets a found symbol stands for
         let mut of_hit: HashMap<i64, Rc<Vec<usize>>> = HashMap::new();
         let mut stands_for = |hit: &Rc<Symbol>| {
             let find = || {
                 let means = |t: &Symbol| t.same(hit) || hit.is_type() && hit.file.id == t.file.id && hit.name == t.container() && !t.free();
-                Rc::new(asked.iter().copied().filter(|i| targets.get(*i).is_some_and(|t| means(t))).collect::<Vec<_>>())
+                let heir = |i: &usize| heirs.get(&hit.id).is_some_and(|h| h.contains(i));
+                Rc::new(asked.iter().copied().filter(|i| heir(i) || targets.get(*i).is_some_and(|t| means(t))).collect::<Vec<_>>())
             };
             of_hit.entry(hit.id).or_insert_with(find).clone()
         };
+        // places that share only the name, by the list of functions that they can mean: in generated code thousands of
+        // calls have one list of thousands of functions
+        let mut unclear: HashMap<*const Vec<Rc<Symbol>>, Unclear> = HashMap::new();
         for site in sites {
             let file = self.file(site.file)?;
-            if !asked.iter().any(|i| targets.get(*i).is_some_and(|t| t.file.lang == file.lang)) {
+            if !asked.iter().any(|i| targets.get(*i).is_some_and(|t| t.file.lang.family() == file.lang.family())) {
                 continue;
             }
             let caller = site.source.map(|id| self.around(id)).transpose()?.flatten();
@@ -580,7 +667,18 @@ impl Resolver<'_> {
             let Some((tier, hits)) = &*found else { continue };
             let own = |i: &usize| caller.as_ref().zip(targets.get(*i)).is_some_and(|(c, t)| t.same(c));
             if *tier == Tier::Name {
-                if hits.iter().any(|h| stands_for(h).iter().any(|i| !own(i))) {
+                let entry = unclear.entry(Rc::as_ptr(hits)).or_insert_with(|| {
+                    let mut all: Vec<usize> = hits.iter().flat_map(|h| stands_for(h).to_vec()).collect();
+                    all.sort_unstable();
+                    all.dedup();
+                    keep.push(hits.clone());
+                    (Rc::new(all), 0, HashSet::new())
+                });
+                entry.1 += site.count;
+                entry.2.insert(site.file);
+                // a call of itself does not count
+                let inside = caller.as_ref().map_or(0, |c| entry.0.iter().filter(|i| targets.get(**i).is_some_and(|t| t.short() == c.short() && t.same(c))).count());
+                if entry.0.len() > inside {
                     out.same_name.insert(site.id, (site.file, site.count));
                 }
                 continue;
@@ -594,20 +692,32 @@ impl Resolver<'_> {
                 }
             }
         }
+        for (all, places, files) in unclear.into_values() {
+            for i in all.iter() {
+                if let Some(of) = out.same_name_of.get_mut(*i) {
+                    of.0 += places;
+                    of.1.extend(&files);
+                }
+            }
+        }
         Ok(())
     }
 
     /// A Rust path that starts at another crate which is not in this project.
     fn foreign(&self, module: &str) -> Res<bool> {
         let first = module.split("::").find(|p| !p.is_empty()).unwrap_or("");
-        Ok(matches!(first, "std" | "core" | "alloc") && !self.crates()?.contains(first))
+        Ok(matches!(first, "std" | "core" | "alloc") && !self.crates()?.names.contains_key(first))
     }
 
     /// Files that import a type or constant by name: a type in a signature is no call, so its uses are found this way.
     fn importers(&self, target: &Symbol, out: &mut Vec<Use>) -> Res<()> {
-        let sql = "SELECT f.id FROM code_imports i JOIN code_files f ON f.id=i.file WHERE i.name=?1 AND f.lang=?2 ORDER BY f.id";
+        let sql = "SELECT f.id FROM code_imports i JOIN code_files f ON f.id=i.file WHERE i.name=?1 AND f.lang IN (?2,?3) ORDER BY f.id";
+        let other = match target.file.lang {
+            Lang::Java => Lang::Kt.key(),
+            lang => lang.family().key(),
+        };
         let mut stmt = self.store.db.prepare_cached(sql)?;
-        let ids = stmt.query_map(params![target.short(), target.file.lang.key()], |r| r.get::<_, i64>(0))?.collect::<Result<Vec<_>, _>>()?;
+        let ids = stmt.query_map(params![target.short(), target.file.lang.key(), other], |r| r.get::<_, i64>(0))?.collect::<Result<Vec<_>, _>>()?;
         for id in ids {
             if id == target.file.id || out.iter().any(|u| u.site.file == id) {
                 continue;
@@ -622,11 +732,17 @@ impl Resolver<'_> {
             let library = |i: &Import| match file.lang {
                 Lang::Rust => self.foreign(&i.module).unwrap_or(false),
                 Lang::Py => PYTHON_LIBRARY.contains(&i.module.split('.').next().unwrap_or("")),
+                // these name the class in full
+                Lang::Java | Lang::Kt | Lang::Php => true,
                 _ => false,
             };
             let outside = best == Fit::No && file.imports.iter().filter(|i| i.name == target.short()).all(library);
             if outside {
                 continue; // `use std::io::Cursor` is not our `Cursor`, `from queue import Queue` not our `Queue`
+            }
+            // the name says nothing when the module is known and is another one
+            if best == Fit::No && file.lang == Lang::Js && file.imports.iter().filter(|i| i.name == target.short()).all(|i| self.js_outside(&i.module).unwrap_or(false)) {
+                continue;
             }
             let only = self.named(target.short())?.iter().filter(|s| s.file.lang == target.file.lang).all(|s| s.same(target));
             let tier = match best {
@@ -636,6 +752,12 @@ impl Resolver<'_> {
                 Fit::No => continue,
             };
             out.push(Use { site, file: file.clone(), caller: None, tier });
+        }
+        for (id, alias) in self.default_users(target)? {
+            if !out.iter().any(|u| u.site.file == id) {
+                let site = Site { id: 0, file: id, source: None, name: alias, qual: String::new(), form: Form::Value, line: 0, count: 1 };
+                out.push(Use { site, file: self.file(id)?, caller: None, tier: Tier::Likely });
+            }
         }
         Ok(())
     }
@@ -700,6 +822,7 @@ impl Ask<'_> {
         let found = match site.form {
             // a parameter or variable of this name stands between the call and the function
             _ if site.qual == "~" => self.name_only(),
+            _ if matches!(lang, Lang::Java | Lang::Kt | Lang::Php) => self.typed()?,
             Form::Free | Form::Value | Form::New | Form::Macro => self.free()?,
             Form::Path | Form::PathValue => self.path()?,
             Form::Member => self.member()?,
@@ -759,7 +882,7 @@ impl Ask<'_> {
         Ok(match self.from.lang {
             Lang::Rust => self.fit_rust(module, target)?,
             Lang::Py => fit_python(module, self.from, target, &*self.r.packages()?),
-            Lang::Js => fit_js(module, self.from, target),
+            Lang::Js => fit_js(module, self.from, target, &*self.r.js_names()?),
             Lang::Go => fit_go(module, target, &self.r.go_modules()?),
             Lang::Cpp => {
                 let plain = module.strip_suffix(rx::suffix(module)).unwrap_or(module);
@@ -767,6 +890,7 @@ impl Ask<'_> {
                 if target.module.last().is_some_and(|m| m == stem) { Fit::Exact } else { Fit::No }
             }
             Lang::Ps1 => if rx::basename(module).eq_ignore_ascii_case(rx::basename(&target.path)) { Fit::Exact } else { Fit::No },
+            Lang::Java | Lang::Kt | Lang::Php => if module == target.package || module.strip_prefix(&target.package).is_some_and(|r| r.starts_with('.')) && !target.package.is_empty() { Fit::Exact } else { Fit::No },
             Lang::Cs => Fit::No,
         })
     }
@@ -788,7 +912,9 @@ impl Ask<'_> {
                     }
                     want.pop();
                 }
-                _ if i == 0 && self.r.crates()?.contains(part) => want.push(part.to_owned()),
+                _ if i == 0 && self.r.crates()?.names.get(part).is_some_and(|c| c == part || target.module.first() == Some(c)) => {
+                    want.extend(self.r.crates()?.names.get(part).cloned());
+                }
                 _ if i == 0 => {
                     want.clone_from(own);
                     want.push(part.to_owned());
@@ -886,8 +1012,8 @@ impl Ask<'_> {
             }
             let first = i.module.split("::").next().unwrap_or("");
             let outside = match from.lang {
-                Lang::Rust => !matches!(first, "crate" | "self" | "super") && !self.r.crates()?.contains(first) && !from.module.contains(&first.to_owned()),
-                Lang::Js => !i.module.starts_with(['.', '@', '~', '#']) && !i.module.contains('/'),
+                Lang::Rust => !matches!(first, "crate" | "self" | "super") && self.r.crates()?.outside(first) && !from.module.contains(&first.to_owned()),
+                Lang::Js => self.r.js_outside(&i.module)?,
                 Lang::Py => PYTHON_LIBRARY.contains(&i.module.split('.').next().unwrap_or("")),
                 _ => false,
             };
@@ -997,6 +1123,11 @@ impl Ask<'_> {
             let path = if i.module.ends_with('.') && !matches!(i.name.as_str(), "" | "default") { format!("{}{}", i.module, i.name) } else { path };
             let whole = if i.alias == qual { path } else { format!("{path}{sep}{}", qual.get(first.len() + 1..).unwrap_or("").replace('.', sep)) };
             let (fit, hits) = self.in_module(&whole, Symbol::free)?;
+            // `request.get()` after `import request from "./request"`: a function of the value that the file gives, and not
+            // the function `get` beside it
+            if i.name == "default" && self.site.form == Form::Member && fit != Fit::No && hits.iter().any(|s| self.r.gives_value(&s.file).unwrap_or(false)) {
+                return Ok(self.name_only());
+            }
             if fit != Fit::No {
                 return Ok(self.graded(fit, hits));
             }
@@ -1005,7 +1136,12 @@ impl Ask<'_> {
             if fit != Fit::No && i.alias == qual {
                 return Ok(self.graded(fit, hits));
             }
-            if from.lang == Lang::Go || i.name.is_empty() && !i.module.starts_with('.') {
+            let outside = match from.lang {
+                Lang::Go => true,
+                Lang::Js => self.r.js_outside(&i.module)?,
+                _ => i.name.is_empty() && !i.module.starts_with('.'),
+            };
+            if outside {
                 return Ok(None);
             }
         }
@@ -1107,6 +1243,9 @@ impl Ask<'_> {
 
 /// The classes that the heading of a class names: `class A(B, c.D)`, `class A extends B`, `class A : public B, C<T>`.
 pub fn bases(sig: &str, lang: Lang) -> Vec<String> {
+    if matches!(lang, Lang::Java | Lang::Kt | Lang::Php) {
+        return oo::heading(sig, lang);
+    }
     let sig = sig.replace("::", ".");
     let list = match lang {
         Lang::Py => sig.split_once('(').map(|x| x.1.trim_end_matches([')', ':'])),
@@ -1186,7 +1325,7 @@ fn fit_python(module: &str, from: &File, target: &File, packages: &HashSet<Strin
     if start && at + parts.len() == target.module.len() { Fit::Exact } else { Fit::Below }
 }
 
-fn fit_js(module: &str, from: &File, target: &File) -> Fit {
+fn fit_js(module: &str, from: &File, target: &File, names: &JsNames) -> Fit {
     let bare = ["js", "jsx", "ts", "tsx", "mjs", "cjs", "mts", "cts"].iter().find_map(|e| module.strip_suffix(&format!(".{e}"))).unwrap_or(module);
     let bare = bare.strip_suffix("/index").unwrap_or(bare);
     let compare = |want: &[&str], anywhere: bool| {
@@ -1201,9 +1340,25 @@ fn fit_js(module: &str, from: &File, target: &File) -> Fit {
         let want: Vec<&str> = path.split('/').filter(|p| !p.is_empty() && *p != ".").collect();
         return compare(&want, false);
     }
+    // a package of this project: `@acme/shared`, `@acme/shared/dates`
+    if let Some((dir, rest)) = names.package(bare) {
+        let parts = |middle: &str| -> Vec<String> { format!("{dir}/{middle}/{rest}").split('/').filter(|p| !p.is_empty() && *p != ".").map(str::to_owned).collect() };
+        let fits = ["", "src", "lib"].map(|m| {
+            let want = parts(m);
+            compare(&want.iter().map(String::as_str).collect::<Vec<_>>(), false)
+        });
+        return fits.into_iter().max().unwrap_or(Fit::No);
+    }
+    if names.library(bare) {
+        return Fit::No;
+    }
     let alias = ["@/", "~/", "#/", "src/"].iter().find_map(|a| bare.strip_prefix(a));
     let want: Vec<&str> = alias.unwrap_or(bare).split('/').filter(|p| !p.is_empty()).collect();
-    if want.is_empty() || alias.is_none() && want.len() < 2 { Fit::No } else { compare(&want, true) }
+    if want.is_empty() {
+        return Fit::No;
+    }
+    // `utils`: with a `baseUrl` this is a folder of the project
+    if alias.is_none() && want.len() < 2 { compare(&want, true).min(Fit::Below) } else { compare(&want, true) }
 }
 
 /// The folder that an import path names. With a `go.mod` that is exact: a path that no module of the project begins is a

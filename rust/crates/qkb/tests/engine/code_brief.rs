@@ -1,10 +1,8 @@
 //! `q kb brief` and `q kb pending`.
 
-use crate::support::{Fixture, list, q};
+use crate::support::{Fixture, git, list, q};
 use qkb::{brief, pending};
 use qlib::pyjson::{self, Value};
-use std::path::Path;
-use std::process::Command;
 
 const CONFIG: &str = r#"{"knowledge_paths": ["kb"], "source_paths": ["src"]}"#;
 const STORE: &str = "package store\n\n// Open reads the file of an order.\nfunc Open(name string) error { return nil }\n\nfunc clean() {}\n";
@@ -98,12 +96,6 @@ fn a_file_that_changed_since_the_update_is_said() {
     f.write("src/main.go", &format!("{MAIN}\n// more\n"));
     let b = brief::brief(&f.store, "src/store/store.go").unwrap();
     assert_eq!((&b["stale"], &b["next"][0]), (&Value::Bool(true), &Value::from("qkb update")));
-}
-
-fn git(root: &Path, args: &[&str]) {
-    let fixed = ["-c", "user.name=t", "-c", "user.email=t", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", "-c", "init.defaultBranch=main"];
-    let done = Command::new("git").current_dir(root).args(fixed).args(args).output().unwrap();
-    assert!(done.status.success(), "{args:?}: {}", String::from_utf8_lossy(&done.stderr));
 }
 
 #[test]

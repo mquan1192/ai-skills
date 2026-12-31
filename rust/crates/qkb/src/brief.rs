@@ -236,6 +236,19 @@ pub fn target(store: &Store, r: &Resolver<'_>, value: &str) -> Res<Target> {
     }
 }
 
+/// A way to call this function without its name, which is not followed.
+fn unseen(store: &Store, s: &Symbol) -> Res<Option<&'static str>> {
+    let head = s.sig.split_once('(').map_or(s.sig.as_str(), |x| x.0);
+    if s.file.lang == Lang::Kt && head.split_whitespace().any(|w| w == "operator") {
+        return Ok(Some("a Kotlin operator is also called by a sign (a + b, x[i], x()): such uses are not followed"));
+    }
+    let property = ["get", "is", "set"].iter().filter_map(|p| s.short().strip_prefix(p)).any(|r| r.starts_with(|c: char| c.is_ascii_uppercase()));
+    if s.file.lang == Lang::Java && property && store.row("SELECT 1 AS x FROM code_files WHERE lang=? LIMIT 1", params![Lang::Kt.key()])?.is_some() {
+        return Ok(Some("Kotlin also uses it as a property (order.title for getTitle): such uses are not followed"));
+    }
+    Ok(None)
+}
+
 fn check(name: &str) -> String {
     format!("git grep -nwF -- {name}")
 }
@@ -286,18 +299,20 @@ pub fn brief(store: &Store, value: &str) -> Res<Row> {
             let mut uses = r.uses(std::slice::from_ref(first))?;
             users.same_name = std::mem::take(&mut uses.same_name);
             users.add(uses.lists.pop().unwrap_or_default(), |_| false);
-            // calls are followed; a type in a signature, a constant or a handler in a table is only seen as a word
-            if !first.callable() || users.is_empty() {
-                let own: Vec<(&str, i64, i64)> = group.iter().map(|s| (s.file.path.as_str(), s.start, s.end)).collect();
-                let mut list = mentions::find(store, first.file.lang, &[first.short()], &own)?.pop().unwrap_or_default();
-                let counted: HashSet<i64> = users.same_name.values().map(|x| x.0).collect();
-                let counted = counted.into_iter().map(|id| r.file(id).map(|f| f.path.clone())).collect::<Res<HashSet<String>>>()?;
-                list.retain(|m| !users.files.contains_key(&m.path) && !counted.contains(&m.path));
-                out.insert("named_in".into(), mentions::present(&list, LISTED));
-            }
+            // calls are followed; a type in a signature, a constant or a handler in a table is only seen as a word, and so is a
+            // call that could not be followed: every file that holds the name is listed or counted
+            let own: Vec<(&str, i64, i64)> = group.iter().map(|s| (s.file.path.as_str(), s.start, s.end)).collect();
+            let mut list = mentions::find(store, first.file.lang, &[first.short()], &own, &[])?.pop().unwrap_or_default();
+            let counted: HashSet<i64> = users.same_name.values().map(|x| x.0).collect();
+            let counted = counted.into_iter().map(|id| r.file(id).map(|f| f.path.clone())).collect::<Res<HashSet<String>>>()?;
+            list.retain(|m| !users.files.contains_key(&m.path) && !counted.contains(&m.path));
+            out.insert("named_in".into(), mentions::present(&list, LISTED));
             let called = calls(&r, &group)?;
             out.insert("calls".into(), Value::from(called.iter().take(LISTED).map(String::as_str).collect::<Vec<_>>()));
             out.insert("check".into(), Value::from(check(first.short())));
+            if let Some(note) = unseen(store, first)? {
+                out.insert("not_seen".into(), Value::from(note));
+            }
             contracts(&mut out, &r.contracts(first, &first.sig)?);
             home = first.file.dir.clone();
             places = group.iter().map(|s| Place { path: s.file.path.clone(), lines: vec![(s.start, s.end)] }).collect::<Vec<_>>();
@@ -310,7 +325,8 @@ pub fn brief(store: &Store, value: &str) -> Res<Row> {
             let inside = |u: &Use| u.site.file == file.id;
             let (list, quiet) = busiest(&r, &symbols, &mut users, inside)?;
             out.insert("symbols".into(), Value::from(list));
-            out.insert("not_followed".into(), Value::from(quiet));
+            out.insert("not_followed".into(), Value::from(quiet.0));
+            out.insert("functions_not_followed".into(), Value::from(quiet.1));
             out.insert("symbol_count".into(), Value::from(symbols.len()));
             home = file.dir.clone();
             places = vec![Place { path: file.path.clone(), lines: picked.iter().map(|s| (s.start, s.end)).collect() }];
@@ -375,19 +391,22 @@ fn ready(store: &Store) -> Res<()> {
 }
 
 /// Adds the users of every symbol to `users`; returns the symbols with the most user files, and how many types and
-/// constants have none: they may be used where no call shows it.
-fn busiest(r: &Resolver<'_>, symbols: &[Rc<Symbol>], users: &mut Users, skip: impl Fn(&Use) -> bool) -> Res<(Vec<Value>, usize)> {
+/// constants, and how many functions, have none at all: they may be used where no call shows it.
+fn busiest(r: &Resolver<'_>, symbols: &[Rc<Symbol>], users: &mut Users, skip: impl Fn(&Use) -> bool) -> Res<(Vec<Value>, (usize, usize))> {
     let targets: Vec<Rc<Symbol>> = entities(symbols).iter().filter_map(|g| g.first()).filter(|s| s.kind != "impl").cloned().collect();
     let found = r.uses(&targets)?;
     users.same_name.extend(found.same_name);
-    let (mut list, mut quiet): (Vec<(usize, Value)>, usize) = (Vec::new(), 0);
-    for (first, uses) in targets.iter().zip(found.lists) {
+    let (mut list, mut quiet): (Vec<(usize, Value)>, (usize, usize)) = (Vec::new(), (0, 0));
+    for ((first, uses), unclear) in targets.iter().zip(found.lists).zip(found.same_name_of) {
+        let none = uses.is_empty() && unclear.0 == 0 && !first.test && !first.file.test;
         let files: HashSet<i64> = uses.iter().filter(|u| !skip(u)).map(|u| u.site.file).collect();
         users.add(uses, &skip);
         if !files.is_empty() {
             list.push((files.len(), obj! {"name" => first.name.as_str(), "path" => first.file.path.as_str(), "line" => first.line, "files" => files.len()}));
         } else if !first.callable() && first.container().is_empty() {
-            quiet += 1;
+            quiet.0 += 1;
+        } else if none && first.callable() {
+            quiet.1 += 1;
         }
     }
     list.sort_by_key(|x| std::cmp::Reverse(x.0));
@@ -440,7 +459,7 @@ fn folder_brief(store: &Store, r: &Resolver<'_>, folder: &str, users: &mut Users
     let cut = |list: Vec<(i64, Value)>| Value::from(list.into_iter().take(LISTED).map(|x| x.1).collect::<Vec<_>>());
     let state = if store.root.join(folder).is_dir() { "CURRENT" } else { "BROKEN" };
     let mut out = row(obj! {"target" => obj! {"type" => "FOLDER", "label" => folder, "path" => folder, "source_status" => state, "files" => ids.len()},
-        "symbols" => list, "symbol_count" => symbols.len(), "not_followed" => quiet});
+        "symbols" => list, "symbol_count" => symbols.len(), "not_followed" => quiet.0, "functions_not_followed" => quiet.1});
     out.insert("called_by_folders".into(), cut(called_by));
     out.insert("calls_folders".into(), cut(calls));
     Ok((out, places))
