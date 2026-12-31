@@ -1504,6 +1504,23 @@ fn documents_of_the_project_are_searched_as_they_are() {
     assert!(json(&p, "kb.config.json").get("document_folders").is_none());
 }
 
+/// Vietnamese and Japanese names, also with the marks stored apart (NFD) as macOS does. Exact names only.
+#[test]
+fn document_folders_with_vietnamese_and_japanese_names_are_found() {
+    for name in ["tai-lieu", "tailieu", "Tài liệu", "Ta\u{300}i lie\u{323}\u{302}u", "ドキュメント", "ト\u{3099}キュメント", "資料"] {
+        let t = Tmp::new();
+        let (repo, p) = (kit(&t, b"fake"), project(&t));
+        put(&p, &format!("web/{name}/a.md"), "# a\n");
+        for other in ["tai-lieu-cu", "du-lieu", "資料室", "データ"] {
+            put(&p, &format!("{other}/a.md"), "# a\n");
+        }
+        ok(plugin("kb", &repo, &p, &["--language", "en", "--apply"]));
+        // written as the disk has it, so that the index finds it
+        assert_eq!(strings(&json(&p, ".qkb/config.json")["knowledge_paths"]), ["kb".to_owned(), format!("web/{name}")]);
+        assert_eq!(strings(&json(&p, "kb.config.json")["search"]["read_paths"]), ["kb/".to_owned(), format!("web/{name}/")]);
+    }
+}
+
 /// The choice counts for config files that the user edited too: these keys change, nothing else.
 #[test]
 fn the_choice_for_documents_reaches_edited_configs() {
