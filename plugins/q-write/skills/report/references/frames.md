@@ -110,10 +110,10 @@ Steps: one action per step; the condition or place comes before the action; ever
 
 To hold while someone speaks. At most 350 words (JA 800 characters) and one table.
 
-1. **Title** that says the finding or the request; then date, author, period.
+1. **Title**: the finding or the request in about 10 words; then date, author, period.
 2. **First paragraph**: the request with amount and date, and the finding it rests on. Without a request: the finding and what it means.
-3. **Two to four parts**, each with a heading that states its point, in the order of the talk: the reason that weighs most first.
+3. **Two to four parts**, each under a short heading (gist, SKILL.md rule 3), the reason that weighs most first.
 4. **What is not known or not covered**, and what speaks against the request: its own part, never a footnote.
 5. **Next step**: who does what by when, as far as the sources say.
 
-Write for the reader, not about your working material: "theo ghi chú", a list of `chưa có thông tin`, a suggestion of your own go to the hand-over note; an inference is a careful sentence ("có thể …"), without the label. A figure you worked out shows its base (`212 / 4.820 mã, 4,4%`).
+Write for the reader, not about your working material: "theo ghi chú", a list of `chưa có thông tin`, a suggestion of your own go to the hand-over note; an inference is a line ➞ in careful words ("có thể …"), no label. A figure you worked out shows its base (`212 / 4.820 mã, 4,4%`).
