@@ -1,7 +1,9 @@
 //! The forms of a transcript that `transcript-check` reads, told apart by their content: JSON of whisper.cpp
 //! (`transcription`) and of openai-whisper, faster-whisper and WhisperX (`segments`), SRT, WebVTT, the lines of
 //! whisper.cpp (`[00:00.000 --> 00:05.000] text`) and of sherpa-onnx (`0.318 -- 6.865: text`), and plain
-//! `[mm:ss] Name: text`. Also the speaker turns of a diarization file (sherpa-onnx or RTTM).
+//! `[mm:ss] Name: text`, and the table that openai-whisper writes (`start`, `end`, `text` with tabs, in milliseconds).
+//! Also the speaker turns of a diarization file (sherpa-onnx or RTTM). A text whose time cannot be read is kept apart
+//! (`Lost`), never dropped.
 
 use super::re;
 use qlib::err::QErr;
@@ -16,10 +18,23 @@ const MAX_BYTES: u64 = 256 * 1024 * 1024;
 pub const ONE_PER_TURN: &str = "sherpa-onnx, one text for each turn";
 const EMPTY: &str = "the file is empty: an engine can fail on every segment and still end with exit code 0; read what it printed";
 
-re_static!(CUE, r"^\s*(\d+(?::\d+){1,2}[.,]\d+)\s*-->\s*(\d+(?::\d+){1,2}[.,]\d+)");
+// without a fraction of a second only when nothing else stands on the line
+re_static!(CUE, r"^\s*(\d+(?::\d+){1,2}(?:[.,]\d+)?)\s*-->\s*(\d+(?::\d+){1,2}(?:[.,]\d+|(?=\s*$)))(.*)$");
+// `align:start position:0%`, `X1:40 Y1:20`: where a cue stands on the picture
+re_static!(SETTING, r"^[A-Za-z][A-Za-z0-9]*:[\w.,%-]+$");
+// something with an arrow and digits, but no cue
+re_static!(BAD_CUE, r"^[\s\d:.,]*\d[\s\d:.,]*(?:[-–—=]+\s*[>→]|[-–—=]*→|--+)[\s\d:.,]*$");
+// the same between two cues, where no text is expected: `00:0x:04 --> 00:00:08`, `nan --> nan`
+re_static!(BAD_TIMES, r"^(?!.*[^\W\d_]{5})(?=.*(?:\d|nan|null|none))[^\n]{0,60}(?:[-–—=]+\s*>|→|--)", I);
+re_static!(VTT_NOTE, r"^(?:WEBVTT|NOTE|STYLE|REGION|X-TIMESTAMP-MAP)(?![^\s=:])");
+// lines of a form with both times where one of them is broken: `[00:05 --> ] text`, `nan -- 6.8: text`, `[00:05] text`
+re_static!(BAD_LINE, r"^\s*(?:\[[^\]]*[-–—=]+\s*>[^\]]*\]|\[\s*\d+:\d\d[^\]]*\]|(?:-?[\d.,:]+|nan|inf|none|null)\s+--+\s+(?:-?[\d.,:]+|nan|inf|none|null):)\s*(.*)$", I);
+// `[--:--]` is what the compact transcript writes; `[00:75]`, `[??:12]` are nobody's time
+re_static!(BAD_STAMP, r"^\s*[\[(［（【]\s*[\d?_x-]{1,3}(?:[:：][\d?_x-]{1,3}){1,2}(?:[.,]\d+)?\s*[\])］）】]\s*(.*)$");
+re_static!(TSV_HEAD, r"^start\tend\ttext\s*$", I);
 re_static!(WHISPER_LINE, r"^\s*\[(\d+(?::\d+){1,2}[.,]\d+)\s*-->\s*(\d+(?::\d+){1,2}[.,]\d+)\]\s*(.*)$");
 re_static!(SHERPA_LINE, r"^\s*(\d+\.\d+)\s+--\s+(\d+\.\d+):\s*(.*)$");
-re_static!(PLAIN, r"^\s*[\[(]?(\d{1,3}(?::[0-5]\d){1,2}(?:[.,]\d+)?)(?:\s*(?:-|–|—|~|-->)\s*(\d{1,3}(?::[0-5]\d){1,2}(?:[.,]\d+)?))?[\])]?\s*(.*)$");
+re_static!(PLAIN, r"^\s*[\[(［（【]?(\d{1,3}(?:[:：][0-5]\d){1,2}(?:[.,]\d+)?)(?:\s*(?:-|–|—|~|〜|～|-->)\s*(\d{1,3}(?:[:：][0-5]\d){1,2}(?:[.,]\d+)?))?[\])］）】]?\s*(.*)$");
 re_static!(NAME, r"^([^\s:：\[\](){}][^:：\[\](){}]{0,39}?)\s*[:：]\s*(.*)$");
 re_static!(LABEL, r"^\s*[\[(]?((?:speaker|spk)[ _]?\d+|\(speaker [^)]*\))[\])]?\s*[:：]?\s*(.*)$", I);
 re_static!(VOICE, r"^<v(?:\.[^\s>]*)?\s+([^>]+)>");
@@ -30,7 +45,7 @@ re_static!(TURN, r"^\s*(\d+\.\d+)\s+--\s+(\d+\.\d+)\s+(\S+)");
 re_static!(RTTM, r"^SPEAKER\s+\S+\s+\S+\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+\S+\s+\S+\s+(\S+)");
 
 pub fn statics() -> Vec<&'static qlib::re::StaticRe> {
-    vec![&CUE, &WHISPER_LINE, &SHERPA_LINE, &PLAIN, &NAME, &LABEL, &VOICE, &TAG, &MARK, &TURN, &RTTM]
+    vec![&CUE, &SETTING, &BAD_CUE, &BAD_TIMES, &VTT_NOTE, &BAD_LINE, &BAD_STAMP, &TSV_HEAD, &WHISPER_LINE, &SHERPA_LINE, &PLAIN, &NAME, &LABEL, &VOICE, &TAG, &MARK, &TURN, &RTTM]
 }
 
 /// What the engine says about its own certainty; each value only where the form has it.
@@ -53,17 +68,60 @@ pub struct Segment {
     pub trust: Trust,
 }
 
+/// A text of the file without a time that can be read.
+pub struct Lost {
+    /// It stands before this segment.
+    pub before: usize,
+    pub text: String,
+    pub speaker: Option<String>,
+    /// `false`: a line above the first time, which may be a heading.
+    pub segment: bool,
+}
+
+#[derive(Default)]
+pub struct Parts {
+    segments: Vec<Segment>,
+    lost: Vec<Lost>,
+}
+
+impl Parts {
+    fn lose(&mut self, text: &str, speaker: Option<String>, segment: bool) {
+        if text.chars().any(char::is_alphanumeric) {
+            self.lost.push(Lost { before: self.segments.len(), text: text.to_owned(), speaker, segment });
+        }
+    }
+
+    /// A segment, or a lost text when it has no start.
+    fn add(&mut self, start: Option<f64>, s: Segment) {
+        match start {
+            Some(start) if !s.text.is_empty() => self.segments.push(Segment { start, ..s }),
+            Some(_) => {}
+            None => self.lose(&s.text, s.speaker, true),
+        }
+    }
+}
+
 pub struct Transcript {
     pub form: &'static str,
     pub segments: Vec<Segment>,
+    pub lost: Vec<Lost>,
     /// Speaker turns for which the engine wrote no text.
     pub silent: Vec<Turn>,
 }
 
 impl Transcript {
+    fn new(form: &'static str, parts: Parts) -> Transcript {
+        Transcript { form, segments: parts.segments, lost: parts.lost, silent: vec![] }
+    }
+
     /// The last time the transcript names.
     pub fn last(&self) -> f64 {
         self.segments.iter().map(|s| s.end.unwrap_or(s.start)).fold(0.0, f64::max)
+    }
+
+    /// The time of the segment before a lost text.
+    pub fn after(&self, l: &Lost) -> Option<f64> {
+        l.before.checked_sub(1).and_then(|i| self.segments.get(i)).map(|s| s.start)
     }
 
     pub fn labelled(&self) -> bool {
@@ -72,7 +130,7 @@ impl Transcript {
 }
 
 pub fn seconds(stamp: &str) -> f64 {
-    let s = stamp.replace(',', ".");
+    let s = stamp.replace(',', ".").replace('：', ":");
     s.split(':').fold(0.0, |sum, part| sum * 60.0 + text::py_float(part).unwrap_or(0.0))
 }
 
@@ -106,6 +164,18 @@ fn f(v: &Value, key: &str) -> Option<f64> {
     x.as_f64().or_else(|| x.as_str().and_then(text::py_float)).filter(|x| x.is_finite())
 }
 
+/// A time of a JSON field: seconds, or a stamp such as `00:01:02.500`.
+fn time(v: &Value, key: &str) -> Option<f64> {
+    f(v, key).or_else(|| v.get(key)?.as_str().and_then(clock)).filter(|x| *x >= 0.0)
+}
+
+/// `00:01:02,500`, and nothing that only looks like it.
+fn clock(stamp: &str) -> Option<f64> {
+    let parts: Vec<&str> = text::strip(stamp).split(':').collect();
+    let digits = |p: &&str| p.starts_with(|c: char| c.is_ascii_digit()) && p.chars().all(|c| c.is_ascii_digit() || c == '.' || c == ',');
+    ((2..=3).contains(&parts.len()) && parts.iter().all(digits)).then(|| seconds(text::strip(stamp)))
+}
+
 fn mean(all: impl Iterator<Item = f64>) -> Option<f64> {
     let (n, sum) = all.fold((0u32, 0.0), |(n, s), x| (n + 1, s + x));
     (n > 0).then(|| sum / f64::from(n))
@@ -116,11 +186,12 @@ fn clean(t: &str) -> String {
 }
 
 /// `transcription` of whisper.cpp (`-oj`, `-ojf`).
-fn whisper_cpp(list: &[Value]) -> Vec<Segment> {
-    let one = |v: &Value| {
-        let time = |k: &str| {
-            let ms = v.get("offsets").and_then(|o| f(o, k)).map(|x| x / 1000.0);
-            ms.or_else(|| v.get("timestamps").and_then(|t| t.get(k)).and_then(Value::as_str).map(seconds))
+fn whisper_cpp(list: &[Value]) -> Parts {
+    let mut out = Parts::default();
+    for v in list {
+        let at = |k: &str| {
+            let ms = v.get("offsets").and_then(|o| f(o, k)).map(|x| x / 1000.0).filter(|x| *x >= 0.0);
+            ms.or_else(|| v.get("timestamps").and_then(|t| time(t, k)))
         };
         let tokens = v.get("tokens").and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
         // `[_BEG_]` and the time tokens say nothing about a word
@@ -128,26 +199,28 @@ fn whisper_cpp(list: &[Value]) -> Vec<Segment> {
             let s = t.get("text").and_then(Value::as_str).unwrap_or("");
             !s.starts_with("[_") && s.chars().any(|c| c.is_alphanumeric() || c == '\u{fffd}')
         });
-        Some(Segment {
-            start: time("from")?,
-            end: time("to"),
-            text: clean(v.get("text").and_then(Value::as_str)?),
+        let segment = Segment {
+            start: 0.0,
+            end: at("to"),
+            text: clean(v.get("text").and_then(Value::as_str).unwrap_or("")),
             speaker: v.get("speaker").and_then(Value::as_str).map(str::to_owned),
             trust: Trust { p: mean(spoken.filter_map(|t| f(t, "p"))), ..Trust::default() },
-        })
-    };
-    list.iter().filter_map(one).collect()
+        };
+        out.add(at("from"), segment);
+    }
+    out
 }
 
 /// `segments` of openai-whisper, faster-whisper and WhisperX, or a bare list of such objects.
-fn segments(list: &[Value]) -> Vec<Segment> {
-    let one = |v: &Value| {
+fn segments(list: &[Value]) -> Parts {
+    let mut out = Parts::default();
+    for v in list {
         let words = v.get("words").and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
         let p = mean(words.iter().filter_map(|w| f(w, "probability").or_else(|| f(w, "score"))));
-        Some(Segment {
-            start: f(v, "start")?,
-            end: f(v, "end"),
-            text: clean(v.get("text").and_then(Value::as_str)?),
+        let segment = Segment {
+            start: 0.0,
+            end: time(v, "end"),
+            text: clean(v.get("text").and_then(Value::as_str).unwrap_or("")),
             speaker: v.get("speaker").and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_owned),
             trust: Trust {
                 p,
@@ -155,14 +228,18 @@ fn segments(list: &[Value]) -> Vec<Segment> {
                 no_speech: f(v, "no_speech_prob"),
                 compression: f(v, "compression_ratio"),
             },
-        })
-    };
-    list.iter().filter_map(one).collect()
+        };
+        out.add(time(v, "start"), segment);
+    }
+    out
 }
 
 fn from_json(t: &str) -> Result<Transcript, QErr> {
     // Python writes NaN, which is not JSON
-    let data = pyjson::loads(t).or_else(|_| pyjson::loads(&t.replace(": NaN", ": null")));
+    let data = pyjson::loads(t).or_else(|_| {
+        let odd = [": NaN", ":NaN", ": Infinity", ":Infinity", ": -Infinity", ":-Infinity"];
+        pyjson::loads(&odd.iter().fold(t.to_owned(), |t, x| t.replace(x, ": null")))
+    });
     let data = match data {
         Ok(v) => v,
         Err(e) => {
@@ -178,16 +255,16 @@ fn from_json(t: &str) -> Result<Transcript, QErr> {
     if !rows.is_empty() && rows.iter().all(bare) {
         let text = |v: &Value| clean(v.get("text").and_then(Value::as_str).unwrap_or(""));
         let segment = |v| Segment { start: 0.0, end: None, text: text(v), speaker: None, trust: Trust::default() };
-        return Ok(Transcript { form: ONE_PER_TURN, segments: rows.iter().map(segment).collect(), silent: vec![] });
+        return Ok(Transcript { form: ONE_PER_TURN, segments: rows.iter().map(segment).collect(), lost: vec![], silent: vec![] });
     }
     if let Some(list) = data.get("transcription").and_then(Value::as_array) {
-        return Ok(Transcript { form: "whisper.cpp JSON", segments: whisper_cpp(list), silent: vec![] });
+        return Ok(Transcript::new("whisper.cpp JSON", whisper_cpp(list)));
     }
     let list = data.get("segments").and_then(Value::as_array).or(data.as_array());
     let Some(list) = list else {
         return Err(QErr::failed("JSON without `transcription` (whisper.cpp) or `segments` (whisper, WhisperX)"));
     };
-    Ok(Transcript { form: "whisper JSON", segments: segments(list), silent: vec![] })
+    Ok(Transcript::new("whisper JSON", segments(list)))
 }
 
 /// The label that WhisperX and others write before the text of a cue.
@@ -198,15 +275,42 @@ fn label(t: &str) -> Result<(Option<String>, String), QErr> {
     })
 }
 
-fn cues(t: &str) -> Result<Vec<Segment>, QErr> {
-    let (cue, voice, tag) = (re(&CUE)?, re(&VOICE)?, re(&TAG)?);
+fn cues(t: &str) -> Result<Parts, QErr> {
+    let (cue, setting, voice, tag) = (re(&CUE)?, re(&SETTING)?, re(&VOICE)?, re(&TAG)?);
     let lines: Vec<&str> = t.lines().collect();
-    let mut out = Vec::new();
+    let read = |raw: &str| -> Result<(Option<String>, String), QErr> {
+        let named = voice.match_start(raw).map(|v| text::strip(v.group_str(1)).to_owned());
+        let plain = tag.sub("", raw, 0)?.replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">");
+        let (found, body) = label(&clean(&plain.replace("&amp;", "&")))?;
+        Ok((named.or(found), body))
+    };
+    let place = |out: &mut Parts, texts: Vec<(bool, String)>| -> Result<(), QErr> {
+        for (broken, t) in texts {
+            let (speaker, body) = read(&t)?;
+            match out.segments.last_mut().filter(|_| !broken) {
+                // a blank line inside a cue
+                Some(s) => s.text = clean(&format!("{} {body}", s.text)),
+                None => out.lose(&body, speaker, broken),
+            }
+        }
+        Ok(())
+    };
+    let web = t.trim_start_matches(|c: char| c == '\u{feff}' || c.is_whitespace()).starts_with("WEBVTT");
+    let mut out = Parts::default();
+    let mut stray: Vec<&str> = Vec::new(); // lines since the last cue that belong to none
     let mut i = 0;
     while let Some(line) = lines.get(i) {
         i += 1;
-        let Some(m) = cue.match_start(line) else { continue };
+        let Some(m) = cue.match_start(line) else {
+            stray.push(line);
+            continue;
+        };
+        place(&mut out, stray_texts(&std::mem::take(&mut stray), web)?)?;
         let mut body: Vec<&str> = Vec::new();
+        // text on the line of the times
+        if !text::split_ws(m.group_str(3)).iter().all(|w| setting.is_match(w)) {
+            body.push(m.group_str(3));
+        }
         while let Some(l) = lines.get(i).filter(|l| !text::strip(l).is_empty() && cue.match_start(l).is_none()) {
             body.push(l);
             i += 1;
@@ -216,65 +320,134 @@ fn cues(t: &str) -> Result<Vec<Segment>, QErr> {
         if numbered && lines.get(i).is_some_and(|l| cue.match_start(l).is_some()) {
             body.pop();
         }
-        let raw = body.join(" ");
-        let named = voice.match_start(&raw).map(|v| text::strip(v.group_str(1)).to_owned());
-        let plain = tag.sub("", &raw, 0)?.replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">");
-        let (found, body) = label(&clean(&plain.replace("&amp;", "&")))?;
-        out.push(Segment {
-            start: seconds(m.group_str(1)),
-            end: Some(seconds(m.group_str(2))),
-            text: body,
-            speaker: named.or(found),
-            trust: Trust::default(),
-        });
+        // the next cue is broken and no blank line stands before it
+        let bad = re(&BAD_CUE)?;
+        let mut kept = body.len();
+        if let Some(at) = body.iter().position(|l| bad.is_match(l)) {
+            let own = |l: &&str| text::strip(l).chars().all(|c| c.is_ascii_digit());
+            kept = if at > 0 && body.get(at - 1).is_some_and(own) { at - 1 } else { at };
+        }
+        stray = body.split_off(kept);
+        let (speaker, body) = read(&body.join(" "))?;
+        let (start, end) = (seconds(m.group_str(1)), Some(seconds(m.group_str(2))));
+        out.add(Some(start), Segment { start, end, text: body, speaker, trust: Trust::default() });
+    }
+    place(&mut out, stray_texts(&stray, false)?)?;
+    Ok(out)
+}
+
+/// The texts among the lines between two cues (no number, no name of the next cue, no note of WebVTT), and whether a
+/// broken time stands before each.
+fn stray_texts(lines: &[&str], name_follows: bool) -> Result<Vec<(bool, String)>, QErr> {
+    let (bad, note) = (re(&BAD_TIMES)?, re(&VTT_NOTE)?);
+    let blank = |l: &&str| text::strip(l.trim_start_matches('\u{feff}')).is_empty();
+    let blocks: Vec<&[&str]> = lines.split(blank).filter(|b| !b.is_empty()).collect();
+    let mut out = Vec::new();
+    for (i, block) in blocks.iter().enumerate() {
+        if block.first().is_some_and(|l| note.match_start(l.trim_start_matches('\u{feff}')).is_some()) {
+            continue;
+        }
+        // a line of its own that touches a cue of WebVTT is the name of the cue
+        if name_follows && i + 1 == blocks.len() && block.len() == 1 && !lines.last().is_none_or(blank) {
+            continue;
+        }
+        let mut texts: Vec<(bool, String)> = vec![(false, String::new())];
+        for l in *block {
+            let number = text::strip(l).chars().all(|c| c.is_ascii_digit());
+            if bad.is_match(l) {
+                texts.push((true, String::new()));
+            } else if !number
+                && let Some((_, last)) = texts.last_mut()
+            {
+                last.push_str(l);
+                last.push(' ');
+            }
+        }
+        out.extend(texts.into_iter().filter(|t| !text::strip(&t.1).is_empty()));
     }
     Ok(out)
 }
 
-/// Lines with both times: whisper.cpp on the screen, sherpa-onnx.
-fn timed_lines(t: &str, form: &'static qlib::re::StaticRe) -> Result<Vec<Segment>, QErr> {
-    let form = re(form)?;
-    let mut out = Vec::new();
+/// Lines with both times: whisper.cpp on the screen, sherpa-onnx. Other lines are messages of the program.
+fn timed_lines(t: &str, form: &'static qlib::re::StaticRe) -> Result<Parts, QErr> {
+    let (form, bad) = (re(form)?, re(&BAD_LINE)?);
+    let mut out = Parts::default();
     for line in t.lines() {
-        let Some(m) = form.match_start(line) else { continue };
+        let Some(m) = form.match_start(line) else {
+            if let Some(b) = bad.match_start(line) {
+                let (speaker, body) = label(&clean(b.group_str(1)))?;
+                out.lose(&body, speaker, true);
+            }
+            continue;
+        };
         let (speaker, body) = label(&clean(m.group_str(3)))?;
         let (start, end) = (seconds(m.group_str(1)), Some(seconds(m.group_str(2))));
-        out.push(Segment { start, end, text: body, speaker, trust: Trust::default() });
+        out.add(Some(start), Segment { start, end, text: body, speaker, trust: Trust::default() });
     }
     Ok(out)
 }
 
-fn plain(t: &str) -> Result<Vec<Segment>, QErr> {
-    let (line_re, name, mark) = (re(&PLAIN)?, re(&NAME)?, re(&MARK)?);
-    let mut out: Vec<Segment> = Vec::new();
+/// The table of openai-whisper: milliseconds, and a tab in the text is a space.
+fn table(t: &str) -> Parts {
+    let mut out = Parts::default();
+    for line in t.lines().skip(1).filter(|l| !text::strip(l).is_empty()) {
+        let cells: Vec<&str> = line.splitn(3, '\t').collect();
+        let ms = |i: usize| cells.get(i).copied().and_then(text::py_float).filter(|x| x.is_finite() && *x >= 0.0).map(|x| x / 1000.0);
+        let text = clean(cells.get(2).copied().unwrap_or(line));
+        out.add(ms(0).filter(|_| cells.len() == 3), Segment { start: 0.0, end: ms(1), text, speaker: None, trust: Trust::default() });
+    }
+    out
+}
+
+fn plain(t: &str) -> Result<Parts, QErr> {
+    enum At {
+        Segment(usize),
+        Lost(usize),
+    }
+    let (line_re, bad, name, mark) = (re(&PLAIN)?, re(&BAD_STAMP)?, re(&NAME)?, re(&MARK)?);
+    let mut out = Parts::default();
+    let mut last: Option<At> = None;
     for line in t.lines().filter(|l| !l.starts_with('#')) {
         let line = mark.sub("", line, 0)?;
-        match line_re.match_start(&line) {
-            Some(m) => out.push(Segment {
+        if let Some(m) = line_re.match_start(&line) {
+            last = Some(At::Segment(out.segments.len()));
+            out.segments.push(Segment {
                 start: seconds(m.group_str(1)),
                 end: m.group(2).map(seconds),
                 text: clean(m.group_str(3)),
                 speaker: None,
                 trust: Trust::default(),
-            }),
-            None => {
-                if let Some(last) = out.last_mut() {
-                    last.text = clean(&format!("{} {line}", last.text));
-                }
+            });
+            continue;
+        }
+        let body = clean(bad.match_start(&line).map_or(line.as_str(), |b| b.group_str(1)));
+        let old = if bad.match_start(&line).is_some() { None } else { last.as_ref() };
+        let into = match old {
+            Some(At::Segment(i)) => out.segments.get_mut(*i).map(|s| &mut s.text),
+            Some(At::Lost(i)) => out.lost.get_mut(*i).map(|s| &mut s.text),
+            None => None,
+        };
+        match into {
+            Some(text) => *text = clean(&format!("{text} {body}")),
+            None if body.chars().any(char::is_alphanumeric) => {
+                let segment = bad.match_start(&line).is_some();
+                out.lost.push(Lost { before: out.segments.len(), text: body, speaker: None, segment });
+                last = Some(At::Lost(out.lost.len() - 1));
             }
+            None => {}
         }
     }
     // "Kết luận: …" is a name only where names stand before most lines, or where the same one comes again
-    let split = |s: &Segment| {
-        name.match_start(&s.text).map(|m| (text::strip(m.group_str(1)).to_owned(), m.group_str(2).to_owned()))
-    };
-    let named: Vec<Option<(String, String)>> = out.iter().map(split).collect();
-    let most = named.iter().flatten().count() * 10 >= out.len() * 8;
-    for (i, s) in out.iter_mut().enumerate() {
-        let Some(Some((who, rest))) = named.get(i) else { continue };
+    let split = |t: &String| name.match_start(t).map(|m| (text::strip(m.group_str(1)).to_owned(), m.group_str(2).to_owned()));
+    let mut rows: Vec<(&mut Option<String>, &mut String)> = out.segments.iter_mut().map(|s| (&mut s.speaker, &mut s.text)).collect();
+    rows.extend(out.lost.iter_mut().filter(|l| l.segment).map(|l| (&mut l.speaker, &mut l.text)));
+    let named: Vec<Option<(String, String)>> = rows.iter().map(|r| split(r.1)).collect();
+    let most = named.iter().flatten().count() * 10 >= rows.len() * 8;
+    for ((speaker, text), found) in rows.into_iter().zip(&named) {
+        let Some((who, rest)) = found else { continue };
         let again = named.iter().flatten().filter(|(n, _)| n == who).count() > 1;
         if (most || again) && text::split_ws(who).len() <= 5 {
-            (s.speaker, s.text) = (Some(who.clone()), rest.clone());
+            (*speaker, *text) = (Some(who.clone()), rest.clone());
         }
     }
     Ok(out)
@@ -293,22 +466,32 @@ pub fn parse(t: &str) -> Result<Transcript, QErr> {
     let json = head.starts_with('{') || head.starts_with("[{") || head.starts_with("[\n") || head.starts_with("[]");
     let mut found = if json {
         from_json(head)?
+    } else if any_line(head.lines().next().unwrap_or(""), &TSV_HEAD)? {
+        Transcript::new("whisper TSV", table(head))
     } else if any_line(t, &WHISPER_LINE)? {
-        Transcript { form: "whisper.cpp text", segments: timed_lines(t, &WHISPER_LINE)?, silent: vec![] }
+        Transcript::new("whisper.cpp text", timed_lines(t, &WHISPER_LINE)?)
     } else if any_line(t, &CUE)? {
-        let form = if head.starts_with("WEBVTT") { "WebVTT" } else { "SRT" };
-        Transcript { form, segments: cues(t)?, silent: vec![] }
+        Transcript::new(if head.starts_with("WEBVTT") { "WebVTT" } else { "SRT" }, cues(t)?)
     } else if any_line(t, &SHERPA_LINE)? {
-        Transcript { form: "sherpa-onnx text", segments: timed_lines(t, &SHERPA_LINE)?, silent: vec![] }
+        Transcript::new("sherpa-onnx text", timed_lines(t, &SHERPA_LINE)?)
     } else {
-        Transcript { form: "plain", segments: plain(t)?, silent: vec![] }
+        Transcript::new("plain", plain(t)?)
     };
-    if found.form != ONE_PER_TURN {
+    if found.form == "plain" {
+        // a time without a text says nothing, and the place of a lost text is counted without it
+        let empty: Vec<usize> = (0..found.segments.len()).filter(|i| found.segments.get(*i).is_some_and(|s| s.text.is_empty())).collect();
+        for l in &mut found.lost {
+            l.before -= empty.iter().filter(|i| **i < l.before).count();
+        }
         found.segments.retain(|s| !s.text.is_empty());
     }
     if found.segments.is_empty() {
+        let lost = found.lost.iter().filter(|l| l.segment).count();
+        if lost > 0 {
+            return Err(QErr::failed(format!("none of the {lost} text(s) has a time that can be read")));
+        }
         return Err(QErr::failed(
-            "no line with a time and a text: not SRT, VTT, whisper JSON, sherpa-onnx output or `[mm:ss] Name: text`, or the engine wrote nothing",
+            "no line with a time and a text: not SRT, VTT, TSV, whisper JSON, sherpa-onnx output or `[mm:ss] Name: text`, or the engine wrote nothing",
         ));
     }
     Ok(found)

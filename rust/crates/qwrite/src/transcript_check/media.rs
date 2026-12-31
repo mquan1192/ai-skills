@@ -11,6 +11,9 @@ const STEPS: u32 = 50;
 /// A header box or element larger than this is not read.
 const MAX_HEAD: u64 = 64 * 1024 * 1024;
 
+const RATES: std::ops::RangeInclusive<u32> = 4_000..=768_000;
+const MAX_CHANNELS: u16 = 64;
+
 pub struct Sound {
     /// Level of each step in dB below full scale.
     levels: Vec<f32>,
@@ -47,6 +50,15 @@ fn part(b: &[u8], from: usize, n: usize) -> &[u8] {
 
 /// Reads up to the start of the samples.
 fn wav_head<R: Read + Seek>(r: &mut R, total: u64) -> Result<Wav, QErr> {
+    let wav = wav_fields(r, total)?;
+    // a step of 20 ms is read at once, and a slow rate would mean millions of steps
+    if !RATES.contains(&wav.rate) || !(1..=MAX_CHANNELS).contains(&wav.channels) {
+        return Err(QErr::failed(format!("damaged WAV header: {} samples a second, {} channels", wav.rate, wav.channels)));
+    }
+    Ok(wav)
+}
+
+fn wav_fields<R: Read + Seek>(r: &mut R, total: u64) -> Result<Wav, QErr> {
     let mut head = [0u8; 12];
     r.read_exact(&mut head).map_err(|_| QErr::failed("not a WAV file"))?;
     if part(&head, 0, 4) != b"RIFF" || part(&head, 8, 4) != b"WAVE" {
@@ -89,7 +101,7 @@ impl Sound {
         let total = file.metadata().map_err(|e| io(&e))?.len();
         let mut r = BufReader::with_capacity(1 << 18, file);
         let wav = wav_head(&mut r, total)?;
-        if wav.format != 1 || wav.bits != 16 || wav.channels == 0 || wav.rate < STEPS {
+        if wav.format != 1 || wav.bits != 16 {
             return Err(QErr::failed(
                 "not PCM 16 bit: write one with `ffmpeg -nostdin -i IN -vn -ac 1 -ar 16000 -c:a pcm_s16le OUT.wav`",
             ));

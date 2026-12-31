@@ -26,11 +26,18 @@ re_static!(CUT, r"stopped at the token limit \(\d+ tokens for (\d+(?:\.\d+)?) s"
 // UTF-8 that a Windows program read as an old one-byte code page
 re_static!(
     GARBLED,
-    "\u{FFFD}|(?:á[º»]|Ã|ã[\u{80}-\u{83}‚ƒ])[\u{80}-\u{BF}€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]|Æ[°¡]|Ä[‘\u{91}]|ß║|ß╗|πü|πé|πâ"
+    concat!(
+        "\u{FFFD}|(?:á[º»]|ã[\u{80}-\u{83}‚ƒ])[\u{80}-\u{BF}€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]|Æ[°¡]|Ä[‘\u{91}]|ß║|ß╗|πü|πé|πâ",
+        "|Ã[\u{80}-\u{9F}¡-ª¬-¶¸-º¼-¾€ƒ†‡ˆ‰Š‹ŒŽ˜™š›œžŸ]",
+        // ĐÃ”, NGÃ…: a capital Ã may stand before a mark; inside a word, or at the start of one, it is a broken Ô, Ó, Ò
+        "|(?<![^\\W\\d_])Ã[‘’“”](?=[^\\W\\d_])|(?<=[A-ZĐ])Ã[‘’“”](?=[A-ZĐ])"
+    )
 );
+// «cá», «má»”: a quotation of one's own, which ends in the same two characters
+re_static!(QUOTED, r"(?<![^\s(\[“\x22'])«[^«»]*»");
 
 pub fn statics() -> Vec<&'static qlib::re::StaticRe> {
-    vec![&CLOSING, &LOST, &CUT, &GARBLED]
+    vec![&CLOSING, &LOST, &CUT, &GARBLED, &QUOTED]
 }
 
 pub struct Finding {
@@ -52,6 +59,20 @@ pub struct Scope<'a> {
     pub mixed: &'a [(f64, String, String)],
     /// Labels were replaced by names.
     pub named: bool,
+}
+
+/// ISO 639-1, and what people write for the languages of this command.
+pub fn language(code: &str) -> Option<String> {
+    const CODES: &str = " aa ab ae af ak am an ar as av ay az ba be bg bh bi bm bn bo br bs ca ce ch co cr cs cu cv cy da de dv dz ee el en eo es et eu fa ff fi fj fo fr fy ga gd gl gn gu gv ha he hi ho hr ht hu hy hz ia id ie ig ii ik io is it iu ja jv ka kg ki kj kk kl km kn ko kr ks ku kv kw ky la lb lg li ln lo lt lu lv mg mh mi mk ml mn mr ms mt my na nb nd ne ng nl nn no nr nv ny oc oj om or os pa pi pl ps pt qu rm rn ro ru rw sa sc sd se sg si sk sl sm sn so sq sr ss st su sv sw ta te tg th ti tk tl tn to tr ts tt tw ty ug uk ur uz ve vi vo wa wo xh yi yo za zh zu yue fil ";
+    let code = match code {
+        "vn" | "vie" => "vi",
+        "jp" | "jpn" => "ja",
+        "eng" | "us" | "gb" => "en",
+        "kor" => "ko",
+        "cn" | "chi" | "zho" => "zh",
+        _ => code,
+    };
+    (!code.is_empty() && CODES.contains(&format!(" {code} "))).then(|| code.to_owned())
 }
 
 pub fn is_cjk(c: char) -> bool {
@@ -91,6 +112,11 @@ fn least_time(words: &[String], vietnamese: bool) -> f64 {
     words.iter().map(|w| if w.chars().all(is_cjk) { 1.0 / 12.0 } else { per_word }).sum()
 }
 
+/// The longest a text may take: a second for a word, half of that for a Japanese character.
+pub fn slow_time(t: &str) -> f64 {
+    units(t).iter().map(|w| if w.chars().all(is_cjk) { 0.5 } else { 1.0 }).sum()
+}
+
 fn has_vietnamese(t: &str) -> bool {
     text::nfc(t).to_lowercase().chars().any(|c| "ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ".contains(c))
 }
@@ -102,6 +128,9 @@ fn languages(t: &str) -> Vec<&'static str> {
         "the", "is", "this", "and", "of", "from", "will", "we", "are", "you", "have", "with", "that", "was", "were", "they", "not",
         "been", "would", "should",
     ];
+    // "the end of the month report" is a borrowed phrase; a sentence has one of these
+    const CLAUSE: [&str; 13] =
+        ["is", "will", "we", "are", "you", "have", "was", "were", "they", "not", "been", "would", "should"];
     let words = units(t);
     let kana = t.chars().filter(|c| ('\u{3041}'..='\u{30FF}').contains(c)).count();
     let mut english: Vec<&str> = words.iter().map(String::as_str).filter(|w| ENGLISH.contains(w)).collect();
@@ -110,7 +139,7 @@ fn languages(t: &str) -> Vec<&'static str> {
     // a capital letter: a name, which can stand in any language
     let small = |w: &&str| w.chars().next().is_some_and(char::is_lowercase);
     let vietnamese = text::split_ws(t).into_iter().filter(|w| small(w) && has_vietnamese(w)).count();
-    [("vi", vietnamese >= 2), ("ja", kana >= 3), ("en", english.len() >= 2)].into_iter().filter(|x| x.1).map(|x| x.0).collect()
+    [("vi", vietnamese >= 2), ("ja", kana >= 3), ("en", english.len() >= 2 && english.iter().any(|w| CLAUSE.contains(w)))].into_iter().filter(|x| x.1).map(|x| x.0).collect()
 }
 
 struct Out(Vec<Finding>);
@@ -119,6 +148,16 @@ impl Out {
     fn add(&mut self, level: &'static str, code: &'static str, at: Option<f64>, message: String) {
         self.0.push(Finding { level, code, at, message });
     }
+}
+
+/// Laughter, a filler, a yes or a no.
+fn is_call(word: &str) -> bool {
+    const CALLS: [&str; 47] = [
+        "ha", "hah", "haha", "hahaha", "hi", "hihi", "he", "hehe", "ho", "hoho", "há", "hề", "hì", "hê", "hí", "hờ", "ah", "à", "á",
+        "a", "ừ", "ờ", "ơ", "ư", "ừm", "uh", "um", "hm", "hmm", "mm", "la", "na", "no", "yes", "yeah", "ok", "okay", "vâng", "dạ",
+        "không", "はい", "いい", "うん", "ええ", "いえ", "どうも", "どう",
+    ];
+    CALLS.contains(&word) || !word.is_empty() && word.chars().all(|c| "はハあアうウえエへヘほホふフひヒわワんンっッー笑wｗ".contains(c))
 }
 
 /// A phrase that comes again and again without a break, inside one segment or over several.
@@ -166,7 +205,8 @@ fn loops(all: &[Segment], out: &mut Out) {
         let phrase: Vec<&str> = (start..start + period).map(name).collect();
         let sep = if phrase.iter().all(|w| w.chars().all(is_cjk)) { "" } else { " " };
         let at = stream.get(start).and_then(|w| all.get(w.1)).map(|s| s.start);
-        let level = if times >= 5 { "FAIL" } else { "CHECK" };
+        // people laugh, and say yes, as often as they like
+        let level = if times >= 5 && !phrase.iter().all(|w| is_call(w)) && !is_call(&phrase.concat()) { "FAIL" } else { "CHECK" };
         out.add(level, "TC01", at, format!("{times} times in a row: '{}'", quote(&phrase.join(sep))));
     }
 }
@@ -191,6 +231,11 @@ fn sound(t: &Transcript, scope: &Scope, out: &mut Out) {
     }
     spans.sort_by(|a, b| a.0.total_cmp(&b.0));
     let timed = t.segments.iter().any(|s| s.end.is_some());
+    if !timed {
+        // only start times: a text takes at most a second a word, and what is left up to the next one is a hole
+        let next = t.segments.iter().skip(1).map(|s| s.start).chain([scope.length.unwrap_or(0.0)]);
+        spans = t.segments.iter().zip(next).map(|(s, n)| (s.start, (s.start + slow_time(&s.text)).min(n.max(s.start)))).collect();
+    }
     let mut at = 0.0;
     let mut holes: Vec<(f64, f64)> = Vec::new();
     for (start, end) in spans {
@@ -214,7 +259,7 @@ fn sound(t: &Transcript, scope: &Scope, out: &mut Out) {
             Some(sound) => {
                 // the breath before and after a sentence belongs to it
                 let heard = sound.heard(from + 0.3, to - 0.3);
-                if timed && heard >= UNHEARD {
+                if heard >= UNHEARD && (timed || to - from >= HOLE) {
                     out.add("CHECK", "TC04", Some(from), format!("{heard:.0} s of sound without text, {place}"));
                 }
             }
@@ -306,6 +351,17 @@ fn times(t: &Transcript, scope: &Scope, out: &mut Out) {
             }
         }
         before = Some(s);
+    }
+    for (segment, level) in [(true, "FAIL"), (false, "CHECK")] {
+        let texts: Vec<String> = t.lost.iter().filter(|l| l.segment == segment).map(|l| format!("'{}'", quote(&l.text))).collect();
+        if texts.is_empty() {
+            continue;
+        }
+        let more = texts.len().saturating_sub(super::MAX_TEXTS);
+        let tail = if more > 0 { format!(" and {more} more: --all, or --full FILE") } else { String::new() };
+        let what = if segment { "segment(s) without a time that can be read, not checked" } else { "text(s) before the first time, a heading or lost" };
+        let shown: Vec<String> = texts.iter().take(super::MAX_TEXTS).cloned().collect();
+        out.add(level, "TC07", None, format!("{} {what}: {}{tail}", texts.len(), shown.join(", ")));
     }
     if let Some(length) = scope.length {
         let outside = t.segments.iter().filter(|s| s.start > length + 1.0);
@@ -403,8 +459,10 @@ fn speakers(t: &Transcript, scope: &Scope, out: &mut Out) {
             None => time.push((who, length)),
         }
     }
+    // a voice of a text without a time counts too
+    let lost = t.lost.iter().filter_map(|l| l.speaker.as_deref());
     // a voice that never holds the greater part of a segment was heard too
-    let mut heard: Vec<&str> = time.iter().map(|(n, _)| *n).chain(scope.mixed.iter().map(|(_, _, b)| b.as_str())).collect();
+    let mut heard: Vec<&str> = time.iter().map(|(n, _)| *n).chain(scope.mixed.iter().map(|(_, _, b)| b.as_str())).chain(lost).collect();
     // nor one whose turns came back without text: its label is only new when no name was given
     if !scope.named {
         heard.extend(t.silent.iter().map(|x| x.speaker.as_str()));
@@ -477,8 +535,9 @@ pub fn run(t: &Transcript, scope: &Scope) -> Result<Vec<Finding>, QErr> {
     if let Some(log) = scope.log {
         cut(t, log, &mut out)?;
     }
-    let garbled = re(&GARBLED)?;
-    let bad: Vec<&Segment> = t.segments.iter().filter(|s| garbled.is_match(&s.text)).collect();
+    let (garbled, quoted) = (re(&GARBLED)?, re(&QUOTED)?);
+    let broken = |s: &&Segment| garbled.is_match(&quoted.sub_fn(&s.text, 0, |_| " ".to_owned()));
+    let bad: Vec<&Segment> = t.segments.iter().filter(broken).collect();
     if let Some(first) = bad.first() {
         let n = bad.len();
         let what = format!("broken letters in {n} segment(s): the output went through a wrong code page: '{}'", quote(&first.text));
