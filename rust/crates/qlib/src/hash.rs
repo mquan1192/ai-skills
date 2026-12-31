@@ -16,7 +16,11 @@ pub fn sha256_hex(b: &[u8]) -> String {
 
 /// SHA-256 of a file, read in blocks.
 pub fn sha256_file(path: &Path) -> Result<String, QErr> {
-    let mut f = std::fs::File::open(path)?;
+    sha256_read(std::fs::File::open(path)?)
+}
+
+/// SHA-256 of what a reader gives, in blocks.
+pub fn sha256_read(mut f: impl Read) -> Result<String, QErr> {
     let mut h = Sha256::new();
     let mut buf = vec![0u8; 1 << 16];
     loop {
@@ -36,5 +40,6 @@ mod tests {
     #[test]
     fn known_digest() {
         assert_eq!(sha256_hex(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        assert_eq!(sha256_read(&b"abc"[..]).unwrap(), sha256_hex(b"abc"));
     }
 }

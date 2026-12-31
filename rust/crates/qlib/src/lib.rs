@@ -17,6 +17,7 @@ pub mod i18n;
 pub mod kbcfg;
 pub mod lock;
 pub mod num;
+pub mod office;
 pub mod out;
 pub mod proc;
 pub mod pyjson;

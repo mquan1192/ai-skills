@@ -4,21 +4,15 @@
 //! body; headers, footers, comments, deleted text and the old place of moved text are left out.
 
 use qlib::err::QErr;
+use qlib::office::Budget;
 use qlib::xml::{self, roxmltree};
 use qlib::zipx::Archive;
 use roxmltree::Node;
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::Path;
 
 const W: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-
-/// Most bytes of XML one file may unpack to; a report of a thousand pages has a fifth of it.
-const MAX_XML: u64 = 50 << 20;
-/// Most bytes of text: the commands hold every number, word and line of it.
-const MAX_TEXT: usize = 8 << 20;
-const SMALLER: &str = "split the file and compare the parts";
-/// Most tags inside each other. Word files have a few dozen; the readers below call themselves for each.
-const MAX_DEPTH: usize = 256;
 
 fn is(n: Node<'_, '_>, name: &str) -> bool {
     n.is_element() && n.tag_name().name() == name && n.tag_name().namespace() == Some(W)
@@ -39,29 +33,6 @@ fn level(name: &str) -> Option<usize> {
         return Some(1);
     }
     name.strip_prefix("heading").and_then(|r| r.trim().parse().ok()).filter(|n| (1..=9).contains(n))
-}
-
-/// The document, when its tags are not nested deeper than `MAX_DEPTH`. Without recursion: that is what it guards.
-fn parse(s: &str) -> Result<xml::roxmltree::Document<'_>, QErr> {
-    let doc = xml::parse(s)?;
-    let (mut n, mut depth) = (doc.root(), 0usize);
-    'nodes: loop {
-        if let Some(c) = n.first_child() {
-            (n, depth) = (c, depth + 1);
-            if depth > MAX_DEPTH {
-                return Err(QErr::usage(format!("more than {MAX_DEPTH} tags inside each other: not a file Word writes")));
-            }
-            continue;
-        }
-        while n.next_sibling().is_none() {
-            let Some(p) = n.parent() else { break 'nodes };
-            (n, depth) = (p, depth.saturating_sub(1));
-        }
-        if let Some(next) = n.next_sibling() {
-            n = next;
-        }
-    }
-    Ok(doc)
 }
 
 /// The text below a node on one line. A text box is written twice (`mc:Choice`, `mc:Fallback`): the copy is skipped.
@@ -125,15 +96,12 @@ pub fn is_word(path: &str) -> bool {
 pub fn read(path: &str) -> Result<String, QErr> {
     let mut zip = Archive::open(Path::new(path))?;
     let names = zip.names();
-    let mut left = MAX_XML;
+    let left = RefCell::new(Budget::default());
     let mut part = |name: &str| -> Result<Option<String>, QErr> {
         if !names.iter().any(|n| n == name) {
             return Ok(None);
         }
-        let data = zip.read_max(name, left).map_err(|e| {
-            if e.msg.contains("larger than") { QErr::usage(format!("more than {} MB of XML; {SMALLER}", MAX_XML >> 20)) } else { e }
-        })?;
-        left = left.saturating_sub(u64::try_from(data.len()).unwrap_or(u64::MAX));
+        let data = left.borrow_mut().read(&mut zip, name)?;
         xml::decode(&data).map(Some)
     };
     let Some(body) = part("word/document.xml")? else {
@@ -142,7 +110,7 @@ pub fn read(path: &str) -> Result<String, QErr> {
     // Word in Japanese or Vietnamese writes the style id "1" for the style named "heading 1"
     let mut styles = HashMap::new();
     if let Some(s) = part("word/styles.xml")? {
-        let doc = parse(&s)?;
+        let doc = left.borrow_mut().parse(&s)?;
         for style in doc.root_element().children().filter(|c| is(*c, "style")) {
             if let (Some(id), Some(n)) = (style.attribute((W, "styleId")), value(style, "name").and_then(level)) {
                 styles.insert(id.to_owned(), n);
@@ -150,15 +118,11 @@ pub fn read(path: &str) -> Result<String, QErr> {
         }
     }
     let mut out = Vec::new();
-    blocks(parse(&body)?.root_element(), &styles, &mut out);
+    blocks(left.borrow_mut().parse(&body)?.root_element(), &styles, &mut out);
     for name in ["word/footnotes.xml", "word/endnotes.xml"] {
         if let Some(s) = part(name)? {
-            blocks(parse(&s)?.root_element(), &styles, &mut out);
+            blocks(left.borrow_mut().parse(&s)?.root_element(), &styles, &mut out);
         }
     }
-    let text = out.join("\n");
-    if text.len() > MAX_TEXT {
-        return Err(QErr::usage(format!("more than {} MB of text; {SMALLER}", MAX_TEXT >> 20)));
-    }
-    Ok(text)
+    Ok(out.join("\n"))
 }

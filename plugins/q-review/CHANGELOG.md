@@ -15,6 +15,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ### Fixed
 - `code-check-report --root` reads file names with spaces (`docs/休暇 一覧.md:1`).
 - The section "Not reviewed, with reason" is found under a Vietnamese or Japanese heading as well (`R10`, `C05`, `DC10`), and `R08` names it "Not reviewed" instead of the old "NOT CHECKED".
+- `q review doc-scan` refuses an Office file with more than 50 MB of XML, 8 MB of text, 4 million tags or 256 tags inside each other; a small file made for it could use up the memory.
 
 ## [4.3.0] - 2026-12-31
 
