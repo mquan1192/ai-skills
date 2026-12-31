@@ -26,7 +26,7 @@ re_static!(
 );
 re_static!(
     K_EVIDENCE,
-    r"evidence|findings|rationale|^why\b|what we found|bằng chứng|căn cứ|phát hiện|dữ kiện|cơ sở(?!\s+(?:hạ tầng|dữ liệu))|lý do|根拠|調査結果|理由|事実|裏付け",
+    r"evidence|findings|rationale|^why\b|^(?:vì|tại) sao\b|^(?:なぜ|何故)|what we found|bằng chứng|căn cứ|phát hiện|dữ kiện|cơ sở(?!\s+(?:hạ tầng|dữ liệu))|lý do|根拠|調査結果|理由|事実|裏付け",
     I
 );
 re_static!(K_RISKS, r"risks?|caveats?|rủi ro|lưu ý|リスク|懸念", I);
@@ -492,7 +492,7 @@ mod tests {
             ),
             (
                 "evidence",
-                "Bằng chứng cho đề xuất|Dữ kiện|Căn cứ|Lý do chọn|Why|Why this option|提案の根拠|結論の理由|調査結果|根拠",
+                "Bằng chứng cho đề xuất|Dữ kiện|Căn cứ|Lý do chọn|Why|Why this option|Vì sao|Vì sao chọn phương án này|VÌ SAO đề xuất B|Tại sao|なぜ|なぜA案か|なぜこの案なのか|提案の根拠|結論の理由|調査結果|根拠",
             ),
             ("risks", "Rủi ro|Tóm tắt rủi ro|Nguồn rủi ro|Summary of risks|Transaction risks|リスクと対策|懸念点"),
             (
@@ -510,7 +510,7 @@ mod tests {
             }
         }
         // no part of a brief
-        for title in ["Bối cảnh", "Cơ sở dữ liệu", "Nguồn lực", "Background", "Resources", "Decision criteria", "Transactions", "背景", "費用", "次の会議"] {
+        for title in ["Bối cảnh", "Vì sáng tạo", "Cơ sở dữ liệu", "Nguồn lực", "Background", "Resources", "Decision criteria", "Transactions", "背景", "費用", "次の会議"] {
             assert_eq!(classify(title).unwrap(), None, "{title}");
         }
         // the conclusion must still come first

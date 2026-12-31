@@ -329,6 +329,26 @@ fn parse_number(tok: &str, lang: &str) -> Num {
     Num::Id
 }
 
+/// The numbers of a text with their scale words, sorted: "1.240 triệu" (vi) and "12億4,000万" (ja) are both 1240000000.
+pub(crate) fn amounts(t: &str, lang: &str) -> Result<Vec<String>, QErr> {
+    let line = text::nfkc(t);
+    let (mut out, mut pos) = (Vec::new(), 0);
+    while let Some(m) = re(&NUMBER)?.search_at(&line, pos) {
+        pos = m.end();
+        match parse_number(m.as_str(), lang) {
+            Num::Values(v) if v.len() == 1 => {
+                let (value, end) = read::amount(&line, v.iter().sum(), m.end(), lang)?;
+                pos = end;
+                out.push(fmt(value));
+            }
+            Num::Values(v) => out.extend(v.into_iter().map(fmt)),
+            Num::Id => out.push(m.as_str().to_owned()),
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+
 fn fmt(value: f64) -> String {
     if value.abs() < 1e15 {
         format!("{value:.6}").trim_end_matches('0').trim_end_matches('.').to_owned()

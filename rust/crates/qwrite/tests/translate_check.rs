@@ -215,6 +215,74 @@ fn t11_one_lost_paragraph() {
     }
 }
 
+/// Three texts of six paragraphs in vi, ja and en: `[text][language][paragraph]`.
+fn texts() -> Vec<[Vec<&'static str>; 3]> {
+    let all: Vec<Vec<&str>> = include_str!("data/paragraphs.txt")
+        .split("# ")
+        .skip(1)
+        .map(|part| part.split_once('\n').unwrap().1.trim().split("\n\n").collect())
+        .collect();
+    assert!(all.len() == 9 && all.iter().all(|p| p.len() == 6));
+    all.chunks(3).map(|c| [c[0].clone(), c[1].clone(), c[2].clone()]).collect()
+}
+
+/// Every run of `n` paragraphs of the texts, from one language to another.
+fn windows(from: usize, to: usize, n: usize) -> Vec<(Vec<&'static str>, Vec<&'static str>)> {
+    let cut = |t: &[Vec<&'static str>; 3], at: usize| (t[from][at..at + n].to_vec(), t[to][at..at + n].to_vec());
+    texts().iter().flat_map(|t| (0..=6 - n).map(|at| cut(t, at)).collect::<Vec<_>>()).collect()
+}
+
+#[test]
+fn t11_each_direction_notices_a_lost_paragraph_and_no_merge() {
+    const LANGS: [&str; 3] = ["vi", "ja", "en"];
+    for (from, to) in [(0, 1), (0, 2), (1, 0), (1, 2), (2, 0), (2, 1)] {
+        for (n, percent) in [(2, 65), (3, 55), (6, 50)] {
+            let (mut lost, mut noticed) = (0, 0);
+            for (source, good) in windows(from, to, n) {
+                let alarm = |target: &[String]| {
+                    let (code, out) = run(&source.join("\n\n"), &target.join("\n\n"), &["--to", LANGS[to]]);
+                    assert_eq!(code, 0, "{out}");
+                    has(&out, "T11")
+                };
+                let good: Vec<String> = good.into_iter().map(str::to_owned).collect();
+                assert!(!alarm(&good));
+                for i in 0..n {
+                    let mut target = good.clone();
+                    let gone = target.remove(i);
+                    lost += 1;
+                    noticed += usize::from(alarm(&target));
+                    // the same paragraph, joined to the one before it
+                    if i > 0 {
+                        target[i - 1] += &format!(" {gone}");
+                        assert!(!alarm(&target), "{target:?}");
+                    }
+                }
+            }
+            assert!(noticed * 100 >= lost * percent, "{} > {}, {n} paragraphs: {noticed} of {lost}", LANGS[from], LANGS[to]);
+        }
+    }
+}
+
+#[test]
+fn t11_a_section_with_short_paragraphs() {
+    let [vi, ja, en] = &texts()[2];
+    let shut = ["Trân trọng.", "よろしくお願いします。", "Kind regards."];
+    for (from, to, lang) in [(0, 1, "ja"), (0, 2, "en"), (1, 0, "vi"), (1, 2, "en"), (2, 0, "vi"), (2, 1, "ja")] {
+        let all = [vi, ja, en];
+        let text = |l: usize, skip: usize| {
+            let kept = all[l].iter().enumerate().filter(|(i, _)| *i != skip).map(|(_, p)| *p);
+            kept.chain([shut[l]]).collect::<Vec<_>>().join("\n\n")
+        };
+        let source = text(from, 9);
+        // the longest paragraph is gone; the short last line stands alone, or on the line before it
+        let (_, out) = run(&source, &text(to, 4), &["--to", lang]);
+        assert!(has(&out, "T11"), "{out}");
+        let joined = text(to, 9).replace(&format!("\n\n{}", shut[to]), &format!(" {}", shut[to]));
+        let (_, out) = run(&source, &joined, &["--to", lang]);
+        assert!(!has(&out, "T11"), "{out}");
+    }
+}
+
 #[test]
 fn t12_emptied_cells() {
     let source = "| 項目 | 値 | 備考 |\n|---|---|---|\n| 数量 | 10 | - |\n| 重さ | ○ |  |\n";

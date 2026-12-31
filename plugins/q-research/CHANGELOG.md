@@ -7,7 +7,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ### Changed
 - [BREAKING] Four skills became two. `/q-research:docs …` is now `/q-research:web docs …`, `/q-research:brief …` is now `/q-research:compare brief …`; the old names no longer work. `compare … brief` writes the table, then the brief from it, so search to decision takes two commands. The rules and formats are the same.
 - `web docs` no longer claims the right to read files: Claude Code asks before it reads outside the project. It has no shell; the commands of `library-docs.md` are given to you.
-- `q research brief-check` knows the usual headings "Tóm tắt và khuyến nghị", "Phương án chọn", "Dữ kiện", "Việc cần làm", "What we did not check", "Why", "要点", "未確認事項", "今後の進め方" and others, and the word that leads a heading decides: "Bằng chứng cho đề xuất" and "提案の根拠" are evidence, no longer the conclusion.
+- `q research brief-check` knows the usual headings "Tóm tắt và khuyến nghị", "Phương án chọn", "Dữ kiện", "Việc cần làm", "What we did not check", "Why", "Vì sao", "なぜ…", "要点", "未確認事項", "今後の進め方" and others, and the word that leads a heading decides: "Bằng chứng cho đề xuất" and "提案の根拠" are evidence, no longer the conclusion.
 
 ### Fixed
 - `q research brief-check` on a `.docx` file says that it is a Word file and which command shows its text.
