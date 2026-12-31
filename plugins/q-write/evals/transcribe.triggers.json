@@ -95,6 +95,13 @@
       "query": "Viết lời dẫn cho video 2 phút về quản lý kho."
     },
     {
+      "id": "transcribe-vi-n09",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "digest",
+      "query": "Anh gỡ băng rồi, giờ em tóm tắt giúp các quyết định chính."
+    },
+    {
       "id": "transcribe-en-o01",
       "lang": "en",
       "should_trigger": false,
@@ -121,6 +128,13 @@
       "should_trigger": false,
       "on_topic": true,
       "query": "I need a transcript of the recording from Monday's stock meeting."
+    },
+    {
+      "id": "transcribe-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "I've got six interview recordings on this laptop, get me transcripts with speaker labels."
     },
     {
       "id": "transcribe-en-n01",
@@ -191,6 +205,20 @@
       "should_trigger": false,
       "on_topic": true,
       "query": "録音データから話者ごとのテキストを作ってください。"
+    },
+    {
+      "id": "transcribe-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "取材のボイスメモを文字にしてください。固有名詞の一覧もあります。"
+    },
+    {
+      "id": "transcribe-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "打ち合わせの録画データから、誰が何を話したかをテキストで出してください。"
     },
     {
       "id": "transcribe-ja-n01",

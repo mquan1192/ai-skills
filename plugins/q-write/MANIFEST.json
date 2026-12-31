@@ -8,8 +8,8 @@
       "bytes": 531
     },
     "CHANGELOG.md": {
-      "sha256": "846352bb21cdcdd1d1d42204f93a2d9eef68208e9410544bdf02830c2b7bce6f",
-      "bytes": 26062
+      "sha256": "46876cf007bd9a5bd5faceabb1814b74a8504d4a178416bc5ce996eec1412f85",
+      "bytes": 26553
     },
     "README.en.md": {
       "sha256": "3ff7375eaf3bfc0031575ce33ec7186abc05d756f72b02409c15654c25361923",
@@ -28,12 +28,12 @@
       "bytes": 1502
     },
     "docs/details.en.md": {
-      "sha256": "b1277937c89126b0c4b0df9557775a9911e4c270ee1b72847061b5d20f21082d",
-      "bytes": 17457
+      "sha256": "08c0b3a2287829f8408cb29f89ddbdd8f9bc38565ad26b21d74989f102174728",
+      "bytes": 18112
     },
     "docs/details.md": {
-      "sha256": "a43a113778afecac659542872455cf5ec6555cf89b7fa6f0cacc888e7249bdf8",
-      "bytes": 18809
+      "sha256": "43fcb4a9393654856f9106e4fa973df143c9b95ccc2ae85a6296fd82d3053828",
+      "bytes": 19557
     },
     "docs/edit-scripts.en.md": {
       "sha256": "6afd5747ea0d8782fb1790332f9ce3ee0baf1807ab1b3f37aa54f83bbc9ceb5f",
@@ -132,8 +132,8 @@
       "bytes": 7448
     },
     "evals/transcribe.triggers.json": {
-      "sha256": "20133a462589d47f2d3c6b1ef6f30aafd9afc351aa7dd6b722009f11653774db",
-      "bytes": 6680
+      "sha256": "802a74b9d7927b5a4a18ab7cc0e156c3779e895933b62abd8f323d1e7127bba6",
+      "bytes": 7605
     },
     "evals/translate.triggers.json": {
       "sha256": "6a24cc8678aaa721a48f888593e8190afd820baee08cba0d2ef94ff49b14f4d7",
@@ -456,12 +456,12 @@
       "bytes": 3261
     },
     "skills/transcribe/SKILL.md": {
-      "sha256": "0e689dca78bb86b20603c76d85d2d0986cc16c79c532ad1b2b4fcf55a935080d",
-      "bytes": 9910
+      "sha256": "6a9de25c4e0d183257859d75723a7a701fde8eea303635300c5c4eebff396c4c",
+      "bytes": 10196
     },
     "skills/transcribe/references/batch.md": {
-      "sha256": "4e08f8c97b1c42e18ddb76eccfa909bb2f8fe8eef8ffa7d5568f802b32a9d39e",
-      "bytes": 3605
+      "sha256": "4639504315121462e8ed7c7ca6e26f13ce01f8f81bb9fd3caeadaae8507deeb4",
+      "bytes": 3997
     },
     "skills/transcribe/references/engines.md": {
       "sha256": "3413cb9d08a91fea1189f175dd47e50f61a28df92c64a98f7b8aaa0e98670145",

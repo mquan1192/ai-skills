@@ -597,3 +597,359 @@ fn test_one_text_for_each_turn() {
     let (code, out) = run(&texts, &["--diar", &one]);
     assert!(code == 2 && out.contains("6 texts for 1 speaker turns"), "{out}");
 }
+
+/// Files of one test, then the command on them.
+fn with(files: &[(&str, &str)], args: &[&str]) -> (i32, String, Tmp) {
+    let tmp = Tmp::new();
+    for (name, text) in files {
+        tmp.write(name, text);
+    }
+    let argv: Vec<String> = args.iter().map(|a| a.strip_prefix('@').map_or_else(|| (*a).to_owned(), |p| tmp.path(p))).collect();
+    let mut all = vec!["transcript-check"];
+    all.extend(argv.iter().map(String::as_str));
+    let (out, err, code) = common::run(&all);
+    (code, out + &err, tmp)
+}
+
+#[test]
+fn test_tc07_a_text_without_a_time_is_never_dropped() {
+    let hello = "Xin chào mọi người";
+    let price = "Giá hợp đồng là hai tỷ đồng";
+    let end = "Cảm ơn mọi người đã đến họp";
+    let whisper = |mid: &str| format!(r#"{{"segments":[{{"start":0,"end":4,"text":"{hello}"}},{mid},{{"start":8,"end":12,"text":"{end}"}}]}}"#);
+    let cpp = |mid: &str| format!(r#"{{"transcription":[{{"offsets":{{"from":0,"to":4000}},"text":"{hello}"}},{mid},{{"offsets":{{"from":8000,"to":12000}},"text":"{end}"}}]}}"#);
+    let srt = |mid: &str| format!("1\n00:00:00,000 --> 00:00:04,000\n{hello}\n\n{mid}\n\n3\n00:00:08,000 --> 00:00:12,000\n{end}\n");
+    for text in [
+        whisper(&format!(r#"{{"start":null,"end":null,"text":"{price}"}}"#)),
+        whisper(&format!(r#"{{"text":"{price}"}}"#)),
+        whisper(&format!(r#"{{"start":"abc","end":8,"text":"{price}"}}"#)),
+        whisper(&format!(r#"{{"start":NaN,"end":8,"text":"{price}"}}"#)),
+        whisper(&format!(r#"{{"start":-4,"end":8,"text":"{price}"}}"#)),
+        cpp(&format!(r#"{{"text":"{price}"}}"#)),
+        cpp(&format!(r#"{{"offsets":{{"from":null}},"timestamps":{{"from":"??"}},"text":"{price}"}}"#)),
+        srt(&format!("2\n00:00:04,000 -> 00:00:08,000\n{price}")),
+        srt(&format!("2\n00:00:04,000 –> 00:00:08,000\n{price}")),
+        srt(&format!("2\n00:00:0x,000 --> 00:00:08,000\n{price}")),
+        srt(&format!("00:00:04,000 --> \n{price}")),
+        format!("1\n00:00:00,000 --> 00:00:04,000\n{hello}\n2\n00:00:04,000 -> 00:00:08,000\n{price}\n3\n00:00:08,000 --> 00:00:12,000\n{end}\n"),
+        format!("WEBVTT\n\nNOTE made by hand\n\n00:00.000 --> 00:04.000\n{hello}\n\n00:04.000 -> 00:08.000\n{price}\n\n00:08.000 --> 00:12.000\n{end}\n"),
+        format!("[00:00:00.000 --> 00:00:04.000] {hello}\n[00:00:04.000 --> ] {price}\n[00:00:08.000 --> 00:00:12.000] {end}\n"),
+        format!("0.000 -- 4.000: {hello}\nnan -- 8.000: {price}\n8.000 -- 12.000: {end}\n"),
+        format!("[00:00] {hello}\n[00:75] {price}\n[00:08] {end}\n"),
+        format!("start\tend\ttext\n0\t4000\t{hello}\n\t\t{price}\n8000\t12000\t{end}\n"),
+    ] {
+        let (code, out, tmp) = with(&[("t.txt", &text)], &["@t.txt", "--out", "@o.txt", "--all"]);
+        assert_eq!(code, 1, "{text}: {out}");
+        assert!(out.contains(", 2 segments, "), "{text}: {out}");
+        assert!(out.contains("FAIL TC07 1 segment(s) without a time that can be read, not checked: 'Giá hợp đồng"), "{text}: {out}");
+        assert!(out.contains(&format!("WITHOUT TIME after 00:00: {price}")), "{text}: {out}");
+        // at its place, and still there when the compact transcript is read
+        let made = std::fs::read_to_string(tmp.path("o.txt")).unwrap();
+        let lines: Vec<&str> = made.lines().skip(1).collect();
+        assert_eq!(lines, [format!("[00:00] {hello}"), format!("[--:--] {price} [? TC07]"), format!("[00:08] {end}")], "{text}");
+        let again = common::run(&["transcript-check", &tmp.path("o.txt")]);
+        assert!(again.2 == 1 && again.0.contains("2 segments") && again.0.contains("FAIL TC07 1 segment(s)"), "{}", again.0);
+        // and a quote from it is found
+        let text = tmp.write("q.md", format!("“{price}” (00:05)"));
+        let found = common::run(&["transcript-check", "quotes", &text, &tmp.path("t.txt")]);
+        assert_eq!(found.2, 0, "{}{}", found.0, found.1);
+    }
+    // more than three: the count, and all of them in the full list
+    let many: Vec<String> = (0..5).map(|i| format!(r#"{{"text":"câu số {i} không có giờ"}}"#)).collect();
+    let (_, out, tmp) = with(&[("t.json", &whisper(&many.join(",")))], &["@t.json", "--full", "@f.txt"]);
+    assert!(out.contains("FAIL TC07 5 segment(s)") && out.contains("and 2 more: --all, or --full FILE"), "{out}");
+    assert_eq!(std::fs::read_to_string(tmp.path("f.txt")).unwrap().matches("WITHOUT TIME").count(), 5);
+    let (code, out) = run(r#"{"segments":[{"text":"không có giờ"}]}"#, &[]);
+    assert!(code == 2 && out.contains("none of the 1 text(s) has a time"), "{out}");
+}
+
+#[test]
+fn test_what_is_no_lost_text() {
+    for (text, segments) in [
+        // a blank line inside a cue, a cue without a text, settings behind the times, the style block of WebVTT
+        ("1\n00:00:00,000 --> 00:00:04,000\nXin chào mọi người\n\nta bắt đầu nhé\n\n2\n00:00:04,000 --> 00:00:08,000\n\n3\n00:00:08,000 --> 00:00:12,000\nCảm ơn\n", 2),
+        ("WEBVTT - họp\nKind: captions\n\nSTYLE\n::cue { color: red }\n\nintro\n00:00.000 --> 00:04.000 align:start position:0%\nXin chào mọi người\n\nNOTE\nghi chú dài\n\nhai\n00:04.000 --> 00:08.000\nCảm ơn\n", 2),
+        // whole seconds, text on the line of the times
+        ("1\n00:00:00 --> 00:00:04\nXin chào\n\n2\n00:00:04 --> 00:00:08\nCảm ơn\n", 2),
+        ("00:00:00,000 --> 00:00:04,000 Xin chào mọi người\n\n00:00:04,000 --> 00:00:08,000 Cảm ơn\n", 2),
+        // messages of the engines
+        ("Creating recognizer ...\n----\n0.000 -- 4.000: Xin chào\n4.000 -- 8.000: Cảm ơn\nElapsed seconds: 3.1 s\n", 2),
+        ("whisper_init_from_file: loading model\n\n[00:00:00.000 --> 00:00:04.000]  Xin chào\n[00:00:04.000 --> 00:00:08.000]  Cảm ơn\nwhisper_print_timings: total time = 1.2 ms\n", 2),
+        // a line that goes on
+        ("［00:00］ Lan：Xin chào mọi người,\nta bắt đầu\n【00:04】 Lan：Cảm ơn\n", 2),
+        ("start\tend\ttext\n0\t4000\tXin chào\n4000\t8000\tCảm ơn\n", 2),
+    ] {
+        let (code, out) = run(text, &["--json"]);
+        let v = json(&out);
+        assert_eq!((code, v["segments"].as_i64(), v["findings"].as_array().unwrap().len()), (0, Some(segments), 0), "{text}: {out}");
+        assert_eq!(v["without_time"].as_array().unwrap().len(), 0, "{text}: {out}");
+    }
+    let (_, _, tmp) = with(&[("t.srt", "1\n00:00:00,000 --> 00:00:04,000\nXin chào\n\nta bắt đầu\n")], &["@t.srt", "--out", "@o.txt"]);
+    assert!(std::fs::read_to_string(tmp.path("o.txt")).unwrap().contains("[00:00] Xin chào ta bắt đầu"));
+    // a heading above the first time: a hint, and it stays in the file
+    let (code, out, tmp) = with(&[("t.txt", "Họp kho tuần 50\n\n[00:01] Lan: Xin chào\n[00:05] Lan: Cảm ơn\n")], &["@t.txt", "--out", "@o.txt"]);
+    assert!(code == 0 && out.contains("CHECK TC07 1 text(s) before the first time"), "{out}");
+    assert!(std::fs::read_to_string(tmp.path("o.txt")).unwrap().contains("\n# Họp kho tuần 50\n[00:01] Lan: Xin chào"));
+    assert_eq!(common::run(&["transcript-check", &tmp.path("o.txt")]).2, 0);
+}
+
+#[test]
+fn test_out_does_not_lose_corrections() {
+    let text = "0.500 -- 3.400: Chúng ta họp về kho.\n4.200 -- 7.200: 本日は在庫を確認します。\n";
+    let (code, _, tmp) = with(&[("t.txt", text)], &["@t.txt", "--out", "@o.txt", "--full", "@f.txt"]);
+    assert_eq!(code, 0);
+    let (t, o, f) = (tmp.path("t.txt"), tmp.path("o.txt"), tmp.path("f.txt"));
+    let go = |more: &[&str]| common::run(&[&["transcript-check", t.as_str(), "--out", &o, "--full", &f], more].concat());
+    assert_eq!(go(&[]).2, 0);
+    let made = std::fs::read_to_string(&o).unwrap();
+    // the line ends of a Windows editor are no correction
+    std::fs::write(&o, made.replace('\n', "\r\n")).unwrap();
+    assert_eq!(go(&[]).2, 0);
+    for fixed in [made.replace("kho", "kho Bình Dương"), made.replace("t.txt", "bản đã sửa"), format!("{made}\n"), made.lines().skip(1).collect()] {
+        std::fs::write(&o, &fixed).unwrap();
+        let before = std::fs::read_to_string(&f).unwrap();
+        let (_, err, code) = go(&[]);
+        assert!(code == 2 && err.contains("--force"), "{err}");
+        assert_eq!((std::fs::read_to_string(&o).unwrap(), std::fs::read_to_string(&f).unwrap()), (fixed, before));
+    }
+    assert_eq!(go(&["--force"]).2, 0);
+    assert_eq!(std::fs::read_to_string(&o).unwrap(), made);
+    // one file for two outputs, also when it is not there yet and written in two ways
+    let folder = tmp.path("");
+    let other = format!("{folder}/./new.txt");
+    let (_, err, code) = common::run(&["transcript-check", &t, "--out", &tmp.path("new.txt"), "--full", &other]);
+    assert!(code == 2 && err.contains("same file") && !std::path::Path::new(&other).exists(), "{err}");
+    // never a recording, whatever it is called with
+    let media = tmp.write("rec.M4A", "sound");
+    assert_eq!(common::run(&["transcript-check", &t, "--out", &media, "--force"]).2, 2);
+    assert_eq!(std::fs::read_to_string(&media).unwrap(), "sound");
+}
+
+#[test]
+fn test_damaged_wav_header_is_an_error() {
+    let tmp = Tmp::new();
+    let text = tmp.write("t.txt", good());
+    for (channels, rate) in [(65_535u16, u32::MAX), (1, u32::MAX), (1, 60), (0, 8000), (65_535, 8000)] {
+        let mut b = wav(1.0, &[]);
+        b[22..24].copy_from_slice(&channels.to_le_bytes());
+        b[24..28].copy_from_slice(&rate.to_le_bytes());
+        let audio = tmp.write("a.wav", b);
+        let (out, err, code) = common::run(&["transcript-check", &text, "--audio", &audio]);
+        assert!(code == 2 && err.contains("damaged WAV header"), "{channels} {rate}: {out}{err}");
+    }
+}
+
+#[test]
+fn test_batch_never_writes_over_a_recording_or_a_text() {
+    let tmp = Tmp::new();
+    let (media, texts) = (tmp.path("ghi âm"), tmp.path("chép lời"));
+    for d in [&media, &texts] {
+        std::fs::create_dir_all(d).unwrap();
+    }
+    std::fs::write(format!("{media}/a.mp3"), "sound").unwrap();
+    std::fs::write(format!("{media}/b.xyz"), "sound").unwrap();
+    std::fs::write(format!("{texts}/a.txt"), "[00:01] Lan: Xin chào mọi người\n").unwrap();
+    std::fs::write(format!("{media}/c.mp3"), "sound").unwrap();
+    for target in [format!("{media}/a.mp3"), format!("{media}/../ghi âm/a.mp3"), format!("{texts}/a.txt")] {
+        let (_, err, code) = common::run(&["transcript-check", "batch", &media, &texts, "--todo", &target, "--force"]);
+        assert_eq!(code, 2, "{target}: {err}");
+    }
+    assert_eq!(std::fs::read_to_string(format!("{media}/a.mp3")).unwrap(), "sound");
+    assert!(std::fs::read_to_string(format!("{texts}/a.txt")).unwrap().contains("Xin chào"));
+    // its own list may lie beside the texts, and is written again
+    let list = format!("{texts}/todo.txt");
+    for _ in 0..2 {
+        let (out, err, code) = common::run(&["transcript-check", "batch", &media, &texts, "--todo", &list, "--force"]);
+        assert_eq!(code, 1, "{out}{err}");
+        assert!(std::fs::read_to_string(&list).unwrap().ends_with("/c.mp3\n"));
+    }
+}
+
+#[test]
+fn test_batch_says_what_it_left_out() {
+    let tmp = Tmp::new();
+    let (media, texts) = (tmp.path("m"), tmp.path("t"));
+    std::fs::create_dir_all(&media).unwrap();
+    std::fs::create_dir_all(&texts).unwrap();
+    let put = |p: String| std::fs::write(p, "[00:01] Lan: Xin chào mọi người\n").unwrap();
+    for f in ["ok.mp3", "ok.ogg", "lesson.mpg", "book.m4b", "voice.oga", "plan.pdf", "sheet.pdf", "README"] {
+        put(format!("{media}/{f}"));
+    }
+    put(format!("{texts}/ok.mp3.txt"));
+    put(format!("{texts}/lesson.mpg.vi.txt"));
+    put(format!("{texts}/book.txt"));
+    let (out, _, code) = common::run(&["transcript-check", "batch", &media, &texts]);
+    assert!(code == 1 && out.contains("5 recordings, 3 with a usable transcript; 2 missing"), "{out}");
+    // the text of ok.mp3 is not the one of ok.ogg
+    assert!(out.contains("/ok.ogg: no transcript") && out.contains("/voice.oga: no transcript"), "{out}");
+    assert!(out.contains("NOTE left out: files that are no recording by their name: 2 .pdf, 1 no extension\n"), "{out}");
+    // one text cannot be both
+    put(format!("{texts}/ok.txt"));
+    std::fs::remove_file(format!("{texts}/ok.mp3.txt")).unwrap();
+    let (out, _, _) = common::run(&["transcript-check", "batch", &media, &texts]);
+    assert!(out.contains("TODO duplicate") && out.contains("same file as"), "{out}");
+    #[cfg(unix)]
+    {
+        std::fs::create_dir_all(tmp.path("outside")).unwrap();
+        std::os::unix::fs::symlink(tmp.path("outside"), format!("{media}/linked")).unwrap();
+        let (out, _, _) = common::run(&["transcript-check", "batch", &media, &texts]);
+        assert!(out.contains("1 linked folder(s): ") && out.contains("/m/linked"), "{out}");
+    }
+    // nothing but unknown kinds: say which
+    let (_, err, code) = common::run(&["transcript-check", "batch", &tmp.path("t"), &texts]);
+    assert!(code == 2 && err.contains("left out") && err.contains(".txt"), "{err}");
+}
+
+const TALK: &str = "[00:03] Lan: Chào mọi người, cuộc họp hôm nay có ba việc cần chốt.
+[00:12] Bình: Chi phí thuê kho là 1.500 đô một tháng, tăng 5% so với năm ngoái.
+[00:25] Lan: Vậy hai mươi lăm triệu đồng là quá cao cho quý này.
+[00:40] Sato: 十五件のエラーのうち、十件は修正済みです。
+[00:55] Sato: 契約の更新は1月31日までに決めなければなりません。
+[01:10] Emma: You can't ship the export module before the 15th, that's my view.
+[01:25] Emma: We need 1,200 units and 0.5 percent spare.
+[02:40] Bình: Hạn chót là 31/12, không lùi thêm lần nào nữa.
+[14:05] Lan: Tôi sẽ gửi biên bản cho mọi người trước năm giờ chiều.
+";
+
+#[test]
+fn test_quotes_keep_whole_numbers_and_words() {
+    for (text, want) in [
+        ("“Chi phí thuê kho là 15.00 đô một tháng” (00:12)", "FAIL TQ01"),
+        ("“Chi phí thuê kho là 1.5 đô một tháng” (00:12)", "FAIL TQ01"),
+        ("“thuê kho là 500 đô một tháng” (00:12)", "FAIL TQ01"),
+        ("“Chi phí thuê kho là 1,500 đô một tháng” (00:12)", "CHECK TQ01 line 1: same words at 00:12, a number written another way (1,500 here, 1.500 there)"),
+        ("“Chi phí thuê kho là 1500 đô một tháng” (00:12)", "CHECK TQ01"),
+        ("“tăng 5 so với năm ngoái” (00:12)", "CHECK TQ01"),
+        ("“lăm triệu đồng là quá cao” (00:25)", "CHECK TQ01 line 1: starts or ends inside a number"),
+        ("「五件のエラーのうち、十件は修正済みです」(00:40)", "CHECK TQ01 line 1: starts or ends inside a number"),
+        ("「契約の更新は1月3日までに決めなければなりません」(00:55)", "FAIL TQ01"),
+        ("「契約の更新は1月3」、「契約の更新は11月31日までに決め」(00:55)", "FAIL TQ01"),
+        ("“You can ship the export module” [01:10]", "FAIL TQ01"),
+        ("“ship the export module before the 5th” [01:10]", "FAIL TQ01"),
+        ("“hip the export module before” [01:10]", "FAIL TQ01"),
+        ("“We need 200 units and” [01:25]", "FAIL TQ01"),
+        ("“and 5 percent spare” [01:25], “units and 5 percent spare” [01:25]", "FAIL TQ01"),
+        ("“Hạn chót là 3/12, không lùi” [02:40]", "FAIL TQ01"),
+        ("“Hạn chót là 3112, không lùi” [02:40]", "FAIL TQ01"),
+        ("“Hạn chót là 31.12, không lùi” [02:40]", "CHECK TQ01"),
+    ] {
+        let (code, out) = quotes(text, TALK, &[]);
+        assert_eq!((code, out.contains(want)), (i32::from(want.starts_with("FAIL")), true), "{text}: {out}");
+    }
+    for text in [
+        "“thuê kho là 1.500 đô một tháng – tăng 5 % so với năm ngoái” (00:12)",
+        "“Vậy hai mươi lăm triệu đồng” (00:25)",
+        "「契約の更新は、１月３１日までに決め」(00:55)",
+        "“you can’t ship the export module before the 15th” [01:10]",
+        "“HẠN CHÓT LÀ 31-12: KHÔNG LÙI THÊM” [02:40]",
+    ] {
+        let (code, out) = quotes(text, TALK, &[]);
+        assert_eq!((code, rules(&out).len()), (0, 0), "{text}: {out}");
+    }
+}
+
+#[test]
+fn test_quotes_in_every_form() {
+    // wrapped, block quotes with a name before or behind, single and Japanese marks, a cell of a table
+    for text in [
+        "- Bình: \"Chi phí thuê kho là 1.500 đô\n  một tháng\" (00:12)",
+        "> Vậy hai mươi lăm triệu đồng là quá cao\n> cho quý này.\n> — Lan, 00:25",
+        "> **Bình** (02:40): Hạn chót là 31/12, không lùi thêm lần nào nữa.",
+        "> [00:12] Bình: Chi phí thuê kho là 1.500 đô một tháng\n> [00:25] Lan: Vậy hai mươi lăm triệu đồng là quá cao",
+        "Emma said ‘you can't ship the export module before the 15th’ [01:10].",
+        "Emma: 'We need 1,200 units and 0.5 percent spare' [01:25]",
+        "the team's view (\"we need 1,200 units and 0.5 percent spare\", 01:25) is the users' view",
+        "佐藤さん：『契約の更新は1月31日までに決めなければなりません』（00:55）",
+        "| 14:05 | Lan | “Tôi sẽ gửi biên bản cho mọi người” |",
+    ] {
+        let (code, out) = quotes(text, TALK, &[]);
+        assert_eq!((code, rules(&out).len(), out.contains(" 0 without a time")), (0, 0, true), "{text}: {out}");
+        // the same with other words
+        let words = text.replace("kho", "xe").replace("triệu", "tỷ").replace("không", "sẽ").replace("ship", "sell").replace("units", "boxes").replace("契約", "予約").replace("biên bản", "báo cáo");
+        assert_eq!(quotes(&words, TALK, &[]).0, 1, "{words}");
+    }
+    // notes in a block quote are nobody's words
+    let (code, out) = quotes("> Lưu ý: bản này chưa được mọi người duyệt.\n\n> [!NOTE]\n> Bản này chưa được mọi người duyệt.\n", TALK, &[]);
+    assert_eq!(code, 2, "{out}");
+    // the line where the quote starts
+    let (_, out) = quotes("Họp kho.\n\n- Bình: “Chi phí thuê xe là\n  1.500 đô” (00:12)", TALK, &[]);
+    assert!(out.contains("FAIL TQ01 line 3"), "{out}");
+}
+
+#[test]
+fn test_tq02_only_for_the_time_of_the_quote() {
+    let said = "“Chào mọi người, cuộc họp hôm nay có ba việc cần chốt”";
+    for (text, timed) in [
+        (format!("Họp 14:00 ngày 3/1, chị Lan nói {said}"), false),
+        (format!("Cuộc họp (14:00) có chị Lan nói {said}"), false),
+        (format!("Họp lúc 9:30, chị Lan mở đầu: {said}."), false),
+        (format!("会議（14:00開始）で{said}"), false),
+        (format!("The meeting started at 14:00 and Lan said {said}"), false),
+        (format!("16:30 Lan nói {said}"), false),
+        (format!("Gửi lại lúc 3:30 chiều: {said}"), false),
+        (format!("{said} (00:03)"), true),
+        (format!("[00:01 – 00:09] {said}"), true),
+        (format!("Lan, 00:03: {said}"), true),
+    ] {
+        let (code, out) = quotes(&text, TALK, &[]);
+        assert_eq!((code, rules(&out).len(), out.contains(" 0 without a time")), (0, 0, timed), "{text}: {out}");
+    }
+    for text in [format!("{said} (14:05)"), format!("[14:05] Lan: {said}"), format!("{said} – 14:05"), format!("Lan (05:03) nói {said}"), format!("{said} [05:00-05:30]")] {
+        let (code, out) = quotes(&text, TALK, &[]);
+        assert!(code == 1 && out.contains("FAIL TQ02 line 1: stands at 00:03"), "{text}: {out}");
+    }
+    // parts that are minutes apart are two quotes, and a time between them belongs to neither
+    let (code, out) = quotes("“Chào mọi người […] Tôi sẽ gửi biên bản” (07:00)", TALK, &[]);
+    assert!(code == 1 && out.contains("CHECK TQ01 line 1: joined from places far apart, 00:03 and 14:05") && out.contains("FAIL TQ02"), "{out}");
+    let (code, out) = quotes("“Chào mọi người […] là quá cao cho quý này” (00:25)", TALK, &[]);
+    assert_eq!((code, rules(&out).len()), (0, 0), "{out}");
+}
+
+#[test]
+fn test_tc11_capitals_before_a_mark() {
+    for t in ["Khẩu hiệu ghi “ĐOÀN KẾT LÀ ĐÃ”.", "ĐÃ… thôi nhé.", "ĐÃ…thôi nhé", "‘KHÔNG THỂ NGÃ’", "“ĐÃ” và “NGÃ” – BÃ–", "«ĐÃ», «cá», «má»…"] {
+        let all = sherpa(&[(0.0, 9.0, t), (10.0, 19.0, t), (20.0, 29.0, t)]);
+        assert!(!run(&all, &[]).1.contains("TC11"), "{t}");
+    }
+    for t in ["Ã”ng Tuáº¥n Ä‘Ã£ nÃ³i", "TÃ”I ÄÃƒ NÃ“I", "tá»« chá»‘i", "Ã“c Ã’a"] {
+        assert!(run(&sherpa(&[(0.0, 9.0, t)]), &[]).1.contains("CHECK TC11"), "{t}");
+    }
+}
+
+#[test]
+fn test_options_that_make_no_sense() {
+    let vi = sherpa(&[(0.0, 4.0, VI)]);
+    for (langs, want) in [("vn", ""), ("VIE", ""), ("vi-VN", ""), ("jp", "TC08"), ("eng", "TC08")] {
+        assert_eq!(codes(&vi, &["--lang", langs]), want, "{langs}");
+    }
+    for args in [["--lang", "vx"], ["--lang", "vi,qq"], ["--speakers", "-3"], ["--speakers", "0"]] {
+        assert_eq!(run(&vi, &args).0, 2, "{args:?}");
+    }
+    assert_eq!(quotes("“Chào mọi người, cuộc họp”", TALK, &["--tolerance", "-5"]).0, 2);
+}
+
+#[test]
+fn test_tc04_holes_with_start_times_only() {
+    let hole = "[00:01] Lan: chào\n[00:20] Lan: rồi\n[59:00] Lan: hết\n";
+    let (_, out) = run(hole, &[]);
+    assert!(out.contains("CHECK TC04 [00:21] no text for 3519 s, 00:21 to 59:00"), "{out}");
+    // a long turn that is read slowly is no hole
+    let words = "từ ".repeat(80);
+    assert_eq!(codes(&format!("[00:01] Lan: {words}xong\n[01:15] Lan: hết\n").replace("từ từ", "một câu"), &["--json"]), "");
+    let turn: Vec<String> = (0..60).map(|i| format!("câu{i}")).collect();
+    assert_eq!(codes(&format!("[00:01] Lan: {}\n[01:15] Lan: hết\n", turn.join(" ")), &[]), "");
+}
+
+#[test]
+fn test_laughter_and_borrowed_phrases() {
+    for t in ["ha ".repeat(13), "vâng ".repeat(12), "ハ".repeat(30), "はい、".repeat(14), "no, ".repeat(14)] {
+        let (code, out) = run(&sherpa(&[(0.0, 20.0, &t)]), &[]);
+        assert!(code == 0 && out.contains("CHECK TC01"), "{t}: {out}");
+    }
+    for t in ["sử dụng ".repeat(12), "the export ".repeat(12), "在庫の".repeat(12)] {
+        assert_eq!(run(&sherpa(&[(0.0, 20.0, &t)]), &[]).0, 1, "{t}");
+    }
+    for t in ["Team đã chốt phần end of the month report", "Anh gửi giúp em bản summary of the call from Emma nhé", "月末に end of the month report を確認します"] {
+        assert_eq!(codes(&sherpa(&[(0.0, 9.0, t)]), &[]), "", "{t}");
+    }
+}

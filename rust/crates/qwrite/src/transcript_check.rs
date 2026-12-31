@@ -21,7 +21,7 @@ use qlib::err::QErr;
 use qlib::pyjson::{self, Opts, Value};
 use qlib::re::{Re, StaticRe};
 use qlib::{obj, out, text};
-use read::{Segment, Transcript};
+use read::Transcript;
 use std::path::Path;
 
 /// Lines of one rule before "and N more".
@@ -34,8 +34,14 @@ const MAX_PLACES: usize = 12;
 const MAX_TURN: f64 = 45.0;
 /// A pause that ends a turn.
 const PAUSE: f64 = 10.0;
-/// First words of every file this command writes; such a file may be written again.
+/// First words of every file this command writes; such a file may be written again as long as its first line still
+/// holds the checksum of the rest.
 const MARK: &str = "# q write transcript-check";
+const SUM: &str = " sum=";
+/// How a text without a readable time stands in the compact transcript.
+const NO_TIME: &str = "[--:--]";
+/// Texts of one finding.
+const MAX_TEXTS: usize = 3;
 const NOTE: &str =
     "NOTE no program can tell whether a sentence is what was said: play the places above, and the decisions, before you rely on them";
 
@@ -56,7 +62,7 @@ const SPEC: Spec = Spec::new(
         Opt::value("log").help("what the engine printed while it worked"),
         Opt::value("out").help("write the compact transcript, one line per turn"),
         Opt::value("full").help("write every finding and every place to hear again"),
-        Opt::flag("force").help("replace an --out or --full file that this command did not write"),
+        Opt::flag("force").help("replace an --out or --full file that this command did not write, or that was changed since"),
         Opt::flag("all").help("no limit on the lines"),
         Opt::flag("json"),
     ],
@@ -83,20 +89,64 @@ pub(crate) fn unreadable(path: &str, e: &QErr) -> i32 {
     2
 }
 
-/// Write a file that an option names. It never replaces an input, nor a file of somebody else.
-fn write(path: &str, content: &str, inputs: &[&str], force: bool) -> Result<(), QErr> {
+/// The same file, whatever way its path is written.
+fn same_file(a: &str, b: &str) -> bool {
+    let one = |p: &str| {
+        let real = qlib::fs::normcase(&qlib::fs::realpath(Path::new(p)).to_string_lossy());
+        // the usual file system of macOS knows no case either
+        if cfg!(target_os = "macos") { real.to_lowercase() } else { real }
+    };
+    one(a) == one(b)
+}
+
+/// The first line of a file of this command, with the checksum of everything below it.
+fn sealed(first: &str, rest: &str) -> String {
+    format!("{first}{SUM}{}\n{rest}", checksum(first, rest))
+}
+
+fn checksum(first: &str, rest: &str) -> String {
+    text::slice(&qlib::hash::sha256_hex(format!("{first}\n{rest}").as_bytes()), 0, Some(16)).to_owned()
+}
+
+/// Did this command write the file, and did nobody change it since? An editor that only turned the line ends counts as
+/// no change.
+fn untouched(b: &[u8]) -> bool {
+    let Ok(t) = std::str::from_utf8(b) else { return false };
+    let t = qlib::fs::universal_newlines(t.trim_start_matches('\u{feff}'));
+    let Some((head, rest)) = t.split_once('\n').filter(|(h, _)| h.starts_with(MARK)) else { return false };
+    head.rsplit_once(SUM).is_some_and(|(first, sum)| checksum(first, rest) == sum)
+}
+
+/// May the file that an option names be written? Never over an input or a recording, and over a file that somebody else
+/// wrote or changed only with `force`.
+fn may_write(path: &str, inputs: &[&str], force: bool) -> Result<(), QErr> {
     let target = Path::new(path);
-    if target.exists() {
-        let real = qlib::fs::realpath(target);
-        if inputs.iter().any(|i| qlib::fs::realpath(Path::new(i)) == real) {
-            return Err(QErr::usage(format!("{path} is an input of this command: name another file")));
-        }
-        let own = std::fs::read(target).is_ok_and(|b| b.starts_with(MARK.as_bytes()));
-        if !own && !force {
-            return Err(QErr::usage(format!("{path} exists and was not written by this command: another name, or --force")));
-        }
+    if batch::is_media(target) {
+        return Err(QErr::usage(format!("{path} has the name of a recording: name another file")));
     }
-    qlib::fs::write_text_lf(target, content)
+    if !target.exists() {
+        return Ok(());
+    }
+    if inputs.iter().any(|i| same_file(i, path)) {
+        return Err(QErr::usage(format!("{path} is an input of this command: name another file")));
+    }
+    if force {
+        return Ok(());
+    }
+    let old = std::fs::read(target).unwrap_or_default();
+    if untouched(&old) {
+        return Ok(());
+    }
+    let why = if old.starts_with(MARK.as_bytes()) {
+        "was changed since this command wrote it: another name, or --force to lose the changes"
+    } else {
+        "exists and was not written by this command: another name, or --force"
+    };
+    Err(QErr::usage(format!("{path} {why}")))
+}
+
+fn write(path: &str, content: &str) -> Result<(), QErr> {
+    qlib::fs::write_text_lf(Path::new(path), content)
 }
 
 fn join(a: &mut String, b: &str) {
@@ -109,9 +159,19 @@ fn join(a: &mut String, b: &str) {
 
 /// One line per turn: `[mm:ss] Name: text`, with the codes of the findings about it at the end.
 fn compact(t: &Transcript, found: &[Finding], source: &str, length: f64) -> String {
-    let mut lines: Vec<(f64, Option<&str>, String, f64)> = Vec::new(); // start, speaker, text, end
-    for s in &t.segments {
+    let mut lines: Vec<(f64, Option<&str>, String, f64)> = Vec::new(); // start (NaN: not known), speaker, text, end
+    let lost = |lines: &mut Vec<_>, at: usize| {
+        let here = t.lost.iter().filter(|l| l.before == at);
+        // a heading stays a line of its own that no program reads as speech
+        lines.extend(here.map(|l| {
+            let text = if l.segment { l.text.clone() } else { format!("# {}", l.text) };
+            (f64::NAN, l.speaker.as_deref(), text, f64::NAN)
+        }));
+    };
+    for (i, s) in t.segments.iter().enumerate() {
+        lost(&mut lines, i);
         let end = s.end.unwrap_or(s.start);
+        // no comparison with NaN is true: a turn never goes on over a text without a time
         match lines.last_mut() {
             Some((start, who, body, last))
                 if *who == s.speaker.as_deref() && s.start - *last < PAUSE && end - *start < MAX_TURN && s.start >= *start =>
@@ -122,13 +182,22 @@ fn compact(t: &Transcript, found: &[Finding], source: &str, length: f64) -> Stri
             _ => lines.push((s.start, s.speaker.as_deref(), s.text.clone(), end)),
         }
     }
+    lost(&mut lines, t.segments.len());
     let name = Path::new(source).file_name().map_or_else(|| source.into(), |n| n.to_string_lossy());
-    let mut all = format!(
-        "{MARK}: {name}, {}. Machine transcript, not checked by a person; [? TCnn] = listen again.\n",
-        stamp(length)
-    );
+    let first =
+        format!("{MARK}: {name}, {}. Machine transcript, not checked by a person; [? TCnn] = listen again.", stamp(length));
+    let mut all = String::new();
     for (i, (start, who, body, _)) in lines.iter().enumerate() {
-        let until = lines.get(i + 1).map_or(f64::INFINITY, |l| l.0);
+        if start.is_nan() && body.starts_with("# ") {
+            all.push_str(&format!("{body}\n"));
+            continue;
+        }
+        if start.is_nan() {
+            let who = who.map(|w| format!("{w}: ")).unwrap_or_default();
+            all.push_str(&format!("{NO_TIME} {who}{body} [? TC07]\n"));
+            continue;
+        }
+        let until = lines.iter().skip(i + 1).map(|l| l.0).find(|x| !x.is_nan()).unwrap_or(f64::INFINITY);
         let mut codes: Vec<&str> = Vec::new();
         for f in found.iter().filter(|f| f.at.is_some_and(|x| x >= *start && x < until) && f.code != "TC04") {
             if !codes.contains(&f.code) {
@@ -139,27 +208,31 @@ fn compact(t: &Transcript, found: &[Finding], source: &str, length: f64) -> Stri
         let mark = if codes.is_empty() { String::new() } else { format!(" [? {}]", codes.join(" ")) };
         all.push_str(&format!("[{}] {who}{body}{mark}\n", stamp(*start)));
     }
-    all
+    sealed(&first, &all)
+}
+
+/// Every text without a readable time, with the segment before it.
+fn lost_lines(t: &Transcript) -> Vec<String> {
+    let place = |l: &read::Lost| t.after(l).map_or_else(|| "at the start".to_owned(), |x| format!("after {}", stamp(x)));
+    t.lost.iter().map(|l| format!("WITHOUT TIME {}: {}", place(l), l.text)).collect()
 }
 
 /// `speaker_00=Lan`; a label that is not in the transcript is an error, or a wrong name would go unseen.
-fn rename(segments: &mut [Segment], mixed: &mut [(f64, String, String)], names: &[String]) -> Result<(), QErr> {
+fn rename(t: &mut Transcript, mixed: &mut [(f64, String, String)], names: &[String]) -> Result<(), QErr> {
+    let mut labels: Vec<&mut String> = t.segments.iter_mut().filter_map(|s| s.speaker.as_mut()).collect();
+    labels.extend(t.lost.iter_mut().filter_map(|l| l.speaker.as_mut()));
+    labels.extend(mixed.iter_mut().flat_map(|(_, a, b)| [a, b]));
     let mut pairs = Vec::new();
     for n in names {
         let Some((label, name)) = n.split_once('=').filter(|(a, b)| !a.is_empty() && !text::strip(b).is_empty()) else {
             return Err(QErr::usage(format!("argument --name: LABEL=NAME expected, got '{n}'")));
         };
-        if !segments.iter().any(|s| s.speaker.as_deref() == Some(label)) && !mixed.iter().any(|(_, a, b)| a == label || b == label) {
+        if !labels.iter().any(|l| *l == label) {
             return Err(QErr::usage(format!("argument --name: no speaker '{label}' in the transcript")));
         }
         pairs.push((label.to_owned(), text::strip(name).to_owned()));
     }
-    for s in segments {
-        if let Some((_, name)) = pairs.iter().find(|(l, _)| s.speaker.as_ref() == Some(l)) {
-            s.speaker = Some(name.clone());
-        }
-    }
-    for who in mixed.iter_mut().flat_map(|(_, a, b)| [a, b]) {
+    for who in labels {
         if let Some((_, name)) = pairs.iter().find(|(l, _)| who == l) {
             who.clone_from(name);
         }
@@ -239,10 +312,13 @@ fn one(argv: &[String]) -> Result<i32, QErr> {
         .split([',', ' ', '+'])
         .filter(|l| !l.is_empty())
         .map(|l| l.split(['-', '_']).next().unwrap_or(l).to_lowercase())
-        .map(|l| if l == "jp" { "ja".to_owned() } else { l })
+        .map(|l| checks::language(&l).unwrap_or(l))
         .collect();
-    if let Some(bad) = langs.iter().find(|l| !matches!(l.len(), 2 | 3) || !l.chars().all(|c| c.is_ascii_lowercase())) {
+    if let Some(bad) = langs.iter().find(|l| checks::language(l).is_none()) {
         return Err(QErr::usage(format!("argument --lang: '{bad}' is no language code (vi, ja, en)")));
+    }
+    if let Some(n) = a.int("speakers").filter(|n| *n < 1) {
+        return Err(QErr::usage(format!("argument --speakers: {n} is no number of people")));
     }
     let (mut sound, mut length, mut note) = (None, None, None);
     if let Some(path) = a.value("audio") {
@@ -271,7 +347,7 @@ fn one(argv: &[String]) -> Result<i32, QErr> {
         Some((p, Err(e))) => return Ok(unreadable(p, &e)),
         None => None,
     };
-    rename(&mut t.segments, &mut mixed, a.values("name"))?;
+    rename(&mut t, &mut mixed, a.values("name"))?;
     let names = match a.value("glossary").map(|p| (p, listen::names(p))) {
         Some((_, Ok(n))) => n,
         Some((p, Err(e))) => return Ok(unreadable(p, &e)),
@@ -286,10 +362,19 @@ fn one(argv: &[String]) -> Result<i32, QErr> {
 
     let inputs: Vec<&str> =
         [Some(file), a.value("audio"), a.value("diar"), a.value("log"), a.value("glossary")].into_iter().flatten().collect();
+    // both files are looked at before one is written
+    for path in [a.value("out"), a.value("full")].into_iter().flatten() {
+        may_write(path, &inputs, a.flag("force"))?;
+    }
+    if let (Some(x), Some(y)) = (a.value("out"), a.value("full"))
+        && same_file(x, y)
+    {
+        return Err(QErr::usage(format!("--out and --full name the same file: {x}")));
+    }
     let mut wrote = Vec::new();
     if let Some(path) = a.value("out") {
         let body = compact(&t, &found, file, length.unwrap_or_else(|| t.last()));
-        write(path, &body, &inputs, a.flag("force"))?;
+        write(path, &body)?;
         let before = text::len(&read::text_of(file)?);
         let after = text::len(&body);
         wrote.push(format!("WROTE {path}: {} turns, {after} characters (the input has {before})", body.lines().count() - 1));
@@ -307,8 +392,8 @@ fn one(argv: &[String]) -> Result<i32, QErr> {
         stamp(length.unwrap_or_else(|| t.last()))
     );
     if let Some(path) = a.value("full") {
-        let lines = [vec![format!("{MARK}: {file}"), head.clone()], finding_lines(&found, true), listen_lines(&items, true)].concat();
-        write(path, &format!("{}\n{NOTE}\n", lines.join("\n")), &inputs, a.flag("force"))?;
+        let lines = [vec![head.clone()], finding_lines(&found, true), lost_lines(&t), listen_lines(&items, true)].concat();
+        write(path, &sealed(&format!("{MARK}: {file}"), &format!("{}\n{NOTE}\n", lines.join("\n"))))?;
         wrote.push(format!("WROTE {path}: {} finding(s), {} place(s) to hear again", found.len(), items.len()));
     }
     if a.flag("json") {
@@ -323,6 +408,9 @@ fn one(argv: &[String]) -> Result<i32, QErr> {
             "fail" => fails,
             "check" => checks,
             "findings" => Value::Array(found.iter().map(list).collect()),
+            "without_time" => Value::Array(
+                t.lost.iter().map(|l| obj! {"after" => number(t.after(l)), "text" => l.text.as_str()}).collect()
+            ),
             "listen" => Value::Array(
                 items.iter().map(|i| obj! {"kind" => i.kind, "at" => number(Some(i.at)), "what" => i.what.as_str()}).collect()
             )
@@ -330,7 +418,8 @@ fn one(argv: &[String]) -> Result<i32, QErr> {
         out::line(&pyjson::dumps(&v, Opts::utf8().indent(1)));
     } else {
         out::line(&head);
-        let lines = [finding_lines(&found, a.flag("all")), listen_lines(&items, a.flag("all")), wrote];
+        let lost = if a.flag("all") { lost_lines(&t) } else { Vec::new() };
+        let lines = [finding_lines(&found, a.flag("all")), lost, listen_lines(&items, a.flag("all")), wrote];
         for l in lines.concat() {
             out::line(&l);
         }

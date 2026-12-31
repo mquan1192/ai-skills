@@ -13,13 +13,13 @@ One slow, long job on the user's machine: it will be interrupted. The state is i
 
 `q write transcript-check batch MEDIA WORK/text --todo WORK/todo.txt --force`
 
-It writes nothing but the list. States:
+It writes nothing but the list, and never over a recording or a transcript. The line `NOTE left out` names what it did not look at: files that are no recording by their name, linked folders. Tell the user when one of them should have been in. States:
 
 | State | Meaning | Do |
 |---|---|---|
 | missing, empty, unreadable | no text, or half a file | run it (again) |
 | short | the text ends more than 60 s and more than a tenth before the recording does | hear the end: silence or music is fine, else run it again |
-| duplicate | same text as another recording | is it the same recording twice, or a file written to the wrong name? |
+| duplicate | same text, or the same file, as another recording | is it the same recording twice, or a file written to the wrong name? Two recordings `talk.mp3` and `talk.ogg` need `talk.mp3.txt` and `talk.ogg.txt` |
 | fail | a FAIL of the check: loop, cut segment, impossible times | not the same settings again: take the file out of the list and look at it alone |
 
 The length is read from WAV, MP4 / M4A / MOV and MKV / WebM. For MP3 and others "short" is not checked: compare with `ffprobe`.
@@ -60,4 +60,4 @@ Run the command of § 2 again: it rebuilds `todo.txt` from what is on the disk. 
 
 1. § 2 once more; the user gets the list of `short`, `duplicate` and `fail` with a proposal for each.
 2. `q write transcript-check WORK/text/NAME.txt --lang vi --out …` for the files that will be read or quoted. For a sample of the others hear 2 minutes against the text; do not write "checked" about a file nobody heard.
-3. Quotes taken from these transcripts later: `q write transcript-check quotes TEXT.md WORK/text/A.txt …` finds a quote that is not there, or stands at another time.
+3. Quotes taken from these transcripts later: `q write transcript-check quotes TEXT.md WORK/text/A.txt …` finds a quote that is not there, or stands at another time. A time of the day ("the meeting at 14:00") does not count as the time of a quote.

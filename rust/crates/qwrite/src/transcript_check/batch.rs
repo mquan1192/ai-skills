@@ -7,14 +7,17 @@ use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Opts, Value};
 use qlib::{obj, out};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 const MAX_ROWS: usize = 25;
-const MEDIA: [&str; 20] = [
+const MEDIA: [&str; 40] = [
     "mp4", "m4v", "mkv", "mov", "webm", "avi", "wmv", "ts", "3gp", "mp3", "m4a", "wav", "flac", "ogg", "opus", "aac", "wma", "amr",
-    "mka", "mts",
+    "mka", "mts", "mpg", "mpeg", "m2v", "m2ts", "vob", "ogv", "flv", "m4b", "oga",
+    "weba", "aif", "aiff", "aifc", "caf", "mp2", "ac3", "wv", "ape", "dss", "ds2",
 ];
+/// Kinds of files named in the line about what was left out.
+const MAX_KINDS: usize = 8;
 /// Best first: the form that tells most.
 const TEXTS: [&str; 5] = ["json", "srt", "vtt", "txt", "tsv"];
 
@@ -39,7 +42,21 @@ struct Found {
     ext: String,
 }
 
-fn files(top: &str, kinds: &[&str]) -> Result<Vec<Found>, QErr> {
+/// Does the name of a file say that it is a recording?
+pub fn is_media(path: &Path) -> bool {
+    path.extension().and_then(|e| e.to_str()).is_some_and(|e| MEDIA.contains(&e.to_lowercase().as_str()))
+}
+
+/// What a folder holds besides the files that were asked for.
+#[derive(Default)]
+struct Rest {
+    /// Files of other kinds, by extension.
+    kinds: BTreeMap<String, usize>,
+    /// Folders that are only linked there.
+    linked: Vec<String>,
+}
+
+fn files(top: &str, kinds: &[&str], rest: &mut Rest) -> Result<Vec<Found>, QErr> {
     let root = Path::new(top);
     if !root.is_dir() {
         return Err(QErr::usage(format!("q write transcript-check batch: '{top}' is no folder")));
@@ -57,10 +74,15 @@ fn files(top: &str, kinds: &[&str]) -> Result<Vec<Found>, QErr> {
                 todo.push(entry.path());
                 continue;
             }
+            if kind.is_symlink() && entry.path().is_dir() {
+                rest.linked.push(qlib::fs::as_posix(&entry.path()));
+                continue;
+            }
             // one form of accents: macOS writes file names decomposed
             let full = qlib::text::nfc(&name).to_lowercase();
-            let Some((stem, ext)) = full.rsplit_once('.') else { continue };
+            let (stem, ext) = full.rsplit_once('.').unwrap_or((&full, ""));
             if !kinds.contains(&ext) {
+                *rest.kinds.entry(ext.to_owned()).or_default() += 1;
                 continue;
             }
             let at = dir.strip_prefix(root).map(qlib::fs::as_posix).unwrap_or_default();
@@ -72,13 +94,45 @@ fn files(top: &str, kinds: &[&str]) -> Result<Vec<Found>, QErr> {
     Ok(all)
 }
 
-/// `lesson 1.mp4` owns `lesson 1.json`, `lesson 1.mp4.srt` and `lesson 1.vi.srt`.
+/// `lesson 1.mp4` owns `lesson 1.json`, `lesson 1.mp4.srt`, `lesson 1.vi.srt` and `lesson 1.mp4.vi.srt`, but not
+/// `lesson 1.ogg.srt`, which is the text of another recording.
 fn belongs(text: &Found, media: &Found) -> bool {
-    text.stem == media.stem
-        || text.stem == media.full
-        || text.stem.strip_prefix(&media.stem).and_then(|r| r.strip_prefix('.')).is_some_and(|r| {
-            (2..=8).contains(&r.len()) && r.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
-        })
+    let tag = |r: &str| {
+        (2..=8).contains(&r.len()) && !MEDIA.contains(&r) && r.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    };
+    [&media.full, &media.stem]
+        .into_iter()
+        .any(|name| text.stem.strip_prefix(name.as_str()).is_some_and(|r| r.is_empty() || r.strip_prefix('.').is_some_and(tag)))
+}
+
+/// A list that this command wrote: every line is one of the recordings.
+fn is_list(path: &str, recordings: &[Found]) -> bool {
+    let known: HashSet<String> = recordings.iter().map(|m| qlib::fs::as_posix(&m.path)).collect();
+    let list = std::fs::read(path).ok().and_then(|b| String::from_utf8(b).ok());
+    list.is_some_and(|t| !t.is_empty() && t.lines().all(|l| known.contains(l)) && !is_media(Path::new(path)))
+}
+
+/// One line about what this command did not look at.
+fn left_out(rest: &Rest, texts: &Rest, own: &HashSet<&str>, sheets: usize) -> Vec<String> {
+    let mut parts = Vec::new();
+    let name = |k: &str| if k.is_empty() { "no extension".to_owned() } else { format!(".{k}") };
+    let mut kinds: Vec<(&String, &usize)> = rest.kinds.iter().filter(|(k, _)| !own.contains(k.as_str())).collect();
+    kinds.sort_by(|a, b| b.1.cmp(a.1).then(a.0.cmp(b.0)));
+    if !kinds.is_empty() {
+        let shown: Vec<String> = kinds.iter().take(MAX_KINDS).map(|(k, n)| format!("{n} {}", name(k))).collect();
+        let more = kinds.len().saturating_sub(MAX_KINDS);
+        let tail = if more > 0 { format!(" and {more} more kinds") } else { String::new() };
+        parts.push(format!("files that are no recording by their name: {}{tail}", shown.join(", ")));
+    }
+    let linked: Vec<&String> = rest.linked.iter().chain(&texts.linked).collect();
+    if !linked.is_empty() {
+        let shown: Vec<&str> = linked.iter().take(MAX_KINDS).map(|l| l.as_str()).collect();
+        parts.push(format!("{} linked folder(s): {}", linked.len(), shown.join(", ")));
+    }
+    if sheets > 0 {
+        parts.push(format!("{sheets} WAV beside a recording of the same name"));
+    }
+    parts
 }
 
 /// What is wrong with a transcript: a word for the row, and the reason.
@@ -125,10 +179,18 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         return Ok(0);
     };
     let (top, texts_top) = (a.pos("media").unwrap_or(""), a.pos("transcripts").unwrap_or(""));
-    let recordings = files(top, &MEDIA)?;
-    let texts = files(texts_top, &TEXTS)?;
+    let (mut rest, mut texts_rest) = (Rest::default(), Rest::default());
+    let recordings = files(top, &MEDIA, &mut rest)?;
+    let texts = files(texts_top, &TEXTS, &mut texts_rest)?;
     if recordings.is_empty() {
-        return Err(QErr::usage(format!("q write transcript-check batch: no recording in '{top}'")));
+        let why = left_out(&rest, &texts_rest, &HashSet::new(), 0).join("; ");
+        let why = if why.is_empty() { why } else { format!(" (left out: {why})") };
+        return Err(QErr::usage(format!("q write transcript-check batch: no recording in '{top}'{why}")));
+    }
+    if let Some(path) = a.value("todo") {
+        let all: Vec<String> = recordings.iter().chain(&texts).map(|f| f.path.to_string_lossy().into_owned()).collect();
+        let inputs: Vec<&str> = if is_list(path, &recordings) { Vec::new() } else { all.iter().map(String::as_str).collect() };
+        super::may_write(path, &inputs, a.flag("force"))?;
     }
     let mut rows = Vec::new();
     let mut seen = HashMap::new();
@@ -137,7 +199,12 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let sheet = |m: &Found| {
         m.ext == "wav" && recordings.iter().any(|o| o.ext != "wav" && o.at == m.at && o.stem == m.stem)
     };
+    let sheets = recordings.iter().filter(|m| sheet(m)).count();
     let recordings: Vec<&Found> = recordings.iter().filter(|m| !sheet(m)).collect();
+    // texts in the folder of the recordings are no surprise there
+    let own: HashSet<&str> = if super::same_file(top, texts_top) { TEXTS.into_iter().chain(["log"]).collect() } else { HashSet::new() };
+    let left_out = left_out(&rest, &texts_rest, &own, sheets);
+    let mut taken: HashMap<&Path, String> = HashMap::new();
     for m in &recordings {
         let name = qlib::fs::as_posix(&m.path);
         let length = media::length(&m.path);
@@ -150,11 +217,16 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
                 && !recordings.iter().any(|o| o.stem.len() > m.stem.len() && belongs(t, o) && (o.at == t.at || o.at == m.at))
         };
         let mut own: Vec<&Found> = texts.iter().filter(mine).collect();
-        own.sort_by_key(|t| (t.at != m.at, TEXTS.iter().position(|e| *e == t.ext)));
+        own.sort_by_key(|t| (t.at != m.at, !t.stem.starts_with(&m.full), TEXTS.iter().position(|e| *e == t.ext)));
         let Some(text) = own.first() else {
             rows.push(Row { media: name, state: "missing", why: "no transcript".to_owned() });
             continue;
         };
+        // `talk.txt` can be the text of `talk.mp3` or of `talk.ogg`, not of both
+        if let Some(other) = taken.insert(&text.path, name.clone()) {
+            rows.push(Row { media: name, state: "duplicate", why: format!("same file as {other}: {}", qlib::fs::as_posix(&text.path)) });
+            continue;
+        }
         if let Some((state, why)) = fault(&text.path, length, &mut seen, &name) {
             rows.push(Row { media: name, state, why });
         }
@@ -164,7 +236,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let good = recordings.len() - rows.len();
     if let Some(path) = a.value("todo") {
         let list: String = rows.iter().map(|r| format!("{}\n", r.media)).collect();
-        super::write(path, &list, &[], a.flag("force"))?;
+        super::write(path, &list)?;
     }
     if a.flag("json") {
         let list = |r: &Row| obj! {"media" => r.media.as_str(), "state" => r.state, "why" => r.why.as_str()};
@@ -172,6 +244,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
             "recordings" => recordings.len(),
             "good" => good,
             "length_unknown" => unknown,
+            "left_out" => Value::Array(left_out.iter().map(|l| Value::from(l.as_str())).collect()),
             "todo" => Value::Array(rows.iter().map(list).collect())
         };
         out::line(&pyjson::dumps(&v, Opts::utf8().indent(1)));
@@ -186,6 +259,9 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     }
     if rows.len() > show {
         out::line(&format!("and {} more: --all, or --todo FILE", rows.len() - show));
+    }
+    if !left_out.is_empty() {
+        out::line(&format!("NOTE left out: {}", left_out.join("; ")));
     }
     if unknown > 0 {
         out::line(&format!("NOTE the length of {unknown} recording(s) could not be read (only WAV, MP4 / M4A / MOV and MKV / WebM say it): 'short' was not checked for them"));
