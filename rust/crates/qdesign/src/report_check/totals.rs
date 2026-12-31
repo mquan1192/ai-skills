@@ -65,24 +65,31 @@ fn number(cell: &str, dot: bool) -> Option<(f64, i32)> {
     let (whole, part) = s.split_once(point).unwrap_or((&s, ""));
     let mut groups = whole.split(group);
     let first = groups.next().unwrap_or_default();
-    if part.contains([',', '.']) || whole.contains(group) && (first.len() > 3 || groups.any(|g| g.len() != 3)) {
+    // no group starts with a zero: 0.125 is a fraction in both styles
+    let odd = first.len() > 3 || first.starts_with('0') || groups.any(|g| g.len() != 3);
+    if part.contains([',', '.']) || whole.contains(group) && odd {
         return None;
     }
     let value = format!("{}.{part}0", whole.replace(group, "")).parse::<f64>().ok()?;
     Some((if minus { -value } else { value }, i32::try_from(part.len()).unwrap_or(0)))
 }
 
-enum Sum {
-    /// The total is the sum, or it may be an average: it lies between the smallest and the largest value.
-    Fits,
-    /// The sum of the rows.
-    Gives(f64),
+/// One reading of a column, with the dot or the comma as the thousands mark.
+struct Sum {
+    /// The total is the sum, or the mean, to the last digit.
+    exact: bool,
+    /// It is the sum of rounded values, or it may be a weighted average: between the smallest and the largest value.
+    near: bool,
+    sum: f64,
+    /// The most decimals of a number.
+    decimals: i32,
 }
 
 /// Do the rows (cell, label) give the total? None = the column is not one of numbers.
 fn adds_up(rows: &[(&str, &str)], total: &str, dot: bool) -> Option<Sum> {
     let (want, decimals) = number(total, dot)?;
     let (mut all, mut plain, mut group, mut count, mut finest) = (0.0, 0.0, 0.0, 0, decimals);
+    let mut rows_left = 0;
     let (mut low, mut high) = (f64::INFINITY, f64::NEG_INFINITY);
     for (cell, label) in rows {
         if ["", "-", "–", "—", "ー"].contains(cell) {
@@ -97,6 +104,7 @@ fn adds_up(rows: &[(&str, &str)], total: &str, dot: bool) -> Option<Sum> {
             group = 0.0;
             continue;
         }
+        rows_left += 1;
         (plain, group, low, high) = (plain + v, group + v, low.min(v), high.max(v));
     }
     if count < 2 {
@@ -104,9 +112,21 @@ fn adds_up(rows: &[(&str, &str)], total: &str, dot: bool) -> Option<Sum> {
     }
     // rounded values may differ from the rounded total by half a unit each
     let rounding = if finest > 0 { 0.5 * 10f64.powi(-decimals) * f64::from(count) } else { 0.0 };
-    let near = |s: f64| (s - want).abs() <= rounding + 1e-6;
-    let average = low <= want && want <= high;
-    Some(if near(all) || near(plain) || average { Sum::Fits } else { Sum::Gives(plain) })
+    let within = |s: f64, d: f64| (s - want).abs() <= d + 1e-6;
+    let mean = within(plain / f64::from(rows_left), 0.5 * 10f64.powi(-decimals)) && decimals > 0;
+    let near = within(all, rounding) || within(plain, rounding) || low <= want && want <= high;
+    Some(Sum { exact: within(all, 0.0) || within(plain, 0.0) || mean, near, sum: plain, decimals: finest })
+}
+
+/// The sum of the rows when the total is wrong. In `1.240 / 980 / 2.320` both styles can be read; three digits after the
+/// mark are thousands there, for as fractions the numbers would have three decimals or none. The other reading counts
+/// only when it fits to the last digit.
+fn wrong(read: [Option<Sum>; 2]) -> Option<f64> {
+    let least = read.iter().flatten().map(|s| s.decimals).min()?;
+    if read.iter().flatten().any(|s| s.exact || s.near && s.decimals == least) {
+        return None;
+    }
+    read.into_iter().flatten().find(|s| s.decimals == least).map(|s| s.sum)
 }
 
 /// `(line, message)` for each total that is not the sum of the rows above it. A column with a `%`, a unit, a text or a
@@ -124,12 +144,8 @@ pub(super) fn check(rows: &[Row]) -> Vec<(usize, String)> {
             // everything above the first number is the head of the table
             let first = cells.iter().position(|(c, _)| number(c, false).or(number(c, true)).is_some());
             let body = first.and_then(|f| cells.get(f..)).unwrap_or_default();
-            let read = [adds_up(body, total, false), adds_up(body, total, true)];
-            if read.iter().flatten().any(|s| matches!(s, Sum::Fits)) {
-                continue;
-            }
-            if let Some(Sum::Gives(sum)) = read.into_iter().flatten().next() {
-                let shown = format!("{sum:.2}");
+            if let Some(sum) = wrong([adds_up(body, total, false), adds_up(body, total, true)]) {
+                let shown = format!("{sum:.3}");
                 let shown = shown.trim_end_matches('0').trim_end_matches('.');
                 let label = text::repr(text::slice(row.label(), 0, Some(30)));
                 let n = col + 1;

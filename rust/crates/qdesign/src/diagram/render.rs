@@ -633,7 +633,9 @@ mod tests {
         let list = |k: &str| ja.get("font").and_then(|f| f.get(k)).and_then(Value::as_str).unwrap_or("").replace('"', "");
         let bare = |k: &str| list(k).trim_end_matches(", sans-serif").to_owned();
         assert!(fonts("ja").starts_with(&bare("ja")));
-        assert_eq!(fonts("en"), format!("{}, {}", bare("latin"), list("ja")));
+        // the reports put Liberation Sans first for the digits in a PDF; the boxes of a drawing are measured for Segoe UI
+        let latin = bare("latin").replace("Liberation Sans, ", "");
+        assert_eq!(fonts("en"), format!("{latin}, {}", list("ja")));
         assert_eq!(fonts("vi"), fonts("en"));
         // the draw.io file names one font: one that Windows has
         assert!(render_drawio(&model(EXAMPLE_FLOW)).contains("fontFamily=Segoe UI;"));

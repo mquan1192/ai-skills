@@ -23,13 +23,14 @@
   --c-desk: #eef1f3; --c-desk-shadow: rgba(0, 0, 0, 0.12); --c-note: #ffffff; --c-note-text: #3a4750; --c-note-line: #9aa7b0;
   --size-title: 48px; --size-hero: 64px; --size-body: 24px; --size-small: 18px; --size-caption: 15px; --size-stat: 88px;
   --gap: 32px; --pad-x: 80px; --pad-y: 64px;
-  --font-latin: "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-latin: "Liberation Sans", "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
   --font-ja: "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "IPAexGothic", "IPAPGothic", "IPAGothic", sans-serif;
 }
 @page { size: 1280px 720px; margin: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-body { font-family: var(--font-latin); color: var(--c-text); font-size: var(--size-body); line-height: 1.35; counter-reset: slide; }
+body { font-family: var(--font-latin); color: var(--c-text); font-size: var(--size-body); line-height: 1.35; counter-reset: slide;
+  font-variant-ligatures: no-contextual; }
 /* language: fonts, line breaks and heading height follow lang, also on a passage inside another language.
    The font is set only where lang is written; it inherits, so code and inlined charts keep their own font. */
 [lang|="vi"], [lang|="en"] { font-family: var(--font-latin); }
@@ -74,7 +75,7 @@ h1:lang(ja), h2:lang(ja), h3:lang(ja) { line-height: 1.35; word-break: auto-phra
 .point p { color: var(--c-muted); font-size: 22px; }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); flex: 1; align-content: safe center; }
 .stat { background: var(--c-support); border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 8px; }
-.stat .value { white-space: nowrap; font-size: var(--size-stat); font-weight: 700; line-height: 1; color: var(--c-dominant); font-variant-numeric: tabular-nums; }
+.stat .value { white-space: nowrap; font-size: var(--size-stat); font-weight: 700; line-height: 1; color: var(--c-dominant); }
 .stat .value small { font-size: 36px; } /* one sign: %, h */
 .stat .unit { font-size: 24px; font-weight: 600; color: var(--c-dominant); } /* a unit in words has its own line */
 .stat .label { font-size: var(--size-small); color: var(--c-muted); margin-top: auto; }
@@ -95,7 +96,9 @@ figure svg { width: 100%; height: auto; } /* a 160 x 90 mm chart then has labels
 table { border-collapse: collapse; width: 100%; font-size: 20px; }
 th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--c-line); }
 th { font-weight: 600; background: var(--c-support); }
-.num { text-align: right; font-variant-numeric: tabular-nums; }
+/* digits: every font of --font-latin has digits of equal width. No tabular-nums and no contextual letters: with some
+   fonts (Inter) they put codes into the PDF that other programs read as nonsense (P11). */
+.num { text-align: right; font-kerning: none; }
 pre, code, kbd, samp, pre[lang], code[lang] { font-family: monospace, var(--font-ja); font-size: 0.92em; }
 pre { margin: 0; white-space: pre-wrap; } pre code { font-size: inherit; }
 /* the accent passes 3:1 only: shapes and large text (24 px, or 18.7 px bold), never body text */

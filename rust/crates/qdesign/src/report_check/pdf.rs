@@ -736,6 +736,7 @@ pub fn check(data: &[u8], pages_expected: i64, min_ppi: f64) -> (Vec<Finding>, O
     let fonts = fonts::list(&objs);
     out.extend(fonts::wrong_for_japanese(&objs, &fonts).map(|m| (false, "P09", m)));
     out.extend(images::low_resolution(&objs, min_ppi).into_iter().map(|m| (false, "P10", m)));
+    out.extend(fonts::private_codes(&fonts).map(|m| (false, "P11", m)));
     let info = format!("{pages} page(s), {}", fonts::summary(&fonts));
     (out, (pages > 0).then_some(info))
 }
