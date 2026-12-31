@@ -3,20 +3,17 @@
 
 use qlib::re::StaticRe;
 use qlib::re::flags::I;
+use qlib::totals::{DISCOUNT, NO_SUM};
 use qlib::{re_static, text};
 
 re_static!(TOTAL, r"^(?:grand\s+)?total$|^sum$|^tổng(?:\s+(?:cộng|số))?$|^cộng$|^合計$|^総計$|^総合計$|^計$", I);
 re_static!(SUBTOTAL, r"sub-?\s?total|小計|tạm\s+tính|cộng\s+nhóm", I);
 re_static!(GROUP, r"^(?:tổng|cộng|total)\s|\stotal$|計$", I);
-// rows that are a part of the row above, or the opening value of a table of ins and outs: the column is no plain sum
-re_static!(NO_SUM, r"^[-–•+*・\s(]*(?:trong\s+(?:số\s+)?đó|bao\s+gồm|of\s+which|thereof|including|incl\.|うち|内訳|内数)|đầu\s+kỳ|(?:tồn|dư)\s+(?:kho\s+)?đầu|^opening$|(?:opening|beginning)\s+(?:balance|stock|inventory)|brought\s+forward|期首|月初|前[年期月]残|繰越|繰り越し", I);
-// a discount is often written without a minus sign
-re_static!(DISCOUNT, r"giảm\s+(?:giá|trừ)|chiết\s+khấu|khấu\s+trừ|discount|rebate|refund|deduction|値引|割引|返金|返品|控除", I);
 re_static!(MONEY, r"^[¥￥$€£₫\\]\s*|\s*(?:円|đ|₫|vnd|usd|jpy|eur)$", I);
 re_static!(NUMBER, r"^\d+(?:[.,]\d+)*$");
 
 pub(super) fn statics() -> Vec<&'static StaticRe> {
-    vec![&TOTAL, &SUBTOTAL, &GROUP, &NO_SUM, &DISCOUNT, &MONEY, &NUMBER]
+    vec![&TOTAL, &SUBTOTAL, &GROUP, &MONEY, &NUMBER]
 }
 
 /// A row outside `<thead>`: the text of each cell and the number of columns it covers.
