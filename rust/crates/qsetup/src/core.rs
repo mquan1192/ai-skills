@@ -1514,20 +1514,91 @@ struct Entry {
     after: Option<String>,
 }
 
-/// What a rollback did: ("saved" | "removed" | "kept" | "restored", path).
+/// What a rollback did: ("saved" | "removed" | "kept" | "block" | "restored", path).
 pub type Done = Vec<(&'static str, String)>;
 
+/// A file with a text block that the user changed after the run: only the block is undone.
+struct BlockUndo {
+    data: Vec<u8>,
+    /// Nothing but blank lines is left of a file that the run made.
+    delete: bool,
+    /// The user changed the text inside the block too.
+    edited: bool,
+}
+
+/// Block file → SHA-256 of the block text, from the record on disk and from the one the run replaced.
+fn known_blocks(target: &Path, state_dir: &str, backup: &Path) -> Vec<(String, String)> {
+    let saved = std::fs::read(backup.join("files").join(state_dir).join(RECORD)).ok();
+    let saved = saved.and_then(|b| pyjson::loads(&decode_sig(&b, RECORD).ok()?).ok());
+    let disk = read_record(target, state_dir).ok().flatten();
+    let mut out = Vec::new();
+    for record in [disk.as_ref(), saved.as_ref().and_then(Value::as_object)] {
+        for b in list(record, "blocks") {
+            if let (Some(file), Some(sha)) = (text_of(b, "file"), text_of(b, "sha256")) {
+                out.push((file.to_owned(), sha.to_owned()));
+            }
+        }
+    }
+    out
+}
+
+/// None: no such file, or a text whose block cannot be found safely: the whole file is undone as before.
+fn undo_block(path: &Path, e: &Entry, name: &str, known: &[(String, String)], backup: &Path) -> Option<BlockUndo> {
+    if !path.is_file() || !known.iter().any(|(file, _)| *file == e.rel) {
+        return None;
+    }
+    let bytes = read_bytes(path).ok()?;
+    let sha = Some(sha256_hex(&bytes));
+    if sha == e.before || sha == e.after {
+        return None;
+    }
+    let text = decode_sig(&bytes, &e.rel).ok()?;
+    let old = match &e.before {
+        Some(sha) => {
+            let copy = std::fs::read(e.rel.split('/').fold(backup.join("files"), |p, part| p.join(part))).ok()?;
+            decode_sig(&copy, &e.rel).ok().filter(|_| sha256_hex(&copy) == *sha)?
+        }
+        None => String::new(),
+    };
+    let before = find_block(&old, name).ok()?;
+    let edited = find_block(&text, name).ok()?.is_some_and(|(_, _, inner)| {
+        let sha = content_sha(inner.as_bytes(), None);
+        !known.iter().any(|(file, s)| *file == e.rel && *s == sha)
+    });
+    let new = match &before {
+        None => drop_block(&text, name).ok()?,
+        Some((start, end, inner)) => {
+            let put = put_block(&text, name, inner).ok()?;
+            let (s, t, _) = find_block(&put, name).ok()??;
+            format!("{}{}{}", put.get(..s)?, old.get(*start..*end)?, put.get(t..)?)
+        }
+    };
+    let delete = e.before.is_none() && new.trim().is_empty() && !is_followed(path);
+    let mark = if bytes.starts_with(b"\xef\xbb\xbf") { "\u{feff}" } else { "" };
+    Some(BlockUndo { data: format!("{mark}{new}").into_bytes(), delete, edited })
+}
+
 /// Copy every file the rollback would overwrite although it holds neither the old nor the installed bytes to
-/// `<backup>/changed-after/`, before the first write. A copy kept by an earlier rollback is never replaced.
-fn keep_changed(target: &Path, package: &Package, stamp: &str, entries: &[Entry]) -> Res<Done> {
+/// `<backup>/changed-after/`, before the first write. A copy kept by an earlier rollback is never replaced. Where only
+/// a block is undone, a copy is needed only when the user changed the text inside it.
+fn keep_changed(
+    target: &Path,
+    package: &Package,
+    stamp: &str,
+    entries: &[Entry],
+    blocks: &BTreeMap<String, BlockUndo>,
+) -> Res<Done> {
     let mut saved = Vec::new();
     for e in entries {
         let path = safe_join(target, &e.rel)?;
-        let (Some(before), true) = (&e.before, path.is_file()) else { continue };
+        let block = blocks.get(&e.rel);
+        if !path.is_file() || (e.before.is_none() && block.is_none()) || block.is_some_and(|b| !b.edited) {
+            continue;
+        }
         let keep = || -> Res<Option<String>> {
             let data = read_bytes(&path)?;
             let sha = sha256_hex(&data);
-            if sha == *before || Some(&sha) == e.after.as_ref() {
+            if Some(&sha) == e.before.as_ref() || Some(&sha) == e.after.as_ref() {
                 return Ok(None);
             }
             let mut number = 1;
@@ -1594,10 +1665,22 @@ pub fn rollback(target: &Path, package: &Package, stamp: &str) -> Res<Done> {
     for e in entries.iter().filter(|e| e.before.is_some()) {
         check_link(target, &e.rel)?;
     }
-    let mut done = keep_changed(target, package, stamp, &entries)?;
+    let known = known_blocks(target, &package.state_dir, &backup_abs);
+    let mut blocks = BTreeMap::new();
+    for e in &entries {
+        if let Some(b) = undo_block(&safe_join(target, &e.rel)?, e, &package.name, &known, &backup_abs) {
+            blocks.insert(e.rel.clone(), b);
+        }
+    }
+    let mut done = keep_changed(target, package, stamp, &entries, &blocks)?;
     for e in entries.iter().rev() {
         let rel = e.rel.as_str();
         let path = safe_join(target, rel)?;
+        if let Some(b) = blocks.get(rel) {
+            replace_file(&path, (!b.delete).then_some(b.data.as_slice()), Some(&path), &backup_abs)?;
+            done.push((if b.delete { "removed" } else { "block" }, rel.to_owned()));
+            continue;
+        }
         let there = if path.is_file() { Some(sha256_file(&path)?) } else { None };
         let Some(before) = &e.before else {
             if there.is_some() {

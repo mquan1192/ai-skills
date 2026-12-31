@@ -1444,6 +1444,17 @@ mod tests {
         let rows = rename_rows(&t.0);
         assert!(texts(&rows, "WARN").iter().any(|s| s.contains("CLAUDE.md")), "{:?}", texts(&rows, "WARN"));
         assert!(texts(&rows, "INFO").iter().any(|s| s == "q-review:independent -> q-review:code light"));
+        for (old, new) in [("docs", "q-research:web docs"), ("brief", "q-research:compare brief")] {
+            let t = Tmp::new(&[("CLAUDE.md", &format!("Library version: /q-research:{old} axum.\n"))]);
+            let rows = rename_rows(&t.0);
+            assert!(texts(&rows, "WARN").iter().any(|s| s.contains("CLAUDE.md")), "{old}");
+            let want = format!("q-research:{old} -> {new}");
+            assert!(texts(&rows, "INFO").contains(&want), "{:?}", texts(&rows, "INFO"));
+            let dir = format!(".claude/skills/q-research-{old}/SKILL.md");
+            assert!(!texts(&rename_rows(&Tmp::new(&[(&dir, "---\nname: x\n---\n")]).0), "WARN").is_empty(), "{dir}");
+        }
+        let now = "Docs and a brief: /q-research:web docs axum, /q-research:compare brief.\n";
+        assert!(texts(&rename_rows(&Tmp::new(&[("CLAUDE.md", now)]).0), "WARN").is_empty());
         let t = Tmp::new(&[("CLAUDE.md", "An independent review: /q-review:code light main.\n")]);
         assert!(texts(&rename_rows(&t.0), "WARN").is_empty());
     }

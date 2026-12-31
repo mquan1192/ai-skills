@@ -266,7 +266,7 @@ plugins/q-core/bin/q setup rollback --target <project>
 plugins/q-core/bin/q setup rollback --target <project> --apply
 ```
 
-`backups` lists the stamps in `.qkit-backup/`. `rollback` without `--apply` only prints what it would do; the default is the newest install that has not been put back, and `--backup <stamp>` picks another one. `rollback --apply` puts back `settings.json`, the state files, `workflow.config.json` and the old skills and scripts byte for byte; what the new version created is moved into the backup, not deleted. Then open Claude Code again. 3.1.0 needs Python again.
+`backups` lists the stamps in `.qkit-backup/`. `rollback` without `--apply` only prints what it would do; the default is the newest install that has not been put back, and `--backup <stamp>` picks another one. `rollback --apply` puts back `settings.json`, the state files, `workflow.config.json` and the old skills and scripts byte for byte; what the new version created is moved into the backup, not deleted. In `CLAUDE.md` only the blocks of Q Kit are taken out; what you wrote after the install stays. Then open Claude Code again. 3.1.0 needs Python again.
 
 - Installed with `claude plugin` from the repository: fix the marketplace to `v3.1.0` as in "Stay on 3.1.0", then `claude plugin update q-core@qkit` and the same for every other Q Kit plugin (`claude plugin install` only answers that the plugin is installed).
 - Upgraded with `install-cli.ps1`: `pwsh -NoProfile -File tools\install\install-cli.ps1 -Rollback -Apply`.

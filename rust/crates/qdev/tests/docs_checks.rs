@@ -457,6 +457,7 @@ fn red_rename_map_rows() {
         (r#""package": "q-kb""#, r#""package": "q-none""#, "row 1: unknown package 'q-none'"),
         (r#""old": "kb-search", "#, "", "row 1: old missing"),
         (r#""old": "kb-search""#, r#""old": "search""#, "row 1: old skill search still exists in plugins/q-kb/skills/"),
+        (r#""old": "kb-search""#, r#""old": "q-kb:docs""#, "row 1: old q-kb:docs must not hold the plugin name q-kb:"),
         (r#""new": "q-kb:search""#, r#""new": null"#, "row 1: new is null without a note"),
         (r#""new": "q-kb:search""#, r#""new": """#, "row 1: new must be a name or null"),
         (r#""new": "q-kb:search""#, r#""new": "q-kb:nope""#, "row 1: new skill q-kb:nope not found in plugins/q-kb/skills/"),

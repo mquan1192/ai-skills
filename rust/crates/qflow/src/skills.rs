@@ -52,7 +52,11 @@ pub fn names(t: &str) -> Vec<(String, usize)> {
 }
 
 /// Skills that became a part of another one (shared/rename-map.json, rows from 4.3.0 on).
-const MERGED: &[(&str, &str)] = &[("q-review:independent", "q-review:code (/q-review:code light)")];
+const MERGED: &[(&str, &str)] = &[
+    ("q-review:independent", "q-review:code (/q-review:code light)"),
+    ("q-research:docs", "q-research:web (/q-research:web docs)"),
+    ("q-research:brief", "q-research:compare (/q-research:compare brief)"),
+];
 
 /// What to write instead of an unknown name: the same skill of another plugin, else the skills of the plugin.
 fn instead(name: &str, all: &BTreeMap<String, String>) -> String {

@@ -11,14 +11,16 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ### Changed
 - `q-lang` and `q-stack` are no longer off by default: a new install turns them on. One that is installed and off stays off (older versions installed it off): `claude plugin enable q-lang@qkit`, or `--enable q-lang,q-stack` with `q setup`.
 - Reminder item `writing-prompt`: a request for an oral report, a script, an opening or closing, or likely questions names `/q-write:present`; a request for a short passage names `/q-write:edit`.
-- `q core doctor`: the check for renamed skills also covers a skill that became a part of another one (`q-review:independent` → `q-review:code light`).
+- `q core doctor`: the check for renamed skills also covers a skill that became a part of another one (`q-review:independent` → `q-review:code light`, `q-research:docs` → `q-research:web docs`, `q-research:brief` → `q-research:compare brief`).
 
 ### Fixed
 - `writing-prompt`: a Japanese request that ends in "チャットで回答" no longer gets the line for mails, a summary paragraph from data no longer the one for `digest`, and "what I say on each slide" no longer the one for `report`.
 - Git Bash on Windows: sessions that start together no longer say "cannot write to …/bin" when one of them is refused a file for a moment; the step is tried again for two seconds, as the PowerShell script already does.
-- The router was silent for every message that Claude Code hands on from another chat. It now reads the words of yours that the message quotes, and nothing else of it.
+- The router was silent for every message that Claude Code hands on from another chat. It now reads the words of yours that the message quotes, and nothing else of it; it stays silent when such a message is itself quoted in another one.
 - `q core help` showed only "Beta" for six skills and cut others in the middle of a thought. It leaves the word out and keeps whole sentences.
-- A call such as `db.sql(query)` in a prompt no longer counts as a file name.
+- A call such as `db.sql(query)` in a prompt no longer counts as a file name; `schema.sql(users table)` still does.
+- An address such as `bun.sh` in a prompt is not taken for a shell script: without a folder in front, a `.sh` name counts when the project has the file or you ask to write or change it.
+- `q setup rollback` and `--rollback` of each package lost what you had written in `CLAUDE.md` after the install; it stayed only in the backup. They now undo only the block of the package. If you changed the text inside the block, a copy is kept, and the output and `rollback.log` of `q setup` name it.
 
 ## [4.3.0] - 2026-12-31
 

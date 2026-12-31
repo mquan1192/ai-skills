@@ -240,12 +240,69 @@ fn rollback_keeps_a_copy_of_later_changes_and_never_replaces_it() {
 #[test]
 fn a_copy_that_fails_stops_the_rollback_before_any_write() {
     let (p, stamp, _) = P::existing();
-    p.put("CLAUDE.md", "my edit\n");
+    p.put(SETTINGS, "{\"model\": \"mine\"}\n");
     p.put(&format!(".pk/backup/{stamp}/changed-after"), "a file where the folder must be\n");
     let all = p.snapshot(true);
     let e = core::rollback(&p.0, &package("v1"), &stamp).unwrap_err();
-    assert!(e.key == "error.keep_failed" && e.english().contains("CLAUDE.md"), "{e}");
+    assert!(e.key == "error.keep_failed" && e.english().contains(SETTINGS), "{e}");
     assert_eq!(p.snapshot(true), all);
+}
+
+/// Text outside the block that was written after the run is the user's: only the block goes back.
+#[test]
+fn rollback_undoes_only_the_block_of_a_file_changed_later() {
+    let block = |done: &Done| done.contains(&("block", "CLAUDE.md".to_owned()));
+    let (p, stamp, _) = P::existing();
+    p.put("CLAUDE.md", format!("above\n{}\nmy later note\n", p.get("CLAUDE.md")));
+    let done = p.rollback(&stamp);
+    assert_eq!(p.get("CLAUDE.md"), "above\n# notes\n\nmy later note\n");
+    assert!(block(&done) && saved(&done).is_empty(), "{done:?}");
+    // the text inside the block was changed too: a copy is kept
+    let (p, stamp, _) = P::existing();
+    let later = p.get("CLAUDE.md").replace("pk block v1", "my block") + "note\n";
+    p.put("CLAUDE.md", &later);
+    let copy = format!(".pk/backup/{stamp}/changed-after/CLAUDE.md");
+    assert_eq!(saved(&p.rollback(&stamp)), [format!("CLAUDE.md -> {copy}")]);
+    assert_eq!((p.get("CLAUDE.md").as_str(), p.get(&copy)), ("# notes\n\nnote\n", later));
+    // the user took the block out and wrote something else
+    let (p, stamp, _) = P::existing();
+    p.put("CLAUDE.md", "all new\n");
+    assert!(block(&p.rollback(&stamp)));
+    assert_eq!(p.get("CLAUDE.md"), "all new\n");
+    // the install made the file: the note stays without the block, an empty file goes away
+    for (note, left) in [("note\n", Some("note\n")), ("\n\n", None)] {
+        let p = P::new();
+        let stamp = p.install(&package("v1")).1;
+        p.put("CLAUDE.md", p.get("CLAUDE.md") + note);
+        p.rollback(&stamp);
+        assert_eq!(p.has("CLAUDE.md").then(|| p.get("CLAUDE.md")).as_deref(), left);
+    }
+}
+
+#[test]
+fn rollback_of_an_update_or_an_uninstall_puts_the_old_block_back() {
+    let (p, _, _) = P::existing();
+    let v1 = p.get("CLAUDE.md");
+    let stamp = p.install(&package("v2")).1;
+    p.put("CLAUDE.md", p.get("CLAUDE.md") + "note\n");
+    p.rollback(&stamp);
+    assert_eq!(p.get("CLAUDE.md"), format!("{v1}note\n"));
+    let stamp = p.uninstall();
+    p.put("CLAUDE.md", p.get("CLAUDE.md") + "more\n");
+    p.rollback(&stamp);
+    let text = p.get("CLAUDE.md");
+    assert!(text.contains("pk block v1") && text.contains("note\n") && text.contains("more\n"), "{text}");
+}
+
+/// A block without its end marker cannot be taken out: the whole file goes back, the later text is kept as a copy.
+#[test]
+fn rollback_of_a_broken_block_falls_back_to_the_whole_file() {
+    let (p, stamp, before) = P::existing();
+    let later = p.get("CLAUDE.md").replace("<!-- END qkit:", "<!-- end ") + "note\n";
+    p.put("CLAUDE.md", &later);
+    assert_eq!(saved(&p.rollback(&stamp)).len(), 1);
+    assert_eq!(p.snapshot(false), before);
+    assert_eq!(p.get(&format!(".pk/backup/{stamp}/changed-after/CLAUDE.md")), later);
 }
 
 #[test]

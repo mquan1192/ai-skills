@@ -27,6 +27,7 @@
   "blocked.block_foreign": "{path} のブロック {name} はインストール記録にありません",
   "undo.removed": "削除",
   "undo.kept": "保持（インストール後に変更あり）",
+  "undo.block": "インストーラーのブロックだけを戻し、後の変更は保持",
   "undo.saved": "インストール後の変更をコピーして保持",
   "undo.restored": "復元",
   "error.bad_path": "不正なパス: {path}",

@@ -268,7 +268,7 @@ plugins/q-core/bin/q setup rollback --target <dự án>
 plugins/q-core/bin/q setup rollback --target <dự án> --apply
 ```
 
-`backups` liệt kê các mốc trong `.qkit-backup/`. `rollback` không có `--apply` chỉ in việc sẽ làm; mặc định là lần cài mới nhất chưa trả lại, `--backup <mốc>` để chọn mốc khác. `rollback --apply` trả `settings.json`, file trạng thái, `workflow.config.json`, skill và script cũ về đúng từng byte; những gì bản mới tạo ra được chuyển vào bản sao lưu, không xóa. Sau đó mở lại Claude Code. Bản 3.1.0 lại cần Python.
+`backups` liệt kê các mốc trong `.qkit-backup/`. `rollback` không có `--apply` chỉ in việc sẽ làm; mặc định là lần cài mới nhất chưa trả lại, `--backup <mốc>` để chọn mốc khác. `rollback --apply` trả `settings.json`, file trạng thái, `workflow.config.json`, skill và script cũ về đúng từng byte; những gì bản mới tạo ra được chuyển vào bản sao lưu, không xóa. Trong `CLAUDE.md` chỉ khối của Q Kit được gỡ, phần bạn viết sau khi cài còn nguyên. Sau đó mở lại Claude Code. Bản 3.1.0 lại cần Python.
 
 - Cài bằng `claude plugin` từ repo: ghim marketplace vào `v3.1.0` như mục "Ở lại 3.1.0", rồi chạy `claude plugin update q-core@qkit` và làm tương tự với từng gói Q Kit khác (`claude plugin install` chỉ trả lời là gói đã cài).
 - Nâng bằng `install-cli.ps1`: `pwsh -NoProfile -File tools\install\install-cli.ps1 -Rollback -Apply`.

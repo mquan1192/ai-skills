@@ -27,6 +27,7 @@
   "blocked.block_foreign": "khối {name} trong {path} không có trong hồ sơ cài đặt",
   "undo.removed": "đã xóa",
   "undo.kept": "giữ lại (đã bị sửa sau khi cài)",
+  "undo.block": "chỉ gỡ khối của bộ cài, giữ phần bạn sửa sau khi cài",
   "undo.saved": "đã giữ bản bạn sửa sau khi cài",
   "undo.restored": "đã khôi phục",
   "error.bad_path": "đường dẫn không hợp lệ: {path}",

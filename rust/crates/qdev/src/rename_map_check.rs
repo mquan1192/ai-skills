@@ -91,6 +91,12 @@ fn check_fields(rep: &mut Report, at: &str, row: &Map<String, Value>, since: Opt
     if field("old").as_str().is_none_or(str::is_empty) {
         rep.error(format!("{at}: old missing"));
     }
+    // q core doctor puts the plugin in front of it: with the prefix the old name is never found
+    if let (Some("skill"), Some(p), Some(old)) = (kind.as_str(), pkg.as_str(), field("old").as_str())
+        && old.strip_prefix(p).is_some_and(|rest| rest.starts_with(':'))
+    {
+        rep.error(format!("{at}: old {} must not hold the plugin name {p}:", show(field("old"))));
+    }
     match row.get("new") {
         Some(Value::Null) => {
             if !pyjson::truthy(field("note")) {
