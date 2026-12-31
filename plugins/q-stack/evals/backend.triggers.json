@@ -168,7 +168,7 @@
       "id": "backend-ja-n08",
       "lang": "ja",
       "should_trigger": false,
-      "near": "docs",
+      "near": "web",
       "query": "利用しているウェブフレームワークの最新版で認証まわりがどう変わったか、公式資料で調べてください。"
     }
   ]

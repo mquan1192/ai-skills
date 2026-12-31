@@ -32,6 +32,7 @@ If the marketplace is fixed to an older tag, for example `v4.2.0`, command 1 sta
 | copied `liquid-glass.css` into a project | The new file follows the `color-scheme` of the page. A page that turns dark only by `prefers-color-scheme` must set `color-scheme: only light` on `:root`, and `only dark` inside the media query (`references/css-svg.md` of the skill, section 2a) |
 | copied `micro-interactions.js` of `q-design:web` | Take the new file: in the old one a failed action looks done in `E-DEL-1`, `E-ROW-4`, `E-HOLD-1`, `E-BULK-1` and `E-AI-4`. The new one waits for the promise that your `confirm`, `commit` or `act` returns; a function that returns nothing counts as done, as before |
 | copied `tokens/effects.css` or `examples/effects.css` of `q-design:web` | Your copy stays as it is. In the new files a modal opens in 280 ms instead of 350, and the other single changes are shorter too |
+| type `/q-research:docs` or `/q-research:brief` | Both are now part of the two other skills and the old names no longer work: `/q-research:web docs …` and `/q-research:compare brief …` |
 
 ### Back to 4.2.0
 
