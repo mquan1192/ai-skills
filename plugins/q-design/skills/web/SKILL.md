@@ -42,7 +42,7 @@ Read the project design contract before proposing visual values: an approved des
 | any: a form or button that deletes, approves or overwrites | [risk actions](references/risk-actions.md) | |
 | any: only when relevant, never adopt their values | | where a number comes from: [source findings](references/source-findings.md); adopting a design system: [SampleApp](references/worked-sample-app.md) |
 
-**Optional upgrades** may end an audit (see audit workflow): micro animation (mode `effects`), micro transition (`motion`), liquid glass. The last is a separate skill, `/q-design:liquid-glass`, only on request. Where it fits (landing page, card on an image, floating control bar) suggest it at most once, in one sentence; never apply it, never after a no, never for dense tables or long forms.
+**Optional upgrades** may end an audit (see audit workflow): micro animation (mode `effects`), micro transition (`motion`), liquid glass. The last is a separate skill, `/q-design:liquid-glass`, only on request. Where it fits (landing page, card on an image, floating control bar) suggest it at most once, in one sentence that names the command to type; never apply it, never after a no, never for dense tables or long forms.
 
 Starter files, as needed: `tokens/` and `examples/` (dashboard, landing, article, effects, theme switch, [framework adapters](examples/integration.md)).
 

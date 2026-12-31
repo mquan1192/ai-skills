@@ -31,7 +31,9 @@ Quốc hiệu and Tiêu ngữ belong to state documents; leave them out of a com
 - Capitals: only the first letter of a sentence or heading; proper names each word (`Việt Nam`); names of bodies and departments: the first letter of the type of body and of each function or field (`Bộ Tài nguyên và Môi trường`, `Sở Tài chính`, `Phòng Kế hoạch và Đầu tư`).
 - Citing a part of a legal or internal document: `điểm`, `khoản` in lower case; `Điều`, `Mục`, `Chương`, `Phần` with a capital: `điểm a khoản 2 Điều 103 Mục 5 Chương XII`.
 
-## 4. Numbering
+## 4. Headings and numbering
+
+- Heading: đại ý của phần dưới, tối đa khoảng 8 chữ, dạng "chủ đề: ý chính" hoặc cụm từ ngắn: `Lệch kho: còn 4,4%`, `Rủi ro: chưa thử ở kho B`. Không dấu chấm cuối, không ký hiệu.
 
 - Parts of a long report: `I.`, `II.` (Roman), then `1.`, `2.`, then `a)`, `b)` — letters follow Vietnamese order a, b, c, d, đ, e, g … (no f).
 - A shorter report: `1.`, `1.1.`, `1.1.1.`; one scheme per report, no skipped numbers.

@@ -5,6 +5,7 @@
 pub mod fact_check;
 pub mod glossary_check;
 pub mod ja;
+pub mod length_check;
 pub mod lint_text;
 pub mod mail_lint;
 pub mod pptx_check;
@@ -20,6 +21,7 @@ type Entry = fn(&[String]) -> Result<i32, qlib::err::QErr>;
 pub const TABLE: &[(&str, Entry)] = &[
     ("write fact-check", fact_check::main),
     ("write glossary-check", glossary_check::main),
+    ("write length-check", length_check::main),
     ("write lint-text", lint_text::main),
     ("write mail-lint", mail_lint::main),
     ("write pptx-check", pptx_check::main),
@@ -32,6 +34,7 @@ pub const TABLE: &[(&str, Entry)] = &[
 pub const COMMANDS: &[(&str, &str)] = &[
     ("write fact-check", "fact_check"),
     ("write glossary-check", "glossary_check"),
+    ("write length-check", "length_check"),
     ("write lint-text", "lint_text"),
     ("write mail-lint", "mail_lint"),
     ("write pptx-check", "pptx_check"),
