@@ -70,6 +70,8 @@ struct Section {
     paragraphs: usize,
     /// Characters without spaces; a Japanese one counts as two, since it holds about two Latin letters.
     size: usize,
+    /// The size of each paragraph; empty for `whole`.
+    lengths: Vec<usize>,
     items: usize,
 }
 
@@ -110,6 +112,7 @@ fn parse(t: &str, word: bool) -> Result<Parsed, QErr> {
     let mut in_table = false;
     // the line belongs to the paragraph or list item before it
     let mut goes_on = false;
+    let mut in_item = false;
     for (i, line) in t.split('\n').enumerate() {
         let no = i + 1;
         let m = fence_re.match_start(line);
@@ -162,10 +165,19 @@ fn parse(t: &str, word: bool) -> Result<Parsed, QErr> {
             } else if item {
                 sec.items += 1;
                 goes_on = !word;
+                in_item = true;
             } else {
-                sec.paragraphs += usize::from(!goes_on);
+                if !goes_on {
+                    sec.paragraphs += 1;
+                    sec.lengths.push(0);
+                    in_item = false;
+                }
                 goes_on = !word;
-                sec.size += bare.chars().filter(|c| !c.is_whitespace()).map(|c| 1 + usize::from(c >= '\u{3000}')).sum::<usize>();
+                let size = bare.chars().filter(|c| !c.is_whitespace()).map(|c| 1 + usize::from(c >= '\u{3000}')).sum::<usize>();
+                sec.size += size;
+                if let Some(last) = sec.lengths.last_mut().filter(|_| !in_item) {
+                    *last += size;
+                }
             }
         }
         out.inline.extend(inline_re.find_iter(line).iter().map(|s| text::strip(s.group_str(2)).to_owned()));
@@ -202,6 +214,29 @@ fn or_dash(s: String) -> String {
     if s.is_empty() { "-".to_owned() } else { s }
 }
 
+/// Fewer paragraphs, and none long enough to be a merge: the target paragraph j stands for the source paragraph j or
+/// one that follows it by at most the number that is gone, and as a merge it has at least 65% of the length of the
+/// paragraphs it joins. On the same README pairs, 500 made merges gave no false alarm, and 309 of 748 single paragraphs
+/// taken out were noticed; the others are too short beside a neighbour to tell.
+fn unmerged(s: &Section, t: &Section) -> bool {
+    let fewer = s.lengths.len().saturating_sub(t.lengths.len());
+    // many gone and the length kept: the text was laid out anew
+    if fewer == 0 || t.lengths.is_empty() || fewer > 1 && fewer * 4 > s.lengths.len() {
+        return false;
+    }
+    let mut merged = 0;
+    for (j, &have) in t.lengths.iter().enumerate() {
+        let most = |i: usize| {
+            let joins = |k: &usize| {
+                s.lengths.get(i..=i + k).is_some_and(|p| have.saturating_mul(100) >= p.iter().sum::<usize>().saturating_mul(65))
+            };
+            (1..=fewer).take_while(joins).last().unwrap_or(0)
+        };
+        merged += (j..=j + fewer).map(most).max().unwrap_or(0);
+    }
+    merged < fewer
+}
+
 /// T11: the paragraphs that one section of the target lost. Paragraphs joined or split keep their length, so a lower
 /// count alone says nothing: among 664 sections of the README pairs of this repository (vi, en) none that has fewer
 /// paragraphs than the other language is below 0.66 of its length.
@@ -213,7 +248,9 @@ fn lost_paragraphs(s: &Section, t: &Section) -> Option<(&'static str, String)> {
     let none = t.paragraphs == 0 && t.items <= s.items;
     let gone = below(35) && (none || s.paragraphs >= 4 && t.paragraphs * 4 <= s.paragraphs);
     let fewer = below(65) || s.paragraphs >= 5 && t.paragraphs * 10 <= s.paragraphs * 6 && below(80);
-    if !gone && !fewer {
+    // a list that grew may hold the text; T06 reports it
+    let listed = t.items > s.items;
+    if !gone && (listed || !fewer && !unmerged(s, t)) {
         return None;
     }
     let name = text::slice(&t.title, 0, Some(40));
@@ -226,7 +263,7 @@ fn lost_paragraphs(s: &Section, t: &Section) -> Option<(&'static str, String)> {
 /// One section with all the prose, for two files whose headings do not pair up.
 fn whole(sections: &[Section]) -> Section {
     let sum = |f: fn(&Section) -> usize| sections.iter().map(f).sum();
-    Section { title: "(whole file)".to_owned(), line: 0, paragraphs: sum(|s| s.paragraphs), size: sum(|s| s.size), items: sum(|s| s.items) }
+    Section { title: "(whole file)".to_owned(), line: 0, paragraphs: sum(|s| s.paragraphs), size: sum(|s| s.size), lengths: Vec::new(), items: sum(|s| s.items) }
 }
 
 /// T12: places of the cells that hold something in the source and nothing in the target; a dash is nothing.

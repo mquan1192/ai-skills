@@ -1,7 +1,7 @@
 //! The text of a Word file (`.docx`) for the commands that compare two files: one line for each paragraph and each
 //! table row, in the form the Markdown readers know (`# ` heading, `- ` list item, `| a | b |` table row). An empty
 //! paragraph is an empty line, so line n is the n-th paragraph or row of the body. Footnotes and endnotes follow the
-//! body; headers, footers, comments and deleted text are left out.
+//! body; headers, footers, comments, deleted text and the old place of moved text are left out.
 
 use qlib::err::QErr;
 use qlib::xml::{self, roxmltree};
@@ -11,6 +11,14 @@ use std::collections::HashMap;
 use std::path::Path;
 
 const W: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+
+/// Most bytes of XML one file may unpack to; a report of a thousand pages has a fifth of it.
+const MAX_XML: u64 = 50 << 20;
+/// Most bytes of text: the commands hold every number, word and line of it.
+const MAX_TEXT: usize = 8 << 20;
+const SMALLER: &str = "split the file and compare the parts";
+/// Most tags inside each other. Word files have a few dozen; the readers below call themselves for each.
+const MAX_DEPTH: usize = 256;
 
 fn is(n: Node<'_, '_>, name: &str) -> bool {
     n.is_element() && n.tag_name().name() == name && n.tag_name().namespace() == Some(W)
@@ -33,9 +41,32 @@ fn level(name: &str) -> Option<usize> {
     name.strip_prefix("heading").and_then(|r| r.trim().parse().ok()).filter(|n| (1..=9).contains(n))
 }
 
+/// The document, when its tags are not nested deeper than `MAX_DEPTH`. Without recursion: that is what it guards.
+fn parse(s: &str) -> Result<xml::roxmltree::Document<'_>, QErr> {
+    let doc = xml::parse(s)?;
+    let (mut n, mut depth) = (doc.root(), 0usize);
+    'nodes: loop {
+        if let Some(c) = n.first_child() {
+            (n, depth) = (c, depth + 1);
+            if depth > MAX_DEPTH {
+                return Err(QErr::usage(format!("more than {MAX_DEPTH} tags inside each other: not a file Word writes")));
+            }
+            continue;
+        }
+        while n.next_sibling().is_none() {
+            let Some(p) = n.parent() else { break 'nodes };
+            (n, depth) = (p, depth.saturating_sub(1));
+        }
+        if let Some(next) = n.next_sibling() {
+            n = next;
+        }
+    }
+    Ok(doc)
+}
+
 /// The text below a node on one line. A text box is written twice (`mc:Choice`, `mc:Fallback`): the copy is skipped.
 fn text_of(n: Node<'_, '_>, out: &mut String) {
-    for c in n.children().filter(|c| c.is_element() && c.tag_name().name() != "Fallback") {
+    for c in n.children().filter(|c| c.is_element() && c.tag_name().name() != "Fallback" && !is(*c, "moveFrom")) {
         if is(c, "t") {
             out.push_str(c.text().unwrap_or(""));
         } else if is(c, "tab") || is(c, "br") || is(c, "cr") {
@@ -72,7 +103,7 @@ fn paragraph(p: Node<'_, '_>, styles: &HashMap<String, usize>) -> String {
 }
 
 fn blocks(n: Node<'_, '_>, styles: &HashMap<String, usize>, out: &mut Vec<String>) {
-    for c in n.children().filter(Node::is_element) {
+    for c in n.children().filter(|c| c.is_element() && !is(*c, "moveFrom")) {
         if is(c, "p") {
             out.push(paragraph(c, styles));
         } else if is(c, "tr") {
@@ -94,11 +125,16 @@ pub fn is_word(path: &str) -> bool {
 pub fn read(path: &str) -> Result<String, QErr> {
     let mut zip = Archive::open(Path::new(path))?;
     let names = zip.names();
+    let mut left = MAX_XML;
     let mut part = |name: &str| -> Result<Option<String>, QErr> {
         if !names.iter().any(|n| n == name) {
             return Ok(None);
         }
-        xml::decode(&zip.read(name)?).map(Some)
+        let data = zip.read_max(name, left).map_err(|e| {
+            if e.msg.contains("larger than") { QErr::usage(format!("more than {} MB of XML; {SMALLER}", MAX_XML >> 20)) } else { e }
+        })?;
+        left = left.saturating_sub(u64::try_from(data.len()).unwrap_or(u64::MAX));
+        xml::decode(&data).map(Some)
     };
     let Some(body) = part("word/document.xml")? else {
         return Err(QErr::failed("no word/document.xml: not a Word file"));
@@ -106,7 +142,7 @@ pub fn read(path: &str) -> Result<String, QErr> {
     // Word in Japanese or Vietnamese writes the style id "1" for the style named "heading 1"
     let mut styles = HashMap::new();
     if let Some(s) = part("word/styles.xml")? {
-        let doc = xml::parse(&s)?;
+        let doc = parse(&s)?;
         for style in doc.root_element().children().filter(|c| is(*c, "style")) {
             if let (Some(id), Some(n)) = (style.attribute((W, "styleId")), value(style, "name").and_then(level)) {
                 styles.insert(id.to_owned(), n);
@@ -114,11 +150,15 @@ pub fn read(path: &str) -> Result<String, QErr> {
         }
     }
     let mut out = Vec::new();
-    blocks(xml::parse(&body)?.root_element(), &styles, &mut out);
+    blocks(parse(&body)?.root_element(), &styles, &mut out);
     for name in ["word/footnotes.xml", "word/endnotes.xml"] {
         if let Some(s) = part(name)? {
-            blocks(xml::parse(&s)?.root_element(), &styles, &mut out);
+            blocks(parse(&s)?.root_element(), &styles, &mut out);
         }
     }
-    Ok(out.join("\n"))
+    let text = out.join("\n");
+    if text.len() > MAX_TEXT {
+        return Err(QErr::usage(format!("more than {} MB of text; {SMALLER}", MAX_TEXT >> 20)));
+    }
+    Ok(text)
 }

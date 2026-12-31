@@ -8,15 +8,15 @@
       "bytes": 531
     },
     "CHANGELOG.md": {
-      "sha256": "f0367cc9f5b192405181b66a3887b5215e7f16224b53579a41b3241e445f02a4",
-      "bytes": 24022
+      "sha256": "4ddb9e11c66512ff033d04fa739082e077c13461e8ceaa9b785122f181a7581f",
+      "bytes": 24307
     },
     "README.en.md": {
-      "sha256": "e9099dc9dc9980f93bb9c5c8ee13043825d5499d0ff98ff6bc2f549435b03c9d",
+      "sha256": "ff5e504d13c8136d40b6ee086c933d14e254d22ab12bb0ac588169566acad3d0",
       "bytes": 10849
     },
     "README.md": {
-      "sha256": "9830bb5e2a9195d8290e3ffa622a9d843ac8d98c2690126799f92707dc58770e",
+      "sha256": "387f1693679ba47a298c8afa8d0abdc92ffd8eb012678129e3fb5df2d6340520",
       "bytes": 11561
     },
     "THIRD-PARTY-NOTICES.md": {
@@ -28,12 +28,12 @@
       "bytes": 1502
     },
     "docs/details.en.md": {
-      "sha256": "53a8af7a099e162763b84bed92b828a8ed7174d6fcc2afd2abdbf410bada2a04",
-      "bytes": 14938
+      "sha256": "7f5b93cea47f694fafd37f62298ddadecc093f400246a83d4c96ea0b36fc5250",
+      "bytes": 15066
     },
     "docs/details.md": {
-      "sha256": "4d3f0b14d9f79911d540d0bbc3414278e221dd81cebe7d90bc54decddd8a177d",
-      "bytes": 16104
+      "sha256": "5932fa7f2a1974943b8ba42813c5cd9861a00abbdd4f2e309fb04395e897afd4",
+      "bytes": 16233
     },
     "docs/edit-scripts.en.md": {
       "sha256": "6afd5747ea0d8782fb1790332f9ce3ee0baf1807ab1b3f37aa54f83bbc9ceb5f",
