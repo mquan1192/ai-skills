@@ -48,6 +48,8 @@ pub struct Change {
     pub name: String,
     pub state: State,
     pub line: usize,
+    /// Its signature before the change; empty when it is new.
+    pub was: String,
     /// Its lines in both versions.
     pub spans: Vec<(i64, i64)>,
 }
@@ -100,12 +102,13 @@ pub fn compare(path: &str, old: &str, new: &str) -> Vec<Change> {
             Some(_) => continue,
         };
         let spans = [span(&b, *i), known.and_then(|k| span(&a, k.0))].into_iter().flatten().collect();
-        out.push(Change { path: path.to_owned(), name: sym.name.clone(), state, line: sym.line, spans });
+        let was = known.and_then(|k| a.syms.get(k.0)).map(|x| x.sig.clone()).unwrap_or_default();
+        out.push(Change { path: path.to_owned(), name: sym.name.clone(), state, line: sym.line, was, spans });
     }
     for (key, (i, _)) in before.iter().filter(|x| !after.contains_key(x.0)) {
         let Some(sym) = a.syms.get(*i) else { continue };
         let spans = span(&a, *i).into_iter().collect();
-        out.push(Change { path: path.to_owned(), name: key.0.clone(), state: State::Removed, line: sym.line, spans });
+        out.push(Change { path: path.to_owned(), name: key.0.clone(), state: State::Removed, line: sym.line, was: sym.sig.clone(), spans });
     }
     let child = |outer: &Change, c: &Change| {
         c.name.strip_prefix(outer.name.as_str()).is_some_and(|rest| rest.starts_with([':', '.']))
@@ -167,6 +170,11 @@ fn present(store: &Store, r: &Resolver<'_>, change: &Change, files: &BTreeSet<St
     let mut users = Users::default();
     if let Some(symbol) = own.first() {
         users.add(r.uses(symbol)?, |u| files.contains(&u.file.path));
+        if change.state == State::Signature {
+            let mut bound = r.contracts(symbol, &change.was)?;
+            bound.retain(|s| !files.contains(&s.file.path));
+            super::contracts(&mut row, &bound);
+        }
     }
     let shown = users.present(&file.dir, 4);
     let tests = users.files.iter().filter(|f| f.1.test).map(|f| f.0.clone()).collect();

@@ -70,9 +70,10 @@ Nằm trong `q`, không dùng mạng, chỉ đọc cây mã nguồn. Đọc C / 
 `q kb update` đọc thêm hàm, kiểu, chú thích và nơi gọi của C / C++ / Qt, C#, Rust, Go, Python, TypeScript / JavaScript, PowerShell. Không cần compiler, không dùng mạng.
 
 - `q kb brief <file | thư mục/ | hàm>` cho biết nơi dùng, test liên quan và trang KB nói về đoạn đó, quyết định và rủi ro đứng trước. `q kb brief --diff` làm vậy cho mọi hàm vừa sửa so với `git HEAD`.
-- Mỗi nơi dùng ghi mức tin cậy. `sure`: khi đối chiếu với compiler, ít nhất 95 trên 100 nơi là đúng (Rust, Go, TypeScript / JavaScript, Python). `likely`: hàm duy nhất hợp, chưa có bằng chứng; đây là mức cao nhất của C / C++, C#, PowerShell. Nơi chỉ trùng tên thì chỉ đếm.
+- Mỗi nơi dùng ghi mức tin cậy. `sure`: khi đối chiếu với compiler, ít nhất 95 trên 100 nơi là đúng (Rust, Go, TypeScript / JavaScript, Python). `likely`: hàm duy nhất hợp, hoặc biến mang tên của kiểu (`fileStore.save` là `FileStore.save`), chưa có bằng chứng; đây là mức cao nhất của C / C++, C#, PowerShell. Nơi chỉ trùng tên thì chỉ đếm.
+- `same contract` liệt kê interface, trait, lớp cha và kiểu khác cùng buộc phải giữ chữ ký của hàm; đổi chữ ký thì phải sửa cả những chỗ này. Với Go, công cụ so tên hàm, số tham số và số kết quả, không so kiểu.
 - Không thấy nơi dùng không có nghĩa là không ai dùng: gọi qua reflection, cấu hình hay từ repo khác thì công cụ không thấy.
-- `q kb search` in thêm dòng `code:` cho hàm có tên, chữ ký hoặc chú thích hợp câu hỏi.
+- `q kb search` in thêm dòng `code:` cho hàm có tên, chữ ký, chú thích hoặc thân hàm hợp câu hỏi. Hỏi theo tên thì gần như luôn ra; hỏi bằng mô tả thì khoảng 6 trên 10 câu có hàm đúng trong năm dòng đầu (57 câu thử trên hai repo), nên vẫn cần grep. Từ khóa tiếng Anh ra tốt hơn câu dài.
 - Không cần phần này: `"skip_code_index": true` trong `.qkb/config.json`.
 
 ## Câu hỏi mẫu, dấu nguồn và việc còn thiếu

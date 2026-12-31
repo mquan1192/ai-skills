@@ -76,6 +76,31 @@ fn go_calls() {
 }
 
 #[test]
+fn a_package_or_module_in_front_of_a_name() {
+    let f = project(&[
+        ("src/text/token.go", "package text\n\nfunc New() int {\n\treturn 1\n}\n"),
+        ("src/shop/order.go", "package shop\n\nfunc New() int {\n\treturn 2\n}\n"),
+    ]);
+    let r = Resolver::new(&f.store);
+    let paths = |name: &str| find::by_name(&r, name).unwrap().iter().map(|s| s.file.path.clone()).collect::<Vec<_>>();
+    assert_eq!(paths("text.New"), ["src/text/token.go"]);
+    assert_eq!(paths("order.New"), ["src/shop/order.go"]);
+    assert!(paths("xt.New").is_empty());
+}
+
+#[test]
+fn a_value_named_after_its_type_is_likely() {
+    let dao = |t: &str| format!("package dao\n\ntype {t} struct{{}}\n\nfunc (d *{t}) GetByID(id int) int {{\n\treturn id\n}}\n");
+    let f = project(&[
+        ("src/dao/file.go", &dao("FileDAO")),
+        ("src/dao/user.go", &dao("UserDAO")),
+        ("src/svc/a.go", "package svc\n\nimport \"example.com/app/src/dao\"\n\nfunc run(s *Svc) {\n\ts.fileDAO.GetByID(1)\n\ts.other.GetByID(2)\n}\n"),
+    ]);
+    assert_eq!(uses(&f, "FileDAO.GetByID"), ["name only: 1", "src/svc/a.go:6 Likely"]);
+    assert_eq!(uses(&f, "UserDAO.GetByID"), ["name only: 1"]);
+}
+
+#[test]
 fn python_calls() {
     let f = project(&[
         ("src/shop/__init__.py", ""),
@@ -166,7 +191,7 @@ fn code_can_be_left_out() {
     f.configure(&obj! {"knowledge_paths" => vec!["kb"], "source_paths" => vec!["src"], "skip_code_index" => true});
     let f = f.reopen();
     f.update();
-    assert_eq!(f.number("SELECT count(*) FROM sqlite_master WHERE name LIKE 'code_symbols%' OR name='code_calls'"), 0);
+    assert_eq!(f.number("SELECT count(*) FROM sqlite_master WHERE name LIKE 'code_symbols%' OR name IN ('code_calls', 'code_imports')"), 0);
     assert_eq!(engine::status(&f.store, false).unwrap()["state"], "CURRENT");
     let (exit, out, _) = q(&f.root, &["brief", "one"]);
     assert!(exit == 2 && out.contains("skip_code_index"), "{out}");
@@ -192,4 +217,71 @@ fn a_translation_file_is_no_typescript() {
     put(&f.root, "src/x.ts", "export function g() {}\n");
     f.update();
     assert_eq!(f.number("SELECT count(*) FROM code_symbols"), 1);
+}
+
+/// Names of the functions beside the sections, best first.
+fn found(f: &Fixture, question: &str) -> Vec<String> {
+    let r = engine::search(&f.store, question, engine::Search { top: 5, project: None, semantic: None }).unwrap();
+    r.get("code").and_then(Value::as_array).into_iter().flatten().map(|h| h["label"].as_str().unwrap().to_owned()).collect()
+}
+
+#[test]
+fn a_question_about_code_finds_it() {
+    let f = project(&[
+        ("src/app/src/lib.rs", "pub struct Orders;\n\nimpl Orders {\n    pub fn list_rows(&self) {}\n}\n\npub fn list_orders_request() {}\n\npub fn defined_words() {}\n\npub fn tidy() {\n    // drops the oldest invoices\n    let kept = \"warehouse\";\n    let key = \"Kho2024abcdef\";\n}\n"),
+        ("src/app/box.py", "class Box:\n    size = 1\n\n    def hold(self):\n        return 'pallet'\n"),
+        ("src/app/zip.h", "class Zip {\npublic:\n  /** Packs the crates. */\n  int packCrates(int n);\n};\n"),
+        ("src/app/zip.cpp", "#include \"zip.h\"\n\nint Zip::packCrates(int n) {\n  return n;\n}\n"),
+    ]);
+    // a name inside a sentence, and the words around it that every such question has
+    assert_eq!(found(&f, "where is list_orders_request defined?").first().map(String::as_str), Some("list_orders_request"));
+    assert_eq!(found(&f, "Orders list_rows").first().map(String::as_str), Some("Orders::list_rows"));
+    // the text of the body, but no key in it
+    assert_eq!(found(&f, "oldest invoices warehouse").first().map(String::as_str), Some("tidy"));
+    assert!(found(&f, "Kho2024abcdef").is_empty());
+    // a class does not answer for its methods
+    let r = Resolver::new(&f.store);
+    let names: Vec<String> = f.rows("SELECT rowid FROM code_fts WHERE code_fts MATCH 'pallet'").iter()
+        .map(|row| r.by_id(row["rowid"].as_i64().unwrap()).unwrap().unwrap().name.clone()).collect();
+    assert_eq!(names, ["Box.hold"]);
+    // the definition stands for its declaration
+    let r = engine::search(&f.store, "packs the crates", engine::Search { top: 5, project: None, semantic: None }).unwrap();
+    let all = r["code"].as_array().into_iter().chain(r["results"].as_array()).flatten();
+    assert!(all.clone().any(|h| h["path"] == "src/app/zip.cpp"), "{r:?}");
+}
+
+/// `path:line` of the methods bound to the signature of this one.
+fn bound(f: &Fixture, name: &str) -> Vec<String> {
+    let r = Resolver::new(&f.store);
+    let target = find::by_name(&r, name).unwrap().into_iter().next().unwrap_or_else(|| panic!("{name}: no symbol"));
+    r.contracts(&target, &target.sig).unwrap().iter().map(|s| format!("{}:{}", s.file.path, s.line)).collect()
+}
+
+#[test]
+fn go_types_fulfil_an_interface_without_naming_it() {
+    let f = project(&[
+        ("src/kv/a.go", "package kv\n\ntype Client struct{}\n\nfunc (c *Client) Get(ctx Ctx, key string) (string, error) { return \"\", nil }\n"),
+        ("src/kv/b.go", "package kv\n\nfunc (c *Client) Set(ctx Ctx, key, value string) bool { return true }\n"),
+        ("src/svc/use.go", "package svc\n\ntype Store interface {\n\tGet(ctx Ctx, k string) (v string, err error)\n\tSet(ctx Ctx, k string, v string) bool\n}\n"),
+        ("src/svc/more.go", "package svc\n\ntype Bigger interface {\n\tGet(ctx Ctx, k string) (string, error)\n\tDrop(k string)\n}\n\ntype Other interface {\n\tGet(Ctx, string) ([]byte, bool, error)\n}\n"),
+    ]);
+    // one that asks for a method the type does not have, and one with other results, are not its interfaces
+    assert_eq!(bound(&f, "Client.Get"), ["src/svc/use.go:4"]);
+    assert_eq!(bound(&f, "Store.Set"), ["src/kv/b.go:3"]);
+    assert!(bound(&f, "Other.Get").is_empty());
+}
+
+#[test]
+fn a_trait_or_base_class_binds_its_methods() {
+    let f = project(&[
+        ("src/app/src/lib.rs", "pub trait Shape {\n    fn area(&self) -> u8;\n}\n\npub struct Box;\n\nimpl Shape for Box {\n    fn area(&self) -> u8 {\n        1\n    }\n}\n\npub struct Loose;\n\nimpl Loose {\n    pub fn area(&self) -> u8 {\n        2\n    }\n}\n"),
+        ("src/shop/order.py", "class Base:\n    def total(self):\n        return 1\n\n\nclass Order(Base):\n    def total(self):\n        return 2\n\n\nclass Alone:\n    def total(self):\n        return 3\n"),
+        ("src/net/Mail.cs", "interface ISender {\n    void Send(string to);\n}\nclass Mail : ISender {\n    public void Send(string to) { }\n}\n"),
+    ]);
+    assert_eq!(bound(&f, "Shape::area"), ["src/app/src/lib.rs:8"]);
+    assert_eq!(bound(&f, "Box::area"), ["src/app/src/lib.rs:2"]);
+    assert!(bound(&f, "Loose::area").is_empty());
+    assert_eq!(bound(&f, "Base.total"), ["src/shop/order.py:7"]);
+    assert_eq!(bound(&f, "Order.total"), ["src/shop/order.py:2"]);
+    assert_eq!(bound(&f, "Mail.Send"), ["src/net/Mail.cs:2"]);
 }

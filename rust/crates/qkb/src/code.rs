@@ -4,6 +4,7 @@
 //! are written; which function a call means is worked out when somebody asks (`resolve`), so that one changed file never
 //! makes the rest of the index old.
 
+pub mod contracts;
 pub mod find;
 pub mod resolve;
 
@@ -15,7 +16,7 @@ use qlib::hash;
 use qlib::pyjson::{self, Opts, Value};
 use qlib::text::{slice, strip};
 use rusqlite::params;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -25,6 +26,8 @@ const FORMAT: &str = "1";
 const MAX_BYTES: usize = 3 * 1024 * 1024;
 const DOC_LINES: usize = 14;
 const DOC_CHARS: isize = 400;
+/// Different words of one body that are searched.
+const TEXT_WORDS: usize = 300;
 
 const DDL: &str = "
 CREATE TABLE IF NOT EXISTS code_files(id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, lang TEXT NOT NULL,
@@ -37,8 +40,12 @@ CREATE INDEX IF NOT EXISTS code_symbols_short ON code_symbols(short);
 CREATE TABLE IF NOT EXISTS code_calls(file INTEGER NOT NULL, source INTEGER, name TEXT NOT NULL COLLATE NOCASE, qual TEXT, form TEXT, line INTEGER, n INTEGER);
 CREATE INDEX IF NOT EXISTS code_calls_file ON code_calls(file);
 CREATE INDEX IF NOT EXISTS code_calls_name ON code_calls(name);
+CREATE TABLE IF NOT EXISTS code_imports(file INTEGER NOT NULL, name TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS code_imports_file ON code_imports(file);
+CREATE INDEX IF NOT EXISTS code_imports_name ON code_imports(name);
 ";
-const FTS: &str = "CREATE VIRTUAL TABLE IF NOT EXISTS code_fts USING fts5(name, sig, doc, path, content='', contentless_delete=1, \
+const TABLES: [&str; 5] = ["code_fts", "code_symbols", "code_calls", "code_imports", "code_files"];
+const FTS: &str = "CREATE VIRTUAL TABLE IF NOT EXISTS code_fts USING fts5(name, sig, doc, path, text, content='', contentless_delete=1, \
                    tokenize='porter unicode61 remove_diacritics 2')";
 
 /// Is code read into the index of this project?
@@ -127,14 +134,14 @@ pub fn remove(store: &Store, path: &str) -> Res<()> {
     let rows = query(&store.db, "SELECT id FROM code_files WHERE path=?", params![path])?;
     let Some(id) = rows.first().and_then(|r| crate::core::int(r, "id")) else { return Ok(()) };
     store.run("DELETE FROM code_fts WHERE rowid IN (SELECT id FROM code_symbols WHERE file=?)", params![id])?;
-    for (table, key) in [("code_symbols", "file"), ("code_calls", "file"), ("code_files", "id")] {
+    for (table, key) in [("code_symbols", "file"), ("code_calls", "file"), ("code_imports", "file"), ("code_files", "id")] {
         store.run(&format!("DELETE FROM {table} WHERE {key}=?"), params![id])?;
     }
     Ok(())
 }
 
 pub fn clear(store: &Store) -> Res<()> {
-    for table in ["code_fts", "code_symbols", "code_calls", "code_files"] {
+    for table in TABLES {
         store.db.execute_batch(&format!("DROP TABLE IF EXISTS {table}"))?;
     }
     ensure(store)
@@ -142,7 +149,7 @@ pub fn clear(store: &Store) -> Res<()> {
 
 /// Drop the code tables: `skip_code_index` was turned on.
 pub fn drop_all(store: &Store) -> Res<()> {
-    for table in ["code_fts", "code_symbols", "code_calls", "code_files"] {
+    for table in TABLES {
         store.db.execute_batch(&format!("DROP TABLE IF EXISTS {table}"))?;
     }
     store.run("DELETE FROM meta WHERE key='code_format'", []).map(|_| ())
@@ -154,11 +161,19 @@ pub struct Job<'a> {
     pub text: &'a str,
 }
 
+struct Extra {
+    doc: String,
+    /// Hash of the body.
+    body: String,
+    /// The words of the body, for the search only.
+    words: String,
+}
+
 struct Done {
     lang: Lang,
     code: FileCode,
-    /// Comment and hash of the body, by symbol.
-    extra: Vec<(String, String)>,
+    /// What is kept of the text, by symbol.
+    extra: Vec<Extra>,
 }
 
 fn unreadable(text: &str) -> bool {
@@ -176,8 +191,39 @@ fn read(job: &Job<'_>) -> Option<Done> {
     let text = job.text.replace("\r\n", "\n");
     let code = calls::read(&text, lang);
     let lines: Vec<&str> = text.split('\n').collect();
-    let extra = code.syms.iter().map(|s| (doc(&lines, s, lang), body(&lines, s.begin, s.end))).collect();
+    let words = body_words(&text, &code.syms);
+    let extra = code.syms.iter().zip(words).map(|(s, words)| Extra { doc: doc(&lines, s, lang), body: body(&lines, s.begin, s.end), words }).collect();
     Some(Done { lang, code, extra })
+}
+
+/// The words on the lines of each symbol, every one once. A line belongs to the innermost symbol around it, so that a
+/// class does not answer for its methods.
+fn body_words(text: &str, syms: &[Sym]) -> Vec<String> {
+    let lines: Vec<&str> = text.split('\n').collect();
+    let mut owner: Vec<Option<usize>> = vec![None; lines.len()];
+    let mut wide_first: Vec<usize> = (0..syms.len()).collect();
+    wide_first.sort_by_key(|i| syms.get(*i).map(|s| std::cmp::Reverse(s.end.saturating_sub(s.begin))));
+    for i in wide_first {
+        let Some(s) = syms.get(i) else { continue };
+        for o in owner.iter_mut().take(s.end).skip(s.begin.saturating_sub(1)) {
+            *o = Some(i);
+        }
+    }
+    let mut seen: Vec<HashSet<String>> = vec![HashSet::new(); syms.len()];
+    let mut out: Vec<String> = vec![String::new(); syms.len()];
+    for (line, own) in lines.iter().zip(owner) {
+        let Some((seen, out)) = own.and_then(|i| Some((seen.get_mut(i)?, out.get_mut(i)?))) else { continue };
+        for w in words_of(line).split_whitespace() {
+            // `sha256` is a word; a longer mix of letters and digits is a key, a hash or a password
+            let word = (3..=24).contains(&w.len()) && !w.starts_with(|c: char| c.is_ascii_digit()) && (w.len() <= 6 || !w.contains(|c: char| c.is_ascii_digit()));
+            if word && seen.len() < TEXT_WORDS && !seen.contains(w) {
+                seen.insert(w.to_owned());
+                out.push_str(w);
+                out.push(' ');
+            }
+        }
+    }
+    out
 }
 
 fn text_starts_xml(text: &str) -> bool {
@@ -265,10 +311,14 @@ fn write_file(store: &Store, path: &str, done: &Done) -> Res<()> {
     let row = params![path, done.lang.key(), code.partial, test, imports_json(&code.imports)];
     store.run("INSERT INTO code_files(path,lang,partial,test,imports) VALUES (?,?,?,?,?)", row)?;
     let file = store.db.last_insert_rowid();
+    let names: HashSet<&str> = code.imports.iter().map(|i| i.name.as_str()).filter(|n| !matches!(*n, "" | "*" | "default")).collect();
+    for name in names {
+        store.run("INSERT INTO code_imports VALUES (?,?)", params![file, name])?;
+    }
     let mut order: HashMap<&str, usize> = HashMap::new();
     let mut ids = Vec::with_capacity(code.syms.len());
     let path_words = words_of(path);
-    for (s, (doc, body)) in code.syms.iter().zip(&done.extra) {
+    for (s, Extra { doc, body, words }) in code.syms.iter().zip(&done.extra) {
         let n = order.entry(&s.name).or_insert(0);
         let uid = ident!("symbol", path, s.name.as_str(), *n);
         *n += 1;
@@ -281,8 +331,8 @@ fn write_file(store: &Store, path: &str, done: &Done) -> Res<()> {
         let id = store.db.last_insert_rowid();
         ids.push(id);
         let name = format!("{} {}", words_of(&s.name), short(&s.name).to_lowercase());
-        let row = params![id, name, fold(&words_of(&s.sig)), fold(doc), path_words];
-        store.run("INSERT INTO code_fts(rowid,name,sig,doc,path) VALUES (?,?,?,?,?)", row)?;
+        let row = params![id, name, fold(&words_of(&s.sig)), fold(doc), path_words, fold(words)];
+        store.run("INSERT INTO code_fts(rowid,name,sig,doc,path,text) VALUES (?,?,?,?,?,?)", row)?;
     }
     for c in &code.calls {
         // a name given by `use f as g` is kept as `f`

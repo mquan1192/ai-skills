@@ -908,13 +908,25 @@ pub fn search(store: &Store, question: &str, opts: Search<'_>) -> Res<Row> {
 }
 
 fn search_fused(store: &Store, question: &str, opts: Search<'_>) -> Res<Row> {
-    let Search { top, project, semantic } = opts;
     let analysis = retrieval::analyse(store, question)?;
     if analysis.groups.is_empty() {
         return Ok(no_terms());
     }
+    let probe = (code::wanted(store) && code::ready(store)?).then(|| code::find::Probe::new(question, &analysis));
+    // Code is looked up beside the sections, with a connection of its own: a search waits for the slower one only.
+    let index = store.path.as_path();
+    std::thread::scope(|scope| {
+        let probe = probe.map(|p| scope.spawn(move || p.run(&crate::core::connect_readonly(index)?)));
+        sections_and_code(store, question, opts, &analysis, probe)
+    })
+}
+
+type Beside<'a> = std::thread::ScopedJoinHandle<'a, Res<code::find::Probe>>;
+
+fn sections_and_code(store: &Store, question: &str, opts: Search<'_>, analysis: &retrieval::Analysis, probe: Option<Beside<'_>>) -> Res<Row> {
+    let Search { top, project, semantic } = opts;
     let history = history_files(store)?;
-    let ranking = retrieval::rank(store, question, &analysis, project, &history)?;
+    let ranking = retrieval::rank(store, question, analysis, project, &history)?;
     // Chunks of one section are merged into one result, so that the top places hold different sections.
     let mut sections = Vec::new();
     for r in ranking.ranked.iter().take(top * 4) {
@@ -952,7 +964,8 @@ fn search_fused(store: &Store, question: &str, opts: Search<'_>) -> Res<Row> {
         out.insert("project".into(), Value::from(p));
     }
     vectors::apply(store, question, &mut out, top, semantic);
-    let found = code_hits(store, question, &analysis, top, project, &out)?;
+    let probe = probe.map(|p| p.join().map_err(|_| KErr::q("The search of the code failed"))).transpose()?.transpose()?;
+    let found = probe.map(|p| code_hits(store, question, &p, top, project, &out)).transpose()?.unwrap_or_default();
     if !found.is_empty() {
         out.insert("code".into(), Value::from(found));
     }
@@ -960,14 +973,11 @@ fn search_fused(store: &Store, question: &str, opts: Search<'_>) -> Res<Row> {
 }
 
 /// Functions and types that fit the question, beside the ranked sections: they never push a section down.
-fn code_hits(store: &Store, question: &str, analysis: &retrieval::Analysis, top: usize, project: Option<&str>, out: &Row) -> Res<Vec<Row>> {
-    if !code::wanted(store) || !code::ready(store)? {
-        return Ok(Vec::new());
-    }
+fn code_hits(store: &Store, question: &str, probe: &code::find::Probe, top: usize, project: Option<&str>, out: &Row) -> Res<Vec<Row>> {
     let shown = val(out, "results");
     let known: HashSet<&str> = shown.as_array().into_iter().flatten().filter_map(|r| r.get("id").and_then(Value::as_str)).collect();
     let mut rows = Vec::new();
-    for hit in code::find::find(store, question, analysis, top.min(CODE_HITS), project)? {
+    for hit in code::find::find(store, question, probe, top.min(CODE_HITS), project)? {
         if !known.contains(hit.symbol.uid.as_str()) {
             let mut row = code::find::present(store, &hit.symbol)?;
             row.insert("score".into(), Value::from(num::round_n(hit.score, 1)));

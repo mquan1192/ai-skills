@@ -118,6 +118,15 @@ fn uses_of(r: &Resolver<'_>, symbols: &[Rc<Symbol>]) -> Res<Uses> {
     symbols.first().map_or_else(|| Ok(Uses::default()), |s| r.uses(s))
 }
 
+/// Interfaces, traits, base classes and other types that ask for the same signature.
+fn contracts(out: &mut Row, bound: &[Rc<Symbol>]) {
+    if !bound.is_empty() {
+        let one = |s: &Rc<Symbol>| obj! {"name" => s.name.as_str(), "path" => s.file.path.as_str(), "line" => s.line, "test" => s.file.test};
+        out.insert("same_contract".into(), Value::from(bound.iter().take(LISTED).map(one).collect::<Vec<_>>()));
+        out.insert("same_contract_count".into(), Value::from(bound.len()));
+    }
+}
+
 /// One symbol for each function: a declaration stands for its definition only when there is no definition.
 fn entities(symbols: &[Rc<Symbol>]) -> Vec<Vec<Rc<Symbol>>> {
     let mut out: Vec<Vec<Rc<Symbol>>> = Vec::new();
@@ -244,7 +253,7 @@ fn calls(r: &Resolver<'_>, symbols: &[Rc<Symbol>]) -> Res<Vec<String>> {
             if site.source != Some(symbol.id) {
                 continue;
             }
-            if let Some((Tier::Sure | Tier::Likely, hits)) = r.resolve(&site, Some(symbol))?
+            if let Some((Tier::Sure | Tier::Likely, hits)) = &*r.resolve(&site, Some(symbol))?
                 && let Some(hit) = hits.first().filter(|h| !h.same(symbol))
                 && !out.iter().any(|o| o.1 == hit.name)
             {
@@ -271,6 +280,7 @@ pub fn brief(store: &Store, value: &str) -> Res<Row> {
             let called = calls(&r, &group)?;
             out.insert("calls".into(), Value::from(called.iter().take(LISTED).map(String::as_str).collect::<Vec<_>>()));
             out.insert("check".into(), Value::from(check(first.short())));
+            contracts(&mut out, &r.contracts(first, &first.sig)?);
             home = first.file.dir.clone();
             places = group.iter().map(|s| Place { path: s.file.path.clone(), lines: vec![(s.start, s.end)] }).collect::<Vec<_>>();
             names = vec![first.name.clone()];
@@ -376,7 +386,7 @@ fn folder_brief(store: &Store, r: &Resolver<'_>, folder: &str, users: &mut Users
         symbols.extend(r.of_file(*id)?);
         for site in r.sites_in_file(*id)? {
             let caller = site.source.map(|s| r.by_id(s)).transpose()?.flatten();
-            if let Some((Tier::Sure | Tier::Likely, hits)) = r.resolve(&site, caller.as_deref())?
+            if let Some((Tier::Sure | Tier::Likely, hits)) = &*r.resolve(&site, caller.as_deref())?
                 && let Some(hit) = hits.first().filter(|h| !own.contains(&h.file.id))
             {
                 let entry = uses.entry(hit.file.dir.clone()).or_default();

@@ -54,6 +54,11 @@ const RUST_TYPES: [&str; 40] = [
     "Default", "Iterator", "str", "char", "u8", "u32", "u64", "usize", "i64", "f64", "std", "core", "alloc",
 ];
 
+/// Shortest name of a value that tells its type: `db` and `ctx` have the letters of many types.
+const NAMED_AFTER_TYPE: usize = 5;
+/// From this many places on, the functions around them are read in one go.
+const MANY: usize = 50;
+
 /// Classes above a class that are looked at.
 const MAX_BASES: usize = 6;
 
@@ -72,17 +77,24 @@ pub struct Symbol {
     pub doc: String,
     pub body: String,
     pub test: bool,
+    /// Where the container ends in `name`, and where the last part begins: asked for very often.
+    parts: (usize, usize),
+}
+
+/// The end of the container and the start of the last part of a name.
+fn parts_of(name: &str) -> (usize, usize) {
+    let cut = name.len() - short(name).len();
+    (name.get(..cut).unwrap_or("").trim_end_matches([':', '.']).len(), cut)
 }
 
 impl Symbol {
     pub fn short(&self) -> &str {
-        short(&self.name)
+        self.name.get(self.parts.1..).unwrap_or("")
     }
 
     /// The type or module it belongs to; empty at the top of a file.
     pub fn container(&self) -> &str {
-        let cut = self.name.len() - self.short().len();
-        self.name.get(..cut).unwrap_or("").trim_end_matches([':', '.'])
+        self.name.get(..self.parts.0).unwrap_or("")
     }
 
     pub fn callable(&self) -> bool {
@@ -206,6 +218,9 @@ pub struct Resolver<'a> {
     packages: RefCell<Option<Rc<HashSet<String>>>>,
     ids: RefCell<HashMap<i64, Option<Rc<Symbol>>>>,
     links: RefCell<Option<Rc<Links>>>,
+    meant: RefCell<HashMap<Lang, HashMap<String, List>>>,
+    known: RefCell<HashMap<(i64, Form, String), Rc<Found>>>,
+    folders: RefCell<HashMap<String, List>>,
 }
 
 const SYMBOL: &str = "SELECT id,uid,file,name,kind,line,start,end,sig,doc,body,test FROM code_symbols";
@@ -213,7 +228,7 @@ const SITE: &str = "SELECT file,source,name,qual,form,line,n FROM code_calls";
 
 impl<'a> Resolver<'a> {
     pub fn new(store: &'a Store) -> Resolver<'a> {
-        Resolver { store, files: RefCell::default(), named: RefCell::default(), crates: RefCell::default(), packages: RefCell::default(), ids: RefCell::default(), links: RefCell::default() }
+        Resolver { store, files: RefCell::default(), named: RefCell::default(), crates: RefCell::default(), packages: RefCell::default(), ids: RefCell::default(), links: RefCell::default(), meant: RefCell::default(), known: RefCell::default(), folders: RefCell::default() }
     }
 
     pub fn file(&self, id: i64) -> Res<Rc<File>> {
@@ -242,11 +257,13 @@ impl<'a> Resolver<'a> {
         let mut rows = stmt.query([value])?;
         let mut out = Vec::new();
         while let Some(r) = rows.next()? {
+            let name: String = r.get(3)?;
             out.push(Rc::new(Symbol {
                 id: r.get(0)?,
                 uid: r.get(1)?,
                 file: self.file(r.get(2)?)?,
-                name: r.get(3)?,
+                parts: parts_of(&name),
+                name,
                 kind: r.get(4)?,
                 line: r.get(5)?,
                 start: r.get(6)?,
@@ -262,6 +279,24 @@ impl<'a> Resolver<'a> {
 
     pub fn of_file(&self, id: i64) -> Res<Vec<Rc<Symbol>>> {
         self.symbols("WHERE file=? ORDER BY start,id", &id)
+    }
+
+    /// The symbols of the files that stand directly in a folder.
+    pub fn in_folder(&self, dir: &str) -> Res<Rc<Vec<Rc<Symbol>>>> {
+        if let Some(list) = self.folders.borrow().get(dir) {
+            return Ok(list.clone());
+        }
+        let below = if dir.is_empty() { String::new() } else { format!("{dir}/") };
+        let sql = "SELECT id FROM code_files WHERE substr(path,1,length(?1))=?1 AND instr(substr(path,length(?1)+1),'/')=0 ORDER BY path";
+        let mut stmt = self.store.db.prepare_cached(sql)?;
+        let ids = stmt.query_map(params![below], |r| r.get::<_, i64>(0))?.collect::<Result<Vec<_>, _>>()?;
+        let mut all = Vec::new();
+        for id in ids {
+            all.extend(self.of_file(id)?);
+        }
+        let list = Rc::new(all);
+        self.folders.borrow_mut().insert(dir.to_owned(), list.clone());
+        Ok(list)
     }
 
     pub fn by_id(&self, id: i64) -> Res<Option<Rc<Symbol>>> {
@@ -363,36 +398,39 @@ impl<'a> Resolver<'a> {
         Ok(set)
     }
 
+    /// What a call of `name` in this language can lead to.
+    fn meant(&self, name: &str, lang: Lang) -> Res<List> {
+        if let Some(list) = self.meant.borrow().get(&lang).and_then(|m| m.get(name)) {
+            return Ok(list.clone());
+        }
+        let same_name = |a: &str| if lang == Lang::Ps1 { a.eq_ignore_ascii_case(name) } else { a == name };
+        let fits = |s: &&Rc<Symbol>| s.file.lang == lang && same_name(s.short()) && (s.callable() || s.is_type() || matches!(s.kind.as_str(), "const" | "type" | "var"));
+        let list = Rc::new(self.named(name)?.iter().filter(fits).cloned().collect::<Vec<_>>());
+        self.meant.borrow_mut().entry(lang).or_default().insert(name.to_owned(), list.clone());
+        Ok(list)
+    }
+
     /// The functions that a call can mean, best knowledge first. `None`: it certainly leads out of the project, or to a
     /// value of its own function.
-    pub fn resolve(&self, site: &Site, caller: Option<&Symbol>) -> Res<Option<(Tier, Vec<Rc<Symbol>>)>> {
+    pub fn resolve(&self, site: &Site, caller: Option<&Symbol>) -> Res<Rc<Found>> {
         let from = self.file(site.file)?;
-        let same_name = |a: &str, b: &str| if from.lang == Lang::Ps1 { a.eq_ignore_ascii_case(b) } else { a == b };
-        let list: Vec<Rc<Symbol>> = self
-            .named(&site.name)?
-            .iter()
-            .filter(|s| s.file.lang == from.lang && same_name(s.short(), &site.name) && (s.callable() || s.is_type() || s.kind == "const" || s.kind == "type" || s.kind == "var"))
-            .cloned()
-            .collect();
+        let list = self.meant(&site.name, from.lang)?;
         if list.is_empty() {
-            return Ok(None);
+            return Ok(Rc::new(None));
         }
         let ask = Ask { r: self, site, from: &from, caller, list: &list };
-        let found = match site.form {
-            Form::Free | Form::Value | Form::New | Form::Macro => ask.free()?,
-            Form::Path | Form::PathValue => ask.path()?,
-            Form::Member => ask.member()?,
+        // the same words in the same type of the same file mean the same: `w.Close()` stands in a file many times
+        let around = match site.form {
+            Form::Member | Form::Path | Form::PathValue => (ask.home(), ask.receiver()),
+            _ => (ask.home(), caller.map_or("", |c| c.name.as_str())),
         };
-        Ok(found.map(|(tier, hits)| {
-            let value = site.form == Form::Value;
-            let tier = match tier {
-                // in Rust a bare word is mostly a variable that has the name of a function
-                _ if value && from.lang == Lang::Rust && !site.name.starts_with(|c: char| c.is_ascii_uppercase()) => Tier::Name,
-                Tier::Sure if value || !measured(from.lang) => Tier::Likely,
-                tier => tier,
-            };
-            (tier, hits)
-        }))
+        let key = (site.file, site.form, format!("{}\n{}\n{}\n{}", site.name, site.qual, around.0, around.1));
+        if let Some(known) = self.known.borrow().get(&key) {
+            return Ok(known.clone());
+        }
+        let found = Rc::new(ask.answer()?);
+        self.known.borrow_mut().insert(key, found.clone());
+        Ok(found)
     }
 }
 
@@ -433,7 +471,13 @@ impl Resolver<'_> {
             if names.iter().take(i).any(|n| n == name) {
                 continue;
             }
-            for site in self.sites_of_name(name)? {
+            let sites = self.sites_of_name(name)?;
+            if sites.len() > MANY && sites.iter().filter_map(|s| s.source).filter(|id| !self.ids.borrow().contains_key(id)).count() > MANY {
+                for s in self.symbols("WHERE id IN (SELECT source FROM code_calls WHERE name=?)", name)? {
+                    self.ids.borrow_mut().insert(s.id, Some(s));
+                }
+            }
+            for site in sites {
                 let file = self.file(site.file)?;
                 if file.lang != target.file.lang {
                     continue;
@@ -442,15 +486,16 @@ impl Resolver<'_> {
                 if caller.as_ref().is_some_and(|c| target.same(c)) {
                     continue;
                 }
-                let Some((tier, hits)) = self.resolve(&site, caller.as_deref())? else { continue };
+                let found = self.resolve(&site, caller.as_deref())?;
+                let Some((tier, hits)) = &*found else { continue };
                 if !hits.iter().any(|s| meant(s)) {
                     continue;
                 }
-                if tier == Tier::Name {
+                if *tier == Tier::Name {
                     out.same_name += site.count;
                     out.same_name_files.insert(site.file);
                 } else {
-                    out.list.push(Use { site, file, caller, tier });
+                    out.list.push(Use { site, file, caller, tier: *tier });
                 }
             }
         }
@@ -468,10 +513,9 @@ impl Resolver<'_> {
 
     /// Files that import a type or constant by name: a type in a signature is no call, so its uses are found this way.
     fn importers(&self, target: &Symbol, out: &mut Uses) -> Res<()> {
-        let sql = "SELECT id FROM code_files WHERE lang=?1 AND instr(imports, ?2)>0";
+        let sql = "SELECT f.id FROM code_imports i JOIN code_files f ON f.id=i.file WHERE i.name=?1 AND f.lang=?2 ORDER BY f.id";
         let mut stmt = self.store.db.prepare_cached(sql)?;
-        let quoted = format!("\"{}\"", target.short());
-        let ids = stmt.query_map(params![target.file.lang.key(), quoted], |r| r.get::<_, i64>(0))?.collect::<Result<Vec<_>, _>>()?;
+        let ids = stmt.query_map(params![target.short(), target.file.lang.key()], |r| r.get::<_, i64>(0))?.collect::<Result<Vec<_>, _>>()?;
         for id in ids {
             if id == target.file.id || out.list.iter().any(|u| u.site.file == id) {
                 continue;
@@ -500,7 +544,9 @@ impl Resolver<'_> {
     }
 }
 
-type Found = Option<(Tier, Vec<Rc<Symbol>>)>;
+type List = Rc<Vec<Rc<Symbol>>>;
+/// `None`: it leads out of the project.
+pub type Found = Option<(Tier, Vec<Rc<Symbol>>)>;
 
 struct Ask<'a> {
     r: &'a Resolver<'a>,
@@ -511,6 +557,30 @@ struct Ask<'a> {
 }
 
 impl Ask<'_> {
+    fn answer(&self) -> Res<Found> {
+        let (site, lang) = (self.site, self.from.lang);
+        let found = match site.form {
+            Form::Free | Form::Value | Form::New | Form::Macro => self.free()?,
+            Form::Path | Form::PathValue => self.path()?,
+            Form::Member => self.member()?,
+        };
+        Ok(found.map(|(tier, hits)| {
+            let value = site.form == Form::Value;
+            let tier = match tier {
+                // in Rust a bare word is mostly a variable that has the name of a function
+                _ if value && lang == Lang::Rust && !site.name.starts_with(|c: char| c.is_ascii_uppercase()) => Tier::Name,
+                Tier::Sure if value || !measured(lang) => Tier::Likely,
+                tier => tier,
+            };
+            (tier, hits)
+        }))
+    }
+
+    /// The name that a Go method gives its own value.
+    fn receiver(&self) -> &str {
+        self.caller.filter(|_| self.from.lang == Lang::Go).map_or("", |c| go_receiver(&c.sig))
+    }
+
     fn pick(&self, keep: impl Fn(&Symbol) -> bool) -> Vec<Rc<Symbol>> {
         self.list.iter().filter(|s| keep(s)).cloned().collect()
     }
@@ -746,7 +816,7 @@ impl Ask<'_> {
     fn member(&self) -> Res<Found> {
         let (from, qual, home) = (self.from, self.site.qual.as_str(), self.home());
         let first = qual.split('.').next().unwrap_or("");
-        let receiver = self.caller.filter(|_| from.lang == Lang::Go).map_or("", |c| go_receiver(&c.sig));
+        let receiver = self.receiver();
         let own = matches!(qual, "self" | "this" | "cls" | "Self" | "base" | "super") || !qual.is_empty() && qual == receiver;
         if own && !home.is_empty() {
             let wide = matches!(from.lang, Lang::Cpp | Lang::Cs);
@@ -788,6 +858,15 @@ impl Ask<'_> {
         if Self::one(&typed) {
             let tier = if typed.iter().any(|s| s.file.id == from.id) || from.lang == Lang::Cs { Tier::Sure } else { Tier::Likely };
             return Ok(Some((tier, typed)));
+        }
+        // a value that has the name of its type: `s.fileDAO.GetByID`, `order_store.save`
+        let plain = |x: &str| x.trim_start_matches("m_").replace('_', "").to_lowercase();
+        let value = plain(last);
+        if value.len() >= NAMED_AFTER_TYPE {
+            let named = self.pick(|s| !s.free() && plain(short(s.container())) == value);
+            if Self::one(&named) && self.reachable(&named)? {
+                return Ok(Some((Tier::Likely, named)));
+            }
         }
         if matches!(from.lang, Lang::Py | Lang::Js) && qual == last && last.starts_with(|c: char| c.is_ascii_uppercase()) {
             return Ok(self.name_only());
@@ -872,7 +951,7 @@ impl Ask<'_> {
 }
 
 /// The classes that the heading of a class names: `class A(B, c.D)`, `class A extends B`, `class A : public B, C<T>`.
-fn bases(sig: &str, lang: Lang) -> Vec<String> {
+pub fn bases(sig: &str, lang: Lang) -> Vec<String> {
     let sig = sig.replace("::", ".");
     let list = match lang {
         Lang::Py => sig.split_once('(').map(|x| x.1.trim_end_matches([')', ':'])),

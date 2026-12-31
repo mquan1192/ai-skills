@@ -162,3 +162,20 @@ fn pending_asks_names_sections_without_a_question() {
     let p = pending::asks(&f.store, 10).unwrap();
     assert_eq!((&p["sections_without_ask"], &p["pages_without_ask"][0]["sections"][0]["heading"]), (&Value::from(1), &Value::from("Open")));
 }
+
+/// The interface still has the old signature: that is what makes it part of the change.
+#[test]
+fn a_new_signature_names_the_interfaces_that_ask_for_the_old_one() {
+    let kv = "package kv\n\ntype Client struct{}\n\nfunc (c *Client) Get(key string) string { return \"\" }\n";
+    let files = [("kb/a.md", "# A\n"), ("src/kv/a.go", kv), ("src/svc/b.go", "package svc\n\ntype Store interface {\n\tGet(key string) string\n}\n")];
+    let f = Fixture::files(&files, &pyjson::loads(CONFIG).unwrap());
+    let b = brief::brief(&f.store, "Client.Get").unwrap();
+    assert_eq!((texts(&b["same_contract"], "path"), &b["same_contract_count"]), (vec!["src/svc/b.go"], &Value::from(1)));
+    git(&f.root, &["init", "-q"]);
+    git(&f.root, &["add", "src"]);
+    git(&f.root, &["commit", "-qm", "one"]);
+    f.write("src/kv/a.go", &kv.replace("(key string)", "(key string, old bool)"));
+    f.update();
+    let (code, out, _) = q(&f.root, &["brief", "--diff"]);
+    assert!(code == 0 && out.contains("same contract (a new signature must reach these and their callers too): Store.Get src/svc/b.go:4"), "{out}");
+}

@@ -73,8 +73,15 @@ fn users(data: &Row, top: usize, out: &mut Vec<String>) {
             out.push(format!("  … {more} more file(s)"));
         }
     }
+    out.extend(contracts(data, top));
     out.extend(same_name(used, s(data, "check")));
     out.extend(listed("tests", &words(used, "tests"), tests, top.div_ceil(2)));
+}
+
+/// Interfaces and types that must change together with a signature.
+fn contracts(data: &Row, top: usize) -> Option<String> {
+    let list: Vec<String> = rows(data, "same_contract").iter().map(|c| format!("{} {}:{}", clean(s(c, "name"), 80), clean(s(c, "path"), 120), n(c, "line"))).collect();
+    listed("same contract (a new signature must reach these and their callers too)", &list, n(data, "same_contract_count"), top)
 }
 
 fn page(p: &Row) -> String {
@@ -131,6 +138,7 @@ fn change(c: &Row, out: &mut Vec<String>) {
                 let more = if more > 0 { format!("; … {more} more") } else { String::new() };
                 out.push(format!("  {}{more}", users.join("; ")));
             }
+            out.extend(contracts(c, 4).map(|line| format!("  {line}")));
         }
     }
 }

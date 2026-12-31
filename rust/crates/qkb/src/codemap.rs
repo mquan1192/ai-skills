@@ -47,7 +47,7 @@ const CHANGED_PATHS_MAX: usize = 50;
 pub const STACK: usize = 256 * 1024 * 1024;
 
 /// A language that is read.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Lang {
     Cpp,
     Cs,
