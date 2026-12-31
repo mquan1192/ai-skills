@@ -84,7 +84,8 @@ no_write() { fail 1 "cannot write to $bin; close the sessions that use it, check
 again() { # Windows refuses for a moment to replace a file that another session reads: ten more tries, two seconds in all
   tries=$((tries + 1))
   if [ "$tries" -gt 10 ]; then return 1; fi
-  sleep 0.2 2>/dev/null || sleep 1
+  # a sleep without fractions: two tries of a second each
+  sleep 0.2 2>/dev/null || { tries=$((tries + 4)) && sleep 1; }
 }
 put() { # put <name> <mode>: boot/<name> to bin/<name> when it is not the same already
   until same "$1"; do

@@ -172,6 +172,25 @@ pub fn stack(project: &Path) -> Vec<Skill> {
     rows(STACK).filter_map(hit).collect()
 }
 
+/// Does the text of `asked` hold a word of this row? What a pattern of `drop` fits is taken out first: there the user
+/// refuses the thing ("no liquid glass") or means another one of that name. The patterns are compiled only after a hit.
+fn named_by_word(low: &str, row: &Value) -> bool {
+    let words = strs(jget(row, &["words"]));
+    let hit = |t: &str| words.iter().any(|w| has_keyword(t, w, Edge::Router));
+    if !hit(low) {
+        return false;
+    }
+    let drop = strs(jget(row, &["drop"]));
+    if drop.is_empty() {
+        return true;
+    }
+    let mut left = low.to_owned();
+    for re in drop.iter().filter_map(|p| Re::new(p, 0).ok()) {
+        left = re.sub_fn(&left, 0, |_| " ".to_owned());
+    }
+    hit(&left)
+}
+
 /// The skills for the files at hand (paths inside the project) and the words of a prompt, best first: words, then file by
 /// file in the order they were named. For one file: what the project root shows about a file of that kind (the framework),
 /// then a folder of the path, then the name of the file, and last its extension; a file that fits by its name does not
@@ -179,8 +198,7 @@ pub fn stack(project: &Path) -> Vec<Skill> {
 /// Two of one kind stand in the order of the table, by name: the next event brings the second.
 fn fitting(rows: &[&'static Value], project: &Path, files: &[String], prompt: &str) -> Vec<Skill> {
     let low = if prompt.is_empty() { String::new() } else { asked(prompt, &[]) };
-    let by_word = |row: &&&Value| strs(jget(row, &["words"])).iter().any(|w| has_keyword(&low, w, Edge::Router));
-    let mut found: Vec<&'static Value> = rows.iter().filter(by_word).copied().collect();
+    let mut found: Vec<&'static Value> = rows.iter().filter(|row| named_by_word(&low, row)).copied().collect();
     let root = Root::new(project);
     for rel in files {
         let (at, base) = rel.rsplit_once('/').unwrap_or(("", rel));
@@ -357,11 +375,13 @@ fn body(file: &Path) -> Option<String> {
 /// The whole text for one skill: a line that says where it comes from, its body, the rules that go along.
 fn full_text(s: &Skill, folder: &Path, lang: &str) -> Option<String> {
     let mut out = line_text("skill-insert", lang, &[("skill", s.name), ("what", &s.what)]);
-    if folder.join("references").is_dir() {
-        out.push_str(&format!("\nThe files it names under references/ are in {}", folder.join("references").display()));
+    let place = folder.display().to_string();
+    if ["references", "assets"].iter().any(|d| folder.join(d).is_dir()) {
+        out.push_str(&format!("\nThe files it names (references/, assets/) are in {place}"));
     }
     out.push_str("\n\n");
-    out.push_str(&body(&folder.join("SKILL.md"))?);
+    // Claude Code fills this in for a skill that it opens itself; here nobody else does
+    out.push_str(&body(&folder.join("SKILL.md"))?.replace("${CLAUDE_SKILL_DIR}", &place));
     let rules = strs(jget(s.row, &["rules"]));
     if !rules.is_empty() {
         out.push_str(&format!("\n\nRules of this skill for the code you write or change (`3.10+`: from that version on):\n- {}", rules.join("\n- ")));
@@ -863,7 +883,7 @@ mod tests {
             let mut found = std::collections::BTreeMap::new();
             for case in jget(&cases, &["cases"]).as_array().unwrap() {
                 let get = |key: &str| jget(case, &[key]).as_str().unwrap_or("");
-                let hit = has_word(get("query"), &strs(jget(row, &["words"])));
+                let hit = named_by_word(&asked(get("query"), &[]), row);
                 if jget(case, &["on_topic"]).as_bool() == Some(true) {
                     *found.entry(get("lang")).or_insert(0) += usize::from(hit);
                 } else {
@@ -875,6 +895,33 @@ mod tests {
     }
 
     #[test]
+    fn a_refused_thing_brings_no_skill() {
+        let row = table().iter().find(|r| jget(r, &["skill"]).as_str() == Some("q-design:liquid-glass")).unwrap();
+        let hit = |q: &str| named_by_word(&asked(q, &[]), row);
+        for q in [
+            "Turn the header into liquid glass",
+            "Replace the toolbar background with liquid glass",
+            "I don't know how to add liquid glass to the dock, help",
+            "Don't use a flat bar, make it liquid glass",
+            "Bỏ nền đặc, thay bằng liquid glass",
+            "Không biết cách thêm liquid glass vào navbar, giúp mình",
+            "リキッドグラスのドックの影を消してください",
+        ] {
+            assert!(hit(q), "{q}");
+        }
+        for q in [
+            "Do not use liquid glass here, keep it flat",
+            "Get rid of the liquid glass effect",
+            "Bỏ hiệu ứng liquid glass đi, dùng nền đặc",
+            "リキッドグラスはやめて、普通の背景にしてください",
+            "What is liquid glass?",
+            "Liquid glass coating for car windows",
+        ] {
+            assert!(!hit(q), "{q}");
+        }
+    }
+
+    #[test]
     fn every_skill_of_the_table_has_a_text_that_fits() {
         assert!(table().len() >= 16, "{}", table().len());
         for row in table() {
@@ -882,7 +929,7 @@ mod tests {
             let at = folder(s.name, Path::new("x"), &Obj::new()).unwrap_or_else(|| panic!("{}", s.name));
             for lang in ["vi", "en", "ja"] {
                 let t = full_text(&s, &at, lang).unwrap_or_else(|| panic!("{} is too long", s.name));
-                assert!(t.contains(s.name) && !t.contains("$ARGUMENTS") && !t.contains("disable-model-invocation"), "{t}");
+                assert!(t.contains(s.name) && !t.contains("$ARGUMENTS") && !t.contains("${CLAUDE_") && !t.contains("disable-model-invocation"), "{t}");
                 assert!(text::len(&t) > 1000, "{}", s.name);
                 let rules = strs(jget(row, &["rules"]));
                 assert_eq!(t.contains("\n\nRules of this skill for the code"), !rules.is_empty(), "{}", s.name);

@@ -21,7 +21,9 @@
 //! - `json <file> <key,key> <package> ... !<package>`: a JSON file of the root lists a package, and none with `!`;
 //! - `text <file> <pattern>`: a file of the root matches the regular expression;
 //! - `none <file> <pattern>`: the project lines below, up to the next `for`, do not count when a file of the root matches;
-//! - `words <word>; <word>`: the user's message holds one of them.
+//! - `words <word>; <word>`: the user's message holds one of them;
+//! - `drop <pattern>`: what this regular expression fits in the message (in lower case) is taken out before the words are
+//!   looked for: a refusal, another thing of the same name. More than one line may stand.
 //!
 //! `rules: "<CODE> <CODE>"` names rules of `shared/rules/<skill>.rules.tsv` that go with the body. `baseline` and
 //! `upstream-docs` belong to `qdev baseline`; their form is checked here.
@@ -119,6 +121,7 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
     let mut row = Map::new();
     row.insert("skill".into(), Value::from(skill));
     let (mut wanted, mut project, mut folders, mut none) = (None, Vec::new(), Vec::new(), Vec::new());
+    let mut drop: Vec<&str> = Vec::new();
     for line in signals.lines().map(str::trim).filter(|l| !l.is_empty()) {
         let (kind, rest) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
         let rest = rest.trim();
@@ -141,6 +144,15 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
                     return Err(at("no word".to_owned()));
                 }
                 ("words", list(&words))
+            }
+            "drop" => {
+                if rest.is_empty() {
+                    return Err(at("no pattern".to_owned()));
+                }
+                // the router compiles it the same way
+                Re::new(rest, 0).map_err(|e| at(e.msg))?;
+                drop.push(rest);
+                continue;
             }
             "for" => {
                 wanted = Some(list(&file_names(rest).map_err(at)?));
@@ -165,7 +177,7 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
                 project.push(Value::Object(rule));
                 continue;
             }
-            _ => return Err(at("not one of name, file, dir, for, root, json, text, none, words".to_owned())),
+            _ => return Err(at("not one of name, file, dir, for, root, json, text, none, words, drop".to_owned())),
         };
         if row.insert(key.into(), value).is_some() {
             return Err(at(format!("a second {kind} line")));
@@ -173,6 +185,12 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
     }
     if !row.contains_key("name") {
         return Err("signals has no name line".to_owned());
+    }
+    if !drop.is_empty() {
+        if !row.contains_key("words") {
+            return Err("signals has a drop line but no words".to_owned());
+        }
+        row.insert("drop".into(), list(&drop));
     }
     if !project.is_empty() {
         row.insert("project".into(), Value::Array(project));
@@ -442,6 +460,8 @@ mod tests {
             ("name X\nfor .py\njson a.json deps", "is needed"),
             ("name X\next .py", "not one of"),
             ("name X\nwords ;", "no word"),
+            ("name X\nwords a\ndrop (", "drop ("),
+            ("name X\nfile .py\ndrop a", "no words"),
         ] {
             let got = row("q-x:y", signals).expect_err(signals);
             assert!(got.contains(why), "{signals}: {got}");
