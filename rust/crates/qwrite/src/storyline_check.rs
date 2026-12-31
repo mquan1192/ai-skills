@@ -75,7 +75,7 @@ const SPEC: Spec = Spec::new(
     &[Pos::one("file")],
 );
 
-fn rate(lang: &str) -> usize {
+pub(crate) fn rate(lang: &str) -> usize {
     match lang {
         "ja" => 300,
         "vi" => 150,
@@ -143,7 +143,7 @@ fn fmt_g(x: f64) -> String {
     }
 }
 
-fn detect_lang(t: &str) -> Result<&'static str, QErr> {
+pub(crate) fn detect_lang(t: &str) -> Result<&'static str, QErr> {
     if re(&JA_CHAR)?.findall(t).len() >= 10 {
         return Ok("ja");
     }

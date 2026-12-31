@@ -17,15 +17,15 @@ Version 4.3.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 
 | Skill | Try | You get |
 |---|---|---|
-| ✏️ `edit` (was `check`) | `/q-write:edit audit report.md` | A list of faults with rule names, no edit. Spelling and grammar only: `proofread` |
+| ✏️ `edit` (was `check`) | `/q-write:edit audit report.md` | A list of faults with rule names, no edit. Spelling and grammar only: `proofread`. A new short passage of a given length: `short` |
 | 🌐 `translate` | `/q-write:translate file guide.docx --to ja` | A translated file with tables, code, links kept |
 | ✉️ `mail` | `/q-write:mail reply` + notes | A mail with subject, conclusion and ask first |
-| 📊 `report` | `/q-write:report status` | Section frame and wording, conclusion first |
-| 🎤 `present` | `/q-write:present outline --minutes 10` | Storyline, conclusion headlines, speaker text |
+| 📊 `report` | `/q-write:report brief` | Section frame and wording, conclusion first; `brief`: one page to hand out |
+| 🎤 `present` | `/q-write:present talk --minutes 3` | The words to say, fitted to the time, with or without slides; the questions to expect (`questions`); storyline and slides (`outline`) |
 | 📝 `digest` | `/q-write:digest minutes transcript.txt` | Summary, version comparison, minutes; sources only |
 | 📖 `glossary` | `/q-write:glossary lint terms.md` | A checked term list, or a translation checked against it |
 
-Boundaries: `edit` polishes an existing text; `translate` translates; `mail` writes messages to people; `report` writes the wording of reports, approval requests and incident reports (page layout is `q-design:print`); `digest` summarizes from sources and writes all meeting minutes; `present` builds the storyline of a talk (the slide file is `q-design:deck`).
+Boundaries: `edit` polishes an existing text; `translate` translates; `mail` writes messages to people; `report` writes the wording of reports, approval requests and incident reports (page layout is `q-design:print`); `digest` summarizes from sources and writes all meeting minutes; `present` writes the script and the storyline of a talk (the slide file is `q-design:deck`).
 
 ## ⌨️ What you type, what you get
 
@@ -69,8 +69,8 @@ flowchart TD
 **Techniques inside**
 
 - 🔢 **Facts kept by machine.** `q write fact-check` normalizes to NFKC (full-width digits count as plain digits), reads dates, times, IDs and numbers per language (vi `1.234,5`; en, ja `1,234.5`) and applies scale words: "1,35 triệu" = "1.35 million" = "135万"; sums such as `1億2000万` too. It compares both sides as sets: MISSING or ADDED exits with code 1. Mode `summary` also checks that file names and quotes occur in the source; a rounded or unit-changed number is only a hint.
-- 🧪 **Lint by rule code.** Each command prints a summary line, then one line per finding with its code and place (mostly `FAIL|CHECK <code> line n`), exit 0 / 1 / 2: `q write translate-check` T01–T10 (headings, code, tables, links, left-over source text), `q write mail-lint` M01–M12, `q write report-lint` R01–R10, `q write storyline-check` S01–S14, `q write glossary-check` G01–G07 (the list) and A01–A03 (a translation against it), `q write lint-text` 15 codes (NFC001, DASH001, AIW001, STEP001, JAK001 …). FAIL must be fixed; for CHECK a person looks and fixes it or says why it stays.
-- 🇻🇳🇯🇵 **Language-aware rules.** English and Vietnamese number styles mixed (R05), です・ます mixed with である (M09, R06), repeated ceremonial phrases in chat (M10), speaking rate per language: 130 words (en), 150 words (vi), 300 characters (ja) a minute (S08 in `q write storyline-check`).
+- 🧪 **Lint by rule code.** Each command prints a summary line, then one line per finding with its code and place (mostly `FAIL|CHECK <code> line n`), exit 0 / 1 / 2: `q write translate-check` T01–T10 (headings, code, tables, links, left-over source text), `q write mail-lint` M01–M12, `q write report-lint` R01–R10, `q write storyline-check` S01–S14, `q write length-check` N00–N06 (length, speaking time, what cannot be said as written), `q write glossary-check` G01–G07 (the list) and A01–A03 (a translation against it), `q write lint-text` 15 codes (NFC001, DASH001, AIW001, STEP001, JAK001 …). FAIL must be fixed; for CHECK a person looks and fixes it or says why it stays.
+- 🇻🇳🇯🇵 **Language-aware rules.** English and Vietnamese number styles mixed (R05), です・ます mixed with である (M09, R06), repeated ceremonial phrases in chat (M10), speaking rate per language: 130 words (en), 150 words (vi), 300 characters (ja) a minute (S08 in `q write storyline-check`; `q write length-check` also counts numbers the way they are read).
 - 📊 **`.pptx` check on the XML.** `q write pptx-check` pairs source and translated paragraphs by slide, shape id and paragraph number; it catches left-over source text, missing East Asian fonts, wrong language tags and lost speaker notes. Mode `--text` estimates text overflow. It cannot measure real overflow: look at the slide image.
 - 🧷 **Sources are data.** A sentence in a source or transcript that tries to steer the writing is treated like any other sentence. The commands run on your machine and send nothing.
 
@@ -84,9 +84,9 @@ Update: `/plugin marketplace update qkit`. Each plugin is installed one way only
 
 ### ✅ Checks run
 
-On 22/12/2026 (Linux):
+On 31/12/2026 (Linux):
 
-- In `rust/`: `cargo test --locked -p qwrite` → 200 tests pass (the eight check commands).
+- In `rust/`: `cargo test --locked -p qwrite` → 212 tests pass (the nine check commands).
 - [ ] To check yourself: open a new session; the skill list shows seven `q-write:*` skills; type `/q-write:edit audit` and paste one sentence; you see a list of faults with rule names and the original sentence is not changed.
 
 ### Remove
@@ -109,8 +109,8 @@ Full table: [docs/details.en.md](docs/details.en.md).
 
 | Layer | Characters | How to re-measure |
 |---|---|---|
-| Always loaded (skill descriptions) | 1,631 (`edit` 254, `digest` 229, `glossary` 223, `mail` 211, `present` 210, `report` 275, `translate` 229); `CLAUDE.md` block if added: 284 | `qdev budget-check --plugin plugins/q-write` |
-| When called (`SKILL.md` file) | `edit` 15,638 bytes; `translate` 7,032; `report` 6,316; each other skill ≤ 5,940; plus the size of the references read | same |
+| Always loaded (skill descriptions) | 1,800 (`edit` 303, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229); `CLAUDE.md` block if added: 284 | `qdev budget-check --plugin plugins/q-write` |
+| When called (`SKILL.md` file) | `edit` 16,301 bytes; `translate` 7,032; `report` 6,501; each other skill ≤ 6,748; plus the size of the references read | same |
 | Hook | None; the reminder line comes from the `q-core` router | The plugin has no `hooks/` folder |
 
 ## 🔒 Safety

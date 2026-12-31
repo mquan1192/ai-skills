@@ -94,6 +94,12 @@
       "query": "Soát lỗi chính tả và dấu câu trong báo cáo tiến độ tháng này, đừng đổi câu chữ hay số liệu."
     },
     {
+      "id": "edit-vi-t08",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Viết đoạn tóm tắt khoảng 80 chữ đặt đầu báo cáo, từ các số liệu này."
+    },
+    {
       "id": "edit-en-t01",
       "lang": "en",
       "should_trigger": true,
@@ -200,6 +206,12 @@
       "query": "The wording of this user guide is inconsistent from section to section. Make it consistent without changing what it says."
     },
     {
+      "id": "edit-en-t10",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Write a short paragraph, about 60 words, introducing the new booking desk for the staff page."
+    },
+    {
       "id": "edit-ja-t01",
       "lang": "ja",
       "should_trigger": true,
@@ -296,6 +308,12 @@
       "lang": "ja",
       "should_trigger": true,
       "query": "この手順書を校正してください。表記ゆれと句読点の乱れを直し、内容は変えないでください。"
+    },
+    {
+      "id": "edit-ja-t09",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "報告書の「まとめ」に入れる文章を、このデータから150字程度で書いてください。"
     }
   ]
 }

@@ -20,7 +20,7 @@ assumptions behind an estimate, release notes, a migration guide, or a review of
 
 | Install | Call |
 |---|---|
-| Plugin (`/plugin install q-write@qkit`) | `/q-write:report report \| status \| approval \| incident \| qa \| change \| handover \| estimate \| release \| migration \| audit [file] [--lang vi\|ja\|en]` |
+| Plugin (`/plugin install q-write@qkit`) | `/q-write:report report \| brief \| status \| approval \| incident \| qa \| change \| handover \| estimate \| release \| migration \| audit [file] [--lang vi\|ja\|en]` |
 
 ## 2. How it works
 
@@ -28,6 +28,7 @@ assumptions behind an estimate, release notes, a migration guide, or a review of
 2. List what must survive: numbers, dates, names, conditions, decisions, open points.
 3. Write the summary last and place it first; fill the frame of the type (`frames.md`; `incident`, `qa`, `change`, `handover`,
    `estimate`: `frames-project.md`). The headings of these five follow common practice; no standard fixes them.
+   Type `brief`: at most 350 words and one table (`frames.md` § 9); `/q-write:present talk` writes the words that go with it.
 4. Adjust the wording with the language file (`vi.md`, `ja.md`, `en.md`), run `q write report-lint`, hand over.
 
 The Vietnamese conventions take Decree 30/2020/NĐ-CP as a model (its legal scope is state bodies); the Japanese ones
@@ -38,7 +39,7 @@ follow 「公用文作成の考え方」 (2022).
 `q write report-lint` (local, writes nothing) checks 10 rules R01–R10: placeholders,
 conclusion not first, skipped section numbers, mixed date formats, English-style numbers in Vietnamese, mixed です・ます
 and である, long sentences, tables without a numbered caption, abbreviations never given in full, a change without a comparison point (idea from unslop, CC BY 4.0). Code blocks are
-skipped. Exit code 1 when there is a FAIL. A type that `--type` does not list (the five project types, `release`,
+skipped. Exit code 1 when there is a FAIL. A type that `--type` does not list (`brief`, the five project types, `release`,
 `migration`): run `--type report` and judge the frame by eye.
 
 ## 4. Tests

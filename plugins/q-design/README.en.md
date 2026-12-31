@@ -21,7 +21,7 @@ This plugin handles the visible part of a document: interface, printed page, sli
 | Item | Content |
 |---|---|
 | Not for | The wording of a report (`q-write:report`); the spoken line of a talk (`q-write:present`); reviewing design documents (plugin `q-review`); merging, splitting, filling PDFs |
-| Boundaries | `web` is every interface, `liquid-glass` runs only when you name the effect · `print` is page layout, `q-write:report` is wording · `deck` is the slide file, `q-write:present` is the spoken line · `chart` is numbers, `diagram` is boxes and arrows · framework behaviour (server rendering, state, data loading) belongs to `/q-stack:frontend` |
+| Boundaries | `web` is every interface, `liquid-glass` comes only when you name the effect (the router brings it) or type the command · `print` is page layout, `q-write:report` is wording · `deck` is the slide file, `q-write:present` is the spoken line · `chart` is numbers, `diagram` is boxes and arrows · framework behaviour (server rendering, state, data loading) belongs to `/q-stack:frontend` |
 | Runs by itself when | A skill runs when the request matches its description (`extract` only by hand). The reminder for `/q-design:chart`, `/q-design:diagram` when you mention a chart or diagram comes from the `q-core` router |
 | Writes to | Only the files it is given (`--out`, the target PDF); a folder install also writes `.claude/skills/design-*/` and `.design/` |
 | Needs | Claude Code and the `q` command (it comes with the `q-core` plugin; without `q` the skill says what was not checked and how to look by eye); PDF and slides need Edge, Chrome or Chromium installed; `extract` needs Node and `playwright-cli`, which you install yourself; its `--theme` option also needs Python 3 |
@@ -102,8 +102,8 @@ Renamed in 3.0.0: plugin `design` → `q-design`; `design:report` → `q-design:
 
 | Layer | Characters | How to measure again |
 |---|---|---|
-| Always loaded (skill descriptions) | 1,284 (`web` 235, `liquid-glass` 192, `print` 237, `deck` 259, `chart` 172, `diagram` 189); `extract` is typed by hand, not counted | `qdev budget-check --plugin plugins/q-design` (in the repo; measured 30/12/2026) |
-| When called (`SKILL.md` file) | `web` 6,606 bytes · `print` 6,131 · `deck` 6,081 · `chart` 4,919 · `extract` 5,741 · `diagram` 5,902 · `liquid-glass` 4,905 | `wc -c` |
+| Always loaded (skill descriptions) | 1,092 (`web` 235, `print` 237, `deck` 259, `chart` 172, `diagram` 189); `liquid-glass` comes from the router and `extract` is typed by hand, not counted | `qdev budget-check --plugin plugins/q-design` (in the repo; measured 31/12/2026) |
+| When called (`SKILL.md` file) | `web` 6,637 bytes · `print` 6,131 · `deck` 6,081 · `chart` 4,919 · `extract` 5,741 · `diagram` 5,902 · `liquid-glass` 5,979 | `wc -c` |
 | Hook | Prints nothing | as above |
 
 ## 🔒 Safety
