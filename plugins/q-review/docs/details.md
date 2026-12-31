@@ -111,7 +111,7 @@ Thêm `--full FILE` (danh sách đầy đủ vào file mới), `--patch FILE` (d
 
 `q review design-check-report` (luật `R01`–`R12`), `q review code-check-report` (luật `C01`–`C11`), `q review doc-check-report` (luật `DC01`–`DC12`). Trong ô bảng, dấu `|` của trích dẫn viết thành `\|`.
 
-Cả ba lệnh đọc dòng `Verdict:` và đối chiếu với các bảng (`R12`, `C09`, `DC12`): thiếu dòng, từ lạ, hoặc nhẹ hơn điều bảng cho thấy (ví dụ `PASS` khi còn lỗi Major) là FAIL. Từ kết luận luôn là tiếng Anh; nhãn có thể là `Kết luận:` hoặc `判定:`. Với `code` còn có:
+Cả ba lệnh đọc dòng `Verdict:` và đối chiếu với các bảng (`R12`, `C09`, `DC12`): thiếu dòng, từ lạ, hoặc nhẹ hơn điều bảng cho thấy (ví dụ `PASS` khi còn lỗi Major) là FAIL. Lỗi Critical hoặc Major còn mở nằm ngoài các dòng được đếm cũng tính: dòng `- Critical: file:dòng …`, dòng bảng thiếu ID, bảng không có dấu `|` ở hai đầu (với `code` còn có dòng `AC-2: Not met`); thông báo nêu đúng dòng đó. Câu văn tự do thì không đọc. Từ kết luận luôn là tiếng Anh; nhãn có thể là `Kết luận:` hoặc `判定:`. Với `code` còn có:
 
 | Luật | Kiểm |
 |---|---|

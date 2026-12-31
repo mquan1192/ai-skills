@@ -2,52 +2,29 @@
 //! that ends in FAIL, or holds an item `Not met` or an open Critical or Major finding, is no proof for a PASS, and neither
 //! is one without any `file:line`.
 //!
+//! `qlib::findings` reads the items and the findings, `qlib::verdict` the verdict; q-review uses both too.
+//!
 //! Two forms are read (skill `card`, solo.md section 5; skill `q-review:code`, report-format.md): one row for each
 //! acceptance item (Met / Not met / …), findings (`- Critical: file:line …` or a row), and the verdict, as the last line
 //! `PASS` or `FAIL` or as the line `Verdict: …`. Quotes and code fences are not the words of the reviewer: they count only
 //! when the reviewer gives no verdict. The text proves nothing about who wrote it.
 
 use qlib::err::QErr;
-use qlib::re::{Re, StaticRe, flags};
+use qlib::findings::{self, shown};
+use qlib::re::{Re, StaticRe};
 use qlib::verdict::{self, bare};
 use qlib::{re_static, text};
 
-// `src/a.rs:3`, `src/a.rs (dòng 2)`, `src/a.rs line 2`, `src/a.rs の 2 行目`, `line 2 of src/a.rs`, `| src/a.rs | 2 |`
-re_static!(PLACE, r"(?:[^\s:：|`]*[./\\][^\s:：|`]*|\w*file)`?[:：]\d+|(?:\w\.[A-Za-z]\w+|[/\\][\w\-]+\.[A-Za-z]|\w*file\b)[^|\n]{0,20}?(?:\bL\d+|\b(?:lines?|dòng)\s*\d+|\d+\s*行)|(?:\blines?|\bdòng)\s*\d+[^|\n]{0,20}?(?:\w\.[A-Za-z]\w+|[/\\][\w\-]+\.[A-Za-z]|\w*file\b)|(?:\w\.[A-Za-z]\w+|[/\\][\w\-]+\.[A-Za-z])`?\s*\|\s*`?L?\d+(?:\s*[-–]\s*\d+)?`?\s*\||\w\.\w+[^|\n]*?\bL\d+", flags::I);
-re_static!(RULE_ROW, r"^[\s|:\-]*-{3,}[\s|:\-]*$", 0);
-// An item in a list: `- AC-1: Not met (src/a.rs:3)`; `Not met: 0` is a count.
-re_static!(LIST_ITEM, r"^\s*(?:[-*+]|\d+[.)])\s.*(?:[:：]|\s[—–-])\s*[*_`]*(Not met|Partly|Không đạt|Chưa đạt|未達)[*_`]*(?!\s*[:：]?\s*(?:\d|none))(?:\W|$)", flags::I);
-// A finding in a line: `- Critical: src/a.rs:3 …`, `**Major** src/a.rs:3`, `1. [CRITICAL] …`, `CR-01 (Major): …`. 1 = what it says.
-re_static!(GRAVE_LINE, r"^\W*(?:\d+\W+)?(?:[A-Z]{1,3}-?\d+\W*)?(?:critical|major)\b(?:\s+(?:findings?|issues?|faults?|problems?|errors?))?(?:\s*[(（]\s*\d+\s*[)）])?(?:[\])）*_`]*\s*[:：]|[\])）*_`]+|\s+[–—-])[\])）*_`]*\s*(.*)$", flags::I);
-// `Critical: none. Major: src/a.rs:3 …`: each level of the line. 1 = a level that stops a PASS.
-re_static!(LEVEL, r"\b(?:(critical|major)|important|minor)\b[*_`]*\s*[:：]", flags::I);
-// `Findings: 0 Critical, 1 Major`, `Critical 1, Major 0`; and the count in it that is not 0.
-re_static!(COUNTS, r"^\W*(?:(?:open\s+)?(?:findings?|counts?|summary|total|phát\s+hiện|lỗi|tổng|指摘|件数)\b[^|]*?[:：]\s*)?(?:\d+\s+(?:critical|major)\b|(?:critical|major)\s*[:：=]?\s*\d+\b(?![.:]\d))", flags::I);
-re_static!(COUNT, r"\b[1-9]\d*\s+(?:critical|major)\b|\b(?:critical|major)\s*[:：=]?\s*[1-9]\d*\b(?![.:]\d)", flags::I);
-// A heading that opens the findings of one severity: `### Critical`.
-re_static!(GRAVE_HEAD, r"^\s*(?:#{1,6}\s|\*\*)\W*(?:\d+(?:\.\d+)*\W*)?(?:critical|major)(?:\s+(?:(?:and|or|và|と|/|&)\s+)?(?:critical|major|findings?|issues?|faults?|problems?|errors?))*(?:\s*[(（]\s*\d+\s*[)）])?[*_:：\s]*$", flags::I);
-re_static!(HEAD, r"^\s*#{1,6}\s+(.+)$", 0);
-// Sections that do not count for the verdict (report-format.md of q-review:code).
-re_static!(APART, r"pre-?existing|dropped\s+at\s+merge|suggestions?|có\s+(?:từ\s+)?(?:trước|sẵn)|đã\s+loại|gợi\s+ý|既存|除外|提案", flags::I);
-re_static!(NOTHING, r"^\W*(?:$|0\b(?!\s+of\b)|none\b(?!\s+of\b)|nothing\b|nil\b|n/a\b|no\W*$|no\s+(?:\w+\s+)?(?:findings?|issues?|faults?|problems?|errors?|criticals?|majors?)\b|không\W*$|không\s+có\W*$|không\s+(?:có\s+)?(?:lỗi|phát\s+hiện|vấn\s+đề|mục|gì)\b|なし|無し|無\W*$|該当(?:なし|無し)|ありません)", flags::I);
-// `(fixed)`, `: Fixed at src/a.rs:3`, `→ đã sửa`; "must be fixed" is open.
-re_static!(CLOSED, r"(?:^|[(（\[:：→>;,|–—]|\s-)\W*(?:\d+\s+)?(?:(?:already|all|now|is|was)\s+)?(?:fixed|closed|resolved|đã\s+(?:sửa|đóng|xử\s+lý)|修正済み?|対応済み?|解決済み?)\b(?!\s*(?:only|partly|in\s+part|một\s+phần))", flags::I);
-re_static!(STILL_OPEN, r"\b(?:not|partly|isn't)\s+(?:yet\s+)?(?:fixed|closed|resolved)\b|\bstill\s+open\b|chưa\s+(?:sửa|đóng|xử\s+lý)|未(?:修正|対応|解決)", flags::I);
 re_static!(PASS_WORD, r"\b(?:PASS(?:ED)?|FIX-VERIFIED)\b|^\W*ĐẠT\b|^\W*合格", 0);
-// A line of its own that gives a fail, whatever follows it: `FAIL: AC-2`, `KHÔNG ĐẠT`; `FAIL: 0` is a count.
-re_static!(FAIL_LINE, r"^[\s#*_`]*(?:FAIL(?:ED)?|NOT PASS(?:ED)?|KHÔNG ĐẠT|CHƯA ĐẠT|(?:chưa|không) PASS|(?i:không đạt|chưa đạt)(?=\W*$)|不合格)[*_`]*(?:\W*$|\s*[-–—:：,.(（](?!\s*(?:0\b|none\b|không\b|なし)))", 0);
+// A line of its own that gives a fail, whatever follows it: `FAIL: AC-2`, `❌ KHÔNG ĐẠT`, `<b>FAIL</b>`; `FAIL: 0` is a count.
+re_static!(FAIL_LINE, r"^(?:[\s#*_`❌✗✘✖✕×⛔🚫🔴❗️]|</?\w+>)*(?:FAIL(?:ED)?|NOT PASS(?:ED)?|KHÔNG ĐẠT|CHƯA ĐẠT|(?:chưa|không) PASS|(?i:không đạt|chưa đạt)(?=\W*$)|不合格)(?:[*_`]|</\w+>)*(?:\W*$|\s*[-–—:：,.(（](?!\s*(?:0\b|none\b|không\b|なし)))", 0);
+// A sentence that ends in it: `AC-2 is missing, so this is a FAIL.`; no item of a list.
+re_static!(FAIL_END, r"^(?!\s*(?:[-*+]|\d+[.)])\s).*\b(?:is|are|as|a|là|は)\s*[*_]*FAIL[*_]*\W*$", 0);
 const PASS_LINES: [&str; 5] = ["pass", "pass with comments", "fix-verified", "đạt", "合格"];
-
-/// A cell or an item that says "not done".
-const OPEN: [&str; 7] = ["not met", "partly", "not fixed", "không đạt", "chưa đạt", "đạt một phần", "未達"];
-const GRAVE: [&str; 2] = ["critical", "major"];
 
 /// Static patterns of this module, for the `force_all` test.
 pub fn statics() -> Vec<&'static StaticRe> {
-    vec![
-        &PLACE, &RULE_ROW, &LIST_ITEM, &GRAVE_LINE, &LEVEL, &COUNTS, &COUNT, &GRAVE_HEAD, &HEAD, &APART, &NOTHING, &CLOSED, &STILL_OPEN, &PASS_WORD,
-        &FAIL_LINE,
-    ]
+    vec![&PASS_WORD, &FAIL_LINE, &FAIL_END]
 }
 
 fn re(pattern: &'static StaticRe) -> Result<&'static Re, QErr> {
@@ -63,139 +40,63 @@ pub struct Read {
     pub notes: Vec<String>,
 }
 
-/// The first words of a line, for a message.
-fn shown(line: &str) -> String {
-    let line = text::split_ws(line).join(" ");
-    let cut = text::slice(&line, 0, Some(80));
-    if cut.len() < line.len() { format!("{cut}...") } else { line }
-}
-
-/// Neither "none" nor a finding that the report calls fixed.
-fn is_open(said: &str) -> Result<bool, QErr> {
-    let closed = re(&CLOSED)?.is_match(said) && !re(&STILL_OPEN)?.is_match(said);
-    Ok(!re(&NOTHING)?.is_match(said) && !closed)
-}
-
-/// Does the line name an open finding of level Critical or Major? `None` = it names no level.
-fn grave_line(line: &str) -> Result<Option<bool>, QErr> {
-    if re(&COUNTS)?.is_match(line) && re(&COUNT)?.is_match(line) {
-        return Ok(Some(is_open(line)?));
-    }
-    let Some(m) = re(&GRAVE_LINE)?.search(line) else { return Ok(None) };
-    let parts: Vec<_> = re(&LEVEL)?.find_iter(line).into_iter().collect();
-    for (i, part) in parts.iter().enumerate().filter(|(_, p)| p.group(1).is_some()) {
-        let end = parts.get(i + 1).map_or(line.len(), qlib::re::Match::start);
-        if is_open(line.get(part.end()..end).unwrap_or_default())? {
-            return Ok(Some(true));
-        }
-    }
-    Ok(Some(parts.is_empty() && is_open(m.group_str(1))?))
-}
-
-/// Is the row a finding of level Critical or Major that is open? The level stands in one of the first three cells.
-fn grave_row(cells: &[&str]) -> Result<bool, QErr> {
-    let level = |c: &&str| GRAVE.contains(&bare(c).to_lowercase().as_str());
-    // two levels in one row: the head of a table of counts
-    if cells.iter().filter(|c| level(c)).count() != 1 || !cells.iter().take(3).any(&level) {
-        return Ok(false);
-    }
-    let (mut said, mut closed) = (false, false);
-    for cell in cells.iter().skip_while(|c| !level(c)).skip(1) {
-        said |= !re(&NOTHING)?.is_match(cell);
-        closed |= re(&CLOSED)?.is_match(cell) && !re(&STILL_OPEN)?.is_match(cell);
-    }
-    Ok(said && !closed)
-}
-
 pub fn read(report: &str) -> Result<Read, QErr> {
     let report = text::nfc(report);
-    let filled = |l: &&str| !text::strip(l).is_empty();
-    let own: Vec<&str> = verdict::own(&report).into_iter().filter(filled).collect();
+    let filled = |l: &str| !text::strip(l).is_empty();
+    let own = verdict::numbered(&report);
     let mut res = Read::default();
     let passes = |l: &str| PASS_LINES.contains(&bare(l).to_lowercase().as_str()) && !verdict::fails(l);
-    let last = own.last().map(|l| text::strip(l)).filter(|l| !l.starts_with('|')).unwrap_or_default();
+    let last = own.iter().rfind(|(_, l)| filled(l)).map(|(n, l)| (*n, text::strip(l))).filter(|(_, l)| !l.starts_with('|')).unwrap_or_default();
     // the verdict lines
     let said = verdict::lines(&report);
+    // `Verdict: Met` below the heading of an item is not that of the report
+    let of_item = |s: &str| bare(s).split([' ', ',', '.', ':', '(']).next().is_some_and(|w| w.eq_ignore_ascii_case("met")) && !verdict::fails(s);
+    let said: Vec<_> = said.into_iter().filter(|s| !of_item(&s.text)).collect();
     for s in said.iter().filter(|s| !verdict::passes(&s.text)) {
-        res.against.push(format!("its verdict is '{}'", shown(&s.text)));
+        res.against.push(format!("line {}: its verdict is '{}'", s.line, shown(&s.text)));
     }
-    let own_pass = !said.is_empty() || own.iter().any(|l| passes(l));
+    let own_pass = !said.is_empty() || own.iter().any(|(_, l)| passes(l));
     // no verdict of the reviewer: a quoted FAIL counts too
-    let decided = own_pass || re(&PASS_WORD)?.is_match(last);
-    let lines: Vec<&str> = if decided { own } else { report.lines().filter(filled).collect() };
+    let decided = own_pass || re(&PASS_WORD)?.is_match(last.1);
+    let lines: Vec<_> = if decided { own.clone() } else { report.lines().enumerate().map(|(n, l)| (n + 1, l)).collect() };
     let unquoted = |l: &str| l.trim_start_matches(|c: char| c == '>' || c.is_whitespace()).to_owned();
-    // a line that is only a fail, and the last line when it gives one
+    let row = |l: &str| l.trim_start().starts_with('|');
+    // a line that is only a fail, a sentence that gives one, and the last line when it does
     let mut fail = None;
-    for line in &lines {
-        if fail.is_none() && re(&FAIL_LINE)?.is_match(&unquoted(line)) {
-            fail = Some(*line);
+    for (n, line) in lines.iter().filter(|(_, l)| !row(l)) {
+        if fail.is_none() && (re(&FAIL_LINE)?.is_match(&unquoted(line)) || verdict::says_fail(line)) {
+            fail = Some((*n, *line));
         }
     }
-    if let Some(line) = fail {
-        res.against.push(format!("it has the line '{}'", shown(line)));
-    } else if !own_pass && verdict::fails(last) {
-        res.against.push(format!("its last line is '{}'", shown(last)));
+    if let Some((n, line)) = fail {
+        res.against.push(format!("line {n}: it has the line '{}'", shown(line)));
+    } else if !own_pass && verdict::fails(last.1) {
+        res.against.push(format!("line {}: its last line is '{}'", last.0, shown(last.1)));
     } else if !decided {
+        // nobody says PASS: a sentence of the reviewer that ends in FAIL is the verdict; any other FAIL is for a person
         res.notes.push("the report has no verdict of its own (last line PASS or FAIL, or 'Verdict: ...')".into());
-    }
-    // the rows: a cell after the first one, so that a count (`| Not met | 0 |`) does not match; no head of a table
-    let (mut unmet, mut graves) = (Vec::new(), Vec::new());
-    // in a section that does not count; under a heading of one severity
-    let (mut apart, mut under) = (false, false);
-    for (i, line) in lines.iter().enumerate() {
-        if let Some(m) = re(&HEAD)?.search(line) {
-            apart = re(&APART)?.is_match(m.group_str(1));
-        }
-        if re(&GRAVE_HEAD)?.is_match(line) {
-            under = true;
-            continue;
-        }
-        // the next heading, a line of bold text that is one, or a line that is the verdict
-        if re(&HEAD)?.is_match(line) || line.trim_start().starts_with("**") || passes(line) || !verdict::lines(line).is_empty() {
-            under = false;
-        }
-        if text::lstrip(line).starts_with('|') {
-            let raw: Vec<&str> = text::strip(line).trim_matches('|').split('|').map(text::strip).collect();
-            let rule = |l: &str| RULE_ROW.get().is_some_and(|r| r.is_match(l));
-            if rule(line) || raw.len() > 2 && lines.get(i + 1).is_some_and(|next| rule(next)) {
-                continue;
-            }
-            // `| Verdict | FAIL |`
-            if let &[label, value, ..] = raw.as_slice() {
-                let said = verdict::lines(&format!("{}: {value}", bare(label)));
-                if let Some(s) = said.iter().find(|s| verdict::fails(&s.text)) {
-                    res.against.push(format!("its verdict is '{}'", shown(&s.text)));
-                }
-            }
-            if raw.iter().skip(1).any(|c| OPEN.contains(&bare(c).to_lowercase().as_str())) {
-                unmet.push(*line);
-            } else if !apart && (grave_row(&raw)? || under && raw.iter().any(|c| PLACE.get().is_some_and(|r| r.is_match(c))) && is_open(line)?) {
-                graves.push(*line);
-            }
-        } else if re(&LIST_ITEM)?.is_match(line) {
-            unmet.push(line);
-        } else if !apart {
-            let open = match grave_line(line)? {
-                Some(open) => open,
-                None => {
-                    let item = text::strip(line).trim_start_matches(|c: char| c.is_ascii_digit() || "-*+.) ".contains(c));
-                    under && (item.len() < text::strip(line).len() || re(&PLACE)?.is_match(line)) && is_open(item)?
-                }
-            };
-            if open {
-                graves.push(line);
-            }
+        let named = |(_, l): &&(usize, &str)| !row(l) && l.contains("FAIL") && l.split_inclusive(". ").any(verdict::fails);
+        let ends = |l: &str| FAIL_END.get().is_some_and(|r| l.split_inclusive(". ").any(|s| r.is_match(s) && verdict::fails(s)));
+        if let Some((n, l)) = own.iter().filter(named).find(|(_, l)| ends(l)) {
+            res.against.push(format!("line {n}: it ends in '{}'", shown(l)));
+        } else if let Some((n, l)) = own.iter().find(named) {
+            res.notes.push(format!("line {n}: '{}' names a FAIL: read it before you go on", shown(l)));
         }
     }
-    if let Some(first) = unmet.first() {
-        res.against.push(format!("{} row(s) or item(s) are open, the first: '{}'", unmet.len(), shown(first)));
+    let open = findings::read(&lines)?;
+    for v in &open.verdicts {
+        res.against.push(format!("line {}: its verdict is '{}'", v.line, shown(&v.text)));
     }
-    if let Some(first) = graves.first() {
-        res.against.push(format!("{} Critical or Major finding(s) are open, the first: '{}'", graves.len(), shown(first)));
+    if let Some(first) = open.unmet.first() {
+        res.against.push(format!("{} row(s) or item(s) are open, the first in {}", open.unmet.len(), first.shown()));
     }
-    if res.against.is_empty() && !re(&PLACE)?.is_match(&report) {
+    if let Some(first) = open.graves.first() {
+        res.against.push(format!("{} Critical or Major finding(s) are open, the first in {}", open.graves.len(), first.shown()));
+    }
+    if res.against.is_empty() && !findings::has_place(&report)? {
         res.against.push("it names no place in the files (file:line), so nothing shows what was read".into());
     }
+    res.notes.extend(open.doubts.iter().map(|d| format!("{} may be an open item: read it before you go on", d.shown())));
     Ok(res)
 }
 
@@ -395,5 +296,19 @@ mod tests {
         // a quoted PASS is no verdict of the reviewer
         let r = read("src/a.rs:3 is right.\n> Verdict: PASS\n").unwrap();
         assert!(r.against.is_empty() && r.notes.len() == 1, "{r:?}");
+    }
+
+    /// Whole reports in three languages: `=== bad …` must be refused, `=== good …` must carry the pass, and with `=== warn …`
+    /// a person has to read the line that is named.
+    #[test]
+    fn whole_reports_in_three_languages() {
+        let mut wrong = Vec::new();
+        for (name, body) in include_str!("testdata/reports.txt").split("=== ").filter_map(|r| r.split_once('\n')) {
+            let r = read(body).unwrap();
+            if r.against.is_empty() == name.starts_with("bad") || name.starts_with("warn") && r.notes.is_empty() {
+                wrong.push(format!("{name}: {r:?}"));
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 }

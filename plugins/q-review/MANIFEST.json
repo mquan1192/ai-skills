@@ -8,8 +8,8 @@
       "bytes": 1515
     },
     "CHANGELOG.md": {
-      "sha256": "2c5019f9d20bfc8d544f45a2eba11f2cf1054b13489524394161429229d3cb25",
-      "bytes": 14160
+      "sha256": "2073ced160c49bcc5cde3faf6a986b8ce1dc7894f375cfdde75e9152d3630370",
+      "bytes": 14493
     },
     "README.en.md": {
       "sha256": "c674493603a8b98dfd180f321ba6aafe52654e8d0844d3a1f4dad46d30edd27f",
@@ -28,12 +28,12 @@
       "bytes": 1012
     },
     "docs/details.en.md": {
-      "sha256": "2cf8691203672cc8c7f168f203080a30b7f04d964384bf8d378950ef0e111d6e",
-      "bytes": 15544
+      "sha256": "daf58b100138aad24f5cf76a54336af75e289729beff890334fa85568d8afc80",
+      "bytes": 15804
     },
     "docs/details.md": {
-      "sha256": "f72f4c01aefed556d33feb1dc0972ecd77095960dbd15209dd9816142fdd3e31",
-      "bytes": 17075
+      "sha256": "4ae41b025ed82649e739063b5b12be68918ba3c1c7e78940a9d43de1b7720fb8",
+      "bytes": 17391
     },
     "docs/img/r1-review-pass.en.json": {
       "sha256": "a2279b0d1736fbdba0f0372f6fca627c87d8eb06f6f64bec762fee988fa27cb2",

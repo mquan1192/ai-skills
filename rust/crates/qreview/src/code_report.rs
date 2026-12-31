@@ -8,7 +8,7 @@
 //! has one of the four status words, C11 a report without a requirement row says why. The packs belong to `q code rules`: they are read by running this program, not by a
 //! dependency on that crate.
 
-use crate::design_report::{HEAD_WORDS, NOT_CHECKED, NOT_REVIEWED, is_rule_row, plain, re, read_report, verdict_gap};
+use crate::design_report::{HEAD_WORDS, NOT_CHECKED, NOT_REVIEWED, is_rule_row, plain, re, read_report, uncounted, uncounted_why, verdict_gap};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Value};
 use qlib::re::flags;
@@ -383,7 +383,7 @@ fn check(report: &str, root: Option<&Path>, with_summary: bool, load: Load<'_>) 
                     _ if parts.iter().all(|c| verdict::bare(c).is_empty()) => {}
                     _ => no_status.push(parts),
                 }
-            } else if parts.get(1).is_some_and(|c| SEVERITY.contains(&c.as_str())) {
+            } else if parts.get(1).is_some_and(|c| SEVERITY.iter().any(|s| s.eq_ignore_ascii_case(&verdict::bare(c)))) {
                 no_id.push(parts);
             }
         }
@@ -530,7 +530,14 @@ fn check(report: &str, root: Option<&Path>, with_summary: bool, load: Load<'_>) 
             lines.push(format!("CHECK C11: {line}"));
         }
     }
-    let (fits, why) = verdict_of(&findings, &axis_s);
+    let (mut fits, mut why) = verdict_of(&findings, &axis_s);
+    let loose = if fits == ["FAIL"] { Vec::new() } else { uncounted(report, true)? };
+    if let Some(more) = uncounted_why(&loose, "CR-NN, or its line in the table of axis S") {
+        (fits, why) = (&["FAIL"], more);
+    }
+    for h in loose.iter().filter(|h| !h.text.trim_start().starts_with('|')) {
+        lines.push(format!("CHECK C01: {} is not a row of a table: it is not counted", h.shown()));
+    }
     // a row that nobody can count allows every verdict but a word that is none; C02 and C10 name that row
     let unclear = fits != ["FAIL"] && (!no_status.is_empty() || findings.iter().any(|r| !r.get(1).is_some_and(|c| SEVERITY.contains(&c.as_str()))));
     let (wrong, doubts) = verdict_gap(report, if unclear { &verdict::WORDS } else { fits }, &why)?;
@@ -770,6 +777,43 @@ mod tests {
         }
         let (lines, fails) = whole(&format!("Verdict: PASS\n| 1 | CR-01 | Not fixed | a.py:3 |\n{TAIL}"));
         assert!(fails == 0 && lines[0].starts_with("CHECK C09: the verdict says PASS, but an earlier"), "{lines:?}");
+    }
+
+    /// A PASS over a finding that no table counts; and what looks like one.
+    #[test]
+    fn a_pass_with_an_open_finding_outside_the_rows() {
+        let base = |body: &str| {
+            format!("# Code review\n\nVerdict: PASS. x\n\n## 1. Requirements (axis S)\n| Item | Verdict | Evidence | Note |\n|---|---|---|---|\n| AC-1 | Met | src/a.py:1 | |\n\n## 2. Findings\n{body}\n\n## 6. Not reviewed, with reason\n- nothing left out\n")
+        };
+        for body in [
+            "- Critical: src/a.txt:1 wrong sign",
+            "**Major** src/a.txt:1 wrong sign",
+            "- Severity: Critical\n- Place: src/a.txt:1",
+            "- Nghiêm trọng: src/a.txt:1 sai dấu",
+            "・重大: src/a.txt:1 符号が逆",
+            "| ID | Severity | Rule | Location | Quote | Fix |\n|---|---|---|---|---|---|\n| F-1 | Critical | r | src/a.txt:1 | q | f |",
+            "| ID | Severity | Rule | Location | Quote | Fix |\n|---|---|---|---|---|---|\n| CR01 | critical | r | src/a.txt:1 | q | f |",
+            "ID | Severity | Location\n---|---|---\nF-1 | Major | src/a.txt:1",
+            "- AC-2: Not met, src/a.txt:1",
+        ] {
+            let (lines, fails) = whole(&base(body));
+            assert!(fails == 1 && lines.iter().any(|l| l.starts_with("FAIL C09: the verdict says PASS, but 1 open")), "{body}: {lines:?}");
+            // the FAIL that belongs to it is right, but the finding is not counted
+            let (lines, fails) = whole(&base(body).replace("Verdict: PASS", "Verdict: FAIL"));
+            assert!(fails == 0 && lines[0].starts_with("CHECK C01"), "{body}: {lines:?}");
+        }
+        for body in [
+            "No findings.",
+            "- Critical: none\n- Major: 0件",
+            "Critical: 特になし\nKhông còn lỗi Critical nào.",
+            "Severity: Critical = wrong behaviour; Major = a likely fault.\n\nNo findings.",
+            "| Axis | Critical | Major | Minor | Total |\n|---|---|---|---|---|\n| R (rules) | 0 | 0 | 0 | 0 |",
+            "No findings.\n\n## 4. Pre-existing\n- Major: src/old.py:9 was there before\n\n## 5. Dropped at merge\n- Critical: src/a.txt:1 wrong sign; the caller turns it",
+            "No findings.\n\n```\n- Critical: output of a tool\nFAIL\n```",
+        ] {
+            let (lines, fails) = whole(&base(body));
+            assert_eq!((fails, lines.len()), (0, 1), "{body}: {lines:?}");
+        }
     }
 
     #[test]

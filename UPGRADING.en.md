@@ -35,8 +35,8 @@ If the marketplace is fixed to an older tag, for example `v4.2.0`, command 1 sta
 | copied `micro-interactions.js` of `q-design:web` | Take the new file: in the old one a failed action looks done in `E-DEL-1`, `E-ROW-4`, `E-HOLD-1`, `E-BULK-1` and `E-AI-4`. The new one waits for the promise that your `confirm`, `commit` or `act` returns; a function that returns nothing counts as done, as before |
 | copied `tokens/effects.css` or `examples/effects.css` of `q-design:web` | Your copy stays as it is. In the new files a modal opens in 280 ms instead of 350, and the other single changes are shorter too |
 | type `/q-review:independent` | It is now the light level of the code review: `/q-review:code light`. A small change takes that level by itself |
-| read the exit code of `q review code-check-report`, `design-check-report` or `doc-check-report` | They now exit 1 when the verdict line is missing or does not fit the findings, and for an empty report |
-| close the review of a card with a report of one word | `q flow ticket done` refuses a `PASS` whose report says otherwise or names no `file:line` |
+| read the exit code of `q review code-check-report`, `design-check-report` or `doc-check-report` | They now exit 1 when the verdict line is missing or does not fit the findings (also a Critical or Major finding written outside the table), and for an empty report |
+| close the review of a card with a report of one word | `q flow ticket done` refuses a `PASS` whose report says otherwise (an item `Not met` or `FAIL`, an open Critical or Major finding) or names no `file:line`; the message names the line |
 | run `q design render-check` or `deck-pdf` in CI | Pages that overflow at 375 px, and slides with text that is too small or too pale, now fail; before, they passed |
 | set up `q-kb` anew in a project that has `docs/` | The index now reads these documents where they are. `--docs kb` is the earlier way (pages written into `kb/`). An existing setup does not change |
 | type `/q-research:docs` or `/q-research:brief` | Both are now part of the two other skills and the old names no longer work: `/q-research:web docs …` and `/q-research:compare brief …` |
