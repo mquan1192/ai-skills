@@ -548,6 +548,12 @@ mod tests {
         assert!(said.contains("NOTE: row 4 \"Tổng cộng\" looks like a total"), "{said}");
         let (code, svg) = chart(csv, &[&args[..], &["--drop-total"]].concat());
         assert!(code == 0 && svg.contains("v: A 1, B 2</desc>") && svg.contains("không vẽ dòng: Tổng cộng"), "{svg}");
+        // asked for a total row that is not found: said, whatever the row is called
+        for (csv, note) in [("k,v\nA,1\nB,2\nTổng cộng (A+B),3\n", true), ("k,v\nA,1\n合計,1\n", false)] {
+            let (said, _, _) = qlib::out::capture(|| chart(csv.as_bytes(), &[&args[..], &["--drop-total"]].concat()).0);
+            assert_eq!(said.contains("NOTE: --drop-total found no total row in column \"k\""), note, "{said}");
+        }
+        assert!(!qlib::out::capture(|| chart(b"k,v\nA,1\n", &args).0).0.contains("NOTE"));
         let (code, svg) = chart(b"k,v\nA,1\nB,2\nC,3\n", &[&args[..], &["--highlight", "B"]].concat());
         let bars = |c: &str| svg.matches(&format!("fill=\"{c}\"><title>")).count();
         assert_eq!((code, bars("#1758c7"), bars("#77849b")), (0, 1, 2));

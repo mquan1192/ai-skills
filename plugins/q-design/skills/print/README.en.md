@@ -59,7 +59,7 @@ Three subcommands of `q` (it comes with the `q-core` plugin), run from the proje
 
 | Command | Job | Exit code |
 |---|---|---|
-| `q design report-check FILE.html FILE.pdf [--pages N] [--quiet]` | Checks HTML (H01–H20) and PDF (P01–P11); prints `FAIL\|CHECK\|WAIVED <rule> <file>: <message>` | 0 no FAIL · 1 a FAIL · 2 usage error |
+| `q design report-check FILE.html FILE.pdf [--pages N] [--quiet]` | Checks HTML (H01–H21) and PDF (P01–P11); prints `FAIL\|CHECK\|WAIVED <rule> <file>: <message>` | 0 no FAIL · 1 a FAIL · 2 usage error |
 | `q design html-to-pdf FILE.html [--out FILE.pdf] [--browser PATH] [--timeout 120] [--force] [--net-log FILE.json]` | Prints the PDF with a headless browser | 0 written · 1 conversion error · 2 usage error · 3 no browser · 4 H08 / H12 found, nothing written |
 | `q design svg-chart --data FILE.csv --type bar\|line\|stacked --x COL --y COL[,COL] --title "…" --out FILE.svg [--unit U] [--source TEXT] [--lang vi\|en\|ja] [--decimal-comma] [--allow-gaps] [--force]` | Draws bar, grouped bar (several `--y` columns), line and stacked bar charts | 0 written · 1 data error (with the CSV line) · 2 usage error |
 
@@ -75,9 +75,9 @@ Three subcommands of `q` (it comes with the `q-core` plugin), run from the proje
 - **Safe writing**: prints to a temporary file and replaces the target only when that file is a PDF; no overwrite without `--force`.
 - **Numbers true to the source**: every drawn value is a cell of the CSV. An empty or non-numeric cell stops the command with the line number; `--allow-gaps` leaves a gap and says so in the source line. Numbers on the chart follow the language of `--lang` (Vietnamese `1.234,5`; English and Japanese `1,234.5`). Bar axes start at 0, at most 6 series, and lines also differ in dash pattern so they read in black and white.
 - **Check rules** (full table with tiers and fixes: `references/quality-gates.md`):
-  - HTML H01–H20: language, document title, heading order, tables, text alternatives, captions, network resources, `@page`, code, the meta block and parts, template classes, repeated ids (H18), a total row that is not the sum of its column (H19), a column of sentences without its class (H20); the last two are only a CHECK.
+  - HTML H01–H21: language, document title, heading order, tables, text alternatives, captions, network resources, `@page`, code, the meta block and parts, template classes, repeated ids (H18), a total row that is not the sum of its column (H19), a column of sentences without its class (H20), sample text of the template that is left (H21); H19 and H20 are only a CHECK.
   - PDF P01–P11: page count, language, title, embedded fonts, tags for screen readers, empty boxes instead of characters (P07), text that runs off the page or is cut (P08), Japanese text drawn with a Chinese or Korean font (P09), images below 200 px per printed inch (P10), digits stored under private codes that other readers copy as nonsense (P11).
-- **Page breaks**: no heading alone at a page foot; table rows, figures and the summary box are not cut; table headers repeat on every page. A4 portrait by default, A4 landscape for one-page reports and wide tables. The PDF has bookmarks from the headings.
+- **Page breaks**: no heading alone at a page foot; table rows, figures and the summary box are not cut; table headers repeat on every page, a total row is printed once, at the end of the table. A4 portrait by default, A4 landscape for one-page reports and wide tables. The PDF has bookmarks from the headings.
 - **Tables with many columns**: cells of the column of sentences carry the class `text`; that column gets the free width, the short columns fit their longest value and never wrap. A table of 26 rows or more has lower rows.
 - **Numbers in tables**: rounding for display only, totals from unrounded values; a missing value is "–" or "n/a" with a note, never 0.
 
