@@ -356,7 +356,7 @@ mod tests {
         // words on a picture and behind an ornament for the eye only, a table, a power, a figure in its own size
         let page = deck(&[
             "<p style=\"background:linear-gradient(#000,#fff);color:#777;padding:9px\">Chữ trên nền chuyển màu, không đo được</p><p>một hai</p>",
-            "<div style=\"position:relative\"><span aria-hidden=\"true\" style=\"position:absolute;font-size:90px;color:#eee\">01</span><p style=\"position:relative\">Nội dung chính của trang này</p></div>",
+            "<div style=\"position:relative\"><span aria-hidden=\"true\" style=\"position:absolute;font-size:90px;color:#eee\">01</span><p style=\"position:relative\">Nội dung chính của trang này, đủ dài để không trống</p></div>",
             "<table><tr><th>Kho</th><th class=\"num\">m<sup>2</sup></th></tr><tr><td>Kho A</td><td class=\"num\">1.250</td></tr></table>",
             "<figure><svg viewBox=\"0 0 400 100\" style=\"width:800px\"><rect width=\"400\" height=\"100\" fill=\"#1f3a4d\"/><text x=\"9\" y=\"40\" font-size=\"12\" fill=\"#fff\">在庫</text></svg></figure>",
         ]);

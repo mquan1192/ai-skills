@@ -13,6 +13,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - **`code-check-report` refuses an empty report** (`C11`): without a finding it needs the table of requirements, or one line that says why the requirements were not reviewed. An unknown status such as "Chưa đạt" is a FAIL (`C10`); before, the row was dropped without a word. With `--root`, a place named as evidence must exist (`C07`).
 
 ### Fixed
+- `doc`: a column with numbers such as `1.240` and `980` was read as decimals, so the finding on a wrong total (DS11) named a wrong sum.
 - `code-check-report --root` reads file names with spaces (`docs/休暇 一覧.md:1`).
 - The section "Not reviewed, with reason" is found under a Vietnamese or Japanese heading as well (`R10`, `C05`, `DC10`), and `R08` names it "Not reviewed" instead of the old "NOT CHECKED".
 

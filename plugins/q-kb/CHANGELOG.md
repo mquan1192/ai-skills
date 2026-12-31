@@ -13,6 +13,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `update`: documents that are used directly are never ingested or rewritten.
 
 ### Fixed
+- `--docs kb|direct` changed nothing in a `kb.config.json` you had edited, although the output said so. Now only the keys of the choice change; when that is not possible, the first line says that the choice was not applied (exit 2).
 - **`update` stopped with "nothing to do" when new documents were waiting**: `q kb changes` compared only the files of the index and said `0 file(s)`.
 - The setup wrote `languages.kb_content: en` whatever language was chosen. A new config now takes that language (`auto`: `en`); an existing one keeps its value.
 

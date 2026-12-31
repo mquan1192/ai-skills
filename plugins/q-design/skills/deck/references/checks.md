@@ -32,6 +32,7 @@ These two commands, and `q design contrast-gate` after a palette change, are the
 | P01–P08 | as in the print skill | not a PDF, fonts not embedded (P05 FAIL), missing glyphs (P07 FAIL), text cut off at its page or clip box (P08 FAIL), no title or language (CHECK) | installed fonts with the needed characters; shorter text |
 | P09 | CHECK | `lang` is Japanese and a Chinese or Korean font draws Japanese text | the font stack of the template; install a Japanese font |
 | P10 | CHECK | an image below 144 px per inch of the PDF page (1.5 image px per slide px) | a larger image, or show it smaller |
+| P11 | CHECK | a font stores digits, hyphens or icons under private-use codes, which some PDF readers cannot copy or search | the font stack and the `.num` rule of the template, no `tabular-nums` |
 
 ## Exit codes
 

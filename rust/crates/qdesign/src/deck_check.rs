@@ -1,6 +1,6 @@
 //! Port of plugins/q-design/skills/deck/scripts/deck_check.py.
 //!
-//! Checks a 16:9 HTML slide deck (and its PDF) before it is shown or sent. Rules D01-D27 and P01-P10: see
+//! Checks a 16:9 HTML slide deck (and its PDF) before it is shown or sent. Rules D01-D27 and P01-P11: see
 //! references/checks.md of the deck skill. Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = wrong arguments or
 //! unreadable input.
 
@@ -587,6 +587,7 @@ pub(crate) fn check_pdf(path: &str, slides: i64, found: &mut Vec<Finding>) -> Re
             "P07" => "use a font that has these characters and print again",
             "P09" => "install a Japanese font, put it first in --font-ja and print again",
             "P10" => "use the original picture or a screenshot at 2x scale",
+            "P11" => "take the font stack and the .num rule of the current deck template and print again",
             _ => "see the print skill's quality gates",
         };
         found.push(Finding::new(fail, rule, name, message, fix));

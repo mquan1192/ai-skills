@@ -33,7 +33,7 @@ const WAIVABLE: &[&str] = &["H04", "H05", "H09", "H13", "H14", "H15", "H16"];
 /// Closed class set: every class the two templates use or style. Keep in step with templates/*.html.
 const REPORT_CLASSES: &[&str] = &[
     "meta", "summary", "num", "source", "status", "status-ok", "status-risk", "status-late", "appendix", "keep", "grid",
-    "box", "note",
+    "box", "note", "text",
 ];
 /// Fixed parts per report type, in order (report-structure.md); types sorted by name.
 const REPORT_PARTS: &[(&str, &[&str])] = &[
@@ -44,6 +44,9 @@ const REPORT_PARTS: &[(&str, &[&str])] = &[
 ];
 /// Pixels per printed inch below which an image looks soft on paper (P10): 1260 px across 160 mm.
 const MIN_PPI: f64 = 200.0;
+/// Rule H20, in columns of half-width characters: a cell longer than this holds a sentence, one up to this a short value.
+const LONG_CELL: usize = 30;
+const SHORT_CELL: usize = 20;
 const STATUS_SYMBOLS: &str = "✓✔✗✘×✕○●◯◎△▲▼▽◆◇■□★☆⚠✅❌⭕❗❓❎🔴🟡🟢🟠🔵⚪⚫";
 const SYMBOL_FILLER: &str = " \t\r\n\u{a0}\u{fe0e}\u{fe0f}\u{200d}";
 
@@ -160,6 +163,8 @@ fn srcset_urls(value: &str) -> Vec<String> {
 struct Cell {
     text: String,
     right: bool,
+    /// Class `text`: the column that takes the free width.
+    free: bool,
 }
 
 #[derive(Default)]
@@ -333,7 +338,7 @@ impl Scan {
                 if tag == "td" && !t.in_thead {
                     let style = attr(a, "style").unwrap_or("").replace(' ', "").to_lowercase();
                     let right = has_class(a, "num") || style.contains("text-align:right");
-                    let cell = Cell { text: String::new(), right };
+                    let cell = Cell { text: String::new(), right, free: has_class(a, "text") };
                     match t.rows.last_mut() {
                         Some(row) => row.push(cell),
                         None => t.rows.push(vec![cell]),
@@ -549,7 +554,8 @@ fn check_html(rep: &mut Report) -> Result<(), QErr> {
     if scan.headings.iter().filter(|h| h.0 == 1).count() > 1 {
         rep.check("H03", "more than one <h1>");
     }
-    scan.tables.iter().for_each(|t| check_table(t, rep));
+    let text_class = scan.css().contains("td.text"); // an older copy of the template does not have the class
+    scan.tables.iter().for_each(|t| check_table(t, text_class, rep));
     for line in &scan.imgs_no_alt {
         rep.fail("H06", &format!("line {line}: <img> without alt"));
     }
@@ -585,7 +591,23 @@ fn check_html(rep: &mut Report) -> Result<(), QErr> {
     Ok(())
 }
 
-fn check_table(t: &Table, rep: &mut Report) {
+/// The first column (from 1) of sentences next to three or more columns of short values, when no cell has class `text`:
+/// the browser then gives the short columns too much width, or breaks their values.
+fn unmarked_text_column(t: &Table) -> Option<usize> {
+    let columns = t.rows.iter().map(Vec::len).max().unwrap_or(0);
+    if columns < 5 || t.rows.iter().flatten().any(|c| c.free) {
+        return None;
+    }
+    let longest = |col: usize| {
+        let words = |c: &Cell| text::width(&c.text.split_whitespace().collect::<Vec<_>>().join(" "));
+        t.rows.iter().filter_map(|r| r.get(col)).map(words).max().unwrap_or(0)
+    };
+    let widths: Vec<usize> = (0..columns).map(longest).collect();
+    let short = widths.iter().filter(|w| (1..=SHORT_CELL).contains(*w)).count();
+    (short >= 3).then(|| widths.iter().position(|w| *w > LONG_CELL).map(|i| i + 1)).flatten()
+}
+
+fn check_table(t: &Table, text_class: bool, rep: &mut Report) {
     let line = t.line;
     if !t.thead || t.th == 0 {
         rep.fail("H04", &format!("line {line}: table without <thead> / <th> header cells"));
@@ -609,6 +631,10 @@ fn check_table(t: &Table, rep: &mut Report) {
             let m = format!("line {line}: column {n} holds numbers that are not right aligned (class \"num\")");
             rep.check("H11", &m);
         }
+    }
+    if let Some(n) = unmarked_text_column(t).filter(|_| text_class) {
+        let m = format!("line {line}: column {n} holds sentences: give its cells and its header class \"text\"");
+        rep.check("H20", &format!("{m}, so that it gets the free width and short values do not wrap"));
     }
     if !t.row_merge {
         for (line, message) in totals::check(&t.grid) {
@@ -791,6 +817,27 @@ mod tests {
         assert!(m.contains("q design report-check: missing parameter(s): FILE; usage: q design report-check [-h]"), "{m}");
     }
 
+    #[test]
+    fn a_column_of_sentences_without_its_class() {
+        let column = |cells: &[&str]| {
+            let row: String = cells.iter().map(|c| format!("<td>{c}</td>")).collect();
+            let page = format!("<table><tbody><tr>{row}</tr><tr><td>x</td></tr></tbody></table>");
+            unmarked_text_column(&scan_html(&page).unwrap().tables[0])
+        };
+        let vi = "Rò nước ở trần, phải đặt thùng hứng và rào lối đi";
+        let ja = "空調の音が大きいため、会議室の変更を希望";
+        for long in [vi, ja, "The supplier delivers the spare parts late"] {
+            assert_eq!(column(&["SC-001", "Thang máy A", long, "90", "Rồi"]), Some(3), "{long}");
+            // two short columns only, four columns, columns of middle length
+            assert_eq!(column(&["1", long, long, long, "90"]), None);
+            assert_eq!(column(&["SC-001", long, "90", "Rồi"]), None);
+            assert_eq!(column(&["a value of 25 characters.", "a value of 25 characters.", long, "9", "8"]), None);
+        }
+        assert_eq!(column(&["1", "2", "3", "4", "Thang\n      máy\n      A\n      và\n      B"]), None);
+        let marked = format!("<table><tr><td>1<td>2<td>3<td class=\"text\">{vi}<td>5</table>");
+        assert_eq!(unmarked_text_column(&scan_html(&marked).unwrap().tables[0]), None);
+    }
+
     /// The H19 lines of a table body.
     fn totals_of(body: &str) -> Vec<String> {
         let page = format!("<table><thead><tr><th>Item<th class=num>Days</tr></thead>\n<tbody>{body}</tbody></table>");
@@ -812,6 +859,16 @@ mod tests {
             let found = totals_of(&rows(&[("a", "1.200,5"), ("b", "800,5"), (label, "2.100")]));
             assert_eq!(found, [format!("row '{shown}', column 2: 2.100 is written, the rows above give 2001")]);
         }
+        // the thousands mark in some numbers only: the other style would read 1.24 beside 980
+        for (cells, message) in [
+            (&[("a", "1.240"), ("b", "980"), ("Tổng", "2.320")][..], "row 'Tổng', column 2: 2.320 is written, the rows above give 2220"),
+            (&[("a", "1,200円"), ("b", "800円"), ("合計", "2,100円")], "row '合計', column 2: 2,100円 is written, the rows above give 2000"),
+            (&[("a", "1,240"), ("b", "980"), ("c", "1,100"), ("Total", "4,320")], "row 'Total', column 2: 4,320 is written, the rows above give 3320"),
+            (&[("a", "980"), ("b", "900"), ("Total", "1,980")], "row 'Total', column 2: 1,980 is written, the rows above give 1880"),
+            (&[("a", "0.125"), ("b", "0.250"), ("Total", "0.475")], "row 'Total', column 2: 0.475 is written, the rows above give 0.375"),
+        ] {
+            assert_eq!(totals_of(&rows(cells)), [message]);
+        }
         // the label as a header cell, the total in <tfoot>, a label over two columns
         for total in [
             "<tr><th scope=row>Total</th><td>84</td></tr>",
@@ -831,6 +888,15 @@ mod tests {
             &[("a", "1,200円"), ("b", "△200円"), ("合計", "1,000円")],
             &[("a", "1.200"), ("b", "1.300"), ("Tổng", "2.500")],
             &[("a", "33.3"), ("b", "33.3"), ("c", "33.3"), ("Total", "100.0")],
+            &[("a", "1.240"), ("b", "980"), ("Tổng", "2.220")],
+            &[("a", "1,240"), ("b", "980"), ("c", "1,100"), ("Total", "3,320")],
+            &[("a", "1.250"), ("b", "2"), ("Total", "3.250")],
+            &[("a", "0.125"), ("b", "0.250"), ("Total", "0.375")],
+            &[("a", "1.125"), ("b", "0.5"), ("Total", "1.625")],
+            // the mean with three decimals, a weighted mean of thousands
+            &[("a", "3"), ("b", "4"), ("c", "5.5"), ("Total", "4.167")],
+            &[("a", "4"), ("b", "5"), ("Total", "4.500")],
+            &[("a", "1.240"), ("b", "980"), ("Tổng", "1.100")],
             &[("a", "10"), ("小計", "10"), ("b", "5"), ("小計", "5"), ("合計", "15")],
             &[("a", "10"), ("b", "4"), ("Tổng nhóm A", "14"), ("c", "5"), ("d", "1"), ("Tổng nhóm B", "6"), ("Tổng", "20")],
             &[("a", "10"), ("b", "4"), ("Total", "14"), ("c", "5"), ("d", "1"), ("Total", "6")],

@@ -1,4 +1,5 @@
-//! The fonts of a PDF: their names (INFO line) and the check that Japanese text got a font with Japanese shapes (P09).
+//! The fonts of a PDF: their names (INFO line) and the checks that Japanese text got a font with Japanese shapes (P09)
+//! and that the text can be read by other programs (P11).
 //!
 //! Only a font known to be Chinese or Korean is reported. "Not one of the template's Japanese fonts" cannot be: Latin
 //! fonts next to a Japanese one are normal, and the name of a font tells nothing when it is not in a list. The INFO
@@ -73,11 +74,12 @@ const NOT_JAPANESE: &[&str] = &[
 const PAN_CJK: &[&str] = &["notosans", "notoserif", "sourcehansans", "sourcehanserif", "sourcehanmono"];
 const REGIONS: &[&str] = &["sc", "tc", "hk", "kr", "cn", "tw", "hc"];
 
-/// Which Japanese text a font draws, from its /ToUnicode map.
+/// Which Japanese text a font draws, from its /ToUnicode map, and whether that map holds private-use codes.
 #[derive(Default, Clone, Copy, PartialEq, Debug)]
 pub(super) struct Draws {
     kana: bool,
     han: bool,
+    private: bool,
     /// No map: nothing is known.
     unknown: bool,
 }
@@ -96,7 +98,12 @@ pub(super) fn list(objs: &Objects) -> BTreeMap<String, Draws> {
         let name = name.into_iter().find_map(|(b, key)| font_name(b, key)).unwrap_or_else(|| "?".to_owned());
         let map = key_ref(b, b"/ToUnicode").map(|n| stream(objs.body(n))).unwrap_or_default();
         let (found, all) = (draws(&map), out.entry(name).or_default());
-        *all = Draws { kana: all.kana | found.kana, han: all.han | found.han, unknown: all.unknown | found.unknown };
+        *all = Draws {
+            kana: all.kana | found.kana,
+            han: all.han | found.han,
+            private: all.private | found.private,
+            unknown: all.unknown | found.unknown,
+        };
     }
     out
 }
@@ -171,6 +178,19 @@ pub(super) fn wrong_for_japanese(objs: &Objects, fonts: &BTreeMap<String, Draws>
     ))
 }
 
+/// P11: characters whose text is a private-use code (U+E000 to U+F8FF). Browsers write it for the alternate digits and
+/// hyphens of some fonts, for example Inter with `tabular-nums`: some readers then copy "SC-001" as nonsense.
+pub(super) fn private_codes(fonts: &BTreeMap<String, Draws>) -> Option<String> {
+    let list = names(fonts.iter().filter(|(_, d)| d.private).map(|(n, _)| n));
+    (!list.is_empty()).then(|| {
+        format!(
+            "{list}: some characters are stored as private-use codes, so part of the PDF readers cannot copy or search \
+             them (digits, hyphens: take font-variant-numeric out of the CSS, set font-variant-ligatures: \
+             no-contextual, or put another font first; an icon font: give the icon a word next to it)"
+        )
+    })
+}
+
 /// `/Lang (ja)`, `(ja-JP)` or the same as a UTF-16 or hex string.
 fn is_japanese(catalog: &[u8]) -> bool {
     let tag = after_key(catalog, b"/Lang").find_map(|i| match at(catalog, i)? {
@@ -205,6 +225,7 @@ fn draws(cmap: &[u8]) -> Draws {
             for code in u32::from(c)..=u32::from(c).saturating_add(more) {
                 out.kana |= is_kana(code);
                 out.han |= is_han(code);
+                out.private |= matches!(code, 0xe000..=0xf8ff);
             }
         }
     };
@@ -321,6 +342,27 @@ mod tests {
     }
 
     #[test]
+    fn characters_stored_as_private_use_codes() {
+        // Inter: "0" as U+E071 in a list, a hyphen as U+E088 in a range
+        let tabular = ("AAAAAA+Inter-Regular", "1 beginbfchar\n<01> <E071>\nendbfchar");
+        let range = ("BAAAAA+Inter-Bold", "1 beginbfrange\n<0001> <0003> <E086>\nendbfrange");
+        for font in [tabular, range] {
+            for lang in ["(vi)", "(ja)", "(en)"] {
+                assert_eq!(run(lang, &[font, ("Arial", LATIN)]).0, ["P11"], "{font:?}");
+            }
+        }
+        let list = |fonts: &[(&str, &str)]| {
+            let found = check(&pdf("(vi)", fonts), 0, 200.0).0;
+            found.into_iter().map(|f| (f.0, f.2)).collect::<Vec<_>>()
+        };
+        let found = list(&[tabular, ("Arial", LATIN)]);
+        assert!(!found[0].0 && found[0].1.starts_with("Inter-Regular: some characters"), "{found:?}");
+        // the characters next to the area, and a font without a map
+        let near = "2 beginbfchar\n<01> <F900>\n<02> <D7FF>\nendbfchar";
+        assert_eq!(list(&[("Arial", LATIN), ("NotoSansCJKjp-Regular", near), ("Symbol2", "")]), []);
+    }
+
+    #[test]
     fn which_names_are_japanese() {
         for n in [
             "NotoSansCJKsc-Regular",
@@ -364,7 +406,7 @@ mod tests {
 
     #[test]
     fn unicode_maps() {
-        let d = |kana, han, unknown| Draws { kana, han, unknown };
+        let d = |kana, han, unknown| Draws { kana, han, unknown, private: false };
         assert_eq!(draws(KANA.as_bytes()), d(true, false, false));
         assert_eq!(
             draws(b"2 beginbfrange <00> <01> [<0041> <65E5>] <05> <06> <3040> endbfrange"),

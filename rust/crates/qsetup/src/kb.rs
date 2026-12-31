@@ -250,18 +250,60 @@ fn kb_config(
         h.insert("guard".into(), Value::Bool(guard));
     }
     data.shift_remove("manager"); // version 1 key, converted to mode above
+    docs_in_config(&mut data, docs);
+    Value::Object(data)
+}
+
+/// Writes the choice for the documents into `kb.config.json`, no other key. False: `search.read_paths` is no list.
+fn docs_in_config(data: &mut Map<String, Value>, docs: &Docs) -> bool {
+    if matches!(docs, Docs::Leave) {
+        return true;
+    }
+    if !data.contains_key("search") {
+        data.insert("search".into(), obj! {});
+    }
+    let Some(search) = data.get_mut("search").and_then(Value::as_object_mut) else { return false };
+    if !search.contains_key("read_paths") {
+        search.insert("read_paths".into(), list(&["kb/"]));
+    }
+    let Some(paths) = search.get_mut("read_paths").filter(|x| x.is_array()) else { return false };
     match docs {
         Docs::Leave => {}
         Docs::Direct(found) => {
+            add_entries(Some(paths), &as_folders(found));
             data.shift_remove("document_folders");
-            add_entries(data.get_mut("search").and_then(|x| x.get_mut("read_paths")), &as_folders(found));
         }
         Docs::Kb(found) => {
-            drop_entries(data.get_mut("search").and_then(|x| x.get_mut("read_paths")), found);
+            drop_entries(Some(paths), found);
             data.insert("document_folders".into(), Value::Array(as_folders(found).into_iter().map(Value::from).collect()));
         }
     }
-    Value::Object(data)
+    true
+}
+
+/// The same for the scope of the index, `knowledge_paths` of `.qkb/config.json`.
+fn docs_in_index(data: &mut Map<String, Value>, docs: &Docs) -> bool {
+    let Some(paths) = data.get_mut("knowledge_paths").filter(|x| x.is_array()) else { return matches!(docs, Docs::Leave) };
+    match docs {
+        Docs::Leave => {}
+        Docs::Direct(found) => add_entries(Some(paths), found),
+        Docs::Kb(found) => drop_entries(Some(paths), found),
+    }
+    true
+}
+
+/// `--docs` also counts for a config file that the user edited: only the keys of the choice change in it. What else is new
+/// in the version of this package stays a copy in `pending/`.
+fn docs_in_edited(plan: &mut core::Plan, dest: &str, old: &Map<String, Value>, new: Map<String, Value>) {
+    let Some(item) = plan.files.iter_mut().find(|f| f.dest == dest && f.op == core::Op::KeepUser) else { return };
+    if *old == new {
+        return;
+    }
+    let data = plug::dump(&Value::Object(new)).into_bytes();
+    item.op = core::Op::Update;
+    item.new = Some(core::content_sha(&data, Some(dest)));
+    plan.pending.retain(|(d, full)| d != dest || *full != data);
+    item.src = Some(Src::Bytes(data));
 }
 
 /// `page_frontmatter` of a fresh `.qkb/config.json`: the front matter keys that a page of this `type` must have
@@ -439,19 +481,36 @@ fn install(
     files.extend(p.tree("templates/kb", &format!("{ENGINE}/templates/kb")));
     files.extend(single.iter().map(|s| p.file(s, &format!("{ENGINE}/{s}"))));
     let docs = documents_choice(a, target, raw.is_some());
+    let index = config::read_json(&target.join(INDEX_CONFIG)).0;
+    let choice = a.value("docs");
+    let (mut own_config, mut own_index) = (raw.clone(), index.clone());
+    if let Some(word) = choice {
+        // both files or none: the index and the search must name the same documents
+        let ok = |own: &mut Option<Map<String, Value>>, rel: &str, set: fn(&mut Map<String, Value>, &Docs) -> bool| match own {
+            Some(data) => set(data, &docs),
+            None => !target.join(rel).is_file(),
+        };
+        let bad = [
+            ("kb.config.json", ok(&mut own_config, "kb.config.json", docs_in_config)),
+            (INDEX_CONFIG, ok(&mut own_index, INDEX_CONFIG, docs_in_index)),
+        ];
+        if let Some((path, _)) = bad.iter().find(|(_, ok)| !ok) {
+            say("kb.install.docs_not_applied", &[("choice", word), ("path", path)]);
+            return Ok(2);
+        }
+        if matches!(docs, Docs::Leave) {
+            say("kb.install.docs_none", &[("choice", word)]);
+        }
+    }
     let config = kb_config(raw.as_ref(), &mode, language, guard, given.as_deref(), &docs);
     files.push((Src::Bytes(plug::dump(&config).into_bytes()), "kb.config.json".into()));
     // an existing file is the user's index scope: left as it is, unless `--docs` says what to do with the documents
-    let index = config::read_json(&target.join(INDEX_CONFIG)).0;
-    let asked = a.value("docs").is_some();
-    if !target.join(INDEX_CONFIG).is_file() || (index.is_some() && asked) {
-        let mut engine = index.clone().map_or_else(|| engine_config(&plug::project_name(target)), Value::Object);
-        match &docs {
-            Docs::Leave => {}
-            Docs::Direct(found) => add_entries(engine.get_mut("knowledge_paths"), found),
-            Docs::Kb(found) => drop_entries(engine.get_mut("knowledge_paths"), found),
-        }
+    if !target.join(INDEX_CONFIG).is_file() {
+        let mut engine = engine_config(&plug::project_name(target));
+        engine.as_object_mut().map(|e| docs_in_index(e, &docs));
         files.push((Src::Bytes(plug::dump(&engine).into_bytes()), INDEX_CONFIG.into()));
+    } else if let Some(own) = own_index.as_ref().filter(|_| choice.is_some()) {
+        files.push((Src::Bytes(plug::dump(&Value::Object(own.clone())).into_bytes()), INDEX_CONFIG.into()));
     }
     files.push((Src::Bytes(GITIGNORE.as_bytes().to_vec()), ".qkb/.gitignore".into()));
     let marker = manager_marker(a, target)?;
@@ -507,6 +566,13 @@ fn install(
     }
     let mut plan = core::plan_install(target, &package, a.flag("adopt"))?;
     plug::keep_configs(&mut plan, &USER_CONFIGS);
+    if choice.is_some() {
+        for (dest, old, new) in [("kb.config.json", &raw, own_config), (INDEX_CONFIG, &index, own_index)] {
+            if let (Some(old), Some(new)) = (old, new) {
+                docs_in_edited(&mut plan, dest, old, new);
+            }
+        }
+    }
     r.next_key = Some(match (&docs, folder) {
         (Docs::Direct(_), true) => "kb.install.next_docs",
         (Docs::Direct(_), false) => "kb.install.next_docs_plugin",

@@ -54,7 +54,7 @@ Bộ cài tìm các thư mục tài liệu của dự án (`docs`, `doc`, `wiki`
 - `--docs direct` (khuyên dùng, và là mặc định của bản cài mới): chỉ mục đọc thẳng các thư mục đó và `README.md` ở gốc; không chép, không viết lại. `kb/` chỉ để ghi điều chưa có trong tài liệu nào.
 - `--docs kb`: các thư mục đó là nguồn; `/q-kb:update ingest` viết thành trang trong `kb/`, `q kb changes` liệt kê file chưa nạp.
 
-Bản cài đã có, hoặc `kb/` đã có trang, thì giữ nguyên cho tới khi bạn thêm `--docs`. Đổi cách sau này: chạy lại `q setup plugin kb --target . --init-data` với `--docs` kia, rồi `q kb update`; file cấu hình bạn đã sửa được giữ, bản đã gộp nằm ở `.qkb/pending/`. File Word, Excel, PDF không tra thẳng được. Hook đầu phiên chỉ theo dõi `kb/`: sửa tài liệu dùng trực tiếp thì chạy `q kb update` (`q-kb:search` cũng tự báo khi chỉ mục cũ).
+Bản cài đã có, hoặc `kb/` đã có trang, thì giữ nguyên cho tới khi bạn thêm `--docs`. Đổi cách sau này: chạy lại `q setup plugin kb --target . --init-data` với `--docs` kia, rồi `q kb update`; trong file cấu hình bạn đã sửa, chỉ các khóa của lựa chọn này đổi; file không đọc được thì lệnh dừng và nói rõ là chưa áp dụng. File Word, Excel, PDF không tra thẳng được. Hook đầu phiên chỉ theo dõi `kb/`: sửa tài liệu dùng trực tiếp thì chạy `q kb update` (`q-kb:search` cũng tự báo khi chỉ mục cũ).
 
 ## Công cụ chỉ mục: tra, `q kb changes`, giới hạn đầu ra
 

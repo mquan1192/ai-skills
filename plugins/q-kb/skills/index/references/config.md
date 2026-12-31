@@ -38,7 +38,7 @@ A project that keeps its documents in `docs/` needs no copy of them in `kb/`: th
 
 - New setup: `q setup plugin kb` finds such folders and takes this way; `--docs kb` is the other one. The user decides.
 - Set up already: `q setup plugin kb --target . --init-data --docs direct` (dry run, then `--apply`) adds the folders it finds.
-  A config file that the user edited is kept: the merged copy is in `.qkb/pending/`; show the difference, take it over after a yes.
+  In a config file that the user edited only the keys of this choice change; a file that cannot be read stops the command with "was not applied". Other new values wait in `.qkb/pending/`: show the difference, take it over after a yes.
   By hand: add the folder to `knowledge_paths` here and, with `/` at its end, to `search.read_paths` of `kb.config.json`.
   Then `q kb update`.
 - Read: `.md`, and what `text_formats` adds. Word, Excel and PDF files are not: `/q-kb:update ingest` writes a page from them.

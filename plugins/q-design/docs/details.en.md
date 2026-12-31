@@ -35,7 +35,7 @@ A folder install (when plugins cannot be used) also writes `.design/` (install r
 | Output | `--out x.svg`, with a source line; numbers follow `--lang`; a `CHECK` line when texts still overlap | `--out` takes `.svg`, `.drawio`, `.md`, `.mmd`, all sharing one layout; checks before writing: overlapping nodes, edges over nodes, overlapping labels; on any problem nothing is written |
 | Exit code | 0 written (`FALLBACK` when `.xlsx` was asked for: an SVG is written), 1 data error, 2 wrong usage or the file exists | 0 written or check passed, 1 the spec or the layout has a problem (nothing written), 2 wrong usage |
 
-Both run locally and download nothing. `q design shot FILE` takes a PNG of an SVG, an HTML page or slides with the installed browser. The main fonts in the written files are Segoe UI and Yu Gothic UI (Japanese), present on Windows 10 / 11; other machines use the fallback fonts.
+Both run locally and download nothing. `q design shot FILE` takes a PNG of an SVG, an HTML page or slides with the installed browser. The fonts in the written files: Liberation Sans when the machine has it, else Segoe UI; Yu Gothic UI for Japanese. The last two are present on Windows 10 / 11; other machines use the fallback fonts.
 
 ## The `liquid-glass` skill
 
@@ -57,7 +57,7 @@ Apart from the `q` command that comes with `q-core`, the plugin needs no other p
 ## Context cost
 
 - Skill description (always on): `web` 235 characters, `deck` 259, `print` 237, `chart` 172, `diagram` 189, together 1,092 (limit 1,800 per plugin); `liquid-glass` comes from the router and `extract` is typed by hand, not counted. Preloaded rules: 0.
-- `SKILL.md` file: `web` 6,732 bytes · `print` 6,196 · `deck` 6,260 · `chart` 5,330 · `extract` 5,916 · `diagram` 5,994 · `liquid-glass` 5,979. Reference files: each ≤ 8 KB.
+- `SKILL.md` file: `web` 6,732 bytes · `print` 6,196 · `deck` 6,280 · `chart` 5,349 · `extract` 5,916 · `diagram` 5,994 · `liquid-glass` 5,979. Reference files: each ≤ 8 KB.
 - Typical path: `web` about 18.3 KB (design), 21.5 (landing), 21.5 (effects); `print` common about 20.9, chart 13.6, check 11.9; `deck` about 18.3 (narrated 18.8); `chart` about 12.4; `diagram` about 13.7.
 
 Measure again: `qdev budget-check --plugin plugins/q-design` (in the repository); for a path, add the file sizes (1 KB = 1,000 bytes): the files of `web` and `print` are listed in `tools/budget.json` (key `paths`), those of the other skills in `SKILL.md`. Not yet measured with `/context` in a real session.

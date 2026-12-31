@@ -10,6 +10,8 @@
   "kb.install.docs_other_kb": "The other way: --docs kb makes them sources from which /q-kb:update writes pages in kb/.",
   "kb.install.docs_kb": "Documents found: {paths}. They are sources from which /q-kb:update writes pages in kb/; q kb changes lists the files not ingested yet.",
   "kb.install.docs_other_direct": "The other way (recommended while the documents are still edited in place): --docs direct searches them as they are.",
+  "kb.install.docs_not_applied": "Stopped, nothing written: --docs {choice} was not applied. {path} cannot be read, or its list of folders (search.read_paths, knowledge_paths) is missing or no list. Correct the file, then run again.",
+  "kb.install.docs_none": "--docs {choice} was not applied: this project has no folder of documents (docs/, wiki/ and the like, with .md files).",
   "kb.install.next_docs": "Next: run q kb build, reopen the Claude Code session, then ask with /kb-search. To add what no document says: /kb-update.",
   "kb.install.next_docs_plugin": "Next: run q kb build, then ask with /q-kb:search. To add what no document says: /q-kb:update.",
   "kb.install.manifest_bad": "Stopped: {count} plugin file(s) differ from MANIFEST.json (for example {path}). Download the plugin again and retry.",

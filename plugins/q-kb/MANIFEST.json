@@ -8,8 +8,8 @@
       "bytes": 498
     },
     "CHANGELOG.md": {
-      "sha256": "b4a306d707a9d50cbe1ac398ba71ed2370b6230e14d59341e11d3647997a7937",
-      "bytes": 25497
+      "sha256": "9073efe36896ca1308e4884eb01dbb64bb741ddafa3c5289325f5ed9b85c803d",
+      "bytes": 25730
     },
     "README.en.md": {
       "sha256": "d31cb08c86c3c0f2b3d0a89b3efa89529b7c418f04346b8466e3b39685354ca5",
@@ -24,12 +24,12 @@
       "bytes": 984
     },
     "docs/details.en.md": {
-      "sha256": "f949b66d5b790f4dfe264f527b9039284c7f971bae33a2e53f79bc60bedb3542",
-      "bytes": 20432
+      "sha256": "33a3ad2538d26081e0cabc9f387f950cbcdca55f6bd92b5fea634f04c33a100e",
+      "bytes": 20509
     },
     "docs/details.md": {
-      "sha256": "e0f02cabee2d23a2096c79bb3f599f5d218b6d1a4852818c0da2765a22f4b8d5",
-      "bytes": 22581
+      "sha256": "fc39bdd400a72e485b128daaac9c0a21f151371aba59cc2d60f452f9d0e16228",
+      "bytes": 22659
     },
     "docs/img/k1-search.en.json": {
       "sha256": "d2d9cd1ebcba78274d9e216c0ed69d760de462ddf2a9b6c6e2108eeca46a4fa4",
@@ -192,8 +192,8 @@
       "bytes": 8140
     },
     "skills/index/references/config.md": {
-      "sha256": "029545fcc73869e28abb54304a90a8b269553b25e703b1cb90c69f4e951a3d98",
-      "bytes": 3494
+      "sha256": "d8210c91d6cf84ae523ec442b8e6260c4d77d550b1edc32170200b5d1a3e3d0d",
+      "bytes": 3597
     },
     "skills/index/references/trust.md": {
       "sha256": "2626632f637788555ccc32d2e556c7f51e85ecea15d682834e386b4ef51f9418",

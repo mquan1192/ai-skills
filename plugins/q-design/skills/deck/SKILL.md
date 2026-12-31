@@ -61,7 +61,7 @@ Without q: hand over the HTML; the user prints it from Edge or Chrome (Ctrl+P, m
 ## Constraints
 
 - Slides have one fixed look and no theme switch; keep the colour lock of the template (`<meta name="darkreader-lock">`, `color-scheme: only light`), or a dark mode of the browser recolours them.
-- One self-contained HTML file: CSS inside, inline SVG or local images, no CDN, no web fonts, no script (a narrated deck embeds its script, audio and fonts: `references/narrated.md`). Fonts are those installed on the machine (Segoe UI, Yu Gothic UI on Windows).
+- One self-contained HTML file: CSS inside, inline SVG or local images, no CDN, no web fonts, no script (a narrated deck embeds its script, audio and fonts: `references/narrated.md`). Fonts are those installed on the machine, in the stacks of the template; no `tabular-nums` (P11).
 - Text never below 15 px; when a slide overflows, cut words, split the slide or change the layout.
 - Do not use colour as the only carrier of meaning; no line under titles, no decorative stripes.
 - Do not change the user's source files or the files in this skill's folder.
