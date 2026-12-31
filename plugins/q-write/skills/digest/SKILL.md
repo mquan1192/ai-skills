@@ -22,6 +22,8 @@ Turn source material into a digest a reader can act on: a summary of documents, 
 
 Read only the reference file of the chosen mode.
 
+A recording without a transcript: `/q-write:transcribe` first.
+
 Shortening or polishing one paragraph the user pasted is not a digest: that is the `edit` skill (`/q-write:edit`).
 
 ## Rules for every mode

@@ -82,7 +82,7 @@ Chế độ `solo` (mặc định) dùng `/q-flow:card`, vai trò `SOLO`. Chế 
 | ⚡ Tự chạy | skill `card` | Thay đổi code hoặc script cần kiểm trước khi phát hành: baseline, gate, đóng băng bằng manifest, review độc lập, release có dòng duyệt | [README skill](skills/card/README.md) |
 | ⌨️ Gọi tay | skill `tasks` | Chế độ `multi`: tạo và nhận việc bằng file, hạn giữ, lệnh dừng, tiếp quản, mức kiểm, bảng quyết định, chọn tầng model, API (trả phí) | [README skill](skills/tasks/README.md) |
 | ⌨️ Gọi tay | skill `require` (beta) | Làm rõ yêu cầu | [SKILL.md](skills/require/SKILL.md) |
-| ⌨️ Gọi tay | skill `plan` | Kế hoạch dự án và bảng vấn đề hằng tuần | [README skill](skills/plan/README.md) |
+| ⌨️ Gọi tay | skill `plan` | Kế hoạch, bảng vấn đề | [README skill](skills/plan/README.md) |
 | 🪝 Hook | `flow-clearguard` | Chặn clear phiên khác (tắt mặc định). Dòng nhắc ngữ cảnh do router `q-core` in (mục `context`). Tùy chọn của bộ cài: `--turnlog`, `--donewatch`. Cài bằng thư mục: không có hook ở luồng cloud của Projects | [Hook](docs/details.md#hook) |
 | 📜 Script | `q flow` | Lệnh card và việc: `intake`, `manifest`, `gate`, `ticket`, `review`, `release`, `scope-check`, `outscan`, `board`, `trash`, `daily`, `skills`, `plan-check`, `raid-check`, `task`, … | [README skill](skills/card/README.md) |
 | 🩺 doctor | `q doctor` | Kiểm cài đặt, vì sao hook im lặng; chỉ đọc | [Hook](docs/details.md#hook) |

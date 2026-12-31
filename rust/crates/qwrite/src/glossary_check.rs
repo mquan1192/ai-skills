@@ -277,6 +277,13 @@ pub(crate) fn terms(path: &str, lang: &str) -> Result<Vec<String>, QErr> {
     Ok(items.iter().flat_map(forms).collect())
 }
 
+/// Every term of every language column, for the names that `transcript-check` listens for.
+pub(crate) fn all_terms(path: &str) -> Result<Vec<String>, QErr> {
+    let (header, rows) = load(path)?;
+    let items = entries(&header, rows)?.1;
+    Ok(items.into_iter().flat_map(|i| i.terms.into_values()).filter(|t| !t.is_empty() && t != "=").collect())
+}
+
 fn parse_avoid(raw: &str) -> (Vec<(String, String)>, Vec<String>) {
     let (mut pairs, mut bad) = (Vec::new(), Vec::new());
     for part in raw.split(';').map(text::strip).filter(|p| !p.is_empty()) {

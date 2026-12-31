@@ -8,7 +8,7 @@ Trang chi tiết của [README gói](../README.md). Bản 4.3.0.
 
 ## 🧭 Gói giúp gì
 
-Bạn nhờ Claude viết báo cáo, trả lời mail, dịch tài liệu Nhật sang Việt. Gói cho Claude bảy skill viết, cùng một bộ nguyên tắc: giữ đúng số, tên, ngày; bỏ chữ thừa và giọng "văn AI"; mỗi mục mở bằng ý chính; viết cho người đọc. Mỗi skill có một lệnh kiểm chỉ đọc, in lỗi theo mã luật; Claude sửa đến khi hết `FAIL` rồi mới giao.
+Bạn nhờ Claude viết báo cáo, trả lời mail, dịch tài liệu Nhật sang Việt. Gói cho Claude tám skill, cùng một bộ nguyên tắc: giữ đúng số, tên, ngày; bỏ chữ thừa và giọng "văn AI"; mỗi mục mở bằng ý chính; viết cho người đọc. Mỗi skill có một lệnh kiểm chỉ đọc, in lỗi theo mã luật; Claude sửa đến khi hết `FAIL` rồi mới giao.
 
 | Skill | Việc | Lệnh kiểm | Mã luật |
 |---|---|---|---|
@@ -19,6 +19,7 @@ Bạn nhờ Claude viết báo cáo, trả lời mail, dịch tài liệu Nhật
 | 🎤 `present` (mới) | Mạch bài, tiêu đề slide nêu kết luận, lời nói; báo cáo miệng không slide, mở đầu, lời kết (`talk`); câu hỏi sẽ gặp kèm trả lời (`questions`) | `q write storyline-check`, `q write length-check` | S01–S14, N00–N06 |
 | 📝 `digest` | Tóm tắt, so hai bản, mọi biên bản họp; chỉ theo nguồn | (dùng `q write fact-check --mode summary`) | — |
 | 📖 `glossary` (mới) | Lập, soát bảng thuật ngữ; kiểm bản dịch theo bảng | `q write glossary-check` | G01–G07, A01–A03 |
+| 🎙️ `transcribe` (mới) | Chép lời file ghi âm, video bằng engine có sẵn trên máy; tách người nói, nghe lại chỗ đáng ngờ, làm cả thư mục | `q write transcript-check` | TC01–TC11, TQ01–TQ02 |
 
 ## 💡 Thêm ví dụ
 
@@ -31,6 +32,8 @@ Bạn nhờ Claude viết báo cáo, trả lời mail, dịch tài liệu Nhật
 | `/q-write:glossary build docs/` | `q write glossary-check extract` liệt kê từ ứng viên (`CANDIDATE <số lần> <từ>`); bạn chọn từ nào vào bảng |
 | `/q-write:report approval` + ghi chú | Tờ trình xin duyệt: nội dung đề nghị trước, lý do, chi phí, rồi `q write report-lint --type approval` |
 | `/q-write:present talk --minutes 3` + ghi chú | Lời nói cho 3 phút, rồi `q write length-check` đo thời gian nói |
+| `/q-write:transcribe hop.m4a --speakers 4` | Hỏi ngôn ngữ và tên riêng, chạy engine trên máy, soát bằng `q write transcript-check`, nghe lại chỗ bị đánh dấu, hỏi tên người nói rồi mới giao; biên bản thì chuyển cho `digest` |
+| `/q-write:transcribe bai-giang/` | Chép lần lượt cả thư mục; dừng giữa chừng thì lần sau làm tiếp từ file còn thiếu |
 | `/q-write:edit short` + số liệu, "khoảng 80 chữ" | Một đoạn đúng độ dài, câu đầu nêu kết quả |
 | `/q-write:present audit storyline.md --minutes 10` | `q write storyline-check`: tiêu đề chỉ là nhãn chủ đề (S03), lời nói dài hơn 10 phút (S08), số liệu thiếu dòng `Source:` (S12) |
 | "soát bản dịch `JP_slide.pptx` so với `VN_slide.pptx`" | `q write pptx-check`: chữ nguồn còn sót, font Đông Á và `lang`, số từng đoạn, ghi chú, metadata; chữ tràn khung thì nhắc bạn xem ảnh slide |
@@ -41,7 +44,7 @@ Không gõ lệnh cũng được: khi bạn nhờ viết, sửa hay dịch, Clau
 
 | Nơi ghi | Nội dung |
 |---|---|
-| Thư mục plugin của Claude Code | 7 skill, bảng câu `i18n/`, mẫu cấu hình; không đăng ký hook nào |
+| Thư mục plugin của Claude Code | 8 skill, bảng câu `i18n/`, mẫu cấu hình; không đăng ký hook nào |
 | Dự án của bạn | Không ghi gì. `.writing-style/style.config.json` và khối `CLAUDE.md` chỉ có khi bạn tự thêm |
 | `<thư mục Claude>/qkit/state/` | Trạng thái của router `q-core`: một file JSON cho mỗi dự án, giữ 50 phiên cuối (khóa mục, giờ, số lượt; không lưu câu hỏi). `AI_SKILLS_STATE_DIR` đổi sang thư mục khác |
 
@@ -92,6 +95,9 @@ Mọi lệnh chạy trên máy bạn, không gửi gì ra ngoài và chỉ đọ
 | `q write storyline-check` (`present`) | `q write storyline-check FILE.md [--minutes N] [--no-notes]` | S03 tiêu đề chỉ là nhãn, S05 thiếu lời nói, S08 lời nói dài hơn thời lượng, S12 số liệu thiếu nguồn |
 | `q write length-check` (`present`, `edit`) | `q write length-check FILE\|- [--target N] [--seconds N \| --minutes N]` | N01 dài quá, N02 ngắn quá, N03 chỗ không đọc thành lời được (`/`, ngoặc, ký hiệu), N04 danh sách hoặc bảng, N05 câu dài, N06 quá ba con số trong một câu. Không có đích thì chỉ đếm. Trong lời nói, phần sau dòng `---` là ghi chú: không đếm và có báo |
 | `q write glossary-check` (`glossary`) | `lint GLOSSARY` · `apply GLOSSARY SOURCE TARGET --from .. --to ..` · `extract FILE --lang .. [--limit N]` | G02 một từ hai dòng, G05 chưa NFC; A01 bản dịch thiếu từ của bảng, A02 dùng từ cần tránh, A03 nguồn dùng từ 3 lần trở lên mà bản dịch dùng chưa tới một nửa. Từ nằm trong một từ dài hơn của bảng không tính. `extract` xếp từ lặp lại nhiều nhất trước (katakana, từ ghép chữ Hán, cụm 2–4 âm tiết tiếng Việt, viết tắt) |
+| `q write transcript-check` (`transcribe`) | `FILE [--audio WAV] [--lang vi,ja] [--speakers N] [--diar FILE] [--glossary FILE] [--log FILE] [--out FILE] [--name NHÃN=TÊN]` | Đọc SRT, VTT, JSON của whisper.cpp / openai-whisper / faster-whisper / WhisperX, văn bản của sherpa-onnx, dòng `[mm:ss] Tên: lời`. TC01 câu hoặc cụm lặp, TC02 có chữ mà bản ghi im lặng, TC03 câu kết hay bị bịa, TC04 có tiếng mà không có chữ, TC05 tốc độ nói không thể có hoặc mất lời, TC06 engine tự thấy không chắc, TC07 giờ lùi, chồng, quá cuối file, TC08 chữ của ngôn ngữ không khai, TC09 người nói: sai số người, thiếu nhãn, hai giọng hoặc hai ngôn ngữ trong một đoạn, một giọng bỗng đổi ngôn ngữ, TC10 engine báo lỗi hoặc cắt câu, TC11 vỡ chữ. Dòng `LISTEN`: số, ngày, tiền, tên gần giống bảng tên |
+| như trên | `batch THƯ_MỤC_GHI_ÂM THƯ_MỤC_LỜI_CHÉP [--todo FILE]` | File ghi âm nào chưa có lời chép, hoặc lời chép trống, hỏng, quá ngắn, trùng, còn FAIL |
+| như trên | `quotes BÀI_VIẾT LỜI_CHÉP… [--tolerance GIÂY]` | TQ01 câu trích không có trong lời chép, TQ02 câu trích đứng ở giờ khác |
 
 Ý "thay đổi phải có mốc so sánh" (M08, R10, S14) lấy từ unslop (CC BY 4.0), ghi công ở `NOTICES.md` của skill. `q write fact-check`, `q write pptx-check` giới hạn đầu ra bằng `--limit`; `--full FILE` ghi báo cáo JSON đầy đủ vào file mới; không in quá 30.000 ký tự.
 
@@ -105,9 +111,9 @@ Chỉ cần `q-core` (có lệnh `q`), không cần gói nào khác. Ranh giới
 
 | Lớp | Luôn nạp | Khi gọi |
 |---|---|---|
-| Mô tả skill | 1.800 ký tự cho 7 skill (`edit` 303, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229) | 0 |
+| Mô tả skill | 1.800 ký tự cho 7 skill, `transcribe` không nạp sẵn (`edit` 303, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229) | 0 |
 | Khối `CLAUDE.md` (nếu thêm) | 284 ký tự (bản VI) | 0 |
-| File `SKILL.md` | 0 | `edit` 17.065 byte; `translate` 7.094; `report` 7.697; `mail` 5.959; `present` 6.774; `glossary` 4.903; `digest` 4.481 |
+| File `SKILL.md` | 0 | `edit` 17.065 byte; `translate` 7.094; `report` 7.697; `mail` 5.959; `present` 6.774; `glossary` 4.903; `digest` 4.545; `transcribe` 9.910 |
 | File tham chiếu | 0 | mỗi file ≤ 8 KB, chỉ đọc file cần (bảng References của từng `SKILL.md`) |
 | Hook | 0 | Không có; dòng nhắc ≤ 200 ký tự do router in |
 
@@ -125,6 +131,7 @@ Không dùng mạng. Lệnh kiểm chỉ đọc, trừ `q write lint-text --fix-
 
 ## ✅ Kiểm thử, giới hạn đã biết
 
-- Lệnh kiểm, trong `rust/`: `cargo test --locked -p qwrite`. Ngày 31/12/2026 (Linux): 232 test đạt.
+- Lệnh kiểm, trong `rust/`: `cargo test --locked -p qwrite`. Ngày 31/12/2026 (Linux): NNN test đạt.
 - Bộ thử kích hoạt 3 ngôn ngữ ở `evals/` chỉ chạy khi có Claude Code (`q lab trigger-eval`). Ba ca thử kết quả của `edit` (`evals/edit-polish-vi/`, `-en/`, `-ja/`) chưa chạy.
 - Giới hạn: `q write fact-check` chỉ so số, ngày, giờ, mã (không so nghĩa, không so vị trí: hai số đổi chỗ cho nhau vẫn đạt; không đọc 三百, `5tr`, 正午, 令和8/12/20, `100〜200万円`; `FY2026` không khớp `2026年度`). `q write translate-check` chỉ đọc Markdown, văn bản thường và `.docx`; ngưỡng của T11 đo trên các cặp README của repo này. `.docx` không đọc header, footer, ghi chú, chữ trong ảnh; file quá 50 MB XML hoặc 8 MB chữ bị từ chối. T11 không thấy một đoạn ngắn bị thiếu cạnh đoạn dài. Từ ứng viên của `extract` tách theo tần suất, không theo từ điển: phải đọc lại từng từ. M13 lấy năm gần nhất khi ngày không ghi năm. `q write pptx-check` chỉ đọc font và `lang` ghi trên từng run, không đo được chữ tràn khung thật. Ngưỡng của `q write mail-lint` (độ dài tiêu đề, chat quá 15 dòng) là ước lượng; `JAK001` và ngưỡng của A03 chưa đo trên mail, bản dịch thật. Từ khóa tiếng Nhật của router khớp theo chuỗi.
+- `q write transcript-check` không biết một câu có được nói thật hay không: câu bịa trôi chảy, đúng ngôn ngữ, đúng tốc độ thì không lệnh nào thấy. Ngưỡng chỉnh trên một cuộc họp tổng hợp bằng máy 4 phút (bốn giọng, ba ngôn ngữ), chưa đo trên họp thật.

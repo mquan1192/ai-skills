@@ -8,7 +8,7 @@ Detail page of the [plugin README](../README.en.md). Version 4.3.0.
 
 ## 🧭 What the plugin does
 
-You ask Claude to write a report, answer a mail, translate a Japanese document into Vietnamese. The plugin gives Claude seven writing skills with one set of principles: numbers, names and dates stay as in the source; no filler and no "AI voice"; each section opens with its point; text written for the reader. Each skill has a read-only check command that prints findings by rule code; Claude fixes until no `FAIL` is left, then hands over.
+You ask Claude to write a report, answer a mail, translate a Japanese document into Vietnamese. The plugin gives Claude eight skills with one set of principles: numbers, names and dates stay as in the source; no filler and no "AI voice"; each section opens with its point; text written for the reader. Each skill has a read-only check command that prints findings by rule code; Claude fixes until no `FAIL` is left, then hands over.
 
 | Skill | Job | Check command | Rule codes |
 |---|---|---|---|
@@ -19,6 +19,7 @@ You ask Claude to write a report, answer a mail, translate a Japanese document i
 | 🎤 `present` (new) | Talk storyline, conclusion headlines, speaker notes; an oral report without slides, an opening, a closing (`talk`); the questions to expect, with answers (`questions`) | `q write storyline-check`, `q write length-check` | S01–S14, N00–N06 |
 | 📝 `digest` | Summaries, version comparisons, all meeting minutes; sources only | (uses `q write fact-check --mode summary`) | — |
 | 📖 `glossary` (new) | Build and check a glossary; check a translation against it | `q write glossary-check` | G01–G07, A01–A03 |
+| 🎙️ `transcribe` (new) | Transcribe recordings and videos with an engine installed on the machine; speakers, doubtful places heard again, whole folders | `q write transcript-check` | TC01–TC11, TQ01–TQ02 |
 
 ## 💡 More examples
 
@@ -31,6 +32,8 @@ You ask Claude to write a report, answer a mail, translate a Japanese document i
 | `/q-write:glossary build docs/` | `q write glossary-check extract` lists candidate terms (`CANDIDATE <count> <term>`); you choose which go into the glossary |
 | `/q-write:report approval` + notes | Approval request: the request first, then reasons and cost; then `q write report-lint --type approval` |
 | `/q-write:present talk --minutes 3` + notes | The words for 3 minutes, then `q write length-check` measures the speaking time |
+| `/q-write:transcribe meeting.m4a --speakers 4` | Asks for languages and names, runs the engine on the machine, checks with `q write transcript-check`, hears the marked places again, asks who the speakers are, then hands over; minutes are the job of `digest` |
+| `/q-write:transcribe lessons/` | Works through a folder; after a stop the next session goes on with the files that are missing |
 | `/q-write:edit short` + data, "about 80 words" | One passage of that length; the first sentence says the finding |
 | `/q-write:present audit storyline.md --minutes 10` | `q write storyline-check`: headline is only a topic label (S03), notes longer than 10 minutes (S08), a number with no `Source:` line (S12) |
 | "check `JP_slide.pptx` against `VN_slide.pptx`" | `q write pptx-check`: source text left, East Asian font and `lang`, numbers per paragraph, notes, metadata; for overflow it asks you to look at the slide image |
@@ -41,7 +44,7 @@ No command needed: when you ask for writing, editing or translation, Claude pick
 
 | Place | What |
 |---|---|
-| Claude Code plugin folder | 7 skills, `i18n/` phrase tables, settings example; no hook registered |
+| Claude Code plugin folder | 8 skills, `i18n/` phrase tables, settings example; no hook registered |
 | Your project | Nothing. `.writing-style/style.config.json` and the `CLAUDE.md` block exist only if you add them |
 | `<Claude folder>/qkit/state/` | State of the `q-core` router: one JSON file per project, last 50 sessions (item keys, times, turn counters; never the prompt). `AI_SKILLS_STATE_DIR` moves it |
 
@@ -92,6 +95,9 @@ All commands run on your machine, send nothing and only read (except `q write li
 | `q write storyline-check` (`present`) | `q write storyline-check FILE.md [--minutes N] [--no-notes]` | S03 headline is only a label, S05 no speaker notes, S08 notes longer than the slot, S12 number without source |
 | `q write length-check` (`present`, `edit`) | `q write length-check FILE\|- [--target N] [--seconds N \| --minutes N]` | N01 too long, N02 too short, N03 what cannot be said as written (`/`, brackets, symbols), N04 list or table, N05 long sentence, N06 more than three numbers in a sentence. Without a target it only counts. In a script the text after a line `---` is notes: not counted, and the command says so |
 | `q write glossary-check` (`glossary`) | `lint GLOSSARY` · `apply GLOSSARY SOURCE TARGET --from .. --to ..` · `extract FILE --lang .. [--limit N]` | G02 one term in two rows, G05 not NFC; A01 a glossary term missing in the translation, A02 an avoided word used, A03 a term the source uses 3 times or more but the translation less than half as often. A word inside a longer term of the list does not count. `extract` puts the most repeated words first (katakana, kanji compounds, Vietnamese phrases of 2 to 4 syllables, acronyms) |
+| `q write transcript-check` (`transcribe`) | `FILE [--audio WAV] [--lang vi,ja] [--speakers N] [--diar FILE] [--glossary FILE] [--log FILE] [--out FILE] [--name LABEL=NAME]` | Reads SRT, VTT, the JSON of whisper.cpp / openai-whisper / faster-whisper / WhisperX, the text of sherpa-onnx, lines `[mm:ss] Name: text`. TC01 repeated sentence or phrase, TC02 text where the recording is silent, TC03 closing phrases that engines invent, TC04 sound without text, TC05 impossible pace or lost words, TC06 the engine itself is unsure, TC07 times that go back, overlap or pass the end, TC08 letters of a language not declared, TC09 speakers: wrong number, no label, two voices or two languages in one segment, a voice that changes its language, TC10 the engine reported an error or cut a segment, TC11 broken letters. `LISTEN` lines: numbers, dates, money, names close to one of the list |
+| same | `batch RECORDINGS TRANSCRIPTS [--todo FILE]` | Recordings without a transcript, or with one that is empty, broken, too short, a duplicate, or has a FAIL |
+| same | `quotes TEXT TRANSCRIPT… [--tolerance SECONDS]` | TQ01 a quote that is not in the transcript, TQ02 a quote that stands at another time |
 
 The idea "a change needs a comparison point" (M08, R10, S14) comes from unslop (CC BY 4.0), credited in the skill's `NOTICES.md`. `q write fact-check` and `q write pptx-check` cap output with `--limit`; `--full FILE` writes the full JSON report to a new file; never more than 30,000 characters.
 
@@ -105,9 +111,9 @@ Measured on 31/12/2026: `qdev budget-check --plugin plugins/q-write` (run in the
 
 | Layer | Always on | When called |
 |---|---|---|
-| Skill descriptions | 1,800 characters for 7 skills (`edit` 303, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229) | 0 |
+| Skill descriptions | 1,800 characters for 7 skills, `transcribe` is not loaded (`edit` 303, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229) | 0 |
 | `CLAUDE.md` block (if added) | 284 characters (VI version) | 0 |
-| `SKILL.md` file | 0 | `edit` 17,065 bytes; `translate` 7,094; `report` 7,697; `mail` 5,959; `present` 6,774; `glossary` 4,903; `digest` 4,481 |
+| `SKILL.md` file | 0 | `edit` 17,065 bytes; `translate` 7,094; `report` 7,697; `mail` 5,959; `present` 6,774; `glossary` 4,903; `digest` 4,545; `transcribe` 9,910 |
 | Reference files | 0 | each ≤ 8 KB, only the files needed (References table of each `SKILL.md`) |
 | Hook | 0 | None; reminder lines ≤ 200 characters come from the router |
 
@@ -125,6 +131,7 @@ No network. The check commands only read, except `q write lint-text --fix-nfc`, 
 
 ## ✅ Tests, known limits
 
-- Check commands, in `rust/`: `cargo test --locked -p qwrite`. On 31/12/2026 (Linux): 232 tests pass.
+- Check commands, in `rust/`: `cargo test --locked -p qwrite`. On 31/12/2026 (Linux): NNN tests pass.
 - The three-language trigger cases in `evals/` run only with Claude Code (`q lab trigger-eval`). The three output cases of `edit` (`evals/edit-polish-vi/`, `-en/`, `-ja/`) have not been run yet.
 - Limits: `q write fact-check` compares numbers, dates, times and codes only (not meaning, not the order: two numbers that swapped places still pass; 三百, `5tr`, 正午, 令和8/12/20 and `100〜200万円` are not read, and `FY2026` does not match `2026年度`). `q write translate-check` reads Markdown, plain text and `.docx` only; the thresholds of T11 were measured on the README pairs of this repository. Of a `.docx`, headers, footers, comments and text in pictures are not read; a file with more than 50 MB of XML or 8 MB of text is refused. T11 does not notice a short paragraph missing beside a long one. The candidates of `extract` come from frequency, not from a dictionary: read each one. M13 takes the nearest year when a date has none. `q write pptx-check` reads font and `lang` set on each run only and cannot measure real overflow. `q write mail-lint` thresholds (subject length, chat over 15 lines) are estimates; `JAK001` and the threshold of A03 are not measured on real mails and translations yet. Japanese router keywords match as substrings.
+- `q write transcript-check` cannot know whether a sentence was really said: no command sees an invented sentence that is fluent, in the right language and at the right pace. Its thresholds were set on one machine-made meeting of 4 minutes (four voices, three languages), not on real meetings.

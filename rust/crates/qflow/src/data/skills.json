@@ -72,6 +72,7 @@
   "q-write:mail": "listed",
   "q-write:present": "listed",
   "q-write:report": "listed",
+  "q-write:transcribe": "signal",
   "q-write:translate": "listed"
  }
 }

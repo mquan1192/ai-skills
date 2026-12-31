@@ -17,6 +17,7 @@ For all minutes, whether the material is a transcript, files or the author's own
 - **An action item needs a doer** who accepted it or was given it. "We should …" with no doer: owner `not stated`.
 - **Speaker labels can be wrong.** Give a name to an opinion or an action only when the label and the content agree; otherwise write `speaker to confirm`.
 - **Automatic transcripts mishear names, numbers and terms.** Keep the wording of the transcript and add a short "to confirm" note; do not guess a correction. A word heard in two forms: keep both in that note.
+- **`[? TC05]` in a line** comes from `q write transcript-check`: the text there is doubtful. What rests on such a line goes under "to confirm", with its time.
 - **Relative dates** ("next Friday", "thứ Sáu tới", 来週金曜): keep the words. Add the calendar date only when the date of the meeting is known, marked as an inference.
 
 ## 3. Frame
