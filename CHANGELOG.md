@@ -2,22 +2,6 @@
 
 Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. One section per release of the whole set, newest first; dates in ISO form (YYYY-MM-DD). The details of each plugin are in its own CHANGELOG: [`q-kb`](plugins/q-kb/CHANGELOG.md) · [`q-flow`](plugins/q-flow/CHANGELOG.md) · [`q-write`](plugins/q-write/CHANGELOG.md) · [`q-design`](plugins/q-design/CHANGELOG.md) · [`q-review`](plugins/q-review/CHANGELOG.md) · [`q-code`](plugins/q-code/CHANGELOG.md) · [`q-core`](plugins/q-core/CHANGELOG.md) · [`q-lab`](plugins/q-lab/CHANGELOG.md) · [`q-motion`](plugins/q-motion/CHANGELOG.md) · [`q-video`](plugins/q-video/CHANGELOG.md) · [`q-research`](plugins/q-research/CHANGELOG.md) · [`q-lang`](plugins/q-lang/CHANGELOG.md) · [`q-stack`](plugins/q-stack/CHANGELOG.md). Every plugin carries the bundle version (`.claude-plugin/marketplace.json`); `qdev version-check` checks that this file starts with it too. Sections up to 2.4.0 keep the names of their time.
 
-## [Unreleased]
-
-### Added
-
-| Where | Main points |
-|---|---|
-| [`q-code`](plugins/q-code/README.en.md) | `test` (beta): writes tests for code that exists, judges whether a suite can be trusted, derives test cases from a specification, repairs flaky or slow tests. The router brings it when a request is about writing or judging tests; it adds nothing to the start of a session |
-| `q-code` | `q code mutate`: changes the code one spot at a time in a copy of the project, runs the tests and lists the changes they did not notice. 12 languages, no library, no network |
-
-### Changed
-
-| Where | Main points |
-|---|---|
-| [`q-core`](plugins/q-core/README.en.md) | A request to write tests for a file such as `humanize.py` no longer gets the reminder of `/q-write:edit` |
-| Maintainers | The set may hold 73 skills instead of 72 |
-
 ## [4.3.0] - 2026-12-31
 
 `q kb` now also reads your code: `q kb brief` says who uses a function, which tests cover it and what the KB decided about it, and the code skills ask it before and after an edit. This version also applies the findings of an audit of the set with its own skills. Every web page, slide and print template now tells dark-mode extensions to leave its colours alone, and `q design ui-lint` finds pages that do not. `q kb verify` no longer calls a file name in backticks a broken link, and the page of `q kb export` is new. There is nothing to migrate; [UPGRADING.en.md](UPGRADING.en.md), section "From 4.2.0 to 4.3.0", lists the few things to look at.
@@ -39,6 +23,8 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 | `q-kb` | `q kb stamp` notes the hash of every source that a page cites; `q kb verify` then tells which source moved, changed or is gone. `q kb pending` lists the code folders without a page, the most used first |
 | [`q-core`](plugins/q-core/README.en.md) | Reminder item 13, `kb-code`: when Claude opens a code file that a decision, a risk or many files depend on, one line names `q kb brief`; once per file, at most three files per context. `q auto off kb-code` switches it off |
 | [`q-code`](plugins/q-code/README.en.md), [`q-review`](plugins/q-review/README.en.md) | `change`, `debug`, `rust`, `port` and the review skill `code` use `q kb brief` when the project has a `.qkb/` folder: before an edit to see what it touches, after it to check every user |
+| `q-code` | `test` (beta): writes tests for code that exists, judges whether a suite can be trusted, derives test cases from a specification, repairs flaky or slow tests. The router brings it when a request is about writing or judging tests; it adds nothing to the start of a session |
+| `q-code` | `q code mutate`: changes the code one spot at a time in a copy of the project, runs the tests and lists the changes they did not notice. 12 languages, no library, no network |
 | `q-kb` | `q kb verify --links` lists file names in backticks that lead to no file under `backtick_paths`: information only |
 | Install | `q setup` and `install-cli.ps1` accept 4.2.0 as the installed version |
 
@@ -54,7 +40,8 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 | `q-design` | `web`: the chart of the dashboard sample has a scale, dates, a unit and the last value; on a phone the table keeps its action column in view |
 | `q-lang` | `html`: `HTML-LOAD-03` and its scan leave out the script that sets the theme before the first paint |
 | Maintainers | The repository has its own `q kb` settings, so its documents and its Rust code can be searched. The privacy scan and the packages leave out the index, which Git ignores |
-| Whole set | 13 plugins, 72 skills, as in 4.2.0. The always-loaded descriptions stay at 5,175 characters. Bundle version 4.3.0. No change in what the skills of `q-lab`, `q-write`, `q-motion`, `q-research` and `q-video` do |
+| `q-core` | A request to write tests for a file such as `humanize.py` no longer gets the reminder of `/q-write:edit` |
+| Whole set | 13 plugins, 73 skills (4.2.0: 72; the cap went from 72 to 73). The always-loaded descriptions stay at 5,175 characters. Bundle version 4.3.0. No change in what the skills of `q-lab`, `q-write`, `q-motion`, `q-research` and `q-video` do |
 
 ### Fixed
 
@@ -73,7 +60,8 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 - A question that only describes a function finds it among the first five `code:` lines in about 6 of 10 cases, so searching the text of the code stays necessary.
 - macOS: nothing in this version was run there. Windows: on GitHub's machines only, not on a user's machine.
 - The new and changed pages: in Chromium only, with its automatic dark mode forced on. Not in Safari or Firefox, not on a phone, not with a screen reader, not with the extension Dark Reader itself.
-- The changed texts of the skills: not run with a real model.
+- The changed texts of the skills: not run with a real model, except `q-code:test`.
+- `q code mutate`: with real projects in Python, JavaScript, Go and Rust on Linux only. On Windows, and with the other languages, it was not tried on a real project.
 
 ## [4.2.0] - 2026-12-28
 
