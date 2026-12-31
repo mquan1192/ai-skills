@@ -103,7 +103,7 @@ Renamed in 3.0.0: plugin `design` → `q-design`; `design:report` → `q-design:
 | Layer | Characters | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 1,092 (`web` 235, `print` 237, `deck` 259, `chart` 172, `diagram` 189); `liquid-glass` comes from the router and `extract` is typed by hand, not counted | `qdev budget-check --plugin plugins/q-design` (in the repo; measured 31/12/2026) |
-| When called (`SKILL.md` file) | `web` 6,944 bytes · `print` 6,196 · `deck` 6,280 · `chart` 5,367 · `extract` 5,916 · `diagram` 6,525 · `liquid-glass` 8,538 | `wc -c` |
+| When called (`SKILL.md` file) | `web` 6,944 bytes · `print` 6,196 · `deck` 6,280 · `chart` 5,476 · `extract` 5,916 · `diagram` 6,525 · `liquid-glass` 8,538 | `wc -c` |
 | Hook | Prints nothing | as above |
 
 ## 🔒 Safety

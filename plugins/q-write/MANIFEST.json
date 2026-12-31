@@ -8,8 +8,8 @@
       "bytes": 531
     },
     "CHANGELOG.md": {
-      "sha256": "f886d6fb5435dce89828dc98999f1fa85446c24e66fd9ae7036c1e8b69ab8d35",
-      "bytes": 26075
+      "sha256": "61c56eb73b5617f2442e675d13ff4b77acdf94de1ca5279407c993b55da98997",
+      "bytes": 25316
     },
     "README.en.md": {
       "sha256": "b0ab3606689a943145fe0db09fe0eaeadb731a02d84be14a954da4a06a86a1fc",
@@ -28,11 +28,11 @@
       "bytes": 1502
     },
     "docs/details.en.md": {
-      "sha256": "8b6c31f04bf25a262bbb87e9c958b3665502dc8451da17dad5795a6dc0526ea0",
+      "sha256": "2f9c04c7f3aeaacc0cfc81c40f7ebdfd8312d25de0cd8e70446b714767e75db5",
       "bytes": 16002
     },
     "docs/details.md": {
-      "sha256": "c0aed60a587b9f35a86d99e86c23a8273e3e07fa4986e702faca5f081a6f053d",
+      "sha256": "054d4e0196f73a6eada6e1ab9e2b01dbe2d15cc80cdff2c206b028942c5b9826",
       "bytes": 17259
     },
     "docs/edit-scripts.en.md": {

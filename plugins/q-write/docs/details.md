@@ -107,7 +107,7 @@ Chỉ cần `q-core` (có lệnh `q`), không cần gói nào khác. Ranh giới
 |---|---|---|
 | Mô tả skill | 1.800 ký tự cho 7 skill (`edit` 303, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229) | 0 |
 | Khối `CLAUDE.md` (nếu thêm) | 284 ký tự (bản VI) | 0 |
-| File `SKILL.md` | 0 | `edit` 17.065 byte; `translate` 7.094; `report` 7.697; `mail` 5.959; `present` 6.774; `glossary` 4.903; `digest` 4.481 |
+| File `SKILL.md` | 0 | `edit` 17.065 byte; `translate` 7.094; `report` 7.697; `mail` 5.959; `present` 6.774; `glossary` 4.903; `digest` 4.519 |
 | File tham chiếu | 0 | mỗi file ≤ 8 KB, chỉ đọc file cần (bảng References của từng `SKILL.md`) |
 | Hook | 0 | Không có; dòng nhắc ≤ 200 ký tự do router in |
 

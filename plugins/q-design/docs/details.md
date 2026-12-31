@@ -57,7 +57,7 @@ Ngoài lệnh `q` đi cùng `q-core`, gói không cần gói nào khác. Có `q-
 ## Chi phí ngữ cảnh
 
 - Mô tả skill (luôn bật): `web` 235, `deck` 259, `print` 237, `chart` 172, `diagram` 189 ký tự, cộng 1.092 (giới hạn 1.800 mỗi gói); `liquid-glass` do router đưa vào, `extract` gõ tay, không tính. Rule nạp sẵn: 0.
-- File `SKILL.md`: `web` 6.944 byte · `print` 6.196 · `deck` 6.280 · `chart` 5.367 · `extract` 5.916 · `diagram` 6.525 · `liquid-glass` 8.538. File tham khảo: mỗi file ≤ 8 KB.
+- File `SKILL.md`: `web` 6.944 byte · `print` 6.196 · `deck` 6.280 · `chart` 5.476 · `extract` 5.916 · `diagram` 6.525 · `liquid-glass` 8.538. File tham khảo: mỗi file ≤ 8 KB.
 - Đường đi: `web` khoảng 18,3 KB (design), 21,5 (landing), 21,5 (effects); `print` chung khoảng 20,9, biểu đồ 13,6, kiểm 11,9; `deck` khoảng 18,3 (bản tự đọc 18,8); `chart` khoảng 12,6; `diagram` khoảng 14,7.
 
 Đo lại: `qdev budget-check --plugin plugins/q-design` (chạy trong repo); đường đi: cộng kích thước file (1 KB = 1.000 byte), danh sách file của `web` và `print` ở `tools/budget.json` (khóa `paths`), của skill khác theo `SKILL.md`. Chưa đo bằng `/context` trong phiên thật.
