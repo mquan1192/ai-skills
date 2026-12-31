@@ -16,6 +16,9 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - **`edit`, `report`, `digest`: new form for texts on a page.** Three or more things of one kind become a lead-in and bullets, also in a single paragraph; a heading is the gist of its part in about 8 words; a line may open with ➞ (conclusion, inference) or ※ (note, limit). `page-form.md` has examples in three languages. Formal documents, company forms and speech stay as they were.
 - The descriptions of `present`, `report` and `edit` name these uses, so Claude opens the skill for them by itself. The plugin now uses all of its 1,800 description characters.
 
+### Fixed
+- `report`: rule R05 no longer reports `1.200 triệu` as English notation. Up to three digits, a point and exactly three digits are Vietnamese thousands; `1,200.5` and `3.5 %` in a Vietnamese text are still reported.
+
 ## [4.3.0] - 2026-12-31
 
 ### Changed
