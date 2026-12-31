@@ -27,6 +27,14 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 | `q-design` | **`q design shot FILE`** takes a PNG of a local HTML page, a deck or an SVG with the installed browser, offline: Claude looks at what it made instead of guessing |
 | `q-design` | **`deck-pdf` sees more than overflow**: text too small inside a scaled figure (D24), low contrast (D25), a block over text (D26), a nearly empty slide (D27) |
 | `q-design` | `chart`: `--highlight` one bar with the rest grey, `--drop-total`, `--hide-title`, `--width-mm` / `--height-mm`, `--tokens`, `--decimal-comma`; CSV files with semicolons, tabs, a BOM, decimal commas and thousands separators, with a `NOTE` whenever a number could mean two values |
+| `q-write` | **`/q-write:transcribe`**: from a recording or a video (Vietnamese, Japanese, English, also mixed) to a checked transcript, with a speech engine that is installed on your machine. The sound goes to no service. Whole folders, and a stopped run goes on where it was. The router brings it by word |
+| `q-write` | `q write transcript-check`: loops, text over silence, sound without text, wrong times, mixed speakers; `batch` lists the recordings that still need work, `quotes` looks up the quotes of a text in the transcript |
+| `q-flow` | **`/q-flow:plan`** (typed): a project plan (WBS, effort with a range, dates) and the weekly table of issues and risks (課題管理表), as CSV files |
+| `q-flow` | `q flow plan-check`: loops, dates against links, totals, load of each person, holidays from a file, deadline; prints the critical path and the end date. `q flow raid-check` compares the issue table with last week's |
+| `q-review` | `q review doc-scan` compares the numbers of a document with each other: one label with two numbers (DS13), a percentage or a product that does not follow (DS14), the same digits with another unit (DS15) |
+| `q-design` | **`render-check` measures the contrast of the shown text** in the light and the dark theme (R04) and finds controls without a name (R05): a page that passed may now exit 1. `--full` adds the Tab key (R06), text at 150 % (R07) and Firefox when it is installed |
+| `q-design` | `q design shot PAGE.html --before OLD.html` (or two `.png`) compares before and after: share of changed pixels, the regions, one picture |
+| `q-lab` | `q lab score-pair OLD.jsonl NEW.jsonl` compares two runs of one evaluation case by case, with an exact paired test and a plain verdict, also "not enough cases to tell" |
 
 ### Changed
 
@@ -78,6 +86,8 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 | `q-design` | `print`, `deck`: digits and hyphens of a PDF were unreadable for some PDF readers on Linux systems that give Inter for "Segoe UI" |
 | `q-write`, `q-review` | A small `.docx`, `.pptx` or `.xlsx` made for it could use up the memory. Files over 50 MB of XML or 8 MB of text are refused |
 | `q-design` | `diagram` counts the crossings of the drawn lines; `deck-check` no longer counts the hidden words of an SVG |
+| `q-write` | `q write report-lint` no longer reports `1.200 triệu` as English notation (R05) |
+| `q-stack`, `q-lang` | `backend` and `sql` say in which order a PostgreSQL constraint is added with `NOT VALID`, and from which step a rollback is not safe |
 
 ## [4.3.0] - 2026-12-31
 
