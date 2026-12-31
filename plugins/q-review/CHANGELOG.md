@@ -5,8 +5,8 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ## [4.3.0] - 2026-12-30
 
 ### Changed
+- `code`: when the project has a `.qkb/` folder, `q kb brief --diff` gives the review the users, the tests and the KB decisions of every changed function.
 - Bundle version 4.3.0.
-- No change in what the skills do.
 
 ## [4.2.0] - 2026-12-28
 

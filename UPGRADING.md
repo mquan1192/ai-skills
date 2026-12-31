@@ -26,7 +26,9 @@ Marketplace đã ghim vào một tag cũ, ví dụ `v4.2.0`, thì lệnh 1 vẫn
 
 | Nếu bạn | Thì |
 |---|---|
-| có chỉ mục KB | Chỉ mục có thể báo `STALE` một lần kèm `link_rules_old: true`. Chạy `q kb update` là xong, không cần `build` |
+| có chỉ mục KB | Chỉ mục có thể báo `STALE` một lần kèm `link_rules_old: true` hoặc `code_index_old: true`. Chạy `q kb update` là xong, không cần `build`; đề xuất, lượt duyệt và lịch sử giữ nguyên. Trước khi chạy, `q kb search` vẫn dùng được, còn `q kb brief` báo cần update |
+| có code trong `source_paths` | Chỉ mục nay chứa cả hàm và nơi gọi nên lớn hơn. Không cần thì đặt `"skip_code_index": true` trong `.qkb/config.json` rồi chạy `q kb update` |
+| không muốn thêm dòng nhắc khi Claude mở file code | Mục nhắc mới `kb-code` bật sẵn, chỉ chạy trong dự án có KB. Tắt bằng `q auto off kb-code` |
 | có công cụ hoặc bước CI đọc `links.broken` của `q kb verify --links` | Tên file trong dấu nháy ngược không còn tính ở đó. Tên nào không dẫn tới file thì nằm ở `links.backtick_paths` và không đổi mã thoát |
 | chạy `q design ui-lint` trong CI | Ba luật mới (QL29 đến QL31) có thể báo trang mà trước đây đạt: trang có giao diện tối cần `<meta name="darkreader-lock">` và `color-scheme: only light` hoặc `only dark` |
 | đã chép `liquid-glass.css` vào dự án | File mới theo `color-scheme` của trang. Trang chỉ tối bằng `prefers-color-scheme` phải đặt `color-scheme: only light` cho `:root`, và `only dark` trong media query đó (`references/css-svg.md` của skill, mục 2a) |
@@ -37,7 +39,7 @@ Marketplace đã ghim vào một tag cũ, ví dụ `v4.2.0`, thì lệnh 1 vẫn
 
 - Cài bằng `claude plugin`: ghim marketplace vào `v4.2.0` theo cách ở mục "Ở lại 3.1.0" (thay `v3.1.0` bằng `v4.2.0`), rồi chạy `claude plugin update <gói>@qkit` cho từng gói.
 - Cài bằng `q setup`: mục "Quay lại bản cũ" ở dưới. Nâng từ 4.2.0 thì lệnh này trả dự án về đúng 4.2.0.
-- Bản 4.2.0 đọc được chỉ mục của 4.3.0; chạy `q kb update` bằng 4.2.0 thì các báo cáo link hỏng cũ trở lại, và sau đó 4.3.0 cần một lần `q kb update` nữa.
+- Bản 4.2.0 đọc được chỉ mục của 4.3.0; nhưng không có lệnh `q kb brief`. Khóa `skip_code_index` thì 4.2.0 không biết: xóa khỏi `.qkb/config.json` trước khi quay về. Chạy `q kb update` bằng 4.2.0 thì các báo cáo link hỏng cũ trở lại, và sau đó 4.3.0 cần một lần `q kb update` nữa.
 
 ## Từ 4.1.0 lên 4.2.0
 

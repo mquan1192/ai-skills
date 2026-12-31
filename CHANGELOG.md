@@ -4,7 +4,7 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 
 ## [4.3.0] - 2026-12-30
 
-This version applies the findings of an audit of the set with its own skills. Every web page, slide and print template now tells dark-mode extensions to leave its colours alone, and `q design ui-lint` finds pages that do not. `q kb verify` no longer calls a file name in backticks a broken link, and the page of `q kb export` is new. There is nothing to migrate; [UPGRADING.en.md](UPGRADING.en.md), section "From 4.2.0 to 4.3.0", lists the few things to look at.
+`q kb` now also reads your code: `q kb brief` says who uses a function, which tests cover it and what the KB decided about it, and the code skills ask it before and after an edit. This version also applies the findings of an audit of the set with its own skills. Every web page, slide and print template now tells dark-mode extensions to leave its colours alone, and `q design ui-lint` finds pages that do not. `q kb verify` no longer calls a file name in backticks a broken link, and the page of `q kb export` is new. There is nothing to migrate; [UPGRADING.en.md](UPGRADING.en.md), section "From 4.2.0 to 4.3.0", lists the few things to look at.
 
 ### Added
 
@@ -17,7 +17,13 @@ This version applies the findings of an audit of the set with its own skills. Ev
 | `q-design` | `liquid-glass`: the sample page has the colour lock and the switch auto / light / dark |
 | [`q-lang`](plugins/q-lang/README.en.md) | `html`: rule `HTML-CORE-07`, the colour lock of a page with its own light and dark theme, with a scan. The rule packs now hold 473 rules for 15 languages |
 | [`q-stack`](plugins/q-stack/README.en.md) | `frontend`: a working rule on the colour lock |
-| [`q-kb`](plugins/q-kb/README.en.md) | `q kb verify --links` lists file names in backticks that lead to no file under `backtick_paths`: information only |
+| [`q-kb`](plugins/q-kb/README.en.md) | **`q kb brief <file, folder/ or name>`: who uses it, its tests, the KB pages about it (decisions and risks first) and the interfaces that hold it to its signature.** `--diff [--base X]` does it for every function that a change touches |
+| `q-kb` | The index holds functions, types, comments and calls of C / C++, C#, Rust, Go, Python, TypeScript / JavaScript and PowerShell; `q kb search` answers with `code:` lines too. No compiler, no network. `"skip_code_index": true` in `.qkb/config.json` leaves it out |
+| `q-kb` | Hidden lines `kb-ask` (questions that a section answers) and `kb-words` (other names) make a section easier to find. `/q-kb:update` writes them for new pages, `/q-kb:update asks` for older ones |
+| `q-kb` | `q kb stamp` notes the hash of every source that a page cites; `q kb verify` then tells which source moved, changed or is gone. `q kb pending` lists the code folders without a page, the most used first |
+| [`q-core`](plugins/q-core/README.en.md) | Reminder item 13, `kb-code`: when Claude opens a code file that a decision, a risk or many files depend on, one line names `q kb brief`; once per file, at most three files per context. `q auto off kb-code` switches it off |
+| [`q-code`](plugins/q-code/README.en.md), [`q-review`](plugins/q-review/README.en.md) | `change`, `debug`, `rust`, `port` and the review skill `code` use `q kb brief` when the project has a `.qkb/` folder: before an edit to see what it touches, after it to check every user |
+| `q-kb` | `q kb verify --links` lists file names in backticks that lead to no file under `backtick_paths`: information only |
 | Install | `q setup` and `install-cli.ps1` accept 4.2.0 as the installed version |
 
 ### Changed
@@ -25,13 +31,14 @@ This version applies the findings of an audit of the set with its own skills. Ev
 | Where | Main points |
 |---|---|
 | `q-design` | **`liquid-glass`: the glass follows the `color-scheme` of the page, no longer the device.** A page that turns dark only by `prefers-color-scheme` must set `color-scheme: only light` on `:root`, and `only dark` inside the media query |
-| `q-kb` | **An index from before 4.3.0 can show `STALE` once, with `link_rules_old: true`.** One `q kb update` is enough, no `build` |
+| `q-kb` | **An index from before 4.3.0 can show `STALE` once, with `link_rules_old: true` or `code_index_old: true`.** One `q kb update` is enough, no `build`; proposals, reviews and history stay. The index grows by the code it now holds |
+| `q-kb` | More file endings are read as code: `.cjs`, `.mjs`, `.mts`, `.cts`, `.ipp`, `.ps1`, `.psm1`, `.pyw` |
 | `q-kb` | The page of `q kb export --kind html` is new: light and dark theme with a switch, one language per page (Vietnamese, English or Japanese, from the `language` of the project), a phone layout, arrow keys, and an address for each node |
 | `q-design` | `web`: all effects use one motion scale (120 / 180 / 280 / 420 ms). A dialog opens in 280 ms instead of 350, a drawer in 280 instead of 450 |
 | `q-design` | `web`: the chart of the dashboard sample has a scale, dates, a unit and the last value; on a phone the table keeps its action column in view |
 | `q-lang` | `html`: `HTML-LOAD-03` and its scan leave out the script that sets the theme before the first paint |
-| Maintainers | The repository has its own `q kb` settings, so its documents can be searched. The privacy scan and the packages leave out the index, which Git ignores |
-| Whole set | 13 plugins, 72 skills, as in 4.2.0. The always-loaded descriptions stay at 5,175 characters. Bundle version 4.3.0. No change in what the skills of `q-lab`, `q-write`, `q-motion`, `q-review`, `q-research` and `q-video` do |
+| Maintainers | The repository has its own `q kb` settings, so its documents and its Rust code can be searched. The privacy scan and the packages leave out the index, which Git ignores |
+| Whole set | 13 plugins, 72 skills, as in 4.2.0. The always-loaded descriptions stay at 5,175 characters. Bundle version 4.3.0. No change in what the skills of `q-lab`, `q-write`, `q-motion`, `q-research` and `q-video` do |
 
 ### Fixed
 
@@ -46,6 +53,8 @@ This version applies the findings of an audit of the set with its own skills. Ev
 
 ### Not checked
 
+- `q kb brief`: users marked `sure` were compared with a compiler for Go, Rust, Python and TypeScript (98 to 100 of 100 right). C / C++, C# and PowerShell were not; their users are marked `likely` at most. Calls through reflection, configuration or another repository are not seen.
+- A question that only describes a function finds it among the first five `code:` lines in about 6 of 10 cases, so searching the text of the code stays necessary.
 - macOS: nothing in this version was run there. Windows: on GitHub's machines only, not on a user's machine.
 - The new and changed pages: in Chromium only, with its automatic dark mode forced on. Not in Safari or Firefox, not on a phone, not with a screen reader, not with the extension Dark Reader itself.
 - The changed texts of the skills: not run with a real model.

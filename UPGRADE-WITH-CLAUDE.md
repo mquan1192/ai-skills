@@ -120,7 +120,7 @@ Dòng cuối tốt: `qkit_setup: APPLY OK - … - sao luu <mốc> - log <file>`.
    <q> kb status
    ```
 
-   Lần đầu báo `STALE` kèm `text_format_old` là đúng nếu chỉ mục do bản 3.x trở về trước tạo. Chỉ mục do bản 4.0.0 trở lên tạo thì báo `CURRENT`, hoặc `STALE` một lần kèm `config_changed`. Sau `update` phải là `CURRENT`. Trang KB viết bằng tiếng Việt mà `languages.kb_content` trong `.qkb/config.json` là `en`: hỏi người dùng có đổi thành `mixed` trước khi chạy `update` không, vì `en` tắt việc xếp hạng theo dấu.
+   Lần đầu báo `STALE` kèm `text_format_old` là đúng nếu chỉ mục do bản 3.x trở về trước tạo. Chỉ mục do bản 4.0.0 trở lên tạo thì báo `CURRENT`, hoặc `STALE` một lần kèm `config_changed`, `link_rules_old` hoặc `code_index_old`. Sau `update` phải là `CURRENT`. Trang KB viết bằng tiếng Việt mà `languages.kb_content` trong `.qkb/config.json` là `en`: hỏi người dùng có đổi thành `mixed` trước khi chạy `update` không, vì `en` tắt việc xếp hạng theo dấu.
 2. Chạy `<q> doctor --root <thư mục dự án>`. Dòng cuối phải là `doctor: OK` hoặc `doctor: WARN (n)`; đọc từng dòng `WARN` cho người dùng. Dòng `INFO` `qkb-cmd` báo `q` không có trên PATH của shell này là bình thường khi chạy ngoài phiên có Q Kit; bước 3 kiểm lại.
 3. Nhờ người dùng mở phiên Claude Code mới trong dự án rồi gõ `/q-core:doctor`: không được có dòng `FAIL`. Gõ thử một lệnh quen, ví dụ `/q-kb:search` với một từ khóa đã biết, để chắc dữ liệu vẫn còn.
 

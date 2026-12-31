@@ -38,7 +38,7 @@ No commands to remember: when your work matches a skill, Claude gets one reminde
 | Plugin | What it does | Skills |
 |---|---|---|
 | ⚙️ [`q-core`](plugins/q-core/README.en.md) | Reminder router for the whole set, setup, install check | ⌨️ `help`, `setup`, `doctor`, `status` |
-| 📚 [`q-kb`](plugins/q-kb/README.en.md) | Project knowledge, answers with sources; code map | ⚡ `search`, `index` · ⌨️ `update`, `request` |
+| 📚 [`q-kb`](plugins/q-kb/README.en.md) | Project knowledge, answers with sources; users, tests and decisions of a piece of code before you change it | ⚡ `search`, `index` · ⌨️ `update`, `request` |
 | 🔄 [`q-flow`](plugins/q-flow/README.en.md) | Code changes by card; tasks shared by several sessions; clear requirements | ⚡ `card` · ⌨️ `tasks`, `require` (beta) |
 | ✍️ [`q-write`](plugins/q-write/README.en.md) | Writing, translation, mail, terms, reports, talks | ⚡ `edit`, `translate`, `mail`, `glossary`, `report`, `present`, `digest` |
 | 🎨 [`q-design`](plugins/q-design/README.en.md) | Web UI, slides, print pages, charts, diagrams | ⚡ `web`, `deck`, `print`, `chart`, `diagram`, `liquid-glass` · ⌨️ `extract` |

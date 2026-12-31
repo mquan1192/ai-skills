@@ -120,7 +120,7 @@ A good last line: `qkit_setup: APPLY OK - … - sao luu <stamp> - log <file>`. N
    <q> kb status
    ```
 
-   If the first run says `STALE` with `text_format_old`, that is right: version 3.x or older made the index. An index made by 4.0.0 or later says `CURRENT`, or `STALE` once with `config_changed`. After `update` it must say `CURRENT`. If the KB pages are in Vietnamese and `languages.kb_content` in `.qkb/config.json` is `en`, ask the user whether to change it to `mixed` before `update`, because `en` turns off ranking by diacritics.
+   If the first run says `STALE` with `text_format_old`, that is right: version 3.x or older made the index. An index made by 4.0.0 or later says `CURRENT`, or `STALE` once with `config_changed`, `link_rules_old` or `code_index_old`. After `update` it must say `CURRENT`. If the KB pages are in Vietnamese and `languages.kb_content` in `.qkb/config.json` is `en`, ask the user whether to change it to `mixed` before `update`, because `en` turns off ranking by diacritics.
 2. Run `<q> doctor --root <project folder>`. The last line must be `doctor: OK` or `doctor: WARN (n)`; read out each `WARN` line. An `INFO` line `qkb-cmd` that says `q` is not on PATH in this shell is normal outside a session that has Q Kit; step 3 checks it again.
 3. Ask the user to open a new Claude Code session in the project and type `/q-core:doctor`: there must be no `FAIL` line. Try one familiar command, for example `/q-kb:search` with a known keyword, to be sure the data is still there.
 

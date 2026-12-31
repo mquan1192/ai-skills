@@ -12,7 +12,7 @@
     "docs",
     "plugins"
   ],
-  "source_paths": [],
+  "source_paths": ["rust/crates", "tools"],
   "exclude_patterns": ["plugins/*/evals/**", "plugins/*/templates/**"],
   "network_enabled": false,
   "languages": { "kb_content": "mixed" }

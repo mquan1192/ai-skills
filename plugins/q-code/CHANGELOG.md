@@ -5,6 +5,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ## [4.3.0] - 2026-12-30
 
 ### Changed
+- `change`, `debug`, `rust` and `port` use `q kb brief` when the project has a `.qkb/` folder: before the first edit to tell you which modules, tests and decisions the change touches, after the last one to check every user. The report names the KB pages that cite the changed lines.
 - The README names the rules of the `rust` skill for raw pointers and FFI.
 - Bundle version 4.3.0.
 

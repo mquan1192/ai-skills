@@ -5,11 +5,18 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ## [4.3.0] - 2026-12-30
 
 ### Added
+- `q kb brief <file, folder/, path:line or name>`: who uses it, its tests, the KB pages about it (decisions and risks first), and the interfaces, traits and base classes that hold it to its signature. `--diff` does it for every function, type and constant that differs from `HEAD`; `--base` takes a commit, a branch, a tag or `A..HEAD`.
+- The index holds the functions, types, comments and calls of C / C++, C#, Rust, Go, Python, TypeScript / JavaScript and PowerShell. `q kb search` prints them as `code:` lines after the pages. Config key `skip_code_index` (default `false`) leaves the code out.
+- Example questions: `<!-- kb-ask: … -->` and `<!-- kb-words: … -->` below a heading make the section easier to find and are never printed. `/q-kb:update` writes them for new pages, the mode `asks` for older ones (`references/asks.md`).
+- `q kb stamp <page> [--apply]` notes the hash of each cited source in a `kb-sources` line. The block `sources` of `q kb verify` then tells which source moved, changed or is gone, and which quotation is no longer in its source.
+- `q kb pending`: code folders without a page, the most used first, and pages whose sources changed. It only reads.
 - `q kb verify --links` lists file names in backticks that lead to no file under `backtick_paths`: information only, the exit code does not change.
 
 ### Changed
 - The page of `q kb export --kind html` is new: light and dark theme with a switch (auto, light, dark), one language per page (Vietnamese, English or Japanese, from the `language` of the project), list and detail side by side or one at a time on a phone, arrow keys, and an address for each node.
-- An index made before 4.3.0, or updated since by an older version, that holds references which lead nowhere shows `STALE` with `link_rules_old: true`. One `q kb update` is enough, no `build`.
+- An index made before 4.3.0, or updated since by an older version, that holds references which lead nowhere shows `STALE` with `link_rules_old: true`; one that holds code shows it with `code_index_old: true`. One `q kb update` is enough, no `build`; proposals, reviews and history stay. Until then `q kb search` works as before and `q kb brief` asks for the update.
+- Read as code now, too: `.cjs`, `.mjs`, `.mts`, `.cts`, `.ipp`, `.ps1`, `.psm1`, `.pyw`.
+- The settings of the index moved to `references/config.md` of the skill `index`.
 - The docs say how `q kb` finds the project from a subfolder.
 - Bundle version 4.3.0.
 
@@ -19,6 +26,8 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - The docs list every accepted header of a glossary table.
 
 ### Not checked
+- `q kb brief`: C / C++, C# and PowerShell were not compared with a compiler; their users are marked `likely` at most. Calls through reflection, configuration or another repository are not seen.
+- A question that only describes a function finds it among the first five `code:` lines in about 6 of 10 cases (57 questions on two repositories).
 - The export page ran in Chromium only: no Safari, no Firefox, no phone, no screen reader.
 
 ## [4.2.0] - 2026-12-28

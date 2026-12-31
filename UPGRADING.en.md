@@ -24,7 +24,9 @@ If the marketplace is fixed to an older tag, for example `v4.2.0`, command 1 sta
 
 | If you | Then |
 |---|---|
-| have a KB index | It can show `STALE` once with `link_rules_old: true`. `q kb update` settles it; no `build` is needed |
+| have a KB index | It can show `STALE` once with `link_rules_old: true` or `code_index_old: true`. `q kb update` settles it; no `build` is needed, and proposals, reviews and history stay. Before that `q kb search` still works, and `q kb brief` asks for the update |
+| have code under `source_paths` | The index now also holds functions and calls, so it is larger. To leave them out, set `"skip_code_index": true` in `.qkb/config.json`, then run `q kb update` |
+| do not want another reminder when Claude opens a code file | The new item `kb-code` is on, only in projects with a KB. `q auto off kb-code` switches it off |
 | have a tool or a CI step that reads `links.broken` of `q kb verify --links` | File names in backticks no longer count there. Those that lead to no file are under `links.backtick_paths` and do not change the exit code |
 | run `q design ui-lint` in CI | Three new rules (QL29 to QL31) can report pages that passed before: a page with a dark theme needs `<meta name="darkreader-lock">` and `color-scheme: only light` or `only dark` |
 | copied `liquid-glass.css` into a project | The new file follows the `color-scheme` of the page. A page that turns dark only by `prefers-color-scheme` must set `color-scheme: only light` on `:root`, and `only dark` inside the media query (`references/css-svg.md` of the skill, section 2a) |
@@ -35,7 +37,7 @@ If the marketplace is fixed to an older tag, for example `v4.2.0`, command 1 sta
 
 - Installed with `claude plugin`: fix the marketplace to `v4.2.0` as in "Stay on 3.1.0" (write `v4.2.0` for `v3.1.0`), then run `claude plugin update <plugin>@qkit` for each plugin.
 - Installed by `q setup`: "Go back to the old version" below. After an upgrade from 4.2.0 it puts the project back on 4.2.0.
-- 4.2.0 reads an index of 4.3.0; `q kb update` with 4.2.0 brings the old reports of broken links back, and 4.3.0 then needs one `q kb update` again.
+- 4.2.0 reads an index of 4.3.0, but has no `q kb brief`. It does not know the key `skip_code_index`: take it out of `.qkb/config.json` before you go back. `q kb update` with 4.2.0 brings the old reports of broken links back, and 4.3.0 then needs one `q kb update` again.
 
 ## From 4.1.0 to 4.2.0
 

@@ -38,7 +38,7 @@ Không cần nhớ lệnh: khi việc khớp một skill, Claude nhận một d�
 | Gói | Làm gì | Skill |
 |---|---|---|
 | ⚙️ [`q-core`](plugins/q-core/README.md) | Router nhắc việc cho cả bộ, cài đặt, khám bản cài | ⌨️ `help`, `setup`, `doctor`, `status` |
-| 📚 [`q-kb`](plugins/q-kb/README.md) | Tri thức dự án, trả lời kèm nguồn; bản đồ code | ⚡ `search`, `index` · ⌨️ `update`, `request` |
+| 📚 [`q-kb`](plugins/q-kb/README.md) | Tri thức dự án, trả lời kèm nguồn; tra nơi dùng, test, quyết định liên quan trước khi sửa code | ⚡ `search`, `index` · ⌨️ `update`, `request` |
 | 🔄 [`q-flow`](plugins/q-flow/README.md) | Sửa code theo card; chia việc cho nhiều phiên; làm rõ yêu cầu | ⚡ `card` · ⌨️ `tasks`, `require` (beta) |
 | ✍️ [`q-write`](plugins/q-write/README.md) | Viết, dịch, mail, thuật ngữ, báo cáo, thuyết trình | ⚡ `edit`, `translate`, `mail`, `glossary`, `report`, `present`, `digest` |
 | 🎨 [`q-design`](plugins/q-design/README.md) | Giao diện web, slide, trang in, biểu đồ, sơ đồ | ⚡ `web`, `deck`, `print`, `chart`, `diagram`, `liquid-glass` · ⌨️ `extract` |
