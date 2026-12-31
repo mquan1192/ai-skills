@@ -24,6 +24,7 @@ Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 | `/q-flow:card release 001-sua-loi-chao` | Đóng băng, gọi sub-agent review, xem thử rồi phát hành nếu đủ điều kiện | `OK: 001-sua-loi-chao RELEASED (manifest 62cbbd8c…).`; thiếu điều kiện: `REFUSED: release --if-safe: 2 check(s) failed …` |
 | `/q-flow:card status` | Làm mới bảng tiến độ, liệt kê vé chờ quá lâu | `board: 1 card(s) -> docs/process/PROGRESS.md` |
 | `/q-flow:require "xuất đơn hàng ra file"` | Hỏi bằng lựa chọn, ghi yêu cầu và tiêu chí nghiệm thu; chưa code | `Requirements_<tên>_<ngày>.md`, dòng đầu nói đã đủ để mở card chưa |
+| `/q-flow:plan make dac-ta.md` | Kế hoạch dự án cho người làm: WBS, công, lịch; kiểm | File CSV và `plan-check: OK` hoặc danh sách `FAIL` |
 | `/q-flow:tasks claim T-01` | Chỉ ở chế độ `multi`: nhận một việc trong `.workflow/tasks/`, giữ hạn, ghi tiến độ, báo xong | `OK: task T-01 claimed by s1 until … TOKEN …`; việc chồng tập file: `REFUSED: …` |
 
 `q` in tiếng Anh; Claude trả lời bạn theo `language`. Lệnh quanh card (`trash`, `daily`, `scope-check`, `skills`, `outscan`): [docs/details.md](docs/details.md#dọn-dẹp-báo-cáo-ngày-kiểm-phạm-vi-và-quét-đầu-ra-220).
@@ -81,8 +82,9 @@ Chế độ `solo` (mặc định) dùng `/q-flow:card`, vai trò `SOLO`. Chế 
 | ⚡ Tự chạy | skill `card` | Thay đổi code hoặc script cần kiểm trước khi phát hành: baseline, gate, đóng băng bằng manifest, review độc lập, release có dòng duyệt | [README skill](skills/card/README.md) |
 | ⌨️ Gọi tay | skill `tasks` | Chế độ `multi`: tạo và nhận việc bằng file, hạn giữ, lệnh dừng, tiếp quản, mức kiểm, bảng quyết định, chọn tầng model, API (trả phí) | [README skill](skills/tasks/README.md) |
 | ⌨️ Gọi tay | skill `require` (beta) | Làm rõ yêu cầu | [SKILL.md](skills/require/SKILL.md) |
+| ⌨️ Gọi tay | skill `plan` | Kế hoạch dự án và bảng vấn đề hằng tuần | [README skill](skills/plan/README.md) |
 | 🪝 Hook | `flow-clearguard` | Chặn clear phiên khác (tắt mặc định). Dòng nhắc ngữ cảnh do router `q-core` in (mục `context`). Tùy chọn của bộ cài: `--turnlog`, `--donewatch`. Cài bằng thư mục: không có hook ở luồng cloud của Projects | [Hook](docs/details.md#hook) |
-| 📜 Script | `q flow` | Lệnh card và việc: `intake`, `manifest`, `gate`, `ticket`, `review`, `release`, `scope-check`, `outscan`, `board`, `trash`, `daily`, `skills`, `task`, `autonomy`, `ma-run`, … | [README skill](skills/card/README.md) |
+| 📜 Script | `q flow` | Lệnh card và việc: `intake`, `manifest`, `gate`, `ticket`, `review`, `release`, `scope-check`, `outscan`, `board`, `trash`, `daily`, `skills`, `plan-check`, `raid-check`, `task`, … | [README skill](skills/card/README.md) |
 | 🩺 doctor | `q doctor` | Kiểm cài đặt, vì sao hook im lặng; chỉ đọc | [Hook](docs/details.md#hook) |
 
 ## 📦 Cài, kiểm, gỡ
@@ -123,8 +125,7 @@ Bảng đầy đủ (`zones`, `release`, `clearguard`, `trash`, `daily`, `outsca
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill, khối `CLAUDE.md`) | 296 (`q-flow:card`) + 277 (khối `CLAUDE.md`); `q-flow:tasks` 366 chỉ gọi tay, không nạp | `qdev budget-check --plugin plugins/q-flow` (trong repo); `q flow preload` trong dự án |
-| Khi gọi (thân `SKILL.md`) | `q-flow:card` 6.158 · `tasks` 6.555 · `require` 6.491 byte; mục tiêu 6.144 | như trên |
-| Hook (mỗi lần in) | ≤ 200 (dòng nhắc ngữ cảnh, router `q-core`), ≤ 160 (`flow-clearguard`); im lặng dưới ngưỡng | [Hook](docs/details.md#hook) |
+| Khi gọi (thân `SKILL.md`) | `q-flow:card` 6.158 · `tasks` 6.555 · `require` 6.491 · `plan` 6.141 byte; mục tiêu 6.144 | như trên |
 
 ## 🔒 An toàn
 
@@ -145,7 +146,7 @@ Bảng đầy đủ (`zones`, `release`, `clearguard`, `trash`, `daily`, `outsca
 <details>
 <summary>Nâng cấp · Kiểm thử · Giấy phép</summary>
 
-Nâng cấp: chạy lại bộ cài; file bạn đã sửa được giữ và báo xung đột. Từ 3.x: cấu hình chuyển sang schema 3; `/q-flow:tasks` thay skill `team`, `lead`. Chi tiết: [docs/details.md](docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ).
+Nâng cấp: chạy lại bộ cài; file bạn đã sửa được giữ. Chi tiết: [docs/details.md](docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ).
 
 Kiểm thử: `cargo test --locked -p qflow` (trong `rust/`); ca thử trong phiên thật ở `tests/smoke/`.
 

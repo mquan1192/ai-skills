@@ -1,0 +1,4 @@
+﻿id,type,issue,owner,due,priority,status,next step,result,updated,note
+K-001,issue,Mail goes out one hour late,Chi,2027-01-29,high,in progress,Check the time zone of the server,,2027-01-20,
+K-002,risk,The test account may come after 5 February,An,2027-02-05,high,open,Ask again on 27 January,,2027-01-20,sign: no answer by 27 January
+K-003,issue,Japanese font is broken in the PDF,Chi,2027-01-15,medium,closed,,Font embedded; checked by Dan,2027-01-15,

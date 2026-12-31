@@ -7,6 +7,9 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ### Added
 - `q flow review start <card> --as SOLO` and `q flow review done <card> --as SOLO ...`: one command for each side of the independent review. `start` runs `scope-check`, `gate`, `ticket send` and `ticket accept`; `done` runs `scope-check`, `ticket done` and the checks of `release --dry-run`. Nothing is skipped, and a file outside the zones stops both until `--outside "<why>"` explains it; the reason is written into the ticket. A small card takes 5 commands instead of 10. The single commands stay.
 - `scope-check --ignored`: also lists the files that git ignores.
+- Typed skill `plan`: a project plan for people (WBS, effort with a range, dates) and the weekly table of issues and risks, as CSV files, with two templates. Plugin install only: the folder install still copies `card` and `tasks`.
+- `q flow plan-check PLAN.csv` checks a plan (ids, loops, dates against links, totals, load of each person, holidays from a file, deadline) and prints the critical path, the slack, the total effort and the end date.
+- `q flow raid-check NOW.csv --prev LAST.csv` compares this week's issue table with last week's: rows that are gone, due dates that moved, overdue, stale, open again, closed without a result, no owner or due date.
 
 ### Changed
 - **A review report that contradicts `PASS` is refused.** `ticket done` and `review done` read the report before they record `PASS` or `FIX-VERIFIED`: its own verdict must be PASS, no item may be `Not met`, `Partly` or `Not fixed`, no Critical or Major finding may be open (as a list item, a row or under a heading; `none`, `0` and `fixed` do not count), and it must name at least one `file:line` (`src/x.py (line 2)` counts too). Quotes and code blocks are not the reviewer's words: a quoted `Verdict: PASS` is no verdict, and `FAIL` in test output stops nothing. `NOT PASS`, `PASS不可` and `PASS only if ...` are no pass. Before, a report with the single word `PASS`, or one that ended in `FAIL`, was accepted. A report without a verdict line of its own gives a warning. Verdicts recorded earlier stay valid.
@@ -18,6 +21,11 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `intake` and `release --dry-run` right after the baseline say that nothing is changed yet. Before, they asked to correct the zones.
 - The block for `CLAUDE.md` names the skill once; it printed the same name twice ("`q-flow:card` (folder install: `q-flow:card`)").
 - `skills`: the old name `q-review:independent` gives the new one.
+
+### Not checked
+- Real project files, and Windows.
+- `.xlsx` files, WBS levels in separate columns, effort in hours or months, start-to-finish links: not supported.
+- Whether estimates are right, and which work is missing: the commands cannot know it.
 
 ## [4.3.0] - 2026-12-31
 

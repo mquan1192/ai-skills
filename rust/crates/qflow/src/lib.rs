@@ -14,12 +14,15 @@ pub mod decisions;
 pub mod gate;
 pub mod ma_run;
 pub mod outscan;
+pub mod plan_check;
 pub mod preload;
+pub mod raid_check;
 pub mod release;
 pub mod repocheck;
 pub mod report;
 pub mod review;
 pub mod scope;
+mod sheet;
 pub mod skills;
 pub mod steplog;
 pub mod tasks;
@@ -44,6 +47,8 @@ pub const TABLE: &[(&str, Entry)] = &[
     ("flow daily", daily::main),
     ("flow ma-run", ma_run::main),
     ("flow outscan", outscan::main),
+    ("flow plan-check", plan_check::main),
+    ("flow raid-check", raid_check::main),
     ("flow repo-check", repocheck::main),
     ("flow scope-check", scope::main),
     ("flow skills", skills::main),
@@ -60,6 +65,8 @@ pub const COMMANDS: &[(&str, &str)] = &[
     ("flow daily", "daily"),
     ("flow ma-run", "ma_run"),
     ("flow outscan", "outscan"),
+    ("flow plan-check", "plan_check"),
+    ("flow raid-check", "raid_check"),
     ("flow repo-check", "repocheck"),
     ("flow scope-check", "scope"),
     ("flow skills", "skills"),

@@ -1,0 +1,36 @@
+usage: q flow plan-check PLAN.csv [--holidays [WHO=]FILE.csv]... [--country "VN=An,Chi;JP=Sato"]
+                         [--capacity "An=0.5,Team=3"]... [--deadline YYYY-MM-DD] [--today YYYY-MM-DD]
+                         [--work-on YYYY-MM-DD,...] [--dates dmy|mdy] [--col field=Header]... [--links-only]
+                         [--all] [--json]
+
+Checks a project plan (WBS) saved as CSV and adds up what it says: work, end date, critical path, slack, load of each
+person. Reads only.
+
+Columns, by their usual names in English, Vietnamese or Japanese: id and task (needed); parent, deliverable, owner,
+effort (days of one person, for all owners together), low, high, start, end, after, status. Without a parent column 1.2
+is below 1. A task depends on others by their ids: "A1; A2", with a lag in working days "A1+2" or an overlap "A1-3",
+"A1SS" to start together, "A1FF" to end together. The end date is the last day of work.
+
+options:
+  --holidays FILE   days off: columns date, name and optionally who (a person or a country; empty = everybody).
+                    "JP=file.csv" gives the whole file to one country. Without a file only weekends are known
+  --country MAP     who works in which country
+  --capacity MAP    part of a day a person has for the project (default 1), or the number of people of a team
+  --work-on DAYS    weekends or holidays that are worked on purpose
+  --deadline DATE   FAIL when the plan ends later
+  --today DATE      CHECK for tasks that should have ended and are not marked done
+  --dates ORDER     how 05/01/2027 is read; without it such a date is refused
+  --col F=HEADER    the header of a column that was not recognised
+  --links-only      critical path and slack from the links alone. By default a person also does their tasks in the
+                    planned order; such a step is shown as →(name)→
+  --all, --json     every finding; one JSON object
+
+FAIL  PL01 id used twice - PL02 unknown parent or predecessor - PL03 loop - PL04 starts before its predecessor ends -
+      PL05 total differs from the tasks below - PL06 no owner, no effort - PL07 ends before it starts - PL08 work does
+      not fit between start and end - PL09 more work than days for a person - PL10 starts or ends on a holiday - PL11
+      cell not readable - PL12 parent dates too narrow - PL13 after the deadline - PL17 effort outside its own range
+CHECK PL04 same day as the end of the predecessor - PL06 no deliverable - PL08 team size not known - PL09 above capacity
+      when work is spread evenly - PL10 starts or ends on a weekend - PL12 parent dates too wide - PL14 not checked, and
+      why - PL15 ids that Excel changes - PL16 late
+
+Exit code 0 no FAIL, 1 at least one FAIL, 2 wrong use or a file that cannot be read.

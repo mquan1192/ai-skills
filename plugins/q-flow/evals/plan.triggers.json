@@ -1,0 +1,133 @@
+{
+  "plugin": "q-flow",
+  "skill": "plan",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "plan-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Lập WBS và lịch cho dự án làm lại màn hình quản lý kho theo dac-ta.md, bốn người, xong trước 30/4, ra file CSV mở bằng Excel."
+    },
+    {
+      "id": "plan-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Soát giúp ke-hoach.csv: có ai bị quá tải, việc nào bắt đầu trước khi việc trước xong, có rơi vào ngày lễ không?"
+    },
+    {
+      "id": "plan-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Cập nhật bảng vấn đề và rủi ro tuần này từ ghi chú họp, so với file tuần trước xem hạn nào bị dời."
+    },
+    {
+      "id": "plan-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Ước lượng công cho từng việc trong đặc tả này, ghi mức thấp, mức cao và căn cứ."
+    },
+    {
+      "id": "plan-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Turn spec.md into a project plan with tasks, owners, effort in days and dates. Hoa works half time and the customer needs three days per review."
+    },
+    {
+      "id": "plan-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "What is the critical path of plan.csv and how much slack do the other tasks have?"
+    },
+    {
+      "id": "plan-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Update issues.csv from today's meeting notes and tell me which risks are overdue."
+    },
+    {
+      "id": "plan-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "仕様書からWBSと工程表を作ってください。担当者4名、日本とベトナムの祝日を考慮し、CSVで出力してください。"
+    },
+    {
+      "id": "plan-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "課題管理表を今週の議事録で更新し、先週から期限が変わった課題を一覧にしてください。"
+    },
+    {
+      "id": "plan-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "このWBSの工数合計と先行タスクの矛盾を確認してください。"
+    },
+    {
+      "id": "plan-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "tasks",
+      "query": "Ba phiên Claude cùng làm repo này, chia việc sao cho không phiên nào ghi đè file của phiên khác."
+    },
+    {
+      "id": "plan-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "card",
+      "query": "Mở card cho việc sửa hàm tính thuế, chụp baseline rồi chạy gate."
+    },
+    {
+      "id": "plan-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "chart",
+      "query": "Vẽ biểu đồ Gantt từ ke-hoach.csv ra SVG."
+    },
+    {
+      "id": "plan-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "report",
+      "query": "Write this week's status report for my manager from the notes below, one page."
+    },
+    {
+      "id": "plan-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "change",
+      "query": "Plan how to refactor the parser module: which functions to split and in what order."
+    },
+    {
+      "id": "plan-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "require",
+      "query": "Ask me what is still unclear about the export feature before anyone writes code."
+    },
+    {
+      "id": "plan-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "digest",
+      "query": "会議の文字起こしから議事録を作成してください。決定事項と宿題を分けてください。"
+    },
+    {
+      "id": "plan-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "report",
+      "query": "この障害の報告書を顧客向けに書いてください。原因と再発防止策を含めてください。"
+    }
+  ]
+}
