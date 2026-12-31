@@ -207,7 +207,7 @@ fn short(description: &str, lang: &str) -> String {
     if let Some(s) = whole.map(|s| s.trim_end_matches(['.', '。'])).filter(|s| fits(s)).max_by_key(|s| s.len()) {
         return s.to_owned();
     }
-    let clause = ends(&[';', ',', ':', '、']).map(|s| s.trim_end_matches([';', ',', ':', '、'])).filter(|s| fits(s)).last();
+    let clause = ends(&[';', ',', ':', '、']).map(|s| s.trim_end_matches([';', ',', ':', '、'])).rfind(|s| fits(s));
     let words = || text::slice(part, 0, Some(ABOUT as isize)).rsplit_once(' ').map_or("", |(s, _)| s);
     format!("{}…", clause.unwrap_or_else(words))
 }
