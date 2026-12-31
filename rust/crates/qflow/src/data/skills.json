@@ -56,7 +56,6 @@
   "q-review:code": "listed",
   "q-review:design": "listed",
   "q-review:doc": "listed",
-  "q-review:independent": "typed",
   "q-review:security": "typed",
   "q-review:spec-mine": "typed",
   "q-stack:backend": "signal",
