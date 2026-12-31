@@ -8,8 +8,8 @@
       "bytes": 1044
     },
     "CHANGELOG.md": {
-      "sha256": "5fea807900f0e58be51c454359d599787138a546bca50e46cbc47350fe11eece",
-      "bytes": 3666
+      "sha256": "c0f8b686a74316e5dab10ef911bd1396d391d4e223cbf58eb8c8d27dfd0e71be",
+      "bytes": 3974
     },
     "README.en.md": {
       "sha256": "97fe92639e291c7baf2dc207e283fad0f85c48162142919ec455e0377d22feca",
@@ -40,8 +40,8 @@
       "bytes": 5763
     },
     "evals/kotlin.triggers.json": {
-      "sha256": "0eb6dea0d5c700a047a07d90efe9af3bfc48fc2a0003bc56e939d61bbad98346",
-      "bytes": 6385
+      "sha256": "bf878ab660124812d9699bdae90b09485555f0806e3861113d761689dd29f477",
+      "bytes": 6384
     },
     "evals/php.triggers.json": {
       "sha256": "dc583fe1dfc615b8460cec7876b11649a72fddbb50c21779a4feea0a7eb06aa3",
@@ -64,8 +64,8 @@
       "bytes": 6259
     },
     "evals/zig.triggers.json": {
-      "sha256": "36d87f71f21646077042fd6615ae27007bb0bf9348035a92fb7ebe9053944489",
-      "bytes": 5952
+      "sha256": "b1aa23c62889654d34d0c524cfc16cac3d9cd3fadec05939e68ff405bf9d1e19",
+      "bytes": 5951
     },
     "skills/csharp/SKILL.md": {
       "sha256": "43f501fd638264b711f6929d781221a49a87f238076aebcfa1e5ce1706667a8d",

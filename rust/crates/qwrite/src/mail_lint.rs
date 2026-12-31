@@ -2,7 +2,7 @@
 //!
 //! Check a business mail or chat message before it is sent. Read only; nothing is sent or written.
 //! Rules M01…M12 as in the Python script; M03 also reads every `<…>` of a template, JAK001 is the keigo
-//! list of module `ja`. Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = usage error.
+//! list of module `ja`, M13 (module `weekday`) the weekday beside a date. Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = usage error.
 
 use crate::ja;
 use qlib::args::{self, Opt, Pos, Spec};
@@ -10,7 +10,9 @@ use qlib::err::QErr;
 use qlib::pyjson::{self, Opts, Value};
 use qlib::re::flags::I;
 use qlib::re::StaticRe;
-use qlib::{obj, out, re_static, text};
+use qlib::{obj, out, re_static, text, time};
+
+mod weekday;
 
 re_static!(FENCE, r"^\s{0,3}(```+|~~~+)");
 re_static!(SUBJECT, r"^\s*(subject|tiêu đề|件名)\s*[:：]\s*(.*)$", I);
@@ -37,7 +39,7 @@ re_static!(GREET_JA, r"様|さん|各位|殿|お世話になって|お疲れ様"
 re_static!(GREET_VI, r"^(kính gửi|chào|thân gửi|gửi|dear|hi)\b|\b(anh|chị|em|quý)\b", I);
 re_static!(GREET_EN, r"^(hi|hello|dear|good (morning|afternoon|evening)|hey)\b", I);
 re_static!(CLOSE_JA, r"よろしくお願い|宜しくお願い|以上(です|となります)?。?$|ご確認(の程|を)?お願い");
-re_static!(CLOSE_VI, r"trân trọng|cảm ơn|cám ơn|thân mến|thân ái|xin cảm ơn", I);
+re_static!(CLOSE_VI, r"trân trọng|kính thư|cảm ơn|cám ơn|thân mến|thân ái|xin cảm ơn", I);
 re_static!(CLOSE_EN, r"\b(regards|thanks|thank you|best|sincerely|cheers)\b", I);
 re_static!(ATTACH, r"添付|đính kèm|\battach(ed|ment|ments)?\b", I);
 re_static!(EXCLAIM, r"[!！]");
@@ -54,10 +56,12 @@ re_static!(DATE, r"(?<![\d/.\-])(\d{1,2})/(\d{1,2})(?![\d/])");
 
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
-    vec![
+    let mut all: Vec<&'static StaticRe> = vec![
         &FENCE, &SUBJECT, &PLACEHOLDER, &ANGLE, &NOT_BLANK, &INLINE_CODE, &GREET_JA, &GREET_VI, &GREET_EN, &CLOSE_JA, &CLOSE_VI, &CLOSE_EN, &ATTACH,
         &EXCLAIM, &CHANGE, &COMPARE, &DESU, &DEARU, &CEREMONY, &DATE,
-    ]
+    ];
+    all.extend(weekday::statics());
+    all
 }
 
 const SPEC: Spec = Spec::new(
@@ -65,6 +69,7 @@ const SPEC: Spec = Spec::new(
     &[
         Opt::value("lang").choices(&["vi", "ja", "en"]),
         Opt::value("kind").choices(&["mail", "chat"]),
+        Opt::value("now").help("the day the mail is written, for dates without a year (default: today)"),
         Opt::flag("json"),
     ],
     &[Pos::one("file")],
@@ -138,7 +143,18 @@ fn blanks(line: &str) -> Result<Vec<String>, QErr> {
     Ok(out.into_iter().map(|x| x.1).collect())
 }
 
-fn check(t: &str, lang: &str, kind: &str) -> Result<Vec<Finding>, QErr> {
+/// A line of a signature: a name, a department, a phone number, an address. Not a sentence, not a list item.
+fn of_signature(line: &str) -> bool {
+    let line = text::strip(line);
+    let sentence = line.ends_with(['。', '！', '？', '!', '?']) || line.ends_with('.') && line.split_whitespace().count() > 5;
+    text::len(line) <= 60 && !sentence && !line.starts_with(['・', '•', '*']) && !line.starts_with("- ")
+}
+
+/// The most lines a signature has here.
+const SIGNATURE: usize = 12;
+
+/// `today` = year and month.
+fn check(t: &str, lang: &str, kind: &str, today: (i64, i64)) -> Result<Vec<Finding>, QErr> {
     let mut found = Vec::new();
     let mut add = |level, rule, line, message: String| found.push(Finding { level, rule, line, message });
     let (greeting, closing, subject_max) = match lang {
@@ -181,12 +197,19 @@ fn check(t: &str, lang: &str, kind: &str) -> Result<Vec<Finding>, QErr> {
             let no = body.first().map_or(0, |b| b.0);
             add("CHECK", "M04", no, "no greeting or addressee in the first lines".to_owned());
         }
+        // from the end: the last four lines, then on through the signature
         let mut closed = false;
-        for (_, l) in body.iter().skip(body.len().saturating_sub(4)) {
+        let mut signature = true;
+        let own = body.iter().rev().filter(|(_, l)| !text::strip(l).starts_with('>'));
+        for (i, (_, l)) in own.take(SIGNATURE + 1).enumerate() {
+            if i >= 4 && !signature {
+                break;
+            }
             if search(closing, text::strip(l))? {
                 closed = true;
                 break;
             }
+            signature = signature && of_signature(l);
         }
         if !closed {
             let no = body.last().map_or(0, |b| b.0);
@@ -220,6 +243,11 @@ fn check(t: &str, lang: &str, kind: &str) -> Result<Vec<Finding>, QErr> {
                     no,
                     format!("date {} can be read two ways: write the month in words or add the year", m.as_str()),
                 );
+            }
+        }
+        if !text::strip(line).starts_with('>') {
+            for message in weekday::wrong(line, lang, today)? {
+                add("CHECK", "M13", no, message);
             }
         }
         if lang == "ja" {
@@ -274,7 +302,10 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     };
     let kind = a.value("kind").unwrap_or("mail");
     let file = a.pos("file").unwrap_or("");
-    let found = match read(file).and_then(|t| check(&t, lang, kind)) {
+    let day = time::Clock::from_arg(a.value("now"))?.today_iso();
+    let part = |from, to| text::slice(&day, from, Some(to)).parse().unwrap_or(0);
+    let today = (part(0, 4), part(5, 7));
+    let found = match read(file).and_then(|t| check(&t, lang, kind, today)) {
         Ok(f) => f,
         Err(e) => {
             out::err_line(&format!("mail_lint: cannot read: {}", e.msg));
@@ -314,7 +345,7 @@ mod tests {
 
     #[test]
     fn placeholder_is_fail_and_subject_missing() {
-        let f = check("Kính gửi anh,\n[Tên] xem giúp.\nTrân trọng\n", "vi", "mail").unwrap();
+        let f = check("Kính gửi anh,\n[Tên] xem giúp.\nTrân trọng\n", "vi", "mail", (2026, 12)).unwrap();
         let rules: Vec<&str> = f.iter().map(|x| x.rule).collect();
         assert_eq!(rules, vec!["M01", "M03"]);
     }

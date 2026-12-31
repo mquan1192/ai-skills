@@ -8,16 +8,16 @@
       "bytes": 727
     },
     "CHANGELOG.md": {
-      "sha256": "8e829062f639441b36bfb017de938d344447a75a3a5dbbe6492f17904c9be7fd",
-      "bytes": 13287
+      "sha256": "141bc3006e7e0b2a568965be2ad533652f69410fc4267bb0a2fcf5892809ddd4",
+      "bytes": 13526
     },
     "README.en.md": {
-      "sha256": "f8e24f0ddccdd7a3590b903db9ffb1919a376d686c244e2cb5fc5b807f4973e0",
-      "bytes": 11977
+      "sha256": "5eb8164d655be0433a79bc85eef3ae66c2e4143e557274ea6ba6cfe6eeb4267a",
+      "bytes": 12043
     },
     "README.md": {
-      "sha256": "c5528113048b991d30257c613e396d2928bca2ec77b6a302059847923b10cbcc",
-      "bytes": 12279
+      "sha256": "f933bef69b67ea5f6b51213b60b97248a90ede8fbb57f143a72d7f3eff100ded",
+      "bytes": 12268
     },
     "THIRD-PARTY-NOTICES.md": {
       "sha256": "b8bc8bafe41354bee516a6973eedf78decedf429325264500f060d508d57b4b3",
@@ -408,8 +408,8 @@
       "bytes": 4875
     },
     "skills/port/SKILL.md": {
-      "sha256": "59751ee96b95f806c88ca96bf1c27fd933d2d3a6aa925b5517f533446a0834da",
-      "bytes": 6019
+      "sha256": "a80ece436d5fedc1d7b3310046b3f4132ed5a47d999458d6cc65a3a19f3f9979",
+      "bytes": 5999
     },
     "skills/port/references/live-switch.md": {
       "sha256": "bab9a602ee7726c60d76e9e8d3a23356fcda3bff9d474d8d82223972cc7cf4b2",
@@ -536,8 +536,8 @@
       "bytes": 5615
     },
     "skills/script/SKILL.md": {
-      "sha256": "b50521c7e79a36abb38d50a60738572eb16e0d27cdbceaac91696c2ac9431a00",
-      "bytes": 5421
+      "sha256": "829ae060bf04a82c5b890c301aed539357e62b75d11e1a97099a09e686997428",
+      "bytes": 6066
     },
     "skills/script/references/bash.md": {
       "sha256": "ce8de1445ecaf2974a29615a88fbbffe31273810c72b982bd1a1f478d6ba2a2e",

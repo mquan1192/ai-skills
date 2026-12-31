@@ -13,9 +13,9 @@ skill-name/
 | Key | Rule |
 |---|---|
 | `name` | Equals the folder. Lower case, digits, single hyphens. |
-| `description` | What the skill does and when to use it. Main key words first. One sentence that excludes the task most easily confused with it. Never summarise the steps: a model that reads a summary of the procedure follows the summary and skips the skill. |
+| `description` | What the skill does and when to use it. Main key words first: the words the user would type, in the user's language; a second language only when the project's other skills have it. One sentence that excludes the task most easily confused with it. Never summarise the steps: a model that reads a summary of the procedure follows the summary and skips the skill. |
 | `argument-hint` | Shows what to type after the command. |
-| `disable-model-invocation: true` | Only the user can call it. Use for side effects (publish, delete, send, install). |
+| `disable-model-invocation: true` | Only the user can call it, by typing the command. For a skill whose mere start does harm, or when the user wants it so. A skill that sends, publishes or deletes only after an explicit OK in the same run does not need it (lint then shows QL06 as a WARN: say why it stays). |
 | `allowed-tools` | What runs without a prompt while the skill is active; it blocks nothing. List read-only commands, not bare `Bash`. |
 | `disallowed-tools` | What the skill must not use; it is denied until the end of the turn. |
 
@@ -42,9 +42,11 @@ skill-name/
 
 ## Trigger tests
 
-One file per skill, `evals/<skill>.triggers.json`: at least 5 requests that should call the skill and 3 near misses, per language. After any change of the description, run them again.
+For a skill of a plugin. One file per skill, `evals/<skill>.triggers.json`: at least 5 requests that should call the skill and 3 near misses, per language. After any change of the description, run them again.
 
 ## Saved cases (written before the skill)
+
+For a skill of a plugin; for a personal skill only when the user asks.
 
 One folder per case, `evals/<case>/`:
 

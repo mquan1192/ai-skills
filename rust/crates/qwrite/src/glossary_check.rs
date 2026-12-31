@@ -12,6 +12,8 @@ use qlib::{obj, out, re_static, text};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
+mod candidates;
+
 re_static!(LANG, r"^[a-z]{2}(-[a-z0-9]+)?$");
 re_static!(TABLE_ROW, r"^\s*\|.*\|\s*$");
 re_static!(TABLE_SEP, r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$");
@@ -26,7 +28,10 @@ const EXTRA: &[&str] = &["note", "avoid"];
 
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
-    vec![&LANG, &TABLE_ROW, &TABLE_SEP, &FENCE, &INLINE, &CJK, &KATAKANA, &ACRONYM, &CAMEL, &CAPITAL_RUN]
+    let mut all: Vec<&'static StaticRe> =
+        vec![&LANG, &TABLE_ROW, &TABLE_SEP, &FENCE, &INLINE, &CJK, &KATAKANA, &ACRONYM, &CAMEL, &CAPITAL_RUN];
+    all.extend(candidates::statics());
+    all
 }
 
 const LINT: Spec = Spec::new("q write glossary-check lint", &[Opt::flag("json")], &[Pos::one("glossary")]);
@@ -41,6 +46,7 @@ const EXTRACT: Spec = Spec::new(
         Opt::value("lang").choices(&["ja", "vi", "en"]),
         Opt::value("glossary"),
         Opt::value("min").int(),
+        Opt::value("limit").int().help("candidates printed, the most frequent first (default 30; 0 = all)"),
         Opt::flag("json"),
     ],
     &[Pos::one("file")],
@@ -151,7 +157,7 @@ fn csv_rows(t: &str, delim: char) -> Vec<Vec<String>> {
 }
 
 /// `re.split(r"(?<!\\)\|", cells)` after one leading and one trailing `|` are removed.
-fn split_row(line: &str) -> Vec<String> {
+pub(crate) fn split_row(line: &str) -> Vec<String> {
     let mut cells = text::strip(line);
     cells = cells.strip_prefix('|').unwrap_or(cells);
     cells = cells.strip_suffix('|').unwrap_or(cells);
@@ -417,6 +423,24 @@ fn contains(t: &str, term: &str) -> Result<bool, QErr> {
     Ok(r.is_match(&t))
 }
 
+/// The folded text without the terms of the list that hold `word` as a part: サーバ in サーバー, "làm thêm" in
+/// "làm thêm giờ". What is left of `word` stands on its own.
+fn without_longer(t: &str, word: &str, terms: &[&str]) -> Result<String, QErr> {
+    let word = fold(word);
+    let mut text = fold(t);
+    let mut longer: Vec<String> = terms.iter().map(|x| fold(x)).filter(|x| *x != word && x.contains(&word)).collect();
+    longer.sort_by_key(|x| std::cmp::Reverse(x.len()));
+    for x in &longer {
+        text = if re(&CJK)?.is_match(x) {
+            text.replace(x.as_str(), " ")
+        } else {
+            let r = Re::new(&format!(r"(?<!\w){}(?:e?s)?(?!\w)", qlib::re::escape(x)), 0)?;
+            r.sub_fn(&text, 0, |_| " ".to_owned())
+        };
+    }
+    Ok(text)
+}
+
 /// How often `term` occurs, by the rules of `contains`; an English plural counts too.
 fn count(folded: &str, term: &str) -> Result<usize, QErr> {
     let w = fold(term);
@@ -455,6 +479,26 @@ fn apply(path: &str, source_path: &str, target_path: &str, src: &str, dst: &str)
     let (source, target) = (prose(&read(source_path)?)?, prose(&read(target_path)?)?);
     let mut found = Vec::new();
     let all: Vec<&str> = items.iter().filter_map(|i| i.terms.get(src)).map(String::as_str).collect();
+    // the target terms, those of a "=" row in the form of the other columns
+    let allowed: Vec<&str> = items
+        .iter()
+        .flat_map(|i| match i.terms.get(dst).map(String::as_str) {
+            Some("=") => i.terms.values().map(String::as_str).filter(|t| *t != "=").collect(),
+            Some(t) if !t.is_empty() => vec![t],
+            _ => Vec::new(),
+        })
+        .collect();
+    // the target terms of the rows that the source uses
+    let mut others: Vec<&str> = Vec::new();
+    for item in &items {
+        if let (Some(term), Some(want)) = (item.terms.get(src), item.terms.get(dst))
+            && !term.is_empty()
+            && term != "="
+            && contains(&source, term)?
+        {
+            others.push(want);
+        }
+    }
     for item in &items {
         let term = item.terms.get(src).map_or("", String::as_str);
         let want = item.terms.get(dst).map_or("", String::as_str);
@@ -462,13 +506,23 @@ fn apply(path: &str, source_path: &str, target_path: &str, src: &str, dst: &str)
             continue;
         }
         let want = if want == "=" { term } else { want };
-        if !want.is_empty() && contains(&source, term)? && !contains(&target, want)? {
-            found.push(finding(
-                "FAIL",
-                "A01",
-                item.line,
-                format!("\"{term}\" is in the source; the target lacks \"{want}\""),
-            ));
+        if !want.is_empty() && contains(&without_longer(&source, term, &all)?, term)? {
+            if !contains(&target, want)? {
+                found.push(finding(
+                    "FAIL",
+                    "A01",
+                    item.line,
+                    format!("\"{term}\" is in the source; the target lacks \"{want}\""),
+                ));
+            } else if !contains(&without_longer(&target, want, &others)?, want)? {
+                // the sentence may name the thing by another word: a person looks
+                found.push(finding(
+                    "CHECK",
+                    "A01",
+                    item.line,
+                    format!("\"{term}\" is in the source; the target has \"{want}\" only inside a longer term"),
+                ));
+            }
         }
         if !want.is_empty()
             && let Some((n, m)) = count_gap(&source, &target, term, want, &all)?
@@ -482,7 +536,7 @@ fn apply(path: &str, source_path: &str, target_path: &str, src: &str, dst: &str)
         }
         let (pairs, _) = parse_avoid(&item.avoid_raw);
         for (lang, word) in pairs {
-            if lang == dst && contains(&target, &word)? {
+            if lang == dst && contains(&without_longer(&target, &word, &allowed)?, &word)? {
                 let use_ = if want.is_empty() { term } else { want };
                 found.push(finding("FAIL", "A02", item.line, format!("avoid \"{word}\" in {dst}; use \"{use_}\"")));
             }
@@ -507,12 +561,19 @@ fn extract(path: &str, lang: &str, glossary: Option<&str>, minimum: i64) -> Resu
             *counts.entry(m.as_str().to_owned()).or_insert(0) += 1;
         }
     }
+    let least = usize::try_from(minimum).unwrap_or(0);
+    counts.extend(match lang {
+        "ja" => candidates::japanese(&t)?,
+        "vi" => candidates::vietnamese(&t, least)?,
+        _ => HashMap::new(),
+    });
     let mut result: Vec<(usize, String)> = counts
         .into_iter()
         .filter(|(t, n)| i64::try_from(*n).unwrap_or(i64::MAX) >= minimum && !known.contains(&fold(t)))
         .map(|(t, n)| (n, t))
         .collect();
-    result.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    let words = |t: &str| t.split_whitespace().count();
+    result.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| words(&b.1).cmp(&words(&a.1))).then_with(|| a.1.cmp(&b.1)));
     Ok(result)
 }
 
@@ -584,12 +645,16 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
                 Ok(f) => f,
                 Err(e) => return Ok(cannot_read(&e)),
             };
+            let total = found.len();
+            let limit = usize::try_from(a.int("limit").unwrap_or(30)).ok().filter(|n| *n > 0).unwrap_or(usize::MAX);
+            let found: Vec<_> = found.into_iter().take(limit).collect();
             if a.flag("json") {
                 let list: Vec<Value> =
                     found.iter().map(|(n, t)| obj! {"count" => *n, "term" => t.as_str()}).collect();
                 out::line(&pyjson::dumps(&Value::Array(list), Opts::utf8().indent(1)));
             } else {
-                out::line(&format!("glossary_check extract: {} candidate(s)", found.len()));
+                let cut = if found.len() < total { format!(", the {} most frequent shown (all: --limit 0)", found.len()) } else { String::new() };
+                out::line(&format!("glossary_check extract: {total} candidate(s){cut}"));
                 for (n, t) in &found {
                     out::line(&format!("CANDIDATE {n} {t}"));
                 }

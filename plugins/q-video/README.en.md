@@ -11,7 +11,7 @@ Version 4.3.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 | Does | Writes a script and storyboard; cuts and joins existing clips with ffmpeg; makes and checks SRT / VTT subtitles; renders an MP4 from HTML scenes |
 | Good for | You make how-to, intro or teaser videos and want a machine to check what can be checked: scene numbers, durations, cut points, subtitle line length and reading speed |
 | Not for | You need an editor with a window, complex effects or automatic voice-over: this plugin does none of that |
-| Runs by itself | Off by default. Once on, all 4 skills run only when you type the command; no hook |
+| Runs by itself | Off by default. Once on, `subtitle` comes by itself with a `.srt` or `.vtt` file, through the `q-core` router; the other 3 run only when you type the command |
 | Writes to | Only with `--run` (`cut`, `render`) or `--out` (the checkers). Existing files are never overwritten, except by a checker run with `--force` |
 | Needs | Claude Code and the `q` command of the q-core plugin (Windows x64, Linux x64); without `q` the skill says what to check by hand. Also: `cut` and `render` need **ffmpeg**; `render` also needs an installed **Microsoft Edge or Google Chrome** |
 
@@ -40,7 +40,7 @@ All 4 skills follow one habit: **Claude writes; a `q video …` command checks o
 | Skill | What it checks | Command |
 |---|---|---|
 | `script` | Scenes exist; numbering is continuous; each scene has a duration and narration; the total against the target (more than 10% off is FAIL, more than 5% is CHECK); estimated speaking time (EN 150 words, VI 160 syllables, JA 300 characters per minute) | `q video storyboard-check` |
-| `cut` | Timecodes `SS`, `MM:SS`, `HH:MM:SS` (up to 3 decimals); source file exists; `out` after `in`; two cuts of one source do not overlap | `q video cutlist-check` |
+| `cut` | Timecodes `SS`, `MM:SS`, `HH:MM:SS` (up to 3 decimals); source file exists; `out` after `in` and not after the end of the clip; a cut does not jump back into the one before it | `q video cutlist-check` |
 | `subtitle` | Cue numbers, timing line, overlap (CHECK in VTT), 1 to 7 seconds, at most 2 lines, line length (EN / VI 42, JA 16 characters), Unicode NFC (all FAIL); reading speed (EN / VI 17, JA 4 to 8 characters per second) and a Japanese line that starts with `。` and the like are only CHECK | `q video srt-check` |
 
 ### 🧩 Hard technique: HTML scenes to video without an editor
@@ -79,7 +79,7 @@ Missing ffmpeg without `--run` is not an error, only a note (`CHECK R05` in `ren
 |---|---|---|---|
 | ⌨️ Typed | skill `script` | Script and storyboard | [README](skills/script/README.en.md) |
 | ⌨️ Typed | skill `cut` | Cut and join clips with ffmpeg | [README](skills/cut/README.en.md) |
-| ⌨️ Typed | skill `subtitle` | Make and check subtitles | [README](skills/subtitle/README.en.md) |
+| ⚡ By file | skill `subtitle` | Make and check subtitles | [README](skills/subtitle/README.en.md) |
 | ⌨️ Typed | skill `render` | HTML scenes to MP4 | [README](skills/render/README.en.md) |
 | 📜 Command | `q video storyboard-check`, `cutlist-check`, `cut-commands`, `srt-check`, `render-plan` | Checks, or builds the commands | `cargo test -p qopt` (in `rust/`) |
 

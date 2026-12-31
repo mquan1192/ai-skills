@@ -21,9 +21,11 @@ use crate::core::plug;
 use crate::core::{self, InstallError};
 use crate::env::Machine;
 use crate::flow;
+use crate::guide;
 use qlib::args::{Args, Opt, Spec};
 use qlib::err::{QErr, finish};
 use qlib::hash::sha256_hex;
+use qlib::i18n::Strings;
 use qlib::pyjson::{self, Map, Value, truthy};
 use qlib::time::{Clock, strftime_local};
 use qlib::{fs as qfs, obj, out};
@@ -200,10 +202,19 @@ fn walk_files(root: &Path) -> (Vec<String>, Vec<String>) {
 /// Manifest of a group of paths: `<sha256>  <rel>` per file, `D  <rel>` empty folder, `-  <rel>` missing; sorted.
 /// Returns (SHA-256 of the text, text).
 fn manifest(root: &Path, rels: &[String]) -> Out<(String, String)> {
+    manifest_but(root, rels, None)
+}
+
+/// `manifest`; `guide` = the file behind `CLAUDE.md` when the run writes a block into it. Another name of that file
+/// (`AGENTS.md -> CLAUDE.md`, `.claude/CLAUDE.md`) gets the line `L  <rel>` instead of its bytes.
+fn manifest_but(root: &Path, rels: &[String], guide: Option<&Path>) -> Out<(String, String)> {
+    let other_name = |p: &Path| guide.is_some_and(|g| (p.file_name() == g.file_name() || qfs::is_link(p)) && leads_to(p, root, g));
     let mut lines = Vec::new();
     for rel in rels {
         let full = rel_join(root, rel);
-        if full.is_file() {
+        if other_name(&full) {
+            lines.push(format!("L  {rel}\n"));
+        } else if full.is_file() {
             lines.push(format!("{}  {rel}\n", core::sha256_file(&full)?));
         } else if full.is_dir() {
             let (files, empty) = walk_files(&full);
@@ -212,7 +223,9 @@ fn manifest(root: &Path, rels: &[String]) -> Out<(String, String)> {
             }
             lines.extend(empty.iter().map(|e| format!("D  {rel}/{e}\n")));
             for f in files {
-                lines.push(format!("{}  {rel}/{f}\n", core::sha256_file(&rel_join(&full, &f))?));
+                let path = rel_join(&full, &f);
+                let mark = if other_name(&path) { "L".to_owned() } else { core::sha256_file(&path)? };
+                lines.push(format!("{mark}  {rel}/{f}\n"));
             }
         } else {
             lines.push(format!("-  {rel}\n"));
@@ -221,6 +234,27 @@ fn manifest(root: &Path, rels: &[String]) -> Out<(String, String)> {
     lines.sort();
     let text = lines.concat();
     Ok((sha256_hex(text.as_bytes()), text))
+}
+
+/// The file that a write to `path` changes, also when it is still to be made.
+fn end_of(path: &Path) -> PathBuf {
+    links(path).pop().unwrap_or_default()
+}
+
+/// `path` and what each symbolic link on the way leads to; every folder is the real one.
+fn links(path: &Path) -> Vec<PathBuf> {
+    let real = |p: &Path| p.parent().map(qfs::realpath).unwrap_or_default().join(p.file_name().unwrap_or_default());
+    let mut all = vec![real(path)];
+    while let Some(to) = all.last().filter(|_| all.len() < 40).and_then(|p| Some(p.parent()?.join(std::fs::read_link(p).ok()?))) {
+        all.push(real(&to));
+    }
+    all
+}
+
+/// Is `path` another name of `guide` or a link to the `CLAUDE.md` of the project?
+fn leads_to(path: &Path, root: &Path, guide: &Path) -> bool {
+    let all = links(path);
+    all.last().is_some_and(|p| same_path(p, guide)) || all.contains(&qfs::realpath(root).join("CLAUDE.md"))
 }
 
 /// Manifest digest of one folder.
@@ -308,6 +342,7 @@ fn installer(plugin: &str, args: &[String]) -> (i32, String) {
         "q-kb" => crate::kb::main,
         "q-flow" => flow::main,
         "q-design" => crate::design::main,
+        guide::NAME => guide::main,
         _ => return (2, format!("{plugin}: khong co bo cai chep thu muc")),
     };
     let (o, e, code) = out::capture(|| finish(entry(args)));
@@ -449,6 +484,8 @@ struct Given {
     expect: Option<String>,
     /// `--manager-folder`, handed to the q-kb installer as it is.
     manager_folder: Option<String>,
+    /// `--no-claude-md`: leave the Q Kit block of `CLAUDE.md` as it is.
+    no_claude_md: bool,
 }
 
 /// An install by script of a version in `PREV3`.
@@ -488,6 +525,8 @@ struct Plan {
     /// Plugin way: recorded folder installs that run again, with their extra arguments.
     refresh: Vec<(String, Vec<String>)>,
     refresh_dirs: bool,
+    /// Arguments of the installer that writes the Q Kit block into `CLAUDE.md`; None = nothing to write.
+    guide: Option<Vec<String>>,
     settings: Option<Value>,
     settings_raw: Vec<u8>,
     settings_new: Value,
@@ -523,6 +562,8 @@ struct Plan {
     dup: Vec<String>,
     renames: Vec<(&'static str, &'static str)>,
     untouched: Vec<String>,
+    /// The file behind `CLAUDE.md`, when an installer of this run writes its block.
+    guide_file: Option<PathBuf>,
     keep_digest: String,
     before_digest: String,
     before_text: String,
@@ -1205,6 +1246,35 @@ fn plan_refresh(plan: &mut Plan) -> Out<()> {
     Ok(())
 }
 
+/// The Q Kit block of `CLAUDE.md`. It names what is on after this run. A block that cannot be written (the file is a
+/// broken link, a block of another install) is a warning: the rest of the kit works without it.
+fn plan_guide(plan: &mut Plan) {
+    if plan.args.no_claude_md {
+        return;
+    }
+    let mut extra = vec!["--plugins".to_owned(), plan.enabled.join(",")];
+    if has(&plan.folder_steps, "q-design") {
+        extra.extend(owned(&["--folder-plugins", "q-design"]));
+    }
+    let (code, out) = installer(guide::NAME, &plan.installer_args(&extra));
+    let lines: Vec<&str> = out.lines().filter(|l| !l.trim().is_empty()).collect();
+    if code != 0 {
+        let why = lines.join(" ");
+        plan.warn(format!("khoi Q Kit trong CLAUDE.md khong ghi duoc, phan con lai van cai: {}", head(why.trim(), 200)));
+        return;
+    }
+    let word = |l: &str| Strings::new(vec![core::strings_folder()], l).t("plan.dry_run", &[]);
+    if !["vi", "en", "ja"].iter().any(|l| out.contains(&word(l))) {
+        return; // nothing to write
+    }
+    if !rel_join(&plan.target, guide::STATE).exists() {
+        plan.created_states.push(guide::STATE.to_owned());
+    }
+    plan.change("khoi Q Kit trong CLAUDE.md: hop viec thi mo skill cua bo (khong muon: --no-claude-md)");
+    plan.log.extend(lines.iter().map(|l| format!("    {l}")));
+    plan.guide = Some(extra);
+}
+
 /// `--manager-folder` goes to the q-kb installer only: without a run of it the option has no effect.
 fn plan_unused_folder(plan: &mut Plan) {
     let runs = has(&plan.folder_steps, "q-kb") || plan.refresh.iter().any(|(p, _)| p == "q-kb");
@@ -1270,7 +1340,8 @@ fn untouched_paths(plan: &Plan) -> Vec<String> {
     }
     // the q-flow installer keeps its CLAUDE.md block
     if !steps && !plan.refresh.iter().any(|(p, _)| p == "q-flow") {
-        out.extend(owned(&["CLAUDE.md", "AGENTS.md"]).into_iter().filter(|f| rel_join(t, f).exists()));
+        let files = if plan.guide.is_some() { &["AGENTS.md"][..] } else { &["CLAUDE.md", "AGENTS.md"] };
+        out.extend(owned(files).into_iter().filter(|f| rel_join(t, f).exists()));
     }
     out
 }
@@ -1331,13 +1402,16 @@ fn build_plan(args: Given, target: &Path, source: Option<&str>) -> Out<Plan> {
     plan_folder(&mut plan)?;
     plan_refresh(&mut plan)?;
     plan_unused_folder(&mut plan);
+    plan_guide(&mut plan);
     plan_gitignore(&mut plan);
     let link = |r: &&String| qfs::is_link(&rel_join(&plan.target, r));
     if let Some(rel) = plan.touched.iter().chain(&owned(&[".claude", MARKET_REL])).find(link) {
         return stop(REFUSED, format!("{rel} la link; khong xu ly"));
     }
     plan.untouched = untouched_paths(&plan);
-    plan.keep_digest = manifest(&plan.target, &plan.untouched)?.0;
+    let flow = has(&plan.folder_steps, "q-flow") || plan.refresh.iter().any(|(p, _)| p == "q-flow");
+    plan.guide_file = (flow || plan.guide.is_some()).then(|| end_of(&plan.target.join("CLAUDE.md")));
+    plan.keep_digest = manifest_but(&plan.target, &plan.untouched, plan.guide_file.as_deref())?.0;
     (plan.before_digest, plan.before_text) = manifest(&plan.target, &plan.touched)?;
     let mut rels: Vec<String> = plan.install.iter().map(|p| format!("plugins/{p}")).collect();
     rels.push(".claude-plugin/marketplace.json".to_owned());
@@ -1350,8 +1424,12 @@ fn build_plan(args: Given, target: &Path, source: Option<&str>) -> Out<Plan> {
         "enable" => words(&plan.enable), "router" => "auto", "install" => words(&plan.install),
         "enabled" => words(&plan.enabled), "touched" => words(&touched), "refresh" => Value::Array(refresh),
         "manager_folder" => plan.args.manager_folder.clone().unwrap_or_default(),
+        "guide" => words(plan.guide.as_deref().unwrap_or_default()),
     };
+    // the installer of the block writes this file: a change after `plan` counts, as in a file of `touched`
+    let guided = if plan.guide.is_some() { manifest(&plan.target, &owned(&["CLAUDE.md"]))?.0 } else { String::new() };
     let all = Value::Array(vec![
+        Value::from(guided),
         Value::from(plan.before_digest.clone()),
         Value::from(plan.keep_digest.clone()),
         Value::from(plan.src_digest.clone()),
@@ -1598,6 +1676,7 @@ fn apply_plan(plan: &mut Plan, backup: &Path, state: &mut State) -> Out<()> {
     let mut runs: Vec<(String, Vec<String>)> =
         plan.folder_steps.iter().map(|p| (p.clone(), plan.folder_args(p))).collect();
     runs.extend(plan.refresh.clone());
+    runs.extend(plan.guide.clone().map(|extra| (guide::NAME.to_owned(), extra))); // last: it looks at the skill folders
     for (p, extra) in runs {
         run_folder(plan, &p, extra, state)?;
     }
@@ -1606,7 +1685,7 @@ fn apply_plan(plan: &mut Plan, backup: &Path, state: &mut State) -> Out<()> {
     let (after_digest, after_text) = manifest(&t, &plan.touched)?;
     write_text(&backup.join("manifest-after.txt"), &after_text)?;
     state.set("after_digest", Value::from(after_digest));
-    if manifest(&t, &plan.untouched)?.0 != plan.keep_digest {
+    if manifest_but(&t, &plan.untouched, plan.guide_file.as_deref())?.0 != plan.keep_digest {
         return stop(CHANGED, "duong dan giu nguyen (.claude/..., CLAUDE.md) da doi trong luc cai");
     }
     if let Some(prev) = &plan.prev
@@ -1674,6 +1753,9 @@ fn copy_packages(plan: &mut Plan, new_dir: &Path, state: &mut State) -> Out<()> 
 }
 
 fn state_of(plugin: &str) -> &'static str {
+    if plugin == guide::NAME {
+        return guide::STATE;
+    }
     FOLDER_STATES.iter().find(|(_, p)| *p == plugin).map_or("", |(s, _)| s)
 }
 
@@ -1825,7 +1907,18 @@ fn do_rollback(target: &Path, stamp: &str, apply: bool, log: &mut Vec<String>) -
     Ok(())
 }
 
-/// Undo one package installer, then move its own backup of this run into the backup of `q setup`.
+/// The files below `folder`, as paths relative to it.
+fn files_under(folder: &Path) -> Vec<String> {
+    let mut out = Vec::new();
+    qfs::walk(folder, &mut |w| {
+        out.extend(w.files.iter().filter_map(|f| Some(qfs::as_posix(w.dir.join(f).strip_prefix(folder).ok()?))));
+    });
+    out.sort();
+    out
+}
+
+/// Undo one package installer, then move its own backup of this run into the backup of `q setup`. The log names each
+/// file of the user of which a copy was kept, with the place where the copy ends up.
 fn undo_folder(target: &Path, backup: &Path, f: &Value, created: &[String], log: &mut Vec<String>) -> Out<()> {
     let p = text_at(f, &["plugin"]);
     let stamp = f.get("stamp").and_then(Value::as_str);
@@ -1839,6 +1932,15 @@ fn undo_folder(target: &Path, backup: &Path, f: &Value, created: &[String], log:
     }
     let st = Some(text_at(f, &["state"])).filter(|s| !s.is_empty()).unwrap_or(state_of(p));
     let broot = rel_join(target, st).join(core::BACKUP);
+    if let Some(run) = stamp.filter(|_| !st.is_empty()) {
+        let mine = names(&broot.join(run)).into_iter().filter(|n| n.starts_with(core::CHANGED_AFTER));
+        for folder in mine.map(|n| format!("{st}/{}/{run}/{n}", core::BACKUP)) {
+            let to = format!("{BACKUP_REL}/{}/rolled-back/{folder}", backup.file_name().unwrap_or_default().to_string_lossy());
+            for file in files_under(&rel_join(target, &folder)) {
+                log.push(format!("CANH BAO {file}: ban sua sau khi cai duoc giu o {to}/{file}"));
+            }
+        }
+    }
     if st.is_empty() || has(created, st) || !broot.is_dir() {
         return Ok(());
     }
@@ -2037,6 +2139,7 @@ fn cmd_rollback(a: &Args, target: &Path) -> Out<i32> {
     let own = target.join(BACKUP_REL).join(&stamp).join("rollback.log");
     let path = if apply { own } else { log_file(a.value("log"))? };
     write_log(&path, &log)?;
+    log.iter().filter(|l| l.starts_with("CANH BAO ")).for_each(|l| out::line(l));
     let word = if apply { "OK" } else { "DRYRUN OK (them --apply)" };
     out::line(&format!("{TOOL}: ROLLBACK {word} - {stamp} - log {}", show(&path)));
     Ok(0)
@@ -2128,13 +2231,17 @@ const APPLY: Opt = Opt::flag("apply");
 const MANAGER_FOLDER: Opt =
     Opt::value("manager-folder").help("thu muc cua nguoi quan ly KB (che do team): chuyen cho q setup plugin kb");
 
+const NO_CLAUDE_MD: Opt = Opt::flag("no-claude-md").help("khong ghi khoi Q Kit (duoi 400 ky tu) vao CLAUDE.md");
+
 const fn spec(prog: &'static str, opts: &'static [Opt]) -> Spec {
     Spec::new(prog, opts, &[]).on_error(bad_args)
 }
 const PLAN: Spec =
-    spec("q setup plan", &[TARGET, SOURCE, FROM_OPT, WAY, ENV, ENABLE, ROUTER, TIMEOUT, LOG, MANAGER_FOLDER]);
-const APPLY_CMD: Spec =
-    spec("q setup apply", &[TARGET, SOURCE, FROM_OPT, WAY, ENV, ENABLE, ROUTER, TIMEOUT, LOG, EXPECT, MANAGER_FOLDER]);
+    spec("q setup plan", &[TARGET, SOURCE, FROM_OPT, WAY, ENV, ENABLE, ROUTER, TIMEOUT, LOG, MANAGER_FOLDER, NO_CLAUDE_MD]);
+const APPLY_CMD: Spec = spec(
+    "q setup apply",
+    &[TARGET, SOURCE, FROM_OPT, WAY, ENV, ENABLE, ROUTER, TIMEOUT, LOG, EXPECT, MANAGER_FOLDER, NO_CLAUDE_MD],
+);
 const ROLLBACK: Spec = spec("q setup rollback", &[TARGET, Opt::value("backup"), APPLY, LOG]);
 const BACKUPS: Spec = spec("q setup backups", &[TARGET]);
 const CONFIG_CMD: Spec = spec("q setup config", &[TARGET, SOURCE, APPLY, ENV, LOG]);
@@ -2176,6 +2283,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         log: text("log"),
         expect: text("expect"),
         manager_folder: if matches!(cmd, "plan" | "apply") { text("manager-folder") } else { None },
+        no_claude_md: a.flag("no-claude-md"),
     };
     let source = a.value("source");
     let r = match cmd {

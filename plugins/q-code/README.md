@@ -27,7 +27,7 @@ Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 | 🐹 `go` (gõ tay, hoặc tự vào khi có file `.go`) | `/q-code:go sửa lỗi timeout` | `gofmt -l`, `go vet`, `go test` theo thứ tự, không tải module |
 | 🧷 `cpp` (gõ tay, hoặc tự vào khi có file C++) | `/q-code:cpp sửa cảnh báo ở parser.cpp` | Luật C++ theo chủ đề (vòng đời, đồng thời, hiệu năng); biên dịch có cảnh báo, clang-tidy, sanitizer |
 | 🔁 `port` (gõ tay) | `/q-code:port tools/parser.py rust` | Từng module: test hành vi ở ngôn ngữ gốc, so cùng đầu vào hai bên |
-| 📜 `script` (gõ tay) | `/q-code:script đếm đơn hàng theo trạng thái` | Script đúng hợp đồng 7 điểm; có trang riêng cho Bash và PowerShell |
+| 📜 `script` (gõ tay, hoặc khi sửa `.sh`, `.ps1`, `.bat`) | `/q-code:script đếm đơn hàng theo trạng thái` | Script đúng hợp đồng 7 điểm; có trang riêng cho Bash và PowerShell |
 | 🧪 `rattle` (beta, gõ tay) | `/q-code:rattle chứng minh hàm này` | Viết và chứng minh chương trình Rattle; nói rõ phần nào trình kiểm đã chấp nhận |
 
 ## ⌨️ Bạn gõ gì, nhận được gì
@@ -68,8 +68,8 @@ Hai hình sinh từ spec `.json` cùng tên trong `docs/img/` bằng `q-design`.
 | Loại | Thành phần | Việc | Chi tiết |
 |---|---|---|---|
 | ⚡ Tự chạy | skill `debug`, `change`, `rust` | Gỡ lỗi bằng bằng chứng; sửa nhỏ có kiểm; luật và kiểm Rust | [debug](skills/debug/SKILL.md) · [change](skills/change/SKILL.md) · [rust](skills/rust/SKILL.md) |
-| ⚡ Theo file, theo từ | skill `go`, `cpp`, `test` (beta) | Luật Go; luật C++: khi gặp file của ngôn ngữ; viết và chấm test: khi yêu cầu nói tới | [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) · [test](skills/test/SKILL.md) |
-| ⌨️ Gọi tay | skill `perf`, `port`, `script`, `rattle` (beta) | Đo rồi mới tối ưu; chuyển ngôn ngữ; script cho việc lặp lại; chương trình Rattle | [perf](skills/perf/SKILL.md) · [port](skills/port/SKILL.md) · [script](skills/script/SKILL.md) · [rattle](skills/rattle/SKILL.md) |
+| ⚡ Theo file, theo từ | skill `go`, `cpp`, `script`, `test` (beta) | Luật Go, C++; script: khi gặp file cùng loại; viết và chấm test: khi yêu cầu nói tới | [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) · [script](skills/script/SKILL.md) · [test](skills/test/SKILL.md) |
+| ⌨️ Gọi tay | skill `perf`, `port`, `rattle` (beta) | Đo rồi mới tối ưu; chuyển ngôn ngữ; Rattle | [perf](skills/perf/SKILL.md) · [port](skills/port/SKILL.md) · [rattle](skills/rattle/SKILL.md) |
 | 🪝 Hook | router `q-core` | Không chạy gì lúc mở phiên; dòng nhắc do router `q-core` | [README q-core](../q-core/README.md) |
 | 📜 Lệnh | `q code log-tags`, `mutate`, `check-report`, `shortcuts`, `script-skeleton`, `bench`, `rules`, `lang-detect`, `lang-scan`, `rust-check`, `go-check`, `cpp-check`, `golden-diff` | Kiểm của từng skill | [docs/details.md](docs/details.md) |
 

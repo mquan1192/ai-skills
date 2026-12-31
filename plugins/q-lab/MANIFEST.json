@@ -8,16 +8,16 @@
       "bytes": 820
     },
     "CHANGELOG.md": {
-      "sha256": "aecdf6ed58a9659ef76d857f94ebe136e36e50bb572eb1b45aeae51f98530ffa",
-      "bytes": 3146
+      "sha256": "d24146d900f66ef948a9be0955c4dc757643f2b5958da24a4e3fbac1ab3465e1",
+      "bytes": 5702
     },
     "README.en.md": {
-      "sha256": "908d41e4eb97496ef78f10c75bb12e0b98021c585f25cc55273d22b64a9b599b",
-      "bytes": 9784
+      "sha256": "b487a78e8a25ec39fee9e528b8ccb4f1e3b779600d2c2622fb657f4aa069b362",
+      "bytes": 10143
     },
     "README.md": {
-      "sha256": "8a1fd8b1d9eec2c6d69505b640020decc60afa404359ad811cd0b65a288652ce",
-      "bytes": 10612
+      "sha256": "534650d8406a41f7a5a53bd128d1597e8c91a4ffe1943c471d15e25c071c5948",
+      "bytes": 11049
     },
     "THIRD-PARTY-NOTICES.md": {
       "sha256": "c168e144f962ec2ffd2cd1b129901da0c8fae3821c180b190b5553fd38c57873",
@@ -56,28 +56,28 @@
       "bytes": 2655
     },
     "skills/import/SKILL.md": {
-      "sha256": "7a7d7387f2b18ab32294e8e59398704e1e859e5fdcafe611f656f7c85510fe62",
-      "bytes": 4104
+      "sha256": "c6cd63fb543f123e42bbcb8d98e5b3656868e05990b4b84f155f13a690600408",
+      "bytes": 4407
     },
     "skills/import/references/import-policy.md": {
-      "sha256": "61b7e7da18da78304a5eb366b81b38a50f43142a2780cf1ea2f015d25a294cab",
-      "bytes": 4063
+      "sha256": "97b5b01530812542eb5ee88553bb3c41cba7a528369743a4df0bea9292ee1304",
+      "bytes": 5474
     },
     "skills/lint/SKILL.md": {
       "sha256": "51312ad7abf9baf8d93c6ad7b678441933a0bdbbcea6e8efe091dad601d3c623",
       "bytes": 3286
     },
     "skills/lint/references/lint-rules.md": {
-      "sha256": "dae53565f1fbeb69e59a4bbe1f0e96df605c74a7db07c4d6706be370f3d97e8b",
-      "bytes": 4207
+      "sha256": "0c17fa8e80416e52df3de2c2e6cc527c53afc8bbe458eab668947649f9a33d72",
+      "bytes": 4260
     },
     "skills/new/SKILL.md": {
-      "sha256": "c86a54aaa0999e2df5ccf9fdc01367638972390dfad08f1b761cb911a8074938",
-      "bytes": 3777
+      "sha256": "8d2b17c44e5d5697e70334f2c58eb9eed00d72cb32a4e25bbc5419a1d6da8081",
+      "bytes": 4569
     },
     "skills/new/references/skill-anatomy.md": {
-      "sha256": "2f1a00663674715b872063c36c486fe24aebd03360f61c8f574b6ba72e89b32d",
-      "bytes": 3717
+      "sha256": "fea853529aac3ae2a3b9f4cd88da7e41798ec26dbdbf153c9764c1f3f8ae3935",
+      "bytes": 4123
     },
     "skills/pack/SKILL.md": {
       "sha256": "8d3e26b0066e279552b94ff0be0706a46dfbb282a360b0042b59d9c59e7d8797",

@@ -105,7 +105,7 @@
       "id": "zig-en-n07",
       "lang": "en",
       "should_trigger": false,
-      "near": "docs",
+      "near": "web",
       "query": "Look up in the official documentation what changed in the build system between the last two Zig releases."
     },
     {

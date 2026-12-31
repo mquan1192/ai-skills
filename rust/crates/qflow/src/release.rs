@@ -86,7 +86,13 @@ pub fn release_check(p: &Project, card: &Card) -> Result<Check, QErr> {
     if let Some(m) = res.manifest.take() {
         if let Some(why) = baseline::no_change(p, card, &m) {
             res.reasons.push(why);
-            res.start = "correct the zones of the card or its baseline";
+            // no gate and no review yet: the usual state between the baseline and the first edit
+            let fresh = res.gate_state == "missing" && res.tickets.iter().all(|t| cards::t_to(t) != "REVIEW");
+            res.start = if fresh {
+                "make the change inside the zones; made already: correct the zones of the card or its baseline"
+            } else {
+                "correct the zones of the card or its baseline"
+            };
         }
         let since = res.try_get(baseline::POLICY_FILE, baseline::since(p, card)).unwrap_or_default();
         res.notes = since.notes;
@@ -639,7 +645,7 @@ fn next_solo(p: &Project, cn: &str, r: &Check, has_baseline: bool) -> Result<Str
         }
         if to == "REVIEW" {
             return Ok(format!(
-                "ticket done {cn} --as SOLO --agent 'subagent:<model>' --note 'PASS ...' --report <file> (or FAIL ...) with the \
+                "review done {cn} --as SOLO --agent 'subagent:<model>' --note 'PASS ...' --report <file> (or FAIL ...) with the \
                  sub-agent's verdict"
             ));
         }
@@ -653,15 +659,11 @@ fn next_solo(p: &Project, cn: &str, r: &Check, has_baseline: bool) -> Result<Str
     let failed = |t: &&Ticket| cards::verdict(t) == "FAIL" && r.manifest.is_some() && r.digest() == t.manifest_digest;
     if let Some(t) = r.review.as_ref().filter(failed) {
         return Ok(format!(
-            "fix the findings of {}, then gate {cn} --as SOLO and ticket send {cn} --as SOLO --to REVIEW --phase \
-             VERIFY-FIX",
+            "fix the findings of {}, then review start {cn} --as SOLO",
             cards::ticket_name(t)
         ));
     }
-    if r.gate_state != "PASS" {
-        return Ok(format!("gate {cn} --as SOLO ({why})"));
-    }
-    Ok(format!("ticket send {cn} --as SOLO --to REVIEW --phase REVIEW ({why})"))
+    Ok(format!("review start {cn} --as SOLO ({why})"))
 }
 
 fn next_multi(p: &Project, cn: &str, r: &Check, has_baseline: bool) -> Result<String, QErr> {
@@ -709,6 +711,21 @@ fn next_multi(p: &Project, cn: &str, r: &Check, has_baseline: bool) -> Result<St
         return Ok(format!("BUILD / OPS: gate {cn}"));
     }
     Ok(format!("LEAD: send the next ticket ({why})"))
+}
+
+/// The end of `q flow review done`: what a release would refuse now, and the next step. True = nothing.
+pub fn ready(p: &Project, card_name: &str) -> Result<bool, QErr> {
+    let c = cards::get_card(p, card_name)?;
+    let r = release_check(p, &c)?;
+    if r.reasons.is_empty() {
+        out("Release dry-run: SAFE");
+    } else {
+        out(format!("Release dry-run: REFUSED ({}) - the verdict is recorded; do not run this command again", r.reasons.len()));
+        r.reasons.iter().for_each(|x| out(format!("  - {x}")));
+    }
+    r.notes.iter().for_each(|n| out(format!("  note: {n}")));
+    out(format!("Next: {}", next_step(p, &c, &r, c.dir.join("baseline.manifest").is_file())?));
+    Ok(r.reasons.is_empty())
 }
 
 /// Read-only: open ticket, manifest digest vs the last frozen ticket, gate state, changed protected paths, the

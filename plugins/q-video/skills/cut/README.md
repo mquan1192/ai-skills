@@ -25,7 +25,7 @@ Gói `q-video` · có từ phiên bản 3.0.1 · chỉ chạy khi người dùng
 
 ## 3. Kiểm bằng máy
 
-`q video cutlist-check` (không mạng; chỉ ghi file khi có `--out FILE`) kiểm 5 mã C01–C05: nguồn có thật, vào trước ra, không chồng đoạn, định dạng mốc thời gian. `q video cut-commands` từ chối danh sách có FAIL và, khi có `--run`, từ chối các nguồn khác dạng mà thiếu `--size`, `--fps`; lệnh báo C06 (nhiều nguồn) và C07 (sai độ dài). Mã thoát 1 khi có FAIL.
+`q video cutlist-check` (không mạng; chỉ ghi file khi có `--out FILE`) kiểm 6 mã C01–C05, C08: nguồn có thật, vào trước ra, định dạng mốc thời gian, đoạn sau không lùi vào đoạn ngay trước nó, mốc không vượt cuối clip (cần ffmpeg). Dùng lại một phần của clip, ví dụ làm đoạn mở đầu, chỉ là CHECK. `q video cut-commands` từ chối danh sách có FAIL và, khi có `--run`, từ chối các nguồn khác dạng mà thiếu `--size`, `--fps`; lệnh báo C06 (nhiều nguồn) và C07 (sai độ dài). Mã thoát 1 khi có FAIL.
 
 ## 4. Kiểm thử
 

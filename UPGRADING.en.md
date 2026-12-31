@@ -6,7 +6,7 @@ This page tells you how to reach the newest version from the one you use now, so
 
 ## From 4.2.0 to 4.3.0
 
-There is nothing to migrate: no configuration file is converted and nothing was removed. What is new: [`CHANGELOG.md`](CHANGELOG.md).
+There is nothing to migrate: no configuration file is converted. Three skills were merged into others; their old names no longer work (last rows of the table). What is new: [`CHANGELOG.md`](CHANGELOG.md).
 
 ### How
 
@@ -24,6 +24,8 @@ If the marketplace is fixed to an older tag, for example `v4.2.0`, command 1 sta
 
 | If you | Then |
 |---|---|
+| want the rules for languages and frameworks | `q-lang` and `q-stack` are now on in a new install. If you have them, they are off, because older versions installed them off: `claude plugin enable q-lang@qkit`. If you do not have them: `claude plugin install q-lang@qkit`. The same for `q-stack`. With `q setup`: `--enable q-lang,q-stack` on `plan` and `apply`. Then open a new session |
+| use another set of process skills too | `q setup plugin core --target <project> --apply` writes one paragraph into `CLAUDE.md`, so that Claude opens the Q Kit skill as well. `q setup apply` does it by itself (`--no-claude-md` leaves it out) |
 | have a KB index | It can show `STALE` once with `link_rules_old: true` or `code_index_old: true`. `q kb update` settles it; no `build` is needed, and proposals, reviews and history stay. Before that `q kb search` still works, and `q kb brief` asks for the update |
 | have code under `source_paths` | The index now also holds functions and calls, so it is larger. To leave them out, set `"skip_code_index": true` in `.qkb/config.json`, then run `q kb update` |
 | do not want another reminder when Claude opens a code file | The new item `kb-code` is on, only in projects with a KB. `q auto off kb-code` switches it off |
@@ -32,6 +34,12 @@ If the marketplace is fixed to an older tag, for example `v4.2.0`, command 1 sta
 | copied `liquid-glass.css` into a project | The new file follows the `color-scheme` of the page. A page that turns dark only by `prefers-color-scheme` must set `color-scheme: only light` on `:root`, and `only dark` inside the media query (`references/css-svg.md` of the skill, section 2a) |
 | copied `micro-interactions.js` of `q-design:web` | Take the new file: in the old one a failed action looks done in `E-DEL-1`, `E-ROW-4`, `E-HOLD-1`, `E-BULK-1` and `E-AI-4`. The new one waits for the promise that your `confirm`, `commit` or `act` returns; a function that returns nothing counts as done, as before |
 | copied `tokens/effects.css` or `examples/effects.css` of `q-design:web` | Your copy stays as it is. In the new files a modal opens in 280 ms instead of 350, and the other single changes are shorter too |
+| type `/q-review:independent` | It is now the light level of the code review: `/q-review:code light`. A small change takes that level by itself |
+| read the exit code of `q review code-check-report`, `design-check-report` or `doc-check-report` | They now exit 1 when the verdict line is missing or does not fit the findings (also a Critical or Major finding written outside the table), and for an empty report |
+| close the review of a card with a report of one word | `q flow ticket done` refuses a `PASS` whose report says otherwise (an item `Not met` or `FAIL`, an open Critical or Major finding) or names no `file:line`; the message names the line |
+| run `q design render-check` or `deck-pdf` in CI | Pages that overflow at 375 px, and slides with text that is too small or too pale, now fail; before, they passed |
+| set up `q-kb` anew in a project that has `docs/` | The index now reads these documents where they are. `--docs kb` is the earlier way (pages written into `kb/`). An existing setup does not change |
+| type `/q-research:docs` or `/q-research:brief` | Both are now part of the two other skills and the old names no longer work: `/q-research:web docs …` and `/q-research:compare brief …` |
 
 ### Back to 4.2.0
 
@@ -258,7 +266,7 @@ plugins/q-core/bin/q setup rollback --target <project>
 plugins/q-core/bin/q setup rollback --target <project> --apply
 ```
 
-`backups` lists the stamps in `.qkit-backup/`. `rollback` without `--apply` only prints what it would do; the default is the newest install that has not been put back, and `--backup <stamp>` picks another one. `rollback --apply` puts back `settings.json`, the state files, `workflow.config.json` and the old skills and scripts byte for byte; what the new version created is moved into the backup, not deleted. Then open Claude Code again. 3.1.0 needs Python again.
+`backups` lists the stamps in `.qkit-backup/`. `rollback` without `--apply` only prints what it would do; the default is the newest install that has not been put back, and `--backup <stamp>` picks another one. `rollback --apply` puts back `settings.json`, the state files, `workflow.config.json` and the old skills and scripts byte for byte; what the new version created is moved into the backup, not deleted. In `CLAUDE.md` only the blocks of Q Kit are taken out; what you wrote after the install stays. Then open Claude Code again. 3.1.0 needs Python again.
 
 - Installed with `claude plugin` from the repository: fix the marketplace to `v3.1.0` as in "Stay on 3.1.0", then `claude plugin update q-core@qkit` and the same for every other Q Kit plugin (`claude plugin install` only answers that the plugin is installed).
 - Upgraded with `install-cli.ps1`: `pwsh -NoProfile -File tools\install\install-cli.ps1 -Rollback -Apply`.

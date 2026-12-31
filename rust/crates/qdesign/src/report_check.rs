@@ -6,6 +6,8 @@
 mod fonts;
 mod images;
 pub mod pdf;
+mod sample;
+mod totals;
 
 use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
@@ -32,7 +34,7 @@ const WAIVABLE: &[&str] = &["H04", "H05", "H09", "H13", "H14", "H15", "H16"];
 /// Closed class set: every class the two templates use or style. Keep in step with templates/*.html.
 const REPORT_CLASSES: &[&str] = &[
     "meta", "summary", "num", "source", "status", "status-ok", "status-risk", "status-late", "appendix", "keep", "grid",
-    "box", "note",
+    "box", "note", "text",
 ];
 /// Fixed parts per report type, in order (report-structure.md); types sorted by name.
 const REPORT_PARTS: &[(&str, &[&str])] = &[
@@ -43,6 +45,9 @@ const REPORT_PARTS: &[(&str, &[&str])] = &[
 ];
 /// Pixels per printed inch below which an image looks soft on paper (P10): 1260 px across 160 mm.
 const MIN_PPI: f64 = 200.0;
+/// Rule H20, in columns of half-width characters: a cell longer than this holds a sentence, one up to this a short value.
+const LONG_CELL: usize = 30;
+const SHORT_CELL: usize = 20;
 const STATUS_SYMBOLS: &str = "✓✔✗✘×✕○●◯◎△▲▼▽◆◇■□★☆⚠✅❌⭕❗❓❎🔴🟡🟢🟠🔵⚪⚫";
 const SYMBOL_FILLER: &str = " \t\r\n\u{a0}\u{fe0e}\u{fe0f}\u{200d}";
 
@@ -58,9 +63,10 @@ re_static!(FONT_FAMILY, r"font-family\s*:\s*([^;}]+)");
 
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
-    vec![
+    let own = vec![
         &CSS_CANDIDATE, &META_URL, &NUMERIC, &DIGIT, &ISO_DATE, &CSS_COMMENT, &AT_PAGE, &BREAK_INSIDE, &FONT_FAMILY,
-    ]
+    ];
+    own.into_iter().chain(totals::statics()).collect()
 }
 
 pub(crate) fn is_match(rx: &StaticRe, s: &str) -> bool {
@@ -158,6 +164,8 @@ fn srcset_urls(value: &str) -> Vec<String> {
 struct Cell {
     text: String,
     right: bool,
+    /// Class `text`: the column that takes the free width.
+    free: bool,
 }
 
 #[derive(Default)]
@@ -170,6 +178,9 @@ struct Table {
     body_merge: usize,
     head_merge: usize,
     rows: Vec<Vec<Cell>>,
+    /// Every cell of the body with its text, `<th>` too (rule H19); `row_merge` = a cell covers several rows.
+    grid: Vec<totals::Row>,
+    row_merge: bool,
 }
 
 struct Status {
@@ -200,6 +211,8 @@ struct Scan {
     code: Vec<(usize, String)>,
     /// The open `<td>`: the last cell of the last row of this table.
     cell: Option<usize>,
+    /// The open cell of `Table::grid`, `<th>` too.
+    grid_cell: Option<usize>,
     metas: HashMap<String, String>,
     parts: Vec<String>,
     /// class name -> lines
@@ -207,6 +220,8 @@ struct Scan {
     style_attrs: Vec<usize>,
     style_blocks: usize,
     status: Vec<Status>,
+    /// `(line, sentence of the template)`, outside code (rule H21)
+    samples: Vec<(usize, &'static str)>,
 }
 
 fn span(v: Option<&str>) -> i64 {
@@ -267,7 +282,7 @@ impl Scan {
             "table" => self.tables.push(Table { line, ..Table::default() }),
             _ => {}
         }
-        self.table_part(tag, a);
+        self.table_part(line, tag, a);
         if !VOID.contains(&tag) {
             self.stack.push(tag.to_owned());
         }
@@ -302,23 +317,31 @@ impl Scan {
         }
     }
 
-    fn table_part(&mut self, tag: &str, a: &[(&str, &str)]) {
+    fn table_part(&mut self, line: usize, tag: &str, a: &[(&str, &str)]) {
         let last = self.tables.len().saturating_sub(1);
         let Some(t) = self.tables.last_mut() else { return };
         match tag {
             "thead" => (t.thead, t.in_thead) = (true, true),
             "tbody" => t.in_thead = false,
             "caption" => t.caption = true,
-            "tr" if !t.in_thead => t.rows.push(Vec::new()),
+            "tr" if !t.in_thead => {
+                t.rows.push(Vec::new());
+                t.grid.push(totals::Row { line, ..totals::Row::default() });
+            }
             "td" | "th" => {
                 t.th += usize::from(tag == "th");
                 if span(attr(a, "colspan")).max(span(attr(a, "rowspan"))) > 1 {
                     if t.in_thead { &mut t.head_merge } else { &mut t.body_merge }.add_assign(1);
                 }
+                if let Some(row) = t.grid.last_mut().filter(|_| !t.in_thead) {
+                    row.cells.push((String::new(), span(attr(a, "colspan")).clamp(1, 1000) as usize));
+                    t.row_merge |= span(attr(a, "rowspan")) > 1;
+                    self.grid_cell = Some(last);
+                }
                 if tag == "td" && !t.in_thead {
                     let style = attr(a, "style").unwrap_or("").replace(' ', "").to_lowercase();
                     let right = has_class(a, "num") || style.contains("text-align:right");
-                    let cell = Cell { text: String::new(), right };
+                    let cell = Cell { text: String::new(), right, free: has_class(a, "text") };
                     match t.rows.last_mut() {
                         Some(row) => row.push(cell),
                         None => t.rows.push(vec![cell]),
@@ -340,7 +363,7 @@ impl Scan {
         match tag {
             "title" => self.in_title = false,
             "style" => self.in_style = false,
-            "td" | "th" => self.cell = None,
+            "td" | "th" => (self.cell, self.grid_cell) = (None, None),
             "thead" => self.tables.iter_mut().rev().take(1).for_each(|t| t.in_thead = false),
             _ => {}
         }
@@ -349,7 +372,10 @@ impl Scan {
         }
     }
 
-    fn data(&mut self, s: &str) {
+    fn data(&mut self, line: usize, s: &str) {
+        if !self.in_style && !self.stack.iter().any(|t| matches!(t.as_str(), "code" | "pre")) {
+            self.samples.extend(sample::of(s).into_iter().map(|found| (line, found)));
+        }
         if self.in_title && !self.in_svg() {
             self.title.push_str(s);
         }
@@ -361,6 +387,10 @@ impl Scan {
         let row = self.cell.and_then(|t| self.tables.get_mut(t)).and_then(|t| t.rows.last_mut());
         if let Some(cell) = row.and_then(|r| r.last_mut()) {
             cell.text.push_str(s);
+        }
+        let row = self.grid_cell.and_then(|t| self.tables.get_mut(t)).and_then(|t| t.grid.last_mut());
+        if let Some((cell, _)) = row.and_then(|r| r.cells.last_mut()) {
+            cell.push_str(s);
         }
         self.status.iter_mut().filter(|i| i.open).for_each(|i| i.text.push_str(s));
     }
@@ -405,7 +435,7 @@ fn scan_html(s: &str) -> Result<Scan, QErr> {
                 }
             }
             Token::End(tag) => scan.end(&tag),
-            Token::Text(s) => scan.data(&s),
+            Token::Text(s) => scan.data(line, &s),
             Token::Comment(_) => {}
         }
     }
@@ -530,7 +560,8 @@ fn check_html(rep: &mut Report) -> Result<(), QErr> {
     if scan.headings.iter().filter(|h| h.0 == 1).count() > 1 {
         rep.check("H03", "more than one <h1>");
     }
-    scan.tables.iter().for_each(|t| check_table(t, rep));
+    let text_class = scan.css().contains("td.text"); // an older copy of the template does not have the class
+    scan.tables.iter().for_each(|t| check_table(t, text_class, rep));
     for line in &scan.imgs_no_alt {
         rep.fail("H06", &format!("line {line}: <img> without alt"));
     }
@@ -561,12 +592,43 @@ fn check_html(rep: &mut Report) -> Result<(), QErr> {
             rep.check("H10", &format!("font-family {shown} ends without a generic family"));
         }
     }
+    sample_findings(&scan, &css, rep);
     frame_findings(&scan, rep);
     closed_set_findings(&scan, rep);
     Ok(())
 }
 
-fn check_table(t: &Table, rep: &mut Report) {
+/// H21: sentences of the template that are still in the report.
+fn sample_findings(scan: &Scan, css: &str, rep: &mut Report) {
+    let mut left: Vec<String> = Vec::new();
+    for (line, text) in &scan.samples {
+        left.push(format!("line {line}: \"{}\"", if text::len(text) > 60 { format!("{}…", text::slice(text, 0, Some(59))) } else { (*text).to_owned() }));
+    }
+    left.extend(sample::header(css).map(str::to_owned));
+    if !left.is_empty() {
+        let more = if left.len() > 3 { format!("; {} more", left.len() - 3) } else { String::new() };
+        left.truncate(3);
+        rep.fail("H21", &format!("sample text of the template is left: {}{more}; write the real content or remove it", left.join(", ")));
+    }
+}
+
+/// The first column (from 1) of sentences next to three or more columns of short values, when no cell has class `text`:
+/// the browser then gives the short columns too much width, or breaks their values.
+fn unmarked_text_column(t: &Table) -> Option<usize> {
+    let columns = t.rows.iter().map(Vec::len).max().unwrap_or(0);
+    if columns < 5 || t.rows.iter().flatten().any(|c| c.free) {
+        return None;
+    }
+    let longest = |col: usize| {
+        let words = |c: &Cell| text::width(&c.text.split_whitespace().collect::<Vec<_>>().join(" "));
+        t.rows.iter().filter_map(|r| r.get(col)).map(words).max().unwrap_or(0)
+    };
+    let widths: Vec<usize> = (0..columns).map(longest).collect();
+    let short = widths.iter().filter(|w| (1..=SHORT_CELL).contains(*w)).count();
+    (short >= 3).then(|| widths.iter().position(|w| *w > LONG_CELL).map(|i| i + 1)).flatten()
+}
+
+fn check_table(t: &Table, text_class: bool, rep: &mut Report) {
     let line = t.line;
     if !t.thead || t.th == 0 {
         rep.fail("H04", &format!("line {line}: table without <thead> / <th> header cells"));
@@ -589,6 +651,15 @@ fn check_table(t: &Table, rep: &mut Report) {
             let n = col + 1;
             let m = format!("line {line}: column {n} holds numbers that are not right aligned (class \"num\")");
             rep.check("H11", &m);
+        }
+    }
+    if let Some(n) = unmarked_text_column(t).filter(|_| text_class) {
+        let m = format!("line {line}: column {n} holds sentences: give its cells and its header class \"text\"");
+        rep.check("H20", &format!("{m}, so that it gets the free width and short values do not wrap"));
+    }
+    if !t.row_merge {
+        for (line, message) in totals::check(&t.grid) {
+            rep.check("H19", &format!("line {line}: {message}; correct the number, or say what the row holds"));
         }
     }
 }
@@ -765,6 +836,166 @@ mod tests {
     fn a_usage_error_names_the_whole_command() {
         let m = arg_error(USAGE, "the following arguments are required: FILE").to_string();
         assert!(m.contains("q design report-check: missing parameter(s): FILE; usage: q design report-check [-h]"), "{m}");
+    }
+
+    #[test]
+    fn a_column_of_sentences_without_its_class() {
+        let column = |cells: &[&str]| {
+            let row: String = cells.iter().map(|c| format!("<td>{c}</td>")).collect();
+            let page = format!("<table><tbody><tr>{row}</tr><tr><td>x</td></tr></tbody></table>");
+            unmarked_text_column(&scan_html(&page).unwrap().tables[0])
+        };
+        let vi = "Rò nước ở trần, phải đặt thùng hứng và rào lối đi";
+        let ja = "空調の音が大きいため、会議室の変更を希望";
+        for long in [vi, ja, "The supplier delivers the spare parts late"] {
+            assert_eq!(column(&["SC-001", "Thang máy A", long, "90", "Rồi"]), Some(3), "{long}");
+            // two short columns only, four columns, columns of middle length
+            assert_eq!(column(&["1", long, long, long, "90"]), None);
+            assert_eq!(column(&["SC-001", long, "90", "Rồi"]), None);
+            assert_eq!(column(&["a value of 25 characters.", "a value of 25 characters.", long, "9", "8"]), None);
+        }
+        assert_eq!(column(&["1", "2", "3", "4", "Thang\n      máy\n      A\n      và\n      B"]), None);
+        let marked = format!("<table><tr><td>1<td>2<td>3<td class=\"text\">{vi}<td>5</table>");
+        assert_eq!(unmarked_text_column(&scan_html(&marked).unwrap().tables[0]), None);
+    }
+
+    /// The H19 lines of a table body.
+    fn totals_of(body: &str) -> Vec<String> {
+        let page = format!("<table><thead><tr><th>Item<th class=num>Days</tr></thead>\n<tbody>{body}</tbody></table>");
+        let scan = scan_html(&page).unwrap();
+        scan.tables.iter().filter(|t| !t.row_merge).flat_map(|t| totals::check(&t.grid)).map(|(_, m)| m).collect()
+    }
+
+    fn rows(cells: &[(&str, &str)]) -> String {
+        cells.iter().map(|(a, b)| format!("<tr><td>{a}</td><td class=\"num\">{b}</td></tr>")).collect()
+    }
+
+    #[test]
+    fn a_total_that_is_not_the_sum() {
+        assert_eq!(
+            totals_of(&rows(&[("a", "66"), ("b", "8"), ("Total", "84")])),
+            ["row 'Total', column 2: 84 is written, the rows above give 74"]
+        );
+        for (label, shown) in [("Tổng cộng", "Tổng cộng"), ("合計", "合計"), ("<b>Cộng:</b>", "Cộng")] {
+            let found = totals_of(&rows(&[("a", "1.200,5"), ("b", "800,5"), (label, "2.100")]));
+            assert_eq!(found, [format!("row '{shown}', column 2: 2.100 is written, the rows above give 2001")]);
+        }
+        // the thousands mark in some numbers only: the other style would read 1.24 beside 980
+        for (cells, message) in [
+            (&[("a", "1.240"), ("b", "980"), ("Tổng", "2.320")][..], "row 'Tổng', column 2: 2.320 is written, the rows above give 2220"),
+            (&[("a", "1,200円"), ("b", "800円"), ("合計", "2,100円")], "row '合計', column 2: 2,100円 is written, the rows above give 2000"),
+            (&[("a", "1,240"), ("b", "980"), ("c", "1,100"), ("Total", "4,320")], "row 'Total', column 2: 4,320 is written, the rows above give 3320"),
+            (&[("a", "980"), ("b", "900"), ("Total", "1,980")], "row 'Total', column 2: 1,980 is written, the rows above give 1880"),
+            (&[("a", "0.125"), ("b", "0.250"), ("Total", "0.475")], "row 'Total', column 2: 0.475 is written, the rows above give 0.375"),
+        ] {
+            assert_eq!(totals_of(&rows(cells)), [message]);
+        }
+        // the label as a header cell, the total in <tfoot>, a label over two columns
+        for total in [
+            "<tr><th scope=row>Total</th><td>84</td></tr>",
+            "</tbody><tfoot><tr><th>Total</th><td>84</td></tr></tfoot>",
+        ] {
+            assert_eq!(totals_of(&format!("{}{total}", rows(&[("a", "66"), ("b", "8")]))).len(), 1, "{total}");
+        }
+        let three = "<tr><td>1<td>a<td>66<tr><td>2<td>b<td>8<tr><td colspan=2>Total<td>";
+        assert_eq!(totals_of(&format!("{three}84")), ["row 'Total', column 3: 84 is written, the rows above give 74"]);
+        assert_eq!(totals_of(&format!("{three}74")), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_total_that_is_right_or_no_sum() {
+        for good in [
+            &[("a", "66"), ("b", "8"), ("Total", "74")][..],
+            &[("a", "1,200円"), ("b", "△200円"), ("合計", "1,000円")],
+            &[("a", "1.200"), ("b", "1.300"), ("Tổng", "2.500")],
+            &[("a", "33.3"), ("b", "33.3"), ("c", "33.3"), ("Total", "100.0")],
+            &[("a", "1.240"), ("b", "980"), ("Tổng", "2.220")],
+            &[("a", "1,240"), ("b", "980"), ("c", "1,100"), ("Total", "3,320")],
+            &[("a", "1.250"), ("b", "2"), ("Total", "3.250")],
+            &[("a", "0.125"), ("b", "0.250"), ("Total", "0.375")],
+            &[("a", "1.125"), ("b", "0.5"), ("Total", "1.625")],
+            // the mean with three decimals, a weighted mean of thousands
+            &[("a", "3"), ("b", "4"), ("c", "5.5"), ("Total", "4.167")],
+            &[("a", "4"), ("b", "5"), ("Total", "4.500")],
+            &[("a", "1.240"), ("b", "980"), ("Tổng", "1.100")],
+            &[("a", "10"), ("小計", "10"), ("b", "5"), ("小計", "5"), ("合計", "15")],
+            &[("a", "10"), ("b", "4"), ("Tổng nhóm A", "14"), ("c", "5"), ("d", "1"), ("Tổng nhóm B", "6"), ("Tổng", "20")],
+            &[("a", "10"), ("b", "4"), ("Total", "14"), ("c", "5"), ("d", "1"), ("Total", "6")],
+            // a rate, an average (weighted too), a unit, a dash, one row only, no number
+            &[("a", "80%"), ("b", "60%"), ("Total", "70%")],
+            &[("a", "4.2"), ("b", "3.6"), ("Tổng", "3.8")],
+            &[("a", "3 days"), ("b", "4"), ("Total", "9")],
+            &[("a", "7"), ("b", "–"), ("c", "2"), ("Total", "9")],
+            &[("a", "1"), ("Total", "9")],
+            &[("a", "1"), ("b", "2"), ("Total", "")],
+            // a row that only starts with the word
+            &[("a", "1"), ("b", "2"), ("Tổng hợp yêu cầu", "9")],
+            // a part of the row above, with the word on each row or once
+            &[("a", "100"), ("trong đó: x", "30"), ("b", "50"), ("Tổng", "150")],
+            &[("a", "100"), ("Trong đó:", ""), ("- x", "30"), ("- y", "20"), ("b", "50"), ("Tổng cộng", "150")],
+            &[("a", "100"), ("うち消費税", "10"), ("b", "50"), ("合計", "150")],
+            &[("a", "100"), ("(of which x)", "30"), ("b", "50"), ("Total", "150")],
+            // a discount without its sign, before a tax, and as a remark
+            &[("a", "60"), ("b", "40"), ("Giảm giá", "5"), ("Tổng", "95")],
+            &[("a", "1.200.000"), ("b", "800.000"), ("Tạm tính", "2.000.000"), ("Chiết khấu 5%", "100.000"), ("VAT", "190.000"), ("Tổng cộng", "2.090.000")],
+            &[("a", "600"), ("b", "400"), ("値引", "50"), ("合計", "950")],
+            &[("a", "60"), ("b", "40"), ("Discount given", "5"), ("Total", "100")],
+            &[("a", "60"), ("b", "40"), ("Discount", "-5"), ("Total", "95")],
+            // what was there, came in and went out
+            &[("Tồn đầu kỳ", "10"), ("Nhập", "50"), ("Xuất", "55"), ("Tổng", "5")],
+            &[("前月繰越", "10"), ("入庫", "50"), ("出庫", "55"), ("合計", "5")],
+            &[("Opening balance", "10"), ("In", "50"), ("Out", "55"), ("Total", "5")],
+        ] {
+            assert_eq!(totals_of(&rows(good)), Vec::<String>::new(), "{good:?}");
+        }
+        // a discount does not hide a wrong total, and the number before the name is not the name
+        assert_eq!(totals_of(&rows(&[("a", "60"), ("b", "40"), ("Giảm giá", "5"), ("Tổng", "150")])).len(), 1);
+        assert_eq!(totals_of(&rows(&[("a", "60"), ("b", "40"), ("Discount", "-5"), ("Total", "101")])).len(), 1);
+        assert_eq!(totals_of(&rows(&[("Khai trương đầu năm", "60"), ("Grand opening event", "40"), ("Tổng", "150")])).len(), 1);
+        let numbered = "<tr><td>1<td>a<td>100<tr><td>2<td>trong đó: x<td>30<tr><td>3<td>b<td>50<tr><td colspan=2>Tổng<td>150";
+        assert_eq!(totals_of(numbered), Vec::<String>::new());
+        // a row named like a total is still counted when it holds no sum
+        let named = [("Tổng hợp yêu cầu", "9"), ("b", "2"), ("Tổng", "13")];
+        assert_eq!(totals_of(&rows(&named)), ["row 'Tổng', column 2: 13 is written, the rows above give 11"]);
+        // cells over several rows shift the columns: not read
+        let merged = "<tr><td rowspan=2>a<td>1<td>2<tr><td>3<td>4<tr><td>Total<td>9<td>9";
+        assert_eq!(totals_of(merged), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_text_of_the_template_that_was_not_replaced() {
+        let said = |page: &str| {
+            let scan = scan_html(page).unwrap();
+            let mut rep = Report { path: "r.html", quiet: false, fail: 0, check: 0, waived: 0, waivers: HashMap::new() };
+            let (text, _, _) = out::capture(|| {
+                sample_findings(&scan, &strip_css_comments(&scan.css()), &mut rep);
+                0
+            });
+            (rep.fail, text)
+        };
+        let template = include_str!("../../../../plugins/q-design/skills/print/templates/report.html");
+        let (n, text) = said(template);
+        assert!(n == 1 && text.contains("FAIL H21 r.html: sample text of the template is left: line 11: \"Report title: the main"), "{text}");
+        assert!(text.contains("; 10 more; write the real content"), "{text}");
+        assert_eq!(said(include_str!("../../../../plugins/q-design/skills/print/templates/one-page.html")).0, 1);
+        let (_, text) = said("<p class=meta>Bản 1 · 2026-01-15 · Author or team · Kho A</p><ul>\n<li>Conclusion that follows\n from the results above.</li></ul>");
+        assert!(text.contains("left: line 1: \"Author or team\", line 2: \"Conclusion that follows from the results above.\"; write"), "{text}");
+        for good in [
+            "<title>Báo cáo kho</title><p class=meta>Bản 1 · 2026-01-15 · Nhóm kho · Quý 4</p><li>Kết luận: đổi nhà cung cấp.</li>",
+            "<p>結論を先に書く。</p><p class=meta>第1版 · 2026-01-15 · 物流チーム</p>",
+            "<p>The main cause, with the evidence. Second cause. The report title is short.</p><p>Author or team: Warehouse</p>",
+            "<p>The line <code>Author or team</code> is replaced.</p><pre>Next step, owner, date.</pre>",
+            "<style>/* content: \"Report title\" */ @page { @top-left { content: \"Báo cáo kho\" } }</style>",
+        ] {
+            assert_eq!(said(good), (0, String::new()), "{good}");
+        }
+    }
+
+    #[test]
+    fn the_total_of_a_long_table_is_printed_once() {
+        // a browser repeats a table-footer-group at the foot of every page
+        let css = strip_css_comments(include_str!("../../../../plugins/q-design/skills/print/templates/report.html"));
+        assert!(css.contains("tfoot { display: table-row-group; }"));
     }
 
     #[test]

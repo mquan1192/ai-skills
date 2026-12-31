@@ -46,7 +46,7 @@ The visible metadata line (`class="meta"`) repeats date and version for the read
 
 ## Closed class set
 
-The HTML uses only the classes of the templates: `meta`, `summary`, `num`, `source`, `note`, `status`, `status-ok`, `status-risk`, `status-late`, `appendix`, `keep` (report) and `grid`, `box` (one-page). No `style` attribute, no second `<style>` block, no colour written into an element: every look comes from the template CSS and its tokens. Classes inside an inline `<svg>` chart are free. A report that must follow another template (a company form) keeps its own classes with a tier-2 waiver and a reason (H15, H16; see [quality gates](quality-gates.md)).
+The HTML uses only the classes of the templates: `meta`, `summary`, `num`, `text`, `source`, `note`, `status`, `status-ok`, `status-risk`, `status-late`, `appendix`, `keep` (report) and `grid`, `box` (one-page). No `style` attribute, no second `<style>` block, no colour written into an element: every look comes from the template CSS and its tokens. Classes inside an inline `<svg>` chart are free. A report that must follow another template (a company form) keeps its own classes with a tier-2 waiver and a reason (H15, H16; see [quality gates](quality-gates.md)).
 
 ## Page types
 

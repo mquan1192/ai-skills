@@ -147,7 +147,7 @@ fn paren(parts: &[&str]) -> String {
     if set.is_empty() { String::new() } else { format!(" ({})", set.join(", ")) }
 }
 
-/// Every edge in words, then the nodes no edge touches and the groups. `details` adds the items / fields: they are in
+/// Every edge in words, then the nodes no edge touches and the groups. `details` adds the roles, items and fields: they are in
 /// the drawing, but too long for one line of Mermaid source.
 pub(super) fn describe(m: &Model, details: bool) -> String {
     let w = words(m);
@@ -202,7 +202,7 @@ pub(super) fn describe(m: &Model, details: bool) -> String {
             .iter()
             .enumerate()
             .filter_map(|(i, n)| {
-                let mut lines: Vec<String> = n.items.iter().map(|x| one_line(x)).collect();
+                let mut lines: Vec<String> = n.role.iter().chain(&n.items).map(|x| one_line(x)).collect();
                 lines.extend(n.fields.iter().map(er::field_words));
                 (!lines.is_empty()).then(|| format!("{} = {}", name(i), lines.join(", ")))
             })

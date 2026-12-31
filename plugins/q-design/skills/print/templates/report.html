@@ -18,7 +18,7 @@
   --color-rule: #d8deea; --color-rule-strong: #77849b; --color-accent: #1758c7; --color-table-head: #e8effc;
   --color-positive: #146443; --color-warning: #785008; --color-danger: #b02c3e;
   --size-body: 10.5pt; --size-small: 9pt; --size-caption: 9pt; --size-h1: 18pt; --size-h2: 14pt; --size-h3: 12pt;
-  --font-latin: "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-latin: "Liberation Sans", "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
   --font-ja: "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "IPAexGothic", "IPAPGothic", "IPAGothic", sans-serif;
   --font-mono: Consolas, "Cascadia Mono", Menlo, monospace;
   --page-measure: 160mm; --page-font: var(--font-latin);
@@ -34,7 +34,8 @@
 @page :first { @top-left { content: none; } }
 html { background: var(--color-paper); }
 body { margin: 0 auto; max-width: var(--page-measure); color: var(--color-text);
-  font-family: var(--font-latin); font-size: var(--size-body); line-height: 1.45; }
+  font-family: var(--font-latin); font-size: var(--size-body); line-height: 1.45;
+  font-variant-ligatures: no-contextual; }
 /* language: fonts, line breaks and heading height follow lang, also on a passage inside another language.
    The font is set only where lang is written; it inherits, so code and inlined charts keep their own font. */
 [lang|="vi"], [lang|="en"] { font-family: var(--font-latin); }
@@ -54,10 +55,20 @@ p, li { orphans: 3; widows: 3; }
 table { width: 100%; border-collapse: collapse; margin: 2mm 0 6mm; font-size: var(--size-small); }
 caption { caption-side: top; text-align: left; font-weight: 600; padding-bottom: 1.5mm; }
 thead { display: table-header-group; }
+tfoot { display: table-row-group; } /* a total once, after the last row: browsers print a tfoot at the foot of every page */
 tr, figure, .keep { break-inside: avoid; page-break-inside: avoid; }
 th, td { padding: 1.2mm 2mm; border-bottom: 0.5pt solid var(--color-rule); text-align: left; vertical-align: top; }
 th { background: var(--color-table-head); border-bottom: 0.75pt solid var(--color-rule-strong); font-weight: 600; }
-.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* digits: every font of --font-latin has digits of equal width. No tabular-nums and no contextual letters: with some
+   fonts (Inter) they put codes into the PDF that other programs read as nonsense (P11). */
+.num { text-align: right; font-kerning: none; white-space: nowrap; }
+/* class "text" on the cells and the header of a column with sentences: it takes the free width; every other column is as
+   wide as its longest value, which never wraps (a header longer than that may) */
+table:has(td.text) :is(th, td):not(.text) { width: 1%; }
+table:has(td.text) td:not(.text) { white-space: nowrap; }
+table:has(td.text) th { white-space: normal; overflow-wrap: normal; word-break: keep-all; }
+table:has(tr > :nth-child(6)) :is(th, td) { padding-inline: 1.2mm; } /* six columns or more */
+table:has(tbody tr:nth-child(26)) :is(th, td) { padding-block: 0.7mm; line-height: 1.3; } /* long table: tighter rows */
 tfoot td { font-weight: 600; border-top: 0.75pt solid var(--color-rule-strong); }
 figure { margin: 2mm 0 6mm; }
 figure svg, figure img { display: block; max-width: 100%; height: auto; } /* a wider image would shrink every page */

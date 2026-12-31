@@ -8,19 +8,19 @@ pub struct Marks {
     pub decimal: char,
 }
 
-/// Vietnamese: `1.234,5`; Japanese and English: `1,234.5`. `--decimal-comma` keeps the comma of the file.
-pub fn marks(lang: &str, decimal_comma: bool) -> Marks {
-    if lang == "vi" || decimal_comma { Marks { group: '.', decimal: ',' } } else { Marks { group: ',', decimal: '.' } }
+/// Vietnamese: `1.234,5`; Japanese and English: `1,234.5`. The marks of the file do not matter.
+pub fn marks(lang: &str) -> Marks {
+    if lang == "vi" { Marks { group: '.', decimal: ',' } } else { Marks { group: ',', decimal: '.' } }
 }
 
-/// `text` is a plain number (`-1234.50`, or `1234,50` with a decimal comma). Text in exponent form stays as it is.
+/// `text` is a plain number (`-1234.50`). Text in exponent form stays as it is.
 pub fn localize(text: &str, m: Marks) -> String {
     let body = text.trim_start_matches(['-', '+', '−']);
     let sign = text.strip_suffix(body).unwrap_or("");
     if body.contains(['e', 'E']) {
         return text.to_owned();
     }
-    let (int, frac) = match body.split_once(['.', ',']) {
+    let (int, frac) = match body.split_once('.') {
         Some((i, f)) => (i, Some(f)),
         None => (body, None),
     };
@@ -112,7 +112,7 @@ mod tests {
 
     #[test]
     fn marks_follow_the_language() {
-        let vi = marks("vi", false);
+        let vi = marks("vi");
         for (raw, want) in [
             ("1234567", "1.234.567"),
             ("2500000", "2.500.000"),
@@ -125,10 +125,9 @@ mod tests {
         ] {
             assert_eq!(localize(raw, vi), want);
         }
-        assert_eq!(localize("1234567.8", marks("ja", false)), "1,234,567.8");
-        assert_eq!(localize("1234,5", marks("en", true)), "1.234,5");
+        assert_eq!(localize("1234567.8", marks("ja")), "1,234,567.8");
         assert_eq!(percent(0.2346, vi), "23,5%");
-        assert_eq!(percent(1.0, marks("en", false)), "100.0%");
+        assert_eq!(percent(1.0, marks("en")), "100.0%");
     }
 
     #[test]

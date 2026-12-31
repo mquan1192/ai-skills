@@ -1,11 +1,11 @@
 //! Port of plugins/q-design/skills/diagram/scripts/diagram.py @71763a35b18d.
 //!
 //! One diagram from a small JSON spec: SVG, draw.io or Mermaid. Types: flow, block, sequence, state, er; limits per
-//! diagram 9 nodes / 12 edges. Exit 0 = written / check passed, 1 = the spec or the layout has a problem (nothing
+//! diagram: `limits`. Exit 0 = written / check passed, 1 = the spec or the layout has a problem (nothing
 //! written), 2 = usage (bad option, unreadable spec file, output exists without `--force`).
 //!
 //! Split: this file = constants, spec check (`validate`), sizes, `build`, summary / JSON and the
-//! command line; `diagram/layout.rs` = layered layout, edge routing, labels, sequence layout, frame and layout
+//! command line; `diagram/spine.rs` = a flow around its main path; `diagram/layout.rs` = layered layout, edge routing, labels, sequence layout, frame and layout
 //! checks; `diagram/render.rs` = SVG, draw.io and Mermaid writers; `diagram/er.rs` = what only type `er` needs;
 //! `diagram/alt.rs` = the diagram in words (title and description).
 
@@ -13,7 +13,9 @@ mod alt;
 mod er;
 mod layout;
 mod render;
+mod spine;
 
+use crate::svg_chart::wrap::wrap_name;
 use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Map, Opts, Value};
@@ -22,8 +24,8 @@ use std::path::Path;
 
 // ---------------------------------------------------------------------------------------------- constants
 
-const MAX_NODES: usize = 9;
-const MAX_EDGES: usize = 12;
+/// Other orders tried when the first layout has a problem.
+const TRIES: u32 = 40;
 const LABEL_MAX_CHARS: usize = 40;
 const LABEL_MAX_LINES: usize = 2;
 const WRAP_PX: f64 = 190.0;
@@ -53,8 +55,8 @@ const MUTED: &str = "#718096";
 #[cfg(test)]
 const TONE_MIN_CONTRAST: f64 = 4.5;
 
-const TOP_KEYS: [&str; 9] = ["type", "title", "direction", "lang", "order", "nodes", "edges", "groups", "note"];
-const NODE_KEYS: [&str; 6] = ["id", "label", "shape", "items", "group", "tone"];
+const TOP_KEYS: [&str; 10] = ["type", "title", "direction", "lang", "order", "nodes", "edges", "groups", "note", "role_fill"];
+const NODE_KEYS: [&str; 7] = ["id", "label", "shape", "items", "group", "tone", "role"];
 const EDGE_KEYS: [&str; 5] = ["from", "to", "label", "style", "kind"];
 const GROUP_KEYS: [&str; 2] = ["id", "label"];
 const RESERVED: [&str; 18] = [
@@ -80,7 +82,13 @@ fn tone_names() -> Vec<&'static str> {
     TONES.iter().map(|t| t.0).collect()
 }
 
+/// The look of a step without a role beside steps that have a fill.
+const PLAIN: &str = "plain";
+
 fn tone_colors(name: &str) -> Option<(&'static str, &'static str, &'static str)> {
+    if name == PLAIN {
+        return Some(("#FFFFFF", "#3B4A5A", INK));
+    }
     TONES.iter().find(|t| t.0 == name).map(|t| (t.1, t.2, t.3))
 }
 
@@ -127,6 +135,16 @@ fn type_def(kind: &str) -> Option<TypeDef> {
         "er" => TypeDef { shapes: &["entity"], default: "entity", dir: "LR" },
         _ => return None,
     })
+}
+
+/// Most nodes and edges of a diagram. A flow around its main path is clean up to 24 nodes (239 of 240 random ones with
+/// 6 to 24 nodes pass, 2026-12-31), tables up to 16 (30 of 30 with 24 edges); blocks in groups pass in 13 of 30 with 9 nodes and 12 edges already.
+fn limits(kind: &str) -> (usize, usize) {
+    match kind {
+        "flow" => (24, 36),
+        "er" => (16, 24),
+        _ => (9, 12),
+    }
 }
 
 fn rank_gap(direction: &str) -> f64 {
@@ -292,8 +310,17 @@ impl AtChar for Vec<char> {
     }
 }
 
-/// Greedy wrap at spaces; text without spaces (Japanese) breaks between characters.
+/// Greedy wrap at spaces; Japanese text breaks between words where that takes no line more.
 pub(crate) fn wrap(s: &str, size: f64, width: f64) -> Vec<String> {
+    let lines = wrap_greedy(s, size, width);
+    if lines.len() < 2 || !s.chars().any(text::east_asian_wide) {
+        return lines;
+    }
+    Some(wrap_name(s, size, width)).filter(|l| l.len() <= lines.len()).unwrap_or(lines)
+}
+
+/// Text without spaces breaks between characters.
+fn wrap_greedy(s: &str, size: f64, width: f64) -> Vec<String> {
     let tokens: Vec<String> = if text::strip(s).contains(' ') { tokens_ws(s) } else { s.chars().map(String::from).collect() };
     let mut lines: Vec<String> = Vec::new();
     let mut cur = String::new();
@@ -417,11 +444,14 @@ pub(crate) enum Route {
     Same,
 }
 
+#[derive(Clone)]
 pub(crate) struct Node {
     pub id: String,
     pub label: String,
     pub lines: Vec<String>,
     pub items: Vec<String>,
+    /// `flow` only: who does the step.
+    pub role: Option<String>,
     pub shape: String,
     pub group: Option<String>,
     pub tone: Option<String>,
@@ -431,6 +461,7 @@ pub(crate) struct Node {
     pub h: f64,
 }
 
+#[derive(Clone)]
 pub(crate) struct Edge {
     pub from: usize,
     pub to: usize,
@@ -447,11 +478,13 @@ pub(crate) struct Edge {
     pub note_box: Option<B>,
 }
 
+#[derive(Clone)]
 pub(crate) struct Group {
     pub id: String,
     pub label: String,
 }
 
+#[derive(Clone)]
 pub(crate) struct Model {
     pub ty: String,
     pub title: String,
@@ -473,9 +506,25 @@ pub(crate) struct Model {
     pub w: i64,
     pub h: i64,
     pub seq_bottom: f64,
+    /// Drawn by `spine`: less air, larger small print.
+    pub compact: bool,
+    /// Size in print with the other `direction`, when that is clearly larger.
+    pub turned: Option<f64>,
 }
 
 impl Model {
+    fn line_h(&self) -> f64 {
+        if self.compact { spine::LINE_H } else { LH }
+    }
+
+    fn edge_font(&self) -> f64 {
+        if self.compact { spine::FONT_ROLE } else { FONT_EDGE }
+    }
+
+    fn margin(&self) -> f64 {
+        if self.compact { 14.0 } else { MARGIN }
+    }
+
     pub fn id(&self, i: usize) -> &str {
         self.nodes.get(i).map_or("", |n| n.id.as_str())
     }
@@ -649,19 +698,20 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
         p.push(Problem::new("S03", "edges", "\"edges\" and \"groups\" must be lists.", format!("start from --example {kind}.")));
         return (None, p);
     };
-    if nodes.len() > MAX_NODES {
+    let (max_nodes, max_edges) = limits(kind);
+    if nodes.len() > max_nodes {
         p.push(Problem::new(
             "S04",
             "nodes",
-            format!("{} nodes (max {MAX_NODES}).", nodes.len()),
-            "split into two diagrams (overview + detail), or merge steps into one node with \"items\".",
+            format!("{} nodes (max {max_nodes}).", nodes.len()),
+            "split into two diagrams (overview + detail), or merge steps into one node with \"items\" and tell the user.",
         ));
     }
-    if edges.len() > MAX_EDGES {
+    if edges.len() > max_edges {
         p.push(Problem::new(
             "S04",
             "edges",
-            format!("{} edges (max {MAX_EDGES}).", edges.len()),
+            format!("{} edges (max {max_edges}).", edges.len()),
             "split the diagram, or drop edges the reader does not need.",
         ));
     }
@@ -763,7 +813,7 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
         }
         let mut tone: Option<String> = None;
         if let Some(v) = n.get("tone") {
-            match v.as_str().filter(|s| tone_colors(s).is_some()) {
+            match v.as_str().filter(|s| tone_names().contains(s)) {
                 None => p.push(Problem::new(
                     "S03",
                     &whr,
@@ -827,6 +877,20 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
             ));
             items.clear();
         }
+        let mut role = None;
+        match n.get("role") {
+            None => {}
+            Some(_) if kind != "flow" => {
+                p.push(Problem::new("S03", &whr, "\"role\" is only for type \"flow\".", "put it into the label or into \"items\"."));
+            }
+            Some(Value::String(s)) if chars(s) <= LABEL_MAX_CHARS => role = Some(alt::one_line(s)).filter(|s| !s.is_empty()),
+            Some(_) => p.push(Problem::new(
+                "S06",
+                &whr,
+                format!("role must be text of at most {LABEL_MAX_CHARS} characters."),
+                "write who does the step, 1-3 words.",
+            )),
+        }
         let fields = if is_er { er::read_fields(n.get("fields"), &whr, &mut p) } else { Vec::new() };
         let lines = if label.is_empty() { Vec::new() } else { wrap(&label, FONT, if is_er { er::WRAP_ENTITY } else { WRAP_PX }) };
         if chars(&label) > LABEL_MAX_CHARS || lines.len() > LABEL_MAX_LINES {
@@ -883,6 +947,7 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
             label,
             lines,
             items,
+            role,
             shape,
             group: if gids.is_empty() { None } else { group_v.and_then(Value::as_str).map(str::to_owned) },
             tone,
@@ -1021,8 +1086,15 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
             ));
         }
     }
+    let fill = obj.get("role_fill");
+    if let Some(v) = fill.filter(|v| !v.is_boolean() || kind != "flow") {
+        p.push(Problem::new("S03", "role_fill", format!("role_fill is {}.", pyjson::repr(v)), "use true or false, for type \"flow\" only."));
+    }
     if !p.is_empty() {
         return (None, p);
+    }
+    if fill.and_then(Value::as_bool).unwrap_or(true) {
+        fill_roles(&mut model_nodes);
     }
     let m = Model {
         ty: kind.to_owned(),
@@ -1044,11 +1116,31 @@ fn validate(spec: &Value) -> (Option<Model>, Vec<Problem>) {
         w: 0,
         h: 0,
         seq_bottom: 0.0,
+        compact: false,
+        turned: None,
     };
     (Some(m), p)
 }
 
 static EMPTY: Vec<Value> = Vec::new();
+
+/// One quiet fill per role, in the order they appear. Not when the spec sets its own tones, when there is one role
+/// only, or when there are more roles than colours: the role stands in the box anyway.
+fn fill_roles(nodes: &mut [Node]) {
+    let mut roles: Vec<String> = Vec::new();
+    for r in nodes.iter().filter_map(|n| n.role.clone()) {
+        if !roles.contains(&r) {
+            roles.push(r);
+        }
+    }
+    if roles.len() < 2 || roles.len() > TONES.len() || nodes.iter().any(|n| n.tone.is_some()) {
+        return;
+    }
+    for n in nodes {
+        let k = n.role.as_ref().and_then(|r| roles.iter().position(|x| x == r));
+        n.tone = Some(k.and_then(|k| TONES.get(k)).map_or(PLAIN, |t| t.0).to_owned());
+    }
+}
 
 impl Edge {
     fn src_id<'a>(&self, nodes: &'a [Node]) -> &'a str {
@@ -1060,6 +1152,13 @@ impl Edge {
 }
 
 // ---------------------------------------------------------------------------------------------- node size
+
+/// Height of the text of a node.
+fn body_height(n: &Node, lh: f64) -> f64 {
+    n.lines.len() as f64 * FONT * lh
+        + if n.role.is_some() { spine::FONT_ROLE * lh } else { 0.0 }
+        + if n.items.is_empty() { 0.0 } else { 8.0 + n.items.len() as f64 * FONT_ITEM * lh }
+}
 
 fn size_node(n: &mut Node) {
     match n.shape.as_str() {
@@ -1084,15 +1183,12 @@ fn size_node(n: &mut Node) {
     let label_w = n.lines.iter().map(|l| text_w(l, FONT)).fold(0.0, f64::max);
     let item_lines: Vec<String> = n.items.iter().map(|i| format!("\u{2022} {i}")).collect();
     let items_w = item_lines.iter().map(|l| text_w(l, FONT_ITEM)).fold(0.0, f64::max);
-    let cw = label_w.max(items_w);
-    let ch = n.lines.len() as f64 * FONT * LH
-        + if item_lines.is_empty() { 0.0 } else { 8.0 + item_lines.len() as f64 * FONT_ITEM * LH };
+    let role_w = n.role.as_ref().map_or(0.0, |r| text_w(r, spine::FONT_ROLE));
+    let cw = label_w.max(items_w).max(role_w);
+    let ch = body_height(n, LH);
     let (mut w, mut h) = (MIN_W.max(cw + 2.0 * PAD_X), MIN_H.max(ch + 2.0 * PAD_Y));
     match n.shape.as_str() {
-        "decision" => {
-            w = 150.0_f64.max(cw * 1.55 + 40.0);
-            h = 76.0_f64.max(ch * 1.9 + 30.0);
-        }
+        "decision" => w += 2.0 * spine::TIP,
         "start" | "end" => w += h * 0.5,
         "io" => w += 28.0,
         "store" => h += 16.0,
@@ -1104,6 +1200,52 @@ fn size_node(n: &mut Node) {
 
 // ---------------------------------------------------------------------------------------------- build
 
+fn other_way(m: &Model) -> &'static str {
+    if m.direction == "TB" { "LR" } else { "TB" }
+}
+
+/// Place and route the sized nodes of `m`: `(drawing, problems, warnings)`.
+fn lay_out(mut m: Model) -> (Model, Vec<Problem>, Vec<Problem>) {
+    let draw = |mut m: Model, turn: u32| {
+        layout::layered(&mut m, turn);
+        layout::place_labels(&mut m);
+        layout::frame(&mut m);
+        let (problems, warnings) = layout::check_layout(&m);
+        (m, problems, warnings)
+    };
+    if m.ty == "sequence" {
+        layout::sequence_layout(&mut m);
+        m.groups.clear();
+        layout::frame(&mut m);
+        let (problems, warnings) = layout::check_layout(&m);
+        (m, problems, warnings)
+    } else {
+        let first = draw(m.clone(), 0);
+        let around = |mut m: Model| {
+            if m.ty != "flow" || m.direction != "TB" || m.order != "auto" || !spine::spine(&mut m) {
+                return None;
+            }
+            layout::place_labels(&mut m);
+            layout::frame(&mut m);
+            let (problems, warnings) = layout::check_layout(&m);
+            Some((m, problems, warnings)).filter(|d| d.1.is_empty())
+        };
+        let main = around(m.clone());
+        // another order inside the layers often solves it; the spec may ask for its own order
+        let other = if first.1.is_empty() || m.order == "input" {
+            None
+        } else {
+            (1..=TRIES).map(|turn| draw(m.clone(), turn)).filter(|d| d.1.is_empty()).min_by_key(|d| d.0.crossings)
+        };
+        let layered = other.unwrap_or(first);
+        // a straight main line is worth one crossing more
+        match main {
+            Some(d) if !layered.1.is_empty() || d.0.crossings <= layered.0.crossings + 1 => d,
+            _ => layered,
+        }
+    }
+}
+
 /// `(model or None, problems, warnings)`.
 fn build(spec: &Value) -> (Option<Model>, Vec<Problem>, Vec<Problem>) {
     let (m, problems) = validate(spec);
@@ -1111,15 +1253,23 @@ fn build(spec: &Value) -> (Option<Model>, Vec<Problem>, Vec<Problem>) {
     for n in &mut m.nodes {
         size_node(n);
     }
-    if m.ty == "sequence" {
-        layout::sequence_layout(&mut m);
-        m.groups.clear();
-    } else {
-        layout::layered(&mut m);
-        layout::place_labels(&mut m);
+    let sized = m.clone();
+    let (mut m, problems, mut warnings) = lay_out(m);
+    if print_pt(&m, PAGE.0, PAGE.1) < MIN_PT && m.ty != "sequence" {
+        // advise the other direction only when it was tried and helps
+        let (o, bad, _) = lay_out(Model { direction: other_way(&m).to_owned(), ..sized });
+        let pt = print_pt(&o, PAGE.0, PAGE.1);
+        m.turned = Some(pt).filter(|pt| bad.is_empty() && *pt >= print_pt(&m, PAGE.0, PAGE.1) + 0.5);
     }
-    layout::frame(&mut m);
-    let (problems, mut warnings) = layout::check_layout(&m);
+    if m.w > 1800 || m.h > 2400 {
+        let turn = if m.turned.is_some() { format!("set \"direction\": \"{}\", or ", other_way(&m)) } else { String::new() };
+        warnings.push(Problem::new(
+            "W02",
+            "size",
+            format!("the drawing is {} x {} px; it will be small on a page.", m.w, m.h),
+            format!("{turn}split the diagram."),
+        ));
+    }
     if m.ty == "state" && m.edges.iter().any(|e| e.style == "dashed") {
         warnings.push(Problem::new(
             "W03",
@@ -1282,6 +1432,7 @@ fn summary(m: Option<&Model>, spec_path: &str, problems: &[Problem], warnings: &
     for w in warnings.iter().take(5) {
         lines.push(w.line());
     }
+    lines.extend(m.filter(|_| problems.is_empty()).map(print_line));
     for path in written {
         lines.push(format!("{}{path}", if dry { "would write " } else { "wrote " }));
     }
@@ -1289,10 +1440,66 @@ fn summary(m: Option<&Model>, spec_path: &str, problems: &[Problem], warnings: &
         if written.iter().any(|p| p.ends_with(".md") || p.ends_with(".mmd")) {
             lines.push("note: Mermaid is laid out by the Markdown viewer; the layout check covers .svg / .drawio only.".to_owned());
         }
-        lines.push("check: layout has no overlap (text width is estimated; open the SVG once before handing it over).".to_owned());
+        let state = match m.map_or(0, |m| layout::covered(m).len()) {
+            0 => "layout has no overlap".to_owned(),
+            n => format!("no box or label overlaps another one, but a line runs behind a label in {n} place(s), see W05"),
+        };
+        lines.push(format!("check: {state} (text width is estimated; look at it once before handing it over: q design shot)."));
     }
     lines.truncate(SUMMARY_MAX_LINES);
     lines.join("\n")
+}
+
+/// Text area of an A4 page in mm, and the smallest print a reader takes on paper.
+const PAGE: (f64, f64) = (170.0, 247.0);
+const MIN_PT: f64 = 7.0;
+
+/// Size in pt of the smallest text of the SVG on a page of `w` x `h` mm; a small drawing is not blown up.
+fn print_pt(m: &Model, w: f64, h: f64) -> f64 {
+    let svg = render::render_svg(m);
+    let least = svg.split("font-size=\"").skip(1).filter_map(|t| t.split('"').next()?.parse::<f64>().ok()).fold(f64::MAX, f64::min);
+    let mm = (w / m.w.max(1) as f64).min(h / m.h.max(1) as f64).min(25.4 / 96.0);
+    if least == f64::MAX { 0.0 } else { (least * mm * 72.0 / 25.4 * 10.0).floor() / 10.0 }
+}
+
+/// How large the text is in print.
+fn print_line(m: &Model) -> String {
+    let (up, across) = (print_pt(m, PAGE.0, PAGE.1), print_pt(m, PAGE.1, PAGE.0));
+    let said = format!("on A4 portrait ({} x {} mm) the smallest label is {up:.1} pt", PAGE.0, PAGE.1);
+    if up >= MIN_PT || up == 0.0 {
+        return format!("print: {said}.");
+    }
+    let turn = m.turned.map(|pt| format!("\"direction\": \"{}\" ({pt:.1} pt)", other_way(m)));
+    if across >= MIN_PT {
+        let turn = turn.map_or_else(String::new, |t| format!(", or set {t}"));
+        return format!("CHECK print: {said} (aim: {MIN_PT:.0} or more), on A4 landscape {across:.1} pt. Fix: print it on a landscape page{turn}.");
+    }
+    let (limit, less) = if m.w as f64 / PAGE.0 > m.h as f64 / PAGE.1 { ("width", narrower(m)) } else { ("height", lower(m)) };
+    let ways: Vec<String> = turn.into_iter().chain(less.into_iter().map(str::to_owned)).collect();
+    let first = if ways.is_empty() { String::new() } else { format!(": {}; if that is not enough", ways.join(", ")) };
+    let part = if m.ty == "er" { "each part (about 4 tables)" } else { "each part" };
+    format!("CHECK print: {said} (aim: {MIN_PT:.0} or more). Fix: the {limit} is the limit{first}, keep this file as the complete drawing and add a detail diagram for {part}.")
+}
+
+/// What makes this drawing narrower.
+fn narrower(m: &Model) -> Vec<&'static str> {
+    match m.ty.as_str() {
+        "sequence" => vec!["shorter messages and names"],
+        "er" => vec!["only the key columns in \"fields\", short types and notes"],
+        _ => vec!["shorter labels"],
+    }
+}
+
+/// What makes this drawing lower: only what it has.
+fn lower(m: &Model) -> Vec<&'static str> {
+    let has = |f: fn(&Node) -> bool| m.nodes.iter().any(f);
+    let ways = [
+        (has(|n| !n.fields.is_empty()), "only the key columns in \"fields\""),
+        (has(|n| !n.items.is_empty()), "fewer \"items\""),
+        (has(|n| n.lines.len() > 1), "labels of one line"),
+        (has(|n| n.role.is_some()), "no \"role\" (say in the text who does what)"),
+    ];
+    ways.into_iter().filter(|w| w.0).map(|w| w.1).collect()
 }
 
 fn as_json(m: Option<&Model>, problems: &[Problem], warnings: &[Problem], written: &[String], dry: bool) -> String {
@@ -1311,6 +1518,7 @@ fn as_json(m: Option<&Model>, problems: &[Problem], warnings: &[Problem], writte
         data.insert("nodes".into(), Value::from(m.nodes.len()));
         data.insert("edges".into(), Value::from(m.edges.len()));
         data.insert("crossings".into(), Value::from(m.crossings));
+        data.insert("a4_portrait_pt".into(), Value::from(print_pt(m, PAGE.0, PAGE.1)));
         data.insert("size_px".into(), Value::Array(vec![Value::from(m.w), Value::from(m.h)]));
     }
     let dump = |d: &Map<String, Value>| pyjson::dumps(&Value::Object(d.clone()), Opts::utf8().indent(1));
@@ -1424,11 +1632,273 @@ mod tests {
 
     #[test]
     fn examples_have_no_layout_problem() {
-        for (kind, size) in [("flow", (465, 761)), ("block", (760, 359)), ("sequence", (544, 528)), ("state", (328, 811)), ("er", (1025, 361))] {
+        for (kind, size) in [("flow", (371, 378)), ("block", (760, 359)), ("sequence", (544, 528)), ("state", (328, 811)), ("er", (1025, 361))] {
             let (m, problems) = build_example(kind);
             assert!(problems.is_empty(), "{kind}: {:?}", problems.iter().map(Problem::line).collect::<Vec<_>>());
             assert_eq!((m.w, m.h), size, "{kind}");
         }
+    }
+
+    fn spec(kind: &str, nodes: &[(&str, &str)], edges: &[(&str, &str)]) -> Value {
+        let nodes: Vec<String> = nodes.iter().map(|(id, more)| format!("{{\"id\":\"{id}\",\"label\":\"Bước {id}\"{more}}}")).collect();
+        let more = if kind == "er" { ",\"card\":\"1:N\"" } else { "" };
+        let edges: Vec<String> = edges.iter().map(|(a, b)| format!("{{\"from\":\"{a}\",\"to\":\"{b}\"{more}}}")).collect();
+        let groups = if kind == "block" { "\"groups\":[{\"id\":\"g1\"},{\"id\":\"g2\"},{\"id\":\"g3\"}]," } else { "" };
+        pyjson::loads(&format!("{{\"type\":\"{kind}\",{groups}\"nodes\":[{}],\"edges\":[{}]}}", nodes.join(","), edges.join(","))).expect("json")
+    }
+
+    #[test]
+    fn long_flows_and_tables_fit() {
+        let ids: Vec<String> = (0..25).map(|k| format!("s{k}")).collect();
+        let nodes = |n: usize| ids.iter().take(n).map(|i| (i.as_str(), "")).collect::<Vec<_>>();
+        for (kind, max) in [("flow", 24), ("er", 16)] {
+            let mut edges: Vec<(&str, &str)> = ids.windows(2).take(max - 1).filter_map(|w| Some((w.first()?.as_str(), w.get(1)?.as_str()))).collect();
+            edges.extend([("s1", "s3"), ("s4", "s2"), ("s5", "s8"), ("s9", "s11")]);
+            let (m, problems, _) = build(&spec(kind, &nodes(max), &edges));
+            assert!(problems.is_empty(), "{kind}: {:?}", problems.iter().map(Problem::line).collect::<Vec<_>>());
+            assert_eq!(m.map(|m| m.nodes.len()), Some(max));
+            let (_, problems, _) = build(&spec(kind, &nodes(max + 1), &edges));
+            let want = format!("S04 nodes: {} nodes (max {max}). Fix: split into two diagrams (overview + detail), or merge steps into one node with \"items\" and tell the user.", max + 1);
+            assert_eq!(problems.first().map(Problem::line), Some(want));
+        }
+        // a block diagram keeps its limit
+        let (_, problems, _) = build(&spec("state", &nodes(10), &[]));
+        assert!(problems.iter().any(|p| p.message == "10 nodes (max 9)."));
+    }
+
+    /// 14 steps, 6 decisions, 4 roles: the request that a drawing by hand solved better than the layers did.
+    const PURCHASE: &str = r#"{"type":"flow","lang":"vi","title":"Quy trình mua hàng","nodes":[
+            {"id":"s","label":"Bắt đầu","shape":"start"},{"id":"b1","label":"1. Lập phiếu yêu cầu mua","role":"Người yêu cầu"},
+            {"id":"b2","label":"2. Xem phiếu: đồng ý?","role":"Trưởng bộ phận","shape":"decision"},
+            {"id":"b3","label":"3. Kiểm tra tồn kho: còn hàng?","role":"Mua hàng","shape":"decision"},
+            {"id":"xk","label":"Xuất kho","role":"Mua hàng"},{"id":"k1","label":"Kết thúc","shape":"end"},
+            {"id":"b4","label":"4. Lấy báo giá (ít nhất 3 NCC)","role":"Mua hàng"},
+            {"id":"b5","label":"5. Lập bảng so sánh báo giá","role":"Mua hàng"},
+            {"id":"b6","label":"6. Kiểm tra ngân sách: đủ?","role":"Kế toán","shape":"decision"},
+            {"id":"b7","label":"7. Đơn từ 50 triệu trở lên?","shape":"decision"},
+            {"id":"b8","label":"8. Duyệt đơn?","role":"Giám đốc","shape":"decision"},
+            {"id":"k2","label":"Kết thúc: phiếu bị hủy","shape":"end"},{"id":"b9","label":"9. Gửi đơn đặt hàng cho NCC","role":"Mua hàng"},
+            {"id":"b10","label":"10. NCC giao hàng, nhận hàng","role":"Người yêu cầu"},
+            {"id":"b11","label":"11. Kiểm tra số lượng, chất lượng: đạt?","role":"Người yêu cầu","shape":"decision"},
+            {"id":"b12","label":"12. Yêu cầu NCC đổi hàng","role":"Mua hàng"},
+            {"id":"b13","label":"13. Đối chiếu đơn, phiếu nhận, hóa đơn","role":"Kế toán"},
+            {"id":"b14","label":"14. Thanh toán, lưu hồ sơ","role":"Kế toán"},{"id":"k3","label":"Kết thúc","shape":"end"}],
+            "edges":[{"from":"s","to":"b1"},{"from":"b1","to":"b2"},{"from":"b2","to":"b3","label":"Đồng ý"},
+            {"from":"b2","to":"b1","label":"Không: kèm lý do"},{"from":"b3","to":"xk","label":"Còn hàng"},{"from":"xk","to":"k1"},
+            {"from":"b3","to":"b4","label":"Hết hàng"},{"from":"b4","to":"b5"},{"from":"b5","to":"b6"},{"from":"b6","to":"b7","label":"Đủ"},
+            {"from":"b6","to":"b1","label":"Thiếu: giảm số lượng"},{"from":"b7","to":"b8","label":"Từ 50 triệu"},
+            {"from":"b7","to":"b9","label":"Dưới 50 triệu"},{"from":"b8","to":"b9","label":"Duyệt"},
+            {"from":"b8","to":"k2","label":"Không duyệt"},{"from":"b9","to":"b10"},{"from":"b10","to":"b11"},
+            {"from":"b11","to":"b13","label":"Đạt"},{"from":"b11","to":"b12","label":"Không đạt"},{"from":"b12","to":"b10"},
+            {"from":"b13","to":"b14"},{"from":"b14","to":"k3"}]}"#;
+
+    fn purchase(change: &[(&str, &str)]) -> (Model, Vec<Problem>) {
+        let src = change.iter().fold(PURCHASE.to_owned(), |s, (a, b)| s.replace(a, b));
+        let (m, problems, _) = build(&pyjson::loads(&src).expect("json"));
+        (m.expect("model"), problems)
+    }
+
+    fn place(m: &Model, id: &str) -> (f64, f64, f64, f64) {
+        m.nodes.iter().position(|n| n.id == id).and_then(|i| m.geo.get(i)).copied().expect("node")
+    }
+
+    #[test]
+    fn a_purchase_flow_fits_one_page() {
+        let (m, problems) = purchase(&[]);
+        assert!(problems.is_empty(), "{:?}", problems.iter().map(Problem::line).collect::<Vec<_>>());
+        assert_eq!(m.crossings, 0);
+        assert!(print_pt(&m, PAGE.0, PAGE.1) >= MIN_PT, "{}", print_line(&m));
+        assert!(print_line(&m).starts_with("print: on A4 portrait"), "{}", print_line(&m));
+        // the main path is one straight column, from top to bottom
+        let main = ["s", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "b9", "b10", "b11", "b13", "b14", "k3"].map(|id| place(&m, id));
+        assert!(main.windows(2).all(|w| matches!(w, [a, b] if (a.0 - b.0).abs() < 0.5 && a.1 < b.1)), "{main:?}");
+        // a short exit stands beside its decision
+        for (from, to) in [("b3", "xk"), ("b8", "k2"), ("b11", "b12")] {
+            assert!((place(&m, from).1 - place(&m, to).1).abs() < 0.5, "{from} {to}");
+        }
+        // decisions are flat, so their text needs two lines at most
+        assert!(m.nodes.iter().zip(&m.geo).filter(|(n, _)| n.shape == "decision").all(|(n, g)| n.lines.len() < 3 && g.2 > g.3 * 2.5));
+    }
+
+    #[test]
+    fn returns_to_one_step_meet() {
+        let (m, _) = purchase(&[]);
+        assert!(!spine::joints(&m).is_empty(), "two ways lead back to step 1");
+        // lines that only cross get no dot
+        assert!(spine::joints(&build_example("block").0).is_empty());
+    }
+
+    #[test]
+    fn roles_stand_in_the_box() {
+        let (m, _) = purchase(&[]);
+        let svg = render::render_svg(&m);
+        assert_eq!(svg.matches(">Mua hàng</text>").count(), 6);
+        let fills = |svg: &str| TONES.iter().filter(|t| svg.contains(&format!("fill=\"{}\"", t.1))).count();
+        assert!(fills(&svg) >= 4);
+        for other in [render::render_drawio(&m), render::render_mermaid(&m, false)] {
+            assert!(other.contains("Mua hàng"), "{other}");
+        }
+        assert!(alt::describe(&m, true).contains("Xuất kho = Mua hàng"));
+        // no fill per role on request, and never beside the tones of the spec
+        let (plain, _) = purchase(&[("\"type\":\"flow\"", "\"type\":\"flow\",\"role_fill\":false")]);
+        assert!(plain.nodes.iter().all(|n| n.tone.is_none()));
+        let (own, _) = purchase(&[("\"label\":\"Xuất kho\"", "\"label\":\"Xuất kho\",\"tone\":\"teal\"")]);
+        assert_eq!(own.nodes.iter().filter(|n| n.tone.is_some()).count(), 1);
+        // a role belongs to the steps of a flow
+        let v = pyjson::loads(r#"{"type":"block","nodes":[{"id":"a","label":"A","role":"x"}]}"#).expect("json");
+        assert!(build(&v).1.iter().any(|p| p.line().starts_with("S03 node \"a\": \"role\" is only for")));
+    }
+
+    #[test]
+    fn small_print_is_said() {
+        // tall: ten steps with many items; wide: a flow to the right
+        let items = ",\"items\":[\"một\",\"hai\",\"ba\",\"bốn\",\"năm\"]";
+        let ids: Vec<String> = (0..10).map(|k| format!("s{k}")).collect();
+        let nodes: Vec<(&str, &str)> = ids.iter().map(|i| (i.as_str(), items)).collect();
+        let edges: Vec<(&str, &str)> = ids.windows(2).filter_map(|w| Some((w.first()?.as_str(), w.get(1)?.as_str()))).collect();
+        let mut v = spec("flow", &nodes, &edges);
+        let tall = print_line(&build(&v).0.expect("model"));
+        assert!(tall.starts_with("CHECK print:") && tall.contains("the height is the limit"), "{tall}");
+        if let Some(o) = v.as_object_mut() {
+            o.insert("direction".into(), "LR".into());
+        }
+        let (m, _, _) = build(&v);
+        let wide = print_line(&m.expect("model"));
+        assert!(wide.starts_with("CHECK print:") && !wide.contains("the height is the limit"), "{wide}");
+        assert!(print_line(&build_example("flow").0).starts_with("print:"));
+    }
+
+    #[test]
+    fn the_order_of_the_spec_keeps_the_layers() {
+        assert!(purchase(&[]).0.compact);
+        assert!(!purchase(&[("\"type\":\"flow\"", "\"type\":\"flow\",\"order\":\"input\"")]).0.compact);
+        assert!(!purchase(&[("\"type\":\"flow\"", "\"type\":\"flow\",\"direction\":\"LR\"")]).0.compact);
+    }
+
+    #[test]
+    fn blocks_find_another_order() {
+        let g = |n: u8| format!(",\"group\":\"g{n}\"");
+        let (g1, g2, g3) = (g(1), g(2), g(3));
+        let nodes = [("a", g1.as_str()), ("b", &g1), ("c", &g1), ("d", &g2), ("e", &g2), ("f", &g2), ("g", &g3), ("h", &g3)];
+        // the order of the list sends a line over a box; the list itself stays as it was
+        let edges = [("a", "f"), ("c", "d"), ("a", "h"), ("b", "g"), ("d", "g"), ("f", "h")];
+        let mut v = spec("block", &nodes, &edges);
+        let (m, problems, _) = build(&v);
+        assert!(problems.is_empty(), "{:?}", problems.iter().map(Problem::line).collect::<Vec<_>>());
+        let ids: Vec<String> = m.map(|m| m.nodes.iter().map(|n| n.id.clone()).collect()).unwrap_or_default();
+        assert_eq!(ids.concat(), "abcdefgh");
+        if let Some(o) = v.as_object_mut() {
+            o.insert("order".into(), "input".into());
+        }
+        assert!(!build(&v).1.is_empty(), "\"input\" keeps the order of the spec");
+    }
+
+    #[test]
+    fn crossings_are_those_of_the_drawn_lines() {
+        // the ticket of the evidence: two ways to "cancelled" and one way back cross in the drawing
+        let v = pyjson::loads(
+            r#"{"type":"state","lang":"vi","nodes":[{"id":"i","shape":"initial"},{"id":"n","label":"Nháp"},{"id":"c","label":"Chờ duyệt"},
+            {"id":"d","label":"Đã duyệt"},{"id":"h","label":"Đã hủy"},{"id":"k","label":"Đã nhập kho"},{"id":"f","shape":"final"}],
+            "edges":[{"from":"i","to":"n"},{"from":"n","to":"c","label":"gửi duyệt"},{"from":"n","to":"h","label":"hủy"},{"from":"c","to":"n","label":"trả lại"},
+            {"from":"c","to":"d","label":"duyệt"},{"from":"c","to":"h","label":"hủy"},{"from":"d","to":"k","label":"nhận đủ hàng"},{"from":"k","to":"f"},{"from":"h","to":"f"}]}"#,
+        )
+        .expect("json");
+        let (m, problems, _) = build(&v);
+        assert!(problems.is_empty() && m.is_some_and(|m| m.crossings >= 2));
+        // none where no lines cross
+        for kind in ["flow", "block", "sequence", "er"] {
+            assert_eq!(build_example(kind).0.crossings, 0, "{kind}");
+        }
+    }
+
+    /// The drawing of a flow (a step that ends in "。" is an `end`), each edge `from to label`, and what the command says about it.
+    fn drawn(nodes: &[&str], edges: &[&str]) -> (Model, String) {
+        let shape = |l: &str| if l.ends_with('。') { "end" } else { "process" };
+        let node = |(k, l): (usize, &&str)| format!("{{\"id\":\"n{k}\",\"label\":\"{l}\",\"shape\":\"{}\"}}", shape(l));
+        let nodes: Vec<String> = nodes.iter().enumerate().map(node).collect();
+        let edge = |e: &&str| {
+            let mut w = e.splitn(3, ' ');
+            let mut next = || w.next().unwrap_or_default().to_owned();
+            format!("{{\"from\":\"n{}\",\"to\":\"n{}\",\"label\":\"{}\"}}", next(), next(), next())
+        };
+        let edges: Vec<String> = edges.iter().map(edge).collect();
+        let v = pyjson::loads(&format!("{{\"type\":\"flow\",\"nodes\":[{}],\"edges\":[{}]}}", nodes.join(","), edges.join(","))).expect("json");
+        let (m, problems, warnings) = build(&v);
+        assert!(problems.is_empty(), "{:?}", problems.iter().map(Problem::line).collect::<Vec<_>>());
+        let said = summary(m.as_ref(), "x.json", &problems, &warnings, &[], true);
+        (m.expect("model"), said)
+    }
+
+    #[test]
+    fn a_label_moves_aside_or_the_line_behind_it_is_said() {
+        // the line back from "Khách đồng ý trả phí?" crosses the way out that has a label: there is room beside it
+        let steps = ["Còn hạn bảo hành?", "Hẹn lịch kỹ thuật viên", "Lỗi thuộc phạm vi bảo hành?", "Máy chạy ổn định?", "Báo giá sửa chữa có phí", "Khách đồng ý trả phí?", "Sửa tại xưởng"];
+        let (m, said) = drawn(&steps, &["0 1", "0 4", "2 4 ngoài phạm vi", "4 5", "5 1", "1 2", "3 6", "2 3"]);
+        assert!(m.crossings > 0 && layout::covered(&m).is_empty());
+        assert!(said.contains("check: layout has no overlap") && !said.contains("W05"), "{said}");
+        // here the gap is too narrow for the label and the line
+        let steps = ["Within budget?", "Create the request", "Approve payment", "Approved?", "In stock?", "Book the delivery", "Approve payment", "Approve payment", "Book the delivery"];
+        let (_, said) = drawn(&steps, &["1 2", "0 3", "4 5 resend", "5 6", "7 8", "3 6 yes", "0 1", "3 4", "4 7"]);
+        assert!(said.contains("W05 layout: a line runs behind the label of another one: n3->n6 behind the label of n4->n5. Fix: "), "{said}");
+        assert!(said.contains("a line runs behind a label in 1 place(s), see W05") && !said.contains("has no overlap"), "{said}");
+    }
+
+    #[test]
+    fn one_tight_label_does_not_cost_the_straight_column() {
+        let steps = ["担当者へ通知する", "内容を確認する", "ベンダーに調査を依頼する", "期限内か？", "結果を報告する", "部長が承認する", "承認されたか？", "部長が承認する", "在庫はあるか？", "見積書を取得する", "結果を報告する。"];
+        let edges = ["0 1", "1 2", "0 3", "5 6", "6 7", "4 8", "8 9", "9 10", "3 10 対象外", "8 0", "2 5", "3 4"];
+        let (m, said) = drawn(&steps, &edges);
+        assert!(m.compact && m.h < 500, "{said}");
+    }
+
+    #[test]
+    fn the_advice_fits_the_drawing() {
+        let columns = r#","fields":[{"name":"customer_identifier","type":"varchar(100)","note":"new, paid, sent"},{"name":"b","type":"int"}]"#;
+        let ids: Vec<String> = (0..8).map(|k| format!("t{k}")).collect();
+        let nodes: Vec<(&str, &str)> = ids.iter().map(|i| (i.as_str(), columns)).collect();
+        let edges: Vec<(&str, &str)> = ids.windows(2).filter_map(|w| Some((w.first()?.as_str(), w.get(1)?.as_str()))).collect();
+        let said = |v: &Value| {
+            let (m, problems, warnings) = build(v);
+            assert!(problems.is_empty());
+            summary(m.as_ref(), "x.json", &problems, &warnings, &[], true)
+        };
+        // eight tables in a row: the other direction was tried and named with its size, never the one in use
+        let mut er = spec("er", &nodes, &edges);
+        let row = said(&er);
+        assert!(row.contains("W02 ") && row.contains("CHECK print") && row.contains("\"direction\": \"TB\" ("), "{row}");
+        if let Some(o) = er.as_object_mut() {
+            o.insert("direction".into(), "TB".into());
+        }
+        assert!(!said(&er).contains("\"direction\""), "{}", said(&er));
+        // a sequence has no direction
+        let ids: Vec<String> = (0..8).map(|k| format!("p{k}")).collect();
+        let nodes: Vec<(&str, &str)> = ids.iter().map(|i| (i.as_str(), "")).collect();
+        let edges: Vec<(&str, &str)> = ids.windows(2).filter_map(|w| Some((w.first()?.as_str(), w.get(1)?.as_str()))).collect();
+        let seq = said(&spec("sequence", &nodes, &edges));
+        assert!(seq.contains("CHECK print") && !seq.contains("direction"), "{seq}");
+        // a long flow: the role line is named only where there is one
+        let ids: Vec<String> = (0..24).map(|k| format!("s{k}")).collect();
+        let edges: Vec<(&str, &str)> = ids.windows(2).filter_map(|w| Some((w.first()?.as_str(), w.get(1)?.as_str()))).collect();
+        for (more, role) in [(",\"role\":\"Kho\"", true), (",\"items\":[\"một\"]", false)] {
+            let nodes: Vec<(&str, &str)> = ids.iter().map(|i| (i.as_str(), more)).collect();
+            let flow = said(&spec("flow", &nodes, &edges));
+            assert!(flow.contains("CHECK print") && flow.contains("the height is the limit"), "{flow}");
+            assert_eq!((flow.contains("no \"role\""), flow.contains("fewer \"items\"")), (role, !role), "{flow}");
+        }
+    }
+
+    #[test]
+    fn japanese_labels_break_between_words() {
+        assert_eq!(wrap("ベンダーに調査を依頼する", FONT, 170.0), ["ベンダーに", "調査を依頼する"]);
+        assert_eq!(wrap("見積書を取得する", FONT, WRAP_PX), ["見積書を取得する"]);
+        // never a line more than before, so no label of an older spec becomes too long
+        for s in ["受付担当者による申請書類の内容確認と不備の連絡", "1. カスタマーサポートセンターへ転送する", "データベースバックアップスケジュール"] {
+            for width in [170.0, WRAP_PX, 300.0] {
+                assert!(wrap(s, FONT, width).len() <= wrap_greedy(s, FONT, width).len(), "{s} {width}");
+            }
+        }
+        // the other languages as before
+        assert_eq!(wrap("Kiểm tra số lượng, chất lượng: đạt?", FONT, WRAP_PX), wrap_greedy("Kiểm tra số lượng, chất lượng: đạt?", FONT, WRAP_PX));
     }
 
     #[test]
@@ -1436,7 +1906,7 @@ mod tests {
         let v = pyjson::loads(r#"{"type":"flow","nodes":[{"id":"a","label":"A","shap":"start"}]}"#).expect("json");
         let (m, p, _) = build(&v);
         assert!(m.is_none());
-        assert_eq!(p.first().map(Problem::line).as_deref(), Some("S02 nodes[0]: unknown key \"shap\". Fix: did you mean \"shape\"? allowed keys: id, label, shape, items, group, tone."));
+        assert_eq!(p.first().map(Problem::line).as_deref(), Some("S02 nodes[0]: unknown key \"shap\". Fix: did you mean \"shape\"? allowed keys: id, label, shape, items, group, tone, role."));
     }
 
     #[test]

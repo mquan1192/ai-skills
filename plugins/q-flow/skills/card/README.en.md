@@ -43,11 +43,14 @@ permission prompts apply as usual. Which command reads and which writes: the tab
 | 1 | Create the card | Copy `<paths.cards>/_TEMPLATE/` to `<paths.cards>/<NNN>-<slug>/`; fill zones, protected paths, Acceptance, the tier `risk_class` |
 | 2 | Baseline (once, before editing) | Write the way back under Rollback, then `manifest <card> --baseline --as SOLO`; without git add `--keep-copy` |
 | 3 | Work in place | Only inside the card zones; for a bug fix write the failing test first and record it with `checkpoint ... --check "RED: ..."` |
-| 4 | Gate | `scope-check <card>`, then `gate <card> --as SOLO`: secret scan, every `test_*.py` in the zones, every `gate.tests` command |
-| 5 | Freeze | `ticket send <card> --as SOLO --to REVIEW --phase REVIEW`, `ticket accept <card> --as SOLO` |
-| 6 | Review | Read-only sub-agent, then `ticket done <card> --as SOLO --agent "subagent:<model>" --report receipts/review-NN.md --note "PASS ..."` |
-| 7 | Release | `scope-check`, `intake <card>`, `release <card> --if-safe --as SOLO --dry-run`, then without `--dry-run` |
+| 4 | Gate, freeze | `review start <card> --as SOLO`: files outside the zones, secret scan, every `test_*.py` in the zones, every `gate.tests` command, review ticket sent and accepted |
+| 5 | Review | Read-only sub-agent, then `review done <card> --as SOLO --agent "subagent:<model>" --report receipts/review-NN.md --note "PASS ..."`: records the verdict and prints what `release` will check |
+| 6 | Release | `release <card> --if-safe --as SOLO --dry-run`, then without `--dry-run` |
 | - | Overview | `board` (rewrites `PROGRESS.md`), `stale` (tickets waiting too long) |
+
+A `low` card without a second round takes 5 commands (baseline, `review start`, `review done`, `release` twice), a bug
+fix one `checkpoint` more. The single commands (`scope-check`, `gate`, `ticket send`, `ticket accept`, `ticket done`, `intake`) still work for
+doing one part again; the joined ones check exactly what the single ones check and skip nothing.
 
 ```mermaid
 flowchart TD
@@ -69,7 +72,10 @@ card. Full table: [solo.md](references/solo.md), section 1. The mark of 200 line
 **Independent review.** Claude compares the current digest with the ticket's, then gives a sub-agent limited to Read, Grep and
 Glob the card, the digest, the changed files and the old copy or diff, without its own reasoning. The sub-agent returns one row
 per acceptance item (met, not met, cannot verify), findings with `file:line`, what it did not judge, and `PASS` or `FAIL`. The
-answer is saved unchanged as the report; no report, no PASS. If the digest changes during the review, the result is `OUTDATED`. A
+answer is saved unchanged as the report; no report, no PASS. The command also reads the report: one that
+concludes FAIL, has a row "Not met" or "FAIL", an open Critical or Major finding, or no `file:line` at all, records no PASS, and the refusal
+names the line. A line that it cannot settle gives a warning. It reads tables, item lines and labels, not free prose, so read
+the report too. If the digest changes during the review, the result is `OUTDATED`. A
 `FAIL` gets one fix round; after two rounds on the same problem, stop and rethink the design.
 
 **Inputs:** `.workflow/workflow.config.json`, the card's `CARD.md`, the files in the zones.
@@ -149,7 +155,9 @@ logs need no change. With a `q-write` skill installed, reports use it; with a `.
 | `protected_paths` | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.workflow/workflow.config.json`, `hooks/`, `migrations/` ... | Need an approval line when changed |
 
 **Known limits:** the commands print English; the solo review relies on Claude Code's own sub-agent and does not replace a human
-reviewer for sensitive changes; `release` does not run `scope-check` by itself, so a weakened test outside the zones shows only there.
+reviewer for sensitive changes; `release` does not run `scope-check` by itself, so a weakened test outside the zones shows only
+in `scope-check`, `review start` and `review done`. In a git project, files that git ignores (such as `target/`) are only counted;
+`scope-check --ignored` lists them.
 
 **Troubleshooting**
 
@@ -162,5 +170,7 @@ reviewer for sensitive changes; `release` does not run `scope-check` by itself, 
 | Release says `OUTDATED` | Files, `gate.tests` or release rules changed after the gate | Run the gate again |
 | Review `OUTDATED` | Files changed after the freeze | Close the ticket with note `OUTDATED ...`, gate and freeze again |
 | `ticket done` refuses a PASS | No `--report`, or the report was used for another ticket | Save the reviewer's answer and give its path to `--report` |
+| A PASS is refused because of the report | It says FAIL, "Not met", names a Critical / Major finding, or has no `file:line` | Open the line that the message names. Record `FAIL` and fix, or run the review again; do not edit the report |
+| `review start` stops on files outside | Files outside the zones of the card changed | Add them to the card, or give the reason with `--outside "..."` |
 
 **Tests:** the card commands are covered by the Rust tests of the crate `qflow` in the source repository.

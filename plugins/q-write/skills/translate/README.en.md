@@ -40,8 +40,8 @@ rules of each language are read from `edit`.
 ## 3. Machine checks
 
 `q write translate-check` (local, writes nothing) compares the translation with the
-source by 10 rules T01–T10: headings, code blocks, tables, links, inline code (FAIL); list items, source-language text
-left, open `[??` markers, half-width punctuation in Japanese, an unusually short target, English passages left T07b (CHECK). Numbers, dates and IDs
+source (Markdown, plain text, `.docx`) by 12 rules T01–T12: headings, code blocks, tables, links, inline code (FAIL); list items, source-language text
+left, open `[??` markers, half-width punctuation in Japanese, an unusually short target, English passages left T07b, a table cell empty that the source fills T12 (CHECK); paragraphs missing in a section T11 (CHECK for a moderate gap, FAIL when the section or most of it is gone). Numbers, dates and IDs
 are checked by `q write fact-check` of `edit` (names: by eye): exit 0, or each remaining line explained as an equal value (`三百 = 300`); terms by `q write glossary-check apply` of `glossary`; a translated `.pptx` by `q write pptx-check`.
 
 ## 4. Tests

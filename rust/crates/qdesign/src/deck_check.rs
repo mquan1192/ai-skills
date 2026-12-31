@@ -1,6 +1,6 @@
 //! Port of plugins/q-design/skills/deck/scripts/deck_check.py.
 //!
-//! Checks a 16:9 HTML slide deck (and its PDF) before it is shown or sent. Rules D01-D23 and P01-P10: see
+//! Checks a 16:9 HTML slide deck (and its PDF) before it is shown or sent. Rules D01-D27 and P01-P11: see
 //! references/checks.md of the deck skill. Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = wrong arguments or
 //! unreadable input.
 
@@ -31,7 +31,7 @@ const MIN_PT: f64 = 11.0;
 /// the screens a deck is shown on, so the 200 of a paper report would be a false alarm.
 const MIN_PPI: f64 = 144.0;
 const TALK_MIN_PER_SLIDE: (f64, f64) = (1.0, 2.5);
-const FRAME_KINDS: &[&str] = &["title", "section", "closing"];
+pub(crate) const FRAME_KINDS: &[&str] = &["title", "section", "closing"];
 const VISUAL_TAGS: &[&str] = &["svg", "img", "figure", "table", "picture", "canvas"];
 const VISUAL_CLASSES: &[&str] = &["mark", "stat", "stats", "compare", "steps", "visual", "chart", "icon"];
 const VOID: &[&str] = &[
@@ -123,6 +123,8 @@ struct Slide {
     layout: String,
     title: Option<String>,
     text: Vec<String>,
+    /// `<title>` and `<desc>` of the figures: not seen on the slide, so not counted as its words.
+    hidden: Vec<String>,
     bullets: usize,
     visual: bool,
     img_no_alt: usize,
@@ -246,8 +248,9 @@ impl Scan {
             if let Some(h) = &mut self.heading {
                 h.push_str(s);
             }
+            let named = self.svg_depth > 0 && self.stack.iter().any(|(t, _)| t == "title" || t == "desc");
             if let Some(slide) = self.slides.last_mut() {
-                slide.text.push(s.to_owned());
+                if named { &mut slide.hidden } else { &mut slide.text }.push(s.to_owned());
             }
         }
     }
@@ -529,7 +532,7 @@ fn check_slide(place: &str, s: &Slide, require_notes: bool, same_layout: bool, f
     if s.bullets > MAX_BULLETS {
         add(false, "D08", format!("{} bullets (limit {MAX_BULLETS})", s.bullets), "group or split the list");
     }
-    let all = format!("{body} {title}");
+    let all = format!("{body} {title} {}", s.hidden.join(" "));
     if let Some(m) = PLACEHOLDERS.get().and_then(|r| r.search(&all)) {
         let fix = "replace every sample text of the template with the real content";
         add(true, "D09", format!("placeholder or template text left: \"{}\"", m.as_str()), fix);
@@ -584,6 +587,7 @@ pub(crate) fn check_pdf(path: &str, slides: i64, found: &mut Vec<Finding>) -> Re
             "P07" => "use a font that has these characters and print again",
             "P09" => "install a Japanese font, put it first in --font-ja and print again",
             "P10" => "use the original picture or a screenshot at 2x scale",
+            "P11" => "take the font stack and the .num rule of the current deck template and print again",
             _ => "see the print skill's quality gates",
         };
         found.push(Finding::new(fail, rule, name, message, fix));
@@ -767,6 +771,26 @@ mod tests {
         assert_eq!(rules[6..10], each);
         assert_eq!(rules[10..], ["D06", "D11", "D11", "D13", "D12", "D14"]);
         assert_eq!(words("Xin chào 12,5 kg 日本"), (4, 2));
+        Ok(())
+    }
+
+    #[test]
+    fn words_nobody_sees_are_not_counted() -> Result<(), QErr> {
+        let run = |visible: &str, desc: &str| -> Result<Vec<&'static str>, QErr> {
+            let page = format!(
+                "<html lang=vi><title>t</title><style>@page{{size:16in 9in}}</style><section class=slide><h2>Lỗi giảm</h2>\
+                 <svg><title>Lỗi</title><desc>{desc}</desc><text>{visible}</text></svg></section>"
+            );
+            let mut found = Vec::new();
+            check_html("d.html", &page, 0.0, false, &mut found)?;
+            Ok(found.into_iter().map(|f| f.rule).collect())
+        };
+        let (many, cjk) = ("tháng 42 ".repeat(60), "件数".repeat(120));
+        assert_eq!(run("42", &many)?, Vec::<&str>::new());
+        assert_eq!(run("42", &cjk)?, Vec::<&str>::new());
+        assert_eq!((run(&many, "x")?, run(&cjk, "x")?), (vec!["D08"], vec!["D08"]));
+        // sample text is found there all the same
+        assert_eq!(run("42", "TODO")?, vec!["D09"]);
         Ok(())
     }
 

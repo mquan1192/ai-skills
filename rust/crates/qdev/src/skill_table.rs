@@ -15,11 +15,14 @@
 //! `typed` (3: only the user). Only `signal` has `signals`, one per line:
 //! - `name <text>`: what a line calls the file at hand;
 //! - `file <names>`: the file at hand (`.py`, `Dockerfile`, `docker-compose*.yml`);
+//! - `edit <names>`: the same names, but only for a file that the user names or a tool writes, not for one that is read or
+//!   run;
 //! - `for <names>`: the project and `dir` lines below count for these files only;
 //! - `dir <names>`: a folder on the path of the file at hand (`dags`, `.github/workflows`); without a `for` line above it, for every file;
 //! - `root <names>`: a file in the project root;
 //! - `json <file> <key,key> <package> ... !<package>`: a JSON file of the root lists a package, and none with `!`;
 //! - `text <file> <pattern>`: a file of the root matches the regular expression;
+//! - `holds <pattern>`: the file at hand itself matches the regular expression;
 //! - `none <file> <pattern>`: the project lines below, up to the next `for`, do not count when a file of the root matches;
 //! - `words <word>; <word>`: the user's message holds one of them;
 //! - `not <phrase>; <phrase>`: taken out of the message before the words are looked for (`test user` for the word `add a test`).
@@ -120,7 +123,9 @@ fn project_rule(kind: &str, rest: &str) -> Result<Map<String, Value>, String> {
 fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
     let mut row = Map::new();
     row.insert("skill".into(), Value::from(skill));
-    let (mut wanted, mut project, mut folders, mut none) = (None, Vec::new(), Vec::new(), Vec::new());
+    let mut wanted: Option<Value> = None;
+    let (mut project, mut folders, mut none) = (Vec::new(), Vec::new(), Vec::new());
+    let mut content = Vec::new();
     let mut not: Vec<&str> = Vec::new();
     for line in signals.lines().map(str::trim).filter(|l| !l.is_empty()) {
         let (kind, rest) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
@@ -129,6 +134,19 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
         let (key, value) = match kind {
             "name" if !rest.is_empty() => ("name", Value::from(rest)),
             "file" => ("files", list(&file_names(rest).map_err(at)?)),
+            "edit" => ("edited", list(&file_names(rest).map_err(at)?)),
+            "holds" => {
+                let Some(files) = &wanted else { return Err(at("a \"for\" line comes first".to_owned())) };
+                if rest.is_empty() {
+                    return Err(at("no pattern".to_owned()));
+                }
+                Re::new(rest, flags::I | flags::M).map_err(|e| at(e.msg))?;
+                let mut rule = Map::new();
+                rule.insert("for".into(), files.clone());
+                rule.insert("holds".into(), Value::from(rest));
+                content.push(Value::Object(rule));
+                continue;
+            }
             "dir" => {
                 let mut rule = Map::new();
                 if let Some(files) = &wanted {
@@ -174,7 +192,7 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
                 project.push(Value::Object(rule));
                 continue;
             }
-            _ => return Err(at("not one of name, file, dir, for, root, json, text, none, words, not".to_owned())),
+            _ => return Err(at("not one of name, file, edit, dir, for, root, json, text, holds, none, words, not".to_owned())),
         };
         if row.insert(key.into(), value).is_some() {
             return Err(at(format!("a second {kind} line")));
@@ -182,6 +200,9 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
     }
     if !row.contains_key("name") {
         return Err("signals has no name line".to_owned());
+    }
+    if !content.is_empty() {
+        row.insert("content".into(), Value::Array(content));
     }
     if !project.is_empty() {
         row.insert("project".into(), Value::Array(project));
@@ -201,7 +222,7 @@ fn row(skill: &str, signals: &str) -> Result<Map<String, Value>, String> {
     if row.contains_key("not") && !row.contains_key("words") {
         return Err("signals: a not line belongs to a words line".to_owned());
     }
-    if ["files", "folders", "project", "words"].iter().all(|k| !row.contains_key(*k)) {
+    if ["files", "edited", "folders", "content", "project", "words"].iter().all(|k| !row.contains_key(*k)) {
         return Err("signals names nothing to look for".to_owned());
     }
     Ok(row)
@@ -315,8 +336,11 @@ fn doubles(rep: &mut Report, rows: &[Value]) {
     for row in rows {
         let skill = row.get("skill").and_then(Value::as_str).unwrap_or("");
         let folders = row.get("folders").and_then(Value::as_array).into_iter().flatten();
-        for (key, from) in ["files", "words"].map(|k| (k, row)).into_iter().chain(folders.map(|r| ("dirs", r))) {
-            for word in from.get(key).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str) {
+        let own = ["files", "edited", "words"].map(|k| (k, row));
+        for (key, from) in own.into_iter().chain(folders.map(|r| ("dirs", r))) {
+            let words = from.get(key).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str);
+            let key = if key == "edited" { "files" } else { key }; // both claim the kind of file
+            for word in words {
                 // one skill may name a folder again for another kind of file
                 let other = seen.insert((key, word.to_lowercase()), skill);
                 if let Some(other) = other.filter(|o| key != "dirs" || *o != skill) {
@@ -407,9 +431,9 @@ mod tests {
         let signals = "name Web code\nfile .py Dockerfile\ndir migrations\nwords pre-mortem; phản biện\nnot ở pre-mortem\nnot /no (?:real )?pre-mortem/\n\
                        for .ts\nroot next.config.*\njson package.json dependencies,devDependencies react !expo\n\
                        for .py\ntext requirements*.txt ^\\s*flask (a|b)\ndir dags .github/workflows\n\
-                       none *.toml ^django\nroot dags.cfg\nfor .js\nroot a.js";
+                       none *.toml ^django\nroot dags.cfg\nfor .js\nroot a.js\nholds from 'a'\nedit .sh";
         let made = pyjson::dumps(&Value::Object(row("q-x:y", signals).expect("row")), Opts::utf8());
-        let want = r#"{"skill": "q-x:y", "name": "Web code", "files": [".py", "Dockerfile"], "words": ["pre-mortem", "phản biện"], "not": ["ở pre-mortem", "/no (?:real )?pre-mortem/"], "project": [{"for": [".ts"], "root": ["next.config.*"]}, {"for": [".ts"], "json": "package.json", "keys": ["dependencies", "devDependencies"], "packages": ["react"], "not": ["expo"]}, {"for": [".py"], "text": "requirements*.txt", "pattern": "^\\s*flask (a|b)"}, {"for": [".py"], "root": ["dags.cfg"], "none": [{"text": "*.toml", "pattern": "^django"}]}, {"for": [".js"], "root": ["a.js"]}], "folders": [{"dirs": ["migrations"]}, {"for": [".py"], "dirs": ["dags", ".github/workflows"]}]}"#;
+        let want = r#"{"skill": "q-x:y", "name": "Web code", "files": [".py", "Dockerfile"], "words": ["pre-mortem", "phản biện"], "not": ["ở pre-mortem", "/no (?:real )?pre-mortem/"], "edited": [".sh"], "content": [{"for": [".js"], "holds": "from 'a'"}], "project": [{"for": [".ts"], "root": ["next.config.*"]}, {"for": [".ts"], "json": "package.json", "keys": ["dependencies", "devDependencies"], "packages": ["react"], "not": ["expo"]}, {"for": [".py"], "text": "requirements*.txt", "pattern": "^\\s*flask (a|b)"}, {"for": [".py"], "root": ["dags.cfg"], "none": [{"text": "*.toml", "pattern": "^django"}]}, {"for": [".js"], "root": ["a.js"]}], "folders": [{"dirs": ["migrations"]}, {"for": [".py"], "dirs": ["dags", ".github/workflows"]}]}"#;
         assert_eq!(made, want);
     }
 
@@ -463,6 +487,9 @@ mod tests {
             ("name X\nfor .py\njson a.json deps", "is needed"),
             ("name X\next .py", "not one of"),
             ("name X\nwords ;", "no word"),
+            ("name X\nholds a", "\"for\" line comes first"),
+            ("name X\nfor .js\nholds (", "holds ("),
+            ("name X\nedit", "no file name"),
             ("name X\nfile .py\nnot a b", "belongs to a words line"),
             ("name X\nfile .py\nnot /a/", "belongs to a words line"),
             ("name X\nwords a\nnot /(/", "not /(/"),

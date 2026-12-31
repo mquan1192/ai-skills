@@ -67,7 +67,8 @@ Trước khi nghiệm thu: `references/quality-gates.md` và `accessibility.md`.
 | Ví dụ | `examples/`: dashboard, landing, bài viết ba ngôn ngữ, effects demo (HTML / CSS / JS), 30 tương tác nhỏ cho nút, form, trạng thái `micro-interactions.css` / `micro-interactions.js` và trang xem thử `micro-demo.html` / `micro-demo.css`, bộ điều khiển theme `theme.js` (tự động theo mặt trời hoặc hệ điều hành / sáng / tối, lưu `localStorage`) và nút ba nấc `theme-switch.css`, chữ đọc dài `prose.css`, `Sidebar.tsx`, `integration.md` (gắn vào framework) | `examples/` |
 | `q design ui-lint` | Linter tĩnh cho `.css .html .htm .jsx .tsx .js .mjs .ts`; regex + bộ đọc CSS nhẹ, không phải trình duyệt | lệnh `q` của Q Kit |
 | `q design contrast-gate` | Tính tỷ lệ tương phản sRGB (độ chói tương đối), có trộn alpha | lệnh `q` |
-| `q design render-check` | Mở file HTML cục bộ bằng Edge / Chrome không giao diện ở 375 / 768 / 1280 px, báo tràn ngang (R01), lỗi script / tài nguyên (R02), chưa dựng xong (R03); dòng `CHECK R01` = cửa sổ rộng hơn mức yêu cầu nên bề rộng đó chưa được kiểm; không mạng | lệnh `q` |
+| `q design render-check` | Mở file HTML cục bộ bằng Edge / Chrome không giao diện ở 375 / 768 / 1280 px, báo tràn ngang (R01), lỗi script / tài nguyên (R02), chưa dựng xong (R03); bề rộng dưới 500 px đo trong khung đúng cỡ; dòng `CHECK R01` = trang không cho đặt trong khung, hoặc chạy khác đi, nên bề rộng đó chưa đo được; không mạng | lệnh `q` |
+| `q design shot` | Chụp file HTML hoặc SVG cục bộ thành PNG để nhìn (`--width`, `--height`, `--page`); không mạng | lệnh `q` |
 | Hook, mạng | Không có hook. Lệnh không gọi mạng | README của gói |
 
 ## 4. Điểm xử lý đáng chú ý

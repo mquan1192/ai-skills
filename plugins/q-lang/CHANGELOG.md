@@ -2,6 +2,11 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [Unreleased]
+
+### Changed
+- The plugin is on by default: `claude plugin install q-lang@qkit` and `q setup` turn it on. It adds nothing to a session until a file of its languages is at hand. One that is installed and off stays off, and older versions installed it off: `claude plugin enable q-lang@qkit`.
+
 ## [4.3.0] - 2026-12-31
 
 ### Added

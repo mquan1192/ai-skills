@@ -385,9 +385,11 @@ fn read_compact(p: &Plugin, multi: bool) -> Res<String> {
         .ok_or_else(|| InstallError::raw(format!("{COMPACT}: no {want} part")))
 }
 
-/// The `CLAUDE.md` block names the skill as this install type calls it.
+/// The `CLAUDE.md` block names the skill as this install type calls it: one name, without the note of the template
+/// about the other install type.
 fn name_skill(text: &str, folder: bool) -> String {
     let text = text.replace(CARD_PLUGIN, CARD_FOLDER);
+    let text = text.replace(&format!("`{CARD_FOLDER}` (folder install: `{CARD_FOLDER}`)"), &format!("`{CARD_FOLDER}`"));
     if folder { text } else { text.replace(CARD_FOLDER, CARD_PLUGIN) }
 }
 

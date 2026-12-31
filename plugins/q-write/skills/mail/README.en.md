@@ -33,10 +33,10 @@ the list. The register for each relation is in `frame.md` § 7; Japanese keigo f
 
 ## 3. Machine checks
 
-`q write mail-lint` (local, writes nothing) checks 12 rules M01–M12: no subject,
+`q write mail-lint` (local, writes nothing) checks 13 rules M01–M13: no subject,
 placeholder left (FAIL); long subject, no greeting or closing, an attachment mentioned, exclamation marks, a change
-without a comparison point, です・ます mixed with である, ceremonial Japanese chat, long chat, a date that reads two ways
-(CHECK). With `--lang ja` also `JAK001`: common keigo mistakes such as 二重敬語 (CHECK).
+without a comparison point, です・ます mixed with である, ceremonial Japanese chat, long chat, a date that reads two ways,
+a weekday that does not fit its date (CHECK). With `--lang ja` also `JAK001`: common keigo mistakes such as 二重敬語 (CHECK).
 
 ## 4. Tests
 

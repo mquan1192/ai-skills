@@ -8,7 +8,7 @@ Từ 2.2.0, cả bộ có một số phiên bản chung: mọi gói mang cùng s
 
 ## Từ 4.2.0 lên 4.3.0
 
-Không phải chuyển đổi gì: không file cấu hình nào đổi dạng và không có gì bị gỡ. Có gì mới: [`CHANGELOG.md`](CHANGELOG.md).
+Không phải chuyển đổi gì: không file cấu hình nào đổi dạng. Ba skill đã gộp vào skill khác, tên cũ không còn gọi được (các dòng cuối bảng). Có gì mới: [`CHANGELOG.md`](CHANGELOG.md).
 
 ### Cách nâng
 
@@ -26,6 +26,8 @@ Marketplace đã ghim vào một tag cũ, ví dụ `v4.2.0`, thì lệnh 1 vẫn
 
 | Nếu bạn | Thì |
 |---|---|
+| muốn có quy tắc cho ngôn ngữ, framework | `q-lang` và `q-stack` nay bật sẵn khi cài mới. Đã cài từ trước thì gói đang tắt, vì bản cũ cài xong để tắt: `claude plugin enable q-lang@qkit`. Chưa có: `claude plugin install q-lang@qkit`. `q-stack` làm tương tự. Cài bằng `q setup`: thêm `--enable q-lang,q-stack` vào `plan` và `apply`. Sau đó mở phiên mới |
+| dùng thêm bộ skill quy trình khác | `q setup plugin core --target <dự án> --apply` ghi một đoạn vào `CLAUDE.md` để Claude mở cả skill Q Kit. `q setup apply` tự làm việc này (`--no-claude-md` để bỏ) |
 | có chỉ mục KB | Chỉ mục có thể báo `STALE` một lần kèm `link_rules_old: true` hoặc `code_index_old: true`. Chạy `q kb update` là xong, không cần `build`; đề xuất, lượt duyệt và lịch sử giữ nguyên. Trước khi chạy, `q kb search` vẫn dùng được, còn `q kb brief` báo cần update |
 | có code trong `source_paths` | Chỉ mục nay chứa cả hàm và nơi gọi nên lớn hơn. Không cần thì đặt `"skip_code_index": true` trong `.qkb/config.json` rồi chạy `q kb update` |
 | không muốn thêm dòng nhắc khi Claude mở file code | Mục nhắc mới `kb-code` bật sẵn, chỉ chạy trong dự án có KB. Tắt bằng `q auto off kb-code` |
@@ -34,6 +36,12 @@ Marketplace đã ghim vào một tag cũ, ví dụ `v4.2.0`, thì lệnh 1 vẫn
 | đã chép `liquid-glass.css` vào dự án | File mới theo `color-scheme` của trang. Trang chỉ tối bằng `prefers-color-scheme` phải đặt `color-scheme: only light` cho `:root`, và `only dark` trong media query đó (`references/css-svg.md` của skill, mục 2a) |
 | đã chép `micro-interactions.js` của `q-design:web` | Lấy file mới: ở file cũ, thao tác thất bại vẫn hiện như đã xong ở `E-DEL-1`, `E-ROW-4`, `E-HOLD-1`, `E-BULK-1` và `E-AI-4`. File mới chờ promise mà `confirm`, `commit` hoặc `act` của bạn trả về; hàm không trả về gì thì tính là xong, như trước |
 | đã chép `tokens/effects.css` hoặc `examples/effects.css` của `q-design:web` | Bản đã chép giữ nguyên. Ở file mới, hộp thoại mở trong 280 ms thay vì 350, các thay đổi một lần khác cũng ngắn hơn |
+| gõ `/q-review:independent` | Nay là mức nhẹ của skill review code: `/q-review:code light`. Thay đổi nhỏ thì tự dùng mức này |
+| đọc mã thoát của `q review code-check-report`, `design-check-report`, `doc-check-report` | Nay thoát 1 khi thiếu dòng kết luận, kết luận trái với lỗi đã nêu (kể cả lỗi Critical hoặc Major viết ngoài bảng), hoặc báo cáo rỗng |
+| đóng lượt review của card bằng báo cáo chỉ có một chữ | `q flow ticket done` từ chối `PASS` khi báo cáo nói ngược lại (còn mục `Not met` hoặc `FAIL`, còn lỗi Critical hoặc Major) hoặc không có `file:dòng` nào; thông báo nêu đúng dòng đó |
+| chạy `q design render-check` hoặc `deck-pdf` trong CI | Trang tràn ở 375 px, slide có chữ quá nhỏ hoặc quá nhạt nay bị báo lỗi; trước đây vẫn qua |
+| cài mới `q-kb` vào dự án đã có `docs/` | Chỉ mục đọc thẳng các tài liệu đó. `--docs kb` là cách cũ (viết trang vào `kb/`). Bản cài đang có không đổi |
+| gõ `/q-research:docs` hoặc `/q-research:brief` | Hai skill này gộp vào hai skill còn lại, tên cũ không còn gọi được: `/q-research:web docs …` và `/q-research:compare brief …` |
 
 ### Quay về 4.2.0
 
@@ -260,7 +268,7 @@ plugins/q-core/bin/q setup rollback --target <dự án>
 plugins/q-core/bin/q setup rollback --target <dự án> --apply
 ```
 
-`backups` liệt kê các mốc trong `.qkit-backup/`. `rollback` không có `--apply` chỉ in việc sẽ làm; mặc định là lần cài mới nhất chưa trả lại, `--backup <mốc>` để chọn mốc khác. `rollback --apply` trả `settings.json`, file trạng thái, `workflow.config.json`, skill và script cũ về đúng từng byte; những gì bản mới tạo ra được chuyển vào bản sao lưu, không xóa. Sau đó mở lại Claude Code. Bản 3.1.0 lại cần Python.
+`backups` liệt kê các mốc trong `.qkit-backup/`. `rollback` không có `--apply` chỉ in việc sẽ làm; mặc định là lần cài mới nhất chưa trả lại, `--backup <mốc>` để chọn mốc khác. `rollback --apply` trả `settings.json`, file trạng thái, `workflow.config.json`, skill và script cũ về đúng từng byte; những gì bản mới tạo ra được chuyển vào bản sao lưu, không xóa. Trong `CLAUDE.md` chỉ khối của Q Kit được gỡ, phần bạn viết sau khi cài còn nguyên. Sau đó mở lại Claude Code. Bản 3.1.0 lại cần Python.
 
 - Cài bằng `claude plugin` từ repo: ghim marketplace vào `v3.1.0` như mục "Ở lại 3.1.0", rồi chạy `claude plugin update q-core@qkit` và làm tương tự với từng gói Q Kit khác (`claude plugin install` chỉ trả lời là gói đã cài).
 - Nâng bằng `install-cli.ps1`: `pwsh -NoProfile -File tools\install\install-cli.ps1 -Rollback -Apply`.

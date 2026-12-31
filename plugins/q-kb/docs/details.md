@@ -36,7 +36,8 @@ Plugin cài theo tài khoản người dùng (mặc định của Claude Code), 
 | `approver` | `user` | Người duyệt các bước rủi ro |
 | `kb_root` · `projects_root` | `kb` · `projects` | Thư mục trang KB · thư mục nguồn gốc (`<dự án>/<phần>/docs/`, `src/`) |
 | `qkb_command` | `q kb` | Lệnh chạy công cụ chỉ mục. Lệnh Python còn lại từ 3.x được thay khi chạy lại lệnh cài; `q doctor` báo khi lệnh không chạy được |
-| `languages.kb_content` | `en` | Ngôn ngữ viết trang KB |
+| `languages.kb_content` | ngôn ngữ chọn lúc cài; `auto`: `en` | Ngôn ngữ viết trang KB. Cấu hình có sẵn giữ giá trị của nó |
+| `search.read_paths` · `document_folders` | `["kb/"]` · không có | Nơi được tra; dự án có sẵn tài liệu thì thêm các thư mục đó, xem [Tài liệu có sẵn](#tài-liệu-có-sẵn) · thư mục nguồn chờ nạp (`--docs kb`) |
 | `policy_file` · `glossary_files` | trống | Quy định riêng của dự án (chỉ thêm, không nới quy tắc mặc định) · bảng thuật ngữ, cả skill và công cụ chỉ mục cùng đọc. Tiêu đề cột được nhận: `en`, English, Term; `ja`, Japanese, 日本語; `vi`, VN, Vietnamese, Tiếng Việt (không phân biệt hoa thường); bảng cần ít nhất hai ngôn ngữ. Đổi tên được nhận bằng khóa `glossary_columns` trong `.qkb/config.json` (thay cả bảng mặc định) |
 | `project_scopes` · `default_scope` | `{}` · `all` | Phạm vi tra có tên · phạm vi mặc định; thư mục `<dự án>/<phần>` tự là một phạm vi |
 | `manager_folder` | trống | Cài kiểu thư mục, chế độ `team`: thư mục nhận skill `kb-update`. Đặt bằng `--manager-folder` của `q setup plugin kb`, `q setup plan` hoặc `q setup apply` |
@@ -46,13 +47,22 @@ Plugin cài theo tài khoản người dùng (mặc định của Claude Code), 
 
 Khóa chung `mode`, `language`, `approver` cũng đọc được từ `.qkit.json` ở gốc dự án.
 
+### Tài liệu có sẵn
+
+Bộ cài tìm các thư mục tài liệu của dự án (`docs`, `doc`, `wiki`, `specs`, `adr`, `tài liệu`, `tai-lieu`, `ドキュメント`, `資料`, …, sâu tối đa 4 cấp, có file `.md`) và nêu hai cách:
+
+- `--docs direct` (khuyên dùng, và là mặc định của bản cài mới): chỉ mục đọc thẳng các thư mục đó và `README.md` ở gốc; không chép, không viết lại. `kb/` chỉ để ghi điều chưa có trong tài liệu nào.
+- `--docs kb`: các thư mục đó là nguồn; `/q-kb:update ingest` viết thành trang trong `kb/`, `q kb changes` liệt kê file chưa nạp.
+
+Bản cài đã có, hoặc `kb/` đã có trang, thì giữ nguyên cho tới khi bạn thêm `--docs`. Đổi cách sau này: chạy lại `q setup plugin kb --target . --init-data` với `--docs` kia, rồi `q kb update`; trong file cấu hình bạn đã sửa, chỉ các khóa của lựa chọn này đổi; file không đọc được thì lệnh dừng và nói rõ là chưa áp dụng. File Word, Excel, PDF không tra thẳng được. Hook đầu phiên chỉ theo dõi `kb/`: sửa tài liệu dùng trực tiếp thì chạy `q kb update` (`q-kb:search` cũng tự báo khi chỉ mục cũ).
+
 ## Công cụ chỉ mục: tra, `q kb changes`, giới hạn đầu ra
 
 - `q kb search` và `q kb query` trả lời dạng tóm tắt trước: một dòng ghi số kết quả và kết quả tốt nhất khớp bao nhiêu từ của câu hỏi (`match: 2 of 3 terms`), mỗi kết quả một dòng, rồi các dòng `next:` ghi lệnh cần chạy (`qkb read <mã mục>`, chạy thành `q kb read …`). `--format json` thêm hai khóa `summary` và `next`. Nội dung `next` chỉ ghép từ mã mục và tham số của người gọi, không lấy từ chữ trong KB. Skill chỉ chạy các dòng `next:` mà công cụ in ra.
 - Câu hỏi tiếng Nhật được tách thành từ, nên `棚卸の実施` cũng tìm ra trang viết `棚卸は月末に実施する`.
 - Lệnh tra từ chối `--max-chars` lớn hơn 30.000.
 - Đứng ở thư mục con vẫn chạy được: không có `--root` và thư mục hiện tại không có `.qkb/` thì `q kb` dùng thư mục cha gần nhất có `.qkb/config.json`, tìm ngược tới gốc ổ đĩa (không dừng ở gốc repo git); không thấy thì dùng thư mục hiện tại. `--root` và `init` không tìm ngược. Đường dẫn gõ làm tham số được đọc từ gốc dự án, không từ thư mục con. `codemap`, `scaffold`, `scope` không tìm ngược.
-- `q kb changes [--deep]` chỉ đọc: liệt kê file mới, đã đổi và đã xóa, dựa trên mã băm file mà chỉ mục đã giữ. `q-kb:update` chỉ đọc các file này (`references/ingest.md` mục 3). `--deep` băm mọi file.
+- `q kb changes [--deep]` chỉ đọc: liệt kê file mới, đã đổi và đã xóa, dựa trên mã băm file mà chỉ mục đã giữ, và nguồn mà chưa `_sources.md` nào nêu tên (`not ingested`: file trong `docs/`, cây trong `src/`, file của `document_folders`). `q-kb:update` chỉ đọc các file này (`references/ingest.md` mục 3). `--deep` băm mọi file.
 - Đọc được file UTF-8, UTF-16, Shift_JIS, EUC-JP và ISO-2022-JP. File không đọc được có tên trong `skipped` của `status`, `update` và `changes`; `.qkbignore` để loại những file bạn không muốn đưa vào chỉ mục.
 - `q kb verify` còn cảnh báo khóa và mật khẩu trong trang (`secret_like`: file và dòng, không in giá trị), trang quá ngày `review_by` (`review_overdue`), thiếu front matter, bảng thuật ngữ không dùng được (`glossary_empty`, `glossary_column`). Cảnh báo không đổi mã thoát.
 - Đặt `"skip_secrets": true` trong `.qkb/config.json` thì mục có khóa hoặc mật khẩu không vào chỉ mục.
@@ -110,7 +120,7 @@ Nhắc tra KB (mục `kb-first`) chỉ chạy với câu hỏi không mở đầ
 | Mô tả skill | 484 ký tự (`q-kb:search` 260, `q-kb:index` 224); `q-kb:update` (365) và `q-kb:request` (287) chỉ gọi tay nên không nằm trong ngữ cảnh; trần 1.800 áp cho phần luôn bật | 0 | `qdev budget-check --plugin plugins/q-kb` (chạy trong repo) |
 | Rule nạp sẵn | 0 (bản v1: 921 byte) | 0 | như trên |
 | Hook | 0 khi không có gì để báo | ≤ 200 ký tự lúc mở phiên; ≤ 200 ký tự mỗi lượt (router `q-core`) | `cargo test -p qhook` (trong `rust/`) |
-| File skill (`SKILL.md`) | 0 | `q-kb:search` 7.654 byte · `q-kb:update` 6.342 byte · `q-kb:index` 5.227 byte · `q-kb:request` 2.899 byte; 8 file tham chiếu của `q-kb:update` từ 1.225 đến 7.958 byte, chỉ đọc file của chế độ đang chạy | `wc -c` |
+| File skill (`SKILL.md`) | 0 | `q-kb:search` 8.089 byte · `q-kb:update` 6.835 byte · `q-kb:index` 5.501 byte · `q-kb:request` 2.899 byte; 8 file tham chiếu của `q-kb:update` từ 1.225 đến 7.958 byte, chỉ đọc file của chế độ đang chạy | `wc -c` |
 
 ## Nâng cấp và chuyển từ tên cũ
 

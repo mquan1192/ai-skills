@@ -18,13 +18,14 @@ The HTML file is the master. It is one self-contained file: CSS in a `<style>` e
 | `orphans: 3; widows: 3` | `p`, `li` |
 | `break-before: page` | Appendix, a new major part of a long report |
 | `thead { display: table-header-group; }` | Repeats the table header on every page (checked) |
+| `tfoot { display: table-row-group; }` | Prints the total once, after the last row. Without it the grand total stands at the foot of every page (checked) |
 
 Add the old `page-break-*` names next to `break-*` when the file may also be printed by an older engine. A table row taller than a page still splits: shorten it.
 
 ## Fonts and languages
 
 - Set `<html lang="vi|en|ja">`; the PDF takes its language from it, and the browser picks fonts and line breaking by it. Mark mixed passages with `lang` on the element.
-- Use font stacks that end in a generic family. Latin and Vietnamese: `"Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif`. Japanese: `"Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "IPAexGothic", "IPAPGothic", "IPAGothic", sans-serif`. The IPA fonts are the ones many Linux containers have. The deck and the charts use the same two stacks. The templates choose the stack by the `lang` attribute, so a `<span lang="ja">` in a Vietnamese report gets the Japanese fonts.
+- Use font stacks that end in a generic family. Latin and Vietnamese: `"Liberation Sans", "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif`. Japanese: `"Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "IPAexGothic", "IPAPGothic", "IPAGothic", sans-serif`. Liberation Sans stands first because on many Linux systems "Segoe UI" gives Inter, whose equal-width digits become codes that some PDF readers cannot read (P11). The IPA fonts are the ones many Linux containers have. The deck and the charts use the same two stacks. The templates choose the stack by the `lang` attribute, so a `<span lang="ja">` in a Vietnamese report gets the Japanese fonts.
 - **Japanese**: `line-break: strict` keeps small kana and closing marks off the start of a line. `text-autospace: normal` puts a thin gap between Latin letters or digits and kanji; the browser default is off, so the template sets it: never type those spaces by hand. `word-break: auto-phrase` breaks headings between phrases; it needs `lang="ja"` and only Chromium has it, others ignore it. No `font-feature-settings: "palt"` on body text; on large headings only.
 - **Vietnamese**: headings have a line height of 1.35 in the templates, because stacked tone marks (Ẩ, Ộ) touch the line above at 1.2.
 - The browser embeds the subset of each font it uses; it falls back per character when a font lacks a glyph. A character no installed font has prints as an empty box: `q design report-check` reports it (P07). After printing on Linux read the font names on its `INFO` line: a Japanese page drawn with a Chinese font (WenQuanYi, Noto Sans SC) has wrong glyph shapes (P09).

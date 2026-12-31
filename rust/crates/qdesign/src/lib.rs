@@ -10,6 +10,7 @@ pub mod diagram;
 pub mod html_to_pdf;
 pub mod render_check;
 pub mod report_check;
+pub mod shot;
 pub mod svg_chart;
 mod svg_id;
 pub mod ui_lint;
@@ -27,6 +28,7 @@ pub const TABLE: &[(&str, Entry)] = &[
     ("design html-to-pdf", html_to_pdf::main),
     ("design render-check", render_check::main),
     ("design report-check", report_check::main),
+    ("design shot", shot::main),
     ("design svg-chart", svg_chart::main),
     ("design ui-lint", ui_lint::main),
 ];
@@ -41,6 +43,7 @@ pub const COMMANDS: &[(&str, &str)] = &[
     ("design html-to-pdf", "html_to_pdf"),
     ("design render-check", "render_check"),
     ("design report-check", "report_check"),
+    ("design shot", "shot"),
     ("design svg-chart", "svg_chart"),
     ("design ui-lint", "ui_lint"),
 ];

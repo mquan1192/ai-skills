@@ -5,7 +5,7 @@
     "url": "https://github.com/mquan1192"
   },
   "metadata": {
-    "description": "Q Kit: các gói skill cho Claude Code, cài từng gói hoặc cả bộ; q-core đi kèm, giữ chương trình q và router nhắc việc chung. Gói tùy chọn (q-lab, q-lang, q-motion, q-research, q-stack, q-video) tắt mặc định. | Q Kit: Claude Code plugins, installed one by one or all together; q-core comes along with the program q and the shared reminder router. Optional plugins (q-lab, q-lang, q-motion, q-research, q-stack, q-video) are off by default.",
+    "description": "Q Kit: các gói skill cho Claude Code, cài từng gói hoặc cả bộ; q-core đi kèm, giữ chương trình q và router nhắc việc chung. Gói tùy chọn (q-lab, q-motion, q-research, q-video) tắt mặc định. | Q Kit: Claude Code plugins, installed one by one or all together; q-core comes along with the program q and the shared reminder router. Optional plugins (q-lab, q-motion, q-research, q-video) are off by default.",
     "version": "4.3.0"
   },
   "plugins": [
@@ -36,7 +36,7 @@
     {
       "name": "q-review",
       "source": "./plugins/q-review",
-      "description": "Review chỉ đọc; design: tài liệu thiết kế đầy đủ, nhất quán, truy vết yêu cầu - thiết kế - code; code: thay đổi code theo quy tắc dự án và yêu cầu card / ticket; doc: báo cáo, biên bản, đề xuất, hướng dẫn, slide; phản biện kế hoạch: challenge (vào khi bạn nhờ phản biện); gõ tay: independent (review code trong ngữ cảnh riêng), security (mô hình mối nguy, checklist yêu cầu bảo mật, lỗi trong file được nêu), spec-mine (đặc tả từ code có sẵn); báo cáo lỗi có mức độ. | Read-only review; design: design documents for completeness, consistency, traceability from requirement to code; code: code changes against project rules and card / ticket requirements; doc: reports, minutes, proposals, guides, slides; challenge: objections to a plan (comes when you ask for them); typed only: independent (code review in a separate context), security (threat model, security requirement checklist, faults in named files), spec-mine (a specification from existing code); findings with severity.",
+      "description": "Review chỉ đọc; design: tài liệu thiết kế đầy đủ, nhất quán, truy vết yêu cầu - thiết kế - code; code: thay đổi code theo quy tắc dự án và yêu cầu card / ticket, có mức nhẹ cho thay đổi nhỏ; doc: báo cáo, biên bản, đề xuất, hướng dẫn, slide; phản biện kế hoạch: challenge (vào khi bạn nhờ phản biện); gõ tay: security (mô hình mối nguy, checklist yêu cầu bảo mật, lỗi trong file được nêu), spec-mine (đặc tả từ code có sẵn); báo cáo lỗi có mức độ. | Read-only review; design: design documents for completeness, consistency, traceability from requirement to code; code: code changes against project rules and card / ticket requirements, with a light level for a small change; doc: reports, minutes, proposals, guides, slides; challenge: objections to a plan (comes when you ask for them); typed only: security (threat model, security requirement checklist, faults in named files), spec-mine (a specification from existing code); findings with severity.",
       "category": "development"
     },
     {
@@ -64,12 +64,8 @@
     {
       "name": "q-lang",
       "source": "./plugins/q-lang",
-      "description": "Quy tắc làm việc cho 12 ngôn ngữ ngoài Rust, Go, C++: python, typescript, javascript, html, css, csharp, java, kotlin, swift, php, sql, zig (beta). Tự vào khi gặp file đúng loại, hoặc khi gõ lệnh; ví dụ sai / đúng đã chạy bằng công cụ thật. Tắt mặc định, bật khi cần. | Working rules for 12 languages besides Rust, Go and C++: python, typescript, javascript, html, css, csharp, java, kotlin, swift, php, sql, zig (beta). They come by themselves with a file of their kind, or when typed; wrong / right examples run with real tools. Off by default; turn it on when needed.",
-      "category": "development",
-      "defaultEnabled": false,
-      "tags": [
-        "optional"
-      ]
+      "description": "Quy tắc làm việc cho 12 ngôn ngữ ngoài Rust, Go, C++: python, typescript, javascript, html, css, csharp, java, kotlin, swift, php, sql, zig (beta). Tự vào khi gặp file đúng loại, hoặc khi gõ lệnh; ví dụ sai / đúng đã chạy bằng công cụ thật. | Working rules for 12 languages besides Rust, Go and C++: python, typescript, javascript, html, css, csharp, java, kotlin, swift, php, sql, zig (beta). They come by themselves with a file of their kind, or when typed; wrong / right examples run with real tools.",
+      "category": "development"
     },
     {
       "name": "q-motion",
@@ -84,7 +80,7 @@
     {
       "name": "q-research",
       "source": "./plugins/q-research",
-      "description": "Nghiên cứu có dẫn chứng: docs (từ tài liệu cục bộ), web (từ web mở), compare (so sánh theo tiêu chí), brief (bản tóm tắt để quyết định). Chỉ gõ tay; web cần mạng. Tắt mặc định, bật khi cần. | Research with evidence: docs (local documents), web (open web), compare (by stated criteria), brief (a decision brief). Typed commands only; web needs the network. Off by default; turn it on when needed.",
+      "description": "Nghiên cứu có dẫn chứng: web (từ web mở; chế độ docs: từ tài liệu cục bộ), compare (so sánh theo tiêu chí; chế độ brief: bản tóm tắt để quyết định). Chỉ gõ tay; tìm trên web cần mạng. Tắt mặc định, bật khi cần. | Research with evidence: web (open web; mode docs: local documents), compare (by stated criteria; mode brief: a decision brief). Typed commands only; searching the web needs the network. Off by default; turn it on when needed.",
       "category": "productivity",
       "defaultEnabled": false,
       "tags": [
@@ -94,12 +90,8 @@
     {
       "name": "q-stack",
       "source": "./plugins/q-stack",
-      "description": "Beta. Quy tắc làm việc theo họ framework: frontend, backend (gồm nền tảng dịch vụ), mobile, data, infra. Tự vào khi gặp file đúng loại, hoặc khi gõ lệnh; mỗi dòng bảng kiểm có nguồn; lệnh đổi hệ thống thật chỉ chạy khi người dùng yêu cầu rõ. Tắt mặc định, bật khi cần. | Beta. Working rules by family of frameworks: frontend, backend (with hosted platforms), mobile, data, infra. They come by themselves with a file of their kind, or when typed; every checklist row names its source; a command that changes a real system runs only on the user's explicit request. Off by default; turn it on when needed.",
-      "category": "development",
-      "defaultEnabled": false,
-      "tags": [
-        "optional"
-      ]
+      "description": "Beta. Quy tắc làm việc theo họ framework: frontend, backend (gồm nền tảng dịch vụ), mobile, data, infra. Tự vào khi gặp file đúng loại, hoặc khi gõ lệnh; mỗi dòng bảng kiểm có nguồn; lệnh đổi hệ thống thật chỉ chạy khi người dùng yêu cầu rõ. | Beta. Working rules by family of frameworks: frontend, backend (with hosted platforms), mobile, data, infra. They come by themselves with a file of their kind, or when typed; every checklist row names its source; a command that changes a real system runs only on the user's explicit request.",
+      "category": "development"
     },
     {
       "name": "q-video",

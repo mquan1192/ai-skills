@@ -9,6 +9,11 @@
 //! - A baseline entry that lies outside the zones now (the zones were narrowed after BUILD started) is checked by hash:
 //!   a missing file is "deleted", a different hash "changed". Another file deleted outside the zones cannot be known.
 //!
+//! - A file that git ignores (build output, caches) is left out and counted in one line; `--ignored` lists it like the
+//!   others. git itself answers, so a tracked file always counts. Still listed: a protected path, a file that the card
+//!   names, and a baseline entry. No git, no repository, or a project folder that is ignored as a whole: every file is
+//!   listed.
+//!
 //! Allowed (not reported): the zones, their live targets, and the card's own folder. Other sessions may write in
 //! parallel: the list is for checking your own work, not proof of who wrote a file.
 //!
@@ -23,7 +28,8 @@ use qlib::err::{Kind, QErr};
 use qlib::pyjson::{Map, Value};
 use qlib::re::StaticRe;
 use qlib::time::{self, PyDt};
-use qlib::{obj, re_static, text};
+use qlib::{obj, proc, re_static, text};
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
@@ -38,7 +44,13 @@ pub fn statics() -> Vec<&'static StaticRe> {
 const HELP_TEXT: &str = include_str!("data/help/scope-check.txt");
 const SPEC: Spec = Spec::new(
     "q flow scope-check",
-    &[Opt::flag("help").short('h'), Opt::value("since"), Opt::flag("json"), Opt::value("out")],
+    &[
+        Opt::flag("help").short('h'),
+        Opt::value("since"),
+        Opt::flag("ignored"),
+        Opt::flag("json"),
+        Opt::value("out"),
+    ],
     &[Pos::one("card")],
 );
 
@@ -135,17 +147,71 @@ fn baseline_outside(p: &Project, card: &Card, prefixes: &[String]) -> Result<Vec
     Ok(found)
 }
 
+/// Bytes of path names for one run of git: its answer then fits the buffer of a pipe while it still reads.
+const BATCH: usize = 30_000;
+
+/// Which of the paths git ignores. A tracked file is never one of them. `None` = nobody can say (no git, no repository,
+/// an error).
+fn ignored(p: &Project, files: &[Item]) -> Option<BTreeSet<String>> {
+    let git = proc::which("git")?;
+    let fixed = ["--no-optional-locks", "-c", "core.fsmonitor=false", "check-ignore", "--stdin", "-z"];
+    let ask = |paths: Vec<u8>| {
+        let opts = proc::Opts {
+            cwd: Some(p.root.clone()),
+            timeout: Some(std::time::Duration::from_secs(20)),
+            stdin: Some(paths),
+            ..Default::default()
+        };
+        // 0 = some are ignored, 1 = none, 128 = an error
+        proc::run(&git, &fixed, &opts).ok().filter(|o| matches!(o.code, Some(0 | 1)))
+    };
+    // a project in an ignored folder of another repository: git would hide all of it
+    if ask(b".\0".to_vec())?.code == Some(0) {
+        return None;
+    }
+    let (mut found, mut batch) = (BTreeSet::new(), Vec::new());
+    for (i, f) in files.iter().enumerate() {
+        batch.extend(f.path.bytes().chain([0]));
+        if batch.len() >= BATCH || i + 1 == files.len() {
+            let answer = ask(std::mem::take(&mut batch))?;
+            found.extend(answer.stdout.split(|b| *b == 0).filter(|b| !b.is_empty()).map(core::decode_text));
+        }
+    }
+    Some(found)
+}
+
+/// Takes the files that git ignores out of `files`: the number for each top folder or file.
+fn take_ignored(p: &Project, card: &Card, files: &mut Vec<Item>) -> BTreeMap<String, usize> {
+    let mut left_out = BTreeMap::new();
+    let Some(ignored) = ignored(p, files).filter(|x| !x.is_empty()) else { return left_out };
+    let named = |path: &str| {
+        p.protected(path) || cards::covering_entry(path, &card.protected).is_some() || card.text.contains(path)
+    };
+    files.retain(|f| {
+        if !ignored.contains(&f.path) || named(&f.path) {
+            return true;
+        }
+        let top = f.path.split_once('/').map_or_else(|| f.path.clone(), |(top, _)| format!("{top}/"));
+        *left_out.entry(top).or_default() += 1;
+        false
+    });
+    left_out
+}
+
 /// What a check found.
 #[derive(Debug, Clone)]
-struct Report {
+pub struct Report {
     card: String,
     since: PyDt,
     source: &'static str,
     zones: Vec<String>,
     files: Vec<Item>,
+    /// The files that git ignores, by top folder; not in `files`.
+    ignored: BTreeMap<String, usize>,
 }
 
-fn scan(root: &Path, card_name: &str, since: &str) -> Result<Report, QErr> {
+/// `all` = also the files that git ignores.
+pub fn scan(root: &Path, card_name: &str, since: &str, all: bool) -> Result<Report, QErr> {
     let p = Project::new(root)?;
     let card = cards::get_card(&p, card_name)?;
     let zones = allowed_prefixes(&p, &card)?;
@@ -166,6 +232,7 @@ fn scan(root: &Path, card_name: &str, since: &str) -> Result<Report, QErr> {
     let mut files = changed_since(&p, &since)?;
     let own = own_files(&p)?;
     files.retain(|f| !in_allowed(&f.path, &zones) && !in_allowed(&f.path, &own));
+    let ignored = if all { BTreeMap::new() } else { take_ignored(&p, &card, &mut files) };
     if base.is_file() {
         // one line per file: what the baseline says about it wins
         for item in baseline_outside(&p, &card, &zones)? {
@@ -174,16 +241,30 @@ fn scan(root: &Path, card_name: &str, since: &str) -> Result<Report, QErr> {
         }
     }
     files.sort_by(|a, b| a.path.cmp(&b.path));
-    Ok(Report { card: card.name, since, source, zones, files })
+    Ok(Report { card: card.name, since, source, zones, files, ignored })
 }
 
 impl Report {
+    /// How many files lie outside the zones.
+    pub fn count(&self) -> usize {
+        self.files.len()
+    }
+
     fn head(&self) -> Vec<String> {
         let since = core::strftime(&self.since, "%Y-%m-%d %H:%M");
-        vec![
+        let mut lines = vec![
             format!("scope-check {}: files changed since {since} ({}) outside the zones", self.card, self.source),
             format!("  allowed: {}", self.zones.join(", ")),
-        ]
+        ];
+        if !self.ignored.is_empty() {
+            let mut tops: Vec<String> = self.ignored.iter().take(5).map(|(top, n)| format!("{top} {n}")).collect();
+            if self.ignored.len() > 5 {
+                tops.push("...".into());
+            }
+            let n: usize = self.ignored.values().sum();
+            lines.push(format!("  left out, git ignores them: {n} file(s) ({}); --ignored lists them", tops.join(", ")));
+        }
+        lines
     }
 
     fn items(&self) -> Vec<String> {
@@ -206,7 +287,7 @@ impl Report {
         lines.join("\n")
     }
 
-    fn screen_lines(&self, out_path: &str) -> Vec<String> {
+    pub fn screen_lines(&self, out_path: &str) -> Vec<String> {
         let mut lines = self.head();
         let items = self.items();
         let show = items.len().min(MAX_LINES - lines.len() - 2); // the last line and the line "more"
@@ -231,6 +312,7 @@ impl Report {
             ("zones", self.zones.clone().into()),
             ("files", self.files.iter().take(show).map(file).collect()),
             ("count", self.files.len().into()),
+            ("ignored", self.ignored.values().sum::<usize>().into()),
         ];
         doc.into_iter().map(|(k, v)| (k.to_owned(), v)).collect()
     }
@@ -261,7 +343,7 @@ impl Report {
 fn check(a: &Args, root: &Path) -> Result<i32, QErr> {
     let target = a.value("out").filter(|v| !v.is_empty());
     let file = target.map(|arg| new_out_file(root, arg).map(|full| (arg, full))).transpose()?;
-    let data = scan(root, a.pos("card").unwrap_or(""), a.value("since").unwrap_or(""))?;
+    let data = scan(root, a.pos("card").unwrap_or(""), a.value("since").unwrap_or(""), a.flag("ignored"))?;
     let mut out_path = String::new();
     if let Some((arg, full)) = file {
         let body = if a.flag("json") { dumps(data.json(usize::MAX)) } else { data.full_text() };

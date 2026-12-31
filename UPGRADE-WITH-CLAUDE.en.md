@@ -136,7 +136,7 @@ Dry run first, then write when the user agrees:
 <q> setup rollback --target <project folder> --apply
 ```
 
-Good lines of the two commands: `qkit_setup: ROLLBACK DRYRUN OK (them --apply) - <stamp> …` and `qkit_setup: ROLLBACK OK - <stamp> …`. Exit code 1 with `DUNG: khong co sao luu nao de tra lai …` means the project has no backup. Exit code 5 means a restored file does not match the earlier version: keep the backup folder and tell the user. Do not delete the repository folder or the backup folder until the user confirms that everything works.
+Good lines of the two commands: `qkit_setup: ROLLBACK DRYRUN OK (them --apply) - <stamp> …` and `qkit_setup: ROLLBACK OK - <stamp> …`. A line `CANH BAO <file>: ban sua sau khi cai duoc giu o …` names the copy of a file that the user changed after the install: tell them. Exit code 1 with `DUNG: khong co sao luu nao de tra lai …` means the project has no backup. Exit code 5 means a restored file does not match the earlier version: keep the backup folder and tell the user. Do not delete the repository folder or the backup folder until the user confirms that everything works.
 
 ## Cannot upgrade yet
 

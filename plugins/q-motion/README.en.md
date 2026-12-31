@@ -11,7 +11,7 @@ Version 4.3.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 | 🎯 What it does | Helps Claude write web animation with GSAP the right way: smooth, stoppable, respectful of users who choose reduced motion |
 | 👤 Good for | A timeline, a scroll scene (ScrollTrigger), animation in React, or a review of an animation file |
 | 🚫 Not for | A simple CSS effect or a UI design decision: use `/q-design:web` |
-| ⌨️ Runs by itself when | Never. The `gsap` skill runs only when you type `/q-motion:gsap`, so it costs no context when you do not use it |
+| ⚡ Runs by itself when | The work touches a file that uses GSAP, or you write "gsap" or "ScrollTrigger": the `q-core` router then brings the `gsap` skill once per context (off: `q auto off skill-hint`). You can type `/q-motion:gsap` too. GSAP in `package.json` alone is not enough, so other files cost no context |
 | 💾 Writes where | Writes nothing (the lint only reads files) |
 | 🧰 Needs | Claude Code and the `q` command of the q-core plugin (Windows x64, Linux x64); without `q` the skill checks by eye and says which checks did not run. gsap installed in your own project. The lint needs neither Python nor Node |
 
@@ -66,7 +66,7 @@ Design limits of the lint: pattern-based, per file. G06 passes when anything in 
 
 | Type | Component | Job | Details |
 |---|---|---|---|
-| ⌨️ Typed | skill `gsap` | write and review GSAP animation | [skill README](skills/gsap/README.en.md) |
+| ⚡ By file, by word | skill `gsap` | write and review GSAP animation | [skill README](skills/gsap/README.en.md) |
 | 📜 Command | `q motion gsap-lint` | check animation files | [rule table](skills/gsap/references/lint-rules.md) |
 | 📚 Reference | `skills/gsap/references/` | core, scrolltrigger, react, performance, lint-rules, `gsap-skills/` | [core](skills/gsap/references/core.md) |
 
@@ -91,7 +91,7 @@ In `rust/`: `cargo test --locked -p qopt` → 75 tests pass (shared by `q-lab`, 
 | Layer | Size | How to measure again |
 |---|---|---|
 | Always loaded (skill description) | 0 (the skill sets `disable-model-invocation: true`) | `qdev budget-check` |
-| When the skill is called (`SKILL.md`) | about 5,700 bytes | `wc -c plugins/q-motion/skills/gsap/SKILL.md` |
+| When the skill comes or is called (`SKILL.md`) | about 7,500 bytes | `wc -c plugins/q-motion/skills/gsap/SKILL.md` |
 
 `references/` files load only when a mode needs them.
 

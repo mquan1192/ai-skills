@@ -17,6 +17,8 @@ pub mod outscan;
 pub mod preload;
 pub mod release;
 pub mod repocheck;
+pub mod report;
+pub mod review;
 pub mod scope;
 pub mod skills;
 pub mod steplog;

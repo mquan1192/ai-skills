@@ -1,7 +1,7 @@
 ---
 name: code
 description: "Review code chỉ đọc, mọi ngôn ngữ: thay đổi đã đạt card / ticket và quy tắc dự án chưa. Không tìm bug chung. | Read-only code review, any language: use for a verdict on a change against its card / ticket and project rules. Not a bug hunt. | コードレビュー, 規約"
-argument-hint: "[card or ticket file] [change: git base, or OLD and NEW folders, or two manifests]"
+argument-hint: "[light] [card or ticket file] [change: git base, or OLD and NEW folders, or two manifests]"
 allowed-tools: Bash(q review code-check-report *), Bash(q code rules *), Bash(q code lang-detect --project .), Bash(q kb brief *)
 disallowed-tools: Edit, NotebookEdit
 metadata:
@@ -35,7 +35,16 @@ Role: a reviewer who did not write the change. Judge a finished change on the th
 
 One sub-agent per axis, so that a finding on one does not hide another. No sub-agent tool: one axis after the other, S first, each report section finished before the next.
 
-By default this skill does not hunt for general bugs, simplify code or check security: name `/code-review`, `/simplify`, `/security-review` in the reply. `/security-review` needs a git repository with an `origin` remote; without one, use the sensitive-surface list and, only when the user asks for security, `security-pass.md`. A threat model or a security requirement checklist for a design: `/q-review:security`. This session wrote the change and no sub-agent tool is at hand: name `/q-review:independent`, which reviews in a separate context.
+By default this skill does not hunt for general bugs, simplify code or check security: name `/code-review`, `/simplify`, `/security-review` in the reply. `/security-review` needs a git repository with an `origin` remote; without one, use the sensitive-surface list and, only when the user asks for security, `security-pass.md`. A threat model or a security requirement checklist for a design: `/q-review:security`.
+
+## Level
+
+| Level | When | Do |
+|---|---|---|
+| light | The user says `light`; or nobody named a level and the change set is small: at most 50 changed lines in at most 5 files, generated files left out, and nothing of the "full" row | Steps 1 and 2, then `light.md` in place of steps 3 to 7: one fresh reviewer for all axes, at most 10 findings in chat, no report file |
+| full | The user says `full` or asks for a report file; a larger change; a card of tier `medium` or `critical`; a change to permissions, money, personal data, encryption, data migration, a public interface or a dependency | Steps 1 to 7 |
+
+Say in one line which level you took and why. `light` that the user typed holds for any size: name what it leaves out.
 
 ## Steps
 
@@ -66,7 +75,8 @@ On request only, from the finished findings: PR comments or a review record shee
 
 | When | Read |
 |---|---|
-| Step 2, a large change; steps 3 and 5, always | [axis-briefs.md](references/axis-briefs.md) |
+| Level `light`, after step 2 | [light.md](references/light.md) |
+| Step 2, a large change; steps 3 and 5 of level `full` | [axis-briefs.md](references/axis-briefs.md) |
 | Steps 3 and 5, only when the change has a file of a language in `lang_rules.languages` | [axis-l.md](references/axis-l.md) |
 | Step 6; without `q`: its self-check | [report-format.md](references/report-format.md) |
 | The user asks for security and `/security-review` cannot run | [security-pass.md](references/security-pass.md) |

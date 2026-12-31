@@ -33,9 +33,9 @@ Mức trang trọng theo quan hệ nằm ở `frame.md` § 7; kính ngữ tiến
 
 ## 3. Kiểm bằng máy
 
-`q write mail-lint` (chạy trên máy, không ghi file) kiểm 12 luật M01–M12: thiếu tiêu đề, còn
+`q write mail-lint` (chạy trên máy, không ghi file) kiểm 13 luật M01–M13: thiếu tiêu đề, còn
 chỗ trống (FAIL); tiêu đề dài, thiếu lời chào hoặc lời kết, nhắc file đính kèm, dấu chấm than, số thay đổi không có mốc
-so sánh, lẫn です・ます với である, chat tiếng Nhật quá nhiều kính ngữ, chat quá dài, ngày đọc được hai cách (CHECK). Với `--lang ja` có thêm
+so sánh, lẫn です・ます với である, chat tiếng Nhật quá nhiều kính ngữ, chat quá dài, ngày đọc được hai cách, thứ không khớp ngày (CHECK). Với `--lang ja` có thêm
 `JAK001`: kính ngữ dùng sai hay gặp, như 二重敬語 (CHECK).
 
 ## 4. Kiểm thử

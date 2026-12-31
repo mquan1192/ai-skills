@@ -18,14 +18,39 @@ const SCREEN_LINES: usize = 40;
 
 re_static!(
     K_CONCLUSION,
-    r"conclusion|bottom line|answer|recommendation|kết luận|khuyến nghị|trả lời|^(?!.*tiếp theo).*đề xuất|結論|提案|回答",
+    concat!(
+        r"conclusion|bottom line|answer|recommendation|\bsummary\b(?! of)|^(?:the )?decision$|kết luận|khuyến nghị|trả lời",
+        r"|^(?!.*tiếp theo).*đề xuất|tóm tắt(?!\s+(?:rủi ro|nguồn|bằng chứng))|phương án (?:được )?chọn|結論|提案|回答|要点|要旨|推奨"
+    ),
     I
 );
-re_static!(K_EVIDENCE, r"evidence|findings|bằng chứng|căn cứ|phát hiện|根拠|調査結果", I);
+re_static!(
+    K_EVIDENCE,
+    r"evidence|findings|rationale|^why\b|^(?:vì|tại) sao\b|^(?:なぜ|何故)|what we found|bằng chứng|căn cứ|phát hiện|dữ kiện|cơ sở(?!\s+(?:hạ tầng|dữ liệu))|lý do|根拠|調査結果|理由|事実|裏付け",
+    I
+);
 re_static!(K_RISKS, r"risks?|caveats?|rủi ro|lưu ý|リスク|懸念", I);
-re_static!(K_UNVERIFIED, r"not verified|unverified|open points?|gaps|chưa xác minh|điểm mở|未確認|未検証", I);
-re_static!(K_NEXT, r"next steps?|action|bước tiếp theo|việc tiếp theo|次のステップ|次の一手", I);
-re_static!(K_SOURCES, r"sources?|references?|nguồn|tài liệu tham khảo|出典|参考", I);
+re_static!(
+    K_UNVERIFIED,
+    concat!(
+        r"not verified|unverified|not (?:yet )?check(?:ed)?\b|unchecked|open (?:points?|questions?)|\bgaps\b",
+        r"|chưa (?:được )?(?:xác minh|kiểm|xác nhận|rõ)|điểm mở|câu hỏi mở|未確認|未検証|未解決|不明点|確認できていない|確認していない"
+    ),
+    I
+);
+re_static!(
+    K_NEXT,
+    concat!(
+        r"next steps?|\bactions?\b|bước (?:tiếp|kế tiếp|tới)|việc (?:tiếp theo|cần làm)",
+        r"|次のステップ|次の一手|次のアクション|次の手順|今後の(?:進め方|対応|予定)|進め方"
+    ),
+    I
+);
+re_static!(
+    K_SOURCES,
+    r"\bsources?|references?|nguồn(?!\s+(?:lực|vốn|nhân|rủi))|tài liệu tham khảo|出典|参考|情報源",
+    I
+);
 re_static!(HEADING_RX, r"^(#{1,6})\s+(.*?)\s*#*\s*$");
 re_static!(CITE_RX, r"\[(S\d+(?:\s*[,;]\s*S\d+)*)\]");
 re_static!(DEF_RX, r"^[\s|>*\-]*\[?(S\d+)\]?(?=\s*[|:.\-–)]|\s|$)");
@@ -70,7 +95,7 @@ pub fn statics() -> Vec<&'static StaticRe> {
     ]
 }
 
-/// The section kinds in the order `classify` tries them.
+/// The section kinds in the order `classify` prefers them.
 fn kinds() -> [(&'static str, &'static StaticRe); 6] {
     [
         ("conclusion", &K_CONCLUSION),
@@ -118,13 +143,26 @@ struct Item {
     message: String,
 }
 
+/// The kind whose word leads the title: "Bằng chứng cho đề xuất" is evidence, "Kết luận và rủi ro" the conclusion. In
+/// Japanese the word after の leads: 提案の根拠 is evidence.
 fn classify(title: &str) -> Result<Option<&'static str>, QErr> {
-    for (kind, rx) in kinds() {
-        if re(rx)?.search(title).is_some() {
-            return Ok(Some(kind));
+    let lead = |t: &str| -> Result<Option<&'static str>, QErr> {
+        let mut best: Option<(usize, &'static str)> = None;
+        for (kind, rx) in kinds() {
+            if let Some(m) = re(rx)?.search(t)
+                && best.is_none_or(|b| m.end() < b.0)
+            {
+                best = Some((m.end(), kind));
+            }
         }
+        Ok(best.map(|b| b.1))
+    };
+    if let Some((_, head)) = title.rsplit_once('の')
+        && let Some(kind) = lead(head)?
+    {
+        return Ok(Some(kind));
     }
-    Ok(None)
+    lead(title)
 }
 
 fn parse(src: &str) -> Result<Vec<Section>, QErr> {
@@ -341,6 +379,11 @@ fn decode_error_text(b: &[u8]) -> Option<String> {
 /// `open(path, "rb").read(MAX+1)` then `decode("utf-8-sig").replace("\r\n", "\n")`; `Err` = the text of the
 /// Python exception.
 fn read_brief(path: &str) -> Result<String, String> {
+    if std::path::Path::new(path).is_file() && path.to_lowercase().ends_with(".docx") {
+        return Err(format!(
+            "a Word file, not Markdown; check the .md file it was made from (q review doc-scan {path} --text shows its text)"
+        ));
+    }
     let f = std::fs::File::open(path).map_err(|e| crate::video::os_error_text(&e, path))?;
     let mut raw = Vec::new();
     f.take(MAX_BYTES as u64 + 1).read_to_end(&mut raw).map_err(|e| crate::video::os_error_text(&e, path))?;
@@ -438,6 +481,51 @@ mod tests {
         for title in ["Bước tiếp theo", "Đề xuất bước tiếp theo", "Bước tiếp theo đề xuất"] {
             assert_eq!(classify(title).unwrap(), Some("next"), "{title}");
         }
+    }
+
+    #[test]
+    fn natural_headings_are_known() {
+        for (kind, titles) in [
+            (
+                "conclusion",
+                "Tóm tắt và khuyến nghị|Phương án chọn|Kết luận và rủi ro|Recommendation|Executive summary|Decision|要点|結論と根拠|提案|調査の結論",
+            ),
+            (
+                "evidence",
+                "Bằng chứng cho đề xuất|Dữ kiện|Căn cứ|Lý do chọn|Why|Why this option|Vì sao|Vì sao chọn phương án này|VÌ SAO đề xuất B|Tại sao|なぜ|なぜA案か|なぜこの案なのか|提案の根拠|結論の理由|調査結果|根拠",
+            ),
+            ("risks", "Rủi ro|Tóm tắt rủi ro|Nguồn rủi ro|Summary of risks|Transaction risks|リスクと対策|懸念点"),
+            (
+                "unverified",
+                "Điều chưa kiểm|Chưa kiểm chứng|Chưa xác minh|What we did not check|Not checked|Open questions|未確認事項|確認できていないこと|未検証",
+            ),
+            (
+                "next",
+                "Bước kế tiếp|Việc cần làm|Bước tiếp theo|Next step|Action items|今後の進め方|次のアクション|次のステップ|今後の対応",
+            ),
+            ("sources", "Nguồn|Nguồn tham khảo|Sources|References|情報源|参考資料|出典"),
+        ] {
+            for title in titles.split('|') {
+                assert_eq!(classify(title).unwrap(), Some(kind), "{title}");
+            }
+        }
+        // no part of a brief
+        for title in ["Bối cảnh", "Vì sáng tạo", "Cơ sở dữ liệu", "Nguồn lực", "Background", "Resources", "Decision criteria", "Transactions", "背景", "費用", "次の会議"] {
+            assert_eq!(classify(title).unwrap(), None, "{title}");
+        }
+        // the conclusion must still come first
+        let (items, _) = check(&GOOD.replace("## Conclusion", "## Background\nx\n\n## Conclusion"), 450).unwrap();
+        assert_eq!(items.iter().map(|i| i.code).collect::<Vec<_>>(), vec!["BC02"]);
+    }
+
+    #[test]
+    fn a_word_file_is_named_as_such() {
+        let d = qlib::fs::temp_dir("bc_").unwrap();
+        let path = d.join("brief.docx");
+        std::fs::write(&path, b"PK\x03\x04").unwrap();
+        let why = read_brief(&path.to_string_lossy()).unwrap_err();
+        assert!(why.contains("Word file") && why.contains("q review doc-scan"), "{why}");
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

@@ -1,6 +1,8 @@
 //! The Word and PowerPoint readers of `doc_scan.py` (`zipfile` + `ElementTree`).
 
 use super::{Extra, Item, Row};
+use qlib::err::Kind;
+use qlib::office::Budget;
 use qlib::xml::{self, roxmltree};
 use qlib::{text, zipx};
 use roxmltree::{Document, Node};
@@ -18,6 +20,7 @@ const EP: &str = "http://schemas.openxmlformats.org/officeDocument/2006/extended
 
 pub(super) struct Zip {
     archive: zipx::Archive,
+    left: Budget,
     pub names: Vec<String>,
 }
 
@@ -28,7 +31,7 @@ impl Zip {
             format!("{path}: not an Office file ({why})")
         })?;
         let names = archive.names();
-        Ok(Zip { archive, names })
+        Ok(Zip { archive, left: Budget::default(), names })
     }
 
     /// The XML text of a member; `None` when the archive has no such member.
@@ -36,9 +39,12 @@ impl Zip {
         if !self.names.iter().any(|n| n == name) {
             return Ok(None);
         }
-        let bytes = self.archive.read(name).map_err(|e| format!("{name}: {}", e.msg))?;
+        let bytes = self.left.read(&mut self.archive, name).map_err(|e| format!("{name}: {}", e.msg))?;
         let body = xml::decode(&bytes).map_err(|e| format!("{name}: not valid XML ({})", e.msg))?;
-        parse(name, &body)?;
+        self.left.parse(&body).map_err(|e| match e.kind {
+            Kind::Usage => format!("{name}: {}", e.msg),
+            _ => format!("{name}: not valid XML ({})", e.msg),
+        })?;
         Ok(Some(body))
     }
 }
@@ -230,6 +236,26 @@ pub(super) fn pptx(path: &str) -> Result<(Vec<Item>, Extra), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn files_beyond_the_limits_are_refused() {
+        let path = std::env::temp_dir().join(format!("q-doc-scan-limits-{}.docx", std::process::id()));
+        let shown = path.to_string_lossy().into_owned();
+        let why = |body: String| {
+            let xml = format!("<w:document xmlns:w=\"{W}\"><w:body>{body}</w:body></w:document>");
+            let part = zipx::Member { name: "word/document.xml".to_owned(), data: xml.into_bytes(), deflate: true, mode: None };
+            zipx::write(&path, &[part]).unwrap();
+            docx(&shown).err().unwrap_or_default()
+        };
+        let nested = |n: usize| "<w:sdt>".repeat(n) + &"</w:sdt>".repeat(n);
+        let text = |n: usize| format!("<w:p><w:r><w:t>{}</w:t></w:r></w:p>", "kho ".repeat(n));
+        assert!(why(nested(200_000)).starts_with("word/document.xml: more than 256 tags inside each other"));
+        assert!(why(text(13 << 20)).starts_with("word/document.xml: more than 50 MB of XML; split the file"));
+        assert!(why(text(9 << 18)).starts_with("word/document.xml: more than 8 MB of text; split the file"));
+        assert!(why("<w:p>".to_owned()).contains("not valid XML"));
+        assert_eq!(why(nested(200) + &text(1000)), "");
+        std::fs::remove_file(&path).unwrap();
+    }
 
     #[test]
     fn styles_and_members() {

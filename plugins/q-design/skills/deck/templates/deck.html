@@ -23,13 +23,14 @@
   --c-desk: #eef1f3; --c-desk-shadow: rgba(0, 0, 0, 0.12); --c-note: #ffffff; --c-note-text: #3a4750; --c-note-line: #9aa7b0;
   --size-title: 48px; --size-hero: 64px; --size-body: 24px; --size-small: 18px; --size-caption: 15px; --size-stat: 88px;
   --gap: 32px; --pad-x: 80px; --pad-y: 64px;
-  --font-latin: "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-latin: "Liberation Sans", "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
   --font-ja: "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "IPAexGothic", "IPAPGothic", "IPAGothic", sans-serif;
 }
 @page { size: 1280px 720px; margin: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-body { font-family: var(--font-latin); color: var(--c-text); font-size: var(--size-body); line-height: 1.35; counter-reset: slide; }
+body { font-family: var(--font-latin); color: var(--c-text); font-size: var(--size-body); line-height: 1.35; counter-reset: slide;
+  font-variant-ligatures: no-contextual; }
 /* language: fonts, line breaks and heading height follow lang, also on a passage inside another language.
    The font is set only where lang is written; it inherits, so code and inlined charts keep their own font. */
 [lang|="vi"], [lang|="en"] { font-family: var(--font-latin); }
@@ -47,7 +48,8 @@ h1:lang(ja), h2:lang(ja), h3:lang(ja) { line-height: 1.35; word-break: auto-phra
 .slide ul, .slide ol { padding-left: 1.2em; display: flex; flex-direction: column; gap: 12px; }
 .lead { font-size: 28px; color: var(--c-muted); max-width: 30em; }
 .caption, figcaption, .source { font-size: var(--size-caption); color: var(--c-muted); }
-.body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
+/* little content stands in the middle of the space under the title; too much runs over the foot, where the check sees it */
+.body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: safe center; gap: var(--gap); }
 /* page number; title and closing slides carry none */
 .slide::after { content: counter(slide); position: absolute; right: 40px; bottom: 28px; font-size: var(--size-caption); color: var(--c-muted); }
 .slide[data-kind="title"]::after, .slide[data-kind="closing"]::after { content: none; }
@@ -63,36 +65,40 @@ h1:lang(ja), h2:lang(ja), h3:lang(ja) { line-height: 1.35; word-break: auto-phra
   display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 24px; }
 .dark .mark { background: var(--c-accent); }
 /* layouts */
-.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; flex: 1; min-height: 0; align-items: start; }
-.cols.wide-left { grid-template-columns: 3fr 2fr; }
-.points { display: flex; flex-direction: column; gap: 24px; }
+/* minmax(0, 1fr): columns keep their width, whatever stands in them */
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; flex: 1; min-height: 0; align-content: safe center; align-items: start; }
+.cols.wide-left { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.points { display: flex; flex-direction: column; gap: 32px; }
 .point { display: flex; gap: 20px; align-items: flex-start; }
 .point h3 { margin: 0 0 4px; font-size: 26px; }
 .point .mark { width: 16px; height: 16px; margin-top: 10px; }
 .point p { color: var(--c-muted); font-size: 22px; }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); flex: 1; align-content: center; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); flex: 1; align-content: safe center; }
 .stat { background: var(--c-support); border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 8px; }
-.stat .value { font-size: var(--size-stat); font-weight: 700; line-height: 1; color: var(--c-dominant); font-variant-numeric: tabular-nums; }
-.stat .value small { font-size: 36px; }
-.stat .label { font-size: var(--size-small); color: var(--c-muted); }
-.compare { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); align-items: start; }
+.stat .value { white-space: nowrap; font-size: var(--size-stat); font-weight: 700; line-height: 1; color: var(--c-dominant); }
+.stat .value small { font-size: 36px; } /* one sign: %, h */
+.stat .unit { font-size: 24px; font-weight: 600; color: var(--c-dominant); } /* a unit in words has its own line */
+.stat .label { font-size: var(--size-small); color: var(--c-muted); margin-top: auto; }
+.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-content: safe center; }
 .compare > div { background: var(--c-support); border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 16px; }
 .compare .pick, .slide.dark .compare .pick { background: var(--c-dominant); color: var(--c-on-dark); }
 .slide.dark .compare .pick { outline: 3px solid var(--c-accent); }
 .compare .pick .caption, .compare .pick p { color: var(--c-on-dark-muted); }
 .compare h3 { margin: 0; font-size: 28px; }
-.steps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--gap); flex: 1; align-content: center; }
+.steps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gap); flex: 1; align-content: safe center; }
 .step { display: flex; flex-direction: column; gap: 16px; }
 .step h3 { margin: 0; font-size: 26px; }
 .step p { color: var(--c-muted); font-size: 20px; }
-figure { margin: 0; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 0; } /* figure and caption share the middle */
+figcaption { text-align: center; }
 figure svg, figure img { max-width: 100%; max-height: 420px; }
-figure img { align-self: flex-start; } /* a stretched image would lose its proportions */
 figure svg { width: 100%; height: auto; } /* a 160 x 90 mm chart then has labels of about 15 px */
 table { border-collapse: collapse; width: 100%; font-size: 20px; }
 th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--c-line); }
 th { font-weight: 600; background: var(--c-support); }
-.num { text-align: right; font-variant-numeric: tabular-nums; }
+/* digits: every font of --font-latin has digits of equal width. No tabular-nums and no contextual letters: with some
+   fonts (Inter) they put codes into the PDF that other programs read as nonsense (P11). */
+.num { text-align: right; font-kerning: none; }
 pre, code, kbd, samp, pre[lang], code[lang] { font-family: monospace, var(--font-ja); font-size: 0.92em; }
 pre { margin: 0; white-space: pre-wrap; } pre code { font-size: inherit; }
 /* the accent passes 3:1 only: shapes and large text (24 px, or 18.7 px bold), never body text */
@@ -131,7 +137,7 @@ pre { margin: 0; white-space: pre-wrap; } pre code { font-size: inherit; }
   <h2>The numbers that carry the message</h2>
   <div class="body stats">
     <div class="stat"><span class="value">42<small>%</small></span><span class="label">What the number counts, period</span></div>
-    <div class="stat"><span class="value">3.1<small>h</small></span><span class="label">What the number counts, period</span></div>
+    <div class="stat"><span class="value">3.1</span><span class="unit">hours per order</span><span class="label">What the number counts, period</span></div>
     <div class="stat"><span class="value">7</span><span class="label">What the number counts, period</span></div>
   </div>
   <p class="source">Source: file name, date</p>

@@ -27,11 +27,13 @@
   "blocked.block_foreign": "block {name} in {path} is not in the install record",
   "undo.removed": "removed",
   "undo.kept": "kept (changed after install)",
+  "undo.block": "only the block of the installer undone, your later changes stay",
   "undo.saved": "kept a copy of your later changes",
   "undo.restored": "restored",
   "error.bad_path": "bad path: {path}",
   "error.outside": "path leaves the project: {path}",
   "error.link_broken": "{path} is a symbolic link that leads to no file; nothing was written. Create its target or delete the link.",
+  "error.block_folder": "{path} is a folder, not a file: the block has no place. Nothing was written.",
   "error.same_file": "{path} and {other} are one file (symbolic link), and this run writes both; nothing was written. Make one of them a file of its own.",
   "error.record_json": "install record is not valid JSON: {path}",
   "error.record_format": "unknown install record format: {path}",
@@ -86,5 +88,9 @@
   "setup.cloud_market": "Note: cloud sessions do not load the plugins that this plan turns on in .claude/settings.json; only local machines do. For cloud sessions use the folder install (--way folder) for q-kb, q-flow and q-design, and add the other plugins to your claude.ai account.",
   "setup.run_bit": "Git on Windows does not record the run bit, and Linux needs it. After git add, run in the project folder: git update-index --chmod=+x {path}",
   "setup.fetch_not_found": "Stopped: {url} does not exist at the source (HTTP 404 or 410); nothing was changed. The release may not have this file yet: check the address in bin/SOURCE, QKIT_BIN_SOURCE or --from.",
-  "setup.fetch_answer": "Stopped: the source answered with an error for {url} ({error}); nothing was changed. wget does not say whether the file is missing or access was refused: check the address first, then the network access."
+  "setup.fetch_answer": "Stopped: the source answered with an error for {url} ({error}); nothing was changed. wget does not say whether the file is missing or access was refused: check the address first, then the network access.",
+  "setup.target_missing": "The target folder does not exist: {target}",
+  "setup.guide_none": "q-code and q-design are not on for this project, so {path} needs no Q Kit block. Not seen here (plugins from claude.ai)? Name them: --plugins q-code,q-design",
+  "setup.guide_bad": "Stopped: {path} of q-core is missing or differs from MANIFEST.json; nothing was written. Download Q Kit again and retry.",
+  "setup.guide_long": "Stopped: {path} makes a block of {count} characters, the limit is {limit}; nothing was written."
 }

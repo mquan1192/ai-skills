@@ -27,7 +27,7 @@ Version 4.3.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 | 🐹 `go` (typed, or by itself with a `.go` file) | `/q-code:go fix the timeout bug` | `gofmt -l`, `go vet`, `go test` in order, no module download |
 | 🧷 `cpp` (typed, or by itself with a C++ file) | `/q-code:cpp fix the warnings in parser.cpp` | C++ rules by topic (lifetime, concurrency, performance); compile with warnings, clang-tidy, sanitizers |
 | 🔁 `port` (typed) | `/q-code:port tools/parser.py rust` | Module by module: behaviour tests in the source language, same inputs on both sides |
-| 📜 `script` (typed) | `/q-code:script count orders by status` | A script that meets the 7-point contract; separate pages for Bash and PowerShell |
+| 📜 `script` (typed, or by itself when a `.sh`, `.ps1`, `.bat` or `.cmd` file is the work) | `/q-code:script count orders by status` | A script that meets the 7-point contract; separate pages for Bash and PowerShell |
 | 🧪 `rattle` (beta, typed) | `/q-code:rattle prove this function` | Write and prove Rattle programs; says what a checker accepted |
 
 ## ⌨️ What you type, what you get
@@ -68,8 +68,8 @@ Both figures are built from the `.json` specs of the same name in `docs/img/` wi
 | Kind | Component | Job | Details |
 |---|---|---|---|
 | ⚡ Runs by itself | skills `debug`, `change`, `rust` | Debug with evidence; small checked change; Rust rules and checks | [debug](skills/debug/SKILL.md) · [change](skills/change/SKILL.md) · [rust](skills/rust/SKILL.md) |
-| ⚡ By file, by word | skills `go`, `cpp`, `test` (beta) | Go rules; C++ rules: the router brings them with a file of the language; writing and judging tests: when the request is about that | [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) · [test](skills/test/SKILL.md) |
-| ⌨️ Typed only | skills `perf`, `port`, `script`, `rattle` (beta) | Measure before optimising; porting; scripts for repeated work; Rattle programs | [perf](skills/perf/SKILL.md) · [port](skills/port/SKILL.md) · [script](skills/script/SKILL.md) · [rattle](skills/rattle/SKILL.md) |
+| ⚡ By file, by word | skills `go`, `cpp`, `script`, `test` (beta) | Go rules; C++ rules; scripts for repeated work: the router brings them with a file of the kind; writing and judging tests: when the request is about that | [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) · [script](skills/script/SKILL.md) · [test](skills/test/SKILL.md) |
+| ⌨️ Typed only | skills `perf`, `port`, `rattle` (beta) | Measure before optimising; porting; Rattle programs | [perf](skills/perf/SKILL.md) · [port](skills/port/SKILL.md) · [rattle](skills/rattle/SKILL.md) |
 | 🪝 Hook | `q-core` router | Starts nothing at session start; reminder lines come from the `q-core` router | [q-core README](../q-core/README.en.md) |
 | 📜 Command | `q code log-tags`, `mutate`, `check-report`, `shortcuts`, `script-skeleton`, `bench`, `rules`, `lang-detect`, `lang-scan`, `rust-check`, `go-check`, `cpp-check`, `golden-diff` | The checks of each skill | [docs/details.en.md](docs/details.en.md) |
 

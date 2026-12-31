@@ -35,7 +35,7 @@ q design svg-chart --data hours.csv --type line --x Month --y "Design,Test" \
 ```
 
 - `--type bar|line|stacked`; `--y` takes one to six columns.
-- Stops with the CSV line number on an empty or non-numeric cell; `--allow-gaps` keeps empty cells as gaps. In the file the decimal mark is `.` (`--decimal-comma` for `1234,5`) and a thousands separator is refused, not guessed. On the chart numbers follow `--lang` (vi `1.234,5`; ja, en `1,234.5`); `<desc>` keeps the values of the file.
+- Stops with the CSV line number on an empty or non-numeric cell; `--allow-gaps` keeps empty cells as gaps. `--decimal-comma` reads `1234,5`; a thousands separator is read too, and a `NOTE` says how a number such as `1.240` was understood: check it. On the chart numbers follow `--lang` (vi `1.234,5`; ja, en `1,234.5`); `<desc>` keeps the values of the file.
 - Large values: bring the column to one large unit in a copy of the file so labels stay short ([tables and numbers](tables-numbers.md) § Large units and dates).
 - `--source "Table 1, January report"` replaces the default source note; the note is never dropped.
 - Size: `--width-mm 160 --height-mm 90` fits A4 portrait text width.

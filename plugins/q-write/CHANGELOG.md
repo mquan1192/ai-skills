@@ -10,11 +10,24 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `report`: type `brief`, a one-page report of at most 350 words and one table.
 - `edit`: mode `short` writes a new passage of about 30 to 200 words from notes or data (summary paragraph, opening, conclusion, observation under a table, description).
 - `q write length-check FILE|-` counts the words (Vietnamese, English) or characters (Japanese) and estimates the speaking time, with numbers counted the way they are read. Rules N00 to N06: too long, too short, what cannot be said as written, lists, long sentences, more than three numbers in a sentence.
+- `q write fact-check` and `translate-check` read `.docx` directly: paragraphs, headings, lists, tables, footnotes. Headers, footers, comments, deleted text and the old place of moved text are left out. A file with more than 50 MB of XML, 8 MB of text, 4 million tags, 256 tags inside each other, 128 namespaces in one part or a DTD (`<!DOCTYPE`) is refused.
+- `q write translate-check`: rule T11, paragraphs of a section that are missing in the translation (CHECK for a moderate gap or one lost paragraph, FAIL when the section or most of it is gone; one lost paragraph is looked for in all six directions between Vietnamese, Japanese and English, and a short one beside a long one can go unseen), and rule T12, a table cell that is empty although the source fills it (CHECK).
+- `q write mail-lint`: rule M13, a weekday that does not fit its date (Vietnamese, Japanese, English), also in 1月8日(金)〜12日(月); a range such as "Mon-Fri, Jan 4-8" and an ordinal such as "lần thứ hai 3/4" are no error; `--now YYYY-MM-DD` sets the day that dates without a year are read from.
+- `q write glossary-check extract` also finds repeated kanji compounds (Japanese) and repeated phrases of 2 to 4 syllables (Vietnamese). It prints the 30 most frequent candidates; `--limit N` changes that, 0 prints all.
 - `q write report-lint`: R11 names a heading of more than 10 words (Japanese 25 characters), R12 three or more items inside one sentence when they are marked ((1), 1), a), (i), ① or `;`) or are three figures of one kind side by side; items named only in words need a reader. Both are CHECK lines. New type `brief`: the finding stands before the first heading.
 
 ### Changed
 - **`edit`, `report`, `digest`: new form for texts on a page.** Three or more things of one kind become a lead-in and bullets, also when "one paragraph" is asked for; a clear wish for running text ("viết liền", "no bullets") and a chain of cause and effect stay in sentences; a heading is the gist of its part in about 8 words; a line may open with ➞ (conclusion, inference) or ※ (note, limit). `page-form.md` has examples in three languages. Formal documents, company forms and speech stay as they were.
 - The descriptions of `present`, `report` and `edit` name these uses, so Claude opens the skill for them by itself. The plugin now uses all of its 1,800 description characters.
+
+### Fixed
+- `q write fact-check --mode summary`: time stamps (`[43:12]`, `(00:12:33)`, SRT and VTT cue lines), utterance numbers and speaker numbers of a transcript no longer count as facts, so a wrong figure that only a stamp holds is reported. A time of day in a sentence is still compared.
+- `q write glossary-check apply`: an avoided word inside the right term, or inside another term of the list, is no longer reported (サーバ in サーバー); a separate occurrence still is. A01 is now a CHECK, not silence, when the target has the term only inside a longer term that the source uses too (在庫 beside 在庫管理).
+- `q write mail-lint`: a signature of more than three lines no longer hides the closing line.
+- `q write pptx-check` no longer reports `NUMBERS` for the same amount in other scale words ("1.240 triệu" and "12億4,000万").
+- `digest`: rule 11 names the exception of rule 10 ("one paragraph" sets the length, not the form).
+- `q write pptx-check` refuses a deck beyond the same limits as a `.docx` instead of running out of memory or stack.
+- A Word, Excel or PowerPoint file given to a command that reads text names the command that shows its text.
 
 ## [4.3.0] - 2026-12-31
 

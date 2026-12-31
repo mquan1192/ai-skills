@@ -2,6 +2,18 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [Unreleased]
+
+### Changed
+- `subtitle` comes by itself with a `.srt` or `.vtt` file, once per context. `/q-video:subtitle` works as before.
+- `cut`: `q video cut-commands` prints the CHECK lines of the cut list before the commands.
+- `cut`: from a transcript with times and a goal ("under 45 s, drop the stumbles") the skill chooses the parts and lists the reason for each.
+
+### Fixed
+- **`cut`: a list that shows a part of the main clip again as its opening was refused** (0:02-0:03, then 0:00-0:04). C03 is a FAIL only where a cut starts inside the cut right before it and goes on after it; a part shown again elsewhere is a CHECK, and the commands run.
+- `cut`: an in or out point after the end of the source was found only after rendering. `cutlist-check` and `cut-commands` read the length of the sources first (C08: an empty part is a FAIL, a part shorter than asked a CHECK).
+- `cut`: the finished file landed in the folder of the parts even when it was asked for elsewhere. `--final` with a folder part (`./short.mp4`) now writes exactly there; a bare name still goes into `--out-dir`.
+
 ## [4.3.0] - 2026-12-31
 
 ### Changed

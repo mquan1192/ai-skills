@@ -33,8 +33,9 @@ right terms. Examples (from `evals/glossary.triggers.json`):
 
 `q write glossary-check` (local, writes nothing) has three commands: `lint` checks the
 list file (G01–G07: columns, one term in two rows, synonyms, empty cells, NFC, malformed `avoid`, spaces); `apply` checks
-a translation (rule A01 target term missing, A02 avoided word used, A03 a term the source uses 3 times or more but the translation less than half as often); `extract` lists candidates (katakana, acronyms,
-CamelCase, capitalised runs).
+a translation (rule A01 target term missing, A02 avoided word used, A03 a term the source uses 3 times or more but the translation less than half as often); `extract` lists repeated candidates (katakana,
+kanji compounds, Vietnamese phrases of 2 to 4 syllables, acronyms, CamelCase, capitalised runs), most frequent first, 30 at
+most (`--limit`).
 
 ## 4. Tests
 

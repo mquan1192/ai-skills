@@ -36,7 +36,7 @@ Claude cũng tự gọi skill này khi câu hỏi khớp mô tả (skill không 
 Mọi lệnh chạy từ gốc dự án dưới dạng `q kb <lệnh>`. Dòng mà công cụ in là `qkb …` thì chạy thành `q kb …`.
 
 ```
-Trang KB (kb/**/*.md) + mã nguồn (projects/)
+Trang KB (kb/**/*.md, docs/) + mã nguồn (projects/)
         │  q kb update  (băm SHA-256 từng file, chỉ xử lý file đổi)
         ▼
 .qkb/cache/index.sqlite3
@@ -56,7 +56,7 @@ Luồng thường dùng (theo `skills/index/SKILL.md`):
 5. Đổi phạm vi chỉ mục: `q kb init --dry-run`, sửa `.qkb/config.json`, rồi `q kb update`.
 6. Chỉ mục kiểu cũ: `q kb migrate --dry-run`, rồi `q kb migrate` (sao lưu trước).
 
-Đầu vào: file trong `knowledge_paths` (mặc định của bộ cài: `kb`) và `source_paths` (`projects`) của `.qkb/config.json`.
+Đầu vào: file trong `knowledge_paths` (mặc định của bộ cài: `kb` và thư mục tài liệu có sẵn) và `source_paths` (`projects`) của `.qkb/config.json`.
 Đầu ra: chỉ mục `.qkb/cache/index.sqlite3`; kết quả lệnh in ra màn hình (JSON hoặc text). Lệnh `backup` ghi bản sao vào `.qkb/backups/`; `export` ghi `.qkb/exports/graph.<json|graphml|mmd|html>`; bản HTML là trình xem đồ thị chạy offline.
 Skill không sửa trang KB nào.
 
@@ -114,7 +114,7 @@ Chỉ nhận khóa đã biết. Khóa lạ, ví dụ gõ sai tên, làm mọi l�
 
 | Khóa | Giá trị bộ cài ghi | Ý nghĩa |
 |---|---|---|
-| `knowledge_paths` · `source_paths` | `["kb"]` · `["projects"]` | Thư mục trang KB · thư mục mã nguồn |
+| `knowledge_paths` · `source_paths` | `["kb"]` · `["projects"]` | Thư mục trang KB, thêm [tài liệu có sẵn](../../docs/details.md#tài-liệu-có-sẵn) · thư mục mã nguồn |
 | `project_roots` | `["kb", "projects"]` | Đoạn đường dẫn đầu tiên dưới các thư mục này là tên dự án (`--project`) |
 | `history_paths` | `["**/CHANGELOG.md"]` | Tìm được nhưng xếp cuối, không tạo cạnh đồ thị |
 | `issue_id_patterns` | `["OPEN-\\d+", "OP-\\d+"]` | ID vấn đề thành nút đồ thị |

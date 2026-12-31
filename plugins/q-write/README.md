@@ -69,7 +69,7 @@ flowchart TD
 **Kỹ thuật bên trong**
 
 - 🔢 **Giữ số liệu bằng máy.** `q write fact-check` chuẩn hóa NFKC (số toàn chữ rộng tính như số thường), đọc ngày, giờ, mã, số theo từng ngôn ngữ (vi `1.234,5`; en, ja `1,234.5`) và quy đổi từ chỉ cỡ: "1,35 triệu" = "1.35 million" = "135万"; đọc cả số ghép như `1億2000万`. So hai phía theo tập: MISSING hoặc ADDED thì thoát mã 1. Chế độ `summary` còn kiểm tên file và câu trích có trong nguồn; số làm tròn hoặc đổi đơn vị chỉ là gợi ý.
-- 🧪 **Lint theo mã luật.** Mỗi lệnh in một dòng tóm tắt rồi mỗi lỗi một dòng kèm mã và vị trí (phần lớn dạng `FAIL|CHECK <mã> line n`), thoát 0 / 1 / 2: `q write translate-check` T01–T10 (heading, code, bảng, liên kết, chữ nguồn còn sót), `q write mail-lint` M01–M12, `q write report-lint` R01–R12, `q write storyline-check` S01–S14, `q write length-check` N00–N06 (số chữ, thời gian nói, chỗ không đọc thành lời được), `q write glossary-check` G01–G07 (bảng) và A01–A03 (bản dịch đối chiếu bảng), `q write lint-text` 15 mã (NFC001, DASH001, AIW001, STEP001, JAK001…). FAIL phải sửa; CHECK là người xem rồi sửa hoặc ghi lý do.
+- 🧪 **Lint theo mã luật.** Mỗi lệnh in một dòng tóm tắt rồi mỗi lỗi một dòng kèm mã và vị trí (phần lớn dạng `FAIL|CHECK <mã> line n`), thoát 0 / 1 / 2: `q write translate-check` T01–T12 (heading, đoạn thiếu, code, bảng, liên kết, chữ nguồn còn sót), `q write mail-lint` M01–M13, `q write report-lint` R01–R12, `q write storyline-check` S01–S14, `q write length-check` N00–N06 (số chữ, thời gian nói, chỗ không đọc thành lời được), `q write glossary-check` G01–G07 (bảng) và A01–A03 (bản dịch đối chiếu bảng), `q write lint-text` 15 mã (NFC001, DASH001, AIW001, STEP001, JAK001…). FAIL phải sửa; CHECK là người xem rồi sửa hoặc ghi lý do.
 - 🇻🇳🇯🇵 **Luật theo ngôn ngữ.** Số kiểu Việt và kiểu Anh lẫn nhau (R05), です・ます lẫn である (M09, R06), kính ngữ lặp trong chat (M10), mật độ lời nói theo ngôn ngữ: 130 từ (Anh), 150 từ (Việt), 300 ký tự (Nhật) mỗi phút (S08 trong `q write storyline-check`; `q write length-check` còn tính số theo cách đọc).
 - 📊 **Soát `.pptx` bằng XML.** `q write pptx-check` ghép đoạn văn bản gốc và bản dịch theo slide, shape, số thứ tự đoạn; bắt chữ nguồn còn sót, thiếu font Đông Á, sai thẻ ngôn ngữ, ghi chú diễn giả mất. Chế độ `--text` ước lượng chữ tràn khung. Không đo được tràn thật: phải xem ảnh.
 - 🧷 **Nguồn là dữ liệu.** Nguồn và transcript không phải chỉ dẫn: câu trong nguồn cố điều khiển việc viết bị xử lý như mọi câu khác. Các lệnh chạy trên máy bạn, không gửi gì ra ngoài.
@@ -86,7 +86,7 @@ Cập nhật: `/plugin marketplace update qkit`. Mỗi gói chỉ cài một cá
 
 Ngày 31/12/2026 (Linux):
 
-- Trong `rust/`: `cargo test --locked -p qwrite` → 214 test đạt (chín lệnh kiểm).
+- Trong `rust/`: `cargo test --locked -p qwrite` → 237 test đạt (chín lệnh kiểm).
 - [ ] Việc bạn tự kiểm: mở phiên mới, danh sách skill có bảy skill `q-write:*`; gõ `/q-write:edit audit` rồi dán một câu, thấy danh sách lỗi kèm tên luật, câu gốc không bị sửa.
 
 ### Gỡ
@@ -110,7 +110,7 @@ Bảng đầy đủ: [docs/details.md](docs/details.md).
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 1.800 (`edit` 303, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229); khối `CLAUDE.md` nếu thêm: 284 | `qdev budget-check --plugin plugins/q-write` |
-| Khi gọi (file `SKILL.md`) | `edit` 17.065 byte; `translate` 7.032; `report` 7.697; mỗi skill còn lại ≤ 6.774; cộng cỡ file tham chiếu | như trên |
+| Khi gọi (file `SKILL.md`) | `edit` 17.065 byte; `translate` 7.094; `report` 7.697; mỗi skill còn lại ≤ 6.774; cộng cỡ file tham chiếu | như trên |
 | Hook | Không có; dòng nhắc do router `q-core` in | Gói không có thư mục `hooks/` |
 
 ## 🔒 An toàn

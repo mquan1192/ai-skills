@@ -26,8 +26,8 @@ pub fn no_change(p: &Project, card: &Card, m: &cards::Manifest) -> Option<String
     let zones: Vec<&str> = m.map.iter().map(|z| z.zone.as_str()).collect();
     let cards = p.rel("cards").unwrap_or_default();
     Some(format!(
-        "the manifest is empty: no file in the zones differs from baseline.manifest. Either the baseline was written \
-         after the change, or the zones ({}) do not hold the changed files. Correct 'zones' in the card; or put the \
+        "the manifest is empty: no file in the zones differs from baseline.manifest. Nothing is changed yet; or the \
+         baseline was written after the change, or the zones ({}) do not hold the changed files. Then correct 'zones' in the card; or put the \
          old files back, move {cards}/{name}/baseline.manifest away by hand (with a Decisions line in the card) and \
          write the baseline again before the change",
         zones.join(", "),

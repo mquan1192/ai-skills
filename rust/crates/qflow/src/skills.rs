@@ -51,8 +51,18 @@ pub fn names(t: &str) -> Vec<(String, usize)> {
     found
 }
 
+/// Skills that became a part of another one (shared/rename-map.json, rows from 4.3.0 on).
+const MERGED: &[(&str, &str)] = &[
+    ("q-review:independent", "q-review:code (/q-review:code light)"),
+    ("q-research:docs", "q-research:web (/q-research:web docs)"),
+    ("q-research:brief", "q-research:compare (/q-research:compare brief)"),
+];
+
 /// What to write instead of an unknown name: the same skill of another plugin, else the skills of the plugin.
 fn instead(name: &str, all: &BTreeMap<String, String>) -> String {
+    if let Some((_, now)) = MERGED.iter().find(|(old, _)| *old == name) {
+        return format!("it is now {now}");
+    }
     let (plugin, skill) = name.split_once(':').unwrap_or((name, ""));
     let near = |test: &dyn Fn(&str, &str) -> bool| -> Vec<&str> {
         all.keys().filter(|k| k.split_once(':').is_some_and(|(p, n)| test(p, n))).map(String::as_str).collect()

@@ -283,10 +283,16 @@ pub fn hook_group(event: &str, matcher: Option<&str>, args: &str) -> Value {
 /// nearest scope that names q-core decides. The router then gives the prompt line, so a folder install leaves out
 /// its own UserPromptSubmit hook.
 pub fn router_on(target: &Path) -> bool {
+    plugins_on(target).contains("q-core")
+}
+
+/// The plugins that `enabledPlugins` turns on for this project, the nearest scope decides. A plugin synced from
+/// claude.ai is not seen.
+pub fn plugins_on(target: &Path) -> BTreeSet<String> {
     let env = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
     let user = env(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(|h| Path::new(&h).join(".claude"));
     let home = env("CLAUDE_CONFIG_DIR").map(PathBuf::from).or(user);
-    let mut on = false;
+    let mut on = BTreeSet::new();
     let project = target.join(".claude");
     let places = [
         home.map(|h| h.join("settings.json")),
@@ -296,10 +302,15 @@ pub fn router_on(target: &Path) -> bool {
     for path in places.into_iter().flatten() {
         let data = config::read_json(&path).0.unwrap_or_default();
         for (key, value) in data.get("enabledPlugins").and_then(Value::as_object).into_iter().flatten() {
-            if key.split('@').next() == Some("q-core")
-                && let Some(v) = value.as_bool()
-            {
-                on = v;
+            let name = key.split('@').next().unwrap_or("");
+            match value.as_bool() {
+                Some(true) => {
+                    on.insert(name.to_owned());
+                }
+                Some(false) => {
+                    on.remove(name);
+                }
+                None => {}
             }
         }
     }

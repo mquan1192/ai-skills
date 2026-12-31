@@ -4,6 +4,7 @@ use super::{Grid, Hints, Item, Row, clip};
 use crate::design_report::{cells, plain, re};
 use qlib::err::QErr;
 use qlib::re::{Match, StaticRe, flags};
+use qlib::totals::{DISCOUNT, NO_SUM};
 use qlib::{re_static, text};
 
 // A weekday may stand before or after the date; the names are in `WEEKDAYS`.
@@ -133,18 +134,42 @@ fn number(cell: &str, dot: bool) -> Result<Option<(f64, i32)>, QErr> {
     let mut groups = whole.split(group);
     let first = groups.next().unwrap_or_default();
     let grouped = whole.contains(group);
-    if part.contains([',', '.']) || grouped && (first.len() > 3 || groups.any(|g| g.len() != 3)) {
+    // no group starts with a zero: 0.125 is a fraction in both styles
+    let odd = first.len() > 3 || first.starts_with('0') || groups.any(|g| g.len() != 3);
+    if part.contains([',', '.']) || grouped && odd {
         return Ok(None);
     }
     let value = format!("{}.{part}0", whole.replace(group, "")).parse::<f64>().ok();
     Ok(value.map(|v| (if minus { -v } else { v }, i32::try_from(part.len()).unwrap_or(0))))
 }
 
-/// Do the values give the total? None = the column is not one of numbers.
-fn adds_up(values: &[(&str, bool)], total: &str, dot: bool) -> Result<Option<(bool, f64)>, QErr> {
+/// One reading of a column, with the dot or the comma as the thousands mark.
+struct Sum {
+    /// The total is the sum to the last digit.
+    exact: bool,
+    /// It is the sum of rounded values.
+    near: bool,
+    sum: f64,
+    /// The most decimals of a number.
+    decimals: i32,
+}
+
+/// The sum of the rows when the total is wrong. In `1.240 / 980 / 2.320` both styles can be read; three digits after the
+/// mark are thousands there, for as fractions the numbers would have three decimals or none. The other reading counts
+/// only when it fits to the last digit. `q design report-check` (rule H19) reads a column the same way.
+fn wrong(read: [Option<Sum>; 2]) -> Option<f64> {
+    let least = read.iter().flatten().map(|s| s.decimals).min()?;
+    if read.iter().flatten().any(|s| s.exact || s.near && s.decimals == least) {
+        return None;
+    }
+    read.into_iter().flatten().find(|s| s.decimals == least).map(|s| s.sum)
+}
+
+/// Do the values (cell, is a subtotal, is a discount) give the total? None = the column is not one of numbers.
+fn adds_up(values: &[(&str, bool, bool)], total: &str, dot: bool) -> Result<Option<Sum>, QErr> {
     let Some((want, decimals)) = number(total, dot)? else { return Ok(None) };
-    let (mut all, mut plain_rows, mut count, mut finest) = (0.0, 0.0, 0, decimals);
-    for (cell, sub) in values {
+    let (mut all, mut plain_rows, mut off, mut count, mut finest) = (0.0, 0.0, 0.0, 0, decimals);
+    for (cell, sub, discount) in values {
         let blank = text::strip(cell);
         if ["", "-", "–", "—", "ー"].contains(&blank) {
             continue;
@@ -153,6 +178,7 @@ fn adds_up(values: &[(&str, bool)], total: &str, dot: bool) -> Result<Option<(bo
         all += v;
         if !sub {
             plain_rows += v;
+            off += if *discount { v.max(0.0) } else { 0.0 };
         }
         count += 1;
         finest = finest.max(d);
@@ -162,12 +188,14 @@ fn adds_up(values: &[(&str, bool)], total: &str, dot: bool) -> Result<Option<(bo
     }
     // rounded values may differ from the rounded total by half a unit each
     let rounding = if finest > 0 || decimals > 0 { 0.5 * 10f64.powi(-decimals) * f64::from(count) } else { 0.0 };
-    let near = |s: f64| (s - want).abs() <= rounding + 1e-6;
-    Ok(Some((near(all) || near(plain_rows), plain_rows)))
+    let within = |d: f64| (all - want).abs() <= d + 1e-6 || (plain_rows - want).abs() <= d + 1e-6;
+    // a discount without its minus sign is taken off, or it is a remark only
+    let less = off > 0.0 && [off, 2.0 * off].iter().any(|d| (plain_rows - d - want).abs() <= rounding + 1e-6);
+    Ok(Some(Sum { exact: within(0.0), near: less || within(rounding), sum: plain_rows, decimals: finest }))
 }
 
 /// DS11: a total row whose number is not the sum of its column. A column with a `%`, a text or a gap in its numbers is
-/// left out: a total row may hold a rate or an average there.
+/// left out: a total row may hold a rate or an average there. So is a table with "of which" rows or an opening balance.
 pub(super) fn totals(tables: &[Grid], hints: &mut Hints) -> Result<(), QErr> {
     for table in tables {
         let mut start = 0;
@@ -176,27 +204,28 @@ pub(super) fn totals(tables: &[Grid], hints: &mut Hints) -> Result<(), QErr> {
             let Some(label) = label.filter(|l| re(&TOTAL).is_ok_and(|r| r.is_match(&text::nfkc(l)))) else { continue };
             let above = table.get(start..at).unwrap_or_default();
             start = at + 1;
+            let says = |r: &Row, rx: &StaticRe| r.cells.iter().any(|c| re(rx).is_ok_and(|p| p.is_match(text::strip(&text::nfkc(c)))));
+            if above.iter().any(|r| says(r, &NO_SUM)) {
+                continue;
+            }
             for (col, total) in row.cells.iter().enumerate() {
                 let mut values = Vec::new();
                 for r in above {
                     let sub = r.cells.iter().any(|c| re(&SUBTOTAL).is_ok_and(|p| p.is_match(c)));
-                    values.push((r.cells.get(col).map_or("", String::as_str), sub));
+                    values.push((r.cells.get(col).map_or("", String::as_str), sub, says(r, &DISCOUNT)));
                 }
                 // everything above the first number is the head of the table
                 let numeric = |c: &str| Ok::<bool, QErr>(number(c, false)?.is_some() || number(c, true)?.is_some());
                 let mut first = values.len();
-                for (i, (c, _)) in values.iter().enumerate() {
+                for (i, (c, _, _)) in values.iter().enumerate() {
                     if numeric(c)? {
                         first = i;
                         break;
                     }
                 }
                 let body = values.get(first..).unwrap_or_default();
-                let read = [adds_up(body, total, false)?, adds_up(body, total, true)?];
-                if let Some((_, sum)) = read.iter().flatten().next()
-                    && !read.iter().flatten().any(|(ok, _)| *ok)
-                {
-                    let shown = format!("{sum:.2}");
+                if let Some(sum) = wrong([adds_up(body, total, false)?, adds_up(body, total, true)?]) {
+                    let shown = format!("{sum:.3}");
                     let shown = shown.trim_end_matches('0').trim_end_matches('.');
                     hints.add("DS11", &row.loc, format!(
                         "row \"{}\", column {}: {} is written, the rows above give {shown}",
@@ -301,16 +330,47 @@ mod tests {
         let table = |total: &str| of(&["| Item | Days |", "|---|---|", "| a | 40 |", "| b | 45 |", "| c | 30 |", total]);
         assert_eq!(table("| Total | 120 |"), ["row \"Total\", column 2: 120 is written, the rows above give 115"]);
         assert_eq!(table("| **Tổng cộng** | **115** |"), Vec::<String>::new());
+        for (rows, message) in [
+            (&["| a | 1.240 |", "| b | 980 |", "| Tổng | 2.320 |"][..], "row \"Tổng\", column 2: 2.320 is written, the rows above give 2220"),
+            (&["| a | 1,200円 |", "| b | 800円 |", "| 合計 | 2,100円 |"], "row \"合計\", column 2: 2,100円 is written, the rows above give 2000"),
+            (&["| a | 1,240 |", "| b | 980 |", "| c | 1,100 |", "| Total | 4,320 |"], "row \"Total\", column 2: 4,320 is written, the rows above give 3320"),
+            (&["| a | 1.240 |", "| b | 980 |", "| Total | 981 |"], "row \"Total\", column 2: 981 is written, the rows above give 2220"),
+        ] {
+            assert_eq!(of(rows), [message]);
+        }
         for good in [
-            &["| 項目 | 金額 |", "| a | 1,200円 |", "| b | △200円 |", "| 合計 | 1,000円 |"][..],
+            &["| a | 1.240 |", "| b | 980 |", "| Tổng | 2.220 |"][..],
+            &["| a | 1.250 |", "| b | 2 |", "| Total | 3.250 |"],
+            &["| a | 0.125 |", "| b | 0.250 |", "| Total | 0.375 |"],
+            &["| 項目 | 金額 |", "| a | 1,200円 |", "| b | △200円 |", "| 合計 | 1,000円 |"],
             &["| a | 1.200 |", "| b | 1.300 |", "| Tổng | 2.500 |"],
             &["| a | 33.3 |", "| b | 33.3 |", "| c | 33.3 |", "| Total | 100.0 |"],
             &["| a | 10 |", "| 小計 | 10 |", "| b | 5 |", "| 小計 | 5 |", "| 合計 | 15 |"],
             &["| a | 80% |", "| b | 60% |", "| Total | 70% |"],
             &["| a | 3 days |", "| b | 4 |", "| Total | 9 |"],
             &["| a | 1 |", "| Total | 9 |"],
+            // a part of the row above, an opening balance, a discount without its sign or as a remark
+            &["| a | 100 |", "| trong đó: x | 30 |", "| b | 50 |", "| Tổng | 150 |"],
+            &["| 1 | a | 100 |", "| | **Trong đó:** | |", "| | - x | 30 |", "| | - y | 20 |", "| 2 | b | 50 |", "| Tổng cộng | | 150 |"],
+            &["| a | 100 |", "| （うち消費税） | 10 |", "| b | 50 |", "| 合計 | 150 |"],
+            &["| a | 100 |", "| of which x | 30 |", "| b | 50 |", "| Total | 150 |"],
+            &["| Tồn đầu kỳ | 10 |", "| Nhập | 50 |", "| Xuất | 55 |", "| Tổng | 5 |"],
+            &["| 前月繰越 | 10 |", "| 入庫 | 50 |", "| 出庫 | 55 |", "| 合計 | 5 |"],
+            &["| Opening balance | 10 |", "| In | 50 |", "| Out | 55 |", "| Total | 5 |"],
+            &["| a | 60 |", "| b | 40 |", "| Giảm giá | 5 |", "| Tổng | 95 |"],
+            &["| a | 600 |", "| b | 400 |", "| 値引 | 50 |", "| 合計 | 950 |"],
+            &["| a | 60 |", "| b | 40 |", "| Discount given | 5 |", "| Total | 100 |"],
+            &["| a | 60 |", "| b | 40 |", "| Discount | -5 |", "| Total | 95 |"],
         ] {
             assert_eq!(of(good), Vec::<String>::new(), "{good:?}");
+        }
+        // a discount hides no wrong total; other rows with such words are plain rows
+        for wrong in [
+            &["| a | 60 |", "| b | 40 |", "| Giảm giá | 5 |", "| Tổng | 150 |"][..],
+            &["| a | 60 |", "| b | 40 |", "| Discount | -5 |", "| Total | 101 |"],
+            &["| Khai trương đầu năm | 60 |", "| Grand opening event | 40 |", "| Tổng | 150 |"],
+        ] {
+            assert_eq!(of(wrong).len(), 1, "{wrong:?}");
         }
         assert_eq!(of(&["| 金額 |", "| 1,000 |", "| 2,000 |", "| 合計 |"]).len(), 0);
     }

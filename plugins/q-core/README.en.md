@@ -2,17 +2,17 @@
 
 # ⚙️ q-core: the base plugin of Q Kit, one router that names the right command for every plugin
 
-Version 4.3.0 · Apache License 2.0 · The base plugin of the Q Kit set (new in 3.0.0). Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.3.0 · Apache License 2.0 · The base plugin of the Q Kit set. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
 | Item | Content |
 |---|---|
-| Does | Brings the program `q` that the skills of the other plugins call. Takes every Claude Code hook event in **one** process, then tells Claude the right `/q-plugin:skill` command (at most one line per turn) for the Q Kit plugins that are on, and hands it the text of the language or framework skill for the files at hand. Adds 4 typed commands: find the skill for a task, show status, diagnose, plan the install |
+| Does | Brings the program `q` that the skills of the other plugins call. Takes every Claude Code hook event in **one** process, then tells Claude the right `/q-plugin:skill` command (at most one line per turn) for the Q Kit plugins that are on, and hands it the text of the skill made for the files at hand. Adds 4 typed commands: find the skill for a task, show status, diagnose, plan the install |
 | Good for | You use a Q Kit plugin that has `q` commands (checks, measurements, file building); you want automatic reminder lines; you want to know why a reminder line did not show |
 | Not for | You use no other Q Kit plugin. Every other plugin declares that it needs `q-core`: Claude Code installs it with the first one, and it cannot be left out |
 | Runs by itself when | Every event: session start, prompt, after a tool, a failed shell command, a finished sub-agent. The 4 skills run only when typed |
-| Writes to | `bin/` in the plugin's own folder (the program `q`). State files in `<claude home>/qkit/state/` (item keys, times, turn counters; never the prompt). Skills: nothing |
+| Writes to | `bin/` in the plugin's own folder (the program `q`). State files in `<claude home>/qkit/state/` (item keys, times, turn counters; never the prompt). In a project only when you run `q setup`: the block in `CLAUDE.md` and `.qkit/`. Skills: nothing |
 | Needs | Claude Code on Windows x64 or Linux x64; no Python. **Windows needs Git for Windows**. macOS and Linux arm64: stay on Q Kit 3.1.0 |
 
 | Skill | Try | You get |
@@ -59,13 +59,13 @@ sequenceDiagram
 
 **Key techniques:**
 
-1. 📥 **Download once, check, then run.** At session start `boot/q-boot.sh` (Windows without Git Bash: `boot/q-boot.ps1`) downloads the file for this machine from the GitHub release, compares its SHA-256 with the table in the plugin, and only then puts it into `bin/`. A wrong hash drops the file. Later sessions download nothing. On a failed download: one line, silent hooks, and a new try after an hour.
+1. 📥 **Download once, check, then run.** At session start `boot/q-boot.sh` (Windows without Git Bash: `boot/q-boot.ps1`) downloads the file for this machine from the GitHub release, compares its SHA-256 with the table in the plugin, and only then puts it into `bin/`. A wrong hash drops the file. Later sessions download nothing. A failed download: one line, a new try after an hour.
 2. 🔀 **One process per event.** The router reads which plugins are on from `enabledPlugins` (user, project, local; the nearest scope wins) and decides one line for the whole set. Measured on 22/12/2026 on Linux, 20 runs, median: about 14 ms per reminder ([measurements](../../docs/guide/internals.en.md)).
-3. 🔒 **Event lock.** The router creates a lock file per session and event: with q-core on in two scopes, the second process exits silently and there is still one line.
-4. 🎯 **13 items, smallest number wins.** [The items](../../docs/guide/auto.en.md#auto). When several match, the smallest number wins; an item runs only when its plugin is on. `kb-first` and `review` are off until you switch them on.
+3. 🔒 **Event lock.** The router creates a lock file per session and event: q-core on in two scopes still prints one line.
+4. 🎯 **13 items, smallest number wins.** [The items](../../docs/guide/auto.en.md#auto); an item runs only when its plugin is on. `kb-first` and `review` are off until you switch them on.
 5. 🧭 **Ten-step design chain.** A request to write a design document opens the chain: each turn names the next step not done yet; a step is done when its skill is called or its file is written; the chain closes after `/clear` or when design work stops.
-6. 🙋 **Only for what you type yourself.** Reports of background tasks, automatic messages and sub-agents get no reminder line.
-7. 📚 **The right skill arrives with the file.** `skill-hint` hands Claude the whole text of a skill of `q-lang`, `q-stack`, `/q-code:go` or `/q-code:cpp` when a file of its kind is named, read or edited: one per event, at most five per context, in sub-agents too ([details](../../docs/guide/auto.en.md)).
+6. 🙋 **Only for what you type yourself.** Reports of background tasks, automatic messages and sub-agents get no reminder line. Of a message handed on from another chat, only the words it quotes from you count.
+7. 📚 **The right skill arrives with the file.** `skill-hint` hands Claude the whole text of a skill of `q-lang`, `q-stack`, `/q-code:go`, `/q-code:cpp`, `/q-code:script`, `/q-video:subtitle` or `/q-motion:gsap` when a file of its kind is at hand: one per event, at most five per context, in sub-agents too ([details](../../docs/guide/auto.en.md)).
 8. 🎚️ **"Off wins" switches.** Two `qkit.auto.json` files (user, project); one scope saying `false` turns an item off; with a missing or broken file every item keeps its default.
 9. 🛡️ **Never spoils a turn.** The router blocks no tool, calls no network or model and stores no prompt. State is keyed by a hash of the project path and keeps the last 50 sessions. Only with q-flow on, the guard against clearing an unfinished session (`flow-clearguard`) can refuse such a call.
 
@@ -78,6 +78,7 @@ sequenceDiagram
 | 📜 Command | `q core help`, `q core status`, `q core setup`, `q doctor` | Read-only, print to the screen; `--json` for programs | `q core --help` |
 | 📜 Command | `q auto status`, `q auto on`, `q auto off` | Show and change the reminder switches | section Configuration below |
 | 📜 Command | `q setup env`, `q setup plugin design`, `flow`, `kb` | Show the machine and the program; folder install (dry run first) | `q setup --help` |
+| 📜 Command | `q setup plugin core` | The block in `CLAUDE.md`, for `q-code` and `q-design`; `--uninstall` takes it out | section Install below |
 | 📜 Command | `q setup plan`, `apply`, `rollback` | Install, upgrade, roll back the whole set in one project | [install.en.md](../../docs/guide/install.en.md) |
 | 📥 Download | `boot/` | Downloads and checks the program `q` | section Install below |
 
@@ -86,8 +87,9 @@ sequenceDiagram
 1. `claude plugin marketplace add mquan1192/ai-skills` (or the folder where the bundle zip was unpacked)
 2. `claude plugin install <plugin>@qkit` for each plugin you need; `q-core` is installed with the first one. Add `--scope project` to share them with the team
 3. Open a new session: the first one downloads the program `q`. Type `/q-core:doctor`.
+4. In each project: `q setup plugin core --target <project>` (dry run; add `--apply`) writes one paragraph into `CLAUDE.md`: open the Q Kit skill that fits, also after a process skill of another set. Your own text stays.
 
-A machine that cannot reach GitHub: copy the release file `q-windows-x64.exe` or `q-linux-x64` into a folder and run `sh "<plugin folder>/boot/q-boot.sh" --from <that folder>`; the SHA-256 is still checked. Claude Code cloud sessions: the environment must allow `github.com` and `release-assets.githubusercontent.com`; a cloud session does not add a marketplace named in the project's settings, and `/q-core:setup` names the ways to keep plugins for later sessions.
+A machine that cannot reach GitHub: copy the release file `q-windows-x64.exe` or `q-linux-x64` into a folder and run `sh "<plugin folder>/boot/q-boot.sh" --from <that folder>`. Cloud sessions: allow `github.com` and `release-assets.githubusercontent.com`; `/q-core:setup` names the ways to keep plugins for later sessions.
 
 ### ✅ Check that it works
 
@@ -103,7 +105,7 @@ On 22/12/2026, on Linux x64, with the program `q` built from source:
 
 ### Uninstall
 
-Remove the other plugins first, then `claude plugin uninstall q-core@qkit` (with the `--scope` used at install). Removing the last plugin with `--prune` also removes a `q-core` that came with it. Claude Code does not load a Q Kit plugin that is left without `q-core`. What stays in `<claude home>`: `qkit/state/` and `qkit.auto.json`; you can delete them by hand.
+Remove the other plugins first, then `claude plugin uninstall q-core@qkit` (with the `--scope` used at install). Claude Code does not load a Q Kit plugin that is left without `q-core`. What stays in `<claude home>`: `qkit/state/` and `qkit.auto.json`; you can delete them by hand.
 
 ## ⚙️ Configuration
 
@@ -121,8 +123,8 @@ From 3.1.0 the state names are `qkit.auto.json` and `qkit/state/`. The old names
 
 | Layer | Measure | How to measure again |
 |---|---|---|
-| Always loaded (skill descriptions) | 0 characters (all 4 skills are typed only) | `q lab skill-lint plugins/q-core` |
-| When typed (`SKILL.md`) | `help` 1857 · `status` 2024 · `setup` 3500 · `doctor` 3668 bytes | `wc -c plugins/q-core/skills/*/SKILL.md` |
+| Always loaded (skill descriptions) | 0 characters; the `CLAUDE.md` block: 339 | `q lab skill-lint plugins/q-core` |
+| When typed (`SKILL.md`) | `help` 1857 · `status` 2024 · `setup` 3712 · `doctor` 3668 bytes | `wc -c plugins/q-core/skills/*/SKILL.md` |
 | Hook | at most one line (≤ 200 characters) per turn; `skill-hint` at most five skill texts per context (the session, each sub-agent), about 1,500 to 2,000 tokens each | `q auto status` |
 
 ## 🔒 Safety
@@ -135,7 +137,7 @@ From 3.1.0 the state names are `qkit.auto.json` and `qkit/state/`. The old names
 
 - While the program `q` is not downloaded there are no reminder lines; the skills still run and say which checks did not run. A folder install has its own copy of `q` in the project.
 - Q Kit runs only on Windows x64 and Linux x64. Other machines stay on 3.1.0: [UPGRADING.en.md](../../UPGRADING.en.md).
-- A scheduled task whose content arrives as plain text looks like your own typing to the router.
+- To the router, a scheduled task or a forwarded message in plain text looks like your own typing.
 - `help` sees only plugins next to q-core (same marketplace). Timings come from one test machine.
 
 ## More details

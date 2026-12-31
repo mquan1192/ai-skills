@@ -22,7 +22,7 @@ Install Q Kit with `/plugin` in Claude Code, `q-core` first. At the next session
    /plugin install q-core@qkit
    ```
 
-3. Install the plugins you want in the same way, for example `/plugin install q-write@qkit`.
+3. Install the plugins you want in the same way, for example `/plugin install q-write@qkit`. For work on code take `q-code`, `q-lang` and `q-stack`.
 4. Open a new session. The first start downloads the program file (about 18 MB) and is slower; later sessions download nothing. A session start waits 40 seconds at most. On a slow line the message shows a command that has no time limit: run it once.
 5. Type `/q-core:doctor`. The line `program` must say `OK`.
 
@@ -35,7 +35,8 @@ To turn the plugins on for everyone who works in one project, commit this as `.c
   },
   "enabledPlugins": {
     "q-core@qkit": true, "q-kb@qkit": true, "q-flow@qkit": true, "q-write@qkit": true,
-    "q-design@qkit": true, "q-review@qkit": true, "q-code@qkit": true
+    "q-design@qkit": true, "q-review@qkit": true, "q-code@qkit": true, "q-lang@qkit": true,
+    "q-stack@qkit": true
   }
 }
 ```
@@ -61,7 +62,12 @@ A cloud session is a temporary machine. Choose one of three ways:
 claude plugin marketplace add mquan1192/ai-skills || true
 claude plugin install q-core@qkit || true
 claude plugin install q-write@qkit || true
+claude plugin install q-code@qkit || true
+claude plugin install q-lang@qkit || true
+claude plugin install q-stack@qkit || true
 ```
+
+One line per plugin: take the ones you use. For code, `q-lang` and `q-stack` are worth having: they put nothing into a session until a file of their kind is at hand.
 
 The environment must be able to reach the two hosts below. The network access level **Limited** with **Allow package managers** has them. With **None** the download fails: allow the two hosts, or use the copy in the project. Use one way only: a plugin that is there twice runs its hooks twice (doctor line D8).
 
@@ -132,6 +138,13 @@ plugins/q-core/bin/q setup apply --target <project> --expect <digest from plan>
 | `q setup apply --target <project> --expect <digest>` | Backs up into `<project>/.qkit-backup/<stamp>/`, then writes; an error half-way puts everything back |
 | `q setup rollback --target <project>` | Shows what going back would do; add `--apply` to do it |
 | `q setup backups --target <project>` | Lists the backups |
+
+`apply` also writes one paragraph of at most 400 characters into the project's `CLAUDE.md`, and `plan` names it: Claude opens the Q Kit skill that fits the task, also after a process skill of another set. Your own text stays. `--no-claude-md` leaves it out. When you installed with `/plugin`, one command adds it, and `--uninstall` takes it out again:
+
+```bash
+q setup plugin core --target <project>            # dry run
+q setup plugin core --target <project> --apply
+```
 
 For cloud sessions the Q Kit folder must be inside the project: add `--env cloud` to `plan` and `apply`, then commit the files. This copies the skills of `q-kb`, `q-flow` and `q-design` into `.claude/skills/`, and the program into `.claude/qkit/bin/`. When you do this on Windows, first run `plugins\q-core\bin\q setup fetch --target linux-x64`, so that the Linux program is copied too. From then on the hooks of the project run a program file that lies in git: whoever reviews a pull request must check every change in `.claude/qkit/bin/`, by comparing the SHA-256 of the file with `plugins/q-core/boot/SHA256SUMS` of that version in the Q Kit repository. All options and exit codes: `tools/install/README.md`.
 
