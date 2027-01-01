@@ -64,7 +64,7 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 | Maintainers | The repository has its own `q kb` settings, so its documents and its Rust code can be searched. The privacy scan and the packages leave out the index, which Git ignores |
 | `q-core` | A request to write tests for a file such as `humanize.py` no longer gets the reminder of `/q-write:edit` |
 | Icon | A new icon (tool box with a spark, golden Q, sky blue) replaces the old one in `docs/img/brand/`, under new file names, and stands on the cover picture of the READMEs |
-| Whole set | 13 plugins, 70 skills (4.2.0: 72): one new skill, three merged into others; the cap stays 72. The always-loaded descriptions went from 5,175 to 5,152 characters. Bundle version 4.3.0 |
+| Whole set | 13 plugins, 70 skills (4.2.0: 72): one new skill, three merged into others; the cap stays 72. The always-loaded descriptions went from 5,175 to 5,189 characters. Bundle version 4.3.0 |
 | `q-write` | `edit`, `report` and `digest` write an enumeration as a list, a heading as the short gist of its part, and may open a line with ➞ (conclusion, inference) or ※ (note) |
 | [`q-design`](plugins/q-design/README.en.md) | `liquid-glass` is no longer listed in every session: the router brings it when you name the effect, or type `/q-design:liquid-glass` |
 | [`q-core`](plugins/q-core/README.en.md) | The reminder for writing requests knows spoken reports, likely questions and short passages |

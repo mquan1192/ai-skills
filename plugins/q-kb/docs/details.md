@@ -133,7 +133,7 @@ Nhắc tra KB (mục `kb-first`) chỉ chạy với câu hỏi không mở đầ
 | Mô tả skill | 521 ký tự (`q-kb:search` 260, `q-kb:index` 261); `q-kb:update` (365) và `q-kb:request` (287) chỉ gọi tay nên không nằm trong ngữ cảnh; trần 1.800 áp cho phần luôn bật | 0 | `qdev budget-check --plugin plugins/q-kb` (chạy trong repo) |
 | Rule nạp sẵn | 0 (bản v1: 921 byte) | 0 | như trên |
 | Hook | 0 khi không có gì để báo | ≤ 200 ký tự lúc mở phiên; ≤ 200 ký tự mỗi lượt (router `q-core`) | `cargo test -p qhook` (trong `rust/`) |
-| File skill (`SKILL.md`) | 0 | `q-kb:search` 8.089 byte · `q-kb:update` 6.835 byte · `q-kb:index` 5.682 byte · `q-kb:request` 2.899 byte; 8 file tham chiếu của `q-kb:update` từ 1.225 đến 7.958 byte, chỉ đọc file của chế độ đang chạy | `wc -c` |
+| File skill (`SKILL.md`) | 0 | `q-kb:search` 8.089 byte · `q-kb:update` 6.835 byte · `q-kb:index` 5.745 byte · `q-kb:request` 2.899 byte; 8 file tham chiếu của `q-kb:update` từ 1.225 đến 7.958 byte, chỉ đọc file của chế độ đang chạy | `wc -c` |
 
 ## Nâng cấp và chuyển từ tên cũ
 

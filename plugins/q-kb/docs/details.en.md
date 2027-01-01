@@ -133,7 +133,7 @@ The KB reminder (item `kb-first`) fires only for a question that does not start 
 | Skill descriptions | 521 characters (`q-kb:search` 260, `q-kb:index` 261); `q-kb:update` (365) and `q-kb:request` (287) are manual-only, so they are not in the context; the cap of 1,800 applies to the always-on part | 0 | `qdev budget-check --plugin plugins/q-kb` (in the repository) |
 | Always-loaded rules | 0 (v1: 921 bytes) | 0 | same |
 | Hooks | 0 when there is nothing to report | ≤ 200 characters at session start; ≤ 200 characters per turn (`q-core` router) | `cargo test -p qhook` (in `rust/`) |
-| Skill files (`SKILL.md`) | 0 | `q-kb:search` 8,089 bytes · `q-kb:update` 6,835 bytes · `q-kb:index` 5,682 bytes · `q-kb:request` 2,899 bytes; the 8 reference files of `q-kb:update` are 1,225 to 7,958 bytes, and only the file of the running mode is read | `wc -c` |
+| Skill files (`SKILL.md`) | 0 | `q-kb:search` 8,089 bytes · `q-kb:update` 6,835 bytes · `q-kb:index` 5,745 bytes · `q-kb:request` 2,899 bytes; the 8 reference files of `q-kb:update` are 1,225 to 7,958 bytes, and only the file of the running mode is read | `wc -c` |
 
 ## Upgrade and old names
 

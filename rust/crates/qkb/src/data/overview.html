@@ -84,7 +84,7 @@ footer { margin-top: 48px; padding-block: 16px; border-top: 1px solid var(--q-bo
 @media (min-width: 1024px) {
   .duo { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
   #detail { position: sticky; top: 16px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto; }
-  #back { display: none; }
+  #back, #chosen { display: none; }
   #back + * { margin-top: 0; }
 }
 @media (max-width: 599px) {
@@ -122,6 +122,7 @@ __SWITCH__
 <section class="panel" aria-labelledby="map-title">
 <h2 id="map-title">{{map}}</h2>
 <p class="muted small">{{map.hint}}</p>
+<p class="small" id="chosen"></p>
 <div id="map"><svg id="lines" aria-hidden="true"></svg></div>
 </section>
 <section class="panel" id="detail" aria-labelledby="detail-title" tabindex="0"></section>
@@ -155,7 +156,8 @@ __SWITCH__
   const section = (title, ...children) => el('section', '', el('h3', '', title), ...children);
 
   // ---- data
-  const named = p => p.joined ? t('joined', {count: num(p.joined)}) : p.name;
+  // the smallest packages share the box of the project itself, which keeps its name when it is a package
+  const named = p => !p.joined ? p.name : p.manifest ? t('joined.with', {name: p.name, count: num(p.joined)}) : t('joined', {count: num(p.joined)});
   const byId = new Map(data.parts.map(p => [p.id, {...p, name: named(p), users: [], told: []}]));
   const parts = [...byId.values()];
   for (const p of parts) {
@@ -171,10 +173,10 @@ __SWITCH__
   const taken = new Date(data.at);
   document.title = `${data.title} · ${t('title')}`;
   $('name').textContent = data.title;
-  $('summary').textContent = t(code.length ? 'summary' : 'summary.docs', {parts: num(parts.length), files: num(data.counts.files), tests: num(data.counts.tests),
-    pages: num(data.counts.pages), at: isNaN(taken) ? data.at : new Intl.DateTimeFormat(lang, {dateStyle: 'medium', timeStyle: 'short'}).format(taken)});
+  $('summary').textContent = t(code.length ? 'summary' : 'summary.docs', {parts: many('parts', parts.length), files: many('code', data.counts.files), tests: many('tests', data.counts.tests),
+    pages: many('pages', data.counts.pages), at: isNaN(taken) ? data.at : new Intl.DateTimeFormat(lang, {dateStyle: 'medium', timeStyle: 'short'}).format(taken)});
   if (data.intro) { $('intro').textContent = data.intro; $('intro').hidden = false; }
-  if (data.stale || data.stale_folders) { $('stale').textContent = data.stale ? t('stale', {count: num(data.stale)}) : t('stale.folders', {count: num(data.stale_folders)}); $('stale').hidden = false; }
+  if (data.stale || data.stale_folders) { $('stale').textContent = data.stale ? many('stale', data.stale) : many('stale.folders', data.stale_folders); $('stale').hidden = false; }
 
   // ---- map
   const box = p => {
@@ -247,18 +249,18 @@ __SWITCH__
       .filter(([key, n]) => n !== undefined && !(p.kind === 'docs' && key !== 'fact.files'))
       .map(([key, n]) => el('div', '', el('dt', '', t(p.kind === 'docs' ? 'fact.pages' : key)), el('dd', '', num(n)))));
     const source = !p.about_from ? '' : p.about_from === '.qkb/overview.json' ? t('about.written') : t('about.from', {path: p.about_from});
-    const out = [back, title, !p.joined && el('p', 'muted small', place(p.id)), p.about ? el('p', 'prose', p.about) : muted(t(p.joined ? 'joined.why' : 'about.none')), muted(source), facts];
+    const out = [back, title, !p.joined && el('p', 'muted small', place(p.id)), p.about && el('p', 'prose', p.about), p.joined ? muted(t('joined.why')) : !p.about && muted(t('about.none')), muted(source), facts];
     if (lost) out.unshift(el('p', 'warn', t('lost', {part: lost})));
     if (p.uses.length) out.push(section(t(p.kind === 'docs' ? 'leads' : 'uses'), chips(p.uses, p.kind === 'docs' ? 'pages' : 'files')));
     if (p.users.length) out.push(section(t(p.kind === 'docs' ? 'led' : 'users'), chips(p.users, p.kind === 'docs' ? 'pages' : 'files')));
     if (p.covers?.length) out.push(section(t('covers'), chips(p.covers, 'pages')));
     if (p.kind === 'code') {
       out.push(section(t('pages'), p.pages.length ? lines(p.pages.map(x => [x.title, el('br'), place(x.path)])) : el('p', 'gone', t('pages.none')),
-        p.page_count > p.pages.length && muted(t('more', {count: num(p.page_count - p.pages.length)})), p.told.length > 0 && chips(p.told, 'pages')));
+        p.page_count > p.pages.length && muted(many('more', p.page_count - p.pages.length)), p.told.length > 0 && chips(p.told, 'pages')));
       out.push(section(t('main'), lines(p.main.map(f => [place(f.path), ' ', el('span', 'muted small', many('symbols', f.symbols)), f.about && el('p', 'small', f.about)]))));
       if (p.used.length) out.push(section(t('used'), lines(p.used.map(u => [el('b', '', u.name), ' ', el('span', 'muted small', u.sure ? many('files', u.files) : `${many('files', u.files)}, ${t('guess')}`), el('br'), place(u.path, u.line)]))));
     } else {
-      out.push(section(t('start'), lines(p.main.map(x => [x.title, x.linked > 0 && el('span', 'muted small', ` ${t('linked', {count: num(x.linked)})}`), el('br'), place(x.path)]))));
+      out.push(section(t('start'), lines(p.main.map(x => [x.title, x.linked > 0 && el('span', 'muted small', ` ${many('linked', x.linked)}`), el('br'), place(x.path)]))));
     }
     return out.filter(Boolean);
   }
@@ -278,11 +280,13 @@ __SWITCH__
     }
     $('detail').replaceChildren(...view(current));
     $('detail').scrollTop = 0;
+    $('chosen').textContent = t('chosen', {name: current.name});
     draw();
     if (!moved) return;
     $('say').textContent = lost ? t('lost', {part: lost}) : t('selected', {name: current.name});
     const beside = matchMedia('(min-width: 1024px)').matches, inMap = document.activeElement === current.box;
-    if (beside && inMap) return;
+    // the focus stays in the map; the title only has to be in sight
+    if (beside && inMap) return $('detail-title').scrollIntoView({block: 'nearest'});
     $('detail-title').focus({preventScroll: true});
     (beside ? $('map-title') : $('detail')).scrollIntoView({block: 'start'});
   }
@@ -322,7 +326,7 @@ __SWITCH__
       return el('li', '', el('code', '', `${x.folder}/`), el('div', '', bar, el('span', 'small muted', many('files', x.user_files))));
     })) : '');
   }
-  if (g.rewrite) $('gaps').append(el('p', 'prose', t('gaps.rewrite', {count: num(g.rewrite)})));
+  if (g.rewrite) $('gaps').append(el('p', 'prose', many('gaps.rewrite', g.rewrite)));
 
   // ---- search
   const index = parts.flatMap(p => [[p.name, [p.id, p.about].filter(Boolean).join(' · '), p], ...(p.main ?? []).map(f => [f.title ?? f.path, f.title ? f.path : f.about, p]),
@@ -337,7 +341,7 @@ __SWITCH__
     $('hits').hidden = false;
     $('hits').replaceChildren(...found.length ? found.map(x => el('li', '', link('', x.p.id, el('b', '', x.name), ' ', el('span', 'muted small', [x.name === x.p.name ? '' : x.p.name, x.more].filter(Boolean).join(' · ').slice(0, 160)))))
       : [el('li', '', el('p', 'muted', t('no_match')))]);
-    $('say').textContent = t('found', {count: num(found.length)});
+    $('say').textContent = many('found', found.length);
   });
   $('query').addEventListener('keydown', e => {
     if (e.key === 'Enter') $('hits').querySelector('a')?.click();
